@@ -8,7 +8,7 @@ For [direct writing or fixed text](../story/routes.md#who-writes-the-screenplay)
 
 ## Video
 
-Give the independent viewer only the commission, the screenplay, the exact delivered cut and its decoded frames. Withhold source, test logs, repair notes and passage observations until the first findings are recorded.
+Give the independent viewer, in a [separate context](../multi-agent/SKILL.md#independent-review), only the commission, the screenplay, the exact delivered cut and its decoded frames. Withhold source, test logs, repair notes and passage observations until the first findings are recorded.
 
 1. Watch the complete cut continuously at 1×. Record audience cues and losses: what the opening promises, what the audience knows at each choice or reveal, what the ending delivers and whether each payoff matches its setup. For a disputed beat, say what conveyed its cause and whether the action was readable.
 2. Review the [decoded frames](#decoded-frame-review) separately.

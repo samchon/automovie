@@ -2,7 +2,7 @@
 
 <!-- @reference [EL4CTEO's Blender asset QA](https://github.com/EL4CTEO/blender-skills/blob/e21818b3bc3a27aba73f516722ddc95d82f18854/skills/blender-asset-qa/SKILL.md) checks assets against their intended use. -->
 
-Verify the look in the decisive passage before detailing the rest. Choose forms for the nearest required view, [build, source or generate](../../3d-modeling/SKILL.md) the [detail](../../development/entities.md#detail) it needs, and finish [materials](../../3d-modeling/materials.md) under scene lighting.
+Finish the scene after coarse-form [approval](../../development/entities.md#detail), and verify the look in the decisive passage before detailing the rest. Choose forms for the nearest required view, [build, source or generate](../../3d-modeling/SKILL.md) the detail it needs, and finish [materials](../../3d-modeling/materials.md) under scene lighting.
 
 ## Moving parts
 

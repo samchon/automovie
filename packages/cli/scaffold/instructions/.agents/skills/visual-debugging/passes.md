@@ -1,5 +1,7 @@
 # Passes and pairs
 
+Inspect each entity in its commissioned use. The inspector and capture share one request, whose keys `AutoMovieRenderInspectionKeys` in `@automovie/render` lists.
+
 ## Choosing a pass
 
 | Pass | Answers |
@@ -14,7 +16,7 @@ Verify a structural quantity's range and convention. Label marks drawn through s
 
 ## Choosing a pair
 
-Compare a pair under [comparison](comparison.md).
+Compare a pair under [comparison](comparison.md). Where `pnpm run check` is configured, run it on the affected target before and after a change over the same bounds.
 
 | Pair | Separates |
 | --- | --- |

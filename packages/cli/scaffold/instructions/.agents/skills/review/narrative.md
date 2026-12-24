@@ -2,7 +2,7 @@
 
 ## Reading as the recipient
 
-Read first without the authors' help. The reviewer receives only the task, the recipient and the body without annotations. Withhold opening-state comments, parent documents, author explanations and earlier verdicts until this first reading is recorded.
+Read first without the authors' help, in a [separate context](../multi-agent/SKILL.md#independent-review). The reviewer receives only the task, the recipient and the body without annotations. Withhold opening-state comments, parent documents, author explanations and earlier verdicts until this first reading is recorded.
 
 | Layer | Read as |
 | --- | --- |

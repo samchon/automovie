@@ -6,7 +6,7 @@ AutoMovie ships this file and the pages in `.agents/`. Keep the production's dec
 
 ## Starting work
 
-The main agent [directs](.agents/skills/production/director.md) the commission. At [intake](.agents/skills/production/project-context.md#intake), confirm scope and authority. For a screenplay, get the user's [writing choice](.agents/skills/story/routes.md#who-writes-the-screenplay) before assigning work. Then follow the route of the [commissioned output](.agents/skills/production/SKILL.md#commissioned-outputs).
+The main agent [directs](.agents/skills/production/director.md) the commission. At [intake](.agents/skills/production/project-context.md#intake), confirm scope and authority. For a screenplay, get the user's [writing choice](.agents/skills/story/routes.md#who-writes-the-screenplay) before assigning work. Then follow the route of the [commissioned output](.agents/skills/production/outputs.md).
 
 Run production commands beside that production's `PROJECT.md`. In a workspace, the root holds the shared instructions.
 

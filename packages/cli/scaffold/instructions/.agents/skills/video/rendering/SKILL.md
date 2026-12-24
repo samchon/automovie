@@ -5,8 +5,6 @@ description: Finishes a programmed 3D scene and renders it as the delivered film
 
 # Rendering
 
-After coarse-form [approval](../../development/entities.md#detail), finish the scene for the adopted look. Check the rendered picture in delivery views before [assembly](../../production/assembly.md#render).
-
 | Read | To |
 | --- | --- |
 | [Look](look.md) | Carry the accepted performance into its final forms, clothing, dressing and light |

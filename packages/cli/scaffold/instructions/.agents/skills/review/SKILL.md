@@ -5,8 +5,6 @@ description: Reviews narrative, source and delivered work and estimates quality 
 
 # Review
 
-Run each required independent review in a [separate context](../multi-agent/SKILL.md#independent-review).
-
 | Read | To |
 | --- | --- |
 | [Narrative review](narrative.md) | Read a layer as its recipient, classify its sentences, record findings and close a pass |
