@@ -17,7 +17,9 @@ import { selectHumanHairStations } from "./selectHumanHairStations";
  * Fit one card along one hair.
  *
  * The card runs down the hair at the height of its layer, looks away from the open
- * side of the hair and is as wide as hair lies beside it. Cards of the inner layers
+ * side of the hair and is as wide as hair lies beside it, but no wider than a share of
+ * its length. Every card shows its tile from the roots, which start one by one, and
+ * the lining stays behind the hairline. Cards of the inner layers
  * reach under the locks beside them like shingles, and start farther up the head
  * than their hair does, under the card there, or right beside the part. Narrow
  * cards of the outer layer break the surface up. The lining lies on the scalp.
@@ -29,7 +31,8 @@ import { selectHumanHairStations } from "./selectHumanHairStations";
  *   `build_strip` (taper, windows of the tiles, narrower shoulders) and `fit`. The
  *   source fits to the surface of a scan, and here the hair itself is the surface.
  *   Its lining follows meridians of the skull, and here the comb of the cut. A blunt
- *   cut keeps its width to the end, which the source has no word for. The light falls
+ *   cut keeps its width to the end, which the source has no word for. The source cuts
+ *   the roots off the tiles of its inner layers and has no short hair. The light falls
  *   on a direction three tenths the card's own and else the hair's, and not on nearly
  *   the card's alone, so that highlights run on over neighbours.
  *
@@ -49,13 +52,17 @@ export function fitHumanHairStrip(
   const side: number = locks.sides[hair]!;
   const tied: boolean = locks.tied[hair] === 1;
   const lining: boolean = layer === 0;
-  const shingle: boolean = !tied && (layer === 1 || layer === 2);
+  const inner: boolean = layer === 1 || layer === 2;
+  const shingle: boolean = !tied && inner;
   // Along the face the roots stay soft, and no card starts higher than its hair.
   const soft: boolean = locks.edges[hair]! < FACE;
 
   const nodes: INode[] = walk();
-  if (nodes.length < 4 || nodes[nodes.length - 1]!.arc < (lining ? 0.004 : 0.009)) return null;
-  if (shingle && !soft) emerge();
+  const long: number = nodes.length === 0 ? 0 : nodes[nodes.length - 1]!.arc;
+  if (nodes.length < 4 || long < (lining ? 0.004 : 0.009)) return null;
+  // The lining has no roots of its own and would draw the hairline with its edge.
+  if (lining && soft) return null;
+  if (inner && !soft) emerge();
   const limit: number = Math.min(ROWS, 1 + Math.floor(triangles / (2 * (COLUMNS - 1))));
   if (limit < 4) return null;
   const first: number = nodes[0]!.arc;
@@ -115,7 +122,7 @@ export function fitHumanHairStrip(
     let way: AutoMovieVector3Tuple | null = unit(flat(less(last.place, nodes[2]!.place), last.normal));
     const height: number = shell === null ? 0 : lift(last.place);
     const added: INode[] = [];
-    for (let step: number = 0; step < 8 && way !== null; ++step) {
+    for (let step: number = 0; step < Math.min(8, long / 0.016) && way !== null; ++step) {
       if (way[1] < 0.06 && !(side !== 0 && way[2] * (last.place[2] - centre[2]) < 0)) break;
       let reach: number = 0.0027;
       let next: INode | null = null;
@@ -144,7 +151,10 @@ export function fitHumanHairStrip(
   /** Frames, widths and arches at the chosen stations. */
   function cross(chosen: readonly INode[]): ISection[] | null {
     const out: ISection[] = [];
-    const width: number = HALVES[layer]! * (lining ? 1 : 0.85 + 0.25 * chance[1]!);
+    const width: number = lining
+      ? Math.min(HALVES[0]!, locks.edges[hair]! - FACE / 2)
+      : HALVES[layer]! * (0.85 + 0.25 * chance[1]!);
+    const slim: number = lining ? Infinity : SLIM * long;
     for (let j: number = 0; j < chosen.length; ++j) {
       const node: INode = chosen[j]!;
       const next: AutoMovieVector3Tuple = less(chosen[Math.min(chosen.length - 1, j + 1)]!.place, chosen[Math.min(chosen.length - 2, j)]!.place);
@@ -169,7 +179,7 @@ export function fitHumanHairStrip(
         along[0] * normal[1] - along[1] * normal[0],
       ];
       const turn: number = size(less(forward, into));
-      const bound: number = 0.52 * Math.min(size(next), size(prev)) / Math.max(0.02, turn);
+      const bound: number = Math.min(slim, 0.52 * Math.min(size(next), size(prev)) / Math.max(0.02, turn));
       const wide: readonly number[] = shingle
         ? bed.pitch(locks.of[hair]!, side, node.place, [across, along, normal]).map((far: number): number =>
           Math.max(layer === 1 ? 0.0125 : 0.0092, far * (layer === 1 ? 0.94 : 0.78) + 0.002))
@@ -239,9 +249,9 @@ export function fitHumanHairStrip(
     // Where the window ends, a hair of the tile has thinned as much as this one.
     const end: number = Math.min(1, 1 - TAPER + TAPER * cut + ENDS[layer]! + 0.05 * chance[3]!);
     const [u0, u1, v0, v1]: readonly number[] = lining ? [0.15, 0.85, 0.19, 0.67]
-      : layer === 1 && shingle ? [0.06, 0.94, soft ? 0 : 0.085, end]
-        : shingle ? [0.03, 0.97, soft ? 0 : 0.035, end] : [0, 1, 0, end];
-    const root: number = shingle && !soft ? (layer === 1 ? 0.94 : 0.80) : 0.54;
+      : layer === 1 && shingle ? [0.06, 0.94, 0, end]
+        : shingle ? [0.03, 0.97, 0, end] : [0, 1, 0, end];
+    const root: number = inner && !soft ? (layer === 1 ? 0.94 : 0.80) : 0.54;
     const tip: number = 1 + (TIPS[layer]! - 1) * cut;
 
     const count: number = COLUMNS * sections.length;
@@ -317,9 +327,10 @@ export function fitHumanHairStrip(
     const [x, y, z]: AutoMovieVector3Tuple = less(at, centre);
     const radial: AutoMovieVector3Tuple = bendHumanHairNormal(x, y, z, seen?.tilt[0] ?? 0, seen?.tilt[2] ?? 0);
     if (!tied || seen === null) return radial;
-    // Hair behind a tie has an outside of its own.
-    const open: AutoMovieVector3Tuple | null = unit(seen.tilt);
-    return open === null ? radial : unit(add(open, radial, 0.35)) ?? radial;
+    // Hair behind a tie has an outside of its own, and before it that of the head.
+    const free: number = shell === null ? 1 : ease(ON, OFF, lift(at));
+    const open: AutoMovieVector3Tuple | null = free === 0 ? null : unit(seen.tilt);
+    return open === null ? radial : unit(add(scaled(open, free), radial, 1 - 0.65 * free)) ?? radial;
   }
 
   function clear(at: AutoMovieVector3Tuple, margin: number): AutoMovieVector3Tuple {
@@ -430,6 +441,13 @@ const TAPER: number = 0.39;
 
 /** Most stations of a card. The source's 24 bend too coarsely along the longest waves. */
 const ROWS: number = 32;
+
+/** ESTIMATE: largest half width of a card over its length. Its tile is drawn for a sixteenth, which short hair would need too many cards for. */
+const SLIM: number = 0.1;
+
+/** ESTIMATE: heights over the skin between which gathered hair leaves the head, metres. */
+const ON: number = 0.007;
+const OFF: number = 0.015;
 
 /** Way that a card of the lining covers, 28 degrees on the skull, metres. */
 const LINED: number = 0.045;

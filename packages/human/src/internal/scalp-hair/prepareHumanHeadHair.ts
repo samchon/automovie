@@ -33,6 +33,7 @@ import { plantHumanHairRoots } from "./plantHumanHairRoots";
 import { prepareHumanHairShell } from "./prepareHumanHairShell";
 import { prepareHumanHairline } from "./prepareHumanHairline";
 import { settleHumanScalpHair } from "./settleHumanScalpHair";
+import { settleHumanHairCoat } from "./settleHumanHairCoat";
 import { shadeHumanHair } from "./shadeHumanHair";
 import { showHumanScalp } from "./showHumanScalp";
 import { spreadHumanHairUndercoat } from "./spreadHumanHairUndercoat";
@@ -108,7 +109,7 @@ export function prepareHumanHeadHair(
     roots.positions[3 * i]! - centre[0], roots.positions[3 * i + 1]! - centre[1],
     roots.positions[3 * i + 2]! - centre[2], roots.edges[i]!,
   );
-  const strands: IHumanHairStrands = design !== null
+  const strands: IHumanHairStrands = settleHumanHairCoat(design !== null
     ? dressHumanHair(design, skin, cranium, shell, roots, VERTICES, length, helix, share)
     : parted !== null
     ? spreadHumanHairUndercoat(
@@ -124,7 +125,7 @@ export function prepareHumanHeadHair(
     ) : growHumanHair(
       cranium, shell, roots, count,
       { style: hair.style as IHumanHairCut["style"], length, helix, points },
-    );
+    ), shell, centre);
   const { positions }: IHumanHairStrands = strands;
   // The laws bend a hair after its length is set, and hair under other hair moves
   // out. Both lengthen its way, so hair of one length is cut to it last.

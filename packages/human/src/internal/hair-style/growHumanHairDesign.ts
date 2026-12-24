@@ -219,7 +219,7 @@ export function growHumanHairDesign(
       : winds && helix!.pitch > WAVE ? Math.min(CURL, wide) : wide;
     const tie: IAutoMovieHumanHairTie | null = lead.tie === -1 ? null : design.ties[lead.tie]!;
     const fate: number = own.next();
-    if (fate < (free ? 0 : rope !== null ? COAT : bareOf(i, at) < RIM ? RIMMED : 0))
+    if (fate < (free ? 0 : rope !== null ? ROOTS : bareOf(i, at) < RIM ? RIMMED : 0))
       return coat(i, lead, lock, joinOf(lead, lock, along), side, radius, own);
     // Behind its tie a braid or a bun is no sheet, so cards lie on the hair that ends there.
     const bound: boolean = rope === null && tie !== null && (tie.bun !== null || tie.rope !== null);
@@ -322,7 +322,7 @@ export function growHumanHairDesign(
       trimHumanHair(path, levelOf(design.hem, at) + 0.003 * Math.abs(drawHumanHairNormal(own)));
     const margin: number = rope === null ? 0.0022 + 0.0008 * layer : 0.0012;
     const thick: number = Math.min(
-      free ? radius : radius / (1 - COAT),
+      free ? radius : radius / (1 - (rope === null ? COAT : ROOTS)),
       tie === null ? Infinity : BOUND * (tie.bun === null && tie.rope !== null ? tie.rope.thickness : tie.tail) / 1000,
     );
     for (let k: number = 0; k < points; ++k) {
@@ -424,7 +424,7 @@ export function growHumanHairDesign(
     // The hairs together are as wide as those that the follicle stands for. Where it
     // stands for one, at a hairline or a part, few are laid and the scalp shows.
     const half: number = lead.tie === -1
-      ? Math.min(FINE, radius / COAT / each * 2)
+      ? Math.min(THIN, radius / ROOTS / each * 2)
       : Math.min(FINE, Math.max(LEAST, radius / each));
     const laid: number = lead.tie === -1 ? each : Math.min(each, Math.floor(radius / half + own.next()));
     let from: number = joined;
@@ -610,8 +610,14 @@ const DENSE: number = 2e6;
 /** Most half width of a hair of a wide curl, metres. */
 const CURL: number = 0.0008;
 
-/** Share of the hairs of a rope or a tail that only draw the skin's hair to it. */
+/** Share of the hairs of a tail that only draw the skin's hair to it. */
 const COAT: number = 0.4;
+
+/** Share of the hairs of a rope that do. */
+const ROOTS: number = 0.55;
+
+/** ESTIMATE: most half width of such a hair, which shows by itself on bare scalp beside a rope, metres. */
+const THIN: number = 0.00014;
 
 /** Way from the hairline or a part over which more of the gathered hair is fine, metres. */
 const RIM: number = 0.025;
