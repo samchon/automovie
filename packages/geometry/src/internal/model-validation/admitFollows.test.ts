@@ -69,6 +69,8 @@ describe("admitFollows", (): void => {
       ["$f.terms[0].id", "$f.terms[1].table"],
     );
     assert.deepEqual(sum(), ["$f.terms"]);
+    assert.deepEqual(sum({ type: "ratio", id: "door", ratio: 0.5, times: "lid" }), []);
+    assert.deepEqual(sum({ type: "ratio", id: "door", ratio: 0.5, times: "gone" }), ["$f.terms[0].times"]);
   });
 
   test("a follows chain that returns to the follower is refused", (): void => {

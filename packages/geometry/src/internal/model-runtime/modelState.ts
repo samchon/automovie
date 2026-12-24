@@ -4,10 +4,10 @@ import type {
   IAutoMovieModelReader,
 } from "@automovie/interface";
 
+import { couplingLeaders } from "../articulated-rig/couplingLeaders";
 import { couplingTerms } from "../articulated-rig/couplingTerms";
 import { prepareInterpolateCoupling } from "../articulated-rig/prepareInterpolateCoupling";
 import type { ILineDrive } from "./ILineDrive";
-import type { IModelRecord } from "./IModelRecord";
 import { lineTurn } from "./lineTurn";
 
 /**
@@ -16,14 +16,21 @@ import { lineTurn } from "./lineTurn";
  * The answer throws at the first coordinate that does not fit, unless somebody hears
  * it. Then a coordinate past its stop is told and taken as asked, a table is left at its
  * nearest end, and a joint that is unknown or driven by another one is told and left out.
+ *
+ * @param record The joints and what they follow, of one model or of several things that are
+ *   coupled with each other.
  */
 export function modelState(
-  record: IModelRecord,
+  record: {
+    readonly joints: readonly Pick<IAutoMovieModelProducts.IJoint, "id" | "axes">[];
+    readonly model: { readonly affordances: readonly { readonly id: string; readonly follows?: IAutoMovieAffordanceCoupling }[] };
+    readonly drives?: Readonly<Record<string, ILineDrive>>;
+  },
 ): (
   input: IAutoMovieModelReader.IState,
   tell?: Tell,
 ) => IAutoMovieModelReader.IState {
-  const joints: Map<string, IAutoMovieModelProducts.IJoint> = new Map(
+  const joints: Map<string, Pick<IAutoMovieModelProducts.IJoint, "id" | "axes">> = new Map(
     record.joints.map((j) => [j.id, j]),
   );
   const laws: Map<string, ILaw> = new Map();
@@ -32,13 +39,13 @@ export function modelState(
     const terms = couplingTerms(follows);
     if (
       !terms.length ||
-      [id, ...terms.map((term) => term.id)].some((joint) => joints.get(joint)?.axes.length !== 1)
+      [id, ...couplingLeaders(follows)].some((joint) => joints.get(joint)?.axes.length !== 1)
     )
       throw new RangeError(`Invalid transmission at ${id}`);
     const reversible: boolean = follows.reversible === true;
     const drive: ILineDrive | undefined =
       record.drives && Object.hasOwn(record.drives, id) ? record.drives[id] : undefined;
-    laws.set(id, { reversible, terms: terms.map((term) => prepareTerm(id, term, reversible, drive)) });
+    laws.set(id, { reversible, leaders: couplingLeaders(follows), terms: terms.map((term) => prepareTerm(id, term, reversible, drive)) });
   }
   const order: string[] = [];
   const done: Set<string> = new Set();
@@ -70,7 +77,7 @@ export function modelState(
         id = term!.id;
         law = laws.get(id);
       }
-      if (law) miss([name], `Drive ${law.terms.map((term) => term.id).join(" and ")} instead of ${name}`, name);
+      if (law) miss([name], `Drive ${law.leaders.join(" and ")} instead of ${name}`, name);
       else if (rows.has(id)) miss([name], `Multiple drives on ${id}`, name);
       else {
         rows.set(id, row);
@@ -79,9 +86,10 @@ export function modelState(
     }
     for (const id of order) {
       const law: ILaw | undefined = laws.get(id);
-      if (law?.terms.some((term) => asked.has(term.id))) asked.add(id);
+      if (law?.leaders.some((leader) => asked.has(leader))) asked.add(id);
       const row: readonly number[] = law
-        ? [law.terms.map((term) => couple(term.id, term.forward, rows.get(term.id)![0]!)).reduce((sum, value) => sum + value)]
+        ? [law.terms.map(({ id: leader, forward, times }) =>
+            couple(leader, forward, rows.get(leader)![0]!) * (times === undefined ? 1 : rows.get(times)![0]!)).reduce((sum, value) => sum + value)]
         : (rows.get(id) ?? joints.get(id)!.axes.map(() => 0));
       // What rests past a stop is a fault of the model, which its assembly tells.
       if (!tell || asked.has(id)) check(id, row);
@@ -133,7 +141,7 @@ export function modelState(
     if (done.has(id)) return;
     const first: number = path.indexOf(id);
     if (first >= 0) throw new RangeError(`Cyclic transmission through ${path.slice(first).join(", ")}`);
-    for (const term of laws.get(id)?.terms ?? []) visit(term.id, [...path, id]);
+    for (const leader of laws.get(id)?.leaders ?? []) visit(leader, [...path, id]);
     order.push(id);
     done.add(id);
   }
@@ -143,11 +151,12 @@ export function modelState(
 function prepareTerm(
   follower: string, term: IAutoMovieAffordanceCoupling.ITerm, reversible: boolean, drive: ILineDrive | undefined,
 ): ITerm {
-  const { id } = term;
+  const { id, times } = term;
+  const by = times === undefined ? {} : { times };
   if (term.type === "ratio") {
     const { ratio } = term;
     if (!ratio && reversible) throw new RangeError("Cannot invert a zero ratio");
-    return { id, forward: { read: (x) => x * ratio }, ...(reversible && { backward: { read: (x: number) => x / ratio } }) };
+    return { id, ...by, forward: { read: (x) => x * ratio }, ...(reversible && { backward: { read: (x: number) => x / ratio } }) };
   }
   if (term.table.length < 2)
     throw new RangeError("Missing travel table intervals");
@@ -160,6 +169,7 @@ function prepareTerm(
   const [least, most] = sign < 0 ? [ys.at(-1)!, ys[0]!] : [ys[0]!, ys.at(-1)!];
   return {
     id,
+    ...by,
     forward: {
       ends: [xs[0]!, xs.at(-1)!],
       read: drive ? (x) => lineTurn(drive, x) * (180 / Math.PI) : prepareInterpolateCoupling(xs, ys),
@@ -176,12 +186,16 @@ function prepareTerm(
 /** What a joint follows. One that is reversible has one term. */
 interface ILaw {
   readonly reversible: boolean;
+  readonly leaders: readonly string[];
   readonly terms: readonly ITerm[];
 }
 
 interface ITerm {
   /** The leader. */
   readonly id: string;
+
+  /** The joint whose travel multiplies what it gives. */
+  readonly times?: string;
   readonly forward: IWay;
   readonly backward?: IWay;
 }

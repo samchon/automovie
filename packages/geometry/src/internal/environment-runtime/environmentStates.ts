@@ -1,18 +1,18 @@
 import type {
-  IAutoMovieCompiledEnvironment,
   IAutoMovieCompilerEnvironment,
+  IAutoMovieEnvironmentAnchor,
   IAutoMovieModelReader,
 } from "@automovie/interface";
 
 /**
- * Select the joint state that holds for each moved placement at a second.
+ * Select the joint state that holds for each moved placement, or carrier, at a second.
  *
  * Of several states of one placement the latest that has come holds, and of equal
  * ones the last. A placement whose states are all still to come is left out.
  *
  * @throws {RangeError} When a path names no placement, or one without joints.
  */
-export function environmentStates(
+export function environmentStates<Placement extends IStated>(
   placements: readonly Placement[], states: readonly IAutoMovieCompilerEnvironment.IState[], at: number,
 ): ReadonlyMap<Placement, IAutoMovieModelReader.IState> {
   const held: Map<Placement, IAutoMovieModelReader.IState> = new Map();
@@ -31,4 +31,8 @@ export function environmentStates(
   return held;
 }
 
-type Placement = IAutoMovieCompiledEnvironment["placements"][number];
+/** What a state can name. Its model is null where it has no joints. */
+interface IStated {
+  readonly path: IAutoMovieEnvironmentAnchor["path"];
+  readonly model?: unknown;
+}

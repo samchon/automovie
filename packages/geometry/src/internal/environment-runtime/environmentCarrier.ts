@@ -1,6 +1,7 @@
 import type {
   IAutoMovieEnvironmentAnchor,
   IAutoMovieEnvironmentCarrier,
+  IAutoMovieEnvironmentCoupling,
   IAutoMovieEnvironmentFinish,
   IAutoMovieEnvironmentFixture,
   IAutoMovieEnvironmentRouteGraph,
@@ -9,6 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { renameLeaders } from "../articulated-rig/renameLeaders";
 import { placedExtent } from "../family/placedExtent";
 import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
 import { weldDistance } from "../mesh-topology/weldDistance";
@@ -40,6 +42,7 @@ import { environmentPatch } from "./environmentPatch";
 import { environmentSolid } from "./environmentSolid";
 import { leafSweeps } from "./leafSweeps";
 import { openingFill } from "./openingFill";
+import { placedJoints } from "./placedJoints";
 import { readCarrier } from "./readCarrier";
 import { routeLink } from "./routeLink";
 import { uprightFrame } from "./uprightFrame";
@@ -117,6 +120,11 @@ export function environmentCarrier(
     rest: Object.fromEntries(cars.map((row) => [row.car.id, along(rests.get(row)!.at)])),
     stops: Object.fromEntries(stands.map(({ stop, at }) => [stop.id, along(at)])),
   };
+  for (const row of cars) if (fixed.has(row)) slide(row);
+  const owned = (joint: IAutoMovieEnvironmentCoupling.IJoint): IAutoMovieEnvironmentCoupling.IJoint =>
+    ({ thing: [id, ...joint.thing], joint: joint.joint });
+  for (const [i, coupling] of (body.couplings ?? []).entries()) builder.couplings.push({
+    coupling: { ...owned(coupling), follows: renameLeaders(coupling.follows, owned)! }, segments: [...field, "couplings", i] });
   separate();
 
   return () => {
@@ -138,6 +146,28 @@ export function environmentCarrier(
     for (const portal of portals.values()) state.portals.push(portal);
     link();
   };
+
+  /** Name the way of a car, and how far it is past each stop. */
+  function slide(row: ICarrier.ICar): void {
+    const { mechanism: { joints, laws, slides, ways } } = state;
+    const { car, offset } = row;
+    const { at: rest } = rests.get(row)!;
+    const [least, most]: [number, number] = [start, start + length];
+    const name = (thing: Path, from: number): string => {
+      const joint: string = qualify([...thing, car.id]);
+      if (!ways.some(({ path }) => qualify(path) === qualify(thing))) ways.push({ path: thing });
+      joints.push({ id: joint, thing, joint: car.id, rest: [rest - from], driven: false,
+        axes: [{ channel: "slide", unit: "m", direction: { x: 0, y: 0, z: 1 }, range: [least - from, most - from] }] });
+      return joint;
+    };
+    const whole: string = name([id], 0);
+    const model = car.open ? row.opened : row.model;
+    slides.push({ id: whole, car: [id, car.id], frame, offset, way: body.way, ...(body.level === undefined ? {} : { level: body.level }),
+      state: Object.fromEntries(placedJoints(qualify, [id, car.id], model).flatMap((joint) => (joint.driven ? [] : [[joint.joint, joint.rest]]))) });
+    for (const stand of stands) if (serves(stand, car.id))
+      laws.push({ id: name([id, "stops", stand.stop.id], stand.at), follows: { type: "table", id: whole, reversible: true,
+        table: [least, most].map((leader) => ({ leader, follower: leader - stand.at })) } });
+  }
 
   function fail(where: readonly (string | number)[], reason: string): void {
     report(new EnvironmentFault([...field, ...where], reason));

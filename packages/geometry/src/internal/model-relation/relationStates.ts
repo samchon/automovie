@@ -1,6 +1,6 @@
 import type { IAutoMovieModelReader } from "@automovie/interface";
 
-import { couplingTerms } from "../articulated-rig/couplingTerms";
+import { couplingLeaders } from "../articulated-rig/couplingLeaders";
 import type { IModelRecord } from "../model-runtime/IModelRecord";
 import type { IRelationThing } from "./IRelationThing";
 
@@ -60,6 +60,6 @@ export function relationStates(
     const follows = record.model.affordances.find(
       (site) => site.id === id,
     )?.follows;
-    return follows ? couplingTerms(follows).flatMap((term) => leaders(term.id)) : [id];
+    return follows ? couplingLeaders(follows).flatMap(leaders) : [id];
   }
 }

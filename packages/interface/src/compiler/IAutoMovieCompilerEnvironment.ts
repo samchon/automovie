@@ -7,6 +7,7 @@ import type {
   IAutoMovieEnvironmentAnchor,
   IAutoMovieEnvironmentCollisionShape,
   IAutoMovieEnvironmentCollisionWorld,
+  IAutoMovieEnvironmentCoupling,
   IAutoMovieEnvironmentDeclaration,
   IAutoMovieEnvironmentFixture,
   IAutoMovieEnvironmentGround,
@@ -121,8 +122,8 @@ export interface IAutoMovieCompilerEnvironment {
    * Plan a way for one body through everything that stands in the environment at
    * the second it leaves.
    *
-   * Mechanisms stand as declared unless a state says otherwise, so a door that
-   * nothing opens is a wall. The body bears only on ground that is walkable and
+   * Mechanisms stand as declared unless a state says otherwise or a coupling of the
+   * place moves them with one that does, so a door that nothing opens is a wall. The body bears only on ground that is walkable and
    * available by then. A refusal of the plan names the placement that fails and
    * holds the way to the reachable place nearest to the goal, for a preview. That
    * is null where the body cannot stand at its start, or the request fails.
@@ -404,10 +405,16 @@ export declare namespace IAutoMovieCompilerEnvironment {
 
   /** How the joints of one placement stand from a second on. */
   export interface IState {
-    /** The placement's path, such as building, storey and opening of a door. */
+    /**
+     * The placement's path, such as building, storey and opening of a door. The one of a
+     * carrier or of its stop moves its cars, as {@link IAutoMovieEnvironmentCoupling} names them.
+     */
     readonly path: IAutoMovieEnvironmentAnchor["path"];
 
-    /** Values of its joints, as its model's `pose` query takes them. */
+    /**
+     * Values of its joints, as its model's `pose` query takes them. What the couplings of the
+     * place tie to them follows.
+     */
     readonly state: IAutoMovieModelReader.IState;
 
     /**

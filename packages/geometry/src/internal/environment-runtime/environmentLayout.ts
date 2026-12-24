@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerQueryContext,
   IAutoMovieEnvironment,
   IAutoMovieEnvironmentAnchor,
+  IAutoMovieEnvironmentCoupling,
   IAutoMovieEnvironmentEntry,
   IAutoMovieEnvironmentModelSource,
   IAutoMovieEnvironmentObject,
@@ -28,6 +29,7 @@ import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
 import type { IEnvironmentState } from "./IEnvironmentState";
+import { environmentCouplings } from "./environmentCouplings";
 import { environmentFaults } from "./environmentFaults";
 import { environmentFrame } from "./environmentFrame";
 import { environmentKind } from "./environmentKind";
@@ -84,7 +86,9 @@ export function environmentLayout(
     rooms: [],
     mounts: [],
     sweeps: { leaves: [], obstacles: [] },
+    mechanism: { joints: [], laws: [], slides: [], ways: [] },
   };
+  const things = new Map<string, { path: Path; model: IEnvironmentInput.IModel }>();
   const root: Frame = unit(source.frame ?? environmentFrame(), [
     "frame",
     "rotation",
@@ -108,6 +112,7 @@ export function environmentLayout(
     rooms: new Map(),
     landings: new Map(),
     footprints: new Map(),
+    couplings: [],
     report,
     attempt,
   };
@@ -146,6 +151,9 @@ export function environmentLayout(
     attempt(["entries", id, "content"], () => emitters.get(id)?.());
     state.anchors.push(...names.get(id)!);
   }
+  builder.couplings.push(...detachModelData<IAutoMovieEnvironmentCoupling[]>(source.couplings ?? [])
+    .map((coupling, i) => ({ coupling, segments: ["couplings", i] })));
+  environmentCouplings(builder, things);
   if (state.props.length)
     attempt(["entries"], () => environmentProps(state, report));
   environmentLights(source, state, report);
@@ -179,6 +187,7 @@ export function environmentLayout(
         props: state.props,
         mounts: state.mounts,
         layers: state.layers,
+        mechanism: state.mechanism,
       }),
     },
   };
@@ -410,6 +419,7 @@ export function environmentLayout(
     iterations: readonly number[] = [], moving: boolean = false,
   ): void {
     const id: string = qualify(path);
+    things.set(id, { path, model });
     const anchored: boolean = !prop && !moving;
     const fixed: readonly string[] = anchored ? model.fixed : [];
     const transform: IAutoMovieTransform = of(frame.position, frame.rotation);

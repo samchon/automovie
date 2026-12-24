@@ -6,11 +6,15 @@ import type { IModelRecord } from "../model-runtime/IModelRecord";
 import type { modelState } from "../model-runtime/modelState";
 import type { ISweepMoment } from "./ISweepMoment";
 
+/** Even parts of the way in which a bow is followed. A chord of an eighth leaves it by a 256th of the way at most. */
+const BOW_PARTS: number = 8;
+
 /**
  * Divide the way between two states where a transmission table bends, so that every
  * coordinate runs straight in each piece. The joints that no other one drives go straight
  * from the first state to the last. A follower may drive a further one, so the pieces are
- * divided until no table bends inside any.
+ * divided until no table bends inside any. A follower of a product of two joints runs in a
+ * bow, which even parts of the way follow as chords.
  *
  * @returns The moments in order, with both ends.
  */
@@ -23,8 +27,12 @@ export function sweepPieces(
   const tables = affordances.flatMap(({ follows }) =>
     follows ? couplingTerms(follows).flatMap((term) => (term.type === "table" ? [term] : [])) : [],
   );
+  const parts: number = affordances.some(({ follows }) => follows && couplingTerms(follows).some(({ times }) => times !== undefined))
+    ? BOW_PARTS
+    : 1;
   const moments: ISweepMoment[] = [
     { phase: 0, state: start },
+    ...Array.from({ length: parts - 1 }, (_, i) => ({ phase: (i + 1) / parts, state: at((i + 1) / parts) })),
     { phase: 1, state: end },
   ];
   for (let divided: boolean = true; divided;) {

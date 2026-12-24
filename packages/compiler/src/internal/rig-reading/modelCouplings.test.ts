@@ -68,6 +68,13 @@ describe("The couplings of a model", (): void => {
     assert.deepEqual(report, []);
   });
 
+  test("a term that another joint multiplies keeps it as the second coordinate", (): void => {
+    const { couplings } = read({ type: "sum", terms: [{ type: "ratio", id: "key", ratio: 0.5, times: "key" }] });
+    const [row] = couplings;
+    assert.ok(row?.type === "sum");
+    assert.deepEqual(row.terms[1], { coordinate: { of: "key" }, factor: -0.5, times: { of: "key" } });
+  });
+
   test("a joint that is held at 0 still binds the one that it is coupled with", (): void => {
     const law: IAutoMovieAffordanceCoupling = { type: "ratio", id: "key", ratio: -0.4 };
     for (const held of ["key", "bolt"] as const) {

@@ -2,7 +2,7 @@ import { AutoMovieGeometryAffordanceAdmissionOperations } from "@automovie/geome
 
 import type { IModelSource } from "./IModelSource";
 
-const couplingTerms = AutoMovieGeometryAffordanceAdmissionOperations.couplingTerms;
+const couplingLeaders = AutoMovieGeometryAffordanceAdmissionOperations.couplingLeaders;
 
 /**
  * Name each joint of a model that a coupling reads or moves.
@@ -16,7 +16,7 @@ export function coupledJoints(
   const coupled: Set<string> = new Set();
   for (const { id, follows } of affordances)
     if (follows !== undefined)
-      for (const term of couplingTerms(follows)) coupled.add(id).add(term.id);
+      for (const leader of couplingLeaders(follows)) coupled.add(id).add(leader);
   for (const tie of statedRig?.couplings ?? []) {
     if (tie.type === "table" || tie.type === "rod")
       coupled.add(tie.leader.of).add(tie.follower.of);

@@ -1602,6 +1602,15 @@ test("a joint that several others lead goes by the sum of what each gives it", (
   const both = mixed.read({ type: "state", state: { a: [10], b: [30] } });
   assert.ok(both.success);
   assert.equal(both.value.state.tip![0], 5 + 17.5);
+  // A term may be multiplied by the travel of another joint, which then leads as well.
+  const clutched = modelReader(compile(finger({ type: "sum", terms: [{ type: "ratio", id: "a", ratio: 0.1, times: "b" }] })), { tables: ["state"], sites: [] });
+  assert.deepEqual(clutched.joints[0]!.axes[0]!.range, [-90, 810]);
+  const driven = clutched.read({ type: "state", state: { a: [40], b: [5] } });
+  assert.ok(driven.success);
+  assert.equal(driven.value.state.tip![0], 20);
+  const loose = clutched.read({ type: "state", state: { a: [40] } });
+  assert.ok(loose.success);
+  assert.equal(loose.value.state.tip![0], 0);
   assert.throws(() => compile(finger({ type: "sum", terms: [] })), /Missing leaders of tip/);
   assert.throws(() => compile(finger({ type: "sum", terms: [{ type: "ratio", id: "gone", ratio: 1 }] })), /Missing leader gone of tip/);
 });

@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { affordanceTravelRange } from "../affordance-admission/affordanceTravelRange";
-import { couplingTerms } from "../articulated-rig/couplingTerms";
+import { couplingLeaders } from "../articulated-rig/couplingLeaders";
 import { adjacentFloat64 } from "../binary64/binary64Operations/adjacentFloat64";
 import type { ILineDrive } from "./ILineDrive";
 import { LeftOut } from "./LeftOut";
@@ -54,7 +54,9 @@ export function modelCouplings(
     trial(follower, () => {
       if (spec.type === "sum") {
         if (!spec.terms.length) throw new RangeError(`Missing leaders of ${source.id}`);
-        const terms = spec.terms.map((term) => ({ term, leader: lead(term.id, source.id) }));
+        const terms = spec.terms.map((term) => ({
+          term, leader: lead(term.id, source.id), by: term.times === undefined ? null : lead(term.times, source.id),
+        }));
         pending.push({ follower, missing: `Missing travel on a leader of ${follower.id}`, step: () => combine(spec, terms, follower) });
         return;
       }
@@ -127,7 +129,7 @@ export function modelCouplings(
           ({ leader: at || 0, follower: at * edge.ratio || 0 })));
       }
     })) return;
-    for (const { id } of couplingTerms(edge)) settle(byId.get(id)!, [...path, member.id]);
+    for (const id of couplingLeaders(edge)) settle(byId.get(id)!, [...path, member.id]);
     done.add(member.id);
   }
 
@@ -142,40 +144,54 @@ export function modelCouplings(
   /** Publish a sum once the range of each leader is known, and give its follower all that they reach together. */
   function combine(
     spec: IAutoMovieAffordanceCoupling.ISum,
-    terms: readonly { readonly term: IAutoMovieAffordanceCoupling.ITerm; readonly leader: IAutoMovieAffordanceJoint }[],
+    terms: readonly {
+      readonly term: IAutoMovieAffordanceCoupling.ITerm; readonly leader: IAutoMovieAffordanceJoint; readonly by: IAutoMovieAffordanceJoint | null;
+    }[],
     follower: IAutoMovieAffordanceJoint,
   ): readonly IAutoMovieAffordanceJoint[] | null {
     let min = 0;
     let max = 0;
     let endless = false;
     const kept: IAutoMovieAffordanceCoupling.ITerm[] = [];
-    for (const { term, leader } of terms) {
+    for (const { term, leader, by } of terms) {
+      let ways: readonly number[];
       if (term.type === "table") {
-        const { table } = fit(term.table, leader, follower, null);
-        const ways = table.map((row) => row.follower);
+        // What is multiplied by a joint at rest gives nothing, whatever its table reads there.
+        const { table } = fit(term.table, leader, follower, null, by !== null);
+        ways = table.map((row) => row.follower);
         assign(leader, table[0]!.leader, table.at(-1)!.leader, true);
-        min += Math.min(...ways);
-        max += Math.max(...ways);
         kept.push({ ...term, table });
-        continue;
-      }
-      kept.push(term);
-      if (leader.travel === undefined) {
-        if (!leader.endless || waiting.some((other) => other.follower === leader)) return null;
-        endless ||= term.ratio !== 0;
       } else {
-        const a = low(leader) * term.ratio;
-        const b = leader.travel * term.ratio;
-        min += Math.min(a, b);
-        max += Math.max(a, b);
+        const ends = reach(leader);
+        if (!ends) return null;
+        kept.push(term);
+        endless ||= !ends.length && term.ratio !== 0;
+        ways = ends.length ? ends.map((end) => end * term.ratio) : [0];
       }
+      if (by) {
+        const ends = reach(by);
+        if (!ends) return null;
+        endless ||= !ends.length && ways.some((way) => way !== 0);
+        ways = ends.length ? ways.flatMap((way) => ends.map((end) => way * end)) : [0];
+      }
+      min += Math.min(...ways);
+      max += Math.max(...ways);
     }
     if (endless && follower.travel === undefined && !follower.endless)
       throw new RangeError(`Missing travel on transmission ${follower.id}`);
     follower.follows = { ...spec, terms: kept };
     // A stated range may end within the sum. A state that goes past it is told.
     if (!endless && follower.travel === undefined) assign(follower, min, max, false);
-    return [...terms.map(({ leader }) => leader).filter(({ travel }) => travel !== undefined), ...(endless ? [] : [follower])];
+    return [
+      ...terms.flatMap(({ leader, by }) => (by ? [leader, by] : [leader])).filter(({ travel }) => travel !== undefined),
+      ...(endless ? [] : [follower]),
+    ];
+  }
+
+  /** Both ends of a joint's way, none where it has no end, or null while it waits for others. */
+  function reach(joint: IAutoMovieAffordanceJoint): readonly number[] | null {
+    if (joint.travel !== undefined) return [low(joint), joint.travel];
+    return joint.endless && !waiting.some((other) => other.follower === joint) ? [] : null;
   }
 
   function pathOf(follower: IAutoMovieAffordanceJoint): (string | number)[] {
@@ -206,9 +222,9 @@ export function modelCouplings(
   /** Check a table and keep what its joints can follow of it. The range of the follower counts where it is bound to it. */
   function fit(
     rows: IAutoMovieAffordanceCoupling.IPoint[], leader: IAutoMovieAffordanceJoint, follower: IAutoMovieAffordanceJoint,
-    bound: IAutoMovieAffordanceJoint | null,
+    bound: IAutoMovieAffordanceJoint | null, multiplied: boolean = false,
   ): { table: IAutoMovieAffordanceCoupling.IPoint[]; whole: boolean } {
-    check(rows, follower);
+    check(rows, follower, multiplied);
     const range = (site: IAutoMovieAffordanceJoint | null) =>
       site?.travel === undefined ? null : [low(site), site.travel] as const;
     const { rows: table, faults } = fitRows(rows, range(leader), range(bound));
@@ -242,12 +258,12 @@ export function modelCouplings(
       ...(spec.reversible !== undefined && { reversible: spec.reversible && single }) };
   }
 
-  /** Check that the leader's places rise from row to row and that both joints rest together. */
-  function check(table: readonly IAutoMovieAffordanceCoupling.IPoint[], follower: IAutoMovieAffordanceJoint): void {
+  /** Check that the leader's places rise from row to row and that both joints rest together, unless another joint sees to that. */
+  function check(table: readonly IAutoMovieAffordanceCoupling.IPoint[], follower: IAutoMovieAffordanceJoint, multiplied: boolean): void {
     const first = table[0];
     if (!first || table.length < 2)
       throw new RangeError(`Missing transmission intervals at ${follower.id}`);
-    let resting = false;
+    let resting = multiplied;
     for (const [i, row] of table.entries()) {
       const last = table[i - 1];
       if (last && last.leader >= row.leader)

@@ -49,6 +49,7 @@ import { environmentShape } from "./environmentShape";
 import { environmentStates } from "./environmentStates";
 import { firstBlock } from "./firstBlock";
 import { jointClearances } from "./jointClearances";
+import { mechanismMoves } from "./mechanismMoves";
 import { roomFaces } from "./roomFaces";
 import { roomViews } from "./roomViews";
 import { sameImage } from "./sameImage";
@@ -75,13 +76,15 @@ export function installEnvironment(
     execute(context, { input }) {
       const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieEnvironmentFindingKind>[] =
         finiteInputs("environment.layout", input.source);
-      // What holds a number that is none is left out: an entry, a set of lights or the frame of the site.
+      // What holds a number that is none is left out: an entry, a coupling, a set of lights or the frame of the site.
       const lost = (field: string): Set<number> =>
         new Set(errors.flatMap(({ segments }) => segments[0] === field ? [Number(segments[1])] : []));
       const broken: ReadonlySet<number> = lost("entries");
       const dark: ReadonlySet<number> = lost("lightSets");
-      const { frame, lightSets, ...rest } = input.source;
+      const loose: ReadonlySet<number> = lost("couplings");
+      const { couplings, frame, lightSets, ...rest } = input.source;
       const source: IEnvironmentInput["source"] = { ...rest,
+        ...(couplings ? { couplings: couplings.filter((_, i) => !loose.has(i)) } : {}),
         ...(frame && !lost("frame").size ? { frame } : {}),
         ...(lightSets ? { lightSets: lightSets.filter((_, i) => !dark.has(i)) } : {}) };
       const tell = (fault: EnvironmentFault): void => { errors.push(environmentFinding("environment.layout", fault)); };
@@ -291,13 +294,16 @@ export function installEnvironment(
         if (broken.length)
           return { success: false, value: null, errors: broken };
         const errors: Told[] = result.success ? [] : [...result.errors];
-        const selected: Result<ReturnType<typeof environmentStates>> =
-          environmentAttempt("environment.route", () => environmentStates(placements, states, at));
+        const selected: Result<ReturnType<typeof mechanismMoves>> = environmentAttempt("environment.route", (tell) => {
+          const held = environmentStates([...placements, ...state.mechanism.ways], states, at);
+          return mechanismMoves(state.mechanism, [...held].map(([{ path }, joints]) => ({ path, state: joints })), tell);
+        });
         if (!selected.success) errors.push(...selected.errors);
         const moved = new Map<string, readonly IAutoMovieEnvironmentCollisionShape[]>();
         // A mechanism whose state cannot be read stands as it is declared.
-        for (const [placement, joints] of selected.value ?? []) {
-          const shapes = stand(placement, joints);
+        for (const { path, state: joints, frame } of selected.value ?? []) {
+          const placement = placements.find((one) => one.path.length === path.length && one.path.every((name, i) => name === path[i]))!;
+          const shapes = stand({ ...placement, ...(frame && { frame }) }, joints);
           if (!shapes.success) errors.push(...shapes.errors);
           if (shapes.value !== null) moved.set(placement.id, shapes.value);
         }

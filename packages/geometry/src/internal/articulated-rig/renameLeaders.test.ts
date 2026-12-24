@@ -13,4 +13,7 @@ test("a coupling keeps its law under other names, and goes when one of its leade
     { type: "sum", terms: [{ type: "ratio", id: "own.a", ratio: 2 }, { type: "table", id: "own.b", table }] },
   );
   assert.equal(renameLeaders({ type: "sum", terms: [{ type: "ratio", id: "a", ratio: 2 }, { type: "ratio", id: "gone", ratio: 1 }] }, name), undefined);
+  const by = (times: string) => renameLeaders({ type: "sum", terms: [{ type: "ratio", id: "a", ratio: 2, times }] }, name);
+  assert.deepEqual(by("b"), { type: "sum", terms: [{ type: "ratio", id: "own.a", ratio: 2, times: "own.b" }] });
+  assert.equal(by("gone"), undefined);
 });

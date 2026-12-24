@@ -280,7 +280,7 @@ function crates(...owners: readonly string[]): {
   const models: IEnvironmentInput["models"] = { next: new Map() };
   // The layout reads no more of a publication and its scene than this.
   for (const owner of owners)
-    pathNode(models, placedModelPath(owner, model)).value = { publication: { key: "crate", model: { id: "crate", surfaces: {}, material: "wood" } },
+    pathNode(models, placedModelPath(owner, model)).value = { publication: { key: "crate", model: { id: "crate", surfaces: {}, material: "wood", affordances: [] } },
       scene: { id: "crate", name: null, parts, materials: [], affordances }, fixed: [], joints: [], solids: {} } as unknown as IEnvironmentInput.IModel;
   return { model, models };
 }

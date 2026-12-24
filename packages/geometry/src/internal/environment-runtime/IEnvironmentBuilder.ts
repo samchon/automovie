@@ -2,6 +2,7 @@ import type {
   AutoMovieModelMaterial,
   IAutoMovieEnvironment,
   IAutoMovieEnvironmentAnchor,
+  IAutoMovieEnvironmentCoupling,
   IAutoMovieEnvironmentModelSource,
   IAutoMovieEnvironmentObject,
   IAutoMovieModel,
@@ -25,6 +26,8 @@ export interface IEnvironmentBuilder {
   readonly rooms: Map<string, IAutoMovieVector3[][]>;
   readonly landings: Map<string, string>;
   readonly footprints: Map<string, IAutoMovieVector3[][]>;
+  /** What the contents tie together, by paths from the entries, and where each states it. */
+  readonly couplings: { readonly coupling: IAutoMovieEnvironmentCoupling; readonly segments: readonly (string | number)[] }[];
   /** Tell what is drawn otherwise than declared, and go on. */
   report(fault: EnvironmentFault): void;
   /** Leave out what `operation` cannot finish and report why, at `segments` where it names no place. */

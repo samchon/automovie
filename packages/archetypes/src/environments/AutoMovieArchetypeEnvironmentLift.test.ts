@@ -96,6 +96,22 @@ describe("a lift of the stock elevator", (): void => {
     assert.ok(nclose(Math.abs(lobby!.rotation.x * roof!.rotation.x + lobby!.rotation.y * roof!.rotation.y + lobby!.rotation.z * roof!.rotation.z + lobby!.rotation.w * roof!.rotation.w), 0, 1e-9));
   });
 
+  test("lets each landing leaf follow the car's leaf before it at its own stop", (): void => {
+    const pairs = (content: IAutoMovieEnvironmentCarrier) => content.couplings?.map(({ thing, joint, follows }) => {
+      assert.ok(follows.type === "sum");
+      const [term] = follows.terms;
+      return [thing.join("/"), joint, term?.id, term?.times?.joint];
+    });
+    assert.deepEqual(pairs(lift({ stops: { lobby: 0 }, rest: { stop: "lobby", doors: "open" } })), [
+      ["stops/lobby/doors", "rightDoor", { thing: ["stops", "lobby"], joint: "cab" }, "rightDoor"],
+      ["stops/lobby/doors", "leftDoor", { thing: ["stops", "lobby"], joint: "cab" }, "leftDoor"],
+    ]);
+    // Of two leaves that go to one side, the one that is first in the car is last from behind.
+    const rear = lift({ stops: { roof: { type: "height", height: 8, side: "rear" } },
+      car: { mass: 750, wall: 0.05, leaf: 0.03, width: 2.6, rear: true, leaves: [{ width: 0.5, to: "left" }, { width: 0.5, to: "left" }] } });
+    assert.deepEqual(pairs(rear)?.map(([, joint, , by]) => [joint, by]), [["rightDoor2", "rearLeftDoor2"], ["rightDoor", "rearLeftDoor"]]);
+  });
+
   test("opens one door set at each stop", (): void => {
     const place = compile(lift());
     const openings = mechanism(place).stops.map(({ doorId }) => doorId);

@@ -3,13 +3,15 @@ import type { IAutoMovieAffordanceCoupling } from "./IAutoMovieAffordanceCouplin
 /**
  * A follower whose travel is linearly interpolated from a table of leader
  * travel points.
+ *
+ * @template Id How a leader is named.
  */
-export interface IAutoMovieAffordanceCouplingTable {
+export interface IAutoMovieAffordanceCouplingTable<Id = string> {
   /** Discriminant of the table coupling. */
   type: "table";
 
-  /** The leader's affordance id. */
-  id: string;
+  /** The leader, by its affordance id within a model. */
+  id: Id;
 
   /**
    * Travel points with `leader` strictly increasing over its whole range; each

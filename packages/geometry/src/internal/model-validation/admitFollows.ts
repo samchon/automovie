@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { affordanceTravelRange } from "../affordance-admission/affordanceTravelRange";
+import { couplingLeaders } from "../articulated-rig/couplingLeaders";
 import { couplingTerms } from "../articulated-rig/couplingTerms";
 import { prepareInterpolateCoupling } from "../articulated-rig/prepareInterpolateCoupling";
 
@@ -31,16 +32,10 @@ export function admitFollows(
     collector.push("type", `${fp}.terms`, `the sum that "${follower.id}" follows names no joint`, terms);
   for (const [index, term] of terms.entries()) {
     const path: string = summed ? `${fp}.terms[${index}]` : fp;
-    const leader: IAutoMovieAffordance | undefined = byId.get(term.id);
-    if (leader?.kind === undefined || term.id === follower.id) {
-      collector.push(
-        "type",
-        `${path}.id`,
-        `follows "${term.id}" does not resolve to another articulation of the model`,
-        term.id,
-      );
-      continue;
-    }
+    const leader: IAutoMovieAffordanceJoint | null = named(term.id, `${path}.id`);
+    const by: IAutoMovieAffordanceJoint | null = term.times === undefined ? null : named(term.times, `${path}.times`);
+    if (by) admitChain(by, follower.id, byId, `${path}.times`, collector);
+    if (!leader) continue;
     if (follows.reversible === true && !invertible(term))
       collector.push(
         "range",
@@ -51,6 +46,14 @@ export function admitFollows(
     // Several leaders may together ask for more than the follower's range, which a state tells.
     admitTerm(term, leader, summed ? null : follower, follower.id, path, collector);
     admitChain(leader, follower.id, byId, `${path}.id`, collector);
+  }
+
+  /** The other joint that a term names, or null where there is none, which is told. */
+  function named(id: string, path: string): IAutoMovieAffordanceJoint | null {
+    const joint: IAutoMovieAffordance | undefined = byId.get(id);
+    if (joint?.kind !== undefined && id !== follower.id) return joint;
+    collector.push("type", path, `follows "${id}" does not resolve to another articulation of the model`, id);
+    return null;
   }
 }
 
@@ -165,7 +168,7 @@ function admitChain(
   const stack: IAutoMovieAffordance[] = [leader];
   while (stack.length > 0) {
     const at: IAutoMovieAffordance = stack.pop()!;
-    for (const { id } of at.follows === undefined ? [] : couplingTerms(at.follows)) {
+    for (const id of at.follows === undefined ? [] : couplingLeaders(at.follows)) {
       if (id === follower) {
         const ring: string[] = [];
         for (let member: string = at.id; member !== follower; member = behind.get(member)!) ring.unshift(member);

@@ -10,6 +10,7 @@ import type { IModelTree } from "./IModelTree";
 import type { IRigFinding } from "./IRigFinding";
 import { rigFinding } from "./rigFinding";
 
+const couplingLeaders = AutoMovieGeometryAffordanceAdmissionOperations.couplingLeaders;
 const couplingTerms = AutoMovieGeometryAffordanceAdmissionOperations.couplingTerms;
 
 /**
@@ -45,7 +46,7 @@ export function modelCouplings(
 
   function join(follower: string, law: IAutoMovieAffordanceCoupling): void {
     const terms = couplingTerms(law);
-    if (!single(follower, terms.map(({ id }) => id))) return;
+    if (!single(follower, couplingLeaders(law))) return;
     const id: string = `${follower}#follows`;
     const followed = { of: follower };
     const holds: { readonly holds?: true } = law.reversible === false
@@ -60,10 +61,10 @@ export function modelCouplings(
         terms: [
           { coordinate: followed, factor: 1 },
           ...terms.flatMap((term): IAutoMovieRigCouplingSum.ITerm[] => {
-            const coordinate = { of: term.id };
+            const read = { coordinate: { of: term.id }, ...(term.times === undefined ? {} : { times: { of: term.times } }) };
             if (term.type === "table")
-              return [{ coordinate, factor: -1, table: { rows: term.table.map((row) => ({ at: row.leader, value: row.follower })) } }];
-            return term.ratio === 0 ? [] : [{ coordinate, factor: 0 - term.ratio }];
+              return [{ ...read, factor: -1, table: { rows: term.table.map((row) => ({ at: row.leader, value: row.follower })) } }];
+            return term.ratio === 0 ? [] : [{ ...read, factor: 0 - term.ratio }];
           }),
         ],
         range: { least: 0, most: 0 },

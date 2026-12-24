@@ -4,6 +4,7 @@ import type { IAutoMovieEnvironmentCarrierCasing } from "./IAutoMovieEnvironment
 import type { IAutoMovieEnvironmentCarrierLine } from "./IAutoMovieEnvironmentCarrierLine";
 import type { IAutoMovieEnvironmentCarrierSection } from "./IAutoMovieEnvironmentCarrierSection";
 import type { IAutoMovieEnvironmentCarrierStop } from "./IAutoMovieEnvironmentCarrierStop";
+import type { IAutoMovieEnvironmentCoupling } from "./IAutoMovieEnvironmentCoupling";
 
 /**
  * Cars that run along one way and stop at places on it, such as a lift, a railway,
@@ -54,4 +55,7 @@ export interface IAutoMovieEnvironmentCarrier {
 
   /** Walls around the cars along the whole way, such as a shaft or a tunnel. */
   casing?: IAutoMovieEnvironmentCarrierCasing;
+
+  /** Joints that follow the cars or each other, by paths below the entry; none when absent. */
+  couplings?: readonly IAutoMovieEnvironmentCoupling[];
 }

@@ -2,6 +2,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieEnvironmentCarrier,
   IAutoMovieEnvironmentCarrierStop,
+  IAutoMovieEnvironmentCoupling,
   IAutoMovieEnvironmentModelSource,
 } from "@automovie/interface";
 
@@ -20,6 +21,9 @@ import { shareModels } from "./shareModels";
  * A free-standing lift with the stock car: a carrier on an upright line with a shaft
  * around it. A car with a rear door is left at either end, as each stop says.
  *
+ * As in a lift whose car drives the landing doors, each leaf of a landing goes with the one
+ * of the car before it while that stands at the stop, and stays shut otherwise.
+ *
  * The car keeps the stated gap on every side, and the landing is as wide as the
  * shaft. Where the author states none, walls, pit, overhead and landings are as thick
  * as the car's walls.
@@ -32,7 +36,7 @@ export function declareEnvironmentLift(
   input: AutoMovieArchetypeEnvironment.ILiftProps,
   seed: number,
 ): IAutoMovieEnvironmentCarrier {
-  const { stops, rest, gap, landingDepth, build } = input;
+  const { stops, rest, gap, landingDepth, build, unlocking: zone = UNLOCKING } = input;
   const params = { ...input.car, location };
   const draw = drawElevator(params, seed);
   const wall: number = build?.wall ?? params.wall;
@@ -101,8 +105,29 @@ export function declareEnvironmentLift(
         ],
       }),
     ),
+    couplings: Object.entries(stops).flatMap(([id, stop]): IAutoMovieEnvironmentCoupling[] => {
+      const rear: boolean = sideOf(stop) === "rear";
+      const landing = elevatorLeaves(rear ? mirrored(params.leaves) : params.leaves);
+      return leaves.map((leaf, i) => ({
+        thing: ["stops", id, "doors"],
+        // Seen from the other side, the leaves stand the other way round.
+        joint: landing[rear ? landing.length - 1 - i : i]!.id,
+        follows: { type: "sum", terms: [{
+          type: "table",
+          id: { thing: ["stops", id], joint: "cab" },
+          times: { thing: ["cab"], joint: rear ? rearElevatorLeaf(leaf) : leaf },
+          table: [[-zone, 0], [-zone / 2, 1], [zone / 2, 1], [zone, 0]].map(([leader, follower]) => ({ leader: leader!, follower: follower! })),
+        }] },
+      }));
+    }),
   };
 }
+
+/**
+ * Metres to either side of a stop within which the doors of a car may move those of the
+ * landing with them (EN 81-20:2014, 5.3.8.1).
+ */
+const UNLOCKING: number = 0.35;
 
 /** The leaves of a door as one sees them from its other side. */
 function mirrored(

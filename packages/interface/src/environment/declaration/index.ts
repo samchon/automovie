@@ -10,6 +10,7 @@ export type * from "./IAutoMovieEnvironmentCarrierLine";
 export type * from "./IAutoMovieEnvironmentCarrierSection";
 export type * from "./IAutoMovieEnvironmentCarrierStop";
 export type * from "./IAutoMovieEnvironmentContent";
+export type * from "./IAutoMovieEnvironmentCoupling";
 export type * from "./IAutoMovieEnvironmentDeclaration";
 export type * from "./IAutoMovieEnvironmentDisk";
 export type * from "./IAutoMovieEnvironmentEmitter";

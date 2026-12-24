@@ -29,10 +29,11 @@ export const MODEL_COUPLING_FIELD: ModelField.IUnion<IAutoMovieModelCoupling> = 
       terms: {
         list: {
           types: {
-            ratio: { type: MODEL_PLACE.fixed, id: MODEL_PLACE.contact, ratio: MODEL_PLACE.own },
+            ratio: { type: MODEL_PLACE.fixed, id: MODEL_PLACE.contact, times: MODEL_PLACE.contact, ratio: MODEL_PLACE.own },
             table: {
               type: MODEL_PLACE.fixed,
               id: MODEL_PLACE.contact,
+              times: MODEL_PLACE.contact,
               table: {
                 list: { fields: { leader: MODEL_PLACE.own, follower: MODEL_PLACE.own } },
               },

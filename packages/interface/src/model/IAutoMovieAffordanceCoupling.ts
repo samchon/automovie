@@ -16,11 +16,14 @@ import type { IAutoMovieAffordanceCouplingTable } from "./IAutoMovieAffordanceCo
  * the ratio must then be nonzero, or the table outputs strictly monotone. A
  * state names one input per coupled degree of freedom; redundant or conflicting
  * inputs are refused.
+ *
+ * @template Id How a leader is named: the affordance id within a model, and a thing with
+ *   its joint among the things of a place.
  */
-export type IAutoMovieAffordanceCoupling =
-  | IAutoMovieAffordanceCouplingRatio
-  | IAutoMovieAffordanceCouplingTable
-  | IAutoMovieAffordanceCoupling.ISum;
+export type IAutoMovieAffordanceCoupling<Id = string> =
+  | IAutoMovieAffordanceCouplingRatio<Id>
+  | IAutoMovieAffordanceCouplingTable<Id>
+  | IAutoMovieAffordanceCoupling.ISum<Id>;
 
 /** Travel points and sums of an affordance coupling. */
 export namespace IAutoMovieAffordanceCoupling {
@@ -43,7 +46,7 @@ export namespace IAutoMovieAffordanceCoupling {
    * its range is all that its leaders can give. No state can name it in place of its
    * leaders, since many of their travels give the same sum.
    */
-  export interface ISum {
+  export interface ISum<Id = string> {
     /** Discriminant of the sum. */
     type: "sum";
 
@@ -52,14 +55,24 @@ export namespace IAutoMovieAffordanceCoupling {
      *
      * @minItems 1
      */
-    terms: ITerm[];
+    terms: ITerm<Id>[];
 
     /** A sum has no single leader to derive. */
     reversible?: never;
   }
 
   /** What one leader gives: its travel times a ratio, or the reading of a table. */
-  export type ITerm =
-    | Omit<IAutoMovieAffordanceCouplingRatio, "reversible">
-    | Omit<IAutoMovieAffordanceCouplingTable, "reversible">;
+  export type ITerm<Id = string> =
+    & (
+      | Omit<IAutoMovieAffordanceCouplingRatio<Id>, "reversible">
+      | Omit<IAutoMovieAffordanceCouplingTable<Id>, "reversible">
+    )
+    & {
+      /**
+       * A second leader whose travel multiplies the term, such as the door of a lift that
+       * opens the one of a landing while its car stands there, or a clutch that lets a gear
+       * drive. Absent, none does.
+       */
+      times?: Id;
+    };
 }

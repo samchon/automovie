@@ -1,8 +1,10 @@
 import type {
   IAutoMovieSpaceLayer,
+  IAutoMovieAffordanceCoupling,
   IAutoMovieCompiledEnvironment,
   IAutoMovieCompilerEnvironment,
   IAutoMovieEnvironmentAnchor,
+  IAutoMovieEnvironmentCarrier,
   IAutoMovieEnvironmentCollisionShape,
   IAutoMovieEnvironmentFinish,
   IAutoMovieEnvironmentFixture,
@@ -12,6 +14,8 @@ import type {
   IAutoMovieEnvironmentSupport,
   IAutoMovieEnvironmentTrack,
   IAutoMovieHeightRule,
+  IAutoMovieModelProducts,
+  IAutoMovieModelReader,
   IAutoMoviePhysicalShapeBox,
   IAutoMoviePropSpec,
   IAutoMovieRigidTransform,
@@ -43,9 +47,47 @@ export interface IEnvironmentState {
   readonly rooms: { readonly spaceId: string; readonly faces: readonly IRoomFace[] }[];
   readonly mounts: IAutoMovieWallMount[];
   readonly sweeps: IEnvironmentState.ISweeps;
+  readonly mechanism: IEnvironmentState.IMechanism;
 }
 
 export namespace IEnvironmentState {
+  /** The joints of the things that couplings tie and of the cars, and what they follow. */
+  export interface IMechanism {
+    readonly joints: IJoint[];
+    readonly laws: { readonly id: string; readonly follows: IAutoMovieAffordanceCoupling }[];
+    readonly slides: ISlide[];
+
+    /** The carriers and their stops, by which a state moves the cars. */
+    readonly ways: { readonly path: IAutoMovieEnvironmentAnchor["path"] }[];
+  }
+
+  export interface IJoint extends Pick<IAutoMovieModelProducts.IJoint, "axes"> {
+    /** Its name among those of the place. */
+    readonly id: string;
+    readonly thing: IAutoMovieEnvironmentAnchor["path"];
+    readonly joint: string;
+
+    /** Where it stands as declared. */
+    readonly rest: readonly number[];
+
+    /** Whether its own model drives it, so that no state of the model names it. */
+    readonly driven: boolean;
+  }
+
+  /** A car on its way. */
+  export interface ISlide extends Pick<IAutoMovieEnvironmentCarrier, "way" | "level"> {
+    /** The joint that says how far it is along it. */
+    readonly id: string;
+
+    /** Its placement, with the joints that it stands at as declared. */
+    readonly car: IAutoMovieEnvironmentAnchor["path"];
+    readonly state: IAutoMovieModelReader.IState;
+
+    /** The frame of the way in the world, and that of the car where it runs on it. */
+    readonly frame: IAutoMovieRigidTransform;
+    readonly offset: IAutoMovieRigidTransform;
+  }
+
   export interface ISweeps {
     readonly leaves: {
       placement: string; leaf: IOpeningLeaf; frame: IAutoMovieRigidTransform;

@@ -1,6 +1,7 @@
 import type { IAutoMovieCompilerNode } from "../../compiler";
 import type { IAutoMovieRigidTransform } from "../../geometry/primitive/IAutoMovieRigidTransform";
 import type { IAutoMovieEnvironmentLightSet } from "../IAutoMovieEnvironmentLightSet";
+import type { IAutoMovieEnvironmentCoupling } from "./IAutoMovieEnvironmentCoupling";
 import type { IAutoMovieEnvironmentEntry } from "./IAutoMovieEnvironmentEntry";
 
 /**
@@ -35,6 +36,9 @@ export interface IAutoMovieEnvironmentDeclaration extends IAutoMovieCompilerNode
    * nothing about dependency: an entry can stand on a later one.
    */
   entries: readonly IAutoMovieEnvironmentEntry[];
+
+  /** Joints of placed things that follow joints of others; none when absent. */
+  readonly couplings?: readonly IAutoMovieEnvironmentCoupling[];
 
   /** Omitted or empty means there are no named light selections. */
   readonly lightSets?: readonly IAutoMovieEnvironmentDeclaration.ILightSet[];

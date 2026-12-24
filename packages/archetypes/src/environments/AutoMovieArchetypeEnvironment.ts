@@ -326,6 +326,14 @@ export namespace AutoMovieArchetypeEnvironment {
      */
     landingDepth: number;
 
+    /**
+     * Metres above and below a stop within which the car's doors still move those of the
+     * landing, wholly over the nearer half. 0.35 when absent, the most that EN 81-20 allows.
+     *
+     * @exclusiveMinimum 0
+     */
+    unlocking?: number;
+
     /** The shaft's and the landings' own sizes and faces. */
     build?: ILiftBuild;
 
@@ -454,7 +462,9 @@ export namespace AutoMovieArchetypeEnvironment {
    * The connector `travel` joins the neighbouring stops. The joints of each stop's
    * landing door, such as `leftDoor` and `rightDoor`, slide each leaf out toward its
    * own side until it clears the door. The swept volume and the environment's
-   * `clearance` findings read those joints.
+   * `clearance` findings read those joints. By the `couplings` of the declaration they
+   * follow the car's doors while the car stands at the stop, so a state or an act moves only
+   * the car and its doors.
    *
    * @param input The stops, the rest state and the clearances.
    * @param seed Draws what the car leaves free.

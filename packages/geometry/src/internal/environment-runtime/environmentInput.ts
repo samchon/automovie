@@ -63,7 +63,7 @@ export function environmentInput(
       return false;
     });
     const value: IEnvironmentInput["source"] = { type: "environment", id: node.id, entries,
-      lightSets: node.field("lightSets")?.value, seed: node.field("seed")?.value, frame: node.field("frame")?.value };
+      couplings: node.field("couplings")?.value, lightSets: node.field("lightSets")?.value, seed: node.field("seed")?.value, frame: node.field("frame")?.value };
     return faults.length
       ? { success: false, value, errors: faults }
       : { success: true, value };
