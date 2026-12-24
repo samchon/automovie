@@ -1,14 +1,12 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryRigReadingOperations as Reading,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
 import type {
   IAutoMovieRigLooseSheet,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IReadingRemedy } from "./IReadingRemedy";
-import type { IReadingReport } from "./IReadingReport";
-import type { ReadingPath } from "./ReadingPath";
-import { UNIT_TOLERANCE } from "./UNIT_TOLERANCE";
-import { addFinding } from "./addFinding";
 
 /**
  * Test what a sheet states about its matter and its inside. Its triangles are known to be sound.
@@ -20,8 +18,8 @@ import { addFinding } from "./addFinding";
  * side from which its triangles run left around.
  */
 export function checkSheetMatter(
-  report: IReadingReport,
-  segments: ReadingPath,
+  report: Reading.IReadingReport,
+  segments: Reading.ReadingPath,
   sheet: IAutoMovieRigLooseSheet,
 ): void {
   const { id, thread, pressure, triangles, rest } = sheet;
@@ -64,7 +62,7 @@ export function checkSheetMatter(
     refuse(["pressure"], pressure, "Triangles that run left around as seen from outside", `The triangles of "${id}" enclose a volume of ${volume} m³, so its pressure would push inwards.`, "Turn every triangle around.");
 
   function checkEven(
-    place: ReadingPath,
+    place: Reading.ReadingPath,
     { stretch, across, shear }: Pick<IAutoMovieRigLooseSheet, "stretch" | "across" | "shear">,
   ): void {
     if (across !== undefined)
@@ -73,7 +71,7 @@ export function checkSheetMatter(
       ? [Infinity, Infinity]
       : [stretch / 3, stretch / 2];
     const own: number = shear ?? Infinity;
-    if (own < least * (1 - UNIT_TOLERANCE) || own > most * (1 + UNIT_TOLERANCE))
+    if (own < least * (1 - Reading.UNIT_TOLERANCE) || own > most * (1 + Reading.UNIT_TOLERANCE))
       refuse([...place, "shear"], shear, stretch === null ? 'null, as "stretch" is' : `A number from ${least} to ${most}, between a third and a half of "stretch"`, `"${id}" states no thread, so it is alike in all directions, and no such matter shears like this.`, "State the direction of the thread of each triangle, or another resistance to shearing.",
         { at: [...segments, ...place, "shear"], to: stretch === null ? null : own < least ? least : most });
   }
@@ -87,14 +85,14 @@ export function checkSheetMatter(
   }
 
   function refuse(
-    place: ReadingPath,
+    place: Reading.ReadingPath,
     value: number | null,
     expected: string,
     reason: string,
     fix: string,
-    remedy?: IReadingRemedy,
+    remedy?: Reading.IReadingRemedy,
   ): void {
-    addFinding(report, {
+    Reading.addFinding(report, {
       kind: "conflict",
       segments: [...segments, ...place],
       value,

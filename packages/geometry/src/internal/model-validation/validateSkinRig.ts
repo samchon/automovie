@@ -1,7 +1,6 @@
 import type {
   IAutoMovieModel,
   IAutoMovieResolvedCoordinate,
-  IAutoMovieRig,
   IAutoMovieRigAxis,
   IAutoMovieRigCoordinate,
   IAutoMovieRigJoint,
@@ -12,24 +11,24 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieGeometryVector3 as V } from "../../math/algebra/AutoMovieGeometryVector3";
-import type { INumberedRig } from "../rig-pose/INumberedRig";
 import { findRigNumber } from "../rig-pose/findRigNumber";
-import { numberRig } from "../rig-pose/numberRig";
+import type { IReadingReport } from "../rig-reading/IReadingReport";
+import type { IRigLayout } from "../rig-reading/IRigLayout";
+import { openReport } from "../rig-reading/openReport";
+import { readRigLaws } from "../rig-reading/readRigLaws";
 import { validateDrivenCurve } from "../shape-validation/validateDrivenCurve";
 import { tellRigCoordinate } from "./tellRigCoordinate";
-import { validateRigCouplings } from "./validateRigCouplings";
-import { validateRigFreedoms } from "./validateRigFreedoms";
-import { validateUniqueValues } from "./validateUniqueValues";
+import { tellRigFindings } from "./tellRigFindings";
 
 /**
- * Check what a drawn model names of its own rig.
+ * Check the rig of a drawn model and what the model names of it.
  *
- * The links make one tree, the twists, floors and readings name links and coordinates that it has,
- * and so do the weights of the morph targets. A pose leaves a twist or a floor out that names
- * something else, and such a weight reads zero, so each is told here.
+ * The links, joints, channels, couplings and shares are read by the laws that a moved rig is read
+ * by. The twists, floors and readings name links and coordinates that the rig has, and so do the
+ * weights of the morph targets. A pose leaves a twist or a floor out that names something else,
+ * and such a weight reads zero, so each is told here.
  *
- * The axes, ranges and couplings are checked as far as a pose reads them. What a solve of motion
- * asks besides, such as masses, is checked where a motion takes it.
+ * What only a solve of motion asks, such as masses, is checked where a motion takes it.
  */
 export function validateSkinRig(
   { rig: own, parts }: Pick<IAutoMovieModel, "rig" | "parts">,
@@ -38,21 +37,20 @@ export function validateSkinRig(
 ): void {
   const at: string = `${path}.rig`;
   const readings: readonly IAutoMovieSkinReading[] = own?.readings ?? [];
-  // Two joints that lead to one link can close a ring, which has no order of links.
-  const numbered: INumberedRig | null =
-    own && validateTree(own.rig, `${at}.rig`, collector) ? numberRig(own.rig) : null;
-  if (own && !numbered) return;
-  if (own && numbered) {
-    validateRigFreedoms(own.rig, numbered.coordinates, `${at}.rig`, collector);
-    validateRigCouplings(own.rig, numbered.coordinates, `${at}.rig`, collector);
+  const report: IReadingReport = openReport();
+  const layout: IRigLayout | null = own ? readRigLaws(own.rig, report).layout : null;
+  tellRigFindings(report, `${at}.rig`, collector);
+  // Joints that make no tree give the links no order in which a floor or a twist could be read.
+  if (layout && !layout.whole) return;
+  if (own && layout) {
     validateReadings(own, at, collector);
-    validateTwists(own, numbered, at, collector);
+    validateTwists(own, layout, at, collector);
     own.floors?.forEach((floor, index): void =>
-      validateFloor(floor, numbered, `${at}.floors[${index}]`, collector),
+      validateFloor(floor, layout, `${at}.floors[${index}]`, collector),
     );
   }
 
-  const coordinates: readonly IAutoMovieResolvedCoordinate[] = numbered?.coordinates ?? [];
+  const coordinates: readonly IAutoMovieResolvedCoordinate[] = layout?.coordinates ?? [];
   parts.forEach(({ geometry }, part): void => {
     if (geometry.type !== "mesh") return;
     geometry.mesh.targets?.forEach(({ weight }, target): void => {
@@ -68,64 +66,6 @@ export function validateSkinRig(
       });
     });
   });
-}
-
-/** Whether the links make one tree, in which each is reached one way. */
-function validateTree(
-  { links, joints = [], channels = [], shares = [] }: IAutoMovieRig,
-  path: string,
-  collector: IAutoMovieViolationAppendSink,
-): boolean {
-  validateUniqueValues(
-    links.map(({ id }, index) => [id, `${path}.links[${index}].id`]),
-    "link",
-    collector,
-  );
-  validateUniqueValues(
-    [
-      ...joints.map(({ id }, index) => [id, `${path}.joints[${index}].id`] as const),
-      ...shares.map(({ id }, index) => [id, `${path}.shares[${index}].id`] as const),
-      ...channels.map(({ id }, index) => [id, `${path}.channels[${index}].id`] as const),
-    ],
-    "joint, share or channel",
-    collector,
-  );
-  const names: ReadonlySet<string> = new Set(links.map(({ id }) => id));
-  const behind: Map<string, string[]> = new Map();
-  const carried: Set<string> = new Set();
-  let single: boolean = true;
-  joints.forEach(({ parent, child }, index): void => {
-    for (const [end, name] of [["parent", parent], ["child", child]] as const)
-      if (!names.has(name))
-        collector.push("type", `${path}.joints[${index}].${end}`, `"${name}" is not a link of this rig`, name);
-    if (carried.has(child)) {
-      single = false;
-      collector.push(
-        "type",
-        `${path}.joints[${index}].child`,
-        `another joint leads to the link "${child}" already`,
-        child,
-      );
-    }
-    carried.add(child);
-    behind.set(parent, [...(behind.get(parent) ?? []), child]);
-  });
-  const roots: readonly string[] = [...names].filter((id) => !carried.has(id));
-  if (roots.length !== 1)
-    collector.push(
-      "type",
-      `${path}.links`,
-      `a rig needs exactly one link that no joint leads to, but has ${roots.length}`,
-      roots,
-    );
-  if (!single || roots.length === 0) return false;
-  const reached: Set<string> = new Set(roots);
-  for (const id of reached) for (const next of behind.get(id) ?? []) reached.add(next);
-  links.forEach(({ id }, index): void => {
-    if (!reached.has(id))
-      collector.push("type", `${path}.links[${index}]`, `the joints do not join the link "${id}" to a root`, id);
-  });
-  return true;
 }
 
 function validateReadings(
@@ -159,7 +99,7 @@ function validateReadings(
 
 function validateTwists(
   { rig, twists = [] }: IAutoMovieSkinRig,
-  { links, coordinates }: INumberedRig,
+  { links, coordinates }: Pick<IRigLayout, "links" | "coordinates">,
   path: string,
   collector: IAutoMovieViolationAppendSink,
 ): void {
@@ -190,7 +130,7 @@ function validateTwists(
 
 function validateFloor(
   floor: IAutoMovieSkinFloor,
-  { links, coordinates }: INumberedRig,
+  { links, coordinates }: Pick<IRigLayout, "links" | "coordinates">,
   path: string,
   collector: IAutoMovieViolationAppendSink,
 ): void {

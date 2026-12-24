@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type {
   IAutoMovieFrameReference,
   IAutoMovieResolvedDuration,
@@ -11,9 +12,7 @@ import type { IMirror } from "./IMirror";
 import type { IReading } from "./IReading";
 import type { IReadingEntry } from "./IReadingEntry";
 import type { PlainFrame } from "./PlainFrame";
-import type { ReadingPath } from "./ReadingPath";
 import { addDuration } from "./addDuration";
-import { checkRange } from "./checkRange";
 import { entryFrameNames } from "./entryFrameNames";
 import { findMirror } from "./findMirror";
 import { findMoment } from "./findMoment";
@@ -30,7 +29,7 @@ export function boundCycle(
 ): void {
   const { segments, address, cycle } = entry;
   const { least, most, prefers } = node.period;
-  const place: ReadingPath = [...segments, "period"];
+  const place: Reading.ReadingPath = [...segments, "period"];
   node.members.forEach(({ symmetries }, member: number): void => symmetries?.forEach((
     symmetry,
     index: number,
@@ -49,7 +48,7 @@ export function boundCycle(
         unit: "s",
       });
   if (least !== undefined && most !== undefined)
-    checkRange(reading.report, place, { least: low, most: high });
+    Reading.checkRange(reading.report, place, { least: low, most: high });
   const wish: IAutoMovieResolvedDuration["prefers"] = prefers === undefined
     ? null
     : typeof prefers === "object" && "metres" in prefers
@@ -88,7 +87,7 @@ export function boundCycle(
     field: "frame" | "in",
     frame: IAutoMovieFrameReference,
   ): IAutoMovieResolvedFrame | null {
-    const at: ReadingPath = [...place, "prefers", field];
+    const at: Reading.ReadingPath = [...place, "prefers", field];
     // The cycle may stand in a member that is read through a symmetry.
     const mirrored: PlainFrame = entry.symmetries.reduce(
       (one: PlainFrame, symmetry): PlainFrame => {

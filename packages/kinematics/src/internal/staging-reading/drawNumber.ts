@@ -1,6 +1,7 @@
 import {
-  AutoMovieGeometryRandom,
   AutoMovieGeometryMath as GeometryMath,
+  AutoMovieGeometryRandom,
+  AutoMovieGeometryRigReadingOperations as Reading,
 } from "@automovie/geometry";
 import type {
   IAutoMovieNumberDrawn,
@@ -9,10 +10,7 @@ import type {
 
 import type { IReading } from "./IReading";
 import type { IReadingEntry } from "./IReadingEntry";
-import type { ReadingPath } from "./ReadingPath";
-import { addFinding } from "./addFinding";
 import { admitManner } from "./admitManner";
-import { checkNumber } from "./checkNumber";
 import { findManners } from "./findManners";
 import { normalQuantile } from "./normalQuantile";
 import { statementBodyIds } from "./statementBodyIds";
@@ -30,15 +28,15 @@ import { statementBodyIds } from "./statementBodyIds";
 export function drawNumber(
   reading: IReading,
   entry: IReadingEntry,
-  segments: ReadingPath,
+  segments: Reading.ReadingPath,
   value: IAutoMovieNumberDrawn,
 ): number | null {
   const { report } = reading;
   const { law, mean, deviation, most = Infinity, per } = value;
   const sound: readonly boolean[] = [
-    checkNumber(report, [...segments, "deviation"], deviation, { least: 0 }),
-    checkNumber(report, [...segments, "most"], value.most, { least: 0 }),
-    law !== "lognormal" || checkNumber(report, [...segments, "mean"], mean, { above: 0 }),
+    Reading.checkNumber(report, [...segments, "deviation"], deviation, { least: 0 }),
+    Reading.checkNumber(report, [...segments, "most"], value.most, { least: 0 }),
+    law !== "lognormal" || Reading.checkNumber(report, [...segments, "mean"], mean, { above: 0 }),
   ];
   if (sound.includes(false)) return null;
   const holder: IReadingEntry = holds(entry)
@@ -91,7 +89,7 @@ export function drawNumber(
     if (stated !== undefined) return [stated];
     const ids: readonly string[] = Array.from(statementBodyIds(entry));
     if (ids.length === 1) return ids;
-    addFinding(report, {
+    Reading.addFinding(report, {
       kind: "ambiguous",
       segments: [...segments, "per"],
       value: per,

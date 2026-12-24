@@ -1,7 +1,7 @@
+import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type { IStatementAtom } from "./IStatementAtom";
 import { MEASURE_FIELDS } from "./MEASURE_FIELDS";
 import { PREDICATE_FIELDS } from "./PREDICATE_FIELDS";
-import type { ReadingPath } from "./ReadingPath";
 import { STATEMENT_FIELDS } from "./STATEMENT_FIELDS";
 import type { StatementField } from "./StatementField";
 import type { StatementFields } from "./StatementFields";
@@ -17,9 +17,9 @@ import { isMoment } from "./isMoment";
  */
 export function mapStatement<Statement extends { readonly type: string }>(
   statement: Statement,
-  segments: ReadingPath,
+  segments: Reading.ReadingPath,
   read: (atom: IStatementAtom) => unknown,
-  refuse: (segments: ReadingPath) => void = (): void => {},
+  refuse: (segments: Reading.ReadingPath) => void = (): void => {},
 ): Statement {
   return mapRecord(
     STATEMENT_FIELDS[statement.type]!,
@@ -31,7 +31,7 @@ export function mapStatement<Statement extends { readonly type: string }>(
   function mapRecord(
     fields: StatementFields,
     value: Fields,
-    place: ReadingPath,
+    place: Reading.ReadingPath,
     around: readonly Fields[],
   ): Fields {
     const owners: readonly Fields[] = [...around, value];
@@ -52,7 +52,7 @@ export function mapStatement<Statement extends { readonly type: string }>(
   function mapField(
     field: StatementField,
     value: unknown,
-    place: ReadingPath,
+    place: Reading.ReadingPath,
     owners: readonly Fields[],
   ): unknown {
     if (field.type === "list")
@@ -116,7 +116,7 @@ export function mapStatement<Statement extends { readonly type: string }>(
   function mapDirections(
     field: StatementField,
     value: Fields,
-    place: ReadingPath,
+    place: Reading.ReadingPath,
     owners: readonly Fields[],
   ): unknown {
     const scalar: StatementField = { type: "scalar", bounds: {} };

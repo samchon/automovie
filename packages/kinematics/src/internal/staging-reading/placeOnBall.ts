@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRigReadingOperations as Reading,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
@@ -10,10 +11,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IReadingReport } from "./IReadingReport";
-import type { ReadingPath } from "./ReadingPath";
-import { UNIT_TOLERANCE } from "./UNIT_TOLERANCE";
-import { addFinding } from "./addFinding";
 
 /**
  * Find a place on a ball in the frame of a site on it: a great circle along `+X`, then one
@@ -22,8 +19,8 @@ import { addFinding } from "./addFinding";
  * @returns `null` with the fault in the report.
  */
 export function placeOnBall(
-  report: IReadingReport,
-  segments: ReadingPath,
+  report: Reading.IReadingReport,
+  segments: Reading.ReadingPath,
   site: IAutoMovieRigidTransform,
   { transform, radius }: IAutoMoviePhysicalShapeSphere,
   along: number,
@@ -34,10 +31,10 @@ export function placeOnBall(
   ).position;
   const distance: number = V.length(centre);
   if (
-    distance <= UNIT_TOLERANCE * radius ||
-    V.distance(V.scale(centre, -1 / distance), { x: 0, y: 1, z: 0 }) > UNIT_TOLERANCE
+    distance <= Reading.UNIT_TOLERANCE * radius ||
+    V.distance(V.scale(centre, -1 / distance), { x: 0, y: 1, z: 0 }) > Reading.UNIT_TOLERANCE
   ) {
-    addFinding(report, {
+    Reading.addFinding(report, {
       kind: "unsupported",
       segments,
       value: [along, across],

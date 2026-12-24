@@ -1,12 +1,11 @@
+import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type { IAutoMovieInstantReference } from "@automovie/interface";
 
 import type { IReading } from "./IReading";
 import type { IReadingOrder } from "./IReadingOrder";
-import type { ReadingPath } from "./ReadingPath";
 import { addDuration } from "./addDuration";
 import { findMoment } from "./findMoment";
 import { isUnsurePass } from "./isUnsurePass";
-import { openReport } from "./openReport";
 
 /**
  * Tell the order of the moments as far as the text alone tells it.
@@ -39,7 +38,7 @@ export function readOrder(reading: IReading): IReadingOrder {
 }
 
 function silent(): IReading["report"] {
-  return openReport();
+  return Reading.openReport();
 }
 
 /** Write the bounds that need no computed number. */
@@ -49,7 +48,7 @@ function boundPlainly(reading: IReading): void {
     const { node, segments, address } = entry;
     const momentOf = (
       reference: IAutoMovieInstantReference,
-      field: ReadingPath,
+      field: Reading.ReadingPath,
     ): number => findMoment(reading, entry, reference, [...segments, ...field]);
     if (node.type === "group" || node.type === "manner") continue;
     if (node.type === "instant") {

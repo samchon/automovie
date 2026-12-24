@@ -1,10 +1,6 @@
+import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type { IAutoMovieRigMass } from "@automovie/interface";
 
-import type { IReadingReport } from "./IReadingReport";
-import { ROUNDING } from "./ROUNDING";
-import type { ReadingPath } from "./ReadingPath";
-import { addFinding } from "./addFinding";
-import { checkNumber } from "./checkNumber";
 import { leastPrincipalValue } from "./leastPrincipalValue";
 
 /** Moments and products of what is gathered in one point. */
@@ -24,8 +20,8 @@ const NOTHING = {
  * @reference Drake a09e1934 `multibody/tree/rotational_inertia.cc` lines 185-216 (BSD-3-Clause), the rule and its rounding.
  */
 export function checkRigMass(
-  report: IReadingReport,
-  segments: ReadingPath,
+  report: Reading.IReadingReport,
+  segments: Reading.ReadingPath,
   declared: IAutoMovieRigMass,
 ): void {
   const { mass, moments, products } = declared;
@@ -35,7 +31,7 @@ export function checkRigMass(
     note: "Its mass is read as gathered in its centre.",
   };
   if (
-    checkNumber(report, [...segments, "mass"], mass, { least: 0, unit: "kg" }) ===
+    Reading.checkNumber(report, [...segments, "mass"], mass, { least: 0, unit: "kg" }) ===
     false
   )
     return;
@@ -48,7 +44,7 @@ export function checkRigMass(
     products.z,
   ];
   if (mass === 0 && inertia.some((entry: number): boolean => entry !== 0)) {
-    addFinding(report, {
+    Reading.addFinding(report, {
       kind: "range",
       segments: [...segments, "moments"],
       value: inertia,
@@ -62,7 +58,7 @@ export function checkRigMass(
   const half: number = (moments.x + moments.y + moments.z) / 2;
   const [xx, yy, zz] = [half - moments.x, half - moments.y, half - moments.z];
   const [yz, zx, xy] = [-products.x, -products.y, -products.z];
-  const slack: number = ROUNDING * Math.max(1, half);
+  const slack: number = Reading.ROUNDING * Math.max(1, half);
   const first: number = xx + slack;
   const second: number = yy + slack - (xy * xy) / first;
   const cross: number = yz - (xy * zx) / first;
@@ -73,7 +69,7 @@ export function checkRigMass(
     cross) / second;
   if (first > 0 && second > 0 && third > 0) return;
   const miss: number = -2 * leastPrincipalValue([xx, yy, zz, yz, zx, xy]);
-  addFinding(report, {
+  Reading.addFinding(report, {
     kind: "range",
     segments: [...segments, "moments"],
     value: inertia,

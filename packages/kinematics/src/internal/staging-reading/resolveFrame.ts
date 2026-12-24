@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryRigReadingOperations as Reading,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
@@ -8,16 +9,8 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { IDENTITY } from "./IDENTITY";
 import type { IFrameNames } from "./IFrameNames";
-import type { IReadingReport } from "./IReadingReport";
 import type { PlainFrame } from "./PlainFrame";
-import type { ReadingPath } from "./ReadingPath";
-import { UNIT_TOLERANCE } from "./UNIT_TOLERANCE";
-import { addFinding } from "./addFinding";
-import { checkDirection } from "./checkDirection";
-import { checkNumber } from "./checkNumber";
-import { checkRotation } from "./checkRotation";
 import { drawScatter } from "./drawScatter";
 import { findBody } from "./findBody";
 import { offsetFrame } from "./offsetFrame";
@@ -34,8 +27,8 @@ import { resolveBodyFrame } from "./resolveBodyFrame";
  */
 export function resolveFrame(
   names: IFrameNames,
-  report: IReadingReport,
-  segments: ReadingPath,
+  report: Reading.IReadingReport,
+  segments: Reading.ReadingPath,
   frame: PlainFrame,
 ): IAutoMovieResolvedFrame | null {
   switch (frame.type) {
@@ -45,7 +38,7 @@ export function resolveFrame(
         body: -1,
         link: -1,
         site: -1,
-        transform: IDENTITY,
+        transform: Reading.IDENTITY,
       };
     case "body":
       return resolveBodyFrame(names, report, segments, frame);
@@ -58,7 +51,7 @@ export function resolveFrame(
         frame.from,
       );
       if (
-        checkRotation(report, [...segments, "by", "rotation"], by.rotation) === false ||
+        Reading.checkRotation(report, [...segments, "by", "rotation"], by.rotation) === false ||
         from === null
       )
         return null;
@@ -95,7 +88,7 @@ export function resolveFrame(
         refuse("missing", "members", "Two frames at least", `The mean has ${members.length} frames.`, "Name the other frame, or this one alone.");
       const sound: readonly boolean[] = members.map(
         ({ weight }, member: number): boolean =>
-          checkNumber(
+          Reading.checkNumber(
             report,
             [...segments, "members", member, "weight"],
             weight,
@@ -136,14 +129,14 @@ export function resolveFrame(
         frame.toward,
       );
       const sound: boolean = [
-        checkDirection(report, [...segments, "axis"], axis),
-        checkDirection(report, [...segments, "upright", "axis"], upright?.axis),
-        checkDirection(report, [...segments, "upright", "toward"], upright?.toward),
+        Reading.checkDirection(report, [...segments, "axis"], axis),
+        Reading.checkDirection(report, [...segments, "upright", "axis"], upright?.axis),
+        Reading.checkDirection(report, [...segments, "upright", "toward"], upright?.toward),
       ].every((one: boolean): boolean => one);
       if (
         sound &&
         upright !== undefined &&
-        V.length(V.cross(axis, upright.axis)) <= UNIT_TOLERANCE
+        V.length(V.cross(axis, upright.axis)) <= Reading.UNIT_TOLERANCE
       )
         refuse("conflict", "upright", "An axis that is not along axis", "The upright axis lies along the aimed one and cannot decide the turn about it.", "State an axis square to it.");
       if (from?.type === "fixed" && toward?.type === "fixed" && from.body === toward.body && from.link === toward.link &&
@@ -159,7 +152,7 @@ export function resolveFrame(
         [...segments, "from"],
         frame.from,
       );
-      checkDirection(report, [...segments, "direction"], direction);
+      Reading.checkDirection(report, [...segments, "direction"], direction);
       if (onto.length === 0)
         refuse("missing", "onto", "One body at least", "No surface is named that the line could meet.", "Name the bodies whose surfaces are met.");
       const bodies: readonly number[] = findBodies("onto", onto);
@@ -189,7 +182,7 @@ export function resolveFrame(
         [...segments, "frame"],
         frame.frame,
       );
-      const sound: boolean = checkNumber(
+      const sound: boolean = Reading.checkNumber(
         report,
         [...segments, "seconds"],
         frame.seconds,
@@ -252,7 +245,7 @@ export function resolveFrame(
     reason: string,
     fix: string,
   ): void {
-    addFinding(report, {
+    Reading.addFinding(report, {
       kind,
       segments: [...segments, field],
       expected,

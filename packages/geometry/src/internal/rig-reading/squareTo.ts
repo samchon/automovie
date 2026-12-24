@@ -1,6 +1,6 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { AutoMovieGeometryVector3 as V } from "../../math/algebra/AutoMovieGeometryVector3";
 import { UNIT_TOLERANCE } from "./UNIT_TOLERANCE";
 
 /** The part of a direction square to a unit one, of length 1. `null` when both run along each other. */

@@ -1,16 +1,14 @@
+import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type {
   AutoMovieResolvedNumbers,
   IAutoMovieStagingPredicate,
 } from "@automovie/interface";
 
-import type { IReadingReport } from "./IReadingReport";
-import type { ReadingPath } from "./ReadingPath";
-import { addFinding } from "./addFinding";
 
 /** Warn of a condition that joins none: `all` of none always holds, and `any` of none never does. */
 export function warnEmptyPredicates(
-  report: IReadingReport,
-  segments: ReadingPath,
+  report: Reading.IReadingReport,
+  segments: Reading.ReadingPath,
   predicate: AutoMovieResolvedNumbers<IAutoMovieStagingPredicate>,
 ): void {
   if (predicate.type === "not")
@@ -20,7 +18,7 @@ export function warnEmptyPredicates(
     warnEmptyPredicates(report, [...segments, "of", index], part),
   );
   if (predicate.of.length > 0) return;
-  addFinding(report, {
+  Reading.addFinding(report, {
     warning: true,
     kind: "missing",
     segments: [...segments, "of"],

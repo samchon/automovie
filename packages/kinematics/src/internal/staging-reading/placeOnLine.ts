@@ -1,6 +1,7 @@
 import {
   AutoMovieGeometryMath as GeometryMath,
   AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRigReadingOperations as Reading,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
@@ -10,18 +11,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { IDENTITY } from "./IDENTITY";
-import type { IReadingReport } from "./IReadingReport";
-import type { ReadingPath } from "./ReadingPath";
-import { checkNumber } from "./checkNumber";
 
 /**
  * Go along a line from the point of it that is nearest to the origin. The frame turns with
  * the line by the least turn at each bend and keeps its distance from it.
  */
 export function placeOnLine(
-  report: IReadingReport,
-  segments: ReadingPath,
+  report: Reading.IReadingReport,
+  segments: Reading.ReadingPath,
   { points, closed }: Extract<IAutoMovieRigSurface, { readonly type: "line" }>,
   along: number,
 ): IAutoMovieRigidTransform | null {
@@ -55,12 +52,12 @@ export function placeOnLine(
   );
   if (
     closed === false &&
-    checkNumber(report, segments, along, { least: -before, most: whole - before, unit: "m" }) === false
+    Reading.checkNumber(report, segments, along, { least: -before, most: whole - before, unit: "m" }) === false
   )
     return null;
   let left: number = closed ? along % whole : along;
   let { piece, at } = near;
-  let turn: IAutoMovieQuaternion = IDENTITY.rotation;
+  let turn: IAutoMovieQuaternion = Reading.IDENTITY.rotation;
   const forward: boolean = left > 0;
   for (;;) {
     const { from, way, length } = pieces[piece]!;

@@ -1,3 +1,4 @@
+import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type {
   IAutoMovieInstantReference,
   IAutoMovieResolvedRig,
@@ -19,7 +20,6 @@ import { acceptStaged } from "../test/acceptStaged";
 import { listWrongValues } from "../test/listWrongValues";
 import { stageSixLegged } from "../test/stageSixLegged";
 import { valueAt } from "../test/valueAt";
-import type { ReadingPath } from "./ReadingPath";
 import { readStaging } from "./readStaging";
 
 const location: IAutoMovieStaging["location"] = { file: "mended.ts", line: 1, column: 1 };
@@ -68,7 +68,7 @@ describe("Reading without what cannot be read", (): void => {
     assert.deepEqual(errors.map(({ causes = [] }) => causes.map(({ segments }) => segments[1])), [[], [1], [2]]);
     assert.deepEqual(idsOf(value), ["start", "kept"]);
     assert.deepEqual(value.leftOut, [["statements", 1], ["statements", 2], ["statements", 3]]);
-    const place = (segments: ReadingPath): ReadingPath => AutoMovieKinematicsStagingReading.locate({ staging: value, segments });
+    const place = (segments: Reading.ReadingPath): Reading.ReadingPath => AutoMovieKinematicsStagingReading.locate({ staging: value, segments });
     assert.deepEqual(place(["statements", 0]), ["statements", 0]);
     assert.deepEqual(place(["statements", 1, "when"]), ["statements", 4, "when"]);
     assert.deepEqual(place(["bodies", 1]), ["bodies", 1]);

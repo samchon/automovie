@@ -37,8 +37,7 @@ export interface IAutoMovieBone {
   /**
    * The local axes this joint's flexion, abduction and twist turn about, in the
    * bone's rest frame. Omitted, they are those the caller hands over for this
-   * bone, then the default basis. `validateModel` refuses a degenerate or
-   * non-orthogonal triple.
+   * bone, then the default basis.
    */
   axes?: IAutoMovieJointAxes;
 }

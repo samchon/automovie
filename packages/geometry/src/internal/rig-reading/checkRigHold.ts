@@ -1,9 +1,9 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieDirection,
   IAutoMovieDirections,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import { DIRECTION_NAMES } from "./DIRECTION_NAMES";
 import type { IReadingReport } from "./IReadingReport";
 import type { ReadingPath } from "./ReadingPath";

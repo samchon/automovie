@@ -1,3 +1,4 @@
+import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieQuaternion,
@@ -12,7 +13,6 @@ import type {
 
 import type { IStatementAtom } from "../staging-reading/IStatementAtom";
 import type { PlainStatement } from "../staging-reading/PlainStatement";
-import type { ReadingPath } from "../staging-reading/ReadingPath";
 import type { ResolvedAtom } from "../staging-reading/ResolvedAtom";
 import { listAtoms } from "../staging-reading/listAtoms";
 import { mapStatement } from "../staging-reading/mapStatement";
@@ -124,7 +124,7 @@ export function writeStatementContent(
   }
 
   function writeNumbers(
-    segments: ReadingPath,
+    segments: Reading.ReadingPath,
     values: readonly number[],
   ): void {
     content.text(segments.join("."));
@@ -134,7 +134,7 @@ export function writeStatementContent(
   }
 
   function writeTurn(
-    segments: ReadingPath,
+    segments: Reading.ReadingPath,
     rotation: IAutoMovieQuaternion,
   ): void {
     content.text(segments.join("."));

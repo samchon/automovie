@@ -1,6 +1,7 @@
 import {
   AutoMovieGeometryMath as GeometryMath,
   AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRigReadingOperations as Reading,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
@@ -11,13 +12,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { IDENTITY } from "./IDENTITY";
 import type { IMirror } from "./IMirror";
 import type { IMirroredBodyFrame } from "./IMirroredBodyFrame";
 import type { IReading } from "./IReading";
-import type { ReadingPath } from "./ReadingPath";
-import { UNIT_TOLERANCE } from "./UNIT_TOLERANCE";
-import { addFinding } from "./addFinding";
 import { mirrorVector } from "./mirrorVector";
 import { restFrame } from "./restFrame";
 
@@ -31,7 +28,7 @@ import { restFrame } from "./restFrame";
 export function mirrorBodyFrame(
   reading: IReading,
   mirror: IMirror,
-  segments: ReadingPath,
+  segments: Reading.ReadingPath,
   frame: IAutoMovieFrameBody,
 ): IMirroredBodyFrame {
   const { layout: { rig, names, links, places }, images, declared: { map }, body } = mirror;
@@ -41,7 +38,7 @@ export function mirrorBodyFrame(
     : names.frames.get(frame.frame);
   // An unknown name is reported where the image is resolved, and matter has no rest frame.
   if (found === undefined || found.kind === "loose")
-    return { image: frame, by: IDENTITY };
+    return { image: frame, by: Reading.IDENTITY };
   const link: boolean = found.kind === "link";
   const number: number = link
     ? images.links[places[found.index]!]!
@@ -57,7 +54,7 @@ export function mirrorBodyFrame(
   const image: IAutoMovieFrameBody = frame.frame === undefined
     ? plain
     : { ...plain, frame: link ? links[number]!.id : rig.sites![number]!.id };
-  if (own === null || other === null) return { image, by: IDENTITY };
+  if (own === null || other === null) return { image, by: Reading.IDENTITY };
   const column = (axis: IAutoMovieVector3): IAutoMovieVector3 => mapDirection(
     map,
     Q.rotateVector(own.rotation, mirrorVector(mirror, axis, false)),
@@ -75,8 +72,8 @@ export function mirrorBodyFrame(
     by.rotation,
     mirrorVector(mirror, { x: at.along, y: 0, z: at.across ?? 0 }, false),
   );
-  if (Math.abs(place.y) > UNIT_TOLERANCE * V.length(place))
-    addFinding(reading.report, {
+  if (Math.abs(place.y) > Reading.UNIT_TOLERANCE * V.length(place))
+    Reading.addFinding(reading.report, {
       kind: "unsupported", segments: [...segments, "at"], expected: "A site whose image has the mirrored normal",
       reason: `The surface of "${image.frame}" is no image of that of "${frame.frame}".`, fix: "State the place for each side.",
     });

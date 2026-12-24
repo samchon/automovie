@@ -1,3 +1,4 @@
+import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedStatement,
   IAutoMovieStagingCycle,
@@ -8,7 +9,6 @@ import type { INamedParts } from "./INamedParts";
 import type { IReading } from "./IReading";
 import type { IReadingEntry } from "./IReadingEntry";
 import type { PlainStatement } from "./PlainStatement";
-import type { ReadingPath } from "./ReadingPath";
 import { boundStatement } from "./boundStatement";
 import { checkStatement } from "./checkStatement";
 import { fillDefaults } from "./fillDefaults";
@@ -42,7 +42,7 @@ export function readStatement(
     reading,
     foldShifts(readNumbers(reading, entry)),
   );
-  const own: readonly (readonly [IAutoMovieStagingCycle.ISymmetry, ReadingPath])[] =
+  const own: readonly (readonly [IAutoMovieStagingCycle.ISymmetry, Reading.ReadingPath])[] =
     (statement.type === "base" || statement.type === "keys") && statement.symmetry !== undefined
       ? [[{ body: statement.body, symmetry: statement.symmetry }, segments]]
       : [];

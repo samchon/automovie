@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type {
   AutoMovieResolvedNumbers,
   IAutoMovieBodySet,
@@ -23,8 +24,6 @@ import type { IReadingEntry } from "./IReadingEntry";
 import type { IStatementAtom } from "./IStatementAtom";
 import type { PlainFrame } from "./PlainFrame";
 import type { PlainStatement } from "./PlainStatement";
-import type { ReadingPath } from "./ReadingPath";
-import { addFinding } from "./addFinding";
 import { directionSigns } from "./directionSigns";
 import { findStatements } from "./findStatements";
 import { mapStatement } from "./mapStatement";
@@ -37,7 +36,6 @@ import { mirrorLegs } from "./mirrorLegs";
 import { mirrorTie } from "./mirrorTie";
 import { mirrorTransform } from "./mirrorTransform";
 import { mirrorVector } from "./mirrorVector";
-import { openReport } from "./openReport";
 import { scaleScalar } from "./scaleScalar";
 
 /**
@@ -50,7 +48,7 @@ import { scaleScalar } from "./scaleScalar";
 export function mirrorStatement(
   reading: IReading,
   mirror: IMirror,
-  segments: ReadingPath,
+  segments: Reading.ReadingPath,
   statement: PlainStatement,
   { entry, symmetry }: {
     readonly entry: IReadingEntry;
@@ -144,7 +142,7 @@ export function mirrorStatement(
 
   function imageOfMember(
     member: IAutoMovieStagingCouplingMember,
-    path: ReadingPath,
+    path: Reading.ReadingPath,
   ): IMirroredMember<IAutoMovieStagingCouplingMember> {
     if (member.type === "direction")
       return {
@@ -165,7 +163,7 @@ export function mirrorStatement(
   /** Whether the directions of a relation are read in axes that this symmetry turns over. */
   function isMirrored(id: string): boolean {
     // An unknown name is reported where the names are resolved.
-    const quiet: IReading = { ...reading, report: openReport() };
+    const quiet: IReading = { ...reading, report: Reading.openReport() };
     const [number] = findStatements(quiet, entry, segments, id);
     const relation: IReadingEntry | undefined = reading.entries.find(
       (one: IReadingEntry): boolean => one.number === number,
@@ -217,7 +215,7 @@ export function mirrorStatement(
     // Without a frame of its own the root of a base is stated in that of its way.
     if (owner === undefined) return owners[0]!["body"] === mirror.id;
     return mirrorFrame(
-      { ...reading, report: openReport() },
+      { ...reading, report: Reading.openReport() },
       mirror,
       [],
       owner[axes] as PlainFrame,
@@ -242,12 +240,12 @@ export function mirrorStatement(
   function times(
     coordinate: unknown,
     value: number,
-    place: ReadingPath,
+    place: Reading.ReadingPath,
   ): number {
     return known(factorsOf(coordinate).factor, place) * value;
   }
 
-  function known(factor: number | null, place: ReadingPath): number {
+  function known(factor: number | null, place: Reading.ReadingPath): number {
     if (factor === null)
       refuse(place, "The parts of this share change in unlike ways in the image.", "Name the joints one by one.");
     return factor ?? 1;
@@ -255,7 +253,7 @@ export function mirrorStatement(
 
   function mirrorPart(
     { body, part }: IAutoMovieBodySet.IPart,
-    place: ReadingPath,
+    place: Reading.ReadingPath,
   ): IAutoMovieBodySet.IPart {
     if (body !== mirror.id) return { body, part };
     const { names, places, links } = mirror.layout;
@@ -267,8 +265,8 @@ export function mirrorStatement(
     return { body, part };
   }
 
-  function refuse(place: ReadingPath, reason: string, fix: string): void {
-    addFinding(reading.report, {
+  function refuse(place: Reading.ReadingPath, reason: string, fix: string): void {
+    Reading.addFinding(reading.report, {
       kind: "unsupported",
       segments: place,
       value: mirror.declared.id,

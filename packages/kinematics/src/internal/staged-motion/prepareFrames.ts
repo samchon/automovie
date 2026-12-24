@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerReader,
   IAutoMovieCoordinateReference,
@@ -11,14 +12,7 @@ import type { AutoMovieKinematicsFramePlaying } from "../../services/AutoMovieKi
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { answerWith } from "../staged-answers/answerWith";
 import type { IFrameNames } from "../staging-reading/IFrameNames";
-import type { IReadingReport } from "../staging-reading/IReadingReport";
-import type { IRigLayout } from "../staging-reading/IRigLayout";
-import type { ReadingPath } from "../staging-reading/ReadingPath";
-import { addFinding } from "../staging-reading/addFinding";
-import { findRigCoordinate } from "../staging-reading/findRigCoordinate";
 import { layoutRig } from "../staging-reading/layoutRig";
-import { openReport } from "../staging-reading/openReport";
-import { refuseName } from "../staging-reading/refuseName";
 import { resolveFrame } from "../staging-reading/resolveFrame";
 import type { FramePlacer } from "./FramePlacer";
 import { StagedMoments } from "./StagedMoments";
@@ -34,14 +28,14 @@ export function prepareFrames(
   props: AutoMovieKinematicsFramePlaying.IProps,
 ): IAutoMovieStagingResult<Reader, Reader> {
   const { motion }: { readonly motion: IAutoMovieStagedMotion } = props;
-  const report: IReadingReport = openReport(PRODUCER);
+  const report: Reading.IReadingReport = Reading.openReport(PRODUCER);
   const moments: StagedMoments = new StagedMoments(motion, report);
-  const layouts: Map<number, IRigLayout> = new Map();
+  const layouts: Map<number, Reading.IRigLayout> = new Map();
   const names: IFrameNames = {
     address: { path: [], passes: [] },
     bodies: new Map(motion.bodies.map(({ id }, number) => [id, number])),
     layoutOf: (body) => {
-      const layout: IRigLayout = layouts.get(body) ?? layoutRig(motion.bodies[body]!.rig);
+      const layout: Reading.IRigLayout = layouts.get(body) ?? layoutRig(motion.bodies[body]!.rig);
       layouts.set(body, layout);
       return layout;
     },
@@ -51,11 +45,11 @@ export function prepareFrames(
   };
   const rangeOf = (
     coordinate: IAutoMovieCoordinateReference,
-    segments: ReadingPath,
+    segments: Reading.ReadingPath,
   ): readonly [number, number] | null => {
     const body: number | undefined = names.bodies.get(coordinate.body);
     if (body === undefined) {
-      refuseName(
+      Reading.refuseName(
         report,
         [...segments, "body"],
         coordinate.body,
@@ -64,13 +58,13 @@ export function prepareFrames(
       );
       return null;
     }
-    const layout: IRigLayout | null = names.layoutOf(body);
+    const layout: Reading.IRigLayout | null = names.layoutOf(body);
     const number: number | null = layout &&
-      findRigCoordinate(layout, report, segments, coordinate);
+      Reading.findRigCoordinate(layout, report, segments, coordinate);
     if (number === null) return null;
     const { least, most } = motion.bodies[body]!.rig.coordinates[number]!;
     if (Number.isFinite(least) && Number.isFinite(most)) return [least, most];
-    addFinding(report, {
+    Reading.addFinding(report, {
       kind: "missing",
       segments,
       value: coordinate.of,

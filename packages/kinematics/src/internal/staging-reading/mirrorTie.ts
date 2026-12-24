@@ -1,3 +1,4 @@
+import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type {
   IAutoMovieRigCouplingSum,
   IAutoMovieRigCouplingTable,
@@ -6,7 +7,6 @@ import type {
 } from "@automovie/interface";
 
 import type { IMirroredMember } from "./IMirroredMember";
-import type { ReadingPath } from "./ReadingPath";
 
 type Member = IAutoMovieStagingCouplingMember;
 type Tie =
@@ -24,7 +24,7 @@ type Tie =
  */
 export function mirrorTie(
   tie: Tie,
-  imageOf: (member: Member, path: ReadingPath) => IMirroredMember<Member>,
+  imageOf: (member: Member, path: Reading.ReadingPath) => IMirroredMember<Member>,
 ): Tie {
   const held = tie.while === undefined
     ? {}

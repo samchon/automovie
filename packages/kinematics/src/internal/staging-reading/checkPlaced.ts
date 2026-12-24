@@ -1,7 +1,7 @@
+import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type { IAutoMovieStagingStatement } from "@automovie/interface";
 
 import type { IReading } from "./IReading";
-import { addFinding } from "./addFinding";
 import { frameBodyIds } from "./frameBodyIds";
 import { listNodes } from "./listNodes";
 
@@ -40,7 +40,7 @@ export function checkPlaced(
       pass: number,
     ): boolean => pass === 0)
     )
-      addFinding(report, {
+      Reading.addFinding(report, {
         kind: "missing", segments: [...segments, "root", "in"], expected: "The frame in which the places are stated",
         reason: `"${node.body}" has neither a way nor a start from which the places could count.`, fix: "Name the frame, or state where the body begins.",
         remedy: { at: [...segments, "root", "in"], to: { type: "world" } },
@@ -54,7 +54,7 @@ export function checkPlaced(
   })]);
   staging.bodies.forEach(({ id, start }, index: number): void => {
     if (start === undefined && placed.has(id) === false)
-      addFinding(report, {
+      Reading.addFinding(report, {
         kind: "missing", segments: ["bodies", index, "start"], value: id, expected: "A start, a relation, a way or a base with a root",
         reason: `Nothing places "${id}".`, fix: "State where it begins, or what bears it.",
       });

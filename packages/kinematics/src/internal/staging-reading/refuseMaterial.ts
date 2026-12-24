@@ -1,16 +1,13 @@
-import type { IReadingReport } from "./IReadingReport";
-import type { IRigLayout } from "./IRigLayout";
-import type { ReadingPath } from "./ReadingPath";
-import { addFinding } from "./addFinding";
+import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 
 /**
  * Report a material that the rig does not declare. It is read as one that states no number, so
  * that what is made of it stays.
  */
 export function refuseMaterial(
-  { rig, names }: IRigLayout,
-  report: IReadingReport,
-  segments: ReadingPath,
+  { rig, names }: Reading.IRigLayout,
+  report: Reading.IReadingReport,
+  segments: Reading.ReadingPath,
   name: string,
 ): void {
   const added: string[] = [];
@@ -25,7 +22,7 @@ export function refuseMaterial(
     )
       added.push(`${to.id}`);
   const known: number = added.indexOf(name);
-  addFinding(report, {
+  Reading.addFinding(report, {
     kind: "reference",
     segments,
     value: name,

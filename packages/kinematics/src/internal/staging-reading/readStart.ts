@@ -1,4 +1,7 @@
-import { AutoMovieGeometryRigidTransform as Rigid } from "@automovie/geometry";
+import {
+  AutoMovieGeometryRigReadingOperations as Reading,
+  AutoMovieGeometryRigidTransform as Rigid,
+} from "@automovie/geometry";
 import type {
   IAutoMovieResolvedBody,
   IAutoMovieResolvedCoordinateUse,
@@ -10,17 +13,13 @@ import type {
 
 import type { IReading } from "./IReading";
 import type { IReadingEntry } from "./IReadingEntry";
-import type { IRigLayout } from "./IRigLayout";
-import type { ReadingPath } from "./ReadingPath";
 import { addShift } from "./addShift";
 import { bodyLayout } from "./bodyLayout";
-import { checkRotation } from "./checkRotation";
 import { divideShare } from "./divideShare";
 import { entryFrameNames } from "./entryFrameNames";
 import { placeInRoot } from "./placeInRoot";
 import { readFrame } from "./readFrame";
 import { readNumber } from "./readNumber";
-import { readRigFrame } from "./readRigFrame";
 import { readShift } from "./readShift";
 import { resolveCoordinate } from "./resolveCoordinate";
 import { resolveFrame } from "./resolveFrame";
@@ -34,7 +33,7 @@ export function readStart(
   start: IAutoMovieStagingBodyStart,
 ): IAutoMovieResolvedBody.IStart | null {
   const rig: IAutoMovieResolvedRig = reading.rigs[body]!;
-  const segments: ReadingPath = [...reader.segments, "start"];
+  const segments: Reading.ReadingPath = [...reader.segments, "start"];
   const values: Float64Array = restValues(rig);
   const rates: Float64Array = new Float64Array(rig.coordinates.length);
   const frame: IAutoMovieResolvedFrame | null = resolveFrame(
@@ -43,13 +42,13 @@ export function readStart(
     [...segments, "in"],
     readFrame(reading, reader, [...segments, "in"], start.in),
   );
-  checkRotation(
+  Reading.checkRotation(
     reading.report,
     [...segments, "place", "rotation"],
     start.place.rotation,
   );
   start.values?.forEach(({ of, axis, value, rate }, index: number): void => {
-    const place: ReadingPath = [...segments, "values", index];
+    const place: Reading.ReadingPath = [...segments, "values", index];
     const use: IAutoMovieResolvedCoordinateUse | null = resolveCoordinate(
       reading,
       place,
@@ -95,10 +94,10 @@ export function readStart(
         ),
       };
   // A frame that the rig does not have is told, and the root then takes the place.
-  const layout: IRigLayout | null = bodyLayout(reading, body);
+  const layout: Reading.IRigLayout | null = bodyLayout(reading, body);
   const own: IAutoMovieResolvedRig.IFixed | null = start.frame === undefined || layout === null
     ? null
-    : readRigFrame(layout, reading.report, [...segments, "frame"], start.frame);
+    : Reading.readRigFrame(layout, reading.report, [...segments, "frame"], start.frame);
   return frame === null
     ? null
     : {

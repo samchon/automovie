@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedRig,
   IAutoMovieRigidTransform,
@@ -5,7 +6,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
-import { IDENTITY } from "./IDENTITY";
 import type { IReading } from "./IReading";
 
 /** Where a link of a body lies in its root link at rest. The body is swept once. */
@@ -27,7 +27,7 @@ export function restFrame(
     const answer: IAutoMovieStagingResult<AutoMovieKinematicsTreeSweep.ISweep> = AutoMovieKinematicsTreeSweep.sweep(
       {
         rig,
-        pose: { body, root: IDENTITY, values, velocity: null, rates: null },
+        pose: { body, root: Reading.IDENTITY, values, velocity: null, rates: null },
         want: {},
       },
     );

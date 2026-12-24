@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type {
   AutoMovieResolvedNumbers,
   IAutoMovieDirections,
@@ -8,7 +9,6 @@ import type { IMeasureBounds } from "../motion-measuring/IMeasureBounds";
 import { StatementWalk } from "../motion-measuring/StatementWalk";
 import { resolveMeasures } from "../motion-measuring/resolveMeasures";
 import { walkBounds } from "../motion-measuring/walkBounds";
-import { DIRECTION_NAMES } from "../staging-reading/DIRECTION_NAMES";
 
 /**
  * Find the ranges that a relation or a goal asks for, by the name of the direction, or by
@@ -31,7 +31,7 @@ export function statementBounds(
       {};
   const walk: StatementWalk = new StatementWalk(one);
   walk.window();
-  for (const name of DIRECTION_NAMES) {
+  for (const name of Reading.DIRECTION_NAMES) {
     const direction = hold[name];
     if (direction?.type === "kept") walk.moment();
     else if (direction?.type === "held")

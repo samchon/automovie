@@ -1,14 +1,12 @@
+import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type {
   IAutoMovieBodySet,
   IAutoMovieResolvedSet,
 } from "@automovie/interface";
 
 import type { IReading } from "./IReading";
-import type { IRigLayout } from "./IRigLayout";
-import type { ReadingPath } from "./ReadingPath";
 import { bodyLayout } from "./bodyLayout";
 import { findBody } from "./findBody";
-import { refuseName } from "./refuseName";
 
 /**
  * Find the solids of a group.
@@ -17,7 +15,7 @@ import { refuseName } from "./refuseName";
  */
 export function resolveBodySet(
   reading: IReading,
-  segments: ReadingPath,
+  segments: Reading.ReadingPath,
   { bodies: ids, only, carried = true }: IAutoMovieBodySet,
   other: IAutoMovieBodySet | undefined,
 ): IAutoMovieResolvedSet {
@@ -44,8 +42,8 @@ export function resolveBodySet(
   only?.forEach(({ body: id, part }, index: number): void => {
     const own: number = named.indexOf(id);
     if (own < 0)
-      return refuseName(report, [...segments, "only", index, "body"], id, "a body of this group", named);
-    const layout: IRigLayout | null = numbers[own]! < 0 ? null : bodyLayout(reading, numbers[own]!);
+      return Reading.refuseName(report, [...segments, "only", index, "body"], id, "a body of this group", named);
+    const layout: Reading.IRigLayout | null = numbers[own]! < 0 ? null : bodyLayout(reading, numbers[own]!);
     if (layout === null) return;
     const frame = layout.names.frames.get(part);
     const solid = layout.names.solids.get(part);
@@ -56,7 +54,7 @@ export function resolveBodySet(
         sum: number,
         { solids },
       ): number => sum + solids.length, solid.index));
-    else refuseName(report, [...segments, "only", index, "part"], part, `a link or a solid of "${id}"`, [
+    else Reading.refuseName(report, [...segments, "only", index, "part"], part, `a link or a solid of "${id}"`, [
       ...layout.rig.links.map((link): string => link.id), ...layout.names.solids.keys(),
     ]);
   });

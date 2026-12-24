@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryRigReadingOperations as Reading,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
@@ -14,11 +15,7 @@ import type {
 
 import type { IReading } from "./IReading";
 import type { IReadingEntry } from "./IReadingEntry";
-import type { ReadingPath } from "./ReadingPath";
-import { addFinding } from "./addFinding";
 import { admitManner } from "./admitManner";
-import { checkNumber } from "./checkNumber";
-import { checkRising } from "./checkRising";
 import { drawNumber } from "./drawNumber";
 import { entryFrameNames } from "./entryFrameNames";
 import { findManners } from "./findManners";
@@ -33,7 +30,7 @@ import { restFrame } from "./restFrame";
 export function plainNumber(
   reading: IReading,
   entry: IReadingEntry,
-  segments: ReadingPath,
+  segments: Reading.ReadingPath,
   value: Exclude<IAutoMovieStagingNumber, number>,
 ): number | null {
   const { report, staging } = reading;
@@ -104,7 +101,7 @@ export function plainNumber(
       const fall: number = V.length(staging.gravity);
       if (
         length === null ||
-        checkNumber(report, [...segments, "length"], length, { above: 0, unit: "m" }) === false
+        Reading.checkNumber(report, [...segments, "length"], length, { above: 0, unit: "m" }) === false
       )
         return null;
       if (fall > 0)
@@ -137,7 +134,7 @@ export function plainNumber(
     { by, rows, otherwise }: IAutoMovieNumberTable,
   ): number | null {
     if (
-      checkRising(report, [...segments, "rows"], "at", rows.map((
+      Reading.checkRising(report, [...segments, "rows"], "at", rows.map((
       { at },
     ): number => at), 1) ===
       false
@@ -192,7 +189,7 @@ export function plainNumber(
     reason: string,
     fix: string,
   ): void {
-    addFinding(report, {
+    Reading.addFinding(report, {
       kind,
       segments: [...segments, field],
       expected,

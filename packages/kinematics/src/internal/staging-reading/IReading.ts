@@ -1,3 +1,4 @@
+import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedDuration,
   IAutoMovieResolvedMoment,
@@ -9,9 +10,7 @@ import type {
 import type { IReadingDecisions } from "./IReadingDecisions";
 import type { IReadingEntry } from "./IReadingEntry";
 import type { IReadingOrder } from "./IReadingOrder";
-import type { IReadingReport } from "./IReadingReport";
 import type { IReadingScope } from "./IReadingScope";
-import type { IRigLayout } from "./IRigLayout";
 
 /** A staging while it is read. */
 export interface IReading {
@@ -19,7 +18,7 @@ export interface IReading {
   readonly staging: IAutoMovieStaging;
 
   /** What was found. */
-  readonly report: IReadingReport;
+  readonly report: Reading.IReadingReport;
 
   /** The number of each body by its id. */
   readonly bodies: ReadonlyMap<string, number>;
@@ -28,7 +27,7 @@ export interface IReading {
   readonly rigs: readonly (IAutoMovieResolvedRig | null)[];
 
   /** The numbered names of each rig that was needed so far. */
-  readonly layouts: Map<number, IRigLayout>;
+  readonly layouts: Map<number, Reading.IRigLayout>;
 
   /** The frames at rest of each rig that was needed so far, seven numbers for each link. */
   readonly rests: Map<number, Float64Array>;

@@ -1,4 +1,7 @@
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigReadingOperations as Reading,
+} from "@automovie/geometry";
 import type {
   AutoMovieResolvedNumbers,
   IAutoMovieDirection,
@@ -14,10 +17,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { DIRECTION_NAMES } from "../staging-reading/DIRECTION_NAMES";
 import type { IStatementAtom } from "../staging-reading/IStatementAtom";
 import type { PlainStatement } from "../staging-reading/PlainStatement";
-import type { ReadingPath } from "../staging-reading/ReadingPath";
 import { directionSigns } from "../staging-reading/directionSigns";
 import { listAtoms } from "../staging-reading/listAtoms";
 import { mapStatement } from "../staging-reading/mapStatement";
@@ -137,7 +138,7 @@ export function imageStatement(
     };
   }
 
-  function factorAt(path: ReadingPath): number {
+  function factorAt(path: Reading.ReadingPath): number {
     return factorOf(uses.get(path.join("."))?.[0]);
   }
 
@@ -158,7 +159,7 @@ export function imageStatement(
   }
 
   function measured(
-    path: ReadingPath,
+    path: Reading.ReadingPath,
     measure: { readonly type: string; readonly of?: unknown },
   ): number {
     if (measure.type === "coordinate") return factorAt([...path, "coordinate"]);
@@ -175,7 +176,7 @@ export function imageStatement(
       signs,
     });
     return Object.fromEntries(
-      DIRECTION_NAMES.flatMap((name) => {
+      Reading.DIRECTION_NAMES.flatMap((name) => {
         const direction = hold[name];
         return direction === undefined
           ? []

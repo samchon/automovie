@@ -1,11 +1,9 @@
-import type { IReadingReport } from "./IReadingReport";
-import type { IRigLayout } from "./IRigLayout";
-import { addFinding } from "./addFinding";
+import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 
 /** Warn of a rig that states the comfort of some of its coordinates that can move, and not of all. */
 export function checkRigComfort(
-  { coordinates, freedoms }: IRigLayout,
-  report: IReadingReport,
+  { coordinates, freedoms }: Reading.IRigLayout,
+  report: Reading.IReadingReport,
 ): void {
   const moving: readonly number[] = freedoms.flatMap(
     (freedom, number: number): readonly number[] =>
@@ -17,7 +15,7 @@ export function checkRigComfort(
     (number: number): boolean => freedoms[number]!.comfort === undefined,
   );
   if (silent.length === 0 || silent.length === moving.length) return;
-  addFinding(report, {
+  Reading.addFinding(report, {
     kind: "missing",
     segments: ["joints"],
     value: silent.map((number: number): string => `${coordinates[number]!.of}.${coordinates[number]!.axis}`).join(

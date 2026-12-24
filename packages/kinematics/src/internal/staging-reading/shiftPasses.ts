@@ -1,4 +1,7 @@
-import { AutoMovieGeometryRigidTransform as Rigid } from "@automovie/geometry";
+import {
+  AutoMovieGeometryRigReadingOperations as Reading,
+  AutoMovieGeometryRigidTransform as Rigid,
+} from "@automovie/geometry";
 import type {
   IAutoMovieResolvedFrame,
   IAutoMovieRigidTransform,
@@ -9,9 +12,7 @@ import { sameContent } from "../frame-reading/sameContent";
 import type { IReading } from "./IReading";
 import type { IReadingEntry } from "./IReadingEntry";
 import type { IReadingScope } from "./IReadingScope";
-import type { ReadingPath } from "./ReadingPath";
 import { addShift } from "./addShift";
-import { checkRotation } from "./checkRotation";
 import { entryFrameNames } from "./entryFrameNames";
 import { powerTransform } from "./powerTransform";
 import { readFrame } from "./readFrame";
@@ -36,7 +37,7 @@ export function shiftPasses(
     const { entry } = at.cycle;
     const { shift } = entry.node as IAutoMovieStagingCycle;
     if (shift === undefined) continue;
-    const segments: ReadingPath = [...entry.segments, "shift"];
+    const segments: Reading.ReadingPath = [...entry.segments, "shift"];
     const held: IAutoMovieResolvedFrame | null = resolveFrame(
       entryFrameNames(reading, entry),
       reading.report,
@@ -44,7 +45,7 @@ export function shiftPasses(
       readFrame(reading, entry, [...segments, "in"], shift.in),
     );
     if (
-      checkRotation(reading.report, [...segments, "by", "rotation"], shift.by.rotation) === false ||
+      Reading.checkRotation(reading.report, [...segments, "by", "rotation"], shift.by.rotation) === false ||
       held === null ||
       at.pass === 0
     )

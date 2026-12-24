@@ -1,15 +1,13 @@
-import { AutoMovieGeometryPlanarGeometry as Planar } from "@automovie/geometry";
+import {
+  AutoMovieGeometryPlanarGeometry as Planar,
+  AutoMovieGeometryRigReadingOperations as Reading,
+} from "@automovie/geometry";
 import type {
   IAutoMovieRigSite,
   IAutoMovieRigidTransform,
   IAutoMovieSurfacePlace,
 } from "@automovie/interface";
 
-import { IDENTITY } from "./IDENTITY";
-import type { IReadingReport } from "./IReadingReport";
-import type { IRigLayout } from "./IRigLayout";
-import type { ReadingPath } from "./ReadingPath";
-import { addFinding } from "./addFinding";
 import { placeOnBall } from "./placeOnBall";
 import { placeOnBoxFace } from "./placeOnBoxFace";
 import { placeOnLine } from "./placeOnLine";
@@ -22,14 +20,14 @@ import { placeOnRound } from "./placeOnRound";
  * @returns `null` with the fault in the report.
  */
 export function placeOnSurface(
-  layout: IRigLayout,
-  report: IReadingReport,
-  segments: ReadingPath,
+  layout: Reading.IRigLayout,
+  report: Reading.IReadingReport,
+  segments: Reading.ReadingPath,
   site: IAutoMovieRigSite,
   { along, across = 0 }: IAutoMovieSurfacePlace,
 ): IAutoMovieRigidTransform | null {
   const { surface } = site;
-  if (along === 0 && across === 0) return IDENTITY;
+  if (along === 0 && across === 0) return Reading.IDENTITY;
   if (surface.type === "line")
     return placeOnLine(report, [...segments, "along"], surface, along);
   if (surface.type === "patch") {
@@ -38,8 +36,8 @@ export function placeOnSurface(
       { x, z },
     ) => ({ x, y: z }))) >= 0
     )
-      return { position: { x: along, y: 0, z: across }, rotation: IDENTITY.rotation };
-    addFinding(report, {
+      return { position: { x: along, y: 0, z: across }, rotation: Reading.IDENTITY.rotation };
+    Reading.addFinding(report, {
       kind: "range",
       segments,
       value: [along, across],
@@ -65,7 +63,7 @@ export function placeOnSurface(
     if (solid.kind === "cylinder" || solid.kind === "capsule")
       return placeOnRound(report, segments, site.on.frame, solid, along, across);
   }
-  addFinding(report, {
+  Reading.addFinding(report, {
     kind: "unsupported",
     segments,
     value: [along, across],

@@ -1,12 +1,6 @@
+import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type { IAutoMovieResolvedRig } from "@automovie/interface";
 
-import type { IReadingReport } from "./IReadingReport";
-import type { IRigLayout } from "./IRigLayout";
-import type { IRigPart } from "./IRigPart";
-import type { ReadingPath } from "./ReadingPath";
-import { addFinding } from "./addFinding";
-import { checkNumber } from "./checkNumber";
-import { refuseName } from "./refuseName";
 
 /** Units of the limits of a carrier. */
 const LIMITS = {
@@ -21,18 +15,18 @@ const LIMITS = {
 
 /** Find the links that stand on ends, with these ends. */
 export function readRigCarriers(
-  { rig, names, places }: IRigLayout,
-  report: IReadingReport,
+  { rig, names, places }: Reading.IRigLayout,
+  report: Reading.IReadingReport,
 ): readonly IAutoMovieResolvedRig.ICarrier[] {
   const carriers: Map<string, number> = new Map<string, number>();
   return (rig.carriers ?? []).map((
     carrier,
     index: number,
   ): IAutoMovieResolvedRig.ICarrier => {
-    const segments: ReadingPath = ["carriers", index];
-    const link: IRigPart<"link" | "site" | "loose"> | undefined = names.frames.get(carrier.link);
+    const segments: Reading.ReadingPath = ["carriers", index];
+    const link: Reading.IRigPart<"link" | "site" | "loose"> | undefined = names.frames.get(carrier.link);
     if (link?.kind !== "link")
-      refuseName(report, [...segments, "link"], carrier.link, "a link", rig.links.map((
+      Reading.refuseName(report, [...segments, "link"], carrier.link, "a link", rig.links.map((
       { id },
     ): string => id));
     const first: number | undefined = carriers.get(carrier.link);
@@ -41,12 +35,12 @@ export function readRigCarriers(
     carriers.set(carrier.link, first ?? index);
     carrier.ends.forEach((end: string, number: number): void => {
       if (names.ends.has(end) === false)
-        refuseName(report, [...segments, "ends", number], end, "an end", names.ends.keys());
+        Reading.refuseName(report, [...segments, "ends", number], end, "an end", names.ends.keys());
       else if (carrier.ends.indexOf(end) < number)
         refuseTwice([...segments, "ends", number], end, `"${end}" bears this link already.`);
     });
     for (const limit of Object.keys(LIMITS) as (keyof typeof LIMITS)[])
-      checkNumber(report, [...segments, limit], carrier[limit], { above: 0, unit: LIMITS[limit] });
+      Reading.checkNumber(report, [...segments, limit], carrier[limit], { above: 0, unit: LIMITS[limit] });
     return {
       link: link?.kind === "link" ? places[link.index]! : -1,
       ends: Int32Array.from(carrier.ends, (end: string): number => names.ends.get(end) ?? -1),
@@ -54,11 +48,11 @@ export function readRigCarriers(
   });
 
   function refuseTwice(
-    segments: ReadingPath,
+    segments: Reading.ReadingPath,
     value: string,
     reason: string,
   ): void {
-    addFinding(report, {
+    Reading.addFinding(report, {
       kind: "duplicate",
       segments,
       value,

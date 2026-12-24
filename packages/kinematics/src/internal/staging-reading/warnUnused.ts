@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedBody,
   IAutoMovieResolvedDuration,
@@ -8,7 +9,6 @@ import type {
 import type { IReading } from "./IReading";
 import type { IReadingChoice } from "./IReadingChoice";
 import type { IReadingTrial } from "./IReadingTrial";
-import { addFinding } from "./addFinding";
 import { findStop } from "./findStop";
 
 /**
@@ -56,14 +56,14 @@ export function warnUnused(
       node.at === undefined &&
       read.has(moment) === false
     )
-      addFinding(report, {
+      Reading.addFinding(report, {
         warning: true, kind: "missing", segments, value: node.id, expected: "A bound, a second or a reader",
         reason: `Nothing fixes "${node.id}" and nothing happens at it.`, fix: "State its bounds, or remove it.",
       });
     if (node.type === "manner")
       node.values?.forEach(({ name }, index: number): void => {
         if (usedValues.has(`${segments.join(".")} ${name}`) === false)
-          addFinding(report, {
+          Reading.addFinding(report, {
             warning: true, kind: "unsupported", segments: [...segments, "values", index], value: name, expected: "A value that a table reads",
             reason: `No number of a statement reads "${name}".`, fix: "Read it in a table, or remove it.",
           });

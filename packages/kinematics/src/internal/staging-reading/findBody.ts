@@ -1,16 +1,14 @@
-import type { IReadingReport } from "./IReadingReport";
-import type { ReadingPath } from "./ReadingPath";
-import { refuseName } from "./refuseName";
+import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 
 /** Find the number of a body, -1 with the fault in the report. */
 export function findBody(
-  report: IReadingReport,
+  report: Reading.IReadingReport,
   bodies: ReadonlyMap<string, number>,
-  segments: ReadingPath,
+  segments: Reading.ReadingPath,
   name: string,
 ): number {
   const body: number | undefined = bodies.get(name);
   if (body === undefined)
-    refuseName(report, segments, name, "a body", bodies.keys());
+    Reading.refuseName(report, segments, name, "a body", bodies.keys());
   return body ?? -1;
 }

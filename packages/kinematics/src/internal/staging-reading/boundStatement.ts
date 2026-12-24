@@ -1,3 +1,4 @@
+import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type {
   IAutoMovieInstantReference,
   IAutoMovieResolvedDuration,
@@ -10,7 +11,6 @@ import type { IReading } from "./IReading";
 import type { IReadingEntry } from "./IReadingEntry";
 import type { IReadingScope } from "./IReadingScope";
 import type { PlainStatement } from "./PlainStatement";
-import type { ReadingPath } from "./ReadingPath";
 import { addDuration } from "./addDuration";
 import { findMoment } from "./findMoment";
 import { isMoment } from "./isMoment";
@@ -96,7 +96,7 @@ export function boundStatement(
   function boundApproach(
     approach: IAutoMovieStagingApproach | undefined,
     wish: number,
-    place: ReadingPath,
+    place: Reading.ReadingPath,
   ): void {
     if (approach === undefined) return;
     const begin: number = approach.from === undefined
@@ -105,7 +105,7 @@ export function boundStatement(
     bound(begin, wish, time);
     approach.own?.forEach(
       ({ from: start, later = 0, beside }, index: number): void => {
-        const own: ReadingPath = [...place, "own", index];
+        const own: Reading.ReadingPath = [...place, "own", index];
         const base: number = start === undefined
           ? begin
           : momentOf(start, [...own, "from"]);
@@ -163,7 +163,7 @@ export function boundStatement(
     for (const moments of listed.values()) reading.tracks.push({ address, moments });
   }
 
-  function boundRows(value: unknown, place: ReadingPath): void {
+  function boundRows(value: unknown, place: Reading.ReadingPath): void {
     if (
       typeof value !== "object" ||
       value === null ||
@@ -191,7 +191,7 @@ export function boundStatement(
 
   function momentOf(
     moment: IAutoMovieInstantReference,
-    place: ReadingPath,
+    place: Reading.ReadingPath,
   ): number {
     return findMoment(reading, entry, moment, [...segments, ...place]);
   }

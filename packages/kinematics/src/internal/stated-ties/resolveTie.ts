@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type {
   AutoMovieResolvedNumbers,
   IAutoMovieResolvedRig,
@@ -10,7 +11,6 @@ import type {
 import { coordinateAllowance } from "../least-work/coordinateAllowance";
 import { coordinateTolerance } from "../least-work/coordinateTolerance";
 import { StatementWalk } from "../motion-measuring/StatementWalk";
-import { DIRECTION_NAMES } from "../staging-reading/DIRECTION_NAMES";
 import type { IStatedTie } from "./IStatedTie";
 import type { StatedTieMember } from "./StatedTieMember";
 
@@ -40,7 +40,7 @@ export function resolveTie(
         : {
             type: "direction",
             relation: walk.named(),
-            direction: DIRECTION_NAMES.indexOf(one.direction),
+            direction: Reading.DIRECTION_NAMES.indexOf(one.direction),
           },
     ) - 1;
 

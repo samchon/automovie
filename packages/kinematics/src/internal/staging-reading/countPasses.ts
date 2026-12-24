@@ -1,8 +1,8 @@
+import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type { IAutoMovieStagingCycle } from "@automovie/interface";
 
 import type { IReading } from "./IReading";
 import type { IReadingEntry } from "./IReadingEntry";
-import { addFinding } from "./addFinding";
 import { findMoment } from "./findMoment";
 import { findStop } from "./findStop";
 import { isUnsurePass } from "./isUnsurePass";
@@ -23,7 +23,7 @@ export function countPasses(
   const { report, moments, entries } = reading;
   const { segments, node } = entry;
   if (least === undefined) {
-    addFinding(report, {
+    Reading.addFinding(report, {
       kind: "missing",
       segments: [...segments, "period", "least"],
       value: node.id,
@@ -43,7 +43,7 @@ export function countPasses(
     isUnsurePass(entries, statement) === false && isUnsurePass(entries, moments[first]!.statement) === false && isUnsurePass(entries, moments[last]!.statement) === false);
   const greatest: number = -leastDistances(moments, durations, until)[begin]!;
   if (greatest === Infinity) {
-    addFinding(report, {
+    Reading.addFinding(report, {
       kind: "missing",
       segments: [...segments, "until", "at"],
       value: node.id,

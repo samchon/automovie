@@ -1,4 +1,4 @@
-import type { INumberBounds } from "./INumberBounds";
+import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type { StatementField } from "./StatementField";
 import type { StatementFields } from "./StatementFields";
 
@@ -14,11 +14,11 @@ const set: StatementField = { type: "set" };
 const statement: StatementField = { type: "statement" };
 const measure: StatementField = { type: "measure" };
 const predicate: StatementField = { type: "predicate" };
-const number = (bounds: INumberBounds = {}): StatementField => ({
+const number = (bounds: Reading.INumberBounds = {}): StatementField => ({
   type: "number",
   bounds,
 });
-const scalar = (bounds: INumberBounds = {}): StatementField => ({
+const scalar = (bounds: Reading.INumberBounds = {}): StatementField => ({
   type: "scalar",
   bounds,
 });
@@ -53,9 +53,9 @@ const axis = (axes: string): StatementField => ({
   unit: true,
 });
 
-const least0: INumberBounds = { least: 0 };
-const above0: INumberBounds = { above: 0 };
-const share: INumberBounds = { least: 0, most: 1 };
+const least0: Reading.INumberBounds = { least: 0 };
+const above0: Reading.INumberBounds = { above: 0 };
+const share: Reading.INumberBounds = { least: 0, most: 1 };
 const node: StatementFields = { id: value, location: value };
 const wish: StatementFields = {
   ...node,

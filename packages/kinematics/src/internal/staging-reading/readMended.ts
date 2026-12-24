@@ -1,7 +1,4 @@
-import type { IReadingFinding } from "./IReadingFinding";
-import type { IReadingRemedy } from "./IReadingRemedy";
-import type { IReadingReport } from "./IReadingReport";
-import type { ReadingPath } from "./ReadingPath";
+import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import { locateDeclared } from "./locateDeclared";
 import { mendText } from "./mendText";
 import { orderFindings } from "./orderFindings";
@@ -21,38 +18,38 @@ export function readMended<Text extends object, Value>(
   declared: Text,
   { read, isLeft, propose, order }: IManner<Text, Value>,
 ): IMended<Value> {
-  const found: Map<string, IReadingFinding> = new Map<string, IReadingFinding>();
-  const leftOut: ReadingPath[] = [];
-  const lost: Map<string, IReadingFinding> = new Map<string, IReadingFinding>();
+  const found: Map<string, Reading.IReadingFinding> = new Map<string, Reading.IReadingFinding>();
+  const leftOut: Reading.ReadingPath[] = [];
+  const lost: Map<string, Reading.IReadingFinding> = new Map<string, Reading.IReadingFinding>();
   const done: Set<string> = new Set<string>();
   let text: Text = declared;
   for (;;) {
     const { report, value } = read(text);
     if (report.errors.length === 0) return close(value, report);
-    const faults: readonly (readonly [IReadingFinding, IReadingRemedy | undefined])[] = orderFindings(report.errors, text, order).map(
+    const faults: readonly (readonly [Reading.IReadingFinding, Reading.IReadingRemedy | undefined])[] = orderFindings(report.errors, text, order).map(
       (finding) => [
         finding,
         [report.remedies.get(finding) ?? [], propose(text, finding)].flat().find(
-          (one: IReadingRemedy): boolean => done.has(keyOf(one)) === false,
+          (one: Reading.IReadingRemedy): boolean => done.has(keyOf(one)) === false,
         ),
       ],
     );
     const ended: boolean = faults.some(
       ([, remedy]): boolean => remedy === undefined,
     );
-    const asked: readonly IReadingRemedy[] = faults.flatMap(
-      ([, remedy]): readonly IReadingRemedy[] => (remedy === undefined
+    const asked: readonly Reading.IReadingRemedy[] = faults.flatMap(
+      ([, remedy]): readonly Reading.IReadingRemedy[] => (remedy === undefined
         ? []
         : [remedy]),
     );
-    const remedies: readonly IReadingRemedy[] = asked.filter((inner): boolean =>
+    const remedies: readonly Reading.IReadingRemedy[] = asked.filter((inner): boolean =>
       asked.every((outer): boolean => isInside(inner.at, outer.at) === false),
     );
     for (const [finding, asks] of faults) {
-      const remedy: IReadingRemedy | undefined = asks !== undefined && remedies.includes(asks)
+      const remedy: Reading.IReadingRemedy | undefined = asks !== undefined && remedies.includes(asks)
         ? asks
         : undefined;
-      const told: IReadingFinding = {
+      const told: Reading.IReadingFinding = {
         ...place(finding),
         ...causeOf(finding),
         reason: remedy === undefined
@@ -69,28 +66,28 @@ export function readMended<Text extends object, Value>(
       if (typeof id === "string" && lost.has(id) === false) lost.set(id, told);
     }
     if (ended) return close(null, report);
-    const gone: readonly ReadingPath[] = remedies.flatMap(
-      (one): readonly ReadingPath[] => ("to" in one
+    const gone: readonly Reading.ReadingPath[] = remedies.flatMap(
+      (one): readonly Reading.ReadingPath[] => ("to" in one
         ? []
         : [locateDeclared(leftOut, one.at)]),
     );
-    remedies.forEach((one: IReadingRemedy): void => void done.add(keyOf(one)));
+    remedies.forEach((one: Reading.IReadingRemedy): void => void done.add(keyOf(one)));
     const known: ReadonlySet<string> = new Set(
       gone.map((one): string => JSON.stringify(one)),
     );
     text = mendText(text, remedies);
     leftOut.push(
-      ...Array.from(known, (one: string): ReadingPath => JSON.parse(one) as ReadingPath),
+      ...Array.from(known, (one: string): Reading.ReadingPath => JSON.parse(one) as Reading.ReadingPath),
     );
     if (isLeft(text) === false) return close(null, report);
   }
 
   function close(
     value: Value | null,
-    { told, warnings: noted }: IReadingReport,
+    { told, warnings: noted }: Reading.IReadingReport,
   ): IMended<Value> {
-    const mended: readonly IReadingFinding[] = Array.from(found.values());
-    const isWarning = ({ severity }: IReadingFinding): boolean => severity ===
+    const mended: readonly Reading.IReadingFinding[] = Array.from(found.values());
+    const isWarning = ({ severity }: Reading.IReadingFinding): boolean => severity ===
       "warning";
     return {
       value,
@@ -111,31 +108,31 @@ export function readMended<Text extends object, Value>(
     };
   }
 
-  function place(finding: IReadingFinding): IReadingFinding {
+  function place(finding: Reading.IReadingFinding): Reading.IReadingFinding {
     return leftOut.length === 0
       ? finding
       : { ...finding, segments: locateDeclared(leftOut, finding.segments) };
   }
 
   /** The same place can be left out once and written once. */
-  function keyOf(remedy: IReadingRemedy): string {
+  function keyOf(remedy: Reading.IReadingRemedy): string {
     return JSON.stringify(["to" in remedy, locateDeclared(leftOut, remedy.at)]);
   }
 
   /** What was left out before and is named here. */
   function causeOf(
-    { kind, value }: IReadingFinding,
-  ): Pick<IReadingFinding, "causes"> {
+    { kind, value }: Reading.IReadingFinding,
+  ): Pick<Reading.IReadingFinding, "causes"> {
     if (kind !== "reference" || typeof value !== "string") return {};
-    const cause: IReadingFinding | undefined = value.split("/").flatMap(
-      (id: string): readonly IReadingFinding[] => (lost.has(id)
+    const cause: Reading.IReadingFinding | undefined = value.split("/").flatMap(
+      (id: string): readonly Reading.IReadingFinding[] => (lost.has(id)
         ? [lost.get(id)!]
         : []),
     )[0];
     return cause === undefined ? {} : { causes: [cause] };
   }
 
-  function describe(remedy: IReadingRemedy): string {
+  function describe(remedy: Reading.IReadingRemedy): string {
     if (remedy.note !== undefined) return remedy.note;
     if ("to" in remedy) return `It is read as ${JSON.stringify(remedy.to)}.`;
     const last: string | number | undefined = remedy.at[remedy.at.length - 1];
@@ -147,7 +144,7 @@ export function readMended<Text extends object, Value>(
   }
 
   /** The id of an entry, if it has one. */
-  function idOf(at: ReadingPath): unknown {
+  function idOf(at: Reading.ReadingPath): unknown {
     return at.concat("id").reduce((value: unknown, segment): unknown =>
       (typeof value === "object" && value !== null ? (value as Readonly<Record<string, unknown>>)[segment] : undefined), text);
   }
@@ -155,7 +152,7 @@ export function readMended<Text extends object, Value>(
 
 /** What one reading of a text gives. Its value counts only when the report has no error. */
 interface IRead<Value> {
-  readonly report: IReadingReport;
+  readonly report: Reading.IReadingReport;
   readonly value: Value;
 }
 
@@ -170,8 +167,8 @@ interface IManner<Text extends object, Value> {
   /** What can be done about a fault, from what takes the least away to what takes the most. */
   readonly propose: (
     text: Text,
-    finding: IReadingFinding,
-  ) => readonly IReadingRemedy[];
+    finding: Reading.IReadingFinding,
+  ) => readonly Reading.IReadingRemedy[];
 
   /** The fields in the order in which their findings are told. */
   readonly order: readonly string[];
@@ -183,17 +180,17 @@ interface IMended<Value> {
   readonly value: Value | null;
 
   /** What differs from the declaration, in its order and at its places. */
-  readonly errors: readonly IReadingFinding[];
+  readonly errors: readonly Reading.IReadingFinding[];
 
   /** What does not. */
-  readonly warnings: readonly IReadingFinding[];
+  readonly warnings: readonly Reading.IReadingFinding[];
 
   /** The places of the declaration that were not read. */
-  readonly leftOut: readonly ReadingPath[];
+  readonly leftOut: readonly Reading.ReadingPath[];
 }
 
 /** Whether a place lies inside of another one and is not that one. */
-function isInside(at: ReadingPath, outer: ReadingPath): boolean {
+function isInside(at: Reading.ReadingPath, outer: Reading.ReadingPath): boolean {
   return at.length > outer.length &&
     outer.every((
     segment,

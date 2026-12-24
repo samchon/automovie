@@ -1,15 +1,14 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryRigReadingOperations as Reading,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { IReadingReport } from "./IReadingReport";
-import { ROUNDING } from "./ROUNDING";
-import type { ReadingPath } from "./ReadingPath";
-import { addFinding } from "./addFinding";
 
 /** Test whether the points of a hull span a volume. */
 export function checkHull(
-  report: IReadingReport,
-  segments: ReadingPath,
+  report: Reading.IReadingReport,
+  segments: Reading.ReadingPath,
   points: readonly IAutoMovieVector3[],
 ): void {
   const first: IAutoMovieVector3 | undefined = points[0];
@@ -28,9 +27,9 @@ export function checkHull(
   const high: IAutoMovieVector3 = farthest((way: IAutoMovieVector3): number =>
     Math.abs(V.dot(side, way)),
   );
-  if (Math.abs(V.dot(side, high)) > ROUNDING * V.length(side) * V.length(long))
+  if (Math.abs(V.dot(side, high)) > Reading.ROUNDING * V.length(side) * V.length(long))
     return;
-  addFinding(report, {
+  Reading.addFinding(report, {
     kind: "range",
     segments: [...segments, "points"],
     value: points.length,

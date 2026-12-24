@@ -1,6 +1,4 @@
-import type { IReadingFinding } from "./IReadingFinding";
-import type { IReadingRemedy } from "./IReadingRemedy";
-import type { ReadingPath } from "./ReadingPath";
+import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import { clampNumber } from "./clampNumber";
 
 /** Fields that a rig may leave out, by the list of the rig in which they stand. */
@@ -101,16 +99,16 @@ const NOT_NEAREST: ReadonlySet<string | number> = new Set([
  */
 export function listRigRemedies(
   rig: object,
-  finding: IReadingFinding,
-): readonly IReadingRemedy[] {
+  finding: Reading.IReadingFinding,
+): readonly Reading.IReadingRemedy[] {
   const { segments } = finding;
   const part: string = `${segments[0]}`;
-  const found: IReadingRemedy[] = [];
+  const found: Reading.IReadingRemedy[] = [];
   const holders: unknown[] = [rig];
   segments.forEach((segment: string | number, index: number): void => {
     const holder: unknown = holders[index];
     const value: unknown = isRecord(holder) ? holder[segment] : undefined;
-    const at: ReadingPath = segments.slice(0, index + 1);
+    const at: Reading.ReadingPath = segments.slice(0, index + 1);
     holders.push(value);
     if (value === undefined) return;
     if (typeof segment === "number") {
@@ -124,7 +122,7 @@ export function listRigRemedies(
     else if (part === "sites" && segment === "surface")
       found.push({ at, to: { type: "point" }, note: "The site is read as a point." });
   });
-  const nearest: IReadingRemedy | null = segments.some((segment): boolean =>
+  const nearest: Reading.IReadingRemedy | null = segments.some((segment): boolean =>
     NOT_NEAREST.has(segment),
   )
     ? null
@@ -135,7 +133,7 @@ export function listRigRemedies(
 /** Whether an entry can go alone. A loose part of joints needs one of them. */
 function isLoneEntry(
   part: string,
-  segments: ReadingPath,
+  segments: Reading.ReadingPath,
   index: number,
   list: unknown,
 ): boolean {
@@ -149,9 +147,9 @@ function isLoneEntry(
 
 /** A range that ends before it begins, the right way round. */
 function exchangeBounds(
-  segments: ReadingPath,
+  segments: Reading.ReadingPath,
   range: unknown,
-): IReadingRemedy | null {
+): Reading.IReadingRemedy | null {
   if (segments[segments.length -
     1] !== "least" || isRecord(range) === false)
     return null;

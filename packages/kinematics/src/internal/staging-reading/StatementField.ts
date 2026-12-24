@@ -1,4 +1,4 @@
-import type { INumberBounds } from "./INumberBounds";
+import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type { StatementFields } from "./StatementFields";
 
 /**
@@ -18,7 +18,7 @@ import type { StatementFields } from "./StatementFields";
  */
 export type StatementField =
   | { readonly type: "value"; readonly sided?: boolean }
-  | { readonly type: "number" | "scalar" | "duration" | "until"; readonly bounds: INumberBounds }
+  | { readonly type: "number" | "scalar" | "duration" | "until"; readonly bounds: Reading.INumberBounds }
   | { readonly type: "vector"; readonly holds: "place" | "direction" | "spin"; readonly axes: string; readonly unit?: boolean }
   | { readonly type: "rotation"; readonly axes: string; readonly of: string }
   | { readonly type: "transform"; readonly axes: string }

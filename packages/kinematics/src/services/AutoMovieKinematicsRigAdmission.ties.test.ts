@@ -2,10 +2,10 @@ import type { IAutoMovieResolvedRig, IAutoMovieRig, IAutoMovieRigCoupling } from
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieKinematicsRigAdmission } from "../../services/AutoMovieKinematicsRigAdmission";
-import { acceptStaged } from "../test/acceptStaged";
-import { drawRig } from "../test/drawRig";
-import { refuseStaged } from "../test/refuseStaged";
+import { AutoMovieKinematicsRigAdmission } from "./AutoMovieKinematicsRigAdmission";
+import { acceptStaged } from "../internal/test/acceptStaged";
+import { drawRig } from "../internal/test/drawRig";
+import { refuseStaged } from "../internal/test/refuseStaged";
 
 /** Four hinges from -40 to 40 degrees behind each other, the first of which may go round and round. */
 const rig = (round: boolean = false): IAutoMovieRig => drawRig([-1, 0, 1, 2, 3], (link) => (round && link === 1 ? { range: null } : {}));

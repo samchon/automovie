@@ -1,17 +1,12 @@
+import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type {
-  IAutoMovieResolvedCoordinate,
   IAutoMovieResolvedRig,
   IAutoMovieRig,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
-import type { IReadingReport } from "./IReadingReport";
-import type { IRigLayout } from "./IRigLayout";
-import type { IRigNames } from "./IRigNames";
 import { answerReading } from "./answerReading";
-import { checkRigChannels } from "./checkRigChannels";
 import { checkRigComfort } from "./checkRigComfort";
-import { checkRigJoints } from "./checkRigJoints";
 import { checkRigLandmarks } from "./checkRigLandmarks";
 import { checkRigLinks } from "./checkRigLinks";
 import { checkRigLoose } from "./checkRigLoose";
@@ -19,17 +14,11 @@ import { checkRigMaterials } from "./checkRigMaterials";
 import { checkRigRelations } from "./checkRigRelations";
 import { checkRigSounds } from "./checkRigSounds";
 import { digestRig } from "./digestRig";
-import { layRigOut } from "./layRigOut";
 import { listRigRemedies } from "./listRigRemedies";
-import { numberRigNames } from "./numberRigNames";
-import { openReport } from "./openReport";
-import { orderRigLinks } from "./orderRigLinks";
 import { placeLooseSites } from "./placeLooseSites";
 import { readMended } from "./readMended";
 import { readRigCarriers } from "./readRigCarriers";
-import { readRigCouplings } from "./readRigCouplings";
 import { readRigEnds } from "./readRigEnds";
-import { readRigShares } from "./readRigShares";
 import { readRigSites } from "./readRigSites";
 import { readRigSymmetries } from "./readRigSymmetries";
 
@@ -67,33 +56,18 @@ export function admitRig(
 
 /** One reading. Its value counts only when the report has no error. */
 interface IRead {
-  readonly report: IReadingReport;
+  readonly report: Reading.IReadingReport;
   readonly value: IAutoMovieResolvedRig;
 }
 
 /** Test a whole rig as it stands and write it with numbers in place of names. */
 function readRig(rig: IAutoMovieRig): IRead {
-  const report: IReadingReport = openReport(
+  const report: Reading.IReadingReport = Reading.openReport(
     "AutoMovieKinematicsRigAdmission.admit",
   );
-  const names: IRigNames = numberRigNames(rig, report);
-  const layout: IRigLayout = layRigOut(
-    rig,
-    names,
-    orderRigLinks(rig, names, report),
-  );
+  const { layout, coordinates, couplings, shares }: Reading.IRigLaws = Reading.readRigLaws(rig, report);
   checkRigLinks(layout, report);
-  const narrowed: readonly number[] = checkRigJoints(layout, report);
   checkRigComfort(layout, report);
-  checkRigChannels(layout, report);
-  const couplings: readonly IAutoMovieResolvedRig.ICoupling[] = readRigCouplings(
-    layout,
-    report,
-  );
-  const shares: readonly IAutoMovieResolvedRig.IShare[] = readRigShares(
-    layout,
-    report,
-  );
   const sites: IAutoMovieResolvedRig["sites"] = readRigSites(layout, report);
   const ends: readonly IAutoMovieResolvedRig.IEnd[] = readRigEnds(
     layout,
@@ -120,27 +94,7 @@ function readRig(rig: IAutoMovieRig): IRead {
     rig,
     digest: refused ? "" : digestRig(rig),
     links: layout.links,
-    coordinates: layout.coordinates.map(
-      (coordinate, number: number): IAutoMovieResolvedCoordinate => {
-        const other: number = narrowed[number] ?? -1;
-        const rows = layout.freedoms[number]?.rangeBy?.rows;
-        return other < 0 || rows === undefined
-          ? coordinate
-          : {
-              ...coordinate,
-              by: {
-                coordinate: other,
-                rows: Float64Array.from(
-                  rows.flatMap(({ at, least, most }): readonly number[] => [
-                    at,
-                    least,
-                    most,
-                  ]),
-                ),
-              },
-            };
-      },
-    ),
+    coordinates,
     sites,
     shares,
     couplings,

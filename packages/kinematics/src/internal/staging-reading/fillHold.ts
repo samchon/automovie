@@ -1,10 +1,10 @@
+import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type {
   IAutoMovieDirections,
   IAutoMovieFrameReference,
 } from "@automovie/interface";
 
 import type { IReading } from "./IReading";
-import type { IRigLayout } from "./IRigLayout";
 import type { PlainFrame } from "./PlainFrame";
 import type { PlainStatement } from "./PlainStatement";
 import { bodyLayout } from "./bodyLayout";
@@ -30,7 +30,7 @@ export function fillHold(
     const body: number | undefined = inner.type === "body"
       ? reading.bodies.get(inner.body)
       : undefined;
-    const layout: IRigLayout | null = body === undefined
+    const layout: Reading.IRigLayout | null = body === undefined
       ? null
       : bodyLayout(reading, body);
     if (layout === null || inner.type !== "body" || inner.frame === undefined)

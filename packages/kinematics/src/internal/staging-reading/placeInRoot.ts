@@ -1,4 +1,7 @@
-import { AutoMovieGeometryRigidTransform as Rigid } from "@automovie/geometry";
+import {
+  AutoMovieGeometryRigReadingOperations as Reading,
+  AutoMovieGeometryRigidTransform as Rigid,
+} from "@automovie/geometry";
 import type {
   IAutoMovieResolvedRig,
   IAutoMovieRigidTransform,
@@ -6,7 +9,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
-import { IDENTITY } from "./IDENTITY";
 
 /** Where a frame that is fixed in a link lies in the root link, at some values of the rig. */
 export function placeInRoot(
@@ -16,7 +18,7 @@ export function placeInRoot(
   { link, transform }: IAutoMovieResolvedRig.IFixed,
 ): IAutoMovieRigidTransform {
   const answer: IAutoMovieStagingResult<AutoMovieKinematicsTreeSweep.ISweep> = AutoMovieKinematicsTreeSweep.sweep(
-    { rig, pose: { body, root: IDENTITY, values, velocity: null, rates: null }, want: {} },
+    { rig, pose: { body, root: Reading.IDENTITY, values, velocity: null, rates: null }, want: {} },
   );
   if (!answer.success)
     throw new Error("The frames of an admitted rig need nothing that it may leave out.");

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type {
   AutoMovieResolvedNumbers,
   IAutoMovieDirection,
@@ -10,7 +11,6 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
-import { DIRECTION_NAMES } from "../staging-reading/DIRECTION_NAMES";
 import type { IFaults } from "./IFaults";
 import { statementFaults } from "./statementFaults";
 import { wholeBody } from "./wholeBody";
@@ -30,7 +30,7 @@ export function ringFaults(
 ): IFaults {
   const { staging, reads } = props;
   const directions: { -readonly [Name in keyof IDirections]: IDirections[Name] } = {};
-  for (const name of DIRECTION_NAMES) {
+  for (const name of Reading.DIRECTION_NAMES) {
     const stated: IAutoMovieDirection | undefined = hold[name];
     const plain: IDirection | null = stated === undefined
       ? { type: "held", value: 0 }

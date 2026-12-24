@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRigReadingOperations as Reading,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
@@ -11,11 +12,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { IDENTITY } from "./IDENTITY";
-import type { IReadingReport } from "./IReadingReport";
-import type { ReadingPath } from "./ReadingPath";
-import { UNIT_TOLERANCE } from "./UNIT_TOLERANCE";
-import { addFinding } from "./addFinding";
 
 /** The outward normal of a site in its own frame. */
 const NORMAL: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
@@ -30,8 +26,8 @@ const NORMAL: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
  * @returns `null` with the fault in the report.
  */
 export function placeOnRound(
-  report: IReadingReport,
-  segments: ReadingPath,
+  report: Reading.IReadingReport,
+  segments: Reading.ReadingPath,
   site: IAutoMovieRigidTransform,
   { kind, transform, radius, halfLength }: IAutoMovieRigSolidCylinder | IAutoMoviePhysicalShapeCapsule,
   along: number,
@@ -43,10 +39,10 @@ export function placeOnRound(
   const axis: IAutoMovieVector3 = Q.rotateVector(solid.rotation, NORMAL);
   const way: IAutoMovieVector3 = { x: along, y: 0, z: across };
   const height: number = -V.dot(solid.position, axis);
-  if (kind === "cylinder" && Math.abs(Math.abs(axis.y) - 1) <= UNIT_TOLERANCE) {
+  if (kind === "cylinder" && Math.abs(Math.abs(axis.y) - 1) <= Reading.UNIT_TOLERANCE) {
     const aside: IAutoMovieVector3 = V.subtract(way, solid.position);
     if (V.length(V.addScaled(aside, axis, -V.dot(aside, axis))) <= radius)
-      return { position: way, rotation: IDENTITY.rotation };
+      return { position: way, rotation: Reading.IDENTITY.rotation };
     return beyond("The place lies beyond the rim of the flat end.");
   }
   const out: IAutoMovieVector3 = V.scale(
@@ -56,10 +52,10 @@ export function placeOnRound(
   const distance: number = V.length(out);
   if (
     Math.abs(height) > halfLength ||
-    distance <= UNIT_TOLERANCE * radius ||
-    V.distance(V.scale(out, 1 / distance), NORMAL) > UNIT_TOLERANCE
+    distance <= Reading.UNIT_TOLERANCE * radius ||
+    V.distance(V.scale(out, 1 / distance), NORMAL) > Reading.UNIT_TOLERANCE
   ) {
-    addFinding(report, {
+    Reading.addFinding(report, {
       kind: "unsupported",
       segments,
       value: [along, across],
@@ -85,7 +81,7 @@ export function placeOnRound(
   };
 
   function beyond(reason: string): null {
-    addFinding(report, {
+    Reading.addFinding(report, {
       kind: "range",
       segments,
       value: [along, across],

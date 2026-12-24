@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieMotionInterval,
@@ -8,7 +9,6 @@ import { delayedSecond } from "../frame-reading/delayedSecond";
 import { firstExistence } from "../frame-reading/firstExistence";
 import { trackKnots } from "../frame-reading/trackKnots";
 import { liveParts } from "../staged-motion/liveParts";
-import { IDENTITY } from "../staging-reading/IDENTITY";
 import type { IFramePlayer } from "./IFramePlayer";
 import type { IMeasureContext } from "./IMeasureContext";
 import type { IMeasureOpen } from "./IMeasureOpen";
@@ -25,7 +25,7 @@ const WORLD: IAutoMovieResolvedFrame = {
   body: -1,
   link: -1,
   site: -1,
-  transform: IDENTITY,
+  transform: Reading.IDENTITY,
 };
 
 /** See the second frame from the first one over an interval. */

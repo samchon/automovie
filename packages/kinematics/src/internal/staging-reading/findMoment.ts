@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type {
   IAutoMovieInstantReference,
   IAutoMovieStagingAddress,
@@ -9,11 +10,8 @@ import type { IReading } from "./IReading";
 import type { IReadingCycle } from "./IReadingCycle";
 import type { IReadingEntry } from "./IReadingEntry";
 import type { IReadingScope } from "./IReadingScope";
-import type { ReadingPath } from "./ReadingPath";
 import { addDuration } from "./addDuration";
-import { addFinding } from "./addFinding";
 import { addMoment } from "./addMoment";
-import { checkNumber } from "./checkNumber";
 import { findCallers } from "./findCallers";
 import { findEntry } from "./findEntry";
 import { isLateChoice } from "./isLateChoice";
@@ -34,7 +32,7 @@ export function findMoment(
   reading: IReading,
   reader: IMomentReader,
   reference: IAutoMovieInstantReference,
-  segments: ReadingPath,
+  segments: Reading.ReadingPath,
 ): number {
   const { report } = reading;
   if (reference.type === "between") {
@@ -46,7 +44,7 @@ export function findMoment(
       ...segments,
       "to",
     ]);
-    const sound: boolean = checkNumber(
+    const sound: boolean = Reading.checkNumber(
       report,
       [...segments, "share"],
       reference.share,
@@ -202,7 +200,7 @@ export function findMoment(
     to: number,
     share: number,
     owner: IAutoMovieStagingAddress,
-    place: ReadingPath,
+    place: Reading.ReadingPath,
   ): number {
     if (share === 0 || from === to) return from;
     return share === 1
@@ -212,11 +210,11 @@ export function findMoment(
         );
   }
 
-  function derive(key: string, place: ReadingPath, make: () => number): number {
+  function derive(key: string, place: Reading.ReadingPath, make: () => number): number {
     const known: number | undefined = reading.derived.get(key);
     if (known !== undefined) return known;
     if (reading.closed) {
-      addFinding(report, {
+      Reading.addFinding(report, {
         kind: "reference",
         segments: place,
         expected: "A moment that the staging has",
@@ -234,7 +232,7 @@ export function findMoment(
     const { open } = reading;
     const at: number = open.indexOf(key);
     if (at >= 0) {
-      addFinding(report, {
+      Reading.addFinding(report, {
         kind: "cycle",
         segments,
         value: name,
@@ -257,7 +255,7 @@ export function findMoment(
     reason: string,
     fix: string,
   ): void {
-    addFinding(report, {
+    Reading.addFinding(report, {
       kind: "reference",
       segments: [...segments, field],
       value,

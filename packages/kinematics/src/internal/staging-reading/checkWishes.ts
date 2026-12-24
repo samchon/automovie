@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type {
   AutoMovieResolvedNumbers,
   IAutoMovieResolvedFrame,
@@ -9,8 +10,6 @@ import type {
 
 import type { IReading } from "./IReading";
 import type { PlainStatement } from "./PlainStatement";
-import type { ReadingPath } from "./ReadingPath";
-import { addFinding } from "./addFinding";
 import { approachKeys } from "./approachKeys";
 import { listAtoms } from "./listAtoms";
 import { numberUnknowns } from "./numberUnknowns";
@@ -35,10 +34,10 @@ export function checkWishes(
   { report, entries }: IReading,
   staging: IAutoMovieResolvedStaging,
 ): void {
-  const segments: readonly ReadingPath[] = entries.filter((
+  const segments: readonly Reading.ReadingPath[] = entries.filter((
     { number },
   ): boolean => number >= 0).map(
-    (entry): ReadingPath => entry.segments,
+    (entry): Reading.ReadingPath => entry.segments,
   );
   const together: Map<number, number[]> = new Map<number, number[]>();
   staging.statements.forEach(({ from, rank }, statement: number): void => {
@@ -66,7 +65,7 @@ export function checkWishes(
     const told: Set<string> = new Set<string>();
     for (const wish of stated) {
       const resolved: IAutoMovieResolvedStatement = staging.statements[wish]!;
-      const field: ReadingPath = resolved.statement.type === "goal"
+      const field: Reading.ReadingPath = resolved.statement.type === "goal"
         ? ["approach"]
         : ["begin", "approach"];
       const keyOf: (body: number, coordinate: number) => string = approachKeys(
@@ -97,7 +96,7 @@ export function checkWishes(
           told.add(`${stronger.wish} ${wish}`);
           const { id, rig }: IAutoMovieResolvedStaging["bodies"][number] = staging.bodies[body]!;
           const link: number = rig.coordinates[coordinate]!.link;
-          addFinding(report, {
+          Reading.addFinding(report, {
             told: true,
             kind: "conflict",
             segments: [...segments[wish]!, ...field],
@@ -133,7 +132,7 @@ export function checkWishes(
       return PLACES.some((name): boolean => places[name]?.type !== "open");
     });
     if (other === undefined) return;
-    addFinding(report, {
+    Reading.addFinding(report, {
       warning: true,
       kind: "conflict",
       segments: [...segments[wish]!, "aim", "hold"],

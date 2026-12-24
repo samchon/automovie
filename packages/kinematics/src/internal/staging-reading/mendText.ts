@@ -1,4 +1,4 @@
-import type { IReadingRemedy } from "./IReadingRemedy";
+import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 
 /**
  * Write a declaration anew with some places changed or left out. What lies on no way to such
@@ -10,14 +10,14 @@ import type { IReadingRemedy } from "./IReadingRemedy";
  */
 export function mendText<Text extends object>(
   text: Text,
-  remedies: readonly IReadingRemedy[],
+  remedies: readonly Reading.IReadingRemedy[],
 ): Text {
   return rebuild(text, remedies, 0) as Text;
 }
 
 function rebuild(
   value: unknown,
-  remedies: readonly IReadingRemedy[],
+  remedies: readonly Reading.IReadingRemedy[],
   depth: number,
 ): unknown {
   if (
@@ -36,7 +36,7 @@ function rebuild(
       _,
       index: number,
     ): readonly unknown[] => {
-      const own: readonly IReadingRemedy[] = remedies.filter((
+      const own: readonly Reading.IReadingRemedy[] = remedies.filter((
         { at },
       ): boolean => at[depth] === index);
       if (own.length === 0) return entries.slice(index, index + 1);
@@ -49,7 +49,7 @@ function rebuild(
   for (const name of new Set(
     remedies.map(({ at }): string => `${at[depth]}`),
   )) {
-    const own: readonly IReadingRemedy[] = remedies.filter(
+    const own: readonly Reading.IReadingRemedy[] = remedies.filter(
       ({ at }): boolean => at[depth] === name,
     );
     if (isLeftOut(own, depth + 1)) delete fields[name];
@@ -60,20 +60,20 @@ function rebuild(
 
 function change(
   value: unknown,
-  remedies: readonly IReadingRemedy[],
+  remedies: readonly Reading.IReadingRemedy[],
   depth: number,
 ): unknown {
-  const here: IReadingRemedy | undefined = remedies.find(
+  const here: Reading.IReadingRemedy | undefined = remedies.find(
     ({ at }): boolean => at.length === depth,
   );
   return here === undefined ? rebuild(value, remedies, depth) : here.to;
 }
 
 function isLeftOut(
-  remedies: readonly IReadingRemedy[],
+  remedies: readonly Reading.IReadingRemedy[],
   depth: number,
 ): boolean {
   return remedies.some(
-    (one: IReadingRemedy): boolean => one.at.length === depth && "to" in one === false,
+    (one: Reading.IReadingRemedy): boolean => one.at.length === depth && "to" in one === false,
   );
 }

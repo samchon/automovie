@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type {
   IAutoMovieStagingAddress,
   IAutoMovieStagingCycle,
@@ -8,10 +9,7 @@ import type { IReading } from "./IReading";
 import type { IReadingAround } from "./IReadingAround";
 import type { IReadingEntry } from "./IReadingEntry";
 import type { IReadingScope } from "./IReadingScope";
-import type { ReadingPath } from "./ReadingPath";
-import { addFinding } from "./addFinding";
 import { addMoment } from "./addMoment";
-import { checkNumber } from "./checkNumber";
 import { drawGroup } from "./drawGroup";
 import { isLateChoice } from "./isLateChoice";
 
@@ -29,7 +27,7 @@ import { isLateChoice } from "./isLateChoice";
 export function listStatements(
   reading: IReading,
   declared: readonly IAutoMovieStagingStatement[],
-  place: ReadingPath,
+  place: Reading.ReadingPath,
   around: IReadingAround = {
     address: { path: [], passes: [] },
     phase: 0,
@@ -45,7 +43,7 @@ export function listStatements(
 
   function walk(
     statements: readonly IAutoMovieStagingStatement[],
-    segments: ReadingPath,
+    segments: Reading.ReadingPath,
     outer: IReadingAround,
   ): void {
     statements.forEach(
@@ -56,7 +54,7 @@ export function listStatements(
 
   function list(
     node: IAutoMovieStagingStatement,
-    segments: ReadingPath,
+    segments: Reading.ReadingPath,
     { address: { path, passes }, phase, symmetries, scope }: IReadingAround,
   ): void {
     const address: IAutoMovieStagingAddress = {
@@ -108,7 +106,7 @@ export function listStatements(
       walk(node.statements, [...segments, "statements"], { ...inner, scope: open(entry, 0) });
     if (node.type === "choice") {
       node.groups.forEach(({ id, weight }, group: number): void => {
-        checkNumber(report, [...segments, "groups", group, "weight"], weight, { above: 0 });
+        Reading.checkNumber(report, [...segments, "groups", group, "weight"], weight, { above: 0 });
         checkSlash(id, [...segments, "groups", group, "id"]);
         if (node.groups.findIndex((one): boolean => one.id === id) < group)
           duplicate(id, [...segments, "groups", group, "id"], "An id that no other group of the choice has", `Two groups of "${node.id}" have the id "${id}".`);
@@ -144,14 +142,14 @@ export function listStatements(
       empty([...segments, "members"], "A member", "The cycle repeats nothing.");
     const phases: readonly boolean[] = node.members.map(
       ({ phase }, member: number): boolean =>
-        checkNumber(report, [...segments, "members", member, "phase"], phase, {
+        Reading.checkNumber(report, [...segments, "members", member, "phase"], phase, {
           least: 0,
           below: 1,
         }),
     );
     if (
       node.until.type === "passes" &&
-      checkNumber(report, [...segments, "until", "count"], node.until.count, { least: 1, whole: true }) === false
+      Reading.checkNumber(report, [...segments, "until", "count"], node.until.count, { least: 1, whole: true }) === false
     )
       return;
     if (phases.includes(false)) return;
@@ -218,9 +216,9 @@ export function listStatements(
     else duplicate(id, [...segments, "id"], "An id that no other statement in reach has", `"${address.path.join("/")}" has the id of the statement at ${first.segments.join(".")}.`);
   }
 
-  function checkSlash(id: string, segments: ReadingPath): void {
+  function checkSlash(id: string, segments: Reading.ReadingPath): void {
     if (id.includes("/"))
-      addFinding(report, {
+      Reading.addFinding(report, {
         kind: "range", segments, value: id, expected: "An id without a slash",
         reason: "A slash stands between the id of a group and that of a statement in it.", fix: "Take another sign.",
       });
@@ -228,11 +226,11 @@ export function listStatements(
 
   function duplicate(
     value: string,
-    segments: ReadingPath,
+    segments: Reading.ReadingPath,
     expected: string,
     reason: string,
   ): void {
-    addFinding(report, {
+    Reading.addFinding(report, {
       kind: "duplicate",
       segments,
       value,
@@ -242,8 +240,8 @@ export function listStatements(
     });
   }
 
-  function empty(segments: ReadingPath, what: string, reason: string): void {
-    addFinding(report, {
+  function empty(segments: Reading.ReadingPath, what: string, reason: string): void {
+    Reading.addFinding(report, {
       kind: "missing",
       segments,
       expected: `${what} at least`,

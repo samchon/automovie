@@ -1,4 +1,7 @@
-import { AutoMovieGeometryRigidTransform as Rigid } from "@automovie/geometry";
+import {
+  AutoMovieGeometryRigReadingOperations as Reading,
+  AutoMovieGeometryRigidTransform as Rigid,
+} from "@automovie/geometry";
 import type {
   IAutoMovieFrameBody,
   IAutoMovieResolvedFrame,
@@ -6,21 +9,15 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { IDENTITY } from "./IDENTITY";
 import type { IFrameNames } from "./IFrameNames";
-import type { IReadingReport } from "./IReadingReport";
-import type { IRigLayout } from "./IRigLayout";
-import type { ReadingPath } from "./ReadingPath";
-import { addFinding } from "./addFinding";
 import { findBody } from "./findBody";
 import { placeOnSurface } from "./placeOnSurface";
-import { refuseName } from "./refuseName";
 
 /** Find the link or the loose part and the place in it that a frame of a rig means. */
 export function resolveBodyFrame(
   names: IFrameNames,
-  report: IReadingReport,
-  segments: ReadingPath,
+  report: Reading.IReadingReport,
+  segments: Reading.ReadingPath,
   frame: IAutoMovieFrameBody,
 ): IAutoMovieResolvedFrame | null {
   const { at } = frame;
@@ -30,13 +27,13 @@ export function resolveBodyFrame(
     [...segments, "body"],
     frame.body,
   );
-  const layout: IRigLayout | null = body < 0 ? null : names.layoutOf(body);
+  const layout: Reading.IRigLayout | null = body < 0 ? null : names.layoutOf(body);
   if (layout === null) return null;
   const found = frame.frame === undefined
     ? { kind: "link" as const, index: layout.places.indexOf(0) }
     : layout.names.frames.get(frame.frame);
   if (found === undefined || found.kind === "loose") {
-    refuseName(
+    Reading.refuseName(
       report,
       [...segments, "frame"],
       frame.frame!,
@@ -47,7 +44,7 @@ export function resolveBodyFrame(
   }
   if (found.kind === "link") {
     if (at !== undefined)
-      addFinding(report, {
+      Reading.addFinding(report, {
         kind: "unsupported", segments: [...segments, "at"], expected: "A site", reason: "A link has no surface, so it has no place on one.",
         fix: "Name a site, or an offset from the link.",
       });
@@ -57,13 +54,13 @@ export function resolveBodyFrame(
           body,
           link: layout.places[found.index]!,
           site: -1,
-          transform: IDENTITY,
+          transform: Reading.IDENTITY,
         }
       : null;
   }
   const site: IAutoMovieRigSite = layout.rig.sites![found.index]!;
   const place: IAutoMovieRigidTransform | null = at === undefined
-    ? IDENTITY
+    ? Reading.IDENTITY
     : placeOnSurface(layout, report, [...segments, "at"], site, at);
   if (place === null) return null;
   return site.on.type === "loose"

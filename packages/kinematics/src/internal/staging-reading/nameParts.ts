@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type {
   IAutoMovieBodySet,
   IAutoMovieCoordinateReference,
@@ -16,8 +17,6 @@ import type { IReading } from "./IReading";
 import type { IReadingEntry } from "./IReadingEntry";
 import type { PlainFrame } from "./PlainFrame";
 import type { PlainStatement } from "./PlainStatement";
-import type { ReadingPath } from "./ReadingPath";
-import { addFinding } from "./addFinding";
 import { entryFrameNames } from "./entryFrameNames";
 import { findBody } from "./findBody";
 import { findMoment } from "./findMoment";
@@ -120,7 +119,7 @@ export function nameParts(
   }
 
   function addCoordinate(
-    segments: ReadingPath,
+    segments: Reading.ReadingPath,
     coordinate: IAutoMovieCoordinateReference,
   ): void {
     add(coordinates, resolveCoordinate(reading, segments, coordinate));
@@ -128,14 +127,14 @@ export function nameParts(
 
   function addMoment(
     moment: IAutoMovieInstantReference,
-    segments: ReadingPath,
+    segments: Reading.ReadingPath,
   ): void {
     add(moments, known(findMoment(reading, entry, moment, segments)));
   }
 
   function addWindow(
     when: IAutoMovieStagingWindow | IAutoMovieStagingInterval,
-    segments: ReadingPath,
+    segments: Reading.ReadingPath,
   ): void {
     if (when.type === "moment") {
       addMoment(when.at, [...segments, "at"]);
@@ -147,7 +146,7 @@ export function nameParts(
   }
 
   function addStatement(
-    segments: ReadingPath,
+    segments: Reading.ReadingPath,
     id: string,
     reader: unknown,
   ): void {
@@ -166,7 +165,7 @@ export function nameParts(
       node !== undefined &&
       (reader === "active" ? node.type !== "instant" : node.type === "relation");
     if (fits || found.length === 0) return;
-    addFinding(report, {
+    Reading.addFinding(report, {
       kind: "reference",
       segments,
       value: id,

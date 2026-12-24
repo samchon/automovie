@@ -1,5 +1,4 @@
-import { AutoMovieGeometryDependency as Dependency } from "@automovie/geometry";
-
+import { AutoMovieGeometryDependency as Dependency } from "../../composition/AutoMovieGeometryDependency";
 import type { IReadingReport } from "./IReadingReport";
 import type { IRigLayout } from "./IRigLayout";
 import type { ReadingPath } from "./ReadingPath";

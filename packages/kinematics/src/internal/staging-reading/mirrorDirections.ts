@@ -1,10 +1,10 @@
+import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type {
   AutoMovieResolvedNumbers,
   IAutoMovieDirection,
   IAutoMovieDirections,
 } from "@automovie/interface";
 
-import { DIRECTION_NAMES } from "./DIRECTION_NAMES";
 import type { IMirror } from "./IMirror";
 import { directionSigns } from "./directionSigns";
 import { scaleScalar } from "./scaleScalar";
@@ -16,7 +16,7 @@ export function mirrorDirections(
 ): AutoMovieResolvedNumbers<IAutoMovieDirections> {
   const sides: ReturnType<typeof directionSigns> = directionSigns(mirrored);
   return Object.fromEntries(
-    DIRECTION_NAMES.flatMap((name) => {
+    Reading.DIRECTION_NAMES.flatMap((name) => {
       const direction = hold[name];
       return direction === undefined
         ? []

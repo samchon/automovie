@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedMoment,
   IAutoMovieResolvedRig,
@@ -9,9 +10,6 @@ import type {
 
 import type { AutoMovieKinematicsStatementResolving } from "../../services/AutoMovieKinematicsStatementResolving";
 import type { IReading } from "./IReading";
-import type { IReadingReport } from "./IReadingReport";
-import type { ReadingPath } from "./ReadingPath";
-import { addFinding } from "./addFinding";
 import { addressKey } from "./addressKey";
 import { answerReading } from "./answerReading";
 import { createReading } from "./createReading";
@@ -43,7 +41,7 @@ export function resolveStatement(
 function readAgainst(
   staging: IAutoMovieResolvedStaging,
   statement: IAutoMovieStagingStatement,
-): { readonly report: IReadingReport; readonly value: IAutoMovieResolvedStatement } {
+): { readonly report: Reading.IReadingReport; readonly value: IAutoMovieResolvedStatement } {
   const rigs: Readonly<Record<string, IAutoMovieResolvedRig>> = Object.fromEntries(
     staging.bodies.map(({ id, rig }) => [id, rig]),
   );
@@ -55,7 +53,7 @@ function readAgainst(
     true,
   );
   const { report, moments, top } = reading;
-  const segments: ReadingPath = ["statement"];
+  const segments: Reading.ReadingPath = ["statement"];
   listStatements(reading, staging.staging.statements, ["statements"]);
   recall(staging, moments.length);
   moments.push(...staging.moments.slice(moments.length));
@@ -66,7 +64,7 @@ function readAgainst(
     statement.type === "choice" ||
     statement.type === "instant"
   ) {
-    addFinding(report, {
+    Reading.addFinding(report, {
       kind: "unsupported",
       segments: [...segments, "type"],
       value: statement.type,

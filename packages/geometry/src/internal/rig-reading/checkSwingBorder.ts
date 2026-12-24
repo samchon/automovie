@@ -1,13 +1,12 @@
-import {
-  AutoMovieGeometryMath,
-  AutoMovieGeometryRigRoomOperations as Room,
-  AutoMovieGeometryVector3 as V,
-} from "@automovie/geometry";
 import type {
   IAutoMovieRigJointBall,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
+import { AutoMovieGeometryVector3 as V } from "../../math/algebra/AutoMovieGeometryVector3";
+import type { ISwingShare } from "../rig-room/ISwingShare";
+import { swingOf } from "../rig-room/swingOf";
 import type { IReadingReport } from "./IReadingReport";
 import type { ReadingPath } from "./ReadingPath";
 import { UNIT_TOLERANCE } from "./UNIT_TOLERANCE";
@@ -68,7 +67,7 @@ export function checkSwingBorder(
   if (report.errors.length === before) checkRest();
 
   function checkRest(): void {
-    const { angle, azimuth, share }: Room.ISwingShare = Room.swingOf(
+    const { angle, azimuth, share }: ISwingShare = swingOf(
       ball,
       { x: { least: 0, most: 0 }, y: { least: 0, most: 0 } },
       ball.x.rest,

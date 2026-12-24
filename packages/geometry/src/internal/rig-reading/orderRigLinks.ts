@@ -1,6 +1,6 @@
-import { AutoMovieGeometryDependency as Dependency } from "@automovie/geometry";
 import type { IAutoMovieRig } from "@automovie/interface";
 
+import { AutoMovieGeometryDependency as Dependency } from "../../composition/AutoMovieGeometryDependency";
 import { IDENTITY } from "./IDENTITY";
 import type { IReadingReport } from "./IReadingReport";
 import type { IRigNames } from "./IRigNames";

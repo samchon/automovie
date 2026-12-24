@@ -1,7 +1,7 @@
+import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IMirror } from "./IMirror";
-import type { ReadingPath } from "./ReadingPath";
 
 /**
  * Factor on a number of an attitude along a way in the image.
@@ -16,7 +16,7 @@ export function mirrorLean(
     readonly hand: IMirror["hand"];
     readonly signs: Pick<IAutoMovieVector3, "y">;
   },
-  segments: ReadingPath,
+  segments: Reading.ReadingPath,
 ): number {
   return segments.includes("heading") ? hand * signs.y : hand;
 }

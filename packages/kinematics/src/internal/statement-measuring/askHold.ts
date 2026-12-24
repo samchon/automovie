@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   AutoMovieResolvedNumbers,
@@ -8,7 +9,6 @@ import type {
 import { StatementWalk } from "../motion-measuring/StatementWalk";
 import { walkBounds } from "../motion-measuring/walkBounds";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
-import { DIRECTION_NAMES } from "../staging-reading/DIRECTION_NAMES";
 import type { AskedDirection } from "./AskedDirection";
 import { askRange } from "./askRange";
 import { tellMeasured } from "./tellMeasured";
@@ -40,7 +40,7 @@ export function askHold(
   const walk: StatementWalk = new StatementWalk(resolved);
   walk.window();
   const asked: AskedDirection[] = [];
-  for (const name of DIRECTION_NAMES) {
+  for (const name of Reading.DIRECTION_NAMES) {
     const direction = hold[name];
     if (direction === undefined) asked.push(NOTHING);
     else if (direction.type === "open") asked.push(null);

@@ -1,16 +1,13 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryRigReadingOperations as Reading,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
 import type {
   IAutoMovieRigLoose,
   IAutoMovieRigLooseJoints,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IReadingReport } from "./IReadingReport";
-import type { ReadingPath } from "./ReadingPath";
-import { UNIT_TOLERANCE } from "./UNIT_TOLERANCE";
-import { addFinding } from "./addFinding";
-import { checkDirection } from "./checkDirection";
-import { checkNumber } from "./checkNumber";
 
 /**
  * Test the elements of a loose part at rest, each of which needs a size.
@@ -19,8 +16,8 @@ import { checkNumber } from "./checkNumber";
  * states its flat shape counts by that one, and each of its panels by its own density.
  */
 export function measureLoose(
-  report: IReadingReport,
-  segments: ReadingPath,
+  report: Reading.IReadingReport,
+  segments: Reading.ReadingPath,
   part: Exclude<IAutoMovieRigLoose, IAutoMovieRigLooseJoints>,
 ): number {
   const { rest, density } = part;
@@ -68,9 +65,9 @@ export function measureLoose(
     elements.forEach((_, element: number): void => {
       const way: IAutoMovieVector3 = { x: thread[3 * element]!, y: thread[3 * element + 1]!, z: thread[3 * element + 2]! };
       if (
-        checkDirection(report, [...segments, "thread", 3 * element], way, false) && flat !== undefined
+        Reading.checkDirection(report, [...segments, "thread", 3 * element], way, false) && flat !== undefined
       )
-        checkNumber(report, [...segments, "thread", 3 * element + 2], way.z, { least: -UNIT_TOLERANCE, most: UNIT_TOLERANCE });
+        Reading.checkNumber(report, [...segments, "thread", 3 * element + 2], way.z, { least: -Reading.UNIT_TOLERANCE, most: Reading.UNIT_TOLERANCE });
     });
   return density * sum(elements, flat === undefined ? field : "flat", (
     points: readonly number[],
@@ -102,7 +99,7 @@ export function measureLoose(
       const way: IAutoMovieVector3 = { x: out[3 * piece]!, y: out[3 * piece + 1]!, z: out[3 * piece + 2]! };
       const along: IAutoMovieVector3 = V.subtract(pointAt(to!), pointAt(from!));
       if (
-        checkDirection(report, [...segments, "flat", "out", 3 * piece], way, false) && V.length(V.cross(way, along)) <= UNIT_TOLERANCE * V.length(along)
+        Reading.checkDirection(report, [...segments, "flat", "out", 3 * piece], way, false) && V.length(V.cross(way, along)) <= Reading.UNIT_TOLERANCE * V.length(along)
       )
         refuse(["flat", "out", 3 * piece], piece, "A direction across the piece", `The direction of piece ${piece} lies along it, so it names no side.`, "State the direction out of its flat side.");
     });
@@ -136,13 +133,13 @@ export function measureLoose(
   }
 
   function refuse(
-    place: ReadingPath,
+    place: Reading.ReadingPath,
     value: number,
     expected: string,
     reason: string,
     fix: string,
   ): number {
-    addFinding(report, {
+    Reading.addFinding(report, {
       kind: "range",
       segments: [...segments, ...place],
       value,

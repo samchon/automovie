@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type {
   IAutoMovieFrameReference,
   IAutoMovieQuaternion,
@@ -9,10 +10,6 @@ import type {
 import type { IReading } from "./IReading";
 import type { IReadingEntry } from "./IReadingEntry";
 import type { PlainStatement } from "./PlainStatement";
-import type { ReadingPath } from "./ReadingPath";
-import { addFinding } from "./addFinding";
-import { checkDirection } from "./checkDirection";
-import { checkRotation } from "./checkRotation";
 import { mapStatement } from "./mapStatement";
 import { readFrame } from "./readFrame";
 import { readNumber } from "./readNumber";
@@ -38,13 +35,13 @@ export function readNumbers(
           );
         case "vector":
           if (field.unit)
-            checkDirection(report, segments, value as IAutoMovieVector3);
+            Reading.checkDirection(report, segments, value as IAutoMovieVector3);
           return value;
         case "rotation":
-          checkRotation(report, segments, value as IAutoMovieQuaternion);
+          Reading.checkRotation(report, segments, value as IAutoMovieQuaternion);
           return value;
         case "transform":
-          checkRotation(
+          Reading.checkRotation(
             report,
             [...segments, "rotation"],
             (value as { readonly rotation: IAutoMovieQuaternion }).rotation,
@@ -93,8 +90,8 @@ export function readNumbers(
           return value;
       }
     },
-    (segments: ReadingPath): void =>
-      addFinding(report, {
+    (segments: Reading.ReadingPath): void =>
+      Reading.addFinding(report, {
         kind: "unsupported",
         segments,
         value: `${segments[segments.length - 1]}`,

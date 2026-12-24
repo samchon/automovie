@@ -1,16 +1,16 @@
+import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type { IAutoMovieFrameReference } from "@automovie/interface";
 
 import type { IReading } from "./IReading";
 import type { IReadingEntry } from "./IReadingEntry";
 import type { PlainFrame } from "./PlainFrame";
-import type { ReadingPath } from "./ReadingPath";
 import { readShift } from "./readShift";
 
 /** Write a declared frame with plain numbers. */
 export function readFrame(
   reading: IReading,
   entry: IReadingEntry,
-  segments: ReadingPath,
+  segments: Reading.ReadingPath,
   frame: IAutoMovieFrameReference,
 ): PlainFrame {
   switch (frame.type) {

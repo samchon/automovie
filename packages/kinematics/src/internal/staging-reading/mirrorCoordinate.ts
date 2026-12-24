@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type {
   IAutoMovieRigCoordinate,
   IAutoMovieRigSymmetry,
@@ -5,8 +6,6 @@ import type {
 
 import type { IMirror } from "./IMirror";
 import type { IMirroredCoordinate } from "./IMirroredCoordinate";
-import { findRigCoordinates } from "./findRigCoordinates";
-import { openReport } from "./openReport";
 
 /** Find the image of a coordinate of the mirrored body. An unknown one stays, and is reported where it is resolved. */
 export function mirrorCoordinate(
@@ -16,9 +15,9 @@ export function mirrorCoordinate(
   const own: IAutoMovieRigCoordinate = axis === undefined
     ? { of }
     : { of, axis };
-  const parts: readonly number[] | null = findRigCoordinates(
+  const parts: readonly number[] | null = Reading.findRigCoordinates(
     layout,
-    openReport(),
+    Reading.openReport(),
     [],
     own,
   );

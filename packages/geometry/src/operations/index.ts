@@ -76,6 +76,7 @@ export * as AutoMovieGeometryRenderMaterialOperations from "./AutoMovieGeometryR
 export * as AutoMovieGeometryResultOperations from "./AutoMovieGeometryResultOperations";
 export * as AutoMovieGeometryRigOperations from "./AutoMovieGeometryRigOperations";
 export * as AutoMovieGeometryRigPoseOperations from "./AutoMovieGeometryRigPoseOperations";
+export * as AutoMovieGeometryRigReadingOperations from "./AutoMovieGeometryRigReadingOperations";
 export * as AutoMovieGeometryRigRoomOperations from "./AutoMovieGeometryRigRoomOperations";
 export * as AutoMovieGeometryRotationOperations from "./AutoMovieGeometryRotationOperations";
 export * as AutoMovieGeometryRotationVectorOperations from "./AutoMovieGeometryRotationVectorOperations";

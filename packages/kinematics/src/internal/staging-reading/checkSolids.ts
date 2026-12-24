@@ -1,13 +1,12 @@
+import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type { IAutoMovieResolvedSet } from "@automovie/interface";
 
 import type { IReading } from "./IReading";
-import type { ReadingPath } from "./ReadingPath";
-import { addFinding } from "./addFinding";
 
 /** Test that the two groups of a meeting have solids and share none by name. */
 export function checkSolids(
   reading: IReading,
-  segments: ReadingPath,
+  segments: Reading.ReadingPath,
   a: IAutoMovieResolvedSet,
   b: IAutoMovieResolvedSet,
 ): void {
@@ -20,7 +19,7 @@ export function checkSolids(
         solid: number,
       ): boolean => other.solids.includes(solid)))
       )
-        addFinding(reading.report, {
+        Reading.addFinding(reading.report, {
           kind: "conflict", segments: [...segments, "b"], value: reading.staging.bodies[body]!.id, expected: "Two groups without a common solid",
           reason: `Both groups hold the same solids of "${reading.staging.bodies[body]!.id}".`, fix: "Name the parts of each side in only.",
         });

@@ -1,10 +1,10 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type {
   IAutoMovieRigFreedom,
   IAutoMovieRigJointBall,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryVector3 as V } from "../../math/algebra/AutoMovieGeometryVector3";
 import type { IReadingReport } from "./IReadingReport";
 import type { IRigLayout } from "./IRigLayout";
 import { ROUNDING } from "./ROUNDING";

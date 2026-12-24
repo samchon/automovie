@@ -1,29 +1,22 @@
+import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type { IAutoMovieRigSolid } from "@automovie/interface";
 
-import type { IReadingReport } from "./IReadingReport";
-import type { IRigLayout } from "./IRigLayout";
-import type { IRigPart } from "./IRigPart";
-import type { IRigSolidPlace } from "./IRigSolidPlace";
-import type { ReadingPath } from "./ReadingPath";
-import { addFinding } from "./addFinding";
-import { checkNumber } from "./checkNumber";
-import { refuseName } from "./refuseName";
 
 /** Test what the parts of a rig are to keep to each other in every pose. */
 export function checkRigRelations(
-  { rig, names }: IRigLayout,
-  report: IReadingReport,
+  { rig, names }: Reading.IRigLayout,
+  report: Reading.IReadingReport,
 ): void {
   rig.relations?.forEach((relation, index: number): void => {
-    const segments: ReadingPath = ["relations", index];
-    checkNumber(report, [...segments, "tolerance"], relation.tolerance, { above: 0, unit: "m" });
+    const segments: Reading.ReadingPath = ["relations", index];
+    Reading.checkNumber(report, [...segments, "tolerance"], relation.tolerance, { above: 0, unit: "m" });
     if (relation.type === "covered") {
       for (const side of ["of", "on"] as const) {
-        const site: IRigPart<"link" | "site" | "loose"> | undefined = names.frames.get(relation[side]);
+        const site: Reading.IRigPart<"link" | "site" | "loose"> | undefined = names.frames.get(relation[side]);
         if (
           site?.kind !== "site" || rig.sites![site.index]!.surface.type === "point"
         )
-          refuseName(report, [...segments, side], relation[side], "a site with a surface",
+          Reading.refuseName(report, [...segments, side], relation[side], "a site with a surface",
             rig.sites?.flatMap(({ id, surface }): readonly string[] => (surface.type === "point" ? [] : [id])) ?? []);
       }
       return;
@@ -38,7 +31,7 @@ export function checkRigRelations(
           solid,
         ): boolean => first.has(solid));
         if (shared)
-          addFinding(report, {
+          Reading.addFinding(report, {
             kind: "duplicate",
             segments: [...segments, "b", at],
             value: name,
@@ -56,7 +49,7 @@ export function checkRigRelations(
         solid,
       ): boolean => solid.kind === "terrain" || (solid.kind === "mesh" && solid.closed === false));
       if (open)
-        addFinding(report, {
+        Reading.addFinding(report, {
           kind: "unsupported",
           segments: [...segments, "volume", at],
           value: name,
@@ -69,15 +62,15 @@ export function checkRigRelations(
 
   function find(
     name: string,
-    segments: ReadingPath,
+    segments: Reading.ReadingPath,
   ): readonly IAutoMovieRigSolid[] {
-    const solid: IRigSolidPlace | undefined = names.solids.get(name);
+    const solid: Reading.IRigSolidPlace | undefined = names.solids.get(name);
     if (solid) return [rig.links[solid.link]!.solids[solid.index]!];
-    const link: IRigPart<"link" | "site" | "loose"> | undefined = names.frames.get(
+    const link: Reading.IRigPart<"link" | "site" | "loose"> | undefined = names.frames.get(
       name,
     );
     if (link?.kind === "link") return rig.links[link.index]!.solids;
-    refuseName(report, segments, name, "a link or a solid", [
+    Reading.refuseName(report, segments, name, "a link or a solid", [
       ...rig.links.map(({ id }): string => id),
       ...names.solids.keys(),
     ]);

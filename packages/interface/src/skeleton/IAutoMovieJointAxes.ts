@@ -9,9 +9,8 @@ import type { AutoMovieJointTwistPlacement } from "./AutoMovieJointTwistPlacemen
  * A bone's own `axes` take precedence over a table that the caller hands over,
  * then `AutoMovieGeometryDefaultJointAxes`. Each axis is normalized before use; they
  * must be finite, longer than `1e-9`, and mutually orthogonal within `1e-6` of
- * dot product zero. Otherwise `normalizeJointAxes` throws,
- * `validateJointAxesBasis` reports an issue and `validateModel` refuses the
- * bone. `AutoMovieGeometryDefaultJointAxes` maps flexion to X, abduction to Z and
+ * dot product zero. Otherwise `normalizeJointAxes` throws and
+ * `validateJointAxesBasis` reports an issue. `AutoMovieGeometryDefaultJointAxes` maps flexion to X, abduction to Z and
  * twist to Y; a figure of a person turns hip, ankle and toe
  * flexion to −X, so positive flexion swings the thigh forward and lifts the
  * toes.

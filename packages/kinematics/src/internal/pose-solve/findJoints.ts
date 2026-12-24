@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type {
   IAutoMovieDirection,
   IAutoMovieResolvedFrameFixed,
@@ -13,7 +14,6 @@ import { measureCover } from "../rig-asking/measureCover";
 import { placeInLink } from "../rig-asking/placeInLink";
 import { walkBetweenLinks } from "../rig-asking/walkBetweenLinks";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
-import { DIRECTION_NAMES } from "../staging-reading/DIRECTION_NAMES";
 import type { AskedDirection } from "../statement-measuring/AskedDirection";
 import type { IPoseProblem } from "./IPoseProblem";
 import { RIG_SHARE } from "./RIG_SHARE";
@@ -72,7 +72,7 @@ export function findJoints(
           a: fixed(coupling.a.link, coupling.a.transform),
           b: fixed(coupling.b.link, coupling.b.transform),
           surfaces: null,
-          directions: DIRECTION_NAMES.map((name): AskedDirection =>
+          directions: Reading.DIRECTION_NAMES.map((name): AskedDirection =>
             askDirection(coupling.hold[name]),
           ),
           tolerance: {

@@ -1,5 +1,4 @@
-import type { IReadingFinding } from "./IReadingFinding";
-import type { ReadingPath } from "./ReadingPath";
+import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 
 /**
  * Put findings in the order of the declaration and tell each once: all passes of a cycle read
@@ -12,13 +11,13 @@ import type { ReadingPath } from "./ReadingPath";
  * @param first Fields of the declaration itself that come before its others.
  */
 export function orderFindings(
-  findings: readonly IReadingFinding[],
+  findings: readonly Reading.IReadingFinding[],
   declared: object,
   first: readonly string[],
-): IReadingFinding[] {
+): Reading.IReadingFinding[] {
   const seen: Set<string> = new Set<string>();
   const met: Map<string | number, number> = new Map<string | number, number>();
-  const ranked: readonly { readonly finding: IReadingFinding; readonly ranks: readonly number[] }[] = findings.flatMap(
+  const ranked: readonly { readonly finding: Reading.IReadingFinding; readonly ranks: readonly number[] }[] = findings.flatMap(
     (finding) => {
       const { kind, segments, reason } = finding;
       const key: string = JSON.stringify([kind, segments, reason]);
@@ -36,9 +35,9 @@ export function orderFindings(
     )
       return a[index]! - b[index]!;
     return a.length - b.length;
-  }).map(({ finding }): IReadingFinding => finding);
+  }).map(({ finding }): Reading.IReadingFinding => finding);
 
-  function ranksOf(segments: ReadingPath): readonly number[] {
+  function ranksOf(segments: Reading.ReadingPath): readonly number[] {
     let holder: unknown = declared;
     return segments.map((segment: string | number, depth: number): number => {
       const fields: Readonly<Record<string, unknown>> = typeof holder === "object" && holder !== null

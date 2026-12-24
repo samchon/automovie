@@ -1,4 +1,3 @@
-import { AutoMovieGeometryRigRoomOperations as Room } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedCoordinate,
   IAutoMovieResolvedRig,
@@ -12,6 +11,7 @@ import type {
   IAutoMovieRigRange,
 } from "@automovie/interface";
 
+import { boundsOf } from "../rig-room/boundsOf";
 import { DIRECTION_NAMES } from "./DIRECTION_NAMES";
 import type { IReadingRemedy } from "./IReadingRemedy";
 import type { IReadingReport } from "./IReadingReport";
@@ -115,7 +115,7 @@ export function readRigCouplings(
   function boundLaw(
     coupling: IAutoMovieResolvedRig.IRod | IAutoMovieResolvedRig.ISwing,
   ): IAutoMovieRigRange {
-    return Room.boundsOf(
+    return boundsOf(
       layout,
       coupling,
       coupling.follower,
@@ -136,6 +136,8 @@ export function readRigCouplings(
     const times: number[] = [];
     let [low, high] = [0, 0];
     checkRange(report, [...segments, "range"], range);
+    if (terms.length === 0)
+      refuse("missing", [...segments, "terms"], null, "One term at least", "The sum has no term, so it says nothing.", "State its terms, or remove the coupling.");
     const tie: IAutoMovieResolvedRig.ITie = readRigTie(
       layout,
       report,

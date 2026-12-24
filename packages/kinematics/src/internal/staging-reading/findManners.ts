@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type { IAutoMovieStagingManner } from "@automovie/interface";
 
 import type { IReading } from "./IReading";
@@ -5,7 +6,6 @@ import type { IReadingEntry } from "./IReadingEntry";
 import { findEntry } from "./findEntry";
 import { isInForce } from "./isInForce";
 import { isWithin } from "./isWithin";
-import { openReport } from "./openReport";
 import { statementBodyIds } from "./statementBodyIds";
 
 /**
@@ -28,7 +28,7 @@ export function findManners(
     const bears: boolean = of === undefined ? statementBodyIds(entry).has(body) : of.some((
       id: string,
     ): boolean => {
-      const found = findEntry({ ...reading, report: openReport() }, [], manner.scope, id);
+      const found = findEntry({ ...reading, report: Reading.openReport() }, [], manner.scope, id);
       return found !== null && isWithin(entry, found.entry);
     });
     return bears && isInForce(reading, manner, entry) !== false;

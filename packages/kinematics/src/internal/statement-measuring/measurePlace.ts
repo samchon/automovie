@@ -1,8 +1,10 @@
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigReadingOperations as Reading,
+} from "@automovie/geometry";
 import type { IAutoMovieStagingResult } from "@automovie/interface";
 
 import { addWarnings } from "../staged-answers/addWarnings";
-import { DIRECTION_NAMES } from "../staging-reading/DIRECTION_NAMES";
 import type { IAskedRange } from "./IAskedRange";
 import type { IComparedRow } from "./IComparedRow";
 import type { IMeasuringScene } from "./IMeasuringScene";
@@ -65,7 +67,7 @@ export function measurePlace(
   return addWarnings(
     {
       success: true,
-      value: DIRECTION_NAMES.flatMap(
+      value: Reading.DIRECTION_NAMES.flatMap(
         (part, axis: number): readonly IComparedRow[] =>
           (axis < 3 ? shift : turn)
             ? [

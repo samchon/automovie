@@ -1,12 +1,10 @@
+import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type {
   IAutoMovieCoordinateReference,
   IAutoMovieFrameReference,
 } from "@automovie/interface";
 
-import type { IReadingReport } from "../staging-reading/IReadingReport";
 import type { PlainFrame } from "../staging-reading/PlainFrame";
-import type { ReadingPath } from "../staging-reading/ReadingPath";
-import { addFinding } from "../staging-reading/addFinding";
 
 /**
  * Give a frame plain numbers, and leave out what has a value only in a staging: a drawn
@@ -17,8 +15,8 @@ import { addFinding } from "../staging-reading/addFinding";
  *   has none, which it tells.
  */
 export function settleFrame(
-  report: IReadingReport,
-  segments: ReadingPath,
+  report: Reading.IReadingReport,
+  segments: Reading.ReadingPath,
   frame: IAutoMovieFrameReference,
   rangeOf: RangeOf,
 ): PlainFrame {
@@ -26,7 +24,7 @@ export function settleFrame(
     case "offset": {
       const { scatter, shift, ...rest } = frame;
       if (scatter)
-        addFinding(report, {
+        Reading.addFinding(report, {
           kind: "unsupported", segments: [...segments, "scatter"], expected: "A frame without a drawn deviation",
           reason: "A deviation is drawn for the statement that states it, and a reader of a motion is none. The frame is read without it.",
           fix: "Leave the deviation out.",
@@ -81,7 +79,7 @@ export function settleFrame(
         frame: settleFrame(report, [...segments, "frame"], frame.frame, rangeOf),
       };
     case "base":
-      addFinding(report, {
+      Reading.addFinding(report, {
         kind: "unsupported",
         segments,
         expected: "A frame of the finished motion",
@@ -98,12 +96,12 @@ export function settleFrame(
 
 type RangeOf = (
   coordinate: IAutoMovieCoordinateReference,
-  segments: ReadingPath,
+  segments: Reading.ReadingPath,
 ) => readonly [least: number, most: number] | null;
 
 /** Take the axes of a shift that have a number: a plain one, or a place in the range of a coordinate. */
 function settleShift(
-  report: IReadingReport, segments: ReadingPath, shift: NonNullable<Extract<IAutoMovieFrameReference, { readonly type: "offset" }>["shift"]>, rangeOf: RangeOf,
+  report: Reading.IReadingReport, segments: Reading.ReadingPath, shift: NonNullable<Extract<IAutoMovieFrameReference, { readonly type: "offset" }>["shift"]>, rangeOf: RangeOf,
 ): { readonly x?: number; readonly y?: number; readonly z?: number } {
   return Object.fromEntries(
     (["x", "y", "z"] as const).flatMap(
@@ -121,7 +119,7 @@ function settleShift(
             ? [[axis, range[0] + value.share * (range[1] - range[0])]]
             : [];
         }
-        addFinding(report, {
+        Reading.addFinding(report, {
           kind: "unsupported",
           segments: [...segments, axis],
           expected: "A number",

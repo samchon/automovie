@@ -1,6 +1,4 @@
-import { IDENTITY } from "./IDENTITY";
-import type { IReadingRemedy } from "./IReadingRemedy";
-import type { ReadingPath } from "./ReadingPath";
+import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 
 /** Lists whose entries stand for themselves, so that the others keep their meaning without one. */
 const LISTS: ReadonlySet<string | number | undefined> = new Set([
@@ -37,16 +35,16 @@ const TOLERANCES: Readonly<Record<string, number>> = {
  */
 export function listRemedies(
   text: object,
-  segments: ReadingPath,
-): readonly IReadingRemedy[] {
-  const found: IReadingRemedy[] = [];
+  segments: Reading.ReadingPath,
+): readonly Reading.IReadingRemedy[] {
+  const found: Reading.IReadingRemedy[] = [];
   let holder: Readonly<Record<string, unknown>> = {};
   let value: unknown = text;
   segments.forEach((segment: string | number, index: number): void => {
     const outer: Readonly<Record<string, unknown>> = holder;
     holder = (typeof value === "object" && value !== null ? value : {}) as Readonly<Record<string, unknown>>;
     value = holder[segment];
-    const at: ReadingPath = segments.slice(0, index + 1);
+    const at: Reading.ReadingPath = segments.slice(0, index + 1);
     if (typeof segment === "number") {
       const list: string | number | undefined = segments[index - 1];
       const own: boolean = LISTS.has(list) || (list === "bodies" && index === 1)
@@ -63,8 +61,8 @@ export function listRemedies(
 /** What the staging states beside its bodies and statements. */
 function ofStaging(
   field: string,
-  segments: ReadingPath,
-): readonly IReadingRemedy[] {
+  segments: Reading.ReadingPath,
+): readonly Reading.IReadingRemedy[] {
   if (field === "statements") return [{ at: ["statements"], to: [] }];
   if (field === "tolerance")
     return [{ at: segments, to: TOLERANCES[`${segments[1]}`] }];
@@ -75,11 +73,11 @@ function ofStaging(
 /** A body without a place stands at the origin of the world. */
 function ofBody(
   field: string,
-  at: ReadingPath,
+  at: Reading.ReadingPath,
   value: unknown,
-): readonly IReadingRemedy[] {
+): readonly Reading.IReadingRemedy[] {
   if (field === "start")
-    return [{ at, to: { in: { type: "world" }, place: IDENTITY } }, ...(value === undefined ? [] : [{ at }])];
+    return [{ at, to: { in: { type: "world" }, place: Reading.IDENTITY } }, ...(value === undefined ? [] : [{ at }])];
   if (field === "exists" || field === "layers") return [{ at }];
   return field === "fixed" ? [{ at, to: true }] : [];
 }
@@ -87,10 +85,10 @@ function ofBody(
 /** Fields without which a statement keeps its meaning. */
 function ofStatement(
   field: string,
-  at: ReadingPath,
+  at: Reading.ReadingPath,
   holder: Readonly<Record<string, unknown>>,
   value: unknown,
-): readonly IReadingRemedy[] {
+): readonly Reading.IReadingRemedy[] {
   if (value === undefined && field !== "until") return [];
   const { type } = holder;
   if (

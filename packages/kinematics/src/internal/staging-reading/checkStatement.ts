@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type {
   AutoMovieResolvedNumbers,
   IAutoMovieDirections,
@@ -7,24 +8,17 @@ import type {
   IAutoMovieStagingApproach,
 } from "@automovie/interface";
 
-import { DIRECTION_NAMES } from "./DIRECTION_NAMES";
 import type { INamedParts } from "./INamedParts";
 import type { IReading } from "./IReading";
 import type { IReadingEntry } from "./IReadingEntry";
 import type { PlainStatement } from "./PlainStatement";
-import type { ReadingPath } from "./ReadingPath";
-import { addFinding } from "./addFinding";
 import { assumeError } from "./assumeError";
 import { checkBounds } from "./checkBounds";
 import { checkHold } from "./checkHold";
-import { checkNumber } from "./checkNumber";
-import { checkRange } from "./checkRange";
-import { checkRising } from "./checkRising";
 import { checkSolids } from "./checkSolids";
 import { checkValues } from "./checkValues";
 import { frameSite } from "./frameSite";
 import { mapStatement } from "./mapStatement";
-import { refuseName } from "./refuseName";
 import { warnEmptyPredicates } from "./warnEmptyPredicates";
 
 /** Test what more than one field of a statement decides. */
@@ -49,7 +43,7 @@ export function checkStatement(
     case "instant":
       statement.bounds?.forEach(({ least, most }, index: number): void => {
         if (least !== undefined && most !== undefined)
-          checkRange(report, [...segments, "bounds", index], { least, most });
+          Reading.checkRange(report, [...segments, "bounds", index], { least, most });
       });
       if (statement.at?.type === "event")
         warnEmptyPredicates(report, [...segments, "at", "that"], statement.at.that);
@@ -88,7 +82,7 @@ export function checkStatement(
             conflict([side === 0 ? "a" : "b"], "A site", "Surfaces can only meet at sites, and this frame is none.", "Name a site, or let the frames meet.");
         });
       if (
-        DIRECTION_NAMES.every((name): boolean => statement.hold?.[name]?.type === "open")
+        Reading.DIRECTION_NAMES.every((name): boolean => statement.hold?.[name]?.type === "open")
       )
         conflict(["hold"], "One direction that is not open", "All directions are open, so nothing holds.", "Hold one, or remove the relation.");
       for (const side of ["begin", "end"] as const)
@@ -98,7 +92,7 @@ export function checkStatement(
         )
           assume([side, "speedTolerance"], "The greatest error of the speed", "A speed is stated without its error.", statement[side]!.speed);
       if (statement.end?.approach !== undefined)
-        addFinding(report, {
+        Reading.addFinding(report, {
           kind: "conflict", segments: [...segments, "end", "approach"], expected: "No approach at an end", reason: "Nothing comes to a relation that ends.", fix: "State it at the begin.",
           remedy: { at: [...segments, "end", "approach"] },
         });
@@ -111,23 +105,23 @@ export function checkStatement(
     case "coupling": {
       const { tie } = statement;
       tie.while?.forEach(({ range }, index: number): void => {
-        checkRange(report, [...segments, "tie", "while", index, "range"], range);
+        Reading.checkRange(report, [...segments, "tie", "while", index, "range"], range);
       });
-      checkNumber(report, [...segments, "tie", "oneWay", "pitch"], tie.oneWay?.pitch, { above: 0 });
+      Reading.checkNumber(report, [...segments, "tie", "oneWay", "pitch"], tie.oneWay?.pitch, { above: 0 });
       if (tie.type === "table") {
-        checkRising(report, [...segments, "tie", "rows"], "leader", tie.rows.map((
+        Reading.checkRising(report, [...segments, "tie", "rows"], "leader", tie.rows.map((
           { leader },
         ): number => leader), 2);
         break;
       }
-      checkRange(report, [...segments, "tie", "range"], tie.range);
+      Reading.checkRange(report, [...segments, "tie", "range"], tie.range);
       if (tie.terms.length === 0)
         missing(["tie", "terms"], "A term at least", "The sum has no term.");
       tie.terms.forEach(({ factor, table }, index: number): void => {
         if (factor === 0)
           conflict(["tie", "terms", index, "factor"], "A factor that is not 0", "The term says nothing.", "Remove the term.");
         if (table !== undefined)
-          checkRising(report, [...segments, "tie", "terms", index, "table", "rows"], "at", table.rows.map((
+          Reading.checkRising(report, [...segments, "tie", "terms", index, "table", "rows"], "at", table.rows.map((
             { at },
           ): number => at), 2);
       });
@@ -198,7 +192,7 @@ export function checkStatement(
       if (statement.on.length === 0)
         missing(["on"], "A target at least", "The addition changes nothing.");
       if (statement.follows !== undefined)
-        checkRising(report, [...segments, "follows", "factors"], "at", statement.follows.factors.map((
+        Reading.checkRising(report, [...segments, "follows", "factors"], "at", statement.follows.factors.map((
         { at },
       ): number => at), 1);
       if (statement.law.type === "wave" && statement.law.sines.length === 0)
@@ -217,7 +211,7 @@ export function checkStatement(
       const { of = [] } = statement;
       of.forEach((id: string, index: number): void => {
         if (of.indexOf(id) < index)
-          addFinding(report, { kind: "duplicate", segments: [...segments, "of", index], value: id, expected: "Each statement once", reason: `"${id}" is named twice.`, fix: "Remove one." });
+          Reading.addFinding(report, { kind: "duplicate", segments: [...segments, "of", index], value: id, expected: "Each statement once", reason: `"${id}" is named twice.`, fix: "Remove one." });
       });
       break;
     }
@@ -256,7 +250,7 @@ export function checkStatement(
         ({ id }): boolean => id === statement.loose,
       );
       if (part === undefined || part.type === "joints") {
-        refuseName(
+        Reading.refuseName(
           report,
           [...segments, "loose"],
           statement.loose,
@@ -276,7 +270,7 @@ export function checkStatement(
         break;
       }
       if (statement.rest.length !== part.rest.length)
-        addFinding(report, {
+        Reading.addFinding(report, {
           kind: "range", segments: [...segments, "rest"], value: statement.rest.length, expected: `${part.rest.length} numbers`,
           reason: `"${part.id}" has ${part.rest.length / 3} points.`, fix: "State a new place for each point of the part, in the same order.",
         });
@@ -288,7 +282,7 @@ export function checkStatement(
   }
 
   function checkOwn(
-    place: ReadingPath,
+    place: Reading.ReadingPath,
     approach: IAutoMovieStagingApproach | undefined,
   ): void {
     const seen: Set<string> = new Set<string>();
@@ -298,24 +292,24 @@ export function checkStatement(
     ): void => {
       const name: string = `${body} ${of} ${axis ?? ""}`;
       if (seen.has(name))
-        addFinding(report, { kind: "duplicate", segments: [...segments, ...place, "own", index, "coordinate"], value: of, expected: "Each coordinate once", reason: `"${of}" has two times of its own.`, fix: "Join both, with further movements in beside." });
+        Reading.addFinding(report, { kind: "duplicate", segments: [...segments, ...place, "own", index, "coordinate"], value: of, expected: "Each coordinate once", reason: `"${of}" has two times of its own.`, fix: "Join both, with further movements in beside." });
       seen.add(name);
     });
   }
 
-  function own(place: ReadingPath, body: string, expected: string): void {
+  function own(place: Reading.ReadingPath, body: string, expected: string): void {
     if (body !== expected)
       conflict(place, `A coordinate of "${expected}"`, `The base moves "${expected}" and not "${body}".`, "Name a coordinate of the same body.");
   }
 
   /** Take a hundredth of a stated speed as its error. */
   function assume(
-    place: ReadingPath,
+    place: Reading.ReadingPath,
     expected: string,
     reason: string,
     stated: unknown,
   ): void {
-    addFinding(report, {
+    Reading.addFinding(report, {
       warning: true,
       kind: "missing",
       segments: [...segments, ...place],
@@ -329,8 +323,8 @@ export function checkStatement(
     });
   }
 
-  function missing(place: ReadingPath, expected: string, reason: string): void {
-    addFinding(report, {
+  function missing(place: Reading.ReadingPath, expected: string, reason: string): void {
+    Reading.addFinding(report, {
       kind: "missing",
       segments: [...segments, ...place],
       expected,
@@ -340,12 +334,12 @@ export function checkStatement(
   }
 
   function conflict(
-    place: ReadingPath,
+    place: Reading.ReadingPath,
     expected: string,
     reason: string,
     fix: string,
   ): void {
-    addFinding(report, {
+    Reading.addFinding(report, {
       kind: "conflict",
       segments: [...segments, ...place],
       expected,

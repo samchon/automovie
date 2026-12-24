@@ -180,7 +180,7 @@ describe("the rig of a drawn model", (): void => {
     const twist = { follower: spin, segment: "boom", parent: "mast", end: "hook", fraction: 0.5 };
     const led: IAutoMovieRig = {
       ...CRANE,
-      couplings: [{ type: "table", id: "led", leader: { of: "to-boom" }, follower: spin, rows: [{ leader: 0, follower: 0 }, { leader: 1, follower: 1 }] }],
+      couplings: [{ type: "table", id: "led", leader: { of: "rust" }, follower: spin, rows: [{ leader: 0, follower: 0 }, { leader: 1, follower: 1 }] }],
     };
     assert.deepEqual(told({ twists: [twist, { ...twist, end: null, fraction: 1.5 }] }), []);
     assert.deepEqual(told({ rig: led, twists: [twist] }), ["rig.twists[0].follower"]);
@@ -210,30 +210,48 @@ describe("the rig of a drawn model", (): void => {
     assert.deepEqual(told({ rig: turned({ rangeBy: by("to-mast", [0, 1]) }) }), []);
     assert.deepEqual(told({ rig: turned({ direction: { x: 0, y: 0, z: 0 }, range: { least: 1, most: 0 } }) }), [
       "rig.rig.joints[1].motion.axes[0].direction",
-      "rig.rig.joints[1].motion.axes[0].range",
+      "rig.rig.joints[1].motion.axes[0].range.least",
     ]);
     assert.deepEqual(told({ rig: turned({ rangeBy: by("to-tail", [1, 1]) }) }), [
-      "rig.rig.joints[1].motion.axes[0].rangeBy.coordinate",
       "rig.rig.joints[1].motion.axes[0].rangeBy.rows[1].at",
+      "rig.rig.joints[1].motion.axes[0].rangeBy.coordinate.of",
     ]);
     assert.deepEqual(told({ rig: ball({
       side: { x: 0, y: 2, z: 0 }, twistBySwing: [{ x: 0, y: 0, range: { least: 1, most: 0 } }],
       border: { ...border, from: border.pole, rows: [{ at: 0, most: 0 }, { at: 360, most: 90 }] },
     }) }), [
       "rig.rig.joints[2].motion.side",
-      "rig.rig.joints[2].motion.twistBySwing[0].range",
       "rig.rig.joints[2].motion.border.from",
       "rig.rig.joints[2].motion.border.rows[0].most",
       "rig.rig.joints[2].motion.border.rows[1].at",
+      "rig.rig.joints[2].motion.twistBySwing[0].range.least",
+    ]);
+
+    // What a moved rig is told, a drawn one is told as well.
+    assert.deepEqual(told({ rig: ball({ x: { range: { least: 60, most: 90 }, rest: 0 }, border: { ...border, rows: [{ at: 0, most: 30 }] } }) }), [
+      "rig.rig.joints[2].motion.x.rest",
+      "rig.rig.joints[2].motion.x.range.least",
+    ]);
+    assert.deepEqual(told({ rig: turned({ direction: { x: 0, y: 2, z: 0 }, range: { least: 0, most: 1 }, rest: 5 }) }), [
+      "rig.rig.joints[1].motion.axes[0].direction",
+      "rig.rig.joints[1].motion.axes[0].rest",
+    ]);
+    assert.deepEqual(told({ rig: turned({ range: { least: 0, most: 1 }, rangeBy: { coordinate: { of: "to-mast" }, rows: [{ at: 0, least: 0, most: 1 }, { at: 1, least: 0, most: 2 }] } }) }), [
+      "rig.rig.joints[1].motion.axes[0].rangeBy.rows[1].most",
+    ]);
+    assert.deepEqual(told({ rig: turned({ rangeBy: by("to-boom", [0, 1]) }) }), ["rig.rig.joints[1].motion.axes[0].rangeBy.coordinate"]);
+    assert.deepEqual(told({ rig: { ...CRANE, joints: [rise!, { ...lift!, frame: { ...at(1), rotation: { x: 0, y: 0, z: 0, w: 2 } } }, CRANE.joints![2]!] } }), [
+      "rig.rig.joints[1].frame.rotation",
     ]);
   });
 
   test("a coupling names coordinates and has numbers that a pose can read", (): void => {
     const boom = { of: "to-boom" };
     const rust = { of: "rust" };
+    const swing = { of: "to-hook", axis: "swing" };
     const range = { least: 0, most: 0 };
     const coupled = (...couplings: readonly IAutoMovieRigCoupling[]): readonly string[] =>
-      told({ rig: { ...CRANE, couplings, shares: [{ id: "both", parts: [{ coordinate: boom }, { coordinate: rust }] }] } })
+      told({ rig: { ...CRANE, couplings, shares: [{ id: "both", parts: [{ coordinate: boom }, { coordinate: swing }] }] } })
         .map((path) => path.replace("rig.rig.couplings", ""));
     const table = { type: "table", id: "t", leader: rust, follower: boom, rows: [{ leader: 0, follower: 0 }, { leader: 1, follower: 9 }] } as const;
     const rod = { type: "rod", id: "r", leader: boom, follower: { of: "to-mast" }, crank: 1, rod: 3, offset: -1 } as const;
@@ -245,12 +263,18 @@ describe("the rig of a drawn model", (): void => {
       { type: "sum", id: "u", terms: [{ coordinate: { of: "to-tail" }, factor: 0, times: { of: "to-hook" }, table: { rows: [{ at: 0, value: 0 }] } }], range },
       { type: "swing", id: "w", ball: "to-boom", from: { x: 0, y: 0, z: 0 }, follower: rust, rows: [{ angle: 0, follower: 0 }, { angle: 181, follower: 0 }] },
     ), [
-      "[0].follower", "[0].rows[1].leader",
-      "[1].crank", "[1].rod",
-      "[2].terms", "[2].range",
-      "[3].terms[0].coordinate", "[3].terms[0].times", "[3].terms[0].factor", "[3].terms[0].table.rows",
-      "[4].ball", "[4].from", "[4].rows[1].angle",
+      "[0].rows[1].leader",
+      "[1].crank",
+      "[2].range.least", "[2].terms",
+      "[3].terms[0].factor", "[3].terms[0].table.rows", "[3].terms[0].times.axis", "[3].terms[0].coordinate.of",
+      "[4].from", "[4].rows[1].angle", "[4].ball",
+      "[0].leader",
     ]);
+    assert.deepEqual(coupled(table, { ...table, id: "again" }), ["[1].follower"]);
+    assert.deepEqual(coupled(
+      { ...table, leader: boom, follower: swing, repeats: true },
+      { ...table, id: "back", leader: swing, repeats: true },
+    ), ["[0].leader"]);
   });
 
   test("the links make one tree, and a ring of links is told and not followed", (): void => {
@@ -258,6 +282,6 @@ describe("the rig of a drawn model", (): void => {
       "rig.rig.joints[3].id",
       "rig.rig.joints[3].child",
     ]);
-    assert.deepEqual(told({ rig: { ...CRANE, joints: CRANE.joints!.slice(0, 2) } }), ["rig.rig.links"]);
+    assert.deepEqual(told({ rig: { ...CRANE, joints: CRANE.joints!.slice(0, 2) } }), ["rig.rig.links[3]"]);
   });
 });

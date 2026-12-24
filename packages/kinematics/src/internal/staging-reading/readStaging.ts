@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedBody,
   IAutoMovieResolvedChoice,
@@ -13,13 +14,11 @@ import type { AutoMovieKinematicsStagingReading } from "../../services/AutoMovie
 import type { IReading } from "./IReading";
 import type { IReadingChoice } from "./IReadingChoice";
 import type { IReadingEntry } from "./IReadingEntry";
-import type { IReadingReport } from "./IReadingReport";
 import { addressKey } from "./addressKey";
 import { answerReading } from "./answerReading";
 import { boundMoments } from "./boundMoments";
 import { boundTracks } from "./boundTracks";
 import { checkMaterials } from "./checkMaterials";
-import { checkNumber } from "./checkNumber";
 import { checkPlaced } from "./checkPlaced";
 import { checkWishes } from "./checkWishes";
 import { choiceMoment } from "./choiceMoment";
@@ -57,7 +56,7 @@ export function readStaging(
 
 /** One reading. Its value counts only when the report has no error. */
 interface IRead {
-  readonly report: IReadingReport;
+  readonly report: Reading.IReadingReport;
   readonly value: IAutoMovieResolvedStaging;
 }
 
@@ -86,12 +85,12 @@ function readText(
     const { report, entries, moments, durations } = reading;
     const { tolerance, clearance } = staging;
     for (const field of ["distance", "angle", "time"] as const)
-      checkNumber(report, ["tolerance", field], tolerance[field], { above: 0 });
-    checkNumber(report, ["clearance", "margin"], clearance?.margin, {
+      Reading.checkNumber(report, ["tolerance", field], tolerance[field], { above: 0 });
+    Reading.checkNumber(report, ["clearance", "margin"], clearance?.margin, {
       least: 0,
       unit: "m",
     });
-    checkNumber(report, ["clearance", "tolerance"], clearance?.tolerance, {
+    Reading.checkNumber(report, ["clearance", "tolerance"], clearance?.tolerance, {
       above: 0,
       unit: "m",
     });

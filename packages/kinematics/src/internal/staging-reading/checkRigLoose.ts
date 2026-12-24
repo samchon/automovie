@@ -1,21 +1,17 @@
-import { AutoMovieGeometryDependency as Dependency } from "@automovie/geometry";
+import {
+  AutoMovieGeometryDependency as Dependency,
+  AutoMovieGeometryRigReadingOperations as Reading,
+} from "@automovie/geometry";
 import type {
   IAutoMovieRigLoose,
   IAutoMovieRigLooseJoints,
 } from "@automovie/interface";
 
-import type { IReadingRemedy } from "./IReadingRemedy";
-import type { IReadingReport } from "./IReadingReport";
-import type { IRigLayout } from "./IRigLayout";
-import type { ReadingPath } from "./ReadingPath";
-import { addFinding } from "./addFinding";
-import { checkNumber } from "./checkNumber";
 import { checkPanels } from "./checkPanels";
 import { checkPointsOnLoose } from "./checkPointsOnLoose";
 import { checkSheetMatter } from "./checkSheetMatter";
 import { measureLoose } from "./measureLoose";
 import { refuseMaterial } from "./refuseMaterial";
-import { refuseName } from "./refuseName";
 
 /**
  * Test the loose parts of a rig: their numbers, their elements and what they are fixed to.
@@ -23,15 +19,15 @@ import { refuseName } from "./refuseName";
  * @returns Their mass with what they carry, kilograms. Loose joints weigh nothing beside their links.
  */
 export function checkRigLoose(
-  layout: IRigLayout,
-  report: IReadingReport,
+  layout: Reading.IRigLayout,
+  report: Reading.IReadingReport,
 ): number {
   const { rig, names } = layout;
   const loose: readonly IAutoMovieRigLoose[] = rig.loose ?? [];
   const held: Map<string, string> = new Map<string, string>();
   let mass: number = 0;
   loose.forEach((part, index: number): void => {
-    const segments: ReadingPath = ["loose", index];
+    const segments: Reading.ReadingPath = ["loose", index];
     if (part.type === "joints") checkJoints(part, segments);
     else mass += checkMatter(part, segments);
   });
@@ -52,15 +48,15 @@ export function checkRigLoose(
 
   function checkJoints(
     { id, joints }: IAutoMovieRigLooseJoints,
-    segments: ReadingPath,
+    segments: Reading.ReadingPath,
   ): void {
     if (joints.length === 0)
       refuse("missing", [...segments, "joints"], id, "A joint at least", `"${id}" has no joint.`, "Name one, or remove the part.");
     joints.forEach((joint: string, index: number): void => {
-      const place: ReadingPath = [...segments, "joints", index];
+      const place: Reading.ReadingPath = [...segments, "joints", index];
       const first: string | undefined = held.get(joint);
       if (names.coordinates.get(joint)?.kind !== "joint")
-        refuseName(report, place, joint, "a joint", Array.from(names.coordinates).flatMap((
+        Reading.refuseName(report, place, joint, "a joint", Array.from(names.coordinates).flatMap((
           [name, { kind }],
         ): readonly string[] => (kind === "joint" ? [name] : [])));
       else if (first !== undefined)
@@ -69,7 +65,7 @@ export function checkRigLoose(
     });
   }
 
-  function checkMatter(part: Matter, segments: ReadingPath): number {
+  function checkMatter(part: Matter, segments: Reading.ReadingPath): number {
     const { id, rest, fixed, material, yields, breaks } = part;
     const before: number = report.errors.length;
     const count: number = rest.length / 3;
@@ -77,30 +73,30 @@ export function checkRigLoose(
       refuse("range", [...segments, "rest"], rest.length, "Three numbers for each point, and one point at least", `The list has ${rest.length} numbers.`, "State whole points.");
     if (names.materials.has(material) === false)
       refuseMaterial(layout, report, [...segments, "material"], material);
-    checkNumber(report, [...segments, "damping"], part.damping, { least: 0 });
-    checkNumber(report, [...segments, "lag"], part.lag, {
+    Reading.checkNumber(report, [...segments, "damping"], part.damping, { least: 0 });
+    Reading.checkNumber(report, [...segments, "lag"], part.lag, {
       above: 0,
       unit: "s",
     });
-    checkNumber(report, [...segments, "retardation"], part.retardation, {
+    Reading.checkNumber(report, [...segments, "retardation"], part.retardation, {
       least: 0,
       unit: "s",
     });
-    checkNumber(report, [...segments, "yields"], yields, { above: 0 });
-    checkNumber(report, [...segments, "breaks"], breaks, { above: 0 });
+    Reading.checkNumber(report, [...segments, "yields"], yields, { above: 0 });
+    Reading.checkNumber(report, [...segments, "breaks"], breaks, { above: 0 });
     if (yields !== undefined && breaks !== undefined && yields >= breaks)
       refuse("conflict", [...segments, "yields"], yields, `A strain below ${breaks}`, `"${id}" parts before it yields.`, "Leave yields out, or state a smaller one.");
     if (part.begin !== undefined && part.begin.length !== rest.length)
       refuse("range", [...segments, "begin"], part.begin.length, `${rest.length} numbers, as many as "rest" has`, `The list has ${part.begin.length} numbers.`, "State where each point begins, or leave the list out.", { at: [...segments, "begin"], note: `"${id}" begins at rest.` });
     checkWeaker(part, segments, count);
     part.carries?.forEach((carried, index: number): void => {
-      const place: ReadingPath = [...segments, "carries", index];
+      const place: Reading.ReadingPath = [...segments, "carries", index];
       checkPointsOnLoose(report, place, carried.points, count);
-      checkNumber(report, [...place, "mass"], carried.mass, {
+      Reading.checkNumber(report, [...place, "mass"], carried.mass, {
         above: 0,
         unit: "kg",
       });
-      checkNumber(report, [...place, "reach"], carried.reach, {
+      Reading.checkNumber(report, [...place, "reach"], carried.reach, {
         above: 0,
         unit: "m",
       });
@@ -108,9 +104,9 @@ export function checkRigLoose(
     checkKind(part, segments);
     const seen: Set<number> = new Set<number>();
     fixed.forEach(({ link, points, at }, index: number): void => {
-      const place: ReadingPath = [...segments, "fixed", index];
+      const place: Reading.ReadingPath = [...segments, "fixed", index];
       if (names.frames.get(link)?.kind !== "link")
-        refuseName(report, [...place, "link"], link, "a link", rig.links.map((
+        Reading.refuseName(report, [...place, "link"], link, "a link", rig.links.map((
           one,
         ): string => one.id));
       if (at !== undefined && at.length !== 3 * points.length)
@@ -119,7 +115,7 @@ export function checkRigLoose(
         number: number,
       ): boolean =>
         points[number]! < count && seen.has(points[number]!) === false && points.indexOf(points[number]!) === number);
-      const remedy: IReadingRemedy = sound.length === 0 ? { at: place, note: "Nothing is fixed by this entry." } : {
+      const remedy: Reading.IReadingRemedy = sound.length === 0 ? { at: place, note: "Nothing is fixed by this entry." } : {
         at: place,
         to: {
           link, points: Uint32Array.from(sound, (number: number): number => points[number]!),
@@ -150,12 +146,12 @@ export function checkRigLoose(
   /** Test the lines on which a part is weaker than its matter. */
   function checkWeaker(
     { id, weaker }: Matter,
-    segments: ReadingPath,
+    segments: Reading.ReadingPath,
     count: number,
   ): void {
     weaker?.forEach(({ points, breaks }, index: number): void => {
-      const place: ReadingPath = [...segments, "weaker", index];
-      checkNumber(report, [...place, "breaks"], breaks, { above: 0 });
+      const place: Reading.ReadingPath = [...segments, "weaker", index];
+      Reading.checkNumber(report, [...place, "breaks"], breaks, { above: 0 });
       const wrong: number = points.findIndex(
         (point: number): boolean => point >= count,
       );
@@ -164,58 +160,58 @@ export function checkRigLoose(
     });
   }
 
-  function checkKind(part: Matter, segments: ReadingPath): void {
-    checkNumber(report, [...segments, "density"], part.density, { above: 0 });
+  function checkKind(part: Matter, segments: Reading.ReadingPath): void {
+    Reading.checkNumber(report, [...segments, "density"], part.density, { above: 0 });
     if (part.type === "volume") {
-      checkNumber(report, [...segments, "stiffness"], part.stiffness, {
+      Reading.checkNumber(report, [...segments, "stiffness"], part.stiffness, {
         above: 0,
         unit: "Pa",
       });
-      checkNumber(report, [...segments, "contraction"], part.contraction, {
+      Reading.checkNumber(report, [...segments, "contraction"], part.contraction, {
         least: 0,
         most: 0.5,
       });
       return;
     }
-    checkNumber(report, [...segments, "stretch"], part.stretch ?? undefined, {
+    Reading.checkNumber(report, [...segments, "stretch"], part.stretch ?? undefined, {
       above: 0,
     });
-    checkNumber(report, [...segments, "bend"], part.bend, { least: 0 });
+    Reading.checkNumber(report, [...segments, "bend"], part.bend, { least: 0 });
     if (part.type === "cord") {
-      checkNumber(report, [...segments, "radius"], part.radius, {
+      Reading.checkNumber(report, [...segments, "radius"], part.radius, {
         above: 0,
         unit: "m",
       });
-      checkNumber(report, [...segments, "twist"], part.twist, { least: 0 });
-      checkNumber(report, [...segments, "flat", "bend"], part.flat?.bend, {
+      Reading.checkNumber(report, [...segments, "twist"], part.twist, { least: 0 });
+      Reading.checkNumber(report, [...segments, "flat", "bend"], part.flat?.bend, {
         least: 0,
       });
-      checkNumber(report, [...segments, "flat", "thickness"], part.flat?.thickness, {
+      Reading.checkNumber(report, [...segments, "flat", "thickness"], part.flat?.thickness, {
         above: 0,
         unit: "m",
       });
       return;
     }
-    checkNumber(report, [...segments, "open"], part.open, {
+    Reading.checkNumber(report, [...segments, "open"], part.open, {
       least: 0,
       below: 1,
     });
-    checkNumber(report, [...segments, "thickness"], part.thickness, {
+    Reading.checkNumber(report, [...segments, "thickness"], part.thickness, {
       above: 0,
       unit: "m",
     });
-    checkNumber(report, [...segments, "across"], part.across ?? undefined, {
+    Reading.checkNumber(report, [...segments, "across"], part.across ?? undefined, {
       above: 0,
     });
-    checkNumber(report, [...segments, "shear"], part.shear ?? undefined, {
+    Reading.checkNumber(report, [...segments, "shear"], part.shear ?? undefined, {
       least: 0,
     });
-    checkNumber(report, [...segments, "face"], part.face, { least: 0 });
+    Reading.checkNumber(report, [...segments, "face"], part.face, { least: 0 });
     checkPanels(report, segments, part);
     part.over?.forEach((id: string, index: number): void => {
       const found = names.frames.get(id);
       if (found?.kind !== "loose" || loose[found.index]!.type !== "sheet")
-        refuseName(report, [...segments, "over", index], id, "a loose sheet", loose.flatMap((
+        Reading.refuseName(report, [...segments, "over", index], id, "a loose sheet", loose.flatMap((
           one,
         ): readonly string[] => (one.type === "sheet" && one.id !== part.id ? [one.id] : [])));
     });
@@ -223,14 +219,14 @@ export function checkRigLoose(
 
   function refuse(
     kind: "range" | "missing" | "duplicate" | "conflict" | "cycle",
-    segments: ReadingPath,
+    segments: Reading.ReadingPath,
     value: string | number,
     expected: string,
     reason: string,
     fix: string,
-    remedy?: IReadingRemedy,
+    remedy?: Reading.IReadingRemedy,
   ): void {
-    addFinding(report, {
+    Reading.addFinding(report, {
       kind,
       segments,
       value,

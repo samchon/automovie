@@ -1,23 +1,20 @@
+import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type {
   IAutoMovieRigLoose,
   IAutoMovieRigSiteOnLoose,
 } from "@automovie/interface";
 
-import type { IReadingReport } from "./IReadingReport";
-import type { ReadingPath } from "./ReadingPath";
-import { addFinding } from "./addFinding";
 import { checkPointsOnLoose } from "./checkPointsOnLoose";
-import { checkRotation } from "./checkRotation";
 
 /** Test the points of a loose part that carry a site, and its attitude. */
 export function checkSiteOnLoose(
-  report: IReadingReport,
-  segments: ReadingPath,
+  report: Reading.IReadingReport,
+  segments: Reading.ReadingPath,
   { points, rotation }: IAutoMovieRigSiteOnLoose,
   part: IAutoMovieRigLoose,
 ): void {
   if (part.type === "joints") {
-    addFinding(report, {
+    Reading.addFinding(report, {
       kind: "unsupported",
       segments: [...segments, "id"],
       value: part.id,
@@ -28,6 +25,6 @@ export function checkSiteOnLoose(
     return;
   }
   if (rotation !== undefined)
-    checkRotation(report, [...segments, "rotation"], rotation);
+    Reading.checkRotation(report, [...segments, "rotation"], rotation);
   checkPointsOnLoose(report, segments, points, part.rest.length / 3);
 }

@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryRigReadingOperations as Reading,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
@@ -11,7 +12,6 @@ import type {
 
 import { linkFrame } from "../least-work/linkFrame";
 import { sweepFrames } from "../tree-sweep/sweepFrames";
-import type { IRigLayout } from "./IRigLayout";
 import { findHoldingLink } from "./findHoldingLink";
 
 const STILL: IAutoMovieRigidTransform = {
@@ -30,7 +30,7 @@ const STILL: IAutoMovieRigidTransform = {
  */
 export function placeLooseSites(
   rig: IAutoMovieResolvedRig,
-  layout: IRigLayout,
+  layout: Reading.IRigLayout,
 ): readonly IAutoMovieResolvedSite[] {
   if (rig.sites.every(({ loose }): boolean => loose < 0)) return rig.sites;
   const { frames } = sweepFrames(

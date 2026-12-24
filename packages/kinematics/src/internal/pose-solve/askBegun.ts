@@ -1,8 +1,8 @@
+import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type { IAutoMovieResolvedStatement } from "@automovie/interface";
 
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
-import { DIRECTION_NAMES } from "../staging-reading/DIRECTION_NAMES";
 import type { AskedDirection } from "../statement-measuring/AskedDirection";
 import { askHold } from "../statement-measuring/askHold";
 import { askSurfaces } from "../statement-measuring/askSurfaces";
@@ -38,7 +38,7 @@ export function askBegun(
     const slides: readonly AskedDirection[] = askHold(resolved, number, statement.hold ?? {}, seconds, second, side, findings).map(
       (one, axis: number): AskedDirection => {
         if (axis !== 0 && axis !== 2) return FREE;
-        if (statement.hold?.[DIRECTION_NAMES[axis]!]?.type === "kept")
+        if (statement.hold?.[Reading.DIRECTION_NAMES[axis]!]?.type === "kept")
           return { type: "range", least: 0, most: 0, leastRate: 0, mostRate: 0 };
         return one?.type === "range" && one.least === one.most ? one : FREE;
       },
@@ -58,7 +58,7 @@ export function askBegun(
         number: begin - found.length,
         statement: number,
         wished: false,
-        part: DIRECTION_NAMES[row]!,
+        part: Reading.DIRECTION_NAMES[row]!,
         unit: "m/s",
         tolerance: statement.tolerance?.distance ?? tolerance.distance,
         rows: [{ row, least: one.leastRate, most: one.leastRate }],

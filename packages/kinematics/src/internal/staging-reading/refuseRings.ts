@@ -1,4 +1,7 @@
-import { AutoMovieGeometryDependency as Dependency } from "@automovie/geometry";
+import {
+  AutoMovieGeometryDependency as Dependency,
+  AutoMovieGeometryRigReadingOperations as Reading,
+} from "@automovie/geometry";
 import type { IAutoMovieResolvedStatement } from "@automovie/interface";
 
 import { sayAddress } from "../moment-times/sayAddress";
@@ -7,8 +10,6 @@ import type { IHeldUse } from "./IHeldUse";
 import type { IReading } from "./IReading";
 import type { IReadingChoice } from "./IReadingChoice";
 import type { IReadingEntry } from "./IReadingEntry";
-import type { ReadingPath } from "./ReadingPath";
-import { addFinding } from "./addFinding";
 import { findMoment } from "./findMoment";
 import { findSources } from "./findSources";
 import { framePlacers } from "./framePlacers";
@@ -98,7 +99,7 @@ export function refuseRings(
           : [name])),
       ),
     );
-    addFinding(reading.report, {
+    Reading.addFinding(reading.report, {
       kind: "cycle",
       segments: members.find(({ place }): boolean => place !== null)?.place ?? ["statements"],
       value: names.length,
@@ -304,5 +305,5 @@ interface INode {
   readonly name: string | null;
 
   /** Where the author wrote what makes it depend on others, or `null`. */
-  readonly place: ReadingPath | null;
+  readonly place: Reading.ReadingPath | null;
 }

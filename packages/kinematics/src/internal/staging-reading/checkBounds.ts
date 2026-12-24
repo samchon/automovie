@@ -1,41 +1,39 @@
+import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type {
   AutoMovieStagingUnit,
   IAutoMovieStagingMeasure,
 } from "@automovie/interface";
 
 import type { IReading } from "./IReading";
-import type { ReadingPath } from "./ReadingPath";
-import { addFinding } from "./addFinding";
 import { assumeError } from "./assumeError";
-import { checkRange } from "./checkRange";
 import { measureUnit } from "./measureUnit";
 
 /** Test the bounds of a measure and whether its error is stated where nothing else gives one. */
 export function checkBounds(
   reading: IReading,
-  segments: ReadingPath,
+  segments: Reading.ReadingPath,
   { least, most }: { readonly least?: unknown; readonly most?: unknown },
   holder: Readonly<Record<string, unknown>>,
 ): void {
   const { report } = reading;
-  const around: ReadingPath = segments.slice(0, -1);
+  const around: Reading.ReadingPath = segments.slice(0, -1);
   if (least === undefined && most === undefined)
-    addFinding(report, {
+    Reading.addFinding(report, {
       kind: "missing", segments, expected: "A least or a greatest value", reason: "Neither bound is stated, so every value is within them.", fix: "State one of both.",
     });
   if (typeof least === "number" && typeof most === "number")
-    checkRange(report, segments, { least, most });
+    Reading.checkRange(report, segments, { least, most });
   const unit: AutoMovieStagingUnit | null = measureUnit(
     reading,
     holder["measure"] as IAutoMovieStagingMeasure,
   );
   if (unit === null)
-    addFinding(report, {
+    Reading.addFinding(report, {
       kind: "unsupported", segments: [...around, "measure"], expected: "A measure in metres or degrees below at most two rates",
       reason: "This measure has no rate.", fix: "Ask for the measure itself.",
     });
   else if (unit !== "m" && unit !== "deg" && holder["tolerance"] === undefined)
-    addFinding(report, {
+    Reading.addFinding(report, {
       warning: true, kind: "missing", segments: [...around, "tolerance"], expected: `The error that still counts as within, in ${unit}`,
       reason: `The staging states errors of lengths and angles alone, and this measure is in ${unit}. A hundredth of the bound is assumed.`, fix: "State the tolerance beside the bounds.",
       remedy: { at: [...around, "tolerance"], to: assumeError([least, most], reading.staging.tolerance.distance) },

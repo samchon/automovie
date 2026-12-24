@@ -1,10 +1,8 @@
+import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type { IPassChoice } from "./IPassChoice";
 import type { IReading } from "./IReading";
 import type { IReadingEntry } from "./IReadingEntry";
 import type { IReadingScope } from "./IReadingScope";
-import type { ReadingPath } from "./ReadingPath";
-import { addFinding } from "./addFinding";
-import { refuseName } from "./refuseName";
 
 /**
  * Find what an id means in a scope: in the scope itself first and then outward. A slash
@@ -17,7 +15,7 @@ import { refuseName } from "./refuseName";
  */
 export function findEntry(
   { report }: IReading,
-  segments: ReadingPath,
+  segments: Reading.ReadingPath,
   scope: IReadingScope,
   name: string,
   { pass, later }: IPassChoice = {},
@@ -52,7 +50,7 @@ export function findEntry(
         ),
     );
     if (cycles.length > 1) {
-      addFinding(report, {
+      Reading.addFinding(report, {
         kind: "ambiguous",
         segments,
         value: name,
@@ -67,7 +65,7 @@ export function findEntry(
     const number: number = pass < 0 ? passes.length + pass : pass;
     const found: IReadingScope | undefined = passes[number];
     if (found === undefined) {
-      addFinding(report, {
+      Reading.addFinding(report, {
         kind: "range",
         segments: [...segments.slice(0, -1), "pass"],
         value: pass,
@@ -158,7 +156,7 @@ export function findEntry(
   }
 
   function lost(what: string): null {
-    refuseName(
+    Reading.refuseName(
       report,
       segments,
       name,
@@ -179,8 +177,8 @@ export function findEntry(
     reason: string,
     fix: string,
   ): void {
-    const place: ReadingPath = [...segments.slice(0, -1), field];
-    addFinding(report, {
+    const place: Reading.ReadingPath = [...segments.slice(0, -1), field];
+    Reading.addFinding(report, {
       kind: "unsupported",
       segments: place,
       value,

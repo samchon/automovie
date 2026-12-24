@@ -1,7 +1,6 @@
+import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type { IReading } from "./IReading";
 import type { IReadingEntry } from "./IReadingEntry";
-import type { ReadingPath } from "./ReadingPath";
-import { addFinding } from "./addFinding";
 import { isInForce } from "./isInForce";
 
 /**
@@ -17,14 +16,14 @@ import { isInForce } from "./isInForce";
 export function admitManner(
   reading: IReading,
   entry: IReadingEntry,
-  segments: ReadingPath,
+  segments: Reading.ReadingPath,
   what: string,
   manners: readonly IReadingEntry[],
 ): IReadingEntry | null {
   const [manner] = manners;
   if (manner === undefined) return null;
   if (manners.length > 1) {
-    addFinding(reading.report, {
+    Reading.addFinding(reading.report, {
       told: true,
       kind: "ambiguous",
       segments,
@@ -37,7 +36,7 @@ export function admitManner(
   }
   if (manner === entry || isInForce(reading, manner, entry) === true)
     return manner;
-  addFinding(reading.report, {
+  Reading.addFinding(reading.report, {
     told: true,
     kind: "ambiguous",
     segments: [...manner.segments, "during"],

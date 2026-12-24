@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedFrame,
   IAutoMovieRigMaterial,
@@ -6,8 +7,6 @@ import type {
 import type { INamedParts } from "./INamedParts";
 import type { IReading } from "./IReading";
 import type { PlainStatement } from "./PlainStatement";
-import type { ReadingPath } from "./ReadingPath";
-import { addFinding } from "./addFinding";
 import { fillTolerance } from "./fillTolerance";
 import { frameSite } from "./frameSite";
 import { measuredFriction } from "./measuredFriction";
@@ -21,7 +20,7 @@ import { pairFriction } from "./pairFriction";
  */
 export function fillDefaults(
   reading: IReading,
-  segments: ReadingPath,
+  segments: Reading.ReadingPath,
   statement: PlainStatement,
   { frames }: INamedParts,
 ): PlainStatement {
@@ -42,7 +41,7 @@ export function fillDefaults(
     undefined) !== (b?.friction ===
     undefined)
   )
-    addFinding(reading.report, {
+    Reading.addFinding(reading.report, {
       warning: true, kind: "missing", segments: [...segments, "friction"], value: friction, expected: "A friction of both sides",
       reason: `Only one side of "${full.id}" states a friction. Its ${friction} is assumed for the pair.`,
       fix: "State the friction of the material on the other side, or that of this relation.",

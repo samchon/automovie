@@ -1,21 +1,18 @@
+import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedBody,
   IAutoMovieResolvedStatement,
   IAutoMovieStagingBody,
 } from "@automovie/interface";
 
-import { IDENTITY } from "./IDENTITY";
 import type { IReading } from "./IReading";
 import type { IReadingEntry } from "./IReadingEntry";
-import type { ReadingPath } from "./ReadingPath";
-import { addFinding } from "./addFinding";
 import { bodyLayout } from "./bodyLayout";
 import { bodyReader } from "./bodyReader";
 import { findMoment } from "./findMoment";
 import { listNodes } from "./listNodes";
 import { readLayers } from "./readLayers";
 import { readStart } from "./readStart";
-import { refuseName } from "./refuseName";
 import { restValues } from "./restValues";
 
 /**
@@ -32,7 +29,7 @@ export function readBody(
 ): IAutoMovieResolvedBody | null {
   const { report, rigs } = reading;
   const reader: IReadingEntry = bodyReader(reading, body, index);
-  const segments: ReadingPath = reader.segments;
+  const segments: Reading.ReadingPath = reader.segments;
   const rig = rigs[index]!;
   const { exists, start, fixed = false, id } = body;
   let from: number = exists === undefined
@@ -62,7 +59,7 @@ export function readBody(
     [from, begun] = [moment, true];
     if (rig !== null)
       begin =
-        { in: frames[place]!, place: IDENTITY, velocity: null, values: restValues(rig), rates: new Float64Array(rig.coordinates.length) };
+        { in: frames[place]!, place: Reading.IDENTITY, velocity: null, values: restValues(rig), rates: new Float64Array(rig.coordinates.length) };
   }
   // A change in a group that nobody has taken begins the body never, or not yet.
   if (
@@ -77,7 +74,7 @@ export function readBody(
   )
     [from, to] = [1, 1];
   if (exists !== undefined && from === to && from >= 0)
-    addFinding(report, {
+    Reading.addFinding(report, {
       kind: "range", segments: [...segments, "exists"], value: id, expected: "A begin before the end", reason: `"${id}" begins and ends at one moment.`,
       fix: "Let it last, or remove it.",
     });
@@ -90,7 +87,7 @@ export function readBody(
     { kind },
   ): boolean => kind === "terrain"))
   )
-    addFinding(report, {
+    Reading.addFinding(report, {
       kind: "conflict", segments: [...segments, "fixed"], value: false, expected: "A body that stays",
       reason: `"${id}" holds a ground that is stated in the world, so it cannot move.`, fix: "State fixed.",
     });
@@ -101,7 +98,7 @@ export function readBody(
   ): readonly number[] => {
     const found = bodyLayout(reading, index)?.names.frames.get(name);
     if (found?.kind === "loose") return [found.index];
-    refuseName(report, [...segments, "simulates", place], name, "a loose part", (rig.rig.loose ?? []).map((one): string => one.id));
+    Reading.refuseName(report, [...segments, "simulates", place], name, "a loose part", (rig.rig.loose ?? []).map((one): string => one.id));
     return [];
   });
   return {
@@ -116,7 +113,7 @@ export function readBody(
   };
 
   function twice(what: string): void {
-    addFinding(report, {
+    Reading.addFinding(report, {
       told: true,
       kind: "duplicate",
       segments,

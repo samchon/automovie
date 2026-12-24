@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedRig,
   IAutoMovieStaging,
@@ -5,8 +6,6 @@ import type {
 
 import type { IReading } from "./IReading";
 import type { IReadingDecisions } from "./IReadingDecisions";
-import { addFinding } from "./addFinding";
-import { openReport } from "./openReport";
 import { rankOrdinals } from "./rankOrdinals";
 
 /** Begin to read a staging: number its bodies and make its first two moments. */
@@ -23,7 +22,7 @@ export function createReading(
     bodies,
     closed,
     decisions,
-    report: openReport(producer),
+    report: Reading.openReport(producer),
     rigs: staging.bodies.map(
       ({ id }): IAutoMovieResolvedRig | null => rigs[id] ?? null,
     ),
@@ -59,7 +58,7 @@ export function createReading(
     const first: number | undefined = bodies.get(id);
     if (first === undefined) bodies.set(id, index);
     else
-      addFinding(reading.report, {
+      Reading.addFinding(reading.report, {
         kind: "duplicate",
         segments: ["bodies", index, "id"],
         value: id,
@@ -68,7 +67,7 @@ export function createReading(
         fix: "Give one of both another id.",
       });
     if (reading.rigs[index] === null)
-      addFinding(reading.report, {
+      Reading.addFinding(reading.report, {
         kind: "reference",
         segments: ["bodies", index, "rig"],
         value: id,
