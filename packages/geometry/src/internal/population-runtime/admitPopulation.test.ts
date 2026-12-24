@@ -16,7 +16,7 @@ function population(
     id: "grove",
     model: "tree",
     count: 3,
-    layout: { kind: "scatter", radius: 5 },
+    layout: { kind: "scatter", over: { radius: 5 } },
     anchor: { x: 0, y: 0, z: 0 },
     facingDeg: 0,
     seed: 1,
@@ -104,15 +104,43 @@ describe("admitPopulation", () => {
 
   test("stands one member on a route without length and throws for a route that is missing", () => {
     const design = population({
-      layout: { kind: "along-route", route: "lane", lateralJitter: 0 },
+      layout: { kind: "path", along: { route: "lane" } },
     });
     const point = { x: 5, z: 5 };
     const { admitted, paths } = admit(design, [point, point]);
     assert.equal(admitted.count, 1);
-    assert.deepEqual(paths, ["layout.route"]);
+    assert.deepEqual(paths, ["layout.along.route"]);
     assert.equal(admit(design, [point, { x: 6, z: 5 }]).admitted.count, 3);
     assert.throws(() => admit(design), /has no member to place/);
     assert.throws(() => admitPopulation(design, []), /references unavailable route "lane"/);
+  });
+
+  test("places as many as a path, an outline or a region holds, and tells the rest", () => {
+    const along = { points: [{ x: 0, y: 0, z: 0 }, { x: 4, y: 0, z: 0 }] };
+    const spaced = admit(population({ layout: { kind: "path", along, spacing: 3 } }));
+    assert.equal(spaced.admitted.count, 2);
+    assert.deepEqual(spaced.paths, ["layout.along"]);
+
+    const corner = [{ x: -1, z: 0 }, { x: 0, z: 0 }, { x: -1, z: 1 }];
+    const layout = { kind: "grid", rows: 2, columns: 2, spacing: { x: 1, z: 1 } } as const;
+    // Of the four places at x ±0.5 the triangle holds the first alone.
+    const cut = admit(population({ layout: { ...layout, outline: corner } }));
+    assert.equal(cut.admitted.count, 1);
+    assert.deepEqual(cut.paths, ["layout.outline"]);
+
+    const flat = { outline: [{ x: 0, z: 0 }, { x: 1, z: 0 }, { x: 2, z: 0 }] };
+    assert.throws(
+      () => admitPopulation(population({ layout: { kind: "scatter", over: flat } }), []),
+      /has no extent/,
+    );
+  });
+
+  test("tells how many members of a scatter found no place as far apart as asked", () => {
+    const layout = { kind: "scatter", over: { radius: 1 }, apart: 3 } as const;
+    const { admitted, paths } = admit(population({ layout }));
+    assert.equal(admitted.count, 3);
+    assert.deepEqual(paths, ["layout.apart"]);
+    assert.deepEqual(admit(population({ layout: { ...layout, apart: 1e-3 } })).paths, []);
   });
 
   test("never draws a weight that names no share", () => {

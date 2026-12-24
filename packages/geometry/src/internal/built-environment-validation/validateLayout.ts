@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { VALIDATE_BUILT_POPULATION_AXES } from "./VALIDATE_BUILT_POPULATION_AXES";
+import { populationRoom } from "../population-runtime/populationRoom";
 import { positiveInteger } from "./positiveInteger";
 import { unitQuaternion } from "./unitQuaternion";
 import { validateBuiltPopulationPositive } from "./validateBuiltPopulationPositive";
@@ -24,20 +25,36 @@ export function validateLayout(
     );
   }
   switch (layout.kind) {
-    // The world that holds the route resolves it and tells a missing one.
-    case "along-route":
+    case "path": {
+      const { along, spacing } = layout;
+      if (spacing !== undefined) positive(spacing, "spacing", "path spacing");
+      // The world that holds the route resolves it and tells a missing one.
+      if ("route" in along) return;
+      if ("radius" in along) positive(along.radius, "along.radius", "arc radius");
+      const room: number = populationRoom(layout, []);
+      if (room < count)
+        collector.push(
+          "range",
+          `${path}.along`,
+          `a population's path has places for ${room} members, which cannot carry its ${count}`,
+          room,
+        );
       return;
-    case "scatter":
-      positive(layout.radius, "radius", "scatter radius");
+    }
+    case "scatter": {
+      const { over, apart } = layout;
+      if (apart !== undefined) positive(apart, "apart", "scatter distance");
+      if ("radius" in over)
+        positive(over.radius, "over.radius", "scatter radius");
+      else if (populationRoom(layout, []) === 0)
+        collector.push(
+          "range",
+          `${path}.over`,
+          "a scatter needs a region with an extent",
+          over,
+        );
       return;
-    case "arc":
-      positive(layout.radius, "radius", "arc radius");
-      positive(layout.arcDegrees, "arcDegrees", "arc angle");
-      return;
-    case "wedge":
-      positive(layout.spacing.x, "spacing.x", "layout x spacing");
-      positive(layout.spacing.z, "spacing.z", "layout z spacing");
-      return;
+    }
     case "explicit":
       if (layout.transforms.length < count)
         collector.push(
@@ -83,7 +100,7 @@ export function validateLayout(
       positive(layout.spacing.z, "spacing.z", "layout z spacing");
       if (layers > 1)
         positive(layout.spacing.y ?? 0, "spacing.y", "layout y spacing");
-      const capacity: number = layout.rows * layout.columns * layers;
+      const capacity: number = populationRoom(layout, []);
       if (capacity < count)
         collector.push(
           "range",

@@ -29,7 +29,7 @@ export interface IAutoMoviePopulationSlot {
 
   /**
    * Turn of the member in the world: the heading of the population, its lean with
-   * the ground and the stated or seeded turn of the member.
+   * the ground, the way that a path faces it and its stated or seeded turn.
    */
   rotation: IAutoMovieQuaternion;
 

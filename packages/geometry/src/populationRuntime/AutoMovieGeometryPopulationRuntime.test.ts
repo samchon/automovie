@@ -2,6 +2,7 @@ import { nclose, qclose, throwsError, vclose } from "@automovie/config";
 import type {
   IAutoMovieCompiledPopulation,
   IAutoMoviePopulationDesign,
+  IAutoMoviePopulationLayoutPath,
   IAutoMoviePopulationMembers,
   IAutoMoviePopulationSlot,
   IAutoMovieQuaternion,
@@ -21,6 +22,7 @@ import { instanceSlotTestOnRoad as onRoad } from "../internal/test/population/in
 import { instanceSlotTestPlacement as placement } from "../internal/test/population/instanceSlotTestPlacement";
 import { instanceSlotTestScatter as scatter } from "../internal/test/population/instanceSlotTestScatter";
 import { sampleInstanceVariationSlots as slots } from "../internal/test/population/sampleInstanceVariationSlots";
+import { AutoMovieGeometryQuaternion } from "../math/algebra/AutoMovieGeometryQuaternion";
 import { AutoMovieGeometryWorld } from "../space/AutoMovieGeometryWorld";
 import { AutoMovieGeometryPopulationChunkSize } from "./AutoMovieGeometryPopulationChunkSize";
 import { AutoMovieGeometryPopulationRuntime } from "./AutoMovieGeometryPopulationRuntime";
@@ -169,7 +171,7 @@ describe("AutoMovieGeometryPopulationRuntime.materializeCompiledPopulation", () 
     const compiled: IAutoMovieCompiledPopulation = compile(population);
     assert.deepEqual(compile(structuredClone(population)), compiled);
     assert.notEqual(compile(design({ seed: 6 })).digest, compiled.digest);
-    population.layout = { kind: "scatter", radius: 1 };
+    population.layout = { kind: "scatter", over: { radius: 1 } };
     population.anchor.x = 0;
     assert.equal(compiled.layout.kind, "grid");
     assert.equal(compiled.anchor.x, 10);
@@ -235,12 +237,35 @@ describe("AutoMovieGeometryPopulationRuntime.preparePopulationSlot", () => {
         assert.ok(vclose(position, places[slot]!, EPSILON), `slot ${slot} at ${facingDeg}`),
       );
     const jittered = preparePopulationSlot(
-      onRoad({ layout: { kind: "along-route", route: "road", lateralJitter: 1 } }),
+      onRoad({ layout: { kind: "path", along: { route: "road" }, lateralJitter: 1 } }),
     );
     const first: IAutoMovieVector3 = jittered(0).position;
     assert.ok(nclose(first.x, 3.75, EPSILON) && Math.abs(first.z) <= 1 + EPSILON);
     const second: IAutoMovieVector3 = jittered(1).position;
     assert.ok(nclose(second.z, 1.25, EPSILON) && Math.abs(second.x - 10) <= 1 + EPSILON);
+  });
+
+  test("faces the members of a path by its direction, on top of the heading of the population", () => {
+    const facing = (layout: Partial<IAutoMoviePopulationLayoutPath>, facingDeg: number): IAutoMovieVector3[] =>
+      slots(
+        onRoad({ facingDeg, layout: { kind: "path", along: { route: "road" }, ...layout } }),
+      ).map(({ rotation }) =>
+        AutoMovieGeometryQuaternion.rotateVector(rotation, { x: 0, y: 0, z: 1 }),
+      );
+    // The road runs along +X, then +Z, then back along -X.
+    const ways: readonly IAutoMovieVector3[] = [
+      { x: 1, y: 0, z: 0 },
+      { x: 0, y: 0, z: 1 },
+      { x: 0, y: 0, z: 1 },
+      { x: -1, y: 0, z: 0 },
+    ];
+    for (const facingDeg of [0, 45])
+      facing({ facing: 0 }, facingDeg).forEach((way, slot) =>
+        assert.ok(vclose(way, ways[slot]!, EPSILON), `slot ${slot} at ${facingDeg}`),
+      );
+    // The left of +X is -Z, and without `facing` all keep the heading of the unit.
+    assert.ok(vclose(facing({ facing: 90 }, 0)[0]!, { x: 0, y: 0, z: -1 }, EPSILON));
+    for (const way of facing({}, 90)) assert.ok(vclose(way, { x: 1, y: 0, z: 0 }, EPSILON));
   });
 
   test("refuses a slot without a place and stands on the point of a route without length", () => {

@@ -74,9 +74,9 @@ describe("an inventory of populations beside what is wrong with it", () => {
       projectionRadii,
       world: { routes: [{ id: "point", waypoints: [{ x: 4, z: 7 }], width: 1 }] },
       populations: [
-        unit("lost", { layout: { kind: "along-route", route: "nowhere", lateralJitter: 0 } }),
-        unit("post", { layout: { kind: "along-route", route: "point", lateralJitter: 1 } }),
-        unit("field", { layout: { kind: "scatter", radius: 3 } }),
+        unit("lost", { layout: { kind: "path", along: { route: "nowhere" } } }),
+        unit("post", { layout: { kind: "path", along: { route: "point" }, lateralJitter: 1 } }),
+        unit("field", { layout: { kind: "scatter", over: { radius: 3 } } }),
       ],
     });
     assert.ok(!answer.success);
@@ -89,9 +89,9 @@ describe("an inventory of populations beside what is wrong with it", () => {
     assert.deepEqual(
       answer.errors.map(({ path }) => path),
       [
-        "$input.populations[0].layout.route",
+        "$input.populations[0].layout.along.route",
         "$input.populations[0]",
-        "$input.populations[1].layout.route",
+        "$input.populations[1].layout.along.route",
       ],
     );
   });

@@ -6,12 +6,15 @@ import type {
 } from "@automovie/interface";
 
 import type { TellPopulation } from "./TellPopulation";
+import { prepareScatter } from "../population-formation/prepareScatter";
 import { populationRoom } from "./populationRoom";
+import { tellPopulationShortage } from "./tellPopulationShortage";
 
 /**
  * As many members as have a place. A grid that is too small is told and keeps
- * its members, which continue it. Without `tell` it is silent, since nothing is
- * lost, and any other shortage throws by `say`.
+ * its members, which continue it, and so does a scatter that is too crowded.
+ * Without `tell` both are silent, since nothing is lost, and any other shortage
+ * throws by `say`.
  */
 export function admitPopulationRoom(
   population: IAutoMoviePopulationDesign,
@@ -24,10 +27,23 @@ export function admitPopulationRoom(
     layout: IAutoMoviePopulationLayout,
     count: number,
     path: string,
+    seed: number,
   ): number {
     const room: number = populationRoom(layout, routes);
-    if (count <= room) return count;
-    if (layout.kind === "grid") {
+    if (count <= room) {
+      if (layout.kind !== "scatter" || layout.apart === undefined) return count;
+      const crowded: number =
+        (tell && prepareScatter(layout, seed)?.crowded(count)) ?? 0;
+      if (crowded > 0)
+        tell?.({
+          kind: "range",
+          path: `${path}layout.apart`,
+          message: `${name} strews ${count} members ${layout.apart} m apart, and ${crowded} found no such place. Each stands where it found the most room.`,
+          value: layout.apart,
+        });
+      return count;
+    }
+    if (layout.kind === "grid" && layout.outline === undefined) {
       tell?.({
         kind: "range",
         path: `${path}count`,
@@ -36,27 +52,18 @@ export function admitPopulationRoom(
       });
       return count;
     }
-    if (layout.kind === "along-route")
-      say({
-        kind: room === 0 ? "coverage" : "range",
-        path: `${path}layout.route`,
-        message:
-          room === 0
-            ? `${name} references unavailable route "${layout.route}". It has no place for ${count} members.`
-            : `${name} route "${layout.route}" must have non-zero length. One member stands on its point.`,
-        value: layout.route,
-      });
-    else
-      say({
-        kind: "coverage",
-        path: `${path}layout.transforms`,
-        message: `${name} has ${count} members, and slot ${room} has no explicit transform. ${room} are placed.`,
-        value: room,
-      });
+    say(tellPopulationShortage(name, layout, count, room, path));
     return room;
   }
   if (population.blocks === undefined || population.blocks.length === 0)
-    return { count: measure(population.layout, population.count, "") };
+    return {
+      count: measure(
+        population.layout,
+        population.count,
+        "",
+        population.seed,
+      ),
+    };
 
   const stated: number = population.blocks.reduce(
     (sum, { count }): number => sum + count,
@@ -82,7 +89,12 @@ export function admitPopulationRoom(
       left -= asked;
       if (!(asked >= 1)) return [];
       // A grid larger than its block is no fault of the block's count.
-      const count: number = measure(block.layout, asked, `blocks[${index}].`);
+      const count: number = measure(
+        block.layout,
+        asked,
+        `blocks[${index}].`,
+        block.seed ?? population.seed,
+      );
       return count >= 1 ? [{ ...block, count }] : [];
     },
   );

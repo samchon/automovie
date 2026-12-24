@@ -9,6 +9,8 @@ import type {
 import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
 import { AutoMovieGeometryPopulationFormation } from "../../populationRuntime/AutoMovieGeometryPopulationFormation";
 import { seededValue } from "../numeric-seeds/seedMixing/seededValue";
+import { preparePopulationHeading } from "../population-formation/preparePopulationHeading";
+import { UP } from "../vectors/vector3/UP";
 import { instanceAddress } from "./instanceAddress";
 import { prepareSeededInstanceRotation } from "./prepareSeededInstanceRotation";
 import { prepareSelectInstancePrototype } from "./prepareSelectInstancePrototype";
@@ -36,6 +38,8 @@ export function preparePopulationSlot(
   const stand = AutoMovieGeometryPopulationFormation.prepareFormationSlotRotation(
     population,
   );
+  const heading = preparePopulationHeading(population);
+  const yaw = AutoMovieGeometryQuaternion.prepareAxisAngle(UP);
   const turn = prepareSeededInstanceRotation(population);
   const prototypeOf = prepareSelectInstancePrototype(population);
   return (slot: number): IAutoMoviePopulationSlot => {
@@ -67,7 +71,9 @@ export function preparePopulationSlot(
     const prototype = prototypeOf(slot, stated?.prototype);
     const rotation: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.normalize(
       AutoMovieGeometryQuaternion.multiply(
-        stand(at),
+        heading === null
+          ? stand(at)
+          : AutoMovieGeometryQuaternion.multiply(stand(at), yaw(heading(slot))),
         stated?.rotation ?? turn(slot),
       ),
     );

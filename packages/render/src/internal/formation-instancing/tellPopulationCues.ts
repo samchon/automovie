@@ -52,8 +52,11 @@ export function tellPopulationCues(
       layout,
       population.routes,
     );
-    // A grid continues past its places.
-    if (room >= population.count || (room > 0 && layout.kind === "grid"))
+    // A grid without an outline continues past its places.
+    if (
+      room >= population.count ||
+      (room > 0 && layout.kind === "grid" && layout.outline === undefined)
+    )
       continue;
     errors.push({
       domain: "constraint",
@@ -63,7 +66,7 @@ export function tellPopulationCues(
       value: layout.kind,
       expected: `A layout with ${population.count} places`,
       reason: `${cue} rearranges ${population.count} members and has places for ${room}. The others stay where they are.`,
-      fix: "State a place for each member, or name a route of the world.",
+      fix: "State a layout with a place for each member, or name a route of the world.",
     });
   }
   return errors;

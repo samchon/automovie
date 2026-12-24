@@ -3,9 +3,16 @@ import type {
   IAutoMovieWorldRoute,
 } from "@automovie/interface";
 
+import type { IPopulationCourse } from "../population-formation/IPopulationCourse";
+import { courseRoom } from "../population-formation/courseRoom";
+import { gridPlaces } from "../population-formation/gridPlaces";
+import { populationCourse } from "../population-formation/populationCourse";
+import { strewPlace } from "../population-formation/strewPlace";
+
 /**
- * For how many members a layout has a place of its own. A grid continues past
- * them. A route without length is one point, and one that is missing has none.
+ * For how many members a layout has a place of its own. A grid without an outline
+ * continues past them. A course without length is one point, and a route that is
+ * missing and a region without extent have none.
  */
 export function populationRoom(
   layout: IAutoMoviePopulationLayout,
@@ -13,20 +20,22 @@ export function populationRoom(
 ): number {
   switch (layout.kind) {
     case "grid":
-      return layout.rows * layout.columns * (layout.layers ?? 1);
+      return (
+        gridPlaces(layout)?.length ??
+        layout.rows * layout.columns * (layout.layers ?? 1)
+      );
     case "explicit":
       return layout.transforms.length;
-    case "along-route": {
-      const [first, ...rest] =
-        routes.find(({ id }): boolean => id === layout.route)?.waypoints ?? [];
-      if (first === undefined) return 0;
-      return rest.some(({ x, z }): boolean => x !== first.x || z !== first.z)
-        ? Infinity
-        : 1;
+    case "path": {
+      // The length is the same in every frame.
+      const course: IPopulationCourse | null = populationCourse(
+        layout.along,
+        routes,
+        ({ x, z }) => ({ x, y: 0, z }),
+      );
+      return course === null ? 0 : courseRoom(layout, course);
     }
-    case "wedge":
-    case "arc":
     case "scatter":
-      return Infinity;
+      return strewPlace(layout.over) === null ? 0 : Infinity;
   }
 }

@@ -10,7 +10,7 @@ export function instanceSlotTestOnRoad(
 ): IAutoMoviePopulationMembers {
   return placement({
     count: 4,
-    layout: { kind: "along-route", route: "road", lateralJitter: 0 },
+    layout: { kind: "path", along: { route: "road" } },
     routes: [road],
     anchor: { x: 0, y: 2, z: 0 },
     ...overrides,

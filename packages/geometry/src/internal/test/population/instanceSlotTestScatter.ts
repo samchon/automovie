@@ -11,6 +11,6 @@ export function instanceSlotTestScatter(
     count: 64,
     facingDeg,
     anchor: { x: 3, y: 0, z: 4 },
-    layout: { kind: "scatter", radius: 5 },
+    layout: { kind: "scatter", over: { radius: 5 } },
   });
 }

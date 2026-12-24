@@ -127,7 +127,7 @@ describe("AutoMovieGeometryArchitecture.validateBuiltEnvironment population refu
    *    them.
    * 3. A prototype-local box may collapse onto an axis or a point, but an inverted
    *    or non-finite axis is refused.
-   * 4. `along-route` is admitted. The world that holds the route resolves it.
+   * 4. A path along a route is admitted. The world that holds the route resolves it.
    * 5. The facts every layout needs are checked: a non-integer or non-positive slot
    *    count, a non-finite anchor, a non-finite heading, and a non-positive
    *    scatter radius.
@@ -164,8 +164,8 @@ describe("AutoMovieGeometryArchitecture.validateBuiltEnvironment population refu
             [
               population({
                 layout: {
-                  kind: "along-route",
-                  route: "market-lane",
+                  kind: "path",
+                  along: { route: "market-lane" },
                   lateralJitter: 0.5,
                 },
               }),
@@ -215,10 +215,10 @@ describe("AutoMovieGeometryArchitecture.validateBuiltEnvironment population refu
         assert.deepEqual(refuses(
             [
               population({
-                layout: { kind: "scatter", radius: 0 },
+                layout: { kind: "scatter", over: { radius: 0 } },
               }),
             ],
-            "populations[0].set.layout.radius",
+            "populations[0].set.layout.over.radius",
           ), true, "a scatter needs a positive finite radius");
     }
     {
