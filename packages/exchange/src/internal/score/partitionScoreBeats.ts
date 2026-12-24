@@ -1,5 +1,6 @@
 import type { IAutoMovieScore } from "@automovie/interface";
 
+import type { IAutoMovieGltfInspection } from "../../model/IAutoMovieGltfInspection";
 import type { IScoreMeter } from "./IScoreMeter";
 
 /**
@@ -12,24 +13,26 @@ import type { IScoreMeter } from "./IScoreMeter";
  * six over a longer note, such as 6/4, so that one is marked.
  *
  * @param grouping The author's choice, or null.
- * @throws {Error} When `compound` is chosen for a numerator that is no multiple
- *   of three.
+ * @param findings Told of `compound` for a numerator that is no multiple of
+ *   three, which is read as simple.
  */
 export function partitionScoreBeats(
   numerator: number,
   denominator: number,
   groups: readonly number[] | null,
   grouping: ReturnType<NonNullable<IAutoMovieScore.IOptions["grouping"]>>,
+  findings: IAutoMovieGltfInspection.IFinding[],
 ): IScoreMeter {
   if (groups !== null)
     return { numerator, denominator, groups, beats: groups, ambiguous: false };
   const threes: boolean = numerator % 3 === 0;
   if (grouping === "compound" && !threes)
-    throw new Error(
-      `A meter of ${numerator}/${denominator} has no compound beats; ${numerator} is not a multiple of three.`,
-    );
+    findings.push({
+      path: "grouping",
+      reason: `Compound beats were chosen for ${numerator}/${denominator}, and ${numerator} is not a multiple of three. The meter was read with simple beats.`,
+    });
   const compound: boolean =
-    grouping === null ? threes && denominator >= 8 : grouping === "compound";
+    threes && (grouping === null ? denominator >= 8 : grouping === "compound");
   return {
     numerator,
     denominator,

@@ -9,7 +9,7 @@ Decode glTF, GLB and VRM models, GLB, VRMA and BVH motion, MIDI and MusicXML sco
 
 ## Decode WAVE audio
 
-Pass the file bytes and the output sample rate in hertz. `decodeAsset` returns mono samples. It keeps a single channel and averages the front left and right. For any other speakers, pass `matrix`, one row with a weight for each channel. It throws on unsupported or malformed input.
+Pass the file bytes and the output sample rate in hertz. `decodeAsset` returns mono samples. It keeps a single channel and averages the front left and right. For any other speakers, pass `matrix`, one row with a weight for each channel. Without it, unknown speakers are averaged. `findings` tells that and every part of the file that breaks the format, with how it was read instead.
 
 ```ts
 import { AutoMovieIngestAudio } from "@automovie/exchange";
@@ -25,7 +25,7 @@ export function decodeRain(bytes: Uint8Array) {
 
 Both read every channel count, whole numbers of up to 32 bits, 32-bit and 64-bit floats, and RF64 and BW64 files. `decodeSound` keeps the channels apart and names their speakers. Pass `matrix` to mix them, one row of weights for each output.
 
-`admitRecording` checks a spoken line against its text and sound file. Its receipt states the line, the text, the rate, the length and the digest of the file, and may add phonemes and an origin. An actor's recording and a generated voice pass the same check. `admitReceipt` reads the receipts of generated lines that carry their generator's fields.
+`admitRecording` checks a spoken line against its text and sound file. Its receipt states the line, the text, the rate, the length and the digest of the file, and may add phonemes and an origin. An actor's recording and a generated voice pass the same check. `admitReceipt` reads the receipts of generated lines that carry their generator's fields. Both return the sound even where it differs from its receipt. Check `findings` for each difference before you use it.
 
 ## Import motion
 
@@ -68,17 +68,17 @@ For a document that glTF Transform has already parsed, `AutoMovieIngestDocument.
 
 ## Read a score
 
-`AutoMovieIngestMidi.decode(bytes)` returns one score for each piece in the file, and `AutoMovieIngestMusicXml.decode(text)` returns the score of an uncompressed document. A score keeps the notes as written. Its `played` list gives the bars in performance order, with repeats and jumps taken. Check `unsupported` for what was not interpreted.
+`AutoMovieIngestMidi.decode(bytes)` returns one score for each piece in the file, and `AutoMovieIngestMusicXml.decode(text)` returns the score of an uncompressed document. A score keeps the notes as written. Its `played` list gives the bars in performance order, with repeats and jumps taken. Check `unsupported` for what was not interpreted, and `findings` for what breaks the format and how it was read instead.
 
 A meter such as 6/4 may have two beats or six. The score marks it `ambiguous` and reads it as six until you pass `grouping`.
 
-The `read` functions return only the sounded MIDI keys and report the rest in `unsupported`.
+The `read` functions return only the sounded MIDI keys and report the rest in `unsupported` and `findings`.
 
 ## Read pictures and fonts
 
 `AutoMovieIngestPpmImage.decodeAll` reads every image of a binary PPM file at its stored depth. `decode` reads a single 8-bit image. Both need the transfer convention and size limits.
 
-`AutoMovieIngestFont.decode` returns the outlines, metrics and kerning of a TrueType font. Pass `languages` to choose the language of its names, and `script` and `language` to choose its kerning. `font.names.all` lists every name in every language, `chooseName` picks one of them later, and `names` reads them without decoding the font. `font.findings` tells what the file states wrongly about itself. A composite glyph with more points than the font declares is refused.
+`AutoMovieIngestFont.decode` returns the outlines, metrics and kerning of a TrueType font. Pass `languages` to choose the language of its names, and `script` and `language` to choose its kerning. `font.names.all` lists every name in every language, `chooseName` picks one of them later, and `names` reads them without decoding the font. `font.findings` tells what breaks the format and how it was read instead. A glyph whose outline cannot be read is empty.
 
 ## Write an asset
 
@@ -106,7 +106,8 @@ These changes ask for an edit in code that was written against an earlier versio
 
 - `IAutoMovieMotionImport.IReading` has no `version`. Compare `receipt.key` to learn whether an imported motion changed.
 - `readGltf` and `readVrma` report what they repair or leave out in `source.reading.findings`, where they used to refuse the file. Check that list if your code relied on the error.
-- `AutoMovieIngestFont.decode` refuses a composite glyph with more points than `maxCompositePoints` of the font declares.
+- The readers of fonts, scores, sounds, pictures, looks, models and motion take a part that breaks its format out of the result, or read it in a stated way, and list it in `findings`. They used to throw. Check `findings` where your code caught that error.
+- `admitReceipt` and `admitRecording` return a sound that differs from its receipt, with each difference in `findings`.
 - The source format of a WAVE file may be of any encoding, channel count and speaker layout. Code that took it for 16-bit PCM in one or two channels must test its fields.
 - A surface whose mesh changes its triangles in time is written as several meshes that switch. The first keeps the id of the surface, and the next ones are named `<id>#2`, `<id>#3` and so on.
 

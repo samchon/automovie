@@ -26,35 +26,35 @@ describe("validateSparseAccessor", (): void => {
 
   test("checks the index and value extents separately", (): void => {
     assert.throws((): ReturnType<typeof validateSparseAccessor> => validateSparseAccessor(matrix(), 4, [{ byteLength: 4 }, bounds[1]]), {
-      message: "accessors[4].sparse.indices exceeds its bufferView range.",
+      message: "accessors[4].sparse.indices: It ends past its buffer view.",
     });
     assert.throws((): ReturnType<typeof validateSparseAccessor> => validateSparseAccessor(matrix(), 4, [bounds[0], { byteLength: 17 }]), {
-      message: "accessors[4].sparse.values exceeds its bufferView range.",
+      message: "accessors[4].sparse.values: It ends past its buffer view.",
     });
   });
 
   test("refuses more overrides than elements and a zero count", (): void => {
     assert.throws((): ReturnType<typeof validateSparseAccessor> => validateSparseAccessor(matrix({ count: 3 }), 0, bounds), {
-      message: "accessors[0].sparse.count exceeds the accessor count.",
+      message: "accessors[0].sparse.count: It replaces 3 of 2 elements.",
     });
     assert.throws((): ReturnType<typeof validateSparseAccessor> => validateSparseAccessor(matrix({ count: 0 }), 0, bounds), {
-      message: "accessors[0].sparse.count must be a positive safe integer.",
+      message: "accessors[0].sparse.count: 0 is no whole number from 1 on.",
     });
   });
 
   test("requires unsigned index components and resolvable views", (): void => {
     assert.throws(
       (): ReturnType<typeof validateSparseAccessor> => validateSparseAccessor(matrix({ indices: { bufferView: 0, componentType: 5122 } }), 0, bounds),
-      { message: "accessors[0].sparse.indices.componentType must be unsigned byte, short or int." },
+      { message: "accessors[0].sparse.indices.componentType: It must be unsigned byte, short or int." },
     );
     assert.throws((): ReturnType<typeof validateSparseAccessor> => validateSparseAccessor(matrix({ values: { bufferView: 2 } }), 0, bounds), {
-      message: "accessors[0].sparse.values.bufferView does not resolve inside its declared inventory.",
+      message: "accessors[0].sparse.values.bufferView: The index 2 names none of the 2 entries.",
     });
     assert.throws((): ReturnType<typeof validateSparseAccessor> => validateSparseAccessor(matrix({ values: { bufferView: 1, byteOffset: -1 } }), 0, bounds), {
-      message: "accessors[0].sparse.values.byteOffset must be a non-negative safe integer.",
+      message: "accessors[0].sparse.values.byteOffset: -1 is no whole number from 0 on.",
     });
     assert.throws((): ReturnType<typeof validateSparseAccessor> => validateSparseAccessor(matrix({ indices: null }), 0, bounds), {
-      message: "accessors[0].sparse.indices must be an object.",
+      message: "accessors[0].sparse.indices: It must be an object.",
     });
   });
 });

@@ -10,6 +10,8 @@ import type {
   Node,
 } from "@gltf-transform/core";
 
+import type { IAutoMovieGltfInspection } from "../../model/IAutoMovieGltfInspection";
+import { ImportFault } from "../fault/ImportFault";
 import { ACCESSOR_SHAPES } from "../gltf/accessor/ACCESSOR_SHAPES";
 import { ANIMATION_OUTPUTS } from "../gltf/animation/ANIMATION_OUTPUTS";
 import {
@@ -18,17 +20,24 @@ import {
 import { motionInterpolation } from "../gltf/scene/motionInterpolation";
 import { accessorValues } from "./accessorValues";
 
-/** Lower a single glTF animation channel to a flat SDK track. */
+/**
+ * Lower a single glTF animation channel to a flat SDK track.
+ *
+ * @param at Place of the channel in the document.
+ * @param findings Receives what was read in another way than written.
+ */
 export function toTrack(
   channel: AnimationChannel,
   idByNode: Map<Node, string>,
+  at: string,
+  findings: IAutoMovieGltfInspection.IFinding[],
 ): IAutoMovieTrack {
-  const target: Node | null = channel.getTargetNode();
-  if (target === null) throw new Error("animation channel must target a node");
-  const targetId: string = idByNode.get(target)!;
   function fail(message: string): never {
-    throw new Error(`animation channel for node "${targetId}" ${message}`);
+    throw new ImportFault(at, message);
   }
+  const target: Node | null = channel.getTargetNode();
+  if (target === null) return fail("The channel targets no node.");
+  const targetId: string = idByNode.get(target)!;
 
   const targetPath: string | null = channel.getTargetPath();
   if (
@@ -36,35 +45,32 @@ export function toTrack(
     Object.hasOwn(ANIMATION_OUTPUTS, targetPath) === false
   )
     return fail(
-      `target path must be translation, rotation, scale, or weights, but was ${JSON.stringify(targetPath)}`,
+      `Its target path ${JSON.stringify(targetPath)} is not translation, rotation, scale or weights.`,
     );
   const path: IAutoMovieNodeChannel["path"] =
     targetPath as IAutoMovieNodeChannel["path"];
 
   const sampler: AnimationSampler | null = channel.getSampler();
-  if (sampler === null) return fail("must have a sampler");
+  if (sampler === null) return fail("The channel has no sampler.");
   const input: Accessor | null = sampler.getInput();
-  if (input === null) return fail("must have input times");
+  const times: number[] | null = input === null ? null : accessorValues(input);
+  if (times === null || times.length === 0)
+    return fail("Its sampler has no key times.");
   const output: Accessor | null = sampler.getOutput();
-  if (output === null) return fail("must have output values");
-
-  const times: number[] | null = accessorValues(input);
-  if (times === null) return fail("input times must have data");
-  if (times.length === 0) return fail("input times must not be empty");
-  const values: number[] | null = accessorValues(output);
-  if (values === null) return fail("output values must have data");
-  if (values.length === 0) return fail("output values must not be empty");
-
-  const interpolation: AutoMovieInterpolation = motionInterpolation(
-    sampler.getInterpolation(),
-    `animation channel for node "${targetId}" interpolation`,
-  );
+  const values: number[] | null = output === null ? null : accessorValues(output);
+  if (values === null || values.length === 0)
+    return fail("Its sampler has no values.");
 
   const unordered: number = findUnorderedGltfKeyframe(times);
   if (unordered !== -1)
     return fail(
-      `input times must be non-negative and strictly increasing, but key ${unordered} is ${times[unordered]}`,
+      `Key ${unordered} is at ${times[unordered]}, but key times must start from zero on and rise.`,
     );
+  const interpolation: AutoMovieInterpolation = motionInterpolation(
+    sampler.getInterpolation(),
+    at,
+    findings,
+  );
 
   const perKeyframeGroup: number =
     times.length * (interpolation === "cubicspline" ? 3 : 1);
@@ -76,11 +82,11 @@ export function toTrack(
     const expected: number = perKeyframeGroup * fixed;
     if (values.length !== expected)
       return fail(
-        `${path} output values length must be ${expected}, but was ${values.length}`,
+        `Its ${path} keys need ${expected} numbers, but ${values.length} are there.`,
       );
   } else if (values.length % perKeyframeGroup !== 0)
     return fail(
-      `weights output values length must be a multiple of ${perKeyframeGroup}, but was ${values.length}`,
+      `Its weights need a multiple of ${perKeyframeGroup} numbers, but ${values.length} are there.`,
     );
 
   return {

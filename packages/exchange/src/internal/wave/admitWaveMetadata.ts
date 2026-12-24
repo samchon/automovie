@@ -15,7 +15,7 @@ import { waveGuid } from "./waveGuid";
 
 /**
  * Report what the decoder would say of a source with the given header, or null when a
- * WAVE file cannot declare its rate or nothing decides its fold to mono.
+ * WAVE file cannot declare its rate.
  */
 export function admitWaveMetadata(
   sourceRate: number,
@@ -58,9 +58,10 @@ export function admitWaveMetadata(
         )
       : null,
   };
-  const matrix: readonly [readonly number[]] | null =
-    layout.matrix ?? chooseMonoMatrix(format);
-  return matrix === null || matrix[0].length !== channels
-    ? null
-    : describeWaveAudioMetadata(format, matrix, outputRate);
+  // The decoder tells of a fold that nobody chose when it reads such a file.
+  return describeWaveAudioMetadata(
+    format,
+    chooseMonoMatrix(format, layout.matrix, []),
+    outputRate,
+  );
 }

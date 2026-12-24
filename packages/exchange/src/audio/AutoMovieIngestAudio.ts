@@ -11,8 +11,14 @@ import { admitRecordedLine } from "../internal/speech/admitRecordedLine";
 import { admitWaveMetadata } from "../internal/wave/admitWaveMetadata";
 import { decodeWaveAudio } from "../internal/wave/decodeWaveAudio";
 import { decodeWaveSound } from "../internal/wave/decodeWaveSound";
+import type { IAutoMovieGltfInspection } from "../model/IAutoMovieGltfInspection";
 
-/** Decodes production audio and admits generated speech receipts. */
+/**
+ * Decodes production audio and holds the receipts of spoken lines to it.
+ *
+ * Where a file, a request or a receipt contradicts itself or another, the sound is still
+ * decoded and the findings of the result name each place.
+ */
 export namespace AutoMovieIngestAudio {
   /**
    * Describes the metadata `decodeAsset` reports.
@@ -27,9 +33,9 @@ export namespace AutoMovieIngestAudio {
    * @param encoding Sample encoding.
    * @param outputRate Requested mono output samples per second.
    * @param layout The channel mask of an extensible header and the weights of the mix.
-   * @returns Fresh metadata records, or `null` when a rate is unsupported, the source
-   *   byte rate exceeds RIFF's unsigned 32-bit field, or a layout other than one
-   *   channel or the front left and right has no weights.
+   * @returns Fresh metadata records, or `null` when a rate is unsupported or the source
+   *   byte rate exceeds RIFF's unsigned 32-bit field. Without weights every layout
+   *   becomes the mean of its channels.
    */
   export function describeWaveMetadata(
     sourceRate: number,
@@ -70,8 +76,8 @@ export namespace AutoMovieIngestAudio {
    * Reads whole numbers of up to 32 bits and floats of 32 or 64 bits from RIFF, RF64
    * and BW64 files. The channels stay apart unless `matrix` mixes them.
    *
-   * @throws On unsupported or malformed WAVE data, or a rate, matrix or budget that the
-   *   file does not permit.
+   * @throws On a file without a WAVE header, format or data, on samples stored in
+   *   another way, and on a passed `maxBytes`.
    */
   export function decodeSound(props: ISoundProps): ISound {
     return decodeWaveSound(props);
@@ -79,7 +85,7 @@ export namespace AutoMovieIngestAudio {
 
   /** A complete WAVE file and what to make of it. */
   export interface ISoundProps {
-    /** Label for refusals; no file is opened. */
+    /** Label for messages; no file is opened. */
     readonly path: string;
 
     /** Complete file, borrowed for the decode. */
@@ -95,7 +101,8 @@ export namespace AutoMovieIngestAudio {
 
     /**
      * Weight of each file channel in each output, one row per output. `[[0.5, 0.5]]` is
-     * the mean of two channels. Omit to keep every channel as it is.
+     * the mean of two channels. A missing weight is 0. Omit to keep every channel as it
+     * is.
      *
      * @minItems 1
      */
@@ -124,9 +131,15 @@ export namespace AutoMovieIngestAudio {
 
     /** Samples of each output, owned by the caller. Whole numbers lie in [-1, 1). */
     readonly channels: Float32Array[];
+
+    /**
+     * Where the file contradicts itself or the request, and what was read. Absent if
+     * nowhere.
+     */
+    readonly findings?: IAutoMovieGltfInspection.IFinding[];
   }
 
-  /** The declaration of a WAVE file. */
+  /** The declaration of a WAVE file, with what was read where it contradicts itself. */
   export interface IWaveFormat {
     /** Outer form. RF64 and BW64 hold sizes past 32 bits. */
     readonly container: "RIFF" | "RF64" | "BW64";
@@ -165,28 +178,39 @@ export namespace AutoMovieIngestAudio {
    * Decodes a complete WAVE asset to owned mono samples.
    *
    * Reads the formats of {@link decodeSound}. One channel is kept and the front left
-   * and right are averaged. Any other layout needs `matrix`, one row of weights.
-   * Resampling rounds the frame count at the requested rate and keeps the original
-   * source duration.
+   * and right are averaged. Any other layout asks for `matrix`, one row of weights, and
+   * is averaged with a finding without it. Resampling rounds the frame count at the
+   * requested rate and keeps the original source duration.
    *
    * @param props Source bytes, a diagnostic path and the required output rate.
    * @returns Mono samples and the measured source and conversion properties.
-   * @throws On unsupported or malformed WAVE data, an invalid output rate or a layout
-   *   without weights.
+   * @throws On a file without a WAVE header, format or data, and on samples stored in
+   *   another way.
    */
   export function decodeAsset(
     props: IAutoMovieDecodedProductionAudioAsset.IProps,
-  ): IAutoMovieDecodedProductionAudioAsset {
+  ): IAsset {
     return decodeWaveAudio(props);
   }
 
+  /** A mono sound with the facts of its file. */
+  export interface IAsset extends IAutoMovieDecodedProductionAudioAsset {
+    /**
+     * Where the file contradicts itself or the request, and what was read. Absent if
+     * nowhere.
+     */
+    findings?: IAutoMovieGltfInspection.IFinding[];
+  }
+
   /**
-   * Admits the recording of a line, spoken by a person or a program, against the line and
-   * the bytes of its sound file.
+   * Reads the recording of a line, spoken by a person or a program, and compares its
+   * receipt with the line and the bytes of its sound file.
    *
-   * The receipt is an `IAutoMovieProductionLineReceipt` in JSON.
+   * The receipt is an `IAutoMovieProductionLineReceipt` in JSON. The sound is returned
+   * whatever the receipt says. The returned receipt holds the measured rate, length and
+   * digest, and a phoneme outside the sound is cut or left out.
    *
-   * @throws On an invalid receipt or a mismatch in line, rate, length or digest.
+   * @throws As {@link decodeSound} does.
    */
   export function admitRecording(props: IRecordingProps): IRecording {
     return admitRecordedLine(props);
@@ -198,22 +222,22 @@ export namespace AutoMovieIngestAudio {
     /** The line of the screenplay. */
     readonly line: { readonly id: string; readonly text: string };
 
-    /** Label of the sound for refusals. */
+    /** Label of the sound for messages. */
     readonly soundPath: string;
 
     /** Complete WAVE file. */
     readonly sound: Uint8Array;
 
-    /** Label of the receipt for refusals. */
+    /** Label of the receipt for messages. */
     readonly receiptPath: string;
 
     /** UTF-8 JSON of the receipt. */
     readonly receipt: Uint8Array;
   }
 
-  /** An admitted recording. */
+  /** The recording of a line. */
   export interface IRecording {
-    /** The receipt, parsed and admitted. */
+    /** The receipt with the measured rate, length and digest. */
     readonly receipt: IAutoMovieProductionLineReceipt;
 
     /** Id of the line. */
@@ -228,24 +252,45 @@ export namespace AutoMovieIngestAudio {
     /** Who or what spoke, as the receipt states it; null when it says nothing. */
     readonly origin: IAutoMovieProductionLineReceipt.IOrigin | null;
 
-    /** The decoded sound. */
+    /** The decoded sound, which has the findings of its file. */
     readonly sound: ISound;
+
+    /**
+     * What the receipt lacks or states otherwise than the line and the sound. Absent if
+     * nothing.
+     */
+    readonly findings?: IAutoMovieGltfInspection.IFinding[];
   }
 
   /**
-   * Admits a version 7 speech receipt against a line and its WAVE bytes.
+   * Reads the sound of a generated line and compares its version 7 speech receipt with
+   * the line and the WAVE bytes.
    *
-   * Audio must be mono IEEE float at the receipt's rate. Phoneme intervals must
-   * be ordered and retain source sample indices after audio resampling.
+   * The receipt speaks of mono IEEE float at its own rate. The sound is returned
+   * whatever the receipt says. The returned receipt holds the measured rate, length and
+   * digest, and what it lacks is blank. Phoneme intervals are ordered inside the sound
+   * and retain source sample indices after audio resampling.
    *
    * @param props Line identity, resident receipt and audio bytes, and output
    *   rate.
-   * @returns The parsed receipt and owned mono samples.
-   * @throws On invalid input or a mismatch in line, frame count or digest.
+   * @returns The receipt and owned mono samples.
+   * @throws As {@link decodeAsset} does.
    */
   export function admitReceipt(
     props: IAutoMovieAdmitProductionTtsReceipt.IProps,
-  ): IAutoMovieAdmitProductionTtsReceipt.IResult {
+  ): IAdmission {
     return admitDialogueReceipt(props);
+  }
+
+  /** The sound of a generated line with its receipt. */
+  export interface IAdmission extends IAutoMovieAdmitProductionTtsReceipt.IResult {
+    /** The decoded line, which has the findings of its file. */
+    audio: IAsset;
+
+    /**
+     * What the receipt lacks or states otherwise than the line and the sound. Absent if
+     * nothing.
+     */
+    findings?: IAutoMovieGltfInspection.IFinding[];
   }
 }

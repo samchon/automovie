@@ -69,8 +69,8 @@ function tables(): Record<string, Uint8Array> {
   };
 }
 
-/** An sfnt with a version and its tables after the directory. */
-function sfnt(entries: Record<string, Uint8Array>, version: number = 0x00010000): Uint8Array {
+/** An sfnt with a version and its tables after the directory, to stand at a byte of its file. */
+function sfnt(entries: Record<string, Uint8Array>, version: number = 0x00010000, base: number = 0): Uint8Array {
   const names: string[] = Object.keys(entries);
   let offset: number = 12 + names.length * 16;
   const records: IFontTable[] = names.map((name: string): IFontTable => {
@@ -85,7 +85,7 @@ function sfnt(entries: Record<string, Uint8Array>, version: number = 0x00010000)
   records.forEach((record: IFontTable, index: number): void => {
     const at: number = 12 + index * 16;
     for (let char: number = 0; char < 4; ++char) bytes[at + char] = record.name.charCodeAt(char);
-    view.setUint32(at + 8, record.offset);
+    view.setUint32(at + 8, base + record.offset);
     view.setUint32(at + 12, record.bytes.length);
     bytes.set(record.bytes, record.offset);
   });
@@ -156,12 +156,31 @@ describe("decodeTrueTypeFont", (): void => {
     assert.deepEqual(font.names.all, [{ id: 16, language: "ko-KR", text: "가" }]);
     new DataView(entries.maxp.buffer).setUint16(30, 1);
     assert.equal(decodeTrueTypeFont(sfnt(entries)).findings, undefined);
+    // The three points of the composite pass a limit of two and are read all the same.
+    new DataView(entries.maxp.buffer).setUint16(10, 2);
+    const crowded: IAutoMovieFont = decodeTrueTypeFont(sfnt(entries));
+    assert.deepEqual(crowded.glyphs, font.glyphs);
+    assert.deepEqual(crowded.findings!.map(({ path }): string => path), ["glyf[1]"]);
+  });
+
+  test("reads the first font of a collection and tells it", (): void => {
+    const own: Uint8Array = sfnt(tables(), 0x00010000, 16);
+    const bytes: Uint8Array = new Uint8Array(16 + own.length);
+    const view: DataView = new DataView(bytes.buffer);
+    bytes.set(new TextEncoder().encode("ttcf"));
+    view.setUint16(4, 1);
+    view.setUint32(8, 1);
+    view.setUint32(12, 16);
+    bytes.set(own, 16);
+    const { findings, ...font }: IAutoMovieFont = decodeTrueTypeFont(bytes);
+    assert.deepEqual(font, decodeTrueTypeFont(sfnt(tables())));
+    assert.deepEqual(findings!.map(({ path }): string => path), ["ttcf"]);
   });
 
   test("names each unsupported container by its tag", (): void => {
     for (const [tag, message] of [
       ["OTTO", "The font has CFF outlines (sfnt version OTTO); only TrueType outlines are supported"],
-      ["ttcf", "The bytes are a font collection (ttcf); supply one TrueType font"],
+
       ["wOFF", "The bytes are a WOFF font; supply the uncompressed TrueType font"],
       ["wOF2", "The bytes are a WOFF2 font; supply the uncompressed TrueType font"],
     ] as const) {
@@ -174,24 +193,14 @@ describe("decodeTrueTypeFont", (): void => {
     });
   });
 
-  test("refuses a missing, short or inconsistent table", (): void => {
+  test("refuses a font without a required table, a unit or an advance", (): void => {
     const { head: _head, ...headless }: ReturnType<typeof tables> = tables();
     assert.throws((): ReturnType<typeof decodeTrueTypeFont> => decodeTrueTypeFont(sfnt(headless)), {
       message: 'The TrueType font is missing required table "head"',
     });
     const cases: readonly (readonly [string, (view: DataView) => void, string])[] = [
-      ["head", (view: DataView): void => view.setUint32(12, 0), "TrueType head table magic number is not 0x5F0F3CF5"],
-      ["head", (view: DataView): void => view.setUint16(18, 15), "TrueType units per em 15 is outside the 16 to 16384 range the format allows"],
-      ["hhea", (view: DataView): void => view.setUint16(34, 3), "TrueType hhea declares 3 horizontal metrics for 2 glyphs"],
-      [
-        "loca",
-        (view: DataView): void => {
-          view.setUint16(2, 10);
-          view.setUint16(4, 5);
-        },
-        "TrueType loca offset 10 for glyph 2 decreases from 20",
-      ],
-      ["loca", (view: DataView): void => view.setUint16(4, 16), "TrueType loca offset 32 for glyph 2 lies past the end of the 30-byte glyf table"],
+      ["head", (view: DataView): void => view.setUint16(18, 0), "The TrueType font states 0 units per em, so its outlines have no size"],
+      ["hhea", (view: DataView): void => view.setUint16(34, 0), "The TrueType font has no horizontal metric, so no glyph has an advance"],
     ];
     for (const [name, change, message] of cases) {
       const entries: Record<string, Uint8Array> = tables();
@@ -200,15 +209,66 @@ describe("decodeTrueTypeFont", (): void => {
     }
     const short: Record<string, Uint8Array> = { ...tables(), maxp: new Uint8Array(4) };
     assert.throws((): ReturnType<typeof decodeTrueTypeFont> => decodeTrueTypeFont(sfnt(short)), {
-      message: 'TrueType table "maxp" is 4 bytes and requires at least 6',
+      message: "maxp: The table is 4 bytes and needs at least 6.",
     });
   });
 
-  test("refuses a table record that leaves the font", (): void => {
+  test("tells a field that breaks the format and decodes the font as it stands", (): void => {
+    const whole: IAutoMovieFont = decodeTrueTypeFont(sfnt(tables()));
+    const empty: IAutoMovieFont["glyphs"] = whole.glyphs.map(
+      (glyph: IAutoMovieFont["glyphs"][number]): IAutoMovieFont["glyphs"][number] => ({ ...glyph, contours: [] }),
+    );
+    const cases: readonly (readonly [string, (view: DataView) => void, Partial<IAutoMovieFont>, string[]])[] = [
+      ["head", (view: DataView): void => view.setUint32(12, 0), {}, ["head"]],
+      ["head", (view: DataView): void => view.setUint16(18, 15), { unitsPerEm: 15 }, ["head"]],
+      // Three metrics for two glyphs, of which the table holds one.
+      ["hhea", (view: DataView): void => view.setUint16(34, 3), {}, ["hhea", "hmtx"]],
+      // Glyph 1 from byte 20 to byte 10.
+      [
+        "loca",
+        (view: DataView): void => {
+          view.setUint16(2, 10);
+          view.setUint16(4, 5);
+        },
+        { glyphs: empty },
+        ["glyf[1]"],
+      ],
+      // Glyph 1 ends at byte 32 of the 30, and its outline at byte 29.
+      ["loca", (view: DataView): void => view.setUint16(4, 16), {}, ["glyf[1]"]],
+      // Its only contour ends at a point past its data.
+      ["glyf", (view: DataView): void => view.setUint16(10, 900), { glyphs: empty }, ["glyf[1]"]],
+    ];
+    for (const [name, change, expected, paths] of cases) {
+      const entries: Record<string, Uint8Array> = tables();
+      change(new DataView(entries[name]!.buffer));
+      const { findings, ...font }: IAutoMovieFont = decodeTrueTypeFont(sfnt(entries));
+      assert.deepEqual(font, { ...whole, ...expected });
+      assert.deepEqual(findings!.map(({ path }): string => path), paths);
+    }
+  });
+
+  test("reads an optional table that is cut off as an absent one", (): void => {
+    const whole: IAutoMovieFont = decodeTrueTypeFont(sfnt(tables()));
+    for (const [name, length, expected] of [
+      // The pairs of the kern table stand in for those of GPOS.
+      ["GPOS", 9, {}],
+      ["kern", 3, { kerning: [] }],
+      ["name", 5, {}],
+      ["OS/2", 9, { fsType: null }],
+    ] as const) {
+      const { findings, ...font }: IAutoMovieFont = decodeTrueTypeFont(sfnt({ ...tables(), [name]: new Uint8Array(length) }));
+      assert.deepEqual(font, { ...whole, ...expected });
+      assert.deepEqual(findings!.map(({ path }): string => path), [name]);
+    }
+  });
+
+  test("reads the bytes that a table past the end of the file still has", (): void => {
     const bytes: Uint8Array = sfnt(tables());
     // The first record's length now runs past the end.
     new DataView(bytes.buffer).setUint32(24, bytes.length);
-    assert.throws((): ReturnType<typeof decodeTrueTypeFont> => decodeTrueTypeFont(bytes), /TrueType table "head" at byte \d+ with length \d+ lies outside the \d+ font bytes/u);
+    const { findings, ...font }: IAutoMovieFont = decodeTrueTypeFont(bytes);
+    assert.deepEqual(font, decodeTrueTypeFont(sfnt(tables())));
+    assert.deepEqual(findings!.map(({ path }): string => path), ["head"]);
   });
 });
 

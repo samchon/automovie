@@ -1,29 +1,34 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
+import type { IAutoMovieFont } from "@automovie/interface";
 import type { ITrueTypeBytes } from "./ITrueTypeBytes";
 import { openTrueTypeBytes } from "./openTrueTypeBytes";
 import { readTrueTypeCharacterMap } from "./readTrueTypeCharacterMap";
 
+/** Entries of a map and the paths of what it tells. */
+function read(reader: ITrueTypeBytes, glyphCount: number): { entries: [number, number][]; paths: string[] } {
+  const findings: IAutoMovieFont.IFinding[] = [];
+  const entries: [number, number][] = [...readTrueTypeCharacterMap(reader, glyphCount, findings)];
+  return { entries, paths: findings.map(({ path }): string => path) };
+}
+
 describe("readTrueTypeCharacterMap", (): void => {
   test("reads consecutive supplementary code points from a format 12 group", (): void => {
     const reader: ITrueTypeBytes = cmap([[3, 10, format12([[0x1f4a1, 0x1f4a2, 1]])]]);
-    assert.deepEqual([...readTrueTypeCharacterMap(reader, 3)], [
-      [0x1f4a1, 1],
-      [0x1f4a2, 2],
-    ]);
-    assert.throws((): ReturnType<typeof readTrueTypeCharacterMap> => readTrueTypeCharacterMap(reader, 2), {
-      message: "TrueType cmap maps U+1F4A2 to glyph 2, past the font's 2 glyphs",
-    });
+    assert.deepEqual(read(reader, 3), { entries: [[0x1f4a1, 1], [0x1f4a2, 2]], paths: [] });
+    // A font of two glyphs has none for the second code point.
+    assert.deepEqual(read(reader, 2), { entries: [[0x1f4a1, 1]], paths: ["cmap"] });
   });
 
-  test("refuses a format 12 group that decreases or passes U+10FFFF", (): void => {
-    for (const [first, last] of [
-      [0x42, 0x41],
-      [0x10fffe, 0x110000],
-    ] as const)
-      assert.throws((): ReturnType<typeof readTrueTypeCharacterMap> => readTrueTypeCharacterMap(cmap([[0, 4, format12([[first, last, 1]])]]), 9), {
-        message: `TrueType cmap format 12 group 0 spans ${first} to ${last}, not an increasing range within U+10FFFF`,
-      });
+  test("leaves out a format 12 group that decreases and the code points past U+10FFFF", (): void => {
+    assert.deepEqual(read(cmap([[0, 4, format12([[0x42, 0x41, 1], [0x50, 0x50, 3]])]]), 9), {
+      entries: [[0x50, 3]],
+      paths: ["cmap"],
+    });
+    assert.deepEqual(read(cmap([[0, 4, format12([[0x10fffe, 0x110000, 1]])]]), 9), {
+      entries: [[0x10fffe, 1], [0x10ffff, 2]],
+      paths: ["cmap"],
+    });
   });
 
   test("reads format 4 deltas and glyph-array ranges in code-point order, without glyph zero or U+FFFF", (): void => {
@@ -41,13 +46,30 @@ describe("readTrueTypeCharacterMap", (): void => {
         ),
       ],
     ]);
-    // U+0043 wraps to glyph 3 by its delta; U+FFFF is never mapped.
-    assert.deepEqual([...readTrueTypeCharacterMap(reader, 4)], [
-      [0x41, 1],
-      [0x42, 2],
-      [0x43, 3],
-      [0x61, 3],
+    assert.deepEqual(read(reader, 4), {
+      entries: [[0x41, 1], [0x42, 2], [0x43, 3], [0x61, 3]],
+      paths: [],
+    });
+  });
+
+  test("leaves out the code points of a format 4 segment that lead to no glyph", (): void => {
+    const reader: ITrueTypeBytes = cmap([
+      [
+        3,
+        1,
+        format4(
+          [
+            // Glyphs 1 to 3 of a font of two.
+            { start: 0x41, end: 0x43, delta: -0x40, range: false },
+            // The array ends after the first code point.
+            { start: 0x61, end: 0x62, delta: 0, range: true },
+            { start: 0x72, end: 0x71, delta: 0, range: false },
+          ],
+          [1],
+        ),
+      ],
     ]);
+    assert.deepEqual(read(reader, 2), { entries: [[0x41, 1], [0x61, 1]], paths: ["cmap", "cmap", "cmap"] });
   });
 
   test("prefers a Unicode format 12 subtable and skips non-Unicode encodings", (): void => {
@@ -56,27 +78,33 @@ describe("readTrueTypeCharacterMap", (): void => {
       [3, 1, format4([{ start: 0x41, end: 0x41, delta: -0x40, range: false }], [])],
       [0, 3, format12([[0x41, 0x41, 3]])],
     ]);
-    assert.deepEqual([...readTrueTypeCharacterMap(reader, 4)], [[0x41, 3]]);
+    assert.deepEqual(read(reader, 4), { entries: [[0x41, 3]], paths: [] });
   });
 
-  test("refuses a map without a Unicode subtable and a format 4 segment count that is not even", (): void => {
-    assert.throws((): ReturnType<typeof readTrueTypeCharacterMap> => readTrueTypeCharacterMap(cmap([[1, 0, format12([[0x41, 0x41, 1]])]]), 2), {
+  test("takes format 4 where the subtable of format 12 breaks off", (): void => {
+    const reader: ITrueTypeBytes = cmap([
+      [3, 1, format4([{ start: 0x41, end: 0x41, delta: -0x40, range: false }], [])],
+      [3, 10, format12([]).subarray(0, 8)],
+    ]);
+    assert.deepEqual(read(reader, 4), { entries: [[0x41, 1]], paths: ["cmap"] });
+  });
+
+  test("refuses a map without a Unicode subtable and reads an odd format 4 segCountX2 as the even one below", (): void => {
+    assert.throws((): ReturnType<typeof read> => read(cmap([[1, 0, format12([[0x41, 0x41, 1]])]]), 2), {
       message:
-        "TrueType cmap has no Unicode subtable of format 4 or 12 (platform 0, or platform 3 encoding 1 or 10)",
+        "TrueType cmap has no readable Unicode subtable of format 4 or 12 (platform 0, or platform 3 encoding 1 or 10)",
     });
-    const odd: Uint8Array = format4([{ start: 0x41, end: 0x41, delta: 0, range: false }], []);
+    const odd: Uint8Array = format4([{ start: 0x41, end: 0x41, delta: -0x40, range: false }], []);
     new DataView(odd.buffer).setUint16(6, 3, false);
-    assert.throws((): ReturnType<typeof readTrueTypeCharacterMap> => readTrueTypeCharacterMap(cmap([[3, 1, odd]]), 2), {
-      message: "TrueType cmap format 4 segCountX2 must be positive and even.",
-    });
+    assert.deepEqual(read(cmap([[3, 1, odd]]), 2), { entries: [[0x41, 1]], paths: ["cmap"] });
   });
 
-  test("confines reads to the subtable's declared length", (): void => {
+  test("reads the groups past a length that is stated too short, and those that the table holds", (): void => {
     const table: Uint8Array = format12([[0x41, 0x41, 1]]);
     new DataView(table.buffer).setUint32(4, 27, false);
-    assert.throws((): ReturnType<typeof readTrueTypeCharacterMap> => readTrueTypeCharacterMap(cmap([[3, 10, table]]), 3), {
-      message: "TrueType cmap format 12 groups at byte 16 with length 12 lies outside the 27 cmap format 12 bytes",
-    });
+    assert.deepEqual(read(cmap([[3, 10, table]]), 3), { entries: [[0x41, 1]], paths: ["cmap"] });
+    const cut: Uint8Array = format12([[0x41, 0x41, 1], [0x42, 0x42, 2]]).subarray(0, -1);
+    assert.deepEqual(read(cmap([[3, 10, cut]]), 3), { entries: [[0x41, 1]], paths: ["cmap"] });
   });
 });
 

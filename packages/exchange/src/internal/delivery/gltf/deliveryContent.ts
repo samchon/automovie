@@ -20,7 +20,7 @@ export function deliveryContent(
   files: readonly IAutoMovieExportFile[],
   document: IDeliveryDocument,
 ): IAutoMovieFilmDeliveryPlan.IContent {
-  const parsed: IParsedContainer = readGltfContainer(files[0]!.bytes);
+  const parsed: IParsedContainer = readGltfContainer(files[0]!.bytes, []);
   const json: Record<string, unknown> = object(parsed.json, "scene");
   const binary: Uint8Array = parsed.bin ?? files.find((file) => file.name === "scene.bin")?.bytes ?? new Uint8Array();
   const stored: IAccessorSource = {

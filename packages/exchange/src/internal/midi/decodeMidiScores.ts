@@ -3,15 +3,22 @@ import type {
   IAutoMovieScore,
 } from "@automovie/interface";
 
+import type { IAutoMovieGltfInspection } from "../../model/IAutoMovieGltfInspection";
 import type { IScoreBar } from "../score/IScoreBar";
 import type { IScoreMeter } from "../score/IScoreMeter";
+import type { IScoreReading } from "../score/IScoreReading";
 import type { IScoreTempoMap } from "../score/IScoreTempoMap";
 import { finishScore } from "../score/finishScore";
 import { partitionScoreBeats } from "../score/partitionScoreBeats";
 import { placeClockBars } from "../score/placeClockBars";
 import { placeScoreBeats } from "../score/placeScoreBeats";
 import { prepareScoreTempoMap } from "../score/prepareScoreTempoMap";
+import type { IMidiChunk } from "./IMidiChunk";
+import type { IMidiTrack } from "./IMidiTrack";
+import { listMidiChunks } from "./listMidiChunks";
+import { pairMidiKeys } from "./pairMidiKeys";
 import { readMidiClock } from "./readMidiClock";
+import { readMidiTrack } from "./readMidiTrack";
 
 /**
  * Read each piece of a Standard MIDI File into a score on the file's ticks.
@@ -30,180 +37,94 @@ import { readMidiClock } from "./readMidiClock";
  * Seconds follow the tempo map of `prepareScoreTempoMap`.
  *
  * The tracks of format 2 are pieces of their own, and formats 0 and 1 hold one.
- * Chunks of another type are skipped and a longer header is read as far as it
- * is known, as the Standard MIDI File 1.0 specification requires. Where music21
- * is lenient this reader refuses instead: running status
- * without an earlier status (music21 assumes `0x90`), an event it cannot read
- * (music21 skips it). After a system exclusive or
- * meta event, running status is cancelled, as the Standard MIDI File 1.0
- * specification requires. A tempo is read from its microseconds per quarter
- * note exactly, not through a rounded BPM. A note-on with no note-off is
- * reported in `unsupported`, not dropped silently.
+ * An unknown format is read as 1. Chunks of another type are skipped and a longer
+ * header is read as far as it is known, as the Standard MIDI File 1.0
+ * specification requires. Every track of the file is read, whatever number the
+ * header states. Where music21 assumes a status of `0x90` for running status without
+ * an earlier one and skips an event that it cannot read, this reader ends the track
+ * there and tells it, since neither guess finds the next event. After a system
+ * exclusive or meta event, running status is cancelled, as the specification
+ * requires. A tempo is read from its microseconds per quarter note exactly, not
+ * through a rounded BPM. A note-on with no note-off is reported in `unsupported`.
  *
- * @throws {Error} On a missing or malformed chunk, an unsupported format or
- *   division, a truncated event, a variable-length number of more than four
- *   bytes, or a tempo of zero.
+ * What the file as a whole states wrongly is told with its first piece.
+ *
+ * @throws {Error} On a file that does not start with an `MThd` chunk of six bytes or
+ *   more, or a division without ticks.
  */
 export function decodeMidiScores(
   bytes: Uint8Array,
   options: IAutoMovieScore.IOptions,
-): IAutoMovieScore[] {
-  let at: number = 0;
-  const need = (count: number, what: string): void => {
-    if (at + count > bytes.length)
-      throw new Error(`The MIDI file ends inside ${what} at byte ${at}.`);
-  };
-  const number = (length: number, what: string): number => {
-    need(length, what);
-    let sum: number = 0;
-    for (let i: number = 0; i < length; ++i) sum = sum * 256 + bytes[at++]!;
-    return sum;
-  };
-  const chunk = (id: string): number => {
-    need(8, `the ${id} chunk header`);
-    const found: string = String.fromCharCode(...bytes.subarray(at, at + 4));
-    at += 4;
-    const length: number = number(4, `the ${found} chunk length`);
-    need(length, `the ${found} chunk`);
-    if (found === id) return length;
-    if (id === "MThd") throw new Error(`Expected a MThd chunk first, found "${found}".`);
-    at += length;
-    return chunk(id);
-  };
-
-  const header: number = chunk("MThd");
-  if (header < 6) throw new Error("The MThd chunk must be at least 6 bytes long.");
-  const body: number = at + header;
-  const format: number = number(2, "the format");
+): IScoreReading[] {
+  const [header, ...chunks]: IMidiChunk[] = listMidiChunks(bytes);
+  if (header === undefined || header.id !== "MThd")
+    throw new Error(
+      `Expected a MThd chunk first, found ${header === undefined ? `only ${bytes.length} bytes` : `"${header.id}"`}.`,
+    );
+  if (header.end - header.start < 6)
+    throw new Error("The MThd chunk must be at least 6 bytes long.");
+  const view: DataView = new DataView(bytes.buffer, bytes.byteOffset);
+  const findings: IAutoMovieGltfInspection.IFinding[] = [];
+  const format: number = view.getUint16(header.start);
   if (format > 2)
-    throw new Error(`Cannot read MIDI file format ${format}; formats 0, 1 and 2 are read.`);
-  const tracks: number = number(2, "the track count");
-  const clock: IAutoMovieScore["clock"] = readMidiClock(number(2, "the division"));
-  at = body;
+    findings.push({
+      path: "MThd",
+      reason: `The file has format ${format}, and only 0, 1 and 2 exist. Its tracks were read as those of one piece, as in format 1.`,
+    });
+  const clock: IAutoMovieScore["clock"] = readMidiClock(
+    view.getUint16(header.start + 4),
+    findings,
+  );
+  const tracks: IMidiChunk[] = chunks.filter(
+    ({ id }: IMidiChunk): boolean => id === "MTrk",
+  );
+  const stated: number = view.getUint16(header.start + 2);
+  if (stated !== tracks.length)
+    findings.push({
+      path: "MThd",
+      reason: `The header states ${stated} tracks, and the file has ${tracks.length}. Those of the file were read.`,
+    });
 
-  const pieces: IPiece[] = [];
-  let order: number = 0;
-  for (let track: number = 0; track < tracks; ++track) {
-    const length: number = chunk("MTrk");
-    const end: number = at + length;
-    if (format === 2 || pieces.length === 0)
-      pieces.push({ tempos: [], meters: [], notes: [], unsupported: [] });
-    const { tempos, meters, notes, unsupported }: IPiece = pieces[pieces.length - 1]!;
-    const timed: ITimedEvent[] = [];
-    let tick: number = 0;
-    let status: number | null = null;
-    while (at < end) {
-      tick += variable(end, "a delta time");
-      if (at >= end) throw new Error(`Track ${track} ends after a delta time at byte ${at}.`);
-      let first: number = bytes[at]!;
-      if (first < 0x80) {
-        if (status === null)
-          throw new Error(`Track ${track} uses running status at byte ${at} before any status byte.`);
-        first = status;
-      } else ++at;
-      if (first === 0xff) {
-        status = null;
-        if (at >= end) throw new Error(`Track ${track} ends inside a meta event at byte ${at}.`);
-        const type: number = bytes[at++]!;
-        const length: number = variable(end, "a meta event length");
-        if (at + length > end) throw new Error(`Track ${track} ends inside a meta event at byte ${at}.`);
-        const data: Uint8Array = bytes.subarray(at, at + length);
-        at += length;
-        if (type === 0x51) {
-          if (length !== 3) throw new Error(`Track ${track} has a tempo event of ${length} bytes at tick ${tick}; it must be 3.`);
-          const micros: number = data[0]! * 65536 + data[1]! * 256 + data[2]!;
-          if (micros === 0) throw new Error(`Track ${track} sets a tempo of zero at tick ${tick}.`);
-          tempos.push({ tick, order: order++, micros });
-        } else if (type === 0x58) {
-          if (length !== 4) throw new Error(`Track ${track} has a time signature of ${length} bytes at tick ${tick}; it must be 4.`);
-          if (data[0] === 0)
-            unsupported.push({ kind: "meter", track, tick, reason: "a time signature of no counts has no beats" });
-          else meters.push({ tick, order: order++, numerator: data[0]!, denominator: 2 ** data[1]! });
-        } else if (type === 0x2f) break;
-        continue;
-      }
-      if (first === 0xf0 || first === 0xf7) {
-        status = null;
-        const length: number = variable(end, "a system exclusive length");
-        if (at + length > end) throw new Error(`Track ${track} ends inside a system exclusive event at byte ${at}.`);
-        at += length;
-        continue;
-      }
-      if (first >= 0xf0)
-        throw new Error(`Track ${track} has the system message 0x${first.toString(16)} at byte ${at - 1}, which a MIDI file does not carry.`);
-      status = first;
-      const kind: number = first & 0xf0;
-      const size: number = kind === 0xc0 || kind === 0xd0 ? 1 : 2;
-      if (at + size > end) throw new Error(`Track ${track} ends inside a channel message at byte ${at}.`);
-      const data1: number = bytes[at]!;
-      const data2: number = size === 2 ? bytes[at + 1]! : 0;
-      if (data1 > 0x7f || data2 > 0x7f)
-        throw new Error(`Track ${track} has a data byte above 0x7f at byte ${at}.`);
-      at += size;
-      if (kind === 0x90 && data2 !== 0)
-        timed.push({ tick, on: true, channel: first & 0x0f, pitch: data1, velocity: data2 });
-      else if (kind === 0x80 || kind === 0x90)
-        timed.push({ tick, on: false, channel: first & 0x0f, pitch: data1, velocity: 0 });
-    }
-    at = end;
-
-    // getNotesFromEvents: walk backwards, so each note-on finds the next
-    // note-off of its pitch and channel.
-    const awaiting: Map<number, number> = new Map();
-    const paired: IPiece["notes"] = [];
-    for (let i: number = timed.length - 1; i >= 0; --i) {
-      const event: ITimedEvent = timed[i]!;
-      const key: number = event.channel * 128 + event.pitch;
-      if (!event.on) awaiting.set(key, event.tick);
-      else {
-        const off: number | undefined = awaiting.get(key);
-        if (off === undefined)
-          unsupported.push({
-            kind: "unterminatedNote",
-            track,
-            tick: event.tick,
-            reason: `pitch ${event.pitch} on channel ${event.channel} has no note-off after it`,
-          });
-        else
-          paired.push({
-            track,
-            channel: event.channel,
-            pitch: event.pitch,
-            velocity: event.velocity,
-            onset: event.tick,
-            duration: off - event.tick,
-            voice: null,
-            staff: null,
-            display: null,
-            instrument: null,
-            grace: null,
-            cue: false,
-            marks: [],
-          });
-      }
-    }
-    notes.push(...paired.reverse());
-  }
-
+  // A file without a track is an empty piece.
+  const pieces: IPiece[] = [
+    { tempos: [], meters: [], notes: [], unsupported: [], findings },
+  ];
+  tracks.forEach((chunk: IMidiChunk, track: number): void => {
+    if (format === 2 && track > 0)
+      pieces.push({ tempos: [], meters: [], notes: [], unsupported: [], findings: [] });
+    const piece: IPiece = pieces[pieces.length - 1]!;
+    const read: IMidiTrack = readMidiTrack(bytes, chunk, track, piece.findings);
+    piece.tempos.push(...read.tempos);
+    piece.meters.push(...read.meters);
+    piece.unsupported.push(...read.unsupported);
+    for (const note of pairMidiKeys(read.keys, track, piece.unsupported))
+      piece.notes.push(note);
+  });
   return pieces.map(scoreOf);
 
   /** Lay one piece out on the clock of the file. */
-  function scoreOf({ tempos, meters, notes, unsupported }: IPiece): IAutoMovieScore {
-    tempos.sort((a, b): number => a.tick - b.tick || a.order - b.order);
-    meters.sort((a, b): number => a.tick - b.tick || a.order - b.order);
-    const counted: (IScoreMeter & { tick: number })[] = meters.map(({ tick, numerator, denominator }) => ({
+  function scoreOf(piece: IPiece): IScoreReading {
+    const { notes, unsupported }: IPiece = piece;
+    // The sort is stable, so events of one tick keep the order of the file.
+    const changes: IMidiTrack["tempos"] = piece.tempos.sort(
+      (a, b): number => a.tick - b.tick,
+    );
+    piece.meters.sort((a, b): number => a.tick - b.tick);
+    const counted: (IScoreMeter & { tick: number })[] = piece.meters.map(({ tick, numerator, denominator }) => ({
       tick,
-      ...partitionScoreBeats(numerator, denominator, null, options.grouping?.({ tick, numerator, denominator }) ?? null),
+      ...partitionScoreBeats(
+        numerator,
+        denominator,
+        null,
+        options.grouping?.({ tick, numerator, denominator }) ?? null,
+        piece.findings,
+      ),
     }));
     const report = (tick: number, reason: string): void => {
       unsupported.push({ kind: "meter", track: null, tick, reason });
     };
     // Bars run from each meter to the next, the last to the last release.
     const last: number = notes.reduce((end: number, note): number => Math.max(end, note.onset + note.duration), 0);
-    const changes: { tick: number; secondsPerQuarter: number }[] = tempos.map(({ tick, micros }) => ({
-      tick,
-      secondsPerQuarter: micros / 1_000_000,
-    }));
     let map: Pick<IScoreTempoMap, "tempos" | "seconds">;
     let bars: IScoreBar[];
     let beats: IAutoMovieDecodedScore.IBeat[];
@@ -236,51 +157,31 @@ export function decodeMidiScores(
       });
       beats = placeScoreBeats(ticks, bars, map.seconds, (bar: IScoreBar, reason: string): void => report(bar.tick, reason));
     }
-    return finishScore(
-      {
-        format: "midi",
-        clock,
-        tempos: map.tempos,
-        meters: counted.map(({ tick, numerator, denominator, groups, ambiguous }): IAutoMovieScore.IMeter => ({
-          tick, numerator, denominator, groups, ambiguous,
-        })),
-        bars,
-        beats,
-        notes,
-        unsupported,
-      },
-      map.seconds,
-      // A MIDI file writes its bars as they are played.
-      bars.map((_, bar: number) => ({ bar, pass: 1 })),
-    );
-  }
-
-  /** `getVariableLengthNumber`, bounded at the four bytes the specification allows. */
-  function variable(end: number, what: string): number {
-    let sum: number = 0;
-    for (let i: number = 0; i < 4; ++i) {
-      if (at >= end) throw new Error(`A MIDI track ends inside ${what} at byte ${at}.`);
-      const byte: number = bytes[at++]!;
-      sum = sum * 128 + (byte & 0x7f);
-      if (!(byte & 0x80)) return sum;
-    }
-    throw new Error(`${what} at byte ${at - 4} runs past four bytes.`);
+    return {
+      ...finishScore(
+        {
+          format: "midi",
+          clock,
+          tempos: map.tempos,
+          meters: counted.map(({ tick, numerator, denominator, groups, ambiguous }): IAutoMovieScore.IMeter => ({
+            tick, numerator, denominator, groups, ambiguous,
+          })),
+          bars,
+          beats,
+          notes,
+          unsupported,
+        },
+        map.seconds,
+        // A MIDI file writes its bars as they are played.
+        bars.map((_, bar: number) => ({ bar, pass: 1 })),
+      ),
+      ...(piece.findings.length === 0 ? {} : { findings: piece.findings }),
+    };
   }
 }
 
 /** What the tracks of one piece state. */
-interface IPiece {
-  readonly tempos: { tick: number; order: number; micros: number }[];
-  readonly meters: { tick: number; order: number; numerator: number; denominator: number }[];
+interface IPiece extends Omit<IMidiTrack, "keys"> {
   readonly notes: Omit<IAutoMovieScore.INote, "seconds">[];
-  readonly unsupported: IAutoMovieDecodedScore.IUnsupported[];
-}
-
-/** One note-on or note-off at its absolute tick. */
-interface ITimedEvent {
-  tick: number;
-  on: boolean;
-  channel: number;
-  pitch: number;
-  velocity: number;
+  readonly findings: IAutoMovieGltfInspection.IFinding[];
 }

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
+import type { IAutoMovieFont } from "@automovie/interface";
 import { openTrueTypeBytes } from "./openTrueTypeBytes";
 import { readTrueTypeKerning } from "./readTrueTypeKerning";
 
@@ -33,19 +34,32 @@ describe("readTrueTypeKerning", (): void => {
       [1, 4],
       [0x0201, 300],
     ]);
-    assert.deepEqual(readTrueTypeKerning(openTrueTypeBytes(bytes)), new Map([[2 * 65536 + 5, -16]]));
+    assert.deepEqual(readTrueTypeKerning(openTrueTypeBytes(bytes), []), new Map([[2 * 65536 + 5, -16]]));
   });
 
   test("reads the Apple version 1.0 table as no pairs", (): void => {
     const bytes: Uint8Array = kern([[1, -10]]);
     new DataView(bytes.buffer).setUint16(0, 1);
-    assert.deepEqual(readTrueTypeKerning(openTrueTypeBytes(bytes)), new Map());
+    assert.deepEqual(readTrueTypeKerning(openTrueTypeBytes(bytes), []), new Map());
   });
 
-  test("refuses a subtable that leaves the table", (): void => {
-    const bytes: Uint8Array = kern([[1, -10]]).subarray(0, -1);
-    assert.throws((): ReturnType<typeof readTrueTypeKerning> => readTrueTypeKerning(openTrueTypeBytes(bytes, '"kern" table')), {
-      message: 'TrueType kern subtable at byte 4 with length 20 lies outside the 23 "kern" table bytes',
-    });
+  test("keeps the pairs before a subtable that leaves the table and leaves out a pair that is cut off", (): void => {
+    const findings: IAutoMovieFont.IFinding[] = [];
+    const cut: Uint8Array = kern([[1, -10]]).subarray(0, -1);
+    assert.deepEqual(readTrueTypeKerning(openTrueTypeBytes(cut, "kern"), findings), new Map());
+    assert.deepEqual(findings.map(({ path }): string => path), ["kern"]);
+    const bytes: Uint8Array = kern([[1, -10], [1, 3], [1, 4]]);
+    // The length of the second subtable leads past the end.
+    new DataView(bytes.buffer).setUint16(26, 100);
+    assert.deepEqual(readTrueTypeKerning(openTrueTypeBytes(bytes, "kern"), findings), new Map([[2 * 65536 + 5, -10]]));
+    assert.equal(findings.length, 2);
+  });
+
+  test("reads the last subtable to the end of the table, whatever length it states", (): void => {
+    const bytes: Uint8Array = kern([[1, -10]]);
+    new DataView(bytes.buffer).setUint16(6, 14);
+    const findings: IAutoMovieFont.IFinding[] = [];
+    assert.deepEqual(readTrueTypeKerning(openTrueTypeBytes(bytes), findings), new Map([[2 * 65536 + 5, -10]]));
+    assert.deepEqual(findings, []);
   });
 });

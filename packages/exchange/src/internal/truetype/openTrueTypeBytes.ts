@@ -1,7 +1,7 @@
 import type { ITrueTypeBytes } from "./ITrueTypeBytes";
 
 /**
- * Borrow font bytes for the life of one decode.
+ * Borrow font bytes for the life of one decode under the name that a finding gives them.
  */
 export function openTrueTypeBytes(
   bytes: Uint8Array,

@@ -1,5 +1,5 @@
 /**
- * A count followed by its noun in number agreement, as a refusal prints it:
+ * A count followed by its noun in number agreement, as a message prints it:
  * `1 byte`, but `0 bytes` and `2 bytes`.
  *
  * Every noun ingest counts takes a regular plural, so the plural appends `s` to

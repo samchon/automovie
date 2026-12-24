@@ -1,3 +1,4 @@
+import { ImportFault } from "../fault/ImportFault";
 import type { ISpan } from "./ISpan";
 import { readTrueTypeInt16 } from "./readTrueTypeInt16";
 import { readTrueTypeInt8 } from "./readTrueTypeInt8";
@@ -14,8 +15,9 @@ export function at(
   type: "u8" | "i8" | "u16" | "i16",
 ): number {
   if (offset + size > span.end)
-    throw new Error(
-      `TrueType glyph ${span.glyph} reads byte ${offset + size - 1}, past its loca span ending at byte ${span.end}`,
+    throw new ImportFault(
+      `glyf[${span.glyph}]`,
+      `The outline reads byte ${offset + size - 1}, and its loca span ends at byte ${span.end}.`,
     );
   const what: string = `glyph ${span.glyph}`;
   switch (type) {

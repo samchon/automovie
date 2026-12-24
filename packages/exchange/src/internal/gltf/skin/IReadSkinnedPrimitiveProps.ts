@@ -1,12 +1,12 @@
 import type { IAutoMovieGltfInspection } from "../../../model/IAutoMovieGltfInspection";
 import type { IAccessorSource } from "../accessor/IAccessorSource";
 
-/** One primitive and the size of the skin that moves it. */
+/** One primitive and the skin that moves it. */
 export interface IReadSkinnedPrimitiveProps {
   source: IAccessorSource;
   primitive: Record<string, unknown>;
   path: string;
-  /** Number of joints in the skin. */
-  joints: number;
+  /** Node of every joint in the skin, -1 for one that is no node. */
+  joints: readonly number[];
   findings: IAutoMovieGltfInspection.IFinding[];
 }

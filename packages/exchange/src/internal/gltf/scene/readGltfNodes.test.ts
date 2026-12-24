@@ -64,7 +64,13 @@ describe("readGltfNodes", (): void => {
     assert.deepEqual(findings, [
       { path: "nodes[0].rotation", reason: "The quaternion has the length 0.5 and was divided by it." },
     ]);
-    assert.throws((): unknown => read([{ rotation: [0, 0, 0, 0] }]), /nodes\[0\]\.rotation has the length 0/u);
+    const lost: IRead = read([{ rotation: [0, 0, 0, 0], translation: [1, 2, 3] }]);
+    assert.deepEqual(lost.nodes[0]!.transform, {
+      translation: { x: 1, y: 2, z: 3 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+      scale: { x: 1, y: 1, z: 1 },
+    });
+    assert.deepEqual(lost.findings.map(({ path }): string => path), ["nodes[0].rotation"]);
   });
 
   test("splits a matrix and keeps one that has a shear", (): void => {
@@ -82,10 +88,22 @@ describe("readGltfNodes", (): void => {
     assert.deepEqual(findings.map(({ path }): string => path), ["nodes[1].matrix"]);
   });
 
-  test("refuses a matrix beside parts, a wrong length and a name that is no string", (): void => {
-    assert.throws((): unknown => read([{ matrix: [], scale: [1, 1, 1] }]), /declares both a matrix/u);
-    assert.throws((): unknown => read([{ matrix: [1] }]), { message: "nodes[0].matrix must contain exactly 16 numbers." });
-    assert.throws((): unknown => read([{ translation: [0, 0] }]), { message: "nodes[0].translation must contain exactly 3 numbers." });
-    assert.throws((): unknown => read([{}, { name: 4 }]), { message: "nodes[1].name must be a string." });
+  test("reads the sound parts of a malformed node and names the others", (): void => {
+    const MOVED: number[] = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 5, 6, 7, 1];
+    for (const [node, place, scale, path] of [
+      // The matrix comes before the parts beside it.
+      [{ matrix: MOVED, scale: [2, 2, 2] }, [5, 6, 7], [1, 1, 1], "nodes[0]"],
+      [{ matrix: [1], scale: [2, 2, 2] }, [0, 0, 0], [2, 2, 2], "nodes[0].matrix"],
+      [{ translation: [0, 0], scale: [2, 2, 2] }, [0, 0, 0], [2, 2, 2], "nodes[0].translation"],
+      [{ translation: [Infinity, 0, 0] }, [0, 0, 0], [1, 1, 1], "nodes[0].translation"],
+      [{ name: 4, translation: [5, 6, 7] }, [5, 6, 7], [1, 1, 1], "nodes[0].name"],
+    ] as const) {
+      const { nodes, findings }: IRead = read([node]);
+      const { name, transform }: IAutoMovieGltfInspection.INode = nodes[0]!;
+      assert.equal(name, null);
+      assert.deepEqual([transform.translation.x, transform.translation.y, transform.translation.z], place);
+      assert.deepEqual([transform.scale.x, transform.scale.y, transform.scale.z], scale);
+      assert.deepEqual(findings.map((finding): string => finding.path), [path]);
+    }
   });
 });

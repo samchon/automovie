@@ -1,34 +1,25 @@
 import type { IAutoMovieGltfInspection } from "../../../model/IAutoMovieGltfInspection";
 import type { IGltfStructure } from "../IGltfStructure";
-import { optionalObject } from "../properties/optionalObject";
 import type { IHumanoidSlot } from "../rig/IHumanoidSlot";
-import { admitVrmHumanoid } from "../rig/admitVrmHumanoid";
-import { vrmHumanoidBones } from "../rig/vrmHumanoidBones";
+import { readVrmHumanoid } from "../rig/readVrmHumanoid";
 import { readSkeletonMappings } from "./readSkeletonMappings";
 
 /**
  * Reads every map from joint names to nodes that the file declares.
  *
- * Node names are never read as a map. A file that declares a VRM humanoid must
- * keep that standard's own rules.
+ * Node names are never read as a map.
  */
-export function readJointMappings({
-  document,
-  nodes,
-  parentByIndex,
-}: IGltfStructure): IAutoMovieGltfInspection.IMapping[] {
+export function readJointMappings(
+  structure: IGltfStructure,
+  findings: IAutoMovieGltfInspection.IFinding[],
+): IAutoMovieGltfInspection.IMapping[] {
   const mappings: IAutoMovieGltfInspection.IMapping[] = readSkeletonMappings(
-    document,
-    nodes.length,
+    structure.document,
+    structure.nodes.length,
+    findings,
   );
-  const extensions: Record<string, unknown> = optionalObject(
-    document.extensions,
-    "extensions",
-  );
-  if (extensions.VRMC_vrm === undefined && extensions.VRM === undefined)
-    return mappings;
-  const slots: IHumanoidSlot[] = vrmHumanoidBones(document, nodes);
-  admitVrmHumanoid(slots, parentByIndex, "VRM humanoid");
+  const slots: IHumanoidSlot[] | null = readVrmHumanoid(structure, findings);
+  if (slots === null) return mappings;
   return [
     {
       vocabulary: "vrm",

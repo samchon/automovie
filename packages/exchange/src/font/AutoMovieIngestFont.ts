@@ -1,5 +1,6 @@
 import type { IAutoMovieFont } from "@automovie/interface";
 
+import { takePart } from "../internal/fault/takePart";
 import { chooseTrueTypeName } from "../internal/truetype/chooseTrueTypeName";
 import { decodeTrueTypeFont } from "../internal/truetype/decodeTrueTypeFont";
 import { readTrueTypeNames } from "../internal/truetype/readTrueTypeNames";
@@ -15,21 +16,29 @@ export namespace AutoMovieIngestFont {
   /** One name of a font with its language. */
   export type IName = IAutoMovieFont.IName;
 
+  /** A part of a font that was read otherwise than the file states it. */
+  export type IFinding = IAutoMovieFont.IFinding;
+
   /**
-   * Decodes an uncompressed TrueType sfnt font.
+   * Decodes an uncompressed TrueType sfnt font, or the first font of a collection.
    *
    * Prefers Unicode character map format 12 over 4. Returns closed quadratic
    * contours in font units. Kerning comes from the `GPOS` table, or from horizontal
    * format 0 of the `kern` table if `GPOS` states none. Skips hinting and checksum
    * verification.
    *
+   * A part that breaks the format is told in `findings` and the rest is read: a glyph
+   * whose outline cannot be read is empty and keeps its advance, a component, character
+   * or name that leads nowhere is left out, and a faulty table of kerning, names or
+   * permissions counts as absent.
+   *
    * @param bytes Complete font bytes, borrowed for the decode.
    * @param options Wanted languages of the names. A name without one of them, or without
    *   a choice, is the first of the file.
    * @returns Owned font metrics, glyphs, kerning and available names.
-   * @throws On unsupported containers or outlines, malformed required fields, a
-   *   composite glyph past the points that the font declares, or a read beyond a
-   *   declared extent.
+   * @throws On another container or outlines of another kind, a required table that is
+   *   missing or too short, 0 units per em, no horizontal metric, or no readable Unicode
+   *   character map of format 4 or 12.
    */
   export function decode(
     bytes: Uint8Array,
@@ -57,12 +66,19 @@ export namespace AutoMovieIngestFont {
   /**
    * Lists every name of a font in every language, in the order of the file.
    *
-   * @throws On unsupported containers or a read beyond a declared extent.
+   * @param findings Receives the faults of the directory and of the names, which are
+   *   left out.
+   * @throws On another container or outlines of another kind.
    */
-  export function names(bytes: Uint8Array): IName[] {
-    const tables: ITrueTypeTables = readTrueTypeTables(bytes);
+  export function names(bytes: Uint8Array, findings: IFinding[] = []): IName[] {
+    const tables: ITrueTypeTables = readTrueTypeTables(bytes, findings);
     return tables.records.has("name")
-      ? readTrueTypeNames(tables.open("name", 6))
+      ? takePart(
+          findings,
+          (): IName[] => readTrueTypeNames(tables.open("name", 6), findings),
+          [],
+          "The font was read without names.",
+        )
       : [];
   }
 }

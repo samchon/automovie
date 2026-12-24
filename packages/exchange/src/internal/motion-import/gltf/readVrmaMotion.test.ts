@@ -113,26 +113,43 @@ describe("readVrmaMotion", (): void => {
     assert.equal("lookAt" in source, false);
   });
 
-  const cases: readonly [string, (extension: Extension, bones: Bones) => void, RegExp][] = [
-    ["an unknown version", (e: Extension): void => { e.specVersion = "2.0"; }, /specVersion "2.0" is unsupported/u],
-    ["a missing required bone", (_e: Extension, b: Bones): void => { delete b.leftHand; }, /missing required humanoid bones: leftHand/u],
-    ["a node with two bones", (_e: Extension, b: Bones): void => { b.chest = b.spine!; }, /to both/u],
-    ["a bone outside its parent", (_e: Extension, b: Bones): void => { [b.leftFoot, b.rightFoot] = [b.rightFoot!, b.leftFoot!]; }, /must lie below/u],
-    ["a gaze preset", (e: Extension): void => { e.expressions = { preset: { lookUp: { node: 0 } } }; }, /which belongs to lookAt/u],
-    ["an unknown preset", (e: Extension): void => { e.expressions = { preset: { wink: { node: 0 } } }; }, /which VRM does not define/u],
-    ["a custom copy of a preset", (e: Extension): void => { e.expressions = { custom: { happy: { node: 0 } } }; }, /repeats the preset name "happy"/u],
-    ["an expression without a node", (e: Extension): void => { e.expressions = { custom: { wink: { node: 99 } } }; }, /wink.node does not resolve/u],
-    ["a gaze without a node", (e: Extension): void => { e.lookAt = { node: 99 }; }, /lookAt.node does not resolve/u],
+  const PATH: string = "extensions.VRMC_vrm_animation";
+  /** What each defect leaves of the seventeen bones and two expressions. */
+  const cases: readonly [string, (extension: Extension, bones: Bones) => void, string[], number, number][] = [
+    ["an unknown version", (e: Extension): void => { e.specVersion = "2.0"; }, ["specVersion"], 17, 2],
+    ["a missing required bone", (_e: Extension, b: Bones): void => { delete b.leftHand; }, ["humanoid"], 16, 2],
+    // The spine shares the node of the chest, so it is left out and then missing.
+    ["a node with two bones", (_e: Extension, b: Bones): void => { b.chest = b.spine!; }, ["humanoid", "humanoid"], 16, 2],
+    ["two bones outside their parents", (_e: Extension, b: Bones): void => { [b.leftFoot, b.rightFoot] = [b.rightFoot!, b.leftFoot!]; }, ["humanoid", "humanoid"], 17, 2],
+    ["a gaze preset", (e: Extension): void => { e.expressions = { preset: { lookUp: { node: 0 } } }; }, ["expressions.preset.lookUp"], 17, 0],
+    ["an unknown preset", (e: Extension): void => { e.expressions = { preset: { wink: { node: 0 } } }; }, ["expressions.preset.wink"], 17, 0],
+    ["a custom copy of a preset", (e: Extension): void => { e.expressions = { custom: { happy: { node: 0 } } }; }, ["expressions.custom.happy"], 17, 0],
+    ["an expression without a node", (e: Extension): void => { e.expressions = { custom: { wink: { node: 99 } } }; }, ["expressions.custom.wink.node"], 17, 0],
+    ["a gaze without a node", (e: Extension): void => { e.lookAt = { node: 99 }; }, ["lookAt.node"], 17, 2],
   ];
-  for (const [title, change, reason] of cases)
-    test(`refuses ${title}`, (): void => {
-      assert.throws((): unknown => AutoMovieIngestMotion.readVrma(declare(change)), reason);
+  for (const [title, change, places, bones, expressions] of cases)
+    test(`tells ${title} and reads the rest`, (): void => {
+      const source: IAutoMovieMotionImport = AutoMovieIngestMotion.readVrma(declare(change));
+      assert.deepEqual(
+        source.reading.findings.map(({ path }): string => path),
+        places.map((place: string): string => `${PATH}.${place}`),
+      );
+      assert.equal(source.takes.length, 1);
+      assert.equal(source.mapping.length, bones);
+      assert.equal(source.expressions?.length ?? 0, expressions);
     });
 
-  test("refuses a file without the extension", (): void => {
-    assert.throws(
-      (): unknown => AutoMovieIngestMotion.readVrma(encodeMotionFixture(createMotionFixture())),
-      /extensions.VRMC_vrm_animation must be an object/u,
+  test("proposes the bones by name where the extension is missing or no object", (): void => {
+    const names: Map<string, string> = new Map(
+      [...createMotionFixture().bones].map(([bone, node]): [string, string] => [bone, `node_${node}`]),
     );
+    for (const [root, places] of [[{}, [PATH]], [{ extensions: { VRMC_vrm_animation: [] } }, [PATH, PATH]]] as const) {
+      const { mapping, takes, reading }: IAutoMovieMotionImport = AutoMovieIngestMotion.readVrma(
+        encodeMotionFixture(createMotionFixture(), root),
+      );
+      assert.equal(takes.length, 1);
+      assert.deepEqual(new Map(mapping.map(({ bone, node }): [string, string] => [bone, node])), names);
+      assert.deepEqual(reading.findings.map(({ path }): string => path), places);
+    }
   });
 });

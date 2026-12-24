@@ -1,3 +1,4 @@
+import { ImportFault } from "../../fault/ImportFault";
 import { object } from "../properties/object";
 import { ACCESSOR_COMPONENTS } from "./ACCESSOR_COMPONENTS";
 import { ACCESSOR_SHAPES } from "./ACCESSOR_SHAPES";
@@ -98,8 +99,9 @@ export function readAccessor(
     for (let entry: number = 0; entry < (sparse.count as number); ++entry) {
       const element: number = index.read(places, entry * index.bytes);
       if (element <= previous || element >= count)
-        throw new Error(
-          `accessors[${accessorIndex}].sparse.indices must strictly increase below ${count}, but entry ${entry} is ${element}.`,
+        throw new ImportFault(
+          `accessors[${accessorIndex}].sparse.indices`,
+          `They must rise below ${count}, but entry ${entry} is ${element}.`,
         );
       previous = element;
       decode(stored, entry * elementBytes, element);

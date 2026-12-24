@@ -5,14 +5,16 @@ import type {
   IAutoMovieFontSegment,
 } from "@automovie/interface";
 
+import { takePart } from "../fault/takePart";
 import { formatCount } from "../text/formatCount";
-import type { ITableRecord } from "./ITableRecord";
 import type { IGlyphOutline } from "./IGlyphOutline";
 import type { ITrueTypeBytes } from "./ITrueTypeBytes";
 import type { ITrueTypeOptions } from "./ITrueTypeOptions";
 import type { ITrueTypeTables } from "./ITrueTypeTables";
 import { REQUIRED } from "./REQUIRED";
 import { chooseTrueTypeName } from "./chooseTrueTypeName";
+import { findGlyphExcess } from "./findGlyphExcess";
+import { fitTrueTypeRecords } from "./fitTrueTypeRecords";
 import { readTrueTypeCharacterMap } from "./readTrueTypeCharacterMap";
 import { readTrueTypeGlyphOutline } from "./readTrueTypeGlyphOutline";
 import { readTrueTypeInt16 } from "./readTrueTypeInt16";
@@ -23,82 +25,89 @@ import { readTrueTypeTables } from "./readTrueTypeTables";
 import { readTrueTypeUint16 } from "./readTrueTypeUint16";
 import { readTrueTypeUint32 } from "./readTrueTypeUint32";
 
-/** Decode the required TrueType tables from the supplied font bytes. */
+/**
+ * Decode a TrueType font from its bytes. Throws only where no glyph could be drawn: no
+ * TrueType outlines, a required table missing, no unit, no advance or no character.
+ */
 export function decodeTrueTypeFont(
   bytes: Uint8Array,
   options: ITrueTypeOptions = {},
 ): IAutoMovieFont {
+  const findings: IAutoMovieFont.IFinding[] = [];
   const { reader, records: tables, open: table }: ITrueTypeTables =
-    readTrueTypeTables(bytes);
+    readTrueTypeTables(bytes, findings);
   for (const name of REQUIRED)
     if (!tables.has(name))
       throw new Error(`The TrueType font is missing required table "${name}"`);
   const head: ITrueTypeBytes = table("head", 54);
-  if (readTrueTypeUint32(head, 12, "head") !== 0x5f0f3cf5)
-    throw new Error("TrueType head table magic number is not 0x5F0F3CF5");
-  const unitsPerEm: number = readTrueTypeUint16(head, 18, "head");
-  if (unitsPerEm < 16 || unitsPerEm > 16384)
+  const magic: number = readTrueTypeUint32(head, 12, "magic number");
+  if (magic !== 0x5f0f3cf5)
+    findings.push({
+      path: "head",
+      reason: `The magic number is 0x${magic.toString(16).padStart(8, "0")} and not 0x5f0f3cf5. The table was read as it stands.`,
+    });
+  const unitsPerEm: number = readTrueTypeUint16(head, 18, "units per em");
+  if (unitsPerEm === 0)
     throw new Error(
-      `TrueType units per em ${unitsPerEm} is outside the 16 to 16384 range the format allows`,
+      "The TrueType font states 0 units per em, so its outlines have no size",
     );
+  if (unitsPerEm < 16 || unitsPerEm > 16384)
+    findings.push({
+      path: "head",
+      reason: `The ${formatCount(unitsPerEm, "unit")} per em lie outside the 16 to 16384 of the format. They were used as stated.`,
+    });
   const longOffsets: boolean = readTrueTypeInt16(head, 50, "head") === 1;
 
   const hhea: ITrueTypeBytes = table("hhea", 36);
-  const ascender: number = readTrueTypeInt16(hhea, 4, "hhea");
-  const descender: number = readTrueTypeInt16(hhea, 6, "hhea");
-  const lineGap: number = readTrueTypeInt16(hhea, 8, "hhea");
-  const metrics: number = readTrueTypeUint16(hhea, 34, "hhea");
+  const stated: number = readTrueTypeUint16(hhea, 34, "count of metrics");
   const maxp: ITrueTypeBytes = table("maxp", 6);
-  const glyphCount: number = readTrueTypeUint16(maxp, 4, "maxp");
-  // Version 1.0 also declares the limits of its glyphs; version 0.5 ends at the count.
-  const limited: boolean =
-    readTrueTypeUint32(maxp, 0, "maxp") === 0x00010000 &&
-    maxp.bytes.length >= 32;
-  const maxCompositePoints: number | null = limited
-    ? readTrueTypeUint16(maxp, 10, "maxp")
-    : null;
-  const maxComponentDepth: number = limited
-    ? readTrueTypeUint16(maxp, 30, "maxp")
-    : Infinity;
-  if (metrics === 0 || metrics > glyphCount)
-    throw new Error(
-      `TrueType hhea declares ${formatCount(metrics, "horizontal metric")} for ${formatCount(glyphCount, "glyph")}`,
-    );
+  const glyphCount: number = readTrueTypeUint16(maxp, 4, "count of glyphs");
+  if (stated > glyphCount)
+    findings.push({
+      path: "hhea",
+      reason: `The table states ${formatCount(stated, "horizontal metric")} for ${formatCount(glyphCount, "glyph")}. The surplus ones were ignored.`,
+    });
 
   // Glyphs past the last full metric repeat its advance.
-  const hmtx: ITrueTypeBytes = table(
-    "hmtx",
-    metrics * 4 + (glyphCount - metrics) * 2,
-  );
+  const hmtx: ITrueTypeBytes = table("hmtx", 0);
+  const metrics: number = fitTrueTypeRecords({
+    source: hmtx,
+    at: 0,
+    size: 4,
+    count: Math.min(stated, glyphCount),
+    what: "horizontal metric",
+    findings,
+  });
+  if (metrics === 0)
+    throw new Error(
+      "The TrueType font has no horizontal metric, so no glyph has an advance",
+    );
   function advance(glyph: number): number {
     return readTrueTypeUint16(hmtx, Math.min(glyph, metrics - 1) * 4, "hmtx");
   }
 
-  // loca: one offset per glyph and one past the last, increasing within glyf.
-  const glyf: ITableRecord = tables.get("glyf")!;
-  const locaTable: ITrueTypeBytes = table(
-    "loca",
-    (glyphCount + 1) * (longOffsets ? 4 : 2),
+  // loca: one offset per glyph and one past the last. Each glyph judges its own.
+  const locaTable: ITrueTypeBytes = table("loca", 0);
+  const located: number = fitTrueTypeRecords({
+    source: locaTable,
+    at: 0,
+    size: longOffsets ? 4 : 2,
+    count: glyphCount + 1,
+    what: "glyph offset",
+    findings,
+  });
+  const loca: number[] = Array.from(
+    { length: located },
+    (_: unknown, glyph: number): number =>
+      longOffsets
+        ? readTrueTypeUint32(locaTable, glyph * 4, "loca")
+        : readTrueTypeUint16(locaTable, glyph * 2, "loca") * 2,
   );
-  const loca: number[] = [];
-  for (let glyph: number = 0; glyph <= glyphCount; ++glyph) {
-    const value: number = longOffsets
-      ? readTrueTypeUint32(locaTable, glyph * 4, "loca")
-      : readTrueTypeUint16(locaTable, glyph * 2, "loca") * 2;
-    if (value > glyf.length)
-      throw new Error(
-        `TrueType loca offset ${value} for glyph ${glyph} lies past the end of the ${glyf.length}-byte glyf table`,
-      );
-    if (glyph > 0 && value < loca[glyph - 1]!)
-      throw new Error(
-        `TrueType loca offset ${value} for glyph ${glyph} decreases from ${loca[glyph - 1]}`,
-      );
-    loca.push(value);
-  }
 
   const characters: Map<number, number> = readTrueTypeCharacterMap(
     table("cmap", 4),
     glyphCount,
+    findings,
   );
   const outlines: Map<number, IGlyphOutline> = new Map();
   const cache: Map<number, IAutoMovieFontSegment[][]> = new Map();
@@ -107,12 +116,12 @@ export function decodeTrueTypeFont(
   for (const [codePoint, glyph] of characters) {
     const contours: IAutoMovieFontSegment[][] = readTrueTypeGlyphOutline({
       reader,
-      glyf: glyf.offset,
+      glyf: tables.get("glyf")!,
       loca,
       glyph,
-      maxCompositePoints,
       outlines,
       cache,
+      findings,
     });
     glyphs.push({
       codePoint,
@@ -132,6 +141,7 @@ export function decodeTrueTypeFont(
     if (shared === undefined) codePoints.set(glyph, [codePoint]);
     else shared.push(codePoint);
   }
+  findings.push(...findGlyphExcess(maxp, outlines));
 
   // Kerning by glyph pair, expanded to every code point pair that maps to it. A font
   // that states it in both tables means the same pairs, and GPOS is the newer one.
@@ -139,14 +149,22 @@ export function decodeTrueTypeFont(
   //   that GPOS states. Then `IAutoMovieFont` holds them and no pair is spelled out.
   const kerning: IAutoMovieFontKerning[] = [];
   const pairs: ReadonlyMap<number, number> =
-    (tables.has("GPOS")
-      ? readTrueTypePairAdjustments(
+    optional(
+      "GPOS",
+      (): Map<number, number> | null =>
+        readTrueTypePairAdjustments(
           table("GPOS", 10),
           new Set(codePoints.keys()),
           options,
-        )
-      : null) ??
-    (tables.has("kern") ? readTrueTypeKerning(table("kern", 4)) : new Map());
+        ),
+      "The kerning of this table was left out.",
+    ) ??
+    optional(
+      "kern",
+      (): Map<number, number> => readTrueTypeKerning(table("kern", 4), findings),
+      "The kerning of this table was left out.",
+    ) ??
+    new Map<number, number>();
   for (const [key, value] of pairs) {
     if (value === 0) continue;
     for (const left of codePoints.get(Math.floor(key / 65536)) ?? [])
@@ -158,30 +176,25 @@ export function decodeTrueTypeFont(
       a.left - b.left || a.right - b.right,
   );
 
-  const findings: IAutoMovieFont.IFinding[] = [...outlines]
-    .filter(
-      ([, { depth }]: [number, IGlyphOutline]): boolean =>
-        depth > maxComponentDepth,
-    )
-    .map(
-      ([glyph, { depth }]: [number, IGlyphOutline]): IAutoMovieFont.IFinding => ({
-        path: `glyf[${glyph}]`,
-        reason: `The glyph nests ${formatCount(depth, "level")} of components, past the ${maxComponentDepth} that maxComponentDepth of the maxp table declares. It was read in full.`,
-      }),
-    );
-  const names: IAutoMovieFont.IName[] = tables.has("name")
-    ? readTrueTypeNames(table("name", 6))
-    : [];
+  const names: IAutoMovieFont.IName[] =
+    optional(
+      "name",
+      (): IAutoMovieFont.IName[] => readTrueTypeNames(table("name", 6), findings),
+      "The font was read without names.",
+    ) ?? [];
+  const fsType: number | null = optional(
+    "OS/2",
+    (): number => readTrueTypeUint16(table("OS/2", 10), 8, "fsType"),
+    "The font was read without embedding permission bits.",
+  );
   return {
     unitsPerEm,
-    ascender,
-    descender,
-    lineGap,
+    ascender: readTrueTypeInt16(hhea, 4, "hhea"),
+    descender: readTrueTypeInt16(hhea, 6, "hhea"),
+    lineGap: readTrueTypeInt16(hhea, 8, "hhea"),
     glyphs,
     kerning,
-    fsType: tables.has("OS/2")
-      ? readTrueTypeUint16(table("OS/2", 10), 8, "OS/2")
-      : null,
+    fsType,
     names: {
       family: chooseTrueTypeName(names, 1, options.languages),
       licenseDescription: chooseTrueTypeName(names, 13, options.languages),
@@ -190,4 +203,15 @@ export function decodeTrueTypeFont(
     },
     ...(findings.length === 0 ? {} : { findings }),
   };
+
+  /** What an optional table states, or null if it is absent or cannot be read. */
+  function optional<Value>(
+    name: string,
+    read: () => Value,
+    consequence: string,
+  ): Value | null {
+    return tables.has(name)
+      ? takePart(findings, read, null, consequence)
+      : null;
+  }
 }

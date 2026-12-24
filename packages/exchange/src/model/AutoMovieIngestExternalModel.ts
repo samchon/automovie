@@ -13,7 +13,7 @@ import { adoptExternalModelMotion } from "../internal/gltf/rig/adoptExternalMode
 import { humanoidBoneOfName } from "../internal/gltf/rig/humanoidBoneOfName";
 import { resolveJointName } from "../internal/joint-names/resolveJointName";
 
-/** Admits external glTF, GLB and VRM bytes and validates authored motion use. */
+/** Reads external glTF, GLB and VRM bytes and validates authored motion use. */
 export namespace AutoMovieIngestExternalModel {
   /**
    * Matches loaded node names when the source has no inspected joint indices.
@@ -55,16 +55,16 @@ export namespace AutoMovieIngestExternalModel {
   }
 
   /**
-   * Checks resident model bytes against a caller-selected ingest profile.
+   * Reads resident model bytes for the use that a caller-selected profile names.
    *
    * The bytes tell glTF JSON from GLB, whatever the path ends in. Supply a resolver
-   * when external buffers or images are referenced. This validates the structure and
-   * byte ranges consumed by the selected profile. A host still owns full material,
-   * texture and image decoding.
+   * when external buffers or images are referenced. A part that breaks the format is
+   * mended or left out. The findings name it, and whatever the file lacks for the use. A
+   * host still owns full material, texture and image decoding.
    *
    * @param props Inspection options and resident bytes.
    * @returns Detached structural, resource and applicable motion facts.
-   * @throws On the first unsupported container, profile or malformed field.
+   * @throws On an unknown profile or bytes that are no glTF 2.0 container.
    */
   export function inspectBytes(
     props: IAutoMovieExternalModelInspection.IProps,

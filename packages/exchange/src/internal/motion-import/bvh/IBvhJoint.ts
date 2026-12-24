@@ -1,6 +1,5 @@
 import type {
   IAutoMovieExternalMotionNodeInspection,
-  IAutoMovieTrack,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -13,10 +12,9 @@ export interface IBvhJoint {
   /** Declared `OFFSET` in the file's own units and axes. */
   offset: IAutoMovieVector3;
 
-  /** Channels in the order each motion row lists them. */
-  channels: IBvhChannel[];
-
-  translationTrack?: IAutoMovieTrack;
-  rotationTrack?: IAutoMovieTrack;
-  scaleTrack?: IAutoMovieTrack;
+  /**
+   * Channels in the order each motion row lists them, `null` for one that names no
+   * known motion but still takes its column.
+   */
+  channels: (IBvhChannel | null)[];
 }

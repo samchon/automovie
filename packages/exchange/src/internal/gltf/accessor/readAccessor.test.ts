@@ -73,8 +73,8 @@ describe("readAccessor", (): void => {
     };
     assert.deepEqual(read(bytes, { componentType: 5126, count: 2, type: "VEC2" }), [0, 0, 0, 0]);
     assert.deepEqual(read(bytes, accessor, views), [0, 5, 0, 7]);
-    assert.throws((): unknown => read(bytes, { ...accessor, count: 3 }, views), /strictly increase below 3, but entry 1 is 3/u);
+    assert.throws((): unknown => read(bytes, { ...accessor, count: 3 }, views), /rise below 3, but entry 1 is 3/u);
     bytes.set([1, 1]);
-    assert.throws((): unknown => read(bytes, accessor, views), /strictly increase below 4, but entry 1 is 1/u);
+    assert.throws((): unknown => read(bytes, accessor, views), /rise below 4, but entry 1 is 1/u);
   });
 });

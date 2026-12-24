@@ -1,6 +1,5 @@
 import type {
   IAutoMovieClip,
-  IAutoMovieIngestResult,
   IAutoMovieNode,
   IAutoMovieTrack,
 } from "@automovie/interface";
@@ -15,25 +14,43 @@ import type {
   Skin,
 } from "@gltf-transform/core";
 
+import type { AutoMovieIngestDocument } from "../../document/AutoMovieIngestDocument";
+import type { IAutoMovieGltfInspection } from "../../model/IAutoMovieGltfInspection";
+import { takePart } from "../fault/takePart";
 import { readGltfClipDuration } from "../gltf/animation/readGltfClipDuration";
+import { indexGltfParents } from "./indexGltfParents";
 import { indexIds } from "./indexIds";
 import { kindOf } from "./kindOf";
 import { readGltfNodeTransform } from "./readGltfNodeTransform";
 import { toTrack } from "./toTrack";
 
-/** Convert a parsed glTF document into SDK nodes and animation tracks. */
-export function ingestGltfDocument(doc: Document): IAutoMovieIngestResult {
+/**
+ * Convert a parsed glTF document into SDK nodes and animation tracks.
+ *
+ * A loop of nodes is opened at one of them, and a channel that breaks the format is
+ * left out. Findings name both.
+ */
+export function ingestGltfDocument(
+  doc: Document,
+): AutoMovieIngestDocument.IResult {
   const root: Root = doc.getRoot();
   const gltfNodes: Node[] = root.listNodes();
+  const findings: IAutoMovieGltfInspection.IFinding[] = [];
 
   const idByNode: Map<Node, string> = new Map<Node, string>();
   gltfNodes.forEach((node: Node, i: number): void => {
     idByNode.set(node, `node_${i}`);
   });
 
-  const parentByNode: Map<Node, Node> = new Map<Node, Node>();
-  for (const node of gltfNodes)
-    for (const child of node.listChildren()) parentByNode.set(child, node);
+  const parentByNode: Map<Node, Node> = indexGltfParents(
+    gltfNodes,
+    (node: Node): void => {
+      findings.push({
+        path: `nodes[${gltfNodes.indexOf(node)}]`,
+        reason: "The node lies below itself. It was read as a root.",
+      });
+    },
+  );
 
   const jointSet: Set<Node> = new Set<Node>();
   for (const skin of root.listSkins())
@@ -68,9 +85,20 @@ export function ingestGltfDocument(doc: Document): IAutoMovieIngestResult {
     .map((anim: Animation, i: number): IAutoMovieClip => {
       const tracks: IAutoMovieTrack[] = anim
         .listChannels()
-        .map(
-          (channel: AnimationChannel): IAutoMovieTrack =>
-            toTrack(channel, idByNode),
+        .flatMap((channel: AnimationChannel, place: number): IAutoMovieTrack[] =>
+          takePart(
+            findings,
+            (): IAutoMovieTrack[] => [
+              toTrack(
+                channel,
+                idByNode,
+                `animations[${i}].channels[${place}]`,
+                findings,
+              ),
+            ],
+            [],
+            "The channel was left out.",
+          ),
         );
       return {
         id: `clip_${i}`,
@@ -81,5 +109,5 @@ export function ingestGltfDocument(doc: Document): IAutoMovieIngestResult {
       };
     });
 
-  return { nodes, clips };
+  return { nodes, clips, ...(findings.length === 0 ? {} : { findings }) };
 }

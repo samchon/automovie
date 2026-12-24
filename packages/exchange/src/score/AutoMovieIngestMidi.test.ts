@@ -184,19 +184,92 @@ describe("AutoMovieIngestMidi", (): void => {
     assert.deepEqual(chosen.unsupported, []);
   });
 
-  test("refuses what music21 guesses at, and malformed files", (): void => {
+  /** One note of a key over 96 ticks. */
+  const one = (key: number): number[] => [0x00, 0x90, key, 64, 0x60, 0x80, key, 0];
+
+  test("keeps a track up to the event that cannot be read and tells it", (): void => {
+    const cases: readonly (readonly number[])[] = [
+      // Running status after a text event, which cancels it.
+      [0x00, 0xff, 0x01, 0x00, 0x00, 62, 64],
+      // A delta time of five bytes.
+      [0x80, 0x80, 0x80, 0x80, 0x00, 0x90, 62, 64],
+      // A message, a tempo and a system exclusive event that are cut off.
+      [0x00, 0x90, 62],
+      [0x00, 0xff, 0x51, 0x03, 0x07],
+      [0x00, 0xf0, 0x05, 0x01],
+      // A message of the wire and a data byte above 0x7f.
+      [0x00, 0xf8],
+      [0x00, 0x90, 62, 0x80],
+      // A tempo of zero, which is ignored alone.
+      [0x00, ...tempo(0), ...END],
+    ];
+    for (const events of cases) {
+      const score: AutoMovieIngestMidi.IKeyedScore = AutoMovieIngestMidi.read(file(0, 96, [...one(60), ...events]));
+      assert.deepEqual(score.notes.map(({ pitch, onset, duration }) => [pitch, onset, duration]), [[60, 0, 96]]);
+      assert.deepEqual(score.findings!.map(({ path }): string => path), ["track[0]"]);
+    }
+  });
+
+  test("reads every other track of a file with a broken one", (): void => {
+    const score: AutoMovieIngestMidi.IKeyedScore = AutoMovieIngestMidi.read(
+      file(1, 96, [0x00, 60, 64], [...one(62), ...END]),
+    );
+    assert.deepEqual(score.notes.map(({ track, pitch }) => [track, pitch]), [[1, 62]]);
+    assert.deepEqual(score.findings!.map(({ path }): string => path), ["track[0]"]);
+  });
+
+  test("goes on past a wrong header and a file that is cut off", (): void => {
+    const plain: Uint8Array = file(1, 96, [...one(60), ...END]);
+    const notes: unknown = AutoMovieIngestMidi.read(plain).notes;
+    // Format 3 is read as 1.
+    const strange: AutoMovieIngestMidi.IKeyedScore = AutoMovieIngestMidi.read(file(3, 96, [...one(60), ...END]));
+    assert.deepEqual([strange.notes, strange.findings!.map(({ path }): string => path)], [notes, ["MThd"]]);
+    // Two tracks are stated and one is there.
+    const fewer: Uint8Array = plain.slice();
+    fewer[11] = 2;
+    const short: AutoMovieIngestMidi.IKeyedScore = AutoMovieIngestMidi.read(fewer);
+    assert.deepEqual([short.notes, short.findings!.map(({ path }): string => path)], [notes, ["MThd"]]);
+    // Without its end event the track still holds the note.
+    const cut: AutoMovieIngestMidi.IKeyedScore = AutoMovieIngestMidi.read(plain.subarray(0, -4));
+    assert.deepEqual([cut.notes, cut.findings!.map(({ path }): string => path)], [notes, ["track[0]"]]);
+    // A header alone is an empty piece.
+    const empty: AutoMovieIngestMidi.IKeyedScore = AutoMovieIngestMidi.read(plain.subarray(0, 14));
+    assert.deepEqual([empty.notes, empty.findings!.map(({ path }): string => path)], [[], ["MThd"]]);
+  });
+
+  test("reads the first piece of format 2 and a time code on quarter notes of one second", (): void => {
+    const pieces: AutoMovieIngestMidi.IKeyedScore = AutoMovieIngestMidi.read(
+      file(2, 96, [...one(60), ...END], [...one(62), ...END]),
+    );
+    assert.deepEqual(pieces.notes.map(({ pitch }) => pitch), [60]);
+    assert.deepEqual(pieces.findings!.map(({ path }): string => path), ["MThd"]);
+    // 25 frames of 40 ticks make 1,000 ticks a second.
+    const coded: AutoMovieIngestMidi.IKeyedScore = AutoMovieIngestMidi.read(file(0, 0xe728, [...one(60), ...END]));
+    assert.equal(coded.division, 1000);
+    assert.deepEqual(coded.notes[0]!.seconds, { start: 0, end: 0.096 });
+    assert.deepEqual(coded.findings!.map(({ path }): string => path), ["clock"]);
+    // A code of 32 frames does not exist and counts as that many a second.
+    const [strange]: AutoMovieIngestMidi.IScore[] = AutoMovieIngestMidi.decode(file(0, 0xe028, [...one(60), ...END]));
+    assert.deepEqual(strange!.clock, { type: "second", numerator: 1280, denominator: 1 });
+    assert.deepEqual(strange!.findings!.map(({ path }): string => path), ["MThd"]);
+  });
+
+  test("beats a meter simply where compound beats cannot fill it", (): void => {
+    const [score]: AutoMovieIngestMidi.IScore[] = AutoMovieIngestMidi.decode(
+      file(0, 96, [0x00, ...tempo(500_000), 0x00, 0xff, 0x58, 0x04, 1, 2, 24, 8, ...one(60), ...END]),
+      { grouping: (): "compound" => "compound" },
+    );
+    assert.deepEqual(score!.beats.map(({ tick }) => tick), [0]);
+    assert.deepEqual(score!.findings!.map(({ path }): string => path), ["grouping"]);
+  });
+
+  test("refuses a file without a header or a tick", (): void => {
     const cases: readonly [Uint8Array, RegExp][] = [
-      [file(3, 96, END), /format 3/],
-      [file(2, 96, END, END), /2 pieces/],
-      [file(0, 0xe728, END), /SMPTE/],
+      [file(0, 0, END), /at least one tick/],
       [file(0, 0xe700, END), /at least one tick/],
-      [file(0, 0xe028, END), /32 frames/],
-      [file(0, 96, [0x00, 60, 64, ...END]), /running status/],
-      [file(0, 96, [0x00, ...tempo(0), ...END]), /tempo of zero/],
-      [file(0, 96, [0x80, 0x80, 0x80, 0x80, 0x00, 0x90, 60, 64]), /four bytes/],
-      [file(0, 96, [0x00, 0x90, 60]), /ends inside a channel message/],
-      [file(0, 96, [0x00, 0xff, 0x51, 0x03, 0x07]), /ends inside a meta event/],
-      [Uint8Array.from([0x4d, 0x54, 0x72, 0x6b]), /ends inside the MThd chunk header|Expected a MThd/],
+      [Uint8Array.from([0x4d, 0x54, 0x72, 0x6b]), /Expected a MThd/],
+      [file(0, 96, END).subarray(14), /Expected a MThd/],
+      [file(0, 96, END).subarray(0, 12), /at least 6 bytes/],
     ];
     for (const [bytes, reason] of cases) assert.throws(() => AutoMovieIngestMidi.read(bytes), reason);
   });

@@ -40,7 +40,7 @@ test("admits a line that an actor spoke and carries its origin unread", (): void
   assert.equal(admit({ origin: undefined }).origin, null);
 });
 
-test("refuses a record of another line, sound, length or order of phonemes", (): void => {
+test("tells a record of another line, sound or length and returns the sound", (): void => {
   const cases: readonly [string, object][] = [
     ["line", { line: "goodbye" }],
     ["text", { text: "Hello" }],
@@ -48,13 +48,36 @@ test("refuses a record of another line, sound, length or order of phonemes", ():
     ["sourceSampleRate", { sourceSampleRate: 48_000 }],
     ["sourceSamples", { sourceSamples: 3 }],
     ["origin", { origin: "tape" }],
-    ["phonemeChunks[0]", { phonemeChunks: [{ phonemes: "h", startSample: 0, endSample: 5 }] }],
     ["phonemeChunks[0]", { phonemeChunks: [null] }],
+    ["phonemeChunks", { phonemeChunks: "h" }],
   ];
-  for (const [field, change] of cases)
-    assert.throws(
-      (): unknown => admit(change),
-      (error: unknown): boolean => error instanceof Error && error.message.includes("[" + field + "]"),
-      field,
+  for (const [field, change] of cases) {
+    const { receipt, sound, findings, phonemeChunks, origin }: AutoMovieIngestAudio.IRecording = admit(change);
+    assert.deepEqual(findings!.map(({ path }): string => path), [field]);
+    assert.deepEqual(sound.channels, [Float32Array.of(0, 0.5, -0.5, 0.25)]);
+    assert.deepEqual(
+      [receipt.sourceSampleRate, receipt.sourceSamples, receipt.soundDigest],
+      [RECORD.sourceSampleRate, RECORD.sourceSamples, RECORD.soundDigest],
     );
+    assert.equal(phonemeChunks?.length ?? 0, 0);
+    assert.deepEqual(origin, field === "origin" ? null : RECORD.origin);
+  }
+  assert.equal(admit().findings, undefined);
+});
+
+test("cuts phonemes to the free part of the sound", (): void => {
+  const { phonemeChunks, findings }: AutoMovieIngestAudio.IRecording = admit({
+    phonemeChunks: [
+      { phonemes: "h", startSample: 0, endSample: 2 },
+      { phonemes: "e", startSample: 1, endSample: 3 },
+      { phonemes: "l", startSample: 2, endSample: 3 },
+      { phonemes: "o", startSample: 3, endSample: 9 },
+    ],
+  });
+  assert.deepEqual(phonemeChunks, [
+    { phonemes: "h", startSample: 0, endSample: 2 },
+    { phonemes: "e", startSample: 2, endSample: 3 },
+    { phonemes: "o", startSample: 3, endSample: 4 },
+  ]);
+  assert.deepEqual(findings!.map(({ path }): string => path), ["phonemeChunks[1]", "phonemeChunks[2]", "phonemeChunks[3]"]);
 });

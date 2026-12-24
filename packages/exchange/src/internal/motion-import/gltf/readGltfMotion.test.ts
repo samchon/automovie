@@ -26,11 +26,12 @@ describe("readGltfMotion", (): void => {
     assert.equal(readGltfMotion(bytes, {}).takes.length, 1);
   });
 
-  test("refuses a file without an animation", (): void => {
-    assert.throws(
-      (): unknown => readGltfMotion(new TextEncoder().encode('{"asset":{"version":"2.0"}}'), {}),
-      /needs at least one animation/u,
+  test("gives the nodes of a file without an animation", (): void => {
+    const { nodes, takes, reading } = readGltfMotion(
+      new TextEncoder().encode('{"asset":{"version":"2.0"},"nodes":[{"name":"a"}]}'), {},
     );
+    assert.deepEqual([nodes.map(({ name }): string | null => name), takes], [["a"], []]);
+    assert.deepEqual(reading.findings.map(({ path }): string => path), ["animations"]);
   });
 
   test("reports a rotation that it brought to unit length and none for a clean file", (): void => {

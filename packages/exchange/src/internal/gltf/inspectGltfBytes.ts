@@ -17,17 +17,19 @@ import { readGltfSkins } from "./skin/readGltfSkins";
 /**
  * Reads every part a glTF or GLB file has, each by the rules of the format.
  *
- * A VRM 0.x model is turned to the facing of glTF.
+ * A part that breaks them is mended or left out, with a finding. A VRM 0.x model is
+ * turned to the facing of glTF.
  */
 export function inspectGltfBytes(
   bytes: Uint8Array,
   resolveResource?: AutoMovieExternalModelResourceResolver,
 ): IAutoMovieGltfInspection {
+  const findings: IAutoMovieGltfInspection.IFinding[] = [];
   const structure: IGltfStructure = readGltfStructure(
-    readGltfContainer(bytes),
+    readGltfContainer(bytes, findings),
+    findings,
     resolveResource,
   );
-  const findings: IAutoMovieGltfInspection.IFinding[] = [];
   const declared: IAutoMovieGltfInspection.INode[] = readGltfNodes(
     structure.nodes,
     structure.parentByIndex,
@@ -37,8 +39,10 @@ export function inspectGltfBytes(
     structure,
     findings,
   );
-  const mappings: IAutoMovieGltfInspection.IMapping[] =
-    readJointMappings(structure);
+  const mappings: IAutoMovieGltfInspection.IMapping[] = readJointMappings(
+    structure,
+    findings,
+  );
   const played: IAutoMovieClip[] = readGltfTakes(structure, findings);
   const { nodes, takes }: ITurnedModel = turnVrm0Model(
     structure.document,

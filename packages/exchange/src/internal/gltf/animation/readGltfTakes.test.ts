@@ -170,42 +170,67 @@ describe("readGltfTakes", (): void => {
     assert.deepEqual(findings.map(({ path }): string => path), ["animations[0].channels[0].target", "animations[0].channels[1].target"]);
   });
 
-  const refusals: readonly [string, (fixture: ITakeFixture) => void, RegExp][] = [
-    ["no sampler", ({ animation }): void => { animation.samplers.length = 0; }, /needs at least one sampler and channel/u],
-    ["no channel", ({ animation }): void => { animation.channels.length = 0; }, /needs at least one sampler and channel/u],
-    ["an unknown sampler", ({ animation }): void => { animation.channels[0]!.sampler = 99; }, /channels\[0\]\.sampler/u],
-    ["an unknown node", ({ animation }): void => { animation.channels[0]!.target.node = 99; }, /channels\[0\]\.target\.node/u],
-    ["an unknown property", ({ animation }): void => { animation.channels[0]!.target.path = "color"; }, /target\.path must be translation, rotation, scale, or weights/u],
-    ["a repeated target", ({ animation }): void => { animation.channels.push(animation.channels[0]!); }, /duplicates the rotation channel/u],
-    ["a moved matrix", ({ structure }): void => { structure.nodes[0] = { matrix: [] }; }, /moves nodes\[0\], which declares a matrix/u],
-    ["an unknown clock", ({ animation }): void => { animation.samplers[0]!.input = 99; }, /samplers\[0\]\.input/u],
-    ["an unknown output", ({ animation }): void => { animation.samplers[0]!.output = 99; }, /samplers\[0\]\.output/u],
-    ["an unknown interpolation", ({ animation }): void => { animation.samplers[0]!.interpolation = "SPLINE"; }, /interpolation must be LINEAR, STEP, or CUBICSPLINE/u],
-    ["an integer clock", ({ accessors }): void => { accessors[0]!.componentType = 5123; }, /input must be a float SCALAR accessor/u],
-    ["a clock of zeros alone", ({ accessors }): void => { accessors[0] = { type: "SCALAR", componentType: 5126, count: 2 ** 40 }; }, /strictly increasing/u],
-    ["a negative first key", ({ payload }): void => { payload.setFloat32(0, -1, true); }, /non-negative and strictly increasing/u],
-    ["a repeated key", ({ payload }): void => { payload.setFloat32(4, 0, true); }, /non-negative and strictly increasing/u],
-    ["another output shape", ({ accessors }): void => { accessors[1]!.type = "VEC3"; }, /output must be a float or normalized 8-bit or 16-bit VEC4 accessor/u],
-    ["integers that are not normalized", ({ accessors }): void => { accessors[1]!.componentType = 5122; }, /output must be a float or normalized/u],
-    ["integer positions", ({ accessors }): void => { accessors[2] = { ...accessors[2], componentType: 5122, normalized: true }; }, /output must be a float VEC3 accessor/u],
-    ["a missing cubic value", ({ accessors }): void => { accessors[1]!.count = 5; }, /holds 5 elements, but 2 rotation keys need 6/u],
+  test("keeps the rotation before a key that names none and says so once", (): void => {
+    const { structure, payload }: ITakeFixture = fixture();
+    // The value of the first cubic key, which is the fourth number of the second element.
+    payload.setFloat32(8 + 7 * 4, 0, true);
+    const findings: IAutoMovieGltfInspection.IFinding[] = [];
+    assert.deepEqual(readGltfTakes(structure, findings)[0]!.tracks[0]!.values, CUBIC);
+    assert.deepEqual(findings.map(({ path }): string => path), ["animations[0].samplers[0].output key 0"]);
+    const later = single({ type: "VEC4", componentType: 5126, values: [0, 1, 0, 0, 0, 0, 0, 0] }, "rotation");
+    assert.deepEqual(later.track.values, [0, 1, 0, 0, 0, 1, 0, 0]);
+    assert.deepEqual(later.findings.map(({ path }): string => path), ["animations[0].samplers[0].output key 1"]);
+  });
+
+  test("reads a clip whose name is no string without one", (): void => {
+    const { structure, animation }: ITakeFixture = fixture();
+    structure.animations = [{ ...animation, name: 42 }];
+    const findings: IAutoMovieGltfInspection.IFinding[] = [];
+    const [take]: IAutoMovieClip[] = readGltfTakes(structure, findings);
+    assert.deepEqual([take!.name, take!.tracks.length], [null, 3]);
+    assert.deepEqual(findings.map(({ path }): string => path), ["animations[0].name"]);
+  });
+
+  /** Each fault with its finding and the number of tracks that are still read. */
+  const faults: readonly [string, (fixture: ITakeFixture) => void, RegExp, number][] = [
+    ["no sampler", ({ animation }): void => { animation.samplers.length = 0; }, /channels\[0\]\.sampler: The index 0/u, 0],
+    ["no channel", ({ animation }): void => { animation.channels.length = 0; }, /channels: The list is empty/u, 0],
+    ["an unknown sampler", ({ animation }): void => { animation.channels[0]!.sampler = 99; }, /channels\[0\]\.sampler/u, 2],
+    ["an unknown node", ({ animation }): void => { animation.channels[0]!.target.node = 99; }, /channels\[0\]\.target\.node/u, 2],
+    ["an unknown property", ({ animation }): void => { animation.channels[0]!.target.path = "color"; }, /target\.path: "color" is not translation/u, 2],
+    ["a repeated target", ({ animation }): void => { animation.channels.push(animation.channels[0]!); }, /channels\[3\]: An earlier channel already moves the rotation/u, 3],
+    ["a moved matrix", ({ structure }): void => { structure.nodes[0] = { matrix: [] }; }, /channels\[0\]: nodes\[0\] declares a matrix/u, 3],
+    ["an unknown clock", ({ animation }): void => { animation.samplers[0]!.input = 99; }, /samplers\[0\]\.input/u, 2],
+    ["an unknown output", ({ animation }): void => { animation.samplers[0]!.output = 99; }, /samplers\[0\]\.output/u, 2],
+    ["an unknown interpolation", ({ animation }): void => { animation.samplers[2]!.interpolation = "SPLINE"; }, /samplers\[2\]\.interpolation: "SPLINE"/u, 3],
+    ["an integer clock", ({ accessors }): void => { accessors[0]!.componentType = 5123; }, /input: Key times must be a float SCALAR accessor/u, 0],
+    ["a clock of zeros alone", ({ accessors }): void => { accessors[0] = { type: "SCALAR", componentType: 5126, count: 2 ** 40 }; }, /each later than the one before/u, 0],
+    ["a negative first key", ({ payload }): void => { payload.setFloat32(0, -1, true); }, /each later than the one before/u, 0],
+    ["a repeated key", ({ payload }): void => { payload.setFloat32(4, 0, true); }, /each later than the one before/u, 0],
+    ["a key at no time", ({ payload }): void => { payload.setFloat32(4, NaN, true); }, /each later than the one before/u, 0],
+    ["another output shape", ({ accessors }): void => { accessors[1]!.type = "VEC3"; }, /output must be a float or normalized 8-bit or 16-bit VEC4 accessor/u, 2],
+    ["integers that are not normalized", ({ accessors }): void => { accessors[1]!.componentType = 5122; }, /output must be a float or normalized/u, 2],
+    ["integer positions", ({ accessors }): void => { accessors[2] = { ...accessors[2], componentType: 5122, normalized: true }; }, /output must be a float VEC3 accessor/u, 2],
+    // The positions follow two times of 4 bytes and six cubic elements of 16.
+    ["a value that is no number", ({ payload }): void => { payload.setFloat32(8 + 96, NaN, true); }, /samplers\[1\]\.output: It holds a value that is no finite number/u, 2],
+    ["a missing cubic value", ({ accessors }): void => { accessors[1]!.count = 5; }, /holds 5 elements, but 2 rotation keys need 6/u, 2],
     ["weights that fill no whole number of keys", ({ animation, accessors }): void => {
       animation.channels[0]!.target.path = "weights";
       animation.samplers[0]!.interpolation = "STEP";
       accessors[1] = { ...accessors[1], type: "SCALAR", count: 3 };
-    }, /holds 3 elements, but 2 weights keys need a stored multiple of 2/u],
+    }, /holds 3 elements, but 2 weights keys need a stored multiple of 2/u, 2],
     ["weights that miss a morph target", ({ animation, accessors }): void => {
       animation.channels[0]!.target = { node: 1, path: "weights" };
       animation.samplers[0]!.interpolation = "STEP";
       accessors[1] = { ...accessors[1], type: "SCALAR", count: 2 };
-    }, /holds 2 elements, but 2 weights keys need 4/u],
-    ["a zero rotation key", ({ payload }): void => { payload.setFloat32(8 + 7 * 4, 0, true); }, /output key 0 has the length 0/u],
-    ["a name that is no string", ({ structure, animation }): void => { structure.animations = [{ ...animation, name: 42 }]; }, /animations\[0\]\.name must be a string/u],
+    }, /holds 2 elements, but 2 weights keys need 4/u, 2],
   ];
-  for (const [title, edit, reason] of refusals)
-    test(`refuses ${title}`, (): void => {
+  for (const [title, edit, reason, tracks] of faults)
+    test(`names ${title} and keeps the other tracks`, (): void => {
       const made: ITakeFixture = fixture();
       edit(made);
-      assert.throws((): unknown => readGltfTakes(made.structure, []), reason);
+      const findings: IAutoMovieGltfInspection.IFinding[] = [];
+      assert.equal(readGltfTakes(made.structure, findings)[0]!.tracks.length, tracks);
+      assert.match(`${findings[0]!.path}: ${findings[0]!.reason}`, reason);
     });
 });

@@ -3,9 +3,7 @@
  * view.
  */
 export interface IParsedContainer {
-  /**
-   * Strictly parsed JSON document awaiting structural/profile admission.
-   */
+  /** Parsed JSON document, whose structure nobody has checked yet. */
   json: unknown;
 
   /**
@@ -13,9 +11,6 @@ export interface IParsedContainer {
    */
   format: "gltf" | "glb";
 
-  /**
-   * Read-only view of the optional validated GLB BIN chunk, or null for absent
-   * binary payload.
-   */
+  /** Read-only view of the GLB binary chunk, or null without one. */
   bin: Uint8Array | null;
 }

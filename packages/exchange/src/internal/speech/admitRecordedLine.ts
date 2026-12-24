@@ -5,42 +5,24 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieIngestAudio } from "../../audio/AutoMovieIngestAudio";
-import { formatCount } from "../text/formatCount";
+import type { IAutoMovieGltfInspection } from "../../model/IAutoMovieGltfInspection";
 import { decodeWaveSound } from "../wave/decodeWaveSound";
-import { checkLinePhonemes } from "./checkLinePhonemes";
-import { checkLineRecord } from "./checkLineRecord";
+import type { ILineSource } from "./ILineSource";
 import { parseReceiptJson } from "./parseReceiptJson";
+import { readLinePhonemes } from "./readLinePhonemes";
+import { readLineRecord } from "./readLineRecord";
 
 /**
- * Check that a sound file holds the recording of a line, whether a person or a
- * program spoke it. The digest is of the file's bytes, so the file may have any
- * format that the WAVE reader takes. The origin is carried and never read.
+ * Read the recording of a line, whether a person or a program spoke it, and hold its
+ * receipt to the line and the sound. The digest is of the file's bytes, so the file may
+ * have any format that the WAVE reader takes. The origin is carried and never read.
+ *
+ * The sound is returned whatever the receipt says, and the receipt with the measured
+ * numbers and digest. Findings name each mismatch.
  */
 export function admitRecordedLine(
   props: AutoMovieIngestAudio.IRecordingProps,
 ): AutoMovieIngestAudio.IRecording {
-  function fail(field: string, message: string): never {
-    throw new Error(
-      `Recording "${props.receiptPath}" [${field}] ${message}`,
-    );
-  }
-  const record: Record<string, unknown> = parseReceiptJson(props.receipt, fail);
-  checkLineRecord(record, props.line, fail);
-  const digest: string = AutoMovieGeometryPicture.digestAutoMovieBytes(
-    props.sound,
-  );
-  if (record.soundDigest !== digest)
-    fail(
-      "soundDigest",
-      `records ${JSON.stringify(record.soundDigest)}, but "${props.soundPath}" digests to ${digest}.`,
-    );
-  const origin: unknown = record.origin ?? null;
-  if (
-    origin !== null &&
-    (typeof origin !== "object" ||
-      typeof (origin as Record<string, unknown>).kind !== "string")
-  )
-    fail("origin", "must be { kind, data } with a string kind.");
   const sound: AutoMovieIngestAudio.ISound = decodeWaveSound({
     path: props.soundPath,
     bytes: props.sound,
@@ -48,26 +30,40 @@ export function admitRecordedLine(
     matrix: props.matrix,
     maxBytes: props.maxBytes,
   });
-  if (sound.format.sampleRate !== record.sourceSampleRate)
-    fail(
-      "sourceSampleRate",
-      `records ${record.sourceSampleRate} Hz, but "${props.soundPath}" has ${sound.format.sampleRate} Hz.`,
-    );
-  if (sound.frames !== record.sourceSamples)
-    fail(
-      "sourceSamples",
-      `records ${formatCount(record.sourceSamples, "sample")}, but "${props.soundPath}" holds ${sound.frames}.`,
-    );
+  const findings: IAutoMovieGltfInspection.IFinding[] = [];
+  const record: Record<string, unknown> | null = parseReceiptJson(
+    props.receipt,
+    findings,
+  );
+  const source: ILineSource = {
+    record: record ?? {},
+    line: props.line,
+    sampleRate: sound.format.sampleRate,
+    frames: sound.frames,
+    digest: AutoMovieGeometryPicture.digestAutoMovieBytes(props.sound),
+    // One finding stands for every field of a receipt that cannot be parsed.
+    findings: record === null ? [] : findings,
+  };
+  const spoken: ReturnType<typeof readLineRecord> = readLineRecord(
+    source,
+    "soundDigest",
+  );
   const phonemeChunks: IAutoMovieProductionPhonemeChunk[] | undefined =
-    checkLinePhonemes(record.phonemeChunks, record.sourceSamples, fail);
+    readLinePhonemes(source.record.phonemeChunks, sound.frames, source.findings);
+  const stated: unknown = source.record.origin ?? null;
+  const known: boolean =
+    typeof stated === "object" &&
+    typeof (stated as Record<string, unknown> | null)?.kind === "string";
+  if (stated !== null && !known)
+    findings.push({
+      path: "origin",
+      reason: "It must be { kind, data } with a string kind and was ignored.",
+    });
   const receipt: IAutoMovieProductionLineReceipt = {
-    line: record.line,
-    text: record.text,
-    sourceSampleRate: record.sourceSampleRate,
-    sourceSamples: record.sourceSamples,
-    soundDigest: digest,
+    ...spoken,
+    soundDigest: source.digest,
     ...(phonemeChunks === undefined ? {} : { phonemeChunks }),
-    origin: origin as IAutoMovieProductionLineReceipt.IOrigin | null,
+    origin: known ? (stated as IAutoMovieProductionLineReceipt.IOrigin) : null,
   };
   return {
     receipt,
@@ -76,5 +72,6 @@ export function admitRecordedLine(
     phonemeChunks: receipt.phonemeChunks ?? null,
     origin: receipt.origin ?? null,
     sound,
+    ...(findings.length === 0 ? {} : { findings }),
   };
 }

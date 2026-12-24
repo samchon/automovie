@@ -1,50 +1,43 @@
-import type { AutoMovieVector2Tuple } from "@automovie/interface";
+import type { AutoMovieVector2Tuple, IAutoMovieFont } from "@automovie/interface";
 
+import { formatCount } from "../text/formatCount";
 import type { IGlyphComponent } from "./IGlyphComponent";
 import type { IGlyphOutline } from "./IGlyphOutline";
 import type { IOutlinePoint } from "./IOutlinePoint";
-import { MAX_GLYPH_POINTS } from "./MAX_GLYPH_POINTS";
 
 /**
  * Append a component to the outline of a composite glyph.
  *
  * Joined point numbers address the points of the outlines alone. The four metric points
  * that the format numbers after them belong to hinting, so a component that names one is
- * refused.
- *
- * @param maximum Most points that the font declares for a composite glyph.
+ * placed without an offset, as one that names no point at all.
  */
 export function place(
   glyph: number,
   outline: IGlyphOutline,
   component: IGlyphComponent,
   source: IGlyphOutline,
-  maximum: number | null = null,
+  findings: IAutoMovieFont.IFinding[],
 ): void {
   const first: number = outline.points.length;
-  if (first + source.points.length > MAX_GLYPH_POINTS)
-    throw new Error(
-      `TrueType composite glyph ${glyph} has more than ${MAX_GLYPH_POINTS} points, the most that the format numbers`,
-    );
-  if (maximum !== null && first + source.points.length > maximum)
-    throw new Error(
-      `TrueType composite glyph ${glyph} has ${first + source.points.length} points or more, past the ${maximum} that maxCompositePoints of the font's maxp table declares`,
-    );
   const [a, b, c, d]: IGlyphComponent["matrix"] = component.matrix;
   const joint: IGlyphComponent["place"] = component.place;
-  let x: number;
-  let y: number;
+  let x: number = 0;
+  let y: number = 0;
   if (joint.type === "offset") ({ x, y } = joint);
   else {
     const base: IOutlinePoint | undefined = outline.points[joint.base];
     const own: IOutlinePoint | undefined = source.points[joint.own];
-    if (!base || !own)
-      throw new Error(
-        `TrueType composite glyph ${glyph} joins point ${joint.own} of component ${component.glyph} to point ${joint.base}, but they have ${source.points.length} and ${first} points`,
-      );
-    const [px, py]: AutoMovieVector2Tuple = own.point;
-    x = base.point[0] - (a * px + c * py);
-    y = base.point[1] - (b * px + d * py);
+    if (base === undefined || own === undefined)
+      findings.push({
+        path: `glyf[${glyph}]`,
+        reason: `Point ${joint.own} of component ${component.glyph}, which has ${formatCount(source.points.length, "point")}, is joined to point ${joint.base} of the ${first} before it. The component was placed without an offset.`,
+      });
+    else {
+      const [px, py]: AutoMovieVector2Tuple = own.point;
+      x = base.point[0] - (a * px + c * py);
+      y = base.point[1] - (b * px + d * py);
+    }
   }
   for (const { point, on } of source.points)
     outline.points.push({

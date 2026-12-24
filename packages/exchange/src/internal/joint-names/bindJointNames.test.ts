@@ -23,6 +23,7 @@ describe("bindJointNames", (): void => {
         ],
         missing: [{ from: "cab", to: "cab_joint" }],
         ambiguous: [],
+        repeated: [],
         unmapped: ["node_4"],
       },
     );
@@ -35,17 +36,22 @@ describe("bindJointNames", (): void => {
         pairs: [],
         missing: [{ from: "hips", to: "hips" }],
         ambiguous: [{ from: "leg", to: "left", nodes: ["node_0", "node_1"] }],
+        repeated: [],
         unmapped: ["node_2"],
       },
     );
   });
 
-  test("refuses a naming that contradicts itself", (): void => {
-    assert.throws((): unknown => bindJointNames([], { name: "n", entries: [{ from: "a", to: "x" }, { from: "a", to: "y" }] }), {
-      message: 'Joint mapping "n" repeats the node "a".',
-    });
-    assert.throws((): unknown => bindJointNames([], { name: "n", entries: [{ from: "a", to: "x" }, { from: "b", to: "x" }] }), {
-      message: 'Joint mapping "n" repeats the joint "x".',
-    });
+  test("takes the first entry of a naming that contradicts itself and lists the others", (): void => {
+    assert.deepEqual(
+      bindJointNames(nodes("a", "b"), { name: "n", entries: [{ from: "a", to: "x" }, { from: "a", to: "y" }, { from: "b", to: "x" }] }),
+      {
+        pairs: [{ node: "node_0", joint: "x" }],
+        missing: [],
+        ambiguous: [],
+        repeated: [{ from: "a", to: "y" }, { from: "b", to: "x" }],
+        unmapped: [],
+      },
+    );
   });
 });

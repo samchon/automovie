@@ -1,17 +1,17 @@
 /**
- * Refuse decoded-equivalent member names before last-wins JSON can hide one.
+ * Finds the first member name that one JSON object holds twice, of which
+ * `JSON.parse` keeps the last alone.
  *
  * The scan runs only over text `JSON.parse` has already accepted, so it needs
  * no syntax checks: one pass keeps a stack of open containers, with a name set
  * for each object, and treats the string after `{` or after `,` inside an
  * object as a member name. A name containing an escape is decoded through
  * `JSON.parse`, so an escaped spelling collides with its plain spelling. The
- * stack replaces recursion, so nesting depth never becomes call-stack depth. It
- * lives here rather than reusing the production package's structured JSON
- * ingress because production sits above ingest in the dependency graph;
- * importing its ingress would reverse that package dependency.
+ * stack replaces recursion, so nesting depth never becomes call-stack depth.
+ *
+ * @returns The name, or `null` when every object names each member once.
  */
-export function assertUniqueJsonObjectMembers(text: string): void {
+export function findRepeatedJsonMember(text: string): string | null {
   const scopes: Array<Set<string> | null> = [];
   let expectName: boolean = false;
   let cursor: number = 0;
@@ -34,8 +34,7 @@ export function assertUniqueJsonObjectMembers(text: string): void {
           ? (JSON.parse(text.slice(start, cursor)) as string)
           : text.slice(start + 1, cursor - 1);
         const names: Set<string> = scopes[scopes.length - 1]!;
-        if (names.has(name))
-          throw new Error(`duplicate member ${JSON.stringify(name)}`);
+        if (names.has(name)) return name;
         names.add(name);
         expectName = false;
       }
@@ -51,4 +50,5 @@ export function assertUniqueJsonObjectMembers(text: string): void {
     } else if (code === 0x2c) expectName = scopes[scopes.length - 1] !== null;
     ++cursor;
   }
+  return null;
 }

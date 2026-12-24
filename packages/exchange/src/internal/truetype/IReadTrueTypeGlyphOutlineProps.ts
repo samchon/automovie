@@ -1,6 +1,10 @@
-import type { IAutoMovieFontSegment } from "@automovie/interface";
+import type {
+  IAutoMovieFont,
+  IAutoMovieFontSegment,
+} from "@automovie/interface";
 
 import type { IGlyphOutline } from "./IGlyphOutline";
+import type { ITableRecord } from "./ITableRecord";
 import type { ITrueTypeBytes } from "./ITrueTypeBytes";
 
 /** Font tables, glyph index and contour cache for a single outline read. */
@@ -11,13 +15,13 @@ export interface IReadTrueTypeGlyphOutlineProps {
   reader: ITrueTypeBytes;
 
   /**
-   * Byte offset of the `glyf` table.
+   * Place of the `glyf` table, inside the font bytes.
    */
-  glyf: number;
+  glyf: ITableRecord;
 
   /**
-   * `loca` offsets relative to `glyf`, one more than the glyph count, already
-   * checked to increase within `glyf`.
+   * `loca` offsets relative to `glyf` as the file states them, one more than the
+   * glyphs that it locates.
    */
   loca: readonly number[];
 
@@ -25,12 +29,6 @@ export interface IReadTrueTypeGlyphOutlineProps {
    * Glyph index to read.
    */
   glyph: number;
-
-  /**
-   * Most points of a composite glyph that the `maxp` table declares. Omit it when the
-   * font declares none; the format's own bound still holds.
-   */
-  maxCompositePoints?: number | null;
 
   /**
    * Numbered points of the glyphs already read, by glyph index.
@@ -41,4 +39,9 @@ export interface IReadTrueTypeGlyphOutlineProps {
    * Contours already made, by glyph index.
    */
   cache: Map<number, IAutoMovieFontSegment[][]>;
+
+  /**
+   * Receives what could not be read as stated, once for each glyph read.
+   */
+  findings: IAutoMovieFont.IFinding[];
 }

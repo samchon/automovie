@@ -1,3 +1,4 @@
+import { ImportFault } from "../../fault/ImportFault";
 import { nonNegativeInteger } from "../properties/nonNegativeInteger";
 import { object } from "../properties/object";
 
@@ -10,10 +11,12 @@ export function validateSubViewRange(
   path: string,
 ): void {
   nonNegativeInteger(offset, `${path}.byteOffset`);
+  if (bufferViews[viewIndex] === null)
+    throw new ImportFault(path, `bufferViews[${viewIndex}] has no bytes.`);
   const view: Record<string, unknown> = object(
     bufferViews[viewIndex],
     `bufferViews[${viewIndex}]`,
   );
   if (offset + length > (view.byteLength as number))
-    throw new Error(`${path} exceeds its bufferView range.`);
+    throw new ImportFault(path, "It ends past its buffer view.");
 }

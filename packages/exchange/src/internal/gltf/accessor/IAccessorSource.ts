@@ -1,23 +1,18 @@
-/**
- * One inspector call's admitted accessor metadata and borrowed resident
- * buffers.
- */
+/** The accessors of one file with the bytes they read. */
 export interface IAccessorSource {
   /**
-   * Admitted glTF accessor records in source index order.
+   * Accessor records in source index order, `null` for one that cannot be read.
+   * `accessorAt` opens one by its index.
    */
   accessors: unknown[];
 
-  /**
-   * Admitted byte-view records whose indices resolve inside the payload
-   * inventory.
-   */
+  /** Buffer view records in source index order, `null` for one without bytes. */
   bufferViews: unknown[];
 
   /**
-   * Buffers borrowed by readers from the inspector, indexed by declared glTF
-   * buffers; data-URI arrays belong to that call and sidecar/BIN bytes remain
-   * borrowed from its caller.
+   * Bytes of every declared buffer, `null` for one whose bytes are missing. Data URI
+   * arrays belong to the read, and sidecar and BIN bytes are borrowed from its
+   * caller.
    */
-  payloads: Uint8Array[];
+  payloads: (Uint8Array | null)[];
 }

@@ -10,12 +10,14 @@ export namespace AutoMovieIngestMotion {
   /**
    * Reads a BVH file at its own frame times.
    *
-   * A position channel replaces that axis of the joint's offset.
+   * A position channel replaces that axis of the joint's offset. The motion ends at the
+   * first row that cannot be read, and the findings say so.
    *
-   * @param bytes Complete UTF-8 file, borrowed for the read.
+   * @param bytes Complete file, borrowed for the read.
    * @param options Length unit, facing and size limit, which BVH cannot state.
-   * @returns Owned nodes, one take and proposed bones.
-   * @throws On malformed text, an invalid option or an exceeded limit.
+   * @returns Owned nodes, one take and proposed bones. No take if no row can be read.
+   * @throws On a hierarchy that cannot be read, a length unit or a limit that is not
+   *   positive, or an exceeded limit.
    */
   export function readBvh(
     bytes: Uint8Array,
@@ -28,12 +30,13 @@ export namespace AutoMovieIngestMotion {
    * Reads every animation of a glTF or GLB file, told apart by content.
    *
    * No mesh or skin is required. A VRM 0.x model, which faces -Z, is turned to +Z
-   * with its clips, and the findings say so.
+   * with its clips. The findings say so and name every part that breaks the format, with
+   * how it was read instead.
    *
    * @param bytes Complete container, borrowed for the read.
    * @param options Access to external buffers.
    * @returns Owned nodes, takes and proposed bones.
-   * @throws On a malformed container, node or animation, or without one.
+   * @throws On bytes that are no glTF 2.0 container.
    */
   export function readGltf(
     bytes: Uint8Array,
@@ -47,9 +50,9 @@ export namespace AutoMovieIngestMotion {
    *
    * @param bytes Complete glTF or GLB container, borrowed for the read.
    * @param options Access to external buffers.
-   * @returns Owned nodes, takes, declared bones, expressions and gaze.
-   * @throws As {@link readGltf} does, and on a missing, unsupported or invalid
-   *   `VRMC_vrm_animation` extension.
+   * @returns Owned nodes, takes, declared bones, expressions and gaze. A file without
+   *   the `VRMC_vrm_animation` extension gives what {@link readGltf} does.
+   * @throws As {@link readGltf} does.
    */
   export function readVrma(
     bytes: Uint8Array,

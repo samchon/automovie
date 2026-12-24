@@ -3,8 +3,10 @@ import type {
   IAutoMovieScore,
 } from "@automovie/interface";
 
+import type { IAutoMovieGltfInspection } from "../../model/IAutoMovieGltfInspection";
 import type { IScoreBar } from "../score/IScoreBar";
 import type { IScoreMeter } from "../score/IScoreMeter";
+import type { IScoreReading } from "../score/IScoreReading";
 import type { IScoreRepeat } from "../score/IScoreRepeat";
 import type { IScoreTempoMap } from "../score/IScoreTempoMap";
 import { finishScore } from "../score/finishScore";
@@ -14,6 +16,7 @@ import { playScoreBars } from "../score/playScoreBars";
 import { prepareScoreTempoMap } from "../score/prepareScoreTempoMap";
 import type { IMusicXmlPart } from "./IMusicXmlPart";
 import type { IXmlElement } from "./IXmlElement";
+import { finiteNumber } from "./finiteNumber";
 import { leastCommonMultiple } from "./leastCommonMultiple";
 import { listMusicXmlParts } from "./listMusicXmlParts";
 import { parseXml } from "./parseXml";
@@ -50,19 +53,21 @@ import { xmlText } from "./xmlText";
  *
  * Where music21 keeps each tied note apart, this reader sounds a note tied to
  * the last one of its height in its part as one note, as the MusicXML `tie`
- * element marks a tie for playback. Where music21 warns and skips a tempo of
- * zero, this reader refuses it. A tick divides a quarter note by the least
+ * element marks a tie for playback. A tick divides a quarter note by the least
  * number that makes every `divisions` and every count of a meter whole.
  *
- * @throws {Error} On malformed XML, a root that is no score, a `divisions`
- *   that is not a positive whole number, a duration before any `divisions` or
- *   off the tick grid, a note without a step and octave, or a tempo that is not
- *   positive.
+ * A part that breaks the format is told in `findings`. As in music21, a tempo that is
+ * not positive is skipped. A `divisions` that is no positive whole number is skipped,
+ * and without one before it a duration counts quarter notes. A duration off the grid
+ * goes to the nearest tick, and a note without a height or a kind leaves its time empty.
+ *
+ * @throws {Error} On malformed XML or a root that is no score.
  */
 export function decodeMusicXmlScore(
   text: string,
   options: IAutoMovieScore.IOptions,
-): IAutoMovieScore {
+): IScoreReading {
+  const findings: IAutoMovieGltfInspection.IFinding[] = [];
   const parts: readonly IMusicXmlPart[] = listMusicXmlParts(parseXml(text));
 
   let division: number = 1;
@@ -70,7 +75,7 @@ export function decodeMusicXmlScore(
     for (const measure of measures)
       for (const attributes of xmlChildren(measure, "attributes"))
         for (const element of xmlChildren(attributes, "divisions"))
-          division = leastCommonMultiple(division, divisionsOf(element));
+          division = leastCommonMultiple(division, divisionsOf(element) ?? 1);
   for (const { measures } of parts)
     for (const measure of measures)
       for (const attributes of xmlChildren(measure, "attributes"))
@@ -90,8 +95,14 @@ export function decodeMusicXmlScore(
   let order: number = 0;
 
   parts.forEach(({ declaration, measures }: IMusicXmlPart, track: number): void => {
+    let path: string = `part[${track}]`;
+    const tell = (reason: string): void => {
+      findings.push({ path, reason });
+    };
+    if (declaration === null)
+      tell("The part list has no entry for this part. It was read without one.");
     const instruments: Map<string, IAutoMovieScore.IInstrument> =
-      readMusicXmlInstruments(declaration);
+      readMusicXmlInstruments(declaration, tell);
     const transposed: Map<string | undefined, number> = new Map();
     const tied: Map<string, IDraft> = new Map();
     let scale: number | null = null;
@@ -104,25 +115,39 @@ export function decodeMusicXmlScore(
     ): void => {
       unsupported.push({ kind, track, tick, reason });
     };
+    /** A written number, or 0 for a text that is none. */
+    const numeric = (text: string, what: string): number => {
+      const value: number | null = finiteNumber(text);
+      if (value === null)
+        tell(`The ${what} "${text}" is no number. It was read as 0.`);
+      return value ?? 0;
+    };
     const amount = (value: string, what: string): number => {
-      if (scale === null)
-        throw new Error(
-          `Part ${track} gives a ${what} before any <divisions>.`,
+      if (scale === null) {
+        tell(
+          `The ${what} stands before any <divisions>. It was counted in quarter notes, as is all up to the next <divisions>.`,
         );
-      return Number(value) * scale;
+        scale = division;
+      }
+      return numeric(value, what) * scale;
     };
     const ticks = (element: IXmlElement, what: string): number => {
       const value: string | null = xmlText(element, "duration");
-      if (value === null) return 0;
-      const found: number = amount(value, `${what} duration`);
-      if (!Number.isInteger(found) || found < 0)
-        throw new Error(
-          `Part ${track} has the ${what} duration "${value}", which is not a whole number of divisions.`,
+      if (value === null) {
+        tell(`A ${what} has no duration. It was read with none.`);
+        return 0;
+      }
+      const exact: number = amount(value, `${what} duration`);
+      const found: number = Math.max(0, Math.round(exact));
+      if (found !== exact)
+        tell(
+          `The ${what} duration "${value}" is not a whole number of divisions from 0 on. It was read as ${found} of ${division} ticks per quarter note.`,
         );
       return found;
     };
 
     for (const [index, measure] of measures.entries()) {
+      path = `part[${track}].measure[${index}]`;
       let offset: number = 0;
       let highest: number = 0;
       let filled: boolean = false;
@@ -130,13 +155,23 @@ export function decodeMusicXmlScore(
       for (const element of measure.children) {
         const tick: number = start + offset;
         if (element.name === "attributes") {
-          for (const divisions of xmlChildren(element, "divisions"))
-            scale = division / divisionsOf(divisions);
+          for (const divisions of xmlChildren(element, "divisions")) {
+            const value: number | null = divisionsOf(divisions);
+            if (value !== null) scale = division / value;
+            else
+              tell(
+                `The divisions "${divisions.text.trim()}" are not a positive whole number. They were ignored.`,
+              );
+          }
           for (const transpose of xmlChildren(element, "transpose"))
             transposed.set(
               transpose.attributes.number,
-              Number(xmlText(transpose, "chromatic") ?? "0") +
-                12 * Number(xmlText(transpose, "octave-change") ?? "0"),
+              numeric(xmlText(transpose, "chromatic") ?? "0", "transposition") +
+                12 *
+                  numeric(
+                    xmlText(transpose, "octave-change") ?? "0",
+                    "octave change",
+                  ),
             );
           for (const time of xmlChildren(element, "time")) {
             meter = meterOf(time, tick);
@@ -180,10 +215,16 @@ export function decodeMusicXmlScore(
           const staff: string | null = xmlText(element, "staff");
           const [pitched]: IXmlElement[] = xmlChildren(element, "pitch");
           const [unpitched]: IXmlElement[] = xmlChildren(element, "unpitched");
-          if (pitched === undefined && unpitched === undefined)
-            throw new Error(
-              `Part ${track} has a note at tick ${at} that is neither pitched, unpitched nor a rest.`,
+          const height: number | null =
+            pitched === undefined ? null : heightOf(pitched);
+          if (unpitched === undefined && height === null) {
+            tell(
+              pitched === undefined
+                ? `The note at tick ${at} is neither pitched, unpitched nor a rest. It was left out.`
+                : `The note at tick ${at} lacks a step from A to G, a whole octave or a numeric alteration. It was left out.`,
             );
+            continue;
+          }
           const id: string | undefined = xmlChildren(element, "instrument")[0]
             ?.attributes.id;
           const octave: string | null =
@@ -192,16 +233,16 @@ export function decodeMusicXmlScore(
             track,
             channel: null,
             pitch:
-              pitched === undefined
+              height === null
                 ? null
-                : heightOf(pitched, track, at) +
+                : height +
                   (transposed.get(staff ?? "1") ?? transposed.get(undefined) ?? 0),
             display:
               unpitched === undefined
                 ? null
                 : {
                     step: xmlText(unpitched, "display-step"),
-                    octave: octave === null ? null : Number(octave),
+                    octave: octave === null ? null : finiteNumber(octave),
                   },
             instrument:
               id === undefined
@@ -217,7 +258,7 @@ export function decodeMusicXmlScore(
             onset: at,
             duration,
             voice: xmlText(element, "voice"),
-            staff: staff === null ? null : Number(staff),
+            staff: staff === null ? null : finiteNumber(staff),
           };
           if (note.grace === null && !note.cue) {
             const ties: readonly (string | undefined)[] = xmlChildren(
@@ -250,22 +291,14 @@ export function decodeMusicXmlScore(
                 report("metricModulation", place, "a metronome mark with more than one beat unit is not read as a tempo");
                 continue;
               }
-              const rawMinute: string = xmlText(mark, "per-minute") ?? "";
-              if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[Ee][+-]?\d+)?$/u.test(rawMinute)) continue;
-              const minute: number = Number(rawMinute);
-              // Detect numeric conversion overflow of the MusicXML metronome tempo.
-              if (Math.abs(minute) === Infinity) continue;
               const dots: number = xmlChildren(mark, "beat-unit-dot").length;
               const unit: string = units[0]!.text.trim();
               const beat: number | undefined = BEATS[unit];
               if (beat === undefined)
-                throw new Error(`Part ${track} has a metronome beat unit "${unit}" at tick ${tick}.`);
-              tempos.push({
-                tick: place,
-                order: order++,
-                secondsPerQuarter: perQuarter(minute, beat * (2 - 0.5 ** dots), track, place),
-              });
-              metronome = true;
+                tell(`The metronome mark at tick ${tick} has the beat unit "${unit}", which is no note value. It was ignored.`);
+              else
+                metronome =
+                  addTempo(xmlText(mark, "per-minute") ?? "", beat * (2 - 0.5 ** dots), place) || metronome;
             }
           if (!metronome)
             for (const sound of xmlChildren(element, "sound"))
@@ -294,12 +327,18 @@ export function decodeMusicXmlScore(
     function tempo(sound: IXmlElement, tick: number): void {
       const value: string | undefined = sound.attributes.tempo;
       if (value === undefined) return;
-      const place: number = moved(tick, xmlChildren(sound, "offset")[0]);
-      tempos.push({
-        tick: place,
-        order: order++,
-        secondsPerQuarter: perQuarter(Number(value), 1, track, place),
-      });
+      addTempo(value, 1, moved(tick, xmlChildren(sound, "offset")[0]));
+    }
+
+    /** Sets a tempo in beats of some quarter notes. False for one that is not positive. */
+    function addTempo(perMinute: string, beat: number, tick: number): boolean {
+      const minute: number | null = finiteNumber(perMinute);
+      if (minute === null || minute <= 0) {
+        tell(`The tempo "${perMinute}" at tick ${tick} is no positive number. It was ignored.`);
+        return false;
+      }
+      tempos.push({ tick, order: order++, secondsPerQuarter: 60 / minute / beat });
+      return true;
     }
 
     /**
@@ -342,20 +381,23 @@ export function decodeMusicXmlScore(
       unsupported.push({ kind: "meter", track: 0, tick: bar.tick, reason });
     },
   );
-  return finishScore(
-    {
-      format: "musicxml",
-      clock: { type: "quarter", ticks: division },
-      tempos: map.tempos,
-      meters,
-      bars,
-      beats,
-      notes,
-      unsupported,
-    },
-    map.seconds,
-    played,
-  );
+  return {
+    ...finishScore(
+      {
+        format: "musicxml",
+        clock: { type: "quarter", ticks: division },
+        tempos: map.tempos,
+        meters,
+        bars,
+        beats,
+        notes,
+        unsupported,
+      },
+      map.seconds,
+      played,
+    ),
+    ...(findings.length === 0 ? {} : { findings }),
+  };
 
   /** A `time` with its beats, or null when it is no fraction. */
   function meterOf(time: IXmlElement, tick: number): IScoreMeter | null {
@@ -369,6 +411,7 @@ export function decodeMusicXmlScore(
       groups === null
         ? (options.grouping?.({ tick, numerator, denominator }) ?? null)
         : null,
+      findings,
     );
   }
 }
@@ -388,19 +431,15 @@ type IDraft = {
   -readonly [K in keyof Omit<IAutoMovieScore.INote, "seconds">]: IAutoMovieScore.INote[K];
 };
 
-/** The written height of a `pitch` in semitones, middle C 60. */
-function heightOf(pitch: IXmlElement, track: number, tick: number): number {
+/** The written height of a `pitch` in semitones, middle C 60, or null for none. */
+function heightOf(pitch: IXmlElement): number | null {
   const step: number | undefined = STEPS[xmlText(pitch, "step") ?? ""];
   const octave: number = Number(xmlText(pitch, "octave") ?? "none");
   const height: number =
     12 * (octave + 1) + (step ?? 0) + Number(xmlText(pitch, "alter") ?? "0");
   const known: boolean =
     step !== undefined && Number.isInteger(octave) && Math.abs(height) < Infinity;
-  if (!known)
-    throw new Error(
-      `Part ${track} has a note at tick ${tick} without a step from A to G, a whole octave and a numeric alteration.`,
-    );
-  return height;
+  return known ? height : null;
 }
 
 /** One written mark with everything inside it. */
@@ -413,18 +452,8 @@ function markOf(element: IXmlElement): IAutoMovieScore.IMark {
   };
 }
 
-/** A `divisions` value, a positive whole number. */
-function divisionsOf(element: IXmlElement): number {
+/** A `divisions` value, or null unless it is a positive whole number. */
+function divisionsOf(element: IXmlElement): number | null {
   const value: number = Number(element.text.trim());
-  if (!Number.isInteger(value) || value < 1)
-    throw new Error(`The divisions "${element.text.trim()}" are not a positive whole number.`);
-  return value;
-}
-
-/** Seconds per quarter note at a positive tempo of `beat` quarter notes. */
-function perQuarter(minute: number, beat: number, track: number, tick: number): number {
-  const positive: boolean = minute > 0 && minute < Infinity;
-  if (!positive)
-    throw new Error(`Part ${track} sets a tempo of ${minute} at tick ${tick}; it must be positive.`);
-  return 60 / minute / beat;
+  return Number.isInteger(value) && value >= 1 ? value : null;
 }

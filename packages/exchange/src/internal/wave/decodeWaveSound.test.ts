@@ -64,6 +64,10 @@ function decode(
   return AutoMovieIngestAudio.decodeSound({ path: "a.wav", bytes, ...change });
 }
 
+function paths({ findings }: AutoMovieIngestAudio.ISound): string[] {
+  return (findings ?? []).map(({ path }): string => path);
+}
+
 /** Little-endian bytes of a signed number. */
 function le(value: number, width: number): number[] {
   return Array.from({ length: width }, (_: unknown, index: number): number =>
@@ -145,11 +149,67 @@ describe("AutoMovieIngestAudio.decodeSound", (): void => {
     assert.deepEqual(long.channels, decode(wave(file)).channels);
   });
 
-  test("refuses a matrix of another width, a rate of zero and samples past the budget", (): void => {
+  test("reads an RF64 file without long sizes up to its end", (): void => {
+    const file = { tag: 1, bits: 16, channels: 1, data: le(-32768, 2) };
+    const bytes: Uint8Array = wave({ ...file, long: true });
+    bytes.set(Buffer.from("junk", "latin1"), 12);
+    const long = decode(bytes);
+    assert.deepEqual(long.channels, [Float32Array.of(-1)]);
+    // No chunk states the sizes, which the container and the data ask for.
+    assert.deepEqual(paths(long), ["ds64", "ds64", "ds64"]);
+  });
+
+  test("tells where a header contradicts itself and reads by the rest", (): void => {
+    const plain = { tag: 1, bits: 16, channels: 1, data: le(2 ** 14, 2) };
+    const masked = { ...plain, mask: 4 };
+    const cases: readonly [string[], Uint8Array, (view: DataView) => void][] = [
+      [["average-bytes-per-second"], wave(plain), (view): void => view.setUint32(28, 1, true)],
+      [["block-align"], wave(plain), (view): void => view.setUint16(32, 9, true)],
+      // Sixteen thousand bytes per second of two bytes a frame are 8000 Hz.
+      [["sample-rate"], wave(plain), (view): void => view.setUint32(24, 0, true)],
+      [["riff-size"], wave(plain), (view): void => view.setUint32(4, 0, true)],
+      [["extensible.cbSize"], wave(masked), (view): void => view.setUint16(36, 0, true)],
+      [["extensible.valid-bits"], wave(masked), (view): void => view.setUint16(38, 17, true)],
+    ];
+    for (const [places, bytes, change] of cases) {
+      change(new DataView(bytes.buffer, bytes.byteOffset));
+      const sound = decode(bytes);
+      assert.deepEqual(paths(sound), places);
+      assert.deepEqual(sound.channels, [Float32Array.of(0.5)], places[0]);
+      assert.equal(sound.sampleRate, 8000, places[0]);
+      assert.equal(sound.format.encoding.validBits, 16, places[0]);
+    }
+  });
+
+  test("takes the first of two chunks and gives no sample for empty data", (): void => {
+    const bytes: Buffer = Buffer.concat([
+      wave({ tag: 1, bits: 16, channels: 1, data: le(2 ** 14, 2) }), chunk("data", Buffer.from([1, 1])),
+    ]);
+    bytes.writeUInt32LE(bytes.length - 8, 4);
+    const twice = decode(new Uint8Array(bytes));
+    assert.deepEqual(twice.channels, [Float32Array.of(0.5)]);
+    assert.deepEqual(paths(twice), ["duplicate-data"]);
+    const empty = decode(wave({ tag: 1, bits: 16, channels: 2, data: [] }), { sampleRate: 16_000 });
+    assert.deepEqual(empty.channels, [new Float32Array(0), new Float32Array(0)]);
+    assert.deepEqual(paths(empty), ["empty-data"]);
+  });
+
+  test("fits a matrix of another width and keeps the rate of the file for one of zero", (): void => {
+    const bytes: Uint8Array = wave({ tag: 1, bits: 16, channels: 2, data: [...le(2 ** 14, 2), ...le(2 ** 13, 2)] });
+    const fitted = decode(bytes, { matrix: [[1], [0, 2, 5]], sampleRate: 0 });
+    assert.deepEqual(fitted.matrix, [[1, 0], [0, 2]]);
+    assert.deepEqual(fitted.channels, [Float32Array.of(0.5), Float32Array.of(0.5)]);
+    assert.equal(fitted.sampleRate, 8000);
+    assert.deepEqual(paths(fitted), ["decode-rate", "matrix[0]", "matrix[1]"]);
+  });
+
+  test("refuses samples past the budget and a file whose samples it cannot read", (): void => {
     const bytes: Uint8Array = wave({ tag: 1, bits: 16, channels: 2, data: [0, 0, 0, 0] });
-    assert.throws(() => decode(bytes, { matrix: [[1]] }), /\[matrix\]/u);
-    assert.throws(() => decode(bytes, { sampleRate: 0 }), /\[decode-rate\]/u);
     assert.throws(() => decode(bytes, { maxBytes: 7 }), /\[maxBytes\]/u);
     assert.equal(decode(bytes, { maxBytes: 8 }).frames, 1);
+    assert.throws(() => decode(wave({ tag: 2, bits: 16, channels: 1, data: [] })), /\[unsupported-wave-precision\]/u);
+    assert.throws(() => decode(wave({ tag: 1, bits: 16, channels: 0, data: [] })), /\[wave-channels\]/u);
+    assert.throws(() => decode(bytes.slice(0, 36)), /\[missing-data\]/u);
+    assert.throws(() => decode(new Uint8Array(12)), /\[riff-form\]/u);
   });
 });

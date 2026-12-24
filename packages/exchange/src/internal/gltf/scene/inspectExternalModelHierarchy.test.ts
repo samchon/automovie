@@ -1,54 +1,53 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
+import type { IAutoMovieGltfInspection } from "../../../model/IAutoMovieGltfInspection";
 import { inspectExternalModelHierarchy } from "./inspectExternalModelHierarchy";
+
+function read(nodes: unknown[]): { parents: (number | undefined)[]; paths: string[] } {
+  const findings: IAutoMovieGltfInspection.IFinding[] = [];
+  const parents: (number | undefined)[] = Array.from(inspectExternalModelHierarchy(nodes, findings));
+  return { parents, paths: findings.map(({ path }): string => path) };
+}
 
 describe("inspectExternalModelHierarchy", (): void => {
   test("keeps each node's parent at its source address, even when roots follow their descendants", (): void => {
-    const parents: Array<number | undefined> = inspectExternalModelHierarchy([{}, { children: [0] }, {}, { children: [1] }]);
-    assert.deepEqual(Array.from(parents), [1, 3, undefined, undefined]);
-    assert.deepEqual(inspectExternalModelHierarchy([]), []);
+    assert.deepEqual(read([{}, { children: [0] }, {}, { children: [1] }]), { parents: [1, 3, undefined, undefined], paths: [] });
+    assert.deepEqual(read([]), { parents: [], paths: [] });
   });
 
-  test("walks a chain far deeper than a call stack and finds the cycle that closes it", (): void => {
+  test("walks a chain far deeper than a call stack and opens the cycle that closes it", (): void => {
     const count: number = 16_384;
     // Node i is the parent of node i − 1, so node i − 1's parent is i.
     const nodes: Array<{ children?: number[] }> = Array.from({ length: count }, (_: unknown, index: number): (typeof nodes)[number] =>
       index === 0 ? {} : { children: [index - 1] },
     );
-    const parents: Array<number | undefined> = inspectExternalModelHierarchy(nodes);
-    assert.equal(parents[0], 1);
-    assert.equal(parents[count - 2], count - 1);
-    assert.equal(parents[count - 1], undefined);
+    const { parents, paths } = read(nodes);
+    assert.deepEqual([parents[0], parents[count - 2], parents[count - 1]], [1, count - 1, undefined]);
+    assert.deepEqual(paths, []);
     nodes[0] = { children: [count - 1] };
-    assert.throws((): ReturnType<typeof inspectExternalModelHierarchy> => inspectExternalModelHierarchy(nodes), { message: "nodes[0] belongs to a parent cycle." });
+    const opened = read(nodes);
+    assert.deepEqual([opened.parents[0], opened.parents[count - 1]], [undefined, 0]);
+    assert.deepEqual(opened.paths, ["nodes[0]"]);
   });
 
-  test("distinguishes repeated, multiply parented and cyclic links", (): void => {
-    assert.throws((): ReturnType<typeof inspectExternalModelHierarchy> => inspectExternalModelHierarchy([{ children: [1, 1] }, {}]), {
-      message: "nodes[0].children repeats node 1.",
+  test("keeps the first of repeated or several parents and opens a cycle", (): void => {
+    assert.deepEqual(read([{ children: [1, 1] }, {}]), { parents: [undefined, 0], paths: ["nodes[0].children[1]"] });
+    assert.deepEqual(read([{ children: [2] }, { children: [2] }, {}]), {
+      parents: [undefined, undefined, 0],
+      paths: ["nodes[1].children[0]"],
     });
-    assert.throws((): ReturnType<typeof inspectExternalModelHierarchy> => inspectExternalModelHierarchy([{ children: [2] }, { children: [2] }, {}]), {
-      message: "nodes[2] has multiple parents 0 and 1.",
-    });
-    assert.throws((): ReturnType<typeof inspectExternalModelHierarchy> => inspectExternalModelHierarchy([{ children: [1] }, { children: [0] }]), {
-      message: "nodes[0] belongs to a parent cycle.",
-    });
-    assert.throws((): ReturnType<typeof inspectExternalModelHierarchy> => inspectExternalModelHierarchy([{ children: [0] }]), {
-      message: "nodes[0] belongs to a parent cycle.",
-    });
+    assert.deepEqual(read([{ children: [1] }, { children: [0] }]), { parents: [undefined, 0], paths: ["nodes[0]"] });
+    assert.deepEqual(read([{ children: [0] }]), { parents: [undefined], paths: ["nodes[0]"] });
   });
 
-  test("finds a cycle reached from a branch that hangs below it", (): void => {
+  test("opens a cycle reached from a branch that hangs below it", (): void => {
     // Node 0 hangs below the cycle 1 -> 2 -> 1.
-    assert.throws((): ReturnType<typeof inspectExternalModelHierarchy> => inspectExternalModelHierarchy([{}, { children: [0, 2] }, { children: [1] }]), {
-      message: "nodes[1] belongs to a parent cycle.",
-    });
+    assert.deepEqual(read([{}, { children: [0, 2] }, { children: [1] }]), { parents: [1, undefined, 1], paths: ["nodes[1]"] });
   });
 
-  test("refuses a node that is not an object or children that are not a list", (): void => {
-    assert.throws((): ReturnType<typeof inspectExternalModelHierarchy> => inspectExternalModelHierarchy([null]), { message: "nodes[0] must be an object." });
-    assert.throws((): ReturnType<typeof inspectExternalModelHierarchy> => inspectExternalModelHierarchy([{ children: 1 }]), {
-      message: "nodes[0].children must be an array.",
-    });
+  test("reads a node without children where the list or a child is none", (): void => {
+    assert.deepEqual(read([null]), { parents: [undefined], paths: ["nodes[0]"] });
+    assert.deepEqual(read([{ children: 1 }]), { parents: [undefined], paths: ["nodes[0].children"] });
+    assert.deepEqual(read([{ children: [7, 1] }, {}]), { parents: [undefined, 0], paths: ["nodes[0].children[0]"] });
   });
 });

@@ -1,5 +1,5 @@
-import { integerIndex } from "../properties/integerIndex";
-import { object } from "../properties/object";
+import { ImportFault } from "../../fault/ImportFault";
+import { accessorAt } from "../accessor/accessorAt";
 import type { ISkinSet } from "./ISkinSet";
 import { WEIGHT_STEPS } from "./WEIGHT_STEPS";
 
@@ -17,55 +17,59 @@ export function admitSkinSets(
   accessors: readonly unknown[],
   path: string,
 ): ISkinSet[] {
-  const count: unknown = record(attributes.POSITION as number).count;
-  function record(index: number): Record<string, unknown> {
-    return object(accessors[index], `accessors[${index}]`);
-  }
+  const count: unknown = accessorAt(
+    accessors,
+    attributes.POSITION,
+    `${path}.attributes.POSITION`,
+  ).count;
   const names: string[] = Object.keys(attributes).filter(
     (name: string): boolean => /^(?:JOINTS|WEIGHTS)_/u.test(name),
   );
   if (names.length === 0)
-    throw new Error(`${path} belongs to a skin but has no JOINTS_0 and WEIGHTS_0.`);
+    throw new ImportFault(path, "It belongs to a skin but has no JOINTS_0 and WEIGHTS_0.");
+
+  /** Opens one of the two accessors, which hold four values for each vertex. */
+  function open(name: string): Record<string, unknown> {
+    const at: string = `${path}.attributes.${name}`;
+    const accessor: Record<string, unknown> = accessorAt(
+      accessors,
+      attributes[name],
+      at,
+    );
+    if (accessor.type !== "VEC4" || accessor.count !== count)
+      throw new ImportFault(
+        at,
+        `It must be a VEC4 accessor with one element for each of the ${count as number} vertices.`,
+      );
+    return accessor;
+  }
   return Array.from(
     { length: Math.ceil(names.length / 2) },
     (_: unknown, set: number): ISkinSet => {
-      const [joints, weights]: number[] = ["JOINTS", "WEIGHTS"].map(
-        (kind: string): number => {
-          const name: string = `${kind}_${set}`;
-          integerIndex(
-            attributes[name],
-            accessors.length,
-            `${path}.attributes.${name}`,
-            true,
-          );
-          const { type, count: elements }: Record<string, unknown> = record(
-            attributes[name] as number,
-          );
-          if (type !== "VEC4" || elements !== count)
-            throw new Error(
-              `${path}.attributes.${name} must be a VEC4 accessor with one element for each of the ${count as number} vertices.`,
-            );
-          return attributes[name] as number;
-        },
-      );
-      const places: Record<string, unknown> = record(joints!);
+      const places: Record<string, unknown> = open(`JOINTS_${set}`);
+      const stored: Record<string, unknown> = open(`WEIGHTS_${set}`);
       if (
         (places.componentType !== 5121 && places.componentType !== 5123) ||
         places.normalized === true
       )
-        throw new Error(
-          `${path}.attributes.JOINTS_${set} must hold unsigned bytes or shorts.`,
+        throw new ImportFault(
+          `${path}.attributes.JOINTS_${set}`,
+          "It must hold unsigned bytes or shorts.",
         );
-      const stored: Record<string, unknown> = record(weights!);
       const step: number | undefined = WEIGHT_STEPS.get(stored.componentType);
       if (
         step === undefined ||
         (stored.componentType !== 5126 && stored.normalized !== true)
       )
-        throw new Error(
-          `${path}.attributes.WEIGHTS_${set} must hold floats or normalized unsigned bytes or shorts.`,
+        throw new ImportFault(
+          `${path}.attributes.WEIGHTS_${set}`,
+          "It must hold floats or normalized unsigned bytes or shorts.",
         );
-      return { joints: joints!, weights: weights!, step };
+      return {
+        joints: attributes[`JOINTS_${set}`] as number,
+        weights: attributes[`WEIGHTS_${set}`] as number,
+        step,
+      };
     },
   );
 }

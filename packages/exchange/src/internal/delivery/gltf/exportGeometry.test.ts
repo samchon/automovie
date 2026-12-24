@@ -537,12 +537,16 @@ describe("rest geometry delivery", (): void => {
       { uri: "image-0.png", kind: "image", byteLength: null },
       { uri: "scene.bin", kind: "buffer", byteLength: files[1]!.bytes.length },
     ]);
-    if (format === "gltf")
-      assert.throws((): IAutoMovieExternalModelInspection => AutoMovieIngestExternalModel.inspectBytes({
+    assert.equal(inspection.findings, undefined);
+    if (format === "gltf") {
+      const lacking: IAutoMovieExternalModelInspection = AutoMovieIngestExternalModel.inspectBytes({
         ...capture,
         resolveResource: (uri: string): Uint8Array | null =>
           uri === "scene.bin" ? files[1]!.bytes : null,
-      }), /image-0\.png/u);
+      });
+      assert.equal(lacking.counts.meshes, 2);
+      assert.deepEqual(lacking.findings!.map(({ path }): string => path), ["images[0].uri"]);
+    }
     const io: WebIO = new WebIO();
     const doc: Document = format === "glb"
       ? await io.readBinary(files[0]!.bytes)
