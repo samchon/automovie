@@ -3,6 +3,7 @@ import type { IAutoMovieStagedLoose } from "@automovie/interface";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseFrame } from "./ILooseFrame";
 import type { ILooseTrack } from "./ILooseTrack";
+import { SETTLED } from "./SETTLED";
 import { findStoreMover } from "./findStoreMover";
 import { trackCord } from "./trackCord";
 
@@ -35,7 +36,8 @@ interface ILaid {
  * cubics pass through all of these states but those of an impact, and near these. A block
  * has one step, so a new one begins where the length of the cubics changes.
  *
- * What rests is one state, however long it rests.
+ * What rests is one state, however long it rests. A step knows the places to the change that ends
+ * its rounds, so what moves by less than that in the axes in which it is stored rests there.
  *
  * @returns For each cord its blocks in order of time.
  */
@@ -45,7 +47,7 @@ export function storeStates(one: ILooseCase, spans: readonly (readonly ILooseFra
     const mover: number = findStoreMover(one, cord);
     const tracks: readonly ILooseTrack[] = trackCord(one, cord, mover, spans);
     let done: number = 0;
-    return layTracks(tracks, SHARE * one.distance).map(({ tracks: own, pieces, error }): IAutoMovieStagedLoose => {
+    return layTracks(tracks, SHARE * one.distance, SETTLED * one.distance).map(({ tracks: own, pieces, error }): IAutoMovieStagedLoose => {
       const met: readonly ILooseFrame[] = frames.slice(done, done += own.length);
       const [start, end]: [number, number] = [own[0].start, own[own.length - 1].end];
       const width: number = 3 * cord.count;
@@ -54,7 +56,7 @@ export function storeStates(one: ILooseCase, spans: readonly (readonly ILooseFra
       for (let knot: number = 0; knot <= pieces; ++knot) {
         const read: IKnot = readKnot(own, pieces, knot);
         places.set(read.places, width * knot);
-        speeds.set(read.speeds, width * knot);
+        if (pieces > 0) speeds.set(read.speeds, width * knot);
       }
       // Between two states a point may lie off its computed way, and so deeper in what it touches.
       const touches: boolean = met.some(({ steps }) => steps.some((step) => step.touches.some((touch) => touch.pair.cord === number)));
@@ -67,21 +69,26 @@ export function storeStates(one: ILooseCase, spans: readonly (readonly ILooseFra
   });
 }
 
-/** Lay the cubics over all frames, and join those of one length. */
-function layTracks(tracks: readonly ILooseTrack[], most: number): readonly ILaid[] {
+/**
+ * Lay the cubics over all frames, and join those of one length.
+ *
+ * @param still Metres that are no movement.
+ */
+function layTracks(tracks: readonly ILooseTrack[], most: number, still: number): readonly ILaid[] {
   const out: ILaid[] = [];
   for (let from: number = 0; from < tracks.length;) {
     const { states: [first], span, start, end } = tracks[from];
     let to: number = from;
-    while (to < tracks.length && rests(tracks[to], first)) ++to;
+    while (to < tracks.length && rests(tracks[to], first, still)) ++to;
     if (to > from) {
-      out.push({ tracks: tracks.slice(from, to), pieces: 0, error: 0 });
+      const own: readonly ILooseTrack[] = tracks.slice(from, to);
+      out.push({ tracks: own, pieces: 0, error: Math.max(...own.flatMap(({ states }) => states.map(({ places }) => measureMost(places, first.places)))) });
       from = to;
       continue;
     }
     for (++to; to < tracks.length; ++to) {
       const next: ILooseTrack = tracks[to];
-      if (next.span !== span || Math.abs(next.end - next.start - end + start) > SAME || rests(next, next.states[0])) break;
+      if (next.span !== span || Math.abs(next.end - next.start - end + start) > SAME || rests(next, next.states[0], still)) break;
     }
     out.push(...layRun(tracks.slice(from, to), most));
     from = to;
@@ -89,9 +96,17 @@ function layTracks(tracks: readonly ILooseTrack[], most: number): readonly ILaid
   return out;
 }
 
-/** Whether all points of a frame stand where a state has them. */
-function rests({ states }: ILooseTrack, { places: stands }: IKnot): boolean {
-  return states.every(({ places, speeds }) => speeds.every((speed) => speed === 0) && places.every((place, k) => place === stands[k]));
+/** Whether all points of a frame stand where a state has them, to within some metres. */
+function rests({ states, start, end }: ILooseTrack, { places: stands }: IKnot, still: number): boolean {
+  return states.every(({ places, speeds }) => speeds.every((speed) => Math.abs(speed) * (end - start) <= still) && measureMost(places, stands) <= still);
+}
+
+/** Greatest distance of a point from where another state has it, metres. */
+function measureMost(places: Float64Array, stands: Float64Array): number {
+  let most: number = 0;
+  for (let at: number = 0; at < places.length; at += 3)
+    most = Math.max(most, Math.sqrt((places[at] - stands[at]) ** 2 + (places[at + 1] - stands[at + 1]) ** 2 + (places[at + 2] - stands[at + 2]) ** 2));
+  return most;
 }
 
 /** Lay cubics over frames of one length, with lengths that are halved where they miss. */

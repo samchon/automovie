@@ -7,6 +7,7 @@ import type { ILooseSample } from "./ILooseSample";
 import type { ILooseSpan } from "./ILooseSpan";
 import type { ILooseState } from "./ILooseState";
 import type { ILooseStep } from "./ILooseStep";
+import type { ILooseTrial } from "./ILooseTrial";
 import { LOOSE } from "./LOOSE";
 import { findStranger } from "./findStranger";
 import { findStrike } from "./findStrike";
@@ -24,6 +25,9 @@ const FINEST: number = 7;
 /** Share of the tolerance that a touch may sink in, and the share that is aimed at when it does. */
 const DEPTH: readonly [most: number, aimed: number] = [1 / 10, 1 / 20];
 
+/** Share of its give that a surface keeps when a stop on it was not known well enough, and the share of the error that has to be left then. */
+const FIRMER: readonly [give: number, left: number] = [1 / 8, 1 / 2];
+
 /**
  * Share of the allowed error below which the next frame takes steps of twice the length. The
  * error of a second grows by four then, so the longer steps still have half of it left.
@@ -40,6 +44,10 @@ const SPARE: number = 1 / 8;
  * passed a surface, when a touch or a break is not known to within the tolerance of time,
  * and when the errors of the steps add up to more than the tolerance for a second. A touch
  * that sinks in too deep is done anew with a firmer surface.
+ *
+ * Something firm stops a cord within two steps, and the spring that stands for it gives way by a
+ * part of what the cord went in one of them. Where the errors are too great after such a stop a
+ * firmer spring is tried first, and shorter steps only when it does not halve them.
  *
  * Where two solids strike each other the step ends, all speeds change at once, and another
  * step goes on from there.
@@ -61,6 +69,7 @@ export function stepFrame(
 ): IAutoMovieStagingResult<ILooseFrame> {
   const { distance, time } = one;
   let { level, give } = from;
+  let trial: ILooseTrial | null = null;
   for (;;) {
     const count: number = 1 << level;
     const steps: ILooseStep[] = [];
@@ -128,6 +137,15 @@ export function stepFrame(
       continue;
     }
     const most: number = distance * (end - start);
+    if (!fault && !settles && error > most && steps.some(({ touches }) => touches.some((touch) => touch.strikes))) {
+      if (trial === null || error < FIRMER[1] * trial.error) {
+        trial = { error, give };
+        give *= FIRMER[0];
+        continue;
+      }
+      ({ give } = trial);
+      trial = null;
+    }
     if (!fault && !settles && error > most) fault = { value: error, reason: `the steps miss the laws by ${error} metres in ${end - start} seconds, and ${most} are allowed` };
     if (fault) {
       if (level === FINEST)

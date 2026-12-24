@@ -9,7 +9,23 @@ import { STILL } from "./STILL";
 import { readMassCentre } from "./readMassCentre";
 import { solveDiskFriction } from "./solveDiskFriction";
 import { solveSymmetric } from "./solveSymmetric";
+import { solveTouch } from "./solveTouch";
 import { tellImpact } from "./tellImpact";
+
+/** What both do before a touch, along its normal and its own directions. */
+interface IArrival {
+  /** Speed of `b` against `a` along the normal, below 0 while they come nearer. */
+  readonly closing: number;
+
+  /** The same across the normal. */
+  readonly slip: readonly [number, number];
+}
+
+/** Least share of the greatest mobility across the normal that is tried as a slip left for each unit of the push. */
+const LEAST: number = 1 / 16;
+
+/** How often that slip is doubled. At the end the slip of the touch itself is a ten-millionth of it. */
+const TRIES: number = 28;
 
 /**
  * Find the speed across a touch from which the body `b` leaves as wanted.
@@ -22,6 +38,12 @@ import { tellImpact } from "./tellImpact";
  *
  * A push outside the friction is replaced by the nearest one inside, which has the same share
  * along the normal. A turning that this push does not give stays as the push makes it.
+ *
+ * Such a push lies on the rim of the friction, where any slip against it may be left at the end.
+ * Where a push across the normal moves both along it too, both may stop at a smaller push already
+ * before friction has turned the slip, and then the touch ends there. So the least slip
+ * is taken, by doubling, from which the touch itself gives this push. With a great one the friction
+ * keeps its direction, and one push alone stops both.
  *
  * Where the other side carries mass far from the line of the push, friction may drive its
  * point away along the normal. Then the surfaces would have to part already before a touch
@@ -49,14 +71,18 @@ export function invertTouch(
   const rubbed: number = Math.sqrt(aside * aside + over * over);
   const { friction, restitution, stated, normal, values, coupling, direction: [cosine, sine] } = contact;
   const slides: boolean = !(along > 0) || rubbed > friction * along * (1 + STILL);
-  if (slides) {
+  if (slides && !(along > 0)) {
+    tellSlide(false);
+    return null;
+  }
+  /** Tell by how much the push misses the friction, and whether the nearest one is taken. */
+  function tellSlide(taken: boolean): void {
     const angle: number = Math3.degrees(Math3.atan2(rubbed, along) - (friction === Infinity ? Math.PI / 2 : Math3.atan2(friction, 1)));
     told.push(tellImpact(
       "missed", angle, "A departure that a push inside the friction of the touch gives",
-      `The push that this departure needs lies ${angle.toPrecision(4)} degrees outside the friction of touch ${wanted.touch}. ${along > 0 ? "The nearest push inside it is taken." : "It pulls, so the wish is left out."}`,
+      `The push that this departure needs lies ${angle.toPrecision(4)} degrees outside the friction of touch ${wanted.touch}. ${taken ? "The nearest push inside it is taken." : along > 0 ? "No arrival gives the nearest push inside it, so the wish is left out." : "It pulls, so the wish is left out."}`,
       "Turn the normal of the touch toward the change of speed that is wanted, give the pair more friction, or ask for another departure.",
     ));
-    if (!(along > 0)) return null;
   }
   const share: number = slides ? (friction * along) / rubbed : 1;
   const [x, y]: readonly [number, number] = [share * aside, share * over];
@@ -81,25 +107,49 @@ export function invertTouch(
   }
 
   const across: readonly [number, number] = [cosine * x + sine * y, cosine * y - sine * x];
-  const slip: readonly [number, number] = [
-    -(coupling[0] * along + values[0] * across[0]),
-    -(coupling[1] * along + values[1] * across[1]),
-  ];
   const first: number = along / (1 + restitution);
-  const { push: held } = solveDiskFriction(
-    values, [slip[0] + coupling[0] * first, slip[1] + coupling[1] * first], friction * first,
-  );
-  const closing: number = stated
-    ? -(normal * along + coupling[0] * across[0] + coupling[1] * across[1]) / (1 + restitution)
-    : -(normal * first + coupling[0] * held[0] + coupling[1] * held[1]);
-  if (!(closing < 0)) {
-    if (!slides)
-      told.push(tellImpact(
-        "missed", closing, "A push that ends an approach",
-        `Before a touch that gives this departure the surfaces of touch ${wanted.touch} would part at ${closing.toPrecision(4)} m/s, so they never meet. The wish is left out.`,
-        "Ask for a departure nearer to the normal of the touch, or strike with a link whose mass lies nearer behind the touch.",
-      ));
+  /** The arrival after which a slip of this size for each unit of the push across is left. */
+  function arrive(left: number): IArrival {
+    const slip: readonly [number, number] = [
+      -(coupling[0] * along + (values[0] + left) * across[0]),
+      -(coupling[1] * along + (values[1] + left) * across[1]),
+    ];
+    const { push: held } = solveDiskFriction(
+      values, [slip[0] + coupling[0] * first, slip[1] + coupling[1] * first], friction * first,
+    );
+    return {
+      slip,
+      closing: stated
+        ? -(normal * along + coupling[0] * across[0] + coupling[1] * across[1]) / (1 + restitution)
+        : -(normal * first + coupling[0] * held[0] + coupling[1] * held[1]),
+    };
+  }
+  function turnBack({ closing, slip }: IArrival): readonly [number, number, number] {
+    return [closing, cosine * slip[0] - sine * slip[1], sine * slip[0] + cosine * slip[1]];
+  }
+  if (slides) {
+    for (let [count, left]: [number, number] = [0, 0]; count <= TRIES; ++count, left = Math.max(LEAST * values[0], 2 * left)) {
+      const arrival: IArrival = arrive(left);
+      if (!(arrival.closing < 0)) continue;
+      const before: readonly [number, number, number] = turnBack(arrival);
+      const stopped: readonly number[] = solveTouch(contact, before, stated ? -restitution * arrival.closing : 0, null);
+      const given: readonly number[] = stated ? stopped : solveTouch(contact, before, 0, (1 + restitution) * stopped[0]);
+      if (![along, x, y].every((value, k) => Math.abs(given[k] - value) <= STILL * along)) continue;
+      tellSlide(true);
+      return before;
+    }
+    tellSlide(false);
     return null;
   }
-  return [closing, cosine * slip[0] - sine * slip[1], sine * slip[0] + cosine * slip[1]];
+  const arrival: IArrival = arrive(0);
+  const { closing } = arrival;
+  if (!(closing < 0)) {
+    told.push(tellImpact(
+      "missed", closing, "A push that ends an approach",
+      `Before a touch that gives this departure the surfaces of touch ${wanted.touch} would part at ${closing.toPrecision(4)} m/s, so they never meet. The wish is left out.`,
+      "Ask for a departure nearer to the normal of the touch, or strike with a link whose mass lies nearer behind the touch.",
+    ));
+    return null;
+  }
+  return turnBack(arrival);
 }

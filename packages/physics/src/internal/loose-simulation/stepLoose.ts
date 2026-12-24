@@ -15,6 +15,7 @@ import type { ILooseSpot } from "./ILooseSpot";
 import type { ILooseState } from "./ILooseState";
 import type { ILooseStep } from "./ILooseStep";
 import type { ILooseTouch } from "./ILooseTouch";
+import { SETTLED } from "./SETTLED";
 import { dampPoints } from "./dampPoints";
 import { eliminateBlocks } from "./eliminateBlocks";
 import { isPoint } from "./isPoint";
@@ -47,9 +48,6 @@ import { writeWeights } from "./writeWeights";
 
 /** Most rounds of a step. In trials a step that settled at all needed at most 22. */
 const ROUNDS: number = 24;
-
-/** Share of the tolerance below which a change of the places ends the rounds. */
-const SETTLED: number = 1 / 1_048_576;
 
 /**
  * Greatest ratio of a step to the one before. The method stays stable up to 2.41, and steps
