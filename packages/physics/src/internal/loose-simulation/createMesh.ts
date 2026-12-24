@@ -11,7 +11,7 @@ export function createMesh(matter: IAutoMovieRigLooseCord | IAutoMovieRigLooseSh
   const cells: Uint32Array = matter.type === "cord" ? line(matter.closed) : matter.type === "sheet" ? matter.triangles.slice() : matter.tetrahedra.slice();
   const size: number = matter.type === "cord" ? 2 : matter.type === "sheet" ? 3 : 4;
   return {
-    count, cells, sides: [], laid: [],
+    count, cells, sides: [], laid: [], parted: [],
     parents: Uint32Array.from({ length: cells.length / size }, (_, cell) => cell),
     points: Uint32Array.from({ length: 3 * count }, (_, k) => Math.floor(k / 3)),
     weights: Float64Array.from({ length: 3 * count }, (_, k) => (k % 3 === 0 ? 1 : 0)),

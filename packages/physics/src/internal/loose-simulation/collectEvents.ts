@@ -41,18 +41,18 @@ function createPush(): IPush {
  * List what happened, and the pairs that met without a statement.
  *
  * Of the many touches of two parts the first one is an event, and so is each impact of two
- * solids. What a touch hands over is what its first step does.
+ * solids. What a touch hands over is what its first step does. A part that comes apart is on both sides of its event.
  */
 export function collectEvents(
   one: ILooseCase,
   frames: readonly ILooseFrame[],
 ): Pick<AutoMoviePhysicsLooseSimulation.ISimulated, "events" | "assumed"> {
-  const { cords, owners, holds, movers, solids, rigids, shifts } = one;
+  const { matters, cords, movers, solids, rigids, shifts } = one;
   const events: AutoMoviePhysicsLooseSimulation.IEvent[] = [];
   const assumed: AutoMoviePhysicsLooseSimulation.IAssumed[] = [];
   const met: Set<string> = new Set();
   const taken: Set<string> = new Set();
-  function side({ mover, rigid, shift, points }: ILooseEnd): AutoMoviePhysicsLooseSimulation.IPart {
+  function side({ owners }: ILooseCase, { mover, rigid, shift, points }: ILooseEnd): AutoMoviePhysicsLooseSimulation.IPart {
     if (points.length > 0) return cords[owners[points[0]]].part;
     return rigid >= 0 ? { body: rigids[rigid].body, link: shift >= 0 ? shifts[shift].link : rigids[rigid].link, loose: null } : { body: movers[mover].body, link: movers[mover].link, loose: null };
   }
@@ -87,9 +87,13 @@ export function collectEvents(
     });
   }
 
+  const none = { impulse: { x: 0, y: 0, z: 0 }, normal: null, speed: null };
+  for (const { cuts } of frames)
+    for (const { second, matter, statement, place: [x, y, z] } of cuts)
+      events.push({ second, statement, kind: "parted", a: matters[matter].part, b: matters[matter].part, point: { x, y, z }, ...none });
   // While everything rests the same steps stand for each frame, and nothing happens in them.
-  for (const steps of new Set(frames.map((frame) => frame.steps)))
-    for (const { second, length, touches, hits, strikes, parted, snapped, loosened, freed, state } of steps) {
+  for (const [steps, cases] of new Map(frames.map((frame) => [frame.steps, frame.cases])))
+    for (const [at, { second, length, touches, hits, strikes, parted, snapped, loosened, freed, state }] of steps.entries()) {
       for (const { pair: { cord, solid, rule }, load: { point }, normal, approach } of touches) {
         const [a, b]: readonly AutoMoviePhysicsLooseSimulation.IPart[] = [cords[cord].part, solids[solid].part];
         const key: string = keyOf(a, b);
@@ -121,11 +125,11 @@ export function collectEvents(
         assume(solids[a].part, solids[b].part, rule);
       }
 
-      const none = { impulse: { x: 0, y: 0, z: 0 }, normal: null, speed: null };
       for (const hold of parted) {
-        const { statement, a, b } = holds[hold];
-        const [x, y, z] = readEnd(one, a, state.places, state.rigids, second).place;
-        events.push({ second, statement, kind: "parted", a: side(a), b: side(b), point: { x, y, z }, ...none });
+        const own: ILooseCase = cases[at];
+        const { statement, a, b } = own.holds[hold];
+        const [x, y, z] = readEnd(own, a, state.places, state.rigids, second).place;
+        events.push({ second, statement, kind: "parted", a: side(own, a), b: side(own, b), point: { x, y, z }, ...none });
       }
       for (const { statement, rigid } of snapped) {
         const { body, link } = rigids[rigid];

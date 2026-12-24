@@ -20,6 +20,9 @@ export interface ILooseMesh {
 
   /** Statements of the cuts along a line whose sides are laid in. */
   readonly laid: readonly number[];
+
+  /** Statements that have parted it, each told once, with -1 behind the first tear. */
+  readonly parted: readonly number[];
 }
 export namespace ILooseMesh {
   /** A side between two cells that is cut at a second. */

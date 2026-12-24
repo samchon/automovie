@@ -12,8 +12,10 @@ import type { ILooseHold } from "./ILooseHold";
 import type { ILooseLaw } from "./ILooseLaw";
 import type { ILooseMatter } from "./ILooseMatter";
 import type { ILooseMover } from "./ILooseMover";
+import type { IPartMesh } from "./IPartMesh";
 import { bendCords } from "./bendCords";
 import { findLooseMover } from "./findLooseMover";
+import { labelPieces } from "./labelPieces";
 import { listClamps } from "./listClamps";
 import { listMatters } from "./listMatters";
 import { namesPart } from "./namesPart";
@@ -35,12 +37,14 @@ const [NEAR, CLOSE]: readonly [number, number] = [0.001, 0.1];
  * Prepare the loose parts and the rigid bodies of a request.
  *
  * What cannot be read is left out, and what nobody stated is assumed. Both are told.
+ *
+ * @param meshes Points and cells of the parts that were cut before. All others are as their rigs declare them.
  */
-export function prepareLoose(report: IFindingReport, given: AutoMoviePhysicsLooseSimulation.IProps): ILooseCase {
+export function prepareLoose(report: IFindingReport, given: AutoMoviePhysicsLooseSimulation.IProps, meshes: readonly IPartMesh[] = []): ILooseCase {
   const read: AutoMoviePhysicsLooseSimulation.IProps = { ...given, interval: keepInterval(report, given), tolerance: keepTolerance(report, given) };
   const movers: ILooseMover[] = [];
   const { rigids: loosened, shifts, joints, coordinates, groups, seatOf, solids: carried } = prepareRigids(report, read, movers);
-  const listed = listMatters(report, read);
+  const listed = listMatters(report, read, meshes);
   const { matters } = listed;
   const props: AutoMoviePhysicsLooseSimulation.IProps = { ...read, changes: keepChanges(report, read, matters, listed.carried) };
   const masses: Float64Array = new Float64Array(matters.reduce((sum, { count }) => sum + count, 0));
@@ -52,7 +56,9 @@ export function prepareLoose(report: IFindingReport, given: AutoMoviePhysicsLoos
     if (declared.type !== "cord") continue;
     const weights: Float64Array = weighMatter(matter);
     for (const [at, point] of cells.entries()) masses[first + point] += weights[Math.floor(at / 2)] / 2;
-    cords.push({ ...matter, cord: declared, start: pieces.length / 2, pieces: parents.length });
+    const strands: Map<number, number[]> = new Map();
+    for (const [point, label] of labelPieces(cells, 2, matter.count).entries()) strands.set(label, [...(strands.get(label) ?? []), first + point]);
+    cords.push({ ...matter, cord: declared, start: pieces.length / 2, pieces: parents.length, strands: [...strands.values()] });
     for (const point of cells) pieces.push(first + point);
   }
   const lengths: Float64Array = Float64Array.from({ length: pieces.length / 2 }, (_, piece) => {
@@ -120,6 +126,11 @@ function keepTolerance(report: IFindingReport, { tolerance }: AutoMoviePhysicsLo
   return { ...tolerance, distance: near, angle: close };
 }
 
+/** Whether a line has a place for each of its seconds, and these rise. */
+function isLine({ path, seconds }: AutoMoviePhysicsLooseSimulation.ICut): boolean {
+  return seconds.length > 1 && path.length === 3 * seconds.length && [...path, ...seconds].every(Number.isFinite) && seconds.every((second, at) => at === 0 || second > seconds[at - 1]);
+}
+
 /** Keep the changes that are made here, each with one part, and tell of the others. */
 function keepChanges(
   report: IFindingReport,
@@ -135,9 +146,14 @@ function keepChanges(
       return [];
     }
     if (change.type !== "shape") {
-      // @todo Cut cords and sheets.
-      report.tell("uncalculated", statement, "parts that are not cut", `Change ${statement} cuts ${named.map(({ declared: { id } }) => `"${id}"`).join(", ")}, which is not done here yet. It stays whole.`, "Nothing in the declaration has to change.", [statement]);
-      return [];
+      const still: readonly ILooseMatter[] = carried.filter((matter) => named.includes(matter));
+      if (still.length > 0)
+        report.tell("uncalculated", statement, "parts that are moved here", `Change ${statement} cuts ${still.map(({ declared: { id } }) => `"${id}"`).join(", ")}, which only goes with the root of its body here. It stays whole.`, "Nothing in the declaration has to change.", [statement]);
+      if (change.type === "cut" && !isLine(change)) {
+        report.tell("range", [statement, change.path.length, change.seconds.length], "two places or more with rising seconds", `The line of cut ${statement} has no way that can be followed in time. Nothing is cut.`, "State three numbers for each place of the line and a later second for each next one.", [statement]);
+        return [];
+      }
+      return matters.filter((matter) => named.includes(matter)).map((matter) => ({ ...change, part: matter.part }));
     }
     const wrong: readonly ILooseMatter[] = named.filter(({ declared }) => declared.rest.length !== change.rest.length);
     for (const { declared } of wrong)

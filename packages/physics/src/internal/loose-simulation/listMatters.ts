@@ -5,6 +5,8 @@ import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePh
 import type { IFindingReport } from "../findings/IFindingReport";
 import type { ILooseMatter } from "./ILooseMatter";
 import type { ILooseMesh } from "./ILooseMesh";
+import type { IPartMesh } from "./IPartMesh";
+import { blendPoints } from "./blendPoints";
 import { createMesh } from "./createMesh";
 import { prepareSheet } from "./prepareSheet";
 import { prepareVolume } from "./prepareVolume";
@@ -27,8 +29,14 @@ interface IListed {
  *
  * Only cords are moved so far. A sheet, a volume and a cord with a piece without a mass keep their
  * rest shape and go with the root of their body.
+ *
+ * @param meshes Points and cells of parts that were cut before. One that does not fit its rig is left out.
  */
-export function listMatters(report: IFindingReport, { bodies, tolerance }: Pick<AutoMoviePhysicsLooseSimulation.IProps, "bodies" | "tolerance">): IListed {
+export function listMatters(
+  report: IFindingReport,
+  { bodies, tolerance }: Pick<AutoMoviePhysicsLooseSimulation.IProps, "bodies" | "tolerance">,
+  meshes: readonly IPartMesh[],
+): IListed {
   const matters: ILooseMatter[] = [];
   const carried: ILooseMatter[] = [];
   let first: number = 0;
@@ -45,10 +53,11 @@ export function listMatters(report: IFindingReport, { bodies, tolerance }: Pick<
         continue;
       }
       const declared: IAutoMovieRigLooseCord | IAutoMovieRigLooseSheet | IAutoMovieRigLooseVolume = keepLoss(report, body, found);
-      const mesh: ILooseMesh = createMesh(declared);
+      const whole: ILooseMesh = createMesh(declared);
+      const mesh: ILooseMesh = meshes.find((one) => one.body === body && one.loose === part && fits(one.mesh, whole))?.mesh ?? whole;
       const matter: ILooseMatter = {
         index, part: { body, link: null, loose: part }, declared, material: rig.materials?.find(({ id }) => id === declared.material) ?? null,
-        first, count: mesh.count, mesh, rest: Float64Array.from(declared.rest),
+        first, count: mesh.count, mesh, rest: blendPoints(mesh, declared.rest),
         radius: declared.type === "cord" ? declared.radius : declared.type === "sheet" ? declared.thickness / 2 : SKIN * tolerance.distance,
       };
       if (declared.type !== "cord") {
@@ -68,6 +77,12 @@ export function listMatters(report: IFindingReport, { bodies, tolerance }: Pick<
       first += mesh.count;
     }
   return { matters, carried };
+}
+
+/** Whether a mesh can come from the points and cells that a rig declares. */
+function fits({ count, cells, parents, points, sides }: ILooseMesh, whole: ILooseMesh): boolean {
+  return cells.length * whole.parents.length === whole.cells.length * parents.length && points.length === 3 * count && cells.every((point) => point < count)
+    && parents.every((cell) => cell < whole.parents.length) && points.every((point) => point < whole.count) && sides.every(({ a, b }) => a < count && b < count);
 }
 
 /** Keep the share of its speed that a part loses in a second below 1. */

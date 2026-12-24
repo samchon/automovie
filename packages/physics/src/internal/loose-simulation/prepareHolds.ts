@@ -12,6 +12,7 @@ import type { ILooseRow } from "./ILooseRow";
 import type { ILooseSeat } from "./ILooseSeat";
 import { HELD } from "./HELD";
 import { findCarrier } from "./findCarrier";
+import { followPoints } from "./followPoints";
 
 /** All three directions of a hold. */
 const EVERY: Float64Array = Float64Array.of(1, 0, 0, 0, 1, 0, 0, 0, 1);
@@ -48,8 +49,11 @@ export function prepareHolds(
       return known ? own : null;
     }
     const matter: ILooseMatter | undefined = [...matters, ...carried].find(({ part }) => part.body === end.body && part.loose === end.part);
-    if (!matter || end.points.some((point) => point >= matter.count)) return null;
-    if (matters.includes(matter)) return { ...NONE, index: matter.index, points: Array.from(end.points, (point) => matter.first + point), weights: [...end.weights] };
+    if (!matter || end.points.some((point) => point >= matter.declared.rest.length / 3)) return null;
+    if (matters.includes(matter)) {
+      const own = followPoints(matter, [...end.points], [...end.weights]);
+      return own && { ...NONE, index: matter.index, points: own.points.map((point) => matter.first + point), weights: own.weights };
+    }
     const [x, y, z]: readonly number[] = [0, 1, 2].map((axis) => end.points.reduce((sum, point, k) => sum + end.weights[k] * matter.rest[3 * point + axis], 0));
     writeStillFrame({ position: { x, y, z }, rotation: { x: 0, y: 0, z: 0, w: 1 } }, at, 0);
     return place(end.body, 0, at).end;

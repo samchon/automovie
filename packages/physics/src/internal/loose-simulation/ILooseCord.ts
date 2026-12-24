@@ -12,4 +12,7 @@ export interface ILooseCord extends ILooseMatter {
 
   /** How many pieces it has. */
   readonly pieces: number;
+
+  /** Its points among all points, those that still hang together in one list each. */
+  readonly strands: readonly (readonly number[])[];
 }

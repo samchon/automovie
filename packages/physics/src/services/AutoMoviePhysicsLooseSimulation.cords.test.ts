@@ -177,12 +177,16 @@ describe("Cords that hang, swing, bend, slide and stick", (): void => {
       });
     }
     const parts = pull(0.9 * strain);
-    assert.ok(!parts.success);
-    assert.equal(parts.errors[0].kind, "uncalculated");
-    assert.match(parts.errors[0].reason, /parts/);
+    assert.ok(parts.success, parts.success ? "" : parts.errors[0].reason);
+    const [torn] = parts.value.events;
+    assert.deepEqual([parts.value.events.length, torn.kind, torn.statement], [1, "parted", -1]);
+    near(torn.second, Math.asin(0.9) / turning, 0.002, "second of the tear");
+    const [block] = parts.value.loose[0];
+    assert.equal(block.points, 4);
+    assert.deepEqual([...block.from!.weights.slice(6)], [0.5, 0.5, 0, 0.5, 0.5, 0]);
     const whole = pull(1.1 * strain);
     assert.ok(whole.success);
-    assert.deepEqual(parts.value.end, whole.value.end, "it goes on whole");
+    assert.deepEqual([whole.value.events.length, whole.value.loose[0][0].points], [0, 2]);
   });
 
   test("a cord that gives grows by its weight", (): void => {

@@ -1,14 +1,19 @@
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseFault } from "./ILooseFault";
 import type { ILooseFrame } from "./ILooseFrame";
+import type { ILooseGrowth } from "./ILooseGrowth";
 import type { ILooseSample } from "./ILooseSample";
+import type { ILooseSevering } from "./ILooseSevering";
 import type { ILooseSpan } from "./ILooseSpan";
 import type { ILooseState } from "./ILooseState";
 import type { ILooseStep } from "./ILooseStep";
 import type { ILooseTrial } from "./ILooseTrial";
 import { ROUNDS } from "./ROUNDS";
+import { blendPoints } from "./blendPoints";
+import { cutStep } from "./cutStep";
 import { findStrike } from "./findStrike";
 import { halveStep } from "./halveStep";
+import { joinGrowth } from "./joinGrowth";
 import { prepareSpan } from "./prepareSpan";
 import { readEnergy } from "./readEnergy";
 import { reboundCords } from "./reboundCords";
@@ -42,7 +47,7 @@ const SPARE: number = 1 / 8;
  * is made a second time in two halves, and the difference tells it.
  *
  * It is done anew with half the step when a step does not settle, when something may have
- * passed a surface, when a touch or a break is not known to within the tolerance of time,
+ * passed a surface, when a touch, a break or a cut is not known to within the tolerance of time,
  * and when the errors of the steps add up to more than the tolerance for a second. A touch
  * that sinks in too deep is done anew with a firmer surface. Where the finest steps still have such
  * a fault, the stretch is made once more with what the rounds of each of them reached, and the
@@ -55,8 +60,11 @@ const SPARE: number = 1 / 8;
  * Where two solids strike each other the step ends, all speeds change at once, and another
  * step goes on from there. A cord that met something firm in a step gets the speed of its rebound behind it.
  *
+ * What an edge goes through and what is drawn too far comes apart behind the step in which it does. The
+ * next one goes on with the meshes that are left.
+ *
  * @param settles Whether only the place of rest is wanted. All speeds are then set to 0
- *   whenever the energy of motion has passed its greatest value, and nothing rebounds.
+ *   whenever the energy of motion has passed its greatest value, and nothing rebounds or comes apart.
  * @param budget Operations that are left. They are counted down.
  * @returns `null` when no operations are left for it.
  * @reference Barnes, Form finding and analysis of tension structures by dynamic relaxation,
@@ -78,11 +86,14 @@ export function stepFrame(
   /** The fault of the finest steps, with which the stretch is made at last. */
   let kept: ILooseFault | null = null;
   for (;;) {
-    const one: ILooseCase = { ...whole, report: whole.report.open() };
+    let one: ILooseCase = { ...whole, report: whole.report.open() };
     const lasts: number | null = kept ? ROUNDS : null;
     const count: number = 1 << level;
     const steps: ILooseStep[] = [];
-    const states: ILooseSample[] = [sampleState(one, from, start, "right")];
+    const cases: ILooseCase[] = [];
+    const cuts: ILooseSevering[] = [];
+    let growth: ILooseGrowth | null = null;
+    let states: ILooseSample[] = [sampleState(one, from, start, "right")];
     let span: ILooseSpan = given;
     let state: ILooseState = { ...from, level, give };
     let depth: number = 0;
@@ -122,17 +133,29 @@ export function stepFrame(
         states.push(sampleState(one, step.state, step.second, "left"));
         step = { ...step, ...rebound, pushes: [...step.pushes, ...rebound.pushes] };
       }
+      const before: ILooseState = state;
       ({ state } = step);
       if (settles) {
         const next: number = readEnergy(one, state, step.second);
         if (next < energy) state = stopState(one, state, step.second);
         energy = next < energy ? 0 : next;
       }
-      if (step.parted.length > 0 || step.snapped.length > 0) {
+      steps.push(step);
+      cases.push(one);
+      const cut = settles ? null : cutStep(one, before, state, begin, step.second);
+      if (cut) ({ state } = cut);
+      if (cut?.severed) {
+        const { growth: own, cuts: made } = cut.severed;
+        if (!kept && !fault && made.length > 0 && step.length > time && level < FINEST) fault = { value: step.length, reason: "a cut was not known in time" };
+        ({ one } = cut.severed);
+        cuts.push(...made);
+        growth = joinGrowth(growth, own);
+        states = states.map((sample) => ({ ...sample, places: blendPoints(own, sample.places), speeds: blendPoints(own, sample.speeds) }));
+      }
+      if (cut?.severed || step.parted.length > 0 || step.snapped.length > 0) {
         span = prepareSpan(one, span.start, span.end, state);
         state = { ...state, step: 0 };
       }
-      steps.push(step);
       states.push(sampleState(one, state, step.second, "left"));
       begin = step.second;
       if (begin === stop) ++turn;
@@ -165,7 +188,7 @@ export function stepFrame(
     }
     whole.report.join(one.report);
     const lies: number = state.sunk.reduce((deepest, own) => Math.max(deepest, own), Math.max(0, ...state.spots.map(({ sunk }) => sunk)));
-    const spare: boolean = !kept && level > 0 && error < SPARE * most && steps.every(({ changed, way }) => !changed && way < 1 / 2);
-    return { start, end, count, states, steps, span, depth: depth + lies, state: { ...state, level: spare ? level - 1 : level, give }, fault: kept };
+    const spare: boolean = !kept && growth === null && level > 0 && error < SPARE * most && steps.every(({ changed, way }) => !changed && way < 1 / 2);
+    return { start, end, count, states, steps, cases, cuts, growth, one: growth ? { ...one, report: whole.report } : whole, span, depth: depth + lies, state: { ...state, level: spare ? level - 1 : level, give }, fault: kept };
   }
 }

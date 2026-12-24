@@ -16,8 +16,9 @@ import { namePart } from "./namePart";
 import { readHinge } from "./readHinge";
 import { readStartBases } from "./readStartBases";
 import { unpackLaps } from "./unpackLaps";
+import { unpackMesh } from "./unpackMesh";
 
-/** Numbers with which every memory begins. */
+/** Numbers with which every memory begins, behind the mesh of a cord. */
 const HEAD: number = 10;
 
 /** Numbers of one point at which solids touch. */
@@ -141,7 +142,9 @@ function readMemory({ cords, masses, solids, holds, gives, rigids: bodies, group
   const spots: ILooseSpot[] = [];
   const laps: ILooseLap[] = [];
   for (const [number, whole] of memories.entries()) {
-    const read = number < cords.length ? unpackLaps(whole) : { memory: whole, laps: [] };
+    // The request was prepared with these meshes already.
+    const own = number < cords.length ? unpackMesh(whole) : { memory: whole };
+    const read = own && (number < cords.length ? unpackLaps(own.memory) : { memory: whole, laps: [] });
     if (!read) return null;
     const { memory } = read;
     laps.push(...read.laps);

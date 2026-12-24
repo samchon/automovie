@@ -260,8 +260,8 @@ export function stepLoose(
   const led: readonly boolean[] = points.map((node) => node < 0);
   for (const [point, free] of led.entries())
     if (!free) for (let k: number = 3 * point; k < 3 * point + 3; ++k) speeds[k] = (places[k] - old[k]) / reach;
-  for (const { declared: { damping }, first, count } of cords)
-    dampPoints(damping ?? 0, Array.from({ length: count }, (_, k) => first + k), masses, led, places, speeds, length);
+  for (const { declared: { damping }, strands } of cords)
+    for (const strand of strands) dampPoints(damping ?? 0, strand, masses, led, places, speeds, length);
 
   /** Metres by which a pair overlaps beyond what its materials tell. Of a layer only the firm part behind it is given. */
   function sinks({ kind, give, layers }: ILooseRule, own: number): number {

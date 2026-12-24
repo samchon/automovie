@@ -10,12 +10,13 @@ import type { ILooseState } from "./ILooseState";
 import { MOMENTA } from "./MOMENTA";
 import { SPOTS } from "./SPOTS";
 import { packLaps } from "./packLaps";
+import { packMesh } from "./packMesh";
 import { readBase } from "./readBase";
 
 /**
  * Write the state of each cord, free root and part of loose joints as the contract hands it on.
  *
- * Every memory begins with ten numbers, the statements of the holds and ties that let go, what the
+ * That of a cord begins with its mesh. Then every memory has ten numbers, the statements of the holds and ties that let go, what the
  * holds keep and pull, and what the relations between coordinates pull. The same head stands in each of them, so that each part tells of what
  * request it is.
  *
@@ -43,7 +44,8 @@ export function packMemory(
     state.step, state.calm, state.level, state.give, state.since, count, holds.length, gone.length, masses.length, bodies.length,
     ...gone, ...state.bonds, ...state.pulls.subarray(gives.length, joined), ...state.pulls.subarray(joined + HELD * hinges.length, joined + HELD * hinges.length + relations.length),
   ];
-  const lines = cords.map(({ part, first, count: own, start, pieces }, cord): AutoMoviePhysicsLooseSimulation.IState => {
+  const lines = cords.map((matter, cord): AutoMoviePhysicsLooseSimulation.IState => {
+    const { part, first, count: own, start, pieces } = matter;
     function points(all: Float64Array): Float64Array {
       return all.slice(3 * first, 3 * (first + own));
     }
@@ -55,7 +57,7 @@ export function packMemory(
     return {
       part, places: points(state.places), speeds: points(state.speeds), rest: now.some((value, k) => value !== declared[k]) ? now : null,
       memory: Float64Array.from([
-        ...head, ...points(state.before), ...points(state.past), ...points(state.rates), ...points(state.rest), ...points(state.bases),
+        ...packMesh(matter), ...head, ...points(state.before), ...points(state.past), ...points(state.rates), ...points(state.rest), ...points(state.bases),
         ...state.lengths.subarray(start, start + pieces), ...state.pulls.subarray(start, start + pieces),
         ...state.attitudes.subarray(4 * start, 4 * (start + pieces)), ...state.attitudesBefore.subarray(4 * start, 4 * (start + pieces)),
         ...slots.map((slot) => state.marks[slot]), ...slots.flatMap((slot) => [...state.anchors.subarray(3 * slot, 3 * slot + 3)]),

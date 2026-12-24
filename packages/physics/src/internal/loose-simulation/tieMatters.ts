@@ -36,7 +36,8 @@ interface ITied {
  * Fix the points of loose parts to the links that their rigs name.
  *
  * A link holds a point where the rig says, else where the rest shape puts it. Of two links that hold
- * one point the first counts.
+ * one point the first counts. A point that a cut has made is held where all points between which it was
+ * born are held by one link, so both sides of a cut through a held point stay held.
  *
  * @param movers What leads so far. The carriers are added.
  */
@@ -50,12 +51,13 @@ export function tieMatters(
   const ties: { point: number; mover: number; at: IAutoMovieVector3 }[] = [];
   const holds: ILooseHold[] = [];
   const carriers: Map<number, Omit<ILooseClamp, "piece">> = new Map();
-  for (const { index, part: { body, loose: part }, declared, first, count } of matters) {
+  for (const { index, part: { body, loose: part }, declared, first, count, mesh } of matters) {
     if (declared.fixed.length === 0) continue;
     const { rig: resolved } = props.bodies[index];
     // The rest shape is stated in the root, so a tie to another link needs where that rests.
     const rests: readonly Float64Array[] = readLinkFrames(resolved, resolved.coordinates.map(({ rest }) => rest));
     const fixed: Set<number> = new Set();
+    const known: number = declared.rest.length / 3;
     for (const { link, points, at: places } of declared.fixed) {
       const place: number = resolved.links.findIndex(({ id }) => id === link);
       const carrier: ILooseCarrier = findCarrier(props, movers, seatOf, body, Math.max(0, place));
@@ -64,15 +66,24 @@ export function tieMatters(
       const stand: Float64Array = rests[Math.max(0, place)];
       const [i, j, k, w] = readFrameTurn(stand);
       const clamp: Omit<ILooseClamp, "piece"> = { mover: carrier.mover, rigid: carrier.rigid, shift: carrier.shift, turn: multiplyTurns(readFrameTurn(carrier.frame), [-i, -j, -k, w]) };
+      /** Where in the link each point is that this one holds. */
+      const held: Map<number, readonly number[]> = new Map();
       for (const [number, point] of points.entries()) {
-        if (point >= count || fixed.has(point)) {
-          if (point >= count) report.tell("reference", [body, part!, point], "a point of the part", `Loose part "${declared.id}" of body ${body} has no point ${point}, so nothing is fixed there.`, "Name a point of the part.");
+        if (point >= known || fixed.has(point)) {
+          if (point >= known) report.tell("reference", [body, part!, point], "a point of the part", `Loose part "${declared.id}" of body ${body} has no point ${point}, so nothing is fixed there.`, "Name a point of the part.");
           else report.tell("conflict", [body, part!, point], "a point that is fixed once", `Point ${point} of loose part "${declared.id}" of body ${body} is fixed twice. The first link that is named holds it.`, "Fix each point to one link.");
           continue;
         }
         fixed.add(point);
-        const [x, y, z]: readonly number[] = places ? [...places.subarray(3 * number, 3 * number + 3)]
-          : turnInto(stand, 0, declared.rest[3 * point] - stand[0], declared.rest[3 * point + 1] - stand[1], declared.rest[3 * point + 2] - stand[2]);
+        held.set(point, places ? [...places.subarray(3 * number, 3 * number + 3)]
+          : turnInto(stand, 0, declared.rest[3 * point] - stand[0], declared.rest[3 * point + 1] - stand[1], declared.rest[3 * point + 2] - stand[2]));
+      }
+      for (let point: number = known; point < count; ++point) {
+        const own: readonly number[] = [3 * point, 3 * point + 1, 3 * point + 2].filter((at) => mesh.weights[at] > 0);
+        if (own.every((at) => mesh.points[at] < known && held.has(mesh.points[at])))
+          held.set(point, [0, 1, 2].map((axis) => own.reduce((sum, at) => sum + mesh.weights[at] * held.get(mesh.points[at])![axis], 0)));
+      }
+      for (const [point, [x, y, z]] of held) {
         const [a, b, c] = readPoint(carrier.frame, 0, { x, y, z });
         const own: number = first + point;
         carriers.set(own, clamp);

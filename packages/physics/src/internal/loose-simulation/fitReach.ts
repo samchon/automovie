@@ -13,18 +13,18 @@ import { readTies } from "./readTies";
  * tolerance: a line without any slack has no movement across itself.
  *
  * It compares each two neighbouring points of a cord that something led holds in all
- * directions with the length between them.
+ * directions with the length between them. Nothing reaches over a cut.
  *
  * @param seconds The seconds at which it has to reach.
  * @returns Metres of each piece without a pull, the same list when all reach.
  */
 export function fitReach(
   one: ILooseCase,
-  { system }: ILooseSpan,
+  { system, weave: { chains: { befores, behinds } } }: ILooseSpan,
   { places, rigids: states, lengths }: Pick<ILooseState, "places" | "rigids" | "lengths">,
   seconds: readonly number[],
 ): Float64Array {
-  const { cords, ties, holds, distance, report } = one;
+  const { cords, pieces, ties, holds, distance, report } = one;
   let out: Float64Array = lengths;
   for (const second of seconds) {
     const tied: Float64Array = places.slice();
@@ -37,12 +37,11 @@ export function fitReach(
       if (firm.mover < 0 || loose.points.length !== 1) continue;
       spots.set(loose.points[0], { place: readEnd(one, firm, tied, states, second).place, statement });
     }
-    for (const { cord, first, count, start, pieces } of cords) {
+    for (const { cord, first, start, pieces: count } of cords) {
       if (cord.stretch !== null) continue;
       let last: number = -1;
       let leg: number[] = [];
-      for (let turn: number = 0; turn < (cord.closed ? 2 * count : count); ++turn) {
-        const point: number = first + (turn % count);
+      function meet(point: number): void {
         const spot = spots.get(point);
         if (spot && last >= 0 && last !== point) {
           const from = spots.get(last)!;
@@ -61,7 +60,18 @@ export function fitReach(
           last = point;
           leg = [];
         }
-        if (turn % count < pieces) leg.push(start + (turn % count));
+      }
+      const all: readonly number[] = Array.from({ length: count }, (_, piece) => start + piece);
+      const begins: readonly number[] = all.filter((piece) => befores[piece] < 0);
+      // A ring has no begin, so it is followed twice around from any piece.
+      for (const begin of begins.length > 0 ? begins : all.slice(0, 1)) {
+        last = -1;
+        leg = [];
+        for (let piece: number = begin, turn: number = 0; piece >= 0 && turn < 2 * count; piece = behinds[piece], ++turn) {
+          meet(pieces[2 * piece]);
+          leg.push(piece);
+          if (behinds[piece] < 0) meet(pieces[2 * piece + 1]);
+        }
       }
     }
   }

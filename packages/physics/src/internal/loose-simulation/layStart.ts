@@ -24,7 +24,7 @@ import { readTies } from "./readTies";
  * A stiff one that is pressed has several, and gets that on the side of the weight, which is told.
  */
 export function layStart(one: ILooseCase, second: number): Pick<ILooseState, "places" | "speeds" | "rigids" | "turns"> {
-  const { report, cords, props: { bodies, gravity }, masses, holds, lengths, distance, groups, joints, coordinates } = one;
+  const { report, cords, props: { bodies, gravity }, masses, holds, lengths, rest: shape, distance, groups, joints, coordinates } = one;
   const turns: Float64Array = new Float64Array(coordinates);
   for (const { first, freedoms } of joints) turns.set(freedoms.map(({ rest }) => rest), first);
   const rigids: Float64Array = new Float64Array(STATE * one.rigids.length);
@@ -45,7 +45,7 @@ export function layStart(one: ILooseCase, second: number): Pick<ILooseState, "pl
       report.tell("missing", body, "the movement of the root in the world", `Cord "${cord.id}" begins as body ${body} carries it, and the root of that body is not given in the world. It is laid as if that root stood upright at the origin.`, "Give the root in the world, or the state at the begin.");
     const frame: Float64Array = root ?? createUpright();
     for (let point: number = 0; point < count; ++point)
-      places.set(readPoint(frame, 0, { x: cord.rest[3 * point], y: cord.rest[3 * point + 1], z: cord.rest[3 * point + 2] }), 3 * (first + point));
+      places.set(readPoint(frame, 0, { x: shape[3 * (first + point)], y: shape[3 * (first + point) + 1], z: shape[3 * (first + point) + 2] }), 3 * (first + point));
   }
   const laid: Float64Array = places.slice();
   readTies(one, second, "right", laid, null);

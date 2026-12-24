@@ -1,7 +1,9 @@
 import type { IAutoMovieStagedLoose } from "@automovie/interface";
 
 import type { ILooseCase } from "./ILooseCase";
+import type { ILooseCord } from "./ILooseCord";
 import type { ILooseFrame } from "./ILooseFrame";
+import type { ILooseGrowth } from "./ILooseGrowth";
 import type { ILooseTrack } from "./ILooseTrack";
 import { SETTLED } from "./SETTLED";
 import { findStoreMover } from "./findStoreMover";
@@ -39,15 +41,31 @@ interface ILaid {
  * What rests is one state, however long it rests. A step knows the places to the change that ends
  * its rounds, so what moves by less than that in the axes in which it is stored rests there.
  *
+ * A cord that was cut has the points of its last mesh from the begin on, and its first block states where they come from.
+ *
+ * @param one The request with the meshes at the end.
+ * @param spans Frames whose states all have the points of these.
+ * @param begun The request as it began.
+ * @param growth Where the points come from in that one, or `null` when they are the same.
  * @returns For each cord its blocks in order of time.
  */
-export function storeStates(one: ILooseCase, spans: readonly (readonly ILooseFrame[])[]): readonly (readonly IAutoMovieStagedLoose[])[] {
+export function storeStates(
+  one: ILooseCase,
+  spans: readonly (readonly ILooseFrame[])[],
+  begun: Pick<ILooseCase, "cords">,
+  growth: ILooseGrowth | null,
+): readonly (readonly IAutoMovieStagedLoose[])[] {
   const frames: readonly ILooseFrame[] = spans.flat();
   return one.cords.map((cord, number) => {
     const mover: number = findStoreMover(one, cord);
     const tracks: readonly ILooseTrack[] = trackCord(one, cord, mover, spans);
     let done: number = 0;
-    return layTracks(tracks, SHARE * one.distance, SETTLED * one.distance).map(({ tracks: own, pieces, error }): IAutoMovieStagedLoose => {
+    const { first, count, mesh }: ILooseCord = cord;
+    const { first: old, mesh: whole }: ILooseCord = begun.cords[number];
+    const change: Pick<IAutoMovieStagedLoose, "from" | "cells"> = growth === null || mesh === whole ? {} : {
+      from: { points: growth.points.slice(3 * first, 3 * (first + count)).map((point) => point - old), weights: growth.weights.slice(3 * first, 3 * (first + count)) }, cells: mesh.cells,
+    };
+    return layTracks(tracks, SHARE * one.distance, SETTLED * one.distance).map(({ tracks: own, pieces, error }, block): IAutoMovieStagedLoose => {
       const met: readonly ILooseFrame[] = frames.slice(done, done += own.length);
       const [start, end]: [number, number] = [own[0].start, own[own.length - 1].end];
       const width: number = 3 * cord.count;
@@ -61,7 +79,7 @@ export function storeStates(one: ILooseCase, spans: readonly (readonly ILooseFra
       // Between two states a point may lie off its computed way, and so deeper in what it touches.
       const touches: boolean = met.some(({ steps }) => steps.some((step) => step.touches.some((touch) => touch.pair.cord === number)));
       return {
-        part: cord.part.loose!, interval: { start, end }, step: (end - start) / Math.max(1, pieces), points: cord.count,
+        part: cord.part.loose!, interval: { start, end }, step: (end - start) / Math.max(1, pieces), points: count, ...(block === 0 ? change : {}),
         link: mover < 0 ? -1 : one.movers[mover].link, places, speeds, error,
         depth: one.links ? Math.max(...met.map(({ depth }) => depth)) + (touches ? error : 0) : null,
       };

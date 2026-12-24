@@ -1,18 +1,20 @@
 import { STATE } from "../free-flight/STATE";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseFrame } from "./ILooseFrame";
+import type { ILooseSevered } from "./ILooseSevered";
 import type { ILooseSpan } from "./ILooseSpan";
 import type { ILooseState } from "./ILooseState";
 import { checkBalance } from "./checkBalance";
-import { checkCords } from "./checkCords";
 import { endBase } from "./endBase";
 import { fitReach } from "./fitReach";
 import { isKnownSecond } from "./isKnownSecond";
 import { isQuiet } from "./isQuiet";
+import { joinGrowth } from "./joinGrowth";
 import { keepTurning } from "./keepTurning";
 import { layLengths } from "./layLengths";
 import { listFrames } from "./listFrames";
 import { listKnownSeconds } from "./listKnownSeconds";
+import { openLines } from "./openLines";
 import { prepareSpan } from "./prepareSpan";
 import { readMomenta } from "./readMomenta";
 import { restoreLengths } from "./restoreLengths";
@@ -34,25 +36,29 @@ import { watchRest } from "./watchRest";
  *
  * When the operations are used up, everything stands from there on.
  *
+ * @param moving The request with all known lines of cuts laid in.
  * @param begins Whether the state comes without a memory. Then its places are brought to the
  *   lengths of what is firm before anything moves.
- * @returns The frames between each two known seconds, and the state at the end.
+ * @returns The frames between each two known seconds, and the request and the state at the end.
  */
 export function runLoose(
-  one: ILooseCase,
+  moving: ILooseCase,
   given: ILooseState,
   begins: boolean,
   budget: { left: number },
-): { readonly spans: readonly (readonly ILooseFrame[])[]; readonly state: ILooseState } {
-  const seconds: readonly number[] = listKnownSeconds(one);
+): { readonly one: ILooseCase; readonly spans: readonly (readonly ILooseFrame[])[]; readonly state: ILooseState } {
+  const seconds: readonly number[] = listKnownSeconds(moving);
   const spans: ILooseFrame[][] = [];
+  let one: ILooseCase = moving;
   let state: ILooseState = given;
   let ended: boolean = false;
   for (let number: number = 0; number + 1 < seconds.length; ++number) {
     const [start, end]: [number, number] = [seconds[number], seconds[number + 1]];
+    const opened: ILooseSevered | null = ended ? null : openLines(one, state, start);
+    if (opened) ({ one, state } = opened);
     let span: ILooseSpan = prepareSpan(one, start, end, state);
     // A request that goes on where nothing changes keeps everything, as one request would.
-    if (!ended && (number > 0 || begins || isKnownSecond(one, start))) {
+    if (!ended && (number > 0 || begins || opened || isKnownSecond(one, start))) {
       if (begins && number === 0)
         // The holds have to know which turn they keep. What touches is read where everything then lies.
         state = layLengths(one, { ...state, bonds: turnMarks({ ...one, report: one.report.open() }, span, state, start, true).bonds }, start, budget);
@@ -91,7 +97,7 @@ export function runLoose(
         frames.push(standFrame(one, span, state, from, to));
         continue;
       }
-      if (rests) {
+      if (rests && read.growth === null) {
         // The step only tells what is borne. The places stay as they are.
         state = stopState(one, state, from);
         const still = { ...sampleState(one, state, from, "right"), swings: new Float64Array(state.turns.length) };
@@ -101,15 +107,17 @@ export function runLoose(
       }
       kept = null;
       frames.push(read);
-      ({ span } = read);
-      ({ state } = watchRest(one, { ...read.state, lengths: restoreLengths(read.state.lengths, own, wide) }, to));
-      for (const step of read.steps) checkCords(one, step.state, step.second);
+      ({ one, span } = read);
+      const { growth } = read;
+      const [had, made]: readonly Float64Array[] = growth ? [own, wide].map((all) => Float64Array.from(growth.pieces, (piece) => all[piece])) : [own, wide];
+      ({ state } = watchRest(one, { ...read.state, lengths: restoreLengths(read.state.lengths, had, made) }, to));
     }
+    if (opened) frames[0] = { ...frames[0], growth: joinGrowth(opened.growth, frames[0].growth), cuts: [...opened.cuts, ...frames[0].cuts] };
     spans.push(frames);
     state = { ...state, bases: endBase(one, state.bases, end) };
   }
   tellFaults(one, spans.flat(), "");
-  return { spans, state };
+  return { one, spans, state };
 }
 
 /** Whether a request goes on with what was found at rest before. */

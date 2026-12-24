@@ -2,7 +2,6 @@ import type { ILooseCase } from "./ILooseCase";
 import type { ILooseSpan } from "./ILooseSpan";
 import type { ILooseState } from "./ILooseState";
 import { carrySpeeds } from "./carrySpeeds";
-import { checkCords } from "./checkCords";
 import { checkStability } from "./checkStability";
 import { comeToRest } from "./comeToRest";
 import { createState } from "./createState";
@@ -45,7 +44,6 @@ export function settleLoose(moving: ILooseCase, budget: { left: number }): ILoos
   if (moves !== null)
     report.tell("undecided", moves, `everything at rest within ${LONGEST} seconds`, `At second ${start} the loose parts do not come to rest${budget.left < 0 ? " before the operations are used up" : ""}: something still moves with ${moves} metres per second. They begin where they were laid.`, "Give the state at the begin, or something on which they can rest.");
   const state: ILooseState = moves === null ? found : begin;
-  checkCords(one, state, start);
   if (moves === null) checkStability(one, holds, state, start, LONGEST, budget);
 
   const { speeds, rigids } = carrySpeeds(moving, state, start);

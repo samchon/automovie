@@ -362,7 +362,10 @@ export namespace AutoMoviePhysicsLooseSimulation {
      */
     readonly loads: readonly AutoMoviePhysicsInfluenceMeasuring.IApplied[];
 
-    /** Impacts and holds that let go, in order of time. */
+    /**
+     * Impacts, holds that let go, and parts that were cut or torn, in order of time. Of a cut the first place at
+     * which it opens is one, and of a cord each tear.
+     */
     readonly events: readonly IEvent[];
 
     /** State at the end, from which a later request goes on. */
@@ -398,7 +401,7 @@ export namespace AutoMoviePhysicsLooseSimulation {
     /** One side. */
     readonly a: IPart;
 
-    /** The other side, or `null` for a tie among the laws, whose statement names it. */
+    /** The other side, which is `a` for a part that came apart, or `null` for a tie among the laws, whose statement names it. */
     readonly b: IPart | null;
 
     /** Where, metres in the world. For such a tie it is the centre of mass of `a`. */
@@ -453,13 +456,16 @@ export namespace AutoMoviePhysicsLooseSimulation {
    * Something is always played, and everything that is wrong with it stands in the findings.
    *
    * Cords, free bodies and loose joints are moved so far. The rest is `uncalculated`: a sheet and
-   * a volume go with the root of their body in their rest shape, a cut leaves its part whole, and
-   * cords do not part. A free body without a state at the begin stands at the origin of the world, also
+   * a volume go with the root of their body in their rest shape, and a cut leaves them whole. A free body without a state at the begin stands at the origin of the world, also
    * when everything else settles first.
    *
    * A begin whose places are not as far apart as firm lengths, holds and joints ask is brought to
    * the nearest places that are, without giving it any speed. Where a point moves by more than the
    * tolerance for that, the movement is given with a finding that names the part and the way.
+   *
+   * A cord parts where a known line goes through it, wherever an edge crosses it, and in the middle of
+   * the piece that is drawn farther than it bears. Its stored states then have the points of the end
+   * from the begin on, and the first of them states where these come from. Nothing parts while everything settles.
    *
    * An overlap at the begin that nobody ordered is a `conflict`. It stays and pushes nothing. A
    * mass, a friction or a restitution that nobody stated is assumed, and a warning names the

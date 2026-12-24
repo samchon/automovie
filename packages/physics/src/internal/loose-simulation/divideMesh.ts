@@ -94,6 +94,6 @@ export function divideMesh(
   const rig = joinOrigins(mesh, { points, weights });
   return {
     points, weights, made, copies: [], cells: Uint32Array.from(from),
-    mesh: { count: origins.length, cells: Uint32Array.from(cells.flat()), parents: Uint32Array.from(from, (cell) => mesh.parents[cell]), ...rig, sides, laid: mesh.laid },
+    mesh: { count: origins.length, cells: Uint32Array.from(cells.flat()), parents: Uint32Array.from(from, (cell) => mesh.parents[cell]), ...rig, sides, laid: mesh.laid, parted: mesh.parted },
   };
 }

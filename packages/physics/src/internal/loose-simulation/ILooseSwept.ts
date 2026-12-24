@@ -22,6 +22,6 @@ export interface ILooseSwept {
   /** Where edges stand in a mesh and have cut to. */
   readonly entries: readonly ILooseEntry[];
 
-  /** Statements whose first cut was told. */
-  readonly told: readonly number[];
+  /** Points that were one until a cut parted them. Both sides lie in each other there until they were once apart. */
+  readonly lips: readonly (readonly [number, number])[];
 }
