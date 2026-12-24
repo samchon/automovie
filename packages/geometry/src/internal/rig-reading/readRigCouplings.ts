@@ -280,8 +280,10 @@ export function readRigCouplings(
       segments,
       coupling,
     );
-    const sound: boolean = checkNumber(report, [...segments, "crank"], crank, { above: 0, unit: "m" }) &&
-      checkNumber(report, [...segments, "rod"], rod, { above: crank + Math.abs(offset), unit: "m" });
+    const sound: boolean = [
+      checkNumber(report, [...segments, "crank"], crank, { above: 0, unit: "m" }),
+      checkNumber(report, [...segments, "rod"], rod, { above: (crank > 0 ? crank : 0) + Math.abs(offset), unit: "m" }),
+    ].every(Boolean);
     const found: readonly (number | null)[] = ([["leader", leader, "deg", "turns"], ["follower", follower, "m", "slides"]] as const).map(
       ([field, name, unit, does]): number | null => {
         const number: number | null = findRigCoordinate(

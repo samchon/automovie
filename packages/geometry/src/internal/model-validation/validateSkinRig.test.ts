@@ -264,7 +264,7 @@ describe("the rig of a drawn model", (): void => {
       { type: "swing", id: "w", ball: "to-boom", from: { x: 0, y: 0, z: 0 }, follower: rust, rows: [{ angle: 0, follower: 0 }, { angle: 181, follower: 0 }] },
     ), [
       "[0].rows[1].leader",
-      "[1].crank",
+      "[1].crank", "[1].rod",
       "[2].range.least", "[2].terms",
       "[3].terms[0].factor", "[3].terms[0].table.rows", "[3].terms[0].times.axis", "[3].terms[0].coordinate.of",
       "[4].from", "[4].rows[1].angle", "[4].ball",
