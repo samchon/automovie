@@ -12,7 +12,9 @@ import { touching } from "../contact-surfaces/touching";
 import { sheetOf } from "../yielding-parts/sheetOf";
 import { ACCESSORY_LIMITS } from "./ACCESSORY_LIMITS";
 import { ACCESSORY_UNITS } from "./ACCESSORY_UNITS";
+import { BELT_BUCKLE } from "./BELT_BUCKLE";
 import { BELT_COLORS } from "./BELT_COLORS";
+import { BELT_LOOP } from "./BELT_LOOP";
 import { beltBuckle } from "./beltBuckle";
 
 /**
@@ -29,7 +31,9 @@ export function createBelt(
   AutoMovieArchetypeAccessoryWearable.Affordance,
   Dimension
 > {
-  const { colors, waist, ...authored } = params;
+  const { colors, waist, buckle: frameOf, loop: loopOf, ...authored } = params;
+  const { bar, round: corner } = { ...BELT_BUCKLE, ...frameOf };
+  const loop = { ...BELT_LOOP, ...loopOf };
   const { leather, metal } = { ...BELT_COLORS, ...colors };
   const hide = { color: leather, surface: "leather" } as const;
   const width = quantity("width");
@@ -39,8 +43,9 @@ export function createBelt(
   const west = scaled(-0.5, quantity("length"));
   const frame = scaled(0.5, quantity("length"));
   const buckle = difference(frame, scaled(0.5, buckleWidth));
-  const east = sum(difference(frame, buckleWidth), scaled(0.5, thickness));
-  const keeper = difference(east, scaled(1.5, buckleWidth));
+  // The strap ends in the middle of the buckle's bar.
+  const east = sum(difference(frame, buckleWidth), scaled(0.5 * bar, thickness));
+  const keeper = difference(east, scaled(loop.behind, buckleWidth));
   const side = sum(half, thickness);
   const strap = difference(east, west);
   /** Once round the waist in the middle of the strap. */
@@ -69,17 +74,22 @@ export function createBelt(
       // The middle row keeps it within the frame's hole.
       constraints: [
         {
-          terms: { length: 1, width: -1, buckleWidth: -3 },
+          terms: {
+            length: 1,
+            width: -0.5,
+            buckleWidth: -1 - loop.behind,
+            thickness: 0.5 * (bar - loop.width),
+          },
           minimum: 0,
           reason: "A strap runs between the tongue and the keeper.",
         },
         {
-          terms: { buckleWidth: 1, width: -1, thickness: -2 },
+          terms: { buckleWidth: 1, width: -1, thickness: -2 * bar },
           minimum: 0,
           reason: "The strap passes through the buckle's frame.",
         },
         {
-          terms: { width: 1, thickness: -4 },
+          terms: { width: 1, thickness: -1 },
           minimum: 0,
           reason: "A strap is wider than it is thick.",
         },
@@ -108,7 +118,7 @@ export function createBelt(
         ...hide,
         ...sheetOf(params.sheet, "x", ["buckle"]),
       },
-      beltBuckle(metal),
+      beltBuckle(metal, { bar, round: corner }),
       {
         id: "pin",
         shape: {
@@ -118,7 +128,7 @@ export function createBelt(
           from: { part: null, offset: { x: east, y: lying } },
           to: {
             part: null,
-            offset: { x: difference(frame, scaled(0.5, thickness)), y: lying },
+            offset: { x: difference(frame, scaled(0.5 * bar, thickness)), y: lying },
           },
         },
         color: metal,
@@ -142,7 +152,7 @@ export function createBelt(
               { x: scaled(-1, half), y: scaled(2, thickness) },
             ],
           ],
-          depth: scaled(2, thickness),
+          depth: scaled(loop.width, thickness),
         },
         ...hide,
       },

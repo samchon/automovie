@@ -21,11 +21,14 @@ const CORNERS = [
 ] as const;
 
 /** A square steel frame with rounded corners in local XY, one thickness deep. */
-export function beltBuckle(color: string): Node<IAutoMovieModelElement> {
+export function beltBuckle(
+  color: string,
+  { bar, round }: AutoMovieArchetypeAccessoryWearable.IBuckle,
+): Node<IAutoMovieModelElement> {
   const thickness = quantity("thickness");
   const half = scaled(0.5, quantity("buckleWidth"));
-  const outer = scaled(1.5, thickness);
-  const inner = scaled(0.5, thickness);
+  const outer = scaled(round + bar, thickness);
+  const inner = scaled(round, thickness);
   const centre = difference(half, outer);
   const ring = (
     radius: typeof outer,

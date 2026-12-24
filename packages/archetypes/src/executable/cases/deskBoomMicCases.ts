@@ -47,6 +47,12 @@ export const deskBoomMicCases: Readonly<Record<string, IArchetypeCase>> = {
       facingPromise("deskClamp", "y", 180),
       facingPromise("micClip", "z", 0),
       facingPromise("popFilterFace", "z", 0),
+      {
+        name: "a hand has the lower arm up to its springs",
+        read: { type: "size", site: "armGrip", of: "length" },
+        equals: AutoMovieArchetypeDeskBoomMic.BUILD.springs.lower.from * Math.hypot(R.lowerRise, R.lowerReach),
+        within: 1e-9,
+      },
       partReaches("popFilter", "z", "max", POP_FACE),
       {
         name: "the jaws take the desk between them",
@@ -124,7 +130,6 @@ export const deskBoomMicCases: Readonly<Record<string, IArchetypeCase>> = {
         lowerReach: 0.2,
         upperDrop: 0.1,
         upperReach: 0.35,
-        gripLength: 0.12,
         micDiameter: 0.06,
         micLength: 0.2,
         popGap: 0.06,
@@ -155,9 +160,5 @@ export const deskBoomMicCases: Readonly<Record<string, IArchetypeCase>> = {
   "deskBoomMic-post-off-jaw": fault(
     { clampDepth: 0.02 },
     "The post stands on the upper jaw.",
-  ),
-  "deskBoomMic-grip-over-springs": fault(
-    { gripLength: 0.2 },
-    "The hand's grip fits below the springs of the lower arm.",
   ),
 };

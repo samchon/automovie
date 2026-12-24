@@ -128,7 +128,7 @@ export const dressGloveCases: Readonly<Record<string, IArchetypeCase>> = {
     "dressGlove-without-mass": [{ mass: 0 }, "A weighed glove."],
     "dressGlove-stalls-past-the-palm": [{ palmDepth: 0.02 }, "The finger stalls stand within the palm's depth."],
     "dressGlove-deeper-than-wide": [{ palmDepth: 0.1 }, "A palm is no deeper than it is wide."],
-    "dressGlove-stall-all-wall": [{ thickness: 0.006 }, "A finger stall is wider than its wall."],
+    "dressGlove-stall-all-wall": [{ thickness: 0.008 }, "A finger stall is wider than its wall."],
     "dressGlove-little-finger-all-tip": [{ handLength: 0.08 }, "The little finger is longer than its round end."],
   }),
 };

@@ -7,8 +7,10 @@ import type {
 } from "@automovie/interface";
 
 import { ACCESSORY_UNITS } from "../../../internal/accessory-wearable/ACCESSORY_UNITS";
+import { BELT_BUCKLE } from "../../../internal/accessory-wearable/BELT_BUCKLE";
 import { BELT_COLORS } from "../../../internal/accessory-wearable/BELT_COLORS";
 import { BELT_KEEPER } from "../../../internal/accessory-wearable/BELT_KEEPER";
+import { BELT_LOOP } from "../../../internal/accessory-wearable/BELT_LOOP";
 import { createBelt } from "../../../internal/accessory-wearable/createBelt";
 import { createFastenedBelt } from "../../../internal/accessory-wearable/createFastenedBelt";
 
@@ -108,6 +110,9 @@ export namespace AutoMovieArchetypeAccessoryWearable {
      * stays open when absent, and a measured `sheet` is closed by what holds it instead.
      */
     waist?: number;
+
+    /** What differs of its keeper from {@link LOOP}. */
+    loop?: Partial<ILoop>;
   }
 
   /** The fastened belt's parameters. */
@@ -130,8 +135,26 @@ export namespace AutoMovieArchetypeAccessoryWearable {
     /** Its width along the strap. */
     width: number;
 
-    /** How far it stands over the strap's layers. */
+    /** Its depth through the strap's layers, one thickness of it over the tongue. */
     height: number;
+  }
+
+  /** The keeper of an open belt. */
+  export interface ILoop {
+    /** How far behind the buckle's bar it sits, in widths of the buckle. */
+    behind: number;
+
+    /** Its width along the strap, in thicknesses of the strap. */
+    width: number;
+  }
+
+  /** The frame of a buckle, in thicknesses of the strap. */
+  export interface IBuckle {
+    /** Width of the bar on every side. */
+    bar: number;
+
+    /** Radius of the corners of its opening. */
+    round: number;
   }
 
   interface IBase extends Record<StrapDimension, number> {
@@ -143,10 +166,19 @@ export namespace AutoMovieArchetypeAccessoryWearable {
 
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** What differs of the buckle from {@link BUCKLE}. */
+    buckle?: Partial<IBuckle>;
   }
 
   /** The keeper of a fastened belt where the author states none. */
   export const KEEPER: Readonly<IKeeper> = BELT_KEEPER;
+
+  /** The authored keeper of an open belt. */
+  export const LOOP: Readonly<ILoop> = BELT_LOOP;
+
+  /** The authored frame of a belt's buckle. */
+  export const BUCKLE: Readonly<IBuckle> = BELT_BUCKLE;
 
   /** Parameters of either form. */
   export type IParams = IBeltParams | IFastenedBeltParams;

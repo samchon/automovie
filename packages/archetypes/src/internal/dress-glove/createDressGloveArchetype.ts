@@ -338,8 +338,9 @@ export function createDressGloveArchetype(
           minimum: 0,
           reason: "A palm is no deeper than it is wide.",
         },
+        // A stall is an eighth of the palm less half a wall, and its wall comes off that.
         {
-          terms: { palmWidth: 1, thickness: -16 },
+          terms: { palmWidth: 1, thickness: -12 },
           minimum: 0,
           reason: "A finger stall is wider than its wall.",
         },

@@ -96,6 +96,12 @@ export namespace AutoMovieArchetypeCameraStand {
     /** The knob's thickness, of its own diameter. */
     knob: number;
 
+    /** How far the knob's middle lies below the grip, of the knob's diameter. */
+    knobBelow: number;
+
+    /** The clamp's back plate, of the plates' width, and its bevel, of their thickness. */
+    clamp: Readonly<{ back: number; bevel: number }>;
+
     /** The three legs. */
     leg: ILeg;
 

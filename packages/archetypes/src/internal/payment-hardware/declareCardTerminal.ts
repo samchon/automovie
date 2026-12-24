@@ -134,13 +134,13 @@ export function declareCardTerminal(
       bevelledBlock(
         "swipeRail",
         { x: scaled(1 - deck - swipeGap, width), y: scaled(rail, height), z: depth },
-        scaled(0.01, width),
+        bevel,
         colors.housing,
       ),
       bevelledBlock(
         "screen",
         { x: screenWidth, y: scaled(screenRise, height), z: screenDepth },
-        scaled(0.2 * screenRise, height),
+        scaled(build.screenBevel * screenRise, height),
         colors.screen,
       ),
       bevelledBlock(
@@ -150,7 +150,7 @@ export function declareCardTerminal(
           y: scaled(tearBar.height, height),
           z: scaled(tearBar.depth, height),
         },
-        scaled(0.225 * tearBar.depth, height),
+        scaled(tearBar.bevel * tearBar.depth, height),
         colors.tearBar,
       ),
       {
@@ -198,7 +198,7 @@ export function declareCardTerminal(
         "tearBar",
         {
           x: deckX,
-          y: scaled(1.05, height),
+          y: scaled(1 + tearBar.rise, height),
           z: scaled(cover - 0.5, depth),
         },
         { y: "max", z: "max" },
@@ -238,7 +238,7 @@ export function declareCardTerminal(
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         aperture: width,
-        length: scaled(0.6, depth),
+        length: depth,
       },
       {
         id: "tapZone",

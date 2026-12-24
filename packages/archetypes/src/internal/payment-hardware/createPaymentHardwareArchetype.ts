@@ -47,7 +47,7 @@ export function createPaymentHardwareArchetype(
     seed,
     [
       {
-        terms: { width: 1, slotWidth: -1.1 },
+        terms: { width: 1, slotWidth: -1 },
         minimum: 0,
         reason: "The chip slot has a wall on each side.",
       },

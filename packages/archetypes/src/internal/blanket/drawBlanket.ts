@@ -50,9 +50,9 @@ export function drawBlanket(
         reason: "The drape's half width lies on the flat of the textile.",
       },
       {
-        terms: { length: 1, thickness: -5 * build.flat },
+        terms: { length: 1, thickness: -4 * build.flat },
         minimum: 0,
-        reason: "The textile is longer than its rounded edges are thick.",
+        reason: "The drape's half length lies on the flat of the textile.",
       },
     ],
     choices: {

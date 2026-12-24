@@ -4,12 +4,14 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeAccessoryWearable } from "../../models/props/equipment/AutoMovieArchetypeAccessoryWearable";
+import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { ACCESSORY_LIMITS } from "./ACCESSORY_LIMITS";
 import { ACCESSORY_UNITS } from "./ACCESSORY_UNITS";
+import { BELT_BUCKLE } from "./BELT_BUCKLE";
 import { BELT_COLORS } from "./BELT_COLORS";
 import { BELT_KEEPER } from "./BELT_KEEPER";
 import { beltBuckle } from "./beltBuckle";
@@ -28,12 +30,15 @@ export function createFastenedBelt(
   AutoMovieArchetypeAccessoryWearable.Affordance,
   Dimension
 > {
-  const { keeper = BELT_KEEPER, colors, ...authored } = params;
+  const { keeper = BELT_KEEPER, colors, buckle: frameOf, ...authored } = params;
+  const buckle = { ...BELT_BUCKLE, ...frameOf };
   const { leather, metal } = { ...BELT_COLORS, ...colors };
   const buckleWidth = quantity("buckleWidth");
   const thickness = quantity("thickness");
   const width = quantity("width");
   const middle = scaled(0.5, buckleWidth);
+  /** From the buckle's middle to the middle of its bar on either side. */
+  const bar = difference(middle, scaled(0.5 * buckle.bar, thickness));
   const side = scaled(0.5, quantity("breadth"));
   const front = scaled(0.5, quantity("depth"));
   const oval = (layers: number, from: number, to: number, segments: number) => ({
@@ -85,12 +90,12 @@ export function createFastenedBelt(
       // The first row keeps the strap within the buckle's opening.
       constraints: [
         {
-          terms: { buckleWidth: 1, width: -1, thickness: -2 },
+          terms: { buckleWidth: 1, width: -1, thickness: -2 * buckle.bar },
           minimum: 0,
           reason: "The strap passes through the buckle's frame.",
         },
         {
-          terms: { width: 1, thickness: -4 },
+          terms: { width: 1, thickness: -1 },
           minimum: 0,
           reason: "A strap is wider than it is thick.",
         },
@@ -109,7 +114,7 @@ export function createFastenedBelt(
         color: leather,
         surface: "leather",
       },
-      beltBuckle(metal),
+      beltBuckle(metal, buckle),
       {
         id: "pin",
         shape: {
@@ -118,11 +123,11 @@ export function createFastenedBelt(
           round: true,
           from: {
             part: "buckle",
-            offset: { x: scaled(-0.45, buckleWidth), z: scaled(0.5, thickness) },
+            offset: { x: scaled(-1, bar), z: scaled(0.5, thickness) },
           },
           to: {
             part: "buckle",
-            offset: { x: scaled(0.45, buckleWidth), z: scaled(0.5, thickness) },
+            offset: { x: bar, z: scaled(0.5, thickness) },
           },
         },
         color: metal,
@@ -142,11 +147,13 @@ export function createFastenedBelt(
           cast: {
             from: {
               part: null,
-              offset: { x: beside, y: middle, z: sum(front, scaled(8, thickness)) },
+              // One thickness in front of the tongue, which is the second layer.
+              offset: { x: beside, y: middle, z: sum(front, scaled(3, thickness)) },
             },
             toward: { x: 0, y: 0, z: -1 },
           },
-          offset: { y: scaled(-0.25, thickness) },
+          // One thickness of it lies over the tongue.
+          offset: { y: scaled(1 - keeper.height / 2, thickness) },
         },
         child: { part: "keeper" },
       },

@@ -105,7 +105,7 @@ export namespace AutoMovieArchetypeBlanket {
     color?: string;
   }
 
-  /** How a blanket's edges round off, all as shares of its thickness. */
+  /** How a blanket's edges round off, as shares of its thickness, and where it is folded. */
   export interface IBuild {
     /** The height of the upright edge between its two rounded faces. */
     edge: number;
@@ -118,6 +118,9 @@ export namespace AutoMovieArchetypeBlanket {
 
     /** How far in from the edge the faces become flat. */
     flat: number;
+
+    /** Depth of the band at `foldCenter` that a hand lays flat, of the length. */
+    foldBand: number;
   }
 
   /** The edges a blanket has where the author states none. */

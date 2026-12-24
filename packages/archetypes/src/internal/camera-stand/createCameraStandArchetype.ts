@@ -88,6 +88,8 @@ export function createCameraStandArchetype(
       thickness: plateThickness,
       opening: clampHeight,
       travel: clampTravel,
+      backWidth: scaled(build.clamp.back, quantity<Dimension>("plateWidth")),
+      bevel: scaled(build.clamp.bevel, plateThickness),
     },
     // Half the phone stands under the ring's middle.
     ringed
@@ -120,8 +122,9 @@ export function createCameraStandArchetype(
           terms: {
             columnHeight: 1,
             overlap: -2,
-            switchDiameter: -1.5,
+            switchDiameter: -(build.knobBelow + 0.5),
             hubHeight: -1,
+            legDiameter: -0.5,
           },
           minimum: 0,
           reason: "The sleeve has room above the hub for its grip and switch.",
@@ -287,7 +290,7 @@ export function createCameraStandArchetype(
         {
           y: difference(
             difference(collarY, overlap),
-            scaled(0.75, switchDiameter),
+            scaled(build.knobBelow, switchDiameter),
           ),
           z: sleeveRadius,
         },

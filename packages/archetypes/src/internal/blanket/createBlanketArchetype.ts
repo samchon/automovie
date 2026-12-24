@@ -72,8 +72,6 @@ export function createBlanketArchetype(
     draw: drawBlanket(params, build, seed),
     parts: [
       {
-        // One solid, since the law that drapes a textile reads the frame of the
-        // single part called panel.
         // One solid of the stated size and weight, which every kind shares. The
         // law that drapes a textile reads the frame of this part.
         id: "panel",
@@ -142,7 +140,7 @@ export function createBlanketArchetype(
                 facing: up,
               },
               width: mul(0.5, width),
-              depth: mul(0.1, length),
+              depth: mul(build.foldBand, length),
             } satisfies Node<IAutoMovieModelSite<Affordance>>,
           ]),
     ]),

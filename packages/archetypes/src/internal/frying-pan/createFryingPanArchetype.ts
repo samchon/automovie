@@ -25,7 +25,7 @@ export function createFryingPanArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
   const { location, id, helperHandle, build, ...dimensions } = params;
-  const { tang, root, bracket, helper, hold, ...paint } = {
+  const { tang, tangWidth, tangThickness, ends, root, bracket, bracketDepth, helper, hold, ...paint } = {
     ...FRYING_PAN_BUILD,
     ...build,
   };
@@ -105,7 +105,7 @@ export function createFryingPanArchetype(
       shape: {
         type: "oval",
         across: scaled(0.5, handleWidth),
-        along: scaled(0.8, wall),
+        along: scaled(0.5 * bracketDepth, wall),
         from: onWall(0, scaled(bracket.from, depth), 1, 0),
         to: onWall(0, scaled(bracket.to, depth), 1, 0),
       },
@@ -116,9 +116,9 @@ export function createFryingPanArchetype(
       id: "handleTang",
       shape: {
         type: "oval",
-        across: scaled(0.3, handleWidth),
-        along: scaled(0.22, handleThickness),
-        from: onWall(0, rootHeight, 1, 0.3),
+        across: scaled(0.5 * tangWidth, handleWidth),
+        along: scaled(0.5 * tangThickness, handleThickness),
+        from: onWall(0, rootHeight, 1, 0.5),
         to: alongHandle(tang),
       },
       color: paint.fittingColor,
@@ -130,8 +130,8 @@ export function createFryingPanArchetype(
         type: "oval",
         across: scaled(0.5, handleWidth),
         along: scaled(0.5, handleThickness),
-        start: scaled(0.3, handleThickness),
-        end: scaled(0.5, handleThickness),
+        start: scaled(ends.tang, handleThickness),
+        end: scaled(ends.tip, handleThickness),
         from: alongHandle(tang),
         to: alongHandle(1),
       },
@@ -287,11 +287,15 @@ export function createFryingPanArchetype(
           reason:
             "The sloped wall widens from the floor's outer edge to the rim.",
         },
-        {
-          terms: { handleLength: 1 - tang },
-          minimum: hold,
-          reason: "A whole hand fits on the handle beyond its tang.",
-        },
+        ...(hold === undefined
+          ? []
+          : [
+              {
+                terms: { handleLength: 1 - tang },
+                minimum: hold,
+                reason: "A whole hand fits on the handle beyond its tang.",
+              },
+            ]),
         ...(helperHandle !== undefined
           ? [
               {

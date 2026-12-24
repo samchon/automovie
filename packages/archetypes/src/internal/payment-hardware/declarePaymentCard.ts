@@ -87,7 +87,8 @@ export function declarePaymentCard(
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         aperture: thickness,
-        length: scaled(0.8, height),
+        // The straight run of the edge between its two rounded corners.
+        length: scaled(1 - 2 * build.corner, height),
       },
       {
         id: "chipEnd",

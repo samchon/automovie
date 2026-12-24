@@ -28,7 +28,7 @@ export namespace AutoMovieArchetypeDeskBoomMic {
 
   /**
    * - `deskClamp`: the underside of the clamp's upper jaw, on the desk top.
-   * - `armGrip`: the lower arm below its springs.
+   * - `armGrip`: the whole free length of the lower arm below its springs.
    * - `micClip`: the shock mount's centre, facing along the microphone.
    * - `popFilterFace`: the filter's face toward the speaker.
    * - `baseYaw`, `lowerPitch`, `upperPitch`, `headTilt`: the arm's hinges, a
@@ -58,7 +58,6 @@ export namespace AutoMovieArchetypeDeskBoomMic {
     | "lowerReach"
     | "upperDrop"
     | "upperReach"
-    | "gripLength"
     | "springDiameter"
     | "micDiameter"
     | "micLength"
@@ -95,6 +94,9 @@ export namespace AutoMovieArchetypeDeskBoomMic {
 
     /** Diameter of the bar that holds the pop filter, of the arm's. */
     popArm: number;
+
+    /** Bevel of the clamp's jaws, of their thickness. */
+    jawBevel: number;
 
     /** Color of the clamp and of both arms, as `#rrggbb`. */
     bodyColor: string;
@@ -169,7 +171,6 @@ export namespace AutoMovieArchetypeDeskBoomMic {
     lowerReach: 0.15,
     upperDrop: 0.08,
     upperReach: 0.28,
-    gripLength: 0.1,
     springDiameter: 0.01,
     micDiameter: 0.05,
     micLength: 0.16,

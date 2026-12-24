@@ -148,7 +148,7 @@ export const fryingPanCases: Readonly<Record<string, IArchetypeCase>> = {
     faults: true,
   },
   "frying-pan-handle-shorter-than-a-hand": {
-    create: () => AutoMovieArchetypeFryingPan.create({ ...AutoMovieArchetypeFryingPan.REFERENCE, handleLength: 0.09 }, 1),
+    create: () => AutoMovieArchetypeFryingPan.create({ ...AutoMovieArchetypeFryingPan.REFERENCE, handleLength: 0.09, build: { hold: 0.1 } }, 1),
     faults: "A whole hand fits on the handle beyond its tang.",
   },
   "frying-pan-helper-wider-than-pan": {

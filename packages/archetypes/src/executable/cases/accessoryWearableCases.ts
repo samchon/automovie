@@ -145,13 +145,13 @@ export const accessoryWearableCases: Readonly<Record<string, IArchetypeCase>> = 
   },
   ...faultyCases(belt, {
     "accessoryWearable-belt-shorter-than-the-waist": [{ waist: 1.2 }, "The strap goes round the waist and through its buckle."],
-    "accessoryWearable-belt-without-strap": [{ length: 0.15 }, "A strap runs between the tongue and the keeper."],
+    "accessoryWearable-belt-without-strap": [{ length: 0.14 }, "A strap runs between the tongue and the keeper."],
     "accessoryWearable-belt-wider-than-its-buckle": [{ buckleWidth: 0.03 }, "The strap passes through the buckle's frame."],
-    "accessoryWearable-belt-as-thick-as-wide": [{ width: 0.015 }, "A strap is wider than it is thick."],
+    "accessoryWearable-belt-as-thick-as-wide": [{ width: 0.003 }, "A strap is wider than it is thick."],
     "accessoryWearable-belt-pin-into-strap": [{ pinTravel: 200 }, "A pin turned half round lies on the strap behind it."],
   }),
   ...faultyCases(fastened, {
     "accessoryWearable-fastenedBelt-wider-than-its-buckle": [{ buckleWidth: 0.03 }, "The strap passes through the buckle's frame."],
-    "accessoryWearable-fastenedBelt-as-thick-as-wide": [{ width: 0.015 }, "A strap is wider than it is thick."],
+    "accessoryWearable-fastenedBelt-as-thick-as-wide": [{ width: 0.003 }, "A strap is wider than it is thick."],
   }),
 };

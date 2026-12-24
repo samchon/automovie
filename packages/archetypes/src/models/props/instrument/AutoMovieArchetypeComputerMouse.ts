@@ -81,6 +81,18 @@ export namespace AutoMovieArchetypeComputerMouse {
     /** The shell's last section, before the plates. */
     nose: ISection;
 
+    /** The outline of either side in every section, from the desk up to the flat top. */
+    flank: readonly IFlank[];
+
+    /** Where a hand holds the shell, of the length. */
+    hold: Readonly<{ along: number; length: number }>;
+
+    /** Where the palm rests on the shell, of the width and the length. */
+    palm: Readonly<{ along: number; width: number; length: number }>;
+
+    /** The face that slides on the desk, of the width and the length. */
+    slide: Readonly<{ width: number; length: number }>;
+
     /** The wheel between the plates. */
     wheel: IWheel;
 
@@ -113,6 +125,18 @@ export namespace AutoMovieArchetypeComputerMouse {
 
     /** Its height, of the mouse's. */
     height: number;
+  }
+
+  /**
+   * One corner of a section's side. It stands `side` times half the section's breadth
+   * plus `top` times half its flat top away from the middle.
+   */
+  export interface IFlank {
+    /** Its height, of the section's. */
+    height: number;
+
+    side: number;
+    top: number;
   }
 
   /** The button plates, which lie on the shell between two sections. */

@@ -29,6 +29,10 @@ export function createMouseArchetype(
     heel,
     plates,
     nose,
+    flank,
+    hold,
+    palm,
+    slide,
     wheel,
     corner,
     padColor,
@@ -75,7 +79,7 @@ export function createMouseArchetype(
         reason: "A click is shorter than the button plate is thick.",
       },
       {
-        terms: { width: 0.3, wheelWidth: -1 },
+        terms: { width: finger.across, wheelWidth: -wheel.slot / 2 },
         minimum: 0,
         reason: "The wheel leaves a button on each side of it.",
       },
@@ -171,16 +175,16 @@ export function createMouseArchetype(
         shape: {
           type: "loft",
           outer: shell.map(({ z, side, top, height: share }) => {
-            const flank = [
-              { x: 0.88 * side, y: 0 },
-              { x: side, y: 0.3 },
-              { x: 0.97 * side, y: 0.65 },
-              { x: 0.3 * side + 0.7 * top, y: 0.9 },
+            const right = [
+              ...flank.map((at) => ({
+                x: at.side * side + at.top * top,
+                y: at.height,
+              })),
               { x: top, y: 1 },
             ];
             return [
-              ...flank,
-              ...flank.map(({ x, y }) => ({ x: -x, y })).reverse(),
+              ...right,
+              ...right.map(({ x, y }) => ({ x: -x, y })).reverse(),
             ].map(
               ({ x, y }): Point => ({
                 x: across(x),
@@ -252,20 +256,20 @@ export function createMouseArchetype(
         id: "grip",
         symmetry: "none",
         at: {
-          ...onTop("body", 0, -0.1),
+          ...onTop("body", 0, hold.along),
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         aperture: width,
-        length: scaled(0.5, length),
+        length: scaled(hold.length, length),
       },
       {
         id: "palmRest",
         at: {
-          ...onTop("body", 0, -0.15),
+          ...onTop("body", 0, palm.along),
           facing: up,
         },
-        width: across(0.44),
-        depth: scaled(0.3, length),
+        width: across(palm.width),
+        depth: scaled(palm.length, length),
       },
       {
         id: "baseSlide",
@@ -273,8 +277,8 @@ export function createMouseArchetype(
           part: "body",
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
-        width: across(0.7),
-        depth: scaled(0.8, length),
+        width: across(slide.width),
+        depth: scaled(slide.length, length),
       },
     ]),
     rig: { symmetries: sidesAlike([["leftButton", "rightButton"]]) },

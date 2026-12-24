@@ -139,17 +139,32 @@ export namespace AutoMovieArchetypeFryingPan {
     /** The share of the long handle that its metal tang takes. */
     tang: number;
 
+    /** Width of the tang, of the handle's. */
+    tangWidth: number;
+
+    /** Thickness of the tang, of the handle's. */
+    tangThickness: number;
+
+    /** How far the handle rounds off at its tang and at its far end, of its thickness. */
+    ends: { tang: number; tip: number };
+
     /** Height of the long handle's root, a share of `depth`. */
     root: number;
 
     /** The bracket's lower and upper end on the wall, shares of `depth`. */
     bracket: { from: number; to: number };
 
+    /** How thick the bracket is, in thicknesses of the wall. */
+    bracketDepth: number;
+
     /** Height of the helper loop, a share of `depth`. */
     helper: number;
 
-    /** The least length beyond the tang, metres: the hand that is to hold it. */
-    hold: number;
+    /**
+     * Breadth of the hand that is to hold the handle beyond its tang, metres. A shorter
+     * handle is told; absent, no hand is compared.
+     */
+    hold?: number;
 
     /** Color of the floor and the wall, as `#rrggbb`. */
     panColor: string;

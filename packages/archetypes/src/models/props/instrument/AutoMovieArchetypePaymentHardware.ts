@@ -155,8 +155,11 @@ export namespace AutoMovieArchetypePaymentHardware {
     /** How far the screen's block is thick, of the height. */
     screenRise: number;
 
-    /** The tear bar's section, of the height. */
-    tearBar: { height: number; depth: number };
+    /** The bevel of the screen's block, of its rise. */
+    screenBevel: number;
+
+    /** The bar that the receipt is torn on. */
+    tearBar: ITearBar;
 
     /** The screen on the deck, its `y` away from the user, of width and depth. */
     screen: IPatch;
@@ -169,6 +172,18 @@ export namespace AutoMovieArchetypePaymentHardware {
 
     /** The keypad's plate beyond its outer keys, of a key's size. */
     keypadRim: number;
+  }
+
+  /** The section of the tear bar and its place, of the terminal's height. */
+  export interface ITearBar {
+    height: number;
+    depth: number;
+
+    /** How far it stands over the deck. */
+    rise: number;
+
+    /** Its bevel, of its own depth. */
+    bevel: number;
   }
 
   /** A rectangle on a face: its middle and sizes in shares of that face. */

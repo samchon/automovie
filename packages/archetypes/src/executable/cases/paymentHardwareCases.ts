@@ -141,7 +141,7 @@ export const paymentHardwareCases: Readonly<Record<string, IArchetypeCase>> = {
     "paymentHardware-keys-touching": [{ keyPitch: 0.015 }, "pin1Cap stands"],
     "paymentHardware-keys-too-wide": [{ keyPitch: 0.029 }, "keypad reaches"],
     "paymentHardware-slot-too-wide": [
-      { slotWidth: 0.078 },
+      { slotWidth: 0.085 },
       "The chip slot has a wall on each side.",
     ],
     "paymentHardware-slot-too-narrow": [
