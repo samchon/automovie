@@ -4,27 +4,27 @@ import {
 } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedPieces,
-  IAutoMovieResolvedPose,
-  IAutoMovieRigidTransform,
   IAutoMovieStagedCurve,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
 import type { IMadeMovement } from "./IMadeMovement";
 import type { IMovement } from "./IMovement";
+import type { IMoving } from "./IMoving";
 import type { IPieceChange } from "./IPieceChange";
 import type { IRootSection } from "./IRootSection";
 import type { ITimed } from "./ITimed";
 import { fadeCurve } from "./fadeCurve";
 import { findPieceChanges } from "./findPieceChanges";
+import { frameMotion } from "./frameMotion";
 import { holderLink } from "./holderLink";
 import { isMovedOtherwise } from "./isMovedOtherwise";
+import { isReleasedUntil } from "./isReleasedUntil";
 import { isSameSection } from "./isSameSection";
 import { ledSections } from "./ledSections";
 import { lengthOf } from "./lengthOf";
-import { placeLink } from "./placeLink";
-import { readPose } from "./readPose";
-import { relativeTo } from "./relativeTo";
+import { linkFrame } from "./linkFrame";
+import { relativeMotion } from "./relativeMotion";
 import { rootSections } from "./rootSections";
 import { standCurve } from "./standCurve";
 
@@ -42,6 +42,10 @@ import { standCurve } from "./standCurve";
  * more than the tolerance is a jump that was stated. It is played, and the writer of the motion
  * tells it.
  *
+ * A run states a root in the world, so behind one the body comes back to its holder in the same way,
+ * although no hold begins there. Where a release has ended, it goes back to its statements from wherever it
+ * is, and its speed runs out with the difference.
+ *
  * The entries are worked through in order of time, because each begins at what
  * the one before it has become. One whose curves are those of before, and whose
  * body and bearer came to its begin as before, keeps its answer.
@@ -55,18 +59,18 @@ export function keepHolders(
   led: readonly IMovement.ILed[],
   last?: IMadeMovement.IKept,
 ): IAutoMovieStagingResult<IMadeMovement.IKept> {
-  const { passes, staging } = timed;
+  const {
+    passes,
+    staging,
+    requests,
+    schedule: { seconds },
+  } = timed;
   const sections: readonly IRootSection[] = ledSections(
     rootSections(timed, true),
     led,
   );
   const all: IAutoMovieResolvedPieces[] = [...pieces];
-  const givers: readonly (IRootSection | null)[] = pieces.map(
-    ({ body, interval }) =>
-      sections.find(
-        (one) => one.body === body && one.interval.start === interval.start,
-      ) ?? null,
-  );
+  const givers: readonly (IRootSection | null)[] = pieces.map(giverOf);
   const changes: Map<number, IPieceChange[]> =
     last === undefined ? new Map() : findPieceChanges(last.given, pieces);
   const order: readonly number[] = [...pieces.keys()].sort(
@@ -101,6 +105,41 @@ export function keepHolders(
     success: true,
     value: { given: pieces, sections: givers, pieces: all },
   };
+
+  /** What gives an entry its place from its begin on, or `null` for a part of what goes on there. */
+  function giverOf({
+    body,
+    holder,
+    interval: { start, end },
+  }: IAutoMovieResolvedPieces): IRootSection | null {
+    const own: readonly IRootSection[] = sections.filter(
+      (one) => one.body === body,
+    );
+    const begun: IRootSection | undefined = own.find(
+      ({ interval }) => interval.start === start,
+    );
+    if (begun !== undefined) return begun;
+    const isBehindRun: boolean =
+      holder !== -1 &&
+      requests.some(({ members }) =>
+        members.some(
+          ({ part, to }) =>
+            part.body === body && part.loose === null && seconds[to] === start,
+        ),
+      );
+    const goesOn: IRootSection | undefined = own.find(
+      (one) =>
+        one.holder === holder &&
+        one.interval.start < start &&
+        start < one.interval.end,
+    );
+    return isBehindRun && goesOn !== undefined
+      ? {
+          ...goesOn,
+          interval: { start, end: Math.min(end, goesOn.interval.end) },
+        }
+      : null;
+  }
 
   /** Whether an entry begins at the place at which it began before. */
   function isKept(
@@ -148,30 +187,31 @@ export function keepHolders(
     if (link === null || entry.place === null || entry.attitude === null)
       return same;
 
-    const before: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({
-      passes,
-      staging,
-      pieces: all,
+    const before: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(
+      timed,
+      all,
+      [linkFrame(link.body, link.link), linkFrame(body, 0)],
       second,
-      side: "left",
-      bodies: [body, ...(link.body === -1 ? [] : [link.body])],
-    });
+      "left",
+    );
     if (!before.success) return before;
-    const own: IAutoMovieResolvedPose.IBody | undefined = before.value.bodies.find(
-      (one) => one.body === body,
-    );
-    if (own === undefined) return same;
-    const bearer: IAutoMovieStagingResult<IAutoMovieRigidTransform> = placeLink(
-      { passes, staging, pose: before.value, ...link },
-    );
-    if (!bearer.success) return bearer;
-    const place: IAutoMovieRigidTransform = relativeTo(bearer.value, own.root);
-
-    const offset: Float64Array = offsetOf(entry.place, entry.attitude, place);
-    if (offset.every((value) => value === 0)) return same;
-    const missed: boolean = isMissed(timed, section, offset);
+    const [bearer, own] = before.value as readonly [IMoving, IMoving];
+    const there: ReturnType<typeof relativeMotion> = relativeMotion(bearer, own);
+    const place: IOffset = offsetOf(entry.place, there.place);
+    const attitude: IOffset = offsetOf(entry.attitude, there.attitude);
+    // Behind a release the body is let go no longer, and no hold has reached for it anew.
+    const goesBack: boolean =
+      !sections.includes(section) && isReleasedUntil(timed, body, second);
+    if (
+      [place, attitude].every(({ values, rates }) =>
+        [...values, ...(goesBack ? rates : [])].every((value) => value === 0),
+      )
+    )
+      return same;
+    const missed: boolean =
+      !goesBack && isMissed(timed, section, place.values, attitude.values);
     if (missed && typeof section.by !== "number") return same;
-    const rest: boolean = section.by === "rest" || missed;
+    const rest: boolean = !goesBack && (section.by === "rest" || missed);
     const until: number = rest
       ? entry.interval.end
       : nextMoment(timed, section);
@@ -183,13 +223,14 @@ export function keepHolders(
             body,
             interval: { start: second, end: until },
             holder: entry.holder,
-            place: runOut("place", offset.subarray(0, 3), second, until, rest),
+            place: runOut("place", place, second, until, rest, goesBack),
             attitude: runOut(
               "attitude",
-              offset.subarray(3),
+              attitude,
               second,
               until,
               rest,
+              goesBack,
             ),
             coordinates: entry.coordinates.map(() => null),
             still: new Float64Array(entry.still.length),
@@ -203,50 +244,45 @@ export function keepHolders(
   }
 }
 
-/** What the place that is there has more than the curves at their begin. */
+/** What is there has more than a curve at its begin, in value and in change per second. */
+interface IOffset {
+  readonly values: Float64Array;
+  readonly rates: Float64Array;
+}
+
+/** Compare what is there with a curve at its begin. */
 function offsetOf(
-  place: IAutoMovieStagedCurve,
-  attitude: IAutoMovieStagedCurve,
-  { position, rotation }: IAutoMovieRigidTransform,
-): Float64Array {
-  const begin: Float64Array = new Float64Array(7);
-  AutoMovieGeometryCubicPieceOperations.readStagedCurve(
-    place,
-    place.times[0]!,
-    "right",
-    begin,
-    null,
-    0,
-  );
-  AutoMovieGeometryCubicPieceOperations.readStagedCurve(
-    attitude,
-    attitude.times[0]!,
-    "right",
-    begin,
-    null,
-    3,
-  );
-  const { x, y, z, w } = rotation;
-  // Of the two forms of one attitude the nearer one is the difference that is meant.
-  const sign: number = x * begin[3]! + y * begin[4]! + z * begin[5]! + w * begin[6]! < 0
-    ? -1
-    : 1;
-  const wanted: readonly number[] = [
-    position.x,
-    position.y,
-    position.z,
-    sign * x,
-    sign * y,
-    sign * z,
-    sign * w,
+  curve: IAutoMovieStagedCurve,
+  { values, rates }: IOffset,
+): IOffset {
+  const [begin, goes]: readonly [Float64Array, Float64Array] = [
+    new Float64Array(values.length),
+    new Float64Array(values.length),
   ];
-  return Float64Array.from(wanted, (value, index) => value - begin[index]!);
+  AutoMovieGeometryCubicPieceOperations.readStagedCurve(
+    curve,
+    curve.times[0]!,
+    "right",
+    begin,
+    goes,
+  );
+  // Of the two forms of one attitude the nearer one is the difference that is meant.
+  const sign: number =
+    curve.kind === "attitude" &&
+    values.reduce((sum, value, index) => sum + value * begin[index]!, 0) < 0
+      ? -1
+      : 1;
+  return {
+    values: values.map((value, index) => sign * value - begin[index]!),
+    rates: rates.map((rate, index) => sign * rate - goes[index]!),
+  };
 }
 
 function isMissed(
   { staging }: ITimed,
   { by }: IRootSection,
-  offset: Float64Array,
+  place: Float64Array,
+  attitude: Float64Array,
 ): boolean {
   // What rests stays where it is, however far that is from where it had been let go.
   if (by === "rest") return false;
@@ -258,8 +294,8 @@ function isMissed(
   const angle: number = own?.angle ?? staging.staging.tolerance.angle;
   // The four numbers of two attitudes are half of the angle between them apart.
   return (
-    lengthOf(offset.subarray(0, 3)) > distance ||
-      AutoMovieGeometryMath.degrees(2 * lengthOf(offset.subarray(3))) > angle
+    lengthOf(place) > distance ||
+      AutoMovieGeometryMath.degrees(2 * lengthOf(attitude)) > angle
   );
 }
 
@@ -280,22 +316,27 @@ function nextMoment(
   return next;
 }
 
-/** Let a difference run out from rest to rest, or let it stay. */
+/**
+ * Let a difference run out, or let it stay.
+ *
+ * @param goes Whether it begins with the speed that is there. Else it begins from rest.
+ */
 function runOut(
   kind: "place" | "attitude",
-  offset: Float64Array,
+  { values, rates }: IOffset,
   start: number,
   end: number,
   stays: boolean,
+  goes: boolean,
 ): IAutoMovieStagedCurve {
   const fade: IAutoMovieStagedCurve | null = stays
     ? null
     : fadeCurve(
         kind,
-        { values: offset, rates: new Float64Array(offset.length) },
+        { values, rates: goes ? rates : new Float64Array(rates.length) },
         start,
         end,
       );
   // What runs out to nothing from nothing stands as well.
-  return fade ?? standCurve(kind, offset, { start, end });
+  return fade ?? standCurve(kind, values, { start, end });
 }

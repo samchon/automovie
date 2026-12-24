@@ -10,10 +10,10 @@ import type { ITimed } from "./ITimed";
 import { awayAt } from "./awayAt";
 import { fadeCurve } from "./fadeCurve";
 import { foldAll } from "./foldAll";
+import { isReleasedUntil } from "./isReleasedUntil";
 import { nextReadOf } from "./nextReadOf";
 import { nextReadingOf } from "./nextReadingOf";
 import { standCurve } from "./standCurve";
-import { statementInterval } from "./statementInterval";
 
 /**
  * Lead released joints and roots back to their statements.
@@ -21,6 +21,8 @@ import { statementInterval } from "./statementInterval";
  * At the end of a release they stand and move as their mechanics have left them. What that is away from
  * the statements runs out, in value and in rate, until the next second at which something reads it. It
  * is a closed form of the finished run, and a joint that is released again at once keeps its run.
+ *
+ * A root that something bears then is led back by `keepHolders`, because that reads what bears it.
  *
  * @param pieces The movement with the runs in it.
  * @param runs What ran in it. A release whose end no run has reached yet ends nothing.
@@ -134,16 +136,9 @@ export function endReleases(
     last: IAutoMovieResolvedPieces,
     next: IAutoMovieResolvedPieces,
   ): readonly IAutoMovieResolvedPieces[] {
-    const isReleased: boolean = staging.statements.some(
-      ({ statement, bodies }, number) =>
-        statement.type === "release" &&
-        statement.joints === undefined &&
-        bodies[0] === body &&
-        statementInterval(staging, seconds, number).end === second,
-    );
     if (
       loose !== null ||
-      !isReleased ||
+      !isReleasedUntil(timed, body, second) ||
       last.holder !== next.holder ||
       last.place === null ||
       last.attitude === null ||

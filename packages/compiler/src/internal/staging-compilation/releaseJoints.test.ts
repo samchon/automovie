@@ -32,6 +32,7 @@ import { endReleases } from "./endReleases";
 import { freeSpans } from "./freeSpans";
 import { groupLoose } from "./groupLoose";
 import { holdsOfLoose } from "./holdsOfLoose";
+import { keepHolders } from "./keepHolders";
 import { lineCurve } from "./lineCurve";
 import { looseLinks } from "./looseLinks";
 import { movesIn } from "./movesIn";
@@ -301,6 +302,79 @@ describe("A release", (): void => {
         near(valueAt(roots.value, height, 4, "left", 1), 0, distance, "the root is back at the end");
         // A run that has not come so far ends nothing.
         assert.equal(endReleases(timed, fallen, [], true).value, fallen);
+      },
+    );
+  });
+
+  test("within a hold ends with the body on its way back to what bears it", (): void => {
+    const { distance } = TRIAL_SETTING.tolerance;
+    const post: IAutoMovieRig = createBlockRig({
+      id: "post", half: { x: 0.05, y: 0.05, z: 0.05 }, mass: 1, sites: [],
+    });
+    withTimed(
+      {
+        ...TRIAL_SETTING,
+        id: "held",
+        end: atMoment("4"),
+        bodies: [placeBody("crane", CRANE), placeBody("post", post, {}, true)],
+        statements: [
+          ...[0, 1, 2, 3, 4].map((second) => momentAt(`${second}`, second)),
+          {
+            type: "relation", id: "bears", location: TRIAL_LOCATION, during: spanOf(atMoment("0"), atMoment("4")),
+            meet: "frames", a: onBody("post"), b: onBody("crane"),
+          },
+          release("falls", "1", "2"),
+        ],
+      },
+      (read) => {
+        const timed: ITimed = {
+          ...read,
+          requests: [
+            {
+              members: freeSpans(read), leaders: new Int32Array(0), readers: new Int32Array(0), from: 1, to: 2,
+            },
+          ],
+        };
+        const holder: number = timed.staging.statements.findIndex(
+          ({ statement }) => statement.type === "relation",
+        );
+        const { still } = PIECES[0]!;
+        const at = (
+          body: number,
+          bearer: number,
+          [start, end]: readonly [number, number],
+          from: readonly number[],
+          to: readonly number[],
+        ): IAutoMovieResolvedPieces => ({
+          body,
+          interval: { start, end },
+          holder: bearer,
+          place: lineCurve("place", start, end, from, to),
+          attitude: standCurve("attitude", [0, 0, 0, 1], { start, end }),
+          coordinates: body === 0 ? [null, null] : [],
+          still: body === 0 ? still : new Float64Array(0),
+        });
+        // What bears it stands 3 m aside, and the fall is stated in the world.
+        const kept = keepHolders(
+          timed,
+          [
+            at(0, holder, [0, 1], [0, 0, 0], [0, 0, 0]),
+            at(0, -1, [1, 2], [3, 0, 0], [3, -1, 0]),
+            at(0, holder, [2, 4], [0, 0, 0], [0, 0, 0]),
+            at(1, -1, [0, 4], [3, 0, 0], [3, 0, 0]),
+          ],
+          [],
+        );
+        assert.ok(kept.success);
+        const { place } = kept.value.pieces[2]!;
+        const [value, rate] = [new Float64Array(3), new Float64Array(3)];
+        const { readStagedCurve } = AutoMovieGeometryCubicPieceOperations;
+        readStagedCurve(place!, 2, "right", value, rate);
+        near(value[0]!, 0, distance, "it is not moved aside");
+        near(value[1]!, -1, distance, "it goes on from where it fell to");
+        near(rate[1]!, -1, distance, "it goes on with the speed of the fall");
+        readStagedCurve(place!, 4, "left", value, rate);
+        near(value[1]!, 0, distance, "it is back at the end");
       },
     );
   });
