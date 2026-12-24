@@ -12,6 +12,7 @@ import type { HumanLimbTape } from "./HumanLimbTape";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import { fitHumanHip } from "./fitHumanHip";
 import { layHumanLimbOnTrunk } from "./layHumanLimbOnTrunk";
+import { layHumanTrunkWay } from "./layHumanTrunkWay";
 import { leanHumanLimb } from "./leanHumanLimb";
 import { missHumanHip } from "./missHumanHip";
 import { placeHumanNeckMiddle } from "./placeHumanNeckMiddle";
@@ -74,13 +75,13 @@ export function sketchHumanBody(
     if (!joint) throw new RangeError(`Missing joint: ${name}`);
     return joint;
   });
-  const [root, atlas]: AutoMovieVector3Tuple[] = at(["neck", "atlas"]);
-  const middle: AutoMovieVector3Tuple = placeHumanNeckMiddle(root!, atlas!);
+  const [hips, neckRoot, atlas]: AutoMovieVector3Tuple[] = at(["hips", "neck", "atlas"]);
+  const way: AutoMovieVector3Tuple[] = [...layHumanTrunkWay(hips!, neckRoot!), placeHumanNeckMiddle(neckRoot!, atlas!)];
   const layHip = (hipCircumference: number, told?: IAutoMovieConstructionDiagnostic[]): readonly [trunk: IHumanLimbTube, leg: IHumanLimbTube] => {
     const own: typeof body = { ...body, hipCircumference };
     const thigh: IHumanLimbTube = prepareHumanLimbTube(HUMAN_LEG_FORM, at(["leftUpperLeg", "leftLowerLeg", "leftFoot"]), AHEAD, own, told && noteHumanGirths(told, "leg"));
     const bare: IHumanLimbTube = prepareHumanLimbTube(
-      HUMAN_TRUNK_FORM, [...at(["hips", "spine", "chest", "neck"]), middle], AHEAD, own, told && noteHumanGirths(told, "trunk"));
+      HUMAN_TRUNK_FORM, way, AHEAD, own, told && noteHumanGirths(told, "trunk"));
     // The trunk's sides begin to dive where the side of the leg comes up bare.
     const root: number = bare.placeOf(thigh.at(thigh.reach.root, 0)) ?? bare.reach.root;
     return [{ ...bare, reach: { ...bare.reach, root } }, thigh];

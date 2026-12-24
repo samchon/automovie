@@ -7,14 +7,14 @@ import type {
   IAutoMovieHumanSkeletonLaw,
 } from "@automovie/interface";
 
-import { humanSpineStations } from "./humanSpineStations";
+import { humanSpineCurve } from "./humanSpineCurve";
 
 /**
  * Lay out the bind skeleton on its joint places, every parent before its
  * children.
  *
- * The trunk's joints stand on the straight line from the middle of the hips to
- * the neck's joint, at de Leva's boundaries.
+ * The trunk's joints stand on the curve of the spine from the middle of the hips
+ * to the neck's joint, at de Leva's boundaries.
  */
 export function humanSkeletonLawOf(
   inputs: IAutoMovieHumanSkeletonLaw.IInputs,
@@ -36,11 +36,7 @@ export function humanSkeletonLawOf(
     limbs.leg("right").hip,
     0.5,
   );
-  function spineAt(y: number): AutoMovieVector3Tuple {
-    const share: number = (y - pelvis[1]) / (head.neck[1] - pelvis[1]);
-    return AutoMovieGeometryCurveMath64.mix(pelvis, head.neck, share);
-  }
-  const [lumbar, thoracic] = humanSpineStations(inputs.stature).map(spineAt) as
+  const [lumbar, thoracic] = TRUNK_JOINTS.map(humanSpineCurve(pelvis, head.neck, inputs.spine)) as
     [AutoMovieVector3Tuple, AutoMovieVector3Tuple];
   add("hips", null, pelvis, lumbar);
   add("spine", "hips", lumbar, thoracic);
@@ -135,3 +131,9 @@ export function humanSkeletonLawOf(
     });
   }
 }
+
+/**
+ * The levels of the omphalion and the xiphion as shares of the way from the hips to
+ * the neck. Source: de Leva 1996, J. Biomech. 29(9):1223-1230.
+ */
+const TRUNK_JOINTS: readonly number[] = [0.245, 0.617];

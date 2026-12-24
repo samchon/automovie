@@ -10,6 +10,7 @@ import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBo
 import { humanCanonicalJointsOf } from "../../canonical-body/canonical-bind/humanCanonicalJointsOf";
 import { HUMAN_TRUNK_FORM } from "./HUMAN_TRUNK_FORM";
 import { frameHumanLimb } from "./frameHumanLimb";
+import { layHumanTrunkWay } from "./layHumanTrunkWay";
 import { placeHumanNeckMiddle } from "./placeHumanNeckMiddle";
 import { sketchHumanBody } from "./sketchHumanBody";
 import { tapeHumanHip } from "./tapeHumanHip";
@@ -42,7 +43,7 @@ describe.each(Object.entries({ F1: F1_PARAMETERS, "average woman": F_AVERAGE_PAR
 
     test("have the hip that was asked for", (): void => {
       const level: number = frameHumanLimb([
-        ...["hips", "spine", "chest", "neck"].map((name) => JOINTS[name]!), placeHumanNeckMiddle(JOINTS.neck!, JOINTS.atlas!),
+        ...layHumanTrunkWay(JOINTS.hips!, JOINTS.neck!), placeHumanNeckMiddle(JOINTS.neck!, JOINTS.atlas!),
       ], [0, 0, 1])(
         HUMAN_TRUNK_FORM.swellings.buttock!.place).origin[1];
       const read: number = tapeHumanHip(level, [trunk.rows, leg.rows]);

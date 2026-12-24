@@ -9,8 +9,14 @@ import type { IAutoMovieHumanLimbRest } from "../limb/IAutoMovieHumanLimbRest";
 export namespace IAutoMovieHumanSkeletonLaw {
   /** The person whose bones are placed. */
   export interface IInputs {
-    /** Stature. */
-    stature: number;
+    /** How far the two curves of the spine turn, degrees. */
+    spine: {
+      /** Backward turn of the lower back, `lordoticAngle` of the person. */
+      lordotic: number;
+
+      /** Forward turn of the upper back, `kyphoticAngle` of the person. */
+      kyphotic: number;
+    };
 
     /** The arm, hand, leg and foot joints of each side. */
     limbs: IAutoMovieHumanLimbRest.IOutput;

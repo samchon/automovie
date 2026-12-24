@@ -11,7 +11,6 @@ import type {
 
 import { humanSkeletonLawOf } from "./humanSkeletonLawOf";
 
-const S: number = 1700;
 const TOLERANCE: number = 1e-9;
 
 const HEAD: IAutoMovieHumanSkeletonLaw.IHead = {
@@ -30,7 +29,7 @@ const HEAD: IAutoMovieHumanSkeletonLaw.IHead = {
 
 describe("humanSkeletonLawOf", () => {
   const out: IAutoMovieHumanCalibrationBone[] = humanSkeletonLawOf({
-    stature: S,
+    spine: { lordotic: 0, kyphotic: 0 },
     limbs: { arm, leg },
     sternoclavicular: [28, 1390, 25],
     head: HEAD,
@@ -54,15 +53,12 @@ describe("humanSkeletonLawOf", () => {
     );
   });
 
-  test("runs the trunk on the line from the mid-hip through the omphalion and xiphion levels to the neck", () => {
-    // Over the hip at 0.518 S, the boundaries at 0.245 and 0.617 of 0.3425 S.
+  test("runs the trunk of a straight spine on the line from the mid-hip through the omphalion and xiphion levels to the neck", () => {
     // The line climbs from [0, 880] to [24, 1450].
-    const lumbar: number = 0.518 * S + 0.245 * 0.3425 * S;
-    const thoracic: number = 0.518 * S + 0.617 * 0.3425 * S;
-    const at = (y: number): AutoMovieVector3Tuple => [24 * (y - 880) / 570, y, 0];
-    expect("hips", [0, 880, 0], at(lumbar));
-    expect("spine", at(lumbar), at(thoracic));
-    expect("chest", at(thoracic), HEAD.neck);
+    const at = (share: number): AutoMovieVector3Tuple => [24 * share, 880 + 570 * share, 0];
+    expect("hips", [0, 880, 0], at(0.245));
+    expect("spine", at(0.245), at(0.617));
+    expect("chest", at(0.617), HEAD.neck);
   });
 
   test("stands the neck, head, jaw and eyes on the head's own joints", () => {
