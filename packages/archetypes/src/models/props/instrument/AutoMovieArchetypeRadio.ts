@@ -6,6 +6,7 @@ import type {
 import { RADIO_BUILD } from "../../../internal/handheld-electronics/RADIO_BUILD";
 import { createRadioArchetype } from "../../../internal/handheld-electronics/createRadioArchetype";
 import type { AutoMovieArchetypeDevice } from "./AutoMovieArchetypeDevice";
+import { RADIO_COLORS } from "../../../internal/handheld-electronics/RADIO_COLORS";
 
 /**
  * Constructs an upright two-way radio with a front speaker grille, a talk key, an
@@ -92,6 +93,9 @@ export namespace AutoMovieArchetypeRadio {
 
     /** How it is made; what is absent is as in {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** How a radio is made. Heights are measured up from its bottom edge. */
@@ -128,6 +132,12 @@ export namespace AutoMovieArchetypeRadio {
 
     /** The channel knob. */
     channel: IKnob;
+
+    /**
+     * The line on a knob that shows how far it is turned: its middle's `y` from
+     * the knob's, its width and its length, of the knob's diameter.
+     */
+    pointer: { y: number; width: number; length: number };
   }
 
   /**
@@ -143,4 +153,10 @@ export namespace AutoMovieArchetypeRadio {
 
   /** The authored build. */
   export const BUILD: Readonly<IBuild> = RADIO_BUILD;
+
+  /** What has a colour of its own. */
+  export type Colored = "case" | "face" | "key" | "antenna" | "knob" | "pointer";
+
+  /** The authored colours of a two-way radio whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = RADIO_COLORS;
 }

@@ -12,7 +12,7 @@ import { createKeyboardArchetype } from "../../../internal/handheld-electronics/
 import { AutoMovieArchetypeDesktopKeyboard } from "./AutoMovieArchetypeDesktopKeyboard";
 import { AutoMovieArchetypeLaptop } from "./AutoMovieArchetypeLaptop";
 
-/** Replays saved desktop keyboards and laptops. */
+/** Creates desktop keyboards and laptops. */
 export namespace AutoMovieArchetypeKeyboard {
   /**
    * Build the desktop keyboard or laptop of a saved recipe, as the kind's own

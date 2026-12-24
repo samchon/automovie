@@ -5,6 +5,7 @@ import type { AutoMovieArchetypePhone } from "../../models/props/instrument/Auto
 import { PHONE_BUILD } from "./PHONE_BUILD";
 import { declarePhone } from "./declarePhone";
 import { drawHandheldDevice } from "./drawHandheldDevice";
+import { PHONE_COLORS } from "./PHONE_COLORS";
 
 /** An upright smartphone facing model `+Z`. */
 export function createPhoneArchetype(
@@ -22,5 +23,6 @@ export function createPhoneArchetype(
       draw: drawHandheldDevice("phone", params, seed),
     },
     { ...PHONE_BUILD, ...params.build },
+    { ...PHONE_COLORS, ...params.colors },
   );
 }

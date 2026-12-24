@@ -6,6 +6,7 @@ import type {
 import { PHONE_BUILD } from "../../../internal/handheld-electronics/PHONE_BUILD";
 import { createPhoneArchetype } from "../../../internal/handheld-electronics/createPhoneArchetype";
 import type { AutoMovieArchetypeDevice } from "./AutoMovieArchetypeDevice";
+import { PHONE_COLORS } from "../../../internal/handheld-electronics/PHONE_COLORS";
 
 /**
  * Constructs an upright smartphone of a metal frame between two glass plates,
@@ -86,6 +87,9 @@ export namespace AutoMovieArchetypePhone {
 
     /** How it is made; what is absent is as in {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** How a phone is made. Heights are measured up from its bottom edge. */
@@ -99,14 +103,23 @@ export namespace AutoMovieArchetypePhone {
     /** The lit part of the front, of the width and the height. */
     display: { width: number; height: number };
 
-    /** The rear lens: its height, and its diameter of the width. */
-    lens: { y: number; diameter: number };
+    /**
+     * The rear lens: its height, the `diameter` of its opening of the width and
+     * its `glass` of that opening.
+     */
+    lens: { y: number; diameter: number; glass: number };
 
-    /** The receiver: its middle's height, and its width and height of the case's. */
-    earpiece: { y: number; width: number; height: number };
+    /**
+     * The receiver: its middle's height, its width and height of the case's and
+     * the radius of its corners of its own height, below a half.
+     */
+    earpiece: { y: number; width: number; height: number; corner: number };
 
-    /** The microphone's opening, of the width and of the thickness. */
-    microphone: { width: number; depth: number };
+    /**
+     * The microphone's opening, of the width and of the thickness, and the radius
+     * of its corners of its own depth, below a half.
+     */
+    microphone: { width: number; depth: number; corner: number };
 
     /** The wake key. */
     sideButton: AutoMovieArchetypeDevice.IEdgeKey;
@@ -120,4 +133,10 @@ export namespace AutoMovieArchetypePhone {
 
   /** The authored build. */
   export const BUILD: Readonly<IBuild> = PHONE_BUILD;
+
+  /** What has a colour of its own. */
+  export type Colored = "frame" | "glass" | "back" | "key" | "lens" | "display" | "earpiece" | "microphone";
+
+  /** The authored colours of a phone whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = PHONE_COLORS;
 }

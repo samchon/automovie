@@ -16,20 +16,6 @@ import { declareKeyboard } from "./declareKeyboard";
 
 type Dimension = AutoMovieArchetypeKeyboard.Dimension;
 
-const CASE = "#8a8d91";
-
-/** Keys darker than the deck, so that they read. */
-const KEYS = "#2b2d31";
-
-/** The power key: its stroke and depth, of the deck's height. */
-const POWER = { travel: 0.2, depth: 0.25 } as const;
-
-/** The opening round the power key, of its own side. */
-const OPENING = 1.2;
-
-/** What the trackpad keeps from the keys, of the gap between two of them. */
-const CLEAR = 0.4;
-
 /** The caps of the row next to the palm rest. */
 const FRONT_ROW = KEYBOARD_HARDWARE_ROWS.filter(({ row }) => row === 2).flatMap(
   ({ keys }) => keys.map(([name]) => `${name}Cap`),
@@ -50,6 +36,7 @@ export function declareLaptop(
     "type" | "id" | "location" | "draw"
   >,
   build: AutoMovieArchetypeLaptop.IBuild,
+  colors: Readonly<Record<AutoMovieArchetypeLaptop.Colored, string>>,
   palmRest: AutoMovieArchetypeLaptop.IPalmRest | undefined,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeLaptop.Affordance, Dimension> {
   const width = quantity<Dimension>("width");
@@ -63,7 +50,7 @@ export function declareLaptop(
     width: scaled(display.width, width),
     height: scaled(display.height, depth),
   };
-  const powerSide = scaled(0.5, margin);
+  const powerSide = scaled(build.power.side, margin);
   const power = {
     x: scaled(0.5, difference(width, margin)),
     y: height,
@@ -71,11 +58,11 @@ export function declareLaptop(
   };
   const deck = declareKeyboard(
     header,
-    { name: "laptop", board: CASE, keys: KEYS },
+    { name: "laptop", board: colors.case, key: colors.key },
     { ...build, proud: 0 },
     palmRest?.depth,
     [
-      rectangleOutline(scaled(OPENING, powerSide), scaled(OPENING, powerSide), {
+      rectangleOutline(scaled(build.power.opening, powerSide), scaled(build.power.opening, powerSide), {
         x: power.x,
         y: power.z,
       }),
@@ -84,15 +71,15 @@ export function declareLaptop(
   const rear = { y: height, z: scaled(-0.5, depth) } as const;
   const strip =
     palmRest &&
-      declarePalmRest(palmRest, CLEAR * build.gap * KEYBOARD_HARDWARE_PITCH);
+      // A cap stands half a gap behind the strip, and the trackpad keeps to it.
+      declarePalmRest(palmRest, (build.gap / 2) * KEYBOARD_HARDWARE_PITCH, colors.trackpad);
   const picture = paintedMark<Dimension>(
     "display",
     "lid",
     "front",
     rectangleOutline(screen.width, screen.height),
-    "#0b1526",
+    colors.display,
   );
-  const third = scaled(1 / 3, width);
   return {
     ...deck,
     parts: [
@@ -101,17 +88,17 @@ export function declareLaptop(
         id: "lid",
         shape: { type: "box", width, height: depth, depth: lidThickness },
         mass: quantity<Dimension>("lidMass"),
-        color: CASE,
+        color: colors.case,
       },
       {
         id: "powerKey",
         shape: {
           type: "box",
           width: powerSide,
-          height: scaled(POWER.depth, height),
+          height: scaled(build.power.depth, height),
           depth: powerSide,
         },
-        color: KEYS,
+        color: colors.key,
       },
       picture.part,
       ...(strip ? [strip.pad.part] : []),
@@ -148,7 +135,7 @@ export function declareLaptop(
         id: "powerButton",
         kind: "button",
         at: { part: "powerKey", align: { y: "max" } },
-        travel: scaled(POWER.travel, height),
+        travel: scaled(build.power.travel, height),
         carries: ["powerKey"],
         rides: null,
       },
@@ -175,7 +162,7 @@ export function declareLaptop(
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
         aperture: lidThickness,
-        length: third,
+        length: width,
       },
       {
         id: "lidGrip",
@@ -186,7 +173,7 @@ export function declareLaptop(
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
         aperture: lidThickness,
-        length: third,
+        length: width,
       },
       ...(strip ? strip.sites : []),
     ]),
@@ -197,6 +184,7 @@ export function declareLaptop(
 function declarePalmRest(
   palmRest: AutoMovieArchetypeLaptop.IPalmRest,
   clear: number,
+  color: string,
 ) {
   const { trackpadWidth, trackpadDepth } = palmRest;
   const width = quantity<Dimension>("width");
@@ -218,7 +206,7 @@ function declarePalmRest(
       "base",
       "back",
       rectangleOutline<Dimension>(trackpadWidth, trackpadDepth, { x: 0, y: z }),
-      "#7b7e83",
+      color,
     ),
     relations: [
       { type: "on", things: ["trackpad"], of: "base" },

@@ -14,7 +14,7 @@ import { AutoMovieArchetypeRadio } from "./AutoMovieArchetypeRadio";
 import { AutoMovieArchetypeRemote } from "./AutoMovieArchetypeRemote";
 import { AutoMovieArchetypeTablet } from "./AutoMovieArchetypeTablet";
 
-/** Replays saved handheld device recipes through their named producers. */
+/** Creates phones, compact cameras, remotes, tablets and two-way radios. */
 export namespace AutoMovieArchetypeDevice {
   /**
    * Build the saved phone, camera, remote, tablet or two-way radio.
@@ -121,6 +121,10 @@ export namespace AutoMovieArchetypeDevice {
    * middle toward `+X` on the top. Its `length` along the edge is a share of the
    * same measure; its `breadth` across the case, its `depth` into it and its
    * `travel` are shares of the thickness.
+   *
+   * The `plate` that holds it is so many key lengths long and the `opening` in
+   * that plate so many times the key's size. The `room` behind the key is so
+   * many strokes deep, at least one.
    */
   export interface IEdgeKey {
     at: number;
@@ -128,6 +132,9 @@ export namespace AutoMovieArchetypeDevice {
     breadth: number;
     depth: number;
     travel: number;
+    plate: number;
+    opening: number;
+    room: number;
   }
 
   /**

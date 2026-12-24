@@ -5,5 +5,6 @@ export const DESKTOP_KEYBOARD_BUILD: AutoMovieArchetypeDesktopKeyboard.IBuild = 
   floor: 0.3,
   proud: 0.2,
   press: 0.2,
+  room: 1.5,
   gap: 0.12,
 };

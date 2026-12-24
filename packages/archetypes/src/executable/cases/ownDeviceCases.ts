@@ -46,8 +46,8 @@ const phone = (
       glass: 0.12,
       corner: 0.1,
       display: { width: 0.9, height: 0.9 },
-      lens: { y: 0.88, diameter: 0.2 },
-      sideButton: { at: 0.6, length: 0.09, breadth: 0.4, depth: 0.2, travel: 0.1 },
+      lens: { y: 0.88, diameter: 0.2, glass: 0.94 },
+      sideButton: { at: 0.6, length: 0.09, breadth: 0.4, depth: 0.2, travel: 0.1, plate: 1.3, opening: 1.05, room: 1.2 },
       ...build,
     },
   });
@@ -67,7 +67,7 @@ const camera = (
     build: {
       shoulder: 0.9,
       lens: { diameter: 0.6, glass: 0.8, set: 0.4 },
-      shutter: { diameter: 0.5, depth: 0.15, travel: 0.05 },
+      shutter: { diameter: 0.5, depth: 0.15, travel: 0.05, key: 0.9, room: 1.2 },
       display: { width: 0.6, height: 0.75 },
       viewfinder: { x: 0.25, y: 0.93, width: 0.1, height: 0.06 },
     },
@@ -87,9 +87,9 @@ const tablet = (
     build: {
       glass: 0.2,
       corner: 0.05,
-      display: { width: 0.85, height: 0.9 },
+      display: { width: 0.85, height: 0.9, corner: 0.02 },
       lens: { x: 0.4, y: 0.93, diameter: 0.06 },
-      topButton: { at: -0.3, length: 0.1, breadth: 0.4, depth: 0.25, travel: 0.1 },
+      topButton: { at: -0.3, length: 0.1, breadth: 0.4, depth: 0.25, travel: 0.1, plate: 1.3, opening: 1.05, room: 1.2 },
     },
   });
 
@@ -128,7 +128,7 @@ const radio = (
     mass: 0.25,
     ...changes,
     build: {
-      talk: { at: 0.6, length: 0.25, breadth: 0.4, depth: 0.12, travel: 0.05 },
+      talk: { at: 0.6, length: 0.25, breadth: 0.4, depth: 0.12, travel: 0.05, plate: 1.3, opening: 1.05, room: 1.2 },
       antenna: { x: -0.3, diameter: 0.16, length: 0.8 },
       volume: { x: 0.3, diameter: 0.2, height: 0.1, travel: 180 },
       channel: { x: 0.02, diameter: 0.22, height: 0.07, travel: 330 },
@@ -163,7 +163,7 @@ export const ownDeviceCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "device-phone-with-its-lens-over-the-edge": {
-    create: () => phone({}, { lens: { y: 0.97, diameter: 0.2 } }),
+    create: () => phone({}, { lens: { y: 0.97, diameter: 0.2, glass: 0.94 } }),
     faults: "touch or cross",
   },
   "device-camera-of-an-own-size": {

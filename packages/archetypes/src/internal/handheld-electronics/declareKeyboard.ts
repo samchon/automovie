@@ -30,9 +30,6 @@ const HOME_KEYS = 10;
  */
 const HOME = -0.75;
 
-/** Room for a key's stroke under its cap, in strokes. */
-const STROKE = 1.5;
-
 /** Every key with its middle, in pitches from the block's middle. */
 const KEYS = KEYBOARD_HARDWARE_ROWS.flatMap(({ row, keys }) => {
   let left = -BLOCK.width / 2;
@@ -60,7 +57,7 @@ export function declareKeyboard(
     IAutoMovieModelDeclaration<string, Dimension>,
     "type" | "id" | "location" | "draw"
   >,
-  look: Readonly<Record<"name" | "board" | "keys", string>>,
+  look: Readonly<Record<"name" | "board" | "key", string>>,
   build: AutoMovieArchetypeDesktopKeyboard.IBuild,
   palmRest: number = 0,
   openings: readonly (readonly IAutoMovieModelDeclaration.IBind<
@@ -78,7 +75,7 @@ export function declareKeyboard(
     sum(margin, palmRest + (BLOCK.depth * pitch) / 2),
   );
   const travel = scaled(build.press, height);
-  const cap = scaled(1 - build.floor - STROKE * build.press, height);
+  const cap = scaled(1 - build.floor - build.room * build.press, height);
   const keys = KEYS.map((key) => ({
     ...key,
     place: {
@@ -117,7 +114,7 @@ export function declareKeyboard(
           height: cap,
           depth: (1 - build.gap) * pitch,
         },
-        color: look.keys,
+        color: look.key,
       })),
     ],
     connections: [

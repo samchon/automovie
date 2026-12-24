@@ -5,6 +5,7 @@ import type { AutoMovieArchetypeRemote } from "../../models/props/instrument/Aut
 import { REMOTE_BUILD } from "./REMOTE_BUILD";
 import { declareRemote } from "./declareRemote";
 import { drawHandheldDevice } from "./drawHandheldDevice";
+import { REMOTE_COLORS } from "./REMOTE_COLORS";
 
 /** An upright remote control facing model `+Z`. */
 export function createRemoteArchetype(
@@ -22,5 +23,6 @@ export function createRemoteArchetype(
       draw: drawHandheldDevice("remote", params, seed),
     },
     { ...REMOTE_BUILD, ...params.build },
+    { ...REMOTE_COLORS, ...params.colors },
   );
 }

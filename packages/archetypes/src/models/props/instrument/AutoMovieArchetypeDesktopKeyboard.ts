@@ -6,6 +6,7 @@ import type {
 import { DESKTOP_KEYBOARD_BUILD } from "../../../internal/handheld-electronics/DESKTOP_KEYBOARD_BUILD";
 import { createDesktopKeyboardArchetype } from "../../../internal/handheld-electronics/createDesktopKeyboardArchetype";
 import type { AutoMovieArchetypeKeyboard } from "./AutoMovieArchetypeKeyboard";
+import { DESKTOP_KEYBOARD_COLORS } from "../../../internal/handheld-electronics/DESKTOP_KEYBOARD_COLORS";
 
 /** A desktop keyboard with measured layouts and interaction surfaces. */
 export namespace AutoMovieArchetypeDesktopKeyboard {
@@ -98,6 +99,9 @@ export namespace AutoMovieArchetypeDesktopKeyboard {
 
     /** How it is made; what is absent is as in {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** How a keyboard is made, in shares of its height unless stated. */
@@ -109,10 +113,13 @@ export namespace AutoMovieArchetypeDesktopKeyboard {
     proud: number;
 
     /**
-     * A key's stroke. The caps leave half a stroke of room over the floor below
-     * it, so a floor and a stroke too thick for the height are reported.
+     * A key's stroke. A floor and a `room` too thick for the height are
+     * reported.
      */
     press: number;
+
+    /** Room under a key's cap, in strokes, at least one. */
+    room: number;
 
     /** The gap between two caps, of the key pitch. */
     gap: number;
@@ -120,4 +127,10 @@ export namespace AutoMovieArchetypeDesktopKeyboard {
 
   /** The authored build. */
   export const BUILD: Readonly<IBuild> = DESKTOP_KEYBOARD_BUILD;
+
+  /** What has a colour of its own. */
+  export type Colored = "board" | "key";
+
+  /** The authored colours of a desktop keyboard whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = DESKTOP_KEYBOARD_COLORS;
 }

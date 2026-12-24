@@ -2,7 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDesktopKeyboard } from "../../models/props/instrument/AutoMovieArchetypeDesktopKeyboard";
 import { DESKTOP_KEYBOARD_BUILD } from "./DESKTOP_KEYBOARD_BUILD";
-import { KEYBOARD_HARDWARE_COLOR } from "./KEYBOARD_HARDWARE_COLOR";
+import { DESKTOP_KEYBOARD_COLORS } from "./DESKTOP_KEYBOARD_COLORS";
 import { declareKeyboard } from "./declareKeyboard";
 import { drawKeyboardHardware } from "./drawKeyboardHardware";
 
@@ -21,7 +21,7 @@ export function createDesktopKeyboardArchetype(
       location: params.location,
       draw: drawKeyboardHardware("keyboard", params, seed),
     },
-    { name: "keyboard", board: KEYBOARD_HARDWARE_COLOR, keys: "#f1f2f4" },
+    { name: "keyboard", ...DESKTOP_KEYBOARD_COLORS, ...params.colors },
     { ...DESKTOP_KEYBOARD_BUILD, ...params.build },
   );
 }

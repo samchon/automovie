@@ -5,6 +5,7 @@ import { CAMERA_BUILD } from "./CAMERA_BUILD";
 import { CAMERA_VIEWFINDER } from "./CAMERA_VIEWFINDER";
 import { declareCamera } from "./declareCamera";
 import { drawHandheldDevice } from "./drawHandheldDevice";
+import { CAMERA_COLORS } from "./CAMERA_COLORS";
 
 /** An upright compact camera with the lens facing model `+Z`. */
 export function createCameraArchetype(
@@ -27,5 +28,6 @@ export function createCameraArchetype(
       draw: drawHandheldDevice("camera", params, seed),
     },
     { ...CAMERA_BUILD, viewfinder, ...params.build },
+    { ...CAMERA_COLORS, ...params.colors },
   );
 }

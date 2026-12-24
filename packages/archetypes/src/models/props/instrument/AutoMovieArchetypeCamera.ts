@@ -5,6 +5,7 @@ import type {
 
 import { CAMERA_BUILD } from "../../../internal/handheld-electronics/CAMERA_BUILD";
 import { createCameraArchetype } from "../../../internal/handheld-electronics/createCameraArchetype";
+import { CAMERA_COLORS } from "../../../internal/handheld-electronics/CAMERA_COLORS";
 
 /**
  * Constructs a compact camera with a shutter key that presses, a glass lens in
@@ -100,6 +101,9 @@ export namespace AutoMovieArchetypeCamera {
 
     /** How it is made; what is absent is as in {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** How a compact camera is made. */
@@ -107,14 +111,27 @@ export namespace AutoMovieArchetypeCamera {
     /** Depth of the piece between the round bar and the body, of the thickness. */
     shoulder: number;
 
+    /** Width of that piece, of the thickness. */
+    shoulderWidth: number;
+
     /**
      * The barrel's diameter of the body's height, its glass of the barrel's
      * diameter and how far the glass lies back, of the barrel's length.
      */
     lens: { diameter: number; glass: number; set: number };
 
-    /** The shutter key's diameter, depth and stroke, of the thickness. */
-    shutter: { diameter: number; depth: number; travel: number };
+    /**
+     * The shutter key: the `diameter` of its well, its depth and its stroke, of
+     * the thickness, the `key`'s own diameter of the well's, and the `room`
+     * under it in strokes, at least one.
+     */
+    shutter: {
+      diameter: number;
+      depth: number;
+      travel: number;
+      key: number;
+      room: number;
+    };
 
     /** The rear screen, of the width and the height. */
     display: { width: number; height: number };
@@ -136,4 +153,10 @@ export namespace AutoMovieArchetypeCamera {
 
   /** The authored build. */
   export const BUILD: Readonly<IBuild> = CAMERA_BUILD;
+
+  /** What has a colour of its own. */
+  export type Colored = "body" | "key" | "barrel" | "glass" | "display";
+
+  /** The authored colours of a compact camera whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = CAMERA_COLORS;
 }

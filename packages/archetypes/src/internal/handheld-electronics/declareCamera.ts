@@ -14,9 +14,6 @@ import { roundPart } from "../device-parts/roundPart";
 
 type Dimension = AutoMovieArchetypeDevice.Dimension;
 
-const BODY = "#2c2f33";
-const GLASS = "#0a0f1c";
-
 /** Turns a round part's own `+Y` to the model's `+Z`. */
 const FORWARD = { x: 90 } as const;
 
@@ -37,6 +34,7 @@ export function declareCamera(
     "type" | "id" | "location" | "draw"
   >,
   build: AutoMovieArchetypeCamera.IBuild,
+  colors: Readonly<Record<AutoMovieArchetypeCamera.Colored, string>>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeCamera.Affordance, Dimension> {
   const width = quantity<Dimension>("width");
   const height = quantity<Dimension>("height");
@@ -53,14 +51,14 @@ export function declareCamera(
   const keyDepth = scaled(shutter.depth, thickness);
   const travel = scaled(shutter.travel, thickness);
   const well = scaled(shutter.diameter / 2, thickness);
-  const mouth = difference(height, sum(keyDepth, scaled(1.5, travel)));
+  const mouth = difference(height, sum(keyDepth, scaled(shutter.room, travel)));
   const marks = [
     paintedMark<Dimension>(
       "display",
       "body",
       "back",
       rectangleOutline(scaled(display.width, width), scaled(display.height, height)),
-      "#0b1526",
+      colors.display,
     ),
     ...(viewfinder === null
       ? []
@@ -80,7 +78,7 @@ export function declareCamera(
                 y: scaled(viewfinder.y - 0.5, height),
               },
             ),
-            GLASS,
+            colors.glass,
           ),
         )),
   ];
@@ -96,7 +94,7 @@ export function declareCamera(
           height,
           depth: thickness,
         },
-        color: BODY,
+        color: colors.body,
       },
       {
         id: "grip",
@@ -109,22 +107,22 @@ export function declareCamera(
             { y: height, outer: grip, inner: well },
           ],
         },
-        color: BODY,
+        color: colors.body,
       },
       {
         // It fills the wedges between the round bar and the flat body.
         id: "shoulder",
         shape: {
           type: "box",
-          width: scaled(0.25, thickness),
+          width: scaled(build.shoulderWidth, thickness),
           height,
           depth: scaled(build.shoulder, thickness),
         },
-        color: BODY,
+        color: colors.body,
       },
-      roundPart("shutterKey", scaled(0.94, well), keyDepth, "#b9bcc2"),
-      roundPart("lens", barrelRadius, barrel, "#55595f", bore),
-      roundPart("lensGlass", bore, scaled(1 - lens.set, barrel), GLASS),
+      roundPart("shutterKey", scaled(shutter.key, well), keyDepth, colors.key),
+      roundPart("lens", barrelRadius, barrel, colors.barrel, bore),
+      roundPart("lensGlass", bore, scaled(1 - lens.set, barrel), colors.glass),
       ...marks.map(({ part }) => part),
     ],
     connections: [

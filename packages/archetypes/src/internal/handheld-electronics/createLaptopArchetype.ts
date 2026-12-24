@@ -4,6 +4,7 @@ import type { AutoMovieArchetypeLaptop } from "../../models/props/instrument/Aut
 import { LAPTOP_BUILD } from "./LAPTOP_BUILD";
 import { declareLaptop } from "./declareLaptop";
 import { drawKeyboardHardware } from "./drawKeyboardHardware";
+import { LAPTOP_COLORS } from "./LAPTOP_COLORS";
 
 /**
  * A shut laptop, whose lid turns up on the deck's rear edge. A palm rest strip in
@@ -24,6 +25,7 @@ export function createLaptopArchetype(
       draw: drawKeyboardHardware("laptop", params, seed),
     },
     { ...LAPTOP_BUILD, ...params.build },
+    { ...LAPTOP_COLORS, ...params.colors },
     params.palmRest,
   );
 }

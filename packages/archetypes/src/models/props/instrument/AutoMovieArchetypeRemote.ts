@@ -6,6 +6,7 @@ import type {
 import { REMOTE_BUILD } from "../../../internal/handheld-electronics/REMOTE_BUILD";
 import { createRemoteArchetype } from "../../../internal/handheld-electronics/createRemoteArchetype";
 import type { AutoMovieArchetypeDevice } from "./AutoMovieArchetypeDevice";
+import { REMOTE_COLORS } from "../../../internal/handheld-electronics/REMOTE_COLORS";
 
 /** Constructs an upright remote with two grasp frames and front keys that press. */
 export namespace AutoMovieArchetypeRemote {
@@ -67,6 +68,9 @@ export namespace AutoMovieArchetypeRemote {
 
     /** How it is made; what is absent is as in {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** How a remote is made. Heights are measured up from its bottom edge. */
@@ -79,6 +83,12 @@ export namespace AutoMovieArchetypeRemote {
 
     /** The stroke of every key, of the thickness. */
     travel: number;
+
+    /** Room for a key behind it, in strokes, at least one. */
+    room: number;
+
+    /** A key's diameter, of its opening's. */
+    cap: number;
 
     /** The large button: its middle's height, and its diameter of the width. */
     button: { y: number; diameter: number };
@@ -103,4 +113,10 @@ export namespace AutoMovieArchetypeRemote {
 
   /** The authored build. */
   export const BUILD: Readonly<IBuild> = REMOTE_BUILD;
+
+  /** What has a colour of its own. */
+  export type Colored = "case" | "face" | "button" | "key";
+
+  /** The authored colours of a remote whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = REMOTE_COLORS;
 }

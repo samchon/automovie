@@ -6,6 +6,7 @@ import type {
 import { LAPTOP_BUILD } from "../../../internal/handheld-electronics/LAPTOP_BUILD";
 import { createLaptopArchetype } from "../../../internal/handheld-electronics/createLaptopArchetype";
 import type { AutoMovieArchetypeKeyboard } from "./AutoMovieArchetypeKeyboard";
+import { LAPTOP_COLORS } from "../../../internal/handheld-electronics/LAPTOP_COLORS";
 
 /** A laptop from the measured Air models and their input contacts. */
 export namespace AutoMovieArchetypeLaptop {
@@ -59,7 +60,7 @@ export namespace AutoMovieArchetypeLaptop {
    *   shut, to the `opening`.
    * - `face`, `lid`: the display's sites, which ride `hinge` (see `Display`).
    * - `lidGrip`: the top centre of the lid's bezel, a precision pinch across the
-   *   lid's thickness that rides `hinge`.
+   *   lid's thickness, the whole width long, that rides `hinge`.
    * - `palmRestSteady`: the left palm rest on the strip in front of the keys, a
    *   level surface steadying the palm; present only with `palmRest`.
    * - `trackpad`: the 2D touch surface centred on the strip in front of the
@@ -87,8 +88,8 @@ export namespace AutoMovieArchetypeLaptop {
    *   points out of the screen toward the user, as large as the build's
    *   `display`, read with its `+X` along the model's `+X`.
    * - `lid`: the display's top edge, a handle the fingers pinch in a precision
-   *   grip across the lid's thickness to open or close it, a third of the width
-   *   long; the grasp exists at one turn only.
+   *   grip across the lid's thickness to open or close it, the whole width long;
+   *   the grasp exists at one turn only.
    */
   export type Display = "face" | "lid";
 
@@ -133,6 +134,9 @@ export namespace AutoMovieArchetypeLaptop {
 
     /** How it is made; what is absent is as in {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** How a laptop is made. */
@@ -140,17 +144,23 @@ export namespace AutoMovieArchetypeLaptop {
     /** The plate under the keys, of the deck's height. */
     floor: number;
 
-    /**
-     * A key's stroke, of the deck's height. The caps leave half a stroke of room
-     * over the floor below it.
-     */
+    /** A key's stroke, of the deck's height. */
     press: number;
+
+    /** Room under a key's cap, in strokes, at least one. */
+    room: number;
 
     /** The gap between two caps, of the key pitch. */
     gap: number;
 
     /** The display, of the lid's width and height. */
     display: { width: number; height: number };
+
+    /**
+     * The square power key: its side of the margin, its depth and its stroke of
+     * the deck's height, and the opening round it of its own side.
+     */
+    power: { side: number; depth: number; travel: number; opening: number };
   }
 
   /** The authored build. */
@@ -167,4 +177,10 @@ export namespace AutoMovieArchetypeLaptop {
     /** Trackpad depth along Z. */
     trackpadDepth: number;
   }
+
+  /** What has a colour of its own. */
+  export type Colored = "case" | "key" | "display" | "trackpad";
+
+  /** The authored colours of a laptop whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = LAPTOP_COLORS;
 }

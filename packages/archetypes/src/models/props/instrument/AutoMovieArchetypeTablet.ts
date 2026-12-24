@@ -6,6 +6,7 @@ import type {
 import { TABLET_BUILD } from "../../../internal/handheld-electronics/TABLET_BUILD";
 import { createTabletArchetype } from "../../../internal/handheld-electronics/createTabletArchetype";
 import type { AutoMovieArchetypeDevice } from "./AutoMovieArchetypeDevice";
+import { TABLET_COLORS } from "../../../internal/handheld-electronics/TABLET_COLORS";
 
 /**
  * Constructs an upright tablet with a bezelled front screen, a power key in its
@@ -88,6 +89,9 @@ export namespace AutoMovieArchetypeTablet {
 
     /** How it is made; what is absent is as in {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** How a tablet is made. */
@@ -98,8 +102,11 @@ export namespace AutoMovieArchetypeTablet {
     /** Radius of the case's corners, of the width. */
     corner: number;
 
-    /** The lit part of the front, of the width and the height. */
-    display: { width: number; height: number };
+    /**
+     * The lit part of the front, of the width and the height, and the radius of
+     * its corners of the width.
+     */
+    display: { width: number; height: number; corner: number };
 
     /**
      * The rear lens: its `x` from the middle toward `+X` of the width, its height
@@ -113,4 +120,10 @@ export namespace AutoMovieArchetypeTablet {
 
   /** The authored build. */
   export const BUILD: Readonly<IBuild> = TABLET_BUILD;
+
+  /** What has a colour of its own. */
+  export type Colored = "shell" | "glass" | "key" | "lens" | "display";
+
+  /** The authored colours of a tablet whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = TABLET_COLORS;
 }

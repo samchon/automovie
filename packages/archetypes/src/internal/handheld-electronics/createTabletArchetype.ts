@@ -15,6 +15,7 @@ import { TABLET_BUILD } from "./TABLET_BUILD";
 import { declareDeviceEdgeButton } from "./declareDeviceEdgeButton";
 import { deviceOutline } from "./deviceOutline";
 import { drawHandheldDevice } from "./drawHandheldDevice";
+import { TABLET_COLORS } from "./TABLET_COLORS";
 
 /**
  * An upright tablet with its `face` toward model `+Z`: a metal shell under one
@@ -27,6 +28,7 @@ export function createTabletArchetype(
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeTablet.Affordance, Dimension> {
   const build = { ...TABLET_BUILD, ...params.build };
   const { display, lens, topButton } = build;
+  const colors = { ...TABLET_COLORS, ...params.colors };
   const width = quantity<Dimension>("width");
   const height = quantity<Dimension>("height");
   const thickness = quantity<Dimension>("thickness");
@@ -45,8 +47,9 @@ export function createTabletArchetype(
       depth: scaled(topButton.depth, thickness),
       travel: scaled(topButton.travel, thickness),
     },
+    topButton,
     { depth: shell, z: shellZ },
-    { key: "#9ba0a7", plate: METAL },
+    { key: colors.key, plate: colors.shell },
   );
   const marks = [
     paintedMark<Dimension>(
@@ -56,9 +59,9 @@ export function createTabletArchetype(
       roundedOutline(
         scaled(display.width, width),
         scaled(display.height, height),
-        scaled(0.5 * build.corner, width),
+        scaled(display.corner, width),
       ),
-      "#0b1526",
+      colors.display,
     ),
     paintedMark<Dimension>(
       "lensGlass",
@@ -69,7 +72,7 @@ export function createTabletArchetype(
         x: scaled(-lens.x, width),
         y: scaled(lens.y - 0.5, height),
       }),
-      "#0a0f1c",
+      colors.lens,
     ),
   ];
   const pressed = {
@@ -88,9 +91,9 @@ export function createTabletArchetype(
         "body",
         deviceOutline(build.corner, { "y-max": key }),
         shell,
-        METAL,
+        colors.shell,
       ),
-      extrudedPart("glass", deviceOutline(build.corner), plate, "#17191d"),
+      extrudedPart("glass", deviceOutline(build.corner), plate, colors.glass),
       ...key.parts,
       ...marks.map(({ part }) => part),
     ],
@@ -161,5 +164,3 @@ export function createTabletArchetype(
 }
 
 type Dimension = AutoMovieArchetypeDevice.Dimension;
-
-const METAL = "#b4b8be";

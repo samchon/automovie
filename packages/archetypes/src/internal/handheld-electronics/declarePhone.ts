@@ -28,6 +28,7 @@ export function declarePhone(
     "type" | "id" | "location" | "draw"
   >,
   build: AutoMovieArchetypePhone.IBuild,
+  colors: Readonly<Record<AutoMovieArchetypePhone.Colored, string>>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypePhone.Affordance, Dimension> {
   const width = quantity<Dimension>("width");
   const height = quantity<Dimension>("height");
@@ -48,13 +49,14 @@ export function declarePhone(
       depth: scaled(sideButton.depth, thickness),
       travel: scaled(sideButton.travel, thickness),
     },
+    sideButton,
     { depth: frame, z: 0 },
-    { key: "#8d9299", plate: METAL },
+    { key: colors.key, plate: colors.frame },
   );
   const receiver = roundedOutline<Dimension>(
     scaled(earpiece.width, width),
     scaled(earpiece.height, height),
-    scaled(0.45 * earpiece.height, height),
+    scaled(earpiece.corner * earpiece.height, height),
     { x: 0, y: scaled(earpiece.y - 0.5, height) },
   );
   const lensRadius = scaled(lens.diameter / 2, width);
@@ -68,7 +70,7 @@ export function declarePhone(
         scaled(display.height, height),
         scaled(build.corner * display.width, width),
       ),
-      "#0b1526",
+      colors.display,
       [receiver],
     ),
     paintedMark<Dimension>(
@@ -76,7 +78,7 @@ export function declarePhone(
       "glass",
       "front",
       receiver,
-      "#050506",
+      colors.earpiece,
     ),
     paintedMark<Dimension>(
       "microphonePort",
@@ -85,9 +87,9 @@ export function declarePhone(
       roundedOutline(
         scaled(build.microphone.width, width),
         scaled(build.microphone.depth, frame),
-        scaled(0.4 * build.microphone.depth, frame),
+        scaled(build.microphone.corner * build.microphone.depth, frame),
       ),
-      "#0d0e10",
+      colors.microphone,
     ),
   ];
   const pressed = {
@@ -99,13 +101,13 @@ export function declarePhone(
     ...header,
     name: "smartphone",
     parts: [
-      extrudedPart("body", deviceOutline(build.corner, { "x-max": key }), frame, METAL),
-      extrudedPart("glass", deviceOutline(build.corner), plate, GLASS),
-      extrudedPart("back", deviceOutline(build.corner), plate, "#2c2f33", [
+      extrudedPart("body", deviceOutline(build.corner, { "x-max": key }), frame, colors.frame),
+      extrudedPart("glass", deviceOutline(build.corner), plate, colors.glass),
+      extrudedPart("back", deviceOutline(build.corner), plate, colors.back, [
         circleOutline(lensRadius, { x: 0, y: scaled(lens.y - 0.5, height) }),
       ]),
       // Its rim stands clear of the opening's flat sides.
-      roundPart("lensGlass", scaled(0.94, lensRadius), plate, "#0a0f1c"),
+      roundPart("lensGlass", scaled(lens.glass, lensRadius), plate, colors.lens),
       ...key.parts,
       ...marks.map(({ part }) => part),
     ],
@@ -211,6 +213,3 @@ export function declarePhone(
 }
 
 type Dimension = AutoMovieArchetypeDevice.Dimension;
-const METAL = "#6d7178";
-
-const GLASS = "#17191d";
