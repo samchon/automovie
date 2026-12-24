@@ -1,5 +1,4 @@
 export * from "./AutoMovieRenderCollisionSource";
-export * from "./AutoMovieRenderDetailNormalTarget";
 export * from "./AutoMovieRenderResourceRetirementScope";
 export * from "./AutoMovieRenderSceneEnvironment";
 export * from "./AutoMovieRenderSceneLayout";
