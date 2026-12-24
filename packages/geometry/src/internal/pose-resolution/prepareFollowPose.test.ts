@@ -1,5 +1,6 @@
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieJointAxes,
   IAutoMovieJointFollow,
   IAutoMovieJointPose,
   IAutoMoviePose,
@@ -17,6 +18,8 @@ import { AutoMovieGeometryVector3 as V } from "../../math/algebra/AutoMovieGeome
 import { DEFAULT_HUMANOID_FOLLOWS } from "../humanoid-rom/DEFAULT_HUMANOID_FOLLOWS";
 import { HUMANOID_REST_FRAMES } from "../humanoid-rom/HUMANOID_REST_FRAMES";
 import { prepareClampJointToSkeleton } from "../joint-rom/prepareClampJointToSkeleton";
+import { prepareScanJointRom } from "../joint-rom/prepareScanJointRom";
+import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
 import { HUMANOID_JOINT_AXES } from "../kinematics/joint-axes/HUMANOID_JOINT_AXES";
 import { jointFollowTurn } from "./jointFollowTurn";
 import { prepareFollowPose } from "./prepareFollowPose";
@@ -187,6 +190,55 @@ describe("prepareFollowPose", (): void => {
       return Q.angle(before.turn, after.turn);
     });
     assert.ok(end! > 0.01 && free! < 1e-6, `${end} ${free}`);
+  });
+
+  test("gives an arm with axes of its own no angles that the checks of a pose refuse", (): void => {
+    // A body bound with its arm low states the same clinical axes in a turned frame.
+    const low: IAutoMovieQuaternion = roll(-50);
+    const { flexion, abduction, twist } = HUMANOID_JOINT_AXES.leftUpperArm!;
+    const axes: IAutoMovieJointAxes = {
+      flexion: Q.rotateVector(low, flexion),
+      abduction: Q.rotateVector(low, abduction),
+      twist: Q.rotateVector(low, twist),
+    };
+    const level: IAutoMovieSkeleton = rig(0);
+    const skeleton: IAutoMovieSkeleton = {
+      ...level,
+      bones: level.bones.map((entry) =>
+        entry.bone === "leftUpperArm" ? { ...entry, axes } : entry,
+      ),
+    };
+    const clamp = prepareClampJointToSkeleton(level);
+    const follow = prepareFollowPose(skeleton, HUMANOID_JOINT_AXES, HUMANOID_REST_FRAMES);
+    const scan = prepareScanJointRom(
+      "leftUpperArm",
+      readJointRomConstraint("leftUpperArm", null)!,
+    );
+    let followed: number = 0;
+    for (const f of [-60, 0, 60, 120, 180])
+      for (const a of [-30, 0, 60, 120, 180])
+        for (const t of [-90, 0, 90]) {
+          const output: IAutoMoviePose = follow(pose(clamp(joint("leftUpperArm", f, a, t))));
+          if (output.joints.length > 1) ++followed;
+          scan(
+            output.joints.find(({ bone }): boolean => bone === "leftUpperArm")!,
+            (part, actual, excess): void =>
+              assert.fail(`${f} ${a} ${t}: ${part} ${actual} is ${excess} past`),
+          );
+        }
+    assert.ok(followed > 30, `${followed}`);
+  });
+
+  test("leaves an arm at rest alone, whatever its rest rounds to", (): void => {
+    for (let raised: number = 31; raised < 90; raised += 7)
+      for (const lean of [0, 11, 23]) {
+        const skeleton: IAutoMovieSkeleton = rig(raised, lean);
+        const bound: IAutoMovieSkeleton = { ...skeleton, follows: settleJointFollows(skeleton) };
+        for (const bend of [0, 20, 35]) {
+          const input: IAutoMoviePose = pose(joint("upperChest", bend, -bend, bend));
+          assert.equal(prepareFollowPose(bound)(input), input, `${raised} ${lean} ${bend}`);
+        }
+      }
   });
 
   test("leaves a pose alone where nothing follows", (): void => {

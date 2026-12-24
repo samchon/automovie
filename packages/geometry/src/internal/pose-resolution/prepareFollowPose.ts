@@ -14,6 +14,7 @@ import type {
 
 import { prepareClampJointToSkeleton } from "../joint-rom/prepareClampJointToSkeleton";
 import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
+import { HUMANOID_JOINT_AXES } from "../kinematics/joint-axes/HUMANOID_JOINT_AXES";
 import { skeletonJointAxes } from "../kinematics/joint-axes/skeletonJointAxes";
 import { jointFollowTurn } from "./jointFollowTurn";
 import { listJointFollows } from "./listJointFollows";
@@ -22,13 +23,17 @@ import { prepareJointToQuaternion } from "./prepareJointToQuaternion";
 import { prepareResolvePose } from "./prepareResolvePose";
 import { segmentRaise } from "./segmentRaise";
 
+/** Degrees below which a turn is the rounding of a segment at its first raise. */
+const LEAST: number = 1e-9;
+
 /**
  * Prepare to complete a pose with the joints that turn along with a raised
  * segment ({@link IAutoMovieJointFollow}).
  *
  * The carried joint gives back what the following one adds, so its segment
  * stands as the pose says. Where that would take a joint in range past its
- * range, it is clamped as any other. Under a limit of swing and twist the segment
+ * range, it is clamped as any other, by its clinical angles, which mean the
+ * same on every body and which every check of a pose reads. Under a limit of swing and twist the segment
  * then turns less about itself and keeps its direction. A pose is completed
  * before it is clamped, because its raise is that of both joints.
  *
@@ -53,7 +58,7 @@ export function prepareFollowPose(
     restFrames,
   );
   const clamp: (joint: IAutoMovieJointPose) => IAutoMovieJointPose =
-    prepareClampJointToSkeleton(skeleton, axes);
+    prepareClampJointToSkeleton(skeleton, HUMANOID_JOINT_AXES);
   const rest: IAutoMovieResolvedBone[] = resolve({
     skeleton: skeleton.id,
     root: null,
@@ -98,7 +103,7 @@ export function prepareFollowPose(
         step.follow,
         segmentRaise(step.follow, posed, Q.multiply(base, step.back)),
       );
-      if (turn === 0) continue;
+      if (turn < LEAST) continue;
       const turned: IAutoMovieJointPose = {
         ...stated,
         [axis]: step.neutral + turn,
