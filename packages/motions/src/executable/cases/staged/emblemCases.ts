@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieStagingCondition, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieHumanSide, IAutoMovieStagingCondition } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
@@ -18,12 +18,11 @@ import type { IStagedCase } from "./IStagedCase";
 import { fingerBends } from "./fingerBends";
 import type { handAt } from "./handAt";
 import { handCase } from "./handCase";
-import { onSides } from "./onSides";
 import { pair } from "../../../internal/expression/pair";
 import { playRows } from "./playRows";
 import { promised } from "./promised";
+import { signCase } from "./signCase";
 import { standingCase } from "./standingCase";
-import { swung } from "./swung";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { touchCase } from "./touchCase";
 
@@ -38,49 +37,21 @@ export function emblemCases(): readonly IStagedCase[] {
 }
 
 function signs(): readonly IStagedCase[] {
-  const sign = (name: string, side: AutoMovieHumanSide, hand: handCase.IHand, wears: playRows.IShown, also: readonly IAutoMovieStagingStatement[] = []): IStagedCase =>
-    handCase(`gesture-${name}`, { strokes: [{ arrives: 0.4, lasts: 0.8, hands: { [side]: hand } }], wears, also });
-  const thumb: handCase.IHand = { fingers: FINGERS.thumbUp, at: { out: 0.14, up: 0.01, ahead: 0.27, fingers: { x: -0.5, y: 0, z: 1 }, palm: { x: -1, y: 0, z: -0.5 } } };
-  const nods: playRows.IShown = { ...SMILE, "head.flexion": 6 };
-  const tilts: playRows.IShown = { ...GRIN, "head.abduction": 6 };
-  const victory = (at_: Pick<handAt.IPlace, "from" | "out" | "up" | "ahead" | "fingers">, palm: IAutoMovieVector3): handCase.IHand => ({ fingers: FINGERS.victory, at: { ...at_, palm } });
   return [
-    sign("thumbs-up", "right", thumb, nods, [over("right", 1)]),
-    handCase("gesture-thumbs-up-both", { strokes: [{ arrives: 0.4, lasts: 0.8, hands: { left: thumb, right: thumb } }], wears: nods, also: [over("left", 1), over("right", 1)] }),
-    sign("thumbs-down", "left", { fingers: FINGERS.thumbUp, at: { out: 0.15, up: 0.01, ahead: 0.27, fingers: { x: -0.5, y: 0, z: 1 }, palm: { x: 1, y: 0, z: 0.5 } } }, {
-      ...pair({ browDown: 0.5, mouthFrown: 0.5 }), mouthShrugLower: 0.25, "head.flexion": 3,
-    }, [over("left", -1)]),
+    signCase("gesture-thumbs-up", "thumbUp", { also: [over("right", 1)] }), signCase("gesture-thumbs-up-both", "thumbUp", { both: true, also: [over("left", 1), over("right", 1)] }),
+    signCase("gesture-thumbs-down", "thumbDown", { side: "left", also: [over("left", -1)] }),
     // Over the head, for somebody across the street.
-    sign("thumbs-up-overhead", "left", { ...thumb, at: { ...thumb.at!, from: "head", out: 0, up: 0.33, ahead: 0.05 } }, nods, [over("left", 1)]),
-    handCase("gesture-ok-sign", {
-      wears: nods,
-      strokes: [{ arrives: 0.4, lasts: 0.8, meets: [["rightIndexTip", onPart("a", "rightThumbTip")]], hands: { right: { fingers: FINGERS.ring, at: { out: 0.17, up: 0.1, ahead: 0.25, fingers: { x: 0, y: 1, z: 0.15 }, palm: { x: -0.15, y: 0, z: 1 } } } } }],
-    }),
-    sign("victory-chest-out", "right", victory({ out: 0.17, up: 0.12, ahead: 0.25, fingers: { x: 0, y: 1, z: 0.15 } }, AHEAD), tilts, [spread("right")]),
-    sign("victory-cheek-in", "left", victory({ from: "head", out: 0.12, up: 0.04, ahead: 0.13, fingers: { x: -0.25, y: 1, z: 0 } }, BACK), tilts, [spread("left")]),
+    signCase("gesture-thumbs-up-overhead", "thumbUpHigh", { side: "left", also: [over("left", 1)] }), signCase("gesture-ok-sign", "ok"),
+    signCase("gesture-victory-chest-out", "victory", { also: [spread("right")] }), signCase("gesture-victory-cheek-in", "victoryAtCheek", { side: "left", also: [spread("left")] }), signCase("gesture-shrug", "shrug"),
+    ...(["one", "two", "three", "four", "five"] as const).map((number) => signCase(`gesture-count-${number}`, number)),
   ];
 }
 
 /** Signs that move while they stand, from one place to another and back. */
 function pulses(): readonly IStagedCase[] {
-  const pulsed = (name: string, sides: readonly AutoMovieHumanSide[], fingers: fingerBends.IFingers, [near, far]: readonly [handAt.IPlace, handAt.IPlace], count: number, cycle: number, rests: number, wears: playRows.IShown): IStagedCase =>
-    handCase(`gesture-${name}`, {
-      wears, strokes: swung({ hands: onSides({ fingers, at: near }, sides) }, { hands: onSides({ fingers, at: far }, sides) }, { arrives: 0.4, count, cycle, rests }),
-    });
-  const horns: readonly [handAt.IPlace, handAt.IPlace] = [
-    { out: 0.22, up: 0.25, ahead: 0.18, fingers: { x: 0, y: 1, z: -0.1 }, palm: AHEAD }, { out: 0.22, up: 0.18, ahead: 0.23, fingers: { x: 0, y: 1, z: 0.5 }, palm: { x: 0, y: -0.4, z: 1 } },
-  ];
-  const claws = (near: Pick<handAt.IPlace, "from" | "out" | "up" | "ahead">, far: Pick<handAt.IPlace, "up" | "ahead">): readonly [handAt.IPlace, handAt.IPlace] => [
-    { ...near, fingers: { x: 0, y: 1, z: 0.2 }, palm: { x: -0.1, y: 0, z: 1 } }, { ...near, ...far, fingers: { x: 0, y: 1, z: 0.7 }, palm: { x: -0.1, y: -0.6, z: 1 } },
-  ];
-  const rocks = { out: 0.22, up: 0.13, ahead: 0.21, fingers: { x: 0, y: 1, z: 0.2 } };
   return [
-    pulsed("rock-horns", ["right"], FINGERS.horns, horns, 3, 0.4, 0.3, GRIN),
-    pulsed("rock-horns-overhead", ["left"], FINGERS.horns, [{ ...horns[0], from: "head", out: 0.07, up: 0.43, ahead: 0 }, { ...horns[1], from: "head", out: 0.07, up: 0.36, ahead: 0.05 }], 3, 0.4, 0.3, GRIN),
-    // The hand rocks about its own length.
-    pulsed("shaka", ["left"], FINGERS.shaka, [{ ...rocks, palm: { x: -0.5, y: 0, z: -1 } }, { ...rocks, palm: { x: -1, y: 0, z: 0.3 } }], 3, 0.45, 0.2, SMILE),
-    pulsed("claws-cheek", ["left", "right"], FINGERS.claw, claws({ from: "head", out: 0.17, up: 0.05, ahead: 0.2 }, { up: 0.01, ahead: 0.24 }), 1, 0.5, 0.6, { ...GRIN, "chest.flexion": 6 }),
-    pulsed("claws-chest", ["left", "right"], FINGERS.claw, claws({ out: 0.17, up: 0.08, ahead: 0.22 }, { up: 0.03, ahead: 0.27 }), 1, 0.5, 0.6, { ...GRIN, "chest.flexion": 6 }),
+    signCase("gesture-rock-horns", "horns"), signCase("gesture-rock-horns-overhead", "hornsHigh", { side: "left" }), signCase("gesture-shaka", "shaka", { side: "left" }),
+    signCase("gesture-claws-cheek", "clawsAtCheeks"), signCase("gesture-claws-chest", "claws"),
   ];
 }
 
@@ -220,19 +191,18 @@ function walls(): readonly IStagedCase[] {
 
 /** The thumb points up, or down for -1, by at least half of its length. */
 function over(side: AutoMovieHumanSide, way: 1 | -1): IAutoMovieStagingCondition {
-  return promised(`the ${side} thumb points ${way === 1 ? "up" : "down"}`, here(), at("gesture/stroke0"), {
+  return promised(`the ${side} thumb points ${way === 1 ? "up" : "down"}`, here(), at("gesture/shown"), {
     type: "angle", a: { type: "world" }, axisA: { x: 0, y: way, z: 0 }, b: onPart("a", `${side}ThumbTip`), axisB: UP,
   }, { most: 60 });
 }
 
 /** The two fingers make a V. */
 function spread(side: AutoMovieHumanSide): IAutoMovieStagingCondition {
-  return promised("the fingers are spread", here(), at("gesture/stroke0"), { type: "distance", from: onPart("a", `${side}IndexTip`), to: onPart("a", `${side}MiddleTip`) }, { least: 0.03 });
+  return promised("the fingers are spread", here(), at("gesture/shown"), { type: "distance", from: onPart("a", `${side}IndexTip`), to: onPart("a", `${side}MiddleTip`) }, { least: 0.03 });
 }
 
 const UP = { x: 0, y: 1, z: 0 };
 const AHEAD = { x: 0, y: 0, z: 1 };
-const BACK = { x: 0, y: 0, z: -1 };
 
 /** Fingers that meet a palm stand square to it within twenty degrees. */
 const TWENTY = { type: "bounded", least: -20, most: 20 } as const;

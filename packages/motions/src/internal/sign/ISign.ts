@@ -1,0 +1,109 @@
+import type { AutoMovieHumanSide, IAutoMovieDirections } from "@automovie/interface";
+
+import type { AutoMovieMotionWhen } from "../../primitives/act/AutoMovieMotionWhen";
+import type { IShown } from "../expression/IShown";
+import type { IFingers } from "../whole-body/IFingers";
+
+/**
+ * A sign of the hands or the head: where it stands, and where it goes to and back from.
+ *
+ * It is stated for the hand that leads and mirrored for the other side. The parts of the leading hand
+ * are named `lead` and those of the other one `other`, such as `leadPalm` for a left or a right palm.
+ */
+export interface ISign {
+  /** How it stands. */
+  readonly near: ISign.IPose;
+
+  /** Where it goes to and back from, as often as the times say. Absent, it only stands. */
+  readonly far?: ISign.IPose;
+
+  /** Whether the other hand does the same. Only the leading one when absent. */
+  readonly both?: boolean;
+
+  /** When and how often. */
+  readonly times: ISign.ITimes;
+
+  /** Weights of the face that go with it. */
+  readonly face?: IShown;
+
+  /** A site of the body that the eyes are on. */
+  readonly looks?: string;
+}
+export namespace ISign {
+  /** Seconds, and how often it goes there and back. */
+  export interface ITimes {
+    /** Until it stands. */
+    readonly arrives: AutoMovieMotionWhen;
+
+    /** How often it goes to the far pose and comes back. 0 when absent. */
+    readonly count?: number;
+
+    /** Seconds there and back. Half a second when absent. */
+    readonly cycle?: number;
+
+    /** Share of the bends that is left each time it comes back, such as a nod that fades. All of them when absent. */
+    readonly keep?: number;
+
+    /** How long it stands at last. */
+    readonly lasts: AutoMovieMotionWhen;
+
+    /** Until the body is as it was. Half a second when absent, and `null`, it stays. */
+    readonly back?: number | null;
+  }
+
+  /** What the body shows at one moment. */
+  export interface IPose {
+    /** A hand that is not stated goes only where a touch leads it. */
+    readonly lead?: IHand;
+    readonly other?: IHand;
+
+    /** Sites of the hands that lie on others of the body. */
+    readonly meets?: readonly IMeet[];
+
+    /** Degrees of joints by `joint.axis`. A turn or a lean of the head or the trunk is stated for a left hand that leads. */
+    readonly bends?: IShown;
+  }
+
+  /** One hand. */
+  export interface IHand {
+    /** Where its palm is. Absent, a touch leads it. */
+    readonly at?: IPlace;
+
+    /** Its fingers. As they were before when absent. */
+    readonly fingers?: IFingers;
+  }
+
+  /** A place in lengths of the arm, out to the own side of the hand, up and ahead. */
+  export interface IPlace {
+    /** The link in whose axes it is counted. The chest when absent. */
+    readonly from?: string;
+    readonly out: number;
+    readonly up: number;
+    readonly ahead: number;
+
+    /** Where the fingers point and the palm looks, with `x` to the own side of the hand. */
+    readonly fingers: IDirection;
+    readonly palm: IDirection;
+  }
+
+  export interface IDirection {
+    readonly x: number;
+    readonly y: number;
+    readonly z: number;
+  }
+
+  /** A site of a hand on another site, whose outward normals oppose each other. */
+  export interface IMeet {
+    readonly end: string;
+    readonly on: string;
+
+    /** Which turns it holds. All are open when absent. */
+    readonly hold?: IAutoMovieDirections;
+  }
+
+  /** The name of a part for the side that leads. */
+  export function named(name: string, side: AutoMovieHumanSide): string {
+    const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
+    return name.replace(/^lead(?=[A-Z])/, side).replace(/^other(?=[A-Z])/, other);
+  }
+}

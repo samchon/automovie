@@ -14,9 +14,9 @@ import type { fingerBends } from "./fingerBends";
 import type { handAt } from "./handAt";
 import { handCase } from "./handCase";
 import { joinedPalms } from "./joinedPalms";
-import { onSides } from "./onSides";
 import { playRows } from "./playRows";
 import { promised } from "./promised";
+import { signCase } from "./signCase";
 import { standingCase } from "./standingCase";
 import { still } from "../../../internal/expression/still";
 import { swung } from "./swung";
@@ -33,12 +33,8 @@ export function feelingCases(): readonly IStagedCase[] {
 }
 
 function palms(): readonly IStagedCase[] {
-  const open = { fingers: { x: 0.2, y: 0.15, z: 1 }, palm: { x: -0.1, y: 1, z: 0 } };
-  return [
-    handCase("gesture-palms-up", { strokes: [{ arrives: 0.4, lasts: 0.6, hands: onSides({ fingers: FINGERS.eased, at: { out: 0.18, up: -0.01, ahead: 0.3, ...open } }) }] }),
-    // One hand is offered low and far out, as to a dog.
-    handCase("gesture-palms-up-low", { strokes: [{ arrives: 0.4, lasts: 0.6, hands: { right: { fingers: FINGERS.eased, at: { out: 0.29, up: -0.26, ahead: 0.3, ...open } } } }] }),
-  ];
+  // One hand is offered low and far out, as to a dog.
+  return [signCase("gesture-palms-up", "openPalms"), signCase("gesture-palms-up-low", "offerPalm")];
 }
 
 /** A slump and its opposite. Without a way back the attitude stays to the end. */

@@ -14,6 +14,7 @@ import { goesHome } from "./goesHome";
 import { handAt } from "./handAt";
 import { playRows } from "./playRows";
 import { promised } from "./promised";
+import { signCase } from "./signCase";
 import { standingCase } from "./standingCase";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { touchCase } from "./touchCase";
@@ -28,7 +29,7 @@ export function ownTouchCases(): readonly IStagedCase[] {
     touchCase(`touch-self-fingertips-${name}`, { back: 0.4, touches: [{ arrives: 0.4, lasts: 0.4, ends: [["leftMiddlePad", site, 60]], fingers: { left: FINGERS.eased } }] }));
   return [
     ...SIDES.flatMap((side) => [
-      touchCase(side === "right" ? "touch-hand-on-heart" : "touch-hand-on-heart-left", { back: 0.45, touches: [{ arrives: 0.45, lasts: 0.4, ends: [[`${side}Palm`, "leftChest", 45]], fingers: { [side]: FINGERS.eased } }] }),
+      signCase(side === "right" ? "touch-hand-on-heart" : "touch-hand-on-heart-left", "handOnHeart", { side }),
       touchCase(`touch-self-forehead-${side}-handed`, { back: 0.4, touches: [{ arrives: 0.4, lasts: 0.4, ends: [[`${side}Palm`, "forehead", 45]], fingers: { [side]: FINGERS.eased } }] }),
       blown(side),
     ]),

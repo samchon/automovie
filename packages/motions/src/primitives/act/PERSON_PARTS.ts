@@ -6,7 +6,7 @@
  */
 export const PERSON_PARTS = {
   middle: ["chest", "neck", "head", "seat", "lowerBack", "upperBack", "headBack", "abdomen", "sternum"],
-  sided: ["Eye", "UpperArm", "Palm", "ThighFront", "Knee", "Sole", "Heel", "ToePads"],
+  sided: ["Eye", "Shoulder", "UpperArm", "Palm", "ThighFront", "Knee", "Sole", "Heel", "ToePads"],
   digits: ["Thumb", "Index", "Middle", "Ring", "Little"],
   segments: ["Metacarpal", "Proximal", "Intermediate", "Distal", "Pad", "Tip"],
 } as const;

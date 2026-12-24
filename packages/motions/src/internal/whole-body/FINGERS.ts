@@ -28,6 +28,7 @@ export const FINGERS = {
   one: { Thumb: TUCKED, Index: STRAIGHT, Middle: FOLDED, Ring: FOLDED, Little: FOLDED },
   two: { Thumb: TUCKED, Index: [0, 0, 0, 6], Middle: [0, 0, 0, -6], Ring: FOLDED, Little: FOLDED },
   three: { Thumb: TUCKED, Index: [0, 0, 0, 6], Middle: STRAIGHT, Ring: [0, 0, 0, -6], Little: FOLDED },
+  four: { Thumb: TUCKED, Index: [0, 0, 0, 8], Middle: STRAIGHT, Ring: STRAIGHT, Little: [0, 0, 0, -8] },
   five: { Thumb: STRAIGHT, Index: [0, 0, 0, 8], Middle: STRAIGHT, Ring: STRAIGHT, Little: [0, 0, 0, -8] },
 
   /** Counted from the thumb on, of which `thumbUp` is the first and `five` the last. */
