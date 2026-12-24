@@ -19,7 +19,9 @@ import { ownerPath } from "../path-tree/ownerPath";
 import { pathNode } from "../path-tree/pathNode";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
+import type { IEnvironmentKind } from "./IEnvironmentKind";
 import { environmentFinding } from "./environmentFinding";
+import { environmentKind } from "./environmentKind";
 import { environmentPose } from "./environmentPose";
 import { placedModelPath } from "./placedModelPath";
 
@@ -90,14 +92,15 @@ export function environmentInput(
   for (const entry of source.entries) {
     let missing: boolean = false;
     const body = entry.content;
+    const kind = environmentKind(body.type);
     const use = (ref: Reference): Use => pathNode(
       models,
       placedModelPath(entry.id, ref),
     );
     const refs: Reference[] = [];
     // Resolve each model once, with every place of the entry that states how it stands.
-    const drawn = new Map<Use, IStated[]>();
-    const note = (ref: Reference, row: IStated): void => {
+    const drawn = new Map<Use, IEnvironmentKind.IStand[]>();
+    const note = (ref: Reference, row: IEnvironmentKind.IStand): void => {
       const node = use(ref);
       const rows = drawn.get(node);
       if (rows) rows.push(row);
@@ -106,67 +109,9 @@ export function environmentInput(
         drawn.set(node, [row]);
       }
     };
-    switch (body.type) {
-      case "light":
-      case "mass":
-      case "passage":
-        break;
-      case "object":
-        refs.push(body.model);
-        break;
-      case "building":
-        for (const level of body.levels) for (
-          const opening of
-          level.openings ??
-          []
-        )
-          if (opening.fill.type === "model")
-            note(opening.fill.model, {
-              name: level.id + "/" + opening.id,
-              values: opening.fill.values,
-              path: [
-                "entries",
-                entry.id,
-                "content",
-                "levels",
-                level.id,
-                "openings",
-                opening.id,
-                "fill",
-              ],
-            });
-        break;
-      case "terrain":
-        for (const row of body.plantings ??
-          [])
-          for (
-          const species of
-          row.species
-        )
-          refs.push(species.model);
-        break;
-      case "furnishing":
-        for (const piece of body.pieces ?? []) refs.push(piece.model);
-        for (const row of body.rows ??
-          [])
-          for (const piece of row.pieces) refs.push(piece.model);
-        break;
-      case "carrier": {
-        const at = ["entries", entry.id, "content"];
-        for (const { id, model, joints, values } of body.cars)
-          note(model, { name: "cars/" + id, path: [...at, "cars", id], open: joints ?? [], values });
-        for (const { id, doors, fittings } of body.stops ?? []) {
-          const stop = [...at, "stops", id];
-          if (doors) {
-            const { model, joints, values } = doors.fill;
-            note(model, { name: "stops/" + id + "/doors", path: [...stop, "doors", "fill"], open: joints ?? [], values });
-          }
-          for (const fitting of fittings ?? [])
-            note(fitting.model, { name: "", path: [...stop, "fittings", fitting.id] });
-        }
-        break;
-      }
-    }
+    for (const { model, stands } of kind.models?.(body) ?? [])
+      if (stands) note(model, { ...stands, path: ["entries", entry.id, "content", ...stands.path] });
+      else refs.push(model);
     const owners = [
       ...scope,
       { type: "environment", id: source.id },
@@ -223,7 +168,7 @@ export function environmentInput(
       if (!bound(model)) throw new Error("Missing installed model service");
       function dependency(
         error: IAutoMovieCompilerFinding,
-        path?: string[],
+        path?: IEnvironmentKind.Path,
       ): void {
         if (!path) {
           errors.push({ ...error, kind: "dependency", causes: [error] });
@@ -265,9 +210,9 @@ export function environmentInput(
           else dependency(e);
         }
       }
-      // Terrain reads no joints, so it keeps its own copy.
+      // What stands still reads no joints, so it keeps its own copy.
       const common = shared && pathNode(shared,
-        [body.type === "terrain" ? "still" : "jointed", target, ref.id, ...ownerPath(address.value)]);
+        [kind.still ? "still" : "jointed", target, ref.id, ...ownerPath(address.value)]);
       let base = common?.value;
       if (!base) {
         const publication = model[ENVIRONMENT_MODEL](
@@ -281,7 +226,7 @@ export function environmentInput(
         }
         const scene = model.product(publication.value, { type: "scene" });
         const fixed = model.product(publication.value, { type: "fixedParts" });
-        const joints = body.type === "terrain"
+        const joints = kind.still
           ? { success: true as const, value: [] }
           : model.product(publication.value, { type: "joints" });
         const solids = model.product(publication.value, { type: "solids" });
@@ -305,7 +250,7 @@ export function environmentInput(
       }
       const poses = new Map<string, IEnvironmentInput.IModel>();
       const drives = new Map<string, Record<string, readonly number[]>>();
-      const drivePaths = new Map<string, string[]>();
+      const drivePaths = new Map<string, IEnvironmentKind.Path>();
       const { joints } = base;
       for (const { name, path, values, open } of drawn.get(node) ?? []) {
           if (!values && !open?.length) continue;
@@ -382,17 +327,4 @@ export function environmentInput(
   function bound(model: IAutoMovieCompilerModel): model is Binding {
     return ENVIRONMENT_MODEL in model;
   }
-}
-
-/** A place of an entry that states how a model stands there. */
-interface IStated {
-  /** The name of its pose. */
-  readonly name: string;
-  readonly path: string[];
-
-  /** How far its joints stand from their rest. */
-  readonly values?: Readonly<Record<string, number>>;
-
-  /** The joints that open it. */
-  readonly open?: readonly string[];
 }
