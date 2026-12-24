@@ -46,7 +46,7 @@ import { supportsHumanJawChannel } from "./supportsHumanJawChannel";
  * Create an independent mutable pose instance backed by an immutable prepared
  * realistic Human shape.
  *
- * The instance places its pose as `AutoMovieRenderPlayer` does: each ARKit
+ * The instance places its pose as a film does: each ARKit
  * channel of `expressionWeights` moves the joints the model binds to it by its
  * weight clamped to `[0, 1]`, the skeleton's helpers add the shares of the
  * bones they follow, and the placed pose drives the skin, its correctives and
