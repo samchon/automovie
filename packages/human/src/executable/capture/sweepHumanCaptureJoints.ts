@@ -2,7 +2,6 @@ import { AutoMovieGeometryJointRomOperations } from "@automovie/geometry";
 import type {
   AutoMovieClinicalAxis,
   IAutoMovieAngleRange,
-  IAutoMovieBone,
   IAutoMovieJointPose,
   IAutoMovieSkeleton,
 } from "@automovie/interface";
@@ -20,28 +19,19 @@ import { AutoMovieHumanoidJointAxes } from "../../rom/AutoMovieHumanoidJointAxes
  * ranges are the skeleton's own. Where a ball joint's swing and twist stop one
  * axis short of its range, the last whole degree they admit is the limit. Hold the joint's other axes at clinical zero
  * by an explicit `0` wherever their range admits it, because a `null` leaves
- * a rest offset such as an A-pose arm's abduction in place. Append the pelvis and paired left
- * joints after the original sweep to keep historical seek times stable.
- * A reflected rig can have asymmetric limits and different skin weights.
+ * a rest offset such as an A-pose arm's abduction in place. Both sides are swept, for
+ * their limits and skin weights can differ.
  *
  * @param skeleton The prepared skeleton whose constraints bound the sweep.
  * @returns One entry per joint, axis and angle, named
- *   `<bone>.<axis><degrees>`, in each group’s bone order.
+ *   `<bone>.<axis><degrees>`, in the skeleton's bone order.
  */
 export function sweepHumanCaptureJoints(
   skeleton: Pick<IAutoMovieSkeleton, "bones">,
 ): IHumanCapturePoseEntry[] {
-  const names: Set<string> = new Set(
-    skeleton.bones.map((bone: IAutoMovieBone): string => bone.bone),
-  );
   const entries: IHumanCapturePoseEntry[] = [];
-  const added: IHumanCapturePoseEntry[] = [];
   for (const bone of skeleton.bones) {
     if (bone.constraint === null) continue;
-    const supplemental: boolean = bone.bone === "hips" || (
-      bone.bone.startsWith("left") &&
-      names.has(`right${bone.bone.slice("left".length)}`)
-    );
     const scan: AutoMovieGeometryJointRomOperations.IRomScan = AutoMovieGeometryJointRomOperations.prepareScanBoneRom(
       bone, bone.constraint, AutoMovieHumanoidJointAxes[bone.bone],
     );
@@ -84,12 +74,11 @@ export function sweepHumanCaptureJoints(
           angle !== 0 && all.indexOf(angle) === index,
       );
       for (const angle of angles)
-        (supplemental ? added : entries).push({
-          ...(supplemental ? { supplemental } : {}),
+        entries.push({
           name: `${bone.bone}.${axis}${angle}`,
           joints: [turned(angle)],
         });
     }
   }
-  return [...entries, ...added];
+  return entries;
 }

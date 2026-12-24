@@ -18,7 +18,6 @@ import * as THREE from "three";
 import { test } from "vitest";
 
 import { appendHumanContactFold } from "../../../internal/test/skin-rig/appendHumanContactFold";
-import { HUMAN_APPEARANCE_LOOKS } from "./HUMAN_APPEARANCE_LOOKS";
 import type { IHumanAppearanceChoice } from "./IHumanAppearanceChoice";
 import type { IHumanAppearanceMount } from "./IHumanAppearanceMount";
 import { prepareHumanAppearanceMount } from "./prepareHumanAppearanceMount";
@@ -410,9 +409,11 @@ test("an appearance outside its ranges is drawn and named, by one mount per live
     mount.apply({ hair: crop });
     const shown: THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalMaterial> = drawn(head);
     const geometry: THREE.BufferGeometry = shown.geometry;
-    const look: IHumanAppearanceChoice = HUMAN_APPEARANCE_LOOKS.find(
-      (entry: (typeof HUMAN_APPEARANCE_LOOKS)[number]): boolean => entry.name === "black short",
-    )!.choice;
+    const brow = { color: "black", thickness: 1.3, density: 0.95 } as const;
+    const look: IHumanAppearanceChoice = {
+      hair: { style: "short", length: 18, curl: "I", hairline: "round", color: "black" },
+      browPair: { left: brow, right: brow },
+    };
     mount.apply(look);
     assert.deepEqual(mount.findings, []);
     assert.equal(mount.profile.hair.cuts, 2);

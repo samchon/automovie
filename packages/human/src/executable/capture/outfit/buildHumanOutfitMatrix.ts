@@ -1,23 +1,18 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryGarment } from "@automovie/geometry";
 import type {
-  IAutoMovieCaptureInstant,
   IAutoMovieDressingSurface,
   IAutoMovieHumanBodyAnatomy,
-  IAutoMovieMark,
-  IAutoMovieVector3,
 } from "@automovie/interface";
-import type { IAutoMovieRenderDrawScene } from "@automovie/render";
 import * as THREE from "three";
 
 import { AutoMovieHumanGarmentWearer } from "../../../generation/body/measurement/AutoMovieHumanGarmentWearer";
 import { takeHumanProduct } from "../../takeHumanProduct";
-import { HUMAN_CAPTURE_BODY_VIEWS } from "../HUMAN_CAPTURE_BODY_VIEWS";
-import type { IHumanCaptureBodyView } from "../IHumanCaptureBodyView";
-import { humanCaptureSphereDistance } from "../humanCaptureSphereDistance";
-import { prepareHumanCaptureCamera } from "../prepareHumanCaptureCamera";
+import type { IHumanCaptureActionScene } from "../IHumanCaptureActionScene";
+import type { IHumanCaptureFigure } from "../IHumanCaptureFigure";
+import type { IHumanCaptureShot } from "../IHumanCaptureShot";
+import { buildHumanCaptureSurvey } from "../buildHumanCaptureSurvey";
 import { tellHumanSkinStage } from "../tellHumanSkinStage";
-import type { IHumanVisemeScene } from "../viseme/IHumanVisemeScene";
 import { type HumanOutfit, declareHumanOutfit } from "./declareHumanOutfit";
 
 /** How often each face of the worn cloth is divided for its picture. */
@@ -28,15 +23,15 @@ const ROUND: number = 5e-5;
 /**
  * Draw a person's neutral skin in one outfit that the compiler cut to it and hung on it.
  *
- * The outfit is shown from around, then at the collar and at the waist.
+ * @param shots Pictures of the neutral pose, in which the cloth hangs.
  */
 export function buildHumanOutfitMatrix(
-  { person, prepared, instance, root, scene, camera, raster, dispose }: Omit<IHumanVisemeScene, "mouth">,
+  figure: IHumanCaptureFigure,
+  shots: readonly IHumanCaptureShot[],
   anatomy: IAutoMovieHumanBodyAnatomy,
   outfit: HumanOutfit,
-  centre: THREE.Vector3,
-  size: number,
-): IAutoMovieRenderDrawScene {
+): IHumanCaptureActionScene {
+  const { person, prepared, instance }: IHumanCaptureFigure = figure;
   const binding: ReturnType<typeof AutoMovieHumanGarmentWearer.prepare> = AutoMovieHumanGarmentWearer.prepare(prepared);
   if (!binding.success) throw new Error("Expected indexed wearer surface.", { cause: binding.errors });
   const taken: ReturnType<typeof binding.value.measure> = binding.value.measure();
@@ -92,46 +87,18 @@ export function buildHumanOutfitMatrix(
   }
   try {
     wear();
+    return {
+      ...buildHumanCaptureSurvey(figure, shots),
+      dispose: (): void => {
+        try {
+          release();
+        } finally {
+          figure.dispose();
+        }
+      },
+    };
   } catch (error) {
     release();
     throw error;
   }
-
-  root.updateMatrixWorld(true);
-  const joint = (name: "neck" | "spine"): THREE.Vector3 => {
-    const place: IAutoMovieVector3 = surface.joints[name]!;
-    return instance.model.object.localToWorld(new THREE.Vector3(place.x, place.y, place.z));
-  };
-  const view = (name: string): IHumanCaptureBodyView => HUMAN_CAPTURE_BODY_VIEWS.find((one) => one.name === name)!;
-  const far: number = humanCaptureSphereDistance(size / 2);
-  const shots: { name: string; aim: THREE.Vector3; distance: number; view: IHumanCaptureBodyView }[] = [
-    ...["front", "front-left", "left", "back"].map((name) => ({ name, aim: centre, distance: far, view: view(name) })),
-    ...["front", "front-left", "back"].map((name) =>
-      ({ name: `collar ${name}`, aim: joint("neck"), distance: humanCaptureSphereDistance(0.22), view: view(name) })),
-    ...["front", "front-left"].map((name) =>
-      ({ name: `waist ${name}`, aim: joint("spine"), distance: humanCaptureSphereDistance(0.3), view: view(name) })),
-  ];
-  const place: ReturnType<typeof prepareHumanCaptureCamera> = prepareHumanCaptureCamera(camera);
-  return {
-    scene,
-    camera,
-    durationSeconds: shots.length,
-    instants: shots.map((shot, seconds): IAutoMovieCaptureInstant =>
-      ({ seconds, label: `${outfit} | ${shot.name}` })),
-    fps: 1,
-    width: raster,
-    height: raster,
-    marks: (): readonly IAutoMovieMark[] => [],
-    seek: async (seconds: number): Promise<void> => {
-      const shot = shots[Math.max(0, Math.min(shots.length - 1, Math.floor(seconds)))]!;
-      place(shot.aim, shot.distance, shot.view, shot.distance < far ? far : undefined);
-    },
-    dispose: (): void => {
-      try {
-        release();
-      } finally {
-        dispose();
-      }
-    },
-  };
 }

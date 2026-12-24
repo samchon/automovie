@@ -1,10 +1,8 @@
+import { AutoMovieArchetypeUnderwear } from "@automovie/archetypes";
 import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieCaptureInstant,
-  IAutoMovieHumanOralAnatomy,
   IAutoMovieHumanParameters,
   IAutoMovieHumanPreparedSkin,
-  IAutoMovieMark,
+  IAutoMovieHumanUnderwear,
   IAutoMoviePreparationHost,
 } from "@automovie/interface";
 import {
@@ -19,24 +17,28 @@ import {
 import type { IHumanTexturedSkin } from "../internal/skin-appearance/IHumanTexturedSkin";
 import type { IHumanMatrixStage } from "./IHumanMatrixStage";
 import { HUMAN_CAPTURE_CARTOON } from "./capture/HUMAN_CAPTURE_CARTOON";
-import { HUMAN_CAPTURE_CLOSEUPS } from "./capture/HUMAN_CAPTURE_CLOSEUPS";
-import { HUMAN_CAPTURE_POSE_MATRIX } from "./capture/HUMAN_CAPTURE_POSE_MATRIX";
+import type { HumanCaptureMatrixName } from "./capture/HUMAN_CAPTURE_POSES";
 import { HUMAN_CAPTURE_RASTER as RASTER } from "./capture/HUMAN_CAPTURE_RASTER";
-import type { IHumanCaptureCloseupEntry } from "./capture/IHumanCaptureCloseupEntry";
+import { HUMAN_CAPTURE_SURVEYS } from "./capture/HUMAN_CAPTURE_SURVEYS";
+import type { IHumanCaptureFigure } from "./capture/IHumanCaptureFigure";
 import type { IHumanCaptureFinish } from "./capture/IHumanCaptureFinish";
-import { buildHumanCaptureActionMatrix } from "./capture/buildHumanCaptureActionMatrix";
-import { buildHumanCaptureBodyMatrix } from "./capture/buildHumanCaptureBodyMatrix";
+import type { IHumanCaptureGroup } from "./capture/IHumanCaptureGroup";
+import type { IHumanCaptureShot } from "./capture/IHumanCaptureShot";
+import type { IHumanCaptureSurveyRequest } from "./capture/IHumanCaptureSurveyRequest";
+import type { IHumanCaptureSurveyed } from "./capture/IHumanCaptureSurveyed";
 import { buildHumanCaptureContactMatrix } from "./capture/buildHumanCaptureContactMatrix";
+import { buildHumanCaptureSurvey } from "./capture/buildHumanCaptureSurvey";
 import { buildHumanCaptureVisemeMatrix } from "./capture/buildHumanCaptureVisemeMatrix";
 import { describeHumanCartoon } from "./capture/describeHumanCartoon";
 import { buildHumanCaptureLashMatrix } from "./capture/eyelashes/buildHumanCaptureLashMatrix";
 import { prepareHumanLashMount } from "./capture/eyelashes/prepareHumanLashMount";
 import { buildHumanCaptureHairMatrix } from "./capture/hair/buildHumanCaptureHairMatrix";
 import { prepareHumanAppearanceMount } from "./capture/hair/prepareHumanAppearanceMount";
-import { humanCaptureSphereDistance } from "./capture/humanCaptureSphereDistance";
+import { listHumanCaptureShots } from "./capture/listHumanCaptureShots";
 import { mountHumanCaptureFinish } from "./capture/mountHumanCaptureFinish";
 import { buildHumanOutfitMatrix } from "./capture/outfit/buildHumanOutfitMatrix";
-import { poseFromCaptureMatrix } from "./capture/poseFromCaptureMatrix";
+import type { HumanOutfit } from "./capture/outfit/declareHumanOutfit";
+import { prepareHumanCapturePoses } from "./capture/prepareHumanCapturePoses";
 import { prepareHumanCaptureTouch } from "./capture/prepareHumanCaptureTouch";
 import { prepareHumanDrawSource } from "./capture/prepareHumanDrawSource";
 import { prepareHumanSkinPaint } from "./capture/skin-appearance/prepareHumanSkinPaint";
@@ -45,25 +47,31 @@ import { buildHumanUnderwearMatrix } from "./capture/underwear/buildHumanUnderwe
 import { prepareHumanUnderwearMount } from "./capture/underwear/prepareHumanUnderwearMount";
 import { createHumanMatrixStage } from "./createHumanMatrixStage";
 
-/** Draw a prepared publication through the capture subject's actual framing and rig. */
+/**
+ * Draw a prepared person in one matrix.
+ *
+ * Most matrices are lists of poses, regions and views for one builder. The others add a
+ * layer or a measurement of their own to it.
+ *
+ * @param survey The pictures of the matrix `survey`.
+ */
 export function buildPreparedPoseMatrix(
   person: string,
-  pose: string,
+  pose: HumanCaptureMatrixName,
   prepared: IAutoMovieHumanPreparedSkin,
   phase: (name: string, count?: IAutoMoviePreparationHost.IStageCount) => void,
   author: IAutoMovieHumanParameters,
-  construction?: {
-    readonly bitragionMm?: AutoMovieVector3Tuple;
-  },
-  appearance?: {
-    readonly textured: IHumanTexturedSkin;
-    readonly resolve: AutoMovieRenderTextureResolver;
-  },
+  { survey = [], appearance }: {
+    readonly survey?: readonly IHumanCaptureSurveyRequest[];
+    readonly appearance?: {
+      readonly textured: IHumanTexturedSkin;
+      readonly resolve: AutoMovieRenderTextureResolver;
+    };
+  } = {},
 ): IAutoMovieRenderDrawScene {
   // The skin carries the construction's provenance, so a cache hit reports
   // the same geometry diagnostics a cold preparation would.
   tellSkinGeometry(prepared, phase);
-  const mouth: IAutoMovieHumanOralAnatomy = prepared.mouth;
   phase("render");
   const template: IAutoMovieRenderPreparedModel =
     AutoMovieRenderPreparedModel.prepare(
@@ -88,202 +96,109 @@ export function buildPreparedPoseMatrix(
     }
   }
 
-  phase("bounds");
-  // Measure the bare figure, so a finished person keeps the shape's cameras.
-  const { root: rootGroup, scene, camera, centre, size, response }: IHumanMatrixStage =
-    createHumanMatrixStage(person, instance.model.object);
-
-  // An authored person wears hair, brows and lashes in every pose. The listed
-  // matrices mount their own choices, or draw a mannequin without any.
-  if (author.appearance !== undefined && !UNFINISHED_POSES.has(pose)) {
-    phase("finish");
-    try {
-      finish = mountHumanCaptureFinish(
-        prepared,
-        instance,
-        author.appearance,
-        { appearance: prepareHumanAppearanceMount, lashes: prepareHumanLashMount },
-        prepareHumanDrawSource(appearance?.textured.sources),
-      );
-    } catch (error) {
-      dispose();
-      throw error;
-    }
-  }
-  /** Draw a matrix under the stage's own response and shadow policy. */
-  function light<Scene extends IAutoMovieRenderDrawScene>(matrix: Scene): Scene {
-    return { ...matrix, ...response };
-  }
-
-  /** Light a matrix and follow each of its placements with the brows and lashes. */
-  function wear<Scene extends IAutoMovieRenderDrawScene>(matrix: Scene): Scene {
-    const layers: IHumanCaptureFinish | undefined = finish;
-    return layers === undefined ? light(matrix) : {
-      ...light(matrix),
-      seek: async (seconds: number): Promise<void> => {
-        await matrix.seek(seconds);
-        layers.update();
-      },
+  try {
+    phase("bounds");
+    // Measure the bare figure, so a finished person keeps the shape's cameras.
+    const { root, scene, camera, centre, size, light, response }: IHumanMatrixStage =
+      createHumanMatrixStage(person, instance.model.object);
+    const figure: IHumanCaptureFigure = {
+      person, prepared, instance, root, scene, camera, centre, size, light, dispose,
+      raster: RASTER, touch: prepareHumanCaptureTouch(author),
     };
-  }
-
-  phase("matrix");
-  if (
-    pose === "hair-matrix" ||
-    pose === "lash-matrix" ||
-    pose === "underwear" ||
-    pose === "outfit" ||
-    pose === "outfit-coat" ||
-    pose === "outfit-hoodie" ||
-    pose === "outfit-cartoon" ||
-    pose === "report-dressed" ||
-    pose === "dressed" ||
-    pose === "body-matrix" ||
-    pose === "abduction" ||
-    pose === "arm-closeups" ||
-    pose === "leg-closeups" ||
-    pose === "hip-flexion" ||
-    pose === "body-closeups" ||
-    pose === "contact-matrix" ||
-    pose === "contact-matrix-before" ||
-    pose === "tongue-matrix" ||
-    pose === "expression-matrix" ||
-    pose === "blink-matrix" ||
-    pose === "report" ||
-    pose === "mouth-matrix" ||
-    pose === "combined-matrix" ||
-    pose === "viseme-matrix"
-  ) {
-    const input: Omit<
-      Parameters<typeof buildHumanCaptureContactMatrix>[0],
-      "centre" | "neutralDistance"
-    > = {
-      person,
-      prepared,
-      instance,
-      root: rootGroup,
-      scene,
-      camera,
-      raster: RASTER,
-      touch: prepareHumanCaptureTouch(author),
-      dispose,
-    };
-    try {
-      if (pose === "underwear" || pose === "report-dressed")
-        return light(buildHumanUnderwearMatrix(input, centre, size, prepareHumanUnderwearMount, pose));
-      if (pose === "outfit" || pose === "outfit-coat" || pose === "outfit-hoodie" || pose === "outfit-cartoon") {
-        const matrix: IAutoMovieRenderDrawScene =
-          buildHumanOutfitMatrix(input, author.body.anatomy,
-            pose === "outfit-coat" ? "coat" : pose === "outfit-hoodie" ? "hoodie" : "shirt", centre, size);
-        if (pose === "outfit-cartoon") {
-          describeHumanCartoon(rootGroup);
-          AutoMovieRenderStyle.bind(scene, HUMAN_CAPTURE_CARTOON);
-        }
-        return wear(matrix);
-      }
-      if (pose === "dressed")
-        return light(buildHumanDressedMatrix(input, centre, size, {
+    const readSource: ReturnType<typeof prepareHumanDrawSource> = prepareHumanDrawSource(appearance?.textured.sources);
+    const shots = (name: keyof typeof HUMAN_CAPTURE_SURVEYS): IHumanCaptureShot[] =>
+      listHumanCaptureShots(HUMAN_CAPTURE_SURVEYS[name].list(surveyedOf(figure)));
+    const underwear: Readonly<IAutoMovieHumanUnderwear> = author.appearance?.underwear ?? AutoMovieArchetypeUnderwear.SPORTS;
+    const mannequin = (name: "underwear" | "report-dressed"): IMatrix => ({
+      bare: true,
+      build: () => buildHumanUnderwearMatrix(figure, shots(name), prepareHumanUnderwearMount, underwear, { mannequin: true }),
+    });
+    const outfit = (worn: HumanOutfit): IMatrix =>
+      ({ build: () => buildHumanOutfitMatrix(figure, shots("outfit"), author.body.anatomy, worn) });
+    const contact: IMatrix = { build: () => buildHumanCaptureContactMatrix(figure) };
+    const layered: Readonly<Partial<Record<HumanCaptureMatrixName, IMatrix>>> = {
+      underwear: mannequin("underwear"),
+      "report-dressed": mannequin("report-dressed"),
+      dressed: {
+        bare: true,
+        build: () => buildHumanDressedMatrix(figure, shots("dressed"), {
           ...(appearance === undefined ? {} : { textured: appearance.textured }),
           paint: prepareHumanSkinPaint,
           appearance: prepareHumanAppearanceMount,
           lashes: prepareHumanLashMount,
           garment: prepareHumanUnderwearMount,
-        }, author));
-      if (pose === "hair-matrix")
-        return light(buildHumanCaptureHairMatrix(
-          { ...input, mouth },
-          prepareHumanDrawSource(appearance?.textured.sources),
-        ));
-      if (pose === "lash-matrix")
-        return light(buildHumanCaptureLashMatrix(
-          { ...input, mouth },
-          prepareHumanDrawSource(appearance?.textured.sources),
-        ));
-      if (pose === "abduction" || pose === "hip-flexion" || pose === "arm-closeups" || pose === "leg-closeups")
-        return wear(buildHumanCaptureBodyMatrix(input, pose, centre, size));
-      if (pose === "body-matrix" || pose === "body-closeups")
-        return wear(buildHumanCaptureBodyMatrix(
-          input, pose === "body-matrix" ? "matrix" : "closeups", centre, size,
-        ));
-      if (
-        pose === "report" ||
-        pose === "tongue-matrix" ||
-        pose === "expression-matrix" ||
-        pose === "blink-matrix" ||
-        pose === "mouth-matrix" ||
-        pose === "combined-matrix"
-      )
-        return wear(buildHumanCaptureActionMatrix(
-          { ...input, mouth, bitragionMm: construction?.bitragionMm }, pose, centre, size,
-        ));
-      const neutralDistance: number = humanCaptureSphereDistance(size / 2);
-      return wear(pose === "viseme-matrix"
-        ? buildHumanCaptureVisemeMatrix(
-            { ...input, mouth },
-            { centre, distance: neutralDistance },
-          )
-        : buildHumanCaptureContactMatrix({
-            ...input,
-            centre,
-            neutralDistance,
-          }));
-    } catch (error) {
-      dispose();
-      throw error;
-    }
-  }
+        }, author),
+      },
+      outfit: outfit("shirt"),
+      "outfit-coat": outfit("coat"),
+      "outfit-hoodie": outfit("hoodie"),
+      "outfit-cartoon": {
+        build: () => {
+          const matrix: IAutoMovieRenderDrawScene = outfit("shirt").build();
+          describeHumanCartoon(root);
+          AutoMovieRenderStyle.bind(scene, HUMAN_CAPTURE_CARTOON);
+          return matrix;
+        },
+      },
+      "hair-matrix": { bare: true, build: () => buildHumanCaptureHairMatrix(figure, readSource) },
+      "lash-matrix": { bare: true, build: () => buildHumanCaptureLashMatrix(figure, readSource) },
+      "viseme-matrix": { build: () => buildHumanCaptureVisemeMatrix(figure) },
+      "contact-matrix": contact,
+      "contact-matrix-before": contact,
+      survey: {
+        build: () => {
+          const { pose: poseOf }: IHumanCaptureSurveyed = surveyedOf(figure);
+          return buildHumanCaptureSurvey(figure, listHumanCaptureShots(survey.map(({ poses, of, from }): IHumanCaptureGroup =>
+            ({ actions: poses.map(poseOf), of, ...(from && { from }) }))));
+        },
+      },
+    };
+    const { bare, build }: IMatrix = layered[pose] ?? {
+      build: () => {
+        const name = pose as keyof typeof HUMAN_CAPTURE_SURVEYS;
+        const { fps }: { readonly fps?: number; readonly list: unknown } = HUMAN_CAPTURE_SURVEYS[name];
+        return buildHumanCaptureSurvey(figure, shots(name), { ...(fps && { fps }) });
+      },
+    };
 
-  const isCloseups: boolean = pose === "pose-closeups";
-  if (!isCloseups) {
-    camera.position
-      .set(0.6, 0.1, 1)
-      .normalize()
-      .multiplyScalar(humanCaptureSphereDistance(size / 2))
-      .add(centre);
-    camera.lookAt(centre);
-    camera.updateMatrixWorld(true);
+    // An authored person wears hair, brows and lashes unless the matrix mounts its own.
+    if (author.appearance !== undefined && !bare) {
+      phase("finish");
+      finish = mountHumanCaptureFinish(
+        prepared,
+        instance,
+        author.appearance,
+        { appearance: prepareHumanAppearanceMount, lashes: prepareHumanLashMount },
+        readSource,
+      );
+    }
+    phase("matrix");
+    const matrix: IAutoMovieRenderDrawScene = build();
+    return {
+      ...matrix,
+      ...response,
+      seek: async (seconds: number): Promise<void> => {
+        await matrix.seek(seconds);
+        // The brows and lashes follow each placement.
+        finish?.update();
+      },
+    };
+  } catch (error) {
+    dispose();
+    throw error;
   }
-  const selection: typeof HUMAN_CAPTURE_CLOSEUPS | typeof HUMAN_CAPTURE_POSE_MATRIX =
-    isCloseups ? HUMAN_CAPTURE_CLOSEUPS : HUMAN_CAPTURE_POSE_MATRIX;
-  let placed: number = -1;
-  return wear({
-    scene,
-    camera,
-    durationSeconds: selection.length,
-    instants: selection.map(
-      (
-        { name }: (typeof selection)[number],
-        seconds: number,
-      ): IAutoMovieCaptureInstant => ({ label: name, seconds }),
-    ),
-    fps: 1,
-    width: RASTER,
-    height: RASTER,
-    marks: (): readonly IAutoMovieMark[] => [],
-    seek: async (seconds: number): Promise<void> => {
-      const index: number = Math.max(0, Math.min(selection.length - 1, Math.round(seconds)));
-      const shot: IHumanCaptureCloseupEntry | undefined =
-        isCloseups ? HUMAN_CAPTURE_CLOSEUPS[index]! : undefined;
-      const poseIndex: number = shot?.poseIndex ?? index;
-      if (placed !== poseIndex) {
-        instance.applyPose(poseFromCaptureMatrix(prepared, poseIndex));
-        rootGroup.updateMatrixWorld(true);
-        placed = poseIndex;
-      }
-      if (shot !== undefined) {
-        camera.position.set(shot.eye[0], shot.eye[1], shot.eye[2]);
-        camera.lookAt(shot.target[0], shot.target[1], shot.target[2]);
-        camera.updateMatrixWorld(true);
-      }
-    },
-    dispose,
-  });
 }
 
-/** Matrices that never draw the author's hair, brows and lashes through `finish`. */
-const UNFINISHED_POSES: ReadonlySet<string> = new Set([
-  "hair-matrix", "lash-matrix", "dressed", "underwear", "report-dressed",
-]);
+/** One matrix, which is built when it is chosen. */
+interface IMatrix {
+  /** Whether it draws the figure without the author's hair, brows and lashes of the shared finish. */
+  readonly bare?: boolean;
+  readonly build: () => IAutoMovieRenderDrawScene;
+}
+
+function surveyedOf({ prepared, touch }: IHumanCaptureFigure): IHumanCaptureSurveyed {
+  return { prepared, pose: prepareHumanCapturePoses(prepared, touch) };
+}
 
 /**
  * Tell the construction the resolved skin came from: every finding of the

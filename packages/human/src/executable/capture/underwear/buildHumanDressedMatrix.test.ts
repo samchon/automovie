@@ -1,3 +1,4 @@
+import { AutoMovieArchetypeUnderwear } from "@automovie/archetypes";
 import type {
   IAutoMovieHumanAppearance,
   IAutoMovieHumanPreparedSkin,
@@ -21,15 +22,19 @@ import { M_AVERAGE } from "../../../internal/test/people/M_AVERAGE";
 import { prepareHumanGarmentTube } from "../../../internal/test/skin-rig/prepareHumanGarmentTube";
 import { prepareHumanSkinTube } from "../../../internal/test/skin-rig/prepareHumanSkinTube";
 import type { IHumanCaptureActionScene } from "../IHumanCaptureActionScene";
+import type { IHumanCaptureFigure } from "../IHumanCaptureFigure";
+import type { IHumanCaptureShot } from "../IHumanCaptureShot";
 import type { IHumanLashMount } from "../eyelashes/IHumanLashMount";
 import { prepareHumanLashMount } from "../eyelashes/prepareHumanLashMount";
 import type { IHumanAppearanceChoice } from "../hair/IHumanAppearanceChoice";
 import type { IHumanAppearanceMount } from "../hair/IHumanAppearanceMount";
 import type { IHumanAppearanceProfile } from "../hair/IHumanAppearanceProfile";
 import type { IHumanSkinPainter } from "../skin-appearance/IHumanSkinPainter";
+import { F_FINISHED_PARAMETERS } from "../skin-appearance/F_FINISHED_PARAMETERS";
 import { prepareHumanSkinPaint } from "../skin-appearance/prepareHumanSkinPaint";
+import { listHumanCaptureShots } from "../listHumanCaptureShots";
+import { prepareHumanCapturePoses } from "../prepareHumanCapturePoses";
 import { prepareHumanCaptureTouch } from "../prepareHumanCaptureTouch";
-import type { IHumanVisemeScene } from "../viseme/IHumanVisemeScene";
 import type { IHumanDressedMounts } from "./IHumanDressedMounts";
 import { buildHumanDressedMatrix } from "./buildHumanDressedMatrix";
 import { prepareHumanUnderwearMount } from "./prepareHumanUnderwearMount";
@@ -124,12 +129,25 @@ function figure(tube: IAutoMovieHumanPreparedSkin): IFigure {
   };
 }
 
-function scene(subject: IFigure, release: () => void): Omit<IHumanVisemeScene, "mouth"> {
+/** An authored person in the sports set. */
+const AUTHOR: Parameters<typeof buildHumanDressedMatrix>[3] = {
+  pigmentation: F_FINISHED_PARAMETERS.pigmentation,
+  appearance: { ...F_FINISHED_PARAMETERS.appearance!, underwear: AutoMovieArchetypeUnderwear.SPORTS },
+};
+
+/** The person at rest and with one leg abducted, from the front. */
+function shots(subject: IFigure): IHumanCaptureShot[] {
+  const pose: ReturnType<typeof prepareHumanCapturePoses> =
+    prepareHumanCapturePoses(subject.prepared, () => assert.fail("No touch is shown."));
+  return listHumanCaptureShots([{ actions: ["neutral", "hip-abduction"].map(pose), of: ["body"], from: ["front"] }]);
+}
+
+function scene(subject: IFigure, release: () => void): IHumanCaptureFigure {
   return {
     person: "tube", prepared: subject.prepared, instance: subject.instance, root: subject.root,
     scene: new THREE.Scene().add(subject.root),
     camera: new THREE.PerspectiveCamera(35, 1, 0.05, 20),
-    raster: 128,
+    raster: 128, centre: subject.centre, size: subject.size,
     touch: prepareHumanCaptureTouch(M_AVERAGE.params),
     dispose: release,
   };
@@ -312,7 +330,7 @@ test("dressing composes pigment, hair, brows and lashes in order, keeps each lay
       assert.deepEqual(record.disposed, ["garment", "lashes", "appearance", "paint"]);
       restored(instance, before);
       released = true;
-    }), subject.centre, subject.size, mounts(record, root));
+    }), shots(subject), mounts(record, root), AUTHOR);
     assert.equal(root.visible, false);
     assert.deepEqual(record.mounted, ["paint", "appearance", "lashes", "garment"]);
     assert.ok(record.choice?.hair !== undefined && record.choice.browPair !== undefined);
@@ -351,7 +369,7 @@ test("dressing composes pigment, hair, brows and lashes in order, keeps each lay
       // One dye covers a garment, so its material carries it and no vertex does.
       assert.ok(!others.has(piece.material) && !piece.material.vertexColors);
       assert.equal(piece.geometry.hasAttribute("color"), false);
-      assert.equal(piece.material.color.getHex(), 0x145c78);
+      assert.equal(piece.material.color.getHex(), 0x124155);
       return piece;
     });
     const dyes: number[][] = shells.map((piece: THREE.Mesh): number[] => (piece.material as THREE.MeshStandardMaterial).color.toArray());
@@ -359,8 +377,8 @@ test("dressing composes pigment, hair, brows and lashes in order, keeps each lay
 
     // Each new pose refits the garment and poses the lashes while hidden. A
     // failed lash pose or a missing piece keeps it hidden.
-    assert.equal(matrix.instants![17]!.label, "hip-abduction | body | front");
-    await matrix.seek(17);
+    assert.equal(matrix.instants![1]!.label, "hip-abduction | body | front");
+    await matrix.seek(1);
     assert.deepEqual(record.updates, placements(2));
     const abducted: ArrayLike<number> = shells[1]!.geometry.getAttribute("position").array;
     assert.ok(neutral.some((value: number, i: number): boolean => Math.abs(value - abducted[i]!) > 0.01));
@@ -396,7 +414,7 @@ test("an unpigmented commission inherits none of the inspection layers", (): voi
   let matrix: IHumanCaptureActionScene | undefined;
   try {
     matrix = buildHumanDressedMatrix(
-      scene(subject, () => {}), subject.centre, subject.size, mounts(record, subject.root), {},
+      scene(subject, () => {}), shots(subject), mounts(record, subject.root), {},
     );
     assert.deepEqual(record.mounted, ["paint", "appearance", "lashes", "garment"]);
     assert.equal(record.paint, undefined);
@@ -418,7 +436,7 @@ test("prepainted skin keeps its material while the garment tracks prepared verti
   let matrix: IHumanCaptureActionScene | undefined;
   try {
     matrix = buildHumanDressedMatrix(
-      scene(subject, () => {}), subject.centre, subject.size,
+      scene(subject, () => {}), shots(subject),
       { ...mounts(record, subject.root), textured: { sources } }, {},
     );
     assert.deepEqual(record.mounted, ["appearance", "lashes", "garment"]);
@@ -487,9 +505,9 @@ test.each([
     try {
       assert.throws((): IHumanCaptureActionScene => buildHumanDressedMatrix(
         scene(subject, (): void => { released = true; }),
-        subject.centre,
-        subject.size,
+        shots(subject),
         failing(stage, record, root),
+        AUTHOR,
       ), (error: unknown): boolean => {
         assert.ok(error instanceof Error);
         assert.match(error.message, message);
@@ -522,7 +540,7 @@ test("an open pelvis refuses measurement and releases the previous layers", () =
   try {
     assert.throws(() => buildHumanDressedMatrix(
       scene(subject, () => assert.fail("The caller owns the instance after failed measurement.")),
-      subject.centre, subject.size, mounts(record, subject.root),
+      shots(subject), mounts(record, subject.root), AUTHOR,
     ), /Cannot measure the wearer/u);
     assert.equal(subject.root.visible, false);
     assert.deepEqual(record.disposed, ["lashes", "appearance", "paint"]);
@@ -545,7 +563,7 @@ test("a wearer the garment cannot cover is drawn as it is and releases the dress
   let matrix: IHumanCaptureActionScene | undefined;
   try {
     matrix = buildHumanDressedMatrix(
-      scene(subject, (): void => { released = true; }), subject.centre, subject.size, mounts(record, root),
+      scene(subject, (): void => { released = true; }), shots(subject), mounts(record, root), AUTHOR,
     );
     const body = instance.model.parts.get("body");
     assert.ok(body instanceof THREE.SkinnedMesh);

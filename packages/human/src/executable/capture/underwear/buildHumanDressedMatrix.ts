@@ -1,25 +1,22 @@
+import { AutoMovieArchetypeUnderwear } from "@automovie/archetypes";
 import type { IAutoMovieHumanParameters } from "@automovie/interface";
-import type * as THREE from "three";
 
 import type { IHumanSkinPaint } from "../../../internal/skin-appearance/IHumanSkinPaint";
 import { prepareHumanSkinAppearance } from "../../../internal/skin-appearance/prepareHumanSkinAppearance";
 import type { IHumanCaptureActionScene } from "../IHumanCaptureActionScene";
+import type { IHumanCaptureFigure } from "../IHumanCaptureFigure";
 import type { IHumanCaptureFinish } from "../IHumanCaptureFinish";
-import { HUMAN_APPEARANCE_LOOKS } from "../hair/HUMAN_APPEARANCE_LOOKS";
-import type { IHumanAppearanceLook } from "../hair/IHumanAppearanceLook";
+import type { IHumanCaptureShot } from "../IHumanCaptureShot";
 import { mountHumanCaptureFinish } from "../mountHumanCaptureFinish";
 import { prepareHumanDrawSource } from "../prepareHumanDrawSource";
 import type { IHumanSkinPainter } from "../skin-appearance/IHumanSkinPainter";
 import { tellHumanSkinStage } from "../tellHumanSkinStage";
-import type { IHumanVisemeScene } from "../viseme/IHumanVisemeScene";
-import { HUMAN_DRESSED_LASH_PAIR } from "./HUMAN_DRESSED_LASH_PAIR";
-import { HUMAN_DRESSED_PIGMENTATION } from "./HUMAN_DRESSED_PIGMENTATION";
 import type { IHumanDressedMounts } from "./IHumanDressedMounts";
 import { buildHumanUnderwearMatrix } from "./buildHumanUnderwearMatrix";
 
 /**
- * Draw a commissioned appearance in the inspection’s opaque sports set.
- * Only the unparameterized inspection uses the pigment, crop and lash fixtures.
+ * Draw a person's own appearance in the underwear that the person wears, or in a sports set
+ * where the person has none.
  *
  * The layers mount in this order on the private single-instance template: skin
  * pigment and irises, scalp hair and brows, lashes, then the garment. After
@@ -30,25 +27,16 @@ import { buildHumanUnderwearMatrix } from "./buildHumanUnderwearMatrix";
  * The caller still disposes the instance.
  */
 export function buildHumanDressedMatrix(
-  input: Omit<IHumanVisemeScene, "mouth">,
-  centre: THREE.Vector3,
-  size: number,
+  figure: IHumanCaptureFigure,
+  shots: readonly IHumanCaptureShot[],
   mounts: IHumanDressedMounts,
-  author?: Pick<IAutoMovieHumanParameters, "appearance" | "pigmentation">,
+  { appearance, pigmentation }: Pick<IAutoMovieHumanParameters, "appearance" | "pigmentation">,
 ): IHumanCaptureActionScene {
-  const { prepared, instance, root }: typeof input = input;
+  const { prepared, instance, root }: IHumanCaptureFigure = figure;
   root.visible = false;
-  const pilot: IHumanAppearanceLook | undefined = author === undefined
-    ? HUMAN_APPEARANCE_LOOKS.find((entry) => entry.name === "brown crop")
-    : undefined;
-  if (author === undefined && pilot === undefined)
-    throw new Error("Missing the dressed hair look.");
   const readSource = prepareHumanDrawSource(mounts.textured?.sources);
   const paint: IHumanSkinPaint | undefined = mounts.textured === undefined
-    ? prepareHumanSkinAppearance(prepared)(
-        author === undefined ? HUMAN_DRESSED_PIGMENTATION : author.pigmentation,
-        author?.appearance?.skin,
-      )
+    ? prepareHumanSkinAppearance(prepared)(pigmentation, appearance?.skin)
     : undefined;
   const layers: { dispose(): void }[] = [];
 
@@ -71,9 +59,7 @@ export function buildHumanDressedMatrix(
     const finish: IHumanCaptureFinish = mountHumanCaptureFinish(
       prepared,
       instance,
-      author === undefined
-        ? { ...pilot!.choice, lashPair: HUMAN_DRESSED_LASH_PAIR }
-        : author.appearance,
+      appearance,
       mounts,
       readSource,
     );
@@ -81,7 +67,7 @@ export function buildHumanDressedMatrix(
     const clipped: number = mounts.textured?.clipped ?? paint?.clipped ?? 0;
     // The garment mounts last, with the action scene.
     tellHumanSkinStage(
-      input.person,
+      figure.person,
       clipped === 0 ? "dress" : `dress: ${clipped} colours clipped`,
       { done: layers.length, total: layers.length + 1 },
     );
@@ -106,19 +92,19 @@ export function buildHumanDressedMatrix(
     };
     return buildHumanUnderwearMatrix(
       {
-        ...input,
+        ...figure,
         dispose(): void {
           try {
             release();
           } finally {
-            input.dispose();
+            figure.dispose();
           }
         },
       },
-      centre,
-      size,
+      shots,
       garment,
-      "dressed",
+      appearance?.underwear ?? AutoMovieArchetypeUnderwear.SPORTS,
+      { mannequin: false },
     );
   } catch (error) {
     try {

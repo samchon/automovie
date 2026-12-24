@@ -11,12 +11,12 @@ import type { IHumanLashOutcome } from "../../../internal/eyelashes/IHumanLashOu
 import type { IHumanLashSet } from "../../../internal/eyelashes/IHumanLashSet";
 import type { IHumanCaptureAction } from "../IHumanCaptureAction";
 import type { IHumanCaptureActionScene } from "../IHumanCaptureActionScene";
+import type { IHumanCaptureFigure } from "../IHumanCaptureFigure";
 import type { IHumanCaptureSamples } from "../IHumanCaptureSamples";
 import { prepareHumanCaptureCamera } from "../prepareHumanCaptureCamera";
 import { prepareHumanCaptureSamples } from "../prepareHumanCaptureSamples";
 import { prepareHumanDrawSource } from "../prepareHumanDrawSource";
 import { requireHumanCaptureJoint } from "../requireHumanCaptureJoint";
-import type { IHumanVisemeScene } from "../viseme/IHumanVisemeScene";
 import type { IHumanLashFrame } from "./IHumanLashFrame";
 import type { IHumanLashMeasurement } from "./IHumanLashMeasurement";
 import type { IHumanLashMount } from "./IHumanLashMount";
@@ -34,10 +34,10 @@ import { prepareHumanLashMount } from "./prepareHumanLashMount";
  * and the posed globe of that side.
  */
 export function buildHumanCaptureLashMatrix(
-  input: IHumanVisemeScene,
+  input: IHumanCaptureFigure,
   readSource: ReturnType<typeof prepareHumanDrawSource> = prepareHumanDrawSource(),
 ): IHumanCaptureActionScene {
-  const { prepared, instance, root, scene, camera }: IHumanVisemeScene = input;
+  const { prepared, instance, root, scene, camera }: IHumanCaptureFigure = input;
   const eyes: Record<"left" | "right", THREE.Object3D> = {
     left: requireHumanCaptureJoint(instance.model.bones, "leftEye"),
     right: requireHumanCaptureJoint(instance.model.bones, "rightEye"),

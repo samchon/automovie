@@ -35,19 +35,21 @@ export function createHumanMatrixStage(
   const scene: THREE.Scene = new THREE.Scene();
   scene.background = new THREE.Color(0xeef1f5);
   scene.add(new THREE.HemisphereLight(0xfffcff, 0xffede8, 1.75), root);
-  LAMPS.forEach(([color, intensity, x, y, z]: (typeof LAMPS)[number], index: number): void => {
-    const lamp: THREE.DirectionalLight = new THREE.DirectionalLight(color, intensity);
-    lamp.target.position.set(0, 1, 0);
-    lamp.position.set(x, y, z).add(lamp.target.position);
-    scene.add(lamp, lamp.target);
-    if (index === 0) castKeyShadow(lamp);
-  });
   AutoMovieRenderSceneShadow.applyParticipation(root);
 
   root.updateMatrixWorld(true);
   const box: THREE.Box3 = new THREE.Box3().setFromObject(root);
   const centre: THREE.Vector3 = box.getCenter(new THREE.Vector3());
   const size: number = box.getSize(new THREE.Vector3()).length();
+  const [key]: THREE.DirectionalLight[] = LAMPS.map(([color, intensity, x, y, z]: (typeof LAMPS)[number]): THREE.DirectionalLight => {
+    const lamp: THREE.DirectionalLight = new THREE.DirectionalLight(color, intensity);
+    lamp.target.position.copy(centre);
+    lamp.position.set(x, y, z).normalize().multiplyScalar(LAMP * size / 2).add(centre);
+    scene.add(lamp, lamp.target);
+    return lamp;
+  });
+  const light = (radius: number): void => castKeyShadow(key!, centre, radius);
+  light(size / 2);
   const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(
     35,
     1,
@@ -60,6 +62,7 @@ export function createHumanMatrixStage(
     camera,
     centre,
     size,
+    light,
     response: {
       optics: (): IAutoMovieFilmOptics => ({
         // The response divides light by 1.2 × 2^EV100, so this EV keeps it.
@@ -77,26 +80,38 @@ export function createHumanMatrixStage(
 /** ESTIMATE: breadth of the widest hollows of a face, an eye socket and the shell of an ear, metres. */
 const HOLLOW: number = 0.04;
 
-/** Give the key lamp the source's shadow frustum, map, bias and strength. */
-function castKeyShadow(lamp: THREE.DirectionalLight): void {
+/** Distance of a lamp from the figure's centre, in radii of the figure. Its light is parallel, so only its shadow needs it. */
+const LAMP: number = 3;
+
+/** Texels on each side of the shadow map. */
+const TEXELS: number = 2048;
+
+/**
+ * Let the key lamp cast the shadow of whatever lies in a sphere.
+ *
+ * The biases are the source's, in texels of the map and in shares of its depth, so
+ * a small person has as fine a shadow as a tall one.
+ */
+function castKeyShadow(lamp: THREE.DirectionalLight, centre: THREE.Vector3, radius: number): void {
   const shadow: THREE.DirectionalLightShadow = lamp.shadow;
   lamp.castShadow = true;
+  lamp.position.sub(centre).setLength(LAMP * radius).add(centre);
   Object.assign(shadow.camera, {
-    left: -1.4,
-    right: 1.4,
-    bottom: -1.45,
-    top: 1.45,
-    near: 0.1,
-    far: 10,
+    left: -radius,
+    right: radius,
+    bottom: -radius,
+    top: radius,
+    near: (LAMP - 1) * radius,
+    far: (LAMP + 1) * radius,
   });
   shadow.camera.updateProjectionMatrix();
-  shadow.mapSize.set(2048, 2048);
-  shadow.normalBias = 0.00195;
-  shadow.bias = -0.000115;
+  shadow.mapSize.set(TEXELS, TEXELS);
+  shadow.normalBias = 1.426 * 2 * radius / TEXELS;
+  shadow.bias = -0.83 / TEXELS;
   shadow.intensity = 0.76;
 }
 
-/** Key, fill, edge and back lamp: colour, intensity and direction, metres. */
+/** Key, fill, edge and back lamp: colour, intensity and direction toward the lamp. */
 const LAMPS: readonly (readonly [number, number, number, number, number])[] = [
   [0xfff1e8, 2.3, -2.45, 3.2, 3.25],
   [0xe3f1ff, 0.38, 3.4, 0.9, 2.85],

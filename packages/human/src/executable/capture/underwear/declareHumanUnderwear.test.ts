@@ -5,7 +5,6 @@ import { test } from "vitest";
 
 import { prepareHumanGarmentTube } from "../../../internal/test/skin-rig/prepareHumanGarmentTube";
 import { declareHumanUnderwear } from "./declareHumanUnderwear";
-import { fitHumanUnderwear } from "./fitHumanUnderwear";
 
 test("capture declares the selected lower and upper garments over the original skin rows", (): void => {
   const skin: IAutoMovieHumanPreparedSkin = prepareHumanGarmentTube();
@@ -21,11 +20,10 @@ test("capture declares the selected lower and upper garments over the original s
   assert.doesNotThrow((): void => { structuredClone(dressing); });
 });
 
-test("the capture SDK reports every region with no eligible garment", (): void => {
+test("a garment that is left out has nothing to cover", (): void => {
   const skin: IAutoMovieHumanPreparedSkin = prepareHumanGarmentTube();
-  assert.throws((): void => {
-    fitHumanUnderwear(skin, { top: "none", bottom: "none", color: "#124155" });
-  }, (error: unknown): boolean => error instanceof Error &&
-    /chest: No layer .*pelvis: No layer/u.test(error.message) &&
-    Array.isArray(error.cause) && error.cause.length === 2);
+  for (const [top, bottom, regions] of [
+    ["bra", "briefs", ["chest", "pelvis"]], ["bra", "none", ["chest"]], ["none", "boxerBriefs", ["pelvis"]],
+  ] as const)
+    assert.deepEqual(declareHumanUnderwear(skin, { top, bottom, color: "#124155" }).coverage?.regions.map(({ name }) => name), regions);
 });

@@ -47,7 +47,7 @@ function siteOf(joints: readonly IAutoMovieJointPose[], id: string): { readonly 
 }
 
 test("a palm lies on the cheek and on the chest of its own body, face to face", (): void => {
-  for (const shown of [HUMAN_CAPTURE_TOUCHES.handOnCheek, HUMAN_CAPTURE_TOUCHES.armAcrossChest]) {
+  for (const shown of [HUMAN_CAPTURE_TOUCHES["hand-on-cheek"], HUMAN_CAPTURE_TOUCHES["arm-across-chest"]]) {
     const joints = touch(shown);
     const [on, by] = [siteOf(joints, shown.on), siteOf(joints, shown.by)];
     const gap: number = V.distance(on.point, by.point);
@@ -57,8 +57,8 @@ test("a palm lies on the cheek and on the chest of its own body, face to face", 
 });
 
 test("seated thighs meet at their inner sides and keep the bend of the seat", (): void => {
-  const { on, by, from } = HUMAN_CAPTURE_TOUCHES.thighsTogether;
-  const joints = touch(HUMAN_CAPTURE_TOUCHES.thighsTogether);
+  const { on, by, from } = HUMAN_CAPTURE_TOUCHES["seated-thighs-together"];
+  const joints = touch(HUMAN_CAPTURE_TOUCHES["seated-thighs-together"]);
   const [left, right] = [siteOf(joints, on), siteOf(joints, by)];
   assert.ok(Math.abs(V.dot(V.subtract(right.point, left.point), left.normal)) <= NEAR);
   for (const { of, value } of from) if (of.endsWith("LowerLeg")) {

@@ -118,9 +118,7 @@ export function prepareHumanAppearanceMount(
     side: "left" | "right",
     input: IAutoMovieHumanBrowAppearance,
   ): IAutoMovieHumanBrowAppearance {
-    const next: IAutoMovieHumanBrowAppearance = {
-      ...structuredClone(input), thickness: input.thickness ?? 1, density: input.density ?? 0.85,
-    };
+    const next: IAutoMovieHumanBrowAppearance = structuredClone(input);
     const prior: IAutoMovieHumanBrowAppearance | undefined = shownBrows?.[side];
     return prior !== undefined && JSON.stringify(prior) === JSON.stringify(next) ? prior : next;
   }

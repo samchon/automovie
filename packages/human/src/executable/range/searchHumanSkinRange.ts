@@ -20,10 +20,11 @@ import { readFileSync } from "node:fs";
 import { HUMAN_REFERENCE_SAMPLING } from "../../internal/model/HUMAN_REFERENCE_SAMPLING";
 import { AutoMovieHumanPreparedSkin } from "../../skeleton/skin/AutoMovieHumanPreparedSkin";
 import { HUMAN_CAPTURE_PEOPLE } from "../capture/HUMAN_CAPTURE_PEOPLE";
+import { HUMAN_CAPTURE_STANCES } from "../capture/HUMAN_CAPTURE_STANCES";
 import type { IHumanCapturePoseEntry } from "../capture/IHumanCapturePoseEntry";
 import { bareHumanParameters } from "../capture/bareHumanParameters";
-import { listHumanCaptureBodyCombinations } from "../capture/listHumanCaptureBodyCombinations";
 import { prepareHumanCapturePose } from "../capture/prepareHumanCapturePose";
+import { prepareHumanCaptureStance } from "../capture/prepareHumanCaptureStance";
 import { prepareArchive } from "../prepareHumanSkinArchive";
 import type { IHumanJointSkinLoss } from "./IHumanJointSkinLoss";
 import { listHumanRangePoses } from "./listHumanRangePoses";
@@ -55,7 +56,9 @@ function main([person, limb, mixtures, file, identity]: string[]): void {
     return read ? [{ bone, read, losses: [] as ILoss[] }] : [];
   });
   const has = (joint: IAutoMovieJointPose): boolean => bones.includes(joint.bone);
-  const drawn: IHumanCapturePoseEntry[] = listHumanCaptureBodyCombinations(prepared.skeleton)
+  const stand: ReturnType<typeof prepareHumanCaptureStance> = prepareHumanCaptureStance(prepared.skeleton);
+  const drawn: IHumanCapturePoseEntry[] = Object.entries(HUMAN_CAPTURE_STANCES)
+    .map(([name, stance]): IHumanCapturePoseEntry => ({ name, joints: stand(stance) }))
     .filter(({ joints }) => joints.some(has));
   const instance = prepared.instantiate();
   const pose: ReturnType<typeof prepareHumanCapturePose> = prepareHumanCapturePose(prepared);

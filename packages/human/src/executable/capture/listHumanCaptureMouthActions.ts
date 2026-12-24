@@ -1,94 +1,69 @@
 import type {
+  IAutoMovieBlendshapeChannel,
   IAutoMovieHumanJawArticulation,
   IAutoMovieHumanJawPose,
   IAutoMovieHumanPreparedSkin,
+  IAutoMoviePose,
 } from "@automovie/interface";
 
 import { AutoMovieHumanJawPose } from "../../skeleton/pose/AutoMovieHumanJawPose";
 import type { IHumanCaptureAction } from "./IHumanCaptureAction";
-import { captureJointPose } from "./captureJointPose";
 import { listHumanCaptureTongueActions } from "./listHumanCaptureTongueActions";
 
 /**
- * Sample the jaw protocol in #5096 and the signed tongue controls in #5090.
+ * Take the jaw of one person through its own reach (#5096), the tongue through its controls (#5090)
+ * and the lips through closures of an open jaw.
  *
- * Jaw labels give requested millimetres. The sample carries the prepared
- * jaw's angle and bounded channel weights, which may saturate before the
- * requested excursion. Tongue controls share the comparison's open jaw.
+ * The jaw opens by quarters of the widest opening that the person has, and goes forward and to each
+ * side as far as the person's goes. The labels name the asked millimetres.
  */
 export function listHumanCaptureMouthActions(
   prepared: Pick<IAutoMovieHumanPreparedSkin, "skeleton" | "jaw" | "tongueMotions">,
 ): IHumanCaptureAction[] {
-  const skeleton: string = prepared.skeleton.id;
-  function jaw(
+  const { skeleton, jaw: metric }: typeof prepared = prepared;
+  const rest: IAutoMoviePose = { skeleton: skeleton.id, root: null, joints: [] };
+  const face = (
     name: string,
-    request: IAutoMovieHumanJawPose,
-  ): IHumanCaptureAction {
-    const motion: IAutoMovieHumanJawArticulation =
-      AutoMovieHumanJawPose.read(prepared, request);
+    pose: IAutoMoviePose,
+    channels: Readonly<Partial<Record<IAutoMovieBlendshapeChannel["channel"], number>>>,
+  ): IHumanCaptureAction => ({
+    name,
+    sample: {
+      pose,
+      expression: {
+        preset: "neutral", intensity: 1,
+        blendshapes: Object.entries(channels).map(([channel, weight]) => ({ channel: channel as IAutoMovieBlendshapeChannel["channel"], weight })),
+      },
+    },
+  });
+  const jaw = (name: string, request: IAutoMovieHumanJawPose): IHumanCaptureAction => {
+    const { flexion, jawForward, jawLeft, jawRight }: IAutoMovieHumanJawArticulation = AutoMovieHumanJawPose.read(prepared, request);
     return {
-      name,
+      ...face(name, { ...rest, joints: [{ bone: "jaw", flexion, abduction: null, twist: null }] }, { jawForward, jawLeft, jawRight }),
       jaw: request,
-      sample: {
-        pose: {
-          skeleton,
-          root: null,
-          joints: [captureJointPose("jaw", motion.flexion)],
-        },
-        expression: {
-          preset: "neutral",
-          intensity: 1,
-          blendshapes: [
-            { channel: "jawForward", weight: motion.jawForward },
-            { channel: "jawLeft", weight: motion.jawLeft },
-            { channel: "jawRight", weight: motion.jawRight },
-          ],
-        },
-      },
     };
-  }
-  // ARKit mouthClose describes an independent seal. Keep angular
-  // opening fixed while changing the lip influence.
-  // https://developer.apple.com/documentation/arkit/arfaceanchor/blendshapelocation/mouthclose
-  function seal(opening: number, closure: number): IHumanCaptureAction {
-    return {
-      name: "jawOpen " + opening + " mouthClose " + closure,
-      sample: {
-        pose: { skeleton, root: null, joints: [] },
-        expression: {
-          preset: "neutral",
-          intensity: 1,
-          blendshapes: [
-            { channel: "jawOpen", weight: opening },
-            { channel: "mouthClose", weight: closure },
-          ],
-        },
-      },
-    };
-  }
-  // Keep the historical comparison poses for unregistered captures.
-  // Registered samples measure travel from the same neutral origin as poses.
-  const metric: IAutoMovieHumanPreparedSkin["jaw"] = prepared.jaw;
-  const registered: boolean = metric.type === "central-edge-ruler-v2";
-  const openings: number[] = [0];
-  if (metric.type === "central-edge-ruler-v2") {
-    for (const fraction of [0.25, 0.5, 0.75, 1])
-      openings.push(metric.travel * fraction);
-  } else openings.push(13.2, 26.5, 39.7, 52.9);
-  const protrusion: number = registered ? metric.protrusion : 8.5;
-  const left: number = metric.type === "chord" ? 10.35 : metric.left;
-  const right: number = metric.type === "chord" ? 10.35 : metric.right;
+  };
+  const widest: number = metric.type === "chord"
+    ? AutoMovieHumanJawPose.opening(prepared, skeleton.bones.find(({ bone }) => bone === "jaw")?.constraint?.flexion?.max ?? 0)
+    : metric.travel;
+  const [left, right]: [number, number] = metric.type === "chord" ? [metric.lateral, metric.lateral] : [metric.left, metric.right];
   return [
-    ...openings.map(
-      (opening: number): IHumanCaptureAction =>
-        jaw(`opening ${opening} mm`, { opening }),
-    ),
-    ...(protrusion ? [jaw(`protrusion ${protrusion} mm`, { protrusion })] : []),
-    ...(left ? [jaw(`left ${left} mm`, { lateralExcursion: left })] : []),
-    ...(right ? [jaw(`right ${right} mm`, { lateralExcursion: -right })] : []),
+    ...[0, 0.25, 0.5, 0.75, 1].map((share) => {
+      const opening: number = share * widest;
+      return jaw(`opening ${told(opening)} mm`, { opening });
+    }),
+    ...(metric.protrusion ? [jaw(`protrusion ${told(metric.protrusion)} mm`, { protrusion: metric.protrusion })] : []),
+    ...(left ? [jaw(`left ${told(left)} mm`, { lateralExcursion: left })] : []),
+    ...(right ? [jaw(`right ${told(right)} mm`, { lateralExcursion: -right })] : []),
     ...listHumanCaptureTongueActions(prepared),
-    seal(0.5, 0.5),
-    seal(1, 0.5),
-    seal(1, 1),
+    // ARKit's mouthClose is a seal of its own. The jaw stays open under it.
+    // https://developer.apple.com/documentation/arkit/arfaceanchor/blendshapelocation/mouthclose
+    ...([[0.5, 0.5], [1, 0.5], [1, 1]] as const).map(([jawOpen, mouthClose]) =>
+      face(`jawOpen ${jawOpen} mouthClose ${mouthClose}`, rest, { jawOpen, mouthClose })),
   ];
+}
+
+/** Millimetres to a tenth, for a label. */
+function told(millimetres: number): string {
+  return String(Math.round(10 * millimetres) / 10);
 }

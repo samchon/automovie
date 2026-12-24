@@ -1,5 +1,4 @@
 import type {
-  AutoMovieVector3Tuple,
   IAutoMovieHumanParameters,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieImage,
@@ -13,6 +12,8 @@ import {
 import type { IHumanTexturedSkin } from "../internal/skin-appearance/IHumanTexturedSkin";
 import { prepareHumanTexturedSkin } from "../internal/skin-appearance/prepareHumanTexturedSkin";
 import { buildPreparedPoseMatrix } from "./buildPreparedPoseMatrix";
+import type { HumanCaptureMatrixName } from "./capture/HUMAN_CAPTURE_POSES";
+import type { IHumanCaptureSurveyRequest } from "./capture/IHumanCaptureSurveyRequest";
 import { simplifyHumanCartoonSkin } from "./capture/simplifyHumanCartoonSkin";
 
 /**
@@ -27,18 +28,18 @@ import { simplifyHumanCartoonSkin } from "./capture/simplifyHumanCartoonSkin";
  * @param prepared Immutable prepared skin.
  * @param phase Receives the name of each stage as it starts, and how much of it is done.
  * @param author The person: appearance, pigmentation, and the body that `outfit` is cut to and that touches itself.
- * @param construction Bitragion origin the action views aim at.
+ * @param survey The pictures of the matrix `survey`.
  */
 export async function buildAuthoredPoseMatrix(
   person: string,
-  pose: string,
+  pose: HumanCaptureMatrixName,
   prepared: IAutoMovieHumanPreparedSkin,
   phase: (name: string, count?: IAutoMoviePreparationHost.IStageCount) => void,
   author: IAutoMovieHumanParameters,
-  construction?: { readonly bitragionMm?: AutoMovieVector3Tuple },
+  survey?: readonly IHumanCaptureSurveyRequest[],
 ): Promise<IAutoMovieRenderDrawScene> {
   if (author.pigmentation === undefined && author.appearance?.skin === undefined)
-    return buildPreparedPoseMatrix(person, pose, prepared, phase, author, construction);
+    return buildPreparedPoseMatrix(person, pose, prepared, phase, author, { ...(survey && { survey }) });
 
   phase("texture");
   const textured: IHumanTexturedSkin = prepareHumanTexturedSkin(
@@ -57,8 +58,8 @@ export async function buildAuthoredPoseMatrix(
       images,
     );
     const scene: IAutoMovieRenderDrawScene = buildPreparedPoseMatrix(
-      person, pose, prepared, phase, author, construction,
-      { textured, resolve: textures.resolveShared },
+      person, pose, prepared, phase, author,
+      { ...(survey && { survey }), appearance: { textured, resolve: textures.resolveShared } },
     );
     return {
       ...scene,

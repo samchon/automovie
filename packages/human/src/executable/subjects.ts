@@ -4,8 +4,9 @@ import type { IAutoMovieRenderDrawSubject } from "@automovie/render";
 import { AutoMovieHumanParameters } from "../generation/anatomy/AutoMovieHumanParameters";
 import { buildExplicitModelScene } from "./buildExplicitModelScene";
 import { HUMAN_CAPTURE_PEOPLE } from "./capture/HUMAN_CAPTURE_PEOPLE";
-import { HUMAN_CAPTURE_POSES } from "./capture/HUMAN_CAPTURE_POSES";
+import { type HumanCaptureMatrixName, HUMAN_CAPTURE_POSES } from "./capture/HUMAN_CAPTURE_POSES";
 import type { IHumanCapturePerson } from "./capture/IHumanCapturePerson";
+import type { IHumanCaptureSurveyRequest } from "./capture/IHumanCaptureSurveyRequest";
 import { bareHumanParameters } from "./capture/bareHumanParameters";
 import { createHumanCommissionedSubject } from "./createHumanCommissionedSubject";
 
@@ -25,25 +26,27 @@ import { createHumanCommissionedSubject } from "./createHumanCommissionedSubject
  * explicit person is `human` as authored and `human.shape` without them. Both
  * sides share the prepared skin, the poses and the cameras.
  *
+ * `survey` in the props adds the subject `<person>@survey`, which draws any pose of any person from any view:
+ * `{"survey":[{"poses":["seated",{"name":"bow","stance":{"spine":[0.8]}}],"of":["body","knee"],"from":["front","right"]}]}`.
+ * A stance gives each joint as shares of the person's own range, and
+ * `HUMAN_CAPTURE_STANCES`, `HUMAN_CAPTURE_TOUCHES` and `HUMAN_CAPTURE_REGIONS` have the names.
+ * The other subjects are such lists too, in `HUMAN_CAPTURE_SURVEYS`. The caption of every
+ * picture names its pose, its region and its view, and each picture is as large as the part is on that person.
+ *
  * `report` presents body poses, hand details and facial expressions.
- * `underwear` draws a fitted sports set in neutral, seated and sprint poses.
+ * `report-dressed` and `underwear` draw a matte figure in the author's underwear or a sports set, and
+ * `dressed` the finished person in it.
  * `outfit` draws a shirt, `outfit-coat` a coat over it and `outfit-hoodie` a hoodie,
  * each with trousers and cut to the neutral skin's own measures. A subject drapes
- * only the clothes that it shows.
- * Use the beauty pass for garment colour. `pose-matrix` and `pose-closeups`
- * use the driven body for the ROM sweep and joint close-ups. `body-matrix`
- * and `body-closeups` seek the same way across the whole-body comparison
- * (#5118) that `listHumanCaptureBodyFrames` lists, one frame per second.
- * Whole-body views use a fixed distance that includes raised hands. Each
- * closeup follows its region's bone at that region's distance.
+ * only the clothes that it shows. Use the beauty pass for garment colour.
+ * `body-matrix` shows every named pose and each joint at its limits and halfway from around (#5118), and
+ * `body-closeups` the regions that each of them moves.
  * `expression-matrix` draws each facial channel and preset, partial strengths
- * and combinations of emotion, blink and gaze. `blink-matrix` shares five face
- * views at each quarter of bilateral closure, starting at neutral.
+ * and combinations of emotion, blink and gaze, and `blink-matrix` each quarter of a blink.
  * `mouth-matrix` covers the jaw and tongue ranges. `combined-matrix` combines
  * body poses, facial actions and dialogue. `tongue-matrix` shows the tongue at
  * rest and each field at its extremes with `jawOpen` at 0.8 (#5090). Press has
- * only a positive extreme. Both the front and upper cameras follow the tongue
- * blade. `contact-matrix` seeks across the poses of the skin's self-contact
+ * only a positive extreme. `contact-matrix` seeks across the poses of the skin's self-contact
  * (#5093) that `listHumanCaptureContactPoses` lists, marking each pose's
  * crossing triangles and reporting its region pairs. `contact-matrix-before`
  * draws the same poses without skin contact. `viseme-matrix` draws each viseme
@@ -57,6 +60,7 @@ import { createHumanCommissionedSubject } from "./createHumanCommissionedSubject
 export function subjects(props?: unknown): Readonly<
   Record<string, IAutoMovieRenderDrawSubject>
 > {
+  const { survey }: { survey?: readonly IHumanCaptureSurveyRequest[] } = props ?? {};
   // A commissioned subject has its own namespace. It must never resolve a
   // reference person, even when admission or construction fails.
   if (
@@ -75,11 +79,11 @@ export function subjects(props?: unknown): Readonly<
     return commission({
       human: { shape: "human.shape", parameters },
       "human.shape": { shape: "human.shape", parameters: bareHumanParameters(parameters) },
-    });
+    }, survey);
   }
   const { model } = (props ?? {}) as { model?: IAutoMovieModel };
   return {
-    ...commission(HUMAN_CAPTURE_PEOPLE),
+    ...commission(HUMAN_CAPTURE_PEOPLE, survey),
     ...(model === undefined
       ? {}
       : { model: { create: async () => buildExplicitModelScene(model) } }),
@@ -89,12 +93,14 @@ export function subjects(props?: unknown): Readonly<
 /** Every matrix each person's skin can be drawn in. */
 function commission(
   people: Readonly<Record<string, IHumanCapturePerson>>,
+  survey?: readonly IHumanCaptureSurveyRequest[],
 ): Record<string, IAutoMovieRenderDrawSubject> {
+  const matrices: readonly HumanCaptureMatrixName[] = [...HUMAN_CAPTURE_POSES, ...(survey ? ["survey" as const] : [])];
   return Object.fromEntries(
     Object.entries(people).flatMap(([name, person]) =>
-      HUMAN_CAPTURE_POSES.map((pose): [string, IAutoMovieRenderDrawSubject] => [
+      matrices.map((pose): [string, IAutoMovieRenderDrawSubject] => [
         `${name}@${pose}`,
-        createHumanCommissionedSubject(name, pose, person),
+        createHumanCommissionedSubject(name, pose, person, survey),
       ]),
     ),
   );

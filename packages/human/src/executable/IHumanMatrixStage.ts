@@ -18,6 +18,13 @@ export interface IHumanMatrixStage {
   /** Diagonal of the figure's world bounds, metres. */
   readonly size: number;
 
+  /**
+   * Fit the shadow of the key lamp to a sphere about the centre.
+   *
+   * @param radius Radius in which a pose may cast its shadow, metres. At first half of `size`.
+   */
+  light(radius: number): void;
+
   /** Camera response, shade of the hollows and shadow policy the stage's lamps are drawn under. */
   readonly response: Required<Pick<IAutoMovieRenderDrawScene, "optics" | "beforeDraw" | "shading">>;
 }

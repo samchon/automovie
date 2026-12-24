@@ -16,23 +16,17 @@ import type {
 import {
   AutoMovieRenderCapture,
   AutoMovieRenderCaptureFolder,
-  AutoMovieRenderPreparedModel,
   type IAutoMovieRenderDrawScene,
   type IAutoMovieRenderModelInstance,
-  type IAutoMovieRenderPreparedModel,
 } from "@automovie/render";
 import * as THREE from "three";
 import { test } from "vitest";
 
-import { M_AVERAGE } from "../../internal/test/people/M_AVERAGE";
+import { createHumanCaptureTubeFigure } from "../../internal/test/skin-rig/createHumanCaptureTubeFigure";
 import { prepareHumanSkinTube } from "../../internal/test/skin-rig/prepareHumanSkinTube";
 import { AutoMovieHumanSounds } from "../../skeleton/rig/AutoMovieHumanSounds";
 import { buildHumanCaptureContactMatrix } from "./buildHumanCaptureContactMatrix";
-import { humanCaptureSphereDistance } from "./humanCaptureSphereDistance";
-import { prepareHumanCaptureTouch } from "./prepareHumanCaptureTouch";
-
-/** The tube has the joints of a person and none of the surface, so an average person gives its touches. */
-const touch: ReturnType<typeof prepareHumanCaptureTouch> = prepareHumanCaptureTouch(M_AVERAGE.params);
+import type { IHumanCaptureFigure } from "./IHumanCaptureFigure";
 
 interface IContactView {
   camera: THREE.PerspectiveCamera;
@@ -42,41 +36,9 @@ interface IContactView {
 }
 
 function createContactView(options?: { readback?: boolean }): IContactView {
-  const prepared: IAutoMovieHumanPreparedSkin = prepareHumanSkinTube(false).skin;
-  const template: IAutoMovieRenderPreparedModel =
-    AutoMovieRenderPreparedModel.prepare(prepared.model);
-  const instance: IAutoMovieRenderModelInstance = template.instantiate(
-    prepared.jointAxes,
-    prepared.restFrames,
-  );
-  const root: THREE.Group = new THREE.Group();
-  root.rotation.y = -Math.PI / 2;
-  root.add(instance.model.object);
-  const scene: THREE.Scene = new THREE.Scene();
-  scene.add(root);
-  root.updateMatrixWorld(true);
-  const bounds: THREE.Box3 = new THREE.Box3().setFromObject(root);
-  const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(35, 1);
-  const matrix: IAutoMovieRenderDrawScene = buildHumanCaptureContactMatrix({
-    person: "tube",
-    prepared,
-    instance,
-    root,
-    scene,
-    camera,
-    centre: bounds.getCenter(new THREE.Vector3()),
-    neutralDistance: humanCaptureSphereDistance(
-      bounds.getSize(new THREE.Vector3()).length() / 2,
-    ),
-    raster: 128,
-    touch,
-    ...(options?.readback === undefined ? {} : { readback: options.readback }),
-    dispose: (): void => {
-      instance.dispose();
-      template.dispose();
-    },
-  });
-  return { matrix, instance, prepared, camera };
+  const figure: IHumanCaptureFigure = createHumanCaptureTubeFigure(prepareHumanSkinTube(false).skin);
+  const { instance, prepared, camera }: IHumanCaptureFigure = figure;
+  return { matrix: buildHumanCaptureContactMatrix(figure, options), instance, prepared, camera };
 }
 
 test("the seated and reaching views retain the contact landmarks", async (): Promise<void> => {
@@ -86,7 +48,7 @@ test("the seated and reaching views retain the contact landmarks", async (): Pro
     for (const [frame, instant] of matrix.instants!.entries()) {
       const [pose]: string[] = instant.label.split(" | ");
       const arm: boolean = pose === "arm-across-chest";
-      const elbow: boolean = pose === "elbow-deep-flexion";
+      const elbow: boolean = pose === "elbow-full-flexion";
       if (!arm && !elbow && pose !== "seated-thighs-together" && pose !== "legs-crossed")
         continue;
       await matrix.seek(frame);
@@ -129,7 +91,7 @@ test("the two seated poses distinguish adjacent and crossed knees", async (): Pr
     for (const pose of ["seated-thighs-together", "legs-crossed"]) {
       const frame: number = matrix.instants!.findIndex(
         (instant: IAutoMovieCaptureInstant): boolean =>
-          instant.label === `${pose} | front`,
+          instant.label === `${pose} | legs | front`,
       );
       assert.ok(frame >= 0);
       await matrix.seek(frame);
@@ -170,7 +132,7 @@ test("reopens a placed contact inspection through Render without certifying unkn
   };
   try {
     const frame: number = matrix.instants!.findIndex(
-      (instant: IAutoMovieCaptureInstant): boolean => instant.label === "hand-on-cheek | front",
+      (instant: IAutoMovieCaptureInstant): boolean => instant.label === "hand-on-cheek | cheek | front",
     );
     assert.ok(frame >= 0);
     await matrix.seek(frame);
@@ -251,7 +213,7 @@ test("neutral contact views contain the entire skin", async (): Promise<void> =>
     for (const view of ["front", "right"]) {
       const frame: number = matrix.instants!.findIndex(
         (instant: IAutoMovieCaptureInstant): boolean =>
-          instant.label === `neutral | ${view}`,
+          instant.label === `neutral | body | ${view}`,
       );
       assert.ok(frame >= 0);
       await matrix.seek(frame);
@@ -277,7 +239,7 @@ test("frontal adduction keeps both elbows below their own shoulders", async (): 
   try {
     const frame: number = matrix.instants!.findIndex(
       (instant: IAutoMovieCaptureInstant): boolean =>
-        instant.label === "arms-adducted | front",
+        instant.label === "arms-adducted | torso | front",
     );
     assert.ok(frame >= 0);
     await matrix.seek(frame);
@@ -298,27 +260,6 @@ test("frontal adduction keeps both elbows below their own shoulders", async (): 
   }
 });
 
-test("squat contact view reports a missing hips anchor", async (): Promise<void> => {
-  const { matrix, instance }: IContactView = createContactView();
-  try {
-    const frame: number = matrix.instants!.findIndex(
-      (instant: IAutoMovieCaptureInstant): boolean =>
-        instant.label === "deep-squat | front",
-    );
-    assert.ok(frame >= 0);
-    await matrix.seek(frame);
-    const bones: Map<AutoMovieHumanoidBone, THREE.Object3D> =
-      new Map(instance.model.bones);
-    bones.delete("hips");
-    instance.model.bones = bones;
-    await assert.rejects(async (): Promise<void> => {
-      await matrix.seek(frame);
-    }, /hips/);
-  } finally {
-    matrix.dispose();
-  }
-});
-
 test("contact views place the measured jaw during speech and on return to rest", async (): Promise<void> => {
   const { matrix, instance, prepared }: IContactView = createContactView();
   const probe: IAutoMovieHumanSkinInstance = prepared.instantiate();
@@ -326,7 +267,7 @@ test("contact views place the measured jaw during speech and on return to rest",
     for (const name of ["viseme_aa", "viseme_sil", "neutral", "viseme_aa"]) {
       const frame: number = matrix.instants!.findIndex(
         (instant: IAutoMovieCaptureInstant): boolean =>
-          instant.label === `${name} | front`,
+          instant.label === `${name} | ${name === "neutral" ? "body" : "face"} | front`,
       );
       assert.ok(frame >= 0, `Missing front contact view of ${name}`);
       await matrix.seek(frame);
@@ -373,8 +314,8 @@ test("contact placement commits the joint and expression state once per change",
   const updates: number[] = [];
   try {
     for (const label of [
-      "viseme_aa | front", "viseme_aa | right", "viseme_aa | front",
-      "viseme_sil | front", "viseme_aa | front",
+      "viseme_aa | face | front", "viseme_aa | face | right", "viseme_aa | face | front",
+      "viseme_sil | face | front", "viseme_aa | face | front",
     ]) {
       const frame: number = matrix.instants!.findIndex(
         (instant: IAutoMovieCaptureInstant): boolean => instant.label === label,
@@ -413,7 +354,7 @@ test("readback: false skips GPU skin readback while preserving self-contact and 
   try {
     const frame: number = matrix.instants!.findIndex(
       (instant: IAutoMovieCaptureInstant): boolean =>
-        instant.label === "neutral | front",
+        instant.label === "neutral | body | front",
     );
     assert.ok(frame >= 0);
     await matrix.seek(frame);

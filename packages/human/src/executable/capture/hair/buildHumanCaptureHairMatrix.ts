@@ -8,12 +8,12 @@ import * as THREE from "three";
 
 import type { IHumanCaptureAction } from "../IHumanCaptureAction";
 import type { IHumanCaptureActionScene } from "../IHumanCaptureActionScene";
+import type { IHumanCaptureFigure } from "../IHumanCaptureFigure";
 import type { IHumanCaptureSamples } from "../IHumanCaptureSamples";
 import { prepareHumanCaptureCamera } from "../prepareHumanCaptureCamera";
 import { prepareHumanCaptureSamples } from "../prepareHumanCaptureSamples";
 import { prepareHumanDrawSource } from "../prepareHumanDrawSource";
 import { requireHumanCaptureJoint } from "../requireHumanCaptureJoint";
-import type { IHumanVisemeScene } from "../viseme/IHumanVisemeScene";
 import type { IHumanAppearanceMount } from "./IHumanAppearanceMount";
 import type { IHumanHairFrame } from "./IHumanHairFrame";
 import { listHumanHairFrames } from "./listHumanHairFrames";
@@ -21,10 +21,10 @@ import { prepareHumanAppearanceMount } from "./prepareHumanAppearanceMount";
 
 /** Compare one immutable prepared shape with its own private render template. */
 export function buildHumanCaptureHairMatrix(
-  input: IHumanVisemeScene,
+  input: IHumanCaptureFigure,
   readSource: ReturnType<typeof prepareHumanDrawSource> = prepareHumanDrawSource(),
 ): IHumanCaptureActionScene {
-  const { prepared, instance, root, scene, camera }: IHumanVisemeScene = input;
+  const { prepared, instance, root, scene, camera }: IHumanCaptureFigure = input;
   const head: THREE.Object3D = requireHumanCaptureJoint(
     instance.model.bones,
     "head",
