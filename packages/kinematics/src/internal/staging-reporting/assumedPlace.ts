@@ -28,8 +28,9 @@ const DIRECTIONS: readonly (keyof IAutoMovieDirections)[] = ["x", "y", "z", "tur
 export function assumedPlace(context: IMeasureContext, number: number): readonly IAutoMovieStagingAssumedPlace[] {
   const { motion, staging } = context;
   const resolved: IAutoMovieResolvedStatement = staging.statements[number]!;
+  if (resolved.statement.type !== "relation") return [];
   const time = askedTime(context, resolved);
-  if (resolved.statement.type !== "relation" || typeof time === "string") return [];
+  if (typeof time === "string") return [];
   const [a, b]: readonly IAutoMovieResolvedFrame[] = resolved.frames;
   const named: readonly number[] = statementBodies(resolved);
   return keptSeconds(context, resolved, time.interval.start).flatMap((second) => {

@@ -1,4 +1,4 @@
-import type { IAutoMovieStagedMotion, IAutoMovieStagingAssumed, IAutoMovieStagingReport } from "@automovie/interface";
+import type { IAutoMovieResolvedStatement, IAutoMovieStagedMotion, IAutoMovieStagingAssumed, IAutoMovieStagingReport } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -28,6 +28,19 @@ describe("What a motion shows of its staging", (): void => {
 
   test("every instant has its entry", (): void => {
     assert.equal(report(30).statements.length, writeBoom(30).staging.statements.length);
+  });
+
+  test("a statement whose moment nothing gives is untested, and the rest is told", (): void => {
+    const { staging, schedule, motion } = writeBoom(30);
+    const [first] = staging.statements;
+    assert.ok(first);
+    const event: IAutoMovieResolvedStatement = { ...first, address: { path: ["falls"], passes: [] }, statement: { ...first.statement, id: "falls" } as IAutoMovieResolvedStatement["statement"], from: -1, to: -1 };
+    const told = acceptStaged(AutoMovieKinematicsStagingReporting.report({
+      staging: { ...staging, statements: [...staging.statements, event] }, schedule, motion, laid: null, masses: [], held: [], rounds: [], untested: [], assumed: [],
+    }));
+    assert.equal(told.statements.length, staging.statements.length + 1);
+    const last = told.statements.at(-1);
+    assert.ok(last && last.answers.length > 0 && last.answers.every(({ outcome }) => outcome.type === "untested"));
   });
 
   test("a begin that was assumed stands at its statement and at no other", (): void => {

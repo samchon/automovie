@@ -25,7 +25,7 @@ export function answerInstant({ context }: IReportBasis, number: number): readon
   const { motion, schedule: { missed, seconds }, staging } = context;
   const resolved: IAutoMovieResolvedStatement = staging.statements[number]!;
   const { at, bounds = [] } = resolved.statement as AutoMovieResolvedNumbers<IAutoMovieStagingInstant>;
-  const second: number = seconds[resolved.from]!;
+  const second: number = resolved.from < 0 ? Number.NaN : seconds[resolved.from]!;
   const isOwn = ({ statement }: IAutoMovieResolvedDuration): boolean => statement !== null && sameAddress(statement, resolved.address);
   const own: readonly IAutoMovieResolvedDuration[] = staging.durations.filter(isOwn);
   if (Number.isNaN(second)) {
@@ -33,7 +33,7 @@ export function answerInstant({ context }: IReportBasis, number: number): readon
     if (at?.type !== "event") return [untestedAnswer(motion.interval, null, waits ? nameMoment(staging, waits.from) : "second of this moment")];
     // The moment behind which it counts stands before those of its bounds.
     const after: number = at.after === undefined ? 0 : resolved.moments[resolved.moments.length - bounds.length - 1]!;
-    if (Number.isNaN(seconds[after])) return [untestedAnswer(motion.interval, null, nameMoment(staging, after))];
+    if (after < 0 || Number.isNaN(seconds[after])) return [untestedAnswer(motion.interval, null, nameMoment(staging, after))];
     const latest: readonly number[] = own.filter(({ to }) => to === resolved.from).map(({ from, most }) => seconds[from]! + most).filter((one) => !Number.isNaN(one));
     const start: number = Math.max(motion.interval.start, seconds[after]!);
     const end: number = Math.min(motion.interval.end, ...latest);
