@@ -1,4 +1,4 @@
-import type { IAutoMovieStagingReportRound } from "@automovie/interface";
+import type { IAutoMovieResolvedSpan, IAutoMovieStagingReportRound } from "@automovie/interface";
 import type { AutoMovieKinematicsBaseChecking } from "@automovie/kinematics";
 
 import type { IMovement } from "./IMovement";
@@ -17,6 +17,9 @@ export interface ICorrected {
 
   /** How often its spans have grown after they were chosen first. */
   readonly grown: number;
+
+  /** Those that came of it. A later round of the same step begins with them. */
+  readonly larger: readonly IAutoMovieResolvedSpan[];
 
   /** Work that stopped at its number of rounds. */
   readonly rounds: readonly IAutoMovieStagingReportRound[];

@@ -37,6 +37,14 @@ describe("Choosing the next solves of one step", (): void => {
     ]);
   });
 
+  test("one inside a span that an earlier round has found begins as that one", (): void => {
+    const larger: IAutoMovieResolvedSpan = { ...spanAt(0, 3), seconds: Float64Array.of(0, 2, 3) };
+    const plan = planSpans([], [spanAt(1, 2, 0)], checkedAt(1.4), false, IDS, [larger, spanAt(5, 6)]);
+    assert.deepEqual([plan.works?.length, plan.grown, plan.ended], [1, false, []]);
+    const { interval, seconds, violations } = plan.works![0]!.span;
+    assert.deepEqual([interval, Array.from(seconds), violations.length], [{ start: 0, end: 3 }, [0, 1, 2, 3], 0]);
+  });
+
   test("a miss at a solved second ends the work without a word about rounds", (): void => {
     const plan = planSpans([solvedOf(spanAt(0, 1))], [spanAt(0, 1, 0)], checkedAt(1), true, IDS);
     assert.deepEqual(plan, { works: null, grown: false, ended: [] });

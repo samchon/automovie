@@ -3,6 +3,7 @@ import type { AutoMovieKinematicsBaseChecking } from "@automovie/kinematics";
 
 import type { ISpanWork } from "./ISpanWork";
 import { SPAN_GROWTHS } from "./SPAN_GROWTHS";
+import { coversSpan } from "./coversSpan";
 import { halveSpan } from "./halveSpan";
 import { uniteSpans } from "./uniteSpans";
 
@@ -27,11 +28,13 @@ interface IPlan {
  * work.
  *
  * Only a span that makes an older one larger counts as growth. One that touches none begins
- * a work of its own.
+ * a work of its own. One that lies in a span which an earlier round has found begins as that
+ * one, so no growth is found twice.
  *
  * @param mayGrow Whether an older span may still grow. If not, what would make it larger is
  *   told and left out, and all else goes on.
  * @param ids The bodies of the staging by their numbers.
+ * @param known Larger spans that earlier rounds have found.
  */
 export function planSpans(
   works: readonly ISpanWork[],
@@ -39,6 +42,7 @@ export function planSpans(
   { violations }: AutoMovieKinematicsBaseChecking.IChecked,
   mayGrow: boolean,
   ids: readonly string[],
+  known: readonly IAutoMovieResolvedSpan[] = [],
 ): IPlan {
   const older: readonly IAutoMovieResolvedSpan[] = works.map(({ span }) => span);
   const found: Map<ISpanWork, Set<number>> = new Map();
@@ -46,12 +50,16 @@ export function planSpans(
   const ended: IAutoMovieStagingReportRound[] = [];
   let grown: boolean = false;
   for (const span of spans) {
-    const known: ISpanWork | undefined = works.find((work) => covers(work.span, span));
-    if (known !== undefined) {
-      found.set(known, new Set([...(found.get(known) ?? []), ...span.violations]));
+    const held: ISpanWork | undefined = works.find((work) => coversSpan(work.span, span));
+    if (held !== undefined) {
+      found.set(held, new Set([...(found.get(held) ?? []), ...span.violations]));
       continue;
     }
-    const widens: boolean = uniteSpans([span, ...older]).length <= older.length;
+    const own: readonly IAutoMovieResolvedSpan[] = [span, ...known.filter((one) => coversSpan(one, span))].map((one) => ({
+      ...one,
+      violations: new Int32Array(0),
+    }));
+    const widens: boolean = uniteSpans([...own, ...older]).length <= older.length;
     if (widens && !mayGrow) {
       ended.push({
         work: "refinement",
@@ -64,7 +72,7 @@ export function planSpans(
       continue;
     }
     grown ||= widens;
-    news.push({ ...span, violations: new Int32Array(0) });
+    news.push(...own);
   }
 
   const halvings: ReadonlyMap<IAutoMovieResolvedSpan, ReturnType<typeof halveSpan>> = new Map(
@@ -81,20 +89,4 @@ export function planSpans(
     return halving.work;
   });
   return { works: next.every((work) => works.includes(work)) ? null : next, grown, ended };
-}
-
-function covers(outer: IAutoMovieResolvedSpan, inner: IAutoMovieResolvedSpan): boolean {
-  return (
-    outer.interval.start <= inner.interval.start &&
-    inner.interval.end <= outer.interval.end &&
-    inner.statements.every((statement) => outer.statements.includes(statement)) &&
-    inner.unknowns.every((unknown) =>
-      outer.unknowns.some(
-        (other) =>
-          other.body === unknown.body &&
-          (other.root || !unknown.root) &&
-          unknown.coordinates.every((coordinate) => other.coordinates.includes(coordinate)),
-      ),
-    )
-  );
 }

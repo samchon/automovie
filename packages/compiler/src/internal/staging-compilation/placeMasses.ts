@@ -10,14 +10,12 @@ import type { AutoMovieKinematicsMassSupport, AutoMovieKinematicsPoseSolve } fro
 
 import type { IMovement } from "./IMovement";
 import type { ITimed } from "./ITimed";
+import { SUPPORT_RANK } from "./SUPPORT_RANK";
 import { findLed } from "./findLed";
 import { overlapInTime } from "./overlapInTime";
 import { readMass } from "./readMass";
 
 const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-
-/** Rank of what bears a body, as the ranks of a staging have it. */
-const SUPPORT: AutoMovieStagingRank = 300;
 
 /**
  * Tell a solve at one second where each common mass has to be.
@@ -38,7 +36,7 @@ export function placeMasses(
 ): IAutoMovieStagingResult<readonly AutoMovieKinematicsPoseSolve.IMassPlace[]> {
   const { passes, staging, schedule } = timed;
   const { gravity, tolerance } = staging.staging;
-  const weakest: AutoMovieStagingRank = 1 + Math.max(SUPPORT, ...staging.statements.map(({ rank }) => rank ?? 0));
+  const weakest: AutoMovieStagingRank = 1 + Math.max(SUPPORT_RANK, ...staging.statements.map(({ rank }) => rank ?? 0));
   const led: readonly IMovement.ILed[] = findLed(timed);
   const placed: AutoMovieKinematicsPoseSolve.IMassPlace[] = [];
   const now: readonly IAutoMovieResolvedMass[] = masses.filter(({ interval: { start, end } }) => start <= second && second <= end);
@@ -81,7 +79,7 @@ export function placeMasses(
     });
     if (!support.success) return support;
     if (support.value.edges.length > 0)
-      placed.push({ bodies, centre: [null, null, null], velocity: null, edges: support.value.edges, rank: SUPPORT });
+      placed.push({ bodies, centre: [null, null, null], velocity: null, edges: support.value.edges, rank: SUPPORT_RANK });
   }
   return { success: true, value: placed };
 }

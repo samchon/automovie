@@ -9,7 +9,6 @@ import type { IRetimed } from "./IRetimed";
 import type { IRetiming } from "./IRetiming";
 import type { ISolvedKnot } from "./ISolvedKnot";
 import type { ITimed } from "./ITimed";
-import { balanceStep } from "./balanceStep";
 import { boundApproaches } from "./boundApproaches";
 import { checkMovement } from "./checkMovement";
 import { collectHeld } from "./collectHeld";
@@ -19,6 +18,7 @@ import { leadTargets } from "./leadTargets";
 import { placeRests } from "./placeRests";
 import { playMovement } from "./playMovement";
 import { settleSeconds } from "./settleSeconds";
+import { settleStep } from "./settleStep";
 import { stretchTimes } from "./stretchTimes";
 import { tellUnplaced } from "./tellUnplaced";
 
@@ -75,7 +75,7 @@ export function playSteps(
     const settled: IAutoMovieStagingResult<IRetiming> = settleSeconds(timed, state, step, pieces, bounds.value, solve);
     if (!settled.success) return settled;
     if (settled.value.next !== null) return { success: true, value: settled.value.next };
-    const corrected: ReturnType<typeof balanceStep> = balanceStep(timed, led.value.movement, step, targets, (violations) =>
+    const corrected: ReturnType<typeof settleStep> = settleStep(timed, led.value.movement, step, targets, (violations) =>
       stretchTimes(timed, state, step, violations, solve),
     );
     if (!corrected.success) return corrected;

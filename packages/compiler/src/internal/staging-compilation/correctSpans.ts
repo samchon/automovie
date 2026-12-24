@@ -11,6 +11,7 @@ import type { IPosedTarget } from "./IPosedTarget";
 import type { ISpanWork } from "./ISpanWork";
 import type { ITimed } from "./ITimed";
 import { checkMovement } from "./checkMovement";
+import { coversSpan } from "./coversSpan";
 import { cutSpans } from "./cutSpans";
 import { planSpans } from "./planSpans";
 import { playMovement } from "./playMovement";
@@ -32,15 +33,17 @@ import { tellAt } from "./tellAt";
  * @param step Number of the step. What earlier ones have finished is read and not moved.
  * @param targets The poses through which the movement was led.
  * @param growths How often a span may still grow after it was chosen first.
+ * @param known Larger spans that earlier rounds of the step have found.
  */
 export function correctSpans(
   timed: ITimed,
   start: IMovement,
   step: number,
   targets: readonly IPosedTarget[],
-  growths: number,
+  { growths, known }: { readonly growths: number; readonly known: readonly IAutoMovieResolvedSpan[] },
 ): IAutoMovieStagingResult<ICorrected> {
   const ids: readonly string[] = timed.staging.bodies.map(({ id }) => id);
+  const larger: IAutoMovieResolvedSpan[] = [];
   let works: readonly ISpanWork[] = [];
   let movement: IMovement = start;
   let last: AutoMovieKinematicsBaseChecking.ILast | null = null;
@@ -50,13 +53,18 @@ export function correctSpans(
     last = looked.value;
     const { checked }: AutoMovieKinematicsBaseChecking.ILast = last;
     const spans: readonly IAutoMovieResolvedSpan[] = cutSpans(timed, step, checked);
-    const plan: ReturnType<typeof planSpans> = planSpans(works, spans, checked, grown < growths, ids);
+    const plan: ReturnType<typeof planSpans> = planSpans(works, spans, checked, grown < growths, ids, known);
     if (plan.works === null)
-      return { success: true, value: { movement, works, checked, grown, rounds: plan.ended } };
-    if (plan.grown) ++grown;
+      return { success: true, value: { movement, works, checked, grown, larger, rounds: plan.ended } };
+    if (plan.grown) {
+      ++grown;
+      larger.push(
+        ...plan.works.map(({ span }) => span).filter((span) => works.some((one) => one.span !== span && coversSpan(span, one.span))),
+      );
+    }
     const stop = (failed: Extract<IAutoMovieStagingResult<unknown>, { readonly success: false }>, { span }: ISpanWork): IAutoMovieStagingResult<ICorrected> => {
       failed.errors.forEach(tellAt(timed.passes, ["bodies", span.unknowns[0]!.body]));
-      return { success: true, value: { movement, works, checked, grown, rounds: plan.ended } };
+      return { success: true, value: { movement, works, checked, grown, larger, rounds: plan.ended } };
     };
 
     const next: ISpanWork[] = [...plan.works];
