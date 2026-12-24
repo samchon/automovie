@@ -39,7 +39,7 @@ export function supportAtRest(
   const { mass, centre } = state.value;
   if (mass <= 0) return { success: true, value: null };
   const bearing: ReturnType<typeof passes.readContacts> = passes.readContacts({
-    staging, schedule, pieces, bodies: Int32Array.from(own), phase, second,
+    staging, schedule, pieces, bodies: Int32Array.from(own), phase, second, slips: false,
   });
   // Between the group and what it carries nothing bears it.
   const borders = bearing.value.map(({ at }) => at).filter(({ relation }) => contacts.some(({ at }) => at.relation === relation));

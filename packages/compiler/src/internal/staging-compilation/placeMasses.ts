@@ -52,7 +52,7 @@ export function placeMasses(
     if ((isRootOpen || !isCarried) && !now.some((one) => one.interval.start > record.interval.start && one.bodies.some((body) => bodies.includes(body))))
       placed.push({ bodies, centre: [centre.x, centre.y, centre.z], velocity, edges: [], rank: weakest });
 
-    const contacts: ReturnType<typeof passes.readContacts> = passes.readContacts({ staging, schedule, pieces, bodies, phase, second });
+    const contacts: ReturnType<typeof passes.readContacts> = passes.readContacts({ staging, schedule, pieces, bodies, phase, second, slips: false });
     // What is wrong with a contact was told where the groups were found.
     const bearing: readonly IAutoMovieResolvedContact[] = contacts.value
       .map(({ at }) => at)
