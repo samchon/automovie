@@ -34,29 +34,31 @@ export function prepareSurfaceContainsPoint(
       const prior: IAutoMovieGroundQueryPoint =
         polygon[index === 0 ? polygon.length - 1 : index - 1]!;
       return {
-        closest: prepareClosestPointOnSegmentXZ(
-          current,
-          polygon[(index + 1) % polygon.length]!,
-        ),
+        closest: prepareClosestPointOnSegmentXZ(prior, current),
         current,
         prior,
+        minX: Math.min(prior.x, current.x),
+        maxX: Math.max(prior.x, current.x),
+        minZ: Math.min(prior.z, current.z),
+        maxZ: Math.max(prior.z, current.z),
       };
     },
   );
   const rim: number = placeWeldDistance(polygon);
   return (point: IAutoMovieGroundQueryPoint): boolean => {
+    const { x, z } = point;
     const near: number = Math.max(rim, placeWeldDistance([point]));
-    for (const { closest } of edges) {
+    for (const { closest, minX, maxX, minZ, maxZ } of edges) {
+      // Farther than the rim from its bounds is farther from the edge.
+      if (x < minX - near || x > maxX + near || z < minZ - near || z > maxZ + near) continue;
       const nearest: IAutoMovieVector3 = closest(point);
-      if (
-        Math.hypot(point.x - nearest.x, point.z - nearest.z) <= near
-      )
+      if (Math.hypot(x - nearest.x, z - nearest.z) <= near)
         return includeBoundary;
     }
     let inside: boolean = false;
     for (const { current, prior } of edges)
       if (
-        edgeCrossesRay(prior.x, prior.z, current.x, current.z, point.x, point.z)
+        edgeCrossesRay(prior.x, prior.z, current.x, current.z, x, z)
       )
         inside = !inside;
     return inside;
