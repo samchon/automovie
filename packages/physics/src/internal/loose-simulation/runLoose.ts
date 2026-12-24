@@ -7,6 +7,7 @@ import type { ILooseState } from "./ILooseState";
 import { checkBalance } from "./checkBalance";
 import { endBase } from "./endBase";
 import { fitReach } from "./fitReach";
+import { flyFrame } from "./flyFrame";
 import { isKnownSecond } from "./isKnownSecond";
 import { isQuiet } from "./isQuiet";
 import { joinGrowth } from "./joinGrowth";
@@ -33,6 +34,8 @@ import { watchRest } from "./watchRest";
  * What rests is not stepped on. It stands exactly until something that leads moves or
  * something that is known changes. It rests when it has stayed for a while and its forces
  * balance there, so what only begins to move is stepped on.
+ *
+ * Bodies that are alone in the air are not stepped either. They go by their flight until something is near.
  *
  * When the operations are used up, everything stands from there on.
  *
@@ -89,7 +92,8 @@ export function runLoose(
       }
       const own: Float64Array = state.lengths;
       const wide: Float64Array = fitReach(one, span, state, [from, to]);
-      const read: ILooseFrame | null = stepFrame(one, span, { ...state, lengths: wide }, from, to, false, budget);
+      const laid: ILooseState = { ...state, lengths: wide };
+      const read: ILooseFrame | null = (rests ? null : flyFrame(one, span, laid, from, to, budget)) ?? stepFrame(one, span, laid, from, to, false, budget);
       if (!read) {
         ended = true;
         one.report.tell("undecided", from, `at most ${one.props.most} operations`, `The operations were used up at second ${from}, and the next round alone lacks ${-budget.left}. Everything that is loose stands from there on.`, "Allow more of them, or ask for a shorter time.");

@@ -709,6 +709,53 @@ describe("Bodies that fall, lie, tip, strike and hang on loose joints", (): void
     near(last(rest)[1], last(found)[1], 1e-6, "height of the request that goes on");
   });
 
+  test("a body that turns fast in the air keeps its momentum and turns as long as it should", (): void => {
+    const [spin, second]: [number, number] = [20, 1];
+    // About a principal axis it turns evenly: after whole turns it is as it was.
+    const even = simulate({ bodies: [crate(0, 2, [0.1, 0.2, 0.3])], start: [at(0, [0, 100, 0], 0, [3, 0, 0, 0, 0, 360 * spin])], interval: { start: 0, end: second } });
+    const [x, y] = last(even);
+    near(x, 3 * second, 1e-3, "way");
+    near(y, 100 - (G * second * second) / 2, 1e-3, "fall");
+    // Both signs of a quaternion are one attitude.
+    near((2 * Math.asin(Math.abs(last(even)[5])) * 180) / Math.PI, 0, 0.1, "degrees beside whole turns");
+    // About no principal axis it tumbles, and momentum and energy stay.
+    const half: readonly [number, number, number] = [0.05, 0.1, 0.3];
+    const moments: readonly number[] = momentsOf(1, half);
+    const tumbling = simulate({ bodies: [crate(0, 1, half)], gravity: zero, start: [at(0, [0, 0, 0], 0, [0, 0, 0, 500, 2000, 300])], interval: { start: 0, end: second } });
+    const { places: [, , , a, b, c, d], speeds } = tumbling.end[0];
+    const [p, q, r]: readonly number[] = [3, 4, 5].map((k) => (speeds[k] * Math.PI) / 180);
+    /** A vector in the axes of the body, and back. */
+    const turn = ([u, v, w]: readonly number[], side: 1 | -1): number[] => {
+      const [i, j, k]: readonly number[] = [side * a, side * b, side * c];
+      const [e, f, g]: readonly number[] = [2 * (j * w - k * v), 2 * (k * u - i * w), 2 * (i * v - j * u)];
+      return [u + d * e + j * g - k * f, v + d * f + k * e - i * g, w + d * g + i * f - j * e];
+    };
+    const inside: readonly number[] = turn([p, q, r], -1);
+    const momentum: readonly number[] = turn(inside.map((value, k) => value * moments[k]), 1);
+    const first: readonly number[] = [500, 2000, 300].map((value, k) => ((value * Math.PI) / 180) * moments[k]);
+    const size: number = Math.hypot(...first);
+    for (const [k, value] of momentum.entries()) near(value, first[k], 0.005 * size, `momentum about axis ${k}`);
+    const energyOf = (own: readonly number[]): number => own.reduce((sum, value, k) => sum + (value * value) / moments[k], 0);
+    near(energyOf(inside.map((value, k) => value * moments[k])), energyOf(first), 0.005 * energyOf(first), "energy");
+  });
+
+  test("a body falls on a plate by its flight and by steps from where the plate is near", (): void => {
+    const half: number = 0.1;
+    const [high, second]: [number, number] = [3, 1.2];
+    const props = { bodies: [crate(0, 2, [half, half, half])], led: [plate()], start: [at(0, [0, high + half, 0])] };
+    const whole = simulate({ ...props, interval: { start: 0, end: second } });
+    const [impact] = whole.events;
+    assert.equal(impact.kind, "impact");
+    near(impact.second, Math.sqrt((2 * high) / G), 0.002, "second of the touch");
+    near(last(whole)[1], half, 0.001, "it lies on the plate");
+    // A request that is cut in the air, off the frames, goes on to the same place.
+    const first = simulate({ ...props, interval: { start: 0, end: 0.31 } });
+    near(first.end[0].places[1], high + half - (G * 0.31 * 0.31) / 2, 1e-4, "place at the cut");
+    const rest = simulate({ ...props, start: first.end, interval: { start: 0.31, end: second } });
+    near(rest.events[0].second, impact.second, 0.002, "the same touch");
+    near(last(rest)[1], last(whole)[1], 0.001, "the same place");
+  });
+
   /** A tie between the origins of two bodies. */
   function between(more: Partial<AutoMoviePhysicsInfluencePreparing.ILaw.ITie> = {}): AutoMoviePhysicsInfluencePreparing.ILaw {
     return {

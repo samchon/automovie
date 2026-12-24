@@ -15,7 +15,7 @@ export interface ILooseFrame {
   /** Last second. */
   readonly end: number;
 
-  /** Equal parts into which it was divided. An impact divides a part once more. */
+  /** Equal parts into which it was divided. An impact divides a part once more. Those of a flight need not be equal. */
   readonly count: number;
 
   /**
