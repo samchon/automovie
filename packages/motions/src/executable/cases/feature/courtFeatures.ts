@@ -39,7 +39,10 @@ export function courtFeatures(): readonly IMotionFeatureCase[] {
     contest(),
     boxOut(),
     ready(),
-    rim(),
+    rim("court-rim-hand", { left: { count: 2, meets: 0.375 }, right: { count: 1, meets: 0.25 } }),
+    rim("court-rim-pair", { left: { count: 2, meets: 0.375 }, right: { count: 2, meets: 0.125 } }),
+    // Wide apart, near the two sides of the ring.
+    rim("court-rim-own", { left: { count: 2, share: 0.45, meets: 0.45 }, right: { count: 2, share: 0.05, meets: 0.05 } }),
     guard(),
   ];
 }
@@ -169,17 +172,20 @@ function boxOut(): IMotionFeatureCase {
   };
 }
 
-/** The right palm on the front of a low rim and the left palm on its own side of it. */
-function rim(): IMotionFeatureCase {
+/** Palms on a low rim: each where it belongs alone or in a pair, or where the author puts it. */
+function rim(name: string, hands: Record<AutoMovieHumanSide, { count: 1 | 2; share?: number; meets: number }>): IMotionFeatureCase {
   const radius = 0.225;
   const centre: IAutoMovieVector3 = { x: 0, y: 1.5, z: 0.55 };
-  const slant = radius * Math.SQRT1_2;
+  // The hoop is turned to the player, so its front looks toward them and its +X to their right.
+  const edge = (turns: number): IAutoMovieVector3 => ({
+    x: centre.x - radius * Math.cos(2 * Math.PI * turns), y: centre.y, z: centre.z - radius * Math.sin(2 * Math.PI * turns),
+  });
   const on = (side: AutoMovieHumanSide, point: IAutoMovieVector3): IMotionFeaturePromise => ({
     type: "meet", a: PALMS[side], b: { type: "world", point }, within: 0.02,
     during: { type: "between", from: "ready", to: "relax" },
   });
   return {
-    name: "court-rim-hand",
+    name,
     location: here(),
     performers: [PERFORMER],
     props: [rigidCaptureProp(
@@ -196,14 +202,14 @@ function rim(): IMotionFeatureCase {
     composition: plays("rim", AutoMovieMotionHumanCourt.boxOut({
       hold: 0.5,
       hands: {
-        left: AutoMovieMotionHumanCourt.rimHand("hoop", radius, "left", 2),
-        right: AutoMovieMotionHumanCourt.rimHand("hoop", radius, "right", 1),
+        left: AutoMovieMotionHumanCourt.rimHand("hoop", radius, "left", hands.left.count, hands.left.share),
+        right: AutoMovieMotionHumanCourt.rimHand("hoop", radius, "right", hands.right.count, hands.right.share),
       },
     })),
     promises: [
       { type: "order", instants: ["ready", "relax"] },
-      on("right", { ...centre, z: centre.z - radius }),
-      on("left", { x: slant, y: centre.y, z: centre.z - slant }),
+      on("right", edge(hands.right.meets)),
+      on("left", edge(hands.left.meets)),
       ...planted("ready", "relax"),
     ],
   };

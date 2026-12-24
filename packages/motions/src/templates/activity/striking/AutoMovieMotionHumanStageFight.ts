@@ -133,10 +133,21 @@ export namespace AutoMovieMotionHumanStageFight {
     return { ...Touch.touch({ ...props, hands: other ? [palm, other] : [palm] }), name: "shove" };
   }
 
-  /** Keep the half-hand separation specified by the staged jaw pass. */
-  export function stageSlap(props: IContact): IAutoMovieMotionHumanPlay {
+  /** A slap that passes its mark without touching it. */
+  export interface IStageSlap extends IContact {
+    /**
+     * How far off the mark the palm passes, in lengths of the performer's own hand; half of
+     * one, the author's choice, when absent.
+     *
+     * @exclusiveMinimum 0
+     */
+    miss?: number;
+  }
+
+  /** Pass the open palm before the partner's live mark at a stated distance and take it back. */
+  export function stageSlap(props: IStageSlap): IAutoMovieMotionHumanPlay {
     const target: IAutoMovieMotionFrameTarget = {
-      type: "proportional", of: props.target, y: { shares: { hand: 1 / 2 } },
+      type: "proportional", of: props.target, y: { shares: { hand: props.miss ?? 0.5 } },
     };
     return {
       name: "stageSlap",

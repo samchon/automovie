@@ -236,6 +236,17 @@ function hit(props: {
       }),
     promises: [
       {
+        type: "order",
+        instants: ["ready", "impact", "through"].map((event): IMotionFeatureCase.IEvent => ({
+          type: "event", subject: "a", event, action: "implementHit",
+        })),
+      },
+      // The other hand is on its own place of the grip as the club meets the ball.
+      {
+        type: "meet", a: { type: "socket", subject: "a", socket: "gripLeft" },
+        b: { type: "site", prop: props.club.prop, site: SUPPORT.site }, during: { type: "at", instants: [impact] },
+      },
+      {
         type: "travel",
         point: { type: "site", prop: props.ball.prop, site: "grip" },
         from: { type: "film", bound: "start" },

@@ -19,6 +19,9 @@ interface IHighJumpStage {
   arch?: AutoMovieMotionHumanSport.IFosburyFlop["arch"];
 }
 
+/** Metres of the bar over the ground. */
+const BAR = 1.4;
+
 /** A high jumper flies off the run-up, lands and sinks the mat. */
 export function sportFieldFeatures(stage: IHighJumpStage = {}): readonly IMotionFeatureCase[] {
   return [highJump(stage)];
@@ -52,7 +55,7 @@ function highJump(stage: IHighJumpStage): IMotionFeatureCase {
         AutoMovieMotionHumanObject.prop({
           id: "bar",
           location: here(),
-          subject: AutoMovieArchetypeHighJump.create({ ...bar, kind: "highJump", id: "bar", height: 1.4 }, barSeed),
+          subject: AutoMovieArchetypeHighJump.create({ ...bar, kind: "highJump", id: "bar", height: BAR }, barSeed),
           frame: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90) },
           fixed: true,
         }),
@@ -109,6 +112,16 @@ function highJump(stage: IHighJumpStage): IMotionFeatureCase {
         to: at("touchdown"),
         measure: "floor",
         minimum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
+      },
+      // The hips go over the bar with the back to it, and the back comes down first.
+      {
+        type: "past", point: { type: "joint", subject: "a", bone: "hips" },
+        of: { type: "world", point: { x: 0, y: BAR, z: 0 } }, along: { x: 0, y: 1, z: 0 }, minimum: 0,
+        during: { type: "at", instants: [{ type: "share", from: at("flight"), to: at("touchdown"), share: 0.5 }] },
+      },
+      {
+        type: "faces", point: { type: "region", subject: "a", region: "sternum" }, toward: { x: 0, y: 1, z: 0 }, maximum: 60,
+        during: { type: "at", instants: [at("touchdown")] },
       },
       {
         type: "travel",

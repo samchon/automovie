@@ -264,6 +264,16 @@ function slidingTackle(): IMotionFeatureCase {
         measure: "height",
         maximum: -0.3,
       },
+      // The feet go first, the head last, and the right hip is the lower one.
+      ...(["left", "right"] as const).map((side): IMotionFeaturePromise => ({
+        type: "past", point: { type: "joint", bone: `${side}Foot` }, of: hips, along: AHEAD, per: { measures: ["shank"] }, minimum: 0.5,
+        during: { type: "at", instants: [at("touchdown")] },
+      })),
+      {
+        type: "past", point: { type: "joint", bone: "head" }, of: hips, along: AHEAD, maximum: 0,
+        during: { type: "at", instants: [at("touchdown")] },
+      },
+      lower("right", "UpperLeg", at("touchdown")),
       {
         type: "travel",
         point: hips,
@@ -495,6 +505,18 @@ function dive(side: AutoMovieHumanSide): IMotionFeatureCase {
         measure: "floor",
         minimum: 0.3,
       },
+      // The keeper lies on the side of the dive.
+      lower(side, "UpperArm", at("touchdown")),
+      lower(side, "UpperLeg", at("touchdown")),
     ],
+  };
+}
+
+/** One of a pair of joints is the lower one. */
+function lower(side: AutoMovieHumanSide, joint: "UpperArm" | "UpperLeg", instant: IMotionFeatureCase.IEvent): IMotionFeaturePromise {
+  const other = side === "left" ? "right" : "left";
+  return {
+    type: "past", point: { type: "joint", bone: `${side}${joint}` }, of: { type: "joint", bone: `${other}${joint}` },
+    along: UP, maximum: 0, during: { type: "at", instants: [instant] },
   };
 }

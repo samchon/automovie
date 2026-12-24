@@ -11,11 +11,10 @@ import type { IAutoMovieMotionManner } from "../../../profile/IAutoMovieMotionMa
  * the line and the rear block 0.45 of it behind the front, and the front knee
  * stands at 90 degrees (their 90, SD 8; Harland and Steele 1997's "about 90").
  * The hands lie on the line a shoulder width apart. The rear knee stands within
- * 117 +/- 11 and the front hip within 43 +/- 6 degrees, and the centre of mass
- * lies behind the line as measured for the performer's sex (22.9 cm for men,
- * Slawinski et al. 2010; 16.2 cm for women, Ciacci et al. 2017); a body without
- * a sex leaves it free. The arms' extension, the hips' height and the trunk's
- * inclination follow from these.
+ * 117 +/- 11 and the front hip within 43 +/- 6 degrees. The arms' extension, the
+ * hips' height and the trunk's inclination follow from these. The centre of mass
+ * lies behind the line: 22.9 cm in the men of Slawinski et al. (2010) and 16.2 cm
+ * in the women of Ciacci et al. (2017).
  *
  * The crouch takes the runner's own seconds, drawn at their timing skill (about
  * 1.8 s for a novice and 1.3 s for an elite, provisional): the front foot

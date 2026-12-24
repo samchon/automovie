@@ -79,6 +79,14 @@ export function teamBallFeatures(): readonly IMotionFeatureCase[] {
         along: AHEAD, as: "angle", minimum: 28, maximum: 32,
       },
     ]),
+    // A lob over a near opponent leaves at half a right angle.
+    phrase("throwIn-lob", { kind: "throwIn", prop: "ball", at: MATE, elevation: 45 }, [
+      ...throwIn(), gone("right"),
+      {
+        type: "travel", point: BALL, from: at("release"), to: { type: "after", of: at("release"), seconds: 0.05 },
+        along: AHEAD, as: "angle", minimum: 43, maximum: 47,
+      },
+    ]),
     phrase("bouncePass", { kind: "bouncePass", prop: "ball", at: BOUNCE, flightDuration: FLIGHT.bouncePass }, [
       { type: "travel", point: BALL, from: at("strokeStart"), to: at("release"), along: AHEAD, minimum: 0.1 },
       ...thrown("bouncePass", { ...BOUNCE, y: BOUNCE.y + THROW_CASE_SPHERE.radius }),

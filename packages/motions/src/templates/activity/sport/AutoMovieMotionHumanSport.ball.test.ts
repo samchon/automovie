@@ -36,6 +36,24 @@ test("a left kick aims the instep one radius behind the ball and retains the lau
     type: "velocity", frame: target.of, velocity: { x: 0, y: 3, z: 20 },
   });
   assert.deepEqual(action.binding?.timing?.phases.map((p) => p.length), [0.35, 0.1, 0.15, 0.45]);
+  // The leg is drawn behind its own hip and over the floor before it swings.
+  const back = hit.props.windup?.target;
+  assert.ok(back?.type === "proportional" && back.of.type === "proportional");
+  assert.deepEqual(back.of.z?.from, { type: "link", link: "leftUpperLeg" });
+  assert.ok((back.z?.shares?.thigh ?? 0) < 0 && (back.z?.shares?.shank ?? 0) < 0);
+  assert.ok((back.y?.shares?.thigh ?? -1) > -1 && (back.y?.shares?.shank ?? -1) > 0);
+});
+
+test("a kick with a swing of its own winds up where the author says and takes his seconds", () => {
+  const action = Sport.kickBall({
+    foot: "right", contactSpeed: 5, follow: 0.1, ball: "match", backswing: 0.2, followThrough: 0.2, recovery: 0.4,
+    swing: { ...Sport.INSTEP_KICK, seconds: 0.3, back: { ahead: { shank: -0.8 }, up: { thigh: -1, shank: -0.6 } } },
+  });
+  const hit = action.binding?.groups?.hit?.[0];
+  assert.ok(hit?.type === "strike" && hit.props.windup?.target?.type === "proportional");
+  assert.deepEqual(hit.props.windup.target.z, { shares: { shank: -0.8 } });
+  assert.deepEqual(hit.props.windup.target.y, { shares: { thigh: -1, shank: -0.6 } });
+  assert.equal(action.binding?.timing?.phases[1]?.length, 0.3);
 });
 
 test("a contact-only header schedules the forehead without assigning outgoing velocity", () => {

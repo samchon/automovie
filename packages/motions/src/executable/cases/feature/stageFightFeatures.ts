@@ -16,6 +16,7 @@ import { captureBody } from "../captureBody";
 import { requireValue } from "../requireValue";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
+import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
 type Contact = Omit<AutoMovieMotionHumanStageFight.IContact, "hand" | "target">;
 type Feint = Omit<AutoMovieMotionHumanStageFight.IFeint, "at">;
@@ -76,6 +77,14 @@ export function stageFightFeatures(stage: IFightStage = {}): readonly IMotionFea
       })),
       hand: "indexTipRight",
       region: "sternum",
+      // The finger comes off the chest and back to it, once for each poke but the last.
+      also: [{
+        type: "swings", point: { type: "region", subject: "a", region: "indexTipRight" }, along: { x: 0, y: 0, z: -1 }, count: 1, least: 0.04,
+        during: {
+          type: "between", from: { type: "event", subject: "a", event: "ready", action: "poke" },
+          to: { type: "event", subject: "a", event: "relax", action: "poke" },
+        },
+      }],
     }),
     blow("shove", {
       blow: row(() => AutoMovieMotionHumanStageFight.shove({
@@ -88,6 +97,24 @@ export function stageFightFeatures(stage: IFightStage = {}): readonly IMotionFea
       })),
       hand: "palmRight",
       region: "sternum",
+    }),
+    // Both palms on the two sides of the chest.
+    blow("shove-both", {
+      blow: row(() => AutoMovieMotionHumanStageFight.shove({
+        ...(stage.shove ?? DEFAULT_SHOVE).timing,
+        hand: "right",
+        target: { type: "site", entity: "b", site: "shoulderLeft" }, other: { type: "site", entity: "b", site: "shoulderRight" },
+      })),
+      react: row(() => AutoMovieMotionHumanReaction.leanBack({
+        ...(stage.shove ?? DEFAULT_SHOVE).reaction,
+        target: { kind: "person", subject: "a", region: "palmRight" },
+      })),
+      hand: "palmRight",
+      region: "shoulderLeft",
+      also: [{
+        type: "meet", a: { type: "region", subject: "a", region: "palmLeft" }, b: { type: "region", subject: "b", region: "shoulderRight" },
+        during: { type: "at", instants: [{ type: "event", subject: "a", event: "ready", action: "shove-both" }] },
+      }],
     }),
     // The staged versions stay clear of the partner: the stage slap passes the
     // jaw half the striker's hand length off it, and the palm strike and the
@@ -103,7 +130,20 @@ export function stageFightFeatures(stage: IFightStage = {}): readonly IMotionFea
       distance: SLAP,
       from: "ready",
       to: "strokeEnd",
-      halfHand: true,
+      miss: 0.5,
+    }),
+    // For a camera at the side, a whole hand off it.
+    clear("stage-slap-wide", {
+      blow: row(() => AutoMovieMotionHumanStageFight.stageSlap({
+        ...(stage.stageSlap ?? DEFAULT_CONTACT), miss: 1,
+        hand: "right", target: { type: "site", entity: "b", site: "jawLeft" },
+      })),
+      hand: "palmRight",
+      region: "jawLeft",
+      distance: SLAP,
+      from: "ready",
+      to: "strokeEnd",
+      miss: 1,
     }),
     clear("stage-palm-strike", {
       blow: row(() => AutoMovieMotionHumanStageFight.stagePalmStrike({
@@ -115,6 +155,7 @@ export function stageFightFeatures(stage: IFightStage = {}): readonly IMotionFea
       distance: STRIKE,
       from: "launch",
       to: "recovered",
+      nearer: 0.15,
     }),
     clear("stage-headbutt", {
       blow: row(() => AutoMovieMotionHumanStageFight.stageHeadbutt({
@@ -126,6 +167,7 @@ export function stageFightFeatures(stage: IFightStage = {}): readonly IMotionFea
       distance: SLAP,
       from: "launch",
       to: "recovered",
+      nearer: 0.05,
     }),
   ];
 }
@@ -135,7 +177,8 @@ export function stageFightFeatures(stage: IFightStage = {}): readonly IMotionFea
  * striking skin stays more than the site tolerance from the partner's region.
  * A blow that passes the region a stated distance off it stays at least that
  * far, less the site tolerance, and passes within the site tolerance of it at
- * its first event, where a landing blow would touch.
+ * its first event, where a landing blow would touch. A feint comes nearer by some
+ * metres until it is shown.
  */
 function clear(
   name: string,
@@ -146,7 +189,10 @@ function clear(
     distance: number;
     from: string;
     to: string;
-    halfHand?: true;
+    /** The distance off the region, in lengths of the hand. */
+    miss?: number;
+    /** Metres the blow comes nearer until it is shown. */
+    nearer?: number;
   },
 ): IMotionFeatureCase {
   const event = (event: string): IMotionFeatureCase.IEvent => ({
@@ -156,12 +202,12 @@ function clear(
     action: name,
   });
   let pass: number | undefined;
-  function halfHand(): number {
+  function off(hands: number): number {
     if (pass !== undefined) return pass;
     const compiler = new AutoMovieCompiler();
     try {
       const body = captureBody("m-average", here());
-      pass = requireValue(compiler.model.product(body, { type: "bodyMeasure", name: "hand" })) / 2;
+      pass = hands * requireValue(compiler.model.product(body, { type: "bodyMeasure", name: "hand" }));
       return pass;
     } finally {
       compiler.close();
@@ -193,12 +239,15 @@ function clear(
         b,
         during: { type: "between", from: event(staged.from), to: event(staged.to) },
         get minimum() {
-          return staged.halfHand
-            ? halfHand() - AutoMovieGeometryFilmToleranceOperations.FILM_SITE
+          return staged.miss !== undefined
+            ? off(staged.miss) - AutoMovieGeometryFilmToleranceOperations.FILM_SITE
             : AutoMovieGeometryFilmToleranceOperations.FILM_SITE;
         },
       },
-      ...(!staged.halfHand
+      ...(staged.nearer === undefined ? [] : [{
+        type: "travel", point: a, from: event("launch"), to: event("shown"), along: { x: 0, y: 0, z: 1 }, minimum: staged.nearer,
+      } as const]),
+      ...(staged.miss === undefined
         ? []
         : [
             {
@@ -206,7 +255,7 @@ function clear(
               a,
               b,
               during: { type: "at", instants: [event(staged.from)] },
-              get maximum() { return halfHand() + AutoMovieGeometryFilmToleranceOperations.FILM_SITE; },
+              get maximum() { return off(staged.miss ?? 0) + AutoMovieGeometryFilmToleranceOperations.FILM_SITE; },
             } as const,
           ]),
     ],
@@ -225,6 +274,8 @@ function blow(
     react: Row;
     hand: AutoMovieHumanoidRegion;
     region: AutoMovieHumanoidRegion;
+    /** What else this blow shows. */
+    also?: readonly IMotionFeaturePromise[];
   },
 ): IMotionFeatureCase {
   return {
@@ -257,6 +308,7 @@ function blow(
           instants: [{ type: "event", subject: "a", event: "ready", action: name }],
         },
       },
+      ...(staged.also ?? []),
     ],
   };
 }

@@ -30,13 +30,13 @@ It returns one live hand goal on a `ring` target about the hoop's `rimOpening` s
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Hoop, radius, side and the number of hands are given. The place on the ring is one of three constant shares, the front for a lone hand and an eighth to either side for two, and the compiler turns the share into a point.
+Hoop, radius, side and the number of hands are given. The place on the ring is the author's, or that of `RIM_PLACES`: the front for a lone hand and an eighth to either side for two. The compiler turns the share into a point.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`court-rim-hand` lays the right palm on the front of a low rim and the left palm an eighth of the ring to its own side, and asks for both palms within two centimetres of those points while the player holds. The right hand of a pair and a rim that moves are not asked. Repair: add a rim that swings under two hands.
+`court-rim-hand` lays the right palm on the front of a low rim and the left palm an eighth of the ring to its own side, `court-rim-pair` both an eighth to their sides and `court-rim-own` both near the ends of the ring's width. They ask for both palms within two centimetres of those points while the player holds. A rim that moves is not asked. Repair: add a rim that swings under two hands.
 
 Unproven: the cases are written, not run. Repair: run them when the engine is finished.
 

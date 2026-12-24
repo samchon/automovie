@@ -96,6 +96,16 @@ test("the catcher presents the glove opposite the throwing hand and keeps a requ
   assert.equal(glove.props.back, undefined);
 });
 
+test("a fielder squats as low as the author says", () => {
+  const play = Sport.baseball({
+    kind: "groundBall", throwing: "right", set: 0.6, hold: 0.5, diameter: 0.074, crouch: { knee: 80, pitch: 50 },
+  });
+  const crouch = play.binding?.groups?.field?.[0];
+  assert.ok(crouch?.type === "trunkCrouch");
+  assert.deepEqual(crouch.props.depth, { type: "knee", degrees: 80, heels: "flat" });
+  assert.equal(crouch.props.pitch, 50);
+});
+
 test("a throw-in without a flight time uses the recorded release angle and two planted feet", () => {
   const beat = { seconds: 0.25, posture: { pitch: 0, roll: 0, yaw: 0, lift: 0, joints: {} } };
   const play = Sport.ballSport({
@@ -109,6 +119,13 @@ test("a throw-in without a flight time uses the recorded release angle and two p
   assert.ok(launch?.type === "custodyLaunch" && launch.props.aim.type === "angle");
   assert.equal(launch.props.aim.elevation, 30);
   assert.deepEqual(launch.props.sides, ["left", "right"]);
+});
+
+test("a throw-in leaves at the elevation the author states", () => {
+  const play = Sport.ballSport({ kind: "throwIn", prop: "ball", at: { x: 0, y: 1, z: 4 }, elevation: 50 });
+  const launch = play.binding?.groups?.arms?.find(({ type }) => type === "custodyLaunch");
+  assert.ok(launch?.type === "custodyLaunch" && launch.props.aim.type === "angle");
+  assert.equal(launch.props.aim.elevation, 50);
 });
 
 test("a mimed racket stroke keeps fist handShape directly on multi-stage reachArm", () => {

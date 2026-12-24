@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeRacket } from "@automovie/archetypes";
+import { AutoMovieArchetypeBaseballBat, AutoMovieArchetypeRacket } from "@automovie/archetypes";
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
@@ -24,7 +24,7 @@ import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
  * act names, and then goes the way the act sent it.
  */
 export function struckBallFeatures(): readonly IMotionFeatureCase[] {
-  return [header(), forehand(), kick(), chestTrap(), thighTrap()];
+  return [header(), forehand(), kick(), chestTrap(), thighTrap(), baseballHit()];
 }
 
 /** A football before the brow is headed eight metres a second straight ahead. */
@@ -96,6 +96,70 @@ function forehand(): IMotionFeatureCase {
   };
 }
 
+/** A baseball at the waist before a right-handed batter is driven out to the pitcher at the left. */
+function baseballHit(): IMotionFeatureCase {
+  const ball = resting("baseball");
+  const pace = 14;
+  const sweet: IMotionFeaturePoint = { type: "site", prop: "bat", site: "strike" };
+  const impact = at("implementHit", "impact");
+  const bat = socialActCase.inHand("bat", AutoMovieArchetypeBaseballBat.create({
+    location: here(), id: "bat", model: "s154", diameter: 0.064, handleDiameter: 0.025,
+  }, 1), "right", "primaryGrip");
+  return {
+    name: "sport-baseball-hit",
+    location: here(),
+    performers: [{ subject: "a", body: "m-average" }],
+    fitted(body) {
+      // Half the arm to the hands and the length of the bat from them to its sweet spot.
+      const { props, solids } = ball.at({ x: 0, y: body.waistHeight, z: 0.5 * (body.upperArm + body.forearm) + 0.6 });
+      return { props: [...props, bat], solids };
+    },
+    composition: AutoMovieMotionHumanChain.subject("a").play({
+      id: "implementHit", location: here(),
+      ...AutoMovieMotionHumanSport.implementHit({
+        kind: "baseballHit", tool: "bat", ball: "ball", hand: "right",
+        support: { site: "supportGrip", freedom: { type: "cylinder", axis: { x: 1, y: 0, z: 0 } } },
+        // The barrel points away from the batter and its face at the pitcher.
+        target: {
+          type: "proportional", of: { type: "centre", entity: "ball" }, axes: "world", x: { radii: { ball: -1 } },
+          facing: { y: { x: 1, y: 0, z: 0 }, z: { x: 0, y: 0, z: -1 } },
+        },
+        // It waits above and behind the right shoulder.
+        windup: {
+          target: {
+            type: "proportional", of: { type: "link", link: "rightUpperArm" }, axes: "heading",
+            x: { shares: { forearm: -0.6 } }, y: { shares: { forearm: 1.8 } }, z: { shares: { forearm: 0.4 } },
+          },
+        },
+        turn: { backswing: -40, finish: 50, finishAfter: 0.3 },
+        ready: 0.6, swing: 0.24, followSeconds: 0.1, recovery: 0.6, speed: 15, follow: 0.3,
+        velocity: { x: pace, y: 0, z: 0 },
+      }),
+    }),
+    get promises(): IMotionFeatureCase["promises"] {
+      return [
+        { type: "order", instants: ["ready", "impact", "through", "finish"].map((event) => at("implementHit", event)) },
+        still(impact),
+        touched(sweet, ball.radius(), impact),
+        {
+          type: "past", point: sweet, of: { type: "joint", bone: "rightUpperArm" }, along: { x: 0, y: 1, z: 0 }, minimum: 0,
+          during: { type: "at", instants: [at("implementHit", "ready")] },
+        },
+        {
+          // Both hands swing it.
+          type: "meet", a: { type: "socket", socket: "gripLeft" }, b: { type: "site", prop: "bat", site: "supportGrip" },
+          during: { type: "at", instants: [impact] },
+        },
+        {
+          type: "travel", point: BALL, from: impact, to: { type: "after", of: impact, seconds: SEEN },
+          along: { x: 1, y: 0, z: 0 }, minimum: pace * SEEN - AIM, maximum: pace * SEEN + AIM,
+        },
+        { type: "end", base: "standing" },
+      ];
+    },
+  };
+}
+
 /** A football lying a foot's length before the right foot is kicked off the instep. */
 function kick(): IMotionFeatureCase {
   const ball = resting("football");
@@ -110,8 +174,10 @@ function kick(): IMotionFeatureCase {
     composition: AutoMovieMotionHumanChain.subject("a").play({
       id: "kickBall", location: here(),
       ...AutoMovieMotionHumanSport.kickBall({
-        ball: "ball", foot: "right", backswing: 0.2, followThrough: 0.2, recovery: 0.4,
+        ball: "ball", foot: "right", backswing: 0.35, followThrough: 0.2, recovery: 0.4,
         contactSpeed: 8, follow: 0.2, speed,
+        // From rest to eight metres a second over a leg's length.
+        swing: { ...AutoMovieMotionHumanSport.INSTEP_KICK, seconds: 0.25 },
       }),
     }),
     get promises(): IMotionFeatureCase["promises"] {
@@ -121,6 +187,12 @@ function kick(): IMotionFeatureCase {
         // The joint of the toes is the middle of the instep.
         touched({ type: "joint", bone: toes }, ball.radius(), stroke),
         { type: "height", bones: ["rightFoot", toes], minimum: -0.01, during: FILM },
+        {
+          // The leg is drawn back before it swings.
+          type: "past", point: { type: "joint", bone: toes }, of: { type: "joint", bone: "rightUpperLeg" }, along: AHEAD,
+          per: { measures: ["shank"] }, maximum: -1, during: { type: "at", instants: [at("kickBall", "strokeStart")] },
+        },
+        ...planted(["soleLeft"]),
         fastest({ type: "joint", bone: toes }, "kickBall"),
         {
           // The grass may slow it, never turn it or push it.
@@ -234,7 +306,7 @@ function before(body: IAutoMovieBodyMeasure, off: number): IAutoMovieVector3 {
 }
 
 /** One ball of its kind, made when it is first read, which can hang anywhere. */
-function resting(kind: "football" | "tennis") {
+function resting(kind: "baseball" | "football" | "tennis") {
   const made = (centre: IAutoMovieVector3): ballStrikeCaseBall.IProp => requireValue(ballStrikeCaseBall(
     () => centre, kind, { location: here(), grip: kind === "football" ? "two-hand" : "power", seed: 1 },
   ));

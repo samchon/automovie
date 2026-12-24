@@ -34,3 +34,9 @@ test("court rimHand places the hand on the hoop's rim opening, paired palms 45 d
   assert.equal(left.target.share - single.target.share, 1 / 8);
   assert.equal(single.target.share - right.target.share, 1 / 8);
 });
+
+test("court rimHand takes another place on the ring from the author", (): void => {
+  const goal = AutoMovieMotionHumanCourt.rimHand("hoop", 0.23, "left", 1, 0.5);
+  assert.ok(goal.target.type === "ring");
+  assert.equal(goal.target.share, 0.5);
+});

@@ -93,17 +93,23 @@ export namespace AutoMovieMotionHumanCourt {
   }
 
   /**
+   * Places on a rim, in turns from the hoop's +X by the front edge, its +Z: the front for a
+   * lone hand, and 45 degrees to either side of it for a pair. The author's choice.
+   */
+  export const RIM_PLACES = { alone: 0.25, left: 0.375, right: 0.125 } as const;
+
+  /**
    * Target the front rim arc with a hand during a dunk.
    *
-   * The opening's +Z points toward the court. A lone palm meets the front
-   * edge. Paired palms meet the edges 45 degrees either side, as on the
-   * stock hoop. The performer's left faces the hoop's negative X. The goal
-   * follows a moving rim.
+   * The opening's +Z points toward the court. The performer's left faces the hoop's
+   * negative X. The goal follows a moving rim.
    *
    * @param hoop The hoop's subject with a `rimOpening` site.
    * @param radius The radius in metres of the circle the hand targets.
    * @param side The hand to place.
    * @param hands The number of hands meeting the rim.
+   * @param share Another place on the ring, in turns from the hoop's +X by its +Z.
+   *   {@link RIM_PLACES} when absent.
    * @returns The live hand goal for the selected place on the ring.
    * @see https://assets.fiba.basketball/image/upload/documents-corporate-fiba-official-rules-2026-equipment-v1-0.pdf
    */
@@ -112,6 +118,7 @@ export namespace AutoMovieMotionHumanCourt {
     radius: number,
     side: AutoMovieHumanSide,
     hands: 1 | 2,
+    share: number = RIM_PLACES[hands === 1 ? "alone" : side],
   ): IAutoMovieMotionHumanEffectorGoal {
     return {
       effector: { type: "hand", side },
@@ -119,7 +126,7 @@ export namespace AutoMovieMotionHumanCourt {
         type: "ring",
         of: { type: "site", entity: hoop, site: "rimOpening" },
         radius,
-        share: hands === 1 ? 0.25 : side === "left" ? 0.375 : 0.125,
+        share,
       },
       track: "live",
     };

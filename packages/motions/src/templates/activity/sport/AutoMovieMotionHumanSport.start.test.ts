@@ -42,6 +42,23 @@ test("the track setup places both feet from the performer's measured leg shares 
   assert.deepEqual(play.binding?.timing?.names, { end: "gun" });
 });
 
+test("an author's own block setting moves both feet and opens the angles of the set", () => {
+  const play = Sport.athletics({
+    ...start, setting: {
+      front: 0.5, rear: 0.75, frontKnee: { type: "range", minimum: 80, maximum: 85 },
+      rearKnee: { type: "exact", value: 110 }, frontHip: { type: "exact", value: 45 },
+    },
+  });
+  const support = play.binding?.operands?.blocks;
+  assert.ok(support?.type === "support");
+  const behind = (support.props.contacts ?? []).slice(1, 3).map(({ target }) =>
+    target !== undefined && "type" in target && target.type === "proportional" ? target.z?.shares : undefined);
+  assert.deepEqual(behind, [{ thigh: -0.5, shank: -0.5 }, { thigh: -0.75, shank: -0.75 }]);
+  assert.deepEqual(support.props.keys?.[1]?.angles?.map(({ degrees }) => degrees), [
+    { type: "range", minimum: 80, maximum: 85 }, { type: "exact", value: 110 }, { type: "exact", value: 45 },
+  ]);
+});
+
 test("a drive releases both hands before the rear pedal and the front pedal last", () => {
   const play = Sport.athletics({
     ...start, on: "blocks", drive: 0.5, reaction: 0.125, rearOff: 0.375, exit: "entered",

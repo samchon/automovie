@@ -34,8 +34,8 @@ export namespace IAutoMovieMotionHumanRelayPass {
      */
     end?: string;
 
-    /** The partner's passing hand, this runner's side when absent. */
-    partnerHand?: AutoMovieHumanSide;
+    /** The partner's passing hand, whose palm the baton goes into. */
+    partnerHand: AutoMovieHumanSide;
   }
 
   /** The runner who takes the baton. */
