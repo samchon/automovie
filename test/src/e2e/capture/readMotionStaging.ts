@@ -1,7 +1,7 @@
 import type { IAutoMovieStagedSample, IAutoMovieStagingCompilation } from "@automovie/interface";
 import { AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
 
-import { THROWN } from "./throwBall";
+import { THROWN } from "./THROWN";
 
 /**
  * Prepare a player from the motion the host compiled, and read seconds that no
