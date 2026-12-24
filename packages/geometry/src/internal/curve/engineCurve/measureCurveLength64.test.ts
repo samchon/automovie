@@ -6,6 +6,7 @@ import { AutoMovieGeometryCurve } from "../../../geometry/curve/AutoMovieGeometr
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { readGeometryRefusal } from "../../test/engine/geometry/readGeometryRefusal";
 import { requireGeometryValue } from "../../test/engine/geometry/requireGeometryValue";
+import { TURNED_FRAMES } from "../../test/engine/TURNED_FRAMES";
 import { measureCurveLength64 } from "./measureCurveLength64";
 
 function constant(start: number, end: number, speed: AutoMovieVector3Tuple): IAutoMovieMeasureCurveLength64.IPieces[number] {
@@ -23,20 +24,23 @@ describe("measureCurveLength64", () => {
     assert.ok(measured.differenceMm < 1e-12);
   });
 
-  test("reads the ends, then an eight- and a sixteen-node rule inside one panel, each ascending", () => {
-    const reads: number[] = [];
-    const measured = requireGeometryValue(measureCurveLength64([{
-      domain: { start: 0, end: 1 },
-      derivative: (t: number): AutoMovieVector3Tuple => {
-        reads.push(t);
-        return [1, 0, 0];
-      },
-    }]));
-    assert.ok(Math.abs(measured.lengthMm - 1) <= 1e-12 && measured.differenceMm <= 1e-12);
-    assert.equal(reads.length, 2 + 8 + 16);
-    assert.deepEqual(reads.slice(0, 2), [0, 1]);
-    for (const rule of [reads.slice(2, 10), reads.slice(10)])
-      assert.ok(rule.every((t: number, k: number): boolean => t > 0 && t < 1 && (k === 0 || t > rule[k - 1]!)), `${rule}`);
+  test("meets the closed length of a parabola within the difference it reports, in any direction and size", () => {
+    // (t, t^2) has the speed sqrt(1 + 4 t^2), whose integral over [0, 1] is sqrt(5) / 2 + asinh(2) / 4.
+    for (const size of [1e-3, 1e3])
+      for (const { turn } of TURNED_FRAMES) {
+        const exact: number = size * (Math.sqrt(5) / 2 + Math.asinh(2) / 4);
+        const piece: IAutoMovieMeasureCurveLength64.IPieces[number] = {
+          domain: { start: 0, end: 1 },
+          derivative: (t: number): AutoMovieVector3Tuple => turn([size, 2 * size * t, 0]),
+        };
+        for (const subdivisions of [undefined, 64]) {
+          const measured = requireGeometryValue(measureCurveLength64([piece], subdivisions));
+          const miss: number = Math.abs(measured.lengthMm - exact);
+          assert.ok(miss <= measured.differenceMm + 1e-14 * exact, `${miss} of ${measured.differenceMm}`);
+          // A smooth speed on 64 panels leaves rounding alone to disagree about.
+          if (subdivisions === 64) assert.ok(measured.differenceMm <= 1e-12 * exact, `${measured.differenceMm}`);
+        }
+      }
     assert.ok(Math.abs(requireGeometryValue(measureCurveLength64([constant(0, 1, [1, 0, 0])], 1024)).lengthMm - 1) <= 1e-12);
   });
 

@@ -103,8 +103,14 @@ describe("evaluateImplicitProjection64", () => {
   test("reports a direction along the level as without a crossing, with its ray samples", () => {
     const report = failure({ ...plane, direction: [1, 0, 0] });
     assert.equal(report.reason, "no-crossing-in-domain");
-    assert.equal((report.raySamples as unknown[]).length, 17);
     assert.deepEqual(report.direction, [1, 0, 0]);
+    // The evidence spans the whole search and shows the field level at zero, off its target of three.
+    const samples = report.raySamples as { offsetMm: number; level: number; directionalDerivative: number }[];
+    assert.deepEqual([samples[0]!.offsetMm, samples.at(-1)!.offsetMm], [-10, 10]);
+    for (const [i, { offsetMm, level, directionalDerivative }] of samples.entries()) {
+      assert.ok(i === 0 || offsetMm > samples[i - 1]!.offsetMm, `sample ${i} follows the one before`);
+      assert.deepEqual([level, directionalDerivative], [0, 0]);
+    }
   });
 
   test("reports a level beyond the search distance", () => {

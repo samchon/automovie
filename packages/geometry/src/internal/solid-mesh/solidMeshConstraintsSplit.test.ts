@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { AutoMovieVector2Tuple } from "@automovie/interface";
 
+import { fitGrowth } from "../test/engine/fitGrowth";
 import { solidMeshConstraintsSplit } from "./solidMeshConstraintsSplit";
 
 describe("solidMeshConstraintsSplit", () => {
@@ -91,10 +92,7 @@ describe("solidMeshConstraintsSplit", () => {
   });
 
   test("scales subconstraint splitting linearly across unrelated distant segments", (): void => {
-    function measureSplitGets(segmentCount: number): {
-      readonly gets: number;
-      readonly edgeCount: number;
-    } {
+    function measureSplitGets(segmentCount: number): number {
       const backing: Map<number, AutoMovieVector2Tuple> = new Map();
       const constraints: { a: number; b: number; turn: number }[] = [];
       for (let i: number = 0; i < segmentCount; ++i) {
@@ -150,18 +148,17 @@ describe("solidMeshConstraintsSplit", () => {
         result.success,
         result.success ? undefined : readGeometryFailureReason(result),
       );
-      return { gets, edgeCount: result.value.length };
+      // Segments that meet nothing come back whole, each naming itself as its source.
+      assert.deepEqual(
+        result.value,
+        constraints.map((segment, i: number) => ({ ...segment, sources: [i] })),
+      );
+      return gets;
     }
 
-    const small: { readonly gets: number; readonly edgeCount: number } =
-      measureSplitGets(40);
-    const large: { readonly gets: number; readonly edgeCount: number } =
-      measureSplitGets(160);
-    assert.equal(small.edgeCount, 40);
-    assert.equal(large.edgeCount, 160);
-    // Exact linear map lookups: 2 gets per segment + 2 gets per prepared edge.
-    assert.equal(small.gets, 40 * 4);
-    assert.equal(large.gets, 160 * 4);
-    assert.ok(large.gets / small.gets <= 4.5);
+    const growth: number = fitGrowth(
+      [40, 160, 640].map((count: number): [number, number] => [count, measureSplitGets(count)]),
+    );
+    assert.ok(growth <= 1 + 1e-9, `lookups grow as the power ${growth} of the segments`);
   });
 });

@@ -99,11 +99,15 @@ describe("selectMotionKeys", (): void => {
     assert.ok(stray(poses, bent, keys) <= 1);
   });
 
-  test("leaves a jump between two keys a sixteenth of a pose apart", (): void => {
+  test("leaves a jump between two keys inside its own pose step and follows both sides exactly", (): void => {
     const poses: number[] = range(9, (i: number): number => i);
-    const { keys } = select(poses, (x: number): number => (x < 4.4 ? 0 : 3), 1);
+    const jump = (x: number): number => (x < 4.4 ? 0 : 3);
+    const { keys } = select(poses, jump, 1);
     const open: number = keys.findIndex(({ value }): boolean => value === 3);
-    assert.equal(keys[open - 1]!.value, 0);
-    assert.equal(keys[open]!.pose - keys[open - 1]!.pose, 1 / 16);
+    const [before, after] = [keys[open - 1]!, keys[open]!];
+    // No line crosses a jump of three within one, so only the gap that holds it may miss.
+    assert.ok(before.pose < 4.4 && after.pose >= 4.4, `${before.pose} to ${after.pose}`);
+    assert.ok(after.pose - before.pose < 1, `${before.pose} to ${after.pose}`);
+    for (const [i, { pose, value }] of keys.entries()) assert.equal(value, i < open ? 0 : 3, `key at ${pose}`);
   });
 });

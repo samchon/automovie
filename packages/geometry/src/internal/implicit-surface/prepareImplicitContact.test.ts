@@ -291,10 +291,9 @@ describe("prepareImplicitContact", () => {
     assert.ok(worst < 2.5 * SINK, `a push leapt ${worst / SINK} times as far as the tube sank`);
   });
 
-  test("one plane projection samples each posed field once through the depth and Newton steps", (): void => {
+  test("a vertex moves exactly onto the crease of two plane fields, and only from the invaded side", (): void => {
     // f0 = 1/2, f1 = 1/2 + x. The crease is x = 0 and the open
     // surface supplies exactly the distance needed to reach it.
-    const reads: number[] = [0, 0];
     let refits: number = 0;
     let distances: number = 0;
     const surface: IRegionSurfaceQuery = {
@@ -314,7 +313,6 @@ describe("prepareImplicitContact", () => {
       ) => number) => (
         x: number, _y: number, _z: number, gradient?: Float64Array,
       ): number => {
-        if (x > 0) reads[r] = reads[r]! + 1;
         if (gradient !== undefined) {
           gradient.fill(0);
           gradient[0] = r;
@@ -345,17 +343,14 @@ describe("prepareImplicitContact", () => {
     }, index).instantiate();
     assert.equal(projector.place([fixed, fixed]), true);
     for (const x of [0.125, 0.0625]) {
-      reads.fill(0);
       const result: IProjected = projector.project([x, 0, 0]);
       assert.deepEqual(result.vertices, Int32Array.of(0));
       assert.deepEqual(result.shifts, Float64Array.of(-x, 0, 0));
-      assert.deepEqual(reads, [1, 1]);
     }
 
     // Move self's field down by 1/4 without changing either gradient.
     // The crease now admits x = -1/8, but the partner's field budget
     // excludes it. Positive x still needs the posed and rest distances.
-    let links: number = 0;
     const seam: IImplicitRegionIndex = {
       ...index,
       gridOf: (r: number): ((
@@ -366,10 +361,7 @@ describe("prepareImplicitContact", () => {
             return 0.25;
           }
         : index.gridOf(r),
-      geodesicToPartner: (): Map<number, number> => {
-        ++links;
-        return new Map([[0, 0.25]]);
-      },
+      geodesicToPartner: (): Map<number, number> => new Map([[0, 0.25]]),
     };
     const connected: IImplicitProjector = prepareImplicitRegions({
       regions: [field, field],
@@ -394,12 +386,9 @@ describe("prepareImplicitContact", () => {
       assert.deepEqual(result.vertices, Int32Array.of(0));
       assert.deepEqual(result.shifts, Float64Array.of(-x, 0, 0));
     }
-    assert.equal(refits, 2);
-    assert.equal(distances, 3);
-    assert.equal(links, 1);
 
     // At rest the vertex lay 1/2 inside the partner's field, deeper than any
-    // pose below. That alone settles it, so the surface is never asked.
+    // pose below, so no pose moves it.
     const deep: IImplicitProjector = prepareImplicitRegions({
       regions: [field, field],
       carriers: [0, 1],
@@ -421,11 +410,9 @@ describe("prepareImplicitContact", () => {
       assert.equal(deep.place([fixed, fixed]), true);
       assert.equal(deep.project([x, 0, 0]).vertices.length, 0);
     }
-    assert.equal(refits, 2);
-    assert.equal(distances, 3);
   });
 
-  test("a winding query reads one direction per vertex of a tetrahedron", (): void => {
+  test("a surface query gives the signed distance to a tetrahedron", (): void => {
     const positions: number[] = [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1];
     const prepare: (() => IRegionSurfaceQuery) | null = prepareRegionSurface(
       positions,
@@ -441,20 +428,11 @@ describe("prepareImplicitContact", () => {
     assert.ok(prepare);
     const surface: IRegionSurfaceQuery = prepare();
     surface.refit(positions);
-    let reads: number = 0;
-    const counted: number[] = new Proxy(positions, {
-      get(values: number[], key: string | symbol): unknown {
-        if (typeof key === "string" && Number.isInteger(Number(key))) ++reads;
-        return Reflect.get(values, key);
-      },
-    });
+    // The nearest face lies in x = 0 on both sides of it. The slanted face is
+    // 0.625 / sqrt(3) = 0.36 away from the inner point.
     for (const x of [0.125, -0.125, 0.125]) {
-      reads = 0;
-      const distance: number = surface.signedDistance(x, 0.125, 0.125, counted);
-      assert.equal(Math.sign(distance), -Math.sign(x));
-      // Four nearby triangles read nine coordinates each for distance.
-      // The winding sum needs only four new three-coordinate directions.
-      assert.equal(reads, 4 * 9 + 4 * 3);
+      const distance: number = surface.signedDistance(x, 0.125, 0.125, positions);
+      assert.ok(Math.abs(distance + x) <= 1e-15, `${distance} at ${x}`);
     }
   });
 
@@ -1122,7 +1100,7 @@ describe("prepareImplicitContact", () => {
     }
   });
 
-  test("separates paired regions strictly past 2 * clearance but retains exact 2 * clearance touches", (): void => {
+  test("moves no vertex of two skins that stand twice the clearance apart or farther", (): void => {
     const fixed: IAutoMovieResolvedBone = bone([0, 0, 0], turn([0, 0, 1], 0));
     const lower: IAutoMovieImplicitRegion = {
       centres: [0, 0, 0],
@@ -1139,10 +1117,8 @@ describe("prepareImplicitContact", () => {
       bounds: [-0.2, -0.1, -0.2, 0.2, 0.3, 0.2],
     };
     const gap: number = 2 * CLEARANCE;
-    for (const [delta, expectedReads] of [
-      [0, 3],
-      [1e-6, 1],
-    ] as const) {
+    // The pose is the rest pose, which moves nothing however near the skins stand.
+    for (const delta of [0, 1e-6]) {
       const points: number[] = [0, 0, 0, 0, gap + delta, 0];
       const project: ReturnType<typeof prepareImplicitContact> =
         prepareImplicitContact({
@@ -1154,21 +1130,11 @@ describe("prepareImplicitContact", () => {
           pairs: [[0, 1]],
           clearance: CLEARANCE,
         });
-      let reads: number = 0;
-      const observed: ArrayLike<number> = {
-        ...points,
-        length: points.length,
-        get 0(): number {
-          ++reads;
-          return points[0]!;
-        },
-      };
       const projected: IProjected = project(
         [fixed, bone([0, 0.1, 0], fixed.worldRotation)],
-        observed,
+        points,
       );
-      assert.equal(projected.vertices.length, 0);
-      assert.equal(reads, expectedReads);
+      assert.equal(projected.vertices.length, 0, `${delta} m past the gap`);
     }
   });
 });

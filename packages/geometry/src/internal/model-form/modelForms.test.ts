@@ -1,4 +1,4 @@
-import type { IAutoMovieModelShape } from "@automovie/interface";
+import type { IAutoMovieMesh, IAutoMovieModelShape } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -9,6 +9,26 @@ function build(shape: IAutoMovieModelShape): readonly IModelForm[] {
   const result: ReturnType<typeof modelForms> = modelForms({ shape, physical: true });
   assert.ok(result.success, JSON.stringify(result));
   return result.value;
+}
+
+/** Require the volume that closed threads of one section enclose along their summed length. */
+function assertThreads(mesh: IAutoMovieMesh, section: number, length: number): void {
+  const { positions, indices } = mesh;
+  const count: number = indices?.length ?? positions.length / 3;
+  let volume: number = 0;
+  let size: number = 0;
+  for (let t: number = 0; t < count; t += 3) {
+    const [a, b, c] = [0, 1, 2].map((k) => {
+      const at: number = 3 * (indices?.[t + k] ?? t + k);
+      return [positions[at]!, positions[at + 1]!, positions[at + 2]!] as const;
+    });
+    volume += (a![0] * (b![1] * c![2] - b![2] * c![1]) + a![1] * (b![2] * c![0] - b![0] * c![2])
+      + a![2] * (b![0] * c![1] - b![1] * c![0])) / 6;
+    size += Math.hypot(...a!) * Math.hypot(...b!) * Math.hypot(...c!) / 6;
+  }
+  // Each triple product keeps a few rounding errors of the product of its corners' lengths.
+  const miss: number = Math.abs(volume - section * length);
+  assert.ok(miss <= 16 * Number.EPSILON * size, `${volume} of ${section * length}`);
 }
 
 test("a reversed face through the origin cannot hide behind a positive signed volume", (): void => {
@@ -141,9 +161,32 @@ test("a round shape that states no count follows its surface within a millimetre
     const found: number = volume(shape);
     assert.ok(found < exact && found > thinner, `${shape.type} encloses ${found}`);
   }
-  // A square edge of 20 mm radius turns 90 degrees in five rows, and a bar that tapers by half shrinks in steps of a millimetre.
-  assert.equal(build({ type: "tube", stations: [{ y: 0, outer: 0.25, round: { radius: 0.02 } }, { y: 1, outer: 0.25 }] }).length, 6);
-  assert.equal(build({ type: "bar", length: 1, width: 0.1, depth: 0.02, taper: 0.5 }).length, 13);
+  // A square edge of 20 mm radius turns from the end face to the wall about (0.23, 0.02), and every row's chord stays by the arc.
+  const radii: Map<number, number> = new Map();
+  for (const form of build({ type: "tube", stations: [{ y: 0, outer: 0.25, round: { radius: 0.02 } }, { y: 1, outer: 0.25 }] }))
+    for (const { x, y, z } of form.cell!.points)
+      if (y < 0.5) radii.set(y, Math.max(radii.get(y) ?? 0, Math.hypot(x, z)));
+  const edge = [...radii].sort(([a], [b]) => a - b);
+  assert.ok(Math.abs(edge[0]![0]) < 1e-12 && Math.abs(edge[0]![1] - 0.23) < 1e-12);
+  assert.ok(Math.abs(edge.at(-1)![0] - 0.02) < 1e-12 && Math.abs(edge.at(-1)![1] - 0.25) < 1e-12);
+  const reach = (y: number, r: number): number => Math.hypot(r - 0.23, y - 0.02);
+  for (const [i, [y, r]] of edge.entries()) {
+    assert.ok(Math.abs(reach(y, r) - 0.02) < 1e-12, `row at ${y}`);
+    if (i > 0) assert.ok(reach((y + edge[i - 1]![0]) / 2, (r + edge[i - 1]![1]) / 2) >= 0.019, `chord below ${y}`);
+  }
+  // A bar that tapers by half is 0.1 (1 - y / 2) wide at the height y. The boxes follow one another along it.
+  let top: number = 0;
+  for (const { geometry, frame } of build({ type: "bar", length: 1, width: 0.1, depth: 0.02, taper: 0.5 })) {
+    assert.ok(geometry.type === "primitive" && geometry.shape.type === "box");
+    const { width, height, depth } = geometry.shape;
+    assert.ok(Math.abs(frame.translation.y - height / 2 - top) < 1e-12);
+    for (const y of [top, top + height]) {
+      assert.ok(Math.abs(width - 0.1 * (1 - y / 2)) / 2 <= 1e-3 + 1e-12, `${width} wide at ${y}`);
+      assert.ok(Math.abs(depth - 0.02 * (1 - y / 2)) / 2 <= 1e-3 + 1e-12, `${depth} deep at ${y}`);
+    }
+    top += height;
+  }
+  assert.ok(Math.abs(top - 1) < 1e-12);
   assert.equal(build({ type: "bar", length: 1, width: 0.1, depth: 0.02 }).length, 1);
   // Sections of one loft agree, whichever of them states the count.
   const [loft] = build({ type: "loft", outer: [{ y: 0, radius: 0.1 }, { y: 0.5, radius: 0.3, segments: 12 }] });
@@ -170,7 +213,8 @@ test("a string bed reaches the analytic ellipse and descends into both seats", (
   assert.equal(form.solid, undefined);
   assert.ok(Math.abs(Math.max(...points.map((p) => p.y)) - Math.sqrt(8 / 9)) < 1e-12);
   for (const x of [-2, 2]) assert.ok(points.some((p) => p.x === x && Math.abs(p.z + 0.025) < 1e-12));
-  assert.equal(positions.length, (6 * 3 + 8) * 18);
+  // Two columns a third of the way out, and a row across the whole ellipse. A seat only shears its thread.
+  assertThreads(form.geometry.mesh, 0.02 * 0.01, 2 * 2 * Math.sqrt(8 / 9) + 4);
 });
 
 test("collinear boundary samples do not select winding or conceal a crossed string bed", (): void => {
@@ -198,7 +242,10 @@ test("net pitch bounds both opposite edges and includes the four edge strings", 
   const [form] = build({ type: "net", pitch: 0.5, width: 0.01, depth: 0.02, lap: 0.03,
     corners: [{ x: 0, y: 0 }, { x: -1, y: 0 }, { x: -1, y: 2 }, { x: 0, y: 1 }] });
   assert.ok(form?.geometry.type === "mesh");
-  assert.equal(form.geometry.mesh.positions.length, (4 + 5) * 6 * 18);
+  // The longest edges are sqrt(2) and 2, so half a metre between strings takes three gaps one way and four the other.
+  const upright: number = [0, 1, 2, 3].reduce((sum, i) => sum + 1 + i / 3, 0);
+  const level: number = [0, 1, 2, 3, 4].reduce((sum, i) => sum + Math.hypot(1, i / 4), 0);
+  assertThreads(form.geometry.mesh, 0.01 * 0.02, upright + level);
 });
 
 test("a reversed station pair and a degenerate input triangle refuse construction", (): void => {

@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
+
+import { fitGrowth } from "../../test/engine/fitGrowth";
 import { prepareClipSequenceSelections } from "./prepareClipSequenceSelections";
 
 describe("prepareClipSequenceSelections", () => {
@@ -59,27 +61,25 @@ describe("prepareClipSequenceSelections", () => {
     }
   });
 
-  test("checks only distinguishing starts once unique schedules have been separated", () => {
+  test("separates unique schedules in linear work and lets each channel choose by its own starts", () => {
     type Candidate = { clip: number; track: { readonly start: number } };
     class CountedCandidates extends Array<Candidate> {
-      public readonly reads: number[] = [];
+      public reads: number = 0;
       private sorted: boolean = false;
 
       public constructor(starts: readonly number[]) {
         super();
         const candidates: CountedCandidates = this;
-        for (const [clip, start] of starts.entries()) {
-          this.reads.push(0);
+        for (const [clip, start] of starts.entries())
           this.push({
             clip,
             track: {
               get start(): number {
-                if (candidates.sorted) candidates.reads[clip]! += 1;
+                if (candidates.sorted) candidates.reads += 1;
                 return start;
               },
             },
           });
-        }
       }
 
       public override sort(
@@ -91,41 +91,33 @@ describe("prepareClipSequenceSelections", () => {
       }
     }
 
-    for (const sameLength of [true, false]) {
-      const schedules: CountedCandidates[] = Array.from(
-        { length: 16 },
-        (_, channel) =>
-          new CountedCandidates(
-            Array.from(
-              { length: sameLength ? 8 : channel + 2 },
-              (_, clip) => (sameLength ? channel : 0) + clip / 8,
-            ),
-          ),
-      );
-      const { shared } = prepareClipSequenceSelections(schedules);
-      assert.equal(shared, false);
-      for (const schedule of schedules)
-        assert.deepEqual(
-          schedule.reads,
-          schedule.reads.map((_, index) => (index === 0 ? 1 : 0)),
-        );
+    // Schedules that differ at their first start, in their length alone, and at one late start.
+    const families: readonly ((channel: number, channels: number) => number[])[] = [
+      (channel) => Array.from({ length: 8 }, (_, clip) => channel + clip / 8),
+      (channel) => Array.from({ length: channel + 2 }, (_, clip) => clip / 8),
+      (channel, channels) =>
+        Array.from({ length: 8 }, (_, clip) => clip + (clip === 6 ? channel / channels : 0)),
+    ];
+    for (const [index, family] of families.entries()) {
+      const growth: number = fitGrowth([16, 32, 64].map((channels: number): [number, number] => {
+        const starts: number[][] = Array.from({ length: channels }, (_, channel) => family(channel, channels));
+        const schedules: CountedCandidates[] = starts.map((list) => new CountedCandidates(list));
+        const { select, shared } = prepareClipSequenceSelections(schedules);
+        const reads: number = schedules.reduce((sum, schedule) => sum + schedule.reads, 0);
+        assert.equal(shared, false);
+        for (const [channel, list] of starts.entries())
+          for (const t of [-1, ...list, ...list.map((start) => start + 1 / 1024)]) {
+            const started: number = list.filter((start) => start <= t).length;
+            assert.equal(
+              select[channel]!(t, undefined)?.clip,
+              started === 0 ? undefined : started - 1,
+              `family ${index}, channel ${channel} at ${t}`,
+            );
+          }
+        return [starts.reduce((sum, list) => sum + list.length, 0), reads];
+      }));
+      assert.ok(growth <= 1 + 1e-9, `family ${index} reads grow as the power ${growth} of the starts`);
     }
-
-    const overlaps: CountedCandidates[] = Array.from(
-      { length: 16 },
-      (_, channel) =>
-        new CountedCandidates(
-          Array.from(
-            { length: 8 },
-            (_, clip) => clip + (clip === 6 ? channel / 32 : 0),
-          ),
-        ),
-    );
-    assert.equal(prepareClipSequenceSelections(overlaps).shared, false);
-    // The second schedule establishes a split at index six. Each later
-    // schedule needs only the first key and the split key to find its branch.
-    for (const schedule of overlaps.slice(2))
-      assert.deepEqual(schedule.reads, [1, 0, 0, 0, 0, 0, 1, 0]);
   });
 
   test("selects the latest started candidate of a single or empty channel", () => {
