@@ -1,7 +1,9 @@
 import type {
   AutoMovieCompilerFindingKind,
   IAutoMovieCompilerFinding,
+  IAutoMovieCompilerStorage,
   IAutoMovieDeclaration,
+  IAutoMovieError,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -10,6 +12,7 @@ import type {
   IAutoMovieCompilerEdit,
   IAutoMovieCompilerFamilies,
   IAutoMovieCompilerJobRequest,
+  IAutoMovieCompilerKeepRequest,
   IAutoMovieCompilerPin,
 } from "../../session";
 import type { ISession } from "./ISession";
@@ -107,6 +110,33 @@ export abstract class AutoMovieCompilerModule {
     null
   >> {
     return this.session.runJob(this.entry, request);
+  }
+
+  /**
+   * Take a compiled result from what an earlier process stored, or compile and store it.
+   *
+   * It serves every family alike: a model, an environment, a staging or a film. What was
+   * stored is used only where everything that it read in the declarations is equal today.
+   * Damaged or missing bytes cause a compile. When the storage fails, or the session has
+   * no identity, the result still comes, with a warning. A result that is not all as
+   * declared is stored with its findings and brings them again. An edit during the work
+   * gives a `stale` finding.
+   *
+   * @example
+   *   const kept = await compiler.keepResult(
+   *     { key: ["environment", "yard"], run: () => compiler.environment.compile("yard") },
+   *     storage,
+   *   );
+   */
+  public keepResult<Value, Finding extends IAutoMovieError, Fallback>(
+    request: IAutoMovieCompilerKeepRequest<Value, Finding, Fallback>,
+    storage: IAutoMovieCompilerStorage,
+  ): Promise<IAutoMovieResult<
+    IAutoMovieCompilerKeepRequest.IKept<Value>,
+    Finding | IAutoMovieCompilerFinding<IAutoMovieCompilerKeepRequest.FindingKind>,
+    IAutoMovieCompilerKeepRequest.IKept<NonNullable<Fallback>> | null
+  >> {
+    return this.session.keep(this.entry, request, storage);
   }
 
   /**

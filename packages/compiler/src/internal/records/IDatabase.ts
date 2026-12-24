@@ -10,12 +10,10 @@ import type {
 } from "@automovie/interface";
 
 import type { IAutoMovieCompilerEdit } from "../../session";
-import type { IAnswer } from "./IAnswer";
 import type { IBinding } from "./IBinding";
 import type { IDefinition } from "./IDefinition";
 import type { IMemory } from "./IMemory";
 import type { IPlace } from "./IPlace";
-import type { IRead } from "./IRead";
 import type { ISourcePin } from "./ISourcePin";
 import type { IStore } from "./IStore";
 import type { IForest } from "./inputs/IForest";
@@ -63,27 +61,6 @@ export interface IDatabase {
 
   /** The declarations that an operation sees. Its `base` is another object after each edit. */
   seen(context: IAutoMovieCompilerQueryContext): IPlace;
-
-  /**
-   * List what an answer rests on in the declarations. The operation has called the
-   * computation with this input before.
-   */
-  inputsOf(
-    context: IAutoMovieCompilerQueryContext,
-    name: string,
-    input: unknown,
-  ): readonly IRead[];
-
-  /**
-   * Take an answer that another process made, if everything that it read there is
-   * equal here. Only then is it asked for. Answers whether it was taken.
-   */
-  adopt(context: IAutoMovieCompilerQueryContext, props: {
-    readonly name: string;
-    readonly input: unknown;
-    readonly reads: readonly IRead[];
-    readonly answer: () => IAnswer | undefined;
-  }): boolean;
 
   /** Give up all answers, declarations and pins. What was answered stays readable. */
   close(): void;

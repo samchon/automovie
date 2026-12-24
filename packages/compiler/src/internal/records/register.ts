@@ -18,6 +18,7 @@ import type { IStore } from "./IStore";
 import { besideOf } from "./besideOf";
 import { createRecord } from "./createRecord";
 import { findRecord } from "./findRecord";
+import { noteAsked } from "./noteAsked";
 import { placeOf } from "./placeOf";
 import { readInput } from "./readInput";
 import { runRecord } from "./runRecord";
@@ -48,6 +49,7 @@ export function register<Key, Value, Kind extends string, Fallback>(
     const frame: IFrame = request.frame;
     const asked: IAsked = readInput(store, query, key);
     const { record, answer } = find(request, frame, query, asked);
+    noteAsked(request, record);
     if (frame.edges && record.edges.length)
       note(frame, record, seconds ?? null);
     const seen: IAnswer = seconds && answer.value !== null

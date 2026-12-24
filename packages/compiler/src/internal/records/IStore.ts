@@ -1,4 +1,5 @@
 import type { IAutoMovieCompilerExecution } from "../../session";
+import type { IArchive } from "./IArchive";
 import type { IKept } from "./IKept";
 import type { IQuery } from "./IQuery";
 import type { IRecord } from "./IRecord";
@@ -26,6 +27,9 @@ export interface IStore {
   readonly charges: Map<object, { readonly bytes: number; references: number }>;
   bytes: number;
   peak: number;
+
+  /** Set while `keepResult` runs a request. */
+  archive?: IArchive;
 
   /** The last stamp of a forest and the last number of a request. */
   stamps: number;

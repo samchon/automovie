@@ -1,0 +1,105 @@
+import type {
+  IAutoMovieCompilerStorage,
+  IAutoMovieDeclaration,
+  IAutoMovieEnvironmentDeclaration,
+  IAutoMovieError,
+  IAutoMovieResult,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { AutoMovieCompiler } from "./index";
+import { box } from "./internal/test/box";
+import { createStorage } from "./internal/test/createStorage";
+import { stillBall, stillFilm } from "./internal/test/stillFilm";
+
+/** One result of a family with an edit that reaches it. */
+interface ICase {
+  readonly name: string;
+  readonly declared: readonly IAutoMovieDeclaration[];
+  readonly edit: IAutoMovieDeclaration;
+  readonly run: (compiler: AutoMovieCompiler) => IAutoMovieResult<unknown, IAutoMovieError, unknown>;
+}
+
+const yard: IAutoMovieEnvironmentDeclaration = {
+  type: "environment", id: "yard",
+  entries: [{
+    type: "place", id: "crate", place: { offset: { x: 5, y: 0, z: 0 } },
+    content: { type: "object", model: { type: "reference", target: "model", id: "box" } },
+  }],
+};
+
+const CASES: readonly ICase[] = [
+  {
+    name: "a model, whose compiled form holds functions", declared: [box(1)], edit: box(2),
+    run(compiler) {
+      const compiled = compiler.model.compile("box");
+      return compiled.success ? compiler.model.product(compiled.value, { type: "restExtent" }) : compiled;
+    },
+  },
+  {
+    name: "an environment", declared: [yard, box(1)], edit: box(2),
+    run: (compiler) => compiler.environment.compile("yard"),
+  },
+  {
+    name: "a staging", declared: [stillBall("still")], edit: { ...stillBall("still"), gravity: { x: 0, y: -1.62, z: 0 } },
+    run: (compiler) => compiler.staging.compile({ staging: "still" }),
+  },
+  {
+    name: "a film", declared: [stillFilm(100, 0)], edit: stillFilm(100, 0, 6),
+    run(compiler) {
+      const film = compiler.film.prepare("film");
+      return film.success ? film.value.frame(10) : film;
+    },
+  },
+];
+
+/** What one process gets, and how much it computed for it. */
+async function keep({ name, run }: ICase, declared: readonly IAutoMovieDeclaration[], storage: IAutoMovieCompilerStorage): Promise<{
+  readonly kept: Awaited<ReturnType<typeof AutoMovieCompiler.prototype.keepResult<unknown, IAutoMovieError, unknown>>>;
+  readonly runs: number;
+}> {
+  let runs: number = 0;
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler({
+    observe(event) {
+      if (event.type === "execute") ++runs;
+    },
+    identity: () => ({
+      productionDigest: "source", compilerDigest: "one", runtime: "node", platform: "any", architecture: "any",
+    }),
+  });
+  try {
+    assert.ok(compiler.replace(declared).success);
+    return { kept: await compiler.keepResult({ key: name, run: () => run(compiler) }, storage), runs };
+  } finally {
+    compiler.close();
+  }
+}
+
+describe("One way keeps the result of every family", (): void => {
+  for (const one of CASES)
+    test(one.name, async (): Promise<void> => {
+      const storage: ReturnType<typeof createStorage> = createStorage();
+      const first = await keep(one, one.declared, storage);
+      const next = await keep(one, one.declared, storage);
+      assert.ok(first.kept.success && next.kept.success);
+      assert.deepEqual([first.kept.value.type, next.kept.value.type], ["rebuilt", "restored"]);
+      assert.deepEqual(next.kept.value.value, first.kept.value.value);
+      assert.ok(next.runs < first.runs, `${next.runs} of ${first.runs} computations ran again`);
+      assert.deepEqual(storage.calls, ["read", "store", "read"]);
+      const edited = await keep(one, [...one.declared.filter(({ id }) => id !== one.edit.id), one.edit], storage);
+      assert.ok(edited.kept.success);
+      assert.equal(edited.kept.value.type, "rebuilt");
+      assert.notDeepEqual(edited.kept.value.value, first.kept.value.value);
+    });
+
+  test("what is wrong with a result comes back in every process", async (): Promise<void> => {
+    const storage: ReturnType<typeof createStorage> = createStorage();
+    const environment: ICase = CASES[1]!;
+    for (let i: number = 0; i < 2; ++i) {
+      const { kept } = await keep(environment, [yard], storage);
+      assert.ok(!kept.success);
+      assert.deepEqual(kept.errors.map((error) => error.domain === "compiler" && error.kind), ["reference"]);
+    }
+  });
+});

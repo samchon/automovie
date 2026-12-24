@@ -13,25 +13,18 @@ import type { IAutoMovieCompilerEdit } from "../../session";
 import { finding } from "../diagnostics/finding";
 import { report } from "../diagnostics/report";
 import { DECLARATION_KINDS } from "../session/DECLARATION_KINDS";
-import type { IAnswer } from "./IAnswer";
 import type { IBinding } from "./IBinding";
 import type { IDatabase } from "./IDatabase";
 import type { IDefinition } from "./IDefinition";
 import type { IFrame } from "./IFrame";
 import type { IMemory } from "./IMemory";
 import type { IPlace } from "./IPlace";
-import type { IQuery } from "./IQuery";
-import type { IRead } from "./IRead";
-import type { IRecord } from "./IRecord";
 import type { IRequest } from "./IRequest";
 import type { ISourcePin } from "./ISourcePin";
 import type { IStore } from "./IStore";
-import { collectInputs } from "./collectInputs";
 import { createContext } from "./createContext";
 import { createStore } from "./createStore";
 import { dropOverlays } from "./dropOverlays";
-import { findRecord } from "./findRecord";
-import { inputHolds } from "./inputHolds";
 import type { DeclarationKinds } from "./inputs/DeclarationKinds";
 import type { IForest } from "./inputs/IForest";
 import type { IRoot } from "./inputs/IRoot";
@@ -40,8 +33,6 @@ import { snapshotRoot } from "./inputs/snapshotRoot";
 import { stage } from "./inputs/stage";
 import { layOver } from "./layOver";
 import { observeWork } from "./observeWork";
-import { placeAnswer } from "./placeAnswer";
-import { readInput } from "./readInput";
 import { register } from "./register";
 import { trim } from "./trim";
 
@@ -323,54 +314,10 @@ export function createDatabase(
     return register(store, (): IRequest | undefined => active, definition);
   }
 
-  function openOf(
-    context: IAutoMovieCompilerQueryContext,
-  ): { readonly request: IRequest; readonly frame: IFrame } {
+  function seen(context: IAutoMovieCompilerQueryContext): IPlace {
     if (!active?.frame || active.context !== context)
       throw new Error("Foreign or expired compiler context");
-    return { request: active, frame: active.frame };
-  }
-
-  function queryOf(name: string): IQuery {
-    const query: IQuery | undefined = store.queries.get(name);
-    if (!query) throw new Error("Unknown compiler query: " + name);
-    return query;
-  }
-
-  function inputsOf(
-    context: IAutoMovieCompilerQueryContext,
-    name: string,
-    input: unknown,
-  ): readonly IRead[] {
-    const { frame } = openOf(context);
-    const query: IQuery = queryOf(name);
-    const record: IRecord | undefined =
-      findRecord(
-        store,
-        query,
-        frame,
-        readInput(store, query, { input }),
-      );
-    if (!record) throw new Error("Nothing was computed: " + name);
-    return collectInputs(record);
-  }
-
-  function adopt(
-    context: IAutoMovieCompilerQueryContext,
-    props: Parameters<IDatabase["adopt"]>[1],
-  ): boolean {
-    const { request, frame } = openOf(context);
-    const query: IQuery = queryOf(props.name);
-    if (!props.reads.every((read) => inputHolds(frame.forest, read, request)))
-      return false;
-    const answer: IAnswer | undefined = props.answer();
-    if (!answer) return false;
-    placeAnswer(request, query, frame, {
-      asked: readInput(store, query, { input: props.input }),
-      answer,
-      reads: props.reads,
-    });
-    return true;
+    return active.frame;
   }
 
   return {
@@ -383,9 +330,7 @@ export function createDatabase(
     pin,
     close,
     register: install,
-    seen: (context): IPlace => openOf(context).frame,
-    inputsOf,
-    adopt,
+    seen,
   };
 }
 

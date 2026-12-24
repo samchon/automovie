@@ -11,10 +11,12 @@ import { createContext } from "./createContext";
 import { keepAnswer } from "./keepAnswer";
 import { observeWork } from "./observeWork";
 import { refuseRing } from "./refuseRing";
+import { restoreAnswer } from "./restoreAnswer";
 import { workOf } from "./workOf";
 
 /**
- * Run the computation of a record and keep what it answers and what it read.
+ * Run the computation of a record and keep what it answers and what it read. The answer
+ * of an earlier process takes the place of the run where it is right.
  *
  * A run that throws leaves a record as it was, and gives up one that never held an
  * answer.
@@ -34,6 +36,19 @@ export function runRecord(
   const running: string = `${record.query.name.length}:${record.query.name}|${place.forest.stamp}|${version}`;
   const names: readonly string[] | undefined = namesFrom(request, running);
   if (names) return refuseRing(request, names);
+  const saved: ReturnType<typeof restoreAnswer> = restoreAnswer(
+    request,
+    record.query,
+    version,
+    place,
+  );
+  if (saved) {
+    store.observe?.(workOf(record, "reuse", place.forest.revision));
+    return keepAnswer(request, record, place, {
+      ...saved,
+      ...(asked && { input: { version, key: asked.own() } }),
+    });
+  }
   const frame: IFrame | undefined = request.frame;
   const context: IAutoMovieCompilerQueryContext | undefined = request.context;
   record.busy = true;
