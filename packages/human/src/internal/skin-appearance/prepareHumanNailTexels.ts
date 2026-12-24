@@ -61,7 +61,7 @@ export function prepareHumanNailTexels(
     return {
       share: touched * (1 - smoothHumanRelief(1, 1 + BLEND, place)) *
         (1 - smoothHumanRelief(1, 1 + FLANK, side)) * smoothHumanRelief(-BLEND, 0, root),
-      bed: weighHumanNailBed(place, side) * (1 - PALE * weighHumanNailMoon(root, side)),
+      bed: weighHumanNailBed(place, side) * (1 - PALE * weighHumanNailMoon(place, side)),
       whole,
     };
   }

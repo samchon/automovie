@@ -18,7 +18,13 @@ export const F_FINISHED_PARAMETERS: IAutoMovieHumanParameters = {
   appearance: {
     // A young adult has only the lines that every skin has.
     // Oil that gives every region of the face about four fifths of its measured mean gloss.
-    skin: { oiliness: 0.65, wrinkles: 0 },
+    // Skin of one even colour reads as a doll's, so blood, pores, a few moles and faint
+    // freckles stand out as on most adults.
+    skin: {
+      oiliness: 0.65, wrinkles: 0, flush: 0.65, pores: 0.7,
+      moles: { count: 30, diameterMm: 2.6, contrast: 0.7 },
+      freckles: { density: 0.6, diameterMm: 2, contrast: 0.15 },
+    },
     hair: { style: "bob", color: "brown", length: 200, curl: "I", hairline: "round" },
     browPair: { left: { color: "brown" }, right: { color: "brown" } },
     // The upper lash of the source of `HUMAN_LASH_LAW`, one shade darker than
