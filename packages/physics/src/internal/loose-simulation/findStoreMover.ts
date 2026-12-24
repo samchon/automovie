@@ -1,0 +1,30 @@
+import type { ILooseCase } from "./ILooseCase";
+import type { ILooseCord } from "./ILooseCord";
+import type { ILooseEnd } from "./ILooseEnd";
+import type { ILooseMover } from "./ILooseMover";
+
+/**
+ * Find the link of its own body in whose axes the places of a cord are stored.
+ *
+ * It is the one on which all held points sit. The numbers stay small there and change
+ * slowly, so few of them are needed.
+ *
+ * A link that is itself moved here does not count: its movement is stored with an error of
+ * its own, and the points would get that one on top.
+ *
+ * @returns Its number among what leads, or -1 for the world.
+ */
+export function findStoreMover({ movers, ties, holds }: ILooseCase, { part, first, count }: ILooseCord): number {
+  function owns(point: number): boolean {
+    return point >= first && point < first + count;
+  }
+  const own: readonly number[] = ties.filter(({ point }) => owns(point)).map(({ mover }) => mover);
+  if (own.length === 0) return -1;
+  const [mover] = own;
+  const { body, link }: ILooseMover = movers[mover];
+  if (body !== part.body || link < 0 || own.some((other) => other !== mover)) return -1;
+  function strays(end: ILooseEnd, other: ILooseEnd): boolean {
+    return end.points.some(owns) && other.mover !== mover;
+  }
+  return holds.some(({ a, b }) => strays(a, b) || strays(b, a)) ? -1 : mover;
+}

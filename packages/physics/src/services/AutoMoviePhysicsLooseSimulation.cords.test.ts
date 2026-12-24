@@ -273,8 +273,8 @@ describe("Cords that hang, swing, bend, slide and stick", (): void => {
     assert.ok(load);
     near(load.force.coefficients[load.force.coefficients.length - 8], -0.1 * 0.4 * G, 1e-4, "weight");
     const [blocks] = found.loose;
-    const { places, speeds, points: count, depth } = blocks[blocks.length - 1];
-    assert.deepEqual([...places.slice(-3 * count)], [...places.slice(-6 * count, -3 * count)]);
+    const { places, speeds, points: count, depth, interval: { end } } = blocks[blocks.length - 1];
+    assert.deepEqual([places.length, end], [3 * count, 2], "one state tells of the whole rest");
     assert.ok(speeds.slice(-3 * count).every((one) => one === 0));
     assert.ok(depth !== null && depth <= 1e-4);
     assert.deepEqual(found.events.map(({ kind, statement }) => [kind, statement]), [["impact", 7]]);
@@ -284,6 +284,21 @@ describe("Cords that hang, swing, bend, slide and stick", (): void => {
     let sum: number = 0;
     for (let piece: number = 0; piece + 1 < times.length; ++piece) sum += coefficients[12 * piece + 4] * (times[piece + 1] - times[piece]);
     near(sum, -0.04 * G * 2, 0.04 * G * 0.002, "momentum of two seconds");
+  });
+
+  test("a cord is stored with few states, in the axes of the link that carries it", (): void => {
+    const count: number = 10;
+    const hangs = body(row(count, 0.5, [0, 0, 0], [0, -1, 0]), [0]);
+    const [carried] = simulate({ bodies: [{ ...hangs, pieces: { ...hangs.pieces!, ...move([0, 0, 0], [2, 0, 0]) } }], interval: { start: 0, end: 0.1 } }).loose;
+    assert.deepEqual(carried.map(({ link, places }) => [link, places.length]), [[0, 2 * 3 * (count + 1)]], "one cubic");
+    for (const [k, value] of carried[0].places.entries())
+      near(value, k % 3 === 1 ? -0.05 * (Math.floor(k / 3) % (count + 1)) : 0, 0.001, `number ${k} in the link`);
+
+    const points = row(count, 0.5);
+    const [falls] = simulate({ bodies: [body(points, [])], start: lay(points), interval: { start: 0, end: 0.5 } }).loose;
+    const states: number = falls.reduce((sum, { places }) => sum + places.length / 3 / (count + 1), 0);
+    assert.ok(states < 30, `a parabola over 30 frames takes ${states} states`);
+    assert.ok(falls.every(({ link, error }) => link === -1 && error <= 1e-4));
   });
 
   test("a pair does what is stated", (): void => {
