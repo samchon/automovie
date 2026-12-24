@@ -4,6 +4,7 @@ import type {
   IAutoMovieCompilerNode,
   IAutoMovieCompilerReference,
   IAutoMovieDeclaration,
+  IAutoMovieGeneratorInputs,
 } from "../../compiler";
 import type { IAutoMovieTransform } from "../../geometry/primitive/IAutoMovieTransform";
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
@@ -159,7 +160,9 @@ export namespace IAutoMovieModelDeclaration {
   }
 
   export interface IAttachment {
-    readonly wearer: IAutoMovieCompilerReference<"human" | "skin" | "model" | "supplied-model">;
+    readonly wearer: IAutoMovieCompilerReference<
+      "model" | "supplied-model" | Exclude<keyof IAutoMovieGeneratorInputs, "garment" | "dressing">
+    >;
     /** Must resolve in the selected wearer's rest frame table. */
     readonly target: "joint" | "site";
     readonly id: string;

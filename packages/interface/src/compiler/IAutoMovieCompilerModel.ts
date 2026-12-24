@@ -204,9 +204,11 @@ export declare namespace IAutoMovieCompilerModel {
           ? IAutoMovieCompilerModel.IInput<Exclude<keyof IAutoMovieGeneratorInputs, "garment" | "dressing">>
           : Name extends "cut"
             ? IAutoMovieCompilerModel.IInput<"garment">
-            : Name extends "wearer" | "wearerSkin" | "garmentMeasurements" | "section" | "layers" | "fit" | "dressed"
-              ? IAutoMovieCompilerModel.IInput<"dressing">
-              : IAutoMovieCompilerModel.ISource | IAutoMovieModelPublication;
+            : Name extends "wearer"
+              ? IAutoMovieCompilerModel.IInput<"model" | "supplied-model" | Exclude<keyof IAutoMovieGeneratorInputs, "garment">>
+              : Name extends "wearerSkin" | "garmentMeasurements" | "section" | "layers" | "fit" | "dressed"
+                ? IAutoMovieCompilerModel.IInput<"dressing">
+                : IAutoMovieCompilerModel.ISource | IAutoMovieModelPublication;
 
   /** One product discriminator, independent of the source's spelling. */
   export interface ISelection<Name extends keyof IAutoMovieModelProducts> {

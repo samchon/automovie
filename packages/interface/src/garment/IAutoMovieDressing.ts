@@ -1,10 +1,9 @@
 import type {
   IAutoMovieCompilerNode,
   IAutoMovieCompilerUse,
+  IAutoMovieGeneratorInputs,
 } from "../compiler";
 import type { IAutoMovieVector3 } from "../geometry";
-import type { IAutoMovieHumanConstructionInput } from "../human/IAutoMovieHumanConstructionInput";
-import type { IAutoMovieHumanInput } from "../human/IAutoMovieHumanInput";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieSuppliedModel,
@@ -20,11 +19,22 @@ import type { IAutoMovieGarmentSupport } from "./IAutoMovieGarmentSupport";
  */
 export interface IAutoMovieDressing extends IAutoMovieCompilerNode {
   readonly type: "dressing";
-  readonly wearer: IAutoMovieDressingSurface | IAutoMovieCompilerUse<IAutoMovieHumanInput | IAutoMovieHumanConstructionInput | IAutoMovieModelDeclaration | IAutoMovieSuppliedModel>;
   /**
-   * Articulation of a registered Human for fitting, by the rig of its skin. A few values
+   * A stated surface, or a body whose product `wearer` gives one. Every generator may give it
+   * of its bodies.
+   */
+  readonly wearer:
+    | IAutoMovieDressingSurface
+    | IAutoMovieCompilerUse<
+        | IAutoMovieGeneratorInputs[Exclude<keyof IAutoMovieGeneratorInputs, "garment" | "dressing">]
+        | IAutoMovieModelDeclaration
+        | IAutoMovieSuppliedModel
+      >;
+  /**
+   * Articulation of the wearer for fitting, by the rig of its skin. A few values
    * open the space needed for a garment without changing skin or cloth
-   * thickness. Omit for bind rest. A supplied surface already fixes the stance.
+   * thickness. Omit for bind rest. Only a person and a skin take one: a stated surface, and
+   * that of any other body, already stand as they are.
    */
   readonly stance?: readonly IAutoMovieRigPose.IValue[];
   /** Innermost first. Empty removes all layers. */

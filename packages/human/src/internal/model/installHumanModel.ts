@@ -43,6 +43,7 @@ import type { IHumanJawJoint } from "./IHumanJawJoint";
 import type { IHumanRings } from "./IHumanRings";
 import type { IHumanSegments } from "./IHumanSegments";
 import type { HumanMeasureOf } from "./HumanMeasureOf";
+import { askDressingWearer } from "./askDressingWearer";
 import { bindDressingFit } from "./bindDressingFit";
 import { bounds } from "./bounds";
 import { carryHuman } from "./carryHuman";
@@ -411,7 +412,13 @@ export function installHumanModel(
       IAutoMovieModelProducts[Request[1]["type"]] | null
     > {
       const [source, demand]: IAutoMovieCompilerModel.IProduct = args;
-      return request.run<IAutoMovieModelProducts[Request[1]["type"]], IAutoMovieModelReader.Finding, IAutoMovieModelProducts[Request[1]["type"]] | null>(
+      // Another generator is asked before this read begins, since a read never asks a service.
+      const lent = WORN.has(demand.type) ? askDressingWearer(request, source) : null;
+      if (lent && !lent.success) return { ...lent, value: null };
+      const surfaceOfLender: IAutoMovieModelProducts["wearer"] | null = lent && lent.value;
+      return withHumanWarnings(lent?.warnings, request.run<
+        IAutoMovieModelProducts[Request[1]["type"]], IAutoMovieModelReader.Finding, IAutoMovieModelProducts[Request[1]["type"]] | null
+      >(
         site(source),
         (
           context: IAutoMovieCompilerQueryContext,
@@ -441,6 +448,11 @@ export function installHumanModel(
                 return unavailable("wearer", "a registered Human for an articulated stance");
               vertices = input.vertices;
               return wearer(context, { input });
+            }
+            if (surfaceOfLender) {
+              if (stance?.length)
+                return unavailable("wearer", "a registered Human for an articulated stance");
+              return { success: true, value: surfaceOfLender };
             }
             const prepared = prepareWearer();
             if (!prepared.success) return prepared;
@@ -472,7 +484,7 @@ export function installHumanModel(
               }, calibration, skeleton));
             }
             if (type !== "skin")
-              return unavailable("wearer", "an indexed neutral surface");
+              return unavailable("wearerSkin", "a registered Human or skin");
             const owners = readHumanScope(local, scope, (path) =>
               context.member("skin", target.id, path) ? path : undefined);
             if (!owners) return unavailable("wearer", "a registered skin");
@@ -975,7 +987,7 @@ export function installHumanModel(
           }
           return read<Request[1]["type"]>(demand.type);
         },
-      );
+      ));
     }
     return {
       product,
@@ -1054,6 +1066,11 @@ interface IMeasure {
   readonly extremities: IAutoMovieHumanExtremityDimensions | undefined;
   readonly headCircumference: number;
 }
+
+/** The products that a dressing reads from the surface of its wearer. */
+const WORN: ReadonlySet<keyof IAutoMovieModelProducts> = new Set([
+  "wearer", "garmentMeasurements", "layers", "fit", "scene", "dressed",
+]);
 
 /** Products that are drawn as well as they can be beside what is wrong with them. */
 type AutoMovieDrawnProduct = "layers" | "fit" | "scene" | "dressed";

@@ -168,7 +168,10 @@ export interface IAutoMovieModelProducts {
   /** Pigmentation, skin finish, irises, scalp hair, brows and lashes. */
   readonly appearance: IAutoMovieModelProducts.IAppearance;
 
-  /** Neutral fit in layer order. Time-dependent drape belongs to motion. */
+  /**
+   * The neutral surface that clothes lie on. A generator whose bodies wear clothes gives it of
+   * each body, and a dressing that of its wearer.
+   */
   readonly wearer: Omit<IAutoMovieGarmentWearer, "accepts">;
   /** The wearer's drawn skin with what carries it through every pose. Refuse a wearer without bones. */
   readonly wearerSkin: IAutoMovieModelProducts.IWearerSkin;
@@ -176,6 +179,7 @@ export interface IAutoMovieModelProducts {
   readonly garmentMeasurements: IAutoMovieGarmentMeasurements;
   readonly section: IAutoMovieGarmentSection;
   readonly cut: IAutoMovieGarmentCut;
+  /** Neutral fit in layer order. Time-dependent drape belongs to motion. */
   readonly layers: readonly IAutoMovieModelProducts.ILayer[];
   /** Bind neutral topology once. Measure coverage on the exact posed draw buffers. */
   readonly fit: IAutoMovieGarmentStretchFit;
