@@ -64,7 +64,9 @@ const GRIPPED = onSides({ fingers: FINGERS.gripped });
 const HIGH: number = 2.0855;
 const AHEAD: number = 0.12;
 const WIDE: number = 0.3;
-const HANGS: number = 0.05;
+
+/** Metres from the rim down to the soles of somebody of that size who hangs from it with long arms. */
+const LONG: number = 2.0355;
 
 const PIPE: IRim = {
   on: onPart("rim", "bar"), radius: 0.0155,
@@ -83,7 +85,8 @@ const BRANCH: IRim = {
 /** Up on the toes, and long under the rim with the feet off the ground, some metres to the left. */
 const TIPTOE: IPose = { hips: limbs.metres({ y: 0.05, z: 0.03 }), arms: REACHED };
 function hung(x: number = 0): IPose {
-  return { hips: { x, y: HANGS, z: 0.1 }, arms: REACHED, hands: GRIPPED, feet: SIDES.map((side) => footRaised(side, { x, y: HANGS, z: 0.1 })) };
+  const [over, under] = [{ x, y: HIGH, z: AHEAD }, limbs.metres({ x: 0, y: -LONG, z: -0.02 })] as const;
+  return { over, hips: under, arms: REACHED, hands: GRIPPED, feet: SIDES.map((side) => footRaised(side, under, over)) };
 }
 
 /** The way into the hang, which ends in the position `hang`. */

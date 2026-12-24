@@ -26,10 +26,11 @@ export function standsOn({ body, stood }: standsOn.IStanding) {
     chestAt: ({ x = 0, z = 0 }: Omit<sized.IShift, "y">, over?: sized.IShift): IAutoMovieMotionPlacing =>
       ({ frame: onPart(body, "chest"), in: from("chest", over), place: { x, z }, spread: SPREADS.chest }),
 
-    /** The sole of a foot in the air. An axis that is not stated is open. */
-    footRaised: (side: AutoMovieBodySide, place: sized.IShift): IAutoMovieMotionPlacing => {
+    /** The sole of a foot in the air. An axis that is not stated is open. A second shift is added to it, such as the way to a rim that the body hangs under. */
+    footRaised: (side: AutoMovieBodySide, place: sized.IShift, over?: sized.IShift): IAutoMovieMotionPlacing => {
       const sole = onPart(body, `${side}Sole`);
-      return { frame: sole, in: facing(held(sole, stood)), place, spread: SPREADS.sole };
+      const was = facing(held(sole, stood));
+      return { frame: sole, in: over === undefined ? was : shifted(was, over), place, spread: SPREADS.sole };
     },
 
     /**

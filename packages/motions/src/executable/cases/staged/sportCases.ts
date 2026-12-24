@@ -179,13 +179,15 @@ function scoops(): IStagedCase {
 function vaults(): IStagedCase {
   const [top, far] = [0.43, 1.15];
 
-  const bends = { arms: LOOSE, hands: { left: {} } } as const;
+  // The body is so far over the bench as it is long, while it bears on it.
+  const bends = { over: { y: top }, arms: LOOSE, hands: { left: {} } } as const;
+  const m = limbs.metre;
   return setCase("sport-step-vault", {
     positions: [
-      { ...bends, name: "reaches", arrives: 0.7, hips: { x: -0.02, y: -0.28, z: 0.06 }, chest: { x: 0.04, z: 0.3 } }, { ...bends, name: "lifts", arrives: 0.3, hips: { x: 0.06, y: -0.26, z: 0.12 }, chest: { x: 0.08, z: 0.36 }, feet: [footRaised("right", { y: top + 0.1, z: 0.26 })] },
-      { ...bends, name: "stepped", arrives: 0.25, hips: { x: 0.03, y: -0.2, z: 0.24 }, chest: { x: 0.08, z: 0.47 } }, { ...bends, name: "through", arrives: 0.35, hips: { y: -0.02, z: 0.56 }, chest: { x: 0.08, z: 0.8 }, feet: [footRaised("left", { y: top + 0.15, z: 0.56 })] },
-      { name: "landed", arrives: 0.4, hips: { x: 0.03, y: -0.09, z: 0.98 }, chest: { z: 1.06 }, arms: [10, 20] }, { name: "follows", arrives: 0.3, hips: { x: 0.07, y: -0.03, z: far }, arms: LOOSE, feet: [footRaised("right", { y: 0.3, z: 0.95 })] },
-      { name: "closed", arrives: 0.3, hips: { x: 0.02, y: -0.02, z: far }, arms: LOOSE }, { name: "stood", arrives: 0.4, hips: { z: far }, arms: LOOSE },
+      { ...bends, name: "reaches", arrives: 0.7, hips: { x: m(-0.02), y: m(-0.71), z: 0.06 }, chest: { x: m(0.04), z: 0.3 } }, { ...bends, name: "lifts", arrives: 0.3, hips: { x: m(0.06), y: m(-0.69), z: 0.12 }, chest: { x: m(0.08), z: 0.36 }, feet: [footRaised("right", { y: top + 0.1, z: 0.26 })] },
+      { ...bends, name: "stepped", arrives: 0.25, hips: { x: m(0.03), y: m(-0.63), z: 0.24 }, chest: { x: m(0.08), z: 0.47 } }, { ...bends, name: "through", arrives: 0.35, hips: { y: m(-0.45), z: 0.56 }, chest: { x: m(0.08), z: 0.8 }, feet: [footRaised("left", { y: top + 0.15, z: 0.56 })] },
+      { name: "landed", arrives: 0.4, hips: { x: m(0.03), y: m(-0.09), z: 0.98 }, chest: { z: 1.06 }, arms: [10, 20] }, { name: "follows", arrives: 0.3, hips: { x: m(0.07), y: m(-0.03), z: far }, arms: LOOSE, feet: [footRaised("right", { y: m(0.3), z: 0.95 })] },
+      { name: "closed", arrives: 0.3, hips: { x: m(0.02), y: m(-0.02), z: far }, arms: LOOSE }, { name: "stood", arrives: 0.4, hips: { z: far }, arms: LOOSE },
     ],
     contacts: [
       ...FOOT_PARTS.flatMap((part) => [
