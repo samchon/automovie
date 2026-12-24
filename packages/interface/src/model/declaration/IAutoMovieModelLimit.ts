@@ -5,8 +5,8 @@ import type { AutoMovieModelUnit } from "./AutoMovieModelUnit";
  * that breaks a pane.
  *
  * A named bound reads a resolved dimension in the same unit. It cannot
- * depend on the bounded field, even indirectly. Refuse an out-of-range
- * value once at the fixed field with its resolved feasible interval.
+ * depend on the bounded field, even indirectly. A value out of the range is one error at
+ * the fixed field with its resolved feasible interval, and the model keeps the value.
  * An absent optional field stays absent.
  */
 export interface IAutoMovieModelLimit<Dimension extends string = string> {

@@ -1,4 +1,7 @@
-/** A proved minimum separation. Uncertain clearance refuses the read. */
+/**
+ * The minimum separation. Where it is known only between two bounds, an error states them
+ * and this is their middle.
+ */
 export interface IAutoMovieModelGapSample {
   readonly type: "gap";
   /**

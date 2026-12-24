@@ -14,8 +14,8 @@ import type { IAutoMovieAffordanceCouplingTable } from "./IAutoMovieAffordanceCo
  * range and `follower` within its own range, interpolated linearly; it need not
  * be monotone. With `reversible: true`, a state may name this follower instead;
  * the ratio must then be nonzero, or the table outputs strictly monotone. A
- * state names one input per coupled degree of freedom; redundant or conflicting
- * inputs are refused.
+ * state names one input per coupled degree of freedom. Of several, the first counts
+ * and each other one is an error.
  *
  * @template Id How a leader is named: the affordance id within a model, and a thing with
  *   its joint among the things of a place.

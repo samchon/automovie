@@ -4,6 +4,6 @@ import type { IAutoMovieModelReader } from "./IAutoMovieModelReader";
 export interface IAutoMovieModelSolidsRequest {
   readonly type: "solids";
   readonly state: IAutoMovieModelReader.IState;
-  /** Omit for all parts. An empty list selects none. Refuse unknown ids. */
+  /** Omit for all parts. An empty list selects none. An unknown id is an error and selects nothing. */
   readonly parts?: readonly string[];
 }

@@ -14,8 +14,9 @@ export interface IAutoMovieModelOption<Dimension extends string = string> {
   /**
    * Measurements the author supplies only for this option.
    *
-   * Leave them out of other candidates. Refuse conflicting authored values
-   * for the same dimension along the selected path.
+   * Leave them out of other candidates. Where the draw or an option before this one
+   * along the selected path fixes the same dimension otherwise, an error tells it and the
+   * earlier value counts.
    */
   fixed?: Readonly<Partial<Record<Dimension, number | undefined>>>;
 

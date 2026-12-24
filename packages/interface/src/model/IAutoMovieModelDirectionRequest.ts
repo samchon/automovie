@@ -4,8 +4,9 @@ import type { IAutoMovieModelReader } from "./IAutoMovieModelReader";
 /**
  * Measure directions in the posed model frame.
  *
- * Refuse unprepared sites, absent parts, coincident endpoints and vanishing
- * projections. Resolve every direction at the same joint coordinates.
+ * Resolve every direction at the same joint coordinates. An absent one of several parts
+ * is an error, and the point is that of the others. An unprepared site, coincident
+ * endpoints and a vanishing projection give no direction.
  */
 export interface IAutoMovieModelDirectionRequest {
   readonly type: "direction";

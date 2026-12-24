@@ -63,8 +63,9 @@ export interface IAutoMovieCompilerModel {
   /**
    * Derive a four-component tangent and handedness per vertex.
    *
-   * Refuse singular or nonconformal UV charts and conflicting frames at a
-   * shared vertex. An exported basis must agree with derivative shading.
+   * A triangle without area in the texture takes the tangent of its neighbours. A
+   * vertex whose triangles disagree on the frame has no single tangent, so the request
+   * fails there: split the vertex at the seam first.
    */
   tangents(
     request: IAutoMovieCompilerModel.ITangents,
@@ -138,8 +139,9 @@ export declare namespace IAutoMovieCompilerModel {
   /** Apply the subject's surface choices to the neutral skin. */
   export interface IAppearance {
     /**
-     * Square skin image edge in pixels. Refuse an image too small for the
-     * face charts. Changing this size leaves the anatomical bind unchanged.
+     * Square skin image edge in pixels. Where the face does not fit into it, the image
+     * is drawn larger. An edge that is no positive whole number gives the default. A
+     * warning tells either. Changing this size leaves the anatomical bind unchanged.
      *
      * @minimum 1
      * @multipleOf 1

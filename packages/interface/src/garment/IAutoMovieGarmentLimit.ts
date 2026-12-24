@@ -2,7 +2,7 @@ import type { IAutoMovieGarmentDeclaration } from "./IAutoMovieGarmentDeclaratio
 
 /** One figure of a garment with the range its family admits. */
 export interface IAutoMovieGarmentLimit {
-  /** The parameter a refusal names. */
+  /** The parameter that a finding names. */
   readonly path: string;
 
   /** Check the figure only under this condition. */

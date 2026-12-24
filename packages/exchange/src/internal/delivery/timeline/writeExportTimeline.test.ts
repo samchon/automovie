@@ -121,7 +121,6 @@ function propsOf(
   const { cut, entries, duration } = cutOf(items);
   return {
     name: "Cut",
-    schema: "0.18.1",
     frameRate: FPS,
     cut,
     sequence: {

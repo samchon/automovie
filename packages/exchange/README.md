@@ -109,8 +109,8 @@ These changes ask for an edit in code that was written against an earlier versio
 - `AutoMovieExport.captureShape` takes the edited rig whole, as `frame.rig`, in place of `restTransforms`. The captured shape has no `restFrames`. Read the joints of an export from `rig` of its model, whose links and joints carry ids of your own choice, and find a link or a joint in a report by that id.
 - A joint of an exported model takes no scale. State a change of size in the mesh, or as a shape of it.
 - A surface whose mesh changes its triangles in time is written as several meshes that switch. The first keeps the id of the surface, and the next ones are named `<id>#2`, `<id>#3` and so on.
+- `IAutoMovieExportTimeline` has no `schema`, which decided nothing. Leave it out.
 
 These changes need no edit:
 
-- `schema` of `IAutoMovieExportTimeline` is optional, deprecated and ignored.
 - `garmentSurfaces` takes the seconds of the record when you pass none.

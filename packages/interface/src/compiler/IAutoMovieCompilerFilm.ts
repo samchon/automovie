@@ -76,7 +76,10 @@ export interface IAutoMovieCompilerFilm {
 
   readonly clock: IAutoMovieFilmFrameClock;
 
-  /** Resolve staged lights at a shot-local second, preserving independent writes on refusal. */
+  /**
+   * Resolve staged lights at a shot-local second. A motion or a track that cannot be read
+   * is an error, and every other one is still written.
+   */
   lighting(
     input: IAutoMovieShotLightingInput,
   ): IAutoMovieShotLightingInput.IResult;
@@ -124,7 +127,10 @@ export interface IAutoMovieCompilerFilm {
     sequence: IAutoMovieCompilerFilm.ISequence,
   ): IAutoMovieResult<IAutoMovieSequenceDisplay, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
 
-  /** A standalone view. A push requiring a grid refuses without one. */
+  /**
+   * A standalone view. A push takes its samples from the grid. Without one, a finding
+   * tells it and the camera stands where it is intended.
+   */
   view(
     shot: string | IAutoMovieShot | IAutoMovieFilmShotKey,
     filmSecond: number,

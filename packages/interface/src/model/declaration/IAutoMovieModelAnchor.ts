@@ -160,7 +160,10 @@ export namespace IAutoMovieModelAnchor {
   /** Feature ordinals follow authored order, independent of collision decomposition. */
   export interface IPart {
     readonly path: readonly [string, ...string[]];
-    /** Omit for the whole part. Refuse an unknown name or out-of-range ordinal. */
+    /**
+     * Omit for the whole part. An unknown name or ordinal is an error, and what is placed
+     * by it is left out.
+     */
     readonly feature?: string | number;
   }
 
@@ -336,7 +339,8 @@ export namespace IAutoMovieModelAnchor {
    *
    * Use the authored ring before tessellation. The frame's +X follows the
    * edge in ring order and +Y is the outward normal for either winding.
-   * Refuse a collapsed edge or an endpoint that denotes an arc.
+   * A collapsed edge or an endpoint that denotes an arc is an error, and what is placed
+   * by it is left out.
    */
   export interface IEdge {
     /**

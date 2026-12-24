@@ -21,7 +21,10 @@ export interface IAutoMovieEnvironmentRelationBeside {
    */
   gap?: number;
 
-  /** Refuse a smaller gap in metres. Omit when intentional overlap is allowed. */
+  /**
+   * Least gap in metres. A smaller `gap` is an error, and the piece then stands at this
+   * one. An absent `gap` counts as 0. Omit when intentional overlap is allowed.
+   */
   minimumGap?: number;
 
   /**

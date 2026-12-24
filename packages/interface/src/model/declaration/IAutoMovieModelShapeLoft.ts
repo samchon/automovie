@@ -8,10 +8,10 @@ import type { IAutoMovieModelRoundSection } from "./IAutoMovieModelRoundSection"
  * Without `inner`, the hull of every two neighbouring sections is one convex cell. A
  * section with a recess, such as a blade with a fuller, or one with `holes` is split into
  * convex cells that keep both open. With `inner`, matching outer and inner
- * quads identify one logical patch, in section then point order. A warped
- * interface requires identical shared triangles on both sides. Refuse
- * inverted, overlapping, nonconforming or unverified volume cells. Never
- * substitute the hull of a twisted patch for its occupied volume.
+ * quads identify one logical patch, in section then point order. A warped patch is cut
+ * into prisms or tetrahedra that meet those of its neighbours, so its hull never stands
+ * for it. A stretch or patch without a volume, and a patch that passes through itself, is
+ * an error and is left out.
  */
 export interface IAutoMovieModelShapeLoft {
   /** Discriminator. */

@@ -15,14 +15,6 @@ export interface IAutoMovieExportTimeline {
   /** Name the timeline opens under. */
   readonly name: string;
 
-  /**
-   * OpenTimelineIO release that a caller had in mind.
-   *
-   * @deprecated It decides nothing. The writer states each schema at its newest
-   *   version, and its `schemas` option names older ones.
-   */
-  readonly schema?: string;
-
   /** Exact rate of the delivered picture. */
   readonly frameRate: IAutoMovieProductionFrameRate;
 
