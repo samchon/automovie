@@ -22,6 +22,7 @@ export * from "./AutoMovieGeometryExpressionChannelsOperations";
 export * from "./AutoMovieGeometryFilmPassOperations";
 export * from "./AutoMovieGeometryFilmToleranceOperations";
 export * from "./AutoMovieGeometryFormCheckOperations";
+export * from "./AutoMovieGeometryFrameRuleOperations";
 export * from "./AutoMovieGeometryGazeAimOperations";
 export * from "./AutoMovieGeometryGradedGroundOperations";
 export * from "./AutoMovieGeometryHingedArmFitOperations";
