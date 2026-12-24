@@ -7,7 +7,7 @@ description: Expresses operations as data, edit submissions, prepared readers an
 
 ## Operations as data
 
-Describe each authored operation by a discriminated union with its intent, parameters and references. The compiler plans and executes it. Keep solver steps, optimization decisions, callbacks and stores out of the AST.
+Describe each authored operation by a discriminated union with its intent, parameters and references. Keep solver steps, optimization decisions, callbacks and stores out of the AST.
 
 Refer to an earlier result by its declared slot, and let each caller name the outputs it requests. State which effects, such as events, still run when their result is not requested.
 
@@ -19,14 +19,14 @@ The submission contract carries the entry identity and its complete declaration 
 
 ## Prepared readers
 
-Give each sample its own result type, including a refusal where a sample can fail.
+Give each sample its own result type, including the findings where a sample can fail.
 
 Declare on the reader:
 
 - the interval it covers and what it returns outside it, such as the nearest endpoint;
 - its response to an infinite bound;
 - which immutable snapshot it holds and who owns writable buffers;
-- how that snapshot remains readable after a later preparation is refused.
+- how that snapshot remains readable after a later preparation fails.
 
 ## Cheaper reads
 
