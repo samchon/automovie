@@ -19,10 +19,9 @@ export interface IRoundedRectangleProfile {
    */
   radius: number;
   /**
-   * Equal angular intervals per quarter circle.
+   * Largest distance between a corner's arc and the chords drawn for it.
    *
-   * @minimum 1
-   * @multipleOf 1
+   * @exclusiveMinimum 0
    */
-  segments: number;
+  deviation: number;
 }

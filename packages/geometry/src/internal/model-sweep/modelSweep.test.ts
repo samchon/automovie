@@ -219,3 +219,105 @@ test("a moving part without a collider is told and the others are swept", (): vo
   assert.deepEqual(hit.errors.map((error) => error.segments), [["parts", 1]]);
   assert.deepEqual(hit.value, { type: "sweep", phase: 0.25, part: "lower" });
 });
+
+const THICK: number = 0.02;
+
+/** An axis along x through a height of one metre, which lifts what lies along +z where `out` is negative. */
+function axis(out: number, z: number = 0) {
+  return { part: null, offset: { y: 1, z }, facing: { out: { x: out, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } } };
+}
+
+const ROD = { type: "box", width: THICK, depth: 1, height: THICK } as const;
+
+/** A rod of a metre that stands on its hinge at a height of one metre and turns up to a right angle. */
+function rod(): IAutoMovieModelReader {
+  return reader({
+    parts: [{ id: "rod", shape: ROD }],
+    connections: [{ parent: { part: null, offset: { y: 1 } }, child: { part: "rod", align: { y: "min", z: "min" } } }],
+    joints: [{ id: "drive", kind: "hinge", travel: 90, carries: ["rod"], at: axis(-1) }],
+  });
+}
+
+function ball(x: number, y: number, z: number, radius: number): IAutoMoviePhysicalShape {
+  return { kind: "sphere", id: "ball", material: "wood", radius, transform: block(x, y, z).transform };
+}
+
+test("a turning rod meets a ball at the third of the way where it touches, and never later", (): void => {
+  // The ball rests on the upper face at 0.9 m from the hinge while the rod stands at 30 degrees.
+  const [c, s, up]: readonly number[] = [Math.cos(Math.PI / 6), 0.5, THICK + 0.1];
+  const hit = rod().read(run(0, 90, ball(0, 1 + 0.9 * s! + up! * c!, 0.9 * c! - up! * s!, 0.1)));
+  assert.ok(hit.success && hit.value.phase !== null);
+  // The rod closes in by 0.9 m times a quarter turn for each unit of phase.
+  const late: number = hit.value.phase - 1 / 3;
+  assert.ok(late <= 1e-9 && late >= -1e-5, `${late}`);
+});
+
+test("a folding door of two leaves is decided", (): void => {
+  const door: IAutoMovieModelReader = reader({
+    parts: [{ id: "near", shape: ROD }, { id: "far", shape: ROD }],
+    connections: ["near", "far"].map((id, i) => ({
+      parent: { part: null, offset: { y: 1, z: i } }, child: { part: id, align: { y: "min", z: "min" } },
+    })),
+    joints: [{ id: "drive", kind: "hinge", travel: 90, carries: ["near"], at: axis(-1) },
+      { id: "more", kind: "hinge", travel: 180, carries: ["far"], rides: "drive", at: axis(1, 1) }],
+  });
+  // At a third of the way the near leaf rises by 30 degrees and the far one falls by as many.
+  // The ball then rests on the far leaf, a quarter of a metre behind the fold.
+  const [c, s, up]: readonly number[] = [Math.cos(Math.PI / 6), 0.5, THICK + 0.1];
+  const request = (gap: number): IAutoMovieModelSweepRequest => ({
+    type: "sweep", start: {}, end: { drive: [90], more: [180] },
+    obstacles: [ball(0, 1 + s! - 0.25 * s! + up! * c! + gap, c! + 0.25 * c! + up! * s!, 0.1)],
+  });
+  const [hit, clear] = door.batch([request(0), request(1)]);
+  assert.ok(hit.success && clear.success && hit.value.phase !== null);
+  assert.equal(hit.value.part, "far");
+  assert.ok(Math.abs(hit.value.phase - 1 / 3) <= 1e-4, `${hit.value.phase}`);
+  assert.equal(clear.value.phase, null);
+});
+
+test("a hull far from its own origin is met by its shape, not by a box about that origin", (): void => {
+  const post = (gap: number): IAutoMoviePhysicalShape => ({
+    kind: "hull", id: "post", material: "wood", transform: block(2, 1, -3).transform,
+    points: [-0.5, 0.5].flatMap((y) => [[-0.1, 3.5], [0.1, 3.5], [0, 3.7]].map(([x, z]) => ({ x: x!, y, z: z! + gap }))),
+  });
+  const [free, met] = slide(["upper", "lower"]).batch([run(0, 4, post(0.005)), run(0, 4, post(-0.005))]);
+  assert.ok(free.success && met.success);
+  assert.equal(free.value.phase, null);
+  assert.equal(met.value.part, "upper");
+  // Its corner stands at 1.9 m and the face starts at 0.5 m.
+  assert.ok(met.value.phase !== null && nclose(met.value.phase, 0.35, 1e-3));
+});
+
+test("a thousand balls are met where a scan of ten thousand moments first finds them", (): void => {
+  const count: number = 10_000;
+  // Low-discrepancy numbers from the powers of the plastic constant of four dimensions.
+  const share = (i: number, k: number): number => (0.5 + i / 1.1673039782614187 ** (k + 1)) % 1;
+  const balls = Array.from({ length: 1_000 }, (_, i) => ({
+    x: 0.4 * share(i, 0) - 0.2, y: 2.4 * share(i, 1) - 0.4, z: 2.4 * share(i, 2) - 0.6, r: 0.01 + 0.2 * share(i, 3),
+  }));
+  const results = rod().batch(balls.map(({ x, y, z, r }) => run(0, 90, ball(x, 1 + y, z, r))));
+  let [hits, misses]: [number, number] = [0, 0];
+  for (const [i, result] of results.entries()) {
+    const { x, y, z, r } = balls[i]!;
+    /** Distance of the ball to the rod at a phase, in the frame of the rod. */
+    const gap = (phase: number): number => {
+      const [c, s]: [number, number] = [Math.cos(phase * Math.PI / 2), Math.sin(phase * Math.PI / 2)];
+      const along: number = z * c + y * s;
+      const over: number = y * c - z * s;
+      return Math.hypot(Math.max(0, Math.abs(x) - THICK / 2), Math.max(0, -over, over - THICK), Math.max(0, -along, along - 1)) - r;
+    };
+    let scan: number | null = null;
+    for (let k: number = 0; k <= count && scan === null; ++k) if (gap(k / count) <= 0) scan = k / count;
+    assert.ok(result.success);
+    const { phase } = result.value;
+    if (phase === null) {
+      ++misses;
+      assert.equal(scan, null, `ball ${i} is met at ${scan}`);
+    } else {
+      ++hits;
+      assert.ok(gap(phase) <= 1e-5, `ball ${i} is ${gap(phase)} m away at ${phase}`);
+      assert.ok(scan === null || phase <= scan + 1e-9, `ball ${i} is met at ${scan}, not at ${phase}`);
+    }
+  }
+  assert.ok(hits > 100 && misses > 100, `${hits} met, ${misses} missed`);
+});

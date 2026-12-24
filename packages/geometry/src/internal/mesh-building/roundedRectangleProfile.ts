@@ -3,6 +3,7 @@ import type { IAutoMovieVector2 } from "@automovie/interface";
 import { positive } from "../geometry-admission/positive";
 import { meshWeldDistance } from "../mesh-topology/meshWeldDistance";
 import { weldPoints } from "../mesh-topology/weldPoints";
+import { circleSides } from "../primitive-tessellation/circleSides";
 import { PROGRAM_HEAP_BYTES } from "../program-memory/PROGRAM_HEAP_BYTES";
 import type { IRoundedRectangleProfile } from "./IRoundedRectangleProfile";
 
@@ -13,9 +14,9 @@ import type { IRoundedRectangleProfile } from "./IRoundedRectangleProfile";
  * Zero radius gives four corners. The ring omits its closing copy.
  * Pass it to `extrudePlanarRegion` or map XY to XZ for a support face.
  *
- * Chords cut inside each arc by at most
- * `radius * (1 - cos(pi / (4 * segments)))` metres. Keep the outer bounds
- * for clearance checks that must cover the analytic shape.
+ * Each corner takes the fewest equal chords that cut inside its arc by at most the
+ * stated deviation. Keep the outer bounds for clearance checks that must cover the
+ * analytic shape.
  *
  * Sample one quarter circle and reflect it across both axes.
  *
@@ -23,7 +24,7 @@ import type { IRoundedRectangleProfile } from "./IRoundedRectangleProfile";
  * construction in two dimensions. Equal angle samples follow EllipseCurve.
  * Exact axis endpoints keep the specified spans at every resolution.
  *
- * @throws Error for invalid dimensions or segment counts, or when the
+ * @throws Error for invalid dimensions, or when the
  *   sampled corners lose strict convexity at floating-point precision
  *   or lie within the distance a mesh of this size welds.
  */
@@ -33,16 +34,15 @@ export function roundedRectangleProfile(
   const halfX: number = props.width / 2;
   const halfY: number = props.height / 2;
   const radius: number = props.radius;
-  const segments: number = props.segments;
   positive(halfX, "profile half-width");
   positive(halfY, "profile half-height");
   if (radius < 0 || radius > Math.min(halfX, halfY))
     throw new Error("corner radius must fit both half-spans");
-  if (!Number.isInteger(segments) || segments < 1)
-    throw new Error("corner segments must be a positive integer");
+  positive(props.deviation, "corner deviation");
+  const segments: number = Math.ceil(circleSides(radius, props.deviation) / 4);
   if (4 * segments * POINT_BYTES > PROGRAM_HEAP_BYTES)
     throw new Error(
-      `corner segments take ${4 * segments * POINT_BYTES} bytes, but a program holds ${PROGRAM_HEAP_BYTES}`,
+      `corner chords take ${4 * segments * POINT_BYTES} bytes, but a program holds ${PROGRAM_HEAP_BYTES}`,
     );
   // A mesh of this size welds the ends of a shorter chord.
   const weld: number = meshWeldDistance([halfX, halfY, 0]);
