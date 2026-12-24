@@ -13,7 +13,7 @@ Give each garment its own identity, including when two items share a cut. Keep t
 5. Declare the [support states and closures](dressing.md#define-support-states).
 6. Declare the skin to cover.
 7. Return the cut declaration. The production names the wearer, cut references and layer order in its dressing.
-8. Check the [declaration](../verification/declarations.md) and verify [passage, supports and wear](dressing.md) through the SDK.
+8. Check the [declaration](../verification/SKILL.md#check-the-declarations) and verify [passage, supports and wear](dressing.md) through the SDK.
 
 | Declaration | State | Compiler result |
 | --- | --- | --- |
