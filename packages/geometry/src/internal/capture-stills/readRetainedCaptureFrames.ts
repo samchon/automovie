@@ -11,8 +11,8 @@ import { hasCellAddress } from "./hasCellAddress";
 /**
  * Read the still addresses and source clock of a complete capture record.
  *
- * A legacy journal without sheets or a diagnostic audit still qualifies when
- * it names its subject and drawn cells. Returns null for a record that is not
+ * A journal without sheets or a diagnostic audit still qualifies when it
+ * names its subject and drawn cells. Returns null for a record that is not
  * complete or lacks a subject name or rows.
  *
  * @param value Parsed bytes of a capture record.

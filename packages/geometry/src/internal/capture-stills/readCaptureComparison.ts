@@ -15,7 +15,7 @@ import { readComparisonCell } from "./readComparisonCell";
 
 /**
  * Read a complete round with comparable cells, any valid retained source
- * trails, and any recorded audit. A legacy row can omit the trails.
+ * trails, and any recorded audit. A row can omit the trails.
  */
 export function readCaptureComparison(
   value: unknown,
