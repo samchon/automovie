@@ -8,6 +8,7 @@ import type {
   IAutoMovieModelOutlinePoint,
   IAutoMovieModelPoint,
   IAutoMovieModelShape,
+  IAutoMovieModelShapeExtrusion,
   IAutoMovieModelSite,
   IAutoMovieTransform,
   IAutoMovieVector3,
@@ -16,6 +17,8 @@ import type {
 import { modelClearance } from "../model-clearance/modelClearance";
 import type { IModelForm } from "../model-form/IModelForm";
 import { extrusionRings } from "../model-form/extrusionRings";
+import { sizingWeight } from "../model-form/sizingWeight";
+import { weighedExtrusion } from "../model-form/weighedExtrusion";
 import { torusPlan } from "../model-form/torusPlan";
 import { scatteredForm } from "../model-pattern/scatteredForm";
 import { movedSkin } from "../model-skin/movedSkin";
@@ -44,7 +47,7 @@ import { modelPartName } from "./modelPartName";
 import { movingParts } from "./movingParts";
 import { nestedForms } from "./nestedForms";
 import { placementExtent } from "./placementExtent";
-import { prepareStrutMass } from "./prepareStrutMass";
+import { prepareSizingMass } from "./prepareSizingMass";
 
 /**
  * Place every part that can be placed. A part whose shape or place cannot be read is
@@ -100,8 +103,7 @@ export function placeModel(
     elements.set(element.id, element);
     if (!element.envelope) continue;
     if (element.mass !== undefined || element.massPer || element.share !== undefined || element.density !== undefined ||
-      (element.shape.type === "strut" &&
-        typeof element.shape.radius === "object"))
+      sizingWeight(element.shape))
       issues.tell("model.assembly", "unsupported", ["parts", index], "An envelope is measured from and weighs nothing.",
         element.id);
   }
@@ -168,7 +170,7 @@ export function placeModel(
   }
   floorChains(elements, issues, partPath);
   const moving = movingParts(elements, connections, issues, partPath, path);
-  const weigh = prepareStrutMass(input, elements, place);
+  const weigh = prepareSizingMass(input, elements, place);
   const ordered: Map<string, IModelPlacement> = new Map();
   for (const name of elements.keys()) {
     try {
@@ -325,17 +327,19 @@ export function placeModel(
   ): IModelPlacement {
     const link = connections.get(name);
     let shape: IAutoMovieModelShape = resolve(element.shape);
-    if (shape.type === "strut" && typeof shape.radius === "object") {
-      const mass = weigh(shape.radius);
+    const weight = sizingWeight(shape);
+    if (weight) {
+      const mass = weigh(weight);
       if (
         element.massPer ||
         (element.mass !== undefined &&
         element.mass !== mass)
       )
         issues.tell("model.assembly", "range", ["parts", index, element.massPer ? "massPer" : "mass"],
-          "The stated strut mass differs from its sizing mass", mass);
+          "The stated mass differs from the mass that gives the solid its size", mass);
       const { massPer: _massPer, ...rest } = element;
-      shape = { ...shape, radius: { ...shape.radius, mass } };
+      if (shape.type === "strut") shape = { ...shape, radius: { ...weight, mass } };
+      else if (shape.type === "extrusion") shape = weighedExtrusion(shape, mass);
       element = { ...rest, mass };
     }
     const draw: (() => IModelForm) | undefined = scattered(name, shape, index);
@@ -658,7 +662,7 @@ export function placeModel(
         const holes = shape.holes ? { holes: shape.holes.map(ring) } : {};
         return shape.type === "sheet"
           ? { ...shape, outline: ring(shape.outline), ...holes }
-          : extrusionRings({ ...shape, outer: ring(shape.outer), ...holes });
+          : laid({ ...shape, outer: ring(shape.outer), ...holes });
       }
       case "loft": {
         const section = (row: typeof shape.outer[number]) => "radius" in row
@@ -668,6 +672,7 @@ export function placeModel(
           ...shape,
           outer: shape.outer.map(section),
           ...(shape.inner ? { inner: shape.inner.map(section) } : {}),
+          ...(shape.holes ? { holes: shape.holes.map((hole) => hole.map(section)) } : {}),
         };
       }
       case "assembly":
@@ -695,6 +700,11 @@ export function placeModel(
         return shape;
     }
   }
+}
+
+/** Draw out the wall of an extrusion whose outline has its last size. */
+function laid(shape: IAutoMovieModelShapeExtrusion): IAutoMovieModelShapeExtrusion {
+  return shape.course || shape.weight ? shape : extrusionRings(shape);
 }
 
 type Path = readonly (string | number)[];

@@ -9,6 +9,7 @@ import { add, scale, subtract } from "../vectors/vector3";
 import type { IModelForm } from "./IModelForm";
 import { convexCell } from "./convexCell";
 import { loftCorners } from "./loftCorners";
+import { openLoftForms } from "./openLoftForms";
 import { radialDirections } from "./radialDirections";
 import { wallPatchForms } from "./wallPatchForms";
 
@@ -16,15 +17,23 @@ import { wallPatchForms } from "./wallPatchForms";
 export function loftForms(
   shape: IAutoMovieModelShapeLoft, tell: (field: string, reason: string) => void,
 ): IModelForm[] {
-  let corners: number | undefined;
-  const outer: IAutoMovieVector3[][] = shape.outer.map(section);
-  const inner: IAutoMovieVector3[][] | undefined = shape.inner?.map(section);
-  if (outer.length < 2 || (inner && inner.length !== outer.length))
+  const own: readonly IAutoMovieModelShapeLoft.Section[] = [...shape.outer, ...(shape.inner ?? [])];
+  const outer: IAutoMovieVector3[][] = shape.outer.map((row) => section(row, own));
+  const inner: IAutoMovieVector3[][] | undefined = shape.inner?.map((row) => section(row, own));
+  const holes: readonly IAutoMovieVector3[][][] = (shape.holes ?? [])
+    .map((hole) => hole.map((row) => section(row, hole)));
+  if (outer.length < 2 || [...(inner ? [inner] : []), ...holes].some((rows) => rows.length !== outer.length))
     throw new RangeError("A loft needs at least two matching sections");
+  if (inner && holes.length)
+    throw new RangeError("A loft has either an inner wall or holes");
   const count: number = outer[0]!.length;
   if (count < (inner ? 2 : 3) || [...outer, ...(inner ?? [])].some(
     (row: IAutoMovieVector3[]): boolean => row.length !== count))
     throw new RangeError("Loft section sizes differ");
+  if (holes.some((rows) => rows.some((row) => row.length !== rows[0]!.length)))
+    throw new RangeError("The sections of a hole in a loft differ in size");
+  const open: IModelForm[] | null = inner ? null : openLoftForms(outer, holes, tell);
+  if (open) return open;
   const forms: IModelForm[] = [];
   const rows = inner
     ? []
@@ -60,8 +69,10 @@ export function loftForms(
   }
   return forms;
 
+  /** The corners of a section, as many as the others it goes with take. */
   function section(
     input: IAutoMovieModelShapeLoft.Section,
+    others: readonly IAutoMovieModelShapeLoft.Section[],
   ): IAutoMovieVector3[] {
     if (!("radius" in input))
       return input.map((p: IAutoMovieModelPoint): IAutoMovieVector3 => {
@@ -72,8 +83,7 @@ export function loftForms(
     const { radius, arc = { from: 0, to: 360 } } = input;
     // An open arc has one corner more than it has sides.
     const segments: number = input.segments ??
-      (corners ??=
-        loftCorners([...shape.outer, ...(shape.inner ?? [])])) - Number(arc.to - arc.from !== 360);
+      loftCorners(others) - Number(arc.to - arc.from !== 360);
     const directions: IAutoMovieVector2[] = radialDirections(segments, arc);
     return directions.map((
       d: IAutoMovieVector2,

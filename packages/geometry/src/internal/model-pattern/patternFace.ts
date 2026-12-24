@@ -28,8 +28,8 @@ export function patternFace(shape: IAutoMovieModelShape): IPatternFace {
       build: extrude(shape.depth),
     };
   }
-  if (shape.type === "extrusion") {
-    const { outer, holes, depth }: Omit<IAutoMovieModelShapeExtrusion, "wall"> = extrusionRings(
+  if (shape.type === "extrusion" && shape.depth !== undefined) {
+    const { outer, holes }: Omit<IAutoMovieModelShapeExtrusion, "wall"> = extrusionRings(
       shape,
     );
     return {
@@ -37,7 +37,7 @@ export function patternFace(shape: IAutoMovieModelShape): IPatternFace {
         outer: outlinePoints(outer),
         holes: (holes ?? []).map(outlinePoints),
       },
-      build: extrude(depth),
+      build: extrude(shape.depth),
     };
   }
   if (shape.type === "sheet") return {
@@ -45,7 +45,7 @@ export function patternFace(shape: IAutoMovieModelShape): IPatternFace {
     build: ({ outer, holes }) => [meshForm({ type: "sheet", outline: outer, holes: holes ?? [] }, false)],
   };
   throw new RangeError(
-    `The edge of an area cuts a box, an extrusion or a sheet. Keep a ${shape.type} whole, or leave it out, by the edge "whole"`,
+    `The edge of an area cuts a box, a sheet or an extrusion with a depth. Keep a ${shape.type} whole, or leave it out, by the edge "whole"`,
   );
 
   function extrude(

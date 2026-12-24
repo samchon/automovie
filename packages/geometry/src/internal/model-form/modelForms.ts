@@ -13,6 +13,7 @@ import { growthForm } from "../model-vegetation/growthForm";
 import { FormFailure } from "./FormFailure";
 import type { IModelForm } from "./IModelForm";
 import { convexForm } from "./convexForm";
+import { coursedForms } from "./coursedForms";
 import { extrudedForms } from "./extrudedForms";
 import { linearForms } from "./linearForms";
 import { loftForms } from "./loftForms";
@@ -108,7 +109,11 @@ export function modelForms({ shape, physical }: {
         }),
       )] };
       case "extrusion":
-        return { success: true, value: extrudedForms(shape) };
+        if (shape.weight)
+          throw new RangeError("Find the size of a weighed extrusion before its construction");
+        return shape.course && shape.depth === undefined
+          ? drawn(coursedForms(shape, shape.course, tell))
+          : { success: true, value: extrudedForms(shape) };
       case "loft":
         return drawn(loftForms(shape, tell));
       case "masonry":

@@ -51,7 +51,10 @@ export function trackForm(
         { ring: rings.at(-1)!, outward: 1, triangles },
       ];
   const mesh = emitSweepMesh(rings, "flat", caps);
-  return { ...meshForm({ type: "mesh", mesh }, false), track };
+  return {
+    ...meshForm({ type: "mesh", mesh }, false),
+    track: { length: track.length, at: (distance) => spatialFrame(track, distance) },
+  };
 
   function append(along: number): void {
     const frame = spatialFrame(track!, along);

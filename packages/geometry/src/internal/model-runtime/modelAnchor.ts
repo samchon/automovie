@@ -21,7 +21,6 @@ import {
   prepareFromEuler,
   rotateVector,
 } from "../rotation/quaternion";
-import { spatialFrame } from "../spatial-path/spatialFrame";
 import {
   add,
   cross,
@@ -169,11 +168,11 @@ export function modelAnchor(
     measure?.(limb.length, limb.aperture);
     frame = compose(placed.frame, limb.frame);
   } else if (anchor.station && "distance" in anchor.station) {
-    const track = forms.length === 1 ? forms[0]!.track : undefined;
+    const track = forms[0]?.track;
     const { distance } = anchor.station;
     if (!track || distance < 0 || distance > track.length)
       throw new RangeError("Missing or out-of-range track");
-    const { position, rotation } = spatialFrame(track, distance);
+    const { position, rotation } = track.at(distance);
     frame = compose(frame, facing(position, rotateVector(rotation, { x: 0, y: 1, z: 0 }),
       rotateVector(rotation, { x: 0, y: 0, z: 1 })));
   } else if (anchor.station && "arc" in anchor.station) {
@@ -186,8 +185,12 @@ export function modelAnchor(
     "edge" in anchor.station &&
     anchor.station.edge !== undefined
   ) {
-    if (placed?.element.shape.type !== "extrusion" || feature !== undefined)
-      throw new RangeError("An edge station requires the original extrusion outline");
+    if (
+      placed?.element.shape.type !== "extrusion" ||
+      placed.element.shape.course ||
+      feature !== undefined
+    )
+      throw new RangeError("An edge station requires the original outline of a straight extrusion");
     frame =
       compose(placed.frame, extrusionEdge(placed.element.shape.outer, anchor.station));
   } else if (anchor.station && "section" in anchor.station) {

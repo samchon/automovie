@@ -67,20 +67,20 @@ export interface IAutoMovieModelShapeStrut {
 }
 export namespace IAutoMovieModelShapeStrut {
   /**
-   * What a solid bar with flat ends weighs, where its thickness was not
-   * measured: its radius is the one whose cylinder has this mass.
+   * What a solid weighs, where its thickness was not measured. The radius of a
+   * bar with flat ends is the one whose cylinder has this mass.
    */
   export interface IWeight {
     /**
-     * Mass of the bar, kilograms. Absent, the bars that state none share evenly
-     * what the parts of `after` leave of the model's stated `mass`.
+     * Its mass, kilograms. Absent, the solids that state none share evenly what
+     * the parts of `after` leave of the model's stated `mass`.
      *
      * @exclusiveMinimum 0
      */
     mass?: number;
 
     /**
-     * Parts weighed before a bar without a `mass`, each by its own `mass`, else
+     * Parts weighed before a solid without a `mass`, each by its own `mass`, else
      * by its volume and relative density.
      *
      * @uniqueItems

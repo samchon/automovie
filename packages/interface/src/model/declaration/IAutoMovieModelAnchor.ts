@@ -62,8 +62,8 @@ export interface IAutoMovieModelAnchor {
   /**
    * A place along a long part: a share of a `sweep`, `bar`, `strut`, `oval` or
    * line, an edge of an extrusion, a section of a solid `loft`, an angle on an arc of a `path` or a
-   * distance along a `track`. Its frame has `+X` along the part and `+Y` out of
-   * the section.
+   * distance along a `track` or the `course` of an extrusion. Its frame has `+X` along the part
+   * and `+Y` out of the section.
    */
   station?: IAutoMovieModelAnchor.IStation;
 
@@ -369,10 +369,10 @@ export namespace IAutoMovieModelAnchor {
     angle: number;
   }
 
-  /** A place on a `track`. */
+  /** A place on a `track` or on the `course` of an extrusion. */
   export interface ITravel {
     /**
-     * Distance along the path from its start, metres.
+     * Distance along it from its start, metres.
      *
      * @minimum 0
      */

@@ -1,4 +1,4 @@
-import { nclose } from "@automovie/config";
+import { nclose, ulps } from "@automovie/config";
 import type { IAutoMovieModelCavityRequest, IAutoMovieModelProducts, IAutoMovieModelReader, IAutoMovieModelRig, IAutoMovieModelShape, IAutoMovieModelSubstance } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -73,6 +73,27 @@ test("a drawn rail retains unequal span boundaries and carries its bank into dis
   assert.throws(() => compile({ ...track, sites: [
     { id: "end", kind: "surface", at: { part: "rail", station: { distance: 6 } } },
   ] }));
+});
+
+test("a bent handle takes its thickness from the mass its head leaves, and is held along its course", (): void => {
+  const record = compile({ ...panel, joints: [], connections: [], physics: { mass: 3, material: "steel" },
+    parts: [
+      { id: "head", mass: 2, shape: { type: "box", width: 1, height: 1, depth: 1 } },
+      { id: "handle", shape: { type: "extrusion", weight: { density: 10, after: ["head"] },
+        outer: [{ x: -1, y: -1 }, { x: 1, y: -1 }, { x: 1, y: 1 }, { x: -1, y: 1 }],
+        course: { along: { points: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 4 }, { x: 0, y: 6, z: 4 }], join: "straight" } } } },
+    ],
+    sites: [{ id: "grip", kind: "surface", at: { part: "handle", station: { distance: 7 } } }],
+  });
+  const [, ...bars] = record.model.parts;
+  assert.equal(bars.length, 2);
+  assert.ok(Math.abs(bars.reduce((sum, { id }) => sum + record.model.masses[id]!, 0) - 1) <= ulps(1, 4));
+  // A kilogram at that density over 10 metres leaves a section of a hundredth of a square metre.
+  const wide = Math.max(...bars.flatMap(({ geometry }) =>
+    geometry.type === "mesh" ? [...geometry.mesh.positions].filter((_, i) => i % 3 === 0) : []));
+  assert.ok(Math.abs(wide - 0.05) <= ulps(0.05, 64, "single"), `${wide}`);
+  const { translation } = record.model.affordances[0]!.frame;
+  assert.ok(Math.abs(translation.y - 3) < 1e-12 && Math.abs(translation.z - 4) < 1e-12);
 });
 
 test("an elastic strut binds its tip, hand, line and child joint to the measured links", (): void => {
@@ -346,7 +367,7 @@ test("a bar cannot carry an independent mass conflicting with the one used to si
       from: { part: null }, to: { part: null, offset: { y: 2 } } } }],
   }));
   assert.ok(!result.success);
-  assert.match(result.errors[0]!.reason, /sizing mass/);
+  assert.match(result.errors[0]!.reason, /gives the solid its size/);
 });
 
 test("a distant tilted support keeps its local face but refuses a resolved gap", (): void => {

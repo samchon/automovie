@@ -16,8 +16,11 @@ import { outlinePoints } from "./outlinePoints";
 export function extrudedForms(
   shape: IAutoMovieModelShapeExtrusion,
 ): IModelForm[] {
-  if (shape.depth <= 0)
+  const { depth } = shape;
+  if (depth === undefined || depth <= 0)
     throw new RangeError("Extrusion depth must be positive");
+  if (shape.course)
+    throw new RangeError("An extrusion has either a depth or a course");
   const { outer, holes }: ReturnType<typeof extrusionRings> = extrusionRings(
     shape,
   );
@@ -43,7 +46,7 @@ export function extrudedForms(
 
   function prism(loop: readonly IAutoMovieVector2[]): void {
     const vertices: IAutoMovieVector3[] = [];
-    for (const z of [-shape.depth / 2, shape.depth / 2])
+    for (const z of [-depth! / 2, depth! / 2])
       for (const { x, y } of loop) vertices.push({ x, y, z });
     const cell: IModelForm | null = convexCell(vertices);
     if (cell !== null) cells.push(cell);

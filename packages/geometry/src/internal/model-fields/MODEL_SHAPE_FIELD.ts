@@ -31,6 +31,16 @@ const ROUND: ModelField.Fields<IAutoMovieCylinderShape> = {
   deviation: MODEL_PLACE.metres,
 };
 
+/** A path through points. */
+const SPATIAL_PATH = {
+  points: { list: modelAxesField("m") },
+  join: MODEL_PLACE.fixed,
+  closed: MODEL_PLACE.fixed,
+  up: modelAxesField(null),
+  tilt: { list: MODEL_PLACE.degrees },
+  deviation: MODEL_PLACE.metres,
+} as const;
+
 const LOFT_SECTION: ModelField.ISlots<IAutoMovieModelShapeLoft.Section> = {
   list: MODEL_POINT_FIELD,
   fields: MODEL_ROUND_SECTION_FIELD.fields,
@@ -197,11 +207,49 @@ export const MODEL_SHAPE_FIELD: ModelField.IUnion<IAutoMovieModelShape> = {
         fields: { thickness: MODEL_PLACE.metres, open: MODEL_PLACE.fixed },
       },
       depth: MODEL_PLACE.metres,
+      course: {
+        fields: {
+          along: {
+            fields: {
+              ...SPATIAL_PATH,
+              pieces: {
+                list: {
+                  fields: {
+                    length: MODEL_PLACE.metres,
+                    radius: MODEL_PLACE.metres,
+                    turn: MODEL_PLACE.degrees,
+                  },
+                },
+              },
+            },
+          },
+          segments: MODEL_PLACE.ratio,
+          stations: {
+            list: {
+              fields: {
+                at: MODEL_PLACE.ratio,
+                scale: {
+                  number: "",
+                  fields: { x: MODEL_PLACE.ratio, y: MODEL_PLACE.ratio },
+                },
+              },
+            },
+          },
+        },
+      },
+      weight: {
+        fields: {
+          mass: MODEL_PLACE.kilograms,
+          after: MODEL_PLACE.parts,
+          density: MODEL_PLACE.density,
+        },
+      },
     },
     loft: {
       type: MODEL_PLACE.fixed,
       outer: { list: LOFT_SECTION },
       inner: { list: LOFT_SECTION },
+      holes: { list: { list: LOFT_SECTION } },
       closed: MODEL_PLACE.fixed,
     },
     masonry: {
@@ -296,16 +344,7 @@ export const MODEL_SHAPE_FIELD: ModelField.IUnion<IAutoMovieModelShape> = {
     },
     track: {
       type: MODEL_PLACE.fixed,
-      path: {
-        fields: {
-          points: { list: modelAxesField("m") },
-          join: MODEL_PLACE.fixed,
-          closed: MODEL_PLACE.fixed,
-          up: modelAxesField(null),
-          tilt: { list: MODEL_PLACE.degrees },
-          deviation: MODEL_PLACE.metres,
-        },
-      },
+      path: { fields: SPATIAL_PATH },
       section: { list: modelPlaneField() },
       segments: MODEL_PLACE.ratio,
     },

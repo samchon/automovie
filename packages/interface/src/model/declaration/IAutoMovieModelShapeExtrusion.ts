@@ -1,12 +1,19 @@
+import type { IAutoMovieVector2 } from "../../geometry/primitive/IAutoMovieVector2";
+import type { IAutoMovieMotionSpatialPath } from "../../motion/command/movement/IAutoMovieMotionSpatialPath";
+import type { IAutoMovieModelCoursePath } from "./IAutoMovieModelCoursePath";
 import type { IAutoMovieModelOutlinePoint } from "./IAutoMovieModelOutlinePoint";
+import type { IAutoMovieModelShapeStrut } from "./IAutoMovieModelShapeStrut";
 
 /**
  * A flat outline with optional holes, given a thickness along local Z and
  * centred on it: a board, a bracket, a wall with a window. With `wall` it is the
  * wall along the outline alone: a square pipe, a channel, a housing with a slot.
+ * With `course` the outline runs along a bent line instead and may change its size on
+ * the way: the tube of a trumpet out into its bell, a curved handle, a gutter, a rail.
  *
- * A convex outline without holes is one solid. Any other outline is split into
- * convex cells, so mass and colliders keep its recesses and holes open.
+ * A convex outline without holes is one solid, or one for each straight length of its
+ * course. Any other outline is split into convex cells, so mass and colliders keep its
+ * recesses and holes open.
  */
 export interface IAutoMovieModelShapeExtrusion {
   /** Discriminator. */
@@ -27,13 +34,88 @@ export interface IAutoMovieModelShapeExtrusion {
   wall?: IAutoMovieModelShapeExtrusion.IWall;
 
   /**
-   * Thickness along local Z, metres.
+   * Thickness along local Z, metres. State this or `course`.
    *
    * @exclusiveMinimum 0
    */
-  depth: number;
+  depth?: number;
+
+  /** The line the outline runs along, in place of `depth`. */
+  course?: IAutoMovieModelShapeExtrusion.ICourse;
+
+  /**
+   * Leaves the size of the outline open. It is drawn larger or smaller about its origin,
+   * holes and all, until the whole solid has this mass: the thickness of a curved handle
+   * that was weighed and not measured. The thickness of a `wall`, the course and the scales
+   * along it stay as stated.
+   */
+  weight?: Omit<IAutoMovieModelShapeStrut.IWeight, "minimum">;
 }
 export namespace IAutoMovieModelShapeExtrusion {
+  /**
+   * A line for the outline to run along. The outline lies square to it with its origin on
+   * it, and is seen against the direction in which the line runs.
+   */
+  export interface ICourse {
+    /**
+     * The line, in the part's frame. Straights and arcs start at the part's origin toward
+     * `+Z` and turn about `+Y`, so the outline's X points to the side they turn to and its
+     * Y stays `+Y`. A `points` path runs anywhere, and its corners are mitred.
+     */
+    along: IPieces | IAutoMovieMotionSpatialPath;
+
+    /**
+     * Straight lengths for each piece, or from each point of a path to the next. Absent,
+     * the fewest that keep every corner of the outline within a millimetre of its way and
+     * turn at most 20 degrees from one to the next.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    segments?: number;
+
+    /**
+     * The size of the outline at places along the line, in their order. It changes evenly
+     * with the way between two of them and stays as it is before the first and beyond the
+     * last. Absent, the outline has its stated size all along.
+     *
+     * @minItems 1
+     */
+    stations?: readonly IStation[];
+  }
+
+  /** Straights and arcs in one plane. */
+  export interface IPieces {
+    /**
+     * The pieces in order, each going on where the one before it ends.
+     *
+     * @minItems 1
+     */
+    pieces: IAutoMovieModelCoursePath["pieces"];
+
+    /** States that they end where they start. */
+    closed?: true;
+  }
+
+  /** The size of the outline at one place of its course. */
+  export interface IStation {
+    /**
+     * Number of the piece or of the path's point from 0, with a fraction for the way on to
+     * the next. The end is the number of the pieces.
+     *
+     * @minimum 0
+     */
+    at: number;
+
+    /**
+     * What the coordinates of the outline and its holes are multiplied by, alike or along X
+     * and Y. Zero runs it out to a point.
+     *
+     * @minimum 0
+     */
+    scale: number | IAutoMovieVector2;
+  }
+
   /**
    * The wall along an outline.
    *
