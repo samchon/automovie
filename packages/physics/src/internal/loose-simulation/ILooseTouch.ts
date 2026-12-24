@@ -6,7 +6,7 @@ export interface ILooseTouch {
   /** The pair. */
   readonly pair: ILoosePair;
 
-  /** Metres by which both overlap beyond what they did at the begin, or by which a stuck place gave way. */
+  /** Metres by which both overlap beyond what they did at the begin, or by which a stuck place gave way. Behind a measured layer what the firm part gives. */
   readonly depth: number;
 
   /** Where it holds to the solid from now on, in the axes of its link. */

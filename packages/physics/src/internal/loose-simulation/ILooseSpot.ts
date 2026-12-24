@@ -21,7 +21,10 @@ export interface ILooseSpot {
    */
   readonly slip: readonly [number, number, number];
 
-  /** Place of a point that sticks in the first, metres. All 0 else. */
+  /**
+   * Place of a point that sticks in the first, metres. Of a point of a measured layer it is its
+   * place in the second. All 0 else.
+   */
   readonly foot: readonly [number, number, number];
 
   /** Metres by which both overlap there without a push, from the begin or from an impact. */

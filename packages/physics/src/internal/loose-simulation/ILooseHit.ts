@@ -6,7 +6,10 @@ export interface ILooseHit {
   /** The pair. */
   readonly meet: ILooseMeet;
 
-  /** Metres by which both overlap there beyond what pushes nothing, or by which a stuck place gave way. */
+  /**
+   * Metres by which both overlap there beyond what pushes nothing, or by which a stuck place gave
+   * way. Behind a measured layer it is what the firm part gives.
+   */
   readonly depth: number;
 
   /** Newtons on the first solid. The second one gets the opposite. */

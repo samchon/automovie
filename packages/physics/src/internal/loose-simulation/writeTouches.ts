@@ -94,6 +94,8 @@ export function writeTouches(
     const force: [number, number, number] = [0, 0, 0];
     const stiffness: number[] = [0, 0, 0, 0, 0, 0, 0, 0, 0];
     let anchor: readonly [number, number, number];
+    /** Metres below the surface of the cord at which both push each other. */
+    let below: number = 0;
     if (sticks) {
       // The place of the touch turns with the solid, and the point with nothing.
       const old: [number, number, number] | undefined = mark === 3
@@ -111,9 +113,11 @@ export function writeTouches(
     } else {
       // A cord lies on the solid as a cylinder does, a point for half of both pieces beside it.
       const long: number = points.length > 1 ? lengths[item - masses.length] : masses[item] / cords[cord].cord.density;
-      const lies = rule.layers.length > 0 && !middle ? areaOfContact({ area: 0, edge: 2 * long, round: 0, radius }, depth) : { area: 0, growth: 0 };
-      const pressed = middle ? { force: 0, give } : pressMatter(rule, from.give, lies.area, depth);
+      const lies = rule.layers.length > 0 && !middle ? areaOfContact({ edge: 2 * long, round: 0, radius }, depth) : { area: 0, growth: 0 };
+      const pressed = middle ? { force: 0, give, first: 0 } : pressMatter(rule, from.give, { area: lies.area, part: 1 }, depth);
       const push: number = pressed.force;
+      below = pressed.first;
+      if (rule.layers.length > 0) depth = from.give * push;
       const climb: number = 1 / pressed.give + (lies.area > 0 ? (lies.growth * push) / lies.area : 0);
       const most: number = middle
         ? (rule.resists * masses[item]) / inside.get(cord * carriers.length + solid)! : (rule.friction ?? 0) * push;
@@ -149,7 +153,7 @@ export function writeTouches(
       // The body behind the solid takes the opposite force and moves the place of the touch.
       addGrips(system, [
         ...points.map((point, k): ILooseGrip => ({ node: system.points[point], point, share: shares[k], arm: null })),
-        { node: system.rigids[rigid], point: -1, share: -1, arm: [at[0] - states[STATE * rigid], at[1] - states[STATE * rigid + 1], at[2] - states[STATE * rigid + 2]] },
+        { node: system.rigids[rigid], point: -1, share: -1, arm: [at[0] + below * up[0] - states[STATE * rigid], at[1] + below * up[1] - states[STATE * rigid + 1], at[2] + below * up[2] - states[STATE * rigid + 2]] },
       ], force, stiffness);
     else
       for (const [k, point] of points.entries()) {

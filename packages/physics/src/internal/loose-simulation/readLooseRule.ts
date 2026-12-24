@@ -2,6 +2,7 @@ import type { IAutoMovieRigMaterial, IAutoMovieStagingResult } from "@automovie/
 
 import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
 import { refuseInfluence } from "../influence/refuseInfluence";
+import type { ILooseLayer } from "./ILooseLayer";
 import type { ILooseRule } from "./ILooseRule";
 import { LOOSE } from "./LOOSE";
 import { namesPart } from "./namesPart";
@@ -55,7 +56,7 @@ export function readLooseRule(
  * than what nobody measured.
  */
 function readSoftness(first: IAutoMovieRigMaterial | null, second: IAutoMovieRigMaterial | null): Pick<ILooseRule, "give" | "layers"> {
-  const layers: readonly IAutoMovieRigMaterial.IPressed[] = [first?.pressed, second?.pressed].flatMap((layer) => layer ?? []);
+  const layers: readonly ILooseLayer[] = [first?.pressed, second?.pressed].flatMap((pressed, side): ILooseLayer[] => (pressed ? [{ side: side === 0 ? 0 : 1, pressed }] : []));
   if (layers.length > 0) return { give: (first?.compliance ?? 0) + (second?.compliance ?? 0) || null, layers };
   return { give: first?.compliance === undefined || second?.compliance === undefined ? null : first.compliance + second.compliance || null, layers };
 }

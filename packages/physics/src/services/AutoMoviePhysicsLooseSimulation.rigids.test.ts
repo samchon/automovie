@@ -273,6 +273,47 @@ describe("Bodies that fall, lie, tip, strike and hang on loose joints", (): void
     near(radius - lowest(ball, radius), low, 0.03 * low, "depth of the ball");
   });
 
+  test("a block with its mass aside stands tilted in a layer as its moment tells", (): void => {
+    const [steep, mass, high]: [number, number, number] = [2e5, 40, 0.05];
+    const [long, wide]: [number, number] = [0.5, 0.3];
+    const soft: IAutoMovieRigMaterial = { ...wood, id: "stone", pressed: { area: 1, rows: [{ force: steep * 0.01, depth: 0.01 }], greatest: 0.1 } };
+    const triangles: IAutoMovieRigSolid = {
+      kind: "mesh", id: "floor", material: "stone", closed: false, transform: { position: zero, rotation: still },
+      positions: Float64Array.of(-3, 0, -3, 3, 0, -3, 3, 0, 3, -3, 0, 3), indices: Uint32Array.of(0, 2, 1, 0, 3, 2),
+    };
+    /** Length of the foot that lies in the layer once the other end has left it. */
+    function reach(tilt: number): number {
+      return Math.sqrt((2 * mass * G) / (steep * wide * Math.sin(tilt) * Math.cos(tilt)));
+    }
+    /** Moment of the weight over that of the layer at a tilt, about the middle of the foot. */
+    const laws: readonly (readonly [aside: number, lifts: boolean, excess: (tilt: number) => number])[] = [
+      [0.05, false, (tilt) => mass * G * (0.05 * Math.cos(tilt) + high * Math.sin(tilt)) - (steep * wide * Math.cos(tilt) ** 2 * Math.sin(tilt) * long ** 3) / 12],
+      // The push stands a third of the length in touch from the deep end.
+      [0.1, true, (tilt) => 0.1 + high * Math.tan(tilt) - long / 2 + reach(tilt) / 3],
+    ];
+    for (const [aside, lifts, excess] of laws) {
+      let [low, most]: [number, number] = [0.001, 0.2];
+      for (let turn: number = 0; turn < 60; ++turn) {
+        const tilt: number = (low + most) / 2;
+        if (excess(tilt) > 0) low = tilt;
+        else most = tilt;
+      }
+      // Depth in the middle of the foot.
+      const deep: number = lifts ? (reach(low) - long / 2) * Math.sin(low) : (mass * G) / (steep * wide * long * Math.cos(low));
+      assert.equal(deep < (long / 2) * Math.sin(low), lifts, "whether an end leaves the layer");
+      if (!lifts) near((low * 180) / Math.PI, 1.86, 0.01, "tilt");
+      const height: number = high * Math.cos(low) - aside * Math.sin(low) - deep;
+      const block: IBody = free(0, mass, momentsOf(mass, [long / 2, high, wide / 2]), [
+        { kind: "box", id: "block", material: "wood", halfExtents: { x: long / 2, y: high, z: wide / 2 }, transform: { position: { x: -aside, y: 0, z: 0 }, rotation: still } },
+      ]);
+      for (const floor of [plate(0, soft), { ...plate(0, soft), solid: triangles }]) {
+        const found = last(simulate({ bodies: [block], led: [floor], contacts: [answers(0.5)], start: [at(0, [0, height, 0], -low)], tolerance: { distance: 1e-4, angle: 0.1, time: 0.001 }, interval: { start: 0, end: 0.2 } }));
+        near(turnOf(found), -low, 5e-4, `tilt with the mass ${aside} metres aside on a ${floor.solid.kind}`);
+        near(found[1], height, 1e-4, "height");
+      }
+    }
+  });
+
   test("a link on a loose hinge swings with the period of the elliptic integral", (): void => {
     for (const [length, degrees] of [[0.6, 40], [0.3, 110]]) {
       const angle: number = (degrees * Math.PI) / 180;

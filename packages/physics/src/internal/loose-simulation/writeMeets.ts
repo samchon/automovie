@@ -12,10 +12,10 @@ import type { ILooseSpot } from "./ILooseSpot";
 import type { ILooseState } from "./ILooseState";
 import type { ILooseSystem } from "./ILooseSystem";
 import { addGrips } from "./addGrips";
-import { areaOfContact } from "./areaOfContact";
 import { pressMatter } from "./pressMatter";
 import { pushSpring } from "./pushSpring";
 import { pushStuck } from "./pushStuck";
+import { readSlip } from "./readSlip";
 import { readSpeed } from "./readSpeed";
 
 /** Number of the one point at which something that passes is held back. */
@@ -35,6 +35,10 @@ const EVEN: readonly number[] = [1, 0, 0, 0, 1, 0, 0, 0, 1];
  * apart. How far one has slid against the
  * other is added up from the movements of both at that point. So a ball that rolls has slid
  * by nothing, and a box that rests is held where it is.
+ *
+ * Both push each other where the pressure of both sides is the same, by as much below the
+ * surface of the first as it gives way. The points of a measured layer share the force by their
+ * areas, and the spring of the friction too.
  *
  * @param read The pairs with their points at the present places.
  * @param states Thirteen numbers for each rigid body at the present places.
@@ -126,30 +130,37 @@ export function writeMeets(
 
     for (const contact of contacts) {
       if (contact.depth <= 0) continue;
-      const old: ILooseSpot | undefined = kept.find(({ id }) => id === contact.id);
+      const [x, y, z]: readonly number[] = contact.place;
+      const foot: readonly [number, number, number] = rule.layers.length > 0 ? turnInto(after, 0, x - after[0], y - after[1], z - after[2]) : [0, 0, 0];
+      const old: ILooseSpot | undefined = rule.layers.length === 0 ? kept.find(({ id }) => id === contact.id)
+        : kept.length === 0 ? undefined : { ...kept[0], slip: readSlip(kept, foot), foot, sunk: 0 };
       if (old && contact.depth <= old.sunk) lying.push({ ...old, kind: "lies", slip: [0, 0, 0], sunk: contact.depth });
-      else hits.push(push(meet, contact, give, old));
+      else hits.push(push(meet, contact, foot, give, old));
     }
   }
   return { hits, lying };
 
-  function push(meet: ILooseMeet, contact: ILooseContact, give: number, old: ILooseSpot | undefined): ILooseHit {
-    const { id, place, normal, depth: whole } = contact;
+  function push(meet: ILooseMeet, contact: ILooseContact, foot: readonly [number, number, number], pliant: number, old: ILooseSpot | undefined): ILooseHit {
+    const { id, normal, area, growth, part, depth: whole } = contact;
+    const give: number = pliant / part;
     const { a, b, rule } = meet;
     const sunk: number = old?.sunk ?? 0;
     const depth: number = whole - sunk;
     const after: Float64Array = frames[b][1];
+    // A corner that is cut off to nothing bears nothing.
+    const pressed = rule.layers.length > 0 && !(area > 0) ? { force: 0, give: Infinity, first: whole / 2 } : pressMatter(rule, from.give, contact, depth);
+    // From the middle of the overlap to where both give way alike.
+    const off: number = whole / 2 - pressed.first - sunk / 2;
+    const [px, py, pz]: readonly number[] = contact.place.map((value, axis) => value + off * normal[axis]);
+    const place: readonly [number, number, number] = [px, py, pz];
     const [u, v]: readonly (readonly number[])[] = [a, b].map((solid) => readSpeed(frames[solid][0], place));
     const closes: number = [0, 1, 2].reduce((sum, axis) => sum + normal[axis] * (u[axis] - v[axis]), 0) + weight * length;
     const strikes: boolean = (!old || old.kind === "lies") && closes > 0 && closes * closes > 2 * weight * RISES * distance;
     if (opens && strikes)
-      return { meet, depth, force: [0, 0, 0], place, normal, strikes, spot: { a, b, id, kind: "touches", slip: [0, 0, 0], foot: [0, 0, 0], sunk: whole } };
+      return { meet, depth, force: [0, 0, 0], place, normal, strikes, spot: { a, b, id, kind: "touches", slip: [0, 0, 0], foot, sunk: whole } };
 
-    const lies = rule.layers.length > 0 ? areaOfContact(contact, depth) : { area: 0, growth: 0 };
-    // A corner that is cut off to nothing bears nothing.
-    const pressed = rule.layers.length > 0 && !(lies.area > 0) ? { force: 0, give: Infinity } : pressMatter(rule, from.give, lies.area, depth);
     const press: number = pressed.force;
-    const climb: number = 1 / pressed.give + (lies.area > 0 ? (lies.growth * press) / lies.area : 0);
+    const climb: number = 1 / pressed.give + (area > 0 ? (growth * press) / area : 0);
     const friction: number = rule.friction ?? 0;
     const slid: readonly number[] = turnBy(after, old?.slip ?? [0, 0, 0]);
     const way: readonly number[] = wayAt(meet, place).map((one, axis) => one + slid[axis]);
@@ -167,7 +178,10 @@ export function writeMeets(
     }
     addGrips(system, gripsAt(meet, place), force, stiffness);
     const [x, y, z]: readonly number[] = spring.force.map((one) => -give * one);
-    return { meet, depth, force, place, normal, strikes, spot: { a, b, id, kind: "touches", slip: turnInto(after, 0, x, y, z), foot: [0, 0, 0], sunk } };
+    return {
+      meet, force, place, normal, strikes, depth: rule.layers.length > 0 ? (from.give / part) * press : depth,
+      spot: { a, b, id, kind: "touches", slip: turnInto(after, 0, x, y, z), foot, sunk },
+    };
   }
 }
 

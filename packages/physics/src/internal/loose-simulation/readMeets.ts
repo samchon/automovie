@@ -3,16 +3,18 @@ import type { IAutoMovieStagingResult } from "@automovie/interface";
 
 import { AutoMoviePhysicsClearanceReading } from "../../services/AutoMoviePhysicsClearanceReading";
 import { FRAME } from "../influence/FRAME";
-import { turnInto } from "../influence/turnInto";
 import { writeAttitude } from "../influence/writeAttitude";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseContact } from "./ILooseContact";
 import type { ILooseMeet } from "./ILooseMeet";
 import type { ILooseNear } from "./ILooseNear";
+import type { ILooseSunken } from "./ILooseSunken";
 import { CORNER } from "./CORNER";
 import { listContacts } from "./listContacts";
-import { outlineCorner } from "./outlineCorner";
+import { listLevels } from "./listLevels";
+import { numberPressed } from "./numberPressed";
 import { placeLooseLinks } from "./placeLooseLinks";
+import { pressCorners } from "./pressCorners";
 
 /**
  * Read how solids of rigid bodies lie on other solids.
@@ -52,7 +54,8 @@ export function readMeets(
     if (near !== undefined && reading.distance >= near) continue;
     const { a, b } = meet;
     const [head, tail]: readonly (Separation.ISeparationCore | null)[] = [links.cores[a][0], links.cores[b][0]];
-    const contacts: ILooseContact[] = [...listContacts(head, frameOf(poses, a), tail, frameOf(poses, b), reading)];
+    const levels: readonly number[] | null = meet.rule.layers.length > 0 ? listLevels(meet.rule.layers) : null;
+    let contacts: readonly ILooseContact[] = listContacts(head, frameOf(poses, a), tail, frameOf(poses, b), reading, levels);
     const core: Separation.ISeparationCore | null = head ?? tail;
     if ((!head || !tail) && core && core.count > 1) {
       const [carrier, other]: [number, number] = head ? [a, b] : [b, a];
@@ -69,7 +72,7 @@ export function readMeets(
       const sign: 1 | -1 = head ? -1 : 1;
       const middle: readonly number[] = [0, 1, 2].map((axis) =>
         frame[axis] + frame[3 + 3 * axis] * core.centre[0] + frame[4 + 3 * axis] * core.centre[1] + frame[5 + 3 * axis] * core.centre[2]);
-      const listed: readonly ILooseContact[] = corners.value.map(({ distance, normal, pointA }, corner): ILooseContact => {
+      const listed: readonly ILooseSunken[] = corners.value.map(({ distance, normal, pointA }): ILooseSunken => {
         const away: number = distance + CORNER;
         const through: boolean = away >= 0 && away <= 2 * CORNER - reading.distance
           && (middle[0] - pointA.x) * normal.x + (middle[1] - pointA.y) * normal.y + (middle[2] - pointA.z) * normal.z < 0;
@@ -77,15 +80,14 @@ export function readMeets(
         const depth: number = core.radius - side * away;
         const [x, y, z]: readonly number[] = [side * normal.x, side * normal.y, side * normal.z];
         return {
-          id: 2 * corner, depth, normal: [sign * x, sign * y, sign * z],
+          depth, normal: [sign * x, sign * y, sign * z],
           place: [pointA.x - (depth / 2) * x, pointA.y - (depth / 2) * y, pointA.z - (depth / 2) * z],
-          ...(meet.rule.layers.length > 0 && depth > 0 ? outlineCorner(core, turnInto(frame, 0, -x, -y, -z))[corner] : { area: 0, edge: 0, round: 0 }), radius: core.radius,
         };
       });
       // The nearest point counts by itself only where no corner is as deep.
-      const [single] = contacts;
-      if (listed.some(({ depth }) => depth >= single.depth - 2 * CORNER)) contacts.pop();
-      contacts.push(...listed);
+      const single: readonly ILooseContact[] = listed.some(({ depth }) => depth >= -reading.distance - 2 * CORNER) ? [] : contacts;
+      contacts = levels ? numberPressed([...single, ...pressCorners(core, frame, listed, head ? 1 : -1, levels)])
+        : [...single, ...listed.map((own, corner) => ({ ...own, id: 2 * corner, area: 0, growth: 0, part: 1 }))];
     }
     found.push({ meet, gap: reading.distance, contacts });
   }

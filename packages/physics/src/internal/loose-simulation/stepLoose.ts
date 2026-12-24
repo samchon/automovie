@@ -209,11 +209,9 @@ export function stepLoose(
   for (const { declared: { damping }, first, count } of cords)
     dampPoints(damping ?? 0, Array.from({ length: count }, (_, k) => first + k), masses, led, places, speeds, length);
 
-  /** Metres by which a pair overlaps beyond what its materials tell. Behind a layer only the firm part does. */
-  function sinks({ kind, give, layers }: ILooseRule, own: number, [x, y, z]: readonly [number, number, number]): number {
-    if (kind === "passes") return 0;
-    if (layers.length > 0) return from.give * Math.sqrt(x * x + y * y + z * z);
-    return give === null ? own : 0;
+  /** Metres by which a pair overlaps beyond what its materials tell. Of a layer only the firm part behind it is given. */
+  function sinks({ kind, give, layers }: ILooseRule, own: number): number {
+    return kind !== "passes" && (layers.length > 0 || give === null) ? own : 0;
   }
   const marks: Uint8Array = new Uint8Array(from.marks.length);
   const anchors: Float64Array = new Float64Array(from.anchors.length);
@@ -223,12 +221,12 @@ export function stepLoose(
   if (!last.success) return last;
   let waiting: number = 0;
   for (const { slot } of pairs) if (from.marks[slot] === 2 && last.value[waiting++].distance <= 0) marks[slot] = 2;
-  for (const { pair, depth: own, anchor, load: { force } } of touches) {
+  for (const { pair, depth: own, anchor } of touches) {
     marks[pair.slot] = pair.rule.kind === "sticks" ? 3 : 1;
     anchors.set(anchor, 3 * pair.slot);
-    depth = Math.max(depth, sinks(pair.rule, own, force));
+    depth = Math.max(depth, sinks(pair.rule, own));
   }
-  for (const { meet: { rule }, depth: own, force } of hits) depth = Math.max(depth, sinks(rule, own, force));
+  for (const { meet: { rule }, depth: own } of hits) depth = Math.max(depth, sinks(rule, own));
 
   const parted: readonly number[] = holds.flatMap(({ breaks, directions }, hold) => {
     if (system.holds[hold] < 0 || breaks === null) return [];

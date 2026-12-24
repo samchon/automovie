@@ -1,4 +1,4 @@
-import type { IAutoMovieRigMaterial } from "@automovie/interface";
+import type { ILooseLayer } from "./ILooseLayer";
 
 /** What two parts do where they meet, for a while. */
 export interface ILooseRule {
@@ -21,7 +21,7 @@ export interface ILooseRule {
   readonly give: number | null;
 
   /** Measured layers of both sides that are pressed one behind the other, beside `give`. */
-  readonly layers: readonly IAutoMovieRigMaterial.IPressed[];
+  readonly layers: readonly ILooseLayer[];
 
   /** Newtons against the way through the other, 0 for none. */
   readonly resists: number;
