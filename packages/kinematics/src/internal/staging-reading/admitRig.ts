@@ -23,6 +23,7 @@ import { listRigRemedies } from "./listRigRemedies";
 import { numberRigNames } from "./numberRigNames";
 import { openReport } from "./openReport";
 import { orderRigLinks } from "./orderRigLinks";
+import { placeLooseSites } from "./placeLooseSites";
 import { readMended } from "./readMended";
 import { readRigCarriers } from "./readRigCarriers";
 import { readRigCouplings } from "./readRigCouplings";
@@ -88,5 +89,5 @@ function readRig(rig: IAutoMovieRig): IRead {
     sites, shares, couplings, ends, carriers, symmetries,
     mass: masses.includes(null) ? null : masses.reduce((total: number, mass: number | null): number => total + mass!, loose),
   };
-  return { report, value };
+  return { report, value: refused ? value : { ...value, sites: placeLooseSites(value, layout) } };
 }

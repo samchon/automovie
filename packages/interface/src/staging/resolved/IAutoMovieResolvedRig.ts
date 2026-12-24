@@ -197,7 +197,10 @@ export namespace IAutoMovieResolvedRig {
     /** Number of the site at which it ends. */
     readonly site: number;
 
-    /** Numbers of the links behind `from` up to the site's own. */
+    /**
+     * Numbers of the links behind `from` up to the site's own. Empty for a site on a loose
+     * part, which no link carries rigidly. Its `carried` names the link that moves the part.
+     */
     readonly links: Int32Array;
 
     /** Numbers of the coordinates that move them. */

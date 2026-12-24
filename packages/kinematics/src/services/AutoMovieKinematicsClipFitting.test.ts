@@ -515,6 +515,36 @@ describe("A recorded chain on a chain", (): void => {
     assert.deepEqual(fit.report.omitted, []);
   });
 
+  test("an end on loose matter goes the way of a site that is fixed where the matter rests", (): void => {
+    const own: readonly number[] = [0.4, 0.8];
+    const plain: IAutoMovieRig = createChain(own);
+    const fitted = (rig: IAutoMovieRig): IAutoMovieClipFit => acceptStaged(ask(
+      { lengths: [0.3, 0.5], turn: drawTurns(29, 2, 50), place: () => V.create(0, 0.8, 0), seconds: 2, rate: 30, interpolation: "linear" }, admit(rig),
+      mapOf(own, { ends: [{ end: "chain", carrier: "root", tip: { link: "link-1", at: { position: { x: 0, y: -0.5, z: 0 }, rotation: HALF } } }] }),
+    ));
+    const at: IAutoMovieRigidTransform = { position: { x: 0.1, y: -0.9, z: 0 }, rotation: STILL };
+    const rigid: IAutoMovieClipFit = fitted({ ...plain, sites: [{ id: "tip", surface: { type: "point" }, on: { type: "link", id: "part-1", frame: at } }] });
+    const loose: IAutoMovieClipFit = fitted({
+      ...plain, materials: [{ id: "stuff" }],
+      loose: [{
+        type: "cord", id: "cord", material: "stuff", damping: 0.1, fixed: [{ link: "part-1", points: Uint32Array.of(0) }], closed: false,
+        radius: 0.01, density: 0.1, stretch: null, bend: 0, twist: 0, rest: Float64Array.of(0, -1.2, 0, 0.1, -1.3, 0),
+      }],
+      sites: [{ id: "tip", surface: { type: "point" }, on: { type: "loose", id: "cord", points: [{ index: 1, weight: 1 }] } }],
+    });
+    const [one, other] = [rigid, loose].map((fit) => {
+      const path = fit.statements.find(({ id }) => id === "chain-chain");
+      if (path?.type !== "path" || path.course.type !== "points") throw new Error("The end has no way.");
+      return path.course;
+    });
+    assert.equal(one!.points.length, other!.points.length);
+    one!.points.forEach(({ place }, index) => assert.ok(V.distance(place, other!.points[index]!.place) < 1e-9));
+    // The joints get a frame that they can move, and the cord follows by itself.
+    const { frame } = other!;
+    assert.ok(frame.type === "offset" && V.distance(frame.by.position, at.position) < 1e-12);
+    assert.deepEqual(frame.from, { type: "body", body: "chain", frame: "part-1" });
+  });
+
   test("a link that takes over a direction points as the recorded one, from any compared posture", (): void => {
     const rig: IAutoMovieResolvedRig = admit(createChain([1]));
     const turn = (_: number, second: number): IAutoMovieQuaternion =>

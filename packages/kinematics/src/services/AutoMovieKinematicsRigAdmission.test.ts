@@ -553,6 +553,42 @@ describe("Admission of a rig", (): void => {
     assert.deepEqual(refuseStaged(admit([cord], site(0.25, 0.7))).map(({ kind }) => kind), ["range"]);
   });
 
+  test("a chain ends on loose matter at the link that all links share which hold it, with the place where the matter rests", (): void => {
+    // The first link rests a quarter turn over, and two others branch from it 1 m further on.
+    const rig: IAutoMovieRig = drawRig([-1, 0, 1, 1], (link) => ({ range: null, rest: link === 1 ? 90 : 0 }));
+    type Fixed = Extract<IAutoMovieRigLoose, { type: "cord" }>["fixed"][number];
+    const admit = (from: string, ...fixed: readonly Fixed[]): Admitted => AutoMovieKinematicsRigAdmission.admit({
+      rig: {
+        ...rig, materials: [{ id: "stuff" }],
+        loose: [{
+          type: "cord", id: "cord", material: "stuff", damping: 0.1, fixed, closed: false, radius: 0.01, density: 0.2, stretch: null, bend: 0, twist: 0,
+          rest: Float64Array.of(0, 1, 1, 0, 1, 2, 0, 1, 3),
+        }],
+        sites: [{ id: "knot", on: { type: "loose", id: "cord", points: [{ index: 1, weight: 0.5 }, { index: 2, weight: 0.5 }] }, surface: { type: "point" } }],
+        ends: [{ id: "tail", from, site: "knot", rest: { position: { x: 0, y: 2, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } }],
+      },
+    });
+    const hold = (link: string, point: number, at?: readonly number[]): Fixed => ({ link, points: Uint32Array.of(point), ...(at && { at: Float64Array.from(at) }) });
+    const agree = (fixed: readonly Fixed[], link: string, expected: readonly number[]): void => {
+      const { links, sites, ends } = acceptStaged(admit("l0", ...fixed));
+      const { carried, link: rigid } = sites[0]!;
+      assert.ok(carried);
+      assert.deepEqual([rigid, links[carried.link]!.id, ends.length, ends[0]!.links.length], [-1, link, 1, 0]);
+      const { position, rotation } = carried.transform;
+      [position.x, position.y, position.z].forEach((value, axis) => assert.ok(Math.abs(value - expected[axis]!) < 1e-12));
+      // The axes of the root, seen from a link that is turned by a quarter about X.
+      assert.ok(Math.abs(Math.abs(rotation.x - rotation.w) - Math.SQRT2) < 1e-12);
+    };
+    agree([hold("l2", 0), hold("l3", 2)], "l1", [0, 2.5, 0]);
+    agree([hold("l2", 0)], "l2", [0, 1.5, 0]);
+    // Held half a metre beside its rest shape at one of two points, the free point goes a quarter along.
+    agree([hold("l2", 0, [0, 0, 0.5]), hold("l3", 2)], "l1", [0, 2.5, 0.125]);
+
+    const faults = (answer: Admitted): readonly unknown[] => refuseStaged(answer).map(({ kind, segments }) => [kind, segments.join(".")]);
+    assert.deepEqual(faults(admit("l0")), [["unsupported", "ends.0.site"]]);
+    assert.deepEqual(faults(admit("l2", hold("l2", 0))), [["reference", "ends.0.from"]]);
+  });
+
   test("a keypoint picture of any body stands on its links and sites, and draws its own points alone", (): void => {
     const picture = (joints: readonly [first: string, second: string]): IAutoMovieLandmarkSet => ({
       id: "two-points", label: "Two points",

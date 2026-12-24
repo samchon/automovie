@@ -1,4 +1,4 @@
-import type { IAutoMovieResolvedRig, IAutoMovieRigBend } from "@automovie/interface";
+import type { IAutoMovieResolvedRig, IAutoMovieRigBend, IAutoMovieRigSite } from "@automovie/interface";
 
 import type { IReadingReport } from "./IReadingReport";
 import type { IRigLayout } from "./IRigLayout";
@@ -7,6 +7,7 @@ import { addFinding } from "./addFinding";
 import { checkDirection } from "./checkDirection";
 import { checkNumber } from "./checkNumber";
 import { checkRotation } from "./checkRotation";
+import { findHoldingLink } from "./findHoldingLink";
 import { listLinksBehind } from "./listLinksBehind";
 import { readRigFrame } from "./readRigFrame";
 import { refuseName } from "./refuseName";
@@ -23,7 +24,8 @@ export function readRigEnds(layout: IRigLayout, report: IReadingReport): readonl
     if (site?.kind !== "site") refuseName(report, [...segments, "site"], end.site, "a site", known("site"));
     checkRotation(report, [...segments, "rest", "rotation"], end.rest.rotation);
     const first: number = from?.kind === "link" ? places[from.index]! : -1;
-    const last: number = site?.kind === "site" ? readRigFrame(layout, report, [...segments, "site"], end.site)?.link ?? -1 : -1;
+    const on: IAutoMovieRigSite.IOwner | null = site?.kind === "site" ? rig.sites![site.index]!.on : null;
+    const last: number = on === null ? -1 : (on.type === "loose" ? readHolder([...segments, "site"], end.site, on.id) : readRigFrame(layout, report, [...segments, "site"], end.site)?.link) ?? -1;
     const way: readonly number[] = whole && first >= 0 && last >= 0 ? readWay(segments, end.from, end.site, first, last) : [];
     const coordinates: readonly number[] = way.flatMap((link: number): readonly number[] =>
       Array.from({ length: links[link]!.count }, (_, axis: number): number => links[link]!.first + axis));
@@ -32,17 +34,29 @@ export function readRigEnds(layout: IRigLayout, report: IReadingReport): readonl
     checkNumber(report, [...segments, "push"], end.push, { above: 0, unit: "N" });
     if (end.hangs && way.length > 0 && coordinates.length === 0)
       refuse([...segments, "hangs"], true, "A joint between both that can move", `"${end.site}" is rigid in "${end.from}" and cannot hang.`, "Remove hangs.", true);
+    const rigid: boolean = on?.type !== "loose";
     return {
       from: first, site: site?.kind === "site" ? site.index : -1,
-      links: Int32Array.from(way), coordinates: Int32Array.from(coordinates), bend,
+      links: Int32Array.from(rigid ? way : []), coordinates: Int32Array.from(rigid ? coordinates : []), bend: rigid ? bend : -1,
     };
   });
+
+  /** The link that moves the loose part of a site. */
+  function readHolder(segments: ReadingPath, site: string, loose: string): number | null {
+    const link: number | null = findHoldingLink(layout, loose);
+    if (link === -1)
+      addFinding(report, {
+        kind: "unsupported", segments, value: site, expected: "A site whose matter a link holds",
+        reason: `"${site}" follows "${loose}", which no link holds, so no joint moves it.`, fix: "Fix the part to a link, or name another site.",
+      });
+    return link;
+  }
 
   function readWay(segments: ReadingPath, from: string, site: string, first: number, last: number): readonly number[] {
     const way: readonly number[] | null = listLinksBehind(links, first, last);
     if (way && way.length > 0) return way;
     refuse([...segments, "from"], from, "A link nearer to the root than that of the site",
-      way ? `"${site}" stands on "${from}" itself, so no joint lies between them.` : `"${site}" does not lie behind "${from}".`,
+      way ? `"${from}" itself carries "${site}", so no joint lies between them.` : `"${site}" does not lie behind "${from}".`,
       "Name the link from which the chain begins.");
     return [];
   }
