@@ -5,7 +5,7 @@ description: Runs package computation in the visitor's browser and measures it i
 
 # Browser work
 
-Photo guides and body regeneration run on the visitor's data. The site owns worker lifetime, message transport and page latency. Use the [compiler SDK](../../../../.agents/skills/project/SKILL.md#compiler-ownership) for model evaluation, change detection and reuse.
+Photo guides and body regeneration run on the visitor's data. The site owns worker lifetime, message transport and page latency. Use the compiler SDK for model evaluation, change detection and reuse.
 
 - Keep a visitor's files in the browser. Allow only the same-origin GET requests the page needs for its scripts and model data.
 - Return from a worker only the rows the page displays. Return a failure as its fix text, not as a thrown error.

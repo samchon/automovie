@@ -1,6 +1,6 @@
 # Website
 
-`@automovie/website` is the public Next.js site exported to static files. It shows the packages and owns none of their behavior. Shared scenes, archetype metadata, playground compositions and scene checks belong to `@automovie/gallery`, and a take failure, wrong motion or missing archetype belongs to the package that owns it. [DESIGN.md](DESIGN.md) owns the layouts and visual rules.
+`@automovie/website` is the public Next.js site exported to static files. It shows the packages and owns none of their behavior. Shared scenes, archetype metadata, playground compositions and scene checks belong to `@automovie/gallery`, and a take failure, wrong motion or missing archetype belongs to the package that owns it. Never correct one here with a calculation, copy or workaround of the site's own. [DESIGN.md](DESIGN.md) owns the layouts and visual rules.
 
 | Task | Skill |
 | --- | --- |
