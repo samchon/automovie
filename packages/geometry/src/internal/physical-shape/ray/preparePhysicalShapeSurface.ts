@@ -6,6 +6,7 @@ import { preparePhysicalShapeBounds } from "../../physical-bounds/preparePhysica
 import { addScaled } from "../../vectors/vector3/addScaled";
 import { normalize } from "../../vectors/vector3/normalize";
 import { scale } from "../../vectors/vector3/scale";
+import { enclosesVolume } from "./enclosesVolume";
 import { preparePhysicalShapeCast } from "./preparePhysicalShapeCast";
 
 const AXES = ["x", "y", "z"] as const;
@@ -26,8 +27,8 @@ export function preparePhysicalShapeSurface(
   const without: AutoMovieGeometryPhysicalShapeRay.IWithoutSurface[] = [];
   for (const shape of shapes)
     try {
+      if (!enclosesVolume(shape)) throw new RangeError("it encloses no volume");
       const bounds = preparePhysicalShapeBounds(shape)(ORIGIN_RIGID_TRANSFORM);
-      if (AXES.some((axis) => bounds.min[axis] >= bounds.max[axis])) throw new RangeError("it encloses no volume");
       casts.push({ shape: shape.id, cast: preparePhysicalShapeCast(shape)(ORIGIN_RIGID_TRANSFORM) });
       for (const axis of AXES) {
         min[axis] = Math.min(min[axis], bounds.min[axis]);

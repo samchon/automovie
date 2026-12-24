@@ -80,6 +80,24 @@ describe("preparePhysicalShapeSurface", () => {
     assert.deepEqual(surface.without, []);
   });
 
+  it("names a shape without volume however it is turned", () => {
+    // Askew, each of these fills a box of its own, so its bounds look like those of a solid.
+    const askew: IAutoMovieQuaternion = { x: 0, y: 0, z: Math.sin(Math.PI / 8), w: Math.cos(Math.PI / 8) };
+    const transform = { position: p(4, 0, 0), rotation: askew };
+    const flat: readonly IAutoMovieVector3[] = [p(-1, 0, -1), p(1, 0, -1), p(1, 0, 1), p(-1, 0, 1)];
+    const mixed = preparePhysicalShapeSurface([
+      box("sheet", p(4, 0, 0), p(0, 1, 1), askew),
+      { id: "rod", material: "steel", kind: "capsule", radius: -0.1, halfLength: 5, transform },
+      { id: "tile", material: "steel", kind: "hull", points: [...flat], transform },
+      { id: "slab", material: "steel", kind: "hull", points: [...flat, ...flat.map(({ x, z }) => p(x, 0.5, z))],
+        transform: { position: p(0, 0, 0), rotation: IDENTITY } },
+    ]);
+    assert.deepEqual(mixed.without.map(({ shape }) => shape), ["sheet", "rod", "tile"]);
+    const side = mixed.read(p(0, 0.25, 0), p(1, 0, 0))!;
+    assert.equal(side.shape, "slab");
+    near(side.point, p(1, 0.25, 0));
+  });
+
   it("refuses a body of which no shape has a surface, and names each", () => {
     assert.throws(
       () => preparePhysicalShapeSurface([ball("bad", p(0, 0, 0), -1), box("sheet", p(0, 0, 0), p(0, 1, 1))]),
