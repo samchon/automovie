@@ -15,6 +15,18 @@ import type { IModelTree } from "./IModelTree";
 import type { IRigFinding } from "./IRigFinding";
 import { rigFinding } from "./rigFinding";
 
+/** A joint that rolls. */
+interface IRolling {
+  /** Id of the joint. */
+  readonly spin: string;
+
+  /** Rolling radius, metres. */
+  readonly radius: number;
+
+  /** Where the declaration states it. Empty for a contact, which is named by its id. */
+  readonly segments: readonly (string | number)[];
+}
+
 /** What the wheels of a model add to its rig. */
 interface IWheels {
   readonly links: readonly IAutoMovieRigLink[];
@@ -23,17 +35,18 @@ interface IWheels {
 }
 
 /**
- * Give each wheel its round tread and couple the wheels that one belt turns.
+ * Give each joint that rolls its round tread and couple the wheels that one belt turns.
  *
- * The tread is a cylinder about the wheel's axis with the rolling radius that the model
- * states. The solids of the wheel give its width. The site `<wheel>#tread` rolls about
- * that axis.
+ * The tread is a cylinder about the axis of the joint with the rolling radius that its
+ * contact states, or else the running gear. The solids that the joint carries give its
+ * width. The site `<wheel>#tread` rolls about that axis.
  *
  * All wheels in one belt pass equal lengths, so `r₁ · turn₁ − rₙ · turnₙ = 0`. A wheel
- * belongs to the belt whose plane lies nearest to it.
+ * belongs to the belt whose plane lies nearest to it. Where one of the wheels of a belt
+ * states what it follows, the model couples them itself and nothing is added.
  */
 export function modelWheels(
-  source: Pick<IModelSource, "gear">,
+  source: Pick<IModelSource, "affordances" | "gear">,
   tree: IModelTree,
   links: readonly IAutoMovieRigLink[],
   report: IRigFinding[],
@@ -42,9 +55,19 @@ export function modelWheels(
   const wheels: readonly IAutoMovieVehicle.IWheel[] = gear === null || gear.type === "hull"
     ? []
     : gear.type === "towed" ? [...gear.wheels, ...(gear.front?.wheels ?? [])] : gear.wheels;
+  const rolling: readonly IRolling[] = source.affordances.flatMap(({ id, rollingRadius }): readonly IRolling[] =>
+    rollingRadius === undefined ? [] : [{ spin: id, radius: rollingRadius, segments: [] }]);
+  const known: ReadonlySet<string> = new Set(rolling.map((one) => one.spin));
+  const following: ReadonlySet<string> = new Set(
+    source.affordances.filter((contact) => contact.follows !== undefined).map((contact) => contact.id),
+  );
   const treads: Map<string, IAutoMovieRigSolidCylinder> = new Map();
   const sites: IAutoMovieRigSite[] = [];
-  for (const [index, { spin, radius }] of wheels.entries()) {
+  for (const { spin, radius, segments } of [
+    ...rolling,
+    ...wheels.map(({ spin, radius }, index): IRolling => ({ spin, radius, segments: ["runningGear", "wheels", index] }))
+      .filter((one) => !known.has(one.spin)),
+  ]) {
     const joint = tree.joints.find((one) => one.child === spin);
     const axis = joint?.motion.type === "axes" ? joint.motion.axes[0]?.direction : undefined;
     const own: IAutoMovieRigLink | undefined = links.find((link) => link.id === spin);
@@ -52,7 +75,7 @@ export function modelWheels(
       report.push(rigFinding({
         kind: "missing",
         severity: "warning",
-        segments: ["runningGear", "wheels", index],
+        segments,
         value: spin,
         expected: "A wheel that turns and has a solid",
         reason: `"${spin}" has ${axis === undefined ? "no axis" : "no solid that gives its width"}, so it has no tread.`,
@@ -99,7 +122,8 @@ export function modelWheels(
       const far: readonly number[] = paths.map((path) => Math.abs(path.x - place.x));
       sides[far.indexOf(Math.min(...far))]!.push(wheel);
     }
-    return sides.flatMap(([first, ...others]): readonly IAutoMovieRigCoupling[] => others.map((wheel) => ({
+    const open: readonly IAutoMovieVehicle.IWheel[][] = sides.filter((side) => side.every((wheel) => !following.has(wheel.spin)));
+    return open.flatMap(([first, ...others]): readonly IAutoMovieRigCoupling[] => others.map((wheel) => ({
       type: "sum",
       id: `${wheel.spin}#belt`,
       terms: [

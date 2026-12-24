@@ -54,6 +54,17 @@ describe("The sites of a model", (): void => {
     assert.ok(nclose(site.on.frame.position.y, 0, 1e-12));
   });
 
+  test("a stated surface and what it holds come before all that follows from the kind", (): void => {
+    const surface = { type: "patch", outline: [{ x: 0, z: 0 }, { x: 1, z: 0 }, { x: 0, z: 1 }] } as const;
+    for (const kind of ["aperture", "wheel", "knob"] as const) {
+      const [site] = read({ kind, width: 0.8, height: 2, radius: 0.1, symmetry: "round", surface });
+      assert.ok(site?.on.type === "link");
+      assert.deepEqual([site.surface, site.holds, site.on.frame.position], [surface, undefined, frame.translation]);
+    }
+    const [site] = read({ kind: "bar", symmetry: "round", surface, holds: { turnY: { type: "open" } } });
+    assert.deepEqual(site?.holds, { turnY: { type: "open" } });
+  });
+
   test("takes the material of the solid on which it lies and the load that it bears", (): void => {
     const [site] = read({ kind: "surface", width: 1, depth: 2, load: 900 }, {
       contacts: [{ id: "spot", part: "top", point: frame.translation, normal: { x: 0, y: 1, z: 0 } }],

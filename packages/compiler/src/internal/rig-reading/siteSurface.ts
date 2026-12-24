@@ -4,14 +4,16 @@ import type { IAutoMovieAffordance, IAutoMovieRigSurface, IAutoMovieRigSurfacePa
 /**
  * The surface at which a contact of a model touches, in the frame of its site.
  *
- * Which measures count depends on the kind of the contact, as the declaration of each
- * measure says. A contact without its measures is a point.
+ * A stated surface is taken as it is. Without one it follows from the sizes. Which of them
+ * count depends on the kind of the contact, as the declaration of each size says. A
+ * contact without its sizes is a point.
  *
  * A circle of `n` corners misses the round one by `1 − cos(π / n)` of its radius:
  * 0.9 % for the 24 points of a rim and 1.9 % for the 16 corners of a round face.
  */
 export function siteSurface(contact: IAutoMovieAffordance): IAutoMovieRigSurface {
   const { kind, extent, outline, radius, length, width, depth, height, aperture } = contact;
+  if (contact.surface !== undefined) return contact.surface;
   if (extent !== null) return patch(AutoMovieGeometryMath.prepareConvexHull2D()(extent));
   switch (kind) {
     case "handle":
