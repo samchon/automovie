@@ -91,6 +91,7 @@ export function fitRecoveryTangentPiece(
   }
   let decomposition: IAutoMovieSingularDecomposition;
   try {
+    // The sweeps of LAPACK's Jacobi decomposition, dgesvj.
     decomposition = decomposeRecoveryMatrix(rows, 30);
   } catch {
     return null;

@@ -57,7 +57,9 @@ export function balanceRecoveryGhoshApproximation(
   const cache: Map<number, Coordinate> = new Map();
   const witnesses: Witness[] = [];
   const ratio: number = (Math.sqrt(5) - 1) / 2;
-  const goldenIterations: number = Math.ceil(53 / Math.log2(1 / ratio));
+  // Around a peak the height falls with the square of the distance, so
+  // binary64 resolves it as soon as the place is known to half its 52 bits.
+  const goldenIterations: number = Math.ceil(26 / Math.log2(1 / ratio));
   const parameterRoundoff: number =
     128 *
     Number.EPSILON *

@@ -60,7 +60,9 @@ export namespace AutoMovieRecoveryConicApproximation {
    * polyline fit error and subsequent conic error are independent.
    *
    * @param curve Connected millimetre Bernstein or Hermite contour.
-   * @param frame Right-handed orthonormal frame with a millimetre origin.
+   * @param frame Right-handed frame with a millimetre origin. `n` gives the
+   *   plane, `u` the first axis in it and `v` the side of the second. Their
+   *   lengths are not read, so a frame saved with few digits serves as well.
    * @param coordinateMm Signed station displacement along the frame normal.
    * @param planeToleranceMm Maximum absolute normal offset of a Bernstein
    *   control from the requested plane, in millimetres. Zero requires an
