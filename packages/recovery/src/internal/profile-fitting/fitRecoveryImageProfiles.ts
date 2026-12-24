@@ -4,6 +4,7 @@ import type {
   IAutoMovieRecoveryScalarProfilesFitting,
 } from "@automovie/interface";
 
+import { MILLIMETRES_PER_METRE } from "../units/MILLIMETRES_PER_METRE";
 import { RecoveryExtentRefusal } from "./RecoveryExtentRefusal";
 import { fitRecoveryScalarProfiles } from "./fitRecoveryScalarProfiles";
 
@@ -40,9 +41,9 @@ export function fitRecoveryImageProfiles(
       if (lowest <= 0)
         throw new RecoveryExtentRefusal({
           profile,
-          lowerYMm: span.interval[0] * 1000,
-          upperYMm: span.interval[1] * 1000,
-          lowestMm: lowest * 1000,
+          lowerYMm: span.interval[0] * MILLIMETRES_PER_METRE,
+          upperYMm: span.interval[1] * MILLIMETRES_PER_METRE,
+          lowestMm: lowest * MILLIMETRES_PER_METRE,
         });
     }
     outSpans[i] = {

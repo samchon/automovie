@@ -10,6 +10,7 @@ import { recoveryCancellation } from "../cancellation/recoveryCancellation";
 import { completeRecovery } from "../operation-results/completeRecovery";
 import { interruptedRecovery } from "../operation-results/interruptedRecovery";
 import { terminateRecovery } from "../operation-results/terminateRecovery";
+import { METRES_PER_MILLIMETRE } from "../units/METRES_PER_MILLIMETRE";
 import type { IMetaballRegistration } from "./IMetaballRegistration";
 import type { IMetaballSurface } from "./IMetaballSurface";
 import { admitMetaballPolicy } from "./admitMetaballPolicy";
@@ -64,7 +65,7 @@ export function observeMetaballs(
             component.triangles,
             policy.exactCoordinateAliases,
             policy.sourceOrientationSign,
-            0.001,
+            METRES_PER_MILLIMETRE,
           );
           const fitted: Artifact.IPart =
             fitMetaballComponent(id, surface, policy, () =>

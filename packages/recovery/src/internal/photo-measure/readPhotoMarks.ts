@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IPhotoMarks } from "../../photo/IPhotoMarks";
-import { refuseRecoveryHumanPhoto } from "../human-photo/refuseRecoveryHumanPhoto";
+import { refusePhotoInput } from "./refusePhotoInput";
 
 /** Only confirmed marks are observations. Unfinished widths stay out. */
 export function readPhotoMarks(
@@ -15,7 +15,7 @@ export function readPhotoMarks(
   if (!("marks" in view)) return view;
   const { type, marks: { levels, points, spans, length, pixels } } = view;
   if ((length === undefined) !== (pixels === undefined))
-    errors.push(refuseRecoveryHumanPhoto(
+    errors.push(refusePhotoInput(
       `$input.views[${index}].reference`, { length, pixels }, "a complete reference",
       "Enter both millimetres and pixels or omit both.",
     ));

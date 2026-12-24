@@ -13,7 +13,7 @@ import type { IPhotoDetection } from "../../photo/runtime/structures/IPhotoDetec
 import type { IPhotoDetectorResult } from "../../photo/runtime/structures/IPhotoDetectorResult";
 import type { IPhotoFace } from "../../photo/runtime/structures/IPhotoFace";
 import { admitPhotoPortraits } from "./admitPhotoPortraits";
-import { refuseRecoveryHumanPhoto } from "./refuseRecoveryHumanPhoto";
+import { refusePhotoInput } from "../photo-measure/refusePhotoInput";
 
 /** Read each photo in order. An unreadable one stays in its place without marks. */
 export async function observePhotoImages(
@@ -22,14 +22,14 @@ export async function observePhotoImages(
   const { images, portrait, stature } = request;
   const errors: IAutoMovieRecoveryError.IAdmission[] = [];
   if (images.length === 0)
-    errors.push(refuseRecoveryHumanPhoto("$input.images", 0, "at least one view", "Supply a photo."));
+    errors.push(refusePhotoInput("$input.images", 0, "at least one view", "Supply a photo."));
   const crops: Map<number, IPhotoRegion | null> = admitPhotoPortraits(
     images,
     portrait,
     errors,
   );
   if (stature !== undefined && stature <= 0)
-    errors.push(refuseRecoveryHumanPhoto("$input.stature", stature, "a finite positive height", "Supply millimetres or omit stature."));
+    errors.push(refusePhotoInput("$input.stature", stature, "a finite positive height", "Supply millimetres or omit stature."));
   const views: IPhotoObservation[] = [];
   if (images.length > 0) {
     const signal: AbortSignal = request.signal ?? new AbortController().signal;
@@ -48,7 +48,7 @@ export async function observePhotoImages(
         signal.throwIfAborted();
         if (!found.success) {
           errors.push(
-            refuseRecoveryHumanPhoto(
+            refusePhotoInput(
               `$input.images[${index}].image`,
               found.reason,
               "a readable photo",

@@ -21,7 +21,7 @@ import type { IPhotoRegion } from "../../photo/runtime";
 import { admitPhotoPortraits } from "./admitPhotoPortraits";
 import { assemblePhotoParameters } from "./assemblePhotoParameters";
 import { measureRecoveryHumanPhoto } from "./measureRecoveryHumanPhoto";
-import { refuseRecoveryHumanPhoto } from "./refuseRecoveryHumanPhoto";
+import { refusePhotoInput } from "../photo-measure/refusePhotoInput";
 
 /**
  * Measure the marks and fit the head to the portraits.
@@ -36,7 +36,7 @@ export function fitPhotoObservations(
   const { views, portrait, baseline, appearance, stature } = request;
   const errors: IAutoMovieRecoveryError.IAdmission[] = [];
   if (!views.length)
-    errors.push(refuseRecoveryHumanPhoto("$input.views", 0, "at least one view", "Supply a marked photo."));
+    errors.push(refusePhotoInput("$input.views", 0, "at least one view", "Supply a marked photo."));
   const crops: Map<number, IPhotoRegion | null> = admitPhotoPortraits(
     views,
     portrait,
@@ -92,7 +92,7 @@ export function fitPhotoObservations(
       const path: string = `$input.views[${index}].face`;
       if (!fit || !comparable(fit)) {
         errors.push(
-          refuseRecoveryHumanPhoto(
+          refusePhotoInput(
             path,
             index,
             "a calibrated frontal face with measured cheek width and closed lips",
@@ -113,7 +113,7 @@ export function fitPhotoObservations(
           range[0] = Math.min(range[0], value);
           range[1] = Math.max(range[1], value);
           if (range[1] - range[0] > tolerance)
-            errors.push(refuseRecoveryHumanPhoto(
+            errors.push(refusePhotoInput(
               path, value, `${field} spread within ${tolerance} mm`,
               "Verify the subject, expression, scale and landmarks in the selected photos.",
             ));

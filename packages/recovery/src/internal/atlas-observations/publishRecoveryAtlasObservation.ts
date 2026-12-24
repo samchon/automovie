@@ -16,6 +16,7 @@ import type {
 import { metresOfRecoveryPoint } from "../curve-conversion/metresOfRecoveryPoint";
 import { assembleRecoveryChart } from "../chart-fitting/assembleRecoveryChart";
 import { assembleRecoveryChartBatch } from "../chart-fitting/assembleRecoveryChartBatch";
+import { METRES_PER_MILLIMETRE } from "../units/METRES_PER_MILLIMETRE";
 import type { IRecoveryPreparedChartBatchItem } from "./IRecoveryPreparedChartBatchItem";
 
 /**
@@ -302,7 +303,7 @@ export function publishRecoveryAtlasObservation(
       patches,
       boundaryAuthorities,
       boundaryBindings,
-      tolerance: input.tessellation.toleranceMm * 0.001,
+      tolerance: input.tessellation.toleranceMm * METRES_PER_MILLIMETRE,
       maxCells: input.tessellation.maxCells,
       maxVertices: input.tessellation.maxVertices,
       cellBudgetPolicy: input.tessellation.cellBudgetPolicy,
@@ -326,7 +327,7 @@ export function publishRecoveryAtlasObservation(
                 ): number => Math.max(maximum, report.joint.maximumMm),
                 0,
               )) *
-            0.001
+            METRES_PER_MILLIMETRE
           : null,
         unqualifiedPatches: fitReports
           .filter(

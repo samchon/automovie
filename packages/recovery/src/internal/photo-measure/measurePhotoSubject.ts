@@ -8,7 +8,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { refuseRecoveryHumanPhoto } from "../human-photo/refuseRecoveryHumanPhoto";
+import { refusePhotoInput } from "./refusePhotoInput";
 import type { IPhotoFamily } from "./IPhotoFamily";
 import type { IPhotoPreparedSubject } from "./IPhotoPreparedSubject";
 import type { IPhotoPreparedView } from "./IPhotoPreparedView";
@@ -53,9 +53,9 @@ export function measurePhotoSubject<Field extends string>(
   ) {
     if (value === undefined) continue;
     if (!fields.includes(field as Field))
-      errors.push(refuseRecoveryHumanPhoto(locate(field), value, "a measure of the subject", "Correct the name or declare the measure."));
+      errors.push(refusePhotoInput(locate(field), value, "a measure of the subject", "Correct the name or declare the measure."));
     else if (!isPhotoLength(value))
-      errors.push(refuseRecoveryHumanPhoto(locate(field), value, "a finite positive length in millimetres", "Enter the length or omit it."));
+      errors.push(refusePhotoInput(locate(field), value, "a finite positive length in millimetres", "Enter the length or omit it."));
     else lengths[field] = value;
   }
   const photos: IPhotoPreparedView[] = views.map(

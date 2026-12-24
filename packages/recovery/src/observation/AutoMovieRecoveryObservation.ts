@@ -708,7 +708,8 @@ export namespace AutoMovieRecoveryObservation {
    * number of handles and borders, or none. Positions and lengths are in
    * millimetres. Both banks of a cut keep the source keys. Whatever is no
    * connected orientable surface throws with its code.
-   */  export function analyzeMultiBoundaryChart(
+   */
+  export function analyzeMultiBoundaryChart(
     input: IAutoMovieRecoveryMultiBoundaryChart.IInput,
   ): IAutoMovieRecoveryMultiBoundaryChart.IResult {
     return analyzeRecoveryMultiBoundaryChart(input);

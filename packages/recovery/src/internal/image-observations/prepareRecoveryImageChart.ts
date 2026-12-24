@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
+import { METRES_PER_MILLIMETRE } from "../units/METRES_PER_MILLIMETRE";
 
 /** Admit the supplied metric chart before reading any occupied pixel rows. */
 export function prepareRecoveryImageChart(
@@ -36,7 +37,7 @@ export function prepareRecoveryImageChart(
     view.width,
     view.height,
   );
-  if (pitch * 0.001 <= 0 || scale * 128 * Number.EPSILON >= 1)
+  if (pitch * METRES_PER_MILLIMETRE <= 0 || scale * 128 * Number.EPSILON >= 1)
     return refuse(`${path}.camera`, view.camera, "ill-conditioned-pixel-chart: metric frame cannot preserve pixel increments");
   const limits: number[] = [
     -u0 * pitch,

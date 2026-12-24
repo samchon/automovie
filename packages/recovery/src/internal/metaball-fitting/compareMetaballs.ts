@@ -8,6 +8,7 @@ import type {
 
 import { completeRecovery } from "../operation-results/completeRecovery";
 import { terminateRecovery } from "../operation-results/terminateRecovery";
+import { METRES_PER_MILLIMETRE } from "../units/METRES_PER_MILLIMETRE";
 import type { IMetaballRegistration } from "./IMetaballRegistration";
 import type { IMetaballSurface } from "./IMetaballSurface";
 import { admitMetaballRegistration } from "./admitMetaballRegistration";
@@ -86,7 +87,7 @@ export function compareMetaballs(
       else {
         try {
           original = prepareMetaballSurface(component.verticesMm, component.triangles,
-            exactCoordinateAliases, sourceOrientationSign, 0.001);
+            exactCoordinateAliases, sourceOrientationSign, METRES_PER_MILLIMETRE);
           topology.push(...original.diagnostics.map((s) => "Source: " + s));
         } catch (error) {
           topology.push("Source: " + String(error));

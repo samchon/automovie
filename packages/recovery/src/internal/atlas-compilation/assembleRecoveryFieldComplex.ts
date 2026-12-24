@@ -20,6 +20,7 @@ import {
 } from "../event-curves/readRecoveryFullParentControls";
 import { RecoveryRefusal } from "../operation-results/RecoveryRefusal";
 import { readRecoveryRefusal } from "../operation-results/readRecoveryRefusal";
+import { METRES_PER_MILLIMETRE } from "../units/METRES_PER_MILLIMETRE";
 import { compileRecoveryNativeNamedChart } from "./compileRecoveryNativeNamedChart";
 
 /**
@@ -404,7 +405,7 @@ export function assembleRecoveryFieldComplex(
     patches,
     boundaryAuthorities,
     boundaryBindings,
-    tolerance: policy.toleranceMm * 0.001,
+    tolerance: policy.toleranceMm * METRES_PER_MILLIMETRE,
     maxCells: policy.maxCells,
     cellBudgetPolicy: "retain-coarse",
     maxVertices: policy.maxVertices,

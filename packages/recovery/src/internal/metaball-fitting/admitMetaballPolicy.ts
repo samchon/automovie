@@ -1,5 +1,7 @@
 import type { IAutoMovieRecoveryMetaball as Artifact } from "@automovie/interface";
 
+import { METRES_PER_MILLIMETRE } from "../units/METRES_PER_MILLIMETRE";
+
 /**
  * Project the saved fit policy so caller extensions cannot retain geometry.
  *
@@ -11,7 +13,7 @@ export function admitMetaballPolicy(
 ): Artifact.IPolicy {
   const { toleranceMm, maxElements, maxIterations, maxSamples,
     sourceOrientationSign, exactCoordinateAliases, hardness } = policy;
-  if (toleranceMm / 1000 <= 0 ||
+  if (toleranceMm * METRES_PER_MILLIMETRE <= 0 ||
       [maxElements, maxIterations, maxSamples].some((n: number): boolean => !Number.isSafeInteger(n) || n < 1))
     throw new RangeError("Invalid tolerance or fit limits.");
   return {

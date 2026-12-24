@@ -1,6 +1,6 @@
 import type { IAutoMovieRecoveryError } from "@automovie/interface";
 
-import { refuseRecoveryHumanPhoto } from "../human-photo/refuseRecoveryHumanPhoto";
+import { refusePhotoInput } from "./refusePhotoInput";
 
 /**
  * Refuses a scale, reading or ratio that overflowed to infinity or underflowed
@@ -10,7 +10,7 @@ export function refusePhotoOverflow(
   path: string,
   value: number,
 ): IAutoMovieRecoveryError.IAdmission {
-  return refuseRecoveryHumanPhoto(
+  return refusePhotoInput(
     path,
     value,
     "a scale, reading or ratio that is a finite positive number",

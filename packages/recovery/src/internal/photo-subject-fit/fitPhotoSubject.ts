@@ -7,7 +7,7 @@ import type { IPhotoSubjectFit } from "../../photo/IPhotoSubjectFit";
 import type { IPhotoSubjectModel } from "../../photo/IPhotoSubjectModel";
 import type { IPhotoSubjectOptions } from "../../photo/IPhotoSubjectOptions";
 import type { IPhotoSubjectView } from "../../photo/IPhotoSubjectView";
-import { refuseRecoveryHumanPhoto } from "../human-photo/refuseRecoveryHumanPhoto";
+import { refusePhotoInput } from "../photo-measure/refusePhotoInput";
 import type { IRecoveryLeastSquaresFit } from "../least-squares/IRecoveryLeastSquaresFit";
 import { RECOVERY_LEAST_SQUARES_RULES } from "../least-squares/RECOVERY_LEAST_SQUARES_RULES";
 import { refineRecoveryLeastSquares } from "../least-squares/refineRecoveryLeastSquares";
@@ -85,7 +85,7 @@ export function fitPhotoSubject(
         i: number,
       ): IPhotoSubjectView => {
         if (evaluatePhotoFit(alone(i), start, shapes) !== null) return view;
-        errors.push(refuseRecoveryHumanPhoto(`$input.views[${i}].camera`, view.camera, "a camera that sees the start shape",
+        errors.push(refusePhotoInput(`$input.views[${i}].camera`, view.camera, "a camera that sees the start shape",
           "Move the camera or the start values so that the marks lie in front of it."));
         return { camera: view.camera };
       }),
@@ -94,7 +94,7 @@ export function fitPhotoSubject(
   }
   if (measured === null) {
     errors.push(
-      refuseRecoveryHumanPhoto(
+      refusePhotoInput(
         "$input.model.parameters",
         start.values,
         "start values with a finite shape",

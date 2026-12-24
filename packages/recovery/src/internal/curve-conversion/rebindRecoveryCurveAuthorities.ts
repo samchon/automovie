@@ -8,6 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { METRES_PER_MILLIMETRE } from "../units/METRES_PER_MILLIMETRE";
 import { matchesRecoveryPoint } from "./matchesRecoveryPoint";
 
 /**
@@ -72,9 +73,9 @@ export function rebindRecoveryCurveAuthorities(
         "Original surface controls do not share their declared curve authority",
       );
     const next: AutoMovieVector3Tuple = [
-      now[0] * 0.001,
-      now[1] * 0.001,
-      now[2] * 0.001,
+      now[0] * METRES_PER_MILLIMETRE,
+      now[1] * METRES_PER_MILLIMETRE,
+      now[2] * METRES_PER_MILLIMETRE,
     ];
     let owners: Map<number, AutoMovieVector3Tuple> | undefined =
       pending.get(target);

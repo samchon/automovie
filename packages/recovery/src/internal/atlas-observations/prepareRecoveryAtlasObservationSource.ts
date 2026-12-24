@@ -12,6 +12,7 @@ import {
   selectRecoveryScalarIntervals,
 } from "../profile-fitting/selectRecoveryScalarIntervals";
 import { createRecoveryScalarIndex } from "../scalar-intervals/createRecoveryScalarIndex";
+import { METRES_PER_MILLIMETRE } from "../units/METRES_PER_MILLIMETRE";
 
 /**
  * Prepare the scalar frame and interval index for an immutable registered
@@ -42,7 +43,7 @@ export function prepareRecoveryAtlasObservationSource(
     ].every((value: number): boolean => value > 0) ||
     input.tessellation.maxVertices < 3 ||
     input.toleranceMm <= 0 ||
-    input.tessellation.toleranceMm * 0.001 <= 0
+    input.tessellation.toleranceMm * METRES_PER_MILLIMETRE <= 0
   )
     throw new Error(
       "Positive fit and realization budgets are required before source observation",

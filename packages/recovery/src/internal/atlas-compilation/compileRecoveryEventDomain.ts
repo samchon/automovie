@@ -26,6 +26,7 @@ import {
 import { sameRecoveryCurvePoint } from "../event-curves/sameRecoveryCurvePoint";
 import { RecoveryRefusal } from "../operation-results/RecoveryRefusal";
 import { RecoveryTensorSide } from "../tensor-sides/RecoveryTensorSide";
+import { METRES_PER_MILLIMETRE } from "../units/METRES_PER_MILLIMETRE";
 
 /**
  * Compile four named oriented cubic sides into a normalized bicubic Coons
@@ -50,7 +51,7 @@ export function compileRecoveryEventDomain(
     !input.id.trim() ||
     (input.winding !== 1 && input.winding !== -1) ||
     policy.toleranceMm <= 0 ||
-    policy.toleranceMm * 0.001 <= 0
+    policy.toleranceMm * METRES_PER_MILLIMETRE <= 0
   )
     throw new RecoveryRefusal(
       "invalid-input",
@@ -105,7 +106,7 @@ export function compileRecoveryEventDomain(
     patches: [],
     boundaryAuthorities: [],
     boundaryBindings: [],
-    tolerance: policy.toleranceMm * 0.001,
+    tolerance: policy.toleranceMm * METRES_PER_MILLIMETRE,
     maxCells: policy.maxCells,
     cellBudgetPolicy: "retain-coarse",
     maxVertices: policy.maxVertices,

@@ -6,6 +6,9 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { METRES_PER_MILLIMETRE } from "../units/METRES_PER_MILLIMETRE";
+import { MILLIMETRES_PER_METRE } from "../units/MILLIMETRES_PER_METRE";
+
 /**
  * Compare a support loft with every measured row. The answer is the largest
  * displacement of a fitted offset or of the section it leaves, in the pixels of
@@ -23,7 +26,7 @@ export function measureRecoverySupportCandidate(
   const views: number = pitchesMm.length;
   let residual: number = 0;
   for (const { yMm, values } of samples) {
-    const y: number = yMm * 0.001;
+    const y: number = yMm * METRES_PER_MILLIMETRE;
     const above: number = loft.spans.findIndex(
       ({ interval }): boolean => y <= interval.upperY,
     );
@@ -56,10 +59,10 @@ export function measureRecoverySupportCandidate(
       }
       residual = Math.max(
         residual,
-        Math.abs(1000 * offsets[view]! - values[view]!) / pitchesMm[view]!,
-        Math.abs(1000 * upper - values[view]!) / pitchesMm[view]!,
-        Math.abs(1000 * offsets[opposite]! - values[opposite]!) / pitchesMm[view]!,
-        Math.abs(1000 * negativeLower - values[opposite]!) / pitchesMm[view]!,
+        Math.abs(MILLIMETRES_PER_METRE * offsets[view]! - values[view]!) / pitchesMm[view]!,
+        Math.abs(MILLIMETRES_PER_METRE * upper - values[view]!) / pitchesMm[view]!,
+        Math.abs(MILLIMETRES_PER_METRE * offsets[opposite]! - values[opposite]!) / pitchesMm[view]!,
+        Math.abs(MILLIMETRES_PER_METRE * negativeLower - values[opposite]!) / pitchesMm[view]!,
       );
     }
     if (residual > limitPx) break;

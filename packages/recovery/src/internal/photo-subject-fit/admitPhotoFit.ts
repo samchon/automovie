@@ -3,7 +3,7 @@ import type { IAutoMovieRecoveryError } from "@automovie/interface";
 import type { IPhotoSubjectModel } from "../../photo/IPhotoSubjectModel";
 import type { IPhotoSubjectOptions } from "../../photo/IPhotoSubjectOptions";
 import type { IPhotoSubjectView } from "../../photo/IPhotoSubjectView";
-import { refuseRecoveryHumanPhoto } from "../human-photo/refuseRecoveryHumanPhoto";
+import { refusePhotoInput } from "../photo-measure/refusePhotoInput";
 import type { IPhotoFitProblem } from "./IPhotoFitProblem";
 import { preparePhotoFitPrior } from "./preparePhotoFitPrior";
 
@@ -31,7 +31,7 @@ export function admitPhotoFit(
     fix: string,
   ): boolean {
     if (!valid)
-      errors.push(refuseRecoveryHumanPhoto(path, value, expected, fix));
+      errors.push(refusePhotoInput(path, value, expected, fix));
     return valid;
   }
   function positive(value: number, path: string): boolean {

@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IRecoveryLeastSquaresFit } from "../least-squares/IRecoveryLeastSquaresFit";
+import { METRES_PER_MILLIMETRE } from "../units/METRES_PER_MILLIMETRE";
 import type { IMetaballCoverage } from "./IMetaballCoverage";
 import type { IMetaballEvaluation } from "./IMetaballEvaluation";
 import type { IMetaballObjective } from "./IMetaballObjective";
@@ -46,7 +47,7 @@ export function fitMetaballComponent(
 ): Artifact.IPart {
   type Balls = readonly IAutoMovieMetaball.IBall[];
   type Fit = IRecoveryLeastSquaresFit<Balls, IMetaballEvaluation, true>;
-  const tolerance: number = policy.toleranceMm / 1000;
+  const tolerance: number = policy.toleranceMm * METRES_PER_MILLIMETRE;
   const hardness: number | null = policy.hardness ?? null;
   const { probes, skipped }: IMetaballSampling =
     sampleMetaballSurface(surface, tolerance, policy.maxSamples);

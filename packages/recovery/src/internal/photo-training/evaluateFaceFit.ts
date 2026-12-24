@@ -1,5 +1,6 @@
 import type { IFaceModel } from "../photo-runtime/face-fit/IFaceModel";
 import { correctFaceSpans } from "../photo-runtime/face-fit/correctFaceSpans";
+import { MILLIMETRES_PER_METRE } from "../units/MILLIMETRES_PER_METRE";
 import type { IFaceSample } from "./IFaceSample";
 import type { IFaceScore } from "./IFaceScore";
 
@@ -27,7 +28,7 @@ export function evaluateFaceFit(
       if (estimate !== null) ++applied[i]!;
     }
   }
-  const mm = (total: number): number => 1000 * total / samples.length;
+  const mm = (total: number): number => MILLIMETRES_PER_METRE * total / samples.length;
   return {
     count: samples.length,
     applied,

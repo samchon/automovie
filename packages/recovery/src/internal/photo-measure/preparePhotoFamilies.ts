@@ -5,7 +5,7 @@ import type {
   IAutoMovieRecoveryPhotoSubject,
 } from "@automovie/interface";
 
-import { refuseRecoveryHumanPhoto } from "../human-photo/refuseRecoveryHumanPhoto";
+import { refusePhotoInput } from "./refusePhotoInput";
 import { checkPhotoRotation } from "../photo-recovery/checkPhotoRotation";
 import type { IPhotoFamily } from "./IPhotoFamily";
 import type { IPhotoPreparedSubject } from "./IPhotoPreparedSubject";
@@ -31,7 +31,7 @@ export function preparePhotoFamilies(
     fix: string,
   ): void {
     errors.push(
-      refuseRecoveryHumanPhoto("$input.subject." + path, value, expected, fix),
+      refusePhotoInput("$input.subject." + path, value, expected, fix),
     );
   }
   function name(path: string, value: string): boolean {

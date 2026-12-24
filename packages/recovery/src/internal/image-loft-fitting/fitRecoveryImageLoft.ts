@@ -32,6 +32,8 @@ import { recoveryFinding } from "../operation-results/recoveryFinding";
 import { RecoveryExtentRefusal } from "../profile-fitting/RecoveryExtentRefusal";
 import { fitRecoveryImageProfiles } from "../profile-fitting/fitRecoveryImageProfiles";
 import { raiseRecoveryProfileSamples } from "../profile-fitting/raiseRecoveryProfileSamples";
+import { METRES_PER_MILLIMETRE } from "../units/METRES_PER_MILLIMETRE";
+import { MILLIMETRES_PER_METRE } from "../units/MILLIMETRES_PER_METRE";
 
 /**
  * Infer aligned elliptical sections from calibrated horizontal silhouette
@@ -215,7 +217,7 @@ export function fitRecoveryImageLoft(
     const fitted: IAutoMovieRecoveryImageProfileSample<Values>[] =
       raiseRecoveryProfileSamples(samples);
     function evaluate(loft: IAutoMovieEllipticLoft, yMm: number): Values {
-      const y: number = yMm * 0.001;
+      const y: number = yMm * METRES_PER_MILLIMETRE;
       const above: number = loft.spans.findIndex(
         ({ interval }): boolean => y <= interval.upperY,
       );
@@ -230,7 +232,7 @@ export function fitRecoveryImageLoft(
       const w2: number = 3 * t * t * u;
       const w3: number = t * t * t;
       const at = (q: readonly [number, number, number, number]): number =>
-        1000 * (w0 * q[0] + w1 * q[1] + w2 * q[2] + w3 * q[3]);
+        MILLIMETRES_PER_METRE * (w0 * q[0] + w1 * q[1] + w2 * q[2] + w3 * q[3]);
       return [
         at(span.radiusX),
         at(span.radiusZ),

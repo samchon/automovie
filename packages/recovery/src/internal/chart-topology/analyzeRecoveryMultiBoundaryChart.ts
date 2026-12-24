@@ -130,7 +130,8 @@ export function analyzeRecoveryMultiBoundaryChart(
     input.cycles,
     root,
     input.vertexKeys,
-  );  const vertexOrder: number[] = Array.from(
+  );
+  const vertexOrder: number[] = Array.from(
     { length: count },
     (_: unknown, i: number): number => i,
   ).sort((a: number, b: number): number =>

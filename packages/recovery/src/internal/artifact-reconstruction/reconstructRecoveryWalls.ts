@@ -26,6 +26,7 @@ import type { IRecoveryLevelJoin } from "../level-sections/IRecoveryLevelJoin";
 import type { IRecoveryLevelWall } from "../level-sections/IRecoveryLevelWall";
 import { joinRecoveryLevels } from "../level-sections/joinRecoveryLevels";
 import { createRecoveryPlaneFrame } from "../mesh-measurement/createRecoveryPlaneFrame";
+import { METRES_PER_MILLIMETRE } from "../units/METRES_PER_MILLIMETRE";
 import type { IRecoveryWallReconstruction } from "./IRecoveryWallReconstruction";
 import { recoveredModel } from "./recoveredModel";
 import { sliceRecoveryMesh } from "./sliceRecoveryMesh";
@@ -162,8 +163,8 @@ export function reconstructRecoveryWalls(
       walls,
       open: arcs,
       frame: frame.value,
-      chordTolerance: bundle.loft.chordToleranceMm * 0.001,
-      scale: 0.001,
+      chordTolerance: bundle.loft.chordToleranceMm * METRES_PER_MILLIMETRE,
+      scale: METRES_PER_MILLIMETRE,
     });
     joins.push(...result.joins);
     const triangle = (_: unknown, i: number): [number, number, number] =>

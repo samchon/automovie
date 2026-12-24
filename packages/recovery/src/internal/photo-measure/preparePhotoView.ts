@@ -7,7 +7,7 @@ import type {
   IAutoMovieRecoveryPhotoView,
 } from "@automovie/interface";
 
-import { refuseRecoveryHumanPhoto } from "../human-photo/refuseRecoveryHumanPhoto";
+import { refusePhotoInput } from "./refusePhotoInput";
 import { checkPhotoRotation } from "../photo-recovery/checkPhotoRotation";
 import type { IPhotoFamily } from "./IPhotoFamily";
 import type { IPhotoPreparedView } from "./IPhotoPreparedView";
@@ -41,7 +41,7 @@ export function preparePhotoView(
     expected: string,
     fix: string,
   ): void {
-    errors.push(refuseRecoveryHumanPhoto(path + at, value, expected, fix));
+    errors.push(refusePhotoInput(path + at, value, expected, fix));
   }
   const rotation: readonly number[] | null = findPhotoRotation(
     view.type,
@@ -174,7 +174,7 @@ export function preparePhotoView(
       continue;
     backward.add(row);
     errors.push(
-      refuseRecoveryHumanPhoto(
+      refusePhotoInput(
         at,
         pixels,
         `"${family.fields[axis]}" running from "${family.ends!.from}" to "${family.ends!.to}"`,

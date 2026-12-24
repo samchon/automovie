@@ -1,6 +1,8 @@
 import type { IAutoMovieRecoveryScalarProfilesFitting } from "@automovie/interface";
 
 import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
+import { METRES_PER_MILLIMETRE } from "../units/METRES_PER_MILLIMETRE";
+import { MILLIMETRES_PER_METRE } from "../units/MILLIMETRES_PER_METRE";
 
 /** Fits co-charted scalar profiles in a clamped uniform cubic spline space. */
 export function fitRecoveryScalarProfiles(
@@ -186,12 +188,12 @@ export function fitRecoveryScalarProfiles(
         let sumA: number = 0;
         for (let i: number = 0; i < count; ++i)
           sumA += profile[i]! * basisScratch[i]!;
-        a = sumA * 0.001;
+        a = sumA * METRES_PER_MILLIMETRE;
       }
       let sumB: number = 0;
       for (let i: number = 0; i < count; ++i)
         sumB += profile[i]! * endWeights[i]!;
-      const b: number = sumB * 0.001;
+      const b: number = sumB * METRES_PER_MILLIMETRE;
       let dStart: number = 0;
       let dEnd: number = 0;
       for (let i: number = 0; i < count - 1; ++i) {
@@ -201,15 +203,15 @@ export function fitRecoveryScalarProfiles(
       }
       controls[field] = [
         a,
-        a + (dStart * spanStep) / 3000,
-        b - (dEnd * spanStep) / 3000,
+        a + (dStart * spanStep) / (3 * MILLIMETRES_PER_METRE),
+        b - (dEnd * spanStep) / (3 * MILLIMETRES_PER_METRE),
         b,
       ];
     }
     result[index] = {
       interval: [
-        prev === undefined ? lower * 0.001 : prev.interval[1],
-        (lower + length * end) * 0.001,
+        prev === undefined ? lower * METRES_PER_MILLIMETRE : prev.interval[1],
+        (lower + length * end) * METRES_PER_MILLIMETRE,
       ],
       profiles: controls,
     };

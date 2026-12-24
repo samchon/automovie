@@ -3,7 +3,7 @@ import type { IAutoMovieRecoveryError } from "@automovie/interface";
 import type { IPhotoSubjectModel } from "../../photo/IPhotoSubjectModel";
 import type { IPhotoSubjectOptions } from "../../photo/IPhotoSubjectOptions";
 import type { IPhotoSubjectView } from "../../photo/IPhotoSubjectView";
-import { refuseRecoveryHumanPhoto } from "../human-photo/refuseRecoveryHumanPhoto";
+import { refusePhotoInput } from "../photo-measure/refusePhotoInput";
 import type { IPhotoFitProblem } from "./IPhotoFitProblem";
 
 /**
@@ -27,7 +27,7 @@ export function admitPhotoShapes(
   ): boolean {
     const found: boolean = shape.landmarks.has(name);
     if (!found)
-      errors.push(refuseRecoveryHumanPhoto(path, name, "a landmark of the model", "Correct the name or return the landmark from evaluate."));
+      errors.push(refusePhotoInput(path, name, "a landmark of the model", "Correct the name or return the landmark from evaluate."));
     return found;
   }
   const shown: IPhotoSubjectView[] = [];
@@ -35,7 +35,7 @@ export function admitPhotoShapes(
     const shape: IPhotoSubjectModel.IShape | null = model.evaluate(values, i);
     if (shape === null) {
       errors.push(
-        refuseRecoveryHumanPhoto(
+        refusePhotoInput(
           "$input.model.parameters",
           values,
           "start values that describe a shape",
@@ -46,7 +46,7 @@ export function admitPhotoShapes(
     }
     shapes.push(shape);
     if (outline && !shape.surface)
-      errors.push(refuseRecoveryHumanPhoto(`$input.views[${i}].outline`, i, "a model with a surface", "Return the surface from evaluate."));
+      errors.push(refusePhotoInput(`$input.views[${i}].outline`, i, "a model with a surface", "Return the surface from evaluate."));
     shown.push({
       camera,
       landmarks: landmarks.filter(({ name }, k: number): boolean =>

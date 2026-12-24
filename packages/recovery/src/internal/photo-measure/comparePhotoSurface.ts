@@ -11,7 +11,8 @@ import type {
 } from "@automovie/interface";
 
 import type { IPhotoComparison } from "../../photo/IPhotoComparison";
-import { refuseRecoveryHumanPhoto } from "../human-photo/refuseRecoveryHumanPhoto";
+import { refusePhotoInput } from "./refusePhotoInput";
+import { MILLIMETRES_PER_METRE } from "../units/MILLIMETRES_PER_METRE";
 import { comparePhotoSubject } from "./comparePhotoSubject";
 
 /**
@@ -36,7 +37,7 @@ export function comparePhotoSurface(
     value: unknown,
   ): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission> {
     errors.push(
-      refuseRecoveryHumanPhoto(
+      refusePhotoInput(
         "$input.mesh." + path,
         value,
         "finite indexed triangles with positive height",
@@ -53,7 +54,7 @@ export function comparePhotoSurface(
     return invalid("indices.length", indices.length);
   for (let i = 0; i < positions.length; ++i) {
     // Detects arithmetic overflow when converting metres to millimetres.
-    if (Math.abs(positions[i]! * 1000) === Infinity)
+    if (Math.abs(positions[i]! * MILLIMETRES_PER_METRE) === Infinity)
       return invalid(`positions[${i}]`, mesh.positions[i]!);
   }
   if ((coordinates === undefined) !== (owners === undefined) ||
@@ -78,7 +79,7 @@ export function comparePhotoSurface(
       ) {
         missing.add(region);
         errors.push(
-          refuseRecoveryHumanPhoto(
+          refusePhotoInput(
             "$input.mesh.owners",
             owners,
             `an owner of the region of "${name}": ${region.join(", ")}`,
