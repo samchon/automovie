@@ -51,6 +51,9 @@ export namespace AutoMovieArchetypeEquinePackLoad {
      * @exclusiveMinimum 0
      */
     mass: number;
+
+    /** The box's color, as `#rrggbb`; that of its wood when absent. */
+    color?: string;
   }
 
   /** The box's dimensions. */

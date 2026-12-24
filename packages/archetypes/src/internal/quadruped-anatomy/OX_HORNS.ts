@@ -13,5 +13,4 @@ export const OX_HORNS: Readonly<AutoMovieArchetypeOx.IHorns> = {
   lean: 45,
   apart: 0.5,
   rise: 0.5,
-  color: "#c0ac7a",
 };

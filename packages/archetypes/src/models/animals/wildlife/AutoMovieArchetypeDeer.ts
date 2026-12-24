@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { DEER_COLORS } from "../../../internal/quadruped-anatomy/DEER_COLORS";
 import { DEER_ANTLERS } from "../../../internal/quadruped-anatomy/DEER_ANTLERS";
 import { DEER_ANTLER_FORM } from "../../../internal/quadruped-anatomy/DEER_ANTLER_FORM";
 import { DEER_CONSTRUCTION } from "../../../internal/quadruped-anatomy/DEER_CONSTRUCTION";
@@ -68,16 +69,22 @@ export namespace AutoMovieArchetypeDeer {
      * does.
      */
     antlerForm?: Readonly<Partial<IAntlerForm>>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /** What has a color of its own: the `coat`, the `tail` and the `antlers`. */
+  export type Colored = keyof typeof DEER_COLORS;
+
+  /** The authored colors of a deer whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = DEER_COLORS;
 
   /** The stock antlers. Their stock sizes grow with the animal. */
   export const ANTLER_FORM: Readonly<IAntlerForm> = DEER_ANTLER_FORM;
 
-  /** A pair of antlers: the beams, their tines and the colour of both. */
-  export interface IAntlerForm extends IAntlers, IConstruction {
-    /** The antlers' colour. */
-    color: string;
-  }
+  /** A pair of antlers: the beams and their tines. */
+  export type IAntlerForm = IAntlers & IConstruction;
 
   /**
    * Ochiai and Asada 1995, Chiba 3(2):223-232, Table 7, printed p. 227 (PDF p.

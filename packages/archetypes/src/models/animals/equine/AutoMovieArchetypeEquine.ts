@@ -7,6 +7,7 @@ import { EQUINE_AIMS } from "../../../internal/equine-equipment/EQUINE_AIMS";
 import { EQUINE_FITTINGS } from "../../../internal/equine-equipment/EQUINE_FITTINGS";
 import { EQUINE_TACK_COLORS } from "../../../internal/equine-equipment/EQUINE_TACK_COLORS";
 import { createEquidArchetype } from "../../../internal/equine-equipment/createEquidArchetype";
+import { HORSE_COLORS } from "../../../internal/quadruped-anatomy/HORSE_COLORS";
 import { HORSE_JENSEN_MEANS } from "../../../internal/quadruped-anatomy/HORSE_JENSEN_MEANS";
 import type { AutoMovieArchetypeQuadrupedBody } from "../domestic/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedLead } from "../domestic/AutoMovieArchetypeQuadrupedLead";
@@ -18,7 +19,9 @@ export namespace AutoMovieArchetypeEquine {
     location?: IAutoMovieCompilerLocation;
     id?: string;
     /** The compiler distributes the residual mass after weighing the tack. */
-    body: Omit<AutoMovieArchetypeQuadrupedBody.IBody, "mass"> & { mass?: never };
+    body: Omit<AutoMovieArchetypeQuadrupedBody.IBody, "mass" | "colors"> & { mass?: never };
+    /** What differs from {@link COAT_COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Coated, string>>>;
     /** Only a nursing mare supplies a contact below the barrel. */
     udder?: { station: number; drop: number };
     withersHeight: number;
@@ -35,6 +38,12 @@ export namespace AutoMovieArchetypeEquine {
     /** Where another equid aims at the body, each the one of `AIMS` where it is absent. */
     aims?: Partial<IAims>;
   }
+
+  /** What of the animal has a color of its own: the `coat` and the `tail`. */
+  export type Coated = keyof typeof HORSE_COLORS;
+
+  /** The authored colors of an equid whose author states none, a bay horse's. */
+  export const COAT_COLORS: Readonly<Record<Coated, string>> = HORSE_COLORS;
 
   /**
    * The places of the aimed sites along their own bones, shares from the end by which

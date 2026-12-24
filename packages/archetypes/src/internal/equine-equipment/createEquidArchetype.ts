@@ -7,6 +7,7 @@ import { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/A
 import type { AutoMovieArchetypeEquine } from "../../models/animals/equine/AutoMovieArchetypeEquine";
 import { touching } from "../contact-surfaces/touching";
 import { stateLeggedRig } from "../entity-rigs/stateLeggedRig";
+import { HORSE_COLORS } from "../quadruped-anatomy/HORSE_COLORS";
 import { QUADRUPED_RESTS } from "../quadruped-anatomy/QUADRUPED_RESTS";
 import { EQUINE_JOINTS } from "../equine-body-placement/EQUINE_JOINTS";
 import { QUADRUPED_PAIRS } from "../quadruped-anatomy/QUADRUPED_PAIRS";
@@ -24,7 +25,8 @@ export function createEquidArchetype(
   seed?: number,
   foal?: { age: number; maximum: number },
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeEquine.Affordance> {
-  const { body, withersHeight, girth, mass, saddleBehind } = params;
+  const { withersHeight, girth, mass, saddleBehind } = params;
+  const body = { ...params.body, colors: { ...HORSE_COLORS, ...params.colors } };
   const forms = [declareEquineSites(params), ...declareEquineTack(params, params.tack ?? {})];
   const worn = drawEquineTack(forms);
   const animal = declareQuadrupedBody({

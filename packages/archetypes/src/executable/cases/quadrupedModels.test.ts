@@ -199,6 +199,27 @@ describe("a dog's cohort", () => {
   });
 });
 
+describe("the colors of an animal", (): void => {
+  const OWN = "#010203";
+
+  test("let an author color the coat, the horns, the ears and the antlers", (): void => {
+    const ox = AutoMovieArchetypeOx.create({
+      ...AutoMovieArchetypeOx.REFERENCE,
+      colors: { coat: OWN, tail: OWN, horns: OWN, ears: OWN },
+    });
+    const deer = AutoMovieArchetypeDeer.create({
+      cohort: "boso-adult-male",
+      colors: { antlers: OWN },
+    });
+    const colorOf = (parts: readonly { id: string; color?: string }[], id: string) =>
+      parts.find((part) => part.id === id)?.color;
+    const stock: readonly (string | undefined)[] = Object.values(AutoMovieArchetypeOx.COLORS);
+    assert.ok(ox.parts.every(({ color }) => !stock.includes(color)));
+    assert.deepEqual(["leftHorn", "rightEar"].map((id) => colorOf(ox.parts, id)), [OWN, OWN]);
+    assert.deepEqual(["leftAntler", "rightAntlerTine1"].map((id) => colorOf(deer.parts, id)), [OWN, OWN]);
+  });
+});
+
 describe("a cat", (): void => {
   test("reports a nonpositive mass on its field", (): void => {
     assert.deepEqual(paths(compiler.model.compile(AutoMovieArchetypeCat.create({ mass: 0 }))), [
@@ -212,7 +233,7 @@ describe("a cat", (): void => {
         ...params,
       }));
     const black = requireArchetypeFixture(
-      cat({ build: { body: { colors: { coat: "#222222", tail: "#222222" } } } }),
+      cat({ colors: { coat: "#222222", tail: "#222222" } }),
     );
     assert.equal(black.model.dimensions.mass, 4.5);
     assert.deepEqual(paths(cat({ build: { withers: 0.2 } })), ["fixed.mass"]);

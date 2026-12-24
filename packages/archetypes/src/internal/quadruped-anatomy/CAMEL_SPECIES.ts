@@ -1,4 +1,5 @@
 import { quantity } from "../authored-measures/quantity";
+import { CAMEL_COLORS } from "./CAMEL_COLORS";
 import { CAMELID_JOINT_ANGLES } from "./CAMELID_JOINT_ANGLES";
 import { CAMEL_COHORTS_MEASURES } from "./CAMEL_COHORTS_MEASURES";
 import type { CamelCohortsName } from "./CamelCohortsName";
@@ -67,7 +68,7 @@ export const CAMEL_SPECIES: IQuadrupedSpecies<CamelCohortsName> = {
         hindPitch: [22, -20, 0, 0],
         barRadii: [0.045, 0.026, 0.018, 0.023],
       },
-      colors: { coat: "#aa7951", tail: "#664830" },
+      colors: CAMEL_COLORS,
     }),
   })),
 };

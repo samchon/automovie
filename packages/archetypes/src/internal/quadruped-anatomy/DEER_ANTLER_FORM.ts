@@ -6,5 +6,4 @@ import { DEER_CONSTRUCTION } from "./DEER_CONSTRUCTION";
 export const DEER_ANTLER_FORM: Readonly<AutoMovieArchetypeDeer.IAntlerForm> = {
   ...DEER_ANTLERS,
   ...DEER_CONSTRUCTION,
-  color: "#b2a184",
 };

@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { DOG_COLORS } from "../../../internal/quadruped-anatomy/DOG_COLORS";
 import { DOG_RECIPE_MODELS } from "../../../internal/quadruped-anatomy/DOG_RECIPE_MODELS";
 import { type DogCohort } from "../../../internal/quadruped-anatomy/DogCohort";
 import { QUADRUPED_UNITS } from "../../../internal/quadruped-anatomy/QUADRUPED_UNITS";
@@ -46,6 +47,12 @@ export namespace AutoMovieArchetypeDog {
    */
   export type Affordance = CreateCohortQuadrupedAffordance;
 
+  /** What has a color of its own: the `coat`, with the ears, and the `tail`. */
+  export type Colored = keyof typeof DOG_COLORS;
+
+  /** The authored colors of a dog whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = DOG_COLORS;
+
   /** Dimensions in metres of the optional collar and lead. */
   export type ICollar = AutoMovieArchetypeQuadrupedLead.IParams;
 
@@ -74,6 +81,8 @@ export namespace AutoMovieArchetypeDog {
      * the place of the stock dog's limb chains.
      */
     build?: AutoMovieArchetypeQuadrupedBody.IBuild;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
     /** Authored neck fitting and lead. Omit it for a bare dog. */
     collar?: ICollar;
     /** A saddle, a harness or other tack, laid on this animal's own body. */

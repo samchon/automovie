@@ -9,7 +9,7 @@ export function prepareEquinePackLoadArchetype(
   pad: AutoMovieArchetypeEquine.IPack,
   load: AutoMovieArchetypeEquinePackLoad.ILoad,
 ): AutoMovieArchetypeEquinePackLoad.IPrepared {
-  const { id, length, height, thickness, mass } = load;
+  const { id, length, height, thickness, mass, color } = load;
   const positive = {
     required: true,
     minimum: 0,
@@ -45,6 +45,7 @@ export function prepareEquinePackLoadArchetype(
     parts: [
       {
         id: "load",
+        color,
         shape: {
           type: "box",
           width: { dimension: "length" },

@@ -1,3 +1,4 @@
+import { DEER_COLORS } from "./DEER_COLORS";
 import { CAPRINE_JOINT_ANGLES } from "./CAPRINE_JOINT_ANGLES";
 import { DEER_COHORTS_MEASURES } from "./DEER_COHORTS_MEASURES";
 import { DEER_COHORTS_SKELETONS } from "./DEER_COHORTS_SKELETONS";
@@ -71,7 +72,7 @@ export const DEER_SPECIES: IQuadrupedSpecies<DeerCohortsName> = {
           hindPitch: [35, -35, 0, 0],
           barRadii: [0.035, 0.022, 0.014, 0.019],
         },
-        colors: { coat: "#96613e", tail: "#dad2bb" },
+        colors: DEER_COLORS,
       }),
     };
   }),

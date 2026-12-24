@@ -1,5 +1,6 @@
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { quantity } from "../authored-measures/quantity";
+import { DOG_COLORS } from "./DOG_COLORS";
 import { DOG_BODY_MEASURES } from "./DOG_BODY_MEASURES";
 import { DOG_JOINTS } from "./DOG_JOINTS";
 import { DOG_LIMB_SEGMENTS } from "./DOG_LIMB_SEGMENTS";
@@ -87,7 +88,7 @@ export const DOG_SPECIES: IQuadrupedSpecies<DogCohort> = {
         bones: { upperLimb: radius, lowerLimb: radius, cannon: radius, pastern: radius },
         section: DOG_TORSO,
         track: { shoulders: over(0.5 * m.chestWidth) },
-        colors: { coat: "#8a8c90", tail: "#d5d6d8" },
+        colors: DOG_COLORS,
       },
     };
   }),

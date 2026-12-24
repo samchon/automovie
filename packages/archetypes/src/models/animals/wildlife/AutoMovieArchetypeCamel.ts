@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { CAMEL_COLORS } from "../../../internal/quadruped-anatomy/CAMEL_COLORS";
 import { CAMEL_CONSTRUCTION } from "../../../internal/quadruped-anatomy/CAMEL_CONSTRUCTION";
 import { CAMEL_HUMPS } from "../../../internal/quadruped-anatomy/CAMEL_HUMPS";
 import type { CamelCohortsName } from "../../../internal/quadruped-anatomy/CamelCohortsName";
@@ -59,7 +60,16 @@ export namespace AutoMovieArchetypeCamel {
      * and none leaves the back bare. Their parts are `hump`, `hump2` and so on.
      */
     humps?: readonly IHump[];
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /** What has a color of its own: the `coat` and the `tail`. */
+  export type Colored = keyof typeof CAMEL_COLORS;
+
+  /** The authored colors of a camel whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = CAMEL_COLORS;
 
   /** The dromedary's one stock hump. */
   export const HUMPS: readonly IHump[] = CAMEL_HUMPS;
@@ -81,7 +91,7 @@ export namespace AutoMovieArchetypeCamel {
      */
     rise?: number;
 
-    /** Its colour; the coat's when absent. */
+    /** Its own color; the coat's when absent. */
     color?: string;
   }
 

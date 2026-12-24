@@ -1,3 +1,4 @@
+import { OX_COLORS } from "./OX_COLORS";
 import type { IQuadrupedBodyProfileProps } from "./IQuadrupedBodyProfileProps";
 import { OX_BODY_MEASURES } from "./OX_BODY_MEASURES";
 import { OX_LIMB_SEGMENTS } from "./OX_LIMB_SEGMENTS";
@@ -41,5 +42,5 @@ export const OX_PROFILE: IQuadrupedBodyProfileProps = {
     hindPitch: [40, -40, 0, 0],
     barRadii: [0.055, 0.033, 0.025, 0.03],
   },
-  colors: { coat: "#aaa398", tail: "#272320" },
+  colors: OX_COLORS,
 };

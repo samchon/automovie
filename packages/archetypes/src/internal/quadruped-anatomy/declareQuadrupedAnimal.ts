@@ -55,7 +55,8 @@ export function declareQuadrupedAnimal<Id extends string>(
     && !reshapesQuadruped(build) && rows.every((row) => row.bareMass !== undefined);
   const variants = rows.map((row) => {
     const { key, humps } = row;
-    const body = changeQuadrupedBody(row.body, build?.body);
+    const built = changeQuadrupedBody(row.body, build?.body);
+    const body = { ...built, colors: { ...built.colors, ...props.colors } };
     const withers: number = build?.withers ?? row.withers;
     const scale: number = withers / row.withers;
     const { ears } = body.head;

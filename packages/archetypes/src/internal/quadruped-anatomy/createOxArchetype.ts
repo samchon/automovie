@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeOx } from "../../models/animals/domestic/AutoMovieArchetypeOx";
 import type { CreateCohortQuadrupedAffordance } from "../quadruped-placement/CreateCohortQuadrupedAffordance";
+import { OX_COLORS } from "./OX_COLORS";
 import { OX_EARS } from "./OX_EARS";
 import { OX_HORNS } from "./OX_HORNS";
 import { OX_DIGIT, OX_PROFILE } from "./OX_PROFILE";
@@ -42,6 +43,7 @@ export function createOxArchetype(
         body.head.ears !== undefined ? undefined : {
           ...OX_EARS, length: OX_EARS.length * scale, radius: OX_EARS.radius * scale, ...ears,
         },
+        { ...OX_COLORS, ...params.colors },
       )],
     }],
   });

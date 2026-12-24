@@ -19,10 +19,12 @@ import type { IQuadrupedFragment } from "./IQuadrupedFragment";
  * @param horns The horns; undefined for a polled ox, which has no place between
  *   them either.
  * @param ears The ears; undefined where the head states its own.
+ * @param colors The color of either.
  */
 export function declareOxHead(
   horns: Readonly<AutoMovieArchetypeOx.IHorns> | undefined,
   ears: Readonly<AutoMovieArchetypeOx.IEars> | undefined,
+  colors: Readonly<Record<"horns" | "ears", string>>,
 ): IQuadrupedFragment<"poll" | "horns" | "hind"> {
   const headRadius = quantity("headRadius");
   const track = quantity("limbTrack");
@@ -48,7 +50,7 @@ export function declareOxHead(
           };
           return {
             id: `${side}Horn`,
-            color: horns.color,
+            color: colors.horns,
             shape: {
               type: "strut",
               radius: horns.radius,
@@ -73,7 +75,7 @@ export function declareOxHead(
           };
           return {
             id: `${side}Ear`,
-            color: ears.color,
+            color: colors.ears,
             shape: {
               type: "strut",
               radius: ears.radius,

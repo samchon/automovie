@@ -270,7 +270,7 @@ export namespace AutoMovieArchetypeQuadrupedBody {
     /** Where the limbs' sagittal planes stand from the median plane. */
     track: ITrack;
 
-    /** The coat's colour, and the tail's. */
+    /** The coat's color, and the tail's. */
     colors: Readonly<IQuadrupedProportionsColors>;
 
     /**
@@ -350,7 +350,7 @@ export namespace AutoMovieArchetypeQuadrupedBody {
      * The proportions that replace the species' own, each as a whole: a head
      * stated here is the complete head.
      */
-    body?: Readonly<Partial<Omit<IPitchedBody, "mass">>>;
+    body?: Readonly<Partial<Omit<IPitchedBody, "mass" | "colors">>>;
 
     /** Measured limb joint angles that replace the species' own. */
     angles?: Readonly<Partial<IQuadrupedJointAngles>>;

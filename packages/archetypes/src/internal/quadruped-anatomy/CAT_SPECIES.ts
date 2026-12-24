@@ -1,4 +1,5 @@
 import { quantity } from "../authored-measures/quantity";
+import { CAT_COLORS } from "./CAT_COLORS";
 import { DOG_JOINTS } from "./DOG_JOINTS";
 import { FELINE_JOINT_ANGLES } from "./FELINE_JOINT_ANGLES";
 import type { IQuadrupedSpecies } from "./IQuadrupedSpecies";
@@ -77,7 +78,7 @@ export const CAT_SPECIES: IQuadrupedSpecies<"adult"> = {
           plateThickness: 0.006 / WITHERS,
           direction: { x: 0.25, y: 1, z: 0.06 },
         },
-        colors: { coat: "#79685c", tail: "#67564b" },
+        colors: CAT_COLORS,
       }),
     },
   },

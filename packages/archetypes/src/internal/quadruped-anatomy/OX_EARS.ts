@@ -9,5 +9,4 @@ import { OX_CONSTRUCTION } from "./OX_CONSTRUCTION";
 export const OX_EARS: Readonly<AutoMovieArchetypeOx.IEars> = {
   length: OX_BODY_MEASURES.ear,
   radius: OX_BODY_MEASURES.ear * OX_CONSTRUCTION.earRadius,
-  color: "#8a6a46",
 };

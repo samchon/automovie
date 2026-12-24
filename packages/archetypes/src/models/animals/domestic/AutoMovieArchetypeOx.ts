@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { OX_COLORS } from "../../../internal/quadruped-anatomy/OX_COLORS";
 import type { IOxLimbSegments } from "../../../internal/quadruped-anatomy/IOxLimbSegments";
 import { OX_CONSTRUCTION } from "../../../internal/quadruped-anatomy/OX_CONSTRUCTION";
 import { OX_EARS } from "../../../internal/quadruped-anatomy/OX_EARS";
@@ -82,7 +83,16 @@ export namespace AutoMovieArchetypeOx {
      * in `build.body.head` take their place.
      */
     ears?: Readonly<Partial<IEars>>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /** What has a color of its own: the `coat`, the `tail`, the `horns` and the `ears`. */
+  export type Colored = keyof typeof OX_COLORS;
+
+  /** The authored colors of an ox whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = OX_COLORS;
 
   /** The stock horns. Their stock length and radius grow with the animal. */
   export const HORNS: Readonly<IHorns> = OX_HORNS;
@@ -106,9 +116,6 @@ export namespace AutoMovieArchetypeOx {
 
     /** The bases' height over the poll, a share of the head's radius. */
     rise: number;
-
-    /** The horn's colour. */
-    color: string;
   }
 
   /** A pair of ears that stand straight out from the sides of the head. */
@@ -118,9 +125,6 @@ export namespace AutoMovieArchetypeOx {
 
     /** Each ear's radius, metres. */
     radius: number;
-
-    /** The ear's colour. */
-    color: string;
   }
 
   /**

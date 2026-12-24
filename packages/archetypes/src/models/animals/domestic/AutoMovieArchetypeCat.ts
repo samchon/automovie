@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { CAT_COLORS } from "../../../internal/quadruped-anatomy/CAT_COLORS";
 import { createCatArchetype } from "../../../internal/quadruped-anatomy/createCatArchetype";
 import type { CreateCohortQuadrupedAffordance } from "../../../internal/quadruped-placement/CreateCohortQuadrupedAffordance";
 import type { AutoMovieArchetypeEquine } from "../equine/AutoMovieArchetypeEquine";
@@ -25,6 +26,12 @@ export namespace AutoMovieArchetypeCat {
     return createCatArchetype(params, seed);
   }
 
+  /** What has a color of its own: the `coat` and the `tail`. */
+  export type Colored = keyof typeof CAT_COLORS;
+
+  /** The authored colors of a cat whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = CAT_COLORS;
+
   /** Optional independently authored instance data. */
   export interface IParams {
     readonly location?: IAutoMovieCompilerLocation;
@@ -44,6 +51,9 @@ export namespace AutoMovieArchetypeCat {
      * Another size or shape also needs `mass`.
      */
     build?: AutoMovieArchetypeQuadrupedBody.IBuild;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /**
      * A harness or other tack, laid on this animal's own body. The whole weight

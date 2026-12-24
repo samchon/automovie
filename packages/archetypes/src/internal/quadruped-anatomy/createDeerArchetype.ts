@@ -5,6 +5,7 @@ import type {
 
 import type { AutoMovieArchetypeDeer } from "../../models/animals/wildlife/AutoMovieArchetypeDeer";
 import type { CreateCohortQuadrupedAffordance } from "../quadruped-placement/CreateCohortQuadrupedAffordance";
+import { DEER_COLORS } from "./DEER_COLORS";
 import { DEER_ANTLER_FORM } from "./DEER_ANTLER_FORM";
 import { DEER_SPECIES } from "./DEER_SPECIES";
 import type { DeerCohortsName } from "./DeerCohortsName";
@@ -44,7 +45,7 @@ export function createDeerArchetype(
               baseLong: DEER_ANTLER_FORM.baseLong * scale,
               baseShort: DEER_ANTLER_FORM.baseShort * scale,
               ...params.antlerForm,
-            })]
+            }, params.colors?.antlers ?? DEER_COLORS.antlers)]
           : [],
       };
     }),

@@ -32,6 +32,9 @@ export interface IDeclareQuadrupedAnimalProps<Id extends string> {
 
   /** What the author changes on every row's body. */
   build?: AutoMovieArchetypeQuadrupedBody.IBuild;
+
+  /** What differs from the body's own colors, as `#rrggbb`. */
+  colors?: Readonly<Partial<AutoMovieArchetypeQuadrupedBody.IBody["colors"]>>;
   rows: readonly IDeclareQuadrupedAnimalProps.IRow<Id>[];
 }
 

@@ -18,8 +18,9 @@ import type { IQuadrupedFragment } from "./IQuadrupedFragment";
  */
 export function declareDeerAntlers(
   antlers: Readonly<AutoMovieArchetypeDeer.IAntlerForm>,
+  color: string,
 ): IQuadrupedFragment<never> {
-  const { curve, tipWidth, baseLong, baseShort, tines, tineLength, tineRadius, color } = antlers;
+  const { curve, tipWidth, baseLong, baseShort, tines, tineLength, tineRadius } = antlers;
   const headRadius = quantity("headRadius");
   const radius: number = (baseLong + baseShort) / 4;
   const beams = [
