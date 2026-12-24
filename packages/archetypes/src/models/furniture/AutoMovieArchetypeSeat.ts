@@ -7,6 +7,7 @@ import type {
 import { SEAT_REFERENCE } from "../../internal/seat-geometry/SEAT_REFERENCE";
 import { SEAT_UNITS } from "../../internal/seat-geometry/SEAT_UNITS";
 import { createSeat } from "../../internal/seat-geometry/createSeat";
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
 /** Creates chairs, stools and shared seats with named body contacts. */
 export namespace AutoMovieArchetypeSeat {
@@ -66,16 +67,16 @@ export namespace AutoMovieArchetypeSeat {
     | "sofa";
 
   /** Lists the kinds accepted by the factory at runtime. */
-  export const KINDS: readonly Kind[] = [
-    "dining",
-    "office",
-    "armchair",
-    "stool",
-    "barStool",
-    "bench",
-    "backlessBench",
-    "sofa",
-  ];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    dining: true,
+    office: true,
+    armchair: true,
+    stool: true,
+    barStool: true,
+    bench: true,
+    backlessBench: true,
+    sofa: true,
+  });
 
   /**
    * The affordance ids:
@@ -203,9 +204,10 @@ export namespace AutoMovieArchetypeSeat {
   /**
    * Every dimension: the author's, and what the compiler measures on a sofa or
    * armchair, the side of the square between arm and back, `cornerSpan`, and of
-   * the largest square turned to face out of that corner, `cornerSide`.
+   * the largest square turned to face out of that corner, `cornerSide`. A bench
+   * and a sofa also count their `places`.
    */
-  export type Dimension = AuthoredDimension | "cornerSpan" | "cornerSide";
+  export type Dimension = AuthoredDimension | "places" | "cornerSpan" | "cornerSide";
 
   /** Each dimension's unit. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
@@ -223,16 +225,16 @@ export namespace AutoMovieArchetypeSeat {
     places?: never;
   }
 
-  /** A bench or sofa with one to twelve places. */
+  /** A bench or sofa with its count of places. */
   export interface ISharedSeatParams extends ISharedParams {
     /** A bench or sofa, whose one shared contact seats several. */
     kind: "bench" | "backlessBench" | "sofa";
 
     /**
-     * How many sit side by side, 1 to 12.
+     * How many sit side by side.
      *
+     * @type uint32
      * @minimum 1
-     * @maximum 12
      */
     places: number;
   }
@@ -245,7 +247,7 @@ export namespace AutoMovieArchetypeSeat {
   /**
    * The parameters every seat shares: its kind and id, and an
    * override for any of its dimensions, in that dimension's unit. A size only
-   * another kind has is refused, and each one left out is its reference.
+   * another kind has is reported, and each one left out is its reference.
    */
   interface ISharedParams extends Partial<Record<AuthoredDimension, number>> {
     /** Which seat, which sets its contacts and sizes. */

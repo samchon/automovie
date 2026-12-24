@@ -1,4 +1,4 @@
-import { FILM_FPS, UNSTAGED_ENTITY_LAWS } from "@automovie/gallery";
+import { FILM_FPS, SCENES, unstagedMotions } from "@automovie/gallery";
 import { AutoMovieRenderFrameGrid } from "@automovie/render";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -15,7 +15,7 @@ const compiler = new Map(profileCompilerFixtures.flatMap(({ motions, prepare }) 
   motions.map((name) => [name, prepare] as const)));
 
 for (const name of new Set([
-  ...Object.keys(UNSTAGED_ENTITY_LAWS),
+  ...unstagedMotions(SCENES),
   ...fixtures.keys(),
   ...compiler.keys(),
 ]))

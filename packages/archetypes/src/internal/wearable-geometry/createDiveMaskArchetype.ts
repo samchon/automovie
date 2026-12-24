@@ -9,6 +9,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { DIVE_MASK_REFERENCE } from "./DIVE_MASK_REFERENCE";
 import { DIVE_MASK_UNITS } from "./DIVE_MASK_UNITS";
 
@@ -150,7 +151,7 @@ export function createDiveMaskArchetype(
         child: { part: "strap" },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "wear",
         kind: "socket",
@@ -170,7 +171,7 @@ export function createDiveMaskArchetype(
           offset: { z: quantity<Dimension>("noseReach") },
         },
       },
-    ],
+    ]),
     physics: { mass: { dimension: "mass" }, material: "rubber" },
   };
 }

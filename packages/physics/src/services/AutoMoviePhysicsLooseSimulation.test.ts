@@ -21,7 +21,7 @@ describe("Parts that move by their own mechanics", (): void => {
   });
   const simulate = (props: Pick<AutoMoviePhysicsLooseSimulation.IProps, "bodies"> & Partial<AutoMoviePhysicsLooseSimulation.IProps>): AutoMoviePhysicsLooseSimulation.ISimulated => {
     const simulated = AutoMoviePhysicsLooseSimulation.simulate({
-      led: [], holds: [], contacts: [], changes: [], outside: [null], laws: [], gravity: { x: 0, y: -9.81, z: 0 },
+      led: [], holds: [], contacts: [], changes: [], laws: [], gravity: { x: 0, y: -9.81, z: 0 },
       tolerance: { distance: 0.001, angle: 0.1, time: 0.001 }, interval, start: "settled", most: 1e9, ...props,
     });
     assert.ok(simulated.success);
@@ -63,7 +63,7 @@ describe("Parts that move by their own mechanics", (): void => {
         rig: rig({
           links: [{ id: "root", mass: null, solids: [] }], materials: [{ id: "linen" }],
           loose: [{
-            type: "sheet", id: "cloth", triangles: Uint32Array.of(0, 1, 2, 2, 1, 3), thickness: 0.001, density: 0.2, stretch: 5000, shear: 5000, bend: 1e-5, material: "linen", damping: 0.5,
+            type: "sheet", id: "cloth", triangles: Uint32Array.of(0, 1, 2, 2, 1, 3), thickness: 0.001, density: 0.2, stretch: 5000, shear: 2500, bend: 1e-5, material: "linen", damping: 0.5,
             rest: Float64Array.of(0, 0, 0, 1, 0, 0, 0, -1, 0, 1, -1, 0), fixed: [{ link: "root", points: Uint32Array.of(0, 1) }],
           }],
         }),

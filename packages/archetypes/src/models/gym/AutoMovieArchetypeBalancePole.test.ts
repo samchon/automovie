@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 
 import { GYM_INPUTS } from "../../executable/cases/internal/GYM_INPUTS";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
-import { assertArchetypeRefused } from "../../internal/test/archetypes/assertArchetypeRefused";
+import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeBalancePole } from "./AutoMovieArchetypeBalancePole";
@@ -44,10 +44,10 @@ describe("AutoMovieArchetypeBalancePole", (): void => {
     assert.ok(model.properties!.centerOfMass.y < 0 && model.properties!.centerOfMass.y > -high.drop);
   });
 
-  test("refuses hands that overlap or reach past the end", (): void => {
-    const refuse = (params: Partial<AutoMovieArchetypeBalancePole.IParams>, reason: RegExp) =>
-      assertArchetypeRefused(AutoMovieArchetypeBalancePole.create({ location, ...high, ...params }), reason);
-    refuse({ length: 0.95 }, /leftGrip reaches .* out of pole/);
-    refuse({ grip: 0.08 }, /Measured hand/);
+  test("reports hands that overlap or reach past the end", (): void => {
+    const faulty = (params: Partial<AutoMovieArchetypeBalancePole.IParams>, reason: RegExp) =>
+      assertArchetypeFault(AutoMovieArchetypeBalancePole.create({ location, ...high, ...params }), reason);
+    faulty({ length: 0.95 }, /leftGrip reaches .* out of pole/);
+    faulty({ grip: 0.08 }, /Measured hand/);
   });
 });

@@ -8,7 +8,8 @@ import { SceneBuild } from "./SceneBuild";
 import { sceneFrame } from "./sceneFrame";
 
 const { act, object, person, scene } = SceneBuild;
-const TOP = SceneBuild.COUNTER_TOP;
+/** The heights of the towel's bench and of the benches of the sheet and the rope, metres. */
+const TOP = 0.914;
 const BAR = 1.067;
 const ROTATION = { x: 0, y: 0, z: 0, w: 1 };
 
@@ -204,10 +205,10 @@ export const SCENE_CLOTH_AND_ROPE: IScene = SceneBuild.lazyScene(
       ],
       [
         TOWEL, STAFF, FLAG, SHEET, ROPE, SHOE, lace, POLE, banner,
-        object("towel-bench", "createTable", "counter", TOWEL_X, TOWEL_Z, 0, 0, { length: 1.3, depth: 0.625, mass: 65 }),
+        object("towel-bench", "createTable", "counter", TOWEL_X, TOWEL_Z, 0, 0, { height: TOP, length: 1.3, depth: 0.625, mass: 65 }),
         object("flag-table", "createTable", "dining", -0.22, 0.65, 0, 0, { height: STAFF_TOP, mass: 34 }),
-        ...[0.65, 1.49, 2.33].map((z, i) => object(`sheet-bench-${i}`, "createTable", "bar", SHEET_X, z, 0, 0, { length: 1.7, depth: 0.84, mass: 80 })),
-        ...[6.35, 7.9].map((x, i) => object(`cord-bench-${i}`, "createTable", "bar", x, 0.54, 0, 0, { length: 1.55, depth: 0.84, mass: 80 })),
+        ...[0.65, 1.49, 2.33].map((z, i) => object(`sheet-bench-${i}`, "createTable", "bar", SHEET_X, z, 0, 0, { height: BAR, length: 1.7, depth: 0.84, mass: 80 })),
+        ...[6.35, 7.9].map((x, i) => object(`cord-bench-${i}`, "createTable", "bar", x, 0.54, 0, 0, { height: BAR, length: 1.55, depth: 0.84, mass: 80 })),
       ],
     );
   },

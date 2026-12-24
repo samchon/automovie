@@ -29,6 +29,8 @@ import type { IHumanLidSample } from "./IHumanLidSample";
  * @param indices Lining triangles in skin vertex indices.
  * @param margin Posterior vertices subject to the blink constraint.
  * @param radius Globe radius at rest.
+ * @param pierced Takes each pinned vertex that a pose leaves inside the globe.
+ *   The lining behind it stays where the pose puts it.
  * @returns The projection of a posed lining, in place.
  */
 export function prepareHumanLidChords(
@@ -36,6 +38,7 @@ export function prepareHumanLidChords(
   indices: readonly number[],
   margin: ReadonlyMap<number, number>,
   radius: IHumanGlobeRadius,
+  pierced?: Set<number>,
 ): (
   samples: ReadonlyMap<number, IHumanLidSample>,
   surface: IHumanGlobeRadius,
@@ -187,9 +190,6 @@ export function prepareHumanLidChords(
     samples: ReadonlyMap<number, IHumanLidSample>,
     surface: IHumanGlobeRadius,
   ): void => {
-    // A virtual sample cannot repair a penetrating endpoint pinned
-    // to the closure curve. Reject that binding before solving for
-    // the other end with arbitrarily small barycentric weight.
     // Scope the dense clearance cache to one projection. The radius
     // callback may itself project another sample on this surface.
     const gaps: (number | undefined)[] = new Array(vertexCount);
@@ -207,9 +207,9 @@ export function prepareHumanLidChords(
       gaps[lv] = value;
       return value;
     }
-    for (let m: number = 0; m < marginCount; ++m)
-      if (gap(m) < 0)
-        throw new Error("A pinned posterior eyelid vertex entered the globe");
+    if (pierced)
+      for (let m: number = 0; m < marginCount; ++m)
+        if (gap(m) < 0) pierced.add(locals[m]!);
     const bound: IHumanGlobeRadiusBound | undefined = surface.bound;
     for (let e: number = 0; e < edgeCount; ++e) {
       const la: number = edgeLocalA[e]!;
@@ -226,6 +226,9 @@ export function prepareHumanLidChords(
         freeA ? Infinity : gap(la),
         freeB ? Infinity : gap(lb),
       );
+      // A chord cannot leave the globe while its pinned end lies inside.
+      // Its free end would take an arbitrarily long way for a small weight.
+      if (target < 0) continue;
       // A chord clear by one depth step more than the target needs no
       // projection. Minimize the others.
       const floor: number = target + 1e-12;

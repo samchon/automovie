@@ -1,4 +1,4 @@
-import { AutoMovieGeometryDenseLinearAlgebraOperations } from "@automovie/geometry";
+import { AutoMovieGeometryDenseLinearAlgebraOperations, AutoMovieGeometryMath } from "@automovie/geometry";
 
 import type { IWayPart } from "./IWayPart";
 import type { IWayState } from "./IWayState";
@@ -6,7 +6,7 @@ import type { IWayState } from "./IWayState";
 /** What a third derivative of 1 from one share of a stretch on gives at its end. */
 const later = (share: number, order: 0 | 1 | 2): number => {
   const rest: number = 1 - share;
-  return order === 2 ? rest : order === 1 ? rest ** 2 / 2 : rest ** 3 / 6;
+  return order === 2 ? rest : order === 1 ? rest ** 2 / 2 : AutoMovieGeometryMath.pow(rest, 3) / 6;
 };
 
 /**
@@ -39,7 +39,7 @@ export function crossStates(
       pieces.forEach((piece, index) => {
         const third: number = missing.reduce((sum, one, row) => sum + one * answers[row]![index]!, 0);
         const u: number = shares[index + 1]! - shares[index]!;
-        piece.push(state[0], state[1] / length, state[2] / 2 / length ** 2, third / 6 / length ** 3);
+        piece.push(state[0], state[1] / length, state[2] / 2 / length ** 2, third / 6 / AutoMovieGeometryMath.pow(length, 3));
         state = [
           state[0] + u * (state[1] + u * (state[2] / 2 + (u * third) / 6)),
           state[1] + u * (state[2] + (u * third) / 2),

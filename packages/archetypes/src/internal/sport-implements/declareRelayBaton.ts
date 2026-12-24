@@ -7,11 +7,9 @@ import type { AutoMovieArchetypeRelayBaton } from "../../models/sport/equipment/
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 
 type Dimension = AutoMovieArchetypeRelayBaton.Dimension;
-
-/** Authored flat sectors round the tube. */
-const SEGMENTS: number = 24;
 
 /** A smooth round tube standing on its back end, open at both. */
 export function declareRelayBaton(
@@ -37,7 +35,6 @@ export function declareRelayBaton(
         color: params.color ?? "#d4a017",
         shape: {
           type: "tube",
-          segments: SEGMENTS,
           stations: [
             { y: 0, outer, inner },
             { y: length, outer, inner },
@@ -45,7 +42,7 @@ export function declareRelayBaton(
         },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -75,7 +72,7 @@ export function declareRelayBaton(
           facing: { out: { x: 0, y: -1, z: 0 } },
         },
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: params.material ?? "aluminium",

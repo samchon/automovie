@@ -1,5 +1,6 @@
 import type {
   AutoMovieVector3Tuple,
+  IAutoMovieConstructionDiagnostic,
   IAutoMovieMeshMorphTarget,
   IAutoMovieSignedMeshQueryHit,
 } from "@automovie/interface";
@@ -20,9 +21,16 @@ import { smoothstep5 } from "./smoothstep5";
  * and find the roof along the height of each column. A closest-point
  * projection sent several forward sections to the same patch of palate.
  * Invert each vertex's helper skin map for the residual and its normals.
+ *
+ * A gesture that cannot stay in the air is still made. A vertex that starts in
+ * the tissue goes along without limiting the others, and a vertex whose skin
+ * map has no inverse keeps the shift it had.
+ *
+ * @param notes Takes one entry for each fault of the gesture.
  */
 export function fitHumanTongueContact(
   input: IHumanTongueContactFit,
+  notes: IAutoMovieConstructionDiagnostic[] = [],
 ): IAutoMovieMeshMorphTarget {
   const { tongue, carried, posed, matrices, point, target, radius }: IHumanTongueContactFit = input;
   const count: number = posed.length / 3;
@@ -62,7 +70,12 @@ export function fitHumanTongueContact(
   // position residual and posed-normal inverse calls.
   const invCache: Float64Array = new Float64Array(4 * count);
   const invCached: Uint8Array = new Uint8Array(count);
+  const singular: Uint8Array = new Uint8Array(count);
   function back(v: number, delta: readonly number[], out: number[]): void {
+    if (singular[v] === 1) {
+      out.fill(0, 0, 3);
+      return;
+    }
     const m: number = 9 * v;
     const c00: number = matrices[m]!;
     const c01: number = matrices[m + 3]!;
@@ -100,8 +113,11 @@ export function fitHumanTongueContact(
           Math.hypot(c00, c01, c02) *
           Math.hypot(c10, c11, c12) *
           Math.hypot(c20, c21, c22);
-        if (Math.abs(det) <= 1e-14 * size)
-          throw new Error(`Singular tongue skin at vertex ${v}`);
+        if (Math.abs(det) <= 1e-14 * size) {
+          singular[v] = 1;
+          out.fill(0, 0, 3);
+          return;
+        }
       }
       invCache[invOff] = x12_0;
       invCache[invOff + 1] = x12_1;
@@ -120,7 +136,9 @@ export function fitHumanTongueContact(
     out[2] = (c00 * x1b_0 + c01 * x1b_1 + c02 * x1b_2) / det;
   }
   const shift: Float64Array = new Float64Array(posed.length);
-  const pass1Admissible: Uint8Array = new Uint8Array(count);
+  // Vertices of the first pass that need no second look: 1 stands free where
+  // the gesture takes it, 2 starts in the tissue.
+  const settled: Uint8Array = new Uint8Array(count);
   const solved: number[] = [0, 0, 0];
   const p: AutoMovieVector3Tuple = [0, 0, 0];
   const deltaScratch: AutoMovieVector3Tuple = [0, 0, 0];
@@ -174,10 +192,9 @@ export function fitHumanTongueContact(
       const dx: number = p[0] - x;
       if (horizontal) {
         p[0] = x;
-        if (!admissible(p))
-          throw new Error(`No air-side anchor for ${input.name} at vertex ${v}`);
+        if (!admissible(p)) settled[v] = 2;
       }
-      let inside: number = 0;
+      let inside: number = settled[v] === 2 ? 1 : 0;
       let outside: number = 1;
       const distance: number = Math.hypot(horizontal ? dx : 0, end - start);
       // "inside" can only increase. Once it reaches the best fraction
@@ -195,7 +212,7 @@ export function fitHumanTongueContact(
       p[0] = x + dx;
       p[1] = end;
     } else {
-      pass1Admissible[v] = 1;
+      settled[v] = 1;
     }
     shift[i] = p[0];
     shift[i + 1] = p[1];
@@ -203,6 +220,7 @@ export function fitHumanTongueContact(
   }
   const heightFraction: number = Math.min(fraction, elevation);
   const originalPositions: ArrayLike<number> | undefined = input.original?.positions;
+  let obstructed: number = 0;
   for (let v: number = 0; v < count; ++v) {
     const i: number = 3 * v;
     const sx: number = shift[i]!;
@@ -214,10 +232,11 @@ export function fitHumanTongueContact(
     if (heightFraction < 1) {
       p[1] = carried[i + 1]! + heightFraction * (sy - carried[i + 1]!);
       if (
-        !(pass1Admissible[v] === 1 && p[0] === sx && p[1] === sy) &&
+        settled[v] !== 2 &&
+        !(settled[v] === 1 && p[0] === sx && p[1] === sy) &&
         !admissible(p)
       )
-        throw new Error(`Obstructed tongue gesture for ${input.name} at vertex ${v}`);
+        ++obstructed;
     }
     deltaScratch[0] = p[0] - posed[i]!;
     deltaScratch[1] = p[1] - posed[i + 1]!;
@@ -232,10 +251,31 @@ export function fitHumanTongueContact(
       shift[i + 1] = solved[1]!;
       shift[i + 2] = solved[2]!;
     }
+    if (singular[v] === 1) continue;
     posed[i] = p[0];
     posed[i + 1] = p[1];
     posed[i + 2] = p[2];
   }
+  function note(contract: string, vertices: number, detail: string): void {
+    if (vertices > 0)
+      notes.push({
+        node: "mouth.tongue",
+        contract,
+        detail: `In ${input.name}, ${vertices} of the ${count} vertices of the tongue ${detail}`,
+      });
+  }
+  note(
+    "the tongue starts in the air", settled.reduce((sum: number, state: number): number => sum + Number(state === 2), 0),
+    "start in the tissue of the mouth. They go along with the gesture, so the tongue is drawn through the tissue there.",
+  );
+  note(
+    "the tongue stays in the air", obstructed,
+    "end in the tissue of the mouth. They are drawn there.",
+  );
+  note(
+    "the skin of the tongue can be turned back to rest", singular.reduce((sum: number, state: number): number => sum + state, 0),
+    "follow bones that flatten them. They keep the place they had before the contact was fitted.",
+  );
   const { positions, normals }: ReturnType<IHumanTongueContactFit["shape"]> = input.shape(
     shift,
     input.vertices,

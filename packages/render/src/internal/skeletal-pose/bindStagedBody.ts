@@ -1,10 +1,15 @@
 import type { IAutoMovieStagedSampleBody } from "@automovie/interface";
-import type * as THREE from "three";
+import * as THREE from "three";
 
 import type { IAutoMovieRenderBody } from "../../scene/mesh/IAutoMovieRenderBody";
 import type { IAutoMovieRenderBodyBinding } from "../../scene/mesh/IAutoMovieRenderBodyBinding";
 import type { IAutoMovieRenderBodyPlayer } from "../../scene/mesh/IAutoMovieRenderBodyPlayer";
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
+import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
+import { setDrawFault } from "../draw-faults/setDrawFault";
+import type { ILooseParts } from "../loose-matter/ILooseParts";
+import { prepareLooseParts } from "../loose-matter/prepareLooseParts";
+import type { IOwnedResource } from "../scene-assembly/IOwnedResource";
 import { CONTACT_BINDING } from "./CONTACT_BINDING";
 import type { IContactMesh } from "./IContactMesh";
 import type { IContactPoser } from "./IContactPoser";
@@ -25,14 +30,17 @@ import { prepareStagedSkin } from "./prepareStagedSkin";
  *
  * A joint of a skeleton and a helper are the node of the link with their id. A joint
  * without a node of its own moves the parts that it carries. The model has to be at
- * rest now, and nothing of it is measured again.
+ * rest now, and nothing of it is measured again. A skin with contacts or correctives
+ * that comes without its skeleton is drawn without them and says so by a fault.
+ * Loose parts are drawn by their points, with the paint of the part of the model that
+ * has their id.
  *
- * @todo Write the points of loose parts and the pieces of a cut into the drawn cloth,
- *   once a model names the part that shows each of them.
+ * @param own Takes what is made here and has to be released with the model.
  */
 export function bindStagedBody(
   target: Pick<IAutoMovieRenderModelObject, "object" | "bones" | "helpers" | "rollHelpers" | "parts" | "expressionTargets">,
   { rig, joints = [], rests = {}, skeleton }: IAutoMovieRenderBody,
+  own?: (resource: IOwnedResource) => void,
 ): IAutoMovieRenderBodyBinding {
   const nodes: Map<string, readonly THREE.Object3D[]> = new Map();
   for (const list of [target.bones, target.helpers ?? []]) for (const [id, node] of list) nodes.set(id, [node]);
@@ -46,6 +54,7 @@ export function bindStagedBody(
   const roll: () => void = prepareStagedRolls(target);
   const outputs: IStagedOutputs = prepareStagedOutputs(target, rig, joints, rests);
   const skin: IStagedSkin | null = skinOf();
+  const matter: ILooseParts = prepareLooseParts(target, rig, rootOf(target.object, nodes.get(rig.links[0]!.id)?.[0]), own);
 
   function skinOf(): IStagedSkin | null {
     const contacts: IContactPoser[] = [];
@@ -53,11 +62,22 @@ export function bindStagedBody(
       const contact: IContactPoser | undefined = node[CONTACT_BINDING]?.();
       if (contact) contacts.push(contact);
     });
+    for (const code of ["skeleton-missing", "skin-between-keys"]) clearDrawFaults(target.object, code);
     if (!contacts.length) return null;
-    if (!skeleton) throw new Error(`The skin of "${target.object.name}" has contacts or correctives, which need its skeleton.`);
+    if (!skeleton) {
+      setDrawFault(target.object, {
+        code: "skeleton-missing",
+        message: `The skin of "${target.object.name}" is drawn without its contacts and correctives, because its body came without the skeleton that they need.`,
+      });
+      return null;
+    }
     const linkOf: (bone: string) => number = prepareStagedCarrier(rig, skeleton);
     return prepareStagedSkin({
       contacts, rig, outputs, linkOf,
+      tell: (second, times): void => setDrawFault(target.object, {
+        code: "skin-between-keys",
+        message: `At ${second.toFixed(3)} s the skin of "${target.object.name}" is drawn ${times.toFixed(1)} times as far from its solved surface as it may be.`,
+      }),
       poseOf: prepareStagedPose({ rig, skeleton, linkOf, joints, rests, rest: contacts[0]!.source().rest }),
     });
   }
@@ -66,23 +86,35 @@ export function bindStagedBody(
     if (sample.type !== "present") return;
     place(sample.frames);
     roll();
+    matter.write(sample);
     outputs.write(sample);
     draw(sample.values);
     // Culling, shadows and picking follow the new pose.
     invalidateSkinnedPose(target.object);
   }
+  const { object }: { readonly object: THREE.Object3D } = target;
   return {
+    object,
     bare: rig.links.slice(1).filter(({ id }): boolean => !nodes.get(id)?.length).map(({ id }): string => id),
     silent: outputs.silent,
+
     write: (sample): void => write(sample, (values): void => skin?.draw(values)),
     prepare: (motion, workers): IAutoMovieRenderBodyPlayer => {
+      matter.learn(motion.motion.bodies[motion.body]!.loose);
       if (!skin) return {
-        done: Promise.resolve(), ready: (): Promise<void> => Promise.resolve(), stop: (): void => undefined,
+        object, done: Promise.resolve(), ready: (): Promise<void> => Promise.resolve(), stop: (): void => undefined,
         write: (sample): void => write(sample, (): void => undefined),
       };
       const player: IStagedSkinPlayer = skin.prepare(motion, workers);
       const { done, ready, stop }: IStagedSkinPlayer = player;
-      return { done, ready, stop, write: (sample, second, side): void => write(sample, (values): void => player.draw(values, second, side)) };
+      return { object, done, ready, stop, write: (sample, second, side): void => write(sample, (values): void => player.draw(values, second, side)) };
     },
   };
+}
+
+/** Where the root link stands in the object of its model at rest: at its bone, or at the object itself. */
+function rootOf(object: THREE.Object3D, bone: THREE.Object3D | undefined): THREE.Matrix4 {
+  if (!bone || bone === object) return new THREE.Matrix4();
+  object.updateWorldMatrix(true, true);
+  return object.matrixWorld.clone().invert().multiply(bone.matrixWorld);
 }

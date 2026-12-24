@@ -73,7 +73,7 @@ export namespace AutoMovieArchetypeMovingWalkway {
   /** The moving band's width and length in metres and mass in kilograms. */
   export type BeltDimension = "width" | "length" | "mass";
 
-  /** The dimensions the author fixes inside their bands. */
+  /** The dimensions the author states; a seed draws the rest from their bands. */
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** Source of the builder call. */
     location: IAutoMovieCompilerLocation;

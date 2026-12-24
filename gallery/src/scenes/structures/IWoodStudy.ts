@@ -1,5 +1,7 @@
 import type { IAutoMovieEnvironmentTerrain, IAutoMovieVector3 } from "@automovie/interface";
 
+import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
+
 /**
  * A still wood as data: its ground, the plants and rocks at its edge, the adult
  * that gives the scale, one sun and the cameras every review round repeats.
@@ -41,7 +43,7 @@ export interface IWoodStudy {
   sun: IWoodStudy.ISun;
 
   /** The cameras by view name, kept for every round. */
-  views: Readonly<Record<string, IWoodStudy.IView>>;
+  views: Readonly<Record<string, IWoodStudy.IView<IAutoMovieVector3 | IWoodStudy.IApproach>>>;
 }
 export namespace IWoodStudy {
   /** A place on the ground and a heading. */
@@ -89,8 +91,8 @@ export namespace IWoodStudy {
 
   /** The standing adult. */
   export interface IFigure extends IPlace {
-    /** The body's id in `PlaygroundBodies`. */
-    body: string;
+    /** Who stands there. */
+    body: IPlaygroundComposition.Body;
   }
 
   /** A directional light on a sky. */
@@ -107,12 +109,31 @@ export namespace IWoodStudy {
     azimuth: number;
   }
 
-  /** A stored camera. */
-  export interface IView {
+  /** A stored camera, whose eye is a world place unless `Position` says otherwise. */
+  export interface IView<Position = IAutoMovieVector3> {
     /** The eye, world metres. */
-    position: IAutoMovieVector3;
+    position: Position;
 
     /** The point looked at, world metres. */
     target: IAutoMovieVector3;
+  }
+
+  /**
+   * An eye on the meadow that comes toward the wood along `-Z` and stops where the
+   * first trunk is a given way off, wherever the planting put the trees.
+   */
+  export interface IApproach {
+    /** World X, metres. */
+    x: number;
+
+    /** Height above the ground, metres. */
+    height: number;
+
+    /**
+     * Plan distance from the nearest trunk's axis, metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    distance: number;
   }
 }

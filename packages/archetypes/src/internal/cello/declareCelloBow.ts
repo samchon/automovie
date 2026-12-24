@@ -8,6 +8,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { bevelledBlock } from "../device-parts/bevelledBlock";
 import { boxPart } from "../device-parts/boxPart";
 import { placeAt } from "../device-parts/placeAt";
@@ -15,8 +16,6 @@ import { roundPart } from "../device-parts/roundPart";
 import { CELLO_BOW_BUILD } from "./CELLO_BOW_BUILD";
 
 type Dimension = AutoMovieArchetypeCello.Dimension;
-
-const WOOD = "#4a1f0c";
 
 /** Turns a round part's own `+Y` to the model's `+X`. */
 const ALONG = { z: -90 } as const;
@@ -55,7 +54,6 @@ export function declareCelloBow(
         id: "stick",
         shape: {
           type: "tube",
-          segments: 16,
           stations: [
             { y: 0, outer: scaled(0.5, stickDiameter) },
             {
@@ -64,38 +62,38 @@ export function declareCelloBow(
             },
           ],
         },
-        color: WOOD,
+        color: build.stickColor,
       },
-      roundPart("screw", scaled(0.45, stickDiameter), screw, "#b9bcc2"),
+      roundPart("screw", scaled(build.screwRadius, stickDiameter), screw, build.screwColor),
       roundPart(
         "winding",
         scaled(build.winding.thick / 2, stickDiameter),
         scaled(build.winding.length, frogLength),
-        "#2b2b2e",
-        scaled(0.48, stickDiameter),
+        build.windingColor,
+        scaled(build.windingBore / 2, stickDiameter),
       ),
       boxPart(
         "hair",
         hairLength,
         thin,
         scaled(build.hair.wide, stickDiameter),
-        "#e8e4d6",
+        build.hairColor,
       ),
       bevelledBlock(
         "frog",
-        { x: frogLength, y: hairDrop, z: scaled(1.2, stickDiameter) },
-        scaled(0.12, stickDiameter),
-        "#17110d",
+        { x: frogLength, y: hairDrop, z: scaled(build.frogWidth, stickDiameter) },
+        scaled(build.bevel, stickDiameter),
+        build.frogColor,
       ),
       bevelledBlock(
         "tipHead",
         {
           x: headWidth,
-          y: sum(hairDrop, scaled(0.3, stickDiameter)),
+          y: sum(hairDrop, scaled(build.tipOver, stickDiameter)),
           z: stickDiameter,
         },
-        scaled(0.12, stickDiameter),
-        "#e9e9ec",
+        scaled(build.bevel, stickDiameter),
+        build.tipColor,
       ),
     ],
     connections: [
@@ -123,7 +121,7 @@ export function declareCelloBow(
         rides: null,
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -177,7 +175,7 @@ export function declareCelloBow(
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
       },
-    ],
+    ]),
     physics: { mass: quantity<Dimension>("mass"), material: "wood" },
   };
 }

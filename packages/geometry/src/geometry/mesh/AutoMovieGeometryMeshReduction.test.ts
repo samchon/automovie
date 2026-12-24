@@ -57,7 +57,8 @@ function farthest(positions: readonly number[], vertices: ArrayLike<number>, fac
   let most: number = 0;
   for (let v: number = 0; v < positions.length / 3; ++v) {
     let least: number = Infinity;
-    for (let i: number = 0; i < faces.length; i += 3)
+    // A vertex no farther than the farthest one so far changes nothing.
+    for (let i: number = 0; i < faces.length && least > most; i += 3)
       least = Math.min(least, closestPointOnTriangle(...at(v), ...at(vertices[faces[i]!]!), ...at(vertices[faces[i + 1]!]!), ...at(vertices[faces[i + 2]!]!), weights));
     most = Math.max(most, least);
   }

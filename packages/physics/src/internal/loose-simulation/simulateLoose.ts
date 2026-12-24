@@ -1,43 +1,67 @@
 import type { IAutoMovieStagedLoose, IAutoMovieStagingResult } from "@automovie/interface";
 
 import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
+import type { IFindingReport } from "../findings/IFindingReport";
+import { answerWith } from "../findings/answerWith";
+import { createFindingReport } from "../findings/createFindingReport";
+import type { ILooseCase } from "./ILooseCase";
 import type { ILooseFrame } from "./ILooseFrame";
+import { LOOSE } from "./LOOSE";
+import { alignSpans } from "./alignSpans";
+import { carryMatter } from "./carryMatter";
+import { changeMesh } from "./changeMesh";
 import { collectEvents } from "./collectEvents";
 import { collectLoads } from "./collectLoads";
+import { joinGrowth } from "./joinGrowth";
+import { layLines } from "./layLines";
 import { packMemory } from "./packMemory";
 import { prepareLoose } from "./prepareLoose";
+import { readMeshes } from "./readMeshes";
 import { runLoose } from "./runLoose";
 import { settleLoose } from "./settleLoose";
 import { storeRigids } from "./storeRigids";
 import { storeStates } from "./storeStates";
 import { unpackMemory } from "./unpackMemory";
 
-/** Step the loose parts of a request and write what was found. */
-export function simulateLoose(props: AutoMoviePhysicsLooseSimulation.IProps): IAutoMovieStagingResult<AutoMoviePhysicsLooseSimulation.ISimulated> {
-  const { bodies, interval, start, most } = props;
-  const prepared = prepareLoose(props);
-  if (!prepared.success) return prepared;
-  const one = prepared.value;
-  const budget: { left: number } = { left: most };
-  const begun = start === "settled" ? settleLoose(one, budget) : unpackMemory(one, start);
-  if (!begun.success) return begun;
-  const run = runLoose(one, begun.value, start !== "settled" && start.every(({ memory }) => memory.length === 0), budget);
-  if (!run.success) return run;
+/** Step the loose parts of a request and write what was found, with everything that is wrong with it. */
+export function simulateLoose(given: AutoMoviePhysicsLooseSimulation.IProps): IAutoMovieStagingResult<AutoMoviePhysicsLooseSimulation.ISimulated, AutoMoviePhysicsLooseSimulation.ISimulated> {
+  const report: IFindingReport = createFindingReport(LOOSE);
+  const whole: ILooseCase = prepareLoose(report, given, readMeshes(given.start));
+  const { props: { bodies, interval, start, most }, matters, carried } = whole;
+  const undamped: readonly AutoMoviePhysicsLooseSimulation.IPart[] = [...matters, ...carried].flatMap(({ part, declared: { damping } }) => (damping === undefined ? [part] : []));
+  if (matters.length === 0 && whole.rigids.length === 0) {
+    const still = carried.map((matter) => carryMatter(whole, matter, new Float64Array(0)));
+    return answerWith<AutoMoviePhysicsLooseSimulation.ISimulated>({
+      events: [], assumed: [], undamped, loads: [], pieces: storeRigids(whole, []), end: still.map(({ end }) => end), depth: 0, step: interval.end - interval.start,
+      loose: bodies.map((_, index) => still.filter((_one, matter) => carried[matter].index === index).map(({ block }) => block)),
+    }, report.findings);
+  }
 
-  const spans: readonly (readonly ILooseFrame[])[] = run.value;
+  const budget: { left: number } = { left: most };
+  const begun = start === "settled" ? { state: settleLoose(whole, budget), begins: false } : unpackMemory(whole, start);
+  const lines = layLines(whole);
+  const laid = lines && changeMesh(whole, begun.state, lines, interval.start);
+  const { one, spans, state } = runLoose(laid?.one ?? whole, laid?.state ?? begun.state, begun.begins, budget);
   const frames: readonly ILooseFrame[] = spans.flat();
-  const stored: readonly (readonly IAutoMovieStagedLoose[])[] = storeStates(one, spans);
-  const { events, assumed } = collectEvents(one, frames);
-  return {
-    success: true,
-    value: {
-      events, assumed,
-      loose: bodies.map((_, index) => stored.filter((_blocks, cord) => one.cords[cord].index === index).flat()),
-      pieces: storeRigids(one, frames),
-      loads: collectLoads(one, frames),
-      end: packMemory(one, frames[frames.length - 1].state, interval.end),
-      depth: Math.max(...frames.map(({ depth }) => depth)),
-      step: Math.min(...frames.map(({ start: from, end, count }) => (end - from) / count)),
-    },
-  };
+  const aligned = alignSpans(spans);
+  const end: readonly AutoMoviePhysicsLooseSimulation.IState[] = packMemory(one, state, interval.end);
+  // Whoever goes on from the stored end of a part finds there what its state keeps, which stands first in the list.
+  const stored: readonly (readonly IAutoMovieStagedLoose[])[] = storeStates(one, aligned.spans, whole, joinGrowth(laid?.growth ?? null, aligned.growth))
+    .map((blocks, matter) => blocks.map((block, number) => (number === blocks.length - 1 ? { ...block, ...endOf(end[matter]) } : block)));
+  const still = carried.map((matter) => carryMatter(one, matter, state.rigids));
+  return answerWith<AutoMoviePhysicsLooseSimulation.ISimulated>({
+    ...collectEvents(one, frames), undamped,
+    loose: bodies.map((_, index) => [
+      ...stored.filter((_blocks, matter) => one.matters[matter].index === index).flat(), ...still.filter((_one, matter) => carried[matter].index === index).map(({ block }) => block),
+    ]),
+    pieces: storeRigids(one, frames),
+    loads: collectLoads(one, frames),
+    end: [...end, ...still.map(({ end }) => end)],
+    depth: Math.max(...frames.map(({ depth }) => depth)),
+    step: Math.min(...frames.map(({ start: from, end, count }) => (end - from) / count)),
+  }, report.findings);
+}
+
+function endOf({ rest, memory }: AutoMoviePhysicsLooseSimulation.IState): Pick<IAutoMovieStagedLoose, "rest" | "memory"> {
+  return rest === null ? { memory } : { rest, memory };
 }

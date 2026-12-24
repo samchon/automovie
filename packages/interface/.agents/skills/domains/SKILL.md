@@ -1,30 +1,23 @@
 ---
 name: domains
-description: Gives values their units, frames, clocks, missing-value meanings and identity.
+description: Gives values their units, frames, clocks, missing-value meanings and identity, and describes operations, edits and prepared readers.
 ---
 
 # Domains
 
-## Quantities
-
-When related contracts use different units for one quantity, such as millimetre stations on a section chart and metre positions on a model, name or document each field so the two cannot be confused. A conversion then happens at one visible boundary.
-
-State the reference frame of every position, direction and rotation, and the sign convention of every signed quantity. Name what a rotation carries into what, such as a child's anchor frame into its parent's.
-
-## Time
-
-Name the clock of every time field: film seconds, local seconds, a local phase or a sample index. State which clock each side of a scale or rate belongs to, such as local seconds per film second.
-
-Where a value or rate can differ on the two sides of an instant, let the reader name the side it approaches from. State what a two-sided read returns there, such as an undefined rate at a kink.
-
-## Missing values
-
-Document separately what an absent field, `null` and an empty list mean wherever a contract admits more than one of them. An absent output selection can request every output, a `null` bound can leave a range open and an empty list can state that no choice exists. Never let one of them stand for both "none" and "not measured".
+- State the unit, reference frame, sign convention and clock of every field, such as film seconds, local seconds, a local phase or a sample index. State which clock each side of a rate belongs to, and what a rotation carries into what.
+- Where a value or rate can differ on the two sides of an instant, let the reader name the side.
+- Document separately what an absent field, `null` and an empty list mean. Never let one of them stand for both "none" and "not measured".
+- Describe an authored operation by its intent, parameters and references, never by solver steps, optimization decisions, callbacks or stores. State which effects still run when a result is not requested.
 
 ## Identity
 
-Separate identity from display text. A diagnostic can print a name, but a reference resolves by an identifier that two siblings cannot share.
+- Resolve a reference by a declared identifier that two siblings cannot share, never by display text or place in a list. Reordering independent siblings changes no reference and no result.
+- Carry the authored source location on each authored node, so that a diagnostic can point at it.
+- Address each occurrence of a definition by its path and its iteration at every enclosing repeat.
 
-Carry the authored source location on each authored node, so every diagnostic can point back at the text that produced it. A definition used several times has one source location and many occurrences. Address each occurrence by its path and its iteration at every enclosing repeat.
+## Prepared readers
 
-Use stable declared identifiers for references across families. Keep positional paths internal to the compiler. A source-line edit updates the reported location without changing a physical value. Reordering two independent siblings must leave the references to both intact.
+- Declare the interval a reader covers, what it returns outside it, its response to an infinite bound, and which snapshot it holds after an edit or a failed preparation.
+- Add a member that saves a consumer work only when a consumer uses it, and state its equivalence to the plain read.
+- Let a member that certifies a property over an interval, such as a prop staying at rest, supply the reads it requires where it has no proof. The consumer never guesses a sampling schedule.

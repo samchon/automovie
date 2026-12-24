@@ -73,6 +73,27 @@ describe("What a chain can never reach", (): void => {
     }
   });
 
+  test("a measured border bounds a ball in place of its ranges", (): void => {
+    const range = { least: -90, most: 90 };
+    const declared: IAutoMovieRig = chain([[]]);
+    const rig: IAutoMovieResolvedRig = admit({
+      ...declared,
+      joints: declared.joints!.map((joint) => ({
+        ...joint,
+        motion: {
+          type: "ball" as const, axis: { x: 0, y: 1, z: 0 }, side: { x: 1, y: 0, z: 0 },
+          x: { range, rest: 0 }, y: { range, rest: 0 }, twist: { range: { least: 0, most: 0 }, rest: 0 },
+          border: { pole: { x: 0, y: 1, z: 0 }, from: { x: 0, y: 0, z: 1 }, rows: [{ at: 0, most: 30 }] },
+        },
+      })),
+    });
+    const found = acceptStaged(AutoMovieKinematicsReach.bound({ rig, from: frame(rig, "l0"), to: frame(rig, "l1", { x: 0, y: 0.5, z: 0 }), free: null, values: rest(rig) }));
+    // Lengths of 1 and 0.5 metres, bent by no more than 30 degrees.
+    near(found.least, Math.sqrt(1.25 + Math.cos(Math.PI / 6)));
+    near(found.most, 1.5);
+    near(found.turn, 30);
+  });
+
   test("no pose lies outside of the bounds, in either direction", (): void => {
     const draw = drawing(17);
     for (const rig of [EXCAVATOR_RIG, FOUR_LEGGED_RIG, TWO_LEGGED_RIG, BALL_AND_SLIDE_RIG].map(admit)) {

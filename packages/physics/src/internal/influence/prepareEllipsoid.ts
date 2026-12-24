@@ -20,8 +20,8 @@ const THIN: number = 1 / 8192;
  * @param half Half extents of the solid along its own axes, metres.
  * @param volume Its volume, cubic metres. With 0 it is as large as the extents.
  * @reference Lamb, Hydrodynamics, 6th edition, 1932, articles 114 and 124 for the mass
- *   that moves along, 339 for the slow resistance after Oberbeck, 1876. Happel and
- *   Brenner, Low Reynolds Number Hydrodynamics, 1965, chapter 5, for the slow turning.
+ *   that moves along, 339 for the slow resistance.
+ * @reference Happel and Brenner, Low Reynolds Number Hydrodynamics, 1965, chapter 5, for the slow turning.
  */
 export function prepareEllipsoid(half: readonly [number, number, number], volume: number): IFlowEllipsoid {
   const greatest: number = Math.max(...half);

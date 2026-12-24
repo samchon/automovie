@@ -1,7 +1,8 @@
 /**
- * What a cut leaves of the proportions of FreeSewing's briefs, the defaults of its options:
- * `designs/umbra/src/base.mjs` 656-789 of freesewing/freesewing `8a8de5a271`
- * (MIT), https://github.com/freesewing/freesewing.
+ * What a cut leaves of the proportions of briefs.
+ *
+ * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/umbra/src/base.mjs`
+ *   656-789: the defaults of the options.
  */
 export const UMBRA_BLOCK = {
   /** Crotch seam, from the narrowest level to the back leg (`splitPosition`). */

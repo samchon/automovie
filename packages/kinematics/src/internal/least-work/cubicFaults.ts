@@ -1,11 +1,13 @@
-import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryMath } from "@automovie/geometry";
+import type { IAutoMovieMotionInterval } from "@automovie/interface";
 
 import type { ICubicBounds } from "./ICubicBounds";
 import type { IFault } from "./IFault";
 import { cubicLevels } from "./cubicLevels";
+import { fillCells } from "./fillCells";
 
 /** Above the rounding of the few products and sums that give a value of a cubic. */
-const ROUNDING: number = 2 ** -44;
+const ROUNDING: number = AutoMovieGeometryMath.pow(2, -44);
 
 /**
  * Find where one cubic leaves its bounds, exactly but for rounding.
@@ -45,11 +47,17 @@ export function cubicFaults(
     const range = cubicRange(coefficients, 0, from, to);
     const above: boolean = middle > most;
     const value: number = above ? range.greatest - most : range.least - least;
+    const inside = (second: number): number => Math.min(Math.max(second - start, from), to);
+    const interval: IAutoMovieMotionInterval = { start: start + from, end: start + to };
     faults.push({
-      interval: { start: start + from, end: start + to },
+      interval,
       worst: start + (above ? range.greatestAt : range.leastAt),
       remains: { value, unit },
       weight: Math.abs(value) / scale,
+      cells: fillCells(interval, (begin: number, end: number): number => {
+        const own = cubicRange(coefficients, 0, inside(begin), inside(end));
+        return Math.max(0, above ? own.greatest - most : least - own.least) / scale;
+      }),
     });
   }
   return faults;

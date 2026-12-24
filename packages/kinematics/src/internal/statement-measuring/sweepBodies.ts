@@ -16,7 +16,9 @@ interface ISweptBodies {
 /**
  * Sweep each body of a pose once, for all links that some frames and pairs of solids read.
  *
- * Frames that are read from another moment or from the bases alone are left out.
+ * Frames that are read from another moment or from the bases alone are left out. A body whose
+ * common mass is not known is swept without it, so that its frames still have their places.
+ * Whoever reads the mass tells what is missing.
  *
  * @param velocities Whether links get the velocities of a pose that has rates.
  */
@@ -26,7 +28,7 @@ export function sweepBodies(
   frames: readonly IAutoMovieResolvedFrame[],
   solids: AutoMovieKinematicsStatementMeasuring.ISolids | null,
   velocities: boolean,
-): IAutoMovieStagingResult<ISweptBodies> {
+): ISweptBodies {
   const read: Map<number, Set<number>> = new Map();
   const masses: Set<number> = new Set();
   const add = (body: number, link: number): void => {
@@ -51,17 +53,17 @@ export function sweepBodies(
   const moves: Map<number, ReadonlyMap<number, Float64Array>> = new Map();
   for (const one of pose.bodies) {
     const own: ReadonlySet<number> = read.get(one.body) ?? new Set();
-    const mass: boolean = masses.has(one.body);
-    if (own.size === 0 && !mass) continue;
+    if (own.size === 0 && !masses.has(one.body)) continue;
     const asked: Int32Array = Int32Array.from(own).sort((a: number, b: number): number => a - b);
-    const swept: IAutoMovieStagingResult<AutoMovieKinematicsTreeSweep.ISweep> = sweepTree({
+    const sweep = (mass: boolean): IAutoMovieStagingResult<AutoMovieKinematicsTreeSweep.ISweep> => sweepTree({
       rig: bodies[one.body]!.rig,
       pose: one,
       want: { links: asked, derivatives: asked, mass, velocities: velocities && one.velocity !== null && one.rates !== null },
     });
-    if (!swept.success) return swept;
-    links[one.body] = swept.value;
-    moves.set(one.body, new Map(Array.from(asked, (link: number, index: number): readonly [number, Float64Array] => [link, swept.value.derivatives![index]!])));
+    const swept: AutoMovieKinematicsTreeSweep.ISweep | null = (masses.has(one.body) ? sweep(true).value : null) ?? sweep(false).value;
+    if (swept === null) continue;
+    links[one.body] = swept;
+    moves.set(one.body, new Map(Array.from(asked, (link: number, index: number): readonly [number, Float64Array] => [link, swept.derivatives![index]!])));
   }
-  return { success: true, value: { links, moves } };
+  return { links, moves };
 }

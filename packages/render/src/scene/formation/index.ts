@@ -9,6 +9,7 @@ export type * from "./IAutoMovieRenderFormationCadence";
 export type * from "./IAutoMovieRenderFormationCycle";
 export type * from "./IAutoMovieRenderFormationCycleTake";
 export type * from "./IAutoMovieRenderFormationCycleUniforms";
+export type * from "./IAutoMovieRenderFormationMotion";
 export type * from "./IAutoMovieRenderFormationViewerObject";
 export type * from "./IAutoMovieRenderFormationViewerStats";
 export type * from "./IAutoMovieRenderInstanceSetViewerObject";

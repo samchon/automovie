@@ -1,18 +1,12 @@
 import type { IAutoMovieCompilerRegistry, IAutoMovieModelReader, IAutoMovieResult } from "@automovie/interface";
 
-import { ModelIssues } from "./ModelIssues";
+import type { ModelIssues } from "./ModelIssues";
+import { modelResult } from "./modelResult";
 
+/** Answer one question about a finished model, or tell why it has no answer. */
 export function modelAttempt<Value>(producer: string, read: (issues: ModelIssues) => Value): IAutoMovieResult<
   Value, IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null
 > {
-  const issues: ModelIssues = new ModelIssues();
-  try {
-    const value = read(issues);
-    if (issues.errors.length) throw issues;
-    return { success: true, value, ...(issues.warnings.length ? { warnings: issues.warnings } : {}) };
-  } catch (error) {
-    issues.collect(error, producer, []);
-    return { success: false, value: null, errors: issues.errors,
-      ...(issues.warnings.length ? { warnings: issues.warnings } : {}) };
-  }
+  const result = modelResult(producer, read);
+  return result.success ? result : { ...result, value: null };
 }

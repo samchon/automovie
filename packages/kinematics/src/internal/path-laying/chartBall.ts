@@ -29,7 +29,7 @@ export function chartBall(centre: IAutoMovieVector3, radius: number): ISurfaceCh
       const turn: IAutoMovieQuaternion = Q.multiply(
         Q.fromAxisAngleVector({ x: 0, y: 0, z: -along / radius }), Q.fromAxisAngleVector({ x: across / radius, y: 0, z: 0 }),
       );
-      return { success: true, value: list(V.scale(Q.rotateVector(turn, centre), -1)) };
+      return { at: list(V.scale(Q.rotateVector(turn, centre), -1)), out: 0 };
     },
     enter: (place) => {
       const from: IAutoMovieVector3 = V.subtract(place, centre);

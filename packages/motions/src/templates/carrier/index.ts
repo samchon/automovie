@@ -6,3 +6,4 @@ export * from "./AutoMovieMotionHumanMovingSupport";
 export * from "./AutoMovieMotionHumanTransit";
 export * from "./AutoMovieMotionHumanVehicleCabin";
 export * from "./AutoMovieMotionHumanVehicleRiding";
+export * from "./AutoMovieMotionVehicleCabin";

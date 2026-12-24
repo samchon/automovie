@@ -3,6 +3,7 @@ import { describe, test } from "vitest";
 import type { IAutoMovieFormationDesign } from "@automovie/interface";
 
 import { admitFormationHeroes } from "./admitFormationHeroes";
+import { refusePopulation } from "./refusePopulation";
 
 function design(heroOverrides: IAutoMovieFormationDesign["heroOverrides"]): IAutoMovieFormationDesign {
   return {
@@ -20,25 +21,22 @@ function design(heroOverrides: IAutoMovieFormationDesign["heroOverrides"]): IAut
 
 describe("admitFormationHeroes", () => {
   test("returns the promoted slots", () => {
-    assert.deepEqual(
-      [...admitFormationHeroes(design([{ slot: 3, actor: "a" }, { slot: 0, actor: "b" }]))],
-      [3, 0],
-    );
-    assert.equal(admitFormationHeroes(design([])).size, 0);
+    const heroes = [{ slot: 3, actor: "a" }, { slot: 0, actor: "b" }];
+    assert.deepEqual(admitFormationHeroes(design(heroes), refusePopulation), heroes);
+    assert.deepEqual(admitFormationHeroes(design([]), refusePopulation), []);
   });
 
-  test("refuses a slot outside the formation, a repeated slot and a repeated actor", () => {
-    assert.throws(
-      () => admitFormationHeroes(design([{ slot: 4, actor: "a" }])),
-      new RangeError('Formation "guard" slot 4 is outside 0..3.'),
-    );
-    assert.throws(
-      () => admitFormationHeroes(design([{ slot: 1, actor: "a" }, { slot: 1, actor: "b" }])),
-      new RangeError('Formation "guard" promotes slot 1 more than once.'),
-    );
-    assert.throws(
-      () => admitFormationHeroes(design([{ slot: 1, actor: "a" }, { slot: 2, actor: "a" }])),
-      new RangeError('Formation "guard" names hero actor "a" more than once.'),
-    );
+  test("tells a slot outside the formation, a repeated slot and a repeated actor, and keeps the rest", () => {
+    const keep = { slot: 1, actor: "a" };
+    for (const [wrong, reason] of [
+      [{ slot: 4, actor: "b" }, 'Formation "guard" slot 4 is outside 0..3.'],
+      [{ slot: 1, actor: "b" }, 'Formation "guard" promotes slot 1 more than once.'],
+      [{ slot: 2, actor: "a" }, 'Formation "guard" names hero actor "a" more than once.'],
+    ] as const) {
+      const told: string[] = [];
+      assert.deepEqual(admitFormationHeroes(design([keep, wrong]), ({ message }) => told.push(message)), [keep]);
+      assert.deepEqual(told, [reason]);
+      assert.throws(() => admitFormationHeroes(design([keep, wrong]), refusePopulation), new RangeError(reason));
+    }
   });
 });

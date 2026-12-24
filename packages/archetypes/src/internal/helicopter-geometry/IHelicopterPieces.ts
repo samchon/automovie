@@ -1,0 +1,29 @@
+import type {
+  IAutoMovieModelConnection,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelElement,
+  IAutoMovieModelJoint,
+  IAutoMovieModelSite,
+} from "@automovie/interface";
+
+import type { AutoMovieArchetypeHelicopter } from "../../models/vehicles/air/AutoMovieArchetypeHelicopter";
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<
+  Value,
+  AutoMovieArchetypeHelicopter.Dimension
+>;
+
+/** What one group of a helicopter's parts adds to the model. */
+export interface IHelicopterPieces {
+  /** Its parts. */
+  parts: Node<IAutoMovieModelElement>[];
+
+  /** What places them. */
+  connections: Node<IAutoMovieModelConnection>[];
+
+  /** What moves them. */
+  joints: Node<IAutoMovieModelJoint<AutoMovieArchetypeHelicopter.Affordance>>[];
+
+  /** Where a person holds or meets them. */
+  sites: Node<IAutoMovieModelSite<AutoMovieArchetypeHelicopter.Affordance>>[];
+}

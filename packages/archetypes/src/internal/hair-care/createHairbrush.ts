@@ -6,7 +6,10 @@ import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { statedLimits } from "../authored-measures/statedLimits";
+import { touching } from "../contact-surfaces/touching";
+import { HAIRBRUSH_PADDLE_BUILD } from "./HAIRBRUSH_PADDLE_BUILD";
 import { HAIRBRUSH_PIN } from "./HAIRBRUSH_PIN";
+import { HAIRBRUSH_ROUND_BUILD } from "./HAIRBRUSH_ROUND_BUILD";
 import { HAIR_CARE_UNITS } from "./HAIR_CARE_UNITS";
 import { declarePaddleHead } from "./declarePaddleHead";
 import { declareRoundHead } from "./declareRoundHead";
@@ -27,15 +30,19 @@ export function createHairbrush(
   params: AutoMovieArchetypeHairCare.IBrushParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, head, location, id, ...sizes } = params;
+  const { kind: _kind, head, location, id, build: _build, ...sizes } = params;
   const handleLength = quantity<Dimension>("handleLength");
   const handleThickness = quantity<Dimension>("handleThickness");
   const paddle = params.head === "paddle" ? params : null;
   const field = paddle?.bristleField ?? FIELD;
+  const plate = { ...HAIRBRUSH_PADDLE_BUILD, ...paddle?.build };
   const form =
     params.head === "paddle"
-      ? declarePaddleHead(field)
-      : declareRoundHead(params.rings ?? RINGS, params.ringBristles ?? ROUND);
+      ? declarePaddleHead(field, plate)
+      : declareRoundHead(params.rings ?? RINGS, params.ringBristles ?? ROUND, {
+          ...HAIRBRUSH_ROUND_BUILD,
+          ...params.build,
+        });
   const reasons: Partial<Record<Dimension, string>> = {
     handleLength: "The handle has a positive length.",
     handleWidth: "The handle has a positive width.",
@@ -90,7 +97,7 @@ export function createHairbrush(
           : [
               {
                 terms: {
-                  headLength: 0.84,
+                  headLength: plate.cushion,
                   bristleSpacing: 1 - Math.max(...field),
                 },
                 minimum: 0,
@@ -107,8 +114,6 @@ export function createHairbrush(
           type: "oval",
           across: scaled(0.5, quantity<Dimension>("handleWidth")),
           along: scaled(0.5, handleThickness),
-          sides: 16,
-          latitudes: 3,
           from: form.butt,
           to: form.neck,
           start: scaled(0.5, handleThickness),
@@ -120,7 +125,7 @@ export function createHairbrush(
     ],
     repeats: form.repeats,
     connections: form.connections,
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -137,7 +142,7 @@ export function createHairbrush(
         length: handleLength,
       },
       form.face,
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

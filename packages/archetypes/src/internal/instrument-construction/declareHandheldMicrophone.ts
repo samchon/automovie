@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeMicrophone } from "../../models/music/AutoMovieArchetypeMicrophone";
+import { touching } from "../contact-surfaces/touching";
 
 /**
  * A handheld vocal microphone lying along `+X`, its handle from the tail at the
@@ -51,7 +52,7 @@ export function declareHandheldMicrophone(
         child: { part: "grille", align: { x: "min" } },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -75,7 +76,7 @@ export function declareHandheldMicrophone(
           facing: { out: { x: 1, y: 0, z: 0 }, along: "z" },
         },
       },
-    ],
+    ]),
     physics: { mass, material: "composite", acoustic: "metal" },
   };
 }

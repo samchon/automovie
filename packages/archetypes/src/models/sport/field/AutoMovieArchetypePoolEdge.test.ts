@@ -9,6 +9,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypePoolEdge } from "./AutoMovieArchetypePoolEdge";
+import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 /**
  * World Aquatics FR 2.3 to 2.7: the deck 0.3 m above the water, rest ledges
@@ -75,11 +76,11 @@ describe("AutoMovieArchetypePoolEdge", (): void => {
     assert.ok(archetypeExtent(reader, "z", ["backstroke-grip"]).high <= 1e-12, "grip within the wall");
   });
 
-  test("refuses a backstroke grip that would run into the platform's front", (): void => {
+  test("reports a backstroke grip that would run into the platform's front", (): void => {
     const result = compiler.model.compile(AutoMovieArchetypePoolEdge.create({ ...PLATFORM, gripHeight: 0.52 }, 1));
-    assert.ok(!result.success);
+    requireDrawnFaults(result);
     const above = compiler.model.compile(AutoMovieArchetypePoolEdge.create({ ...PLATFORM, platformHeight: 0.5, gripHeight: 0.58 }, 1));
-    assert.ok(!above.success);
+    requireDrawnFaults(above);
     assert.match(JSON.stringify(above), /The backstroke grip hangs under the platform's front\./);
   });
 
@@ -90,7 +91,7 @@ describe("AutoMovieArchetypePoolEdge", (): void => {
     near(max - min, 0.08, "top");
     const high = { ...PLATFORM, gripHeight: 0.47 };
     assert.ok(compiler.model.compile(AutoMovieArchetypePoolEdge.create(high, 1)).success);
-    assert.ok(!compiler.model.compile(AutoMovieArchetypePoolEdge.create({ ...high, slab: 0.08 }, 1)).success);
+    requireDrawnFaults(compiler.model.compile(AutoMovieArchetypePoolEdge.create({ ...high, slab: 0.08 }, 1)));
   });
 
   test("sets the pedestal the hand's room behind the backstroke bar", (): void => {

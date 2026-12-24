@@ -88,7 +88,7 @@ export namespace AutoMovieArchetypePoloMallet {
    * the grip's end, the head lying along `X`. `grip` is the grip the hand
    * closes on; `sling` the loop at the grip's end the wrist passes through;
    * `head` the head's centre, its `+Y` running out of the mallet down the
-   * shaft's line, the working point a swing carries through the ball (`tip`);
+   * shaft's line, the point a swing carries through the ball;
    * `face` the head's side toward `+Z`, its `+Y` out of it, the striking side
    * of a forehand (a backhand strikes with the other side). A cane with a
    * measured `whip` bends about `X`, fore and aft of the swing.

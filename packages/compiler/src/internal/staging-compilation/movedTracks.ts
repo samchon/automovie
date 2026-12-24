@@ -1,0 +1,54 @@
+import type { IAutoMovieResolvedFrame, IAutoMovieResolvedStatement, IAutoMovieStagedCurve } from "@automovie/interface";
+import type { AutoMovieKinematicsFrameReading } from "@automovie/kinematics";
+
+import type { ITimed } from "./ITimed";
+import { addressKey } from "./addressKey";
+import { cutCurve } from "./cutCurve";
+import { isSameFrame } from "./isSameFrame";
+
+type Track = AutoMovieKinematicsFrameReading.ITrack;
+type Plan = Pick<ITimed, "staging" | "tracks">;
+
+/**
+ * Find the statements that read a frame of another movement where that has changed behind a second.
+ *
+ * A movement that nothing has changed gives the same curves again, so they are compared as they are.
+ * A frame that only the later plan knows counts as changed. One that nothing reads behind the second
+ * does not.
+ *
+ * @returns Their numbers in the later plan.
+ */
+export function movedTracks(before: Plan, after: Plan, second: number): readonly number[] {
+  if (after.tracks.length === 0) return [];
+  const old: ReadonlyMap<string, IAutoMovieResolvedStatement> = new Map(before.staging.statements.map((one) => [addressKey(one.address), one]));
+  return after.staging.statements.flatMap(({ address, frames }, number) => {
+    const earlier: readonly (Track | null)[] = (old.get(addressKey(address))?.frames ?? []).flatMap((frame) => tracksOf(before.tracks, frame));
+    const later: readonly (Track | null)[] = frames.flatMap((frame) => tracksOf(after.tracks, frame));
+    const isMoved: boolean = later.some(
+      (track, index) => track !== null && track.interval.end > second && !isSameBehind(earlier[index] ?? null, track, second),
+    );
+    return isMoved ? [number] : [];
+  });
+}
+
+/** The track of every frame of another movement within a frame, in one order. */
+function tracksOf(tracks: readonly Track[], frame: IAutoMovieResolvedFrame): readonly (Track | null)[] {
+  if (frame.type !== "derived") return [];
+  if (frame.rule.type !== "base") return frame.of.flatMap((one) => tracksOf(tracks, one));
+  return [tracks.find((one) => isSameFrame(one.frame, frame)) ?? null];
+}
+
+function isSameBehind(before: Track | null, after: Track, second: number): boolean {
+  if (before === null || before.interval.end !== after.interval.end) return false;
+  const start: number = Math.max(second, after.interval.start);
+  if (before.interval.start > start) return false;
+  const isSame = (a: IAutoMovieStagedCurve, b: IAutoMovieStagedCurve): boolean => {
+    const [one, other] = [cutCurve(a, start, after.interval.end), cutCurve(b, start, after.interval.end)];
+    return isEqual(one.times, other.times) && isEqual(one.coefficients, other.coefficients);
+  };
+  return isSame(before.place, after.place) && isSame(before.attitude, after.attitude);
+}
+
+function isEqual(a: Float64Array, b: Float64Array): boolean {
+  return a.length === b.length && a.every((one, index) => one === b[index]);
+}

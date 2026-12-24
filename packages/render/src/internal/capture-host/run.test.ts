@@ -445,7 +445,7 @@ describe("run", (): void => {
     assert.deepEqual(snapshot(journaled), expected);
     assert.deepEqual(
       expected.map(([path]: [string, string]): string => path),
-      [`${ROOT}/record.json`, `${ROOT}/sheet-1.png`, ...CELLS.map((name: string): string => `${ROOT}/${name}.png`)],
+      [`${ROOT}/record.json`, `${ROOT}/sheet-1.png`, ...CELLS.map((name: string): string => `${ROOT}/${name}.png`)].sort(),
     );
   });
 

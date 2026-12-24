@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRegistry,
   IAutoMovieHumanBodyAnatomy,
+  IAutoMovieHumanError,
   IAutoMovieHumanInput,
   IAutoMovieHumanParameters,
   IAutoMovieHumanSurveyPrior,
@@ -12,12 +13,16 @@ import type {
 } from "@automovie/interface";
 
 import { admitHumanParameters } from "../parameter-resolution/admitHumanParameters";
+import { HUMAN_MEASURE_LAWS } from "./HUMAN_MEASURE_LAWS";
 import { humanBoneObservations } from "./humanBoneObservations";
 import { humanFinding } from "./humanFinding";
 import { humanParameterRig } from "./humanParameterRig";
 import { humanResult } from "./humanResult";
 import { humanSkinMeasurements } from "./humanSkinMeasurements";
+import { predictHumanMeasures } from "./predictHumanMeasures";
 import { projectHumanParameterRigInput } from "./projectHumanParameterRigInput";
+import { settleHumanMeasures } from "./settleHumanMeasures";
+import { withHumanWarnings } from "./withHumanWarnings";
 
 type IParameters = Omit<IAutoMovieHumanParameters, "pose">;
 type IResult<T> = IAutoMovieResult<T, IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null>;
@@ -51,22 +56,7 @@ export function installHumanParameters(
     IAutoMovieModelReader.Finding, "content"
   >({
     name: "human.parameterRig", keying: "content",
-    execute: (context, key) => {
-      const result = humanParameterRig(key.input);
-      // Pre-populate independently backdated child memos so consumers of
-      // skeleton or observations backdate when their slice is unchanged.
-      if (result.success && context.specify !== undefined) {
-        context.specify("human.parameterRigSkeleton", key.input, {
-          success: true,
-          value: result.value.skeleton,
-        });
-        context.specify("human.parameterRigObservations", key.input, {
-          success: true,
-          value: result.value.observations,
-        });
-      }
-      return result;
-    },
+    execute: (_context, key) => humanParameterRig(key.input),
   });
   registry.register<
     humanParameterRig.IInput, Extract<ReturnType<typeof humanParameterRig>, { success: true }>["value"]["skeleton"],
@@ -120,16 +110,29 @@ export function installHumanParameters(
         anatomy: parameters.child("body")!.child("anatomy")!.value,
         prior: member.field("prior")?.value,
       } });
-      const admitted = humanResult("human.skinPreparation", admitHumanParameters({
-        body: { anatomy: anatomy.success ? humanSkinMeasurements(anatomy.value) : {} },
-        head: parameters.child("head")!.value,
-        ...(extremities ? { extremities } : {}),
-      }));
-      if (!anatomy.success || !admitted.success) return {
-        success: false, value: null,
-        errors: [...(anatomy.success ? [] : anatomy.errors), ...(admitted.success ? [] : admitted.errors)],
+      if (!anatomy.success) return anatomy;
+      const stated: IParameters = {
+        body: { anatomy: humanSkinMeasurements(anatomy.value) },
+        head: parameters.child("head")!.value as IParameters["head"],
+        ...(extremities ? { extremities: extremities as NonNullable<IParameters["extremities"]> } : {}),
       };
-      return { success: true, value: admitted.value.parameters };
+      // A measure that cannot be read is mended here. A contradiction among
+      // readable measures is settled by the smallest change instead.
+      const read = admitHumanParameters(stated);
+      const unread: readonly IAutoMovieHumanError[] =
+        read.success || read.errors.every(({ kind }) => kind === "constraint") ? [] : read.errors;
+      const { measures, findings } = settleHumanMeasures(
+        read.value !== null && (read.success || unread.length) ? read.value.parameters : stated,
+        HUMAN_MEASURE_LAWS, predictHumanMeasures,
+      );
+      const admitted = admitHumanParameters(measures);
+      if (admitted.value === null)
+        return humanResult("human.skinPreparation", { success: false, value: null, errors: admitted.success ? [] : admitted.errors });
+      return withHumanWarnings(anatomy.warnings, humanResult("human.skinPreparation", {
+        success: true, value: admitted.value.parameters,
+        warnings: [...unread, ...findings, ...(admitted.success ? [] : admitted.errors)]
+          .map((error): IAutoMovieHumanError => ({ ...error, severity: "warning" })),
+      }));
     },
   };
 }

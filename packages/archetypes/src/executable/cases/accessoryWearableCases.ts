@@ -3,7 +3,7 @@ import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 import { spanPromise } from "./internal/spanPromise";
 import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
@@ -73,7 +73,7 @@ export const accessoryWearableCases: Readonly<Record<string, IArchetypeCase>> = 
   "accessoryWearable-belt-pin-past-its-stop": {
     create: () => belt(),
     state: { pinHinge: 130 },
-    refused: "Coordinate outside travel on pinHinge",
+    faults: "Coordinate outside travel on pinHinge",
   },
   "accessoryWearable-fastenedBelt": {
     create: () => fastened(),
@@ -140,15 +140,15 @@ export const accessoryWearableCases: Readonly<Record<string, IArchetypeCase>> = 
   },
   "accessoryWearable-fastenedBelt-too-narrow-for-its-keeper": {
     create: () => fastened({ breadth: 0.08 }),
-    refused: true,
+    faults: true,
   },
-  ...refusalCases(belt, {
+  ...faultyCases(belt, {
     "accessoryWearable-belt-without-strap": [{ length: 0.15 }, "A strap runs between the tongue and the keeper."],
     "accessoryWearable-belt-wider-than-its-buckle": [{ buckleWidth: 0.03 }, "The strap passes through the buckle's frame."],
     "accessoryWearable-belt-as-thick-as-wide": [{ width: 0.015 }, "A strap is wider than it is thick."],
     "accessoryWearable-belt-pin-into-strap": [{ pinTravel: 200 }, "A pin turned half round lies on the strap behind it."],
   }),
-  ...refusalCases(fastened, {
+  ...faultyCases(fastened, {
     "accessoryWearable-fastenedBelt-wider-than-its-buckle": [{ buckleWidth: 0.03 }, "The strap passes through the buckle's frame."],
     "accessoryWearable-fastenedBelt-as-thick-as-wide": [{ width: 0.015 }, "A strap is wider than it is thick."],
   }),

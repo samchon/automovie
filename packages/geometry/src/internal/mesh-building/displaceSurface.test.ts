@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieSubdivisionSurface } from "@automovie/interface";
+import type { IAutoMovieDisplaceSurface, IAutoMovieSubdivisionSurface } from "@automovie/interface";
 
 import { displaceSurface } from "./displaceSurface";
 
@@ -19,10 +19,17 @@ const quad = (): IAutoMovieSubdivisionSurface => ({
 const near = (actual: readonly number[], expected: readonly number[], label: string): void =>
   assert.ok(actual.every((x: number, i: number): boolean => Math.abs(x - expected[i]!) < 1e-15), `${label}: ${actual}`);
 
+/** The displaced surface where nothing is wrong with it. */
+const displace = (props: IAutoMovieDisplaceSurface.IProps): IAutoMovieSubdivisionSurface => {
+  const result = displaceSurface(props);
+  assert.equal(result.success, true);
+  return result.value;
+};
+
 describe("displaceSurface", (): void => {
   test("lifts every vertex along its normal and keeps an unchanged face's normal", (): void => {
     const source: IAutoMovieSubdivisionSurface = quad();
-    const lifted: IAutoMovieSubdivisionSurface = displaceSurface({ surface: source, heights: [0.5, 0.5, 0.5, 0.5] });
+    const lifted: IAutoMovieSubdivisionSurface = displace({ surface: source, heights: [0.5, 0.5, 0.5, 0.5] });
     assert.deepEqual(lifted.limitPositions, [0, 0, 0.5, 1, 0, 0.5, 1, 1, 0.5, 0, 1, 0.5]);
     assert.deepEqual(lifted.positions, lifted.limitPositions);
     assert.deepEqual(lifted.normals, [0, 0, 1]);
@@ -30,7 +37,7 @@ describe("displaceSurface", (): void => {
   });
 
   test("turns a normal by the change of its quads' area vectors", (): void => {
-    const tilted: IAutoMovieSubdivisionSurface = displaceSurface({ surface: quad(), heights: [1, 0, 0, 0] });
+    const tilted: IAutoMovieSubdivisionSurface = displace({ surface: quad(), heights: [1, 0, 0, 0] });
     // The diagonals' cross product goes from (0, 0, 2) to (1, 1, 2).
     near(tilted.normals, [1 / Math.sqrt(6), 1 / Math.sqrt(6), 2 / Math.sqrt(6)], "normal");
   });
@@ -44,11 +51,40 @@ describe("displaceSurface", (): void => {
       normals: [0, 0, 1, 1, 0, 0],
       normalFaces: [0, 0, 0, 0, 1, 1, 1, 1],
     };
-    const moved: IAutoMovieSubdivisionSurface = displaceSurface({ surface: fold, heights: [Math.SQRT2, 0, 0, 0, 0, 0] });
+    const moved: IAutoMovieSubdivisionSurface = displace({ surface: fold, heights: [Math.SQRT2, 0, 0, 0, 0, 0] });
     near(moved.limitPositions.slice(0, 3), [1, 0, 1], "fold vertex");
   });
 
-  test("refuses a height count other than the vertex count", (): void => {
-    assert.throws(() => displaceSurface({ surface: quad(), heights: [1, 1, 1] }), /^Error: displacement needs 4 heights, one per vertex$/);
+  test("keeps a vertex without a height in place and tells the count", (): void => {
+    const result = displaceSurface({ surface: quad(), heights: [1, 1, 1] });
+    assert.deepEqual(result.value.limitPositions, [0, 0, 1, 1, 0, 1, 1, 1, 1, 0, 1, 0]);
+    assert.ok(!result.success);
+    assert.deepEqual(result.errors.map(({ path, value }) => [path, value]), [["$input.heights", 3]]);
+  });
+
+  test("gives the surface that turns over, with the normal of its quads, and names that normal", (): void => {
+    // Pushed along +x, the first corner passes the opposite edge: at 3 the quad
+    // faces -z, at 2 it has no area left.
+    const sideways: IAutoMovieSubdivisionSurface = { ...quad(), normals: [1, 0, 0] };
+    for (const [height, normal] of [[3, [0, 0, -1]], [2, [1, 0, 0]]] satisfies [number, number[]][]) {
+      const result = displaceSurface({ surface: sideways, heights: [height, 0, 0, 0] });
+      assert.deepEqual(result.value.limitPositions.slice(0, 3), [height, 0, 0]);
+      near(result.value.normals, normal, `normal at ${height}`);
+      assert.ok(!result.success);
+      assert.deepEqual(result.errors.map(({ path, value }) => [path, value]), [["$input.heights", [0]]]);
+    }
+  });
+
+  test("keeps a vertex whose normals cancel out in place and names it", (): void => {
+    const pressed: IAutoMovieSubdivisionSurface = {
+      ...quad(),
+      faces: [0, 1, 2, 3, 0, 3, 2, 1],
+      normals: [0, 0, 1, 0, 0, -1],
+      normalFaces: [0, 0, 0, 0, 1, 1, 1, 1],
+    };
+    const result = displaceSurface({ surface: pressed, heights: [1, 0, 0, 0] });
+    assert.deepEqual(result.value.limitPositions, pressed.limitPositions);
+    assert.ok(!result.success);
+    assert.deepEqual(result.errors.map(({ path, value }) => [path, value]), [["$input.surface.normals", [0]]]);
   });
 });

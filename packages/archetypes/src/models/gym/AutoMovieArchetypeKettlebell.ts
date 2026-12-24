@@ -8,6 +8,7 @@ import type {
 import { KETTLEBELL_BANDS } from "../../internal/load-models/KETTLEBELL_BANDS";
 import { KETTLEBELL_UNITS } from "../../internal/load-models/KETTLEBELL_UNITS";
 import { createKettlebellArchetype } from "../../internal/load-models/createKettlebellArchetype";
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
 /** Constructs the kettlebell archetype from its recipe. */
 export namespace AutoMovieArchetypeKettlebell {
@@ -16,12 +17,13 @@ export namespace AutoMovieArchetypeKettlebell {
    * hand or both.
    *
    * It stands on the floor at the origin, the body a ball whose lowest point is
-   * the origin, on a flat foot when a `base` is given, the handle a level bar along `X` at the top joined to the body
-   * by two uprights. Its height, handle and mass are those of the 16 kg Eleiko
-   * 3085430 bell where the author states none. One hand takes `grip`; two hands take `gripLeft` and
-   * `gripRight`, side by side on the bar, or `hornLeft` and `hornRight`.
+   * the origin, on a flat foot when a `base` is given, the handle a level bar
+   * along `X` at the top joined to the body by two uprights. Its height, handle
+   * and mass are those of the 16 kg Eleiko 3085430 bell where the author states
+   * none. One hand takes `grip`; two hands take `gripLeft` and `gripRight`, side
+   * by side on the bar, or `hornLeft` and `hornRight`.
    *
-   * @param params The kind and any dimension the author fixes.
+   * @param params The body, the window and any other size the author fixes.
    * @param seed Selects any free catalogue dimensions.
    * @returns A model declaration for the compiler.
    */
@@ -42,7 +44,7 @@ export namespace AutoMovieArchetypeKettlebell {
   export type Kind = "competition";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = ["competition"];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({ competition: true });
 
 
   /**
@@ -79,8 +81,8 @@ export namespace AutoMovieArchetypeKettlebell {
     /** Measured body diameter and clear span between horns in metres. */
     diameter: number;
     window: number;
-    /** Which kettlebell. */
-    kind: Kind;
+    /** Which kettlebell. There is one kind, so nothing depends on it. */
+    kind?: Kind;
 
     /** The model's id, unique in a scene; `kettlebell` when absent. */
     id?: string;

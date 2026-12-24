@@ -23,7 +23,8 @@ export function fillTolerance(reading: IReading, statement: PlainStatement): Pla
     case "instant": return statement.at?.type === "event" ? { ...statement, at: { ...statement.at, that: fillAll(statement.at.that) } } : statement;
     case "condition": return { ...statement, that: fillAll(statement.that) };
     case "lock": return statement.while === undefined ? statement : { ...statement, while: fillAll(statement.while) };
-    default: return statement;
+    case "addition": case "base": case "cut": case "influence": case "manner": case "meeting": case "replace": case "shape":
+      return statement;
   }
 
   function fill<One extends IMeasured>(one: One): One {

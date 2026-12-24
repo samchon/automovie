@@ -20,6 +20,7 @@ import { partitionImplicitRange } from "../internal/implicit-surface/partitionIm
 import { prepareImplicitContact } from "../internal/implicit-surface/prepareImplicitContact";
 import { prepareImplicitRegionIndex } from "../internal/implicit-surface/prepareImplicitRegionIndex";
 import { prepareMeshContact as prepareMeshContactOwner } from "../internal/implicit-surface/prepareMeshContact";
+import type { ISkinMiss } from "../internal/skinning/ISkinMiss";
 
 /**
  * Implicit skinning's contact (Vaillant et al. 2013): fields fitted to a
@@ -131,8 +132,9 @@ export namespace AutoMovieGeometryImplicitSkinning {
    *
    * Strain uses the driven surface. Add the remaining expression before
    * projecting contact. Bind a complete reader for posed positions or
-   * request sparse offsets for a draw or a corrective bake. A rest
-   * offset requires an invertible skinning map at the moved vertex.
+   * request sparse offsets for a draw or a corrective bake. Where the
+   * skinning map at a moved vertex has no inverse, its rest offset is
+   * the shortest that comes nearest to the shift, and `missed` counts it.
    *
    * @returns The shared region data and a factory for independent poses.
    */
@@ -202,6 +204,9 @@ export namespace AutoMovieGeometryImplicitSkinning {
     return partitionImplicitRange(count, maxRanges, minGrain);
   }
 
+  /** What a skin at one pose does not meet of what was asked of it. */
+  export type IMiss = ISkinMiss;
+
   /** Bind a mutable projection workspace to one instance. */
   export interface IMeshContact {
     instantiate(): IProjectMeshContact;
@@ -228,7 +233,11 @@ export namespace AutoMovieGeometryImplicitSkinning {
       helpers?: readonly IAutoMovieHelperPose[],
     ): void;
 
-    /** Reconstruct the driven surface, add expressions and project contact. */
+    /**
+     * Reconstruct the driven surface, add expressions and project contact.
+     *
+     * @returns What the surface does not meet of its strain, or `undefined` where it meets all.
+     */
     project(
       posed: readonly IAutoMovieResolvedBone[],
       positions: Float64Array,
@@ -236,7 +245,7 @@ export namespace AutoMovieGeometryImplicitSkinning {
       helpers?: readonly IAutoMovieHelperPose[],
       resolved?: readonly (number | undefined)[],
       jacobians?: Float64Array,
-    ): void;
+    ): IMiss | undefined;
   }
 
   /**
@@ -279,6 +288,8 @@ export namespace AutoMovieGeometryImplicitSkinning {
     shifts: Float64Array;
     /** When requested, points of changed faces, including fixed neighbours. */
     normalVertices?: Int32Array;
+    /** What the surface does not meet of its strain. Absent where it meets all. */
+    missed?: IMiss;
   }
 
   /**

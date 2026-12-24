@@ -1,7 +1,9 @@
 import type {
   IAutoMovieBuiltEnvironment, IAutoMovieEnvironmentAnchor, IAutoMovieEnvironmentBuilding,
-  IAutoMovieEnvironmentRouteGraph, IAutoMovieRigidTransform, IAutoMovieVector3,
+  IAutoMovieEnvironmentLevel, IAutoMovieEnvironmentRouteGraph, IAutoMovieRigidTransform, IAutoMovieVector3,
 } from "@automovie/interface";
+import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { prepareCompose, preparePoint } from "../rigid-transforms/rigidTransform";
 import { of } from "../rigid-transforms/transform/of";
 import { EnvironmentFault } from "./EnvironmentFault";
@@ -17,29 +19,41 @@ import { stepCount } from "./stepCount";
 // stair-sizing.test.ts:98-117. Use the author's riser and going limits.
 export function buildingStairs(
   builder: IEnvironmentBuilder, entry: string, body: IAutoMovieEnvironmentBuilding, frame: IAutoMovieRigidTransform,
-  heights: readonly number[], record: IAutoMovieBuiltEnvironment,
+  storeys: readonly { readonly level: IAutoMovieEnvironmentLevel; readonly y: number }[], record: IAutoMovieBuiltEnvironment,
 ) {
   type Path = IAutoMovieEnvironmentAnchor["path"];
   type V = IAutoMovieVector3;
   const world = prepareCompose(frame);
-  const { qualify, publish, state } = builder;
-  return (body.stairs ?? []).map((stair) => {
-    const { id, width, steps, run, headroom } = stair;
-    const field = ["entries", entry, "content", "stairs", id];
-    const index: number = body.levels.findIndex((l) => l.id === stair.from.level);
-    const lower = body.levels[index];
-    const upper = body.levels[index + 1];
+  const { qualify, publish, report, state } = builder;
+  const seen = new Set<string>();
+  const place = (id: string): string[] => ["entries", entry, "content", "stairs", id];
+  return (body.stairs ?? []).flatMap((stair) => builder.attempt(place(stair.id), () => [rising(stair)]) ?? []);
+
+  function rising(stair: NonNullable<IAutoMovieEnvironmentBuilding["stairs"]>[number]) {
+    const { id, width, steps, run } = stair;
+    const field = place(id);
+    const tell = (reason: string): void => report(new EnvironmentFault(field, reason));
+    if (seen.has(id)) throw new RangeError("Duplicate stair");
+    seen.add(id);
+    const index: number = storeys.findIndex(({ level }) => level.id === stair.from.level);
+    const lower = storeys[index]?.level;
+    const upper = storeys[index + 1]?.level;
     if (!lower?.rooms.some((r) => r.id === stair.from.room) || !upper || upper.id !== stair.to.level ||
-      !upper.rooms.some((r) => r.id === stair.to.room) || !(width > 0 && (headroom ?? Infinity) > 0) ||
-      (headroom !== undefined && headroom > upper.height))
-      throw new EnvironmentFault(field, "A stair needs clear landings on neighbouring storeys");
-    const y: number = heights[index]!;
-    const rise: number = heights[index + 1]! - y;
-    const length: number = run.type === "going" ? run.going * stepCount(rise, steps)
-      : Math.hypot(run.to.x - run.from.x, run.to.z - run.from.z);
-    const count: number = stepCount(rise, steps, length);
+      !upper.rooms.some((r) => r.id === stair.to.room) || !(width > 0))
+      throw new RangeError("A stair needs clear landings on neighbouring storeys");
+    let { headroom } = stair;
+    if (headroom !== undefined && (headroom <= 0 || headroom > upper.height)) {
+      tell(`A headroom of ${headroom} m does not stand on the landing`);
+      headroom = headroom <= 0 ? undefined : upper.height;
+    }
+    const y: number = storeys[index]!.y;
+    const rise: number = storeys[index + 1]!.y - y;
+    // The count alone sizes the run here, and the one below tells of it.
+    const length: number = run.type === "going" ? run.going * stepCount(rise, steps, undefined, () => {})
+      : hypotBinary64(run.to.x - run.from.x, run.to.z - run.from.z);
+    const count: number = stepCount(rise, steps, length, tell);
     const angle: number = run.type === "going" ? run.heading :
-      Math.atan2(run.to.x - run.from.x, run.to.z - run.from.z) * 180 / Math.PI;
+      atan2Binary64(run.to.x - run.from.x, run.to.z - run.from.z) * 180 / Math.PI;
     const local = environmentFrame({ ...run.from, y }, angle);
     const base = world(local);
     const point = preparePoint(base);
@@ -100,5 +114,5 @@ export function buildingStairs(
       record.connectors.push({ id: "stairs/" + id, kind: "stair", from, to, bidirectional: true, width,
         route: ends.map((p) => p.frame.position), steps: { count, rise: rise / count, run: length / count }, elements });
     }
-  });
+  }
 }

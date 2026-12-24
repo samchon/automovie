@@ -14,3 +14,5 @@ export * from "./AutoMovieMotionHumanPlyometric";
 export * from "./AutoMovieMotionHumanStretching";
 export * from "./AutoMovieMotionHumanTrunkHold";
 export * from "./AutoMovieMotionHumanWorkout";
+export * from "./AutoMovieMotionJuggling";
+export * from "./AutoMovieMotionWorkout";

@@ -1,13 +1,20 @@
 import type { IAutoMovieAffordance, IAutoMovieCompiledModel, IAutoMovieModelFragment } from "@automovie/interface";
 
 import type { IModelPiece } from "./IModelPiece";
+import type { ModelIssues } from "./ModelIssues";
 
-/** Resolve authored elements to every emitted solid before assigning fragments and riding sites. */
+/**
+ * Resolve authored elements to every emitted solid before assigning fragments and riding
+ * sites. What a fragment names wrongly is told, and it breaks off with the rest.
+ */
 export function modelFragments(
   declarations: readonly IAutoMovieModelFragment[], pieces: readonly IModelPiece[],
-  sites: readonly IAutoMovieAffordance[],
+  sites: readonly IAutoMovieAffordance[], issues: ModelIssues, path: (node: object) => readonly (string | number)[],
 ): IAutoMovieCompiledModel.IFragment[] {
   if (!declarations.length) return [];
+  const tell = (at: readonly (string | number)[], reason: string, value: string | null = null): void =>
+    issues.tell("model.fragment", "reference", at, reason, value);
+  const known: Set<string> = new Set(sites.map(({ id }) => id));
   const owners: Map<string, number> = new Map();
   const carried: Map<string, number> = new Map();
   const names: Set<string> = new Set();
@@ -20,29 +27,28 @@ export function modelFragments(
     elements.set(id, group);
   }
   for (const declaration of declarations) {
+    const at = path(declaration);
     const selected: IModelPiece[] = [];
-    for (const id of declaration.parts) {
+    for (const [i, id] of declaration.parts.entries()) {
       const group = elements.get(id);
-      if (!group) throw new RangeError(`Missing or repeated fracture part ${id}`);
+      if (group) selected.push(...group);
+      else if (issues.blocked.has(id)) issues.collect(issues.lost(id), "model.fragment", [...at, "parts", i]);
+      else tell([...at, "parts", i], `Missing or repeated fracture part ${id}`, id);
       elements.delete(id);
-      selected.push(...group);
     }
-    if (!declaration.each) add(declaration.id, selected.map((p) => p.part.id), declaration.sites ?? []);
+    if (!declaration.each) add(declaration.id, selected.map((p) => p.part.id), declaration.sites ?? [], at);
     else {
-      if (declaration.sites?.length) throw new RangeError("Loose solids cannot carry named sites");
+      if (declaration.sites?.length) tell([...at, "sites"], "Loose solids cannot carry named sites", declaration.id);
       const detached = selected.filter((p) => p.form.loose);
-      if (!detached.length) throw new RangeError("No loose solids to detach");
-      for (const [i, piece] of detached.entries()) add(JSON.stringify([declaration.id, i]), [piece.part.id], []);
+      if (!detached.length) tell(at, "No loose solids to detach", declaration.id);
+      for (const [i, piece] of detached.entries()) add(JSON.stringify([declaration.id, i]), [piece.part.id], [], at);
     }
   }
-  const remaining: Set<string> = new Set(carried.keys());
   for (const site of sites) {
-    remaining.delete(site.id);
     if (!site.parts?.length) continue;
     const group = owners.get(site.parts[0]!);
     if (group !== undefined && site.parts.every((part) => owners.get(part) === group)) assign(site.id, group);
   }
-  if (remaining.size) throw new RangeError("Unknown fragment site");
   const children: Map<string, string[]> = new Map();
   for (const { id, rides } of sites) if (rides) {
     const row = children.get(rides) ?? [];
@@ -53,22 +59,30 @@ export function modelFragments(
     for (const child of children.get(id) ?? []) assign(child, group);
   return groups;
 
-  function add(id: string, parts: string[], ids: readonly string[]): void {
-    if (!id || names.has(id) || !parts.length) throw new RangeError("Invalid fragment identity or parts");
+  function add(id: string, parts: string[], ids: readonly string[], at: readonly (string | number)[]): void {
+    if (!id || names.has(id) || !parts.length) {
+      tell(at, "Invalid fragment identity or parts", id);
+      return;
+    }
     names.add(id);
     const group = groups.length;
     groups.push({ id, parts, affordances: [] });
     for (const part of parts) owners.set(part, group);
-    for (const site of ids) {
-      if (carried.has(site)) throw new RangeError(`Repeated fragment site ${site}`);
-      assign(site, group);
+    for (const [i, site] of ids.entries()) {
+      if (!known.has(site)) tell([...at, "sites", i], "Unknown fragment site", site);
+      else if (carried.has(site)) tell([...at, "sites", i], `Repeated fragment site ${site}`, site);
+      else assign(site, group);
     }
   }
 
+  /** The first fragment that carries a site keeps it. */
   function assign(id: string, group: number): void {
     const prior: number | undefined = carried.get(id);
     if (prior === group) return;
-    if (prior !== undefined) throw new RangeError(`Ambiguous fragment site ${id}`);
+    if (prior !== undefined) {
+      tell(["fragments"], `Ambiguous fragment site ${id}`, id);
+      return;
+    }
     carried.set(id, group);
     groups[group]!.affordances.push(id);
   }

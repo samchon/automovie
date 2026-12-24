@@ -31,7 +31,7 @@ export function poseRow(
     lower: (least - value) / tolerance,
     upper: (most - value) / tolerance,
     change: Float64Array.from(freedoms, ({ scale }, unknown: number): number => (change[unknown]! * scale) / tolerance),
-    growing: null,
+    along: null,
     rate: (value - least <= most - value ? asked.leastRate : asked.mostRate) / tolerance,
     drift: drifts ? change[freedoms.length]! / tolerance : null,
   };

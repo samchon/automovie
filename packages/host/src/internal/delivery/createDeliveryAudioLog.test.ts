@@ -25,7 +25,7 @@ describe("createDeliveryAudioLog", () => {
     log.push("An unrelated decoder status line");
     assert.equal(log.format(), undefined);
     log.push(FIRST);
-    assert.deepEqual(log.format(), { channels: 2, sampleRate: 8 });
+    assert.deepEqual(log.format(), { channels: 2, sampleRate: 8, layout: "stereo" });
     log.push(SECOND);
     assert.deepEqual(log.finish(3, PCM, { timescale: 8, duration: 6 }), {
       success: true,

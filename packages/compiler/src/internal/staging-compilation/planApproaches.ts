@@ -2,17 +2,18 @@ import type { IAutoMovieMotionInterval, IAutoMovieResolvedStatement } from "@aut
 
 import type { IApproach } from "./IApproach";
 import type { IApproachPlan } from "./IApproachPlan";
+import type { IKeyedRun } from "./IKeyedRun";
 import type { IPosedTarget } from "./IPosedTarget";
 import type { IRootSection } from "./IRootSection";
 import type { IStated } from "./IStated";
 import type { ITimed } from "./ITimed";
+import { PLAIN_APPROACH } from "./PLAIN_APPROACH";
 import { approachOf } from "./approachOf";
+import { keyedRuns } from "./keyedRuns";
+import { rollingEnds } from "./rollingEnds";
 import { rootSections } from "./rootSections";
 import { statedBy } from "./statedBy";
 import { statementInterval } from "./statementInterval";
-
-/** An approach that nobody states. */
-const PLAIN: IApproach = { from: null, pace: { peak: 1 / 2, passes: null }, overlap: 0.2, own: [] };
 
 /** The approach of a statement. */
 interface IOwner {
@@ -26,8 +27,9 @@ interface IOwner {
  * It is decided for each one by itself: it sets off where another statement decided it
  * last, or a little before the target before it is met, so that nothing comes to a dead stop
  * there. A statement that lasts keeps what it reads, so the targets behind its begin and
- * behind its end are lists of their own. The approach of the strongest statement that
- * states one counts.
+ * behind its end are lists of their own. So are those from the first to the last key of a
+ * row, through which its pace leads. The approach of the strongest statement that states one
+ * counts.
  *
  * @param step Number of the step. What earlier ones have finished stays.
  * @param targets In order of time.
@@ -54,16 +56,21 @@ export function planApproaches(
     };
     const own: readonly number[] = [...targets.keys()].filter((index) => isLaid(targets[index]!, body, freedom));
     const kept: readonly number[] = own.map((index) => targets[index]!.second).filter((second) => isKept(second, body, freedom));
-    const stated: readonly IAutoMovieMotionInterval[] = bases.flatMap((base) =>
-      base.stated(body, freedom) ? [base.interval] : [],
-    );
+    const stated: readonly IAutoMovieMotionInterval[] = [
+      ...bases.flatMap((base) => (base.stated(body, freedom) ? [base.interval] : [])),
+      ...timed.rates.flatMap((run) => (run.body === body && run.coordinate === freedom ? [run.interval] : [])),
+    ];
+    const runs: readonly IKeyedRun[] = freedom === "root" ? [] : keyedRuns(timed, body, freedom, stated);
     const open: readonly IRootSection[] = sections.filter((one) => one.body === body && one.by === "rest");
     const starts: readonly number[] = [
       life.start,
       ...steps[step]!.stretches.filter((one) => one.body === body).map((one) => seconds[one.from]!),
       ...stated.map(({ end }) => end),
+      // What rolls until then is led by that and by no way.
+      ...rollingEnds(timed, body, freedom),
       ...(freedom === "root" ? open.map(({ interval }) => interval.start) : []),
       ...kept,
+      ...runs.flatMap(({ interval }) => [interval.start, interval.end]),
     ];
     const lists: Map<number, number[]> = new Map();
     for (const index of own) {
@@ -77,12 +84,14 @@ export function planApproaches(
         ...(freedom === "root" ? open.map(({ interval }) => interval.end) : []),
       ];
       const last: number = targets[list.at(-1)!]!.second;
+      const stands: boolean = kept.includes(start) && isKeptBehind(start, body, freedom);
       plans.push({
         body,
         freedom,
         start,
         until: Math.min(life.end, ...untils.filter((one) => one >= last && one > start)),
-        stands: kept.includes(start) && isKeptBehind(start, body, freedom),
+        stands,
+        paced: stands ? null : (runs.find(({ interval }) => interval.start <= start && start < interval.end) ?? null),
         meets: list
           .filter((index) => targets[index]!.second > start)
           .map((index, place, all) => meetOf(index, body, freedom, start, place === 0 ? null : targets[all[place - 1]!]!.second)),
@@ -103,6 +112,8 @@ export function planApproaches(
     return targets
       .filter((one) => one.second === second)
       .flatMap((one) => decidersOf(one, body, freedom))
+      // Keys want a value at their seconds and keep nothing between them.
+      .filter((statement) => staging.statements[statement]!.statement.type !== "keys")
       .map((statement) => statementInterval(staging, seconds, statement))
       .filter(({ start, end }) => start < end);
   }
@@ -138,10 +149,13 @@ export function planApproaches(
     const common: number = from === null ? free : seconds[from]!;
     const origin: number = mine === undefined || mine.from === null ? common : seconds[mine.from]!;
     const own: IApproach.IPace = mine?.pace ?? pace;
+    // A way that has set off before this leg goes on from where it is at the begin of the leg.
+    const now: number = seconds[timed.begin]!;
+    const begin: number = origin + (mine?.later ?? 0);
     return {
       target: index,
       statement,
-      time: { begin: origin + (mine?.later ?? 0), peak: own.peak, share: own.passes, stop: null },
+      time: { begin: timed.begin === 0 ? begin : Math.max(begin, Math.min(now, start)), peak: own.peak, share: own.passes, stop: null },
       isBeginStated: from !== null || (mine !== undefined && (mine.from !== null || mine.later !== 0)),
       beside: (mine?.beside ?? []).map((one) => ({
         begin: seconds[one.from]!,
@@ -160,12 +174,12 @@ export function planApproaches(
       const approach: IApproach | null = approachOf(staging.statements[statement]!);
       if (approach !== null) return { statement, approach };
     }
-    return { statement: statements[0]!, approach: PLAIN };
+    return { statement: statements[0]!, approach: PLAIN_APPROACH };
   }
 }
 
 function rankOf({ rank }: IAutoMovieResolvedStatement): number {
-  // Every relation, goal and path has a rank. Only what is no wish has none.
+  // Every relation, goal, path and row of keys has a rank. Only what is no wish has none.
   return rank ?? 0;
 }
 

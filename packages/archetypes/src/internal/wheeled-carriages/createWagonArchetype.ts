@@ -8,7 +8,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
-import { CART_BED_FLOOR } from "./CART_BED_FLOOR";
+
 import { CART_COLORS } from "./CART_COLORS";
 import type { ICartForm } from "./ICartForm";
 import { declareCart } from "./declareCart";
@@ -19,11 +19,6 @@ import { placeCart } from "./placeCart";
 type Dimension = AutoMovieArchetypeCart.Dimension;
 type Bind<T> = IAutoMovieModelDeclaration.IBind<T, Dimension>;
 
-/** Authored length of a bolster along the wagon, metres. */
-const BOLSTER: number = 0.1;
-
-/** Authored room a turned front wheel leaves beside the bed, metres. */
-const CLEAR: number = 0.01;
 
 /** Four-wheeled wagon. */
 export function createWagonArchetype(
@@ -55,9 +50,10 @@ function declareWagon(spokes: number | undefined): ICartForm[] {
   const radius = scaled(0.5, quantity<Dimension>("wheelDiameter"));
   const front = scaled(0.5, quantity<Dimension>("frontWheelDiameter"));
   const axle = scaled(0.5, quantity<Dimension>("axleDiameter"));
-  const foot = difference(sum(radius, quantity<Dimension>("bedRise")), CART_BED_FLOOR);
+  const bolster = quantity<Dimension>("bolsterDepth");
+  const foot = sum(front, quantity<Dimension>("noseRise"));
   // The end boards close over both side boards.
-  const across = sum(width, scaled(2, board));
+  const across = scaled(2, quantity<Dimension>("noseAcross"));
   const paint = { color: CART_COLORS.coachPaint, density: MATERIAL_DENSITIES.pine };
   const wood = { color: CART_COLORS.wood, density: MATERIAL_DENSITIES.oak };
   // Turned to the left, the rear of the left wheel comes in toward the body.
@@ -71,8 +67,8 @@ function declareWagon(spokes: number | undefined): ICartForm[] {
       },
     },
     plane: {
-      ...placeCart(sum(scaled(0.5, across), CLEAR), 0, 0),
-      facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
+      ...placeCart(sum(scaled(0.5, across), quantity<Dimension>("turnGap")), 0, 0),
+      facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
     },
   };
   return [
@@ -84,10 +80,6 @@ function declareWagon(spokes: number | undefined): ICartForm[] {
       pole: quantity<Dimension>("poleLength"),
       tip: quantity<Dimension>("tongueHeight"),
       lock,
-      body: {
-        height: foot,
-        ahead: sum(scaled(0.5, difference(length, wheelbase)), board),
-      },
       surface: "steel",
     }),
     {
@@ -95,7 +87,7 @@ function declareWagon(spokes: number | undefined): ICartForm[] {
         {
           // Centred over the middle of the wheelbase.
           id: "bed-floor",
-          size: [width, CART_BED_FLOOR, length],
+          size: [width, quantity<Dimension>("floorBoard"), length],
           on: placeCart(0, foot, scaled(0.5, wheelbase)),
           by: { y: "min" },
           ...wood,
@@ -131,7 +123,7 @@ function declareWagon(spokes: number | undefined): ICartForm[] {
         {
           // Seated on the hind axle, whose middle its foot reaches.
           id: "bolster-hind",
-          size: [width, difference(foot, radius), BOLSTER],
+          size: [width, difference(foot, radius), bolster],
           on: placeCart(0, foot, 0),
           by: { y: "max" },
           ...wood,
@@ -140,7 +132,7 @@ function declareWagon(spokes: number | undefined): ICartForm[] {
           // The front axle turns under this one, which leaves the tongue ahead of
           // it free to rise.
           id: "bolster-front",
-          size: [width, difference(foot, sum(front, axle)), BOLSTER],
+          size: [width, difference(foot, sum(front, axle)), bolster],
           on: placeCart(0, foot, wheelbase),
           by: { y: "max", z: "max" },
           ...wood,

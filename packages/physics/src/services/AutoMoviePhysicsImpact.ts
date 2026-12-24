@@ -1,6 +1,14 @@
-import type { IAutoMovieStagingResult, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieRigLink,
+  IAutoMovieRigMass,
+  IAutoMovieRigMaterial,
+  IAutoMovieStagingResult,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { readResponse } from "../internal/impact/readResponse";
 import { resolveImpact } from "../internal/impact/resolveImpact";
+import { assumeLinkMass } from "../internal/influence/assumeLinkMass";
 
 /** Find the speeds after bodies have met. */
 export namespace AutoMoviePhysicsImpact {
@@ -118,11 +126,20 @@ export namespace AutoMoviePhysicsImpact {
   /** The answer of a pair, as its materials or the author state it. */
   export interface IResponse {
     /**
-     * Coefficient of friction.
+     * Coefficient of friction of a touch that holds, and of one whose sides arrive
+     * without a slip.
      *
      * @minimum 0
      */
     readonly friction: number;
+
+    /**
+     * Coefficient of friction of a touch that slides, and of one whose sides arrive with
+     * a slip. Absent, `friction` counts for both. It is never above it.
+     *
+     * @minimum 0
+     */
+    readonly sliding?: number;
 
     /**
      * Share of the closing speed with which they part.
@@ -143,6 +160,37 @@ export namespace AutoMoviePhysicsImpact {
      * unknown. It gives the length of the touch and never changes a speed.
      */
     readonly compliance: number | null;
+
+    /**
+     * How both together give way when that was measured under a flat face, in place of
+     * `compliance`. Absent or `null`, nothing was measured. It tells on how wide a patch
+     * a round body lies, and never changes a speed.
+     */
+    readonly pressed?: IAutoMovieRigMaterial.IPressed | null;
+  }
+
+  /** Two surfaces that meet, with what the author states of them. */
+  export interface IPair {
+    /** Material of one side, or `null` when it names none. */
+    readonly a: IAutoMovieRigMaterial | null;
+
+    /** Material of the other side, or `null`. */
+    readonly b: IAutoMovieRigMaterial | null;
+
+    /**
+     * Stated coefficient of friction. Absent, that of the materials.
+     *
+     * @minimum 0
+     */
+    readonly friction?: number;
+
+    /**
+     * Stated share of the closing speed with which they part. Absent, that of the
+     * materials.
+     *
+     * @minimum 0
+     */
+    readonly rebound?: number;
   }
 
   /** Directions in which two links are held to each other. */
@@ -217,7 +265,7 @@ export namespace AutoMoviePhysicsImpact {
      * Speed that the point of `a` must have before the impact so that `wanted`
      * follows, metres per second. It follows from the masses and the pose of `a`, and
      * what `bodies` tells of `a` counts for nothing then. `null` when nothing was
-     * wanted.
+     * wanted, or when no arrival gives it.
      */
     readonly needed: IAutoMovieVector3 | null;
   }
@@ -251,7 +299,10 @@ export namespace AutoMoviePhysicsImpact {
     /** Mass that both sides show each other along the normal, kilograms. */
     readonly mass: number;
 
-    /** Seconds that the touch lasts, or `null` when a side is rigid or unknown. */
+    /**
+     * Seconds that the touch lasts, or `null` when a side is rigid or unknown. So it is
+     * for `pressed`, where it depends on the shape of both sides.
+     */
     readonly lasts: number | null;
   }
 
@@ -271,12 +322,33 @@ export namespace AutoMoviePhysicsImpact {
    * wanted departure. Which joints give that arrival is not decided here, so a second
    * call with their speeds tells what the striking body does afterwards.
    *
-   * It refuses an unknown mass that has to answer, and a wish that no push inside
-   * the friction gives, with what is missing. Touches are resolved together, so
-   * their order changes nothing. The cost grows with the freedoms and with the cube
+   * Every request has an answer, and what differs from it is told beside. An unknown
+   * mass that has to answer is assumed. A wish outside the friction gets the nearest
+   * push inside it, and one that no arrival gives is left out. Of two joins that
+   * exclude each other the first holds. Touches are resolved together, so their order
+   * changes nothing. The cost grows with the freedoms and with the cube
    * of the touches that depend on each other. Nothing is stepped in time.
    */
-  export function resolve(props: IProps): IAutoMovieStagingResult<IImpact> {
+  export function resolve(props: IProps): IAutoMovieStagingResult<IImpact, IImpact> {
     return resolveImpact(props);
+  }
+
+  /**
+   * Tell what a pair does where it meets.
+   *
+   * What the author states counts first, then what the materials say of each other, then
+   * the mean of both. It is the answer that the same pair has when both move by
+   * themselves. A number that nobody tells is assumed and named by a warning.
+   */
+  export function respond(pair: IPair): IAutoMovieStagingResult<IResponse, IResponse> {
+    return readResponse(pair);
+  }
+
+  /**
+   * Tell the mass of a link in its own axes: the stated one, or else that of its solids in
+   * water, as every solve assumes it. A link without either weighs nothing.
+   */
+  export function weigh({ mass, solids }: Pick<IAutoMovieRigLink, "mass" | "solids">): IAutoMovieRigMass {
+    return mass ?? assumeLinkMass(solids);
   }
 }

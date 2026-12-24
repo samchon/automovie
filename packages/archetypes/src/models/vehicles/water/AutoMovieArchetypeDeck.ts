@@ -1,24 +1,26 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
-  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelLimit,
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import { DECK_BANDS } from "../../../internal/vehicle-structures/DECK_BANDS";
+import { DECK_COLORS } from "../../../internal/vehicle-structures/DECK_COLORS";
+import { DECK_GUARD } from "../../../internal/vehicle-structures/DECK_GUARD";
+import { DECK_RULES } from "../../../internal/vehicle-structures/DECK_RULES";
 import { DECK_UNITS } from "../../../internal/vehicle-structures/DECK_UNITS";
 import { createDeckArchetype } from "../../../internal/vehicle-structures/createDeckArchetype";
 
 /** Constructs the deck archetype from its recipe. */
 export namespace AutoMovieArchetypeDeck {
   /**
-   * A stretch of a ship's flush weather deck between its two sides, with ISO
-   * 5480 guardrails along each side.
+   * A stretch of a ship's flush weather deck between its two sides, with
+   * guardrails along each side: those of ISO 5480, or a specimen's of any size.
    *
    * @param params Source location, deck length, beam, plate thickness and any
-   *   fixed guardrail dimension.
-   * @param seed Draws within each free dimension's band.
+   *   guardrail dimension that differs from {@link GUARD}.
+   * @param seed Unused, since every size is stated or stands in {@link GUARD}.
    * @returns The deck model declaration.
    */
   export function create(
@@ -37,7 +39,7 @@ export namespace AutoMovieArchetypeDeck {
    */
   export type Affordance = "deck" | "leftRail" | "rightRail";
 
-  /** Drawn ISO 5480 guardrail dimensions, metres. */
+  /** The guardrail's dimensions, metres. */
   export type DrawnDimension =
     | "height"
     | "toprail"
@@ -51,7 +53,7 @@ export namespace AutoMovieArchetypeDeck {
 
   /**
    * All deck dimensions: site `length`, `beam` and `plate` thickness, derived
-   * `minBeam`, drawn guardrail dimensions and steel `mass`.
+   * `minBeam`, the guardrail's dimensions and steel `mass`.
    */
   export type Dimension =
     | DrawnDimension
@@ -83,7 +85,22 @@ export namespace AutoMovieArchetypeDeck {
 
     /** The model's id, unique in a scene; `deck` when absent. */
     id?: string;
+
+    /**
+     * What the guardrails answer to: ISO 5480, whose limits are then checked, or
+     * nothing, as those of an old or small ship; the standard when absent.
+     */
+    guard?: "iso5480" | "specimen";
+
+    /** Paints that differ from {@link COLORS}. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /** What is painted: the plate, and the guardrails with their stanchions. */
+  export type Colored = "plate" | "guard";
+
+  /** The paint of each, where the author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = DECK_COLORS;
 
   /**
    * A Liberty ship's whole deck (ASME EC2-S-C1, 441 ft 6 in by 57 ft) paired
@@ -96,7 +113,11 @@ export namespace AutoMovieArchetypeDeck {
     plate: 0.02,
   };
 
-  /** ISO 5480 guardrail bands. */
-  export const BANDS: Readonly<Record<DrawnDimension, IAutoMovieModelBand>> =
-    DECK_BANDS;
+  /** The guardrail where the author states none, at the limits of ISO 5480. */
+  export const GUARD: Readonly<Record<DrawnDimension, number>> = DECK_GUARD;
+
+  /** What ISO 5480 allows of each dimension of a guardrail. */
+  export const RULES: Readonly<
+    Record<DrawnDimension, IAutoMovieModelLimit<Dimension>>
+  > = DECK_RULES;
 }

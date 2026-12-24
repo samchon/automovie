@@ -5,6 +5,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { authoredKindDraw } from "../device-parts/authoredKindDraw";
 import { bevelledBlock } from "../device-parts/bevelledBlock";
 import { extrudedPart } from "../device-parts/extrudedPart";
@@ -159,20 +160,20 @@ export function createDeskMonitorArchetype(
         "base",
         { x: baseWidth, y: baseThickness, z: baseDepth },
         scaled(0.2, baseThickness),
-        "#2b2d31",
+        build.standColor,
       ),
       roundPart(
         "sleeve",
         scaled(0.5, columnWidth),
         quantity<Dimension>("sleeveHeight"),
-        "#3a3d42",
+        build.sleeveColor,
         scaled(build.bore / 2, columnWidth),
       ),
       roundPart(
         "column",
         scaled(build.column / 2, columnWidth),
         standHeight,
-        "#55595f",
+        build.columnColor,
       ),
       bevelledBlock(
         "tiltHead",
@@ -182,7 +183,7 @@ export function createDeskMonitorArchetype(
           z: columnWidth,
         },
         scaled(0.08, columnWidth),
-        "#2b2d31",
+        build.standColor,
       ),
       ...(dual
         ? [
@@ -194,7 +195,7 @@ export function createDeskMonitorArchetype(
                 z: scaled(build.bar.depth, columnWidth),
               },
               scaled(0.06, columnWidth),
-              "#55595f",
+              build.columnColor,
             ),
           ]
         : []),
@@ -203,26 +204,26 @@ export function createDeskMonitorArchetype(
           ids.panel,
           outline,
           scaled(0.8, panelThickness),
-          "#1c1e22",
+          build.panelColor,
         ),
         extrudedPart<Dimension>(
           ids.frame,
           outline,
           scaled(0.2, panelThickness),
-          "#1c1e22",
+          build.panelColor,
           [rectangleOutline(screenWidth, screenHeight)],
         ),
         extrudedPart<Dimension>(
           ids.glass,
           rectangleOutline(screenWidth, screenHeight),
           scaled(0.15, panelThickness),
-          "#3b5b8c",
+          build.screenColor,
         ),
         roundPart<Dimension>(
           ids.cap,
           scaled(0.5, buttonDiameter),
           scaled(0.5, buttonDiameter),
-          "#8a8f96",
+          build.buttonColor,
         ),
       ]),
     ],
@@ -297,7 +298,7 @@ export function createDeskMonitorArchetype(
         rides: "tilt" as const,
       })),
     ],
-    sites: [
+    sites: touching([
       {
         id: "baseSupport",
         kind: "surface",
@@ -351,7 +352,7 @@ export function createDeskMonitorArchetype(
           rides: "tilt" as const,
         },
       ]),
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

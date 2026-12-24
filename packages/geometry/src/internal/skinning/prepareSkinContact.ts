@@ -4,7 +4,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieGeometryImplicitSkinning } from "../../skinning/AutoMovieGeometryImplicitSkinning";
-import { HUMANOID_JOINT_AXES } from "../kinematics/joint-axes/HUMANOID_JOINT_AXES";
 import { prepareResolvePose } from "../pose-resolution/prepareResolvePose";
 import type { ISkinContactBinding } from "./ISkinContactBinding";
 import type { ISkinContactRequest } from "./ISkinContactRequest";
@@ -21,7 +20,7 @@ export function prepareSkinContact(
   const { mesh, skeleton } = request;
   const resolveRest = prepareResolvePose(
     skeleton,
-    request.jointAxes ?? HUMANOID_JOINT_AXES,
+    request.jointAxes,
     request.restFrames,
   );
   const restBones: readonly IAutoMovieResolvedBone[] = resolveRest({
@@ -97,9 +96,9 @@ export function prepareSkinContact(
       for (let i: number = 0; i < result.vertices.length; ++i) {
         const v: number = result.vertices[i]!;
         const o: number = 3 * v;
-        outPositions[o] = outPositions[o]! + result.positions[o]!;
-        outPositions[o + 1] = outPositions[o + 1]! + result.positions[o + 1]!;
-        outPositions[o + 2] = outPositions[o + 2]! + result.positions[o + 2]!;
+        outPositions[o] = outPositions[o]! + result.positions[3 * i]!;
+        outPositions[o + 1] = outPositions[o + 1]! + result.positions[3 * i + 1]!;
+        outPositions[o + 2] = outPositions[o + 2]! + result.positions[3 * i + 2]!;
       }
       if (outNormals !== undefined && result.normalVertices !== undefined && normalsScratch !== undefined) {
         for (let i: number = 0; i < result.normalVertices.length; ++i) {
@@ -113,6 +112,7 @@ export function prepareSkinContact(
       return {
         regions: result.regions,
         displacedCount: result.vertices.length,
+        ...(result.missed && { missed: result.missed }),
       };
     },
   };

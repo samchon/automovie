@@ -7,9 +7,12 @@ import type {
 
 import { AutoMovieArchetypeDensity } from "../../models/core/AutoMovieArchetypeDensity";
 import type { AutoMovieArchetypeDeck } from "../../models/vehicles/water/AutoMovieArchetypeDeck";
-import { DECK_BANDS } from "./DECK_BANDS";
-import { DECK_PAINT } from "./DECK_PAINT";
-import { DECK_RAIL_PAINT } from "./DECK_RAIL_PAINT";
+import { statedLimits } from "../authored-measures/statedLimits";
+import { withReference } from "../authored-measures/withReference";
+import { touching } from "../contact-surfaces/touching";
+import { DECK_COLORS } from "./DECK_COLORS";
+import { DECK_GUARD } from "./DECK_GUARD";
+import { DECK_RULES } from "./DECK_RULES";
 import { DECK_UNITS } from "./DECK_UNITS";
 import type { IBoxRow } from "./IBoxRow";
 import { declareBoxes } from "./declareBoxes";
@@ -22,7 +25,8 @@ export function createDeckArchetype(
   params: AutoMovieArchetypeDeck.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeDeck.Affordance, Dim> {
-  const { location, id, ...fixed } = params;
+  const { location, id, guard = "iso5480", colors, ...fixed } = params;
+  const paint = { ...DECK_COLORS, ...colors };
   const length = { dimension: "length" } as const;
   const beam = { dimension: "beam" } as const;
   const plate = { dimension: "plate" } as const;
@@ -63,7 +67,7 @@ export function createDeckArchetype(
       size: [beam, plate, length],
       on: { part: null },
       by: { y: "max" },
-      color: DECK_PAINT,
+      color: paint.plate,
       surface: "steel",
     },
     ...sides.map(
@@ -72,7 +76,7 @@ export function createDeckArchetype(
         size: [breadth, post, thickness],
         on: { part: null },
         by: { x: edge, y: "min" },
-        color: DECK_RAIL_PAINT,
+        color: paint.guard,
         surface: "steel",
       }),
     ),
@@ -83,12 +87,43 @@ export function createDeckArchetype(
     location,
     id: id ?? "deck",
     name: "deck",
-    draw: {
+    draw: withReference<Dim>({
       family: "deck",
       units: DECK_UNITS,
       seed,
       fixed,
-      bands: DECK_BANDS,
+      choices: {
+        guard: {
+          value: guard,
+          options: {
+            iso5480: { limits: DECK_RULES },
+            specimen: {
+              limits: statedLimits<Dim>(
+                DECK_GUARD,
+                DECK_UNITS,
+                Object.fromEntries(
+                  Object.keys(DECK_GUARD).map((key) => [
+                    key,
+                    `The guardrail has a ${key}.`,
+                  ]),
+                ),
+              ),
+            },
+          },
+        },
+      },
+      constraints: [
+        {
+          terms: { height: 1, toprail: -1, lowest: -1, rail: -1 },
+          minimum: 0,
+          reason: "The lowest rail runs below the toprail.",
+        },
+        {
+          terms: { toprail: 0.5, wall: -1 },
+          minimum: 0,
+          reason: "The toprail's wall lies within its tube.",
+        },
+      ],
       laws: {
         minBeam: { operator: "*", left: 2, right: breadth },
       },
@@ -118,7 +153,7 @@ export function createDeckArchetype(
           source: "Authored deck plate thickness in metres.",
         },
       },
-    },
+    }, DECK_GUARD),
     parts: [
       ...placed.parts,
       ...sides.map(
@@ -126,13 +161,12 @@ export function createDeckArchetype(
           id: `toprail-${side}`,
           shape: {
             type: "tube",
-            segments: 16,
             stations: [
               { y: 0, outer: toprailRadius, inner: bore },
               { y: length, outer: toprailRadius, inner: bore },
             ],
           },
-          color: DECK_RAIL_PAINT,
+          color: paint.guard,
           surface: "steel",
         }),
       ),
@@ -145,7 +179,7 @@ export function createDeckArchetype(
             from: { part: null },
             to: { part: null, offset: { z: length } },
           },
-          color: DECK_RAIL_PAINT,
+          color: paint.guard,
           surface: "steel",
         }),
       ),
@@ -205,7 +239,7 @@ export function createDeckArchetype(
         }),
       ),
     ],
-    sites: [
+    sites: touching([
       ...sides.map(({ side }) => ({
         id: `${side}Rail` as const,
         kind: "bar" as const,
@@ -230,7 +264,7 @@ export function createDeckArchetype(
         width: clear,
         depth: length,
       },
-    ],
+    ]),
     physics: { density: AutoMovieArchetypeDensity.STEEL, material: "steel" },
   };
 }

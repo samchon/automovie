@@ -14,6 +14,8 @@ export interface IDeliveryProperty {
   readonly measure: "distance" | "turn" | "component";
   /** A cubic curve may not fall below zero. Which values a key may have is tested where it is read. */
   readonly positive: boolean;
+  /** Error a sampled channel is written within when the request states no budget, in the unit of the metric. */
+  readonly tolerance: number;
   /** Written properties. Several entries receive one number each of the same key. */
   readonly streams: readonly [string, ...string[]];
 }

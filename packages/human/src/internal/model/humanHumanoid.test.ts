@@ -37,6 +37,12 @@ function path(names: AutoMovieHumanJointName[]): IAutoMovieHumanSharedSkeleton {
   };
 }
 
+test("every joint of a figure states its range and its axes", () => {
+  const { bones } = humanHumanoid(path(["hips", "spine", "chest", "leftUpperArm", "leftLowerArm"]), "figure").skeleton;
+  assert.ok(bones.every(({ parent, constraint }) => (parent === null) === (constraint === null)));
+  assert.ok(bones.every(({ axes }) => axes !== undefined));
+});
+
 test("unmapped centres retain offsets and the toes rotate about the hallux", () => {
   const neck = humanHumanoid(path(["neck", "atlas", "head"]), "neck");
   assert.equal(neck.joints[1]!.carrier, "neck");

@@ -32,6 +32,12 @@ export namespace AutoMovieKinematicsContactReading {
 
     /** Second in the phase at which the contacts are read. Absent, its begin. */
     readonly second?: number;
+
+    /**
+     * Whether it is read which contacts slide and what axles pass on. It costs the places of
+     * both sides over the phase. Absent, it is.
+     */
+    readonly slips?: boolean;
   }
 
   /**
@@ -52,19 +58,30 @@ export namespace AutoMovieKinematicsContactReading {
    * touch. A bearer that turns is followed by cubics within the staging's tolerance: a
    * point of `at` goes to `attitude * point + place`.
    *
-   * Refused as `unsupported` are a load that changes over time and two sides that do not
-   * lie on each other. Refused as `conflict` is a frame that bodies of both sides place. A
-   * frame whose place or whose rates nobody can tell is refused by the service that was
-   * asked for them.
+   * A load that changes is written over the phase. A contact slides where one side passes the
+   * other by more than twice the tolerance of a distance, and holds in all other times. An open
+   * direction alone says nothing of a slip. The slip is that of the movements that are given, so
+   * a body without one yet does not slide, and a caller that finds its movement reads again. A
+   * contact that slides goes with the borne side while that lies on the bearing one as a whole,
+   * and a round side with the point below its middle.
+   *
+   * A round side that turns by a coordinate of its own passes on what the `strength` of that
+   * coordinate gives, with the friction of its bearing and what speeds up its turn. Where a
+   * statement gives the turn and no strength is known, nothing bounds it.
+   *
+   * An answer with errors still gives every contact that can be told. Two sides that do not lie on
+   * each other are a `conflict`, and press at the place of the borne one. So is a frame that
+   * bodies of both sides place, which bears nothing. A frame whose place nobody can tell gives no
+   * contact, and one whose rates have no bound is followed at a fixed fineness, with a warning.
    *
    * Whoever weighs, proves or measures a support asks here, so that all of them press
-   * on the same places. A bearer without a movement is refused as `missing`, and so is
+   * on the same places. A bearer without a movement is told as `missing`, and so is
    * an open direction of a body without one. The cost is a few steps for each relation
    * of the phase, one cut of two outlines, and a few places of a bearer that turns.
    */
   export function read(
     props: IProps,
-  ): IAutoMovieStagingResult<readonly AutoMovieKinematicsMassMovement.IContact[]> {
+  ): IAutoMovieStagingResult<readonly AutoMovieKinematicsMassMovement.IContact[], readonly AutoMovieKinematicsMassMovement.IContact[]> {
     return readMassContacts(props);
   }
 }

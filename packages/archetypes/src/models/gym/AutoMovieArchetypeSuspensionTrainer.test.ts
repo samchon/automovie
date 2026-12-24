@@ -5,7 +5,7 @@ import { describe, test } from "vitest";
 import { GYM_INPUTS } from "../../executable/cases/internal/GYM_INPUTS";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
-import { assertArchetypeRefused } from "../../internal/test/archetypes/assertArchetypeRefused";
+import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeSuspensionTrainer } from "./AutoMovieArchetypeSuspensionTrainer";
@@ -66,7 +66,7 @@ describe("AutoMovieArchetypeSuspensionTrainer", (): void => {
     }
   });
 
-  test("refuses handles that meet, a strap shorter than its yoke and loops on the floor", (): void => {
+  test("reports handles that meet, a strap shorter than its yoke and loops on the floor", (): void => {
     for (const [change, reason] of [
       [{ spread: 0.1 }, /clear of each other/],
       [{ length: 0.15 }, /longer than its yoke/],
@@ -74,6 +74,6 @@ describe("AutoMovieArchetypeSuspensionTrainer", (): void => {
       [{ thickness: 0.04 }, /no thicker than it is broad/],
       [{ cradle: 0.02 }, /A foot goes between/],
     ] as const)
-      assertArchetypeRefused(AutoMovieArchetypeSuspensionTrainer.create({ location, ...trainer, ...change }), reason);
+      assertArchetypeFault(AutoMovieArchetypeSuspensionTrainer.create({ location, ...trainer, ...change }), reason);
   });
 });

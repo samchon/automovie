@@ -3,6 +3,7 @@ import type {
   IAutoMovieModel, IAutoMoviePhysicalShape, IAutoMovieRigidTransform, IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
 import type { IEnvironmentState } from "./IEnvironmentState";
 
@@ -11,6 +12,10 @@ export interface IEnvironmentBuilder {
   readonly rooms: Map<string, IAutoMovieVector3[][]>;
   readonly landings: Map<string, string>;
   readonly footprints: Map<string, IAutoMovieVector3[][]>;
+  /** Tell what is drawn otherwise than declared, and go on. */
+  report(fault: EnvironmentFault): void;
+  /** Leave out what `operation` cannot finish and report why, at `segments` where it names no place. */
+  attempt<Value>(segments: readonly (string | number)[], operation: () => Value): Value | undefined;
   modelSites(model: IEnvironmentInput.IModel): ReadonlyMap<string, IAutoMovieRigidTransform>;
   sites(path: IAutoMovieEnvironmentAnchor["path"], frame: IAutoMovieRigidTransform, model: IEnvironmentInput.IModel): void;
   qualify(path: IAutoMovieEnvironmentAnchor["path"]): string;

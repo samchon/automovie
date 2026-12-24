@@ -1,3 +1,4 @@
+import type { IAutoMovieGeometryError } from "../../errors/IAutoMovieGeometryError";
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMoviePose } from "../../pose/IAutoMoviePose";
 import type { IAutoMovieResolvedBone } from "../../pose/IAutoMovieResolvedBone";
@@ -33,13 +34,22 @@ export interface IAutoMovieHumanSkinInstance {
   snapshot(): IAutoMovieHumanSkinInstanceSnapshot;
 
   /**
-   * Replace the active pose atomically; rejects out-of-range or unknown joints
-   * and preserves the previous accepted state.
+   * Replace the active pose atomically.
+   *
+   * Every pose is drawn. A joint or helper past its limit turns as asked, but a
+   * helper that follows a moving joint stops at its limit. One that this skin
+   * does not have is left out, and of a repeated one the last counts. A root
+   * without a rotation stands upright, and a helper asked for no size keeps its
+   * own. Of a pose for another skeleton the joints that both have are drawn. A
+   * warning names each joint and how far it is past its limit. Only a disposed
+   * instance refuses.
    */
   applyPose(pose: IAutoMoviePose): IAutoMovieHumanSkinInstanceUpdateResult;
 
   /**
-   * Apply a partial update atomically; rolls back completely on refusal.
+   * Apply a partial update atomically. The updated pose is drawn as
+   * {@link applyPose} draws one, and a weight that the skin cannot follow is
+   * not drawn. Each is named by a warning.
    */
   patch(
     patch: IAutoMovieHumanSkinInstancePatch,
@@ -66,6 +76,14 @@ export interface IAutoMovieHumanSkinInstance {
    * buffer; throws for a name the prepared skin has no part of.
    */
   partPositions(name: string): Float64Array;
+
+  /**
+   * What the skin does not meet of its strain under the active pose, for the body
+   * and each part whose positions were read at this `poseRevision`. Each is a
+   * warning. Empty where all is met, and where nothing was read yet, because
+   * reading this places nothing.
+   */
+  missed(): readonly IAutoMovieGeometryError[];
 
   /**
    * Read the resolved world transforms of all skeleton bones for the active

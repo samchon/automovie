@@ -20,6 +20,9 @@ import type { IAutoMovieRenderFilm } from "../../film/IAutoMovieRenderFilm";
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
 import { readSceneDeliveryCrop } from "../camera-inspection/readSceneDeliveryCrop";
 import { prepareFilmCloth } from "../cloth-detail/prepareFilmCloth";
+import type { IDrawFault } from "../draw-faults/IDrawFault";
+import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
+import { setDrawFault } from "../draw-faults/setDrawFault";
 import { bindDrawSceneSoftProps } from "../draw-session/bindDrawSceneSoftProps";
 import { stockDrawInspectors } from "../draw-session/stockDrawInspectors";
 import type { IFilmProductionCollisionCache } from "../production-admission/IFilmProductionCollisionCache";
@@ -31,10 +34,15 @@ import { prepareDiagnosticFrame } from "../production-admission/prepareDiagnosti
 import { prepareMarkFilmProduction } from "../production-admission/prepareMarkFilmProduction";
 import { projectInspectionRefusal } from "../production-admission/projectInspectionRefusal";
 import { projectMotionDiagnostics } from "../production-admission/projectMotionDiagnostics";
+import type { IShotEffectPlacement } from "../shot-effects/IShotEffectPlacement";
+import type { IClothFrames } from "../soft-surface/IClothFrames";
 import { bindFilmShotEffects } from "./bindFilmShotEffects";
+import type { IFilmBodies } from "./IFilmBodies";
 import { clampProductionSeconds } from "./clampProductionSeconds";
 import { describeFilmEvent } from "./describeFilmEvent";
 import { lowerFilmEventSound } from "./lowerFilmEventSound";
+import { playedCue } from "./playedCue";
+import { prepareFilmBodies } from "./prepareFilmBodies";
 import { readFilmRaster } from "./readFilmRaster";
 import { refuseFilmMount } from "./refuseFilmMount";
 
@@ -44,7 +52,8 @@ import { refuseFilmMount } from "./refuseFilmMount";
  * subject. Each mount owns a fresh scene. Placement and film readers share
  * the film's closed time interval, and shot placement keeps the original
  * shot-local second. Declared shot effects and water are drawn after every
- * placement, and declared event sound is lowered onto the film's frames. When
+ * placement, the bodies of a staged play are written onto their models, and
+ * declared event sound is lowered onto the film's frames. When
  * supplied, `readVerdicts` reads a mounted human performance once across
  * capture and delivery samples.
  */
@@ -76,45 +85,36 @@ export function selectFilmSubject<VerdictSource>(
         refuseFilmMount(production, error, "Played cue projection and film disposal both failed");
       }
       const eventSound = production.eventSound;
-      if (eventSound !== undefined && (eventSound !== true || reader === undefined))
-        refuseFilmMount(
-          production,
-          new Error("Event sound requires a retained playback production and eventSound: true."),
-          "Invalid event sound and film disposal both failed",
-        );
+      // The film is drawn without what these lack, and its scene says so.
+      if (eventSound !== undefined && reader === undefined)
+        setDrawFault(production.scene, {
+          code: "event-sound-missing",
+          message: "The film has no sound of its events, because it supplies no playback, which says when they happen.",
+        });
       const { garments } = production;
       if (garments !== undefined && reader === undefined)
-        refuseFilmMount(
-          production,
-          new Error("Garment levels require a retained playback production, which supplies the camera of every frame."),
-          "Garment admission and film disposal both failed",
-        );
+        setDrawFault(production.scene, {
+          code: "garment-undrawn",
+          message: "The garments of the film are not drawn, because it supplies no playback, whose camera chooses their levels.",
+        });
       let playedCues: IAutoMoviePlaybackEvent[] | undefined;
       let events: readonly IAutoMovieRenderDrawScene.IEvent[] | undefined =
         production.events;
       let playbackDiagnostics: Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage"> | undefined;
       let timeline: ReturnType<typeof productionTimeline> | undefined;
+      let bodies: IFilmBodies | undefined;
       if (reader !== undefined) {
         const compiler: AutoMovieCompiler = new AutoMovieCompiler();
         try {
           timeline = productionTimeline(reader.layout);
+          bodies = prepareFilmBodies(reader, playback?.bodies);
           const cues: ReturnType<typeof compiler.film.events> = readEvents(compiler.film, reader);
           if (cues.success) {
             events = [...(events ?? []), ...cues.value.map(describeFilmEvent)];
             playedCues = [];
             for (const event of cues.value) {
-              if (!event.interaction) continue;
-              const entry = reader.entryIndex(event.entryId);
-              if (entry === undefined) throw new Error("Unknown event occurrence " + event.entryId);
-              const { velocity, normal, impulse, exit, filmSecond: _second, occurrence: _occurrence, force: _force, ...source } = event.interaction;
-              playedCues.push({
-                ...source, entry, shot: event.shotId, shotTime: event.shotSecond,
-                time: event.shotSecond, globalTime: event.productionSecond,
-                ...(velocity ? { velocity } : {}),
-                ...(normal ? { normal } : {}),
-                ...(impulse ? { impulse } : {}),
-                ...(exit ? { exit } : {}),
-              });
+              const cue: IAutoMoviePlaybackEvent | null = playedCue(event, reader);
+              if (cue !== null) playedCues.push(cue);
             }
           }
           if (!cues.success)
@@ -132,11 +132,10 @@ export function selectFilmSubject<VerdictSource>(
       const readPerformance: (() => VerdictSource) | undefined =
         production.humanPerformance?.bind(production);
       if (readPerformance !== undefined && readVerdicts === undefined)
-        refuseFilmMount(
-          production,
-          new Error(`Film ${name} supplies humanPerformance. Pass AutoMovieMotionHumanVerdictInspection.read to AutoMovieRenderFilm.subject or subjects.`),
-          "Missing verdict reader and film disposal both failed",
-        );
+        setDrawFault(production.scene, {
+          code: "performance-unread",
+          message: `The performance of the film "${name}" is drawn and not judged. Pass a reader of its verdicts, such as AutoMovieMotionHumanVerdictInspection.read, to AutoMovieRenderFilm.subject or subjects.`,
+        });
       // Retain one source per mount, even if a host reads both review packets.
       let mountedPerformance: { source: VerdictSource } | undefined;
       function source(read: () => VerdictSource): VerdictSource {
@@ -228,9 +227,14 @@ export function selectFilmSubject<VerdictSource>(
             custody: observed.custody,
           }),
           ...(playbackDiagnostics === undefined ? {} : { playbackDiagnostics }),
+          ...(bodies === undefined ? {} : { bodyDiagnostics: bodies.diagnostics, bodyAllowances: bodies.allowances }),
           sample,
         });
       };
+      function place(seconds: number): void {
+        production.seek(clamp(seconds));
+        bodies?.place(clamp(seconds));
+      }
       const subject: IAutoMovieRenderDrawScene = {
         scene: production.scene,
         camera: production.camera,
@@ -325,9 +329,9 @@ export function selectFilmSubject<VerdictSource>(
         prepareMarks,
         seek: async (seconds: number): Promise<void> => {
           await production.ready?.(clamp(seconds));
-          production.seek(clamp(seconds));
+          place(seconds);
         },
-        place: (seconds: number): void => production.seek(clamp(seconds)),
+        place,
         ...(seekShot === undefined
           ? {}
           : {
@@ -338,6 +342,7 @@ export function selectFilmSubject<VerdictSource>(
               ): Promise<void> => {
                 await production.ready?.(clamp(seconds));
                 seekShot(shot, time, clamp(seconds));
+                bodies?.place(clamp(seconds), { shot, time });
               },
             }),
         dispose: (): void => production.dispose(),
@@ -353,6 +358,15 @@ export function selectFilmSubject<VerdictSource>(
               crop: readSceneDeliveryCrop(production.camera),
               height: subject.height,
             });
+      let clothFaults: readonly IDrawFault[] = [];
+      function readCloth(seconds: number, placed: IShotEffectPlacement | undefined): readonly IAutoMovieRenderSoftPropFrame[] {
+        if (cloth === undefined) return [];
+        const { frames, faults }: IClothFrames = cloth(seconds, placed);
+        for (const { code } of clothFaults) clearDrawFaults(production.scene, code);
+        for (const fault of faults) setDrawFault(production.scene, fault);
+        clothFaults = faults;
+        return frames;
+      }
       const soft: IAutoMovieRenderDrawScene =
         softPropsAt === undefined && cloth === undefined
           ? subject
@@ -360,7 +374,7 @@ export function selectFilmSubject<VerdictSource>(
               subject,
               (seconds, placed): readonly IAutoMovieRenderSoftPropFrame[] => [
                 ...(softPropsAt?.(clamp(seconds)) ?? []),
-                ...(cloth?.(clamp(seconds), placed) ?? []),
+                ...readCloth(clamp(seconds), placed),
               ],
             );
       const mounted: IAutoMovieRenderDrawScene =

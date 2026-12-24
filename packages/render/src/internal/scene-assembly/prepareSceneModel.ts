@@ -24,6 +24,8 @@ import type { IAutoMovieRenderMotionPlayer } from "../../scene/mesh/IAutoMovieRe
 import type { IAutoMovieRenderPreparedModel } from "../../scene/mesh/IAutoMovieRenderPreparedModel";
 import type { IAutoMovieRenderSkinWorkers } from "../../scene/mesh/IAutoMovieRenderSkinWorkers";
 import type { IAutoMovieRenderMorphUploadStats } from "../../scene/skeletal/IAutoMovieRenderMorphUploadStats";
+import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
+import { setDrawFault } from "../draw-faults/setDrawFault";
 import type { IRebindableApplyPose } from "../skeletal-pose/IRebindableApplyPose";
 import { bindStagedBody } from "../skeletal-pose/bindStagedBody";
 import { prepareRebindableApplyPose } from "../skeletal-pose/prepareRebindableApplyPose";
@@ -137,7 +139,10 @@ export function prepareSceneModel(
         ...template.parts.flatMap((part): THREE.Object3D[] =>
           part.geometry === null
             ? []
-            : (part.partSkin?.joints ?? []).map((id) => parts.get(id)!),
+            : (part.partSkin?.joints ?? []).flatMap((id): THREE.Object3D[] => {
+                const joint: THREE.Object3D | undefined = parts.get(id);
+                return joint === undefined ? [] : [joint];
+              }),
         ),
       ]);
 
@@ -274,14 +279,17 @@ export function prepareSceneModel(
             if (instanceDisposed)
               throw new Error("IAutoMovieRenderModelInstance has been disposed");
             if (shapeRevision !== bound)
-              throw new Error(
-                `the shape of model "${model.id}" has changed since its body was bound. Bind the rig of the new shape`,
-              );
+              setDrawFault(group, {
+                code: "rig-stale",
+                message: `The body of model "${model.id}" is drawn by the rig of an earlier shape. Bind the rig of the shape that is drawn.`,
+              });
           }
+          clearDrawFaults(group, "rig-stale");
           rest(skeleton);
-          const { bare, silent, write, prepare }: IAutoMovieRenderBodyBinding =
-            bindStagedBody(built, body);
+          const { object, bare, silent, write, prepare }: IAutoMovieRenderBodyBinding =
+            bindStagedBody(built, body, (resource): void => void owned.push(resource));
           return {
+            object,
             bare,
             silent,
             write: (sample): void => {
@@ -291,6 +299,7 @@ export function prepareSceneModel(
             prepare: (motion, workers): IAutoMovieRenderBodyPlayer => {
               admit();
               const player: IAutoMovieRenderBodyPlayer = prepare(motion, workers);
+              const solved: number = shapeRevision;
               preparing.add(player.stop);
               return {
                 ...player,
@@ -299,7 +308,9 @@ export function prepareSceneModel(
                 }),
                 write: (sample, second, side): void => {
                   admit();
-                  player.write(sample, second, side);
+                  // Keys of another shape are not laid on this one.
+                  if (shapeRevision !== solved) write(sample);
+                  else player.write(sample, second, side);
                 },
               };
             },
@@ -315,6 +326,7 @@ export function prepareSceneModel(
             throw new Error("IAutoMovieRenderModelInstance has been disposed");
           const mounted: IAutoMovieRenderLeavesObject = mountModelLeaves({
             model: model.id,
+            object: group,
             stems: model.stems ?? {},
             parts,
             wind,

@@ -17,32 +17,71 @@ import { sameRecord } from "./sameRecord";
  * the next one is read. A span ends where the connections of the surface change, since
  * morph targets move the vertices of one mesh and cannot change what connects them.
  *
+ * A second without a sample is told and left out, so the surface moves straight between
+ * its neighbours. When none of the seconds has one, the nearest recorded sample stands
+ * for the first. No span is left when the record holds no sample at all.
+ *
  * @param seconds Seconds of the clip with the seconds at which the producer holds them.
+ * @param charge Whether the budget still holds the given bytes.
+ * @returns The spans in order, or null when the budget is spent.
  */
 export function captureSurface(
   surface: AutoMovieExport.ISurface,
   seconds: ReadonlyMap<number, number>,
-  charge: (bytes: number) => IAutoMovieExportError | null,
+  charge: (bytes: number) => boolean,
   lost: IAutoMovieExportOutcome[],
-): ISurfaceMoment[][] | IAutoMovieExportError {
+  tell: (error: IAutoMovieExportError) => void,
+): ISurfaceMoment[][] | null {
   const spans: ISurfaceMoment[][] = [];
+  const missing: [number, number][] = [];
+  let deformed: boolean = false;
   for (const [time, second] of seconds) {
     const sample: AutoMovieExport.ISurfaceSample | null = surface.sample(second);
-    if (!sample)
-      return refuse(
-        "The recorded surface at second " + second + ".",
-        "The sample is missing or belongs to another surface.",
-        "Record the required interval again.",
-      );
+    if (!sample) missing.push([time, second]);
+    else if (!own(time, sample)) return null;
+  }
+  const gap: [number, number] | undefined = missing[0];
+  if (gap !== undefined) {
+    const [time, wanted]: [number, number] = gap;
+    let stand: number | null = null;
+    if (spans.length === 0) {
+      const { interval, times }: AutoMovieExport.ISurface = surface;
+      const others: number[] = [...times, interval.start, interval.end]
+        .filter((second: number): boolean => !missing.some(([, asked]): boolean => asked === second))
+        .sort((a: number, b: number): number => Math.abs(a - wanted) - Math.abs(b - wanted));
+      for (const second of others) {
+        const sample: AutoMovieExport.ISurfaceSample | null = surface.sample(second);
+        if (!sample) continue;
+        if (!own(time, sample)) return null;
+        stand = second;
+        break;
+      }
+    }
+    fault(
+      `The recorded surface at second ${wanted}.`,
+      `The sample is missing or belongs to another surface at ${missing.length} of ${seconds.size} seconds. ${
+        spans.length === 0
+          ? "The delivery goes without this surface."
+          : stand === null
+            ? "The surface moves straight between the samples beside them."
+            : `The sample of second ${stand} is written.`
+      }`,
+      "Record the required interval again.",
+    );
+  }
+  if (deformed)
+    fault(
+      "A resolved world-space draw surface.",
+      "The samples still carry a skin, morph targets or a contact field. They are written undeformed.",
+      "Evaluate the surface before capturing it.",
+    );
+  return spans;
+
+  /** False when the budget is spent. */
+  function own(time: number, sample: AutoMovieExport.ISurfaceSample): boolean {
     const { mesh } = sample;
-    if (mesh.skin || mesh.partSkin || mesh.targets?.length || mesh.contact)
-      return refuse(
-        "A resolved world-space draw surface.",
-        "The sample still requires deformation.",
-        "Evaluate the surface before capturing it.",
-      );
-    const over: IAutoMovieExportError | null = charge(countMeshStreamBytes(mesh));
-    if (over) return over;
+    if (mesh.skin || mesh.partSkin || mesh.targets?.length || mesh.contact) deformed = true;
+    if (!charge(countMeshStreamBytes(mesh))) return false;
     // A producer can reuse its arrays on the next read.
     const moment: ISurfaceMoment = { time, mesh: copyMeshStreams(mesh) };
     const span: ISurfaceMoment[] | undefined = spans.at(-1);
@@ -52,15 +91,11 @@ export function captureSurface(
       if (!lost.some((entry: IAutoMovieExportOutcome): boolean =>
         entry.feature === outcome.feature && sameRecord(entry.source, outcome.source)))
         lost.push(outcome);
+    return true;
   }
-  return spans;
 
-  function refuse(
-    expected: string,
-    reason: string,
-    recovery: string,
-  ): IAutoMovieExportError {
-    return exportError("binding", "surfaces", surface.id, expected, reason, recovery);
+  function fault(expected: string, reason: string, recovery: string): void {
+    tell(exportError("binding", "surfaces", surface.id, expected, reason, recovery));
   }
 }
 

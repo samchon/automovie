@@ -2,6 +2,8 @@ import * as THREE from "three";
 
 import type { IAutoMovieRenderMaterialShaderPatch } from "../../scene/material/IAutoMovieRenderMaterialShaderPatch";
 import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/material/IAutoMovieRenderMaterialShaderSource";
+import { readDrawFaults } from "../draw-faults/readDrawFaults";
+import { setDrawFault } from "../draw-faults/setDrawFault";
 import { addReadableVertexPatch } from "../material-textures/addReadableVertexPatch";
 import { readMaterialShaderPatches } from "../material-textures/readMaterialShaderPatches";
 import { isMeshLambertMaterial } from "../three-kinds/isMeshLambertMaterial";
@@ -32,8 +34,9 @@ import { editShader } from "../shader-program/editShader";
  * Lit materials are three's standard, physical, Lambert, Phong and toon
  * materials, whose fragment programs carry the `aomap_fragment` chunk and
  * indirect light. A material is patched once; a material whose compile hook was
- * set outside `AutoMovieRenderMaterial.addShaderPatch` is refused with an error naming it,
- * because the shared seam would replace that hook.
+ * set outside `AutoMovieRenderMaterial.addShaderPatch` is drawn without this light and
+ * says so by the fault `indirect-unpatched`, because the shared seam would replace
+ * that hook.
  *
  * @returns Whether the material is lit and now carries the patch.
  */
@@ -63,9 +66,14 @@ export function applyFilmIndirectPatch(
     material.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile &&
     patches.length === 0
   )
-    throw new Error(
-      `Film shading cannot patch material "${material.name}": its compile hook was set outside AutoMovieRenderMaterial.addShaderPatch`,
-    );
+  {
+    // This runs for every frame.
+    if (!readDrawFaults(material).some(({ code }): boolean => code === "indirect-unpatched")) setDrawFault(material, {
+      code: "indirect-unpatched",
+      message: `The material "${material.name}" is drawn without the bounced light and the occlusion of the film, because its compile hook was set outside AutoMovieRenderMaterial.addShaderPatch.`,
+    });
+    return false;
+  }
   addReadableVertexPatch(material, {
     key: "automovie-film-indirect",
     uniforms,

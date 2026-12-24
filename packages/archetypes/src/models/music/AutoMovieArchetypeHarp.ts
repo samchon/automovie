@@ -13,7 +13,7 @@ import { createHarpArchetype } from "../../internal/harp/createHarpArchetype";
 export namespace AutoMovieArchetypeHarp {
   /**
    * Declare a small floor harp: a hollow sound box leaning back toward the
-   * player, a pillar in front, a neck between them and strings from the
+   * player, a pillar in front, a curved neck between them and strings from the
    * soundboard to pins in the neck, twenty-two on the white keys from C3 to C6
    * where the author states none.
    *
@@ -41,9 +41,11 @@ export namespace AutoMovieArchetypeHarp {
    *
    * - `string48` to `string84`: the strings by the MIDI number of their open
    *   pitch, white keys only; those of the build where the author states one.
+   * - `pin48` to `pin84`: the tuning pins, each turned about its own axis by a
+   *   key on its end. A string's pull does not follow its pin.
    * - `shoulder`: the box's upper end, which leans on the player.
    */
-  export type Affordance = `string${number}` | "shoulder";
+  export type Affordance = `string${number}` | `pin${number}` | "shoulder";
 
   /**
    * The measurements, metres except where stated:
@@ -93,6 +95,12 @@ export namespace AutoMovieArchetypeHarp {
     /** Shares of the neck from the pillar between which the strings hang. */
     row: Readonly<Record<"from" | "to", number>>;
 
+    /**
+     * Where the neck's middle leaves the straight line from the pillar's top to the
+     * sound box's, in order from the pillar. Empty, the neck is straight.
+     */
+    neck: readonly INeckPoint[];
+
     /** Thickness of the sound box's boards, of `boxThickness`. */
     board: number;
 
@@ -101,6 +109,20 @@ export namespace AutoMovieArchetypeHarp {
 
     /** The tuning pins through the neck. */
     pins: IPins;
+  }
+
+  /** One bend of the neck. */
+  export interface INeckPoint {
+    /**
+     * Share of the way from the pillar to the sound box.
+     *
+     * @exclusiveMinimum 0
+     * @exclusiveMaximum 1
+     */
+    at: number;
+
+    /** Over the straight line, of `depth`; negative below it. */
+    rise: number;
   }
 
   /** The tuning pins, in widths of the neck. */

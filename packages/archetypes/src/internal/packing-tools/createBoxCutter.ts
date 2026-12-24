@@ -6,7 +6,8 @@ import { openLaws } from "../authored-measures/openLaws";
 import { scaled } from "../authored-measures/scaled";
 import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
-import { PACKING_TOOLS_BANDS } from "./PACKING_TOOLS_BANDS";
+import { touching } from "../contact-surfaces/touching";
+import { BOX_CUTTER_BUILD } from "./BOX_CUTTER_BUILD";
 import { PACKING_TOOLS_OPTIONS } from "./PACKING_TOOLS_OPTIONS";
 import { PACKING_TOOLS_UNITS } from "./PACKING_TOOLS_UNITS";
 
@@ -14,10 +15,6 @@ type Dimension = AutoMovieArchetypePackingTools.Dimension;
 type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Corner = Readonly<{ x: Value; y: Value }>;
 
-
-
-/** The authored relative density of the steel blade to the plastic body. */
-const STEEL_DENSITY: number = 7;
 
 /**
  * A snap-off box cutter lying along `+Z` with its slider on top.
@@ -35,7 +32,9 @@ export function createBoxCutter(
   AutoMovieArchetypePackingTools.Affordance,
   Dimension
 > {
-  const { kind: _kind, location, id, ...fixed } = params;
+  const { kind: _kind, location, id, build, ...fixed } = params;
+  const form = { ...BOX_CUTTER_BUILD, ...build };
+  const { hollow, paint } = form;
   const bodyLength = { dimension: "bodyLength" } as const;
   const bodyWidth = { dimension: "bodyWidth" } as const;
   const bodyThickness = { dimension: "bodyThickness" } as const;
@@ -92,7 +91,6 @@ export function createBoxCutter(
       units: PACKING_TOOLS_UNITS,
       seed,
       fixed,
-      bands: PACKING_TOOLS_BANDS.boxCutter,
       choices: {
         kind: {
           value: "boxCutter",
@@ -119,7 +117,7 @@ export function createBoxCutter(
       // Every row divides a length or a section of the one cutter.
       constraints: [
         {
-          terms: { channelHeight: 1, bladeThickness: -1.2 },
+          terms: { channelHeight: 1, bladeThickness: -1 },
           minimum: 0,
           reason: "The blade lies free in its channel.",
         },
@@ -173,7 +171,7 @@ export function createBoxCutter(
           outer: [...side, ...[...side].reverse().map(left)],
           depth: bodyLength,
         },
-        color: "#e0662a",
+        color: paint.body,
       },
       {
         id: "blade",
@@ -185,24 +183,24 @@ export function createBoxCutter(
             { x: halfBlade, y: bladeLength },
             {
               x: scaled(-1, halfBlade),
-              y: difference(bladeLength, scaled(0.6, bladeWidth)),
+              y: difference(bladeLength, scaled(form.slant, bladeWidth)),
             },
           ],
           depth: bladeThickness,
         },
-        color: "#c8ccd2",
-        density: STEEL_DENSITY,
+        color: paint.blade,
+        density: form.density,
         surface: "steel",
       },
       {
         id: "stem",
         shape: {
           type: "box",
-          width: scaled(0.75, slitWidth),
+          width: scaled(form.stemWide, slitWidth),
           height: difference(bodyThickness, bladeTop),
-          depth: scaled(0.6, sliderLength),
+          depth: scaled(form.stemLong, sliderLength),
         },
-        color: "#24272b",
+        color: paint.slider,
       },
       {
         id: "slider",
@@ -211,14 +209,14 @@ export function createBoxCutter(
           outer: [
             { x: scaled(-0.5, sliderLength), y: 0 },
             { x: scaled(0.5, sliderLength), y: 0 },
-            { x: scaled(0.42, sliderLength), y: sliderRise },
-            { x: scaled(0.18, sliderLength), y: scaled(0.7, sliderRise) },
-            { x: scaled(-0.18, sliderLength), y: scaled(0.7, sliderRise) },
-            { x: scaled(-0.42, sliderLength), y: sliderRise },
+            { x: scaled(form.ridge / 2, sliderLength), y: sliderRise },
+            { x: scaled(hollow.long / 2, sliderLength), y: scaled(hollow.up, sliderRise) },
+            { x: scaled(-hollow.long / 2, sliderLength), y: scaled(hollow.up, sliderRise) },
+            { x: scaled(-form.ridge / 2, sliderLength), y: sliderRise },
           ],
           depth: sliderWidth,
         },
-        color: "#24272b",
+        color: paint.slider,
       },
     ],
     connections: [
@@ -254,7 +252,7 @@ export function createBoxCutter(
         at: {
           part: null,
           offset: {
-            y: sum(bodyThickness, scaled(0.7, sliderRise)),
+            y: sum(bodyThickness, scaled(hollow.up, sliderRise)),
             z: sliderCenter,
           },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
@@ -263,13 +261,13 @@ export function createBoxCutter(
         carries: ["blade", "stem", "slider"],
       },
     ],
-    sites: [
+    sites: touching([
       // The thumb lies in the hollow between the slider's two ridges.
       {
         id: "bladeSliderPad",
         kind: "surface",
-        at: { part: "slider", offset: { y: scaled(0.7, sliderRise) } },
-        width: scaled(0.36, sliderLength),
+        at: { part: "slider", offset: { y: scaled(hollow.up, sliderRise) } },
+        width: scaled(hollow.long, sliderLength),
         depth: sliderWidth,
       },
       {
@@ -298,7 +296,7 @@ export function createBoxCutter(
           facing: { out: { x: 0, y: 0, z: 1 } },
         },
       },
-    ],
+    ]),
     stands: true,
     physics: { mass, material: "plastic", rests: "plastic" },
   };

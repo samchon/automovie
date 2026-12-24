@@ -9,6 +9,8 @@ import { IRONING_SET_REFERENCE } from "../../../internal/ironing-set/IRONING_SET
 import { IRONING_SET_UNITS } from "../../../internal/ironing-set/IRONING_SET_UNITS";
 import { createClothesIron } from "../../../internal/ironing-set/createClothesIron";
 import { createIroningBoard } from "../../../internal/ironing-set/createIroningBoard";
+import { CLOTHES_IRON_BUILD } from "../../../internal/ironing-set/CLOTHES_IRON_BUILD";
+import { IRONING_BOARD_BUILD } from "../../../internal/ironing-set/IRONING_BOARD_BUILD";
 
 /** Declares a hand iron and a standing ironing board. */
 export namespace AutoMovieArchetypeIroningSet {
@@ -169,6 +171,9 @@ export namespace AutoMovieArchetypeIroningSet {
 
   /** The iron's parameters. */
   export interface IIronParams extends IShared, Record<IronDimension, number> {
+    /** How it is made, over {@link IRON_BUILD}. */
+    build?: Partial<IIronBuild>;
+
     /** Selects the iron. */
     kind: "clothesIron";
     /** The heel plate's width; 0.72 of `soleWidth` when left out. */
@@ -185,6 +190,9 @@ export namespace AutoMovieArchetypeIroningSet {
 
   /** The board's parameters. */
   export interface IBoardParams extends IShared, Record<BoardDimension, number> {
+    /** How it is made, over {@link BOARD_BUILD}. */
+    build?: Partial<IBoardBuild>;
+
     /** Selects the board. */
     kind: "ironingBoard";
     /** The narrow end's width; 0.4 of `boardWidth` when left out. */
@@ -203,4 +211,145 @@ export namespace AutoMovieArchetypeIroningSet {
 
   /** Either kind's parameters. */
   export type IParams = IIronParams | IBoardParams;
+
+  /** How an iron is made. A share is of the size that its text names. */
+  export interface IIronBuild {
+    /** Points of the sole's edge from its square heel to its pointed nose. */
+    plan: readonly IIronPoint[];
+
+    /** How far the body reaches behind the middle, of the sole's length. */
+    back: number;
+
+    /** The body where it stands on the sole. */
+    foot: IIronLevel;
+
+    /** The body between its foot and its top. */
+    waist: IIronWaist;
+
+    /** The body where the controls stand on it. */
+    top: IIronLevel;
+
+    /** The plate the iron stands on. */
+    heel: IIronHeel;
+
+    /** The bar of the handle from the heel plate to the body. */
+    bar: IIronBar;
+
+    /** How far the steam button stands over the bar, of its travel. */
+    button: number;
+
+    /** Height of the dial, of its diameter. */
+    dial: number;
+
+    /** The mark on the dial, of its diameter. */
+    mark: IIronMark;
+
+    /** The colours. */
+    paint: IIronPaint;
+  }
+
+  /** A point of the sole's edge on one side. */
+  export interface IIronPoint {
+    /** Its distance from the middle line, of half the sole's width. */
+    readonly across: number;
+
+    /** Its distance from the heel, of the sole's length. */
+    readonly along: number;
+  }
+
+  /** A level of the body, which has the sole's outline. */
+  export interface IIronLevel {
+    /** Its width, of the sole's. */
+    wide: number;
+
+    /** Its length, of the sole's. */
+    long: number;
+  }
+
+  /** The body between its foot and its top. */
+  export interface IIronWaist {
+    /** Its height, of the body's. */
+    up: number;
+
+    /** Its width, of the sole's. */
+    wide: number;
+
+    /** Its length, of the sole's. */
+    long: number;
+  }
+
+  /** The plate the iron stands on. */
+  export interface IIronHeel {
+    /** Height of its round top, of its own. */
+    crown: number;
+
+    /** Its thickness, of the sole's length. */
+    deep: number;
+  }
+
+  /** The bar of the handle from the heel plate to the body. */
+  export interface IIronBar {
+    /** Where its level part ends, ahead of the middle, of the sole's length. */
+    front: number;
+
+    /** Where it comes down to the body, ahead of the middle, of the sole's length. */
+    foot: number;
+
+    /** Where it turns down to its foot, of the handle's height. */
+    bend: number;
+  }
+
+  /** The mark on the dial, of its diameter. */
+  export interface IIronMark {
+    /** Its width. */
+    wide: number;
+
+    /** Its height. */
+    high: number;
+
+    /** Its length outward from the dial's middle. */
+    long: number;
+  }
+
+  /** The colours. */
+  export interface IIronPaint {
+    /** Of the body and the heel plate. */
+    shell: string;
+
+    /** Of the soleplate. */
+    sole: string;
+
+    /** Of the handle. */
+    grip: string;
+
+    /** Of the steam button. */
+    button: string;
+
+    /** Of the dial. */
+    dial: string;
+
+    /** Of the mark on the dial. */
+    mark: string;
+  }
+
+  /** The making of an iron whose author states none. All of it is authored: none was measured. */
+  export const IRON_BUILD: Readonly<IIronBuild> = CLOTHES_IRON_BUILD;
+
+  /** How an ironing board is made. A share is of the size that its text names. */
+  export interface IBoardBuild {
+    /** Thickness of the iron's rest, of the board's. */
+    rest: number;
+
+    /** Colour of the frames and of the iron's rest. */
+    frame: string;
+
+    /** Colour of the board's cover. */
+    cloth: string;
+
+    /** Colour of the feet. */
+    foot: string;
+  }
+
+  /** The making of an ironing board whose author states none. All of it is authored: none was measured. */
+  export const BOARD_BUILD: Readonly<IBoardBuild> = IRONING_BOARD_BUILD;
 }

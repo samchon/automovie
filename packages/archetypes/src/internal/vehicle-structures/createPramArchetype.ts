@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypePram } from "../../models/vehicles/land/AutoMovieArchetypePram";
+import { FREE_AXLE } from "../authored-measures/FREE_AXLE";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -11,6 +12,7 @@ import { scaled } from "../authored-measures/scaled";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { sum } from "../authored-measures/sum";
 import { withReference } from "../authored-measures/withReference";
+import { touching } from "../contact-surfaces/touching";
 import { AXLE } from "./AXLE";
 import type { IBarRow } from "./IBarRow";
 import { PRAM_BANDS } from "./PRAM_BANDS";
@@ -121,7 +123,9 @@ export function createPramArchetype(
       return {
         id: `${end}${side}` as const,
         at,
+        radius,
         rides: end === "front" && free ? swivel : null,
+        braked: end === "back" && brake !== undefined,
         wheel: declareSpokedWheel<Dim>({
           id: `${end}${side}Wheel`,
           at,
@@ -328,11 +332,13 @@ export function createPramArchetype(
       ...hood.connections,
     ],
     joints: [
-      ...wheels.map(({ id, at, rides, wheel }) => ({
+      ...wheels.map(({ id, at, radius, rides, braked, wheel }) => ({
         id: `${id}Spin` as const,
         kind: "knob" as const,
         at,
         travel: 360,
+        rollingRadius: radius,
+        ...(braked ? {} : { strength: FREE_AXLE }),
         carries: wheel.moving,
         rides,
       })),
@@ -374,7 +380,7 @@ export function createPramArchetype(
             },
           ]),
     ],
-    sites: [
+    sites: touching([
       ...(brake === undefined
         ? []
         : [
@@ -415,7 +421,7 @@ export function createPramArchetype(
         width: difference(across, scaled(2, wall)),
         depth: difference(bed, scaled(2, wall)),
       },
-    ],
+    ]),
     relations: free
       ? [
           {

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { closestTriangleDistanceSquaredOracle } from "../../test/engine/closestTriangleDistanceSquaredOracle";
 import { buildPhysicalHullFaces } from "./buildPhysicalHullFaces";
 import { prepareSolveHullSegment } from "./prepareSolveHullSegment";
 
@@ -17,6 +18,17 @@ function fibonacciSphere(count: number, radius: number, shiftX: number): IAutoMo
       z: radius * Math.sin(theta) * r,
     };
   });
+}
+
+/** The hull's distance from a place outside it, over every triangle of three of its vertices. */
+function distance(vertices: readonly IAutoMovieVector3[], { x, y, z }: IAutoMovieVector3): number {
+  const corners: number[][] = vertices.map((v): number[] => [v.x, v.y, v.z]);
+  let least: number = Infinity;
+  for (let i: number = 0; i < corners.length; ++i)
+    for (let j: number = i + 1; j < corners.length; ++j)
+      for (let k: number = j + 1; k < corners.length; ++k)
+        least = Math.min(least, closestTriangleDistanceSquaredOracle([x, y, z], corners[i]!, corners[j]!, corners[k]!));
+  return Math.sqrt(least);
 }
 
 describe("prepareSolveHullSegment", () => {
@@ -65,9 +77,8 @@ describe("prepareSolveHullSegment", () => {
       })),
     };
     const solveTracked = prepareSolveHullSegment(trackedCube);
-    const solveSphere = prepareSolveHullSegment(
-      buildPhysicalHullFaces(fibonacciSphere(40, 1, 10)),
-    );
+    const sphere = buildPhysicalHullFaces(fibonacciSphere(40, 1, 10));
+    const solveSphere = prepareSolveHullSegment(sphere);
 
     // Lazy vertex packing: zero reads before first query.
     assert.equal(vertexReads, 0);
@@ -86,18 +97,14 @@ describe("prepareSolveHullSegment", () => {
       { x: 12, y: -1, z: 0 },
       { x: 12, y: 1, z: 0 },
     );
-    assert.ok(sphereBase > 0.3 && sphereBase < 0.7, `sphereBase=${sphereBase}`);
-    // Degenerate zero-length segments (inside and outside).
-    const insidePoint: number = solveTracked(
-      { x: 0.5, y: 0.5, z: 0.5 },
-      { x: 0.5, y: 0.5, z: 0.5 },
-    );
-    assert.ok(insidePoint >= 0 && insidePoint <= 1);
-    const outsidePoint: number = solveTracked(
-      { x: 5, y: 5, z: 5 },
-      { x: 5, y: 5, z: 5 },
-    );
-    assert.ok(outsidePoint >= 0 && outsidePoint <= 1);
+    // No place of the segment lies nearer to the hull than the one that is found.
+    const along = (t: number): number => distance(sphere.vertices, { x: 12, y: 2 * t - 1, z: 0 });
+    const found: number = along(sphereBase);
+    for (let i: number = 0; i <= 20; ++i)
+      assert.ok(along(i / 20) >= found - sphere.tolerance - 1e-12, `nearer at ${i / 20} than at ${sphereBase}`);
+    // Every parameter names the one place of a segment without length, inside and outside.
+    solveTracked({ x: 0.5, y: 0.5, z: 0.5 }, { x: 0.5, y: 0.5, z: 0.5 });
+    solveTracked({ x: 5, y: 5, z: 5 }, { x: 5, y: 5, z: 5 });
 
     // Extreme and NaN calls must not corrupt SHARED_WORK for later solves.
     solveSphere({ x: 1e6, y: -1e6, z: 1e6 }, { x: -1e6, y: 1e6, z: -1e6 });

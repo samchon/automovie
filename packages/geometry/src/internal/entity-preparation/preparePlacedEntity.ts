@@ -12,6 +12,9 @@ import type {
 } from "@automovie/interface";
 
 import type { IArticulatedRigBinding } from "../articulated-rig/IArticulatedRigBinding";
+import type { IToldRigReader } from "../articulated-rig/IToldRigReader";
+import type { TellPose } from "../articulated-rig/TellPose";
+import { isScalarJoint } from "../articulated-rig/isScalarJoint";
 import { prepareArticulatedRigBinding } from "../articulated-rig/prepareArticulatedRigBinding";
 import { prepareArticulatedRigReader } from "../articulated-rig/prepareArticulatedRigReader";
 import { admitBodies } from "../entity-admission/admitBodies";
@@ -32,7 +35,7 @@ export function preparePlacedEntity<Link extends string, Site extends string>(
   const binding: IArticulatedRigBinding<Link> = prepareArticulatedRigBinding(
     entity.rig,
   );
-  const rig: IAutoMovieArticulatedRigReader<Link> =
+  const rig: IToldRigReader<Link> =
     prepareArticulatedRigReader(binding);
   const places: ReadonlyMap<Link, number> = binding.places;
   const sheet: readonly IAutoMovieArticulatedRig.IBone<Link>[] =
@@ -93,9 +96,10 @@ export function preparePlacedEntity<Link extends string, Site extends string>(
       }),
     ),
     demand: (only?: readonly Link[]): IPlacedFrames<Link> => {
-      const demand: IAutoMovieArticulatedRigReader.IDemand = rig.demand(only);
+      const demand: IToldRigReader.IDemand = rig.demand(only);
       return (
         pose: IAutoMovieMotionPose<Link>,
+        tell?: TellPose,
       ): readonly (IAutoMovieRigidTransform | undefined)[] => {
         const angles: (IJointRotation | undefined)[] = [];
         for (const [link, rotation] of Object.entries(pose.links) as [
@@ -106,8 +110,12 @@ export function preparePlacedEntity<Link extends string, Site extends string>(
           const at: number = places.get(link) ?? -1;
           const read: ((q: IAutoMovieQuaternion) => IJointRotation) | undefined =
             readers[at];
-          if (read === undefined)
-            throw new RangeError(`No spherical link ${link} to rotate`);
+          if (read === undefined) {
+            const reason: string = `No spherical link ${link} to rotate`;
+            if (tell === undefined) throw new RangeError(reason);
+            tell(["links", link], reason, link);
+            continue;
+          }
           angles[at] = read(rotation);
         }
         const travels: (number | undefined)[] = [];
@@ -118,23 +126,21 @@ export function preparePlacedEntity<Link extends string, Site extends string>(
         ][]) {
           if (value === undefined) continue;
           const at: number = places.get(link) ?? -1;
-          if (at < 0)
-            throw new RangeError(`No one-axis articulated bone ${link}`);
+          if (at < 0 || (tell !== undefined && !isScalarJoint(binding.ordered[at]!.joint))) {
+            const reason: string = `No one-axis articulated bone ${link}`;
+            if (tell === undefined) throw new RangeError(reason);
+            tell(["travels", link], reason, link);
+            continue;
+          }
           travels[at] = value;
           order.push(at);
         }
-        const posed: IAutoMovieArticulatedRigReader.IScalarResult = demand.read(
-            angles,
-            {
-              translation: pose.root.position,
-              rotation: pose.root.rotation,
-              scale: { x: 1, y: 1, z: 1 },
-            },
-            travels,
-            order,
-          );
-        if (!posed.success) throw new RangeError(posed.errors.map((item) => item.reason).join(" / "));
-        return posed.value.map(
+        const root: IAutoMovieTransform = {
+          translation: pose.root.position,
+          rotation: pose.root.rotation,
+          scale: { x: 1, y: 1, z: 1 },
+        };
+        return (tell === undefined ? strict() : demand.place(angles, root, travels, order, tell)).map(
             (
               frame: IAutoMovieTransform | undefined,
             ): IAutoMovieRigidTransform | undefined =>
@@ -142,6 +148,12 @@ export function preparePlacedEntity<Link extends string, Site extends string>(
                 ? undefined
                 : { position: frame.translation, rotation: frame.rotation },
           );
+
+        function strict(): readonly (IAutoMovieTransform | undefined)[] {
+          const posed: IAutoMovieArticulatedRigReader.IScalarResult = demand.read(angles, root, travels, order);
+          if (!posed.success) throw new RangeError(posed.errors.map((item) => item.reason).join(" / "));
+          return posed.value;
+        }
       };
     },
   };

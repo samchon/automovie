@@ -1,10 +1,10 @@
 import type {
   IAutoMovieDeliveryContentAudit,
-  IAutoMovieLoudnessMeter,
   IAutoMovieProductionVideoProfile,
 } from "@automovie/interface";
 
 import type { AutoMovieHostFfmpeg } from "../ffmpeg/AutoMovieHostFfmpeg";
+import type { DeliveryLoudnessMeter } from "../internal/delivery/DeliveryLoudnessMeter";
 import { decodeDelivery } from "../internal/delivery/decodeDelivery";
 import { readMp4DeliveryProbe } from "../internal/delivery/mp4/readMp4DeliveryProbe";
 import { readMp4File } from "../internal/delivery/mp4/readMp4File";
@@ -38,7 +38,7 @@ export namespace AutoMovieHostDelivery {
     >,
     thresholds: IAutoMovieDeliveryContentAudit.IThresholds,
     run: AutoMovieHostFfmpeg.IRun | undefined = undefined,
-    meter?: (channels: 1 | 2) => IAutoMovieLoudnessMeter,
+    meter?: DeliveryLoudnessMeter,
   ): Promise<IAutoMovieDeliveryContentAudit.IProps["streams"]> {
     return decodeDelivery(binary, artifact, expected, thresholds, run, meter);
   }

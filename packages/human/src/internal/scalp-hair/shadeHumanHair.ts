@@ -8,17 +8,20 @@ import { easeHumanHair } from "./easeHumanHair";
 /**
  * Bake how much light reaches every point of a cut through the hair over it.
  *
- * Ported from `densityGrid` in Humanoit's src/hair-studio/locks/optics.js and
- * `bakeStrandLight` in its strand-light.js at 7c9c898 (MIT). Each hair leaves
+ * Each hair leaves
  * its length in a grid of 5 mm cells. A cone from every point outward and up
  * then sums the hair it crosses at five widening distances. The slope of the
  * same grid tilts the light at the edge of a lock.
  *
- * The source reads the grid in a shader for lights that move. Here the sky's
- * part is baked, because an asset carries it to every renderer. The skin under
- * the hair reads the same grid by `strandVisibility` in that repository's
- * strand-shadow.js at ab8ca9cf. As there, the cones widen on skin that
- * faces down, across which the hanging hair turns.
+ * The sky's part is baked, because an asset carries it to every renderer. The skin
+ * under the hair reads the same grid, and the cones widen on skin that faces down,
+ * across which the hanging hair turns.
+ *
+ * @reference Humanoit src/hair-studio/locks/optics.js at 7c9c898 (MIT),
+ *   `densityGrid`, and src/hair-studio/strand-light.js, `bakeStrandLight`, ported.
+ *   It reads the grid in a shader for lights that move.
+ * @reference Humanoit src/hair-studio/strand-shadow.js at ab8ca9cf (MIT),
+ *   `strandVisibility`: the light of the skin under the hair.
  *
  * @param strands Hair of the cut.
  * @param centre Middle of the head, figure metres.

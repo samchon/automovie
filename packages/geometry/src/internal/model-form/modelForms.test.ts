@@ -1,4 +1,4 @@
-import type { IAutoMovieMesh, IAutoMovieModelShape } from "@automovie/interface";
+import type { IAutoMovieMesh, IAutoMovieModelShape, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -110,6 +110,25 @@ test("a wall keeps one thickness along a ring, and along a run that stays open",
     { outer: ring, wall: { thickness: 1.5 } }, { outer: ring, wall: { thickness: 0 } },
     { outer: ring, wall: { thickness: 0.5 }, holes: [[{ x: 1, y: 1 }, { x: 3, y: 1 }, { x: 3, y: 2 }]] },
   ]) assert.ok(!modelForms({ physical: true, shape: { type: "extrusion", depth: 2, ...refused } }).success);
+});
+
+test("a square bar lies as stated about its length, however it leans", (): void => {
+  const lean = (x: number, z: number, across?: IAutoMovieVector3): IModelForm => build({
+    type: "strut", section: { width: 0.2, depth: 0.05, ...(across && { across }) },
+    from: { part: null, offset: { x: 0, y: 1, z: 0 } }, to: { part: null, offset: { x, y: 0, z } },
+  })[0]!;
+  /** Local X of the bar in the model. */
+  const wide = ({ frame: { rotation: { x, y, z, w } } }: IModelForm): readonly number[] => [1 - 2 * (y * y + z * z), 2 * (x * y + z * w), 2 * (x * z - y * w)];
+  const across: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
+  for (const [x, z] of [[0, 0], [1e-3, 0], [0, 1e-3], [-1e-3, 1e-3]] as const) {
+    const [, , toward] = wide(lean(x, z, across));
+    assert.ok(Math.abs(toward! - 1) < 1e-5, `${x}, ${z}: ${toward}`);
+    assert.equal(lean(x, z, across).volume, lean(x, z).volume);
+  }
+  assert.ok(!modelForms({ shape: {
+    type: "strut", section: { width: 0.2, depth: 0.05, across: { x: 0, y: 1, z: 0 } },
+    from: { part: null, offset: { x: 0, y: 1, z: 0 } }, to: { part: null, offset: { x: 0, y: 0, z: 0 } },
+  }, physical: true }).success);
 });
 
 test("masonry admits centres on the cut boundary and rejects empty or clipped selections", (): void => {

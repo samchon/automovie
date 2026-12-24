@@ -66,6 +66,15 @@ export namespace AutoMovieArchetypeCargoPod {
 
     /** The hatch's grip. */
     handle: IHandle;
+
+    /** Color of the base and of the hatch's grip, as `#rrggbb`. */
+    baseColor: string;
+
+    /** Color of the shell and its hatch. */
+    shellColor: string;
+
+    /** Color of the cap. */
+    capColor: string;
   }
 
   /** The bar a hand opens the hatch by. */

@@ -19,7 +19,7 @@ describe("Placing a site on loose matter", (): void => {
   const vector = (size: number = 1): IAutoMovieVector3 => ({ x: draw(size), y: draw(size), z: draw(size) });
   const list = (points: readonly IAutoMovieVector3[]): Float64Array => Float64Array.from(points.flatMap(({ x, y, z }) => [x, y, z]));
   const sheet = (rest: readonly IAutoMovieVector3[], weights: readonly number[] = rest.map(() => 1 / rest.length)): ILooseSite => ({
-    points: Int32Array.from(rest, (_, index) => index), rest: list(rest), weights: Float64Array.from(weights), tangent: null,
+    points: Int32Array.from(rest, (_, index) => index), rest: list(rest), weights: Float64Array.from(weights), tangent: null, rotation: STILL.rotation,
   });
   /** A point of a cord between two others. */
   const cord = (rest: readonly IAutoMovieVector3[]): ILooseSite => ({ ...sheet(rest, [0, 1, 0]), tangent: Float64Array.of(-1, 0, 1) });
@@ -46,6 +46,22 @@ describe("Placing a site on loose matter", (): void => {
       near(turnOf(turn, found.at.rotation), NONE, 1e-10);
       near(found.velocity.linear, V.add(speed, V.scale(V.cross(spin, arm), Q.DEG2RAD)), 1e-12 * size * 10);
       near(found.velocity.angular, spin, 1e-7);
+    }
+  });
+
+  test("the attitude of a site at rest turns with the matter and changes no speed", (): void => {
+    for (let number: number = 0; number < 100; ++number) {
+      const own: IAutoMovieQuaternion = Q.fromAxisAngleVector(vector(1.8));
+      const turn: IAutoMovieQuaternion = Q.fromAxisAngleVector(vector(1.8));
+      const rest: readonly IAutoMovieVector3[] = Array.from({ length: 3 }, () => vector());
+      const places: Float64Array = list(rest.map((one) => Q.rotateVector(turn, one)));
+      const speeds: Float64Array = list(rest.map(() => vector()));
+      for (const site of [sheet(rest), cord(rest)]) {
+        const [plain, turned] = [site, { ...site, rotation: own }].map((one) => placeLooseSite(one, places, speeds, STILL));
+        assert.ok(plain && turned);
+        near(turnOf(Q.multiply(plain.at.rotation, own), turned.at.rotation), NONE, 1e-9);
+        assert.deepEqual([turned.at.position, turned.velocity], [plain.at.position, plain.velocity]);
+      }
     }
   });
 

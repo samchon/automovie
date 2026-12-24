@@ -1,0 +1,39 @@
+import type { IAutoMovieResolvedFrameFixed, IAutoMovieResolvedStaging } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
+import type { IFoundTouch } from "./IFoundTouch";
+import { carryTouches } from "./carryTouches";
+import { keepTouches } from "./keepTouches";
+
+const on = (body: number): IAutoMovieResolvedFrameFixed => ({ type: "fixed", body, link: 0, site: -1, transform: TRIAL_ORIGIN });
+const touch = (second: number, more: Partial<IFoundTouch> = {}): IFoundTouch =>
+  ({ meeting: "meets", moment: null, second, until: null, a: on(0), b: on(1), ...more });
+/** What stays when the third moment goes from one second to another. */
+const kept = (touches: readonly IFoundTouch[], from: number, to: number): readonly IFoundTouch[] =>
+  keepTouches({ touches, before: Float64Array.of(0, 4, from, 9), after: Float64Array.of(0, 4, to), count: 3, tolerance: 0.001 });
+
+describe("Touches from one plan to the next", (): void => {
+  test("while the declared moments stand, all of them stay", (): void => {
+    const touches = [touch(1), touch(3, { until: 3.5 })];
+    assert.equal(kept(touches, 2, 2.0005), touches);
+    assert.equal(kept(touches, Number.NaN, Number.NaN), touches);
+  });
+
+  test("behind the first moment that moves only what hangs on a moment stays", (): void => {
+    const [early, late, goal, parts] = [touch(1), touch(3), touch(3, { moment: "hits" }), touch(1.5, { until: 2.5 })];
+    for (const [from, to] of [[2, 2.5], [2.5, 2], [2, Number.NaN]] as const)
+      assert.deepEqual(kept([early, parts, late, goal], from, to), [early, { ...parts, until: null }, goal]);
+  });
+
+  test("a new leg takes those that have happened, in the numbers of its bodies", (): void => {
+    const bodies = (...ids: readonly string[]): Pick<IAutoMovieResolvedStaging, "bodies"> =>
+      ({ bodies: ids.map((id) => ({ id })) as unknown as IAutoMovieResolvedStaging["bodies"] });
+    const carried = carryTouches({
+      touches: [touch(1, { until: 1.5 }), touch(2, { until: 5 }), touch(3)], from: bodies("hand", "block"), to: bodies("rope", "hand", "block"), second: 2,
+    });
+    assert.deepEqual(carried.map(({ second, until, a, b }) => [second, until, a.body, b.body]), [[1, 1.5, 1, 2], [2, null, 1, 2]]);
+    assert.deepEqual(carryTouches({ touches: [touch(1)], from: bodies("hand", "block"), to: bodies("hand"), second: 2 }), []);
+  });
+});

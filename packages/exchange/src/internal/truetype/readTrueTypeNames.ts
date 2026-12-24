@@ -1,51 +1,81 @@
 import type { IAutoMovieFont } from "@automovie/interface";
 
+import { takePart } from "../fault/takePart";
 import type { ITrueTypeBytes } from "./ITrueTypeBytes";
 import { MACINTOSH_LANGUAGES } from "./MACINTOSH_LANGUAGES";
 import { NAME_ENCODINGS } from "./NAME_ENCODINGS";
 import { WINDOWS_LANGUAGES } from "./WINDOWS_LANGUAGES";
+import { fitTrueTypeRecords } from "./fitTrueTypeRecords";
 import { readTrueTypeUint16 } from "./readTrueTypeUint16";
-import { readTrueTypeUint8 } from "./readTrueTypeUint8";
-import { requireTrueTypeSpan } from "./requireTrueTypeSpan";
+import { sliceTrueTypeBytes } from "./sliceTrueTypeBytes";
 
 /**
  * Reads every name record in the order of the file (ISO/IEC 14496-22 §5.2.6).
  *
- * A record in an encoding without a decoder is left out, and an out-of-bounds one throws.
+ * A record in an encoding without a decoder is left out, and so is one whose text leaves
+ * the table, which is told.
  */
-export function readTrueTypeNames(reader: ITrueTypeBytes): IAutoMovieFont.IName[] {
-  const version: number = readTrueTypeUint16(reader, 0, "name header");
-  const count: number = readTrueTypeUint16(reader, 2, "name header");
-  const strings: number = readTrueTypeUint16(reader, 4, "name header");
-  requireTrueTypeSpan(reader, 6, count * 12, "name records");
+export function readTrueTypeNames(
+  reader: ITrueTypeBytes,
+  findings: IAutoMovieFont.IFinding[],
+): IAutoMovieFont.IName[] {
+  const version: number = readTrueTypeUint16(reader, 0, "header");
+  const stated: number = readTrueTypeUint16(reader, 2, "header");
+  const strings: number = readTrueTypeUint16(reader, 4, "header");
+  const count: number = fitTrueTypeRecords({
+    source: reader,
+    at: 6,
+    size: 12,
+    count: stated,
+    what: "name record",
+    findings,
+  });
 
   // Version 1 adds its own language tags, numbered from 0x8000.
   const tags: string[] = [];
-  if (version === 1) {
+  if (version === 1 && count === stated) {
     const at: number = 6 + count * 12;
-    const languages: number = readTrueTypeUint16(reader, at, "name header");
+    const languages: number = fitTrueTypeRecords({
+      source: reader,
+      at: at + 2,
+      size: 4,
+      count: takePart(
+        findings,
+        (): number => readTrueTypeUint16(reader, at, "count of languages"),
+        0,
+        "The table was read without languages of its own.",
+      ),
+      what: "language",
+      findings,
+    });
     for (let index: number = 0; index < languages; ++index)
-      tags.push(string(at + 2 + index * 4, "utf-16be"));
+      tags.push(
+        takePart(
+          findings,
+          (): string => string(at + 2 + index * 4, "utf-16be"),
+          "und",
+          "Names in this language were read as of an unknown one.",
+        ),
+      );
   }
 
   const names: IAutoMovieFont.IName[] = [];
   for (let index: number = 0; index < count; ++index) {
     const record: number = 6 + index * 12;
-    const platform: number = readTrueTypeUint16(reader, record, "name record");
-    const encoding: number = readTrueTypeUint16(
-      reader,
-      record + 2,
-      "name record",
-    );
-    const language: number = readTrueTypeUint16(
-      reader,
-      record + 4,
-      "name record",
-    );
+    const platform: number = readTrueTypeUint16(reader, record, "record");
+    const encoding: number = readTrueTypeUint16(reader, record + 2, "record");
+    const language: number = readTrueTypeUint16(reader, record + 4, "record");
     const label: string | undefined = NAME_ENCODINGS[platform]?.[encoding];
     if (label === undefined) continue;
+    const text: string | null = takePart(
+      findings,
+      (): string => string(record + 8, label),
+      null,
+      "The name was left out.",
+    );
+    if (text === null) continue;
     names.push({
-      id: readTrueTypeUint16(reader, record + 6, "name record"),
+      id: readTrueTypeUint16(reader, record + 6, "record"),
       language:
         (language >= 0x8000
           ? tags[language - 0x8000]
@@ -54,22 +84,18 @@ export function readTrueTypeNames(reader: ITrueTypeBytes): IAutoMovieFont.IName[
             : platform === 1
               ? MACINTOSH_LANGUAGES[language]
               : undefined) ?? "und",
-      text: string(record + 8, label),
+      text,
     });
   }
   return names;
 
   /** Text whose length and offset stand at the given place. */
   function string(place: number, label: string): string {
-    const length: number = readTrueTypeUint16(reader, place, "name record");
-    const at: number =
-      strings + readTrueTypeUint16(reader, place + 2, "name record");
-    requireTrueTypeSpan(reader, at, length, "name string");
-    const bytes: Uint8Array = Uint8Array.from(
-      { length },
-      (_: unknown, index: number): number =>
-        readTrueTypeUint8(reader, at + index, "name string"),
+    const length: number = readTrueTypeUint16(reader, place, "record");
+    const at: number = strings + readTrueTypeUint16(reader, place + 2, "record");
+    // Copied, since a decoder takes no view over shared memory.
+    return new TextDecoder(label).decode(
+      Uint8Array.from(sliceTrueTypeBytes(reader, at, length, "text").bytes),
     );
-    return new TextDecoder(label).decode(bytes);
   }
 }

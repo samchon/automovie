@@ -49,7 +49,8 @@ export function humanHeadMidlineOf(
   const noseRise: number = Math.sqrt(noseSquared);
 
   // Two measured chords place the stomion: its projection on the nose's height
-  // by the law of cosines, on the anterior intersection. Its drop does not
+  // by the law of cosines, behind the line from the nasion through the
+  // subnasale, where both mean heads of the survey have it. Its drop does not
   // depend on the subnasale's level, so it enters the same closure.
   let measured: P2 | undefined;
   if (head.upperFacialHeight !== undefined && head.upperLipHeight !== undefined) {
@@ -59,13 +60,13 @@ export function humanHeadMidlineOf(
       throw new Error("The measured stomion chords cannot intersect");
     const projection: number =
       (nose * nose + lip * lip - upper * upper) / (2 * nose);
-    const anterior: number = Math.sqrt(
+    const behind: number = Math.sqrt(
       Math.max(0, (lip - projection) * (lip + projection)),
     );
-    const drop: number = -(anterior * snx + projection * noseRise) / nose;
+    const drop: number = (behind * snx - projection * noseRise) / nose;
     if (drop <= 0)
       throw new Error("The measured stomion must lie below subnasale");
-    measured = [snx + (anterior * noseRise - projection * snx) / nose, drop];
+    measured = [snx - (behind * noseRise + projection * snx) / nose, drop];
   }
 
   // The chin's circular turn puts the gnathion one sagitta behind the pogonion

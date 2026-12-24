@@ -1,0 +1,117 @@
+import type { IAutoMovieResolvedRig, IAutoMovieRigLooseCord, IAutoMovieStagedCurve } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { AutoMoviePhysicsLooseSimulation } from "./AutoMoviePhysicsLooseSimulation";
+
+type IProps = AutoMoviePhysicsLooseSimulation.IProps;
+type ISimulated = AutoMoviePhysicsLooseSimulation.ISimulated;
+type IPlace = readonly [number, number, number];
+
+describe("Cords that meet each other and that rebound", (): void => {
+  const G: number = 9.81;
+  const RADIUS: number = 0.01;
+  const always = { start: -1, end: 100 };
+  const still = { x: 0, y: 0, z: 0, w: 1 };
+  function curve(kind: IAutoMovieStagedCurve["kind"], values: readonly number[]): IAutoMovieStagedCurve {
+    return { kind, width: values.length as 1 | 3 | 4, times: Float64Array.of(0, 100), coefficients: Float64Array.from(values.flatMap((value) => [value, 0, 0, 0])) };
+  }
+  const stands = { place: curve("place", [0, 0, 0]), attitude: curve("attitude", [0, 0, 0, 1]) };
+  function row(count: number, from: IPlace, to: IPlace): readonly IPlace[] {
+    return Array.from({ length: count + 1 }, (_, k): IPlace => {
+      const share: number = k / count;
+      return [from[0] + share * (to[0] - from[0]), from[1] + share * (to[1] - from[1]), from[2] + share * (to[2] - from[2])];
+    });
+  }
+  /** Cords on bodies that stand in the origin, held at some of their points. */
+  function bodies(...cords: readonly { readonly points: readonly IPlace[]; readonly fixed?: readonly number[]; readonly more?: Partial<IAutoMovieRigLooseCord> }[]): readonly AutoMoviePhysicsLooseSimulation.IBody[] {
+    return cords.map(({ points, fixed = [], more }, body): AutoMoviePhysicsLooseSimulation.IBody => {
+      const cord: IAutoMovieRigLooseCord = {
+        type: "cord", id: "cord", closed: false, radius: RADIUS, density: 0.1, stretch: null, bend: 0, twist: 0, damping: 0.5, material: "hemp",
+        rest: Float64Array.from(points.flat()), fixed: fixed.length > 0 ? [{ link: "root", points: Uint32Array.from(fixed) }] : [], ...more,
+      };
+      const rig: IAutoMovieResolvedRig = {
+        rig: { type: "rig", id: "one", location: { file: "laps.ts", line: 1, column: 1 }, links: [{ id: "root", mass: null, solids: [] }], materials: [{ id: "hemp", friction: 0.4, restitution: 0 }], loose: [cord] },
+        digest: "one", links: [{ id: "root", parent: -1, last: 0, joint: -1, first: -1, count: 0 }],
+        coordinates: [], sites: [], shares: [], couplings: [], ends: [], carriers: [], symmetries: [], mass: null,
+      };
+      return { body, loose: [0], shape: [], rig, pieces: { body, interval: { start: 0, end: 100 }, holder: -1, ...stands, coordinates: [], still: new Float64Array(0) } };
+    });
+  }
+  function simulate(props: Pick<IProps, "bodies"> & Partial<IProps>): ISimulated {
+    const read = AutoMoviePhysicsLooseSimulation.simulate({
+      led: [], holds: [], contacts: [], changes: [], laws: [], gravity: { x: 0, y: -G, z: 0 },
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 }, interval: { start: 0, end: 1 }, most: 1e12, ...props,
+      start: props.start ?? props.bodies.map(({ body, rig }) => {
+        const [cord] = rig.rig.loose!;
+        assert.ok(cord.type === "cord");
+        return { part: { body, link: null, loose: 0 }, places: cord.rest, speeds: new Float64Array(cord.rest.length), rest: null, memory: new Float64Array(0) };
+      }),
+    });
+    assert.ok(read.success, read.success ? "" : read.errors.map(({ reason }) => reason).join(" "));
+    return read.value;
+  }
+  /** Where a point of a body is at the end. */
+  function placeOf({ end }: ISimulated, body: number, point: number): readonly number[] {
+    return [...end.find(({ part }) => part.body === body)!.places.subarray(3 * point, 3 * point + 3)];
+  }
+  function between(response: AutoMoviePhysicsLooseSimulation.IContact["response"], breaks: number | null = null): AutoMoviePhysicsLooseSimulation.IContact {
+    return { statement: 4, during: always, resists: null, breaks, response, a: [{ body: 0, link: null, loose: 0 }], b: [{ body: 1, link: null, loose: 0 }] };
+  }
+  const line = { points: row(8, [-0.4, 0, 0], [0.4, 0, 0]), fixed: [0, 8] };
+  const other = { points: row(8, [0.03, 0.05, -0.4], [0.03, 0.05, 0.4]) };
+
+  test("a cord that falls across another one hangs on it, and one that passes falls on", (): void => {
+    const lies: ISimulated = simulate({ bodies: bodies(line, other) });
+    const middle: number = placeOf(lies, 1, 4)[1];
+    // The taut cord stays level, and the other one lies on its top.
+    assert.ok(Math.abs(middle - 2 * RADIUS) < 0.003, `middle at ${middle}`);
+    assert.ok(placeOf(lies, 1, 0)[1] < -0.2, "its ends hang down");
+    const met = lies.events.filter(({ kind }) => kind === "impact");
+    assert.equal(met.length, 1);
+    assert.ok(Math.abs(met[0].normal!.y + 1) < 1e-3 || Math.abs(met[0].normal!.y - 1) < 1e-3);
+    assert.deepEqual(lies.assumed.map(({ friction }) => friction), [0.4]);
+    const passes: ISimulated = simulate({ bodies: bodies(line, other), contacts: [between("passes")] });
+    assert.ok(Math.abs(placeOf(passes, 1, 4)[1] - (0.05 - G / 2)) < 0.002);
+  });
+
+  test("two cords that meet in the air keep their common momentum", (): void => {
+    const [first, second] = [{ points: row(4, [-0.2, 0, 0], [0.2, 0, 0]) }, { points: row(4, [0, 0.05, -0.2], [0, 0.05, 0.2]) }];
+    const both = bodies(first, second);
+    const found: ISimulated = simulate({
+      bodies: both, gravity: { x: 0, y: 0, z: 0 }, interval: { start: 0, end: 0.25 },
+      start: both.map(({ body }) => ({
+        part: { body, link: null, loose: 0 }, places: Float64Array.from((body === 0 ? first : second).points.flat()), speeds: Float64Array.from({ length: 15 }, (_, k) => (k % 3 === 1 && body === 1 ? -1 : 0)), rest: null, memory: new Float64Array(0),
+      })),
+    });
+    const height = (body: number): number => [1, 2, 2, 2, 1].reduce((sum, mass, point) => sum + (mass * placeOf(found, body, point)[1]) / 8, 0);
+    assert.ok(found.events.length > 0);
+    assert.ok(Math.abs(height(0) + height(1) - (0.05 - 0.25)) < 1e-4, "the middle of both goes on as before");
+    assert.ok(height(1) > height(0), "none goes through the other");
+  });
+
+  test("a cord that is stated to rebound rises by the square of its share", (): void => {
+    const [height, share]: [number, number] = [0.2, 0.6];
+    const time: number = Math.sqrt((2 * height) / G);
+    const plate: AutoMoviePhysicsLooseSimulation.ILed = {
+      body: 1, link: 0, material: null, move: stands,
+      solid: { kind: "box", id: "plate", material: "stone", halfExtents: { x: 1, y: 0.5, z: 1 }, transform: { position: { x: 0, y: -0.5 - RADIUS, z: 0 }, rotation: still } },
+    };
+    const found: ISimulated = simulate({
+      bodies: bodies({ points: row(4, [-0.2, height, 0], [0.2, height, 0]) }), led: [plate], interval: { start: 0, end: time * (1 + share) },
+      contacts: [{ statement: 7, during: always, resists: null, breaks: null, response: { friction: 0, restitution: share, stated: true, compliance: null }, a: [{ body: 0, link: null, loose: 0 }], b: [{ body: 1, link: 0, loose: null }] }],
+    });
+    for (const point of [0, 2, 4]) assert.ok(Math.abs(placeOf(found, 0, point)[1] - share * share * height) < 0.006, `point ${point} at ${placeOf(found, 0, point)[1]}`);
+    // All of the push: the fall is stopped and thrown back.
+    const push: number = found.events[0].impulse.y;
+    assert.ok(Math.abs(push + 0.04 * (1 + share) * G * time) < 0.05 * 0.04 * (1 + share) * G * time, `push ${push}`);
+  });
+
+  test("a request that goes on where cords touch gives what one long request gives", (): void => {
+    const both = bodies(line, other);
+    const whole: ISimulated = simulate({ bodies: both, interval: { start: 0, end: 0.5 } });
+    const first: ISimulated = simulate({ bodies: both, interval: { start: 0, end: 0.25 } });
+    const second: ISimulated = simulate({ bodies: both, interval: { start: 0.25, end: 0.5 }, start: first.end });
+    assert.deepEqual(second.end, whole.end);
+  });
+});

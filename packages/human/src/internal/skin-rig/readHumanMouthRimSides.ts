@@ -1,3 +1,5 @@
+import type { IAutoMovieConstructionDiagnostic } from "@automovie/interface";
+
 import { HUMAN_MOUTH_LINING_OWNERS } from "./HUMAN_MOUTH_LINING_OWNERS";
 import { splitHumanOpeningRim } from "./splitHumanOpeningRim";
 import { traceHumanOpeningRim } from "./traceHumanOpeningRim";
@@ -17,6 +19,7 @@ import { traceHumanOpeningRim } from "./traceHumanOpeningRim";
  * @param owners The surface owners' names.
  * @param crease Optional output pairing the first band ring with the rim.
  * @param positions Vertex positions, which a mouth without a band needs.
+ * @param notes Takes an entry for a rim that has no two paths. Every vertex is 0 then.
  * @returns +1 above, -1 below and 0 elsewhere, per vertex.
  */
 export function readHumanMouthRimSides(
@@ -25,6 +28,7 @@ export function readHumanMouthRimSides(
   owners: readonly string[],
   crease?: Map<number, number>,
   positions?: ArrayLike<number>,
+  notes?: IAutoMovieConstructionDiagnostic[],
 ): Int8Array {
   const sides: Int8Array = new Int8Array(coordinates.length / 3);
   const band: number = owners.indexOf("band.mouth");
@@ -35,7 +39,15 @@ export function readHumanMouthRimSides(
     if (!positions || !lining.includes(1)) return sides;
     const links: Map<number, number[]> = traceHumanOpeningRim(indices, (v) => lining[coordinates[3 * v]!] === 0);
     if (!links.size) return sides;
-    const paths: [number[], number[]] = splitHumanOpeningRim(positions, links, [...links.keys()]);
+    const paths: [number[], number[]] | null = splitHumanOpeningRim(positions, links, [...links.keys()]);
+    if (!paths) {
+      notes?.push({
+        node: "mouth",
+        contract: "the edge of the mouth forms one loop",
+        detail: `The rim of the mouth with its ${links.size} vertices is no single closed loop, so no upper and lower lip can be told apart. The lips are drawn without a seal between them.`,
+      });
+      return sides;
+    }
     const [a, b] = paths.map((path) => path.reduce((sum, v) => sum + positions[3 * v + 1]!, 0) / path.length);
     const [upper, lower] = a! >= b! ? paths : [paths[1], paths[0]];
     for (const v of lower) sides[v] = -1;

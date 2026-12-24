@@ -41,16 +41,16 @@ describe("compiledLodModelDigest", () => {
     assert.equal(compiledLodModelDigest(new Map(), "crate"), expected);
   });
 
-  test("digests a model canonical JSON cannot encode as a marked record of its id", async () => {
-    // A non-plain prototype fails canonical JSON encoding and triggers the fallback record.
-    const invalid: IAutoMovieModel = Object.assign(
-      Object.create({ inherited: true }) as IAutoMovieModel,
-      CRATE,
-    );
-    const expected: string = await sha256('{"id":"crate","unencodable":true}');
-    assert.equal(
-      compiledLodModelDigest(new Map([["crate", invalid]]), "crate"),
-      expected,
-    );
+  test("digests a model that canonical JSON cannot encode by its other fields", async () => {
+    // A lone surrogate has no canonical text.
+    const broken: IAutoMovieModel = { ...CRATE, origin: "\ud800" as IAutoMovieModel["origin"] };
+    const digest = (model: IAutoMovieModel): string => compiledLodModelDigest(new Map([["crate", model]]), "crate");
+    const fields: string = JSON.stringify({
+      asset: '{"value":null}', body: '{"value":null}', id: '{"value":"crate"}', materials: '{"value":[]}',
+      name: '{"value":"crate"}', origin: null, parts: '{"value":[]}', skeleton: '{"value":null}',
+    });
+    assert.equal(digest(broken), await sha256(`{"fields":${fields},"id":"crate","unencodable":true}`));
+    assert.notEqual(digest(broken), digest(CRATE));
+    assert.notEqual(digest(broken), digest({ ...broken, name: "other" }));
   });
 });

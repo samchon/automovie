@@ -1,0 +1,46 @@
+import type { IAutoMovieResolvedRig, IAutoMovieRig, IAutoMovieRigChannel, IAutoMovieTolerance } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { EXCAVATOR_RIG } from "../internal/test/EXCAVATOR_RIG";
+import { FOUR_LEGGED_RIG } from "../internal/test/FOUR_LEGGED_RIG";
+import { SIX_LEGGED_RIG } from "../internal/test/SIX_LEGGED_RIG";
+import { acceptStaged } from "../internal/test/acceptStaged";
+import { AutoMovieKinematicsCoordinateTolerance } from "./AutoMovieKinematicsCoordinateTolerance";
+import { AutoMovieKinematicsRigAdmission } from "./AutoMovieKinematicsRigAdmission";
+
+const TOLERANCE: IAutoMovieTolerance = { distance: 0.002, angle: 0.3, time: 0.004 };
+
+describe("When two values of a coordinate are one", (): void => {
+  const admit = (rig: IAutoMovieRig): IAutoMovieResolvedRig => acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig }));
+  const read = (rig: IAutoMovieResolvedRig, coordinate: number): number =>
+    AutoMovieKinematicsCoordinateTolerance.read({ rig, coordinate, tolerance: TOLERANCE });
+
+  test("turns and lengths of unlike rigs have the tolerance of the staging", (): void => {
+    for (const rig of [EXCAVATOR_RIG, FOUR_LEGGED_RIG, SIX_LEGGED_RIG].map(admit))
+      rig.coordinates.forEach(({ link, unit }, coordinate) => {
+        if (link < 0) return;
+        assert.equal(read(rig, coordinate), unit === "m" ? TOLERANCE.distance : TOLERANCE.angle);
+      });
+  });
+
+  test("a turn may pass its range by 0.001 rad, and a slide and a channel by their tolerance", (): void => {
+    for (const rig of [EXCAVATOR_RIG, FOUR_LEGGED_RIG, SIX_LEGGED_RIG].map(admit))
+      rig.coordinates.forEach(({ link, unit }, coordinate) => {
+        const allowance: number = AutoMovieKinematicsCoordinateTolerance.allowance({ rig, coordinate, tolerance: TOLERANCE });
+        if (link >= 0 && unit === "deg") assert.ok(Math.abs((allowance * Math.PI) / 180 - 0.001) < 1e-15);
+        else assert.equal(allowance, read(rig, coordinate));
+      });
+  });
+
+  test("a channel has its own, then a thousandth of its range, and 0 without one", (): void => {
+    const channel = (one: Omit<IAutoMovieRigChannel, "id" | "rest">): number => {
+      const rig: IAutoMovieResolvedRig = admit({ ...SIX_LEGGED_RIG, channels: [{ id: "lamp", rest: 0, ...one }] });
+      return read(rig, rig.coordinates.findIndex(({ of }) => of === "lamp"));
+    };
+    assert.equal(channel({ unit: "1", range: { least: -2, most: 6 }, tolerance: 0.25 }), 0.25);
+    assert.equal(channel({ unit: "1", range: { least: -2, most: 6 } }), 0.008);
+    assert.equal(channel({ unit: "1", range: null }), 0);
+    assert.equal(channel({ unit: "m", range: null }), TOLERANCE.distance);
+  });
+});

@@ -16,6 +16,12 @@ export interface ISolidSize {
 
   /** Greatest distance of a point of the solid from the origin of its link, metres. */
   readonly lever: number;
+
+  /**
+   * The same without the ball, metres. A ball reaches as far in every direction however its
+   * link turns, so only the way of its centre can leave a cubic.
+   */
+  readonly arm: number;
 }
 export namespace ISolidSize {
   /** A flat disc. */

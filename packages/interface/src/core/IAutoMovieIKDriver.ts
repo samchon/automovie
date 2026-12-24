@@ -36,7 +36,7 @@ export interface IAutoMovieIKDriver {
 
   /**
    * Positive safe-integer iteration cap for CCD/FABRIK, with early exit within
-   * 1e-6 m of the goal; null uses 10. twoBone ignores this field. The cap
+   * 0.0001 m of the goal; null uses 10. twoBone ignores this field. The cap
    * bounds iterations, not a promise of convergence or fixed elapsed time.
    *
    * @exclusiveMinimum 0

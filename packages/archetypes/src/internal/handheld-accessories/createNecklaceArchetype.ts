@@ -10,6 +10,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { statedOrPublished } from "../authored-measures/statedOrPublished";
+import { touching } from "../contact-surfaces/touching";
 import { NECKLACE_BANDS } from "./NECKLACE_BANDS";
 import { NECKLACE_CLASP } from "./NECKLACE_CLASP";
 import { NECKLACE_PIECES } from "./NECKLACE_PIECES";
@@ -244,7 +245,7 @@ export function createNecklaceArchetype(
         child: { part: "pendant", turn: { x: 90 } },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "wear",
         kind: "socket",
@@ -286,7 +287,7 @@ export function createNecklaceArchetype(
         grip: "lateral",
         aperture,
       },
-    ],
+    ]),
     physics: {
       mass: { dimension: "mass" },
       material,

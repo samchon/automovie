@@ -1,6 +1,7 @@
-import type { IAutoMovieResolvedDuration, IAutoMovieStagingResult } from "@automovie/interface";
+import type { AutoMovieStagingFindingKind, IAutoMovieCompilerRegistry, IAutoMovieResolvedDuration } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMomentTimes } from "../../services/AutoMovieKinematicsMomentTimes";
+import type { IGivenBound } from "./IGivenBound";
 import type { IMomentEdge } from "./IMomentEdge";
 import type { IMomentNetwork } from "./IMomentNetwork";
 import type { IMomentPlan } from "./IMomentPlan";
@@ -9,19 +10,25 @@ import type { IMomentRow } from "./IMomentRow";
 import type { IMomentSolution } from "./IMomentSolution";
 import type { MomentAnswer } from "./MomentAnswer";
 import { askingRows } from "./askingRows";
+import { earlyMoments } from "./earlyMoments";
 import { holdRows } from "./holdRows";
 import { isOwnDuration } from "./isOwnDuration";
+import { loosenRows } from "./loosenRows";
 import { neverMoments } from "./neverMoments";
 import { ringFinding } from "./ringFinding";
 import { shiftMoments } from "./shiftMoments";
 import { solveShares } from "./solveShares";
 import { unsettledFinding } from "./unsettledFinding";
+import { yieldingEdge } from "./yieldingEdge";
 
 /** Share of the tolerance that the slack of all edges on one way adds up to. */
 const SLACK_SHARE = 1 / 1024;
 
 /**
- * The seconds of one plan, or what contradicts itself in it.
+ * The seconds of one plan, with what contradicts itself in it.
+ *
+ * Bounds that exclude each other are met but for one, which is left out and told, and the plan
+ * is solved again. Each such solve leaves out one side of one duration more, so they end.
  *
  * A moment that is counted back from one that an event or a call-off decided may be due
  * before the present second. It cannot be made up for, so its duration asks nothing any
@@ -30,7 +37,7 @@ const SLACK_SHARE = 1 / 1024;
 export function solvePlan(
   props: AutoMovieKinematicsMomentTimes.IProps,
   plan: IMomentPlan,
-): IAutoMovieStagingResult<IMomentSolution> {
+): IMomentSolution {
   const { moments, durations, tolerance }: AutoMovieKinematicsMomentTimes.IProps = props;
   const never: readonly boolean[] = neverMoments(props, plan);
   const rows: readonly IMomentRow[] = askingRows(props, plan, never);
@@ -41,31 +48,61 @@ export function solvePlan(
     const bound: IAutoMovieResolvedDuration = durations[duration];
     return tail === bound.to && bound.most < 0 && isOwnDuration(moments, bound);
   };
+  const early: ReadonlySet<number> = earlyMoments(moments, plan, never);
+  const given: IGivenBound[] = [...plan.given];
+  for (const moment of early) {
+    const second: number | null = plan.seconds[moment];
+    if (second === null) continue;
+    const edge: IMomentEdge = { from: 0, to: 0, least: -second, share: 0, duration: -1, tail: 0, head: moment };
+    given.push({ duration: -1, from: 0, to: moment, side: null, finding: ringFinding(props, plan, { edges: [edge], least: -second, share: 0 }, false, null) });
+  }
+  const told: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [...plan.told];
+  const tell = (finding: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>): void => {
+    if (!told.some(({ reason }): boolean => reason === finding.reason)) told.push(finding);
+  };
+  let floor: number = plan.now ?? 0;
+  let slack: number = (tolerance * SLACK_SHARE) / never.filter((gone: boolean): boolean => !gone).length;
   for (;;) {
     const network: IMomentNetwork = {
-      rows: held.filter(({ duration }: IMomentRow): boolean => !late.has(duration)),
+      rows: loosenRows(held.filter(({ duration }: IMomentRow): boolean => !late.has(duration) && !plan.passed.has(duration)), given, tolerance),
       seconds: plan.seconds,
       never,
-      floor: plan.now ?? 0,
+      floor,
+      early,
       proved: plan.now !== null,
       tolerance,
-      slack: (tolerance * SLACK_SHARE) / never.filter((gone: boolean): boolean => !gone).length,
+      slack,
     };
     const answer: MomentAnswer = solveShares(network, moments);
     if (answer.type === "found") {
+      if (!answer.settled) tell(unsettledFinding("open", tolerance));
       const seconds: Float64Array = shiftMoments(network, moments, answer.seconds, answer.giving);
       return {
-        success: true,
-        value: { seconds: seconds.map((second: number, moment: number): number => never[moment] ? Number.NaN : second), rows, late },
+        seconds: seconds.map((second: number, moment: number): number => never[moment] ? Number.NaN : second),
+        rows, late, wishes: new Map(), given, told,
       };
     }
-    if (answer.type !== "ring")
-      return { success: false, value: null, errors: [unsettledFinding(answer.type, tolerance)] };
+    if (answer.type === "coarse") {
+      tell(unsettledFinding("coarse", tolerance));
+      slack *= 2;
+      continue;
+    }
     const { edges }: IMomentRing = answer.ring;
     const back: readonly IMomentEdge[] = plan.now !== null && edges.some(({ duration }: IMomentEdge): boolean => duration === -1)
       ? edges.filter(isBack) : [];
-    if (back.length === 0)
-      return { success: false, value: null, errors: [ringFinding(props, plan, answer.ring, answer.split)] };
     for (const { duration } of back) late.add(duration);
+    if (back.length > 0) continue;
+    const left: IMomentEdge | null = yieldingEdge(durations, edges, props.declared ?? durations.length);
+    const finding: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind> = ringFinding(props, plan, answer.ring, answer.split, left);
+    if (left === null) {
+      // Nothing but stated seconds and the floor is on the ring, so the floor gives way.
+      tell(finding);
+      floor -= answer.ring.least;
+      continue;
+    }
+    const isNeed: boolean = left.duration < 0;
+    const duration: number = isNeed ? -2 - left.duration : left.duration;
+    const { from, to }: IAutoMovieResolvedDuration = durations[duration];
+    given.push({ duration, from, to, side: isNeed ? null : left.tail === from ? "least" : "most", finding });
   }
 }

@@ -1,4 +1,3 @@
-import { AutoMovieHumanModel } from "@automovie/human";
 import type { IAutoMovieCompilerFinding, IAutoMovieResult } from "@automovie/interface";
 
 import { AutoMovieCompilerModel } from "./AutoMovieCompilerModel";
@@ -8,7 +7,7 @@ import { AutoMovieCompilerStaging } from "./AutoMovieCompilerStaging";
 import { AutoMovieCompilerFilm } from "./AutoMovieCompilerFilm";
 import { decode, digest, encode } from "./internal/content";
 import { AutoMovieCompilerModule } from "./internal/session";
-import { skinAddress } from "./internal/skin/skinAddress";
+import { jobAddress } from "./internal/job/jobAddress";
 import { refresh } from "./internal/bundle/refresh";
 import type {
   IAutoMovieCompilerBundle,
@@ -28,7 +27,8 @@ interface IFamilies {
  * Compile independent declarations in one host session.
  *
  * Start with an empty module. Each edit copies its inputs and returns whether
- * the module changed. A refusal leaves the previous module and readers usable.
+ * the module changed. What is wrong with one declaration is told and leaves the others
+ * alone; its last accepted form stays. Prepared readers stay usable.
  * Edits after close or a compiler bundle change return a stale finding.
  * Report independent errors in input order at the first failing stage.
  * A missing reference prevents only reads that depend on it.
@@ -43,9 +43,9 @@ export class AutoMovieCompiler extends AutoMovieCompilerModule {
     super(props);
   }
 
-  /** Address a prepared archive by its input identity and the SDK that produces it. */
-  public static skinAddress(identity: string, sdkIdentity: string): string {
-    return skinAddress(identity, sdkIdentity);
+  /** Address the result of a job by its name, its input identity and the SDK that makes it. */
+  public static jobAddress(name: string, identity: string, sdkIdentity: string): string {
+    return jobAddress(name, identity, sdkIdentity);
   }
 
   /** Compute the canonical SHA-256 digest of plain compiler data, preserving -0 and typed arrays. */
@@ -61,18 +61,6 @@ export class AutoMovieCompiler extends AutoMovieCompilerModule {
   /** Decode bytes produced by `AutoMovieCompiler.encode`. */
   public static decode(bytes: Uint8Array): unknown {
     return decode(bytes);
-  }
-
-  /** Hydrate a calibrated Human parameter rig from durable compiler storage or rebuild and store it. */
-  public static prepareParameterRig(
-    request: Omit<AutoMovieHumanModel.IParameterRigRequest, "digest"> & {
-      readonly digest?: AutoMovieHumanModel.IParameterRigRequest["digest"];
-    },
-  ): ReturnType<typeof AutoMovieHumanModel.prepareParameterRig> {
-    return AutoMovieHumanModel.prepareParameterRig({
-      ...request,
-      digest: request.digest ?? digest,
-    });
   }
 
   /** Rebuild on a source change. Reload only if the emitted bytes changed. */
@@ -136,7 +124,8 @@ export declare namespace AutoMovieCompiler {
   /** Omit for ordinary in-memory use. */
   export interface IProps {
     /**
-     * Retained memo capacity in bytes. Zero disables retention across requests.
+     * Bytes of answers kept between requests. Zero keeps none. Absent, nothing is
+     * dropped before the session closes, so state it for a session that lives long.
      *
      * @type uint64
      * @maximum 9007199254740991

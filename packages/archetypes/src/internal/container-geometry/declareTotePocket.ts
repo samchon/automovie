@@ -38,7 +38,7 @@ export function declareTotePocket(
           height: scaled(pocket.height, height),
           depth: 2 * radius,
         },
-        color: "#a5834f",
+        color: build.pocketColor,
       },
       {
         id: "zip-track",
@@ -48,7 +48,7 @@ export function declareTotePocket(
           from: { part: null, offset: { x: start, y, z } },
           to: { part: null, offset: { x: end, y, z } },
         },
-        color: "#22262b",
+        color: build.trimColor,
       },
       {
         id: "zip-pull",
@@ -61,7 +61,7 @@ export function declareTotePocket(
             offset: { x: start, y: difference(y, pull), z: front },
           },
         },
-        color: "#8a8d91",
+        color: build.metalColor,
       },
     ],
     connections: [

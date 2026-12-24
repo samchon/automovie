@@ -49,6 +49,18 @@ function refused(props: IAutoMovieRoutePlan.IProps): IAutoMovieRouteError {
   assert.equal(result.errors.length, 1);
   return result.errors[0]!;
 }
+/** The part of a refused way that can be gone, whose pieces follow each other from the start. */
+function reached(props: IAutoMovieRoutePlan.IProps): IAutoMovieRoutePlan.IRoute {
+  const result = planRoute(props);
+  assert.ok(!result.success && result.value !== null);
+  let { x, z } = props.from.position;
+  for (const { from, to } of result.value.pieces) {
+    assert.ok(Math.hypot(from.position.x - x, from.position.z - z) <= 1e-9);
+    ({ x, z } = to.position);
+  }
+  assert.ok(result.value.clearance >= (props.clearance ?? 0) - 1e-9);
+  return result.value;
+}
 const near = (actual: number | null, expected: number, tolerance: number = 1e-8): void =>
   assert.ok(actual !== null && Math.abs(actual - expected) <= tolerance, `${actual} is not ${expected}`);
 
@@ -94,6 +106,59 @@ describe("planRoute", () => {
     near(error.bound, 0.6);
     assert.ok(Math.abs(error.place.position.z) <= 0.05 + 1e-3 && Math.abs(error.place.position.x) < 0.1);
     assert.ok(error.solid === "left" || error.solid === "right");
+  });
+
+  it("goes through a door that is open at the second it leaves", () => {
+    const leaf: IAutoMovieRoutePlan.IStanding = { ...solid("leaf", [-0.35, 0.35], [0, 2.5], [-0.05, 0.05]), until: 3 };
+    const at = (second?: number): IAutoMovieRoutePlan.IProps => ({
+      ...through(0.7), scene: [...door(0.7), leaf], ...(second === undefined ? {} : { at: second }),
+    });
+    assert.equal(refused(at()).kind, "blocked");
+    assert.equal(refused(at(2.9)).kind, "blocked");
+    assert.deepEqual(found(at(3)), found(through(0.7)));
+    // The same leaf closes the door again from its first second on.
+    const closing = (second: number) => ({ ...at(second), scene: [...door(0.7), { ...leaf, from: 5, until: 8 }] });
+    found(closing(4.9));
+    assert.equal(refused(closing(5)).kind, "blocked");
+    found(closing(8));
+  });
+
+  it("keeps the way to the reachable place nearest to a refused goal", () => {
+    // The wall stops the body 0.35 m before its middle, 2.35 m from the goal.
+    const wall = reached(through(0.55));
+    const { x, z } = wall.pieces[wall.pieces.length - 1]!.to.position;
+    assert.ok(z <= -0.35 + 1e-6 && Math.hypot(1 - x, 2 - z) <= 2.35 + 0.15, `${x}, ${z}`);
+    // A goal off the floor: its nearest ground lies 2 m from it.
+    const outside = reached({ ...through(0.7), to: { position: { x: 5, y: 0, z: 0 } } });
+    assert.ok(outside.pieces[outside.pieces.length - 1]!.to.position.x >= 2.8);
+    // A body without room at the start goes nowhere.
+    const inside = planRoute({ ...through(0.7), from: { position: { x: 2, y: 0, z: -0.2 } } });
+    assert.ok(!inside.success);
+    assert.equal(inside.value, null);
+    // Nothing is nearer than the start.
+    assert.deepEqual(reached({ ...through(0.7), most: 1 }).pieces, []);
+  });
+
+  it("goes against no ground of one way, and around it where it can", () => {
+    const lane = (id: string, x: Range, onward: number): Shape => {
+      const ground = floor(id, x, [-3, 3]);
+      assert.ok(ground.geometry.kind === "ground");
+      return { ...ground, geometry: { ...ground.geometry, onward: { x: 0, z: onward } } };
+    };
+    const go = (scene: readonly Shape[], from: number, to: number): IAutoMovieRoutePlan.IProps => ({
+      scene, body: walker, spacing: 0.2, most: 20_000,
+      from: { position: { x: -1, y: 0, z: from } }, to: { position: { x: -1, y: 0, z: to } },
+    });
+    const single: Shape[] = [lane("up", [-2, 0], 2)];
+    near(found(go(single, -2, 2)).length, 4);
+    const error = refused(go(single, 2, -2));
+    assert.equal(error.kind, "blocked");
+    assert.equal(error.limit, "direction");
+    assert.equal(error.bound, 90);
+    assert.ok(error.measured! > 90 && error.measured! <= 180);
+    // It crosses straight to the other lane, goes back there and crosses again.
+    const { length } = found(go([...single, lane("down", [0, 2], -1)], 2, -2));
+    assert.ok(length >= 6 - 1e-6 && length <= 6.8 + 1e-6, String(length));
   });
 
   it("asks for its clearance on both sides of a door", () => {
@@ -174,6 +239,28 @@ describe("planRoute", () => {
     assert.equal(error.limit, "gap");
     near(error.measured, 0.3);
     assert.equal(error.bound, 0.2);
+  });
+
+  it("finds a crack, a ridge and a bank that lie between two readings", () => {
+    // Without a gap the ground is read every 0.1 m, and none of the readings meets them.
+    const props = (...scene: Shape[]): IAutoMovieRoutePlan.IProps => ({
+      scene, body: { ...walker, gap: 0 }, spacing: 0.2, most: 5_000,
+      from: { position: { x: 0, y: 0, z: -1 } }, to: { position: { x: 0, y: 0, z: 1 } },
+    });
+    const crack = refused(props(floor("near", [-1, 1], [-2, 0.04]), floor("far", [-1, 1], [0.05, 2])));
+    assert.equal(crack.limit, "gap");
+    near(crack.measured, 0.01);
+    const ridge = refused(props(floor("near", [-1, 1], [-2, 0.04]), floor("far", [-1, 1], [0.06, 2]),
+      floor("ridge", [-1, 1], [0.04, 0.06], { kind: "constant", value: 0.5 })));
+    assert.equal(ridge.limit, "step");
+    near(ridge.measured, 0.5);
+    // Rows 2 cm apart, all level but the one at 0.06 m, which is 4 cm high.
+    const bank = refused(props(floor("bank", [-1, 1], [-2, 2], {
+      kind: "heightfield", originX: -1, originZ: -3, spacingX: 2, spacingZ: 0.02, columns: 2, rows: 301,
+      samples: Array.from({ length: 602 }, (_, i) => Math.floor(i / 2) === 153 ? 0.04 : 0),
+    })));
+    assert.equal(bank.limit, "slope");
+    near(bank.measured, 2);
   });
 
   it("walks over a sill lower than its step and around a higher one", () => {

@@ -12,6 +12,7 @@ import { ROM_TOLERANCE } from "../joint-rom/ROM_TOLERANCE";
 import { prepareScanJointRom } from "../joint-rom/prepareScanJointRom";
 import { HUMANOID_JOINT_AXES } from "../kinematics/joint-axes/HUMANOID_JOINT_AXES";
 import { prepareJointToQuaternionOnBasis } from "../kinematics/joint-rotation/prepareJointToQuaternionOnBasis";
+import { prepareSwingTwistRange } from "../kinematics/swing-twist/prepareSwingTwistRange";
 import { prepareDecomposeJointRotation } from "../pose-resolution/prepareDecomposeJointRotation";
 import { inverse, multiply, prepareAxisAngle, rotateVector } from "../rotation/quaternion";
 import { shortestDegrees } from "../scalar-arithmetic/scalarArithmetic/shortestDegrees";
@@ -97,7 +98,10 @@ function pose(
  */
 function prepareOracle(props: IArmSwivelProps): (key: IArmSwivelKey, swivel: number) => number {
   const [upper, lower, hand] = [props.upper, props.lower, props.hand].map((of) => {
-    const scan = prepareScanJointRom(of.bone, of.constraint!);
+    const constraint: IAutoMovieJointConstraint = of.constraint!;
+    const scan = prepareScanJointRom(of.bone, constraint, constraint.swingTwist
+      ? prepareSwingTwistRange(of.bone, { axes: of.axes, frame: of.frame }, constraint)
+      : undefined);
     const angles = prepareDecomposeJointRotation(of.axes, of.frame, {
       bone: of.bone,
       constraint: of.constraint,
@@ -222,6 +226,35 @@ describe("prepareArmSwivelArcs", () => {
         assert.ok(seen.has("feasible"));
         assert.ok(!seen.has("undecided"));
       });
+
+  test("reads a shoulder by the axes that its own skeleton states", () => {
+    const props = arm("left", false);
+    const quarter = prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
+    const { flexion, abduction, twist, ...others } = props.upper.axes;
+    const turned: IArmSwivelProps = {
+      ...props,
+      upper: {
+        ...props.upper,
+        axes: {
+          ...others,
+          flexion: rotateVector(quarter, flexion),
+          abduction: rotateVector(quarter, abduction),
+          twist: rotateVector(quarter, twist),
+        },
+      },
+    };
+    const solve = prepareArmSwivelArcs(turned);
+    const oracle = prepareOracle(turned);
+    const next = sequence();
+    let bounded: number = 0;
+    for (let index: number = 0; index < 12; ++index) {
+      const key = pose(turned, [-40 + 200 * next(), 150 * next(), 0], [5 + 100 * next(), 0, 0], null);
+      const result = solve(key);
+      if (result.type === "feasible" && result.arcs !== "all") ++bounded;
+      compare(result, (swivel) => oracle(key, swivel), 360);
+    }
+    assert.ok(bounded > 0);
+  });
 
   test("reads a straight elbow, whose shoulder direction no swivel moves", () => {
     const props = arm("left", true);

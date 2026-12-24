@@ -14,7 +14,8 @@ export interface IAutoMovieModelChoice<
    * The author's choice.
    *
    * An unresolved choice needs a seed or the draw's unseeded policy.
-   * A name outside `options` is refused with those that exist.
+   * For a name outside `options` the axis takes its first option that fits, and a
+   * finding gives those that exist.
    */
   value?: Name | undefined;
 

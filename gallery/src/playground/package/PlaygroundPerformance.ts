@@ -2,22 +2,22 @@ import type {
   IAutoMovieError,
   IAutoMovieMotionPerformance,
   IAutoMoviePerformanceReader,
-  IAutoMovieHumanBindBone,
   IAutoMovieBodyMeasure,
   IAutoMovieResult,
 } from "@automovie/interface";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { playMovement } from "./playMovement";
-import { playgroundEntityLaw } from "./playgroundEntityLaw";
+import { playgroundEntityPlan } from "./playgroundEntityPlan";
+import { playgroundFigureBones } from "./playgroundFigureBones";
 
 import type { SceneArchetype } from "../../scenes/package/SceneArchetype";
 import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
-import { PlaygroundBodies } from "./PlaygroundBodies";
+import { performerModel } from "./performerModel";
 import { PlaygroundChain } from "./PlaygroundChain";
 import { PlaygroundObjects } from "./PlaygroundObjects";
 import { PlaygroundConstraintRefusal } from "./PlaygroundConstraintRefusal";
 import { playgroundObjectInstants } from "./playgroundObjectInstants";
-import { playgroundTrousers } from "./playgroundTrousers";
+import { playgroundGarments } from "./playgroundGarments";
 import { playgroundWaterLaw } from "./playgroundWaterLaw";
 
 /**
@@ -29,11 +29,11 @@ export namespace PlaygroundPerformance {
     /** The performer's subject id, which names the figure in the scene. */
     subject: string;
 
-    /** The id of the performer's body among the site's bodies. */
-    body: string;
+    /** The performer's body, as the composition gives it. */
+    body: IPlaygroundComposition.Body;
 
-    /** The admitted bind when a recording requests polygon placements. */
-    bones?: readonly IAutoMovieHumanBindBone[];
+    /** The admitted bind and its joints when a recording requests polygon placements. */
+    bones?: ReturnType<typeof playgroundFigureBones>;
     measure?: IAutoMovieBodyMeasure;
   }
 
@@ -51,6 +51,9 @@ export namespace PlaygroundPerformance {
 
     /** Prepared rides shared by placement, contact and part tracks. */
     trajectories: PlaygroundObjects.IPrepared["trajectories"];
+
+    /** The things that the performance does not hold and that stand where they are placed. */
+    still: PlaygroundObjects.IPrepared["still"];
 
     /** The native soft domains admitted with the placed props. */
     textiles?: NonNullable<IAutoMovieMotionPerformance["props"]>;
@@ -96,18 +99,28 @@ export namespace PlaygroundPerformance {
     const unavailable = new Set<string>();
     const errors: IAutoMovieError[] = [];
     for (const { subject, body } of composition.performers)
-      if (!PlaygroundBodies.has(body)) {
+      if (performerModel(body, subject) === null) {
         unavailable.add(subject);
         errors.push(PlaygroundConstraintRefusal.finding(
           subject, "performers.body", body,
-          `No installed playground body is named ${body}.`,
-          "Pick an installed playground body for this performer.",
+          `Nobody in the stock of people is named ${performerModel.bodyName(body)}.`,
+          "Name a person of the stock, or declare the performer's model.",
         ));
       }
+    const mutuals = composition.mutuals.filter(({ name, cast }) => {
+      const absent = Object.values(cast).filter((subject) => unavailable.has(subject));
+      if (absent.length !== 0)
+        errors.push(PlaygroundConstraintRefusal.finding(
+          absent[0]!, "cast", absent,
+          `${name} is left out because ${absent.join(", ")} has no known body.`,
+          "Name a person of the stock, or declare the performer's model.",
+        ));
+      return absent.length === 0;
+    });
     const result = prepareAtInstants(unavailable.size === 0 ? composition : {
       ...composition,
       performers: composition.performers.filter(({ subject }) => !unavailable.has(subject)),
-      mutuals: composition.mutuals.filter(({ cast }) => Object.values(cast).every((subject) => !unavailable.has(subject))),
+      mutuals,
     }, oceans, observe, polygon, demand, compiler);
     if (errors.length === 0) return result;
     return {
@@ -136,7 +149,8 @@ export namespace PlaygroundPerformance {
     for (;;) {
       const probe = playgroundObjectInstants.held(scene, checked);
       if (probe === null) break;
-      const held = once(probe, oceans, compiler, undefined, true);
+      // The final build samples the same seconds again and reports what it finds.
+      const held = once(probe, oceans, compiler, observe && ((): void => undefined), true);
       if (!held.success && !held.value) return {
         ...held, errors: [...errors, ...held.errors], warnings: [...warnings, ...(held.warnings ?? [])],
       };
@@ -189,16 +203,18 @@ export namespace PlaygroundPerformance {
       observe,
       compiler,
     );
-    const { models } = staged.value;
-    const worn = garments(composition, compiler);
+    const { models, still } = staged.value;
+    const playable = new Map([...models].filter(([subject]) => !still.has(subject)));
+    const worn = playgroundGarments(composition, playable);
     const props = [...(staged.value.props ?? []), ...worn.value];
-    const node = PlaygroundChain.build(composition, models, hold);
+    const node = PlaygroundChain.build(composition, playable, hold);
     const figures: IFigure[] = composition.performers.map(({ subject, body }) => ({ subject, body }));
     const performers: IAutoMovieMotionPerformance.IPerformer[] = composition.performers.map((person) => ({
       id: person.subject, location: playMovement.location, seed: composition.seed,
       source: {
-        type: "spawn", subject: PlaygroundBodies.source(person.body, person.subject),
-        frame: playgroundEntityLaw.placement(person),
+        // Performers without a model were left out with a finding.
+        type: "spawn", subject: performerModel(person.body, person.subject)!,
+        frame: playgroundEntityPlan.placement(person),
       },
       profile: { proficiency: { type: "level", level: person.proficiency } },
       actions: node.value.get(person.subject)?.actions ?? [],
@@ -226,10 +242,12 @@ export namespace PlaygroundPerformance {
       ...(worn.success ? [] : worn.errors),
       ...(node.success ? [] : node.errors),
     ];
-    const roots = compiler.replace([...models.values()].map((model) => model.declaration));
+    const roots = compiler.replace([...playable.values()].map((model) => model.declaration));
     warnings.push(...(roots.warnings ?? []));
-    if (!roots.success) return { success: false, value: null, errors: [...errors, ...roots.errors], warnings };
-    const people = figures.map(({ subject }) => subject);
+    if (!roots.success) errors.push(...roots.errors);
+    const people = figures
+      .filter(({ body, subject }) => performerModel.human(body, subject) !== null)
+      .map(({ subject }) => subject);
     const result = compiler.motion.author.prepare(source, {
       ...(demand ?? {}),
       keypoints: demand?.keypoints ?? (hold ? [] : people),
@@ -242,52 +260,34 @@ export namespace PlaygroundPerformance {
       const fitted = new Set((composition.objects ?? []).flatMap((object) =>
         object.worn && !("bone" in object.worn) ? [object.worn.subject] : []));
       for (const figure of figures) {
-        const human = PlaygroundBodies.source(figure.body, figure.subject);
+        const human = performerModel.human(figure.body, figure.subject);
+        if (human === null) {
+          // @todo Draw every performer from the links of its rig once the engine samples all bodies in one form.
+          errors.push(PlaygroundConstraintRefusal.finding(
+            figure.subject, "performers.body", performerModel.bodyName(figure.body),
+            `${figure.subject} performs, but only the body of a person can be drawn from its performance.`,
+            "Place the model among the objects to see it.",
+          ));
+          continue;
+        }
         const bind = compiler.model.product(human, { type: "polygonBind" });
-        warnings.push(...(bind.warnings ?? []));
+        const rig = compiler.model.product(human, { type: "humanoid" });
+        warnings.push(...(bind.warnings ?? []), ...(rig.warnings ?? []));
         if (!bind.success) errors.push(...bind.errors);
-        else figure.bones = bind.value;
+        if (!rig.success) errors.push(...rig.errors);
+        if (bind.value !== null && rig.value !== null) figure.bones = playgroundFigureBones(bind.value, rig.value);
         if (fitted.has(figure.subject)) {
           const measure = compiler.model.product(human, { type: "measure" });
           warnings.push(...(measure.warnings ?? []));
           if (!measure.success) errors.push(...measure.errors);
-          else figure.measure = measure.value;
+          if (measure.value !== null) figure.measure = measure.value;
         }
       }
     }
     const value: IBuilt = {
-      source, performance: result.value, figures, models, trajectories: staged.value.trajectories,
+      source, performance: result.value, figures, models, trajectories: staged.value.trajectories, still,
       ...(textiles.length ? { textiles } : {}),
     };
     return errors.length ? { success: false, value, errors, warnings } : { success: true, value, warnings };
-  }
-
-  /** Cut and fit each garment on the performer who wears it. */
-  function garments(
-    composition: IPlaygroundComposition,
-    compiler: AutoMovieCompiler,
-  ): IAutoMovieResult<IAutoMovieMotionPerformance.IProp[], IAutoMovieError> {
-    const value: IAutoMovieMotionPerformance.IProp[] = [];
-    const errors: IAutoMovieError[] = [];
-    const warnings: IAutoMovieError[] = [];
-    for (const garment of composition.garments ?? []) {
-      const { subject, wearer } = garment;
-      const performer = composition.performers.find((one) => one.subject === wearer);
-      if (performer === undefined) {
-        errors.push(PlaygroundConstraintRefusal.finding(
-          subject, "garments.wearer", wearer,
-          `No performer is named ${wearer}.`,
-          "Name a performer of the composition as the wearer.",
-        ));
-        continue;
-      }
-      const made = PlaygroundConstraintRefusal.located(playgroundTrousers(garment, performer, compiler), subject);
-      warnings.push(...(made.warnings ?? []));
-      if (made.success) value.push(made.value);
-      else errors.push(...made.errors);
-    }
-    return errors.length === 0
-      ? { success: true, value, warnings }
-      : { success: false, value, errors, warnings };
   }
 }

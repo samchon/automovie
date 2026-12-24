@@ -3,7 +3,7 @@ import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 import { spanPromise } from "./internal/spanPromise";
 import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
@@ -72,7 +72,7 @@ export const necktieCases: Readonly<Record<string, IArchetypeCase>> = {
   "necktie-drop-past-its-stop": {
     create: () => necktie(),
     state: { knotDrop: 0.1 },
-    refused: "Coordinate outside travel on knotDrop",
+    faults: "Coordinate outside travel on knotDrop",
   },
   "necktie-wide-loosened": {
     create: () => necktie({ length: 0.62, bladeWidth: 0.095, tailWidth: 0.04, knotDrop: 0.12, knotSize: 0.06, knotBase: 0.022, collarRadius: 0.07, thickness: 0.003, mass: 0.09 }),
@@ -106,12 +106,12 @@ export const necktieCases: Readonly<Record<string, IArchetypeCase>> = {
       spanPromise("y", "knotHeight", ["knot"]),
     ],
   },
-  ...refusalCases(necktie, {
+  ...faultyCases(necktie, {
     "necktie-knot-wider-at-the-blades": [{ knotBase: 0.06 }, "The knot narrows toward the blades."],
     "necktie-shorter-than-its-point": [{ length: 0.08 }, "The pointed blade ends below the knot."],
     "necktie-tail-wider-than-its-blade": [{ bladeWidth: 0.04 }, "The front blade is the wide one."],
   }),
-  ...refusalCases(bowtie, {
+  ...faultyCases(bowtie, {
     "necktie-bowtie-knot-lower-than-its-wings": [{ wingNeck: 0.04 }, "The knot gathers the wings."],
     "necktie-bowtie-knot-taller-than-its-wings": [{ knotHeight: 0.07 }, "The bow lies on its wings and not on its knot."],
     "necktie-bowtie-inside-its-knot": [{ wingSpan: 0.04 }, "The wings reach past the knot."],

@@ -56,10 +56,13 @@ export function PhotoComparison({ views, preview, stature }: IProps): ReactEleme
   }
   if (!preview) return null;
   const result = compareMarks(views, preview.measures, stature);
-  if (!result.success) return <p role="alert">{result.errors.map((error) => error.fix).join(" ")}</p>;
-  if (!result.value.length) return null;
+  const problem = !result.success &&
+    <p role="alert">{result.errors.map((error) => error.fix).join(" ")}</p>;
+  if (!result.value?.length) return problem || null;
+  const compared = typeof surface === "object" ? surface : null;
   return <details open>
     <summary>Check the edits against the photos</summary>
+    {problem}
     <p>A positive difference means the model exceeds the marked span or the clothing limit.
       A positive row difference puts the waist below the mark. Relative rows compare proportions only.
       These projections assume a level camera and a straight pose.</p>
@@ -73,13 +76,14 @@ export function PhotoComparison({ views, preview, stature }: IProps): ReactEleme
       The table omits marks without a floor or a usable section.</p>
     {surface === null
       ? <button type="button" onClick={() => { stop(); setSurface(undefined); }}>Cancel surface check</button>
-      : !Array.isArray(surface) && <button type="button" onClick={measure}>Measure regenerated surface</button>}
+      : !compared && <button type="button" onClick={measure}>Measure regenerated surface</button>}
     {surface === null && <p role="status">Generating the body and measuring its outline…</p>}
     {typeof surface === "string" && <p role="alert">{surface}</p>}
-    {Array.isArray(surface) && <>
-      <Rows rows={surface} />
+    {compared && <>
+      {compared.problem && <p role="alert">{compared.problem}</p>}
+      <Rows rows={compared.rows} />
       {result.value.filter((row) => row.field in views[row.view]!.marks.spans &&
-        !surface.some((item) => item.view === row.view && item.field === row.field)
+        !compared.rows.some((item) => item.view === row.view && item.field === row.field)
       ).map((row) => <p key={row.view + ":" + row.field}>
         Photo {row.view + 1} · {row.field === "stature" ? "Height" : LABELS[row.field]} section unavailable.
       </p>)}

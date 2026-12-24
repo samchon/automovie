@@ -8,6 +8,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
 import { roundPart } from "../device-parts/roundPart";
 
@@ -74,7 +75,6 @@ export function declareBoomPole(
         id: "capsule",
         shape: {
           type: "tube",
-          segments: 24,
           stations: capsule.map(({ at, width }) => ({
             y: scaled(at, micLength),
             outer: scaled(width, micRadius),
@@ -111,7 +111,7 @@ export function declareBoomPole(
         rides: null,
       },
     ],
-    sites: [
+    sites: touching([
       ...(["lower", "upper"] as const).map((place) => ({
         id: `${place}Grip` as const,
         kind: "handle" as const,
@@ -138,7 +138,7 @@ export function declareBoomPole(
         },
         rides: "extension",
       },
-    ],
+    ]),
     physics: { mass: quantity<Dimension>("mass"), material: "aluminium" },
   };
 }

@@ -102,7 +102,7 @@ test("baked moving vehicle parts record intermediate-only joint travel", (): voi
       actions: [{ name: "stand", params: { hold: 1 } }],
     }],
     objects: [{
-      ...SceneBuild.car("car", "sedan", 0, 0),
+      ...SceneBuild.stock("car", "sedan", 0, 0),
       trajectory: {
         at: 2,
         cruise: 1,
@@ -149,8 +149,12 @@ test("baked moving vehicle parts record intermediate-only joint travel", (): voi
       },
     }],
   }, 12);
-  assert(!("track" in invalid), "out-of-range intermediate joint travel refuses the take");
-  assert(invalid.errors !== undefined && invalid.errors.length > 0, "refusal preserves the underlying finding");
+  assert(!("track" in invalid), "out-of-range intermediate joint travel is an error");
+  assert(invalid.errors !== undefined && invalid.errors.length > 0, "the take keeps the underlying finding");
+  assert(invalid.take !== null, "the car stays drawn");
+  assert.deepEqual(invalid.take.errors, invalid.errors);
+  assert.deepEqual(invalid.take.props, take.props);
+  assert.equal(invalid.take.track.frames, take.track.frames);
 });
 
 test("reusing one bounded compiler across distinct compositions matches fresh takes byte for byte", (): void => {

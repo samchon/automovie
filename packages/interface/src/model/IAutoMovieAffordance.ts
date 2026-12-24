@@ -1,6 +1,12 @@
+import type { IAutoMovieRigidTransform } from "../geometry/primitive/IAutoMovieRigidTransform";
 import type { IAutoMovieTransform } from "../geometry/primitive/IAutoMovieTransform";
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieMotionBranch } from "../motion/command/movement/IAutoMovieMotionBranch";
+import type { IAutoMovieRigStrength } from "../rig/IAutoMovieRigStrength";
+import type { IAutoMovieRigSurfaceLine } from "../rig/IAutoMovieRigSurfaceLine";
+import type { IAutoMovieRigSurfacePatch } from "../rig/IAutoMovieRigSurfacePatch";
+import type { IAutoMovieRigSurfacePoint } from "../rig/IAutoMovieRigSurfacePoint";
+import type { IAutoMovieDirections } from "../staging/term/IAutoMovieDirections";
 import type { AutoMovieAffordanceKind } from "./AutoMovieAffordanceKind";
 import type { AutoMovieGripKind } from "./AutoMovieGripKind";
 import type { IAutoMovieAffordanceCoupling } from "./IAutoMovieAffordanceCoupling";
@@ -35,6 +41,44 @@ export interface IAutoMovieAffordance<Id extends string = string> {
    * the top.
    */
   frame: IAutoMovieTransform;
+
+  /**
+   * The surface at which it touches, in `surfaceFrame` with `+Y` outward. The rig
+   * takes it as it is. Absent, it is a patch of `extent` or `outline`, else the
+   * face that the carrying part has in the plane of the contact, else a point; a
+   * warning names a contact that comes to the last two.
+   */
+  surface?: IAutoMovieRigSurfacePoint | IAutoMovieRigSurfaceLine | IAutoMovieRigSurfacePatch;
+
+  /**
+   * Where the `surface` lies, in the frame of the contact, with `+Y` outward of the
+   * surface. `holds` counts in the same axes. Absent, it is the frame of the
+   * contact. Without a `surface` it has no meaning.
+   */
+  surfaceFrame?: IAutoMovieRigidTransform;
+
+  /**
+   * What a relation with it holds when the relation does not state it, as
+   * `IAutoMovieRigSite.holds`. Absent holds all six directions.
+   */
+  holds?: IAutoMovieDirections;
+
+  /**
+   * Radius, metres, on which what a turning joint carries rolls about the axis
+   * of the joint over whatever it touches. Absent, it does not roll.
+   *
+   * @exclusiveMinimum 0
+   */
+  rollingRadius?: number;
+
+  /**
+   * What drives an articulation by itself, such as a motor or a brake, as the
+   * `strength` of a rig's coordinate: newton metres for a turn, newtons for a
+   * slide. A `most` of 0 both ways is an axle that turns freely. Absent, it is
+   * unknown. Where the `rig` of an `entity` states a strength for the same
+   * coordinate, that one counts. Other kinds ignore it.
+   */
+  strength?: IAutoMovieRigStrength;
 
   /**
    * Stack-top support points in the affordance-local XZ plane: at least three
@@ -189,24 +233,26 @@ export interface IAutoMovieAffordance<Id extends string = string> {
 
   /**
    * Largest movement of an articulated part. Degrees for a `hinge` opening, a
-   * `knob` turn, a `wheel` turn to either side and a `crank` turn (unlimited
+   * `knob` turn, a `wheel` turn and a `crank` turn (unlimited
    * when absent). Metres for a `slider` travel along `+X` and a `button`,
    * `pedal` or `trigger` press or pull along `-Y`. Absent on any articulation
    * but a `crank`, the articulation does not move this way. Other kinds ignore
    * it.
    *
-   * Positive, except that a `hinge`, `knob` or `slider` at this end of its run
-   * states 0 with a positive `reverse`.
+   * Positive, except that a `hinge`, `knob`, `slider` or `wheel` at this end of
+   * its run states 0 with a positive `reverse`.
    *
    * @minimum 0
    */
   travel?: number;
 
   /**
-   * Largest movement of a `hinge`, `knob` or `slider` the other way from rest,
-   * reached by a negative travel: degrees for a turn, such as a double-acting
-   * door's swing, metres for a slider's run along `-X`. Absent or 0, travel
-   * runs from 0 to `travel`, which is then positive. Other kinds ignore it.
+   * Largest movement of a `hinge`, `knob`, `slider` or `wheel` the other way
+   * from rest, reached by a negative travel: degrees for a turn, such as a
+   * double-acting door's swing, metres for a slider's run along `-X`. At 0,
+   * travel runs from 0 to `travel`, which is then positive. Absent, a `wheel`
+   * turns `travel` to either side and the others run as at 0. Other kinds
+   * ignore it.
    *
    * @minimum 0
    */

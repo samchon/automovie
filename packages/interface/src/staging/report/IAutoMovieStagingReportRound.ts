@@ -9,7 +9,7 @@ export interface IAutoMovieStagingReportRound {
    * - `seconds`: durations that follow from distances still changed with the poses.
    * - `duration`: durations were still stretched for a limit of speed or acceleration.
    * - `meeting`: the free second of a contact still moved, because the way to it depends
-   *   on the pose there.
+   *   on the pose there, or bodies still met where the round before had shown no touch.
    * - `momentum`: the movement of the common mass and the poses still changed each other.
    * - `clearance`: ways around something still changed.
    * - `load`: loads still changed what gives way to them.

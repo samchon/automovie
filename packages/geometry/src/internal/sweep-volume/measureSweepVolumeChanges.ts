@@ -7,11 +7,12 @@ import type { ICompiledSweepSurface } from "../mesh-sweep/ICompiledSweepSurface"
 import { SWEEP_VOLUME_STEPS } from "./SWEEP_VOLUME_STEPS";
 import { writeSweepVolumeChanges } from "./writeSweepVolumeChanges";
 
-/** Read the frame changes on the standard volume integration grid. */
+/** Read the frame changes on a volume integration grid, the standard one unless `steps` says otherwise. */
 export function measureSweepVolumeChanges(
   surface: IAutoMovieSweepSurface,
+  steps: number = SWEEP_VOLUME_STEPS,
 ): Float64Array {
-  const halfSteps: number = 2 * SWEEP_VOLUME_STEPS;
+  const halfSteps: number = 2 * steps;
   const frames: Float64Array = new Float64Array(12 * (halfSteps + 1));
   const compiled: IAutoMovieSweepSurface & Partial<ICompiledSweepSurface> =
     surface;
@@ -38,7 +39,7 @@ export function measureSweepVolumeChanges(
       frames[off + 11] = f.normal.z;
     }
   }
-  const changes: Float64Array = new Float64Array(3 * SWEEP_VOLUME_STEPS);
+  const changes: Float64Array = new Float64Array(3 * steps);
   writeSweepVolumeChanges(frames, changes);
   return changes;
 }

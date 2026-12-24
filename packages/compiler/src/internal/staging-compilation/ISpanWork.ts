@@ -1,6 +1,9 @@
 import type { IAutoMovieResolvedPieces, IAutoMovieResolvedSpan } from "@automovie/interface";
 
+import type { IHalved } from "./IHalved";
+import type { IPasses } from "./IPasses";
 import type { ISolvedKnot } from "./ISolvedKnot";
+import type { ISwing } from "./ISwing";
 
 /** A span that is being corrected. */
 export interface ISpanWork {
@@ -18,4 +21,25 @@ export interface ISpanWork {
 
   /** The differences that came of it. */
   readonly corrections: readonly IAutoMovieResolvedPieces[];
+
+  /** Where these leave the way between nothing and their first or last pose. */
+  readonly swings: readonly ISwing[];
+
+  /** What of these was joined otherwise than it was solved. It counts when they are played. */
+  readonly findings: readonly IPasses.IFinding[];
+
+  /** Times between its seconds that were halved, with what was missed in them. */
+  readonly halved: readonly IHalved[];
+
+  /**
+   * The corrections of the other spans on which its seconds were solved, or `null` before the
+   * first solve. While they are the same, every solved second stands.
+   */
+  readonly under: readonly IAutoMovieResolvedPieces[] | null;
+
+  /**
+   * Whether its corrections are those of another span that asks the same. Its knots then tell
+   * their seconds alone, because every one of them was met there. Absent, it was solved.
+   */
+  readonly copied?: boolean;
 }

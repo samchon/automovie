@@ -8,18 +8,18 @@ import { smoothHumanRelief } from "./smoothHumanRelief";
 /**
  * Lay one face's wrinkles out and return their height at any unwrapped place.
  *
- * Port of `Masks`, `BuildGrid`, `Nearest`, `Segment`, `Evaluate` and
- * `Accumulate` of UMA's `UMAWrinkleProceduralGenerator`. See
- * `layHumanWrinkleCurves.ts` for the revision and licence text. A wrinkle is a
- * narrow Gaussian valley between broader raised shoulders. Its depth and width
+ * A wrinkle is a narrow Gaussian valley between broader raised shoulders. Its depth and width
  * wander along the line, and it shows only inside its own facial zone.
- *
- * The grid spans the curves instead of UMA's fixed head heights, and a zone's
- * mask is evaluated only where one of its curves reaches. Neither changes a
- * height.
  *
  * The returned height is in millimetres, negative in a valley. Its arguments
  * are the unwrapped place and the forward component of the unit normal.
+ *
+ * @reference UMA at ec4f46de402122ff0f99d7c590dcf7082ccda016 (MIT),
+ *   Core/Editor/Scripts/Wrinkles/UMAWrinkleProceduralGenerator.cs, `Masks`,
+ *   `BuildGrid`, `Nearest`, `Segment`, `Evaluate` and `Accumulate`, ported. The grid spans
+ *   the curves instead of fixed heights of a head, and a zone's mask is evaluated only
+ *   where one of its curves reaches, neither of which changes a height;
+ *   https://github.com/umasteeringgroup/UMA
  *
  * @param face Wearer's landmarks.
  * @param seed Unsigned 32-bit seed.
@@ -243,10 +243,10 @@ interface IPlace {
   along: number;
 }
 
-/** UMA's acceleration grid cell, millimetres. */
+/** Cell of the acceleration grid, millimetres. */
 const CELL: number = 3;
 
-/** UMA's blend width between candidate nearest points, millimetres. */
+/** Blend width between candidate nearest points, millimetres. */
 const SOFT_NEAREST: number = 0.8;
 
 /** Zone indices, zero included. */

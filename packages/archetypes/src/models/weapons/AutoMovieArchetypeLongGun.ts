@@ -38,7 +38,7 @@ export namespace AutoMovieArchetypeLongGun {
    *   fixes.
    * @param seed The seed that picks the model left free and draws every
    *   dimension left free inside its band. Without a seed, a model or dimension
-   *   left free is refused.
+   *   left free is reported.
    * @returns The model, or every finding about the parameters.
    */
   export function create(
@@ -143,6 +143,24 @@ export namespace AutoMovieArchetypeLongGun {
 
     /** The fore-end's density against the steel's, a ratio. */
     foreEndDensity: number;
+
+    /** The trigger's size. */
+    trigger: { width: number; height: number; depth: number };
+
+    /** Color of the stock, of its wrist or tube and of the grip, as `#rrggbb`. */
+    stockColor: string;
+
+    /** Color of the fore-end. */
+    foreEndColor: string;
+
+    /** Color of the receiver, the barrel, the ramrod and the lock's outside. */
+    steelColor: string;
+
+    /** Color of the trigger and the breech block. */
+    fittingColor: string;
+
+    /** Color of a musket's ramrod pipes. */
+    pipeColor: string;
   }
 
   /**

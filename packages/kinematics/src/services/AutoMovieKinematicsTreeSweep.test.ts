@@ -1,4 +1,4 @@
-import type { IAutoMovieResolvedPose, IAutoMovieResolvedRig } from "@automovie/interface";
+import type { IAutoMovieResolvedPose, IAutoMovieResolvedRig, IAutoMovieRig, IAutoMovieRigMass, IAutoMovieRigSolid } from "@automovie/interface";
 import { AutoMovieGeometryRotationVectorOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -9,7 +9,6 @@ import { FOUR_LEGGED_RIG } from "../internal/test/FOUR_LEGGED_RIG";
 import { GROUND_RIG } from "../internal/test/GROUND_RIG";
 import { TWO_LEGGED_RIG } from "../internal/test/TWO_LEGGED_RIG";
 import { acceptStaged } from "../internal/test/acceptStaged";
-import { refuseStaged } from "../internal/test/refuseStaged";
 import { AutoMovieKinematicsRigAdmission } from "./AutoMovieKinematicsRigAdmission";
 import { AutoMovieKinematicsTreeSweep } from "./AutoMovieKinematicsTreeSweep";
 
@@ -170,9 +169,12 @@ describe("One pass over a body", (): void => {
     });
   });
 
-  test("speeds are asked for only when velocities are", (): void => {
+  test("speeds that nobody states are 0, and that is told only when velocities are asked", (): void => {
     const rig: IAutoMovieResolvedRig = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig: EXCAVATOR_RIG }));
-    assert.equal(refuseStaged(AutoMovieKinematicsTreeSweep.sweep({ rig, pose: pose(rig), want: { velocities: true } }))[0]?.kind, "missing");
+    const answer = AutoMovieKinematicsTreeSweep.sweep({ rig, pose: pose(rig), want: { velocities: true } });
+    assert.ok(acceptStaged(answer).velocities!.every((one) => one === 0));
+    assert.deepEqual(answer.warnings?.map(({ kind, severity }) => [kind, severity]), [["missing", "warning"]]);
+    assert.equal(AutoMovieKinematicsTreeSweep.sweep({ rig, pose: pose(rig), want: {} }).warnings, undefined);
   });
 
   test("the centre of mass is the mean of the links", (): void => {
@@ -188,9 +190,37 @@ describe("One pass over a body", (): void => {
     }
   });
 
-  test("a body that does not state a mass is asked for it only when it is weighed", (): void => {
+  test("a mass that nobody states is that of the solids in water, and a warning names it", (): void => {
+    const box = (id: string, x: number): IAutoMovieRigSolid => ({
+      kind: "box", id, material: "steel", halfExtents: { x: 0.1, y: 0.2, z: 0.3 }, transform: { position: { x, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    });
+    const link = (id: string, solids: readonly IAutoMovieRigSolid[], mass: IAutoMovieRigMass | null) => ({ id, mass, solids });
+    const half: IAutoMovieRigMass = { mass: 48, centre: { x: 0, y: 0, z: 0 }, moments: { x: 1, y: 1, z: 1 }, products: { x: 0, y: 0, z: 0 } };
+    const rigged = (links: IAutoMovieRig["links"]): IAutoMovieResolvedRig => acceptStaged(AutoMovieKinematicsRigAdmission.admit({
+      rig: {
+        ...GROUND_RIG, id: "pair", sites: [], materials: [{ id: "steel" }], links,
+        joints: [{ id: "arm", parent: "a", child: "b", frame: { position: { x: 1, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }, motion: { type: "axes", axes: [] } }],
+      },
+    }));
+    const weigh = (rig: IAutoMovieResolvedRig) => AutoMovieKinematicsTreeSweep.sweep({ rig, pose: pose(rig), want: { mass: true } });
+    // The box has 0.2 x 0.4 x 0.6 m, so 48 kg of water.
+    const assumed = weigh(rigged([link("a", [], half), link("b", [box("b", 0.5)], null)]));
+    const { mass, centre } = acceptStaged(assumed).mass!;
+    assert.ok(Math.abs(mass - 96) < 1e-9);
+    assert.ok(Math.abs(centre.x - 0.75) < 1e-9);
+    assert.deepEqual(assumed.warnings?.map(({ kind, segments }) => [kind, segments]), [["missing", ["links", 1, "mass"]]]);
+    // Without a mass and a solid both links count alike for the centre, and nothing else.
+    const nothing = weigh(rigged([link("a", [], null), link("b", [], null)]));
+    const none = acceptStaged(nothing).mass!;
+    assert.equal(none.mass, 0);
+    assert.ok(Math.abs(none.centre.x - 0.5) < 1e-12);
+    assert.ok([...none.derivative].every(Number.isFinite) && none.turning.every((one) => one === 0));
+    assert.equal(nothing.warnings?.length, 3);
+  });
+
+  test("a body is weighed only when that is asked", (): void => {
     const rig: IAutoMovieResolvedRig = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig: GROUND_RIG }));
-    acceptStaged(AutoMovieKinematicsTreeSweep.sweep({ rig, pose: pose(rig), want: {} }));
-    assert.equal(refuseStaged(AutoMovieKinematicsTreeSweep.sweep({ rig, pose: pose(rig), want: { mass: true } }))[0]?.kind, "missing");
+    assert.equal(acceptStaged(AutoMovieKinematicsTreeSweep.sweep({ rig, pose: pose(rig), want: {} })).mass, null);
+    assert.equal(acceptStaged(AutoMovieKinematicsTreeSweep.sweep({ rig, pose: pose(rig), want: { mass: true } })).mass?.mass, 0);
   });
 });

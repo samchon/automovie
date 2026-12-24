@@ -50,6 +50,7 @@ export namespace AutoMovieArchetypeStageBladeCarrier {
     AutoMovieArchetypeHolster.IParams,
     | "location"
     | "id"
+    | "color"
     | "length"
     | "width"
     | "thickness"
@@ -62,5 +63,8 @@ export namespace AutoMovieArchetypeStageBladeCarrier {
     kind: Kind;
     /** A compatible historical display profile identifier. */
     blade?: AutoMovieArchetypeHolster.Blade;
+
+    /** Color of the metal throat; the holster's `THROAT_COLOR` when absent. */
+    throatColor?: string;
   }
 }

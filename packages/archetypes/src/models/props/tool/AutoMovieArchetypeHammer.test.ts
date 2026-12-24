@@ -11,6 +11,7 @@ import {
   stationerySite,
 } from "../../../internal/test/archetypes/prepareStationery";
 import { AutoMovieArchetypeHammer } from "./AutoMovieArchetypeHammer";
+import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 const LOCATION = {
   file: "src/models/props/tool/AutoMovieArchetypeHammer.test.ts",
@@ -97,7 +98,7 @@ describe("AutoMovieArchetypeHammer", (): void => {
     }
   });
 
-  test("refuses a head heavier than the hammer, a claw as long as the head and a ball longer than its share", (): void => {
+  test("reports a head heavier than the hammer, a claw as long as the head and a ball longer than its share", (): void => {
     const [, own] = HAMMERS;
     for (const [change, reason] of [
       [{ headMass: 0.95 }, "without its handle"],
@@ -105,14 +106,14 @@ describe("AutoMovieArchetypeHammer", (): void => {
       [{ peen: "ball", peenLength: 0.03 }, "whole ball stands behind"],
       [{ peen: "plain" }, "Unknown"],
     ] as const) {
-      const refused = compiler.model.compile(
+      const faulty = compiler.model.compile(
         AutoMovieArchetypeHammer.create({ ...own!, ...change }),
       );
-      assert.ok(!refused.success, reason);
+      const faults = requireDrawnFaults(faulty, reason);
       if (reason !== "Unknown")
         assert.ok(
-          refused.errors.some((error) => error.reason.includes(reason)),
-          `${reason}: ${refused.errors.map((error) => error.reason).join("; ")}`,
+          faults.some((error) => error.reason.includes(reason)),
+          `${reason}: ${faults.map((error) => error.reason).join("; ")}`,
         );
     }
   });

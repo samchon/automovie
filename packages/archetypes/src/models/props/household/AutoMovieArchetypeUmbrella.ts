@@ -4,10 +4,8 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { UMBRELLA_CANOPY } from "../../../internal/handheld-accessories/UMBRELLA_CANOPY";
-import { UMBRELLA_HANDLE } from "../../../internal/handheld-accessories/UMBRELLA_HANDLE";
+import { UMBRELLA_BUILD } from "../../../internal/handheld-accessories/UMBRELLA_BUILD";
 import { UMBRELLA_MODELS } from "../../../internal/handheld-accessories/UMBRELLA_MODELS";
-import { UMBRELLA_SHAFT } from "../../../internal/handheld-accessories/UMBRELLA_SHAFT";
 import { UMBRELLA_UNITS } from "../../../internal/handheld-accessories/UMBRELLA_UNITS";
 import { createUmbrellaArchetype } from "../../../internal/handheld-accessories/createUmbrellaArchetype";
 import type { AutoMovieArchetypeUmbrellaRunner } from "./AutoMovieArchetypeUmbrellaRunner";
@@ -19,15 +17,19 @@ export namespace AutoMovieArchetypeUmbrella {
    *
    * It stands along `+Y` from the bottom of its handle at the origin to the
    * ferrule's tip at its closed length. `grip` is the straight handle a hand
-   * closes round, taken from `-Z`. Open, its canopy is a disc of the open
-   * diameter whose top is the shaft's top, and `canopy` is the canopy's top,
-   * facing up, where the rain falls; closed, it is the shaft and the handle
-   * with its ribs furled along the shaft, and declares no canopy: its `runner`
-   * slides up the shaft and swings the ribs out through their stretchers
-   * (`AutoMovieArchetypeUmbrellaRunner`), so an act opens it. A folding
-   * umbrella is not made: no maker read gives its shaft's open length.
+   * closes round, taken from `-Z`. Its ribs hang from the notch below the ferrule
+   * and carry the cloth between them. The `runner` slides on the shaft and swings
+   * them through their stretchers (`AutoMovieArchetypeUmbrellaRunner`), so an act
+   * opens and closes it.
    *
-   * @param params Source location, open state, model and handle grip diameter.
+   * `open` chooses how it rests: furled, with the runner sliding up to open it, or
+   * open, with the runner sliding down to close it. An umbrella that rests open
+   * has the site `canopy` at its notch, facing up, where the rain falls. One that
+   * rests furled has none, since a site keeps one size while the joints move. A
+   * folding umbrella is not made: no maker read gives its shaft's open length.
+   *
+   * @param params Source location, open state, model or own sizes, build and
+   *   handle grip diameter.
    * @param seed The seed that picks the model when omitted.
    * @returns The umbrella declaration.
    */
@@ -39,23 +41,23 @@ export namespace AutoMovieArchetypeUmbrella {
   }
 
   /** Authored radius of the shaft, metres. */
-  export const SHAFT: number = UMBRELLA_SHAFT;
+  export const SHAFT: number = UMBRELLA_BUILD.shaftRadius;
 
   /**
    * The handle's length, metres: the 120 mm CCOHS recommends for a tool handle
    * (https://www.ccohs.ca/oshanswers/ergonomics/handtools/tooldesign.html).
    */
-  export const HANDLE: number = UMBRELLA_HANDLE;
+  export const HANDLE: number = UMBRELLA_BUILD.handle;
 
-  /** Authored thickness of the canopy, metres. */
-  export const CANOPY: number = UMBRELLA_CANOPY;
+  /** How an umbrella is built that states nothing else. */
+  export const BUILD: Readonly<IBuild> = UMBRELLA_BUILD;
 
   /**
    * The affordance ids:
    *
    * - `grip`: the handle, taken from `-Z`.
-   * - `canopy`: an open canopy's top, facing up.
-   * - `runner`: a closed umbrella's runner, sliding up the shaft to open it.
+   * - `canopy`: the canopy's top, facing up, on an umbrella that rests open.
+   * - `runner`: the runner, sliding along the shaft to open or close it.
    * - `rib<n>`: each rib's hinge at the top notch, following the runner.
    */
   export type Affordance =
@@ -79,8 +81,8 @@ export namespace AutoMovieArchetypeUmbrella {
   > = UMBRELLA_UNITS;
 
   /**
-   * The parameters: source location, whether it is open, its model and the
-   * authored grip diameter.
+   * The parameters: source location, whether it rests open, its model or its own
+   * length, canopy and mass, its build and the authored grip diameter.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** Authoring source location. */
@@ -89,32 +91,94 @@ export namespace AutoMovieArchetypeUmbrella {
     /** Handle grip diameter, metres. */
     gripDiameter: number;
 
-    /** Whether the canopy is open; furled otherwise. */
+    /** Whether the umbrella rests open; furled otherwise. Its runner moves it. */
     open: boolean;
 
-    /** BLUNT's model; drawn from the seed when absent. */
+    /**
+     * One of BLUNT's models, or `specimen` for the author's own `length`, `canopy`
+     * and `mass`; one of BLUNT's drawn from the seed when absent.
+     */
     model?: Model;
+
+    /** What differs from {@link BUILD}. */
+    build?: Partial<IBuild>;
 
     /** The model's id, unique in a scene; `umbrella` when absent. */
     id?: string;
+  }
+
+  /** How an umbrella is made, in metres unless stated. */
+  export interface IBuild {
+    /** Length of the handle. */
+    handle: number;
+
+    /** Radius of the shaft. */
+    shaftRadius: number;
+
+    /** How far the shaft's tip stands above the notch; 0 for none. */
+    ferrule: number;
+
+    /** Radius of that tip. */
+    ferruleRadius: number;
+
+    /** Height of the runner. */
+    runner: number;
+
+    /** Radius of the runner, and of the ring on which the ribs are hinged. */
+    runnerRadius: number;
+
+    /** How many ribs carry the cloth, 3 or more. */
+    ribs: number;
+
+    /** Side of a rib's square section. */
+    ribThickness: number;
+
+    /** How far an open rib stands from hanging, degrees. */
+    opening: number;
+
+    /** Where a stretcher meets its rib, as a share of the rib from the notch. */
+    stretcherAt: number;
+
+    /** Length of a stretcher, as a share of the rib's. */
+    stretcher: number;
+
+    /** Radius of a stretcher. */
+    stretcherRadius: number;
+
+    /** Degrees of a rib between two rows of the table that opens it. */
+    step: number;
+
+    /** Color of the handle, `#rrggbb`. */
+    handleColor: string;
+
+    /** Color of the shaft, the ferrule, the runner and the stretchers. */
+    metalColor: string;
+
+    /** Color of the ribs. */
+    ribColor: string;
+
+    /** Color of the cloth. */
+    canopyColor: string;
   }
 
   /** A model's read figures, by dimension. */
   export type Figures = Readonly<Partial<Record<Dimension, number>>>;
 
   /**
-   * BLUNT's stick umbrellas read:
+   * BLUNT's stick umbrellas read, and the author's own:
    *
    * - `classic`: the Classic, 84 cm long with a 120 cm canopy, 660 g.
    * - `exec`: the Exec, 95.5 cm long with a 138 cm canopy, 910 g.
+   * - `specimen`: any other, whose length, canopy and mass the author states.
    */
-  export type Model = "classic" | "exec";
+  export type Model = "classic" | "exec" | "specimen";
 
   /**
-   * Each model whole: closed length, open canopy and mass,
+   * Each read model whole: closed length, open canopy and mass,
    * the Classic's 84 cm, 120 cm and 660 g and the Exec's 95.5 cm, 138 cm and
    * 910 g (BLUNT model comparison,
    * https://bluntumbrellas.com/pages/compare-model).
    */
-  export const MODELS: Readonly<Record<Model, Figures>> = UMBRELLA_MODELS;
+  export const MODELS: Readonly<Record<Exclude<Model, "specimen">, Figures>> =
+    UMBRELLA_MODELS;
 }

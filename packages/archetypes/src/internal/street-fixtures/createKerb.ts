@@ -6,6 +6,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { statedOrPublished } from "../authored-measures/statedOrPublished";
+import { touching } from "../contact-surfaces/touching";
 import { KERB_BANDS } from "./KERB_BANDS";
 import { KERB_UNITS } from "./KERB_UNITS";
 
@@ -109,7 +110,7 @@ export function createKerb(
         child: { part: kind, align: { y: "max", z: "min" } },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "top",
         kind: "surface",
@@ -123,7 +124,7 @@ export function createKerb(
         at: { ...front, offset: { z: tread } },
         length,
       },
-    ],
+    ]),
     physics: { mass: quantity<Dimension>("mass"), material: "concrete" },
   };
 }

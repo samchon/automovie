@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath as M } from "@automovie/geometry";
 import type { IAutoMovieDirection, IAutoMovieDirections, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IClipFrame } from "./IClipFrame";
@@ -61,7 +62,7 @@ export function fitContactPlaces(
       along += sample.weight * ((gx - ownX) * (position.x - x) + (gz - ownZ) * (position.z - z));
       across += sample.weight * ((gx - ownX) * (position.z - z) - (gz - ownZ) * (position.x - x));
     }
-    const angle: number = Math.atan2(across, along);
+    const angle: number = M.atan2(across, along);
 
     group.forEach((span, order) => {
       const gx: number = layout.places[order]!.x - ownX;
@@ -69,16 +70,16 @@ export function fitContactPlaces(
       const own: readonly ISample[] = samples.filter((sample) => sample.span === span);
       const time: number = own.reduce((sum, { weight }) => sum + weight, 0);
       const place: IAutoMovieVector3 = {
-        x: x + gx * Math.cos(angle) - gz * Math.sin(angle),
+        x: x + gx * M.cos(angle) - gz * M.sin(angle),
         y: own.reduce((sum, sample) => sum + sample.weight * at(sample).position.y, 0) / time,
-        z: z + gx * Math.sin(angle) + gz * Math.cos(angle),
+        z: z + gx * M.sin(angle) + gz * M.cos(angle),
       };
       const hold: IAutoMovieDirections = holds[spans[span]!.contact]!;
       const free = (direction: IAutoMovieDirection | undefined): boolean => direction?.type === "open" || direction?.type === "bounded";
       found[span] = {
         place, bent: layout.bent,
         turn: meanClipTurn(own.map((sample) => at(sample).rotation), own.map(({ weight }) => weight / time)),
-        slide: Math.max(...own.map((sample) => Math.hypot(
+        slide: Math.max(...own.map((sample) => M.hypot(
           free(hold.x) ? 0 : at(sample).position.x - place.x,
           free(hold.z) ? 0 : at(sample).position.z - place.z,
         ))),

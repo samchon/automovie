@@ -24,10 +24,11 @@ export namespace AutoMovieKinematicsReportLocating {
    * nor the report is made again for it. A stored report gets its places the same
    * way. Nothing else of the report changes, and the given one stays as it was.
    *
-   * It refuses a report of another staging, and one that names a statement which the
-   * staging does not have. The cost grows with the statements.
+   * An entry whose statement the staging no longer has keeps its last place, with an error.
+   * So does each one of a report of another staging that names no statement of this one. The
+   * cost grows with the statements.
    */
-  export function locate(props: IProps): IAutoMovieStagingResult<IAutoMovieStagingReport> {
+  export function locate(props: IProps): IAutoMovieStagingResult<IAutoMovieStagingReport, IAutoMovieStagingReport> {
     return locateReport(props);
   }
 }

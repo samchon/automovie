@@ -6,8 +6,8 @@ import { growthLimbs } from "./growthLimbs";
 
 /** Size the whole skin of the limbs before queuing or sampling the first branch. */
 export function growthPlan(shape: IAutoMovieModelShapeGrowth, rings: readonly number[]): void {
-  const { levels, habit, height, width, radius } = shape;
-  if (height <= 0 || radius <= 0 || (width !== undefined && width < radius * 2))
+  const { levels, habit, height, radius } = shape;
+  if (height <= 0 || radius <= 0)
     throw new RangeError("Invalid growth dimensions");
   const limbs: readonly number[] = growthLimbs(shape);
   let vertices: number = 0;

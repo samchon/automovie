@@ -29,6 +29,7 @@ import type {
 
 import type { IHumanJointStrengthPerson } from "../../joint/read-human-joint-strength/IHumanJointStrengthPerson";
 import { readHumanJointStrength } from "../../joint/read-human-joint-strength/readHumanJointStrength";
+import { humanDigitAxes } from "../../model/humanDigitAxes";
 import { humanCanonicalSolidsBuild } from "../canonical-solids/humanCanonicalSolidsBuild";
 import { humanPhalanxCapsule } from "../canonical-solids/humanPhalanxCapsule";
 import { humanAnatomicalExclusions } from "./humanAnatomicalExclusions";
@@ -39,7 +40,8 @@ import { humanMassGroups } from "./humanMassGroups";
  * T-pose. The shape set contains visible-body ring hulls and hand capsules.
  * Admitted foot supports are separate simulation-only contact shapes; they
  * contribute no mass. The profile combines segment inertias and sets joint
- * limits and drives on the canonical rest frames.
+ * limits and drives on the canonical rest frames. The frame of a finger's or a
+ * thumb's joint turns with its bone, so that its letters are the axes of the digit.
  *
  * @param joints Parent-first canonical rest joints, with centres, radii and
  *   any heel planes in metres.
@@ -226,6 +228,22 @@ export function humanCanonicalProfileBuild(
     downstreamCache.set(bone, sum);
     return sum;
   }
+  const digits: ReadonlyMap<string, IAutoMovieJointAxes> = humanDigitAxes(
+    (Object.keys(parentOf) as AutoMovieHumanoidBone[]).map((bone) => ({
+      bone, parent: parentOf[bone]!,
+      rest: { translation: AutoMovieGeometryVector3.subtract(origin(bone), origin(parentOf[bone]!)) },
+    })),
+  );
+  /**
+   * Turn of a joint's frame in the T-pose. The shared table twists a digit about x and
+   * flexes it about z, so x lies along the digit and z on its hinge.
+   */
+  function turnOf(bone: AutoMovieHumanoidBone): IAutoMovieQuaternion {
+    const axes: IAutoMovieJointAxes | undefined = digits.get(bone);
+    return axes === undefined ? identity : AutoMovieGeometryMath.quaternionFromBasis(
+      axes.twist, AutoMovieGeometryVector3.cross(axes.flexion, axes.twist), axes.flexion,
+    );
+  }
   // The moment of inertia of a joint's subtree about one of its axes through
   // its pivot, at the T-pose the axes are read on: each segment's principal
   // moments projected onto the axis, plus its mass at its centre's distance
@@ -235,11 +253,11 @@ export function humanCanonicalProfileBuild(
     letter: IAutoMoviePhysicalJointAxis["axis"],
   ): number {
     const pivot: IAutoMovieVector3 = origin(child);
-    const axis: IAutoMovieVector3 = {
+    const axis: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(turnOf(child), {
       x: letter === "x" ? 1 : 0,
       y: letter === "y" ? 1 : 0,
       z: letter === "z" ? 1 : 0,
-    };
+    });
     function of(bone: AutoMovieHumanoidBone): number {
       const s: IAutoMoviePhysicalSegment = segmentByBone.get(bone)!;
       const principal: IAutoMovieVector3 =
@@ -280,6 +298,7 @@ export function humanCanonicalProfileBuild(
     Object.keys(parentOf) as AutoMovieHumanoidBone[]
   ).map((child: AutoMovieHumanoidBone): IAutoMoviePhysicalJoint => {
     const parent: AutoMovieHumanoidBone = parentOf[child]!;
+    const rotation: IAutoMovieQuaternion = turnOf(child);
     return {
       id: child,
       parent,
@@ -289,9 +308,9 @@ export function humanCanonicalProfileBuild(
           origin(child),
           origin(parent),
         ),
-        rotation: identity,
+        rotation,
       },
-      childFrame: { position: { x: 0, y: 0, z: 0 }, rotation: identity },
+      childFrame: { position: { x: 0, y: 0, z: 0 }, rotation },
       axes: axesOf(child, 50 * downstream(child), person, (letter) =>
         inertiaAbout(child, letter),
       ),

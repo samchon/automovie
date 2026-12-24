@@ -12,6 +12,7 @@ import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoM
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanMat } from "../../../templates/activity/exercise/AutoMovieMotionHumanMat";
 import { requireValue } from "../requireValue";
+import { takeValue } from "../takeValue";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
@@ -361,7 +362,7 @@ function bench(edge: number, yaw: number): IAutoMovieMotionPerformance.IProp {
   const model = AutoMovieArchetypeSeat.create({ ...settings, kind: "backlessBench" }, seed);
   const compiler = new AutoMovieCompiler();
   try {
-    const reader = requireValue(compiler.model.prepare(model, { tables: ["site"], sites: ["seat"] }));
+    const reader = takeValue(compiler.model.prepare(model, { tables: ["site"], sites: ["seat"] }));
     const seat = requireValue(reader.read({
       type: "site", id: "seat", state: {}, placement: AutoMovieGeometryTransform.identity(),
     }));

@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeVaultingTable } from "../../models/sport/court/AutoMovieArchetypeVaultingTable";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
 import { withReference } from "../authored-measures/withReference";
 import { VAULTING_TABLE_BANDS } from "./VAULTING_TABLE_BANDS";
 import { VAULTING_TABLE_REFERENCE } from "./VAULTING_TABLE_REFERENCE";
@@ -20,7 +21,7 @@ export function createVaultingTableArchetype(
 > {
   return declareVaultingTable(
     withReference<Dimension>(
-      {
+      takeStatedSizes<Dimension>({
         family: "vaultingTable",
         units: VAULTING_TABLE_UNITS,
         seed,
@@ -33,24 +34,14 @@ export function createVaultingTableArchetype(
         }),
         constraints: [
           {
-            terms: { height: 1, baseThickness: -1, topThickness: -1 },
-            minimum: 0,
-            reason: "The column stands between the base and the top.",
-          },
-          {
-            terms: { width: 1, columnDiameter: -1 },
-            minimum: 0,
-            reason: "The base is wider than the column.",
-          },
-          {
             terms: { topThickness: 1, noseDrop: -1 },
             minimum: 0,
             reason: "The nose curves down within the top.",
           },
           {
-            terms: { length: 0.5, noseLength: -1 },
+            terms: { length: 1, noseLength: -1 },
             minimum: 0,
-            reason: "The hands come down on a level half at least.",
+            reason: "The top is level behind its nose.",
           },
         ],
         choices: {
@@ -62,7 +53,7 @@ export function createVaultingTableArchetype(
             },
           },
         },
-      },
+      }),
       VAULTING_TABLE_REFERENCE,
     ),
     params,

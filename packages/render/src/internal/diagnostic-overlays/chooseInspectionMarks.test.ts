@@ -55,18 +55,18 @@ test("suppresses the selected marks for a hidden anchor or ancestor", () => {
   assert.equal(chosen.sets.size, 0);
 });
 
-test("names both the requested mark and the unavailable anchor", () => {
-  assert.throws(
-    () =>
-      chooseInspectionMarks({
-        asks: () => true,
-        selects: () => true,
-        hidden: () => false,
-        anchors: new Map(),
-        marks: [mark("contact/hand", "missing/hand")],
-      }),
-    /"contact\/hand" follows "missing\/hand"/,
-  );
+test("lists a mark whose anchor is unavailable and draws the others", () => {
+  const lost = mark("contact/hand", "missing/hand");
+  const world = mark("contact/floor", null);
+  const chosen = chooseInspectionMarks({
+    asks: () => true,
+    selects: () => true,
+    hidden: () => false,
+    anchors: new Map(),
+    marks: [lost, world],
+  });
+  assert.deepEqual(chosen.unplaced, [lost]);
+  assert.deepEqual(chosen.marks, [world]);
 });
 
 function mark(path: string, anchor: string | null, kind = "contact"): IAutoMovieMark {

@@ -21,8 +21,8 @@ describe("gltfHumanoidBones", (): void => {
 
   test("maps nothing without skins and refuses malformed skin or node records", (): void => {
     assert.equal(gltfHumanoidBones([{ name: "Hips" }], [], []).size, 0);
-    assert.throws((): ReturnType<typeof gltfHumanoidBones> => gltfHumanoidBones([], [{}], []), { message: "skins[0].joints must be an array." });
-    assert.throws((): ReturnType<typeof gltfHumanoidBones> => gltfHumanoidBones([], [null], []), { message: "skins[0] must be an object." });
-    assert.throws((): ReturnType<typeof gltfHumanoidBones> => gltfHumanoidBones([null], [{ joints: [0] }], []), { message: "nodes[0] must be an object." });
+    assert.throws((): ReturnType<typeof gltfHumanoidBones> => gltfHumanoidBones([], [{}], []), { message: "skins[0].joints: It must be a list." });
+    assert.throws((): ReturnType<typeof gltfHumanoidBones> => gltfHumanoidBones([], [null], []), { message: "skins[0]: It must be an object." });
+    assert.throws((): ReturnType<typeof gltfHumanoidBones> => gltfHumanoidBones([null], [{ joints: [0] }], []), { message: "nodes[0]: It must be an object." });
   });
 });

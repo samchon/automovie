@@ -6,6 +6,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
 import { roundPart } from "../device-parts/roundPart";
 import { HOSE_LINE_SIZE } from "./HOSE_LINE_SIZE";
@@ -155,7 +156,6 @@ export function createHoseLineArchetype(
         id: "nozzle",
         shape: {
           type: "tube",
-          segments: 24,
           stations: [
             { y: 0, outer: scaled(0.5, nozzleDiameter), inner: bore },
             {
@@ -248,7 +248,7 @@ export function createHoseLineArchetype(
         carries: ["bailBar", ...arms.map(({ id }) => id)],
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "nozzle",
         kind: "handle",
@@ -270,6 +270,16 @@ export function createHoseLineArchetype(
         grip: "hook",
         aperture: thickness,
         length: bailWidth,
+      },
+      {
+        id: "run",
+        kind: "handle",
+        symmetry: "round",
+        at: { part: null, offset: { z: scaled(0.5, turn) }, facing: level },
+        rides: "flexPitch",
+        grip: "power",
+        aperture: outer,
+        length: turn,
       },
       {
         id: "backup",
@@ -294,7 +304,7 @@ export function createHoseLineArchetype(
           facing: { out: { x: 0, y: 0, z: 1 } },
         },
       },
-    ],
+    ]),
     physics: { mass: quantity<Dimension>("mass"), material: "rubber" },
   };
 }

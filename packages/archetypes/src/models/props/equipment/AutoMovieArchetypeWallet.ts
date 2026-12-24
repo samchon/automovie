@@ -11,11 +11,11 @@ import { createWalletArchetype } from "../../../internal/wallet/createWalletArch
 /** Declares a bi-fold wallet with a bill and a card slot in each leaf. */
 export namespace AutoMovieArchetypeWallet {
   /**
-   * Declare a wallet lying on height zero with its spine on `-X` and its slots
-   * open toward `+Z`.
+   * Declare a wallet lying shut on height zero with its spine on `-X` and its
+   * slots open toward `+Z`. `foldHinge` opens it.
    *
-   * @param params Source location, optional scene ID and opening, every main
-   *   size and any lesser one.
+   * @param params Source location, optional scene ID, every main size and any
+   *   lesser one.
    * @param seed Compiler seed; no dimension is sampled.
    * @returns A model declaration for the compiler.
    */
@@ -32,8 +32,8 @@ export namespace AutoMovieArchetypeWallet {
    * - `billSlot`, `upperBillSlot`: the mouths of the compartments a banknote lies
    *   in, of the lower and the upper leaf.
    * - `cardSlot`, `upperCardSlot`: the mouths of the pockets a card goes into.
-   * - `foldHinge`: the upper leaf's turn on the spine, half of the opening,
-   *   measured from the opening it was declared with.
+   * - `foldHinge`: the upper leaf's turn on the spine, half of the opening; 0 is
+   *   shut.
    * - `spineTurn`: the spine's turn on the lower leaf, the other half; it follows.
    */
   export type Affordance =
@@ -84,18 +84,12 @@ export namespace AutoMovieArchetypeWallet {
   /** Every size of the wallet. */
   export type Dimension = MainDimension | LesserDimension;
 
-  /** Source location, optional scene ID and opening, and the dimensions. */
+  /** Source location, optional scene ID and the dimensions. */
   export interface IParams
     extends Record<MainDimension, number>,
       Partial<Record<LesserDimension, number>> {
     location: IAutoMovieCompilerLocation;
     id?: string;
-    /**
-     * How far the wallet lies open, degrees, at most `foldTravel`; 0 is closed.
-     *
-     * @minimum 0
-     */
-    openAngle: number;
   }
 
   /** Units of every dimension. */
@@ -114,6 +108,5 @@ export namespace AutoMovieArchetypeWallet {
     thickness: 0.018,
     foldTravel: 175,
     mass: 0.08,
-    openAngle: 0,
   } as const satisfies Omit<IParams, "location" | "id">;
 }

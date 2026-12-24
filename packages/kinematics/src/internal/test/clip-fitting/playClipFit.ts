@@ -84,7 +84,7 @@ function offset(at: IAutoMovieInstantReference): number {
 /** The cubics between keys at a second. Outside the keys the nearest one counts. */
 function join(keys: readonly IRow[], second: number): readonly number[] {
   const after: number = keys.findIndex(({ time }) => time > second);
-  const to: IRow = keys[after] ?? keys.at(-1)!;
+  const to: IRow = keys[after < 0 ? keys.length - 1 : after]!;
   if (after <= 0) return to.row;
   const from: IRow = keys[after - 1]!;
   const piece: Float64Array = new Float64Array(4);

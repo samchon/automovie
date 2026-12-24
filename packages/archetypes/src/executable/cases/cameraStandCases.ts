@@ -19,11 +19,11 @@ const stand = (kind: AutoMovieArchetypeCameraStand.Kind, changes: Changes = {}) 
     ...changes,
   });
 
-const refusal = (
+const fault = (
   kind: AutoMovieArchetypeCameraStand.Kind,
   changes: Changes,
   reason: string,
-): IArchetypeCase => ({ create: () => stand(kind, changes), refused: reason });
+): IArchetypeCase => ({ create: () => stand(kind, changes), faults: reason });
 
 /** Top of the clamp's lower jaw on the plain tripod at rest. */
 const JAW = T.columnHeight + T.columnDiameter / 2 + T.plateThickness;
@@ -130,35 +130,35 @@ export const cameraStandCases: Readonly<Record<string, IArchetypeCase>> = {
       ),
     ],
   },
-  "cameraStand-ring-on-tripod": refusal(
+  "cameraStand-ring-on-tripod": fault(
     "tripod",
     { ringDiameter: 0.3 },
     OTHER_KIND_REASON,
   ),
-  "cameraStand-short-sleeve": refusal(
+  "cameraStand-short-sleeve": fault(
     "tripod",
     { hubHeight: 0.7 },
     "The sleeve has room above the hub for its grip and switch.",
   ),
-  "cameraStand-column-out-of-sleeve": refusal(
+  "cameraStand-column-out-of-sleeve": fault(
     "tripod",
     { columnTravel: 0.3 },
     "The raised column stays in its sleeve.",
   ),
-  "cameraStand-sunk-switch": refusal(
+  "cameraStand-sunk-switch": fault(
     "tripod",
     { switchTravel: 0.01 },
     "The pressed switch stays proud of the sleeve.",
   ),
   "cameraStand-clamp-through-ring": {
     create: () => stand("ringLightStand", { clampTravel: 0.12 }),
-    refused: true,
+    faults: true,
   },
   "cameraStand-clamp-as-wide-as-the-ring": {
     create: () => stand("ringLightStand", { plateWidth: 0.32 }),
-    refused: true,
+    faults: true,
   },
-  "cameraStand-feet-within-the-hub": refusal(
+  "cameraStand-feet-within-the-hub": fault(
     "tripod",
     { spread: 0.04 },
     "The feet stand further out than the legs' pivots.",

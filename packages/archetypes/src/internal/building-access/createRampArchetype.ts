@@ -4,7 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRamp } from "../../models/architecture/structure/AutoMovieArchetypeRamp";
-import { RAMP_ADA } from "./RAMP_ADA";
+import { authoredLimit } from "../authored-measures/authoredLimit";
+import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
 import { RAMP_BANDS } from "./RAMP_BANDS";
 import { RAMP_BUILD } from "./RAMP_BUILD";
 import { RAMP_UNITS } from "./RAMP_UNITS";
@@ -35,13 +36,7 @@ export function createRampArchetype(
     fixed: { slope, rise, width, railHeight, railDiameter, mass },
     bands: RAMP_BANDS,
     limits: {
-      width: {
-        required: true,
-        minimum: 0.915,
-        maximum: null,
-        unit: "m",
-        source: `${RAMP_ADA} 405.5, clear width at least 36 in (915 mm)`,
-      },
+      width: authoredLimit("m", "The ramp is clear between its rails."),
       mass: {
         required: true,
         minimum: 0,
@@ -66,7 +61,7 @@ export function createRampArchetype(
       },
     },
   };
-  return declareRamp({ ...params, rail }, draw, {
+  return declareRamp({ ...params, rail }, takeStatedSizes(draw), {
     ...RAMP_BUILD,
     ...params.build,
   });

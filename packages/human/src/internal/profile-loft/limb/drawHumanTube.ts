@@ -11,15 +11,17 @@ const CLOSE: number = 0.004;
  * Draw a tube whose ends are free or lie inside another part.
  *
  * @param turns Directions of the points of each sketch, in degrees.
+ * @param lay Skin where the tube passes into another part. Without it the tube has its own.
  * @param step Two sketches lie this far apart at most, in millimetres.
  */
 export function drawHumanTube(
   tube: IHumanLimbTube, turns: readonly number[], step: number, detail: number,
+  lay: IHumanLimbTube["at"] = tube.at,
 ): AutoMovieGeometryLoftAssembly.ISketch {
   const { from, to } = tube.reach;
   const rows: AutoMovieVector3Tuple[][] = placeHumanSketches(tube, turns, step, [from + CLOSE, to - CLOSE])
-    .map((place) => turns.map((turn) => tube.at(place, turn)));
+    .map((place) => turns.map((turn) => lay(place, turn)));
   const close = (place: number): AutoMovieVector3Tuple =>
-    V.scale(turns.reduce<AutoMovieVector3Tuple>((sum, turn) => V.add(sum, tube.at(place, turn)), [0, 0, 0]), 1 / turns.length);
+    V.scale(turns.reduce<AutoMovieVector3Tuple>((sum, turn) => V.add(sum, lay(place, turn)), [0, 0, 0]), 1 / turns.length);
   return { detail, rows, start: close(from), end: close(to) };
 }

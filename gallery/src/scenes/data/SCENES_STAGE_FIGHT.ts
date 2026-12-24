@@ -13,8 +13,6 @@ import { SceneFight } from "./SceneFight";
 const { act, at, person, scene, site }: typeof SceneBuild = SceneBuild;
 const { MISS, ORTHODOX, clinch, hit }: typeof SceneFight = SceneFight;
 
-const IDENTITY_ROTATION = { x: 0, y: 0, z: 0, w: 1 } as const;
-
 /** Standard contact timing for a stage slap or backhand. */
 const SLAP_TIMING = { approach: 0.3, hold: 0.12, withdraw: 0.35, delay: 0.15 } as const;
 
@@ -27,18 +25,16 @@ const SHOVE_TIMING = { approach: 0.3, hold: 0.25, withdraw: 0.35, delay: 0.15 } 
 /** Standard contact timing for a single-hand grab. */
 const GRAB_TIMING = { approach: 0.35, hold: 0.4, withdraw: 0.35 } as const;
 
-/** Point withdrawn 8 cm along the poked surface's outward normal. */
+/** Point withdrawn by the breadth of the hand along the poked surface's outward normal. */
 function pokeAway(
   entity: string,
   region: AutoMovieHumanoidRegion,
 ): IAutoMovieMotionFrameTarget {
   return {
-    type: "offset",
+    type: "proportional",
     of: site(entity, region),
-    transform: {
-      position: { x: 0, y: 0.08, z: 0 },
-      rotation: IDENTITY_ROTATION,
-    },
+    axes: "of",
+    y: { shares: { handBreadth: 1 } },
   };
 }
 
@@ -289,7 +285,7 @@ export const SCENES_STAGE_FIGHT: readonly IScene[] = [
                   type: "proportional",
                   of: site("abe", "crown"),
                   axes: "heading",
-                  z: { metres: -0.06 },
+                  z: { shares: { handBreadth: -0.75 } },
                 },
                 align: "contact",
                 track: "live",

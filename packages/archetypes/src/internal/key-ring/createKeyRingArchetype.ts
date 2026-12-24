@@ -6,6 +6,7 @@ import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { authoredDraw } from "../device-parts/authoredDraw";
 import { circleOutline } from "../device-parts/circleOutline";
 import { extrudedPart } from "../device-parts/extrudedPart";
@@ -131,7 +132,6 @@ export function createKeyRingArchetype(
           type: "torus",
           radius: ringRadius,
           tube: scaled(0.5, wireDiameter),
-          segments: 40,
         },
         color: "#b9bcc2",
       },
@@ -193,7 +193,7 @@ export function createKeyRingArchetype(
       carries: keyParts(index),
       rides: null,
     })),
-    sites: [
+    sites: touching([
       {
         id: "ringLoop",
         kind: "circular-aperture",
@@ -230,7 +230,7 @@ export function createKeyRingArchetype(
         },
         rides: "key0",
       },
-    ],
+    ]),
     physics: { mass: quantity<Dimension>("mass"), material: "steel" },
   };
 }

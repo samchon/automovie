@@ -1,4 +1,4 @@
-import type { IAutoMovieCompilerModel } from "@automovie/compiler";
+import type { AutoMovieHumanModel } from "@automovie/human";
 import type * as THREE from "three";
 
 import { bindCollisionJointedBody } from "../collision-inspection/bindCollisionJointedBody";
@@ -7,7 +7,7 @@ import { bindCollisionJointedBody } from "../collision-inspection/bindCollisionJ
 export function declareHumanPolygonBody(
   root: THREE.Object3D,
   parts: ReadonlyMap<string, THREE.Object3D>,
-  contacts: IAutoMovieCompilerModel.IPolygonContacts,
+  contacts: AutoMovieHumanModel.IPolygonContacts,
 ): void {
   function part(id: string): THREE.Object3D {
     const object: THREE.Object3D | undefined = parts.get(id);

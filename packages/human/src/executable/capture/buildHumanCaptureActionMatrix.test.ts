@@ -29,6 +29,7 @@ import { buildHumanCaptureActionMatrix } from "./buildHumanCaptureActionMatrix";
 import { listHumanCaptureExpressionFrames } from "./listHumanCaptureExpressionFrames";
 import { listHumanCaptureMouthActions } from "./listHumanCaptureMouthActions";
 import { buildHumanUnderwearMatrix } from "./underwear/buildHumanUnderwearMatrix";
+import { describeHumanGarmentCoverage } from "./underwear/describeHumanGarmentCoverage";
 import { prepareHumanUnderwearMount } from "./underwear/prepareHumanUnderwearMount";
 
 test("registered mouth captures sample lower edge travel and omit unavailable guidance", (): void => {
@@ -201,12 +202,22 @@ test("dressed report follows posed thighs and excludes wrist and finger joins at
     prepared: IAutoMovieHumanPreparedSkin,
     current: IAutoMovieRenderModelInstance,
     choice: IAutoMovieHumanUnderwear,
-  ) => prepareHumanUnderwearMount({
-    ...prepared,
-    owners: prepared.owners.map((owner: string): string =>
-      owner.replace(/^hand/u, "wrist.arm").replace(/^finger/u, "root.finger"),
-    ),
-  }, current, choice), "report-dressed");
+  ) => {
+    const { update, dispose } = prepareHumanUnderwearMount({
+      ...prepared,
+      owners: prepared.owners.map((owner: string): string =>
+        owner.replace(/^hand/u, "wrist.arm").replace(/^finger/u, "root.finger"),
+      ),
+    }, current, choice);
+    return {
+      dispose,
+      // The mount also draws a pose that it does not cover. No pose here may be one.
+      update: (): void => {
+        const report: ReturnType<typeof update> = update();
+        assert.ok(report.success, describeHumanGarmentCoverage(report));
+      },
+    };
+  }, "report-dressed");
   const model: THREE.Object3D = instance.model.object;
   const root: THREE.Object3D = model.parent!;
   try {

@@ -1,0 +1,58 @@
+import type { IAutoMovieStagingBody, IAutoMovieStagingStatement } from "@automovie/interface";
+
+import { here } from "../../../internal/test/here";
+import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
+import { placePerson } from "../../../internal/test/staging/placePerson";
+import { GROUND } from "./GROUND";
+import type { IStagedCase } from "./IStagedCase";
+import { standsStill } from "./standsStill";
+
+/**
+ * One or more persons do something with each other and with things.
+ *
+ * Whoever does not move stands on the places that both feet have at the begin.
+ */
+export function companyCase(name: string, { seconds, persons = [{ id: "a" }], things = () => [], boxes = [], misses, does }: companyCase.ICompany): IStagedCase {
+  return {
+    name,
+    stage: (unnamed) => {
+      const placed: readonly IPlacedModel[] = [
+        ...persons.map(({ id, person = unnamed, at = { x: 0, y: 0, z: 0 }, facing = 0, values = [] }) => placePerson({ id, person, at, facing, values })),
+        ...things(unnamed),
+      ];
+      return {
+        seconds, bodies: [GROUND, ...boxes, ...placed.map(({ body }) => body)], declarations: placed.map(({ declaration }) => declaration),
+        ...(misses === undefined ? {} : { misses }),
+        statements: [...persons.filter(({ moves = false }) => !moves).map(({ id }) => standsStill(id, here())), ...does()],
+      };
+    },
+  };
+}
+export namespace companyCase {
+  /** Who and what there is, and what happens. */
+  export interface ICompany extends Pick<IStagedCase.IStage, "seconds" | "misses"> {
+    /** The persons. One, `a`, at the origin when absent. */
+    readonly persons?: readonly IPerson[];
+
+    /** Declared models. The argument is whoever the case does not name. */
+    readonly things?: (person: IStagedCase.PersonName) => readonly IPlacedModel[];
+
+    /** Tables, blocks and other even boxes. */
+    readonly boxes?: readonly IAutoMovieStagingBody[];
+
+    /** The acts and the promises. */
+    readonly does: () => readonly IAutoMovieStagingStatement[];
+  }
+
+  /** One person. */
+  export interface IPerson extends Pick<Parameters<typeof placePerson>[0], "id" | "facing" | "values"> {
+    /** Name of the person in the population. Whoever plays the case chooses one when absent. */
+    readonly person?: IStagedCase.PersonName;
+
+    /** The ground below the hips. The origin when absent. */
+    readonly at?: Parameters<typeof placePerson>[0]["at"];
+
+    /** Whether the acts say what bears the person. */
+    readonly moves?: boolean;
+  }
+}

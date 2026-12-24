@@ -61,11 +61,21 @@ function distance(a: readonly number[], b: readonly number[]): number {
   return Math.hypot(...a.map((value: number, i: number): number => value - b[i]!));
 }
 
+/** The first finding of a request that fixes no camera. */
 function reason(input: Calibration.ILocation): string {
   const result: ReturnType<typeof Calibration.locate> = Calibration.locate(input);
   assert.ok(!result.success);
   assert.equal(result.value, null);
   return `${result.errors[0]!.path} ${result.errors[0]!.reason}`;
+}
+
+/** The camera of a request with exactly one finding. */
+function located(input: Calibration.ILocation, expected: RegExp): Calibration.ISeed {
+  const result: ReturnType<typeof Calibration.locate> = Calibration.locate(input);
+  assert.ok(!result.success && result.value !== null);
+  assert.equal(result.errors.length, 1);
+  assert.match(`${result.errors[0]!.path} ${result.errors[0]!.reason}`, expected);
+  return result.value;
 }
 
 describe("locatePhotoCamera with a known orientation", (): void => {
@@ -118,11 +128,10 @@ describe("locatePhotoCamera with a known orientation", (): void => {
     assert.ok(distance(doubted.pose.translation, TRUE.translation) < distance(plain.pose.translation, TRUE.translation) / 100);
   });
 
-  test("refuses coincident and weak rays, an inconsistent pose, negative depths and unusable input", (): void => {
+  test("finds no camera from coincident or weak rays, negative depths and unusable limits", (): void => {
     for (const [trial, expected] of [
       [{ ...head, pixel: foot.pixel }, /rank-degenerate/u],
       [{ ...head, pixel: [500, 499] }, /rank-degenerate/u],
-      [{ ...head, pixel: [530, 100] }, /pixel tolerance/u],
       [{ ...head, pixel: [500, 599] }, /positive fitted depth/u],
       [{ ...head, site: foot.site }, /coincide/u],
       [{ ...head, site: [0, Number.MAX_VALUE, 0] }, /Unrepresentable/u],
@@ -132,11 +141,23 @@ describe("locatePhotoCamera with a known orientation", (): void => {
     assert.match(reason(standing({ rotation: [-1, ...rotation.slice(1)] })), /orientation/u);
     assert.match(reason(standing({ minimumRatio: 0 })), /conditioning/u);
     assert.match(reason(standing({ budget: { maxSingularSweeps: 0 } })), /limits/u);
-    assert.match(reason(standing({ view: { ...chart(), height: 500 } })), /anchors\[1\]\.pixel/u);
     assert.match(reason(standing({ anchors: [head] })), /at least 2/u);
+  });
+
+  test("returns the closest camera with the name of what speaks against it", (): void => {
+    // The two points stand upright in the world, so 30 px across cannot be met.
+    const leaning: Calibration.ISeed = located(standing({ anchors: [{ ...head, pixel: [530, 100] }, foot], validation: [] }), /pixel tolerance/u);
+    assert.ok(leaning.maximumErrorPx > tolerancePx && leaning.maximumErrorPx <= 30);
+    // The picture ends above the foot, which its pixel does not change.
+    const cut: Calibration.ISeed = located(standing({ view: { ...chart(), height: 500 } }), /anchors\[1\]\.pixel/u);
+    assert.ok(nclose(cut.pose.translation[2], 4, 5e-12));
     // A site on the line of the anchors cannot see a turn about that line.
-    assert.match(reason(standing({ validation: [foot] })), /away from the anchor line/u);
-    assert.match(reason(standing({ validation: [{ site: [0.4, 0.8, 0], pixel: [610, 300] }] })), /validation\[0\]/u);
+    located(standing({ validation: [foot] }), /away from the anchor line/u);
+    const missed: Calibration.ISeed = located(standing({ validation: [{ site: [0.4, 0.8, 0], pixel: [610, 300] }] }), /validation\[0\]/u);
+    assert.ok(nclose(missed.pose.translation[2], 4, 5e-12));
+    assert.ok(nclose(missed.validationErrorPx!, 10, tolerancePx));
+    const negative: Calibration.ISeed = located(standing({ view: chart({ uncertaintyPx: -1 }) }), /uncertaintyPx/u);
+    assert.equal(negative.sensorUncertaintyPx, null);
   });
 });
 
@@ -147,6 +168,15 @@ describe("locatePhotoCamera without a certain orientation", (): void => {
     })));
     assert.equal(found.rotationSource, "estimated");
     assert.ok(distance(found.pose.rotation, TRUE.rotation) <= 1e-9);
+    assert.ok(distance(found.pose.translation, TRUE.translation) <= 1e-9);
+  });
+
+  test("finds the orientation itself where the stated one is no rotation", (): void => {
+    const found: Calibration.ISeed = located(standing({
+      rotation: [2, ...TRUE.rotation.slice(1)],
+      anchors: CAR.map((site: AutoMovieVector3Tuple): Calibration.IAnchor => see(site)), validation: [],
+    }), /\$input\.rotation .*orthonormal/u);
+    assert.equal(found.rotationSource, "estimated");
     assert.ok(distance(found.pose.translation, TRUE.translation) <= 1e-9);
   });
 
@@ -176,8 +206,13 @@ describe("locatePhotoCamera without a certain orientation", (): void => {
     assert.equal(found.rotationSource, "adjusted");
     assert.ok(distance(found.pose.rotation, TRUE.rotation) < 0.001);
     // As an exact orientation it misses the points.
-    assert.match(reason({ ...input, rotationUncertaintyRadians: undefined }), /pixel tolerance/u);
-    assert.match(reason({ ...input, view: chart() }), /pixel uncertainty/u);
+    const exact: Calibration.ISeed = located({ ...input, rotationUncertaintyRadians: undefined }, /pixel tolerance/u);
+    assert.equal(exact.rotationSource, "supplied");
+    // Without any pixel uncertainty nothing weighs the orientation, so it counts as exact.
+    const unweighed: ReturnType<typeof Calibration.locate> = Calibration.locate({ ...input, view: chart() });
+    assert.ok(!unweighed.success);
+    assert.match(unweighed.errors[0]!.reason, /pixel uncertainty/u);
+    assert.deepEqual(unweighed.value?.pose, exact.pose);
     // Two points say nothing about a turn about their line, so its uncertainty stays.
     const two: Calibration.ISeed = requireRecoveryValue(Calibration.locate({
       ...standing({ view: chart({ uncertaintyPx: 0.5 }), validation: [], tolerancePx: 1 }), rotationUncertaintyRadians: 0.1,
@@ -231,15 +266,20 @@ describe("the scale of a located camera", (): void => {
     assert.ok(Math.abs(three.scale!.differencesM[2]! + 0.746) < 0.001);
   });
 
-  test("refuses lengths that contradict each other or the unit of the sites", (): void => {
+  test("names lengths that contradict each other or the unit of the sites", (): void => {
     const metric: Calibration.ILocation = standing({ siteUnitM: 1, distances: [{ ...door, source: "stature", distanceM: 1.6, uncertaintyM: 0.005 }] });
     assert.equal(requireRecoveryValue(Calibration.locate(metric)).scale!.metresPerUnit, 1);
-    assert.match(reason({ ...metric, distances: [door] }), /"door frame" contradicts the stated unit/u);
-    assert.match(
-      reason(standing({ distances: [door, { ...door, source: "tape", distanceM: 1.9 }] })),
+    assert.equal(located({ ...metric, distances: [door] }, /"door frame" contradicts the stated unit/u).scale!.metresPerUnit, 1);
+    // Neither length is preferred, so the unit lies at the middle of their ratios.
+    const between: Calibration.ISeed = located(
+      standing({ distances: [door, { ...door, source: "tape", distanceM: 1.9 }] }),
       /"door frame" and "tape" contradict/u,
     );
-    assert.match(reason(standing({ distances: [{ ...door, source: " " }] })), /distances\[0\]/u);
-    assert.match(reason(standing({ distances: [{ ...door, between: [[1, 1, 1], [1, 1, 1]] }] })), /distinct sites/u);
+    assert.ok(nclose(between.scale!.metresPerUnit, Math.sqrt(2 * 1.9) / 1.6, 1e-12));
+    assert.equal(between.scale!.minimum, null);
+    assert.equal(located(standing({ distances: [{ ...door, source: " " }] }), /distances\[0\]/u).scale, null);
+    const rest: Calibration.ISeed = located(
+      standing({ distances: [{ ...door, between: [[1, 1, 1], [1, 1, 1]] }, door] }), /distinct sites/u);
+    assert.ok(nclose(rest.scale!.metresPerUnit, 1.25, 1e-12));
   });
 });

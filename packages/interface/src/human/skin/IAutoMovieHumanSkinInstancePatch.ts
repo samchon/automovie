@@ -15,7 +15,7 @@ export interface IAutoMovieHumanSkinInstancePatch {
 
   /**
    * Optional weights keyed by ARKit channel or undriven body target name.
-   * Other names and nonfinite weights are refused atomically. A channel can
+   * A weight of any other name is not drawn, which a warning names. A channel can
    * move both its bound joints and its matching shapes. Bone gaze consumes
    * its eye channels before shapes are evaluated. A silent viseme leaves the
    * active expression intact.

@@ -10,6 +10,7 @@ import { BLANKET_COLORS } from "../../../internal/blanket/BLANKET_COLORS";
 import { BLANKET_REFERENCE } from "../../../internal/blanket/BLANKET_REFERENCE";
 import { BLANKET_UNITS } from "../../../internal/blanket/BLANKET_UNITS";
 import { createBlanketArchetype } from "../../../internal/blanket/createBlanketArchetype";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Declares a throw, duvet or quilt lying flat. */
 export namespace AutoMovieArchetypeBlanket {
@@ -126,7 +127,7 @@ export namespace AutoMovieArchetypeBlanket {
   export type Kind = "throw" | "duvet" | "quilt";
 
   /** Lists the kind values accepted by `create`. */
-  export const KINDS: readonly Kind[] = ["throw", "duvet", "quilt"];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({ throw: true, duvet: true, quilt: true });
 
   /** No kind has a sourced sampling range. */
   export const BANDS: Readonly<

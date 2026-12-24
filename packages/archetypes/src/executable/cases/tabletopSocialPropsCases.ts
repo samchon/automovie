@@ -108,10 +108,10 @@ const travelClock = (): IAutoMovieModelDeclaration =>
     mass: 0.12,
   });
 
-const refuse = (
+const faulty = (
   create: () => IAutoMovieModelDeclaration,
-  refused: string,
-): IArchetypeCase => ({ create, refused });
+  faults: string,
+): IArchetypeCase => ({ create, faults });
 
 /** What players need of the deck, the matchbox, the match and the clock. */
 export const tabletopSocialPropsCases: Readonly<
@@ -364,27 +364,27 @@ export const tabletopSocialPropsCases: Readonly<
       ...placedAt("top", { x: 0, y: singleCard.cardThickness, z: 0 }),
     ],
   },
-  "tabletop-social-props-single-card-cut-dimension": refuse(
+  "tabletop-social-props-single-card-cut-dimension": faulty(
     () => card({ cut: cardDeck.cut }),
     OTHER_KIND_REASON,
   ),
-  "tabletop-social-props-single-card-pivot-off-the-card": refuse(
+  "tabletop-social-props-single-card-pivot-off-the-card": faulty(
     () => card({ fanInset: 0.04 }),
     "The fan's pivot lies on the card.",
   ),
-  "tabletop-social-props-single-card-wide-margin": refuse(
+  "tabletop-social-props-single-card-wide-margin": faulty(
     () => card({ margin: 0.03 }),
     "The printed back lies inside the card's margin.",
   ),
-  "tabletop-social-props-card-deck-foreign-dimension": refuse(
+  "tabletop-social-props-card-deck-foreign-dimension": faulty(
     () => deck({ wall: matchbox.wall }),
     OTHER_KIND_REASON,
   ),
-  "tabletop-social-props-card-deck-pivot-off-the-card": refuse(
+  "tabletop-social-props-card-deck-pivot-off-the-card": faulty(
     () => deck({ fanInset: 0.04 }),
     "The fan's pivot lies on the card.",
   ),
-  "tabletop-social-props-card-deck-wide-card": refuse(
+  "tabletop-social-props-card-deck-wide-card": faulty(
     () => deck({ cardWidth: 0.1 }),
     "A card is longer than it is wide.",
   ),
@@ -496,35 +496,35 @@ export const tabletopSocialPropsCases: Readonly<
       },
     ],
   },
-  "tabletop-social-props-matchbox-foreign-dimension": refuse(
+  "tabletop-social-props-matchbox-foreign-dimension": faulty(
     () => box({ cardWidth: cardDeck.cardWidth }),
     OTHER_KIND_REASON,
   ),
-  "tabletop-social-props-matchbox-long-match": refuse(
+  "tabletop-social-props-matchbox-long-match": faulty(
     () => box({ stickLength: 0.052 }),
     "The matches lie inside the tray's ends.",
   ),
-  "tabletop-social-props-matchbox-low-box": refuse(
+  "tabletop-social-props-matchbox-low-box": faulty(
     () => box({ height: 0.006 }),
     "The match heads fit under the sleeve.",
   ),
-  "tabletop-social-props-matchbox-narrow-box": refuse(
+  "tabletop-social-props-matchbox-narrow-box": faulty(
     () => box({ width: 0.03 }),
     "The match heads fit side by side in the tray.",
   ),
-  "tabletop-social-props-matchbox-long-head": refuse(
+  "tabletop-social-props-matchbox-long-head": faulty(
     () => box({ headLength: 0.03 }),
     "The fingers hold more stick than there is head.",
   ),
-  "tabletop-social-props-matchbox-thick-stick": refuse(
+  "tabletop-social-props-matchbox-thick-stick": faulty(
     () => box({ stickWidth: 0.004 }),
     "The head is dipped round the end of the stick.",
   ),
-  "tabletop-social-props-matchbox-tray-falls-out": refuse(
+  "tabletop-social-props-matchbox-tray-falls-out": faulty(
     () => box({ trayTravel: 0.06 }),
     "The tray stays in the sleeve when drawn.",
   ),
-  "tabletop-social-props-matchbox-strip-past-the-sleeve": refuse(
+  "tabletop-social-props-matchbox-strip-past-the-sleeve": faulty(
     () => box({ strikeLength: 0.06 }),
     "The striking strips lie on the sleeve.",
   ),
@@ -571,15 +571,15 @@ export const tabletopSocialPropsCases: Readonly<
       ...placedAt("head", { x: 0, z: 0.14 }),
     ],
   },
-  "tabletop-social-props-match-stick-foreign-dimension": refuse(
+  "tabletop-social-props-match-stick-foreign-dimension": faulty(
     () => match({ trayTravel: matchbox.trayTravel }),
     OTHER_KIND_REASON,
   ),
-  "tabletop-social-props-match-stick-long-head": refuse(
+  "tabletop-social-props-match-stick-long-head": faulty(
     () => match({ headLength: 0.03 }),
     "The fingers hold more stick than there is head.",
   ),
-  "tabletop-social-props-match-stick-thick-stick": refuse(
+  "tabletop-social-props-match-stick-thick-stick": faulty(
     () => match({ stickWidth: 0.004 }),
     "The head is dipped round the end of the stick.",
   ),
@@ -666,31 +666,31 @@ export const tabletopSocialPropsCases: Readonly<
       },
     ],
   },
-  "tabletop-social-props-chess-clock-foreign-dimension": refuse(
+  "tabletop-social-props-chess-clock-foreign-dimension": faulty(
     () => clock({ wall: matchbox.wall }),
     OTHER_KIND_REASON,
   ),
-  "tabletop-social-props-chess-clock-tall-display": refuse(
+  "tabletop-social-props-chess-clock-tall-display": faulty(
     () => clock({ displayHeight: 0.075, width: 0.4, displayWidth: 0.15 }),
     "The displays fit on the front.",
   ),
-  "tabletop-social-props-chess-clock-wide-display": refuse(
+  "tabletop-social-props-chess-clock-wide-display": faulty(
     () => clock({ displayWidth: 0.095 }),
     "The two displays stand apart on the front.",
   ),
-  "tabletop-social-props-chess-clock-narrow-display": refuse(
+  "tabletop-social-props-chess-clock-narrow-display": faulty(
     () => clock({ displayWidth: 0.04 }),
     "The reading fits across its display.",
   ),
-  "tabletop-social-props-chess-clock-wide-button": refuse(
+  "tabletop-social-props-chess-clock-wide-button": faulty(
     () => clock({ buttonDiameter: 0.09, depth: 0.1 }),
     "The two buttons stand apart on the top.",
   ),
-  "tabletop-social-props-chess-clock-shallow-case": refuse(
+  "tabletop-social-props-chess-clock-shallow-case": faulty(
     () => clock({ depth: 0.03 }),
     "The buttons fit across the top.",
   ),
-  "tabletop-social-props-chess-clock-deep-press": refuse(
+  "tabletop-social-props-chess-clock-deep-press": faulty(
     () => clock({ buttonTravel: 0.02 }),
     "A pressed button does not sink below the case top.",
   ),

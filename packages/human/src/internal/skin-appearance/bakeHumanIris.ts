@@ -18,6 +18,8 @@ import { sampleHumanSclera } from "./sampleHumanSclera";
  * @param sclera Linear albedo of the prepared eye material.
  * @param size Image edge, pixels.
  * @param globe Eyeball of the person.
+ * @param tint Tissue of the white over the same image (`tintHumanSclera`).
+ * @param seed Pattern of the person.
  * @returns RGB bytes in row order.
  */
 export function bakeHumanIris(
@@ -25,6 +27,8 @@ export function bakeHumanIris(
   sclera: readonly [number, number, number],
   size: number,
   { limbusRadius, pupilRadius, radial }: Pick<IAutoMovieHumanEyeGlobe.IDimensions, "limbusRadius" | "pupilRadius" | "radial">,
+  tint: Float32Array,
+  seed: number,
 ): Uint8Array {
   // The front hemisphere's radius `rho` lies `HUMAN_GLOBE_FRONT rho / radial` from the centre.
   const scale: number = (radial / limbusRadius) / (HUMAN_GLOBE_FRONT * size);
@@ -38,14 +42,14 @@ export function bakeHumanIris(
     const iy: number = (y + 0.5 - half) * scale;
     for (let x: number = 0; x < size; ++x, p += 3) {
       const ix: number = (x + 0.5 - half) * scale;
-      sampleHumanIris(ix, iy, scale, pupil, palette, sample);
+      sampleHumanIris(ix, iy, scale, pupil, palette, seed, sample);
       const cover: number = sample[3];
       if (cover < 1)
-        sampleHumanSclera(ix, iy, scale, radial / limbusRadius, sclera, white);
+        sampleHumanSclera(ix, iy, radial / limbusRadius, sclera, tint.subarray(p, p + 3), white);
       for (let c: number = 0; c < 3; ++c)
-        pixels[p + c] = encodeHumanSrgb(cover === 0
+        pixels[p + c] = Math.round(encodeHumanSrgb(cover === 0
           ? white[c]!
-          : white[c]! + (Math.min(1, sample[c]!) - white[c]!) * cover);
+          : white[c]! + (Math.min(1, sample[c]!) - white[c]!) * cover));
     }
   }
   return pixels;

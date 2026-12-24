@@ -50,21 +50,38 @@ describe("applyRecoveryAnalyticPublication", (): void => {
     assert.throws(() => applyRecoveryAnalyticPublication(once, publication(normalized()), hashes), /bind both exact original inputs/u);
   });
 
-  test("refuses unknown names, millimetre phases and broken endpoint authority", (): void => {
+  test("keeps the original curve of an override with an unknown name, a millimetre phase or a torn end", (): void => {
     const bundle: prism.Input = prism.makeInput(false);
+    const leavesOut = (row: IAutoMovieCubicBezierCurve64, pattern: RegExp): void => {
+      const applied = applyRecoveryAnalyticPublication(bundle, publication(row), hashes);
+      assert.equal(applied.loft.sections[0].loops[0].curve, bundle.loft.sections[0].loops[0].curve);
+      assert.deepEqual(applied.coefficientPublication?.overrides, []);
+      const added: string[] = applied.diagnostics.slice(bundle.diagnostics.length);
+      assert.equal(added.length, 2);
+      assert.match(added[0]!, pattern);
+      assert.ok(added[0]!.includes(`"${row.name}"`));
+    };
     const curve: IAutoMovieCubicBezierCurve64 = normalized();
     const invalid: IAutoMovieCubicBezierCurve64[] = [
       { ...curve, name: "unknown" },
       { ...curve, phaseUnit: "mm" },
       { ...curve, phaseIntervals: [0.5, 0.5] },
     ];
-    for (const row of invalid)
-      assert.throws(() => applyRecoveryAnalyticPublication(bundle, publication(row), hashes), /unique millimetre cubics/u);
+    for (const row of invalid) leavesOut(row, /unique millimetre cubics/u);
     const [first, ...rest] = curve.spans;
     const torn: IAutoMovieCubicBezierCurve64 = {
       ...curve,
       spans: [[first[0], first[1], first[2], [first[3][0] + 1, first[3][1], first[3][2]]], ...rest],
     };
-    assert.throws(() => applyRecoveryAnalyticPublication(bundle, publication(torn), hashes), /exact C0 endpoint authority/u);
+    leavesOut(torn, /exact C0 endpoint authority/u);
+    // A second override of one name does not displace the first.
+    const twice = publication(curve);
+    const applied = applyRecoveryAnalyticPublication(
+      bundle,
+      { ...twice, curveOverrides: [...twice.curveOverrides, { curve: { ...curve }, dataUpperEstimateMm: 1 }] },
+      hashes,
+    );
+    assert.equal(applied.loft.sections[0].loops[0].curve, curve);
+    assert.deepEqual(applied.coefficientPublication?.overrides, [{ curveName: "square.0", dataUpperEstimateMm: 0.002 }]);
   });
 });

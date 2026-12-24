@@ -115,7 +115,7 @@ export function refuseRings(reading: IReading, statements: readonly IAutoMovieRe
   }
 
   function statementOf({ statements: own }: IPart, number: number): IAutoMovieResolvedStatement {
-    return statements[number] ?? own[number - statements.length]!;
+    return number < statements.length ? statements[number]! : own[number - statements.length]!;
   }
 
   /** Write what has to be known before a question can be answered. */

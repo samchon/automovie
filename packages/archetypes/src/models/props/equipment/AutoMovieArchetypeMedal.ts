@@ -30,7 +30,7 @@ export namespace AutoMovieArchetypeMedal {
    *   positive. A diameter, ribbon length or mass left out is drawn from its
    *   band, and every other size from the reference.
    * @param seed Numeric seed for omitted values. Without it an omitted banded
-   *   value is refused.
+   *   value is reported.
    * @returns The model declaration.
    */
   export function create(

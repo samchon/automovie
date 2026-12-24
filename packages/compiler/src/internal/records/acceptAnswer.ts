@@ -26,7 +26,7 @@ export function acceptAnswer(store: IStore, record: IRecord, answer: IAnswer): I
   const seconds: readonly IAutoMovieMotionInterval[] | null = before && changedSeconds(record, before, fresh.answer);
   // Two runtime objects cannot be compared, so only `differs` can say that they are equal.
   if (before && query.opaque && seconds?.length === 0) return before;
-  if (!query.opaque && fresh.answer.success && fresh.answer.value !== null && typeof fresh.answer.value === "object"
+  if (!query.opaque && fresh.answer.value !== null && typeof fresh.answer.value === "object"
       && !store.kept.has(fresh.answer.value))
     keepValue(store, fresh.answer.value, fresh.owners);
   const same: boolean = !before && record.digest !== null && record.digest === digestAnswer(store, fresh.answer);
@@ -42,13 +42,13 @@ export function acceptAnswer(store: IStore, record: IRecord, answer: IAnswer): I
 }
 
 function changedSeconds(record: IRecord, before: IAnswer, after: IAnswer): readonly IAutoMovieMotionInterval[] | null {
-  if (!record.query.differs || !before.success || !after.success) return null;
-  if (!equalValues(before.warnings, after.warnings)) return null;
+  if (!record.query.differs || before.value === null || after.value === null) return null;
+  if (!equalValues({ ...before, value: null }, { ...after, value: null })) return null;
   return record.query.differs(before.value, after.value);
 }
 
 function ownOpaque(store: IStore, answer: IAnswer): { readonly answer: IAnswer; readonly owners: ReadonlyMap<object, number> } {
-  if (answer.success && answer.value !== null && typeof answer.value === "object" && store.handles.has(answer.value))
+  if (answer.value !== null && typeof answer.value === "object" && store.handles.has(answer.value))
     throw new Error("A query handle escaped its request");
   return { answer, owners: new Map() };
 }

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
-import { GALLERY_ANIMALS } from "../../scenes/data/GALLERY_ANIMALS";
+import { SceneBuild } from "../../scenes/data/SceneBuild";
 import { GALLERY_GAITS } from "../data/GALLERY_GAITS";
 import { SCENES } from "../../scenes/SCENES";
 import { SceneArchetype } from "../../scenes/package/SceneArchetype";
@@ -71,7 +71,7 @@ describe("playgroundVehicleTrajectory", (): void => {
     assert.equal(carriageRide.success, true, carriageRide.success ? undefined : JSON.stringify(carriageRide.errors));
   });
 
-  test("refuses non-carrier models, rowing inputs on wheeled vehicles, separate joints on quadrupeds, and non-towed tows", (): void => {
+  test("names non-carrier models and non-towed tows, and rides without rowing inputs on wheels or separate joints on quadrupeds", (): void => {
     const straight = { legs: [{ kind: "straight" as const, length: 2 }], cruise: 1, acceleration: 1, deceleration: 1 };
     const bench: IPlaygroundComposition.IObject = {
       subject: "bench",
@@ -92,15 +92,15 @@ describe("playgroundVehicleTrajectory", (): void => {
     if (!benchRide.success) assert.equal(benchRide.errors[0]?.path, "trajectory.producer");
 
     const horseWithJoints: IPlaygroundComposition.IObject = {
-      subject: "horse",
-      producer: "createHorse", params: GALLERY_ANIMALS.saddledHorse(), gait: GALLERY_GAITS.equine,
-      x: 0, z: 0, yaw: 0,
+      ...SceneBuild.stock("horse", "saddledHorse", 0, 0),
+      gait: GALLERY_GAITS.equine,
       trajectory: straight,
       joints: { neck: [{ seconds: 0, value: 0 }, { seconds: 1, value: 10 }] },
     };
     const horseRide = playgroundVehicleTrajectory(horseWithJoints, SceneArchetype.model(horseWithJoints));
-    assert.equal(horseRide.success, false);
-    if (!horseRide.success) assert.equal(horseRide.errors[0]?.path, "joints");
+    assert.ok(!horseRide.success && horseRide.value !== null);
+    assert.deepEqual(horseRide.errors.map(({ path }) => path), ["joints"]);
+    assert.ok(Math.abs(horseRide.value.placement(60).position.z - 2) < 1e-3, "the horse covers its route");
 
     const chariot: IPlaygroundComposition.IObject = {
       subject: "chariot",
@@ -110,13 +110,13 @@ describe("playgroundVehicleTrajectory", (): void => {
       trajectory: { ...straight, water: "pond" },
     };
     const rowingOnChariot = playgroundVehicleTrajectory(chariot, SceneArchetype.model(chariot));
-    assert.equal(rowingOnChariot.success, false);
-    if (!rowingOnChariot.success) assert.equal(rowingOnChariot.errors[0]?.path, "trajectory");
+    assert.ok(!rowingOnChariot.success && rowingOnChariot.value !== null);
+    assert.deepEqual(rowingOnChariot.errors.map(({ path }) => path), ["trajectory"]);
+    assert.ok(Math.abs(rowingOnChariot.value.placement(60).position.z - 2) < 1e-3, "the chariot covers its route");
 
     const horseLeader: IPlaygroundComposition.IObject = {
-      subject: "leader",
-      producer: "createHorse", params: GALLERY_ANIMALS.saddledHorse(), gait: GALLERY_GAITS.equine,
-      x: 0, z: 0, yaw: 0,
+      ...SceneBuild.stock("leader", "saddledHorse", 0, 0),
+      gait: GALLERY_GAITS.equine,
       trajectory: straight,
     };
     const leaderRide = playgroundVehicleTrajectory(horseLeader, SceneArchetype.model(horseLeader));

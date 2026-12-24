@@ -10,6 +10,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 
 type Dimension = AutoMovieArchetypeSki.Dimension;
 type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dimension>;
@@ -135,7 +136,7 @@ export function declareSki(
       ),
       child: { part: id, align: { y: "min" as const } },
     })),
-    sites: [
+    sites: touching([
       {
         id: "stance",
         kind: "surface",
@@ -170,7 +171,7 @@ export function declareSki(
         },
         length: contact,
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

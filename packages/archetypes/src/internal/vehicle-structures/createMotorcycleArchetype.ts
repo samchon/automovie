@@ -12,6 +12,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { withReference } from "../authored-measures/withReference";
+import { touching } from "../contact-surfaces/touching";
 import { AXLE } from "./AXLE";
 import type { IBarRow } from "./IBarRow";
 import type { IBoxRow } from "./IBoxRow";
@@ -539,7 +540,7 @@ export function createMotorcycleArchetype(
       ...placed.connections,
     ],
     repeats: [...frontWheel.repeats, ...rearWheel.repeats],
-    joints: [
+    joints: touching([
       {
         id: "steering",
         kind: "hinge",
@@ -554,6 +555,7 @@ export function createMotorcycleArchetype(
         kind: "knob",
         at: { part: null, offset: { y: frontRadius, z: axle }, ...AXLE },
         travel: 360,
+        rollingRadius: frontRadius,
         carries: frontWheel.moving,
         rides: "steering",
       },
@@ -562,6 +564,7 @@ export function createMotorcycleArchetype(
         kind: "knob",
         at: { part: null, offset: { y: rearRadius, z: rearAxle }, ...AXLE },
         travel: 360,
+        rollingRadius: rearRadius,
         carries: rearWheel.moving,
         rides: null,
       },
@@ -588,8 +591,8 @@ export function createMotorcycleArchetype(
             depth: 0.03,
             carries: [],
           }))),
-    ],
-    sites: [
+    ]),
+    sites: touching([
       {
         id: "seat",
         kind: "seat",
@@ -640,7 +643,7 @@ export function createMotorcycleArchetype(
             },
           }))
         : []),
-    ],
+    ]),
     physics: {
       mass: { dimension: "mass" },
       material: "composite",

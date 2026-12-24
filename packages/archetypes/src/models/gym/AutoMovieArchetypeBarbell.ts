@@ -6,12 +6,10 @@ import type {
 } from "@automovie/interface";
 
 import { BARBELL_BANDS } from "../../internal/load-models/BARBELL_BANDS";
-import { BARBELL_BETWEEN } from "../../internal/load-models/BARBELL_BETWEEN";
-import { BARBELL_DISC } from "../../internal/load-models/BARBELL_DISC";
-import { BARBELL_SHOULDER } from "../../internal/load-models/BARBELL_SHOULDER";
-import { BARBELL_SLEEVE } from "../../internal/load-models/BARBELL_SLEEVE";
+import { BARBELL_RULE } from "../../internal/load-models/BARBELL_RULE";
 import { BARBELL_UNITS } from "../../internal/load-models/BARBELL_UNITS";
 import { createBarbellArchetype } from "../../internal/load-models/createBarbellArchetype";
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
 /** Constructs the barbell archetype from its recipe. */
 export namespace AutoMovieArchetypeBarbell {
@@ -102,26 +100,25 @@ export namespace AutoMovieArchetypeBarbell {
   }
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = ["mens", "womens"];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({ mens: true, womens: true });
 
   /**
    * The distance between the inner collars, metres (IWF, the rules on the
    * barbell).
    */
-  export const BETWEEN: number = BARBELL_BETWEEN;
+  export const BETWEEN: number = BARBELL_RULE.between;
 
   /** A sleeve's diameter, metres (IWF, the rules on the barbell). */
-  export const SLEEVE: number = BARBELL_SLEEVE;
+  export const SLEEVE: number = BARBELL_RULE.sleeve;
 
   /** The largest disc's diameter, metres (IWF, the rules on the barbell). */
-  export const DISC: number = BARBELL_DISC;
+  export const DISC: number = BARBELL_RULE.disc;
 
   /**
    * The inner collar's width, which the first disc sits against, metres (IWF,
    * the rules on the barbell: 30 mm).
    */
-  export const SHOULDER: number = BARBELL_SHOULDER;
-
+  export const SHOULDER: number = BARBELL_RULE.shoulder;
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<

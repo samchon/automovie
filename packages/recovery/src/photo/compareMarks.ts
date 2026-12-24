@@ -26,13 +26,15 @@ import type { IPhotoMarks } from "./IPhotoMarks";
  * Each correction bound holds other views fixed. Different spans can share marks
  * and need not attain their individual bounds simultaneously.
  *
+ * A mark that cannot be used is left out and named.
+ *
  * `compareSubject` does the same for any other subject.
  */
 export function compareMarks(
   views: readonly IPhotoMarks[],
   measures: Pick<IAutoMovieHumanBodyAnatomy, AutoMovieRecoveryHumanPhotoField>,
   observedStature?: number,
-): IAutoMovieResult<IPhotoComparison[], IAutoMovieRecoveryError.IAdmission, null> {
+): IAutoMovieResult<IPhotoComparison[], IAutoMovieRecoveryError.IAdmission, IPhotoComparison[] | null> {
   return comparePhotoMarks(HUMAN_PHOTO_SUBJECT, views, { measures }, readPhotoKnown(HUMAN_PHOTO_SUBJECT, observedStature),
     (): string => "$input.observedStature");
 }

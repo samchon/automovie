@@ -5,6 +5,7 @@ import type {
 import * as THREE from "three";
 
 import type { IInspectionSurface } from "../collision-inspection/IInspectionSurface";
+import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
 import type { IInspectionFrameRay } from "./IInspectionFrameRay";
 import type { IPreparedFrameInspectionRay } from "./IPreparedFrameInspectionRay";
 import type { ISurfaceOwner } from "./ISurfaceOwner";
@@ -38,7 +39,7 @@ export function trackSurfacePoints(
 ): IAutoMovieTrackedPoint[] {
   if (points.length === 0) return [];
   scene.updateMatrixWorld();
-  camera.updateMatrixWorld();
+  updateWorldPlacement(camera);
   const owners: ReadonlyMap<string, ISurfaceOwner | null> = findSurfaceOwners(
     scene,
     camera,

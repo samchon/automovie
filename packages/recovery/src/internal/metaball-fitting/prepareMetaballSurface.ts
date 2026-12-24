@@ -11,8 +11,13 @@ import type { IMetaballSurface } from "./IMetaballSurface";
 import { prepareMetaballQueries } from "./prepareMetaballQueries";
 
 /**
- * Require two opposite half edges and a single face fan at every vertex.
- * Subtract a local origin before computing oriented tetrahedral volumes.
+ * Read one component as an oriented surface. A closed shell has two opposite
+ * half edges at every edge and a single face fan at every vertex; whatever
+ * differs is counted in the diagnostics and the rest is used. Only a component
+ * without any area, or beyond the range of numbers, gives no surface.
+ *
+ * Subtract a local origin before computing oriented tetrahedral volumes. A shell
+ * whose volume is negative points inward as a whole and is turned.
  */
 export function prepareMetaballSurface(
   vertices: Point[],
@@ -22,27 +27,29 @@ export function prepareMetaballSurface(
   scale: number,
 ): IMetaballSurface {
   const vertexCount: number = vertices.length;
-  const triCount: number = triangles.length;
-  if (triCount === 0)
-    throw new RangeError("Expected indexed faces with valid vertex indices.");
-  for (let i: number = 0; i < triCount; ++i) {
-    const t: Point = triangles[i]!;
-    const i0: number = t[0];
-    const i1: number = t[1];
-    const i2: number = t[2];
+  const { canon } = prepareRecoveryMeshIncidence(
+    { triangles: [], exactCoordinateAliases },
+    vertices,
+  );
+  const kept: Point[] = [];
+  for (const t of triangles) {
+    const a: number | undefined = canon[t[0]];
+    const b: number | undefined = canon[t[1]];
+    const c: number | undefined = canon[t[2]];
     if (
-      !Number.isSafeInteger(i0) || i0 < 0 || i0 >= vertexCount ||
-      !Number.isSafeInteger(i1) || i1 < 0 || i1 >= vertexCount ||
-      !Number.isSafeInteger(i2) || i2 < 0 || i2 >= vertexCount
+      a === undefined || b === undefined || c === undefined ||
+      a === b || b === c || c === a
     )
-      throw new RangeError("Expected indexed faces with valid vertex indices.");
+      continue;
+    kept.push(sign === 1 ? [a, b, c] : [a, c, b]);
   }
+  const triCount: number = kept.length;
   const incidence: IAutoMovieRecoveryMeshIncidencePreparation.IResult =
     prepareRecoveryMeshIncidence(
-      { triangles, exactCoordinateAliases },
+      { triangles: kept, exactCoordinateAliases: false },
       vertices,
     );
-  const { canon, faceEdges, vertexFaces, edgeKey } = incidence;
+  const { faceEdges, vertexFaces, edgeKey } = incidence;
   const points: Point[] = new Array<Point>(vertexCount);
   const positions: number[] = new Array<number>(3 * vertexCount);
   for (let i: number = 0; i < vertexCount; ++i) {
@@ -55,28 +62,20 @@ export function prepareMetaballSurface(
     positions[3 * i + 1] = py;
     positions[3 * i + 2] = pz;
   }
-  const origin: Point = points[triangles[0]![0]]!;
+  const origin: Point = triCount === 0 ? [0, 0, 0] : points[kept[0]![0]]!;
   const ox: number = origin[0];
   const oy: number = origin[1];
   const oz: number = origin[2];
-  const indices: number[] = new Array<number>(3 * triCount);
-  const faces: IMetaballFace[] = new Array<IMetaballFace>(triCount);
+  const indices: number[] = [];
+  const faces: IMetaballFace[] = [];
   const neighbours: number[][] = new Array<number[]>(triCount);
   let area: number = 0;
   let volume6: number = 0;
-  let mx: number = 0;
-  let my: number = 0;
-  let mz: number = 0;
   const directed: Set<number> = new Set();
+  let miswound: number = 0;
   const inv3: number = 1 / 3;
   for (let i: number = 0; i < triCount; ++i) {
-    const t: Point = triangles[i]!;
-    const id0: number = canon[t[0]]!;
-    const id1: number = canon[sign === 1 ? t[1] : t[2]]!;
-    const id2: number = canon[sign === 1 ? t[2] : t[1]]!;
-    indices[3 * i] = id0;
-    indices[3 * i + 1] = id1;
-    indices[3 * i + 2] = id2;
+    const [id0, id1, id2]: Point = kept[i]!;
     const a: Point = points[id0]!;
     const b: Point = points[id1]!;
     const c: Point = points[id2]!;
@@ -100,18 +99,18 @@ export function prepareMetaballSurface(
     const crz: number = abx * acy - aby * acx;
     const cNorm: number = Math.hypot(crx, cry, crz);
     const weight: number = cNorm / 2;
-    // Detects arithmetic overflow in the triangle cross-product area.
-    if (cNorm <= 0 || weight <= 0 || weight === Infinity)
-      throw new RangeError("Degenerate triangle " + i);
-    const normal: Point = [crx / cNorm, cry / cNorm, crz / cNorm];
-    faces[i] = {
-      a,
-      b,
-      c,
-      area: weight,
-      normal,
-      centroid: [(ax + bx + cx) * inv3, (ay + by + cy) * inv3, (az + bz + cz) * inv3],
-    };
+    // A triangle without area still closes the edges around it.
+    if (weight > 0) {
+      indices.push(id0, id1, id2);
+      faces.push({
+        a,
+        b,
+        c,
+        area: weight,
+        normal: [crx / cNorm, cry / cNorm, crz / cNorm],
+        centroid: [(ax + bx + cx) * inv3, (ay + by + cy) * inv3, (az + bz + cz) * inv3],
+      });
+    }
     area += weight;
     const x0: number = ax - ox;
     const x1: number = ay - oy;
@@ -127,29 +126,27 @@ export function prepareMetaballSurface(
       x1 * (y2 * z0 - y0 * z2) +
       x2 * (y0 * z1 - y1 * z0);
     volume6 += mass;
-    const m4: number = mass / 4;
-    mx += (x0 + y0 + z0) * m4;
-    my += (x1 + y1 + z1) * m4;
-    mz += (x2 + y2 + z2) * m4;
     const adjacent: number[] = [];
     for (let j: number = 0; j < 3; ++j) {
       const u: number = j === 0 ? id0 : j === 1 ? id1 : id2;
       const v: number = j === 0 ? id1 : j === 1 ? id2 : id0;
       const link: Set<number> = faceEdges.get(edgeKey(u, v))!;
-      if (link.size !== 2)
-        throw new RangeError("Open or non-manifold edge " + u + ":" + v);
       const dKey: number = u * vertexCount + v;
-      if (directed.has(dKey))
-        throw new RangeError("Inconsistent winding at " + u + ":" + v);
+      if (link.size === 2 && directed.has(dKey)) ++miswound;
       directed.add(dKey);
       for (const k of link) if (k !== i) adjacent.push(k);
     }
     neighbours[i] = adjacent;
   }
+  if (faces.length === 0)
+    throw new RangeError("Expected at least one triangle with valid corners and an area.");
+  // Detects arithmetic overflow in enclosed volume or surface area.
+  if (area === Infinity || Math.abs(volume6) === Infinity)
+    throw new RangeError("The surface exceeds the range of numbers.");
   const stamp: Int32Array = new Int32Array(triCount);
   const stack: Int32Array = new Int32Array(triCount);
   let mark: number = 0;
-  function countSubset(set: Set<number>): number {
+  function countSubset(set: Iterable<number>): number {
     mark += 2;
     const present: number = mark - 1;
     const visited: number = mark;
@@ -174,34 +171,36 @@ export function prepareMetaballSurface(
     }
     return groups;
   }
-  for (const ring of vertexFaces.values())
-    if (countSubset(ring) !== 1) throw new RangeError("Disconnected vertex fan.");
-  mark += 2;
-  const shellVisited: number = mark;
-  let shells: number = 0;
-  for (let first: number = 0; first < triCount; ++first) {
-    if (stamp[first] === shellVisited) continue;
-    ++shells;
-    stamp[first] = shellVisited;
-    let top: number = 1;
-    stack[0] = first;
-    while (top > 0) {
-      const nbrs: number[] = neighbours[stack[--top]!]!;
-      for (let j: number = 0; j < nbrs.length; ++j) {
-        const next: number = nbrs[j]!;
-        if (stamp[next] !== shellVisited) {
-          stamp[next] = shellVisited;
-          stack[top++] = next;
-        }
-      }
-    }
-  }
   const diagnostics: string[] = [];
+  function count(reason: string, amount: number): void {
+    if (amount > 0) diagnostics.push(`${reason}: ${amount}.`);
+  }
+  let open: number = 0;
+  let crowded: number = 0;
+  for (const { size } of faceEdges.values())
+    if (size === 1) ++open;
+    else if (size > 2) ++crowded;
+  let torn: number = 0;
+  for (const ring of vertexFaces.values()) if (countSubset(ring) !== 1) ++torn;
+  const shells: number = countSubset(kept.keys());
+  count("Triangles left out for a missing or repeated corner", triangles.length - triCount);
+  count("Triangles without an area", triCount - faces.length);
+  count("Open edges", open);
+  count("Edges shared by more than two triangles", crowded);
+  count("Edges with inconsistent winding", miswound);
+  count("Vertices with a disconnected fan", torn);
   if (shells !== 1)
     diagnostics.push("Expected one closed shell per ID, found " + shells);
-  // Detects arithmetic overflow in enclosed volume or surface area.
-  if (volume6 <= 0 || volume6 === Infinity || area === Infinity)
-    diagnostics.push("Invalid volume or inward orientation.");
+  if (volume6 === 0) diagnostics.push("The surface encloses no volume.");
+  if (volume6 < 0) {
+    diagnostics.push("The surface pointed inward and was turned.");
+    for (const face of faces) {
+      const { b, c, normal }: IMetaballFace = face;
+      face.b = c;
+      face.c = b;
+      face.normal = [-normal[0], -normal[1], -normal[2]];
+    }
+  }
   const mesh: IAutoMovieMesh = {
     positions,
     indices,
@@ -213,14 +212,12 @@ export function prepareMetaballSurface(
     AutoMovieGeometryMeshCrossingQuery.prepareSelf(mesh)(mesh.positions).crossings.length
   )
     diagnostics.push("Self-crossing surface.");
-  const invVol: number = 1 / (volume6 || 1);
   return {
     faces,
     area,
     shells,
     diagnostics,
-    euler: vertexFaces.size - faceEdges.size + faces.length,
-    center: [ox + mx * invVol, oy + my * invVol, oz + mz * invVol],
+    euler: vertexFaces.size - faceEdges.size + triCount,
     ...prepareMetaballQueries(faces),
   };
 }

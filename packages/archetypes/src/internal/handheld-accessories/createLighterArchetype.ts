@@ -6,6 +6,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { boxPart } from "../device-parts/boxPart";
 import { drawSmoking } from "./drawSmoking";
 
@@ -102,7 +103,7 @@ export function createLighterArchetype(
         rides: null,
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -122,7 +123,7 @@ export function createLighterArchetype(
         direction: "along",
         at: { ...top, offset: flame },
       },
-    ],
+    ]),
     physics: {
       mass: quantity("mass"),
       material: "composite",

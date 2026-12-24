@@ -11,13 +11,13 @@ describe("judgeHumanSelfContact", (): void => {
     a: string,
     b: string,
     crossings: number,
-    depth: number,
+    depth: number | null,
   ): IHumanSelfContactPair => ({
     regions: [a, b],
     crossings,
     crossingArea: crossings * 1e-6,
     depth,
-    pockets: a === b ? null : [depth > 0 ? { vertex: 0, depth } : null, null],
+    pockets: a === b ? null : [depth ? { vertex: 0, depth } : null, null],
     contactArea: 1e-5,
     triangles: [],
   });
@@ -35,6 +35,14 @@ describe("judgeHumanSelfContact", (): void => {
       verdicts.map((verdict) => verdict.verdict),
       ["declared", "defect"],
     );
+  });
+
+  it("does not admit a press whose depth could not be read", (): void => {
+    const verdicts = judgeHumanSelfContact(
+      [pair("a", "b", 2, null), pair("c", "d", 2, null)],
+      [{ regions: ["a", "b"], kind: "press" }, { regions: ["c", "d"], kind: "touch" }],
+    );
+    assert.deepEqual(verdicts.map((verdict) => verdict.verdict), ["unmeasured", "defect"]);
   });
 
   it("admits a touch without crossing and refuses one that crosses", (): void => {

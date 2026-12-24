@@ -16,11 +16,11 @@ import type { IMeasureOpen } from "../motion-measuring/IMeasureOpen";
 import type { ITrack } from "../motion-measuring/ITrack";
 import type { ITrackEnd } from "../motion-measuring/ITrackEnd";
 import { cutFrames } from "../motion-measuring/cutFrames";
+import { laidFrame } from "../motion-measuring/laidFrame";
 import { prepareFramePlayer } from "../motion-measuring/prepareFramePlayer";
 import { relateFrames } from "../motion-measuring/relateFrames";
 import { spanTrack } from "../motion-measuring/spanTrack";
 import { viewPieces } from "../motion-measuring/viewPieces";
-import { laidFrame } from "./laidFrame";
 import { linkFrame } from "./linkFrame";
 
 type Variation = AutoMovieKinematicsFrameVariation.IVariation;
@@ -44,7 +44,7 @@ export function trackApart(
 ): ITrack {
   const { motion, pieces, staging } = context;
   const world: IAutoMovieResolvedFrameFixed = linkFrame(-1, -1);
-  const pair = [laidFrame(frame, staging.bodies[frame.body]!.id), frame] as const;
+  const pair = [laidFrame(frame), frame] as const;
   const player: IFramePlayer = prepareFramePlayer(context, pair);
   const before: readonly IAutoMovieResolvedPieces[] = viewPieces(staging, laid);
   const known: Record<AutoMovieCompilerSide, Map<number, ITrackEnd | IMeasureOpen>> = { left: new Map(), right: new Map() };

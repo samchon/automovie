@@ -31,9 +31,38 @@ export const bicycleCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: 0,
       },
       {
-        name: "the chain lies on the ring the right crank turns",
-        read: { type: "gap", from: ["chain-upper"], to: ["chainring"] },
-        most: 0.001,
+        name: "the chain lies in the plane of the ring the right crank turns",
+        read: {
+          type: "distance",
+          from: { parts: ["chainring"] },
+          to: { parts: ["chain-upper", "chain-front"] },
+          along: "x",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        // Its links stand half their height, 4 mm, over the ring's round.
+        name: "the chain goes round that ring's rim",
+        read: {
+          type: "distance",
+          from: { parts: ["chainring"], align: { z: "max" } },
+          to: { parts: ["chain-front"], align: { z: "max" } },
+          along: "z",
+        },
+        least: 0,
+        most: 0.005,
+      },
+      {
+        name: "the run the crank pulls leaves the ring at its top",
+        read: {
+          type: "distance",
+          from: { parts: ["chainring"] },
+          to: { parts: ["chain-upper"], align: { z: "max" } },
+          along: "z",
+        },
+        least: 0,
+        most: 0.004,
       },
     ],
   },
@@ -96,6 +125,6 @@ export const bicycleCases: Readonly<Record<string, IArchetypeCase>> = {
   "bicycle-pedals-in-the-ground": {
     create: () =>
       AutoMovieArchetypeBicycle.create({ location: { file: "src/executable/cases/bicycleCases.ts", line: 104, column: 7 }, gears: [{ chainring: 46, sprocket: 16 }], bottomBracket: 0.15 }, 2),
-    refused: "The pedals pass over the ground.",
+    faults: "The pedals pass over the ground.",
   },
 };

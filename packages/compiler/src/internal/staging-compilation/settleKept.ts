@@ -1,0 +1,261 @@
+import type {
+  IAutoMovieDirections,
+  IAutoMovieResolvedFrame,
+  IAutoMovieResolvedPart,
+  IAutoMovieResolvedPose,
+  IAutoMovieResolvedReads,
+  IAutoMovieResolvedStatement,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
+import type { AutoMovieKinematicsFrameReading } from "@automovie/kinematics";
+
+import { DIRECTIONS } from "./DIRECTIONS";
+import type { IMovement } from "./IMovement";
+import type { ISolvedKnot } from "./ISolvedKnot";
+import type { IStated } from "./IStated";
+import type { ITimed } from "./ITimed";
+import { activeAt } from "./activeAt";
+import { basesAt } from "./basesAt";
+import { directionsBetween } from "./directionsBetween";
+import { findingsOf } from "./findingsOf";
+import { keptFrames } from "./keptFrames";
+import { locateStatement } from "./locateStatement";
+import { nameSecond } from "./nameSecond";
+import { nearTarget } from "./nearTarget";
+import { orderKept } from "./orderKept";
+import { placeFramesIn } from "./placeFramesIn";
+import { readPose } from "./readPose";
+import { rootGiver } from "./rootGiver";
+import { rootSections } from "./rootSections";
+import { solveSecond } from "./solveSecond";
+import { stagingFinding } from "./stagingFinding";
+import { statedBy } from "./statedBy";
+import { statedUntil } from "./statedUntil";
+
+type Value = IAutoMovieResolvedReads.IValue;
+type Kept = AutoMovieKinematicsFrameReading.IKept;
+
+/** What was found for the values of one statement. */
+interface IFound {
+  /** Frames that stay, with their places in the world. */
+  readonly frames: readonly Kept[];
+
+  /** Directions that keep a value, with that value. */
+  readonly directions: Readonly<Partial<Record<keyof IAutoMovieDirections, number>>>;
+
+  /** The values that need no other moment any more. */
+  readonly values: ReadonlySet<Value>;
+}
+
+/**
+ * Put a number in place of every value that a statement keeps from a later moment.
+ *
+ * The movement up to that moment is worked out first and would find nothing there. So the pose of
+ * the moment is solved alone, near the movement as it is laid, with the statements that decide the
+ * value and the values that these need themselves. What is kept from a moment that comes no later than
+ * the statement is read from the movement when it is finished until then, and stays as it is.
+ *
+ * A moment that never comes gives no value. Then the one at the begin of the statement counts, and a
+ * finding says so.
+ *
+ * The answer is for solves alone. The report compares the movement with what was declared.
+ *
+ * @param pieces The movement, with what was finished before `begin`.
+ * @param begin The second before which everything is finished, negative infinity for none.
+ */
+export function settleKept(timed: ITimed, { pieces }: Pick<IMovement, "pieces">, begin: number): IAutoMovieStagingResult<ITimed> {
+  const { passes, staging, reads, schedule } = timed;
+  const { seconds } = schedule;
+  const startOf = (statement: number): number => {
+    const { from } = staging.statements[statement]!;
+    return from === -1 ? Number.NaN : seconds[from]!;
+  };
+  const isSolved = ({ statement }: IAutoMovieResolvedStatement): boolean =>
+    statement.type === "goal" || statement.type === "relation" || statement.type === "path" || statement.type === "keys";
+  /** The values of a statement that no finished movement will hold when the statement needs them. */
+  const open: ReadonlyMap<number, readonly Value[]> = new Map(
+    staging.statements.flatMap((resolved, number): readonly (readonly [number, readonly Value[]])[] => {
+      const start: number = startOf(number);
+      if (!isSolved(resolved) || Number.isNaN(start)) return [];
+      const values: readonly Value[] = reads.statements[number]!.values.filter(({ moment }) => {
+        const second: number = seconds[moment]!;
+        return Number.isNaN(second) || (second > start && second > begin);
+      });
+      return values.length === 0 ? [] : [[number, values]];
+    }),
+  );
+  if (open.size === 0) return { success: true, value: timed };
+
+  const solved: ISolvedKnot[] = [];
+  const poseAt = (second: number): IAutoMovieStagingResult<IAutoMovieResolvedPose> => {
+    const known: ISolvedKnot | undefined = solved.find((one) => one.second === second);
+    if (known !== undefined) return { success: true, value: known.pose };
+    return readPose({ passes, staging, pieces, bodies: staging.bodies.keys(), second, side: second === seconds[0] ? "right" : "left" });
+  };
+
+  // A moment that never comes has no place in the order, so its values are read first.
+  const never: Map<number, IFound> = new Map();
+  for (const [statement, values] of open) {
+    const missing: readonly Value[] = values.filter(({ moment }) => Number.isNaN(seconds[moment]!));
+    if (missing.length === 0) continue;
+    const start: number = startOf(statement);
+    const settled: Float64Array = seconds.map((second) => (Number.isNaN(second) ? start : second));
+    const found: IAutoMovieStagingResult<IFound> = measure(statement, missing, settled);
+    if (!found.success) return found;
+    never.set(statement, found.value);
+    passes.tell(stagingFinding({
+      kind: "undecided",
+      severity: "warning",
+      segments: locateStatement(staging.staging.statements, staging.statements[statement]!.address),
+      value: null,
+      expected: "A moment that comes, for every value that is kept from it",
+      reason: `Something is kept from a moment that does not come. The value at the begin of the statement, ${start} s, counts in its place.`,
+      fix: "Keep the value from a moment that comes, or let the event happen.",
+    }), start);
+  }
+  const known: ITimed = withValues(timed, never);
+
+  const order: ReturnType<typeof orderKept> = orderKept(known);
+  findingsOf(order).forEach((finding) => passes.tell(finding));
+  const steps: ReturnType<typeof orderKept>["value"] = order.value;
+  const needed: Set<number> = new Set();
+  // Each step stands behind those that it needs, so one way back finds them all.
+  for (let index: number = steps.length - 1; index >= 0; --index) {
+    const isOpen: boolean = steps[index]!.for.some(({ statement, value }) => isLater(statement, known.reads.statements[statement]!.values[value]!));
+    const isRead: boolean = steps[index]!.for.some(({ statement }) => [...needed].some((later) => steps[later]!.statements.includes(statement)));
+    if (isOpen || isRead) needed.add(index);
+  }
+  const laid: Map<number, IFound> = new Map(never);
+  for (const [index, step] of steps.entries()) {
+    if (!needed.has(index)) continue;
+    const second: number = seconds[step.moment]!;
+    if (second > begin && !solved.some((one) => one.second === second)) {
+      const knot: IAutoMovieStagingResult<ISolvedKnot> = solve(second, steps.flatMap((one, other) =>
+        needed.has(other) && seconds[one.moment] === second ? Array.from(one.statements) : [],
+      ));
+      if (!knot.success) return knot;
+      solved.push(knot.value);
+    }
+    for (const { statement, value } of step.for) {
+      const own: Value = known.reads.statements[statement]!.values[value]!;
+      if (!isLater(statement, own)) continue;
+      const found: IAutoMovieStagingResult<IFound> = measure(statement, [own], seconds);
+      if (!found.success) return found;
+      const before: IFound | undefined = laid.get(statement);
+      laid.set(statement, before === undefined ? found.value : {
+        frames: [...before.frames, ...found.value.frames],
+        directions: { ...before.directions, ...found.value.directions },
+        values: new Set([...before.values, ...found.value.values]),
+      });
+    }
+  }
+  return { success: true, value: withValues(timed, laid) };
+
+  function isLater(statement: number, { moment }: Value): boolean {
+    return isSolved(staging.statements[statement]!) && seconds[moment]! > startOf(statement) && seconds[moment]! > begin;
+  }
+
+  /** Solve the pose of one second for the statements that decide a value there. */
+  function solve(second: number, statements: readonly number[]): IAutoMovieStagingResult<ISolvedKnot> {
+    // What stands against these statements is told when their own step is solved.
+    const silent: ITimed = { ...known, passes: { ...passes, tell: () => undefined } };
+    const stated: IStated = statedBy(staging, basesAt(staging, seconds, second));
+    const sections: ReturnType<typeof rootSections> = rootSections(silent, true);
+    /** A root that a base or a way leads is not looked for, and neither is one that stands for good. */
+    const isLoose = (body: number): boolean => {
+      const by: ReturnType<typeof rootGiver> = rootGiver(silent, sections, body, second);
+      return typeof by === "number" || (by === "rest" && !staging.bodies[body]!.fixed);
+    };
+    const reach: Map<number, { root: boolean; readonly coordinates: Set<number> }> = new Map();
+    for (const { body, root, coordinates } of statements.flatMap((number) => reads.statements[number]!.may)) {
+      const { rig } = staging.bodies[body]!;
+      const own = reach.get(body) ?? { root: false, coordinates: new Set<number>() };
+      reach.set(body, own);
+      own.root ||= root && isLoose(body);
+      for (const one of coordinates) if (!stated(body, one) && rig.coordinates[one]!.least < rig.coordinates[one]!.most) own.coordinates.add(one);
+    }
+    const unknowns: readonly IAutoMovieResolvedPart.IUnknown[] = [...reach]
+      .sort(([a], [b]) => a - b)
+      .map(([body, { root, coordinates }]) => ({ body, root, coordinates: Int32Array.from(coordinates).sort() }));
+    const until: IStated = statedUntil(silent, second);
+    const near: IAutoMovieStagingResult<IAutoMovieResolvedPose> = nearTarget(silent, pieces, {
+      second, statements, open: unknowns, roots: unknowns.flatMap(({ body, root }) => (root ? [body] : [])),
+    }, stated, until, solved);
+    if (!near.success) return near;
+    return solveSecond(silent, {
+      unit: `${staging.staging.id}/${nameSecond(timed, second)}/kept`,
+      second, pieces, open: unknowns, stated: until, solved, needed: statements, near: near.value,
+    });
+  }
+
+  /** Read some values of a statement at the seconds of their moments. */
+  function measure(statement: number, values: readonly Value[], at: Float64Array): IAutoMovieStagingResult<IFound> {
+    const { frames } = staging.statements[statement]!;
+    const places: Kept[] = [];
+    const directions: Partial<Record<keyof IAutoMovieDirections, number>> = {};
+    for (const { moment, of } of values) {
+      const second: number = at[moment]!;
+      const placed: ReturnType<typeof keptFrames> = keptFrames(
+        { ...timed, schedule: { ...schedule, seconds: at } },
+        of.type === "frame" ? [frames[of.frame]!] : frames.slice(0, 2),
+        second,
+        "left",
+        poseAt,
+      );
+      if (!placed.success) return placed;
+      if (of.type === "frame") {
+        places.push(...placed.value.filter(({ frame }) => frame.type === "derived" && frame.rule.type === "held" && frame.moment === moment));
+        continue;
+      }
+      const pose: IAutoMovieStagingResult<IAutoMovieResolvedPose> = poseAt(second);
+      if (!pose.success) return pose;
+      const pair: ReturnType<typeof placeFramesIn> = placeFramesIn({
+        passes, staging, pose: pose.value, frames: frames.slice(0, 2), relations: activeAt(staging, at, second), kept: placed.value,
+      });
+      if (!pair.success) return pair;
+      directions[of.direction] = directionsBetween(pair.value[0]!.at, pair.value[1]!.at)[DIRECTIONS.indexOf(of.direction)]!;
+    }
+    return { success: true, value: { frames: places, directions, values: new Set(values) } };
+  }
+}
+
+/** A staging in which the found numbers stand, and what it reads without them. */
+function withValues(timed: ITimed, found: ReadonlyMap<number, IFound>): ITimed {
+  if (found.size === 0) return timed;
+  const { staging, reads } = timed;
+  return {
+    ...timed,
+    staging: {
+      ...staging,
+      statements: staging.statements.map((one, number) => {
+        const own: IFound | undefined = found.get(number);
+        return own === undefined ? one : { ...one, statement: holdValues(one.statement, own), frames: one.frames.map((frame) => standFrame(frame, own.frames)) };
+      }),
+    },
+    reads: {
+      ...reads,
+      statements: reads.statements.map((one, number) => {
+        const own: IFound | undefined = found.get(number);
+        return own === undefined ? one : { ...one, values: one.values.filter((value) => !own.values.has(value)) };
+      }),
+    },
+  };
+}
+
+/** The same statement with directions held at numbers. */
+function holdValues(statement: IAutoMovieResolvedStatement["statement"], { directions }: IFound): IAutoMovieResolvedStatement["statement"] {
+  const held = Object.fromEntries(Object.entries(directions).map(([direction, value]) => [direction, { type: "held" as const, value }]));
+  if (statement.type === "relation") return { ...statement, hold: { ...statement.hold, ...held } };
+  if (statement.type === "goal" && statement.aim.type === "frame")
+    return { ...statement, aim: { ...statement.aim, hold: { ...statement.aim.hold, ...held } } };
+  return statement;
+}
+
+/** The same frame with each frame inside it that stays standing in the world. */
+function standFrame(frame: IAutoMovieResolvedFrame, kept: readonly Kept[]): IAutoMovieResolvedFrame {
+  if (frame.type !== "derived") return frame;
+  const known: Kept | undefined = kept.find((one) => one.frame === frame);
+  if (known !== undefined) return { type: "fixed", body: -1, link: -1, site: -1, transform: known.at };
+  const of: readonly IAutoMovieResolvedFrame[] = frame.of.map((one) => standFrame(one, kept));
+  return of.every((one, index) => one === frame.of[index]) ? frame : { ...frame, of };
+}

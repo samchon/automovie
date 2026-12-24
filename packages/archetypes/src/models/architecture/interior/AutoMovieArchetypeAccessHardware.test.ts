@@ -33,11 +33,11 @@ describe("AutoMovieArchetypeAccessHardware", (): void => {
       assert.ok(compiles(hardware(kind, REFERENCE[kind])), kind);
   });
 
-  test("refuses the measures of another kind", (): void => {
+  test("reports the measures of another kind", (): void => {
     assert.ok(!compiles(hardware("key", REFERENCE.keycard)));
   });
 
-  test("refuses a key that sinks into the plate", (): void => {
+  test("reports a key that sinks into the plate", (): void => {
     assert.ok(
       !compiles(
         hardware("accessKeypad", { ...REFERENCE.accessKeypad, travel: 0.005 }),

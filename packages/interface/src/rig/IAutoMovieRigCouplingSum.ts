@@ -23,6 +23,12 @@ export interface IAutoMovieRigCouplingSum {
 
   /** Bounds of the sum, in the unit that the factors give it. */
   readonly range: IAutoMovieRigRange;
+
+  /**
+   * One of the coordinates, when what pushes it does not move the others, because the gear
+   * between them bears it. Absent, it does. The places of all are the same either way.
+   */
+  readonly holds?: IAutoMovieRigCoordinate;
 }
 export namespace IAutoMovieRigCouplingSum {
   /** One coordinate times its factor. */

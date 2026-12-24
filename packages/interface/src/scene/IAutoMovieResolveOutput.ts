@@ -1,4 +1,5 @@
 import type { IAutoMovieDriver } from "../core/IAutoMovieDriver";
+import type { IAutoMovieResolveMiss } from "./IAutoMovieResolveMiss";
 import type { IAutoMovieResolveViolation } from "./IAutoMovieResolveViolation";
 
 /**
@@ -13,8 +14,17 @@ export interface IAutoMovieResolveOutput {
   /** Node id → morph-target weights, for nodes whose `weights` channel animated. */
   weights: Map<string, number[]>;
 
-  /** Every constraint breach that was clamped, in channel/component order. */
+  /**
+   * Every value found beyond its bound: first those that were clamped, in
+   * channel and component order, then those that stay beyond it.
+   */
   violations: IAutoMovieResolveViolation[];
+
+  /**
+   * Every goal of an IK driver missed by more than 0.0001 m, in the order of
+   * the drivers. Empty where all are met.
+   */
+  misses: IAutoMovieResolveMiss[];
 
   /**
    * Drivers not advanced by this pass: malformed two-bone chains. The returned

@@ -2,15 +2,12 @@ import type { IAutoMovieModelShape } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
-import type { IModelForm } from "../model-form/IModelForm";
-import { modelForms } from "../model-form/modelForms";
-import { digestTestContent } from "../test/model/digestTestContent";
-import { assembleModel } from "./assembleModel";
+import { assembleTestModel } from "../test/model/assembleTestModel";
 import { modelReader } from "./modelReader";
 
-/** Lay a part `off` metres above the upper face of a tilted board and read their gap; null when refused. */
-function laid(shape: IAutoMovieModelShape, off: number): number | null {
-  const record = assembleModel({
+/** Lay a part `off` metres above the upper face of a tilted board and read their gap. */
+function read(shape: IAutoMovieModelShape, off: number) {
+  const record = assembleTestModel({
     id: "stack", family: "box", name: "stack", stands: false, dimensions: {},
     provenance: { models: {}, bands: {}, figures: {}, units: {} },
     parts: [
@@ -23,14 +20,15 @@ function laid(shape: IAutoMovieModelShape, off: number): number | null {
     ],
     sites: [], joints: [], materials: [], images: [], fragments: [], lines: [],
     physics: { mass: 12, material: "wood" },
-  }, (form: IAutoMovieModelShape, physical: boolean): readonly IModelForm[] => {
-    const result: ReturnType<typeof modelForms> = modelForms({ shape: form, physical });
-    assert.ok(result.success);
-    return result.value;
-  }, digestTestContent);
-  const read = modelReader(record, { tables: ["gap"], sites: [] })
+  });
+  return modelReader(record, { tables: ["gap"], sites: [] })
     .read({ type: "gap", state: {}, from: ["load"], to: ["board"] });
-  return read.success ? read.value.metres : null;
+}
+
+/** The same gap in metres; null when anything is told beside it. */
+function laid(shape: IAutoMovieModelShape, off: number): number | null {
+  const result = read(shape, off);
+  return result.success ? result.value.metres : null;
 }
 
 const LOADS: readonly IAutoMovieModelShape[] = [
@@ -57,6 +55,10 @@ describe("modelGap", () => {
   it("does not call a separation contact that the coordinates still resolve", () => {
     // A hundredth of a nanometre is far above the rounding of these
     // coordinates, and below the gap at which the search of two faces stops.
-    assert.equal(laid(LOADS[0]!, 1e-11), null);
+    const result = read(LOADS[0]!, 1e-11);
+    assert.ok(!result.success);
+    assert.deepEqual(result.errors.map(({ kind }) => kind), ["uncertain"]);
+    // The best value lies between the certified bounds, whose distance is that gap.
+    assert.ok(result.value !== null && result.value.metres > 0 && result.value.metres < 1e-9);
   });
 });

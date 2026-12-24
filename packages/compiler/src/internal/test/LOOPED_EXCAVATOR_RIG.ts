@@ -68,7 +68,7 @@ function rod(child: string, parent: string, shut: number, stroke: number, rest: 
     id: child, parent, child, frame: { position: at(0, shut), rotation: LEVEL },
     motion: { type: "axes", axes: [{
       id: "slide", motion: "slide", direction: { x: 0, y: 0, z: 1 }, range: { least: 0, most: stroke }, rest, speed,
-      strength: { raising, lowering: raising / 2 },
+      strength: { raising: { most: raising }, lowering: { most: raising / 2 } },
     }] },
   };
 }
@@ -78,7 +78,7 @@ function roller(id: string, x: number, z: number, driven: boolean): IAutoMovieRi
     id, parent: "base", child: id, frame: { position: at(0.317, z, x), rotation: LEVEL },
     motion: { type: "axes", axes: [{
       id: "turn", motion: "turn", direction: { x: 1, y: 0, z: 0 }, range: null, rest: 0,
-      ...(driven ? { speed: 281, strength: { raising: 28_200, lowering: 28_200 } } : {}),
+      ...(driven ? { speed: 281, strength: { raising: { most: 28_200 }, lowering: { most: 28_200 } } } : {}),
     }] },
   };
 }
@@ -132,7 +132,7 @@ export const LOOPED_EXCAVATOR_RIG: IAutoMovieRig = {
       id: "slew", parent: "base", child: "house", frame: { position: at(1.011, 0), rotation: LEVEL },
       motion: { type: "axes", axes: [{
         id: "turn", motion: "turn", direction: { x: 0, y: 1, z: 0 }, range: null, rest: 0, speed: 69, acceleration: 25.4,
-        strength: { raising: 77_100, lowering: 77_100 },
+        strength: { raising: { most: 77_100 }, lowering: { most: 77_100 } },
       }] },
     },
     pin("boom", "house", at(0.794, 0), [-46.8, 55.5], 20),

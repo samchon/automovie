@@ -6,7 +6,6 @@ import type {
 import type { AutoMovieArchetypeTray } from "../../models/props/household/AutoMovieArchetypeTray";
 import { angleLimit } from "../authored-measures/angleLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
-import { TRAY_BANDS } from "./TRAY_BANDS";
 import { TRAY_MODELS } from "./TRAY_MODELS";
 import { TRAY_UNITS } from "./TRAY_UNITS";
 
@@ -49,7 +48,6 @@ export function drawTray(
         : {}),
     };
     return {
-      bands: TRAY_BANDS[of],
       limits: {
         ...authoredLimits<Dimension>(TRAY_UNITS, {
           mass: "Measured tray or basket mass in kilograms.",

@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryHumanoidRomOperations as HumanoidRom,
   AutoMovieGeometryRigOperations as Rig,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
@@ -50,9 +51,11 @@ export function retargetMotion(request: IAutoMovieHumanoidRetargetProps): Result
     });
   function admit(clip: IAutoMovieMotion, rig: IRetargetRig, skeleton: IAutoMovieSkeleton,
     path: string, findings: IAutoMovieConstraintError[]): void {
+    // Both rigs are people, so an unstated limit is that of a person.
+    const person: IAutoMovieSkeleton = HumanoidRom.stateHumanoid(skeleton);
     for (const [i, {pose}] of clip.keyframes.entries()) {
       const base = path + ".keyframes[" + i + "].pose";
-      const result = Rig.validatePose(pose, skeleton);
+      const result = Rig.validatePose(pose, person, HumanoidRom.HUMANOID_REST_FRAMES);
       // Use the prepared rig's clinical axes for skeletal ROM.
       if (!result.success)
         for (const error of result.errors)

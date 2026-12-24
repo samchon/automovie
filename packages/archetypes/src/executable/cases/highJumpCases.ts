@@ -4,7 +4,7 @@ import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { partReaches } from "./internal/partReaches";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 import { spanPromise } from "./internal/spanPromise";
 
 /** The bar with both its end pieces. */
@@ -142,10 +142,12 @@ export const highJumpCases: Readonly<Record<string, IArchetypeCase>> = {
       ...held("support"),
     ],
   },
-  ...refusalCases(schoolJump, {
+  ...faultyCases(schoolJump, {
     "high-jump-bar-between-the-uprights": [{ span: 2.95 }, "into upright-"],
     "high-jump-specimen-without-a-bar": [{ length: undefined }, "The specimen has a length."],
-    "high-jump-bar-in-the-feet": [{ height: 0.02 }, "The bar lies above the standards' feet."],
+    "high-jump-bar-in-the-feet": [{ height: 0.02 }, "into base-"],
+    "high-jump-bar-in-the-ground": [{ height: 0.02 }, "below what carries the model"],
+    "high-jump-bar-all-ends": [{ endLength: 1.6 }, "into barEnd-right"],
   }),
   "pole-vault-4-m": {
     create: () =>
@@ -337,7 +339,7 @@ export const highJumpCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         5,
       ),
-    refused: true,
+    faults: true,
   },
   "high-jump-with-a-box": {
     create: () =>
@@ -350,6 +352,6 @@ export const highJumpCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         5,
       ),
-    refused: true,
+    faults: true,
   },
 };

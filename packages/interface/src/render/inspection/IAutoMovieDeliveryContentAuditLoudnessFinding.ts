@@ -3,7 +3,7 @@ export interface IAutoMovieDeliveryContentAuditLoudnessFinding {
   /** Integrated loudness outside the tolerance, or not measured. */
   kind: "loudness";
 
-  /** A loudness finding always blocks delivery. */
+  /** Sound outside its loudness target always misses what was commissioned. */
   blocking: true;
 
   /** Loudness is measured in the audio. */

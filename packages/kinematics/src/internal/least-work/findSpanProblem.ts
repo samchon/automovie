@@ -16,7 +16,7 @@ import { couplingCoordinates } from "./couplingCoordinates";
 import { frameUnknowns } from "./frameUnknowns";
 import { heldReads } from "./heldReads";
 import { statementInterval } from "./statementInterval";
-import { unknownNumbers } from "./unknownNumbers";
+import { unknownNumbers } from "../solve-order/unknownNumbers";
 
 /** Statements that ask something of a pose. What the others do is in the curves already. */
 const ASKING: ReadonlySet<string> = new Set(["relation", "goal", "path", "keys", "lock", "meeting", "base"]);
@@ -44,7 +44,7 @@ export function findSpanProblem(
 ): ISpanProblem | null {
   const { staging, schedule, reads, violations } = props;
   const { interval: { start, end } } = span;
-  const open: ReadonlySet<number> = new Set(unknownNumbers(span.unknowns, roots));
+  const open: ReadonlySet<number> = new Set(span.unknowns.flatMap((unknown) => unknownNumbers(roots, unknown)));
   if (open.size === 0 || start >= end) return null;
   if (Array.from(span.violations, (one: number) => violations[one]!).some(({ of }): boolean => of.type === "limit" && BEYOND.has(of.field))) return null;
 
@@ -74,13 +74,13 @@ export function findSpanProblem(
     unknowns.push(...read.unknowns, ...read.values.flatMap(({ of }) => keptUnknowns(one, of)));
   }
 
-  const numbers: Set<number> = new Set(unknownNumbers(heldReads(props, unknowns), roots));
+  const numbers: Set<number> = new Set(heldReads(props, unknowns).flatMap((unknown) => unknownNumbers(roots, unknown)));
   for (const [body, { rig }] of staging.bodies.entries()) tieIn(rig, roots[body]! + 1, numbers);
   const bodies: readonly ISpanProblem.IBody[] = orderBodies().map((body: number) => partsOf(body));
   return { span, statements, bodies, read: numbers, upright: weighs() };
 
   function touches(some: readonly IAutoMovieResolvedPart.IUnknown[]): boolean {
-    return unknownNumbers(some, roots).some((one: number): boolean => open.has(one));
+    return some.flatMap((unknown) => unknownNumbers(roots, unknown)).some((one: number): boolean => open.has(one));
   }
 
   function keptUnknowns({ frames }: IAutoMovieResolvedStatement, of: IAutoMovieResolvedReads.IValue["of"]): readonly IAutoMovieResolvedPart.IUnknown[] {

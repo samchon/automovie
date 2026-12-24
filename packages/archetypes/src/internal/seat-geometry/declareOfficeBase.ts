@@ -74,7 +74,7 @@ export function declareOfficeBase(
           to: end(0.5),
         },
         color: metal,
-        surface: "nylon",
+        surface: "plastic",
         density: MATERIAL_DENSITIES.nylon,
       };
     }),

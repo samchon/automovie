@@ -147,7 +147,8 @@ export function validateWetZones(
             boundary.id,
           );
 
-    for (const boundary of bounding) {
+    // Only a zone that is said to hold its water owes a sill to its drier neighbours.
+    if (zone.tanked) for (const boundary of bounding) {
       // A boundary enclosing one region hands over to nothing this record
       // names, so an external wall of a wet room is covered by the membrane
       // rule above and is not a threshold. Only a separation between two

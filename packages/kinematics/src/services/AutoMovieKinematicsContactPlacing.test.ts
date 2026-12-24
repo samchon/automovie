@@ -110,11 +110,14 @@ describe("Places of a body with six equal chains", (): void => {
     readonly root?: Root;
     readonly start?: IAutoMovieRigidTransform;
     readonly hold?: Hold;
+    /** What some of the relations hold instead, by their number. */
+    readonly holds?: Readonly<Record<number, Hold>>;
     readonly declared?: IAutoMovieRig;
     readonly ground?: Root;
+    readonly floor?: IAutoMovieRig;
   }
-  const ask = ({ relations, end, root, start, hold = REST, declared = SIX_LEGGED_RIG, ground }: IAsk): ReturnType<typeof AutoMovieKinematicsContactPlacing.place> => {
-    const { staging, schedule } = relateBodies({ bodies: [{ rig: declared }, { rig: GROUND_RIG, fixed: true }], relations, end });
+  const ask = ({ relations, end, root, start, hold = REST, holds = {}, declared = SIX_LEGGED_RIG, ground, floor = GROUND_RIG }: IAsk): ReturnType<typeof AutoMovieKinematicsContactPlacing.place> => {
+    const { staging, schedule } = relateBodies({ bodies: [{ rig: declared }, { rig: floor, fixed: true }], relations, end });
     return AutoMovieKinematicsContactPlacing.place({
       schedule,
       staging: {
@@ -128,7 +131,7 @@ describe("Places of a body with six equal chains", (): void => {
             }
             : null,
         })),
-        statements: staging.statements.map((one) => ({ ...one, statement: { ...one.statement, hold } as typeof one.statement })),
+        statements: staging.statements.map((one, index) => ({ ...one, statement: { ...one.statement, hold: holds[index] ?? hold } as typeof one.statement })),
       },
       pieces: [...(root ? [move(0, root, end, 12)] : []), ...(ground ? [move(1, ground, end, 0)] : [])],
     });
@@ -171,15 +174,97 @@ describe("Places of a body with six equal chains", (): void => {
     }
   });
 
-  test("a frame without a rest place, two ends and a stated moment are refused by their kind", (): void => {
+  const warned = (answer: ReturnType<typeof AutoMovieKinematicsContactPlacing.place>): readonly string[] => (answer.warnings ?? []).map((one) => one.kind);
+
+  test("a frame without a rest place keeps its present place, and what is missing is told", (): void => {
     const still: Root = ahead(0);
     const hub: IAutoMovieResolvedFrameFixed = { type: "fixed", body: 0, link: 0, site: -1, transform: STILL };
-    assert.equal(kind(ask({ relations: [{ id: "one", a: WORLD, b: hub }], end: 1, root: still })), "missing");
-    assert.equal(kind(ask({ relations: [{ id: "one", a: tip(1), b: tip(0) }], end: 1, root: still })), "unsupported");
-    assert.equal(kind(ask({
+    const kept = ask({ relations: [{ id: "one", a: WORLD, b: hub }], end: 1, root: still });
+    assert.deepEqual(warned(kept), ["missing"]);
+    near(only(kept).values[0], 0, 1e-9);
+    const never = ask({
       relations: [{ id: "one", a: WORLD, b: tip(0) }], end: 1, root: still, hold: { ...REST, x: { type: "rested", at: { type: "instant", id: "then" } } },
-    })), "unsupported");
-    assert.equal(kind(ask({ relations: [{ id: "one", a: WORLD, b: tip(0) }], end: 1 })), "missing");
+    });
+    assert.deepEqual(warned(never), ["missing"]);
+    near(only(never).values[2], 0.9, 1e-9);
+    const lost = ask({ relations: [{ id: "one", a: WORLD, b: tip(0) }], end: 1 });
+    assert.equal(kind(lost), "missing");
+    assert.deepEqual(lost.value?.map(({ values }) => values[0]), [0]);
+  });
+
+  test("two ends that rest meet at the first one, however far both rest places are", (): void => {
+    const place = only(ask({ relations: [{ id: "one", a: tip(1), b: tip(0), from: 0.5, to: 1 }], end: 1, root: ahead(0) }));
+    near(place.values[0], 0, 1e-9);
+    near(place.values[2], 0, 1e-9);
+  });
+
+  test("a hollow outline keeps an end on one of its parts, by the least way", (): void => {
+    // A corner is cut out where the end would rest at x = 0 and z = 0.9.
+    const outline = [{ x: -1, z: -1 }, { x: 1, z: -1 }, { x: 1, z: 1 }, { x: 0.2, z: 1 }, { x: 0.2, z: 0.2 }, { x: -1, z: 0.2 }];
+    const hollow: IAutoMovieRig = { ...GROUND_RIG, sites: GROUND_RIG.sites!.map((site) => ({ ...site, surface: { type: "patch", outline } })) };
+    const place = only(ask({ relations: [{ id: "one", a: ground, b: tip(0), from: 0.5, to: 1 }], end: 1, root: ahead(0), floor: hollow }));
+    near(place.values[0], 0.2, 1e-9);
+    near(place.values[2], 0.9, 1e-9);
+    near(place.moved, 0.2, 1e-9);
+  });
+
+  // Six soles, 0.1 wide and 0.2 long, of which the first three want one place.
+  const soles: IAutoMovieRig = {
+    ...SIX_LEGGED_RIG,
+    symmetries: [],
+    sites: (SIX_LEGGED_RIG.sites ?? []).map((site) => ({
+      ...site, surface: { type: "patch", outline: [{ x: -0.05, z: -0.1 }, { x: 0.05, z: -0.1 }, { x: 0.05, z: 0.1 }, { x: -0.05, z: 0.1 }] },
+    })),
+    ends: (SIX_LEGGED_RIG.ends ?? []).map((end, index) => (index < 3 ? { ...end, rest: SIX_LEGGED_RIG.ends![0]!.rest } : end)),
+  };
+
+  test("waits for the reach of chains: of two ends that want one place the first statement keeps it, whichever begins first", (): void => {
+    for (const [begins, ends] of [[[0, 0.5], [1, 2]], [[0.5, 0], [2, 1]]] as const) {
+      const places = acceptStaged(ask({
+        declared: soles, end: 2, root: ahead(0),
+        relations: [0, 1].map((index) => ({ id: `one-${index}`, a: ground, b: tip(index), from: begins[index]!, to: ends[index]! })),
+      }));
+      assert.deepEqual([places[0]?.moved, places[0]?.by], [0, null]);
+      near(places[1]?.moved, 0.1, 1e-9);
+      near(Math.abs(places[1]?.values[0] ?? 0), 0.1, 1e-9);
+      near(places[1]?.values[2], 0.9, 1e-9);
+      assert.deepEqual(places[1]?.by, { type: "statement", statement: { path: ["one-0"], passes: [] } });
+    }
+  });
+
+  test("waits for the reach of chains: ends that share no time, or that only follow each other, take one place", (): void => {
+    const places = acceptStaged(ask({
+      declared: soles, end: 3, root: ahead(0),
+      relations: [0, 1, 2].map((index) => ({ id: `one-${index}`, a: ground, b: tip(index), from: index, to: index + 1 })),
+    }));
+    assert.deepEqual(places.map(({ moved }) => moved), [0, 0, 0]);
+  });
+
+  test("waits for the reach of chains: a stated place is kept also by a later statement, and one above the ground takes none", (): void => {
+    const held = (y: number): AutoMovieKinematicsContactPlacing.IPlace => only(ask({
+      declared: soles, end: 1, root: ahead(0),
+      relations: [0, 1].map((index) => ({ id: `one-${index}`, a: ground, b: tip(index), from: 0.5, to: 1 })),
+      holds: { 1: { x: { type: "held", value: 0.02 }, y: { type: "held", value: y }, z: { type: "held", value: 0.9 } } },
+    }));
+    const place = held(0);
+    near(place.values[0], -0.08, 1e-9);
+    near(place.moved, 0.08, 1e-9);
+    assert.equal(held(0.3).moved, 0);
+  });
+
+  test("waits for the reach of chains: a ground without room for both lets them stand on each other and tells it", (): void => {
+    const small: IAutoMovieRig = {
+      ...GROUND_RIG,
+      sites: GROUND_RIG.sites!.map((site) => ({
+        ...site, surface: { type: "patch", outline: [{ x: -0.04, z: 0.86 }, { x: 0.04, z: 0.86 }, { x: 0.04, z: 0.94 }, { x: -0.04, z: 0.94 }] },
+      })),
+    };
+    const answer = ask({
+      declared: soles, end: 1, root: ahead(0), floor: small,
+      relations: [0, 1].map((index) => ({ id: `one-${index}`, a: ground, b: tip(index), from: 0.5, to: 1 })),
+    });
+    assert.equal(kind(answer), "conflict");
+    assert.equal(answer.value?.length, 2);
   });
 
   test("waits for the reach of chains: six ends on a circle stand at the angles of their middles", (): void => {

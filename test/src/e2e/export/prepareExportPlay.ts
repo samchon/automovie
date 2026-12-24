@@ -4,7 +4,7 @@ import type { modelExport } from "../../fixtures/e2e-template-sdk/internal/model
 import type { IPlayedModel } from "../../internal/export/IPlayedModel";
 import { deliverPlayed } from "../../internal/export/deliverPlayed";
 import { exportProbes } from "../../internal/export/exportProbes";
-import { playedClip } from "../../internal/export/playedClip";
+import type { playStaged } from "../../internal/export/playStaged";
 import { playedNodes } from "../../internal/export/playedNodes";
 import { playedRadii } from "../../internal/export/playedRadii";
 import type { IExportPlay } from "./IExportPlay";
@@ -20,11 +20,11 @@ const BOUND: number = 0.0005;
  */
 export function prepareExportPlay(
   name: string,
-  played: IPlayedModel,
+  played: playStaged.IPlayed,
   recipient: string,
   skin: (seconds: number, frame: IPlayedModel.IFrame) => readonly number[],
 ): IExportPlay {
-  const clip: modelExport.IMeasuredClip = playedClip(played, BOUND);
+  const clip: modelExport.IMeasuredClip = played.clip(BOUND);
   const probes: number[] = exportProbes(played.times);
   const nodes: number[][][] = [];
   const vertices: number[] = [];

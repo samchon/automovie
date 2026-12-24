@@ -5,6 +5,7 @@ import type {
 
 import type { AutoMovieArchetypeJumpRope } from "../../models/gym/AutoMovieArchetypeJumpRope";
 import type { JumpRopeHandleDimension } from "./JumpRopeHandleDimension";
+import { touching } from "../contact-surfaces/touching";
 
 /** A round barrel along Z that takes the cord at its `+Z` tip. */
 export function declareJumpRopeHandle(
@@ -29,7 +30,7 @@ export function declareJumpRopeHandle(
         },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -53,7 +54,7 @@ export function declareJumpRopeHandle(
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
       },
-    ],
+    ]),
     physics: { mass: { dimension: "mass" }, material: "composite", acoustic: "plastic" },
   };
 }

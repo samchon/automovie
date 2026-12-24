@@ -33,7 +33,7 @@ const options: IAutoMovieExportOptions = {
   allow: [],
 };
 const sceneRequest: IAutoMovieExportRequest = {
-  ...options, type: "scene", scene: "stage", evaluation: { type: "rest" },
+  ...options, type: "scene", scene: "stage", evaluation: { type: "rest" }, aspectRatio: 1.5,
 };
 const range: IAutoMovieExportRequest = {
   ...options, type: "production", production: "movie", evaluation: { type: "range", start: 3, end: 7 },
@@ -99,11 +99,30 @@ function run(request: IAutoMovieExportRequest, input: IGeneration | null): IResu
 function accept(request: IAutoMovieExportRequest, input: IGeneration): IAutoMovieExportReport {
   const result: IResult = run(request, input);
   assert.ok(result.success);
+  assert.deepEqual(result.warnings ?? [], []);
   result.value.dispose();
   result.value.dispose();
   return result.value.report;
 }
 
+/** The delivery goes on, and names these findings beside it. */
+function tell(
+  request: IAutoMovieExportRequest,
+  input: IGeneration,
+  ...expected: string[]
+): readonly IAutoMovieExportError[] {
+  const result: IResult = run(request, input);
+  assert.ok(result.success, JSON.stringify(result));
+  result.value.dispose();
+  const warnings: readonly IAutoMovieExportError[] = result.warnings ?? [];
+  assert.deepEqual(
+    warnings.map((error: IAutoMovieExportError): string => error.kind + " " + error.path),
+    expected,
+  );
+  return warnings;
+}
+
+/** No file can come of the request. */
 function refuse(
   request: IAutoMovieExportRequest,
   input: IGeneration | null,
@@ -143,18 +162,8 @@ describe("capture portable delivery", (): void => {
       "placements[1].parts", "evaluation.clip", "evaluation.seconds",
       "budgets[0].maximum", "allow[0]",
     ]);
-    for (const request of [
-      { ...sceneRequest, revision: "" },
-      { ...sceneRequest, limits: invalid.limits },
-      { ...sceneRequest, budgets: invalid.budgets },
-      { ...sceneRequest, evaluation: invalid.evaluation },
-      { ...sceneRequest, target: { ...options.target, spotPenumbra: 0 } },
-      { ...sceneRequest, target: { ...options.target, spotPenumbra: 1.01 } },
-    ]) {
-      const refused: IResult = AutoMovieExport.admit({ request, source });
-      assert.ok(!refused.success);
-      assert.equal(calls, 0);
-    }
+    for (const spotPenumbra of [0, 1.01])
+      tell({ ...sceneRequest, target: { ...options.target, spotPenumbra } }, generation(), "policy target.spotPenumbra");
   });
 
   test("reads each model part identity once across repeated partial placements", (): void => {
@@ -212,12 +221,12 @@ describe("capture portable delivery", (): void => {
       );
       assert.deepEqual(partial.resources.map((r: IAutoMovieExportResource): string => r.id), ["z"]);
     }
-    refuse({ ...sceneRequest, evaluation: { type: "snapshot", clip: "move", seconds: 2.01 } }, input, "interval evaluation");
-    refuse({ ...sceneRequest, evaluation: { type: "clips", clips: [{ id: "move", start: 1, end: 1 }] } }, input, "interval evaluation.clips[0]");
-    refuse({ ...sceneRequest, evaluation: { type: "snapshot", clip: "absent", seconds: 0 } }, input, "binding evaluation");
+    tell({ ...sceneRequest, evaluation: { type: "snapshot", clip: "move", seconds: 2.01 } }, input, "interval evaluation");
+    tell({ ...sceneRequest, evaluation: { type: "clips", clips: [{ id: "move", start: 1, end: 1 }] } }, input, "interval evaluation.clips[0]");
+    tell({ ...sceneRequest, evaluation: { type: "snapshot", clip: "absent", seconds: 0 } }, input, "binding evaluation");
   });
 
-  test("pins a rational output clock and refuses gaps, overlap and past-end frames", (): void => {
+  test("pins a rational output clock, tells gaps, overlap and a late end, and refuses frames outside it", (): void => {
     const frameRate: { numerator: number; denominator: number } = { numerator: 24000, denominator: 1001 };
     const production: IAutoMovieExportSource.IProduction = {
       id: "movie", frames: 7, frameRate,
@@ -228,9 +237,10 @@ describe("capture portable delivery", (): void => {
     frameRate.numerator = 24;
     assert.equal(report.capture?.production?.frameRate.numerator, 24000);
     for (const start of [4, 6])
-      refuse(range, { ...input, production: { ...production, segments: [
+      tell(range, { ...input, production: { ...production, segments: [
         production.segments[0]!, { scene: "stage", start, end: 7 },
       ] } }, "interval production.segments");
+    tell(range, { ...input, production: { ...production, frames: 6 } }, "interval evaluation");
     const single: IGeneration = { ...input, production: {
       ...production, segments: [{ scene: "stage", start: 6, end: 7 }],
     } };
@@ -239,7 +249,7 @@ describe("capture portable delivery", (): void => {
       refuse({ ...range, evaluation: { type: "frame", frame } }, single, "interval evaluation");
   });
 
-  test("rejects flat playback collisions and conflicting pose producers before sampling", (): void => {
+  test("tells flat playback collisions and conflicting pose producers before sampling", (): void => {
     const input: IGeneration = generation();
     const stage: IAutoMovieSceneDisplay = input.scenes[0]!;
     const subject: IAutoMovieModel = input.models[0]!;
@@ -248,7 +258,7 @@ describe("capture portable delivery", (): void => {
     stage.lights[0]!.id = "close";
     node.pose = { skeleton: "rig", root: null, joints: [] };
     node.motion = "move";
-    const errors: readonly IAutoMovieExportError[] = refuse(sceneRequest, input, "identity [\"scene\",\"stage\"]", "identity [\"scene\",\"stage\"]", "binding [\"scene\",\"stage\"].nodes");
+    const errors: readonly IAutoMovieExportError[] = tell(sceneRequest, input, "identity [\"scene\",\"stage\"]", "identity [\"scene\",\"stage\"]", "binding [\"scene\",\"stage\"].nodes");
     assert.equal(errors.filter((error: IAutoMovieExportError): boolean => error.kind === "identity").length, 2);
     stage.cameras[0]!.id = "wide";
     stage.lights[0]!.id = "sun";
@@ -261,9 +271,9 @@ describe("capture portable delivery", (): void => {
       constraint: { flexion: null, abduction: null, twist: null },
     }];
     stage.nodes[1]!.id = "a/tongueTip";
-    refuse(sceneRequest, input, 'identity ["scene","stage"]');
+    tell(sceneRequest, input, 'identity ["scene","stage"]');
     stage.nodes[1]!.id = "a/hips";
-    refuse(sceneRequest, input, "identity [\"scene\",\"stage\"]");
+    tell(sceneRequest, input, "identity [\"scene\",\"stage\"]");
   });
 
   test("releases exactly once and produces stable findings for reordered asset registries", (): void => {
@@ -278,35 +288,35 @@ describe("capture portable delivery", (): void => {
     const restricted: IAutoMovieExportResource[] = input.resources.map(
       (r: IAutoMovieExportResource): IAutoMovieExportResource => ({ ...r, distributable: false }),
     );
-    const errors: readonly IAutoMovieExportError[] = refuse(sceneRequest, { ...input, resources: restricted }, "resource resources", "resource resources");
-    assert.deepEqual(errors, refuse(sceneRequest, { ...input, resources: restricted.reverse() }, "resource resources", "resource resources"));
-    refuse(sceneRequest, { ...input, resources: [] }, "resource resources", "resource resources");
+    const errors: readonly IAutoMovieExportError[] = tell(sceneRequest, { ...input, resources: restricted }, "resource resources", "resource resources");
+    assert.deepEqual(errors, tell(sceneRequest, { ...input, resources: restricted.reverse() }, "resource resources", "resource resources"));
+    tell(sceneRequest, { ...input, resources: [] }, "resource resources", "resource resources");
     assert.equal(releases, 6);
   });
 
-  test("requires exact loss permissions and distinguishes a sampled residual from a proof", (): void => {
+  test("tells each loss without its exact permission and distinguishes a sampled residual from a proof", (): void => {
     const input: IGeneration = generation();
     input.scenes[0]!.fog = { color: white, density: 0.2 };
-    refuse(sceneRequest, input, "loss [\"scene\",\"stage\",\"fog\"]");
+    tell(sceneRequest, input, "loss [\"scene\",\"stage\",\"fog\"]");
     const fog: IAutoMovieExportRequest = {
       ...sceneRequest, allow: [{ feature: "fog", loss: "unsupported", source: ["scene", "stage", "fog"] }],
     };
     accept(fog, input);
-    refuse({ ...fog, required: ["fog"] }, input, "policy allow[0]");
+    tell({ ...fog, required: ["fog"] }, input, "policy allow[0]");
     const outcome: IAutoMovieExportOutcome = {
       source: ["scene", "stage", "light", "sun"], feature: "light", status: "approximated",
       destination: { file: "scene.glb", pointer: "/nodes/1" },
       evidence: [{ type: "measured", metric: "illuminance-lux", maximum: 1, witness: ["origin"], bound: null }],
     };
     const measured: IGeneration = { ...input, outcomes: [outcome] };
-    refuse(fog, measured, "loss [\"scene\",\"stage\",\"light\",\"sun\"]");
+    tell(fog, measured, "loss [\"scene\",\"stage\",\"light\",\"sun\"]");
     const approved: IAutoMovieExportRequest = {
       ...fog, allow: [...fog.allow, { feature: "light", loss: "approximated", source: outcome.source }],
       budgets: [{ feature: "light", metric: "illuminance-lux", maximum: 1, coverage: "sampled" }],
     };
     accept(approved, measured);
-    refuse({ ...approved, budgets: [{ ...approved.budgets[0]!, coverage: "continuous" }] }, measured, "loss [\"scene\",\"stage\",\"light\",\"sun\"]");
-    refuse({ ...approved, budgets: [{ ...approved.budgets[0]!, maximum: 0.99 }] }, measured, "loss [\"scene\",\"stage\",\"light\",\"sun\"]");
+    tell({ ...approved, budgets: [{ ...approved.budgets[0]!, coverage: "continuous" }] }, measured, "loss [\"scene\",\"stage\",\"light\",\"sun\"]");
+    tell({ ...approved, budgets: [{ ...approved.budgets[0]!, maximum: 0.99 }] }, measured, "loss [\"scene\",\"stage\",\"light\",\"sun\"]");
   });
 
   test("keeps failed reports independent of the provider", (): void => {
@@ -337,7 +347,7 @@ describe("capture portable delivery", (): void => {
     }, "revision revision");
   });
 
-  test("refuses substitution of different imported bytes at the same ID", (): void => {
+  test("tells a substitution of different imported bytes at the same ID", (): void => {
     const input: IGeneration = generation();
     const imported: IAutoMovieModel = input.models[0]!;
     const digest: string = "sha256:" + "b".repeat(64);
@@ -351,37 +361,41 @@ describe("capture portable delivery", (): void => {
     const resource: IAutoMovieExportResource = {
       ...input.resources[0]!, id: imported.asset, mimeType: "model/gltf-binary",
     };
-    refuse(sceneRequest, { ...input, resources: [...input.resources, resource] }, "resource [\"model\",\"__proto__\"].imported");
+    tell(sceneRequest, { ...input, resources: [...input.resources, resource] }, "resource [\"model\",\"__proto__\"].imported");
     accept(sceneRequest, { ...input, resources: [...input.resources, { ...resource, digest }] });
   });
 
-  test("chooses the level of an imported model by its name or its triangles", (): void => {
+  test("chooses the level of an imported model by its name or its triangles, or the nearest one", (): void => {
     const levels: IAutoMovieImportedModelLod[] = [["near", 9000], ["far", 300], ["card", undefined]].map(
       ([level, triangles]): IAutoMovieImportedModelLod => ({
         level: level as string, triangles: triangles as number | undefined, asset: level + ".glb",
         digest: "sha256:" + "b".repeat(64), profile: "gltf-static-v1", humanoidBones: [],
       }),
     );
-    const choose = (detail: IAutoMovieExportOptions.Detail): string | undefined =>
-      chooseImportedLevel(levels, detail)?.asset;
-    assert.equal(choose({ type: "level", level: "far" }), "far.glb");
-    assert.equal(choose({ type: "level", level: "middle" }), undefined);
-    assert.equal(choose({ type: "triangles", maximum: 9000 }), "near.glb");
-    assert.equal(choose({ type: "triangles", maximum: 8999 }), "far.glb");
-    assert.equal(choose({ type: "triangles", maximum: 299 }), undefined);
+    const choose = (detail: IAutoMovieExportOptions.Detail): [string, boolean] => {
+      const { level, asked }: ReturnType<typeof chooseImportedLevel> = chooseImportedLevel(levels, detail);
+      return [level.asset, asked];
+    };
+    assert.deepEqual(choose({ type: "level", level: "far" }), ["far.glb", true]);
+    assert.deepEqual(choose({ type: "level", level: "middle" }), ["near.glb", false]);
+    assert.deepEqual(choose({ type: "triangles", maximum: 9000 }), ["near.glb", true]);
+    assert.deepEqual(choose({ type: "triangles", maximum: 8999 }), ["far.glb", true]);
+    assert.deepEqual(choose({ type: "triangles", maximum: 299 }), ["card.glb", false]);
     const input: IGeneration = generation();
     const [model] = input.models;
     Object.assign(model!, {
       origin: "imported", asset: "near.glb",
       imported: { profile: "gltf-static-v1", humanoidBones: [], lod: levels, assets: [{ path: "near.glb", digest: levels[0]!.digest }] },
     });
-    refuse({ ...sceneRequest, detail: { type: "triangles", maximum: 1 } }, {
+    tell({ ...sceneRequest, detail: { type: "triangles", maximum: 1 } }, {
       ...input,
-      resources: [...input.resources, { ...input.resources[0]!, id: "near.glb", mimeType: "model/gltf-binary", digest: levels[0]!.digest }],
+      resources: [...input.resources, ...["near.glb", "card.glb"].map((id: string): IAutoMovieExportResource => ({
+        ...input.resources[0]!, id, mimeType: "model/gltf-binary", digest: levels[0]!.digest,
+      }))],
     }, "resource detail");
   });
 
-  test("refuses invalid addresses, scopes, limits, clocks and duplicate policies", (): void => {
+  test("refuses a request that selects nothing and tells doubled or superfluous operands", (): void => {
     const input: IGeneration = generation();
     const selection: IAutoMovieExportRequest = {
       ...options, type: "selection", scene: "stage", evaluation: { type: "rest" },
@@ -392,39 +406,39 @@ describe("capture portable delivery", (): void => {
     refuse({ ...selection, placements: [] }, input, "binding placements");
     refuse({ ...selection, placements: [{ id: "unknown", parts: null }] }, input, "binding [\"scene\",\"stage\"].nodes");
     refuse({ ...selection, placements: [{ id: "a", parts: ["missing"] }] }, input, "binding [\"model\",\"__proto__\",\"parts\"]");
-    refuse({ ...selection, placements: [...selection.placements, ...selection.placements] }, input, "identity placements");
-    refuse({ ...sceneRequest, evaluation: { type: "clips", clips: [] } }, input, "interval evaluation.clips");
-    refuse({ ...sceneRequest, evaluation: { type: "clips", clips: [
+    tell({ ...selection, placements: [...selection.placements, ...selection.placements] }, input, "identity placements");
+    tell({ ...sceneRequest, evaluation: { type: "clips", clips: [] } }, input, "interval evaluation.clips");
+    tell({ ...sceneRequest, evaluation: { type: "clips", clips: [
       { id: "move", start: 0, end: 1 }, { id: "move", start: 1, end: 2 },
     ] } }, input, "identity evaluation.clips");
     refuse({ ...sceneRequest, limits: { ...options.limits, samples: 0 } }, input, "capacity limits.samples");
-    refuse({ ...sceneRequest, revision: "" }, input, "identity revision");
-    refuse({ ...sceneRequest, target: { ...options.target, recipient: "" } }, input, "identity target.recipient");
+    refuse({ ...sceneRequest, revision: "" }, input, "identity revision", "revision revision");
+    tell({ ...sceneRequest, target: { ...options.target, recipient: "" } }, input, "identity target.recipient");
     refuse(range, input, "binding production");
-    refuse(sceneRequest, { ...input, production: {
+    tell(sceneRequest, { ...input, production: {
       id: "movie", frames: 7, frameRate: { numerator: 24, denominator: 1 }, segments: [],
     } }, "binding production");
     const budget: IAutoMovieExportOptions.IBudget = {
       feature: "light", metric: "illuminance-lux", maximum: 1, coverage: "continuous",
     };
     const grant: IAutoMovieExportOptions.IGrant = { feature: "fog", loss: "unsupported", source: null };
-    refuse({ ...sceneRequest, budgets: [budget, budget] }, input, "identity budgets");
-    refuse({ ...sceneRequest, allow: [grant, grant] }, input, "identity allow");
+    tell({ ...sceneRequest, budgets: [budget, budget] }, input, "identity budgets");
+    tell({ ...sceneRequest, allow: [grant, grant] }, input, "identity allow");
   });
 
-  test("requires unique recipient features and extension capabilities", (): void => {
+  test("tells repeated recipient features and extension capabilities", (): void => {
     const input: IGeneration = generation();
-    refuse({ ...sceneRequest, required: ["hierarchy", "hierarchy"] }, input, "identity required");
-    refuse({ ...sceneRequest, target: { ...options.target, extensions: ["X", "X"] } }, input, "identity target.extensions");
+    tell({ ...sceneRequest, required: ["hierarchy", "hierarchy"] }, input, "identity required");
+    tell({ ...sceneRequest, target: { ...options.target, extensions: ["X", "X"] } }, input, "identity target.extensions");
   });
 
-  test("rejects mixed embedded and external image ownership across selected models", (): void => {
+  test("tells mixed embedded and external image ownership across selected models", (): void => {
     const input: IGeneration = generation();
     const second: IAutoMovieModel = model();
     second.id = "other";
     second.images = [{ id: "z", mimeType: "image/png", data: "AA==" }];
     input.scenes[0]!.nodes[1]!.model = second.id;
-    refuse(sceneRequest, { ...input, models: [...input.models, second] }, "resource resources");
+    tell(sceneRequest, { ...input, models: [...input.models, second] }, "resource resources");
   });
 
   test("orders source paths independently of asynchronous producer completion", (): void => {
@@ -433,8 +447,8 @@ describe("capture portable delivery", (): void => {
       feature: "driver", source: ["placement", id], status: "unsupported", destination: null,
       evidence: [{ type: "unknown", metric: null, reason: "No procedural driver." }],
     }));
-    const first: readonly IAutoMovieExportError[] = refuse(sceneRequest, { ...input, outcomes }, "loss [\"placement\",\"a\"]", "loss [\"placement\",\"b\"]");
-    assert.deepEqual(first, refuse(sceneRequest, { ...input, outcomes: outcomes.reverse() }, "loss [\"placement\",\"a\"]", "loss [\"placement\",\"b\"]"));
+    const first: readonly IAutoMovieExportError[] = tell(sceneRequest, { ...input, outcomes }, "loss [\"placement\",\"a\"]", "loss [\"placement\",\"b\"]");
+    assert.deepEqual(first, tell(sceneRequest, { ...input, outcomes: outcomes.reverse() }, "loss [\"placement\",\"a\"]", "loss [\"placement\",\"b\"]"));
   });
 
   test("reports the reduced rational production rate", (): void => {
@@ -446,21 +460,21 @@ describe("capture portable delivery", (): void => {
     assert.equal(report.capture?.production?.frameRate.denominator, 1001);
   });
 
-  test("refuses negative clock operands", (): void => {
+  test("tells negative clock operands", (): void => {
     const snapshot: IAutoMovieExportRequest = {
       ...sceneRequest, evaluation: { type: "snapshot", clip: "move", seconds: 1 },
     };
-    refuse({ ...snapshot, evaluation: { type: "snapshot", clip: "move", seconds: -1 } }, generation(), "interval evaluation.seconds");
-    refuse(snapshot, { ...generation(), clips: [{ id: "move", duration: -1 }] }, "interval evaluation");
+    tell({ ...snapshot, evaluation: { type: "snapshot", clip: "move", seconds: -1 } }, generation(), "interval evaluation.seconds");
+    tell(snapshot, { ...generation(), clips: [{ id: "move", duration: -1 }] }, "interval source.clips", "binding evaluation");
   });
 
-  test("rejects negative error evidence or budgets and inconsistent bounds", (): void => {
+  test("tells negative error evidence or budgets and inconsistent bounds", (): void => {
     const budget: IAutoMovieExportOptions.IBudget = {
       feature: "light", metric: "illuminance-lux", maximum: 1, coverage: "continuous",
     };
-    refuse({ ...sceneRequest, budgets: [{ ...budget, maximum: -1 }] }, generation(), "policy budgets[0].maximum");
+    tell({ ...sceneRequest, budgets: [{ ...budget, maximum: -1 }] }, generation(), "policy budgets[0].maximum");
     for (const [maximum, bound] of [[-1, 1], [1, 0.5]])
-      refuse({ ...sceneRequest, budgets: [budget] }, { ...generation(), outcomes: [{
+      tell({ ...sceneRequest, budgets: [budget] }, { ...generation(), outcomes: [{
         feature: "light", source: ["light", "sun"], status: "preserved",
         destination: { file: "scene.glb", pointer: "/nodes/0" },
         evidence: [{ type: "measured", metric: budget.metric, maximum, bound, witness: ["origin"] }],
@@ -492,7 +506,7 @@ describe("capture portable delivery", (): void => {
     assert.equal(releases, 2);
   });
 
-  test("admits distinct spans of one prop binding only in a normalized frame", (): void => {
+  test("admits distinct spans of one prop binding and tells a frame that is not normalized", (): void => {
     const input: IGeneration = {
       ...generation(), models: [], props: [{ node: "__proto__", model: model(), articulation: null }],
     };
@@ -503,7 +517,7 @@ describe("capture portable delivery", (): void => {
       ] },
     };
     accept(request, input);
-    refuse(request, { ...input, basis: "left-handed-y-up" }, "binding capture.basis");
-    refuse(request, { ...input, metersPerUnit: 0.01 }, "binding capture.metersPerUnit");
+    tell(request, { ...input, basis: "left-handed-y-up" }, "binding capture.basis");
+    tell(request, { ...input, metersPerUnit: 0.01 }, "binding capture.metersPerUnit");
   });
 });

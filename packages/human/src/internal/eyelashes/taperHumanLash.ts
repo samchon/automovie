@@ -3,8 +3,7 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 /**
  * Radius of a lash over that of its root.
  *
- * The taper of `attach` in HumanGenProc's crates/procedural/src/brows.rs at
- * 63a1591e (MIT, Copyright (c) 2026 SamG-Coder and contributors).
+ * @reference HumanGenProc crates/procedural/src/brows.rs at 63a1591e (MIT), `attach`: the taper.
  *
  * @param along Place on the shaft, from zero at the root to one at the tip.
  */

@@ -24,7 +24,7 @@ export function chariotWheeler(
 ): IPlaygroundComposition.IObject {
   const shoulder: number = (AutoMovieArchetypeHorse.BODY.lengths.trunk * pole.y) / 2;
   return {
-    ...SceneBuild.harnessedHorse(subject, x, chariot.z + pole.z - shoulder, 0, { withersHeight: pole.y }),
+    ...SceneBuild.stock(subject, "harnessedHorse", x, chariot.z + pole.z - shoulder, 0, { withersHeight: pole.y }),
     gait: GALLERY_GAITS.equine,
     ...(chariot.trajectory === undefined ? {} : { trajectory: chariot.trajectory }),
   };

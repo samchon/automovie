@@ -10,7 +10,7 @@ import { createEquidArchetype } from "./createEquidArchetype";
  * states an age alone.
  *
  * An age without a measured row has no body to declare. The compiler then
- * refuses it as an option that the measured ages do not have.
+ * reports it as an option that the measured ages do not have.
  *
  * @param weaning The greatest age of a foal, days.
  */

@@ -1,67 +1,37 @@
 # The compiler computes all motion
 
-Apply the ownership rules below to the entire call path.
+A primitive declares goals, contacts, constraints, freedoms, clock requirements and effects. A template combines primitives, roles and cues. The compiler does everything else.
 
-## Establish the need
-
-Start from the observable promise in the public contract and the cases that exercise it. Identify the participants, beginning and end conditions, required contacts, timing relationships and the variations an author may choose. Check what should happen for an intended miss, an impossible request and a change of body or prop.
-
-Compare each primitive with the outcomes already expressible by the SDK. Compare each template with the compositions those primitives already express. Keep a distinct operation only for a distinct constraint, freedom, effect or result. Merge redundant forms while preserving supported promises and updating callers and checks.
-
-## Owners
-
-| Owner | Role |
-| --- | --- |
-| Template | Combines primitive declarations, roles, cues and authored relationships |
-| Primitive | Declares goals, contacts, constraints, freedoms, clock requirements and effects |
-| Motion compiler services | Bind participants, resolve choices, plan, schedule, solve, certify and publish playback |
-| Other compiler services | Own physical laws, geometry, bounds, simulation and optimization |
-| `@automovie/compiler` | Owns sessions, dependency tracking and reuse |
-
-## Evidence
-
-Keep artistic choices explicit. Give each parameter a meaning, a unit and a range, or derive it from such parameters by a rule that holds for every body. [Recognize a hidden calculation](#recognize-a-hidden-calculation) limits what a declaration may derive. Trace measured action data, such as physical ranges, to its source. Report a missing physical law. Expose a missing design choice as an authored parameter. Never supply a provisional value. Never try one value after another in place of a method.
+- Words whose statements differ only by values are one function. The other words stay in its documentation as search terms.
+- Expose a missing design choice as an authored parameter. A value that a study found for some bodies is an input with its source, never a default. Never substitute a provisional value for a missing law or coefficient.
 
 ## What a template or primitive never holds
 
-- A solver or inverse kinematics
-- A search or a fit
-- Retiming
-- A clearance or contact check
-- Settlement with another action
-- A store
-- A playback reader
-- A live reader, compiled value, function-valued field or callback that hides any of these from the compiler
+- A solve, search, fit, retiming, clearance or contact check
+- A store, playback reader, live reader, compiled value or callback
 - A number, table or pose that fits only one body
 - A local draw, heuristic, fallback, default policy or decision about execution order
 
 ## Recognize a hidden calculation
 
-Simple arithmetic that assembles the author's choices is allowed. For example, two equal groups of an authored count can request twice that count. A scaled physical duration, impact speed or clearance belongs to the compiler even if one multiplication suffices and all operands are parameters.
+Judge an expression by what it decides. Arithmetic that assembles the author's choices is allowed, such as twice an authored count for two equal groups. A scaled physical duration, impact speed or clearance belongs to the compiler even if one multiplication suffices.
 
-When changing the body, support, target or neighbouring action can change the result, declare the relationship and let the compiler read its inputs. Pass a named cue and an authored offset together so timing changes propagate.
+When changing the body, support, target or neighbouring action can change the result, declare the relationship instead. Delete a hidden calculation whole, and never move one action's formula or data into the compiler.
 
-A builder may call a function while assembling data. Its result must contain only declaration nodes and references. No helper may acquire a database, inspect a solved pose or hide a domain algorithm under a new name.
+## When the compiler reports a finding
 
-Delete a hidden calculation whole and declare the relationship it computed. Never move one action's formula or data into the compiler.
-
-## When a declaration is refused
-
-Read the finding, then take the first case that applies:
+Take the first case that applies:
 
 1. The declaration misstates the intended outcome. Correct the value, reference or relationship that the finding names.
-2. The body, support or target makes the outcome impossible. Keep the refusal and choose another outcome.
+2. The body, support or target makes the outcome impossible. Keep the nearest motion with its finding, or choose another outcome.
 3. The declaration is correct and its outcome is possible. The compiler lacks a general [capability](#when-a-capability-is-missing).
 
-Never widen a tolerance or shorten a contact beyond the intended outcome to make a refused declaration pass.
+Never widen a tolerance or shorten a contact beyond the intended outcome to remove a finding.
 
 ## When a capability is missing
 
-When SDK operations can express the outcome and no primitive states it, add one general primitive that serves every action with the same need. Otherwise state the missing capability to the compiler owner:
+Never calculate in a declaration what the compiler cannot do yet, not even for a time. State the missing capability to the compiler owner:
 
-1. Describe the outcome by frames, constraints, contacts, paths, time and dependencies. Name no action and no body part.
-2. Give the action's data as input to that outcome.
-3. Attach the declaration that needs it, and a second one for another action on another kind of body. If no second one exists, the description still fits one action, so widen it.
-4. Accept the capability when a third declaration, written after it, plays without a change of the compiler.
-
-Never ask for a rule, branch or option for one action or one body part. Until the capability exists, report the action as unsupported.
+1. Describe the outcome by frames, constraints, contacts, paths, time and dependencies, with the action's data as input. Name no action and no body part.
+2. Attach the declaration that needs it, and a second one for another action on another kind of body. If no second one exists, the description still fits one action, so widen it.
+3. Accept the capability when a third declaration, written after it, plays without a change of the compiler.

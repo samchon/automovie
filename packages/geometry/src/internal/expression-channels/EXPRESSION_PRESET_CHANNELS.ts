@@ -14,6 +14,13 @@ import { GAZE_PRESET_CHANNELS } from "../gaze-aim/GAZE_PRESET_CHANNELS";
  * `visemeChannelWeights` sums the five mouth presets' channels by viseme
  * weight, so all read one table. The gaze rows are shared with the eye-bone
  * gaze.
+ *
+ * Which channels make a preset and every factor below 1 are the project's
+ * ESTIMATES. VRM names these presets and leaves their shape to the author of a
+ * model, and no measured face stands behind the numbers here.
+ *
+ * @reference VRMC_vrm-1.0, "expressions" (the preset names),
+ *   https://github.com/vrm-c/vrm-specification/blob/master/specification/VRMC_vrm-1.0/expressions.md
  */
 export const EXPRESSION_PRESET_CHANNELS: Readonly<
   Partial<

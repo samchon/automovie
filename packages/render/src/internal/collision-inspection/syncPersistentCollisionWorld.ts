@@ -1,9 +1,8 @@
-import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import { renewSkinPlacement } from "./renewSkinPlacement";
 import * as THREE from "three";
 
 import { isSingularTransform } from "../displayed-geometry/isSingularTransform";
-import { supportsStockDisplayedMaterial } from "../displayed-geometry/supportsStockDisplayedMaterial";
+import { explainUnreadMesh } from "../displayed-geometry/explainUnreadMesh";
 import { ASSEMBLY } from "./ASSEMBLY";
 import type { IBoundAssemblyPart } from "./IBoundAssemblyPart";
 import type { ICollisionGeometryReadings } from "./ICollisionGeometryReadings";
@@ -128,13 +127,10 @@ export function syncPersistentCollisionWorld(
       return false;
     // A material edited in place can change collision admission without a
     // new material object. Reuse that decision when replacing the proxy.
-    const stock: boolean =
-      p.batch === undefined && supportsStockDisplayedMaterial(mesh, "collision");
+    const unread: string | undefined =
+      p.batch === undefined ? explainUnreadMesh(mesh) : undefined;
     // The key is renewed even when something else changed as well.
-    const posed: boolean =
-      p.isSkinned &&
-      isAutoMovieSkinnedMesh(mesh) &&
-      renewSkinPlacement(mesh, p.skinKey);
+    const posed: boolean = p.isPosed && renewSkinPlacement(mesh, p.skinKey);
     const changed: boolean =
       p.batch !== undefined
         ? read !== undefined
@@ -142,7 +138,7 @@ export function syncPersistentCollisionWorld(
           mesh.geometry !== p.geometry ||
           mesh.material !== p.material ||
           !sameMatrix16(p.worldElements, mesh.matrixWorld.elements) ||
-          stock !== p.stock ||
+          unread !== p.unread ||
           (p.rigid !== undefined &&
             (readings.readRigid === undefined ||
               readings.readRigid(mesh.geometry) !== p.rigid));
@@ -175,7 +171,7 @@ export function syncPersistentCollisionWorld(
     previousBounds[4] = p.padMaxY;
     previousBounds[5] = p.padMaxZ;
     if (read !== undefined) placeCollectedProxy(p, read);
-    else placePersistentProxyGeometry(p, readings, stock);
+    else placePersistentProxyGeometry(p, readings, unread);
     if (wasBounded !== p.bounded) boundedChanged = true;
 
     if (p.bounded) {

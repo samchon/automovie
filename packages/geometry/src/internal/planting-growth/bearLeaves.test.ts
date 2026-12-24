@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { bearLeaves } from "./bearLeaves";
+import { leavesOf } from "./leavesOf";
 
 const rotateVector = AutoMovieGeometryQuaternion.rotateVector;
 
@@ -48,8 +49,8 @@ const still: IAutoMoviePlantingFoliage = {
 function bear(
   foliage: IAutoMoviePlantingFoliage | null,
   length: number,
-  room: number = 10,
   level: number = 0,
+  count: number = leavesOf(foliage, level, length),
 ): IAutoMoviePlantingLeaf[] {
   return bearLeaves({
     domain: recipe(foliage),
@@ -61,7 +62,7 @@ function bear(
     length,
     radiusStart: 0.05,
     radiusEnd: 0.03,
-    room,
+    count,
   });
 }
 
@@ -144,9 +145,10 @@ test("turns each attached leaf from the last by the divergence, counterclockwise
   }
 });
 
-test("refuses the first leaf past the remaining room", () => {
-  assert.throws(() => bear(still, 1, 1), {
-    message: 'planting "shrub" exceeded its declared cap of 60 leaves',
-  });
-  assert.equal(bear(still, 1, 2).length, 2);
+test("spreads fewer leaves than the density asks over the whole branch", () => {
+  assert.deepEqual(
+    bear(still, 1, 0, 1).map((leaf) => leaf.translation),
+    [{ x: 0, y: 0.5, z: 0 }],
+  );
+  assert.deepEqual(bear(still, 1, 0, 0), []);
 });

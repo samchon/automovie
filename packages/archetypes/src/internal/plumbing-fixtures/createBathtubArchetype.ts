@@ -4,6 +4,7 @@ import type {
 
 import type { AutoMovieArchetypeBathtub } from "../../models/architecture/interior/AutoMovieArchetypeBathtub";
 import type { AutoMovieArchetypeSanitary } from "../../models/architecture/interior/AutoMovieArchetypeSanitary";
+import { touching } from "../contact-surfaces/touching";
 import { SANITARY_CONSTRUCTION_CHINA as CHINA } from "./SANITARY_CONSTRUCTION_CHINA";
 import { drawSanitary } from "./drawSanitary";
 
@@ -96,7 +97,7 @@ export function createBathtubArchetype(
         child: { part: "end-right", align: { x: "min", y: "min" } },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "rim",
         kind: "ledge",
@@ -141,7 +142,7 @@ export function createBathtubArchetype(
         width: wellWidth,
         depth: wellDepth,
       },
-    ],
+    ]),
     physics: { mass, material: "composite", acoustic: "metal" },
   };
 }

@@ -10,6 +10,7 @@ import { LOAD_BANDS } from "../../internal/furniture-geometry/LOAD_BANDS";
 import { LOAD_CRATE_BUILD } from "../../internal/furniture-geometry/LOAD_CRATE_BUILD";
 import { LOAD_UNITS } from "../../internal/furniture-geometry/LOAD_UNITS";
 import { createLoadArchetype } from "../../internal/furniture-geometry/createLoadArchetype";
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
 /**
  * Constructs an open crate or a filled sack with paired end grips and a stacking
@@ -47,7 +48,7 @@ export namespace AutoMovieArchetypeLoad {
   export type Kind = "crate" | "sack";
 
   /** Load kinds accepted by `create`. */
-  export const KINDS: readonly Kind[] = ["crate", "sack"];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({ crate: true, sack: true });
 
   /**
    * `left` and `right` are the `+X` and `-X` end grips. `top` covers the
@@ -84,13 +85,16 @@ export namespace AutoMovieArchetypeLoad {
     build?: Partial<ICrateBuild>;
   }
 
-  /** What a crate is made of, metres. */
+  /** What a crate is made of, metres unless stated. */
   export interface ICrateBuild {
     /** Thickness of the floor, sides and ends. */
     wall: number;
 
     /** The hole through each end, its upper edge `drop` under the crate's lip. */
     hole: { width: number; height: number; drop: number };
+
+    /** Colour of its boards, as `#rrggbb`. */
+    color: string;
   }
 
   /** The stock crate: all of it is authored. */
@@ -106,6 +110,9 @@ export namespace AutoMovieArchetypeLoad {
 
     /** Radius of the sack's four long edges, metres; an authored 0.04 when absent. */
     edge?: number;
+
+    /** Colour of the cloth, as `#rrggbb`; an authored one when absent. */
+    color?: string;
 
     /** How deep an indenter sank into the filled sack. Without it the sack is rigid. */
     squeeze?: IAutoMovieModelYieldSqueeze;

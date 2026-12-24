@@ -7,6 +7,7 @@ import type {
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import type { IFinding } from "./IFinding";
 import type { IFindings } from "./IFindings";
+import { fillCells } from "./fillCells";
 import { limitOf } from "./limitOf";
 import { statementInterval } from "./statementInterval";
 import { wayToLink } from "./wayToLink";
@@ -34,6 +35,7 @@ export function readClearances({ staging, schedule, clearances, interval }: Auto
     else if (pair.answer === "untested") untested.push({ of, interval: time, missing: pair.missing ?? "The distance was not read." });
     else {
       const value: number = Math.min((pair.least ?? pair.gap) - pair.gap, 0);
+      const weight: number = Math.abs(value) / near;
       violations.push({
         of,
         statement: pair.statement,
@@ -41,7 +43,9 @@ export function readClearances({ staging, schedule, clearances, interval }: Auto
         interval: time,
         worst: Math.min(Math.max(pair.worst ?? (time.start + time.end) / 2, time.start), time.end),
         remains: { value, unit: "m" },
-        weight: Math.abs(value) / near,
+        weight,
+        // One number is known of each pair and time, and it bounds all of them.
+        cells: fillCells(time, (): number => weight),
         reads: [pair.a, pair.b].flatMap(({ body, link }) => (body < 0 ? [] : [wayToLink(staging, body, link)])),
       });
     }

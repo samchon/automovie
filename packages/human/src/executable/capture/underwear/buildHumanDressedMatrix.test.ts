@@ -52,6 +52,8 @@ interface IRecord {
   readonly mounted: string[];
   /** Each per-placement update, and whether the figure was hidden during it. */
   readonly updates: [string, boolean][];
+  /** Whether each refit covered what it has to. */
+  readonly covered: boolean[];
   /** A garment piece to hide after each refit. */
   drop?: string;
   /** Whether the next lash updates fail. */
@@ -178,7 +180,7 @@ function lashes(instance: IAutoMovieRenderModelInstance): THREE.Object3D[] {
 }
 
 function blank(): IRecord {
-  return { mounted: [], updates: [], disposed: [] };
+  return { mounted: [], updates: [], covered: [], disposed: [] };
 }
 
 /** Every placement refits the garment, then poses the brows and lashes, all while hidden. */
@@ -227,6 +229,7 @@ function mounts(record: IRecord, root: THREE.Object3D): IHumanDressedMounts {
           record.updates.push(["appearance", !root.visible]);
         },
         profile: PROFILE,
+        findings: [],
         dispose(): void {
           record.disposed.push("appearance");
           hair.removeFromParent();
@@ -277,10 +280,12 @@ function mounts(record: IRecord, root: THREE.Object3D): IHumanDressedMounts {
       const fitted: ReturnType<IHumanDressedMounts["garment"]> = prepareHumanUnderwearMount(...args);
       const model: THREE.Object3D = args[1].model.object;
       return {
-        update(): void {
+        update(): ReturnType<typeof fitted.update> {
           record.updates.push(["garment", !root.visible]);
-          fitted.update();
+          const report: ReturnType<typeof fitted.update> = fitted.update();
+          record.covered.push(report.success);
           if (record.drop !== undefined) model.getObjectByName(record.drop)!.visible = false;
+          return report;
         },
         dispose(): void {
           record.disposed.push("garment");
@@ -370,6 +375,7 @@ test("dressing composes pigment, hair, brows and lashes in order, keeps each lay
     assert.deepEqual(shells[1]!.geometry.getAttribute("position").array, neutral);
     shells.forEach((piece: THREE.Mesh, i: number): void => assert.deepEqual((piece.material as THREE.MeshStandardMaterial).color.toArray(), dyes[i]));
     assert.ok(skin(instance).color.equals(material.color) && skin(instance).vertexColors);
+    assert.deepEqual(record.covered, record.covered.map(() => true));
   } finally {
     try {
       matrix?.dispose();
@@ -443,6 +449,7 @@ function failing(stage: "garment" | "appearance" | "lashes", record: IRecord, ro
         apply(): void { throw new RangeError("refused look"); },
         update(): void {},
         profile: PROFILE,
+        findings: [],
         dispose(): void { record.disposed.push("appearance"); },
       }),
     };
@@ -524,7 +531,7 @@ test("an open pelvis refuses measurement and releases the previous layers", () =
   }
 });
 
-test("a wearer the garment cannot cover stays hidden after its refused refit and releases the dressing", async (): Promise<void> => {
+test("a wearer the garment cannot cover is drawn as it is and releases the dressing", async (): Promise<void> => {
   // A plain open tube is already refused during measurement. Use a
   // measurable rest shape and expose a pelvic ridge only after mounting.
   const subject: IFigure = figure(wearer());
@@ -549,18 +556,12 @@ test("a wearer the garment cannot cover stays hidden after its refused refit and
         return target;
       };
     }
-    await assert.rejects(matrix.seek(0), (error: unknown): boolean => {
-      assert.ok(error instanceof Error);
-      assert.match(error.message, /Garment coverage failed/u);
-      assert.ok(typeof error.cause === "object" && error.cause !== null && "success" in error.cause);
-      assert.equal(error.cause.success, false);
-      return true;
-    });
-    assert.equal(root.visible, false);
-    // The lashes stay unposed and the garment hidden after the refused refit.
-    assert.deepEqual(record.updates, [["garment", true]]);
-    assert.ok(lashes(instance).every((mesh: THREE.Object3D): boolean => !mesh.visible));
-    for (const name of PIECES) assert.notEqual(instance.model.object.getObjectByName(name)?.visible, true);
+    await matrix.seek(0);
+    assert.deepEqual(record.covered, [false]);
+    assert.equal(root.visible, true);
+    assert.deepEqual(record.updates, placements(1));
+    assert.ok(lashes(instance).every((mesh: THREE.Object3D): boolean => mesh.visible));
+    for (const name of PIECES) assert.equal(instance.model.object.getObjectByName(name)?.visible, true);
     matrix.dispose();
     assert.equal(root.visible, false);
     assert.deepEqual(record.disposed, ["garment", "lashes", "appearance", "paint"]);

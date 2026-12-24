@@ -5,6 +5,7 @@ import { afterAll, test } from "vitest";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import { EQUID_INPUTS } from "./internal/EQUID_INPUTS";
 import { AutoMovieArchetypeFoal } from "../../models/animals/equine/AutoMovieArchetypeFoal";
+import { requireDrawnFaults } from "./internal/requireDrawnFaults";
 
 const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());
@@ -38,7 +39,7 @@ test("uses the supplied size at each age without extrapolating mature proportion
   }
 });
 
-test("takes the measured sizes of its age and refuses an age nobody measured", () => {
+test("takes the measured sizes of its age and reports an age nobody measured", () => {
   const { withersHeight: _height, girth: _girth, mass: _mass, ...bare } = EQUID_INPUTS.foal;
   assert.ok(_height > 0 && _girth > 0 && _mass > 0);
   for (const measure of AutoMovieArchetypeFoal.MEASURES) {
@@ -50,8 +51,8 @@ test("takes the measured sizes of its age and refuses an age nobody measured", (
     assert.ok(Math.abs(model.properties!.mass - measure.mass) < 1e-9);
   }
   const between = compiler.model.compile(AutoMovieArchetypeFoal.create({ ...bare, age: 45 }));
-  assert.ok(!between.success);
-  assert.ok(between.errors.some(({ segments }) => segments.includes("age")));
+  const faults = requireDrawnFaults(between);
+  assert.ok(faults.some(({ segments }) => segments.includes("age")));
 });
 
 test("accepts both age boundaries without changing the same specimen", () => {
@@ -61,7 +62,7 @@ test("accepts both age boundaries without changing the same specimen", () => {
   assert.deepEqual(weaned.model.parts, birth.model.parts);
   for (const age of [-1, AutoMovieArchetypeFoal.WEANING + 1]) {
     const result = compile(age, withersHeight, girth, mass);
-    assert.ok(!result.success);
-    assert.ok(result.errors.some(({ segments }) => segments.includes("age")));
+    const faults = requireDrawnFaults(result);
+    assert.ok(faults.some(({ segments }) => segments.includes("age")));
   }
 });

@@ -8,8 +8,9 @@ import { checkFriction } from "./checkFriction";
 
 /**
  * Resolve every material the model names, reporting an unknown identifier and a
- * property no test could have measured. A refused one reads as undefined. The
- * records the model states itself are added to `stated`.
+ * property no test could have measured. An unknown one reads as undefined, and a record
+ * is read without such a property. The records the model states itself are added to
+ * `stated`.
  */
 export function checkModelMaterials(
   input: IModelInput, stated: Map<string, IAutoMovieModelSubstance>, issues: ModelIssues,
@@ -25,12 +26,17 @@ export function checkModelMaterials(
     if (material === undefined || seen.has(material)) return;
     seen.add(material);
     try {
-      const found = physicalMaterial(material);
+      let found = physicalMaterial(material);
       if (typeof material !== "string") {
+        const pairs = found.friction && checkFriction(found.friction, [...path, "friction"], issues);
+        if (pairs !== found.friction) found = { ...found, friction: pairs };
+        if (found.density && found.density.value <= 0) {
+          issues.tell("model.material", "range", [...path, "density", "value"], "Expected a positive density.", found.density.value);
+          const { density: _density, ...rest } = found;
+          found = rest;
+        }
+        known.set(material, found);
         addSubstance(stated, found);
-        if (found.friction) checkFriction(found.friction, [...path, "friction"], issues);
-        if (found.density && found.density.value <= 0)
-          issues.fail("model.material", "range", [...path, "density", "value"], "Expected a positive density.", found.density.value);
       }
       known.set(material, found);
     } catch (error) {

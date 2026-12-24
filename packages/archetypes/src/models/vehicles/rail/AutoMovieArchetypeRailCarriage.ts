@@ -3,12 +3,14 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { RAIL_CARRIAGE_BUILD } from "../../../internal/road-vehicle-geometry/RAIL_CARRIAGE_BUILD";
 import { RAIL_CARRIAGE_REFERENCE } from "../../../internal/road-vehicle-geometry/RAIL_CARRIAGE_REFERENCE";
 import type { RailCarriageDoorId } from "../../../internal/road-vehicle-geometry/RailCarriageDoorId";
 import { createPlatformRailCarriageArchetype } from "../../../internal/road-vehicle-geometry/createPlatformRailCarriageArchetype";
 import { createRailCarriageArchetype } from "../../../internal/road-vehicle-geometry/createRailCarriageArchetype";
 import type { IStandingFittings } from "../../../internal/vehicle-structures/IStandingFittings";
 import type { StandingRailAffordance } from "../../../internal/vehicle-structures/StandingRailAffordance";
+import type { AutoMovieArchetypeRailPlatform } from "./AutoMovieArchetypeRailPlatform";
 
 /** Constructs the rail carriage archetype from its recipe. */
 export namespace AutoMovieArchetypeRailCarriage {
@@ -17,17 +19,16 @@ export namespace AutoMovieArchetypeRailCarriage {
    * runs along the track and the platform side is `+X`:
    *
    * - `threshold`: the floor strip just inside the principal doorway at `Z = 0`,
-   *   an unrotated surface with `+Y` up, where a boarding passenger first
-   *   steps.
+   *   an unrotated surface with `+Y` up.
    * - `doorway`: the principal bay's opening in the `+X` side, an aperture two
-   *   door leaves wide and the door's height tall, passed through to board.
+   *   door leaves wide and the door's height tall.
    * - `aisle`: the cabin floor along the car's middle, an unrotated surface with
-   *   `+Y` up, where passengers stand and walk.
+   *   `+Y` up.
    * - `seat`: the aisle-side seat on the `-X` side, facing `+Z`, its pad at the
    *   `seatHeight` above the floor, with a backrest.
    * - `grabRail`: the vertical pole just inside the principal bay, a bar from the
-   *   floor to the ceiling held in a power grip round its 1.375 in; any turn
-   *   about it is the same grasp.
+   *   floor to the ceiling held in a power grip; any turn about it is the same
+   *   grasp.
    * - `door`, `rearDoor`, `frontDoor`: the leading leaves of the platform side's
    *   three door pairs at `Z = 0`, `-Z` and `+Z`, each a slider whose travel,
    *   one leaf's width, opens it along `+Z`.
@@ -35,6 +36,9 @@ export namespace AutoMovieArchetypeRailCarriage {
    *   three pairs from `-Z` to `+Z`, framed the same way.
    * - `doorFollower` and the like: each pair's following leaf, which moves along
    *   `-Z` by the same travel as its leader.
+   * - `frontTruck`, `rearTruck`: the turn of the truck toward `+Z` and `-Z` about
+   *   the vertical under the floor.
+   * - `frontTruckFrontAxle` and the like: the roll of each truck's two wheelsets.
    * - With `standingFittings`: `overheadRail`, a rail along the car gripped
    *   from below, `strapHandle1` and on from `-Z`, each strap's grip bar,
    *   `strapPendulum1` and on, each strap's swing about the rail, and the
@@ -47,10 +51,235 @@ export namespace AutoMovieArchetypeRailCarriage {
     | "aisle"
     | "seat"
     | "grabRail"
+    | `${"front" | "rear"}Truck`
+    | `${"front" | "rear"}Truck${"Front" | "Rear"}Axle`
     | RailCarriageDoorId;
 
   /** The height of the seat pad's top above the finished cabin floor, in metres. */
   export type Dimension = "seatHeight";
+
+  /**
+   * What the car is built to, metres unless stated. It has two walls of three
+   * doorways each, and `build` replaces any of these figures.
+   */
+  export interface IBuild {
+    /** Length over the couplers. */
+    length: number;
+
+    /** Width over all. */
+    width: number;
+
+    /** The roof's top above the rail. */
+    height: number;
+
+    /** The finished floor above the rail. */
+    floor: number;
+
+    /** The ceiling above the floor. */
+    ceiling: number;
+
+    /** Thickness of the floor. */
+    floorThickness: number;
+
+    /** Thickness of a side wall. */
+    wall: number;
+
+    /** Thickness of the walls beside the gangway at each end. */
+    endWall: number;
+
+    /** Width of the metal strip along each edge of the floor. */
+    threshold: number;
+
+    /** The sliding doors. */
+    door: IDoor;
+
+    /** The windows between the doorways. */
+    window: IWindow;
+
+    /** The double seats either side of the aisle. */
+    seat: ISeat;
+
+    /** The poles inside the doorways. */
+    pole: IPole;
+
+    /** The rail over the aisle, which `standingFittings` adds. */
+    overhead: IOverhead;
+
+    /** The two trucks. */
+    truck: ITruck;
+
+    /** The coupler at each end. */
+    coupler: ICoupler;
+
+    /** Mass of the empty car, kilograms. */
+    mass: number;
+
+    /** Density of the glazing with its frame against the body's, which is 1. */
+    glassDensity: number;
+
+    /** The colour of the body, the doors and the poles. */
+    bodyColor: string;
+
+    /** The colour of the floor, the seat bases and all that is under the car. */
+    underColor: string;
+
+    /** The colour of the glass. */
+    glassColor: string;
+
+    /** The colour of the seats. */
+    seatColor: string;
+  }
+
+  /** A doorway closed by two leaves that slide between skin and liner. */
+  export interface IDoor {
+    /** Between the middles of two neighbouring doorways. */
+    pitch: number;
+
+    /** One leaf's width, half a doorway, which is also how far it slides. */
+    leaf: number;
+
+    /** The doorway's height. */
+    height: number;
+
+    /** Height of a leaf below its glass. */
+    lower: number;
+
+    /** Height of a leaf above its glass. */
+    cap: number;
+
+    /** Thickness of a leaf. */
+    thickness: number;
+
+    /** From the car's side to a leaf's outer face. */
+    inset: number;
+
+    /** Thickness of the liner inside a leaf's pocket. */
+    liner: number;
+
+    /** From the car's side to the liner's outer face. */
+    linerInset: number;
+  }
+
+  /** A row of windows in a stretch of wall. */
+  export interface IWindow {
+    /** The glass's lower edge above the floor. */
+    sill: number;
+
+    /** Height of the wall between the glass and the doorway's top. */
+    lintel: number;
+
+    /** The widest step from one window to the next. */
+    pitch: number;
+
+    /** Width of the post between two windows. */
+    post: number;
+  }
+
+  /** A double seat and the rows it stands in. */
+  export interface ISeat {
+    /** Width of one place. */
+    width: number;
+
+    /** Depth of the pad. */
+    depth: number;
+
+    /** Height of the backrest above the pad. */
+    back: number;
+
+    /** Thickness of the backrest. */
+    backThickness: number;
+
+    /** Thickness of the pad. */
+    pad: number;
+
+    /** From one row to the next. */
+    pitch: number;
+
+    /**
+     * Rows behind each of the first two doorways.
+     *
+     * @type uint32
+     */
+    rows: number;
+
+    /** Between a doorway's open leaf and the first row's pad. */
+    behindDoor: number;
+  }
+
+  /** A vertical pole by a doorway. */
+  export interface IPole {
+    /** Diameter. */
+    diameter: number;
+
+    /** From the car's side to the pole's middle. */
+    inboard: number;
+
+    /** From the doorway's edge to the pole's middle. */
+    beyondDoor: number;
+  }
+
+  /** A rail along the edge of the aisle. */
+  export interface IOverhead {
+    /** Its length, centred on the car. */
+    length: number;
+
+    /** Its middle above the floor. */
+    height: number;
+  }
+
+  /** A truck of two wheelsets that turns under the floor. */
+  export interface ITruck {
+    /** Between the middles of the two trucks. */
+    apart: number;
+
+    /** Between the axles of one truck. */
+    wheelbase: number;
+
+    /** Between the wheels' middles. */
+    gauge: number;
+
+    /** The frame's underside above the rail. */
+    foot: number;
+
+    /** Height of the frame. */
+    height: number;
+
+    /** Width of the frame, less than the room between the wheels. */
+    width: number;
+
+    /** Length of the frame. */
+    length: number;
+
+    /** Length of the bolster between the frame and the floor. */
+    bolster: number;
+
+    /** Radius of a wheel. */
+    wheel: number;
+
+    /** Width of a wheel's tread. */
+    tread: number;
+
+    /** Radius of an axle. */
+    axle: number;
+
+    /** Degrees a truck turns to either side. */
+    swing: number;
+  }
+
+  /** The coupler at one end of the car, hung under the floor. */
+  export interface ICoupler {
+    /** How far it stands out from the end wall. */
+    length: number;
+
+    /** How far it reaches back under the floor. */
+    shank: number;
+
+    /** Its width. */
+    width: number;
+
+    /** Its height. */
+    height: number;
+  }
 
   /** Source location, optional scene id and optional seat height in metres. */
   export interface IParams {
@@ -61,10 +290,20 @@ export namespace AutoMovieArchetypeRailCarriage {
     id?: string;
 
     /**
-     * Seat pad top above the cabin floor, 17–19 inches expressed in metres.
-     * A seed draws an omitted height in the band; without a seed it is required.
+     * Seat pad top above the cabin floor, metres: 17 to 19 inches unless `sizes`
+     * says otherwise. A seed draws an omitted height in that band; without a
+     * seed it is required.
      */
     seatHeight?: number;
+
+    /**
+     * `published` keeps the seat to the height of a transfer seat; `specimen`
+     * takes the author's own, which is then required.
+     */
+    sizes?: "published" | "specimen";
+
+    /** Replaces figures of `BUILD`. */
+    build?: Partial<IBuild>;
 
     /**
      * Adds an overhead rail with this many hanging straps, and a stop button on
@@ -73,14 +312,8 @@ export namespace AutoMovieArchetypeRailCarriage {
     standingFittings?: IStandingFittings;
   }
 
-  /** Parameters for the stationary boarding platform. */
-  export interface IPlatformParams {
-    /** Where the production declares this model. */
-    location: IAutoMovieCompilerLocation;
-
-    /** Unique scene id; defaults to `railPlatform`. */
-    id?: string;
-  }
+  /** Parameters of the platform beside the car. */
+  export type IPlatformParams = AutoMovieArchetypeRailPlatform.IParams;
 
   /**
    * A rapid-transit middle car based on the Southern California Rapid Transit
@@ -89,18 +322,16 @@ export namespace AutoMovieArchetypeRailCarriage {
    * The origin is centered across and along the car at rail-top height. Y is
    * up, Z runs along the track and +X faces the platform.
    *
-   * Set the door slider to its maximum travel to open the principal bay at Z =
-   * 0. The other five pairs have separate controls. Threshold and aisle are
-   * upward surfaces. Board along −X onto threshold, then stage onward travel on
-   * the aisle. The seat is the aisle-side seat on −X, facing +Z. The grabRail
-   * is vertical, just inside the principal bay. Create the stationary platform
-   * with `AutoMovieArchetypeRailCarriage.createPlatform` and move only the
-   * carriage on a ride.
+   * The door slider at its maximum travel opens the principal bay at Z = 0. The
+   * other five pairs have separate controls. The seat is the aisle-side seat on
+   * −X, facing +Z. The grabRail is vertical, just inside the principal bay. The
+   * trucks turn and their wheels roll. `AutoMovieArchetypeRailPlatform` is the
+   * platform beside it.
    *
    * @param params Source location, model id and floor-relative seat height. An
    *   authored `seatHeight` wins over the seed.
    * @param seed Numeric seed that draws an omitted seat height inside the band.
-   *   Without it an omitted seat height is refused.
+   *   Without it an omitted seat height is reported.
    * @returns The rail carriage model declaration.
    */
   export function create(
@@ -113,6 +344,9 @@ export namespace AutoMovieArchetypeRailCarriage {
     return createRailCarriageArchetype(params, seed);
   }
 
+  /** What the car is built to where `build` says nothing. */
+  export const BUILD: Readonly<IBuild> = RAIL_CARRIAGE_BUILD;
+
   /** Outside width and floor height above rail in metres, reference §II.C.3. */
   export const REFERENCE: Readonly<IReference> = RAIL_CARRIAGE_REFERENCE;
 
@@ -120,7 +354,7 @@ export namespace AutoMovieArchetypeRailCarriage {
    * A one-car segment of a level-boarding station platform, aligned with
    * `AutoMovieArchetypeRailCarriage.create` at the parked carriage's origin and
    * orientation. The platform is on +X and its track-facing edge runs along Z.
-   * Keep this model stationary when giving the carriage its own ride.
+   * The same model as `AutoMovieArchetypeRailPlatform.create`.
    *
    * The 11-foot clear depth and one-foot contrasting edge strip are from the
    * Southern California Rapid Transit District's 1968 preliminary design §III.C
@@ -128,7 +362,7 @@ export namespace AutoMovieArchetypeRailCarriage {
    * The 75 mm gap is inside the three-inch level-boarding bound in §1192.53(d)
    * (https://www.access-board.gov/ada/vehicles/subpart-c/).
    *
-   * @param params Source location and optional scene id.
+   * @param params Source location, optional scene id and sizes.
    * @returns The stationary platform model declaration, including the support
    *   top and its track edge.
    */

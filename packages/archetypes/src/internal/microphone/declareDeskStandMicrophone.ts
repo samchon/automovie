@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeMicrophone } from "../../models/music/AutoMovieArchetypeMicrophone";
+import { touching } from "../contact-surfaces/touching";
 
 /**
  * A tabletop desk microphone: a weighted base on a rubber underside, a
@@ -74,7 +75,6 @@ export function declareDeskStandMicrophone(
         id: "rubber",
         shape: {
           type: "tube",
-          segments: 32,
           stations: [
             { y: 0, outer: baseRadius },
             { y: rubberThickness, outer: baseRadius },
@@ -86,7 +86,6 @@ export function declareDeskStandMicrophone(
         id: "base",
         shape: {
           type: "tube",
-          segments: 32,
           stations: [
             { y: rubberThickness, outer: baseRadius },
             {
@@ -109,7 +108,6 @@ export function declareDeskStandMicrophone(
               radii: { x: neckReach, y: neckRise },
               from: 180,
               to: 90,
-              segments: 12,
             },
           ],
         },
@@ -119,7 +117,6 @@ export function declareDeskStandMicrophone(
         id: "capsule",
         shape: {
           type: "tube",
-          segments: 24,
           stations: [
             { y: 0, outer: neckRadius },
             {
@@ -135,7 +132,6 @@ export function declareDeskStandMicrophone(
         id: "grille",
         shape: {
           type: "tube",
-          segments: 24,
           stations: [
             { y: 0, outer: capsuleRadius },
             {
@@ -160,7 +156,6 @@ export function declareDeskStandMicrophone(
           type: "torus",
           radius: grilleRadius,
           tube: { operator: "*", left: 0.06, right: grilleDiameter },
-          segments: 24,
         },
         color: "#55595f",
       },
@@ -168,7 +163,6 @@ export function declareDeskStandMicrophone(
         id: "muteButton",
         shape: {
           type: "tube",
-          segments: 24,
           stations: [
             { y: 0, outer: muteRadius },
             {
@@ -238,7 +232,7 @@ export function declareDeskStandMicrophone(
         rides: null,
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "base",
         kind: "surface",
@@ -261,7 +255,7 @@ export function declareDeskStandMicrophone(
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
       },
-    ],
+    ]),
     physics: { mass, material: "composite", acoustic: "metal" },
   };
 }

@@ -6,9 +6,11 @@ import type {
 
 import type { AutoMovieArchetypeArrow } from "../../models/archery/AutoMovieArchetypeArrow";
 import { authoredLimit } from "../authored-measures/authoredLimit";
+import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
 import { ARROW_BANDS } from "./ARROW_BANDS";
 import { ARROW_MODELS } from "./ARROW_MODELS";
 import { ARROW_UNITS } from "./ARROW_UNITS";
+import { FEATHER_THICKNESS } from "./FEATHER_THICKNESS";
 import { declareArrow } from "./declareArrow";
 
 /** Declare one of the two historical war arrows. */
@@ -26,6 +28,7 @@ export function createArrowArchetype(
     ground: _ground,
     head,
     fletching,
+    colors: _colors,
     ...sizes
   } = params;
   const fixed: Partial<Record<AutoMovieArchetypeArrow.Dimension, number>> = {
@@ -39,6 +42,7 @@ export function createArrowArchetype(
   if (fletching !== undefined) {
     fixed.featherLength = fletching.length;
     fixed.featherHeight = fletching.height;
+    fixed.featherThickness = fletching.thickness ?? FEATHER_THICKNESS;
     fixed.featherPlace = fletching.place;
     fixed.featherMass = fletching.mass;
   }
@@ -86,6 +90,7 @@ export function createArrowArchetype(
         : {
             featherLength: within("The feathers lie on the arrow's length."),
             featherHeight: authoredLimit("m", "A feather stands off the shaft."),
+            featherThickness: authoredLimit("m", "A feather has a thickness."),
             featherPlace: within("The feathers start ahead of the nock."),
             featherMass: authoredLimit("kg", "The feathers have a mass."),
           }),
@@ -112,5 +117,5 @@ export function createArrowArchetype(
       },
     },
   };
-  return declareArrow(draw, params);
+  return declareArrow(takeStatedSizes(draw), params);
 }

@@ -9,6 +9,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { SANITARY_CONSTRUCTION_CHINA as CHINA } from "./SANITARY_CONSTRUCTION_CHINA";
 import { SANITARY_CONSTRUCTION_CHROME as CHROME } from "./SANITARY_CONSTRUCTION_CHROME";
 import { drawSanitary } from "./drawSanitary";
@@ -168,7 +169,7 @@ export function createWashbasinArchetype(
         travel: quantity<Dimension>("leverLift"),
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "rim",
         kind: "ledge",
@@ -190,7 +191,7 @@ export function createWashbasinArchetype(
           facing: { out: { x: 0, y: -1, z: 0 } },
         },
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

@@ -18,23 +18,26 @@ interface IIdentity extends IAutoMovieCompilerNode {
   /**
    * Independently measured body mass in kilograms.
    *
-   * This observation supplies no age or population estimate. A mass prior
-   * must agree with it. Refuse a concurrent BMI prior.
+   * This observation supplies no age or population estimate. It counts before
+   * the mass of a prior, and a warning names a prior that differs. Without this
+   * weight, a prior and a weighed part the person is drawn all the same: only
+   * the masses are unknown, and the finding names the missing weight.
    *
    * @exclusiveMinimum 0
    */
   readonly massKg?: number;
   /**
-   * Same-person observations for the humanSegments product. Cover each
-   * physical rig carrier exactly once, including the articulated digits.
-   * Exclude descendants from parent masses. The sum must agree with the
-   * independently measured massKg or mass prior for this subject. A BMI
-   * estimate cannot establish this total. Never rescale the observations.
+   * Same-person observations for the humanSegments product, one for each
+   * physical rig carrier, including the articulated digits. Exclude
+   * descendants from parent masses. The observations are never rescaled. Parts
+   * without one share what the weight of the person leaves by a prior. Where
+   * the weight leaves nothing for them, or differs from the sum of all parts,
+   * the weighed parts decide and a warning names the difference.
    *
    * @minItems 1
    */
   readonly segmentMasses?: readonly IAutoMovieHumanInput.ISegmentMass[];
-  /** Omission requests observed measurements only. Refuse missing required data. */
+  /** Omission requests observed measurements only. A finding names required data that is missing. */
   readonly prior?: IAutoMovieHumanSurveyPrior;
   /**
    * Independent landmarks before drawing or fitting a surface.

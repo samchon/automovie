@@ -1,19 +1,10 @@
-import type { ICameraOcclusionMasks } from "./ICameraOcclusionMasks";
+import type * as THREE from "three";
 
-/**
- * Mask resources one placed picture reuses across its occlusion audits.
- *
- * The target keeps its storage while the requested extent is unchanged, as
- * three's `RenderTarget.setSize` does, and the readback array lives until the
- * extent changes or the target is discarded.
- */
+/** The pictures one placed second reuses across the audits of its subjects. */
 export interface ICameraOcclusionScratch {
-  /** The scratch target sized to the region, with the two mask materials. */
-  masks(width: number, height: number): ICameraOcclusionMasks;
+  /** The subject alone. */
+  readonly isolated: THREE.WebGLRenderTarget;
 
-  /** The readback array for a region of the given size. */
-  readback(width: number, height: number): Uint8Array;
-
-  /** Dispose the target and readback array after a refused read. */
-  discardTarget(): void;
+  /** The whole scene. */
+  readonly whole: THREE.WebGLRenderTarget;
 }

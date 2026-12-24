@@ -12,6 +12,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 
 type Dimension = AutoMovieArchetypeGlove.Dimension;
 type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;
@@ -226,7 +227,7 @@ export function declareGlove(
     difference(difference(quantity<Dimension>("thumbLength"), heel), tip),
   );
   // The stall's side toward the fingers, its own `-Z` on a left glove.
-  const inner = side > 0 ? "min" : "max";
+  const inner: "min" | "max" = side > 0 ? "min" : "max";
   connections.push({
     parent: {
       part: null,
@@ -242,38 +243,34 @@ export function declareGlove(
     },
     child: { part: "thumb", align: { x: "center", y: "min", z: inner } },
   });
+  // The thumb leans away from the palm, so a strap runs askew between them. Its
+  // ends therefore follow the palm's edge and the flat of the thumb's palm side,
+  // and its faces are level with the palm, on whose edge it turns.
+  const gap = scaled(0.5, quantity<Dimension>("webGap"));
   for (let index: number = 0; index < webStraps; ++index) {
-    const at = scaled((index + 0.5) / webStraps, webDepth);
+    const reaches: Length[] = [
+      sum(scaled(index / webStraps, webDepth), gap),
+      difference(scaled((index + 1) / webStraps, webDepth), gap),
+    ];
     parts.push({
       id: `web-${index}`,
       color: LACING,
       shape: {
-        type: "strut",
-        section: {
-          width: webThickness,
-          depth: difference(
-            scaled(1 / webStraps, webDepth),
-            quantity<Dimension>("webGap"),
-          ),
-        },
-        from: {
-          part: null,
-          offset: {
-            x: scaled(side, edge),
-            y: difference(layer, scaled(0.5, webThickness)),
-            z: ahead(sum(heel, at)),
-          },
-        },
-        // Sewn into the flat of the thumb's palm side.
-        to: {
-          part: "thumb",
-          align: { x: "max", y: "min", z: inner },
-          offset: {
-            x: scaled(-0.5, webThickness),
-            y: at,
-            z: scaled(side, corner),
-          },
-        },
+        type: "convex",
+        points: [0, webThickness].flatMap((depth: Length) =>
+          reaches.flatMap((reach) => [
+            {
+              x: scaled(side, edge),
+              y: difference(layer, depth),
+              z: ahead(sum(heel, reach)),
+            },
+            {
+              part: "thumb",
+              align: { x: "max" as const, y: "min" as const, z: inner },
+              offset: { x: scaled(-1, depth), y: reach, z: scaled(side, corner) },
+            },
+          ]),
+        ),
       },
     });
   }
@@ -302,7 +299,7 @@ export function declareGlove(
         travel: quantity<Dimension>("foldAngle"),
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "hand",
         kind: "socket",
@@ -329,7 +326,7 @@ export function declareGlove(
         width: pocketWidth,
         depth: pocketLength,
       },
-    ],
+    ]),
     relations: [
       { type: "apart", things: folding, from: palm },
       { type: "on", things: [{ site: "pocket" }], of: "glove" },

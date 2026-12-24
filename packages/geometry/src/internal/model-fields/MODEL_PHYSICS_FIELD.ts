@@ -6,6 +6,7 @@ import { MODEL_MASS_RATE_FIELD } from "./MODEL_MASS_RATE_FIELD";
 import { MODEL_MATERIAL_FIELD } from "./MODEL_MATERIAL_FIELD";
 import { MODEL_PLACE } from "./MODEL_PLACE";
 import type { ModelField } from "./ModelField";
+import { modelAxesField } from "./modelAxesField";
 
 /** The matter a model is made of. */
 export const MODEL_PHYSICS_FIELD: ModelField.IRecord<IAutoMovieModelPhysics> = {
@@ -42,6 +43,7 @@ export const MODEL_PHYSICS_FIELD: ModelField.IRecord<IAutoMovieModelPhysics> = {
       fields: {
         coefficient: MODEL_PLACE.ratio,
         area: { number: "m2", fields: { type: MODEL_PLACE.fixed, diameter: MODEL_PLACE.metres } },
+        out: modelAxesField(null),
       },
     },
     outcome: {

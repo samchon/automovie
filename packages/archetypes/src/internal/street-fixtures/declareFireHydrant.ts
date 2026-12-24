@@ -11,6 +11,7 @@ import type { AutoMovieArchetypeStreetFixture } from "../../models/architecture/
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 
 type Dimension = AutoMovieArchetypeStreetFixture.Dimension;
 type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
@@ -116,13 +117,14 @@ export function declareFireHydrant(
         kind: "knob",
         at: { part: "nut", align: { y: "max" } },
         carries: ["nut"],
+        rides: null,
         travel:
           params.nutTurn === undefined
             ? undefined
             : quantity<Dimension>("nutTurn"),
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "pumper",
         kind: "socket",
@@ -153,7 +155,7 @@ export function declareFireHydrant(
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

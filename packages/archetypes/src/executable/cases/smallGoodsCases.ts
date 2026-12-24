@@ -6,7 +6,7 @@ import { AutoMovieArchetypeEasel } from "../../models/props/equipment/AutoMovieA
 import { AutoMovieArchetypePaper } from "../../models/props/equipment/AutoMovieArchetypePaper";
 import { AutoMovieArchetypeComb } from "../../models/props/household/AutoMovieArchetypeComb";
 import { AutoMovieArchetypeTissue } from "../../models/props/household/AutoMovieArchetypeTissue";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 import { travelEndState } from "./internal/travelEndState";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
@@ -136,7 +136,7 @@ export const smallGoodsCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "goods-feeding-bottle-of-milk-alone": {
     create: () => fullBottle(0.3),
-    refused: "The milk leaves positive barrel mass.",
+    faults: "The milk leaves positive barrel mass.",
   },
   "goods-comb": {
     create: () => AutoMovieArchetypeComb.create({ location: { file: "src/executable/cases/smallGoodsCases.ts", line: 64, column: 19 }, ...CARE_INPUTS.comb }, 1),
@@ -156,16 +156,16 @@ export const smallGoodsCases: Readonly<Record<string, IArchetypeCase>> = {
       ...TEETH,
     ],
   },
-  ...refusalCases(wideComb, {
-    "goods-comb-with-teeth-through-its-spine-refused": [
+  ...faultyCases(wideComb, {
+    "goods-comb-with-teeth-through-its-spine-faulty": [
       { toothHeight: 0.05 },
       "Value outside The spine stands over the teeth.",
     ],
-    "goods-comb-with-teeth-over-its-spine-refused": [
+    "goods-comb-with-teeth-over-its-spine-faulty": [
       { toothThickness: 0.005 },
       "Value outside The teeth are no thicker than the spine.",
     ],
-    "goods-comb-with-closed-teeth-refused": [
+    "goods-comb-with-closed-teeth-faulty": [
       { toothGap: 0 },
       "Value outside Measured specimen span.",
     ],
@@ -215,9 +215,9 @@ export const smallGoodsCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  "goods-paper-sheet-pinched-past-its-head-refused": {
+  "goods-paper-sheet-pinched-past-its-head-faulty": {
     create: () => AutoMovieArchetypePaper.create({ location: { file: "src/executable/cases/smallGoodsCases.ts", line: 174, column: 19 }, format: "sheet", ...STATIONERY_INPUTS.paper, pinch: 0.3 }),
-    refused: "The pinch lies inside the near edge.",
+    faults: "The pinch lies inside the near edge.",
   },
   "goods-map-of-five-panels-unfolded": {
     create: () => AutoMovieArchetypePaper.create({ location: { file: "src/executable/cases/smallGoodsCases.ts", line: 178, column: 19 }, format: "foldedMap", panels: 5, ...STATIONERY_INPUTS.map, width: 0.12, length: 0.22 }, 1),
@@ -238,10 +238,10 @@ export const smallGoodsCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  "goods-folded-map-overopened-refused": {
+  "goods-folded-map-overopened-faulty": {
     create: () => AutoMovieArchetypePaper.create({ location: { file: "src/executable/cases/smallGoodsCases.ts", line: 99, column: 19 },  format: "foldedMap", ...STATIONERY_INPUTS.map }, 1),
     state: { fold: 181 },
-    refused: "Coordinate outside travel on fold",
+    faults: "Coordinate outside travel on fold",
   },
   "goods-easel": {
     create: () => AutoMovieArchetypeEasel.create({ location: { file: "src/executable/cases/smallGoodsCases.ts", line: 105, column: 19 }, ...TABLETOP_INPUTS.easel }),

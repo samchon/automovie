@@ -8,6 +8,8 @@ import { AutoMovieArchetypeDog } from "../../models/animals/domestic/AutoMovieAr
 import { AutoMovieArchetypeOx } from "../../models/animals/domestic/AutoMovieArchetypeOx";
 import { AutoMovieArchetypeDeer } from "../../models/animals/wildlife/AutoMovieArchetypeDeer";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireDrawnFaults } from "./internal/requireDrawnFaults";
+import { requireStatedFaults } from "./internal/requireStatedFaults";
 
 const COLLAR = {
   width: 0.02,
@@ -20,8 +22,8 @@ const ids = (parts: readonly { id: string }[]): Set<string> =>
   new Set(parts.map(({ id }) => id));
 
 const paths = (result: ReturnType<AutoMovieCompiler["model"]["compile"]>): string[] => {
-  assert.ok(!result.success);
-  return result.errors.map(({ segments }) => segments.slice(-2).join(".")).sort();
+  const faults = requireStatedFaults(result);
+  return faults.map(({ segments }) => segments.slice(-2).join(".")).sort();
 };
 
 describe("a deer", (): void => {
@@ -46,7 +48,7 @@ describe("a deer", (): void => {
     assert.ok(!shed.model.parts.some(({ id }) => id.includes("Antler")));
   });
 
-  test("refuses antlers on a female and a lead without authored mass together", (): void => {
+  test("reports antlers on a female and a lead without authored mass together", (): void => {
     assert.deepEqual(
       paths(
         compiler.model.compile(AutoMovieArchetypeDeer.create({ location: { file: "src/executable/cases/quadrupedModels.test.ts", line: 52, column: 32 },
@@ -83,12 +85,14 @@ describe("a dog", (): void => {
     const led = requireArchetypeFixture(dog({ mass: 22, cohort: "pet", collar: COLLAR }, 43)).model;
     assert.ok(led.cells.has("trunk"));
     assert.ok(led.cells.has("hindquarters"));
-    assert.equal(led.cells.size, 2 + 32);
+    const added = [...led.cells.keys()].filter((id) => !bare.cells.has(id));
+    assert.ok(added.length > 0);
+    assert.ok(added.every((id) => !ids(bare.parts).has(id)), "only the collar adds cells");
     assert.equal(led.affordances[0]?.id, "lead");
     assert.ok(["leftEar", "rightEar"].every((id) => ids(bare.parts).has(id)));
   });
 
-  test("refuses nonpositive dimensions and mass together", () => {
+  test("reports nonpositive dimensions and mass together", () => {
     const errors = paths(dog({
       mass: 0, collar: { width: 0, thickness: 0, leadLength: 0, leadRadius: 0 },
     }, 1));
@@ -113,9 +117,9 @@ describe("a dog", (): void => {
       mass: 9, cohort: "pet", build: { withers: withersHeight! / 2, girth: girth! },
     })).model;
     assert.equal(stout.dimensions.girth, girth);
-    const refused = paths(dog({ mass: 5, cohort: "pet", build: { withers: 0, girth: -1 } }));
+    const faulty = paths(dog({ mass: 5, cohort: "pet", build: { withers: 0, girth: -1 } }));
     for (const field of ["fixed.withersHeight", "fixed.girth"])
-      assert.ok(refused.includes(field), field);
+      assert.ok(faulty.includes(field), field);
   });
 
   test("wears the author's own ears in place of the stock ones", () => {
@@ -163,11 +167,11 @@ describe("a fitted lead", () => {
     assert.ok(long.frame.translation.x > short.frame.translation.x);
   });
 
-  test("refuses a collar wider than the measured neck", () => {
+  test("reports a collar wider than the measured neck", () => {
     const result = led({ width: 10 });
-    assert.ok(!result.success);
-    assert.equal(result.errors.length, 1);
-    assert.equal(result.errors[0]!.segments.at(-1), "collarWidth");
+    const faults = requireStatedFaults(result);
+    assert.equal(faults.length, 1);
+    assert.equal(faults[0]!.segments.at(-1), "collarWidth");
   });
 });
 
@@ -181,9 +185,9 @@ describe("a dog's cohort", () => {
   const row = (cohort: "pet" | "show" | "sled") =>
     [AutoMovieArchetypeDog.MODELS[cohort].withersHeight, AutoMovieArchetypeDog.MODELS[cohort].girth] as const;
 
-  test("keeps each named cohort's measurements and refuses a missing choice without a seed", () => {
+  test("keeps each named cohort's measurements and reports a missing choice without a seed", () => {
     for (const cohort of ["pet", "show", "sled"] as const) assert.deepEqual(size(cohort), row(cohort));
-    assert.ok(!dog({ mass: 22 }).success);
+    requireDrawnFaults(dog({ mass: 22 }));
   });
   test("draws one whole measured pair under a seed, the same each time", (): void => {
     const rows = (["pet", "show", "sled"] as const).map((cohort) =>
@@ -198,7 +202,7 @@ describe("a dog's cohort", () => {
 });
 
 describe("a cat", (): void => {
-  test("refuses a nonpositive mass on its field", (): void => {
+  test("reports a nonpositive mass on its field", (): void => {
     assert.deepEqual(paths(compiler.model.compile(AutoMovieArchetypeCat.create({ location: { file: "src/executable/cases/quadrupedModels.test.ts", line: 177, column: 51 },  mass: 0 }))), [
       "fixed.mass",
     ]);
@@ -219,7 +223,7 @@ describe("a cat", (): void => {
 });
 
 describe("a camel", (): void => {
-  test("draws the same cohort dimensions from the same seed and refuses a nonpositive mass", (): void => {
+  test("draws the same cohort dimensions from the same seed and reports a nonpositive mass", (): void => {
     const first = requireArchetypeFixture(
       compiler.model.compile(AutoMovieArchetypeCamel.create({ location: { file: "src/executable/cases/quadrupedModels.test.ts", line: 186, column: 30 },  mass: 420 }, 17)),
     );

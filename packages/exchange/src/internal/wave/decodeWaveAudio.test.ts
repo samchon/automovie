@@ -2,7 +2,12 @@ import { nclose } from "@automovie/config";
 import type { IAutoMovieDecodedProductionAudioAsset } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
+import type { AutoMovieIngestAudio } from "../../audio/AutoMovieIngestAudio";
 import { decodeWaveAudio } from "./decodeWaveAudio";
+
+function paths({ findings }: AutoMovieIngestAudio.IAsset): string[] {
+  return (findings ?? []).map(({ path }): string => path);
+}
 
 test("scales signed PCM extrema and averages the two channels", (): void => {
   const bytes: Uint8Array = stereoWave();
@@ -52,50 +57,46 @@ test("downmixes aligned stereo frames before changing the sample clock", (): voi
   assert.ok(nclose(decoded.samples[1]!, decoded.samples[3]!, 2 ** -27));
 });
 
-test("refuses inconsistent RIFF and per-frame extents at their own fields", (): void => {
+test("reads by the format where RIFF and per-frame extents contradict it", (): void => {
   const bytes: Uint8Array = stereoWave();
+  const whole: Float32Array = decodeWaveAudio({ bytes, path: "pair.wav", sampleRate: 8000 }).samples;
   const view: DataView = new DataView(bytes.buffer);
   view.setUint32(4, bytes.length - 7, true);
-  assert.throws(
-    (): ReturnType<typeof decodeWaveAudio> => decodeWaveAudio({ bytes, path: "pair.wav", sampleRate: 8000 }),
-    /pair\.wav.*\[riff-size\]/u,
-  );
-  view.setUint32(4, bytes.length - 8, true);
   view.setUint16(32, 2, true);
-  assert.throws(
-    (): ReturnType<typeof decodeWaveAudio> => decodeWaveAudio({ bytes, path: "pair.wav", sampleRate: 8000 }),
-    /pair\.wav.*\[block-align\]/u,
-  );
+  const decoded: AutoMovieIngestAudio.IAsset = decodeWaveAudio({ bytes, path: "pair.wav", sampleRate: 8000 });
+  assert.deepEqual(decoded.samples, whole);
+  assert.deepEqual(paths(decoded), ["riff-size", "block-align"]);
 });
 
-test("refuses a chunk past the end of the file with the pad byte it counts", (): void => {
+test("reads the whole frames of a file that ends early", (): void => {
+  // Eleven of the twelve bytes are there, which are two frames of four.
   const bytes: Uint8Array = stereoWave().slice(0, 55);
   const view: DataView = new DataView(bytes.buffer);
   view.setUint32(4, bytes.length - 8, true);
-  view.setUint32(40, 11, true);
-  assert.throws(
-    (): ReturnType<typeof decodeWaveAudio> => decodeWaveAudio({ bytes, path: "pair.wav", sampleRate: 8000 }),
-    /pair\.wav" \[chunk-extent\] is a truncated RIFF\/WAVE container: its "data" chunk declares 11 bytes and a pad byte, but the file ends 11 bytes after the chunk header\.$/u,
-  );
+  const decoded: AutoMovieIngestAudio.IAsset = decodeWaveAudio({ bytes, path: "pair.wav", sampleRate: 8000 });
+  assert.deepEqual(decoded.samples, Float32Array.of(-0.5, -1 / 65536));
+  assert.deepEqual(paths(decoded), ["chunk-extent", "data-frame"]);
+  assert.match(decoded.findings![0]!.reason, /"data" chunk declares 12 bytes, but the file ends 11 bytes after/u);
 });
 
-test("mixes three channels only by the caller's weights", (): void => {
+test("mixes three channels by the caller's weights or tells that it took their mean", (): void => {
   const bytes: Uint8Array = stereoWave();
   const view: DataView = new DataView(bytes.buffer);
   view.setUint16(22, 3, true);
   view.setUint32(28, 48000, true);
   view.setUint16(32, 6, true);
-  assert.throws(
-    (): ReturnType<typeof decodeWaveAudio> => decodeWaveAudio({ bytes, path: "three.wav", sampleRate: 8000 }),
-    /three\.wav" \[matrix\] holds 3 channels/u,
-  );
-  const decoded: IAutoMovieDecodedProductionAudioAsset = decodeWaveAudio({
+  const mean: AutoMovieIngestAudio.IAsset = decodeWaveAudio({ bytes, path: "three.wav", sampleRate: 8000 });
+  assert.deepEqual(mean.samples, Float32Array.of(-2 / 3, 32767 / 32768));
+  assert.deepEqual(mean.processing.matrix, [[1 / 3, 1 / 3, 1 / 3]]);
+  assert.deepEqual(paths(mean), ["matrix"]);
+  const decoded: AutoMovieIngestAudio.IAsset = decodeWaveAudio({
     bytes, path: "three.wav", sampleRate: 8000, matrix: [[0, 0.5, 1]],
   });
   assert.deepEqual(decoded.samples, Float32Array.of(-1, (1.5 * 32767) / 32768));
   assert.deepEqual(decoded.sourceFormat.layout, {
     kind: "multichannel", speakers: [null, null, null], source: "undeclared", mask: null,
   });
+  assert.deepEqual(paths(decoded), []);
 });
 
 test("reads samples of 24 bits", (): void => {

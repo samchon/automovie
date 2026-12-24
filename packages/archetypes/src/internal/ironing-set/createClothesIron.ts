@@ -11,36 +11,18 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
+import { CLOTHES_IRON_BUILD } from "./CLOTHES_IRON_BUILD";
 import { IRONING_SET_UNITS } from "./IRONING_SET_UNITS";
 
 type Dimension = AutoMovieArchetypeIroningSet.Dimension;
 type Affordance = AutoMovieArchetypeIroningSet.Affordance;
 type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
-const SHELL: string = "#3b7ab8";
-const METAL: string = "#c3c7cc";
-const GRIP: string = "#24272c";
-
 /** Room under the bar where the author states none, metres. Authored. */
 const GRIP_ROOM: number = 0.035;
 /** Turn of the heat dial where the author states none, degrees. Authored. */
 const DIAL_TURN: number = 270;
-/** The front end of the bar's level part, ahead of the middle, in sole lengths. */
-const GRIP_FRONT: number = 0.08;
-/** How far the body reaches behind the middle, in sole lengths. */
-const BODY_BACK: number = 0.46;
-
-/**
- * The pointed plan of the sole from its square heel to its nose: shares of the
- * half width across and of the length from the heel.
- */
-const PLAN: readonly { readonly across: number; readonly along: number }[] = [
-  { across: 1, along: 0 },
-  { across: 1, along: 0.45 },
-  { across: 0.86, along: 0.65 },
-  { across: 0.6, along: 0.82 },
-  { across: 0.28, along: 0.94 },
-];
 
 /**
  * A steam iron lying on its soleplate, its pointed nose toward `+Z`, under a
@@ -51,7 +33,9 @@ export function createClothesIron(
   params: AutoMovieArchetypeIroningSet.IIronParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, ...fixed } = params;
+  const { kind: _kind, location, id, build, ...fixed } = params;
+  const form = { ...CLOTHES_IRON_BUILD, ...build };
+  const { mark, paint, plan } = form;
   const length = quantity<Dimension>("soleLength");
   const width = quantity<Dimension>("soleWidth");
   const sole = quantity<Dimension>("soleThickness");
@@ -69,45 +53,50 @@ export function createClothesIron(
   const heelWidth = quantity<Dimension>("heelWidth");
   const buttonPlace = quantity<Dimension>("buttonAhead");
   const heelHeight = sum<Dimension>(sum<Dimension>(body, rise), radius);
-  const heelCrown = scaled(0.25, heelHeight);
-  const heelDepth = scaled(0.05, length);
-  const gripFront = scaled(GRIP_FRONT, length);
-  const foot = scaled(0.17, length);
+  const heelCrown = scaled(form.heel.crown, heelHeight);
+  const heelDepth = scaled(form.heel.deep, length);
+  const gripFront = scaled(form.bar.front, length);
+  const foot = scaled(form.bar.foot, length);
   const dialPlace = scaled(-1, quantity<Dimension>("dialBehind"));
   const buttonTop = sum<Dimension>(
     sum<Dimension>(bar, radius),
-    scaled(2, travel),
+    scaled(form.button, travel),
+  );
+  // A hand closes round the bar between the heel plate and the button.
+  const palmBack = sum(heel, heelDepth);
+  const palmFront = difference(
+    buttonPlace,
+    scaled(0.5, quantity<Dimension>("buttonDiameter")),
   );
   const outline = [
-    ...PLAN.map(({ across, along }) => ({
+    ...plan.map(({ across, along }) => ({
       x: scaled(across, halfWidth),
       y: difference<Dimension>(halfLength, scaled(along, length)),
     })),
     { x: 0, y: scaled(-1, halfLength) },
-    ...[...PLAN].reverse().map(({ across, along }) => ({
+    ...[...plan].reverse().map(({ across, along }) => ({
       x: scaled(-across, halfWidth),
       y: difference<Dimension>(halfLength, scaled(along, length)),
     })),
   ];
   const ring = (
     y: Bind,
-    broad: number,
-    long: number,
+    { wide: broad, long }: AutoMovieArchetypeIroningSet.IIronLevel,
   ): readonly IAutoMovieModelDeclaration.IBind<
     IAutoMovieVector3,
     Dimension
   >[] => {
-    const back = scaled(-BODY_BACK, length);
+    const back = scaled(-form.back, length);
     const place = (along: number) =>
       sum<Dimension>(back, scaled(along * long, length));
     return [
-      ...PLAN.map(({ across, along }) => ({
+      ...plan.map(({ across, along }) => ({
         x: scaled(across * broad, halfWidth),
         y,
         z: place(along),
       })),
       { x: 0, y, z: place(1) },
-      ...[...PLAN].reverse().map(({ across, along }) => ({
+      ...[...plan].reverse().map(({ across, along }) => ({
         x: scaled(-across * broad, halfWidth),
         y,
         z: place(along),
@@ -169,24 +158,24 @@ export function createClothesIron(
           terms: {
             handleHeight: 1,
             handleDiameter: -0.5,
-            dialDiameter: -0.25,
+            dialDiameter: -form.dial,
             gripRoom: -1,
           },
           minimum: 0,
           reason: "Fingers need room between the handle and the dial.",
         },
         {
-          terms: { soleWidth: 0.5, dialDiameter: -1 },
+          terms: { soleWidth: form.top.wide, dialDiameter: -1 },
           minimum: 0,
           reason: "The dial sits on the body.",
         },
         {
-          terms: { soleLength: BODY_BACK, dialBehind: -1, dialDiameter: -0.5 },
+          terms: { soleLength: form.back, dialBehind: -1, dialDiameter: -0.5 },
           minimum: 0,
           reason: "The dial sits on the body.",
         },
         {
-          terms: { soleLength: GRIP_FRONT, buttonAhead: -1, buttonDiameter: -0.5 },
+          terms: { soleLength: form.bar.front, buttonAhead: -1, buttonDiameter: -0.5 },
           minimum: 0,
           reason: "The button stands on the level part of the bar.",
         },
@@ -209,7 +198,7 @@ export function createClothesIron(
       {
         id: "soleplate",
         shape: { type: "extrusion", outer: outline, depth: sole },
-        color: METAL,
+        color: paint.sole,
         surface: "steel",
       },
       {
@@ -217,12 +206,12 @@ export function createClothesIron(
         shape: {
           type: "loft",
           outer: [
-            ring(sole, 0.94, 0.93),
-            ring(sum<Dimension>(sole, scaled(0.45, body)), 0.88, 0.88),
-            ring(shoulder, 0.62, 0.73),
+            ring(sole, form.foot),
+            ring(sum<Dimension>(sole, scaled(form.waist.up, body)), form.waist),
+            ring(shoulder, form.top),
           ],
         },
-        color: SHELL,
+        color: paint.shell,
         surface: "plastic",
       },
       {
@@ -237,12 +226,11 @@ export function createClothesIron(
               radii: { x: scaled(0.5, heelWidth), y: heelCrown },
               from: 0,
               to: 180,
-              segments: 16,
             },
           ],
           depth: heelDepth,
         },
-        color: SHELL,
+        color: paint.shell,
         surface: "plastic",
       },
       {
@@ -255,11 +243,11 @@ export function createClothesIron(
             // The bar's round end lies in the heel plate and not beyond it.
             { x: 0, y: bar, z: sum(heel, radius) },
             { x: 0, y: bar, z: gripFront },
-            { x: 0, y: sum(shoulder, scaled(0.6, rise)), z: foot },
+            { x: 0, y: sum(shoulder, scaled(form.bar.bend, rise)), z: foot },
             { x: 0, y: shoulder, z: foot },
           ],
         },
-        color: GRIP,
+        color: paint.grip,
         surface: "plastic",
       },
       {
@@ -267,9 +255,9 @@ export function createClothesIron(
         shape: {
           type: "cylinder",
           radius: scaled(0.5, quantity<Dimension>("buttonDiameter")),
-          height: sum(radius, scaled(2, travel)),
+          height: sum(radius, scaled(form.button, travel)),
         },
-        color: "#e05a3a",
+        color: paint.button,
         surface: "plastic",
       },
       {
@@ -277,20 +265,20 @@ export function createClothesIron(
         shape: {
           type: "cylinder",
           radius: scaled(0.5, dialDiameter),
-          height: scaled(0.25, dialDiameter),
+          height: scaled(form.dial, dialDiameter),
         },
-        color: "#e8e8ea",
+        color: paint.dial,
         surface: "plastic",
       },
       {
         id: "dialMark",
         shape: {
           type: "box",
-          width: scaled(0.08, dialDiameter),
-          height: scaled(0.03, dialDiameter),
-          depth: scaled(0.4, dialDiameter),
+          width: scaled(mark.wide, dialDiameter),
+          height: scaled(mark.high, dialDiameter),
+          depth: scaled(mark.long, dialDiameter),
         },
-        color: "#c0392b",
+        color: paint.mark,
         surface: "plastic",
       },
     ],
@@ -338,7 +326,7 @@ export function createClothesIron(
         at: {
           part: null,
           offset: {
-            y: sum(shoulder, scaled(0.25, dialDiameter)),
+            y: sum(shoulder, scaled(form.dial, dialDiameter)),
             z: dialPlace,
           },
         },
@@ -349,7 +337,7 @@ export function createClothesIron(
         rides: null,
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "steamButtonPad",
         kind: "surface",
@@ -363,12 +351,12 @@ export function createClothesIron(
         symmetry: "none",
         at: {
           part: null,
-          offset: { y: bar, z: scaled(-0.21, length) },
+          offset: { y: bar, z: scaled(0.5, sum(palmBack, palmFront)) },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         grip: "power",
         aperture: diameter,
-        length: scaled(0.46, length),
+        length: difference(palmFront, palmBack),
       },
       {
         id: "soleplate",
@@ -392,7 +380,7 @@ export function createClothesIron(
         width: heelWidth,
         depth: bar,
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "plastic",

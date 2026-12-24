@@ -1,4 +1,4 @@
-﻿import type {
+import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelLimit,
@@ -6,9 +6,11 @@
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeAircraft } from "../../models/vehicles/air/AutoMovieArchetypeAircraft";
+import { FREE_AXLE } from "../authored-measures/FREE_AXLE";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
+import { touching } from "../contact-surfaces/touching";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { fuselageStation } from "../vehicle-structures/fuselageStation";
@@ -124,7 +126,7 @@ export function createAircraft(
           ...fuselageStation<AutoMovieArchetypeAircraft.Dimension>(propeller, chin, cowl, { operator: "*", left: form.cowlHalfWidthRatio, right: half }),
         ],
       },
-      color: BODY,
+      color: build.bodyColor,
     },
     {
       // From the cabin's back to the tail, its floor rising.
@@ -141,12 +143,12 @@ export function createAircraft(
           ),
         ],
       },
-      color: BODY,
+      color: build.bodyColor,
     },
     {
       id: "spinner",
       shape: { type: "sphere", radius: form.spinnerRadius },
-      color: SPINNER,
+      color: build.spinnerColor,
     },
   ];
   const boxes: Bind<IBoxRow>[] = [
@@ -162,7 +164,7 @@ export function createAircraft(
         size: [form.bladeChord, airscrew.diameter / 2, form.bladeThickness],
         on: { part: "spinner" },
         by: { y: root },
-        color: BLADE,
+        color: build.bladeColor,
       }),
     ),
   ];
@@ -193,7 +195,7 @@ export function createAircraft(
             z: strut,
           },
         },
-        color: TRIM,
+        color: build.strutColor,
       },
       {
         id: `${side}-gear-leg`,
@@ -203,7 +205,7 @@ export function createAircraft(
           offset: { x: { operator: "*", left: sign, right: half }, y: bottom },
         },
         to: { part: `${side}-wheel`, align: { y: "min" } },
-        color: TRIM,
+        color: build.strutColor,
       },
       {
         id: `${side}-wheel`,
@@ -222,7 +224,7 @@ export function createAircraft(
             y: form.mainTyreRadius,
           },
         },
-        color: TYRE,
+        color: build.tyreColor,
       },
     ]),
     {
@@ -238,7 +240,7 @@ export function createAircraft(
         },
       },
       to: { part: "nose-wheel" },
-      color: TRIM,
+      color: build.strutColor,
     },
     {
       id: "nose-wheel",
@@ -251,7 +253,7 @@ export function createAircraft(
         part: null,
         offset: { x: halfTyre, y: form.noseTyreRadius, z: wheelbase },
       },
-      color: TYRE,
+      color: build.tyreColor,
     },
   ];
   const hub: Bind<IAutoMovieModelConnection["parent"]> = {
@@ -261,7 +263,6 @@ export function createAircraft(
   const placed = declareBoxes<AutoMovieArchetypeAircraft.Dimension>(boxes);
   const cabin = declareAircraftCabin({
     build,
-    color: BODY,
     firewall,
     lead,
     trail,
@@ -273,7 +274,6 @@ export function createAircraft(
   });
   const surfaces = declareAircraftSurfaces({
     build,
-    color: BODY,
     roof,
     trail,
     tail,
@@ -396,6 +396,7 @@ export function createAircraft(
           },
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
+        rollingRadius: form.mainTyreRadius,
         carries: [`${side}-wheel`],
         rides: null,
       })),
@@ -422,11 +423,13 @@ export function createAircraft(
           offset: { y: form.noseTyreRadius, z: wheelbase },
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
+        rollingRadius: form.noseTyreRadius,
+        strength: FREE_AXLE,
         carries: ["nose-wheel"],
         rides: "noseSteer",
       },
     ],
-    sites: [...cabin.sites, ...surfaces.sites],
+    sites: touching([...cabin.sites, ...surfaces.sites]),
     physics: { mass, material: "aluminium" },
   };
 }
@@ -436,18 +439,3 @@ const SIDES = [
   ["left", 1],
   ["right", -1],
 ] as const;
-
-/** Colours: a white body, grey struts and legs, black tyres and blades, a red spinner. */
-const BODY: string = "#ecebe6";
-
-/** See `BODY`. */
-const TRIM: string = "#b9b9b4";
-
-/** See `BODY`. */
-const TYRE: string = "#1d1d1d";
-
-/** See `BODY`. */
-const BLADE: string = "#2b2b2b";
-
-/** See `BODY`. */
-const SPINNER: string = "#9b2328";

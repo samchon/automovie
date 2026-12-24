@@ -9,8 +9,10 @@ import { FIELD_GUN_SHARES } from "../../internal/firearm-geometry/FIELD_GUN_SHAR
 import { CANNON_BANDS } from "../../internal/stage-mechanisms/CANNON_BANDS";
 import { CANNON_MODELS } from "../../internal/stage-mechanisms/CANNON_MODELS";
 import { CANNON_PIECES_SIZES } from "../../internal/stage-mechanisms/CANNON_PIECES_SIZES";
+import { SWIVEL_GUN_BUILD } from "../../internal/stage-mechanisms/SWIVEL_GUN_BUILD";
 import { CANNON_UNITS } from "../../internal/stage-mechanisms/CANNON_UNITS";
 import { createCannonArchetype } from "../../internal/stage-mechanisms/createCannonArchetype";
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
 /** Constructs the cannon archetype from its recipe. */
 export namespace AutoMovieArchetypeCannon {
@@ -45,7 +47,7 @@ export namespace AutoMovieArchetypeCannon {
    *
    * @param params The kind and any dimension the author fixes.
    * @param seed Draws each dimension left free inside its band. Without a seed
-   *   a free dimension is refused.
+   *   a free dimension is reported.
    * @returns The admitted model or independent authored input findings.
 
    */
@@ -70,12 +72,12 @@ export namespace AutoMovieArchetypeCannon {
   export type Kind = "fieldGun" | "navalGun" | "mortar" | "swivelGun";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = [
-    "fieldGun",
-    "navalGun",
-    "mortar",
-    "swivelGun",
-  ];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    fieldGun: true,
+    navalGun: true,
+    mortar: true,
+    swivelGun: true,
+  });
 
   /**
    * The read model names each kind selects from in `MODELS`, `never` for a kind
@@ -259,7 +261,7 @@ export namespace AutoMovieArchetypeCannon {
     swivelGun: ISwivelGunBuild;
   }
 
-  /** The 6-pdr's parts without a published figure, all shares. */
+  /** The 6-pdr's parts without a published figure: shares, and its colors. */
   export interface IFieldGunBuild {
     /** The cascabel's knob radius over the base-ring's. */
     cascabel: number;
@@ -276,6 +278,15 @@ export namespace AutoMovieArchetypeCannon {
 
     /** The share of the trail handspike that stands behind the trail's end. */
     handspike: number;
+
+    /** Color of the tube, as `#rrggbb`. */
+    tubeColor: string;
+
+    /** Color of the trail, the stock and the wheels. */
+    woodColor: string;
+
+    /** Color of the axle and the elevating screw. */
+    ironColor: string;
   }
 
   /** A cast tube round its bore. */
@@ -288,6 +299,12 @@ export namespace AutoMovieArchetypeCannon {
 
     /** The vent ahead of the breech's end, a share of the tube's length. */
     vent: number;
+
+    /** Color of the tube and its trunnions, as `#rrggbb`. */
+    tubeColor: string;
+
+    /** Color of a carriage, a bed or a tiller. */
+    woodColor: string;
   }
 
   /** A naval gun's tube and carriage. */
@@ -296,10 +313,19 @@ export namespace AutoMovieArchetypeCannon {
     trunnion: number;
 
     /**
-     * The carriage's length, width and height of its cheeks, metres, and its
-     * trucks' spacing along it as a share of its length.
+     * The carriage's length, width over its cheeks and height, the thickness of
+     * each cheek and of the floor between them, metres, and its trucks' spacing
+     * along it as a share of its length. The tube lies between the cheeks on its
+     * trunnions.
      */
-    carriage: { length: number; width: number; height: number; trucks: number };
+    carriage: {
+      length: number;
+      width: number;
+      height: number;
+      cheek: number;
+      floor: number;
+      trucks: number;
+    };
 
     /** How far the quoin lets the muzzle rise and sink, degrees. */
     elevation: number;
@@ -322,6 +348,9 @@ export namespace AutoMovieArchetypeCannon {
      * tilt either way, degrees, and the tiller's length, metres.
      */
     swivel: { pin: number; arm: number; spread: number; tilt: number; tiller: number };
+
+    /** Color of the pin and the yoke. */
+    ironColor: string;
   }
 
   /** The stock builds: all of them are authored. */
@@ -329,7 +358,7 @@ export namespace AutoMovieArchetypeCannon {
     fieldGun: FIELD_GUN_SHARES,
     navalGun: CANNON_PIECES_SIZES,
     mortar: CANNON_PIECES_SIZES,
-    swivelGun: CANNON_PIECES_SIZES,
+    swivelGun: SWIVEL_GUN_BUILD,
   };
 
   /** The range of each dimension a model leaves open, by kind. */

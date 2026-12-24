@@ -1,5 +1,4 @@
 import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetypeArmour";
-import { ARMOUR_PLATE } from "./ARMOUR_PLATE";
 import type { IArmourShell } from "./IArmourShell";
 import { armourSleeve } from "./armourSleeve";
 
@@ -13,8 +12,9 @@ import { armourSleeve } from "./armourSleeve";
 export function declareGauntlet(
   fitted: boolean,
   right: boolean,
-  hand: AutoMovieArchetypeArmour.IHand,
+  { hand, plateColor }: AutoMovieArchetypeArmour.IBuild,
 ): IArmourShell {
+  const plate = { color: plateColor, surface: "steel" } as const;
   const height = { dimension: "height" } as const;
   const width = { dimension: "width" } as const;
   const depth = { dimension: "depth" } as const;
@@ -38,7 +38,7 @@ export function declareGauntlet(
     parts: [
       {
         id: "cuff",
-        ...ARMOUR_PLATE,
+        ...plate,
         shape: armourSleeve(
           cuff,
           halfWidth,
@@ -47,17 +47,26 @@ export function declareGauntlet(
           fitted,
         ),
       },
-      box("hand", width, back, palm, thickness),
-      box("fingers", width, short(fingers), palm, thickness),
+      { ...plate, ...box("hand", width, back, palm, thickness) },
+      { ...plate, ...box("fingers", width, short(fingers), palm, thickness) },
       {
         id: "fingertips",
-        ...ARMOUR_PLATE,
+        ...plate,
         shape: { type: "box", width, height: thickness, depth: palm },
       },
-      box("thumb", halfWidth, short(share(height, hand.thumb)), thumb, thickness),
+      {
+        ...plate,
+        ...box(
+          "thumb",
+          halfWidth,
+          short(share(height, hand.thumb)),
+          thumb,
+          thickness,
+        ),
+      },
       {
         id: "thumb-tip",
-        ...ARMOUR_PLATE,
+        ...plate,
         shape: {
           type: "box",
           width: halfWidth,
@@ -116,14 +125,14 @@ export function declareGauntlet(
   };
 }
 
-/** A hollow rectangular plate with both ends open along the finger. */
+/** The form of a hollow rectangular plate, both ends open along the finger. */
 function box(
   id: string,
   width: IArmourShell.Length,
   height: IArmourShell.Length,
   depth: IArmourShell.Length,
   wall: IArmourShell.Length,
-): IArmourShell.Part {
+): Pick<IArmourShell.Part, "id" | "shape"> {
   const x = { operator: "*", left: 0.5, right: width } as const;
   const z = { operator: "*", left: 0.5, right: depth } as const;
   const section = (inset: IArmourShell.Length) =>
@@ -136,7 +145,6 @@ function box(
     );
   return {
     id,
-    ...ARMOUR_PLATE,
     shape: { type: "loft", closed: true, outer: section(0), inner: section(wall) },
   };
 }

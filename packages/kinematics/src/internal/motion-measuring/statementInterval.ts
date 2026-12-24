@@ -16,9 +16,9 @@ export function statementInterval(
 ): IAutoMovieMotionInterval | null {
   if (from < 0) return null;
   const start: number = seconds[from]!;
-  if (!(start === start)) return null;
+  if (Number.isNaN(start)) return null;
   const stated: number = to < 0 ? last : seconds[to]!;
-  const called: readonly number[] = Array.from(cuts, (cut) => seconds[cut]!).filter((one) => one === one);
+  const called: readonly number[] = Array.from(cuts, (cut) => seconds[cut]!).filter((one) => !Number.isNaN(one));
   if (called.some((one) => one <= start)) return null;
-  return { start, end: Math.min(stated === stated ? stated : last, ...called) };
+  return { start, end: Math.min(Number.isNaN(stated) ? last : stated, ...called) };
 }

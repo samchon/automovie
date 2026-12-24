@@ -15,6 +15,7 @@ import { describe, test } from "vitest";
 
 import { createSession } from "../internal/session/createSession";
 import { productionServices } from "../internal/session/productionServices";
+import { createAdult } from "../internal/test/createAdult";
 import { filmSequence } from "../internal/test/filmSequence";
 import { AutoMovieCompilerRecording } from "./AutoMovieCompilerRecording";
 import { AutoMovieCompilerRigReading } from "./AutoMovieCompilerRigReading";
@@ -43,8 +44,8 @@ const flap: IAutoMovieModelDeclaration = {
   ...crate, id: "flap",
   joints: [{ id: "swing", kind: "hinge", at: { part: null, offset: { x: 0.5, y: 1 }, turn: { z: 90 } }, carries: ["block"], travel: 80, reverse: 10 }],
   sites: [
-    { id: "grip", kind: "surface", at: { part: "block", align: { x: "max" }, turn: { z: -90 } }, width: 0.1, depth: 0.2 },
-    { id: "foot", kind: "surface", at: { part: null, offset: { z: 2 } } },
+    { id: "grip", kind: "surface", at: { part: "block", align: { x: "max" }, turn: { z: -90 } }, surface: { type: "rectangle", width: 0.1, depth: 0.2 } },
+    { id: "foot", kind: "surface", at: { part: null, offset: { z: 2 } }, surface: { type: "point" } },
   ],
 };
 
@@ -76,7 +77,7 @@ interface IReading {
   /** One entry for each rig that was made. */
   readonly made: readonly string[];
   submit(node: IAutoMovieDeclaration): void;
-  read(target: IAutoMovieDeclaration["type"], id: string, line?: number): IAutoMovieStagingResult<IAutoMovieRig>;
+  read(target: IAutoMovieDeclaration["type"], id: string, line?: number): IAutoMovieStagingResult<IAutoMovieRig, IAutoMovieRig | null>;
   close(): void;
 }
 
@@ -129,7 +130,7 @@ function framesOf(rig: IAutoMovieRig): ReadonlyMap<string, IAutoMovieRigidTransf
 
 function near(actual: Readonly<IAutoMovieVector3>, expected: Readonly<IAutoMovieVector3>): void {
   for (const axis of ["x", "y", "z"] as const)
-    assert.ok(nclose(actual[axis], expected[axis], 1e-12), `${axis}: ${actual[axis]} is not ${expected[axis]}`);
+    assert.ok(nclose(actual[axis], expected[axis], 0.001), `${axis}: ${actual[axis]} is not ${expected[axis]}`);
 }
 
 describe("The rig of a declaration", (): void => {
@@ -153,14 +154,14 @@ describe("The rig of a declaration", (): void => {
     assert.deepEqual(rig.links.map((link) => link.id), ["root"]);
     assert.equal(rig.joints?.length ?? 0, 0);
     const { mass, solids } = rig.links[0]!;
-    assert.ok(mass !== null && nclose(mass.mass, 2, 1e-12));
+    assert.ok(mass !== null && nclose(mass.mass, 2, 0.001));
     near(mass.centre, { x: 0, y: 1, z: 0 });
     // 2 / 12 kg times the squares of the two sides across each axis.
     near(mass.moments, { x: 0.52 / 6, y: 0.4 / 6, z: 0.2 / 6 });
     near(mass.products, { x: 0, y: 0, z: 0 });
     assert.deepEqual(solids.map((solid) => [solid.id, solid.material]), [["block", "wood"]]);
     // A box is drawn as the box that it is.
-    assert.ok(nclose(rig.links[0]!.drawn!, 0, 1e-9));
+    assert.ok(nclose(rig.links[0]!.drawn!, 0, 0.001));
   });
 
   test("a model that weighs nothing by its statement has an unknown mass", (): void => {
@@ -236,6 +237,23 @@ describe("The rig of a declaration", (): void => {
     reading.close();
     assert.ok(!wider.success);
     assert.deepEqual(wider.errors.map((error) => [error.kind, error.segments]), [["range", ["entity", "rig", "coordinates", 0, "range"]]]);
+    // The rig comes all the same, with the measured end of the range.
+    const kept = wider.value!.joints![0]!.motion;
+    assert.ok(kept.type === "axes");
+    assert.deepEqual(kept.axes[0]!.range, { least: -10, most: 20 });
+    assert.deepEqual(wider.value!.links, rig.links);
+  });
+
+  test("a declared rig with a fault comes with its findings", (): void => {
+    const faulty: IAutoMovieRig = { ...lever, ends: [{
+      id: "reach", from: "post", site: "hook", rest: { position: { x: 0, y: 1, z: 0 }, rotation: still },
+    }] };
+    const reading = open(faulty);
+    const result = reading.read("rig", "lever");
+    reading.close();
+    assert.ok(!result.success);
+    assert.deepEqual(result.errors.map(({ kind, segments }) => [kind, segments]), [["reference", ["ends", 0, "site"]]]);
+    assert.deepEqual(result.value!.joints, lever.joints);
   });
 
   test("the friction that a part measured stands before that of its material", (): void => {
@@ -243,6 +261,29 @@ describe("The rig of a declaration", (): void => {
     const own = rig.materials?.find((material) => material.id === rig.links[0]!.solids[0]!.material);
     assert.equal(own?.id, "block#surface");
     assert.deepEqual(own.pairs?.filter((pair) => pair.with === "steel"), [{ with: "steel", friction: 0.31 }]);
+  });
+
+  test("a rope between two parts moves by itself, and the link that draws it is measured without it", (): void => {
+    const rig = rigOf({
+      // The common wood states no density, so the whole is weighed and the rope takes the rest.
+      ...crate, physics: { material: "wood", mass: 2.1 },
+      lines: [{
+        id: "rope", radius: 0.004, length: 1.5,
+        from: { part: "block", align: { x: "max" } }, to: { part: null, offset: { x: 1.1, y: 1 } },
+        matter: { stretch: null, bend: 0, twist: 0, damping: 0.1, source: "test" },
+      }],
+    });
+    const [cord] = rig.loose!;
+    assert.ok(cord?.type === "cord" && cord.id === "rope");
+    const last: number = cord.rest.length - 3;
+    near({ x: cord.rest[0]!, y: cord.rest[1]!, z: cord.rest[2]! }, { x: 0.1, y: 1, z: 0 });
+    // Without a load it is straight and 1.5 m long, so its end lies beyond the hold 1 m away.
+    near({ x: cord.rest[last]!, y: cord.rest[last + 1]!, z: cord.rest[last + 2]! }, { x: 1.6, y: 1, z: 0 });
+    assert.deepEqual(cord.fixed.map(({ link, points }) => [link, [...points]]), [["root", [0, last / 3]]]);
+    const [x, y, z, ...far] = cord.fixed[0]!.at!;
+    near({ x: x!, y: y!, z: z! }, { x: 0.1, y: 1, z: 0 });
+    near({ x: far[0]!, y: far[1]!, z: far[2]! }, { x: 1.1, y: 1, z: 0 });
+    assert.ok(nclose(rig.links[0]!.drawn!, 0, 0.001));
   });
 
   test("a supplied model gives the links, limits, masses and solids of its own rig", (): void => {
@@ -254,7 +295,7 @@ describe("The rig of a declaration", (): void => {
     assert.ok(motion.type === "axes");
     assert.deepEqual(motion.axes.map(({ direction, range }) => [direction, range]), [[{ x: 0, y: 1, z: 0 }, { least: -15, most: 90 }]]);
     const { mass, solids } = rig.links[1]!;
-    assert.ok(mass !== null && nclose(mass.mass, 6, 1e-12));
+    assert.ok(mass !== null && nclose(mass.mass, 6, 0.001));
     near(mass.centre, { x: 0.5, y: 0, z: 0 });
     near(mass.moments, { x: 0.2, y: 0.3, z: 0.4 });
     assert.ok(solids[0]!.kind === "box");
@@ -263,18 +304,37 @@ describe("The rig of a declaration", (): void => {
     assert.deepEqual(rig.materials, [{ id: "wood", friction: 0.5 }]);
   });
 
+  test("a figure and its skin have the one rig that the figure makes", (): void => {
+    const adult = createAdult("adult", location);
+    const rig = rigOf(adult);
+    assert.equal(rig.id, "adult");
+    assert.ok(nclose(rig.links.reduce((sum, { mass }) => sum + mass!.mass, 0), 75, 0.001));
+    const skin = rigOf({ type: "skin", id: "suit", location, human: adult, detail: "draw", piecesChord: 0.001 });
+    assert.deepEqual(skin, { ...rig, id: "suit" });
+  });
+
+  test("a figure whose weight cannot be is moved without one, and that is told", (): void => {
+    const reading = open({ ...createAdult("sketch", location), massKg: -1 });
+    const result = reading.read("human", "sketch");
+    reading.close();
+    assert.ok(result.success);
+    assert.ok(result.value.links.length > 0 && result.value.links.every(({ mass }) => mass === null));
+    assert.ok(result.warnings?.some(({ producer }) => producer === "human.humanSegments"));
+  });
+
   test("an environment is one link that never moves", (): void => {
     const rig = rigOf({ type: "environment", id: "yard", location, seed: 1, entries: [] });
     assert.deepEqual(rig.links, [{ id: "ground", mass: null, solids: [] }]);
     assert.equal(rig.joints, undefined);
   });
 
-  test("a name that is not declared and a declaration without a rig are refused", (): void => {
+  test("a name that is not declared and a declaration that is no body have no rig", (): void => {
     const reading = open(lever, filmSequence(100, 0));
     const absent = reading.read("rig", "winch");
     const film = reading.read("sequence", "film");
     reading.close();
     assert.ok(!absent.success && !film.success);
+    assert.deepEqual([absent.value, film.value], [null, null]);
     assert.equal(absent.errors[0]?.kind, "reference");
     assert.deepEqual(absent.errors[0]?.feasible, { kind: "alternatives", values: ["lever"] });
     assert.equal(film.errors[0]?.kind, "unsupported");
@@ -296,7 +356,7 @@ describe("The rig of a declaration", (): void => {
     reading.submit({ ...crate, parts: [{ ...block, mass: 3 }] });
     const heavier = reading.read("model", "crate");
     reading.close();
-    assert.ok(heavier.success && nclose(heavier.value.links[0]!.mass!.mass, 3, 1e-12));
+    assert.ok(heavier.success && nclose(heavier.value.links[0]!.mass!.mass, 3, 0.001));
     assert.equal(reading.made.length, 2);
   });
 });

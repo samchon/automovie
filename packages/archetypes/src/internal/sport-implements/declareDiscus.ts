@@ -8,11 +8,9 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 
 type Dimension = AutoMovieArchetypeDiscus.Dimension;
-
-/** Flat sides of the discus's circle. */
-const SIDES: number = 48;
 
 /**
  * A disc lying flat on the floor, level across its middle and tapering straight
@@ -45,7 +43,6 @@ export function declareDiscus(
         color: "#8a8d91",
         shape: {
           type: "tube",
-          segments: SIDES,
           stations: [
             { y: 0, outer: flat },
             { y: difference(middle, bar), outer: seat },
@@ -60,7 +57,7 @@ export function declareDiscus(
         color: "#c3c7cc",
         surface: "steel",
         density: quantity<Dimension>("rimDensity"),
-        shape: { type: "torus", radius: seat, tube: bar, segments: SIDES },
+        shape: { type: "torus", radius: seat, tube: bar },
       },
     ],
     connections: [
@@ -70,7 +67,7 @@ export function declareDiscus(
         child: { part: "rim" },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -85,7 +82,7 @@ export function declareDiscus(
         at: { part: null, offset: { y: sum(middle, bar), z: seat } },
         length: quantity<Dimension>("hook"),
       },
-    ],
+    ]),
     physics: { mass, material: "composite", acoustic: "metal" },
   };
 }

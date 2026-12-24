@@ -4,6 +4,7 @@ import type { AutoMovieArchetypePogoStick } from "../../models/sport/equipment/A
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { openLaws } from "../authored-measures/openLaws";
 import { statedLimits } from "../authored-measures/statedLimits";
+import { touching } from "../contact-surfaces/touching";
 import { boxPart } from "../device-parts/boxPart";
 import { difference } from "../authored-measures/difference";
 import { placeAt } from "../device-parts/placeAt";
@@ -176,7 +177,7 @@ export function createPogoStickArchetype(
         rides: null,
       },
     ],
-    sites: [
+    sites: touching([
       ...(
         [
           ["leftGrip", 1],
@@ -213,7 +214,7 @@ export function createPogoStickArchetype(
             depth: pedalDepth,
           }) as const,
       ),
-    ],
+    ]),
     entity: {
       effectors: [
         {

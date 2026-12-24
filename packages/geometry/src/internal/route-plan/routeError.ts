@@ -34,6 +34,9 @@ export function routeError(
     : limit === "step"
     ? [`Contacts at heights at most ${bound} m apart`, `The ground lies ${measured} m higher or lower.`,
       "Lay a ramp or lower steps, or send a body that takes a higher step."]
+    : limit === "direction"
+    ? [`A way at most ${bound} degrees off the one way over the ground`, `The body goes ${measured} degrees off it.`,
+      "Open the ground to both ways, or give the body another way to its goal."]
     : [`Ground within ${bound} m under every contact`,
       measured === null ? "No ground follows here." : `The ground is missing over ${measured} m.`,
       "Lay ground there, or send a body that crosses a wider gap."];

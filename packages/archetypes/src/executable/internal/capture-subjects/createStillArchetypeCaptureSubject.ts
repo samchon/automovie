@@ -6,9 +6,9 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import type { IArchetypeCaptureMember } from "./IArchetypeCaptureMember";
 import type { IArchetypeCaptureSubject } from "./IArchetypeCaptureSubject";
+import { takeDrawn } from "./takeDrawn";
 
 type Member = IAutoMovieModelDeclaration | {
   declaration: IAutoMovieModelDeclaration;
@@ -23,19 +23,21 @@ export function createStillArchetypeCaptureSubject(
   members: Readonly<Record<string, Member>>,
   placements: Readonly<Partial<Record<string, IAutoMovieTransform>>> = {},
 ): IArchetypeCaptureSubject {
+  const faults: string[] = [];
   return {
+    faults,
     members: Object.entries(members).map(([name, input]): IArchetypeCaptureMember => {
       const declaration = "declaration" in input ? input.declaration : input;
-      const publication = requireArchetypeFixture(compiler.compile(declaration));
-      const scene = requireArchetypeFixture(compiler.product(publication, { type: "scene" }));
+      const publication = takeDrawn(name, compiler.compile(declaration), faults);
+      const scene = takeDrawn(name, compiler.product(publication, { type: "scene" }), faults);
       const affordances = publication.model.affordances;
       const member = { name, scene, publication, placement: placements[name] };
       if (!("state" in input)) return { ...member, affordances };
       const state = typeof input.state === "function" ? input.state(affordances) : input.state;
-      const reader = requireArchetypeFixture(compiler.prepare(publication, {
+      const reader = takeDrawn(name, compiler.prepare(publication, {
         tables: ["pose"], sites: affordances.map(({ id }) => id),
-      }));
-      const pose = requireArchetypeFixture(reader.read({ type: "pose", state }));
+      }), faults);
+      const pose = takeDrawn(name, reader.read({ type: "pose", state }), faults);
       return { ...member, pose, affordances: pose.affordances };
     }),
   };

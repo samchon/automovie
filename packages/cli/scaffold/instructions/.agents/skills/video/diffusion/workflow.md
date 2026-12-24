@@ -2,29 +2,9 @@
 
 Take performance from the motion hint and appearance from references and prompts.
 
-## Model and inputs
-
-Choose the [endpoint](models.md#choose-an-endpoint) before programming controls it must accept. Identify any required cue it has yet to demonstrate.
-
-## Prerequisites
-
-Clear [passage review](../../motion/playback.md#passage-review) for every submitted hint interval. Production requests and take adoption require the screenplay revision accepted under its [route](../../story/workflow/routes.md#completion).
-
-## Steps
-
-### Prepare the shared inputs
-
-Write the [shared description](prompts.md#shared-description). Prepare the [canon references](../../image/canon-references.md) the endpoint accepts.
-
-### Prepare a request
-
-1. Plan the [interval, cue coverage and inputs](requests.md).
-2. Prepare the [hint](hints.md), including required shot frames and controls.
-3. Choose how to supply the commissioned [sound](../../audio/generated-sound.md).
-4. Write the [prompt](prompts.md) and complete the request record.
-
-### Generate and finish
-
-Try each required cue the endpoint has yet to demonstrate on a [first path](generation.md#first-path) before preparing the remaining requests. Use the result to set the detail subsequent hints need.
-
-[Submit](generation.md#submission) requests and [inspect](generation.md#inspection-and-choice) takes before [finishing](finishing.md).
+1. Choose the [endpoint](models.md) before programming controls it must accept, and name each required cue it has yet to demonstrate.
+2. Clear [passage review](../../motion/playback.md#passage-review) for every submitted hint interval, and accept the screenplay revision under its [route](../../story/routes.md#completion).
+3. Write the [shared description](prompts.md#shared-description) and prepare the [canon references](../../image/canon-references.md) the endpoint accepts.
+4. Plan each [request](requests.md) with its interval, inputs, cue coverage and [sound](../../audio/film-sound.md#sound-from-the-video-model), and write its [prompt](prompts.md).
+5. Try an undemonstrated cue on a [first path](generation.md#first-path), and let the result set the detail later hints need.
+6. [Submit, inspect and place](generation.md) the takes, then [finish](finishing.md) them.

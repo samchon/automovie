@@ -32,7 +32,7 @@ export function layAdditions(props: layAdditions.IProps): layAdditions.ILaid {
   });
   const { rig } = staging.bodies[0]!;
   const count: number = staging.statements.length;
-  const answer: layAdditions.ILaid["answer"] = AutoMovieKinematicsMotionAddition.add({
+  const asked: Omit<AutoMovieKinematicsMotionAddition.IProps, "follows"> = {
     schedule,
     staging: { ...staging, statements: [...staging.statements, ...props.additions.map(resolve)] },
     pieces: [{
@@ -41,13 +41,16 @@ export function layAdditions(props: layAdditions.IProps): layAdditions.ILaid {
       still: Float64Array.from(rig.coordinates, ({ rest }) => rest),
     }],
     additions: Int32Array.from(props.additions, (_, index) => count + index),
-    follows: (props.follows ?? []).map(({ addition, values }) => ({ addition: count + addition, values })),
     tolerance: props.tolerance ?? { distance: 1e-4, angle: 1e-3, time: 1e-3 },
+  };
+  const answer: layAdditions.ILaid["answer"] = AutoMovieKinematicsMotionAddition.add({
+    ...asked, follows: (props.follows ?? []).map(({ addition, values }) => ({ addition: count + addition, values })),
   });
   return {
     answer,
+    tolerate: () => AutoMovieKinematicsMotionAddition.tolerate(asked).map(({ addition, factor }) => ({ addition: addition - count, factor })),
     curveOf: (coordinate) => {
-      const curve: IAutoMovieStagedCurve | null | undefined = answer.success ? answer.value.pieces[0]?.coordinates[coordinate] : null;
+      const curve: IAutoMovieStagedCurve | null | undefined = answer.value.pieces[0]?.coordinates[coordinate];
       if (!curve) throw new Error(`Coordinate ${coordinate} has no curve.`);
       return curve;
     },
@@ -120,7 +123,10 @@ export namespace layAdditions {
 
   /** The answer, and its curves by coordinate. */
   export interface ILaid {
-    readonly answer: IAutoMovieStagingResult<AutoMovieKinematicsMotionAddition.IAdded>;
+    readonly answer: IAutoMovieStagingResult<AutoMovieKinematicsMotionAddition.IAdded, AutoMovieKinematicsMotionAddition.IAdded>;
     readonly curveOf: (coordinate: number) => IAutoMovieStagedCurve;
+
+    /** How far the factor of each addition that follows a measure may be wrong, by its number in the list. */
+    readonly tolerate: () => readonly AutoMovieKinematicsMotionAddition.IFactorTolerance[];
   }
 }

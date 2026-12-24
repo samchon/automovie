@@ -1,3 +1,4 @@
+export * from "./AutoMoviePhysicsBodyParting";
 export * from "./AutoMoviePhysicsClearancePreparing";
 export * from "./AutoMoviePhysicsClearanceProof";
 export * from "./AutoMoviePhysicsClearanceReading";
@@ -6,5 +7,8 @@ export * from "./AutoMoviePhysicsFlightTiming";
 export * from "./AutoMoviePhysicsImpact";
 export * from "./AutoMoviePhysicsInfluenceMeasuring";
 export * from "./AutoMoviePhysicsInfluencePreparing";
+export * from "./AutoMoviePhysicsLooseGrouping";
+export * from "./AutoMoviePhysicsLooseHanding";
 export * from "./AutoMoviePhysicsLooseSimulation";
+export * from "./AutoMoviePhysicsMassAssuming";
 export * from "./AutoMoviePhysicsWaySearch";

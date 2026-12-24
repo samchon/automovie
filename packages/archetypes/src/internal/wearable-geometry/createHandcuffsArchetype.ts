@@ -19,6 +19,7 @@ import { statedLimits } from "../authored-measures/statedLimits";
 import { statedOrPublished } from "../authored-measures/statedOrPublished";
 import { sum } from "../authored-measures/sum";
 import { withReference } from "../authored-measures/withReference";
+import { touching } from "../contact-surfaces/touching";
 import { HANDCUFFS_BANDS } from "./HANDCUFFS_BANDS";
 import { HANDCUFFS_MODELS } from "./HANDCUFFS_MODELS";
 import { HANDCUFFS_REFERENCE } from "./HANDCUFFS_REFERENCE";
@@ -297,7 +298,7 @@ export function createHandcuffsArchetype(
         carries: [single],
       }),
     ),
-    sites: [
+    sites: touching([
       ...CUFFS.flatMap(
         ({ box, wear, keyhole, sign, far }): Node<IAutoMovieModelSite<Affordance>>[] => [
           {
@@ -336,7 +337,7 @@ export function createHandcuffsArchetype(
         aperture: scaled<Dimension>(2, link),
         length: chain,
       },
-    ],
+    ]),
     relations: CUFFS.map(
       ({ box, double, under, single }): Node<IAutoMovieModelRelation<Affordance>> => ({
         type: "apart",

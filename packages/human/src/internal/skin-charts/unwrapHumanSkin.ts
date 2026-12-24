@@ -20,9 +20,9 @@ import { validateHumanSkinChartPartition } from "./validateHumanSkinChartPartiti
  * @param corners Triangle vertex indices, three per triangle.
  * @param physical Dense physical identity per vertex.
  * @param groups Group per triangle, one for the finer texel.
- * @param size Image edge, pixels.
+ * @param size Image edge, pixels. It doubles until the group-one charts fit.
  * @param texel Rest-surface edge of a group-one texel, metres.
- * @throws {RangeError} When the image cannot hold the group-one charts.
+ * @throws {RangeError} When no image of 65,536 pixels holds the group-one charts.
  */
 export function unwrapHumanSkin(
   positions: ArrayLike<number>,
@@ -82,6 +82,7 @@ export function unwrapHumanSkin(
   const widths: Float64Array = new Float64Array(count);
   const heights: Float64Array = new Float64Array(count);
   const places: Float64Array = new Float64Array(2 * count);
+  let edge: number = size;
 
   /** Whether the layout fits with the coarse charts at `coarse` pixels per metre. */
   function fits(coarse: number): boolean {
@@ -97,20 +98,25 @@ export function unwrapHumanSkin(
       heights,
       places,
     );
-    return width <= size && height <= size;
+    return width <= edge && height <= edge;
   }
 
-  // The coarse charts never outresolve the fine ones.
-  let upper: number = 1 / texel;
-  if (!fits(upper)) {
+  /** Whether the charts fit at all, laid out with the finest coarse ones that do. */
+  function lay(): boolean {
+    // The coarse charts never outresolve the fine ones.
+    let upper: number = 1 / texel;
+    if (fits(upper)) return true;
     let lower: number = 0;
     for (let step: number = 0; step < DENSITY_STEPS; ++step) {
       const middle: number = (lower + upper) / 2;
       if (fits(middle)) lower = middle;
       else upper = middle;
     }
-    if (lower === 0 || !fits(lower))
-      throw new RangeError(`A ${size} pixel image is too small for the skin's charts.`);
+    return lower > 0 && fits(lower);
+  }
+  while (!lay()) {
+    edge *= 2;
+    if (!(edge <= LARGEST)) throw new RangeError(`No image holds the skin's charts at a texel of ${texel} m.`);
   }
 
   const origins: Float64Array = new Float64Array(2 * count);
@@ -156,14 +162,14 @@ export function unwrapHumanSkin(
         const py: number = positions[v3 + 1]!;
         const pz: number = positions[v3 + 2]!;
         uvs[2 * split] =
-          (o0 + (px * frames[f]! + py * frames[f + 1]! + pz * frames[f + 2]!) * d) / size;
+          (o0 + (px * frames[f]! + py * frames[f + 1]! + pz * frames[f + 2]!) * d) / edge;
         uvs[2 * split + 1] =
-          (o1 + (px * frames[f + 3]! + py * frames[f + 4]! + pz * frames[f + 5]!) * d) / size;
+          (o1 + (px * frames[f + 3]! + py * frames[f + 4]! + pz * frames[f + 5]!) * d) / edge;
       }
     }
   }
   return {
-    size,
+    size: edge,
     charts,
     sources: Int32Array.from(sources),
     indices,
@@ -178,6 +184,9 @@ export function unwrapHumanSkin(
  * edge, and the first smaller mip level reads one more.
  */
 const GUTTER: number = 2;
+
+/** Edge past which no image is tried, pixels. */
+const LARGEST: number = 65536;
 
 /** Halvings of the coarse density, which settle it to one part in a million. */
 const DENSITY_STEPS: number = 20;

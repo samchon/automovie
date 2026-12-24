@@ -8,7 +8,7 @@ import { environmentFrame } from "./environmentFrame";
 
 /** A ground patch as a fixed collider, naming its material by identifier. */
 export function groundShape(
-  { support, rule }: IEnvironmentState.IPatch, digest: (value: unknown) => string,
+  { support, rule, onward }: IEnvironmentState.IPatch, digest: (value: unknown) => string,
 ): IAutoMovieEnvironmentCollisionShape {
   const { surfaceId, spaceId, entryId, material } = support;
   const bounds: IAutoMovieWorldBounds = {
@@ -36,7 +36,8 @@ export function groundShape(
   const holes = support.holes.map((ring) => ring.map(plan));
   return { id: JSON.stringify([entryId, spaceId, surfaceId, "ground"]), entryId, partId: null,
     frame: environmentFrame(), bounds, material: material === null ? null : materialId(material), anchored: true,
-    geometry: { kind: "ground", spaceId, surfaceId, boundary, holes, rule, key: digest({ rule, boundary, holes }) } };
+    geometry: { kind: "ground", spaceId, surfaceId, boundary, holes, rule, ...(onward ? { onward } : {}),
+      key: digest({ rule, boundary, holes, ...(onward ? { onward } : {}) }) } };
 
   function include(y: number): void {
     bounds.min.y = Math.min(bounds.min.y, y);

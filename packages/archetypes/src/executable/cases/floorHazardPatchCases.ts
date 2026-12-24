@@ -107,19 +107,19 @@ export const floorHazardPatchCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "floorHazardPatch-no-thickness": {
     create: () => water("puddle", { thickness: 0 }),
-    refused: true,
+    faults: true,
   },
   "floorHazardPatch-sign-too-narrow-for-its-bar": {
     create: () => sign({ width: 0.1 }),
-    refused: true,
+    faults: true,
   },
   "floorHazardPatch-sign-lower-than-its-bar": {
     create: () => sign({ height: 0.08 }),
-    refused: true,
+    faults: true,
   },
   "floorHazardPatch-sign-with-its-feet-together": {
     create: () => sign({ spread: 0.005 }),
-    refused: true,
+    faults: true,
   },
   "floorHazardPatch-tall-sign-with-a-long-bar": {
     create: () => sign({ width: 0.4, height: 0.95, spread: 0.5, panel: 0.008, mass: 2.1, build: { bar: 0.2, rod: 0.012, rise: 0.06, cap: 0.04 } }),

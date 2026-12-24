@@ -1,22 +1,24 @@
 ---
 name: solving
-description: Solves poses, fits paths, prepares playback and retargets clips inside the motion compiler's services.
+description: Solves poses, fits paths and retargets clips inside the motion compiler's services.
 ---
 
 # Motion solving
 
-| Task | Read |
-| --- | --- |
-| Solve a pose, reach, contact or meeting at an event, or report a failure | [Solve decisive poses](poses.md) |
-| Fit a curve between poses or certify clearance and contact over an interval | [Fit and verify a path](paths.md) |
-| Choose when a target, a joint limit or balance is met | [Pose tolerances](tolerances.md) |
+To decide when a target, a joint limit or balance is met, read [Pose tolerances](tolerances.md).
 
-## Prepare playback
+## Poses
 
-Resolve fixed holds once in their support frame. For a live goal moving relative to the root, evaluate only the required chain analytically at the requested time.
+- Solve each event first, supports before reaches, then work backward from it to the displayed entry. Replace an infeasible key by the nearest feasible one before building a path.
+- Derive a contact from the posed surfaces, never from a bounding sphere.
+- Carry the relative transform of a rigid grasp from contact until release. A pause on a moving platform keeps the pose in the platform's frame.
+- Read a known partner at the event, and solve one meeting frame and time when both paths are free. Apply only declared or sourced correction shares, none to a fixed role.
+- Take a simulated response from the physics [simulation](../../../../physics/.agents/skills/dynamics/SKILL.md#simulation) with all coupled participants.
+- Measure what a pose misses on the played path.
 
-Request a simulated response from the physics [simulation service](../../../../physics/.agents/skills/dynamics/simulation.md) with all coupled participants. Specify how playback interpolates recorded states. Check rotating attachments along that interpolation between recorded states.
+## Paths
 
-## Retarget a clip
-
-Refit a clip to the target proportions and joint limits. To infer a planted interval, check both height and speed relative to the support over the entire interval. A sliding contact can stay at the height of its support.
+- Add a waypoint only when a span cannot clear an obstacle. Separate incoming and outgoing rates at impact.
+- Check clearance and contact over each [interval](../../../../../.agents/skills/optimization/accuracy.md#check-an-interval), including premature contact on the approach and attachments between the recorded states of a simulation.
+- Split where a collider appears, disappears or changes shape, because an incoming sweep certifies only the shapes it followed. Check a new surface at its first instant, also against a pose at rest.
+- To infer a planted interval of a retargeted clip, check both height and speed relative to the support, because a sliding contact can stay at the height of its support.

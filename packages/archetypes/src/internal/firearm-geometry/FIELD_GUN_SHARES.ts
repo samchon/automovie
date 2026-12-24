@@ -1,8 +1,8 @@
 import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArchetypeCannon";
 
 /**
- * Authored shares for the parts of the 6-pdr field gun without a published
- * figure.
+ * Authored shares and colors for the parts of the 6-pdr field gun without a
+ * published figure.
  *
  * - `cascabel`: the cascabel's knob radius as a share of the base-ring's.
  * - `stockDepth`: the stock's depth as a share of its width, the
@@ -22,4 +22,7 @@ export const FIELD_GUN_SHARES: Readonly<AutoMovieArchetypeCannon.IFieldGunBuild>
   nave: 3,
   naveLength: 3,
   handspike: 0.5,
+  tubeColor: "#8c6a3a",
+  woodColor: "#6b5a3e",
+  ironColor: "#3f4246",
 };

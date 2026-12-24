@@ -30,7 +30,7 @@ export function bindTow(
     movementFinding(occurrence, "model", error.value, error.reason, "parameter", error)) };
   const base = bindMovement(request, occurrence, { type: "entity", model, travels, start, end });
   if (!base.success) return base;
-  if (floor === undefined || !base.value.entity || sheet.value.type !== "towed")
+  if (floor === undefined || !base.value.entity || sheet.value?.type !== "towed")
     return { success: false, value: null, errors: [
       movementFinding(occurrence, "model", id, "A tow needs a plane and a rig with towed running gear."),
     ] };

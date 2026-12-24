@@ -5,6 +5,7 @@ import {
 import type {
   AutoMovieSkinJoint,
   IAutoMovieBone,
+  IAutoMovieConstructionDiagnostic,
   IAutoMovieExpressionJoint,
   IAutoMovieHelperBone,
   IAutoMovieHumanPreparedSkin,
@@ -96,6 +97,7 @@ export function prepareHumanFaceSkin(
   // HM08's face bound to the skin, and its head and jaw weights carried onto
   // the face, as MPFB2 carries a proxy's weights from its base mesh.
   const tRim: number = emitSubStage === undefined ? 0 : performance.now();
+  const notes: IAutoMovieConstructionDiagnostic[] = [];
   const crease: Map<number, number> = new Map();
   const rimSides: Int8Array = readHumanMouthRimSides(
     mesh.indices,
@@ -103,6 +105,7 @@ export function prepareHumanFaceSkin(
     mesh.owners,
     crease,
     mesh.positions,
+    notes,
   );
   const lipContact: (z: number) => number = prepareHumanLipContact(
     mesh.positions,
@@ -155,7 +158,7 @@ export function prepareHumanFaceSkin(
       ? null
       : deriveHumanLidRig({
           positions: mesh.positions,
-          ...deriveHumanLidMargins(mesh, lidMargins),
+          ...deriveHumanLidMargins(mesh, lidMargins, notes),
           ...carryHumanFaceUnitLids(region, vertexCount, micro),
           eyes: (["leftEye", "rightEye"] as const).flatMap(
             (
@@ -177,7 +180,7 @@ export function prepareHumanFaceSkin(
               }];
             },
           ),
-        });
+        }, notes);
   if (emitSubStage !== undefined) {
     emitSubStage({
       stage: "faceBinding",
@@ -675,9 +678,17 @@ export function prepareHumanFaceSkin(
       counts: { correctives: mixed.length },
     });
   }
+  for (const { eye, surface } of lids?.sides ?? []) {
+    if (!surface?.pierced.size) continue;
+    notes.push({
+      node: eye,
+      contract: "the edges of the lids stay outside the globe",
+      detail: `${surface.pierced.size} vertices along the edges of the lids of the ${eye === "leftEye" ? "left" : "right"} eye enter the globe while the eye turns or closes. The lids are drawn there all the same.`,
+    });
+  }
   return {
     palette, boneIndices, weights, skeleton, physicalVertices,
-    targets, expressionJoints, visemeJoints, visemeJaws,
+    targets, expressionJoints, visemeJoints, visemeJaws, notes,
   };
 }
 

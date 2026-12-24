@@ -222,7 +222,7 @@ export default function SceneMovie(props: {
                       {roles[p.subject]}
                       <span className="am-muted">
                         {" "}
-                        {p.body}, {p.proficiency}
+                        {typeof p.body === "string" ? p.body : p.body.id}, {p.proficiency}
                       </span>
                     </li>
                   ),

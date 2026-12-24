@@ -1,3 +1,5 @@
+export * from "./AutoMovieMotionAquatic";
+export * from "./AutoMovieMotionCourt";
 export * from "./AutoMovieMotionHumanAquatic";
 export * from "./AutoMovieMotionHumanCourt";
 export * from "./AutoMovieMotionHumanDarts";
@@ -7,3 +9,5 @@ export * from "./AutoMovieMotionHumanSport";
 export * from "./AutoMovieMotionHumanSwimming";
 export * from "./AutoMovieMotionHumanThrowing";
 export * from "./AutoMovieMotionHumanTumblingCourse";
+export * from "./AutoMovieMotionSport";
+export * from "./AutoMovieMotionThrowing";

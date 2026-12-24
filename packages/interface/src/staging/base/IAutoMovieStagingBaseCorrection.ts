@@ -9,7 +9,10 @@ export interface IAutoMovieStagingBaseCorrection {
    */
   readonly by?: readonly IAutoMovieCoordinateReference[];
 
-  /** Whether the root may leave the base. Absent, it may. */
+  /**
+   * Whether the root may leave the base. Absent, a root that the base states stays
+   * and one that it leaves open is free.
+   */
   readonly root?: boolean;
 
   /**

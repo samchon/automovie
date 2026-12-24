@@ -7,6 +7,7 @@ import { describe, test } from "vitest";
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeWindowCovering } from "./AutoMovieArchetypeWindowCovering";
+import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 const FILE =
   "src/models/architecture/interior/AutoMovieArchetypeWindowCovering.test.ts";
@@ -105,7 +106,7 @@ describe("AutoMovieArchetypeWindowCovering", (): void => {
     assert.ok(built.success, JSON.stringify(built));
   });
 
-  test("refuses a blind without slats, naming their count", (): void => {
+  test("reports a blind without slats, naming their count", (): void => {
     const built = compiler.model.compile(
       AutoMovieArchetypeWindowCovering.create({
         location: { file: FILE, line: 36, column: 7 },
@@ -114,9 +115,9 @@ describe("AutoMovieArchetypeWindowCovering", (): void => {
         slatCount: 0,
       }),
     );
-    assert.ok(!built.success);
+    const faults = requireDrawnFaults(built);
     assert.ok(
-      built.errors.some(({ segments }) => segments.includes("slatCount")),
+      faults.some(({ segments }) => segments.includes("slatCount")),
     );
   });
 });

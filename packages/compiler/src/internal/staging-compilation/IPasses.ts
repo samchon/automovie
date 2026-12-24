@@ -1,8 +1,9 @@
-import type { IAutoMovieStagingResult } from "@automovie/interface";
+import type { AutoMovieStagingFindingKind, IAutoMovieCompilerRegistry, IAutoMovieStagingResult } from "@automovie/interface";
 import type {
   AutoMovieKinematicsApproachLaying,
   AutoMovieKinematicsBaseChecking,
   AutoMovieKinematicsBaseLaying,
+  AutoMovieKinematicsClearanceMeasuring,
   AutoMovieKinematicsContactPlacing,
   AutoMovieKinematicsContactReading,
   AutoMovieKinematicsEasedStep,
@@ -20,6 +21,7 @@ import type {
   AutoMovieKinematicsPhaseCut,
   AutoMovieKinematicsPoseJoining,
   AutoMovieKinematicsPoseSolve,
+  AutoMovieKinematicsReach,
   AutoMovieKinematicsRigAdmission,
   AutoMovieKinematicsSolveOrder,
   AutoMovieKinematicsStagingReading,
@@ -28,6 +30,7 @@ import type {
   AutoMovieKinematicsStretchOrder,
   AutoMovieKinematicsTreeSweep,
 } from "@automovie/kinematics";
+import type { AutoMoviePhysicsFlight, AutoMoviePhysicsLooseSimulation, AutoMoviePhysicsWaySearch } from "@automovie/physics";
 
 /**
  * The services that one compilation calls, bound to its request.
@@ -48,7 +51,11 @@ export interface IPasses {
   readonly solvePose: IPasses.IRecorded<typeof AutoMovieKinematicsPoseSolve.solve>;
   readonly layApproach: IPasses.IRecorded<typeof AutoMovieKinematicsApproachLaying.lay>;
   readonly moveMass: IPasses.IRecorded<typeof AutoMovieKinematicsMassMovement.move>;
+  readonly fly: IPasses.IRecorded<typeof AutoMoviePhysicsFlight.fly>;
+  readonly simulateLoose: IPasses.IRecorded<typeof AutoMoviePhysicsLooseSimulation.simulate>;
   readonly proveMass: IPasses.IRecorded<typeof AutoMovieKinematicsMassProof.prove>;
+  readonly prepareClearance: IPasses.IRecorded<typeof AutoMovieKinematicsClearanceMeasuring.prepare>;
+  readonly measureClearances: IPasses.IRecorded<typeof AutoMovieKinematicsClearanceMeasuring.measure>;
   readonly checkBase: IPasses.IRecorded<typeof AutoMovieKinematicsBaseChecking.check>;
   readonly writeMotion: IPasses.IRecorded<typeof AutoMovieKinematicsMotionWriting.write>;
   readonly reportStaging: IPasses.IRecorded<typeof AutoMovieKinematicsStagingReporting.report>;
@@ -58,15 +65,30 @@ export interface IPasses {
   readonly orderSolve: typeof AutoMovieKinematicsSolveOrder.order;
   readonly readContacts: typeof AutoMovieKinematicsContactReading.read;
   readonly measureSupport: typeof AutoMovieKinematicsMassSupport.measure;
+  readonly boundReach: typeof AutoMovieKinematicsReach.bound;
   readonly shapeStep: typeof AutoMovieKinematicsEasedStep.shape;
   readonly joinPoses: typeof AutoMovieKinematicsPoseJoining.join;
+  readonly readClearances: typeof AutoMovieKinematicsClearanceMeasuring.read;
+  readonly findWay: typeof AutoMoviePhysicsWaySearch.find;
   readonly foldMotion: typeof AutoMovieKinematicsMotionFolding.fold;
   readonly sweepTree: typeof AutoMovieKinematicsTreeSweep.sweep;
   readonly placeFrames: typeof AutoMovieKinematicsFrameReading.place;
+
+  /**
+   * Names something that is played otherwise than it was declared, at its place in the
+   * staging. The work goes on after it.
+   *
+   * With the second of which it speaks it goes when a later leg of the staging moves that body
+   * otherwise from before that second on. Without one the begin of its statement counts.
+   */
+  readonly tell: (finding: IPasses.IFinding, second?: number) => void;
 }
 export namespace IPasses {
+  /** What is not as it was declared, at a place of the staging. */
+  export type IFinding = IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>;
+
   /** A service whose answers are kept, each under the name of what it belongs to. */
-  export type IRecorded<Service> = Service extends (props: infer Props) => IAutoMovieStagingResult<infer Value>
-    ? (unit: string, props: Props) => IAutoMovieStagingResult<Value>
+  export type IRecorded<Service> = Service extends (props: infer Props) => IAutoMovieStagingResult<infer Value, infer Fallback>
+    ? (unit: string, props: Props) => IAutoMovieStagingResult<Value, Fallback>
     : never;
 }

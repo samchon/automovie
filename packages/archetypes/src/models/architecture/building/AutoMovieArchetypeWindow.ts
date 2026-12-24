@@ -4,6 +4,7 @@ import { WINDOW_BANDS } from "../../../internal/building-openings/WINDOW_BANDS";
 import { WINDOW_BUILD } from "../../../internal/building-openings/WINDOW_BUILD";
 import { WINDOW_UNITS } from "../../../internal/building-openings/WINDOW_UNITS";
 import { createWindowArchetype } from "../../../internal/building-openings/createWindowArchetype";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Constructs a composite window with a movable glazed sash and fixed sill. */
 export namespace AutoMovieArchetypeWindow {
@@ -146,13 +147,9 @@ export namespace AutoMovieArchetypeWindow {
     return createWindowArchetype(params, seed);
   }
 
-  /** Historical bag-test energy in foot-pounds. Supply pane calibration separately in joules.
-   * @see https://iibec.org/publication-post/on-the-weakening-of-weathered-window-glass-and-its-effect-on-human-impact-resistance-two-fatality-case-studies/
-   */
-  export const BAG_TEST_FOOT_POUNDS: number = 25;
 
   /** The three accepted sash kinds in casement, hung and sliding order. */
-  export const KINDS: readonly Kind[] = ["casement", "hung", "sliding"];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({ casement: true, hung: true, sliding: true });
 
   /** Units used for window sizes, sash motion, assembled mass and pane fracture. */
   export const UNITS: Readonly<

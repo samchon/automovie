@@ -23,7 +23,7 @@ import type { IAutoMovieMotionHumanProp } from "../templates/interaction/IAutoMo
 import type { IAutoMovieMotionHumanSegment } from "../templates/interaction/IAutoMovieMotionHumanSegment";
 import type { IAutoMovieMotionHumanSharedCarry } from "../templates/interaction/IAutoMovieMotionHumanSharedCarry";
 import type { IAutoMovieMotionHumanTether } from "../templates/interaction/IAutoMovieMotionHumanTether";
-import type { IAutoMovieMotionHumanObstacle } from "../templates/locomotion/IAutoMovieMotionHumanObstacle";
+import type { IAutoMoviePassageObstacle } from "../../../environment/IAutoMoviePassageObstacle";
 import type { IAutoMovieMotionHumanPropFlight } from "../templates/locomotion/IAutoMovieMotionHumanPropFlight";
 import type { IAutoMovieMotionHumanPerformance } from "./IAutoMovieMotionHumanPerformance";
 import type { IAutoMovieMotionHumanPerformanceHold } from "./IAutoMovieMotionHumanPerformanceHold";
@@ -100,7 +100,7 @@ export interface IAutoMovieMotionHumanPerformanceState {
   readonly riding: boolean[];
 
   /** What stands in the performers' way. */
-  readonly obstacles: readonly IAutoMovieMotionHumanObstacle[];
+  readonly obstacles: readonly IAutoMoviePassageObstacle[];
 
   /**
    * The forces on the performers

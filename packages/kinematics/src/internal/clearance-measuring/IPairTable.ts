@@ -1,0 +1,39 @@
+import type { IAutoMovieMotionInterval } from "@automovie/interface";
+
+import type { IPairLaw } from "../staging-reporting/IPairLaw";
+import type { IPairMeeting } from "../staging-reporting/IPairMeeting";
+import type { ISolidUnit } from "../staging-reporting/ISolidUnit";
+
+/** What all pairs of a motion have to keep, and when that changes. */
+export interface IPairTable {
+  /** All units of solids, in the order of the bodies. */
+  readonly all: readonly ISolidUnit[];
+
+  /** Whether each body ever moves. */
+  readonly moves: readonly boolean[];
+
+  /** The meetings that happen. */
+  readonly meetings: readonly IPairMeeting[];
+
+  /** The time of the motion, cut wherever a pair may have to keep something else. */
+  readonly times: readonly IAutoMovieMotionInterval[];
+
+  /** What holds in one of these times. */
+  readonly during: (time: IAutoMovieMotionInterval) => IPairTable.IDuring;
+}
+export namespace IPairTable {
+  /** The table over a time in which it does not change. */
+  export interface IDuring {
+    /** Numbers of the bodies that exist. */
+    readonly present: readonly number[];
+
+    /** Their units. */
+    readonly units: readonly ISolidUnit[];
+
+    /**
+     * What two units have to keep, the first one not behind the second: `null` for no pair, and the
+     * name of what is missing where nobody states it.
+     */
+    readonly lawOf: (a: ISolidUnit, b: ISolidUnit) => IPairLaw | string | null;
+  }
+}

@@ -11,6 +11,7 @@ import { FIREARM_SIEGE_INPUTS } from "../../executable/cases/internal/FIREARM_SI
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeCannon } from "./AutoMovieArchetypeCannon";
+import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
 
 const compiler = new AutoMovieCompiler();
 const LOCATION: IAutoMovieCompilerLocation = {
@@ -134,7 +135,7 @@ test("pans and tilts a swivel gun by its tiller within its stops, and lays a nav
     for (const stop of [raised, lowered])
       assert.equal(read(stop).success, true, `${joint} reaches ${stop}`);
     for (const beyond of [raised + 1, lowered - 1])
-      assert.equal(read(beyond).success, false, `${joint} stops at ${beyond}`);
+      requireDrawnFaults(read(beyond), `${joint} at ${beyond}`);
     if (joint === "elevation") {
       const height = (travel: number, site: string): number =>
         requireArchetypeFixture(read(travel)).affordances.find(
@@ -274,11 +275,11 @@ describe("the 6-pdr field gun against the 1862 Ordnance Manual", (): void => {
     near(height(12) - level, TUBE * Math.sin((12 * Math.PI) / 180), "raised");
     near(level - height(-8), TUBE * Math.sin((8 * Math.PI) / 180), "lowered");
     for (const beyond of [13, -9]) {
-      const refused = reader.read({
+      const faulty = reader.read({
         type: "pose",
         state: { elevation: [beyond] },
       });
-      assert.equal(refused.success, false, `${beyond}`);
+      requireDrawnFaults(faulty, `${beyond}`);
     }
   });
 
@@ -291,7 +292,7 @@ describe("the 6-pdr field gun against the 1862 Ordnance Manual", (): void => {
         BEHIND * Math.sin(turn) - RING * (1 - Math.cos(turn));
       const state = { elevation: [degrees] } as const;
       const posed = reader.read({ type: "pose", state });
-      assert.equal(posed.success, true, `${degrees}: refused pose`);
+      assert.equal(posed.success, true, `${degrees}: reported pose`);
       const screwTop: number = archetypeExtent(reader, "y", ["screw"], state)
         .high;
       assert.ok(
@@ -337,7 +338,7 @@ describe("the 6-pdr field gun against the 1862 Ordnance Manual", (): void => {
     }
   });
 
-  test("draws the lanyard 12 ft behind the primer and refuses driving the screw and the elevation together", (): void => {
+  test("draws the lanyard 12 ft behind the primer and reports driving the screw and the elevation together", (): void => {
     const { publication, reader } = buildGun();
     const primer = affordance(publication, "primer").frame.translation;
     const lanyard = affordance(publication, "lanyard").frame.translation;
@@ -346,6 +347,6 @@ describe("the 6-pdr field gun against the 1862 Ordnance Manual", (): void => {
       type: "pose",
       state: { screw: [0], elevation: [1] },
     });
-    assert.equal(conflict.success, false);
+    requireDrawnFaults(conflict);
   });
 });

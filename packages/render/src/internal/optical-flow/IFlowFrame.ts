@@ -1,10 +1,12 @@
+import type * as THREE from "three";
+
 import type { IFlowSurface } from "./IFlowSurface";
+import type { IFlowTargets } from "./IFlowTargets";
 
 /**
- * One placed second as forward flow reads it: the surfaces the camera draws,
- * the depth the GPU drew, and which surface point every pixel centre shows.
+ * One placed second as forward flow reads it.
  *
- * {@link prepareFlowFrame} makes one; {@link measureForwardFlow} reads two.
+ * `readFlowFrame` makes one and `measureForwardFlow` compares two.
  */
 export interface IFlowFrame {
   /** Raster width in pixels. */
@@ -19,34 +21,24 @@ export interface IFlowFrame {
    */
   readonly shot: string | null;
 
+  /** The camera the second is seen through. */
+  readonly camera: THREE.Camera;
+
+  /**
+   * What a clip position is multiplied with to give the negative distance from
+   * the camera: the third row of the inverse projection.
+   */
+  readonly away: THREE.Vector4;
+
   /**
    * The lowest clip `z / w` inside the camera's depth range: `-1` for
    * WebGL's convention, `0` for a reversed or WebGPU one.
    */
   readonly floor: -1 | 0;
 
-  /** The CPU-readable surfaces, in traversal order. */
+  /** The meshes that were drawn. */
   readonly surfaces: readonly IFlowSurface[];
 
-  /**
-   * Top-down camera-space depth the GPU drew at each pixel centre, every mesh
-   * included; `Infinity` where nothing was drawn.
-   */
-  readonly depth: Float32Array;
-
-  /**
-   * Top-down index into `surfaces` of the surface each pixel shows, or `-1`
-   * where the pixel shows nothing, a surface the CPU cannot read, or no
-   * triangle that matches the drawn depth.
-   */
-  readonly owner: Int32Array;
-
-  /** Top-down triangle within the owner surface, or `-1`. */
-  readonly triangle: Int32Array;
-
-  /**
-   * Top-down perspective-correct barycentric weights of the shown point, three
-   * per pixel.
-   */
-  readonly weights: Float64Array;
+  /** The pictures of the second, valid until its state reads into them again. */
+  readonly targets: IFlowTargets;
 }

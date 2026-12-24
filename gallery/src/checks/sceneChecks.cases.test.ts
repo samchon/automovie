@@ -26,8 +26,8 @@ import { sceneChecks } from "./sceneChecks";
 const compiler: AutoMovieCompiler = new AutoMovieCompiler();
 afterAll((): void => compiler.close());
 
-/** A saved origin-to-wall route remains failed while the author can see the real prefix. */
-test("a saved route previews a moving prefix with its blocking witness", (): void => {
+/** A saved origin-to-wall route remains failed while the author sees the real prefix. */
+test("a saved route draws a moving prefix with its blocking witness", (): void => {
   const { act, person, to } = SceneBuild;
   const mesh = {
     area: {
@@ -46,15 +46,12 @@ test("a saved route previews a moving prefix with its blocking witness", (): voi
     ])],
     mutuals: [],
   };
-  const composition = PlaygroundAddress.decode(PlaygroundAddress.encode(input));
-  assert(composition);
-  const request = { kind: "take", composition, fps: 12 } as const;
-  const strict = TakeCompute.answer(request);
-  assert(strict.kind === "refusal" && strict.value === null);
-
-  const response = TakeCompute.answer({ ...request, preview: true });
+  const read = PlaygroundAddress.decode(PlaygroundAddress.encode(input));
+  assert(read.success && read.value !== null);
+  const composition = read.value;
+  const response = TakeCompute.answer({ kind: "take", composition, fps: 12 });
   assert(response.kind === "refusal" && response.value !== null);
-  assert.deepEqual(response.refusal.errors, strict.refusal.errors);
+  assert.deepEqual(response.value.errors, response.refusal.errors);
   const [finding] = response.refusal.errors ?? [];
   assert(finding?.domain === "motion");
   assert.equal(response.refusal.performer, finding.performer);
@@ -83,11 +80,11 @@ test("a saved route previews a moving prefix with its blocking witness", (): voi
   ), "the blocked destination did not produce an arrival cue");
 });
 
-test("preview sampling retains the admitted prop track after an unrelated model refusal", (): void => {
+test("a prop whose model cannot be built is left out and named, and the others are drawn", (): void => {
   const { act, object, person } = SceneBuild;
   const composition: IPlaygroundComposition = {
     version: 3,
-    seed: "refused-model-preview",
+    seed: "unbuilt-model",
     performers: [person("actor", "m1", 0, 0, 0, [act("stand", { hold: 1 })])],
     mutuals: [],
     objects: [
@@ -95,7 +92,7 @@ test("preview sampling retains the admitted prop track after an unrelated model 
       object("chair", "createSeat", "dining", 2, 0, 0, 0, { mass: 5 }),
     ],
   };
-  const response = TakeCompute.answer({ kind: "take", composition, fps: 12, preview: true });
+  const response = TakeCompute.answer({ kind: "take", composition, fps: 12 });
   assert(response.kind === "refusal" && response.value !== null);
   assert.deepEqual(response.value.props, ["chair"]);
   assert.equal(response.value.track.orders.length, 2);
@@ -104,7 +101,7 @@ test("preview sampling retains the admitted prop track after an unrelated model 
     error.domain === "archetype" && error.location?.subject === "unknown-seat"));
 
   const alone = TakeCompute.answer({
-    kind: "take", fps: 12, preview: true,
+    kind: "take", fps: 12,
     composition: { ...composition, objects: [composition.objects![0]!] },
   });
   assert(alone.kind === "refusal" && alone.value !== null);
@@ -207,11 +204,11 @@ test("an unavailable vehicle cue holds its prop and dependent action while other
     mutuals: [],
     objects: [
       {
-        ...SceneBuild.car("released", "sedan", 4, 0),
+        ...SceneBuild.stock("released", "sedan", 4, 0),
         trajectory: { ...CUE_VEHICLE_ROUTE, at: [{ of: "ready", event: "end" }] },
       },
       {
-        ...SceneBuild.car("held", "sedan", 7, 0),
+        ...SceneBuild.stock("held", "sedan", 7, 0),
         trajectory: { ...CUE_VEHICLE_ROUTE, at: [{ of: "ready", event: "unplayed" }] },
       },
     ],
@@ -263,7 +260,7 @@ test("an unavailable overlay cue retains its base and the following action", ():
     ])],
     mutuals: [],
     objects: [{
-      ...SceneBuild.car("car", "sedan", 4, 0),
+      ...SceneBuild.stock("car", "sedan", 4, 0),
       trajectory: { ...CUE_VEHICLE_ROUTE, at: [{ of: "missing", event: "end" }] },
     }],
   });
@@ -292,7 +289,7 @@ test("an unavailable joint key retains the same vehicle's drive and earlier join
     ],
     mutuals: [],
     objects: [{
-      ...SceneBuild.car("car", "sedan", 4, 0),
+      ...SceneBuild.stock("car", "sedan", 4, 0),
       trajectory: { ...CUE_VEHICLE_ROUTE, at: [{ of: "ready", event: "end" }] },
       joints: { driverDoor: [
         { seconds: 0, value: 0 },
@@ -329,7 +326,7 @@ test("two vehicles cannot create each other's departure cues", (): void => {
     ])),
     mutuals: [],
     objects: links.map(({ car }, index) => ({
-      ...SceneBuild.car(car, "sedan", index * 3 + 4, 0),
+      ...SceneBuild.stock(car, "sedan", index * 3 + 4, 0),
       trajectory: {
         ...CUE_VEHICLE_ROUTE,
         at: [{ of: `${car}-ready`, event: "end" }],
@@ -405,9 +402,26 @@ describe("sceneChecks.CHECKS", () => {
   });
 });
 
-/** Reject a validly encoded multi-frame track that holds an authored motion still. */
-test("the scene verdict rejects a baked aircraft that never moves", (): void => {
+/**
+ * The stored frames cannot show a propeller at 1,800 rpm, which turns two and a half
+ * times between two of them.
+ *
+ * @todo A take that is a compiled motion plays the joint itself, and this verdict becomes null.
+ */
+test("the scene verdict names the propeller that turns too fast for the stored frames", (): void => {
   const [job] = checkSceneTakes.list(["entity-aircraft-climb"]);
+  assert.ok(job);
+  const composition = checkSceneTakes.compose(job);
+  const take = TakeCompute.take(composition, SCENE_FPS);
+  assert.ok("track" in take);
+  const verdict: string = checkVerdict(job, composition, take) ?? "";
+  assert.match(verdict, /entity-aircraft-climb: \S+ propeller turns -?900\.0 degrees between stored frames 0 and 1,/);
+  assert.equal(verdict.split("\n").length, 1, verdict);
+});
+
+/** Reject a validly encoded multi-frame track that holds an authored motion still. */
+test("the scene verdict rejects a baked bird that never moves", (): void => {
+  const [job] = checkSceneTakes.list(["entity-bird-walk"]);
   assert.ok(job);
   const composition = checkSceneTakes.compose(job);
   const take = TakeCompute.take(composition, SCENE_FPS);

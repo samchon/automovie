@@ -11,7 +11,7 @@ import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { partReaches } from "./internal/partReaches";
 import { placedAt } from "./internal/placedAt";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 import { spanPromise } from "./internal/spanPromise";
 import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
@@ -228,6 +228,17 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: 0.003 ** 2 / (8 * 0.0127),
         within: 1e-9,
       },
+      ...(["ankle-shell", "quarter"] as const).map((part) => ({
+        name: `the ${part} ends flush with the back of the sole`,
+        read: {
+          type: "distance" as const,
+          from: { parts: ["boot"], align: { z: "min" as const } },
+          to: { parts: [part], align: { z: "min" as const } },
+          along: "z" as const,
+        },
+        equals: 0,
+        within: 1e-9,
+      })),
     ],
   },
   "gliding-ice-skate-authored": {
@@ -274,7 +285,7 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(iceSkate, {
+  ...faultyCases(iceSkate, {
     "gliding-ice-skate-hollow-narrower-than-the-steel": [
       { hollow: 0.0015 },
       "The hollow's arc is as wide as the steel.",
@@ -289,7 +300,11 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
     "gliding-ice-skate-shell-wider-than-the-boot": [
       { cuffWidth: 0.1 },
-      "The ankle shell stands on the boot.",
+      "over the edge of a face of",
+    ],
+    "gliding-ice-skate-toe-cap-into-the-heel": [
+      { toe: 0.2 },
+      "The toe cap ends ahead of the heel's round.",
     ],
     "gliding-ice-skate-without-room-for-a-leg": [
       { wall: 0.03 },
@@ -378,7 +393,7 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(runnerSled, {
+  ...faultyCases(runnerSled, {
     "gliding-runner-sled-specimen-without-a-width": [
       { width: undefined },
       "The author's sled has a width.",
@@ -549,7 +564,7 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(skateboard, {
+  ...faultyCases(skateboard, {
     "gliding-skateboard-specimen-without-a-length": [
       { length: undefined },
       "The author's deck has a length.",
@@ -648,7 +663,7 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
       spanPromise("x", "bindingWidth", ["heel-piece"]),
     ],
   },
-  ...refusalCases(ski, {
+  ...faultyCases(ski, {
     "gliding-ski-specimen-without-a-length": [
       { length: undefined },
       "The author's ski has a length.",
@@ -784,7 +799,7 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(ownSurfboard, {
+  ...faultyCases(ownSurfboard, {
     "gliding-surfboard-foot-off-the-level-deck": [
       { rearFoot: 0.71 },
       "over the edge of a face of",
@@ -820,11 +835,11 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
   }),
   "gliding-surfboard-one-palm-distance": {
     create: () => AutoMovieArchetypeSurfboard.create({ location: { file: "src/executable/cases/glidingCases.ts", line: 200, column: 19 }, model: "6'0", mass: 3, palmAhead: 0.3 }),
-    refused: true,
+    faults: true,
   },
   "gliding-surfboard-foot-past-the-nose": {
     create: () => AutoMovieArchetypeSurfboard.create({ location: { file: "src/executable/cases/glidingCases.ts", line: 204, column: 19 }, model: "6'0", mass: 3, frontFoot: 0.8 }),
-    refused: true,
+    faults: true,
   },
   "gliding-snowboard": {
     create: () => AutoMovieArchetypeSnowboard.create({ location: { file: "src/executable/cases/glidingCases.ts", line: 163, column: 19 },  ...SPORT_INPUTS.snowboard, }, 1),
@@ -895,7 +910,7 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(snowboard, {
+  ...faultyCases(snowboard, {
     "gliding-snowboard-bindings-on-the-ends": [
       { stance: 0.9 },
       "Both bindings stand between the turned-up ends.",

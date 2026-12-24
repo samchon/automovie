@@ -1,0 +1,77 @@
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
+import { RAIL_PLATFORM_BUILD } from "../../../internal/road-vehicle-geometry/RAIL_PLATFORM_BUILD";
+import { createPlatformRailCarriageArchetype } from "../../../internal/road-vehicle-geometry/createPlatformRailCarriageArchetype";
+
+/** Constructs a station platform beside a rail vehicle. */
+export namespace AutoMovieArchetypeRailPlatform {
+  /**
+   * The affordance ids:
+   *
+   * - `platform`: the platform's top, an unrotated surface with `+Y` up.
+   * - `platformEdge`: the track side's edge, a ledge along `Z` at the top.
+   */
+  export type Affordance = "platform" | "platformEdge";
+
+  /** Source location, optional scene id and optional sizes. */
+  export interface IParams {
+    /** Where the production declares this model. */
+    location: IAutoMovieCompilerLocation;
+
+    /** Unique scene id; defaults to `railPlatform`. */
+    id?: string;
+
+    /** Replaces figures of `BUILD`. */
+    build?: Partial<IBuild>;
+  }
+
+  /** What the platform is built to, metres unless stated. */
+  export interface IBuild {
+    /** Width over all of the vehicle the platform serves. */
+    vehicleWidth: number;
+
+    /** Between the vehicle's side and the platform's edge. */
+    gap: number;
+
+    /** The platform's top above the rail, level with the vehicle's floor. */
+    height: number;
+
+    /** The platform's length along the track. */
+    length: number;
+
+    /** From the platform's edge to its back. */
+    depth: number;
+
+    /** Width of the contrasting strip along the edge, part of the depth. */
+    strip: number;
+
+    /** Density of the platform, kilograms per cubic metre. */
+    density: number;
+
+    /** The colour of the edge strip. */
+    stripColor: string;
+
+    /** The colour of the deck behind it. */
+    deckColor: string;
+  }
+
+  /** What the platform is built to where `build` says nothing. */
+  export const BUILD: Readonly<IBuild> = RAIL_PLATFORM_BUILD;
+
+  /**
+   * One stretch of a level-boarding platform. Its origin and axes are those of
+   * the vehicle beside it, centred across and along at rail-top height: the
+   * platform is on +X and its track-facing edge runs along Z.
+   *
+   * @param params Source location, optional scene id and sizes.
+   * @returns The platform model declaration with its top and its track edge.
+   */
+  export function create(
+    params: IParams,
+  ): IAutoMovieModelDeclaration<Affordance, never> {
+    return createPlatformRailCarriageArchetype(params);
+  }
+}

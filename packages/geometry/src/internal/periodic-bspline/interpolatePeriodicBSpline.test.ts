@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
-import { PERIODIC_BSPLINE_KNOT_FILTER } from "./PERIODIC_BSPLINE_KNOT_FILTER";
 import { evaluatePeriodicBSpline } from "./evaluatePeriodicBSpline";
 import { interpolatePeriodicBSpline } from "./interpolatePeriodicBSpline";
 
@@ -41,7 +40,7 @@ describe("interpolatePeriodicBSpline", () => {
     }
   });
 
-  it("matches direct periodic knot-filter convolution bit-identically across ring sizes", () => {
+  it("closes with an even first and second derivative and passes its samples across ring sizes", () => {
     assert.deepEqual(interpolatePeriodicBSpline([]), []);
     for (const n of [4, 8, 16, 64, 96]) {
       const samples: [number, number][] = Array.from(
@@ -54,24 +53,25 @@ describe("interpolatePeriodicBSpline", () => {
           ];
         },
       );
-      const expected: number[] = new Array<number>(2 * n).fill(0);
-      for (let m: number = 0; m < n; ++m) {
-        const p: [number, number] = samples[m]!;
-        for (
-          let k: number = -PERIODIC_BSPLINE_KNOT_FILTER.length + 1;
-          k < PERIODIC_BSPLINE_KNOT_FILTER.length;
-          ++k
-        ) {
-          const j: number = (((m + k) % n) + n) % n;
-          const w: number = PERIODIC_BSPLINE_KNOT_FILTER[Math.abs(k)]!;
-          expected[j]! += w * p[0];
-          expected[n + j]! += w * p[1];
-        }
+      const coefficients: number[] = interpolatePeriodicBSpline(samples);
+      assert.equal(coefficients.length, 2 * n);
+      const size: number = Math.max(...samples.flat().map(Math.abs));
+      const at = (u: number): readonly number[] =>
+        evaluatePeriodicBSpline(coefficients, n, (2 * Math.PI * u) / n);
+      for (const [m, sample] of samples.entries())
+        for (const axis of [0, 1])
+          assert.ok(Math.abs(at(m)[axis]! - sample[axis]!) <= 1e-13 * size, `n=${n} sample ${m}`);
+      // Four points of one cubic piece give its derivatives at its end exactly but for rounding.
+      const slopes = (side: 1 | -1, axis: number): [number, number] => {
+        const [a, b, c, d] = [0, 1, 2, 3].map((k: number): number =>
+          at((n + (side * k) / 4) % n)[axis]!) as [number, number, number, number];
+        return [side * 4 * ((-11 * a + 18 * b - 9 * c + 2 * d) / 6), 16 * (2 * a - 5 * b + 4 * c - d)];
+      };
+      for (const axis of [0, 1]) {
+        const [before, after] = [slopes(-1, axis), slopes(1, axis)];
+        assert.ok(Math.abs(before[0] - after[0]) <= 1e-11 * size, `n=${n} first derivative`);
+        assert.ok(Math.abs(before[1] - after[1]) <= 1e-11 * size, `n=${n} second derivative`);
       }
-      const actual: number[] = interpolatePeriodicBSpline(samples);
-      assert.equal(actual.length, expected.length);
-      for (let i: number = 0; i < expected.length; ++i)
-        assert.ok(Object.is(actual[i], expected[i]), `n=${n} idx=${i}`);
     }
   });
 });

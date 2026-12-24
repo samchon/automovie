@@ -92,7 +92,7 @@ test("a placement that follows no performer needs the clock alone", (): void => 
   assert.deepEqual([from, move, joint].map(framesPerformer), [true, true, true]);
 });
 
-test("a trimmed or held move refuses only the compositions it needs", (): void => {
+test("a move asks only the compositions it needs, and stays where another has no place", (): void => {
   const pair: Extract<Placement, { type: "pair" }> = {
     type: "pair", regions: ["body", "other"], points: [{ x: 0.25, y: 0.5 }, { x: 0.75, y: 0.5 }],
     theta: 1, phi: 0, up: { x: 0, y: 1, z: 0 },
@@ -106,12 +106,21 @@ test("a trimmed or held move refuses only the compositions it needs", (): void =
     { ...move, from: pair, to: pair }, inputs, gate, 10, [12, 12],
   );
   assert.ok(!middle.success);
+  assert.equal(middle.value, null);
   assert.deepEqual(middle.errors.map((error) => error.segments), [
     ["placement", "from", "regions", 1], ["placement", "to", "regions", 1],
   ]);
-  assert.equal(preparePlacement(pair, inputs, gate, 10, [10, 14]).success, false);
-  assert.equal(preparePlacement({ ...move, end: 1 }, inputs, gate, 10, [10, 14]).success, false);
-  assert.equal(preparePlacement({ ...move, start: -1 }, inputs, gate, 10, [10, 14]).success, false);
+  assert.equal(preparePlacement(pair, inputs, gate, 10, [10, 14]).value, null);
+  // The camera of `from` stands four metres in front of the middle of the body.
+  for (const [faulty, segments] of [
+    [{ ...move, end: 1 }, ["placement"]], [{ ...move, start: -1 }, ["placement"]],
+    [{ ...move, to: pair }, ["placement", "to", "regions", 1]],
+  ] as const) {
+    const held: ReturnType<typeof preparePlacement> = preparePlacement(faulty, inputs, gate, 10, [10, 14]);
+    assert.ok(!held.success && held.value);
+    assert.deepEqual(held.errors.map((error) => error.segments), [segments]);
+    assert.ok(vclose(held.value(sample(14, 0), NO_PARENT, placeCamera)!.position, { x: 0, y: 1, z: 4 }, 1e-12));
+  }
 });
 
 test("a move blends from one region to a pair of regions", (): void => {
@@ -178,11 +187,14 @@ test("keys lead through any placements, hold outside and follow their easing", (
   assert.equal(plan.value(sample(10, 0), parents, placeCamera)!.position.y, 5);
   assert.equal(plan.value(sample(13, 0), parents, placeCamera)!.position.y, 0);
 
-  const refused: ReturnType<typeof preparePlacement> = preparePlacement({ ...keys, keys: [...keys.keys].reverse() }, inputs, gate, 10, [10, 20]);
-  assert.ok(!refused.success);
+  // Keys that make no way hold the camera at the first of them, which frames the body here.
+  const reversed: ReturnType<typeof preparePlacement> = preparePlacement({ ...keys, keys: [...keys.keys].reverse() }, inputs, gate, 10, [10, 20]);
   const outside: ReturnType<typeof preparePlacement> = preparePlacement(
     { ...move, easing: { x1: 0.5, y1: 1.5, x2: 0.5, y2: 1 } }, inputs, gate, 10, [10, 14]);
-  assert.ok(!outside.success);
+  for (const held of [reversed, outside]) {
+    assert.ok(!held.success && held.value);
+    assert.deepEqual(held.value(sample(13, 3), NO_PARENT, placeCamera), alone.value(sample(13, 3), NO_PARENT, placeCamera));
+  }
 });
 
 test("a single composition turns with its up guide", (): void => {

@@ -4,13 +4,16 @@ import type {
   IAutoMovieGarmentSection, IAutoMovieModelReader, IAutoMovieResult,
 } from "@automovie/interface";
 
+import { beside } from "../family/beside";
 import { familyFinding } from "../family/familyFinding";
 import type { installCut } from "../garment-cut/installCut";
 
 export function modelCut(
   request: IAutoMovieCompilerRequest, cut: ReturnType<typeof installCut>,
   source: IAutoMovieCompilerModel.IInput<"garment">, demand: IAutoMovieCompilerModel.ICut,
-): IAutoMovieResult<IAutoMovieGarmentCut, IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">, null> {
+): IAutoMovieResult<
+  IAutoMovieGarmentCut, IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">, IAutoMovieGarmentCut | null
+> {
   type Garment = IAutoMovieCompilerQueryContext.IData<IAutoMovieGarmentDeclaration>;
   const site: IAutoMovieCompilerRequest.ISite = "target" in source ? { selection: source } : { local: source };
   const garment = request.run<Garment, "reference">(site, (context) => {
@@ -28,17 +31,20 @@ export function modelCut(
     } };
   });
   if (!garment.success) return garment;
+  const errors: IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">[] = [];
   const names: Set<string> = new Set();
   const sections: Map<string, IAutoMovieGarmentSection> = new Map();
   if (demand.dressing) {
     for (const figure of garment.value.figures ?? []) collect(figure.value);
     for (const name of names) {
       const section = request.model.product(demand.dressing, { type: "section", name });
-      if (!section.success) return section;
+      if (!section.success) errors.push(...section.errors);
+      if (section.value === null) return { success: false, value: null, errors };
       sections.set(name, section.value);
     }
   }
-  return request.run(site, (context) => cut(context, garment.value, Object.fromEntries(sections)));
+  const answer = request.run(site, (context) => cut(context, garment.value, Object.fromEntries(sections)));
+  return errors.length ? beside({ success: false, value: null, errors }, answer) : answer;
 
   function collect(formula: IAutoMovieGarmentDeclaration.Formula): void {
     if (typeof formula !== "object") return;

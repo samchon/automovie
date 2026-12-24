@@ -30,8 +30,9 @@ export namespace AutoMovieRenderSurfaceGraphic {
   /**
    * Mount the graphics of one shot and prepare their key playback.
    *
-   * Each track mounts a named group half a millimetre above its surface. A
-   * fixed surface rides the mounted model root. An articulated surface rides
+   * Each track mounts a named group on its surface, laid on the triangles the
+   * prop draws there, or in the plane of the declared frame where the prop does
+   * not carry the whole face. A fixed surface rides the mounted model root. An articulated surface rides
    * its built rigid part, keeping the authored model-rest reading frame even
    * when that part is already posed.
    *

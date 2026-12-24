@@ -5,6 +5,7 @@ import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/i
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeChoppingBlock } from "./AutoMovieArchetypeChoppingBlock";
+import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 const LOCATION = {
   file: "src/models/props/equipment/AutoMovieArchetypeChoppingBlock.test.ts",
@@ -52,7 +53,7 @@ describe("AutoMovieArchetypeChoppingBlock", (): void => {
     }
   });
 
-  test("keeps a positive radius and refuses a non-positive one", (): void => {
+  test("keeps a positive radius and reports a non-positive one", (): void => {
     const inside: number = 0.21;
     const publication = requireArchetypeFixture(
       compiler.model.compile(
@@ -68,7 +69,7 @@ describe("AutoMovieArchetypeChoppingBlock", (): void => {
       compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
     );
     assert.ok(Math.abs(archetypeExtent(reader, "x").size - 2 * inside) <= 1e-12);
-    const refused = compiler.model.compile(
+    const faulty = compiler.model.compile(
       AutoMovieArchetypeChoppingBlock.create({
         location: LOCATION,
         radius: 0,
@@ -76,9 +77,9 @@ describe("AutoMovieArchetypeChoppingBlock", (): void => {
         mass: 30,
       }),
     );
-    assert.equal(refused.success, false);
+    const faults = requireDrawnFaults(faulty);
     assert.ok(
-      refused.errors.some(({ segments }) => segments.includes("radius")),
+      faults.some(({ segments }) => segments.includes("radius")),
     );
   });
 });

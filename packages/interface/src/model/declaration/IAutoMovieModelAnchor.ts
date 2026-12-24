@@ -89,9 +89,10 @@ export interface IAutoMovieModelAnchor {
   stands?: IAutoMovieModelAnchor.IStand;
 
   /**
-   * The corner of the part that reaches the floor first when the model turns
-   * about a stated axis. Its frame has `+X` along the axis and `+Y` down into the
-   * floor at that moment.
+   * The point of the part's solids that reaches the floor first when the model
+   * turns about a stated axis. Its frame has `+X` along the axis and `+Y` down
+   * into the floor at that moment. A part that lies under the floor before it
+   * turns answers with its lowest point, beside a finding.
    */
   touch?: IAutoMovieModelAnchor.ITouch;
 
@@ -303,7 +304,8 @@ export namespace IAutoMovieModelAnchor {
     /**
      * The turns allowed, in place of `shortest`. The turn ends as near to the
      * plane as they bring the point, so a lead too short for the hand above it
-     * rises as far as it may. Absent, a plane out of reach is refused.
+     * rises as far as it may. Absent, a plane out of reach gives no place, and
+     * what stands there is left out with a finding.
      */
     within?: ITurns;
   }
@@ -452,7 +454,8 @@ export namespace IAutoMovieModelAnchor {
 
     /**
      * Takes the whole line, so that the plane may also lie behind its start.
-     * Such a plane is refused when absent.
+     * Absent, such a plane gives no place, and what stands there is left out with
+     * a finding.
      */
     behind?: true;
   }
@@ -479,7 +482,7 @@ export namespace IAutoMovieModelAnchor {
     /**
      * The frame's `+X`, made square to `out`, as build123d's `Plane` takes
      * `x_dir` beside `z_dir`. Absent, X of the axes the directions are read in.
-     * Directions that run parallel are refused, so state it when `out` lies
+     * Directions that run parallel make no frame, so state it when `out` lies
      * along X.
      *
      * An axis name takes that axis of the part itself, which stays exact while

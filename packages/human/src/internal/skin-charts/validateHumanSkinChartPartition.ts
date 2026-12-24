@@ -6,9 +6,7 @@ import type { IHumanSkinCharts } from "./IHumanSkinCharts";
  * Verify that segmented skin charts form a strictly disjoint, exhaustive
  * partition of all triangles with zero overlaps and zero unassigned faces.
  *
- * Delegates to `AutoMovieGeometryMeshInspectionOperations.validateMeshChartPartition`
- * (`google/GNM@786bc242b0c37c40009c585baf5de4a3ee1c4539`, Apache-2.0,
- * `gnm/shape/gnm_udim.py:87-127`).
+ * `AutoMovieGeometryMeshInspectionOperations.validateMeshChartPartition` judges it.
  *
  * @param faceCount Number of triangles in the unwrapped surface.
  * @param charts Segmented chart assignment table.

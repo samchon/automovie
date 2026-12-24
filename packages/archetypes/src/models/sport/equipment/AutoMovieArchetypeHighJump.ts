@@ -9,6 +9,7 @@ import { HIGH_JUMP_REFERENCE } from "../../../internal/track-apparatus/HIGH_JUMP
 import { HIGH_JUMP_UNITS } from "../../../internal/track-apparatus/HIGH_JUMP_UNITS";
 import { createHighJumpArchetype } from "../../../internal/track-apparatus/createHighJumpArchetype";
 import { HIGH_JUMP_BANDS } from "../../../internal/track-apparatus/HIGH_JUMP_BANDS";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Constructs the high jump archetype from its recipe. */
 export namespace AutoMovieArchetypeHighJump {
@@ -158,7 +159,7 @@ export namespace AutoMovieArchetypeHighJump {
   }
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = ["highJump", "poleVault"];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({ highJump: true, poleVault: true });
 
   /** What each size is where its author says nothing, by kind. */
   export const REFERENCE: Readonly<

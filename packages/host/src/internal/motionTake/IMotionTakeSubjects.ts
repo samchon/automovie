@@ -4,6 +4,8 @@ import type {
   IAutoMovieProductionReader,
 } from "@automovie/interface";
 
+import type { IMotionTakeBody } from "./IMotionTakeBody";
+
 /** What `automovie motion-take open` states about the saved second. */
 export interface IMotionTakeSubjects {
   /** Each subject's world placement in metres, and its joints when it has any. */
@@ -17,6 +19,12 @@ export interface IMotionTakeSubjects {
       }
     >
   >;
+
+  /**
+   * Each body of a scene that names a staging, or `null` for one that does not
+   * exist at the second. Empty for a scene that names a performance.
+   */
+  readonly bodies: Readonly<Record<string, IMotionTakeBody | null>>;
 
   /** World position and velocity of each prop in free flight. */
   readonly flights: Readonly<

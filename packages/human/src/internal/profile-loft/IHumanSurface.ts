@@ -1,3 +1,5 @@
+import type { IAutoMovieConstructionDiagnostic } from "@automovie/interface";
+
 /**
  * Closed skin of one person.
  *
@@ -13,4 +15,6 @@ export interface IHumanSurface {
   readonly owners: Int32Array;
   /** Sketch number along that part and share around it, per vertex. */
   readonly charts: Float64Array;
+  /** What the skin was asked for and does not show. */
+  readonly notes: readonly IAutoMovieConstructionDiagnostic[];
 }

@@ -30,11 +30,11 @@ describe("AutoMovieArchetypeCello", (): void => {
       assert.ok(compiles(instrument(kind, REFERENCE[kind])), kind);
   });
 
-  test("refuses the measures of the other kind", (): void => {
+  test("reports the measures of the other kind", (): void => {
     assert.ok(!compiles(instrument("cello", REFERENCE.bow)));
   });
 
-  test("refuses a waist wider than the upper bout", (): void => {
+  test("reports a waist wider than the upper bout", (): void => {
     const cello = { ...REFERENCE.cello, waist: 0.4 };
     assert.ok(!compiles(instrument("cello", cello)));
   });

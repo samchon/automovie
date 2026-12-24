@@ -128,8 +128,8 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  // A flight has 2 to 20 risers, a ladder 2 to 30 rungs, and ADA 405.2 lets a
-  // ramp rise no steeper than 1 in 12.
+  // A flight has a step below its landing, and as many above it as its author
+  // states. ADA 405.2's slope of 1 in 12 binds no ramp whose author states another.
   "stairs-of-one-riser": {
     create: () =>
       AutoMovieArchetypeStairs.create(
@@ -140,7 +140,7 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         1,
       ),
-    refused: "Value outside a flight has 2 to 20 risers between landings",
+    faults: "A flight has a step below its landing.",
   },
   "stairs-of-21-risers": {
     create: () =>
@@ -152,7 +152,14 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         1,
       ),
-    refused: "Value outside a flight has 2 to 20 risers between landings",
+    promises: [
+      {
+        name: "the landing stands 21 risers high",
+        read: { type: "extent", parts: ["landing"], along: "y" },
+        equals: { read: { type: "dimension", id: "riser" }, times: 21 },
+        within: 1e-9,
+      },
+    ],
   },
   "ladder-of-31-rungs": {
     create: () =>
@@ -164,7 +171,26 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         1,
       ),
-    refused: "Value outside a ladder has 2 to 30 rungs",
+    promises: [
+      {
+        name: "31 rungs stand a spacing apart",
+        read: { type: "distance", from: { site: "rung1" }, to: { site: "rung31" } },
+        equals: { read: { type: "dimension", id: "spacing" }, times: 30 },
+        within: 1e-9,
+      },
+    ],
+  },
+  "ladder-of-half-a-rung": {
+    create: () =>
+      AutoMovieArchetypeLadder.create(
+        {
+          location: { file: "src/executable/cases/buildingAccessCases.ts", line: 118, column: 7 },
+          ...BUILDING_INPUTS.ladder,
+          rungs: 2.5,
+        },
+        1,
+      ),
+    faults: "A ladder has rungs.",
   },
   "ramp-steeper-than-1-in-12": {
     create: () =>
@@ -176,7 +202,18 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         1,
       ),
-    refused: "a ramp run no steeper than 1:12",
+    promises: [
+      {
+        name: "the incline's face is square to the slope of 1 in 10",
+        read: {
+          type: "angle",
+          from: { site: "slope", axis: "y" },
+          to: "y",
+        },
+        equals: (Math.atan(1 / 10) * 180) / Math.PI,
+        within: 1e-9,
+      },
+    ],
   },
   "ramp-slope": {
     create: () =>

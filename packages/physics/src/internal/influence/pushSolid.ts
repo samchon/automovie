@@ -1,5 +1,6 @@
 import type { IFlowPush } from "./IFlowPush";
 import type { IFlowSolid } from "./IFlowSolid";
+import { faceToStream } from "./faceToStream";
 import { liftSpin } from "./liftSpin";
 import { pushFace } from "./pushFace";
 import { pushRod } from "./pushRod";
@@ -17,12 +18,17 @@ const PLACES: readonly (readonly [place: number, weight: number])[] = [[-Math.sq
  * Each element is read at its own speed against the stream, so a solid that turns is
  * braked without a law of its own.
  *
- * @param share Share of the solid that the fluid surrounds, above 0.
+ * Near a surface every element is read by itself. A level face comes in over a width there, so it
+ * may still be on its way when the volume of the solid is wholly in or wholly out.
+ *
+ * @param share Share of the solid that the fluid surrounds.
  * @param out Force and moment about the origin of the link, in the axes of the link.
  */
 export function pushSolid(solid: IFlowSolid, push: IFlowPush, share: number, out: Float64Array): void {
-  const { density, viscosity, bounds, inside, stream, turning } = push;
-  const { axes, half, faces, side, rod, rounds, ellipsoid, centre } = solid;
+  const { density, viscosity, bounds, inside, width, stream, turning } = push;
+  const { axes, half, faces, side, rod, rounds, ellipsoid, centre, middle, reach: extent } = solid;
+  const near: boolean = bounds.some(([nx, ny, nz, height]) => Math.abs(height + nx * middle[0] + ny * middle[1] + nz * middle[2]) <= extent + width);
+  if (!near && share <= 0) return;
   const u: Float64Array = new Float64Array(3);
   const add = (x: number, y: number, z: number, fx: number, fy: number, fz: number): void => {
     out[0] += fx;
@@ -34,14 +40,14 @@ export function pushSolid(solid: IFlowSolid, push: IFlowPush, share: number, out
   };
   const rub = (x: number, y: number, z: number, speed: number): number => {
     if (viscosity === 0 || speed === 0) return 0;
-    let extent: number = 0;
+    let long: number = 0;
     for (let axis: number = 0; axis < 3; ++axis)
-      extent += 2 * half[axis] * Math.abs(axes[axis] * x + axes[3 + axis] * y + axes[6 + axis] * z);
-    return rubSkin(speed, extent / speed, density, viscosity);
+      long += 2 * half[axis] * Math.abs(axes[axis] * x + axes[3 + axis] * y + axes[6 + axis] * z);
+    return rubSkin(speed, long / speed, density, viscosity);
   };
   /** The share of an element that the fluid surrounds, from its share below each surface. */
   const wet = (read: (nx: number, ny: number, nz: number, height: number) => number): number => {
-    if (share === 1) return 1;
+    if (!near) return 1;
     let sum: number = 0;
     for (const [nx, ny, nz, height] of bounds) sum += read(nx, ny, nz, height);
     return inside ? sum : 1 - sum;
@@ -52,6 +58,7 @@ export function pushSolid(solid: IFlowSolid, push: IFlowPush, share: number, out
       height + nx * faces[at] + ny * faces[at + 1] + nz * faces[at + 2],
       height + nx * faces[at + 3] + ny * faces[at + 4] + nz * faces[at + 5],
       height + nx * faces[at + 6] + ny * faces[at + 7] + nz * faces[at + 8],
+      width,
     ));
     if (part === 0) continue;
     const [nx, ny, nz]: [number, number, number] = [faces[at + 9], faces[at + 10], faces[at + 11]];
@@ -62,7 +69,8 @@ export function pushSolid(solid: IFlowSolid, push: IFlowPush, share: number, out
       stream(x, y, z, u);
       const across: number = nx * u[0] + ny * u[1] + nz * u[2];
       const along: readonly [number, number, number] = [u[0] - across * nx, u[1] - across * ny, u[2] - across * nz];
-      const force: number = pushFace(across, Math.sqrt(u[0] * u[0] + u[1] * u[1] + u[2] * u[2]), 0.5 * density * push.face * side * area);
+      const speed: number = Math.sqrt(u[0] * u[0] + u[1] * u[1] + u[2] * u[2]);
+      const force: number = pushFace(across, speed, 0.5 * density * faceToStream(push.face, u[0], u[1], u[2], speed) * side * area);
       // A surface without an inside has a skin on both sides.
       const skin: number = 2 * side * area * rub(...along, Math.sqrt(along[0] ** 2 + along[1] ** 2 + along[2] ** 2));
       add(x, y, z, force * nx - skin * along[0], force * ny - skin * along[1], force * nz - skin * along[2]);

@@ -1,3 +1,4 @@
+import { ImportFault } from "../fault/ImportFault";
 import type { IGlyphOutline } from "./IGlyphOutline";
 import type { ISpan } from "./ISpan";
 import { at } from "./at";
@@ -15,8 +16,9 @@ export function simple(
   for (let contour: number = 0; contour < count; ++contour) {
     const last: number = at(span, offset + contour * 2, 2, "u16");
     if (contour > 0 && last <= ends[contour - 1]!)
-      throw new Error(
-        `TrueType glyph ${span.glyph} contour end points must increase`,
+      throw new ImportFault(
+        `glyf[${span.glyph}]`,
+        `Contour ${contour} ends at point ${last}, not past the ${ends[contour - 1]} of the one before.`,
       );
     ends.push(last);
   }

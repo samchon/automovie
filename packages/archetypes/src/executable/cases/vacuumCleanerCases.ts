@@ -42,32 +42,41 @@ export const vacuumCleanerCases: Readonly<Record<string, IArchetypeCase>> = {
       { name: "the leaned handle stays above the floor", read: { type: "extent", parts: ["handle"], along: "y", end: "min" }, least: 0.1 },
     ],
   },
-  "vacuum-cleaner-head-narrower-than-tall": {
-    create: () => AutoMovieArchetypeVacuumCleaner.create({ location: { file: "src/executable/cases/vacuumCleanerCases.ts", line: 46, column: 19 }, ...R, headWidth: 0.07 }, 1),
-    refused: "The floor head is wider than it is tall.",
+  "vacuum-cleaner-head-narrower-than-its-edges": {
+    create: () => AutoMovieArchetypeVacuumCleaner.create({ location: { file: "src/executable/cases/vacuumCleanerCases.ts", line: 46, column: 19 }, ...R, headWidth: 0.035 }, 1),
+    faults: "The head's cut edges fit its width.",
+  },
+  "vacuum-cleaner-own-build": {
+    create: () => AutoMovieArchetypeVacuumCleaner.create({ location: { file: "src/executable/cases/vacuumCleanerCases.ts", line: 49, column: 19 }, ...R, build: { lean: 40, triggerHeight: 1.5, wheelGap: 0.3 } }, 1),
+    state: travelEndState("neckHinge"),
+    promises: [
+      RESTING_PROMISE, facingPromise("handle", "y", 40),
+      { name: "the wheels stand off the head by the stated room", read: { type: "gap", from: ["wheelLeft"], to: ["floorHead"] }, equals: 0.3 * R.wheelWidth, within: 1e-6 },
+    ],
   },
   "vacuum-cleaner-neck-off-the-head": {
     create: () => AutoMovieArchetypeVacuumCleaner.create({ location: { file: "src/executable/cases/vacuumCleanerCases.ts", line: 50, column: 19 }, ...R, headDepth: 0.05 }, 1),
-    refused: "The neck stands on the floor head.",
+    faults: "The neck stands on the floor head.",
   },
   "vacuum-cleaner-axle-above-the-head": {
     create: () => AutoMovieArchetypeVacuumCleaner.create({ location: { file: "src/executable/cases/vacuumCleanerCases.ts", line: 54, column: 19 }, ...R, wheelDiameter: 0.15 }, 1),
-    refused: "The axle runs through the head.",
+    faults: "The axle runs through the head.",
   },
   "vacuum-cleaner-canister-longer-than-wand": {
     create: () => AutoMovieArchetypeVacuumCleaner.create({ location: { file: "src/executable/cases/vacuumCleanerCases.ts", line: 58, column: 19 }, ...R, canisterHeight: 0.82 }, 1),
-    refused: "The canister hangs on the wand.",
+    faults: "The canister hangs on the wand.",
   },
   "vacuum-cleaner-loop-meets-the-floor": {
-    create: () => AutoMovieArchetypeVacuumCleaner.create({ location: { file: "src/executable/cases/vacuumCleanerCases.ts", line: 62, column: 19 }, ...R, handleReach: 0.3 }, 1),
-    refused: "The leaned handle stays above the floor.",
+    create: () => AutoMovieArchetypeVacuumCleaner.create({ location: { file: "src/executable/cases/vacuumCleanerCases.ts", line: 62, column: 19 }, ...R, handleReach: 0.45 }, 1),
+    // The compiler's relation names the part that goes through the floor.
+    faults: "handle",
   },
   "vacuum-cleaner-loop-too-short": {
-    create: () => AutoMovieArchetypeVacuumCleaner.create({ location: { file: "src/executable/cases/vacuumCleanerCases.ts", line: 66, column: 19 }, ...R, handleReach: 0.1 }, 1),
-    refused: "A whole hand fits along the loop's top.",
+    create: () => AutoMovieArchetypeVacuumCleaner.create({ location: { file: "src/executable/cases/vacuumCleanerCases.ts", line: 66, column: 19 }, ...R, handleReach: 0.05 }, 1),
+    faults: "The trigger hangs clear of the loop's lower bar.",
   },
   "vacuum-cleaner-trigger-fills-the-loop": {
-    create: () => AutoMovieArchetypeVacuumCleaner.create({ location: { file: "src/executable/cases/vacuumCleanerCases.ts", line: 70, column: 19 }, ...R, triggerTravel: 0.03 }, 1),
-    refused: "Fingers pass under the trigger.",
+    create: () => AutoMovieArchetypeVacuumCleaner.create({ location: { file: "src/executable/cases/vacuumCleanerCases.ts", line: 70, column: 19 }, ...R, triggerTravel: 0.045 }, 1),
+    faults: "The trigger hangs clear of the loop's lower bar.",
   },
 };

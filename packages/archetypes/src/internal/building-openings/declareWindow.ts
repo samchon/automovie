@@ -11,6 +11,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 
 type Dimension = AutoMovieArchetypeWindow.Dimension;
 type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
@@ -230,7 +231,7 @@ export function declareWindow(
             }),
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "handle",
         kind: "handle",
@@ -261,7 +262,7 @@ export function declareWindow(
         width,
         height,
       },
-    ],
+    ]),
     fragments: [{ id: "shards", parts: ["pane"] }],
     physics: {
       mass: quantity<Dimension>("mass"),

@@ -1,0 +1,77 @@
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import type { ILoftComposition } from "./ILoftComposition";
+import { prepareLoftSolid } from "./prepareLoftSolid";
+import { shareLoftSkin } from "./shareLoftSkin";
+
+/** Width of the round of every join here. */
+const WIDTH: number = 8;
+
+/** A ball, lofted from its lowest point to its highest. */
+function ball(name: string, [x, y, z]: AutoMovieVector3Tuple, radius: number): ILoftComposition.IPart {
+  return {
+    type: "part", name, mirrored: false, root: 0,
+    solid: prepareLoftSolid({
+      detail: 1.5,
+      rows: Array.from({ length: 11 }, (_, i) => {
+        const level: number = Math.PI * (i + 1) / 12;
+        const wide: number = radius * Math.sin(level);
+        return Array.from({ length: 24 }, (_, j): AutoMovieVector3Tuple =>
+          [x + wide * Math.cos(Math.PI * j / 12), y - radius * Math.cos(level), z + wide * Math.sin(Math.PI * j / 12)]);
+      }),
+      start: [x, y - radius, z], end: [x, y + radius, z],
+    }),
+  };
+}
+
+/** Every vertex of a part with the share that it holds in a composition. */
+function shares(tree: ILoftComposition, name: string): { at: AutoMovieVector3Tuple; hold: number }[] {
+  const find = (node: ILoftComposition): ILoftComposition.IPart[] =>
+    node.type === "part" ? (node.name === name ? [node] : []) : node.children.flatMap(find);
+  const { solid, holds } = find(shareLoftSkin(tree))[0]!;
+  return Array.from({ length: solid.positions.length / 3 }, (_, v) => ({
+    at: [solid.positions[3 * v]!, solid.positions[3 * v + 1]!, solid.positions[3 * v + 2]!], hold: holds![v]!,
+  }));
+}
+
+/** Distance of a point from the skin of a ball. */
+const beyond = (at: AutoMovieVector3Tuple, middle: AutoMovieVector3Tuple, radius: number): number =>
+  Math.hypot(at[0] - middle[0], at[1] - middle[1], at[2] - middle[2]) - radius;
+
+test("two skins that cross steeply both keep their whole shares at the crossing", () => {
+  // The skins of the balls cross at 89 degrees.
+  const other: AutoMovieVector3Tuple = [-7, 0, 0];
+  const tree: ILoftComposition = { type: "union", radius: WIDTH, children: [ball("near", [7, 0, 0], 10), ball("other", other, 10)] };
+  for (const { at, hold } of shares(tree, "near"))
+    if (beyond(at, other, 10) > -0.5) assert.ok(hold > 0.99, `${hold} at ${at.join(", ")}`);
+});
+
+test("a skin that sinks slowly under another one passes over into it", () => {
+  // The skins cross at 9 degrees, and the band of the crossing is wide.
+  const other: AutoMovieVector3Tuple = [1.6, 0, 0];
+  const read: ReturnType<typeof shares> =
+    shares({ type: "union", radius: WIDTH, children: [ball("near", [0, 0, 0], 10), ball("other", other, 9.6)] }, "near");
+  const ordered: ReturnType<typeof shares> = [...read].sort((a, b) => a.at[0] - b.at[0]);
+  assert.equal(ordered[0]!.hold, 1);
+  assert.equal(ordered.at(-1)!.hold, 0);
+  const crossing: ReturnType<typeof shares> = read.filter(({ at }) => Math.abs(beyond(at, other, 9.6)) < 0.2);
+  assert.ok(crossing.length > 0);
+  for (const { at, hold } of crossing) assert.ok(hold > 0.15 && hold < 0.85, `${hold} at ${at.join(", ")}`);
+});
+
+test("two skins have no join where the crossing is cut away", () => {
+  const other: AutoMovieVector3Tuple = [-7, 0, 0];
+  const [middle, wide]: [AutoMovieVector3Tuple, number] = [[0, 12, 0], 10];
+  const read: ReturnType<typeof shares> = shares({
+    type: "difference", radius: 0, children: [
+      { type: "union", radius: WIDTH, children: [ball("near", [7, 0, 0], 10), ball("other", other, 10)] },
+      ball("cut", middle, wide),
+    ],
+  }, "near").filter(({ at }) => Math.abs(beyond(at, other, 10)) < 0.5);
+  const [cut, kept] = [read.filter(({ at }) => beyond(at, middle, wide) < -1), read.filter(({ at }) => beyond(at, middle, wide) > 1)];
+  assert.ok(cut.length > 0 && kept.length > 0);
+  for (const { at, hold } of cut) assert.ok(hold < 0.99, `${hold} at ${at.join(", ")}`);
+  for (const { at, hold } of kept) assert.ok(hold > 0.99, `${hold} at ${at.join(", ")}`);
+});

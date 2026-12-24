@@ -1,5 +1,5 @@
 import { AutoMovieGeometryPrimitiveMeshingOperations } from "@automovie/geometry";
-import type { IAutoMovieEnvironmentGroundGeometry, IAutoMovieEnvironmentPlanPoint, IAutoMovieHeightRule, IAutoMovieTessellation, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieEnvironmentGroundGeometry, IAutoMovieEnvironmentPlanPoint, IAutoMovieHeightRule, IAutoMovieVector3 } from "@automovie/interface";
 
 import { buildSurfaceTree } from "./buildSurfaceTree";
 
@@ -10,7 +10,8 @@ const RIM: number = 1e-9;
  * Build the search tree of a ground that is no plane, in world metres.
  *
  * Its face is drawn in triangles, and below each edge of the rim a wall falls straight
- * down. The walls end below the lowest place of the face by the width of the ground.
+ * down. A side of a triangle may go on beyond the end of an edge, and then only the part
+ * along the edge has a wall. The walls end below the lowest place of the face by the width of the ground.
  * {@link sinkGroundFloor} lengthens them for a solid that lies deeper.
  *
  * Between the triangles and the rule there is a height that the tree states. In a cell
@@ -19,11 +20,14 @@ const RIM: number = 1e-9;
  * by a quarter of the difference between the sums of opposite corners. A graded rule
  * states its own.
  *
- * @returns `null` when the face does not cover the whole boundary.
+ * @returns The tree, and whether its face covers the whole boundary. `null` where nothing is
+ *   covered.
  * @throws {Error} If the tolerance of a graded rule takes too many triangles.
  */
-export function buildGroundTree({ rule, boundary, holes }: IAutoMovieEnvironmentGroundGeometry): Float64Array | null {
-  const drawn: IAutoMovieTessellation | null = AutoMovieGeometryPrimitiveMeshingOperations.tessellateSurface({
+export function buildGroundTree(
+  { rule, boundary, holes }: IAutoMovieEnvironmentGroundGeometry,
+): { readonly tree: Float64Array; readonly isWhole: boolean } | null {
+  const { value: drawn } = AutoMovieGeometryPrimitiveMeshingOperations.tessellateSurface({
     id: "ground", kind: "ground", polygon: lay(boundary), holes: holes.map(lay), height: rule,
   });
   if (drawn === null) return null;
@@ -39,6 +43,7 @@ export function buildGroundTree({ rule, boundary, holes }: IAutoMovieEnvironment
     area += Math.abs(up) / 2;
     for (const corner of up > 0 ? [a, b, c] : [a, c, b]) corners.push(positions[corner]!, positions[corner + 1]!, positions[corner + 2]!);
   }
+  if (corners.length === 0) return null;
   let [low, size]: [number, number] = [Infinity, 0];
   const [least, most]: readonly [[number, number], [number, number]] = [[Infinity, Infinity], [-Infinity, -Infinity]];
   for (let at: number = 0; at < corners.length; at += 3) {
@@ -50,7 +55,7 @@ export function buildGroundTree({ rule, boundary, holes }: IAutoMovieEnvironment
       most[axis] = Math.max(most[axis], value);
     }
   }
-  if (!(areaOf(boundary) - holes.reduce((sum, hole) => sum + areaOf(hole), 0) - area <= RIM * size * size)) return null;
+  const isWhole: boolean = areaOf(boundary) - holes.reduce((sum, hole) => sum + areaOf(hole), 0) - area <= RIM * size * size;
 
   const floor: number = low - Math.max(most[0] - least[0], most[1] - least[1]);
   const rims: readonly (readonly [IAutoMovieEnvironmentPlanPoint, IAutoMovieEnvironmentPlanPoint])[] =
@@ -59,14 +64,17 @@ export function buildGroundTree({ rule, boundary, holes }: IAutoMovieEnvironment
   for (let triangle: number = 0; triangle < face; triangle += 9)
     for (let side: number = 0; side < 3; ++side) {
       const from: number = triangle + 3 * side, to: number = triangle + 3 * ((side + 1) % 3);
-      if (!rims.some((rim) => lies(from, rim) && lies(to, rim))) continue;
-      const [px, py, pz]: readonly [number, number, number] = [corners[from]!, corners[from + 1]!, corners[from + 2]!];
-      const [qx, qy, qz]: readonly [number, number, number] = [corners[to]!, corners[to + 1]!, corners[to + 2]!];
-      corners.push(px, py, pz, px, floor, pz, qx, qy, qz, qx, qy, qz, px, floor, pz, qx, floor, qz);
+      for (const rim of rims) {
+        const shares: readonly [number, number] | null = along(from, to, rim);
+        if (shares === null) continue;
+        const [px, py, pz]: readonly [number, number, number] = between(from, to, shares[0]);
+        const [qx, qy, qz]: readonly [number, number, number] = between(from, to, shares[1]);
+        corners.push(px, py, pz, px, floor, pz, qx, qy, qz, qx, qy, qz, px, floor, pz, qx, floor, qz);
+      }
     }
   const tree: Float64Array = buildSurfaceTree(Float64Array.from(corners));
   tree[5] = riseOf(rule);
-  return tree;
+  return { tree, isWhole };
 
   function lay(ring: readonly IAutoMovieEnvironmentPlanPoint[]): IAutoMovieVector3[] {
     return ring.map(({ x, z }) => ({ x, y: 0, z }));
@@ -78,12 +86,34 @@ export function buildGroundTree({ rule, boundary, holes }: IAutoMovieEnvironment
     }, 0);
     return Math.abs(twice) / 2;
   }
-  /** Whether a corner lies on an edge of the rim. */
-  function lies(corner: number, [from, to]: readonly [IAutoMovieEnvironmentPlanPoint, IAutoMovieEnvironmentPlanPoint]): boolean {
-    const [ex, ez, x, z]: readonly [number, number, number, number] = [to.x - from.x, to.z - from.z, corners[corner]! - from.x, corners[corner + 2]! - from.z];
-    const square: number = ex * ex + ez * ez;
-    const share: number = square === 0 ? 0 : Math.max(0, Math.min(1, (x * ex + z * ez) / square));
-    return Math.hypot(x - share * ex, z - share * ez) <= RIM * size;
+  /** The shares of a side between which it runs along an edge of the rim, or `null`. */
+  function along(first: number, last: number, [from, to]: readonly [IAutoMovieEnvironmentPlanPoint, IAutoMovieEnvironmentPlanPoint]): readonly [number, number] | null {
+    const [ex, ez]: readonly [number, number] = [to.x - from.x, to.z - from.z];
+    const length: number = Math.hypot(ex, ez);
+    const near: number = RIM * size;
+    if (length <= near) return null;
+    /** Metres along the edge from its begin, for each end of the side. */
+    const ways: number[] = [];
+    for (const corner of [first, last]) {
+      const [x, z]: readonly [number, number] = [corners[corner]! - from.x, corners[corner + 2]! - from.z];
+      if (Math.abs(x * ez - z * ex) > near * length) return null;
+      ways.push((x * ex + z * ez) / length);
+    }
+    const [begin, end] = ways as [number, number];
+    if (Math.abs(end - begin) <= near) return null;
+    const shares: readonly [number, number] = [shareOf(begin), shareOf(end)];
+    return Math.abs(shares[1] - shares[0]) * Math.abs(end - begin) <= near ? null : shares;
+
+    /** The place on the side that is nearest to one of its ends and lies on the edge. An end on the edge stays as it is. */
+    function shareOf(way: number): number {
+      const own: number = way === begin ? 0 : 1;
+      const held: number = Math.max(0, Math.min(length, way));
+      return Math.abs(held - way) <= near ? own : (held - begin) / (end - begin);
+    }
+  }
+  /** A point of a side. Its ends are its corners to the last bit. */
+  function between(from: number, to: number, share: number): [number, number, number] {
+    return [0, 1, 2].map((axis) => share === 1 ? corners[to + axis]! : corners[from + axis]! + share * (corners[to + axis]! - corners[from + axis]!)) as [number, number, number];
   }
   /** Greatest height between the rule and the triangles, metres. */
   function riseOf(height: IAutoMovieHeightRule): number {

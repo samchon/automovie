@@ -3,6 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeWatch } from "../../models/props/instrument/AutoMovieArchetypeWatch";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { declareWatchCrown } from "../watch-style/declareWatchCrown";
 import { declareWatchHands } from "../watch-style/declareWatchHands";
 import { declareWatchStrap } from "../watch-style/declareWatchStrap";
@@ -54,7 +55,7 @@ export function createWatchArchetype(
     ],
     connections: [...strap.connections, ...hands.connections],
     ...(joints.length === 0 ? {} : { joints }),
-    sites: [
+    sites: touching([
       {
         id: "hold",
         kind: "handle",
@@ -96,7 +97,7 @@ export function createWatchArchetype(
       },
       strap.clasp,
       ...(crown === null ? [] : [crown.site]),
-    ],
+    ]),
     physics: {
       mass: quantity("mass"),
       material: "composite",

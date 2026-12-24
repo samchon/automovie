@@ -17,7 +17,7 @@ export interface IRecoveryPhotoBoardSolution extends IRecoveryPhotoBoardState {
   readonly maximumErrorPx: number;
 
   /**
-   * Smallest singular value of the normalized design over the largest.
+   * Smallest singular value of the last normalized design over the largest.
    *
    * @minimum 0
    * @maximum 1
@@ -26,7 +26,8 @@ export interface IRecoveryPhotoBoardSolution extends IRecoveryPhotoBoardState {
 
   /**
    * Standard deviation of every lens column from the weighted residuals. Null
-   * when the corners give no more numbers than there are unknowns.
+   * when the corners give no more numbers than there are unknowns or when the
+   * search stopped before its least error.
    */
   readonly deviations: readonly number[] | null;
 }

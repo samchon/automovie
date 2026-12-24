@@ -5,6 +5,7 @@ import type {
 import * as THREE from "three";
 
 import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
+import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
 import { observedProjection } from "./observedProjection";
 import { readCameraLens } from "./readCameraLens";
 
@@ -21,7 +22,7 @@ export function resolveInspectionViewRecord(
   >,
   target?: IAutoMovieVector3,
 ): IAutoMovieInspectionCamera {
-  camera.updateWorldMatrix(true, false);
+  updateWorldPlacement(camera);
   const position: THREE.Vector3 = new THREE.Vector3().setFromMatrixPosition(
     camera.matrixWorld,
   );

@@ -37,8 +37,8 @@ export function smoothRest(tracks: readonly ITimingTrack[], stretch: ITimingStre
   const core: IAutoMovieStagingResult<ITimingRun> = sweepRun(softTracks(tracks, stretch, 1), stretch);
   if (!core.success) return core;
   const { least: quick, draw }: ITimingRun = core.value;
-  const course: IAutoMovieStagingResult<ITimingPieces> = draw(quick);
-  if (!course.success) return course;
+  const course: IAutoMovieStagingResult<ITimingPieces, ITimingPieces | null> = draw(quick);
+  if (!course.success) return { ...course, value: null };
   const windowAt = (share: number): number => quick * SHORTEST_WINDOW * AutoMovieGeometryMath.pow(WINDOWS, share);
   const meanAt = (window: number): Pick<ITimingPieces, "times" | "coefficients"> => averagePieces(course.value, stretch, window);
   const factorOf = (reach: ITimingReach | null): number => (reach === null ? 0 : scaleSeconds(reach));
@@ -53,6 +53,8 @@ export function smoothRest(tracks: readonly ITimingTrack[], stretch: ITimingStre
     success: true,
     value: {
       least,
+      proven: 0,
+      free: least,
       most: null,
       tight: worst === null ? null : { track: worst.track, by: worst.by },
       draw: (): IAutoMovieStagingResult<ITimingPieces> => {

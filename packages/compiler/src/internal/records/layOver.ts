@@ -3,7 +3,6 @@ import type { IRequest } from "./IRequest";
 import type { IForest } from "./inputs/IForest";
 import type { IRoot } from "./inputs/IRoot";
 import { overlayForest } from "./inputs/overlayForest";
-import { rootKey } from "./inputs/rootKey";
 
 /**
  * Lay inline declarations over the declarations of a place, one after the other.
@@ -15,9 +14,8 @@ export function layOver(request: IRequest, place: IPlace, roots: readonly IRoot[
   if (!roots.length) return place;
   let { forest, view }: IPlace = place;
   for (const root of roots) {
-    const key: string = rootKey(root.node);
-    view += `|${key}`;
-    if (forest.roots.get(key)?.content === root.content) continue;
+    view += `|${root.key}`;
+    if (forest.roots.get(root.key)?.content === root.content) continue;
     let next: IForest | undefined = forest.overlays.get(root.content);
     if (!next) {
       next = overlayForest(forest, root, ++request.store.stamps);

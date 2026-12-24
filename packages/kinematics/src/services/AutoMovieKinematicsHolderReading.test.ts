@@ -42,13 +42,13 @@ const holdersOf = (related: relateBodies.IRelated, body: number): readonly (stri
     .map((one) => related.staging.statements[one.holder]?.address.path[0] ?? null);
 
 describe("Who holds a body", (): void => {
-  const read = (declared: IAutoMovieStaging): readonly [staging: IAutoMovieResolvedStaging, held: readonly AutoMovieKinematicsHolderReading.IHeld[]] => {
+  const read = (declared: IAutoMovieStaging, last: number): readonly [staging: IAutoMovieResolvedStaging, held: readonly AutoMovieKinematicsHolderReading.IHeld[]] => {
     const staging: IAutoMovieResolvedStaging = acceptStaged(readStaged(declared));
-    return [staging, acceptStaged(AutoMovieKinematicsHolderReading.read({ staging, schedule: cutStaged(staging, 4) }))];
+    return [staging, acceptStaged(AutoMovieKinematicsHolderReading.read({ staging, schedule: cutStaged(staging, last) }))];
   };
 
   test("a thing that is taken changes its holder, and never holds who took it", (): void => {
-    const [staging, held] = read(PERSON_LIFTS_STAGING);
+    const [staging, held] = read(PERSON_LIFTS_STAGING, 4);
     const names = held.filter((one) => one.body === 2).map((one) => staging.statements[one.holder]?.address.path.at(-1) ?? null);
     assert.equal(names[0], "crate-rests");
     assert.equal(names.at(-1), "holds");
@@ -57,8 +57,8 @@ describe("Who holds a body", (): void => {
   });
 
   test("a body on several contacts of one link is curved in this link, and all of them are named", (): void => {
-    for (const declared of [PERSON_LIFTS_STAGING, EXCAVATOR_DIGS_STAGING]) {
-      const [, held] = read(declared);
+    for (const [declared, last] of [[PERSON_LIFTS_STAGING, 4], [EXCAVATOR_DIGS_STAGING, 7]] as const) {
+      const [, held] = read(declared, last);
       const mine = held.filter((one) => one.body === 1);
       assert.ok(mine.length > 0 && mine.every((one) => one.relations.length >= 2 && one.holder === one.relations[0]));
     }

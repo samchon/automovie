@@ -38,5 +38,5 @@ export function raiseBoom(highest: number): AutoMovieKinematicsBaseChecking.IPro
     coordinates: body.rig.coordinates.map((one) => (one.of === "boom" ? curve("scalar", [[-20, (2 * rise) / 3, -rise / 9, 0]]) : null)),
   }));
   const reads: IAutoMovieResolvedReads = acceptStaged(AutoMovieKinematicsStatementReads.find({ staging }));
-  return { staging, schedule, reads, pieces, masses: [], clearances: [], wanted: [], interval, changed: null };
+  return { staging, schedule, reads, pieces, masses: [], clearances: [], wanted: [], interval, last: null };
 }

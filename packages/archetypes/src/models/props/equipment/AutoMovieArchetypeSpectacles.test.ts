@@ -3,6 +3,7 @@ import { describe, test } from "vitest";
 
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { AutoMovieArchetypeSpectacles } from "./AutoMovieArchetypeSpectacles";
+import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 const FILE = "src/models/props/equipment/AutoMovieArchetypeSpectacles.test.ts";
 
@@ -15,8 +16,8 @@ describe("AutoMovieArchetypeSpectacles", (): void => {
           1,
         ),
       );
-      assert.ok(!built.success, field);
-      assert.ok(built.errors.some(({ segments }) => segments.includes(field)), field);
+      const faults = requireDrawnFaults(built, field);
+      assert.ok(faults.some(({ segments }) => segments.includes(field)), field);
     }
   });
 });

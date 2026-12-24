@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieMotionInterval, IAutoMovieStagedMotion, IAutoMovieStagingAssumedOpen } from "@automovie/interface";
 
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
@@ -10,7 +10,7 @@ import { statedRates } from "./statedRates";
 import { statementsAt } from "./statementsAt";
 
 /** Share of the greatest rate of a piece that is a rounding of 0. */
-const ROUNDING: number = 1 / 2 ** 32;
+const ROUNDING: number = 1 / AutoMovieGeometryMath.pow(2, 32);
 
 /**
  * Tell whether a base ends while a coordinate still moves and its rig does not say how fast it can

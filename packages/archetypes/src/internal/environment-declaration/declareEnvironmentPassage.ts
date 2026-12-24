@@ -4,14 +4,13 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
-import { STAIRS_STEPS } from "../building-access/STAIRS_STEPS";
 
 /**
  * A bridge, ramp or flight of stairs, as a declaration for the environment
  * compiler.
  *
  * An end named as `{ opening }` is fitted: it takes the opening's clear section
- * and is refused when the anchor has none. A path tuple or `{ anchor }` lands
+ * and is reported when the anchor has none. A path tuple or `{ anchor }` lands
  * on the anchor alone.
  *
  * @param props The two ends and the span's dimensions.
@@ -56,14 +55,6 @@ function declareForm(
           : { maximumSlope: props.maximumSlope }),
       };
     case "stairs":
-      // One flight of the stair product, as AutoMovieArchetypeStairs.STEPS states.
-      return {
-        type: "stairs",
-        steps: {
-          count: props.steps,
-          minimumCount: 2,
-          maximumCount: STAIRS_STEPS,
-        },
-      };
+      return { type: "stairs", steps: { count: props.steps } };
   }
 }

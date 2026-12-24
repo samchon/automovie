@@ -13,7 +13,7 @@ export namespace AutoMovieArchetypeSledgehammer {
    * Declares a tool standing on its head at the origin.
    *
    * The handle rises along `+Y` and the head strikes toward `+Z`. A whole mass
-   * that leaves the handle lighter than hickory of its volume is refused.
+   * that leaves the handle lighter than hickory of its volume is reported.
    *
    * @param params The kind with its sizes and masses, all of which the author
    *   states.

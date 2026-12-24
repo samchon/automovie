@@ -1,8 +1,8 @@
 import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve, IAutoMovieVector3 } from "@automovie/interface";
 
+import type { AutoMovieKinematicsNumberWriting } from "../../services/AutoMovieKinematicsNumberWriting";
 import { limitMonotoneTangents } from "../motion-path/timing/limitMonotoneTangents";
-import type { ScalarStatement } from "./ScalarStatement";
 import { constantPieces } from "./constantPieces";
 import { scalarPieces } from "./scalarPieces";
 import { spanPieces } from "./spanPieces";
@@ -25,7 +25,7 @@ interface IKnownKey {
  * @param seconds The second of each key, not a number for one that never comes.
  * @returns `null` when no key ever comes, so that nothing states the number.
  */
-export function writeKeys(scalar: ScalarStatement, seconds: readonly number[], begin: number, end: number): IAutoMovieStagedCurve | null {
+export function writeKeys(scalar: AutoMovieKinematicsNumberWriting.IProps["scalar"], seconds: readonly number[], begin: number, end: number): IAutoMovieStagedCurve | null {
   if (typeof scalar === "number") return constantPieces(scalar, begin, end);
   const known: readonly IKnownKey[] = [
     ...new Map(scalar.keys.flatMap(({ value, rate }, index): readonly (readonly [number, IKnownKey])[] => {

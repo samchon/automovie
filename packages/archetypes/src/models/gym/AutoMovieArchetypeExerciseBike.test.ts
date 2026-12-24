@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 
 import { GYM_INPUTS } from "../../executable/cases/internal/GYM_INPUTS";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
-import { assertArchetypeRefused } from "../../internal/test/archetypes/assertArchetypeRefused";
+import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeExerciseBike } from "./AutoMovieArchetypeExerciseBike";
@@ -24,7 +24,8 @@ const small = {
 describe("AutoMovieArchetypeExerciseBike", (): void => {
   test("stands on its base with every height, reach and weight its author states", (): void => {
     for (const [params, length, width, mass] of [
-      [bare, AutoMovieArchetypeExerciseBike.FOOTPRINT.length, AutoMovieArchetypeExerciseBike.FOOTPRINT.width, 61],
+      // The maker states a floor of 120 x 60 cm.
+      [bare, 1.2, 0.6, 61],
       [small, 0.95, 0.45, 24],
     ] as const) {
       const { model, reader, site } = prepareArchetype(AutoMovieArchetypeExerciseBike.create({ location, ...params }));
@@ -93,19 +94,19 @@ describe("AutoMovieArchetypeExerciseBike", (): void => {
     }
   });
 
-  test("refuses what would strike, fall off or weigh more than the bike", (): void => {
-    const refuse = (params: Partial<AutoMovieArchetypeExerciseBike.IParams>, reason: RegExp) =>
-      assertArchetypeRefused(AutoMovieArchetypeExerciseBike.create({ location, ...bare, ...params }), reason);
-    refuse({ crank: 0.23 }, /pedal-right enters .* into base/);
-    refuse({ length: 0.8 }, /stem reaches .* over the edge of a face of base/);
-    refuse({ flywheel: { ...flywheel, diameter: 0.5 } }, /flywheel enters .* into base/);
-    refuse({ flywheel: { ...flywheel, ahead: 0.3 } }, /flywheel enters .* into stem/);
-    refuse({ flywheel: { ...flywheel, thickness: 0.1 } }, /crank-\w+ enters .* into stay-/);
-    refuse({ flywheel: { ...flywheel, mass: 70 } }, /part of the bike's weight/);
-    refuse({ saddleSlide: { rise: 0.9 } }, /saddle's pin stays in its post/);
-    refuse({ saddleSlide: { shift: 0.14 } }, /end of seatPost .* saddle/);
-    refuse({ saddleSlide: { rise: 0.1, shift: 0.14 } }, /end of saddlePin .* saddle/);
-    refuse({ saddleSlide: { rise: 0.1 }, pin: 0.03 }, /pin slides inside its post/);
-    refuse({ barSlide: { rise: 1.1 } }, /handlebar's pin stays in its post/);
+  test("reports what would strike, fall off or weigh more than the bike", (): void => {
+    const faulty = (params: Partial<AutoMovieArchetypeExerciseBike.IParams>, reason: RegExp) =>
+      assertArchetypeFault(AutoMovieArchetypeExerciseBike.create({ location, ...bare, ...params }), reason);
+    faulty({ crank: 0.23 }, /pedal-right enters .* into base/);
+    faulty({ length: 0.8 }, /stem reaches .* over the edge of a face of base/);
+    faulty({ flywheel: { ...flywheel, diameter: 0.5 } }, /flywheel enters .* into base/);
+    faulty({ flywheel: { ...flywheel, ahead: 0.3 } }, /flywheel enters .* into stem/);
+    faulty({ flywheel: { ...flywheel, thickness: 0.1 } }, /crank-\w+ enters .* into stay-/);
+    faulty({ flywheel: { ...flywheel, mass: 70 } }, /part of the bike's weight/);
+    faulty({ saddleSlide: { rise: 0.9 } }, /saddle's pin stays in its post/);
+    faulty({ saddleSlide: { shift: 0.14 } }, /end of seatPost .* saddle/);
+    faulty({ saddleSlide: { rise: 0.1, shift: 0.14 } }, /end of saddlePin .* saddle/);
+    faulty({ saddleSlide: { rise: 0.1 }, pin: 0.03 }, /pin slides inside its post/);
+    faulty({ barSlide: { rise: 1.1 } }, /handlebar's pin stays in its post/);
   });
 });

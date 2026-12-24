@@ -11,7 +11,7 @@ import { squaredSlopes } from "./squaredSlopes";
 export function timingTracks({
   along,
   pace,
-}: AutoMovieKinematicsPathTiming.IProps): readonly ITimingTrack[] {
+}: Pick<AutoMovieKinematicsPathTiming.IProps, "along" | "pace">): readonly ITimingTrack[] {
   return along
     .map((track: AutoMovieKinematicsPathTiming.ITrack, index: number): ITimingTrack => {
       const { curve }: AutoMovieKinematicsPathTiming.ITrack = track;
@@ -35,6 +35,7 @@ export function timingTracks({
     })
     .filter(({ speed, gain, braking, jerk, along: length, squares, cubics }: ITimingTrack): boolean =>
       Math.min(speed, gain, braking, jerk) < Infinity &&
-      // A place that never moves bounds nothing.
-      !(length && squares.every((square: number): boolean => square === 0) && cubics.every((one: number): boolean => one === 0)));
+      // A curve that never moves bounds nothing. The first coefficient of a number is where it stands.
+      !(squares.every((square: number): boolean => square === 0) &&
+        cubics.every((one: number, at: number): boolean => one === 0 || (!length && at % 4 === 0))));
 }

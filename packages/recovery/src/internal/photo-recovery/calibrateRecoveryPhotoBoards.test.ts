@@ -83,6 +83,14 @@ describe("calibrateRecoveryPhotoBoards", (): void => {
     return views;
   }
 
+  /** The matrix of the exact boards, whatever was left out of them. */
+  function same(result: ReturnType<typeof calibrateRecoveryPhotoBoards>): IRecoveryPhotoCalibration {
+    assert.ok(result.value !== null);
+    for (const [i, value] of result.value.lens.matrix.entries())
+      assert.ok(nclose(value, lens.matrix[i]!, policy.tolerancePx));
+    return result.value;
+  }
+
   function calibrate(
     boards: IRecoveryPhotoBoard[],
     settings: IRecoveryPhotoCalibrationPolicy = policy,
@@ -97,7 +105,7 @@ describe("calibrateRecoveryPhotoBoards", (): void => {
     // same absolute accuracy for each independent matrix entry.
     for (const [i, value] of found.lens.matrix.entries())
       assert.ok(nclose(value, lens.matrix[i]!, policy.tolerancePx));
-    assert.ok(found.heldOutErrorPx <= policy.tolerancePx);
+    assert.ok(found.heldOutErrorPx! <= policy.tolerancePx);
     assert.equal(found.lens.distortion, null);
   });
 
@@ -106,7 +114,7 @@ describe("calibrateRecoveryPhotoBoards", (): void => {
       calibrate(sequence(lens.distortion), { ...policy, model: "brown" }),
     );
     assert.ok(found.lens.distortion !== null);
-    assert.ok(found.anchorErrorPx < policy.tolerancePx && found.heldOutErrorPx < policy.tolerancePx);
+    assert.ok(found.anchorErrorPx < policy.tolerancePx && found.heldOutErrorPx! < policy.tolerancePx);
     // A 1e-6 coefficient error at radius 0.3 changes the radial pixel
     // by 3.24e-5 px at most. Check coefficients independently of fit.
     for (const [i, value] of found.lens.distortion.entries())
@@ -210,8 +218,15 @@ describe("calibrateRecoveryPhotoBoards", (): void => {
       }, { visible: new Map([["site", [0.2 * scale, -0.1 * scale, 0] as const]]) }));
       assert.ok(score.rmsPx !== null && score.rmsPx < policy.tolerancePx);
     }
-    assert.ok(!Calibration.prepare({ ...input, maxIterations: 0 }).success);
-    assert.ok(!Calibration.prepare({ ...input, boards: input.boards.slice(0, 4) }).success);
+    // Without an inverse the lens still comes back and claims no corrected pixel.
+    const forward: ReturnType<typeof Calibration.prepare> = Calibration.prepare({ ...input, maxIterations: 0 });
+    assert.ok(!forward.success && forward.value !== null && forward.errors[0]!.path === "$input");
+    assert.deepEqual(forward.value.camera, prepared.camera);
+    assert.ok(!forward.value.correct(input, [645, 473]).success);
+    const excluded: Uint8Array = requireRecoveryValue(forward.value.mask(input, new Uint8Array(input.width * input.height)));
+    assert.ok(excluded.every((label: number): boolean => label === 255));
+    const unchecked: ReturnType<typeof Calibration.prepare> = Calibration.prepare({ ...input, boards: input.boards.slice(0, 4) });
+    assert.ok(!unchecked.success && unchecked.value?.evidence.heldOutErrorPx === null);
     // At (945,473) the normalized ray is (0.25,0). The Brown model
     // moves the horizontal pixel 0.895 px left. Pull from column 944.
     const labels = new Uint8Array(input.width * input.height);
@@ -228,6 +243,21 @@ describe("calibrateRecoveryPhotoBoards", (): void => {
     assert.equal(corrected[mid + 944], 0);
     assert.equal(corrected[mid + 645], 255);
     assert.equal(corrected[0], 255);
+    // A site outside the capture and an unknown label leave the others as they are.
+    const strange: Uint8Array = labels.slice();
+    strange[mid + 644] = 7;
+    const partial: ReturnType<typeof Calibration.observe> = Calibration.observe(prepared, {
+      capture: input, mask: strange, pose: observed.pose,
+      visible: new Map<string, Photo.IVisibleSite>([
+        ["eye", { pixel: [1200 * u + 3 * v + 645, 1110 * v + 473], confidence: 0.4 }],
+        ["ear", { pixel: [-9, 0], confidence: null }],
+      ]),
+    });
+    assert.ok(!partial.success && partial.value !== null);
+    assert.deepEqual(partial.errors.map(({ path }) => path), ['$input.visible["ear"]', "$input.labels"]);
+    assert.deepEqual(partial.value.visible, observed.visible);
+    assert.equal(partial.value.mask![mid + 945], 1);
+    assert.equal(partial.value.mask![mid + 644], 255);
     assert.ok(!prepared.mask({ ...input, mode: "resized" }, labels).success);
     labels.fill(0);
     labels[mid + 945] = 1;
@@ -246,13 +276,13 @@ describe("calibrateRecoveryPhotoBoards", (): void => {
       ...policy, gradientPx: 1e-7, tolerancePx: 2 * Math.SQRT2 * 0.15,
     };
     const result: IRecoveryPhotoCalibration = requireRecoveryValue(calibrate(sequence(null, 1, false, 0.15), noisy));
-    assert.ok(result.heldOutErrorPx > 0 && result.heldOutErrorPx < noisy.tolerancePx);
+    assert.ok(result.heldOutErrorPx! > 0 && result.heldOutErrorPx! < noisy.tolerancePx);
     const weak: ReturnType<typeof calibrate> = calibrate(sequence(null, 0.001, false, 0.15), noisy);
     assert.ok(!weak.success);
     assert.match(weak.errors[0]!.reason, /rank-degenerate/u);
   });
 
-  test("refuses parallel boards and evaluates every validation corner without refitting the lens", (): void => {
+  test("finds no lens on parallel boards and evaluates every validation corner without refitting the lens", (): void => {
     const parallel: ReturnType<typeof calibrate> = calibrate(sequence(null, 0));
     assert.ok(!parallel.success);
     assert.match(parallel.errors[0]!.reason, /independent plane orientations/u);
@@ -265,24 +295,29 @@ describe("calibrateRecoveryPhotoBoards", (): void => {
     const missed: ReturnType<typeof calibrate> = calibrate(views);
     assert.ok(!missed.success);
     assert.match(missed.errors[0]!.reason, /Held-out reprojection/u);
+    assert.ok(nclose(same(missed).heldOutErrorPx!, 1, 1e-3));
     views[4] = { ...validation, heldOut: [validation.anchors[0]!] };
     const leaked: ReturnType<typeof calibrate> = calibrate(views);
     assert.ok(!leaked.success);
     assert.match(leaked.errors[0]!.reason, /appears twice/u);
+    assert.equal(same(leaked).heldOutErrorPx, null);
   });
 
   test("requires separate training and evaluation captures and bounded refinement", (): void => {
     const views: IRecoveryPhotoBoard[] = sequence(lens.distortion);
-    for (const subset of [views.slice(2), views.slice(0, 4)]) {
-      const result: ReturnType<typeof calibrate> = calibrate(subset);
-      assert.ok(!result.success);
-      assert.match(result.errors[0]!.reason, /at least 3 training/u);
-    }
+    const few: ReturnType<typeof calibrate> = calibrate(views.slice(2));
+    assert.ok(!few.success && few.value === null);
+    assert.match(few.errors[0]!.reason, /at least 3 training/u);
+    const unchecked: ReturnType<typeof calibrate> = calibrate(sequence(null).slice(0, 4));
+    assert.ok(!unchecked.success);
+    assert.deepEqual(unchecked.errors.map(({ reason }) => reason), ["No held-out capture checks the lens. Supply one."]);
+    assert.equal(same(unchecked).heldOutErrorPx, null);
     const stopped: ReturnType<typeof calibrate> = calibrateRecoveryPhotoBoards(
       views, 1280, 960, { ...policy, model: "brown" }, { ...budget, maxRefinementIterations: 1 },
     );
     assert.ok(!stopped.success);
-    assert.equal(stopped.value, null);
+    // The last lens is no least error, so its numbers have no deviation.
+    assert.ok(stopped.value !== null && stopped.value.parameters.every(({ deviation }) => deviation === null));
     assert.equal(stopped.errors[0]?.kind, "undecided");
     if (stopped.errors[0]?.kind === "undecided") {
       assert.equal(stopped.errors[0].value.termination, "exhausted");
@@ -319,15 +354,16 @@ describe("calibrateRecoveryPhotoBoards", (): void => {
     // Changing k₂ by the entire injected coefficient displaces even
     // the outermost observed ray by less than the scoring tolerance.
     assert.ok(1204 * Math.abs(lens.distortion![1]) * result.radius ** 5 < noisy.tolerancePx);
-    assert.ok(result.heldOutErrorPx < noisy.tolerancePx);
+    assert.ok(result.heldOutErrorPx! < noisy.tolerancePx);
     assert.ok(result.lens.distortion![1] * lens.distortion![1] < 0);
   });
 
-  test("refuses duplicate captures, invalid coordinates and excessive work before solving", (): void => {
+  test("leaves out duplicate captures and invalid coordinates and refuses excessive work before solving", (): void => {
     const views: IRecoveryPhotoBoard[] = sequence(null);
     const repeated: ReturnType<typeof calibrate> = calibrate([...views.slice(0, 4), { ...views[4]!, capture: "0" }]);
     assert.ok(!repeated.success);
     assert.match(repeated.errors[0]!.reason, /distinct capture/u);
+    assert.equal(same(repeated).rejected[4]!.length, views[4]!.anchors.length);
     const over: ReturnType<typeof calibrate> = calibrateRecoveryPhotoBoards(views, 1280, 960, policy, {
       ...budget, maxObservations: 10,
     });
@@ -339,5 +375,7 @@ describe("calibrateRecoveryPhotoBoards", (): void => {
     const invalid: ReturnType<typeof calibrate> = calibrate(views);
     assert.ok(!invalid.success);
     assert.match(invalid.errors[0]!.reason, /inside the image/u);
+    assert.equal(invalid.errors.length, 1);
+    assert.deepEqual(same(invalid).rejected, [[0], [], [], [], []]);
   });
 });

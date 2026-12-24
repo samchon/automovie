@@ -11,14 +11,15 @@ import type { IStatementDemand } from "./IStatementDemand";
 import { addMomentSpan } from "./addMomentSpan";
 import { couplingCoordinates } from "./couplingCoordinates";
 import { frameUnknowns } from "./frameUnknowns";
-import { listUnknowns } from "./listUnknowns";
+import { listUnknowns } from "../staging-reading/listUnknowns";
 import { momentBounds } from "./momentBounds";
 import { movingBodies } from "./movingBodies";
-import { numberRoots } from "./numberRoots";
+import { numberUnknowns } from "../staging-reading/numberUnknowns";
 import { restedCoordinates } from "./restedCoordinates";
 import { statementDemand } from "./statementDemand";
-import { unknownNumbers } from "./unknownNumbers";
+import { unknownNumbers } from "../solve-order/unknownNumbers";
 import { wayToLink } from "./wayToLink";
+import { weighLinks } from "../tree-sweep/weighLinks";
 import { wholeBody } from "./wholeBody";
 
 type IUnknown = IAutoMovieResolvedPart.IUnknown;
@@ -49,7 +50,7 @@ export function traceMotionDemand({ staging, reads, outputs }: AutoMovieKinemati
       unread: new Int32Array(0),
     };
 
-  const roots: Int32Array = numberRoots(staging);
+  const roots: Int32Array = numberUnknowns(staging);
   const count: number = roots[bodies.length]!;
   const bound: (from: number, to: number) => number = momentBounds(staging);
   const demands: readonly IStatementDemand[] = statements.map((one: IAutoMovieResolvedStatement, number: number) =>
@@ -62,7 +63,7 @@ export function traceMotionDemand({ staging, reads, outputs }: AutoMovieKinemati
   const carries: readonly { readonly relation: number; readonly others: readonly number[] }[][] = bodies.map(() => []);
   const manners: Map<number, number[]> = new Map();
   for (const [number, one] of statements.entries()) {
-    for (const unknown of new Set(unknownNumbers(demands[number]!.writes, roots))) writers[unknown]!.push(number);
+    for (const unknown of new Set(demands[number]!.writes.flatMap((unknown) => unknownNumbers(roots, unknown)))) writers[unknown]!.push(number);
     if (one.statement.type === "manner") for (const named of one.statements) manners.set(named, [...(manners.get(named) ?? []), number]);
     if (one.statement.type !== "relation") continue;
     const own: ReadonlySet<number> = new Set(one.frames.slice(0, 2).flatMap(movingBodies));
@@ -140,7 +141,7 @@ export function traceMotionDemand({ staging, reads, outputs }: AutoMovieKinemati
   };
 
   function need(unknowns: readonly IUnknown[], span: IMomentSpan): void {
-    addNumbers(unknownNumbers(unknowns, roots), span);
+    addNumbers(unknowns.flatMap((unknown) => unknownNumbers(roots, unknown)), span);
   }
 
   function addNumbers(numbers: readonly number[], span: IMomentSpan): void {
@@ -194,7 +195,11 @@ export function traceMotionDemand({ staging, reads, outputs }: AutoMovieKinemati
     for (const { from, to, prefers } of durations) {
       if (from !== moment && to !== moment) continue;
       [from, to].forEach(use);
-      if (prefers === null || typeof prefers === "number" || !("type" in prefers)) continue;
+      if (prefers === null || typeof prefers === "number") continue;
+      if (prefers.type === "curve") {
+        prefers.keys.forEach(({ moment: key }): void => use(key));
+        continue;
+      }
       need(frameUnknowns(staging, prefers.frame), { from, to: from });
       need(frameUnknowns(staging, prefers.to), { from: to, to });
     }
@@ -205,13 +210,19 @@ export function traceMotionDemand({ staging, reads, outputs }: AutoMovieKinemati
     met.add(body);
     const { fixed, rig, from, to } = bodies[body]!;
     [from, to].forEach(use);
-    if (fixed || rig.mass === null || rig.mass === 0 || carries[body]!.length === 0) return;
+    if (fixed || rig.mass === 0 || carries[body]!.length === 0 || !weighs(body)) return;
     if (AutoMovieGeometryVector3.length(staging.staging.gravity) === 0) return;
     need([heavyOf(body)], { from, to });
     for (const { relation, others } of carries[body]!) {
       const { span } = demands[relation]!;
-      if (span !== null) need(others.filter((other: number): boolean => bodies[other]!.rig.mass !== null).map(heavyOf), span);
+      if (span !== null) need(others.filter(weighs).map(heavyOf), span);
     }
+  }
+
+  /** Whether a mass is known of a body, or can be assumed from its solids. One that never moves needs none. */
+  function weighs(body: number): boolean {
+    const { fixed, rig } = bodies[body]!;
+    return rig.mass !== null || (!fixed && weighLinks(rig).masses.some(({ mass }) => mass > 0));
   }
 
   function heavyOf(body: number): IUnknown {
@@ -232,6 +243,6 @@ export function traceMotionDemand({ staging, reads, outputs }: AutoMovieKinemati
       }
     return [...groups.values()]
       .sort((a, b): number => a.span.from - b.span.from || a.span.to - b.span.to)
-      .flatMap(({ span, numbers }) => listUnknowns(numbers, roots).map((unknown: IUnknown) => ({ unknown, ...span })));
+      .flatMap(({ span, numbers }) => listUnknowns(roots, numbers).map((unknown: IUnknown) => ({ unknown, ...span })));
   }
 }

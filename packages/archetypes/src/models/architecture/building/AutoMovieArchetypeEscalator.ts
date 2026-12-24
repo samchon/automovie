@@ -27,12 +27,14 @@ export namespace AutoMovieArchetypeEscalator {
    * separate rigid model, `AutoMovieArchetypeEscalator.tread`, and `moving`
    * clears their place in this one.
    *
-   * The inclination and the speed rating are KONE's offered values. EN 115-1
+   * The inclination and the speed rating are KONE's offered values, unless the
+   * author states an incline and transitions of their own. EN 115-1
    * allows 35 degrees only up to a 6 m rise at 0.5 m/s, and a rating above 0.5
    * m/s only up to 30 degrees. The rating and the rise set the number of
    * horizontal steps and the transition radii by EN 115-1 as KONE states it.
    *
-   * @param params Fixed dimensions, the inclination and the speed rating.
+   * @param params Fixed dimensions, the inclination and the speed rating or the
+   *   author's transitions.
    * @param seed The seed for any unfixed dimension.
    * @returns The model declaration for the compiler.
    */
@@ -73,8 +75,9 @@ export namespace AutoMovieArchetypeEscalator {
 
   /**
    * All recorded dimensions: the drawn ones, the `incline` in degrees, and those
-   * the speed rating and the rise decide: the horizontal steps at each landing
-   * (`level`) and the two transition radii in metres.
+   * that the speed rating and the rise decide where the author states none: the
+   * horizontal steps at each landing (`level`), their run (`flat`) and the two
+   * transition radii in metres.
    */
   export type Dimension =
     | Drawn
@@ -108,8 +111,71 @@ export namespace AutoMovieArchetypeEscalator {
   /** KONE's offered rated speeds, m/s (KONE 5.4). */
   export type Speed = 0.5 | 0.65 | 0.75;
 
-  /** The dimensions an author fixes, the inclination and the rated speed. */
-  export interface IParams extends Partial<Record<Drawn, number>> {
+  /**
+   * The dimensions an author states, with an inclination and a rated speed that
+   * KONE offers or with an incline and transitions of the author's own.
+   */
+  export type IParams = IOfferedParams | IOwnParams;
+
+  /** An escalator of an offered inclination and rated speed. */
+  export interface IOfferedParams extends ISharedParams {
+    /** Inclination in degrees. */
+    incline: Incline;
+
+    /**
+     * The step band speed in m/s the escalator is built for, which decides its
+     * transitions.
+     */
+    speed: Speed;
+
+    /** Never present: the rated speed and the rise decide the transitions. */
+    transition?: never;
+  }
+
+  /** An escalator of any incline, whose transitions the author states. */
+  export interface IOwnParams extends ISharedParams {
+    /**
+     * Inclination in degrees.
+     *
+     * @exclusiveMinimum 0
+     * @exclusiveMaximum 90
+     */
+    incline: number;
+
+    /** Never present: a rated speed only decides transitions. */
+    speed?: never;
+
+    /** The level steps before each comb and the curves from them to the incline. */
+    transition: ITransition;
+  }
+
+  /** How an escalator's steps go from level to the incline and back. */
+  export interface ITransition {
+    /**
+     * The horizontal steps at each landing.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    level: number;
+
+    /**
+     * Radius of the curve at the upper landing, metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    upperRadius: number;
+
+    /**
+     * Radius of the curve at the lower landing, metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    lowerRadius: number;
+  }
+
+  /** What every escalator's author states. */
+  interface ISharedParams extends Partial<Record<Drawn, number>> {
     /** Source of the builder call. */
     location: IAutoMovieCompilerLocation;
 
@@ -127,15 +193,6 @@ export namespace AutoMovieArchetypeEscalator {
 
     /** Storey rise in metres. */
     rise: number;
-
-    /** Inclination in degrees. */
-    incline: Incline;
-
-    /**
-     * The step band speed in m/s the escalator is built for, which decides its
-     * transitions.
-     */
-    speed: Speed;
 
     /**
      * Whether the steps are models of their own, each a `tread`. The fixed band
@@ -168,7 +225,7 @@ export namespace AutoMovieArchetypeEscalator {
   }
 
   /** Fixed geometry shared with the stationary frame, with its own mass and id. */
-  export interface ITread extends Pick<IParams, "location" | "id" | "mass" | "plate" | "railOffset" | "railDiameter"> {
+  export interface ITread extends Pick<ISharedParams, "location" | "id" | "mass" | "plate" | "railOffset" | "railDiameter"> {
     width: number;
     handrail: number;
   }

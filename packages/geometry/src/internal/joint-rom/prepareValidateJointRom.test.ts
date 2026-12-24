@@ -24,6 +24,14 @@ describe("prepareValidateJointRom", () => {
     ]);
   });
 
+  test("reports an angle only where it passes its range by more than 0.001 radians", () => {
+    for (const [past, count] of [[0.057, 0], [0.058, 3]] as const) {
+      const [rows, sink] = collect();
+      prepareValidateJointRom("leftLowerArm", BOX)(joint(120 + past, -20 - past, past), "p", sink);
+      assert.equal(rows.length, count, `${past} degrees past the range`);
+    }
+  });
+
   test("reports a turn about an immobile axis", () => {
     const [rows, sink] = collect();
     prepareValidateJointRom("leftLowerArm", BOX)(joint(10, null, -5), "p", sink);

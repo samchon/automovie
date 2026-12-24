@@ -6,6 +6,7 @@ import { describe, it } from "vitest";
 
 import { AutoMovieRenderLeaves } from "../../index";
 import { snapshotInspectionSurfaces } from "../collision-inspection/snapshotInspectionSurfaces";
+import { readDrawFaults } from "../draw-faults/readDrawFaults";
 import { readMaterialShaderPatches } from "../material-textures/readMaterialShaderPatches";
 import { overrideRenderModeMaterials } from "../render-modes/overrideRenderModeMaterials";
 import { prepareGuideSlots } from "../render-modes/prepareGuideSlots";
@@ -127,6 +128,22 @@ describe("AutoMovieRenderLeaves.prepare", () => {
     assert.equal(mesh.customDepthMaterial, undefined);
     assert.equal(mesh.geometry.getAttribute("automovieLeafBase"), undefined);
     assert.equal(readVertexDeformations(mesh).length, 0);
+  });
+
+  it("keeps leaves that cannot turn still, names why, and turns the others", () => {
+    const [bare, flat, morphed, good] = [0, 1, 2, 3].map(() => blades(new THREE.MeshStandardMaterial()));
+    bare!.geometry.deleteAttribute("uv");
+    (flat!.geometry.getAttribute("uv") as THREE.BufferAttribute).array.fill(0.5);
+    morphed!.geometry.morphAttributes.position = [morphed!.geometry.getAttribute("position") as THREE.BufferAttribute];
+    const all: readonly THREE.Mesh[] = [bare!, flat!, morphed!, good!];
+    const materials = all.map(({ material }) => material);
+    const leaves = AutoMovieRenderLeaves.prepare({ wind: GUSTY, leaves: all.map((mesh) => ({ mesh, beam: BEAM })) });
+    leaves.apply(1);
+    assert.deepEqual(all.map((mesh) => readVertexDeformations(mesh).length), [0, 0, 0, 1]);
+    assert.deepEqual(all.map((mesh) => readDrawFaults(mesh).map(({ code }) => code)), [["leaves-still"], ["leaves-still"], ["leaves-still"], []]);
+    assert.match(readDrawFaults(bare!)[0]!.message, /no texture coordinates/);
+    leaves.dispose();
+    assert.deepEqual(all.map(({ material }) => material), materials);
   });
 
   it("bounds every turned vertex over a minute of the strongest gusts", () => {

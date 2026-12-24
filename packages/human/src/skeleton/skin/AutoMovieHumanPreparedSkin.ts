@@ -141,8 +141,10 @@ export namespace AutoMovieHumanPreparedSkin {
    * and lashes into one model that carries its own images, to draw or export.
    *
    * The prepared skin is left alone, so one preparation serves any number of
-   * appearances. `losses` names each quality the model cannot carry. Garments
-   * are separate and are not read.
+   * appearances. `losses` names each quality the model cannot carry. A value
+   * outside its range is drawn at the nearest one, and hair or lashes that cannot
+   * be made as authored are drawn as near as they can be. `findings` names each.
+   * Garments are separate and are not read.
    *
    * @param prepared Prepared skin, before or after its archive.
    * @param author Authored pigmentation and appearance. Either one left out
@@ -151,8 +153,6 @@ export namespace AutoMovieHumanPreparedSkin {
    * @param size Edge of the skin images in pixels. A smaller image gives the
    *   face coarser relief and marks.
    * @default 4096
-   * @throws {RangeError} For a value outside the contracts, hair or lashes that
-   *   cannot be made, or an image too small for the face.
    */
   export function dress(
     prepared: IAutoMovieHumanPreparedSkin,

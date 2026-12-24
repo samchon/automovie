@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWaterPoloBall } from "../../models/sport/equipment/AutoMovieArchetypeWaterPoloBall";
+import { touching } from "../contact-surfaces/touching";
 
 /** A sphere centred on the origin, taken in one hand. */
 export function declareWaterPoloBall(
@@ -14,9 +15,8 @@ export function declareWaterPoloBall(
   AutoMovieArchetypeWaterPoloBall.Dimension
 > {
   const mass = { dimension: "mass" } as const;
-  /** A share of the drawn circumference, in metres. */
-  const round = (factor: number) => ({ operator: "*", left: { dimension: "circumference" }, right: factor } as const);
-  const radius = round(1 / (2 * Math.PI));
+  const diameter = { dimension: "diameter" } as const;
+  const radius = { operator: "*", left: diameter, right: 0.5 } as const;
   return {
     type: "model",
     location: params.location,
@@ -31,17 +31,17 @@ export function declareWaterPoloBall(
         hollow: params.wall === undefined ? true : { dimension: "wall" },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
         symmetry: "round",
         at: { part: "ball" },
         grip: "power",
-        aperture: round(1 / Math.PI),
+        aperture: diameter,
       },
       { id: "top", kind: "surface", at: { part: "ball", align: { y: "max" } } },
-    ],
+    ]),
     physics: { mass, material: "rubber" },
   };
 }

@@ -12,6 +12,8 @@ import { AutoMovieArchetypeSnake } from "../../models/animals/wildlife/AutoMovie
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeAircraft } from "../../models/vehicles/air/AutoMovieArchetypeAircraft";
 import { AutoMovieArchetypeHelicopter } from "../../models/vehicles/air/AutoMovieArchetypeHelicopter";
+import { requireDrawnFaults } from "./internal/requireDrawnFaults";
+import { requireStatedFaults } from "./internal/requireStatedFaults";
 
 const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());
@@ -100,12 +102,12 @@ describe("an aircraft and a helicopter", (): void => {
     near(main.z, 0, "mast z");
     assert.ok(main.y < 3.28 && tail.x > 0, "rotor places");
     near(10.06 / 2 - (tail.z - 1.47 / 2), 11.66, "length", 1e-9);
-    near(archetypeExtent(reader, "x", ["left-rotor-blade"]).size, 10.06 / 2, "main", 1e-9);
-    near(archetypeExtent(reader, "y", ["upper-tail-blade"]).size, 1.47 / 2, "tail", 1e-9);
+    near(archetypeExtent(reader, "x", ["rotor-blade-0"]).size, 10.06 / 2, "main", 1e-9);
+    near(archetypeExtent(reader, "y", ["tail-blade-0"]).size, 1.47 / 2, "tail", 1e-9);
     assert.ok(
       reader.read({
         type: "pose",
-        state: { mainRotor: [7200], tailRotor: [-7200] },
+        state: { mainRotor: [7200] },
       }).success,
     );
   });
@@ -191,7 +193,7 @@ describe("a grooming brush", (): void => {
       near(archetypeExtent(reader, "y", ["bristles"]).size, bristle, "bristles", 1e-9);
     }
     assert.deepEqual(seen, new Set(["covalliero", "eziGroom"]));
-    assert.equal(build(1, { length: 0.17, width: 0.085 }).success, false);
+    requireDrawnFaults(build(1, { length: 0.17, width: 0.085 }));
   });
 
   test("is the author's own brush when it is a specimen, whose three sizes are all asked for", (): void => {
@@ -201,7 +203,7 @@ describe("a grooming brush", (): void => {
     near(archetypeExtent(reader, "z").size, own.length, "length", 1e-9);
     near(archetypeExtent(reader, "x").size, own.width, "width", 1e-9);
     near(archetypeExtent(reader, "y", ["bristles"]).size, own.bristle, "bristles", 1e-9);
-    assert.equal(build(1, { ...own, width: undefined }).success, false);
+    requireDrawnFaults(build(1, { ...own, width: undefined }));
   });
 
   test("stands its bristles on the floor under a 2 cm back, gripped on top", (): void => {
@@ -229,9 +231,8 @@ describe("a grooming brush", (): void => {
     const face = brush.model.affordances.find(({ id }) => id === "face")!;
     near(face.frame.translation.y, 0, "face");
     near(up("face"), -1, "face down");
-    const refused = build(1, { length: 0.3 });
-    assert.ok(!refused.success);
-    assert.ok(refused.errors.length > 0);
-    assert.ok(refused.errors.every(({ segments }) => segments.includes("length")));
+    const faulty = build(1, { length: 0.3 });
+    const faults = requireStatedFaults(faulty);
+    assert.ok(faults.every(({ segments }) => segments.includes("length")));
   });
 });

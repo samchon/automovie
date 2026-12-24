@@ -1,0 +1,32 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { UNLIKE_PEOPLE } from "../../../internal/test/people/UNLIKE_PEOPLE";
+import { playActs } from "../../../internal/test/staging/playActs";
+import type { IStagedCase } from "./IStagedCase";
+import { listStagedCases } from "./listStagedCases";
+
+const CASES: readonly IStagedCase[] = listStagedCases();
+
+describe("Uses of the acts", (): void => {
+  test("each has a name of its own", (): void => {
+    assert.deepEqual(CASES.map(({ name }) => name).filter((name, index, all) => all.indexOf(name) !== index), []);
+  });
+
+  test.each(CASES.map((one) => [one.name, one] as const))("%s reaches what it states with unlike people", (_, one): void => {
+    // A case that names everybody in it is the same for both.
+    const stages: ReadonlyMap<string, readonly [person: string, stage: IStagedCase.IStage]> = new Map(UNLIKE_PEOPLE.map((person) => {
+      const stage: IStagedCase.IStage = one.stage(person);
+      return [JSON.stringify(stage), [person, stage]];
+    }));
+    const played = [...stages.values()].map(([person, { misses = [], ...acts }]) => {
+      const { report } = playActs(acts);
+      const missed = report.statements.filter(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met"));
+      return { person, misses: [...misses].sort(), missed, names: [...new Set(missed.map(({ statement }) => statement.path.join("/")))].sort() };
+    });
+    assert.deepEqual(
+      played.map(({ person, names }) => ({ person, names })), played.map(({ person, misses }) => ({ person, names: misses })),
+      JSON.stringify(played.map(({ person, missed }) => ({ person, missed }))),
+    );
+  });
+});

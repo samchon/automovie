@@ -16,6 +16,7 @@ import { AutoMovieArchetypeGurney } from "./AutoMovieArchetypeGurney";
 import { AutoMovieArchetypeHospitalBed } from "./AutoMovieArchetypeHospitalBed";
 import { AutoMovieArchetypeMattress } from "./AutoMovieArchetypeMattress";
 import { AutoMovieArchetypePlatformBed } from "./AutoMovieArchetypePlatformBed";
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
 /** Replays saved bed variants through the named furniture producers. */
 export namespace AutoMovieArchetypeBed {
@@ -25,7 +26,7 @@ export namespace AutoMovieArchetypeBed {
    * @param params Saved kind, scene ID and applicable fixed dimensions. Only a
    *   loose mattress accepts `size`. The ID defaults to `bed`.
    * @param seed Numeric seed for free dimensions and the loose mattress size.
-   *   Without a seed, a dimension or size left free is refused.
+   *   Without a seed, a dimension or size left free is reported.
    * @returns The admitted model or independent authored input findings.
    */
   export function create(
@@ -154,15 +155,15 @@ export namespace AutoMovieArchetypeBed {
     | "bunk";
 
   /** Saved kind values accepted by `create`. */
-  export const KINDS: readonly Kind[] = [
-    "single",
-    "double",
-    "mattress",
-    "hospital",
-    "gurney",
-    "crib",
-    "bunk",
-  ];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    single: true,
+    double: true,
+    mattress: true,
+    hospital: true,
+    gurney: true,
+    crib: true,
+    bunk: true,
+  });
 
   /**
    * The contacts available across saved bed kinds.
@@ -222,7 +223,8 @@ export namespace AutoMovieArchetypeBed {
    * top on a hospital bed and from the mattress support on a crib. `gap`
    * separates bunk mattress supports and `clearance` gives the lower mattress
    * support height. `footHeight` stands a platform bed on feet, its side boards
-   * this far above the floor and at least 0.05; absent, it stands flat.
+   * this far above the floor and at least its build's `handRoom`; absent, it
+   * stands flat.
    */
   export type Dimension =
     | "width"
@@ -313,6 +315,9 @@ export namespace AutoMovieArchetypeBed {
 
     /** The least height of a raised base. */
     leastBase: number;
+
+    /** The least a raised bed leaves under its side boards for a lifting hand. */
+    handRoom: number;
 
     /** The base's density against the wood's. */
     baseDensity: number;
@@ -521,7 +526,7 @@ export namespace AutoMovieArchetypeBed {
   /**
    * The parameters every bed shares: its id and an override for any of its
    * dimensions, in that dimension's unit. An override out of its band is
-   * refused, and each dimension left out is drawn from the seed. A specimen has
+   * reported, and each dimension left out is drawn from the seed. A specimen has
    * no bands and states every dimension of its kind.
    */
   interface ISharedParams extends Partial<Record<Dimension, number>> {

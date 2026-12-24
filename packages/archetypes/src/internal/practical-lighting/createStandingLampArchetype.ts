@@ -4,6 +4,7 @@ import type { AutoMovieArchetypeStandingLamp } from "../../models/props/househol
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
 import { LIGHT_COLORS } from "./LIGHT_COLORS";
 import { drawLight } from "./drawLight";
@@ -99,7 +100,7 @@ export function createStandingLampArchetype(
       },
     ],
     connections: [placeAt("shade", { y: hem }, { y: "min" })],
-    sites: [
+    sites: touching([
       {
         // The free stem between the base plate and the shade.
         id: "grip",
@@ -132,7 +133,7 @@ export function createStandingLampArchetype(
         direction: "along",
         at: { part: "stem", align: { y: "max" } },
       },
-    ],
+    ]),
     physics: {
       mass: quantity("mass"),
       material: "composite",

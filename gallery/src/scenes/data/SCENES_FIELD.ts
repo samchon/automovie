@@ -1,4 +1,8 @@
-import { AutoMovieMotionHumanFrame, type AutoMovieMotionHumanFloor } from "@automovie/motions";
+import {
+  AutoMovieMotionHumanFrame,
+  AutoMovieMotionHumanTumblingCourse as Course,
+  type AutoMovieMotionHumanFloor,
+} from "@automovie/motions";
 import type {
   IAutoMovieBodyMeasure,
   IAutoMovieMotionHumanExerciseKey,
@@ -6,12 +10,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { IScene } from "../structures/IScene";
+import { ballRadius } from "./ballRadius";
+import { chestCatch } from "./chestCatch";
 import { INSTEP_KICK } from "./INSTEP_KICK";
 import { SceneBuild } from "./SceneBuild";
+import { sceneFrame } from "./sceneFrame";
 import { SceneFloor } from "./SceneFloor";
-import { stockBallRadius } from "./stockBallRadius";
-import { cartwheel, frontHandspring, handspringVault, roundOff } from "./tumblingCourse";
+import { preparePlacedObject } from "./preparePlacedObject";
 import { SCENE_GESTURES } from "./SCENE_GESTURES";
 
 const { act, at, object, person, scene, to }: typeof SceneBuild = SceneBuild;
@@ -35,17 +42,26 @@ const STANDING_GET_UP: {
   ],
 };
 
-/**
- * The shot's aim: low inside the keeper's right post, his right lying toward
- * +X as he faces the pitch along -Z on the goal line at z 11.
- */
+/** The vault hall's handspring, over its box and onto its mat. */
+const VAULT = Course.handspringVault({
+  box: { type: "site", entity: "box", site: "surface" },
+  mat: { type: "site", entity: "mat", site: "surface" },
+});
+
+/** The keeper's mark on the goal line of the five-a-side pitch. */
+const KEEPER: sceneFrame.IMark = { x: 0, z: 11, yaw: 180 };
+
+/** Where the forward of the shoot-around takes the pass and shoots. */
+const FORWARD: sceneFrame.IMark = { x: 0, z: 4, yaw: 180 };
+
+/** The shot's aim: low inside the keeper's right post. */
 const SHOT_TARGET: {
   kind: "point";
   at: IAutoMovieVector3;
   frame: "world";
 } = {
   kind: "point",
-  at: { x: 1.5, y: 0.5, z: 11 },
+  at: sceneFrame.before(KEEPER, 0, 0.5, -1.5),
   frame: "world",
 };
 
@@ -151,11 +167,15 @@ export const SCENES_FIELD: readonly IScene[] = [
     "five-a-side",
     { ali: "m1", bea: "f1", cyr: "m2", dag: "m1" },
     ({ ali, bea, cyr, dag }, compiler) => {
+      // On the touchline before the thrower's feet; the traps carry it on to
+      // the striker's.
+      const ball: IPlaygroundComposition.IObject = object("ball", "createSphericalBall", "football", -2.7, 0);
       const breast: IAutoMovieVector3 = chestMark(cyr.measure);
       const forehead: IAutoMovieVector3 = throwMark(bea.measure);
       const nodTarget: IAutoMovieVector3 = {
         ...breast,
-        z: breast.z - stockBallRadius("football", compiler),
+        // The ball's centre stands one radius over its lowest point.
+        z: breast.z - ballRadius(ball, compiler),
       };
       /** @todo Waits for `header` to take a partner's breast and the seconds of the flight. Then the strike's own launch replaces this solved one. */
       const nodResult = compiler.motion.physics.ballistic({
@@ -264,7 +284,7 @@ export const SCENES_FIELD: readonly IScene[] = [
               { ...SCENE_GESTURES.fistPump, repeat: { ...SCENE_GESTURES.fistPump.repeat, count: 3 } },
             ),
           ]),
-          person("dag", dag.body, 0, 11, 180, [
+          person("dag", dag.body, KEEPER.x, KEEPER.z, KEEPER.yaw, [
             act("clap", { ...SCENE_GESTURES.clap, repeat: { ...SCENE_GESTURES.clap.repeat, count: 2 } }),
             act("gesture", { ...SCENE_GESTURES.point, target: AutoMovieMotionHumanFrame.of({ target: at("bea", "face") }) }),
             // The keeper shuffles across the goal mouth half a metre at a time.
@@ -284,13 +304,11 @@ export const SCENES_FIELD: readonly IScene[] = [
             act("getUp", STANDING_GET_UP),
           ]),
         ],
-        // The ball on the touchline before the thrower's feet; the traps carry
-        // it on to the striker's.
-        objects: [object("ball", "createSphericalBall", "football", -2.7, 0)],
+        objects: [ball],
       };
     },
   ),
-  scene(
+  SceneBuild.lazyScene(
     {
       id: "shoot-around",
       title: "Shoot-around",
@@ -300,7 +318,17 @@ export const SCENES_FIELD: readonly IScene[] = [
       roles: { eli: "guard", fen: "forward" },
       needs: [],
     },
-    "shoot-around",
+    (compiler, about) => {
+      const hoop: IPlaygroundComposition.IObject = {
+        ...object("hoop", "createBasketballHoop", undefined, 0, -0.85, 0, 0, {
+          ring: 0.45,
+          thickness: 0.013,
+          mass: 40,
+        }),
+        fixed: true,
+      };
+      const ring: IAutoMovieVector3 = preparePlacedObject(hoop, compiler).at()("rimOpening").position;
+      return scene(about, "shoot-around",
     [
       person("eli", "f2", 0, -0.6, 0, [
         act("clap", { ...SCENE_GESTURES.clap, repeat: { ...SCENE_GESTURES.clap.repeat, count: 3 } }),
@@ -318,7 +346,7 @@ export const SCENES_FIELD: readonly IScene[] = [
           {
             hold: 0.85,
             prop: "ball",
-            at: { x: 0, y: 1.3, z: 3.45 },
+            at: chestCatch(FORWARD),
             flightDuration: 0.42,
           },
           { anchor: "chest" },
@@ -332,14 +360,14 @@ export const SCENES_FIELD: readonly IScene[] = [
         act(
           "highHandContest",
           {
-            at: { x: 0, y: 1.9, z: 4 },
+            at: sceneFrame.before(FORWARD, 0, 1.9),
           },
           { anchor: "contest" },
         ),
         act("look", {
           recruit: "trunk",
           cue: "seen",
-          target: SceneBuild.world(0, 3.05, -0.474),
+          target: { type: "site", entity: "hoop", site: "rimOpening" },
           rise: 0.35,
           hold: 0.8,
           fall: 0.35,
@@ -348,7 +376,7 @@ export const SCENES_FIELD: readonly IScene[] = [
       ]),
       person("fen", "m1", 2.4, 5.2, 270, [
         act("jog", { to: to(1.6, 6.6) }),
-        act("jog", { to: to(0, 4), face: 180 }),
+        act("jog", { to: to(FORWARD.x, FORWARD.z), face: FORWARD.yaw }),
         act("raiseHand", { ...SCENE_GESTURES.raiseHand, side: "left" }),
         act(
           "stageCatch",
@@ -366,13 +394,11 @@ export const SCENES_FIELD: readonly IScene[] = [
           },
         ),
         // The shot leaves the hands as the guard's contest reaches its height.
-        // The ring centre is 0.151 m of clearance and half the 0.45 m opening
-        // from the board.
         act(
           "setShot",
           {
             prop: "ball",
-            at: { x: 0, y: 3.05, z: -0.474 },
+            at: ring,
             flightDuration: 1.12,
           },
           {
@@ -388,14 +414,7 @@ export const SCENES_FIELD: readonly IScene[] = [
     ],
     [
       object("ball", "createSphericalBall", "basketball", 0, 1.69),
-      {
-        ...object("hoop", "createBasketballHoop", undefined, 0, -0.85, 0, 0, {
-          ring: 0.45,
-          thickness: 0.013,
-          mass: 40,
-        }),
-        fixed: true,
-      },
+      hoop,
       {
         // The pier meets the back of the board, beside the ball's path.
         ...object("hoop-pier", "createWall", "low", 0.8, -0.962, 0, 1.5, {
@@ -407,7 +426,8 @@ export const SCENES_FIELD: readonly IScene[] = [
         fixed: true,
         rotation: { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 },
       },
-    ],
+    ]);
+    },
   ),
   scene(
     {
@@ -424,10 +444,10 @@ export const SCENES_FIELD: readonly IScene[] = [
     [
       person("eun", "f1", -3, -3.5, 90, [
         act("raiseHand", SCENE_GESTURES.raiseHand),
-        act("tumble", { ...cartwheel("right", -3, -3.5, 90), blend: 0.15 }),
-        act("tumble", { ...roundOff("right", -3, -1.89, 90), blend: 0.15 }),
+        act("tumble", { ...Course.cartwheel({ lead: "right" }), blend: 0.15 }),
+        act("tumble", { ...Course.roundOff({ lead: "right" }), blend: 0.15 }),
         act("stand", { hold: 0.3 }),
-        act("tumble", { ...frontHandspring("right", -0.8, -1.89, 270), blend: 0.15 }),
+        act("tumble", { ...Course.frontHandspring({ lead: "right" }), blend: 0.15 }),
         act("handstand", {
           hold: 0.5,
           ...SceneFloor.HANDSTAND,
@@ -436,10 +456,10 @@ export const SCENES_FIELD: readonly IScene[] = [
       ]),
       person("flo", "f2", -1.5, 1, 90, [
         act("raiseHand", SCENE_GESTURES.raiseHand),
-        act("tumble", { ...handspringVault("box", "mat"), blend: 0.15 }),
+        act("tumble", { ...VAULT, blend: 0.15 }),
         act("jog", { to: to(-0.3, 2.2) }),
         act("jog", { to: to(-1.5, 1), face: 90 }),
-        act("tumble", { ...handspringVault("box", "mat"), blend: 0.15 }),
+        act("tumble", { ...VAULT, blend: 0.15 }),
         act("raiseHand", SCENE_GESTURES.raiseHand),
       ]),
     ],

@@ -25,12 +25,13 @@ import { environmentPatch } from "./environmentPatch";
 import { planOverlap } from "./planOverlap";
 import { platformClearance } from "./platformClearance";
 
+/** Lay a track with its cars and platforms. Cars and platforms that meet stand as stated. */
 export function environmentRide(
   builder: IEnvironmentBuilder, entry: string, body: IAutoMovieEnvironmentRide, frame: IAutoMovieRigidTransform,
 ): () => void {
   type Path = IAutoMovieEnvironmentAnchor["path"];
   type V = IAutoMovieVector3;
-  const { state, qualify, publish } = builder;
+  const { state, qualify, publish, report } = builder;
   const { rail, path } = body;
   const owner = qualify([entry]);
   const field = ["entries", entry, "content"];
@@ -39,47 +40,62 @@ export function environmentRide(
   const { length } = curve;
   const at = (distance: number) => spatialFrame(curve, distance);
   const world = prepareCompose(frame);
-  if (rail.gauge <= rail.width || rail.width <= 0 || rail.height <= 0 || !Number.isSafeInteger(rail.segments) ||
-    rail.segments <= 0 || rail.segments > 0xffffffff) throw new EnvironmentFault([...field, "rail"], "Invalid rail section");
-  if (!body.cars.length) throw new EnvironmentFault([...field, "cars"], "Declare at least one car");
+  // Without a section the cars and platforms stand and no rail is drawn.
+  const drawn: boolean = rail.width > 0 && rail.height > 0 && Number.isSafeInteger(rail.segments) &&
+    rail.segments > 0 && rail.segments <= 0xffffffff;
+  if (!drawn || rail.gauge <= rail.width) report(new EnvironmentFault([...field, "rail"], "Invalid rail section"));
+  if (!body.cars.length) report(new EnvironmentFault([...field, "cars"], "Declare at least one car"));
   const stops: IAutoMovieEnvironmentFixture.IStop[] = [];
   const emit: (() => void)[] = [];
-  const cars = body.cars.map((car) => {
-    range(car.rest, ["cars", car.id, "rest"]);
+  const names = new Set<string>();
+  const cars = body.cars.flatMap((car) => builder.attempt([...field, "cars", car.id], () => [prepareCar(car)]) ?? []);
+
+  function prepareCar(car: IAutoMovieEnvironmentRide["cars"][number]) {
+    if (names.has(car.id)) throw new RangeError("Duplicate car");
+    names.add(car.id);
+    const rest: number = range(car.rest, ["cars", car.id, "rest"]);
     const model = builder.lookup(entry, car.model);
-    const site = model.scene.affordances?.find((s) => s.id === car.boarding && s.kind === "surface");
-    if (car.boarding && (!site?.depth || !site.width || !site.frame.translation.x || site.frame.rotation.x || site.frame.rotation.z))
-      throw new EnvironmentFault([...field, "cars", car.id, "boarding"], "Select a level side boarding surface");
-    const pose = world(at(car.rest));
+    const named = model.scene.affordances?.find((s) => s.id === car.boarding && s.kind === "surface");
+    const site = named?.depth && named.width && named.frame.translation.x && !named.frame.rotation.x && !named.frame.rotation.z
+      ? named : undefined;
+    if (car.boarding && !site)
+      report(new EnvironmentFault([...field, "cars", car.id, "boarding"], "Select a level side boarding surface"));
+    const pose = world(at(rest));
     const key: Path = [entry, car.id];
     publish(key, pose);
     builder.sites(key, pose, model);
     const extent = restExtent(model.scene.parts);
     const bounds = placedExtent(extent, of(pose.position, pose.rotation));
     emit.push(() => builder.place(key, pose, model, undefined, [], true));
-    return { car, site, pose, model, extent, bounds };
-  });
+    return { car, rest, site, pose, model, extent, bounds };
+  }
   for (const [i, a] of cars.entries()) for (const b of cars.slice(0, i))
     if ((["x", "y", "z"] as const).every((k) => a.bounds.min[k] < b.bounds.max[k] && b.bounds.min[k] < a.bounds.max[k]))
-      throw new EnvironmentFault([...field, "cars", a.car.id, "rest"], "Car rest bounds overlap " + b.car.id);
+      report(new EnvironmentFault([...field, "cars", a.car.id, "rest"], "Car rest bounds overlap " + b.car.id));
   const platforms: IPathTree<string | number | undefined, string> = { next: new Map() };
   const occupied: V[][] = [];
-  const clearance = body.stations?.length ? platformClearance(curve, cars.map((c) => c.extent)) : undefined;
+  const clearance = body.stations?.length && cars.length ? platformClearance(curve, cars.map((c) => c.extent)) : undefined;
   const railChecks: { clear: (points: V[]) => boolean; loc: string[] }[] = [];
-  for (const station of body.stations ?? []) {
-    const { id, thickness, finish, width, gap = 0 } = station;
+  /** How far along the track each station that stands is. */
+  const stations = new Map<string, number>();
+  for (const station of body.stations ?? []) builder.attempt([...field, "stations", station.id], () => {
+    const { id, thickness, finish, width } = station;
+    const gap: number = Math.max(0, station.gap ?? 0);
     const key: Path = [entry, "stops", id];
     const loc = [...field, "stations", id];
-    range(station.at, ["stations", id, "at"]);
+    if (stations.has(id)) throw new RangeError("Duplicate station");
+    const reached: number = range(station.at, ["stations", id, "at"]);
     const row = cars.find((c) => c.car.id === station.car);
     const site = row?.site;
     if (!row || !site) throw new EnvironmentFault([...loc, "car"], "A station needs a car with a boarding site");
-    const stationFrame = at(station.at);
+    const stationFrame = at(reached);
     const held = world(stationFrame);
     const sill = prepareCompose(held)({ position: site.frame.translation, rotation: site.frame.rotation });
+    const usable = new EnvironmentFault(loc, "Use a level track and positive platform dimensions");
     if (Math.max(Math.abs(held.rotation.x), Math.abs(held.rotation.z)) > weldDistance(1) ||
-      width <= 0 || thickness <= 0 || station.length <= 0 || gap < 0)
-      throw new EnvironmentFault(loc, "Use a level track and positive platform dimensions");
+      width <= 0 || thickness <= 0 || station.length <= 0) throw usable;
+    if (station.gap !== undefined && station.gap < 0) report(usable);
+    stations.set(id, reached);
     publish(key, sill);
     const sign = Math.sign(site.frame.translation.x);
     const depth = Math.max(station.length, site.depth!);
@@ -93,20 +109,21 @@ export function environmentRide(
     const spaceId = platform.value ?? qualify(key);
     const portalId = qualify(key) + "/boarding";
     builder.landings.set(qualify(key), spaceId);
-    const here = row.car.rest === station.at || path.closed === true && Math.abs(row.car.rest - station.at) === length;
+    const here = row.rest === reached || path.closed === true && Math.abs(row.rest - reached) === length;
     stops.push({ id, frame: sill, portalId, doorId: null, occupied: here, open: here });
     const facing = prepareCompose(sill)(environmentFrame({ x: sign * (site.width! / 2 + gap), y: 0, z: 0 }, sign * 90));
     emit.push(() => state.portals.push({ id: portalId, kind: "station", frame: facing, spaceId, width: site.depth!, height: null }));
-    if (platform.value !== undefined) continue;
-    if (occupied.some((other) => planOverlap(ring, other) > placeWeldDistance([...ring, ...other]))) throw new EnvironmentFault(loc, "Overlapping platforms");
+    if (platform.value !== undefined) return;
+    if (occupied.some((other) => planOverlap(ring, other) > placeWeldDistance([...ring, ...other])))
+      report(new EnvironmentFault(loc, "Overlapping platforms"));
     occupied.push(ring);
     platform.value = spaceId;
     const clear = clearance!(stationFrame, {
       min: { x: outline.x, y: site.frame.translation.y - thickness, z: outline.z },
       max: { x: outline.x + width, y: site.frame.translation.y, z: outline.z + depth },
     });
-    if (!clear) throw new EnvironmentFault(loc, "Cannot separate the platform from the swept car envelope");
-    railChecks.push({ clear, loc });
+    if (clear) railChecks.push({ clear, loc });
+    else report(new EnvironmentFault(loc, "Cannot separate the platform from the swept car envelope"));
     emit.push(() => {
       const { scene, shapes } = environmentMass(spaceId, { type: "mass", outline, height: thickness, finish });
       const pose = prepareCompose(held)(environmentFrame({ x: 0, y: site.frame.translation.y - thickness, z: 0 }));
@@ -114,10 +131,9 @@ export function environmentRide(
       builder.space(spaceId, key, [environmentPatch(spaceId, spaceId, { id: "platform", kind: "floor",
         height: { kind: "constant", value: ring[0]!.y }, polygon: ring, material: finish.material }, environmentFrame(), true)]);
     });
-  }
+  });
   pathNode(state.tracks, [entry]).value = { id: owner, frame, path, length,
-    rest: Object.fromEntries(body.cars.map((c) => [c.id, c.rest])),
-    stops: Object.fromEntries((body.stations ?? []).map((s) => [s.id, s.at])) };
+    rest: Object.fromEntries(cars.map((c) => [c.car.id, c.rest])), stops: Object.fromEntries(stations) };
   for (const row of cars) {
     const key: Path = [entry, row.car.id];
     const fixture: IAutoMovieEnvironmentFixture = { id: qualify(key), kind: "ride", frame: row.pose,
@@ -127,6 +143,11 @@ export function environmentRide(
     if (cars.length === 1) pathNode(state.fixtures, [entry]).value = fixture;
   }
   return () => {
+    if (drawn) builder.attempt([...field, "rail"], layRails);
+    for (const action of emit) builder.attempt(field, action);
+  };
+
+  function layRails(): void {
     const key: Path = [entry, "track"];
     const id = qualify(key);
     const scene: IAutoMovieModel = { id, name: id, origin: "generated", asset: null, body: null, skeleton: null,
@@ -140,8 +161,10 @@ export function environmentRide(
         const points: V[] = [];
         for (const point of [start, end]) for (const edge of [-1, 1]) for (const y of [-rail.height, 0])
           points.push(point({ x: (side * rail.gauge + edge * rail.width) / 2, y, z: 0 }));
-        for (const check of railChecks)
-          if (!check.clear(points)) throw new EnvironmentFault(check.loc, "Cannot separate the platform from a rail");
+        for (const [i, check] of [...railChecks.entries()].reverse()) if (!check.clear(points)) {
+          report(new EnvironmentFault(check.loc, "Cannot separate the platform from a rail"));
+          railChecks.splice(i, 1);
+        }
         const form = convexForm(points);
         const name = String(shapes.length);
         scene.parts.push({ id: name, name, material: id, attachedBone: null, geometry: form.geometry, transform: form.frame });
@@ -150,11 +173,12 @@ export function environmentRide(
       start = end;
     }
     builder.built(key, frame, scene, shapes, rail.finish.material);
-    for (const action of emit) action();
-  };
+  }
 
-  function range(value: number, path: string[]): void {
-    if (value < 0 || value > length) throw new EnvironmentFault([...field, ...path], "Outside the track",
-      { kind: "range", minimum: 0, maximum: length, unit: "m" });
+  /** The nearest place on the track. */
+  function range(value: number, path: string[]): number {
+    if (value < 0 || value > length) report(new EnvironmentFault([...field, ...path], "Outside the track",
+      { kind: "range", minimum: 0, maximum: length, unit: "m" }));
+    return Math.min(length, Math.max(0, value));
   }
 }

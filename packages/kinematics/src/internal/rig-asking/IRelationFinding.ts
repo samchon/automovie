@@ -16,6 +16,8 @@ export interface IRelationFinding {
   readonly answer: AutoMoviePhysicsClearanceProof.IAnswer | null;
   /** Whether the poses were used up. */
   readonly spent: boolean;
-  /** Why the proof was not asked, else `null`. */
+  /** Whether something of the rig or of the request is missing, so that no proof could be asked. */
+  readonly untested: boolean;
+  /** Why there is no answer of the proof, else `null`. */
   readonly doubt: string | null;
 }

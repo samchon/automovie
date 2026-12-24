@@ -11,6 +11,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { withReference } from "../authored-measures/withReference";
+import { touching } from "../contact-surfaces/touching";
 import { SEATBELT_TONGUE_REFERENCE } from "./SEATBELT_TONGUE_REFERENCE";
 import { SEATBELT_TONGUE_UNITS } from "./SEATBELT_TONGUE_UNITS";
 
@@ -134,7 +135,7 @@ export function createSeatbeltTongueArchetype(
       { parent: { part: null }, child: { part: "plate" } },
       { parent: { part: null }, child: { part: "grip", align: { y: "min" } } },
     ],
-    sites: [
+    sites: touching([
       {
         id: "tip",
         kind: "socket",
@@ -164,7 +165,7 @@ export function createSeatbeltTongueArchetype(
         aperture: gripThickness,
         length: gripHeight,
       },
-    ],
+    ]),
     physics: { mass: quantity<Dimension>("mass"), material: "steel" },
   };
 }

@@ -49,7 +49,7 @@ export function shiftTimes(reading: IReading, statements: readonly IAutoMovieRes
     }
     if (events.has(moment)) {
       addFinding(report, {
-        kind: "unsupported", segments, value: name, expected: "A moment that is no event", reason: `"${name}" comes when its condition becomes true, so nothing can move it.`,
+        told: true, kind: "unsupported", segments, value: name, expected: "A moment that is no event", reason: `"${name}" comes when its condition becomes true, so nothing can move it.`,
         fix: "Let the manner bear on an instant that follows the event.",
       });
       return;
@@ -60,8 +60,8 @@ export function shiftTimes(reading: IReading, statements: readonly IAutoMovieRes
     if (known === undefined) shifts.set(moment, [seconds, manner]);
     else if (known[0] !== seconds)
       addFinding(report, {
-        kind: "conflict", segments, value: name, expected: `One shift of "${name}"`,
-        reason: `"${known[1].node.id}" moves "${name}" by ${known[0]} s and "${manner.node.id}" by ${seconds} s.`, fix: "Let one of both leave the statement out, or state equal shifts.",
+        told: true, kind: "conflict", segments, value: name, expected: `One shift of "${name}"`,
+        reason: `"${known[1].node.id}" moves "${name}" by ${known[0]} s and "${manner.node.id}" by ${seconds} s. The first one counts.`, fix: "Let one of both leave the statement out, or state equal shifts.",
       });
   }
 }

@@ -101,14 +101,16 @@ export function declareGoalPocket(
         child: { part: "net-top" },
       },
       {
-        // Up from the ground to the back of the top.
+        // Up from the ground to the back of the top. The leaning net's lower edge
+        // is that of its front face, half a twine ahead of its middle.
         parent: {
           part: null,
-          offset: { z: -base },
+          offset: { z: foot - base },
           facing: {
             out: { x: 1, y: 0, z: 0 },
-            along: { to: { part: null, offset: { y: height, z: -crest } } },
+            along: { to: { part: null, offset: { y: height, z: foot - crest } } },
           },
+          reach: { z: foot },
         },
         child: {
           part: "net-rear",

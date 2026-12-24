@@ -11,8 +11,13 @@ test("the girth is found for which the tape reads the hip", (): void => {
   for (const hip of [800, 950, 1200]) assert.ok(Math.abs(tape(fitHumanHip(hip, tape)) - hip) <= 0.05);
 });
 
-test("a hip that no girth gives is refused", (): void => {
-  assert.throws(() => fitHumanHip(900, () => 1000), RangeError);
+test("a hip that no girth gives takes the nearest one and says so", (): void => {
+  const drawn: number[] = [];
+  const girth: number = fitHumanHip(900, (value) => 1000 + (value - 850) ** 2 / 100, (hip) => drawn.push(hip));
+  assert.equal(drawn.length, 1);
+  assert.ok(Math.abs(drawn[0]! - (1000 + (girth - 850) ** 2 / 100)) < 1e-9);
+  // The first girth, 900 mm, already misses by 125 mm.
+  assert.ok(drawn[0]! >= 1000 && drawn[0]! <= 1025);
 });
 
 test("the tape runs round both sides at its level", (): void => {

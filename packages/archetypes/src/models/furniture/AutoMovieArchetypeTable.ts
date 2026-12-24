@@ -8,6 +8,7 @@ import { TABLE_REFERENCE } from "../../internal/table-geometry/TABLE_REFERENCE";
 import { TABLE_SIZES } from "../../internal/table-geometry/TABLE_SIZES";
 import { TABLE_UNITS } from "../../internal/table-geometry/TABLE_UNITS";
 import { createTableArchetype } from "../../internal/table-geometry/createTableArchetype";
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
 /** Creates tables and counters with named work surfaces and edges. */
 export namespace AutoMovieArchetypeTable {
@@ -67,17 +68,17 @@ export namespace AutoMovieArchetypeTable {
     | "altar";
 
   /** Lists the kinds accepted by the factory at runtime. */
-  export const KINDS: readonly Kind[] = [
-    "dining",
-    "desk",
-    "counter",
-    "coffee",
-    "bar",
-    "serviceCounter",
-    "workbench",
-    "pupilDesk",
-    "altar",
-  ];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    dining: true,
+    desk: true,
+    counter: true,
+    coffee: true,
+    bar: true,
+    serviceCounter: true,
+    workbench: true,
+    pupilDesk: true,
+    altar: true,
+  });
 
   /**
    * The read size names each kind selects from in `SIZES`, `never` for a kind
@@ -218,7 +219,7 @@ export namespace AutoMovieArchetypeTable {
 
   /**
    * The parameters: the kind, what its author measures and any other size. A
-   * size only another kind has is refused.
+   * size only another kind has is reported.
    */
   export type IParams = {
     [K in Kind]: IKindParams<K>;

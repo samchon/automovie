@@ -139,7 +139,7 @@ test("bounds sixty leaflets and thirteen levels by the recipe's own caps only", 
     recipe({ ...structure({ children }), foliage: null, budget: { maxBranches, maxLeaves: 0 } });
   assert.deepEqual(refusals(fern(61)), []);
   assert.deepEqual(refusals(fern(60)), [
-    ["$input.budget.maxBranches", "the declared branching law grows 61 segments unpruned, which its own cap of 60 refuses"],
+    ["$input.budget.maxBranches", "the declared branching law grows 61 segments unpruned, which its own cap of 60 cuts off"],
   ]);
   // 60^4 + 60^3 + 60^2 + 60 + 1 branches of 512 bytes pass 4 GiB.
   assert.deepEqual(
@@ -150,7 +150,7 @@ test("bounds sixty leaflets and thirteen levels by the recipe's own caps only", 
     recipe({ ...structure({ levels: 13 }), growth: { stage: 1, onset: 0 }, foliage: null, budget: { maxBranches, maxLeaves: 0 } });
   assert.deepEqual(refusals(deep(13)), []);
   assert.deepEqual(refusals(deep(12)), [
-    ["$input.budget.maxBranches", "13 levels grow at least as many segments, which the recipe's own cap of 12 refuses"],
+    ["$input.budget.maxBranches", "13 levels grow at least as many segments, which the recipe's own cap of 12 cuts off"],
   ]);
 });
 
@@ -297,9 +297,9 @@ test("refuses caps the unpruned worst case exceeds, with the excess as overshoot
         kind: "range",
         path: "$input.budget.maxBranches",
         expected:
-          "the declared branching law grows 3 segments unpruned, which its own cap of 2 refuses",
-        reason: "the declared branching law grows 3 segments unpruned, which its own cap of 2 refuses",
-        fix: "Use a value for $input.budget.maxBranches that meets the requirement (the declared branching law grows 3 segments unpruned, which its own cap of 2 refuses)",
+          "the declared branching law grows 3 segments unpruned, which its own cap of 2 cuts off",
+        reason: "the declared branching law grows 3 segments unpruned, which its own cap of 2 cuts off",
+        fix: "Use a value for $input.budget.maxBranches that meets the requirement (the declared branching law grows 3 segments unpruned, which its own cap of 2 cuts off)",
         value: 2,
         overshoot: 1,
         severity: "error",
@@ -309,9 +309,9 @@ test("refuses caps the unpruned worst case exceeds, with the excess as overshoot
         kind: "range",
         path: "$input.budget.maxLeaves",
         expected:
-          "the declared foliage rule bears 8 blades on an unpruned structure, which its own cap of 7 refuses",
-        reason: "the declared foliage rule bears 8 blades on an unpruned structure, which its own cap of 7 refuses",
-        fix: "Use a value for $input.budget.maxLeaves that meets the requirement (the declared foliage rule bears 8 blades on an unpruned structure, which its own cap of 7 refuses)",
+          "the declared foliage rule bears 8 blades on an unpruned structure, which its own cap of 7 cuts off",
+        reason: "the declared foliage rule bears 8 blades on an unpruned structure, which its own cap of 7 cuts off",
+        fix: "Use a value for $input.budget.maxLeaves that meets the requirement (the declared foliage rule bears 8 blades on an unpruned structure, which its own cap of 7 cuts off)",
         value: 7,
         overshoot: 1,
         severity: "error",
@@ -330,13 +330,13 @@ test("counts no worst case for an out-of-range depth or without foliage", () => 
   );
 });
 
-test("admits the fern's onset just short of starving its deepest level and refuses exactly the leaf cap growth would throw at", () => {
+test("admits the fern's onset just short of starving its deepest level and refuses exactly the leaf cap that thins the growth", () => {
   assert.ok(validatePlantingDomain({ domain: plantingRecipe({ growth: { stage: 1, onset: 0.49 } }) }).success);
   const eight: IAutoMoviePlantingFoliage = { density: 4, minLevel: 1, size: { x: 0.05, y: 0.1, z: 0.05 }, scaleJitter: 0, rollJitter: 0 };
   assert.ok(validatePlantingDomain({ domain: plantingRecipe({ foliage: eight, budget: { maxBranches: 64, maxLeaves: 8 } }) }).success);
   const outgrown: IAutoMoviePlantingDomain = plantingRecipe({ foliage: eight, budget: { maxBranches: 64, maxLeaves: 2 } });
   assert.ok(hasViolation(validatePlantingDomain({ domain: outgrown }), "range", "$input.budget.maxLeaves"));
-  assert.throws(() => growPlanting(outgrown), { message: /exceeded its declared cap of 2 leaves/ });
+  assert.equal(growPlanting(outgrown).leaves.length, 2);
 });
 
 test("refuses an absurd depth without walking it, and a fractional cap without also calling it outgrown", () => {

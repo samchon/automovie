@@ -1,7 +1,8 @@
 /**
- * How far flat pieces stand from the body before they are sewn, metres, as
- * GarmentCode's `assets/garment_programs` place them.
+ * How far flat pieces stand from the body before they are sewn, metres.
  *
+ * @reference maria-korosteleva/GarmentCode `d449629979` (MIT),
+ *   `assets/garment_programs`: the places of its panels.
  * @todo Waits for the engine to lay the pieces about the wearer it dresses. Then a piece
  *   states only the part of the body it goes round.
  */

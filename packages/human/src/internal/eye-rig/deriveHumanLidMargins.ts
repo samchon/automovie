@@ -1,3 +1,5 @@
+import type { IAutoMovieConstructionDiagnostic } from "@automovie/interface";
+
 import { humanEyelidPortBand } from "../head/eyelid-port/humanEyelidPortBand";
 import type { IPrepareHumanSkinOptions } from "../skin-rig/IPrepareHumanSkinOptions";
 import { splitHumanOpeningRim } from "../skin-rig/splitHumanOpeningRim";
@@ -16,6 +18,8 @@ import type { IHumanLidBoundaries } from "./IHumanLidBoundaries";
  * @param mesh Realized skin and owner charts before weight truncation.
  * @param stations Generated lids keep both sides on one chart. Its contact
  *   station separates the two regions even after unused vertices disappear.
+ * @param notes Takes an entry for each eye whose rim gives no two paths. Its
+ *   paths are absent then.
  * @returns The posterior paths and the strip's fixed boundary for the face.
  */
 export function deriveHumanLidMargins(
@@ -26,6 +30,7 @@ export function deriveHumanLidMargins(
     readonly owners: readonly string[];
   },
   stations?: IPrepareHumanSkinOptions["lidMargins"],
+  notes: IAutoMovieConstructionDiagnostic[] = [],
 ): IHumanLidBoundaries {
   const { indices, coordinates, positions } = mesh;
   const kind: number[] = mesh.owners.map((owner: string): number =>
@@ -106,10 +111,13 @@ export function deriveHumanLidMargins(
     const cycle: number[] = [...links.keys()].filter((v: number): boolean =>
       Math.sign(positions[3 * v + 2]!) === sign,
     );
-    if (cycle.length === 0) continue;
-    paths.set(sign, splitHumanOpeningRim(positions, links, cycle));
+    const split: [number[], number[]] | null = cycle.length === 0 ? null : splitHumanOpeningRim(positions, links, cycle);
+    if (split) paths.set(sign, split);
+    else if (cycle.length || limits.size > 1) notes.push({
+      node: sign > 0 ? "eye.right" : "eye.left",
+      contract: "the edges of the lids form one loop",
+      detail: `The rim of the ${sign > 0 ? "right" : "left"} eye with its ${cycle.length} vertices is no single closed loop, so its lids have no edges to follow.`,
+    });
   }
-  if (paths.size < limits.size)
-    throw new Error("Missing posterior eyelid boundary");
   return boundaries;
 }

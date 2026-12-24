@@ -51,7 +51,7 @@ describe("One more statement", (): void => {
     assert.deepEqual(acceptStaged(AutoMovieKinematicsStatementResolving.resolve({ staging, statement: later })), read);
   });
 
-  test("an unknown name is refused with the name", (): void => {
+  test("an unknown name is told with the name", (): void => {
     const staging: IAutoMovieResolvedStaging = acceptStaged(readStaged(EXCAVATOR_DIGS_STAGING));
     const [error] = refuseStaged(AutoMovieKinematicsStatementResolving.resolve({
       staging,

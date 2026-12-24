@@ -11,6 +11,8 @@ import { AutoMovieArchetypeJerseyBarrier } from "./AutoMovieArchetypeJerseyBarri
 import { AutoMovieArchetypeObstacle } from "./AutoMovieArchetypeObstacle";
 import { AutoMovieArchetypeRopeStanchions } from "./AutoMovieArchetypeRopeStanchions";
 import { AutoMovieArchetypeSandbag } from "./AutoMovieArchetypeSandbag";
+import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
+import { assertArchetypeFault } from "../../../internal/test/archetypes/assertArchetypeFault";
 
 const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());
@@ -46,12 +48,34 @@ test("each saved obstacle reproduces the physical model of its own producer", ()
     }
 });
 
+const LOCATION = {
+  file: "src/models/architecture/structure/AutoMovieArchetypeObstacle.test.ts", line: 51, column: 7,
+} as const;
+
+test("saws a crosstie to its author's own section and length", () => {
+  const { bounds } = body(AutoMovieArchetypeCrosstie.create({
+    location: LOCATION, mass: 90, height: 0.2, width: 0.24, length: 2.6,
+  }));
+  const span = (axis: "x" | "y" | "z"): number => bounds.max[axis] - bounds.min[axis];
+  for (const [axis, size] of [["x", 2.6], ["y", 0.2], ["z", 0.24]] as const)
+    assert.ok(Math.abs(span(axis) - size) <= 1e-12, `${axis} ${span(axis)}`);
+});
+
+test("casts a barrier to its author's own size and reports one whose faces do not fit", () => {
+  const barrier = (size: { height: number; width: number }) =>
+    AutoMovieArchetypeJerseyBarrier.create({ location: LOCATION, ...size }, 1);
+  const { bounds } = body(barrier({ height: 1.1, width: 0.7 }));
+  assert.ok(Math.abs(bounds.max.y - bounds.min.y - 1.1) <= 1e-12);
+  assertArchetypeFault(barrier({ height: 0.3, width: 0.7 }), /upper faces rise/);
+  assertArchetypeFault(barrier({ height: 1.1, width: 0.3 }), /lower faces end before they meet/);
+});
+
 test("reports a foreign dimension and a missing mass independently", () => {
   const built = compiler.model.compile(AutoMovieArchetypeObstacle.create({
     location: { file: "src/models/architecture/structure/AutoMovieArchetypeObstacle.test.ts", line: 49, column: 40 },
     kind: "sandbag", ropeDiameter: 0.03,
   }, 1));
-  assert.ok(!built.success);
+  const faults = requireDrawnFaults(built);
   for (const id of ["ropeDiameter", "mass"])
-    assert.ok(built.errors.some(({ segments }) => segments.includes(id)), id);
+    assert.ok(faults.some(({ segments }) => segments.includes(id)), id);
 });

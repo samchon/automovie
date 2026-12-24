@@ -11,6 +11,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { sheetOf } from "../yielding-parts/sheetOf";
 import { SWIM_FIN_REFERENCE } from "./SWIM_FIN_REFERENCE";
 import { SWIM_FIN_UNITS } from "./SWIM_FIN_UNITS";
@@ -148,7 +149,7 @@ export function createSwimFinArchetype(
         child: { part: "blade", align: { y: "min", z: "min" } },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "blade",
         kind: "surface",
@@ -192,7 +193,7 @@ export function createSwimFinArchetype(
         width: footWidth,
         height: footHeight,
       },
-    ],
+    ]),
     physics: { mass: { dimension: "mass" }, material: "rubber" },
   };
 }

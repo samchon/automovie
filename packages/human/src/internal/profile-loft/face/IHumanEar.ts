@@ -1,48 +1,35 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 /**
- * Auricle of the left ear on its own axes in millimetres: `back` from the
- * tragion across the ear, `up` along its long axis and `out` from the head.
+ * Auricle of the left ear on the axes of its plate in millimetres: `back` from
+ * the tragion across the plate, `up` along its long axis and `out` square to it.
+ * Every line round the ear lies on rays from the middle of the concha. A turn
+ * counts once round it from the lowest ray, up the back and down the front.
  */
 export interface IHumanEar {
-  /** Lowest and highest place along the long axis. */
-  readonly from: number;
-  readonly to: number;
-  /** Front and back edge of the auricle at a height along the axis. */
-  span(up: number): readonly [front: number, back: number];
-  /** How far the skin that looks away from the head stands out, over the concha as if that were filled. */
-  face(back: number, up: number): number;
-  /** How far the skin that looks at the head stands out, where the auricle has its whole thickness. */
-  rear(back: number, up: number): number;
-  readonly thickness: number;
-  /** Breadth of the helix. */
-  readonly rim: number;
-  readonly concha: IHumanEar.IConcha;
-  /** Edge that rolls away from the head, at a share of its course from over the concha round the ear into the lobule. */
-  helix(share: number): IHumanEar.IHelix;
-  /** How far the edge at a place on the outline is the helix, from none to one. */
-  rolled(side: "front" | "back", up: number): number;
+  /** Middle of the floor of the concha, without the crus. */
+  readonly middle: AutoMovieVector3Tuple;
+  /** How far the crus of the helix, a ridge from the front edge to behind the middle, lifts the floor at a place. */
+  crus(back: number, up: number): number;
+  /** Foot of the wall round the concha, without the crus. */
+  foot(turn: number): AutoMovieVector3Tuple;
+  /** Upper end of that wall: antihelix, antitragus, tragus and the lower crus. */
+  rim(turn: number): AutoMovieVector3Tuple;
+  /** Bottom of the furrow between that rim and the helix: scapha and triangular fossa. */
+  furrow(turn: number): AutoMovieVector3Tuple;
+  /** Outermost line of the auricle, as high as the crest of the helix. */
+  edge(turn: number): AutoMovieVector3Tuple;
+  /** Place at which the side that looks at the head turns from the plate down the shell of the concha. */
+  behind(turn: number): AutoMovieVector3Tuple;
+  /** How far the edge grows out of the head, from none to one. */
+  rooted(turn: number): number;
+  /** Breadth of the mound in which the helix runs out before the ear, as a share of its full one at a turn. */
+  mound(turn: number): number;
+  /** Breadth of the helix, and how far the shell of the concha narrows for its way to the head. */
+  readonly helix: number;
+  readonly narrow: number;
+  /** How far the skin of the head stands out at a place of the plate. */
+  head(back: number, up: number): number;
   /** The point on the person. */
-  place(back: number, up: number, out: number): AutoMovieVector3Tuple;
-}
-export namespace IHumanEar {
-  /** One place of the helix. */
-  export interface IHelix {
-    /** Its middle, back and up. */
-    readonly at: readonly [back: number, up: number];
-    /** Unit way from the outline to the middle of the ear. */
-    readonly inward: readonly [back: number, up: number];
-    /** How far its crest stands out. */
-    readonly crest: number;
-  }
-
-  /** Bowl before the ear canal. */
-  export interface IConcha {
-    readonly from: number;
-    readonly to: number;
-    /** Walls at a height along the axis. */
-    walls(up: number): readonly [front: number, back: number];
-    /** How far its floor stands out, at the nearest place in it. */
-    floor(back: number, up: number): number;
-  }
+  place(point: AutoMovieVector3Tuple): AutoMovieVector3Tuple;
 }

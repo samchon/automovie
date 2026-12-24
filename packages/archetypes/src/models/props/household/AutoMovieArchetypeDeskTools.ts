@@ -8,6 +8,7 @@ import type {
 import { DESK_TOOLS_BUILDS } from "../../../internal/desk-tools/DESK_TOOLS_BUILDS";
 import { DESK_TOOLS_REFERENCE } from "../../../internal/desk-tools/DESK_TOOLS_REFERENCE";
 import { DESK_TOOLS_UNITS } from "../../../internal/desk-tools/DESK_TOOLS_UNITS";
+import { FOLDER_COLOR } from "../../../internal/desk-tools/FOLDER_COLOR";
 import { createFileFolder } from "../../../internal/desk-tools/createFileFolder";
 import { createInkPad } from "../../../internal/desk-tools/createInkPad";
 import { createRubberStamp } from "../../../internal/desk-tools/createRubberStamp";
@@ -185,6 +186,15 @@ export namespace AutoMovieArchetypeDeskTools {
 
     /** How far the cap lifts off the magazine, degrees. */
     opening: number;
+
+    /** Color of the base and the post, as `#rrggbb`. */
+    bodyColor: string;
+
+    /** Color of the anvil, the magazine and the staples. */
+    steelColor: string;
+
+    /** Color of the cap. */
+    capColor: string;
   }
 
   /** A stapler's magazine. */
@@ -206,6 +216,15 @@ export namespace AutoMovieArchetypeDeskTools {
 
     /** The turned handle from its foot to its top. */
     handle: readonly ITurning[];
+
+    /** Color of the rubber die, as `#rrggbb`. */
+    dieColor: string;
+
+    /** Color of the mount. */
+    mountColor: string;
+
+    /** Color of the handle. */
+    handleColor: string;
   }
 
   /** One row of a turned handle. */
@@ -227,9 +246,15 @@ export namespace AutoMovieArchetypeDeskTools {
 
     /** How far the lid opens, degrees. */
     opening: number;
+
+    /** Color of the tray and the lid, as `#rrggbb`. */
+    caseColor: string;
+
+    /** Color of the inked felt. */
+    padColor: string;
   }
 
-  /** The build of each kind; a folder has none beside its dimensions. */
+  /** The build of each kind; a folder has only its dimensions and its color. */
   export interface IBuilds {
     stapler: IStaplerBuild;
     rubberStamp: IStampBuild;
@@ -238,6 +263,9 @@ export namespace AutoMovieArchetypeDeskTools {
 
   /** The builds of tools whose author states none; all of it is authored. */
   export const BUILDS: Readonly<IBuilds> = DESK_TOOLS_BUILDS;
+
+  /** The color of a folder whose author states none; it is authored. */
+  export const COLOR: string = FOLDER_COLOR;
 
   /** Source position and optional scene ID of any kind. */
   export interface IShared {
@@ -287,6 +315,9 @@ export namespace AutoMovieArchetypeDeskTools {
       Record<FolderDimension, number> {
     /** Selects the folder. */
     kind: "fileFolder";
+
+    /** Color of the card, as `#rrggbb`; {@link COLOR} when absent. */
+    color?: string;
   }
 
   /** Any kind's parameters. */

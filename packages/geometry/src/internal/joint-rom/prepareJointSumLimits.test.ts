@@ -7,6 +7,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { DEFAULT_HUMANOID_SUM_LIMITS } from "../humanoid-rom/DEFAULT_HUMANOID_SUM_LIMITS";
 import type { IJointSumFault } from "./IJointSumFault";
 import { prepareJointSumLimits } from "./prepareJointSumLimits";
 
@@ -38,34 +39,37 @@ function twist(bone: AutoMovieHumanoidBone, angle: number): IAutoMovieJointPose 
 function faults(
   rig: Parameters<typeof prepareJointSumLimits>[0],
   joints: IAutoMovieJointPose[],
+  restFrames?: Parameters<typeof prepareJointSumLimits>[1],
 ): IJointSumFault[] {
   const output: IJointSumFault[] = [];
-  prepareJointSumLimits(rig).scan(joints, (fault) => void output.push(fault));
+  prepareJointSumLimits(rig, restFrames).scan(joints, (fault) => void output.push(fault));
   return output;
 }
 
 const TRUNK: AutoMovieHumanoidBone[] = ["hips", "spine", "chest", "upperChest"];
+const LIMITS: IAutoMovieJointSumLimit[] = [...DEFAULT_HUMANOID_SUM_LIMITS];
 
 describe("prepareJointSumLimits", (): void => {
-  test("holds the turn of the whole trunk by default, to either side", (): void => {
+  test("holds the stated turn of a whole trunk, to either side", (): void => {
     const turned = (sign: number) => [
       twist("spine", sign * 10),
       twist("chest", sign * 35),
       twist("upperChest", sign * 10),
     ];
-    assert.deepEqual(faults(skeleton(TRUNK), turned(1)), [
+    assert.deepEqual(faults(skeleton(TRUNK, LIMITS), turned(1)), [
       { limit: 0, actual: 55, bound: 45, excess: 10 },
     ]);
-    assert.deepEqual(faults(skeleton(TRUNK), turned(-1)), [
+    assert.deepEqual(faults(skeleton(TRUNK, LIMITS), turned(-1)), [
       { limit: 0, actual: -55, bound: -45, excess: 10 },
     ]);
-    assert.deepEqual(faults(skeleton(TRUNK), turned(1).slice(0, 2)), []);
+    assert.deepEqual(faults(skeleton(TRUNK, LIMITS), turned(1).slice(0, 2)), []);
   });
 
-  test("an empty list sets none, and an absent joint counts as zero", (): void => {
+  test("a skeleton that states none has none, and an absent joint counts as zero", (): void => {
     const joints = [twist("spine", 40), twist("chest", 20)];
+    assert.deepEqual(faults(skeleton(TRUNK), joints), []);
     assert.deepEqual(faults(skeleton(TRUNK, []), joints), []);
-    assert.deepEqual(faults(skeleton(["spine"]), joints), []);
+    assert.deepEqual(faults(skeleton(["spine"], LIMITS), joints), []);
   });
 
   test("reads bounds at another sum, linear between entries and held beyond", (): void => {
@@ -91,20 +95,21 @@ describe("prepareJointSumLimits", (): void => {
     assert.equal(boundAt(10, 50), undefined);
   });
 
-  test("a resting angle counts with its rest angle", (): void => {
+  test("a resting angle counts with the rest angle handed over, and else as zero", (): void => {
     const rig = skeleton(["leftUpperArm"], [
       {
         of: [{ bone: "leftUpperArm", axis: "abduction", weight: 1 }],
         bounds: [{ at: 0, min: 0, max: 80 }],
       },
     ]);
-    assert.deepEqual(faults(rig, []), [
+    assert.deepEqual(faults(rig, [], { leftUpperArm: { abduction: { sign: 1, neutral: 90 } } }), [
       { limit: 0, actual: 90, bound: 80, excess: 10 },
     ]);
+    assert.deepEqual(faults(rig, []), []);
   });
 
   test("clamps by one share of the terms that push, and keeps a pose in bounds", (): void => {
-    const { clamp } = prepareJointSumLimits(skeleton(TRUNK));
+    const { clamp } = prepareJointSumLimits(skeleton(TRUNK, LIMITS));
     const joints = [
       twist("spine", -5),
       { bone: "chest" as const, flexion: 7, abduction: null, twist: 40 },

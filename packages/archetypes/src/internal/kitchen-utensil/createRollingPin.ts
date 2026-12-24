@@ -1,9 +1,11 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeKitchenUtensil } from "../../models/props/household/AutoMovieArchetypeKitchenUtensil";
+import { FREE_AXLE } from "../authored-measures/FREE_AXLE";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { declareKitchenDraw } from "./declareKitchenDraw";
 
 type Dimension = AutoMovieArchetypeKitchenUtensil.Dimension;
@@ -33,7 +35,6 @@ export function createRollingPin(
     id: name,
     shape: {
       type: "tube" as const,
-      segments: 32,
       stations: [
         { y: 0, outer: scaled(0.6, grip) },
         { y: scaled(0.2, handleLength), outer: grip },
@@ -85,7 +86,6 @@ export function createRollingPin(
         id: "barrel",
         shape: {
           type: "tube",
-          segments: 32,
           stations: [
             { y: 0, outer: radius, inner: rod },
             { y: barrelLength, outer: radius, inner: rod },
@@ -145,10 +145,11 @@ export function createRollingPin(
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         carries: ["barrel"],
+        strength: FREE_AXLE,
         rides: null,
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "leftHandle",
         kind: "handle",
@@ -190,7 +191,7 @@ export function createRollingPin(
         length: barrelLength,
         aperture: barrelDiameter,
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "wood",

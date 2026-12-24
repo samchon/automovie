@@ -1,4 +1,5 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieHumanModel } from "@automovie/human";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanBindBone,
@@ -16,6 +17,7 @@ import type { IPoseFigure } from "../render-modes/IPoseFigure";
 import type { IPrimaryFailure } from "../render-modes/IPrimaryFailure";
 import { readPoseHandedness } from "../render-modes/readPoseHandedness";
 import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
+import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
 import type { IBuildHumanPolygonOptions } from "./IBuildHumanPolygonOptions";
 import type { IHumanPolygonActorFrame } from "./IHumanPolygonActorFrame";
 import type { IHumanPolygonDrawing } from "./IHumanPolygonDrawing";
@@ -38,7 +40,7 @@ import { validateHumanPolygonColors } from "./validateHumanPolygonColors";
  * Every module is procedural and comes from the skeleton alone: joint
  * positions, tips and skin girth radii, never the Human's skin surfaces, so the
  * polygon figure keeps working however the realistic skin is built. The
- * engine's `model.rings` owns the rings and their
+ * human package's `AutoMovieHumanModel.rings` owns the rings and their
  * points, which the physical profile also takes its colliders from. Modules use
  * eight-sided sections at their selected levels. Joint spans set torso, palm
  * and foot breadth; girth radii set thickness; the neck runs from the neck
@@ -241,7 +243,7 @@ export function buildHumanPolygon(
   try {
     compiler = new AutoMovieCompiler();
     detachments.add((): void => compiler.close());
-    const rings: ReturnType<typeof compiler.model.rings> = compiler.model.rings(output.bones);
+    const rings: ReturnType<typeof AutoMovieHumanModel.rings> = AutoMovieHumanModel.rings(output.bones);
     if (!rings.success)
       throw new Error("Cannot draw polygon ring modules", { cause: rings.errors });
     ({ headObject, headMesh, headBox } = buildHumanPolygonParts(
@@ -266,8 +268,8 @@ export function buildHumanPolygon(
     }
     setPartColors(options.partColors);
     if (options.profile !== undefined) {
-      const contacts: ReturnType<typeof compiler.model.polygonContacts> =
-        compiler.model.polygonContacts(options.profile, [...partMeshes.keys()]);
+      const contacts: ReturnType<typeof AutoMovieHumanModel.polygonContacts> =
+        AutoMovieHumanModel.polygonContacts(options.profile, [...partMeshes.keys()]);
       if (!contacts.success)
         throw new Error("Cannot bind polygon contacts", { cause: contacts.errors });
       declareHumanPolygonBody(object, partMeshes, contacts.value);
@@ -373,6 +375,6 @@ export function buildHumanPolygon(
       object.position.copy(actorFrame.position);
       object.quaternion.copy(actorFrame.rotation);
     }
-    object.updateWorldMatrix(true, true);
+    updateWorldPlacement(object, true);
   }
 }

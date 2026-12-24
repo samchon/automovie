@@ -6,8 +6,8 @@ import type { IAccessorSource } from "../accessor/IAccessorSource";
 /** One sampler output and what its channel needs from it. */
 export interface IReadAnimationValuesProps {
   source: IAccessorSource;
-  /** Place of the output accessor. */
-  accessor: number;
+  /** The declared link to the output accessor. */
+  accessor: unknown;
   path: string;
   property: IAutoMovieNodeChannel["path"];
   interpolation: IAutoMovieTrack["interpolation"];

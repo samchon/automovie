@@ -6,6 +6,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
+import { FREE_AXLE } from "../authored-measures/FREE_AXLE";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -49,7 +50,7 @@ export function declareBarSleeves(loaded: boolean): {
       })),
       ...discs.map(({ name }): Node<IAutoMovieModelElement> => ({
         id: `discs-${name}`, color: "#2c2f33", mass: quantity<Dimension>("load"),
-        shape: { type: "tube", segments: 32, stations: [{ ...wall, y: 0 }, { ...wall, y: stack }] },
+        shape: { type: "tube", stations: [{ ...wall, y: 0 }, { ...wall, y: stack }] },
       })),
     ],
     connections: discs.map(({ name, side }) => ({
@@ -63,6 +64,7 @@ export function declareBarSleeves(loaded: boolean): {
         facing: { out: { x: side, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
       },
       radius,
+      strength: FREE_AXLE,
       carries: [`sleeve-${name}`, ...(loaded ? [`discs-${name}`] : [])],
       rides: null,
     })),

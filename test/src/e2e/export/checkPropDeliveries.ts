@@ -1,21 +1,14 @@
-import type { AutoMovieCompiler } from "@automovie/compiler";
-import type { IAutoMovieModel, IAutoMoviePerformanceReader } from "@automovie/interface";
 import { build } from "esbuild";
 import path from "node:path";
 import { chromium } from "playwright";
 import { REVISION } from "three";
 
 import { checkPropPlayback } from "./checkPropPlayback";
-import { prepareExportHandover } from "./prepareExportHandover";
+import type { createExportProp } from "./createExportProp";
 import { readExportProp } from "./readExportProp";
 
-/** Exercise the two prepared transfers in Chromium and reimport each GLB in Node. */
-export async function checkPropDeliveries(
-  compiler: AutoMovieCompiler,
-  carton: IAutoMovieModel,
-  transfer: IAutoMoviePerformanceReader,
-): Promise<void> {
-  const bottle = prepareExportHandover(compiler);
+/** Exercise prepared transfers in Chromium and reimport each GLB in Node. */
+export async function checkPropDeliveries(props: readonly createExportProp.IExportProp[]): Promise<void> {
   const script = await build({
     entryPoints: [path.join(__dirname, "readExportProp.ts")],
     platform: "browser",
@@ -39,20 +32,10 @@ export async function checkPropDeliveries(
     });
     await page.goto(origin);
     await page.addScriptTag({ content: script.outputFiles[0]!.text });
-    for (const { model, film, sites } of [
-      {
-        model: carton,
-        film: transfer,
-        sites: [
-          { id: "left", part: "left-handle" },
-          { id: "right", part: "right-handle" },
-        ],
-      },
-      { ...bottle, sites: [{ id: "body", part: "body" }] },
-    ]) {
+    for (const prop of props) {
       for (const format of ["glb", "gltf"] as const) {
-        const directory = origin + model.id + "/" + format + "/";
-        await checkPropPlayback(model, film, sites, format, `Three r${REVISION}`, async (
+        const directory = origin + prop.model.id + "/" + format + "/";
+        await checkPropPlayback(prop, format, `Three r${REVISION}`, async (
           delivery,
           keys,
           probes,

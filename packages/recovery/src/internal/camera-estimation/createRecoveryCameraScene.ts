@@ -232,10 +232,12 @@ export function createRecoveryCameraScene(
       );
     }
     if (interruption !== undefined) return stop(interruption.errors);
-    if (seed.pose === null) {
+    if (!seed.success) {
       result.refusalReasons.push("seed-pair-refused");
-      return finish();
+      // Such a pose is better than no camera at all, but worse than no further component.
+      if (components.length > 0) return finish();
     }
+    if (seed.pose === null) return finish();
     const initialPoses: (IAutoMovieRecoveryMapPose | null)[] = input.views.map(
       (): null => null,
     );
@@ -483,7 +485,8 @@ export function createRecoveryCameraScene(
     }
     let best: IAutoMovieRecoveryCameraSceneEstimate | null = null;
     for (const seed of chosen.value) {
-      if (best !== null && seed.estimate.pose === null) break;
+      // A pair that missed a check serves only when no other gave a camera.
+      if (best !== null && best.registeredViews.length > 0 && !seed.estimate.success) break;
       const next: ReturnType<typeof createRecoveryCameraScene> = growRecoverySeeds(
         seed.estimate,
         (estimate: IAutoMovieRecoveryCameraPairEstimate): ReturnType<typeof createRecoveryCameraScene> =>

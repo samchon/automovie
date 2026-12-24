@@ -7,6 +7,5 @@ export interface IMetaballProbe {
   inside: Point;
   outside: Point;
   thickness: number;
-  alignment: number;
   weight: number;
 }

@@ -9,6 +9,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { AutoMovieArchetypeDesktopKeyboard } from "./AutoMovieArchetypeDesktopKeyboard";
 import { AutoMovieArchetypeKeyboard } from "./AutoMovieArchetypeKeyboard";
 import { AutoMovieArchetypeLaptop } from "./AutoMovieArchetypeLaptop";
+import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 /** Each kind of a saved recipe. */
 const SAVED: Readonly<
@@ -35,7 +36,7 @@ test("builds each kind as its named producer builds it from the same seed", (): 
   );
 });
 
-test("closes a saved laptop by the hinge of its own family", (): void => {
+test("opens a saved laptop by the hinge of its own family", (): void => {
   const chosen = prepareStationery(SAVED.laptop(1)).model;
   const own = prepareStationery(OWN.laptop(1)).model;
   assert.equal(stationerySite(chosen, "hinge").travel, KEYBOARD_INPUTS.laptop.opening);
@@ -44,7 +45,7 @@ test("closes a saved laptop by the hinge of its own family", (): void => {
   assert.deepEqual(chosen.masses, own.masses);
 });
 
-test("refuses a conflicting case width on each hardware row", () => {
+test("reports a conflicting case width on each hardware row", () => {
   for (const declaration of [
     AutoMovieArchetypeDesktopKeyboard.create({ location: { file: "src/models/props/instrument/AutoMovieArchetypeKeyboard.test.ts", line: 52, column: 5 }, ...KEYBOARD_INPUTS.keyboard, model: "numericKeypad" }),
     AutoMovieArchetypeDesktopKeyboard.create({ location: { file: "src/models/props/instrument/AutoMovieArchetypeKeyboard.test.ts", line: 53, column: 5 }, ...KEYBOARD_INPUTS.keyboard, model: "touchId" }),
@@ -55,6 +56,6 @@ test("refuses a conflicting case width on each hardware row", () => {
       ...declaration,
       draw: { ...declaration.draw, fixed: { ...declaration.draw.fixed, width: 1 } },
     });
-    assert.ok(!built.success && built.errors.some(({ segments }) => segments.includes("width")));
+    assert.ok(requireDrawnFaults(built).some(({ segments }) => segments.includes("width")));
   }
 });

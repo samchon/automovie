@@ -13,56 +13,55 @@ type Observation = IAutoMovieHumanInput.ISegmentMass;
 type Finding = IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>;
 
 interface IMeasured {
-  readonly mass: number;
-  readonly ordered: readonly Observation[];
+  /** Weight of the whole person in kilograms, or `null` where only parts were weighed. */
+  readonly total: number | null;
+  /** The parts that were weighed. */
+  readonly parts: ReadonlyMap<AutoMovieHumanoidBone, Observation>;
 }
 
+/**
+ * Collect what is known of a person's weight. An entry that cannot be used is
+ * left out and named. Without a weight, a prior or a weighed part the masses
+ * stay unknown.
+ *
+ * @param stature Metres.
+ */
 export function humanSegmentMasses(
   carriers: readonly AutoMovieHumanoidBone[],
   observations: readonly Observation[],
   massKg: number | undefined,
   prior: IAutoMovieHumanInput["prior"],
+  stature: number | undefined,
 ): IAutoMovieResult<IMeasured, Finding, null> {
-  const errors: Finding[] = [];
-  const result = humanCarrierTotal(massKg, prior);
-  if (!result.success) errors.push(...result.errors);
-  const required: Set<AutoMovieHumanoidBone> = new Set(carriers);
-  const found: Map<AutoMovieHumanoidBone, Observation> = new Map();
+  const { total, warnings } = humanCarrierTotal(massKg, prior, stature);
+  const notes: Finding[] = [...warnings];
+  const known: ReadonlySet<AutoMovieHumanoidBone> = new Set(carriers);
+  const parts: Map<AutoMovieHumanoidBone, Observation> = new Map();
   for (const [index, row] of observations.entries()) {
-    const path: (string | number)[] = ["segmentMasses", index];
-    if (!required.has(row.bone) || found.has(row.bone))
-      errors.push(humanFinding("human.humanSegments", "reference", [...path, "bone"],
-        "one observation per physical carrier", `Unknown or duplicate mass for ${row.bone}.`));
-    else found.set(row.bone, row);
+    const warn = (kind: IAutoMovieModelReader.Finding, field: string, expected: string, reason: string): void => {
+      notes.push({
+        ...humanFinding("human.humanSegments", kind, ["segmentMasses", index, field], expected, reason), severity: "warning",
+      });
+    };
+    if (!known.has(row.bone)) {
+      warn("reference", "bone", "a physical carrier of this person", `This person has no part ${row.bone}. Its mass is left out.`);
+      continue;
+    }
+    if (!(row.massKg > 0 && row.massKg < Infinity)) {
+      warn("range", "massKg", "positive finite kilograms", `${row.bone} cannot weigh ${row.massKg} kg. The entry is left out.`);
+      continue;
+    }
+    if (parts.has(row.bone))
+      warn("reference", "bone", "one observation per physical carrier", `${row.bone} was weighed more than once. The last entry counts.`);
     if (!row.source.trim())
-      errors.push(humanFinding("human.humanSegments", "unsupported", [...path, "source"],
-        "a subject and measurement reference", `Unattributed mass for ${row.bone}.`));
-    if (row.massKg <= 0)
-      errors.push(humanFinding("human.humanSegments", "range", [...path, "massKg"],
-        "positive finite kilograms", `Invalid mass for ${row.bone}.`));
+      warn("unsupported", "source", "a subject and measurement reference", `The mass of ${row.bone} names no source.`);
+    parts.set(row.bone, row);
   }
-  const ordered: Observation[] = [];
-  for (const bone of carriers) {
-    const row = found.get(bone);
-    if (row) ordered.push(row);
-    else errors.push(humanFinding("human.humanSegments", "unsupported", ["segmentMasses"],
-      `a separate mass for ${bone}`, `Missing measured mass for ${bone}.`));
-  }
-  if (errors.length || !result.success) return { success: false, value: null, errors };
-  const total = result.value;
-  // Neumaier summation for positive terms, stdlib blas 12744ed19ca7
-  // ext/base/dsumkbn/lib/ndarray.js:89-100 and test/test.dsumkbn.js:42-65.
-  let sum: number = 0;
-  let correction: number = 0;
-  for (const { massKg: mass } of ordered) {
-    const next: number = sum + mass;
-    correction += sum >= mass ? (sum - next) + mass : (mass - next) + sum;
-    sum = next;
-  }
-  if (sum + correction !== total)
-    return { success: false, value: null, errors: [humanFinding(
-      "human.humanSegments", "range", ["segmentMasses"], "masses summing to the measured body mass",
-      `The carrier total differs from ${total} kg.`,
-    )] };
-  return { success: true, value: { mass: total, ordered } };
+  if (total === null && parts.size === 0) return {
+    success: false, value: null, warnings: notes,
+    errors: [humanFinding("human.humanSegments", "unsupported", ["massKg"],
+      "a weight in kilograms, a survey prior or a weighed part",
+      "The weight of this person is not stated, so the masses of the parts are unknown.")],
+  };
+  return { success: true, value: { total, parts }, warnings: notes };
 }

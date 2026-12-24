@@ -1,20 +1,19 @@
 import type { AutoMovieCompiler } from "@automovie/compiler";
 import type {
-  IAutoMovieCompilerModel,
-  IAutoMovieError,
   IAutoMovieGarmentLevel,
   IAutoMovieHumanBindBone,
   IAutoMovieHumanInput,
   IAutoMovieMotionPerformance,
   IAutoMoviePerformanceReader,
   IAutoMovieProductionReader,
-  IAutoMovieResult,
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 
+import type { AutoMovieHumanModel } from "../../model/AutoMovieHumanModel";
 import { HUMAN_CAPTURE_PEOPLE } from "../capture/HUMAN_CAPTURE_PEOPLE";
 import type { IHumanCapturePerson } from "../capture/IHumanCapturePerson";
 import { bareHumanParameters } from "../capture/bareHumanParameters";
+import { takeHumanProduct } from "../takeHumanProduct";
 import type { IHumanFilmDeclaration } from "./IHumanFilmDeclaration";
 import type { IHumanFilmPreparation } from "./IHumanFilmPreparation";
 import { declareHumanFilm } from "./declareHumanFilm";
@@ -46,38 +45,34 @@ export function prepareHumanFilm(
   };
   const trousers: IAutoMovieMotionPerformance.IProp = declareHumanFilmTrousers(
     human,
-    admitted(compiler.model.product(human, { type: "tailorMeasurements" })),
+    takeHumanProduct("the tailor's measures", compiler.model.product(human, { type: "tailorMeasurements" })),
     HUMAN_FILM_GARMENT,
   );
   const declaration: IHumanFilmDeclaration = declareHumanFilm(human, trousers);
   // The session solves the motion and its cloth once for the reader, the edit and the levels.
-  admitted(compiler.edit({ add: [declaration.performance, declaration.sequence] }));
+  takeHumanProduct("the film's declarations", compiler.edit({ add: [declaration.performance, declaration.sequence] }));
   const source = { target: "performance", id: declaration.performance.id, scope: [] } as const;
   phase("motion");
-  const performance: IAutoMoviePerformanceReader = admitted(compiler.motion.author.prepare(
+  const performance: IAutoMoviePerformanceReader = takeHumanProduct("the performance", compiler.motion.author.prepare(
     source,
     { polygon: [HUMAN_FILM_WEARER] },
   ));
   phase("film");
-  const production: IAutoMovieProductionReader = admitted(compiler.film.prepare({
+  const production: IAutoMovieProductionReader = takeHumanProduct("the film", compiler.film.prepare({
     type: "sequence-key", sequenceId: declaration.sequence.id,
   }));
   phase("levels");
-  const levels: readonly IAutoMovieGarmentLevel[] = admitted(compiler.motion.physics.prepareGarmentLevels({
+  const levels: readonly IAutoMovieGarmentLevel[] = takeHumanProduct("the coarser cloths", compiler.motion.physics.prepareGarmentLevels({
     performance: source, wearer: HUMAN_FILM_WEARER, spacings: SPACINGS,
   }));
   phase("bind");
-  const humanoid: IAutoMovieSkeleton = admitted(compiler.model.product(human, { type: "humanoid" })).skeleton;
-  const bones: readonly IAutoMovieHumanBindBone[] = admitted(compiler.model.product(human, { type: "polygonBind" }));
-  const contacts: IAutoMovieCompilerModel.IPolygonContactProfile =
-    admitted(compiler.model.product(human, { type: "humanSegments" }));
+  const humanoid: IAutoMovieSkeleton = takeHumanProduct("the skeleton", compiler.model.product(human, { type: "humanoid" })).skeleton;
+  const bones: readonly IAutoMovieHumanBindBone[] = takeHumanProduct("the polygon figure", compiler.model.product(human, { type: "polygonBind" }));
+  const contacts: AutoMovieHumanModel.IPolygonContactProfile =
+    takeHumanProduct("the segments", compiler.model.product(human, { type: "humanSegments" }));
   return { human, declaration, performance, production, levels, humanoid, bones, contacts };
 }
 
-function admitted<T, E extends IAutoMovieError>(result: IAutoMovieResult<T, E, T | null>): T {
-  if (result.success) return result.value;
-  throw new Error(result.errors.map(({ reason }): string => reason).join("\n"), { cause: result.errors });
-}
 
 /** Mesh sizes of the coarser cloths, metres, against 0.03 of the full one. Name only what `prepareGarmentLevels` certifies. */
 const SPACINGS: readonly number[] = [];

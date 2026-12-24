@@ -111,18 +111,18 @@ export const hammockCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "hammock-on-the-ground": {
     create: () => hammock({ sag: 0.95 }),
-    refused: "cloth reaches",
+    faults: "cloth reaches",
   },
   "hammock-longer-than-its-posts": {
     create: () => hammock({ bedLength: 3.2 }),
-    refused: "The ropes run between the bars and the posts.",
+    faults: "The ropes run between the bars and the posts.",
   },
   "hammock-hung-from-below": {
     create: () => hammock({ anchorHeight: 0.9 }),
-    refused: "The bars hang below the anchors.",
+    faults: "The bars hang below the anchors.",
   },
   "hammock-swung-over": {
     create: () => hammock({ swing: 95 }),
-    refused: "The bed hangs below its anchors all the way.",
+    faults: "The bed hangs below its anchors all the way.",
   },
 };

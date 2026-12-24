@@ -11,6 +11,7 @@ import type {
 import { motionFailure } from "../motion/motionFailure";
 import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
 import type { IFlightBody } from "./IFlightBody";
+import { withoutValue } from "../query-answer/withoutValue";
 
 export function flightBody(
   { props, selection }: IPerformanceSnapshot,
@@ -18,7 +19,7 @@ export function flightBody(
   request?: Pick<IAutoMovieCompilerRequest, "model">,
 ): IAutoMovieResult<IFlightBody, IAutoMovieCompilerFinding, null> {
   type Product<K extends keyof IAutoMovieModelProducts> = IAutoMovieResult<
-    IAutoMovieModelProducts[K], IAutoMovieCompilerFinding, null
+    IAutoMovieModelProducts[K], IAutoMovieCompilerFinding, IAutoMovieModelProducts[K] | null
   >;
   const prop: IPerformanceSnapshot["props"][number] | undefined = props.find((item) => item.id === id);
   if (!prop) return motionFailure("motion.flight", "reference", id, "a declared released prop",
@@ -35,10 +36,10 @@ export function flightBody(
     : { target: subject.type, id: subject.id, scope: [...(selection.scope ?? []),
       { type: "performance", id: selection.id }, { type: "prop", id }] };
   const result: Product<"body"> = request.model.product(model, { type: "body" });
-  if (!result.success) return result;
+  if (!result.success) return withoutValue(result);
   const body: IAutoMovieModelProducts["body"] = result.value;
   const solids: Product<"solids"> = request.model.product(model, { type: "solids" });
-  if (!solids.success) return solids;
+  if (!solids.success) return withoutValue(solids);
   const shapes: IAutoMoviePhysicalShape[] = Object.values(solids.value).flat();
   const shape: IAutoMoviePhysicalShape | undefined = shapes[0];
   if (shapes.length !== 1 || shape?.kind !== "sphere") return { success: true, value: { body } };
@@ -59,7 +60,7 @@ export function flightBody(
       const moment: Product<"moment"> = request.model.product(model, {
         type: "moment", point: centre, direction: { x: 1, y: 0, z: 0 },
       });
-      if (!moment.success) return moment;
+      if (!moment.success) return withoutValue(moment);
       if (!body || body.mass <= 0) return motionFailure("motion.flight", "reference", id,
         "positive sphere mass", "The contact inertia has no mass basis.");
       return { success: true, value: moment.value / body.mass / shape.radius / shape.radius };
@@ -70,7 +71,7 @@ export function flightBody(
       const pair: Product<"friction"> = request.model.product(model, {
         type: "friction", part: null, against: surface.material,
       });
-      return pair.success ? { success: true, value: pair.value.kinetic } : pair;
+      return pair.success ? { success: true, value: pair.value.kinetic } : withoutValue(pair);
     },
   } };
 }

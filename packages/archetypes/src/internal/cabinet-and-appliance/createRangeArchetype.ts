@@ -12,6 +12,7 @@ import type { AutoMovieArchetypeRange } from "../../models/architecture/interior
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { RANGE_BUILD } from "./RANGE_BUILD";
 import { drawAppliance } from "./drawAppliance";
 
@@ -299,7 +300,7 @@ export function createRangeArchetype(
         }),
       ),
     ],
-    sites: [
+    sites: touching([
       {
         id: "top",
         kind: "stack-top",
@@ -363,7 +364,7 @@ export function createRangeArchetype(
           })),
         }),
       ),
-    ],
+    ]),
     physics: {
       mass: quantity("mass"),
       material: "composite",
@@ -379,6 +380,5 @@ function circle(radius: number): IAutoMovieModelEllipticArc {
     radii: { x: radius, y: radius },
     from: 0,
     to: 360,
-    segments: 48,
   };
 }

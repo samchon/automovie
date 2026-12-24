@@ -17,7 +17,7 @@ export interface IAutoMovieFrameBody {
   /**
    * A place on the surface of the named site. The frame then stands at that
    * place with `+Y` along the surface normal. Absent, it is the site's own
-   * frame. A link has no surface, so a place on one is refused.
+   * frame. A link has no surface, so a place on one is not read, with a finding.
    */
   readonly at?: IAutoMovieSurfacePlace;
 }

@@ -11,6 +11,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { boxPart } from "../device-parts/boxPart";
 import { extrudedPart } from "../device-parts/extrudedPart";
 import { placeAt } from "../device-parts/placeAt";
@@ -230,7 +231,7 @@ export function declareTent(
     ],
     parts,
     connections,
-    sites: (
+    sites: touching((
       [
         ["frontDoor", half("base"), doorWidth, door],
         ["backDoor", half("base", -1), doorWidth, door],
@@ -243,7 +244,7 @@ export function declareTent(
       at: { part: null, offset: { z } },
       width,
       height,
-    })),
+    }))),
     physics: {
       mass: quantity("mass"),
       material: "composite",

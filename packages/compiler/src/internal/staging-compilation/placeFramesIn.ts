@@ -9,6 +9,7 @@ import type { AutoMovieKinematicsFrameReading, AutoMovieKinematicsTreeSweep } fr
 
 import type { IPasses } from "./IPasses";
 import { bodiesOfFrame } from "./bodiesOfFrame";
+import { isOnMass } from "./isOnMass";
 
 /**
  * Place frames in the world while the bodies stand in one pose.
@@ -24,9 +25,12 @@ export function placeFramesIn(props: {
   /** Numbers of the relations that hold there. */
   readonly relations: Iterable<number>;
   readonly kept?: readonly AutoMovieKinematicsFrameReading.IKept[];
+  /** Where the sites on loose parts are that the frames read. No pose tells it. */
+  readonly loose?: readonly AutoMovieKinematicsFrameReading.ILoose[];
   readonly bases?: IAutoMovieResolvedPose | null;
 }): IAutoMovieStagingResult<readonly AutoMovieKinematicsFrameReading.IPlaced[]> {
   const relations: AutoMovieKinematicsFrameReading.IRelation[] = [];
+  const weighs: boolean = props.frames.some(isOnMass);
   const named: Set<number> = new Set(props.frames.flatMap(bodiesOfFrame));
   for (const number of props.relations) {
     const resolved: IAutoMovieResolvedStatement = props.staging.statements[number]!;
@@ -47,7 +51,7 @@ export function placeFramesIn(props: {
       const swept: IAutoMovieStagingResult<AutoMovieKinematicsTreeSweep.ISweep> = props.passes.sweepTree({
         rig,
         pose: one,
-        want: { velocities: one.velocity !== null && one.rates !== null, mass: rig.mass !== null },
+        want: { velocities: one.velocity !== null && one.rates !== null, mass: weighs || rig.mass !== null },
       });
       if (!swept.success) return swept;
       links[one.body] = swept.value;
@@ -57,8 +61,8 @@ export function placeFramesIn(props: {
 
   const links: IAutoMovieStagingResult<readonly (AutoMovieKinematicsTreeSweep.ISweep | null)[]> = sweep(props.pose);
   if (!links.success) return links;
-  let bases: readonly (AutoMovieKinematicsTreeSweep.ISweep | null)[] | null = null;
-  if (props.bases !== undefined && props.bases !== null) {
+  let bases: readonly (AutoMovieKinematicsTreeSweep.ISweep | null)[] | null = props.bases === props.pose ? links.value : null;
+  if (bases === null && props.bases !== undefined && props.bases !== null) {
     const swept: IAutoMovieStagingResult<readonly (AutoMovieKinematicsTreeSweep.ISweep | null)[]> = sweep(props.bases);
     if (!swept.success) return swept;
     bases = swept.value;
@@ -66,10 +70,11 @@ export function placeFramesIn(props: {
   return props.passes.placeFrames({
     bodies: props.staging.bodies,
     relations,
-    loose: [],
+    loose: props.loose ?? [],
     frames: props.frames,
     links: links.value,
     bases,
     kept: props.kept ?? [],
+    tolerance: props.staging.staging.tolerance.distance,
   });
 }

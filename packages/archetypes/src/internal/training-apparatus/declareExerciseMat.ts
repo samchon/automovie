@@ -6,6 +6,8 @@ import type {
 import type { AutoMovieArchetypeExerciseMat } from "../../models/gym/AutoMovieArchetypeExerciseMat";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
+import { EXERCISE_MAT_LOOKS } from "./EXERCISE_MAT_LOOKS";
 
 /** A foam mat lying flat on the floor, its length along Z, or rolled up along X. */
 export function declareExerciseMat(
@@ -20,7 +22,8 @@ export function declareExerciseMat(
   const thickness = { dimension: "thickness" } as const;
   const mass = { dimension: "mass" } as const;
   const roll = quantity<AutoMovieArchetypeExerciseMat.Dimension>("roll");
-  const { kind, size, rolled, squeeze } = params;
+  const { size, rolled, squeeze } = params;
+  const look = EXERCISE_MAT_LOOKS[params.kind];
   const round = {
     outer: scaled(0.5, roll),
     ...(rolled?.core === undefined
@@ -29,15 +32,15 @@ export function declareExerciseMat(
   };
   return {
     type: "model", location: params.location, id: params.id ?? "exerciseMat",
-    name: size === undefined ? `${kind} mat` : `${kind} mat ${size}`,
+    name: size === undefined ? look.name : `${look.name} ${size}`,
     draw,
     parts: [
       {
         id: "mat",
-        color: kind === "yoga" ? "#6a5acd" : "#2c2f33",
+        color: params.color ?? look.color,
         shape: rolled === undefined
           ? { type: "box", width, height: thickness, depth: length }
-          : { type: "tube", stations: [{ y: 0, ...round }, { y: width, ...round }], segments: 32 },
+          : { type: "tube", stations: [{ y: 0, ...round }, { y: width, ...round }] },
         ...(squeeze === undefined ? {} : { yields: squeeze }),
       },
     ],
@@ -49,7 +52,7 @@ export function declareExerciseMat(
             child: { part: "mat", align: { y: "center" } },
           },
     ],
-    sites: rolled !== undefined ? [
+    sites: touching(rolled !== undefined ? [
       {
         id: "roll",
         kind: "handle",
@@ -67,7 +70,7 @@ export function declareExerciseMat(
         width,
         depth: length,
       },
-    ],
+    ]),
     physics: { mass, material: "foam" },
   };
 }

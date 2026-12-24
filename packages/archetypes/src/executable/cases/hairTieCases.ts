@@ -3,7 +3,7 @@ import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 import { spanPromise } from "./internal/spanPromise";
 import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
@@ -37,6 +37,20 @@ export const hairTieCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "hairTie-scrunchie": {
     create: () => tie("scrunchie"),
+    promises: [
+      RESTING_PROMISE,
+      MASS_PROMISE,
+      spanPromise("x", "diameter"),
+      spanPromise("z", "diameter"),
+    ],
+  },
+  // Its kind alone gives every size.
+  "hairTie-scrunchie-by-kind": {
+    create: () =>
+      AutoMovieArchetypeHairTie.create({
+        location: { file: FILE, line: 49, column: 7 },
+        kind: "scrunchie",
+      }),
     promises: [
       RESTING_PROMISE,
       MASS_PROMISE,
@@ -82,7 +96,7 @@ export const hairTieCases: Readonly<Record<string, IArchetypeCase>> = {
   "hairTie-stretched-past-its-stop": {
     create: () => tie("elasticBand"),
     state: { stretch: 0.05 },
-    refused: "Coordinate outside travel on stretch",
+    faults: "Coordinate outside travel on stretch",
   },
   "hairTie-scrunchie-stretched": {
     create: () => tie("scrunchie"),
@@ -99,7 +113,7 @@ export const hairTieCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases((change: Partial<Record<AutoMovieArchetypeHairTie.Dimension, number>>) => tie("elasticBand", change), {
+  ...faultyCases((change: Partial<Record<AutoMovieArchetypeHairTie.Dimension, number>>) => tie("elasticBand", change), {
     "hairTie-loop-all-band": [{ diameter: 0.01 }, "A loop has an opening inside its band."],
     "hairTie-stretched-too-wide": [{ stretch: 0.045 }, "A loop draws out no wider than its elastic gives."],
     "hairTie-stretched-past-its-elastic": [{ widest: 0.12 }, "A loop draws out no wider than its elastic gives."],

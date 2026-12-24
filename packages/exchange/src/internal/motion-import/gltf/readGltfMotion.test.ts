@@ -1,18 +1,21 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMovieIngestJoints } from "../../../motion/AutoMovieIngestJoints";
 import { createMotionFixture, type IMotionFixture } from "../../test/ingest/createMotionFixture";
 import { encodeMotionFixture } from "../../test/ingest/encodeMotionFixture";
 import { readGltfMotion } from "./readGltfMotion";
 
 describe("readGltfMotion", (): void => {
-  test("keeps the names of the nodes and proposes the bones they name", (): void => {
+  test("keeps the names of the nodes and declares nothing by them", (): void => {
     const fixture: IMotionFixture = createMotionFixture();
-    const { nodes, mapping } = readGltfMotion(encodeMotionFixture(fixture), {});
+    const { nodes, declared } = readGltfMotion(encodeMotionFixture(fixture), {});
     assert.deepEqual(nodes.map(({ name }): string | null => name), fixture.nodes.map(({ name }): string => name));
     assert.equal(nodes.some((node): boolean => "matrix" in node), false);
+    assert.deepEqual(declared, { pairs: [], channels: [], gaze: null });
+    // A caller who trusts the names asks for them.
     assert.deepEqual(
-      new Map(mapping.map(({ bone, node }): [string, string] => [bone, node])),
+      new Map(AutoMovieIngestJoints.propose(nodes, AutoMovieIngestJoints.humanoid).map(({ joint, node }): [string, string] => [joint, node])),
       new Map([...fixture.bones].map(([bone, node]): [string, string] => [bone, `node_${node}`])),
     );
   });
@@ -26,11 +29,12 @@ describe("readGltfMotion", (): void => {
     assert.equal(readGltfMotion(bytes, {}).takes.length, 1);
   });
 
-  test("refuses a file without an animation", (): void => {
-    assert.throws(
-      (): unknown => readGltfMotion(new TextEncoder().encode('{"asset":{"version":"2.0"}}'), {}),
-      /needs at least one animation/u,
+  test("gives the nodes of a file without an animation", (): void => {
+    const { nodes, takes, reading } = readGltfMotion(
+      new TextEncoder().encode('{"asset":{"version":"2.0"},"nodes":[{"name":"a"}]}'), {},
     );
+    assert.deepEqual([nodes.map(({ name }): string | null => name), takes], [["a"], []]);
+    assert.deepEqual(reading.findings.map(({ path }): string => path), ["animations"]);
   });
 
   test("reports a rotation that it brought to unit length and none for a clean file", (): void => {

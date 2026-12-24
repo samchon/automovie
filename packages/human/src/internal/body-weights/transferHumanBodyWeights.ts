@@ -77,7 +77,7 @@ export function transferHumanBodyWeights(
     const a: number = coincident[indices[t]!]!;
     const b: number = coincident[indices[t + 1]!]!;
     const c: number = coincident[indices[t + 2]!]!;
-    if (asked[a] === 1 && asked[b] === 1 && asked[c] === 1) skin.push(a, b, c);
+    if (asked[a] === 1 && asked[b] === 1 && asked[c] === 1 && spansArea(positions, a, b, c)) skin.push(a, b, c);
   }
   const registered: IHumanBodyTemplateRegistration = registerHumanBodyTemplate(
     HUMAN_BODY_WEIGHTS_SOMA,
@@ -184,4 +184,20 @@ export function transferHumanBodyWeights(
   inpaintHumanBodyWeights(input, missing, onSubStage);
   smoothHumanBodyWeights(input, missing, limit, onSubStage);
   return registration;
+}
+
+/**
+ * Whether three corners span an area in binary64. Corners on one place or on
+ * one line span none, and the neighbours share their edges.
+ */
+function spansArea(p: ArrayLike<number>, a: number, b: number, c: number): boolean {
+  let [aa, bb, ab]: [number, number, number] = [0, 0, 0];
+  for (let axis: number = 0; axis < 3; ++axis) {
+    const u: number = p[3 * b + axis]! - p[3 * a + axis]!;
+    const v: number = p[3 * c + axis]! - p[3 * a + axis]!;
+    aa += u * u;
+    bb += v * v;
+    ab += u * v;
+  }
+  return aa * bb - ab * ab > 0;
 }

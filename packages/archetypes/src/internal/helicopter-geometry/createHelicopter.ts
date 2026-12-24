@@ -1,25 +1,31 @@
 ﻿import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelLimit,
   IAutoMovieModelElement,
+  IAutoMovieModelLimit,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHelicopter } from "../../models/vehicles/air/AutoMovieArchetypeHelicopter";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { specimenChoice } from "../authored-measures/specimenChoice";
+import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
-import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBars } from "../vehicle-structures/declareBars";
-import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { fuselageStation } from "../vehicle-structures/fuselageStation";
 import { HELICOPTER_BANDS } from "./HELICOPTER_BANDS";
+import { HELICOPTER_BUILD } from "./HELICOPTER_BUILD";
 import { HELICOPTER_UNITS } from "./HELICOPTER_UNITS";
+import type { HelicopterLength } from "./HelicopterLength";
+import { declareHelicopterBlades } from "./declareHelicopterBlades";
+import { declareHelicopterCabin } from "./declareHelicopterCabin";
 
-type Bind<Value> = IAutoMovieModelDeclaration.IBind<
-  Value,
-  AutoMovieArchetypeHelicopter.Dimension
->;
+type Dimension = AutoMovieArchetypeHelicopter.Dimension;
+type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dimension>;
 
-const LENGTH: IAutoMovieModelLimit<AutoMovieArchetypeHelicopter.Dimension> = {
+const LENGTH: IAutoMovieModelLimit<Dimension> = {
   required: true,
   minimum: 0,
   open: "minimum",
@@ -27,108 +33,105 @@ const LENGTH: IAutoMovieModelLimit<AutoMovieArchetypeHelicopter.Dimension> = {
   unit: "m",
   source: "Positive airframe measurement in metres.",
 };
-const RATIO: IAutoMovieModelLimit<AutoMovieArchetypeHelicopter.Dimension> = {
+const RATIO: IAutoMovieModelLimit<Dimension> = {
   ...LENGTH,
   unit: "",
   source: "Positive proportion of the specified airframe dimension.",
 };
 
+/** The two sides, left at +X. */
+const SIDES = [
+  ["left", 1],
+  ["right", -1],
+] as const;
+
 /** A light helicopter standing on its skids. */
 export function createHelicopter(
   params: AutoMovieArchetypeHelicopter.IParams,
   seed?: number,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeHelicopter.Affordance,
-  AutoMovieArchetypeHelicopter.Dimension
-> {
-  const length = { dimension: "length" } as const;
-  const width = { dimension: "width" } as const;
-  const height = { dimension: "height" } as const;
-  const rotor = { dimension: "rotor" } as const;
-  const tailRotor = { dimension: "tailRotor" } as const;
-  const mass = { dimension: "mass" } as const;
-  const form = {
-    noseAheadRatio: { dimension: "noseAheadRatio" },
-    shoulderBehindRatio: { dimension: "shoulderBehindRatio" },
-    cabinBackRatio: { dimension: "cabinBackRatio" },
-    skidAheadRatio: { dimension: "skidAheadRatio" },
-    finRatio: { dimension: "finRatio" },
-    floorRatio: { dimension: "floorRatio" },
-    roofRatio: { dimension: "roofRatio" },
-    boomRatio: { dimension: "boomRatio" },
-    chinRatio: { dimension: "chinRatio" },
-    noseTopRatio: { dimension: "noseTopRatio" },
-    noseHalfRatio: { dimension: "noseHalfRatio" },
-    boomHalfRatio: { dimension: "boomHalfRatio" },
-    boomTaperRatio: { dimension: "boomTaperRatio" },
-    treadRatio: { dimension: "treadRatio" },
-    hubRadius: { dimension: "hubRadius" },
-    mastRadius: { dimension: "mastRadius" },
-    skidRadius: { dimension: "skidRadius" },
-    mainChord: { dimension: "mainChord" },
-    tailChord: { dimension: "tailChord" },
-    bladeThickness: { dimension: "bladeThickness" },
-    tailHubOffset: { dimension: "tailHubOffset" },
-    finThickness: { dimension: "finThickness" },
-  } as const;
+): IAutoMovieModelDeclaration<AutoMovieArchetypeHelicopter.Affordance, Dimension> {
+  const { location, id, sizes, build: stated, ...fixed } = params;
+  const build: AutoMovieArchetypeHelicopter.IBuild = {
+    ...HELICOPTER_BUILD,
+    ...stated,
+  };
+  const { mainRotor: main, tailRotor: rear, bodyColor, trimColor } = build;
+  const length = quantity<Dimension>("length");
+  const height = quantity<Dimension>("height");
+  const rotor = quantity<Dimension>("rotor");
+  const tailRotor = quantity<Dimension>("tailRotor");
+  const hubRadius = quantity<Dimension>("hubRadius");
+  const skidRadius = quantity<Dimension>("skidRadius");
+  const share = (part: Dimension, whole: HelicopterLength): HelicopterLength => ({
+    operator: "*",
+    left: quantity<Dimension>(part),
+    right: whole,
+  });
+
   // The overall length runs from the main rotor's tip ahead of the mast to
   // the tail rotor's tip behind its hub; the hub tops the height.
-  const tail: Bind<number> = { operator: "+", left: { operator: "+", left: { operator: "*", left: -1, right: length }, right: { operator: "*", left: 0.5, right: rotor } }, right: { operator: "*", left: 0.5, right: tailRotor } };
-  const nose: Bind<number> = { operator: "*", left: form.noseAheadRatio, right: length };
-  const shoulder: Bind<number> = { operator: "-", left: nose, right: { operator: "*", left: form.shoulderBehindRatio, right: length } };
-  const back: Bind<number> = { operator: "*", left: { operator: "*", left: -1, right: form.cabinBackRatio }, right: length };
-  const floor: Bind<number> = { operator: "*", left: form.floorRatio, right: height };
-  const roof: Bind<number> = { operator: "*", left: form.roofRatio, right: height };
-  const half: Bind<number> = { operator: "*", left: 0.5, right: width };
-  const boom: Bind<number> = { operator: "*", left: form.boomRatio, right: height };
-  const boomHalf: Bind<number> = { operator: "*", left: form.boomHalfRatio, right: half };
-  const boomTip: Bind<number> = { operator: "*", left: form.boomTaperRatio, right: boomHalf };
-  const fin: Bind<number> = { operator: "*", left: form.finRatio, right: length };
-  // The windshield's chin and top across the cabin's height, and the skids'
-  // half-tread.
-  const chin: Bind<number> = { operator: "+", left: { operator: "*", left: { operator: "-", left: 1, right: form.chinRatio }, right: floor }, right: { operator: "*", left: form.chinRatio, right: roof } };
-  const brow: Bind<number> = { operator: "+", left: { operator: "*", left: { operator: "-", left: 1, right: form.noseTopRatio }, right: floor }, right: { operator: "*", left: form.noseTopRatio, right: roof } };
-  const tread: Bind<number> = { operator: "*", left: { operator: "/", left: form.treadRatio, right: 2 }, right: width };
+  const tail = sum<Dimension>(
+    difference(scaled(0.5, rotor), length),
+    scaled(0.5, tailRotor),
+  );
+  const nose = share("noseAheadRatio", length);
+  const shoulder = difference<Dimension>(nose, share("shoulderBehindRatio", length));
+  const back = scaled<Dimension>(-1, share("cabinBackRatio", length));
+  // The engine's bay narrows from the cabin's back to the boom.
+  const stern = difference<Dimension>(back, build.engine);
+  const floor = share("floorRatio", height);
+  const roof = share("roofRatio", height);
+  const half = scaled<Dimension>(0.5, quantity<Dimension>("width"));
+  const boom = share("boomRatio", height);
+  const boomHalf = share("boomHalfRatio", half);
+  const boomTip = share("boomTaperRatio", boomHalf);
+  const fin = share("finRatio", length);
+  /** A height across the cabin, 0 at its floor and 1 at its roof. */
+  const across = (ratio: Dimension): HelicopterLength =>
+    sum<Dimension>(floor, share(ratio, difference<Dimension>(roof, floor)));
+  const tread: HelicopterLength = {
+    operator: "*",
+    left: { operator: "/", left: quantity<Dimension>("treadRatio"), right: 2 },
+    right: quantity<Dimension>("width"),
+  };
 
   const hub: Bind<IAutoMovieModelAnchor> = {
     part: null,
-    offset: { y: { operator: "-", left: height, right: form.hubRadius } },
+    offset: { y: difference(height, hubRadius) },
   };
   // On the boom's left, +X.
   const tailHub: Bind<IAutoMovieModelAnchor> = {
     part: null,
     offset: {
-      x: { operator: "+", left: boomTip, right: form.tailHubOffset },
+      x: sum(boomTip, quantity("tailHubOffset")),
       y: boom,
       z: tail,
     },
   };
+  const beam = (z: HelicopterLength, reach: HelicopterLength) =>
+    fuselageStation<Dimension>(z, difference(boom, reach), sum(boom, reach), reach);
   const hulls: Bind<IAutoMovieModelElement>[] = [
     {
-      // The bubble: a narrow chin at the nose, its full section from the
-      // windshield's top back to the engine bay.
-      id: "cabin",
+      // Solid, for the engine and its tanks fill it.
+      id: "engine-bay",
       shape: {
         type: "convex",
         points: [
-          ...fuselageStation<AutoMovieArchetypeHelicopter.Dimension>(nose, chin, brow, { operator: "*", left: form.noseHalfRatio, right: half }),
-          ...fuselageStation<AutoMovieArchetypeHelicopter.Dimension>(shoulder, floor, roof, half),
-          ...fuselageStation<AutoMovieArchetypeHelicopter.Dimension>(back, floor, roof, half),
+          ...fuselageStation<Dimension>(back, floor, roof, half),
+          ...beam(stern, boomHalf),
         ],
       },
-      color: BODY,
+      color: bodyColor,
     },
     {
-      // From the engine bay to the tail rotor's hub, narrowing.
+      // From the engine to the tail rotor's hub, narrowing.
       id: "tailboom",
       shape: {
         type: "convex",
-        points: [
-          ...fuselageStation<AutoMovieArchetypeHelicopter.Dimension>(back, { operator: "-", left: boom, right: boomHalf }, { operator: "+", left: boom, right: boomHalf }, boomHalf),
-          ...fuselageStation<AutoMovieArchetypeHelicopter.Dimension>(tail, { operator: "-", left: boom, right: boomTip }, { operator: "+", left: boom, right: boomTip }, boomTip),
-        ],
+        points: [...beam(stern, boomHalf), ...beam(tail, boomTip)],
       },
-      color: BODY,
+      hollow: build.skin,
+      color: bodyColor,
     },
     {
       // Above and below the boom's end, clear of the tail rotor's disc.
@@ -136,117 +139,132 @@ export function createHelicopter(
       shape: {
         type: "convex",
         points: [0.5, -0.5].flatMap((side) => {
-          const x: Bind<number> = { operator: "*", left: side, right: form.finThickness };
+          const x = scaled<Dimension>(side, quantity<Dimension>("finThickness"));
           return [
-            { x, y: { operator: "*", left: -1, right: fin } as const, z: 0 },
+            { x, y: scaled<Dimension>(-1, fin), z: 0 },
             { x, y: fin, z: 0 },
             { x, y: 0, z: fin },
           ];
         }),
       },
-      color: BODY,
+      color: bodyColor,
     },
     {
       id: "rotor-hub",
-      shape: { type: "sphere", radius: form.hubRadius },
-      color: TRIM,
+      shape: { type: "sphere", radius: hubRadius },
+      color: trimColor,
     },
   ];
   const bars: Bind<IBarRow>[] = [
     {
       id: "mast",
-      radius: form.mastRadius,
+      radius: quantity<Dimension>("mastRadius"),
       from: { part: null, offset: { y: roof } },
       to: { part: "rotor-hub" },
-      color: TRIM,
+      color: trimColor,
     },
-    ...SIDES.flatMap(([side, sign]): Bind<IBarRow>[] => [
-      {
-        id: `${side}-skid`,
-        radius: form.skidRadius,
-        from: {
-          part: null,
-          offset: {
-            x: { operator: "*", left: sign, right: tread },
-            y: form.skidRadius,
-            z: { operator: "-", left: nose, right: { operator: "*", left: form.skidAheadRatio, right: length } },
-          },
+    {
+      id: "tail-shaft",
+      radius: rear.shaft,
+      from: { part: null, offset: { x: boomTip, y: boom, z: tail } },
+      to: tailHub,
+      color: trimColor,
+    },
+    ...SIDES.flatMap(([side, sign]): Bind<IBarRow>[] => {
+      const runner = (z: HelicopterLength): Bind<IAutoMovieModelAnchor> => ({
+        part: null,
+        offset: { x: scaled(sign, tread), y: skidRadius, z },
+      });
+      return [
+        {
+          id: `${side}-skid`,
+          radius: skidRadius,
+          from: runner(difference(nose, share("skidAheadRatio", length))),
+          to: runner(back),
+          color: trimColor,
         },
-        to: {
-          part: null,
-          offset: {
-            x: { operator: "*", left: sign, right: tread },
-            y: form.skidRadius,
-            z: back,
-          },
-        },
-        color: TRIM,
-      },
-      ...(
-        [
-          ["front", shoulder],
-          ["rear", { operator: "+", left: back, right: { operator: "*", left: form.skidRadius, right: 4 } }],
-        ] as const
-      ).map(
-        ([cross, z]): Bind<IBarRow> => ({
-          id: `${side}-${cross}-cross-tube`,
-          radius: form.skidRadius,
-          from: {
-            part: null,
-            offset: {
-              x: { operator: "*", left: sign, right: tread },
-              y: form.skidRadius,
-              z,
-            },
-          },
-          to: {
-            part: null,
-            offset: { x: { operator: "*", left: sign, right: half }, y: floor, z },
-          },
-          color: TRIM,
-        }),
-      ),
-    ]),
+        ...(
+          [
+            ["front", shoulder],
+            ["rear", sum<Dimension>(back, scaled(4, skidRadius))],
+          ] as const
+        ).map(
+          ([cross, z]): Bind<IBarRow> => ({
+            id: `${side}-${cross}-cross-tube`,
+            radius: skidRadius,
+            from: runner(z),
+            to: { part: null, offset: { x: scaled(sign, half), y: floor, z } },
+            color: trimColor,
+          }),
+        ),
+      ];
+    }),
   ];
-  const boxes: Bind<IBoxRow>[] = [
-    // The main blades rest across the body.
-    ...SIDES.map(
-      ([side, , root]): Bind<IBoxRow> => ({
-        id: `${side}-rotor-blade`,
-        size: [{ operator: "*", left: 0.5, right: rotor }, form.bladeThickness, form.mainChord],
-        on: { part: "rotor-hub" },
-        by: { x: root },
-        color: BLADE,
-      }),
-    ),
-    // The tail blades rest upright.
-    ...(
-      [
-        ["upper-tail-blade", "min"],
-        ["lower-tail-blade", "max"],
-      ] as const
-    ).map(
-      ([blade, root]): Bind<IBoxRow> => ({
-        id: blade,
-        size: [form.bladeThickness, { operator: "*", left: 0.5, right: tailRotor }, form.tailChord],
-        on: tailHub,
-        by: { y: root },
-        color: BLADE,
-      }),
-    ),
+
+  const thickness = quantity<Dimension>("bladeThickness");
+  const look = { thickness, trailing: build.trailing, color: build.bladeColor };
+  // Blade 0 rests along +X, and its leading edge goes round about +Y.
+  const blades = declareHelicopterBlades({
+    ...look,
+    part: "rotor-blade",
+    joint: "mainBlade",
+    count: main.blades,
+    radius: scaled(0.5, rotor),
+    chord: quantity<Dimension>("mainChord"),
+    at: (angle) => ({ ...hub, turn: { y: 90 + angle } }),
+    rotor: "mainRotor",
+    lever: "rightCollective",
+    travel: main.pitch,
+  });
+  // Blade 0 rests upright, and its leading edge goes round about +X.
+  const tailBlades = declareHelicopterBlades({
+    ...look,
+    part: "tail-blade",
+    joint: "tailBlade",
+    count: rear.blades,
+    radius: scaled(0.5, tailRotor),
+    chord: quantity<Dimension>("tailChord"),
+    at: (angle) => ({ ...tailHub, turn: { x: angle - 90, z: -90 } }),
+    rotor: "tailRotor",
+    lever: "leftPedal",
+    travel: rear.left,
+    reverse: rear.right,
+  });
+  const cabin = declareHelicopterCabin({
+    build,
+    back,
+    shoulder,
+    floor,
+    roof,
+    half,
+    nose: {
+      z: nose,
+      half: share("noseHalfRatio", half),
+      low: across("chinRatio"),
+      high: across("noseTopRatio"),
+    },
+  });
+  const seats = SIDES.flatMap(([side]) =>
+    (["front", "rear"] as const).map((row) => ({ side, row })),
+  );
+  const chair = (side: string, row: string): string[] => [
+    `${side}-${row}-seat`,
+    `${side}-${row}-seat-base`,
+    `${side}-${row}-seat-back`,
   ];
-  const placed = declareBoxes<AutoMovieArchetypeHelicopter.Dimension>(boxes);
   return {
     type: "model",
-    id: params.id ?? "helicopter",
-    location: params.location,
+    id: id ?? "helicopter",
+    location,
     name: "helicopter",
     draw: {
       family: "helicopter",
       units: HELICOPTER_UNITS,
       seed,
-      fixed: params,
-      bands: HELICOPTER_BANDS,
+      fixed,
+      choices: {
+        sizes: specimenChoice<Dimension>(sizes, HELICOPTER_BANDS, HELICOPTER_UNITS),
+      },
       limits: {
         noseAheadRatio: RATIO,
         shoulderBehindRatio: RATIO,
@@ -272,47 +290,87 @@ export function createHelicopter(
         finThickness: LENGTH,
       },
     },
-    parts: [...hulls, ...declareBars<AutoMovieArchetypeHelicopter.Dimension>(bars), ...placed.parts],
+    parts: [
+      ...hulls,
+      ...cabin.parts,
+      ...declareBars<Dimension>(bars),
+      ...blades.parts,
+      ...tailBlades.parts,
+    ],
     connections: [
       { parent: hub, child: { part: "rotor-hub" } },
       {
         parent: { part: null, offset: { y: boom, z: tail } },
         child: { part: "fin" },
       },
-      ...placed.connections,
+      ...cabin.connections,
+      ...blades.connections,
+      ...tailBlades.connections,
+    ],
+    relations: [
+      // A seat fits between its door, its neighbour, the row behind and the roof.
+      ...seats.map(({ side, row }) => ({
+        type: "apart" as const,
+        things: chair(side, row),
+        from: [
+          `cabin-${side}`,
+          `${side}-${row}-door`,
+          `${side}-${row}-door-pull`,
+          "cabin-roof",
+          "cabin-back",
+          ...(side === "left" ? chair("right", row) : []),
+          ...(row === "front" ? chair(side, "rear") : []),
+        ],
+      })),
+      // The controls clear seats, nose and console at either end of their ways.
+      {
+        type: "apart",
+        things: [
+          "cyclic",
+          "cyclic-bar",
+          "left-cyclic-grip",
+          "right-cyclic-grip",
+          "left-collective",
+          "left-collective-grip",
+          "right-collective",
+          "right-collective-grip",
+        ],
+        from: [...chair("left", "front"), ...chair("right", "front"), "console"],
+      },
+      {
+        type: "apart",
+        things: SIDES.flatMap(([side]) => [
+          `${side}-seat-left-pedal`,
+          `${side}-seat-right-pedal`,
+        ]),
+        from: ["nose-shell", "nose-plate", "nose-pane", "windshield", "console"],
+      },
     ],
     joints: [
       {
         id: "mainRotor",
         kind: "crank",
         at: hub,
-        carries: ["rotor-hub", "left-rotor-blade", "right-rotor-blade"],
+        carries: ["rotor-hub"],
+        rides: null,
       },
       {
+        // One gearbox drives both, so a state names the main rotor alone.
         id: "tailRotor",
         kind: "crank",
         at: {
           ...tailHub,
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        carries: ["upper-tail-blade", "lower-tail-blade"],
+        follows: { type: "ratio", id: "mainRotor", ratio: rear.gearing },
+        carries: ["tail-shaft"],
+        rides: null,
       },
+      ...blades.joints,
+      ...tailBlades.joints,
+      ...cabin.joints,
     ],
-    physics: { mass, material: "aluminium" },
+    sites: touching(cabin.sites),
+    physics: { mass: quantity<Dimension>("mass"), material: "aluminium" },
   };
 }
-
-/** The two sides, left at +X, and the edge of a main blade that meets the hub. */
-const SIDES = [
-  ["left", 1, "min"],
-  ["right", -1, "max"],
-] as const;
-
-/** Colours: a white body, grey mast, hub and skids, dark blades. */
-const BODY: string = "#efeee9";
-
-/** See `BODY`. */
-const TRIM: string = "#8e8f8b";
-
-/** See `BODY`. */
-const BLADE: string = "#34363a";

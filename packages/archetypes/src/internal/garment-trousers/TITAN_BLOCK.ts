@@ -1,7 +1,8 @@
 /**
- * The proportions of FreeSewing's trouser block, the defaults of its options:
- * `designs/titan/src/back.mjs` 463-471 of freesewing/freesewing `8a8de5a271`
- * (MIT, Joost De Cock), https://github.com/freesewing/freesewing.
+ * The proportions of a trouser block.
+ *
+ * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/titan/src/back.mjs`
+ *   463-471: the defaults of its options.
  */
 export const TITAN_BLOCK = {
   /** Reach of the fork past the centre line that places the leg's axis, of the seat (`back.mjs` 114-117). */

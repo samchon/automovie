@@ -31,7 +31,7 @@ describe("Where a frame is", (): void => {
       assert.ok(on?.type === "link");
       return { type: "fixed", body: 1, link: staging.bodies[1]?.rig.sites[number]?.link ?? -1, site: number, transform: on.frame };
     };
-    return AutoMovieKinematicsFrameReading.place({ bodies: staging.bodies, relations: [], loose: [], frames: frames(find), links, bases: null, kept: [] });
+    return AutoMovieKinematicsFrameReading.place({ bodies: staging.bodies, relations: [], loose: [], frames: frames(find), links, bases: null, kept: [], tolerance: staging.staging.tolerance.distance });
   };
 
   test("a frame between two sites lies in their middle, on any rig", (): void => {

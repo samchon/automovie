@@ -7,7 +7,6 @@ import type {
 import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { specimenChoice } from "../authored-measures/specimenChoice";
-import { FURNITURE_FOOT } from "../furniture-geometry/FURNITURE_FOOT";
 import { furnitureOptions } from "../furniture-geometry/furnitureOptions";
 import { BED_BANDS } from "./BED_BANDS";
 import { BED_BUILD } from "./BED_BUILD";
@@ -29,14 +28,17 @@ function publishedBands(
 
 /**
  * The dimensions of the bed family, published or a specimen's, and a loose
- * mattress's catalogue size. `room` is the least from a raised platform's feet
- * to its mattress, metres.
+ * mattress's catalogue size. `build` says what a raised platform leaves under its
+ * side boards and between its feet and its mattress.
  */
 export function drawBed(
   kind: AutoMovieArchetypeBed.Kind,
   params: Omit<AutoMovieArchetypeBed.IParams, "kind">,
   seed: number | undefined,
-  room: number = BED_BUILD.single.sideBoardDrop + BED_BUILD.single.leastBase,
+  build: Pick<
+    AutoMovieArchetypeBed.IPlatformBuild,
+    "sideBoardDrop" | "leastBase" | "handRoom"
+  > = BED_BUILD.single,
 ): IAutoMovieModelDraw<AutoMovieArchetypeBed.Dimension> {
   const option = (
     of: AutoMovieArchetypeBed.Kind,
@@ -67,7 +69,12 @@ export function drawBed(
       ...option(of, chosen ? others : { height: ordinary, ...others }),
       limits: {
         ...OPTIONS[of].limits,
-        footHeight: FURNITURE_FOOT,
+        footHeight: {
+          unit: BED_UNITS.footHeight,
+          minimum: build.handRoom,
+          maximum: null,
+          source: "The back of a hand goes under the lifted edge.",
+        },
         ...(chosen
           ? {
               height: authoredLimit<AutoMovieArchetypeBed.Dimension>(
@@ -117,7 +124,7 @@ export function drawBed(
           constraints: [
             {
               terms: { height: 1, thickness: -1, footHeight: -1 },
-              minimum: room,
+              minimum: build.sideBoardDrop + build.leastBase,
               reason: "The base keeps its depth between feet and mattress.",
             },
           ],

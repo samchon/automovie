@@ -21,31 +21,15 @@ export class AutoMovieCompilerModel extends AutoMovieCompilerModule implements I
     return this.services.model.checkForm;
   }
 
-  public get prepareSites(): IAutoMovieCompilerModel["prepareSites"] {
-    return this.services.model.prepareSites;
-  }
-
   public get tangents(): IAutoMovieCompilerModel["tangents"] {
     return this.services.model.tangents;
   }
 
-  public get rings(): IAutoMovieCompilerModel["rings"] {
-    return this.services.model.rings;
-  }
-
-  public get polygonContacts(): IAutoMovieCompilerModel["polygonContacts"] {
-    return this.services.model.polygonContacts;
-  }
-
-  public get encodeSkin(): IAutoMovieCompilerModel["encodeSkin"] {
-    return this.services.model.encodeSkin;
+  public get archive(): IAutoMovieCompilerModel["archive"] {
+    return this.services.model.archive;
   }
 
   public get prepare(): IAutoMovieCompilerModel["prepare"] {
     return this.services.model.prepare;
-  }
-
-  public get prepareSkinContact(): IAutoMovieCompilerModel["prepareSkinContact"] {
-    return this.services.model.prepareSkinContact;
   }
 }

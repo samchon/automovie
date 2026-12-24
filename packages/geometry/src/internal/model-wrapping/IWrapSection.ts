@@ -6,7 +6,7 @@ export interface IWrapSection {
   readonly normals: readonly IAutoMovieVector3[];
   readonly center: IAutoMovieVector3;
   readonly slab: readonly IAutoMovieVector3[];
-  readonly toward: IAutoMovieVector3;
-  readonly direction: (axis: IAutoMovieVector3) => IAutoMovieVector3;
+  /** A direction laid into the plane, `null` where it has no share in it. */
+  readonly direction: (axis: IAutoMovieVector3) => IAutoMovieVector3 | null;
   readonly project: (point: IAutoMovieVector3) => IAutoMovieVector3;
 }

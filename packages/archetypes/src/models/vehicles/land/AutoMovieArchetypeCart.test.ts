@@ -23,6 +23,7 @@ import { AutoMovieArchetypeRickshaw } from "./AutoMovieArchetypeRickshaw";
 import { AutoMovieArchetypeShoppingTrolley } from "./AutoMovieArchetypeShoppingTrolley";
 import { AutoMovieArchetypeWagon } from "./AutoMovieArchetypeWagon";
 import { AutoMovieArchetypeWheelbarrow } from "./AutoMovieArchetypeWheelbarrow";
+import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());
@@ -84,13 +85,13 @@ describe("AutoMovieArchetypeCart forms", (): void => {
       assert.deepEqual(wrapped.value.model.dimensions, direct.value.model.dimensions);
       assert.deepEqual(wrapped.value.model.affordances, direct.value.model.affordances);
       assert.deepEqual(inspectArchetypeModel(compiler, wrapped.value), []);
-      const refused = compiler.model.compile(form.create({ location: { file: "src/models/vehicles/land/AutoMovieArchetypeCart.test.ts", line: 57, column: 46 },  ...params, mass: -1 }, 7));
-      assert.ok(!refused.success, `${form.name} accepts negative mass`);
+      const faulty = compiler.model.compile(form.create({ location: { file: "src/models/vehicles/land/AutoMovieArchetypeCart.test.ts", line: 57, column: 46 },  ...params, mass: -1 }, 7));
+      const faults = requireDrawnFaults(faulty, `${form.name}`);
       assert.ok(
-        refused.errors.some(
+        faults.some(
           ({ segments }) => segments.at(-1) === "mass",
         ),
-        JSON.stringify(refused.errors),
+        JSON.stringify(faults),
       );
       const placed = requireArchetypeFixture(wrapped).model;
       assert.ok(placed.masses !== null || placed.properties !== null);

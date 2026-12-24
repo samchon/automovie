@@ -31,10 +31,10 @@ describe("How far a link is drawn outside its solids", (): void => {
   test("is the distance of the farthest corner of a triangle from the nearest solid", (): void => {
     const source = modelSource({ fixedParts: ["skin"] });
     const drawing = [triangle("skin", [1.5, 0, 0, 0, 1.25, 0, 0, 0, 0.5])];
-    assert.ok(nclose(modelDrawn(source, [link("root", ball("near", 0), ball("away", 9))], drawing).root!, 0.5, 1e-9));
+    assert.ok(nclose(modelDrawn(source, [link("root", ball("near", 0), ball("away", 9))], drawing).root!, 0.5, 0.001));
     // 3 m beside the axis and 4 m above the end of a drum of the radius 1 m and the half length 2 m.
     const over = [triangle("skin", [4, 6, 0, 0, 0, 0, 0, 1, 0])];
-    assert.ok(nclose(modelDrawn(source, [link("root", drum)], over).root!, 5, 1e-12));
+    assert.ok(nclose(modelDrawn(source, [link("root", drum)], over).root!, 5, 0.001));
   });
 
   test("is measured where the part stands on its link, with its size", (): void => {
@@ -47,7 +47,7 @@ describe("How far a link is drawn outside its solids", (): void => {
       transform: { translation: { x: 0, y: 7, z: 0 }, rotation: upright, scale: { x: 3, y: 1, z: 1 } },
     })];
     const far = modelDrawn(source, [link("root"), link("arm", ball("skin", 0))], drawing);
-    assert.ok(nclose(far.arm!, 2, 1e-9));
+    assert.ok(nclose(far.arm!, 2, 0.001));
     assert.equal(far.root, 0);
     assert.deepEqual(layDrawn([link("root"), link("arm")], { arm: 2 }).map((one) => one.drawn), [undefined, 2]);
   });

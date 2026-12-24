@@ -4,6 +4,7 @@ import { AutoMovieKinematicsRigAdmission } from "@automovie/kinematics";
 import * as THREE from "three";
 import { describe, test } from "vitest";
 
+import { readDrawFaults } from "../draw-faults/readDrawFaults";
 import { bindStagedBody } from "./bindStagedBody";
 
 /** Half of the square root of 2: both numbers of a quarter turn. */
@@ -23,7 +24,7 @@ function at(x: number, y: number, z: number): IAutoMovieRigidTransform {
 }
 
 function sample(frames: readonly number[], values: readonly number[] = []): IAutoMovieStagedSamplePresent {
-  return { type: "present", frames: Float64Array.from(frames), values: Float64Array.from(values), velocities: null, rates: null, loose: [], cells: [] };
+  return { type: "present", frames: Float64Array.from(frames), values: Float64Array.from(values), velocities: null, rates: null, loose: [], looseSpeeds: null, cells: [] };
 }
 
 function near(node: THREE.Object3D, position: readonly number[], rotation: readonly number[], tolerance: number): void {
@@ -104,15 +105,24 @@ describe("bindStagedBody", (): void => {
     near(object, [5, 0, 0], [0, 0, 0, 1], 1e-9);
   });
 
-  test("refuses a node that turns below an uneven scale", (): void => {
+  test("draws a node that turns below an uneven scale, and names the shear", (): void => {
     const object: THREE.Group = new THREE.Group();
     const stretched: THREE.Group = new THREE.Group();
     const jib: THREE.Group = new THREE.Group();
     stretched.name = "stretched";
     stretched.scale.set(1, 2, 1);
     object.add(stretched.add(jib));
-    assert.throws((): unknown => bindStagedBody({ object, bones: new Map(), parts: new Map([["arm", jib]]) },
-      { rig: crane(1), joints: [{ id: "jib", parts: ["arm"], axes: [] }] }), /The node "stretched" is scaled by 1, 2 and 1/);
+    // It is drawn 1 m high, half a unit of the stretched node.
+    jib.position.set(0, 0.5, 0);
+    const { write }: ReturnType<typeof bindStagedBody> = bindStagedBody({ object, bones: new Map(), parts: new Map([["arm", jib]]) },
+      { rig: crane(1), joints: [{ id: "jib", parts: ["arm"], axes: [] }] });
+    const [fault, ...others] = readDrawFaults(stretched);
+    assert.deepEqual([fault?.code, others.length], ["scale-sheared", 0]);
+    assert.match(fault!.message, /"stretched" is scaled by 1, 2 and 1/);
+    // The mast moves 3 m, and the jib turns by a quarter about y.
+    write(sample([3, 0, 0, 0, 0, 0, 1, 3, 2, 0, 0, Q, 0, Q, 3, 2, -1, 0, Q, 0, Q], [90, 0]));
+    near(jib, [3, 1, 0], [0, Q, 0, Q], 1e-6);
+    assert.ok(Math.abs(jib.position.y - 0.5) <= 1e-9);
   });
 
   test("gives each target the sum of its channels, a sink every one and a target without any 0", (): void => {
@@ -139,8 +149,35 @@ describe("bindStagedBody", (): void => {
     const heard: [string, number][] = [];
     const sunk: ReturnType<typeof bindStagedBody> = bindStagedBody({ object, bones, parts: new Map(),
       expressionTargets: [{ setExpressionValue: (id, value): void => { heard.push([id, value]); } }] }, { rig });
-    assert.deepEqual(sunk.silent, []);
+    // The sink does not say whether it knows "7", so nobody may take it for shown.
+    assert.deepEqual(sunk.silent, ["7"]);
     sunk.write(sample([0, 0, 0, 0, 0, 0, 1], [0.3, 0.4, 0.5, 1]));
     assert.deepEqual(heard, [["Jaw", 0.3], ["jaw", 0.4], ["gauge", 0.5], ["7", 1]]);
+
+    heard.length = 0;
+    const named: ReturnType<typeof bindStagedBody> = bindStagedBody({ object: new THREE.Group(), bones, parts: new Map(),
+      expressionTargets: [{ names: new Set(["7", "jaw", "smile"]), setExpressionValue: (id, value): void => { heard.push([id, value]); } }] }, { rig });
+    assert.deepEqual(named.silent, ["Jaw", "gauge"]);
+    named.write(sample([0, 0, 0, 0, 0, 0, 1], [0.3, 0.4, 0.5, 1]));
+    assert.deepEqual(heard, [["jaw", 0.4], ["7", 1]]);
+  });
+
+  test("draws the points of a loose part where the sample puts them in the world", (): void => {
+    const admitted: ReturnType<typeof AutoMovieKinematicsRigAdmission.admit> = AutoMovieKinematicsRigAdmission.admit({ rig: {
+      type: "rig", id: "flail", location: { file: "rigs.ts", line: 1, column: 1 },
+      links: [{ id: "handle", mass: null, solids: [] }], joints: [], materials: [{ id: "hemp" }],
+      loose: [{ type: "cord", id: "rope", rest: Float64Array.of(0, 0, 0, 0, -0.5, 0, 0, -1, 0), material: "hemp",
+        fixed: [{ link: "handle", points: Uint32Array.of(0) }], closed: false, radius: 0.01, density: 0.1, stretch: null, bend: 0, twist: 0 }],
+    } });
+    assert.ok(admitted.success);
+    const object: THREE.Group = new THREE.Group();
+    const binding: ReturnType<typeof bindStagedBody> = bindStagedBody({ object, bones: new Map(), parts: new Map() }, { rig: admitted.value });
+    // The handle stands at x = 2 and is turned by a quarter about z, and the rope hangs straight down from it all the same.
+    binding.write({ ...sample([2, 1, 0, 0, 0, Q, Q]), loose: [Float32Array.of(2, 1, 0, 2, 0.5, 0, 2, 0, 0)], cells: [null] });
+    const [rope]: THREE.Object3D[] = object.children;
+    const { min, max }: THREE.Box3 = new THREE.Box3().setFromObject(rope!, true);
+    for (const [found, asked] of [[min.y, 0], [max.y, 1], [min.x, 1.99], [max.x, 2.01]] as const)
+      assert.ok(Math.abs(found - asked) <= 1e-3, `${found} against ${asked}`);
+    assert.deepEqual(readDrawFaults(rope!).map(({ code }): string => code), ["loose-unpainted"]);
   });
 });

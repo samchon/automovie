@@ -1,14 +1,22 @@
 import type { IAutoMovieTrack } from "@automovie/interface";
 
-/** Resolve the glTF sampler interpolation and its specified default. */
+import type { IAutoMovieGltfInspection } from "../../../model/IAutoMovieGltfInspection";
+
+/**
+ * Resolve the glTF sampler interpolation and its specified default, which also
+ * stands for a name that the format does not define.
+ */
 export function motionInterpolation(
   value: unknown,
   path: string,
+  findings: IAutoMovieGltfInspection.IFinding[],
 ): IAutoMovieTrack["interpolation"] {
   if (value === undefined || value === "LINEAR") return "linear";
   if (value === "STEP") return "step";
   if (value === "CUBICSPLINE") return "cubicspline";
-  throw new Error(
-    `${path} must be LINEAR, STEP, or CUBICSPLINE, but was ${JSON.stringify(value)}`,
-  );
+  findings.push({
+    path,
+    reason: `${JSON.stringify(value)} is not LINEAR, STEP or CUBICSPLINE. The keys were read as linear.`,
+  });
+  return "linear";
 }

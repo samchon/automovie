@@ -7,7 +7,6 @@ import { AutoMovieKinematicsMotionNaming, AutoMovieKinematicsRigAdmission } from
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { actSpan } from "./actSpan";
 import { pointVelocity } from "./pointVelocity";
 import { resolveFeature } from "./resolveFeature";
 import { stagedFeature } from "./stagedFeature";
@@ -66,7 +65,7 @@ test("a site with an offset stands on the circle of its distance", (): void => {
   for (const degrees of [0, 30, 90, 200]) {
     const half: number = degrees * Math.PI / 360;
     const place = stagedFeature({ bodies: [{
-      type: "present", velocities: null, values: Float64Array.of(degrees), rates: null, loose: [], cells: [],
+      type: "present", velocities: null, values: Float64Array.of(degrees), rates: null, loose: [], looseSpeeds: null, cells: [],
       frames: Float64Array.of(1, 2, 0, 0, 0, 0, 1, 1, 2, 0, 0, Math.sin(half), 0, Math.cos(half)),
     }] }, hook.value);
     assert.ok(place);
@@ -108,22 +107,4 @@ test("an interval is cut where the body or its holder can jump, and only while i
   ]);
   assert.deepEqual(stagedPieces(motion, 2, { start: 5, end: 6.5 }), [{ start: 5, end: 6.5 }]);
   assert.deepEqual(stagedPieces(motion, 1, { start: 8, end: 9 }), []);
-});
-
-test("an act lasts from its own begin to its own end, and an open statement does not lengthen it", (): void => {
-  const events: readonly IAutoMovieStagedEvent[] = [
-    event("begin", 1, ["blow", "push"], [0]), event("impact", 1.4, ["blow", "hit"], [0]), event("end", 1.6, ["blow", "lean"], [0]),
-    event("begin", 3, ["blow", "push"], [1]), event("impact", 3.4, ["blow", "hit"], [1]), event("end", 9, ["blow", "push"], [0]),
-  ];
-  function open({ path }: { readonly path: readonly string[] }): boolean {
-    return path[path.length - 1] === "push";
-  }
-  const named: Pick<IAutoMovieStagedMotion, "instants" | "events"> = { events, instants: [
-    { statement: { path: ["blow", "begin"], passes: [0] }, second: 0.5 }, { statement: { path: ["blow", "end"], passes: [0] }, second: 2 },
-    { statement: { path: ["blow", "deep", "end"], passes: [1] }, second: 8 },
-  ] };
-  assert.deepEqual(actSpan(named, { path: ["blow"], passes: [0] }, open), { begin: 0.5, end: 2 });
-  assert.deepEqual(actSpan({ events, instants: [] }, { path: ["blow"], passes: [0] }, open), { begin: 1, end: 1.6 });
-  assert.deepEqual(actSpan(named, { path: ["blow"], passes: [1] }, open), { begin: 3, end: 3.4 });
-  assert.equal(actSpan(named, { path: ["blo"], passes: [] }, open), null);
 });

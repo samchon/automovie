@@ -248,6 +248,35 @@ test("a vertex beside its twin's place is evaluated on its own", (): void => {
   for (const joint of read(input, 1).keys()) assert.match(joint, /^left(Upper|Lower)Leg/);
 });
 
+test("a triangle without area changes no weight", (): void => {
+  const ring: number[] = [];
+  const indices: number[] = [];
+  for (let t: number = 0; t < SOURCE.indices.length; t += 3) {
+    const corners: number[] = SOURCE.indices.slice(t, t + 3);
+    if (!corners.includes(KNEE)) continue;
+    for (const corner of corners) {
+      if (!ring.includes(corner)) ring.push(corner);
+      indices.push(ring.indexOf(corner));
+    }
+  }
+  const knee: number = ring.indexOf(KNEE);
+  const [x, y, z]: AutoMovieVector3Tuple = pointOf(KNEE);
+  // The twin is welded to the knee or lies on the very same place unwelded.
+  for (const [off, welded] of [[5e-6, true], [0, false]] as const) {
+    const points: AutoMovieVector3Tuple[] = [...ring.map(pointOf), [x + off, y, z], [0, 2, 0]];
+    const run = (triangles: number[]): Row[] => {
+      const input: IHumanBodyWeightBinding = bind(points, [...ring.map(normalOf), normalOf(KNEE), [0, 1, 0]], {
+        coincident: Int32Array.from(points, (_, v) => (welded && v === ring.length ? knee : v)),
+        indices: triangles,
+        weights: [...new Array<number>(4 * (ring.length + 1)).fill(0), 1, 0, 0, 0],
+      });
+      transferHumanBodyWeights(input);
+      return ring.map((_, v) => read(input, v));
+    };
+    assert.deepEqual(run([...indices, knee, ring.length, knee ? 0 : 1]), run(indices));
+  }
+});
+
 test("a midline vertex takes both halves equally", (): void => {
   const pelvis: number = findVertex((row: Row): boolean => (row.get("hips") ?? 0) > 0.9);
   const [x, y]: AutoMovieVector3Tuple = pointOf(pelvis);

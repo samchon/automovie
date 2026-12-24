@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration, IAutoMovieModelDraw } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCloth } from "../../models/props/household/AutoMovieArchetypeCloth";
+import { touching } from "../contact-surfaces/touching";
 import { CLOTH_UNITS } from "./CLOTH_UNITS";
 
 /** A loose cloth's corners, by the side along X and the end along Z. */
@@ -68,7 +69,7 @@ export function createCloth(
     connections: [
       { parent: { part: null }, child: { part: "panel", align: { y: "min" } } },
     ],
-    sites: CORNERS.map(({ id: corner, x, z, out }) => ({
+    sites: touching(CORNERS.map(({ id: corner, x, z, out }) => ({
       id: corner,
       kind: "handle" as const,
       symmetry: "none" as const,
@@ -79,7 +80,7 @@ export function createCloth(
       },
       grip: "precision" as const,
       aperture: thickness,
-    })),
+    }))),
     physics: {
       massPer: { squareMetre: arealMass, part: "panel", across: "y" },
       material: "fabric",
@@ -125,7 +126,7 @@ export function createCloth(
         child: { part: "panel", align: { x: "max", z: "min" } },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -139,7 +140,7 @@ export function createCloth(
         aperture: staffDiameter,
         length: clear,
       },
-    ],
+    ]),
     physics: { material: "fabric" },
   };
 }

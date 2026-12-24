@@ -10,6 +10,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 
 type Dimension = AutoMovieArchetypeStick.Dimension;
 type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
@@ -118,7 +119,7 @@ export function declareCricketBat(
       },
     ],
     connections: [{ parent: { part: null }, child: { part: "blade" } }],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -158,7 +159,7 @@ export function declareCricketBat(
         width,
         depth: head,
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

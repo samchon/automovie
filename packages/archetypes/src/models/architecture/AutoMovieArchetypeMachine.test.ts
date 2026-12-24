@@ -7,6 +7,7 @@ import { MACHINE_INPUTS } from "../../executable/cases/internal/MACHINE_INPUTS";
 import { AutoMovieArchetypeMachine } from "./interior/AutoMovieArchetypeMachine";
 import { AutoMovieArchetypeVendingMachine } from "./interior/AutoMovieArchetypeVendingMachine";
 import { AutoMovieArchetypePayStation } from "./structure/AutoMovieArchetypePayStation";
+import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
 
 const LOCATION = {
   file: "src/models/architecture/AutoMovieArchetypeMachine.test.ts",
@@ -44,10 +45,10 @@ describe("machine family forms", (): void => {
       direct.value.model.dimensions,
     );
     assert.deepEqual(inspectArchetypeModel(compiler, wrapped.value), []);
-    const refused = compiler.model.compile(
+    const faulty = compiler.model.compile(
       AutoMovieArchetypePayStation.create({ location: LOCATION, mass: -1 }, 7),
     );
-    assert.ok(!refused.success);
+    requireDrawnFaults(faulty);
     const front = wrapped.value.model.affordances.find(
       ({ id }) => id === "front",
     );
@@ -84,12 +85,12 @@ describe("machine family forms", (): void => {
       direct.value.model.dimensions,
     );
     assert.deepEqual(inspectArchetypeModel(compiler, wrapped.value), []);
-    const refused = compiler.model.compile(
+    const faulty = compiler.model.compile(
       AutoMovieArchetypeVendingMachine.create(
         { location: LOCATION, mass: -1 },
         7,
       ),
     );
-    assert.ok(!refused.success);
+    requireDrawnFaults(faulty);
   });
 });

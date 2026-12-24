@@ -2,9 +2,9 @@ import type {
   AutoMovieCompilerSide,
   AutoMovieStagingUnit,
   IAutoMovieMotionInterval,
-  IAutoMovieResolvedFrameFixed,
 } from "@automovie/interface";
 
+import { pairSurfaces } from "../surface-touch/pairSurfaces";
 import type { IEnclosed } from "./IEnclosed";
 import type { IMeasureContext } from "./IMeasureContext";
 import type { IMeasureOpen } from "./IMeasureOpen";
@@ -14,27 +14,30 @@ import type { IMeasureSource } from "./IMeasureSource";
 import type { ISurfacePoints } from "./ISurfacePoints";
 import type { ITrack } from "./ITrack";
 import type { ITrackSpan } from "./ITrackSpan";
-import { anchorFrame } from "./anchorFrame";
 import { flipTrack } from "./flipTrack";
+import { discRange } from "./discRange";
 import { heightRange } from "./heightRange";
-import { pointSurface } from "./pointSurface";
 import { prepareTrack } from "./prepareTrack";
 import { rangeOf } from "./rangeOf";
 import { sampleMeasure } from "./sampleMeasure";
+import { seeRound } from "./seeRound";
+import { sourceGap } from "./sourceGap";
 import { sourceOpen } from "./sourceOpen";
+import { sourceRound } from "./sourceRound";
 import { sourceTrack } from "./sourceTrack";
 import { stillSpan } from "./stillSpan";
 
 /**
  * One direction of a relation whose surfaces meet.
  *
- * `y` is the least height of one surface over the plane of the other one, which has to be
- * flat, less its radius. `x` and `z` are how far two flat surfaces have slid since the
- * relation began. A round one that rolls along them has a way on both surfaces, which no
- * place of the frames tells. A turn is that of the frames, the second one after half a turn
- * about its own `+X`.
+ * `y` is the least height of one surface over the plane of a flat one, less its radius, or the
+ * distance of both where none is flat. `x` and `z` are how far the surfaces have slid since the relation
+ * began. A round one that rolls along them has a way on both surfaces, so its slip is the
+ * sum of what the bodies' own points pass each other at the touch. A turn is that of the
+ * frames, the second one after half a turn about its own `+X`.
  *
  * @param near The values that are asked for at the begin, or `null`.
+ * @param resolution Metres to which a slip is asked.
  */
 export function sourceSurfaces(
   context: IMeasureContext,
@@ -43,20 +46,24 @@ export function sourceSurfaces(
   unit: AutoMovieStagingUnit,
   interval: IAutoMovieMotionInterval,
   near: readonly [number, number] | null,
+  resolution: number,
   shortest: number,
 ): IMeasureSource {
   const { from, to, direction } = reader;
   const track = (a: typeof from, b: typeof to): ITrack => prepareTrack(context, a, b, interval);
   if (direction.startsWith("turn")) return sourceTrack(flipTrack(track(from, to)), reader, order, unit, near, shortest);
 
-  const [a, b]: readonly (IAutoMovieResolvedFrameFixed | null)[] = [anchorFrame(from), anchorFrame(to)];
-  const surface = (frame: IAutoMovieResolvedFrameFixed | null | undefined): ISurfacePoints | null =>
-    frame && frame.body >= 0 ? pointSurface(context.staging.bodies[frame.body]!.rig, frame) : null;
-  const [own, other] = [surface(a), surface(b)];
-  if (!own || !other) return sourceOpen(unit, "surface of a site of the relation");
-  if (!own.flat && !other.flat) return sourceOpen(unit, "surface that is flat on one side of the relation");
+  const both: ReturnType<typeof pairSurfaces> = pairSurfaces(context.staging, from, to);
+  if (both.type === "none") return sourceOpen(unit, "surface of a site of the relation");
+  if (both.type === "grounds") return sourceOpen(unit, "side of the relation that is no ground");
+  const pair: ReturnType<typeof seeRound> = seeRound(context, from, to);
+  if (pair !== null && "type" in pair) return sourceOpen(unit, pair.missing);
   if (direction !== "y") {
-    if (!own.flat || !other.flat) return sourceOpen(unit, "way of the point of touch on a round surface");
+    if (pair !== null) {
+      if (order > 1 || direction !== "x" && direction !== "z") return sourceOpen(unit, "a second rate of a slip");
+      const whole: IAutoMovieMotionInterval = { start: context.schedule.seconds[reader.surfaces]!, end: interval.end };
+      return sourceRound(context, pair, () => null, direction, order === 0 ? 0 : 1, unit, whole, resolution, shortest);
+    }
     const plain: IMeasureSource = sourceTrack(track(from, to), reader, order, unit, near, shortest);
     if (order > 0) return plain;
     const begun: IMeasureRange | IMeasureOpen = plain.read(context.schedule.seconds[reader.surfaces]!, "right");
@@ -67,11 +74,13 @@ export function sourceSurfaces(
   }
 
   if (order > 0) return sourceOpen(unit, "rate of the distance of two surfaces");
-  const [plane, points]: readonly [ITrack, ISurfacePoints] = own.flat ? [track(from, to), other] : [track(to, from), own];
+  const [plane, points]: readonly [ITrack, ISurfacePoints] = both.type === "round" && both.first ? [track(to, from), both.over] : [track(from, to), both.over];
+  if (pair !== null && pair.touch !== null) return sourceGap(plane, points, pair.touch, unit);
   const height = (span: ITrackSpan): IEnclosed => {
     const all: readonly IEnclosed[] = points.points.map((point) => heightRange(span, point));
-    const least = (key: keyof IEnclosed): number => Math.min(...all.map((one) => one[key])) - points.radius;
-    return { least: least("least"), most: least("most"), first: least("first"), last: least("last") };
+    const rim: IEnclosed = discRange(span, points.disc);
+    const least = (key: keyof IEnclosed, below: number): number => Math.min(...all.map((one) => one[key])) - points.radius - below;
+    return { least: least("least", rim.most), most: least("most", rim.least), first: least("first", rim.first), last: least("last", rim.last) };
   };
   const read = (second: number, side: AutoMovieCompilerSide): IMeasureRange | IMeasureOpen => {
     const end = plane.read(second, side);

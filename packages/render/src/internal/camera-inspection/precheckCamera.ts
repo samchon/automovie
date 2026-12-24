@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
+import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
 import type { ICameraRayScene } from "./ICameraRayScene";
 import type { ICameraThreeRuntime } from "./ICameraThreeRuntime";
 import type { IPreparedCameraSubject } from "./IPreparedCameraSubject";
@@ -86,7 +87,7 @@ export async function precheckCamera(
       }
       if (!worldCurrent) {
         scene.updateMatrixWorld();
-        camera.updateWorldMatrix(true, false);
+        updateWorldPlacement(camera);
       }
       const cameraScene: ICameraRayScene = prepareCameraRayScene(
         scene,

@@ -1,4 +1,6 @@
+import type { ILooseCross } from "./ILooseCross";
 import type { ILooseHit } from "./ILooseHit";
+import type { ILooseLapTouch } from "./ILooseLapTouch";
 import type { ILooseLoad } from "./ILooseLoad";
 import type { ILooseMeet } from "./ILooseMeet";
 import type { ILooseState } from "./ILooseState";
@@ -19,13 +21,16 @@ export interface ILooseStep {
   /** What cords touch at its end. */
   readonly touches: readonly ILooseTouch[];
 
+  /** What cords do to each other at its end. */
+  readonly laps: readonly ILooseLapTouch[];
+
   /** What solids of rigid bodies touch at its end. */
   readonly hits: readonly ILooseHit[];
 
   /** Impacts at its end. */
   readonly strikes: readonly ILooseStrike[];
 
-  /** What led things receive, those of the touches included. */
+  /** What led things and rigid bodies receive, those of the touches included. What a joint hands on is not among them. */
   readonly loads: readonly ILooseLoad[];
 
   /** What the impacts give them, newton seconds in place of newtons. */
@@ -34,8 +39,11 @@ export interface ILooseStep {
   /** Whether a touch began or ended or a hold let go. */
   readonly changed: boolean;
 
-  /** Metres by which the step may miss the laws. */
-  readonly error: number;
+  /**
+   * Metres by which the step may miss the laws, or `null` when the steps before do not tell it
+   * because the speeds jumped too short a time ago.
+   */
+  readonly error: number | null;
 
   /** Greatest way of something past a surface, over what it may go. Above 1 it may have passed. */
   readonly way: number;
@@ -46,12 +54,15 @@ export interface ILooseStep {
   /** Numbers of the holds whose pull exceeded their bound. */
   readonly parted: readonly number[];
 
-  /** Pairs of a cord and a solid that stuck and let go, with their statement. */
-  readonly loosened: readonly { readonly cord: number; readonly solid: number; readonly statement: number }[];
+  /** Ties of rigid bodies whose pull exceeded their bound, once for each statement. */
+  readonly snapped: readonly { readonly statement: number; readonly rigid: number }[];
+
+  /** Loose parts and solids that stuck and let go, with their statement and the place where they did. */
+  readonly loosened: readonly { readonly cord: number; readonly solid: number; readonly statement: number; readonly place: readonly [number, number, number] }[];
+
+  /** Cords that stuck to each other and let go, with the place where they did. */
+  readonly unlapped: readonly { readonly cross: ILooseCross; readonly place: readonly [number, number, number] }[];
 
   /** Pairs of solids that stuck and let go. */
   readonly freed: readonly ILooseMeet[];
-
-  /** Counted operations. */
-  readonly work: number;
 }

@@ -12,7 +12,7 @@ import type { IRateGround } from "./IRateGround";
 import { frameLeaves } from "./frameLeaves";
 import { frameRates } from "./frameRates";
 import { frameWay } from "./frameWay";
-import { refuseLeastWork } from "./refuseLeastWork";
+import { refuseFrameVariation } from "./refuseFrameVariation";
 import { sharedLinks } from "./sharedLinks";
 import { viewOrigin } from "./viewOrigin";
 import { viewRates } from "./viewRates";
@@ -24,13 +24,7 @@ import { viewRates } from "./viewRates";
 export function boundFrameVariation(props: AutoMovieKinematicsFrameVariation.IProps): IAutoMovieStagingResult<AutoMovieKinematicsFrameVariation.IVariation> {
   const found: AutoMovieKinematicsFrameVariation.IVariation | string = bothWays(props);
   if (typeof found !== "string") return { success: true, value: found };
-  return refuseLeastWork("AutoMovieKinematicsFrameVariation.bound", {
-    kind: "unsupported",
-    value: `${props.interval.start} to ${props.interval.end} s`,
-    expected: "Two frames that joints carry, and an interval inside one piece of every curve above them",
-    reason: found,
-    fix: "Give the curves of every body above both frames, and cut the interval at their knots.",
-  });
+  return refuseFrameVariation(props.interval, found);
 }
 
 function bothWays({
@@ -40,6 +34,7 @@ function bothWays({
   in: seen,
   interval,
   relations: given,
+  tracks = [],
 }: AutoMovieKinematicsFrameVariation.IProps): AutoMovieKinematicsFrameVariation.IVariation | string {
   const relations: IRateGround["relations"] = given ?? null;
   const frames: readonly IAutoMovieResolvedFrame[] = seen === null ? [frame] : [seen, frame];
@@ -58,7 +53,7 @@ function bothWays({
   const from: IAutoMovieVector3 | string = common > 0 ? { x: 0, y: 0, z: 0 } : viewOrigin(staging, pieces, leaf, interval);
   if (typeof from === "string") return from;
 
-  const ground: IRateGround = { staging, pieces, interval, relations, common, from };
+  const ground: IRateGround = { staging, pieces, tracks, interval, relations, common, from };
   const asked: IFrameRates | string = frameRates(ground, frame);
   if (typeof asked === "string") return asked;
   const other: IFrameRates | string = seen === null ? { place: new Float64Array(5), turn: Float64Array.of(1, 0, 0, 0, 0) } : frameRates(ground, seen);
@@ -69,7 +64,7 @@ function bothWays({
 }
 
 function readsWorld(frame: IAutoMovieResolvedFrame): boolean {
-  if (frame.type !== "derived") return false;
+  if (frame.type !== "derived") return frame.type === "loose";
   const { rule } = frame;
-  return rule.type === "mass" || rule.type === "held" || (rule.type === "aimed" && rule.upright !== undefined) || frame.of.some(readsWorld);
+  return rule.type === "mass" || rule.type === "held" || rule.type === "base" || rule.type === "projected" || (rule.type === "aimed" && rule.upright !== undefined) || frame.of.some(readsWorld);
 }

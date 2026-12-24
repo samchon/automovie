@@ -7,7 +7,7 @@ import { AutoMovieArchetypePlayingCard } from "../../models/props/equipment/Auto
 import { AutoMovieArchetypeRadio } from "../../models/props/instrument/AutoMovieArchetypeRadio";
 import { AutoMovieArchetypeRemote } from "../../models/props/instrument/AutoMovieArchetypeRemote";
 import { AutoMovieArchetypeShovel } from "../../models/props/tool/AutoMovieArchetypeShovel";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 
@@ -114,12 +114,12 @@ export const handheldCases: Readonly<Record<string, IArchetypeCase>> = {
       spans("the author's die is 25 mm deep", "z", 0.025),
     ],
   },
-  ...refusalCases(ownDie, {
-    "handheld-die-with-pips-over-the-edge-refused": [
+  ...faultyCases(ownDie, {
+    "handheld-die-with-pips-over-the-edge-faulty": [
       { fixed: { side: 0.025, pip: 0.006, pipSpacing: 0.01 } },
       "The pips lie on the flat of a face.",
     ],
-    "handheld-die-with-merged-pips-refused": [
+    "handheld-die-with-merged-pips-faulty": [
       { fixed: { side: 0.025, pip: 0.006, pipSpacing: 0.005 } },
       "Neighbouring pips stand apart.",
     ],
@@ -145,8 +145,8 @@ export const handheldCases: Readonly<Record<string, IArchetypeCase>> = {
       stands("another card stacks one thickness up", "top", "y", 0.00032),
     ],
   },
-  ...refusalCases(ownCard, {
-    "handheld-playing-card-without-width-refused": [
+  ...faultyCases(ownCard, {
+    "handheld-playing-card-without-width-faulty": [
       { width: 0 },
       "Value outside The object has a width.",
     ],
@@ -175,12 +175,12 @@ export const handheldCases: Readonly<Record<string, IArchetypeCase>> = {
       stands("a1 is three and a half squares to White's left, toward +X", "a1", "x", 0.175),
     ],
   },
-  ...refusalCases(ownBoard, {
-    "handheld-chess-board-of-large-squares-refused": [
+  ...faultyCases(ownBoard, {
+    "handheld-chess-board-of-large-squares-faulty": [
       { square: 0.07 },
       "Value outside FIDE Standards of Chess Equipment, section 3.3, through February 2026.",
     ],
-    "handheld-chess-board-without-a-border-refused": [
+    "handheld-chess-board-without-a-border-faulty": [
       { border: 0 },
       "Value outside Measured border of this specimen.",
     ],
@@ -313,18 +313,18 @@ export const handheldCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(ownShovel, {
-    "handheld-shovel-without-a-shaft-refused": [
+  ...faultyCases(ownShovel, {
+    "handheld-shovel-without-a-shaft-faulty": [
       { gripHeight: 1.06 },
       "Blade and D grip leave a shaft of the length.",
     ],
-    "handheld-shovel-with-a-bar-in-its-yoke-refused": [
+    "handheld-shovel-with-a-bar-in-its-yoke-faulty": [
       { crossbar: 0.07 },
       "A hand's bar spans the yoke.",
     ],
   }),
-  "handheld-shovel-negative-shaft-refused": {
+  "handheld-shovel-negative-shaft-faulty": {
     create: () => AutoMovieArchetypeShovel.create({ ...LONG_TOOL_INPUTS.shovel, shaftDiameter: -0.03 }),
-    refused: "Value outside Measure this implement in metres.",
+    faults: "Value outside Measure this implement in metres.",
   },
 };

@@ -7,8 +7,10 @@ import type {
 import type { AutoMovieArchetypeBarrel } from "../../models/furniture/AutoMovieArchetypeBarrel";
 import { difference } from "../authored-measures/difference";
 import { specimenChoice } from "../authored-measures/specimenChoice";
+import { touching } from "../contact-surfaces/touching";
 import { BARREL_BANDS } from "./BARREL_BANDS";
 import { BARREL_DRUMS } from "./BARREL_DRUMS";
+import { BARREL_LOOKS } from "./BARREL_LOOKS";
 import { BARREL_UNITS } from "./BARREL_UNITS";
 import { BARREL_WALLS } from "./BARREL_WALLS";
 
@@ -26,8 +28,9 @@ export function createBarrelArchetype(
   AutoMovieArchetypeBarrel.Affordance,
   AutoMovieArchetypeBarrel.Dimension
 > {
-  const { kind, model, location, id, sizes, wall: stated, contents, ...fixed } = params;
+  const { kind, model, location, id, sizes, wall: stated, color, contents, ...fixed } = params;
   const wall = stated ?? BARREL_WALLS[kind];
+  const looks = BARREL_LOOKS[kind];
   const mass = { dimension: "mass" } as const;
   const height = { dimension: "height" } as const;
   const radius = { operator: "*", left: 0.5, right: { dimension: "diameter" } } as const;
@@ -60,13 +63,13 @@ export function createBarrelArchetype(
   };
   return {
     type: "model", location, id: id ?? "barrel",
-    name: kind === "keg" ? "keg" : "steel drum",
+    name: looks.name,
     draw,
     parts: [
       {
         id: kind,
         shape: { type: "cylinder", radius, height },
-        color: kind === "keg" ? "#b9bec4" : "#4a6b8a",
+        color: color ?? looks.color,
         surface: "steel",
         hollow: wall,
       },
@@ -99,7 +102,7 @@ export function createBarrelArchetype(
             },
           ]),
     ],
-    sites: [
+    sites: touching([
       ...(
         [
           ["left", "max", 1],
@@ -127,7 +130,7 @@ export function createBarrelArchetype(
         kind: "stack-top",
         at: { part: kind, align: { y: "max" } },
       },
-    ],
+    ]),
     physics: {
       mass: contents === undefined ? mass : { operator: "+", left: mass, right: { dimension: "load" } },
       material: "steel", rests: "steel",

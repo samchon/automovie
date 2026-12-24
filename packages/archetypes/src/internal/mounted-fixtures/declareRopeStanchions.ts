@@ -12,6 +12,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 
 type Dimension = AutoMovieArchetypeObstacle.Dimension;
 
@@ -164,7 +165,7 @@ export function declareRopeStanchions(
           ]
         : []),
     ],
-    sites: [
+    sites: touching([
       ...sides.map(
         ({
           id: side,
@@ -203,7 +204,7 @@ export function declareRopeStanchions(
         // A hanging rope is gripped along its level middle.
         length: slack ? scaled(1 / PIECES, run) : run,
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

@@ -2,7 +2,6 @@ import type { IAutoMovieModelShapeTube } from "@automovie/interface";
 
 import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetypeArmour";
 import { scaled } from "../authored-measures/scaled";
-import { ARMOUR_PLATE } from "./ARMOUR_PLATE";
 import { HELMET_COVER } from "./HELMET_COVER";
 import type { IArmourShell } from "./IArmourShell";
 import { armourPadding } from "./armourPadding";
@@ -26,6 +25,7 @@ export function declareHelmet(
   build: AutoMovieArchetypeArmour.IBuild,
 ): IArmourShell {
   const { rim, brow, visor, cover: own } = build;
+  const plate = { color: build.plateColor, surface: "steel" } as const;
   const ball = { dimension: "shellRadius" } as const;
   const halfDepth = scaled(0.5, { dimension: "depth" } as const);
   const wall = { dimension: "thickness" } as const;
@@ -67,7 +67,7 @@ export function declareHelmet(
     },
   ): IArmourShell.Part => ({
     id,
-    ...ARMOUR_PLATE,
+    ...plate,
     shape: {
       type: "dome",
       radii,
@@ -96,7 +96,7 @@ export function declareHelmet(
         { ...course("upper", radii, { from: brow, to: 0 }, cover.upper), when },
         { ...course("lower", radii, { from: rim - 90, to: brow }, cover.lower), when },
       ]),
-      ...(fitted ? [armourPadding(build.lining)] : []),
+      ...(fitted ? [armourPadding(build)] : []),
       ...visored.flatMap(({ across, front, band, when }): IArmourShell.Part[] => [
         {
           ...course(
@@ -121,7 +121,7 @@ export function declareHelmet(
           },
           {
             id: `${id}-pin`,
-            ...ARMOUR_PLATE,
+            ...plate,
             shape: {
               type: "strut",
               radius: visor.pin,

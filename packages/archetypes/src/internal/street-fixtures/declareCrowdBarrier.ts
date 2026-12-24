@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCrowdBarrier } from "../../models/architecture/structure/AutoMovieArchetypeCrowdBarrier";
+import { touching } from "../contact-surfaces/touching";
 
 /**
  * A foot under each end post, two rails between the posts and pickets between
@@ -134,7 +135,7 @@ export function declareCrowdBarrier(
         first: 1,
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "rail",
         kind: "bar",
@@ -148,7 +149,7 @@ export function declareCrowdBarrier(
         aperture: tube,
         length: span,
       },
-    ],
+    ]),
     physics: { mass, material: "steel" },
   };
 }

@@ -26,6 +26,7 @@ export function checkPlaced({ staging, report, entries }: IReading): void {
       addFinding(report, {
         kind: "missing", segments: [...segments, "root", "in"], expected: "The frame in which the places are stated",
         reason: `"${node.body}" has neither a way nor a start from which the places could count.`, fix: "Name the frame, or state where the body begins.",
+        remedy: { at: [...segments, "root", "in"], to: { type: "world" } },
       });
   const placed: ReadonlySet<string> = new Set([...known, ...nodes.flatMap((node): readonly string[] => {
     if (node.type === "relation") return [...frameBodyIds(node.a), ...frameBodyIds(node.b)];

@@ -93,7 +93,8 @@ export namespace AutoMovieArchetypeViolin {
 
   /** How a violin is made. */
   export interface IBuild
-    extends Pick<
+    extends AutoMovieArchetypeCello.IBowedForm,
+    Pick<
       AutoMovieArchetypeCello.IBuild,
       "outline" | "plate" | "soundHole" | "bridge" | "tailpiece"
     > {
@@ -105,6 +106,15 @@ export namespace AutoMovieArchetypeViolin {
 
     /** The pegs. */
     pegs: IPegs;
+
+    /** How far the pegbox leans back, of its length. */
+    pegboxLean: number;
+
+    /** The end button: its radius of the strings' width at the bridge, and how far it stands out of the body and reaches into it, of the body's length. */
+    endButton: readonly [number, number, number];
+
+    /** Colour of the end button. */
+    endButtonColor: string;
   }
 
   /** The fingerboard. */

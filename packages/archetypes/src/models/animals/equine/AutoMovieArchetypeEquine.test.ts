@@ -5,6 +5,7 @@ import { afterAll, test } from "vitest";
 import { EQUID_INPUTS } from "../../../executable/cases/internal/EQUID_INPUTS";
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
+import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());
@@ -31,9 +32,9 @@ test("reports independent missing physical measurements together", () => {
   const result = compiler.model.compile(AutoMovieArchetypeEquine.equid("equid", {
     ...EQUID_INPUTS.horse, withersHeight: 0, girth: 0, mass: 0,
   }));
-  assert.ok(!result.success);
+  const faults = requireDrawnFaults(result);
   for (const field of ["withersHeight", "girth", "mass"])
-    assert.ok(result.errors.some(({ segments }) => segments.includes(field)), field);
+    assert.ok(faults.some(({ segments }) => segments.includes(field)), field);
 });
 
 test("only the measured mare supplies a nursing site below the barrel", () => {

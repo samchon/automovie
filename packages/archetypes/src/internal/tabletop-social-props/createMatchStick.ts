@@ -3,7 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeTabletopSocialProps } from "../../models/props/household/AutoMovieArchetypeTabletopSocialProps";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
-import { TABLETOP_SOCIAL_PROPS_BANDS } from "./TABLETOP_SOCIAL_PROPS_BANDS";
+import { touching } from "../contact-surfaces/touching";
 import { TABLETOP_SOCIAL_PROPS_OPTIONS } from "./TABLETOP_SOCIAL_PROPS_OPTIONS";
 import { TABLETOP_SOCIAL_PROPS_UNITS } from "./TABLETOP_SOCIAL_PROPS_UNITS";
 import { declareMatch } from "./declareMatch";
@@ -33,7 +33,6 @@ export function createMatchStick(
       units: TABLETOP_SOCIAL_PROPS_UNITS,
       seed,
       fixed,
-      bands: TABLETOP_SOCIAL_PROPS_BANDS.matchStick,
       choices: {
         kind: { value: "matchStick", options: TABLETOP_SOCIAL_PROPS_OPTIONS },
       },
@@ -52,7 +51,7 @@ export function createMatchStick(
     },
     parts: match.parts,
     connections: match.connections,
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -74,7 +73,7 @@ export function createMatchStick(
         symmetry: "round",
         at: { part: "head", align: { y: "max" } },
       },
-    ],
+    ]),
     physics: { mass: { dimension: "mass" }, material: "wood" },
   };
 }

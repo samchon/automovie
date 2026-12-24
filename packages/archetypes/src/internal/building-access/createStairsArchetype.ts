@@ -4,9 +4,11 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStairs } from "../../models/architecture/building/AutoMovieArchetypeStairs";
+import { authoredLimit } from "../authored-measures/authoredLimit";
+import { countLimit } from "../authored-measures/countLimit";
+import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
 import { STAIRS_BANDS } from "./STAIRS_BANDS";
 import { STAIRS_BUILD } from "./STAIRS_BUILD";
-import { STAIRS_IBC } from "./STAIRS_IBC";
 import { STAIRS_LANDING } from "./STAIRS_LANDING";
 import { STAIRS_OCCUPANCIES } from "./STAIRS_OCCUPANCIES";
 import { STAIRS_UNITS } from "./STAIRS_UNITS";
@@ -36,13 +38,8 @@ export function createStairsArchetype(
     },
     bands: STAIRS_BANDS,
     limits: {
-      tread: {
-        required: true,
-        minimum: 0.279,
-        maximum: null,
-        unit: "m",
-        source: `${STAIRS_IBC} 1011.5.2, treads at least 11 in (279 mm)`,
-      },
+      steps: countLimit(2, "A flight has a step below its landing."),
+      tread: authoredLimit("m", "A tread has a depth."),
       mass: {
         required: true,
         minimum: 0,
@@ -85,7 +82,7 @@ export function createStairsArchetype(
       },
     },
   };
-  return declareStairs({ ...params, rail }, draw, {
+  return declareStairs({ ...params, rail }, takeStatedSizes(draw), {
     ...STAIRS_BUILD,
     ...params.build,
   });

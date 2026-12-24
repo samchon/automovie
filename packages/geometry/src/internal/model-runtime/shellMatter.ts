@@ -6,8 +6,8 @@ import type {
 import type { IModelForm } from "../model-form/IModelForm";
 import { primitiveForm } from "../model-form/primitiveForm";
 import { preparePhysicalInertiaTensor } from "../physical-inertia/preparePhysicalInertiaTensor";
-import { hullFacesMass } from "../physical-mass-properties/hullFacesMass";
 import { physicalPrincipalAxes } from "../physical-mass-properties/physicalPrincipalAxes";
+import { solidHullMass } from "../physical-mass-properties/solidHullMass";
 import { addScaled, scale } from "../vectors/vector3";
 import { insetHull } from "./insetHull";
 
@@ -54,7 +54,9 @@ function cavity(form: IModelForm, wall: number, part: string): Matter | null {
   if (form.solid?.kind !== "hull" || !form.solid.hull) throw new RangeError(`The hollow part ${part} is no single convex solid`);
   const hull: Pick<IAutoMoviePhysicalHullFaces.IHull, "centre" | "faces"> | null = insetHull(form.solid.hull, wall);
   if (hull === null) return null;
-  const { volume, centerOfMass, inertia, inertiaRotation }: IAutoMoviePhysicalHullMass.IResult = hullFacesMass(hull);
+  const mass: IAutoMoviePhysicalHullMass.IResult | null = solidHullMass(hull);
+  if (mass === null) return null;
+  const { volume, centerOfMass, inertia, inertiaRotation }: IAutoMoviePhysicalHullMass.IResult = mass;
   return { volume, centroid: centerOfMass, unit: inertia, inertiaRotation };
 }
 

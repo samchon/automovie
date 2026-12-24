@@ -10,9 +10,10 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
-import { DINGHY_SPARS } from "./DINGHY_SPARS";
+import { DINGHY_BUILD } from "./DINGHY_BUILD";
 import { declareDinghyHull } from "./declareDinghyHull";
 import { drawDinghy } from "./drawDinghy";
 
@@ -36,17 +37,13 @@ const LIFTING: Pick<IAutoMovieModelAnchor, "axes" | "facing"> = {
   facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
 };
 
-/** The mainsheet's block over the cockpit floor and the hand that leads its tail, metres. */
-const SHEET = {
-  block: { up: 0.11, z: -0.05 },
-  hand: { up: 0.68, z: 0.45 },
-} as const;
-
 /** A two-person sailing dinghy with an open footwell. */
 export function createDinghyArchetype(
   params: AutoMovieArchetypeDinghy.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const form = { ...DINGHY_BUILD, ...params.build };
+  const { extension, paint, rig, rudder, sheet, tiller: helm } = form;
   const own = (name: Dimension): Expr => quantity<Dimension>(name);
   const length: Expr = own("length");
   const boom: Expr = own("boom");
@@ -62,15 +59,14 @@ export function createDinghyArchetype(
     part: null,
     offset: { y: own("gooseneck"), z: mast },
   };
-  // The share of the sail's height its coloured head starts at.
-  const seam: number = 0.29;
+  const { seam } = rig;
   // Aft of and above the gooseneck.
   const rigged = (aft: Expr, up: Expr): DinghyAnchor => ({
     ...tack,
     reach: { y: up, z: scaled(-1, aft) },
   });
-  // Where the stays meet the mast, a share of the sail's height up it.
-  const hounds: DinghyAnchor = rigged(0, scaled(0.6, luff));
+  // Where the stays meet the mast.
+  const hounds: DinghyAnchor = rigged(0, scaled(rig.hounds, luff));
   // Where the seam meets the sail's free edge, which runs from clew to head.
   const seamed: DinghyAnchor = { part: "leech", station: { at: seam } };
   const sail = (
@@ -81,7 +77,7 @@ export function createDinghyArchetype(
     id: part,
     shape: {
       type: "loft",
-      outer: [-0.006, 0.006].map((x) =>
+      outer: [-rig.cloth / 2, rig.cloth / 2].map((x) =>
         corners.map(
           (corner): DinghyAnchor => ({
             ...corner,
@@ -95,7 +91,7 @@ export function createDinghyArchetype(
   });
   const block: DinghyAnchor = {
     part: null,
-    offset: { y: sum(floor, SHEET.block.up), z: SHEET.block.z },
+    offset: { y: sum(floor, sheet.up), z: sheet.ahead },
   };
   const pivot: DinghyAnchor = { part: null, offset: { y: rim, z: stern } };
   // The rudder hangs astern of its pivot, clear of the transom at full turn.
@@ -109,27 +105,27 @@ export function createDinghyArchetype(
   // The tiller runs from the rudder's head over the transom to its end.
   const tiller: DinghyAnchor = {
     part: null,
-    offset: { y: sum(rim, 0.11), z: sum(stern, own("tillerLength")) },
+    offset: { y: sum(rim, helm.tip), z: sum(stern, own("tillerLength")) },
   };
-  const hull = declareDinghyHull();
+  const hull = declareDinghyHull(form);
   const boxes = declareBoxes<Dimension>([
     {
       id: "rudder-blade",
       size: [
         own("rudderThickness"),
-        sum(own("rudderDepth"), 0.1),
+        sum(own("rudderDepth"), rudder.over),
         own("rudderChord"),
       ],
       on: behind(scaled(-1, own("rudderDepth")), 0),
       by: { y: "min", z: "max" },
-      color: DINGHY_SPARS,
+      color: paint.spars,
     },
     {
       id: "rudder-head",
-      size: [own("rudderThickness"), rim, 0.1],
-      on: behind(0.07, 0),
+      size: [own("rudderThickness"), rim, rudder.deep],
+      on: behind(rudder.low, 0),
       by: { y: "min", z: "max" },
-      color: DINGHY_SPARS,
+      color: paint.spars,
     },
   ]);
   return {
@@ -137,12 +133,12 @@ export function createDinghyArchetype(
     location: params.location,
     id: params.id ?? "dinghy",
     name: "two-person sailing dinghy",
-    draw: drawDinghy(params, seed),
+    draw: drawDinghy(params, form, seed),
     parts: [
       ...hull.parts,
       ...boxes.parts,
       // Pins on the transom, which the rudder turns about.
-      ...([0.08, 0.24] as const).map(
+      ...rudder.pins.map(
         (up, order): IAutoMovieModelDeclaration.INode<
           IAutoMovieModelElement,
           Dimension
@@ -150,11 +146,11 @@ export function createDinghyArchetype(
           id: `rudder-pin-${order}`,
           shape: {
             type: "strut",
-            radius: 0.008,
+            radius: rudder.pin / 2,
             from: { part: null, offset: { y: up, z: stern } },
-            to: behind(up, 0.01),
+            to: behind(up, rudder.lap),
           },
-          color: DINGHY_SPARS,
+          color: paint.spars,
         }),
       ),
       {
@@ -170,9 +166,9 @@ export function createDinghyArchetype(
               toward: { x: 0, y: -1, z: 0 },
             },
           },
-          to: rigged(0, sum(luff, 0.08)),
+          to: rigged(0, sum(luff, rig.over)),
         },
-        color: DINGHY_SPARS,
+        color: paint.spars,
       },
       {
         id: "boom-beam",
@@ -182,25 +178,25 @@ export function createDinghyArchetype(
           from: tack,
           to: { ...tack, reach: { z: scaled(-1, boom) } },
         },
-        color: DINGHY_SPARS,
+        color: paint.spars,
       },
       {
         id: "leech",
         envelope: true,
         shape: {
           type: "strut",
-          radius: 0.006,
+          radius: rig.cloth / 2,
           from: rigged(boom, 0),
           to: rigged(0, luff),
         },
       },
-      sail("sail-lower", "#f8f5ec", [
+      sail("sail-lower", paint.sail, [
         tack,
         rigged(boom, 0),
         seamed,
         rigged(0, scaled(seam, luff)),
       ]),
-      sail("sail-upper", "#cc3d44", [
+      sail("sail-upper", paint.head, [
         rigged(0, scaled(seam, luff)),
         seamed,
         rigged(0, luff),
@@ -210,11 +206,11 @@ export function createDinghyArchetype(
         id: "forestay",
         shape: {
           type: "strut",
-          radius: 0.003,
-          from: { part: "stem", align: { y: "max" } },
+          radius: rig.stay / 2,
+          from: { part: "stem", align: { y: "max", z: "center" } },
           to: hounds,
         },
-        color: DINGHY_SPARS,
+        color: paint.spars,
       },
       ...(["left", "right"] as const).map(
         (side): IAutoMovieModelDeclaration.INode<
@@ -225,27 +221,27 @@ export function createDinghyArchetype(
           id: `shroud-${side}`,
           shape: {
             type: "strut",
-            radius: 0.003,
+            radius: rig.stay / 2,
             from: {
               part: `shell-${side}`,
               cast: {
                 from: {
                   part: null,
-                  offset: { y: difference(rim, 0.03), z: difference(mast, 0.15) },
+                  offset: { y: difference(rim, rig.under), z: difference(mast, rig.abaft) },
                 },
                 toward: { x: side === "left" ? 1 : -1, y: 0, z: 0 },
               },
             },
             to: hounds,
           },
-          color: DINGHY_SPARS,
+          color: paint.spars,
         }),
       ),
       ...(jib
         ? [
-            sail("jib", "#f8f5ec", [
-              { part: "forestay", station: { at: 0.06 } },
-              { part: "forestay", station: { at: 0.9 } },
+            sail("jib", paint.sail, [
+              { part: "forestay", station: { at: rig.jib[0] } },
+              { part: "forestay", station: { at: rig.jib[1] } },
               {
                 part: null,
                 offset: {
@@ -258,29 +254,29 @@ export function createDinghyArchetype(
         : []),
       {
         id: "sheet-block",
-        shape: { type: "sphere", radius: 0.049 },
-        color: DINGHY_SPARS,
+        shape: { type: "sphere", radius: sheet.block / 2 },
+        color: paint.spars,
       },
       {
         // The block's post on the floor.
         id: "sheet-post",
         shape: {
           type: "strut",
-          radius: 0.012,
-          from: { part: null, offset: { y: floor, z: SHEET.block.z } },
+          radius: sheet.post / 2,
+          from: { part: null, offset: { y: floor, z: sheet.ahead } },
           to: block,
         },
-        color: DINGHY_SPARS,
+        color: paint.spars,
       },
       {
         id: "tiller",
         shape: {
           type: "strut",
-          radius: 0.021,
-          from: behind(sum(rim, 0.045), 0.05),
+          radius: helm.thick / 2,
+          from: behind(sum(rim, helm.root), helm.lap),
           to: tiller,
         },
-        color: DINGHY_SPARS,
+        color: paint.spars,
       },
       {
         id: "tiller-extension",
@@ -290,7 +286,7 @@ export function createDinghyArchetype(
           from: tiller,
           to: { ...tiller, reach: { z: own("extension") } },
         },
-        color: "#30353b",
+        color: paint.grip,
       },
     ],
     connections: [
@@ -342,15 +338,15 @@ export function createDinghyArchetype(
         id: "sheetSwing",
         kind: "wheel",
         at: { part: "sheet-block", ...FORWARD },
-        travel: 180,
+        travel: sheet.swing,
         carries: [],
       },
       {
         id: "sheetLift",
         kind: "hinge",
         at: { part: "sheet-block", ...LIFTING },
-        reverse: 60,
-        travel: 40,
+        reverse: sheet.lower,
+        travel: sheet.raise,
         carries: [],
         rides: "sheetSwing",
       },
@@ -367,15 +363,15 @@ export function createDinghyArchetype(
         id: "extensionSwing",
         kind: "wheel",
         at: { part: "tiller", align: { y: "max" }, ...FORWARD },
-        travel: 120,
+        travel: extension.swing,
         carries: [],
       },
       {
         id: "extensionLift",
         kind: "hinge",
         at: { part: "tiller", align: { y: "max" }, ...LIFTING },
-        reverse: 20,
-        travel: 90,
+        reverse: extension.lower,
+        travel: extension.raise,
         carries: ["tiller-extension"],
         rides: "extensionSwing",
       },
@@ -403,7 +399,7 @@ export function createDinghyArchetype(
         ? [{ type: "apart" as const, things: ["jib"], from: ["mast"] }]
         : []),
     ],
-    sites: [
+    sites: touching([
       ...(
         [
           ["helmDeck", scaled(-1, own("helmDeckAstern"))],
@@ -437,18 +433,18 @@ export function createDinghyArchetype(
         symmetry: "round",
         at: {
           part: null,
-          offset: { y: sum(floor, SHEET.hand.up), z: SHEET.hand.z },
+          offset: { y: sum(floor, sheet.handUp), z: sheet.handAhead },
           // Along the tail from the block to the hand, the palm toward the stern.
           facing: {
             out: {
               x: 0,
-              y: SHEET.hand.z - SHEET.block.z,
-              z: SHEET.block.up - SHEET.hand.up,
+              y: sheet.handAhead - sheet.ahead,
+              z: sheet.up - sheet.handUp,
             },
             along: {
               x: 0,
-              y: SHEET.hand.up - SHEET.block.up,
-              z: SHEET.hand.z - SHEET.block.z,
+              y: sheet.handUp - sheet.up,
+              z: sheet.handAhead - sheet.ahead,
             },
           },
         },
@@ -469,29 +465,28 @@ export function createDinghyArchetype(
         symmetry: "round",
         at: {
           part: "tiller-extension",
-          // Six tenths of the way to the tip.
-          offset: { z: scaled(0.1, own("extension")) },
+          offset: { z: scaled(extension.grip - 0.5, own("extension")) },
           ...FORWARD,
         },
         grip: "power",
         aperture: own("gripDiameter"),
-        length: scaled(2 / 3, own("extension")),
+        length: scaled(extension.hold, own("extension")),
       },
-    ],
+    ]),
     lines: [
       {
         id: "main-sheet-return",
         from: { part: "boom-beam", contact: "clew" },
         to: { part: "sheet-block", contact: "sheetBlock" },
         radius: scaled(0.5, own("sheetDiameter")),
-        color: "#d7be77",
+        color: paint.rope,
       },
       {
         id: "main-sheet-tail",
         from: { part: "sheet-block", contact: "sheetBlock" },
-        to: { part: null, contact: "mainSheet", overhang: 0.08 },
+        to: { part: null, contact: "mainSheet", overhang: sheet.spare },
         radius: scaled(0.5, own("sheetDiameter")),
-        color: "#d7be77",
+        color: paint.rope,
       },
     ],
     physics: {

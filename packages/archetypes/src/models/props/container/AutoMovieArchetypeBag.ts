@@ -15,6 +15,7 @@ import { BAG_UNITS } from "../../../internal/container-geometry/BAG_UNITS";
 import { BAG_WALL } from "../../../internal/container-geometry/BAG_WALL";
 import { createBagArchetype } from "../../../internal/container-geometry/createBagArchetype";
 import { BAG_BANDS } from "../../../internal/handheld-accessories/BAG_BANDS";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** A bag, case or toolbox carried by hand, on a shoulder or on the back. */
 export namespace AutoMovieArchetypeBag {
@@ -38,7 +39,7 @@ export namespace AutoMovieArchetypeBag {
    * @param params The kind, the load and any dimension the author fixes.
    * @param seed The seed that picks the model when none is given and draws
    *   every dimension left free inside its band. Without a seed, a model or
-   *   dimension left free is refused.
+   *   dimension left free is reported.
    * @returns The admitted model or findings about the authored inputs.
    */
   export function create(
@@ -85,6 +86,24 @@ export namespace AutoMovieArchetypeBag {
 
     /** The forks of a suitcase's wheels. */
     fork: IFork;
+
+    /** Color of the bag's body and lid, as `#rrggbb`. */
+    coverColor: string;
+
+    /** Color of the handles and straps. */
+    webbingColor: string;
+
+    /** Color of a suitcase's pull bar and tires and of a zip's track. */
+    trimColor: string;
+
+    /** Color of the pull bar's posts, a wheel's pin and a zip's pull. */
+    metalColor: string;
+
+    /** Color of the arms of a wheel's fork. */
+    forkColor: string;
+
+    /** Color of a tote's pocket. */
+    pocketColor: string;
   }
 
   /** A retracted telescopic handle. */
@@ -141,13 +160,27 @@ export namespace AutoMovieArchetypeBag {
     top: number;
   }
 
-  /** A wheel's fork, in shares of the wheel's width. */
+  /**
+   * A wheel's fork. `gap` and `arm` are shares of the wheel's width, the rest of
+   * its radius.
+   */
   export interface IFork {
     /** From the wheel's middle to an arm. */
     gap: number;
 
     /** Thickness of an arm. */
     arm: number;
+
+    /** The wheel's middle behind the case's back. */
+    stand: number;
+
+    /** Height of an arm, and its length behind the back. */
+    height: number;
+    length: number;
+
+    /** Radius of the pin, and of the wheel's bore round it. */
+    pin: number;
+    bore: number;
   }
 
   /** The build of a bag whose author states none; all of it is authored. */
@@ -174,15 +207,15 @@ export namespace AutoMovieArchetypeBag {
     | "duffel";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = [
-    "tote",
-    "backpack",
-    "suitcase",
-    "briefcase",
-    "toolbox",
-    "handbag",
-    "duffel",
-  ];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    tote: true,
+    backpack: true,
+    suitcase: true,
+    briefcase: true,
+    toolbox: true,
+    handbag: true,
+    duffel: true,
+  });
 
   /**
    * The Revised NIOSH Lifting Equation's optimal handle's length and clearance,
@@ -482,7 +515,7 @@ export namespace AutoMovieArchetypeBag {
   /**
    * The parameters every bag shares: its kind, catalogue choices, id and load,
    * and an override for any of its dimensions, in that dimension's unit. An
-   * override out of its band is refused, and each dimension left out comes from
+   * override out of its band is reported, and each dimension left out comes from
    * the chosen model or is drawn from the seed.
    */
   interface ISharedParams
@@ -525,7 +558,7 @@ export namespace AutoMovieArchetypeBag {
     /**
      * The most the bag and its load may weigh together, kilograms, as an airline
      * or a lifting rule sets it, such as `GROSS_LIMITS.iataPiece`. A heavier
-     * packed bag is refused. Absent, nothing limits it.
+     * packed bag is reported. Absent, nothing limits it.
      */
     grossLimit?: number;
   }

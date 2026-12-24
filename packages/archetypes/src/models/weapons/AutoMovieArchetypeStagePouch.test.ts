@@ -51,7 +51,7 @@ describe("AutoMovieArchetypeStagePouch", (): void => {
     assert.deepEqual(inspectArchetypeModel(compiler, publication), []);
   });
 
-  test("honours custom slot count and refuses invalid counts or missing flap and mass inputs", (): void => {
+  test("honours custom slot count and reports invalid counts or missing flap and mass inputs", (): void => {
     const seven = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypeStagePouch.create(

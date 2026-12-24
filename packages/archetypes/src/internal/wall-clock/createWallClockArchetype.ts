@@ -8,6 +8,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { boxPart } from "../device-parts/boxPart";
 import { placeAt } from "../device-parts/placeAt";
 import { roundPart } from "../device-parts/roundPart";
@@ -170,7 +171,7 @@ export function createWallClockArchetype(
         follows: { type: "ratio", id: "secondHand", ratio: 1 / 720 },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "wall",
         kind: "surface",
@@ -184,7 +185,7 @@ export function createWallClockArchetype(
         width: diameter,
         depth: diameter,
       },
-    ],
+    ]),
     physics: {
       mass: { dimension: "mass" },
       material: "composite",

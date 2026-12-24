@@ -4,7 +4,7 @@ import type { IArchetypePromise } from "./IArchetypePromise";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
 
@@ -69,15 +69,15 @@ export const tissueBoxCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "tissue-box-slot-longer-than-cube": {
     create: () => AutoMovieArchetypeTissueBox.create({ location: { file: "src/executable/cases/tissueBoxCases.ts", line: 61, column: 19 }, kind: "cube", ...R.cube, slotLength: 0.2 }, 1),
-    refused: "The slot lies inside the top.",
+    faults: "The slot lies inside the top.",
   },
   "tissue-box-slot-wider-than-carton": {
     create: () => AutoMovieArchetypeTissueBox.create({ location: { file: "src/executable/cases/tissueBoxCases.ts", line: 65, column: 19 }, kind: "rectangular", ...R.rectangular, slotWidth: 0.115 }, 1),
-    refused: "The slot lies inside the top.",
+    faults: "The slot lies inside the top.",
   },
   "tissue-box-tissue-thicker-than-slot": {
     create: () => AutoMovieArchetypeTissueBox.create({ location: { file: "src/executable/cases/tissueBoxCases.ts", line: 69, column: 19 }, kind: "rectangular", ...R.rectangular, tipThickness: 0.023 }, 1),
-    refused: "tissueTip",
+    faults: "tissueTip",
   },
   "tissue-box-own-nearly-empty": {
     create: () => ownBox({}),
@@ -91,7 +91,7 @@ export const tissueBoxCases: Readonly<Record<string, IArchetypeCase>> = {
     state: travelEndState("tissuePull"),
     promises: DRAWN,
   },
-  ...refusalCases(ownBox, {
+  ...faultyCases(ownBox, {
     "tissue-box-boards-fill-the-box": [{ stackHeight: 0.12 }, "The boards leave room for the tissues."],
     "tissue-box-tissue-wider-than-its-slot": [{ gatherWidth: 0.13 }, "tissueTip"],
   }),

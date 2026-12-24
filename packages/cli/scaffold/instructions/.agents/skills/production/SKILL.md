@@ -7,14 +7,12 @@ description: Plans commissioned work, checks its outputs and assembles films.
 
 | Read | To |
 | --- | --- |
-| [Production workflow](workflow.md) | Carry each commissioned output from intake to completion |
-| [Project context](project-context.md) | Record scope, decisions and the delivery profile |
+| [Commissioned outputs](outputs.md) | Follow the route of a screenplay, hint, film or asset to its end |
+| [Project context](project-context.md) | Take in a commission and record scope, decisions and the delivery profile |
+| [Director](director.md) | Assign work, trace failures, run sustained work and decide acceptance |
+| [Media records](media-records.md) | Save media and generation requests with their records and rights |
 | [Generation model choice](model-choice.md) | Choose an image, video, sound or 3D generation model |
-| [Director](director.md) | Assign work, inspect handoffs and decide acceptance |
-| [Production checks](checks.md) | Register and run required checks |
 | [Citations](citations.md) | Declare which files cite which, and check it |
-| [Sustained runs](sustained-runs.md) | Run, observe or resume sustained work |
-| [Media records](media-records.md) | Save media and generation requests with their records |
-| [Captions](captions.md) | Write and time caption tracks |
-| [Assembly and handoff](assembly.md) | Assemble, render and hand off a film |
+| [Production checks](checks.md) | Register and run required checks |
+| [Assembly and handoff](assembly.md) | Assemble, render, caption and hand off a film |
 | [Reorganization](reorganization.md) | Update AutoMovie or reorganize a production |

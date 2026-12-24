@@ -70,6 +70,12 @@ export namespace AutoMovieArchetypeLiddedCase {
 
     /** The angle strips along the upright edges. */
     corner: ICorner;
+
+    /** Color of the boards, as `#rrggbb`. */
+    boardColor: string;
+
+    /** Color of the latches and the strips. */
+    fittingColor: string;
   }
 
   /** One latch, a plate over a keeper on the lid. */

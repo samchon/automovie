@@ -1,0 +1,45 @@
+import type { IAutoMovieRigMaterial } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { AutoMoviePhysicsImpact } from "../../services/AutoMoviePhysicsImpact";
+
+const WOOD: IAutoMovieRigMaterial = { id: "wood", friction: 0.4, restitution: 0.5, compliance: 1e-6, maximumCompression: 0.001 };
+const STEEL: IAutoMovieRigMaterial = { id: "steel", friction: 0.6, restitution: 0.7, compliance: 0 };
+
+/** The answer of a pair with the kinds of what is told beside it. */
+function respond(pair: AutoMoviePhysicsImpact.IPair): { readonly value: AutoMoviePhysicsImpact.IResponse; readonly kinds: readonly string[] } {
+  const { value, ...answer } = AutoMoviePhysicsImpact.respond(pair);
+  return { value, kinds: [...(answer.success ? [] : answer.errors), ...(answer.warnings ?? [])].map(({ kind }) => kind) };
+}
+
+describe("The answer of a pair", (): void => {
+  test("two materials give their mean, and both give way", (): void => {
+    const { value, kinds } = respond({ a: WOOD, b: STEEL });
+    assert.deepEqual([value.friction, value.stated, value.compliance, kinds], [0.5, false, 1e-6, []]);
+    assert.ok(Math.abs(value.restitution - 0.6) < 1e-12);
+  });
+
+  test("what one says of the other counts before the mean", (): void => {
+    const { value, kinds } = respond({ a: { ...WOOD, pairs: [{ with: "steel", friction: 0.2, restitution: 0.1 }] }, b: STEEL });
+    assert.deepEqual([value.friction, value.restitution, kinds], [0.2, 0.1, []]);
+  });
+
+  test("the author comes before both, and only a stated rebound is reached exactly", (): void => {
+    const rebound = respond({ a: WOOD, b: STEEL, rebound: 0.9 }).value;
+    assert.deepEqual([rebound.restitution, rebound.stated, rebound.friction], [0.9, true, 0.5]);
+    const friction = respond({ a: WOOD, b: STEEL, friction: 0 }).value;
+    assert.deepEqual([friction.friction, friction.stated], [0, false]);
+  });
+
+  test("a number that nobody tells is assumed and named", (): void => {
+    const { value, kinds } = respond({ a: null, b: null });
+    assert.deepEqual([value.friction > 0, value.restitution, kinds], [true, 0, ["missing", "missing"]]);
+    assert.deepEqual(respond({ a: null, b: null, friction: 0.3, rebound: 0 }).kinds, []);
+  });
+
+  test("two that contradict each other are named", (): void => {
+    const { value, kinds } = respond({ a: { ...WOOD, pairs: [{ with: "steel", restitution: 0.1 }] }, b: { ...STEEL, pairs: [{ with: "wood", restitution: 0.3 }] } });
+    assert.deepEqual([value.restitution, kinds], [0.1, ["conflict"]]);
+  });
+});

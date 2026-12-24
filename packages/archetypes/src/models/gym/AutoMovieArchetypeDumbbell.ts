@@ -4,9 +4,9 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { DUMBBELL_KINDS } from "../../internal/load-models/DUMBBELL_KINDS";
 import { DUMBBELL_UNITS } from "../../internal/load-models/DUMBBELL_UNITS";
 import { createDumbbellArchetype } from "../../internal/load-models/createDumbbellArchetype";
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
 /** Public operations for Auto Movie Archetype Dumbbell. */
 export namespace AutoMovieArchetypeDumbbell {
@@ -18,7 +18,7 @@ export namespace AutoMovieArchetypeDumbbell {
    * two heads and the handle weigh the dumbbell's mass, so a heavier one is
    * larger. `grip` is the handle, taken from the `-Z` side.
    *
-   * @param params The kind and any dimension the author fixes.
+   * @param params The handle, the mass and the heads' proportion.
    * @param seed Optional declaration seed.
    * @returns A dumbbell declaration.
    */
@@ -39,8 +39,7 @@ export namespace AutoMovieArchetypeDumbbell {
   export type Kind = "fixed";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = DUMBBELL_KINDS;
-
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({ fixed: true });
 
   /**
    * The affordance ids: `grip`, the handle between the heads, taken from the
@@ -66,12 +65,10 @@ export namespace AutoMovieArchetypeDumbbell {
   /** The parameters: the measured handle, mass and head proportions. */
   export interface IParams extends Record<Dimension, number> {
     readonly location: IAutoMovieCompilerLocation;
-    /** Which dumbbell. */
-    kind: Kind;
+    /** Which dumbbell. There is one kind, so nothing depends on it. */
+    kind?: Kind;
 
     /** The model's id, unique in a scene; `dumbbell` when absent. */
     id?: string;
   }
-
-
 }

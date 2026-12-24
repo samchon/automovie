@@ -91,6 +91,15 @@ const rest = (
 export const pillowCases: Readonly<Record<string, IArchetypeCase>> = {
   "pillow-bed-rest": rest("bed"),
   "pillow-throw-cushion-rest": rest("throwCushion"),
+  // Its kind alone gives every size.
+  "pillow-throw-cushion-by-kind": {
+    ...rest("throwCushion"),
+    create: () =>
+      AutoMovieArchetypePillow.create({
+        location: { file: FILE, line: 124, column: 7 },
+        kind: "throwCushion",
+      }),
+  },
   // A long pillow with flatter faces and a lumbar cushion, an author's own.
   "pillow-long-bed-rest": rest("bed", {
     width: 0.9,
@@ -120,10 +129,10 @@ export const pillowCases: Readonly<Record<string, IArchetypeCase>> = {
   }),
   "pillow-bed-seam-too-tall": {
     create: () => pillow("bed", { seam: 0.15 }),
-    refused: true,
+    faults: true,
   },
   "pillow-throw-cushion-negative-width": {
     create: () => pillow("throwCushion", { width: -0.1 }),
-    refused: true,
+    faults: true,
   },
 };

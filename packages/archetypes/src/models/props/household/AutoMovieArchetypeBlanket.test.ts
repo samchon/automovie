@@ -3,6 +3,7 @@ import { describe, test } from "vitest";
 
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { AutoMovieArchetypeBlanket } from "./AutoMovieArchetypeBlanket";
+import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 const FILE = "src/models/props/household/AutoMovieArchetypeBlanket.test.ts";
 
@@ -24,7 +25,7 @@ describe("AutoMovieArchetypeBlanket", (): void => {
     }
   });
 
-  test("refuses a blanket thicker than half its width", (): void => {
+  test("reports a blanket thicker than half its width", (): void => {
     const built = compiler.model.compile(
       AutoMovieArchetypeBlanket.create({
         location: { file: FILE, line: 29, column: 7 },
@@ -33,9 +34,9 @@ describe("AutoMovieArchetypeBlanket", (): void => {
         thickness: 0.8,
       }),
     );
-    assert.ok(!built.success);
+    const faults = requireDrawnFaults(built);
     assert.ok(
-      built.errors.some(({ reason }) => /half width lies on the flat/.test(reason)),
+      faults.some(({ reason }) => /half width lies on the flat/.test(reason)),
       JSON.stringify(built),
     );
   });

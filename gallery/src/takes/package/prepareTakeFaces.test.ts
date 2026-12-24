@@ -23,7 +23,7 @@ function take(faces: readonly ITake.IFace[], frames: number, fps: number): ITake
     duration: 1,
     track: { fps, frames, orders: [["hips"]], values: new Int16Array(frames * 7) },
     reflection: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1],
-    figures: [{ subject: "a", body: "m1", bones: [] }],
+    figures: [{ subject: "a", body: "m1", reflected: true, bones: [] }],
     faces,
     props: [],
     timeline: { duration: 1, tracks: [] },

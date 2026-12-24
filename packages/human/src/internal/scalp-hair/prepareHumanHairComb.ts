@@ -17,12 +17,21 @@ import { easeHumanHair } from "./easeHumanHair";
  *   the face and its length, `generate_length_locked_combed_guides` for the
  *   comb and its fairing. The fairing weighs the links instead of the points,
  *   which would close up and make a link of fixed length turn back. The part is
- *   central and no ear is tucked, though the comb leads hair past
- *   each. The source sends every hair of the front to the end of the face,
- *   where they pile up to a ridge over the ear. Here the hair of the whole side
- *   shares the way from there to the nape evenly, in the order of its roots. No
+ *   central and no ear is tucked, so hair falls over the ear instead of behind
+ *   it. The source sends every hair of the front level to the end of the face,
+ *   where they pile up to a ridge over the ear and fall all at once. Here the
+ *   front hair falls the more the steeper the skull gets on its way aside. Hair
+ *   keeps the order in which it grows along the part: the source takes the bearing
+ *   of the root, which sends the hair of the crown forward across the hair
+ *   before it. No
  *   hair is held farther from the skin than it can have risen, or a short one
- *   would stand up and curl over. The
+ *   would stand up and curl over. The source pulls hair flat to the head up to
+ *   the end of the face and pushes it out to the breadth of the style just
+ *   behind, which stands as a step down the side of the head. Here the breadth
+ *   grows smoothly round the head and with the fall over the skull, and hair
+ *   that is not yet free of it lies on the skin. All hair rooted over the
+ *   temples falls as far out and as thick, or the few hairs of the crown would hang
+ *   clear of the rest. The
  *   source's shell of a photographed style is the bob's own breadth here, and
  *   its nearest skin vertex is the shell of the head. The photographed style
  *   also held the hair down over the crown. Without one, its weight does.
@@ -78,8 +87,15 @@ export function prepareHumanHairComb(
       const bearing: number = bearings[root]!;
       const polar: number = DEGREE * Math.acos((y0 - cy) / sizes[root]!);
       const loft: number = clip(1 - (polar - 12) / 96);
-      const front: number = Math.max(0, 1 - Math.abs(bearing) / FRONT);
-      const exit: number = side * (FACE + (1 - FACE / 180) * Math.abs(bearing));
+      const over: number = clip((108 - polar) / OUTER);
+      // Hair of the front turns to the temple, and hair of the side falls almost where it grows. A
+      // root before the crown counts as one at the side of the head that is as far forward.
+      const ahead: number = 2 * (x0 - cx) / (high[0]! - low[0]!);
+      const place: number = ahead > 0 ? DEGREE * Math.acos(Math.min(1, ahead)) : Math.abs(bearing);
+      const drawn: number = FACE + (1 - FACE / 180) * place * (0.5 + 0.5 * place / 180);
+      // Hair rooted low falls where it grows, or it would cross the hair that comes over it.
+      const steep: number = easeHumanHair(LOW[0], LOW[1], polar);
+      const exit: number = side * (drawn + steep * (Math.max(FACE, Math.abs(bearing)) - drawn));
       const way: number = wrap(exit - bearing);
 
       let span: number;
@@ -87,11 +103,11 @@ export function prepareHumanHairComb(
         const flat: number = Math.hypot(x0 - cx, z0 - cz);
         const sweep: number = Math.abs(way) / DEGREE * (Math.max(flat, 0.55 * skull) + loft * crown) *
           (0.72 + 0.28 * Math.sin(Math.min(95, Math.max(15, polar)) / DEGREE));
-        const over: number = Math.max(0, reach - flat) *
+        const beyond: number = Math.max(0, reach - flat) *
           (0.75 + 0.45 * Math.cos(Math.min(90, polar) / DEGREE));
         const drop: number = Math.max(0.055, y0 - end);
-        const straight: number = 0.24 + 0.18 * front;
-        span = (1 - straight) * Math.hypot(sweep + over, drop) + straight * (sweep + over + drop);
+        // A hair that is too short would miss the level of the cut, and one too long is cut there.
+        span = 1.15 * (sweep + beyond + drop);
       } else span = length;
       const step: number = span / (points - 1);
 
@@ -121,10 +137,12 @@ export function prepareHumanHairComb(
         const left: number = wrap(exit - now);
         const away: number = Math.abs(now);
         const face: number = clip((FACE - away) / 22);
-        const cleared: number = clip((away - 62) / 24);
-        const around: number = clip(Math.abs(left) / 22) * (2.85 * face + 1.10 * (1 - face)) *
+        const cleared: number = clip((away - 40) / 30);
+        const around: number = clip(Math.abs(left) / 22) * (1.90 * face + 1.10 * (1 - face)) *
           Math.sign(left);
-        const line: number = Math.min(floor, y0) - 0.014 * clip((away - 30) / 48);
+        // Hair from higher up lies over the hair of the hairline, and not on one line with it.
+        const line: number = floor + (y0 > floor ? OVERLAP : 1) * (y0 - floor) -
+          TEMPLE * easeHumanHair(OPEN[0], OPEN[1], away);
         const up: number = face * (
           0.08 * Math.exp(-(((t - 0.12) / 0.18) ** 2)) + 1.8 * clip((line - y) / 0.018) -
           2.2 * clip((y - high[1]! - crown + 0.004) / 0.015)
@@ -132,12 +150,15 @@ export function prepareHumanHairComb(
         const lift: number = (0.20 + 0.20 * loft) * Math.exp(-((t / 0.10) ** 2)) * (1 - 0.55 * face);
         const down: number = away > 95
           ? 0.85 + 0.95 * t
-          : (0.06 + 0.22 * (1 - face)) * (1 - cleared) +
+          : (0.25 + 0.20 * (1 - face) + STEEP * clip(2 * Math.abs(z - cz) / (high[2]! - low[2]!))) * (1 - cleared) +
             (0.60 + 1.15 * AutoMovieGeometryMath.pow(t, 0.75)) * cleared;
+        const free: number = easeHumanHair(FREE[0], FREE[1], away) * easeHumanHair(0, 0.7, (high[1]! - y) / (high[1]! - cy));
+        const far: number = Math.hypot(x, y, z);
+        const lies: number = (shell.radius(x, y, z) + 0.0035 + over * crown * 0.55) * r / far;
+        const breadth: number = lies + free * (Math.max(lies, reach * (INNER + (0.98 - INNER) * over)) - lies);
+        const swell: number = Math.sin(Math.PI * Math.min(0.92, Math.max(0.05, t)));
         const out: number =
-          Math.min(0.55, Math.max(-0.75, (reach * (0.76 + 0.22 * loft) - r) / 0.040)) * cleared *
-            Math.sin(Math.PI * Math.min(0.92, Math.max(0.05, t))) -
-          1.45 * face * clip((r - 0.082 - 0.55 * loft * crown) / 0.018) -
+          Math.min(0.55, Math.max(-0.75 - 0.7 * (1 - free), (breadth - r) / 0.040)) * (1 - free * (1 - swell)) -
           0.24 * cleared * AutoMovieGeometryMath.pow(clip((t - 0.70) / 0.30), 1.4);
         let fx: number = lift * nx - around * s + out * c;
         let fy: number = lift * ny + up - down;
@@ -145,11 +166,9 @@ export function prepareHumanHairComb(
         for (const ear of ears) {
           const near: number = clip((EAR - measureEar(ear, x, y, z)) / 0.020);
           if (near === 0) continue;
-          const over: number = y >= ear.height - 0.008 ? 0.42 : -0.10;
-          const share: number = 0.80 * 1.85 * near / Math.hypot(0.22, 0.94, over);
-          fx -= 0.94 * share;
-          fy += over * share;
-          fz += 0.22 * Math.sign(z) * share;
+          const share: number = 1.2 * near / Math.hypot(0.22, 0.94);
+          fx -= 0.22 * share;
+          fz += 0.94 * Math.sign(z) * share;
         }
         size = Math.hypot(fx, fy, fz) || 1;
         fx = 0.68 * fx / size + 0.32 * px;
@@ -161,13 +180,13 @@ export function prepareHumanHairComb(
         path[at + 2] = z + step * fz / size;
         // The face stays open under the hairline, or under a root at the temple.
         if (
-          DEGREE * Math.abs(Math.atan2(path[at + 2]! - cz, path[at]! - cx)) < 68 && path[at + 1]! < line
+          DEGREE * Math.abs(Math.atan2(path[at + 2]! - cz, path[at]! - cx)) < OPEN[1] && path[at + 1]! < line
         ) {
           path[at + 1] = line;
           path[at + 2]! += 0.45 * side * step;
           measure(path, at, step);
         }
-        const layer: number = Math.min(0.0035 + loft * (crown - 0.0035) * (1 - 0.55 * t), RISE * k * step);
+        const layer: number = Math.min(0.0035 + over * crown * 0.55 * (1 - 0.55 * t), RISE * k * step);
         shell.clear(path, at, layer);
         rest(path, at, shell, layer);
         measure(path, at, step);
@@ -261,11 +280,36 @@ function clip(value: number): number {
 /** Degrees in a radian. The source states its bearings in degrees. */
 const DEGREE: number = 180 / Math.PI;
 
-/** Bearing up to which a root belongs to the front, degrees. */
-const FRONT: number = 76;
+/** ESTIMATE: bearing up to which the comb leads hair aside, degrees, at the temple. */
+const FACE: number = 64;
 
-/** Bearing up to which the comb keeps hair up off the face, degrees. */
-const FACE: number = 82;
+/** ESTIMATE: bearings between which the edge of the open face falls, degrees, from over the outer end of the brow to the temple. */
+const OPEN: readonly [number, number] = [38, 62];
+
+/** ESTIMATE: fall of that edge from the hairline of the forehead, metres, to the height of the eye. */
+const TEMPLE: number = 0.06;
+
+/** ESTIMATE: share of its height over the hairline that a hair keeps along the edge of the face. */
+const OVERLAP: number = 0.35;
+
+/** ESTIMATE: pull down on the way aside where the skull is steepest, over the source's 0.25. */
+const STEEP: number = 0.9;
+
+/**
+ * ESTIMATE: share of the breadth at which the lowest hair falls. The source's 0.76 leaves
+ * the hair of the crown two centimetres clear of all others, and flat cards of it
+ * show as separate lines against the light.
+ */
+const INNER: number = 0.96;
+
+/** ESTIMATE: angle over the head within which hair of the hairline rises to the outer layer, degrees. */
+const OUTER: number = 50;
+
+/** ESTIMATE: angles from the top of the head between which a root stops being led aside, degrees. */
+const LOW: readonly [number, number] = [40, 75];
+
+/** ESTIMATE: bearings between which hair comes free of the skull, degrees, from beside the part to behind the ear. */
+const FREE: readonly [number, number] = [30, 120];
 
 /** Rise of a hair over the skin for its way from the root, as steep as it starts. */
 const RISE: number = 0.45 / Math.hypot(0.45, 0.85);

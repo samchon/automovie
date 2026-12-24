@@ -13,13 +13,16 @@ import { gatherClearanceSolids } from "./gatherClearanceSolids";
 import { readBallDistance } from "./readBallDistance";
 import { readLinkDistance } from "./readLinkDistance";
 
-/** Read each pair at one pose, or name every pair that has no distance. */
+/** Read each pair at one pose. A pair without a distance is named and has no reading. */
 export function readClearances({
   bodies,
   pairs,
   places,
   near,
-}: AutoMoviePhysicsClearanceReading.IProps): IAutoMovieStagingResult<readonly AutoMoviePhysicsClearanceReading.IReading[]> {
+}: AutoMoviePhysicsClearanceReading.IProps): IAutoMovieStagingResult<
+  readonly AutoMoviePhysicsClearanceReading.IReading[],
+  readonly (AutoMoviePhysicsClearanceReading.IReading | null)[]
+> {
   const producer: string = "AutoMoviePhysicsClearanceReading.read";
   const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [];
   if (places.length < 7 * bodies.links.length)
@@ -31,10 +34,13 @@ export function readClearances({
       reason: `The places have ${places.length} numbers, and ${bodies.links.length} links need ${7 * bodies.links.length}.`,
       fix: "Give the place and the attitude of every link.",
     }));
+  const lost: Set<number> = new Set();
   for (const [number, { type, a, b }] of pairs.entries()) {
+    if (7 * Math.max(a, b) + 7 > places.length) lost.add(number);
     const ends: readonly (AutoMoviePhysicsClearancePreparing.ILink | undefined)[] = [bodies.links[a], bodies.links[b]];
     const [first, second] = ends;
     if (first === undefined || second === undefined) {
+      lost.add(number);
       const wrong: number = first === undefined ? a : b;
       errors.push(clearanceFinding(producer, {
         kind: "reference",
@@ -47,6 +53,7 @@ export function readClearances({
       continue;
     }
     if (first.solids.length === 0 || second.solids.length === 0) {
+      lost.add(number);
       const bare: number = first.solids.length === 0 ? a : b;
       errors.push(clearanceFinding(producer, {
         kind: "missing",
@@ -59,43 +66,43 @@ export function readClearances({
       continue;
     }
     const fault: string | null = clearanceFault(type, first.solids, second.solids);
-    if (fault !== null)
-      errors.push(clearanceFinding(producer, {
-        kind: "unsupported",
-        segments: ["pairs", number],
-        value: null,
-        expected: "Two links whose solids have a distance",
-        reason: fault,
-        fix: "State the pair with another solid, or leave it out.",
-      }));
+    if (fault === null) continue;
+    lost.add(number);
+    errors.push(clearanceFinding(producer, {
+      kind: "unsupported",
+      segments: ["pairs", number],
+      value: null,
+      expected: "Two links whose solids have a distance",
+      reason: fault,
+      fix: "State the pair with another solid, or leave it out.",
+    }));
   }
-  if (errors.length > 0) return { success: false, value: null, errors };
 
   const solids: Map<number, IClearanceSolid[]> = new Map();
-  for (const { a, b } of pairs)
+  for (const [number, { a, b }] of pairs.entries())
     for (const link of [a, b])
-      if (!solids.has(link)) solids.set(link, gatherClearanceSolids(bodies, link));
+      if (!lost.has(number) && !solids.has(link)) solids.set(link, gatherClearanceSolids(bodies, link));
   const work: IClearanceWorkspace = createClearanceWorkspace([...solids.values()].flat());
-  return {
-    success: true,
-    value: pairs.map(({ type, a, b, gap }): AutoMoviePhysicsClearanceReading.IReading => {
-      const ball: IClearanceReadout = createClearanceReadout();
-      const far: boolean = near !== undefined && readBallDistance(type, bodies.balls, a, b, places, ball) >= gap + near;
-      const { best } = work;
-      if (!far) readLinkDistance(type, solids.get(a)!, 7 * a, solids.get(b)!, 7 * b, places, Infinity, work);
-      const { normal, pointA, pointB } = far ? ball : best;
-      // A depth that is there stands for one that is only not passed.
-      const apart: number = (pointB.x - pointA.x) * normal.x + (pointB.y - pointA.y) * normal.y + (pointB.z - pointA.z) * normal.z;
-      return {
-        distance: far ? ball.near : apart,
-        // Adding a spread and taking it away again may round.
-        exact: !far && best.far - best.near <= roundness(a) + roundness(b) + 4 * Number.EPSILON * Math.abs(best.near),
-        pointA: { ...pointA },
-        pointB: { ...pointB },
-        normal: { ...normal },
-      };
-    }),
-  };
+  if (errors.length > 0) return { success: false, value: pairs.map((pair, number) => (lost.has(number) ? null : read(pair))), errors };
+  return { success: true, value: pairs.map(read) };
+
+  function read({ type, a, b, gap }: AutoMoviePhysicsClearanceReading.IProps["pairs"][number]): AutoMoviePhysicsClearanceReading.IReading {
+    const ball: IClearanceReadout = createClearanceReadout();
+    const far: boolean = near !== undefined && readBallDistance(type, bodies.balls, a, b, places, ball) >= gap + near;
+    const { best } = work;
+    if (!far) readLinkDistance(type, solids.get(a)!, 7 * a, solids.get(b)!, 7 * b, places, Infinity, work);
+    const { normal, pointA, pointB } = far ? ball : best;
+    // A depth that is there stands for one that is only not passed.
+    const apart: number = (pointB.x - pointA.x) * normal.x + (pointB.y - pointA.y) * normal.y + (pointB.z - pointA.z) * normal.z;
+    return {
+      distance: far ? ball.near : apart,
+      // Adding a spread and taking it away again may round.
+      exact: !far && best.far - best.near <= roundness(a) + roundness(b) + 4 * Number.EPSILON * Math.abs(best.near),
+      pointA: { ...pointA },
+      pointB: { ...pointB },
+      normal: { ...normal },
+    };
+  }
 
   /** Metres by which the prisms of a link stand out of its cylinders at most. */
   function roundness(link: number): number {

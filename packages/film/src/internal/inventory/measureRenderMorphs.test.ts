@@ -264,7 +264,7 @@ describe("measureRenderMorphs", (): void => {
     assert.ok(geometryBytes > 0);
   });
 
-  test("accounts non-indexed CSR expansion on worn morphed meshes and guards the 256-target cap", (): void => {
+  test("accounts non-indexed CSR expansion on worn morphed meshes and prices any number of targets on one piece", (): void => {
     // Two triangles sharing vertices 0 and 1 (4 unique verts -> 6 non-indexed corners).
     // Vertex 0 appears twice in indices -> its target entry expands to 2 CSR entries.
     const mesh: IAutoMovieMesh = {
@@ -332,8 +332,8 @@ describe("measureRenderMorphs", (): void => {
     // Vertex 0 used 2 times + vertex 2 used 1 time = 3 posEntries -> 2x2 = 4 texels * 16 B = 64 B.
     assert.deepEqual(result, { textures: 2, bytes: 100 });
 
-    // Exceeding 256 targets on one region is refused by the shared plan.
-    const overCapMesh: IAutoMovieMesh = {
+    // The number of targets that meet on one piece has no limit.
+    const manyMesh: IAutoMovieMesh = {
       positions: [0, 0, 0, 1, 0, 0, 0, 1, 0],
       normals: null,
       uvs: null,
@@ -346,30 +346,30 @@ describe("measureRenderMorphs", (): void => {
       })),
       skin: null,
     };
-    const overCapModel: IAutoMovieModel = {
+    const manyModel: IAutoMovieModel = {
       ...model,
-      id: "over-cap",
+      id: "many-targets",
       materials: [],
       parts: [
         {
           id: "panel",
           name: null,
-          geometry: { type: "mesh", mesh: overCapMesh },
+          geometry: { type: "mesh", mesh: manyMesh },
           attachedBone: null,
           material: null,
           transform: null,
         },
       ],
     };
-    assert.throws(
-      (): void => {
-        measureRenderMorphs({
-          byId: new Map([[overCapModel.id, overCapModel]]),
-          drawnModels: new Set([overCapModel.id]),
-          add: (): void => {},
-        });
-      },
-      /at most 256 targets/,
+    // Three vertices and the end = 4 offsets -> 2x2 = 4 texels * 4 B = 16 B.
+    // 257 position entries -> 17x16 = 272 texels * 16 B = 4352 B.
+    assert.deepEqual(
+      measureRenderMorphs({
+        byId: new Map([[manyModel.id, manyModel]]),
+        drawnModels: new Set([manyModel.id]),
+        add: (): void => {},
+      }),
+      { textures: 2, bytes: 4368 },
     );
   });
 

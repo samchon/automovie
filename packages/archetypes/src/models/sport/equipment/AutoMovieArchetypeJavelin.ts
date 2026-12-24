@@ -10,6 +10,7 @@ import { JAVELIN_CORD_WIDTH } from "../../../internal/sport-implements/JAVELIN_C
 import { JAVELIN_REFERENCE } from "../../../internal/sport-implements/JAVELIN_REFERENCE";
 import { JAVELIN_UNITS } from "../../../internal/sport-implements/JAVELIN_UNITS";
 import { createJavelinArchetype } from "../../../internal/sport-implements/createJavelinArchetype";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Canonical producer and authoring contract for Javelin. */
 export namespace AutoMovieArchetypeJavelin {
@@ -43,7 +44,7 @@ export namespace AutoMovieArchetypeJavelin {
    * The figures that are the reference's unless the author states them, metres
    * unless stated:
    *
-   * - `mass`: kilograms, no less than the rule admits.
+   * - `mass`: kilograms; the reference is the least that the rule admits.
    * - `cordWidth`: the grip's width along the shaft.
    * - `headLength`: the metal head's.
    * - `tip`, `end`: the diameters of the point and of the tail's end.
@@ -69,8 +70,8 @@ export namespace AutoMovieArchetypeJavelin {
   > = JAVELIN_REFERENCE;
 
   /**
-   * The parameters: the category, and any free dimension fixed to a value
-   * inside its band.
+   * The parameters: the category, and any free dimension the author states, inside
+   * the rule's range or not.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
     location: IAutoMovieCompilerLocation;
@@ -83,7 +84,7 @@ export namespace AutoMovieArchetypeJavelin {
   }
 
   /** Every category, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = ["men", "women"];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({ men: true, women: true });
 
   /**
    * The cord's width along the shaft, metres, by category: the rule's 150 to

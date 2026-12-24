@@ -18,6 +18,7 @@ import { AutoMovieArchetypeAshtray } from "../household/AutoMovieArchetypeAshtra
 import { AutoMovieArchetypeCookingPot } from "../household/AutoMovieArchetypeCookingPot";
 import { AutoMovieArchetypeBowl } from "./AutoMovieArchetypeBowl";
 import { AutoMovieArchetypeVase } from "./AutoMovieArchetypeVase";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Replays saved bowls, ashtrays, cooking pots and vases. */
 export namespace AutoMovieArchetypeVessel {
@@ -28,7 +29,7 @@ export namespace AutoMovieArchetypeVessel {
    *   measurements. The model field selects only a bowl or ashtray. The default
    *   ID is the kind.
    * @param seed Numeric seed for omitted band values or catalogue choice.
-   *   Without it an omitted value or choice is refused.
+   *   Without it an omitted value or choice is reported.
    * @returns The admitted model or independent authored input findings.
    */
   export function create(
@@ -112,13 +113,13 @@ export namespace AutoMovieArchetypeVessel {
   export type Kind = "bowl" | "ashtray" | "saucepan" | "stockpot" | "vase";
 
   /** The five admitted selectors in gallery order. */
-  export const KINDS: readonly Kind[] = [
-    "bowl",
-    "ashtray",
-    "saucepan",
-    "stockpot",
-    "vase",
-  ];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    bowl: true,
+    ashtray: true,
+    saucepan: true,
+    stockpot: true,
+    vase: true,
+  });
 
   /** Authored thickness of the wall and floor where a build states none, metres. */
   export const WALL: number = VESSEL_WALL;
@@ -161,6 +162,9 @@ export namespace AutoMovieArchetypeVessel {
 
     /** The floor's diameter as a share of the rim's. */
     foot: number;
+
+    /** Color of the wall and the floor, as `#rrggbb`. */
+    color: string;
   }
 
   /** The notches a cigarette lies in. */
@@ -196,6 +200,10 @@ export namespace AutoMovieArchetypeVessel {
 
     /** How high the lid lifts. */
     lift: number;
+
+    /** Color of the plate and its lip, as `#rrggbb`, and of the knob. */
+    color: string;
+    knobColor: string;
   }
 
   /** A saucepan's well, handle and lid, metres. */
@@ -205,6 +213,9 @@ export namespace AutoMovieArchetypeVessel {
 
     /** Its length beyond the wall. */
     handle: number;
+
+    /** Color of the handle, as `#rrggbb`. */
+    handleColor: string;
 
     lid: ILidBuild;
   }
@@ -219,6 +230,9 @@ export namespace AutoMovieArchetypeVessel {
 
     /** Distance of a bar from the wall. */
     stand: number;
+
+    /** Color of the bars and their arms, as `#rrggbb`. */
+    handleColor: string;
 
     lid: ILidBuild;
   }

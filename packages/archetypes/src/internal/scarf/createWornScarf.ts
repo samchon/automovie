@@ -14,6 +14,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { sheetOf } from "../yielding-parts/sheetOf";
 import { SCARF_TURNS } from "./SCARF_TURNS";
 import { SCARF_UNITS } from "./SCARF_UNITS";
@@ -291,7 +292,7 @@ export function createWornScarf(
       },
     ],
     stands: true,
-    sites: [
+    sites: touching([
       {
         id: "wear",
         kind: "socket",
@@ -303,7 +304,7 @@ export function createWornScarf(
       },
       ...tails.flatMap(({ sites }) => sites),
       ...gathers,
-    ],
+    ]),
     physics: {
       mass: {
         operator: "*",

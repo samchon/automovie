@@ -1,8 +1,9 @@
 import { randomUUID } from "node:crypto";
-import { appendFile, mkdir, rm, utimes } from "node:fs/promises";
+import { appendFile, mkdir, rm } from "node:fs/promises";
 import * as path from "node:path";
 
-import { readErrorCode } from "../file/readErrorCode";
+import { isReadOnlyError } from "../file/isReadOnlyError";
+import { touchFile } from "../file/touchFile";
 import { readProductionLayout } from "../production/layout/readProductionLayout";
 import type { IPageArchiveHolds } from "./IPageArchiveHolds";
 import { PAGE_ARCHIVE_HOLDS } from "./PAGE_ARCHIVE_HOLDS";
@@ -29,7 +30,7 @@ export function createPageArchiveHolds(root: string): IPageArchiveHolds {
       await mkdir(folder, { recursive: true });
       await appendFile(record, JSON.stringify(place) + "\n");
     } catch (error) {
-      if (!isReadOnly(error)) throw error;
+      if (!isReadOnlyError(error)) throw error;
     }
   }
 
@@ -38,29 +39,14 @@ export function createPageArchiveHolds(root: string): IPageArchiveHolds {
       let written: Promise<void> | undefined = held.get(file);
       if (written === undefined) held.set(file, (written = write(file)));
       await written;
-      await touch(file);
+      await touchFile(file);
     },
     async release(): Promise<void> {
       await Promise.allSettled(held.values());
       // A picture may have used an archive until now without the disk.
-      await Promise.all([...held.keys()].map(touch));
+      await Promise.all([...held.keys()].map(touchFile));
       held.clear();
       await rm(record, { force: true });
     },
   };
-}
-
-/** Make now the last use of an archive, when it exists. */
-async function touch(file: string): Promise<void> {
-  const now: Date = new Date();
-  try {
-    await utimes(file, now, now);
-  } catch (error) {
-    if (readErrorCode(error) !== "ENOENT" && !isReadOnly(error)) throw error;
-  }
-}
-
-/** Whether the cache may not be written, so that nothing is dropped from it. */
-function isReadOnly(error: unknown): boolean {
-  return ["EROFS", "EACCES", "EPERM"].includes(readErrorCode(error) ?? "");
 }

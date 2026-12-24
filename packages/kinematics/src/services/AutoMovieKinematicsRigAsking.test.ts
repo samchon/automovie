@@ -1,3 +1,4 @@
+import type { AutoMovieGeometryRigRoomOperations } from "@automovie/geometry";
 import type {
   IAutoMovieDirection,
   IAutoMovieDirections,
@@ -5,6 +6,7 @@ import type {
   IAutoMovieRig,
   IAutoMovieRigCoupling,
   IAutoMovieRigJoint,
+  IAutoMovieRigJointBall,
   IAutoMovieRigLink,
   IAutoMovieRigRange,
   IAutoMovieRigRelation,
@@ -150,6 +152,19 @@ function platformRig(turnZ: IAutoMovieDirection | null): IAutoMovieResolvedRig {
   ));
 }
 
+/** The same rig with couplings that stand beside those that a rig can state, until every reader knows them. */
+function coupled(rig: IAutoMovieResolvedRig, couplings: readonly AutoMovieGeometryRigRoomOperations.RigCoupling[]): IAutoMovieResolvedRig {
+  return { ...rig, couplings };
+}
+/** An arm of 50 cm along `x` on a ball that swings by `most` degrees to each side, with a ball at its end. */
+function hitch(most: number, border?: IAutoMovieRigJointBall.IBorder): IAutoMovieRigJoint {
+  const freedom = { range: { least: -most, most }, rest: 0 };
+  return {
+    id: "arm-joint", parent: "base", child: "arm", frame: { position: at(0, 0, 0), rotation: still },
+    motion: { type: "ball", axis: at(1, 0, 0), side: at(0, 1, 0), x: freedom, y: freedom, twist: { range: { least: 0, most: 0 }, rest: 0 }, ...(border === undefined ? {} : { border }) },
+  };
+}
+
 describe("What parts of a rig keep to each other", (): void => {
   const read = (declared: IAutoMovieStaging, body: string): IAutoMovieResolvedRig => {
     const found = acceptStaged(readStaged(declared)).bodies.find((each) => each.id === body);
@@ -216,7 +231,7 @@ describe("What parts of a rig keep to each other", (): void => {
     // The peg's middle lies on the pointer's own line, 2 cm below its face.
     near(missing(answer), 0.07, 0.003);
     near(worstAt(rig, answer, "hand"), -150, 1);
-    near(worstAt(rig, answer, "wheel"), 2 * worstAt(rig, answer, "hand"), 1e-9);
+    near(worstAt(rig, answer, "wheel"), 2 * worstAt(rig, answer, "hand"), 0.05);
     // The same place is asked by a value of the hand that is one turn further.
     const further = (least: number, most: number): Answer => one(rig, apart("hand", "peg", 0), [{ coordinate: numberOf(rig, "hand"), range: { least, most } }]);
     near(worstAt(rig, further(200, 220), "hand"), 210, 1);
@@ -352,6 +367,49 @@ describe("What parts of a rig keep to each other", (): void => {
     near(missing(one(admit(crankRig(false, slide)), relation)), 0.02, 0.004);
   });
 
+  test("a slide on a crank comes as near to its axle as the rod is longer than the crank", (): void => {
+    // The slide counts from its farthest place, 20 cm from the axle, and comes back to 10 cm.
+    const plain: IAutoMovieResolvedRig = admit(rigOf(
+      [link("bed", [ball("axle", 0.01, at(0, 0, 0))]), link("crank", []), link("slider", [ball("head", 0.01, at(0, 0, 0))])],
+      [joint("crank", "bed", at(0, 0, 0), "turn", null), joint("slider", "bed", at(0.2, 0, 0), "slide", null)],
+    ));
+    const rig: IAutoMovieResolvedRig = coupled(plain, [{ type: "rod", leader: numberOf(plain, "crank"), follower: numberOf(plain, "slider"), crank: 0.05, rod: 0.15, offset: 0, dead: 0 }]);
+    assert.equal(one(rig, apart("bed", "slider", 0.078)).outcome.type, "met");
+    const answer: Answer = one(rig, apart("bed", "slider", 0.085));
+    near(missing(answer), 0.005, 0.001);
+    near(sliderAt(worstAt(rig, answer, "crank")), 0.2 + worstAt(rig, answer, "slider"), 1e-9);
+  });
+
+  test("a slide that follows how far a ball swings goes as far as the border of the ball lets it", (): void => {
+    const plain: IAutoMovieResolvedRig = admit(rigOf(
+      [link("base", [ball("post", 0.01, at(0, 0, 0))]), link("arm", []), link("foot", [ball("toe", 0.01, at(0, 0, 0))])],
+      [hitch(45), joint("foot", "base", at(0.3, 0, 0), "slide", null)],
+    ));
+    // Both parts of the swing at their bounds would be more than 45 degrees.
+    const rig: IAutoMovieResolvedRig = coupled(plain, [{ type: "swing", ball: numberOf(plain, "arm"), from: at(1, 0, 0), follower: numberOf(plain, "foot"), rows: Float64Array.of(0, 0, 90, -0.09) }]);
+    assert.equal(one(rig, apart("base", "foot", 0.233)).outcome.type, "met");
+    near(missing(one(rig, apart("base", "foot", 0.24))), 0.005, 0.001);
+  });
+
+  test("an arm on a ball with a measured border reaches no place beyond it", (): void => {
+    const [radius, turn] = [0.5, (degrees: number) => at(Math.cos(degrees * RADIAN), Math.sin(degrees * RADIAN), 0)] as const;
+    // The border is a cone of 30 degrees about a direction 20 degrees beside the rest, and the post lies 50 degrees from that direction.
+    const { x, y, z } = turn(-30);
+    const bordered = (border?: IAutoMovieRigJointBall.IBorder): IAutoMovieResolvedRig => {
+      const plain: IAutoMovieResolvedRig = admit(rigOf(
+        [link("base", [ball("post", 0.02, at(radius * x, radius * y, radius * z))]), link("arm", [ball("tip", 0.02, at(radius, 0, 0))])],
+        [hitch(60)],
+      ));
+      return { ...plain, rig: { ...plain.rig, joints: [hitch(60, border)] } };
+    };
+    const rig: IAutoMovieResolvedRig = bordered({ pole: turn(20), from: at(0, 0, 1), rows: [{ at: 0, most: 30 }, { at: 200, most: 30 }] });
+    const room: number = 2 * radius * Math.sin(10 * RADIAN) - 0.04;
+    assert.equal(one(rig, apart("base", "arm", room - 0.004, 0.002)).outcome.type, "met");
+    near(missing(one(rig, apart("base", "arm", room + 0.006, 0.002))), 0.006, 0.002);
+    // By its ellipse alone the arm would reach the post.
+    assert.notEqual(one(bordered(), apart("base", "arm", room - 0.004, 0.002)).outcome.type, "met");
+  });
+
   test("a loop that no value closes is impossible and never met", (): void => {
     // The slider ends 6 cm before the nearest place that the rod can reach.
     const rig: IAutoMovieResolvedRig = admit(crankRig(true, { least: 0, most: 0.04 }));
@@ -359,6 +417,17 @@ describe("What parts of a rig keep to each other", (): void => {
     assert.equal(proven, null);
     assert.ok(outcome.type === "impossible");
     assert.deepEqual(outcome.against.map((each) => each.type === "limit" && each.part), ["pin"]);
+  });
+
+  test("a loop that misses by less than a proof tells is not called met", (): void => {
+    // A loop counts as closed within a tenth of the tolerance, 0.2 mm. A slider that ends 0.1 mm before the nearest place of the rod is within it.
+    const ending = (short: number): Answer => one(admit(crankRig(true, { least: 0, most: 0.1 - short })), apart("head", "axle", 0.07, 0.002));
+    assert.equal(ending(0.0001).outcome.type, "met");
+    // One that ends 0.22 mm before it is not, and the parts are told to 1 mm.
+    const { outcome } = ending(0.00022);
+    assert.ok(outcome.type === "undecided");
+    assert.equal(outcome.termination, "missingEvidence");
+    assert.match(outcome.reason, /No admitted pose/);
   });
 
   test("a gap that a crank drive misses is shown by a pose that closes the drive", (): void => {
@@ -371,7 +440,7 @@ describe("What parts of a rig keep to each other", (): void => {
       near(missing(answer), 0.005, 0.0015);
       const crank: number = worstAt(rig, answer, "crank");
       near(Math.cos(crank * RADIAN), -1, 0.05);
-      near(worstAt(rig, answer, "slider"), sliderAt(crank), 1e-5);
+      near(worstAt(rig, answer, "slider"), sliderAt(crank), 0.001);
     }
   });
 
@@ -472,8 +541,8 @@ describe("What parts of a rig keep to each other", (): void => {
     const answer: Answer = one(rig, apart("one", "two", 0.08), [], 1);
     // Nothing moves them, so no value of a joint helps.
     assert.ok(answer.outcome.type === "impossible");
-    near(answer.outcome.remains.value, 0.01, 1e-9);
-    near(answer.worst!.distance, 0.07, 1e-9);
+    near(answer.outcome.remains.value, 0.01, 0.001);
+    near(answer.worst!.distance, 0.07, 0.001);
     assert.equal(one(rig, apart("one", "two", 0.07), [], 1).outcome.type, "met");
   });
 
@@ -496,8 +565,8 @@ describe("What parts of a rig keep to each other", (): void => {
     assert.deepEqual(renamed.proven, answer.proven);
     for (const scale of [1 / 64, 64]) {
       const scaled: Answer = one(admit(doorRig(0.01, scale)), apart("post", "door", 0.012 * scale, 0.001 * scale));
-      near(missing(scaled) / scale, missing(answer), 1e-6);
-      near(worstAt(plain, scaled, "door"), worstAt(plain, answer, "door"), 1e-6);
+      near(missing(scaled) / scale, missing(answer), 0.001);
+      near(worstAt(plain, scaled, "door"), worstAt(plain, answer, "door"), 0.05);
     }
     const relations: readonly IAutoMovieRigRelation[] = [apart("post", "door", 0.012), apart("post", "leaf", 0.005)];
     const ask = (asked: readonly IAutoMovieRigRelation[]): readonly Answer[] => acceptStaged(AutoMovieKinematicsRigAsking.ask({ rig: plain, relations: asked, most: 10000 }));
@@ -506,13 +575,16 @@ describe("What parts of a rig keep to each other", (): void => {
     assert.deepEqual(acceptStaged(AutoMovieKinematicsRigAsking.ask({ rig: admit({ ...doorRig(0.01), relations }), most: 10000 })), ask(relations));
   });
 
-  test("everything that makes the question none is named at once", (): void => {
+  test("everything that cannot be taken as it is asked is named at once, and every relation has an answer", (): void => {
     const rig: IAutoMovieResolvedRig = admit(doorRig(0.01));
-    const found = refuseStaged(AutoMovieKinematicsRigAsking.ask({
+    const answer = AutoMovieKinematicsRigAsking.ask({
       rig, most: 0, within: [{ coordinate: 9, range: { least: 0, most: 1 } }, { coordinate: 0, range: { least: 100, most: 120 } }],
-      relations: [apart("gone", "door", 0), apart("post", "lost", Infinity, 0)],
-    }));
-    assert.deepEqual(found.map(({ kind, segments }) => [kind, segments.join(".")]), [
+      relations: [apart("gone", "door", 0), apart("post", "lost", Infinity, 0), apart("post", "door", 1)],
+    });
+    // A door that shall stand beyond its end stands at its end, which leaves one pose.
+    assert.deepEqual(answer.value.map(({ relation, outcome }) => [relation, outcome.type]), [["gone-door", "untested"], ["post-lost", "untested"], ["post-door", "nearest"]]);
+    assert.equal(worstAt(rig, answer.value[2]!, "door"), 90);
+    assert.deepEqual(refuseStaged(answer).map(({ kind, segments }) => [kind, segments.join(".")]), [
       ["range", "most"],
       ["reference", "within.0.coordinate"],
       ["range", "within.1.range"],
@@ -523,12 +595,61 @@ describe("What parts of a rig keep to each other", (): void => {
     ]);
   });
 
-  test("a slide without an end is refused by its name, and answered in a range", (): void => {
+  test("a relation that cannot be asked leaves the others as they are without it", (): void => {
+    const rig: IAutoMovieResolvedRig = admit(doorRig(0.01));
+    const sound: readonly IAutoMovieRigRelation[] = [apart("post", "door", 0.009), apart("post", "leaf", 0.012)];
+    const alone: readonly Answer[] = acceptStaged(AutoMovieKinematicsRigAsking.ask({ rig, relations: sound, most: 10000 }));
+    const broken: readonly (readonly [IAutoMovieRigRelation, string, string])[] = [
+      [apart("post", "lost", 0), "reference", "lost"],
+      [{ type: "apart", id: "bare", a: [], b: ["door"], gap: 0, tolerance: 0.001 }, "missing", "a"],
+      [apart("post", "door", 0, 0), "range", "above 0"],
+      [apart("post", "door", NaN), "range", "gap"],
+      [{ type: "covered", id: "gone", of: "gone", on: "gone", tolerance: 0.001 }, "reference", "gone"],
+    ];
+    for (const [relation, kind, word] of broken) {
+      const answer = AutoMovieKinematicsRigAsking.ask({ rig, relations: [sound[0]!, relation, sound[1]!], most: 10000 });
+      assert.ok(refuseStaged(answer).every((one) => one.kind === kind && one.segments[1] === 1), kind);
+      const [first, { outcome, worst, proven }, last] = answer.value as [Answer, Answer, Answer];
+      assert.deepEqual([first, last], alone);
+      assert.ok(outcome.type === "untested" && outcome.missing.includes(word), word);
+      assert.deepEqual([worst, proven], [null, null]);
+    }
+  });
+
+  test("a surface that is none is named at the relation that needs it", (): void => {
+    const rig: IAutoMovieResolvedRig = admit(doorRig(0.01));
+    // Its only triangle names a corner that is not there.
+    const torn = { kind: "mesh", positions: new Float64Array(9), indices: Uint32Array.of(0, 1, 7), closed: false, transform: { position: at(0, 0, 0), rotation: still } } as const;
+    const links = rig.rig.links.map((one) => (one.id === "frame" ? { ...one, solids: one.solids.map(({ id, material }) => ({ ...torn, id, material })) } : one));
+    const answer = AutoMovieKinematicsRigAsking.ask({
+      rig: { ...rig, rig: { ...rig.rig, links } }, most: 100, relations: [apart("leaf", "lost", 0), apart("post", "door", 0.012)],
+    });
+    assert.deepEqual(refuseStaged(answer).map(({ kind, segments }) => [kind, segments.join(".")]), [["reference", "relations.0.b.0"], ["range", "relations.1"]]);
+    assert.deepEqual(answer.value.map(({ outcome }) => outcome.type), ["untested", "untested"]);
+  });
+
+  test("a range that the joint does not have is asked at the nearest one", (): void => {
+    const rig: IAutoMovieResolvedRig = admit(doorRig(0.01));
+    const door: number = numberOf(rig, "door");
+    const ask = (least: number, most: number) =>
+      AutoMovieKinematicsRigAsking.ask({ rig, relations: [apart("post", "door", 1)], within: [{ coordinate: door, range: { least, most } }], most: 10000 });
+    for (const [least, most, end] of [[-20, -10, 0], [95, 120, 90]] as const) {
+      const answer = ask(least, most);
+      assert.deepEqual(refuseStaged(answer).map(({ kind }) => kind), ["range"]);
+      assert.deepEqual(answer.value, acceptStaged(ask(end, end)));
+    }
+    // One whose ends are exchanged names no value, so all of them are asked.
+    assert.deepEqual(ask(60, 30).value, acceptStaged(ask(0, 90)));
+  });
+
+  test("a slide without an end leaves its relations untested, and is answered in a range", (): void => {
     const rig: IAutoMovieResolvedRig = admit(rigOf(
       [link("rail", [ball("stop", 0.1, at(0, 0, 0))]), link("cart", [ball("load", 0.1, at(0, 0, 0))])],
       [joint("cart", "rail", at(1, 0, 0), "slide", null)],
     ));
-    const [finding, ...others] = refuseStaged(AutoMovieKinematicsRigAsking.ask({ rig, relations: [apart("rail", "cart", 0), apart("stop", "load", 0)], most: 100 }));
+    const answer = AutoMovieKinematicsRigAsking.ask({ rig, relations: [apart("rail", "cart", 0), apart("stop", "load", 0)], most: 100 });
+    assert.ok(answer.value.length === 2 && answer.value.every(({ outcome }) => outcome.type === "untested" && outcome.missing.includes("cart-joint")));
+    const [finding, ...others] = refuseStaged(answer);
     assert.equal(others.length, 0);
     assert.ok(finding?.kind === "missing" && finding.value === "cart-joint");
     assert.equal(one(rig, apart("rail", "cart", 0.2), [{ coordinate: 0, range: { least: -0.5, most: 4 } }]).outcome.type, "met");

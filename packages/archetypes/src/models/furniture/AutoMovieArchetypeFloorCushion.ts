@@ -7,9 +7,11 @@ import type {
 } from "@automovie/interface";
 
 import { BEAN_BAG_SLUMP } from "../../internal/floor-cushion/BEAN_BAG_SLUMP";
+import { FLOOR_CUSHION_COLORS } from "../../internal/floor-cushion/FLOOR_CUSHION_COLORS";
 import { FLOOR_CUSHION_REFERENCE } from "../../internal/floor-cushion/FLOOR_CUSHION_REFERENCE";
 import { FLOOR_CUSHION_UNITS } from "../../internal/floor-cushion/FLOOR_CUSHION_UNITS";
 import { createFloorCushionArchetype } from "../../internal/floor-cushion/createFloorCushionArchetype";
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
 /** Declares a zabuton, a pouf or a bean bag. */
 export namespace AutoMovieArchetypeFloorCushion {
@@ -83,6 +85,9 @@ export namespace AutoMovieArchetypeFloorCushion {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     FLOOR_CUSHION_UNITS;
 
+  /** The cover, and the carry handle that a zabuton has not. */
+  export type Colored = "cover" | "handle";
+
   /** What every kind states. */
   export interface ICommonParams {
     /** Source position of the authored model declaration. */
@@ -99,6 +104,9 @@ export namespace AutoMovieArchetypeFloorCushion {
      * cushion is rigid. A bean bag's bolster and the carry handles stay rigid.
      */
     squeeze?: IAutoMovieModelYieldSqueeze;
+
+    /** What differs from the kind's {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** Authored layout of a zabuton. */
@@ -155,8 +163,13 @@ export namespace AutoMovieArchetypeFloorCushion {
    */
   export type Kind = "zabuton" | "pouf" | "beanBag";
 
+  /** The authored colors of each kind. */
+  export const COLORS: Readonly<
+    Record<Kind, Readonly<Record<Colored, string>>>
+  > = FLOOR_CUSHION_COLORS;
+
   /** Lists the kind values accepted by `create`. */
-  export const KINDS: readonly Kind[] = ["zabuton", "pouf", "beanBag"];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({ zabuton: true, pouf: true, beanBag: true });
 
   /** No kind has a sourced sampling range. */
   export const BANDS: Readonly<{

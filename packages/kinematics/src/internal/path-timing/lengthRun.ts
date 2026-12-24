@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieStagingResult } from "@automovie/interface";
 
 import type { AutoMovieKinematicsPathTiming } from "../../services/AutoMovieKinematicsPathTiming";
@@ -26,7 +27,8 @@ import { straightRun } from "./straightRun";
  *
  * Over its own length such a way is straight, so the least duration has a formula. The
  * limits are taken lower by what the written pieces may miss, and never lower than a
- * speed that is there at an end.
+ * speed that is there at an end. From rest to rest that tells how much shorter the least
+ * duration may be.
  */
 export function lengthRun(
   along: readonly AutoMovieKinematicsPathTiming.ITrack[],
@@ -50,16 +52,20 @@ export function lengthRun(
     jerk: stated.jerk / (1 + 2 * JERK_CLOSENESS),
   };
   const stretch: ITimingStretch = { from: 0, to: table.lengths[last], start: begins, end: ends };
+  // The fastest course under the stated limits keeps the lower ones when its time is longer by this factor.
+  const longer: number = Math.max(room, stated.jerk < Infinity ? AutoMovieGeometryMath.pow(1 + 2 * JERK_CLOSENESS, 1 / 3) : 1);
+  const bound = (run: IAutoMovieStagingResult<ITimingRun>): IAutoMovieStagingResult<ITimingRun> =>
+    run.success ? { success: true, value: { ...run.value, proven: start === 0 && end === 0 ? run.value.least / longer : 0 } } : run;
   const write = (pieces: Pick<ITimingPieces, "times" | "coefficients">): ReturnType<typeof lengthPieces> =>
     lengthPieces(track, table, stated, pieces);
   if (stated.jerk < Infinity)
-    return jerkRun(along, limits, stretch, (course): IAutoMovieStagingResult<ITimingPieces> => {
+    return bound(jerkRun(along, limits, stretch, (course): IAutoMovieStagingResult<ITimingPieces> => {
       const pieces: ReturnType<typeof lengthPieces> = write(course);
       return pieces.success ? { success: true, value: { ...pieces.value, limited: limitedSpans(pieces.value, [track]) } } : pieces;
-    });
-  return straightRun(along, limits, stretch, (profile: ITimingProfile): IAutoMovieStagingResult<ITimingPieces> => {
+    }));
+  return bound(straightRun(along, limits, stretch, (profile: ITimingProfile): IAutoMovieStagingResult<ITimingPieces> => {
     const course: ITimingPieces = profilePieces(profile);
     const pieces: ReturnType<typeof lengthPieces> = write(course);
     return pieces.success ? { success: true, value: { ...pieces.value, limited: course.limited } } : pieces;
-  });
+  }));
 }

@@ -21,7 +21,10 @@ import { chooseImportedLevel } from "./chooseImportedLevel";
 import { exportError } from "./exportError";
 import { indexExportRecords } from "./indexExportRecords";
 
-/** Visit geometry and material bindings once per selected model and part. */
+/**
+ * Visit geometry and material bindings once per selected model and part. The
+ * catalog keeps only the external resources that may be delivered.
+ */
 export function collectExportResources(
   models: ReadonlyMap<IAutoMovieModel, IExportSelection>,
   props: ReadonlyMap<string, IAutoMoviePropSpec>,
@@ -57,16 +60,17 @@ export function collectExportResources(
       selection && selection.size < parts.size ? [] : undefined;
     const levels: readonly IAutoMovieImportedModelLod[] =
       model.imported?.lod ?? [];
-    const level: IAutoMovieImportedModelLod | null =
+    const choice: ReturnType<typeof chooseImportedLevel> | null =
       detail === undefined || levels.length === 0
         ? null
         : chooseImportedLevel(levels, detail);
-    if (detail !== undefined && levels.length > 0 && level === null)
+    const level: IAutoMovieImportedModelLod | null = choice && choice.level;
+    if (detail !== undefined && choice?.asked === false)
       errors.push(exportError("resource", "detail",
         detail.type === "level" ? detail.level : detail.maximum,
         detail.type === "level" ? "A level that the model has." : "A limit that a level of the model keeps.",
         `The model "${model.id}" has the levels ${levels.map((entry: IAutoMovieImportedModelLod): string =>
-          `${entry.level} (${entry.triangles ?? "uncounted"} triangles)`).join(", ")}.`,
+          `${entry.level} (${entry.triangles ?? "uncounted"} triangles)`).join(", ")}. "${choice.level.level}" is taken.`,
         "Choose one of them or ingest a further level."));
     const externalAsset: string | null | undefined = level?.asset ?? model.asset ?? props.get(model.id)?.modelRef
       ?? model.imported?.lod[0]?.asset
@@ -112,7 +116,7 @@ export function collectExportResources(
           1
         )
           errors.push(exportError("binding", path + ".parts", partId, "One deformation binding",
-            "Rigid attachment and skinning would compete.", "Choose one attachment or one skin."));
+            "Rigid attachment and skinning compete. The skin is delivered.", "Choose one attachment or one skin."));
       }
       if (part.material !== null) used.add(part.material);
     }
@@ -125,7 +129,7 @@ export function collectExportResources(
             path + ".materials",
             id,
             "An admitted material",
-            "The selected geometry references a missing material.",
+            "The selected geometry references a missing material. It gets the default surface.",
             "Supply its material definition.",
           ),
         );
@@ -140,7 +144,7 @@ export function collectExportResources(
         if (image === undefined) external.add(asset);
         else if (embedded.has(asset) && embedded.get(asset) !== image.data)
           errors.push(exportError("resource", path + ".images", asset, "One image per ID",
-            "Two embedded images disagree.", "Give different images distinct IDs."));
+            "Two embedded images disagree. Each model keeps its own.", "Give different images distinct IDs."));
         else embedded.set(asset, image.data);
       }
     }
@@ -151,13 +155,18 @@ export function collectExportResources(
     Array.from(external).sort(AutoMovieGeometryText.compareCodeUnits)
   ) {
     const resource: IAutoMovieExportResource | undefined = available.get(id);
-    if (embedded.has(id) || resource === undefined || !resource.distributable
+    if (embedded.has(id))
+      errors.push(exportError("resource", "resources", id, "One owner of an image ID",
+        "An embedded image and an external one share the ID. Each model keeps its own.",
+        "Give different images distinct IDs."));
+    if (resource === undefined || !resource.distributable
       || !AutoMovieGeometrySha256DigestPattern.test(resource.digest) || resource.mimeType.length === 0
-      || !Number.isSafeInteger(resource.bytes) || resource.bytes <= 0)
+      || !Number.isSafeInteger(resource.bytes) || resource.bytes <= 0) {
+      available.delete(id);
       errors.push(exportError("resource", "resources", id, "One permitted, pinned external asset",
-        "The resource identity is missing, conflicting, incomplete or restricted.",
+        "The resource identity is missing, conflicting, incomplete or restricted. The delivery goes without it.",
         "Supply a unique authorized asset with its byte length, media type and digest."));
-    else required.push(resource);
+    } else required.push(resource);
   }
   return required;
 }

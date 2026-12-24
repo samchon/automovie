@@ -20,8 +20,7 @@ import { pickHumanHairRoots } from "./pickHumanHairRoots";
  * enough of it has been rooted on the way. At two hairs per square millimetre
  * that takes a centimetre, and the scalp shows as a strip as wide.
  *
- * `surfaceFibers` of Humanoit's src/hair-studio/surface-flow.js at ab8ca9cf (MIT)
- * gives the repair. The first 65 of 100 hairs form the surface. Their cover is
+ * The first 65 of 100 hairs form the surface. Their cover is
  * measured on a chart of the scalp. The others are rooted with a chance in
  * proportion to what is missing. Here a hair of the surface shows each way that
  * another could take, and a way is chosen by the missing cover that it would
@@ -29,6 +28,10 @@ import { pickHumanHairRoots } from "./pickHumanHairRoots";
  * fills from the roots that lead there. A hairline stays soft, so a root near it
  * is followed as seldom as the scalp there is to be covered. The cover is
  * measured again after each sixteenth of them.
+ *
+ * @reference Humanoit src/hair-studio/surface-flow.js at ab8ca9cf (MIT), `surfaceFibers`:
+ *   a surface of 65 of 100 hairs whose measured cover places the others. The ways
+ *   and the repeated measure are ours.
  *
  * @param roots Follicles of the whole scalp.
  * @param count Hairs to draw.

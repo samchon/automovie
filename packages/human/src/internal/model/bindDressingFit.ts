@@ -143,7 +143,8 @@ export function bindDressingFit(
     if (bearer) return bearer;
     const shared: Uint32Array | undefined = garmentWearerRows(neutral);
     const source: Uint32Array = Uint32Array.from(neutral.indices, (row) => shared?.[row] ?? row);
-    return bearer = prepareGarmentTouch(prepareGarmentSheet(source, rest.length / 3), rest);
+    bearer = prepareGarmentTouch(prepareGarmentSheet(source, rest.length / 3), rest);
+    return bearer;
   }
   /** The places of a layer's particles, of which every draw row on a seam has a copy. */
   function gather(rows: Float64Array, index: number): Float64Array {

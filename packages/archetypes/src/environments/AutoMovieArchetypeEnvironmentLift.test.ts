@@ -13,6 +13,7 @@ import { describe, test } from "vitest";
 
 import { AutoMovieArchetypeEnvironment } from "./AutoMovieArchetypeEnvironment";
 import { requireArchetypeFixture } from "../internal/seeded-parameters/requireArchetypeFixture";
+import { requireDrawnFaults } from "../executable/cases/internal/requireDrawnFaults";
 
 /**
  * The lift the public call declares: the stock car, with landing doors of the
@@ -41,13 +42,12 @@ function compile(content: IAutoMovieEnvironmentLift): IAutoMovieCompiledEnvironm
   return result.value;
 }
 
-function refuse(content: IAutoMovieEnvironmentLift): readonly IAutoMovieError[] {
+function faultsOf(content: IAutoMovieEnvironmentLift): readonly IAutoMovieError[] {
   const result = compileEnvironment({ location: { file: "src/environments/AutoMovieArchetypeEnvironmentLift.test.ts", line: 46, column: 18 },
     id: "yard",
     entries: [{ id: "lift", type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironmentLift.test.ts", line: 48, column: 29 }, content }],
   });
-  assert.ok(!result.success, "the lift refuses");
-  return result.errors;
+  return requireDrawnFaults(result);
 }
 
 function mechanism(environment: IAutoMovieCompiledEnvironment): IAutoMovieEnvironmentFixture {
@@ -175,13 +175,13 @@ describe("a lift of the stock elevator", (): void => {
       }
   });
 
-  test("refuses a gap under the car leaf's depth", (): void => {
-    const errors = refuse(lift({ gap: 0.02 }));
+  test("reports a gap under the car leaf's depth", (): void => {
+    const errors = faultsOf(lift({ gap: 0.02 }));
     assert.ok(errors.some(({ path }) => path.endsWith(".gap")), JSON.stringify(errors));
   });
 
-  test("refuses two stops closer than a doorway is high, naming the upper stop and the one below", (): void => {
-    const errors = refuse(
+  test("reports two stops closer than a doorway is high, naming the upper stop and the one below", (): void => {
+    const errors = faultsOf(
       lift({
         stops: { lobby: 0, roof: 1 },
         rest: { stop: "lobby", doors: "closed" },
@@ -209,7 +209,7 @@ describe("a lift of the stock elevator", (): void => {
       }
   });
 
-  test("stops at a named sill on its shaft axis and refuses one off the axis by its distance", (): void => {
+  test("stops at a named sill on its shaft axis and reports one off the axis by its distance", (): void => {
     const deck = environmentAnchor(compile(lift()), "lift", "deck");
     // A post 3 m to the side carries the sill frame of the deck stop.
     const place = (shift: number) =>
@@ -260,12 +260,12 @@ describe("a lift of the stock elevator", (): void => {
       `${environmentAnchor(aligned.value, "lift", "deck").position.y}`,
     );
     const off = place(0.2);
-    assert.ok(!off.success, "a sill off the shaft axis was admitted");
+    const faults = requireDrawnFaults(off);
     assert.deepEqual(
-      off.errors.map(({ path }) => path),
+      faults.map(({ path }) => path),
       ["$.entries.lift.content.stops.deck.at.anchor"],
     );
-    assert.match(off.errors[0]!.reason, /0\.2\d* m along \+X/);
+    assert.match(faults[0]!.reason, /0\.2\d* m along \+X/);
   });
 
   test("takes the shaft's and the landings' own sizes, and the car's wall where none is stated", (): void => {
@@ -283,7 +283,7 @@ describe("a lift of the stock elevator", (): void => {
   });
 
   test("reports independent findings together", (): void => {
-    const errors = refuse(
+    const errors = faultsOf(
       lift({
         gap: 0.02,
         stops: { lobby: 0, roof: 1 },
@@ -295,8 +295,8 @@ describe("a lift of the stock elevator", (): void => {
     assert.ok(paths.length >= 2, paths.join(", "));
   });
 
-  test("refuses an impossible car and builds nothing", (): void => {
-    const errors = refuse(lift({ car: { mass: 750, wall: 0.05, leaf: 0.03, door: -1 } }));
+  test("draws an impossible car and names what is wrong", (): void => {
+    const errors = faultsOf(lift({ car: { mass: 750, wall: 0.05, leaf: 0.03, door: -1 } }));
     assert.ok(
       errors.some(({ path, value }) => /door/.test(path) && value === -1),
       JSON.stringify(errors),

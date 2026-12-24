@@ -10,6 +10,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import type { AutoMoviePhysicsInfluencePreparing } from "./AutoMoviePhysicsInfluencePreparing";
 import { AutoMoviePhysicsLooseSimulation } from "./AutoMoviePhysicsLooseSimulation";
 
 type IProps = AutoMoviePhysicsLooseSimulation.IProps;
@@ -101,7 +102,7 @@ describe("Bodies that fall, lie, tip, strike and hang on loose joints", (): void
   }
   function ask(props: Pick<IProps, "bodies"> & Partial<IProps>): ReturnType<typeof AutoMoviePhysicsLooseSimulation.simulate> {
     return AutoMoviePhysicsLooseSimulation.simulate({
-      led: [], holds: [], contacts: [], changes: [], outside: props.bodies.map(() => null), laws: [], gravity: { x: 0, y: -G, z: 0 },
+      led: [], holds: [], contacts: [], changes: [], laws: [], gravity: { x: 0, y: -G, z: 0 },
       tolerance: { distance: 0.001, angle: 0.1, time: 0.001 }, interval: { start: 0, end: 0.5 }, start: "settled", most: 1e12, ...props,
     });
   }
@@ -110,10 +111,13 @@ describe("Bodies that fall, lie, tip, strike and hang on loose joints", (): void
     assert.ok(read.success, read.success ? "" : read.errors[0].reason);
     return read.value;
   }
-  function refuse(props: Pick<IProps, "bodies"> & Partial<IProps>): AutoMovieStagingFindingKind {
+  /** What is played although something is wrong with it, which has to be of these kinds alone. */
+  function told(props: Pick<IProps, "bodies"> & Partial<IProps>, kinds: readonly AutoMovieStagingFindingKind[], what: string = kinds.join()): ISimulated {
     const read = ask(props);
-    assert.ok(!read.success);
-    return read.errors[0].kind;
+    const all = [...(read.success ? [] : read.errors), ...(read.warnings ?? [])];
+    assert.deepEqual([...new Set(all.map(({ kind }) => kind))].sort(), [...kinds].sort(), `${what}: ${all.map(({ reason }) => reason).join(" ")}`);
+    assert.equal(read.success, kinds.every((kind) => kind === "missing"), what);
+    return read.value;
   }
   /** Place and attitude at the end, seven numbers for each link of a part. */
   function last({ end }: ISimulated, part: number = 0): readonly number[] {
@@ -158,15 +162,7 @@ describe("Bodies that fall, lie, tip, strike and hang on loose joints", (): void
         (w * a + y * c - z * b) / 2, (w * b + z * a - x * c) / 2, (w * c + x * b - y * a) / 2, -(x * a + y * b + z * c) / 2,
       ];
     }
-    let state: readonly number[] = [...speed, 0, 0, 0, 1];
-    const step: number = 1 / 4_000;
-    for (let turn: number = 0; turn < 4_000; ++turn) {
-      function by(way: readonly number[], share: number): readonly number[] {
-        return state.map((value, k) => value + share * way[k]);
-      }
-      const first = rate(state), second = rate(by(first, step / 2)), third = rate(by(second, step / 2)), fourth = rate(by(third, step));
-      state = state.map((value, k) => value + (step * (first[k] + 2 * second[k] + 2 * third[k] + fourth[k])) / 6);
-    }
+    const state: readonly number[] = follow(rate, [...speed, 0, 0, 0, 1], 1);
     const found: readonly number[] = [...end[0].places.subarray(3, 7)];
     const same: number = Math.abs(found.reduce((sum, value, k) => sum + value * state[3 + k], 0));
     near(2 * Math.acos(Math.min(1, same)) * degrees, 0, 0.3, "degrees between both attitudes");
@@ -181,6 +177,44 @@ describe("Bodies that fall, lie, tip, strike and hang on loose joints", (): void
       near(slid, Math.max(0, (G * (Math.sin(tilt) - 0.5 * Math.cos(tilt)) * 0.25) / 2), 0.001, `way at ${degrees} degrees`);
       near(turnOf(found), tilt, 0.003, "it stays flat");
     }
+  });
+
+  test("a box that slides has the friction in motion until it stands, and that at rest from then on", (): void => {
+    const [friction, sliding] = [0.5, 0.3];
+    const stated = answers(friction);
+    const contacts = [{ ...stated, response: { friction, sliding, restitution: 0, stated: true, compliance: null } }];
+    /** Way down a slope after half a second, from a speed down it. */
+    function slide(degrees: number, speed: number, change: Partial<IProps> = {}): number {
+      const tilt: number = (degrees * Math.PI) / 180;
+      const start: readonly number[] = [-0.05 * Math.sin(tilt), 0.05 * Math.cos(tilt), 0];
+      const begin = [at(0, start, tilt, [-speed * Math.cos(tilt), -speed * Math.sin(tilt), 0, 0, 0, 0])];
+      const found = last(simulate({ bodies: [crate(0, 1, [0.1, 0.05, 0.1])], led: [plate(tilt)], contacts, start: begin, ...change }));
+      return -(found[0] - start[0]) * Math.cos(tilt) - (found[1] - start[1]) * Math.sin(tilt);
+    }
+    const [sine, cosine]: [number, number] = [Math.sin((25 * Math.PI) / 180), Math.cos((25 * Math.PI) / 180)];
+    // Between both numbers a slope holds what stands on it and carries on what slides.
+    near(slide(25, 0), 0, 0.001, "what stands");
+    near(slide(25, 1), 0.5 + (G * (sine - sliding * cosine) * 0.25) / 2, 0.002, "what slides down");
+    // What slides up stands where its speed is gone, and does not come down again.
+    near(slide(25, -1), -1 / (2 * G * (sine + sliding * cosine)), 0.002, "what slides up");
+    near(slide(0, 1), 1 / (2 * G * sliding), 0.002, "what slides on level ground");
+    // The materials tell both numbers as well as a statement does.
+    const matter: IAutoMovieRigMaterial = { ...wood, id: "stone", pairs: [{ with: "wood", friction, sliding }] };
+    near(slide(0, 1, { contacts: [], led: [plate(0, matter)] }), slide(0, 1), 1e-9, "by the row of the pair");
+  });
+
+  test("a sliding body goes on with the same friction in a second request", (): void => {
+    const contacts = [{ ...answers(0.5), response: { friction: 0.5, sliding: 0.3, restitution: 0, stated: true, compliance: null } }];
+    const props = { bodies: [crate(0, 1, [0.1, 0.05, 0.1])], led: [plate()], contacts, start: [at(0, [0, 0.05, 0], 0, [1, 0, 0, 0, 0, 0])] };
+    const whole = simulate({ ...props, interval: { start: 0, end: 0.5 } });
+    const first = simulate({ ...props, interval: { start: 0, end: 0.25 } });
+    assert.deepEqual(simulate({ ...props, start: first.end, interval: { start: 0.25, end: 0.5 } }).end, whole.end);
+  });
+
+  test("a friction in motion above that at rest is told, and that at rest counts", (): void => {
+    const props = { bodies: [crate(0, 1, [0.1, 0.05, 0.1])], led: [plate()], start: [at(0, [0, 0.05, 0], 0, [1, 0, 0, 0, 0, 0])] };
+    const strange = { ...answers(0.3), response: { friction: 0.3, sliding: 0.5, restitution: 0, stated: true, compliance: null } };
+    assert.deepEqual(last(told({ ...props, contacts: [strange] }, ["conflict"])), last(simulate({ ...props, contacts: [answers(0.3)] })));
   });
 
   test("a high box tips when its weight falls beside its foot", (): void => {
@@ -204,7 +238,7 @@ describe("Bodies that fall, lie, tip, strike and hang on loose joints", (): void
     const load = found.loads.find(({ body }) => body === 9);
     assert.ok(load);
     near(load.force.coefficients[load.force.coefficients.length - 8], -3 * G, 0.01, "weight of three");
-    assert.deepEqual(found.assumed.map(({ friction, restitution }) => [friction, restitution]), [[0.5, 0], [0.5, 0], [0.5, 0]]);
+    assert.deepEqual(found.assumed.map(({ friction, sliding, restitution }) => [friction, sliding, restitution]), [[0.5, 0.5, 0], [0.5, 0.5, 0], [0.5, 0.5, 0]]);
   });
 
   test("a ball rebounds by the share that is stated", (): void => {
@@ -221,6 +255,8 @@ describe("Bodies that fall, lie, tip, strike and hang on loose joints", (): void
     assert.deepEqual([event.kind, event.statement], ["impact", 7]);
     near(event.second, down, 0.001, "second of the impact");
     near(event.impulse.y, -0.3 * (1 + share) * speed, 0.01, "what the plate receives");
+    near(event.normal!.y, -1, 1e-9, "from the ball to the plate");
+    near(event.speed!, speed, 0.01, "speed before the impact");
     // All of it stands in the loads too.
     const load = found.loads.find(({ body }) => body === 9)!;
     let sum: number = 0;
@@ -236,6 +272,193 @@ describe("Bodies that fall, lie, tip, strike and hang on loose joints", (): void
     const found = last(simulate({ bodies: [crate(0, 1, [0.1, 0.1, 0.1])], led: [{ ...plate(), solid: mesh }], start: [at(0, [0.03, 0.15, 0.07])], interval: { start: 0, end: 1 } }));
     near(found[1], 0.1, 0.001, "height");
     near(Math.abs(found[6]), 1, 1e-5, "it lies flat");
+  });
+
+  test("a box and a ball go into a layer as deep as its pressure takes up their weight", (): void => {
+    // 100 pascals at one millimetre, evenly.
+    const steep: number = 1e5;
+    const soft: IAutoMovieRigMaterial = { ...wood, id: "stone", pressed: { area: 0.01, rows: [{ force: 1, depth: 0.001 }], greatest: 0.05 } };
+    /** Lowest place of a body that is laid on the layer and let go. */
+    function lowest(own: IBody, height: number): number {
+      const { place } = simulate({
+        bodies: [own], start: [at(0, [0, height, 0])], led: [plate(0, soft)], contacts: [answers(0.5, 1)], tolerance: { distance: 1e-4, angle: 0.1, time: 0.001 },
+      }).pieces[0];
+      assert.ok(place);
+      const { times, coefficients } = place;
+      let found: number = Infinity;
+      for (let piece: number = 0; piece + 1 < times.length; ++piece)
+        for (let k: number = 0; k <= 20; ++k) {
+          const way: number = ((times[piece + 1] - times[piece]) * k) / 20;
+          const [a, b, c, d] = coefficients.subarray(12 * piece + 4, 12 * piece + 8);
+          found = Math.min(found, a + way * (b + way * (c + way * d)));
+        }
+      return found;
+    }
+    // Nothing takes the energy, so a box goes twice as deep as it would rest.
+    near(0.1 - lowest(crate(0, 2, [0.1, 0.1, 0.1]), 0.1), (2 * 2 * G) / 0.04 / steep, 3e-4, "depth of the box");
+    // A ball is stopped where the layer has taken up what its weight has given.
+    const radius: number = 0.05;
+    const inertia: number = 0.4 * 0.5 * radius * radius;
+    let [low, high]: [number, number] = [0, radius];
+    for (let turn: number = 0; turn < 60; ++turn) {
+      const depth: number = (low + high) / 2;
+      if (steep * Math.PI * depth * depth * (radius / 3 - depth / 12) < 0.5 * G) low = depth;
+      else high = depth;
+    }
+    const ball: IBody = free(0, 0.5, [inertia, inertia, inertia], [{ kind: "sphere", id: "ball", material: "wood", radius, transform: { position: zero, rotation: still } }]);
+    near(radius - lowest(ball, radius), low, 0.03 * low, "depth of the ball");
+  });
+
+  test("a body that sticks is caught at one second and shares its momentum", (): void => {
+    const half: readonly [number, number, number] = [0.1, 0.1, 0.1];
+    const [mass, other, speed, gap]: [number, number, number, number] = [1, 3, 2, 0.05];
+    const glue: AutoMoviePhysicsLooseSimulation.IContact = {
+      statement: 7, during: always, resists: null, breaks: null, response: "sticks", a: [{ body: 0, link: null, loose: null }], b: [{ body: 1, link: null, loose: null }],
+    };
+    const { end, events: [event] } = simulate({
+      bodies: [crate(0, mass, half), crate(1, other, half)], contacts: [glue], gravity: zero,
+      start: [at(0, [0, 0, 0], 0, [speed, 0, 0, 0, 0, 0]), at(1, [0.2 + gap, 0, 0])], interval: { start: 0, end: 0.5 },
+    });
+    const both: number = (mass * speed) / (mass + other);
+    near(event.impulse.x, other * both, 0.001, "what the second body receives");
+    near(event.normal!.x, 1, 1e-9, "from the first body to the second");
+    near(event.speed!, speed, 1e-6, "speed before it");
+    for (const [index, begin] of [gap, 0.2 + gap].entries()) {
+      near(end[index].speeds[0], both, 1e-4, `speed of body ${index}`);
+      near(end[index].places[0], begin + both * (0.5 - gap / speed), 0.001, `place of body ${index}`);
+      near(Math.abs(end[index].places[6]), 1, 1e-8, `attitude of body ${index}`);
+    }
+    // Beside the middle both turn about their common centre afterwards, and keep the moment of momentum.
+    const aside: number = 0.1;
+    const turned = simulate({
+      bodies: [crate(0, mass, half), crate(1, other, half)], contacts: [glue], gravity: zero,
+      start: [at(0, [0, aside, 0], 0, [speed, 0, 0, 0, 0, 0]), at(1, [0.2 + gap, 0, 0])], interval: { start: 0, end: 0.2 },
+      // A step of length h tells the speed of a turn w to within (w h)^2 / 3 of it, so this asks for shorter ones.
+      tolerance: { distance: 1e-4, angle: 0.1, time: 0.001 },
+    }).end;
+    const share: number = (mass * other) / (mass + other);
+    const spin: number = (-share * speed * aside) / (momentsOf(mass, half)[2] + momentsOf(other, half)[2] + share * (0.2 * 0.2 + aside * aside));
+    for (const { speeds } of turned) near(speeds[5], (spin * 180) / Math.PI, 0.05, "turning speed of both");
+  });
+
+  test("a box that sinks past its middle through an open surface still rises on the side from which it came", (): void => {
+    // The weight of 4 kilograms goes 0.15 metres into the layer, and the box is 0.2 high.
+    const [mass, sinks]: [number, number] = [4, 0.15];
+    const triangles: IAutoMovieRigSolid = {
+      kind: "mesh", id: "floor", material: "stone", closed: false, transform: { position: zero, rotation: still },
+      positions: Float64Array.of(-3, 0, -3, 3, 0, -3, 3, 0, 3, -3, 0, 3), indices: Uint32Array.of(0, 2, 1, 0, 3, 2),
+    };
+    const deep: IAutoMovieRigMaterial = {
+      ...wood, id: "stone", damping: 0.15, pressed: { area: 0.04, rows: [{ force: mass * G, depth: sinks }, { force: 2 * mass * G, depth: 2 * sinks }], greatest: 0.4 },
+    };
+    const props = { bodies: [crate(0, mass, [0.1, 0.1, 0.1])], led: [{ ...plate(0, deep), solid: triangles }], start: [at(0, [0.03, 0.1, 0.07])], tolerance: { distance: 0.001, angle: 0.5, time: 0.001 } };
+    const whole = simulate({ ...props, interval: { start: 0, end: 2 } });
+    near(last(whole)[1], 0.1 - sinks, 0.002, "height of its middle");
+    // What goes on from there still knows the side.
+    const half = simulate({ ...props, interval: { start: 0, end: 1 } });
+    near(last(simulate({ ...props, start: half.end, interval: { start: 1, end: 2 } }))[1], 0.1 - sinks, 0.002, "height after a request that goes on");
+  });
+
+  test("a layer takes up a blow over its depth and gives back what its matter tells", (): void => {
+    // A layer of 4000 newtons for each metre under the foot of a box of 2 kilograms.
+    const [mass, stiffness, speed, height]: [number, number, number, number] = [2, 4_000, 2, 0.01];
+    const layer: IAutoMovieRigMaterial = { ...wood, id: "stone", pressed: { area: 0.01, rows: [{ force: 1, depth: 0.001 }], greatest: 0.2 } };
+    const props = { bodies: [crate(0, mass, [0.1, 0.1, 0.1])], gravity: zero, start: [at(0, [0, 0.1 + height, 0], 0, [0, -speed, 0, 0, 0, 0])], interval: { start: 0, end: 0.15 } };
+    function leaves(led: AutoMoviePhysicsLooseSimulation.ILed, contacts: IProps["contacts"]): number {
+      return simulate({ ...props, led: [led], contacts }).end[0].speeds[1];
+    }
+    for (const share of [1, 0.6, 0.2]) near(leaves(plate(0, layer), [answers(0.5, share)]), share * speed, 0.01 * speed, `speed after a stated share of ${share}`);
+    // With a time of its own the matter is a spring beside a damper that never pulls.
+    const late: number = 0.01;
+    const omega: number = Math.sqrt(stiffness / mass);
+    const ratio: number = (omega * late) / 2;
+    const own: number = Math.exp((-2 * ratio * Math.acos(ratio)) / Math.sqrt(1 - ratio * ratio)) * speed;
+    near(leaves(plate(0, { ...layer, damping: late, restitution: 0.9 }), []), own, 0.01 * speed, "speed after a layer that is damped");
+    // Nobody tells what this one loses, so it moves like one that is known to give nothing back.
+    const { restitution: _, ...unknown } = layer;
+    assert.equal(told({ ...props, led: [plate(0, unknown)] }, ["missing"]).end[0].speeds[1], leaves(plate(0, layer), []));
+  });
+
+  test("a ball that spins on matter that gives way is braked by its patch, and on something firm it spins on", (): void => {
+    const [mass, radius, friction, compliance, spin]: [number, number, number, number, number] = [5, 0.1, 0.5, 1e-5, 6];
+    const inertia: number = 0.4 * mass * radius * radius;
+    const ball: IBody = free(0, mass, [inertia, inertia, inertia], [{ kind: "sphere", id: "ball", material: "wood", radius, transform: { position: zero, rotation: still } }]);
+    const start = [at(0, [0, radius, 0], 0, [0, 0, 0, 0, (spin * 180) / Math.PI, 0])];
+    function spins(give: number | null, seconds: number): number {
+      const contact: AutoMoviePhysicsLooseSimulation.IContact = { ...answers(friction), response: { friction, restitution: 0, stated: true, compliance: give } };
+      return (simulate({ bodies: [ball], led: [plate()], contacts: [contact], start, interval: { start: 0, end: seconds } }).end[0].speeds[4] * Math.PI) / 180;
+    }
+    // The patch is a disk whose radius follows from the depth under the weight.
+    const press: number = mass * G;
+    const brake: number = ((2 / 3) * friction * press * Math.sqrt(2 * radius * press * compliance)) / inertia;
+    near(spins(compliance, 0.5), spin - 0.5 * brake, 0.03 * 0.5 * brake, "speed after half a second");
+    near(spins(compliance, 1), 0, 0.001, "speed after it has stopped");
+    near(spins(null, 0.5), spin, 0.001, "speed on something firm");
+  });
+
+  test("a ball rolls down a slope, and stops on level ground by the length that its matter tells", (): void => {
+    const [mass, radius, tilt, ahead]: [number, number, number, number] = [0.5, 0.05, 0.1, 0.01];
+    const inertia: number = 0.4 * mass * radius * radius;
+    const ball: IBody = free(0, mass, [inertia, inertia, inertia], [{ kind: "sphere", id: "ball", material: "wood", radius, transform: { position: zero, rotation: still } }]);
+    const start: readonly number[] = [-radius * Math.sin(tilt), radius * Math.cos(tilt), 0];
+    const down = last(simulate({ bodies: [ball], led: [plate(tilt)], contacts: [answers(0.5)], start: [at(0, start)] }));
+    const way: number = -(down[0] - start[0]) * Math.cos(tilt) - (down[1] - start[1]) * Math.sin(tilt);
+    near(way, ((G * Math.sin(tilt)) / 1.4) * 0.125, 0.002, "way down the slope");
+
+    const rough: IAutoMovieRigMaterial = { ...wood, id: "stone", rolling: ahead };
+    const props = { bodies: [ball], led: [plate(0, rough)], contacts: [answers(0.5)] };
+    const slowed: number = (G * ahead) / radius / 1.4;
+    const found = last(simulate({ ...props, start: [at(0, [0, radius, 0], 0, [1, 0, 0, 0, 0, (-180 / Math.PI) / radius])] }));
+    near(found[0], 0.5 - (slowed * 0.25) / 2, 0.003, "way on level ground");
+    // It begins to roll where the weight stands beside the length: at a slope of 0.2.
+    for (const [slope, rolls] of [[0.15, false], [0.3, true]] as const) {
+      const from: readonly number[] = [-radius * Math.sin(slope), radius * Math.cos(slope), 0];
+      const end = last(simulate({ ...props, led: [plate(slope, rough)], start: [at(0, from)] }));
+      const gone: number = -(end[0] - from[0]) * Math.cos(slope) - (end[1] - from[1]) * Math.sin(slope);
+      if (rolls) near(gone, ((G * (Math.sin(slope) - (ahead / radius) * Math.cos(slope))) / 1.4) * 0.125, 0.003, "way down a slope that is steep enough");
+      else near(gone, 0, 0.001, "it stands");
+    }
+  });
+
+  test("a block with its mass aside stands tilted in a layer as its moment tells", (): void => {
+    const [steep, mass, high]: [number, number, number] = [2e5, 40, 0.05];
+    const [long, wide]: [number, number] = [0.5, 0.3];
+    const soft: IAutoMovieRigMaterial = { ...wood, id: "stone", pressed: { area: 1, rows: [{ force: steep * 0.01, depth: 0.01 }], greatest: 0.1 } };
+    const triangles: IAutoMovieRigSolid = {
+      kind: "mesh", id: "floor", material: "stone", closed: false, transform: { position: zero, rotation: still },
+      positions: Float64Array.of(-3, 0, -3, 3, 0, -3, 3, 0, 3, -3, 0, 3), indices: Uint32Array.of(0, 2, 1, 0, 3, 2),
+    };
+    /** Length of the foot that lies in the layer once the other end has left it. */
+    function reach(tilt: number): number {
+      return Math.sqrt((2 * mass * G) / (steep * wide * Math.sin(tilt) * Math.cos(tilt)));
+    }
+    /** Moment of the weight over that of the layer at a tilt, about the middle of the foot. */
+    const laws: readonly (readonly [aside: number, lifts: boolean, excess: (tilt: number) => number])[] = [
+      [0.05, false, (tilt) => mass * G * (0.05 * Math.cos(tilt) + high * Math.sin(tilt)) - (steep * wide * Math.cos(tilt) ** 2 * Math.sin(tilt) * long ** 3) / 12],
+      // The push stands a third of the length in touch from the deep end.
+      [0.1, true, (tilt) => 0.1 + high * Math.tan(tilt) - long / 2 + reach(tilt) / 3],
+    ];
+    for (const [aside, lifts, excess] of laws) {
+      let [low, most]: [number, number] = [0.001, 0.2];
+      for (let turn: number = 0; turn < 60; ++turn) {
+        const tilt: number = (low + most) / 2;
+        if (excess(tilt) > 0) low = tilt;
+        else most = tilt;
+      }
+      // Depth in the middle of the foot.
+      const deep: number = lifts ? (reach(low) - long / 2) * Math.sin(low) : (mass * G) / (steep * wide * long * Math.cos(low));
+      assert.equal(deep < (long / 2) * Math.sin(low), lifts, "whether an end leaves the layer");
+      if (!lifts) near((low * 180) / Math.PI, 1.86, 0.01, "tilt");
+      const height: number = high * Math.cos(low) - aside * Math.sin(low) - deep;
+      const block: IBody = free(0, mass, momentsOf(mass, [long / 2, high, wide / 2]), [
+        { kind: "box", id: "block", material: "wood", halfExtents: { x: long / 2, y: high, z: wide / 2 }, transform: { position: { x: -aside, y: 0, z: 0 }, rotation: still } },
+      ]);
+      for (const floor of [plate(0, soft), { ...plate(0, soft), solid: triangles }]) {
+        const found = last(simulate({ bodies: [block], led: [floor], contacts: [answers(0.5)], start: [at(0, [0, height, 0], -low)], tolerance: { distance: 1e-4, angle: 0.1, time: 0.001 }, interval: { start: 0, end: 0.2 } }));
+        near(turnOf(found), -low, 5e-4, `tilt with the mass ${aside} metres aside on a ${floor.solid?.kind}`);
+        near(found[1], height, 1e-4, "height");
+      }
+    }
   });
 
   test("a link on a loose hinge swings with the period of the elliptic integral", (): void => {
@@ -276,6 +499,119 @@ describe("Bodies that fall, lie, tip, strike and hang on loose joints", (): void
     assert.ok(turnOf(slides) < Math.PI / 3 - 0.2, "less friction does not");
   });
 
+  /** Follow a law by a method of fourth order with steps that are far shorter than those of the simulation. */
+  function follow(rate: (state: readonly number[]) => readonly number[], begin: readonly number[], seconds: number): readonly number[] {
+    let state: readonly number[] = begin;
+    const step: number = seconds / 4_000;
+    for (let turn: number = 0; turn < 4_000; ++turn) {
+      function by(way: readonly number[], share: number): readonly number[] {
+        return state.map((value, k) => value + share * way[k]);
+      }
+      const first = rate(state), second = rate(by(first, step / 2)), third = rate(by(second, step / 2)), fourth = rate(by(third, step));
+      state = state.map((value, k) => value + (step * (first[k] + 2 * second[k] + 2 * third[k] + fourth[k])) / 6);
+    }
+    return state;
+  }
+  /** Two links on each other whose coordinates owe each other something. */
+  function pair(length: number, change: Partial<IAutoMovieResolvedRig>): IBody {
+    const plain: IBody = chain(2, length, 1);
+    return { ...plain, rig: { ...plain.rig, ...change } };
+  }
+  /** Both links at rest, the first turned by an angle and the second by another one against it. */
+  function bent(length: number, angle: number, more: number): IState {
+    return { ...swung(2, length, angle), places: Float64Array.of(0, 0, 0, ...about(angle), length * Math.sin(angle), -length * Math.cos(angle), 0, ...about(angle + more)) };
+  }
+  /** Turn of the second link against the first one. */
+  function bend(places: readonly number[]): number {
+    return turnOf(places, 1) - turnOf(places);
+  }
+
+  test("a link that a coupling keeps upright swings along on a circle", (): void => {
+    const [length, angle]: [number, number] = [0.3, 0.7];
+    // The second link does not turn, so its whole mass is at the end of the first one: 4/3 m l² against 3/2 m g l.
+    const period: number = (2 * Math.PI * Math.sqrt((8 * length) / (9 * G))) / mean(angle);
+    const couplings: readonly IAutoMovieResolvedRig.ICoupling[] = [
+      { type: "sum", coordinates: Int32Array.of(0, 1), factors: Float64Array.of(1, 1), least: 0, most: 0 },
+      { type: "table", leader: 0, follower: 1, rows: Float64Array.of(-180, 180, 180, -180) },
+    ];
+    for (const coupling of couplings) {
+      const places = last(simulate({ bodies: [pair(length, { couplings: [coupling] })], start: [bent(length, angle, -angle)], interval: { start: 0, end: period / 2 } }));
+      near(turnOf(places), -angle, 0.004, `turn after half a period by a ${coupling.type}`);
+      near(turnOf(places, 1), 0, 0.002, "the second link stays upright");
+    }
+  });
+
+  test("a coupling that bears its follower turns it from the link that carries it, and not from the ground", (): void => {
+    const [length, angle, seconds]: [number, number, number] = [0.3, 0.8, 0.3];
+    // The moment between both links is inside of them, so the weight alone changes their moment of momentum about the hinge.
+    const [turn] = follow(([at, momentum]) => [momentum / (length * length * (4 / 3 + Math.cos(at) / 2)), -1.5 * G * length * Math.sin(at)], [angle, 0], seconds);
+    const body: IBody = pair(length, { couplings: [{ type: "sum", coordinates: Int32Array.of(0, 1), factors: Float64Array.of(1, 1), least: 0, most: 0, holds: 1 }] });
+    const places = last(simulate({ bodies: [body], start: [bent(length, angle, -angle)], interval: { start: 0, end: seconds } }));
+    near(turnOf(places), turn, 0.004, "turn of the first link");
+    near(turnOf(places, 1), 0, 0.002, "the second link stays upright");
+  });
+
+  /** The second link alone is loose, and the first one stands turned by some degrees. */
+  function half(length: number, degrees: number, change: Partial<IAutoMovieResolvedRig>): Pick<IProps, "bodies" | "led"> {
+    const plain: IBody = pair(length, change);
+    return {
+      bodies: [{
+        ...plain, pieces: { ...plain.pieces!, coordinates: [curve("scalar", [degrees]), null] },
+        rig: { ...plain.rig, rig: { ...plain.rig.rig, loose: [{ type: "joints", id: "hangs", joints: ["hinge1"] }] } },
+      }],
+      led: [{ body: 0, link: 1, solid: null, material: null, move: move([0, 0, 0], (degrees * Math.PI) / 180) }],
+    };
+  }
+
+  test("a loose coordinate follows one that something leads, and so does its range", (): void => {
+    const coupling: IAutoMovieResolvedRig.ICoupling = { type: "sum", coordinates: Int32Array.of(0, 1), factors: Float64Array.of(0.5, -1), least: 0, most: 0 };
+    near(turnOf(last(simulate(half(0.4, 30, { couplings: [coupling] })))), Math.PI / 4, 0.004, "half of 30 degrees more than 30");
+    const { rig } = chain(2, 0.4, 1);
+    const coordinates = rig.coordinates.map((one, k) => (k === 1 ? { ...one, by: { coordinate: 0, rows: Float64Array.of(0, 10, 90, 60, 70, 90) } } : one));
+    near(turnOf(last(simulate(half(0.4, 30, { coordinates })))), (70 * Math.PI) / 180, 0.004, "its weight draws it to the bound of 40 degrees");
+  });
+
+  test("joints that divide a turn keep their shares", (): void => {
+    const [length, angle]: [number, number] = [0.3, 0.3];
+    const body: IBody = pair(length, { shares: [{ coordinates: Int32Array.of(0, 1), shares: Float64Array.of(0.25, 0.75) }] });
+    const places = last(simulate({ bodies: [body], start: [bent(length, angle, 3 * angle)], interval: { start: 0, end: 0.3 } }));
+    near(bend(places), 3 * turnOf(places), 0.004, "three times the turn of the first");
+    assert.ok(turnOf(places) < angle - 0.1, "both swing");
+  });
+
+  test("a joint that is latched or locked is stiff, and moves from the second on at which it is freed", (): void => {
+    const [length, angle, stiff]: [number, number, number] = [0.3, 0.9, 0.1];
+    // Both links are one rod of twice the length: 8/3 m l² against 2 m g l.
+    const [turn] = follow(([at, speed]) => [speed, ((-3 * G) / (4 * length)) * Math.sin(at)], [angle, 0], stiff);
+    assert.ok(turn > (40 * Math.PI) / 180, "the latch opens later");
+    const lock = { statement: 3, body: 0, coordinate: 1 };
+    const cases: readonly (readonly [string, Pick<IProps, "bodies" | "locks">])[] = [
+      ["latched", { bodies: [pair(length, { couplings: [{ type: "latch", locked: 1, by: 0, least: -40, most: 40 }] })] }],
+      ["locked", { bodies: [pair(length, {})], locks: [{ ...lock, during: { start: 0, end: 0.12 } }] }],
+    ];
+    for (const [what, props] of cases) {
+      const start = [bent(length, angle, 0)];
+      const held = last(simulate({ ...props, start, interval: { start: 0, end: stiff } }));
+      near(turnOf(held), turn, 0.004, `turn while it is ${what}`);
+      near(bend(held), 0, 0.002, `bend while it is ${what}`);
+      assert.ok(Math.abs(bend(last(simulate({ ...props, start })))) > 0.02, `it bends once it is no longer ${what}`);
+    }
+    // A lock keeps the value that it finds.
+    const later = { bodies: [pair(length, {})], locks: [{ ...lock, during: { start: 0.1, end: 0.3 } }], start: [bent(length, angle, 0)] };
+    const found: number = bend(last(simulate({ ...later, interval: { start: 0, end: 0.1 } })));
+    assert.ok(Math.abs(found) > 0.02, "it bends before");
+    near(bend(last(simulate({ ...later, interval: { start: 0, end: 0.3 } }))), found, 0.002, "bend at the end of the lock");
+    told({ bodies: [pair(length, {})], locks: [{ ...lock, coordinate: 5, during: always }], start: [bent(length, angle, 0)] }, ["reference"], "a coordinate that is not loose");
+  });
+
+  test("a request that goes on keeps what a coupling pulls", (): void => {
+    const [length, angle]: [number, number] = [0.3, 0.7];
+    const props = { bodies: [pair(length, { couplings: [{ type: "sum", coordinates: Int32Array.of(0, 1), factors: Float64Array.of(1, 1), least: 0, most: 0 }] })] };
+    const start = [bent(length, angle, -angle)];
+    const first = simulate({ ...props, start, interval: { start: 0, end: 0.25 } });
+    assert.deepEqual(simulate({ ...props, start: first.end, interval: { start: 0.25, end: 0.5 } }).end, simulate({ ...props, start }).end);
+  });
+
   test("links that swing on each other keep their energy and hang together", (): void => {
     const [count, length, mass, angle]: [number, number, number, number] = [3, 0.3, 0.2, 1];
     const { end: [{ places, speeds }], loads } = simulate({ bodies: [chain(count, length, mass)], start: [swung(count, length, angle)] });
@@ -293,7 +629,7 @@ describe("Bodies that fall, lie, tip, strike and hang on loose joints", (): void
     }
     const begun: number = -mass * G * length * Math.cos(angle) * [0.5, 1.5, 2.5].reduce((sum, one) => sum + one, 0);
     near(energy, begun, 0.01 * Math.abs(begun), "energy");
-    assert.ok(loads.every(({ body }) => body === 0));
+    assert.deepEqual(loads, [], "nothing outside of the body touches it");
   });
 
   test("two bodies that are held to each other turn about their common middle", (): void => {
@@ -351,6 +687,426 @@ describe("Bodies that fall, lie, tip, strike and hang on loose joints", (): void
     assert.deepEqual(falls.events.map(({ kind, statement }) => [kind, statement]), [["parted", 3]]);
   });
 
+  test("a tie of a free body that is pulled too hard lets go, and stays so in a request that goes on", (): void => {
+    // Two metres long, it pulls 250 newtons for each metre more, and lets go at 40: 0.16 metres deeper.
+    const body: IBody = crate(0, 5, [0.1, 0.1, 0.1]);
+    const tie: AutoMoviePhysicsInfluencePreparing.ILaw = {
+      statement: 9, during: always, size: null, type: "tie", a: { type: "moves", move: move([0, 3, 0]) }, over: [],
+      b: { type: "link", body: 0, link: 0, at: { position: zero, rotation: still } }, length: curve("scalar", [2]), stretch: 500, damping: 0, breaks: 40,
+    };
+    const props = { bodies: [body], laws: [tie] };
+    const found = simulate({ ...props, start: [at(0, [0, 1, 0])] });
+    assert.deepEqual(found.events.map(({ kind, statement, b }) => [kind, statement, b]), [["parted", 9, null]]);
+    const [{ second, point }] = found.events;
+    near(point.y, 1 - 0.16, 0.002, "height at which it lets go");
+    // What the weight did less what the tie took is its speed there, and from there on it falls.
+    const speed: number = Math.sqrt(2 * G * 0.16 - (250 * 0.16 * 0.16) / 5);
+    const later: number = 0.5 - second;
+    near(last(found)[1], point.y - speed * later - (G * later * later) / 2, 0.005, "height at the end");
+    const first = simulate({ ...props, start: [at(0, [0, 1, 0])], interval: { start: 0, end: 0.4 } });
+    const rest = simulate({ ...props, start: first.end, interval: { start: 0.4, end: 0.5 } });
+    assert.deepEqual(rest.events, []);
+    near(last(rest)[1], last(found)[1], 1e-6, "height of the request that goes on");
+  });
+
+  test("a body that turns fast in the air keeps its momentum and turns as long as it should", (): void => {
+    const [spin, second]: [number, number] = [20, 1];
+    // About a principal axis it turns evenly: after whole turns it is as it was.
+    const even = simulate({ bodies: [crate(0, 2, [0.1, 0.2, 0.3])], start: [at(0, [0, 100, 0], 0, [3, 0, 0, 0, 0, 360 * spin])], interval: { start: 0, end: second } });
+    const [x, y] = last(even);
+    near(x, 3 * second, 1e-3, "way");
+    near(y, 100 - (G * second * second) / 2, 1e-3, "fall");
+    // Both signs of a quaternion are one attitude.
+    near((2 * Math.asin(Math.abs(last(even)[5])) * 180) / Math.PI, 0, 0.1, "degrees beside whole turns");
+    // About no principal axis it tumbles, and momentum and energy stay.
+    const half: readonly [number, number, number] = [0.05, 0.1, 0.3];
+    const moments: readonly number[] = momentsOf(1, half);
+    const tumbling = simulate({ bodies: [crate(0, 1, half)], gravity: zero, start: [at(0, [0, 0, 0], 0, [0, 0, 0, 500, 2000, 300])], interval: { start: 0, end: second } });
+    const { places: [, , , a, b, c, d], speeds } = tumbling.end[0];
+    const [p, q, r]: readonly number[] = [3, 4, 5].map((k) => (speeds[k] * Math.PI) / 180);
+    /** A vector in the axes of the body, and back. */
+    const turn = ([u, v, w]: readonly number[], side: 1 | -1): number[] => {
+      const [i, j, k]: readonly number[] = [side * a, side * b, side * c];
+      const [e, f, g]: readonly number[] = [2 * (j * w - k * v), 2 * (k * u - i * w), 2 * (i * v - j * u)];
+      return [u + d * e + j * g - k * f, v + d * f + k * e - i * g, w + d * g + i * f - j * e];
+    };
+    const inside: readonly number[] = turn([p, q, r], -1);
+    const momentum: readonly number[] = turn(inside.map((value, k) => value * moments[k]), 1);
+    const first: readonly number[] = [500, 2000, 300].map((value, k) => ((value * Math.PI) / 180) * moments[k]);
+    const size: number = Math.hypot(...first);
+    for (const [k, value] of momentum.entries()) near(value, first[k], 0.005 * size, `momentum about axis ${k}`);
+    const energyOf = (own: readonly number[]): number => own.reduce((sum, value, k) => sum + (value * value) / moments[k], 0);
+    near(energyOf(inside.map((value, k) => value * moments[k])), energyOf(first), 0.005 * energyOf(first), "energy");
+  });
+
+  test("a body falls on a plate by its flight and by steps from where the plate is near", (): void => {
+    const half: number = 0.1;
+    const [high, second]: [number, number] = [3, 1.2];
+    const props = { bodies: [crate(0, 2, [half, half, half])], led: [plate()], start: [at(0, [0, high + half, 0])] };
+    const whole = simulate({ ...props, interval: { start: 0, end: second } });
+    const [impact] = whole.events;
+    assert.equal(impact.kind, "impact");
+    near(impact.second, Math.sqrt((2 * high) / G), 0.002, "second of the touch");
+    near(last(whole)[1], half, 0.001, "it lies on the plate");
+    // A request that is cut in the air, off the frames, goes on to the same place.
+    const first = simulate({ ...props, interval: { start: 0, end: 0.31 } });
+    near(first.end[0].places[1], high + half - (G * 0.31 * 0.31) / 2, 1e-4, "place at the cut");
+    const rest = simulate({ ...props, start: first.end, interval: { start: 0.31, end: second } });
+    near(rest.events[0].second, impact.second, 0.002, "the same touch");
+    near(last(rest)[1], last(whole)[1], 0.001, "the same place");
+  });
+
+  /** A tie between the origins of two bodies. */
+  function between(more: Partial<AutoMoviePhysicsInfluencePreparing.ILaw.ITie> = {}): AutoMoviePhysicsInfluencePreparing.ILaw {
+    return {
+      statement: 9, during: always, size: null, type: "tie", over: [], length: curve("scalar", [1]), stretch: 200, damping: 0, breaks: null,
+      a: { type: "link", body: 0, link: 0, at: { position: zero, rotation: still } }, b: { type: "link", body: 1, link: 0, at: { position: zero, rotation: still } }, ...more,
+    };
+  }
+
+  test("two bodies that are both free swing on a tie between them about their common centre", (): void => {
+    // The spring of 200 newtons for each metre moves the reduced mass, and the centre goes on as it did.
+    const [light, heavy, far, speed]: [number, number, number, number] = [1, 3, 0.1, 0.4];
+    const props = {
+      bodies: [crate(0, light, [0.05, 0.05, 0.05]), crate(1, heavy, [0.05, 0.05, 0.05])], gravity: zero, laws: [between()],
+      start: [at(0, [0, 0, 0], 0, [speed, 0, 0, 0, 0, 0]), at(1, [1 + far, 0, 0], 0, [speed, 0, 0, 0, 0, 0])],
+    };
+    const turning: number = Math.sqrt(200 / ((light * heavy) / (light + heavy)));
+    // It pulls as long as it is longer than one metre, which is a quarter of a swing.
+    const quarter: number = Math.PI / 2 / turning;
+    const found = simulate({ ...props, interval: { start: 0, end: quarter } });
+    const [one, other]: readonly number[] = [last(found, 0)[0], last(found, 1)[0]];
+    near((light * one + heavy * other) / (light + heavy), (heavy * (1 + far)) / (light + heavy) + speed * quarter, 1e-4, "common centre");
+    near(other - one, 1, 0.002, "both are as far apart as the tie is long");
+    const later: number = 0.1;
+    const parts = simulate({ ...props, interval: { start: 0, end: quarter + later } });
+    near(last(parts, 1)[0] - last(parts, 0)[0], 1 - far * turning * later, 0.004, "from there on nothing pulls");
+  });
+
+  test("a body hangs on one that hangs itself, and each tie bears what is below it", (): void => {
+    const [upper, lower]: [number, number] = [2, 3];
+    const found = simulate({
+      bodies: [crate(0, upper, [0.05, 0.05, 0.05]), crate(1, lower, [0.05, 0.05, 0.05])], start: "settled",
+      laws: [
+        between({ statement: 8, a: { type: "moves", move: move([0, 5, 0]) }, b: { type: "link", body: 0, link: 0, at: { position: zero, rotation: still } }, damping: 40 }),
+        between({ damping: 40 }),
+      ],
+    });
+    const first: number = 5 - 1 - ((upper + lower) * G) / 200;
+    near(last(found, 0)[1], first, 0.002, "height of the upper one");
+    near(last(found, 1)[1], first - 1 - (lower * G) / 200, 0.003, "height of the lower one");
+  });
+
+  test("a tie between two free bodies lets go for both", (): void => {
+    const found = simulate({
+      bodies: [crate(0, 1, [0.05, 0.05, 0.05]), crate(1, 1, [0.05, 0.05, 0.05])], gravity: zero, laws: [between({ breaks: 10 })],
+      start: [at(0, [0, 0, 0], 0, [-1, 0, 0, 0, 0, 0]), at(1, [1, 0, 0], 0, [1, 0, 0, 0, 0, 0])],
+    });
+    assert.deepEqual(found.events.map(({ kind, statement }) => [kind, statement]), [["parted", 9]]);
+    const [a, b] = [last(found, 0)[0], last(found, 1)[0]];
+    near(a + b, 1, 1e-4, "both lose the same");
+    // 200 newtons for each metre between them: the ten are reached at 0.05 metres.
+    const turning: number = Math.sqrt(400);
+    const second: number = Math.asin((0.05 * turning) / 2) / turning;
+    near(b - a, 1.05 + Math.sqrt(4 - (0.05 * turning) ** 2) * (0.5 - second), 0.02, "distance at the end");
+  });
+
+  /** A push along x at a place of a link, at one second. */
+  function push(link: number, position: AutoMoviePhysicsInfluencePreparing.IFrameOnLink["at"]["position"], size: number, second: number): AutoMoviePhysicsInfluencePreparing.ILaw {
+    return {
+      statement: 4, type: "impulse", during: { start: second, end: second }, size: null, moment: null, impulse: { x: size, y: 0, z: 0 },
+      at: { type: "link", body: 0, link, at: { position, rotation: still } }, in: { type: "moves", move: move([0, 0, 0]) },
+    };
+  }
+
+  test("a push of one second gives a free body its momentum there and at no other second", (): void => {
+    const half: readonly [number, number, number] = [0.1, 0.1, 0.1];
+    const [mass, size, second, lever]: [number, number, number, number] = [2, 3, 0.2, 0.05];
+    const props = { bodies: [crate(0, mass, half)], gravity: zero, laws: [push(0, { x: 0, y: -lever, z: 0 }, size, second)], start: [at(0, [0, 0, 0])] };
+    const { end } = simulate(props);
+    near(end[0].speeds[0], size / mass, 1e-6, "speed");
+    near(end[0].places[0], (size / mass) * (0.5 - second), 1e-3, "place");
+    near((end[0].speeds[5] * Math.PI) / 180, (size * lever) / momentsOf(mass, half)[2], 1e-4, "turning");
+    // It belongs to the request that begins with it, and to that one alone.
+    const first = simulate({ ...props, interval: { start: 0, end: second } });
+    near(first.end[0].speeds[0], 0, 0, "speed before it");
+    near(simulate({ ...props, start: first.end, interval: { start: second, end: 0.5 } }).end[0].speeds[0], size / mass, 1e-6, "speed of the request that goes on");
+  });
+
+  test("a push on a link behind loose joints spreads over all that hangs on it", (): void => {
+    const [length, mass, size]: [number, number, number] = [0.5, 1, 0.01];
+    // Alone it turns about its hinge.
+    const alone = simulate({ bodies: [chain(1, length, mass)], gravity: zero, laws: [push(1, { x: 0, y: -length, z: 0 }, size, 0)], start: [swung(1, length, 0)] });
+    near(turnOf(last(alone)), ((3 * size) / (mass * length)) * 0.5, 1e-4, "turn of one link");
+    // At the hinge between two links: the upper one bears a third of its mass there, the lower one a quarter of its own.
+    const both = simulate({ bodies: [chain(2, length, mass)], gravity: zero, laws: [push(1, { x: 0, y: -length, z: 0 }, size, 0)], start: [swung(2, length, 0)], interval: { start: 0, end: 0.1 } });
+    near(turnOf(last(both)) / 0.1, size / (length * mass * (1 / 3 + 1 / 4)), 1e-3, "turning speed of the upper link");
+  });
+
+  test("a field that names one link pulls that link alone", (): void => {
+    const [length, pull]: [number, number] = [0.5, 0.2];
+    const field: AutoMoviePhysicsInfluencePreparing.ILaw = {
+      statement: 4, type: "field", during: always, size: null, on: [0], in: { type: "moves", move: move([0, 0, 0]) }, even: { x: pull, y: 0, z: 0 }, central: 0,
+    };
+    const props = { bodies: [chain(1, length, 1)], gravity: zero, start: [swung(1, length, 0)], interval: { start: 0, end: 0.2 } };
+    near(turnOf(last(simulate({ ...props, laws: [{ ...field, only: [{ body: 0, link: 1, solids: null }] }] }))), ((1.5 * pull) / length) * 0.02, 1e-4, "the link that it names");
+    near(turnOf(last(simulate({ ...props, laws: [{ ...field, only: [{ body: 0, link: 0, solids: null }] }] }))), 0, 0, "another link");
+  });
+
+  /** A curve in straight pieces, which stands before its first and behind its last second. */
+  function pieces(kind: IAutoMovieStagedCurve["kind"], times: readonly number[], rows: readonly (readonly number[])[]): IAutoMovieStagedCurve {
+    return {
+      kind, width: rows[0].length as 1 | 3 | 4, times: Float64Array.from(times),
+      coefficients: Float64Array.from(rows.slice(1).flatMap((row, k) => row.flatMap((value, axis) => [rows[k][axis], (value - rows[k][axis]) / (times[k + 1] - times[k]), 0, 0]))),
+    };
+  }
+  /** Seconds at which the movements below set in and stop, both at once. */
+  const [SETS, STOPS]: readonly [number, number] = [0.1, 0.4];
+  /** A turn about z whose half has a tangent that grows evenly from 0 to 0.5. */
+  function turning(second: number): number {
+    return 2 * Math.atan((0.5 * Math.min(Math.max(second - SETS, 0), STOPS - SETS)) / (STOPS - SETS));
+  }
+  const turns: AutoMoviePhysicsLooseSimulation.ILed["move"] = {
+    place: curve("place", [0, 0, 0]), attitude: pieces("attitude", [0, SETS, STOPS, 100], [[0, 0, 0, 1], [0, 0, 0, 1], [0, 0, 0.5, 1], [0, 0, 0.5, 1]]),
+  };
+  /**
+   * A chain whose root is free and has a mass. Something leads its first joint, and the others are loose.
+   *
+   * @param first Changes the link behind that joint.
+   */
+  function carrying(count: number, length: number, masses: readonly [number, number], first: IBody["moves"], change: Partial<IAutoMovieRigLink> = {}, degrees: number = 0): IBody {
+    const { rig } = chain(count, length, masses[1]);
+    const [x, y, z]: readonly [number, number, number] = momentsOf(masses[0], [0.1, 0.1, 0.1]);
+    const root: Partial<IAutoMovieRigLink> = { mass: { mass: masses[0], centre: zero, moments: { x, y, z }, products: zero } };
+    const links: readonly IAutoMovieRigLink[] = rig.rig.links.map((link, k) => (k === 0 ? { ...link, ...root } : k === 1 ? { ...link, ...change } : link));
+    const joints: readonly string[] = rig.rig.joints!.slice(1).map(({ id }) => id);
+    return {
+      body: 0, loose: count > 1 ? [0] : [], shape: [], moves: first,
+      pieces: {
+        body: 0, interval: { start: 0, end: 100 }, holder: -1, place: null, attitude: null,
+        coordinates: Array.from({ length: count }, (_, k) => (k === 0 ? curve("scalar", [degrees]) : null)), still: new Float64Array(count),
+      },
+      rig: { ...rig, rig: { ...rig.rig, links, loose: count > 1 ? [{ type: "joints", id: "hangs", joints }] : [] } },
+    };
+  }
+
+  test("a free body turns against a link that something moves on it, and its common centre falls as before", (): void => {
+    const [length, heavy, light]: [number, number, number] = [0.4, 2, 1];
+    const props = { bodies: [carrying(1, length, [heavy, light], [null, turns])], start: [at(0, [0, 0, 0])] };
+    // About the common centre the root has its own inertia, and the link its own with the distance between both centres.
+    const own: number = (light * length * length) / 12 + ((heavy * light) / (heavy + light)) * (length / 2) ** 2;
+    const share: number = own / (momentsOf(heavy, [0.1, 0.1, 0.1])[2] + own);
+    function check(places: readonly number[], second: number, what: string): void {
+      const root: number = -share * turning(second);
+      const way: number = (light / (heavy + light)) * (length / 2);
+      const lies: number = root + turning(second);
+      near(turnOf(places), root, 0.002, `turn ${what}`);
+      near(places[0], -way * Math.sin(lies), 0.002, `side ${what}`);
+      near(places[1], -way * (1 - Math.cos(lies)) - (G * second * second) / 2, 0.002, `height ${what}`);
+    }
+    const whole = simulate(props);
+    check(last(whole), 0.5, "after the movement");
+    near(whole.end[0].speeds[5], 0, 0.1, "it turns no longer once the link stands");
+    // The movement goes on where one request ends and the next begins.
+    const first = simulate({ ...props, interval: { start: 0, end: 0.25 } });
+    check(last(first), 0.25, "in the middle of the movement");
+    check(last(simulate({ ...props, start: first.end, interval: { start: 0.25, end: 0.5 } })), 0.5, "of the request that goes on");
+  });
+
+  test("a link that something moves and that is held in the world turns its body instead", (): void => {
+    const found = last(simulate({
+      bodies: [carrying(1, 0.4, [2, 1], [null, turns])], start: [at(0, [0, 0, 0])], led: [{ body: 9, link: 0, solid: null, material: null, move: move([0, 0, 0]) }],
+      holds: [{
+        statement: 3, during: always, turns: true, breaks: null, directions: Float64Array.of(1, 0, 0, 0, 1, 0, 0, 0, 1),
+        a: { type: "link", body: 0, link: 1, at: { position: zero, rotation: still } }, b: { type: "link", body: 9, link: 0, at: { position: zero, rotation: still } },
+      }],
+    }));
+    near(turnOf(found), -turning(0.5), 0.002, "turn");
+    for (const axis of [0, 1]) near(found[axis], 0, 0.0015, "the hinge stays where it is held");
+  });
+
+  test("a link that something moves strikes with its own speed and with the mass of its whole body", (): void => {
+    const [heavy, light, other, speed, share, radius]: readonly number[] = [2, 1, 1.5, 1.5, 0.5, 0.05];
+    const sphere: IAutoMovieRigSolid = { kind: "sphere", id: "tip", material: "wood", radius, transform: { position: zero, rotation: still } };
+    const slides: AutoMoviePhysicsLooseSimulation.ILed["move"] = {
+      place: pieces("place", [0, SETS, 100], [[0, 0, 0], [0, 0, 0], [speed * (100 - SETS), 0, 0]]), attitude: curve("attitude", about(0)),
+    };
+    const inertia: number = 0.4 * light * radius * radius;
+    const body: IBody = carrying(1, 0.4, [heavy, light], [null, slides], { solids: [sphere], mass: { mass: light, centre: zero, moments: { x: inertia, y: inertia, z: inertia }, products: zero } });
+    const contact: AutoMoviePhysicsLooseSimulation.IContact = { ...answers(0, share), b: [{ body: 1, link: null, loose: null }] };
+    // In the world the link has what its slide gives it less what it gives its root.
+    const [whole, comes, gap]: [number, number, number] = [heavy + light, (speed * heavy) / (heavy + light), 0.1];
+    const found = simulate({
+      bodies: [body, free(1, other, [inertia, inertia, inertia], [sphere])], contacts: [contact], gravity: zero, start: [at(0, [0, 0, 0]), at(1, [2 * radius + gap, 0, 0])],
+    });
+    const impulse: number = ((1 + share) * comes) / (1 / whole + 1 / other);
+    const strikes: number = SETS + gap / comes;
+    const [event] = found.events;
+    assert.deepEqual([event.kind, event.a.body, event.a.link], ["impact", 0, 1]);
+    near(event.second, strikes, 0.001, "second of the impact");
+    near(event.impulse.x, impulse, 0.01, "what the other body receives");
+    near(event.normal!.x, 1, 1e-9, "from the link to the other body");
+    near(event.speed!, comes, 0.005, "speed before the impact");
+    near(found.end[1].speeds[0], impulse / other, 0.005, "speed of the other body");
+    near(last(found, 1)[0], 2 * radius + gap + (impulse / other) * (0.5 - strikes), 0.002, "place of the other body");
+    near(last(found)[0], (-light / whole) * speed * (0.5 - SETS) - (impulse / whole) * (0.5 - strikes), 0.002, "place of the root");
+  });
+
+  test("a loose link behind one that something moves hangs together with it, and nothing is won or lost", (): void => {
+    const [length, heavy, light]: [number, number, number] = [0.4, 2, 1];
+    const hanging: IState = { part: { body: 0, link: null, loose: 0 }, places: Float64Array.of(0, -length, 0, ...about(0)), speeds: new Float64Array(6), rest: null, memory: new Float64Array(0) };
+    const { end } = simulate({ bodies: [carrying(2, length, [heavy, light], [null, turns, null])], gravity: zero, start: [at(0, [0, 0, 0]), hanging] });
+    const [root, tail] = [end.find(({ part }) => part.loose === null)!, end.find(({ part }) => part.loose === 0)!];
+    const inertia: number = (light * length * length) / 12;
+    /** Place, speed, turn and turning speed of a frame. The led link stands on its root at the end. */
+    function read({ places, speeds }: IState, turn: number): readonly number[] {
+      return [places[0], places[1], speeds[0], speeds[1], turnOf([...places]) + turn, (speeds[5] * Math.PI) / 180];
+    }
+    const [own, led, loose] = [read(root, 0), read(root, turning(0.5)), read(tail, 0)];
+    near(loose[0], led[0] + length * Math.sin(led[4]), 0.0015, "side of the loose joint");
+    near(loose[1], led[1] - length * Math.cos(led[4]), 0.0015, "height of the loose joint");
+    assert.ok(Math.abs(loose[4]) > 0.02, "the loose link is moved along");
+    let [side, height, turned]: [number, number, number] = [0, 0, 0];
+    for (const [[x, y, u, v, turn, spin], mass, down, about] of [[own, heavy, 0, momentsOf(heavy, [0.1, 0.1, 0.1])[2]], [led, light, length / 2, inertia], [loose, light, length / 2, inertia]] as const) {
+      const [a, b]: [number, number] = [down * Math.sin(turn), -down * Math.cos(turn)];
+      side += mass * (x + a);
+      height += mass * (y + b);
+      turned += about * spin + mass * ((x + a) * (v + spin * a) - (y + b) * (u - spin * b));
+    }
+    near(side / (heavy + 2 * light), 0, 0.001, "side of the common centre");
+    near(height / (heavy + 2 * light), (-2 * light * length) / (heavy + 2 * light), 0.001, "height of the common centre");
+    near(turned, 0, 0.001, "moment of momentum");
+  });
+
+  test("a link whose movement is not given stands as at the begin, which is told", (): void => {
+    const [degrees, start] = [30, [at(0, [0, 0, 0], 0, [0, 0, 0, 0, 0, 90])]];
+    const stands = simulate({ bodies: [carrying(1, 0.4, [2, 1], [null, move([0, 0, 0], (degrees * Math.PI) / 180)], {}, degrees)], start });
+    const found = told({ bodies: [carrying(1, 0.4, [2, 1], undefined, {}, degrees)], start }, ["reference"]);
+    last(found).forEach((value, at) => near(value, last(stands)[at], 1e-9, `number ${at}`));
+  });
+
+  /** What holds the first body in the world or on another one, by some of the six numbers between them. */
+  function hold(rows: NonNullable<AutoMoviePhysicsLooseSimulation.IHold["rows"]>, change: Partial<AutoMoviePhysicsLooseSimulation.IHold> = {}): AutoMoviePhysicsLooseSimulation.IHold {
+    return {
+      statement: 3, during: always, turns: false, breaks: null, directions: new Float64Array(0), rows,
+      a: { type: "link", body: 0, link: 0, at: { position: zero, rotation: still } }, b: { type: "link", body: 9, link: 0, at: { position: zero, rotation: still } }, ...change,
+    };
+  }
+  type IRow = AutoMoviePhysicsLooseSimulation.IRow;
+  function fix(axis: IRow["axis"], value: number = 0, rate: number = 0): IRow {
+    return { axis, least: curve("scalar", [value], [rate]), most: curve("scalar", [value], [rate]) };
+  }
+  /** Something that stands in the world, turned about z, and touches nothing. */
+  function stand(angle: number = 0): AutoMoviePhysicsLooseSimulation.ILed {
+    return { body: 9, link: 0, solid: null, material: null, move: move([0, 0, 0], angle) };
+  }
+
+  test("a body that is held at a place and about two axes swings about the third one", (): void => {
+    const [half, arm, angle]: [readonly [number, number, number], number, number] = [[0.1, 0.05, 0.1], 0.4, 0.8];
+    const mass: number = 2;
+    const found = last(simulate({
+      bodies: [crate(0, mass, half)], led: [stand()], start: [at(0, [arm * Math.sin(angle), -arm * Math.cos(angle), 0], angle)],
+      holds: [hold([fix(0), fix(1), fix(2), fix(3), fix(4)], { a: { type: "link", body: 0, link: 0, at: { position: { x: 0, y: arm, z: 0 }, rotation: still } } })],
+    }));
+    const inertia: number = momentsOf(mass, half)[2] + mass * arm * arm;
+    const [turn] = follow(([own, speed]) => [speed, (-mass * G * arm * Math.sin(own)) / inertia], [angle, 0], 0.5);
+    near(turnOf(found), turn, 0.004, "turn");
+    near(found[0], arm * Math.sin(turn), 0.002, "side");
+    near(found[1], -arm * Math.cos(turn), 0.002, "height");
+  });
+
+  test("a body that may only go along one axis of what holds it slides down there", (): void => {
+    const tilt: number = 0.6;
+    const found = last(simulate({ bodies: [crate(0, 2, [0.1, 0.1, 0.1])], led: [stand(tilt)], start: [at(0, [0, 0, 0], tilt)], holds: [hold([1, 2, 3, 4, 5].map((axis) => fix(axis as IRow["axis"])))] }));
+    const way: number = (G * Math.sin(tilt) * 0.25) / 2;
+    near(found[0], -way * Math.cos(tilt), 0.001, "side");
+    near(found[1], -way * Math.sin(tilt), 0.001, "height");
+    near(turnOf(found), tilt, 0.001, "it does not turn");
+  });
+
+  test("two bodies on a common slide keep their moment of momentum while they part", (): void => {
+    const [mass, half, radius, spin, parts]: [number, readonly [number, number, number], number, number, number] = [1, [0.05, 0.05, 0.05], 0.1, 3, 0.4];
+    const inertia: number = momentsOf(mass, half)[2];
+    const degrees: number = (spin * 180) / Math.PI;
+    const { end } = simulate({
+      bodies: [crate(0, mass, half), crate(1, mass, half)], gravity: zero,
+      start: [at(0, [radius, 0, 0], 0, [parts, radius * spin, 0, 0, 0, degrees]), at(1, [-radius, 0, 0], 0, [-parts, -radius * spin, 0, 0, 0, degrees])],
+      holds: [hold([1, 2, 3, 4, 5].map((axis) => fix(axis as IRow["axis"])), { b: { type: "link", body: 1, link: 0, at: { position: zero, rotation: still } } })],
+    });
+    const turned: number = end.reduce((sum, { places, speeds }) => sum + mass * (places[0] * speeds[1] - places[1] * speeds[0]) + (inertia * speeds[5] * Math.PI) / 180, 0);
+    const begun: number = 2 * (inertia + mass * radius * radius) * spin;
+    near(turned, begun, 0.01 * begun, "moment of momentum");
+    // The common turn slows down as the two go apart: r'' = r w², with w from the moment that stays.
+    const [apart] = follow(([own, speed]) => [speed, own * (begun / 2 / (inertia + mass * own * own)) ** 2], [radius, parts], 0.5);
+    for (const { places } of end) near(Math.hypot(places[0], places[1]), apart, 0.003, "way from the middle");
+  });
+
+  test("a number that changes over time leads what is held, and passes its speed on in an impact", (): void => {
+    const [rate, spin]: [number, number] = [0.6, 40];
+    const rows: readonly IRow[] = [fix(0, 0, rate), fix(1), fix(2), fix(3), fix(4)];
+    const start = [at(0, [0, 0, 0], 0, [rate, 0, 0, 0, 0, spin])];
+    const led = simulate({ bodies: [crate(0, 1, [0.1, 0.1, 0.1])], led: [stand()], start, holds: [hold([...rows, fix(5, 0, spin)])] });
+    near(last(led)[0], rate * 0.5, 0.001, "way");
+    near(last(led)[1], 0, 0.001, "height");
+    near(turnOf(last(led)), (spin * 0.5 * Math.PI) / 180, 0.002, "turn");
+    // What leads the first one goes on as before, so the other takes twice its speed.
+    const [radius, gap, share]: [number, number, number] = [0.05, 0.1, 1];
+    const sphere: IAutoMovieRigSolid = { kind: "sphere", id: "ball", material: "wood", radius, transform: { position: zero, rotation: still } };
+    const struck = simulate({
+      bodies: [free(0, 1, [0.001, 0.001, 0.001], [sphere]), free(1, 3, [0.003, 0.003, 0.003], [sphere])], led: [stand()], gravity: zero,
+      start: [at(0, [0, 0, 0], 0, [rate, 0, 0, 0, 0, 0]), at(1, [2 * radius + gap, 0, 0])], holds: [hold([...rows, fix(5)])],
+      contacts: [{ ...answers(0, share), b: [{ body: 1, link: null, loose: null }] }],
+    });
+    near(struck.end[1].speeds[0], (1 + share) * rate, 0.005, "speed of what is struck");
+    near(struck.end[0].speeds[0], rate, 0.005, "speed of what strikes");
+  });
+
+  test("a bound stops what comes to it from either side and lets it go within", (): void => {
+    const [least, most]: [number, number] = [-0.2, 0.1];
+    const between: IRow = { axis: 1, least: curve("scalar", [least]), most: curve("scalar", [most]) };
+    const others: readonly IRow[] = [fix(0), fix(2), fix(3), fix(4), fix(5)];
+    function run(rows: readonly IRow[], down: number, seconds: number): number {
+      return last(simulate({
+        bodies: [crate(0, 1, [0.1, 0.1, 0.1])], led: [stand()], gravity: { x: 0, y: -down, z: 0 }, start: [at(0, [0, 0, 0])], holds: [hold(rows)], interval: { start: 0, end: seconds },
+      }))[1];
+    }
+    near(run([between, ...others], G, 0.1), (-G * 0.01) / 2, 0.001, "free between both");
+    near(run([between, ...others], G, 1), least, 0.002, "at the least value");
+    near(run([between, ...others], -G, 1), most, 0.002, "at the greatest value");
+    near(run([{ ...between, least: null }, ...others], G, 0.3), (-G * 0.09) / 2, 0.001, "without a least value");
+  });
+
+  test("an attitude that is held alone leaves the place free", (): void => {
+    const found = last(simulate({ bodies: [crate(0, 1, [0.1, 0.1, 0.1])], led: [stand()], start: [at(0, [0, 0, 0], 0.5, [0.3, 0, 0, 0, 0, 0])], holds: [hold([fix(3), fix(4), fix(5, (0.5 * 180) / Math.PI)])] }));
+    near(found[0], 0.15, 0.001, "side");
+    near(found[1], (-G * 0.25) / 2, 0.001, "height");
+    near(turnOf(found), 0.5, 0.001, "turn");
+  });
+
+  test("three links whose last one ends on the root swing as the parallelogram that they form", (): void => {
+    const [length, angle]: [number, number] = [0.4, 0.6];
+    const plain: IBody = chain(3, length, 1);
+    const couplings: readonly IAutoMovieResolvedRig.ICoupling[] = [{
+      type: "loop", hold: { turnZ: { type: "open" } },
+      a: { link: 0, transform: { position: { x: length, y: 0, z: 0 }, rotation: still } }, b: { link: 3, transform: { position: { x: 0, y: -length, z: 0 }, rotation: still } },
+    }];
+    const [x, y]: [number, number] = [length * Math.sin(angle), -length * Math.cos(angle)];
+    const start: IState = {
+      ...swung(3, length, angle), places: Float64Array.of(0, 0, 0, ...about(angle), x, y, 0, ...about(Math.PI / 2), x + length, y, 0, ...about(Math.PI + angle)),
+    };
+    const { end, loads } = simulate({ bodies: [{ ...plain, rig: { ...plain.rig, couplings } }], start: [start] });
+    // Two links turn about their ends with m l² / 3 each, and the one between them goes along with its whole mass.
+    const [turn] = follow(([own, speed]) => [speed, (-6 / 5) * (G / length) * Math.sin(own)], [angle, 0], 0.5);
+    const [first, middle] = [turnOf([...end[0].places]), turnOf([...end[0].places], 1)];
+    near(first, turn, 0.004, "turn of the first link");
+    near(middle, Math.PI / 2, 0.003, "the middle one stays level");
+    // What the hold of the loop gives to the root it takes from the last link, so the body as a whole gets nothing.
+    const sums: Float64Array = new Float64Array(3);
+    for (const { force: { coefficients } } of loads) for (const axis of [0, 1, 2]) sums[axis] += coefficients[coefficients.length - 12 + 4 * axis];
+    assert.ok(loads.length > 0);
+    for (const sum of sums) near(sum, 0, 1e-9, "force on the whole body");
+  });
+
   test("a request that goes on gives the bits of one long request", (): void => {
     const props = { bodies: [crate(0, 1, [0.1, 0.05, 0.1])], led: [plate()], contacts: [answers(0.5)] };
     const start = [at(0, [0, 0.12, 0], 0.2, [0.5, 0, 0, 0, 0, 0])];
@@ -361,20 +1117,18 @@ describe("Bodies that fall, lie, tip, strike and hang on loose joints", (): void
     assert.deepEqual(simulate({ ...props, start }), whole);
   });
 
-  test("what cannot be solved is refused by its cause", (): void => {
+  test("what is wrong is told beside what is played", (): void => {
     const body = crate(0, 1, [0.1, 0.1, 0.1]);
     const start = [at(0, [0, 0.3, 0])];
-    assert.equal(refuse({ bodies: [body] }), "missing", "nothing tells where a free body begins");
-    assert.equal(refuse({ bodies: [{ ...body, shape: [] }], start }), "missing", "no mass over time");
-    assert.equal(refuse({ bodies: [{ ...body, rig: resolve([{ id: "root", mass: null, solids: [] }]) }], start }), "missing", "a link of unknown mass");
-    assert.equal(refuse({ bodies: [body], led: [plate(0, null)], start }), "missing", "an unknown material");
-    assert.equal(refuse({ bodies: [body], led: [plate()], start: [at(0, [0, 0.05, 0])] }), "conflict", "an overlap at the begin");
-    assert.equal(refuse({ bodies: [body], led: [plate()], start: [{ ...start[0], speeds: new Float64Array(3) }] }), "range", "too few speeds");
-    assert.equal(refuse({ bodies: [body], led: [plate()], start, most: 10 }), "undecided", "too few operations");
-    assert.equal(refuse({ bodies: [chain(1, 0.5, 1, { friction: undefined })] }), "missing", "an unknown friction");
-    const bound: IBody = chain(1, 0.5, 1);
-    assert.equal(refuse({
-      bodies: [{ ...bound, rig: { ...bound.rig, couplings: [{ type: "sum", coordinates: Int32Array.of(0), factors: Float64Array.of(1), least: 0, most: 1 }] } }],
-    }), "unsupported", "a coordinate that owes something to others");
+    const falls: number = (G * 0.25) / 2;
+    near(last(told({ bodies: [body] }, ["missing", "undecided"], "nothing tells where a free body begins"))[1], -falls, 0.001, "it falls from the origin");
+    near(last(simulate({ bodies: [{ ...body, shape: [] }], start }))[1], 0.3 - falls, 0.001, "its links tell how its mass lies");
+    near(last(told({ bodies: [{ ...body, rig: resolve([{ id: "root", mass: null, solids: [] }]) }], start }, ["missing"], "a link of unknown mass"))[1], 0.3 - falls, 0.001, "it falls without a mass that is known");
+    near(last(told({ bodies: [body], led: [plate(0, null)], start }, ["missing"], "an unknown material"))[1], 0.1, 0.002, "it lies on what nobody knows");
+    near(last(told({ bodies: [body], led: [plate()], start: [at(0, [0, 0.05, 0])] }, ["conflict"], "an overlap at the begin"))[1], 0.05, 0.002, "it stays where it was laid");
+    told({ bodies: [body], led: [plate()], start: [{ ...start[0], speeds: new Float64Array(3) }] }, ["conflict", "range"], "too few speeds, and in the plate at the origin");
+    near(last(told({ bodies: [body], led: [plate()], start, most: 10 }, ["undecided"], "too few operations"))[1], 0.3, 1e-9, "it stands");
+    const swinging = { start: [swung(1, 0.5, 0.5)] };
+    assert.deepEqual(last(told({ ...swinging, bodies: [chain(1, 0.5, 1, { friction: undefined })] }, ["missing"], "an unknown friction")), last(simulate({ ...swinging, bodies: [chain(1, 0.5, 1)] })), "it swings without friction");
   });
 });

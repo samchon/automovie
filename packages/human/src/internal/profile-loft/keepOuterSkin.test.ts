@@ -17,7 +17,7 @@ function tetrahedra(...pieces: [size: number, at: number][]): IHumanSurface {
   return {
     positions: Float64Array.from(positions), normals: Float64Array.from(positions, (_, i) => i),
     indices: Uint32Array.from(indices), owners: Int32Array.from({ length: count }, (_, v) => v),
-    charts: Float64Array.from({ length: 2 * count }, (_, i) => i), parts: Array.from({ length: count }, (_, v) => `${v}`),
+    charts: Float64Array.from({ length: 2 * count }, (_, i) => i), parts: Array.from({ length: count }, (_, v) => `${v}`), notes: [],
   };
 }
 
@@ -31,6 +31,10 @@ describe("keepOuterSkin", () => {
     expect([...kept.owners]).toEqual([4, 5, 6, 7]);
     expect([...kept.indices]).toEqual([...surface.indices.slice(12, 24)].map((v) => v - 4));
     expect(kept.parts).toBe(surface.parts);
+    // The volume of a corner of 0.1 m is a sixth of a thousandth of a cubic metre.
+    expect(kept.notes.map(({ detail }) => detail.split(" is left out")[0])).toEqual([
+      "A loose piece of 4 triangles and 166666.667 cubic millimetres", "A cavity of 4 triangles and 166666666.667 cubic millimetres",
+    ]);
   });
 
   it("returns a surface of one piece as it is", () => {

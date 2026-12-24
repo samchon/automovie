@@ -103,7 +103,7 @@ function fitUnderwear(
 ): IAutoMovieResult<
   IAutoMovieModelProducts["fit"],
   IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">,
-  null
+  IAutoMovieModelProducts["fit"] | null
 > {
   const set: IAutoMovieGarmentStretchSet =
     AutoMovieArchetypeUnderwear.draft({ file: "src/models/garment/AutoMovieArchetypeUnderwear.test.ts", line: 107, column: 5 }, params, choice);

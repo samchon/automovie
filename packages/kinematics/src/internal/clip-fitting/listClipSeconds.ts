@@ -27,10 +27,11 @@ export function listClipSeconds(
   for (const { times, values, interpolation } of tracks) {
     const width: number = values.length / times.length;
     times.forEach((time, key) => {
+      if (time < 0 || time > clip.duration) return;
       const jumps: boolean = interpolation === "step" && key > 0 &&
         values.slice(key * width, (key + 1) * width).some((value, c) => value !== values[(key - 1) * width + c]);
       if (jumps) {
-        found.push({ time: Math.max(time - tolerance.time, times[key - 1]!), firm: true });
+        found.push({ time: Math.max(time - tolerance.time, times[key - 1]!, 0), firm: true });
         arrivals.add(time);
       }
       found.push({ time, firm: jumps });

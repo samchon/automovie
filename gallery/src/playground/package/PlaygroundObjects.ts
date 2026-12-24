@@ -13,8 +13,8 @@ import { fittedBone } from "../../scenes/package/fittedBone";
 import { wornSurface } from "../../scenes/package/wornSurface";
 import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
 import { PlaygroundConstraintRefusal } from "./PlaygroundConstraintRefusal";
-import { PlaygroundBodies } from "./PlaygroundBodies";
-import { playgroundEntityLaw } from "./playgroundEntityLaw";
+import { performerModel } from "./performerModel";
+import { playgroundEntityPlan } from "./playgroundEntityPlan";
 import { playMovement } from "./playMovement";
 import { playgroundVehicleTrajectory } from "./playgroundVehicleTrajectory";
 import { playgroundWaterLaw } from "./playgroundWaterLaw";
@@ -45,6 +45,16 @@ export namespace PlaygroundObjects {
     models: ReadonlyMap<string, SceneArchetype.Model>;
     /** The same posed rides that supply the performance's contacts. */
     trajectories: ReadonlyMap<string, playgroundVehicleTrajectory.ITrajectory | undefined>;
+
+    /**
+     * The things that stand where they are placed, because something is wrong with their
+     * model or with the model of what carries them. They are in `models` and in neither
+     * `props` nor `moving`.
+     *
+     * @todo Hand them to the motion like every other thing once a take is a compiled motion.
+     *   The older motion services give no performance at all when one model has an error.
+     */
+    still: ReadonlySet<string>;
   }
 
   /** One placed object and its fitted appearance. */
@@ -52,11 +62,15 @@ export namespace PlaygroundObjects {
     object: IPlaygroundComposition.IObject;
     fitting: IFitting | undefined;
     rest: SceneArchetype.Model;
+    /** Whether nothing is wrong with the model. */
+    sound: boolean;
   }
 
   /** A costume piece built to its wearer and where it is worn. */
   interface IFitting {
     model: SceneArchetype.Model;
+    /** Whether nothing is wrong with the model. */
+    sound: boolean;
     mate: NonNullable<Prop["mate"]>;
   }
 
@@ -81,7 +95,8 @@ export namespace PlaygroundObjects {
   ): IAutoMovieResult<IPrepared, IAutoMovieError> {
     const models = new Map<string, SceneArchetype.Model>();
     const trajectories: Map<string, playgroundVehicleTrajectory.ITrajectory | undefined> = new Map();
-    if (objects.length === 0) return { success: true, value: { props: undefined, moving: [], models, trajectories } };
+    if (objects.length === 0)
+      return { success: true, value: { props: undefined, moving: [], models, trajectories, still: new Set() } };
     const owned = compiler === undefined;
     const session = compiler ?? new AutoMovieCompiler();
     try {
@@ -100,23 +115,30 @@ export namespace PlaygroundObjects {
         if (fitting === undefined && SceneArchetype.fits(object)) continue;
         const built = fitting === undefined
           ? PlaygroundConstraintRefusal.located(SceneArchetype.prepare(object, undefined, session), object.subject)
-          : { success: true as const, value: fitting.model };
-        if (!built.success) {
-          errors.push(...built.errors);
-          warnings.push(...(built.warnings ?? []));
-          continue;
-        }
-        if ("warnings" in built) warnings.push(...(built.warnings ?? []));
-        if (oceans?.has(object.subject) && !playgroundWaterLaw.hasSurface(built.value))
+          : { success: true as const, value: fitting.model, warnings: [] };
+        warnings.push(...(built.warnings ?? []));
+        if (!built.success) errors.push(...built.errors);
+        const rest: SceneArchetype.Model | null = built.value;
+        if (rest === null) continue;
+        if (oceans?.has(object.subject) && !playgroundWaterLaw.hasSurface(rest))
           errors.push(PlaygroundConstraintRefusal.finding(
             object.subject, "water.footprint", object.producer,
             "The ocean has no visible water surface.",
             "Supply a water surface with width and length.",
           ));
-        models.set(object.subject, built.value);
-        staged.push({ object, fitting, rest: built.value });
+        models.set(object.subject, rest);
+        staged.push({ object, fitting, rest, sound: fitting?.sound ?? built.success });
       }
-      const indexed = new Map(staged.map((entry) => [entry.object.subject, entry]));
+      const still: ReadonlySet<string> = standing(staged);
+      const played: IStaged[] = [];
+      for (const entry of staged)
+        if (!still.has(entry.object.subject)) played.push(entry);
+        else errors.push(PlaygroundConstraintRefusal.finding(
+          entry.object.subject, "producer", entry.object.producer,
+          `${entry.object.subject} stands where it is placed, because the motion takes no thing whose model, or whose carrier's model, has an error.`,
+          "Correct what is wrong with the model.",
+        ));
+      const indexed = new Map(played.map((entry) => [entry.object.subject, entry]));
       const visiting = new Set<string>();
       const refused = new Set<string>();
       function travelOf(subject: string): playgroundVehicleTrajectory.ITrajectory | undefined {
@@ -150,7 +172,7 @@ export namespace PlaygroundObjects {
 
       // An object worn at the start rides the wearer's bone until a hand
       // draws it, as `IAutoMovieMotionHumanProp.worn` says.
-      const made: Prop[] = staged.map(
+      const made: Prop[] = played.map(
         ({ object, fitting, rest }): Prop => {
           if (object.soft !== undefined) {
             const flat = (): Prop => human.prop(placement(object));
@@ -196,11 +218,11 @@ export namespace PlaygroundObjects {
           if (fitting !== undefined) return { ...initiallyPlaced, mate: fitting.mate };
           if (object.worn === undefined || !("bone" in object.worn)) return initiallyPlaced;
           const { subject, bone, contact, hip, offset } = object.worn;
-          if (!performers.some((person) => person.subject === subject && PlaygroundBodies.has(person.body))) {
+          if (!performers.some((person) => person.subject === subject && performerModel(person.body, subject) !== null)) {
             errors.push(PlaygroundConstraintRefusal.finding(
               object.subject, "worn.subject", subject,
-              `No performer named ${subject} with an installed body can wear ${object.subject}.`,
-              "Name a placed performer with an installed body as the wearer.",
+              `No performer named ${subject} with a known body can wear ${object.subject}.`,
+              "Name a placed performer as the wearer.",
             ));
             return initiallyPlaced;
           }
@@ -228,7 +250,7 @@ export namespace PlaygroundObjects {
       // be referenced directly, including by an independently carried blade.
       const moving: IAutoMovieMotionPerformance.IPerformer[] = [];
       const props: Prop[] = [];
-      for (const [index, { object }] of staged.entries()) {
+      for (const [index, { object }] of played.entries()) {
         const movement = trajectories.get(object.subject)?.movement;
         if (movement) {
           moving.push(playMovement.performer(object.subject, movement));
@@ -252,13 +274,28 @@ export namespace PlaygroundObjects {
         }
         props.push({ ...prop, mate: motions.AutoMovieMotionProp.sheathe(carrier, object.subject, socket).seat });
       }
-      const value: IPrepared = { props, moving, models, trajectories };
+      const value: IPrepared = { props, moving, models, trajectories, still };
       return errors.length === 0
         ? { success: true, value, warnings }
         : { success: false, value, errors, warnings };
     } finally {
       if (owned) session.close();
     }
+  }
+
+  /** The things with a faulty model, and all that is mounted on, sheathed in or towed by one. */
+  function standing(staged: readonly IStaged[]): ReadonlySet<string> {
+    const still: Set<string> = new Set(
+      staged.filter(({ sound }) => !sound).map(({ object }) => object.subject),
+    );
+    let known: number;
+    do {
+      known = still.size;
+      for (const { object } of staged)
+        for (const carrier of [object.mounted?.prop, object.sheath?.carrier, object.tow?.leader])
+          if (carrier !== undefined && still.has(carrier)) still.add(object.subject);
+    } while (still.size !== known);
+    return still;
   }
 
   /** Resolve placed seat and aperture references before binding an action. */
@@ -297,10 +334,11 @@ export namespace PlaygroundObjects {
         }
         const built = PlaygroundConstraintRefusal.located(SceneArchetype.prepare(object, undefined, compiler), subject);
         warnings.push(...(built.warnings ?? []));
-        if (!built.success) {
-          errors.push(...built.errors);
+        if (built.value === null) {
+          if (!built.success) errors.push(...built.errors);
           return undefined;
         }
+        // Whoever places the object tells what is wrong with its model.
         rest = built.value;
       }
       const named = (rest.affordances ?? []).filter(
@@ -370,40 +408,40 @@ export namespace PlaygroundObjects {
         const person: IPlaygroundComposition.IPerformer | undefined = performers.find(
           (candidate: IPlaygroundComposition.IPerformer): boolean => candidate.subject === subject,
         );
-        if (person === undefined || !PlaygroundBodies.has(person.body)) {
+        // @todo Fit a piece to any wearer once the engine measures the links of every rig.
+        const wearer = person === undefined ? null : performerModel.human(person.body, subject);
+        if (wearer === null) {
           errors.push(PlaygroundConstraintRefusal.finding(
             object.subject, "worn.subject", subject,
-            `No performer named ${subject} with an installed body can wear ${object.subject}.`,
-            "Name a placed performer with an installed body as the wearer.",
+            `${object.subject} is fitted to the measures of a person, and no person named ${subject} is placed.`,
+            "Name a placed person as the wearer.",
           ));
           continue;
         }
-        const measured = session.model.product(PlaygroundBodies.source(person.body, subject), { type: "measure" });
+        const measured = session.model.product(wearer, { type: "measure" });
         warnings.push(...(measured.warnings ?? []));
-        if (!measured.success) {
-          errors.push(...measured.errors);
-          continue;
-        }
+        if (!measured.success) errors.push(...measured.errors);
+        const body: IAutoMovieBodyMeasure | null = measured.value;
+        if (body === null) continue;
         const bone = fittedBone(object, object.worn);
         const layer: string = `${subject}:${bone.value}`;
-        const surface: IAutoMovieBodyMeasure = surfaces.get(layer) ?? measured.value;
+        const surface: IAutoMovieBodyMeasure = surfaces.get(layer) ?? body;
         const built = PlaygroundConstraintRefusal.located(
           SceneArchetype.prepare(object, surface, session), object.subject,
         );
         warnings.push(...(built.warnings ?? []));
-        if (!built.success) {
-          errors.push(...built.errors);
-          continue;
-        }
+        if (!built.success) errors.push(...built.errors);
+        const model: SceneArchetype.Model | null = built.value;
+        if (model === null) continue;
         if (!bone.success) {
           errors.push(...bone.errors);
           continue;
         }
-        const model: SceneArchetype.Model = built.value;
         const { height } = model.dimensions;
         surfaces.set(layer, wornSurface(surface, model.dimensions));
         fitted.set(object.subject, {
           model,
+          sound: built.success,
           mate: motions.AutoMovieMotionProp.wear({
             wearer: subject, bone: bone.value,
             ...(height === undefined ? {} : { height }),
@@ -423,7 +461,7 @@ export namespace PlaygroundObjects {
     return {
       id: object.subject, location: playMovement.location,
       subject: playMovement.reference(object.subject),
-      frame: playgroundEntityLaw.placement(object),
+      frame: playgroundEntityPlan.placement(object),
       ...(object.fixed === true ? { fixed: true } : {}),
       ...(object.mounted ? { mounted: object.mounted } : {}),
     };

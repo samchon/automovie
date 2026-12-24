@@ -547,32 +547,32 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
         ));
     assert.ok(apart > 0.1, "instances A and B must differ");
 
-    // Refused updates preserve prior revision and state atomically.
+    // A pose past a limit is drawn as asked, and that is told.
+    const bent: IAutoMoviePose = a.snapshot().pose;
     const revBefore = a.poseRevision;
-    const badRom = a.applyPose({
+    const past = a.applyPose({
       skeleton: prepared.skeleton.id,
       root: null,
       joints: [{ bone: "leftLowerLeg", flexion: 300, abduction: 0, twist: 0 }],
     });
-    assert.equal(badRom.success, false);
-    if (badRom.success) assert.fail("The out-of-range pose advanced the revision");
-    assert.equal(badRom.errors[0]?.path, "$input.pose");
-    assert.equal(badRom.value.revision, revBefore);
-    assert.equal(a.poseRevision, revBefore);
+    assert.ok(past.success);
+    assert.equal(past.value.revision, revBefore + 1);
+    assert.deepEqual(past.warnings?.map(({ path, severity, value }) => [path, severity, value]), [["$input.pose", "warning", 300]]);
+    assert.match(past.warnings![0]!.reason, /leftLowerLeg/u);
+    assert.notDeepEqual(Float64Array.from(a.positions()), posA);
+    assert.ok(a.applyPose(bent).success);
+    assert.deepEqual(Float64Array.from(a.positions()), posA);
 
-    const badPatch = a.patch({
-      expressionWeights: { jaw_open_corrective: 0.5 },
-    });
-    assert.equal(badPatch.success, false);
-    if (badPatch.success) assert.fail("The reserved expression advanced the revision");
-    assert.equal(badPatch.errors[0]?.path, "$input.expressionWeights");
-    assert.equal(badPatch.value.revision, revBefore);
-    assert.equal(a.poseRevision, revBefore);
-
-    // A weight names an ARKit channel or a morph target; a helper is declared.
-    const unknownWeight = a.patch({ expressionWeights: { blink: 1 } });
-    assert.equal(unknownWeight.success, false);
-    assert.equal(a.poseRevision, revBefore);
+    // A weight that the skin cannot follow changes nothing that is drawn.
+    for (const name of ["jaw_open_corrective", "blink"]) {
+      const update = a.patch({ expressionWeights: { [name]: 0.5 } });
+      assert.ok(update.success);
+      assert.deepEqual(update.warnings?.map(({ path }) => path), ["$input.expressionWeights"]);
+      assert.match(update.warnings![0]!.reason, new RegExp(name, "u"));
+      assert.deepEqual(Float64Array.from(a.positions()), posA);
+      assert.ok(a.restore({ ...a.snapshot(), expressionWeights: {} }).success);
+    }
+    // A helper is declared.
     const declared = new Set((prepared.skeleton.helpers ?? []).map((h) => h.bone));
     assert.ok(declared.has("tongueTip"));
     // This fixture has no eye pieces from which to derive lid helpers.
@@ -582,8 +582,10 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
         { bone: "leftUpperLid", flexion: 10, abduction: null, twist: null },
       ],
     });
-    assert.equal(undeclaredHelper.success, false);
-    assert.equal(a.poseRevision, revBefore);
+    assert.ok(undeclaredHelper.success);
+    assert.deepEqual(undeclaredHelper.warnings?.map(({ value }) => value), ["leftUpperLid"]);
+    assert.deepEqual(a.snapshot().pose.helpers, []);
+    assert.deepEqual(Float64Array.from(a.positions()), posA);
 
     // Zero warm anatomy generations or bind preparations across all updates.
     assert.equal(a.stats.anatomyGenerations, 0);
@@ -607,7 +609,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     b.dispose();
   });
 
-  test("copies helper scale and refuses a collapsed axis without changing the pose", (): void => {
+  test("copies helper scale and keeps the size of a helper that is asked for none", (): void => {
     const instance: IAutoMovieHumanSkinInstance = prepareSyntheticSkin().instantiate();
     const helper: IAutoMovieHelperPose = {
       bone: "tongueTip",
@@ -621,8 +623,10 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     scale.x = 0;
     const before: IAutoMovieHumanSkinInstanceSnapshot = instance.snapshot();
     assert.deepEqual(before.pose.helpers?.[0]?.scale, helper.scale);
-    assert.equal(instance.patch({ helpers: [{ ...helper, scale }] }).success, false);
-    assert.deepEqual(instance.snapshot(), before);
+    const collapsed = instance.patch({ helpers: [{ ...helper, scale }] });
+    assert.ok(collapsed.success);
+    assert.match(collapsed.warnings![0]!.reason, /tongueTip/u);
+    assert.equal(instance.snapshot().pose.helpers?.[0]?.scale, null);
     assert.ok(instance.patch({ helpers: [{ ...helper, scale: null }] }).success);
     assert.equal(instance.snapshot().pose.helpers?.[0]?.scale, null);
     assert.ok(instance.restore(before).success);

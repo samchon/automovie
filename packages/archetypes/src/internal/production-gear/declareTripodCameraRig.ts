@@ -8,6 +8,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { bevelledBlock } from "../device-parts/bevelledBlock";
 import { placeAt } from "../device-parts/placeAt";
 import { rodPart } from "../device-parts/rodPart";
@@ -21,7 +22,7 @@ const FORWARD = { x: 90 } as const;
 /**
  * An operator's camera on a fluid head over a tripod, lens toward `+Z`, the pan
  * handle reaching back and down toward the operator at `-Z`. The tilt drum
- * stands on a neck above the pan base, and the compiler refuses a tilt that
+ * stands on a neck above the pan base, and the compiler reports a tilt that
  * brings the plate or what it carries into that base. The legs fold in and
  * shorten for the way to the set.
  */
@@ -333,7 +334,7 @@ export function declareTripodCameraRig(
         rides: "tilt",
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "panHandle",
         kind: "handle",
@@ -374,7 +375,7 @@ export function declareTripodCameraRig(
         width: scaled(finder.width, cameraWidth),
         depth: scaled(finder.height, cameraHeight),
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

@@ -222,8 +222,9 @@ export function prepareHumanLidSurface(
   const outer: ReturnType<typeof prepareHumanLidExterior> | null = cheek === null
     ? null
     : prepareHumanLidExterior(side, positions, points, face, coincident, cheek);
+  const pierced: Set<number> = new Set();
   const chords: ReturnType<typeof prepareHumanLidChords> =
-    prepareHumanLidChords(points, inner, opening, side.radius);
+    prepareHumanLidChords(points, inner, opening, side.radius, pierced);
   const first: IHumanLidPoint = points.get(margins[0][0]!)!;
   const last: IHumanLidPoint = points.get(margins[0].at(-1)!)!;
   const turn: ReturnType<typeof prepareHumanLidTurn> = prepareHumanLidTurn(
@@ -370,6 +371,7 @@ export function prepareHumanLidSurface(
   }
   return {
     vertices: new Set([...points.keys(), ...face.keys()]),
+    pierced,
     project,
     extend,
   };

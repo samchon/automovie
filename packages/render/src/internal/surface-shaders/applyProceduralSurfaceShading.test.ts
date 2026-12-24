@@ -39,7 +39,13 @@ describe("applyProceduralSurfaceShading", (): void => {
     assert.deepEqual([u.uProceduralColor0?.value.toArray(), u.uProceduralColor1?.value.toArray()], [[0.1, 0.2, 0.3], [0.7, 0.6, 0.5]]);
     assert.deepEqual(u.uProceduralRoughness?.value.toArray(), [0.4, 0.9]);
     assert.equal(u.uProceduralUvTransform, undefined);
-    assert.equal(material.customProgramCacheKey(), `automovie-procedural\n${proceduralPatternGlsl(surface.pattern).source}`);
+  });
+
+  test("shares a program between patterns that differ only in their numbers", (): void => {
+    const key = (value: IAutoMovieProceduralSurface): string => compile(value)[0].customProgramCacheKey();
+    const own: string = key(surface);
+    assert.equal(key({ ...surface, pattern: { type: "coordinate", direction: { x: 1, y: 2, z: 3 } }, seed: 8, scale: 2, relief: 0 }), own);
+    assert.notEqual(key({ ...surface, pattern: { type: "sum", of: [surface.pattern, surface.pattern] } }), own);
   });
 
   test("samples the object-space position, then sets colour, roughness and bump from one pattern value", (): void => {
@@ -67,7 +73,8 @@ describe("applyProceduralSurfaceShading", (): void => {
     const turned: THREE.Vector3 = new THREE.Vector3(1, 0, 1).applyMatrix3(u.uProceduralUvTransform?.value);
     assert.ok(Math.abs(turned.x - 0.5) < 1e-12 && Math.abs(turned.y + 1) < 1e-12);
     assert.deepEqual([u.uProceduralTile?.value.toArray(), u.uProceduralPieceOffset?.value.toArray()], [[2, 3], [0, 0, 0]]);
-    assert.equal(material.customProgramCacheKey(), `automovie-procedural-piece\n${proceduralPatternGlsl(surface.pattern).source}`);
+    // Its program reads other attributes than that of the same pattern without a piece.
+    assert.notEqual(material.customProgramCacheKey(), compile(surface)[0].customProgramCacheKey());
     assert.ok(shader.vertexShader.includes("dot( position, normal ) ) + uProceduralPieceOffset;"));
     const [, module] = compile({ ...surface, piece: { ...piece, sheet: "module" } });
     assert.deepEqual(

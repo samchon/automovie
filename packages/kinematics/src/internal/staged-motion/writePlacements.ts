@@ -19,16 +19,19 @@ import { leadingLink } from "./leadingLink";
  * holder.
  *
  * A held root follows the link of the frame that leads its relation, which is the one of
- * both frames that does not lie on the body itself.
+ * both frames that does not lie on the body itself. Where the named holder is no link of
+ * another body that is there all that time, the root is placed in the world.
  *
  * @param entries The entries of the body, by their begin, each with a place and an
  *   attitude.
  * @param numbers Number of each statement among the written relations.
+ * @param exists The times in which each body exists.
  */
 export function writePlacements(
   staging: IAutoMovieResolvedStaging,
   entries: readonly IAutoMovieResolvedPieces[],
   numbers: Int32Array,
+  exists: readonly (readonly IAutoMovieMotionInterval[])[],
   list: CurveList,
   report: ReportFinding,
 ): readonly IAutoMovieStagedPlacement[] {
@@ -47,7 +50,9 @@ export function writePlacements(
       return list.add(holdValue(kind, Array.from({ length: curve.width }, (_, component) => curve.coefficients[4 * component]!), interval));
     };
     const root = { interval, place: write("place"), attitude: write("attitude") };
-    if (holder < 0) return { type: "free", ...root };
-    return { type: "held", ...root, relation: numbers[holder]!, ...leadingLink(staging, holder, body) };
+    if (!((numbers[holder] ?? -1) >= 0)) return { type: "free", ...root };
+    const leader: ReturnType<typeof leadingLink> = leadingLink(staging, holder, body);
+    const there: boolean = leader.body >= 0 && leader.body !== body && exists[leader.body]!.some((one) => one.start <= interval.start && one.end >= interval.end);
+    return there ? { type: "held", ...root, relation: numbers[holder]!, ...leader } : { type: "free", ...root };
   });
 }

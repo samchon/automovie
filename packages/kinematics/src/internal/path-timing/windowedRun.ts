@@ -6,19 +6,20 @@ import type { ITimingReach } from "./ITimingReach";
 import type { ITimingRun } from "./ITimingRun";
 import type { ITimingStretch } from "./ITimingStretch";
 import type { ITimingTrack } from "./ITimingTrack";
-import { SPEED_ROUNDING } from "./SPEED_ROUNDING";
+import { DURATION_CLOSENESS } from "./DURATION_CLOSENESS";
 import { averagePieces } from "./averagePieces";
 import { limitedSpans } from "./limitedSpans";
 import { refuseLongTime } from "./refuseLongTime";
 import { refusePath } from "./refusePath";
 import { sayLimit } from "./sayLimit";
+import { scaleSeconds } from "./scaleSeconds";
 import { worstReach } from "./worstReach";
 
 /**
  * Every duration of a course that is averaged over one window.
  *
- * A longer course is a mix of the fastest and the slowest one, and its mean is tested
- * against all limits when it is drawn.
+ * A longer course is a mix of the fastest and the slowest one. Its mean is tested against
+ * all limits when it is drawn, and one that exceeds a limit is drawn and told.
  *
  * @param core The course before it is averaged, between both half windows.
  */
@@ -33,22 +34,25 @@ export function windowedRun(
   const most: number | null = core.most === null ? null : core.most + window;
   return {
     least,
+    proven: 0,
+    free: least,
     most,
     tight: core.tight,
-    draw: (duration: number): IAutoMovieStagingResult<ITimingPieces> => {
-      const course: IAutoMovieStagingResult<ITimingPieces> = core.draw(Math.max(core.least, duration - window));
+    draw: (duration: number): IAutoMovieStagingResult<ITimingPieces, ITimingPieces | null> => {
+      const course: IAutoMovieStagingResult<ITimingPieces, ITimingPieces | null> = core.draw(Math.max(core.least, duration - window));
       if (!course.success) return course;
-      const pieces: Pick<ITimingPieces, "times" | "coefficients"> = averagePieces(course.value, stretch, window);
+      const mean: Pick<ITimingPieces, "times" | "coefficients"> = averagePieces(course.value, stretch, window);
+      const pieces: ITimingPieces = { ...mean, limited: limitedSpans(mean, tracks) };
       const reach: ITimingReach | null = worstReach(pieces, tracks);
-      if (reach !== null && reach.ratio > 1 + SPEED_ROUNDING)
-        return refusePath({
+      if (reach !== null && scaleSeconds(reach) > 1 + DURATION_CLOSENESS)
+        return { ...refusePath({
           kind: "undecided",
           value: duration,
           expected: `A duration near ${Number(least.toPrecision(6))} s, or one for which a course within all limits is found`,
           reason: `The course that was found for ${Number(duration.toPrecision(6))} s exceeds ${sayLimit(along, reach.track, reach.by)} by a factor of ${Number(reach.ratio.toPrecision(6))}.`,
           fix: "State a shorter time, or lower speeds at the ends.",
-        });
-      return { success: true, value: { ...pieces, limited: limitedSpans(pieces, tracks) } };
+        }), value: pieces };
+      return { success: true, value: pieces };
     },
     refuse: (duration: number): IAutoMovieStagingResult<never> => refuseLongTime(duration, most ?? Infinity),
   };

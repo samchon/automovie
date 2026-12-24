@@ -5,6 +5,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { authoredDraw } from "../device-parts/authoredDraw";
 import { bevelledBlock } from "../device-parts/bevelledBlock";
 import { placeAt } from "../device-parts/placeAt";
@@ -14,8 +15,6 @@ import { BOOM_MIC_BUILD } from "./BOOM_MIC_BUILD";
 import { BOOM_MIC_UNITS } from "./BOOM_MIC_UNITS";
 
 type Dimension = AutoMovieArchetypeDeskBoomMic.Dimension;
-
-const STEEL = "#2b2b2e";
 
 /** The elastic cords from the shock ring to the microphone, by direction. */
 const CORDS = [
@@ -42,7 +41,7 @@ export function createDeskBoomMicArchetype(
   AutoMovieArchetypeDeskBoomMic.Affordance,
   Dimension
 > {
-  const { post, springs, ring, popArm } = {
+  const { post, springs, ring, popArm, ...paint } = {
     ...BOOM_MIC_BUILD,
     ...params.build,
   };
@@ -108,7 +107,7 @@ export function createDeskBoomMicArchetype(
         from: beside(from),
         to: beside(to),
       },
-      color: "#b9bcc2",
+      color: paint.springColor,
       drawn: true as const,
     };
   };
@@ -147,13 +146,13 @@ export function createDeskBoomMicArchetype(
         "topJaw",
         { x: clampWidth, y: jawThickness, z: clampDepth },
         bevel,
-        STEEL,
+        paint.bodyColor,
       ),
       bevelledBlock(
         "bottomJaw",
         { x: clampWidth, y: jawThickness, z: clampDepth },
         bevel,
-        STEEL,
+        paint.bodyColor,
       ),
       bevelledBlock(
         "spine",
@@ -163,11 +162,11 @@ export function createDeskBoomMicArchetype(
           z: jawThickness,
         },
         bevel,
-        STEEL,
+        paint.bodyColor,
       ),
-      roundPart("post", scaled(post / 2, armDiameter), postHeight, "#3a3d42"),
-      rodPart("lowerArm", armRadius, shoulder, elbow, STEEL, true),
-      rodPart("upperArm", armRadius, elbow, head, STEEL, true),
+      roundPart("post", scaled(post / 2, armDiameter), postHeight, paint.postColor),
+      rodPart("lowerArm", armRadius, shoulder, elbow, paint.bodyColor, true),
+      rodPart("upperArm", armRadius, elbow, head, paint.bodyColor, true),
       ...SIDES.flatMap(({ side, x }) => [
         spring(`lowerSpring${side}`, "lowerArm", x, springs.lower),
         spring(`upperSpring${side}`, "upperArm", x, springs.upper),
@@ -178,9 +177,8 @@ export function createDeskBoomMicArchetype(
           type: "torus",
           radius: scaled(ring.radius, micDiameter),
           tube: scaled(ring.tube, micDiameter),
-          segments: 24,
         },
-        color: "#55595f",
+        color: paint.ringColor,
       },
       ...CORDS.map(({ id, x, y }) =>
         rodPart<Dimension>(
@@ -196,23 +194,28 @@ export function createDeskBoomMicArchetype(
             y: sum(micY, scaled(ring.radius * y, micDiameter)),
             z: head.z,
           },
-          "#c4432f",
+          paint.cordColor,
           false,
         ),
       ),
-      roundPart("microphone", scaled(0.5, micDiameter), micLength, "#1c1c1f"),
+      roundPart(
+        "microphone",
+        scaled(0.5, micDiameter),
+        micLength,
+        paint.microphoneColor,
+      ),
       roundPart(
         "popFilter",
         scaled(0.5, popDiameter),
         quantity<Dimension>("popThickness"),
-        "#15161a",
+        paint.popFilterColor,
       ),
       rodPart(
         "popArm",
         scaled(popArm / 2, armDiameter),
         { y: head.y, z: head.z },
         { y: sum(micY, scaled(0.48, popDiameter)), z: popZ },
-        "#55595f",
+        paint.popArmColor,
         false,
       ),
     ],
@@ -283,7 +286,7 @@ export function createDeskBoomMicArchetype(
         rides: "headTilt",
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "deskClamp",
         kind: "surface",
@@ -330,7 +333,7 @@ export function createDeskBoomMicArchetype(
         width: popDiameter,
         depth: popDiameter,
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

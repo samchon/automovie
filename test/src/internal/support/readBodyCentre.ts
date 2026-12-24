@@ -40,7 +40,9 @@ export function readBodyCentre(
   return { position, velocity };
 }
 
+/** The result of {@link readBodyCentre}. */
 export namespace readBodyCentre {
+  /** Where the centre of mass is and how it moves. */
   export interface IMotion {
     /** World metres. */
     readonly position: IAutoMovieVector3;

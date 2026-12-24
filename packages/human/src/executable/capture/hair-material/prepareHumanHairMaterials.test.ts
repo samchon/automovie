@@ -31,7 +31,8 @@ test("a colour lends one opaque surface to strands and one to shafts", (): void 
     assert.equal(strands.side, THREE.FrontSide);
     assert.equal(shaft.vertexColors, false);
     assert.equal(shaft.side, THREE.DoubleSide);
-    assert.equal(strands.roughness, shaft.roughness);
+    // The lobe of combed hair is sharper than that of a modelled shaft.
+    assert.ok(strands.roughness < shaft.roughness);
     assert.equal(owner.strands(color), strands);
     assert.equal(owner.shaft(color), shaft);
     observed.add(shaft.color.getHex(THREE.SRGBColorSpace));
@@ -72,7 +73,9 @@ test("cards read their pictures over the strands' colour and release both", (): 
   });
   assert.ok(material.color.equals(owner.strands("brown").color));
   assert.equal(material.alphaTest, 0.4);
-  assert.equal(material.side, THREE.DoubleSide);
+  assert.equal(material.vertexColors, true);
+  // Cards bring a back of their own as strands do.
+  assert.equal(material.side, THREE.FrontSide);
   assert.equal(material.map!.colorSpace, THREE.SRGBColorSpace);
   assert.equal(material.anisotropyMap!.colorSpace, THREE.NoColorSpace);
   assert.ok(material.specularIntensityMap !== null);

@@ -5,6 +5,7 @@ import { describe, test } from "vitest";
 import type { IAutoMovieRenderStrandsObject } from "../../scene/mesh/IAutoMovieRenderStrandsObject";
 import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
 import { readMaterialShaderPatches } from "../material-textures/readMaterialShaderPatches";
+import { readDrawFaults } from "../draw-faults/readDrawFaults";
 import { STRAND_OFFSET } from "./STRAND_OFFSET";
 import { bindStrands } from "./bindStrands";
 import { drawWithStrands } from "./drawWithStrands";
@@ -146,10 +147,11 @@ describe("drawWithStrands", (): void => {
     assert.deepEqual(drawn(set), [set.material]);
   });
 
-  test("refuses strands without offsets and leaves a custom program as it is", (): void => {
+  test("draws strands without offsets whole and names them, and leaves a custom program as it is", (): void => {
     const set: IStage = stage();
     set.mesh.geometry.deleteAttribute(STRAND_OFFSET);
-    assert.throws((): void => drawWithStrands(set.scene, (): void => {}), /"lock"/u);
+    assert.deepEqual(drawn(set), [set.material]);
+    assert.deepEqual(readDrawFaults(set.mesh).map(({ code }) => code), ["strand-offsets"]);
     const custom: THREE.ShaderMaterial = new THREE.ShaderMaterial();
     set.mesh.material = custom;
     assert.deepEqual(drawn(set), [custom]);

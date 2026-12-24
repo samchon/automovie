@@ -1,6 +1,6 @@
 import type { IAutoMovieConstraintError } from "@automovie/interface";
 
-/** Keep the compared source and authored value on a refused take operation. */
+/** A finding of a take operation, with the compared source and authored value. */
 export function motionTakeConstraint(
   path: string,
   value: unknown,

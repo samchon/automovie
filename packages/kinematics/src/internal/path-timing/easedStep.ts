@@ -4,7 +4,7 @@ import type { IEasedStep } from "./IEasedStep";
 import { easedThirds } from "./easedThirds";
 
 /** Width to which the first bend is located, a share of the time. */
-const BEND_TOLERANCE = 1e-9;
+const BEND_TOLERANCE = 1e-4;
 
 /**
  * The step with the least squared change of acceleration for a peak.

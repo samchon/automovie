@@ -3,9 +3,6 @@ export interface IHumanHairEar {
   /** Points spread over the ear's skin: forward, up and right of each in turn. */
   readonly points: Float64Array;
 
-  /** Middle height of the ear. */
-  readonly height: number;
-
   /** Height of its upper end. */
   readonly top: number;
 

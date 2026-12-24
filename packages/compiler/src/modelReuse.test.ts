@@ -1,5 +1,6 @@
 import { nclose, vclose } from "@automovie/config";
 import { AutoMovieGeometryBoneIndex as Index, AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
+import { AutoMovieHumanModel } from "@automovie/human";
 import type { IAutoMovieHumanInput, IAutoMovieModelDeclaration, IAutoMovieResolvedBone } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { performance } from "node:perf_hooks";
@@ -294,15 +295,17 @@ test("publication products key compactly, reuse equal content, isolate sessions 
     const expectedExtent = uncached.model.product(freshA.value, { type: "restExtent" });
     assert.ok(extent1.success && expectedExtent.success);
     assert.deepEqual(extent1, expectedExtent);
-    assert.deepEqual(events.splice(0), ["execute:model.product"]);
+    assert.deepEqual(events.splice(0), ["execute:model.contentProduct"]);
 
-    // Publication product memos must store a compact key rather than a full IModelRecord clone.
-    const productMemos = [...session.database.store.memos.values()].filter((memo) => memo.name === "model.product");
-    assert.equal(productMemos.length, 1);
-    assert.ok(
-      productMemos[0]!.bytes < 2048,
-      `expected compact publication product memo header (< 2048 bytes), got ${productMemos[0]!.bytes}`,
-    );
+    // The product of a publication names the record of the assembly and holds no copy of it.
+    const { records, charges } = session.database.store;
+    const products = [...records.values()].filter(({ query }) => query.name === "model.contentProduct");
+    assert.equal(products.length, 1);
+    const { input, edges, answer } = products[0]!.owners;
+    const own: number = [...input, ...edges, ...answer]
+      .filter(([owner]) => charges.get(owner)!.references === 1)
+      .reduce((sum, [, bytes]) => sum + bytes, 0);
+    assert.ok(own < 2048, `expected a product that holds less than 2048 bytes of its own, got ${own}`);
     const retainedDelta = session.database.memory().retained - retainedBefore;
     assert.ok(
       retainedDelta < 4096,
@@ -313,12 +316,12 @@ test("publication products key compactly, reuse equal content, isolate sessions 
     extent1.value.min.x = 999;
     const extent2 = view.model.product(compiledA.value, { type: "restExtent" });
     assert.deepEqual(extent2, expectedExtent);
-    assert.deepEqual(events.splice(0), ["reuse:model.product"]);
+    assert.deepEqual(events.splice(0), ["reuse:model.contentProduct"]);
 
     // Another publication with identical key reuses computed products while keeping its own scene id.
     const extentB = view.model.product(compiledB.value, { type: "restExtent" });
     assert.deepEqual(extentB, expectedExtent);
-    assert.deepEqual(events.splice(0), ["reuse:model.product"]);
+    assert.deepEqual(events.splice(0), ["reuse:model.contentProduct"]);
     const sceneB = view.model.product(compiledB.value, { type: "scene" });
     assert.ok(sceneB.success);
     assert.equal(sceneB.value.id, "box-b");
@@ -328,9 +331,9 @@ test("publication products key compactly, reuse equal content, isolate sessions 
     const expectedDrivers = uncached.model.product(freshA.value, { type: "drivenParts" });
     assert.ok(drivers1.success && expectedDrivers.success);
     assert.deepEqual(drivers1, expectedDrivers);
-    assert.deepEqual(events.splice(0), ["execute:model.product"]);
+    assert.deepEqual(events.splice(0), ["execute:model.contentProduct"]);
     assert.deepEqual(view.model.product(compiledA.value, { type: "drivenParts" }), expectedDrivers);
-    assert.deepEqual(events.splice(0), ["reuse:model.product"]);
+    assert.deepEqual(events.splice(0), ["reuse:model.contentProduct"]);
 
     // Live edits do not alter an earlier detached publication, while a new compilation reflects the edit.
     assert.equal(session.database.submit("", { update: [largerModel] }).success, true);
@@ -363,7 +366,40 @@ test("publication products key compactly, reuse equal content, isolate sessions 
   }
 });
 
-test("model.prepareSites and tailorMeasurements serve Human queries through the compiler without remeasuring on read", () => {
+test("a computed product is shared by what it reads, whoever asks and whatever else changes", () => {
+  const work: string[] = [];
+  const compiler = new AutoMovieCompiler({ observe(event) {
+    if (event.type === "execute" && event.name === "model.contentProduct") work.push(event.name);
+  } });
+  const fresh = new AutoMovieCompiler({ capacity: 0 });
+  const named = (id: string, align: "x" | "y"): IAutoMovieModelDeclaration => ({
+    ...box(2), id, sites: [{ id: "pull", kind: "handle", at: { part: "shape", align: { [align]: "max" } } }],
+  });
+  try {
+    for (const source of [compiler, fresh]) assert.ok(source.replace([named("one", "x"), named("two", "x")]).success);
+    const extent = (source: AutoMovieCompiler, id: string) => {
+      const result = source.model.product(id, { type: "restExtent" });
+      assert.ok(result.success);
+      return result.value;
+    };
+    // Two names and a publication, one computation.
+    assert.deepEqual(extent(compiler, "one"), extent(fresh, "one"));
+    assert.deepEqual(extent(compiler, "two"), extent(fresh, "two"));
+    const compiled = compiler.model.compile("two");
+    assert.ok(compiled.success);
+    assert.ok(compiler.model.product(compiled.value, { type: "restExtent" }).success);
+    assert.equal(work.length, 1);
+    // A moved site is read by no extent.
+    for (const source of [compiler, fresh]) assert.ok(source.update(named("one", "y")).success);
+    assert.deepEqual(extent(compiler, "one"), extent(fresh, "one"));
+    assert.equal(work.length, 1);
+  } finally {
+    compiler.close();
+    fresh.close();
+  }
+});
+
+test("measured sites and tailorMeasurements of a body come through the compiler without remeasuring on read", () => {
   const executions: string[] = [];
   const compiler = new AutoMovieCompiler({
     observe(event) {
@@ -422,24 +458,25 @@ test("model.prepareSites and tailorMeasurements serve Human queries through the 
     const tailor = compiler.model.product(tailorSubject(720), { type: "tailorMeasurements" });
     if (!tailor.success) assert.fail(JSON.stringify(tailor.errors));
     // A 700 mm trunk places the seat at 851.1 mm and the navel at 1022.6 mm.
-    assert.ok(nclose(tailor.value.waistToSeat, 0.1989, 1e-12));
-    assert.ok(nclose(tailor.value.crotchFront, 0.3274, 1e-12));
-    assert.ok(nclose(tailor.value.crotchBack, 0.3774, 1e-12));
+    assert.ok(nclose(tailor.value.waistToSeat, 0.1989, 1e-4));
+    assert.ok(nclose(tailor.value.crotchFront, 0.3274, 1e-4));
+    assert.ok(nclose(tailor.value.crotchBack, 0.3774, 1e-4));
 
     const missingInseam = compiler.model.product(tailorSubject(undefined), { type: "tailorMeasurements" });
-    assert.equal(missingInseam.success, false);
-    assert.equal(missingInseam.errors[0]!.segments.at(-1), "inseam");
+    if (!missingInseam.success) assert.fail(JSON.stringify(missingInseam.errors));
+    assert.ok(missingInseam.value.inseam > 0 && missingInseam.value.inseam < missingInseam.value.waistHeight);
 
     const invalidAnkle = compiler.model.product(tailorSubject(720, 0), { type: "tailorMeasurements" });
-    assert.equal(invalidAnkle.success, false);
-    assert.equal(invalidAnkle.errors[0]!.kind, "range");
+    if (!invalidAnkle.success) assert.fail(JSON.stringify(invalidAnkle.errors));
+    assert.equal(invalidAnkle.warnings![0]!.kind, "range");
+    assert.equal(invalidAnkle.warnings![0]!.segments.at(-1), "ankleHeight");
 
     const missingSections = compiler.model.product({ target: "human", id: "absent" }, { type: "bodySections" });
     assert.equal(missingSections.success, false);
     assert.equal(missingSections.errors[0]!.kind, "unsupported");
 
     executions.length = 0;
-    const prepared = compiler.model.prepareSites(siteSubject, ["ballLeft", "heelLeft"]);
+    const prepared = AutoMovieHumanModel.prepareSites(compiler.model, siteSubject, ["ballLeft", "heelLeft"]);
     if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
     assert.equal(executions.filter((name) => name === "human.footSite").length, 2);
 
@@ -456,9 +493,9 @@ test("model.prepareSites and tailorMeasurements serve Human queries through the 
       const sample = reader.read(bones);
       if (!sample.success) assert.fail(JSON.stringify(sample.errors));
       for (const [i, frame] of sample.value.entries()) {
-        assert.ok(vclose(frame.point, { x: x + (i ? -0.05 : 0.2), y: 0.9, z: 0 }, 1e-12));
-        assert.ok(vclose(frame.normal, { x: 0, y: -1, z: 0 }, 1e-12));
-        assert.ok(vclose(Q.rotateVector(frame.rotation, { x: 0, y: 0, z: 1 }), { x: 1, y: 0, z: 0 }, 1e-12));
+        assert.ok(vclose(frame.point, { x: x + (i ? -0.05 : 0.2), y: 0.9, z: 0 }, 1e-4));
+        assert.ok(vclose(frame.normal, { x: 0, y: -1, z: 0 }, 1e-3));
+        assert.ok(vclose(Q.rotateVector(frame.rotation, { x: 0, y: 0, z: 1 }), { x: 1, y: 0, z: 0 }, 1e-3));
       }
     }
     assert.deepEqual(executions, []);

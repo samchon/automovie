@@ -9,7 +9,7 @@ describe("validateAccessorRange", (): void => {
     // Offset 1, one intervening stride of 8 and a final 6-byte vector.
     assert.doesNotThrow((): ReturnType<typeof validateAccessorRange> => validateAccessorRange(accessor, 0, [{ byteLength: 15, byteStride: 8 }]));
     assert.throws((): ReturnType<typeof validateAccessorRange> => validateAccessorRange(accessor, 3, [{ byteLength: 14, byteStride: 8 }]), {
-      message: "accessors[3] requires 15 bytes inside a bufferView of 14 bytes.",
+      message: "accessors[3]: It needs 15 bytes of a view with 14 bytes.",
     });
   });
 
@@ -17,7 +17,7 @@ describe("validateAccessorRange", (): void => {
     // Offset 1 and two 6-byte vectors.
     assert.doesNotThrow((): ReturnType<typeof validateAccessorRange> => validateAccessorRange(accessor, 0, [{ byteLength: 13 }]));
     assert.throws((): ReturnType<typeof validateAccessorRange> => validateAccessorRange(accessor, 0, [{ byteLength: 12 }]), {
-      message: "accessors[0] requires 13 bytes inside a bufferView of 12 bytes.",
+      message: "accessors[0]: It needs 13 bytes of a view with 12 bytes.",
     });
   });
 
@@ -40,14 +40,14 @@ describe("validateAccessorRange", (): void => {
       validateAccessorRange(element, 0, [{ byteLength }]);
       assert.throws(
         (): void => validateAccessorRange(element, 0, [{ byteLength: byteLength - 1 }]),
-        /requires .* inside a bufferView/u,
+        /It needs .* of a view with/u,
       );
     }
   });
 
   test("refuses a stride shorter than one padded element", (): void => {
     assert.throws((): ReturnType<typeof validateAccessorRange> => validateAccessorRange(accessor, 0, [{ byteLength: 15, byteStride: 5 }]), {
-      message: "accessors[0] element size 6 exceeds bufferView byteStride 5.",
+      message: "accessors[0]: An element takes 6 bytes, more than the byteStride 5 of its view.",
     });
   });
 

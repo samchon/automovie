@@ -32,6 +32,9 @@ export interface ITrack {
 export namespace ITrack {
   /** One target. */
   export interface ITarget {
+    /** Its number in the request. */
+    readonly number: number;
+
     readonly second: number;
     readonly value: Float64Array;
 
@@ -43,10 +46,19 @@ export namespace ITrack {
 
     readonly step: IUnitStep;
 
-    /** The value when half of the way is done, or `null`. */
-    readonly half: Float64Array | null;
+    /** What it passes on the way to it, in rising order of the seconds. */
+    readonly through: readonly ITrack.IThrough[];
+
+    /** Whether the way to it turns so far that its four numbers need a bow. */
+    readonly bows: boolean;
 
     /** Movements of stated size. */
     readonly beside: readonly ICurveTerm[];
+  }
+
+  /** One value between two targets. */
+  export interface IThrough {
+    readonly second: number;
+    readonly value: Float64Array;
   }
 }

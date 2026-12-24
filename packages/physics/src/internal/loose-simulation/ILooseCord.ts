@@ -1,30 +1,18 @@
-import type { IAutoMovieRigLooseCord, IAutoMovieRigMaterial } from "@automovie/interface";
+import type { IAutoMovieRigLooseCord } from "@automovie/interface";
 
-import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
+import type { ILooseMatter } from "./ILooseMatter";
 
-/** One cord and where it stands among all points of the request. */
-export interface ILooseCord {
-  /** Place of its body in the list of bodies. */
-  readonly index: number;
-
-  /** The part as the contract names it. */
-  readonly part: AutoMoviePhysicsLooseSimulation.IPart;
-
+/** One cord, whose pieces stand among those of all cords. */
+export interface ILooseCord extends ILooseMatter {
   /** What the rig declares. */
   readonly cord: IAutoMovieRigLooseCord;
-
-  /** Its material, or `null` when the rig has none with that id. */
-  readonly material: IAutoMovieRigMaterial | null;
-
-  /** Number of its first point among all points. */
-  readonly first: number;
-
-  /** How many points it has. */
-  readonly count: number;
 
   /** Number of its first piece among all pieces. */
   readonly start: number;
 
   /** How many pieces it has. */
   readonly pieces: number;
+
+  /** Its points among all points, those that still hang together in one list each. */
+  readonly strands: readonly (readonly number[])[];
 }

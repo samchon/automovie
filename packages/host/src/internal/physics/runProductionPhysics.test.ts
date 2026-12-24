@@ -152,7 +152,7 @@ describe("runProductionPhysics", () => {
       assert(!result.success);
       assert.equal(result.errors[0]!.domain, "physical-playback");
       assert.equal(result.errors[0]!.kind, "budget");
-      assert(result.value !== null);
+      assert(result.value !== null && typeof result.value !== "string" && "frames" in result.value);
       assert.equal(result.value.end, 0.1);
       assert.equal(result.value.frames.length, 4);
       await assert.rejects(fs.access(path.join(root, "ball.amphys")), {

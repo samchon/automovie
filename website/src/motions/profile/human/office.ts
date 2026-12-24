@@ -11,7 +11,7 @@ export function office(cases: HumanCases): void {
   const lid = {
     laptop: "laptop", hand: "right", steady: "palmRestSteady", gripClosed: 0.14, turn: 1.2,
   } as const;
-  /** The laptop lies with its keys toward the performer, its lid turned `hinge` degrees from open. */
+  /** The laptop lies with its keys toward the performer, its lid standing `hinge` degrees open. */
   function bench(hinge: number): IAutoMovieMotionPerformance.IProp[] {
     return [
       { ...stock("bench", "createTable", pose(0, 0, 0.72), PROFILE_SPECIMENS.workbench), fixed: true },
@@ -29,9 +29,9 @@ export function office(cases: HumanCases): void {
     ];
   }
 
-  // A turn of the whole opening from open is a shut lid.
-  const shut = (): IAutoMovieMotionPerformance.IProp[] => bench(Office.LIDS.open.angle);
+  // The hinge counts from the lid that lies on the deck.
+  const shut = (): IAutoMovieMotionPerformance.IProp[] => bench(0);
   stage(cases, act("openLaptop", lid), shut);
-  stage(cases, act("closeLaptop", lid), () => bench(0));
+  stage(cases, act("closeLaptop", lid), () => bench(Office.LIDS.open.angle));
   stage(cases, act("openCloseLaptop", { ...lid, move: { type: "open", angle: 90 } }), shut);
 }

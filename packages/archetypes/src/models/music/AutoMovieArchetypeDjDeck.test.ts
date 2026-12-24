@@ -24,11 +24,11 @@ describe("AutoMovieArchetypeDjDeck", (): void => {
     assert.ok(compiles());
   });
 
-  test("refuses platters wider than the console", (): void => {
+  test("reports platters wider than the console", (): void => {
     assert.ok(!compiles({ platterDiameter: 0.6 }));
   });
 
-  test("refuses faders that run into the knobs", (): void => {
+  test("reports faders that run into the knobs", (): void => {
     assert.ok(!compiles({ faderTravel: 0.15 }));
   });
 });

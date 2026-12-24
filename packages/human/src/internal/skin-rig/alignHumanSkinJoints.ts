@@ -66,7 +66,7 @@ export function alignHumanSkinJoints(
     if (place === undefined || place.parent === null || FACE.has(bone)) return entry;
 
     const axes: IAutoMovieJointAxes =
-      AutoMovieGeometryHumanoidJointAxes[bone] ?? AutoMovieGeometryDefaultJointAxes;
+      place.axes ?? AutoMovieGeometryHumanoidJointAxes[bone] ?? AutoMovieGeometryDefaultJointAxes;
     const frame: IAutoMovieRestFrame = AutoMovieHumanoidRestFrame[bone] ?? {};
     const [first, middle, last]: IOrder = orderOf(axes);
     const [u, v, w]: IAutoMovieVector3[] = [first, middle, last].map((name) =>

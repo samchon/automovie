@@ -8,6 +8,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { declareKitchenDraw } from "./declareKitchenDraw";
 
 type Dimension = AutoMovieArchetypeKitchenUtensil.Dimension;
@@ -106,7 +107,6 @@ export function createWhisk(
               radii: { x: half, y: half },
               from: 0,
               to: 90,
-              segments: 10,
             },
           ],
         },
@@ -126,7 +126,7 @@ export function createWhisk(
     ],
     // A path keeps the model's frame unless a connection gives it its copy's.
     connections: [{ parent: { part: null }, child: { part: "wire" } }],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -151,7 +151,7 @@ export function createWhisk(
           offset: { y: sum(headLength, wire) },
         },
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

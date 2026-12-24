@@ -23,6 +23,7 @@ import type { IScene } from "../structures/IScene";
 import { ROLLING_RESISTANCE } from "./ROLLING_RESISTANCE";
 import { SceneBuild } from "./SceneBuild";
 import { SceneFight } from "./SceneFight";
+import { ScenePistol } from "./ScenePistol";
 import { SCENE_BREAKAWAY } from "./SCENE_BREAKAWAY";
 import { SCENE_GESTURES } from "./SCENE_GESTURES";
 import { SCENE_CANNON_CREW } from "./SCENE_CANNON_CREW";
@@ -38,7 +39,7 @@ import { SCENE_SIEGE } from "./SCENE_SIEGE";
 import { SCENE_THROWING_WEAPONS } from "./SCENE_THROWING_WEAPONS";
 import { SCENE_TUG_OF_WAR } from "./SCENE_TUG_OF_WAR";
 import { TAKE_OFF } from "./TAKE_OFF";
-import { prepareParkedCar } from "./prepareParkedCar";
+import { preparePlacedObject } from "./preparePlacedObject";
 import { sceneFrame } from "./sceneFrame";
 
 const {
@@ -65,39 +66,8 @@ const DOG_WALK: number = slowestPace(GALLERY_GAITS.dog);
 /** The film second the shot rings out in the square. */
 const SHOT: number = 4;
 
-const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;
-
 const SIT_TIMING = { descent: 0.55, forward: 0.35, settle: 0.4 } as const;
 const CART_STEPS = { lead: "right", length: 0.55, period: 0.55, swing: 0.4, lift: 0.06 } as const;
-
-function gunGoal(entity: string): IAutoMovieMotionFrameTarget {
-  return {
-    type: "aimed",
-    at: { type: "site", site: "shoulderRight" },
-    toward: { type: "site", entity, site: "sternum" },
-    roll: { type: "root" },
-  };
-}
-
-function gunRecoil(entity: string): IAutoMovieMotionFrameTarget {
-  return {
-    type: "offset",
-    of: gunGoal(entity),
-    transform: { position: { x: 0, y: 0.03, z: -0.04 }, rotation: IDENTITY },
-  };
-}
-
-const FLINCH_LEFT = {
-  effector: { type: "hand" as const, side: "left" as const, surface: "palm" as const },
-  target: { type: "site" as const, site: "cheekLeft" },
-  align: "frame" as const,
-};
-
-const FLINCH_RIGHT = {
-  effector: { type: "hand" as const, side: "right" as const, surface: "palm" as const },
-  target: { type: "site" as const, site: "cheekRight" },
-  align: "frame" as const,
-};
 
 const WAIST_LIFT_KEY: IAutoMovieMotionHumanBearing.ICoupleKey = {
   rests: "abdomen",
@@ -308,16 +278,16 @@ const CASE_STANCE: number = 0.7;
 const REAR_DOOR_SWING: number = 45;
 
 function vanDoorStances(
-  van: prepareParkedCar.IContacts,
+  van: preparePlacedObject.IContacts,
   vanHandle: Readonly<IFootPair>,
 ): Record<keyof IFootPair, ITurnPlacement> {
   const open = van.at({
-    cargoLeftDoor: [REAR_DOOR_SWING],
-    cargoRightDoor: [REAR_DOOR_SWING],
+    cargoLeftDoor: REAR_DOOR_SWING,
+    cargoRightDoor: REAR_DOOR_SWING,
   });
   return {
-    left: vanDoorStance("left", vanHandle.left, open("cargoLeftDoorHandle")),
-    right: vanDoorStance("right", vanHandle.right, open("cargoRightDoorHandle")),
+    left: vanDoorStance("left", vanHandle.left, open("cargoLeftDoorHandle").position),
+    right: vanDoorStance("right", vanHandle.right, open("cargoRightDoorHandle").position),
   };
 }
 
@@ -479,8 +449,8 @@ export const SCENES_PLANNED: readonly IScene[] = [
         }),
         trajectory: CARRIAGE_ROUTE,
       },
-      { ...SceneBuild.harnessedHorse("near-horse", 0.6, -12.6, 0), gait: GALLERY_GAITS.equine, trajectory: CARRIAGE_ROUTE },
-      { ...SceneBuild.harnessedHorse("off-horse", -0.6, -12.6, 0), gait: GALLERY_GAITS.equine, trajectory: CARRIAGE_ROUTE },
+      { ...SceneBuild.stock("near-horse", "harnessedHorse", 0.6, -12.6), gait: GALLERY_GAITS.equine, trajectory: CARRIAGE_ROUTE },
+      { ...SceneBuild.stock("off-horse", "harnessedHorse", -0.6, -12.6), gait: GALLERY_GAITS.equine, trajectory: CARRIAGE_ROUTE },
     ],
   ),
   scene(
@@ -535,7 +505,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
   ),
   SCENE_MOUNTED_ARCHERY,
   SCENE_CANNON_CREW,
-  scene(
+  staged(
     {
       id: "saloon-gunfight",
       title: "Saloon gunfight",
@@ -547,22 +517,23 @@ export const SCENES_PLANNED: readonly IScene[] = [
       view: "side",
     },
     "saloon-gunfight",
-    [
+    { cly: "m1", dex: "m2" },
+    ({ cly, dex }, compiler) => ({ performers: [
       // The revolver fires double-action: cocking its hammer first waits on
       // #4953, and a stray shot breaking a bottle on #4956.
-      person("cly", "m1", 0, 0, 0, [
+      person("cly", cly.body, 0, 0, 0, [
         act("draw", { prop: "revolver", hand: "right", lift: 0.15, reach: 0.4, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
         act("present", {
           gun: "revolver",
           hand: "right",
-          goal: gunGoal("dex"),
+          goal: ScenePistol.sight("aim", site("dex", "sternum")),
           raise: 0.4,
           hold: 0.35,
         }),
         act("present", {
           gun: "revolver",
           hand: "right",
-          goal: gunGoal("dex"),
+          goal: ScenePistol.sight("aim", site("dex", "sternum")),
           raise: 0.3,
           hold: 0.35,
         }),
@@ -571,8 +542,8 @@ export const SCENES_PLANNED: readonly IScene[] = [
           {
             gun: "revolver",
             hand: "right",
-            goal: gunGoal("dex"),
-            recoil: gunRecoil("dex"),
+            goal: ScenePistol.sight("aim", site("dex", "sternum")),
+            recoil: ScenePistol.sight("recoil", site("dex", "sternum")),
             press: 0.12,
             rise: 0.08,
             recover: 0.3,
@@ -581,7 +552,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
         ),
       ]),
       // He goes down at the shot's break, his back falling away from it.
-      person("dex", "m2", 0, 5, 180, [
+      person("dex", dex.body, 0, 5, 180, [
         act("stand", { hold: 1 }),
         act(
           "knockdown",
@@ -590,15 +561,14 @@ export const SCENES_PLANNED: readonly IScene[] = [
         ),
       ]),
     ],
-    [
-      object("table", "createTable", "counter", 0, 0.53, 180, 0, { length: 1.8, mass: 65 }),
-      object("revolver", "createHandgun", "revolver", -0.18, 0.3, 0, SceneBuild.COUNTER_TOP, {
-        triggerTravel: 0.0125,
-        gripDepth: 0.05,
-      }),
+    objects: [
+      ...SceneBuild.counter("table", { x: 0, z: 0, yaw: 0, measure: cly.measure }, [{
+        subject: "revolver", producer: "createHandgun", kind: "revolver",
+        params: { triggerTravel: 0.0125, gripDepth: 0.05 },
+      }], compiler),
       // The bar runs along his left, clear of the floor he falls back onto.
       object("bar", "createTable", "counter", -1.1, 5, 90, 0, { length: 1.8, mass: 65 }),
-    ],
+    ] }),
   ),
   SCENE_SIEGE,
   SCENE_CHARIOT_DRIVE,
@@ -659,15 +629,9 @@ export const SCENES_PLANNED: readonly IScene[] = [
         act(
           "flinch",
           {
+            ...SCENE_GESTURES.flinch,
             target: at("ser", "palmRight"),
             intensity: 0.6,
-            rise: 0.2,
-            recover: 0.4,
-            lean: 12,
-            duck: 15,
-            shift: 0.06,
-            left: FLINCH_LEFT,
-            right: FLINCH_RIGHT,
           },
           { sync: { of: "kn-touch" } },
         ),
@@ -717,7 +681,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
         },
       },
       {
-        ...SceneBuild.ox("ox", 2.4, -0.5, {
+        ...SceneBuild.stock("ox", "ox", 2.4, -0.5, 0, {
           mass: 300,
           equipment: { yoke: {
             width: 0.8, radius: 0.04, neckAt: 0.28, clearance: 0.01,
@@ -751,35 +715,29 @@ export const SCENES_PLANNED: readonly IScene[] = [
       roles: { ann: "loader", ben: "loader", cal: "mechanic" },
       needs: [],
     },
-    (compiler) => {
-      const van = prepareParkedCar("van", PARKED.van, compiler);
-      const pickup = prepareParkedCar("pickup", PARKED.pickup, compiler);
+    (compiler, about) => {
+      const vanObject: IPlaygroundComposition.IObject = SceneBuild.stock("van", "van", PARKED.van, 0);
+      const pickupObject: IPlaygroundComposition.IObject = SceneBuild.stock("pickup", "pickup", PARKED.pickup, 0);
+      const van = preparePlacedObject(vanObject, compiler);
+      const pickup = preparePlacedObject(pickupObject, compiler);
       const vanAt = van.at();
       const pickupAt = pickup.at();
       const vanHandle: Readonly<IFootPair> = {
-        left: vanAt("cargoLeftDoorHandle"),
-        right: vanAt("cargoRightDoorHandle"),
+        left: vanAt("cargoLeftDoorHandle").position,
+        right: vanAt("cargoRightDoorHandle").position,
       };
-      const vanRear: number = vanAt("cargoLeftDoor").z;
+      const vanRear: number = vanAt("cargoLeftDoor").position.z;
       const vanStance: Record<keyof IFootPair, ITurnPlacement> = vanDoorStances(van, vanHandle);
-      const tailgate: IAutoMovieVector3 = pickupAt("tailgate");
-      const tailgateGrip: IAutoMovieVector3 = pickupAt("tailgateGrip");
+      const tailgate: IAutoMovieVector3 = pickupAt("tailgate").position;
+      const tailgateGrip: IAutoMovieVector3 = pickupAt("tailgateGrip").position;
       const tailgateSwing: number = pickup.travel("tailgate");
-      const tailgateEnd: IAutoMovieVector3 = pickup.at({ tailgate: [tailgateSwing] })("tailgateGrip");
+      const tailgateEnd: IAutoMovieVector3 = pickup.at({ tailgate: tailgateSwing })("tailgateGrip").position;
       const tailgateStance: number =
         tailgate.z - Math.hypot(tailgateGrip.y - tailgate.y, tailgateGrip.z - tailgate.z) - TAILGATE_CLEAR;
       const tailgateOpening: number = tailgateStance - TAILGATE_CLEAR;
-      const bonnetGrip: IAutoMovieVector3 = vanAt("bonnetGrip");
+      const bonnetGrip: IAutoMovieVector3 = vanAt("bonnetGrip").position;
       return scene(
-        {
-          id: "van-and-pickup",
-          title: "Van and pickup",
-          summary:
-            "One loader swings a van's rear doors open and sets a case on its cargo floor, another drops a pickup's tailgate and sets a toolbox on it, and a third lifts the van's bonnet.",
-          setting: "ride",
-          roles: { ann: "loader", ben: "loader", cal: "mechanic" },
-          needs: [],
-        },
+        about,
         "van-and-pickup",
         [
           // She opens the two doors from the center side of their swing, then
@@ -830,7 +788,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
                 hand: "right",
                 to: {
                   x: PARKED.van,
-                  y: vanAt("cargo").y,
+                  y: vanAt("cargo").position.y,
                   z: vanRear + VAN_LOAD.inside,
                 },
                 carry: 0.45,
@@ -908,8 +866,8 @@ export const SCENES_PLANNED: readonly IScene[] = [
           ]),
         ],
         [
-          SceneBuild.car("van", "van", PARKED.van, 0),
-          SceneBuild.car("pickup", "pickup", PARKED.pickup, 0),
+          vanObject,
+          pickupObject,
           // Each bag stands at its loader's right foot where the pickUp starts;
           // the case stands low enough for the van's doors to swing over it.
           object(
@@ -984,22 +942,20 @@ export const SCENES_PLANNED: readonly IScene[] = [
       needs: [],
       view: "side",
     },
-    (compiler) => {
-      const diveTop: IAutoMovieVector3 = ArchetypeRegistry.build("createPoolEdge", {
-        kind: "startingPlatform",
-        ...DIVE_BLOCK,
-      }, undefined, compiler).affordance("platform").frame.translation;
+    (compiler, about) => {
+      const block: IPlaygroundComposition.IObject = object(
+        "block",
+        "createPoolEdge",
+        "startingPlatform",
+        DIVE_POOL.x,
+        DIVE_POOL.z - DIVE_POOL.length / 2,
+        0,
+        DIVE_POOL.water + DIVE_POOL.freeboard,
+        DIVE_BLOCK,
+      );
+      const diveTop: IAutoMovieVector3 = preparePlacedObject(block, compiler).at()("platform").position;
       return scene(
-        {
-          id: "diving",
-          title: "Diving and twisting",
-          summary:
-            "One diver drills a twisting back salto and a tour en l'air on the poolside floor; the other dives from a starting platform into the pool.",
-          setting: "sport",
-          roles: { tia: "diver", ugo: "diver" },
-          needs: [],
-          view: "side",
-        },
+        about,
         "diving",
         [
           // Dryland: each turn is in place, from standing. The 0.9 m and 0.5 m
@@ -1032,8 +988,8 @@ export const SCENES_PLANNED: readonly IScene[] = [
             ...person(
               "tia",
               "f1",
-              DIVE_POOL.x + diveTop.x,
-              DIVE_POOL.z - DIVE_POOL.length / 2 + diveTop.z,
+              diveTop.x,
+              diveTop.z,
               0,
               [
                 act("stand", { hold: 1.2 }),
@@ -1044,9 +1000,9 @@ export const SCENES_PLANNED: readonly IScene[] = [
                     type: "world",
                     transform: {
                       position: {
-                        x: DIVE_POOL.x + diveTop.x,
+                        x: diveTop.x,
                         y: DIVE_POOL.water,
-                        z: DIVE_POOL.z - DIVE_POOL.length / 2 + diveTop.z + 2.5,
+                        z: diveTop.z + 2.5,
                       },
                       rotation: { x: 0, y: 0, z: 0, w: 1 },
                     },
@@ -1065,7 +1021,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
                 }),
               ],
             ),
-            y: DIVE_POOL.water + DIVE_POOL.freeboard + diveTop.y,
+            y: diveTop.y,
           },
         ],
         [
@@ -1082,21 +1038,17 @@ export const SCENES_PLANNED: readonly IScene[] = [
           ...([-1, 1] as const).flatMap(
             (end: -1 | 1): ReturnType<typeof object>[] =>
               [-1, 0, 1].map(
-                (lane: number): ReturnType<typeof object> => {
-                  const block: boolean = end < 0 && lane === 0;
-                  return object(
-                    block ? "block" : `deck-${end < 0 ? "south" : "north"}-${lane + 2}`,
+                (lane: number): ReturnType<typeof object> =>
+                  end < 0 && lane === 0 ? block : object(
+                    `deck-${end < 0 ? "south" : "north"}-${lane + 2}`,
                     "createPoolEdge",
-                    block ? "startingPlatform" : "deckEdge",
+                    "deckEdge",
                     DIVE_POOL.x + lane * DIVE_POOL.lane,
                     DIVE_POOL.z + (end * DIVE_POOL.length) / 2,
                     end < 0 ? 0 : 180,
                     DIVE_POOL.water + DIVE_POOL.freeboard,
-                    block
-                      ? DIVE_BLOCK
-                      : { ...DIVE_EDGE, width: DIVE_POOL.lane, freeboard: DIVE_POOL.freeboard },
-                  );
-                },
+                    { ...DIVE_EDGE, width: DIVE_POOL.lane, freeboard: DIVE_POOL.freeboard },
+                  ),
               ),
           ),
         ],
@@ -1339,13 +1291,13 @@ function heavyHaul(): IScene {
       kind: "hinged", ...doorParams, id: "door",
       location: { file: "gallery/src/scenes/data/SCENES_PLANNED.ts", line: 1141, column: 27 },
     });
-    const publication = ArchetypeRegistry.requireValue(compiler.model.compile({
+    const publication = ArchetypeRegistry.drawable(compiler.model.compile({
       ...declaration, draw: { ...declaration.draw, unseeded: "midpoint" },
     }));
-    const joints = ArchetypeRegistry.requireValue(compiler.model.product(publication, { type: "joints" }));
+    const joints = ArchetypeRegistry.drawable(compiler.model.product(publication, { type: "joints" }));
     const hinge = joints.find(({ id }) => id === "hinge");
     if (!hinge?.axes[0]) throw new Error("The heavy-push door needs a hinge.");
-    const resistance = ArchetypeRegistry.requireValue(compiler.model.product(publication, {
+    const resistance = ArchetypeRegistry.drawable(compiler.model.product(publication, {
       type: "jointResistance", joint: hinge.id, channel: hinge.axes[0].channel,
       force: doorParams.force, site: "pull",
     }));

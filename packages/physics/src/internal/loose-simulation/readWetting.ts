@@ -19,7 +19,7 @@ export function readWetting({ laws, movers, cords, pieces, lengths }: ILooseCase
       const { law: own, mover, own: at } = law;
       if (own.type !== "fluid" || own.bounded !== bounded || second < own.during.start || second >= own.during.end) continue;
       const frame: Float64Array = readMover(movers[mover], at, second, "right");
-      for (const cord of law.cords)
+      for (const cord of law.matters.filter((matter) => matter < cords.length))
         for (let piece: number = cords[cord].start; piece < cords[cord].start + cords[cord].pieces; ++piece) {
           const [a, b]: readonly number[] = [pieces[2 * piece], pieces[2 * piece + 1]].map((point) => [0, 1, 2].reduce((sum, axis) =>
             sum + frame[4 + 3 * axis] * (places[3 * point + axis] - frame[axis]), 0));

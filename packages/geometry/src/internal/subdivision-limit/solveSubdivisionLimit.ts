@@ -10,10 +10,10 @@ import type { IAutoMovieSolveSubdivisionLimit } from "../../geometry/sweep/IAuto
  * van der Vorst, "Bi-CGSTAB: A Fast and Smoothly Converging Variant of Bi-CG
  * for the Solution of Nonsymmetric Linear Systems", SIAM J. Sci. Stat. Comput.
  * 13(2), 1992). It ends after as many steps as there are controls at most, and
- * then starts again from the measured error while that keeps halving.
+ * then starts again from the measured error while that keeps halving. Where the
+ * targets cannot be met, the controls that came nearest stay.
  *
- * @throws Error naming the control with the largest remaining error, when the
- *   targets cannot be met.
+ * @returns The largest distance between a free vertex's limit and its target.
  */
 export function solveSubdivisionLimit(
   props: IAutoMovieSolveSubdivisionLimit.IProps,
@@ -34,10 +34,9 @@ export function solveSubdivisionLimit(
     SOLVE_SUBDIVISION_LIMIT_TOLERANCE * Math.max(extent, Number.MIN_VALUE);
   for (let k: number = 0; k < 3 * count; ++k) positions[k] = targets[k]!;
 
-  // Write what the limits still miss, and return the control that misses most.
-  function measure(): { error: number; at: number } {
+  // Write what the limits still miss, and return the most that one misses.
+  function measure(): number {
     let error: number = 0;
-    let at: number = -1;
     for (let i: number = 0; i < count; ++i) {
       if (free[i] === 0) {
         for (let axis: number = 0; axis < 3; ++axis) residuals[3 * i + axis] = 0;
@@ -59,16 +58,13 @@ export function solveSubdivisionLimit(
         residuals[3 * i + 2]!,
       );
       // A miss without a value stays, because nothing compares above it.
-      if (miss > error || Number.isNaN(miss)) {
-        error = miss;
-        at = i;
-      }
+      if (miss > error || Number.isNaN(miss)) error = miss;
     }
-    return { error, at };
+    return error;
   }
 
-  let measured: { error: number; at: number } = measure();
-  if (measured.error <= tolerance) return measured.error;
+  let error: number = measure();
+  if (error <= tolerance) return error;
 
   const diagonal: Float64Array = new Float64Array(count).fill(1);
   for (let i: number = 0; i < count; ++i)
@@ -136,14 +132,16 @@ export function solveSubdivisionLimit(
     }
   }
 
+  const kept: Float64Array = new Float64Array(3 * count);
   for (;;) {
-    const before: number = measured.error;
+    const before: number = error;
+    for (let k: number = 0; k < kept.length; ++k) kept[k] = positions[k]!;
     for (let axis: number = 0; axis < 3; ++axis) solveAxis(axis);
-    measured = measure();
-    if (measured.error <= tolerance) return measured.error;
-    if (!(measured.error <= before / 2))
-      throw new Error(
-        `subdivision limit targets cannot be met: control ${measured.at} still misses its target by ${measured.error}, and ${tolerance} is permitted`,
-      );
+    error = measure();
+    if (error <= tolerance) return error;
+    if (error <= before / 2) continue;
+    if (error < before) return error;
+    for (let k: number = 0; k < kept.length; ++k) positions[k] = kept[k]!;
+    return before;
   }
 }

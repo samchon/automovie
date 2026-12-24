@@ -7,6 +7,8 @@ import type {
 
 import type { IAutoMovieRenderBuildMaterialLibraryProps } from "../../scene/material/IAutoMovieRenderBuildMaterialLibraryProps";
 import type { IAutoMovieRenderMaterialLibrary } from "../../scene/material/IAutoMovieRenderMaterialLibrary";
+import type { IDrawFault } from "../draw-faults/IDrawFault";
+import { setDrawFault } from "../draw-faults/setDrawFault";
 import { buildRenderMaterial } from "../material-textures/buildRenderMaterial";
 import { materialTextureBindings } from "../material-textures/materialTextureBindings";
 import type { IPrimaryFailure } from "../render-modes/IPrimaryFailure";
@@ -19,18 +21,19 @@ import { reportSceneRetirement } from "./reportSceneRetirement";
  *
  * Model parts cite materials inside one model, but water, soft furnishing,
  * and planting records cite only a material id. Such a citation therefore
- * resolves across the compiled model population and must have exactly one
- * definition. Repeated declarations are one definition only when their
- * complete records are structurally equal. Missing and conflicting
- * declarations are refused before any material is built, so model order can
- * never decide a visible result.
+ * resolves across the compiled model population. Repeated declarations are one
+ * definition only when their complete records are structurally equal. Of
+ * conflicting ones the model that sorts first is drawn, whatever the order of the
+ * models, and a material that no model declares is drawn as the default surface.
+ * Either carries the fault `material-conflicting` or `material-missing`.
  *
  * Each admitted id is built once and shared by every borrowing surface.
  * Texture assets are primed through the shot cache before synchronous
  * material construction, together with the images carried by the models that
  * declare the requested materials; that cache owns binding-private texture
  * clones and decoded sources, while the returned library owns only the
- * `THREE.Material` objects. Construction refusal retires already-built
+ * `THREE.Material` objects. Without that cache the materials are drawn without
+ * their textures, each named. A failed construction retires already-built
  * materials independently. Disposal attempts every material once, retains
  * failed ownership and preserves the same failure for repeated callers.
  */
@@ -38,33 +41,35 @@ export async function buildMaterialLibrary(
   props: IAutoMovieRenderBuildMaterialLibraryProps,
 ): Promise<IAutoMovieRenderMaterialLibrary> {
   const requested: Set<string> = new Set<string>();
-  for (const id of props.materialIds) {
-    if (id === null) continue;
-    if (id.trim().length === 0)
-      throw new Error("A requested material id must not be blank.");
-    requested.add(id);
-  }
+  for (const id of props.materialIds) if (id !== null) requested.add(id);
 
-  const definitions: Map<string, IAutoMovieMaterial> = new Map<
-    string,
-    IAutoMovieMaterial
-  >(
-    [...requested].map((id: string): [string, IAutoMovieMaterial] => [
-      id,
-      AutoMovieGeometryRenderMaterial.resolveMaterial({
+  const definitions: Map<string, IAutoMovieMaterial> = new Map();
+  const faults: Map<string, IDrawFault> = new Map();
+  for (const id of requested)
+    try {
+      definitions.set(id, AutoMovieGeometryRenderMaterial.resolveMaterial({
         models: props.models,
         material: id,
-      }),
-    ]),
-  );
+      }));
+    } catch (error) {
+      const [first]: { readonly model: string; readonly material: IAutoMovieMaterial }[] = props.models
+        .flatMap((model: IAutoMovieModel) => model.materials
+          .filter((material: IAutoMovieMaterial): boolean => material.id === id)
+          .map((material: IAutoMovieMaterial) => ({ model: model.id, material })))
+        .sort((a, b): number => (a.model < b.model ? -1 : a.model > b.model ? 1 : 0));
+      const reason: string = error instanceof Error ? error.message : String(error);
+      definitions.set(id, first?.material ?? {
+        id, name: null, emissive: null, opacity: 1, baseColorTexture: null,
+        ...AutoMovieGeometryRenderMaterial.defaultMaterial(),
+      });
+      faults.set(id, first === undefined
+        ? { code: "material-missing", about: id, message: `The default surface is drawn: ${reason}` }
+        : { code: "material-conflicting", about: id, message: `The material of the model "${first.model}" is drawn: ${reason}` });
+    }
 
   const bindings: ReturnType<typeof materialTextureBindings> = [
     ...definitions.values(),
   ].flatMap(materialTextureBindings);
-  if (bindings.length !== 0 && props.textures === undefined)
-    throw new Error(
-      "Requested materials bind texture assets but no shot texture cache was supplied.",
-    );
   // A binding resolves against the images of the models that declare it.
   await props.textures?.prime(
     bindings,
@@ -93,16 +98,14 @@ export async function buildMaterialLibrary(
           ([id, material]: [string, IAutoMovieMaterial]): readonly [
             string,
             ReturnType<typeof buildRenderMaterial>,
-          ] =>
-            [
-              id,
-              own(
-                buildRenderMaterial(
-                  material,
-                  props.textures?.resolve,
-                ),
-              ),
-            ] as const,
+          ] => {
+            const built: ReturnType<typeof buildRenderMaterial> = own(
+              buildRenderMaterial(material, props.textures?.resolve),
+            );
+            const fault: IDrawFault | undefined = faults.get(id);
+            if (fault !== undefined) setDrawFault(built, fault);
+            return [id, built] as const;
+          },
         ),
       ),
   );

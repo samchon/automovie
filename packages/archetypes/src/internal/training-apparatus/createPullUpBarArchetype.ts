@@ -1,6 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypePullUpBar } from "../../models/gym/AutoMovieArchetypePullUpBar";
-import { authoredLimit } from "../authored-measures/authoredLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -27,14 +26,17 @@ export function createPullUpBarArchetype(
     height, top, length, diameter, upright, mass, plate, plateThickness = PLATE_THICKNESS,
     guySpan, guyDepth, guyDiameter,
   } = params;
-  const gym = params.kind === "gym";
-  const guyed = !gym || [guySpan, guyDepth, guyDiameter].some((one) => one !== undefined);
-  // The norm measures the bar's upper edge. An author may state its axis instead.
-  const byAxis = height !== undefined && top === undefined;
+  const bands = PULL_UP_BAR_BANDS[params.kind];
+  const guyed = [guySpan ?? bands.guySpan, guyDepth ?? bands.guyDepth, guyDiameter ?? bands.guyDiameter]
+    .some((one) => one !== undefined);
+  // A norm measures the bar's upper edge. An author may state its axis instead.
+  const edged = top !== undefined || (height === undefined && bands.top !== undefined);
   const published = statedOrPublished<Dimension>(
-    { ...PULL_UP_BAR_BANDS.horizontalBar, ...(byAxis ? { top: undefined } : {}) },
-    PULL_UP_BAR_UNITS, params,
+    { ...bands, ...(edged ? {} : { top: undefined }) }, PULL_UP_BAR_UNITS, params,
   );
+  /** Why the author states a size, or nothing where a norm gives it. */
+  const unlessNormed = (dimension: Dimension, reason: string): string | undefined =>
+    bands[dimension] === undefined ? reason : undefined;
   return declarePullUpBar({
     family: "pullUpBar",
     units: PULL_UP_BAR_UNITS,
@@ -42,44 +44,32 @@ export function createPullUpBarArchetype(
     fixed: {
       height, top, length, diameter, upright, mass, plate, plateThickness, guySpan, guyDepth, guyDiameter,
     },
+    bands: published.bands,
     limits: {
+      ...published.limits,
       ...authoredLimits<Dimension>(PULL_UP_BAR_UNITS, {
         upright: "A post is a round bar.",
         mass: "The assembly is weighed.",
         plateThickness: "A post stands on a floor plate.",
+        length: unlessNormed("length", "The posts stand apart."),
+        diameter: unlessNormed("diameter", "A hand closes round the bar."),
+        ...(edged ? {} : { height: "The bar hangs over the floor." }),
+        ...(plate === undefined ? {} : { plate: "A floor plate spreads the load." }),
+        ...(guyed
+          ? {
+              guySpan: unlessNormed("guySpan", "The floor anchors stand apart along the bar."),
+              guyDepth: unlessNormed("guyDepth", "The floor anchors stand ahead of the bar and behind it."),
+              guyDiameter: unlessNormed("guyDiameter", "A guy is a round cable."),
+            }
+          : {}),
       }),
-      ...(plate === undefined ? {} : { plate: authoredLimit<Dimension>("m", "A floor plate spreads the load.") }),
     },
-    laws: plate === undefined ? { plate: scaled(PLATE_RADII, quantity<Dimension>("upright")) } : {},
-    choices: {
-      kind: {
-        value: params.kind,
-        options: {
-          gym: {
-            limits: authoredLimits<Dimension>(PULL_UP_BAR_UNITS, {
-              height: "The bar hangs over the floor.",
-              length: "The posts stand apart.",
-              diameter: "A hand closes round the bar.",
-              ...(guyed
-                ? {
-                    guySpan: "The floor anchors stand apart along the bar.",
-                    guyDepth: "The floor anchors stand ahead of the bar and behind it.",
-                    guyDiameter: "A guy is a round cable.",
-                  }
-                : {}),
-            }),
-          },
-          horizontalBar: byAxis
-            ? {
-                bands: published.bands,
-                limits: { ...published.limits, height: authoredLimit<Dimension>("m", "The bar hangs over the floor.") },
-              }
-            : {
-                ...published,
-                laws: { height: difference(quantity<Dimension>("top"), scaled(0.5, quantity<Dimension>("diameter"))) },
-              },
-        },
-      },
+    laws: {
+      ...(plate === undefined ? { plate: scaled(PLATE_RADII, quantity<Dimension>("upright")) } : {}),
+      ...(edged
+        ? { height: difference(quantity<Dimension>("top"), scaled(0.5, quantity<Dimension>("diameter"))) }
+        : {}),
     },
+    choices: { kind: { value: params.kind, options: { gym: {}, horizontalBar: {} } } },
   }, params, guyed);
 }

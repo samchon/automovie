@@ -8,6 +8,7 @@ import type {
 import type { AutoMovieArchetypeScenicBasket } from "../../models/props/container/AutoMovieArchetypeScenicBasket";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { SCENIC_BASKET_BUILDS } from "./SCENIC_BASKET_BUILDS";
 import { SCENIC_CONTAINER_NAMES } from "./SCENIC_CONTAINER_NAMES";
 import { declareScenicStack } from "./declareScenicStack";
@@ -29,9 +30,8 @@ type Body = Pick<
 /** Sides of the coil basket, enough to look round. */
 const SIDES: number = 24;
 
-/** The flaring wall's eight willow panels, in two alternating colours. */
+/** The flaring wall's eight willow panels. */
 const PANELS: readonly number[] = [0, 1, 2, 3, 4, 5, 6, 7];
-const WILLOW: readonly string[] = ["#a68752", "#967744"];
 
 /** A coil basket under a lid that lifts off, or an open fish basket flaring to its rim. */
 export function createScenicBasketArchetype(
@@ -80,7 +80,7 @@ function declareCoilBasket(
   const stack = declareScenicStack(width, depth, height, SIDES, [
     {
       id: "foot",
-      color: "#a87947",
+      color: build.footColor,
       height: build.foot,
       lower: build.footWidth,
       upper: 1,
@@ -89,7 +89,7 @@ function declareCoilBasket(
     },
     {
       id: "body",
-      color: "#c49a61",
+      color: build.bodyColor,
       height: 1 - build.foot - build.lid,
       lower: 1,
       upper: 1,
@@ -98,7 +98,7 @@ function declareCoilBasket(
     },
     {
       id: "lid",
-      color: "#b58a50",
+      color: build.lidColor,
       height: build.lid,
       lower: 1,
       upper: build.lidWidth,
@@ -117,7 +117,7 @@ function declareCoilBasket(
           inner: lipRings(lip * inner),
           closed: true,
         },
-        color: "#a87947",
+        color: build.footColor,
       },
     ],
     connections: [
@@ -144,7 +144,7 @@ function declareCoilBasket(
         travel: scaled(build.lift, height),
       },
     ],
-    sites: [
+    sites: touching([
       declareScenicSupport("top", "lid"),
       declareScenicSupport("inside", "foot", ["foot-wall"]),
       {
@@ -155,7 +155,7 @@ function declareCoilBasket(
         grip: "two-hand",
         length: width,
       },
-    ],
+    ]),
   };
 }
 
@@ -185,7 +185,7 @@ function declareFishBasket(
           type: "loft",
           outer: [section(foot, 0), section(foot, floor)],
         },
-        color: "#806342",
+        color: build.floorColor,
       },
       ...PANELS.map(
         (
@@ -206,7 +206,7 @@ function declareFishBasket(
               outer: [side(foot, 0), side(1, flare)],
               inner: [side(foot * hollow, 0), side(hollow, flare)],
             },
-            color: WILLOW[panel % 2]!,
+            color: build.panelColors[panel % build.panelColors.length]!,
           };
         },
       ),
@@ -225,12 +225,12 @@ function declareFishBasket(
         }),
       ),
     ],
-    sites: [
+    sites: touching([
       declareScenicSupport(
         "inside",
         "floor",
         PANELS.map((panel) => `willow-panel-${panel}`),
       ),
-    ],
+    ]),
   };
 }

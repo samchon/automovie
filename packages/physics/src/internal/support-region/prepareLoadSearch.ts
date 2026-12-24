@@ -137,12 +137,11 @@ export function prepareLoadSearch(
   function exchange(leaving: number): boolean {
     const next: readonly (readonly number[])[] =
       columns.map((own, row) => (row === leaving ? column : own));
-    const forward = Math3.prepareLinearSystem(column.map((_, i) => next.map((own) => own[i]!)));
-    const backward = Math3.prepareLinearSystem(next);
-    if (!forward || !backward) return false;
+    const pair = Math3.prepareLinearSystemPair(column.map((_, i) => next.map((own) => own[i]!)));
+    if (!pair) return false;
     columns = next;
-    express = forward;
-    price = backward;
+    express = pair.solve;
+    price = pair.solveTransposed;
     const pivot: number = trade[leaving]!;
     shares[leaving] = shares[leaving]! / pivot;
     for (let i: number = 0; i < ROWS; ++i)

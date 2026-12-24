@@ -106,9 +106,6 @@ export namespace IAutoMovieEffectRecipe {
      * or stops growing on landing. Omit for fixed size.
      *
      * @exclusiveMinimum 0
-     * @todo The effect admission refuses an extent above 20 m. Once it checks
-     *   only the order of the extents and the production's budget, any extent
-     *   is admitted.
      */
     end?: number;
   }
@@ -155,9 +152,6 @@ export namespace IAutoMovieEffectRecipe {
     /**
      * Independent nonnegative world-axis initial velocity half-ranges, m/s;
      * omission adds no spread.
-     *
-     * @todo The effect admission refuses a half-range above 50 m/s. Once it
-     *   checks only the sign, any speed is admitted.
      */
     velocitySpread?: IAutoMovieVector3;
     /**
@@ -165,8 +159,6 @@ export namespace IAutoMovieEffectRecipe {
      * size.
      *
      * @exclusiveMinimum 0
-     * @todo The effect admission refuses a multiplier above 16. Once it checks
-     *   only the sign, any stain size is admitted.
      */
     stainSizeMultiplier?: number;
   }
@@ -186,11 +178,19 @@ export namespace IAutoMovieEffectRecipe {
      * Distance from the camera in metres beyond which the stream is thinned.
      *
      * @exclusiveMinimum 0
-     * @todo Beyond this distance the sampler keeps one spawn in four. Once it
-     *   chooses the kept share from a declared smallest projected size and the
-     *   output's height, that size replaces this distance.
+     * @todo Once the sampler chooses the kept share from a declared smallest
+     *   projected size and the output's height, that size replaces this distance
+     *   and `lodStride`.
      */
     lodDistance: number;
+
+    /**
+     * Beyond `lodDistance` one spawn in this number is kept. Omitted is 4.
+     *
+     * @minimum 1
+     * @multipleOf 1
+     */
+    lodStride?: number;
   }
 
   /** One step of the `profile` of a particle. */

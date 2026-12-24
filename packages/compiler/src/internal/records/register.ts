@@ -14,6 +14,7 @@ import type { IRecord } from "./IRecord";
 import type { IRecordEdge } from "./IRecordEdge";
 import type { IRequest } from "./IRequest";
 import type { IStore } from "./IStore";
+import { besideOf } from "./besideOf";
 import { createRecord } from "./createRecord";
 import { findRecord } from "./findRecord";
 import { placeOf } from "./placeOf";
@@ -23,15 +24,15 @@ import { testRecord } from "./testRecord";
 import { workOf } from "./workOf";
 
 /** Make a computation callable. Only this function can call it, so its types stay true. */
-export function register<Key, Value, Kind extends string, Mode extends "content" | "occurrence">(
+export function register<Key, Value, Kind extends string, Mode extends "content" | "occurrence", Fallback>(
   store: IStore,
   active: () => IRequest | undefined,
-  definition: IDefinition<Key, Value, Kind, Mode>,
+  definition: IDefinition<Key, Value, Kind, Mode, Fallback>,
 ): (
   context: IAutoMovieCompilerQueryContext,
   key: Extract<IAutoMovieCompilerRegistry.IKey<Key>, Record<"type", Mode>>,
   seconds?: IAutoMovieMotionInterval,
-) => IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, null> {
+) => IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, Fallback> {
   const query: IQuery = enter(store, definition);
   return (context, key, seconds) => {
     const request: IRequest | undefined = active();
@@ -41,18 +42,19 @@ export function register<Key, Value, Kind extends string, Mode extends "content"
       throw new Error("Wrong query key mode");
     if (seconds && !query.within) throw new Error("No part of this answer can be read: " + query.name);
     const frame: IFrame = request.frame;
-    const { record, answer } = find(request, frame, query, readInput(store, query, key));
+    const asked: IAsked = readInput(store, query, key);
+    const { record, answer } = find(request, frame, query, asked);
     if (frame.edges && record.edges.length) note(frame, record, seconds ?? null);
-    const seen: IAnswer = seconds && answer.success
+    const seen: IAnswer = seconds && answer.value !== null
       ? { ...answer, value: query.within!(answer.value, seconds) } : answer;
     return (frame.edges || query.opaque ? seen : structuredClone(seen)) as
-      IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, null>;
+      IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, Fallback>;
   };
 }
 
-function enter<Key, Value, Kind extends string, Mode extends "content" | "occurrence">(
+function enter<Key, Value, Kind extends string, Mode extends "content" | "occurrence", Fallback>(
   store: IStore,
-  definition: IDefinition<Key, Value, Kind, Mode>,
+  definition: IDefinition<Key, Value, Kind, Mode, Fallback>,
 ): IQuery {
   const previous: IQuery | undefined = store.queries.get(definition.name);
   if (previous && previous.definition !== definition) throw new Error("Duplicate compiler query: " + definition.name);
@@ -76,7 +78,12 @@ function find(request: IRequest, frame: IFrame, query: IQuery, asked: IAsked): {
   readonly answer: IAnswer;
 } {
   const { store }: IRequest = request;
+  if (query.identity) request.units.add(placeOf(query, frame.view, asked));
   const known: IRecord | undefined = findRecord(store, query, frame, asked);
+  if (known?.version !== asked.version) {
+    const other: IRecord | undefined = findBeside(request, frame, query, asked);
+    if (other?.answer) return { record: other, answer: reuse(store, other, other.answer, frame) };
+  }
   if (!known) {
     const { record, input } = begin(query, frame, asked);
     record.address = placeOf(query, frame.view, asked);
@@ -94,18 +101,29 @@ function find(request: IRequest, frame: IFrame, query: IQuery, asked: IAsked): {
   return { record: known, answer: reuse(store, known, known.answer, frame) };
 }
 
+/** A further version of a unit that an earlier request has asked for. It read nothing, so it is right here. */
+function findBeside(request: IRequest, frame: IFrame, query: IQuery, asked: IAsked): IRecord | undefined {
+  const { store }: IRequest = request;
+  if (!query.identity || store.beside.size === 0) return undefined;
+  const other: IRecord | undefined = store.records.get(besideOf(placeOf(query, frame.view, asked), asked.version));
+  if (other) other.used = request.number;
+  return other;
+}
+
 /**
  * Serve a call whose place this request uses for another input or for other
  * declarations. The record has no address and lives as long as an edge names it. So
  * a computation that reads both versions finds both again after an edit elsewhere.
+ * One that read nothing has no edge, and `keepBeside` gives it an address.
  */
 function findAside(request: IRequest, frame: IFrame, query: IQuery, asked: IAsked): ReturnType<typeof find> {
-  const place: string = `${placeOf(query, frame.view, asked)}|${frame.forest.stamp}|${asked.version}`;
-  const known: IRecord | undefined = request.aside.get(place);
+  const unit: string = placeOf(query, frame.view, asked);
+  const place: string = `${unit}|${frame.forest.stamp}|${asked.version}`;
+  const known: IRecord | undefined = request.aside.get(place)?.record;
   if (known?.answer) return { record: known, answer: reuse(request.store, known, known.answer, frame) };
   const { record, input } = begin(query, frame, asked);
   const answer: IAnswer = runRecord(request, record, frame, input);
-  request.aside.set(place, record);
+  request.aside.set(place, { unit, record });
   return { record, answer };
 }
 

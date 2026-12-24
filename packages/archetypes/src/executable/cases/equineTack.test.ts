@@ -7,6 +7,7 @@ import { AutoMovieArchetypeHorse } from "../../models/animals/equine/AutoMovieAr
 import { AutoMovieArchetypeEquinePackLoad } from "../../models/animals/equine/AutoMovieArchetypeEquinePackLoad";
 import { EQUID_INPUTS } from "./internal/EQUID_INPUTS";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireDrawnFaults } from "./internal/requireDrawnFaults";
 
 const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());
@@ -144,9 +145,9 @@ describe("a horse's tack", (): void => {
       ...load, length: pad.along * 2, height: pad.across,
     });
     const result = compiler.model.compile(invalid.models.leftLoad);
-    assert.ok(!result.success);
+    const faults = requireDrawnFaults(result);
     for (const field of ["length", "height"])
-      assert.ok(result.errors.some(({ segments }) => segments.includes(field)), field);
+      assert.ok(faults.some(({ segments }) => segments.includes(field)), field);
   });
 
   test("lays the lead on mounted and packed tack and the hitch only in harness", (): void => {

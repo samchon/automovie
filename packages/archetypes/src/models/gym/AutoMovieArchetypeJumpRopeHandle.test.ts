@@ -1,7 +1,7 @@
 import { describe, test } from "vitest";
 
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
-import { assertArchetypeRefused } from "../../internal/test/archetypes/assertArchetypeRefused";
+import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeJumpRope } from "./AutoMovieArchetypeJumpRope";
@@ -31,8 +31,8 @@ describe("AutoMovieArchetypeJumpRopeHandle", (): void => {
     }
   });
 
-  test("refuses a handle without a length", (): void => {
-    assertArchetypeRefused(
+  test("reports a handle without a length", (): void => {
+    assertArchetypeFault(
       AutoMovieArchetypeJumpRopeHandle.create({ location, handleLength: 0, mass: 0.1 }), /A handle has a length/,
     );
   });

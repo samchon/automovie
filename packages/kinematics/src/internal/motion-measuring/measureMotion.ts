@@ -3,12 +3,15 @@ import type {
   AutoMovieStagingUnit,
   IAutoMovieCompilerRegistry,
   IAutoMovieMeasured,
+  IAutoMovieMotionInterval,
   IAutoMovieResolvedStatement,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMotionMeasuring } from "../../services/AutoMovieKinematicsMotionMeasuring";
 import { judgeFinding } from "../condition-judging/judgeFinding";
+import { answerWith } from "../staged-answers/answerWith";
+import { clipInterval } from "../staged-answers/clipInterval";
 import type { IMeasureBounds } from "./IMeasureBounds";
 import type { IMeasureQuestion } from "./IMeasureQuestion";
 import type { IMeasureReader } from "./IMeasureReader";
@@ -28,30 +31,36 @@ type Finding = IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>
 
 const PRODUCER: string = "AutoMovieKinematicsMotionMeasuring.measure";
 
+/** Width of a span, in the unit of the measure, where the asked one ends no work. */
+const RESOLUTION: number = 0.001;
+
 /**
  * Bound one measure of a statement over an interval of a motion.
  *
- * A fault of the question is refused. What the rigs or the motion leave open is an unknown
- * span, so a caller can tell both apart.
+ * A question that cannot be met as it stands is answered for the nearest one, and the
+ * difference is told. What the rigs or the motion leave open is an unknown span, so a caller
+ * can tell both apart.
  */
-export function measureMotion(props: AutoMovieKinematicsMotionMeasuring.IProps): IAutoMovieStagingResult<IAutoMovieMeasured> {
-  const { staging, schedule, motion, statement, measure, interval, side, question, resolution } = props;
+export function measureMotion(props: AutoMovieKinematicsMotionMeasuring.IProps): IAutoMovieStagingResult<IAutoMovieMeasured, IAutoMovieMeasured | null> {
+  const { staging, schedule, motion, statement, measure, side, question } = props;
   const errors: Finding[] = [];
   const refuse = (finding: Parameters<typeof judgeFinding>[1]): void => {
     errors.push(judgeFinding(PRODUCER, finding));
   };
   const { start, end } = motion.interval;
-  if (!(interval.start >= start && interval.start <= interval.end && interval.end <= end))
+  const interval: IAutoMovieMotionInterval = clipInterval(props.interval, motion.interval);
+  if (interval !== props.interval)
     refuse({
-      kind: "range", segments: ["interval"], value: [interval.start, interval.end],
+      kind: "range", segments: ["interval"], value: [props.interval.start, props.interval.end],
       expected: `Seconds from ${start} to ${end}, the begin not after the end`,
-      reason: "The motion has no state outside of its own seconds.",
+      reason: `The motion has no state outside of its own seconds. It is read from ${interval.start} to ${interval.end} s.`,
       fix: "Ask for a part of the time that the motion covers.",
     });
-  if (!(resolution > 0))
+  const resolution: number = props.resolution > 0 ? props.resolution : RESOLUTION;
+  if (resolution !== props.resolution)
     refuse({
-      kind: "range", segments: ["resolution"], value: resolution, expected: "A number above 0",
-      reason: "A span is halved until its values lie as near to each other as the resolution.",
+      kind: "range", segments: ["resolution"], value: props.resolution, expected: "A number above 0",
+      reason: `A span is halved until its values lie as near to each other as the resolution. ${RESOLUTION} is taken.`,
       fix: "State the width of a span that is fine enough, in the unit of the measure.",
     });
 
@@ -80,10 +89,9 @@ export function measureMotion(props: AutoMovieKinematicsMotionMeasuring.IProps):
     refuse({
       kind: "unsupported", segments: ["question", "within"], value: measure,
       expected: "Numbers, or the bounds that the statement itself states for this measure",
-      reason: "The keys of a bound stand at moments that only the statement of the bound has found.",
+      reason: "The keys of a bound stand at moments that only the statement of the bound has found. The values are given without the question.",
       fix: "Ask with the bounds of the statement, or resolve a statement with these bounds.",
     });
-  if (errors.length > 0) return { success: false, value: null, errors };
 
   const asked: IMeasureQuestion | null = question && bounds && { ...bounds, tolerance: question.tolerance };
   const source: IMeasureSource | null = sourceMeasure(createContext(props, null), reader, interval, asked, resolution);
@@ -97,7 +105,7 @@ export function measureMotion(props: AutoMovieKinematicsMotionMeasuring.IProps):
     return { success: false, value: null, errors };
   }
   const spans: readonly IMeasureSpan[] = spanMeasure(source, interval, side, asked, resolution, staging.staging.tolerance.time);
-  return { success: true, value: writeMeasured(source.unit, asked ? joinSpans(spans) : spans) };
+  return answerWith(writeMeasured(source.unit, asked ? joinSpans(spans) : spans), errors);
 }
 
 function writeMeasured(unit: AutoMovieStagingUnit, spans: readonly IMeasureSpan[]): IAutoMovieMeasured {

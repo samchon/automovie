@@ -87,7 +87,7 @@ export function playPlacedMovement(
   const submitted: ReturnType<AutoMovieCompiler["replace"]> = compiler.replace(
     models.map(({ declaration }) => declaration),
   );
-  if (!submitted.success) return submitted;
+  if (!submitted.success) return { ...submitted, value: null };
   const program: ReturnType<AutoMovieCompiler["motion"]["author"]["program"]> = compiler.motion.author.program({
     type: "program",
     id: "movement",

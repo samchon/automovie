@@ -10,6 +10,7 @@ import { scaled } from "../authored-measures/scaled";
 import { statedOrPublished } from "../authored-measures/statedOrPublished";
 import { sum } from "../authored-measures/sum";
 import { withReference } from "../authored-measures/withReference";
+import { touching } from "../contact-surfaces/touching";
 import { CANOE_PADDLE_BANDS } from "./CANOE_PADDLE_BANDS";
 import { CANOE_PADDLE_REFERENCE } from "./CANOE_PADDLE_REFERENCE";
 import { CANOE_PADDLE_UNITS } from "./CANOE_PADDLE_UNITS";
@@ -110,7 +111,21 @@ export function createCanoePaddleArchetype(
         color: wood,
       }),
     ],
-    sites: [
+    sites: touching([
+      {
+        id: "shaft",
+        kind: "handle",
+        symmetry: "round",
+        at: {
+          part: "shaft",
+          align: { y: "center" },
+          axes: "model",
+          facing: { out: { x: 0, y: 1, z: 0 } },
+        },
+        grip: "power",
+        aperture: own("shaftDiameter"),
+        length: difference(top, shoulder),
+      },
       {
         id: "shaftGrip",
         kind: "handle",
@@ -147,7 +162,7 @@ export function createCanoePaddleArchetype(
         width: scaled(0.66, own("bladeWidth")),
         depth: own("bladeThickness"),
       },
-    ],
+    ]),
     physics: { mass: own("mass"), material: "wood" },
   };
 }

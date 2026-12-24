@@ -5,70 +5,32 @@ description: Measures AutoMovie on real productions and traces observed failures
 
 # Benchmark campaign
 
-Measure what AutoMovie delivers by running commissions in the [examples workspace](../project/SKILL.md#productions).
+Measure what AutoMovie delivers by running commissions in [automovie-examples](https://github.com/samchon/automovie-examples), checked out at `examples/`.
 
 ## Scaffold wiring
 
-If `examples/` is missing, clone it at the AutoMovie root:
+Clone a missing `examples/` at the AutoMovie root. On a fresh checkout or after a scaffold change, run `pnpm --filter automovie prepare` and refresh the workspace with this checkout's launcher, `pnpm automovie create examples --workspace --name automovie-examples --force`. Add missing scaffold files to a member with this checkout's CLI, run in `examples/`, never with the examples wrapper.
 
-```powershell
-git clone https://github.com/samchon/automovie-examples.git examples
-```
+Bring each selected member in line with the current public SDK and the starter manifest that `packages/cli` installs. Keep `resolve: { dedupe: ["three"] }` in its `vite.config.ts`. Report migrations outside the commission's authority before running affected cases.
 
-Install this checkout's dependencies and run `pnpm --filter automovie prepare`. Check which SDK files the benchmark resolves. Run `pnpm run build` only if it needs emitted packages.
+Then run `pnpm install` in `examples/` and check in each member that `node -p "require.resolve('@automovie/host/executable')"` resolves to this checkout.
 
-On a fresh checkout or after a scaffold change, refresh the workspace from the AutoMovie root.
+## Runs
 
-```powershell
-pnpm automovie create examples --workspace --name automovie-examples --force
-```
+Start one director, the production's main agent, per production, from its directory, with the commission's run configuration. Films under one brief share a director. The run must allow workspace writes and subagent dispatch and must emit structured console events. Monitor it through handoff from those events.
 
-To add missing scaffold files to a member, set `$member` to its path from `examples/`. Run the checkout's CLI from `examples/`. This command bypasses the examples wrapper and leaves the member's `tsconfig.json` unchanged.
+Record run facts, the session ID included, only in the run record that the production's `production` skill describes. Relay the director's questions to the user, and return each answer by resuming the same session.
 
-```powershell
-& ../node_modules/.bin/ttsx --no-plugins -P ../packages/cli/tsconfig.json `
-  ../packages/cli/src/bin.ts add $member --force
-```
-
-Check that the member's `tsconfig.json` extends the workspace's `tsconfig.sdk.json`. Verify that the [refresh](../project/SKILL.md#what-a-production-owns) preserved existing SDK links and production files. Compare each selected member with the [starter manifest](../../../packages/cli/scaffold/production/package.json). Report migrations outside the commission's authority before running affected cases.
-
-- Match the `automovie` catalog links for the host, exchange and each SDK dependency to this checkout and its manifest name.
-- Keep `resolve: { dedupe: ["three"] }` in the member's `vite.config.ts`. A linked checkout resolves its own copy of Three, which only a deduplicated page replaces with the production's.
-- Declare `"@automovie/host": "catalog:automovie"` in member `devDependencies`. Migrate obsolete imports, callers and dependencies to the installed public SDK for each [owning package](../project/SKILL.md#packages). Check the promised behavior through the production.
-
-In `examples/`, run `pnpm install` once after all migrations, then `pnpm peers check`. Verify the lockfile's catalog and member links. In each selected member, check that `node -p "require.resolve('@automovie/host/executable')"` resolves to this checkout.
-
-To add a production, follow the workspace README.
-
-## Director process
-
-- Start one [director](../../../packages/cli/scaffold/instructions/.agents/skills/production/director.md) per production, from its directory.
-- Films under one brief share that director.
-- Send it the commission, user decisions and subagent requirements.
-- Read each run's events from the console. Record run facts only in the production's run record.
-
-Start the director with the commission's run configuration. The run must allow workspace writes and subagent dispatch and must emit structured console events.
-
-## Monitoring and resumption
-
-Record the session ID from the runtime's startup event and the observed runtime settings in the [run record](../../../packages/cli/scaffold/instructions/.agents/skills/production/sustained-runs.md#actual-state). Relay the director's questions to the user and return each answer by resuming the same session ID under the same workspace and tool rules. Monitor the run through handoff.
-
-## Findings and improvements
+## Findings
 
 Record each run's task, expected result, SDK and scaffold revisions, and the observed artifact or console output. Compare runs on the same inputs and conditions.
 
 Propose each lesson as a change to its rule's owner under [rule ownership](../prompting/structure.md#rule-ownership).
 
-### Blocking defects
+For a blocking defect:
 
-1. Pause the affected production step.
-2. Keep the step's reproducer and last valid output.
-3. Trace the cause to the scaffold or [owning package](../project/SKILL.md#packages).
-4. Fix the cause at its owner under [repair](../development/repair.md) and verify it through the failing production entry point.
-5. When authorized, [merge](../pull-request/SKILL.md#merging) the fix.
-6. Repeat [scaffold wiring](#scaffold-wiring) if shipped files changed.
-7. Update and reinstall examples' dependencies. Restart the viewers this campaign started.
-8. Verify which commands and dependency revisions examples uses.
-9. Repeat the failing case under the same conditions.
-10. Resume from the last valid output.
-11. Report the original failure, the repair revision and the repeated result.
+1. Pause the affected production step. Keep its reproducer and last valid output.
+2. [Repair](../development/repair.md) the cause in the scaffold or its owning package and verify it through the failing production entry point.
+3. When authorized, [merge](../pull-request/pull-requests.md#merging) the fix. Repeat [scaffold wiring](#scaffold-wiring) and restart the viewers this campaign started.
+4. Repeat the failing case under the same conditions, then resume from the last valid output.
+5. Report the original failure, the repair revision and the repeated result.

@@ -24,38 +24,6 @@ type Dimension = AutoMovieArchetypeCart.Dimension;
 type Bind<T> = IAutoMovieModelDeclaration.IBind<T, Dimension>;
 type Value = Bind<number>;
 
-/** Authored thickness of a wall or a door, metres. */
-const WALL: number = 0.04;
-
-/** Authored thickness of the floor and the roof, metres. */
-const SHEET: number = 0.05;
-
-/** Authored room between a wall and the hub beside it, metres. */
-const BESIDE: number = 0.025;
-
-/** Authored room between the body and the hind axle behind it, metres. */
-const BEHIND: number = 0.03;
-
-/** Authored room between the turning front wheels and the body, metres. */
-const CLEAR: number = 0.05;
-
-/** The bench: its authored depth and its place from the body's back, metres. */
-const BENCH = { depth: 0.5, from: 0.05 } as const;
-
-/** The pillar between the bench and the door, metres. */
-const PILLAR: number = 0.02;
-
-/** A door's authored stiles round its window, metres. */
-const STILE: number = 0.08;
-
-/** The driver's seat: its cushion, its depth and the drop to the feet, metres. */
-const BOX = { height: 0.3, depth: 0.45, drop: 0.42 } as const;
-
-/** Authored radius of the post over the front axle, metres. */
-const POST: number = 0.035;
-
-/** Authored thickness of the driver's footboard, metres. */
-const FOOTBOARD: number = 0.03;
 
 const PAINT = { color: CART_COLORS.coachPaint, density: MATERIAL_DENSITIES.pine } as const;
 const IRON = { color: CART_COLORS.metal, density: MATERIAL_DENSITIES.wroughtIron } as const;
@@ -89,26 +57,35 @@ function declareCarriage(spokes: number): ICartForm[] {
   const doorHeight = quantity<Dimension>("doorHeight");
   const doorWidth = quantity<Dimension>("doorWidth");
   const hubLength = quantity<Dimension>("hubLength");
+  const panel = quantity<Dimension>("wall");
+  const sheet = quantity<Dimension>("board");
+  const stile = quantity<Dimension>("stile");
+  const sill = quantity<Dimension>("sillHeight");
+  const benchDepth = quantity<Dimension>("benchDepth");
+  const benchGap = quantity<Dimension>("benchGap");
+  const boxDepth = quantity<Dimension>("boxDepth");
+  const post: Value = scaled(0.5, quantity<Dimension>("postDiameter"));
   const axle: Value = scaled(0.5, quantity<Dimension>("axleDiameter"));
   const seat: Value = difference(quantity<Dimension>("seatHeight"), floor);
   const track: Value = difference(quantity<Dimension>("width"), hubLength);
   const front: Value = scaled(0.5, quantity<Dimension>("frontWheelDiameter"));
   const hind: Value = scaled(0.5, quantity<Dimension>("wheelDiameter"));
-  const inside: Value = difference(track, sum(hubLength, 2 * BESIDE));
-  const bench: Value = difference(inside, 0.1);
-  const back: Value = sum(axle, BEHIND);
-  const nose: Value = difference(wheelbase, sum(quantity<Dimension>("turnReach"), CLEAR));
+  // The bench and the driver's places are as wide as the footboard ahead of them.
+  const bench: Value = scaled(2, quantity<Dimension>("noseAcross"));
+  const inside: Value = sum(bench, scaled(2, benchGap));
+  const back: Value = sum(axle, quantity<Dimension>("axleGap"));
+  const turnGap = quantity<Dimension>("turnGap");
+  const nose: Value = difference(wheelbase, sum(quantity<Dimension>("turnReach"), turnGap));
   const long: Value = difference(nose, back);
-  const wall: Value = difference(difference(height, floor), SHEET);
+  const wall: Value = difference(difference(height, floor), sheet);
   // The door stands ahead of the bench, and a narrow wall ahead of the door.
-  const behindDoor: number = BENCH.from + BENCH.depth + PILLAR;
+  const behindDoor: Value = sum(sum(benchGap, benchDepth), quantity<Dimension>("pillar"));
   const aheadDoor: Value = difference(long, sum(doorWidth, behindDoor));
-  const sill: Value = scaled(0.5, doorHeight);
   // The boot's underside, over the front wheels, and the driver's places on it.
-  const under: Value = sum(quantity<Dimension>("frontWheelDiameter"), 0.04);
-  const deck: Value = difference(boxHeight, BOX.height);
-  const boxFront: Value = sum(wheelbase, BOX.depth / 2);
-  const ahead: Value = difference(difference(quantity<Dimension>("length"), hind), wheelbase);
+  const under: Value = sum(quantity<Dimension>("frontWheelDiameter"), turnGap);
+  const deck: Value = difference(boxHeight, quantity<Dimension>("boxRise"));
+  const boxFront: Value = sum(wheelbase, scaled(0.5, boxDepth));
+  const ahead: Value = sum(quantity<Dimension>("noseAlong"), quantity<Dimension>("poleHitch"));
   return [
     ...declareCartGear({
       wheelbase,
@@ -118,7 +95,6 @@ function declareCarriage(spokes: number): ICartForm[] {
       pole: quantity<Dimension>("poleLength"),
       tip: front,
       lock: quantity<Dimension>("frontLock"),
-      body: { height: under, ahead },
     }),
     declareBody(),
     declareDoors(),
@@ -129,14 +105,14 @@ function declareCarriage(spokes: number): ICartForm[] {
     const { parts, connections } = declareBoxes<Dimension>([
       {
         id: "body-floor",
-        size: [inside, SHEET, long],
+        size: [inside, sheet, long],
         on: placeCart(0, floor, back),
         by: { y: "max", z: "min" },
         ...PAINT,
       },
       {
         id: "body-roof",
-        size: [inside, SHEET, long],
+        size: [inside, sheet, long],
         on: placeCart(0, height, back),
         by: { y: "max", z: "min" },
         ...PAINT,
@@ -144,14 +120,14 @@ function declareCarriage(spokes: number): ICartForm[] {
       {
         // Walls stand on the floor's top, centred on its rear and front ends.
         id: "body-back",
-        size: [inside, wall, WALL],
+        size: [inside, wall, panel],
         on: { part: "body-floor", align: { y: "max", z: "min" } },
         by: { y: "min" },
         ...PAINT,
       },
       {
         id: "body-front",
-        size: [inside, wall, WALL],
+        size: [inside, wall, panel],
         on: { part: "body-floor", align: { y: "max", z: "max" } },
         by: { y: "min" },
         ...PAINT,
@@ -161,14 +137,14 @@ function declareCarriage(spokes: number): ICartForm[] {
         return [
           {
             id: `body-${side}-front`,
-            size: [WALL, wall, aheadDoor],
+            size: [panel, wall, aheadDoor],
             on: { part: "body-floor", align: { x: edge, y: "max", z: "max" } },
             by: { y: "min", z: "max" },
             ...PAINT,
           },
           {
             id: `body-${side}-back`,
-            size: [WALL, wall, behindDoor],
+            size: [panel, wall, behindDoor],
             on: { part: "body-floor", align: { x: edge, y: "max", z: "min" } },
             by: { y: "min", z: "min" },
             ...PAINT,
@@ -176,7 +152,7 @@ function declareCarriage(spokes: number): ICartForm[] {
           {
             // Over the door, up to the roof.
             id: `body-${side}-head`,
-            size: [WALL, difference(wall, doorHeight), doorWidth],
+            size: [panel, difference(wall, doorHeight), doorWidth],
             on: {
               part: "body-floor",
               align: { x: edge, y: "max", z: "max" },
@@ -189,11 +165,11 @@ function declareCarriage(spokes: number): ICartForm[] {
       }),
       {
         id: "seat",
-        size: [bench, seat, BENCH.depth],
+        size: [bench, seat, benchDepth],
         on: {
           part: "body-floor",
           align: { y: "max", z: "min" },
-          offset: { z: BENCH.from },
+          offset: { z: benchGap },
         },
         by: { y: "min", z: "min" },
         color: CART_COLORS.cloth,
@@ -203,13 +179,13 @@ function declareCarriage(spokes: number): ICartForm[] {
     return {
       parts: [
         ...parts,
-        // Two irons from the hind axle carry the body's back.
+        // Two irons from the hind axle carry the body's back under the bench's ends.
         ...declareBars<Dimension>(
           CART_SIDES.map(({ side, sign }): Bind<IBarRow> => {
-            const x = scaled<Dimension>(0.35 * sign, inside);
+            const x = scaled<Dimension>(sign / 2, bench);
             return {
               id: `hind-iron-${side}`,
-              radius: 0.02,
+              radius: scaled(0.5, quantity<Dimension>("ironDiameter")),
               from: { part: "rear-axle", axes: "model", offset: { x } },
               to: { part: "body-floor", align: { z: "min" }, offset: { x } },
               ...IRON,
@@ -223,9 +199,9 @@ function declareCarriage(spokes: number): ICartForm[] {
           id: "seat",
           kind: "seat",
           at: { part: "seat", align: { y: "max", z: "max" } },
-          depth: BENCH.depth,
+          depth: benchDepth,
           width: bench,
-          back: difference(difference(wall, seat), 0.2),
+          back: quantity<Dimension>("backHeight"),
         },
       ],
     };
@@ -241,9 +217,9 @@ function declareCarriage(spokes: number): ICartForm[] {
             type: "extrusion" as const,
             outer: rectangle(0, doorWidth, 0, doorHeight),
             holes: [
-              rectangle(STILE, difference(doorWidth, STILE), sill, difference(doorHeight, STILE)),
+              rectangle(stile, difference(doorWidth, stile), sill, difference(doorHeight, stile)),
             ],
-            depth: WALL,
+            depth: panel,
           },
           ...PAINT,
         },
@@ -251,9 +227,9 @@ function declareCarriage(spokes: number): ICartForm[] {
           id: `door-${side}-pane`,
           shape: {
             type: "box" as const,
-            width: difference(doorWidth, 2 * STILE),
-            height: difference(difference(doorHeight, STILE), sill),
-            depth: 0.005,
+            width: difference(doorWidth, scaled(2, stile)),
+            height: difference(difference(doorHeight, stile), sill),
+            depth: quantity<Dimension>("pane"),
           },
           color: "#c8d6da",
           opacity: 0.3,
@@ -274,7 +250,7 @@ function declareCarriage(spokes: number): ICartForm[] {
         {
           parent: {
             part: `door-${side}`,
-            align: { y: "min" } as const,
+            align: { x: "center", y: "min" } as const,
             offset: { y: sill },
           },
           child: { part: `door-${side}-pane`, align: { y: "min" } as const },
@@ -283,9 +259,11 @@ function declareCarriage(spokes: number): ICartForm[] {
       joints: CART_SIDES.map(({ side, sign }) => ({
         id: `${side}Door`,
         kind: "hinge",
+        // On the outer face, so that the opened leaf stands clear of the wall
+        // ahead of it.
         at: {
           part: `door-${side}`,
-          align: { x: "min" },
+          align: { x: "min", z: sign > 0 ? "max" : "min" },
           axes: "model",
           facing: {
             out: { x: 0, y: -sign, z: 0 },
@@ -313,8 +291,14 @@ function declareCarriage(spokes: number): ICartForm[] {
       })),
       relations: CART_SIDES.map(({ side }) => ({
         type: "apart",
-        things: [`door-${side}`],
-        from: [`rear-wheel-${side}`, `front-wheel-${side}`],
+        things: [`door-${side}`, `door-${side}-pane`],
+        from: [
+          `rear-wheel-${side}`,
+          `front-wheel-${side}`,
+          `body-${side}-front`,
+          `body-${side}-back`,
+          `body-${side}-head`,
+        ],
       })),
     };
   }
@@ -323,7 +307,7 @@ function declareCarriage(spokes: number): ICartForm[] {
     const { parts, connections } = declareBoxes<Dimension>([
       {
         id: "box",
-        size: [bench, BOX.height, BOX.depth],
+        size: [bench, quantity<Dimension>("boxRise"), boxDepth],
         on: placeCart(0, boxHeight, wheelbase),
         by: { y: "max" },
         ...PAINT,
@@ -338,8 +322,8 @@ function declareCarriage(spokes: number): ICartForm[] {
       },
       {
         id: "footboard",
-        size: [bench, FOOTBOARD, difference(ahead, BOX.depth / 2)],
-        on: placeCart(0, difference(boxHeight, BOX.drop), boxFront),
+        size: [bench, quantity<Dimension>("footboard"), difference(ahead, scaled(0.5, boxDepth))],
+        on: placeCart(0, difference(boxHeight, quantity<Dimension>("footDrop")), boxFront),
         by: { y: "max", z: "min" },
         ...PAINT,
       },
@@ -352,9 +336,9 @@ function declareCarriage(spokes: number): ICartForm[] {
             // The front axle turns under this post, which stands just behind the
             // pivot so that the pole ahead of it is free to rise.
             id: "king-post",
-            radius: POST,
-            from: placeCart(0, sum(front, axle), difference(wheelbase, POST)),
-            to: placeCart(0, under, difference(wheelbase, POST)),
+            radius: post,
+            from: placeCart(0, sum(front, axle), difference(wheelbase, post)),
+            to: placeCart(0, under, difference(wheelbase, post)),
             ...IRON,
           },
         ]),
@@ -365,7 +349,7 @@ function declareCarriage(spokes: number): ICartForm[] {
           id: "box",
           kind: "seat",
           at: { part: "box", align: { y: "max", z: "max" } },
-          depth: BOX.depth,
+          depth: boxDepth,
           width: bench,
         },
         // A team's reins run from the bits to these grips.

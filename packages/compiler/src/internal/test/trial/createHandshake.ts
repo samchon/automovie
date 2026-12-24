@@ -37,6 +37,13 @@ import { turnBy } from "./turnBy";
  */
 const SECONDS = { begin: 0, touch: 0.92, grip: 1.27, shaken: 1.27 + 3.5 * 0.355, apart: 2.88, end: 3.63 } as const;
 
+/**
+ * Share of both statures by which the people stand aside of each other, right hand toward
+ * right hand. Test data: face to face the upper arms would have to point inward by about
+ * 24 degrees, and here the hands meet 0.054 of a stature inward of each shoulder.
+ */
+const ASIDE: number = 0.075;
+
 function within(most: number): IAutoMovieDirectionBounded {
   return { type: "bounded", least: -most, most };
 }
@@ -45,7 +52,8 @@ function within(most: number): IAutoMovieDirectionBounded {
  * Two people who face each other shake their right hands.
  *
  * One relation holds, and the digits only wish to touch. The upright chest, the elbow
- * of 50 degrees, the upper arm and the bounds of the clasp are test data.
+ * of 50 degrees, the upper arm and the bounds of the clasp are test data. No place is
+ * stated for the clasp, so of two unequal people the one with the longer reach gives more.
  *
  * @param statures Metres, of both people.
  * @param apart Metres between them.
@@ -56,7 +64,7 @@ export function createHandshake(statures: readonly [number, number], apart: numb
   const floor: IAutoMovieFrameReference = onBody("ground", "floor");
   const people = [
     { body: "a", other: "b", stature: first, under: floor },
-    { body: "b", other: "a", stature: second, under: offsetFrom(floor, { x: 0, y: 0, z: apart }, turnBy("y", 180)) },
+    { body: "b", other: "a", stature: second, under: offsetFrom(floor, { x: -ASIDE * (first + second), y: 0, z: apart }, turnBy("y", 180)) },
   ] as const;
   const shaking = spanOf(atMoment("grip"), atMoment("shaken"));
   return {
@@ -82,7 +90,7 @@ export function createHandshake(statures: readonly [number, number], apart: numb
           ...closeOn(`${body}-closes${digit.name}`, digit, handOf(other, "right"), spanOf(atMoment("grip"), atMoment("apart", -0.1)), even ? 0 : digit.later),
         ]),
         ...standUpright(`${body}-`, atMoment("touch"), body, under),
-        ...poseArm(`${body}-offers`, atMoment("touch"), body, "right", { elbow: 50, outward: 15 }),
+        ...poseArm(`${body}-offers`, atMoment("touch"), body, "right", { elbow: 50, outward: 5 }),
         ...hangArm(`${body}-hangs`, atMoment("end"), body, "right"),
       ]),
       {

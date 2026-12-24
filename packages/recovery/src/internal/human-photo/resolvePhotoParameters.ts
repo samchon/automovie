@@ -7,11 +7,16 @@ import type {
 import type { AutoMovieRecoveryHumanPhoto as Photo } from "../../photo/AutoMovieRecoveryHumanPhoto";
 import { assemblePhotoParameters } from "./assemblePhotoParameters";
 
+/** Resolve what Human admits of the input, and hand its findings on beside it. */
 export function resolvePhotoParameters<Estimate>(
   input: Photo.IResolution | string,
   human: Photo.IHuman<Estimate>,
-): IAutoMovieResult<Photo.IPreview<Estimate>, IAutoMovieHumanError, null> {
-  let checked: IAutoMovieResult<Photo.IAdmission, IAutoMovieHumanError, null>;
+): IAutoMovieResult<Photo.IPreview<Estimate>, IAutoMovieHumanError, Photo.IPreview<Estimate> | null> {
+  function preview(author: Photo.IAdmission): Photo.IPreview<Estimate> {
+    const { parameters } = author;
+    return { parameters, author, measures: human.AutoMovieHumanBodyAnatomy.resolve(parameters) };
+  }
+  let checked: IAutoMovieResult<Photo.IAdmission, IAutoMovieHumanError, Photo.IAdmission | null>;
   if (typeof input === "string")
     checked = human.AutoMovieHumanParameters.decode(input, "auto");
   else {
@@ -22,14 +27,7 @@ export function resolvePhotoParameters<Estimate>(
       return human.AutoMovieHumanParameters.resolve(parameters, input.prior);
     checked = human.AutoMovieHumanParameters.admit(parameters);
   }
-  if (!checked.success) return checked;
-  const { parameters } = checked.value;
-  return {
-    ...checked,
-    value: {
-      parameters,
-      author: checked.value,
-      measures: human.AutoMovieHumanBodyAnatomy.resolve(parameters),
-    },
-  };
+  return checked.success
+    ? { ...checked, value: preview(checked.value) }
+    : { ...checked, value: checked.value === null ? null : preview(checked.value) };
 }

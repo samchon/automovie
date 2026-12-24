@@ -1,8 +1,6 @@
 import type {
-  IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
-  IAutoMovieModelShape,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBag } from "../../models/props/container/AutoMovieArchetypeBag";
@@ -11,26 +9,11 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { boxPart } from "../device-parts/boxPart";
 import { placeAt } from "../device-parts/placeAt";
-import type { IBagFittings } from "./IBagFittings";
+import type { IBagShell } from "./IBagShell";
 
 type Dimension = AutoMovieArchetypeBag.Dimension;
 type Quantity = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Closed = Exclude<AutoMovieArchetypeBag.Kind, "tote">;
-
-/** A closed bag's shell and what fills it. */
-export interface IBagShell extends IBagFittings {
-  /** The side of the seam that stays when the lid turns, along `Z`. */
-  fast: 1 | -1;
-
-  /** The clear room inside, as a shape and where it stands. */
-  room: {
-    shape: IAutoMovieModelDeclaration.IBind<IAutoMovieModelShape, Dimension>;
-    place: IAutoMovieModelDeclaration.INode<
-      IAutoMovieModelConnection,
-      Dimension
-    >;
-  };
-}
 
 /** Whether a bag opens at its front, like a book, or at its top. */
 const LIDS: Readonly<Record<Closed, "front" | "top">> = {
@@ -54,8 +37,8 @@ const dim = quantity<Dimension>;
 export function declareBagShell(
   kind: Closed,
   build: AutoMovieArchetypeBag.IBuild,
-  color: string,
 ): IBagShell {
+  const color: string = build.coverColor;
   return LIDS[kind] === "front"
     ? declareFrontOpening(kind, build, color)
     : declareTopOpening(build, color);

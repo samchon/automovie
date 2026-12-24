@@ -126,7 +126,7 @@ export const householdCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  "household-suitcase-overloaded-refused": {
+  "household-suitcase-overloaded-faulty": {
     create: () =>
       AutoMovieArchetypeBag.create({
         location: {
@@ -141,9 +141,9 @@ export const householdCases: Readonly<Record<string, IArchetypeCase>> = {
         load: 29.1,
         grossLimit: AutoMovieArchetypeBag.GROSS_LIMITS.iataPiece,
       }),
-    refused: "The packed bag stays within its gross limit.",
+    faults: "The packed bag stays within its gross limit.",
   },
-  "household-tote-overloaded-refused": {
+  "household-tote-overloaded-faulty": {
     create: () =>
       AutoMovieArchetypeBag.create({
         location: {
@@ -156,7 +156,7 @@ export const householdCases: Readonly<Record<string, IArchetypeCase>> = {
         load: 16.1,
         grossLimit: 16.4,
       }),
-    refused: "The packed bag stays within its gross limit.",
+    faults: "The packed bag stays within its gross limit.",
   },
   "household-rucksack-heavy": {
     create: () =>
@@ -325,14 +325,14 @@ export const householdCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  "household-book-of-covers-alone-refused": {
+  "household-book-of-covers-alone-faulty": {
     create: () => AutoMovieArchetypeBook.create({ location: { file: "src/executable/cases/householdCases.ts", line: 330, column: 19 }, ...STATIONERY_INPUTS.book, cover: 0.013 }),
-    refused: "Pages lie between the two covers.",
+    faults: "Pages lie between the two covers.",
   },
-  "household-book-overopened-refused": {
+  "household-book-overopened-faulty": {
     create: () => AutoMovieArchetypeBook.create({ location: { file: "src/executable/cases/householdCases.ts", line: 221, column: 19 },  ...STATIONERY_INPUTS.book }),
     state: { hinge: 181 },
-    refused: "Coordinate outside travel on hinge",
+    faults: "Coordinate outside travel on hinge",
   },
   "household-table-lamp": {
     create: () =>

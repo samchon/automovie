@@ -117,7 +117,7 @@ export function createKendoArmourArchetype(
 > {
   const { kind } = params;
   const laws = KENDO_ARMOUR_LAWS[kind];
-  // Each piece names its own sizes, so that a size of another one is refused.
+  // Each piece names its own sizes, so that a size of another one is reported.
   const option = (
     piece: AutoMovieArchetypeKendoArmour.Kind,
   ): IAutoMovieModelOption<Dimension> =>

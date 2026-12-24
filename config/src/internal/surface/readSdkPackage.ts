@@ -9,7 +9,9 @@ import type { ISdkPackage } from "./ISdkPackage";
  * Resolve an SDK manifest to the exact entries inspected in source or output.
  *
  * A module needs a declaration entry. An exported file that is no module, such
- * as a guide, a style sheet or a schema, is data, which `files` must cover.
+ * as a guide, a style sheet or a schema, is data, which `files` must cover. A
+ * later pattern of `files` overrides an earlier one, and one that begins with
+ * `!` takes files out.
  */
 export function readSdkPackage(built: boolean, source: string): ISdkPackage {
   const manifest: ISdkManifest = JSON.parse(source);
@@ -29,9 +31,8 @@ export function readSdkPackage(built: boolean, source: string): ISdkPackage {
       // A package manager packs the manifest whatever `files` says.
       if (file !== "package.json")
         assert.ok(
-          manifest.files.some((pattern: string): boolean =>
-            file === pattern || file.startsWith(pattern + "/") ||
-            minimatch(file, pattern, { dot: true })),
+          manifest.files.filter((pattern: string): boolean =>
+            covers(pattern.replace(/^!/u, ""), file)).at(-1)?.startsWith("!") === false,
           `${manifest.name} ${key} is not covered by files`,
         );
       data.push(file);
@@ -53,4 +54,9 @@ export function readSdkPackage(built: boolean, source: string): ISdkPackage {
       ),
   );
   return { name: manifest.name, files: manifest.files, entries, bins, data };
+}
+
+/** Whether a pattern names a file, or a folder above it. */
+function covers(pattern: string, file: string): boolean {
+  return file === pattern || file.startsWith(pattern + "/") || minimatch(file, pattern, { dot: true });
 }

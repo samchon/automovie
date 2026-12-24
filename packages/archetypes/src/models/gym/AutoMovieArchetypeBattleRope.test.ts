@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 
 import { GYM_INPUTS } from "../../executable/cases/internal/GYM_INPUTS";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
-import { assertArchetypeRefused } from "../../internal/test/archetypes/assertArchetypeRefused";
+import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeBattleRope } from "./AutoMovieArchetypeBattleRope";
@@ -46,8 +46,8 @@ describe("AutoMovieArchetypeBattleRope", (): void => {
     assert.ok(site("leftGrip", { leftSwing: [5] }).x < site("leftGrip").x - 0.3, "inward");
   });
 
-  test("refuses a half that cannot reach its handle and an anchor in the floor", (): void => {
-    assertArchetypeRefused(AutoMovieArchetypeBattleRope.create({ location, ...rope, slack: 0.001, spread: 3 }), /reaches its handle/);
-    assertArchetypeRefused(AutoMovieArchetypeBattleRope.create({ location, ...rope, height: 0.01 }), /anchor/);
+  test("reports a half that cannot reach its handle and an anchor in the floor", (): void => {
+    assertArchetypeFault(AutoMovieArchetypeBattleRope.create({ location, ...rope, slack: 0.001, spread: 3 }), /reaches its handle/);
+    assertArchetypeFault(AutoMovieArchetypeBattleRope.create({ location, ...rope, height: 0.01 }), /anchor/);
   });
 });

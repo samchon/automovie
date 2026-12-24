@@ -6,15 +6,14 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { WORN_PROP_DRAW_UNITS } from "../wearable-geometry/WORN_PROP_DRAW_UNITS";
 import { HAT_BUILD } from "./HAT_BUILD";
 import { hatPinch } from "./hatPinch";
 import { hatSeat } from "./hatSeat";
+import { hatStyleChoice } from "./hatStyleChoice";
 
 type Dimension = AutoMovieArchetypeHat.Dimension;
-
-/** Sides of the crown, one for every 15 degrees. */
-const SEGMENTS = 24;
 
 /**
  * A baseball cap standing on its crown's rim, an arched visor toward `+Z`.
@@ -47,7 +46,7 @@ export function createBaseballCap(
   const climb = (rise: number) => scaled(build.arch * rise, visor);
   const edge = (reach: number) => sum(rim, scaled(reach, visor));
   const round = (y: typeof height | typeof wall | 0, radius: typeof rim | typeof inside) =>
-    ({ y, radius, segments: SEGMENTS });
+    ({ y, radius });
   const look = { color: "#27496d", surface: "fabric" } as const;
   return {
     type: "model",
@@ -58,12 +57,15 @@ export function createBaseballCap(
       family: "hat",
       units: WORN_PROP_DRAW_UNITS,
       seed,
-      fixed: {
-        depth: params.depth,
-        height: params.height,
-        thickness: params.thickness,
-        visorLength: params.visorLength,
-        mass: params.mass,
+      fixed: params,
+      choices: {
+        style: hatStyleChoice(params.style, [
+          "depth",
+          "height",
+          "thickness",
+          "visorLength",
+          "mass",
+        ]),
       },
       limits: authoredLimits<Dimension>(WORN_PROP_DRAW_UNITS, {
         depth: "A crown goes round a head.",
@@ -108,8 +110,6 @@ export function createBaseballCap(
           radii: { x: rim, y: difference(height, wall), z: rim },
           wall: thickness,
           latitude: { from: 0, to: 90 },
-          latitudes: 6,
-          longitudes: SEGMENTS,
         },
         ...look,
       },
@@ -134,7 +134,7 @@ export function createBaseballCap(
     connections: [
       { parent: { part: null, offset: { y: wall } }, child: { part: "crown" } },
     ],
-    sites: [
+    sites: touching([
       ...([
         ["hold", { ...pinched, turn: -pinched.turn }],
         ["leftBrim", pinched],
@@ -153,7 +153,7 @@ export function createBaseballCap(
         ),
       ),
       ...hatSeat(inside),
-    ],
+    ]),
     physics: {
       mass: quantity("mass"),
       material: "fabric",

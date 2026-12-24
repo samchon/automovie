@@ -2,9 +2,11 @@ import type { IAutoMovieMotionDefinition, IAutoMovieScene, IAutoMovieSuppliedMod
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { DECLARATION_KINDS } from "../../session/DECLARATION_KINDS";
 import { box } from "../../test/box";
 import type { IForest } from "./IForest";
 import type { IMember } from "./IMember";
+import type { IRoot } from "./IRoot";
 import { collectionKey } from "./collectionKey";
 import { emptyForest } from "./emptyForest";
 import { stage } from "./stage";
@@ -21,14 +23,14 @@ test("a declared and a supplied model cannot share an id, and a function is refu
       profile: null, rig: { id: "box", bones: [] }, bodies: [], sites: [], slots: [], effectors: [],
     } },
   };
-  const duplicate: ReturnType<typeof stage> = stage(emptyForest(1), [box(), supplied], 2);
+  const duplicate: ReturnType<typeof stage> = stage(emptyForest(DECLARATION_KINDS, 1), [box(), supplied], 2);
   assert.ok(!duplicate.success);
   assert.equal(duplicate.errors[0]!.kind, "duplicate");
   assert.deepEqual(duplicate.errors[0]!.sources.map((source) => source.file), ["box.ts", "rig.ts"]);
   const invalid: IAutoMovieMotionDefinition & { payload: { build(): number } } = {
     ...program, payload: { build: (): number => 1 },
   };
-  const refused: ReturnType<typeof stage> = stage(emptyForest(1), [invalid], 2);
+  const refused: ReturnType<typeof stage> = stage(emptyForest(DECLARATION_KINDS, 1), [invalid], 2);
   assert.ok(!refused.success);
   assert.equal(refused.errors[0]!.kind, "function");
   assert.deepEqual(refused.errors[0]!.segments, [0, "payload", "build"]);
@@ -40,7 +42,7 @@ test("buffers are copied and map keys are ordered without a change of what was h
   shared.set([4, 5]);
   const payload: Map<number, Uint8Array> = new Map([[10, bytes], [2, bytes.subarray(1)], [3, shared]]);
   const input: IAutoMovieMotionDefinition & { payload: typeof payload } = { ...program, payload };
-  const accepted: ReturnType<typeof stage> = stage(emptyForest(1), [input], 2);
+  const accepted: ReturnType<typeof stage> = stage(emptyForest(DECLARATION_KINDS, 1), [input], 2);
   assert.ok(accepted.success);
   bytes.fill(0);
   shared.fill(0);
@@ -62,15 +64,15 @@ test.each([
   const payload: Map<unknown, number> = new Map();
   for (const key of keys) payload.set(key, payload.size);
   const input: IAutoMovieMotionDefinition & { payload: typeof payload } = { ...program, payload };
-  const result: ReturnType<typeof stage> = stage(emptyForest(1), [input], 2);
+  const result: ReturnType<typeof stage> = stage(emptyForest(DECLARATION_KINDS, 1), [input], 2);
   assert.ok(!result.success);
   assert.equal(result.errors[0]!.kind, kind);
   assert.deepEqual(result.errors[0]!.segments, [0, "payload", index]);
   assert.deepEqual(result.errors[0]!.sources, [program.location]);
 });
 
-test("a refused edit leaves the accepted declarations and tells each conflict", (): void => {
-  const first: ReturnType<typeof stage> = stage(emptyForest(1), [program], 2);
+test("what is wrong with one declaration is told and takes nothing from the others", (): void => {
+  const first: ReturnType<typeof stage> = stage(emptyForest(DECLARATION_KINDS, 1), [program], 2);
   assert.ok(first.success);
   const original: IForest = first.value;
   const rejected: ReturnType<typeof stage> = stage(original, {
@@ -81,18 +83,32 @@ test("a refused edit leaves the accepted declarations and tells each conflict", 
   assert.ok(!rejected.success);
   assert.deepEqual(rejected.errors.map((error) => error.kind), ["duplicate", "reference", "duplicate"]);
   assert.deepEqual(rejected.errors[0]!.sources.map((source) => source.line), [1, 2]);
+  assert.equal(rejected.value, original);
   assert.equal(stage(original, {}, 3).value, original);
   assert.equal(stage(original, [program], 3).value, original);
-  assert.equal(stage(original, [], 3).value?.roots.size, 0);
+  assert.equal(stage(original, [], 3).value.roots.size, 0);
   const misplaced: ReturnType<typeof stage> = stage(original, {
     update: [{ ...program, location: { file: "bad", line: 0, column: 1 } }],
   }, 3);
   assert.ok(!misplaced.success);
   assert.equal(misplaced.errors[0]!.path, "$.update[0].location");
+  assert.equal(misplaced.value, original);
+
+  const broken: IAutoMovieMotionDefinition = { ...program, location: { file: "bad", line: 0, column: 1 } };
+  const partly: ReturnType<typeof stage> = stage(original, [{ ...program, id: "zero" }, broken, { ...broken, id: "new" }, box()], 3);
+  assert.ok(!partly.success);
+  assert.equal(partly.errors.length, 2);
+  // The former one stays in its place, and one that was never sound is left out.
+  const kept: readonly IRoot[] = [...partly.value.roots.values()];
+  assert.deepEqual(kept.map(({ node }) => node.id), ["zero", "one", "box"]);
+  assert.equal(kept[1], [...original.roots.values()][0]);
+  const mixed: ReturnType<typeof stage> = stage(original, { add: [box()], update: [{ ...program, id: "unknown" }], remove: [program] }, 3);
+  assert.ok(!mixed.success);
+  assert.deepEqual([...mixed.value.roots.values()].map(({ node }) => node.id), ["box"]);
 });
 
 test("a moved line is an edit, and the fields keep their objects", (): void => {
-  const first: ReturnType<typeof stage> = stage(emptyForest(1), [program], 2);
+  const first: ReturnType<typeof stage> = stage(emptyForest(DECLARATION_KINDS, 1), [program], 2);
   assert.ok(first.success);
   const moved: ReturnType<typeof stage> = stage(first.value, [{ ...program, location: { ...program.location, line: 8 } }], 3);
   assert.ok(moved.success);
@@ -111,7 +127,7 @@ test("edits and a replacement of everything give the same order of roots and chi
   }
   const east: IAutoMovieScene = scene("east/1");
   const west: IAutoMovieScene = scene("west");
-  const start: ReturnType<typeof stage> = stage(emptyForest(1), [east, west, program], 2);
+  const start: ReturnType<typeof stage> = stage(emptyForest(DECLARATION_KINDS, 1), [east, west, program], 2);
   assert.ok(start.success);
   const next: IAutoMovieScene = { ...east, name: "East" };
   const last: IAutoMovieScene = scene("third");

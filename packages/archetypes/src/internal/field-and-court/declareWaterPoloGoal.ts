@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWaterPoloGoal } from "../../models/sport/field/AutoMovieArchetypeWaterPoloGoal";
+import { touching } from "../contact-surfaces/touching";
 import { WATER_POLO_GOAL_BUILD } from "./WATER_POLO_GOAL_BUILD";
 import { WATER_POLO_GOAL_FRAME } from "./WATER_POLO_GOAL_FRAME";
 import { WATER_POLO_GOAL_NET } from "./WATER_POLO_GOAL_NET";
@@ -216,9 +217,9 @@ export function declareWaterPoloGoal(
         child: { part: "crossbar", align: { y: "min", z: "max" } },
       },
     ],
-    sites: [
+    sites: touching([
       { id: "mouth", kind: "aperture", at: { part: null }, width, height },
-    ],
+    ]),
     physics: { mass, material: "composite", acoustic: "metal" },
   };
 }

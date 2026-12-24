@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRhythmicBall } from "../../models/gym/AutoMovieArchetypeRhythmicBall";
+import { touching } from "../contact-surfaces/touching";
 
 /** A skin of rubber round air, resting on the floor or on a palm under it. */
 export function declareRhythmicBall(
@@ -32,7 +33,7 @@ export function declareRhythmicBall(
     connections: [
       { parent: { part: null }, child: { part: "ball", align: { y: "min" } } },
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -49,7 +50,7 @@ export function declareRhythmicBall(
           facing: { out: { x: 0, y: -1, z: 0 } },
         },
       },
-    ],
+    ]),
     physics: {
       mass,
       material: "rubber",

@@ -3,87 +3,104 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
   IAutoMovieModelElement,
+  IAutoMovieModelJoint,
+  IAutoMovieModelOutlinePoint,
+  IAutoMovieModelRelation,
   IAutoMovieModelRepeat,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieArchetypeInstrument";
 import type { AutoMovieArchetypeUprightPiano } from "../../models/music/AutoMovieArchetypeUprightPiano";
-import { KEYBOARD_CONSTRUCTION_FALL } from "./KEYBOARD_CONSTRUCTION_FALL";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
+import { rectangleOutline } from "../device-parts/rectangleOutline";
+import { UPRIGHT_PIANO_BUILD } from "./UPRIGHT_PIANO_BUILD";
+import { listPianoKeys } from "./listPianoKeys";
+
+type Dimension = AutoMovieArchetypeInstrument.Dimension;
+type Affordance = AutoMovieArchetypeUprightPiano.Affordance;
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+type Keys = ReturnType<typeof listPianoKeys>[number];
+
+/** Where the pedals stand, in units of the damper pedal's `right`. */
+const PEDALS = [
+  { name: "damper", side: 1 },
+  { name: "soft", side: -1 },
+  { name: "middle", side: 0 },
+] as const;
+
+/** A hinge's axis along the keyboard, and the parts' height across it. */
+const ALONG_KEYS = { out: { x: 1, y: 0, z: 0 }, along: "y" } as const;
 
 /**
- * An upright piano: the case behind the keys from the floor to its height, two
- * cheeks beside the keyboard with the key bed between them, the 88 keys each on
- * its own `key<n>` button, the fallboard open behind them on its `lid` hinge,
- * and the damper pedal at the foot of the case.
+ * An upright piano: a hollow case of a back, two sides, a floor, two front
+ * panels and a lid; two cheeks beside the keyboard with the key bed between
+ * them; its keys, each on its own `key<n>` button; the fallboard open behind them
+ * on its `lid` hinge; and its pedals, whose levers go through slots of the lower
+ * panel. The action, the strings and the keys' levers behind the panels are not
+ * made.
  *
  * The piano stands with its back on the origin's `Z` and the keyboard toward
  * `+Z`, centred on `X`; a player faces it along `-Z`, so the bass is at `-X`.
- * White keys lie side by side a seventh of an octave each. A black key sits on
- * the line between its white neighbours, raised above them and shorter.
+ * White keys lie side by side a seventh of an octave each. A black key lies on
+ * the line between its white neighbours, which are cut out beside it, raised
+ * above them and shorter. The key bed lies a key's dip below the keys.
  */
 export function declareUprightPiano(
   params: AutoMovieArchetypeUprightPiano.IParams,
-  draw: IAutoMovieModelDraw<AutoMovieArchetypeInstrument.Dimension>,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeUprightPiano.Affordance,
-  AutoMovieArchetypeInstrument.Dimension
-> {
+  draw: IAutoMovieModelDraw<Dimension>,
+): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const build: AutoMovieArchetypeUprightPiano.IBuild = {
+    ...UPRIGHT_PIANO_BUILD,
+    ...params.build,
+  };
+  const { white, blackWidth, gap, cheek, fallboard, pedal } = params;
+  const { panel } = build;
+
+  const width = { dimension: "width" } as const;
   const height = { dimension: "height" } as const;
   const keyLength = { dimension: "keyLength" } as const;
   const blackLength = { dimension: "blackLength" } as const;
   const dip = { dimension: "dip" } as const;
-  const mass = { dimension: "mass" } as const;
   const keyHeight = { dimension: "keyHeight" } as const;
   const blackRise = { dimension: "blackRise" } as const;
-  type Dimension = AutoMovieArchetypeInstrument.Dimension;
-  const { white, blackWidth, gap, cheek, fallboard, pedal } = params;
+
   const step = { operator: "/", left: { dimension: "octave" }, right: 7 } as const;
-  const cheekHeight = { operator: "+", left: keyHeight, right: blackRise } as const;
-  const lid = { operator: "+", left: cheekHeight, right: fallboard } as const;
-  const front = { part: "case", align: { y: "min", z: "max" } } as const;
-  const foot = { x: pedal.right, y: pedal.restHeight } as const;
-  // Physical key numbers from A0 through C8, with A0 numbered one.
-  const whites: readonly number[] = [
-    1, 3, 4, 6, 8, 9, 11, 13, 15, 16, 18, 20, 21, 23, 25, 27,
-    28, 30, 32, 33, 35, 37, 39, 40, 42, 44, 45, 47, 49, 51,
-    52, 54, 56, 57, 59, 61, 63, 64, 66, 68, 69, 71, 73, 75,
-    76, 78, 80, 81, 83, 85, 87, 88,
-  ];
-  const blacks: readonly number[] = [
-    2, 5, 7, 10, 12, 14, 17, 19, 22, 24, 26, 29, 31, 34, 36,
-    38, 41, 43, 46, 48, 50, 53, 55, 58, 60, 62, 65, 67, 70, 72,
-    74, 77, 79, 82, 84, 86,
-  ];
-  const keyboard = { operator: "*", left: step, right: whites.length } as const;
-  function keyRow(
-    id: "whiteKey" | "blackKey",
-    keys: readonly number[],
-    steps: number,
-    pattern?: readonly number[],
-  ): IAutoMovieModelDeclaration.INode<IAutoMovieModelRepeat, Dimension> {
-    return {
-      parts: [id],
-      joints: [{
-        id: "key",
-        kind: "button",
-        at: { part: id, align: { y: "max" } },
-        travel: dip,
-        carries: [id],
-        rides: null,
-      }],
-      separator: "",
-      at: {
-        part: "key-bed",
-        align: { y: "max", z: "min" },
-        offset: { x: { operator: "*", left: step, right: steps - whites.length / 2 } },
-      },
-      course: { type: "line", along: "x", align: "min" },
-      count: keys.length,
-      spacing: step,
-      pattern,
-      numbers: keys,
-    };
-  }
+  const body = difference<Dimension>({ dimension: "depth" }, keyLength);
+  const between = difference<Dimension>(width, 2 * panel);
+  const wall = difference<Dimension>(height, panel);
+  const cheekHeight = sum<Dimension>(keyHeight, blackRise);
+  const hinged = { y: sum<Dimension>(cheekHeight, fallboard) };
+  const sill = difference<Dimension>(keyHeight, white);
+  const groups = listPianoKeys(build.keys, build.lowest);
+  const whites: number = groups
+    .filter(({ cut }) => cut !== null)
+    .reduce((total, { keys }) => total + keys.length, 0);
+  const keyboard = scaled<Dimension>(whites, step);
+  const span = difference<Dimension>(width, 2 * cheek);
+
+  const front = { part: "lower-panel", align: { y: "min", z: "max" } } as const;
+  const pedals = PEDALS.filter(
+    ({ name }) =>
+      name === "damper" || build.pedals === 3 || (build.pedals === 2 && name === "soft"),
+  ).map(({ name, side }) => ({
+    neck: `${name}-pedal-neck`,
+    plate: `${name}-pedal-plate`,
+    button: `${name}Pedal` as const,
+    hinge: `${name}PedalHinge` as const,
+    x: side * pedal.right,
+  }));
+  const plates: readonly string[] = pedals.map(({ plate }) => plate);
+  const necks: readonly string[] = pedals.map(({ neck }) => neck);
+
+  const box = (
+    id: string,
+    size: Node<{ width: number; height: number; depth: number }>,
+    color: string = build.caseColor,
+  ): Node<IAutoMovieModelElement> => ({ id, shape: { type: "box", ...size }, color });
+
   return {
     type: "model",
     location: params.location,
@@ -91,181 +108,342 @@ export function declareUprightPiano(
     name: "upright piano",
     draw,
     parts: [
+      box("back", { width: between, height: wall, depth: build.back }),
+      box("side-left", { width: panel, height: wall, depth: body }),
+      box("side-right", { width: panel, height: wall, depth: body }),
+      box("floor", {
+        width: between,
+        height: panel,
+        depth: difference<Dimension>(body, build.back + panel),
+      }),
       {
-        id: "case",
+        id: "lower-panel",
         shape: {
-          type: "box",
-          width: { dimension: "width" },
-          height,
-          depth: { operator: "-", left: { dimension: "depth" }, right: keyLength },
+          type: "extrusion",
+          outer: rectangleOutline<Dimension>(between, sill, {
+            x: 0,
+            y: scaled(0.5, sill),
+          }),
+          holes: pedals.map(({ x }) =>
+            rectangleOutline<Dimension>(
+              build.neck * pedal.width + 2 * build.play,
+              pedal.thickness + 2 * build.play,
+              { x, y: pedal.restHeight - pedal.thickness / 2 },
+            ),
+          ),
+          depth: panel,
         },
-        color: "#1d1b1a",
+        color: build.caseColor,
       },
-      {
-        id: "damper-pedal-neck",
-        shape: {
-          type: "box",
-          width: pedal.width / 2,
-          height: pedal.thickness,
-          depth: pedal.projection + pedal.thickness,
-        },
-        color: "#ad8a46",
-      },
-      {
-        id: "damper-pedal-plate",
-        shape: {
-          type: "box",
-          width: pedal.width,
-          height: pedal.thickness,
-          depth: pedal.depth,
-        },
-        color: "#ad8a46",
-      },
-      ...["cheek-left", "cheek-right"].map(
-        (id): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension> => ({
-          id,
-          shape: {
-            type: "box",
-            width: cheek,
-            height: cheekHeight,
-            depth: keyLength,
+      box("upper-panel", {
+        width: between,
+        height: difference<Dimension>(wall, sill),
+        depth: panel,
+      }),
+      box("top-lid", { width, height: panel, depth: body }),
+      box("cheek-left", { width: cheek, height: cheekHeight, depth: keyLength }),
+      box("cheek-right", { width: cheek, height: cheekHeight, depth: keyLength }),
+      box("key-bed", { width: span, height: params.bedThickness, depth: keyLength }),
+      ...(build.keyBlocks
+        ? ["key-block-left", "key-block-right"].map((id) =>
+            box(id, {
+              width: scaled<Dimension>(0.5, difference<Dimension>(span, keyboard)),
+              height: sum<Dimension>(sum<Dimension>(dip, white), blackRise),
+              depth: keyLength,
+            }),
+          )
+        : []),
+      box("fallboard", { width: keyboard, height: keyLength, depth: fallboard }),
+      ...pedals.flatMap(({ neck, plate }) => [
+        box(
+          neck,
+          {
+            width: build.neck * pedal.width,
+            height: pedal.thickness,
+            depth: pedal.projection + pedal.thickness - pedal.depth / 2,
           },
-          color: "#1d1b1a",
-        }),
+          build.pedalColor,
+        ),
+        box(
+          plate,
+          { width: pedal.width, height: pedal.thickness, depth: pedal.depth },
+          build.pedalColor,
+        ),
+      ]),
+      ...groups.map(({ id, cut }) =>
+        cut === null
+          ? box(
+              id,
+              {
+                width: blackWidth,
+                height: sum<Dimension>(blackRise, white),
+                depth: blackLength,
+              },
+              build.blackColor,
+            )
+          : whiteKey(id, cut),
       ),
-      {
-        id: "key-bed",
-        shape: {
-          type: "box",
-          width: { operator: "-", left: { dimension: "width" }, right: 2 * cheek },
-          height: params.bedThickness,
-          depth: keyLength,
-        },
-        color: "#1d1b1a",
-      },
-      {
-        id: "whiteKey",
-        shape: {
-          type: "box",
-          width: { operator: "-", left: step, right: gap },
-          height: white,
-          depth: keyLength,
-        },
-        color: "#f3f1ea",
-      },
-      {
-        id: "blackKey",
-        shape: {
-          type: "box",
-          width: blackWidth,
-          height: { operator: "+", left: blackRise, right: white },
-          depth: blackLength,
-        },
-        color: "#121212",
-      },
-      {
-        id: "fallboard",
-        shape: {
-          type: "box",
-          width: keyboard,
-          height: keyLength,
-          depth: fallboard,
-        },
-        color: "#1d1b1a",
-      },
     ],
-    repeats: [
-      keyRow("whiteKey", whites, 0.5),
-      keyRow("blackKey", blacks, 1, [2, 1, 2, 1, 1]),
-    ],
+    repeats: groups.map(keyRow),
     connections: [
       {
         parent: { part: null },
-        child: { part: "case", align: { y: "min", z: "min" } },
+        child: { part: "back", align: { y: "min", z: "min" } },
       },
-      {
-        parent: { ...front, offset: { ...foot, z: pedal.projection } },
-        child: { part: "damper-pedal-neck", align: { y: "max", z: "max" } },
-      },
-      {
-        parent: { ...front, offset: { ...foot, z: pedal.projection } },
-        child: { part: "damper-pedal-plate", align: { y: "max" } },
-      },
-      {
-        parent: { part: "case", align: { x: "max", y: "min", z: "max" } },
-        child: {
-          part: "cheek-left",
-          align: { x: "max", y: "min", z: "min" },
-        },
-      },
-      {
-        parent: { part: "case", align: { x: "min", y: "min", z: "max" } },
-        child: {
-          part: "cheek-right",
-          align: { x: "min", y: "min", z: "min" },
-        },
-      },
-      {
-        parent: {
-          ...front,
-          offset: {
-            y: { operator: "-", left: keyHeight, right: white },
+      ...(["max", "min"] as const).map(
+        (side): Node<IAutoMovieModelConnection> => ({
+          parent: { part: "back", align: { x: side, y: "min", z: "min" } },
+          child: {
+            part: side === "max" ? "side-left" : "side-right",
+            align: { x: opposite(side), y: "min", z: "min" },
           },
-        },
-        child: { part: "key-bed", align: { y: "max", z: "min" } },
-      },
-      ...(["whiteKey", "blackKey"] as const).map(
-        (id): IAutoMovieModelConnection => ({
-          parent: { part: null },
-          child: { part: id, align: { y: "min", z: "min" } },
         }),
       ),
       {
-        parent: { ...front, offset: { y: lid } },
+        parent: { part: "back", align: { y: "min", z: "max" } },
+        child: { part: "floor", align: { y: "min", z: "min" } },
+      },
+      {
+        parent: { part: null, offset: { z: body } },
+        child: { part: "lower-panel", align: { y: "min", z: "max" } },
+      },
+      {
+        parent: { part: "lower-panel", align: { y: "max", z: "max" } },
+        child: { part: "upper-panel", align: { y: "min", z: "max" } },
+      },
+      {
+        parent: { part: "back", align: { y: "max", z: "min" } },
+        child: { part: "top-lid", align: { y: "min", z: "min" } },
+      },
+      ...(["max", "min"] as const).flatMap(
+        (side): Node<IAutoMovieModelConnection>[] => [
+          {
+            parent: {
+              part: side === "max" ? "side-left" : "side-right",
+              align: { x: side, y: "min", z: "max" },
+            },
+            child: {
+              part: side === "max" ? "cheek-left" : "cheek-right",
+              align: { x: side, y: "min", z: "min" },
+            },
+          },
+          ...(build.keyBlocks
+            ? [
+                {
+                  parent: {
+                    part: "key-bed",
+                    align: { x: side, y: "max", z: "min" },
+                  },
+                  child: {
+                    part: side === "max" ? "key-block-left" : "key-block-right",
+                    align: { x: side, y: "min", z: "min" },
+                  },
+                } as const,
+              ]
+            : []),
+        ],
+      ),
+      {
+        parent: { ...front, offset: { y: difference<Dimension>(sill, dip) } },
+        child: { part: "key-bed", align: { y: "max", z: "min" } },
+      },
+      {
+        parent: { ...front, offset: hinged },
         child: { part: "fallboard", align: { y: "min", z: "min" } },
       },
-    ],
-    joints: [
-      {
-        id: "damperPedalHinge",
-        kind: "hinge",
-        at: {
-          ...front,
-          offset: foot,
-          facing: { out: { x: 1, y: 0, z: 0 }, along: "y" },
+      ...pedals.flatMap(({ neck, plate, x }): Node<IAutoMovieModelConnection>[] => [
+        {
+          parent: {
+            ...front,
+            offset: { x, y: pedal.restHeight, z: pedal.projection },
+          },
+          child: { part: plate, align: { y: "max" } },
         },
-        travel: pedal.travel,
-        carries: ["damper-pedal-neck", "damper-pedal-plate"],
-      },
-      {
-        id: "damperPedal",
-        kind: "pedal",
-        at: { part: "damper-pedal-plate", align: { y: "max" } },
-        width: pedal.width,
-        depth: pedal.depth,
-        carries: [],
-      },
+        {
+          parent: { part: plate, align: { y: "max", z: "min" } },
+          child: { part: neck, align: { y: "max", z: "max" } },
+        },
+      ]),
+      ...groups.map(
+        ({ id, cut }): Node<IAutoMovieModelConnection> =>
+          cut === null
+            ? {
+                parent: { part: null, offset: { y: dip } },
+                child: { part: id, align: { y: "min", z: "min" } },
+              }
+            : {
+                // The outline is drawn from above, its height toward the player.
+                parent: {
+                  part: null,
+                  offset: { y: dip, z: scaled(0.5, keyLength) },
+                  turn: { x: 90 },
+                },
+                child: { part: id, align: { z: "max" } },
+              },
+      ),
+    ],
+    joints: touching([
+      ...pedals.flatMap(
+        ({ neck, plate, button, hinge, x }): Node<
+          IAutoMovieModelJoint<Affordance>
+        >[] => [
+          {
+            id: hinge,
+            kind: "hinge",
+            at: {
+              ...front,
+              offset: { x, y: pedal.restHeight },
+              facing: ALONG_KEYS,
+            },
+            travel: pedal.travel,
+            carries: [neck, plate],
+          },
+          {
+            id: button,
+            kind: "pedal",
+            at: { part: plate, align: { y: "max" } },
+            width: pedal.width,
+            depth: pedal.depth,
+            carries: [],
+          },
+        ],
+      ),
       {
         id: "lid",
         kind: "hinge",
-        at: {
-          ...front,
-          offset: { y: lid },
-          facing: { out: { x: 1, y: 0, z: 0 }, along: "y" },
-        },
-        travel: KEYBOARD_CONSTRUCTION_FALL,
+        at: { ...front, offset: hinged, facing: ALONG_KEYS },
+        travel: build.fall,
         carries: ["fallboard"],
       },
+      {
+        id: "topLid",
+        kind: "hinge",
+        at: {
+          part: "back",
+          align: { y: "max", z: "min" },
+          offset: { y: panel },
+          facing: { out: { x: -1, y: 0, z: 0 }, along: "y" },
+        },
+        travel: build.open,
+        carries: ["top-lid"],
+      },
+    ]),
+    relations: [
+      {
+        type: "apart",
+        things: groups.map(({ id }) => id),
+        from: groups.map(({ id }) => id),
+      },
+      { type: "apart", things: groups.map(({ id }) => id), from: ["key-bed"] },
+      { type: "above", things: [...necks, ...plates] },
+      { type: "apart", things: [...necks, ...plates], from: ["lower-panel"] },
+      ...(pedals.length > 1
+        ? [
+            { type: "apart", things: plates, from: plates },
+            { type: "apart", things: necks, from: necks },
+          ] satisfies IAutoMovieModelRelation<Affordance>[]
+        : []),
     ],
-    sites: [
+    sites: touching([
       {
         id: "keybed",
         kind: "surface",
-        at: { part: "key-bed", align: { y: "max" }, offset: { y: white } },
+        at: {
+          part: "key-bed",
+          align: { y: "max" },
+          offset: { y: sum<Dimension>(dip, white) },
+        },
         width: keyboard,
         depth: keyLength,
       },
-    ],
-    physics: { mass, material: "composite", acoustic: "wood" },
+    ]),
+    physics: {
+      mass: { dimension: "mass" },
+      material: "composite",
+      acoustic: "wood",
+    },
   };
+
+  /** The keys of one shape, each at its place among the white ones. */
+  function keyRow({ id, keys, below, cut }: Keys): Node<IAutoMovieModelRepeat> {
+    const first: number = below[0]! + (cut === null ? 0 : 0.5) - whites / 2;
+    return {
+      parts: [id],
+      joints: [
+        {
+          id: "key",
+          kind: "button",
+          at:
+            cut === null
+              ? { part: id, align: { y: "max" } }
+              : {
+                  // The middle of the run in front of the black keys.
+                  part: id,
+                  align: { z: "min" },
+                  axes: "model",
+                  offset: { z: scaled(0.5, blackLength) },
+                  facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
+                },
+          travel: dip,
+          carries: [id],
+          rides: null,
+        },
+      ],
+      separator: "",
+      at: {
+        part: "key-bed",
+        align: { y: "max", z: "min" },
+        offset: { x: scaled(first, step) },
+      },
+      course: { type: "line", along: "x", align: "min" },
+      count: keys.length,
+      spacing: step,
+      ...(keys.length > 1
+        ? { pattern: below.slice(1).map((place, i) => place - below[i]!) }
+        : {}),
+      numbers: keys,
+    };
+  }
+
+  /** A white key seen from above, cut out where a black key lies beside it. */
+  function whiteKey(
+    id: string,
+    cut: NonNullable<Keys["cut"]>,
+  ): Node<IAutoMovieModelElement> {
+    const edge = (side: 1 | -1) =>
+      scaled<Dimension>(side / 2, difference<Dimension>(step, gap));
+    const beside = (side: 1 | -1) =>
+      scaled<Dimension>(side / 2, difference<Dimension>(step, blackWidth + 2 * gap));
+    const near = scaled<Dimension>(0.5, keyLength);
+    const far = scaled<Dimension>(-0.5, keyLength);
+    const end = difference<Dimension>(sum<Dimension>(blackLength, gap), near);
+    const outer: Node<IAutoMovieModelOutlinePoint>[] = [
+      { x: cut.left ? beside(-1) : edge(-1), y: far },
+      { x: cut.right ? beside(1) : edge(1), y: far },
+      ...(cut.right
+        ? [
+            { x: beside(1), y: end },
+            { x: edge(1), y: end },
+          ]
+        : []),
+      { x: edge(1), y: near },
+      { x: edge(-1), y: near },
+      ...(cut.left
+        ? [
+            { x: edge(-1), y: end },
+            { x: beside(-1), y: end },
+          ]
+        : []),
+    ];
+    return {
+      id,
+      shape: { type: "extrusion", outer, depth: white },
+      color: build.whiteColor,
+    };
+  }
+}
+
+/** The other end of an axis. */
+function opposite(side: "min" | "max"): "min" | "max" {
+  return side === "min" ? "max" : "min";
 }

@@ -20,7 +20,8 @@ export namespace AutoMovieHumanJawPose {
    *
    * @param prepared The prepared skin, whose jaw the pose moves.
    * @param pose The jaw pose, millimetres.
-   * @returns The flexion, degrees, and the channel weights.
+   * @returns The flexion, degrees, and the channel weights, at the nearest place
+   *   that the jaw reaches. Its diagnostics name what it does not reach.
    */
   export function read(
     prepared: { readonly jaw: IAutoMovieHumanPreparedSkinJaw },
@@ -30,7 +31,8 @@ export namespace AutoMovieHumanJawPose {
   }
 
   /**
-   * Travel of the lower central edge midpoint from its neutral position.
+   * Travel of the lower central edge midpoint from its neutral position. It holds
+   * at any angle, also at one that the jaw does not reach.
    *
    * @param prepared The prepared skin.
    * @param flexion The jaw's flexion, degrees.
@@ -45,7 +47,11 @@ export namespace AutoMovieHumanJawPose {
 
   /**
    * Absolute ruler distance, including overjet and signed overlap at rest.
-   * The two central edge midpoints supply the endpoints in millimetres.
+   * The two central edge midpoints supply the endpoints in millimetres. It holds
+   * at any angle, also at one that the jaw does not reach.
+   *
+   * @throws For a jaw without a measured upper incisal edge, which has no such
+   *   distance.
    */
   export function separation(
     prepared: { readonly jaw: IAutoMovieHumanPreparedSkinJaw },
@@ -59,10 +65,11 @@ export namespace AutoMovieHumanJawPose {
    * The distance can have two solutions when the teeth overlap at rest.
    * Use `read` for continuous animation from neutral.
    *
-   * @param prepared A jaw with a registered upper and lower incisal edge.
+   * @param prepared The prepared skin. A jaw without a measured upper incisal
+   *   edge opens by the distance from its place at rest.
    * @param separation Straight interedge distance in millimetres.
-   * @returns The articulation for that distance on the opening branch.
-   * @throws When no registered solution exists on this branch.
+   * @returns The articulation for that distance on the opening branch, or for the
+   *   nearer end of the branch. Its diagnostics name a distance that is missed.
    */
   export function readSeparation(
     prepared: { readonly jaw: IAutoMovieHumanPreparedSkinJaw },

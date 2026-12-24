@@ -12,7 +12,7 @@ import { read } from "./read";
  *
  * Implied points follow ISO/IEC 14496-22 §5.3.4. Degenerate pieces are dropped.
  * Composite offsets scale only with `SCALED_COMPONENT_OFFSET` alone. A glyph that
- * contains itself throws. Treat cached contours as immutable.
+ * cannot be read is empty and told. Treat cached contours as immutable.
  */
 export function readTrueTypeGlyphOutline(
   props: IReadTrueTypeGlyphOutlineProps,

@@ -9,7 +9,7 @@ import type {
  *
  * A division by the length changes no angle, so nothing is lost. A length that
  * misses one by more than 2^-20, above the drift of a chain of binary32 products,
- * gives a note for the report. It never decides about acceptance.
+ * gives a note for the report.
  *
  * @returns `null` if the rotation has no direction.
  */

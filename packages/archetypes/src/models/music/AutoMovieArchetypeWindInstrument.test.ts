@@ -33,11 +33,27 @@ describe("AutoMovieArchetypeWindInstrument", (): void => {
       assert.ok(compiles(instrument(kind, REFERENCE[kind])), kind);
   });
 
-  test("refuses the measures of another kind", (): void => {
+  test("paints an instrument in its author's color", (): void => {
+    const declaration = AutoMovieArchetypeWindInstrument.create({
+      location: {
+        file: "src/models/music/AutoMovieArchetypeWindInstrument.test.ts",
+        line: 41,
+        column: 25,
+      },
+      kind: "trumpet",
+      ...REFERENCE.trumpet,
+      build: { trumpet: { bodyColor: "#d8dbe0" }, flute: { tubeColor: "#a83c32" } },
+    });
+    const color = (id: string) => declaration.parts.find((part) => part.id === id)!.color;
+    assert.equal(color("leadPipe"), "#d8dbe0");
+    assert.equal(color("bell"), AutoMovieArchetypeWindInstrument.BUILD.trumpet.bellColor);
+  });
+
+  test("reports the measures of another kind", (): void => {
     assert.ok(!compiles(instrument("flute", REFERENCE.trumpet)));
   });
 
-  test("refuses valves that overlap", (): void => {
+  test("reports valves that overlap", (): void => {
     const trumpet = { ...REFERENCE.trumpet, valveSpacing: 0.01 };
     assert.ok(!compiles(instrument("trumpet", trumpet)));
   });

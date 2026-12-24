@@ -5,7 +5,7 @@ import type { IAutoMovieEnvironmentSpan } from "./IAutoMovieEnvironmentSpan";
  * overlap each other.
  */
 export interface IAutoMovieEnvironmentFreeSpace {
-  /** What it is for, such as `work aisle`, which a refusal carries. */
+  /** What it is for, such as `work aisle`, which a finding carries. */
   name: string;
 
   /** The side of the piece's box it starts from. */

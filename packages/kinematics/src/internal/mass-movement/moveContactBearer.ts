@@ -39,7 +39,7 @@ export function moveContactBearer(
   if (!bodies.length) return { success: true, value: null };
   if (slides) {
     for (const one of bodies) {
-      const rests: IAutoMovieStagingResult<boolean> = restsDuring(producer, source, interval, one);
+      const rests: IAutoMovieStagingResult<boolean> = restsDuring(source, interval, one);
       if (!rests.success) return rests;
       if (!rests.value) return fitContactWay(producer, source, interval, second, side, corners, tolerance);
     }
@@ -56,7 +56,7 @@ export function moveContactBearer(
       turns ||= curve !== null && changesDuring(curve, interval);
   }
   const shifts: boolean = changesDuring(own.place, interval);
-  const holder: IAutoMovieStagingResult<IRelationSide | null> = findHolder(producer, source, own);
+  const holder: IAutoMovieStagingResult<IRelationSide | null> = findHolder(source, own);
   if (!holder.success) return holder;
   if (!turns && !shifts)
     return holder.value ? moveContactBearer(producer, source, interval, second, holder.value, corners, tolerance) : { success: true, value: null };
@@ -72,22 +72,22 @@ export function moveContactBearer(
   return { success: true, value: { body, interval, holder: -1, place, attitude: null, coordinates: [], still: new Float64Array() } };
 }
 
-/** The frame of another body that holds the root of a body, or `null` for the world. */
-function findHolder(producer: string, { staging }: IMovementSource, { body, holder }: IAutoMovieResolvedPieces): IAutoMovieStagingResult<IRelationSide | null> {
+/** The frame of another body that holds the root of a body, or `null` for the world, which also takes one that a rule finds. */
+function findHolder({ staging }: IMovementSource, { body, holder }: IAutoMovieResolvedPieces): IAutoMovieStagingResult<IRelationSide | null> {
   if (holder >= 0)
     for (const frame of staging.statements[holder]!.frames.slice(0, 2)) {
-      const held: IAutoMovieStagingResult<IRelationSide> = takeRelationSide(producer, staging, frame);
-      if (!held.success || (held.value.body !== body && held.value.body >= 0)) return held;
+      const held: IAutoMovieStagingResult<IRelationSide> = takeRelationSide(staging, frame);
+      if (!held.success || (!held.value.slides && held.value.body !== body && held.value.body >= 0)) return held;
     }
   return { success: true, value: null };
 }
 
 /** Whether nothing of a body and of what holds it changes. */
-function restsDuring(producer: string, source: IMovementSource, interval: IAutoMovieMotionInterval, body: number): IAutoMovieStagingResult<boolean> {
+function restsDuring(source: IMovementSource, interval: IAutoMovieMotionInterval, body: number): IAutoMovieStagingResult<boolean> {
   const own: IAutoMovieResolvedPieces | undefined = findBodyPieces(source.pieces, body, interval);
   if (!own) return { success: true, value: true };
   if ([own.place, own.attitude, ...own.coordinates].some((curve) => curve !== null && changesDuring(curve, interval))) return { success: true, value: false };
-  const holder: IAutoMovieStagingResult<IRelationSide | null> = findHolder(producer, source, own);
+  const holder: IAutoMovieStagingResult<IRelationSide | null> = findHolder(source, own);
   if (!holder.success) return holder;
-  return holder.value ? restsDuring(producer, source, interval, holder.value.body) : { success: true, value: true };
+  return holder.value ? restsDuring(source, interval, holder.value.body) : { success: true, value: true };
 }

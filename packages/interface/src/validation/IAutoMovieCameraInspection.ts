@@ -25,7 +25,7 @@ export interface IAutoMovieCameraInspection {
   /** Checked rays that meet the subject's admitted surface. */
   witnesses?: IAutoMovieCameraInspection.IWitnesses;
 
-  /** Exact counts from matching isolated and composite delivery observations. */
+  /** Counts from matching pictures of the subject alone and of the whole scene. */
   pixels?: IAutoMovieCameraInspection.IPixels;
 }
 
@@ -62,12 +62,16 @@ export namespace IAutoMovieCameraInspection {
     blockerPath?: string;
   }
 
-  /** Pixel counts using the same pose, projection, clipping and output raster. */
+  /**
+   * Samples of two pictures with one pose, projection and clipping: the subject
+   * alone and the whole scene. A small subject is sampled finer than the
+   * delivered raster, so only the share of both numbers tells how much is seen.
+   */
   export interface IPixels {
-    /** Required-subject pixels in isolation, before coverage by other geometry. */
+    /** Samples that show the subject alone. */
     isolated: number;
 
-    /** The subset of isolated pixels still visible in the composited frame. */
+    /** Those of them that still show it in the whole scene. */
     visible: number;
   }
 

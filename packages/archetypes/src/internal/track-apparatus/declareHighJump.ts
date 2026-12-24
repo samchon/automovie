@@ -11,6 +11,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { declarePoleVaultBox } from "./declarePoleVaultBox";
 
 type Dimension = AutoMovieArchetypeHighJump.Dimension;
@@ -82,6 +83,14 @@ export function declareHighJump(
       distance: vault || params.sizes === "specimen" ? 0 : 0.01,
     },
     { type: "apart", things: bar, from: held },
+    {
+      type: "apart",
+      things: [...bar, ...held, ...(vault ? HANDS.map(({ name }) => `arm-${name}`) : [])],
+      from: HANDS.map(({ name }) => `base-${name}`),
+    },
+    { type: "above", things: bar },
+    // The round part lies between the end pieces.
+    { type: "apart", things: ["barEnd-left"], from: ["barEnd-right"] },
   ];
   return {
     type: "model",
@@ -245,7 +254,7 @@ export function declareHighJump(
     ]),
     relations,
     fragments: [{ id: "barOff", parts: bar, sites: ["bar"] }],
-    sites: [
+    sites: touching([
       {
         id: "bar",
         kind: "bar",
@@ -259,7 +268,7 @@ export function declareHighJump(
         length,
       },
       ...(box?.sites ?? []),
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

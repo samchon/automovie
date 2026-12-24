@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieKinematicsEasedStep } from "../../services/AutoMovieKinematicsEasedStep";
+import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { IFacing } from "./IFacing";
 import type { IFollower } from "./IFollower";
 import type { IHeading } from "./IHeading";
@@ -19,10 +20,8 @@ import { findSteep } from "./findSteep";
 import { fitTurns } from "./fitTurns";
 import { headOn } from "./headOn";
 import { listStands } from "./listStands";
-import { refuseWay } from "./refuseWay";
+import { tellWay } from "./tellWay";
 import { turnByStep } from "./turnByStep";
-
-const PRODUCER = "AutoMovieKinematicsPathLaying.lay";
 
 /** Greatest angle between the way and its up direction at which it counts as steep, degrees. */
 const STEEPEST = 45;
@@ -40,6 +39,7 @@ const STEEPEST = 45;
  * @param way A way whose direction jumps at a stand only.
  * @param start The attitude at the begin. A way that never moves keeps it, and one that is
  *   steep from begin to end takes its upright axis.
+ * @param findings Gets an upright axis that was assumed, and an attitude that it misses.
  */
 export function turnAlong(
   way: IAutoMovieStagedCurve,
@@ -47,19 +47,23 @@ export function turnAlong(
   start: IAutoMovieQuaternion,
   { backward, up }: Pick<IFollower, "backward" | "up">,
   tolerance: number,
+  findings: StagedFinding[],
 ): IAutoMovieStagingResult<IAutoMovieStagedCurve> {
   const V = AutoMovieGeometryVector3;
   const Q = AutoMovieGeometryQuaternion;
   const forward: IAutoMovieVector3 = V.normalize(axis);
-  const across: IAutoMovieVector3 = V.cross(upright, forward);
-  if (V.length(across) <= 1e-6)
-    return refuseWay(PRODUCER, {
+  const stated: IAutoMovieVector3 = V.cross(upright, forward);
+  const lies: boolean = V.length(stated) <= 1e-6;
+  if (lies)
+    findings.push(tellWay({
       kind: "conflict",
       value: null,
       expected: "An upright axis across the forward one",
-      reason: "The axis that stays upright lies along the one that points forward, so it tells no attitude.",
+      reason: "The axis that stays upright lies along the one that points forward, so it tells no attitude. The first of the frame's own +Y, +Z and +X that lies across it stays upright.",
       fix: "State an upright axis across the forward one.",
-    }, ["attitude", "upright"]);
+    }, ["course", "attitude", "upright"]));
+  const across: IAutoMovieVector3 = lies
+    ? [{ x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }].map((one) => V.cross(one, forward)).find((one) => V.length(one) > 0.5)! : stated;
   const step = AutoMovieKinematicsEasedStep.shape({ peak: 0.5, meets: { type: "share", share: 1 } });
   if (!step.success) return step;
   const left: IAutoMovieVector3 = V.normalize(across);
@@ -99,17 +103,17 @@ export function turnAlong(
       known = endOf();
       waiting = null;
     }
-    const part: IWayPart | null = fitTurns((at) => face(at).turn, knots, [
+    const { part, missed } = fitTurns((at) => face(at).turn, knots, [
       first > 0 ? rest : begin.rate, last + 1 < stands.length ? rest : face(to).rate,
     ], known, tolerance);
-    if (!part)
-      return refuseWay(PRODUCER, {
+    if (missed > 0)
+      findings.push(tellWay({
         kind: "range",
         value: tolerance,
         expected: "A tolerance that at most 4096 attitudes keep",
-        reason: `The attitude along this way needs more than 4096 of them for ${tolerance} degrees.`,
+        reason: `The attitude along this way needs more than 4096 of them for ${tolerance} degrees. With these it misses by up to ${missed} degrees.`,
         fix: "State a greater tolerance of the angle.",
-      }, ["tolerance", "angle"]);
+      }, ["tolerance", "angle"]));
     append(part);
     known = endOf();
     first = last;
@@ -157,8 +161,8 @@ export function turnAlong(
     return (at) => {
       const heading: IHeading = head(at);
       const stretch = carried.find(({ from, to }) => at >= from && at <= to);
-      const facing: IFacing | null = stretch ? null : faceAlong(heading, at, { own, up });
-      return facing ?? stand(heading, (stretch ?? carried[0]!).upright(at));
+      if (stretch) return stand(heading, stretch.upright(at));
+      return faceAlong(heading, at, { own, up }) ?? stand(heading, carried[0]!.upright(at));
     };
   }
 }

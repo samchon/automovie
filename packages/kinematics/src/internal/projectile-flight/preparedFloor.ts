@@ -1,6 +1,7 @@
 import type { IAutoMovieCompilerEnvironment } from "@automovie/interface";
 
 import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
+import { withoutValue } from "../query-answer/withoutValue";
 import type { IFloor } from "./IFloor";
 
 export function preparedFloor(
@@ -12,7 +13,13 @@ export function preparedFloor(
       : [...(selection.scope ?? []), { type: "performance", id: selection.id }],
   };
   return {
-    within: (bound) => service.collisionWithin({ environment: key, bound }),
-    at: (point) => service.ground({ environment: key, ...point }),
+    within(bound) {
+      const answer = service.collisionWithin({ environment: key, bound });
+      return answer.success ? answer : withoutValue(answer);
+    },
+    at(point) {
+      const answer = service.ground({ environment: key, ...point });
+      return answer.success ? answer : withoutValue(answer);
+    },
   };
 }

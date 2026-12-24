@@ -2,7 +2,7 @@ import { MOBILITY_INPUTS } from "../../../executable/cases/internal/MOBILITY_INP
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { inspectArchetypeKindRefusals } from "../../../executable/cases/internal/inspectArchetypeKindRefusals";
+import { inspectArchetypeKindFaults } from "../../../executable/cases/internal/inspectArchetypeKindFaults";
 import { inspectArchetypeKindSelection } from "../../../executable/cases/internal/inspectArchetypeKindSelection";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { prepareStationery, stationerySite } from "../../../internal/test/archetypes/prepareStationery";
@@ -53,9 +53,9 @@ test("lists each kind's own family as its producer, the rollator with the frame"
   assert.equal(PRODUCERS.walker, AutoMovieArchetypeWalker.create);
 });
 
-test("refuses every kind's banded dimension at twice its maximum, naming it", (): void => {
+test("reports every kind's banded dimension at twice its maximum, naming it", (): void => {
   assert.deepEqual(
-    inspectArchetypeKindRefusals(AutoMovieArchetypeMobilityAid.BANDS, (kind, dimensions) =>
+    inspectArchetypeKindFaults(AutoMovieArchetypeMobilityAid.BANDS, (kind, dimensions) =>
       AutoMovieArchetypeMobilityAid.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeMobilityAid.test.ts", line: 41, column: 7 }, ...MOBILITY_INPUTS[kind], ...dimensions }, 1),
     ),
     [],

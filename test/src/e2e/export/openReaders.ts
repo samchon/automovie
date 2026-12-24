@@ -4,6 +4,8 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
 
+import type { IReaders } from "./IReaders";
+
 /**
  * Find the programs that read the files and ask each for its version.
  *
@@ -26,18 +28,6 @@ export async function openReaders(): Promise<IReaders> {
   };
 }
 
-/** The started programs. */
-export interface IReaders {
-  /** Path of the authoring program. */
-  readonly blender: string;
-
-  /** Path of the runtime engine. */
-  readonly godot: string;
-
-  /** Names and versions as the programs gave them. */
-  readonly recipient: string;
-}
-
 interface IReader {
   readonly name: string;
   readonly version: string;
@@ -56,7 +46,7 @@ async function openReader({ name, version, variable, versionArguments }: IReader
   const { stdout }: { stdout: string } = await promisify(execFile)(executable, [...versionArguments], {
     encoding: "utf8", timeout: 30000, killSignal: "SIGKILL",
   });
-  const answer: string | undefined = /\d+(?:\.\w+)+/u.exec(stdout)?.[0];
+  const answer: string | undefined = /\d+\.\w+(?:\.\w+)*/u.exec(stdout)?.[0];
   const parts: number = version.split(".").length;
   const started: string | undefined = answer?.split(".").slice(0, parts).join(".");
   assert.equal(started, version, `${name} answers ${stdout.trim()}`);

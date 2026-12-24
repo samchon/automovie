@@ -5,7 +5,9 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import type { IWindBuild } from "../../internal/wind-instrument/IWindBuild";
 import { createWindInstrumentArchetype } from "../../internal/wind-instrument/createWindInstrumentArchetype";
+import { WIND_BUILD } from "../../internal/wind-instrument/WIND_BUILD";
 import { WIND_UNITS } from "../../internal/wind-instrument/WIND_UNITS";
 
 /** Declares the wind instruments a player blows and fingers. */
@@ -94,7 +96,22 @@ export namespace AutoMovieArchetypeWindInstrument {
     location: IAutoMovieCompilerLocation;
     id?: string;
     kind: Kind;
+
+    /**
+     * Replaces figures of {@link BUILD} for a kind, each group of them whole. Only
+     * the build of the stated `kind` is read.
+     */
+    build?: { readonly [K in Kind]?: Partial<IBuild[K]> };
   }
+
+  /**
+   * What each kind is built to beside its dimensions: the places of its keys, its
+   * bends, fittings and colours. Every bend of a tube is solid.
+   */
+  export type IBuild = IWindBuild;
+
+  /** The authored build of each kind where the author states none. */
+  export const BUILD: Readonly<IBuild> = WIND_BUILD;
 
   /** Units of every dimension. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =

@@ -5,11 +5,16 @@ import type { AutoMovieHumanoidBone, IAutoMovieCompilerFilm, IAutoMovieDeliveryC
 import { refuse } from "../diagnostics/refuse";
 import { crop } from "./crop";
 import { projectPoint } from "./projectPoint";
+import { stagedKeypoints } from "./stagedKeypoints";
 
-/** Project every joint the view holds of one performer, under its full path. */
+/**
+ * Project every joint the view holds of one performer, under its full path. Those of a
+ * body of a staging are its links.
+ */
 export function keypoints(
   view: IAutoMovieFilmView, performer: string, window?: IAutoMovieDeliveryCrop,
 ): ReturnType<IAutoMovieCompilerFilm["keypoints"]> {
+  if (view.staged) return stagedKeypoints(view, view.staged.motion, view.staged.sample, performer, window);
   const checked: ReturnType<typeof crop> = crop(window);
   if (!checked.success) return checked;
   const target: IAutoMoviePerformanceReader.ISubject | undefined =

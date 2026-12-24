@@ -28,6 +28,12 @@ export namespace AutoMovieKinematicsMassProof {
     /** Number of the phase. */
     readonly phase: number;
 
+    /**
+     * Seconds of the phase that are asked. Absent, all of it. The shortest part that is
+     * still cut remains the same part of the whole phase.
+     */
+    readonly within?: IAutoMovieMotionInterval;
+
     /** Forces and moments on the bodies from outside other than weight. */
     readonly applied: readonly AutoMovieKinematicsMassMovement.IApplied[];
 
@@ -40,6 +46,19 @@ export namespace AutoMovieKinematicsMassProof {
      * the reserve is found to `tolerance` everywhere.
      */
     readonly enough?: number;
+
+    /**
+     * Metres at which the phase is cut, so that the reserve of each part lies on one side.
+     * A part below it has its least reserve to `tolerance`, and one above it may have more
+     * than stated. Absent, a part may lie on both sides.
+     */
+    readonly border?: number;
+
+    /**
+     * Further seconds at which the phase is cut, such as those between which a caller wants
+     * a number of its own. Parts that follow each other with the same reserve are still one.
+     */
+    readonly cuts?: readonly number[];
   }
 
   /** The reserve over a part of the phase. */
@@ -52,6 +71,9 @@ export namespace AutoMovieKinematicsMassProof {
      * be greater than stated.
      */
     readonly reserve: number;
+
+    /** Second at which the least reserve was read. */
+    readonly worst: number;
 
     /** Whether the reserve is a bound over the whole interval or read at samples. */
     readonly by: "proof" | "samples";
@@ -66,11 +88,13 @@ export namespace AutoMovieKinematicsMassProof {
    * refused, because a flight has no reserve.
    *
    * With `enough`, a part that fails is named as soon as one second of it is shown to
-   * fail, so more may be missing than is stated. Where friction also has to hold a turn
-   * about the upright, the reserve is stated smaller than it is, by the part that this
+   * fail, so more may be missing than is stated. With a `border` the phase is also cut at the
+   * seconds at which the reserve passes it, down to the least part that is still divided.
+   * Where friction also has to hold a turn about the upright, the reserve is stated smaller than it is, by the part that this
    * turn takes of what friction can hold. Contacts that all go one way without a turn are
    * proved as those at rest. Contacts that turn or part from each other are read at the
-   * ends of parts in which the load runs straight, which is told as `samples`. A link
+   * ends of parts in which the load runs straight, which is told as `samples`. So are contacts
+   * whose stated force, slip or axle changes over the phase. A link
    * without a mass and a contact without a friction are refused as `missing`.
    *
    * The cost grows with the pieces of the curves and the corners of the contacts.

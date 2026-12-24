@@ -14,6 +14,21 @@ function bufferOf(first: number, length: number): Uint8Array {
   return data;
 }
 
+/** How many bytes a session takes that keeps one answer with a buffer of this length. */
+function sizeOf(length: number): number {
+  const db: IDatabase = createDatabase();
+  const fetch: ReturnType<typeof query<Uint8Array>> = query(db, "one", () => bufferOf(1, length));
+  read(db, (context) => fetch(context, "x"));
+  const { bytes } = db.store;
+  db.close();
+  return bytes;
+}
+
+/** Room for so many answers of this length and half of another one, which is left for small ones. */
+function roomFor(count: number, length: number): number {
+  return Math.floor((count + 0.5) * sizeOf(length));
+}
+
 function nameLength(context: Parameters<Parameters<typeof query>[2]>[0], id: string): number {
   return context.member("program", id)?.field("name")?.value?.length ?? 0;
 }
@@ -34,9 +49,10 @@ test("an answer is apart from what made it and from everyone who reads it", (): 
 });
 
 test("a kept answer that is an input again holds one buffer, and serves every entry", (): void => {
-  const db: IDatabase = createDatabase({ capacity: 48000 });
+  const length: number = 32768;
+  const db: IDatabase = createDatabase({ capacity: roomFor(1, length) });
   let calls: number = 0;
-  const form: ReturnType<typeof query<Uint8Array>> = query(db, "form", () => new Uint8Array(32768).fill(5));
+  const form: ReturnType<typeof query<Uint8Array>> = query(db, "form", () => new Uint8Array(length).fill(5));
   const score: ReturnType<typeof db.register<Uint8Array, number, never, "content">> =
     db.register<Uint8Array, number, never, "content">({
       name: "score", keying: "content",
@@ -48,7 +64,7 @@ test("a kept answer that is an input again holds one buffer, and serves every en
   const use: ReturnType<typeof query<number | null>> = query(db, "use", (context, id) =>
     score(context, { type: "content", input: form(context, id) }).value);
   read(db, (context) => use(context, "left"));
-  assert.ok(db.store.bytes >= 32768 && db.store.bytes < 65536, String(db.store.bytes));
+  assert.ok(db.store.bytes >= length && db.store.bytes < 2 * length, String(db.store.bytes));
   for (const entry of ["first", "second"])
     for (const id of ["left", "right"])
       assert.equal(db.bind(entry, [])({}, (context) => ({ success: true, value: use(context, id) })).value, 5);
@@ -59,8 +75,9 @@ test("a kept answer that is an input again holds one buffer, and serves every en
 });
 
 test("everything is dropped before an observer ends the request", (): void => {
+  const length: number = 65536;
   const db: IDatabase = createDatabase({
-    capacity: 4096,
+    capacity: roomFor(0, length),
     observe(event): void {
       if (event.type === "evict") throw new Error("cancelled");
     },
@@ -70,7 +87,7 @@ test("everything is dropped before an observer ends the request", (): void => {
       name: "byte", keying: "content", execute: (_context, key) => ({ success: true, value: key.input[0]! }),
     });
   assert.throws(() => read(db, (context) => {
-    for (const byte of [1, 2]) fetch(context, { type: "content", input: bufferOf(byte, 65536) });
+    for (const byte of [1, 2]) fetch(context, { type: "content", input: bufferOf(byte, length) });
   }), /cancelled/);
   assert.equal(db.store.bytes, 0);
   assert.equal(db.store.records.size + db.store.charges.size, 0);
@@ -78,11 +95,12 @@ test("everything is dropped before an observer ends the request", (): void => {
 });
 
 test("a dropped answer leaves its readers alone, and is made anew only for who asks for it", (): void => {
-  const db: IDatabase = createDatabase({ capacity: 8192 });
+  const length: number = 65536;
+  const db: IDatabase = createDatabase({ capacity: roomFor(0, length) });
   const calls: string[] = [];
   const large: ReturnType<typeof query<Uint8Array>> = query(db, "large", (context, id) => {
     calls.push("large");
-    return bufferOf(nameLength(context, id), 65536);
+    return bufferOf(nameLength(context, id), length);
   });
   const reader: ReturnType<typeof query<number>> = query(db, "reader", (context, id) => {
     calls.push("reader");
@@ -113,26 +131,30 @@ test("a dropped answer leaves its readers alone, and is made anew only for who a
   assert.equal(read(db, (context) => large(context, "x"))[0], 4);
   assert.equal(read(db, (context) => reader(context, "x")), 4);
   assert.deepEqual(calls.splice(0), ["large", "reader", "large"]);
-  for (let i: number = 0; i < 64; ++i) {
+  // More small answers than the room holds, by the least that one of them takes.
+  const least: number = sizeOf(1);
+  const many: number = Math.ceil(db.store.capacity / least);
+  for (let i: number = 0; i < many; ++i) {
     read(db, (context) => reader(context, String(i)));
     assert.ok(db.store.bytes <= db.store.capacity);
   }
-  assert.ok(db.store.records.size < 64);
+  assert.ok(db.store.records.size < many);
   db.close();
 });
 
 test("an answer that fits and was dropped for others is known again by its digest", (): void => {
-  const db: IDatabase = createDatabase({ capacity: 28000 });
+  const length: number = 12000;
+  const db: IDatabase = createDatabase({ capacity: roomFor(2, length) });
   const calls: string[] = [];
   const medium: ReturnType<typeof query<Uint8Array>> = query(db, "medium", (context, id) => {
     calls.push("medium");
-    return bufferOf(nameLength(context, id), 12000);
+    return bufferOf(nameLength(context, id), length);
   });
   const reader: ReturnType<typeof query<number>> = query(db, "reader", (context, id) => {
     calls.push("reader");
     return medium(context, id)[0]!;
   });
-  const filler: ReturnType<typeof query<Uint8Array>> = query(db, "filler", (_context, id) => bufferOf(id.charCodeAt(0), 12000));
+  const filler: ReturnType<typeof query<Uint8Array>> = query(db, "filler", (_context, id) => bufferOf(id.charCodeAt(0), length));
   assert.ok(db.submit("", [program("x", "abc")]).success);
   assert.equal(read(db, (context) => reader(context, "x")), 3);
   // Two of the three buffers fit, and the reader is asked for after each of them.
@@ -194,11 +216,12 @@ test("without room nothing is left of answers that nobody reads any more", (): v
 });
 
 test("the answer that was not asked for lately goes first", (): void => {
-  const db: IDatabase = createDatabase({ capacity: 30000 });
+  const length: number = 12000;
+  const db: IDatabase = createDatabase({ capacity: roomFor(2, length) });
   const runs: string[] = [];
   const fetch: ReturnType<typeof query<Uint8Array>> = query(db, "bytes", (_context, id) => {
     runs.push(id);
-    return bufferOf(id.charCodeAt(0), 12000);
+    return bufferOf(id.charCodeAt(0), length);
   });
   function call(id: string): void {
     read(db, (context) => fetch(context, id));
@@ -219,11 +242,12 @@ test("the answer that was not asked for lately goes first", (): void => {
 });
 
 test("an answer that is asked for again and again outlives a scan over others", (): void => {
-  const db: IDatabase = createDatabase({ capacity: 42000 });
+  const length: number = 12000;
+  const db: IDatabase = createDatabase({ capacity: roomFor(3, length) });
   const runs: string[] = [];
   const fetch: ReturnType<typeof query<Uint8Array>> = query(db, "scan", (_context, id) => {
     runs.push(id);
-    return bufferOf(id.charCodeAt(0), 12000);
+    return bufferOf(id.charCodeAt(0), length);
   });
   const call = (id: string): void => {
     read(db, (context) => fetch(context, id));

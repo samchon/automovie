@@ -124,8 +124,6 @@ export function isRigidPairSeparatedOverSpan(
   if (
     !sameTopologyA ||
     !sameTopologyB ||
-    !snapA0.topology.closed ||
-    !snapB0.topology.closed ||
     snapA0.topology.bounds.isEmpty() ||
     snapB0.topology.bounds.isEmpty()
   )

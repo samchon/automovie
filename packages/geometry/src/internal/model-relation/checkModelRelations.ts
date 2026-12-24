@@ -27,23 +27,26 @@ import { relationStates } from "./relationStates";
 import { relationThing } from "./relationThing";
 
 /**
- * Refuse every declared relation that the built model breaks, once for each
+ * Tell every declared relation that the built model breaks, once for each
  * pair of names, at the pose where the most is missing.
  *
  * A relation holds when no more is missing than the coordinates of both things
  * can part by rounding.
+ *
+ * @param indices Ordinals of the relations in the declaration, where some were dropped.
  */
 export function checkModelRelations(
   record: IModelRecord, relations: readonly IAutoMovieModelRelation[],
-  repeats: readonly IAutoMovieModelRepeat[], issues: ModelIssues,
+  repeats: readonly IAutoMovieModelRepeat[], issues: ModelIssues, indices?: readonly number[],
 ): void {
   if (!relations.length) return;
   const state: ReturnType<typeof modelState> = modelState(record);
   const pose: ReturnType<typeof poseModel> = poseModel(record);
   const parts: Set<string> = new Set(record.features.map(({ source }) => source.path[0]));
-  const names: ReturnType<typeof relationNames> = relationNames(repeats, (part) => parts.has(part));
+  const copies: ReturnType<typeof relationNames> = relationNames(repeats, (part) => parts.has(part));
   const things: Map<string, IRelationThing> = new Map();
-  for (const [index, relation] of relations.entries()) {
+  for (const [i, relation] of relations.entries()) {
+    const index: number = indices?.[i] ?? i;
     try {
       check(relation, index);
     } catch (error) {
@@ -66,9 +69,11 @@ export function checkModelRelations(
       const seen: Set<string> = new Set();
       const second: readonly IRelationName[] = relation.from.flatMap(names);
       for (const { thing } of first) for (const { thing: other } of second) {
-        const pair: readonly string[] = [JSON.stringify(thing), JSON.stringify(other)].sort();
-        if (pair[0] === pair[1] || seen.has(pair.join())) continue;
-        seen.add(pair.join());
+        const one: string = JSON.stringify(thing);
+        const two: string = JSON.stringify(other);
+        const pair: string = one < two ? `${one},${two}` : `${two},${one}`;
+        if (one === two || seen.has(pair)) continue;
+        seen.add(pair);
         const a: IRelationThing = find(thing);
         const b: IRelationThing = find(other);
         judge(index, a, b, prepareRelationApart(a, b, least));
@@ -89,6 +94,13 @@ export function checkModelRelations(
         return relation.type === "inside" ? relationInside(carrier, placed, least) : relationOn(carrier, placed, least, near);
       });
     }
+  }
+
+  /** What a name stands for. A relation of a part that is left out has nothing to measure. */
+  function names(thing: IAutoMovieModelRelation.Thing): readonly IRelationName[] {
+    const part: string | null = typeof thing === "string" ? thing : "part" in thing ? thing.part : null;
+    if (part !== null && issues.blocked.has(part)) throw issues.lost(part);
+    return copies(thing);
   }
 
   function find(thing: IAutoMovieModelRelation.Thing): IRelationThing {

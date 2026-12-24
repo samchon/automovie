@@ -24,7 +24,7 @@ describe("AutoMovieArchetypeDeskBoomMic", (): void => {
     assert.ok(compiles({}));
   });
 
-  test("refuses an arm whose end hangs below its shoulder", (): void => {
+  test("reports an arm whose end hangs below its shoulder", (): void => {
     assert.ok(
       !compiles({
         upperDrop: AutoMovieArchetypeDeskBoomMic.REFERENCE.lowerRise * 1.1,

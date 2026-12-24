@@ -12,6 +12,11 @@ export interface IAutoMovieCompilerStaging {
   /**
    * Compile one staging into a motion and a report.
    *
+   * What is wrong refuses nothing that can be drawn. A failure then brings the motion that
+   * comes nearest to the declaration, with everything that is not as declared among its
+   * errors, and that motion can be played like any other. Its value is `null` only when
+   * there is nothing to draw.
+   *
    * Findings stand at the author's own lines. The same request is answered
    * without computing it again until an edit reaches it. An edit computes only
    * the parts that it reaches.
@@ -26,7 +31,7 @@ export interface IAutoMovieCompilerStaging {
   ): IAutoMovieResult<
     IAutoMovieStagingCompilation,
     IAutoMovieCompilerFinding<AutoMovieStagingFindingKind | "stale">,
-    null
+    IAutoMovieStagingCompilation | null
   >;
 
   /**
@@ -35,7 +40,8 @@ export interface IAutoMovieCompilerStaging {
    * What was stored is used only when everything that it read in the declarations
    * is equal today. The same answer comes from both ways, and `type` tells which
    * one was gone. The places in the source are those of today. Damaged or missing
-   * bytes cause a compile. When the storage fails, the answer still comes, with a
+   * bytes cause a compile. A motion that is not all as declared is stored with its
+   * findings and brings them again. When the storage fails, the answer still comes, with a
    * warning. An edit during the work gives a `stale` finding. The session needs an
    * identity. A staging that is used only here is compiled and stored too.
    */
@@ -45,7 +51,7 @@ export interface IAutoMovieCompilerStaging {
   ): Promise<IAutoMovieResult<
     IAutoMovieCompilerStaging.IKept,
     IAutoMovieCompilerFinding<AutoMovieStagingFindingKind | "stale" | "storage">,
-    null
+    IAutoMovieCompilerStaging.IKept | null
   >>;
 }
 export namespace IAutoMovieCompilerStaging {

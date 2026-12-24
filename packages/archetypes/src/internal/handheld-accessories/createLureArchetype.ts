@@ -4,6 +4,7 @@ import type { AutoMovieArchetypeLure } from "../../models/props/equipment/AutoMo
 import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { authoredDraw } from "../device-parts/authoredDraw";
 import { boxPart } from "../device-parts/boxPart";
 import { LURE_UNITS } from "./LURE_UNITS";
@@ -64,7 +65,6 @@ export function createLureArchetype(
         id: "body",
         shape: {
           type: "tube",
-          segments: 24,
           stations: BODY.map(([along, out]) => ({
             y: scaled<Dimension>(along, length),
             outer: scaled<Dimension>(0.5 * out, thickness),
@@ -93,7 +93,7 @@ export function createLureArchetype(
       },
     ],
     joints: hooks.flatMap((hook) => hook.joints),
-    sites: [
+    sites: touching([
       {
         id: "eye",
         kind: "socket",
@@ -104,7 +104,7 @@ export function createLureArchetype(
           facing: { out: { x: 0, y: 0, z: 1 } },
         },
       },
-    ],
+    ]),
     physics: {
       mass: quantity("mass"),
       material: "composite",

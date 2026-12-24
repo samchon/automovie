@@ -32,11 +32,12 @@ export namespace IRenderReportReading {
     | "frames"
     | "delivery"
     | "cut"
+    | "findings"
   > {
     /** The delivery's file name, or null in a report from before it was kept. */
     output: string | null;
 
-    /** Why the attempt was blocked or failed. */
+    /** Why the attempt published no film. */
     failure?: Pick<IRenderReport.IFailure, "message">;
   }
 }

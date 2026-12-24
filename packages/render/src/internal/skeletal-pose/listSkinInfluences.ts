@@ -26,7 +26,8 @@ export function listSkinInfluences(
     used.add(joint);
   }
   for (let vertex: number = 0; vertex < vertices; ++vertex) {
-    first = largest = weights.length;
+    first = weights.length;
+    largest = first;
     visit(vertex, add);
     if (largest !== first) {
       swap(joints, first, largest);

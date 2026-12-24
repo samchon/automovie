@@ -68,13 +68,14 @@ export namespace AutoMovieArchetypeHorseCart {
   /** The model's id, its free dimensions, which cart and which shafts. */
   export interface IParams extends Pick<
     AutoMovieArchetypeCart.IParams,
-    "location" | "measurements" | "id" | "spokes" | Exclude<Dimension, "shaftLength" | "wheelDiameter">
+    "location" | "measurements" | "id" | "spokes" | Dimension
   > {
     /**
-     * Which read cart; drawn from the seed when absent, with a clearance fixed
-     * from those without read shafts.
+     * Which read cart, whose own sizes stay, or a `specimen` of the author's
+     * `wheelDiameter`, `track` and `shaftLength` or `clearance`; drawn from the
+     * seed when absent, with a clearance fixed from those without read shafts.
      */
-    model?: Model;
+    model?: Model | "specimen";
 
     /** Which read shafts, for `multiUse`; drawn from the seed when absent. */
     shaft?: AutoMovieArchetypeCart.Shaft;

@@ -63,7 +63,7 @@ export const RENDER_OPTIONS: readonly IHostOption[] = [
     name: "checkpoint-dir",
     modes: [RENDER_MODES.film],
     value: "<dir>",
-    text: "Folder that keeps each drawn frame, so a later render of the same inputs draws only the rest. Every file of the production counts as an input except packages and what lies in --out, the layout's folders of films, stills and records, and its cache. Changed inputs start a new folder below this one; delete the old ones when you need the space.",
+    text: "Folder that keeps each drawn frame, so a later render of the same inputs draws only the rest. Every file of the production counts as an input except packages and what lies in --out, the layout's folders of films, stills and records, and its cache. Changed inputs start a new folder below this one. The old ones stay until automovie.checkpoints in package.json limits them: maximumBytes for all together and maximumDays since the last use.",
   },
   {
     name: "checkpoint-identity",

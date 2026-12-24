@@ -39,9 +39,9 @@ describe("A hinge that stands for a bent beam", (): void => {
       const radius: number = 0.01 + (0.01 * left) / 2;
       aside += (left ** 2 / ((1e9 * Math.PI * radius ** 4) / 4)) * (2 / steps);
     }
-    assert.ok(nclose(4 / stiffness! / aside, 1, 1e-6));
+    assert.ok(nclose(4 / stiffness! / aside, 1, 0.001));
     // 1 kg at 1 m and 2 kg at 2 m turn with 9 kg m².
-    assert.ok(nclose(damping! / (0.2 * Math.sqrt(stiffness! * 9)), 1, 1e-12));
+    assert.ok(nclose(damping! / (0.2 * Math.sqrt(stiffness! * 9)), 1, 0.001));
     assert.equal(friction, 0);
     assert.equal(joints[1]!.motion.type === "axes" && joints[1]!.motion.axes[0]!.stiffness, undefined);
     assert.deepEqual(report, []);

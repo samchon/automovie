@@ -25,23 +25,17 @@ export interface IAutoMovieEffectSample {
   intensity: number;
 
   /**
-   * Live particles in spawn order, keeping only spawns whose index is a
-   * multiple of four when the camera is beyond the recipe's LOD distance, and
-   * holding at most `budget.maxParticles`; empty when inactive.
-   *
-   * @todo The kept multiple is fixed at four. Once the effect sampler thins by
-   *   the projected size of the particles, the recipe's declared size decides
-   *   the kept share.
+   * Live particles in spawn order, at most `budget.maxParticles`. Where the
+   * camera is beyond `budget.lodDistance`, only spawns whose index is a multiple
+   * of `budget.lodStride` are kept. Empty when inactive.
    */
   particles: IAutoMovieEffectParticle[];
 
   /**
-   * Live particles that a limit left out. Absent, the producer did not count them.
-   *
-   * @todo Every producer has to count them, and then the field is required. A film
-   *   whose smoke is thinned by its budget must be able to say so.
+   * Live particles that `budget.lodStride` or `budget.maxParticles` left out, so
+   * that a thinned stream can be told.
    */
-  omitted?: IAutoMovieEffectSample.IOmitted;
+  omitted: IAutoMovieEffectSample.IOmitted;
 }
 export namespace IAutoMovieEffectSample {
   /** Numbers of particles that were left out, by reason. */

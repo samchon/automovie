@@ -7,8 +7,6 @@ import type {
   IAutoMovieExportObservation,
   IAutoMovieGeometry,
   IAutoMovieMesh,
-  IAutoMovieMeshPartSkin,
-  IAutoMovieMeshSkin,
 } from "@automovie/interface";
 
 import { exportError } from "../admission/exportError";
@@ -21,48 +19,52 @@ import { planGltfAttribute } from "./planGltfAttribute";
 import { planGltfInfluences } from "./planGltfInfluences";
 import { planGltfMorphs } from "./planGltfMorphs";
 import { prepareGltfNormals } from "./prepareGltfNormals";
+import { settleGltfIndices } from "./settleGltfIndices";
 
-/** Realize shared local streams once, before material-specific tangent frames. */
+/**
+ * Realize shared local streams once, before material-specific tangent frames.
+ *
+ * A stream that the file cannot hold is left out and told. An error answers where
+ * the output limit ends or no surface is left.
+ */
 export function prepareGltfGeometry(
   buffer: IGltfBuffer,
   geometry: IAutoMovieGeometry,
   slots: number,
   address: string,
+  tell: (error: IAutoMovieExportError) => void,
 ): IGltfGeometry | IAutoMovieExportError {
   const result: ReturnType<typeof AutoMovieGeometryPrimitiveMeshingOperations.realizeGeometryResult> =
     AutoMovieGeometryPrimitiveMeshingOperations.realizeGeometryResult(geometry);
+  if (!result.value) return refuse("The surface could not be tessellated.");
   if (!result.success || !result.value.complete)
-    return refuse("The surface could not be tessellated completely.");
+    note("The surface could not be tessellated completely. The part of it that could is written.");
   // A prepared template's public getters would box its views and retire them
   // for every other reader of the same model, Render's upload included.
-  const mesh: IAutoMovieMesh = detachShapeMesh(
+  const detached: IAutoMovieMesh = detachShapeMesh(
     result.value.mesh,
     AutoMovieGeometryRenderInventoryOperations.readPreparedMeshBuffers(
       result.value.mesh,
     ),
   );
-  if (mesh.skin && mesh.partSkin)
-    return refuse("The part cannot use skeletal and part skinning together.");
+  const count: number = detached.positions.length / 3;
+  const triangles: ArrayLike<number> | null = settleGltfIndices(detached.indices, count, note);
+  const mesh: IAutoMovieMesh = triangles === detached.indices
+    ? detached
+    : { ...detached, indices: triangles as IAutoMovieMesh["indices"] };
   const attributes: Record<string, number> = {};
   const evidence: IAutoMovieExportObservation[] = [];
   let indices: number | undefined;
-  const count: number = mesh.positions.length / 3;
-  if (mesh.reliefWeights) {
-    const relief: ArrayLike<number> = mesh.reliefWeights;
-    if (relief.length !== count)
-      return refuse("Relief requires a finite nonnegative slope factor per vertex.");
-    for (let i: number = 0; i < count; ++i)
-      if (relief[i]! < 0)
-        return refuse("Relief requires a finite nonnegative slope factor per vertex.");
-  }
+  // The file holds neither relief nor contact, so a fault there changes nothing it shows.
+  const relief: ArrayLike<number> | null | undefined = mesh.reliefWeights;
+  if (relief && (relief.length !== count || Array.prototype.some.call(relief, (value: number): boolean => value < 0)))
+    note("Relief requires a finite nonnegative slope factor per vertex.");
   if (
     mesh.contact &&
     (!mesh.skin ||
     mesh.contact.vertexRegions.length !== count)
   )
-    return refuse("Contact requires a skeletal skin and matching per-vertex region slots.");
-  if (mesh.indices === null && count % 3 !== 0)
-    return refuse("The unindexed mesh has a partial triangle.");
+    note("Contact requires a skeletal skin and matching per-vertex region slots.");
   const position: number | IAutoMovieExportError =
     planGltfAttribute(
       buffer,
@@ -102,29 +104,38 @@ export function prepareGltfGeometry(
       address,
       evidence,
     );
-    if (typeof accessor !== "number") return accessor;
+    if (typeof accessor !== "number") {
+      if (accessor.kind === "capacity") return accessor;
+      tell(accessor);
+      continue;
+    }
     const packed: ArrayLike<number> = buffer.streams.at(-1)!.values;
     if (!(packed instanceof Float32Array)) return refuse("A FLOAT texture coordinate stream is required.");
     uvs.set(set, { accessor, source, packed });
   }
   if (mesh.colors) {
+    const beyond: boolean = Array.prototype.some.call(mesh.colors, (value: number): boolean => value < 0 || value > 1);
+    if (beyond) note("A vertex color lies outside zero to one. It is written at the nearest limit.");
     const color: number | IAutoMovieExportError = planGltfAttribute(
       buffer,
       "COLOR_0",
-      mesh.colors,
+      beyond
+        ? Array.from(mesh.colors, (value: number): number => Math.min(1, Math.max(0, value)))
+        : mesh.colors,
       count,
       address,
       evidence,
+      mesh.colors,
     );
-    if (typeof color !== "number") return color;
-    attributes.COLOR_0 = color;
+    if (typeof color === "number") attributes.COLOR_0 = color;
+    else if (color.kind === "capacity") return color;
+    else tell(color);
   }
   if (positions.length > (buffer.limit - buffer.length) / 4)
     return exportError("capacity", address, count, "Space for the vertex normals",
       "Normal vectors exceed the remaining output limit.", "Increase the limit or narrow the selection.");
-  const normals: Float32Array | null = prepareGltfNormals(mesh, positions);
-  if (!normals)
-    return refuse("A referenced normal has no finite direction after realization.");
+  const { normals, original }: ReturnType<typeof prepareGltfNormals> =
+    prepareGltfNormals(mesh, positions, note);
   const normal: number | IAutoMovieExportError = planGltfAttribute(
     buffer,
     "NORMAL",
@@ -132,18 +143,21 @@ export function prepareGltfGeometry(
     count,
     address,
     evidence,
-    mesh.normals ?? normals,
+    original,
   );
   if (typeof normal !== "number") return normal;
   attributes.NORMAL = normal;
-  const skin: IAutoMovieMeshSkin | IAutoMovieMeshPartSkin | undefined = mesh.skin ??
-    mesh.partSkin;
-  const influences: ReturnType<typeof planGltfInfluences> | undefined = skin
-    ? planGltfInfluences(buffer, attributes, skin, count, slots, address)
+  const skin: IGltfGeometry["skin"] = mesh.skin ?? mesh.partSkin;
+  const palette: ReturnType<typeof planGltfInfluences> | undefined = skin
+    ? planGltfInfluences(buffer, attributes, skin, count, slots, address, tell)
     : undefined;
-  if (influences && "domain" in influences) return influences;
+  let influences: IGltfGeometry["influences"];
+  if (palette && "domain" in palette) {
+    if (palette.kind === "capacity") return palette;
+    tell(palette);
+  } else influences = palette;
   const morphs: ReturnType<typeof planGltfMorphs> | undefined = mesh.targets?.length
-    ? planGltfMorphs(buffer, mesh.targets, count, address)
+    ? planGltfMorphs(buffer, mesh.targets, count, address, tell)
     : undefined;
   if (morphs && "domain" in morphs) return morphs;
   return {
@@ -158,9 +172,14 @@ export function prepareGltfGeometry(
     tangents: new Map(),
     exactPositions: stream.exactPositions === true,
     positions,
+    skin: influences && skin,
     influences,
     morphs,
   };
+
+  function note(reason: string): void {
+    tell(refuse(reason));
+  }
 
   function refuse(reason: string): IAutoMovieExportError {
     return exportError(

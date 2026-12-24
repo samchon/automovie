@@ -3,7 +3,7 @@ import { AutoMovieArchetypeDoubleScull } from "../../models/vehicles/water/AutoM
 import { AutoMovieArchetypeKayakPaddle } from "../../models/vehicles/water/AutoMovieArchetypeKayakPaddle";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 
 const IN: number = 0.0254;
 
@@ -149,6 +149,15 @@ export const paddleCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-9,
       },
       {
+        name: "a hand may take the shaft anywhere from the ferrule to the blade",
+        read: { type: "size", site: "leftShaft", of: "length" },
+        equals: {
+          read: { type: "extent", parts: ["left-shaft"], along: "x" },
+          plus: { read: { type: "dimension", id: "ferruleLength" }, times: -0.5 },
+        },
+        within: 1e-9,
+      },
+      {
         name: "each hand closes round the author's shaft",
         read: { type: "size", site: "rightGrip", of: "aperture" },
         equals: 0.024,
@@ -161,6 +170,12 @@ export const paddleCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       stands("the blade tip ends the author's paddle", "bladeTip", "x", -0.8),
       {
+        name: "a hand may take the shaft anywhere along it",
+        read: { type: "size", site: "shaft", of: "length" },
+        equals: { read: { type: "extent", parts: ["shaft"], along: "x" } },
+        within: 1e-9,
+      },
+      {
         name: "the T-grip runs the author's length across the shaft",
         read: { type: "extent", parts: ["top-grip"], along: "z" },
         equals: 0.09,
@@ -168,7 +183,7 @@ export const paddleCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases((change) => AutoMovieArchetypeKayakPaddle.create({ ...KAYAK_PADDLE, length: 2.3, ...change }), {
+  ...faultyCases((change) => AutoMovieArchetypeKayakPaddle.create({ ...KAYAK_PADDLE, length: 2.3, ...change }), {
     "kayak-paddle-with-hands-on-its-blades": [
       { gripSpacing: 1.3 },
       "Both hands hold the shaft between the blades.",
@@ -178,7 +193,7 @@ export const paddleCases: Readonly<Record<string, IArchetypeCase>> = {
       "Each hand holds its own half of the shaft beside the ferrule.",
     ],
   }),
-  ...refusalCases((change) => AutoMovieArchetypeCanoePaddle.create({ ...CANOE_PADDLE, ...change }), {
+  ...faultyCases((change) => AutoMovieArchetypeCanoePaddle.create({ ...CANOE_PADDLE, ...change }), {
     "canoe-paddle-with-a-hand-on-its-blade": [
       { gripSetback: 0.05 },
       "The lower hand holds the shaft above the blade.",
@@ -235,7 +250,8 @@ export const paddleCases: Readonly<Record<string, IArchetypeCase>> = {
           name: `the ${station}'s heels rest the authored 0.18 m under the seat`,
           read: {
             type: "distance",
-            from: { parts: [`${station}Left-footplate`], align: { y: "max", z: "max" } },
+            // Half the plate's depth down its face from its middle.
+            from: { site: `${station}LeftFoot`, offset: { x: -0.13 } },
             to: { site: `${station}Seat` },
             along: "y",
           },
@@ -273,7 +289,19 @@ export const paddleCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases((change) => AutoMovieArchetypeDoubleScull.create({ ...SCULL, ...change }), {
+  "double-scull-own-build": {
+    create: () => AutoMovieArchetypeDoubleScull.create({ ...SCULL, build: { cockpit: 0.25, fin: 0.004, section: { rim: 1.2, flat: 0.6, inner: 0.9 } } }),
+    promises: [
+      { name: "the fin is as thick as its author says", read: { type: "extent", parts: ["fin"], along: "x" }, equals: 0.004, within: 1e-9 },
+      {
+        name: "the gunwales flare out by the author's share",
+        read: { type: "extent", parts: ["shell"], along: "x" },
+        equals: { read: { type: "dimension", id: "beam" }, times: 1.2 },
+        within: 1e-9,
+      },
+    ],
+  },
+  ...faultyCases((change) => AutoMovieArchetypeDoubleScull.create({ ...SCULL, ...change }), {
     "double-scull-handles-through-each-other": [
       { handleStep: 0.03 },
       "The crossing handles pass clear of each other.",

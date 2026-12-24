@@ -1,10 +1,8 @@
-import { LANDING_MAT_HIGH_SOURCE } from "../../internal/track-apparatus/LANDING_MAT_HIGH_SOURCE";
-import { LANDING_MAT_POLE_SOURCE } from "../../internal/track-apparatus/LANDING_MAT_POLE_SOURCE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
 import { partReaches } from "./internal/partReaches";
 import { placedAt } from "./internal/placedAt";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 import { AutoMovieArchetypeLandingMat } from "../../models/sport/equipment/AutoMovieArchetypeLandingMat";
 import { AutoMovieArchetypeVaultingPole } from "../../models/sport/equipment/AutoMovieArchetypeVaultingPole";
 import { AutoMovieArchetypeVaultingTable } from "../../models/sport/court/AutoMovieArchetypeVaultingTable";
@@ -129,20 +127,18 @@ export const vaultingCases: Readonly<Record<string, IArchetypeCase>> = {
       ...placedAt("surface", { x: 0, y: 0.85, z: 1.25 }),
     ],
   },
-  ...refusalCases(highJumpMat, {
-    "vaulting-landing-mat-too-short": [
-      { length: 3 },
-      `Value outside ${LANDING_MAT_HIGH_SOURCE}`,
+  "vaulting-landing-mat-smaller-than-the-rule": {
+    create: () => highJumpMat({ length: 3, height: 0.6 }),
+    promises: [
+      RESTING_PROMISE,
+      partReaches("bed", "z", "max", 1.5),
+      ...placedAt("surface", { x: 0, y: 0.6, z: 0 }),
     ],
-    "vaulting-landing-mat-too-low": [
-      { height: 0.6 },
-      `Value outside ${LANDING_MAT_HIGH_SOURCE}`,
-    ],
-  }),
-  ...refusalCases(paddedMat, {
+  },
+  ...faultyCases(paddedMat, {
     "vaulting-landing-mat-pads-eat-bed": [
-      { padLength: 3 },
-      `${LANDING_MAT_POLE_SOURCE}: 6 m of it behind the box`,
+      { padLength: 8 },
+      "The bed lies behind its pads.",
     ],
     "vaulting-landing-mat-gap-too-wide": [
       { boxGap: 6.5 },
@@ -169,6 +165,14 @@ export const vaultingCases: Readonly<Record<string, IArchetypeCase>> = {
       ...placedAt("bend1", { x: 0, y: (92 * INCH - 0.15) / 8, z: 0 }),
       ...placedAt("bend7", { y: ((92 * INCH - 0.15) * 7) / 8 }),
     ],
+  },
+  "vaulting-pole-of-an-own-length": {
+    create: () =>
+      AutoMovieArchetypeVaultingPole.create(
+        { location, ...SPORT_INPUTS.vaultingPole, length: 3.9 },
+        1,
+      ),
+    promises: [RESTING_PROMISE, partReaches("link", "y", "max", 3.9)],
   },
   "vaulting-pole-305": {
     create: () => AutoMovieArchetypeVaultingPole.create({ location: { file: "src/executable/cases/vaultingCases.ts", line: 61, column: 19 },  ...SPORT_INPUTS.vaultingPole, series: "305" }, 1),
@@ -221,24 +225,25 @@ export const vaultingCases: Readonly<Record<string, IArchetypeCase>> = {
       ...placedAt("surface", { y: 1.35, z: 0.25 }),
     ],
   },
-  ...refusalCases(menTable, {
+  ...faultyCases(menTable, {
     "vaulting-table-nose-below-top": [
       { noseDrop: 0.3 },
       "The nose curves down within the top.",
     ],
     "vaulting-table-all-nose": [
-      { noseLength: 0.8 },
-      "The hands come down on a level half at least.",
+      { noseLength: 1.3 },
+      "The top is level behind its nose.",
     ],
-    "vaulting-table-top-on-base": [
-      { topThickness: 1.32 },
-      "The column stands between the base and the top.",
+    "vaulting-table-top-in-its-base": [{ topThickness: 1.32 }, "into top"],
+    "vaulting-table-column-wider-than-its-base": [
+      { columnDiameter: 0.96 },
+      "over the edge of a face of base",
     ],
   }),
   "vaulting-table-women-at-men-height": {
     create: () =>
       AutoMovieArchetypeVaultingTable.create({ location: { file: "src/executable/cases/vaultingCases.ts", line: 84, column: 7 },  ...SPORT_INPUTS.vaultingTable, kind: "women", height: 1.35 }, 1),
-    refused: "Value outside the vaulting table of the FIG apparatus norms",
+    promises: [RESTING_PROMISE, partReaches("top", "y", "max", 1.35)],
   },
   "vaulting-table-women": {
     create: () => AutoMovieArchetypeVaultingTable.create({ location: { file: "src/executable/cases/vaultingCases.ts", line: 88, column: 19 },  ...SPORT_INPUTS.vaultingTable, kind: "women" }, 2),

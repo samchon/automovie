@@ -5,6 +5,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
+import { touching } from "../contact-surfaces/touching";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { declareElevatorCab } from "./declareElevatorCab";
 import { declareElevatorCall } from "./declareElevatorCall";
@@ -52,7 +53,7 @@ export function createElevatorArchetype(
       { type: "on", things: ["call-station"], of: "landing-left" },
     ],
     ...(panel === undefined ? {} : { repeats: panel.repeats }),
-    sites: cab.sites,
+    sites: touching(cab.sites),
     physics: { mass: { dimension: "mass" }, material: "composite", acoustic: "metal" },
   };
 }

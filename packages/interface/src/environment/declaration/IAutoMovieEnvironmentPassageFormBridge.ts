@@ -1,4 +1,4 @@
-/** A level deck. Ends at different heights are refused. */
+/** A level deck. Between ends at different heights it slopes, with a finding. */
 export interface IAutoMovieEnvironmentPassageFormBridge {
   /** Discriminator. */
   type: "bridge";

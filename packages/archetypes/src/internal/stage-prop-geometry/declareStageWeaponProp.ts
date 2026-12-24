@@ -7,6 +7,7 @@ import type { AutoMovieArchetypeStageWeaponProp } from "../../models/props/equip
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import type { IStageWeaponHead } from "./IStageWeaponHead";
+import { touching } from "../contact-surfaces/touching";
 import { declareStageHammerHead } from "./declareStageHammerHead";
 import { declareStageLinkedHead } from "./declareStageLinkedHead";
 import { declareStageMaceHead } from "./declareStageMaceHead";
@@ -60,7 +61,7 @@ export function declareStageWeaponProp(
       ...(head.connections ?? []),
     ],
     joints: head.joints ?? [],
-    sites: [
+    sites: touching([
       ...(head.sites ?? []),
       {
         id: "grip",
@@ -76,7 +77,7 @@ export function declareStageWeaponProp(
         aperture: dim("shaftDiameter"),
         length: dim("gripLength"),
       },
-    ],
+    ]),
     physics: { mass: dim("mass"), material: "foam" },
   };
 }

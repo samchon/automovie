@@ -2,15 +2,14 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFloorHazardPatch } from "../../models/architecture/structure/AutoMovieArchetypeFloorHazardPatch";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { touching } from "../contact-surfaces/touching";
 import { FLOOR_HAZARD_UNITS } from "./FLOOR_HAZARD_UNITS";
+import { FLOOR_WATER_LOOKS } from "./FLOOR_WATER_LOOKS";
 
 /** A litre of fresh water weighs one kilogram, kilograms per cubic metre. */
 const WATER_DENSITY: number = 1000;
 
-const LOOKS = {
-  puddle: { name: "puddle", color: "#5f7384" },
-  wetFloorPatch: { name: "wet floor patch", color: "#a9bac6" },
-} as const;
+const NAMES = { puddle: "puddle", wetFloorPatch: "wet floor patch" } as const;
 
 /**
  * A level sheet of water on the floor inside the stated outline.
@@ -25,13 +24,13 @@ export function declareFloorWater(
   AutoMovieArchetypeFloorHazardPatch.Affordance,
   AutoMovieArchetypeFloorHazardPatch.Dimension
 > {
-  const { kind, location, id, footprint, friction, ...fixed } = params;
+  const { kind, location, id, footprint, friction, look, ...fixed } = params;
   const thickness = { dimension: "thickness" } as const;
   return {
     type: "model",
     location,
     id: id ?? "floorHazard",
-    name: LOOKS[kind].name,
+    name: NAMES[kind],
     draw: {
       family: "floorHazardPatch",
       units: FLOOR_HAZARD_UNITS,
@@ -44,9 +43,8 @@ export function declareFloorWater(
     parts: [
       {
         id: "water",
-        color: LOOKS[kind].color,
-        opacity: 0.6,
-        roughness: 0.05,
+        ...FLOOR_WATER_LOOKS[kind],
+        ...look,
         friction,
         shape: {
           type: "extrusion",
@@ -66,7 +64,7 @@ export function declareFloorWater(
         },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "perimeter",
         kind: "surface",
@@ -82,7 +80,7 @@ export function declareFloorWater(
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
       },
-    ],
+    ]),
     physics: {
       density: WATER_DENSITY,
       material: "composite",

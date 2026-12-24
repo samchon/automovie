@@ -1,6 +1,6 @@
 import { nclose, nrows, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 import type {
   IAutoMovieCapturePlanRequest,
   IAutoMovieFilmOptics,
@@ -1610,9 +1610,57 @@ describe("scene mount film collision", () => {
   const FPS: number = 8;
   const CENTRES: readonly number[] = [1, 0.875, 0.75, 1.25];
 
+  /** Run with a clock of the checks that the test moves itself. */
+  async function atClock(now: () => number, run: () => Promise<void>): Promise<void> {
+    const clock = vi.spyOn(performance, "now").mockImplementation(now);
+    try {
+      await run();
+    } finally {
+      clock.mockRestore();
+    }
+  }
+
+  test("goes on with the checks of a paused picture whose time ran out, and then draws no more", async (): Promise<void> => {
+    let time: number = 0;
+    let slow: boolean = true;
+    // Each question about the time finds it far beyond the share of a frame.
+    await atClock((): number => (slow ? (time += 100) : time), async (): Promise<void> => {
+      let first: number = 0;
+      const film: ICollisionRecording = await record(true, async ({ clock, playhead, pictures }): Promise<void> => {
+        playhead.seek(1 / FPS);
+        await clock.run(16);
+        first = pictures.length;
+        assert.equal(pictures.at(-1)!.cubes.length, 0, "the checks of this picture got no time");
+        slow = false;
+        await clock.run(32);
+        assert.equal(pictures.at(-1)!.cubes.length, 1, "the standing picture shows what its checks found");
+        const done: number = pictures.length;
+        for (let at: number = 48; at < 128; at += 16) await clock.run(at);
+        assert.equal(pictures.length, done, "nothing is left to check");
+      });
+      const [limited, checked] = [film.packets[first - 1]!, film.packets.at(-1)!].map((packet): boolean =>
+        packet.coverage.some((row) => !row.success && row.code === "time-limit"));
+      assert.deepEqual([limited, checked], [true, false]);
+      assert.ok(film.pictures.slice(first - 1).every(({ sliderX }): boolean => nclose(sliderX, CENTRES[1]!)));
+    });
+  });
+
+  test("draws a paused picture no second time for a check that no time would end", async (): Promise<void> => {
+    await atClock((): number => 0, async (): Promise<void> => {
+      const film: ICollisionRecording = await record(true, async ({ clock }): Promise<void> => {
+        for (let at: number = 16; at < 96; at += 16) await clock.run(at);
+      }, "part-limit");
+      assert.equal(film.pictures.length, 1);
+    });
+  });
+
   test("draws the film observer's collision witness at the measured time, after backward seeks too", async (): Promise<void> => {
-    const baseline: ICollisionRecording = await record(false);
-    const film: ICollisionRecording = await record(true);
+    let films: readonly ICollisionRecording[] = [];
+    // No time passes, so every check ends in the frame of its picture.
+    await atClock((): number => 0, async (): Promise<void> => {
+      films = [await record(false), await record(true)];
+    });
+    const [baseline, film] = films as readonly [ICollisionRecording, ICollisionRecording];
     const frames: number[] = [0, 1, 2, 3, 2, 2, 1];
     const paths: string[] = ["block", "slider"];
     const pair: string = JSON.stringify([FILM, "frame", ...paths]);
@@ -1694,8 +1742,33 @@ describe("scene mount film collision", () => {
     }
   });
 
-  /** Mount either draw subject and record the same series of Inspector frames. */
-  async function record(observe: boolean): Promise<ICollisionRecording> {
+  /** Seek through the frames forward, then back with hidden and with shown cubes. */
+  async function visitAll({ clock, playhead, mounted }: ICollisionStage): Promise<void> {
+    await clock.run(16);
+    for (const frame of [1, 2, 3]) {
+      playhead.seek(frame / FPS);
+      await clock.run(16 * (frame + 1));
+    }
+    mounted.overlay(false);
+    playhead.seek(2 / FPS);
+    await clock.run(80);
+    mounted.overlay(true);
+    await clock.run(96);
+    playhead.seek(1 / FPS);
+    await clock.run(112);
+    await clock.run(128);
+  }
+
+  /**
+   * Mount either draw subject and record a series of Inspector frames.
+   *
+   * @param open Code of a check that the subject itself leaves open.
+   */
+  async function record(
+    observe: boolean,
+    visit: (stage: ICollisionStage) => Promise<void> = visitAll,
+    open?: string,
+  ): Promise<ICollisionRecording> {
     const scene: THREE.Scene = new THREE.Scene();
     const geometry: THREE.BoxGeometry = new THREE.BoxGeometry();
     const material: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
@@ -1720,6 +1793,12 @@ describe("scene mount film collision", () => {
         scene.updateMatrixWorld(true);
       },
       dispose: (): void => {},
+      ...(open === undefined ? {} : {
+        inspectPlaced: ({ time }: IAutoMovieRenderDrawScene.IPlacedSample): IAutoMovieInspectionDiagnostics => ({
+          scope: FILM, time, findings: [],
+          coverage: [{ check: "collision", key: "open", required: true, success: false, type: "deferred", code: open, reason: open }],
+        }),
+      }),
     };
     const pictures: ICollisionPicture[] = [];
     const packets: IAutoMovieInspectionDiagnostics[] = [];
@@ -1768,19 +1847,7 @@ describe("scene mount film collision", () => {
         report,
       });
       await clock.run(0);
-      await clock.run(16);
-      for (const frame of [1, 2, 3]) {
-        playhead.seek(frame / FPS);
-        await clock.run(16 * (frame + 1));
-      }
-      mounted.overlay(false);
-      playhead.seek(2 / FPS);
-      await clock.run(80);
-      mounted.overlay(true);
-      await clock.run(96);
-      playhead.seek(1 / FPS);
-      await clock.run(112);
-      await clock.run(128);
+      await visit({ clock, playhead, mounted, pictures });
       assert.deepEqual([report.errors, report.refusals], [[], []], "Inspector draws without errors or refused requests");
       assert.deepEqual(redCubes(scene), [], "witness geometry only attaches for drawing");
       return { placements, pictures, packets };
@@ -1867,6 +1934,8 @@ test("plays the retained motion and paints its located error on the same Inspect
       }),
     },
   });
+  // No time passes for the checks, so each picture is drawn once.
+  const time = vi.spyOn(performance, "now").mockReturnValue(0);
   try {
     await clock.run(0);
     await clock.run(16);
@@ -1882,6 +1951,7 @@ test("plays the retained motion and paints its located error on the same Inspect
     assert.ok(vclose(box.getSize(new THREE.Vector3()), { x: 2, y: 2, z: 2 }, 1e-6), "the fill keeps its unit box");
     assert.deepEqual([sourceReads, preparationReads, report.errors, scene.children], [1, 1, [], [actor]]);
   } finally {
+    time.mockRestore();
     mounted.dispose();
   }
 });
@@ -1895,6 +1965,13 @@ interface ICollisionRecording {
   placements: number;
   pictures: ICollisionPicture[];
   packets: IAutoMovieInspectionDiagnostics[];
+}
+
+interface ICollisionStage {
+  readonly clock: InspectorMountRecording.Host;
+  readonly playhead: AutoMovieViewerInspectorPlayhead;
+  readonly mounted: IAutoMovieViewerInspectorScene;
+  readonly pictures: readonly ICollisionPicture[];
 }
 
 interface ICollisionPicture {

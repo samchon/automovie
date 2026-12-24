@@ -4,16 +4,18 @@ import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
 import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
 import type { IGrowPoissonDiskProps } from "./IGrowPoissonDiskProps";
 import { POISSON_CANDIDATES } from "./POISSON_CANDIDATES";
+import { fillPoissonDisk } from "./fillPoissonDisk";
 import { preparePoissonGrid } from "./preparePoissonGrid";
 
 /**
  * Add random points to a rectangle, each a least distance from every other,
- * until it holds the count or nothing more is found to fit.
+ * until it holds the count or has no room for another.
  *
  * Bridson 2007, "Fast Poisson Disk Sampling in Arbitrary Dimensions", as
  * `PoissonDisk` of SciPy `e29dcb65a2` (`scipy/stats/_qmc.py`, BSD-3) runs it:
  * each point of the pool in turn throws its candidates into the disk of twice the
- * distance about it, and those that keep the distance join the pool.
+ * distance about it, and those that keep the distance join the pool. What room
+ * that leaves is then filled (`fillPoissonDisk`).
  */
 export function growPoissonDisk(props: IGrowPoissonDiskProps): void {
   const { min, max, distance, points, draw, count = Infinity } = props;
@@ -45,4 +47,6 @@ export function growPoissonDisk(props: IGrowPoissonDiskProps): void {
       points.push(candidate);
     }
   }
+  // Thirty candidates that miss leave room here and there.
+  if (points.length < count) fillPoissonDisk(props, grid);
 }

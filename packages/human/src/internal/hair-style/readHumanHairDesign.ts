@@ -1,25 +1,19 @@
-import type { IAutoMovieHumanError, IAutoMovieHumanHairDesign } from "@automovie/interface";
+import type { IAutoMovieHumanError } from "@automovie/interface";
 
 import { humanParameterError } from "../parameter-resolution/humanParameterError";
-import { listHumanHairDesignRefusals } from "./listHumanHairDesignRefusals";
 
 /**
- * Copy an authored style and freeze it, or say what is wrong with it.
+ * Copy an authored style and freeze it, or say where its form is wrong.
  *
- * The form of every field is read first. Only a style of the right form is
- * asked whether it can be grown.
+ * Only the form of the fields is read here. A style of the right form is always
+ * grown, and `settleHumanHairDesign` names what it changes in it.
  *
  * @param input Authored style.
  * @param path Path of the style in the author's record.
  * @param errors Takes one error a fault.
  */
 export function readHumanHairDesign(input: object, path: string, errors: IAutoMovieHumanError[]): unknown {
-  const start: number = errors.length;
-  const result: unknown = copy(input, DESIGN, path, errors);
-  if (errors.length === start)
-    for (const finding of listHumanHairDesignRefusals(result as IAutoMovieHumanHairDesign))
-      errors.push(humanParameterError("measurement", path, "a style that can be grown", finding));
-  return result;
+  return copy(input, DESIGN, path, errors);
 }
 
 /** Form of a value: a kind, words to choose from, a list, a record, or a value that may be null. */

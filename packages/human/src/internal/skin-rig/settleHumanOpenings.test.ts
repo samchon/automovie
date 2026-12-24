@@ -1,3 +1,4 @@
+import type { IAutoMovieConstructionDiagnostic } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -52,7 +53,7 @@ describe("openings of a closed skin", (): void => {
     for (const side of [0, 1]) {
       const links: Map<number, number[]> = traceHumanOpeningRim(indices, (v) => labels[v] === side);
       assert.ok(links.size > 0);
-      splitHumanOpeningRim(positions, links, [...links.keys()]);
+      assert.ok(splitHumanOpeningRim(positions, links, [...links.keys()]));
     }
   });
 
@@ -68,7 +69,7 @@ describe("openings of a closed skin", (): void => {
       assert.equal(new Set(stations).size, labels.length, `seed ${seed}: every address names one vertex`);
       for (const side of [0, 1]) {
         const links: Map<number, number[]> = traceHumanOpeningRim(indices, (v) => settled[3 * v] === side);
-        splitHumanOpeningRim(positions, links, [...links.keys()]);
+        assert.ok(splitHumanOpeningRim(positions, links, [...links.keys()]));
       }
     }
   });
@@ -95,10 +96,13 @@ describe("openings of a closed skin", (): void => {
     assert.deepEqual(settled, rows(halves));
   });
 
-  test("an opening without a surface is refused", (): void => {
-    assert.throws(() => settleHumanOpenings(
-      { positions, indices, coordinates: rows(paint(block)), owners: ["trunk", "mouth.sac"] }, [["mouth.sac"], ["eye.pocket"]],
-    ), /eye\.pocket/u);
+  test("an opening without a surface is named and the others settle", (): void => {
+    const notes: IAutoMovieConstructionDiagnostic[] = [];
+    const drawn: Float64Array = rows(paint(block));
+    assert.deepEqual(settleHumanOpenings(
+      { positions, indices, coordinates: drawn, owners: ["trunk", "mouth.sac"] }, [["mouth.sac"], ["eye.pocket"]], notes,
+    ), drawn);
+    assert.deepEqual(notes.map(({ node }) => node), ["eye.pocket"]);
   });
 });
 
@@ -109,7 +113,7 @@ describe("rim of an opening", (): void => {
     const links: Map<number, number[]> = traceHumanOpeningRim(indices, (v) => labels[v] === 1);
     // A block of 7 by 9 vertices has 28 on its border.
     assert.equal(links.size, 28);
-    const [a, b] = splitHumanOpeningRim(positions, links, [...links.keys()]);
+    const [a, b] = splitHumanOpeningRim(positions, links, [...links.keys()])!;
     assert.equal(a[0], b[0]);
     assert.equal(a.at(-1), b.at(-1));
     assert.equal(a[0]! % SIZE, 6);
@@ -117,14 +121,28 @@ describe("rim of an opening", (): void => {
     assert.equal(new Set([...a, ...b]).size, 28);
   });
 
-  test("a neck of one edge is no rim and an open or double loop is refused", (): void => {
+  test("a neck of one edge is no rim and an open or double loop has no two paths", (): void => {
     const pair: Set<number> = new Set([at(3, 3), at(3, 4)]);
     assert.equal(traceHumanOpeningRim(indices, (v) => pair.has(v)).size, 0);
-    assert.throws(() => splitHumanOpeningRim(positions, new Map([[1, [2]], [2, [1]]]), [1, 2]), /rim/u);
+    assert.equal(splitHumanOpeningRim(positions, new Map([[1, [2]], [2, [1]]]), [1, 2]), null);
     const loops: Map<number, number[]> = traceHumanOpeningRim(
       indices, (v) => labels[v] === 1 || (v % SIZE > 17 && v % SIZE < 21 && v < 4 * SIZE),
     );
-    assert.throws(() => splitHumanOpeningRim(positions, loops, [...loops.keys()]), /rim/u);
+    assert.equal(splitHumanOpeningRim(positions, loops, [...loops.keys()]), null);
+  });
+
+  test("lids and lips round a double loop keep no path and are named", (): void => {
+    const torn: Float64Array = rows(paint((row, column) => block(row, column) || (column > 17 && column < 21 && row < 4)));
+    const notes: IAutoMovieConstructionDiagnostic[] = [];
+    const { margins } = deriveHumanLidMargins(
+      { positions, indices, coordinates: torn, owners: ["head.mass", "eye.pocket"] }, undefined, notes,
+    );
+    assert.equal(margins.size, 0);
+    const sides: Int8Array = readHumanMouthRimSides(
+      Array.from(indices), torn, ["head.mass", "mouth.sac"], undefined, positions, notes,
+    );
+    assert.ok(sides.every((side) => side === 0));
+    assert.deepEqual(notes.map(({ node }) => node), ["eye.right", "mouth"]);
   });
 
   test("without a shelf the rim of the pocket is the margin of both lids", (): void => {

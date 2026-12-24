@@ -10,6 +10,8 @@ import type { AutoMovieArchetypePoloMallet } from "../../models/sport/equipment/
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 
 type Dimension = AutoMovieArchetypePoloMallet.Dimension;
 type Affordance = AutoMovieArchetypePoloMallet.Affordance;
@@ -32,7 +34,9 @@ export function declarePoloMallet(
   const headDiameter = quantity<Dimension>("headDiameter");
   const length = quantity<Dimension>("length");
   const gripLength = quantity<Dimension>("gripLength");
+  const gripDiameter = quantity<Dimension>("gripDiameter");
   const slingHeight = quantity<Dimension>("slingHeight");
+  const slingDiameter = quantity<Dimension>("slingDiameter");
   const half = scaled(0.5, slingHeight);
   const radius = scaled(0.5, headDiameter);
   const reach = scaled(0.5, difference(headLength, headDiameter));
@@ -86,18 +90,18 @@ export function declarePoloMallet(
         color: "#2b2622",
         shape: {
           type: "strut",
-          radius: scaled(0.5, quantity<Dimension>("gripDiameter")),
+          radius: scaled(0.5, gripDiameter),
           from: { part: "shaft", align: { y: "max" } },
           to: upTo("shaft", length),
         },
       },
       {
-        // A square loop hanging by one corner.
+        // A square loop hanging by one corner down the back of the grip.
         id: "sling",
         color: "#4a3b2a",
         shape: {
           type: "path",
-          radius: scaled(0.5, quantity<Dimension>("slingDiameter")),
+          radius: scaled(0.5, slingDiameter),
           closed: true,
           points: [
             { x: 0, y: 0, z: 0 },
@@ -110,9 +114,18 @@ export function declarePoloMallet(
     ],
     connections: [
       {
-        parent: { part: "grip", align: { y: "max" }, axes: "model" },
+        parent: {
+          part: "grip",
+          align: { y: "max" },
+          axes: "model",
+          offset: { z: scaled(-0.5, sum(gripDiameter, slingDiameter)) },
+        },
         child: { part: "sling" },
       },
+    ],
+    relations: [
+      { type: "apart", things: ["grip"], from: ["head"] },
+      { type: "apart", things: ["sling"], from: ["grip"] },
     ],
     ...(whip === undefined
       ? {}
@@ -134,14 +147,14 @@ export function declarePoloMallet(
             } satisfies Node<IAutoMovieModelJoint<Affordance>>,
           ],
         }),
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
         symmetry: "round",
         at: { part: "grip", axes: "model", facing: held },
         grip: "power",
-        aperture: quantity<Dimension>("gripDiameter"),
+        aperture: gripDiameter,
         length: gripLength,
       },
       {
@@ -179,7 +192,7 @@ export function declarePoloMallet(
         },
         width: headLength,
       },
-    ],
+    ]),
     physics: { mass: quantity<Dimension>("mass"), material: "wood" },
   };
 }

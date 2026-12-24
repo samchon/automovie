@@ -12,6 +12,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { TISSUE_BOX_UNITS } from "./TISSUE_BOX_UNITS";
 
 type Dimension = AutoMovieArchetypeTissueBox.Dimension;
@@ -212,7 +213,6 @@ export function createTissueBoxArchetype(
                 radii: { x: scaled(0.5, slotLength), y: scaled(0.5, slotWidth) },
                 from: 0,
                 to: 360,
-                segments: 24,
               },
             ],
           ],
@@ -309,7 +309,7 @@ export function createTissueBoxArchetype(
         rides: null,
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "base",
         kind: "surface",
@@ -347,7 +347,7 @@ export function createTissueBoxArchetype(
         aperture: tipThickness,
         rides: "tissuePull",
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "paper",

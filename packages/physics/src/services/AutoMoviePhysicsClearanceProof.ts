@@ -24,7 +24,7 @@ export namespace AutoMoviePhysicsClearanceProof {
      * of the attitude for each link, in the world. The same point always gives the
      * same numbers.
      */
-    readonly place: (at: Float64Array, out: Float64Array) => void;
+    readonly place: Place;
 
     /**
      * Bound the motion of all links against their parents between two points of the
@@ -33,7 +33,7 @@ export namespace AutoMoviePhysicsClearanceProof {
      * about which it turns. Infinity where no bound is known. With several parameters
      * the slides and turns of a link are sums of what each parameter does alone.
      */
-    readonly vary: (from: Float64Array, to: Float64Array, out: Float64Array) => void;
+    readonly vary: Vary;
 
     /**
      * Bound how all links move against their parents between two seconds, four numbers
@@ -43,20 +43,30 @@ export namespace AutoMoviePhysicsClearanceProof {
      * passage cheaper. Only with one parameter that is time. Absent, `vary` alone
      * counts.
      */
-    readonly bend?: (from: number, to: number, out: Float64Array) => void;
+    readonly bend?: Bend;
 
     /**
      * Whether no admitted pose lies in a part of the domain, given by its least and its
      * greatest corner, such as one in which a sum of joints leaves its range. It is
      * dropped then. Absent, every point of the domain is admitted.
      */
-    readonly empty?: (from: Float64Array, to: Float64Array) => boolean;
+    readonly empty?: Empty;
 
     /**
-     * Distances that are 0 in every admitted pose, such as the two ends of a loop. A part
-     * of the domain in which one of them cannot be 0 is dropped. Absent, none.
+     * Distances that are 0 in every admitted pose, such as the two ends of a loop. One
+     * counts as closed within a tenth of the slack. A part of the domain in which one of
+     * them cannot come that near to 0 is dropped, and a pose is a breach only when it
+     * misses its gap by that tenth more than the slack. Absent, none.
      */
     readonly closed?: readonly IMeasured[];
+
+    /**
+     * Move a point of the domain to a near one at which every distance of `closed` is
+     * closed, as far as it can. Hardly any point is one by chance, so a breach that is admitted is
+     * looked for by this alone. The poses that it places are not counted here. Absent, only
+     * the middles of the parts are read.
+     */
+    readonly close?: Close;
 
     /**
      * Metres by which a proof may leave a pair short of its gap.
@@ -79,6 +89,24 @@ export namespace AutoMoviePhysicsClearanceProof {
      */
     readonly most: number;
   }
+
+  /** Write the places of all links at one point of the domain. */
+  export type Place = (at: Float64Array, out: Float64Array) => void;
+
+  /** Write a bound of the motion of all links between two points of the domain. */
+  export type Vary = (from: Float64Array, to: Float64Array, out: Float64Array) => void;
+
+  /** Write a bound of the rates of all links between two seconds. */
+  export type Bend = (from: number, to: number, out: Float64Array) => void;
+
+  /** Tell whether a part of the domain holds no admitted pose. */
+  export type Empty = (from: Float64Array, to: Float64Array) => boolean;
+
+  /** Give a near point of the domain at which no closed distance is above `open` metres. */
+  export type Close = (at: Float64Array, open: number) => Float64Array;
+
+  /** Read a distance in metres from the places of all links. */
+  export type Read = (places: Float64Array) => number;
 
   /** The least and the greatest value of a parameter. */
   export interface IRange {
@@ -128,7 +156,7 @@ export namespace AutoMoviePhysicsClearanceProof {
      * Metres between them, from the places of all links as `place` writes them. It
      * changes by no more than the points of both balls move.
      */
-    readonly read: (places: Float64Array) => number;
+    readonly read: Read;
   }
 
   /** A ball in the frame of a link. */
@@ -167,7 +195,11 @@ export namespace AutoMoviePhysicsClearanceProof {
      */
     readonly spans: readonly ISpan[];
 
-    /** Why it was not tested or not decided, else `null`. */
+    /**
+     * Why it was not tested or not decided. When it is `clear`, whether that may speak of no
+     * pose at all: no admitted one was found, and none is ruled out as finely as
+     * `resolution` tells. Else `null`.
+     */
     readonly reason: string | null;
   }
 
@@ -219,11 +251,15 @@ export namespace AutoMoviePhysicsClearanceProof {
    * where a ground leaves its triangles by more than the slack, a gap that admits just
    * this depth may end undecided.
    *
+   * Where distances have to be 0, a part is divided for whatever tells sooner, the pair or
+   * such a distance. Where no pose at all is admitted, no pair is called clear. Where that
+   * stays open as finely as `resolution` tells, a clear pair says so in its `reason`.
+   *
    * It moves nothing. Answers stand in the order of the pairs. The cost grows with
    * the pairs that are near each other and with the logarithm of the slack, and
    * not with the length of time in which they are far apart.
    */
-  export function prove(props: IProps): IAutoMovieStagingResult<readonly IAnswer[]> {
+  export function prove(props: IProps): IAutoMovieStagingResult<readonly IAnswer[], readonly IAnswer[]> {
     return proveClearance(props);
   }
 }

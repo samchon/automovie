@@ -9,6 +9,7 @@ import type {
 import { parseInspectionRequest } from "../inspection-identity/parseInspectionRequest";
 import { parseInspectionView } from "../inspection-identity/parseInspectionView";
 import { readShade } from "../inspection-identity/readShade";
+import { CAPTURE_PLAN_DEFAULT_READER } from "./CAPTURE_PLAN_DEFAULT_READER";
 import { CAPTURE_PLAN_DEFAULT_THRESHOLD } from "./CAPTURE_PLAN_DEFAULT_THRESHOLD";
 import { CAPTURE_PLAN_DEFAULT_VIEW } from "./CAPTURE_PLAN_DEFAULT_VIEW";
 import { CAPTURE_PLAN_DEFAULT_WINDOW } from "./CAPTURE_PLAN_DEFAULT_WINDOW";
@@ -194,7 +195,7 @@ export function parseCapturePlanRequest(
       : refuseCapturePlanValue("stages", staging, "plain or color");
 
   // The reader budget: a known reader's limits, or the ones stated.
-  const name: string = (read("reader") ?? Object.keys(CAPTURE_READERS)[0]!).trim();
+  const name: string = (read("reader") ?? CAPTURE_PLAN_DEFAULT_READER).trim();
   if (!Object.hasOwn(CAPTURE_READERS, name))
     refuseCapturePlanValue(
       "reader",

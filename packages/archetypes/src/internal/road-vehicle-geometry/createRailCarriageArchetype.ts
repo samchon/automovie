@@ -3,112 +3,93 @@ import type {
   IAutoMovieModelJoint,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeRailCarriage } from "../../models/vehicles/rail/AutoMovieArchetypeRailCarriage";
-import type { IBarRow } from "../vehicle-structures/IBarRow";
-import type { IBoxRow } from "../vehicle-structures/IBoxRow";
+import { specimenChoice } from "../authored-measures/specimenChoice";
+import { touching } from "../contact-surfaces/touching";
 import { declareBars } from "../vehicle-structures/declareBars";
-import { declareStandingRail } from "../vehicle-structures/declareStandingRail";
-import { declareStopButton } from "../vehicle-structures/declareStopButton";
-import type { IBaysRow } from "../vehicle-structures/IBaysRow";
 import { declareBays } from "../vehicle-structures/declareBays";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
+import { declareStandingRail } from "../vehicle-structures/declareStandingRail";
+import { declareStopButton } from "../vehicle-structures/declareStopButton";
+import type { IBarRow } from "../vehicle-structures/IBarRow";
+import type { IBaysRow } from "../vehicle-structures/IBaysRow";
+import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { mirrored } from "../vehicle-structures/mirrored";
 import { RAIL_CARRIAGE_BANDS } from "./RAIL_CARRIAGE_BANDS";
+import { RAIL_CARRIAGE_BUILD } from "./RAIL_CARRIAGE_BUILD";
 import { RAIL_CARRIAGE_DOORS } from "./RAIL_CARRIAGE_DOORS";
-import { RAIL_CARRIAGE_SIZES } from "./RAIL_CARRIAGE_SIZES";
-import { RAIL_CARRIAGE_REFERENCE } from "./RAIL_CARRIAGE_REFERENCE";
 import { RAIL_CARRIAGE_UNITS } from "./RAIL_CARRIAGE_UNITS";
 import type { RailCarriageDoorPair } from "./RailCarriageDoorPair";
 
+type Affordance = AutoMovieArchetypeRailCarriage.Affordance;
+type Build = AutoMovieArchetypeRailCarriage.IBuild;
 type RailDimension = AutoMovieArchetypeRailCarriage.Dimension;
 type RailBoxRow = IAutoMovieModelDeclaration.IBind<IBoxRow, RailDimension>;
 
-const { FOOT, INCH }: typeof AutoMovieArchetypeUnits = AutoMovieArchetypeUnits;
-const { coupler, doorHeight, wall, threshold, seatDepth, seatBack }:
-  typeof RAIL_CARRIAGE_SIZES = RAIL_CARRIAGE_SIZES;
-
-const DARK = { color: "#363d46" };
-/** Glazing, with its authored density against the body's, which is 1. */
-const GLASS = { color: "#526d7e", density: 0.4 };
-const SEAT = { color: "#326878" };
-const STEEL = { color: "#bfc8ce", surface: "steel" } as const;
 const ENDS = [-1, 1] as const;
 const UP = { x: 0, y: 1, z: 0 };
-
-const HALF: number = 0.5 * RAIL_CARRIAGE_REFERENCE.width;
-const FLOOR: number = RAIL_CARRIAGE_REFERENCE.floor;
-const FLOOR_THICKNESS: number = 0.18;
-const CEILING_HEIGHT: number = 86 * INCH;
-const CEILING: number = FLOOR + CEILING_HEIGHT;
-const ROOF_HEIGHT: number = 130 * INCH - CEILING;
-const LENGTH: number = 75 * FOOT;
-const END: number = 0.5 * LENGTH - coupler;
-const BODY_LENGTH: number = 2 * END;
-const SILL_HEIGHT: number = 0.96;
-const LINTEL_HEIGHT: number = 0.12;
-const DOOR_LOWER_HEIGHT: number = 1.04;
-const DOOR_CAP_HEIGHT: number = 0.15;
-const DOOR_GLASS_HEIGHT: number =
-  doorHeight - DOOR_LOWER_HEIGHT - DOOR_CAP_HEIGHT;
-const HEADER_HEIGHT: number = CEILING_HEIGHT - doorHeight;
-
-/** Between the middles of two neighbouring doorways. */
-const PITCH: number = 25 * FOOT;
-
-/** One door leaf's width, half a doorway. */
-const LEAF: number = 27 * INCH;
-const SEAT_WIDTH: number = 22 * INCH;
-
-/** Half the aisle between the seats and the gangway at each end. */
-const AISLE: number = HALF - wall - 2 * SEAT_WIDTH;
-
-/** A doorway's width, two leaves. */
-const DOORWAY: number = 2 * LEAF;
-
-/** The grab pole in Access Board §1192.57(c)'s range of rail diameters. */
-const POLE: number = 1.375 * INCH;
 
 const SIDES = [
   { side: "far", sign: -1, doors: RAIL_CARRIAGE_DOORS.far },
   { side: "platform", sign: 1, doors: RAIL_CARRIAGE_DOORS.platform },
 ] as const;
 
+/** The build with the few places that several of its parts share. */
+interface IPlan extends Build {
+  /** Half the width over all. */
+  half: number;
+
+  /** From the middle to an end wall's outer face. */
+  end: number;
+
+  /** Half the aisle between the seats and the gangway at each end. */
+  aisle: number;
+
+  /** The stretches of a side's wall between its doorways. */
+  runs: readonly (readonly [number, number])[];
+
+  /** The looks of the body, of what is under it and of the glazing. */
+  steel: { color: string; surface: "steel" };
+  dark: { color: string };
+  glass: { color: string; density: number };
+}
+
 /** A rapid-transit middle car with three door pairs on each side. */
 export function createRailCarriageArchetype(
   params: AutoMovieArchetypeRailCarriage.IParams,
   seed?: number,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeRailCarriage.Affordance,
-  RailDimension
-> {
+): IAutoMovieModelDeclaration<Affordance, RailDimension> {
+  const plan: IPlan = planOf({ ...RAIL_CARRIAGE_BUILD, ...params.build });
+  const { door, seat, pole, overhead, aisle } = plan;
   const { parts, connections } = declareBoxes<RailDimension>([
-    ...shell(),
-    ...SIDES.flatMap(({ side, sign, doors }) => flank(side, sign, doors)),
-    ...running(),
-    ...seats(),
+    ...shell(plan),
+    ...SIDES.flatMap(({ side, sign, doors }) => flank(plan, side, sign, doors)),
+    ...running(plan),
+    ...seats(plan),
   ]);
-  const runs = bays().map(declareBays);
+  const runs = bays(plan).map(declareBays);
+  const fittings = params.standingFittings;
   const standing =
-    params.standingFittings === undefined
+    fittings === undefined
       ? undefined
       : declareStandingRail({
-          x: AISLE,
-          start: -4.5,
-          end: 4.5,
-          height: FLOOR + 1.9,
-          ceiling: CEILING,
-          radius: 0.5 * POLE,
-          straps: params.standingFittings.straps,
+          x: aisle,
+          start: -0.5 * overhead.length,
+          end: 0.5 * overhead.length,
+          height: plan.floor + overhead.height,
+          ceiling: plan.floor + plan.ceiling,
+          radius: 0.5 * pole.diameter,
+          fittings,
         });
   // The stop button faces the aisle from the pole inside the principal doorway.
   const button =
-    params.standingFittings === undefined
+    fittings === undefined
       ? undefined
       : declareStopButton({
           part: "grab-rail-1-1",
-          radius: 0.5 * POLE,
+          radius: 0.5 * pole.diameter,
           out: -1,
+          fittings,
         });
   return {
     type: "model",
@@ -120,12 +101,25 @@ export function createRailCarriageArchetype(
       units: RAIL_CARRIAGE_UNITS,
       seed,
       fixed: { seatHeight: params.seatHeight },
-      bands: RAIL_CARRIAGE_BANDS,
+      choices: {
+        sizes: specimenChoice<RailDimension>(
+          params.sizes,
+          RAIL_CARRIAGE_BANDS,
+          RAIL_CARRIAGE_UNITS,
+        ),
+      },
+      constraints: [
+        {
+          terms: { seatHeight: 1 },
+          minimum: seat.pad,
+          reason: "A seat's pad lies on its base.",
+        },
+      ],
     },
     parts: [
       ...parts,
       ...runs.flatMap((run) => run.parts),
-      ...declareBars(bars()),
+      ...declareBars(bars(plan)),
       ...(standing?.parts ?? []),
       ...(button?.parts ?? []),
     ],
@@ -139,32 +133,65 @@ export function createRailCarriageArchetype(
       ...runs.map((run) => run.repeat),
       ...(standing?.repeats ?? []),
     ],
-    joints: [...(button?.joints ?? []), ...SIDES.flatMap(({ doors }) =>
-      doors.flatMap(
-        ([leader, follower]: RailCarriageDoorPair): IAutoMovieModelJoint<AutoMovieArchetypeRailCarriage.Affordance>[] =>
-          (
-            [
-              [leader, 1],
-              [follower, -1],
-            ] as const
-          ).map(([leaf, along]) => ({
-            id: leaf,
-            kind: "slider",
-            at: {
-              part: `${leaf}-lower`,
-              align: { y: "min" },
-              facing: { out: UP, along: { x: 0, y: 0, z: along } },
-            },
-            carries: [`${leaf}-lower`, `${leaf}-glass`, `${leaf}-cap`],
-            rides: null,
-            travel: LEAF,
-            ...(along === 1
-              ? {}
-              : { follows: { type: "ratio", id: leader, ratio: 1 } }),
-          })),
+    relations: [
+      // A leaf slides past the liner beside it.
+      ...SIDES.flatMap(({ doors }) =>
+        doors.flat().map((leaf) => ({
+          type: "apart" as const,
+          things: [`${leaf}-lower`, `${leaf}-glass`, `${leaf}-cap`],
+          from: [`${leaf}-liner`],
+        })),
       ),
-    )],
-    sites: [
+      // A truck turns and rolls below the floor.
+      ...ENDS.map((end) => ({
+        type: "apart" as const,
+        things: [
+          `truck-${end}`,
+          ...ENDS.flatMap((axle) =>
+            ENDS.map((side) => `wheel-${end}-${axle}-${side}`),
+          ),
+        ],
+        from: ["cabin-floor", "floor-edge-far", "floor-edge-platform"],
+      })),
+      // Its frame lies between the wheels.
+      ...ENDS.map((end) => ({
+        type: "apart" as const,
+        things: ENDS.flatMap((axle) =>
+          ENDS.map((side) => `wheel-${end}-${axle}-${side}`),
+        ),
+        from: [`truck-${end}`],
+      })),
+    ],
+    joints: [
+      ...(button?.joints ?? []),
+      ...SIDES.flatMap(({ doors }) =>
+        doors.flatMap(
+          ([leader, follower]: RailCarriageDoorPair): IAutoMovieModelJoint<Affordance>[] =>
+            (
+              [
+                [leader, 1],
+                [follower, -1],
+              ] as const
+            ).map(([leaf, along]) => ({
+              id: leaf,
+              kind: "slider",
+              at: {
+                part: `${leaf}-lower`,
+                align: { y: "min" },
+                facing: { out: UP, along: { x: 0, y: 0, z: along } },
+              },
+              carries: [`${leaf}-lower`, `${leaf}-glass`, `${leaf}-cap`],
+              rides: null,
+              travel: door.leaf,
+              ...(along === 1
+                ? {}
+                : { follows: { type: "ratio", id: leader, ratio: 1 } }),
+            })),
+        ),
+      ),
+      ...trucks(plan),
+    ],
+    sites: touching([
       ...(standing?.sites ?? []),
       {
         // The aisle seat of the far side's first row behind the middle doors.
@@ -173,11 +200,11 @@ export function createRailCarriageArchetype(
         at: {
           part: "seat-pad-front-0--1",
           align: { x: "max", y: "max", z: "max" },
-          offset: { x: -0.5 * SEAT_WIDTH },
+          offset: { x: -0.5 * seat.width },
         },
-        width: SEAT_WIDTH,
-        depth: seatDepth,
-        back: seatBack,
+        width: seat.width,
+        depth: seat.depth,
+        back: seat.back,
       },
       {
         id: "grabRail",
@@ -189,15 +216,15 @@ export function createRailCarriageArchetype(
           facing: { out: { x: -1, y: 0, z: 0 }, along: UP },
         },
         grip: "power",
-        aperture: POLE,
-        length: CEILING_HEIGHT,
+        aperture: pole.diameter,
+        length: plan.ceiling,
       },
       {
         id: "threshold",
         kind: "surface",
         at: { part: "floor-edge-platform", align: { y: "max" } },
-        width: threshold,
-        depth: DOORWAY,
+        width: plan.threshold,
+        depth: 2 * door.leaf,
       },
       {
         id: "doorway",
@@ -207,95 +234,100 @@ export function createRailCarriageArchetype(
           align: { x: "max", y: "max" },
           facing: { out: UP, along: { x: 0, y: 0, z: -1 } },
         },
-        width: DOORWAY,
-        height: doorHeight,
+        width: 2 * door.leaf,
+        height: door.height,
       },
       {
         id: "aisle",
         kind: "surface",
         at: { part: "cabin-floor", align: { y: "max" } },
-        width: 2 * AISLE,
-        depth: 2 * END - 0.12,
+        width: 2 * aisle,
+        depth: 2 * (plan.end - plan.endWall),
       },
+    ]),
+    physics: { mass: plan.mass, material: "steel" },
+  };
+}
+
+function planOf(build: Build): IPlan {
+  const { door, seat } = build;
+  const half: number = 0.5 * build.width;
+  const end: number = 0.5 * build.length - build.coupler.length;
+  return {
+    ...build,
+    half,
+    end,
+    aisle: half - build.wall - 2 * seat.width,
+    runs: [
+      [-end, -door.pitch - door.leaf],
+      [-door.pitch + door.leaf, -door.leaf],
+      [door.leaf, door.pitch - door.leaf],
+      [door.pitch + door.leaf, end],
     ],
-    physics: {
-      mass: 65_000 * AutoMovieArchetypeUnits.POUND,
-      material: "steel",
-    },
+    steel: { color: build.bodyColor, surface: "steel" },
+    dark: { color: build.underColor },
+    glass: { color: build.glassColor, density: build.glassDensity },
   };
 }
 
 /** The floor, the roof and the end walls either side of each gangway. */
-function shell(): IBoxRow[] {
+function shell(plan: IPlan): IBoxRow[] {
+  const { ceiling, steel } = plan;
   return [
     {
       id: "cabin-floor",
-      size: [
-        RAIL_CARRIAGE_REFERENCE.width - 2 * threshold,
-        FLOOR_THICKNESS,
-        BODY_LENGTH,
-      ],
-      on: { part: null, offset: { y: FLOOR } },
+      size: [plan.width - 2 * plan.threshold, plan.floorThickness, 2 * plan.end],
+      on: { part: null, offset: { y: plan.floor } },
       by: { y: "max" },
-      ...DARK,
+      ...plan.dark,
     },
     {
       id: "roof",
-      size: [RAIL_CARRIAGE_REFERENCE.width, ROOF_HEIGHT, BODY_LENGTH],
+      size: [plan.width, plan.height - plan.floor - ceiling, 2 * plan.end],
       on: {
         part: "cabin-floor",
         align: { y: "max" },
-        offset: { y: CEILING_HEIGHT },
+        offset: { y: ceiling },
       },
       by: { y: "min" },
-      ...STEEL,
+      ...steel,
     },
     ...ENDS.flatMap((end) =>
       ENDS.map(
         (side): IBoxRow => ({
           id: `end-wall-${end}-${side}`,
-          size: [HALF - AISLE, CEILING_HEIGHT, 0.06],
+          size: [plan.half - plan.aisle, ceiling, plan.endWall],
           on: {
             part: "cabin-floor",
             align: { y: "max", z: end > 0 ? "max" : "min" },
-            offset: { x: side * HALF },
+            offset: { x: side * plan.half },
           },
           by: {
             x: side > 0 ? "max" : "min",
             y: "min",
             z: end > 0 ? "max" : "min",
           },
-          ...STEEL,
+          ...steel,
         }),
       ),
     ),
   ];
 }
 
-/** The stretches of a side's wall between its doorways. */
-const RUNS = [
-  [-END, -PITCH - LEAF],
-  [-PITCH + LEAF, -LEAF],
-  [LEAF, PITCH - LEAF],
-  [PITCH + LEAF, END],
-] as const;
-
-/** The window bays of every stretch of the walls, in steps of at most 1.5 m. */
-function bays(): IBaysRow[] {
-  const inner: number = HALF - wall;
-  const bottom: number = FLOOR + 0.96;
-  const top: number = FLOOR + doorHeight - 0.12;
+/** The window bays of every stretch of the walls. */
+function bays(plan: IPlan): IBaysRow[] {
+  const { window, floor } = plan;
   return SIDES.flatMap(({ side, sign }) =>
-    RUNS.map(
+    plan.runs.map(
       ([start, stop], run: number): IBaysRow => ({
         id: `window-${side}-${run}`,
-        x: mirrored(sign, inner, HALF),
-        y: [bottom, top],
+        x: mirrored(sign, plan.half - plan.wall, plan.half),
+        y: [floor + window.sill, floor + plan.door.height - window.lintel],
         z: [start, stop],
-        most: 1.5,
-        post: 0.1,
-        frame: STEEL,
-        glass: GLASS,
+        most: window.pitch,
+        post: window.post,
+        frame: plan.steel,
+        glass: plan.glass,
       }),
     ),
   );
@@ -303,199 +335,238 @@ function bays(): IBaysRow[] {
 
 /** One side: its floor edge and header, and the walls between its doorways. */
 function flank(
+  plan: IPlan,
   side: string,
   sign: -1 | 1,
   doors: readonly RailCarriageDoorPair[],
 ): IBoxRow[] {
+  const { door, wall, window, steel } = plan;
   const outer = sign > 0 ? "max" : "min";
   const inner = sign > 0 ? "min" : "max";
   return [
     {
       id: `floor-edge-${side}`,
-      size: [threshold, FLOOR_THICKNESS, BODY_LENGTH],
+      size: [plan.threshold, plan.floorThickness, 2 * plan.end],
       on: { part: "cabin-floor", align: { x: outer, y: "max" } },
       by: { x: inner, y: "max" },
-      ...STEEL,
+      ...steel,
     },
     {
       id: `header-${side}`,
-      size: [wall, HEADER_HEIGHT, BODY_LENGTH],
+      size: [wall, plan.ceiling - door.height, 2 * plan.end],
       on: { part: "roof", align: { x: outer, y: "min" } },
       by: { x: outer, y: "max" },
-      ...STEEL,
+      ...steel,
     },
-    ...RUNS.flatMap(([start, stop], run: number): IBoxRow[] => {
+    ...plan.runs.flatMap(([start, stop], run: number): IBoxRow[] => {
       const bay: string = `${side}-${run}`;
-      const span: number = stop - start;
       return [
         {
           id: `sill-${bay}`,
-          size: [wall, SILL_HEIGHT, span],
+          size: [wall, window.sill, stop - start],
           on: {
             part: `floor-edge-${side}`,
             align: { x: outer, y: "max" },
             offset: { z: start },
           },
           by: { x: outer, y: "min", z: "min" },
-          ...STEEL,
+          ...steel,
         },
         {
           id: `lintel-${bay}`,
-          size: [wall, LINTEL_HEIGHT, span],
+          size: [wall, window.lintel, stop - start],
           on: {
             part: `header-${side}`,
             align: { x: outer, y: "min" },
             offset: { z: start },
           },
           by: { x: outer, y: "max", z: "min" },
-          ...STEEL,
+          ...steel,
         },
       ];
     }),
     // The leaves slide between the skin and a liner inside it.
     ...doors.flatMap(([leader, follower], index: number) => {
-      const station: number = (index - 1) * PITCH;
+      const station: number = (index - 1) * door.pitch;
       return (
         [
-          [leader, station, station + LEAF],
-          [follower, station - LEAF, station - 2 * LEAF],
+          [leader, station, station + door.leaf],
+          [follower, station - door.leaf, station - 2 * door.leaf],
         ] as const
       ).flatMap(([leaf, aft, pocket]): IBoxRow[] => [
         {
           id: `${leaf}-lower`,
-          size: [0.03, DOOR_LOWER_HEIGHT, LEAF],
+          size: [door.thickness, door.lower, door.leaf],
           on: {
             part: `floor-edge-${side}`,
             align: { x: outer, y: "max" },
-            offset: { x: -0.06 * sign, z: aft },
+            offset: { x: -door.inset * sign, z: aft },
           },
           by: { x: outer, y: "min", z: "min" },
-          ...STEEL,
+          ...steel,
         },
         {
           id: `${leaf}-glass`,
-          size: [0.03, DOOR_GLASS_HEIGHT, LEAF],
+          size: [door.thickness, door.height - door.lower - door.cap, door.leaf],
           on: { part: `${leaf}-lower`, align: { y: "max" } },
           by: { y: "min" },
-          ...GLASS,
+          ...plan.glass,
         },
         {
           id: `${leaf}-cap`,
-          size: [0.03, DOOR_CAP_HEIGHT, LEAF],
+          size: [door.thickness, door.cap, door.leaf],
           on: { part: `${leaf}-glass`, align: { y: "max" } },
           by: { y: "min" },
-          ...STEEL,
+          ...steel,
         },
         {
           id: `${leaf}-liner`,
-          size: [0.025, DOOR_LOWER_HEIGHT, LEAF],
+          size: [door.liner, door.lower, door.leaf],
           on: {
             part: `floor-edge-${side}`,
             align: { x: outer, y: "max" },
-            offset: { x: -0.1125 * sign, z: pocket },
+            offset: { x: -door.linerInset * sign, z: pocket },
           },
           by: { x: outer, y: "min", z: "min" },
-          ...STEEL,
+          ...steel,
         },
       ]);
     }),
   ];
 }
 
-const GAUGE: number = 56.5 * INCH;
-
-/** A truck's station from the middle and its axles' half wheelbase. */
-const BOGIE: number = 26 * FOOT;
-const AXLE: number = 45 * INCH;
-
-/** Authored truck frame: its underside above the rail and its height, metres. */
-const TRUCK = { foot: 0.465, height: 0.23 } as const;
-
 /** The coupler, truck frame and bolster at each end. */
-function running(): IBoxRow[] {
-  return ENDS.flatMap((end): IBoxRow[] => {
-    const bogie: number = end * BOGIE;
+function running(plan: IPlan): IBoxRow[] {
+  const { truck, coupler, dark } = plan;
+  return ENDS.flatMap((end): IBoxRow[] => [
+    {
+      id: `coupler-${end}`,
+      size: [coupler.width, coupler.height, coupler.length + coupler.shank],
+      on: {
+        part: "cabin-floor",
+        align: { y: "min", z: end > 0 ? "max" : "min" },
+        offset: { z: end * coupler.length },
+      },
+      by: { y: "max", z: end > 0 ? "max" : "min" },
+      ...dark,
+    },
+    {
+      id: `truck-${end}`,
+      size: [truck.width, truck.height, truck.length],
+      on: { part: null, offset: { y: truck.foot, z: 0.5 * end * truck.apart } },
+      by: { y: "min" },
+      ...dark,
+    },
+    {
+      id: `bolster-${end}`,
+      size: [
+        truck.width,
+        plan.floor - plan.floorThickness - truck.foot - truck.height,
+        truck.bolster,
+      ],
+      on: { part: `truck-${end}`, align: { y: "max" } },
+      by: { y: "min" },
+      ...dark,
+    },
+  ]);
+}
+
+/** Each truck's turn under the floor and its two wheelsets' roll. */
+function trucks(plan: IPlan): IAutoMovieModelJoint<Affordance>[] {
+  const { truck } = plan;
+  return ENDS.flatMap((end): IAutoMovieModelJoint<Affordance>[] => {
+    const name = end > 0 ? "frontTruck" : "rearTruck";
+    const middle: number = 0.5 * end * truck.apart;
     return [
       {
-        id: `coupler-${end}`,
-        size: [0.36, 0.18, coupler],
-        on: { part: null, offset: { y: 0.64, z: end * END } },
-        by: { y: "min", z: end > 0 ? "min" : "max" },
-        ...DARK,
+        id: name,
+        kind: "hinge",
+        at: {
+          part: null,
+          offset: { y: truck.foot + truck.height, z: middle },
+          facing: { out: UP, along: { x: 0, y: 0, z: 1 } },
+        },
+        travel: truck.swing,
+        reverse: truck.swing,
+        carries: [`truck-${end}`, `bolster-${end}`],
+        rides: null,
       },
-      {
-        id: `truck-${end}`,
-        size: [GAUGE, TRUCK.height, 2.6],
-        on: { part: null, offset: { y: TRUCK.foot, z: bogie } },
-        by: { y: "min" },
-        ...DARK,
-      },
-      {
-        id: `bolster-${end}`,
-        size: [
-          GAUGE,
-          FLOOR - FLOOR_THICKNESS - TRUCK.foot - TRUCK.height,
-          0.44,
-        ],
-        on: { part: `truck-${end}`, align: { y: "max" } },
-        by: { y: "min" },
-        ...DARK,
-      },
+      ...ENDS.map(
+        (axle): IAutoMovieModelJoint<Affordance> => ({
+          id: `${name}${axle > 0 ? "Front" : "Rear"}Axle`,
+          kind: "crank",
+          at: {
+            part: null,
+            offset: {
+              y: truck.wheel,
+              z: middle + 0.5 * axle * truck.wheelbase,
+            },
+            facing: { out: { x: 1, y: 0, z: 0 }, along: UP },
+          },
+          rollingRadius: truck.wheel,
+          carries: [
+            `axle-${end}-${axle}`,
+            ...ENDS.map((side) => `wheel-${end}-${axle}-${side}`),
+          ],
+          rides: name,
+        }),
+      ),
     ];
   });
 }
 
-/** Six rows either side of the aisle in the two bays behind the doors. */
-function seats(): RailBoxRow[] {
-  const padThickness: number = 0.07;
-  const baseHeight: IAutoMovieModelDeclaration.IArithmetic<RailDimension> = {
+/** The rows either side of the aisle in the two bays behind the doors. */
+function seats(plan: IPlan): RailBoxRow[] {
+  const { seat, door } = plan;
+  const base: IAutoMovieModelDeclaration.IArithmetic<RailDimension> = {
     operator: "-",
     left: { dimension: "seatHeight" },
-    right: padThickness,
+    right: seat.pad,
   };
-  const width: number = 2 * SEAT_WIDTH;
-  const pitch: number = 32 * INCH;
-  const inset: number = DOORWAY + 0.11;
+  const look = { color: plan.seatColor };
+  const width: number = 2 * seat.width;
+  const inset: number = 2 * door.leaf + seat.behindDoor;
   return (
     [
-      ["rear", -PITCH],
+      ["rear", -door.pitch],
       ["front", 0],
     ] as const
   ).flatMap(([bay, station]) =>
-    [0, 1, 2, 3, 4, 5].flatMap((row: number) =>
+    Array.from({ length: seat.rows }, (_, row) => row).flatMap((row: number) =>
       ENDS.flatMap((side): RailBoxRow[] => {
         const key: string = `${bay}-${row}-${side}`;
-        const back: number = station + inset + row * pitch;
-        const sideName: string = side > 0 ? "platform" : "far";
         const outer = side > 0 ? "max" : "min";
         return [
           {
             id: `seat-base-${key}`,
-            size: [width, baseHeight, seatDepth],
+            size: [width, base, seat.depth],
             on: {
-              part: `floor-edge-${sideName}`,
+              part: `floor-edge-${side > 0 ? "platform" : "far"}`,
               align: { x: outer, y: "max" },
-              offset: { x: -side * wall, z: back },
+              offset: {
+                x: -side * plan.wall,
+                z: station + inset + row * seat.pitch,
+              },
             },
             by: { x: outer, y: "min", z: "min" },
-            ...DARK,
+            ...plan.dark,
           },
           {
             id: `seat-pad-${key}`,
-            size: [width, padThickness, seatDepth],
+            size: [width, seat.pad, seat.depth],
             on: { part: `seat-base-${key}`, align: { y: "max" } },
             by: { y: "min" },
-            ...SEAT,
+            ...look,
           },
           {
             id: `seat-back-${key}`,
-            size: [width, seatBack, 0.08],
+            size: [width, seat.back, seat.backThickness],
             on: {
               part: `seat-pad-${key}`,
               align: { y: "max", z: "min" },
             },
             by: { y: "min", z: "max" },
-            ...SEAT,
+            ...look,
           },
         ];
       }),
@@ -504,60 +575,56 @@ function seats(): RailBoxRow[] {
 }
 
 /** The wheelsets and the grab poles just inside each doorway. */
-function bars(): IBarRow[] {
-  // §II.C.5 permits 30-inch wheels and a 7 ft 6 in truck wheelbase.
-  const radius: number = 15 * INCH;
-  const rail: number = 0.5 * GAUGE;
-  // A pole stands 0.47 m in from the side, a leaf and 0.16 m past its doorway.
-  const reach: number = LEAF + 0.16;
+function bars(plan: IPlan): IBarRow[] {
+  const { truck, pole, door, dark } = plan;
+  const rail: number = 0.5 * truck.gauge;
   return [
     ...ENDS.flatMap((end) =>
       ENDS.flatMap((axle): IBarRow[] => {
-        const z: number = end * BOGIE + axle * AXLE;
+        const id: string = `axle-${end}-${axle}`;
+        const place = {
+          y: truck.wheel,
+          z: 0.5 * end * truck.apart + 0.5 * axle * truck.wheelbase,
+        };
         return [
           {
-            id: `axle-${end}-${axle}`,
-            radius: 0.07,
-            from: { part: null, offset: { x: -rail, y: radius, z } },
-            to: { part: null, offset: { x: rail, y: radius, z } },
-            ...DARK,
+            id,
+            radius: truck.axle,
+            from: { part: null, offset: { x: -rail, ...place } },
+            to: { part: null, offset: { x: rail, ...place } },
+            ...dark,
           },
           ...ENDS.map((side): IBarRow => {
-            const endAlign = side > 0 ? "max" : "min";
+            const face = (x: number) =>
+              ({
+                part: id,
+                align: { y: side > 0 ? "max" : "min" },
+                axes: "model",
+                offset: { x },
+              }) as const;
             return {
               id: `wheel-${end}-${axle}-${side}`,
-              radius,
-              from: {
-                part: `axle-${end}-${axle}`,
-                align: { y: endAlign },
-                axes: "model",
-                offset: { x: -0.065 },
-              },
-              to: {
-                part: `axle-${end}-${axle}`,
-                align: { y: endAlign },
-                axes: "model",
-                offset: { x: 0.065 },
-              },
-              ...DARK,
+              radius: truck.wheel,
+              from: face(-0.5 * truck.tread),
+              to: face(0.5 * truck.tread),
+              ...dark,
             };
           }),
         ];
       }),
     ),
-    ...[-1, 0, 1].flatMap((door: number) =>
+    ...[-1, 0, 1].flatMap((station: number) =>
       ENDS.map((side): IBarRow => {
-        const sideName: string = side > 0 ? "platform" : "far";
         const outer = side > 0 ? "max" : "min";
         const at = {
-          x: -0.47 * side,
-          z: door * PITCH + reach,
+          x: -pole.inboard * side,
+          z: station * door.pitch + door.leaf + pole.beyondDoor,
         };
         return {
-          id: `grab-rail-${door + 1}-${side}`,
-          radius: 0.5 * POLE,
+          id: `grab-rail-${station + 1}-${side}`,
+          radius: 0.5 * pole.diameter,
           from: {
-            part: `floor-edge-${sideName}`,
+            part: `floor-edge-${side > 0 ? "platform" : "far"}`,
             align: { x: outer, y: "max" },
             offset: at,
           },
@@ -566,7 +633,7 @@ function bars(): IBarRow[] {
             align: { x: outer, y: "min" },
             offset: at,
           },
-          ...STEEL,
+          ...plan.steel,
         };
       }),
     ),

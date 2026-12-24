@@ -1,18 +1,23 @@
-/** Parse the bytes of a receipt as one JSON object. */
+import type { IAutoMovieGltfInspection } from "../../model/IAutoMovieGltfInspection";
+
+/** Parse the bytes of a receipt as one JSON object, or `null` with a finding. */
 export function parseReceiptJson(
   bytes: Uint8Array,
-  fail: (field: string, message: string) => never,
-): Record<string, unknown> {
-  let value: unknown;
+  findings: IAutoMovieGltfInspection.IFinding[],
+): Record<string, unknown> | null {
+  let fault: string = "It is not a JSON object.";
   try {
-    value = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
-  } catch (cause) {
-    return fail(
-      "json",
-      `is not UTF-8 JSON: ${cause instanceof Error ? cause.message : String(cause)}`,
+    const value: unknown = JSON.parse(
+      new TextDecoder("utf-8", { fatal: true }).decode(bytes),
     );
+    if (typeof value === "object" && value !== null && !Array.isArray(value))
+      return value as Record<string, unknown>;
+  } catch (cause) {
+    fault = `It is not UTF-8 JSON: ${cause instanceof Error ? cause.message : String(cause)}.`;
   }
-  if (typeof value !== "object" || value === null || Array.isArray(value))
-    return fail("json", "is not a JSON object.");
-  return value as Record<string, unknown>;
+  findings.push({
+    path: "json",
+    reason: `${fault} What the sound and the line tell was taken, and the rest was left blank.`,
+  });
+  return null;
 }

@@ -1,6 +1,7 @@
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
 
 import { HUMAN_BODY_ANATOMY_MEAN_AGE } from "../../body-anatomy/body-anatomy/HUMAN_BODY_ANATOMY_MEAN_AGE";
+import { HUMAN_LEG_STRENGTH } from "./HUMAN_LEG_STRENGTH";
 import type { IHumanJointStrength } from "./IHumanJointStrength";
 import type { IHumanJointStrengthPerson } from "./IHumanJointStrengthPerson";
 
@@ -8,7 +9,9 @@ import type { IHumanJointStrengthPerson } from "./IHumanJointStrengthPerson";
  * Read the measured strength model for one clinical joint channel. Both
  * directions return torque magnitudes in newton-metres. Sided bones share the
  * same coefficient rows for their anatomical segment. A body states no age, so
- * the models take the mean age of the survey its other defaults come from.
+ * the models of the arm take the mean age of the survey its other defaults come
+ * from. Hip, knee and ankle bend by the held torque of `HUMAN_LEG_STRENGTH`,
+ * whose people of 18 to 25 years are the nearest that were measured.
  *
  * @param person Sex branch, stature in metres and body mass in kilograms.
  * @param bone The humanoid bone that the joint moves.
@@ -27,6 +30,8 @@ export function readHumanJointStrength(
   function torque(name: string): number {
     const share: number | undefined = MCNABB[name];
     if (share !== undefined) return share * person.mass;
+    if (isLegMotion(name))
+      return HUMAN_LEG_STRENGTH[name][person.male ? "male" : "female"].share * person.height * person.mass * 9.81;
     const [intercept, age, height, mass] = person.male
       ? HARBO[name]!.male
       : HARBO[name]!.female;
@@ -41,13 +46,17 @@ export function readHumanJointStrength(
   return { toMaximum: torque(motions[0]), toMinimum: torque(motions[1]) };
 }
 
+/** Whether one study measured the motion over angle and speed. */
+function isLegMotion(name: string): name is keyof typeof HUMAN_LEG_STRENGTH {
+  return Object.hasOwn(HUMAN_LEG_STRENGTH, name);
+}
+
 /**
- * Peak joint torque models of Harbo, Brincks and Andersen (2012), "Maximal
+ * Peak joint torque models of the arm by Harbo, Brincks and Andersen (2012), "Maximal
  * isokinetic and isometric muscle strength of major muscle groups related to
  * age, body mass, height, and sex in 178 healthy subjects", Eur J Appl Physiol
  * 112:267-275, Tables 1 and 2: torque (N m) = intercept + b1 age (y) + b2
- * height (m) + b3 mass (kg). The paper's "ankle flexion" is plantar flexion and
- * its "ankle extension" dorsiflexion. An isometric model, measured at the
+ * height (m) + b3 mass (kg). An isometric model, measured at the
  * neutral joint position, is used where the paper gives one; otherwise its
  * isokinetic one, which the paper reports no stronger than isometric except for
  * shoulder abduction in women and elbow flexion.
@@ -82,36 +91,6 @@ const HARBO: Readonly<Record<string, IMotion>> = {
   wristExtension: {
     male: [-11.1, -0.02, 12, 0.03],
     female: [-9.0, -0.01, 9, 0.01],
-  },
-  // Isometric.
-  hipFlexion: {
-    male: [37.6, -0.72, 36, 1.12],
-    female: [-72.4, -0.2, 78, 0.89],
-  },
-  // Isokinetic only.
-  hipExtension: {
-    male: [-49.8, -0.97, 103, 1.14],
-    female: [-108.7, -0.87, 147, 0.5],
-  },
-  // Isokinetic only.
-  kneeFlexion: {
-    male: [-90.8, -0.49, 80, 0.82],
-    female: [-40.2, -0.48, 57, 0.46],
-  },
-  // Isometric.
-  kneeExtension: {
-    male: [-107.9, -1.4, 158, 1.75],
-    female: [-201.0, -0.96, 216, 0.88],
-  },
-  // Isometric ("ankle extension").
-  ankleDorsiflexion: {
-    male: [-88.9, -0.04, 68, 0.16],
-    female: [-37.8, -0.04, 35, 0.16],
-  },
-  // Isokinetic only ("ankle flexion").
-  anklePlantarflexion: {
-    male: [97.7, -0.72, 4, 0.52],
-    female: [33.2, -0.68, 24, 0.59],
   },
 };
 

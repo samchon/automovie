@@ -5,7 +5,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
+import { touching } from "../contact-surfaces/touching";
 import { FACING_WEARER } from "./FACING_WEARER";
+import { HOLSTER_COLORS } from "./HOLSTER_COLORS";
 
 /**
  * A quiver standing on its bottom at the origin, a tube open upward. The arrows
@@ -13,11 +15,12 @@ import { FACING_WEARER } from "./FACING_WEARER";
  */
 export function declareQuiver(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeHolster.Dimension>,
-  params: { location: IAutoMovieCompilerLocation; id?: string },
+  params: { location: IAutoMovieCompilerLocation; id?: string; color?: string },
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeHolster.Affordance,
   AutoMovieArchetypeHolster.Dimension
 > {
+  const color = params.color ?? HOLSTER_COLORS.quiver;
   const length = { dimension: "length" } as const;
   const diameter = { dimension: "diameter" } as const;
   const slots = { dimension: "slots" } as const;
@@ -34,10 +37,9 @@ export function declareQuiver(
     parts: [
       {
         id: "tube",
-        color: "#6b4a2b",
+        color,
         shape: {
           type: "tube",
-          segments: 32,
           stations: [
             { y: 0, outer: radius, inner },
             { y: length, outer: radius, inner },
@@ -46,7 +48,7 @@ export function declareQuiver(
       },
       {
         id: "bottom",
-        color: "#6b4a2b",
+        color,
         shape: { type: "cylinder", radius: inner, height: wall },
       },
     ],
@@ -55,7 +57,7 @@ export function declareQuiver(
         course: { type: "offset", offset: {} },
         count: slots,
         first: 1,
-        sites: [
+        sites: touching([
           {
             id: "slot",
             kind: "socket",
@@ -65,7 +67,7 @@ export function declareQuiver(
               spread: { index: "copy", radius: inner },
             },
           },
-        ],
+        ]),
       },
     ],
     connections: [
@@ -75,7 +77,7 @@ export function declareQuiver(
         child: { part: "bottom", align: { y: "min" } },
       },
     ],
-    sites: [
+    sites: touching([
       { id: "socket", kind: "socket", at: { part: "tube", align: { y: "max" } } },
       {
         id: "belt",
@@ -95,7 +97,7 @@ export function declareQuiver(
           facing: FACING_WEARER,
         },
       },
-    ],
+    ]),
     physics: { mass, material: "composite", acoustic: "soft" },
   };
 }

@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieRecoveryInput, IAutoMovieRecoveryMeshSections } from "@automovie/interface";
+import type {
+  IAutoMovieRecoveryInput,
+  IAutoMovieRecoveryMeshSections,
+  IAutoMovieRecoverySourceLineage,
+} from "@automovie/interface";
 
 import { extractRecoveryMeshSections } from "./extractRecoveryMeshSections";
 import { requireRecoveryValue } from "../test/requireRecoveryValue";
@@ -52,6 +56,32 @@ describe("extractRecoveryMeshSections", (): void => {
     assert.deepEqual(reported[reported.length - 1], [sections.loft.sections.length, sections.loft.sections.length]);
     for (const rows of progress.values())
       for (let k: number = 1; k < rows.length; k++) assert.ok(rows[k - 1][0] <= rows[k][0]);
+  });
+
+  test("leaves out a triangle with a missing corner and keeps the source numbers of the others", (): void => {
+    const faces: number[][] = [];
+    const broken = extractRecoveryMeshSections(
+      { ...input, triangles: [[0, 2, 4], ...input.triangles] },
+      undefined,
+      undefined,
+      (record: IAutoMovieRecoverySourceLineage): undefined => {
+        faces.push([...record.sourceTriangleIds]);
+      },
+    );
+    assert.equal(broken.success, false);
+    assert.deepEqual(broken.errors.map(({ path }) => path), ["$input.triangles[0][2]"]);
+    const whole: number[][] = [];
+    const sections: IAutoMovieRecoveryMeshSections = requireRecoveryValue(extractRecoveryMeshSections(
+      input,
+      undefined,
+      undefined,
+      (record: IAutoMovieRecoverySourceLineage): undefined => {
+        whole.push([...record.sourceTriangleIds]);
+      },
+    ));
+    assert.deepEqual(broken.value, sections);
+    assert.ok(whole.length > 0);
+    assert.deepEqual(faces, whole.map((ids: number[]): number[] => ids.map((id: number): number => id + 1)));
   });
 
   test("refuses an invalid policy or flat sweep and reports undecided on exhausted station budgets", (): void => {

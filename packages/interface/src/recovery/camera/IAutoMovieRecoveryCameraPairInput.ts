@@ -21,11 +21,10 @@ export interface IAutoMovieRecoveryCameraPairInput {
   rigidity: "asserted-fixed-scene";
 
   /**
-   * Exactly two unique calibrated views, ordered with the reference camera
-   * first.
+   * Calibrated views, ordered with the reference camera first. The first two that
+   * can be used are compared. Every other one is left out, and a finding names it.
    *
    * @minItems 2
-   * @maxItems 2
    */
   views: IAutoMovieRecoveryCameraView[];
 

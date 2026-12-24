@@ -47,7 +47,8 @@ export namespace IAutoMoviePoseSurfaceNetwork {
     posed: readonly IAutoMovieResolvedBone[];
     /**
      * Passed to each bound sweep's posing to retain rest volume at joint
-     * stations when true; omitted means false.
+     * stations when true; omitted means false. Where no scale reaches that volume,
+     * the nearest is kept and the miss is told.
      */
     preserveVolume?: boolean;
   }

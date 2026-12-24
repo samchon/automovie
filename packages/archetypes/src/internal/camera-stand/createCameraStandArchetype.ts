@@ -5,6 +5,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { authoredKindDraw } from "../device-parts/authoredKindDraw";
 import { placeAt } from "../device-parts/placeAt";
 import { rodPart } from "../device-parts/rodPart";
@@ -217,7 +218,6 @@ export function createCameraStandArchetype(
                 type: "torus" as const,
                 radius: scaled(0.5, ringDiameter),
                 tube: scaled(0.5, ringThickness),
-                segments: 40,
               },
               color: build.ringColor,
             },
@@ -361,7 +361,7 @@ export function createCameraStandArchetype(
         rides: null,
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "mountSocket",
         kind: "socket",
@@ -397,7 +397,7 @@ export function createCameraStandArchetype(
         aperture: scaled(2, sleeveRadius),
         length: overlap,
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

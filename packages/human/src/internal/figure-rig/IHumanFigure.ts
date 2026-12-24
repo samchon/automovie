@@ -1,0 +1,33 @@
+import type { IAutoMovieJointAxes, IAutoMovieJointFollow, IAutoMovieModelProducts } from "@automovie/interface";
+
+import type { IHumanJointStrengthPerson } from "../joint/read-human-joint-strength/IHumanJointStrengthPerson";
+import type { IHumanJawJoint } from "../model/IHumanJawJoint";
+import type { humanSegmentGeometry } from "../model/humanSegmentGeometry";
+import type { IFigurePalms } from "./IFigurePalms";
+
+/** What the rig of one person is made of. */
+export interface IHumanFigure {
+  /** Centres and tips of the joints in the T-pose, metres. */
+  readonly joints: IAutoMovieModelProducts.IHumanoid["joints"];
+
+  /** Axes that a bone of this body has of its own, by its name. */
+  readonly axes: ReadonlyMap<string, IAutoMovieJointAxes>;
+
+  /** How a bone goes along with another one, as the skin of this body reads it. */
+  readonly follows: readonly IAutoMovieJointFollow[];
+
+  /** Each rigid part with its place in the tree and its solids, parents first. */
+  readonly solids: Extract<ReturnType<typeof humanSegmentGeometry>, { success: true }>["value"];
+
+  /** The palms and the other shared regions of the body, or `null` to find the palms on the solids and have no other. */
+  readonly palms: IFigurePalms["regions"];
+
+  /** The hinge of the jaw as the skin has it, or `null` where it cannot be placed. */
+  readonly jaw: IHumanJawJoint | null;
+
+  /** The same parts with their masses, or `null` where nobody weighed the person. */
+  readonly segments: IAutoMovieModelProducts.IHumanSegments["segments"] | null;
+
+  /** Whose strength is read, or `null` where sex, stature or mass is unknown. */
+  readonly person: IHumanJointStrengthPerson | null;
+}

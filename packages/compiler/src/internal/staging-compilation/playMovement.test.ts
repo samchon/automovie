@@ -1,0 +1,94 @@
+import type { IAutoMovieDirections, IAutoMovieResolvedPose, IAutoMovieStaging, IAutoMovieStagingResult, IAutoMovieStagingStatement } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { atMoment } from "../test/trial/atMoment";
+import { baseOf } from "../test/trial/baseOf";
+import { createCartRig } from "../test/trial/createCartRig";
+import { goalOnValue } from "../test/trial/goalOnValue";
+import { momentAt } from "../test/trial/momentAt";
+import { near } from "../test/trial/near";
+import { onBody } from "../test/trial/onBody";
+import { placeBody } from "../test/trial/placeBody";
+import { placeGround } from "../test/trial/placeGround";
+import { spanOf } from "../test/trial/spanOf";
+import { TRIAL_LOCATION } from "../test/trial/TRIAL_LOCATION";
+import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
+import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
+import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
+import { withTimed } from "../test/trial/withTimed";
+import type { IMovement } from "./IMovement";
+import type { ITimed } from "./ITimed";
+import { layBase } from "./layBase";
+import { leadTargets } from "./leadTargets";
+import { playMovement } from "./playMovement";
+import { readPose } from "./readPose";
+
+const RADIUS: number = 0.25;
+const CART: number = 1;
+const OPEN = { type: "open" } as const;
+const FREE: IAutoMovieDirections = { turnX: OPEN, turnY: OPEN, turnZ: OPEN };
+const placeAt = (z: number) => ({ position: { x: 0, y: RADIUS, z }, rotation: TRIAL_ORIGIN.rotation });
+
+/** A cart that goes 2 m in 4 seconds, with its wheel on the ground until the half. */
+const stage = (more: readonly IAutoMovieStagingStatement[]): IAutoMovieStaging => ({
+  ...TRIAL_SETTING, id: "rolls", end: atMoment("end"),
+  bodies: [placeGround(), placeBody("cart", createCartRig("cart", [{ id: "rear" }]), { place: placeAt(0) })],
+  statements: [
+    momentAt("begin", 0), momentAt("half", 2), momentAt("end", 4),
+    baseOf("travels", "cart", spanOf(atMoment("begin"), atMoment("end")), [], {
+      root: { in: TRIAL_WORLD, keys: [{ at: atMoment("begin"), place: placeAt(0) }, { at: atMoment("end"), place: placeAt(2) }] },
+    }),
+    {
+      type: "relation", id: "rolls", location: TRIAL_LOCATION, during: spanOf(atMoment("begin"), atMoment("half")),
+      a: onBody("ground", "floor"), b: onBody("cart", "rearTread"), meet: "surfaces", hold: FREE,
+    },
+    ...more,
+  ],
+});
+
+const valueOf = <Value>(result: IAutoMovieStagingResult<Value, unknown>): Value => {
+  assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors.map(({ segments, reason }) => ({ segments, reason }))));
+  return result.value;
+};
+const begin = (timed: ITimed): IMovement => ({ ...valueOf(layBase(timed)), led: [], corrections: [], masses: [] });
+
+/** The turn of the wheel and the place of the cart along its way. */
+const cartAt = ({ passes, staging }: ITimed, { pieces }: IMovement, second: number): readonly [turn: number, way: number] => {
+  const { bodies }: IAutoMovieResolvedPose = valueOf(readPose({ passes, staging, pieces, bodies: [CART], second, side: "left" }));
+  return [bodies[0]!.values[0]!, bodies[0]!.root.position.z];
+};
+
+describe("The movement as it is played", (): void => {
+  const degrees = (way: number): number => ((way / RADIUS) * 180) / Math.PI;
+  /** Degrees by which a way of two tolerances turns the wheel. */
+  const slack: number = 2 * degrees(TRIAL_SETTING.tolerance.distance);
+
+  test("a wheel turns by the way that is played, also when it is laid again", (): void => {
+    withTimed(stage([]), (timed) => {
+      const laid: IMovement = begin(timed);
+      const again: IMovement = valueOf(playMovement(timed, laid));
+      for (const movement of [laid, again, valueOf(playMovement(timed, again))])
+        for (const second of [1, 2, 3]) {
+          const [turn, way] = cartAt(timed, movement, second);
+          near(turn, degrees(way), slack, `the turn at ${second} s`);
+        }
+      assert.deepEqual(again.slips, []);
+    });
+  });
+
+  test("a wish takes the wheel over behind the touch, from the turn that is there", (): void => {
+    const wanted: number = 720;
+    const wish = goalOnValue({ id: "shows", at: atMoment("end"), body: "cart", of: "rearHub", axis: "turn", value: wanted, spread: 0 });
+    withTimed(stage([wish]), (timed) => {
+      const start: IMovement = begin(timed);
+      const step: number = timed.steps.findIndex(({ stretches }) => stretches.some(({ body }) => body === CART));
+      const { movement } = valueOf(leadTargets(timed, start, step));
+      const [, way] = cartAt(timed, movement, 2);
+      near(cartAt(timed, movement, 1)[0], cartAt(timed, start, 1)[0], slack, "the turn while it touches");
+      near(cartAt(timed, movement, 2)[0], degrees(way), slack, "the turn at the last touch");
+      near(cartAt(timed, movement, 4)[0], wanted, slack, "the turn that is wanted");
+      assert.deepEqual(movement.slips, []);
+    });
+  });
+});

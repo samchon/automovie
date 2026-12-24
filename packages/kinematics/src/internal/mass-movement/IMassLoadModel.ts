@@ -18,4 +18,7 @@ export interface IMassLoadModel {
 
   /** Greatest moment about `about` that they leave out, newton metres. */
   readonly moment: number;
+
+  /** The part of both that comes from rounding. It grows as the interval gets shorter. */
+  readonly rounding: { readonly force: number; readonly moment: number };
 }

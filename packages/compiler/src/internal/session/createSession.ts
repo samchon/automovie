@@ -5,16 +5,17 @@ import type {
   IAutoMovieCompilerMotion,
   IAutoMovieCompilerRegistry,
   IAutoMovieCompilerRequest,
-  IAutoMovieCompilerSelection,
   IAutoMovieCompilerStaging,
   IAutoMovieDeclaration,
 } from "@automovie/interface";
 
 import type { AutoMovieCompiler } from "../../AutoMovieCompiler";
-import type { IAutoMovieCompilerPin, IAutoMovieCompilerStorage } from "../../session";
-import { archive } from "../archive/archive";
-import { createDatabase, type IBinding, type IDatabase, type ISourcePin } from "../database";
-import { prepareSkin } from "../skin/prepareSkin";
+import type { IAutoMovieCompilerPin } from "../../session";
+import type { IBinding } from "../records/IBinding";
+import type { IDatabase } from "../records/IDatabase";
+import type { ISourcePin } from "../records/ISourcePin";
+import { createJobQueue } from "../job/createJobQueue";
+import { createDatabase } from "../records/createDatabase";
 import type { IServices } from "./IServices";
 import type { ISession } from "./ISession";
 import type { IView } from "./IView";
@@ -23,20 +24,10 @@ export function createSession(props: AutoMovieCompiler.IProps, services: IServic
   const database: IDatabase = createDatabase(props);
   const registry: IAutoMovieCompilerRegistry = { register: database.register };
   let geometry: ReturnType<IServices["model"]> | undefined;
-  let human: ReturnType<IServices["human"]> | undefined;
   let environment: ReturnType<IServices["environment"]> | undefined;
   let motion: ReturnType<IServices["motion"]> | undefined;
   let staging: ReturnType<IServices["staging"]> | undefined;
   let film: ReturnType<IServices["film"]> | undefined;
-  const anatomyViews: WeakMap<IAutoMovieCompilerRequest, ReturnType<typeof anatomy>> = new WeakMap();
-  function anatomy(request: IAutoMovieCompilerRequest): ReturnType<ReturnType<IServices["human"]>> {
-    let bound: ReturnType<typeof anatomy> | undefined = anatomyViews.get(request);
-    if (!bound) {
-      bound = (human ??= services.human(registry))(request);
-      anatomyViews.set(request, bound);
-    }
-    return bound;
-  }
   function bind(run: IBinding): IView {
     let modelView: IAutoMovieCompilerModel | undefined;
     let environmentView: IAutoMovieCompilerEnvironment | undefined;
@@ -45,7 +36,7 @@ export function createSession(props: AutoMovieCompiler.IProps, services: IServic
     let filmView: IAutoMovieCompilerFilm | undefined;
     const view: IView = {
       get model(): IAutoMovieCompilerModel {
-        modelView ??= (geometry ??= services.model(registry, anatomy))(view);
+        modelView ??= (geometry ??= services.model(registry))(view);
         return modelView;
       },
       get environment(): IAutoMovieCompilerEnvironment {
@@ -57,7 +48,7 @@ export function createSession(props: AutoMovieCompiler.IProps, services: IServic
         return motionView;
       },
       get staging(): IAutoMovieCompilerStaging {
-        stagingView ??= (staging ??= services.staging(registry))(view);
+        stagingView ??= (staging ??= services.staging(registry, { database, identity: props.identity }))(view);
         return stagingView;
       },
       get film(): IAutoMovieCompilerFilm {
@@ -86,22 +77,10 @@ export function createSession(props: AutoMovieCompiler.IProps, services: IServic
       release: source.release,
     };
   }
-  function persist(
-    entry: string,
-    view: IView,
-    target: IAutoMovieCompilerSelection<"skin" | "performance">,
-    storage: IAutoMovieCompilerStorage,
-  ): ReturnType<typeof archive> {
-    return archive(database, entry, props.identity, target, storage, (selection) =>
-      selection.target === "skin"
-        ? view.model.product({ ...selection, target: "skin" }, { type: "skin" })
-        : view.motion.author.prepare({ ...selection, target: "performance" }));
-  }
   return {
     database,
     open: (entry: string): IView => bind(database.bind(entry, [])),
     pin,
-    prepareSkin: prepareSkin(database),
-    archive: persist,
+    runJob: createJobQueue(database),
   };
 }

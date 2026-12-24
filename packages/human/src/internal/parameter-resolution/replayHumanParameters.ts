@@ -5,16 +5,16 @@ import type {
 
 import type { AutoMovieHumanParameters } from "../../generation/anatomy/AutoMovieHumanParameters";
 import { applyHumanEstimate } from "./applyHumanEstimate";
-import { decodeHumanParameters } from "./decodeHumanParameters";
 import { humanParameterError } from "./humanParameterError";
 import { restoreHumanBodyEstimate } from "./restoreHumanBodyEstimate";
+import { restoreHumanParameters } from "./restoreHumanParameters";
 
 /** Compare observations after both readers have restored schema order. */
 export function replayHumanParameters(
   authorIdentity: string,
   estimateIdentity: string,
 ): IAutoMovieResult<AutoMovieHumanParameters.IResolution, IAutoMovieHumanError, null> {
-  const author = decodeHumanParameters(authorIdentity, "saved");
+  const author = restoreHumanParameters(authorIdentity);
   if (!author.success) return author;
   const estimate = restoreHumanBodyEstimate(estimateIdentity);
   if (!estimate.success) return estimate;

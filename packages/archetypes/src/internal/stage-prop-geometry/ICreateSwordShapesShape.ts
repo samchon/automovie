@@ -1,4 +1,4 @@
-/** What a kind of blade is beyond its drawn dimensions. */
+/** What a kind of blade is beyond its drawn dimensions, lengths in metres. */
 export interface ICreateSwordShapesShape {
   /** How many hands the grip takes. */
   hands: 1 | 2;
@@ -11,22 +11,101 @@ export interface ICreateSwordShapesShape {
 
   /**
    * How far the point lies back toward `-Z` from the line the blade leaves
-   * the guard on, metres; zero for a straight blade.
+   * the guard on; zero for a straight blade.
    */
   curve: number;
 
-  /** The guard's span along `Z`, or a disc guard's diameter, metres. */
-  guard: number;
+  /** The blade's greatest thickness at the guard. */
+  thickness: number;
 
-  /** Whether the guard is a disc about the blade, as a katana's tsuba. */
-  disc: boolean;
+  /** The thickness left at a sharp edge and at the very point. */
+  edgeThickness: number;
 
-  /** The pommel's radius, metres. */
-  pommel: number;
+  /** Share of the thickness left at a back that is not sharpened. */
+  spine: number;
 
   /**
-   * The shares of the hilt's mass in the guard, the grip and the pommel,
-   * summing to 1.
+   * Where the blade is thickest, as a share of its width from its middle line:
+   * 0.5 at the true edge, -0.5 at the back.
    */
-  hilt: readonly [number, number, number];
+  ridge: number;
+
+  /** Share of the width left where the point begins. */
+  narrowing: number;
+
+  /** Share of the thickness left where the point begins. */
+  thinning: number;
+
+  /** The point's length as a share of the blade's. */
+  pointLength: number;
+
+  /** Share of the width at the point's beginning left halfway along the point. */
+  pointFullness: number;
+
+  /** Where the point lies: 0 on the middle line, 1 in line with the back. */
+  pointPlace: number;
+
+  /**
+   * A bar across the blade, a disc about it or a bowl open toward the pommel
+   * that covers the hand.
+   */
+  guardForm: "cross" | "disc" | "cup";
+
+  /** The guard's span along `Z`, or the diameter of a disc or a cup. */
+  guard: number;
+
+  /** The guard's thickness along the blade, which is also a cup's wall. */
+  guardHeight: number;
+
+  /** The width along `X` of a guard that is a bar. */
+  guardWidth: number;
+
+  /** How far a cup reaches from the blade's shoulder toward the pommel. */
+  cupDepth: number;
+
+  /** A bow from the guard before the knuckles to the pommel, or none. */
+  bow: null | ICreateSwordShapesShape.IBow;
+
+  /** The grip's diameter, which is its `aperture`. */
+  grip: number;
+
+  /** The pommel's radius. */
+  pommel: number;
+
+  /** The height of a pommel that is a flat cap; null for a ball. */
+  cap: number | null;
+
+  /**
+   * The shares of the hilt's mass in the guard, the grip and the pommel, which
+   * sum to 1 with the bow's.
+   */
+  hilt: readonly [guard: number, grip: number, pommel: number];
+
+  /** The blade's colour. */
+  bladeColor: string;
+
+  /** The colour of the guard and its bow. */
+  guardColor: string;
+
+  /** The grip's colour. */
+  gripColor: string;
+
+  /** The pommel's colour. */
+  pommelColor: string;
+}
+export namespace ICreateSwordShapesShape {
+  /** A knuckle bow. */
+  export interface IBow {
+    /** How far its middle line stands before the grip's axis. */
+    reach: number;
+
+    /** Radius of its bar. */
+    radius: number;
+
+    /** Where it turns in to the pommel, as a share of the hilt's length. */
+    knee: number;
+
+    /** Its share of the hilt's mass. */
+    share: number;
+  }
 }

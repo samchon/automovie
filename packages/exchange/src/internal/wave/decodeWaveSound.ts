@@ -1,6 +1,8 @@
 import type { AutoMovieIngestAudio } from "../../audio/AutoMovieIngestAudio";
+import type { IAutoMovieGltfInspection } from "../../model/IAutoMovieGltfInspection";
 import type { IWaveSource } from "./IWaveSource";
 import { fail } from "./fail";
+import { fitWaveMatrix } from "./fitWaveMatrix";
 import { mixChannels } from "./mixChannels";
 import { readWave } from "./readWave";
 import { readWaveChannels } from "./readWaveChannels";
@@ -13,36 +15,37 @@ import { resampleProductionAudio } from "./resampleProductionAudio";
  * Another rate is reached by band-limited windowed-sinc interpolation with
  * fixed coefficients (`resampleProductionAudio`, after Smith and Gossett, ICASSP
  * 1984) to `round(frames * rate / sourceRate)` samples, which may round to zero
- * for a short source and a low rate.
+ * for a short source and a low rate. A wanted rate that is none leaves the file's own,
+ * and a row of another width is fitted to the channels, each with a finding.
  *
- * @throws `Audio asset "<path>" [<reason>] <message>` for a refused field,
- *   matrix, rate or budget.
+ * @throws `Audio asset "<path>" [<reason>] <message>` for a file that `readWave` cannot
+ *   read and for a passed budget.
  */
 export function decodeWaveSound(
   props: AutoMovieIngestAudio.ISoundProps,
 ): AutoMovieIngestAudio.ISound {
   const { path, bytes }: AutoMovieIngestAudio.ISoundProps = props;
-  const matrix: AutoMovieIngestAudio.ISound["matrix"] = props.matrix ?? null;
   const source: IWaveSource = readWave(path, bytes);
+  const findings: IAutoMovieGltfInspection.IFinding[] = [...source.findings];
   const { sampleRate: from, channels: count }: IWaveSource["format"] =
     source.format;
-  const sampleRate: number = props.sampleRate ?? from;
-  if (!Number.isSafeInteger(sampleRate) || sampleRate <= 0)
-    fail(
-      path,
-      "decode-rate",
-      `cannot be decoded at ${sampleRate} Hz: a decode target rate is a positive whole number of samples per second.`,
-    );
-  if (
-    matrix !== null &&
-    (matrix.length === 0 ||
-      matrix.some((row: readonly number[]): boolean => row.length !== count))
-  )
-    fail(
-      path,
-      "matrix",
-      `holds ${count} channels, so each output of the matrix needs ${count} weights.`,
-    );
+  let sampleRate: number = props.sampleRate ?? from;
+  if (!Number.isSafeInteger(sampleRate) || sampleRate <= 0) {
+    findings.push({
+      path: "decode-rate",
+      reason: `${sampleRate} is no positive whole number of samples per second. The rate of the file, ${from}, was kept.`,
+    });
+    sampleRate = from;
+  }
+  if (props.matrix?.length === 0)
+    findings.push({
+      path: "matrix",
+      reason: "The matrix has no row. The channels were kept apart.",
+    });
+  const matrix: AutoMovieIngestAudio.ISound["matrix"] =
+    props.matrix === undefined || props.matrix.length === 0
+      ? null
+      : fitWaveMatrix(props.matrix, count, findings);
   const outputs: number = matrix?.length ?? count;
   const held: number =
     4 *
@@ -70,5 +73,6 @@ export function decodeWaveSound(
         : mixed.map((channel: Float32Array): Float32Array =>
             resampleProductionAudio(channel, from, sampleRate),
           ),
+    ...(findings.length === 0 ? {} : { findings }),
   };
 }

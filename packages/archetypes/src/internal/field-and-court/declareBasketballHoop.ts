@@ -6,6 +6,7 @@ import type {
 
 import type { AutoMovieArchetypeBasketballHoop } from "../../models/sport/court/AutoMovieArchetypeBasketballHoop";
 import type { AutoMovieArchetypeGoal } from "../../models/sport/field/AutoMovieArchetypeGoal";
+import { touching } from "../contact-surfaces/touching";
 import { BASKETBALL_HOOP_BASKET } from "./BASKETBALL_HOOP_BASKET";
 import { BASKETBALL_HOOP_BOARD_BELOW_RING } from "./BASKETBALL_HOOP_BOARD_BELOW_RING";
 import { BASKETBALL_HOOP_HOLD } from "./BASKETBALL_HOOP_HOLD";
@@ -190,7 +191,7 @@ export function declareBasketballHoop(
         child: { part: "ring" },
       },
     ],
-    sites: [
+    sites: touching([
       ...grips.map(
         ({
           name,
@@ -227,7 +228,7 @@ export function declareBasketballHoop(
         at: { part: "ring" },
         radius: opening,
       },
-    ],
+    ]),
     physics: { mass, material: "composite", acoustic: "metal" },
   };
 }

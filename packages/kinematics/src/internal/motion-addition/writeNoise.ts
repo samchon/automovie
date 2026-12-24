@@ -22,23 +22,23 @@ const NOISE: number = 0x6e6f6973;
  */
 export function writeNoise({ seed, frequency, parts }: IAutoMovieStagingAdditionNoise, begin: number, end: number): IAutoMovieStagedCurve | number {
   const { restartCubicPiece } = AutoMovieGeometryCubicPieceOperations;
-  const finest: number = frequency * 2 ** (parts - 1);
+  const finest: number = frequency * AutoMovieGeometryMath.pow(2, parts - 1);
   const first: number = Math.floor(begin * finest);
   const count: number = Math.max(1, Math.ceil(end * finest) - first);
   if (count > MOST_PIECES) return count;
-  const whole: number = 2 - 2 ** (1 - parts);
+  const whole: number = 2 - AutoMovieGeometryMath.pow(2, 1 - parts);
   const sums: Float64Array = new Float64Array(4 * count);
   const [cell, moved]: readonly [Float64Array, Float64Array] = [new Float64Array(4), new Float64Array(4)];
   for (let part: number = 0; part < parts; ++part) {
-    const steps: number = 2 ** (parts - 1 - part);
-    const speed: number = frequency * 2 ** part;
+    const steps: number = AutoMovieGeometryMath.pow(2, parts - 1 - part);
+    const speed: number = frequency * AutoMovieGeometryMath.pow(2, part);
     let known: number = -1;
     for (let index: number = 0; index < count; ++index) {
       const at: number = Math.floor((first + index) / steps);
       if (at !== known) {
         known = at;
         const [a, b, c, d]: readonly number[] = [0, 1, 2, 3].map((one) => 2 * AutoMovieGeometryMath.seededValue(NOISE, seed, part, at + one) - 1);
-        const size: number = 2 ** -part / whole / 6;
+        const size: number = AutoMovieGeometryMath.pow(2, -part) / whole / 6;
         cell[0] = size * (a! + 4 * b! + c!);
         cell[1] = size * (3 * c! - 3 * a!) * speed;
         cell[2] = size * (3 * a! - 6 * b! + 3 * c!) * speed * speed;

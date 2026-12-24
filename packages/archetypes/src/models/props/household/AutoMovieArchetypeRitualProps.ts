@@ -49,8 +49,9 @@ export namespace AutoMovieArchetypeRitualProps {
    * Places:
    *
    * - `seatSurface`: the cushion's top, a seat whose front edge faces `+Z`.
+   * - `top`: the whole of the mat's top, facing `+Y`.
    * - `kneeZone`, `palmZone`, `foreheadZone`: places on the mat, facing `+Y`,
-   *   measured from its `-Z` end.
+   *   measured from its `-Z` end, each present where its distance is stated.
    * - `grip`: the stick's bare end, a round precision grip.
    * - `tip`: the glowing end of the stick, facing `+Y`.
    * - `ashSocket`: the top of the burner's ash, where a stick is planted up to
@@ -58,6 +59,7 @@ export namespace AutoMovieArchetypeRitualProps {
    */
   export type Affordance =
     | "seatSurface"
+    | "top"
     | "kneeZone"
     | "palmZone"
     | "foreheadZone"
@@ -68,17 +70,25 @@ export namespace AutoMovieArchetypeRitualProps {
   /** Measurements of the cushion. */
   export type MeditationCushionDimension = "diameter" | "height" | "mass";
 
+  /**
+   * Distances from the mat's near end to the middle of a place on it, and the size
+   * those places share. They describe who uses the mat, not the mat, so all may
+   * stay out.
+   */
+  export type PrayerMatZone =
+    | "kneeDistance"
+    | "palmDistance"
+    | "foreheadDistance"
+    | "zoneWidth"
+    | "zoneDepth";
+
   /** Measurements of the mat. */
   export type PrayerMatDimension =
     | "width"
     | "length"
     | "thickness"
-    | "kneeDistance"
-    | "palmDistance"
-    | "foreheadDistance"
-    | "zoneWidth"
-    | "zoneDepth"
-    | "mass";
+    | "mass"
+    | PrayerMatZone;
 
   /** Measurements of the incense stick. */
   export type IncenseStickDimension =
@@ -126,7 +136,9 @@ export namespace AutoMovieArchetypeRitualProps {
   }
 
   /** Source location, optional scene ID and mat measurements. */
-  export interface IPrayerMatParams extends Record<PrayerMatDimension, number> {
+  export interface IPrayerMatParams
+    extends Record<Exclude<PrayerMatDimension, PrayerMatZone>, number>,
+      Partial<Record<PrayerMatZone, number>> {
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
 

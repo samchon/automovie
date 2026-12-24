@@ -11,6 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import { solvePose } from "../internal/pose-solve/solvePose";
+import type { AutoMovieKinematicsFrameReading } from "./AutoMovieKinematicsFrameReading";
 import type { AutoMovieKinematicsStatementMeasuring } from "./AutoMovieKinematicsStatementMeasuring";
 
 /** Solve the poses of one part at one moment. */
@@ -62,6 +63,12 @@ export namespace AutoMovieKinematicsPoseSolve {
     readonly ways: readonly AutoMovieKinematicsStatementMeasuring.IWay[];
 
     /**
+     * Where the round surfaces of the statements are at a known slip, at this second. The slip
+     * of one that has none is not held, and that is told as missing. Absent, nobody gives one.
+     */
+    readonly rolled?: readonly AutoMovieKinematicsStatementMeasuring.IRolled[];
+
+    /**
      * Places at which additions want frames, at this second. They count after every wish
      * and before the smallness of the departure.
      */
@@ -72,6 +79,13 @@ export namespace AutoMovieKinematicsPoseSolve {
      * read again in every round. A pair counts by its own rank.
      */
     readonly solids: AutoMovieKinematicsStatementMeasuring.ISolids | null;
+
+    /**
+     * Frames that belong to another movement than this one, read at this second with their
+     * value and rate. A frame with the rule `base` is found here by what it says. One that is
+     * missing leaves what reads it untested. Absent, no such frame is known.
+     */
+    readonly tracks?: readonly AutoMovieKinematicsFrameReading.ITrack[];
 
     /**
      * The bodies where only their bases place them, or `null` when no frame asks for
@@ -103,6 +117,15 @@ export namespace AutoMovieKinematicsPoseSolve {
      * of a statement is given up for them.
      */
     readonly rates: IRates | null;
+
+    /**
+     * Numbers of the bodies that pass this second with one rate for both of its sides. A
+     * coordinate of theirs that stands at an end of its range has the rate 0 there, since any
+     * other one would lead beyond the end on one side. A body that is absent may leave the end
+     * with a speed, as one that begins or ends here or has another rate on each side. Absent,
+     * no body passes.
+     */
+    readonly passing?: Int32Array;
 
     /** Greatest number of rounds. */
     readonly rounds: number;
@@ -194,7 +217,9 @@ export namespace AutoMovieKinematicsPoseSolve {
     /**
      * Whether it is also the easiest near where the solve started, among those that serve
      * the wishes equally. A separate pose may be easier. A pose can meet every wish and
-     * still not have come to rest in this.
+     * still not have come to rest in this. It is false too when no rates were found with
+     * which the pose stays the easiest. Those that it has then keep the statements true and
+     * no more.
      */
     readonly eased: boolean;
 
@@ -251,14 +276,19 @@ export namespace AutoMovieKinematicsPoseSolve {
    * The answer depends on this moment, on `near` and on what is stated, and not
    * on the order of the statements. A `guess` can lead to another one of several
    * equal answers, so a caller that needs independence of its own order gives
-   * none. It refuses only a value that a rig does not state.
+   * none.
+   *
+   * There is always a pose. What cannot be read or is not calculated yet asks nothing of it,
+   * and an error names each such piece. A pose with errors is to be shown like any other.
+   * A body that `near` leaves out begins at its rest values, and a freedom without a cost
+   * above 0 costs 1. Both are told.
    *
    * It is called at the moments that need a solve and for the freedoms that may
    * move, never for all time and never for a body that no statement of the part
    * reads. The cost of a round grows with the cube of the unknowns of the part,
    * and with the links above the frames that are read.
    */
-  export function solve(props: IProps): IAutoMovieStagingResult<ISolved> {
+  export function solve(props: IProps): IAutoMovieStagingResult<ISolved, ISolved> {
     return solvePose(props);
   }
 }

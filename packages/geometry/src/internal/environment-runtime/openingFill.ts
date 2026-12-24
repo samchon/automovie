@@ -3,47 +3,73 @@ import type {
 } from "@automovie/interface";
 
 import { restExtent } from "../model-runtime/restExtent";
+import { compose } from "../rigid-transforms/transform/compose";
+import { EnvironmentFault } from "./EnvironmentFault";
+import { identity } from "../rigid-transforms/transform/identity";
+import { of } from "../rigid-transforms/transform/of";
 import { prepareAxisAngle, rotateVector } from "../rotation/quaternion";
-import { add, scale, subtract } from "../vectors/vector3";
-import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
+import { scale, subtract } from "../vectors/vector3";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
+import { leafCovers } from "./leafCovers";
+import { openPassage } from "./openPassage";
 
+/**
+ * Measure what fills an opening. `clear` is the passage that the model states, across
+ * at `x` about `z` and up to `y`, and `passage` what its leaves leave of it as they
+ * stand, or `null` for nothing. A leaf whose joint cannot drive it stands fixed.
+ *
+ * @param at Where the opening declares its fill.
+ */
 export function openingFill(
   builder: IEnvironmentBuilder, entry: string, name: string, fill: IAutoMovieEnvironmentOpeningFill,
+  at: readonly (string | number)[],
 ): {
   width: number; height: number; clear: IAutoMovieVector3 | null;
   model?: IEnvironmentInput.IModel; operation?: IAutoMovieOpeningOperation;
-  origins: Map<string, IAutoMovieVector3>; passable: boolean;
+  origins: Map<string, IAutoMovieVector3>; passage: IAutoMovieVector3 | null;
 } {
   const origins: Map<string, IAutoMovieVector3> = new Map();
-  if (fill.type === "void") return { width: fill.width, height: fill.height,
-    clear: { x: fill.width, y: fill.height, z: 0 }, passable: true, origins };
+  if (fill.type === "void") {
+    const clear: IAutoMovieVector3 = { x: fill.width, y: fill.height, z: 0 };
+    return { width: fill.width, height: fill.height, clear, passage: clear, origins };
+  }
   const model = builder.lookup(entry, fill.model);
-  const selected = new Set(fill.joints);
+  const tell = (reason: string): void => builder.report(new EnvironmentFault(at, reason));
+  const named = new Set(fill.joints);
+  if (named.size !== (fill.joints?.length ?? 0) || Object.keys(fill.values ?? {}).some((id) => !named.has(id)))
+    tell("Duplicate or unknown panel drive");
+  const selected = new Set<string>();
+  for (const joint of model.joints) {
+    if (!named.delete(joint.id)) continue;
+    if (!joint.parent && joint.axes.length === 1 && joint.axes[0]!.range) selected.add(joint.id);
+    else tell("A panel needs a single independent axis with measured stops");
+  }
+  if (named.size) tell("Missing panel joint");
   const moving = new Set(model.joints.filter((j) => selected.has(j.id)).flatMap((j) => j.parts));
   const bounds = restExtent(model.scene.parts.filter((p) => !moving.has(p.id)));
   const width: number = bounds.max.x - bounds.min.x;
   const height: number = bounds.max.y - bounds.min.y;
   const aperture = model.scene.affordances?.find((a) => a.id === fill.aperture && a.kind === "aperture");
-  if (fill.aperture !== undefined && (!aperture?.width || !aperture.height))
-    throw new RangeError("Missing or unmeasured aperture");
-  const clear = aperture ? { x: aperture.width!, y: aperture.height!, z: aperture.frame.translation.x } : null;
-  if (selected.size !== (fill.joints?.length ?? 0) || Object.keys(fill.values ?? {}).some((id) => !selected.has(id)))
-    throw new RangeError("Duplicate or unknown panel drive");
-  if (!selected.size) return { width, height, clear, model, origins, passable: !!clear };
+  if (fill.aperture !== undefined && (!aperture?.width || !aperture.height)) tell("Missing or unmeasured aperture");
+  const clear = aperture?.width && aperture.height
+    ? { x: aperture.width, y: aperture.height, z: aperture.frame.translation.x } : null;
+  if (!selected.size) return { width, height, clear, model, origins, passage: clear };
   const panels: IAutoMovieMovablePanel[] = [];
   const opened: { panel: string; value: number }[] = [];
-  let passable: boolean = !!clear;
+  const covers: ReturnType<typeof leafCovers> = [];
+  const closed: ReturnType<typeof leafCovers> = [];
   for (const joint of model.joints) {
     if (!selected.has(joint.id)) continue;
     const channel = joint.axes[0];
-    if (joint.parent || joint.axes.length !== 1 || !channel?.range)
-      throw new RangeError("A panel needs a single independent axis with measured stops");
+    if (!channel?.range) continue;
     const [low, high] = channel.range;
-    const value: number = fill.values?.[joint.id] ?? 0;
-    if (value < low || value > high) throw new RangeError(`Panel ${joint.id} outside its travel`);
-    const leaf = restExtent(model.scene.parts.filter((part) => joint.parts.includes(part.id)));
+    // The pose of the leaf stops there too, and names the value that lies past it.
+    const stop = (value: number): number => Math.min(high, Math.max(low, value));
+    const asked: number | undefined = fill.values?.[joint.id];
+    const value: number = stop(asked ?? 0);
+    const parts = model.scene.parts.filter((part) => joint.parts.includes(part.id));
+    const leaf = restExtent(parts);
     const axis = rotateVector(joint.rest.rotation, channel.direction);
     const origin = { ...leaf.min, z: (leaf.min.z + leaf.max.z) / 2 };
     const pivot = subtract(joint.rest.translation, origin);
@@ -53,24 +79,20 @@ export function openingFill(
     origins.set(element, origin);
     panels.push({ id: joint.id, element, width: leaf.max.x - leaf.min.x, height: leaf.max.y - leaf.min.y,
       motion: channel.unit === "deg" ? { ...range, kind: "revolute", pivot } : { ...range, kind: "prismatic" } });
-    opened.push({ panel: joint.id, value: (fill.values?.[joint.id] ?? (Math.abs(low) > Math.abs(high) ? low : high)) * factor });
+    opened.push({ panel: joint.id, value: (asked === undefined ? Math.abs(low) > Math.abs(high) ? low : high : value) * factor });
     if (clear) {
-      const turn = prepareAxisAngle(axis)(value);
-      const corners = [origin.x, leaf.max.x].flatMap((x) => [origin.y, leaf.max.y].map((y) => {
-        const p = { x, y, z: origin.z };
-        return channel.unit === "m" ? add(p, scale(axis, value)) :
-          add(joint.rest.translation, rotateVector(turn, subtract(p, joint.rest.translation)));
-      }));
-      const eps = placeWeldDistance([...corners, leaf.min, leaf.max, clear]);
-      passable &&= corners.every((p) => p.x <= clear.z - clear.x / 2 + eps) ||
-        corners.every((p) => p.x >= clear.z + clear.x / 2 - eps) ||
-        corners.every((p) => p.y >= clear.y - eps) || corners.every((p) => p.y <= eps);
+      const rest = joint.rest.translation;
+      const { rotation } = identity();
+      const moved = channel.unit === "m" ? of(scale(axis, value), rotation) :
+        compose(of(rest, prepareAxisAngle(axis)(value)), of(scale(rest, -1), rotation));
+      covers.push(...leafCovers(parts, moved));
+      closed.push(...leafCovers(parts, identity()));
     }
   }
-  if (panels.length !== selected.size) throw new RangeError("Missing panel joint");
+
   const operation: IAutoMovieOpeningOperation = { panels, hardware: [],
     state: Object.values(fill.values ?? {}).some((v) => v !== 0) ? "open" : "closed",
     states: [{ id: "closed", panels: opened.map(({ panel }) => ({ panel, value: 0 })) },
       { id: "open", panels: opened }] };
-  return { width, height, clear, model, origins, operation, passable };
+  return { width, height, clear, model, origins, operation, passage: clear && openPassage(clear, covers, closed) };
 }

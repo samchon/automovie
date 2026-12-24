@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
-import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { prepareStationery, stationerySite } from "../../../internal/test/archetypes/prepareStationery";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeCrutch } from "./AutoMovieArchetypeCrutch";
@@ -44,8 +43,8 @@ describe("AutoMovieArchetypeCrutch", (): void => {
     assert.ok(x.size > z.size, "wider than deep: half a ring");
   });
 
-  test("refuses a handle height past the 38 in envelope", (): void => {
-    const high = compiler.model.compile(AutoMovieArchetypeCrutch.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeCrutch.test.ts", line: 48, column: 41 }, ...MOBILITY_INPUTS.Crutch, height: 40 * INCH }));
-    assert.ok(!high.success && high.errors.some(({ segments }) => segments.includes("height")));
+  test("stands a stated handle past the read crutch's 38 in", (): void => {
+    const high = prepareStationery(AutoMovieArchetypeCrutch.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeCrutch.test.ts", line: 47, column: 36 }, ...MOBILITY_INPUTS.Crutch, height: 40 * INCH }));
+    assert.ok(Math.abs(stationerySite(high.model, "grip").frame.translation.y - 40 * INCH) <= 1e-12);
   });
 });

@@ -19,11 +19,11 @@ export interface ITakeReady {
 }
 
 export interface ITakeRefused {
-  /** The packages refused the composition, while planning it or posing a frame. */
+  /** The composition does not play as declared, in its plan or in a frame. */
   kind: "refusal";
-  /** The refusal with any structured findings from the packages. */
+  /** What is wrong, with every structured finding of the packages. */
   refusal: IPlaygroundRefusal;
-  /** The drawable failed performance, or null when no preview was sampled. */
+  /** What can be drawn of it all the same, or null when nothing can. */
   value: ITake | null;
 }
 

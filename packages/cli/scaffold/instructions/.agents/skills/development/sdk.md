@@ -1,31 +1,25 @@
 # Installed SDK
 
-<!-- @reference Production and workspace manifests and published package.json exports in @automovie/archetypes, @automovie/motions, @automovie/compiler and @automovie/interface. -->
+<!-- @reference Production and workspace manifests and published package.json exports in @automovie/archetypes, @automovie/motions, @automovie/compiler and @automovie/interface. The production starter's package.json and the catalogs AutoMovieCliScaffold.renderWorkspace writes. -->
 
-Resolve SDK packages beside the production's `PROJECT.md`. In a workspace, the root holds the instructions but the member declares the SDK dependencies. Use the package guide and declarations from the same installation.
-
-## Packages
-
-<!-- @reference The production starter's package.json and the catalogs AutoMovieCliScaffold.renderWorkspace writes. -->
-
-A new production declares the packages and tools films commonly use. Before first importing another package, add it to the `package.json` of the production that imports it and run `pnpm install`. Use `catalog:automovie` for an SDK package and `catalog:` for any other package the default catalog in `pnpm-workspace.yaml` offers.
-
-When a command names a missing package, browser or tool, install what it names and run it again. Capture, render and recorded review draw in a browser that `pnpm install` downloads, or `pnpm exec playwright-core install` when it is missing.
+Use the packages of one installation, resolved beside the production's `PROJECT.md`. Before first importing one, add it to the `package.json` of the production that imports it. Use `catalog:automovie` for an SDK package and `catalog:` for any other that the default catalog in `pnpm-workspace.yaml` offers. Restore a missing capture browser with `pnpm exec playwright-core install`.
 
 ## Declarations
 
-Open the `.d.ts` that the installed `package.json` names under `exports["."].types` or `types`, or under a published subpath such as `exports["./environments"].types`. Follow re-exports to the declaration and its JSDoc. Check units, frames, limits, defaults and refusals.
-
-Import named values and types only from the package root or a subpath its `exports` lists. Never import SDK files through `src`, `lib` or `internal`. If no published entry has a required operation or contract, report it to the package owner.
+Find each declaration through the `exports` of the installed `package.json`, and follow its JSDoc for units, frames, limits, defaults and findings. Import only from a published entry, never through `src`, `lib` or `internal`. If none has a required operation, report it to the package owner and write no substitute.
 
 ## Compiler
 
 <!-- @reference `AutoMovieCompiler` and its `model`, `environment`, `motion` and `film` facades in @automovie/compiler. -->
 
-Submit the production's declarations to an `AutoMovieCompiler` session from `@automovie/compiler`. Request models, environments, performances and films through its `model`, `environment`, `motion` and `film` facades, and read their results and findings. Close the session after use.
+Submit the declarations to an `AutoMovieCompiler` session from `@automovie/compiler`, request results through its `model`, `environment`, `staging`, `motion` and `film` facades, and close the session after use.
+
+Read each result together with its findings. A result can come back imperfect, so a pose or picture alone proves no success. Look at what was drawn, then repair what each finding names. When no result comes back, supply what the finding says is missing.
+
+Request simulation only for the affected performers, parts and interval, and only the final rest when nothing else is read.
 
 ## Media exchange
 
 <!-- @reference @automovie/exchange package exports, AutoMovieIngestAudio.decodeAsset and AutoMovieExport.admit. -->
 
-Read input bytes and publish files in the production. Import decoders such as `AutoMovieIngestAudio` and the writer `AutoMovieExport` from `@automovie/exchange`. Inspect the conversion report before delivering a glTF or GLB asset.
+Read input bytes and publish files in the production. Import decoders such as `AutoMovieIngestAudio` and the writer `AutoMovieExport` from `@automovie/exchange`.

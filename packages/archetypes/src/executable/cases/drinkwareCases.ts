@@ -6,7 +6,7 @@ import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { partReaches } from "./internal/partReaches";
 import { placedAt } from "./internal/placedAt";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 import { spanPromise } from "./internal/spanPromise";
 
 type Sizes = Partial<Record<AutoMovieArchetypeDrinkware.Dimension, number>>;
@@ -271,7 +271,7 @@ export const drinkwareCases: Readonly<Record<string, IArchetypeCase>> = {
       measures("neck", "aperture", 0.03),
     ],
   },
-  ...refusalCases(mug, {
+  ...faultyCases(mug, {
     "drinkware-mug-rim-past-body": [
       { rimDiameter: 0.1 },
       "A vessel is nowhere wider than its diameter, its rim too.",
@@ -288,11 +288,11 @@ export const drinkwareCases: Readonly<Record<string, IArchetypeCase>> = {
     "drinkware-mug-level-without-drink": [{ level: 0.5 }, OTHER_KIND_REASON],
     "drinkware-mug-drink-above-rim": [
       { fullContents: 0.35, fill: 1, level: 1.2 },
-      "Value outside The drink stands inside the body.",
+      "The drink stands inside the body.",
     ],
     "drinkware-mug-with-a-stem": [{ stemLength: 0.05 }, OTHER_KIND_REASON],
   }),
-  ...refusalCases(wineGlass, {
+  ...faultyCases(wineGlass, {
     "drinkware-wine-glass-foot-within-stem": [
       { baseDiameter: 0.006 },
       "The foot is wider than its stem.",
@@ -306,10 +306,10 @@ export const drinkwareCases: Readonly<Record<string, IArchetypeCase>> = {
       "Wine glass stem and bowl floor must fit inside the total height.",
     ],
   }),
-  ...refusalCases(beerBottle, {
+  ...faultyCases(beerBottle, {
     "drinkware-beer-bottle-without-shoulder": [
       { belly: 1 },
-      "Value outside The body is widest between its floor and its upper end.",
+      "The body is widest between its floor and its upper end.",
     ],
     "drinkware-beer-bottle-neck-past-body": [
       { neckDiameter: 0.08 },

@@ -5,218 +5,208 @@ import {
 } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerLocation,
+  IAutoMovieFrameReference,
   IAutoMovieHumanInput,
-  IAutoMovieMotionPerformance,
-  IAutoMoviePerformanceReader,
+  IAutoMovieModelDeclaration,
+  IAutoMovieQuaternion,
   IAutoMovieProductionCheck,
+  IAutoMovieStagingGroup,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanChain,
-  type AutoMovieMotionHumanChainCore,
-  AutoMovieMotionHumanCustody,
-  AutoMovieMotionHumanEveryday,
-  AutoMovieMotionHumanHandling,
-  AutoMovieMotionHumanPose,
-} from "@automovie/motions";
+import { AutoMovieMotionHandling } from "@automovie/motions";
+
+import { sdkFrames } from "../../fixtures/e2e-template-sdk/internal/sdkFrames";
+import { sdkGrasp } from "../../fixtures/e2e-template-sdk/internal/sdkGrasp";
+import { sdkPlay } from "../../fixtures/e2e-template-sdk/internal/sdkPlay";
+import { sdkStage } from "../../fixtures/e2e-template-sdk/internal/sdkStage";
+import { sdkStand } from "../../fixtures/e2e-template-sdk/internal/sdkStand";
 
 const subject = "ordinary-prop-exchange";
 const fps = 30;
 const duration = 8;
-const counterMark: IAutoMovieVector3 = { x: 0.32, y: 0.86, z: 0.37 };
+
+/** Metres from the floor to the top of the counter, and where the middle of the carton stands on it. */
+const COUNTER = 0.86;
+const FIRST = { x: 0.2, z: 0.64 } as const;
+const MARK = { x: 0.26, z: 0.72 } as const;
+const counterMark: IAutoMovieVector3 = { ...MARK, y: COUNTER };
+
+/** The middle of the counter and half of its top, metres. */
+const TOP = { x: 0.25, z: 0.69 } as const;
+const HALF = { x: 0.4, y: 0.03, z: 0.27 } as const;
+
+/** The carton's `left` bar looks at the giver and its `right` one at the receiver. */
+const HEADING = 90;
 
 const propId = "carton";
 const giverId = "giver";
 const receiverId = "receiver";
-const giverHandle = "left";
-const receiverHandle = "right";
 const initialHold = 0.8;
 const resultHold = 0.6;
+const lift = 0.1;
 const source = "src/composition/films/ordinary-prop-exchange-case.ts";
-const clockTolerance = 1e-9;
 
 type Passage = "transfer" | "withdraw" | "receiver-unavailable";
 
 const location: IAutoMovieCompilerLocation = { file: source, line: 1, column: 1 };
-
-interface IExchange {
-  compiler: AutoMovieCompiler;
-  body: IAutoMovieHumanInput;
-  carton: IAutoMovieMotionPerformance.IProp;
-  passage?: Passage;
-  widen?: boolean;
-}
+const { on, beside, facing, moment, near, stood, UNSTATED } = sdkFrames;
 
 /**
- * Preserve the entered grip. Only the giver needs room beside the waist.
- *
- * @todo Waits for the limb solver of `kinematics` to swing the elbow about the line
- *   from the shoulder to the hand until the arm is clear of the body, its clothes
- *   and the load. Then `stageElbow` and its ten degrees go.
+ * A palm that looks down on a bar with its fingers across it, in the axes of the bar's site:
+ * `+X` runs along the bar and `+Y` points away from the carton. The one reaches over the bar
+ * toward the carton, as the giver and the receiver both do from their own side.
  */
-function standWithCarton(id: string, hold: number, stageElbow: boolean): AutoMovieMotionHumanChainCore.IProps {
+const OVERHAND: Readonly<Record<"left" | "right", IAutoMovieQuaternion>> = {
+  left: { x: 0, y: Math.SQRT1_2, z: -Math.SQRT1_2, w: 0 },
+  right: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
+};
+
+interface IExchange {
+  readonly compiler: AutoMovieCompiler;
+  readonly body: IAutoMovieHumanInput;
+
+  /** A carton with a round bar on each side, as the sites `left` and `right`. */
+  readonly carton: IAutoMovieModelDeclaration;
+
+  /** Metres from the middle line of a bar to its surface, where the palm lies. */
+  readonly radius: number;
+  readonly passage?: Passage;
+
+  /** Whether the receiver goes on holding the carton. */
+  readonly widen?: boolean;
+}
+
+/** A place of the carton on the counter, in the counter's axes. */
+function onCounter({ x, z }: { readonly x: number; readonly z: number }, y: number = 0): IAutoMovieFrameReference {
+  return beside(on("counter", "top"), { x: x - TOP.x, y, z: z - TOP.z, turn: HEADING });
+}
+
+/** The left hand takes a bar of the carton from above and lifts it. */
+function takes(person: string, bar: "left" | "right", radius: number): Pick<
+  AutoMovieMotionHandling.IPickUp, "grip" | "arrives" | "loads" | "closes" | "stance"
+> {
   return {
-    id, name: "stand", location,
-    law: {
-      type: "human",
-      timing: { type: "input" },
-      base: AutoMovieMotionHumanBase.enteredStanding(),
-      parts: [{ type: "inputs", name: "work", over: ["base"], chained: true }],
-      policy: {},
+    grip: {
+      a: beside(on(person, "leftPalm"), { y: radius }),
+      b: { type: "offset", from: on(propId, bar), by: { position: { x: 0, y: 0, z: 0 }, rotation: OVERHAND[bar] } },
+      hold: near(10),
     },
-    binding: {
-      timing: { phases: [{ name: "hold", length: hold, fixed: true, event: false }] },
-      groups: {
-        work: stageElbow ? [
-          AutoMovieMotionHumanPose.add({
-            start: "start", end: "end", rise: 0, fall: 0,
-            angles: { leftUpperArm: [0, 10, 0] },
-          }),
-          AutoMovieMotionHumanCustody.prepareCarry({
-            prop: propId, sides: ["left"], start: "start", end: "end",
-          }),
-        ] : [],
-      },
-    },
+    arrives: 0.7, loads: 0.15, closes: grasp(person), stance: UNSTATED,
   };
 }
 
-/** The pickup starts at the actual end of the giver's set-down. */
-function prepareExchange(input: IExchange): IAutoMoviePerformanceReader {
-  const { compiler, body, carton, passage = "transfer", widen = true } = input;
-  const lead = AutoMovieMotionHumanChain.subject(giverId)
-    .play(standWithCarton("lead-in", initialHold, true));
-  const giver = passage === "withdraw" ? lead : lead.play({
-    id: "set-down", location,
-    ...AutoMovieMotionHumanHandling.putDown({
-      type: "world", prop: propId, hand: "left", to: counterMark, releaseSeconds: 0.2, setback: 0.05, retreat: 0.05,
-    }),
-  });
-  let receiver: AutoMovieMotionHumanChainCore = AutoMovieMotionHumanChain.subject(receiverId);
-  if (passage === "transfer") {
-    receiver = receiver.play({
-      id: "take", location,
-      ...AutoMovieMotionHumanHandling.pickUp({
-        prop: propId, handle: receiverHandle, hand: "left", lift: 0.1, gripClosed: 0.15,
-      }),
-    }).sync({ type: "join", after: [{ performer: giverId, action: "set-down" }] });
-    if (widen) receiver = receiver.play(standWithCarton("result", resultHold, false));
-  }
-  const tracks = passage === "receiver-unavailable" ? [giver] : [giver, receiver];
-  const prepared = compiler.motion.author.prepare({
-    type: "performance", id: subject, location,
-    performers: tracks.map(({ subject: id, actions }): IAutoMovieMotionPerformance.IPerformer => ({
-      id, location, actions, seed: subject,
-      source: {
-        type: "spawn", subject: body,
-        frame: id === giverId
-          ? { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }
-          : { position: { x: 0.64, y: 0, z: 0.74 }, rotation: { x: 0, y: 1, z: 0, w: 0 } },
-      },
-      profile: { proficiency: { type: "level", level: "trained" } },
-    })),
-    props: [{ ...carton, held: { subject: giverId, side: "left", site: giverHandle } }],
-  }, {
-    frames: tracks.map(({ subject: performer }) => ({
-      type: "site", performer, path: ["gripLeft"],
-    })),
-  });
-  if (!prepared.success) throw new Error(JSON.stringify(prepared.errors));
-  return prepared.value;
+function grasp(person: string): ReturnType<typeof sdkGrasp> {
+  return sdkGrasp({ person, side: "left", on: propId, digits: ["Thumb", "Index", "Middle", "Ring", "Little"], open: "cupped" });
 }
 
-/** Request the opening hips even when the independent hold is refused. */
-function prepareIndependentSetup(
-  compiler: AutoMovieCompiler,
-  body: IAutoMovieHumanInput,
-): ReturnType<typeof compiler.motion.author.prepare> {
-  return compiler.motion.author.prepare({
-    type: "performance", id: "independent-setup", location,
-    performers: [{
-      id: "extra", location, seed: "independent-setup",
-      source: {
-        type: "spawn", subject: body,
-        frame: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
-      },
-      profile: { proficiency: { type: "level", level: "trained" } },
-      actions: AutoMovieMotionHumanChain.subject("extra").play({
-        id: "stand", location, ...AutoMovieMotionHumanEveryday.stand({ hold: -1 }),
-      }).actions,
-    }],
-  }, { frames: [{ performer: "extra", type: "joint", path: ["hips"] }] });
+/** The receiver begins at the actual end of the giver's set-down. */
+function prepareExchange(input: IExchange): sdkPlay.IPlayed {
+  const { compiler, body, carton, radius, passage = "transfer", widen = true } = input;
+  const setsDown: boolean = passage !== "withdraw";
+  const transfers: boolean = passage === "transfer";
+  const palm: IAutoMovieFrameReference = on(giverId, "leftPalm");
+  const picks: IAutoMovieStagingGroup = AutoMovieMotionHandling.pickUp({
+    ...takes(giverId, "left", radius), id: "picks", location, from: moment("start", 0.3),
+    support: { a: onCounter(FIRST), b: facing(on(propId)), clear: 0.03 },
+    holds: setsDown ? moment("sets/leaves") : null,
+    carry: { end: on(propId), target: onCounter(FIRST, lift), arrives: 0.6, hold: near(10), stance: UNSTATED },
+    stays: setsDown ? moment("sets/begin") : null,
+  });
+  const sets: IAutoMovieStagingGroup = AutoMovieMotionHandling.putDown({
+    id: "sets", location, from: moment("picks/end", initialHold), grip: null, arrives: 0.9, releases: 0.2,
+    place: { a: onCounter(MARK), b: facing(on(propId)), clear: 0.03 },
+    opens: { bends: grasp(giverId).opens, arrives: 0.2 },
+    returns: { end: palm, target: stood(palm, moment("start")), arrives: 0.6, stance: UNSTATED },
+    stays: transfers ? moment("takes/begin") : null, stance: UNSTATED,
+  });
+  const take: IAutoMovieStagingGroup = AutoMovieMotionHandling.pickUp({
+    ...takes(receiverId, "right", radius), id: "takes", location, from: moment("sets/end"),
+    support: { a: onCounter(MARK), b: facing(on(propId)), clear: 0.03 },
+    holds: null, stays: null,
+    carry: { end: on(propId), target: onCounter(MARK, lift), arrives: 0.5, hold: STILL, stance: UNSTATED },
+  });
+  const people: readonly string[] = passage === "receiver-unavailable" ? [giverId] : [giverId, receiverId];
+  return sdkPlay(`${subject} ${passage}`, compiler, sdkStage(compiler, {
+    id: subject, location,
+    end: transfers ? moment("takes/end", widen ? resultHold : 0) : setsDown ? moment("sets/end") : moment("picks/end", initialHold),
+    people: people.map((id) => ({ id, human: body, at: id === giverId ? { x: 0, z: 0 } : { x: 0.46, z: 1.4, facing: 180 } })),
+    blocks: [{ id: "counter", half: HALF, top: { position: { ...TOP, y: COUNTER }, rotation: { x: 0, y: 0, z: 0, w: 1 } } }],
+    things: [{ id: propId, model: carton, at: { ...FIRST, y: COUNTER, facing: HEADING } }],
+    statements: [
+      ...people.map((id) => sdkStand(id, location, null)),
+      picks, ...(setsDown ? [sets] : []), ...(transfers ? [take] : []),
+    ],
+  }));
 }
+
+/** No turn against the axes of the place. */
+const NONE = { type: "held", value: 0 } as const;
+const STILL = { turnX: NONE, turnY: NONE, turnZ: NONE } as const;
 
 interface IWitness {
-  placed: number;
-  released: number;
-  closed: number;
-  lifted: number;
-  join: number;
-  liftMetres: number;
+  /** Seconds. */
+  readonly placed: number;
+  readonly released: number;
+  readonly closed: number;
+  readonly lifted: number;
+  readonly join: number;
+  readonly liftMetres: number;
+}
+
+/** Seconds from which to which one person holds the carton, in the order of the people. */
+interface IHold {
+  readonly person: string;
+  readonly start: number;
+  readonly end: number;
+}
+
+/** Read who holds the carton from the relations that the motion holds between them. */
+function holdsOf({ motion }: sdkPlay.IPlayed): readonly IHold[] {
+  const numberOf = (body: string): number => motion.bodies.findIndex(({ id }) => id === body);
+  const carton: number = numberOf(propId);
+  return [giverId, receiverId].flatMap((person): readonly IHold[] => {
+    const holder: number = numberOf(person);
+    const held = motion.relations.filter(({ a, b }) => a.type === "fixed" && b.type === "fixed" &&
+      ((a.body === holder && b.body === carton) || (a.body === carton && b.body === holder)));
+    return holder < 0 || held.length === 0 ? [] : [{
+      person,
+      start: Math.min(...held.map(({ interval }) => interval.start)),
+      end: Math.max(...held.map(({ interval }) => interval.end)),
+    }];
+  });
 }
 
 /**
- * Read the played occurrence and the left hand's custody of this carton.
+ * Read the played set-down and pickup of this carton.
  *
- * @todo Waits for `compiler.motion.audit` to follow each prop from carrier to
+ * @todo Waits for an audit of a staged motion that follows each prop from carrier to
  *   carrier, for any hand and any body: held, at rest or in flight at every
  *   instant, without a jump, and in the order placed, released, closed and lifted.
  *   Then only the height of the lift stays here.
  */
-function transferWitness(
-  performance: IAutoMoviePerformanceReader,
-): IWitness {
-  const opening = performance.read({ filmSecond: performance.interval.start });
-  if (!opening.success) throw new Error(JSON.stringify(opening.errors));
-  if (!opening.value.performers.some(({ id }) => id === receiverId))
+function transferWitness(played: sdkPlay.IPlayed): IWitness {
+  const { motion } = played;
+  if (!motion.bodies.some(({ id }) => id === receiverId))
     missing("receiver participant");
-  const setDown = performance.actions.find(
-    (row) => row.performer === giverId && row.action === "set-down",
-  );
-  const pickup = performance.actions.find(
-    (row) => row.performer === receiverId && row.action === "take",
-  );
-  if (!setDown || !pickup) missing("set-down or take occurrence");
-
-  function played(action: IAutoMoviePerformanceReader.IAction, name: string): number {
-    const event = action.events.find((row) => row.name === name);
-    if (!event) missing(action.action + "." + name);
-    return event.filmSecond;
-  }
-  const placed: number = played(setDown, "placed");
-  const released: number = played(setDown, "release");
-  const closed: number = played(pickup, "gripClosed");
-  const lifted: number = played(pickup, "lifted");
-  if (!(placed < released && released < closed && closed < lifted &&
-        lifted <= pickup.interval.end && pickup.interval.end < duration))
+  const acts: ReadonlySet<string> = new Set(motion.instants.map(({ statement }) => statement.path[0]!));
+  if (!acts.has("sets") || !acts.has("takes")) missing("set-down or take occurrence");
+  const placed: number = played.second("sets/contact");
+  const released: number = played.second("sets/leaves");
+  const closed: number = played.second("takes/contact");
+  const lifted: number = played.second("takes/lifts");
+  const join: number = played.second("takes/end");
+  if (!(placed < released && released < closed && closed < lifted && lifted < join && join < duration))
     missing("played release, receiving grip and lift in order");
+  if (!holdsOf(played).some(({ person, start, end }) => person === receiverId && start <= lifted && end >= join))
+    missing("played hold of the receiver");
 
-  const grips = performance.contacts.filter(({ kind, part, support }) =>
-    kind === "grip" && part === "leftHand" && support.kind === "prop" &&
-    support.subject === propId && support.carries !== false,
-  );
-  const giverGrip = grips.find((row) => row.performer === giverId && row.action === setDown.action);
-  const receiverGrip = grips.find((row) => row.performer === receiverId && row.action === pickup.action);
-  const held = performance.custody.some((row) =>
-    row.prop === propId && row.carrier === receiverId && row.site === "gripLeft" &&
-    row.interval.start <= pickup.interval.end && row.interval.end >= pickup.interval.end,
-  );
-  if (!giverGrip || !receiverGrip || !held ||
-      Math.abs(giverGrip.end - placed) > clockTolerance ||
-      Math.abs(receiverGrip.start - closed) > clockTolerance)
-    missing("played left-hand carton custody on both occurrences");
-
-  const resting = performance.prop(propId, { filmSecond: (released + closed) / 2 });
-  const raised = performance.prop(propId, { filmSecond: lifted });
-  if (!resting.success) throw new Error(JSON.stringify(resting.errors));
-  if (!raised.success) throw new Error(JSON.stringify(raised.errors));
-  const miss: number = AutoMovieGeometryVector3.distance(resting.value.position, counterMark);
+  const resting: IAutoMovieVector3 = played.place(propId, null, (released + closed) / 2).position;
+  const miss: number = AutoMovieGeometryVector3.distance(resting, counterMark);
   if (miss > AutoMovieGeometryFilmToleranceOperations.FILM_SITE)
     throw new Error(`The carton stands ${miss} m from the counter mark.`);
   return {
-    placed, released, closed, lifted, join: pickup.interval.end,
-    liftMetres: raised.value.position.y - resting.value.position.y,
+    placed, released, closed, lifted, join,
+    liftMetres: played.place(propId, null, join).position.y - resting.y,
   };
 }
 
@@ -226,7 +216,7 @@ function missing(witness: string): never {
 
 /** Measure the lift and match the exercise cut to one review attempt. */
 function exchangeChecks(
-  prepare: () => IAutoMoviePerformanceReader,
+  prepare: () => sdkPlay.IPlayed,
   inputs: readonly string[],
   reviewDirectory: string = "docs/acceptance/ordinary-prop-exchange/playback-001",
 ): IAutoMovieProductionCheck {
@@ -267,7 +257,11 @@ function exchangeChecks(
 export const ordinaryPropExchange = {
   counterMark,
   exchangeChecks,
+  heading: HEADING,
+  holdsOf,
+  initialHold,
+  lift,
   prepareExchange,
-  prepareIndependentSetup,
+  resultHold,
   transferWitness,
 };

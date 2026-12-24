@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 
 import { GYM_INPUTS } from "../../executable/cases/internal/GYM_INPUTS";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
-import { assertArchetypeRefused } from "../../internal/test/archetypes/assertArchetypeRefused";
+import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeBarbell } from "./AutoMovieArchetypeBarbell";
@@ -44,8 +44,8 @@ describe("AutoMovieArchetypeLandmine", (): void => {
     }
   });
 
-  test("refuses a tube without a wall and one that turns inside its post", (): void => {
-    assertArchetypeRefused(AutoMovieArchetypeLandmine.create({ location, ...landmine, outer: landmine.bore }), /./);
-    assertArchetypeRefused(AutoMovieArchetypeLandmine.create({ location, ...landmine, arm: 0.01 }), /clear of the post/);
+  test("reports a tube without a wall and one that turns inside its post", (): void => {
+    assertArchetypeFault(AutoMovieArchetypeLandmine.create({ location, ...landmine, outer: landmine.bore }), /./);
+    assertArchetypeFault(AutoMovieArchetypeLandmine.create({ location, ...landmine, arm: 0.01 }), /clear of the post/);
   });
 });

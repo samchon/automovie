@@ -18,4 +18,10 @@ export interface ISeparation {
   readonly pointA: IAutoMovieVector3;
   /** World point of B's surface. */
   readonly pointB: IAutoMovieVector3;
+  /**
+   * Whether no other place is as near. Where edges or faces run alongside each
+   * other the points are the middle of all, and where several ways out are as
+   * short this is one of them.
+   */
+  only: boolean;
 }

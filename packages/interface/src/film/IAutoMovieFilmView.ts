@@ -10,6 +10,8 @@ import type { IAutoMovieCompiledEnvironment, IAutoMovieEnvironmentLightSet } fro
 import type { IAutoMovieRigidTransform, IAutoMovieVector3 } from "../geometry";
 import type { IAutoMovieMesh } from "../model";
 import type { IAutoMoviePerformanceReader } from "../motion";
+import type { IAutoMovieStagedMotion } from "../staging/compiled/IAutoMovieStagedMotion";
+import type { IAutoMovieStagedSample } from "../staging/compiled/IAutoMovieStagedSample";
 import type { IAutoMovieFontSource } from "../typography";
 
 /** A resolved shot at one source instant, with no dependency on an edit. */
@@ -19,6 +21,11 @@ export interface IAutoMovieFilmView {
   readonly shotSecond: number;
   /** Poses, corrected surfaces and the corresponding absolute film second. */
   readonly performance: IAutoMoviePerformanceReader.ISample;
+  /**
+   * The bodies of a scene that names a staging. `performance` then holds none. Null or
+   * absent for a scene that names a performance.
+   */
+  readonly staged?: IAutoMovieFilmView.IStaged | null;
   /** Null for a performance without a stage. */
   readonly environment: IAutoMovieCompiledEnvironment | null;
   /** Retained rest draws for the stage, including generated terrain and construction. */
@@ -50,6 +57,14 @@ export interface IAutoMovieFilmView {
 }
 
 export namespace IAutoMovieFilmView {
+  /** A motion with the state of all its bodies at the second of the view. */
+  export interface IStaged {
+    /** The motion. It names the bodies and has their rigs. */
+    readonly motion: IAutoMovieStagedMotion;
+    /** Its bodies at that second, in the order of the motion. */
+    readonly sample: IAutoMovieStagedSample;
+  }
+
   /** Graphic selected for a placed display, including a moving rigid carrier. */
   export interface IGraphic {
     /** Placement id and the surface affordance on that placement. */

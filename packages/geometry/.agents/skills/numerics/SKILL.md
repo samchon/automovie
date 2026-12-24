@@ -5,17 +5,15 @@ description: Decides and certifies binary64 signs, enclosures and roots, solves 
 
 # Numerics
 
-## Keep values representable
+- **Equal on every host:** calculate what enters a declaration, a stored record or a pose with `internal/binary64/binary64Operations`, or `AutoMovieGeometryMath` outside this package. `Math.sin`, `Math.atan2`, `Math.hypot` and the like differ between hosts. `Math.sqrt` does not and is allowed.
+- **Range:** rescale by a power of two before multiplying lengths whose product can leave the binary64 range. Report a ratio that the scaled values cannot represent, never a rounded zero.
+- **Linear systems:** decide positive definiteness from scaled Schur pivots.
+- **Draws:** key each declared draw by its seed, stream and ordered stable identifiers, and by the repetition index where each repeat draws anew. Reordering independent declarations or skipping an output changes no other draw.
 
-Rescale by a power of two before squaring or multiplying lengths whose product can leave the binary64 range. A power of two changes no significand bits. Refuse a ratio the scaled values can no longer represent instead of returning a rounded zero.
+## Certify a sign
 
-## Solve a linear system
+Only a predicate whose answer changes topology, contact or admission needs a certified sign or an enclosure that excludes zero. Calculate every other value to the tolerance of its consumer.
 
-Solve a symmetric positive-definite system by Cholesky factorization. Decide positive definiteness from scaled Schur pivots, and solve any other system by general elimination.
-
-## Decide and certify
-
-| Task | Read |
-| --- | --- |
-| Decide a sign, enclose a value or isolate a root | [Certification](certification.md) |
-| Draw reproducible values | [Reproducible draws](determinism.md) |
+- **Exact signs:** sum the products as dyadic rationals with integer significands.
+- **Enclosures:** round each interval operation outward.
+- **Roots on an interval:** isolate the distinct roots by a Sturm sequence before refining them.

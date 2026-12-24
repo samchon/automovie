@@ -179,7 +179,7 @@ export const furnitureCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "furniture-load-crate-lower-than-its-holes": {
     create: () => AutoMovieArchetypeLoad.create({ location: { file: "src/executable/cases/furnitureCases.ts", line: 178, column: 19 }, ...LOAD_INPUTS.crate, height: 0.07 }),
-    refused: "The grip holes lie under the top lip and over the floor.",
+    faults: "The grip holes lie under the top lip and over the floor.",
   },
   "furniture-bookcase": {
     create: () =>
@@ -304,7 +304,7 @@ export const furnitureCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "furniture-barrel-overfilled": {
     create: () => AutoMovieArchetypeBarrel.create({ location: { file: "src/executable/cases/furnitureCases.ts", line: 314, column: 19 }, ...LOAD_INPUTS.keg, contents: { mass: 50, depth: 0.7 } }, 3),
-    refused: true,
+    faults: true,
   },
   "furniture-safe-right-hinge": {
     create: () =>

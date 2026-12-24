@@ -39,11 +39,10 @@ const CAP = ["cap", "cap.pitch", "cap.crown"] as const;
  * halves on each side, the hem along `Y = 0` and each torso piece measured
  * outward from its centre line.
  *
- * The pieces follow FreeSewing's shirt, `designs/simon` on `designs/brian` of
- * freesewing/freesewing `8a8de5a271` (MIT, Joost De Cock), whose lines the steps
- * name. Its sleeve lies here in two halves along its centre line.
- *
  * @param style What the garment has besides, that of a shirt by default.
+ * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/simon` on
+ *   `designs/brian`: the pieces, by the lines that the steps name. Its sleeve lies
+ *   here in two halves along its centre line.
  */
 export function declareShirt(
   location: IAutoMovieCompilerLocation,

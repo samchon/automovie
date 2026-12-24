@@ -51,9 +51,9 @@ const cutter = (changes: Changes = {}): IAutoMovieModelDeclaration =>
     ...changes,
   });
 
-const refuse = (create: () => IAutoMovieModelDeclaration): IArchetypeCase => ({
+const faulty = (create: () => IAutoMovieModelDeclaration): IArchetypeCase => ({
   create,
-  refused: true,
+  faults: true,
 });
 
 /** What a woodworker needs of the sanding block, measuring tape and chisel. */
@@ -87,19 +87,19 @@ export const woodworkingToolCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  "woodworking-tools-sanding-block-foreign-dimension": refuse(() =>
+  "woodworking-tools-sanding-block-foreign-dimension": faulty(() =>
     block({ travel: measuringTape.travel }),
   ),
-  "woodworking-tools-sanding-block-flat": refuse(() =>
+  "woodworking-tools-sanding-block-flat": faulty(() =>
     block({ blockHeight: 0 }),
   ),
-  "woodworking-tools-sanding-block-pointed": refuse(() =>
+  "woodworking-tools-sanding-block-pointed": faulty(() =>
     block({ topInset: 0.5 * sandingBlock.blockWidth }),
   ),
-  "woodworking-tools-sanding-block-high-sheet": refuse(() =>
+  "woodworking-tools-sanding-block-high-sheet": faulty(() =>
     block({ sheetRise: sandingBlock.blockHeight + 0.001 }),
   ),
-  "woodworking-tools-sanding-block-short": refuse(() =>
+  "woodworking-tools-sanding-block-short": faulty(() =>
     block({ blockLength: 0.01 }),
   ),
   "woodworking-tools-measuring-tape-rest": {
@@ -208,31 +208,31 @@ export const woodworkingToolCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  "woodworking-tools-measuring-tape-foreign-dimension": refuse(() =>
+  "woodworking-tools-measuring-tape-foreign-dimension": faulty(() =>
     tape({ blockHeight: sandingBlock.blockHeight }),
   ),
-  "woodworking-tools-measuring-tape-overdrawn": refuse(() =>
+  "woodworking-tools-measuring-tape-overdrawn": faulty(() =>
     tape({ travel: 0.7 }),
   ),
-  "woodworking-tools-measuring-tape-long-leaf": refuse(() =>
+  "woodworking-tools-measuring-tape-long-leaf": faulty(() =>
     tape({ leafLength: measuringTape.caseLength }),
   ),
-  "woodworking-tools-measuring-tape-lock-behind": refuse(() =>
+  "woodworking-tools-measuring-tape-lock-behind": faulty(() =>
     tape({ lockPlace: 0.02 }),
   ),
-  "woodworking-tools-measuring-tape-deep-press": refuse(() =>
+  "woodworking-tools-measuring-tape-deep-press": faulty(() =>
     tape({ lockTravel: 0.008 }),
   ),
-  "woodworking-tools-measuring-tape-wide-blade": refuse(() =>
+  "woodworking-tools-measuring-tape-wide-blade": faulty(() =>
     tape({ bladeWidth: 0.034 }),
   ),
-  "woodworking-tools-measuring-tape-long-lock": refuse(() =>
+  "woodworking-tools-measuring-tape-long-lock": faulty(() =>
     tape({ lockLength: 0.04 }),
   ),
-  "woodworking-tools-measuring-tape-low-mouth": refuse(() =>
+  "woodworking-tools-measuring-tape-low-mouth": faulty(() =>
     tape({ hookDrop: 0.005 }),
   ),
-  "woodworking-tools-measuring-tape-high-mouth": refuse(() =>
+  "woodworking-tools-measuring-tape-high-mouth": faulty(() =>
     tape({ hookDrop: 0.06 }),
   ),
   "woodworking-tools-chisel-rest": {
@@ -277,34 +277,34 @@ export const woodworkingToolCases: Readonly<Record<string, IArchetypeCase>> = {
       facingPromise("handle", "z", 180),
     ],
   },
-  "woodworking-tools-chisel-foreign-dimension": refuse(() =>
+  "woodworking-tools-chisel-foreign-dimension": faulty(() =>
     cutter({ caseWall: measuringTape.caseWall }),
   ),
-  "woodworking-tools-chisel-narrow-ferrule": refuse(() =>
+  "woodworking-tools-chisel-narrow-ferrule": faulty(() =>
     cutter({ ferruleDiameter: 0.02 }),
   ),
-  "woodworking-tools-chisel-long-ferrule": refuse(() =>
+  "woodworking-tools-chisel-long-ferrule": faulty(() =>
     cutter({ ferruleLength: 0.2 }),
   ),
-  "woodworking-tools-chisel-long-bevel": refuse(() =>
+  "woodworking-tools-chisel-long-bevel": faulty(() =>
     cutter({ bevelLength: 0.2 }),
   ),
-  "woodworking-tools-chisel-thick-blade": refuse(() =>
+  "woodworking-tools-chisel-thick-blade": faulty(() =>
     cutter({ bladeThickness: chisel.neckDiameter + 0.001 }),
   ),
-  "woodworking-tools-chisel-wide-neck": refuse(() =>
+  "woodworking-tools-chisel-wide-neck": faulty(() =>
     cutter({ neckDiameter: chisel.handleDiameter + 0.001 }),
   ),
-  "woodworking-tools-chisel-wide-butt": refuse(() =>
+  "woodworking-tools-chisel-wide-butt": faulty(() =>
     cutter({ buttDiameter: chisel.handleDiameter + 0.001 }),
   ),
-  "woodworking-tools-chisel-wide-waist": refuse(() =>
+  "woodworking-tools-chisel-wide-waist": faulty(() =>
     cutter({ waistDiameter: chisel.handleDiameter + 0.001 }),
   ),
-  "woodworking-tools-chisel-long-shoulder": refuse(() =>
+  "woodworking-tools-chisel-long-shoulder": faulty(() =>
     cutter({ shoulderLength: chisel.neckLength + 0.001 }),
   ),
-  "woodworking-tools-chisel-narrow-blade": refuse(() =>
+  "woodworking-tools-chisel-narrow-blade": faulty(() =>
     cutter({ bladeWidth: chisel.bladeThickness - 0.001 }),
   ),
 };

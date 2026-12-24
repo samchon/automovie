@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 
 import { GYM_INPUTS } from "../../executable/cases/internal/GYM_INPUTS";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
-import { assertArchetypeRefused } from "../../internal/test/archetypes/assertArchetypeRefused";
+import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeLegPress } from "./AutoMovieArchetypeLegPress";
@@ -51,13 +51,13 @@ describe("AutoMovieArchetypeLegPress", (): void => {
     assertNear(move("pegLeft"), move("leftFoot"), "the pegs go with the plate");
   });
 
-  test("refuses a sled that leaves its rails, a stack longer than its peg and handles in the seat", (): void => {
+  test("reports a sled that leaves its rails, a stack longer than its peg and handles in the seat", (): void => {
     for (const [change, reason] of [
       [{ travel: 2 }, /stays on its rails/],
       [{ discs: { ...discs, stack: 1 } }, /fits on its peg/],
       [{ holds: { ...machine.holds, spacing: 0.2 } }, /beside the seat/],
       [{ gauge: 1.2 }, /on both rails/],
     ] as const)
-      assertArchetypeRefused(AutoMovieArchetypeLegPress.create({ location, ...machine, ...change }), reason);
+      assertArchetypeFault(AutoMovieArchetypeLegPress.create({ location, ...machine, ...change }), reason);
   });
 });

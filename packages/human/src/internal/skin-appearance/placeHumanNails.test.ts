@@ -5,6 +5,7 @@ import { test } from "vitest";
 import type { IHumanNailTexels } from "./IHumanNailTexels";
 import { placeHumanNails } from "./placeHumanNails";
 import { prepareHumanNailTexels } from "./prepareHumanNailTexels";
+import { weighHumanNailMoon } from "./weighHumanNailMoon";
 
 /** Height of the free border of the fixture beside the middle, millimetres. */
 const border = (z: number): number => 10 - 0.12 * z * z;
@@ -40,13 +41,57 @@ function fixture(): { positions: number[]; normals: number[]; indices: number[];
 
 test("the free border of a nail is one place from side to side", (): void => {
   const { positions, normals, indices, coordinates } = fixture();
-  const { places, sides } = placeHumanNails(positions, normals, indices, coordinates, Uint8Array.of(0, 1));
+  const { places, sides, roots } = placeHumanNails(positions, normals, indices, coordinates, Uint8Array.of(0, 1));
+  // The skin that touches the nail is placed in the nail's frame as well.
+  const near: Set<number> = new Set();
+  for (let t: number = 0; t < indices.length; t += 3) {
+    const corners: number[] = indices.slice(t, t + 3);
+    if (corners.some((v: number): boolean => coordinates[3 * v] === 1)) corners.forEach((v: number) => near.add(v));
+  }
   places.forEach((place: number, v: number): void => {
     const [y, z]: [number, number] = [1000 * positions[3 * v + 1]!, 1000 * positions[3 * v + 2]!];
-    if (coordinates[3 * v] === 0) assert.equal(place, 0);
+    if (!near.has(v)) assert.equal(place, 0);
     else assert.ok(Math.abs(place - (1 - (border(z) - y) / 10)) < 0.001, `${y} ${z}: ${place}`);
-    assert.ok(Math.abs(sides[v]! - (coordinates[3 * v] === 0 ? 0 : (z / 4) ** 2)) < 1e-5);
+    assert.ok(Math.abs(sides[v]! - (near.has(v) ? (z / 4) ** 2 : 0)) < 1e-5);
+    // The mesh ends at the root of the fixture, so its root has no border.
+    assert.ok(Math.abs(roots[v]! - (near.has(v) ? 1 + y / 10 : 0)) < 0.001);
   });
+});
+
+test("the sides of a nail stay smooth where its triangles step", (): void => {
+  const { positions, normals, indices, coordinates } = fixture();
+  // Every second vertex along both sides belongs to the skin.
+  for (let v: number = 0; v < positions.length / 3; ++v) {
+    const y: number = Math.round(1000 * positions[3 * v + 1]!);
+    if (Math.abs(Math.round(1000 * positions[3 * v + 2]!)) === 4 && y % 2 === 1) coordinates[3 * v] = 0;
+  }
+  const { places: nailPlaces, sides: nailSides, roots: nailRoots } =
+    placeHumanNails(positions, normals, indices, coordinates, Uint8Array.of(0, 1));
+  const vertices: Uint32Array = Uint32Array.from(
+    [...nailPlaces.keys()].filter((v: number): boolean => coordinates[3 * v] === 1));
+  const whole = { vertices, weights: new Float32Array(vertices.length) };
+  const color = { rgb: [0.5, 0.5, 0.5] as AutoMovieVector3Tuple, clipped: 0 };
+  const nails: IHumanNailTexels = prepareHumanNailTexels(
+    { nail: whole, edge: whole, nailPlaces, nailSides, nailRoots }, indices, coordinates, { nail: color, edge: color },
+    positions.map((): number => 0.5),
+  )!;
+  // Half breadth of the nail in every half millimetre along it.
+  const breadths: Map<number, number> = new Map();
+  for (let t: number = 0; t < indices.length / 3; ++t) {
+    if (nails.triangles[t] === 0) continue;
+    for (let a: number = 0; a <= 20; ++a)
+      for (let b: number = 0; a + b <= 20; ++b) {
+        const weights: AutoMovieVector3Tuple = [a / 20, b / 20, (20 - a - b) / 20];
+        const [y, z]: number[] = [1, 2].map((d: number): number =>
+          weights.reduce((sum: number, w: number, k: number): number => sum + 1000 * w * positions[3 * indices[3 * t + k]! + d]!, 0));
+        if (y! < 2 || y! > 6 || nails.weigh(t, weights) < 0.5) continue;
+        const row: number = Math.floor(2 * y!);
+        breadths.set(row, Math.max(breadths.get(row) ?? 0, Math.abs(z!)));
+      }
+  }
+  const all: number[] = [...breadths.values()];
+  assert.ok(all.length >= 8 && Math.max(...all) - Math.min(...all) < 0.3, all.join());
+  assert.ok(Math.min(...all) > 3 && Math.max(...all) < 4.2, all.join());
 });
 
 test("a nail without a border or without normals ends straight at its tip", (): void => {
@@ -80,7 +125,7 @@ test("a nail whose border steps with its triangles reaches its free border every
 
 test("an image draws both borders of a nail's free edge", (): void => {
   const { positions, normals, indices, coordinates } = fixture();
-  const { places: nailPlaces, sides: nailSides } =
+  const { places: nailPlaces, sides: nailSides, roots: nailRoots } =
     placeHumanNails(positions, normals, indices, coordinates, Uint8Array.of(0, 1));
   const on = (v: number): boolean => coordinates[3 * v] === 1;
   const vertices: Uint32Array = Uint32Array.from([...nailPlaces.keys()].filter(on));
@@ -91,7 +136,7 @@ test("an image draws both borders of a nail's free edge", (): void => {
   const skin: AutoMovieVector3Tuple = [0.5, 0.25, 0.15];
   const factors: number[] = [...nailPlaces.keys()].flatMap((v: number): AutoMovieVector3Tuple => on(v) ? edge : skin);
   const nails: IHumanNailTexels = prepareHumanNailTexels(
-    { nail: whole, edge: whole, nailPlaces, nailSides }, indices, coordinates, { nail: color(bed), edge: color(edge) }, factors,
+    { nail: whole, edge: whole, nailPlaces, nailSides, nailRoots }, indices, coordinates, { nail: color(bed), edge: color(edge) }, factors,
   )!;
   const out: AutoMovieVector3Tuple = [0, 0, 0];
   const near = (drawn: readonly number[], wanted: readonly number[], where: string): void =>
@@ -100,7 +145,7 @@ test("an image draws both borders of a nail's free edge", (): void => {
   const places: AutoMovieVector3Tuple[] = [];
   for (let a: number = 0; a < 10; ++a)
     for (let b: number = 0; a + b < 10; ++b) places.push([(a + 1 / 3) / 10, (b + 1 / 3) / 10, (28 / 3 - a - b) / 10]);
-  const seen: Record<"bed" | "edge" | "skin", number> = { bed: 0, edge: 0, skin: 0 };
+  const seen: Record<"bed" | "edge" | "moon" | "skin", number> = { bed: 0, edge: 0, moon: 0, skin: 0 };
   for (let t: number = 0; t < indices.length / 3; ++t) {
     const corners: number[] = indices.slice(3 * t, 3 * t + 3);
     const count: number = corners.filter(on).length;
@@ -112,11 +157,10 @@ test("an image draws both borders of a nail's free edge", (): void => {
       nails.read(t, weights, out);
       assert.ok(out.every((value: number): boolean => value > 0 && value <= 1));
       const drawn: number[] = out.map((value: number, c: number): number => value * mix((v: number): number => factors[3 * v + c]!));
-      const own: number = mix((v: number): number => Number(on(v)));
       const [y, z]: number[] = [1, 2].map((d: number): number => 1000 * mix((v: number): number => positions[3 * v + d]!));
       const where: string = `${y} ${z}`;
-      // The colour of the nail ends beside it, however far its vertices would carry it.
-      if (own < 0.7) {
+      // The colour of the nail ends on its outline, however far its vertices would carry it.
+      if (Math.abs(z!) - 4 > 0.35 || y! - border(z!) > 0.45) {
         near(drawn, skin, where);
         assert.equal(nails.weigh(t, weights), 0);
         ++seen.skin;
@@ -125,7 +169,13 @@ test("an image draws both borders of a nail's free edge", (): void => {
       // The edge is 0.8 mm wide in the middle and runs out at the sides. Its blend is 0.4 mm wide, and the
       // triangles' chords fall short of the arcs by less than 0.1 mm.
       const past: number = border(z!) - y! - (0.8 - 0.8 * (z! / 4) ** 2);
-      if (past > 0.3) {
+      // The half moon at the root is paler than the bed, and no chord draws it 0.1 mm beside its place.
+      const moon: number = weighHumanNailMoon(1 - (border(z!) - y! + 0.1) / 10, (z! / 4) ** 2);
+      if (past > 0.3 && moon > 0) {
+        assert.ok(drawn[0]! > bed[0] - 1e-6 && drawn[0]! < edge[0], where);
+        ++seen.moon;
+      }
+      if (past > 0.3 && moon === 0) {
         near(drawn, bed, where);
         assert.equal(nails.weigh(t, weights), 1);
         ++seen.bed;
@@ -136,7 +186,7 @@ test("an image draws both borders of a nail's free edge", (): void => {
       }
     }
   }
-  assert.ok(seen.bed > 1000 && seen.edge > 50 && seen.skin > 500, JSON.stringify(seen));
+  assert.ok(seen.bed > 1000 && seen.edge > 50 && seen.moon > 200 && seen.skin > 500, JSON.stringify(seen));
   // A gutter texel repeats the edge of its triangle.
   const inner: number = [...nails.triangles.keys()].find((t: number): boolean => indices.slice(3 * t, 3 * t + 3).every(on))!;
   const beside: AutoMovieVector3Tuple = [0, 0, 0];
@@ -144,5 +194,5 @@ test("an image draws both borders of a nail's free edge", (): void => {
   nails.read(inner, [1, 0, 0], out);
   near(beside, out, "gutter");
   const none = { vertices: new Uint32Array(0), weights: new Float32Array(0) };
-  assert.equal(prepareHumanNailTexels({ nail: none, edge: none, nailPlaces, nailSides }, indices, coordinates, { nail: color(bed), edge: color(edge) }, factors), null);
+  assert.equal(prepareHumanNailTexels({ nail: none, edge: none, nailPlaces, nailSides, nailRoots }, indices, coordinates, { nail: color(bed), edge: color(edge) }, factors), null);
 });

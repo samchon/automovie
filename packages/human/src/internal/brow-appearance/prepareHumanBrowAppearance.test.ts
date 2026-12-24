@@ -6,6 +6,7 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
+import type { IHumanAppearanceFinding } from "../appearance-model/IHumanAppearanceFinding";
 import type { IHumanBrowCards } from "./IHumanBrowCards";
 import type { IHumanBrowDraw } from "./IHumanBrowDraw";
 import type { IHumanBrowProfile } from "./IHumanBrowProfile";
@@ -129,7 +130,9 @@ test("a generated forehead and one-chart lids carry the same brows as the native
   }
   const { lidMargins, ...bare }: IHumanBrowSkin = skin;
   assert.ok(lidMargins !== undefined);
-  assert.throws((): void => { prepareHumanBrowAppearance(bare)(pair()); }, /canthi/u);
+  const findings: IHumanAppearanceFinding[] = [];
+  assert.deepEqual(prepareHumanBrowAppearance(bare)(pair(), findings), []);
+  assert.deepEqual(findings.map(({ path }): string => path), ["browPair.left", "browPair.right"]);
 });
 
 test("tint, density and thickness invalidate only their own side and dependencies", (): void => {
@@ -222,7 +225,7 @@ test("a brow stands over its own eye as the average face's does, at any size and
   }
 });
 
-test("a brow that would not stand over its eye is refused", (): void => {
+test("a brow that does not stand over its eye is drawn and named", (): void => {
   const skin: IHumanBrowSkin = fixture();
   function moved(y: number, z: number): IHumanBrowSkin {
     return {
@@ -234,9 +237,15 @@ test("a brow that would not stand over its eye is refused", (): void => {
   }
   // The brow spans 42 mm, so its mean may lie 14.6 mm from the eye's centre,
   // and its tail, 14.4 mm above the eye corners, must clear the centre by 3.6.
-  assert.equal(prepareHumanBrowAppearance(moved(0.01, 0))(pair()).length, 2);
-  assert.throws((): void => { prepareHumanBrowAppearance(moved(0.0115, 0))(pair()); }, /stand over/u);
-  assert.throws((): void => { prepareHumanBrowAppearance(moved(0, 0.02))(pair()); }, /stand over/u);
+  function judge(y: number, z: number): readonly string[] {
+    const findings: IHumanAppearanceFinding[] = [];
+    assert.equal(prepareHumanBrowAppearance(moved(y, z))(pair(), findings).length, 2);
+    return findings.map(({ path }): string => path);
+  }
+  const both: readonly string[] = ["browPair.left", "browPair.right"];
+  assert.deepEqual(judge(0.01, 0), []);
+  assert.deepEqual(judge(0.0115, 0), both);
+  assert.deepEqual(judge(0, 0.02), both);
 });
 
 test("every hair lies on the round skin and faces out of it", (): void => {
@@ -329,24 +338,30 @@ test("each hair runs from a root to a fine tip in a dye and a shade of its own",
   }
 });
 
-test("absent landmarks refuse only a demanded side in left to right order", (): void => {
+test("absent landmarks leave out only a demanded side, in left to right order", (): void => {
   const skin: IHumanBrowSkin = fixture();
   const none: IHumanBrowSkin = { ...skin, restBones: [] };
   const read: ReturnType<typeof prepareHumanBrowAppearance> = prepareHumanBrowAppearance(none);
-  assert.throws((): void => { read(pair()); }, /left brow needs one eye frame/u);
+  function judge(input: ReturnType<typeof pair>, reader: typeof read = read): readonly string[] {
+    const findings: IHumanAppearanceFinding[] = [];
+    reader(input, findings);
+    return findings.map(({ path }): string => path);
+  }
+  assert.deepEqual(judge(pair()), ["browPair.left", "browPair.right"]);
   const input: ReturnType<typeof pair> = pair();
   input.left.density = 0;
-  assert.throws((): void => { read(input); }, /right brow needs one eye frame/u);
+  assert.deepEqual(judge(input), ["browPair.right"]);
   const right: IHumanBrowSkin = { ...skin, restBones: skin.restBones.slice(1) };
   assert.equal(prepareHumanBrowAppearance(right)(input).length, 1);
   const bare: IHumanBrowSkin = { ...skin, owners: ["trunk"] };
-  assert.throws((): void => { prepareHumanBrowAppearance(bare)(pair()); }, /canthi/u);
+  assert.deepEqual(judge(pair(), prepareHumanBrowAppearance(bare)), ["browPair.left", "browPair.right"]);
   const unaligned: IHumanBrowSkin = { ...skin, coordinates: skin.coordinates.subarray(3) };
   assert.throws((): void => { prepareHumanBrowAppearance(unaligned)(pair()); }, /aligned/u);
   input.right.density = NaN;
-  assert.throws((): void => { read(input); }, /density/u);
+  assert.deepEqual(judge(input), ["browPair.right.density"]);
+  input.right.density = 2;
   input.right.thickness = 0;
-  assert.throws((): void => { read(input); }, /thickness/u);
+  assert.deepEqual(judge(input, prepareHumanBrowAppearance(skin)), ["browPair.right.thickness", "browPair.right.density"]);
 });
 
 test("a brow does not depend on the order of the skin's faces", (): void => {

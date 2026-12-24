@@ -10,7 +10,15 @@ const ROUNDING = 1e-12;
 /** A place that may be the answer, with the limits on whose border it lies. */
 interface ICandidate extends IPlanePoint {
   readonly moved: number;
-  readonly on: readonly IPlaceShape[];
+  readonly on: readonly IBroken[];
+}
+
+/** One limit on whose border a place lies. */
+interface IBroken {
+  readonly by: IPlaceShape["by"];
+
+  /** Metres by which the wanted place breaks it. */
+  readonly excess: number;
 }
 
 /**
@@ -18,40 +26,60 @@ interface ICandidate extends IPlanePoint {
  *
  * The border of the allowed region is made of lines and circles. A nearest place is
  * therefore the wanted one, the nearest point of one of them or a meeting of two, so the
- * list is complete and nothing is searched. Among equally near places the order of the shapes
- * decides.
+ * list is complete and nothing is searched. Two lines of one taken area never make it by their
+ * meeting: from its corner, one of both leads nearer. Among equally near places the order of the
+ * shapes decides.
  *
  * @param aside Unit direction to a circle for a wanted place at its centre, where every
  *   direction is equally near.
+ * @param taken Convex areas in which no place lies, each by the lines around it.
  */
-export function nearestPlace(wanted: IPlanePoint, shapes: readonly IPlaceShape[], aside: IPlanePoint): INearestPlace | null {
-  const slack: number = ROUNDING * shapes.reduce(
+export function nearestPlace(
+  wanted: IPlanePoint, shapes: readonly IPlaceShape[], aside: IPlanePoint, taken: readonly (readonly IPlaceShape[])[] = [],
+): INearestPlace | null {
+  const slack: number = ROUNDING * [...shapes, ...taken.flat()].reduce(
     (most, { x, z, size }) => Math.max(most, Math.abs(x), Math.abs(z), Math.abs(size)),
     Math.max(Math.abs(wanted.x), Math.abs(wanted.z)),
   );
   const candidates: ICandidate[] = [{ x: wanted.x, z: wanted.z, moved: 0, on: [] }];
-  const add = ({ x, z }: IPlanePoint, on: readonly IPlaceShape[]): void => {
+  const add = ({ x, z }: IPlanePoint, on: readonly IBroken[]): void => {
     candidates.push({ x, z, moved: Math.sqrt((x - wanted.x) ** 2 + (z - wanted.z) ** 2), on });
   };
+  const broken = (shape: IPlaceShape): IBroken => ({ by: shape.by, excess: excessOver(shape, wanted) });
   shapes.forEach((shape, index) => {
     const { type, x, z, size } = shape;
     if (type === "edge") {
       const excess: number = excessOver(shape, wanted);
-      add({ x: wanted.x - excess * x, z: wanted.z - excess * z }, [shape]);
+      add({ x: wanted.x - excess * x, z: wanted.z - excess * z }, [broken(shape)]);
     } else if (size >= 0) {
       const distance: number = Math.sqrt((wanted.x - x) ** 2 + (wanted.z - z) ** 2);
       const toward: IPlanePoint = distance === 0 ? aside : { x: (wanted.x - x) / distance, z: (wanted.z - z) / distance };
-      add({ x: x + size * toward.x, z: z + size * toward.z }, [shape]);
+      add({ x: x + size * toward.x, z: z + size * toward.z }, [broken(shape)]);
     }
     for (const other of shapes.slice(0, index))
-      for (const place of meetShapes(other, shape, slack)) add(place, [other, shape]);
+      for (const place of meetShapes(other, shape, slack)) add(place, [broken(other), broken(shape)]);
+  });
+  const depths: readonly IBroken[] = taken.map((area) => ({ by: area[0]!.by, excess: -farthest(area, wanted) }));
+  taken.forEach((area, index) => {
+    const own: IBroken = depths[index]!;
+    for (const edge of area) {
+      const excess: number = excessOver(edge, wanted);
+      add({ x: wanted.x - excess * edge.x, z: wanted.z - excess * edge.z }, [own]);
+      for (const shape of shapes) for (const place of meetShapes(shape, edge, slack)) add(place, [broken(shape), own]);
+      taken.slice(0, index).forEach((other, before) => {
+        for (const line of other) for (const place of meetShapes(line, edge, slack)) add(place, [depths[before]!, own]);
+      });
+    }
   });
   const found: ICandidate | undefined = candidates
     .sort((a, b) => a.moved - b.moved)
-    .find((place) => shapes.every((shape) => excessOver(shape, place) <= slack));
+    .find((place) => shapes.every((shape) => excessOver(shape, place) <= slack) && taken.every((area) => farthest(area, place) >= -slack));
   if (!found) return null;
-  const broken: IPlaceShape | null = found.on.reduce<IPlaceShape | null>(
-    (most, shape) => (most && excessOver(most, wanted) >= excessOver(shape, wanted) ? most : shape), null,
-  );
-  return { x: found.x, z: found.z, moved: found.moved, by: broken?.by ?? null };
+  const most: IBroken | null = found.on.reduce<IBroken | null>((best, one) => (best && best.excess >= one.excess ? best : one), null);
+  return { x: found.x, z: found.z, moved: found.moved, by: most?.by ?? null };
+}
+
+/** Metres by which a place lies outside of a convex area, negative inside. */
+function farthest(area: readonly IPlaceShape[], place: IPlanePoint): number {
+  return area.reduce((most, edge) => Math.max(most, excessOver(edge, place)), Number.NEGATIVE_INFINITY);
 }

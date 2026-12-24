@@ -12,10 +12,11 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
 import { VENDING_MACHINE_BUILD } from "./VENDING_MACHINE_BUILD";
-import { declareServiceSides } from "./declareServiceCabinet";
+import { declareServiceSides } from "./declareServiceSides";
 import { drawMachine } from "./drawMachine";
 
 type Dimension = AutoMovieArchetypeMachine.Dimension;
@@ -400,7 +401,7 @@ export function createVendingMachineArchetype(
         }),
       ),
     ],
-    sites: [
+    sites: touching([
       ...declareServiceSides(),
       {
         id: "display",
@@ -447,7 +448,7 @@ export function createVendingMachineArchetype(
         width: leaf,
         depth: bin.height - flap.gap,
       },
-    ],
+    ]),
     physics: {
       mass: quantity("mass"),
       material: "composite",

@@ -115,8 +115,8 @@ export namespace AutoMovieArchetypeCue {
   > = CUE_SHAFTS;
 
   /**
-   * The parameters: the butt, the shaft, and any free dimension fixed to a
-   * value inside its band.
+   * The parameters: the butt, the shaft, and any free dimension the author states.
+   * The WPA asks for a cue at least 40 in long, which binds no stated length.
    */
   export interface IParams extends Partial<
     Record<Exclude<Dimension, "butt" | "tip">, number>

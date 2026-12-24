@@ -11,7 +11,6 @@ import type { IAutoMovieControlRecordGraphicsPlate } from "./IAutoMovieControlRe
 import type { IAutoMovieControlRecordLandmark } from "./IAutoMovieControlRecordLandmark";
 import type { IAutoMovieControlRecordMaskPositional } from "./IAutoMovieControlRecordMaskPositional";
 import type { IAutoMovieControlRecordMaskSemantic } from "./IAutoMovieControlRecordMaskSemantic";
-import type { IAutoMovieControlRecordOutlineHull } from "./IAutoMovieControlRecordOutlineHull";
 import type { IAutoMovieControlRecordPoseCoco18 } from "./IAutoMovieControlRecordPoseCoco18";
 import type { IAutoMovieControlRecordPoseLandmarks } from "./IAutoMovieControlRecordPoseLandmarks";
 import type { IAutoMovieControlRecordPoseSegments } from "./IAutoMovieControlRecordPoseSegments";
@@ -29,8 +28,8 @@ import type { IAutoMovieControlRecordTrack } from "./IAutoMovieControlRecordTrac
  * listed here, so a request conditioned on hundreds of frames lists one file.
  * The record describes the frames beside it only when the render report beside
  * the film has `status` `published` and its `source.sha256` equals both the
- * film's SHA-256 and this record's `film.sha256`: a blocked or failed attempt
- * installs its own report but keeps the previous film and `controls/`.
+ * film's SHA-256 and this record's `filmSha256`: a failed attempt installs its own
+ * report but keeps the previous film and `controls/`.
  *
  * Every digest is 64 lowercase hexadecimal characters with no prefix, the form
  * the report's `source.sha256` takes. The pair (`pass`, `index`) is unique
@@ -168,7 +167,6 @@ export namespace IAutoMovieControlRecord {
     | IAutoMovieControlRecordMaskSemantic
     | IAutoMovieControlRecordMaskPositional
     | IAutoMovieControlRecordNormalCamera
-    | IAutoMovieControlRecordOutlineHull
     | IAutoMovieControlRecordPoseCoco18
     | IAutoMovieControlRecordPoseLandmarks
     | IAutoMovieControlRecordPoseSegments

@@ -1,6 +1,7 @@
 import type * as THREE from "three";
 
 import type { IRigidGeometry } from "../displayed-geometry/IRigidGeometry";
+import type { IJoinedTopology } from "./IJoinedTopology";
 
 /**
  * Rigid geometry readings one collision reader keeps for its own lifetime.
@@ -14,6 +15,9 @@ export interface ICollisionGeometryReadings {
 
   /** Local box proof and drawn topology of each rigid mesh's geometry. */
   readonly rigid: Map<THREE.BufferGeometry, IRigidGeometry>;
+
+  /** Surfaces of parts drawn in pieces, by the first piece, checked for their versions. */
+  readonly joined?: WeakMap<THREE.BufferGeometry, IJoinedTopology>;
 
   /** Optional version-validated rigid geometry reader shared across placements. */
   readonly readRigid?: (geometry: THREE.BufferGeometry) => IRigidGeometry;

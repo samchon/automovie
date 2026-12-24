@@ -1,10 +1,10 @@
 /** The mass of a body over its flight. */
 export interface IFlightBody {
-  /** Kilograms, or `null` when it is unknown. */
-  readonly mass: number | null;
-
   /** Whether it keeps its shape and nothing moves inside it. */
   readonly firm: boolean;
+
+  /** Whether nothing inside it moves between two seconds. */
+  readonly stands: (start: number, end: number) => boolean;
 
   /**
    * Write fifteen numbers in the frame of the root: the centre of mass and its rate, xx,

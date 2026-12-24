@@ -13,7 +13,7 @@ import { AutoMovieMotionHumanStageFight } from "../../../templates/activity/stri
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanReaction } from "../../../templates/expression/reaction/AutoMovieMotionHumanReaction";
 import { captureBody } from "../captureBody";
-import { requireValue } from "../requireValue";
+import { takeValue } from "../takeValue";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
@@ -197,7 +197,7 @@ function clear(
     const compiler = new AutoMovieCompiler();
     try {
       const body = captureBody("m-average", here());
-      pass = hands * requireValue(compiler.model.product(body, { type: "bodyMeasure", name: "hand" }));
+      pass = hands * takeValue(compiler.model.product(body, { type: "bodyMeasure", name: "hand" }));
       return pass;
     } finally {
       compiler.close();

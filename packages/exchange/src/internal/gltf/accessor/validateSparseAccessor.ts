@@ -1,3 +1,4 @@
+import { ImportFault } from "../../fault/ImportFault";
 import { integerIndex } from "../properties/integerIndex";
 import { object } from "../properties/object";
 import { positiveInteger } from "../properties/positiveInteger";
@@ -17,33 +18,29 @@ export function validateSparseAccessor(
   bufferViews: unknown[],
 ): void {
   if (accessor.sparse === undefined) return;
-  const sparse: Record<string, unknown> = object(
-    accessor.sparse,
-    `accessors[${index}].sparse`,
-  );
-  positiveInteger(sparse.count, `accessors[${index}].sparse.count`);
+  const path: string = `accessors[${index}].sparse`;
+  const sparse: Record<string, unknown> = object(accessor.sparse, path);
+  positiveInteger(sparse.count, `${path}.count`);
   if ((sparse.count as number) > (accessor.count as number))
-    throw new Error(
-      `accessors[${index}].sparse.count exceeds the accessor count.`,
+    throw new ImportFault(
+      `${path}.count`,
+      `It replaces ${sparse.count as number} of ${accessor.count as number} elements.`,
     );
   const indices: Record<string, unknown> = object(
     sparse.indices,
-    `accessors[${index}].sparse.indices`,
+    `${path}.indices`,
   );
-  const values: Record<string, unknown> = object(
-    sparse.values,
-    `accessors[${index}].sparse.values`,
-  );
+  const values: Record<string, unknown> = object(sparse.values, `${path}.values`);
   integerIndex(
     indices.bufferView,
     bufferViews.length,
-    `accessors[${index}].sparse.indices.bufferView`,
+    `${path}.indices.bufferView`,
     true,
   );
   integerIndex(
     values.bufferView,
     bufferViews.length,
-    `accessors[${index}].sparse.values.bufferView`,
+    `${path}.values.bufferView`,
     true,
   );
   if (
@@ -51,8 +48,9 @@ export function validateSparseAccessor(
     indices.componentType !== 5123 &&
     indices.componentType !== 5125
   )
-    throw new Error(
-      `accessors[${index}].sparse.indices.componentType must be unsigned byte, short or int.`,
+    throw new ImportFault(
+      `${path}.indices.componentType`,
+      "It must be unsigned byte, short or int.",
     );
   const count: number = sparse.count as number;
   validateSubViewRange(
@@ -60,7 +58,7 @@ export function validateSparseAccessor(
     indices.bufferView as number,
     (indices.byteOffset as number | undefined) ?? 0,
     count * ACCESSOR_COMPONENTS.get(indices.componentType as number)!.bytes,
-    `accessors[${index}].sparse.indices`,
+    `${path}.indices`,
   );
   validateSubViewRange(
     bufferViews,
@@ -71,6 +69,6 @@ export function validateSparseAccessor(
         accessor.componentType as number,
         accessor.type as string,
       ),
-    `accessors[${index}].sparse.values`,
+    `${path}.values`,
   );
 }

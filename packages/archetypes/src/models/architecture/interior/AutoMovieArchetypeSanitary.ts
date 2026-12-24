@@ -12,6 +12,7 @@ import { AutoMovieArchetypeBathtub } from "./AutoMovieArchetypeBathtub";
 import { AutoMovieArchetypeShower } from "./AutoMovieArchetypeShower";
 import { AutoMovieArchetypeToilet } from "./AutoMovieArchetypeToilet";
 import { AutoMovieArchetypeWashbasin } from "./AutoMovieArchetypeWashbasin";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Constructs the sanitary archetype from its recipe. */
 export namespace AutoMovieArchetypeSanitary {
@@ -46,12 +47,12 @@ export namespace AutoMovieArchetypeSanitary {
   export type Kind = "washbasin" | "toilet" | "bathtub" | "shower";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = [
-    "washbasin",
-    "toilet",
-    "bathtub",
-    "shower",
-  ];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    washbasin: true,
+    toilet: true,
+    bathtub: true,
+    shower: true,
+  });
 
   /**
    * The affordance ids, by kind:

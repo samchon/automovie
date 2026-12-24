@@ -116,11 +116,62 @@ describe("inspectGltfBytes", (): void => {
     assert.deepEqual(inspect(rigged({ nodes: [{ mesh: 0, skin: 0 }, { name: "Hips", children: [2] }, { name: "Spine" }] })).mappings, []);
   });
 
-  test("holds a declared VRM humanoid to its required bones", (): void => {
-    assert.throws(
-      (): unknown => inspect(rigged({ extensions: { VRMC_vrm: { specVersion: "1.0", humanoid: { humanBones: { hips: { node: 1 } } } } } })),
-      /^Error: VRM humanoid is missing required humanoid bones: .*head/u,
+  test("returns the bones that a VRM humanoid declares and names the missing ones", (): void => {
+    const { mappings, findings }: IAutoMovieGltfInspection = inspect(
+      rigged({ extensions: { VRMC_vrm: { specVersion: "1.0", humanoid: { humanBones: { hips: { node: 1 } } } } } }),
     );
+    assert.deepEqual(mappings, [{ vocabulary: "vrm", entries: [{ joint: "hips", node: 1 }] }]);
+    assert.equal(findings.length, 1);
+    assert.match(findings[0]!.reason, /missing: .*head/u);
+  });
+
+  test("reads every sound part of a file with a broken one", (): void => {
+    const { skins, takes, findings }: IAutoMovieGltfInspection = inspect(rigged({ skins: [{ joints: [1, 9] }] }));
+    // Every vertex follows the second joint, which is no node.
+    assert.deepEqual(skins, [{ index: 0, name: null, joints: [1], weighted: [] }]);
+    assert.equal(takes[0]!.tracks.length, 1);
+    assert.deepEqual(findings.map(({ path }): string => path), ["skins[0].joints[1]", "meshes[0].primitives[0] vertex 0"]);
+  });
+
+  // VRM 0.0 README: "Model faces towards -Z direction"; tpose.md of VRM 1.0: toward +Z, as in glTF.
+  test("turns a VRM 0.x model to +Z and leaves VRM 1.0 as it stands", (): void => {
+    const parents: Readonly<Record<string, string | null>> = {
+      hips: null, spine: "hips", head: "spine",
+      leftUpperArm: "spine", leftLowerArm: "leftUpperArm", leftHand: "leftLowerArm",
+      rightUpperArm: "spine", rightLowerArm: "rightUpperArm", rightHand: "rightLowerArm",
+      leftUpperLeg: "hips", leftLowerLeg: "leftUpperLeg", leftFoot: "leftLowerLeg",
+      rightUpperLeg: "hips", rightLowerLeg: "rightUpperLeg", rightFoot: "rightLowerLeg",
+    };
+    const bones: string[] = Object.keys(parents);
+    function humanoid(extensions: Document): IAutoMovieGltfInspection {
+      return inspect({ asset: { version: "2.0" }, extensions, nodes: bones.map((bone: string): Document => {
+        const children: number[] = bones.flatMap((child: string, index: number): number[] => parents[child] === bone ? [index] : []);
+        return { translation: [1, 2, 3], ...(children.length === 0 ? {} : { children }) };
+      }) });
+    }
+    /** Places of the hips, which are the root, and of the spine below them. */
+    function places({ nodes }: IAutoMovieGltfInspection): number[][] {
+      return nodes.slice(0, 2).map(({ transform: { translation: { x, y, z } } }): number[] => [x, y, z]);
+    }
+    const VRM: Document = { specVersion: "0.0", humanoid: { humanBones: bones.map((bone: string, node: number): Document => ({ bone, node })) } };
+    const VRMC_vrm: Document = { specVersion: "1.0", humanoid: {
+      humanBones: Object.fromEntries(bones.map((bone: string, node: number): [string, Document] => [bone, { node }])),
+    } };
+    const older: IAutoMovieGltfInspection = humanoid({ VRM });
+    assert.deepEqual(places(older), [[-1, 2, -3], [1, 2, 3]]);
+    assert.deepEqual(older.findings.map(({ path }) => path), ["extensions.VRM"]);
+    // A file with both forms is read as VRM 1.0.
+    for (const extensions of [{ VRMC_vrm }, { VRM, VRMC_vrm }]) {
+      assert.deepEqual(places(humanoid(extensions)), [[1, 2, 3], [1, 2, 3]]);
+      assert.deepEqual(humanoid(extensions).findings, []);
+    }
+    // The name of the extension states the facing, and a missing or unknown version is named.
+    const silent: IAutoMovieGltfInspection = humanoid({ VRM: { humanoid: VRM.humanoid } });
+    assert.deepEqual(places(silent)[0], [-1, 2, -3]);
+    assert.deepEqual(silent.findings.map(({ path }) => path), ["extensions.VRM.specVersion", "extensions.VRM"]);
+    const later: IAutoMovieGltfInspection = humanoid({ VRMC_vrm: { ...VRMC_vrm, specVersion: "2.0" } });
+    assert.deepEqual(places(later)[0], [1, 2, 3]);
+    assert.match(later.findings[0]!.reason, /unknown version "2\.0"/u);
   });
 
   test("lists a resolved sidecar buffer as a resource", (): void => {
@@ -129,61 +180,65 @@ describe("inspectGltfBytes", (): void => {
       inspect(document, (uri: string): Uint8Array | null => (uri === "chair.bin" ? POSITIONS : null)).resources,
       [{ uri: "chair.bin", kind: "buffer", byteLength: POSITIONS.length }],
     );
-    assert.throws((): unknown => inspect(document), /"chair\.bin" has no builder-resolved resident bytes/u);
+    assert.deepEqual(places(document), ["buffers[0].uri", POSITION]);
   });
 
-  test("refuses another asset version", (): void => {
-    assert.throws((): unknown => inspect(triangle({ asset: { version: "1.0" } })), {
-      message: 'External models must declare glTF asset.version "2.0".',
-    });
+  test("refuses glTF 1.x and reads any other version as 2.0", (): void => {
+    assert.throws((): unknown => inspect(triangle({ asset: { version: "1.0" } })), /^Error: The file is glTF 1\.0/u);
+    for (const asset of [{ version: "2.1" }, { version: 2 }, {}, undefined])
+      assert.deepEqual(places(triangle({ asset })), ["asset.version"]);
   });
 
-  test("refuses scene roots that repeat or have a parent", (): void => {
-    assert.throws((): unknown => inspect(triangle({ scenes: [{ nodes: [0, 0] }] })), {
-      message: "scenes[0].nodes[1] repeats root node 0.",
-    });
-    assert.throws((): unknown => inspect(triangle({ nodes: [{ children: [1] }, { mesh: 0 }], scenes: [{ nodes: [1] }] })), {
-      message: "scenes[0].nodes[0] references non-root node 1.",
-    });
-    assert.throws((): unknown => inspect(triangle({ scenes: [{ nodes: [3] }] })), {
-      message: "scenes[0].nodes[0] does not resolve inside its declared inventory.",
-    });
+  /** Where the one primitive of the triangle names its points. */
+  const POSITION: string = "meshes[0].primitives[0].attributes.POSITION";
+
+  /** Reads a document whole and returns the places of its findings. */
+  function places(document: Document): string[] {
+    const { counts, findings }: IAutoMovieGltfInspection = inspect(document);
+    assert.equal(counts.nodes, (document.nodes as unknown[]).length);
+    return findings.map(({ path }): string => path);
+  }
+
+  test("names scene roots that repeat, have a parent or are absent", (): void => {
+    assert.deepEqual(places(triangle({ scenes: [{ nodes: [0, 0] }] })), ["scenes[0].nodes[1]"]);
+    assert.deepEqual(places(triangle({ nodes: [{ children: [1] }, { mesh: 0 }], scenes: [{ nodes: [1] }] })), ["scenes[0].nodes[0]"]);
+    assert.deepEqual(places(triangle({ scenes: [{ nodes: [3] }] })), ["scenes[0].nodes[0]"]);
     // Separate scenes may share a root.
-    assert.equal(inspect(triangle({ scenes: [{ nodes: [0] }, { nodes: [0] }], scene: 1 })).counts.nodes, 1);
+    assert.deepEqual(places(triangle({ scenes: [{ nodes: [0] }, { nodes: [0] }], scene: 1 })), []);
   });
 
-  test("refuses a child index outside the node inventory", (): void => {
+  test("ignores a child index outside the node inventory", (): void => {
     for (const child of [1, -1, 0.5])
-      assert.throws((): unknown => inspect(triangle({ nodes: [{ mesh: 0, children: [child] }] })), {
-        message: "nodes[0].children[0] does not resolve inside its declared inventory.",
-      });
+      assert.deepEqual(places(triangle({ nodes: [{ mesh: 0, children: [child] }] })), ["nodes[0].children[0]"]);
   });
 
-  test("admits a root-less scene and an unselected scene library, but no selected scene without one", (): void => {
-    assert.equal(inspect(triangle({ scenes: [{}] })).counts.nodes, 1);
+  test("admits a root-less scene and an unselected scene library, and names a selected scene that is absent", (): void => {
+    assert.deepEqual(places(triangle({ scenes: [{}] })), []);
     for (const scenes of [undefined, []]) {
-      assert.equal(inspect(triangle({ scene: undefined, scenes })).counts.nodes, 1);
-      assert.throws((): unknown => inspect(triangle({ scene: 0, scenes })), {
-        message: "scene does not resolve inside its declared inventory.",
-      });
+      assert.deepEqual(places(triangle({ scene: undefined, scenes })), []);
+      assert.deepEqual(places(triangle({ scene: 0, scenes })), ["scene"]);
     }
   });
 
-  test("refuses malformed buffers, meshes, skins, views and accessors by path", (): void => {
+  test("names malformed buffers, meshes, skins, views and accessors with what is lost by them", (): void => {
     const accessor: Document = { bufferView: 0, componentType: 5126, count: 3, type: "VEC3" };
-    for (const [changes, message] of [
-      [{ buffers: [{ byteLength: POSITIONS.length }] }, "buffers[0].uri is required by a JSON glTF container."],
-      [{ meshes: [{ primitives: [] }] }, "meshes[0] has no render primitive."],
-      [{ meshes: [{ primitives: [{ attributes: {} }] }] }, "meshes[0].primitives[0].attributes.POSITION does not resolve inside its declared inventory."],
-      [{ skins: [{ joints: [] }] }, "skins[0] has no joints."],
+    for (const [changes, paths] of [
+      [{ buffers: [{ byteLength: POSITIONS.length }] }, ["buffers[0].uri", POSITION]],
+      [{ meshes: [{ primitives: [] }] }, ["meshes[0].primitives"]],
+      [{ meshes: [{ primitives: [{ attributes: {} }] }] }, [POSITION]],
+      [{ skins: [{ joints: [] }] }, ["skins[0].joints"]],
+      // Six bytes cannot part elements of twelve.
       [
         { bufferViews: [{ buffer: 0, byteLength: POSITIONS.length, byteStride: 6 }] },
-        "bufferViews[0].byteStride must be a 4-byte-aligned integer from 4 through 252.",
+        ["bufferViews[0].byteStride", "accessors[0]", POSITION],
       ],
-      [{ accessors: [{ ...accessor, componentType: 5124 }] }, "accessors[0] has an unsupported componentType or shape."],
-      [{ accessors: [{ ...accessor, type: "VEC5" }] }, "accessors[0] has an unsupported componentType or shape."],
-      [{ accessors: [{ ...accessor, count: 4 }] }, "accessors[0] requires 48 bytes inside a bufferView of 36 bytes."],
+      [{ accessors: [{ ...accessor, componentType: 5124 }] }, ["accessors[0]", POSITION]],
+      [{ accessors: [{ ...accessor, type: "VEC5" }] }, ["accessors[0]", POSITION]],
+      [{ accessors: [{ ...accessor, count: 4 }] }, ["accessors[0]", POSITION]],
+      [{ images: [{ uri: "gone.png" }, { bufferView: 7 }] }, ["images[0].uri", "images[1].bufferView"]],
+      [{ extensions: { A_ext: 1 } }, ["extensions.A_ext"]],
+      [{ nodes: [{ mesh: 4 }] }, ["nodes[0].mesh"]],
     ] as const)
-      assert.throws((): unknown => inspect(triangle(changes)), { message });
+      assert.deepEqual(places(triangle(changes)), paths);
   });
 });

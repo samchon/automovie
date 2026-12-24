@@ -15,9 +15,13 @@ import type { AutoMovieKinematicsPathLaying, AutoMovieKinematicsPathTiming } fro
 
 import type { IPasses } from "./IPasses";
 import type { IWay } from "./IWay";
+import { findingsOf } from "./findingsOf";
+import { freeWay } from "./freeWay";
+import { limitTrack } from "./limitTrack";
 import { limitWay } from "./limitWay";
-import { locateStatement } from "./locateStatement";
 import { placeAtStart } from "./placeAtStart";
+import { placeFinding } from "./placeFinding";
+import { slopeOnWay } from "./slopeOnWay";
 import { timeWay } from "./timeWay";
 import { unitOf } from "./unitOf";
 
@@ -30,6 +34,13 @@ type Course = AutoMovieKinematicsPathLaying.ICourse["course"];
  * place, or a route, begins where the body's start puts its frame. A way whose points
  * alone decide its pace is laid over time, once their moments have seconds, so its thing
  * does not halt at them.
+ *
+ * Where the limits of the rig cannot be followed along a way, or leave it no time, that is told
+ * and the way takes the time that it is given. A speed that is stated at an end bounds the time
+ * from above without any limit too.
+ *
+ * A course that cannot be followed as it is stated has the nearest way beside its finding, and that
+ * one is laid.
  */
 export function layWays(props: {
   readonly passes: IPasses;
@@ -40,13 +51,13 @@ export function layWays(props: {
   const ways: IWay[] = [];
   props.staging.statements.forEach((resolved: IAutoMovieResolvedStatement, statement: number): void => {
     if (resolved.statement.type !== "path" || resolved.statement.course.type === "rate") return;
-    const way: IAutoMovieStagingResult<IWay> = layWay(props, statement, resolved, resolved.statement, resolved.statement.course);
+    const passes: IPasses = { ...props.passes, tell: (finding) => props.passes.tell(placeFinding(props.staging, statement, finding)) };
+    const way: IAutoMovieStagingResult<IWay> = layWay({ ...props, passes }, statement, resolved, resolved.statement, resolved.statement.course);
     if (way.success) {
       ways.push(way.value);
       return;
     }
-    const here: readonly (string | number)[] = locateStatement(props.staging.staging.statements, resolved.address);
-    errors.push(...way.errors.map((error) => ({ ...error, segments: [...here, ...error.segments] })));
+    errors.push(...way.errors.map((error) => placeFinding(props.staging, statement, error)));
   });
   return errors.length > 0 ? { success: false, value: null, errors } : { success: true, value: ways };
 }
@@ -90,31 +101,44 @@ function layWay(
   };
   if (all) return { success: true, value: open };
 
-  const laid: IAutoMovieStagingResult<AutoMovieKinematicsPathLaying.ILaid> = passes.layWay(unitOf(staging, statement), {
+  const answer: IAutoMovieStagingResult<
+    AutoMovieKinematicsPathLaying.ILaid,
+    AutoMovieKinematicsPathLaying.ILaid | null
+  > = passes.layWay(unitOf(staging, statement), {
     way: open.course,
     tolerance: staging.staging.tolerance,
   });
-  if (!laid.success) return laid;
+  const laid: AutoMovieKinematicsPathLaying.ILaid | null = answer.value;
+  if (laid === null) return { success: false, value: null, errors: [...findingsOf(answer)] };
+  findingsOf(answer).forEach((finding) => passes.tell(finding));
   const along: IAutoMovieStagingResult<readonly AutoMovieKinematicsPathTiming.ITrack[]> = limitWay({
     passes,
     staging,
     reads,
     way: open,
-    laid: laid.value,
+    laid,
   });
-  if (!along.success) return along;
-  const way: IWay = { ...open, laid: laid.value, along: along.value };
-  // Without any limit there is no least duration, and the way takes the time it is given.
-  if (path.pace.type !== "fastest" && !along.value.some(isLimited)) return { success: true, value: way };
-  const shortest: IAutoMovieStagingResult<AutoMovieKinematicsPathTiming.ITiming> = timeWay({
-    passes,
-    staging,
-    way,
-    laid: laid.value,
-    duration: null,
-    marks: [],
-  });
-  return shortest.success ? { success: true, value: { ...way, shortest: shortest.value } } : shortest;
+  findingsOf(along).forEach((finding) => passes.tell(finding));
+  const way: IWay = { ...open, laid, along: along.value ?? [limitTrack(laid.place, {}, null)] };
+  const time = (duration: number | null): ReturnType<IPasses["timeWay"]> =>
+    timeWay({ passes, staging, way, laid, duration, marks: [] });
+  if (path.pace.type !== "fastest" && !way.along.some(isLimited)) {
+    const { place } = laid;
+    const last: IAutoMovieVector3 | null = whole.type === "points" ? (whole.points.at(-1)!.velocity ?? null) : null;
+    const speed: number = slopeOnWay(place, 0, way.course.start.rate) + slopeOnWay(place, 1, last);
+    // Without a limit and a speed at an end the way takes the time it is given. A keyed one is
+    // bounded by its marks, which have no seconds yet.
+    if (speed === 0 || path.pace.type === "keyed") return { success: true, value: way };
+    // Nothing then gives a least time. Any time that both speeds allow tells the greatest one, and
+    // the way at their sum is one. What refuses a pace here refuses it at its own seconds, too.
+    const least: ReturnType<IPasses["timeWay"]> = time(null);
+    const bounded: ReturnType<IPasses["timeWay"]> = least.success ? least : time(1 / speed);
+    return { success: true, value: { ...way, shortest: bounded.success ? bounded.value : null } };
+  }
+  const shortest: ReturnType<IPasses["timeWay"]> = time(null);
+  // What forbids a part of a timing is told where the way is played, at the seconds that it then has.
+  if (shortest.success || shortest.value === null) findingsOf(shortest).forEach((finding) => passes.tell(finding));
+  return { success: true, value: shortest.value === null ? freeWay(way) : { ...way, shortest: shortest.value } };
 }
 
 /** Where a course begins, in the frame in which it is stated. */

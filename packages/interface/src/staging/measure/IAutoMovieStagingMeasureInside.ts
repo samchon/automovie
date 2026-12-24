@@ -11,6 +11,9 @@ export interface IAutoMovieStagingMeasureInside {
   /** What shall be inside. */
   readonly group: IAutoMovieBodySet;
 
-  /** The solids that bound the volume. A solid without an inside is refused. */
+  /**
+   * The solids that bound the volume. An open surface has no inside, so with one of them
+   * nothing is measured, and a finding names it.
+   */
   readonly volume: IAutoMovieBodySet;
 }

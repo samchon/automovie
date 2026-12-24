@@ -57,14 +57,14 @@ In a pattern, `*` matches within one name and `**` across names. `!<path>` selec
 | `mask` | One flat colour for each object | None |
 | `normal` | The direction each surface faces | None |
 | `position` | World x, y and z as red, green and blue, so a still surface keeps its colours while the camera moves | The metres after which the colours repeat, 1 by default |
-| `outline` | White contours on black | The width in metres of the model, 0.02 by default |
+| `outline` | White lines on black | The width in pixels, 2 by default; then, each `1` or `0`, the lines around objects, at steps in depth and along folds, all on by default; then the angle in degrees from which a fold has a line, 30 by default |
 | `pose` | The skeletons of the scene | The keypoints `coco18` (the default), `coco-wholebody` or `bone-segments`, or a landmark set that the subject adds for its own bodies |
 | `albedo` | Each surface in its material's base colour | None |
 | `graphics` | Only the graphics on surfaces, over transparency | None |
 | `clay` | Every surface in one grey under the scene's lights | None |
 | `faces` | The front of every surface in one colour and its back in another | None |
 
-A pass takes its settings under its own name: the first, then after a colon the others separated by commas. `depth=inverse:0.5,20` draws inverse distance from 0.5 m to 20 m, and `outline=0.005` a thinner line. Settings left out at the end keep their defaults.
+A pass takes its settings under its own name: the first, then after a colon the others separated by commas. `depth=inverse:0.5,20` draws inverse distance from 0.5 m to 20 m, and `outline=1` a thinner line. Settings left out at the end keep their defaults.
 
 `linear` and `inverse` keep the grey of a distance from picture to picture. `relative` stretches inverse distance to each frame's own nearest and farthest surface, as the depth annotators of control adapters normalize. `coco18` draws the OpenPose COCO-18 keypoints with 21-keypoint hands as DWPose draws them. `coco-wholebody` adds the toe keypoints Wan2.2-Animate draws and the 68-point face dots DWPose draws, placed on the skin by a draw call's `landmarks` binding. `bone-segments` draws a white line per bone connection of any rig.
 

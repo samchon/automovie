@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeSqueezeTube } from "../../models/props/container/AutoMovieArchetypeSqueezeTube";
 import type { AutoMovieArchetypeCareItem } from "../../models/props/equipment/AutoMovieArchetypeCareItem";
+import { touching } from "../contact-surfaces/touching";
 import { GROOMING_PROP_DRAW_NAMES } from "./GROOMING_PROP_DRAW_NAMES";
 import { drawCareItem } from "./drawCareItem";
 
@@ -66,7 +67,7 @@ export function createSqueezeTubeArchetype(
         carries: ["cap"],
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -92,7 +93,7 @@ export function createSqueezeTubeArchetype(
           facing: { out: { x: 0, y: 0, z: 1 } },
         },
       },
-    ],
+    ]),
     physics: { mass, material: "composite", acoustic: "plastic" },
   };
 }

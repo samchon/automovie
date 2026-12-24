@@ -13,11 +13,13 @@ function head(share: number): Coordinate {
 /**
  * One half of a hood, with the bottom of its front edge at the chart's origin:
  * runs `bottom` along the neck, `back`, `crown`, the free rim `face` and the
- * `closure` below it, by `designs/huey/src/hood.mjs` of freesewing/freesewing
- * `8a8de5a271` (MIT, Joost De Cock).
+ * `closure` below it.
  *
  * It reads the figure `head` and the unknown `<side>.hoodBase`, the length of
  * the neck it is sewn to.
+ *
+ * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/huey/src/hood.mjs`:
+ *   the outline.
  */
 export function hoodHalf(props: {
   side: "left" | "right";

@@ -2,6 +2,7 @@ import type { AutoMovieHumanoidBone } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import type { IAutoMovieGltfInspection } from "../../../model/IAutoMovieGltfInspection";
 import { MOTION_FIXTURE_BONES } from "../../test/ingest/createMotionFixture";
 import type { IHumanoidSlot } from "./IHumanoidSlot";
 import { admitVrmHumanoid } from "./admitVrmHumanoid";
@@ -17,32 +18,51 @@ function body(): { slots: IHumanoidSlot[]; parents: (number | undefined)[] } {
   };
 }
 
+function admit(slots: IHumanoidSlot[], parents: (number | undefined)[]): { kept: IHumanoidSlot[]; reasons: string[] } {
+  const findings: IAutoMovieGltfInspection.IFinding[] = [];
+  const kept: IHumanoidSlot[] = admitVrmHumanoid(slots, parents, "rig", findings);
+  for (const { path } of findings) assert.equal(path, "rig");
+  return { kept, reasons: findings.map(({ reason }): string => reason) };
+}
+
 describe("admitVrmHumanoid", (): void => {
   test("admits the required bones, skipped optional ones and nodes in between", (): void => {
     const { slots, parents }: ReturnType<typeof body> = body();
-    admitVrmHumanoid(slots, parents, "rig");
+    assert.deepEqual(admit(slots, parents), { kept: slots, reasons: [] });
     // `chest` and `neck` are optional, so their children fall to the spine.
-    admitVrmHumanoid(slots.filter(({ bone }): boolean => bone !== "chest" && bone !== "neck"), parents, "rig");
+    assert.deepEqual(admit(slots.filter(({ bone }): boolean => bone !== "chest" && bone !== "neck"), parents).reasons, []);
     const foot: number = slots.findIndex(({ bone }): boolean => bone === "leftFoot");
     const between: (number | undefined)[] = [...parents, parents[foot]];
     between[foot] = parents.length;
-    admitVrmHumanoid(slots, between, "rig");
+    assert.deepEqual(admit(slots, between).reasons, []);
   });
 
-  test("refuses missing bones, a shared node and a broken order", (): void => {
+  test("names missing bones in one finding", (): void => {
     const { slots, parents }: ReturnType<typeof body> = body();
-    assert.throws(
-      (): void => admitVrmHumanoid(slots.filter(({ bone }): boolean => bone !== "head" && bone !== "leftHand"), parents, "rig"),
-      (error: unknown): boolean => error instanceof Error && /missing required humanoid bones: /u.test(error.message) && error.message.includes("head") && error.message.includes("leftHand"),
-    );
-    assert.throws(
-      (): void => admitVrmHumanoid(slots.map((slot): IHumanoidSlot => (slot.bone === "neck" ? { ...slot, node: 4 } : slot)), parents, "rig"),
-      { message: 'rig assigns nodes[4] to both "neck" and "head".' },
-    );
+    const { kept, reasons } = admit(slots.filter(({ bone }): boolean => bone !== "head" && bone !== "leftHand"), parents);
+    assert.equal(kept.length, slots.length - 2);
+    assert.equal(reasons.length, 1);
+    assert.match(reasons[0]!, /head/u);
+    assert.match(reasons[0]!, /leftHand/u);
+  });
+
+  test("keeps the first bone of a shared node", (): void => {
+    const { slots, parents }: ReturnType<typeof body> = body();
+    const head: number = slots.findIndex(({ bone }): boolean => bone === "head");
+    const { kept, reasons } = admit(slots.map((slot): IHumanoidSlot => (slot.bone === "neck" ? { ...slot, node: head } : slot)), parents);
+    assert.deepEqual(kept.filter(({ node }): boolean => node === head), [{ bone: "neck", node: head }]);
+    assert.match(reasons[0]!, /serves both "neck" and "head"/u);
+    // The head is one of the bones that VRM requires.
+    assert.match(reasons[1]!, /missing: head\./u);
+    assert.equal(reasons.length, 2);
+  });
+
+  test("keeps a bone below the wrong one and names both", (): void => {
+    const { slots, parents }: ReturnType<typeof body> = body();
     const loose: (number | undefined)[] = [...parents];
     loose[slots.findIndex(({ bone }): boolean => bone === "leftLowerLeg")] = 0;
-    assert.throws((): void => admitVrmHumanoid(slots, loose, "rig"), {
-      message: 'rig bone "leftLowerLeg" must lie below "leftUpperLeg", not "hips".',
-    });
+    const { kept, reasons } = admit(slots, loose);
+    assert.deepEqual(kept, slots);
+    assert.deepEqual(reasons, ['"leftLowerLeg" lies below "hips", where VRM asks for "leftUpperLeg". It was kept.']);
   });
 });

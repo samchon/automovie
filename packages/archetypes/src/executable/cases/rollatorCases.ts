@@ -7,7 +7,7 @@ import { facingPromise } from "./internal/facingPromise";
 import { liesOn } from "./internal/liesOn";
 import { partReaches } from "./internal/partReaches";
 import { placedAt } from "./internal/placedAt";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 import { siteOnTop } from "./internal/siteOnTop";
 import { siteSpans } from "./internal/siteSpans";
 import { spanPromise } from "./internal/spanPromise";
@@ -187,7 +187,7 @@ export const rollatorCases: Readonly<Record<string, IArchetypeCase>> = {
       gap("the squeezed right lever stops short of its grip", "rightGrip", "leverRight", 0.001),
     ],
   },
-  ...refusalCases(rollator, {
+  ...faultyCases(rollator, {
     "walker-rollator-low-grips": [
       { height: 0.64 },
       "The grips stand above the seat and the brake levers.",

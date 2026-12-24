@@ -1,5 +1,5 @@
+import type { AutoMovieHumanModel } from "@automovie/human";
 import type {
-  IAutoMovieCompilerModel,
   IAutoMovieHumanSkeleton,
   IAutoMovieMotionError,
   IAutoMoviePolygonBodyCue,
@@ -154,11 +154,11 @@ export namespace AutoMovieRenderHumanPolygon {
      * joint's two segments and the profile's declared pairs. The placed-scene
      * collision check skips those pairs and still compares every other pair,
      * grading one within the human skin's give
-     * (`compiler.model.rings`, the motion tangle
+     * (`AutoMovieHumanModel.rings`, the motion tangle
      * audit's limit) as a resting contact and a deeper one as an error.
      * Omitted, every pair of the drawing's parts is compared with no give.
      */
-    profile?: IAutoMovieCompilerModel.IPolygonContactProfile;
+    profile?: AutoMovieHumanModel.IPolygonContactProfile;
   }
 
   /** An owned drawing with its admitted source-clock presentation. */
@@ -204,7 +204,7 @@ export namespace AutoMovieRenderHumanPolygon {
     /** RGB overrides by emitted bone. */
     partColors?: Readonly<Record<string, number>>;
     /** The evaluated body's contact profile, as in {@link IBuildOptions}. */
-    profile?: IAutoMovieCompilerModel.IPolygonContactProfile;
+    profile?: AutoMovieHumanModel.IPolygonContactProfile;
   }
 
   /** A posed polygon figure and its owned face/drawing lifecycle. */

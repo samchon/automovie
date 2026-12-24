@@ -20,11 +20,7 @@ import { pickHumanMouthLining } from "../pickHumanMouthLining";
 import type { IPreparedMeshBuffers } from "./IPreparedMeshBuffers";
 import { PREPARED_MESH_BUFFERS } from "./PREPARED_MESH_BUFFERS";
 import { attachPreparedMeshBuffers } from "./attachPreparedMeshBuffers";
-import { decodeOctahedralNormals } from "./decodeOctahedralNormals";
-import { encodeOctahedralNormalsInto } from "./encodeOctahedralNormalsInto";
 import { readPreparedMeshBuffers } from "./readPreparedMeshBuffers";
-import { skinOctahedralNormalDecode } from "./skinOctahedralNormalDecode";
-import { skinOctahedralNormalEncode } from "./skinOctahedralNormalEncode";
 
 describe("decodeHumanSkin zero-boxing and private prepared buffers", (): void => {
   const mesh: IAutoMovieConstructionRealization.IMesh =
@@ -334,68 +330,6 @@ describe("decodeHumanSkin zero-boxing and private prepared buffers", (): void =>
     );
   });
 
-  test("decodeOctahedralNormals matches skinOctahedralNormalDecode bit for bit", (): void => {
-    const samples: readonly [number, number, number][] = [
-      [1, 0, 0],
-      [-1, 0, 0],
-      [0, 1, 0],
-      [0, -1, 0],
-      [0, 0, 1],
-      [0, 0, -1],
-      [1 / Math.sqrt(3), 1 / Math.sqrt(3), 1 / Math.sqrt(3)],
-      [-0.6, 0.4, -Math.sqrt(1 - 0.36 - 0.16)],
-      [0.25, -0.75, -Math.sqrt(1 - 0.0625 - 0.5625)],
-    ];
-    const extraPairs: readonly [number, number][] = [
-      [-32767, 0],
-      [0, -32767],
-      [-2, 32767],
-      [2, 32767],
-      [-20000, -32767],
-      [20000, -32767],
-      [32767, -2],
-      [32767, 2],
-      [-32767, -12345],
-      [-32767, 12345],
-      [-32767, -32767],
-      [32767, 32767],
-      [-32768, 32767],
-    ];
-    const encodedPairs: Int16Array = new Int16Array(
-      (samples.length + extraPairs.length) * 2,
-    );
-    for (let i: number = 0; i < samples.length; ++i) {
-      const [x, y, z]: [number, number, number] = samples[i]!;
-      const [qx, qy]: [number, number] = skinOctahedralNormalEncode(x, y, z);
-      encodedPairs[2 * i] = qx;
-      encodedPairs[2 * i + 1] = qy;
-    }
-    for (let i: number = 0; i < extraPairs.length; ++i) {
-      const [qx, qy]: [number, number] = extraPairs[i]!;
-      encodedPairs[2 * (samples.length + i)] = qx;
-      encodedPairs[2 * (samples.length + i) + 1] = qy;
-    }
-
-    const decoded: Float32Array = decodeOctahedralNormals(encodedPairs);
-    assert.equal(decoded.length, (encodedPairs.length / 2) * 3);
-    for (let v: number = 0; v < encodedPairs.length / 2; ++v) {
-      const expected: [number, number, number] = skinOctahedralNormalDecode(
-        encodedPairs[2 * v]!,
-        encodedPairs[2 * v + 1]!,
-      );
-      assert.equal(Object.is(decoded[3 * v], expected[0]), true);
-      assert.equal(Object.is(decoded[3 * v + 1], expected[1]), true);
-      assert.equal(Object.is(decoded[3 * v + 2], expected[2]), true);
-    }
-    // Equivalent folded seam pairs decode identically in decodeOctahedralNormals.
-    for (let pairOffset: number = 2; pairOffset <= 10; pairOffset += 2) {
-      const a: number = samples.length + pairOffset;
-      const b: number = a + 1;
-      for (let k: number = 0; k < 3; ++k)
-        assert.equal(Object.is(decoded[3 * a + k], decoded[3 * b + k]), true);
-    }
-  });
-
   test("attachPreparedMeshBuffers preserves Uint32Array indices and omitted optional keys", (): void => {
     const meshObject: IAutoMovieMesh = {
       positions: [],
@@ -418,7 +352,7 @@ describe("decodeHumanSkin zero-boxing and private prepared buffers", (): void =>
     assert.equal(attached.indices, undefined);
   });
 
-  test("narrows fitting Uint32Array indices to Uint16Array on compaction and matches encodeOctahedralNormalsInto bit for bit", (): void => {
+  test("narrows fitting Uint32Array indices to Uint16Array on compaction", (): void => {
     const narrowMesh: IAutoMovieMesh = {
       positions: [0, 0, 0, 1, 0, 0, 0, 1, 0],
       normals: [0, 0, 1, 0, 0, 1, 0, 0, 1],
@@ -462,32 +396,6 @@ describe("decodeHumanSkin zero-boxing and private prepared buffers", (): void =>
     const wideBuffers: IPreparedMeshBuffers = readPreparedMeshBuffers(wideMesh)!;
     assert.ok(wideBuffers.indices instanceof Uint32Array);
     assert.deepEqual(Array.from(wideBuffers.indices), [0, 1, 70000]);
-
-    const unitSamples: Float32Array = new Float32Array([
-      0, 0, 0,
-      1, 0, 0,
-      -1, 0, 0,
-      0, 1, 0,
-      0, -1, 0,
-      0, 0, 1,
-      0, 0, -1,
-      1 / Math.sqrt(3), 1 / Math.sqrt(3), 1 / Math.sqrt(3),
-      -0.6, 0.4, -Math.sqrt(1 - 0.36 - 0.16),
-      0.25, -0.75, -Math.sqrt(1 - 0.0625 - 0.5625),
-    ]);
-    const outBuffer: ArrayBuffer = new ArrayBuffer((unitSamples.length / 3) * 4 + 8);
-    const outView: DataView = new DataView(outBuffer);
-    const endOffset: number = encodeOctahedralNormalsInto(unitSamples, outView, 4);
-    assert.equal(endOffset, 4 + (unitSamples.length / 3) * 4);
-    for (let v: number = 0; v < unitSamples.length / 3; ++v) {
-      const [qx, qy]: [number, number] = skinOctahedralNormalEncode(
-        unitSamples[3 * v]!,
-        unitSamples[3 * v + 1]!,
-        unitSamples[3 * v + 2]!,
-      );
-      assert.equal(outView.getInt16(4 + 4 * v, true), qx);
-      assert.equal(outView.getInt16(4 + 4 * v + 2, true), qy);
-    }
   });
 
   test("keeps private typed buffers unboxed across CPU body, mouth, lining and tongue evaluation", (): void => {

@@ -66,7 +66,7 @@ function prepare(placement: unknown, bodies: readonly IDrift[]): {
       const place: IAutoMovieVector3 = AutoMovieGeometryVector3.addScaled(start, velocity, filmSecond - ORIGIN);
       const half: number = turn * (filmSecond - ORIGIN) / 2;
       const rotation: IAutoMovieQuaternion = { ...AutoMovieGeometryVector3.scale(axis, Math.sin(half)), w: Math.cos(half) };
-      return { type: "present", velocities: null, values: new Float64Array(), rates: null, loose: [], cells: [],
+      return { type: "present", velocities: null, values: new Float64Array(), rates: null, loose: [], looseSpeeds: null, cells: [],
         frames: Float64Array.of(place.x, place.y, place.z, rotation.x, rotation.y, rotation.z, rotation.w) };
     }) } };
   }

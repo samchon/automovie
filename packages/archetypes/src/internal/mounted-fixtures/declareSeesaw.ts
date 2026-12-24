@@ -4,6 +4,7 @@ import type { AutoMovieArchetypeSeesaw } from "../../models/architecture/structu
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { authoredDraw } from "../device-parts/authoredDraw";
 import { SEESAW_UNITS } from "./SEESAW_UNITS";
 
@@ -56,13 +57,13 @@ export function declareSeesaw(
     connections: [
       { parent: { part: null }, child: { part: "post", align: { y: "min" } } },
     ],
-    sites: [
+    sites: touching([
       {
         id: "bearing",
         kind: "socket",
         at: { part: "post", align: { y: "max" } },
       },
-    ],
+    ]),
     physics: { mass: quantity<Dimension>("mass"), material: "steel" },
   };
 }

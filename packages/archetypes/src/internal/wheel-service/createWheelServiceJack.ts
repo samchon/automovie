@@ -8,7 +8,9 @@ import type { AutoMovieArchetypeWheelService } from "../../models/vehicles/land/
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { createWheelServiceHub } from "./createWheelServiceHub";
+import { WHEEL_SERVICE_COLORS } from "./WHEEL_SERVICE_COLORS";
 import { declareWheelServicePart } from "./declareWheelServicePart";
 
 type Affordance = AutoMovieArchetypeWheelService.JackAffordance;
@@ -20,8 +22,7 @@ type Connection = IAutoMovieModelDeclaration.INode<
   Dimension
 >;
 
-const HOUSING = { color: "#ad3827", surface: "steel" } as const;
-const STEEL = { color: "#777f88", surface: "steel" } as const;
+type Paint = Readonly<{ color: string; surface: "steel" }>;
 
 /**
  * A rack in a square guide, raised by a crank on its pinion. The hub it lifts
@@ -30,6 +31,9 @@ const STEEL = { color: "#777f88", surface: "steel" } as const;
 export function createWheelServiceJack(
   params: AutoMovieArchetypeWheelService.IParams,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const paint = { ...WHEEL_SERVICE_COLORS, ...params.colors };
+  const HOUSING: Paint = { color: paint.jackHousing, surface: "steel" };
+  const STEEL: Paint = { color: paint.jackSteel, surface: "steel" };
   const guideOpening = quantity("guideOpening");
   const guideWall = quantity("guideWall");
   const guideHeight = quantity("guideHeight");
@@ -39,6 +43,7 @@ export function createWheelServiceJack(
   const crankGripRadius = quantity("crankGripRadius");
   const crankGripLength = quantity("crankGripLength");
   const jackRise = quantity("jackRise");
+  const jackLift = quantity("jackLift");
   const halfOpening = scaled(0.5, guideOpening);
   const guideFace = sum(halfOpening, guideWall);
   const box = (
@@ -46,8 +51,8 @@ export function createWheelServiceJack(
     width: Value,
     height: Value,
     depth: Value,
-    paint: typeof HOUSING | typeof STEEL,
-  ): Part => ({ id, shape: { type: "box", width, height, depth }, ...paint });
+    look: Paint,
+  ): Part => ({ id, shape: { type: "box", width, height, depth }, ...look });
   const guides = ([-1, 1] as const).flatMap(
     (side): readonly (readonly [Part, Connection])[] => [
       [
@@ -100,6 +105,7 @@ export function createWheelServiceJack(
     rests: "steel",
     dimensions: [
       "jackRise",
+      "jackLift",
       "baseWidth",
       "baseThickness",
       "baseDepth",
@@ -160,7 +166,7 @@ export function createWheelServiceJack(
         reason: "The saddle caps the rack.",
       },
       {
-        terms: { guideHeight: 1, baseThickness: 1, rackFoot: -1, jackRise: -1 },
+        terms: { guideHeight: 1, baseThickness: 1, rackFoot: -1, jackLift: -1 },
         minimum: 0.01,
         reason: "The raised rack's foot stays in its guide.",
       },
@@ -247,7 +253,7 @@ export function createWheelServiceJack(
             offset: { z: crankGripLength },
           },
         },
-        color: "#26292e",
+        color: paint.crankGrip,
         surface: "rubber",
       },
     ],
@@ -281,7 +287,7 @@ export function createWheelServiceJack(
         },
         carries: ["pinion-shaft", "crank-arm", "crank-grip"],
         rides: null,
-        travel: 360,
+        travel: scaled(360, { operator: "/", left: jackLift, right: jackRise }),
         radius: crankReach,
       },
       {
@@ -295,11 +301,11 @@ export function createWheelServiceJack(
         },
         carries: ["rack", "saddle"],
         rides: null,
-        travel: jackRise,
+        travel: jackLift,
         follows: { type: "ratio", id: "turn", ratio: scaled(1 / 360, jackRise) },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "handle",
         kind: "handle",
@@ -320,6 +326,6 @@ export function createWheelServiceJack(
         width: saddleWidth,
         depth: saddleWidth,
       },
-    ],
+    ]),
   });
 }

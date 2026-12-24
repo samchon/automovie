@@ -1,24 +1,10 @@
-import type {
-  IAutoMovieCompilerLocated,
-  IAutoMovieCompilerMotion,
-  IAutoMoviePhysicalPlaybackError,
-  IAutoMoviePhysicalSimulation,
-  IAutoMovieResult,
-} from "@automovie/interface";
-
 import { AutoMovieHostPhysics } from "../../physics/AutoMovieHostPhysics";
 import { PHYSICS_FORM } from "./PHYSICS_FORM";
 
 export async function runPhysicsCommand(
   root: string,
   args: readonly string[],
-): Promise<
-  IAutoMovieResult<
-    string,
-    IAutoMovieCompilerMotion.IFinding | IAutoMovieCompilerLocated<IAutoMoviePhysicalPlaybackError>,
-    IAutoMoviePhysicalSimulation.IPrefix | null
-  >
-> {
+): Promise<AutoMovieHostPhysics.IResult> {
   const [file, destination, limit, ...extra]: readonly string[] = args;
   if (!file || !destination || extra.length !== 0)
     throw new Error(

@@ -18,6 +18,6 @@ export interface IAutoMovieModelConstraint<Dimension extends string = string> {
   /** Greatest value of the sum; absent when unbounded above. */
   maximum?: number;
 
-  /** The fit, support or anatomy that couples them, as a refusal states it. */
+  /** The fit, support or anatomy that couples them, as a finding states it. */
   reason: string;
 }

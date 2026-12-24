@@ -1,6 +1,7 @@
-import type { IAutoMovieQuantity, IAutoMovieStagingOpponent, IAutoMovieStagingResult } from "@automovie/interface";
+import type { IAutoMovieQuantity, IAutoMovieStagingOpponent } from "@automovie/interface";
 
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
+import { takeStaged } from "../staged-answers/takeStaged";
 import type { IPoseProblem } from "./IPoseProblem";
 import type { IPoseRow } from "./IPoseRow";
 import type { IPoseState } from "./IPoseState";
@@ -19,15 +20,13 @@ import { rowError } from "./rowError";
  *
  * @param settled Whether no further step improves any wish.
  */
-export function answerPose(problem: IPoseProblem, state: IPoseState, settled: boolean): IAutoMovieStagingResult<readonly AutoMovieKinematicsPoseSolve.IAnswer[]> {
-  const { ranks } = problem;
+export function answerPose(problem: IPoseProblem, state: IPoseState, settled: boolean): readonly AutoMovieKinematicsPoseSolve.IAnswer[] {
+  const { ranks, findings } = problem;
   const wishes = state.rows.flatMap((rows: readonly IPoseRow[], rank: number) => {
     const { phase } = ranks[rank]!;
     return phase === 1 || phase === 2 ? rows.map((row: IPoseRow) => ({ row, rank, error: Math.abs(rowError(row)) })) : [];
   });
-  const missed: boolean = wishes.some(({ error }) => error > 1);
-  const proven = missed ? proveMisses(problem, state) : null;
-  if (proven !== null && !proven.success) return proven;
+  const proven = wishes.some(({ error }) => error > 1) ? proveMisses(problem, state) : [];
 
   /** What one wish is: a statement, a pair of solids or a common mass. */
   const nameOf = ({ statement, pair, limit }: IPoseRow): string => [statement, pair, statement < 0 && pair < 0 ? limit?.body : ""].join("/");
@@ -43,7 +42,7 @@ export function answerPose(problem: IPoseProblem, state: IPoseState, settled: bo
       add({ type: "met", remains, by: "samples" });
       continue;
     }
-    const proof = pair < 0 && statement >= 0 ? proven?.value.find((one) => one.statement === statement && one.parts.includes(part)) : undefined;
+    const proof = pair < 0 && statement >= 0 ? proven.find((one) => one.statement === statement && one.parts.includes(part)) : undefined;
     if (proof !== undefined) {
       add({ type: "impossible", remains: proof.remains, against: proof.against, reason: proof.reason });
       continue;
@@ -54,11 +53,10 @@ export function answerPose(problem: IPoseProblem, state: IPoseState, settled: bo
     }
     const name: string = `${rank}/${nameOf(row)}`;
     if (!opposed.has(name)) {
-      const against = opposeWish(problem, state, rank, wishes.filter((one) => one.rank === rank && nameOf(one.row) === nameOf(row)).map((one) => one.row));
-      if (!against.success) return against;
-      opposed.set(name, against.value);
+      const wish: readonly IPoseRow[] = wishes.filter((one) => one.rank === rank && nameOf(one.row) === nameOf(row)).map((one) => one.row);
+      opposed.set(name, takeStaged(opposeWish(problem, state, rank, wish), findings) ?? []);
     }
     add({ type: "nearest", remains, against: opposed.get(name)! });
   }
-  return { success: true, value: answers };
+  return answers;
 }

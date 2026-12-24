@@ -16,8 +16,13 @@ import { walkMisses } from "./walkMisses";
  * it is returned at which at most a quarter of the tolerance is missing. So it is never late.
  * Where the predicate only comes near, that quarter is counted from its least miss.
  *
+ * Time before it that is open is passed over, since a movement has to go on from some second.
+ * Then the second is the first certain one, and whoever asks tells which time is open.
+ *
  * @param windows The whole time that is asked for.
- * @returns `null` when it never becomes true, or when time before it is open.
+ * @param combine Gives the miss of the whole that is certain. A leaf that is open has to count as
+ *   false in it, since a least miss of 0 over all open time would let every part be halved.
+ * @returns `null` when it is true for certain at no second.
  */
 export function findFirst(
   windows: readonly IJudgedWindow[],
@@ -27,7 +32,7 @@ export function findFirst(
 ): number | null {
   const answers: readonly (boolean | null)[] = windows.map(({ miss }) => answerMiss(miss));
   const from: number = answers.indexOf(true);
-  if (from < 0 || answers.slice(0, from).includes(null)) return null;
+  if (from < 0) return null;
   if (from === 0) return windows[0]!.interval.start;
   const behind: number = answers.findIndex((one, index) => index > from && one !== true);
   // A short window beside it may be called false only because its answer changes in it.

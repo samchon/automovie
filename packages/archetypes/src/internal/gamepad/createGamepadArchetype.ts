@@ -7,11 +7,13 @@ import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { authoredDraw } from "../device-parts/authoredDraw";
 import { bevelledBlock } from "../device-parts/bevelledBlock";
 import { placeAt } from "../device-parts/placeAt";
 import { rodPart } from "../device-parts/rodPart";
 import { roundPart } from "../device-parts/roundPart";
+import { GAMEPAD_BUILD } from "./GAMEPAD_BUILD";
 import { GAMEPAD_UNITS } from "./GAMEPAD_UNITS";
 
 type Dimension = AutoMovieArchetypeGamepad.Dimension;
@@ -47,6 +49,13 @@ export function createGamepadArchetype(
   params: AutoMovieArchetypeGamepad.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeGamepad.Affordance, Dimension> {
+  const { location, id: named, build, ...fixed } = params;
+  const form = { ...GAMEPAD_BUILD, ...build };
+  /** Length of a cross's arm beside the hub, and from the cross's middle to the arm's. */
+  const armLength = (1 - form.arm) / 2 - form.armGap;
+  const armPlace = (1 - armLength) / 2;
+  /** From the middle of the four face buttons to the farthest edge of one. */
+  const buttonReach = form.buttonSpread + 0.5;
   const width = quantity<Dimension>("width");
   const bodyDepth = quantity<Dimension>("bodyDepth");
   const bodyHeight = quantity<Dimension>("bodyHeight");
@@ -72,52 +81,60 @@ export function createGamepadArchetype(
   const rings = SIDES.map(({ side }) => `${side}Ring`);
   const cross = ["dPadHub", ...ARMS.map(({ id }) => `${id}Key`)];
   const buttons = BUTTONS.map(({ id }) => `${id}Cap`);
-  const shaftRadius = scaled(0.25, stickDiameter);
-  const keyHeight = scaled(0.12, bodyHeight);
-  const triggerRoot = scaled(0.44, bodyDepth);
+  const gimbalRadius = scaled(form.gimbal / 2, stickDiameter);
+  const keyHeight = scaled(form.key, bodyHeight);
+  const triggerRoot = scaled(form.triggerRoot, bodyDepth);
   const triggerX = (sign: 1 | -1) =>
     scaled(sign, difference(scaled(0.5, width), triggerWidth));
-  const shell = (y: 0 | 0.25 | 0.8 | 1, share: number) =>
+  const shell = (y: number, share: number) =>
     chamferedSection<Dimension>(
       "xz",
       scaled(y, bodyHeight),
       scaled(0.5 * share, width),
       scaled(0.5 * share, bodyDepth),
-      scaled(0.25 * share, bodyDepth),
+      scaled(form.corner * share, bodyDepth),
     );
   return {
     type: "model",
-    location: params.location,
-    id: params.id ?? "gamepad",
+    location,
+    id: named ?? "gamepad",
     name: "game controller",
     // Each row divides the body's width or depth or orders one key's heights.
-    draw: authoredDraw<Dimension>("gamepad", GAMEPAD_UNITS, params, seed, [
+    draw: authoredDraw<Dimension>("gamepad", GAMEPAD_UNITS, fixed, seed, [
       {
-        terms: { width: 0.45, controlSpread: -1, dPadSize: -0.5 },
+        terms: { width: form.edge / 2, controlSpread: -1, dPadSize: -0.5 },
         minimum: 0,
         reason: "The d-pad lies on the body.",
       },
       {
-        terms: { width: 0.45, controlSpread: -1, buttonDiameter: -1.6 },
+        terms: {
+          width: form.edge / 2,
+          controlSpread: -1,
+          buttonDiameter: -buttonReach,
+        },
         minimum: 0,
         reason: "The face buttons lie on the body.",
       },
       {
-        terms: { bodyDepth: 0.45, controlAhead: -1, dPadSize: -0.5 },
+        terms: { bodyDepth: form.edge / 2, controlAhead: -1, dPadSize: -0.5 },
         minimum: 0,
         reason: "The d-pad lies behind the front edge.",
       },
       {
-        terms: { bodyDepth: 0.45, controlAhead: -1, buttonDiameter: -1.6 },
+        terms: {
+          bodyDepth: form.edge / 2,
+          controlAhead: -1,
+          buttonDiameter: -buttonReach,
+        },
         minimum: 0,
         reason: "The face buttons lie behind the front edge.",
       },
       {
-        terms: { bodyHeight: 0.12, buttonTravel: -1 },
+        terms: { bodyHeight: form.key, buttonTravel: -1 },
         minimum: 0,
         reason: "A pressed button stays proud of the body.",
       },
-    ], undefined, openLaws<Dimension>(params, {
+    ], undefined, openLaws<Dimension>(fixed, {
       stickBack: scaled(0.2, bodyDepth),
       controlAhead: scaled(0.15, bodyDepth),
       triggerHeight: scaled(0.36, bodyHeight),
@@ -140,16 +157,21 @@ export function createGamepadArchetype(
         id: "body",
         shape: {
           type: "loft",
-          outer: [shell(0, 0.9), shell(0.25, 1), shell(0.8, 1), shell(1, 0.9)],
+          outer: [
+            shell(0, form.edge),
+            shell(form.lower, 1),
+            shell(form.upper, 1),
+            shell(1, form.edge),
+          ],
         },
-        color: "#2b2d31",
+        color: form.color,
       },
       ...SIDES.map(({ side, sign }) =>
         rodPart<Dimension>(
           `${side}Handle`,
           gripRadius,
           {
-            x: scaled(0.9 * sign, gripX),
+            x: scaled(form.handleRoot * sign, gripX),
             y: gripRadius,
             z: difference(gripRadius, scaled(0.5, bodyDepth)),
           },
@@ -158,7 +180,7 @@ export function createGamepadArchetype(
             y: gripRadius,
             z: scaled(-1, sum(scaled(0.5, bodyDepth), gripLength)),
           },
-          "#25272b",
+          form.handleColor,
           true,
         ),
       ),
@@ -166,49 +188,49 @@ export function createGamepadArchetype(
         // The rim of the opening the stick stands in, wider than the cap over it.
         roundPart<Dimension>(
           `${side}Ring`,
-          scaled(0.6, stickDiameter),
-          scaled(0.5, keyHeight),
-          "#33363c",
-          scaled(0.52, stickDiameter),
+          scaled(form.ring / 2, stickDiameter),
+          scaled(form.ringHeight, bodyHeight),
+          form.ringColor,
+          scaled(form.ringBore / 2, stickDiameter),
         ),
         {
           id: `${side}Gimbal`,
-          shape: { type: "sphere" as const, radius: shaftRadius },
-          color: "#15161a",
+          shape: { type: "sphere" as const, radius: gimbalRadius },
+          color: form.stickColor,
         },
         roundPart<Dimension>(
           `${side}Shaft`,
-          scaled(0.8, shaftRadius),
+          scaled(form.shaft / 2, stickDiameter),
           stickHeight,
-          "#15161a",
+          form.stickColor,
         ),
         roundPart<Dimension>(
           `${side}Cap`,
           scaled(0.5, stickDiameter),
-          scaled(0.25, stickHeight),
-          "#44474e",
+          scaled(form.cap, stickHeight),
+          form.capColor,
         ),
       ]),
       bevelledBlock<Dimension>(
         "dPadHub",
         {
-          x: scaled(0.3, dPadSize),
-          y: scaled(0.08, bodyHeight),
-          z: scaled(0.3, dPadSize),
+          x: scaled(form.arm, dPadSize),
+          y: scaled(form.hubHeight, bodyHeight),
+          z: scaled(form.arm, dPadSize),
         },
-        scaled(0.01, bodyHeight),
-        "#111216",
+        scaled(form.hubBevel, bodyHeight),
+        form.hubColor,
       ),
       ...ARMS.map(({ id, x }) =>
         bevelledBlock<Dimension>(
           `${id}Key`,
           {
-            x: scaled(x === 0 ? 0.3 : 0.34, dPadSize),
+            x: scaled(x === 0 ? form.arm : armLength, dPadSize),
             y: keyHeight,
-            z: scaled(x === 0 ? 0.34 : 0.3, dPadSize),
+            z: scaled(x === 0 ? armLength : form.arm, dPadSize),
           },
-          scaled(0.02, bodyHeight),
-          "#1b1c21",
+          scaled(form.armBevel, bodyHeight),
+          form.armColor,
         ),
       ),
       ...BUTTONS.map(({ id }) =>
@@ -216,7 +238,7 @@ export function createGamepadArchetype(
           `${id}Cap`,
           scaled(0.5, buttonDiameter),
           keyHeight,
-          "#b8433d",
+          form.buttonColor,
         ),
       ),
       ...SIDES.map(({ side, sign }) => ({
@@ -224,25 +246,24 @@ export function createGamepadArchetype(
         shape: {
           type: "loft" as const,
           outer: [
-            { z: triggerRoot, half: 1 / 3, middle: 0.6 },
+            { z: triggerRoot, ...form.trigger.root },
             {
-              z: sum(triggerRoot, scaled(0.6, triggerLength)),
-              half: 0.5,
-              middle: 0.56,
+              z: sum(triggerRoot, scaled(form.trigger.crest.along, triggerLength)),
+              ...form.trigger.crest,
             },
-            { z: sum(triggerRoot, triggerLength), half: 1 / 3, middle: 0.46 },
-          ].map(({ z, half, middle }) =>
+            { z: sum(triggerRoot, triggerLength), ...form.trigger.tip },
+          ].map(({ z, tall, middle }) =>
             chamferedSection<Dimension>(
               "xy",
               z,
               scaled(0.5, triggerWidth),
-              scaled(half, triggerHeight),
-              scaled(0.14, triggerHeight),
+              scaled(tall / 2, triggerHeight),
+              scaled(form.triggerCorner, triggerHeight),
               { x: triggerX(sign), other: scaled(middle, bodyHeight) },
             ),
           ),
         },
-        color: "#55595f",
+        color: form.triggerColor,
       })),
     ],
     connections: [
@@ -268,18 +289,18 @@ export function createGamepadArchetype(
         placeAt<Dimension>(
           `${id}Key`,
           {
-            x: sum(controlSpread, scaled(0.33 * x, dPadSize)),
+            x: sum(controlSpread, scaled(armPlace * x, dPadSize)),
             y: bodyHeight,
-            z: sum(padZ, scaled(0.33 * z, dPadSize)),
+            z: sum(padZ, scaled(armPlace * z, dPadSize)),
           },
           { y: "min" },
         ),
       ),
       ...BUTTONS.map(({ id, x, z }) =>
         placeAt<Dimension>(`${id}Cap`, {
-          x: difference(scaled(1.1 * x, buttonDiameter), controlSpread),
+          x: difference(scaled(form.buttonSpread * x, buttonDiameter), controlSpread),
           y: bodyHeight,
-          z: sum(padZ, scaled(1.1 * z, buttonDiameter)),
+          z: sum(padZ, scaled(form.buttonSpread * z, buttonDiameter)),
         }),
       ),
     ],
@@ -330,7 +351,7 @@ export function createGamepadArchetype(
           part: `${side}TriggerLever`,
           offset: {
             x: triggerX(sign),
-            y: scaled<Dimension>(0.6, bodyHeight),
+            y: scaled<Dimension>(form.trigger.root.middle, bodyHeight),
             z: triggerRoot,
           },
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
@@ -340,7 +361,7 @@ export function createGamepadArchetype(
         rides: null,
       })),
     ],
-    sites: [
+    sites: touching([
       ...SIDES.flatMap(({ side, sign }) => [
         {
           id: `${side}Grip` as const,
@@ -377,14 +398,17 @@ export function createGamepadArchetype(
             part: `${side}TriggerLever`,
             offset: {
               x: triggerX(sign),
-              y: sum(scaled(0.56, bodyHeight), scaled(0.5, triggerHeight)),
-              z: sum(triggerRoot, scaled(0.6, triggerLength)),
+              y: sum(
+                scaled(form.trigger.crest.middle, bodyHeight),
+                scaled(form.trigger.crest.tall / 2, triggerHeight),
+              ),
+              z: sum(triggerRoot, scaled(form.trigger.crest.along, triggerLength)),
             },
             facing: UP,
           },
           rides: `${side}Trigger` as const,
-          width: scaled<Dimension>(0.9, triggerWidth),
-          depth: scaled<Dimension>(0.5, triggerLength),
+          width: scaled<Dimension>(form.faceWidth, triggerWidth),
+          depth: scaled<Dimension>(form.faceLength, triggerLength),
         },
       ]),
       {
@@ -412,10 +436,10 @@ export function createGamepadArchetype(
           },
           facing: UP,
         },
-        width: scaled(3.2, buttonDiameter),
-        depth: scaled(3.2, buttonDiameter),
+        width: scaled(2 * buttonReach, buttonDiameter),
+        depth: scaled(2 * buttonReach, buttonDiameter),
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

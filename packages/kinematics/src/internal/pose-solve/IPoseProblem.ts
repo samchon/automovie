@@ -2,6 +2,7 @@ import type { AutoMovieStagingUnit, IAutoMovieResolvedRig } from "@automovie/int
 
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
 import type { IComfortPart } from "../motion-measuring/IComfortPart";
+import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { IMeasuringGround } from "../statement-measuring/IMeasuringGround";
 import type { StatementAsk } from "../statement-measuring/StatementAsk";
 
@@ -39,6 +40,12 @@ export interface IPoseProblem {
 
   /** Speeds that the statements want. Only the rates of the answer serve them. */
   readonly speeds: readonly IPoseProblem.ISpeed[];
+
+  /**
+   * What was left out or assumed, whatever the pose is. The search adds what it could not
+   * finish.
+   */
+  readonly findings: StagedFinding[];
 }
 export namespace IPoseProblem {
   /** One unknown. */
@@ -165,6 +172,12 @@ export namespace IPoseProblem {
 
     /** Greatest error that counts as met. */
     readonly tolerance: number;
+
+    /**
+     * Whether it is a wish with an answer of its own. If not, it is how a direction goes on
+     * that begins to be kept here, whose six numbers count and not the speed of the frame.
+     */
+    readonly wished: boolean;
 
     /** Two frames whose relative speed counts, or a measure whose rate does. */
     readonly ask: Extract<StatementAsk, { readonly type: "hold" | "measure" }>;

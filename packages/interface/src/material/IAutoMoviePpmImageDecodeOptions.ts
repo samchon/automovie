@@ -3,11 +3,11 @@ import type { IAutoMovieRgb8Image } from "./IAutoMovieRgb8Image";
 /**
  * Explicit allocation limits and sample interpretation for one raw P6 decode.
  *
- * The ingest decoder requires every field; it has no default budgets or
- * transfer guess. Invalid limits, unsupported headers, incomplete rasters and
- * trailing bytes throw before a result is returned. Limits bound parsing and
- * the detached raster allocation, not the caller's already resident source
- * buffer.
+ * Every field is required; there are no default budgets and no guessed transfer.
+ * Decoding throws for a passed budget and for a header that cannot be read. Samples
+ * that the file lacks are read as 0, and bytes behind the first image are not read,
+ * both with a finding. The limits bound parsing and the new raster, not the
+ * caller's own buffer.
  */
 export interface IAutoMoviePpmImageDecodeOptions {
   /**

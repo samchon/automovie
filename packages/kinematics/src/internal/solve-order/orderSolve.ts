@@ -8,6 +8,7 @@ import { limitUnknowns } from "../staging-reading/limitUnknowns";
 import { listAtoms } from "../staging-reading/listAtoms";
 import { numberUnknowns } from "../staging-reading/numberUnknowns";
 import { readSources } from "../staging-reading/readSources";
+import type { ILeadPart } from "./ILeadPart";
 import type { IRelationLead } from "./IRelationLead";
 import type { IRelationShareRow } from "./IRelationShareRow";
 import type { IRigTie } from "./IRigTie";
@@ -32,7 +33,8 @@ export function orderSolve({ staging, reads, active, open: stated, rows }: AutoM
   const open: ReadonlySet<number> = stated === null ? movable() : new Set<number>(stated.flatMap((one) => unknownNumbers(roots, one)));
   const ways: ReadonlySet<number> = findRootWays(staging, statements);
   const leads: readonly IRelationLead[] = readLeads(staging, statements.filter(isRelation), ways);
-  const shares: readonly IRelationShareRow[] = settleLeaders(staging, leads, (): null => null);
+  const shares: readonly IRelationShareRow[] = settleLeaders(staging, leads, (groups) =>
+    groups.map((): ILeadPart => ({ part: 1 / groups.length, gains: null, yields: null })));
   const leaders: Int32Array = wholeLeaders(staging, shares);
   const based: ReadonlySet<number> = findRootWays(staging, statements.filter((one: number): boolean => staging.statements[one]!.statement.type === "base"));
   const { carried, holders } = findCarried(staging, roots, leaders, open, { rows, based });

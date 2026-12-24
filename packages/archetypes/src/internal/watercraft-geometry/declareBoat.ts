@@ -12,6 +12,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { BOAT_HULL_PAINT } from "./BOAT_HULL_PAINT";
 import { BOAT_HULL_WOOD } from "./BOAT_HULL_WOOD";
@@ -276,7 +277,7 @@ export function declareBoat({
     ],
     connections: [...boxes.connections, ...(oars.connections ?? [])],
     joints: oars.joints ?? [],
-    sites: [
+    sites: touching([
       {
         id: "floor",
         kind: "surface",
@@ -347,7 +348,7 @@ export function declareBoat({
         }),
       ),
       ...(oars.sites ?? []),
-    ],
+    ]),
     physics: {
       mass: { dimension: "mass" },
       material: "composite",
@@ -401,21 +402,19 @@ function seating(kind: AutoMovieArchetypeBoat.Kind, count: number): readonly ITh
       ];
     case "launch":
       // The thwarts stand whole rooms apart, as many ahead of the middle as astern.
-      return ([0, 1, 2, 3, 4, 5, 6, 7] as const)
-        .slice(0, count)
-        .map((bench): IThwart => {
-          const rooms: number = bench - (count - 1) / 2;
-          return {
-            id: `thwart${bench}`,
-            edge: difference(
-              scaled(rooms, own("thwartRoom")),
-              scaled(0.5, own("thwartDepth")),
-            ),
-            faces: "stern",
-            narrows: rooms < 0 ? "astern" : "ahead",
-            works: bench,
-          };
-        });
+      return Array.from({ length: count }, (_, bench): IThwart => {
+        const rooms: number = bench - (count - 1) / 2;
+        return {
+          id: `thwart${bench}`,
+          edge: difference(
+            scaled(rooms, own("thwartRoom")),
+            scaled(0.5, own("thwartDepth")),
+          ),
+          faces: "stern",
+          narrows: rooms < 0 ? "astern" : "ahead",
+          works: bench,
+        };
+      });
     case "rowboat":
       return [
         {

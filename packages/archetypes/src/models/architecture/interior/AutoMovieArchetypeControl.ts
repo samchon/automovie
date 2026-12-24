@@ -10,6 +10,7 @@ import { CONTROL_LEVERS } from "../../../internal/mounted-fixtures/CONTROL_LEVER
 import { CONTROL_SELECTOR } from "../../../internal/mounted-fixtures/CONTROL_SELECTOR";
 import { CONTROL_UNITS } from "../../../internal/mounted-fixtures/CONTROL_UNITS";
 import { createControlArchetype } from "../../../internal/mounted-fixtures/createControlArchetype";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /**
  * Creates a deterministic control fixture and exposes its construction
@@ -36,7 +37,7 @@ export namespace AutoMovieArchetypeControl {
    * @param params The kind, a lever's model and any dimension the author fixes.
    * @param seed The seed that draws a lever's model when it is not given and
    *   every dimension left free inside its band. Without a seed, a model or
-   *   dimension left free is refused.
+   *   dimension left free is reported.
    * @returns The admitted model or findings about the authored inputs.
    */
   export function create(
@@ -59,7 +60,7 @@ export namespace AutoMovieArchetypeControl {
   export type Kind = "lever" | "dial";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = ["lever", "dial"];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({ lever: true, dial: true });
 
   /** The DIN 6337 ball levers read, by their length l1 in millimetres. */
   export type Lever = "63" | "80" | "100" | "125" | "160";
@@ -181,7 +182,7 @@ export namespace AutoMovieArchetypeControl {
   /**
    * The parameters a lever and a dial share. A `height` left out is drawn from
    * the seed. A `specimen` states each of its kind's sizes, and a `published`
-   * control refuses other sizes than its maker's.
+   * control reports other sizes than its maker's.
    */
   interface ISharedParams
     extends Partial<Record<Exclude<Dimension, "radius">, number>> {

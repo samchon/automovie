@@ -38,13 +38,13 @@ const hardware = (
     build,
   });
 
-const refusal = (
+const fault = (
   kind: Kind,
   changes: Changes,
   reason: string | true,
 ): IArchetypeCase => ({
   create: () => hardware(kind, changes),
-  refused: reason,
+  faults: reason,
 });
 
 const KEY_FACE = accessKeypad.plateDepth + 0.2 * accessKeypad.keySize;
@@ -198,47 +198,47 @@ export const accessHardwareCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("buttonCap", "z", "max", BELL_FACE - doorbell.travel),
     ],
   },
-  "accessHardware-card-size-on-key": refusal(
+  "accessHardware-card-size-on-key": fault(
     "key",
     { cardWidth: 0.09 },
     OTHER_KIND_REASON,
   ),
-  "accessHardware-blade-wider-than-bow": refusal(
+  "accessHardware-blade-wider-than-bow": fault(
     "key",
     { bladeWidth: 0.02 },
     "The blade is narrower than the bow.",
   ),
-  "accessHardware-keys-touching": refusal(
+  "accessHardware-keys-touching": fault(
     "accessKeypad",
     { keyPitch: 0.019 },
     true,
   ),
-  "accessHardware-keys-off-the-side": refusal(
+  "accessHardware-keys-off-the-side": fault(
     "accessKeypad",
     { plateWidth: 0.06 },
     "Three columns of keys fit the plate.",
   ),
-  "accessHardware-reader-off-the-top": refusal(
+  "accessHardware-reader-off-the-top": fault(
     "accessKeypad",
     { plateHeight: 0.11 },
     "Four rows of keys and the card zone fit the plate.",
   ),
-  "accessHardware-key-sunk": refusal(
+  "accessHardware-key-sunk": fault(
     "accessKeypad",
     { travel: 0.005 },
     "A pressed key stays proud of the plate.",
   ),
-  "accessHardware-bell-too-wide": refusal(
+  "accessHardware-bell-too-wide": fault(
     "doorbell",
     { plateWidth: 0.025 },
     true,
   ),
-  "accessHardware-bell-too-tall": refusal(
+  "accessHardware-bell-too-tall": fault(
     "doorbell",
     { plateHeight: 0.025 },
     true,
   ),
-  "accessHardware-bell-sunk": refusal(
+  "accessHardware-bell-sunk": fault(
     "doorbell",
     { travel: 0.008 },
     "The pressed button stays proud of the plate.",

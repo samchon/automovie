@@ -1,4 +1,4 @@
-import { AutoMovieGeometryNaturalSpline as Spline } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryNaturalSpline as Spline } from "@automovie/geometry";
 import type { IAutoMovieNaturalCubicSpline } from "@automovie/interface";
 
 import type { IHumanLimbForm } from "./IHumanLimbForm";
@@ -54,7 +54,7 @@ export function shapeHumanLimb(
 /** Share of its radius that a limb keeps towards a free end. */
 function closeHumanLimb({ from, to, power }: IHumanLimbForm.IRound, place: number): number {
   const way: number = Math.min(1, Math.max(0, (place - from) / (to - from)));
-  return (1 - way ** power) ** (1 / power);
+  return AutoMovieGeometryMath.pow(1 - AutoMovieGeometryMath.pow(way, power), 1 / power);
 }
 
 /** Shortest turn from one direction to another, in degrees. */

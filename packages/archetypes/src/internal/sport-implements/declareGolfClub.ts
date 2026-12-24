@@ -9,6 +9,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 
 type Dimension = AutoMovieArchetypeGolfClub.Dimension;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
@@ -34,6 +35,7 @@ export function declareGolfClub(
   const gripDiameter = quantity<Dimension>("gripDiameter");
   const gripLength = quantity<Dimension>("gripLength");
   const neck = sum(height, quantity<Dimension>("hoselLength"));
+  const held = difference(length, gripLength);
   // A right-handed player's toe points to -X when the face looks along +Z.
   const right = params.hand !== "left";
   // A driver's back stands upright, and a blade's lies along its face.
@@ -42,7 +44,7 @@ export function declareGolfClub(
     { name: "primaryGrip", share: 1 / 4 },
     { name: "supportGrip", share: 3 / 4 },
   ] as const;
-  const held = {
+  const facing = {
     out: { x: 0, y: 0, z: -1 },
     along: { x: 0, y: 1, z: 0 },
   };
@@ -90,7 +92,7 @@ export function declareGolfClub(
           type: "strut",
           radius: scaled(0.5, quantity<Dimension>("shaftDiameter")),
           from: { part: null, offset: { y: neck } },
-          to: { part: null, offset: { y: difference(length, gripLength) } },
+          to: { part: null, offset: { y: held } },
         },
       },
       {
@@ -99,7 +101,7 @@ export function declareGolfClub(
         shape: {
           type: "strut",
           radius: scaled(0.5, gripDiameter),
-          from: { part: "shaft", align: { y: "max" } },
+          from: { part: null, offset: { y: held } },
           to: { part: null, offset: { y: length } },
         },
       },
@@ -118,12 +120,16 @@ export function declareGolfClub(
         },
       },
     ],
-    sites: [
+    relations: [
+      { type: "apart", things: ["grip"], from: ["hosel", "head"] },
+      { type: "on", things: ["shaft"], of: "hosel" },
+    ],
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
         symmetry: "round",
-        at: { part: "grip", axes: "model", facing: held },
+        at: { part: "grip", axes: "model", facing },
         grip: "two-hand",
         aperture: gripDiameter,
         length: gripLength,
@@ -140,7 +146,7 @@ export function declareGolfClub(
             part: "grip",
             axes: "model",
             align: { y: { share } },
-            facing: held,
+            facing,
           },
           grip: "power",
           aperture: gripDiameter,
@@ -170,7 +176,7 @@ export function declareGolfClub(
           facing: { out: { x: 0, y: -1, z: 0 } },
         },
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

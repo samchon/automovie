@@ -12,8 +12,8 @@ export interface IAutoMovieRigSolidGround {
   readonly material: string;
 
   /**
-   * The ground, stated in world metres. The link that owns it never moves, and
-   * a rig that joins it to a moving link is refused.
+   * The ground, stated in world metres. The link that owns it never moves. A ground
+   * on a link that a joint can move is left out, with a finding.
    */
   readonly ground: IAutoMovieEnvironmentGroundGeometry;
 }

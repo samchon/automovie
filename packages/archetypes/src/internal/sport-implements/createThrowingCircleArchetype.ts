@@ -9,6 +9,7 @@ import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
 import { THROWING_CIRCLE_BANDS } from "./THROWING_CIRCLE_BANDS";
 import { THROWING_CIRCLE_REFERENCE } from "./THROWING_CIRCLE_REFERENCE";
 import { THROWING_CIRCLE_UNITS } from "./THROWING_CIRCLE_UNITS";
@@ -23,22 +24,17 @@ const SECTOR: Laws = {
   halfSector: scaled(0.5, quantity<Dimension>("sector")),
 };
 
-/** How far along the throw a circle's sector lines begin. */
-const CIRCLE: Laws = {
-  ...SECTOR,
-  sectorStart: { type: "projection", length: "sectorNear", angle: "halfSector" },
-};
 
 /** What follows from the figures of each event. */
 const LAWS: Readonly<Record<Event, Laws>> = {
   shot: {
-    ...CIRCLE,
+    ...SECTOR,
     // The board's arc ends this far round from the circle's left and right.
     stopEnd: difference(90, scaled(0.5, quantity<Dimension>("stopSpan"))),
     stopChord: { type: "projection", length: "diameter", angle: "stopEnd" },
   },
-  hammer: CIRCLE,
-  discus: CIRCLE,
+  hammer: SECTOR,
+  discus: SECTOR,
   javelin: {
     ...SECTOR,
     arcDiameter: scaled(2, quantity<Dimension>("radius")),
@@ -71,7 +67,7 @@ export function createThrowingCircleArchetype(
     laws: LAWS[name],
   });
   return declareThrowingCircle(
-    {
+    takeStatedSizes<Dimension>({
       family: "throwingCircle",
       units: THROWING_CIRCLE_UNITS,
       seed,
@@ -92,7 +88,7 @@ export function createThrowingCircleArchetype(
           },
         },
       },
-    },
+    }),
     { event, id, location },
   );
 }
@@ -122,17 +118,6 @@ function constraintsOf(
         minimum: 0,
         reason: "The stop board reaches the ground outside the rim.",
       },
-      {
-        terms: { sectorStart: 1, diameter: -0.5, stopWidth: -1, line: -1 },
-        minimum: 0,
-        reason: "The sector's lines begin beyond the stop board.",
-      },
     ];
-  return [
-    {
-      terms: { sectorStart: 1, diameter: -0.5, rim: -1, line: -1 },
-      minimum: 0,
-      reason: "The sector's lines begin outside the rim.",
-    },
-  ];
+  return [];
 }

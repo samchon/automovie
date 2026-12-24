@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
+import type { IGodotScene } from "./IGodotScene";
 import { observeReader } from "./observeReader";
 import { readGltfJson } from "./readGltfJson";
 
@@ -35,17 +36,6 @@ export async function openInGodot<T, O = never>(
   assert.equal(scene.meshes.length, nodes.filter(({ mesh }): boolean => mesh !== undefined).length, details);
   assert.deepEqual(scene.animations, animations.map(({ name }): string | undefined => name), details);
   return scene;
-}
-
-/** What the engine made of one file. */
-export interface IGodotScene<T, O> {
-  readonly editor: boolean;
-  readonly parsedMeshes: number;
-  readonly classes: readonly string[];
-  readonly animations: readonly string[];
-  readonly images: number;
-  readonly meshes: readonly T[];
-  readonly optics: readonly O[];
 }
 
 interface IDocument {

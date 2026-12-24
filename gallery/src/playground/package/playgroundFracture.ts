@@ -9,15 +9,13 @@ import { AutoMovieMotionProp } from "@automovie/motions";
 import type { SceneArchetype } from "../../scenes/package/SceneArchetype";
 import type { ITake } from "../../takes/structures/ITake";
 import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
-import type { IPlaygroundEntityLaw } from "../structures/IPlaygroundEntityLaw";
+import type { IPlaygroundFracture } from "../structures/IPlaygroundFracture";
 import { playMovement } from "./playMovement";
-import { playgroundEntityLaw } from "./playgroundEntityLaw";
-
-type Law = Extract<IPlaygroundEntityLaw, IFractureName>;
+import { playgroundEntityPlan } from "./playgroundEntityPlan";
 
 /** Declare a scenic drop that breaks where it lands, and draw its pieces. */
 export function playgroundFracture(
-  law: Law,
+  law: IPlaygroundFracture,
   object: IPlaygroundComposition.IObject,
   model: SceneArchetype.Model,
   end: number,
@@ -25,7 +23,7 @@ export function playgroundFracture(
   compiler?: AutoMovieCompiler,
 ): IPreparedFracture {
   const { geometry, release, floor, friction, velocities, variation } = law.params;
-  const initial = playgroundEntityLaw.placement(object);
+  const initial = playgroundEntityPlan.placement(object);
   const random = AutoMovieGeometryRandom.createRandom(
     AutoMovieGeometryRandom.deriveSeed(seed, object.subject, law.name),
   );
@@ -96,11 +94,7 @@ export function playgroundFracture(
   };
 }
 
-interface IFractureName {
-  name: "AutoMovieMotionProp.fracture";
-}
-
 interface IPreparedFracture {
-  plan: playgroundEntityLaw.IPlan;
+  plan: playgroundEntityPlan.IPlan;
   fracture?: ITake.IFracture;
 }

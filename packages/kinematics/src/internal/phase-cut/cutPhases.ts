@@ -14,24 +14,26 @@ import { nearestCut } from "./nearestCut";
 /**
  * Join near moments, check what only times can show and divide the time into phases.
  *
- * Bodies, loads and holders are read only when every interval has a length, because
- * their findings would repeat the same mistake.
+ * The phases stand beside all that is told. What has no length is in none of them, and
+ * bodies, loads and holders are read without it, so no finding repeats another.
  */
 export function cutPhases({
   staging,
   seconds,
   missed,
-}: AutoMovieKinematicsPhaseCut.IProps): IAutoMovieStagingResult<IAutoMovieResolvedSchedule> {
+}: AutoMovieKinematicsPhaseCut.IProps): IAutoMovieStagingResult<IAutoMovieResolvedSchedule, IAutoMovieResolvedSchedule> {
   const nearest: number = nearestCut(staging.staging.tolerance.time);
-  const outside = checkSeconds(staging.moments, seconds, nearest);
-  if (outside.length > 0) return { success: false, value: null, errors: outside };
   const groups: IMomentGroups = groupMoments(seconds, nearest);
-  const disordered = checkIntervals(staging, groups, seconds);
-  if (disordered.length > 0) return { success: false, value: null, errors: disordered };
-  const joined: Float64Array = seconds.map((_, moment: number): number =>
-    groups.of[moment] < 0 ? Number.NaN : groups.seconds[groups.of[moment]]);
+  const joined: Float64Array = seconds.map((second: number, moment: number): number =>
+    groups.of[moment] < 0 ? second : groups.seconds[groups.of[moment]]);
   const phases: readonly IAutoMovieResolvedPhase[] = dividePhases(staging, groups);
-  const errors = [...checkLifetimes(staging, groups), ...checkLoads(staging, phases, joined), ...checkHolders(staging, groups)];
-  if (errors.length > 0) return { success: false, value: null, errors };
-  return { success: true, value: { seconds: joined, phases, missed } };
+  const value: IAutoMovieResolvedSchedule = { seconds: joined, phases, missed };
+  const errors = [
+    ...checkSeconds(staging, seconds, nearest),
+    ...checkIntervals(staging, groups, seconds),
+    ...checkLifetimes(staging, groups),
+    ...checkLoads(staging, phases, joined),
+    ...checkHolders(staging, groups),
+  ];
+  return errors.length === 0 ? { success: true, value } : { success: false, value, errors };
 }

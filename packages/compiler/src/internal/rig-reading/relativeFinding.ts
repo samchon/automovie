@@ -5,7 +5,7 @@ import type { IRigFinding } from "./IRigFinding";
 /** The kinds that a finding of the staging has as well. */
 const SHARED: ReadonlySet<string> = new Set<IRigFinding["kind"]>([
   "duplicate", "reference", "function", "unsupported", "cycle", "range",
-  "missing", "conflict", "missed", "ambiguous", "budget", "damaged", "undecided",
+  "missing", "conflict", "missed", "ambiguous", "budget", "damaged", "undecided", "uncalculated",
 ]);
 
 /**

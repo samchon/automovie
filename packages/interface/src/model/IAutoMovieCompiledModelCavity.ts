@@ -39,7 +39,7 @@ export interface IAutoMovieCompiledModelCavity {
 export namespace IAutoMovieCompiledModelCavity {
   /** A thing in a cavity. */
   export interface ILoad {
-    /** Names it in a refusal. */
+    /** Names it in a finding. */
     id: string;
 
     /** Its frame in the cavity's. */

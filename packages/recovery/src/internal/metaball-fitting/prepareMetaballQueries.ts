@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMeshQueryHierarchyOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMeshQueryHierarchyOperations,
+  AutoMovieGeometryTriangleGeometryOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieMeshQueryHierarchy,
   AutoMovieVector3Tuple as Point,
@@ -16,7 +19,7 @@ import type { IMetaballSurface } from "./IMetaballSurface";
  */
 export function prepareMetaballQueries(
   faces: IMetaballFace[],
-): Pick<IMetaballSurface, "distance" | "ray" | "inside" | "diameter" | "low" | "high"> {
+): Pick<IMetaballSurface, "distance" | "nearest" | "ray" | "inside" | "diameter" | "low" | "high"> {
   interface IEntry extends IAutoMovieMeshQueryHierarchy.IEntry {
     face: IMetaballFace;
     ax: number;
@@ -231,6 +234,8 @@ export function prepareMetaballQueries(
     const rz: number = apz - abz * t;
     return rx * rx + ry * ry + rz * rz;
   }
+  // The triangle that the last distance was measured to.
+  let winner: IEntry = leafEntries[0]!;
   function distance(p: Point): number {
     const px: number = p[0];
     const py: number = p[1];
@@ -291,6 +296,7 @@ export function prepareMetaballQueries(
           f.nx * (px - f.ax) + f.ny * (py - f.ay) + f.nz * (pz - f.az);
         const plane2: number = plane * plane;
         if (plane2 >= best) continue;
+        const former: number = best;
         if (projects(f, px, py, pz, 0)) {
           best = plane2;
         } else {
@@ -301,9 +307,24 @@ export function prepareMetaballQueries(
           const e2: number = edge(px, py, pz, f.cx, f.cy, f.cz, f.cax, f.cay, f.caz, f.ca2);
           if (e2 < best) best = e2;
         }
+        if (best < former) winner = f;
       }
     }
     return Math.sqrt(best);
+  }
+  const weights: Float64Array = new Float64Array(3);
+  function nearest(p: Point): Point {
+    distance(p);
+    const { ax, ay, az, bx, by, bz, cx, cy, cz }: IEntry = winner;
+    AutoMovieGeometryTriangleGeometryOperations.closestPointOnTriangle(
+      p[0], p[1], p[2], ax, ay, az, bx, by, bz, cx, cy, cz, weights,
+    );
+    const [u, v, w] = weights;
+    return [
+      ax * u! + bx * v! + cx * w!,
+      ay * u! + by * v! + cy * w!,
+      az * u! + bz * v! + cz * w!,
+    ];
   }
   function ray(face: IMetaballFace, direction: Point): number {
     const origin: Point = face.centroid;
@@ -421,5 +442,5 @@ export function prepareMetaballQueries(
     }
     return angle > 2 * Math.PI;
   }
-  return { distance, ray, inside, diameter, low: root.low, high: root.high };
+  return { distance, nearest, ray, inside, diameter, low: root.low, high: root.high };
 }

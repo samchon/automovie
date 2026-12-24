@@ -20,6 +20,7 @@ import { createBoatArchetype } from "../../../internal/watercraft-geometry/creat
 import { AutoMovieArchetypeCanoe } from "./AutoMovieArchetypeCanoe";
 import { AutoMovieArchetypePullingBoat } from "./AutoMovieArchetypePullingBoat";
 import { AutoMovieArchetypeRowboat } from "./AutoMovieArchetypeRowboat";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** The canonical producer and authoring contract for boats. */
 export namespace AutoMovieArchetypeBoat {
@@ -40,7 +41,7 @@ export namespace AutoMovieArchetypeBoat {
    * @param params Source location, saved boat kind, scene ID, and the
    *   applicable catalogue choices and fixed dimensions.
    * @param seed Chooses omitted catalogue values and draws dimensions.
-   *   Without a seed, a value left free is refused.
+   *   Without a seed, a value left free is reported.
    * @returns The boat model declaration including its running gear.
    */
   export function create(
@@ -95,7 +96,7 @@ export namespace AutoMovieArchetypeBoat {
   export type Kind = "rowboat" | "canoe" | "launch";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = ["rowboat", "canoe", "launch"];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({ rowboat: true, canoe: true, launch: true });
 
   /** Authored width of the gunwale's rail where a boarding hand takes it, metres. */
   export const RAIL: number = BOAT_RECIPE_RAIL;
@@ -124,7 +125,7 @@ export namespace AutoMovieArchetypeBoat {
   /**
    * The affordance ids; a kind lacks the ids of the parts it does not have:
    *
-   * - `thwart0` to `thwart7`: the seats across the boat, a rowboat's rowing
+   * - `thwart0` onward: the seats across the boat, a rowboat's rowing
    *   thwart first and a launch's from its stern to its bow.
    * - `sternSeat`: a rowboat's seat at its stern, facing forward.
    * - `floor`: the floorboards, where people stand.
@@ -147,21 +148,14 @@ export namespace AutoMovieArchetypeBoat {
    * them: `leftHandle2` is the handle of the left oar pulled from `thwart2`.
    */
   export type Affordance =
-    | "thwart0"
-    | "thwart1"
-    | "thwart2"
-    | "thwart3"
-    | "thwart4"
+    | `thwart${number}`
     | "sternSeat"
     | "floor"
     | "gunwale"
     | "bow"
     | "stern"
-    | "thwart5"
-    | "thwart6"
-    | "thwart7"
     | `${"left" | "right"}${OarPart}`
-    | `${"left" | "right"}${OarPart}${0 | 1 | 2 | 3 | 4 | 5 | 6 | 7}`;
+    | `${"left" | "right"}${OarPart}${number}`;
 
   /** What an oar's affordance ids end with, after its side of the boat. */
   export type OarPart =
@@ -171,7 +165,10 @@ export namespace AutoMovieArchetypeBoat {
     | "Handle"
     | "BladeTip";
 
-  /** Every affordance id, for a caller that reads an id at run time. */
+  /**
+   * The affordance ids of every boat of up to eight thwarts, for a caller that
+   * reads an id at run time. A longer launch counts on in the same way.
+   */
   export const AFFORDANCES: readonly Affordance[] = [
     "thwart0",
     "thwart1",
@@ -236,8 +233,8 @@ export namespace AutoMovieArchetypeBoat {
    * `forwardThwart`, its second thwart ahead of the first, and `sternThwart`, the
    * stern seat's front edge ahead of the transom. A canoe has `bowSeatAhead` and
    * `sternSeatAstern`, its seats' front edges from the middle. A launch has
-   * `thwartRoom`, from one thwart to the next, and `thwartBelow`, the thwarts
-   * below the gunwale.
+   * `thwartRoom`, from one thwart to the next, `thwartBelow`, the thwarts below
+   * the gunwale, and `thwarts`, their count.
    */
   export type Dimension =
     | "length"
@@ -279,7 +276,8 @@ export namespace AutoMovieArchetypeBoat {
     | "bowSeatAhead"
     | "sternSeatAstern"
     | "thwartRoom"
-    | "thwartBelow";
+    | "thwartBelow"
+    | "thwarts";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
@@ -320,7 +318,7 @@ export namespace AutoMovieArchetypeBoat {
   /**
    * The parameters: source location, the kind, its read hull and a canoe's
    * layup, and any free dimension the kind has. A size its catalogue hull
-   * publishes is that hull's and refuses another.
+   * publishes is that hull's and reports another.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** Where the production declares this model. */
@@ -337,7 +335,7 @@ export namespace AutoMovieArchetypeBoat {
     /**
      * Catalogue hull of a `rowboat` or a `canoe`, or `specimen` for a hull that
      * the author measures: its length, beam, depth, draft and mass, and a canoe's
-     * `endHeight`. A launch is stated by its dimensions and refuses a model.
+     * `endHeight`. A launch is stated by its dimensions and reports a model.
      */
     model?: Model | "specimen";
 
@@ -345,15 +343,18 @@ export namespace AutoMovieArchetypeBoat {
     layup?: Layup;
 
     /**
-     * How many thwarts a launch has, up to eight; `LAUNCH.thwarts` when absent.
-     * Another kind refuses one.
+     * How many thwarts a launch has; `LAUNCH.thwarts` when absent. Another kind
+     * reports one.
+     *
+     * @type uint32
+     * @minimum 1
      */
-    thwarts?: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+    thwarts?: number;
 
     /**
      * Whether a rowboat or a launch has its oars and locks; `fitted` when absent. A
      * rowboat has one pair, a launch one oar a side at every thwart. A canoe has
-     * neither and refuses a choice.
+     * neither and reports a choice.
      */
     oars?: "fitted" | "none";
 
@@ -371,7 +372,8 @@ export namespace AutoMovieArchetypeBoat {
 
   /**
    * The authored size of each part whose maker publishes none, by kind. Any
-   * positive value may be stated in its place, and `lockStep` may be zero.
+   * positive value may be stated in its place, `lockStep` may be zero, and
+   * `thwarts` is a whole number.
    */
   export const REFERENCE: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, number>>>>

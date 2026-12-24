@@ -6,12 +6,12 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { DESK_TOOLS_UNITS } from "./DESK_TOOLS_UNITS";
+import { FOLDER_COLOR } from "./FOLDER_COLOR";
 
 type Dimension = AutoMovieArchetypeDeskTools.Dimension;
 type Affordance = AutoMovieArchetypeDeskTools.Affordance;
-
-const CARD: string = "#d9b26f";
 
 /**
  * A file folder lying flat, its spine at `-X`, its front cover opening from the
@@ -22,7 +22,13 @@ export function createFileFolder(
   params: AutoMovieArchetypeDeskTools.IFolderParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, ...fixed } = params;
+  const {
+    kind: _kind,
+    location,
+    id,
+    color = FOLDER_COLOR,
+    ...fixed
+  } = params;
   const width = quantity<Dimension>("width");
   const depth = quantity<Dimension>("depth");
   const cover = quantity<Dimension>("coverThickness");
@@ -85,7 +91,7 @@ export function createFileFolder(
       {
         id: "backCover",
         shape: { type: "box", width, height: cover, depth },
-        color: CARD,
+        color,
         surface: "paper",
       },
       {
@@ -96,13 +102,13 @@ export function createFileFolder(
           height: difference(spine, scaled(2, cover)),
           depth,
         },
-        color: CARD,
+        color,
         surface: "paper",
       },
       {
         id: "frontCover",
         shape: { type: "box", width, height: cover, depth },
-        color: CARD,
+        color,
         surface: "paper",
       },
       {
@@ -113,7 +119,7 @@ export function createFileFolder(
           height: cover,
           depth: tabLength,
         },
-        color: CARD,
+        color,
         surface: "paper",
       },
     ],
@@ -152,7 +158,7 @@ export function createFileFolder(
         rides: null,
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "spine",
         kind: "bar",
@@ -197,7 +203,7 @@ export function createFileFolder(
         length: tabLength,
         rides: null,
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "paper",

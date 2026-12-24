@@ -8,6 +8,7 @@ import type { AutoMovieArchetypeTransitionRack } from "../../models/sport/equipm
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { TRANSITION_RACK_STEEL } from "./TRANSITION_RACK_STEEL";
 
 type Dimension = AutoMovieArchetypeTransitionRack.Dimension;
@@ -80,7 +81,7 @@ export function declareTransitionRack(
         ),
       ),
     ],
-    sites: [
+    sites: touching([
       {
         id: "bar",
         kind: "surface",
@@ -93,7 +94,7 @@ export function declareTransitionRack(
         width: length,
         depth: bar,
       },
-    ],
+    ]),
     physics: { mass: quantity<Dimension>("mass"), material: "steel" },
   };
 }

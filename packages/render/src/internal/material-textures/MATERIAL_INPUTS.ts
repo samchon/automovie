@@ -8,9 +8,9 @@ import type { IAutoMovieRenderMaterialOverlayShading } from "../../scene/inspect
 import { applySubsurfaceShading } from "../subsurface-scattering/applySubsurfaceShading";
 import { applyDetailNormalShading } from "../surface-shaders/applyDetailNormalShading";
 import { applyAnisotropyFrameShading } from "../surface-shaders/applyAnisotropyFrameShading";
+import { applyFibreShading } from "../surface-shaders/applyFibreShading";
 import { applyMaterialOverlayShading } from "../surface-shaders/applyMaterialOverlayShading";
 import { applyProceduralSurfaceShading } from "../surface-shaders/applyProceduralSurfaceShading";
-import { AUTHORED_BLEND } from "./AUTHORED_BLEND";
 import type { IMaterialInput } from "./IMaterialInput";
 import { applyCoverageMipmaps } from "./applyCoverageMipmaps";
 import { applyVolumeAttenuation } from "./applyVolumeAttenuation";
@@ -68,7 +68,6 @@ export const MATERIAL_INPUTS: {
         opacity === 0 &&
         (material.transmission ?? 0) === 0
       );
-      if (blend) target.userData[AUTHORED_BLEND] = true;
       if (alphaMode === "mask")
         // The default cutoff of glTF 2.0, `material.alphaCutoff`.
         target.alphaTest = material.alphaCutoff ?? 0.5;
@@ -106,6 +105,11 @@ export const MATERIAL_INPUTS: {
   clearcoat: {
     write: (target, clearcoat) => {
       target.clearcoat = clearcoat;
+    },
+  },
+  clearcoatRoughness: {
+    write: (target, roughness) => {
+      target.clearcoatRoughness = roughness;
     },
   },
   specularIntensity: {
@@ -216,6 +220,9 @@ export const MATERIAL_INPUTS: {
       target.anisotropyMap = texture(anisotropy.texture, "linear");
       applyAnisotropyFrameShading(target);
     },
+  },
+  fibre: {
+    write: (target, fibre) => applyFibreShading(target, fibre),
   },
   overlays: {
     textures: (overlays) =>

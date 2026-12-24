@@ -10,16 +10,16 @@ type Coordinate = IAutoMovieGarmentDeclaration.Coordinate;
  * underarm at `Y = 0` up to the `crown` on that line. The half's own side lies
  * at positive `X`.
  *
- * The steps follow `designs/brian/src/sleevecap.mjs` of freesewing/freesewing
- * `8a8de5a271` (MIT, Joost De Cock), which draws both halves as one piece. Its
- * `sleeveFactor` scales the cap's height until it fits the armhole. Here the
- * fitted unknown is that height itself, in metres, the factor times the block's
- * share of the girth, so that every point takes constant shares of the girth
- * and the height.
+ * The fitted unknown is the cap's height itself, in metres, so that every point
+ * takes constant shares of the girth and the height.
  *
  * @param girth The figure of the sleeve's finished girth at the upper arm
  *   before the cap is fitted.
  * @param tall The unknown height of the cap.
+ * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/brian/src/sleevecap.mjs`:
+ *   the steps. It draws both halves as one piece and scales the cap's height by a
+ *   `sleeveFactor` until it fits the armhole; the height here is that factor times
+ *   the block's share of the girth.
  */
 export function shirtCap(
   girth: string,

@@ -5,6 +5,7 @@ import { difference } from "../authored-measures/difference";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { declareGroundTool } from "./declareGroundTool";
 import { drawLongImplement } from "./drawLongImplement";
 import { sweptGrips } from "./sweptGrips";
@@ -115,7 +116,7 @@ export function createBroomArchetype(
         child: { part: id, align: { y: "min" as const } },
       })),
     ],
-    sites: [...tool.sites, ...sweptGrips()],
+    sites: touching([...tool.sites, ...sweptGrips()]),
     physics: { mass: quantity("mass"), material: "composite", acoustic: "wood" },
   };
 }

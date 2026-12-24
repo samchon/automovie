@@ -59,7 +59,16 @@ export function resolveMeasures(resolved: IAutoMovieResolvedStatement, seconds: 
       });
       return { readers, predicate: walkPredicate(walk, seconds, statement.while, readers), aim: null };
     }
-    default:
+    case "base":
+    case "cut":
+    case "influence":
+    case "keys":
+    case "manner":
+    case "meeting":
+    case "path":
+    case "relation":
+    case "replace":
+    case "shape":
       return { readers, ...none };
   }
 }

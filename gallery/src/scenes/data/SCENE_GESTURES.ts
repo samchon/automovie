@@ -130,7 +130,7 @@ export const SCENE_GESTURES = {
     of: { type: "link", link: "chest" },
     axes: "heading",
     x: { shares: { shoulderHalfWidth: -0.5 } },
-    y: { metres: -0.05 },
+    y: { shares: { upperArm: -0.15 } },
     z: { shares: { forearm: 0.9 } },
     facing: { y: { x: 0, y: 0, z: -1 }, z: { x: 0, y: 1, z: 0 } },
   },

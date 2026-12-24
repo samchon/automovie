@@ -6,6 +6,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { GROOMING_PROP_DRAW_NAMES } from "./GROOMING_PROP_DRAW_NAMES";
 import { drawCareItem } from "./drawCareItem";
 
@@ -107,7 +108,7 @@ export function createToothbrushArchetype(
         child: { part: id, align: { y: "min" as const } },
       })),
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -133,7 +134,7 @@ export function createToothbrushArchetype(
         width,
         depth: headLength,
       },
-    ],
+    ]),
     physics: {
       mass: quantity("mass"),
       material: "composite",

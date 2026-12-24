@@ -13,7 +13,9 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { DRESS_GLOVE_BUILD } from "./DRESS_GLOVE_BUILD";
+import { DRESS_GLOVE_COLORS } from "./DRESS_GLOVE_COLORS";
 import { DRESS_GLOVE_UNITS } from "./DRESS_GLOVE_UNITS";
 
 type Dimension = AutoMovieArchetypeDressGlove.Dimension;
@@ -21,19 +23,13 @@ type Affordance = AutoMovieArchetypeDressGlove.Affordance;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 type Amount = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
-const MATERIALS = {
-  leather: { color: "#4a3426", surface: "leather" },
-  knit: { color: "#5b6b7a", surface: "fabric" },
-  medical: { color: "#8fb8e0", surface: "rubber" },
+const SURFACES = {
+  leather: "leather",
+  knit: "fabric",
+  medical: "rubber",
 } as const satisfies Readonly<
-  Record<
-    AutoMovieArchetypeDressGlove.Kind,
-    { color: string; surface: AutoMovieModelMaterial }
-  >
+  Record<AutoMovieArchetypeDressGlove.Kind, AutoMovieModelMaterial>
 >;
-
-/** Flat sides round each stall. */
-const SIDES: number = 12;
 
 /** A finger bends toward the palm, about its own `X`. */
 const CURL = {
@@ -49,13 +45,21 @@ export function createDressGloveArchetype(
   params: AutoMovieArchetypeDressGlove.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind, location, id, side, build: made, ...fixed } = params;
+  const {
+    kind,
+    location,
+    id,
+    side,
+    color = DRESS_GLOVE_COLORS[kind],
+    build: made,
+    ...fixed
+  } = params;
   const { short, phalanges, curl, thumb } = { ...DRESS_GLOVE_BUILD, ...made };
   const handLength = quantity("handLength");
   const palmWidth = quantity("palmWidth");
   const cuffLength = quantity("cuffLength");
   const thickness = quantity("thickness");
-  const { color, surface } = MATERIALS[kind];
+  const surface = SURFACES[kind];
   const lateral: 1 | -1 = side === "left" ? 1 : -1;
   // Four fingers side by side fill the palm's width.
   const finger = scaled(0.125, palmWidth);
@@ -153,7 +157,6 @@ export function createDressGloveArchetype(
           id,
           shape: {
             type: "tube",
-            segments: SIDES,
             stations: [
               { y: 0, outer: stall, inner: bore },
               { y: end, outer: stall, inner: bore },
@@ -170,8 +173,6 @@ export function createDressGloveArchetype(
           radii: { x: stall, y: stall, z: stall },
           wall: thickness,
           latitude: { from: 0, to: 90 },
-          latitudes: 3,
-          longitudes: SIDES,
         },
         color,
         surface,
@@ -193,7 +194,6 @@ export function createDressGloveArchetype(
             radii: { x: bore, y: bore },
             from: 0,
             to: 360,
-            segments: SIDES,
           },
         ]),
         depth: thickness,
@@ -353,7 +353,7 @@ export function createDressGloveArchetype(
       })),
     ),
     stands: true,
-    sites,
+    sites: touching(sites),
     physics: { mass: quantity("mass"), material: surface, acoustic: "soft" },
   };
 }

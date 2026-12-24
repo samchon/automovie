@@ -8,9 +8,9 @@ import type { IAutoMovieModelRelationOn } from "./IAutoMovieModelRelationOn";
  *
  * It reads the built parts, so it needs no sum of their sizes. The compiler
  * reads it at rest and with each joint that moves the two against one another
- * at rest or at either end of its travel, in every combination. It refuses the
- * model where the relation fails, with both names, the joints' coordinates and
- * the missing distance. It proves nothing about the places between those ends.
+ * at rest or at either end of its travel, in every combination. Where the
+ * relation fails, a finding gives both names, the joints' coordinates and the
+ * missing distance. It proves nothing about the places between those ends.
  *
  * @template Id The model's joint and site ids.
  */

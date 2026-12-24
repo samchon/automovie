@@ -75,12 +75,14 @@ function request(evaluation: IAutoMovieExportModel["evaluation"]): IAutoMovieExp
 async function deliver(
   input: IAutoMovieExportModel,
   entry: AutoMovieExport.ISurface,
-): Promise<{ document: Document; features: string[] }> {
+  ...others: AutoMovieExport.ISurface[]
+): Promise<{ document: Document; features: string[]; told: [string, unknown][] }> {
   const source = AutoMovieExport.surfaces({
-    model: "mast", revision: "1", surfaces: [entry], second: 1, clip: "wave",
+    model: "mast", revision: "1", surfaces: [entry, ...others], second: 1, clip: "wave",
   });
   const admitted = AutoMovieExport.admit({ request: input, source });
   if (!admitted.success) assert.fail(JSON.stringify(admitted.errors));
+  const told: [string, unknown][] = (admitted.warnings ?? []).map(({ kind, value }): [string, unknown] => [kind, value]);
   const prepared = await admitted.value.prepare();
   if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
   const delivery = prepared.value.write();
@@ -90,6 +92,7 @@ async function deliver(
     document: await new WebIO().readBinary(delivery.value.files[0]!.bytes),
     features: delivery.value.report.outcomes
       .filter(({ status }) => status === "unsupported").map(({ feature }) => feature),
+    told,
   };
 }
 
@@ -167,26 +170,85 @@ test("switches between two meshes where a flag tears, and hides the second at re
   assert.deepEqual(scales.map((channel): number => channel.getTargetNode()!.getScale()[0]), [1, 0]);
 });
 
-test("refuses a second outside the record and two materials of one name", (): void => {
-  const waving: AutoMovieExport.ISurface = surface(depth);
+/** Seconds of the keys that move the mesh of a delivery. */
+function keys(document: Document): number[] {
+  return Array.from(document.getRoot().listAnimations()[0]!.listSamplers()[0]!.getInput()!.getArray()!);
+}
+
+test("ends a clip at the record and tells the second that lies past it", async (): Promise<void> => {
   const late: IAutoMovieExportModel["evaluation"] = { type: "clips", clips: [{ id: "wave", start: 0, end: 2.5 }] };
-  assert.deepEqual(refusals(request(late), [waving]), [["interval", "flag"]]);
-  const other: IAutoMovieExportModel["evaluation"] = { type: "clips", clips: [{ id: "fall", start: 0, end: 1 }] };
-  assert.deepEqual(refusals(request(other), [waving]), [["interval", "fall"]]);
-  assert.deepEqual(
-    refusals(request({ type: "rest" }), [waving, { ...waving, id: "pennant", material: material(0.5) }]),
-    [["identity", "cloth"]],
-  );
+  const { document, told } = await deliver(request(late), surface(depth));
+  assert.deepEqual(told, [["interval", "wave"]]);
+  assert.equal(Math.max(...keys(document)), 2);
 });
 
-function refusals(
-  input: IAutoMovieExportModel,
-  surfaces: AutoMovieExport.ISurface[],
-): [string, unknown][] {
-  const result = AutoMovieExport.admit({
-    request: input,
-    source: AutoMovieExport.surfaces({ model: "mast", revision: "1", surfaces, second: 1, clip: "wave" }),
-  });
-  assert.ok(!result.success);
-  return result.errors.map(({ kind, value }): [string, unknown] => [kind, value]);
-}
+test("holds a surface that ends before its neighbour at its last recorded shape", async (): Promise<void> => {
+  const long: AutoMovieExport.ISurface = surface(depth);
+  const short: AutoMovieExport.ISurface = {
+    ...long, id: "pennant", interval: { start: 1, end: 2 }, times: long.times.filter((time: number): boolean => time <= 2),
+  };
+  const { document, told } = await deliver(request(WAVE), short, long);
+  assert.deepEqual(told, [["interval", "pennant"]]);
+  assert.equal(document.getRoot().listMeshes().length, 2);
+});
+
+test("writes a surface at rest when the request names another clip", async (): Promise<void> => {
+  const other: IAutoMovieExportModel["evaluation"] = { type: "clips", clips: [{ id: "fall", start: 0, end: 1 }] };
+  const { document, told, features } = await deliver(request(other), surface(depth));
+  assert.deepEqual(told, [["binding", "fall"]]);
+  assert.equal(document.getRoot().listAnimations().length, 0);
+  assert.deepEqual(features, ["animation"]);
+});
+
+test("gives a repeated name and a second material of one name their own", async (): Promise<void> => {
+  const waving: AutoMovieExport.ISurface = surface(depth);
+  const { document, told } = await deliver(
+    request({ type: "rest" }), waving, { ...waving, material: material(0.5) },
+  );
+  assert.deepEqual(told, [["identity", "flag"], ["identity", "cloth"]]);
+  const alphas: number[] = document.getRoot().listNodes()
+    .flatMap((node): number[] => node.getMesh()?.listPrimitives().map((part): number => part.getMaterial()!.getAlpha()) ?? []);
+  assert.deepEqual(alphas.sort(), [0.5, 1]);
+});
+
+test("goes on without a missing sample, and takes the nearest one where no other is asked", async (): Promise<void> => {
+  const waving: AutoMovieExport.ISurface = surface(depth);
+  const gap: AutoMovieExport.ISurface = {
+    ...waving, sample: (t: number): AutoMovieExport.ISurfaceSample | null => t < 1.1 ? null : waving.sample(t),
+  };
+  const moving = await deliver(request(WAVE), gap);
+  assert.deepEqual(moving.told, [["binding", "flag"]]);
+  assert.ok(keys(moving.document).length > 1);
+  const { document, told } = await deliver(request({ type: "rest" }), gap);
+  assert.deepEqual(told, [["binding", "flag"]]);
+  // The first record at or after 1.1 s is the third step of 2/59 s.
+  const place: Float32Array = document.getRoot().listMeshes()[0]!.listPrimitives()[0]!
+    .getAttribute("POSITION")!.getArray() as Float32Array;
+  for (let column: number = 0; column < COLUMNS; ++column)
+    assert.ok(nclose(place[3 * column + 2]!, depth(column / (COLUMNS - 1), 1 + 6 / 59), 1e-6));
+});
+
+test("writes a sample that still carries a skin undeformed", async (): Promise<void> => {
+  const waving: AutoMovieExport.ISurface = surface(depth);
+  const skinned: AutoMovieExport.ISurface = {
+    ...waving,
+    sample: (t: number): AutoMovieExport.ISurfaceSample => ({
+      mesh: { ...flag(t, depth), targets: [{ name: "fold", indices: [0], positions: [0, 0, 1], normals: null }] },
+    }),
+  };
+  const { document, told } = await deliver(request({ type: "rest" }), skinned);
+  assert.deepEqual(told, [["binding", "flag"]]);
+  assert.equal(document.getRoot().listMeshes()[0]!.listPrimitives()[0]!.listTargets().length, 0);
+});
+
+test("refuses where no surface holds a record", (): void => {
+  const waving: AutoMovieExport.ISurface = surface(depth);
+  for (const surfaces of [[], [{ ...waving, sample: (): null => null }], [{ ...waving, interval: { start: 3, end: 1 } }]]) {
+    const result = AutoMovieExport.admit({
+      request: request({ type: "rest" }),
+      source: AutoMovieExport.surfaces({ model: "mast", revision: "1", surfaces, second: 1, clip: "wave" }),
+    });
+    assert.ok(!result.success);
+    assert.ok(result.errors.length > 0);
+  }
+});

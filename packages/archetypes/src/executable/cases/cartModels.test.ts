@@ -6,6 +6,7 @@ import { requireArchetypeFixture } from "../../internal/seeded-parameters/requir
 import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
 import { CART_INPUTS } from "./internal/CART_INPUTS";
 import { CART_SPECIMENS } from "./internal/CART_SPECIMENS";
+import { requireDrawnFaults } from "./internal/requireDrawnFaults";
 
 const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());
@@ -15,7 +16,7 @@ type Model = AutoMovieArchetypeCart.Model;
 
 function create(
   kind: Kind,
-  model: Model | undefined,
+  model: Model | "specimen" | undefined,
   params: Partial<Record<AutoMovieArchetypeCart.Dimension, number>>,
   seed = 1,
 ) {
@@ -40,31 +41,31 @@ test("a supplied clearance selects the cart without catalogue shafts", () => {
     assert.equal(built.model.provenance.models["model"], "dennettGig");
   }
 });
-test("refuses a model on a trolley and castors on a wagon, naming the option", () => {
+test("reports a model on a trolley and castors on a wagon, naming the option", () => {
   for (const [option, params] of [
     ["model", { kind: "trolley", model: "brewster" }],
     ["castor", { kind: "wagon", castor: "mm100" }],
   ] as const) {
-    const refused = compiler.model.compile(AutoMovieArchetypeCart.create({ location: { file: "src/executable/cases/cartModels.test.ts", line: 47, column: 44 },
+    const faulty = compiler.model.compile(AutoMovieArchetypeCart.create({ location: { file: "src/executable/cases/cartModels.test.ts", line: 47, column: 44 },
       ...CART_INPUTS[params.kind],
       ...params,
     }, 1));
-    assert.equal(refused.success, false, `${option} is admitted`);
-    assert.ok(axes(refused).includes(option), axes(refused).join(", "));
+    requireDrawnFaults(faulty, `${option}`);
+    assert.ok(axes(faulty).includes(option), axes(faulty).join(", "));
   }
 });
 
-test("refuses a model another kind of cart makes, listing the kind's own", () => {
+test("reports a model another kind of cart makes, listing the kind's own", () => {
   for (const [kind, model, values] of [
-    ["cart", "brewster", ["multiUse", "dennettGig"]],
-    ["rickshaw", "carter120", ["edo89210382", "edo90360001", "powerhouse245268"]],
-    ["carriage", "dennettGig", ["brewster", "minerStevens", "peters"]],
+    ["cart", "brewster", ["multiUse", "dennettGig", "specimen"]],
+    ["rickshaw", "carter120", ["edo89210382", "edo90360001", "powerhouse245268", "specimen"]],
+    ["carriage", "dennettGig", ["brewster", "minerStevens", "peters", "specimen"]],
   ] as const) {
-    const refused = create(kind, model, {});
-    assert.ok(!refused.success, `${kind} admits ${model}`);
-    assert.deepEqual(axes(refused), ["model"]);
-    assert.equal(refused.errors[0]!.value, model);
-    const feasible = refused.errors[0]!.feasible;
+    const faulty = create(kind, model, {});
+    const faults = requireDrawnFaults(faulty, `${kind} admits ${model}`);
+    assert.deepEqual(axes(faulty), ["model"]);
+    assert.equal(faults[0]!.value, model);
+    const feasible = faults[0]!.feasible;
     assert.equal(feasible?.kind, "alternatives");
     assert.deepEqual({ ...feasible, values: [...feasible.values].sort() }, {
       kind: "alternatives",
@@ -73,9 +74,44 @@ test("refuses a model another kind of cart makes, listing the kind's own", () =>
   }
 });
 
+/** Carriers of an author's own sizes, which no read model has. */
+const OWN = {
+  cart: { wheelDiameter: 1.2, track: 1.4, clearance: 0.3 },
+  rickshaw: { length: 2.3, width: 1.1, wheelDiameter: 1 },
+  chariot: {
+    floorWidth: 1, railHeight: 0.8, floorDepth: 0.5, poleLength: 2.5,
+    wheelDiameter: 0.95, track: 1.7, mass: 35,
+  },
+  carriage: {
+    height: 2, width: 1.74, length: 3.72, wheelbase: 2.35,
+    frontWheelDiameter: 0.93, wheelDiameter: 1.22,
+  },
+} as const;
+
+for (const kind of ["cart", "rickshaw", "chariot", "carriage"] as const)
+  test(`builds a ${kind} of its author's own sizes and asks for the wheel left out`, () => {
+    const own: Readonly<Partial<Record<AutoMovieArchetypeCart.Dimension, number>>> = OWN[kind];
+    const { dimensions } = requireArchetypeFixture(create(kind, "specimen", own)).model;
+    for (const [dimension, size] of Object.entries(own))
+      assert.equal(dimensions[dimension], size, dimension);
+    const { wheelDiameter: _wheel, ...rest } = own;
+    const faulty = create(kind, "specimen", rest);
+    requireDrawnFaults(faulty, kind);
+    assert.ok(axes(faulty).includes("wheelDiameter"), axes(faulty).join(", "));
+  });
+
+test("takes the shafts of an author's own cart by their length as well", () => {
+  const { clearance: _clearance, ...own } = OWN.cart;
+  const { dimensions } = requireArchetypeFixture(
+    create("cart", "specimen", { ...own, shaftLength: 2.1 }),
+  ).model;
+  assert.equal(dimensions.shaftLength, 2.1);
+  assert.ok(Math.abs(dimensions.clearance! - (2.1 - CART_INPUTS.cart.buttockLength)) <= 1e-12);
+});
+
 test("reports a mass of nothing beside a model its kind does not take", () => {
-  const refused = create("trolley", "brewster", { mass: 0 });
-  assert.deepEqual(axes(refused).sort(), ["mass", "model"]);
+  const faulty = create("trolley", "brewster", { mass: 0 });
+  assert.deepEqual(axes(faulty).sort(), ["mass", "model"]);
 });
 
 test("gives a horse taller than the multi-use cart takes the gig's wheels", () => {
@@ -88,7 +124,7 @@ test("gives a horse taller than the multi-use cart takes the gig's wheels", () =
 
 /**
  * A read cart model fixes the dimensions its source states and bounds the rest
- * it was made for. The SDK refuses a value for a fixed dimension or one outside
+ * it was made for. The SDK reports a value for a fixed dimension or one outside
  * the model's range, naming that dimension. It admits both ends of every
  * dimension the model leaves free, within its range, and the finished bodies at
  * the two ends differ.
@@ -107,22 +143,22 @@ for (const kind of ["cart", "chariot", "carriage", "rickshaw"] as const) {
     const ranges = AutoMovieArchetypeCart.MODELS.ranges[model] ?? {};
     for (const [dimension, figure] of fixed) {
       if (typeof figure !== "number") continue;
-      test(`${model} refuses a value for its fixed ${dimension}`, () => {
-        const refused = create(kind, model, {
+      test(`${model} reports a value for its fixed ${dimension}`, () => {
+        const faulty = create(kind, model, {
           [dimension]: figure * 1.1,
         });
-        assert.equal(refused.success, false);
-        assert.ok(axes(refused).includes(dimension), axes(refused).join(", "));
+        requireDrawnFaults(faulty);
+        assert.ok(axes(faulty).includes(dimension), axes(faulty).join(", "));
       });
     }
 
     for (const [dimension, range] of Object.entries(ranges))
-      test(`${model} refuses a ${dimension} outside its range`, () => {
+      test(`${model} reports a ${dimension} outside its range`, () => {
         const step: number = (range.maximum - range.minimum) / 10 || 0.01;
         for (const value of [range.minimum - step, range.maximum + step]) {
-          const refused = create(kind, model, { [dimension]: value });
-          assert.equal(refused.success, false, `${dimension} ${value} is admitted`);
-          assert.ok(axes(refused).includes(dimension), axes(refused).join(", "));
+          const faulty = create(kind, model, { [dimension]: value });
+          requireDrawnFaults(faulty, `${dimension} ${value}`);
+          assert.ok(axes(faulty).includes(dimension), axes(faulty).join(", "));
         }
       });
 
@@ -139,10 +175,10 @@ for (const kind of ["cart", "chariot", "carriage", "rickshaw"] as const) {
       if (lowest === highest) continue;
       // Read shafts settle the gap behind the horse, so such a model has none.
       if (dimension === "clearance" && AutoMovieArchetypeCart.MODELS.shafts[model] !== undefined) {
-        test(`${model} refuses a clearance, which its shafts settle`, () => {
-          const refused = create(kind, model, { [dimension]: lowest });
-          assert.equal(refused.success, false, "clearance is admitted");
-          assert.ok(axes(refused).includes(dimension), axes(refused).join(", "));
+        test(`${model} reports a clearance, which its shafts settle`, () => {
+          const faulty = create(kind, model, { [dimension]: lowest });
+          requireDrawnFaults(faulty, "clearance");
+          assert.ok(axes(faulty).includes(dimension), axes(faulty).join(", "));
         });
         continue;
       }

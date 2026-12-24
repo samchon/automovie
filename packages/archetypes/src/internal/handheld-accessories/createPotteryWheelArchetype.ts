@@ -5,6 +5,7 @@ import { authoredLimit } from "../authored-measures/authoredLimit";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { authoredDraw } from "../device-parts/authoredDraw";
 import { roundPart } from "../device-parts/roundPart";
 import { POTTERY_WHEEL_SIZE } from "./POTTERY_WHEEL_SIZE";
@@ -124,7 +125,7 @@ export function createPotteryWheelArchetype(
         carries: ["wall"],
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "outside",
         kind: "socket",
@@ -153,7 +154,7 @@ export function createPotteryWheelArchetype(
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
       },
-    ],
+    ]),
     physics: { mass: quantity("mass"), material: "steel" },
   };
 }

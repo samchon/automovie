@@ -20,6 +20,9 @@ export interface IHumanBrowHairs {
   /** Barycentric weights of `corners`. */
   readonly weights: Float64Array;
 
+  /** Ribbon vertices without skin behind them. */
+  readonly missing: number;
+
   /** Shade of each hair, from 0.43 to 0.96. */
   readonly shades: Float32Array;
 

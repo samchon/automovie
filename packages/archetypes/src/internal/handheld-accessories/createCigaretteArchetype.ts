@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCigarette } from "../../models/props/equipment/AutoMovieArchetypeCigarette";
 import type { AutoMovieArchetypeSmoking } from "../../models/props/equipment/AutoMovieArchetypeSmoking";
+import { touching } from "../contact-surfaces/touching";
 import { drawSmoking } from "./drawSmoking";
 
 /** Where the fingers hold it unless the author says: just past the filter. */
@@ -49,7 +50,7 @@ export function createCigaretteArchetype(
       },
     ],
     stands: true,
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -85,7 +86,7 @@ export function createCigaretteArchetype(
           facing: { out: { x: 0, y: 0, z: 1 } },
         },
       },
-    ],
+    ]),
     physics: {
       mass: { dimension: "mass" },
       material: "composite",

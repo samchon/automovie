@@ -38,7 +38,7 @@ export function prepareJerkMove(
   let cruise: number = distance / rate - (2 * ramp + plateau);
   if (cruise < 0) {
     cruise = 0;
-    ramp = Math.min(limited, Math.cbrt(distance / jerk / 2));
+    ramp = Math.min(limited, Math3.pow(distance / jerk / 2, 1 / 3));
     plateau = ramp < limited
       ? 0
       : Math.max(0, Math.sqrt(distance / acceleration + ramp * ramp / 4) - 1.5 * ramp);

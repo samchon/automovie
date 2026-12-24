@@ -14,6 +14,8 @@ import { prepareDeliveryArc } from "./prepareDeliveryArc";
  * Refine a continuous sampled channel in source seconds. Check the quarter
  * points as well as the midpoint so a crossing at the midpoint cannot hide
  * both lobes. No finite check set proves a continuous bound for a black box.
+ * An interval that the file cannot divide is told and keeps its two keys. The
+ * answer is the error of the source, or null.
  *
  * @param borrowed Previously probed [left, pivot, right, dyadic] interval
  *   whose chord failed a peer observation. A dyadic pivot can differ by
@@ -26,6 +28,7 @@ export function refineDeliveryTrack(
   tolerance: number,
   sample: (time: number) => number[] | IAutoMovieExportError,
   clip: string,
+  tell: (error: IAutoMovieExportError) => void,
   split?: (left: number, right: number, middle: number) => void,
   borrowed?: readonly [number, number, number, boolean],
   cuts?: readonly number[],
@@ -67,10 +70,13 @@ export function refineDeliveryTrack(
       : middle + (right - middle) / 2;
     const invalid: IAutoMovieExportError | null = grid(left, middle, first) ??
       grid(middle, right, last);
-    if (invalid) return invalid;
     const key: number[] | IAutoMovieExportError = sample(middle);
     if (!Array.isArray(key)) return key;
     track.keys.set(middle, key);
+    if (invalid) {
+      tell(invalid);
+      return null;
+    }
     if (centered) {
       const a: number[] | IAutoMovieExportError = sample(first);
       if (!Array.isArray(a)) return a;
@@ -93,7 +99,10 @@ export function refineDeliveryTrack(
       right,
       inherited ? pivot : undefined,
     );
-    if (invalid) return invalid;
+    if (invalid) {
+      tell(invalid);
+      continue;
+    }
     activeSlerp = isRotation
       ? prepareDeliveryArc(quaternion(a), quaternion(b))
       : null;
@@ -152,11 +161,6 @@ export function refineDeliveryTrack(
             keys.splice(1, 0, points[index < 0 ? 2 : index - 1]!);
         }
         for (let i: number = keys.length - 1; i > 0; --i) {
-          const failure: IAutoMovieExportError | null = grid(
-            keys[i - 1]!,
-            keys[i]!,
-          );
-          if (failure) return failure;
           if (i < keys.length - 1) {
             const value: number[] | IAutoMovieExportError = sample(keys[i]!);
             if (!Array.isArray(value)) return value;
@@ -176,9 +180,9 @@ export function refineDeliveryTrack(
             estimate[i] = Math.fround(key[i]!);
           const distance: number = trackResidual(track.channel.path, estimate, reference);
           if (distance > tolerance)
-            return deliveryTrackError("loss", address(), distance, `Sampled ${track.metric} at most ${tolerance}`,
+            tell(deliveryTrackError("loss", address(), distance, `Sampled ${track.metric} at most ${tolerance}`,
               `The turn at ${cut} seconds exceeds its budget at the encoded knot ${encoded}.`,
-              "Use a closer local clock origin or split the clip at the turn.");
+              "Use a closer local clock origin or split the clip at the turn."));
         }
         continue;
       }

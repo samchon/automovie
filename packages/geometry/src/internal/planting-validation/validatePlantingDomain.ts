@@ -321,13 +321,13 @@ export function validatePlantingDomain(
     Infinity,
   );
   // The worst case is counted by walking the levels, and every level bears a
-  // branch, so more levels than the cap has branches are refused without a walk.
+  // branch, so more levels than the cap has branches are told without a walk.
   if (structure.levels > domain.budget.maxBranches) {
     if (Number.isSafeInteger(domain.budget.maxBranches) && domain.budget.maxBranches >= 1)
       out.push(
         "range",
         `${root}.budget.maxBranches`,
-        `${structure.levels} levels grow at least as many segments, which the recipe's own cap of ${domain.budget.maxBranches} refuses`,
+        `${structure.levels} levels grow at least as many segments, which the recipe's own cap of ${domain.budget.maxBranches} cuts off`,
         domain.budget.maxBranches,
         structure.levels - domain.budget.maxBranches,
       );
@@ -345,24 +345,24 @@ export function validatePlantingDomain(
       out.push(
         "range",
         `${root}.budget.maxBranches`,
-        `the declared branching law grows ${budget.worstCaseBranches} segments unpruned, which its own cap of ${domain.budget.maxBranches} refuses`,
+        `the declared branching law grows ${budget.worstCaseBranches} segments unpruned, which its own cap of ${domain.budget.maxBranches} cuts off`,
         branchCap,
         budget.worstCaseBranches - branchCap,
       );
-    const bytes: number = (budget.worstCaseBranches + budget.worstCaseLeaves) * PLANTING_RECORD_BYTES;
+    // Growth stops at the caps, so no more than they admit is ever held.
+    const segments: number = Math.min(budget.worstCaseBranches, Math.max(0, branchCap));
+    const blades: number = Math.min(budget.worstCaseLeaves, Math.max(0, domain.budget.maxLeaves));
+    const bytes: number = (segments + blades) * PLANTING_RECORD_BYTES;
     if (bytes > PROGRAM_HEAP_BYTES)
       out.push(
         "range",
         `${root}.structure`,
-        `${budget.worstCaseBranches} segments and ${budget.worstCaseLeaves} blades take ${bytes} bytes, but a program holds ${PROGRAM_HEAP_BYTES}`,
+        `${segments} segments and ${blades} blades take ${bytes} bytes, but a program holds ${PROGRAM_HEAP_BYTES}`,
         bytes,
         bytes - PROGRAM_HEAP_BYTES,
       );
-    // The leaf cap is refused here for the same reason the branch cap is: it is
-    // enforced by throwing while blades are emitted, and a derivation that
-    // throws inside a binding's own validation is a crash where a violation was
-    // asked for. A recipe with no foliage rule bears nothing, so there is no
-    // emission to bound and the cap is only its own range check's business.
+    // A recipe with no foliage rule bears nothing, so there is no emission to
+    // bound and the cap is only its own range check's business.
     if (
       domain.foliage !== null &&
       budget.worstCaseLeaves > domain.budget.maxLeaves
@@ -370,7 +370,7 @@ export function validatePlantingDomain(
       out.push(
         "range",
         `${root}.budget.maxLeaves`,
-        `the declared foliage rule bears ${budget.worstCaseLeaves} blades on an unpruned structure, which its own cap of ${domain.budget.maxLeaves} refuses`,
+        `the declared foliage rule bears ${budget.worstCaseLeaves} blades on an unpruned structure, which its own cap of ${domain.budget.maxLeaves} cuts off`,
         domain.budget.maxLeaves,
         budget.worstCaseLeaves - domain.budget.maxLeaves,
       );

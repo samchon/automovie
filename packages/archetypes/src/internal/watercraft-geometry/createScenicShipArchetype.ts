@@ -1,336 +1,106 @@
-import type {
-  IAutoMovieModelDeclaration,
-  IAutoMovieModelElement,
-  IAutoMovieModelLimit,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeScenicShip } from "../../models/vehicles/water/AutoMovieArchetypeScenicShip";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { sum } from "../authored-measures/sum";
-import type { IBoxRow } from "../vehicle-structures/IBoxRow";
-import { declareBars } from "../vehicle-structures/declareBars";
-import { declareBoxes } from "../vehicle-structures/declareBoxes";
-import { SCENIC_SHIP_PASSAGE } from "./SCENIC_SHIP_PASSAGE";
-import { SCENIC_SHIP_PROFILES } from "./SCENIC_SHIP_PROFILES";
-import { SCENIC_SHIP_UNITS } from "./SCENIC_SHIP_UNITS";
+import type { ShipFittings } from "./ShipFittings";
+import { touching } from "../contact-surfaces/touching";
+import { declareShipHelm } from "./declareShipHelm";
+import { declareShipHouse } from "./declareShipHouse";
+import { declareShipHull } from "./declareShipHull";
 import { declareShipOars } from "./declareShipOars";
 import { declareShipSails } from "./declareShipSails";
+import { drawScenicShip } from "./drawScenicShip";
 
 type Affordance = AutoMovieArchetypeScenicShip.Affordance;
 type Dimension = AutoMovieArchetypeScenicShip.Dimension;
-type Kind = AutoMovieArchetypeScenicShip.Kind;
-type Expr =
-  | number
-  | IAutoMovieModelDeclaration.IQuantity<Dimension>
-  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
-type BoundVector3 = IAutoMovieModelDeclaration.IBind<
-  IAutoMovieVector3,
-  Dimension
->;
-type ShipBoxRow = IAutoMovieModelDeclaration.IBind<IBoxRow, Dimension>;
+type Expr = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
-const NAMES: Readonly<Record<Kind, string>> = {
+const NAMES: Readonly<Record<AutoMovieArchetypeScenicShip.Kind, string>> = {
   oared: "oared ship",
   squareSail: "square-rigged ship",
   wheelhouse: "wheelhouse vessel",
 };
 
-function shipLimits(
-  source: string,
-): Readonly<Record<Dimension, IAutoMovieModelLimit<Dimension>>> {
-  const positive = (unit: "m" | "kg"): IAutoMovieModelLimit<Dimension> => ({
-    minimum: 0,
-    maximum: null,
-    open: "minimum",
-    required: true,
-    unit,
-    source,
-  });
-  return {
-    length: positive("m"),
-    beam: positive("m"),
-    draft: positive("m"),
-    freeboard: positive("m"),
-    mass: positive("kg"),
-  };
-}
-
-/** A rigid, fictional ship for people on deck. */
+/** A fictional ship for people on deck, rowed, sailed or powered. */
 export function createScenicShipArchetype(
   params: AutoMovieArchetypeScenicShip.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
   const { kind } = params;
-  const { gap, width, rail, radius } = SCENIC_SHIP_PASSAGE;
-  const length: Expr = { dimension: "length" };
-  const beam: Expr = { dimension: "beam" };
-  const draft: Expr = { dimension: "draft" };
-  const deck: Expr = { dimension: "freeboard" };
-  const half: Expr = scaled(0.5, beam);
-  const helm: Expr = scaled(kind === "wheelhouse" ? 0.16 : -0.322, length);
-  // Station and the deck's half-width there.
-  const sections: readonly (readonly [Expr, Expr])[] = [
-    [scaled(-0.5, length), scaled(0.5 * SCENIC_SHIP_PROFILES[kind].stern, beam)],
-    [scaled(-1 / 3, length), half],
-    [scaled(1 / 3, length), half],
-    [scaled(0.5, length), scaled(0.5 * 0.035, beam)],
+  const own = (dimension: Dimension): Expr => quantity<Dimension>(dimension);
+  const benches: number = params.benches ?? 4;
+  const oars = kind === "oared" ? declareShipOars(benches) : undefined;
+  const fittings: readonly ShipFittings[] = [
+    ...(oars === undefined ? [] : [oars]),
+    ...(kind === "squareSail" ? [declareShipSails(params)] : []),
+    ...(kind === "wheelhouse" ? [declareShipHouse()] : []),
+    declareShipHelm(kind === "oared"),
   ];
-  const tone: string = "#beac8d";
-  const railing = (
-    sign: number,
-    stations: readonly (readonly [Expr, Expr])[],
-  ): BoundVector3[] =>
-    stations.map(([z, x]) => ({
-      x: scaled(sign, x),
-      y: sum(deck, rail),
-      z,
-    }));
-  // The port rail stops at the two edges of the boarding gap.
-  const rails: readonly (readonly [string, BoundVector3[]])[] = [
-    ["starboard", railing(-1, sections)],
-    ["port-aft", railing(1, [...sections.slice(0, 2), [-gap / 2, half]])],
-    ["port-fore", railing(1, [[gap / 2, half], ...sections.slice(2)])],
-  ];
-  const fittings: Pick<
-    IAutoMovieModelDeclaration<Affordance, Dimension>,
-    "parts" | "connections" | "sites"
-  > =
-    kind === "oared"
-      ? declareShipOars()
-      : kind === "squareSail"
-        ? { parts: declareShipSails() }
-        : declareBoxes<Dimension>(wheelhouse(helm));
-  const pedestal = declareBoxes<Dimension>([
-    {
-      // A plain pedestal shows the performer which way to face.
-      id: "helm-pedestal",
-      size: [0.36, 0.9, 0.24],
-      on: {
-        part: null,
-        offset: { y: deck, z: sum(helm, 0.6) },
-      },
-      by: { y: "min" },
-      color: "#695442",
-    },
-  ]);
+  const hull = declareShipHull(kind === "wheelhouse" ? "#344d62" : "#634b37", oars?.posts);
+  const deck: Expr = own("freeboard");
+  // Inboard of the port rail; a rowed ship's passage runs down its middle.
+  const beside: Expr = difference<Dimension>(
+    scaled<Dimension>(0.5, difference<Dimension>(own("beam"), own("walkway"))),
+    scaled<Dimension>(2, own("railRadius")),
+  );
   return {
     type: "model",
     location: params.location,
     id: params.id ?? "scenicShip",
     name: NAMES[kind],
-    draw: {
-      family: "scenic ship",
-      units: SCENIC_SHIP_UNITS,
-      seed,
-      fixed: params,
-      choices: {
-        kind: {
-          value: params.kind,
-          options: {
-            oared: { limits: shipLimits(SCENIC_SHIP_PROFILES.oared.source) },
-            squareSail: {
-              limits: shipLimits(SCENIC_SHIP_PROFILES.squareSail.source),
-            },
-            wheelhouse: {
-              limits: shipLimits(SCENIC_SHIP_PROFILES.wheelhouse.source),
-            },
-          },
-        },
-      },
+    draw: drawScenicShip(params, benches, seed),
+    // Afloat along its waterline; only the oared ship has rowers.
+    runningGear: {
+      type: "hull",
+      samples: [
+        { x: 0, y: 0, z: scaled<Dimension>(0.5, own("length")) },
+        { x: 0, y: 0, z: scaled<Dimension>(-0.5, own("length")) },
+        { x: scaled<Dimension>(0.5, own("waterline")), y: 0, z: 0 },
+        { x: scaled<Dimension>(-0.5, own("waterline")), y: 0, z: 0 },
+      ],
+      ...(oars === undefined ? {} : { rowers: oars.rowers }),
     },
-    parts: [
-      ...(
-        [
-          ["hull-bottom", scaled(-1, draft), 0.44, 0, 0.87, "#8b4e35"],
-          [
-            "hull-topsides",
-            0,
-            0.87,
-            deck,
-            1,
-            kind === "wheelhouse" ? "#344d62" : "#634b37",
-          ],
-        ] as const
-      ).map(
-        ([
-          part,
-          low,
-          lower,
-          high,
-          upper,
-          color,
-        ]): IAutoMovieModelDeclaration.INode<
-          IAutoMovieModelElement,
-          Dimension
-        > => ({
-          id: part,
-          shape: {
-            type: "loft",
-            outer: sections.map(([z, x]) => [
-              { x: scaled(-lower, x), y: low, z },
-              { x: scaled(-upper, x), y: high, z },
-              { x: scaled(upper, x), y: high, z },
-              { x: scaled(lower, x), y: low, z },
-            ]),
-          },
-          color,
-        }),
-      ),
-      ...rails.flatMap(
-        ([
-          side,
-          points,
-        ]): IAutoMovieModelDeclaration.INode<
-          IAutoMovieModelElement,
-          Dimension
-        >[] => [
-          {
-            id: `rail-${side}`,
-            shape: { type: "path", radius, points },
-            color: tone,
-          },
-          ...declareBars<Dimension>(
-            points.map((top, k) => ({
-              id: `post-${side}-${k}`,
-              radius,
-              from: { part: null, offset: { ...top, y: deck } },
-              to: { part: null, offset: top },
-              color: tone,
-            })),
-          ),
-        ],
-      ),
-      ...fittings.parts,
-      ...pedestal.parts,
+    parts: [...hull.parts, ...fittings.flatMap(({ parts }) => parts)],
+    connections: fittings.flatMap(({ connections }) => connections ?? []),
+    repeats: [...hull.repeats, ...fittings.flatMap(({ repeats }) => repeats ?? [])],
+    joints: fittings.flatMap(({ joints }) => joints ?? []),
+    relations: [
+      {
+        type: "apart",
+        things: ["rudder-blade", "rudder-stock"],
+        from: ["hull-bottom", "hull-topsides"],
+      },
     ],
-    connections: [...(fittings.connections ?? []), ...pedestal.connections],
-    sites: [
+    sites: touching([
       {
         id: "deck",
         kind: "surface",
-        at: {
-          part: null,
-          offset: { x: { operator: "-", left: half, right: width / 2 }, y: deck },
-        },
-        width,
-        depth: scaled(2 / 3, length),
+        at: { part: null, offset: { x: kind === "oared" ? 0 : beside, y: deck } },
+        width: own("walkway"),
+        depth: own("straight"),
       },
       {
         id: "boarding",
         kind: "surface",
         at: {
           part: null,
-          offset: { x: { operator: "-", left: half, right: width / 2 }, y: deck },
+          offset: { x: beside, y: deck },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        width: gap - 2 * radius,
-        depth: width,
+        width: difference<Dimension>(own("gate"), scaled<Dimension>(2, own("railRadius"))),
+        depth: own("walkway"),
       },
       {
         id: "aftDeck",
         kind: "surface",
-        at: {
-          part: null,
-          offset: { y: deck, z: scaled(-0.24, length) },
-        },
-        width: scaled(0.38, beam),
-        depth: scaled(0.07, length),
+        at: { part: null, offset: { y: deck, z: scaled<Dimension>(-0.24, own("length")) } },
+        width: scaled<Dimension>(0.38, own("beam")),
+        depth: scaled<Dimension>(0.07, own("length")),
       },
-      {
-        id: "helm",
-        kind: "surface",
-        at: { part: null, offset: { y: deck, z: helm } },
-        width: 0.85,
-        depth: 0.75,
-      },
-      ...(fittings.sites ?? []),
-    ],
-    physics: {
-      mass: { dimension: "mass" },
-      material: kind === "wheelhouse" ? "steel" : "wood",
-    },
-  };
-}
-
-/** A house with a glazed front, open aft, its roof 2.15 m over the deck. */
-function wheelhouse(helm: Expr): ShipBoxRow[] {
-  const wall = { thickness: 0.12, height: 1.05 };
-  const opening: number = 2.15 - wall.height;
-  const width: Expr = scaled(0.49, { dimension: "beam" });
-  const length: Expr = scaled(0.23, { dimension: "length" });
-  const freeboard: Expr = { dimension: "freeboard" };
-  const paint = { color: "#d8dadd" };
-  const sides = [
-    [-1, "min"],
-    [1, "max"],
-  ] as const;
-  return [
-    {
-      id: "wheelhouse-roof",
-      size: [width, 0.14, length],
-      on: {
-        part: null,
-        offset: { y: sum(freeboard, 2.15), z: helm },
-      },
-      ...paint,
-    },
-    {
-      id: "wheelhouse-front",
-      size: [width, wall.height, wall.thickness],
-      on: {
-        part: null,
-        offset: {
-          y: freeboard,
-          z: sum(helm, scaled(0.5, length)),
-        },
-      },
-      by: { y: "min", z: "max" },
-      ...paint,
-    },
-    {
-      id: "wheelhouse-window",
-      size: [width, opening, 0.065],
-      on: {
-        part: "wheelhouse-front",
-        align: { y: "max", z: "max" },
-        offset: { z: -0.045 },
-      },
-      by: { y: "min" },
-      color: "#557485",
-    },
-    ...sides.flatMap(([side, edge]): ShipBoxRow[] => [
-      {
-        id: `wheelhouse-side-${side}`,
-        size: [wall.thickness, wall.height, length],
-        on: {
-          part: null,
-          offset: {
-            x: scaled(0.5 * side, width),
-            y: freeboard,
-            z: helm,
-          },
-        },
-        by: { x: edge, y: "min" },
-        ...paint,
-      },
-      ...(
-        [
-          ["aft", "min"],
-          ["fore", "max"],
-        ] as const
-      ).map(
-        ([end, face]): ShipBoxRow => ({
-          id: `wheelhouse-pillar-${side}-${end}`,
-          size: [wall.thickness, opening, wall.thickness],
-          on: {
-            part: `wheelhouse-side-${side}`,
-            align: { y: "max", z: face },
-          },
-          by: { y: "min", z: face },
-          ...paint,
-        }),
-      ),
+      ...fittings.flatMap(({ sites }) => sites ?? []),
     ]),
-  ];
+    physics: { mass: own("mass"), material: kind === "wheelhouse" ? "steel" : "wood" },
+  };
 }

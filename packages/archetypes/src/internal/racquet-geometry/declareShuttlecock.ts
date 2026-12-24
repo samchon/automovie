@@ -8,6 +8,8 @@ import type { AutoMovieArchetypeShuttlecock } from "../../models/sport/ball/Auto
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { SHUTTLECOCK_FEATHERS } from "./SHUTTLECOCK_FEATHERS";
 
 /**
@@ -30,11 +32,11 @@ export function declareShuttlecock(
   const rootWidth = quantity<Dimension>("rootWidth");
   const vaneThickness = quantity<Dimension>("vaneThickness");
   const radius = scaled(0.5, corkDiameter);
-  // The base's top, where the feather's length starts.
-  const crown = { part: "cork", align: { y: "max" }, axes: "model" } as const;
+  // The base's top, where the feather's length starts. A feather's anchors name no
+  // part: only those stand in the frame of their own copy round the skirt.
   const base: Anchor = {
-    ...crown,
-    offset: { x: scaled(0.5, quantity<Dimension>("quillCircle")) },
+    part: null,
+    offset: { x: scaled(0.5, quantity<Dimension>("quillCircle")), y: corkHeight },
   };
   // The tip stands at the feather's length from the base's top, straight above
   // the skirt's rim.
@@ -42,8 +44,11 @@ export function declareShuttlecock(
     part: null,
     cast: {
       from: {
-        ...crown,
-        offset: { x: scaled(0.5, quantity<Dimension>("skirtDiameter")), y: featherLength },
+        part: null,
+        offset: {
+          x: scaled(0.5, quantity<Dimension>("skirtDiameter")),
+          y: sum(corkHeight, featherLength),
+        },
       },
       toward: { x: 0, y: -1, z: 0 },
       stop: { distance: featherLength, from: base },
@@ -137,7 +142,7 @@ export function declareShuttlecock(
     ],
     // The vanes of neighbouring feathers lap over each other; their quills do not.
     relations: [{ type: "apart", things: ["quill"], from: ["quill"] }],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -161,7 +166,7 @@ export function declareShuttlecock(
           facing: { out: { x: 0, y: -1, z: 0 } },
         },
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       shares: [

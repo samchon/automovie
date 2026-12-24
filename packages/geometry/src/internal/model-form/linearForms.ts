@@ -86,7 +86,10 @@ export function linearForms(
       else b = subtract(b, scale(direction, offset / height));
     }
   }
-  return [betweenForm(a, b, profile, shape.round)];
+  if (typeof profile === "number") return [betweenForm(a, b, profile, shape.round)];
+  const { across: wide, ...sizes } = profile;
+  if (wide && length(normalize(cross(direction, wide))) <= 0) throw new RangeError("The width of a square bar cannot run along it");
+  return [betweenForm(a, b, sizes, shape.round, wide)];
 
   function resolved(anchor: IAutoMovieModelAnchor): IAutoMovieVector3 {
     if (anchor.part !== null) throw new RangeError("Resolve bar endpoints before constructing their common form");

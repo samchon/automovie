@@ -6,20 +6,17 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeMoldedCrate } from "../../models/props/container/AutoMovieArchetypeMoldedCrate";
+import { touching } from "../contact-surfaces/touching";
 import { declareLiftSites } from "../furniture-geometry/declareLiftSites";
 import { MOLDED_CRATE_BUILD } from "./MOLDED_CRATE_BUILD";
 import { SCENIC_CONTAINER_NAMES } from "./SCENIC_CONTAINER_NAMES";
 import { declareScenicSupport } from "./declareScenicSupport";
 import { drawScenicContainer } from "./drawScenicContainer";
 
-const COLOR: string = "#435b64";
 const SIDES = [
   { sign: -1, edge: "min" },
   { sign: 1, edge: "max" },
 ] as const;
-
-/** Half the breadth a hand takes of a side rim, metres: an authored hand. */
-const HALF_HAND: number = 0.05;
 
 /**
  * An open crate with a solid floor, ribbed walls and a rail round its rim.
@@ -53,6 +50,7 @@ export function createMoldedCrateArchetype(
   const mass = { dimension: "mass" } as const;
   const build = { ...MOLDED_CRATE_BUILD, ...params.build };
   const { hold } = build;
+  const breadth = hold.breadth ?? 2 * hold.fromEnd;
   const held = params.handHolds === true;
   const floor = { operator: "*", left: build.floor, right: height } as const;
   const rail = { operator: "*", left: build.rail, right: height } as const;
@@ -80,7 +78,7 @@ export function createMoldedCrateArchetype(
   ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeMoldedCrate.Dimension> => ({
     id,
     shape: { type: "box", width: wall, height: tall, depth: wall },
-    color: COLOR,
+    color: build.color,
   });
   const belowRim = (down: number) => ({
     operator: "-",
@@ -105,7 +103,7 @@ export function createMoldedCrateArchetype(
             {
               // Half the side rim, less the wall at its end and half the post.
               terms: { depth: 0.5 - 1.5 * build.wall },
-              minimum: hold.fromEnd + HALF_HAND,
+              minimum: hold.fromEnd + breadth / 2,
               reason: "Two hands fit side by side under a side rim.",
             },
           ]
@@ -115,13 +113,13 @@ export function createMoldedCrateArchetype(
       {
         id: "floor",
         shape: { type: "box", width, height: floor, depth },
-        color: COLOR,
+        color: build.color,
       },
       ...SIDES.flatMap(({ sign }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeMoldedCrate.Dimension>[] => [
         {
           id: `rim-x-${sign}`,
           shape: { type: "box", width, height: rail, depth: wall },
-          color: COLOR,
+          color: build.color,
         },
         {
           id: `rim-z-${sign}`,
@@ -131,7 +129,7 @@ export function createMoldedCrateArchetype(
             height: rail,
             depth: short(depth, 2),
           },
-          color: COLOR,
+          color: build.color,
         },
         rib(`rib-x-${sign}`, post),
         rib(`rib-z-${sign}`, low),
@@ -145,7 +143,7 @@ export function createMoldedCrateArchetype(
                   height: hold.sill,
                   depth: short(depth, 2),
                 },
-                color: COLOR,
+                color: build.color,
               } as const,
               // One middle post leaves a hand's room on either side of it.
               rib(`post-z-${sign}`, hold.height),
@@ -223,7 +221,7 @@ export function createMoldedCrateArchetype(
           : []),
       ]),
     ],
-    sites: [
+    sites: touching([
       declareScenicSupport(
         "inside",
         "floor",
@@ -244,9 +242,10 @@ export function createMoldedCrateArchetype(
             x: { operator: "*", left: 0.5, right: wall },
             z: hold.fromEnd,
             aperture: wall,
+            length: breadth,
           })
         : []),
-    ],
+    ]),
     physics: { mass, material: "composite", acoustic: "plastic" },
   };
 }

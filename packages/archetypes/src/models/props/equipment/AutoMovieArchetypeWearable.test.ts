@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { inspectArchetypeKindRefusals } from "../../../executable/cases/internal/inspectArchetypeKindRefusals";
+import { inspectArchetypeKindFaults } from "../../../executable/cases/internal/inspectArchetypeKindFaults";
 import { inspectArchetypeKindSelection } from "../../../executable/cases/internal/inspectArchetypeKindSelection";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { WEARABLE_INPUTS } from "../../../executable/cases/internal/WEARABLE_INPUTS";
@@ -37,9 +37,9 @@ test("builds each kind as that kind's own family builds it from the same seed", 
   );
 });
 
-test("refuses every kind's banded dimension at twice its maximum, naming it", (): void => {
+test("reports every kind's banded dimension at twice its maximum, naming it", (): void => {
   assert.deepEqual(
-    inspectArchetypeKindRefusals(AutoMovieArchetypeWearable.BANDS, (kind, dimensions) =>
+    inspectArchetypeKindFaults(AutoMovieArchetypeWearable.BANDS, (kind, dimensions) =>
       AutoMovieArchetypeWearable.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeWearable.test.ts", line: 43, column: 7 },  ...WEARABLE_INPUTS[kind], ...dimensions },
         1,
       ),

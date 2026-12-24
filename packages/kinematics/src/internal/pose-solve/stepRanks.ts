@@ -5,6 +5,7 @@ import type { IPoseMiss } from "./IPoseMiss";
 import type { IPoseProblem } from "./IPoseProblem";
 import type { IPoseRow } from "./IPoseRow";
 import type { IPoseState } from "./IPoseState";
+import { linesToward } from "./linesToward";
 import { roomRank } from "./roomRank";
 
 /** Tolerances within which a whole rank counts as met. */
@@ -39,17 +40,15 @@ export function stepRanks({ freedoms, ranks }: IPoseProblem, { rows, ease, box }
   const offsets: Float64Array = keep === null ? ease.offsets : new Float64Array(size);
   const about = (row: Float64Array): number => row.reduce((sum: number, change: number, unknown: number): number => sum + change * offsets[unknown]!, 0);
 
-  const room: AutoMovieKinematicsRankedProgram.IRank = roomRank(freedoms, box, radius, offsets);
-
+  /** With a direction every slope and side is taken that holds along it. */
   const ask = (sense: Float64Array | null): IAutoMovieStagingResult<AutoMovieKinematicsRankedProgram.IStep> =>
     AutoMovieKinematicsRankedProgram.solve({
       size, weights, start: null, rounds: Math.max(200, 10 * (size + rows.flat().length)),
-      ranks: [room, ...rows.map((own: readonly IPoseRow[], rank: number): AutoMovieKinematicsRankedProgram.IRank => {
+      ranks: [roomRank(freedoms, { ...box, lines: linesToward(box, sense) }, radius, offsets), ...rows.map((own: readonly IPoseRow[], rank: number): AutoMovieKinematicsRankedProgram.IRank => {
         const matrix: Float64Array = new Float64Array(size * own.length);
         const [lower, upper] = [new Float64Array(own.length), new Float64Array(own.length)];
         own.forEach((row: IPoseRow, index: number): void => {
-          const grows: boolean = row.growing !== null && sense !== null && sense[row.growing.unknown]! > 0;
-          const change: Float64Array = grows ? row.growing!.change : row.change;
+          const change: Float64Array = (sense === null ? null : row.along?.(sense)) ?? row.change;
           matrix.set(change, size * index);
           const kept: boolean = keep !== null && rank >= keep;
           lower[index] = (kept ? Math.min(row.lower, 0) : row.lower) + about(change);
@@ -63,7 +62,7 @@ export function stepRanks({ freedoms, ranks }: IPoseProblem, { rows, ease, box }
   if (!answer.success) return answer;
   const stepOf = ({ step }: AutoMovieKinematicsRankedProgram.IStep): Float64Array => step.map((value: number, unknown: number): number => value - offsets[unknown]!);
   const sense: Float64Array = stepOf(answer.value);
-  if (rows.some((own) => own.some(({ growing }) => growing !== null && sense[growing.unknown]! > 0))) {
+  if (box.dents.length > 0 || rows.some((own) => own.some(({ along }) => along !== null && along(sense) !== null))) {
     answer = ask(sense);
     if (!answer.success) return answer;
   }

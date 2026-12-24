@@ -8,8 +8,8 @@ import type { IAutoMovieShotTarget } from "./IAutoMovieShotTarget";
  *
  * A mark is a distance or something that may move. Between two keys both marks
  * are measured as depths from the actual camera at the asked instant, and the
- * depth is blended in metres. The first mark holds before the first key and the
- * last one after the last key.
+ * depth is blended as `blend` says. The first mark holds before the first key and
+ * the last one after the last key.
  */
 export interface IAutoMovieShotFocusKeys {
   readonly type: "keys";
@@ -20,6 +20,11 @@ export interface IAutoMovieShotFocusKeys {
    * @minItems 2
    */
   readonly keys: readonly IAutoMovieShotFocusKeys.IKey[];
+  /**
+   * What runs evenly between two marks: the depth in `metres`, or the reciprocal
+   * of the depth as with a `lens`, whose travel is linear in it. Omitted, `metres`.
+   */
+  readonly blend?: "metres" | "lens";
 }
 
 export namespace IAutoMovieShotFocusKeys {

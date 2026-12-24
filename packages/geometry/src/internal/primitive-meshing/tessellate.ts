@@ -12,12 +12,8 @@ import { sphere } from "./sphere";
 export function tessellate(
   shape: IAutoMoviePrimitiveShape,
 ): IAutoMovieTessellation {
-  switch (shape.type) {
-    case "box":
-      return box(shape.width, shape.height, shape.depth);
-    case "plane":
-      return box(shape.width, 0, shape.depth);
-  }
+  if (shape.type === "box") return box(shape.width, shape.height, shape.depth);
+  if (shape.type === "plane") return box(shape.width, 0, shape.depth);
   const { radius } = shape;
   const { sides, bands } = roundCounts(shape);
   switch (shape.type) {

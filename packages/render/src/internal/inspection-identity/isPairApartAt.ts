@@ -19,7 +19,6 @@ export function isPairApartAt(state: ILayerState, a: string, b: string): boolean
   const right: IRigidSurfaceSnapshot | undefined = second.rigidSnapshot;
   if (left === undefined || right === undefined)
     return isDeformingPairSeparatedOverSpan(first, first, second, second);
-  if (!left.topology.closed || !right.topology.closed) return false;
   const rounding: number = readCollisionRoundingBound([
     [left.topology.bounds, left.world],
     [right.topology.bounds, right.world],

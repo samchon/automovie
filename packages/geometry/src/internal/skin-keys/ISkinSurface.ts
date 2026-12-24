@@ -1,3 +1,5 @@
+import type { ISkinMiss } from "../skinning/ISkinMiss";
+
 /** What one pose did to a skin's rest surface, in source vertex order. */
 export interface ISkinSurface {
   /**
@@ -32,4 +34,7 @@ export interface ISkinSurface {
 
   /** Change of the rest normal of each entry of `shaded`, xyz. */
   readonly turns: Float32Array;
+
+  /** What the surface does not meet of its strain. Absent where it meets all. */
+  readonly missed?: ISkinMiss;
 }

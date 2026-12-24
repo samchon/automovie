@@ -26,6 +26,7 @@ import type { IHumanSkinSites } from "./IHumanSkinSites";
 import type { IHumanTexturedSkin } from "./IHumanTexturedSkin";
 import { findHumanConjunctiva } from "./findHumanConjunctiva";
 import { paintHumanIris } from "./paintHumanIris";
+import { prepareHumanLipTexels } from "./prepareHumanLipTexels";
 import { prepareHumanSkinRegions } from "./prepareHumanSkinRegions";
 import { prepareHumanTexturedSkin } from "./prepareHumanTexturedSkin";
 import { weighHumanSkinSites } from "./weighHumanSkinSites";
@@ -85,7 +86,7 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
     drawn = prepareHumanTexturedSkin(skin, AUTHOR, SIZE);
     assert.deepEqual(
       drawn.model.images!.map((image: IAutoMovieImage): string => image.id.split(".")[1]!).sort(),
-      ["film", "iris", "marks", "nail", "oil", "relief"],
+      ["film", "grain", "iris", "marks", "nail", "oil", "relief"],
     );
   }, 600_000);
 
@@ -135,11 +136,11 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
       const mean: [number, number] = [0, 0];
       for (const at of inside) {
         // Pigment alone darkens red, so red separates the two fields. The pores
-        // take 0.0054 of the red and 0.0070 of the green on the mean of their tile.
-        const freckle: number = (1 - decode(pixels[at]!) / (1 - 0.0054)) / (1 - 0.1588);
+        // take 0.0029 of the red and 0.0038 of the green on the mean of their tile.
+        const freckle: number = (1 - decode(pixels[at]!) / (1 - 0.0029)) / (1 - 0.1588);
         mean[0] += freckle / inside.length;
         mean[1] +=
-          (1 - decode(pixels[at + 1]!) / (1 - 0.0070) / (1 - freckle * (1 - 0.1183))) / (1 - 0.2381) / inside.length;
+          (1 - decode(pixels[at + 1]!) / (1 - 0.0038) / (1 - freckle * (1 - 0.1183))) / (1 - 0.2381) / inside.length;
       }
       total += areas[t]!;
       covered[0] += areas[t]! * mean[0];
@@ -169,9 +170,14 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
     }
   }, 300_000);
 
-  test("keeps relief on the face and marks off the mouth", (): void => {
+  test("keeps relief on the face and the lips, and marks off the mouth", (): void => {
     const relief: Uint8Array = read(drawn, bodyMaterial(drawn).normalTexture);
     const uvs: Float64Array = layout(drawn);
+    const { lining, vermilion }: ReturnType<typeof prepareHumanSkinRegions> = prepareHumanSkinRegions(skin);
+    // The lips have furrows of their own, also where they turn into the mouth.
+    const lips: Uint8Array = prepareHumanLipTexels(
+      vermilion!, readPreparedMeshBuffers(skin.bodyMesh)?.positions ?? skin.bodyMesh.positions, corners, skin.coordinates,
+    ).triangles;
     let faces: number = 0;
     let tilted: number = 0;
     for (let t: number = 0; t < areas.length; ++t) {
@@ -180,11 +186,16 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
       if (facial(sites.face, t)) {
         ++faces;
         if (!flat) ++tilted;
-      } else if (wall[t] === 1 || [0, 1, 2].every((k: number): boolean => sites.face[corners[3 * t + k]!] === 0))
-        assert.ok(flat, `triangle ${t} carries relief off the face`);
+      } else if (lips[t] === 0 && (wall[t] === 1 || [0, 1, 2].every((k: number): boolean => sites.face[corners[3 * t + k]!] === 0)))
+        // A triangle that holds no centre has no texel, and the one under it is its neighbour's.
+        for (const own of centres(uvs, t))
+          assert.ok(
+            Math.abs(relief[own]! - 127.5) < 1 && Math.abs(relief[own + 1]! - 127.5) < 1,
+            `triangle ${t} carries relief off the face`,
+          );
     }
     assert.ok(faces > 0 && tilted > 0, `${tilted} of ${faces} facial triangles carry relief`);
-    for (const v of prepareHumanSkinRegions(skin).lining)
+    for (const v of lining)
       assert.ok(sites.freckle[v] === 0 && sites.mole[v] === 0 && sites.acne[v] === 0);
   }, 300_000);
 
@@ -243,23 +254,33 @@ function texel(uvs: Float64Array, t: number): number {
   return 3 * (y * SIZE + x);
 }
 
+/** Twice the signed area from an edge of a triangle, given as six numbers, to a point. */
+function edge(p: Float64Array, i: number, j: number, x: number, y: number): number {
+  return (p[2 * j]! - p[2 * i]!) * (y - p[2 * i + 1]!) - (p[2 * j + 1]! - p[2 * i + 1]!) * (x - p[2 * i]!);
+}
+
+/** Byte offsets of the pixels whose centres lie in one triangle. */
+function centres(uvs: Float64Array, t: number): number[] {
+  const p: Float64Array = uvs.subarray(6 * t, 6 * t + 6);
+  const out: number[] = [];
+  for (let y: number = Math.floor(Math.min(p[1]!, p[3]!, p[5]!)); y <= Math.max(p[1]!, p[3]!, p[5]!); ++y)
+    for (let x: number = Math.floor(Math.min(p[0]!, p[2]!, p[4]!)); x <= Math.max(p[0]!, p[2]!, p[4]!); ++x)
+      if ([0, 1, 2].every((k: number): boolean => edge(p, k, (k + 1) % 3, x + 0.5, y + 0.5) >= 0))
+        out.push(3 * (y * SIZE + x));
+  return out;
+}
+
 /**
  * Byte offsets of the pixels whose centres lie in one triangle, or the pixel
  * under the centroid of a triangle too small to hold a centre.
  */
 function texels(uvs: Float64Array, t: number): number[] {
   const p: Float64Array = uvs.subarray(6 * t, 6 * t + 6);
-  const edge = (i: number, j: number, x: number, y: number): number =>
-    (p[2 * j]! - p[2 * i]!) * (y - p[2 * i + 1]!) - (p[2 * j + 1]! - p[2 * i + 1]!) * (x - p[2 * i]!);
-  const out: number[] = [];
-  for (let y: number = Math.floor(Math.min(p[1]!, p[3]!, p[5]!)); y <= Math.max(p[1]!, p[3]!, p[5]!); ++y)
-    for (let x: number = Math.floor(Math.min(p[0]!, p[2]!, p[4]!)); x <= Math.max(p[0]!, p[2]!, p[4]!); ++x)
-      if ([0, 1, 2].every((k: number): boolean => edge(k, (k + 1) % 3, x + 0.5, y + 0.5) >= 0))
-        out.push(3 * (y * SIZE + x));
+  const out: number[] = centres(uvs, t);
   if (out.length > 0) return out;
   // A disc of radius `sqrt(1 / 2)` always holds a pixel centre, so a larger
   // inscribed circle, or a mirrored triangle, means the search above is wrong.
-  const doubled: number = edge(0, 1, p[4]!, p[5]!);
+  const doubled: number = edge(p, 0, 1, p[4]!, p[5]!);
   const around: number = [0, 1, 2].reduce((sum: number, k: number): number => {
     const n: number = (k + 1) % 3;
     return sum + Math.hypot(p[2 * n]! - p[2 * k]!, p[2 * n + 1]! - p[2 * k + 1]!);

@@ -24,7 +24,7 @@ import { AutoMovieArchetypeTableKnife } from "../../models/props/tool/AutoMovieA
 import { AutoMovieArchetypeTool } from "../../models/props/tool/AutoMovieArchetypeTool";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
 
@@ -350,26 +350,26 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
       spans("z", "headLength", ["head"]),
     ],
   },
-  ...refusalCases(ownRake, {
-    "workshop-garden-rake-of-tines-thicker-than-its-bar-refused": [
+  ...faultyCases(ownRake, {
+    "workshop-garden-rake-of-tines-thicker-than-its-bar-faulty": [
       { thickness: 0.04 },
       "The tines are set in the head bar.",
     ],
   }),
-  ...refusalCases(ownHoe, {
-    "workshop-hoe-with-its-blade-above-its-head-refused": [
+  ...faultyCases(ownHoe, {
+    "workshop-hoe-with-its-blade-above-its-head-faulty": [
       { bladeHeight: 0.015 },
       "The hoe's blade reaches below its head.",
     ],
   }),
-  ...refusalCases(ownMop, {
-    "workshop-mop-held-by-its-joint-refused": [
+  ...faultyCases(ownMop, {
+    "workshop-mop-held-by-its-joint-faulty": [
       { lowerGripHeight: 0.07 },
       "The lower hand holds the shaft above the pad's joint.",
     ],
   }),
-  ...refusalCases(ownAxe, {
-    "workshop-forest-axe-with-a-blunt-bit-refused": [
+  ...faultyCases(ownAxe, {
+    "workshop-forest-axe-with-a-blunt-bit-faulty": [
       { bitThickness: 0.04 },
       "The bit is ground thinner than the poll.",
     ],
@@ -430,14 +430,14 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
       spans("z", "tipThickness", ["tip"]),
     ],
   },
-  "workshop-screwdriver-all-shank-refused": {
+  "workshop-screwdriver-all-shank-faulty": {
     create: () =>
       AutoMovieArchetypeScrewdriver.create({
         location: { file: "src/executable/cases/workshopCases.ts", line: 282, column: 7 },
         gripDiameter: 0.035,
         blade: 0.3,
       }),
-    refused: "leaves a handle",
+    faults: "leaves a handle",
   },
   "workshop-ball-peen-hammer": {
     create: () => ownHammer({}),
@@ -453,9 +453,9 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  "workshop-hammer-all-claw-refused": {
+  "workshop-hammer-all-claw-faulty": {
     create: () => ownHammer({ peen: "claw", peenLength: 0.125 }),
-    refused: "striking block is a part",
+    faults: "striking block is a part",
   },
   "workshop-dinner-knife-of-its-author": {
     create: () =>
@@ -476,7 +476,7 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
       spans("x", "bladeThickness", ["blade"]),
     ],
   },
-  "workshop-table-knife-all-tip-refused": {
+  "workshop-table-knife-all-tip-faulty": {
     create: () =>
       AutoMovieArchetypeTableKnife.create({
         location: { file: "src/executable/cases/workshopCases.ts", line: 332, column: 7 },
@@ -484,7 +484,7 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
         model: "eichenlaub",
         blade: 0.015,
       }),
-    refused: "straight edge",
+    faults: "straight edge",
   },
   "workshop-rip-saw-of-its-author": {
     // A short saw with 40 coarse teeth.
@@ -506,14 +506,14 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
       spans("z", "bladeWidth", ["teeth"]),
     ],
   },
-  "workshop-saw-teeth-as-deep-as-its-blade-refused": {
+  "workshop-saw-teeth-as-deep-as-its-blade-faulty": {
     create: () =>
       AutoMovieArchetypeHandSaw.create({
         location: { file: "src/executable/cases/workshopCases.ts", line: 363, column: 7 },
         ...TOOL_INPUTS.saw,
         toothDepth: TOOL_INPUTS.saw.bladeWidth,
       }),
-    refused: "cut into the blade",
+    faults: "cut into the blade",
   },
   "workshop-hand-saw": {
     create: () => AutoMovieArchetypeHandSaw.create({ location: { file: "src/executable/cases/workshopCases.ts", line: 145, column: 19 },  ...TOOL_INPUTS.saw }, 1),
@@ -709,11 +709,11 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(potteryWheel, {
+  ...faultyCases(potteryWheel, {
     "workshop-pottery-wheel-mark-off-the-head": [
       { mark: 0.16 },
       // A mark is a point, which leaves the head whole and stands beside its rim.
-      "off head at rest",
+      "over the edge of a face of head at rest",
     ],
     "workshop-pottery-wheel-clay-off-the-head": [
       { clay: 0.16 },
@@ -785,24 +785,24 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
     equals: 0.043,
     within: 1e-9,
   }),
-  ...refusalCases(ownCraftTool, {
-    "workshop-craft-paintbrush-without-a-shaft-to-hold-refused": [
+  ...faultyCases(ownCraftTool, {
+    "workshop-craft-paintbrush-without-a-shaft-to-hold-faulty": [
       { kind: "paintbrush", ferrule: 0.13 },
       "The hand holds the shaft behind its ferrule.",
     ],
-    "workshop-craft-baton-thicker-at-its-tip-refused": [
+    "workshop-craft-baton-thicker-at-its-tip-faulty": [
       { kind: "baton", tipRadius: 0.004 },
       "The tip is no thicker than its shaft.",
     ],
-    "workshop-craft-needle-of-eye-alone-refused": [
+    "workshop-craft-needle-of-eye-alone-faulty": [
       { kind: "needle", eye: 0.05 },
       "The needle has a shaft between its eye and its point.",
     ],
-    "workshop-craft-knitting-needle-with-its-stitch-on-the-point-refused": [
+    "workshop-craft-knitting-needle-with-its-stitch-on-the-point-faulty": [
       { kind: "knittingNeedle", stitch: 0.01 },
       "A stitch sits behind the point.",
     ],
-    "workshop-craft-loop-tool-with-a-closed-loop-refused": [
+    "workshop-craft-loop-tool-with-a-closed-loop-faulty": [
       { kind: "loopTool", wire: 0.03 },
       "The wire stands round an open loop.",
     ],
@@ -810,16 +810,16 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
   "workshop-folding-knife-of-its-author-folded": clearBlade(0),
   "workshop-folding-knife-of-its-author-half-open": clearBlade(90),
   "workshop-folding-knife-of-its-author-open": clearBlade(180),
-  ...refusalCases(ownKnife, {
-    "workshop-folding-knife-with-a-blade-past-its-butt-refused": [
+  ...faultyCases(ownKnife, {
+    "workshop-folding-knife-with-a-blade-past-its-butt-faulty": [
       { blade: 0.112 },
       "The folded blade lies within the handle.",
     ],
-    "workshop-folding-knife-with-a-blade-as-thick-as-its-handle-refused": [
+    "workshop-folding-knife-with-a-blade-as-thick-as-its-handle-faulty": [
       { bladeThickness: 0.012 },
       "Two scales close round the blade.",
     ],
-    "workshop-folding-knife-with-its-stud-in-the-handle-refused": [
+    "workshop-folding-knife-with-its-stud-in-the-handle-faulty": [
       { stud: 0.011 },
       "The open blade's stud stands before the handle.",
     ],
@@ -867,12 +867,12 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(ownRazor, {
-    "workshop-shaving-razor-turning-over-refused": [
+  ...faultyCases(ownRazor, {
+    "workshop-shaving-razor-turning-over-faulty": [
       { pivot: 120 },
       "Value outside The cartridge tilts back on the handle.",
     ],
-    "workshop-shaving-razor-without-a-handle-refused": [
+    "workshop-shaving-razor-without-a-handle-faulty": [
       { headLength: 0.15 },
       "Value outside The head leaves a positive handle length.",
     ],
@@ -959,7 +959,7 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(ownRod, {
+  ...faultyCases(ownRod, {
     "workshop-rod-longer-than-its-place": [
       { maximumLength: 3 },
       "The rod must reach above the reel and fit the specified installation.",
@@ -1049,12 +1049,12 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(ownInfant, {
-    "workshop-swaddled-infant-held-above-its-back-refused": [
+  ...faultyCases(ownInfant, {
+    "workshop-swaddled-infant-held-above-its-back-faulty": [
       { back: 1.1 },
       "Value outside The hand lies on the bundle's back.",
     ],
-    "workshop-swaddled-infant-with-a-broken-neck-refused": [
+    "workshop-swaddled-infant-with-a-broken-neck-faulty": [
       { neck: 120 },
       "Value outside The head falls back until the neck ends it.",
     ],

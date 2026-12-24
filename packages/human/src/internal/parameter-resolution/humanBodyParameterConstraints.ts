@@ -12,29 +12,33 @@ import { humanParameterError } from "./humanParameterError";
  * The natural waist and stylion wrist each have a shared section. A bony
  * wrist caliper uses a different pressure and landmarks. Hip breadth and
  * buttock depth need not share a plane, so no such bound applies there.
+ *
+ * @returns For every contradiction its fields, in the order of the group.
  */
 export function humanBodyParameterConstraints(
   body: IAutoMovieHumanBodyAnatomy,
   path: string,
   errors: IAutoMovieHumanError[],
-): void {
+): readonly (readonly (keyof IAutoMovieHumanBodyAnatomy)[])[] {
+  const contradictions: (keyof IAutoMovieHumanBodyAnatomy)[][] = [];
   section(
     "waistCircumference",
-    body.waistBreadth,
-    body.waistDepth,
+    "waistBreadth",
+    "waistDepth",
     "waistBreadth and waistDepth at the natural waist",
   );
   section(
     "wristCircumference",
-    body.wristSkinBreadth,
-    body.wristDepth,
+    "wristSkinBreadth",
+    "wristDepth",
     "wristSkinBreadth and wristDepth over stylion",
   );
   if (
     body.crotchLength !== undefined &&
     body.posteriorCrotchLength !== undefined &&
     body.posteriorCrotchLength >= body.crotchLength
-  )
+  ) {
+    contradictions.push(["crotchLength", "posteriorCrotchLength"]);
     errors.push(humanParameterError(
       "constraint",
       `${path}.posteriorCrotchLength`,
@@ -42,15 +46,17 @@ export function humanBodyParameterConstraints(
       "The posterior arc is only part of crotchLength.",
       body.posteriorCrotchLength,
     ));
+  }
+  return contradictions;
 
   /** Total variation bounds constrain the tape in a single plane. */
   function section(
     key: "waistCircumference" | "wristCircumference",
-    width: number | undefined,
-    depth: number | undefined,
+    across: "waistBreadth" | "wristSkinBreadth",
+    through: "waistDepth" | "wristDepth",
     protocol: string,
   ): void {
-    const girth: number | undefined = body[key];
+    const [girth, width, depth]: (number | undefined)[] = [body[key], body[across], body[through]];
     if (girth === undefined || (width === undefined &&
       depth === undefined))
       return;
@@ -59,7 +65,8 @@ export function humanBodyParameterConstraints(
       width ?? 0,
       depth ?? 0,
     );
-    if (complete ? girth < min || girth > max : girth <= min)
+    if (complete ? girth < min || girth > max : girth <= min) {
+      contradictions.push([key, ...(width === undefined ? [] : [across]), ...(depth === undefined ? [] : [through])]);
       errors.push(humanParameterError(
         "constraint",
         `${path}.${key}`,
@@ -67,5 +74,6 @@ export function humanBodyParameterConstraints(
         `The tape must enclose ${protocol}.`,
         girth,
       ));
+    }
   }
 }

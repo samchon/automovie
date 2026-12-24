@@ -23,6 +23,7 @@ type Dimension = AutoMovieArchetypeDoubleScull.Dimension;
  */
 export function drawDoubleScull(
   params: AutoMovieArchetypeDoubleScull.IParams,
+  { cockpit, section }: AutoMovieArchetypeDoubleScull.IBuild,
   seed?: number,
 ): IAutoMovieModelDraw<Dimension> {
   const { bands, limits } = statedOrPublished<Dimension>(
@@ -51,16 +52,16 @@ export function drawDoubleScull(
       constraints: [
         {
           terms: { hullMass: 1 },
-          minimum: 1,
+          minimum: 0,
           reason: "The shell weighs something beside its sculls.",
         },
         {
-          terms: { length: 0.22, bowAhead: -1, slideTravel: -1, seatDepth: -0.5 },
+          terms: { length: cockpit, bowAhead: -1, slideTravel: -1, seatDepth: -0.5 },
           minimum: 0,
           reason: "The bow seat slides inside the cockpit.",
         },
         {
-          terms: { length: 0.22, strokeAstern: -1, heelAstern: -1, plateDepth: -1 },
+          terms: { length: cockpit, strokeAstern: -1, heelAstern: -1, plateDepth: -1 },
           minimum: 0,
           reason: "The stroke's footplates stand inside the cockpit.",
         },
@@ -68,12 +69,12 @@ export function drawDoubleScull(
           terms: {
             bowAhead: 1, strokeAstern: 1, heelAstern: -1, plateDepth: -1, slideTravel: -1, seatDepth: -0.5,
           },
-          minimum: 0.05,
+          minimum: 0,
           reason: "The stroke's seat stops short of the bow's footplates.",
         },
         {
           terms: { heelAstern: 1, seatDepth: -0.5 },
-          minimum: 0.02,
+          minimum: 0,
           reason: "The heels stand ahead of the seat at the catch.",
         },
         {
@@ -82,14 +83,14 @@ export function drawDoubleScull(
           reason: "The two footplates stand side by side.",
         },
         {
-          terms: { span: 0.5, beam: -0.55 },
-          minimum: 0.1,
+          terms: { span: 0.5, beam: -section.rim / 2 },
+          minimum: 0,
           reason: "The locks stand outboard of the hull.",
         },
         {
           terms: { seatHeight: 1, workHeight: 1, rim: -1, loom: -0.5 },
-          minimum: 0.04,
-          reason: "The riggers reach the locks over the gunwales and under the sculls.",
+          minimum: 0,
+          reason: "The sculls pass over the gunwales.",
         },
         {
           terms: { handleStep: 1, workStep: -1 },
@@ -99,17 +100,17 @@ export function drawDoubleScull(
         {
           // A handle crosses the other's shaft too.
           terms: { handleStep: 1, gripDiameter: -0.5, loom: -0.5 },
-          minimum: 0.008,
+          minimum: 0,
           reason: "The crossing handles pass clear of each other.",
         },
         {
           terms: { oarLength: 1, oarInboard: -1, bladeLength: -1 },
-          minimum: 0.1,
+          minimum: 0,
           reason: "The blade stands outboard of the lock.",
         },
         {
           terms: { oarInboard: 1, gripLength: -1 },
-          minimum: 0.1,
+          minimum: 0,
           reason: "The handle ends inboard of the lock.",
         },
       ],

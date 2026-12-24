@@ -1,7 +1,9 @@
 import { lstat, rm } from "node:fs/promises";
 
+import type { IDropped } from "../file/IDropped";
+import { dropUnused } from "../file/dropUnused";
 import { readErrorCode } from "../file/readErrorCode";
-import type { IPageArchiveLimit } from "./IPageArchiveLimit";
+import type { IStorageLimit } from "../production/IStorageLimit";
 import type { IPageArchiveStore } from "./IPageArchiveStore";
 import type { IPageArchiveTrim } from "./IPageArchiveTrim";
 import type { IStoredPageArchive } from "./IStoredPageArchive";
@@ -9,7 +11,8 @@ import { listPageArchives } from "./listPageArchives";
 import { readHeldPageArchives } from "./readHeldPageArchives";
 
 /**
- * Bring the stored archives of a production within its limit.
+ * Bring the stored archives and compiler results of a production within their
+ * limit.
  *
  * Archives whose last use is too long ago go first, then those unused for
  * longest until the rest fits. An archive that a running server uses stays, also
@@ -20,35 +23,24 @@ import { readHeldPageArchives } from "./readHeldPageArchives";
  */
 export async function trimPageArchives(
   root: string,
-  limit: IPageArchiveLimit,
+  limit: IStorageLimit,
   now: number = Date.now(),
 ): Promise<IPageArchiveTrim> {
   const { archives, leftovers }: IPageArchiveStore = await listPageArchives(
     root,
     now,
   );
-  let total: number = archives.reduce(
-    (sum: number, { bytes }: IStoredPageArchive): number => sum + bytes,
-    0,
+  const { dropped, inUse }: IDropped<IStoredPageArchive> = await dropUnused(
+    archives,
+    limit,
+    now,
+    async (archive: IStoredPageArchive): Promise<boolean> =>
+      // Read for each archive: a server may have begun to use it meanwhile.
+      !(await readHeldPageArchives(root)).has(archive.file) &&
+      (await drop(archive)),
   );
-  const maximumBytes: number = limit.maximumBytes ?? Infinity;
-  const maximumAge: number = (limit.maximumDays ?? Infinity) * DAY;
-  const dropped: IStoredPageArchive[] = [];
-  const inUse: IStoredPageArchive[] = [];
-  for (const archive of archives) {
-    if (total <= maximumBytes && now - archive.usedAt <= maximumAge) break;
-    // Read for each archive: a server may have begun to use it meanwhile.
-    if (
-      (await readHeldPageArchives(root)).has(archive.file) ||
-      !(await drop(archive))
-    ) {
-      inUse.push(archive);
-      continue;
-    }
-    dropped.push(archive);
-    total -= archive.bytes;
-  }
-  for (const { file } of leftovers) await rm(file, { force: true });
+  for (const { file } of leftovers)
+    await rm(file, { recursive: true, force: true });
   return {
     dropped,
     inUse,
@@ -76,6 +68,3 @@ async function drop({ file, usedAt }: IStoredPageArchive): Promise<boolean> {
     throw error;
   }
 }
-
-/** Milliseconds of a day. */
-const DAY: number = 24 * 60 * 60_000;

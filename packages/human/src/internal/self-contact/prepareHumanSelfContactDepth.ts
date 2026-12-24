@@ -29,7 +29,8 @@ import { closestHumanTrianglePoint } from "./closestHumanTrianglePoint";
  * crossing of itself reads, for each crossing, the corners of either triangle
  * behind the other by their distance to it, takes the shallower triangle's,
  * since a far corner behind a crossed triangle's plane need not lie behind
- * the surface, and keeps the deepest crossing.
+ * the surface, and keeps the deepest crossing. Regions that cross without
+ * a pocket on either side have no depth that could be read.
  *
  * As in Open3D's connected component walk, mark each neighbour on discovery.
  * Here the nodes are physical vertices and the negative side of the other
@@ -434,7 +435,7 @@ export function prepareHumanSelfContactDepth(
         }
       }
       if (lowSeeds.length === 0 && highSeeds.length === 0)
-        return { depth: 0, pockets: [null, null] };
+        return { depth: null, pockets: [null, null] };
       const normalAt: ReturnType<typeof prepareNormals> =
         normals ??= prepareNormals(positions, face);
       const first: IHumanSelfContactPocket | null =
@@ -442,7 +443,7 @@ export function prepareHumanSelfContactDepth(
       const second: IHumanSelfContactPocket | null =
         pocketDepth(positions, normalAt, regions, high, low, highSeeds);
       return {
-        depth: Math.max(first?.depth ?? 0, second?.depth ?? 0),
+        depth: first === null && second === null ? null : Math.max(first?.depth ?? 0, second?.depth ?? 0),
         pockets: [first, second],
       };
     };

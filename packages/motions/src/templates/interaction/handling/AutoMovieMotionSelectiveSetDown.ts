@@ -1,0 +1,53 @@
+import type { IAutoMovieStagingGroup } from "@automovie/interface";
+
+import { act } from "../../../internal/statement/act";
+import { after } from "../../../internal/statement/after";
+import { at } from "../../../internal/statement/at";
+import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
+import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
+import { AutoMovieMotionFingerActs } from "./AutoMovieMotionFingerActs";
+import { AutoMovieMotionHandling } from "./AutoMovieMotionHandling";
+
+/** One holder that keeps one thing while it works with another one. */
+export namespace AutoMovieMotionSelectiveSetDown {
+  /** The two things and what becomes of each. */
+  export interface IStage extends IAutoMovieMotionStart {
+    /** How the thing that is kept is taken. Its grip lasts until it is stowed. */
+    readonly takes: Omit<AutoMovieMotionHandling.IPickUp, keyof IAutoMovieMotionStart | "holds" | "stays">;
+
+    /** Where in the holder it is stowed, such as under the outer digits, and how the body then stands. */
+    readonly stows: Omit<AutoMovieMotionFingerActs.IChanges, "type" | "from"> & Pick<AutoMovieMotionFingerActs.IRegrasp, "stance">;
+
+    /** When it is stowed, counted from the moment at which it is where it is carried. */
+    readonly stowed: AutoMovieMotionWhen;
+
+    /** How the second thing is taken with what is left free. Its grip lasts until it is put down. */
+    readonly selects: Omit<AutoMovieMotionHandling.IPickUp, keyof IAutoMovieMotionStart | "holds" | "stays">;
+
+    /** Where the second thing is put down. */
+    readonly sets: Omit<AutoMovieMotionHandling.IPutDown, keyof IAutoMovieMotionStart | "grip">;
+  }
+
+  /**
+   * Take a thing, stow it in the holder, take a second one with the free members and put
+   * only that one down.
+   *
+   * @returns The act with the moments `begin`, `retained`, `stowed`, `selected`, `settled`,
+   *   `leaves` and `end`.
+   */
+  export function stage(props: IStage): IAutoMovieStagingGroup {
+    const { location } = props;
+    return act(props, ({ takes, stows: { stance, ...grip }, stowed, selects, sets }) => ({
+      moments: [
+        after("retained", at("way/takes/contact"), 0), after("stowed", at("way/stows/end"), 0), after("selected", at("way/selects/contact"), 0),
+        after("settled", at("way/sets/contact"), 0), after("leaves", at("way/sets/leaves"), 0), after("end", at("way/sets/end"), 0),
+      ],
+      way: [
+        AutoMovieMotionHandling.pickUp({ ...takes, id: "takes", location, from: at("begin"), holds: at("stows/end"), stays: 0 }),
+        AutoMovieMotionFingerActs.regrasp({ id: "stows", location, from: at("takes/end"), arrives: stowed, stance, move: { ...grip, type: "changes", from: null } }),
+        AutoMovieMotionHandling.pickUp({ ...selects, id: "selects", location, from: at("stows/end"), holds: at("sets/leaves"), stays: 0 }),
+        AutoMovieMotionHandling.putDown({ ...sets, id: "sets", location, from: at("selects/end"), grip: null }),
+      ],
+    }));
+  }
+}

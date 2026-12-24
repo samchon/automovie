@@ -16,10 +16,10 @@ import { at } from "../../internal/statement/at";
 import { comes } from "../../internal/statement/comes";
 import { during } from "../../internal/statement/during";
 import { edge } from "../../internal/statement/edge";
+import { keeping } from "../../internal/statement/keeping";
 import { lasts } from "../../internal/statement/lasts";
 import { located } from "../../internal/statement/located";
 import { meets } from "../../internal/statement/meets";
-import { shareOf } from "../../internal/statement/shareOf";
 import { stated } from "../../internal/statement/stated";
 import { valued } from "../../internal/statement/valued";
 import type { AutoMovieMotionWhen } from "../act/AutoMovieMotionWhen";
@@ -64,7 +64,7 @@ export namespace AutoMovieMotionPosture {
       return {
         moments,
         way: bends.map((bend: IAutoMovieMotionBend, index: number): StatementDraft => ({
-          ...valued(`shows${index}`, during(at("arrival"), end), bend), approach: { from: at("begin"), ...approach },
+          ...valued(`shows${index}`, keeping("arrival", stays, end), bend), approach: { from: at("begin"), ...approach },
         })),
       };
     });
@@ -99,6 +99,9 @@ export namespace AutoMovieMotionPosture {
 
   /**
    * Go through stated postures, such as those of a sign, of speech or of a face.
+   *
+   * A smile, a frown, a blink, a wince, a yawn, a sob, eyes that roll and shoulders that slump
+   * are values of the channels and joints of the rig.
    *
    * @returns The act with the moments `begin` and `end`, and `key0` and so on for each
    *   posture.
@@ -143,8 +146,9 @@ export namespace AutoMovieMotionPosture {
       readonly body: string;
 
       /**
-       * Values at shares of a pass, from 0 to 1. Where the first and the last value differ, the
-       * next pass begins with a jump and is refused.
+       * Values at shares of a pass, from 0 to 1. State the last value like the first. Where they
+       * differ and no `ramp` is stated, the difference fades until the next bend of the values,
+       * and a finding names its size.
        *
        * @minItems 2
        */
@@ -184,7 +188,8 @@ export namespace AutoMovieMotionPosture {
    * Repeat a movement of joints that no end leads, as a base below everything else.
    *
    * Contacts and targets win over it, so feet stay where they stand while the body moves
-   * above them.
+   * above them. Dancing on the spot, a head that bobs to music, arms that swing in a walk and a
+   * neck that is rolled are such movements.
    *
    * @returns The act with the moments `begin` and `end`.
    */
@@ -198,8 +203,10 @@ export namespace AutoMovieMotionPosture {
           phase, symmetries,
           statements: located(location, [stated({
             type: "base" as const, id: `voice${index}`, body, pace, ramp,
-            during: during(shareOf("pass", 0), shareOf("pass", 1)),
-            keys: keys.map(({ share, values }: IGroove.IKey) => ({ at: shareOf("pass", share), values })),
+            during: during(edge("pass", "begin"), edge("pass", "end")),
+            keys: keys.map(({ share, values }: IGroove.IKey) => ({
+              at: { type: "between" as const, from: edge("pass", "begin"), to: edge("pass", "end"), share }, values,
+            })),
           })]),
         })),
       }],
@@ -213,7 +220,8 @@ export namespace AutoMovieMotionPosture {
   }
 
   /**
-   * Lay a movement over another one, such as breathing, trembling, swaying or a shake.
+   * Lay a movement over another one, such as breathing, panting, shivering, trembling, swaying
+   * or a shake.
    *
    * It breaks no contact and no wish.
    *

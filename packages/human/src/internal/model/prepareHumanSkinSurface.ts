@@ -1,6 +1,7 @@
 import type { AutoMovieGeometryLoftAssembly } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
+  IAutoMovieConstructionDiagnostic,
   IAutoMovieHumanBodyMeasures,
   IAutoMovieHumanHeadIdentity,
   IAutoMovieModelProducts,
@@ -15,19 +16,21 @@ import { sketchHumanMouthSac } from "../head/mouth-construction/sketchHumanMouth
 import { HUMAN_SKIN_ASSEMBLY } from "../profile-loft/HUMAN_SKIN_ASSEMBLY";
 import { buildHumanSurface } from "../profile-loft/buildHumanSurface";
 import type { IHumanSurface } from "../profile-loft/IHumanSurface";
+import { noteHumanSides } from "../profile-loft/noteHumanSides";
 import { sealHumanLips } from "../profile-loft/face/sealHumanLips";
-import { HUMAN_SKIN_JOINTS } from "../profile-loft/limb/HUMAN_SKIN_JOINTS";
 import { sketchHumanSkin } from "../profile-loft/sketchHumanSkin";
 import type { IRegisteredHumanConstruction } from "../skin-rig/IRegisteredHumanConstruction";
 import { registerHumanSkinFace } from "../skin-rig/registerHumanSkinFace";
 import { registerHumanSurface } from "../skin-rig/registerHumanSurface";
 import { humanBindFindings } from "./humanBindFindings";
 import { humanFinding } from "./humanFinding";
+import { readHumanSkinJoints } from "./readHumanSkinJoints";
 
 /**
  * Build the neutral body surface that one skin preparation binds and draws.
  *
- * Every part is drawn from the person's measures round the bind stations.
+ * Every part is drawn from the person's measures round the bind stations. What
+ * the skin was asked for and does not show stands in its diagnostics.
  */
 export function prepareHumanSkinSurface(
   input: IAutoMovieModelProducts.ISkinPreparation,
@@ -41,29 +44,22 @@ export function prepareHumanSkinSurface(
   const unpaired: ReturnType<typeof humanFinding>[] = humanBindFindings(input);
   if (unpaired.length) return { success: false, value: null, errors: unpaired };
 
-  // Metres become millimetres: left, up and forward.
-  const joints: Record<string, AutoMovieVector3Tuple> = {};
-  for (const { stations } of bind)
-    for (const { position: { x, y, z }, joints: names } of stations)
-      for (const name of names) joints[name] = [1000 * x, 1000 * y, 1000 * z];
-  const missing: string[] = HUMAN_SKIN_JOINTS.filter((name) => !joints[name]);
-  if (missing.length) return {
-    success: false, value: null,
-    errors: missing.map((name) => humanFinding("human.skin", "reference", ["bind"],
-      "a bind station for every joint of the skin", "Missing bind station.", name)),
-  };
+  const read: ReturnType<typeof readHumanSkinJoints> = readHumanSkinJoints(bind, "human.skin");
+  if (!read.success) return read;
+  const joints: Readonly<Record<string, AutoMovieVector3Tuple>> = read.value;
 
   try {
     const measures: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(input.parameters);
     const sex: "female" | "male" = humanBodyAnatomySexOf(input.parameters);
     const head: IAutoMovieHumanHeadIdentity = humanHeadAnatomyResolve(input.parameters, measures);
-    const { sketches, face: drawn } = sketchHumanSkin(joints, measures, head);
+    const { sketches, face: drawn, notes } = sketchHumanSkin(joints, measures, head);
     // The lining of the mouth fits the person's own teeth and tongue.
-    const face: ReturnType<typeof registerHumanSkinFace> = registerHumanSkinFace(drawn, joints, sex, head.face.mouth.dentition);
+    const mouth: IAutoMovieConstructionDiagnostic[] = [];
+    const face: ReturnType<typeof registerHumanSkinFace> = registerHumanSkinFace(drawn, joints, sex, head.face.mouth.dentition, mouth);
     const surface: IHumanSurface = buildHumanSurface(HUMAN_SKIN_ASSEMBLY, { ...sketches, "mouth.sac": turn(sketchHumanMouthSac(face.mouth)) });
     sealHumanLips(drawn.mouth, surface.positions);
     return { success: true, value: registerHumanSurface({
-      surface,
+      surface: { ...surface, notes: [...noteHumanSides(input.parameters), ...notes, ...mouth, ...surface.notes] },
       face, skeleton, bind, sex, eyeGlobe: resolveHumanEyeGlobe(head.face.eyeGlobe), feet: input.parameters.extremities?.feet,
       options: { revision: identity, contact: construction.detail === "contact", ...(jaw && { jaw }) },
     }) };

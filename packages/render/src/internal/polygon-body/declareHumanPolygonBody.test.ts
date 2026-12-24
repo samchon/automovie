@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { describe, onTestFinished, test } from "vitest";
-import { AutoMovieCompiler } from "@automovie/compiler";
+import { describe, test } from "vitest";
+import { AutoMovieHumanModel } from "@automovie/human";
 import type { IAutoMoviePhysicalProfile, IAutoMoviePhysicalSegment } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -38,11 +38,9 @@ describe("declareHumanPolygonBody", (): void => {
     const root: THREE.Group = new THREE.Group();
     const parts: Map<string, THREE.Mesh> = new Map(["hips", "chest", "head", "tail"].map((name: string): [string, THREE.Mesh] => [name, new THREE.Mesh()]));
     root.add(...parts.values());
-    const compiler: AutoMovieCompiler = new AutoMovieCompiler();
-    onTestFinished((): void => compiler.close());
-    const rings: ReturnType<typeof compiler.model.rings> = compiler.model.rings(createHumanPolygonFixture().bones);
+    const rings: ReturnType<typeof AutoMovieHumanModel.rings> = AutoMovieHumanModel.rings(createHumanPolygonFixture().bones);
     assert.ok(rings.success);
-    const contacts = compiler.model.polygonContacts(profile, [...parts.keys()]);
+    const contacts = AutoMovieHumanModel.polygonContacts(profile, [...parts.keys()]);
     assert.ok(contacts.success);
     assert.throws(() => declareHumanPolygonBody(root, new Map(), contacts.value), /Missing polygon contact part/);
     assert.equal(readCollisionJointedBody(root), undefined);

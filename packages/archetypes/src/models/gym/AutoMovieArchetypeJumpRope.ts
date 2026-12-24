@@ -7,8 +7,8 @@ import type {
 
 import { JUMP_ROPE_BANDS } from "../../internal/training-apparatus/JUMP_ROPE_BANDS";
 import { JUMP_ROPE_CABLES } from "../../internal/training-apparatus/JUMP_ROPE_CABLES";
-import { JUMP_ROPE_CORD } from "../../internal/training-apparatus/JUMP_ROPE_CORD";
 import { JUMP_ROPE_HANDLES } from "../../internal/training-apparatus/JUMP_ROPE_HANDLES";
+import { JUMP_ROPE_ROGUE } from "../../internal/training-apparatus/JUMP_ROPE_ROGUE";
 import { JUMP_ROPE_UNITS } from "../../internal/training-apparatus/JUMP_ROPE_UNITS";
 import { createJumpRopeArchetype } from "../../internal/training-apparatus/createJumpRopeArchetype";
 
@@ -36,7 +36,7 @@ export namespace AutoMovieArchetypeJumpRope {
   }
 
   /** The cable's diameter, metres: Rogue's coated 3/32 in SR-1 cable. */
-  export const CORD: number = JUMP_ROPE_CORD;
+  export const CORD: number = JUMP_ROPE_ROGUE.cord;
 
   /**
    * The affordance ids:

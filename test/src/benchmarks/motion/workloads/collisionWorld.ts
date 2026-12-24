@@ -1,6 +1,7 @@
 import type * as Archetypes from "@automovie/archetypes";
 import type { AutoMovieCompiler } from "@automovie/compiler";
 import type * as Compiler from "@automovie/compiler";
+import type * as Human from "@automovie/human";
 import type { IAutoMovieCompilerLocation, IAutoMovieHumanInput } from "@automovie/interface";
 import type * as Render from "@automovie/render";
 import assert from "node:assert/strict";
@@ -14,6 +15,7 @@ import { withCompiler } from "../internal/withCompiler.ts";
 interface ISource {
   readonly archetypes: typeof Archetypes;
   readonly compiler: typeof Compiler;
+  readonly human: typeof Human;
   readonly render: typeof Render;
   readonly three: typeof THREE;
   readonly person: IAutoMovieHumanInput;
@@ -57,13 +59,13 @@ const STAMPS: Readonly<Record<string, (source: ISource) => Stamp>> = {
     };
   },
   /** A person of rigid parts, whose jointed body carries its own contact profile. */
-  person: ({ compiler: source, person, render }: ISource): Stamp => {
+  person: ({ compiler: source, human, person, render }: ISource): Stamp => {
     const { model, contacts } = withCompiler(source, (compiler: AutoMovieCompiler) => {
       const polygon = compiler.model.product(person, { type: "polygon" });
       if (!polygon.success) throw new Error(JSON.stringify(polygon.errors));
       const profile = compiler.model.product(person, { type: "profile" });
       if (!profile.success) throw new Error(JSON.stringify(profile.errors));
-      const pairs = compiler.model.polygonContacts(profile.value, polygon.value.parts.map(({ id }) => id));
+      const pairs = human.AutoMovieHumanModel.polygonContacts(profile.value, polygon.value.parts.map(({ id }) => id));
       if (!pairs.success) throw new Error(JSON.stringify(pairs.errors));
       return { model: polygon.value, contacts: pairs.value };
     });
@@ -92,6 +94,7 @@ export const collisionWorld: IMotionWorkload<ISource> = {
   load: (read: IMotionWorkload.IRead): ISource => ({
     archetypes: read<typeof Archetypes>("@automovie/archetypes"),
     compiler: read<typeof Compiler>("@automovie/compiler"),
+    human: read<typeof Human>("@automovie/human"),
     render: read<typeof Render>("@automovie/render"),
     three: read<typeof THREE>("three"),
     person: read<{ sdkBody(id: string): IAutoMovieHumanInput }>(

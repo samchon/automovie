@@ -18,7 +18,7 @@ type Outline = Pick<IAutoMovieGarmentDeclaration.IPiece, "points" | "runs">;
  *
  * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/jaeger/src/front.mjs`
  *   143-150 and 340-352: the notched lapel.
- * @reference GarmentCode d449629979 (MIT), `assets/garment_programs/collars.py`
+ * @reference maria-korosteleva/GarmentCode `d449629979` (MIT), `assets/garment_programs/collars.py`
  *   179-266, `SimpleLapelPanel`: the lapel of a shawl.
  */
 export function coatLapel(

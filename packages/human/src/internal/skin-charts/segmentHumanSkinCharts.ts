@@ -8,10 +8,7 @@ import { prepareHumanSkinFacets } from "./prepareHumanSkinFacets";
  * Partition a rest surface into charts that an orthogonal projection lays flat
  * without folds or overlaps.
  *
- * Port of `ClusteredCharts` from xatlas (`xatlas.cpp`, MIT License, Copyright
- * (c) 2018-2020 Jonathan Young; derived from thekla_atlas, MIT License,
- * Copyright (c) 2013 Thekla, Inc, Copyright NVIDIA Corporation 2006), with its
- * default weights, cost limit and single iteration. Charts are seeded one by
+ * Charts are seeded one by
  * one from the largest free region, re-grown together in cost order from their
  * most central facets, completed over any hole, then merged.
  *
@@ -29,6 +26,10 @@ import { prepareHumanSkinFacets } from "./prepareHumanSkinFacets";
  *
  * Triangles without area take the chart of a neighbour. Such a triangle draws
  * nothing, and a chart of its own would waste atlas space.
+ *
+ * @reference xatlas at f700c7790aaa030e794b52ba7791a05c085faf0c (MIT), source/xatlas/xatlas.cpp,
+ *   `ClusteredCharts`, ported with its default weights, cost limit and single iteration.
+ *   It is derived from thekla_atlas (MIT); https://github.com/jpcy/xatlas
  *
  * @param positions Flat rest positions, metres.
  * @param corners Triangle vertex indices, three per triangle.
@@ -440,25 +441,25 @@ interface IChart {
   readonly refused: Set<number>;
 }
 
-/** xatlas `ChartOptions::normalDeviationWeight`. */
+/** Weight of a deviation of the normal, `normalDeviationWeight`. */
 const NORMAL_WEIGHT: number = 2;
 
-/** xatlas `ChartOptions::roundnessWeight`. */
+/** Weight of the roundness, `roundnessWeight`. */
 const ROUNDNESS_WEIGHT: number = 0.01;
 
-/** xatlas `ChartOptions::straightnessWeight`. */
+/** Weight of the straightness, `straightnessWeight`. */
 const STRAIGHTNESS_WEIGHT: number = 6;
 
-/** xatlas `ChartOptions::maxCost`. */
+/** Largest cost of a face, `maxCost`. */
 const MAX_COST: number = 2;
 
-/** xatlas's normal deviation at which a face is never a candidate. */
+/** Normal deviation at which a face is never a candidate. */
 const NORMAL_LIMIT: number = 0.707;
 
 /** The angle between a triangle and its chart at {@link NORMAL_LIMIT}. */
 const GROWTH_ANGLE: number = Math.acos(1 - NORMAL_LIMIT);
 
-/** xatlas `XA_MERGE_CHARTS_MIN_NORMAL_DEVIATION`. */
+/** Least agreement of the normals of merged charts, `XA_MERGE_CHARTS_MIN_NORMAL_DEVIATION`. */
 const MERGE_FACING: number = 0.5;
 
 function empty(id: number, seed: number): IChart {
@@ -486,7 +487,7 @@ function angle(a: ArrayLike<number>, at: number, b: ArrayLike<number>): number {
   return Math.acos(Math.max(-1, Math.min(1, dot)));
 }
 
-/** xatlas `Basis::computeTangent` and `computeBitangent`, then the normal. */
+/** Tangent and bitangent of a normal, then the normal. */
 function frame(n: readonly number[]): number[] {
   const n0: number = n[0]!;
   const n1: number = n[1]!;
@@ -565,32 +566,3 @@ function adopt(
   }
   return chart;
 }
-
-/*
- * This file and the facet, plane and boundary functions beside it are derived
- * from xatlas and thekla_atlas.
- *
- * MIT License
- *
- * Copyright (c) 2018-2020 Jonathan Young
- * Copyright (c) 2013 Thekla, Inc
- * Copyright NVIDIA Corporation 2006 -- Ignacio Castano <icastano@nvidia.com>
- *
- * Permission is hereby granted, free of charge, to any person obtaining a copy
- * of this software and associated documentation files (the "Software"), to deal
- * in the Software without restriction, including without limitation the rights
- * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
- * copies of the Software, and to permit persons to whom the Software is
- * furnished to do so, subject to the following conditions:
- *
- * The above copyright notice and this permission notice shall be included in
- * all copies or substantial portions of the Software.
- *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
- * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
- * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
- * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
- * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
- * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
- * SOFTWARE.
- */

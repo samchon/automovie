@@ -5,7 +5,8 @@ export interface IAutoMovieRenderFormationViewerStats {
   /**
    * Anonymous slots assigned to visible batches after chunk culling, by the
    * name of their level of detail, without observing draw submissions or
-   * pixels. Their sum with `culled` and `removed` is every anonymous slot.
+   * pixels. Their sum with `culled` and `removed` is every anonymous slot of a
+   * formation that has a level of detail.
    */
   visible: Record<IAutoMovieCompiledFormationLod["tier"], number>;
 

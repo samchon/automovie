@@ -6,6 +6,7 @@ import * as THREE from "three";
 import type { IAutoMovieRenderModelObject } from "../../index";
 import { applyShadowParticipation } from "../environment-lighting/applyShadowParticipation";
 import { fixShadowRole } from "../environment-lighting/fixShadowRole";
+import { readDrawFaults } from "../draw-faults/readDrawFaults";
 import { applyPracticalSurfaceMaterials } from "./applyPracticalSurfaceMaterials";
 
 describe("applyPracticalSurfaceMaterials", (): void => {
@@ -43,7 +44,9 @@ describe("applyPracticalSurfaceMaterials", (): void => {
         },
         (_node: string, _part: string, material: string) => materials[material],
       );
-    return { idle, active, panel, frame, multi, list, pane, apply, lookups };
+    const messages = (): readonly string[] =>
+      [...new Set([model.object, ...model.parts.values()])].flatMap((object) => readDrawFaults(object).map(({ message }) => message));
+    return { idle, active, panel, frame, multi, list, pane, apply, lookups, messages };
   }
 
   const switching = {
@@ -106,40 +109,27 @@ describe("applyPracticalSurfaceMaterials", (): void => {
     assert.equal(pane.material, idle);
   });
 
-  test("refuses a target it cannot tell, assigning nothing", (): void => {
-    const cases: readonly (readonly [string, string])[] = [
-      ["missing", 'Practical surface "display" part "missing" has no mesh'],
-      ["group", 'Practical surface "display" part "group" has no mesh'],
-      ["multi", 'Practical surface "display" part "multi" draws 3 materials; name the slot the cue changes'],
+  test("names a cue it cannot apply, applies the others and forgets it when they are put back", (): void => {
+    const cases: readonly (readonly [{ part: string; slot?: number; material?: string }, string])[] = [
+      [{ part: "missing" }, 'Practical surface "display" part "missing" keeps its material: it has no mesh.'],
+      [{ part: "group" }, 'Practical surface "display" part "group" keeps its material: it has no mesh.'],
+      [{ part: "multi" }, 'Practical surface "display" part "multi" keeps its material: it draws 3 materials and the cue names no slot.'],
+      [{ part: "multi", slot: 3 }, 'Practical surface "display" part "multi" slot 3 keeps its material: it has no such slot.'],
       // The alias names the panel a second time.
-      ["alias", 'Practical surface "display" part "alias" changes the same material as Practical surface "display" part "panel"'],
+      [{ part: "alias" }, 'Practical surface "display" part "alias" keeps its material: Practical surface "display" part "panel" changes the same material.'],
+      [{ part: "frame", material: "lost" }, 'Practical surface "display" part "frame" keeps its material: the material "lost" was not prepared for it.'],
     ];
-    for (const [part, message] of cases) {
-      const { idle, panel, apply } = fixture();
-      assert.throws(
-        (): unknown => apply([switching, { node: "display", part, material: "active" }]),
-        { message },
-        part,
-      );
-      assert.equal(panel.material, idle, part);
+    for (const [cue, message] of cases) {
+      const { idle, active, panel, frame, multi, list, apply, messages } = fixture();
+      const restore: () => void = apply([switching, { node: "display", material: "active", ...cue }]);
+      assert.equal(panel.material, active, cue.part);
+      assert.equal(frame.material, idle, cue.part);
+      assert.equal(multi.material, list, cue.part);
+      assert.deepEqual(messages(), [message]);
+      restore();
+      assert.equal(panel.material, idle, cue.part);
+      assert.deepEqual(messages(), []);
     }
-  });
-
-  test("refuses a slot the part does not have", (): void => {
-    const { apply } = fixture();
-    assert.throws(
-      (): unknown => apply([{ node: "display", part: "multi", slot: 3, material: "active" }]),
-      { message: 'Practical surface "display" part "multi" slot 3 does not exist' },
-    );
-  });
-
-  test("refuses an unprepared material by name, assigning nothing", (): void => {
-    const { idle, panel, apply } = fixture();
-    assert.throws(
-      (): unknown => apply([switching, { node: "display", part: "frame", material: "lost" }]),
-      { message: 'Practical surface "display" part "frame" has no prepared material "lost"' },
-    );
-    assert.equal(panel.material, idle);
   });
 
   test("does not touch unrelated parts when no surfaces are selected", (): void => {

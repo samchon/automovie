@@ -4,7 +4,8 @@
  * State the `count`, the `maximumRiser` or both. Without a count the flight takes
  * the fewest steps whose risers keep the limit, as `planStairSizing` of
  * pascalorg/editor `d1a23f1` (`stair-sizing.ts`) does. Every stated limit is
- * checked, and a step outside it is refused with the measured size.
+ * checked, and a flight outside it is laid with a finding that gives the measured
+ * size.
  */
 export interface IAutoMovieEnvironmentSteps {
   /**

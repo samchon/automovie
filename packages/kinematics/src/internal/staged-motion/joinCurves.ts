@@ -75,7 +75,7 @@ function alongside(before: Float64Array, first: number, seconds: number, after: 
 /** Whether two pieces that follow each other keep one value. */
 function keepsOn(coefficients: Float64Array, before: number, size: number): boolean {
   for (let index: number = before; index < before + size; ++index)
-    if (coefficients[index]! !== coefficients[index + size]! || (index % 4 > 0 && coefficients[index]! !== 0)) return false;
+    if (coefficients[index] !== coefficients[index + size] || (index % 4 > 0 && coefficients[index] !== 0)) return false;
   return true;
 }
 

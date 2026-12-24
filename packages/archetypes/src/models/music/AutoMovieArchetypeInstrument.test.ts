@@ -3,7 +3,7 @@ import { AutoMovieGeometryTransform } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { afterAll, describe, test } from "vitest";
 
-import { inspectArchetypeKindRefusals } from "../../executable/cases/internal/inspectArchetypeKindRefusals";
+import { inspectArchetypeKindFaults } from "../../executable/cases/internal/inspectArchetypeKindFaults";
 import { inspectArchetypeKindSelection } from "../../executable/cases/internal/inspectArchetypeKindSelection";
 import { inspectArchetypeModel } from "../../executable/cases/internal/inspectArchetypeModel";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
@@ -17,10 +17,14 @@ import { VIOLIN_BOW_INPUTS } from "../../executable/cases/internal/VIOLIN_BOW_IN
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeBugle } from "./AutoMovieArchetypeBugle";
 import { AutoMovieArchetypeGuitar } from "./AutoMovieArchetypeGuitar";
+import { AutoMovieArchetypeCymbal } from "./AutoMovieArchetypeCymbal";
+import { AutoMovieArchetypeDrumstick } from "./AutoMovieArchetypeDrumstick";
 import { AutoMovieArchetypeInstrument } from "./AutoMovieArchetypeInstrument";
+import { AutoMovieArchetypeViolinBow } from "./AutoMovieArchetypeViolinBow";
 import { AutoMovieArchetypeSideDrum } from "./AutoMovieArchetypeSideDrum";
 import { AutoMovieArchetypeUprightPiano } from "./AutoMovieArchetypeUprightPiano";
 import { AutoMovieArchetypeViolin } from "./AutoMovieArchetypeViolin";
+import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
 
 const { INCH } = AutoMovieArchetypeUnits;
 const fixtureCompiler = new AutoMovieCompiler();
@@ -72,9 +76,9 @@ describe("AutoMovieArchetypeInstrument.create", (): void => {
     );
   });
 
-  test("refuses every kind's banded dimension beyond what it admits, naming it", (): void => {
+  test("reports every kind's banded dimension beyond what it admits, naming it", (): void => {
     assert.deepEqual(
-      inspectArchetypeKindRefusals(AutoMovieArchetypeInstrument.BANDS, (kind, dimensions) =>
+      inspectArchetypeKindFaults(AutoMovieArchetypeInstrument.BANDS, (kind, dimensions) =>
         AutoMovieArchetypeInstrument.create({ location: { file: "src/models/music/AutoMovieArchetypeInstrument.test.ts", line: 52, column: 9 }, ...INSTRUMENT_INPUTS[kind], ...dimensions }, 1),
       ),
       [],
@@ -92,32 +96,32 @@ describe("AutoMovieArchetypeInstrument.create", (): void => {
     assert.equal(requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeInstrument.create({ location: { file: "src/models/music/AutoMovieArchetypeInstrument.test.ts", line: 66, column: 65 }, ...INSTRUMENT_INPUTS.guitar, scale }, 3))).model.dimensions.scale, scale);
   });
 
-  test("refuses a dimension only another kind uses, naming it", (): void => {
+  test("reports a dimension only another kind uses, naming it", (): void => {
     const keyHeight: number | undefined = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeInstrument.create({ location: { file: "src/models/music/AutoMovieArchetypeInstrument.test.ts", line: 70, column: 90 }, ...INSTRUMENT_INPUTS.uprightPiano }, 1))).model.dimensions.keyHeight;
     assert.ok(keyHeight !== undefined, "the piano publishes its key height");
     const params = { ...INSTRUMENT_INPUTS.guitar, keyHeight };
     const built = compiler.model.compile(AutoMovieArchetypeInstrument.create({ location: { file: "src/models/music/AutoMovieArchetypeInstrument.test.ts", line: 73, column: 42 }, ...params }, 1));
-    assert.ok(!built.success);
-    assert.match(JSON.stringify(built.errors), /keyHeight/);
+    const builtFaults = requireDrawnFaults(built);
+    assert.match(JSON.stringify(builtFaults), /keyHeight/);
   });
 
-  test("refuses nonpositive authored limits and supplied guitar octave laws by name", (): void => {
+  test("reports nonpositive authored limits and supplied guitar octave laws by name", (): void => {
     const piano = compiler.model.compile(
       AutoMovieArchetypeInstrument.create(
         { location: { file: "src/models/music/AutoMovieArchetypeInstrument.test.ts", line: 80, column: 9 }, ...INSTRUMENT_INPUTS.uprightPiano, octave: 0 },
         1,
       ),
     );
-    assert.ok(!piano.success);
-    assert.ok(piano.errors.some(({ segments }) => segments.includes("octave")));
+    const pianoFaults = requireDrawnFaults(piano);
+    assert.ok(pianoFaults.some(({ segments }) => segments.includes("octave")));
     const bugle = compiler.model.compile(
       AutoMovieArchetypeInstrument.create(
         { location: { file: "src/models/music/AutoMovieArchetypeInstrument.test.ts", line: 88, column: 9 }, ...INSTRUMENT_INPUTS.bugle, bell: 0 },
         1,
       ),
     );
-    assert.ok(!bugle.success);
-    assert.ok(bugle.errors.some(({ segments }) => segments.includes("bell")));
+    const bugleFaults = requireDrawnFaults(bugle);
+    assert.ok(bugleFaults.some(({ segments }) => segments.includes("bell")));
     const derived = { ...INSTRUMENT_INPUTS.guitar, guitarNeckReach: 0.35 };
     const guitar = compiler.model.compile(
       AutoMovieArchetypeInstrument.create(
@@ -125,8 +129,8 @@ describe("AutoMovieArchetypeInstrument.create", (): void => {
         1,
       ),
     );
-    assert.ok(!guitar.success);
-    assert.ok(guitar.errors.some(({ segments }) => segments.includes("guitarNeckReach")));
+    const guitarFaults = requireDrawnFaults(guitar);
+    assert.ok(guitarFaults.some(({ segments }) => segments.includes("guitarNeckReach")));
     const inactive = { ...INSTRUMENT_INPUTS.violin, guitarNeckReach: 0.35 };
     const violin = compiler.model.compile(
       AutoMovieArchetypeInstrument.create(
@@ -134,9 +138,25 @@ describe("AutoMovieArchetypeInstrument.create", (): void => {
         1,
       ),
     );
-    assert.ok(!violin.success);
-    assert.ok(violin.errors.some(({ segments }) => segments.includes("guitarNeckReach")));
+    const violinFaults = requireDrawnFaults(violin);
+    assert.ok(violinFaults.some(({ segments }) => segments.includes("guitarNeckReach")));
   });
+});
+
+test("gives a cymbal, a drumstick and a bow by their own producers too", (): void => {
+  const location = { file: "src/models/music/AutoMovieArchetypeInstrument.test.ts", line: 143, column: 1 };
+  assert.deepEqual(
+    AutoMovieArchetypeCymbal.create({ location, ...CYMBAL_INPUTS }),
+    AutoMovieArchetypeInstrument.createCymbal({ location, ...CYMBAL_INPUTS }),
+  );
+  assert.deepEqual(
+    AutoMovieArchetypeDrumstick.create({ location, ...DRUMSTICK_INPUTS }),
+    AutoMovieArchetypeInstrument.createDrumstick({ location, ...DRUMSTICK_INPUTS }),
+  );
+  assert.deepEqual(
+    AutoMovieArchetypeViolinBow.create({ location, ...VIOLIN_BOW_INPUTS }),
+    AutoMovieArchetypeInstrument.createViolinBow({ location, ...VIOLIN_BOW_INPUTS }),
+  );
 });
 
 describe("AutoMovieArchetypeInstrument.createCymbal", (): void => {

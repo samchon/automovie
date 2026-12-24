@@ -22,12 +22,17 @@ for (const [name, family] of Object.entries(listArchetypeFamilies())) {
  * A kind's own dimensions that take their band from the read model instead of
  * the kind's `BANDS`: a walker's height is its model's handle height range, and
  * a tube's length is the range of its chosen model. A longbow takes an author's
- * brace height, which has no band, in place of its share of the length.
+ * brace height, which has no band, in place of its share of the length. A
+ * sandbag's width follows its stack unless an author states it. A round ball is
+ * stated across or once round, whichever of the two its rule measures.
  */
 const MODEL_BANDED: Readonly<Record<string, readonly string[]>> = {
+  "AutoMovieArchetypeBall/bowling": ["circumference"],
+  "AutoMovieArchetypeBall/lacrosse": ["diameter"],
   "AutoMovieArchetypeBow/longbow": ["brace"],
   "AutoMovieArchetypeCareItem/tube": ["length"],
   "AutoMovieArchetypeMobilityAid/walker": ["height"],
+  "AutoMovieArchetypeObstacle/sandbag": ["width"],
 };
 
 /** Collect every dimension declared by the active kind's draw tree. */
@@ -71,9 +76,9 @@ function visitChoices(
 
 /**
  * A dimension that only another kind of a family has is not one the chosen kind
- * can take, so fixing it is refused rather than ignored.
+ * can take, so fixing it is reported rather than ignored.
  */
-describe("a family refuses a dimension that only another of its kinds has", (): void => {
+describe("a family reports a dimension that only another of its kinds has", (): void => {
   test.each([...KINDS])("%s", (owner: string, kinds): void => {
     const findings: string[] = [];
     for (const [kind, family] of kinds) {

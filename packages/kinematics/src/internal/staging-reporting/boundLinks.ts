@@ -17,7 +17,7 @@ export function boundLinks(
   interval: IAutoMovieMotionInterval,
 ): (a: number, linkA: number, b: number, linkB: number) => number {
   const bounds = AutoMovieKinematicsMotionBounding.bound({ motion, interval, bodies: Int32Array.from(bodies), links: true });
-  const boxes = new Map((bounds.success ? bounds.value : []).map((bound) => [`${bound.body}.${bound.link}`, bound]));
+  const boxes = new Map(bounds.value.map((bound) => [`${bound.body}.${bound.link}`, bound]));
   return (a, linkA, b, linkB) => {
     const [one, other] = [boxes.get(`${a}.${linkA}`), boxes.get(`${b}.${linkB}`)];
     if (!one || !other) return 0;

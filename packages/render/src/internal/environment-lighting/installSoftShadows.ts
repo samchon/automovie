@@ -1,5 +1,6 @@
 import * as THREE from "three";
 
+import { FILM_SAMPLE_UNIFORM } from "./FILM_SAMPLE_UNIFORM";
 import { SOFT_SHADOW_GLSL } from "./SOFT_SHADOW_GLSL";
 
 /** The setting of `SOFT_SHADOW_GLSL.view` before each kind of light is read. */
@@ -71,4 +72,6 @@ export function installSoftShadows(): void {
     pars,
   );
   for (const [name, text] of reads) chunks[name] = text;
+  for (const { uniforms } of Object.values(THREE.ShaderLib))
+    if ("directionalShadowMatrix" in uniforms) uniforms.automovieFilmSample = FILM_SAMPLE_UNIFORM;
 }

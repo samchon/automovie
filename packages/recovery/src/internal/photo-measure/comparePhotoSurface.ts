@@ -19,7 +19,8 @@ import { comparePhotoSubject } from "./comparePhotoSubject";
  * marks. The model stands on its lowest point and Y points up.
  *
  * A prepared reader separates one region from the whole. A mesh with owners
- * separates each region the subject declares.
+ * separates each region the subject declares. A section whose region no owner
+ * covers is left out and named. A broken mesh has no sections to compare.
  */
 export function comparePhotoSurface(
   subject: IAutoMovieRecoveryPhotoSubject,
@@ -28,14 +29,12 @@ export function comparePhotoSurface(
     Partial<Pick<IAutoMovieConstructionRealization.IMesh, "coordinates" | "owners">>,
   known: Readonly<Record<string, number>>,
   locate: (field: string) => string,
-): IAutoMovieResult<IPhotoComparison[], IAutoMovieRecoveryError.IAdmission, null> {
-  function invalid(
-    path: string,
-    value: unknown,
-    expected: string = "finite indexed triangles with positive height",
-    fix: string = "Supply the upright mesh in metres with complete position and index triples.",
-  ): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission> {
-    return { success: false, value: null, errors: [refuseRecoveryHumanPhoto("$input.mesh." + path, value, expected, fix)] };
+): IAutoMovieResult<IPhotoComparison[], IAutoMovieRecoveryError.IAdmission, IPhotoComparison[] | null> {
+  const errors: IAutoMovieRecoveryError.IAdmission[] = [];
+  function invalid(path: string, value: unknown): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission> {
+    errors.push(refuseRecoveryHumanPhoto("$input.mesh." + path, value, "finite indexed triangles with positive height",
+      "Supply the upright mesh in metres with complete position and index triples."));
+    return { success: false, value: null, errors };
   }
   if ("cut" in mesh) return compare(mesh, () => mesh);
   const { indices, positions, coordinates, owners } = mesh;
@@ -61,13 +60,17 @@ export function comparePhotoSurface(
         return invalid(`coordinates[${3 * index}]`, owner);
     }
   }
+  const missing: Set<readonly string[]> = new Set();
   if (owners !== undefined)
     for (const { name, region } of subject.sections)
-      if (region !== undefined && !region.some((owner: string): boolean => owners.includes(owner)))
-        return invalid("owners", owners, `an owner of the region of "${name}": ${region.join(", ")}`,
-          "Name the mesh's owners as the subject declares them, or omit them.");
+      if (region !== undefined && !region.some((owner: string): boolean => owners.includes(owner))) {
+        missing.add(region);
+        errors.push(refuseRecoveryHumanPhoto("$input.mesh.owners", owners, `an owner of the region of "${name}": ${region.join(", ")}`,
+          "Name the mesh's owners as the subject declares them, or omit them."));
+      }
   const readers: Map<string, AutoMovieGeometryMeshExtract.IUpright> = new Map();
-  function read(region: readonly string[] | undefined): AutoMovieGeometryMeshExtract.IUpright {
+  function read(region: readonly string[] | undefined): AutoMovieGeometryMeshExtract.IUpright | null {
+    if (region !== undefined && missing.has(region)) return null;
     if (region === undefined && readers.size > 0) return readers.values().next().value!;
     const key: string = JSON.stringify(region ?? null);
     const found: AutoMovieGeometryMeshExtract.IUpright = readers.get(key) ??
@@ -76,25 +79,29 @@ export function comparePhotoSurface(
     readers.set(key, found);
     return found;
   }
-  return compare(read(subject.sections.find(({ region }) => region !== undefined)?.region), read);
+  const first: readonly string[] | undefined =
+    subject.sections.find(({ region }) => region !== undefined && !missing.has(region))?.region;
+  return compare(read(first)!, read);
 
   function compare(
     whole: AutoMovieGeometryMeshExtract.IUpright,
-    choose: (region: readonly string[] | undefined) => AutoMovieGeometryMeshExtract.IUpright,
-  ): IAutoMovieResult<IPhotoComparison[], IAutoMovieRecoveryError.IAdmission, null> {
+    choose: (region: readonly string[] | undefined) => AutoMovieGeometryMeshExtract.IUpright | null,
+  ): IAutoMovieResult<IPhotoComparison[], IAutoMovieRecoveryError.IAdmission, IPhotoComparison[] | null> {
     const top: number = whole.crown - whole.floor;
     // Detects arithmetic overflow in the height of the model.
     if (top <= 0 || top === Infinity)
       return invalid("positions", top);
     const cuts: Map<string, [number, number][]> = new Map();
-    return comparePhotoSubject(subject, views, subject.height === undefined ? {} : { [subject.height]: top }, known, locate,
+    const result: ReturnType<typeof comparePhotoSubject> = comparePhotoSubject(
+      subject, views, subject.height === undefined ? {} : { [subject.height]: top }, known, locate,
       (height: number, direction: AutoMovieVector3Tuple, { region }: IAutoMovieRecoveryPhotoSubject.ISection): number | undefined => {
         if (height <= 0 || height > top) return undefined;
         const restricted: boolean = region !== undefined;
         const key: string = JSON.stringify([height, region ?? null]);
         let points: [number, number][] | undefined = cuts.get(key);
         if (points === undefined) {
-          const cut: IAutoMovieMeshSectionCut = choose(region).cut(height, restricted);
+          const cut: IAutoMovieMeshSectionCut | undefined = choose(region)?.cut(height, restricted);
+          if (cut === undefined) return undefined;
           const ambiguous: boolean = restricted && (cut.outer.length !== 1 || cut.flags.length !== 0);
           points = ambiguous ? [] : cut.loops.flatMap(({ points }: IAutoMovieMeshSectionChain): [number, number][] => points);
           cuts.set(key, points);
@@ -109,5 +116,8 @@ export function comparePhotoSurface(
         }
         return greatest - least;
       });
+    if (errors.length === 0) return result;
+    if (!result.success) errors.push(...result.errors);
+    return { success: false, value: result.value, errors };
   }
 }

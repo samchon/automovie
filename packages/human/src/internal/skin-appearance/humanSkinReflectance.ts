@@ -2,26 +2,31 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IHumanSkinReflectance } from "./IHumanSkinReflectance";
 
 /**
- * Linear sRGB diffuse albedo of skin from its chromophore volume fractions.
+ * Linear sRGB reflectance of skin from its chromophore volume fractions.
  *
  * Absorption follows Donner and Jensen (2006, "A Spectral BSSRDF for Shading
  * Human Skin", Eurographics Symposium on Rendering, pp. 409-417), in 1/mm
  * with the wavelength in nm: eumelanin `6.6e10 l^-3.33`, pheomelanin
  * `2.9e14 l^-4.75` and the bloodless baseline
  * `0.0244 + 8.53 exp(-(l - 154) / 66.2)`. The dermis holds whole blood at
- * 150 g/L and their fixed 75 percent oxygenation. Its extinction comes from
- * Prahl's molar coefficients ("Optical Absorption of Hemoglobin", Oregon
- * Medical Laser Center, 1999), interpolated log-linearly between tabulated
- * wavelengths. Reduced scattering is their Mie and Rayleigh fit
- * `14.74 l^-0.22 + 2.2e11 l^-4`, halved in the dermis. A carotenoid band at
- * 465 nm stands in for the yellow pigment the two-chromophore model omits.
+ * 150 g/L and their fixed 75 percent oxygenation. Its extinction is Prahl's
+ * table ("Optical Absorption of Hemoglobin", Oregon Medical Laser Center,
+ * 1999). Reduced scattering is their Mie and Rayleigh fit
+ * `14.74 l^-0.22 + 2.2e11 l^-4`, halved in the dermis.
  *
- * Reflectance per wavelength replaces the paper's multipole with a two-layer
- * approximation. The semi-infinite dermis returns its Kubelka-Munk value
- * `1 + k - sqrt(k^2 + 2k)` with `k = K / S`, using the diffusion
- * correspondence `K = 2 mu_a` and `S = 3 mu_s' / 4`. Light crosses the 60 um
- * epidermis of Jacques (1998, "Skin Optics", Oregon Medical Laser Center
- * News) twice. The stratum corneum returns a melanin-free 3 percent.
+ * Light spreads by the diffusion equation in both layers, the approximation
+ * that their multipole rests on. The epidermis is 60 um thick (Jacques 1998,
+ * "Skin Optics", Oregon Medical Laser Center News) and the dermis has no lower
+ * end. The fluence `f` obeys `-D f'' + a f = s exp(-t z)` with the absorption
+ * `a`, the reduced scattering `s`, `t = a + s` and `D = 1 / 3t`. Fluence and
+ * flux are continuous between the layers. At the surface light of the inside is
+ * reflected back by an index of 1.4, so `f = 2 A D f'` there with
+ * `A = (1 + r) / (1 - r)` and the diffuse Fresnel fit
+ * `r = -1.440 / n^2 + 0.710 / n + 0.668 + 0.0636 n` (Jensen et al. 2001, "A
+ * Practical Model for Subsurface Light Transport", SIGGRAPH). The flux that
+ * leaves is the reflectance. The light that the surface throws back before it enters is
+ * left out, because the specular lobe of the material draws it, and a base colour that
+ * holds it too would veil dark skin with it twice.
  *
  * The CIE D65 illuminant weights the spectrum at 10 nm from 400 to 700 nm.
  * The CIE 1931 2 degree observer uses the multi-lobe fit of Wyman, Sloan and
@@ -30,11 +35,13 @@ import type { IHumanSkinReflectance } from "./IHumanSkinReflectance";
  * a von Kries adaptation in sRGB primaries, so white maps to exactly one.
  * Channels are then clipped to `[0, 1]` and the clip is reported.
  *
- * Mixtures are evaluated directly, without a lookup table. Discretization and
- * the observer fit are the only numerical approximations of the stated model.
- * No measured skin colour or multipole result was compared, so the model's
- * error against real skin is unknown. Melanin at zero makes the eumelanin
- * share exactly irrelevant. Callers admit the parameter domains.
+ * Admitted pigments reach the 16 mean skin colours of Xiao et al. (2017,
+ * "Characterising the variations in ethnic skin colours", Skin Res Technol
+ * 23:21-29) within 0.45 CIELAB units on average and 1.3 at most, once the surface's
+ * share is added as the instrument saw it. The former Kubelka-Munk dermis
+ * under an absorbing filter missed them by 9.7. Unverified: the paper's
+ * illuminant, taken here as D65. Melanin at zero makes the eumelanin share
+ * exactly irrelevant. Callers admit the parameter domains.
  *
  * @param melanin Epidermal melanin volume fraction.
  * @param eumelaninShare Eumelanin share of that melanin.
@@ -51,7 +58,6 @@ export function humanSkinReflectance(
     baseline: baseSpec,
     blood,
     scattering,
-    carotenoid,
     weights,
   }: ISpectrum = SPECTRUM;
   const w0: Float64Array = weights[0];
@@ -60,23 +66,21 @@ export function humanSkinReflectance(
   const oneMinusMelanin: number = 1 - melanin;
   const oneMinusEu: number = 1 - eumelaninShare;
   const oneMinusHb: number = 1 - haemoglobin;
-  const twoEpidermis: number = -2 * EPIDERMIS;
-  const oneMinusCorneum: number = 1 - CORNEUM;
   let s0: number = 0;
   let s1: number = 0;
   let s2: number = 0;
   const count: number = baseSpec.length;
   for (let i: number = 0; i < count; ++i) {
     const baseline: number = baseSpec[i]!;
-    const epidermis: number =
+    const scattered: number = scattering[i]!;
+    let upper: number =
       melanin * (eumelaninShare * eumelanin[i]! + oneMinusEu * pheomelanin[i]!) +
-      oneMinusMelanin * baseline +
-      carotenoid[i]!;
-    const dermis: number = haemoglobin * blood[i]! + oneMinusHb * baseline;
-    const k: number = ((8 / 3) * dermis) / scattering[i]!;
-    const deep: number = 1 + k - Math.sqrt(k * k + 2 * k);
-    const reflectance: number =
-      CORNEUM + oneMinusCorneum * Math.exp(twoEpidermis * epidermis) * deep;
+      oneMinusMelanin * baseline;
+    let lower: number = haemoglobin * blood[i]! + oneMinusHb * baseline;
+    upper = part(upper, scattered);
+    lower = part(lower, 0.5 * scattered);
+    const reflectance: number = (1 - SURFACE) *
+      leave(upper, scattered, lower, 0.5 * scattered);
     s0 += reflectance * w0[i]!;
     s1 += reflectance * w1[i]!;
     s2 += reflectance * w2[i]!;
@@ -88,6 +92,48 @@ export function humanSkinReflectance(
   return { rgb: [r, g, b], clipped };
 }
 
+/**
+ * Flux that leaves a layer of absorption `a` and reduced scattering `s` over an
+ * endless one of `b` and `r`, for a unit of light that enters.
+ *
+ * In the upper layer `f = p cosh kz + q sinh kz + u exp(-tz)`, below it
+ * `f = c exp(-m(z - d)) + v exp(-w(z - d))`. The two conditions between the
+ * layers and the one at the surface leave one equation for `q`.
+ */
+function leave(a: number, s: number, b: number, r: number): number {
+  const t: number = a + s;
+  const w: number = b + r;
+  const upper: number = 1 / (3 * t);
+  const lower: number = 1 / (3 * w);
+  const k: number = Math.sqrt(a / upper);
+  const m: number = Math.sqrt(b / lower);
+  const passed: number = Math.exp(-t * EPIDERMIS);
+  const u: number = s / (a - upper * t * t);
+  const v: number = (r * passed) / (b - lower * w * w);
+  const rim: number = 2 * BOUNDARY * upper;
+  const grown: number = Math.exp(k * EPIDERMIS);
+  const cosh: number = (grown + 1 / grown) / 2;
+  const sinh: number = (grown - 1 / grown) / 2;
+  const held: number = u * (1 + rim * t);
+  // `c` and the flux between the layers, each as a multiple of `q` and a rest.
+  const c1: number = rim * k * cosh + sinh;
+  const c0: number = u * passed - held * cosh - v;
+  const f1: number = upper * k * (rim * k * sinh + cosh);
+  const f0: number = lower * w * v - upper * (held * k * sinh + u * t * passed);
+  const q: number = -(f0 + lower * m * c0) / (f1 + lower * m * c1);
+  return upper * (q * k - u * t);
+}
+
+/**
+ * Keep an absorption off half of the scattering, where the particular solution
+ * of `leave` and its counterpart grow without bound and cancel. The step of one
+ * part in a million moves no byte of a colour.
+ */
+function part(absorption: number, scattering: number): number {
+  const pole: number = scattering / 2;
+  return Math.abs(absorption - pole) < 1e-6 * pole ? pole * (1 + 1e-6) : absorption;
+}
+
 /** Per-wavelength absorption, scattering and normalized channel weights. */
 interface ISpectrum {
   readonly eumelanin: Float64Array;
@@ -95,40 +141,40 @@ interface ISpectrum {
   readonly baseline: Float64Array;
   readonly blood: Float64Array;
   readonly scattering: Float64Array;
-  readonly carotenoid: Float64Array;
   readonly weights: readonly [Float64Array, Float64Array, Float64Array];
 }
 
 /** Source: epidermis thickness in mm (Jacques 1998). */
 const EPIDERMIS: number = 0.06;
 
-/** Own: melanin-free reflectance of the stratum corneum, a convention. */
-const CORNEUM: number = 0.03;
+/** Source: index of refraction of the skin surface (Donner and Jensen 2006). */
+const IOR: number = 1.4;
+
+/** Reflection of the surface at normal incidence. */
+const SURFACE: number = ((IOR - 1) / (IOR + 1)) ** 2;
+
+/** Share of diffuse light that the surface throws back inside (Jensen et al. 2001). */
+const INSIDE: number = -1.44 / (IOR * IOR) + 0.71 / IOR + 0.668 + 0.0636 * IOR;
+
+/** Mismatch factor of the surface's boundary condition. */
+const BOUNDARY: number = (1 + INSIDE) / (1 - INSIDE);
 
 /** Source: blood oxygenation, the fixed value of Donner and Jensen (2006). */
 const OXYGENATION: number = 0.75;
 
-/**
- * ESTIMATE: peak epidermal carotenoid absorption in 1/mm of a Gaussian band at
- * 465 nm with a 30 nm width. Amplitude and shape are conventions, not
- * tabulated extinction data. Without it fair skin reflects blue almost as
- * strongly as green.
- */
-const CAROTENOID: number = 1.3;
-
-/** Source: Prahl (1999) tabulated wavelengths in nm. */
-const PRAHL_WAVELENGTHS: readonly number[] = [
-  450, 500, 542, 560, 576, 600, 650, 700,
-];
-
-/** Source: oxyhaemoglobin molar extinction at those wavelengths, 1/(cm M) (Prahl 1999). */
+/** Source: oxyhaemoglobin molar extinction, 400 to 700 nm by 10 nm, 1/(cm M) (Prahl 1999). */
 const OXY: readonly number[] = [
-  62816, 20932.8, 53292, 32613.2, 55540, 3200, 368, 290,
+  266232, 466840, 480360, 246072, 102580, 62816, 44480, 33209.2, 26629.2,
+  23684.4, 20932.8, 20035.2, 24202.4, 39956.8, 53236, 43016, 32613.2, 44496,
+  50104, 14400.8, 3200, 1506, 942, 610, 442, 368, 319.6, 294, 277.6, 276, 290,
 ];
 
-/** Source: deoxyhaemoglobin molar extinction at those wavelengths, 1/(cm M) (Prahl 1999). */
+/** Source: deoxyhaemoglobin molar extinction at the same wavelengths, 1/(cm M) (Prahl 1999). */
 const DEOXY: readonly number[] = [
-  103292, 20862, 48148, 53788, 40092, 14677.2, 3750.12, 1794.28,
+  223296, 303956, 407560, 528600, 413280, 103292, 23388.8, 16156.4, 14550,
+  16684, 20862, 25773.6, 31589.6, 39036.4, 46592, 53412, 53788, 45072, 37020,
+  28324.4, 14677.2, 9443.6, 6509.6, 5148.8, 4345.2, 3750.12, 3226.56, 2795.12,
+  2407.92, 2051.96, 1794.28,
 ];
 
 /** Source: CIE standard illuminant D65 relative spectral power, 400 to 700 nm by 10 nm. */
@@ -156,7 +202,6 @@ function prepareSpectrum(): ISpectrum {
   const baseline: Float64Array = new Float64Array(count);
   const blood: Float64Array = new Float64Array(count);
   const scattering: Float64Array = new Float64Array(count);
-  const carotenoid: Float64Array = new Float64Array(count);
   const weights: [Float64Array, Float64Array, Float64Array] = [
     new Float64Array(count),
     new Float64Array(count),
@@ -172,13 +217,11 @@ function prepareSpectrum(): ISpectrum {
     // tenth of it per mm.
     blood[i] =
       (0.1 * Math.LN10 * 150 *
-        (OXYGENATION * extinction(OXY, lambda) +
-          (1 - OXYGENATION) * extinction(DEOXY, lambda))) /
+        (OXYGENATION * OXY[i]! + (1 - OXYGENATION) * DEOXY[i]!)) /
       64500;
     scattering[i] =
-      0.5 * (14.74 * AutoMovieGeometryMath.pow(lambda, -0.22) +
-        2.2e11 * AutoMovieGeometryMath.pow(lambda, -4));
-    carotenoid[i] = CAROTENOID * Math.exp(-(((lambda - 465) / 30) ** 2));
+      14.74 * AutoMovieGeometryMath.pow(lambda, -0.22) +
+      2.2e11 * AutoMovieGeometryMath.pow(lambda, -4);
     const x: number =
       1.056 * lobe(lambda, 599.8, 37.9, 31.0) +
       0.362 * lobe(lambda, 442.0, 16.0, 26.7) -
@@ -207,24 +250,8 @@ function prepareSpectrum(): ISpectrum {
     baseline,
     blood,
     scattering,
-    carotenoid,
     weights,
   };
-}
-
-/** Prahl extinction at a wavelength, log-linear between samples and held beyond. */
-function extinction(table: readonly number[], lambda: number): number {
-  if (lambda <= PRAHL_WAVELENGTHS[0]!) return table[0]!;
-  for (let i: number = 1; i < PRAHL_WAVELENGTHS.length; ++i)
-    if (lambda <= PRAHL_WAVELENGTHS[i]!) {
-      const t: number =
-        (lambda - PRAHL_WAVELENGTHS[i - 1]!) /
-        (PRAHL_WAVELENGTHS[i]! - PRAHL_WAVELENGTHS[i - 1]!);
-      return Math.exp(
-        (1 - t) * Math.log(table[i - 1]!) + t * Math.log(table[i]!),
-      );
-    }
-  return table[table.length - 1]!;
 }
 
 /** Piecewise Gaussian lobe of Wyman, Sloan and Shirley (2013). */

@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDraw,
   IAutoMovieModelElement,
   IAutoMovieModelFragment,
+  IAutoMovieModelRelation,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
@@ -12,6 +13,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 
 type Dimension = AutoMovieArchetypeCricketWicket.Dimension;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
@@ -162,7 +164,7 @@ export function declareCricketWicket(
         child: { part: name + side },
       })),
     ),
-    sites: [
+    sites: touching([
       ...stumps.map(
         ({ name }): Node<IAutoMovieModelSite<AutoMovieArchetypeCricketWicket.Affordance>> => ({
           id: name,
@@ -177,10 +179,26 @@ export function declareCricketWicket(
           at: { part: name },
         }),
       ),
-    ],
+    ]),
     ...(bails.length === 0
       ? {}
       : {
+          relations: [
+            {
+              // Each barrel hangs between two stumps.
+              type: "apart",
+              things: bails.map(({ name }) => name),
+              from: stumps.flatMap(({ name }) => [name, `${name}Front`, `${name}Back`]),
+            },
+            {
+              // Each spigot lies in the grooves.
+              type: "apart",
+              things: bails.map(({ name }) => `${name}Spigot`),
+              from: stumps.flatMap(({ name }) => [`${name}Front`, `${name}Back`]),
+            },
+            // The two bails share the middle stump.
+            { type: "apart", things: ["leftBailSpigot"], from: ["rightBailSpigot"] },
+          ] satisfies Node<IAutoMovieModelRelation>[],
           fragments: bails.map(
             ({ name }): Node<IAutoMovieModelFragment> => ({
               id: `${name}Off`,

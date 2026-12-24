@@ -6,6 +6,7 @@ import type {
 import type { AutoMovieArchetypeChessBoard } from "../../models/props/equipment/AutoMovieArchetypeChessBoard";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { paintedMark } from "../device-parts/paintedMark";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
 import { CHESS_BOARD_FILES } from "./CHESS_BOARD_FILES";
@@ -84,7 +85,7 @@ export function createChessBoardArchetype(
       },
       ...dark.map((mark) => mark.connection),
     ],
-    sites: [
+    sites: touching([
       {
         id: "top",
         kind: "surface",
@@ -113,7 +114,7 @@ export function createChessBoardArchetype(
           }),
         ),
       ),
-    ],
+    ]),
     physics: { mass: { dimension: "mass" }, material: "wood" },
   };
 }

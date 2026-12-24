@@ -6,10 +6,11 @@ import type { ITimingReach } from "./ITimingReach";
 import type { ITimingRun } from "./ITimingRun";
 import type { ITimingStretch } from "./ITimingStretch";
 import type { ITimingTrack } from "./ITimingTrack";
-import { SPEED_ROUNDING } from "./SPEED_ROUNDING";
+import { DURATION_CLOSENESS } from "./DURATION_CLOSENESS";
 import { averagePieces } from "./averagePieces";
 import { refusePath } from "./refusePath";
 import { sayLimit } from "./sayLimit";
+import { scaleSeconds } from "./scaleSeconds";
 import { softTracks } from "./softTracks";
 import { sweepRun } from "./sweepRun";
 import { windowedRun } from "./windowedRun";
@@ -57,10 +58,10 @@ export function smoothMoving(
       }
       const run: ITimingRun = core.value;
       if (best !== null && run.least + window >= best.run.least + best.window) continue;
-      const course: IAutoMovieStagingResult<ITimingPieces> = run.draw(run.least);
-      if (!course.success) return course;
+      const course: IAutoMovieStagingResult<ITimingPieces, ITimingPieces | null> = run.draw(run.least);
+      if (!course.success) return { ...course, value: null };
       const reach: ITimingReach | null = worstReach(averagePieces(course.value, stretch, window), tracks);
-      if (reach === null || reach.ratio <= 1 + SPEED_ROUNDING) best = { run, window };
+      if (reach === null || scaleSeconds(reach) <= 1 + DURATION_CLOSENESS) best = { run, window };
       else if (nearest === null || reach.ratio < nearest.ratio) nearest = reach;
     }
     if (best !== null) return { success: true, value: windowedRun(along, tracks, stretch, best.run, best.window) };

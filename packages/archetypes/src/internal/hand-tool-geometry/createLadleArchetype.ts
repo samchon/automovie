@@ -5,6 +5,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { declareCutleryBowl } from "./declareCutleryBowl";
 import { declareToolHandle } from "./declareToolHandle";
 import { drawHandTool } from "./drawHandTool";
@@ -63,7 +64,7 @@ export function createLadleArchetype(
         child: { part: "hook" },
       },
     ],
-    sites: [handle.site, bowl.site],
+    sites: touching([handle.site, bowl.site]),
     physics: {
       mass: quantity("mass"),
       material: "composite",

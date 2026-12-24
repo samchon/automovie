@@ -1,4 +1,7 @@
-import { AutoMovieGeometryPoseResolutionOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryHumanoidJointAxes,
+  AutoMovieGeometryPoseResolutionOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieHumanPreparedSkin,
   IAutoMovieJointPose,
@@ -17,6 +20,7 @@ export function prepareHumanCapturePose(
       prepared.skeleton,
       prepared.jointAxes,
       prepared.restFrames,
+      AutoMovieGeometryHumanoidJointAxes,
     );
   return (joints: readonly IAutoMovieJointPose[]): IAutoMoviePose =>
     follow({

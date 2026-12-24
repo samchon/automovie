@@ -4,6 +4,7 @@ import type { IAutoMovieMotionJointWay } from "../../primitives/act/IAutoMovieMo
 import type { StatementDraft } from "./StatementDraft";
 import { at } from "./at";
 import { during } from "./during";
+import { stated } from "./stated";
 
 /**
  * The movement of each joint through a moment that it meets with speed, as a base.
@@ -13,15 +14,14 @@ import { during } from "./during";
  * have to stand at the turn already.
  *
  * @param through Name of the moment.
- * @param lead Seconds from the begin of the act to that moment.
  */
-export function wound(joints: readonly IAutoMovieMotionJointWay[], through: string, lead: number): readonly StatementDraft[] {
-  return joints.map(({ coordinate: { body, of, axis }, begins, turn, at: value, share }: IAutoMovieMotionJointWay, index: number): StatementDraft => {
+export function wound(joints: readonly IAutoMovieMotionJointWay[], through: string): readonly StatementDraft[] {
+  return joints.map(({ coordinate: { body, of, axis }, begins, turn, at: value, share, peak }: IAutoMovieMotionJointWay, index: number): StatementDraft => {
     const key = (when: IAutoMovieInstantReference, wanted: IAutoMovieMotionJointWay["turn"]) => ({ at: when, values: [{ of, ...(axis === undefined ? {} : { axis }), value: wanted }] });
     return {
       type: "base", id: `joint${index}`, body, during: during(at("begin"), at("end")),
       keys: [key(at(through, -begins), turn), key(at(through), value)],
-      pace: { type: "eased", passes: share }, ramp: lead - begins,
+      pace: stated({ type: "eased" as const, passes: share, peak }), ramp: at(through, -begins),
     };
   });
 }

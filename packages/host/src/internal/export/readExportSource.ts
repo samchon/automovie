@@ -1,8 +1,5 @@
-import type {
-  IAutoMovieExportModule,
-  IAutoMovieExportResource,
-  IAutoMovieExportTimelineModule,
-} from "@automovie/interface";
+import type { AutoMovieExport } from "@automovie/exchange";
+import type { IAutoMovieExportResource } from "@automovie/interface";
 import { realpathSync, statSync } from "node:fs";
 import path from "node:path";
 
@@ -18,7 +15,7 @@ export async function readExportSource(
   root: string,
   module: string,
   signal?: AbortSignal,
-): Promise<IAutoMovieExportModule | IAutoMovieExportTimelineModule> {
+): Promise<AutoMovieExport.IModule> {
   signal?.throwIfAborted();
   const directory: string = realpathSync.native(root);
   const candidate: string = path.resolve(directory, module);
@@ -38,26 +35,14 @@ export async function readExportSource(
     !statSync(entry).isFile()
   )
     throw new Error("The export module must be a file inside the production.");
-  const loaded: Partial<IAutoMovieExportModule & IAutoMovieExportTimelineModule> =
-    await importProductionModule<
-      Partial<IAutoMovieExportModule & IAutoMovieExportTimelineModule>
-    >(directory, entry, undefined, signal);
-  const { exportSource, exportRequest, resolveExportResource, exportTimeline }: typeof loaded = loaded;
-  if (exportTimeline !== undefined) {
-    if (exportSource !== undefined)
-      throw new Error("Export exportTimeline and exportSource from separate modules.");
-    return { exportTimeline };
-  }
-  if (typeof exportSource?.acquire !== "function")
-    throw new Error("The module must export exportSource with an acquire method or exportTimeline.");
-  const source: IAutoMovieExportModule = exportRequest === undefined
-    ? { exportSource }
-    : { exportSource, exportRequest };
-  if (resolveExportResource === undefined) return source;
+  const loaded: AutoMovieExport.IModule =
+    await importProductionModule<AutoMovieExport.IModule>(directory, entry, undefined, signal);
+  const { resolveExportResource }: AutoMovieExport.IModule = loaded;
+  if (resolveExportResource === undefined) return loaded;
   if (typeof resolveExportResource !== "function")
     throw new Error("resolveExportResource must be a function when supplied.");
   return {
-    ...source,
+    ...loaded,
     resolveExportResource: (
       asset: IAutoMovieExportResource,
       request?: AbortSignal,

@@ -4,6 +4,8 @@ import type { IMember } from "./IMember";
 
 /** One submitted declaration with everything declared inside it. */
 export interface IRoot {
+  /** Its name among all roots, as `rootKey` gives it. */
+  readonly key: string;
   readonly node: IMember;
   readonly children: readonly IMember[];
   readonly locations: WeakMap<object, IAutoMovieCompilerLocation>;

@@ -7,6 +7,14 @@ export interface IAutoMovieRecoveryResectionDesign extends IAutoMovieRecoveryRes
    * distant sets and sets of three points can have some.
    */
   alternatives: IAutoMovieRecoveryResectionDesign.IMinimum[];
+
+  /**
+   * Starts of the search that ended without a minimum: out of budget, by an
+   * overflow or at a singular step. Above 0 another minimum may be missing.
+   *
+   * @type uint32
+   */
+  unfinishedSearches: number;
 }
 export namespace IAutoMovieRecoveryResectionDesign {
   /** One local minimum of the distances between points and rays. */

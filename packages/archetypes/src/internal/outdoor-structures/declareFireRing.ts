@@ -8,6 +8,7 @@ import type { AutoMovieArchetypeFireRing } from "../../models/nature/AutoMovieAr
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 
 type Dimension = AutoMovieArchetypeFireRing.Dimension;
 
@@ -53,7 +54,7 @@ export function declareFireRing(
       },
     ],
     connections: [{ parent: { part: null }, child: { part: "plate" } }],
-    sites: [
+    sites: touching([
       {
         id: "rim",
         kind: "ledge",
@@ -70,7 +71,7 @@ export function declareFireRing(
         direction: "along",
         at: { part: null },
       },
-    ],
+    ]),
     physics: { mass: quantity<Dimension>("mass"), material: "steel" },
   };
 }

@@ -1,5 +1,5 @@
 /**
- * Borrowed big-endian font bytes and the name a refusal gives them
+ * Borrowed big-endian font bytes and the place that a finding gives them
  * (ISO/IEC 14496-22 §4.2).
  */
 export interface ITrueTypeBytes {
@@ -14,7 +14,7 @@ export interface ITrueTypeBytes {
   readonly view: DataView;
 
   /**
-   * What the bytes are, such as `font` or `"head" table`, named by a refusal.
+   * What the bytes are: `font`, or the tag of a table such as `head`.
    */
   readonly name: string;
 }

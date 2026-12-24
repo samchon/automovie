@@ -10,6 +10,7 @@ import { chamferedSection } from "../authored-measures/chamferedSection";
 import { difference } from "../authored-measures/difference";
 import { sum } from "../authored-measures/sum";
 import type { ILongGunLockSizes } from "../stage-mechanisms/ILongGunLockSizes";
+import { touching } from "../contact-surfaces/touching";
 import { LONG_GUN_NAMES } from "../stage-mechanisms/LONG_GUN_NAMES";
 import { LONG_GUN_TRIGGER } from "../stage-mechanisms/LONG_GUN_TRIGGER";
 import type { IFirearmMechanism } from "./IFirearmMechanism";
@@ -53,7 +54,7 @@ export function declareLongGun(
   const barrel: Quantity = { dimension: "barrel" };
   const pull: Quantity = { dimension: "lengthOfPull" };
   const sightHeight: Quantity = { dimension: "sightHeight" };
-  const steel: string = "#2c2f33";
+  const steel: string = build.steelColor;
   const breech: Quantity = { operator: "-", left: length, right: barrel };
   const joinery = LONG_GUN_JOINERY[kind];
   // The stock ends behind the grip by the room a hand takes.
@@ -119,7 +120,7 @@ export function declareLongGun(
     parts: [
       {
         id: "stock",
-        color: steel,
+        color: build.stockColor,
         density: build.stockDensity,
         // From the butt's middle at its own origin to the neck on the barrel's line.
         shape: {
@@ -145,7 +146,7 @@ export function declareLongGun(
       },
       {
         id: joinery.bar,
-        color: steel,
+        color: build.stockColor,
         shape: {
           type: "strut",
           radius: build.wristRadius,
@@ -173,7 +174,7 @@ export function declareLongGun(
       foreEnd.part,
       {
         id: "grip",
-        color: steel,
+        color: build.stockColor,
         shape: {
           type: "strut",
           radius: build.gripRadius,
@@ -186,8 +187,8 @@ export function declareLongGun(
       },
       {
         id: "trigger",
-        color: "#55595f",
-        shape: { type: "box", width: 0.008, height: 0.02, depth: 0.006 },
+        color: build.fittingColor,
+        shape: { type: "box", ...build.trigger },
       },
       ...action.parts,
     ],
@@ -225,7 +226,7 @@ export function declareLongGun(
       },
       ...action.joints,
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -282,7 +283,7 @@ export function declareLongGun(
       },
       ...port,
       ...action.sites,
-    ],
+    ]),
     physics: {
       mass: { dimension: "mass" },
       material: "composite",

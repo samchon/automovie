@@ -4,8 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypePuttingGreen } from "../../models/sport/field/AutoMovieArchetypePuttingGreen";
+import { touching } from "../contact-surfaces/touching";
 import { PUTTING_GREEN_HOLE } from "./PUTTING_GREEN_HOLE";
-import { PUTTING_GREEN_SECTORS } from "./PUTTING_GREEN_SECTORS";
 
 /** A square slab of turf, its top at Y = 0, with a cup sunk in its middle. */
 export function declarePuttingGreen(
@@ -44,7 +44,6 @@ export function declarePuttingGreen(
                 radii: { x: cup, y: cup },
                 from: 0,
                 to: 360,
-                segments: PUTTING_GREEN_SECTORS,
               },
             ],
           ],
@@ -72,7 +71,7 @@ export function declarePuttingGreen(
         child: { part: "cupBottom", align: { y: "max" } },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "green",
         kind: "surface",
@@ -81,7 +80,7 @@ export function declarePuttingGreen(
         depth: side,
       },
       { id: "cup", kind: "socket", at: { part: null } },
-    ],
+    ]),
     physics: { mass: params.mass, material: "fabric" },
   };
 }

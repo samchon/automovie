@@ -6,6 +6,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { roundPart } from "../device-parts/roundPart";
 import { SPINNING_ROD_BUILD } from "./SPINNING_ROD_BUILD";
 import { SPINNING_ROD_UNITS } from "./SPINNING_ROD_UNITS";
@@ -121,7 +122,6 @@ export function createSpinningRodArchetype(
         id: "rod",
         shape: {
           type: "tube",
-          segments: 16,
           stations: [
             { y: 0, outer: blank },
             {
@@ -196,7 +196,6 @@ export function createSpinningRodArchetype(
           radius: scaled(0.5 * (1 + GUIDE_WIRE), guide),
           tube: scaled(0.5 * GUIDE_WIRE, guide),
           sides: 8,
-          segments: 16,
         },
         color: "#aeb4b9",
       },
@@ -301,7 +300,7 @@ export function createSpinningRodArchetype(
         },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -335,7 +334,7 @@ export function createSpinningRodArchetype(
         aperture: knobDiameter,
         length: knobLength,
       },
-    ],
+    ]),
     physics: { mass: quantity<Dimension>("mass"), material: "composite", acoustic: "plastic" },
   };
 }

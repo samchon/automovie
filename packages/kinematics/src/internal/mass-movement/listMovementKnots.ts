@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedFrame,
@@ -9,7 +10,7 @@ import type {
 import { listCurveKnots } from "./listCurveKnots";
 
 /** Share of a second below which two knots are one. */
-const ROUNDING: number = 2 ** -48;
+const ROUNDING: number = AutoMovieGeometryMath.pow(2, -48);
 
 /**
  * List the seconds at which any curve that moves some bodies begins a new piece, with both
@@ -18,6 +19,7 @@ const ROUNDING: number = 2 ** -48;
  * The curves of what holds them count too.
  *
  * @param more Further curves, such as those of what is applied.
+ * @param others Further seconds.
  */
 export function listMovementKnots(
   staging: IAutoMovieResolvedStaging,
@@ -25,10 +27,11 @@ export function listMovementKnots(
   bodies: Int32Array,
   more: readonly IAutoMovieStagedCurve[],
   { start, end }: IAutoMovieMotionInterval,
+  others: readonly number[] = [],
 ): readonly number[] {
   const asked: Set<number> = new Set(bodies);
   const curves: IAutoMovieStagedCurve[] = [...more];
-  const seconds: number[] = [];
+  const seconds: number[] = [...others];
   // A set is read on while it grows, so every holder is reached.
   for (const body of asked)
     for (const { interval, holder, place, attitude, coordinates } of pieces.filter((one) => one.body === body)) {

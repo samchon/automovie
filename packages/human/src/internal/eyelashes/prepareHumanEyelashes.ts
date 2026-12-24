@@ -6,6 +6,7 @@ import type {
 
 import type { IHumanLidBoundaries } from "../eye-rig/IHumanLidBoundaries";
 import { deriveHumanLidMargins } from "../eye-rig/deriveHumanLidMargins";
+import { traceHumanLidRing } from "../eye-rig/traceHumanLidRing";
 import type { IPreparedMeshBuffers } from "../skin-rig/archive/IPreparedMeshBuffers";
 import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
 import { HUMAN_LASH_LAW } from "./HUMAN_LASH_LAW";
@@ -27,7 +28,7 @@ import { sampleHumanLashShafts } from "./sampleHumanLashShafts";
  *
  * `length` is the longest upper lash in millimetres, from 0 to 15. Zero
  * removes both rows of that side and reads nothing from the skin; the other
- * side is unaffected. The lower row is designed from it by the law's length
+ * side is unaffected. A length outside takes the nearest one inside and is named. The lower row is designed from it by the law's length
  * ratio, not authored. Colour never changes geometry.
  *
  * The margins are recovered once, when a side first needs them. Each side
@@ -92,20 +93,19 @@ export function prepareHumanEyelashes(
     let placed: IPlaced | IUnplaced | undefined;
     let set: IHumanLashSet | undefined;
     return (
-      lash: IAutoMovieHumanEyelash,
+      authored: IAutoMovieHumanEyelash,
       diagnostics: IHumanLashDiagnostic[],
     ): IHumanLashSet | undefined => {
-      const validLength: boolean = lash.length >= 0 && lash.length <= 15;
-      if (!validLength) {
+      const length: number = Math.min(15, Math.max(0, authored.length || 0));
+      if (length !== authored.length)
         diagnostics.push({
           side,
           row: null,
           path: `$input.lashPair.${side}.length`,
           vertex: null,
-          reason: "the longest lash must be a length from 0 to 15 mm",
+          reason: `the longest lash is a length from 0 to 15 mm, and ${length} mm is drawn`,
         });
-        return undefined;
-      }
+      const lash: IAutoMovieHumanEyelash = { ...authored, length };
       if (lash.length === 0) return undefined;
       if (placed === undefined || placed.length !== lash.length) {
         placed = place(side, lash.length);
@@ -136,7 +136,8 @@ export function prepareHumanEyelashes(
     const skinned: IHumanLashSurface = read();
     const { positions }: IHumanLashSurface = skinned;
     if (margins === undefined) {
-      ({ margins } = deriveHumanLidMargins(skinned, skinned.lidMargins));
+      // Drawn lids know their edges. The rim of the hollow runs behind the caruncle.
+      margins = new Map([...deriveHumanLidMargins(skinned, skinned.lidMargins).margins, ...traceHumanLidRing(skinned)]);
       if (profile) ++profile.margins;
     }
     const lids: readonly [readonly number[], readonly number[]] | undefined =

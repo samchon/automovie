@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 
 import { GYM_INPUTS } from "../../executable/cases/internal/GYM_INPUTS";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
-import { assertArchetypeRefused } from "../../internal/test/archetypes/assertArchetypeRefused";
+import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeUnevenBars } from "./AutoMovieArchetypeUnevenBars";
@@ -56,10 +56,10 @@ describe("AutoMovieArchetypeUnevenBars", (): void => {
     ]);
   });
 
-  test("refuses a post wider than its foot and posts beyond the rail", (): void => {
+  test("reports a post wider than its foot and posts beyond the rail", (): void => {
     const create = (params: Partial<AutoMovieArchetypeUnevenBars.IParams>) =>
       AutoMovieArchetypeUnevenBars.create({ location, ...club, ...params });
-    assertArchetypeRefused(create({ post: 0.3 }), /Bar-post-\w+ reaches .* over the edge of a face of foot-/);
-    assertArchetypeRefused(create({ between: 2.4 }), /The posts stand under the rail/);
+    assertArchetypeFault(create({ post: 0.3 }), /Bar-post-\w+ reaches .* over the edge of a face of foot-/);
+    assertArchetypeFault(create({ between: 2.4 }), /The posts stand under the rail/);
   });
 });

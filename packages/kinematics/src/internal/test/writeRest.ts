@@ -17,7 +17,7 @@ import { readStaged } from "./readStaged";
  * Write a staging whose bodies stay in their first pose up to a second, so that
  * a test has a motion without a solve. `until` writes it up to an earlier second.
  */
-export function writeRest(declared: IAutoMovieStaging, end: number, shift = 0, until: number = end): IAutoMovieStagingResult<IAutoMovieStagedMotion> {
+export function writeRest(declared: IAutoMovieStaging, end: number, shift = 0, until: number = end): IAutoMovieStagingResult<IAutoMovieStagedMotion, IAutoMovieStagedMotion | null> {
   const staging: IAutoMovieResolvedStaging = acceptStaged(readStaged({
     ...declared, end: { type: "instant", id: "last" },
     statements: [

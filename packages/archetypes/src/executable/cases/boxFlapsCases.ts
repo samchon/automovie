@@ -41,15 +41,15 @@ export const boxFlapsCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "box-flaps-reach-past-half-width": {
     create: () => AutoMovieArchetypeBox.create({ location: { file: "src/executable/cases/boxFlapsCases.ts", line: 43, column: 19 }, ...CARTON, flaps: { board: 0.004, minorReach: 0.3 } }, 1),
-    refused: "The inner flaps do not meet across the width.",
+    faults: "The inner flaps do not meet across the width.",
   },
   "box-flaps-taller-than-the-walls": {
     create: () => AutoMovieArchetypeBox.create({ location: { file: "src/executable/cases/boxFlapsCases.ts", line: 47, column: 19 }, ...CARTON, height: 0.015, flaps: FLAPS }, 1),
-    refused: "The walls stand taller than the boards over and under them.",
+    faults: "The walls stand taller than the boards over and under them.",
   },
   "box-flaps-over-no-hollow": {
     create: () => AutoMovieArchetypeBox.create({ location: { file: "src/executable/cases/boxFlapsCases.ts", line: 51, column: 19 }, ...CARTON, depth: 0.015, flaps: FLAPS }, 1),
-    refused: "The walls stand apart around the hollow.",
+    faults: "The walls stand apart around the hollow.",
   },
   "box-taped-is-hollow": {
     create: () => AutoMovieArchetypeBox.create({ location: { file: "src/executable/cases/boxFlapsCases.ts", line: 56, column: 19 }, ...CARTON }, 1),

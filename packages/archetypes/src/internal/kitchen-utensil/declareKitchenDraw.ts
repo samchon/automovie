@@ -17,7 +17,7 @@ type Kind = AutoMovieArchetypeKitchenUtensil.Kind;
 /**
  * The draw of one utensil kind: its authored dimensions as required limits, its
  * open ones by their law or the author's own size, and the other kinds'
- * dimensions refused.
+ * dimensions reported.
  */
 export function declareKitchenDraw(props: {
   kind: Kind;

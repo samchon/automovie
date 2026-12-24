@@ -1,0 +1,61 @@
+import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
+
+import type { ILooseMeshShape } from "./ILooseMeshShape";
+import type { ILooseMeshes } from "./ILooseMeshes";
+import { deformCell } from "./deformCell";
+import { keepSlopes } from "./keepSlopes";
+import { readPrincipal } from "./readPrincipal";
+import { strainFacet } from "./strainFacet";
+
+/**
+ * Let what is strained beyond its bound keep the rest of the strain.
+ *
+ * In a sheet each stretch and the shear yield by themselves. A volume yields along its principal directions, as far
+ * as it changes its shape, and keeps its size.
+ *
+ * @param wear What stays of all strains so far.
+ * @returns The same list when nothing yields.
+ * @reference Müller and Gross, Interactive virtual materials, Graphics Interface 2004, section 4.3: the strain beyond a bound
+ *   goes over into one that stays.
+ * @reference Irving, Teran and Fedkiw, Invertible finite elements for robust simulation of large deformation, SCA 2004, section 7:
+ *   the flow of a volume as a product along its principal directions.
+ */
+export function yieldMeshes(meshes: ILooseMeshes, shape: ILooseMeshShape, places: Float64Array, wear: Float64Array): Float64Array {
+  let out: Float64Array = wear;
+  function write(at: number, values: ArrayLike<number>): void {
+    if (out === wear) out = wear.slice();
+    out.set(values, at);
+  }
+  for (const [number, { wear: from }] of meshes.sheets.entries()) {
+    const { first, areas, slopes, sheet: { yields }, mesh: { cells } } = shape.sheets[number];
+    if (yields === undefined) continue;
+    const own: Float64Array = wear.subarray(from, from + 3 * areas.length);
+    for (let cell: number = 0; cell < areas.length; ++cell) {
+      if (areas[cell] === 0) continue;
+      const { values } = strainFacet(places, slopes, own, cell, [0, 1, 2].map((corner) => first + cells[3 * cell + corner]));
+      const more: Float64Array = values.map((value) => (Math.abs(value) > yields ? value - Math.sign(value) * yields : 0));
+      if (more.some((value) => value !== 0)) write(from + 3 * cell, more.map((value, k) => own[3 * cell + k] + value));
+    }
+  }
+  for (const [number, { wear: from }] of meshes.volumes.entries()) {
+    const { first, sizes, slopes, volume: { yields }, mesh: { cells } } = shape.volumes[number];
+    if (yields === undefined) continue;
+    const own: Float64Array = wear.subarray(from, from + 9 * sizes.length);
+    for (let cell: number = 0; cell < sizes.length; ++cell) {
+      if (!(sizes[cell] > 0)) continue;
+      const change: Float64Array = deformCell(places, keepSlopes(slopes, own, cell), 0, [0, 1, 2, 3].map((corner) => first + cells[4 * cell + corner]));
+      const square: Float64Array = Float64Array.from({ length: 9 }, (_, k) => [0, 1, 2].reduce((sum, row) => sum + change[3 * row + Math.floor(k / 3)] * change[3 * row + (k % 3)], 0));
+      const { values, axes } = readPrincipal(square);
+      // A flat tetrahedron has no stretch that could be shared out.
+      if (values.some((value) => !(value > 0))) continue;
+      const logs: readonly number[] = values.map((value) => Math3.log(value) / 2);
+      const mean: number = (logs[0] + logs[1] + logs[2]) / 3;
+      const most: number = Math.max(...logs.map((value) => Math.abs(value - mean)));
+      if (most <= yields) continue;
+      const kept: readonly number[] = logs.map((value) => Math3.exp((mean - value) * (1 - yields / most)));
+      const turned: Float64Array = Float64Array.from({ length: 9 }, (_, k) => [0, 1, 2].reduce((sum, axis) => sum + axes[3 * Math.floor(k / 3) + axis] * kept[axis] * axes[3 * (k % 3) + axis], 0));
+      write(from + 9 * cell, Float64Array.from({ length: 9 }, (_, k) => [0, 1, 2].reduce((sum, axis) => sum + own[9 * cell + 3 * Math.floor(k / 3) + axis] * turned[3 * axis + (k % 3)], 0)));
+    }
+  }
+  return out;
+}

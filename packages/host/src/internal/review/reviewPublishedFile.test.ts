@@ -204,21 +204,29 @@ describe("reviewPublishedFile", () => {
       );
 
       const retake = await publish("retake");
-      await assert.rejects(review([["mark", "before/review.json"]]));
       await writeReport({
         ...retake,
         cut: [row(0, "replacement", 0, 6 * frame, [0, 6])],
       });
-      await assert.rejects(
-        review([["mark", "before/review.json"]]),
-        (error: Error): boolean =>
-          error.message.includes(
-            "Original film.mp4, requested 0.18 s. Frame 4, PTS 4004–5005 at 1/24000 s per tick.",
-          ) &&
-          error.message.includes(
-            "Shot repeat is absent from the replacement cut",
-          ),
-      );
+      // A replay tells that the bytes are others, then goes on to their frames.
+      // These bytes are no video, so that second step ends here.
+      const lines: string[] = [];
+      const print: typeof process.stdout.write = process.stdout.write;
+      process.stdout.write = ((text: string): boolean =>
+        lines.push(text) !== 0) as typeof print;
+      try {
+        await assert.rejects(review([["mark", "before/review.json"]]));
+      } finally {
+        process.stdout.write = print;
+      }
+      const told: string = lines.join("");
+      for (const part of [
+        `Stale review file at ${path.join(root, "film.mp4")}. Expected SHA-256 ${first.sha256}`,
+        "Original film.mp4, requested 0.18 s. Frame 4, PTS 4004–5005 at 1/24000 s per tick.",
+        "Shot repeat is absent from the replacement cut",
+        "review source: ",
+      ])
+        assert.ok(told.includes(part), part);
       retake.cut = [
         row(0, "new", 0, frame, [0, 1]),
         row(1, "repeat", frame, 3 * frame, [1, 3]),
@@ -430,6 +438,11 @@ describe("reviewPublishedFile", () => {
         const file: string = path.join(out, "record.json");
         return { file, text: await fs.readFile(file, "utf8") };
       };
+      async function draw(args: AutoMovieHostReview.IPickCaptureInput): Promise<AutoMovieHostReview.IPickCaptureRecord> {
+        const captured: Awaited<ReturnType<typeof capture>> = await capture(args);
+        assert.ok("file" in captured);
+        return captured;
+      }
       const points: string = "0.25:0.5,0.75:0.9";
       const marked: IAutoMovieHostReviewObservation = await review(
         [
@@ -510,6 +523,24 @@ describe("reviewPublishedFile", () => {
         code: "ENOENT",
       });
 
+      // A cell that was not drawn costs the picks and never the mark.
+      const undrawn: IAutoMovieHostReviewObservation = await review(
+        [
+          ["file", "film.mp4"],
+          ["at", "0.18"],
+          ["note", "The module does not build"],
+          ["pick", points],
+          ["module", "src/subjects.ts"],
+          ["out", "undrawn"],
+        ],
+        async () => ({ reason: "the module does not build" }),
+      );
+      assert.equal("picks" in undrawn, false);
+      assert.deepEqual(
+        JSON.parse(await fs.readFile(path.join(root, "undrawn", "review.json"), "utf8")),
+        undrawn,
+      );
+
       const plain: IAutoMovieHostReviewObservation = await review(
         [...before.filter(([key]): boolean => key !== "out"), ["out", "plain"]],
         capture,
@@ -545,7 +576,7 @@ describe("reviewPublishedFile", () => {
           "utf8",
         ),
       );
-      const again = await capture({
+      const again = await draw({
         module: "src/subjects.ts",
         props: null,
         out: path.join(root, "reproduced"),

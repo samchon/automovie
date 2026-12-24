@@ -5,7 +5,6 @@ import type {
   IAutoMovieStagedBody,
 } from "@automovie/interface";
 
-import type { IComfortPart } from "./IComfortPart";
 import type { IMeasureContext } from "./IMeasureContext";
 import type { IMeasureSource } from "./IMeasureSource";
 import { comfortControls } from "./comfortControls";
@@ -13,6 +12,7 @@ import { comfortCuts } from "./comfortCuts";
 import { controlRange } from "./controlRange";
 import { coordinateCubic } from "./coordinateCubic";
 import { coordinateValue } from "./coordinateValue";
+import { costOfValue } from "./costOfValue";
 import { findComforts } from "./findComforts";
 import { instantRange } from "./instantRange";
 import { missingBody } from "./missingBody";
@@ -37,12 +37,7 @@ export function sourceComfort(
   const uses = findComforts(context.staging.bodies[number]!, by);
   if (typeof uses === "string") return sourceOpen("1", uses);
   const at = (second: number, side: AutoMovieCompilerSide): number =>
-    uses.reduce((sum, { coordinate, parts }) => {
-      const value: number = coordinateValue(motion, body, coordinate, second, side);
-      const { origin, value: begin, slope, bend }: IComfortPart = parts.find(({ most }) => value <= most)!;
-      const x: number = value - origin;
-      return sum + begin + (slope + bend * x) * x;
-    }, 0);
+    uses.reduce((sum, { coordinate, parts }) => sum + costOfValue(parts, coordinateValue(motion, body, coordinate, second, side)).cost, 0);
   return {
     unit: "1",
     cuts: comfortCuts(motion, body, uses, interval),

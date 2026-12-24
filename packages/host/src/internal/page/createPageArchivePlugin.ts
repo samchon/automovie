@@ -1,5 +1,4 @@
 import { AutoMovieCompiler, type IAutoMovieCompilerStorage } from "@automovie/compiler";
-import type { IAutoMovieModelProducts } from "@automovie/interface";
 import { AutoMovieGeometrySha256DigestPattern } from "@automovie/geometry";
 import type * as Esbuild from "esbuild";
 import { randomUUID } from "node:crypto";
@@ -23,7 +22,7 @@ import { readProductionLayout } from "../production/layout/readProductionLayout"
 import { HUMAN_SKIN_PRODUCER } from "./HUMAN_SKIN_PRODUCER";
 import type { IPageArchiveFailure } from "./IPageArchiveFailure";
 import type { IPageArchiveHolds } from "./IPageArchiveHolds";
-import type { IPageArchiveLimit } from "./IPageArchiveLimit";
+import type { IStorageLimit } from "../production/IStorageLimit";
 import type { IPageArchiveProducer } from "./IPageArchiveProducer";
 import type { IPageArchivePlugin } from "./IPageArchivePlugin";
 import type { IPageArchivePluginOptions } from "./IPageArchivePluginOptions";
@@ -35,7 +34,7 @@ import type { IPageArchiveStoreFailure } from "./IPageArchiveStoreFailure";
 import { createCompilerStorage } from "./createCompilerStorage";
 import { createPageArchiveHolds } from "./createPageArchiveHolds";
 import { describePageArchiveFailure } from "./describePageArchiveFailure";
-import { runResolvedSkin } from "./runResolvedSkin";
+import { runResolvedArchive } from "./runResolvedArchive";
 import { PAGE_ARCHIVE_BYTES } from "./PAGE_ARCHIVE_BYTES";
 import { acceptablePageArchiveSize } from "./acceptablePageArchiveSize";
 import { pageArchiveFailureStatus } from "./pageArchiveFailureStatus";
@@ -46,25 +45,24 @@ import { resolvePageArchive } from "./resolvePageArchive";
 import { resolvePageArchiveProducer } from "./resolvePageArchiveProducer";
 import { runPageArchivePreparation } from "./runPageArchivePreparation";
 import { trimPageArchives } from "./trimPageArchives";
+import { verifyPageArchive } from "./verifyPageArchive";
 
 /**
  * Install the same loopback archive store for both Vite page hosts.
  *
  * `/__automovie/archive/<producer>` keeps the archives of any producer: `GET`
- * and `PUT` under `/<version>/<hash>`, and `POST` to `/prepare` for one that a
- * Node child makes from an entry module. `/__automovie/human-skin` is the same
- * store of the producer `human-skin` under its first address.
+ * and `PUT` under `/<version>/<hash>`, `POST` to `/prepare` for one that a
+ * Node child makes from an entry module, and `POST` to `/resolved` for one made
+ * from a resolved input alone. `/__automovie/human-skin` is the same store of
+ * the producer `human-skin` under its first address.
  *
- * The resolved SDK route accepts only verified preparations. Neither path
+ * For a resolved input, the module that the producer's record names makes the
+ * archive and judges the input, and the compiler shares and stores the result.
+ * A producer without such a module answers with that error. Neither path
  * retries a refusal through the other.
  *
  * An archive that this server serves or stores stays in use until it closes.
  * After each stored archive the store is trimmed to `automovie.archives`.
- *
- * @todo `/__automovie/skin/prepare` prepares a human skin only, because
- *   `AutoMovieCompiler.prepareSkin` takes and verifies no other product. Once
- *   the compiler prepares any product it can name, this route takes that name
- *   and the check of the input's fields below goes.
  */
 export function createPageArchivePlugin(
   root: string,
@@ -118,7 +116,7 @@ export function createPageArchivePlugin(
   const preparing: Map<string, IInFlightPrepare> = new Map();
 
   const active: Map<IncomingMessage, Promise<void>> = new Map();
-  const limit: IPageArchiveLimit = readPageArchiveLimit(resolvedRoot);
+  const limit: IStorageLimit = readPageArchiveLimit(resolvedRoot);
   const holds: IPageArchiveHolds = createPageArchiveHolds(resolvedRoot);
   let trimming: Promise<void> = Promise.resolve();
 
@@ -135,11 +133,6 @@ export function createPageArchivePlugin(
   }
 
   function configure(server: IPageArchiveServer): void {
-    server.middlewares.use(
-      "/__automovie/skin/prepare",
-      (req: IncomingMessage, res: ServerResponse): void =>
-        admit(req, res, "resolved", HUMAN_SKIN_PRODUCER),
-    );
     server.middlewares.use(
       "/__automovie/human-skin/prepare",
       (req: IncomingMessage, res: ServerResponse): void =>
@@ -160,7 +153,7 @@ export function createPageArchivePlugin(
         if (producer === null) {
           res.statusCode = 403;
           res.end();
-        } else admit(req, res, rest === "/prepare", producer, rest);
+        } else admit(req, res, rest === "/resolved" ? "resolved" : rest === "/prepare", producer, rest);
       },
     );
   }
@@ -353,46 +346,50 @@ export function createPageArchivePlugin(
     if (typeof body !== "object" || Array.isArray(body))
       return refuse(res, 400, "the preparation request is not an object");
     const record: Record<string, unknown> = body as Record<string, unknown>;
+    const version: unknown = record.version;
+    if (typeof version !== "string" || !/^v[1-9]\d{0,8}$/u.test(version))
+      return refuse(res, 400, "the preparation request holds no version");
     if (resolved) {
       signal.throwIfAborted();
+      const input: string | null = identityOf(record.preparation);
       if (
-        !isPreparation(record.preparation) ||
+        input === null ||
         (record.replace !== undefined && typeof record.replace !== "boolean") ||
-        Object.keys(record).some((key: string): boolean => key !== "preparation" && key !== "replace")
+        Object.keys(record).some((key: string): boolean => !RESOLVED_FIELDS.has(key))
       )
-        return refuse(res, 400, "Expected a resolved compiler skin preparation.");
+        return refuse(res, 400, "Expected a version and a resolved preparation with its identity.");
       const session: AutoMovieCompiler = compiler ??= new AutoMovieCompiler();
-      const result: Awaited<ReturnType<AutoMovieCompiler["prepareSkin"]>> =
-        await session.prepareSkin({
+      const result: Awaited<ReturnType<AutoMovieCompiler["runJob"]>> =
+        await session.runJob({
+          name: producer.name,
+          identity: input,
           sdkIdentity: await sdkIdentity(),
-          preparation: record.preparation,
           maximumBytes: PAGE_ARCHIVE_BYTES,
           replace: record.replace === true,
           storage,
-          run: (preparation, cancellation) =>
-            runResolvedSkin(resolvedRoot, preparation, cancellation, timeoutMs, stderr),
+          verify: (bytes: Uint8Array): Promise<string | null> =>
+            refusalOf(producer, bytes, `${version}/${input.slice("sha256:".length)}`),
+          run: (cancellation: AbortSignal) =>
+            runResolvedArchive(resolvedRoot, producer, record.preparation, cancellation, timeoutMs, stderr),
         });
       signal.throwIfAborted();
       if (!result.success) {
         for (const { kind, reason } of result.errors)
-          tell(producer, { subject: record.preparation.identity, stage: kind, error: reason });
-        res.statusCode = result.errors[0]?.kind === "archive" ? 422 : 500;
+          tell(producer, { subject: input, stage: kind, error: reason });
+        res.statusCode = result.errors[0]?.kind === "result" ? 422 : 500;
         res.setHeader("Content-Type", "application/json");
         res.end(JSON.stringify(result.errors));
         return;
       }
       res.statusCode = 200;
       res.setHeader("Content-Type", "application/octet-stream");
-      res.setHeader("Content-Length", result.value.archive.byteLength);
+      res.setHeader("Content-Length", result.value.bytes.byteLength);
       res.setHeader("X-AutoMovie-Identity", result.value.identity);
-      res.end(result.value.archive);
+      res.end(result.value.bytes);
       return;
     }
-    const version: unknown = record.version;
     const identity: unknown = record.identity;
     const entry: unknown = record.entry;
-    if (typeof version !== "string" || !/^v[1-9]\d{0,8}$/u.test(version))
-      return refuse(res, 400, "the preparation request holds no version");
     if (
       typeof identity !== "string" ||
       !AutoMovieGeometrySha256DigestPattern.test(identity)
@@ -831,14 +828,30 @@ async function resolvePrepareEntry(
   return fromRoot;
 }
 
-/** Check the wire envelope. The SDK checks the resolved content and identity. */
-function isPreparation(input: unknown): input is IAutoMovieModelProducts.ISkinPreparation {
-  if (typeof input !== "object" || !input || Array.isArray(input)) return false;
-  if (!("identity" in input) || typeof input.identity !== "string" ||
-    !AutoMovieGeometrySha256DigestPattern.test(input.identity)) return false;
-  for (const key of ["parameters", "skeleton", "construction"]) {
-    const field: unknown = Reflect.get(input, key);
-    if (!field || typeof field !== "object" || Array.isArray(field)) return false;
+/** What the request of a resolved archive may hold. */
+const RESOLVED_FIELDS: ReadonlySet<string> = new Set(["version", "preparation", "replace"]);
+
+/** The identity that a resolved input states. Whoever makes the archive compares it with the content. */
+function identityOf(input: unknown): string | null {
+  return typeof input === "object" && input !== null && "identity" in input &&
+    typeof input.identity === "string" && AutoMovieGeometrySha256DigestPattern.test(input.identity)
+    ? input.identity
+    : null;
+}
+
+/** Why bytes are no archive of a producer under this key, or null when they are. */
+async function refusalOf(
+  producer: IPageArchiveProducer,
+  bytes: Uint8Array,
+  key: string,
+): Promise<string | null> {
+  async function* read(): AsyncGenerator<Buffer> {
+    yield Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   }
-  return true;
+  try {
+    await verifyPageArchive(producer, read, bytes.byteLength, bytes.byteLength, key);
+    return null;
+  } catch (error) {
+    return messageOf(error);
+  }
 }

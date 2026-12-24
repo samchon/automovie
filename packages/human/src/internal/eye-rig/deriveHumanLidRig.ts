@@ -1,6 +1,7 @@
 import type {
   AutoMovieClinicalAxis,
   AutoMovieSkinHelperBone,
+  IAutoMovieConstructionDiagnostic,
   IAutoMovieExpressionJoint,
   IAutoMovieHelperBone,
   IAutoMovieHelperFollowTerm,
@@ -25,7 +26,8 @@ import { prepareHumanGlobeRadius } from "./prepareHumanGlobeRadius";
  * and the lower margin its highest lower-lid one, by their angle about the
  * flexion axis seen from the centre. Where a physical aperture is present,
  * its two posterior edges determine their order and the contact angle over
- * the pupil. The carried columns supply that angle only on a point cloud.
+ * the pupil. The carried columns supply that angle on a point cloud and for
+ * edges that do not cross the pupil.
  *
  * MPFB2's `orbicularis03` and `orbicularis04` weights, carried onto the skin
  * through HM08's binding, give each vertex its lid's share of the head
@@ -38,6 +40,8 @@ import { prepareHumanGlobeRadius } from "./prepareHumanGlobeRadius";
  *
  * @param input The rest skin, the carried lid shares and each eye's bone, rest,
  *   centre and globe.
+ * @param notes Takes an entry for each eye whose lids close by the columns or
+ *   stay at rest because of their shape.
  * @returns Helpers for each eye with both lids bound near its globe, or
  *   `null` if no eye has both bindings.
  */
@@ -53,7 +57,7 @@ export function deriveHumanLidRig(input: {
     centre: readonly [number, number, number];
     globe: ArrayLike<number>;
   }[];
-}): IHumanLidRig | null {
+}, notes: IAutoMovieConstructionDiagnostic[] = []): IHumanLidRig | null {
   const vertexCount: number = input.positions.length / 3;
   const upperShare: Float64Array = new Float64Array(vertexCount);
   const lowerShare: Float64Array = new Float64Array(vertexCount);
@@ -182,7 +186,7 @@ export function deriveHumanLidRig(input: {
     // Three.js r187, Plane.intersectLine, for the sagittal plane z = cz.
     // Each posterior path runs towards +Z. The first triangle at the
     // canthus can belong to either lid, particularly after reflection.
-    function elevation(arc: readonly number[]): number {
+    function elevation(arc: readonly number[]): number | null {
       const p: ArrayLike<number> = input.positions;
       for (let i: number = 1; i < arc.length; ++i) {
         const a: number = 3 * arc[i - 1]!;
@@ -195,22 +199,34 @@ export function deriveHumanLidRig(input: {
         const y: number = p[a + 1]! + t * (p[b + 1]! - p[a + 1]!) - cy;
         return Math.atan2(y, x) * 180 / Math.PI;
       }
-      throw new Error(`The ${eye.bone} posterior edge misses the pupil plane`);
+      return null;
     }
     const paths: [number[], number[]] | undefined = input.margins?.get(
       Math.sign(cz),
     );
     let margins: IHumanLidRig.ISide["margins"] = undefined;
     let contact: number;
-    if (paths === undefined) contact = at(fissures, 0, 0);
-    else {
-      const a: number = elevation(paths[0]);
-      const b: number = elevation(paths[1]);
+    const a: number | null = paths ? elevation(paths[0]) : null;
+    const b: number | null = paths ? elevation(paths[1]) : null;
+    if (paths === undefined || a === null || b === null) {
+      contact = at(fissures, 0, 0);
+      if (paths) notes.push({
+        node: eye.bone,
+        contract: "the edges of the lids cross the pupil",
+        detail: `An edge of a lid of the ${left ? "left" : "right"} eye does not pass over or under its pupil. The lids close by the skin nearest to the globe instead of by their edges.`,
+      });
+    } else {
       margins = a > b ? paths : [paths[1], paths[0]];
       contact = a > b ? a - b : b - a;
     }
-    if (contact <= 0)
-      throw new Error(`deriveHumanLidRig: the ${eye.bone} lids meet over the pupil at rest`);
+    if (contact <= 0) {
+      notes.push({
+        node: eye.bone,
+        contract: "the lids are apart at rest",
+        detail: `The lids of the ${left ? "left" : "right"} eye meet over the pupil at rest, which leaves a blink no way to go. They are drawn as they lie and do not move.`,
+      });
+      continue;
+    }
 
     for (const v of vertices) {
       const dz: number = input.positions[3 * v + 2]! - cz;

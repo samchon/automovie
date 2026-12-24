@@ -1,6 +1,7 @@
 import type { AutoMovieCompilerSide, IAutoMovieMotionInterval, IAutoMovieResolvedFrame } from "@automovie/interface";
 
 import { AutoMovieKinematicsFrameVariation } from "../../services/AutoMovieKinematicsFrameVariation";
+import { trackKnots } from "../frame-reading/trackKnots";
 import type { IFramePlayer } from "./IFramePlayer";
 import type { IMeasureContext } from "./IMeasureContext";
 import type { IMeasureOpen } from "./IMeasureOpen";
@@ -8,6 +9,7 @@ import type { ITrack } from "./ITrack";
 import type { ITrackEnd } from "./ITrackEnd";
 import { cutFrames } from "./cutFrames";
 import { frameParts } from "./frameParts";
+import { isLaidFrame } from "./isLaidFrame";
 import { prepareFramePlayer } from "./prepareFramePlayer";
 import { relateFrames } from "./relateFrames";
 import { spanTrack } from "./spanTrack";
@@ -32,11 +34,12 @@ export function prepareTrack(
     return end;
   };
   // A frame of the motion before the corrections is smooth between the knots of that motion alone.
-  const readsLaid: boolean = [from, to].flatMap(frameParts).some((part) => part.type === "derived" && part.rule.type === "base");
+  const readsLaid: boolean = [from, to].flatMap(frameParts).some(isLaidFrame);
   return {
     cuts: [
       ...cutFrames(context.motion, from, to, interval),
       ...(readsLaid && context.laid ? cutFrames(context.laid, from, to, interval) : []),
+      ...trackKnots(context.tracks, [from, to]),
     ],
     read,
     span: (start, end) => {
@@ -44,7 +47,7 @@ export function prepareTrack(
       if ("type" in begin) return begin;
       if ("type" in last) return last;
       const bound = AutoMovieKinematicsFrameVariation.bound({
-        staging: context.staging, pieces: context.pieces, frame: to, in: from, interval: { start, end },
+        staging: context.staging, pieces: context.pieces, tracks: context.tracks, frame: to, in: from, interval: { start, end },
       });
       return spanTrack(begin, last, end - start, bound.success ? bound.value : { place: UNBOUNDED, axes: UNBOUNDED });
     },

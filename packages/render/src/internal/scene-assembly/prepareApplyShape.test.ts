@@ -17,8 +17,6 @@ import type { IAutoMovieRenderModelInstance } from "../../scene/mesh/IAutoMovieR
 import type { IAutoMovieRenderPreparedModel } from "../../scene/mesh/IAutoMovieRenderPreparedModel";
 import type { IAutoMovieRenderShapeDiagnostics } from "../../scene/inspection/IAutoMovieRenderShapeDiagnostics";
 import type { IAutoMovieRenderShapeMorphDelta } from "../../scene/skeletal/IAutoMovieRenderShapeMorphDelta";
-import { applyEdgeMode } from "../render-modes/applyEdgeMode";
-import { EDGE_SHELL_NAME } from "../render-modes/EDGE_SHELL_NAME";
 import { CONTACT_BINDING } from "../skeletal-pose/CONTACT_BINDING";
 import type { IContactBinding } from "../skeletal-pose/IContactBinding";
 import type { IContactMesh } from "../skeletal-pose/IContactMesh";
@@ -28,6 +26,7 @@ import { evaluateSparseMorphPosition } from "../skeletal-pose/evaluateSparseMorp
 import { syncSparseMorphUniforms } from "../skeletal-pose/syncSparseMorphUniforms";
 import { createMorphRegionTubeModel } from "../test/render/createMorphRegionTubeModel";
 import { createSkinnedTubeModel } from "../test/render/createSkinnedTubeModel";
+import { readDrawFaults } from "../draw-faults/readDrawFaults";
 import type { ISparseMorphLayout } from "./ISparseMorphLayout";
 import { attachPreparedMeshBuffers } from "./attachPreparedMeshBuffers";
 import { isMorphRegionMesh } from "./isMorphRegionMesh";
@@ -799,7 +798,7 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
     }
   });
 
-  test("refuses malformed updates and skeleton-less rigs before rewriting", (): void => {
+  test("leaves out malformed entries and those of a skeleton-less rig, and names them", (): void => {
     const model: IAutoMovieModel = createMorphRegionTubeModel();
     const geometry = model.parts[0]!.geometry;
     assert.equal(geometry.type, "mesh");
@@ -813,43 +812,22 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
       scale: UNIT_SCALE,
     };
     try {
-      assert.throws(
-        () =>
-          a.applyShape({
+      assertNamed(a, (): void => a.applyShape({
             positions: new Map([["tube", update.slice(0, update.length - 3)]]),
-          }),
-        /components/,
-      );
-      assert.throws(
-        () =>
-          a.applyShape({
+          }), /components/);
+      assertNamed(a, (): void => a.applyShape({
             normals: new Map([["tube", radialNormals(update)]]),
-          }),
-        /without positions/,
-      );
-      assert.throws(
-        () => a.applyShape({ positions: new Map([["missing", update]]) }),
-        /missing part "missing"/,
-      );
-      assert.throws(
-        () =>
-          a.applyShape({
+          }), /without positions/);
+      assertNamed(a, (): void => a.applyShape({ positions: new Map([["missing", update]]) }), /missing part "missing"/);
+      assertNamed(a, (): void => a.applyShape({
             restTransforms: { leftUpperArm: rest },
-          }),
-        /missing bone "leftUpperArm"/,
-      );
-      assert.throws(
-        () =>
-          a.applyShape({
+          }), /missing bone "leftUpperArm"/);
+      assertNamed(a, (): void => a.applyShape({
             restFrames: {
               leftUpperArm: { abduction: { sign: 1, neutral: 10 } },
             },
-          }),
-        /restFrames references missing bone "leftUpperArm"/,
-      );
-      assert.throws(
-        () =>
-          a.applyShape({
+          }), /restFrames.*missing bone "leftUpperArm"/);
+      assertNamed(a, (): void => a.applyShape({
             morphDeltas: new Map([
               [
                 "tube",
@@ -862,12 +840,8 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
                 ],
               ],
             ]),
-          }),
-        /out of range/,
-      );
-      assert.throws(
-        () =>
-          a.applyShape({
+          }), /out of range/);
+      assertNamed(a, (): void => a.applyShape({
             morphDeltas: new Map([
               [
                 "tube",
@@ -880,12 +854,8 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
                 ],
               ],
             ]),
-          }),
-        /missing morph target "nonexistent"/,
-      );
-      assert.throws(
-        () =>
-          a.applyShape({
+          }), /missing morph target "nonexistent"/);
+      assertNamed(a, (): void => a.applyShape({
             morphDeltas: new Map([
               [
                 "tube",
@@ -898,14 +868,18 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
                 ],
               ],
             ]),
-          }),
-        /expected 6/,
-      );
-      // Rejected calls never detached geometry; empty update is a no-op.
+          }), /expected 6/);
+      // Entries left out never detached geometry; empty update is a no-op.
       const before: THREE.BufferGeometry = piecesOf(a)[0]!.geometry;
       a.applyShape({});
       assert.strictEqual(piecesOf(a)[0]!.geometry, before);
       compareRest(a, mesh.positions);
+      assert.deepEqual(readDrawFaults(a.model.object), []);
+
+      // The entries that fit are drawn beside one that does not.
+      a.applyShape({ positions: new Map([["missing", update], ["tube", update]]), normals: new Map([["tube", [0, 0, 1]]]) });
+      assert.deepEqual(readDrawFaults(a.model.object).map(({ about }) => about), ["positions.missing", "normals.tube"]);
+      compareRest(a, update);
     } finally {
       a.dispose();
       template.dispose(true);
@@ -943,19 +917,12 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
       prepareSceneModel(rigidModel);
     const rigid: IAutoMovieRenderModelInstance = rigidTemplate.instantiate();
     try {
-      assert.throws(
-        () => rigid.applyShape({ restTransforms: { hips: rest } }),
-        /no skeleton/,
-      );
-      assert.throws(
-        () =>
-          rigid.applyShape({
+      assertNamed(rigid, (): void => rigid.applyShape({ restTransforms: { hips: rest } }), /no skeleton/);
+      assertNamed(rigid, (): void => rigid.applyShape({
             restFrames: {
               leftUpperArm: { abduction: { sign: 1, neutral: 10 } },
             },
-          }),
-        /no skeleton/,
-      );
+          }), /no skeleton/);
       // Positions still rewrite on a skeleton-less model.
       rigid.applyShape({
         positions: new Map([
@@ -1248,52 +1215,6 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
       });
       assert.equal(boxingCalls, 0);
     } finally {
-      live.dispose();
-      template.dispose(true);
-    }
-  });
-
-  test("outline pass shells follow detached geometries after applyShape (#5149 + #5154)", (): void => {
-    const model: IAutoMovieModel = createMorphRegionTubeModel();
-    const geometry = model.parts[0]!.geometry;
-    assert.equal(geometry.type, "mesh");
-    const mesh: IAutoMovieMesh = geometry.mesh;
-    const template: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
-    const live: IAutoMovieRenderModelInstance = template.instantiate();
-    const scene: THREE.Scene = new THREE.Scene();
-    scene.add(live.model.object);
-    const edge = applyEdgeMode(scene, 0.01);
-    try {
-      const shells: THREE.Mesh[] = [];
-      scene.traverse((obj: THREE.Object3D): void => {
-        if (obj.name === EDGE_SHELL_NAME && obj instanceof THREE.Mesh)
-          shells.push(obj);
-      });
-      const beforeGeos: THREE.BufferGeometry[] = piecesOf(live).map(
-        (p: PosedSkinnedMesh): THREE.BufferGeometry => p.geometry,
-      );
-      assert.equal(shells.length, beforeGeos.length);
-      // Each shell is a sibling of its source. Nested regions therefore
-      // precede the main shell in depth-first scene traversal.
-      const byGeometry: Map<THREE.BufferGeometry, THREE.Mesh> = new Map(
-        shells.map((shell: THREE.Mesh) => [shell.geometry, shell] as const),
-      );
-
-      live.applyShape({
-        positions: new Map([["tube", widenedPositions(mesh)]]),
-      });
-      assert.ok(edge.update !== undefined);
-      edge.update();
-
-      const afterGeos: THREE.BufferGeometry[] = piecesOf(live).map(
-        (p: PosedSkinnedMesh): THREE.BufferGeometry => p.geometry,
-      );
-      afterGeos.forEach((geo: THREE.BufferGeometry, k: number): void => {
-        assert.notStrictEqual(geo, beforeGeos[k]);
-        assert.strictEqual(byGeometry.get(beforeGeos[k]!)!.geometry, geo);
-      });
-    } finally {
-      edge.restore();
       live.dispose();
       template.dispose(true);
     }
@@ -2744,12 +2665,9 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
       });
       assert.equal(live.shapeRevision, 4);
 
-      // A refused update writes nothing and keeps it. A write that fails
-      // after validation may be partial, so it advances it.
-      assert.throws(
-        (): void => live.applyShape({ positions: new Map([["tube", [0, 0, 0]]]) }),
-        /position components/,
-      );
+      // An entry left out writes nothing and keeps it. A write that fails may
+      // be partial, so it advances it.
+      assertNamed(live, (): void => live.applyShape({ positions: new Map([["tube", [0, 0, 0]]]) }), /position components/);
       assert.equal(live.shapeRevision, 4);
       const pieces: PosedSkinnedMesh[] = piecesOf(live);
       pieces[pieces.length - 1]!.geometry.deleteAttribute("position");
@@ -2769,3 +2687,12 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
     }
   });
 });
+
+/** The call draws on and leaves one fault that names what did not fit. */
+function assertNamed(instance: IAutoMovieRenderModelInstance, call: () => void, message: RegExp): void {
+  call();
+  const faults: ReturnType<typeof readDrawFaults> = readDrawFaults(instance.model.object);
+  assert.equal(faults.length, 1);
+  assert.equal(faults[0]!.code, "shape-entry");
+  assert.match(faults[0]!.message, message);
+}

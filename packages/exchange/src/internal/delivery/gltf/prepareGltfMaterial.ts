@@ -24,8 +24,10 @@ import { GLTF_WRAPS } from "./GLTF_WRAPS";
 import type { IGltfAsset } from "./IGltfAsset";
 import type { IGltfEvaluation } from "./IGltfEvaluation";
 import type { IGltfImage } from "./IGltfImage";
+import type { IGltfMaterial } from "./IGltfMaterial";
 import type { IGltfMaterialExtensions } from "./IGltfMaterialExtensions";
 import type { IGltfPayload } from "./IGltfPayload";
+import type { IGltfReading } from "./IGltfReading";
 import type { IGltfSampler } from "./IGltfSampler";
 import type { IGltfSurface } from "./IGltfSurface";
 import type { IGltfTextureInfo } from "./IGltfTextureInfo";
@@ -35,12 +37,7 @@ import type { IGltfUvMap } from "./IGltfUvMap";
 import { MATERIAL_FIELDS } from "./MATERIAL_FIELDS";
 import { readGltfUvMap } from "./readGltfUvMap";
 import { splitGltfUvMap } from "./splitGltfUvMap";
-
-/** A texture of a material, whose set is numbered once all of its textures are known. */
-interface IReading {
-  readonly texture: IGltfTextureInfo & { texCoord?: number };
-  readonly binding: IGltfUvBinding;
-}
+import { withoutGltfTextures } from "./withoutGltfTextures";
 
 /**
  * Bind each material once, keeping encoding and source texture orientation explicit.
@@ -55,12 +52,19 @@ interface IReading {
  *
  * A member that glTF or the recipient cannot hold is reported and the rest of the
  * material is written. A texture whose mapping the recipient cannot apply gets a
- * coordinate set of its own with the mapping applied. Only a source that contradicts
- * itself or an unusable image refuses the material, once for all parts that cite it.
+ * coordinate set of its own with the mapping applied. A texture whose picture cannot be
+ * used, or whose coordinate set the mesh lacks, is left out and told once.
+ *
+ * @param outcomes Decisions of the whole delivery, from which a picture that never
+ *   arrives takes its own back.
+ * @returns A function that writes the material for a mesh with the given sets. It asks
+ *   whether the mesh is closed only for a material with a volume, which an open one
+ *   gets without.
  */
 export function prepareGltfMaterial(
   asset: IGltfAsset,
-  pending: Map<string, (bytes: Uint8Array<ArrayBuffer>) => void>,
+  pending: Map<string, (bytes: Uint8Array<ArrayBuffer> | null) => void>,
+  outcomes: IAutoMovieExportOutcome[],
   metadata: ReadonlyMap<string, IAutoMovieExportResource>,
   errors: IAutoMovieExportError[],
   extensions: readonly string[],
@@ -72,37 +76,55 @@ export function prepareGltfMaterial(
   model: IAutoMovieModel,
   id: string | null,
   uvs: Pick<ReadonlySet<number>, "has">,
-) => IGltfSurface | null {
-  const materials: Map<IAutoMovieMaterial | null, IGltfSurface | null> =
+  closed: () => boolean,
+) => IGltfSurface {
+  /** The place of a picture that cannot be used. */
+  const unusable: -1 = -1;
+  /** The forms of a material by what a mesh keeps out of it. */
+  const materials: Map<IAutoMovieMaterial | null, Map<string, IGltfSurface>> =
     new Map();
   const images: Map<string, number[]> = new Map();
-  const byId: Map<string, number> = new Map();
+  /** An embedded picture belongs to its model, an external one to its ID. */
+  const byId: Map<string | IAutoMovieImage, number> = new Map();
   const samplers: Map<string, number[]> = new Map();
   const spaces: Map<string, "linear" | "srgb"> = new Map();
   const contents: Map<number, string> = new Map();
   const textures: Map<string, number> = new Map();
   const deferred: Map<number, number[]> = new Map();
+  /** Materials that glow by their texture alone. */
+  const glowing: Set<number> = new Set();
+  const told: Set<string> = new Set();
   return function bind(
     model: IAutoMovieModel,
     id: string | null,
     uvs: Pick<ReadonlySet<number>, "has">,
-  ): IGltfSurface | null {
+    closed: () => boolean,
+  ): IGltfSurface {
+    // The admission has told a material that the model does not have.
     const material: IAutoMovieMaterial | null = id === null
       ? null
-      : table.get(model)!.materials.get(id)!;
-    let surface: IGltfSurface | null | undefined = materials.get(material);
-    if (surface === undefined) {
-      surface = convert(model, material);
-      materials.set(material, surface);
+      : table.get(model)!.materials.get(id) ?? null;
+    const lacking: Set<number> = new Set(
+      material === null
+        ? []
+        : AutoMovieGeometryModelValidationOperations.materialTextureSlots(material)
+            .map(({ reference }): number => reference.texCoord)
+            .concat(material.anisotropy ? [0] : [])
+            .filter((set: number): boolean => !uvs.has(set)),
+    );
+    const open: boolean = !!material?.transmission && !!material.thickness &&
+      extensions.includes("KHR_materials_volume") && extensions.includes("KHR_materials_transmission") &&
+      !closed();
+    let forms: Map<string, IGltfSurface> | undefined = materials.get(material);
+    if (forms === undefined) {
+      forms = new Map();
+      materials.set(material, forms);
     }
-    if (!surface) return null;
-    const missing: IGltfUvBinding | undefined = [
-      ...surface.coordinates,
-      ...(surface.frame ? [surface.frame] : []),
-    ].find(({ set }: IGltfUvBinding): boolean => !uvs.has(set));
-    if (missing) {
-      refuse(id, `The selected geometry lacks UV set ${missing.set}.`);
-      return null;
+    const key: string = `${[...lacking].sort((a: number, b: number): number => a - b).join()}/${open}`;
+    let surface: IGltfSurface | undefined = forms.get(key);
+    if (surface === undefined) {
+      surface = convert(model, material, lacking, open);
+      forms.set(key, surface);
     }
     return surface;
   };
@@ -110,9 +132,10 @@ export function prepareGltfMaterial(
   function convert(
     model: IAutoMovieModel,
     material: IAutoMovieMaterial | null,
-  ): IGltfSurface | null {
-    const before: number = errors.length;
-    const readings: IReading[] = [];
+    lacking: ReadonlySet<number>,
+    open: boolean,
+  ): IGltfSurface {
+    const readings: IGltfReading[] = [];
     const outcomes: IAutoMovieExportOutcome[] = [];
     const lobes: IGltfMaterialExtensions = {};
     // Without a normal map the detail map is the normal map.
@@ -145,9 +168,15 @@ export function prepareGltfMaterial(
       lobes.KHR_materials_ior = { ior: material.ior };
     if (
       material?.clearcoat &&
-      carries(["KHR_materials_clearcoat"], ["clearcoat"])
+      carries(
+        ["KHR_materials_clearcoat"],
+        ["clearcoat", "clearcoatRoughness"],
+      )
     )
-      lobes.KHR_materials_clearcoat = { clearcoatFactor: material.clearcoat };
+      lobes.KHR_materials_clearcoat = {
+        clearcoatFactor: material.clearcoat,
+        clearcoatRoughnessFactor: material.clearcoatRoughness,
+      };
     const specularFactor: number = material?.specularIntensity ?? 1;
     const shine: AutoMovieTextureBinding | null | undefined =
       specularFactor === 0 ? undefined : material?.specularIntensityTexture;
@@ -179,12 +208,15 @@ export function prepareGltfMaterial(
     if (
       material?.anisotropy &&
       material.anisotropy.strength > 0 &&
-      carries(["KHR_materials_anisotropy"], ["anisotropy"])
+      carries(["KHR_materials_anisotropy"], ["anisotropy"]) &&
+      covers(0)
     ) {
       const { strength, rotationDeg, texture } = material.anisotropy;
+      // Beside fibres the direction is that of the fibres, and their highlight runs across them.
+      const across: number = material.fibre ? 90 : 0;
       lobes.KHR_materials_anisotropy = {
         anisotropyStrength: strength,
-        anisotropyRotation: (rotationDeg * Math.PI) / 180,
+        anisotropyRotation: ((rotationDeg + across) * Math.PI) / 180,
         anisotropyTexture: bindTexture(
           ["anisotropy", "texture"],
           texture,
@@ -195,6 +227,7 @@ export function prepareGltfMaterial(
     if (
       material?.transmission &&
       material.thickness &&
+      !open &&
       carries(
         ["KHR_materials_volume", "KHR_materials_transmission"],
         ["thickness", "thicknessTexture", "volumeAttenuation"],
@@ -246,9 +279,9 @@ export function prepareGltfMaterial(
       material?.metallicRoughnessTexture,
       "linear",
     );
-    if (errors.length !== before) return null;
     const coordinates: IGltfUvBinding[] = numberCoordinates(readings);
     const index: number = asset.materials.length;
+    if (emissive && !emission) glowing.add(index);
     asset.materials.push({
       name: material === null ? undefined : asset.name("material", material.id),
       extensions: required.length > 0 ? lobes : undefined,
@@ -288,7 +321,7 @@ export function prepareGltfMaterial(
       index,
       coordinates,
       outcomes,
-      frame: relief
+      frame: relief && normal
         ? {
             set: typeof relief === "string" ? 0 : relief.texCoord,
             map: readMap(relief),
@@ -297,6 +330,13 @@ export function prepareGltfMaterial(
           ? { set: 0, map: null }
           : null,
     };
+
+    /** Whether the mesh has a coordinate set. If not, tells it once for the material. */
+    function covers(set: number): boolean {
+      if (!lacking.has(set)) return true;
+      refuse(material!.id, `The selected geometry lacks UV set ${set}. What reads it is left out.`);
+      return false;
+    }
 
     /** Whether the recipient reads the extensions. If not, reports each member in use. */
     function carries(
@@ -365,13 +405,12 @@ export function prepareGltfMaterial(
       if (input === undefined || input === null) return undefined;
       const binding: IAutoMovieTextureReference =
         AutoMovieGeometryRenderTexture.normalizeBinding(input, space);
-      if (binding.colorSpace !== space) {
+      if (!covers(binding.texCoord)) return undefined;
+      if (binding.colorSpace !== space)
         refuse(
           binding.asset,
-          "The binding requires the color space of its glTF slot.",
+          `The binding requires the color space of its glTF slot. A recipient reads the picture as ${space}.`,
         );
-        return undefined;
-      }
       const map: IGltfUvMap | null = readMap(binding);
       const written: IGltfTextureTransform | null =
         map && extensions.includes("KHR_texture_transform")
@@ -396,7 +435,7 @@ export function prepareGltfMaterial(
           },
         ],
       });
-      const texture: IReading["texture"] = {
+      const texture: IGltfReading["texture"] = {
         index,
         texCoord: undefined,
         extensions: written ? { KHR_texture_transform: written } : undefined,
@@ -413,11 +452,11 @@ export function prepareGltfMaterial(
    * Number the coordinates that the textures of one material read. A file numbers its
    * sets without a gap, so a set that no texture reads takes no number here.
    */
-  function numberCoordinates(readings: readonly IReading[]): IGltfUvBinding[] {
+  function numberCoordinates(readings: readonly IGltfReading[]): IGltfUvBinding[] {
     const coordinates: IGltfUvBinding[] = [];
     const numbers: Map<string, number> = new Map();
-    const ordered: IReading[] = [...readings].sort(
-      ({ binding: a }: IReading, { binding: b }: IReading): number =>
+    const ordered: IGltfReading[] = [...readings].sort(
+      ({ binding: a }: IGltfReading, { binding: b }: IGltfReading): number =>
         Number(a.map !== null) - Number(b.map !== null) || a.set - b.set,
     );
     for (const { texture, binding } of ordered) {
@@ -438,14 +477,14 @@ export function prepareGltfMaterial(
       : readGltfUvMap(input.transform);
   }
 
-  /** The texture entry of a picture with its filter, or nothing for a refused picture. */
+  /** The texture entry of a picture with its filter, or nothing for an unusable picture. */
   function sample(
     model: IAutoMovieModel,
     { asset: id, sampler }: IAutoMovieTextureReference,
     space: "linear" | "srgb",
   ): number | undefined {
     const source: number = bindImage(model, id);
-    if (source === -1) return undefined;
+    if (source === unusable) return undefined;
     const state: IGltfSampler = {
       wrapS: GLTF_WRAPS[sampler?.wrapS ?? "clamp"],
       wrapT: GLTF_WRAPS[sampler?.wrapT ?? "clamp"],
@@ -484,12 +523,21 @@ export function prepareGltfMaterial(
   }
 
   function bindImage(model: IAutoMovieModel, id: string): number {
-    const previous: number | undefined = byId.get(id);
-    if (previous !== undefined) return previous;
     const embedded: IAutoMovieImage | undefined = table.get(model)!.images.get(
       id,
     );
+    const key: string | IAutoMovieImage = embedded ?? id;
+    const previous: number | undefined = byId.get(key);
+    if (previous !== undefined) return previous;
+    const index: number = loadImage(id, embedded);
+    byId.set(key, index);
+    return index;
+  }
+
+  function loadImage(id: string, embedded: IAutoMovieImage | undefined): number {
     const record: IAutoMovieExportResource | undefined = metadata.get(id);
+    // The admission has told a resource that may not be delivered.
+    if (!embedded && !record) return unusable;
     const mimeType: string | undefined = embedded?.mimeType ?? record?.mimeType;
     if (mimeType !== "image/png" && mimeType !== "image/jpeg")
       return refuse(id, "The image encoding is not supported by core glTF.");
@@ -501,11 +549,11 @@ export function prepareGltfMaterial(
       const handle: number = -2 - pending.size;
       const bindings: number[] = [];
       deferred.set(handle, bindings);
-      byId.set(id, handle);
       contents.set(handle, record!.digest);
-      pending.set(id, (bytes: Uint8Array<ArrayBuffer>): void => {
-        const index: number = storeImage(id, mimeType, bytes, record!.digest);
-        for (const binding of bindings) asset.textures[binding]!.source = index;
+      pending.set(id, (bytes: Uint8Array<ArrayBuffer> | null): void => {
+        const index: number = bytes === null ? unusable : storeImage(id, mimeType, bytes, record!.digest);
+        if (index === unusable) drop(bindings);
+        else for (const binding of bindings) asset.textures[binding]!.source = index;
         deferred.delete(handle);
       });
       return handle;
@@ -547,21 +595,45 @@ export function prepareGltfMaterial(
       let i: number = 0;
       if (image.bytes !== bytes)
         while (i < bytes.length && image.bytes[i] === bytes[i]) ++i;
-      if (image.bytes === bytes || i === bytes.length) {
-        byId.set(id, index);
-        return index;
-      }
+      if (image.bytes === bytes || i === bytes.length) return index;
     }
     const index: number = asset.images.length;
     asset.images.push({ bytes, mimeType });
     candidates.push(index);
     images.set(digest, candidates);
-    byId.set(id, index);
     contents.set(index, digest);
     return index;
   }
 
+  /**
+   * Take textures out of the materials after their picture failed to arrive. Their
+   * entries stay without a picture, which nothing reads, so no other number moves.
+   */
+  function drop(indices: readonly number[]): void {
+    for (const index of indices) {
+      delete asset.textures[index]!.source;
+      const pointer: string = `/textures/${index}`;
+      for (let i: number = outcomes.length - 1; i >= 0; --i)
+        if (outcomes[i]!.destination?.pointer === pointer) outcomes.splice(i, 1);
+    }
+    for (const [index, material] of asset.materials.entries()) {
+      const dark: boolean = glowing.has(index) && material.emissiveTexture !== undefined &&
+        indices.includes(material.emissiveTexture.index);
+      asset.materials[index] = {
+        ...withoutGltfTextures(material, indices),
+        ...(dark ? { emissiveFactor: undefined } : {}),
+        pbrMetallicRoughness: withoutGltfTextures(material.pbrMetallicRoughness, indices),
+        extensions: material.extensions && Object.fromEntries(
+          Object.entries(material.extensions).map(([name, lobe]): [string, object] => [name, withoutGltfTextures(lobe, indices)]),
+        ) as IGltfMaterial["extensions"],
+      };
+    }
+  }
+
   function refuse(id: string | null, reason: string): -1 {
+    const key: string = JSON.stringify([id, reason]);
+    if (told.has(key)) return unusable;
+    told.add(key);
     errors.push(
       exportError(
         "binding",
@@ -572,6 +644,7 @@ export function prepareGltfMaterial(
         "Resolve this binding before delivery.",
       ),
     );
-    return -1;
+    return unusable;
   }
 }
+

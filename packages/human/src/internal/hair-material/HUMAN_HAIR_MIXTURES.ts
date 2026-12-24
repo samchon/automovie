@@ -5,10 +5,11 @@ import type { IHumanHairMixture } from "./IHumanHairMixture";
 /**
  * Colours whose strands differ: gray hair is white fibres among pigmented ones.
  *
- * Source: the `salt_pepper` pigment of `sample_groom_params` in CharBaby's
- * src/charbaby/hair/procedural_corpus.py at 047e164d (MIT, Copyright (c) 2026
- * charbaby contributors), whose white share is uniform from 0.18 to 0.45 over
- * grooms. `shareHumanWhiteHair` draws it for one person.
+ * `shareHumanWhiteHair` draws the white share for one person.
+ *
+ * @reference charbaby src/charbaby/hair/procedural_corpus.py at 047e164d (MIT),
+ *   `sample_groom_params`: the white share of `salt_pepper`, uniform from 0.18 to
+ *   0.45 over grooms.
  */
 export const HUMAN_HAIR_MIXTURES: Readonly<
   Partial<Record<AutoMovieHumanHairColor, IHumanHairMixture>>

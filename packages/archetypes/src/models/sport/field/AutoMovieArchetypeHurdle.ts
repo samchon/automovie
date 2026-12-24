@@ -11,6 +11,7 @@ import { createHurdleArchetype } from "../../../internal/track-apparatus/createH
 import { HURDLE_HEIGHTS } from "../../../internal/track-apparatus/HURDLE_HEIGHTS";
 import { HURDLE_SHARED } from "../../../internal/track-apparatus/HURDLE_SHARED";
 import { HURDLE_BANDS } from "../../../internal/track-apparatus/HURDLE_BANDS";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Constructs the hurdle archetype from its recipe. */
 export namespace AutoMovieArchetypeHurdle {
@@ -118,13 +119,13 @@ export namespace AutoMovieArchetypeHurdle {
   }
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = [
-    "men110",
-    "women100",
-    "men400",
-    "women400",
-    "specimen",
-  ];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    men110: true,
+    women100: true,
+    men400: true,
+    women400: true,
+    specimen: true,
+  });
 
   /** What each size is where its author says nothing. */
   export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =

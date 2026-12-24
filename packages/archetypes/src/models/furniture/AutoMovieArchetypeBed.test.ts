@@ -7,7 +7,7 @@ import { test } from "vitest";
 
 import { FURNITURE_INPUTS } from "../../executable/cases/internal/FURNITURE_INPUTS";
 import { archetypeFamilyCompiler as compiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
-import { inspectArchetypeKindRefusals } from "../../executable/cases/internal/inspectArchetypeKindRefusals";
+import { inspectArchetypeKindFaults } from "../../executable/cases/internal/inspectArchetypeKindFaults";
 import { inspectArchetypeKindSelection } from "../../executable/cases/internal/inspectArchetypeKindSelection";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeBed } from "./AutoMovieArchetypeBed";
@@ -125,9 +125,9 @@ test("adds feet and lift grips to a platform bed only with a foot height", (): v
   assert.equal(flat.dimensions.height, 0.5);
 });
 
-test("refuses every kind's banded dimension at twice its maximum, naming it", (): void => {
+test("reports every kind's banded dimension at twice its maximum, naming it", (): void => {
   assert.deepEqual(
-    inspectArchetypeKindRefusals(AutoMovieArchetypeBed.BANDS, (kind, dimensions) =>
+    inspectArchetypeKindFaults(AutoMovieArchetypeBed.BANDS, (kind, dimensions) =>
       AutoMovieArchetypeBed.create(
         {
           location: { file: FILE, line: 118, column: 7 },

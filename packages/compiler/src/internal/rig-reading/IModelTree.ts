@@ -1,4 +1,4 @@
-import type { IAutoMovieRigCoupling, IAutoMovieRigJoint, IAutoMovieRigidTransform } from "@automovie/interface";
+import type { IAutoMovieRigJoint, IAutoMovieRigidTransform } from "@automovie/interface";
 
 /** The links of a model with the joints between them. */
 export interface IModelTree {
@@ -13,7 +13,4 @@ export interface IModelTree {
 
   /** The joints in the order of the links that they move. */
   readonly joints: readonly IAutoMovieRigJoint[];
-
-  /** What keeps the links between two joints as they stand. */
-  readonly couplings: readonly IAutoMovieRigCoupling[];
 }

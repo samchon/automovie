@@ -11,19 +11,20 @@ import { linkFrame } from "./linkFrame";
  *
  * @param component `rotation` in radians and `translation` in metres compare the
  *   links in the world, `values` the coordinates in their own units.
- * @param only Number of the one link or coordinate to compare. Absent, all.
+ * @param only Numbers of the links or coordinates to compare. Absent, all.
  * @returns Its number and the change. The number is -1 when nothing was compared.
  */
 export function compareBodies(
   before: Pick<IAutoMovieStagedSamplePresent, "frames" | "values">,
   after: Pick<IAutoMovieStagedSamplePresent, "frames" | "values">,
   component: "rotation" | "translation" | "values",
-  only?: number,
+  only?: readonly number[],
 ): { readonly number: number; readonly change: number } {
-  const count: number = component === "values" ? before.values.length : before.frames.length / 7;
+  const count: number = only?.length ?? (component === "values" ? before.values.length : before.frames.length / 7);
   let number: number = -1;
   let change: number = 0;
-  for (let i: number = only ?? 0; i < (only === undefined ? count : only + 1); ++i) {
+  for (let n: number = 0; n < count; ++n) {
+    const i: number = only ? only[n]! : n;
     const step: number = component === "values" ? Math.abs(after.values[i]! - before.values[i]!) :
       between(linkFrame(before, i), linkFrame(after, i));
     if (number !== -1 && step <= change) continue;

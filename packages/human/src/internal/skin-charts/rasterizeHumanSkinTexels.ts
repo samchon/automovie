@@ -11,8 +11,8 @@ import type { IHumanSkinUnwrap } from "./IHumanSkinUnwrap";
  *
  * @returns Triangle number per texel in row order, or minus one.
  */
-export function rasterizeHumanSkinTexels(unwrap: IHumanSkinUnwrap): Int32Array {
-  const { size, indices, uvs }: IHumanSkinUnwrap = unwrap;
+export function rasterizeHumanSkinTexels(unwrap: Pick<IHumanSkinUnwrap, "indices" | "size" | "uvs">): Int32Array {
+  const { size, indices, uvs }: typeof unwrap = unwrap;
   const owners: Int32Array = new Int32Array(size * size).fill(-1);
   const triCount: number = indices.length / 3;
   for (let t: number = 0, tri: number = 0; t < triCount; ++t, tri += 3) {

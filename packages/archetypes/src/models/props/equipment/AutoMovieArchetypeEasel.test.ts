@@ -8,6 +8,7 @@ import { requireArchetypeFixture } from "../../../internal/seeded-parameters/req
 import { prepareStationery, stationerySite } from "../../../internal/test/archetypes/prepareStationery";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeEasel } from "./AutoMovieArchetypeEasel";
+import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 describe("AutoMovieArchetypeEasel", (): void => {
   test("rests the canvas of its stated size on the ledge and faces its whole front toward -Z", (): void => {
@@ -99,7 +100,7 @@ describe("AutoMovieArchetypeEasel", (): void => {
     assert.ok(Math.abs(folded.high - (depth! / 2 + 2 * bar!)) <= 1e-6, "its foot against their backs");
   });
 
-  test("refuses a ledge below the floor, narrower than the canvas, and a third leg among the others", (): void => {
+  test("reports a ledge below the floor, narrower than the canvas, and a third leg among the others", (): void => {
     for (const [change, reason] of [
       [{ centre: 0.3 }, "below what carries the model"],
       [{ back: 0.05 }, "behind the other two"],
@@ -107,11 +108,11 @@ describe("AutoMovieArchetypeEasel", (): void => {
       [{ bar: 0.5 }, "stand apart"],
       [{ canvasMass: 6 }, "part of the whole mass"],
     ] as const) {
-      const refused = compiler.model.compile(
+      const faulty = compiler.model.compile(
         AutoMovieArchetypeEasel.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeEasel.test.ts", line: 120, column: 9 }, ...TABLETOP_INPUTS.easel, ...change }),
       );
       assert.ok(
-        !refused.success && refused.errors.some((error) => error.reason.includes(reason)),
+        requireDrawnFaults(faulty).some((error) => error.reason.includes(reason)),
         reason,
       );
     }

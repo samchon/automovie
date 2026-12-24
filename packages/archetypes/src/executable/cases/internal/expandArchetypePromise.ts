@@ -1,9 +1,10 @@
-import type { IAutoMovieModelPart, IAutoMovieModelPublication } from "@automovie/interface";
+import type { IAutoMovieModelPublication } from "@automovie/interface";
 
 import type { IArchetypePromise } from "../IArchetypePromise";
 
 /**
- * Turn a promise with `each` into one promise for every part of its group.
+ * Turn a promise with `each` into one promise for every part of its group, by
+ * the id its declaration gives it: a part of several forms counts once.
  *
  * A promise without `each` is returned as it is. A group that is empty gives a
  * promise that names a part no model has, so that `keep` reports it.
@@ -14,9 +15,8 @@ export function expandArchetypePromise(
 ): IArchetypePromise[] {
   const { each, ...rest }: IArchetypePromise = promise;
   if (each === undefined) return [promise];
-  const group: string[] = model.parts
-    .map(({ id }: IAutoMovieModelPart): string => id)
-    .filter((id: string): boolean => id.startsWith(each))
+  const group: string[] = [...new Set(model.parts.map(({ id, name }) => name ?? id))]
+    .filter((name: string): boolean => name.startsWith(each))
     .sort((a: string, b: string): number =>
       a.localeCompare(b, "en", { numeric: true }),
     );

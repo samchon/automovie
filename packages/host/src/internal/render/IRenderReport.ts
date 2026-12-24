@@ -33,8 +33,9 @@ export interface IRenderReport {
   backend: string;
 
   /**
-   * `published` when the film beside the report is this attempt's, `blocked`
-   * when an audit refused it, `failed` when a phase threw.
+   * `published` when the film beside the report is this attempt's, with or
+   * without `findings`, and `failed` when a phase threw. `blocked` stands only
+   * in a report of a version whose audits kept a film from being published.
    */
   status: "published" | "blocked" | "failed";
 
@@ -45,8 +46,8 @@ export interface IRenderReport {
   checkpoint?: IOpenRenderCheckpointResult["receipt"];
 
   /**
-   * The name this delivery's film has beside the report. After a blocked or
-   * failed attempt it holds the last published film, if there is one.
+   * The name this delivery's film has beside the report. After a failed attempt
+   * it holds the last published film, if there is one.
    */
   output: string;
 
@@ -55,12 +56,6 @@ export interface IRenderReport {
    */
   video: string | null;
 
-  /**
-   * The refused cut an audit blocked, kept beside the report for review and
-   * never delivered: its bytes are `source.sha256`. Null unless `status` is
-   * `blocked` after the encode.
-   */
-  candidate: string | null;
 
   /**
    * Present for a transparent render: its file is a layer with straight alpha
@@ -114,12 +109,18 @@ export interface IRenderReport {
   profile: IDeliveryProfileFinding[] | null;
 
   /**
+   * What the audits found in the film, each with its place where it has one.
+   * The film is published with them. Absent in a report from before the field.
+   */
+  findings?: readonly string[];
+
+  /**
    * The staged encoded file and its SHA-256; null until the audit ran.
    */
   source: IAutoMovieDeliveryContentAudit.ISource | null;
 
   /**
-   * The phase that blocked or failed and its message; absent when published.
+   * The phase that failed and its message; absent when published.
    */
   failure?: IRenderReport.IFailure;
 }
@@ -148,7 +149,7 @@ export namespace IRenderReport {
   export interface IProgress {
     /**
      * The oldest request still waiting for its acknowledgment, which a stopped
-     * attempt was blocked on; the latest request once none waits.
+     * attempt waited for; the latest request once none waits.
      */
     requested: IAutoMovieRenderDrawActivity.IRequested | null;
 

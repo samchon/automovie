@@ -15,9 +15,9 @@ import * as THREE from "three";
 
 import { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
 import { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
-import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import { ROOM_INPUTS } from "../cases/internal/ROOM_INPUTS";
 import { ENVIRONMENT_LAND_RECIPES } from "./ENVIRONMENT_LAND_RECIPES";
+import { takeDrawn } from "./capture-subjects/takeDrawn";
 
 /**
  * The compiled places that the capture module draws.
@@ -28,30 +28,41 @@ import { ENVIRONMENT_LAND_RECIPES } from "./ENVIRONMENT_LAND_RECIPES";
  * `ENVIRONMENT_LAND_RECIPES` adds the ground, a lift and a ride. Every staged
  * piece is drawn by its node below `set`, so hiding the ceilings opens a room from
  * above.
+ *
+ * @param report Takes each fault of a place when it is drawn; a warning on the
+ *   console when absent.
  */
-export function environmentCaptureSubjects(): Readonly<
+export function environmentCaptureSubjects(
+  report: (fault: string) => void = (fault) => console.warn(fault),
+): Readonly<
   Record<string, IAutoMovieRenderDrawSubject>
 > {
   return {
-    "environment-house": draw(HOUSE),
-    "environment-passages": draw(PASSAGES),
+    "environment-house": draw("environment-house", HOUSE, report),
+    "environment-passages": draw("environment-passages", PASSAGES, report),
     ...Object.fromEntries(
       Object.entries(ENVIRONMENT_LAND_RECIPES).map(([name, recipe]) => [
         name,
-        draw(recipe),
+        draw(name, recipe, report),
       ]),
     ),
   };
 }
 
 function draw(
+  name: string,
   declaration: IAutoMovieEnvironmentDeclaration,
+  report: (fault: string) => void,
 ): IAutoMovieRenderDrawSubject {
   return {
     create: async (): Promise<IAutoMovieRenderDrawScene> => {
       const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+      const faults: string[] = [];
       try {
-        return build(compiler, requireArchetypeFixture(compiler.environment.compile(declaration)));
+        const environment = takeDrawn(name, compiler.environment.compile(declaration), faults);
+        const pieces = takeDrawn(name, compiler.environment.display(environment), faults);
+        for (const fault of faults) report(fault);
+        return build(environment, pieces);
       } finally {
         compiler.close();
       }
@@ -60,16 +71,23 @@ function draw(
 }
 
 
+/** The models of an environment as the compiler hands them out to be drawn. */
+type IPieces = Extract<
+  ReturnType<AutoMovieCompiler["environment"]["display"]>,
+  { success: true }
+>["value"];
+
 /** Draw every staged piece under one sun with shadows. */
-function build(compiler: AutoMovieCompiler, environment: IAutoMovieCompiledEnvironment): IAutoMovieRenderDrawScene {
+function build(
+  environment: IAutoMovieCompiledEnvironment,
+  pieces: IPieces,
+): IAutoMovieRenderDrawScene {
   const scene: THREE.Scene = new THREE.Scene();
   scene.background = new THREE.Color(0xdfe8f0);
   const set: THREE.Group = new THREE.Group();
   set.name = "set";
   scene.add(set);
-  for (const { placement, model } of requireArchetypeFixture(
-    compiler.environment.display(environment),
-  )) {
+  for (const { placement, model } of pieces) {
     const occurrence = environment.placements.find(({ id }) => id === placement);
     if (occurrence === undefined)
       throw new Error(`Missing display placement ${placement}`);

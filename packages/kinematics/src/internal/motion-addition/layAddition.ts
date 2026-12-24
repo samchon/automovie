@@ -1,14 +1,17 @@
-import type { IAutoMovieStagedCurve, IAutoMovieStagingResult } from "@automovie/interface";
+import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
+import { MOST_PIECES } from "../path-playing/MOST_PIECES";
+import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { IAdditionWork } from "./IAdditionWork";
 import type { LaidAddition } from "./LaidAddition";
 import { constantPieces } from "./constantPieces";
 import { greatestSize } from "./greatestSize";
+import { lawSize } from "./lawSize";
 import { multiplyPieces } from "./multiplyPieces";
-import { refuseAddition } from "./refuseAddition";
-import { refuseCount } from "./refuseCount";
+import { reachPieces } from "./reachPieces";
 import { shiftPieces } from "./shiftPieces";
 import { spanPieces } from "./spanPieces";
+import { tellAddition } from "./tellAddition";
 import { writeDecay } from "./writeDecay";
 import { writeLag } from "./writeLag";
 import { writeNoise } from "./writeNoise";
@@ -23,52 +26,71 @@ import { writeWave } from "./writeWave";
  *
  * The tolerance is divided evenly among the steps that leave an error. An error of the law
  * grows with the greatest scale, and one of the scale with the greatest law, so both are bounded
- * before each step.
+ * before each step. A step that takes more pieces than a curve may have is written as fine as
+ * it fits.
  *
  * @param tolerance Greatest error at a law of 1.
  * @param ahead The finished curve of the coordinate that a law trails.
- * @returns `null` when the addition is 0 all the time.
+ * @param findings Gets what was written less finely or not at all.
+ * @returns `null` when the addition is 0 all the time or cannot be written.
  */
 export function layAddition(
   work: IAdditionWork,
   tolerance: number,
   ahead: IAutoMovieStagedCurve | null,
-): IAutoMovieStagingResult<LaidAddition | null> {
+  findings: StagedFinding[],
+): LaidAddition | null {
   const { statement, addition: { law, on }, begin, end, given, scales, steps } = work;
   const each: number = tolerance / steps;
   const most: number = scales.reduce((product, scale) => product * greatestSize(scale), 1);
-  if (most === 0) return { success: true, value: null };
+  if (most === 0) return null;
 
   const last: number = Math.max(end, ...on.map(({ delay }) => end - (delay ?? 0)));
-  const written = law.type === "wave" ? writeWave(law.sines, given as IAutoMovieStagedCurve, each / most)
-    : law.type === "noise" ? writeNoise(law, begin, last)
-      : law.type === "decay" ? writeDecay(law, given as number, begin, last, each / most)
+  const written = law.type === "wave" ? reach(lawSize(work, []), each / most, (error) => writeWave(law.sines, given as IAutoMovieStagedCurve, error))
+    : law.type === "decay" ? reach(lawSize(work, []), each / most, (error) => writeDecay(law, given as number, begin, last, error))
+      // Noise is exact, so no greater error takes fewer pieces.
+      : law.type === "noise" ? reach(0, 0, () => writeNoise(law, begin, last))
         : law.type === "lag" ? writeLag(ahead!, law.delay, begin, last)
           : (given as IAutoMovieStagedCurve);
-  if (typeof written === "number") return refuseCount(statement, written);
-  if ("period" in written) return refuseAddition(statement, {
-    kind: "range", value: written.period, expected: "A period above 0 all the time",
-    reason: `The period falls to ${written.period} s at ${written.second} s.`, fix: "State keys of the period between which it stays above 0.",
-  });
+  if (written === null) return null;
+  if ("period" in written) {
+    findings.push(tellAddition(statement, {
+      kind: "range", value: written.period, expected: "A period above 0 all the time",
+      reason: `The period falls to ${written.period} s at ${written.second} s, so the addition is left out.`, fix: "State keys of the period between which it stays above 0.",
+    }));
+    return null;
+  }
 
   const size: number = greatestSize(written);
-  if (size === 0) return { success: true, value: null };
+  if (size === 0) return null;
   let scale: IAutoMovieStagedCurve = constantPieces(1, begin, end);
   for (const one of scales) {
-    const next: IAutoMovieStagedCurve | number = multiplyPieces(scale, one, each / size);
-    if (typeof next === "number") return refuseCount(statement, next);
+    const before: IAutoMovieStagedCurve = scale;
+    const next: IAutoMovieStagedCurve | null = reach(greatestSize(before) * greatestSize(one), each / size, (error) => multiplyPieces(before, one, error));
+    if (next === null) return null;
     scale = next;
   }
-  const laid: Map<number, IAutoMovieStagingResult<IAutoMovieStagedCurve>> = new Map();
-  return {
-    success: true,
-    value: (delay) => {
-      const known: IAutoMovieStagingResult<IAutoMovieStagedCurve> | undefined = laid.get(delay);
-      if (known) return known;
-      const product: IAutoMovieStagedCurve | number = multiplyPieces(spanPieces(shiftPieces(written, delay), begin, end), scale, each);
-      const answer: IAutoMovieStagingResult<IAutoMovieStagedCurve> = typeof product === "number" ? refuseCount(statement, product) : { success: true, value: product };
-      laid.set(delay, answer);
-      return answer;
-    },
+  const laid: Map<number, IAutoMovieStagedCurve | null> = new Map();
+  return (delay) => {
+    const known: IAutoMovieStagedCurve | null | undefined = laid.get(delay);
+    if (known !== undefined) return known;
+    const law: IAutoMovieStagedCurve = spanPieces(shiftPieces(written, delay), begin, end);
+    const product: IAutoMovieStagedCurve | null = reach(size * greatestSize(scale), each, (error) => multiplyPieces(law, scale, error));
+    laid.set(delay, product);
+    return product;
   };
+
+  /** Write one step, and tell when a curve cannot hold it as finely as is asked. */
+  function reach<Pieces extends object>(greatest: number, wanted: number, write: (error: number) => Pieces | number): Pieces | null {
+    const { pieces, tolerance: kept } = reachPieces(wanted, greatest, write);
+    if (pieces === null || kept > wanted)
+      findings.push(tellAddition(statement, {
+        kind: "range", value: kept, expected: `At most ${MOST_PIECES} pieces in one curve`,
+        reason: pieces === null
+          ? "The addition changes too quickly over its seconds to fit one curve, so it is left out."
+          : `Within the tolerance the addition takes more pieces than that. It is laid with ${kept / wanted} times the error.`,
+        fix: "State a lower frequency, a longer period, a shorter interval or a greater tolerance.",
+      }));
+    return pieces;
+  }
 }

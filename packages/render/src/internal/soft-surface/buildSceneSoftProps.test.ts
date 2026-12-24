@@ -8,6 +8,7 @@ import { AutoMovieRenderSceneLayout, AutoMovieRenderThreeKind } from "../../inde
 
 import { readBoundCollisionCord } from "../collision-inspection/readBoundCollisionCord";
 import type { IAutoMovieRenderSceneSoftProps } from "../../scene/assembly/IAutoMovieRenderSceneSoftProps";
+import { readDrawFaults } from "../draw-faults/readDrawFaults";
 import { buildSceneSoftProps } from "./buildSceneSoftProps";
 
 const sheet: IAutoMovieSoftBodySurface = {
@@ -108,12 +109,15 @@ describe("buildSceneSoftProps", (): void => {
     assert.equal(retired, true);
   });
 
-  test("refuses blank and repeated subjects before mounting anything", (): void => {
+  test("draws the first of two surfaces with one name and names the other, while both are there", (): void => {
     const scene: THREE.Scene = new THREE.Scene();
     const props: IAutoMovieRenderSceneSoftProps = buildSceneSoftProps(scene);
-    assert.throws((): void => props.update([frame(" ", sheet)]), /Invalid or repeated soft prop subject/u);
-    assert.throws((): void => props.update([frame("a", sheet), frame("a", sheet)]), /Invalid or repeated soft prop subject/u);
-    assert.equal(scene.children.length, 0);
+    props.update([frame("a", sheet), frame("a", sheet), frame("b", sheet)]);
+    assert.deepEqual(scene.children.map(({ name }): string => name), ["soft:a", "soft:b"]);
+    assert.deepEqual(readDrawFaults(scene).map(({ code, about }) => [code, about]), [["soft-prop-doubled", "a"]]);
+    props.update([frame("a", sheet)]);
+    assert.deepEqual(readDrawFaults(scene), []);
+    props.dispose();
   });
 
   test("empties the scene on dispose and refuses later frames", (): void => {

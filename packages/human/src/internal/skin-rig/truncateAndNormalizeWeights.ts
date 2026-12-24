@@ -13,10 +13,13 @@ import type {
  * kept and one dropped, is dropped together, so a point on the plane of
  * symmetry keeps symmetric weights: kept alone, the side the name order
  * prefers pulled the midline toward it (Own).
+ *
+ * @param fallback The joint that holds a row without weight. The caller names it, because a
+ *   guessed one tears the skin when that joint moves.
  */
 export function truncateAndNormalizeWeights(
   accumulated: Iterable<readonly [AutoMovieSkinJoint, number]>,
-  fallback: AutoMovieSkinJoint = "hips",
+  fallback: AutoMovieSkinJoint,
   mirror?: (joint: AutoMovieSkinJoint) => AutoMovieSkinJoint,
 ): IAutoMovieHumanSkinWeightBinding {
   const entries: [AutoMovieSkinJoint, number][] = [];

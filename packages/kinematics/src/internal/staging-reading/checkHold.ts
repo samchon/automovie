@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieResolvedNumbers, IAutoMovieDirections } from "@automovie/interface";
 
 import { DIRECTION_NAMES } from "./DIRECTION_NAMES";
@@ -26,10 +27,12 @@ export function checkHold(report: IReadingReport, segments: ReadingPath, hold: A
       addFinding(report, {
         kind: "missing", segments: [...segments, name], expected: "A least or a greatest value",
         reason: `${name} is bounded without a bound.`, fix: "State a bound, or leave the direction open.",
+        remedy: { at: [...segments, name], to: { type: "open" } },
       });
     if (typeof least === "number" && typeof most === "number") checkRange(report, [...segments, name], { least, most });
   }
-  const turn: number = Math.hypot(...turns);
+  const [x = 0, y = 0, z = 0]: readonly number[] = turns;
+  const turn: number = AutoMovieGeometryMath.hypot(x, y, z);
   if (turn > HALF_TURN || (lasting && turn === HALF_TURN))
     addFinding(report, {
       kind: "range", segments, value: turn, expected: `Held turns ${lasting ? "below" : "of at most"} ${HALF_TURN} degrees together`,

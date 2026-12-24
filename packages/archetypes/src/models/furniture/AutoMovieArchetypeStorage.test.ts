@@ -3,7 +3,7 @@ import { test } from "vitest";
 
 import { FURNITURE_INPUTS } from "../../executable/cases/internal/FURNITURE_INPUTS";
 import { archetypeFamilyCompiler as compiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
-import { explainArchetypeRefusal } from "../../executable/cases/internal/explainArchetypeRefusal";
+import { explainArchetypeFaults } from "../../executable/cases/internal/explainArchetypeFaults";
 import { inspectArchetypeKindSelection } from "../../executable/cases/internal/inspectArchetypeKindSelection";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { AutoMovieArchetypeBookcase } from "./AutoMovieArchetypeBookcase";
@@ -50,7 +50,7 @@ test("builds each kind with any one of its reference sizes a twentieth smaller o
           const built = compiler.model.compile(
             AutoMovieArchetypeStorage.create({ location: { file: "src/models/furniture/AutoMovieArchetypeStorage.test.ts", line: 45, column: 13 }, kind, ...FURNITURE_INPUTS.storage[kind], ...sized(size, share * value) }, 1),
           );
-          return built.success ? [] : [`${kind} ${size} times ${share}: ${explainArchetypeRefusal(built)}`];
+          return built.success ? [] : [`${kind} ${size} times ${share}: ${explainArchetypeFaults(built)}`];
         }),
       ),
     ),

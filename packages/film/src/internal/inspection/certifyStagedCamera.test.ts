@@ -35,7 +35,7 @@ function ball(position: IAutoMovieVector3, radius: number): IAutoMovieEnvironmen
 
 const EMPTY: IAutoMovieStagedMotion = {
   type: "staged-motion", staging: "test", digest: "", interval: { start: 0, end: 4 },
-  curves: [], bodies: [], orders: [], relations: [], events: [], instants: [],
+  curves: [], bodies: [], orders: [{ interval: { start: 0, end: 4 }, bodies: new Int32Array(0) }], relations: [], events: [], instants: [],
 };
 
 /** Judge a camera of 0.1 m whose shot begins at film second 1. */

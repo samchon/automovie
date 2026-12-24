@@ -15,8 +15,9 @@ import {
   prepareStationery,
   stationerySite,
 } from "../../../internal/test/archetypes/prepareStationery";
-import { refusedReason } from "../../../internal/test/archetypes/refusedReason";
+import { assertArchetypeFault } from "../../../internal/test/archetypes/assertArchetypeFault";
 import { AutoMovieArchetypeRake } from "./AutoMovieArchetypeRake";
+import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 const location = {
   file: "src/models/props/tool/AutoMovieArchetypeRake.test.ts",
@@ -54,7 +55,7 @@ function build(params: Omit<AutoMovieArchetypeRake.IParams, "location">) {
 }
 
 describe("AutoMovieArchetypeRake", (): void => {
-  test("admits authored length, head width and mass and refuses nonpositive or too-short inputs", (): void => {
+  test("admits authored length, head width and mass and reports nonpositive or too-short inputs", (): void => {
     for (const [length, width, mass] of [
       [1.4, 0.3, 0.9],
       [1.52, 0.36, 1.25],
@@ -73,12 +74,12 @@ describe("AutoMovieArchetypeRake", (): void => {
       [{ ...SPEC, mass: 0 }, "mass"],
       [{ ...SPEC, kind: "hoe" as const, length: 0.1 }, "length"],
     ] as const) {
-      const refused = compiler.model.compile(
+      const faulty = compiler.model.compile(
         AutoMovieArchetypeRake.create({ location, kind: "rake", ...bad }),
       );
-      assert.ok(!refused.success, `${field} admitted`);
+      const faults = requireDrawnFaults(faulty, `${field}`);
       assert.ok(
-        refused.errors.some(({ segments }) => segments.includes(field)),
+        faults.some(({ segments }) => segments.includes(field)),
         `names ${field}`,
       );
     }
@@ -216,12 +217,12 @@ describe("AutoMovieArchetypeRake", (): void => {
     }
   });
 
-  test("refuses tines thicker than their bar and a blade above its head", (): void => {
-    refusedReason(
+  test("reports tines thicker than their bar and a blade above its head", (): void => {
+    assertArchetypeFault(
       AutoMovieArchetypeRake.create({ ...OWN_LONG_TOOL_INPUTS.rake, thickness: 0.04 }),
       "The tines are set in the head bar.",
     );
-    refusedReason(
+    assertArchetypeFault(
       AutoMovieArchetypeRake.create({ ...OWN_LONG_TOOL_INPUTS.hoe, bladeHeight: 0.015 }),
       "The hoe's blade reaches below its head.",
     );

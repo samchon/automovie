@@ -9,20 +9,28 @@ import { readGltfTakes } from "./animation/readGltfTakes";
 import { readGltfContainer } from "./container/readGltfContainer";
 import { readJointMappings } from "./mapping/readJointMappings";
 import { readGltfStructure } from "./readGltfStructure";
+import type { ITurnedModel } from "./scene/ITurnedModel";
 import { readGltfNodes } from "./scene/readGltfNodes";
+import { turnVrm0Model } from "./scene/turnVrm0Model";
 import { readGltfSkins } from "./skin/readGltfSkins";
 
-/** Reads every part a glTF or GLB file has, each by the rules of the format. */
+/**
+ * Reads every part a glTF or GLB file has, each by the rules of the format.
+ *
+ * A part that breaks them is mended or left out, with a finding. A VRM 0.x model is
+ * turned to the facing of glTF.
+ */
 export function inspectGltfBytes(
   bytes: Uint8Array,
   resolveResource?: AutoMovieExternalModelResourceResolver,
 ): IAutoMovieGltfInspection {
+  const findings: IAutoMovieGltfInspection.IFinding[] = [];
   const structure: IGltfStructure = readGltfStructure(
-    readGltfContainer(bytes),
+    readGltfContainer(bytes, findings),
+    findings,
     resolveResource,
   );
-  const findings: IAutoMovieGltfInspection.IFinding[] = [];
-  const nodes: IAutoMovieGltfInspection.INode[] = readGltfNodes(
+  const declared: IAutoMovieGltfInspection.INode[] = readGltfNodes(
     structure.nodes,
     structure.parentByIndex,
     findings,
@@ -31,9 +39,16 @@ export function inspectGltfBytes(
     structure,
     findings,
   );
-  const mappings: IAutoMovieGltfInspection.IMapping[] =
-    readJointMappings(structure);
-  const takes: IAutoMovieClip[] = readGltfTakes(structure, findings);
+  const mappings: IAutoMovieGltfInspection.IMapping[] = readJointMappings(
+    structure,
+    findings,
+  );
+  const played: IAutoMovieClip[] = readGltfTakes(structure, findings);
+  const { nodes, takes }: ITurnedModel = turnVrm0Model(
+    structure.document,
+    { nodes: declared, takes: played },
+    findings,
+  );
   return {
     format: structure.format,
     counts: {

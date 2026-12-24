@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 import type { IAutoMovieRenderUpdateComparisonCameraProps } from "../../scene/camera/IAutoMovieRenderUpdateComparisonCameraProps";
 import { MATRIX_ELEMENT_LIMIT } from "../scene-assembly/MATRIX_ELEMENT_LIMIT";
+import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
 
 /**
  * Set a parallel camera to the frame a perspective camera has at its target.
@@ -25,15 +26,16 @@ export function updateSubjectComparisonCamera(
     throw new Error(
       `The half separation ${input.halfSeparation} is not a positive number of metres`,
     );
-  source.updateWorldMatrix(true, false);
+  updateWorldPlacement(source);
   source.updateProjectionMatrix();
   if (
     source.fov <= 0 ||
     source.fov >= 180 ||
     source.near <= 0 ||
     source.far <= source.near ||
-    source.projectionMatrix.determinant() === 0 ||
-    source.matrixWorld.determinant() === 0
+    // A zoom of zero gives no number at all, which equals nothing.
+    !(Math.abs(source.projectionMatrix.determinant()) > 0) ||
+    !(Math.abs(source.matrixWorld.determinant()) > 0)
   )
     throw new Error("The perspective camera of a comparison sees nothing");
 

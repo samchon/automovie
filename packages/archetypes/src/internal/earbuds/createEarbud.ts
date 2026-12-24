@@ -4,6 +4,7 @@ import type { AutoMovieArchetypeEarbuds } from "../../models/props/instrument/Au
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { EARBUDS_BUILDS } from "./EARBUDS_BUILDS";
 import { EARBUDS_LIMITS } from "./EARBUDS_LIMITS";
 import { EARBUDS_UNITS } from "./EARBUDS_UNITS";
@@ -54,7 +55,7 @@ export function createEarbud(
           from: { part: null },
           to: { part: null, offset: { y: stemLength } },
         },
-        color: "#f2f2f0",
+        color: build.shellColor,
         surface: "plastic",
       },
       {
@@ -62,10 +63,8 @@ export function createEarbud(
         shape: {
           type: "ellipsoid",
           radii: { x: head, y: head, z: head },
-          latitudes: 12,
-          longitudes: 24,
         },
-        color: "#f2f2f0",
+        color: build.shellColor,
         surface: "plastic",
       },
       {
@@ -73,10 +72,8 @@ export function createEarbud(
         shape: {
           type: "ellipsoid",
           radii: { x: scaled(build.tip.depth, tip), y: tip, z: tip },
-          latitudes: 8,
-          longitudes: 24,
         },
-        color: "#c9cbce",
+        color: build.tipColor,
         surface: "rubber",
         density: build.tip.density,
       },
@@ -97,7 +94,7 @@ export function createEarbud(
         child: { part: "tip" },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "stemGrip",
         kind: "handle",
@@ -144,7 +141,7 @@ export function createEarbud(
         width: head,
         depth: head,
       },
-    ],
+    ]),
     physics: {
       mass: quantity("mass"),
       material: "composite",

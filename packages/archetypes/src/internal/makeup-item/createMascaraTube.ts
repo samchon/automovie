@@ -7,6 +7,7 @@ import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { statedLimits } from "../authored-measures/statedLimits";
+import { touching } from "../contact-surfaces/touching";
 import { MAKEUP_ITEM_UNITS } from "./MAKEUP_ITEM_UNITS";
 
 type Dimension = AutoMovieArchetypeMakeupItem.Dimension;
@@ -101,7 +102,6 @@ export function createMascaraTube(
         id: "tubeBottom",
         shape: {
           type: "tube",
-          segments: 32,
           stations: [
             { y: 0, outer: difference(tubeRadius, edge) },
             { y: edge, outer: tubeRadius },
@@ -115,7 +115,6 @@ export function createMascaraTube(
         id: "tube",
         shape: {
           type: "tube",
-          segments: 32,
           stations: [
             { y: 0, outer: tubeRadius, inner: difference(tubeRadius, wall) },
             {
@@ -132,7 +131,6 @@ export function createMascaraTube(
         id: "shoulder",
         shape: {
           type: "tube",
-          segments: 32,
           stations: [
             { y: 0, outer: tubeRadius, inner: mouthRadius },
             { y: edge, outer: tubeRadius, inner: mouthRadius },
@@ -146,7 +144,6 @@ export function createMascaraTube(
         id: "neck",
         shape: {
           type: "tube",
-          segments: 32,
           stations: [
             { y: 0, outer: neckRadius, inner: mouthRadius },
             { y: neckHeight, outer: neckRadius, inner: mouthRadius },
@@ -171,7 +168,7 @@ export function createMascaraTube(
         child: { part: "neck", align: { y: "min" } },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "tubeBody",
         kind: "handle",
@@ -190,7 +187,7 @@ export function createMascaraTube(
         kind: "socket",
         at: { part: "shoulder", align: { y: "max" } },
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "plastic",

@@ -116,13 +116,9 @@ describe("AutoMovieRenderHumanPolygon playback", (): void => {
 class WorldMatrixWitness extends Group {
   public updates: number = 0;
 
-  public override updateWorldMatrix(
-    updateParents: boolean,
-    updateChildren: boolean,
-    force?: boolean,
-  ): void {
+  public override updateMatrixWorld(force?: boolean): void {
     ++this.updates;
-    super.updateWorldMatrix(updateParents, updateChildren, force);
+    super.updateMatrixWorld(force);
   }
 }
 

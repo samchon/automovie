@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import { touching } from "../contact-surfaces/touching";
 import { CART_NAMES } from "./CART_NAMES";
 import { CART_RESTS } from "./CART_RESTS";
 import { CART_TOWED } from "../towing-geometry/CART_TOWED";
@@ -36,7 +37,7 @@ export function declareCart(
     parts: forms.flatMap((form) => form.parts),
     connections: forms.flatMap((form) => form.connections ?? []),
     joints: forms.flatMap((form) => form.joints ?? []),
-    sites: forms.flatMap((form) => form.sites ?? []),
+    sites: touching(forms.flatMap((form) => form.sites ?? [])),
     repeats: forms.flatMap((form) => form.repeats ?? []),
     relations: forms.flatMap((form) => form.relations ?? []),
     physics: {

@@ -11,6 +11,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { BEVERAGE_SINGLE_USE_BUILD } from "./BEVERAGE_SINGLE_USE_BUILD";
 import { BEVERAGE_SINGLE_USE_UNITS } from "./BEVERAGE_SINGLE_USE_UNITS";
 import { TAKEAWAY_CUP_COLORS } from "./TAKEAWAY_CUP_COLORS";
@@ -67,7 +68,6 @@ export function createTakeawayCup(
       id: "wall",
       shape: {
         type: "tube",
-        segments: 48,
         stations: [
           {
             y: wall,
@@ -98,7 +98,6 @@ export function createTakeawayCup(
       id: "sleeve",
       shape: {
         type: "tube",
-        segments: 48,
         stations: [
           { y: 0, outer: sum(lowerRadius, sleeve), inner: lowerRadius },
           {
@@ -118,7 +117,6 @@ export function createTakeawayCup(
             id: "straw",
             shape: {
               type: "tube",
-              segments: 16,
               stations: [
                 {
                   y: 0,
@@ -311,7 +309,7 @@ export function createTakeawayCup(
     },
     parts,
     connections,
-    sites,
+    sites: touching(sites),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "paper",

@@ -3,7 +3,7 @@ export interface IAutoMovieDeliveryContentAuditTruePeakFinding {
   /** True peak over the maximum. */
   kind: "true-peak";
 
-  /** A true-peak finding always blocks delivery. */
+  /** Sound above its true peak always misses what was commissioned. */
   blocking: true;
 
   /** True peak is measured in the audio. */

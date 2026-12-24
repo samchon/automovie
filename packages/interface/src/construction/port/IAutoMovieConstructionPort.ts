@@ -77,6 +77,9 @@ export interface IAutoMovieConstructionPort {
   /**
    * Match the port and part rails by monotone angle about their centroids, the
    * default, or by normalized arclength after the first match for length mode.
+   * Both read the part's rail at eight points for each column of the port. A
+   * turn back of the angle between two of them is missed, and a length is that
+   * of the straight lines between them.
    */
   correspondence?: "angle" | "length";
 

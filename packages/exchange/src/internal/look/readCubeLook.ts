@@ -3,12 +3,13 @@ import type {
   IAutoMovieFilmOptics,
 } from "@automovie/interface";
 
+import type { AutoMovieIngestCubeLook } from "../../look/AutoMovieIngestCubeLook";
+import type { IAutoMovieGltfInspection } from "../../model/IAutoMovieGltfInspection";
+
 /** A table of the file while it is read. */
 interface ICubeTable {
   readonly name: "LUT_1D" | "LUT_3D";
   readonly size: number;
-  minimum?: IAutoMovieFilmOptics.IChannels;
-  maximum?: IAutoMovieFilmOptics.IChannels;
 }
 
 /** The largest size the format allows for each table, which bounds the memory. */
@@ -19,6 +20,9 @@ const LARGEST: { readonly [Name in ICubeTable["name"]]: number } = {
 
 const NUMBER: RegExp = /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i;
 
+const KEYWORD: RegExp =
+  /^(TITLE|LUT_[13]D_(SIZE|INPUT_RANGE)|DOMAIN_(MIN|MAX))$/;
+
 /**
  * Read the text of a `.cube` file.
  *
@@ -27,90 +31,184 @@ const NUMBER: RegExp = /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i;
  * states the values of the one-dimensional table first and gives each table its
  * range by `LUT_1D_INPUT_RANGE` and `LUT_3D_INPUT_RANGE`.
  *
+ * A line that the format does not allow is ignored, the first of two equal keywords
+ * counts, and an entry without a usable value leaves its colour as it is. Findings
+ * name each.
+ *
  * @reference Adobe, "Cube LUT Specification", version 1.0, 2013: keywords, the
  *   sizes 2 to 65536 and 2 to 256, and red varying fastest.
- * @throws At the first line the format does not allow, naming it, and for a
- *   number of values other than the sizes ask for.
+ * @throws For a file without the usable size of a table, whose values then have no
+ *   meaning.
  */
 export function readCubeLook(
   text: string,
   input: IAutoMovieFilmLook["input"],
-): IAutoMovieFilmLook {
+): AutoMovieIngestCubeLook.ILook {
   const tables: ICubeTable[] = [];
   const ranges: Map<string, IAutoMovieFilmOptics.IChannels> = new Map();
-  const values: number[] = [];
+  /** One entry for each component, `undefined` for a line without three numbers. */
+  const values: (number | undefined)[] = [];
+  const told: Map<string, { line: number; count: number }> = new Map();
   let line: number = 0;
-  function fail(reason: string): never {
-    throw new Error(`Line ${line} of the .cube file ${reason}`);
-  }
-  function numbers(words: readonly string[], count: number): number[] {
-    if (words.length !== count || !words.every((word: string): boolean => NUMBER.test(word)))
-      fail(`must hold ${count} ${count === 1 ? "number" : "numbers"}, but it reads "${words.join(" ").slice(0, 80)}"`);
-    return words.map(Number);
-  }
-  const channels = (value: readonly number[]): IAutoMovieFilmOptics.IChannels => ({
-    r: value[0]!,
-    g: value[1]!,
-    b: value[2]!,
-  });
   let room: number = 0;
+  /** Keeps the first line of one reason and counts the others. */
+  function tell(reason: string): void {
+    const before: { line: number; count: number } | undefined = told.get(reason);
+    if (before === undefined) told.set(reason, { line, count: 1 });
+    else ++before.count;
+  }
+  function numbers(words: readonly string[], count: number): number[] | null {
+    const read: number[] = words.map((word: string): number =>
+      NUMBER.test(word) ? Number(word) : Infinity,
+    );
+    return read.length === count &&
+      read.every((value: number): boolean => Math.abs(value) !== Infinity)
+      ? read
+      : null;
+  }
+  function range(name: string, value: readonly number[]): void {
+    if (ranges.has(name)) tell(`${name} stands there again and was ignored.`);
+    else ranges.set(name, { r: value[0]!, g: value[1]!, b: value[2]! });
+  }
+  function header(word: string, rest: readonly string[]): void {
+    if (word === "TITLE") return;
+    const wanted: number =
+      word.endsWith("SIZE") ? 1 : word.endsWith("INPUT_RANGE") ? 2 : 3;
+    const read: number[] | null = numbers(rest, wanted);
+    if (read === null)
+      return tell(
+        `${word} needs ${wanted} ${wanted === 1 ? "number" : "numbers"} and was ignored.`,
+      );
+    if (word === "DOMAIN_MIN") return range("DOMAIN minimum", read);
+    if (word === "DOMAIN_MAX") return range("DOMAIN maximum", read);
+    const name: ICubeTable["name"] = word.startsWith("LUT_1D") ? "LUT_1D" : "LUT_3D";
+    if (word.endsWith("INPUT_RANGE")) {
+      const [first, last]: number[] = read;
+      range(`${name} minimum`, [first!, first!, first!]);
+      range(`${name} maximum`, [last!, last!, last!]);
+      return;
+    }
+    const size: number = read[0]!;
+    if (!Number.isInteger(size) || size < 2 || size > LARGEST[name])
+      return tell(
+        `${word} is ${size}, but it must be an integer from 2 to ${LARGEST[name]}. The table was left out.`,
+      );
+    if (tables.some((table: ICubeTable): boolean => table.name === name))
+      return tell(`${word} stands there again and was ignored.`);
+    tables.push({ name, size });
+    room += 3 * (name === "LUT_1D" ? size : size ** 3);
+  }
   for (const raw of text.replace(/^\uFEFF/, "").split(/\r\n|\n|\r/)) {
     ++line;
     const content: string = raw.trim();
     if (content === "" || content.startsWith("#")) continue;
-    const [word, ...rest]: string[] = content.split(/\s+/);
-    if (NUMBER.test(word!)) {
-      if (tables.length === 0) fail("holds a value before the size of a table");
-      if (values.length === room) fail("holds a value more than the sizes ask for");
-      values.push(...numbers([word!, ...rest], 3));
-      continue;
+    const words: string[] = content.split(/\s+/);
+    const word: string = words[0]!;
+    if (KEYWORD.test(word)) {
+      if (values.length === 0) header(word, words.slice(1));
+      else tell(`${word} stands after the values began and was ignored.`);
+    } else if (values.length === 0 && !NUMBER.test(word))
+      tell(`The keyword ${JSON.stringify(word.slice(0, 80))} is unknown and was ignored.`);
+    else if (tables.length === 0)
+      tell("A value stands before the size of any table and was ignored.");
+    else if (values.length === room)
+      tell("A value stands behind those that the sizes ask for and was ignored.");
+    else {
+      const read: number[] | null = numbers(words, 3);
+      if (read === null)
+        tell("A value is not three numbers. It leaves its colour as it is.");
+      values.push(...(read ?? [undefined, undefined, undefined]));
     }
-    if (values.length !== 0) fail(`holds ${word} after the values began`);
-    if (word === "TITLE") continue;
-    if (word === "LUT_1D_SIZE" || word === "LUT_3D_SIZE") {
-      const name: ICubeTable["name"] = word === "LUT_1D_SIZE" ? "LUT_1D" : "LUT_3D";
-      const size: number = numbers(rest, 1)[0]!;
-      if (!Number.isInteger(size) || size < 2 || size > LARGEST[name])
-        fail(`gives ${word} ${size}, but it must be an integer from 2 to ${LARGEST[name]}`);
-      if (tables.some((table: ICubeTable): boolean => table.name === name)) fail(`repeats ${word}`);
-      tables.push({ name, size });
-      room += 3 * (name === "LUT_1D" ? size : size ** 3);
-    } else if (word === "DOMAIN_MIN" || word === "DOMAIN_MAX")
-      ranges.set(word, channels(numbers(rest, 3)));
-    else if (word === "LUT_1D_INPUT_RANGE" || word === "LUT_3D_INPUT_RANGE") {
-      const [first, last]: number[] = numbers(rest, 2);
-      const name: string = word.slice(0, "LUT_1D".length);
-      ranges.set(`${name} minimum`, channels([first!, first!, first!]));
-      ranges.set(`${name} maximum`, channels([last!, last!, last!]));
-    } else fail(`starts with the unknown keyword ${word}`);
   }
-  if (tables.length === 0) throw new Error("The .cube file gives no LUT_1D_SIZE and no LUT_3D_SIZE");
-  if (values.length !== room)
-    throw new Error(`The .cube file needs ${room / 3} lines of values, but it has ${values.length / 3}`);
-  if (tables.length === 2 && (ranges.has("DOMAIN_MIN") || ranges.has("DOMAIN_MAX")))
-    throw new Error("The .cube file holds two tables, so DOMAIN_MIN and DOMAIN_MAX do not say which of them they belong to");
-  function table(name: ICubeTable["name"], from: number): IAutoMovieFilmLook.ITable | undefined {
-    const held: ICubeTable | undefined = tables.find((entry: ICubeTable): boolean => entry.name === name);
+  const findings: IAutoMovieGltfInspection.IFinding[] = [...told].map(
+    ([reason, { line: first, count }]): IAutoMovieGltfInspection.IFinding => ({
+      path: `line ${first}`,
+      reason: count === 1 ? reason : `${reason} ${count} lines are so.`,
+    }),
+  );
+  if (tables.length === 0)
+    throw new Error(
+      [
+        "The .cube file gives no usable LUT_1D_SIZE or LUT_3D_SIZE.",
+        ...findings.map(({ path, reason }): string => `${path}: ${reason}`),
+      ].join(" "),
+    );
+  if (
+    tables.length === 2 &&
+    (ranges.has("DOMAIN minimum") || ranges.has("DOMAIN maximum"))
+  )
+    findings.push({
+      path: "DOMAIN",
+      reason:
+        "The file holds two tables and does not say which of them it means. It was taken for each table without a range of its own.",
+    });
+
+  function table(
+    name: ICubeTable["name"],
+    from: number,
+  ): IAutoMovieFilmLook.ITable | undefined {
+    const held: ICubeTable | undefined = tables.find(
+      (entry: ICubeTable): boolean => entry.name === name,
+    );
     if (held === undefined) return undefined;
-    const minimum: IAutoMovieFilmOptics.IChannels | undefined =
-      ranges.get(`${name} minimum`) ?? ranges.get("DOMAIN_MIN");
-    const maximum: IAutoMovieFilmOptics.IChannels | undefined =
-      ranges.get(`${name} maximum`) ?? ranges.get("DOMAIN_MAX");
-    for (const channel of ["r", "g", "b"] as const)
-      if ((minimum?.[channel] ?? 0) >= (maximum?.[channel] ?? 1))
-        throw new Error(`The range of ${name} in the .cube file does not rise in channel ${channel}`);
+    const { size }: ICubeTable = held;
+    let minimum: IAutoMovieFilmOptics.IChannels | undefined =
+      ranges.get(`${name} minimum`) ?? ranges.get("DOMAIN minimum");
+    let maximum: IAutoMovieFilmOptics.IChannels | undefined =
+      ranges.get(`${name} maximum`) ?? ranges.get("DOMAIN maximum");
+    const channels: readonly (keyof IAutoMovieFilmOptics.IChannels)[] = ["r", "g", "b"];
+    const flat: string[] = channels.filter(
+      (channel): boolean => (minimum?.[channel] ?? 0) >= (maximum?.[channel] ?? 1),
+    );
+    if (flat.length !== 0) {
+      minimum = undefined;
+      maximum = undefined;
+      findings.push({
+        path: name,
+        reason: `The range of the table does not rise in ${flat.join(", ")}. The range from 0 to 1 was taken.`,
+      });
+    }
+    const entries: number = name === "LUT_1D" ? size : size ** 3;
+    const present: number = Math.min(
+      entries,
+      Math.max(0, (values.length - from) / 3),
+    );
+    if (present < entries)
+      findings.push({
+        path: name,
+        reason: `The table needs ${entries} lines of values, but ${present} are there. The missing ones leave their colour as it is.`,
+      });
+    const filled: number[] = new Array<number>(3 * entries);
+    for (let index: number = 0; index < filled.length; ++index) {
+      const stored: number | undefined = values[from + index];
+      if (stored !== undefined) {
+        filled[index] = stored;
+        continue;
+      }
+      const component: number = index % 3;
+      const entry: number = (index - component) / 3;
+      const place: number =
+        name === "LUT_1D" ? entry : Math.floor(entry / size ** component) % size;
+      const first: number = minimum?.[channels[component]!] ?? 0;
+      const last: number = maximum?.[channels[component]!] ?? 1;
+      filled[index] = first + ((last - first) * place) / (size - 1);
+    }
     return {
-      size: held.size,
+      size,
       ...(minimum === undefined ? {} : { minimum }),
       ...(maximum === undefined ? {} : { maximum }),
-      values: values.slice(from, from + 3 * (name === "LUT_1D" ? held.size : held.size ** 3)),
+      values: filled,
     };
   }
   const curves: IAutoMovieFilmLook.ITable | undefined = table("LUT_1D", 0);
-  const lattice: IAutoMovieFilmLook.ITable | undefined = table("LUT_3D", curves?.values.length ?? 0);
+  const lattice: IAutoMovieFilmLook.ITable | undefined = table(
+    "LUT_3D",
+    curves?.values.length ?? 0,
+  );
   return {
     input,
     ...(curves === undefined ? {} : { curves }),
     ...(lattice === undefined ? {} : { lattice }),
+    ...(findings.length === 0 ? {} : { findings }),
   };
 }

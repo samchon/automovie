@@ -12,7 +12,10 @@ import { weldDistance } from "../mesh-topology/weldDistance";
 import {
   appendServiceCrossings,
 } from "../service-crossings/appendServiceCrossings";
+import { planarRegionFailure } from "../planar-region/planarRegionFailure";
+import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import { routeDistanceSquared } from "../service-geometry/routeDistanceSquared";
+import { serviceReach } from "../service-geometry/serviceReach";
 
 /** Admit each service run against its port endpoints and declared sleeves. */
 export function appendServiceNetworkSegments(
@@ -42,7 +45,16 @@ export function appendServiceNetworkSegments(
           `service segment system "${segment.system}" does not resolve`,
           segment.system,
         );
-      positive(segment.radius, `${path}.radius`, "segment radius", out);
+      const radius: number = serviceReach(segment);
+      const size: string = "radius" in segment ? `${path}.radius` : `${path}.profile.outline`;
+      if ("radius" in segment) {
+        positive(radius, size, "segment radius", out);
+        if ("profile" in segment)
+          out.push("type", `${path}.profile`, "a run has a radius or a profile, and this one has both. It is taken as round", radius);
+      } else {
+        const failure = planarRegionFailure({ outer: segment.profile.outline }, "service profile");
+        if (failure !== null) out.push("range", size, readGeometryFailureReason(failure), segment.profile.outline);
+      }
       positive(segment.section, `${path}.section`, "segment section", out);
 
       const from: IAutoMovieServicePort | undefined = ports.get(segment.from);
@@ -115,7 +127,7 @@ export function appendServiceNetworkSegments(
       for (const [at, point] of segment.route.entries()) {
         const length = previous && distance(previous, point);
         // Padding route coordinates by radius or measuring segment span can overflow to Infinity.
-        if ([point.x, point.y, point.z].some((value) => Math.abs(value) + segment.radius === Infinity) ||
+        if ([point.x, point.y, point.z].some((value) => Math.abs(value) + radius === Infinity) ||
             (length !== undefined && length === Infinity))
           out.push("range", `${path}.route[${at}]`, "the padded route point and span must be finite", point);
         else if (previous !== undefined && length !== undefined && length <= placeWeldDistance([previous, point]))
@@ -165,16 +177,16 @@ export function appendServiceNetworkSegments(
           (candidate: IAutoMovieServicePenetration): boolean =>
             candidate.id === id,
         )!;
-        if (segment.radius > sleeve.radius + weldDistance(sleeve.radius))
+        if (radius > sleeve.radius + weldDistance(sleeve.radius))
           out.push(
             "range",
-            `${path}.radius`,
-            `a run of ${segment.radius} m does not pass through the ${sleeve.radius} m sleeve "${id}"`,
-            segment.radius,
-            segment.radius - sleeve.radius,
+            size,
+            `a run of ${radius} m does not pass through the ${sleeve.radius} m sleeve "${id}"`,
+            radius,
+            radius - sleeve.radius,
           );
         if (segment.route.length >= 2) {
-          const reach: number = sleeve.radius + segment.radius;
+          const reach: number = sleeve.radius + radius;
           if (routeDistanceSquared(segment, sleeve.position) > reach * reach)
             out.push(
               "range",

@@ -7,17 +7,14 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { inspectMeshTopology } from "../mesh-inspection/inspectMeshTopology";
-import { modelForms } from "../model-form/modelForms";
 import type { IModelInput } from "../model-runtime/IModelInput";
 import type { IModelRecord } from "../model-runtime/IModelRecord";
-import { assembleModel } from "../model-runtime/assembleModel";
 import { invertFrame } from "../model-runtime/invertFrame";
-import { modelAttempt } from "../model-runtime/modelAttempt";
 import { modelReader } from "../model-runtime/modelReader";
 import { validateModel } from "../model-validation/validateModel";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { compose, identity } from "../rigid-transforms/transform";
-import { digestTestContent } from "../test/model/digestTestContent";
+import { assembleTestModel } from "../test/model/assembleTestModel";
 import { addScaled } from "../vectors/vector3";
 
 function bar(id: string, from: Partial<IAutoMovieVector3>, to: Partial<IAutoMovieVector3>): IAutoMovieModelElement {
@@ -27,19 +24,15 @@ function bar(id: string, from: Partial<IAutoMovieVector3>, to: Partial<IAutoMovi
 
 function build(
   tubes: IAutoMovieModelShapeSkin["tubes"], parts: IModelInput["parts"], joints: IModelInput["joints"] = [],
+  place: Pick<IModelInput, "origin" | "stands"> = { stands: false },
 ): IModelRecord {
-  const input: IModelInput = {
-    id: "sample", family: "animal", name: "sample", stands: false, dimensions: {},
+  return assembleTestModel({
+    id: "sample", family: "animal", name: "sample", ...place, dimensions: {},
     provenance: { models: {}, bands: {}, figures: {}, units: {} },
     parts: [{ id: "skin", shape: { type: "skin", tubes } }, ...parts],
     connections: [], sites: [], joints, materials: [], images: [], fragments: [], lines: [],
     physics: { mass: 12, material: "wood" }, entity: { effectors: [] },
-  };
-  const result = modelAttempt("model.assembly", (issues) =>
-    assembleModel(input, (shape, physical, index) => issues.take(modelForms({ shape, physical }),
-      ["parts", index, "shape"]), digestTestContent, issues));
-  if (!result.success) throw new Error(result.errors.map((error) => error.reason).join(" / "));
-  return result.value;
+  });
 }
 
 function sameFrame(a: IAutoMovieTransform, b: IAutoMovieTransform): void {
@@ -131,6 +124,26 @@ test("a reversed first bar retains its rest bind as the other half of the coat t
     // One half stays at +X. A quarter turn takes the other half to -Z.
     assert.ok(vclose(point, angle ? { x: 0.25, y: 0, z: -0.25 } : { x: 0.5, y: 0, z: 0 }, 1e-12));
   }
+});
+
+test("a coat moves with its parts where the model stands on the floor about its own origin", (): void => {
+  const tubes: IAutoMovieModelShapeSkin["tubes"] = [{
+    type: "chain", sides: 8, bars: [{ part: "limb", across: 0.5, along: 0.25 }],
+  }];
+  const parts = [bar("limb", { y: 1 }, { y: 1, z: 2 })];
+  const still = drawing(build(tubes, parts).model.parts);
+  const record = build(tubes, parts, [], { stands: true, origin: { part: null, offset: { x: 2, z: -1 } } });
+  const moved = drawing(record.model.parts);
+  // The coat reaches farther down than its bar, so the model stands on it.
+  let low: number = Infinity;
+  for (let i: number = 1; i < still.positions.length; i += 3) low = Math.min(low, still.positions[i]!);
+  assert.ok(low < 0.9);
+  for (let i: number = 0; i < still.positions.length; i += 3) {
+    assert.ok(nclose(moved.positions[i]!, still.positions[i]! - 2, 1e-12));
+    assert.ok(nclose(moved.positions[i + 1]!, still.positions[i + 1]! - low, 1e-12));
+    assert.ok(nclose(moved.positions[i + 2]!, still.positions[i + 2]! + 1, 1e-12));
+  }
+  sameFrame(moved.partSkin.binds[0]!, record.model.parts.find(({ id }) => id === "limb")!.transform!);
 });
 
 test("unequal spans bisect the turn and a second tube reuses the same rigid joint", (): void => {
@@ -265,6 +278,23 @@ test("three ellipsoid sectors contribute one cover vertex per ring station and p
   ]).model.parts);
   assert.equal(mesh.positions.length / 3, 5 * 18 + 2);
   assert.ok(inspectMeshTopology(mesh).watertight);
+});
+
+test("covers that touch along a face draw one coat of several closed pieces", (): void => {
+  const sectors = [0, 120].map((from): IAutoMovieModelElement => ({
+    id: `sector-${from}`,
+    shape: {
+      type: "ellipsoid", radii: { x: 1, y: 0.7, z: 1 },
+      latitudes: 6, longitudes: 6, arc: { from, to: from + 120 },
+    },
+  }));
+  const mesh = drawing(build(sectors.map(({ id }): IAutoMovieModelShapeSkin.ICover =>
+    ({ type: "cover", parts: [id], bones: ["axis"] })),
+  [...sectors, bar("axis", { y: -0.25 }, { y: 0.25 })]).model.parts);
+  // Seven stations on each of five rings and both poles, for each sector.
+  assert.equal(mesh.positions.length / 3, 2 * (5 * 7 + 2));
+  assert.ok(inspectMeshTopology(mesh).nonManifoldEdges > 0);
+  assert.equal(weight(mesh.partSkin, 0, "axis"), 1);
 });
 
 test("missing joints, detached bars, overlapping blends and deforming carriers are refused", (): void => {

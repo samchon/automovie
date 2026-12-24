@@ -4,12 +4,13 @@ import type { IReadingReport } from "./IReadingReport";
 import type { IRigLayout } from "./IRigLayout";
 import type { ReadingPath } from "./ReadingPath";
 import { addFinding } from "./addFinding";
+import { checkDirection } from "./checkDirection";
 import { checkHull } from "./checkHull";
 import { checkMesh } from "./checkMesh";
 import { checkNumber } from "./checkNumber";
 import { checkRigMass } from "./checkRigMass";
 import { checkRotation } from "./checkRotation";
-import { refuseName } from "./refuseName";
+import { refuseMaterial } from "./refuseMaterial";
 
 /** Test the masses, the solids and the flow of all links. */
 export function checkRigLinks(layout: IRigLayout, report: IReadingReport): void {
@@ -20,11 +21,15 @@ export function checkRigLinks(layout: IRigLayout, report: IReadingReport): void 
     checkNumber(report, ["links", link, "drawn"], drawn, { least: 0, unit: "m" });
     checkNumber(report, ["links", link, "flow", "face"], flow?.face, { least: 0 });
     checkNumber(report, ["links", link, "flow", "round"], flow?.round, { least: 0 });
+    flow?.sides?.forEach(({ out, face }, side: number): void => {
+      checkDirection(report, ["links", link, "flow", "sides", side, "out"], out);
+      checkNumber(report, ["links", link, "flow", "sides", side, "face"], face, { least: 0 });
+    });
   });
 
   function checkSolid(solid: IAutoMovieRigSolid, link: number, segments: ReadingPath): void {
     if (names.materials.has(solid.material) === false)
-      refuseName(report, [...segments, "material"], solid.material, "a material", names.materials.keys());
+      refuseMaterial(layout, report, [...segments, "material"], solid.material);
     if (solid.kind !== "terrain") checkRotation(report, [...segments, "transform", "rotation"], solid.transform.rotation);
     if (solid.kind === "sphere" || solid.kind === "capsule" || solid.kind === "cylinder")
       checkNumber(report, [...segments, "radius"], solid.radius, { above: 0, unit: "m" });

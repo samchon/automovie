@@ -25,15 +25,9 @@ export function readExportCommand(
     for (const part of out.split(/[\\/]/u)) validateExportName(part);
   if (report !== undefined) {
     validateExportName(report);
-    if (
-      values.has("preview") ||
-      !/\.json$/iu.test(report) ||
-      /^timeline\.json$/iu.test(report)
-    )
-      throw new Error("Use a nonreserved JSON report filename with --out.");
+    if (values.has("preview") || !/\.json$/iu.test(report))
+      throw new Error("Use a JSON report filename with --out.");
   }
-  if (format !== undefined && format !== "glb" && format !== "gltf")
-    throw new Error("Select gltf or glb with --format.");
   if (
     bytes !== undefined &&
     (!/^[1-9][0-9]*$/u.test(bytes) || !Number.isSafeInteger(Number(bytes)))

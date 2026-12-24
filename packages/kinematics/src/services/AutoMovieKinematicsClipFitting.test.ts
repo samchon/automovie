@@ -14,6 +14,7 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieRigJointMotion,
   IAutoMovieStagingBase,
+  IAutoMovieStagingNumber,
   IAutoMovieStagingRelation,
   IAutoMovieTransform,
   IAutoMovieVector3,
@@ -96,7 +97,8 @@ describe("A recording on another body", (): void => {
     clip, rig: admit(EXCAVATOR_RIG), body: "excavator", from: { type: "instant", id: "start" },
     links: [
       { id: "chest", parent: null, rest: rest(0) }, { id: "upper", parent: "chest", rest: rest(0.2) },
-      { id: "lower", parent: "upper", rest: rest(0.8) }, { id: "cap", parent: "chest", rest: rest(-0.2) },
+      // The rig rests with its stick at 90 degrees, so the recorded arm is compared with its lower part bent as far.
+      { id: "lower", parent: "upper", rest: rest(0.8), compare: about({ x: 1, y: 0, z: 0 }, 90) }, { id: "cap", parent: "chest", rest: rest(-0.2) },
     ],
     map: {
       place: { in: { type: "world" }, turn: STILL, root: ORIGIN },
@@ -212,7 +214,8 @@ describe("A walk by formulas on rigs with legs", (): void => {
       legs: sides.map(([id, x, phase]) => ({ id, hip: { x, y: -0.5, z: 0 }, upper: 0.42, lower: 0.42, sole: { x: 0, y: -0.08, z: 0.05 }, ahead: 1, phase })),
     };
     const four: IWalk = {
-      speed: 1.4, period: 1.1, duty: 0.6, lift: 0.06, seconds: 2.2,
+      // The foot goes 0.45 m behind its hip before it swings forward, which is within the 1.1 m of a leg.
+      speed: 1.2, period: 1.1, duty: 0.6, lift: 0.06, seconds: 2.2,
       legs: corners.map(([id, x, phase]) => {
         const fore: boolean = id.startsWith("fore");
         return { id, hip: { x, y: -0.5, z: fore ? 1.3 : -0.3 }, upper: 0.5, lower: 0.6, sole: null, ahead: fore ? 1 : -1, phase };
@@ -368,9 +371,10 @@ describe("A recorded chain on a chain", (): void => {
   const attitude = (turn: IRecordedChain["turn"], link: number, second: number): IAutoMovieQuaternion =>
     Array.from({ length: link + 1 }, (_, index) => turn(index, second)).reduce(Q.multiply);
 
-  test("chains with other numbers of links share the turn, and equal ones go link for link", (): void => {
+  test("chains with other numbers of links share the turn, and those of equal shares go link for link", (): void => {
     const cases: readonly (readonly [source: readonly number[], target: readonly number[]])[] = [
       [[0.2, 0.35, 0.15, 0.3], [0.7, 0.4]], [[0.6, 0.3], [0.1, 0.4, 0.2, 0.25]], [[0.3, 0.1, 0.5], [0.8]], [[0.3, 0.1, 0.5], [0.2, 0.6, 0.1]],
+      [[0.3, 0.1, 0.5], [0.6, 0.2, 1]],
     ];
     for (const [lengths, own] of cases) {
       const turn = drawTurns(31 * lengths.length + own.length, lengths.length, 120 / lengths.length);
@@ -383,10 +387,31 @@ describe("A recorded chain on a chain", (): void => {
       for (let frame: number = 0; frame <= 120; frame += 3) {
         const at = playClipFit(fit, rig, frame / 60);
         assert.ok(apart(at(`part-${own.length - 1}`).rotation, attitude(turn, lengths.length - 1, frame / 60)) < TOLERANCE.angle);
-        if (own.length === lengths.length)
+        // A link of another share of its chain ends where a part of the next turn is done already.
+        if (own.length === lengths.length && own.every((length, link) => Math.abs(length * hanging(lengths) - lengths[link]! * hanging(own)) < 1e-9))
           own.forEach((_, link) => assert.ok(apart(at(`part-${link}`).rotation, attitude(turn, link, frame / 60)) < TOLERANCE.angle));
       }
     }
+  });
+
+  test("a recording that is written in mirrored axes moves the rig as the same one without them", (): void => {
+    const turn = drawTurns(29, 2, 50);
+    const rig: IAutoMovieResolvedRig = admit(createChain([0.5, 0.5]));
+    const { clip, links } = recordChain({ lengths: [0.5, 0.5], turn, place: () => V.create(0, 1, 0), seconds: 2, rate: 60, interpolation: "linear" });
+    // Behind a mirror along +X a turn is written with the opposite parts about +Y and +Z.
+    const written: IAutoMovieClip = {
+      ...clip,
+      tracks: clip.tracks.map((track) => (track.channel.kind === "node" && track.channel.path === "rotation"
+        ? { ...track, values: track.values.map((value, index) => (index % 4 === 1 || index % 4 === 2 ? -value : value)) } : track)),
+    };
+    const fit: IAutoMovieClipFit = acceptStaged(AutoMovieKinematicsClipFitting.fit({
+      clip: written, rig, body: "chain", from: { type: "instant", id: "start" }, tolerance: TOLERANCE,
+      links: links.map((link, index) => (index ? link : { ...link, rest: { ...link.rest, scale: { x: -1, y: 1, z: 1 } } })),
+      map: mapOf([0.5, 0.5], { chains: [{ from: ["link-0", "link-1"], to: ["part-0", "part-1"], align: "attitude" }] }),
+    }));
+    for (let frame: number = 0; frame <= 120; frame += 3)
+      for (const link of [0, 1])
+        assert.ok(apart(playClipFit(fit, rig, frame / 60)(`part-${link}`).rotation, attitude(turn, link, frame / 60)) < TOLERANCE.angle);
   });
 
   test("a joint without a partner leaves the attitudes below it as they were", (): void => {
@@ -488,6 +513,36 @@ describe("A recorded chain on a chain", (): void => {
     // The angles are left to the compilation, so no base states them and nothing of the recording is lost.
     assert.ok(!fit.statements.some(({ type }) => type === "base"));
     assert.deepEqual(fit.report.omitted, []);
+  });
+
+  test("an end on loose matter goes the way of a site that is fixed where the matter rests", (): void => {
+    const own: readonly number[] = [0.4, 0.8];
+    const plain: IAutoMovieRig = createChain(own);
+    const fitted = (rig: IAutoMovieRig): IAutoMovieClipFit => acceptStaged(ask(
+      { lengths: [0.3, 0.5], turn: drawTurns(29, 2, 50), place: () => V.create(0, 0.8, 0), seconds: 2, rate: 30, interpolation: "linear" }, admit(rig),
+      mapOf(own, { ends: [{ end: "chain", carrier: "root", tip: { link: "link-1", at: { position: { x: 0, y: -0.5, z: 0 }, rotation: HALF } } }] }),
+    ));
+    const at: IAutoMovieRigidTransform = { position: { x: 0.1, y: -0.9, z: 0 }, rotation: STILL };
+    const rigid: IAutoMovieClipFit = fitted({ ...plain, sites: [{ id: "tip", surface: { type: "point" }, on: { type: "link", id: "part-1", frame: at } }] });
+    const loose: IAutoMovieClipFit = fitted({
+      ...plain, materials: [{ id: "stuff" }],
+      loose: [{
+        type: "cord", id: "cord", material: "stuff", damping: 0.1, fixed: [{ link: "part-1", points: Uint32Array.of(0) }], closed: false,
+        radius: 0.01, density: 0.1, stretch: null, bend: 0, twist: 0, rest: Float64Array.of(0, -1.2, 0, 0.1, -1.3, 0),
+      }],
+      sites: [{ id: "tip", surface: { type: "point" }, on: { type: "loose", id: "cord", points: [{ index: 1, weight: 1 }] } }],
+    });
+    const [one, other] = [rigid, loose].map((fit) => {
+      const path = fit.statements.find(({ id }) => id === "chain-chain");
+      if (path?.type !== "path" || path.course.type !== "points") throw new Error("The end has no way.");
+      return path.course;
+    });
+    assert.equal(one!.points.length, other!.points.length);
+    one!.points.forEach(({ place }, index) => assert.ok(V.distance(place, other!.points[index]!.place) < 1e-9));
+    // The joints get a frame that they can move, and the cord follows by itself.
+    const { frame } = other!;
+    assert.ok(frame.type === "offset" && V.distance(frame.by.position, at.position) < 1e-12);
+    assert.deepEqual(frame.from, { type: "body", body: "chain", frame: "part-1" });
   });
 
   test("a link that takes over a direction points as the recorded one, from any compared posture", (): void => {
@@ -661,14 +716,113 @@ describe("A recorded chain on a chain", (): void => {
     }
   });
 
-  test("a name that is not there and a touch that never comes are refused with their place", (): void => {
+  test("a name that is not there and a touch that never comes are told with their place, and the rest is fitted", (): void => {
     const rig: IAutoMovieResolvedRig = admit(createChain([1]));
     const recorded: IRecordedChain = straight(() => V.create(0, 1.5, 0), 1);
     const contact: IAutoMovieClipContact = touch({ type: "found", speed: 0.05, distance: 0.01, gap: 0, least: 0.05 }, {});
     const refused = (map: Partial<IAutoMovieClipMap>) => refuseStaged(ask(recorded, rig, mapOf([1], map))).map(({ kind, segments }) => [kind, segments]);
-    assert.deepEqual(refused({ scale: null, contacts: [contact] }), [["missing", ["map", "scale"]]]);
+    // No touch tells the size, and one mapped link alone has no size either.
+    const sized = ask(recorded, rig, mapOf([1], { scale: null, contacts: [contact] }));
+    assert.deepEqual([sized.success, sized.warnings?.map(({ kind, segments }) => [kind, segments])], [true, [["missing", ["map", "scale"]]]]);
+    assert.equal(sized.value.report.scale, 1);
+    // Links of 1 m stand for links of 0.5 m.
+    const twice = ask({ ...recorded, lengths: [0.5, 0.5] }, admit(createChain([1, 1])), mapOf([1, 1], {
+      scale: null, contacts: [], chains: [{ from: ["link-0", "link-1"], to: ["part-0", "part-1"], align: "attitude" }],
+    }));
+    assert.ok(twice.success && Math.abs(twice.value.report.scale - 2) < 1e-9);
     assert.deepEqual(refused({ contacts: [{ ...contact, chain: "tail" }] }), [["reference", ["map", "contacts", 0, "chain"]]]);
     assert.deepEqual(refused({ pairs: [{ from: "root", to: "head", align: "attitude" }] }), [["reference", ["map", "pairs", 0, "to"]]]);
+    // The entry that names nothing is as if it had never been written, and the numbers of the others are those of the request.
+    const whole = mapOf([1], {});
+    const stray = { from: "root", to: "head", align: "attitude" } as const;
+    assert.deepEqual(ask(recorded, rig, { ...whole, pairs: [stray, ...whole.pairs] }).value, ask(recorded, rig, whole).value);
+    const late = touch({ type: "stated", spans: [{ start: 0.5, end: 9 }] }, {});
+    assert.deepEqual(refused({ contacts: [{ ...late, chain: "tail" }, late] }), [["reference", ["map", "contacts", 0, "chain"]], ["range", ["map", "contacts", 1, "when", "spans", 0]]]);
+    const { clip, links } = recordChain(recorded);
+    const broken: IAutoMovieClip = { ...clip, tracks: clip.tracks.map((track, index) => (index ? track : { ...track, values: track.values.map((value, key) => (key === 4 ? Number.NaN : value)) })) };
+    assert.deepEqual(
+      refuseStaged(AutoMovieKinematicsClipFitting.fit({ clip: broken, links, rig, body: "chain", from: { type: "instant", id: "start" }, map: mapOf([1], {}), tolerance: TOLERANCE }))
+        .map(({ kind, segments, value }) => [kind, segments, value]),
+      [["range", ["clip", "tracks", 0, "values"], 4]],
+    );
+  });
+
+  test("links and keys out of order give the fit of those in order", (): void => {
+    const rig: IAutoMovieResolvedRig = admit(createChain([0.5, 0.5]));
+    const recorded: IRecordedChain = { lengths: [0.5, 0.5], turn: drawTurns(5, 2, 40), place: (second) => V.create(0, 1, second), seconds: 1, rate: 30, interpolation: "linear" };
+    const map: IAutoMovieClipMap = mapOf([0.5, 0.5], { chains: [{ from: ["link-0", "link-1"], to: ["part-0", "part-1"], align: "attitude" }] });
+    const { clip, links } = recordChain(recorded);
+    const fit = (request: { readonly clip: IAutoMovieClip; readonly links: readonly AutoMovieKinematicsClipFitting.ILink[] }) =>
+      AutoMovieKinematicsClipFitting.fit({ ...request, rig, body: "chain", from: { type: "instant", id: "start" }, map: { ...map, carrier: links[0]!.id }, tolerance: TOLERANCE });
+    const ordered = fit({ clip, links });
+    assert.ok(ordered.success);
+    const mixed = fit({
+      links: [...links].reverse(),
+      clip: { ...clip, tracks: clip.tracks.map((track) => {
+        const width: number = track.values.length / track.times.length;
+        const keys: readonly number[] = [...track.times.keys()].reverse();
+        return { ...track, times: keys.map((key) => track.times[key]!), values: keys.flatMap((key) => track.values.slice(width * key, width * (key + 1))) };
+      }) },
+    });
+    assert.ok(mixed.success && (mixed.warnings?.length ?? 0) > 0);
+    assert.deepEqual(mixed.value.statements, ordered.value.statements);
+    // A doubled attitude names the same turn.
+    const doubled = fit({ links, clip: { ...clip, tracks: clip.tracks.map((track) => (track.channel.kind === "node" && track.channel.path === "rotation" ? { ...track, values: track.values.map((value) => 2 * value) } : track)) } });
+    assert.ok(doubled.success && (doubled.warnings?.length ?? 0) > 0);
+    assert.equal(doubled.value.statements.length, ordered.value.statements.length);
+  });
+
+  test("the compared pose divides a share as a staging does and reads a number that follows from the rig", (): void => {
+    const hinge = (least: number, most: number, below?: number): IAutoMovieRigJointMotion => ({
+      type: "axes", axes: [{ id: "bend", motion: "turn", direction: X, range: { least, most }, rest: 0, ...(below !== undefined && { comfort: { type: "square", below, above: below } }) }],
+    });
+    const parts = (shares: readonly [number, number] | null): IAutoMovieRig["shares"] =>
+      [{ id: "both", parts: ["part-0", "part-1"].map((of, index) => ({ coordinate: { of }, ...(shares && { share: shares[index]! }) })) }];
+    const { clip, links } = recordChain(straight(() => V.create(0, 1, 0), 1));
+    // Nothing of the recording bends the joints, so they keep the compared pose.
+    const bent = (motion: (joint: number) => IAutoMovieRigJointMotion, shares: readonly [number, number] | null, value: IAutoMovieStagingNumber) => {
+      const rig: IAutoMovieResolvedRig = admit({ ...createChain([0.5, 0.5], motion), shares: parts(shares)! });
+      const map: IAutoMovieClipMap = mapOf([0.5, 0.5], {});
+      const result = AutoMovieKinematicsClipFitting.fit({
+        clip, links, rig, body: "chain", from: { type: "instant", id: "start" }, tolerance: TOLERANCE, map: { ...map, place: { ...map.place, values: [{ of: "both", value }] } },
+      });
+      const named = (of: string): number => Number(result.value?.start.values?.find((one) => one.of === of)?.value ?? 0);
+      const told = [...(result.success ? [] : result.errors), ...(result.warnings ?? [])].filter(({ segments }) => segments[1] === "place").map(({ kind, segments }) => [kind, segments]);
+      return { parts: [named("part-0"), named("part-1")], told };
+    };
+    const near = (found: ReturnType<typeof bent>, first: number, second: number): void => {
+      assert.ok(Math.abs(found.parts[0]! - first) < 1e-9 && Math.abs(found.parts[1]! - second) < 1e-9);
+      assert.deepEqual(found.told, []);
+    };
+    const wide = (): IAutoMovieRigJointMotion => hinge(-90, 90);
+    near(bent(wide, null, 40), 20, 20);
+    near(bent(wide, [0.25, 0.75], 40), 10, 30);
+    // The first part meets its range at 10, and the other one takes up the rest.
+    near(bent((joint) => (joint ? wide() : hinge(-10, 10)), [0.5, 0.5], 40), 10, 30);
+    // Of two costs 1 a^2 and 3 b^2 with a + b = 40 the least sum has a = 3 b.
+    near(bent((joint) => hinge(-90, 90, joint ? 3 : 1), null, 40), 30, 10);
+    // From -180 to 180 a share of 0.6 is 36.
+    near(bent(wide, null, { type: "range", coordinate: { body: "chain", of: "both" }, share: 0.6 }), 18, 18);
+    // Both joints are 0.5 m apart.
+    const frame = (name: string) => ({ type: "body" as const, body: "chain", frame: name });
+    near(bent(wide, null, { type: "length", from: frame("part-0"), to: frame("part-1"), share: 40 }), 10, 10);
+    near(bent(wide, null, { type: "drawn", law: "normal", mean: 12, deviation: 3, per: "body" }), 6, 6);
+    assert.deepEqual(bent((joint) => (joint ? wide() : hinge(-90, 90, 1)), null, 40), { parts: [20, 20], told: [["missing", ["map", "place", "values", 0]]] });
+    assert.deepEqual(bent(wide, null, { type: "pendulum", as: "time", length: 1, share: 1 }), { parts: [0, 0], told: [["unsupported", ["map", "place", "values", 0, "value"]]] });
+  });
+
+  test("a ring among the links is opened at its last one, and a recording without links stands still", (): void => {
+    const rig: IAutoMovieResolvedRig = admit(createChain([1]));
+    const { clip, links } = recordChain(straight(() => V.create(0, 1.5, 0), 1));
+    const fit = (own: readonly AutoMovieKinematicsClipFitting.ILink[], map: IAutoMovieClipMap) =>
+      AutoMovieKinematicsClipFitting.fit({ clip, links: own, rig, body: "chain", from: { type: "instant", id: "start" }, map, tolerance: TOLERANCE });
+    const ring = fit(links.map((link, index) => (index ? link : { ...link, parent: links.at(-1)!.id })), mapOf([1], { carrier: "root" }));
+    assert.deepEqual(refuseStaged(ring).map(({ kind, segments }) => [kind, segments]), [["cycle", ["links", links.length - 1, "parent"]]]);
+    const map: IAutoMovieClipMap = mapOf([1], {});
+    const { carrier: _, ...rest } = map;
+    const none = fit([], { ...rest, pairs: [], chains: [], slides: [], channels: [], ends: [], contacts: [] });
+    assert.deepEqual(refuseStaged(none).map(({ kind, segments }) => [kind, segments]), [["missing", ["links"]]]);
+    assert.ok(none.value && V.distance(none.value.start.place.position, map.place.root.position) < TOLERANCE.distance);
   });
 });
 

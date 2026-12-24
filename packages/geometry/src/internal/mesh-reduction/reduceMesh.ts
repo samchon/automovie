@@ -1,263 +1,283 @@
-/** Coefficients kept for each vertex: `a00 a11 a22 a10 a20 a21 b0 b1 b2 c w`. */
-const QUADRIC: number = 11;
+import type { IAutoMovieVector2 } from "@automovie/interface";
 
-/** Weight of a vertex's own place beside its planes, enough to rank collapses inside a flat part. */
-const REGULARITY: number = 1e-7;
+import { isEar } from "../planar-region/isEar";
+import { createIndexMinHeap } from "../priority-queue/createIndexMinHeap";
+import type { IIndexMinHeap } from "../priority-queue/IIndexMinHeap";
+import { closestPointOnTriangle } from "../triangle-geometry/closestPointOnTriangle";
+import { chainStar } from "./chainStar";
+import { fillQuadrics } from "./fillQuadrics";
+import { findOpenVertices } from "./findOpenVertices";
+import { QUADRIC } from "./QUADRIC";
+import { readQuadric } from "./readQuadric";
 
-/** Bins over the exponent and the first four bits of the mantissa of a collapse's error. */
-const BINS: number = 2048 + 512;
+/** Cosine of the greatest turn of a face, about 75 degrees. */
+const TURN: number = 0.25;
 
 /**
- * Collapse edges of a triangle mesh onto their own ends while the surface stays within
- * an error.
+ * Take vertices away from a triangle mesh while each of them stays within an error
+ * of the surface.
  *
- * Quadric errors, normalized by weight, rank half-edge collapses that are taken in
- * passes. No vertex moves, so every kept vertex is one of the source. Vertices on an
- * open edge, or on one that more than two faces share, stay.
+ * Half-edge collapses are taken in the order of their quadric error (Garland and
+ * Heckbert 1997, "Surface Simplification Using Quadric Error Metrics"), with the
+ * quadrics and the bound on a face's turn that meshoptimizer uses. A quadric tells a
+ * mean distance from planes, so it only ranks. What admits a collapse is the distance
+ * itself, as in Klein, Liebich and Strasser 1996, "Mesh Reduction with Error Control":
+ * each face keeps the vertices that were taken from under it, and a collapse is refused
+ * when one of them would lie farther than the error from every face that it leaves. The
+ * middle of each new face and edge lies as near to the source in turn, so that no
+ * sliver hangs below a surface whose vertices are all met by others.
  *
- * The caller gives a welded mesh, so no positions are matched, and all quadrics are in
- * double precision. A collapse whose ends share more than the two neighbours across
- * their edge is refused, so that a closed surface stays closed with two faces on each
- * edge.
+ * Where no neighbour sees the whole hole that a vertex would leave, the hole is
+ * filled by ears instead, as in Schroeder, Zarge and Lorensen 1992, "Decimation of
+ * Triangle Meshes".
  *
- * @param positions Coordinate triples.
+ * No vertex moves, so every kept vertex is one of the source. Vertices on an open edge,
+ * or on one that more than two faces share, stay. A step that would put two sheets on
+ * one edge is refused, so that a closed surface stays closed with two faces on each edge.
+ *
+ * @param positions Coordinate triples of a welded mesh.
  * @param indices Vertex triples of the faces.
- * @param error Largest mean distance from the source's planes, in the unit of the positions.
- * @param kept Vertices that stay.
+ * @param error Largest distance of a source vertex from the surface, in the unit of the positions.
  * @returns Kept faces, in the source's vertices.
- * @reference meshoptimizer 67a14bf (MIT), `src/simplifier.cpp`, `meshopt_simplify` with
- *   `meshopt_SimplifyErrorAbsolute` and `meshopt_SimplifyLockBorder`.
+ * @reference meshoptimizer 67a14bf (MIT), `src/simplifier.cpp`, `meshopt_simplify`.
  * @reference libigl fef4d6da, `include/igl/edge_collapse_is_valid.cpp`: the link
  *   condition, read for its method alone.
  */
-export function reduceMesh(positions: ArrayLike<number>, indices: ArrayLike<number>, error: number, kept: readonly number[] = []): number[] {
+export function reduceMesh(positions: ArrayLike<number>, indices: ArrayLike<number>, error: number): number[] {
   const count: number = positions.length / 3;
-  let faces: number[] = Array.from(indices);
-  const { xyz, extent } = rescale(positions);
-  const limit: number = (error / extent) ** 2;
+  const limit: number = error * error;
+  // A face that was taken away starts with -1.
+  const faces: Int32Array = Int32Array.from(indices);
+  const stars: number[][] = Array.from({ length: count }, () => []);
+  for (const [i, v] of faces.entries()) stars[v]!.push(Math.floor(i / 3));
   const locked: Uint8Array = findOpenVertices(faces, count);
-  for (const v of kept) locked[v] = 1;
-  const quadrics: Float64Array = fillQuadrics(xyz, faces, count);
+  const quadrics: Float64Array = fillQuadrics(positions, faces, count);
 
-  const offsets: Uint32Array = new Uint32Array(count + 1);
-  const neighbours: Uint32Array = new Uint32Array(2 * faces.length);
-  const target: Uint32Array = new Uint32Array(count);
-  const taken: Uint8Array = new Uint8Array(count);
-  let reached: number = 0;
-  for (; ;) {
-    connect(faces, offsets, neighbours);
-    const { from, to, errors } = rank(faces, locked, quadrics, xyz);
-    const order: Uint32Array = sort(errors);
-    for (let v: number = 0; v < count; ++v) target[v] = v;
-    taken.fill(0);
+  // The source's own faces, around each vertex.
+  const source: Int32Array = faces.slice();
+  const roots: readonly (readonly number[])[] = stars.map((star) => star.slice());
 
-    // A pass stops at the error that its last collapse would have if none got in another's way.
-    const goal: number = faces.length / 3;
-    let edges: number = Math.floor(goal / 2);
-    let removed: number = 0;
-    for (const at of order) {
-      const cost: number = errors[at]!;
-      if (cost > limit || removed >= goal) break;
-      const bound: number = edges < order.length ? 1.5 * errors[order[edges]!]! : Infinity;
-      if (cost > bound && cost > reached && removed > goal / 6) break;
-      const a: number = from[at]!;
-      const b: number = to[at]!;
-      if (taken[a] || taken[b]) continue;
-      if (pinches(a, b) || flips(a, b)) {
-        ++edges;
-        continue;
+  // The vertices taken from under each face, as lists.
+  const heads: Int32Array = new Int32Array(faces.length / 3).fill(-1);
+  const nexts: Int32Array = new Int32Array(count).fill(-1);
+
+  // Marks of the vertices around one vertex, or of two, by the number of the reading.
+  const around: Int32Array = new Int32Array(count);
+  const beyond: Int32Array = new Int32Array(count);
+  let reading: number = 0;
+  const weights: Float64Array = new Float64Array(3);
+
+  // Waiting steps: the vertex to take, the one it goes to or -1, and the count of its changes.
+  const heap: IIndexMinHeap = createIndexMinHeap();
+  const steps: number[] = [];
+  const changes: Uint32Array = new Uint32Array(count);
+  for (let v: number = 0; v < count; ++v) wait(v, -Infinity, -1);
+  while (heap.size() > 0) {
+    const key: number = heap.key();
+    const at: number = 3 * heap.pop();
+    const [from, to]: [number, number] = [steps[at]!, steps[at + 1]!];
+    if (changes[from] !== steps[at + 2] || stars[from]!.length === 0) continue;
+    const fresh: number[] | null = to < 0 ? fillHole(from) : collapse(from, to);
+    if (fresh !== null && holds(from, fresh)) replace(from, to, fresh);
+    else if (to >= 0) wait(from, key, to);
+  }
+  return Array.from(faces).filter((_, i) => faces[i - i % 3]! >= 0);
+
+  /** Queue a vertex with its cheapest neighbour past a refused one, or with its hole once all are refused. */
+  function wait(v: number, past: number, refused: number): void {
+    if (locked[v] || stars[v]!.length === 0) return;
+    let best: number = Infinity;
+    let to: number = -1;
+    ++reading;
+    for (const f of stars[v]!)
+      for (let k: number = 3 * f; k < 3 * f + 3; ++k) {
+        const other: number = faces[k]!;
+        if (other === v || around[other] === reading) continue;
+        around[other] = reading;
+        const cost: number = readQuadric(quadrics, v, positions, other);
+        if (cost < past || cost === past && other <= refused) continue;
+        if (cost < best || cost === best && other < to) {
+          best = cost;
+          to = other;
+        }
       }
-      target[a] = b;
-      taken[a] = 1;
-      taken[b] = 1;
-      removed += 2;
-      reached = Math.max(reached, cost);
-    }
-    if (removed === 0) return faces;
-
-    for (let v: number = 0; v < count; ++v)
-      if (target[v] !== v)
-        for (let k: number = 0; k < QUADRIC; ++k) quadrics[QUADRIC * target[v]! + k]! += quadrics[QUADRIC * v + k]!;
-    const next: number[] = [];
-    for (let i: number = 0; i < faces.length; i += 3) {
-      const a: number = target[faces[i]!]!;
-      const b: number = target[faces[i + 1]!]!;
-      const c: number = target[faces[i + 2]!]!;
-      if (a !== b && a !== c && b !== c) next.push(a, b, c);
-    }
-    faces = next;
+    heap.push(best, steps.length / 3);
+    steps.push(v, to, changes[v]!);
   }
 
-  /** Whether two edges, or the last two faces of a tetrahedron, would coincide once `from` stands on `to`. */
-  function pinches(from: number, to: number): boolean {
-    const around: Set<number> = ring(from);
-    const beyond: Set<number> = ring(to);
+  /** The faces around a vertex once it stands on a neighbour, or null where two sheets would meet or a face turns over. */
+  function collapse(from: number, to: number): number[] | null {
+    ++reading;
+    let own: number = 0;
+    for (const f of stars[from]!)
+      for (let k: number = 3 * f; k < 3 * f + 3; ++k)
+        if (faces[k] !== from && around[faces[k]!] !== reading) {
+          around[faces[k]!] = reading;
+          ++own;
+        }
+    let others: number = 0;
     let shared: number = 0;
-    for (const v of beyond) if (around.has(v)) ++shared;
-    return shared !== 2 || around.size === 3 && beyond.size === 3;
-  }
-
-  /** The vertices that a vertex shares an edge with after the collapses taken so far. */
-  function ring(v: number): Set<number> {
-    const found: Set<number> = new Set();
-    for (let i: number = 2 * offsets[v]!; i < 2 * offsets[v + 1]!; i += 2) {
-      const a: number = target[neighbours[i]!]!;
-      const b: number = target[neighbours[i + 1]!]!;
-      if (a !== b) found.add(a).add(b);
+    for (const f of stars[to]!)
+      for (let k: number = 3 * f; k < 3 * f + 3; ++k)
+        if (faces[k] !== to && beyond[faces[k]!] !== reading) {
+          beyond[faces[k]!] = reading;
+          ++others;
+          if (around[faces[k]!] === reading) ++shared;
+        }
+    // The last two faces of a tetrahedron would coincide.
+    if (shared !== 2 || own === 3 && others === 3) return null;
+    const fresh: number[] = [];
+    for (const f of stars[from]!) {
+      const [a, b, c]: [number, number, number] = [faces[3 * f]!, faces[3 * f + 1]!, faces[3 * f + 2]!];
+      if (a === to || b === to || c === to) continue;
+      const [p, q, r]: [number, number, number] = [a === from ? to : a, b === from ? to : b, c === from ? to : c];
+      if (turns(normal(a, b, c), normal(p, q, r))) return null;
+      fresh.push(p, q, r);
     }
-    return found;
+    return fresh;
   }
 
-  /** Whether a face around `from` turns by more than about 75 degrees once it stands on `to`. */
-  function flips(from: number, to: number): boolean {
-    for (let i: number = offsets[from]!; i < offsets[from + 1]!; ++i) {
-      const a: number = target[neighbours[2 * i]!]!;
-      const b: number = target[neighbours[2 * i + 1]!]!;
-      if (a === to || b === to || a === b) continue;
-      const x: number = xyz[3 * a]!;
-      const y: number = xyz[3 * a + 1]!;
-      const z: number = xyz[3 * a + 2]!;
-      const ux: number = xyz[3 * b]! - x;
-      const uy: number = xyz[3 * b + 1]! - y;
-      const uz: number = xyz[3 * b + 2]! - z;
-      const vx: number = xyz[3 * from]! - x;
-      const vy: number = xyz[3 * from + 1]! - y;
-      const vz: number = xyz[3 * from + 2]! - z;
-      const wx: number = xyz[3 * to]! - x;
-      const wy: number = xyz[3 * to + 1]! - y;
-      const wz: number = xyz[3 * to + 2]! - z;
-      const px: number = uy * vz - uz * vy;
-      const py: number = uz * vx - ux * vz;
-      const pz: number = ux * vy - uy * vx;
-      const qx: number = uy * wz - uz * wy;
-      const qy: number = uz * wx - ux * wz;
-      const qz: number = ux * wy - uy * wx;
-      if (px * qx + py * qy + pz * qz <=
-          0.25 * Math.sqrt((px * px + py * py + pz * pz) * (qx * qx + qy * qy + qz * qz))) return true;
+  /** Faces that fill the hole a vertex leaves, or null where no filling follows the surface. */
+  function fillHole(from: number): number[] | null {
+    const star: readonly number[] = stars[from]!;
+    const ring: number[] | null = chainStar(faces, star, from);
+    if (ring === null) return null;
+    const sum: [number, number, number] = [0, 0, 0];
+    const sides: (readonly [number, number, number])[] = star.map((f) => normal(faces[3 * f]!, faces[3 * f + 1]!, faces[3 * f + 2]!));
+    for (const side of sides) for (let k: number = 0; k < 3; ++k) sum[k]! += side[k]!;
+    // Seen along the mean normal, no face turns its back, so the ring runs once around the vertex.
+    if (sides.some((side) => turns(sum, side))) return null;
+    // Two of the coordinates, which keeps points on one line there.
+    const drop: number = [0, 1, 2].reduce((most, k) => Math.abs(sum[k]!) > Math.abs(sum[most]!) ? k : most);
+    const [across, along]: [number, number] = sum[drop]! > 0 ? [(drop + 1) % 3, (drop + 2) % 3] : [(drop + 2) % 3, (drop + 1) % 3];
+    const flat: IAutoMovieVector2[] = ring.map((v) => ({ x: positions[3 * v + across]!, y: positions[3 * v + along]! }));
+    const left: number[] = ring.map((_, i) => i);
+    const fresh: number[] = [];
+    while (left.length > 2) {
+      const at: number = left.findIndex((_, i) => {
+        const [one, two]: [number, number] = [ring[left[(i + left.length - 1) % left.length]!]!, ring[left[(i + 1) % left.length]!]!];
+        return isEar(flat, left, i) && !turns(sum, normal(one, ring[left[i]!]!, two)) &&
+          // The last face closes on edges that stand, and any other opens a new one.
+          (left.length === 3 ? !stars[one]!.some((f) => !star.includes(f) && [ring[left[i]!]!, two].every((v) => has(f, v)))
+            : !stars[one]!.some((f) => has(f, two)));
+      });
+      if (at < 0) return null;
+      fresh.push(ring[left[(at + left.length - 1) % left.length]!]!, ring[left[at]!]!, ring[left[(at + 1) % left.length]!]!);
+      left.splice(at, 1);
     }
-    return false;
+    return fresh;
   }
-}
 
-/** Bring the mesh into the unit cube, where the weights of the planes compare. */
-function rescale(positions: ArrayLike<number>): { xyz: Float64Array; extent: number } {
-  const low: [number, number, number] = [Infinity, Infinity, Infinity];
-  const high: [number, number, number] = [-Infinity, -Infinity, -Infinity];
-  for (let i: number = 0; i < positions.length; ++i) {
-    low[i % 3] = Math.min(low[i % 3]!, positions[i]!);
-    high[i % 3] = Math.max(high[i % 3]!, positions[i]!);
+  function has(face: number, v: number): boolean {
+    return faces[3 * face] === v || faces[3 * face + 1] === v || faces[3 * face + 2] === v;
   }
-  const extent: number = Math.max(high[0] - low[0], high[1] - low[1], high[2] - low[2]);
-  return { xyz: Float64Array.from(positions, (value, i) => (value - low[i % 3]!) / extent), extent };
-}
 
-/** Mark each vertex of an edge that does not run once each way. */
-function findOpenVertices(faces: readonly number[], count: number): Uint8Array {
-  const runs: Map<number, number> = new Map();
-  const visit = (read: (a: number, b: number) => void): void => {
-    for (let i: number = 0; i < faces.length; ++i) read(faces[i]!, faces[i % 3 === 2 ? i - 2 : i + 1]!);
-  };
-  visit((a, b) => runs.set(a * count + b, (runs.get(a * count + b) ?? 0) + 1));
-  const open: Uint8Array = new Uint8Array(count);
-  visit((a, b) => {
-    if (runs.get(a * count + b) === 1 && runs.get(b * count + a) === 1) return;
-    open[a] = 1;
-    open[b] = 1;
-  });
-  return open;
-}
-
-/** Sum the planes of each vertex's faces, weighed by the root of their area so that the error scales with length. */
-function fillQuadrics(xyz: Float64Array, faces: readonly number[], count: number): Float64Array {
-  const quadrics: Float64Array = new Float64Array(QUADRIC * count);
-  for (let i: number = 0; i < faces.length; i += 3) {
-    const [a, b, c] = [3 * faces[i]!, 3 * faces[i + 1]!, 3 * faces[i + 2]!];
-    const ux: number = xyz[b]! - xyz[a]!;
-    const uy: number = xyz[b + 1]! - xyz[a + 1]!;
-    const uz: number = xyz[b + 2]! - xyz[a + 2]!;
-    const vx: number = xyz[c]! - xyz[a]!;
-    const vy: number = xyz[c + 1]! - xyz[a + 1]!;
-    const vz: number = xyz[c + 2]! - xyz[a + 2]!;
-    let x: number = uy * vz - uz * vy;
-    let y: number = uz * vx - ux * vz;
-    let z: number = ux * vy - uy * vx;
-    const area: number = Math.sqrt(x * x + y * y + z * z);
-    if (area === 0) continue;
-    x /= area;
-    y /= area;
-    z /= area;
-    const d: number = -(x * xyz[a]! + y * xyz[a + 1]! + z * xyz[a + 2]!);
-    const w: number = Math.sqrt(area);
-    const plane: number[] = [x * x, y * y, z * z, x * y, x * z, y * z, x * d, y * d, z * d, d * d, 1];
-    for (let corner: number = 0; corner < 3; ++corner)
-      for (let k: number = 0; k < QUADRIC; ++k) quadrics[QUADRIC * faces[i + corner]! + k]! += w * plane[k]!;
-  }
-  for (let v: number = 0; v < count; ++v) {
-    const [x, y, z] = [xyz[3 * v]!, xyz[3 * v + 1]!, xyz[3 * v + 2]!];
-    const at: number = QUADRIC * v;
-    const w: number = REGULARITY * quadrics[at + 10]!;
-    const place: number[] = [1, 1, 1, 0, 0, 0, -x, -y, -z, x * x + y * y + z * z, 1];
-    for (let k: number = 0; k < QUADRIC; ++k) quadrics[at + k]! += w * place[k]!;
-  }
-  return quadrics;
-}
-
-/** List, for each vertex, the two others of each of its faces. */
-function connect(faces: readonly number[], offsets: Uint32Array, neighbours: Uint32Array): void {
-  offsets.fill(0);
-  for (const v of faces) ++offsets[v + 1]!;
-  for (let v: number = 1; v < offsets.length; ++v) offsets[v]! += offsets[v - 1]!;
-  const next: Uint32Array = offsets.slice();
-  for (let i: number = 0; i < faces.length; i += 3)
-    for (let k: number = 0; k < 3; ++k) {
-      const at: number = next[faces[i + k]!]!++;
-      neighbours[2 * at] = faces[i + (k + 1) % 3]!;
-      neighbours[2 * at + 1] = faces[i + (k + 2) % 3]!;
+  /** Whether new faces in the place of a vertex and the source's surface under them keep within the error of each other. */
+  function holds(from: number, fresh: readonly number[]): boolean {
+    const points: number[] = [from];
+    for (const f of stars[from]!) for (let v: number = heads[f]!; v >= 0; v = nexts[v]!) points.push(v);
+    if (!points.every((v) => {
+      for (let i: number = 0; i < fresh.length; i += 3) if (measure(v, fresh[i]!, fresh[i + 1]!, fresh[i + 2]!) <= limit) return true;
+      return false;
+    })) return false;
+    for (let i: number = 0; i < fresh.length; i += 3) {
+      const corners: readonly number[] = fresh.slice(i, i + 3);
+      if (!meets(corners, points)) return false;
+      for (let k: number = 0; k < 3; ++k) {
+        const [a, b]: [number, number] = [corners[k]!, corners[(k + 1) % 3]!];
+        // An edge around the hole stood before.
+        if (a < b && fresh.some((v, at) => v === b && fresh[at % 3 === 2 ? at - 2 : at + 1] === a) && !meets([a, b], points)) return false;
+      }
     }
-}
-
-/** Take each edge once, in the direction that costs less. */
-function rank(faces: readonly number[], locked: Uint8Array, quadrics: Float64Array, xyz: Float64Array): {
-  from: number[]; to: number[]; errors: number[];
-} {
-  const from: number[] = [];
-  const to: number[] = [];
-  const errors: number[] = [];
-  for (let i: number = 0; i < faces.length; ++i) {
-    const a: number = faces[i]!;
-    const b: number = faces[i % 3 === 2 ? i - 2 : i + 1]!;
-    // Edges beside a vertex that stays may have no opposite, but two such ends never collapse.
-    if ((locked[a] && locked[b]) || b > a) continue;
-    const there: number = locked[a] ? Infinity : cost(quadrics, a, xyz, b);
-    const back: number = locked[b] ? Infinity : cost(quadrics, b, xyz, a);
-    const turned: boolean = back < there;
-    from.push(turned ? b : a);
-    to.push(turned ? a : b);
-    errors.push(turned ? back : there);
+    return true;
   }
-  return { from, to, errors };
+
+  /** Whether the middle of some vertices lies within the error of the source's faces around the nearest vertex. */
+  function meets(corners: readonly number[], points: readonly number[]): boolean {
+    const middle = (axis: number): number => corners.reduce((sum, v) => sum + positions[3 * v + axis]!, 0) / corners.length;
+    const [x, y, z]: [number, number, number] = [middle(0), middle(1), middle(2)];
+    let least: number = Infinity;
+    let nearest: number = -1;
+    for (const list of [corners, points])
+      for (const v of list) {
+        const [dx, dy, dz]: [number, number, number] = [positions[3 * v]! - x, positions[3 * v + 1]! - y, positions[3 * v + 2]! - z];
+        const square: number = dx * dx + dy * dy + dz * dz;
+        if (square >= least) continue;
+        least = square;
+        nearest = v;
+      }
+    return roots[nearest]!.some((f) => distance(x, y, z, source[3 * f]!, source[3 * f + 1]!, source[3 * f + 2]!) <= limit);
+  }
+
+  /** Put new faces in the place of a vertex. */
+  function replace(from: number, to: number, fresh: readonly number[]): void {
+    const star: readonly number[] = stars[from]!;
+    const points: number[] = [from];
+    const ring: Set<number> = new Set();
+    for (const f of star) {
+      for (let v: number = heads[f]!; v >= 0; v = nexts[v]!) points.push(v);
+      heads[f] = -1;
+      for (let k: number = 3 * f; k < 3 * f + 3; ++k)
+        if (faces[k] !== from) {
+          ring.add(faces[k]!);
+          const list: number[] = stars[faces[k]!]!;
+          list.splice(list.indexOf(f), 1);
+        }
+    }
+    for (const [i, f] of star.entries())
+      for (let k: number = 0; k < 3; ++k) {
+        const v: number = fresh[3 * i + k] ?? -1;
+        faces[3 * f + k] = v;
+        if (v >= 0) stars[v]!.push(f);
+      }
+    stars[from] = [];
+    for (const v of points) {
+      let least: number = Infinity;
+      let face: number = -1;
+      for (let i: number = 0; i < fresh.length; i += 3) {
+        const square: number = measure(v, fresh[i]!, fresh[i + 1]!, fresh[i + 2]!);
+        if (square >= least) continue;
+        least = square;
+        face = star[i / 3]!;
+      }
+      nexts[v] = heads[face]!;
+      heads[face] = v;
+    }
+    // The vertex's planes go to the one it stands on, or in equal parts to those around its hole.
+    const heirs: readonly number[] = to < 0 ? [...ring] : [to];
+    for (const v of heirs)
+      for (let k: number = 0; k < QUADRIC; ++k) quadrics[QUADRIC * v + k]! += quadrics[QUADRIC * from + k]! / heirs.length;
+    for (const v of ring) {
+      ++changes[v]!;
+      wait(v, -Infinity, -1);
+    }
+  }
+
+  /** Squared distance of a vertex from a face. */
+  function measure(v: number, a: number, b: number, c: number): number {
+    return distance(positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!, a, b, c);
+  }
+
+  /** Squared distance of a place from a face. */
+  function distance(x: number, y: number, z: number, a: number, b: number, c: number): number {
+    return closestPointOnTriangle(
+      x, y, z,
+      positions[3 * a]!, positions[3 * a + 1]!, positions[3 * a + 2]!,
+      positions[3 * b]!, positions[3 * b + 1]!, positions[3 * b + 2]!,
+      positions[3 * c]!, positions[3 * c + 1]!, positions[3 * c + 2]!, weights);
+  }
+
+  /** Normal of a face, as long as twice its area. */
+  function normal(a: number, b: number, c: number): readonly [number, number, number] {
+    const [x, y, z]: [number, number, number] = [positions[3 * a]!, positions[3 * a + 1]!, positions[3 * a + 2]!];
+    const [ux, uy, uz]: [number, number, number] = [positions[3 * b]! - x, positions[3 * b + 1]! - y, positions[3 * b + 2]! - z];
+    const [vx, vy, vz]: [number, number, number] = [positions[3 * c]! - x, positions[3 * c + 1]! - y, positions[3 * c + 2]! - z];
+    return [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
+  }
 }
 
-/** Mean squared distance of one vertex's place from the planes that another one carries. */
-function cost(quadrics: Float64Array, carrier: number, xyz: Float64Array, place: number): number {
-  const at: number = QUADRIC * carrier;
-  const w: number = quadrics[at + 10]!;
-  if (w === 0) return 0;
-  const [x, y, z] = [xyz[3 * place]!, xyz[3 * place + 1]!, xyz[3 * place + 2]!];
-  const rx: number = quadrics[at]! * x + 2 * (quadrics[at + 6]! + quadrics[at + 3]! * y);
-  const ry: number = quadrics[at + 1]! * y + 2 * (quadrics[at + 7]! + quadrics[at + 5]! * z);
-  const rz: number = quadrics[at + 2]! * z + 2 * (quadrics[at + 8]! + quadrics[at + 4]! * x);
-  return Math.abs(quadrics[at + 9]! + rx * x + ry * y + rz * z) / w;
-}
-
-/** Order the collapses by the leading bits of their errors, those of a bin as they were listed. */
-function sort(errors: readonly number[]): Uint32Array {
-  const bits: Uint32Array = new Uint32Array(Float32Array.from(errors).buffer);
-  const starts: Uint32Array = new Uint32Array(BINS + 1);
-  const key = (one: number): number => Math.min((one << 1) >>> 20, BINS - 1);
-  for (const one of bits) ++starts[key(one) + 1]!;
-  for (let i: number = 1; i <= BINS; ++i) starts[i]! += starts[i - 1]!;
-  const order: Uint32Array = new Uint32Array(errors.length);
-  for (const [i, one] of bits.entries()) order[starts[key(one)]!++] = i;
-  return order;
+/** Whether two normals stand farther apart than a face may turn, or one has no length. */
+function turns(a: readonly [number, number, number], b: readonly [number, number, number]): boolean {
+  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2] <=
+    TURN * Math.sqrt((a[0] * a[0] + a[1] * a[1] + a[2] * a[2]) * (b[0] * b[0] + b[1] * b[1] + b[2] * b[2]));
 }

@@ -1,4 +1,4 @@
-import type { IAutoMovieResolvedStaging, IAutoMovieResolvedStatement } from "@automovie/interface";
+import type { IAutoMovieResolvedFrame, IAutoMovieResolvedStaging, IAutoMovieResolvedStatement } from "@automovie/interface";
 
 import type { IReadSource } from "./IReadSource";
 import type { IStatementSources } from "./IStatementSources";
@@ -15,7 +15,8 @@ import { solidLinks } from "./solidLinks";
  * Tell what a statement compares, and which of it may move for the statement.
  *
  * Between two frames nobody goes to the other unless the author says who leads. A goal and
- * a path of a frame go to their target, which does not come along.
+ * a path of a frame go to their target, which does not come along. An addition on a frame moves
+ * that frame, and not the one in whose axes it does so.
  *
  * @param roots The numbering, by `numberUnknowns`.
  */
@@ -36,7 +37,7 @@ export function readSources(
       addFrameEnds(staging, sources, source, frames[0]!);
       addFrameEnds(staging, sources, source, frames[1]!);
       sources.lets = "all";
-      if (statement.lead === 0 || statement.lead === 1) goes(statement.lead);
+      if (statement.lead === 0 || statement.lead === 1) goes([frames[statement.lead]!]);
       break;
     }
     case "goal":
@@ -46,7 +47,7 @@ export function readSources(
         const source: IReadSource = openSource(sources.compared);
         addFrameEnds(staging, sources, source, frames[0]!, true);
         addFrameEnds(staging, sources, source, frames[1]!);
-        goes(1);
+        goes([frames[1]!]);
       }
       break;
     case "path": {
@@ -63,7 +64,7 @@ export function readSources(
         source.world = true;
         for (const body of bodies) addBodyEnds(source, body, solidLinks(staging.bodies[body]!.rig), true);
       }
-      goes(0);
+      goes([frames[0]!]);
       break;
     }
     case "keys":
@@ -93,6 +94,8 @@ export function readSources(
       });
       addCoordinates(openSource(sources.compared), "law");
       addMeasures(staging, roots, sources, atoms.filter(({ path }): boolean => path[0] === "follows"));
+      // A coordinate takes its addition as it is, so nothing has to give way for it.
+      goes(atoms.flatMap((atom) => (atom.type === "frame" && atom.path[0] === "on" && atom.path[2] === "frame" ? [atom.frame] : [])));
       break;
     case "influence":
       for (const atom of atoms) if (atom.type === "frame") addNamed(openSource(sources.named), atom);
@@ -102,15 +105,19 @@ export function readSources(
       for (const set of sets) addSetEnds(staging, sources.carried, sources.compared[0] ?? openSource(sources.compared), set);
       sources.lets = "all";
       break;
-    default:
+    case "cut":
+    case "instant":
+    case "manner":
+    case "replace":
+    case "shape":
       break;
   }
   return sources;
 
-  /** Let only this frame go to the other one. */
-  function goes(frame: 0 | 1): void {
+  /** Let only these frames go, each to what it is compared with. */
+  function goes(going: readonly IAutoMovieResolvedFrame[]): void {
     const moved: IReadSource = { ends: [], unknowns: [], world: false };
-    addFrameEnds(staging, sources, moved, frames[frame]!);
+    for (const frame of going) addFrameEnds(staging, sources, moved, frame);
     sources.moved = moved;
     sources.lets = "moved";
   }

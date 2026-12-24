@@ -6,10 +6,10 @@ import type {
   IAutoMovieStagingPaceDamped,
   IAutoMovieStagingPaceEven,
   IAutoMovieStagingPaceFastest,
-  IAutoMovieStagingResult,
 } from "@automovie/interface";
 
 import { AutoMovieKinematicsPathTiming } from "../../services/AutoMovieKinematicsPathTiming";
+import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { IBaseTrack } from "./IBaseTrack";
 import type { IBaseUse } from "./IBaseUse";
 import type { ICurveKnot } from "./ICurveKnot";
@@ -20,15 +20,25 @@ import { fadeRate } from "./fadeRate";
 import { fitCurve } from "./fitCurve";
 import { keyWay } from "./keyWay";
 import { knotCurve } from "./knotCurve";
+import { leastWorkFinding } from "./leastWorkFinding";
 import { readKnot } from "./readKnot";
-import { refuseLeastWork } from "./refuseLeastWork";
 
 type IPace = AutoMovieResolvedNumbers<IAutoMovieStagingPaceEven | IAutoMovieStagingPaceFastest | IAutoMovieStagingPaceDamped>;
 
 const SERVICE: string = "AutoMovieKinematicsBaseLaying.lay";
 
+/**
+ * Radians of the damped law that one cubic takes behind its approach. A cubic keeps the
+ * order of its two ends where neither slope is above three times the mean one, and over
+ * two radians the greater slope stays below 2.8 of it.
+ */
+const TURN: number = 2;
+
+/** Radians behind which nothing is left of a damped rate but its rounding. */
+const OVER: number = 32;
+
 /** Share of a rate that is the rounding of its parts. */
-const ROUNDING: number = 2 ** -40;
+const ROUNDING: number = AutoMovieGeometryMath.pow(2, -40);
 
 /**
  * Join keys by straight ways on which the time runs by an even, a fastest or a damped pace.
@@ -39,21 +49,28 @@ const ROUNDING: number = 2 ** -40;
  * over the ramp of an even pace, and by the law of a damped one, for which a speed only adds.
  * A fastest pace cannot carry it beside its limits, so what goes the other way first brakes.
  *
+ * Where the limits and the time of a way do not go together, the time stays and the limits
+ * give way, which is told.
+ *
  * @param from Rate that is there at the first key. It counts where that key states none.
+ * @returns `null` when the pace cannot lead from key to key, which is told.
  */
 export function timedWay(
   { kind, limits, tolerance, time }: Pick<IBaseTrack, "kind" | "limits" | "tolerance" | "time">,
-  { name, keys }: IBaseUse,
+  { name, keys }: Pick<IBaseUse, "name" | "keys">,
   pace: IPace,
   from: readonly number[],
-): IAutoMovieStagingResult<IPacedWay> {
+  findings: StagedFinding[],
+): IPacedWay | null {
   const [first, ...rest]: readonly IBaseUse["keys"][number][] = keys;
   const strips: IAutoMovieStagedCurve[] = [];
   const zeros: readonly number[] = first!.value.map((): number => 0);
   let state: ICurveKnot = { second: first!.second, value: first!.value, rate: first!.rate ?? from };
   let last: number | null = null;
-  const refuse = (kindOf: "conflict" | "missing" | "missed", value: number, expected: string, reason: string, fix: string): IAutoMovieStagingResult<never> =>
-    refuseLeastWork(SERVICE, { kind: kindOf, value, expected, reason: `${name} ${reason}`, fix });
+  const refuse = (kindOf: "conflict" | "missing" | "missed", value: number, expected: string, reason: string, fix: string): null => {
+    findings.push(leastWorkFinding(SERVICE, { kind: kindOf, value, expected, reason: `${name} ${reason}`, fix }));
+    return null;
+  };
 
   for (const key of rest) {
     let way = keyWay(kind, state.value, key.value);
@@ -101,8 +118,9 @@ export function timedWay(
       }],
       pace, start: Math.max(0, start), end, duration: seconds, marks: [], rests: [], tolerance: time,
     });
-    if (!timed.success)
-      return { ...timed, errors: timed.errors.map((error) => ({ ...error, reason: `${name}, from ${state.second} to ${key.second} s: ${error.reason}` })) };
+    for (const one of [...(timed.success ? [] : timed.errors), ...(timed.warnings ?? [])])
+      findings.push({ ...one, reason: `${name}, from ${state.second} to ${key.second} s: ${one.reason}` });
+    if (timed.value === null) return null;
     const { progress } = timed.value;
 
     const begin: ICurveKnot = state;
@@ -132,7 +150,13 @@ export function timedWay(
         rate: slope.map((one: number, c: number): number => one * speed! + beside[c]! * (slows - whole * speed!)),
       };
     };
-    const inner: number[] = [...progress.times.subarray(1, -1), ...(moving && pace.type === "even" ? [fades / 2, fades] : moving ? [seconds / 2] : [])]
+    const breaks: number[] = moving && pace.type === "even" ? [fades / 2, fades] : [];
+    if (moving && pace.type === "damped") {
+      // The way waits at its end while the rate beside it still runs out, and may not pass that end.
+      const pull: number = 2 * Math.PI * pace.frequency;
+      for (let after: number = progress.times.at(-2)! + TURN / pull; after + time < Math.min(seconds, OVER / pull); after += TURN / pull) breaks.push(after);
+    }
+    const inner: number[] = [...progress.times.subarray(1, -1), ...breaks]
       .map((after: number): number => begin.second + after)
       .filter((second: number): boolean => second > begin.second && second < key.second)
       .sort((a: number, b: number): number => a - b);
@@ -146,7 +170,7 @@ export function timedWay(
     strips.push(curve);
     state = arrives;
   }
-  return { success: true, value: { way: strips.length > 0 ? chainCurves(strips) : null, end: state, last } };
+  return { way: strips.length > 0 ? chainCurves(strips) : null, end: state, last };
 }
 
 /** Tell how fast a rate goes along a way, as a share of it per second. Beside a way of no length there is none. */

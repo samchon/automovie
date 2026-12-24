@@ -12,8 +12,8 @@ const location = {
 
 /**
  * A shrub of any height and width its bands allow stands: the crown's cover
- * never refuses an input the SDK admits. The three inputs are those that once
- * refused it: the drawn one at seed 2, a height of 6.096 m and a width of
+ * never reports an input the SDK admits. The three inputs are those that once
+ * reported it: the drawn one at seed 2, a height of 6.096 m and a width of
  * 4.572 m.
  */
 describe("a shrub", (): void => {

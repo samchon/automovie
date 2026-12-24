@@ -8,6 +8,7 @@ import type {
 import { PULL_UP_BAR_BANDS } from "../../internal/training-apparatus/PULL_UP_BAR_BANDS";
 import { PULL_UP_BAR_UNITS } from "../../internal/training-apparatus/PULL_UP_BAR_UNITS";
 import { createPullUpBarArchetype } from "../../internal/training-apparatus/createPullUpBarArchetype";
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
 /** Constructs the pull up bar archetype from its recipe. */
 export namespace AutoMovieArchetypePullUpBar {
@@ -44,7 +45,7 @@ export namespace AutoMovieArchetypePullUpBar {
   export type Kind = "gym" | "horizontalBar";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = ["gym", "horizontalBar"];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({ gym: true, horizontalBar: true });
 
 
   /**

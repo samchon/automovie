@@ -8,6 +8,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { declareToolHandle } from "./declareToolHandle";
 import { drawHandTool } from "./drawHandTool";
 
@@ -87,7 +88,7 @@ export function createTableKnifeArchetype(
         child: { part: "blade", align: { y: "min" } },
       },
     ],
-    sites: [
+    sites: touching([
       handle.site,
       {
         id: "face",
@@ -111,7 +112,7 @@ export function createTableKnifeArchetype(
           facing: { out: { x: 0, y: 0, z: 1 }, along: "y" },
         },
       },
-    ],
+    ]),
     physics: {
       mass: quantity("mass"),
       material: "composite",

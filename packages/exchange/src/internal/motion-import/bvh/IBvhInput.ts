@@ -6,5 +6,7 @@ export interface IBvhInput {
 
   /** Characters not read yet, which bound every declared count. */
   remaining(): number;
+
+  /** Whether only white space is left. It reads nothing. */
   done(): boolean;
 }

@@ -1,2 +1,2 @@
-/** The operation that refuses in this folder. */
+/** The operation that the findings of this folder name. */
 export const LOOSE: string = "AutoMoviePhysicsLooseSimulation.simulate";

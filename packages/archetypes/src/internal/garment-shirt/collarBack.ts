@@ -9,9 +9,11 @@ type Coordinate = IAutoMovieGarmentDeclaration.Coordinate;
  * back at the chart's origin and the right shoulder at positive `X`: the runs
  * `bottom.left` and `bottom.right`, both ends `left` and `right`, and `top`.
  *
- * It follows `Turtle` in `assets/garment_programs/collars.py` 130-176 of
- * maria-korosteleva/GarmentCode `d449629979` (MIT, Maria Korosteleva). Each side
- * has its own length, the unknowns `left.neckBack` and `right.neckBack`.
+ * Each side has its own length, the unknowns `left.neckBack` and
+ * `right.neckBack`.
+ *
+ * @reference maria-korosteleva/GarmentCode `d449629979` (MIT), `assets/garment_programs/collars.py`
+ *   130-176, `Turtle`: the band.
  */
 export function collarBack(props: {
   id: string;

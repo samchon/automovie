@@ -8,7 +8,8 @@ export interface IAutoMovieInstantEdge {
    * moment and ends with the last moment of the group that was taken, so what
    * follows every outcome is stated once. What was called off early has ended at
    * the moment that called it off. A group has no edge of its own, so one of its
-   * statements is named.
+   * statements is named. The id is found as `IAutoMovieStagingGroup` tells, and a
+   * leading `../` looks for it outside of the nearest scope around the reference.
    */
   readonly statement: string;
 

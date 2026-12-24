@@ -6,7 +6,10 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypePetBowl } from "../../models/props/household/AutoMovieArchetypePetBowl";
-import { PET_BOWL_BANDS } from "./PET_BOWL_BANDS";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { circlePoints } from "../contact-surfaces/circlePoints";
+import { touching } from "../contact-surfaces/touching";
 import { PET_BOWL_OPTIONS } from "./PET_BOWL_OPTIONS";
 import { PET_BOWL_UNITS } from "./PET_BOWL_UNITS";
 
@@ -96,7 +99,6 @@ export function createBowlArchetype(
         type: "torus",
         radius: footRadius,
         tube: footTube,
-        segments: 48,
       },
       color: foot,
       surface: "rubber",
@@ -115,7 +117,6 @@ export function createBowlArchetype(
       id: "wall",
       shape: {
         type: "tube",
-        segments: 48,
         stations: [
           { y: 0, outer: baseRadius, inner: floorRadius },
           { y: wallHeight, outer: rimOuter, inner: rimRadius },
@@ -130,7 +131,6 @@ export function createBowlArchetype(
         type: "torus",
         radius: rimRadiusCentre,
         tube: rimTube,
-        segments: 48,
       },
       color: shell,
       surface: "plastic",
@@ -168,6 +168,17 @@ export function createBowlArchetype(
       },
       grip: "precision",
       aperture: wallThickness,
+      // The whole rim, whose middle lies behind this place on it.
+      surface: {
+        type: "line",
+        points: circlePoints<Dimension>(rimRadiusCentre, 24).map(({ x, z }) => ({
+          x,
+          y: scaled<Dimension>(-1, rimTube),
+          z: difference<Dimension>(z, rimRadiusCentre),
+        })),
+        closed: true,
+        radius: rimTube,
+      },
     },
     {
       id: "inside",
@@ -204,7 +215,6 @@ export function createBowlArchetype(
       units: PET_BOWL_UNITS,
       seed,
       fixed,
-      bands: PET_BOWL_BANDS.bowl,
       choices: {
         kind: {
           value: "bowl",
@@ -246,7 +256,7 @@ export function createBowlArchetype(
     },
     parts,
     connections,
-    sites,
+    sites: touching(sites),
     physics: {
       mass: { dimension: "mass" },
       material: "plastic",

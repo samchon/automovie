@@ -8,8 +8,8 @@ export interface IAutoMovieCoordinateReference {
 
   /**
    * Axis of a joint with several, or `x`, `y` or `twist` of a ball. Absent, the
-   * joint, share or channel has a single coordinate. A missing choice among
-   * several is refused.
+   * joint, share or channel has a single coordinate. Without the choice among several
+   * the reference names nothing.
    */
   readonly axis?: string;
 }

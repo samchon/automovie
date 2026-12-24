@@ -8,7 +8,7 @@ import { meshOf } from "./meshOf";
 
 /**
  * Keep a full meridian per sector, including the last UV seam and all pole
- * copies. Registered eye surfaces address corners in that order. The angle
+ * copies, so that a corner is found by its sector and its place on the profile. The angle
  * evaluation and diagonal of each quad are part of their stored geometry.
  */
 export function revolveMeridians(

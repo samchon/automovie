@@ -31,7 +31,7 @@ export interface IAutoMovieModelShapePattern {
    * The element before it is copied, in its own frame.
    *
    * It is a shape that stands by itself: one that another part lays, such as a
-   * `strap` or a `skin`, an `assembly` and a scattered pattern are refused. A
+   * `strap` or a `skin`, an `assembly` and a scattered pattern cannot be copied. A
    * `strut`, `plate` or `oval` runs between points of the element's frame.
    */
   element: IAutoMovieModelShape;

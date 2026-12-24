@@ -1,32 +1,48 @@
 import type {
-  IAutoMovieCompilerEnvironment, IAutoMovieEnvironmentReader, IAutoMovieMotionHumanObstacle,
+  IAutoMovieCompilerEnvironment, IAutoMovieEnvironmentPassage, IAutoMovieEnvironmentReader, IAutoMoviePassageObstacle,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { pathNode } from "../path-tree/pathNode";
+import type { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import { collisionIndex } from "./collisionIndex";
 import { createRandom } from "../counter-random/createRandom";
+import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { prepareGroundRule } from "../surface-ground/prepareGroundRule";
 import { digestTestContent } from "../test/model/digestTestContent";
 import { plantingPoints } from "./plantingPoints";
 import { environmentFrame } from "./environmentFrame";
-import { environmentAttempt } from "./environmentAttempt";
+import { environmentFinding } from "./environmentFinding";
 import { environmentGround } from "./environmentGround";
 import { environmentLayout } from "./environmentLayout";
 import { environmentPatch } from "./environmentPatch";
 import { environmentReader } from "./environmentReader";
 import { environmentReport } from "./environmentReport";
 import { firstBlock } from "./firstBlock";
+import { placedModelPath } from "./placedModelPath";
 import { stepCount } from "./stepCount";
 import { terrainDrawing } from "./terrainDrawing";
 import { supportProbes } from "./supportProbes";
 import { walkableRegions } from "./walkableRegions";
 
+/** Lay entries out with what is told of them. */
+function laid(entries: IEnvironmentInput["source"]["entries"], models: IEnvironmentInput["models"] = { next: new Map() }): {
+  state: IEnvironmentState; faults: EnvironmentFault[];
+} {
+  const faults: EnvironmentFault[] = [];
+  const state = environmentLayout({ source: { type: "environment", id: "yard", entries }, scope: [], models },
+    digestTestContent, (fault) => { faults.push(fault); });
+  return { state, faults };
+}
+
+/** Lay entries out of which nothing may be told. */
 function layout(entries: IEnvironmentInput["source"]["entries"]): IEnvironmentState {
-  return environmentLayout({ source: { type: "environment", id: "yard", entries }, scope: [], models: { next: new Map() } },
-    digestTestContent);
+  const { state, faults } = laid(entries);
+  assert.deepEqual(faults.map(({ message }) => message), []);
+  return state;
 }
 
 test("support reports distinguish contact above, below and a displaced shelf occupant", (): void => {
@@ -134,6 +150,34 @@ test("a shifted terrain uses one grade for the road, route, ground and display",
   assert.deepEqual(scene.parts.map((p) => p.id), ["water/pond", "paths/lane/0", "paths/lane/1", "ground"]);
 });
 
+test("a stream falls along its way between banks, and one that climbs is laid and told", (): void => {
+  const finish = { color: "#778899" };
+  const flow = (last: number) => laid([{ id: "land", type: "place", place: { offset: { x: 10, y: 1, z: -2 } }, content: {
+    type: "terrain", width: 10, depth: 10, tolerance: 0.01, finish, relief: { type: "plane" },
+    streams: [{ id: "brook", width: 1, grade: { cut: 1, fill: 1 }, finish, points: [
+      { type: "local", x: 2, z: 5 }, { type: "local", x: 8, z: 5, height: last },
+    ] }],
+  } }]);
+  const { state, faults } = flow(-0.6);
+  assert.deepEqual(faults, []);
+  const spaceId = "yard/land";
+  const sample = environmentGround(state.patches, new Set([spaceId]));
+  assert.equal(sample({ spaceId, x: 15, z: 3 }), null);
+  // The water stands 0.3 m below the relief half way, and its bank climbs one in one from its border.
+  assert.ok(near(sample({ spaceId, x: 15, z: 3.6 })!.height, 0.8));
+  assert.equal(sample({ spaceId, x: 15, z: 5 })?.height, 1);
+  const { parts } = terrainDrawing(state.terrain[0]!).model;
+  assert.deepEqual(parts.map(({ id }) => id), ["streams/brook", "ground"]);
+  const { geometry } = parts[0]!;
+  assert.ok(geometry.type === "mesh");
+  const { positions } = geometry.mesh;
+  for (let i = 0; i < positions.length; i += 3)
+    assert.ok(Math.abs(positions[i + 1]! + 0.1 * (positions[i]! - 2)) <= 0.01);
+  const climbing = flow(0.6);
+  assert.deepEqual(climbing.faults.map(({ segments }) => segments), [["entries", "land", "content", "streams", "brook", "points", 1]]);
+  assert.equal(terrainDrawing(climbing.state.terrain[0]!).model.parts[0]!.id, "streams/brook");
+});
+
 test("a shared wall has a real aperture and a flight joins only the declared storeys", (): void => {
   const hall = { id: "hall", outline: { type: "rectangle", x: 0, z: 0, width: 6, depth: 4 } } as const;
   const state = layout([{ type: "place", id: "house", content: { type: "building",
@@ -163,7 +207,7 @@ test("a shared wall has a real aperture and a flight joins only the declared sto
 
 test("invalid lift stops and a ride beyond the end retain separate findings", (): void => {
   const model = { type: "reference", target: "model", id: "cab" } as const;
-  const result = environmentAttempt("environment.layout", () => layout([
+  const { state, faults } = laid([
     { type: "place", id: "lift", content: { type: "lift", wall: 0, gap: 0.1, car: { model, entrance: "entry" },
       doors: { type: "model", model }, stops: [{ id: "south", at: { type: "local", height: 1 } }],
       rest: { stop: "missing", doors: "closed" } } },
@@ -171,35 +215,166 @@ test("invalid lift stops and a ride beyond the end retain separate findings", ()
       rail: { gauge: 1, width: 0.1, height: 0.2, segments: 2, finish: { color: "#eeeeee" } },
       path: { join: "straight", points: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 5 }] },
       cars: [{ id: "cart", model, rest: 6 }] } },
-  ]));
-  assert.ok(!result.success);
-  assert.deepEqual(result.errors.map((e) => e.segments.slice(3)), [["wall"], ["rest", "stop"], ["cars", "cart", "rest"]]);
-  assert.deepEqual(result.errors[2]!.feasible, { kind: "range", minimum: 0, maximum: 5, unit: "m" });
+  ]);
+  // No model is given either, so neither the lift nor the cart stands.
+  assert.deepEqual(faults.map((e) => e.segments.slice(3)),
+    [["wall"], ["rest", "stop"], [], ["cars", "cart", "rest"], ["cars", "cart"]]);
+  assert.deepEqual(faults[3]!.feasible, { kind: "range", minimum: 0, maximum: 5, unit: "m" });
+  assert.deepEqual(state.layout.placements.map(({ id }) => id), ["yard/ride/track"]);
 });
 
-test("a placement cycle appears once alongside an independent bad dimension", (): void => {
+test("a placement cycle appears once alongside independent bad dimensions", (): void => {
   const block = { type: "mass", finish: { color: "#ffffff" }, height: -1,
     outline: { type: "rectangle", x: 0, z: 0, width: 1, depth: 1 } } as const;
-  const result = environmentAttempt("environment.layout", () => layout([
+  const { faults } = laid([
     { id: "a", type: "place", place: { on: ["b"] }, content: block },
     { id: "b", type: "place", place: { on: ["a"] }, content: block },
     { id: "c", type: "place", content: block },
-  ]));
-  assert.ok(!result.success);
-  assert.deepEqual(result.errors.map((e) => e.segments), [
-    ["entries", "b", "place", "on"], ["entries", "c", "content", "height"],
+  ]);
+  assert.deepEqual(faults.map((e) => e.segments), [
+    ["entries", "b", "place", "on"], ...["a", "b", "c"].map((id) => ["entries", id, "content", "height"]),
   ]);
 });
 
-test("wall and gap constraints report independent paths before resolving model dimensions", (): void => {
-  const result = environmentAttempt("environment.layout", () => layout([
+test("an entry that cannot stand is left out alone, and what hangs on it names it as the cause", (): void => {
+  const finish = { color: "#ffffff" };
+  const block = { type: "mass", finish, height: 1, outline: { type: "rectangle", x: 0, z: 0, width: 1, depth: 1 } } as const;
+  const { state, faults } = laid([
+    { id: "land", type: "place", content: { type: "terrain", width: 0, depth: 5, tolerance: 0.01, finish, relief: { type: "plane" } } },
+    { id: "block", type: "place", place: { on: ["land"], offset: { x: 2, y: 0, z: 0 } }, content: block },
+    { id: "walk", type: "connect", content: { type: "passage", from: ["land"], to: ["block"], width: 1,
+      form: { type: "bridge", thickness: 0.2 }, finish } },
+    { id: "other", type: "place", content: block },
+  ]);
+  assert.deepEqual(faults.map(({ segments }) => segments),
+    [["entries", "land", "content"], ["entries", "block", "place", "on"], ["entries", "walk", "content", "from"]]);
+  assert.deepEqual(state.layout.placements.map(({ id }) => id), ["yard/block/facade", "yard/other/facade"]);
+  // Without the land the block stands from the origin of the site.
+  assert.deepEqual(state.layout.placements[0]!.frame.position, { x: 2, y: 0, z: 0 });
+  const [land, ...hanging] = faults.map((fault) => environmentFinding("environment.layout", fault));
+  assert.equal(land!.kind, "placement");
+  for (const { kind, causes } of hanging) {
+    assert.equal(kind, "dependency");
+    assert.deepEqual(causes, [land]);
+  }
+});
+
+test("a roof is the lowest of its planes, and the outer walls run up to it", (): void => {
+  const roofed = (roof: object): ReturnType<typeof laid> => laid([{ type: "place", id: "house", content: { type: "building",
+    wallThickness: 0.2, slabThickness: 0.1, finish: { color: "#ffffff" },
+    levels: [{ id: "low", height: 2.9, rooms: [{ id: "hall", outline: { type: "rectangle", x: 0, z: 0, width: 6, depth: 4 } }] }],
+    roofs: [{ id: "top", thickness: 0.2, outline: { type: "rectangle", x: -0.5, z: -0.5, width: 7, depth: 5 }, ...roof }],
+  } }] as unknown as Parameters<typeof laid>[0]);
+  const read = ({ state }: ReturnType<typeof laid>, kind: string) => {
+    const { elements } = state.buildings[0]!;
+    return state.layout.placements.filter(({ path }) => path[1] === "roofs" &&
+      elements.find((element) => element.id === path.slice(1).join("/"))!.kind === kind).map(({ bounds }) => bounds!);
+  };
+  const gable = roofed({ slopes: { "-z": 1, "+z": 1 } });
+  assert.deepEqual(gable.faults, []);
+  const slabs = read(gable, "roof");
+  assert.equal(slabs.length, 2);
+  // The eaves lie half a metre out at 3 m, and the ridge 2.5 m farther in.
+  for (const [i, { min, max }] of slabs.entries()) {
+    for (const [measured, expected] of [[min.x, -0.5], [max.x, 6.5], [min.y, 3], [max.y, 5.7], [min.z, i ? 2 : -0.5], [max.z, i ? 4.5 : 2]] as const)
+      assert.ok(near(measured, expected), `${i}: ${measured} ${expected}`);
+  }
+  const walls = read(gable, "wall");
+  // Each end wall is cut at the ridge, and each side wall lies under one plane.
+  assert.equal(walls.length, 6);
+  for (const { min, max } of walls) {
+    const end: boolean = max.x - min.x < 1;
+    assert.ok(near(min.y, 3) && near(max.y, end ? 5.5 : 3.6), `${min.y} ${max.y}`);
+  }
+  const hip = roofed({ slopes: { "-z": 1, "+z": 1, "-x": 1, "+x": 1 } });
+  assert.deepEqual([hip.faults.length, read(hip, "roof").length, read(hip, "wall").length > 0], [0, 4, true]);
+  const lean = read(roofed({ height: 3.5, slopes: { "-x": 0.1 } }), "roof");
+  assert.equal(lean.length, 1);
+  assert.ok(near(lean[0]!.min.y, 3.5) && near(lean[0]!.max.y, 4.4));
+});
+
+test("a roof over a hollow outline is left out alone, and an edge of no such name is told", (): void => {
+  const at = ["entries", "house", "content", "roofs", "top"];
+  const corners = [[0, 0], [6, 0], [6, 4], [3, 1], [0, 4]].map(([x, z]) => ({ x: x!, z: z! }));
+  const over = (outline: object, slopes: object): ReturnType<typeof laid> => laid([{ type: "place", id: "house", content: { type: "building",
+    wallThickness: 0.2, slabThickness: 0.1, finish: { color: "#ffffff" },
+    levels: [{ id: "low", height: 2.9, rooms: [{ id: "hall", outline: { type: "rectangle", x: 0, z: 0, width: 6, depth: 4 } }] }],
+    roofs: [{ id: "top", thickness: 0.2, outline, slopes }] } }] as unknown as Parameters<typeof laid>[0]);
+  const hollow = over({ type: "polygon", vertices: corners }, { 0: 1 });
+  assert.deepEqual(hollow.faults.map(({ segments }) => segments), [[...at, "outline"]]);
+  assert.ok(hollow.state.layout.placements.length > 0);
+  const { state, faults } = over({ type: "rectangle", x: 0, z: 0, width: 6, depth: 4 }, { "-z": 0, back: 1 });
+  assert.deepEqual(faults.map(({ segments }) => segments), [[...at, "slopes", "back"]]);
+  // A climb of 0 is a flat roof, on which no wall has to climb.
+  assert.deepEqual(state.layout.placements.filter(({ path }) => path[1] === "roofs").map(({ id }) => id), ["yard/house/roofs/top/0"]);
+});
+
+test("an opening past the end of its wall is cut to it, and rooms that overlap both stand", (): void => {
+  const at = ["entries", "house", "content", "levels", "low"];
+  const { state, faults } = laid([{ type: "place", id: "house", content: { type: "building", wallThickness: 0.2, slabThickness: 0.1,
+    finish: { color: "#ffffff" }, levels: [{ id: "low", height: 2.8, rooms: [
+      { id: "hall", outline: { type: "rectangle", x: 0, z: 0, width: 6, depth: 4 } },
+      { id: "den", outline: { type: "rectangle", x: 5, z: 1, width: 3, depth: 2 } },
+    ], openings: [{ id: "view", kind: "window", sill: 1, fill: { type: "void", width: 7, height: 1 },
+      wall: { from: "hall", to: null, edge: { from: { x: 0, z: 0 }, to: { x: 6, z: 0 } } } }] }] } }]);
+  assert.deepEqual(faults.map(({ segments, message }) => [segments, message]), [
+    [[...at, "rooms", "den", "outline"], "Overlapping room interiors"], [[...at, "openings", "view"], "Opening exceeds wall by 0.5 m"],
+  ]);
+  const [house] = state.buildings;
+  assert.deepEqual(state.layout.spaces.map(({ id }) => id), ["yard/house/low/hall", "yard/house/low/den"]);
+  const { outline } = house!.openings[0]!.profile!;
+  assert.deepEqual([Math.min(...outline.map(({ x }) => x)), Math.max(...outline.map(({ x }) => x))], [0, 6]);
+});
+
+test("as many groups stand as a room holds, and a piece that overlaps another stands where it is declared", (): void => {
+  const model = { type: "reference", target: "model", id: "crate" } as const;
+  const identity = { x: 0, y: 0, z: 0, w: 1 };
+  const parts = [{ id: "box", name: null, material: null, attachedBone: null,
+    geometry: { type: "primitive", shape: { type: "box", width: 1, height: 1, depth: 1 } },
+    transform: { translation: { x: 0, y: 0.5, z: 0 }, rotation: identity, scale: { x: 1, y: 1, z: 1 } } }];
+  const furnish = (content: object): ReturnType<typeof laid> => {
+    const models: IEnvironmentInput["models"] = { next: new Map() };
+    // The layout reads no more of a publication and its scene than this.
+    pathNode(models, placedModelPath("room", model)).value = { publication: { key: "crate", model: { id: "crate", surfaces: {}, material: "wood" } },
+      scene: { id: "crate", name: null, parts, materials: [] }, fixed: [], joints: [], solids: {} } as unknown as IEnvironmentInput.IModel;
+    return laid([{ type: "place", id: "room", content: { type: "furnishing", room: { type: "size", width: 4, depth: 4 }, ...content } }], models);
+  };
+  // One group of 1 m with an aisle of 1 m on each side leaves 1 m of the 4.
+  const rows = furnish({ rows: [{ id: "stack", count: 3, aisle: 1, pieces: [{ id: "crate", model, relation: { type: "at", at: { x: 0, z: 0 } } }] }] });
+  assert.deepEqual(rows.faults.map(({ segments, message, measured }) => [segments.slice(3), message, measured]),
+    [[["rows", "stack", "count"], "Only 1 groups fit in this room", 3]]);
+  assert.deepEqual(rows.state.layout.placements.map(({ id }) => id), ["yard/room/stack-1/crate"]);
+  const pieces = furnish({ pieces: [{ id: "a", model, relation: { type: "at", at: { x: 0, z: 0 } } },
+    { id: "b", model, relation: { type: "at", at: { x: 0.25, z: 0 } } }] });
+  assert.equal(pieces.faults.length, 1);
+  assert.match(pieces.faults[0]!.message, /^b overlaps a by /);
+  assert.deepEqual(pieces.state.layout.placements.map(({ frame }) => frame.position.x), [0, 0.25]);
+});
+
+test("of two features of one name the first stands, and a region past the parcel lies as it is drawn", (): void => {
+  const finish = { color: "#778899" };
+  const square = (x: number, width: number) => ({ type: "rectangle", x, z: 1, width, depth: 1 }) as const;
+  const { state, faults } = laid([{ id: "land", type: "place", content: { type: "terrain", width: 8, depth: 5, tolerance: 0.01, finish,
+    relief: { type: "plane" }, holes: [{ id: "pit", outline: square(1, 1) }, { id: "pit", outline: square(3, 1) }],
+    regions: [{ id: "green", finish, outline: square(6, 4) }] } }]);
+  assert.deepEqual(faults.map(({ segments, message }) => [segments.slice(3), message]), [
+    [["holes", "pit"], "Duplicate or empty terrain feature pit"], [["regions", "green"], "regions/green leaves the parcel"],
+  ]);
+  assert.deepEqual(state.terrain[0]!.faces.map(({ name }) => name), ["holes/pit", "regions/green"]);
+  const sample = environmentGround(state.patches, new Set(["yard/land"]));
+  assert.equal(sample({ spaceId: "yard/land", x: 1.5, z: 1.5 }), null);
+  assert.equal(sample({ spaceId: "yard/land", x: 3.5, z: 1.5 })?.height, 0);
+});
+
+test("wall, neighbour and gap constraints report independent paths before resolving model dimensions", (): void => {
+  const { faults } = laid([
     { type: "place", id: "room", content: { type: "furnishing", room: { type: "size", width: 0, depth: 4 },
       pieces: [{ id: "desk", model: { type: "reference", target: "model", id: "desk" },
         relation: { type: "next", piece: "cabinet", minimumGap: 0, gap: -0.2 } }] } },
-  ]));
-  assert.ok(!result.success);
-  assert.deepEqual(result.errors.map((error) => error.segments.slice(3)), [
-    ["room", "width"], ["pieces", "desk", "relation", "gap"],
+  ]);
+  assert.deepEqual(faults.map((fault) => fault.segments.slice(3)), [
+    // No cabinet stands in the room, and the gap is below its minimum.
+    ["room", "width"], ["pieces", "desk", "relation", "piece"], ["pieces", "desk", "relation", "gap"],
   ]);
 });
 
@@ -233,7 +408,13 @@ test("a later literal anchor places a block while layer samples distinguish hole
   assert.ok(rim?.success && rim.value?.height === 1.25);
   assert.equal(land.value.risePerX, 0.25);
   assert.equal(walkableRegions(state, spaceId, { height: 1, radius: 3 }).regions.length, 0);
-  assert.throws(() => environmentReader(state, { spaces: [], anchors: [["a", "b", "amenities", "spot"]] }));
+  const absent: IAutoMovieEnvironmentReader.IRequest = { spaces: [spaceId, spaceId, "nowhere"], anchors: [["a", "b", "amenities", "spot"]] };
+  assert.throws(() => environmentReader(state, absent));
+  const told: (readonly (string | number)[])[] = [];
+  const open = environmentReader(state, absent, (fault) => { told.push(fault.segments); });
+  assert.deepEqual(told, [["spaces", 2], ["anchors", 0]]);
+  assert.deepEqual(open.anchors, []);
+  assert.deepEqual(open.read({ spaceId, x: 1.25, z: 3 }), land);
 });
 
 test("coincident floor seams stay traversable while only the inset wall admits the portal", (): void => {
@@ -284,6 +465,29 @@ test("the last tile of a four-floor loop joins both of its adjacent edges", () =
   assert.equal(regions[0]!.holes.length, 0);
 });
 
+test("what is too narrow for the agent is no ground, and the rest of its floor stays walkable", () => {
+  const spaceId = "hall";
+  const floor = (id: string, x: number, corners: readonly (readonly [number, number])[]) => environmentPatch("site", spaceId,
+    { id, kind: "floor", polygon: corners.map(([dx, z]) => ({ x: x + dx, y: 0, z })), height: { kind: "constant", value: 0 } },
+    environmentFrame(), true);
+  const square = floor("square", 0, [[0, 0], [2, 0], [2, 0], [2, 2], [0, 2]]);
+  const alcove = floor("alcove", 5, [[0, 0], [2, 0], [2, 0.9], [3, 0.9], [3, 1.1], [2, 1.1], [2, 2], [0, 2]]);
+  const neck = floor("neck", 10, [[0, 0], [2, 0], [2, 0.9], [3, 0.9], [3, 0], [5, 0], [5, 2], [3, 2], [3, 1.1], [2, 1.1], [2, 2], [0, 2]]);
+  const told: string[] = [];
+  const { regions } = walkableRegions({ patches: [alcove, square, neck], portals: [] }, spaceId, { radius: 0.25, height: -1 },
+    (fault) => { told.push(fault.message); });
+  assert.deepEqual(regions.map((region) => region.id).sort(), ["site/alcove", "site/neck", "site/neck#2", "site/square"]);
+  // Each is the room of two metres, a quarter of a metre off its walls.
+  for (const { id, boundary, patches } of regions) {
+    assert.equal(boundary.length, 4);
+    assert.deepEqual(patches.map(({ surfaceId }) => surfaceId), [id.split("#")[0]]);
+    const xs = boundary.map(({ x }) => x);
+    assert.equal(Math.max(...xs) - Math.min(...xs), 1.5);
+  }
+  assert.equal(told.length, 1);
+  assert.match(told[0]!, /height below zero/);
+});
+
 test("surface finishes override material classes and disagreeing equal owners are ambiguous", (): void => {
   const point = { spaceId: "floor", x: 0.1, z: 0.1 };
   const polygon = [{ x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }, { x: 0, y: 0, z: 1 }];
@@ -295,6 +499,45 @@ test("surface finishes override material classes and disagreeing equal owners ar
   assert.equal(environmentGround([wood], spaces)(point)?.acoustic, "wood");
   assert.equal(environmentGround([rug], spaces)(point)?.acoustic, "soft");
   assert.throws(() => environmentGround([wood, rug], spaces)(point), /Ambiguous/);
+  const told: string[] = [];
+  const first = environmentGround([wood, rug], spaces)(point, (fault) => { told.push(fault.message); });
+  assert.equal(first?.acoustic, "wood");
+  assert.match(told.join(), /house\/wood, house\/rug/);
+});
+
+test("a point that states its height finds the ground under it, not the deck above", (): void => {
+  const polygon = [{ x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }, { x: 0, y: 0, z: 1 }];
+  const lay = (id: string, value: number) => environmentPatch("house", "floor", { id, kind: "floor", polygon,
+    height: { kind: "constant", value } }, environmentFrame(), true);
+  const sample = environmentGround([lay("road", 0.3), lay("deck", 5)], new Set(["floor"]));
+  const at = (below?: number): number | undefined =>
+    sample({ spaceId: "floor", x: 0.1, z: 0.1, ...(below === undefined ? {} : { below }) })?.height;
+  assert.equal(at(), 5);
+  assert.equal(at(1.7), 0.3);
+  assert.equal(at(5.2), 5);
+  // It stands on the road by another rounding of the same height.
+  assert.ok(0.1 * 3 !== 0.3);
+  assert.equal(at(0.1 + 0.2), 0.3);
+  assert.equal(at(0.3 - 1e-16), 0.3);
+  assert.equal(at(0.2), undefined);
+});
+
+test("a finish laid at the height of its floor covers it, whatever frame placed either", (): void => {
+  const polygon = [{ x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }, { x: 0, y: 0, z: 1 }];
+  const lay = (id: string, base: number, value: number, slopeX: number, material: "wood" | "stone", finish: boolean) =>
+    environmentPatch("house", "floor", { id, kind: "floor", polygon, material,
+      height: { kind: "plane", originHeight: value, slopeX, slopeZ: 0 } }, environmentFrame({ x: 0, y: base, z: 0 }), true, finish);
+  const read = (...patches: ReturnType<typeof lay>[]) =>
+    environmentGround(patches, new Set(["floor"]))({ spaceId: "floor", x: 0.1, z: 0.1 })!;
+  // The sum of 0.1 and 0.2 lies one rounding above 0.3.
+  assert.ok(0.1 + 0.2 > 0.3);
+  const floor = lay("floor", 0.2, 0.1, 0.3, "stone", false);
+  const level = read(floor, lay("rug", 0, 0.3, 0.1 + 0.2, "wood", true));
+  assert.equal(level.material, "wood");
+  assert.equal(level.risePerX, 0.1 + 0.2);
+  assert.throws(() => read(floor, lay("other", 0, 0.3, 0.3, "wood", false)), /Ambiguous/);
+  // A finish a tenth of a millimetre lower lies under the floor.
+  assert.equal(read(floor, lay("under", 0, 0.2999, 0.3, "wood", true)).material, "stone");
 });
 
 test("a one-way stair links two later anchors and retains one support per tread", (): void => {
@@ -313,9 +556,75 @@ test("a one-way stair links two later anchors and retains one support per tread"
   assert.deepEqual(state.patches.map((p) => p.support.boundary[0]!.y), [0.25, 0.5, 0.75, 1]);
   assert.deepEqual(state.links[0]!.sections.map((s) => s.surfaceId),
     state.patches.map((p) => p.support.surfaceId).reverse());
-  assert.throws(() => stepCount(Infinity, { count: 4 }, 4));
-  assert.throws(() => stepCount(1, { count: 4 }, Infinity));
-  assert.throws(() => stepCount(1, { count: 3, maximumRiser: 0.25 }, 4));
+  const told: string[] = [];
+  const tell = (reason: string): void => { told.push(reason); };
+  assert.throws(() => stepCount(Infinity, { count: 4 }, 4, tell));
+  assert.throws(() => stepCount(1, { count: 4 }, Infinity, tell));
+  assert.deepEqual(told, []);
+  // A stated count stands, and the riser that it makes too high is told.
+  assert.equal(stepCount(1, { count: 3, maximumRiser: 0.25 }, 4, tell), 3);
+  assert.equal(told.length, 1);
+  assert.match(told[0]!, /^Infeasible stair count 3 or riser 0\.33/);
+});
+
+/** Whether two lengths are one but for rounding. */
+function near(measured: number, expected: number): boolean {
+  return Math.abs(measured - expected) <= 1e-12;
+}
+
+/** A passage from the origin over some places to an end, each named by a block that stands beside it. */
+function passed(
+  places: readonly (readonly [x: number, y: number, z: number])[],
+  content: Partial<IAutoMovieEnvironmentPassage>,
+  stops: readonly object[] = [],
+): ReturnType<typeof laid> {
+  const block = { type: "mass", finish: { color: "#888888" }, height: 0.1,
+    outline: { type: "rectangle", x: 50, z: 50, width: 1, depth: 1 } } as const;
+  const names: readonly string[] = places.map((_, i) => `p${i}`);
+  return laid([
+    ...places.map(([x, y, z], i) => ({ id: names[i], type: "place", place: { offset: { x, y, z } }, content: block })),
+    { id: "way", type: "connect", content: { type: "passage", from: [names[0]], to: [names.at(-1)], finish: { color: "#ffffff" },
+      over: names.slice(1, -1).map((name, i) => ({ at: [name], ...stops[i] })), ...content } },
+  ] as unknown as Parameters<typeof laid>[0]);
+}
+
+test("a deck climbs to a turn, is level round it and goes on another way", (): void => {
+  const { state, faults } = passed([[0, 0, 0], [0, 1, 6], [6, 1, 6]], { width: 2, form: { type: "ramp", thickness: 0.1 } });
+  assert.deepEqual(faults, []);
+  const sample = environmentGround(state.patches, new Set(["yard/way"]));
+  const height = (x: number, z: number): number | undefined => sample({ spaceId: "yard/way", x, z })?.height;
+  // The border turns one metre before the corner, so five metres climb the one.
+  assert.ok(near(height(0, 3)!, 0.6));
+  for (const [x, z] of [[0, 5.5], [-0.9, 6.8], [0.5, 6], [3, 5.1], [5.9, 6.9]] as const) assert.ok(near(height(x, z)!, 1), `${x} ${z}`);
+  assert.equal(height(1.2, 4.8), undefined);
+  assert.equal(height(-1.1, 6), undefined);
+  assert.ok(near(state.links[0]!.length, Math.sqrt(26) + 1 + 1 + 5));
+  assert.deepEqual(state.links[0]!.sections.map(({ kind }) => kind), ["grade", "level", "level", "level"]);
+  // Each half of the corner is a triangle, since the inner borders meet in a point.
+  assert.deepEqual(state.patches.map(({ support }) => support.boundary.length), [4, 3, 3, 4]);
+  const [inward, outward] = state.portals.map(({ frame }) => preparePoint({ ...frame, position: { x: 0, y: 0, z: 0 } })({ x: 0, y: 0, z: 1 }));
+  assert.ok(near(inward!.z, 1) && near(outward!.x, 1));
+});
+
+test("two flights part at a landing and narrow toward it", (): void => {
+  const { state, faults } = passed([[0, 0, 0], [0, 1, 4], [0, 2, 8]],
+    { width: 2, form: { type: "stairs", steps: { maximumRiser: 0.25 } } }, [{ width: 1, landing: 1 }]);
+  assert.deepEqual(faults, []);
+  const { sections } = state.links[0]!;
+  assert.deepEqual(sections.map(({ kind }) => kind),
+    [...Array<string>(4).fill("tread"), "level", "level", ...Array<string>(4).fill("tread")]);
+  for (const [i, width] of [1.75, 1.5, 1.25, 1, 1, 1, 1, 1.25, 1.5, 1.75].entries()) assert.ok(near(sections[i]!.width, width), String(i));
+  assert.deepEqual(state.patches.map(({ support }) => support.boundary[0]!.y), [0.25, 0.5, 0.75, 1, 1, 1, 1.25, 1.5, 1.75, 2]);
+});
+
+test("a way without room for its landings, or with a place that is missing, is still laid", (): void => {
+  const deck = { width: 2, form: { type: "bridge", thickness: 0.1 } } as const;
+  const long = passed([[0, 0, 0], [0, 0, 4], [4, 0, 4]], deck, [{ landing: 20 }]);
+  assert.deepEqual(long.faults.map(({ segments }) => segments), [["entries", "way", "content", "over", 0]]);
+  assert.equal(long.state.links[0]!.length, 8);
+  const lost = passed([[0, 0, 0], [0, 0, 4]], { ...deck, over: [{ at: ["nowhere"] }] });
+  assert.deepEqual(lost.faults.map(({ segments }) => segments), [["entries", "way", "content", "over", 0]]);
+  assert.equal(lost.state.links[0]!.length, 4);
 });
 
 test("the world index keeps both touching solids in declaration order", (): void => {
@@ -327,16 +636,53 @@ test("the world index keeps both touching solids in declaration order", (): void
   assert.throws(() => within({ min: point, max: { ...point, z: 0 } }));
 });
 
-test("transverse shoulder clearance keeps the first footfall and names a low aperture", (): void => {
+test("a passage stops where its breadth first meets a solid and names a low aperture", (): void => {
   const passage: IAutoMovieCompilerEnvironment.IPassage = {
     from: { x: 0, y: 0, z: 0 }, to: { x: 0, y: 0, z: 5 }, need: { breadth: 0.5, height: 1.7 },
     obstacles: [{ subject: "wall", bottom: 0, top: 3, footprint: [
       { x: -1, y: 0, z: 2 }, { x: 1, y: 0, z: 2 }, { x: 1, y: 0, z: 3 }, { x: -1, y: 0, z: 3 },
     ], apertures: [{ id: "gate", at: { x: 0, y: 0, z: 2.5 }, across: { x: 1, y: 0, z: 0 }, width: 1, height: 1.6 }] }],
   };
-  const hit: IAutoMovieMotionHumanObstacle.IBlock | null = firstBlock(passage);
+  const hit: IAutoMoviePassageObstacle.IBlock | null = firstBlock(passage);
   assert.equal(hit?.distance, 2);
   assert.equal(hit?.cause, "headroom");
   assert.equal(hit?.aperture, "gate");
   assert.equal(firstBlock({ ...passage, need: { breadth: 1, height: 1.6 } }), null);
+});
+
+test("a passage is stopped by the outline of a solid and not by what the outline spans", (): void => {
+  const met = (outline: readonly (readonly [number, number])[], breadth: number, to: number): number | null =>
+    firstBlock({ from: { x: 0, y: 0, z: 0 }, to: { x: 0, y: 0, z: to }, need: { breadth, height: 1.7 },
+      obstacles: [{ subject: "solid", bottom: 0, top: 3, footprint: outline.map(([x, z]) => ({ x, y: 0, z })) }],
+    })?.distance ?? null;
+  // A bay two metres broad and two deep, whose ground lies four metres on.
+  const bay = [[-2, 2], [-1, 2], [-1, 4], [1, 4], [1, 2], [2, 2], [2, 5], [-2, 5]] as const;
+  assert.equal(met(bay, 0.5, 6), 4);
+  assert.equal(met(bay, 3, 6), 2);
+  assert.equal(met(bay, 0.5, 3), null);
+  assert.equal(met([[-1, 2], [1, 2]], 0.5, 5), 2);
+  assert.equal(met([[0.2, 2]], 0.5, 5), 2);
+  assert.equal(met([[0.3, 2]], 0.5, 5), null);
+  assert.equal(met([[-9, -9], [9, -9], [9, 9], [-9, 9]], 0.5, 5), 0);
+  assert.equal(met([[-9, 1], [9, 1], [9, -9], [-9, -9]], 0.5, 0), 0);
+});
+
+test("a passage leaves out the solid it cannot read and measures the others", (): void => {
+  const wall = (subject: string, z: number): IAutoMovieCompilerEnvironment.IObstacle => ({ subject, bottom: 0, top: 3,
+    footprint: [{ x: -1, y: 0, z }, { x: 1, y: 0, z }, { x: 1, y: 0, z: z + 1 }, { x: -1, y: 0, z: z + 1 }] });
+  const passage: IAutoMovieCompilerEnvironment.IPassage = {
+    from: { x: 0, y: 0, z: 0 }, to: { x: 0, y: 0, z: 9 }, need: { breadth: 0.5, height: 1.7 },
+    obstacles: [{ ...wall("nowhere", 1), footprint: [] },
+      { ...wall("turned", 4), bottom: 3, top: 0, apertures: [
+        { id: "shut", at: { x: 0, y: 0, z: 4.5 }, across: { x: 1, y: 0, z: 0 }, width: 0, height: 2 },
+        { id: "long", at: { x: 0, y: 0, z: 4.5 }, across: { x: 2, y: 0, z: 0 }, width: 1, height: 2 },
+      ] }, wall("far", 7), wall("broken", 2)],
+  };
+  const told: (readonly (string | number)[])[] = [];
+  const hit = firstBlock(passage, (fault) => { told.push(fault.segments); }, new Set([3]));
+  assert.equal(hit?.subject, "far");
+  assert.equal(hit?.distance, 7);
+  assert.deepEqual(told, [["obstacles", 0, "footprint"], ["obstacles", 1, "apertures", 0, "width"],
+    ["obstacles", 1, "apertures", 1, "across"], ["obstacles", 1, "top"]]);
+  assert.throws(() => firstBlock(passage), /has no corner/);
 });

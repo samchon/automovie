@@ -1,4 +1,7 @@
+import type { AutoMovieStagingFindingKind, IAutoMovieCompilerRegistry } from "@automovie/interface";
+
 import type { AutoMovieKinematicsMomentTimes } from "../../services/AutoMovieKinematicsMomentTimes";
+import type { IGivenBound } from "./IGivenBound";
 
 /**
  * What is settled about a staging before its next moments are planned.
@@ -22,6 +25,9 @@ export interface IMomentPlan {
   /** Numbers of durations that would bring a moment before one that already came. */
   readonly late: ReadonlySet<number>;
 
+  /** Numbers of durations that the caller hands over as passed. They are measured and ask nothing. */
+  readonly passed: ReadonlySet<number>;
+
   /** Moments inside a statement that ended before them. The staging may end before them too. */
   readonly inner: ReadonlySet<number>;
 
@@ -30,4 +36,13 @@ export interface IMomentPlan {
 
   /** Seconds of the plan before this one, `null` for the first plan. */
   readonly before: Float64Array | null;
+
+  /** Seconds that curves gave in the plan before, by the number of the duration. */
+  readonly wishes: ReadonlyMap<number, number>;
+
+  /** Bounds that earlier plans left out between moments that have passed. */
+  readonly given: readonly IGivenBound[];
+
+  /** What else was not as it was asked in earlier plans. */
+  readonly told: readonly IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[];
 }

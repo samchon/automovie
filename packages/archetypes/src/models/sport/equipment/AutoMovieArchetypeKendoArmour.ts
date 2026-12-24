@@ -9,6 +9,7 @@ import { KENDO_ARMOUR_REFERENCE } from "../../../internal/sport-implements/KENDO
 import { KENDO_ARMOUR_UNITS } from "../../../internal/sport-implements/KENDO_ARMOUR_UNITS";
 import { createKendoArmourArchetype } from "../../../internal/sport-implements/createKendoArmourArchetype";
 import { KENDO_ARMOUR_FIK_SOURCE } from "../../../internal/wearable-geometry/KENDO_ARMOUR_FIK_SOURCE";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Constructs the kendo armour archetype from its recipe. */
 export namespace AutoMovieArchetypeKendoArmour {
@@ -55,7 +56,7 @@ export namespace AutoMovieArchetypeKendoArmour {
   export type Kind = "men" | "do" | "kote" | "tare";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = ["men", "do", "kote", "tare"];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({ men: true, do: true, kote: true, tare: true });
 
   /** What a piece's parts are made of: quilted cotton, metal bars, the plate. */
   export type Material = "pad" | "grille" | "plate";
@@ -194,7 +195,7 @@ export namespace AutoMovieArchetypeKendoArmour {
 
   /**
    * The parameters: the kind, its outer sizes, its padding and mass, and any
-   * lesser size its author measured. A size of another kind is refused.
+   * lesser size its author measured. A size of another kind is reported.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
     location: IAutoMovieCompilerLocation;

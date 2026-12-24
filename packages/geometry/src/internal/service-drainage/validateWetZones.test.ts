@@ -29,7 +29,11 @@ void test("requires a tanked zone to waterproof every boundary, fall and drain",
   ]);
 });
 
-void test("requires a threshold where a zone hands over to a drier space", (): void => {
+void test("asks a zone that is not tanked for no building rule", (): void => {
+  assert.deepEqual(defects(bath({ tanked: false, membrane: [], thresholds: [], drains: [], slope: 0 })), []);
+});
+
+void test("requires a threshold where a tanked zone hands over to a drier space", (): void => {
   assert.deepEqual(defects(bath({ thresholds: [] })), [
     ["$input.zones[0].thresholds", 'boundary "bath-hall" hands zone "bath-zone" over to drier space "hall" and must be declared a threshold'],
   ]);

@@ -89,6 +89,13 @@ export namespace AutoMovieGeometrySpectralField {
     direction: IAutoMovieVector3;
 
     /**
+     * The normal of the surface the waves travel on, any nonzero length. Their
+     * directions spread in that surface. Without one the surface is level, with
+     * +Y up.
+     */
+    normal?: IAutoMovieVector3;
+
+    /**
      * The half angle the directions spread over, degrees, 0 to 180; 0 draws
      * every wave along `direction`.
      *
@@ -108,7 +115,7 @@ export namespace AutoMovieGeometrySpectralField {
    * The band is cut into `count` parts of equal ratio, one wave at each part's
    * geometric middle. The seed draws each wave's phase, and its direction
    * evenly over the spread, turned about the axis square to `direction` nearest
-   * +Y. No refusal.
+   * the normal. No refusal.
    *
    * Follows the sum of sinusoids in Tessendorf 2004, "Simulating Ocean Water",
    * sections 3 and 4.

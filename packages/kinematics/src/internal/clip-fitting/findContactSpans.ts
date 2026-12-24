@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations as Cubic, AutoMovieGeometryMath as M } from "@automovie/geometry";
 import type { IAutoMovieClipContactFound, IAutoMovieMotionInterval } from "@automovie/interface";
 
 import type { IClipFrame } from "./IClipFrame";
@@ -44,7 +44,7 @@ export function findContactSpans(
     ? slope(read, frame.time)
     : measureClipRate((at) => seen[at]!, 3, findClipNeighbours(frames, index, false))));
   const touches = (place: number, rate: readonly number[]): boolean =>
-    Math.hypot(...rate) <= speed && Math.abs(place) <= distance;
+    M.hypot(rate[0]!, rate[1]!, rate[2]!) <= speed && Math.abs(place) <= distance;
   const near: readonly boolean[] = frames.map((_, index) => touches(seen[index]![1]!, [...rates[index]!]));
 
   const edge = (index: number): number => {

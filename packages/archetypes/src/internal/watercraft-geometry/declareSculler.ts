@@ -13,8 +13,6 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
-import { DOUBLE_SCULL_CARBON } from "./DOUBLE_SCULL_CARBON";
-import { DOUBLE_SCULL_DECK } from "./DOUBLE_SCULL_DECK";
 import { declareOarlock } from "./declareOarlock";
 
 type Affordance = AutoMovieArchetypeDoubleScull.Affordance;
@@ -23,17 +21,6 @@ type Expr = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension>;
 type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
 
-/** The seat's thickness, a rail's section and a footplate's thickness, metres. */
-const SEAT: number = 0.03;
-const RAIL = { width: 0.023, height: 0.035, apart: 0.21 } as const;
-const PLATE: number = 0.024;
-
-/** The colour of the boards inside the shell. */
-const BOARD_PAINT: string = "#d8d5cc";
-
-/** How far under the pivot the riggers meet at the lock's shank, metres. */
-const RIGGER: number = 0.055;
-
 /**
  * One sculler's place: a seat sliding on two rails over a board across the hull,
  * two sloping footplates on a bar, and a pair of sculls in locks at the riggers'
@@ -41,20 +28,22 @@ const RIGGER: number = 0.055;
  *
  * @param station Which of the two places.
  * @param at The seat's place along the shell at the catch, metres.
+ * @param form How the shell and its fittings are made.
  */
 export function declareSculler(
   station: AutoMovieArchetypeDoubleScull.Station,
   at: Expr,
+  { paint, place, rigger, section }: AutoMovieArchetypeDoubleScull.IBuild,
 ): Pick<
   IAutoMovieModelDeclaration<Affordance, Dimension>,
   "parts" | "connections" | "joints" | "relations" | "sites"
 > {
   const own = (name: Dimension): Expr => quantity<Dimension>(name);
-  const carbon = { color: DOUBLE_SCULL_CARBON };
+  const carbon = { color: paint.carbon };
   const top: Expr = own("seatHeight");
   const travel: Expr = own("slideTravel");
-  const railTop: Expr = difference(top, SEAT);
-  const railUnder: Expr = difference(railTop, RAIL.height);
+  const railTop: Expr = difference(top, place.seat);
+  const railUnder: Expr = difference(railTop, place.railHigh);
   const run: Expr = sum(travel, own("seatDepth"));
   const inboard: Expr = own("oarInboard");
   const outboard: Expr = difference(own("oarLength"), inboard);
@@ -113,10 +102,10 @@ export function declareSculler(
     ...[-1, 1].map(
       (sign): IAutoMovieModelDeclaration.IBind<IBoxRow, Dimension> => ({
         id: `${station}-rail-${sign}`,
-        size: [RAIL.width, RAIL.height, run],
+        size: [place.railWide, place.railHigh, run],
         on: {
           part: null,
-          offset: { x: 0.5 * sign * RAIL.apart, y: railUnder, z: boardAft },
+          offset: { x: 0.5 * sign * place.railsApart, y: railUnder, z: boardAft },
         },
         by: { y: "min", z: "min" },
         ...carbon,
@@ -124,7 +113,7 @@ export function declareSculler(
     ),
     {
       id: `${station}-seat`,
-      size: [own("seatWidth"), SEAT, own("seatDepth")],
+      size: [own("seatWidth"), place.seat, own("seatDepth")],
       on: { part: null, offset: { y: top, z: at } },
       by: { y: "max" },
       ...carbon,
@@ -134,7 +123,7 @@ export function declareSculler(
         {
           // From the heel up toward the stern.
           id: `${scull.name}-footplate`,
-          size: [own("plateWidth"), PLATE, own("plateDepth")],
+          size: [own("plateWidth"), place.plate, own("plateDepth")],
           on: {
             part: null,
             offset: {
@@ -152,7 +141,7 @@ export function declareSculler(
           size: [own("bladeLength"), own("bladeWidth"), own("bladeThickness")],
           on: along(scull, outboard),
           by: { x: scull.sign > 0 ? "max" : "min" },
-          color: DOUBLE_SCULL_DECK,
+          color: paint.deck,
         },
       ],
     ),
@@ -172,14 +161,14 @@ export function declareSculler(
             side(-1, difference(railUnder, own("wall")), z),
           ]),
         },
-        color: BOARD_PAINT,
+        color: paint.board,
       },
       {
         // The bar behind the footplates, from side to side.
         id: `${station}-foot-bar`,
         shape: {
           type: "strut",
-          radius: 0.01,
+          radius: place.bar / 2,
           from: footBarEnd(station, "Left"),
           to: footBarEnd(station, "Right"),
         },
@@ -187,22 +176,22 @@ export function declareSculler(
       },
       ...sculls.flatMap((scull): Part[] => [
         // Two stays from the gunwale meet at the lock's shank.
-        ...([0.205, -0.25] as const).map(
+        ...[rigger.fore, -rigger.aft].map(
           (fore, stay): Part => ({
             id: `${scull.name}-rigger-${stay}`,
             shape: {
               type: "strut",
-              radius: 0.012,
+              radius: rigger.thick / 2,
               from: {
                 part: null,
                 offset: {
                   // The middle of the gunwale's thickness.
-                  x: scaled(0.528 * scull.sign, own("beam")),
+                  x: scaled((scull.sign * section.rim * (1 + section.inner)) / 4, own("beam")),
                   y: own("rim"),
                   z: sum(at, fore),
                 },
               },
-              to: scull.about(-RIGGER, 0),
+              to: scull.about(-rigger.under, 0),
             },
             ...carbon,
           }),
@@ -210,10 +199,10 @@ export function declareSculler(
         ...declareOarlock<Dimension>({
           name: scull.name,
           about: scull.about,
-          rise: RIGGER,
+          rise: rigger.under,
           loom: own("loom"),
           closed: true,
-          color: DOUBLE_SCULL_CARBON,
+          color: paint.carbon,
         }),
         {
           id: `${scull.name}-grip`,

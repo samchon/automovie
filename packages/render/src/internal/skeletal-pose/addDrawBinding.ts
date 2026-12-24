@@ -26,7 +26,7 @@ export function addDrawBinding(
   ): void {
     if (!stock)
       previous.call(this, renderer, scene, camera, geometry, object, group);
-    runDrawBindings(renderer, this, geometry, object);
+    runDrawBindings(renderer, this, geometry, object, material);
   };
   if (stock) DRAW_BINDING_HOOKS.add(hook);
   material.onBeforeRender = hook;

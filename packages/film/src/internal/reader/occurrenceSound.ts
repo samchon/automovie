@@ -19,10 +19,10 @@ import type { IShotReader } from "./IShotReader";
 import { eventSubject } from "./eventSubject";
 import { stagedOccurrence } from "./stagedOccurrence";
 
-/** Sample the sound of one event, with the film second at which it sounds. */
+/** Sample the sound of one event, with the film second at which it sounds. Null for one that is silent. */
 export function occurrenceSound(
   reader: IShotReader, event: IAutoMovieCompilerFilm.IEvent, path: string,
-): IAutoMovieResult<ISoundOccurrenceSample & Pick<IAutoMovieShotEventContract, "kind"> & { readonly filmSecond: number },
+): IAutoMovieResult<(ISoundOccurrenceSample & Pick<IAutoMovieShotEventContract, "kind"> & { readonly filmSecond: number }) | null,
   IAutoMovieConstraintError, null> {
   if (reader.staged) return stagedOccurrence(reader, event, path);
   const sample: ReturnType<typeof reader.read> = reader.read(event.filmSecond);

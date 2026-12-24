@@ -47,3 +47,13 @@ test("a curve that comes again is written out with what it gains", (): void => {
   assert.equal(track.derivative(6, "before")[0], 0.5);
   assert.equal(track.derivative(6, "after")[0], 0);
 });
+
+test("a key gives the rates of both sides when the start and the knot are no round numbers", (): void => {
+  // The rate goes from 1 to -1 at 0.9 s. 0.2 + (0.9 - 0.2) lies one rounding below 0.9.
+  assert.ok(0.2 + (0.9 - 0.2) < 0.9);
+  const track: ReturnType<typeof curveTrack> = curveTrack({
+    kind: "scalar", width: 1, times: Float64Array.of(0, 0.9, 1.5), coefficients: Float64Array.of(0, 1, 0, 0, 0.9, -1, 0, 0),
+  }, { start: 0.2, end: 1.5 });
+  const [, key]: readonly number[] = track.times;
+  assert.deepEqual([track.derivative(key!, "before")[0], track.derivative(key!, "after")[0]], [1, -1]);
+});

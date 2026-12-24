@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 
+import type { IGodotScene } from "./IGodotScene";
 import type { INativeImport } from "./INativeImport";
-import type { IGodotScene } from "./openInGodot";
 import { readExpressionWeight } from "./readExpressionWeight";
 
 /** Measure the default weight of an edited shape in a file without a clip. */

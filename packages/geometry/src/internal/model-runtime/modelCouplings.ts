@@ -3,46 +3,56 @@ import type {
   IAutoMovieModelCouplingPickup, IAutoMovieModelCouplingStroke, IAutoMovieModelProducts,
 } from "@automovie/interface";
 
+import { affordanceTravelRange } from "../affordance-admission/affordanceTravelRange";
 import { adjacentFloat64 } from "../binary64/binary64Operations/adjacentFloat64";
 import type { ILineDrive } from "./ILineDrive";
+import { LeftOut } from "./LeftOut";
+import type { ModelIssues } from "./ModelIssues";
 import { mechanismRows } from "./mechanismRows";
 import { pickupRows } from "./pickupRows";
 import type { placeModel } from "./placeModel";
 
-/** Resolve transmission ranges after all rest frames exist, independently of the rigid parent tree. */
+/**
+ * Resolve transmission ranges after all rest frames exist, independently of the rigid
+ * parent tree. A transmission that cannot hold is told at its follower, which then moves
+ * by itself.
+ */
 export function modelCouplings(
   layout: ReturnType<typeof placeModel>, owners: ReadonlyMap<string, string>,
   joints: IAutoMovieModelProducts.IJoint[], affordances: IAutoMovieAffordance[],
-  drives: Map<string, ILineDrive>,
+  drives: Map<string, ILineDrive>, left: ReadonlyMap<string, LeftOut["cause"]>, issues: ModelIssues,
 ): void {
+  /** One end of a ratio. `owner` is the follower that states it. */
+  interface IEdge { owner: string; other: IAutoMovieAffordance; factor: number; inverse: boolean }
   const byId = new Map(affordances.map((site) => [site.id, site]));
   const slots = new Map(joints.map((joint, i) => [joint.id, i]));
-  const ratios = new Map<string, { other: IAutoMovieAffordance; factor: number; inverse: boolean }[]>();
+  const sources: Map<string, object> = new Map();
+  const ratios = new Map<string, IEdge[]>();
   const queue: IAutoMovieAffordance[] = [];
   const pickups: {
     spec: IAutoMovieModelCouplingPickup; leader: IAutoMovieAffordance; follower: IAutoMovieAffordance;
   }[] = [];
   for (const source of layout.input.joints) {
-    if (source.kind === "ball" || !source.follows) continue;
+    if (source.kind === "ball" || !source.follows || sources.has(source.id)) continue;
     const spec = source.follows;
-    const leader = byId.get(spec.id);
-    const follower = byId.get(source.id)!;
-    if (!leader) throw new RangeError(`Missing leader ${spec.id} of ${source.id}`);
-    if (spec.type === "ratio" || spec.type === "stroke") {
-      const edge = spec.type === "ratio" ? spec : strokeRatio(spec, leader, follower);
-      if (!edge.ratio && edge.reversible)
-        throw new RangeError(`Invalid transmission ratio at ${source.id}`);
-      follower.follows = edge;
-      connect(leader, follower, edge.ratio, false);
-      if (edge.ratio) connect(follower, leader, edge.ratio, true);
-      continue;
-    }
-    if (spec.type === "pickup") {
-      pickups.push({ spec, leader, follower });
-      continue;
-    }
-    transmit(spec, leader, follower,
-      spec.type === "table" ? spec.table : mechanismRows(spec, leader, follower, layout, owners, drives));
+    const follower = byId.get(source.id);
+    if (!follower) continue;
+    sources.set(source.id, source);
+    trial(follower, () => {
+      const leader = byId.get(spec.id);
+      if (!leader && left.has(spec.id)) throw new LeftOut("joint", spec.id, left.get(spec.id));
+      if (!leader) throw new RangeError(`Missing leader ${spec.id} of ${source.id}`);
+      if (spec.type === "ratio" || spec.type === "stroke") {
+        const edge = spec.type === "ratio" ? spec : strokeRatio(spec, leader, follower);
+        if (!edge.ratio && edge.reversible)
+          throw new RangeError(`Invalid transmission ratio at ${source.id}`);
+        follower.follows = edge;
+        connect(follower.id, leader, follower, edge.ratio, false);
+        if (edge.ratio) connect(follower.id, follower, leader, edge.ratio, true);
+      } else if (spec.type === "pickup") pickups.push({ spec, leader, follower });
+      else transmit(spec, leader, follower,
+        spec.type === "table" ? spec.table : mechanismRows(spec, leader, follower, layout, owners, drives));
+    });
   }
 
   // A measured screw pitch can propagate the elevation stop backwards to its knob.
@@ -54,14 +64,20 @@ export function modelCouplings(
   let waiting = pickups;
   while (waiting.length) {
     const open = waiting.filter(({ spec, leader, follower }): boolean => {
-      const rows = pickupRows(spec, leader, follower, layout, owners, placed);
-      if (!rows) return true;
-      transmit(spec, leader, follower, rows);
-      propagate([leader, follower]);
-      return false;
+      let rows: IAutoMovieAffordanceCoupling.IPoint[] | null = [];
+      if (!trial(follower, () => {
+        rows = pickupRows(spec, leader, follower, layout, owners, placed);
+        if (rows) transmit(spec, leader, follower, rows);
+      })) return false;
+      if (rows) propagate([leader, follower]);
+      return !rows;
     });
-    if (open.length === waiting.length)
-      throw new RangeError(`Missing travel at either end of the stack that lifts ${open[0]!.follower.id}`);
+    if (open.length === waiting.length) {
+      for (const { follower } of open) trial(follower, () => {
+        throw new RangeError(`Missing travel at either end of the stack that lifts ${follower.id}`);
+      });
+      break;
+    }
     waiting = open.reverse();
   }
   const done = new Set<string>();
@@ -69,23 +85,40 @@ export function modelCouplings(
     const chain = new Set<string>();
     let next = joint;
     while (next.follows && !done.has(next.id)) {
-      if (chain.has(next.id)) throw new RangeError(`Cyclic transmission at ${next.id}`);
-      chain.add(next.id);
+      const member: IAutoMovieAffordance = next;
       const edge: IAutoMovieAffordanceCoupling = next.follows;
       const leader = byId.get(edge.id)!;
-      if (edge.type === "ratio") {
-        if (leader.travel === undefined || next.travel === undefined) {
-          if (next.kind !== "crank" || leader.kind !== "crank")
-            throw new RangeError(`Missing travel on transmission ${next.id}`);
+      if (!trial(member, () => {
+        if (chain.has(member.id)) throw new RangeError(`Cyclic transmission at ${member.id}`);
+        chain.add(member.id);
+        if (edge.type !== "ratio") return;
+        if (leader.travel === undefined || member.travel === undefined) {
+          if (member.kind !== "crank" || leader.kind !== "crank")
+            throw new RangeError(`Missing travel on transmission ${member.id}`);
         } else {
           const a = low(leader) * edge.ratio;
           const b = leader.travel * edge.ratio;
-          assign(next, Math.min(a, b), Math.max(a, b), false);
+          assign(member, Math.min(a, b), Math.max(a, b), false);
         }
-      }
+      })) break;
       next = leader;
     }
     for (const id of chain) done.add(id);
+  }
+
+  /** Take one step for a follower. What stops it is told, and the follower is released. */
+  function trial(follower: IAutoMovieAffordance, step: () => void): boolean {
+    const path = [...layout.path(sources.get(follower.id) ?? follower), "follows"];
+    if (issues.attempt("model.assembly", path, () => { step(); return true; })) return true;
+    delete follower.follows;
+    drives.delete(follower.id);
+    for (const [id, edges] of ratios) ratios.set(id, edges.filter(({ owner }) => owner !== follower.id));
+    // It keeps its own ways. Without a stated one it stays at rest, as any other joint does.
+    const index = slots.get(follower.id)!;
+    const joint = joints[index]!;
+    if (follower.travel === undefined && follower.kind !== "crank") joints[index] = { ...joint,
+      axes: [{ ...joint.axes[0]!, range: [follower.reverse ? -follower.reverse : 0, 0] }] };
+    return false;
   }
 
   /** Publish a table and give the ranges its rows span. */
@@ -110,6 +143,9 @@ export function modelCouplings(
       max = Math.max(max, row.follower);
     }
     if (!resting) throw new RangeError(`Transmission on ${follower.id} does not preserve rest`);
+    // Neither takes a range from a table that the other cannot follow.
+    admit(leader, first.leader, table.at(-1)!.leader, true);
+    admit(follower, min, max, false);
     assign(leader, first.leader, table.at(-1)!.leader, true);
     assign(follower, min, max, false);
     follower.follows = { type: "table", id: spec.id, table,
@@ -119,12 +155,13 @@ export function modelCouplings(
   /** Pass the ranges of these joints along every ratio they drive or are driven by. */
   function propagate(known: IAutoMovieAffordance[]): void {
     for (const joint of known) {
-      for (const { other, factor, inverse } of ratios.get(joint.id) ?? []) {
-        if (other.travel !== undefined) continue;
-        const a = inverse ? driverLimit(low(joint), factor) : low(joint) * factor;
-        const b = inverse ? driverLimit(joint.travel!, factor) : joint.travel! * factor;
-        assign(other, Math.min(a, b), Math.max(a, b), false);
-        known.push(other);
+      for (const { owner, other, factor, inverse } of ratios.get(joint.id) ?? []) {
+        if (other.travel !== undefined || !byId.get(owner)!.follows) continue;
+        if (trial(byId.get(owner)!, () => {
+          const a = inverse ? driverLimit(low(joint), factor) : low(joint) * factor;
+          const b = inverse ? driverLimit(joint.travel!, factor) : joint.travel! * factor;
+          assign(other, Math.min(a, b), Math.max(a, b), false);
+        })) known.push(other);
       }
     }
   }
@@ -154,29 +191,33 @@ export function modelCouplings(
     return driver;
   }
 
-  function connect(from: IAutoMovieAffordance, other: IAutoMovieAffordance, factor: number, inverse: boolean): void {
+  function connect(
+    owner: string, from: IAutoMovieAffordance, other: IAutoMovieAffordance, factor: number, inverse: boolean,
+  ): void {
     const edges = ratios.get(from.id) ?? [];
-    edges.push({ other, factor, inverse });
+    edges.push({ owner, other, factor, inverse });
     ratios.set(from.id, edges);
   }
 
   function low(site: IAutoMovieAffordance): number {
-    return -(site.kind === "wheel" ? site.travel! : site.reverse ?? 0);
+    return affordanceTravelRange(site).minimum ?? 0;
   }
 
-  function assign(site: IAutoMovieAffordance, min: number, max: number, entire: boolean): void {
+  /** Ask whether a joint can go this range. */
+  function admit(site: IAutoMovieAffordance, min: number, max: number, entire: boolean): void {
     // Own ratio multiplication can overflow binary64.
     if (Math.abs(min) === Infinity || Math.abs(max) === Infinity || min > 0 || max < 0)
       throw new RangeError(`Invalid derived range of ${site.id}`);
-    if (site.travel !== undefined) {
-      if (entire ? min !== low(site) || max !== site.travel : min < low(site) || max > site.travel)
-        throw new RangeError(`Transmission outside declared range of ${site.id}`);
-      return;
-    }
-    if (site.kind === "wheel") {
-      max = Math.max(max, -min);
-      min = -max;
-    } else if (min < 0) site.reverse = -min;
+    if (site.travel !== undefined &&
+      (entire ? min !== low(site) || max !== site.travel : min < low(site) || max > site.travel))
+      throw new RangeError(`Transmission outside declared range of ${site.id}`);
+  }
+
+  function assign(site: IAutoMovieAffordance, min: number, max: number, entire: boolean): void {
+    admit(site, min, max, entire);
+    if (site.travel !== undefined) return;
+    // A wheel without a stated other way would turn as far there.
+    if (site.kind === "wheel" ? site.reverse !== undefined || min !== -max : min < 0) site.reverse = 0 - min;
     site.travel = max || 0;
     const index = slots.get(site.id)!;
     const joint = joints[index]!;

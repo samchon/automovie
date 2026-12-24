@@ -1,5 +1,6 @@
 import type { IAutoMovieModelShapeGrowth, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { meshOf } from "../mesh-building/meshOf";
 import type { IModelForm } from "../model-form/IModelForm";
 import { radialDirections } from "../model-form/radialDirections";
@@ -10,8 +11,18 @@ import { growthSides } from "./growthSides";
 import { growthPlan } from "./growthPlan";
 import { plantForm } from "./plantForm";
 
-/** Fit centreline distances to the specified envelope without dilating the measured trunk radius. */
-export function growthForm(shape: IAutoMovieModelShapeGrowth): IModelForm {
+/**
+ * Fit centreline distances to the specified envelope without dilating the measured trunk
+ * radius. A width that the trunk or the branches cannot keep is told, and the tree then
+ * keeps the proportions in which it grows to its height.
+ *
+ * @param tell Hears of such a width. Without it the width throws.
+ */
+export function growthForm(
+  shape: IAutoMovieModelShapeGrowth,
+  tell: (field: string, reason: string) => void = (_field, reason) => { throw new RangeError(reason); },
+): IModelForm {
+  if (shape.width !== undefined && shape.width < shape.radius * 2) return free("The specified width cannot contain the trunk");
   const sides: readonly number[] = growthSides(shape);
   growthPlan(shape, sides);
   const wood = growthBranches(shape);
@@ -39,7 +50,7 @@ export function growthForm(shape: IAutoMovieModelShapeGrowth): IModelForm {
         const { x, y, z } = translation;
         if (y > 0) vertical = Math.min(vertical, (shape.height - offset.y) / y);
         if (limit !== undefined) {
-          const distance = Math.hypot(x, z);
+          const distance = hypotBinary64(x, z);
           if (distance > 0) {
             // Solve |s * centre + offset| <= width/2 on the positive scaling ray.
             const along = (x * offset.x + z * offset.z) / distance;
@@ -63,6 +74,8 @@ export function growthForm(shape: IAutoMovieModelShapeGrowth): IModelForm {
   }
   if (limit === undefined) horizontal = vertical;
   else if (horizontal === Infinity && limit === shape.radius) horizontal = vertical;
+  if (limit !== undefined && (horizontal <= 0 || horizontal === Infinity))
+    return free("The specified width cannot contain the branches");
   // Unbounded envelope scaling stays at the initial Infinity sentinel or overflows binary64.
   if (vertical <= 0 || horizontal <= 0 || vertical === Infinity || horizontal === Infinity)
     throw new RangeError("The grown centreline cannot attain the specified envelope");
@@ -76,12 +89,12 @@ export function growthForm(shape: IAutoMovieModelShapeGrowth): IModelForm {
     positions[k] = x;
     positions[k + 1] = y;
     positions[k + 2] = z;
-    widest = Math.max(widest, Math.hypot(x, z));
+    widest = Math.max(widest, hypotBinary64(x, z));
     if (y - shape.height > 8 * Number.EPSILON * Math.max(Math.abs(p.y), shape.height))
       throw new RangeError("The specified height cannot contain a branch section");
   }
   if (limit !== undefined && Math.abs(widest - limit) > 16 * Number.EPSILON * limit)
-    throw new RangeError("The specified width cannot contain the trunk and branches");
+    tell("width", "The specified width cannot contain the trunk and branches");
   const branches: IAutoMovieTransform[][] = [];
   for (const { rows, level } of wood) if (level === shape.levels.length - 1)
     branches.push(rows.map(({ translation, rotation }) => {
@@ -91,6 +104,12 @@ export function growthForm(shape: IAutoMovieModelShapeGrowth): IModelForm {
         metres(rotateVector(rotation, { x: 1, y: 0, z: 0 })));
     }));
   return { ...plantForm(meshOf(positions, indices, uvs, seams)), twigs: { branches, scale: vertical } };
+
+  function free(reason: string): IModelForm {
+    tell("width", reason);
+    const { width: _width, ...grown } = shape;
+    return growthForm(grown, tell);
+  }
 
   function metres({ x, y, z }: IAutoMovieVector3): IAutoMovieVector3 {
     return { x: horizontal * x, y: vertical * y, z: horizontal * z };

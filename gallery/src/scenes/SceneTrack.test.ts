@@ -3,7 +3,7 @@ import {
   AutoMovieGeometryKinematicsOperations,
   AutoMovieGeometryQuaternion,
 } from "@automovie/geometry";
-import { AutoMovieHumanoidRestFrame } from "@automovie/human";
+import { AutoMovieHumanDefaultHumanoidRom, AutoMovieHumanoidRestFrame } from "@automovie/human";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -84,8 +84,8 @@ describe("SceneTrack.prepare", () => {
       { bone: "tip", parent: "base", position: [1, 0, 0], tip: null, radius: 0.04 },
     ];
     const figures: ITake.IFigure[] = [
-      { subject: "a", body: "test", bones, plants: [{ bone: "tip", start: 0.5, end: 0.875 }] },
-      { subject: "b", body: "test", bones, plants: [{ bone: "tip", start: 0.5, end: 0.75 }] },
+      { subject: "a", body: "test", reflected: true, bones, plants: [{ bone: "tip", start: 0.5, end: 0.875 }] },
+      { subject: "b", body: "test", reflected: true, bones, plants: [{ bone: "tip", start: 0.5, end: 0.75 }] },
     ];
     const track: SceneTrack.ITrack = {
       fps: 2, frames: 3, duration: 0.875,
@@ -118,6 +118,7 @@ describe("SceneTrack.prepare", () => {
     const track: SceneTrack.ITrack = {
       fps: 1, frames: 2, orders: [["hips", "leftFoot"], ["frame"]],
       figures: [{
+        reflected: true,
         bones: [{ bone: "hips", parent: null }, { bone: "leftFoot", parent: "hips" }],
         plants: [{ bone: "leftFoot", start: 0, end: 1, carrier: { group: 1, bone: "frame" } }],
       }],
@@ -141,7 +142,7 @@ describe("SceneTrack.prepare", () => {
     const track: SceneTrack.ITrack = {
       fps: 2, frames: 3, duration: 0.875,
       orders: [["root", "hinge", "link"]],
-      figures: [{ bones: [
+      figures: [{ reflected: true, bones: [
         { bone: "root", parent: null },
         { bone: "hinge", parent: "root", constraint: { flexion: null, abduction: null, twist: null } },
         { bone: "link", parent: "hinge" },
@@ -275,6 +276,7 @@ function turningArm(): ITake {
   const figures: ITake.IFigure[] = [{
     subject: "actor",
     body: "test",
+    reflected: true,
     bones: [
       { bone: "upper", parent: "absent", position: [0, 0, 0], tip: null, radius: 0.04 },
       { bone: "lower", parent: "upper", position: [0.3, 0, 0], tip: null, radius: 0.03 },
@@ -413,10 +415,57 @@ describe("articulated playback", () => {
     assert.ok(Math.abs(apex - 0.5) < 1e-12);
   });
 
+  /** One part that turns 120 degrees about a diagonal of its axes in a second, from rest. */
+  function diagonalTurn(bone: SceneTrack.IBone, signs: readonly number[]): SceneTrack.ITransform["rotation"] {
+    const half: number = 16384;
+    return SceneTrack.sample({
+      fps: 1, frames: 2, orders: [["body", bone.bone]],
+      figures: [{ reflected: false, bones: [{ bone: "body", parent: null }, bone] }],
+      values: Int16Array.from([
+        0, 0, 0, 0, 0, 0, 32767, 100, 0, 0, 0, 0, 0, 32767,
+        0, 0, 0, 0, 0, 0, 32767, 100, 0, 0, ...signs.map((sign) => sign * half), half,
+      ]),
+    }, 0.5)[0]![1]!.rotation;
+  }
+  const DIAGONALS: readonly (readonly [number, number, number])[] = [-1, 1].flatMap((x) =>
+    [-1, 1].flatMap((y) => [-1, 1].map((z) => [x, y, z] as const)));
+
+  test("a part without a stated joint turns freely, whatever its name", (): void => {
+    // A quarter turn about each of two axes is a turn of 120 degrees about a
+    // diagonal, so the free turn is 60 degrees about that diagonal half way.
+    for (const name of ["leftHand", "leftLowerArm", "head", "lid"])
+      for (const signs of DIAGONALS) {
+        const { x, y, z, w } = diagonalTurn({ bone: name, parent: "body" }, signs);
+        const side: number = 0.5 / Math.sqrt(3);
+        [x, y, z].forEach((value, i) => assert.ok(Math.abs(value - side * signs[i]!) < 1e-12, `${name} ${signs.join()}`));
+        assert.ok(Math.abs(w - Math.cos(Math.PI / 6)) < 1e-12);
+      }
+  });
+
+  test("a part turns within the joint that its figure states, whatever its name", (): void => {
+    const bone: SceneTrack.IBone = {
+      bone: "lid", parent: "body",
+      axes: {
+        flexion: { x: 1, y: 0, z: 0 }, abduction: { x: 0, y: 1, z: 0 }, twist: { x: 0, y: 0, z: 1 },
+        rotationOrder: "flexion-abduction-twist",
+      },
+      constraint: { flexion: { min: -90, max: 90 }, abduction: { min: -90, max: 90 }, twist: null },
+    };
+    // The end is a quarter turn about X and then one about the turned Y. Half
+    // way each has turned 45 degrees, and nothing has turned about Z.
+    const s: number = Math.sin(Math.PI / 8);
+    const c: number = Math.cos(Math.PI / 8);
+    const turned = diagonalTurn(bone, [1, 1, 1]);
+    const expected = { x: s * c, y: c * s, z: s * s, w: c * c };
+    for (const key of ["x", "y", "z", "w"] as const)
+      assert.ok(Math.abs(turned[key] - expected[key]) < 1e-12, key);
+  });
+
   test("binds the hierarchy once and keeps the cursor through a bounds visit", (): void => {
     const { track, figures }: ITake = turningArm();
     let reads: number = 0;
     track.figures = [{
+      reflected: true,
       get bones(): ITake.IFigure["bones"] {
         reads++;
         return figures[0]!.bones;
@@ -539,6 +588,25 @@ describe("SceneTrack.record", () => {
     assert.equal(packed.errors[0]?.location?.subject, "cart");
     assert.equal(packed.errors[0]?.location?.filmTime, 0.25);
   });
+
+  test("keeps the frames before the one its reader cannot give, and names no fault of its own", () => {
+    for (const last of [0, 2]) {
+      const reads: number[] = [];
+      const { orders, packed, end } = SceneTrack.record(4, (frame) => {
+        reads.push(frame);
+        return frame === last ? null : [[{
+          bone: "frame", position: { x: frame, y: 0, z: 0 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+        }]];
+      }, { subjects: ["cart"], time: (frame) => frame / 4 }, [], false);
+      assert.deepEqual(reads, last === 0 ? [0] : [0, 1, 2]);
+      assert.deepEqual(orders, last === 0 ? [] : [["frame"]]);
+      assert(!packed.success);
+      assert.deepEqual(packed.errors, []);
+      assert.equal(packed.value?.frames ?? null, last === 0 ? null : 2);
+      assert.equal(end, last === 0 ? 0 : 0.25);
+    }
+  });
 });
 
 describe("SceneTrack.encode", () => {
@@ -657,11 +725,15 @@ describe("constrained Human arm/hand playback interpolation", () => {
     }[],
     withAttachment = false,
   ): SceneTrack.ITrack {
+    const joint = (bone: "rightUpperArm" | "rightLowerArm" | "rightHand" | "rightIndexProximal"): SceneTrack.IJoint => ({
+      axes: AutoMovieGeometryHumanoidJointAxes[bone],
+      constraint: AutoMovieHumanDefaultHumanoidRom[bone],
+    });
     const bones: SceneTrack.IFigure["bones"] = [
-      { bone: "rightUpperArm", parent: null },
-      { bone: "rightLowerArm", parent: "rightUpperArm" },
-      { bone: "rightHand", parent: "rightLowerArm" },
-      { bone: "rightIndexProximal", parent: "rightHand" },
+      { bone: "rightUpperArm", parent: null, ...joint("rightUpperArm") },
+      { bone: "rightLowerArm", parent: "rightUpperArm", ...joint("rightLowerArm") },
+      { bone: "rightHand", parent: "rightLowerArm", ...joint("rightHand") },
+      { bone: "rightIndexProximal", parent: "rightHand", ...joint("rightIndexProximal") },
     ];
     const order: string[] = bones.map(({ bone }) => bone);
     const toDisp = (p: { x: number; y: number; z: number }) => ({ x: p.z, y: p.y, z: p.x });
@@ -702,7 +774,7 @@ describe("constrained Human arm/hand playback interpolation", () => {
       fps: 12,
       frames: frames.length,
       duration: (frames.length - 1) * dt,
-      figures: [{ bones }],
+      figures: [{ reflected: true, bones }],
       orders,
       values: encoded.value.values,
     };

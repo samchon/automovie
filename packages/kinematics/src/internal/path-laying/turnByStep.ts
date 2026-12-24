@@ -39,5 +39,5 @@ export function turnByStep(
     const angle: number = whole * readPart(step, 1, at)[0]!;
     const [along, aside] = [AutoMovieGeometryMath.cos(angle), AutoMovieGeometryMath.sin(angle) / sine];
     return begin.map((value, c) => along * value + aside * across[c]!);
-  }, step.times, [rest, rest], begin, tolerance)!;
+  }, step.times, [rest, rest], begin, tolerance).part;
 }

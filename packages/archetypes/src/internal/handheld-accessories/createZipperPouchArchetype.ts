@@ -12,6 +12,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { sheetOf } from "../yielding-parts/sheetOf";
 import { ZIPPER_POUCH_SIZE } from "./ZIPPER_POUCH_SIZE";
 
@@ -296,7 +297,7 @@ export function createZipperPouchArchetype(
         rides: null,
       },
     ],
-    sites: [
+    sites: touching([
       // The mouth's edges and the base, where the side panels are sewn.
       ...SIDES.flatMap(
         ({ sign }): Node<IAutoMovieModelSite<string>>[] => [
@@ -351,7 +352,7 @@ export function createZipperPouchArchetype(
           },
         },
       },
-    ],
+    ]),
     physics: { mass: quantity<Dimension>("mass"), material: "fabric" },
   };
 }

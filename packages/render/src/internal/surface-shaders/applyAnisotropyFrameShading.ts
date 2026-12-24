@@ -11,6 +11,10 @@ import { ANISOTROPY_FRAME_GLSL } from "./ANISOTROPY_FRAME_GLSL";
  * first texture coordinates, so they follow skins, morphs, cloth and edits of
  * the shape alike, and a triangle without usable coordinates changes only its
  * own pixels, which take the plain highlight.
+ *
+ * A normal that leans away from the eye reflects no highlight to it. Three.js
+ * divides by the slopes of the view there, which are nothing for a thin hair, and
+ * draws white specks.
  */
 export function applyAnisotropyFrameShading(material: THREE.Material): void {
   addRenderShaderPatch(material, {
@@ -18,6 +22,7 @@ export function applyAnisotropyFrameShading(material: THREE.Material): void {
     apply: (shader): void => {
       shader.fragmentShader = editShader(shader.fragmentShader, [
         { place: "lights_physical_fragment", after: ANISOTROPY_FRAME_GLSL },
+        { place: "anisotropicVisibility", before: "V = dotNV > 0.0 ? V : 0.0;" },
       ]);
     },
   });

@@ -191,6 +191,8 @@ test("launch climbs from the pad through its staged thrust", (): void => {
   // Heading 90 is +X. From 1.25 s it is commanded over by one degree a second,
   // up to the kick of 15 degrees. Gravity bends its way over faster than its
   // thrust, and once its velocity leans further than the command it follows that.
+  // `velocity` is the mean over the hundredth of a second before, in which the way bends
+  // by g sin(lean) / v for 0.005 s, about 2e-4 rad. A thousandth leaves room for that alone.
   const { x, y } = velocity(plan, 4);
   const lean = Math.max(2.75 * Math.PI / 180, Math.atan2(x, y));
   assert.ok(Math.abs(up(4).x - Math.sin(lean)) <= 1e-3 && Math.abs(up(4).z) <= 1e-6, `(${up(4).x}, ${up(4).z}) on a way ${lean} rad over`);

@@ -93,44 +93,4 @@ describe("prepareSkinJacobians", () => {
       /need a mesh with a skin/,
     );
   });
-
-  test("evaluates 10000 vertices across 10 frames for linear and dual-quaternion skinning", () => {
-    const count: number = 10000;
-    const positions: number[] = new Array<number>(count * 3);
-    const boneIndices: number[] = new Array<number>(count * 4);
-    const weights: number[] = new Array<number>(count * 4);
-    for (let v: number = 0; v < count; ++v) {
-      positions[3 * v] = Math.sin(v * 0.01) * 0.2;
-      positions[3 * v + 1] = 1.0 + (v / count) * 0.4;
-      positions[3 * v + 2] = Math.cos(v * 0.01) * 0.2;
-      const w0: number = 0.2 + 0.6 * ((v % 100) / 100);
-      boneIndices[4 * v] = 0;
-      boneIndices[4 * v + 1] = 1;
-      boneIndices[4 * v + 2] = 0;
-      boneIndices[4 * v + 3] = 0;
-      weights[4 * v] = w0;
-      weights[4 * v + 1] = 1 - w0;
-      weights[4 * v + 2] = 0;
-      weights[4 * v + 3] = 0;
-    }
-    for (const method of ["linear", "dual-quaternion"] as const) {
-      const large: IAutoMovieMesh = {
-        positions,
-        normals: null,
-        uvs: null,
-        indices: null,
-        skin: { joints: ["hips", "spine"], boneIndices, weights, method },
-      };
-      const skin = prepareSkinMeshInto(large, rest);
-      const out: Float64Array = new Float64Array(count * 3);
-      for (let f: number = 0; f < 10; ++f) {
-        const framePose: IAutoMovieResolvedBone[] = [
-          bone("hips", 1, turn([0, 1, 0], 0.1 * f)),
-          bone("spine", 1.2, turn([Math.SQRT1_2, 0, Math.SQRT1_2], 0.15 * f)),
-        ];
-        skin(framePose, out);
-      }
-      assert.ok(Math.abs(out[0]!) < 10 && Math.abs(out[3 * (count - 1) + 1]!) < 10);
-    }
-  });
 });

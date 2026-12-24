@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypePoolWater } from "../../models/sport/field/AutoMovieArchetypePoolWater";
+import { touching } from "../contact-surfaces/touching";
 
 /** A level translucent rectangle at Y = 0, seen from above. */
 export function declarePoolWater(
@@ -42,7 +43,7 @@ export function declarePoolWater(
     connections: [
       { parent: { part: null, turn: { x: -90 } }, child: { part: "surface" } },
     ],
-    sites: [
+    sites: touching([
       {
         id: "water",
         kind: "surface",
@@ -50,7 +51,7 @@ export function declarePoolWater(
         width,
         depth: length,
       },
-    ],
+    ]),
     physics: null,
   };
 }

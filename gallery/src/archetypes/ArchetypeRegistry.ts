@@ -14,28 +14,6 @@ import { prepareGalleryModel } from "./prepareGalleryModel";
 /** What every public archetype owner's name starts with. */
 const OWNER_PREFIX: string = "AutoMovieArchetype";
 
-/**
- * Stable authored IDs of producers an owner publishes beside `.create`, by
- * owner and member, so saved scenes keep their pre-namespace IDs.
- */
-const STABLE_MEMBER_IDS: Readonly<
-  Record<string, Readonly<Record<string, string>>>
-> = {
-  AutoMovieArchetypeInstrument: {
-    createCymbal: "createCymbal",
-    createDrumstick: "createDrumstick",
-    createViolinBow: "createViolinBow",
-  },
-  AutoMovieArchetypeRailCarriage: { createPlatform: "createRailPlatform" },
-  AutoMovieArchetypeWheelService: {
-    createHub: "createWheelHub",
-    createWheel: "createServiceWheel",
-    createFastener: "createWheelFastener",
-    createWrench: "createLugWrench",
-    createJack: "createServiceJack",
-  },
-};
-
 /** The website's local resolver for the installed archetype package. */
 export namespace ArchetypeRegistry {
   /** A model the website can display or place. */
@@ -130,23 +108,18 @@ export namespace ArchetypeRegistry {
       for (const [name, owner] of Object.entries<unknown>(exports)) {
         if (!isRecord(owner)) continue;
         // The public name states the ID, so publishing an owner registers it.
-        const members: [string, string][] = [
-          ["create", `create${name.slice(OWNER_PREFIX.length)}`],
-          ...Object.entries<string>(STABLE_MEMBER_IDS[name] ?? {}),
-        ];
-        for (const [member, id] of members) {
-          const factory: unknown = owner[member];
-          if (!isFactory(factory)) continue;
-          const root: IRoot = {
-            id,
-            expression: `archetypes.${name}.${member}`,
-            call: factory,
-          };
-          roots.push(root);
-          ids.push(id);
-          if (!byId.has(id)) byId.set(id, root);
-          if (member === "create") owners.set(factory, name);
-        }
+        const id: string = `create${name.slice(OWNER_PREFIX.length)}`;
+        const factory: unknown = owner["create"];
+        if (!isFactory(factory)) continue;
+        const root: IRoot = {
+          id,
+          expression: `archetypes.${name}.create`,
+          call: factory,
+        };
+        roots.push(root);
+        ids.push(id);
+        if (!byId.has(id)) byId.set(id, root);
+        owners.set(factory, name);
       }
       return { id: family, roots };
     });
@@ -205,8 +178,18 @@ export namespace ArchetypeRegistry {
     seed?: number,
     compiler?: AutoMovieCompiler,
   ): Model {
+    return drawable(prepare(id, params, seed, compiler));
+  }
+
+  /** Build as {@link build} does and hand on what is wrong with the model. */
+  export function prepare(
+    id: string,
+    params: Record<string, unknown>,
+    seed?: number,
+    compiler?: AutoMovieCompiler,
+  ): IAutoMovieResult<Model, IAutoMovieError, Model | null> {
     const found: IFactory | undefined = get(id);
-    return requireValue(found === undefined ? missingProducer(id) : construct(found, params, seed, compiler));
+    return found === undefined ? missingProducer(id) : construct(found, params, seed, compiler);
   }
 
   /**
@@ -249,13 +232,13 @@ export namespace ArchetypeRegistry {
     return `${error.archetype} ${error.axis}: ${error.reason}. ${error.fix}`;
   }
 
-  /** Read the model from its installed producer, retaining any refusal details. */
+  /** Read the model from its installed producer, retaining what is wrong with it. */
   export function construct(
     producer: IFactory,
     params: Record<string, unknown>,
     seed?: number,
     compiler?: AutoMovieCompiler,
-  ): IAutoMovieResult<Model, IAutoMovieError, null> {
+  ): IAutoMovieResult<Model, IAutoMovieError, Model | null> {
     const declared = declareFrom(producer, params, seed);
     if (!declared.success) return declared;
     return prepareGalleryModel(declared.value, compiler);
@@ -307,9 +290,27 @@ export namespace ArchetypeRegistry {
   export function requireValue<Value, Fallback>(
     result: IAutoMovieResult<Value, IAutoMovieError, Fallback>,
   ): Value {
-    if (!result.success)
-      throw new Error(result.errors.map((error) => error.domain === "archetype" ? describeError(error) : error.reason).join("\n"));
+    if (!result.success) throw refused(result.errors);
     return result.value;
+  }
+
+  /**
+   * Take what the compiler could make of a model or a body for staging and checks.
+   *
+   * What is wrong with it is told by the take, which compiles the same declaration.
+   *
+   * @throws {Error} The findings, when nothing of it can be drawn.
+   */
+  export function drawable<Value>(
+    result: IAutoMovieResult<Value, IAutoMovieError, Value | null>,
+  ): Value {
+    if (result.success) return result.value;
+    if (result.value === null) throw refused(result.errors);
+    return result.value;
+  }
+
+  function refused(errors: readonly IAutoMovieError[]): Error {
+    return new Error(errors.map((error) => error.domain === "archetype" ? describeError(error) : error.reason).join("\n"));
   }
 
   export type TrajectoryCapability = "vehicle" | "legged" | "rigid" | "rowing";

@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStageSling } from "../../models/props/equipment/AutoMovieArchetypeStageSling";
+import { touching } from "../contact-surfaces/touching";
 
 /**
  * A sling hung folded from the hand. Two taut cords of equal length run from the
@@ -90,7 +91,7 @@ export function declareStageSling(
       { parent: { ...hand, turn: { x: 90 } }, child: { part: "loop", align: { x: "min" } } },
       { parent: hand, child: { part: "knot", align: { x: "max" } } },
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -114,7 +115,7 @@ export function declareStageSling(
         kind: "socket",
         at: { part: "pouch", align: { y: "max" } },
       },
-    ],
+    ]),
     physics: { mass, material: "composite", acoustic: "wood" },
   };
 }

@@ -1,13 +1,9 @@
 import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieMotionInterval, IAutoMovieStagingResult } from "@automovie/interface";
 
-import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
 import type { ILevelContact } from "./ILevelContact";
 import type { ILevelNumbers } from "./ILevelNumbers";
-import { MASS_MOVEMENT } from "./MASS_MOVEMENT";
 import { controlLevelNumbers } from "./controlLevelNumbers";
 import { leansWithin } from "./leansWithin";
-import { refuseMass } from "./refuseMass";
 
 /** Precision of a force that comes from a solved movement, as a part of the weight. */
 const PRECISION: number = 1e-7;
@@ -27,18 +23,8 @@ export function proveContactForce(
   rate: number,
   length: number,
   contacts: readonly ILevelContact[],
-  { phase }: Pick<AutoMovieKinematicsMassMovement.IPhase, "phase">,
-  { start, end }: IAutoMovieMotionInterval,
   weight: number,
-): IAutoMovieStagingResult<null> {
-  for (const control of controlLevelNumbers(force, rate, length)) {
-    if (V.length(control) <= PRECISION * weight) continue;
-    const failed: ILevelContact | undefined = contacts.find((contact) => !leansWithin(contact, control));
-    if (!failed) continue;
-    const { normal, friction, relation } = failed;
-    const along: number = V.dot(control, normal!);
-    const needed: number | null = along > 0 ? V.length(V.addScaled(control, normal!, -along)) / along : null;
-    return refuseMass(MASS_MOVEMENT, "unsupported", needed, `A coefficient of friction of at most ${friction}`, `Between ${start} and ${end} s of phase ${phase} the force leans by ${needed ?? "more than a right angle"} times its part along the normal of relation ${relation}, and its friction is ${friction}. A place of the load alone plans no path within the friction.`, "Ask the form with whole forces and moments.");
-  }
-  return { success: true, value: null };
+): boolean {
+  return controlLevelNumbers(force, rate, length).every((control) =>
+    V.length(control) <= PRECISION * weight || contacts.every((contact) => leansWithin(contact, control)));
 }

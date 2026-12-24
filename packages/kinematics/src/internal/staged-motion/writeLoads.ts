@@ -8,7 +8,6 @@ import type {
   IAutoMovieStagedCurve,
   IAutoMovieStagedMotion,
   IAutoMovieStagedRelation,
-  IAutoMovieStagingResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -40,7 +39,8 @@ const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
  *
  * @param motion The motion with its events, sound but for the loads.
  * @param numbers Number of each statement among the relations.
- * @returns The relations with the numbers of their curves.
+ * @returns The relations with the numbers of their curves, and what is wrong with a frame.
+ *   A relation whose frame has no place bears an unknown load.
  */
 export function writeLoads(
   producer: string,
@@ -50,8 +50,8 @@ export function writeLoads(
   motion: IAutoMovieStagedMotion,
   numbers: Int32Array,
   list: CurveList,
-): IAutoMovieStagingResult<readonly IAutoMovieStagedRelation[]> {
-  if (!masses.length) return { success: true, value: motion.relations };
+): { readonly relations: readonly IAutoMovieStagedRelation[]; readonly errors: ReturnType<typeof turnFrames>["errors"] } {
+  if (!masses.length) return { relations: motion.relations, errors: [] };
   const borne = motion.relations.flatMap((relation, number) => {
     const statement: number = numbers.indexOf(number);
     const { start, end } = relation.interval;
@@ -63,20 +63,18 @@ export function writeLoads(
     const { statement: declared } = staging.statements[statement]!;
     return parts ? [{ relation, number, statement, parts, bends, meets: declared.type === "relation" && declared.meet === "frames" }] : [];
   });
-  const firsts: IAutoMovieStagingResult<readonly FrameTurner[]> = turnFrames(
-    producer, motion, borne.map(({ relation }) => relation.a), borne.map(({ statement }) => ["statements", statement, "a"]),
+  const firsts: ReturnType<typeof turnFrames> = turnFrames(
+    producer, motion, borne.map(({ relation }) => relation.a), borne.map(({ statement }) => ["statements", statement, "a"]), staging.staging.tolerance.distance,
   );
-  if (!firsts.success) return firsts;
   const meeting = borne.filter(({ meets }) => meets);
-  const seconds: IAutoMovieStagingResult<readonly FrameTurner[]> = turnFrames(
-    producer, motion, meeting.map(({ relation }) => relation.b), meeting.map(({ statement }) => ["statements", statement, "b"]),
+  const seconds: ReturnType<typeof turnFrames> = turnFrames(
+    producer, motion, meeting.map(({ relation }) => relation.b), meeting.map(({ statement }) => ["statements", statement, "b"]), staging.staging.tolerance.distance,
   );
-  if (!seconds.success) return seconds;
-  const met: ReadonlySet<number> = new Set(meeting.flatMap(({ number, parts }, index) => (meetsThere(parts, seconds.value[index]!) ? [number] : [])));
+  const met: ReadonlySet<number> = new Set(meeting.flatMap(({ number, parts }, index) => (meetsThere(parts, seconds.turners[index]!) ? [number] : [])));
 
   const relations: IAutoMovieStagedRelation[] = [...motion.relations];
   for (const [index, { relation, number, parts, bends }] of borne.entries()) {
-    const curves = writeLoad(relation, parts, bends, firsts.value[index]!);
+    const curves = writeLoad(relation, parts, bends, firsts.turners[index]!);
     if (!curves) continue;
     const [point, force, moment] = curves.map((curve) => {
       if (!isStill(curve.coefficients, 3)) return curve;
@@ -86,7 +84,7 @@ export function writeLoads(
       ...relation, point: parts[0]!.rest && !met.has(number) ? list.add(point!) : -1, force: list.add(force!), moment: list.add(moment!),
     };
   }
-  return { success: true, value: relations };
+  return { relations, errors: [...firsts.errors, ...seconds.errors] };
 }
 
 /** The curves of point, force and moment, or `null` when the first frame lacks a place at a second. */

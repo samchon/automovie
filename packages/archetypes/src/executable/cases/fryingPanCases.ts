@@ -129,31 +129,31 @@ export const fryingPanCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "frying-pan-rim-inside-floor": {
     create: () => AutoMovieArchetypeFryingPan.create({ location: { file: "src/executable/cases/fryingPanCases.ts", line: 139, column: 19 }, ...AutoMovieArchetypeFryingPan.REFERENCE, floorDiameter: 0.28 }, 1),
-    refused: "The sloped wall widens from the floor's outer edge to the rim.",
+    faults: "The sloped wall widens from the floor's outer edge to the rim.",
   },
   "frying-pan-negative-diameter": {
     create: () => AutoMovieArchetypeFryingPan.create({ location: { file: "src/executable/cases/fryingPanCases.ts", line: 143, column: 19 }, ...AutoMovieArchetypeFryingPan.REFERENCE, diameter: -0.1 }, 1),
-    refused: "The round rim is the widest part of the bowl.",
+    faults: "The round rim is the widest part of the bowl.",
   },
   "frying-pan-helper-length-negative": {
     create: () => AutoMovieArchetypeFryingPan.create({ location: { file: "src/executable/cases/fryingPanCases.ts", line: 147, column: 19 }, ...AutoMovieArchetypeFryingPan.REFERENCE, helperHandle: { length: -0.01, width: 0.11, thickness: 0.01 } }, 1),
-    refused: "The helper loop reaches beyond the pan wall.",
+    faults: "The helper loop reaches beyond the pan wall.",
   },
   "frying-pan-helper-shorter-than-its-end": {
     create: () => AutoMovieArchetypeFryingPan.create({ location: { file: "src/executable/cases/fryingPanCases.ts", line: 151, column: 19 }, ...AutoMovieArchetypeFryingPan.REFERENCE, helperHandle: { length: 0.04, width: 0.11, thickness: 0.01 } }, 1),
-    refused: "The helper loop reaches at least the radius of its rounded end.",
+    faults: "The helper loop reaches at least the radius of its rounded end.",
   },
   "frying-pan-bracket-below-floor": {
     create: () => AutoMovieArchetypeFryingPan.create({ location: { file: "src/executable/cases/fryingPanCases.ts", line: 155, column: 19 }, ...AutoMovieArchetypeFryingPan.REFERENCE, wallThickness: 0.05 }, 1),
-    refused: true,
+    faults: true,
   },
   "frying-pan-handle-shorter-than-a-hand": {
     create: () => AutoMovieArchetypeFryingPan.create({ location: { file: "src/executable/cases/fryingPanCases.ts", line: 159, column: 19 }, ...AutoMovieArchetypeFryingPan.REFERENCE, handleLength: 0.09 }, 1),
-    refused: "A whole hand fits on the handle beyond its tang.",
+    faults: "A whole hand fits on the handle beyond its tang.",
   },
   "frying-pan-helper-wider-than-pan": {
     create: () => AutoMovieArchetypeFryingPan.create({ location: { file: "src/executable/cases/fryingPanCases.ts", line: 163, column: 19 }, ...AutoMovieArchetypeFryingPan.REFERENCE, helperHandle: { length: 0.2, width: 0.3, thickness: 0.01 } }, 1),
-    refused: true,
+    faults: true,
   },
   "frying-pan-small-egg-pan": {
     create: () => AutoMovieArchetypeFryingPan.create({

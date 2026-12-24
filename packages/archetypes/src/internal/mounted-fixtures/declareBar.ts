@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBar } from "../../models/architecture/structure/AutoMovieArchetypeBar";
+import { touching } from "../contact-surfaces/touching";
 
 type Dimension = AutoMovieArchetypeBar.Dimension;
 type Quantity =
@@ -91,7 +92,7 @@ export function declareBar(
         }),
       ),
     ],
-    sites: [
+    sites: touching([
       {
         id: "bar",
         kind: "bar",
@@ -105,7 +106,7 @@ export function declareBar(
         aperture: diameter,
         length,
       },
-    ],
+    ]),
     physics: { mass: { dimension: "mass" }, material: "steel" },
   };
 }

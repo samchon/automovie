@@ -26,7 +26,7 @@ export interface IArchetypeFamily {
 
   /**
    * Whether an alternative form's read model states a range that excludes a
-   * value of a dimension, so the form refuses it by its own contract and the
+   * value of a dimension, so the form reports it by its own contract and the
    * dimension is checked in the forms that admit it.
    */
   excludes?: (form: string, dimension: string, value: number) => boolean;

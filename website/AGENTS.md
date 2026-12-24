@@ -1,55 +1,30 @@
 # Website
 
-`@automovie/website` is the public Next.js site exported to static files. It shows the packages and owns none of their behavior. Shared scenes, archetype metadata, playground compositions and scene checks belong to `@automovie/gallery`, and a take failure, wrong motion or missing archetype belongs to the package that owns it. [DESIGN.md](DESIGN.md) owns the layouts and visual rules.
-
-| Task | Skill |
-| --- | --- |
-| Run package computation on a visitor's data or measure it | [Browser work](.agents/skills/browser-work/SKILL.md) |
+`@automovie/website` is the public Next.js site exported to static files. It shows the packages and owns none of their behavior. Shared scenes, archetype metadata, playground compositions and scene checks belong to `@automovie/gallery`. Send a failed take, wrong motion or missing archetype to the package that owns it, and never correct it here. [DESIGN.md](DESIGN.md) owns the layouts and visual rules.
 
 ## What the site says
 
-Lead with the screenplay, its staged performance and deterministic frame generation. Show motions, archetypes and scene studies as typed actions composing into a take.
+Lead with the screenplay, its staged performance and deterministic frame generation.
 
-State only what the repository does. Take each command, file path, option, diagnostic and number from the source or a run. Show real output, or mark an excerpt as abridged and say whose numbers it shows. Leave out what a release does not ship. Show people only as the polygon man.
-
-Write every page, label and doc under [documentation](../.agents/skills/prompting/documentation.md). A landing page may use short headlines, and each sentence still makes one plain claim. Link to a rule, API or format a package owns, in its JSDoc or generated `/api/` entry, instead of restating it in the guide.
+- State only what the repository does and a release ships. Take each command, path, option, diagnostic and number from the source or a run.
+- Show real output, or mark an excerpt as abridged and say whose numbers it shows.
+- Show people only as the polygon man.
+- Write every page, label and doc under [documentation](../.agents/skills/prompting/documentation.md). A landing page may use short headlines, each still one plain claim.
+- Tell the filmmaker in the guide what to do, what happens and why. Link to a rule, API or format a package owns instead of restating it.
 
 ## Pages
 
-Show a card or a player from a baked take. Read `BakedManifest` at export. Load the gallery computation on demand only for an unbaked take, such as another take or a playground composition.
-
-A scene that plays must bake. The bake exits 1 and leaves `public/baked/` unchanged when a package refuses a scene's first take or the take fails its scene check. Resolve the failure under [scene records](../gallery/.agents/skills/scenes/records.md).
-
-The guide in `src/content/docs/` tells the filmmaker what to do, what happens and why.
-
-| Change | Place |
-| --- | --- |
-| A guide page | `src/content/docs/`, listed in its folder's `_meta.ts` |
-| A scene study or an archetype producer | The [gallery catalogs](../gallery/AGENTS.md#catalogs-and-checks) |
-| Pre-export checks and baking | The programs in `scripts/`, what they import in `src/` |
-
-## Imports
-
-Import packages by the names their manifests publish. A program in `scripts/` calls `@automovie/config` by its function's entry. `scripts/imports.ts` refuses every other subpath and any relative import into `packages/`.
-
-A component of the browser takes values from `@automovie/gallery/page` and loads every other package with `import()` when the reader asks for it. `scripts/bundles.ts` refuses an export whose first load of a page carries any other package.
-
-`check` fails while the gallery's [generated archetype exports](../gallery/AGENTS.md#catalogs-and-checks) are stale.
+- Show a card or a player from a baked take, with its findings beside it. Load the gallery computation on demand only for an unbaked take, such as a playground composition.
+- A browser component takes values from `@automovie/gallery/page` and loads every other package with `import()` when the reader asks for it, so that the first load carries no other package.
+- A visitor's files stay in the browser. Allow only the same-origin GET requests a page needs for its scripts and model data.
+- Keep a worker and its SDK session for repeated reads, and close it when the page clears its inputs.
 
 ## Verify
 
-The root `pnpm test:unit` and the [test ttsc watch](../.agents/skills/development/testing/SKILL.md#type-checking) exclude `website/`. Run affected unit tests under the [local run rules](../.agents/skills/development/testing/running.md#local-runs). Check types locally with `pnpm --filter @automovie/website typecheck`.
+The root `pnpm test:unit` and the test ttsc watch exclude `website/`. Check types with `pnpm --filter @automovie/website typecheck`, and verify the change in the pull request's [website workflow](../.github/workflows/website.yml).
 
-Verify the change in the pull request's [website workflow](../.github/workflows/website.yml) under [CI](../.agents/skills/development/testing/running.md#ci).
+To inspect a changed page locally, build and serve the export and capture it with `pnpm run shots` at widths of 1440 and 390 px, in both themes and with reduced motion. Inspect the baked stills with `pnpm run posters`. Judge them under [visual debugging](../.agents/skills/visual-debugging/SKILL.md) and [DESIGN.md](DESIGN.md).
 
-To inspect a changed page locally, run `pnpm run build` and then `pnpm run serve` in `website/`. Stop the server when finished.
+Measure browser work in the exported site with its real worker and backend, not a development server.
 
-In a second PowerShell session in `website/`, run `pnpm run shots --full --scroll --width 1440 name=url`. Repeat at 390 px, in both themes and with reduced motion. Use `--dark` and `--reduced` for those variants. Give each capture a distinct name. Inspect the relevant baked stills with `pnpm run posters --kind scenes <id>` or `--kind motions`. Judge them under [visual debugging](../.agents/skills/visual-debugging/SKILL.md) and [DESIGN.md](DESIGN.md).
-
-## Motion profiles
-
-From the repository root, run `node --experimental-strip-types website/scripts/profile.mts --case scene:mop-the-floor:1` for one case. `--list` prints the case IDs and `--help` the other options.
-
-Compare timings only from runs without `--work`, which add observer cost and report no check. A completed gallery take reports the `digest` of its baked bytes, the output digest that [measurement](../.agents/skills/optimization/measurement.md#judge-the-change) compares. Build the two versions under [judging on HEAD](../.agents/skills/development/testing/running.md#judging-on-head). Compare runs under [scene profile cases](../gallery/.agents/skills/checks/SKILL.md#scenes-as-profile-cases).
-
-Read `status` and `check` separately. `status` leaves out the check verdict, so a `measured` take can still fail its check.
+Profile a take with `scripts/profile.mts` and compare runs as [scene profile cases](../gallery/.agents/skills/takes/SKILL.md#scenes-as-profile-cases). Leave out `--work`, which adds observer cost and reports no check. The `status` leaves out the `check` verdict, so a `measured` take can still fail its check.

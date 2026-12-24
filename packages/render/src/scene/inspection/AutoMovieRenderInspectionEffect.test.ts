@@ -54,7 +54,7 @@ describe("AutoMovieRenderInspectionEffect", (): void => {
     ["the normal pass", { shade: "normal" }, pass],
     ["the albedo pass", { shade: "albedo" }, pass],
     ["the mask pass", { shade: "mask" }, pass],
-    ["the outline pass", { shade: "outline" }, pass | ADDED],
+    ["the outline pass", { shade: "outline" }, pass],
     ["the pose pass", { shade: "pose", settings: { pose: "bone-segments" } }, pass | ADDED],
     ["a colour", { color: [{ pattern: "hero", color: 0xff0000 }] }, MATERIAL],
     [

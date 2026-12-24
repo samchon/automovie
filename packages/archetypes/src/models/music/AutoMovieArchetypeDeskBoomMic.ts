@@ -95,6 +95,30 @@ export namespace AutoMovieArchetypeDeskBoomMic {
 
     /** Diameter of the bar that holds the pop filter, of the arm's. */
     popArm: number;
+
+    /** Color of the clamp and of both arms, as `#rrggbb`. */
+    bodyColor: string;
+
+    /** Color of the post on the clamp. */
+    postColor: string;
+
+    /** Color of the springs. */
+    springColor: string;
+
+    /** Color of the shock ring. */
+    ringColor: string;
+
+    /** Color of the elastic cords in the ring. */
+    cordColor: string;
+
+    /** Color of the microphone. */
+    microphoneColor: string;
+
+    /** Color of the pop filter. */
+    popFilterColor: string;
+
+    /** Color of the bar that holds the pop filter. */
+    popArmColor: string;
   }
 
   /** The springs of both arms. */

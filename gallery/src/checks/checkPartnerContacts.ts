@@ -458,7 +458,12 @@ function partnerOf(target: object, self: string, people: ReadonlySet<string>): b
 }
 
 /** The rig bones that place one hand's surfaces. */
-function digits(compiler: AutoMovieCompiler, body: string, subject: string, side: AutoMovieHumanSide): ReadonlySet<AutoMovieHumanoidBone> {
+function digits(
+  compiler: AutoMovieCompiler,
+  body: IPlaygroundComposition.Body,
+  subject: string,
+  side: AutoMovieHumanSide,
+): ReadonlySet<AutoMovieHumanoidBone> {
   return new Set<AutoMovieHumanoidBone>(
     readPerformance.skeleton(compiler, body, subject).bones
       .map(({ bone }): AutoMovieHumanoidBone => bone)

@@ -27,7 +27,7 @@ export namespace ISceneReader {
     }[];
 
     /** What a view shows of it. */
-    view(): IFilmResult<Pick<IAutoMovieFilmView, "performance">>;
+    view(): Pick<IAutoMovieFilmView, "performance" | "staged">;
 
     /** Move the camera's ball along a line until something of the scene or an obstacle stops it. */
     sweep(way: {

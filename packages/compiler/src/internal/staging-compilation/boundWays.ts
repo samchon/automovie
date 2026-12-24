@@ -1,27 +1,24 @@
 import type {
-  IAutoMovieResolvedDuration,
   IAutoMovieResolvedStaging,
   IAutoMovieResolvedStatement,
   IAutoMovieStagingOpponentLimit,
 } from "@automovie/interface";
 import type { AutoMovieKinematicsPathTiming } from "@automovie/kinematics";
 
+import type { IAskedDuration } from "./IAskedDuration";
 import type { IWay } from "./IWay";
 
 /**
  * Bound the time between both ends of each way whose limits are known.
  *
  * A limit of a rig is named as the one that asks for it, so a contradiction with a
- * declared second names both.
- *
- * @param latest Whether the speeds stated at the ends of a way bound its time from above.
+ * declared second names both. A speed stated at the end of a way bounds its time from above.
  */
 export function boundWays(
   staging: IAutoMovieResolvedStaging,
   ways: readonly IWay[],
-  latest: boolean,
-): readonly IAutoMovieResolvedDuration[] {
-  return ways.flatMap((way): readonly IAutoMovieResolvedDuration[] => {
+): readonly IAskedDuration[] {
+  return ways.flatMap((way): readonly IAskedDuration[] => {
     if (way.shortest === null) return [];
     const { shortest } = way;
     const { from, to, address }: IAutoMovieResolvedStatement = staging.statements[way.statement]!;
@@ -29,13 +26,16 @@ export function boundWays(
     const limit: IAutoMovieStagingOpponentLimit | null = binding === undefined ? null : way.along[binding.track]!.limit;
     return [
       {
-        from,
-        to,
-        least: shortest.least,
-        most: latest ? (shortest.most ?? Infinity) : Infinity,
-        prefers: null,
-        statement: limit === null ? address : null,
-        limit,
+        statement: way.statement,
+        bound: {
+          from,
+          to,
+          least: shortest.least,
+          most: shortest.most ?? Infinity,
+          prefers: null,
+          statement: limit === null ? address : null,
+          limit,
+        },
       },
     ];
   });

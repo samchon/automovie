@@ -9,6 +9,7 @@ import { MIRROR_BANDS } from "../../../internal/mounted-fixtures/MIRROR_BANDS";
 import { MIRROR_SIZES } from "../../../internal/mounted-fixtures/MIRROR_SIZES";
 import { MIRROR_UNITS } from "../../../internal/mounted-fixtures/MIRROR_UNITS";
 import { createMirrorArchetype } from "../../../internal/mounted-fixtures/createMirrorArchetype";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Constructs the mirror archetype from its recipe. */
 export namespace AutoMovieArchetypeMirror {
@@ -50,7 +51,7 @@ export namespace AutoMovieArchetypeMirror {
   export type Kind = "wall" | "cheval";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = ["wall", "cheval"];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({ wall: true, cheval: true });
 
   /**
    * The read size names each kind selects from in `SIZES`, `never` for a kind
@@ -135,7 +136,7 @@ export namespace AutoMovieArchetypeMirror {
 
   /**
    * The parameters: the kind, and any free dimension the author states. A
-   * published mirror refuses other sizes than its maker's.
+   * published mirror reports other sizes than its maker's.
    */
   export type IParams = {
     [K in Kind]: IKindParams<K>;

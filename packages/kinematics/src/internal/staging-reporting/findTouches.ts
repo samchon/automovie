@@ -16,7 +16,8 @@ import { frameParts } from "../motion-measuring/frameParts";
 import { listSolids } from "../motion-measuring/listSolids";
 import { sourceMeasure } from "../motion-measuring/sourceMeasure";
 import type { IPairMeeting } from "./IPairMeeting";
-import type { ITouch, ITouchLink } from "./ITouch";
+import type { ITouch } from "./ITouch";
+import type { ITouchLink } from "./ITouchLink";
 import { askedTime } from "./askedTime";
 import { groupBodies } from "./groupBodies";
 import { statementBodies } from "./statementBodies";
@@ -50,21 +51,21 @@ export function findTouches(context: IMeasureContext, meetings: readonly IPairMe
       end: Math.min(motion.interval.end, ...near.filter((second) => second > end)),
     };
   };
-  const join = (a: readonly ITouchLink[], b: readonly ITouchLink[], interval: IAutoMovieMotionInterval, depth: number): readonly ITouch[] =>
-    a.length > 0 && b.length > 0 ? [{ a, b, interval: widen(interval, [...a, ...b]), depth }] : [];
+  const join = (by: ITouch["by"], a: readonly ITouchLink[], b: readonly ITouchLink[], core: IAutoMovieMotionInterval, depth: number): readonly ITouch[] =>
+    a.length > 0 && b.length > 0 ? [{ a, b, interval: widen(core, [...a, ...b]), core, by, depth }] : [];
 
   return [
-    ...motion.relations.flatMap(({ a, b, interval }) => join(linksOf(a), linksOf(b), interval, depthOf(context, a) + depthOf(context, b))),
+    ...motion.relations.flatMap(({ a, b, interval }) => join("relation", linksOf(a), linksOf(b), interval, depthOf(context, a) + depthOf(context, b))),
     ...staging.statements.flatMap((resolved) => {
       if (resolved.statement.type !== "goal") return [];
       const { aim } = resolved.statement as AutoMovieResolvedNumbers<IAutoMovieStagingGoal>;
       const time = askedTime(context, resolved);
       if (aim.type !== "frame" || typeof time === "string") return [];
       const [a, b] = resolved.frames.map(linksOf);
-      return meet(context, a!, b!, time.interval.start) ? join(a!, b!, time.interval, 0) : [];
+      return meet(context, a!, b!, time.interval.start) ? join("goal", a!, b!, time.interval, 0) : [];
     }),
     ...meetings.flatMap(({ a, b, interval, law }) =>
-      law.type === "pass" ? join(setTouchLinks(context, a, interval.start), setTouchLinks(context, b, interval.start), interval, 0) : []),
+      law.type === "pass" ? join("passage", setTouchLinks(context, a, interval.start), setTouchLinks(context, b, interval.start), interval, 0) : []),
   ];
 }
 
@@ -77,7 +78,7 @@ function findDecisions(context: IMeasureContext, resolved: IAutoMovieResolvedSta
   const { start, end } = time.whole;
   const bodies: readonly number[] = statementBodies(resolved);
   const keys: readonly number[] = type === "keys" ? Array.from(resolved.moments, (moment) => context.schedule.seconds[moment]!) : [];
-  return [start, end, ...keys].filter((second) => second === second).map((second) => ({ second, bodies }));
+  return [start, end, ...keys].filter((second) => !Number.isNaN(second)).map((second) => ({ second, bodies }));
 }
 
 /** The links that carry a frame. The world has none. */
@@ -92,7 +93,8 @@ function depthOf({ motion }: IMeasureContext, frame: IAutoMovieResolvedFrame): n
   if (!anchor || anchor.site < 0) return 0;
   const { rig } = motion.bodies[anchor.body]!;
   const { material } = findSite(rig, anchor.site);
-  return rig.rig.materials?.find(({ id }) => id === material)?.maximumCompression ?? 0;
+  const stated = rig.rig.materials?.find(({ id }) => id === material);
+  return stated?.maximumCompression ?? stated?.pressed?.greatest ?? 0;
 }
 
 /** Whether links are nearer to each other at a second than two that have nothing to do with each other. */

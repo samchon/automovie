@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigRoomOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedPieces,
@@ -6,9 +7,11 @@ import type {
   IAutoMovieStagedCurve,
 } from "@automovie/interface";
 
+import { listLedCoordinates } from "../rig-asking/listLedCoordinates";
 import { coordinateTolerance } from "./coordinateTolerance";
 import { couplingCoordinates } from "./couplingCoordinates";
 import { foldCurve } from "./foldCurve";
+import { followLed } from "./followLed";
 import { followRing } from "./followRing";
 import { followSum } from "./followSum";
 import { followTable } from "./followTable";
@@ -25,10 +28,10 @@ type IFollowed = readonly (readonly [coordinate: number, laid: IAutoMovieStagedC
  * Let the coordinates that no base names follow those that lead them through the couplings
  * of a rig.
  *
- * A table gives its follower, a sum with one value its only open coordinate, and a ring in
- * a plane its two open ones. What was laid so leads others in turn. Nothing is chosen: a
- * coupling that leaves more open is met later by the correction, and so is one whose
- * answer differs from a stated start or that has none.
+ * A table, a rod and the swing of a ball give their follower, a sum with one value its only
+ * open coordinate, and a ring in a plane its two open ones. What was laid so leads others in
+ * turn. Nothing is chosen: a coupling that leaves more open is met later by the correction, and
+ * so is one whose answer differs from a stated start or that has none.
  *
  * @param named Coordinates that a base states.
  */
@@ -73,6 +76,13 @@ export function followCouplings(
         foldCurve(followSum(moving.map((slot: number) => joints.coordinates[coupling.coordinates[slot]!]!), moving.map(share), constant)),
       ]];
     }
+    if (coupling.type === "rod" || coupling.type === "swing") {
+      const { follower } = coupling;
+      const leaders: readonly number[] = AutoMovieGeometryRigRoomOperations.leadersOf(coupling, follower);
+      if (known.has(follower) || !leaders.every((leader: number): boolean => known.has(leader))) return null;
+      const own: IAutoMovieStagedCurve | Float64Array | null = followLed(rig, { coupling, follower, leaders }, joints, life, near(follower), tolerance.time);
+      return own === null ? [] : [[follower, own]];
+    }
     if (coupling.type !== "loop") return null;
     const [first, second, ...more]: readonly number[] = couplingCoordinates(rig, coupling)
       .filter((one: number): boolean => !known.has(one) && rig.coordinates[one]!.least < rig.coordinates[one]!.most);
@@ -104,9 +114,12 @@ export function followCouplings(
       break;
     }
     // Where nothing leads any more, a leader that nothing moves stands where it is.
-    const standing = [...left].find((one): one is IAutoMovieResolvedRig.ITable => one.type === "table" && !known.has(one.leader) && !known.has(one.follower));
+    const standing: number | undefined = listLedCoordinates({ couplings: [...left] })
+      .filter(({ follower }): boolean => !known.has(follower))
+      .flatMap(({ leaders }): readonly number[] => leaders)
+      .find((leader: number): boolean => !known.has(leader));
     if (used !== undefined) left.delete(used);
-    else if (standing !== undefined) known.add(standing.leader);
+    else if (standing !== undefined) known.add(standing);
     else return joints;
   }
 }

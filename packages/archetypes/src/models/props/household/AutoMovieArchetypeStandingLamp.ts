@@ -6,6 +6,7 @@ import type {
 import { LIGHT_COLORS } from "../../../internal/practical-lighting/LIGHT_COLORS";
 import { createStandingLampArchetype } from "../../../internal/practical-lighting/createStandingLampArchetype";
 import type { AutoMovieArchetypeLight } from "./AutoMovieArchetypeLight";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Declares a freestanding table or floor lamp with a socket inside its shade. */
 export namespace AutoMovieArchetypeStandingLamp {
@@ -125,5 +126,5 @@ export namespace AutoMovieArchetypeStandingLamp {
     LIGHT_COLORS.standing;
 
   /** The two accepted standing forms in table-then-floor order. */
-  export const KINDS: readonly Kind[] = ["tableLamp", "floorLamp"];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({ tableLamp: true, floorLamp: true });
 }

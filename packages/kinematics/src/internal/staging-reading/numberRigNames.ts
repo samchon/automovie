@@ -10,8 +10,9 @@ import { addFinding } from "./addFinding";
 /**
  * Give every named part of a rig its number.
  *
- * A second part with one id in one namespace is refused, and the first one keeps it. All
- * references are read afterwards, so none depends on the order of the lists.
+ * Of two parts with one id in one namespace the first one keeps it. A second joint or axis is
+ * read under another id, because something hangs on it, and any other second part is left out.
+ * All references are read afterwards, so none depends on the order of the lists.
  */
 export function numberRigNames(rig: IAutoMovieRig, report: IReadingReport): IRigNames {
   const frames: Map<string, IRigPart<"link" | "site" | "loose">> = new Map();
@@ -57,6 +58,8 @@ export function numberRigNames(rig: IAutoMovieRig, report: IReadingReport): IRig
       names.set(id, part);
       return;
     }
+    let next: number = 2;
+    while (known.has(`${id}-${next}`)) ++next;
     addFinding(report, {
       kind: "duplicate",
       segments: [...segments, "id"],
@@ -64,6 +67,7 @@ export function numberRigNames(rig: IAutoMovieRig, report: IReadingReport): IRig
       expected: "An id that no other part of this namespace has",
       reason: `"${id}" already names the part at ${first.join(".")}.`,
       fix: "Give one of both another id.",
+      ...(segments[0] === "joints" ? { remedy: { at: [...segments, "id"], to: `${id}-${next}` } } : {}),
     });
   }
 }

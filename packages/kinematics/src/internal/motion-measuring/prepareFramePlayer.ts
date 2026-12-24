@@ -3,33 +3,37 @@ import type {
   IAutoMovieCompilerReader,
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedFrameDerived,
+  IAutoMovieRigMass,
   IAutoMovieStagedMotion,
   IAutoMovieStagedSample,
-  IAutoMovieStagingResult,
 } from "@automovie/interface";
 
 import { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
 import { AutoMovieKinematicsMotionPlaying } from "../../services/AutoMovieKinematicsMotionPlaying";
 import type { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
+import { basedFrames } from "../frame-reading/basedFrames";
+import { readTracks } from "../frame-reading/readTracks";
+import { weighLinks } from "../tree-sweep/weighLinks";
 import type { IFramePlayer } from "./IFramePlayer";
 import type { IMeasureContext } from "./IMeasureContext";
 import type { IMeasureOpen } from "./IMeasureOpen";
 import { frameParts } from "./frameParts";
+import { isLaidFrame } from "./isLaidFrame";
 import { missingBody } from "./missingBody";
 import { openMeasure } from "./openMeasure";
 import { relationsAt } from "./relationsAt";
 import { weighSample } from "./weighSample";
 
 type Sweeps = readonly (AutoMovieKinematicsTreeSweep.ISweep | null)[];
-type Reader = IAutoMovieStagingResult<IAutoMovieCompilerReader<AutoMovieKinematicsMotionPlaying.IRead, IAutoMovieStagedSample>>;
+type Reader = IAutoMovieCompilerReader<AutoMovieKinematicsMotionPlaying.IRead, IAutoMovieStagedSample>;
 
 /**
  * Prepare a motion for the placing of some frames.
  *
  * Bodies that the frames do not read are not computed, except for a frame on a mass, which
  * reads all that its bodies carry. A frame that stays from another moment is placed there
- * first. One that asks where a base alone would have it is placed in the motion before its
- * corrections.
+ * first. One of another movement is read from its own curves, and one of the report in the
+ * motion before its corrections.
  */
 export function prepareFramePlayer(context: IMeasureContext, frames: readonly IAutoMovieResolvedFrame[]): IFramePlayer {
   const parts: readonly IAutoMovieResolvedFrame[] = frames.flatMap(frameParts);
@@ -39,27 +43,28 @@ export function prepareFramePlayer(context: IMeasureContext, frames: readonly IA
     parts.flatMap((part) => (part.type === "derived" ? [...part.bodies] : [part.body])).filter((body) => body >= 0),
   );
   const chosen = weighs ? {} : { bodies: Int32Array.from([...named].sort((a, b) => a - b)) };
-  const played: Reader = AutoMovieKinematicsMotionPlaying.prepare({ motion: context.motion, ...chosen });
-  const needsBase: boolean = rules.some(({ rule }) => rule.type === "base");
+  const masses: readonly (readonly IAutoMovieRigMass[])[] | null = weighs ? context.motion.bodies.map(({ rig }) => weighLinks(rig).masses) : null;
+  const played: Reader | null = AutoMovieKinematicsMotionPlaying.prepare({ motion: context.motion, ...chosen }).value;
+  const needsLaid: boolean = rules.some(isLaidFrame);
   const laid: Reader | null =
-    needsBase && context.laid ? AutoMovieKinematicsMotionPlaying.prepare({ motion: context.laid, ...chosen }) : null;
+    needsLaid && context.laid ? AutoMovieKinematicsMotionPlaying.prepare({ motion: context.laid, ...chosen }).value : null;
 
-  const sweep = (motion: IAutoMovieStagedMotion, reader: Reader, second: number, side: AutoMovieCompilerSide): Sweeps | IMeasureOpen => {
-    if (!reader.success) return openMeasure(reader);
-    return weighSample(motion, reader.value.read({ second, side, rates: true }), weighs);
-  };
+  const sweep = (motion: IAutoMovieStagedMotion, reader: Reader | null, second: number, side: AutoMovieCompilerSide): Sweeps | IMeasureOpen =>
+    (reader ? weighSample(motion, reader.read({ second, side, rates: true }), masses) : { type: "open", missing: "a motion that is not damaged", halve: false });
   const place: IFramePlayer["place"] = (asked, second, side) => {
     const own: readonly IAutoMovieResolvedFrame[] = asked.flatMap(frameParts);
     for (const part of asked.flatMap(presentParts)) {
       const absent: IMeasureOpen | null = missingBody(context.motion.bodies[part]!, second, side);
       if (absent) return absent;
     }
-    const kept: AutoMovieKinematicsFrameReading.IKept[] = [];
+    const kept: AutoMovieKinematicsFrameReading.IKept[] = [...readTracks(context.tracks, asked, second, side)];
+    for (const part of basedFrames(asked)) {
+      if (part.type === "loose" || part.rule.type !== "base" || (isLaidFrame(part) ? context.laid !== null : kept.some(({ frame }) => frame === part))) continue;
+      const missing: string = isLaidFrame(part) ? "motion before the corrections" : part.rule.without ? `motion without ${part.rule.without.join(", ")}` : "motion of the bases alone";
+      return { type: "open", missing, halve: false };
+    }
     for (const part of own) {
-      if (part.type !== "derived") continue;
-      if (part.rule.type === "base" && part.rule.without) return { type: "open", missing: `motion without ${part.rule.without.join(", ")}`, halve: false };
-      if (part.rule.type === "base" && context.laid === null) return { type: "open", missing: "motion before the corrections", halve: false };
-      if (part.rule.type !== "held") continue;
+      if (part.type !== "derived" || part.rule.type !== "held") continue;
       const then: number = context.schedule.seconds[part.moment]!;
       const { start, end } = context.motion.interval;
       if (!(then >= start && then <= end)) return { type: "open", missing: `the second of moment ${part.moment}`, halve: false };
@@ -69,18 +74,20 @@ export function prepareFramePlayer(context: IMeasureContext, frames: readonly IA
     }
     const links: Sweeps | IMeasureOpen = sweep(context.motion, played, second, side);
     if ("type" in links) return links;
-    const bases: Sweeps | IMeasureOpen | null = laid && context.laid && sweep(context.laid, laid, second, side);
+    const bases: Sweeps | IMeasureOpen | null = needsLaid && context.laid ? sweep(context.laid, laid, second, side) : null;
     if (bases && "type" in bases) return bases;
     const answer = AutoMovieKinematicsFrameReading.place({
       bodies: context.motion.bodies, relations: relationsAt(context.motion, second, side), loose: [], frames: asked, links, bases, kept,
+      tolerance: context.staging.staging.tolerance.distance,
     });
     return answer.success ? answer.value : openMeasure(answer);
   };
   return { place };
 }
 
-/** Bodies that a frame reads at its own second, so not those of a frame that stays from another one. */
+/** Bodies that a frame reads at its own second in this motion, so not those of another moment or of another movement. */
 function presentParts(frame: IAutoMovieResolvedFrame): readonly number[] {
   if (frame.type !== "derived") return frame.body >= 0 ? [frame.body] : [];
-  return frame.rule.type === "held" ? [] : [...frame.of.flatMap(presentParts), ...frame.bodies];
+  if (frame.rule.type === "held" || (frame.rule.type === "base" && !isLaidFrame(frame))) return [];
+  return [...frame.of.flatMap(presentParts), ...frame.bodies];
 }

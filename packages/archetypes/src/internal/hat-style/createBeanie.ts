@@ -5,14 +5,15 @@ import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { WORN_PROP_DRAW_UNITS } from "../wearable-geometry/WORN_PROP_DRAW_UNITS";
 import { HAT_BUILD } from "./HAT_BUILD";
 import { hatPinch } from "./hatPinch";
 import { hatSeat } from "./hatSeat";
+import { hatStyleChoice } from "./hatStyleChoice";
 
 type Dimension = AutoMovieArchetypeHat.Dimension;
 
-const SEGMENTS = 32;
 const DOWN = { x: 0, y: -1, z: 0 } as const;
 
 /**
@@ -42,12 +43,15 @@ export function createBeanie(
       family: "hat",
       units: WORN_PROP_DRAW_UNITS,
       seed,
-      fixed: {
-        depth: params.depth,
-        height: params.height,
-        thickness: params.thickness,
-        cuffHeight: params.cuffHeight,
-        mass: params.mass,
+      fixed: params,
+      choices: {
+        style: hatStyleChoice(params.style, [
+          "depth",
+          "height",
+          "thickness",
+          "cuffHeight",
+          "mass",
+        ]),
       },
       limits: authoredLimits<Dimension>(WORN_PROP_DRAW_UNITS, {
         depth: "A cuff goes round a head.",
@@ -76,12 +80,12 @@ export function createBeanie(
           type: "loft",
           closed: true,
           outer: [
-            { y: 0, radius: rim, segments: SEGMENTS },
-            { y: cuff, radius: rim, segments: SEGMENTS },
+            { y: 0, radius: rim },
+            { y: cuff, radius: rim },
           ],
           inner: [
-            { y: 0, radius: inside, segments: SEGMENTS },
-            { y: cuff, radius: inside, segments: SEGMENTS },
+            { y: 0, radius: inside },
+            { y: cuff, radius: inside },
           ],
         },
         ...look,
@@ -98,8 +102,6 @@ export function createBeanie(
           radii: { x: dome, y: difference(height, cuff), z: dome },
           wall: thickness,
           latitude: { from: 0, to: 90 },
-          latitudes: 6,
-          longitudes: SEGMENTS,
         },
         ...look,
       },
@@ -107,7 +109,7 @@ export function createBeanie(
     connections: [
       { parent: { part: null, offset: { y: cuff } }, child: { part: "crown" } },
     ],
-    sites: [
+    sites: touching([
       hatPinch(
         "hold",
         {
@@ -136,7 +138,7 @@ export function createBeanie(
         layers,
       ),
       ...hatSeat(inside),
-    ],
+    ]),
     physics: {
       mass: quantity("mass"),
       material: "fabric",

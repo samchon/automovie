@@ -6,6 +6,7 @@ import type {
 import type { AutoMovieArchetypePaymentHardware } from "../../models/props/instrument/AutoMovieArchetypePaymentHardware";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { extrudedPart } from "../device-parts/extrudedPart";
 import { placeAt } from "../device-parts/placeAt";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
@@ -64,7 +65,7 @@ export function declarePaymentCard(
       placeAt("back", back, undefined, LEVEL),
       placeAt("magstripe", back, undefined, LEVEL),
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -117,7 +118,7 @@ export function declarePaymentCard(
         width,
         depth: height,
       },
-    ],
+    ]),
     physics: { mass: quantity<Dimension>("mass"), material: "plastic" },
   };
 }

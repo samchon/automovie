@@ -505,7 +505,11 @@ export declare namespace IAutoMovieCompilerMotion {
     readonly jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>;
     /** Clinical neutral relative to rig rest. Omit for rig-space angles. */
     readonly restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>;
-    /** Apply declared limits after expression and gaze when requested. */
+    /**
+     * Apply declared limits after expression and gaze when requested. A joint
+     * that states no range stays free, and the rig is prepared with one warning
+     * that names all such.
+     */
     readonly clampToRom?: boolean;
     readonly expressionJoints?: readonly IAutoMovieExpressionJoint[];
     readonly visemeJoints?: readonly IAutoMovieVisemeJoint[];

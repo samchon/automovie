@@ -9,6 +9,7 @@ import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { extrudedPart } from "../device-parts/extrudedPart";
 import { declareGroundTool } from "./declareGroundTool";
 import { drawLongImplement } from "./drawLongImplement";
@@ -139,7 +140,7 @@ export function createShovelArchetype(
         child: { part: "yoke" },
       },
     ],
-    sites: [
+    sites: touching([
       ...tool.sites,
       {
         id: "step",
@@ -162,7 +163,7 @@ export function createShovelArchetype(
         aperture: shaftDiameter,
         length: crossbar,
       },
-    ],
+    ]),
     physics: { mass: quantity("mass"), material: "composite", acoustic: "wood" },
   };
 }

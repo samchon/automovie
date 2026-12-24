@@ -22,7 +22,7 @@ import { playMovement } from "./playMovement";
  *
  * The compiler plans the trajectory and the
  * placed animal's gait table times its footfalls at its withers height, hip
- * height and mass, so a trajectory its gaits cannot cover is refused before
+ * height and mass, so a trajectory its gaits cannot cover is found before
  * the take plays. Each film second reads the plan's root as the animal's
  * placement and draws the animal at the plan's pose through
  * `compiler.motion.query.prepareEntityDraw`, its neck nodding, as an archetype

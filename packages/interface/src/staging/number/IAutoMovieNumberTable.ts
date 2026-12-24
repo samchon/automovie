@@ -20,8 +20,8 @@ export interface IAutoMovieNumberTable {
   readonly rows: readonly IAutoMovieNumberTable.IRow[];
 
   /**
-   * What is taken when no manner gives the value. Absent, the staging is then
-   * refused.
+   * What is taken when no manner gives the value. Absent, the number then has no value,
+   * and what states it is left out, with a finding.
    */
   readonly otherwise?: number;
 }

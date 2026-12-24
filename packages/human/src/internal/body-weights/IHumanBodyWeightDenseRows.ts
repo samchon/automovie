@@ -16,4 +16,9 @@ export interface IHumanBodyWeightDenseRows {
   weights: Float64Array;
   /** Active element count in `slots` and `weights`. */
   length: number;
+  /**
+   * Vertices that no weight reached along the surface, ascending. Each has the
+   * row of the nearest vertex with one.
+   */
+  borrowed: readonly number[];
 }

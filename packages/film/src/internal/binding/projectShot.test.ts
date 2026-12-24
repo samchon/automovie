@@ -17,8 +17,8 @@ function bind(
   shared: readonly { type: string; id: string }[] = [],
 ): Omit<IBinding, "range"> {
   const result = project([shot, scene, { type: "performance", id: "work", ...performance }, ...shared]);
-  assert.ok(!("domain" in result));
-  return result;
+  assert.ok(result.success);
+  return result.value;
 }
 
 /** Project the shot of a module that holds the given declarations. */
@@ -78,8 +78,8 @@ const staging = { type: "staging", id: "work", tolerance, bodies: [
 ] };
 
 test("every body of a staging is a subject, and one with a pictured declaration has a model", (): void => {
-  const result = project([shot, staged, staging, { type: "environment", id: "court" }, { type: "model", id: "shared" }]);
-  assert.ok(!("domain" in result));
+  const { value: result } = project([shot, staged, staging, { type: "environment", id: "court" }, { type: "model", id: "shared" }]);
+  assert.ok(result);
   assert.equal(result.performance, null);
   assert.deepEqual(result.environment, { target: "environment", id: "court", scope: [] });
   assert.deepEqual([result.performers, result.props], [["first", "second", "third"], []]);
@@ -88,11 +88,14 @@ test("every body of a staging is a subject, and one with a pictured declaration 
     replaces: new Map([["third", door]]) });
 });
 
-test("a staged scene names the staging or the environment that is absent", (): void => {
+test("a scene without its staging has nothing to show, and one without its environment is read without it", (): void => {
   const alone = project([shot, staged]);
-  assert.ok("domain" in alone);
-  assert.deepEqual([alone.segments, alone.value], [["scene", "staging"], "work"]);
+  assert.ok(!alone.success);
+  assert.equal(alone.value, null);
+  assert.deepEqual(alone.errors.map(({ segments, value }) => [segments, value]), [[["scene", "staging"], "work"]]);
   const bare = project([shot, staged, staging]);
-  assert.ok("domain" in bare);
-  assert.deepEqual([bare.segments, bare.value], [["scene", "environment"], "court"]);
+  assert.ok(!bare.success && bare.value);
+  assert.deepEqual(bare.errors.map(({ segments, value }) => [segments, value]), [[["scene", "environment"], "court"]]);
+  assert.equal(bare.value.environment, null);
+  assert.deepEqual(bare.value.performers, ["first", "second", "third"]);
 });

@@ -3,6 +3,7 @@ import type {
   IAutoMovieTransform, IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { IModelForm } from "../model-form/IModelForm";
 import { preparePhysicalShapeSupport } from "../physical-shape-reads/preparePhysicalShapeSupport";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
@@ -39,6 +40,8 @@ export function modelAnchor(
   all: () => Iterable<IModelPlacement>,
   copy?: ReturnType<typeof expandModel>["frame"],
   measure?: (length: number, aperture: number) => void,
+  /** Hears of what is wrong in a named part whose anchor still answers. */
+  tell?: (part: string, reason: string) => void,
 ): IAutoMovieTransform {
   const name: string | null = modelPartName(anchor.part);
   const placed: IModelPlacement | undefined = name === null ? undefined : part(name);
@@ -57,11 +60,14 @@ export function modelAnchor(
   if (anchor.align) {
     const { min, max } = bounds();
     const shape = placed?.element.shape;
-    if (shape && (shape.type === "strut" || shape.type === "oval" || (shape.type === "strap" && forms.length === 1))) {
+    if (shape && (shape.type === "strut" || shape.type === "oval" ||
+      (shape.type === "strap" && "radius" in shape && forms.length === 1))) {
       const geometry = forms[0]!.geometry;
       const height = geometry.type === "primitive" && "height" in geometry.shape ? geometry.shape.height
-        : Math.hypot(...(["x", "y", "z"] as const).map((key) =>
-          (shape.to.offset?.[key] ?? 0) - (shape.from.offset?.[key] ?? 0)));
+        : shape.type === "strap" ? max.y - min.y
+        : hypotBinary64((shape.to.offset?.x ?? 0) - (shape.from.offset?.x ?? 0),
+          (shape.to.offset?.y ?? 0) - (shape.from.offset?.y ?? 0),
+          (shape.to.offset?.z ?? 0) - (shape.from.offset?.z ?? 0));
       min.y = -height / 2;
       max.y = height / 2;
     }
@@ -135,7 +141,8 @@ export function modelAnchor(
     frame = placed.element.shape.type === "sweep"
       ? sweepStation(placed, anchor.station) : barStation(placed, anchor.station);
   } else if (anchor.touch) {
-    frame = floorContact(frame, forms, resolve(anchor.touch.about), anchor.touch.most);
+    frame = floorContact(frame, forms, resolve(anchor.touch.about), anchor.touch.most,
+      tell && name !== null ? (reason) => tell(name, reason) : undefined);
   } else if (anchor.station || anchor.stands)
     throw new RangeError("The requested anchor needs a resolved section or surface");
   let position: IAutoMovieVector3 = add(frame.translation, rotateVector(frame.rotation, base));
@@ -194,6 +201,6 @@ export function modelAnchor(
   return of(position, rotation);
 
   function resolve(input: IAutoMovieModelAnchor): IAutoMovieTransform {
-    return modelAnchor(input, part, contact, all, copy);
+    return modelAnchor(input, part, contact, all, copy, undefined, tell);
   }
 }

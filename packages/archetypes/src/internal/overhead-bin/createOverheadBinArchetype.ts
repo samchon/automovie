@@ -9,6 +9,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { OVERHEAD_BIN_UNITS } from "./OVERHEAD_BIN_UNITS";
 
 type Dimension = AutoMovieArchetypeOverheadBin.Dimension;
@@ -68,14 +69,12 @@ export function createOverheadBinArchetype(
       radii: { x: innerCorner, y: innerCorner },
       from: 270,
       to: 180,
-      segments: 6,
     },
     {
       center: { x: rear, y: upper },
       radii: { x: innerCorner, y: innerCorner },
       from: 180,
       to: 90,
-      segments: 6,
     },
     { x: front, y: underTop },
   ];
@@ -179,14 +178,12 @@ export function createOverheadBinArchetype(
               radii: { x: corner, y: corner },
               from: 90,
               to: 180,
-              segments: 6,
             },
             {
               center: { x: rear, y: corner },
               radii: { x: corner, y: corner },
               from: 180,
               to: 270,
-              segments: 6,
             },
           ],
           depth: width,
@@ -208,7 +205,6 @@ export function createOverheadBinArchetype(
               radii: { x: bulge, y: middle },
               from: -90,
               to: 90,
-              segments: 16,
             },
             {
               center: { x: 0, y: 0 },
@@ -218,7 +214,6 @@ export function createOverheadBinArchetype(
               },
               from: 90,
               to: -90,
-              segments: 16,
             },
           ],
           depth: width,
@@ -238,7 +233,6 @@ export function createOverheadBinArchetype(
               },
               from: -90,
               to: 90,
-              segments: 16,
             },
           ],
           depth: wall,
@@ -313,7 +307,7 @@ export function createOverheadBinArchetype(
         rides: "doorHinge",
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "opening",
         kind: "aperture",
@@ -339,7 +333,7 @@ export function createOverheadBinArchetype(
         width: innerWidth,
         depth: difference(depth, corner),
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

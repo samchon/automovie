@@ -50,6 +50,6 @@ export const THROW_FORMS: Readonly<Record<ThrowStyle, IThrowForm>> = {
       { at: "back", seconds: 0.13, place: { out: 165, up: 5, stretch: 0.95, palm: UP, fingers: BACK } },
     ],
     release: { out: 4, up: -76, stretch: 0.94, palm: AHEAD, fingers: DOWN },
-    deliver: 0.12, recover: 0.4, follow: 0.8, elevation: 12, turn: [55, 25], stride: 0.75,
+    deliver: 0.12, recover: 0.4, follow: 0.8, elevation: 12, turn: [45, 25], stride: 0.75,
   },
 };

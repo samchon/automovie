@@ -82,9 +82,9 @@ export namespace AutoMovieArchetypeRemote {
     button: { y: number; diameter: number };
 
     /**
-     * The smaller keys: how many, the height of the top row, the steps between
-     * two columns of the width and two rows of the height, and their diameter of
-     * the width. A key that runs into its neighbour is refused.
+     * The smaller keys: how many, the height of the top row, and, of the width,
+     * the steps between two columns and between two rows and their diameter. A key
+     * that runs into its neighbour is reported.
      */
     keys: {
       columns: number;

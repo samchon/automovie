@@ -37,9 +37,9 @@ const beanBag = (changes: Changes = {}) =>
     ...changes,
   });
 
-const refused = (create: IArchetypeCase["create"]): IArchetypeCase => ({
+const faulty = (create: IArchetypeCase["create"]): IArchetypeCase => ({
   create,
-  refused: true,
+  faults: true,
 });
 
 /** The sitter sits at a stated height above the floor. */
@@ -176,6 +176,8 @@ export const floorCushionCases: Readonly<Record<string, IArchetypeCase>> = {
         most: 35,
       },
       {
+        // The contact lies on one of the bolster's faces beside its middle, which
+        // looks up to half a face to the side.
         name: "the back's width lies across the sitter",
         read: {
           type: "angle",
@@ -245,21 +247,21 @@ export const floorCushionCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  "floor-cushion-zabuton-seam-too-tall": refused(() =>
+  "floor-cushion-zabuton-seam-too-tall": faulty(() =>
     zabuton({ seam: 0.09 }),
   ),
-  "floor-cushion-pouf-rims-too-round": refused(() =>
+  "floor-cushion-pouf-rims-too-round": faulty(() =>
     pouf({ edgeRadius: 0.2 }),
   ),
-  "floor-cushion-pouf-long-handle": refused(() => pouf({ handleSpan: 0.4 })),
-  "floor-cushion-pouf-tight-handle": refused(() =>
+  "floor-cushion-pouf-long-handle": faulty(() => pouf({ handleSpan: 0.4 })),
+  "floor-cushion-pouf-tight-handle": faulty(() =>
     pouf({ handleReach: 0.03 }),
   ),
-  "floor-cushion-bean-bag-deep-bolster": refused(() =>
+  "floor-cushion-bean-bag-deep-bolster": faulty(() =>
     beanBag({ bolsterDepth: 0.8 }),
   ),
-  "floor-cushion-bean-bag-tall-bolster": refused(() =>
+  "floor-cushion-bean-bag-tall-bolster": faulty(() =>
     beanBag({ bolsterHeight: 0.7 }),
   ),
-  "floor-cushion-pouf-zabuton-dimension": refused(() => pouf({ seam: 0.01 })),
+  "floor-cushion-pouf-zabuton-dimension": faulty(() => pouf({ seam: 0.01 })),
 };

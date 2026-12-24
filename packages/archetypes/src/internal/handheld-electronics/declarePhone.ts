@@ -5,6 +5,7 @@ import type { AutoMovieArchetypePhone } from "../../models/props/instrument/Auto
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { circleOutline } from "../device-parts/circleOutline";
 import { extrudedPart } from "../device-parts/extrudedPart";
 import { paintedMark } from "../device-parts/paintedMark";
@@ -130,7 +131,7 @@ export function declarePhone(
         rides: null,
       },
     ],
-    sites: [
+    sites: touching([
       ...declareDeviceGrips(build.hold),
       {
         id: "screen",
@@ -212,7 +213,7 @@ export function declarePhone(
         aperture: thickness,
         length: scaled(selfie.length, height),
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

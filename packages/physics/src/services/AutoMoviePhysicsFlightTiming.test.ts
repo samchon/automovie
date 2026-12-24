@@ -23,11 +23,12 @@ describe("The time of a flight", (): void => {
     assert.ok(result.success, result.success ? "" : result.errors[0].reason);
     return result.value;
   };
-  const refuse = (...given: Parameters<typeof props>): { readonly kind: string; readonly value: unknown } => {
+  /** The time that is given with something wrong, and all that is told of it. */
+  const tell = (...given: Parameters<typeof props>): { readonly prefers: number; readonly kinds: readonly string[]; readonly value: readonly number[] } => {
     const result = AutoMoviePhysicsFlightTiming.time(props(...given));
-    assert.ok(!result.success);
-    const [{ kind, value }] = result.errors;
-    return { kind, value };
+    const told = [...(result.success ? [] : result.errors), ...(result.warnings ?? [])];
+    assert.equal(result.success, told.every(({ kind }) => kind === "missing"));
+    return { prefers: result.value.prefers, kinds: told.map(({ kind }) => kind), value: told[0].value as readonly number[] };
   };
   const near = (actual: number, expected: number, error: number): void => assert.ok(Math.abs(actual - expected) <= error, `${actual} is not ${expected}`);
   const place = (x: number, y: number = 0, rate: number = 0): AutoMoviePhysicsFlight.IWish => ({ type: "place", statement: 2, second: null, at: at(x, y, rate) });
@@ -112,7 +113,7 @@ describe("The time of a flight", (): void => {
     const hold = (kind: "place" | "attitude", values: readonly number[]): IAutoMovieStagedCurve =>
       ({ kind, width: values.length as 3 | 4, times: Float64Array.of(0, 20), coefficients: Float64Array.from(values.flatMap((value) => [value, 0, 0, 0])) });
     const outside = AutoMoviePhysicsInfluencePreparing.prepare({
-      gravity: vector(0, -9.81), interval: { start: 0, end: 20 }, body: { body: 0, links: [{ mass, centre: zero, solids, flow: null, moves: null }] },
+      gravity: vector(0, -9.81), interval: { start: 0, end: 20 }, tolerance: 0.001, body: { body: 0, links: [{ mass, centre: zero, solids, flow: null, moves: null }] },
       laws: [{
         type: "fluid", statement: 9, during: { start: 0, end: 20 }, size: null, on: [0], bounded: false, density: 1.2, viscosity: 0, flow: zero,
         surface: { type: "moves", move: { place: hold("place", [0, 0, 0]), attitude: hold("attitude", [0, 0, 0, 1]) } },
@@ -132,15 +133,55 @@ describe("The time of a flight", (): void => {
     near(prefers, 2 * Math.sqrt(5 / 9.81), 0.05);
   });
 
-  test("what cannot be is refused with what is missing", (): void => {
-    const slow = refuse(2, [{ type: "speed", statement: 1, least: 0, most: 5 }, place(4)]);
-    assert.equal(slow.kind, "conflict");
-    near((slow.value as readonly number[])[2], Math.sqrt(4 * 9.81), 1e-6);
-    assert.equal(refuse(2, [{ type: "height", statement: 1, above: 1 }, place(3, 2)]).kind, "conflict");
+  test("a given speed through air arrives when its flight does", (): void => {
+    const [radius, mass, drag, density] = [0.1, 0.05, 0.5, 1.2];
+    const solids = [{ kind: "sphere", id: "ball", material: "foam", radius, transform: { position: zero, rotation: still } }] as const;
+    const hold = (kind: "place" | "attitude", values: readonly number[]): IAutoMovieStagedCurve =>
+      ({ kind, width: values.length as 3 | 4, times: Float64Array.of(0, 600), coefficients: Float64Array.from(values.flatMap((value) => [value, 0, 0, 0])) });
+    const outside = AutoMoviePhysicsInfluencePreparing.prepare({
+      gravity: vector(0, -9.81), interval: { start: 0, end: 600 }, tolerance: 0.001,
+      body: { body: 0, links: [{ mass, centre: zero, solids, flow: { face: 1, round: drag }, moves: null }] },
+      laws: [{
+        type: "fluid", statement: 9, during: { start: 0, end: 600 }, size: null, on: [0], bounded: false, density, viscosity: 0, flow: zero,
+        surface: { type: "moves", move: { place: hold("place", [0, 0, 0]), attitude: hold("attitude", [0, 0, 0, 1]) } },
+      }],
+    });
+    assert.ok(outside.success);
+    const body: AutoMoviePhysicsFlight.IBody = { body: 0, mass, solids, shape: [{ second: 0, centre: zero, inertia: Float64Array.of(0.0002, 0.0002, 0.0002, 0, 0, 0), inner: zero }] };
+    const drop = (velocity: IAutoMovieVector3) => ({ body, outside: outside.value, start: { place: zero, attitude: still, velocity, turning: zero } });
+    // The air bears it by its weight, and half of it moves along: y = (w² m / p) ln cosh(p t / (m w)).
+    const displaced = density * (4 / 3) * Math.PI * radius * radius * radius;
+    const [heavy, pull] = [mass + displaced / 2, (mass - displaced) * 9.81];
+    const last = Math.sqrt(pull / (0.5 * density * drag * Math.PI * radius * radius));
+    for (const deep of [2, 40]) {
+      const expected = ((heavy * last) / pull) * Math.acosh(Math.exp((deep * pull) / (last * last * heavy)));
+      const { least, most, prefers } = time(mass, [place(0, -deep)], drop(zero));
+      assert.deepEqual([least, most], [prefers, prefers]);
+      // What counts as met is a millimetre of the way at its speed there.
+      near(prefers, expected, 0.002 / (last * Math.tanh((pull * expected) / (heavy * last))));
+    }
+    // Beside its way it is told how near it comes, and without a way back it takes no time.
+    const beside = tell(mass, [place(1, -40)], drop(zero));
+    assert.deepEqual(beside.kinds, ["missed"]);
+    near(beside.value[1], 1, 0.002);
+    assert.deepEqual(tell(mass, [place(0)], drop(vector(3, 1))).kinds, ["range"]);
+  });
+
+  test("what cannot be is told with what is missing, beside the nearest time", (): void => {
+    const slow = tell(2, [{ type: "speed", statement: 1, least: 0, most: 5 }, place(4)]);
+    assert.deepEqual(slow.kinds, ["conflict"]);
+    near(slow.value[2], Math.sqrt(4 * 9.81), 1e-6);
+    near(slow.prefers, Math.sqrt(8 / 9.81), 1e-6);
+    // The place lies above the stated height, so the place alone counts.
+    const low = tell(2, [{ type: "height", statement: 1, above: 1 }, place(3, 2)]);
+    assert.deepEqual(low.kinds, ["conflict"]);
+    near(low.prefers, time(2, [place(3, 2)]).prefers, 1e-9);
     // Without a weight a place alone has no slowest begin, and with a speed it is the way by the speed.
-    assert.equal(refuse(2, [place(4)], { gravity: zero }).kind, "missing");
+    const drifts = tell(2, [place(4)], { gravity: zero });
+    assert.deepEqual([drifts.kinds, drifts.prefers, drifts.value[1]], [["missing"], 1, 1]);
     near(time(2, [{ type: "speed", statement: 1, least: 8, most: 8 }, place(4)], { gravity: zero }).prefers, 0.5, 1e-9);
-    assert.equal(refuse(2, []).kind, "missing");
-    assert.equal(refuse(2, [{ type: "place", statement: 2, second: 1, at: at(4, 0) }]).kind, "missing");
+    const open = tell(2, []);
+    assert.deepEqual([open.kinds, open.prefers], [["missing"], 1]);
+    assert.deepEqual(time(2, [{ type: "place", statement: 2, second: 1, at: at(4, 0) }]), { least: 1, most: 1, prefers: 1 });
   });
 });

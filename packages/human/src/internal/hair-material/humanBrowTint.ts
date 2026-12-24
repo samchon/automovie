@@ -6,9 +6,11 @@ import { humanHairTint } from "./humanHairTint";
 /**
  * Linear colour of brow hairs of one dye, before a hair's own shade.
  *
- * Ported from the brow colour in Humanoit's src/portrait/eyes.js at ab8ca9cf
- * (MIT): dark dyes are lifted and light ones held back by their luminance, since
- * the hairs lie apart on the skin.
+ * Dark dyes are lifted and light ones held back by their luminance, since the
+ * hairs lie apart on the skin.
+ *
+ * @reference Humanoit src/portrait/eyes.js at ab8ca9cf (MIT), `browMat.color`:
+ *   the law and its numbers.
  */
 export function humanBrowTint(color: AutoMovieHumanHairColor): IAutoMovieColor {
   const { r, g, b }: IAutoMovieColor = humanHairTint(color);

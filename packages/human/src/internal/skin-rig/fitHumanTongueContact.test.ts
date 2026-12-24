@@ -1,12 +1,16 @@
 import assert from "node:assert/strict";
-import type { IAutoMovieMesh, IAutoMovieSignedMeshQueryHit } from "@automovie/interface";
+import type {
+  IAutoMovieConstructionDiagnostic,
+  IAutoMovieMesh,
+  IAutoMovieSignedMeshQueryHit,
+} from "@automovie/interface";
 import { test } from "vitest";
 
 import { fitHumanTongueContact } from "./fitHumanTongueContact";
 import { prepareHumanSkinTargetShape } from "./prepareHumanSkinTargetShape";
 
 /** A blade with material ahead of the contact landmark and a planar wall. */
-function blade(wall: number): Float64Array {
+function blade(wall: number, notes?: IAutoMovieConstructionDiagnostic[]): Float64Array {
   const tongue: IAutoMovieMesh = {
     positions: [0, 0, 0, 0.01, 0, 0, 0.015, 0, 0, 0.01, 0, 0.001],
     normals: [0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0],
@@ -27,7 +31,7 @@ function blade(wall: number): Float64Array {
       normal: [-1, 0, 0], point: [wall, p[1]!, p[2]!], triangle: 0,
       feature: "face", boundary: false,
     }),
-  });
+  }, notes);
   return posed;
 }
 
@@ -224,7 +228,7 @@ test("work-count guard: non-obstructed tongue contact checks admissibility once 
   assert.equal(doubled.fastCalls, doubled.vertexCount);
 });
 
-test("cached Cramer 3x3 inverse matches non-identity matrices and rejects singular skin matrices", (): void => {
+test("cached Cramer 3x3 inverse matches non-identity matrices and keeps the shift under a singular one", (): void => {
   const tongue: IAutoMovieMesh = {
     positions: [0, 0, 0, 0.01, 0, 0, 0.015, 0, 0, 0.01, 0, 0.001],
     normals: [0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0],
@@ -286,10 +290,11 @@ test("cached Cramer 3x3 inverse matches non-identity matrices and rejects singul
     assert.ok(Math.abs(fy - (posed[3 * v + 1]! - tongue.positions[3 * v + 1]!)) <= 1e-12);
     assert.ok(Math.abs(fz - (posed[3 * v + 2]! - tongue.positions[3 * v + 2]!)) <= 1e-12);
   }
-  // Singular matrix at vertex 1 must throw via the exact Math.hypot fallback.
+  // A singular matrix leaves vertex 1 its shift, names it and moves the others.
   const singular: Float64Array = matrices.slice();
   singular.fill(0, 9, 18);
-  assert.throws((): void => {
+  const notes: IAutoMovieConstructionDiagnostic[] = [];
+  const kept: ReturnType<typeof fitHumanTongueContact> =
     fitHumanTongueContact({
       tongue,
       name: "contact",
@@ -313,6 +318,26 @@ test("cached Cramer 3x3 inverse matches non-identity matrices and rejects singul
         feature: "face",
         boundary: false,
       }),
-    });
-  }, /Singular tongue skin at vertex 1/);
+    }, notes);
+  assert.deepEqual(Array.from(kept.positions.slice(3, 6)), [0, 0, 0]);
+  for (const v of [0, 2, 3])
+    assert.deepEqual(
+      Array.from(kept.positions.slice(3 * v, 3 * v + 3)),
+      Array.from(target.positions.slice(3 * v, 3 * v + 3)),
+    );
+  assert.deepEqual(notes.map(({ contract }) => contract), ["the skin of the tongue can be turned back to rest"]);
+  assert.match(notes[0]!.detail, /1 of the 4 vertices/);
+});
+
+test("a blade that starts in the tissue still advances and is named", (): void => {
+  // Only the vertex at 15 mm starts within the tissue ahead of 14 mm.
+  const notes: IAutoMovieConstructionDiagnostic[] = [];
+  const points: Float64Array = blade(0.014, notes);
+  assert.deepEqual(notes.map(({ contract }) => contract), ["the tongue starts in the air"]);
+  assert.match(notes[0]!.detail, /1 of the 4 vertices/);
+  assert.ok(points[3]! > 0.01 && points[3]! < 0.014);
+  assert.ok(points[6]! > 0.015);
+  const free: IAutoMovieConstructionDiagnostic[] = [];
+  blade(0.018, free);
+  assert.deepEqual(free, []);
 });

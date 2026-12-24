@@ -41,8 +41,8 @@ export namespace IAutoMovieDisplaceSurface {
 
     /**
      * One finite signed metre height per physical vertex in limitPositions
-     * order; positive moves outward, zero preserves that vertex. The count is
-     * checked before displacement.
+     * order; positive moves outward, zero preserves that vertex. A vertex
+     * without a height stays in place, and the count is told.
      */
     heights: ArrayLike<number>;
   }

@@ -10,6 +10,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
+import { touching } from "../contact-surfaces/touching";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { declareCastors } from "../vehicle-structures/declareCastors";
 import type { IWheelchairFittings } from "./IWheelchairFittings";
@@ -108,7 +109,12 @@ export function createWheelchairArchetype(
       },
     })),
   );
-  const wheels = declareWheelchairWheels(at, rims, params.wheelSpokes ?? 24);
+  const wheels = declareWheelchairWheels(
+    at,
+    rims,
+    params.wheelSpokes ?? 24,
+    params.wheelLocks === true,
+  );
   const fittings: readonly IWheelchairFittings[] = [
     ...(params.wheelLocks === true ? [declareWheelLocks(at)] : []),
     ...(mounted ? [declareArmMounts()] : []),
@@ -147,7 +153,7 @@ export function createWheelchairArchetype(
       ...casters.connections,
       ...fittings.flatMap((fitting) => fitting.connections),
     ],
-    joints: [
+    joints: touching([
       ...fittings.flatMap((fitting) => fitting.joints),
       ...wheels.joints,
       ...casters.joints,
@@ -183,8 +189,8 @@ export function createWheelchairArchetype(
           },
         ],
       ),
-    ],
-    sites: [
+    ]),
+    sites: touching([
       {
         id: "seat",
         kind: "seat",
@@ -221,10 +227,11 @@ export function createWheelchairArchetype(
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         grip: "power" as const,
+        aperture: { part: `arm-${side}` },
         length: seatDepth,
       })),
       ...fittings.flatMap((fitting) => fitting.sites),
-    ],
+    ]),
     relations: WHEELCHAIR_SIDES.flatMap(
       ({ side }): Bind<IAutoMovieModelRelation<Affordance>>[] => [
         {

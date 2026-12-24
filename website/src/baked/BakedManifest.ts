@@ -2,6 +2,8 @@ import fs from "node:fs";
 import path from "node:path";
 
 import type { IPlaygroundComposition } from "@automovie/gallery";
+import { BakedTake } from "@automovie/gallery/page";
+
 import { digestSceneComposition } from "../scenes/internal/scene-take-key/digestSceneComposition";
 import { BakeJobs } from "./BakeJobs";
 import type { IBakedManifest } from "./IBakedManifest";
@@ -14,8 +16,8 @@ import type { IBakedManifest } from "./IBakedManifest";
  * on demand. The dev server can start before any bake.
  */
 export namespace BakedManifest {
-  /** The manifest's format, which changes with the fields of its entries. */
-  export const FORMAT: string = "AMT2";
+  /** The manifest's format, which changes with the fields of its entries and of the takes it lists. */
+  export const FORMAT: string = BakedTake.MAGIC[4];
 
   /** The manifest read once per process. */
   let cached: IBakedManifest | null = null;

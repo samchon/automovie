@@ -12,7 +12,7 @@ import type { IBlockingGroup } from "./IBlockingGroup";
  * Rank every blocking inspection code by episode count. Each cursor
  * identifies the earliest recorded blocking observation for that code.
  *
- * A content finding whose detector `checks` leaves out does not block. Each
+ * A content finding whose detector `checks` leaves out is not listed. Each
  * other one says whether the drawn film has the stretch or the encoding added
  * it. A drawn one gives the entry that declares it.
  *
@@ -91,7 +91,7 @@ export function listReleaseFindings(
   return details;
 }
 
-/** Say where a refused stretch comes from, and how to declare a drawn one. */
+/** Say where a stretch comes from, and how to declare a drawn one. */
 function tellOrigin(
   {
     outcome,

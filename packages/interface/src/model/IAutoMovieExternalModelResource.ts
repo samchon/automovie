@@ -1,10 +1,10 @@
 /**
- * One external URI whose resident bytes the builder must bind before ingest.
+ * One external URI whose bytes the reader of a model asks for.
  *
- * Data URIs are decoded in place and never listed. The inspector refuses
- * conflicting roles or lengths for one URI; its payload gate verifies exact
- * positive buffer lengths and nonempty image bytes, without decoding image
- * media.
+ * Data URIs are decoded in place and never listed. A URI that the file declares
+ * again with another role or length keeps the first ones. That, bytes that are
+ * absent and a length that differs from the declared one are findings of the
+ * reading. No image is decoded.
  */
 export type IAutoMovieExternalModelResource =
   IAutoMovieExternalModelResource.IUri &
@@ -23,12 +23,12 @@ export namespace IAutoMovieExternalModelResource {
 
   /** The role of a URI that a glTF `buffers` entry declares. */
   export interface IBuffer {
-    /** A buffers entry declares this URI and its required extent. */
+    /** A buffers entry declares this URI and its extent. */
     kind: "buffer";
 
     /**
-     * Positive safe-integer glTF byteLength; resolved resident bytes must equal
-     * this count.
+     * Bytes that the file declares, or those that were found where it declares no
+     * valid number.
      *
      * @exclusiveMinimum 0
      */
@@ -40,10 +40,7 @@ export namespace IAutoMovieExternalModelResource {
     /** An images entry declares this URI without a byte-length field. */
     kind: "image";
 
-    /**
-     * No length is declared for an image; resolved resident bytes must still be
-     * nonempty.
-     */
+    /** GlTF declares no length for an image. */
     byteLength: null;
   }
 }

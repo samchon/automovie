@@ -9,6 +9,7 @@ import { TENT_BANDS } from "../../internal/outdoor-structures/TENT_BANDS";
 
 import { TENT_UNITS } from "../../internal/outdoor-structures/TENT_UNITS";
 import { createTentArchetype } from "../../internal/outdoor-structures/createTentArchetype";
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
 /** Constructs the tent archetype from its recipe. */
 export namespace AutoMovieArchetypeTent {
@@ -39,7 +40,7 @@ export namespace AutoMovieArchetypeTent {
   export type Kind = "reliefFamily";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = ["reliefFamily"];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({ reliefFamily: true });
 
   /**
    * The affordance ids: outer vestibule doors (`frontDoor`, `backDoor`) and

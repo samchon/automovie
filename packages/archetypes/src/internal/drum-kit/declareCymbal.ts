@@ -12,8 +12,6 @@ import { roundPart } from "../device-parts/roundPart";
 
 type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;
 
-const BRONZE = "#c8a24a";
-
 /**
  * A cymbal with its bell, bored for the rod it hangs on: the parts `<id>` and
  * `<id>Bell`.
@@ -24,6 +22,7 @@ const BRONZE = "#c8a24a";
  * @param bore Radius of the hole through both.
  * @param up Whether the bell stands above the bow rather than hangs below.
  * @param form Its bow and its bell.
+ * @param color Its colour.
  * @returns Its parts and their places.
  */
 export function declareCymbal<D extends string>(
@@ -33,6 +32,7 @@ export function declareCymbal<D extends string>(
   bore: Bind<D>,
   up: boolean,
   form: AutoMovieArchetypeDrumKit.ICymbal,
+  color: string,
 ): {
   parts: IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, D>[];
   connections: IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, D>[];
@@ -45,21 +45,20 @@ export function declareCymbal<D extends string>(
         id,
         scaled(0.5, diameter),
         scaled(form.bow, diameter),
-        BRONZE,
+        color,
         bore,
       ),
       {
         id: `${id}Bell`,
         shape: {
           type: "tube",
-          segments: 24,
           stations: form.bell.map((row) => ({
             y: scaled(row.up, diameter),
             outer: scaled(row.wide / 2, diameter),
             inner: bore,
           })),
         },
-        color: BRONZE,
+        color,
       },
     ],
     connections: [

@@ -11,8 +11,13 @@ import type { IHumanBodyWeightDenseRows } from "./IHumanBodyWeightDenseRows";
  *
  * A vertex with a transferred row is read from `rows`, and any other from its
  * packed one. Each seam copy takes its group's first vertex's binding, so copies move
- * together. Each omitted output reuses and resizes its corresponding input.
- * The two streams must remain distinct even when one is written out of place.
+ * together. A vertex without weight is tied to the hips, or to the first joint where a
+ * palette has none, so the skin is drawn all the same. It tears where a limb moves away
+ * from it, so the caller reports it. Each omitted output reuses and resizes its
+ * corresponding input. The two streams must remain distinct even when one is written out
+ * of place.
+ *
+ * @returns The vertices without weight, each group of seam copies by its first.
  */
 export function packHumanBodySkinWeights(props: {
   coincident: Int32Array;
@@ -24,7 +29,7 @@ export function packHumanBodySkinWeights(props: {
   slots?: 4 | 8;
   outBoneIndices?: number[];
   outWeights?: number[];
-}): void {
+}): readonly number[] {
   const {
     coincident,
     palette,
@@ -59,10 +64,17 @@ export function packHumanBodySkinWeights(props: {
   const boneStart: number = align(boneIndices, outBoneIndices);
   const weightStart: number = align(weights, outWeights);
   const paletteCount: number = palette.length;
+  const fallback: number = paletteIndex.get("hips") ?? 0;
+  const unbound: number[] = [];
+  function tie(v: number, slot: number): void {
+    for (let k: number = 0; k < slots; ++k) {
+      outBoneIndices[slots * v + k] = slot;
+      outWeights[slots * v + k] = k === 0 ? 1 : 0;
+    }
+  }
   const slotTables: IHumanSkinSlotTables = prepareHumanSkinSlotTables(
     palette,
     paletteIndex,
-    "hips",
   );
   const largest: Float64Array = new Float64Array(slots + 1);
   const accumulated: Float64Array = new Float64Array(paletteCount);
@@ -95,12 +107,7 @@ export function packHumanBodySkinWeights(props: {
           const s0: number = rowSlots![start]!;
           if (s0 >= paletteCount)
             throw new Error("A body weight names a joint outside the palette.");
-          outBoneIndices[outOff] = s0;
-          outWeights[outOff] = 1;
-          for (let k: number = 1; k < slots; ++k) {
-            outBoneIndices[outOff + k] = s0;
-            outWeights[outOff + k] = 0;
-          }
+          tie(v, s0);
           continue;
         }
       }
@@ -141,24 +148,12 @@ export function packHumanBodySkinWeights(props: {
       }
       if (!multiple) {
         if (singleSlot >= 0 && singleWeight > 1e-9) {
-          outBoneIndices[outOff] = singleSlot;
-          outWeights[outOff] = 1;
-          for (let k: number = 1; k < slots; ++k) {
-            outBoneIndices[outOff + k] = singleSlot;
-            outWeights[outOff + k] = 0;
-          }
+          tie(v, singleSlot);
           continue;
         }
-        if (singleSlot === -1) {
-          const fallback: number = slotTables.fallbackSlot;
-          outBoneIndices[outOff] = fallback;
-          outWeights[outOff] = 1;
-          for (let k: number = 1; k < slots; ++k) {
-            outBoneIndices[outOff + k] = fallback;
-            outWeights[outOff + k] = 0;
-          }
-          continue;
-        }
+        unbound.push(v);
+        tie(v, fallback);
+        continue;
       }
       for (let k: number = 0; k < inStride; ++k) {
         const weight: number = weights[wOff + k]!;
@@ -178,17 +173,12 @@ export function packHumanBodySkinWeights(props: {
       const w0: number = accumulated[s0]!;
       usedMark[s0] = 0;
       accumulated[s0] = 0;
-      const outSlot: number = w0 > 1e-9 ? s0 : slotTables.fallbackSlot;
-      outBoneIndices[outOff] = outSlot;
-      outWeights[outOff] = 1;
-      for (let k: number = 1; k < slots; ++k) {
-        outBoneIndices[outOff + k] = outSlot;
-        outWeights[outOff + k] = 0;
-      }
+      if (w0 <= 1e-9) unbound.push(v);
+      tie(v, w0 <= 1e-9 ? fallback : s0);
       continue;
     }
     for (let i: number = 0; i < usedCount; ++i) usedMark[used[i]!] = 0;
-    packHumanSkinSlotWeights(
+    const bound: boolean = packHumanSkinSlotWeights(
       accumulated,
       used,
       usedCount,
@@ -201,7 +191,11 @@ export function packHumanBodySkinWeights(props: {
       outWeights,
       outOff,
     );
+    if (bound) continue;
+    unbound.push(v);
+    tie(v, fallback);
   }
   outWeights.length = length;
   outBoneIndices.length = length;
+  return unbound;
 }

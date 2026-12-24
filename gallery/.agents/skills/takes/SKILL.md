@@ -1,37 +1,32 @@
 ---
 name: takes
-description: Requests compiler takes, checks replay across rates and preserves the stored track exactly.
+description: Requests, stores, judges and profiles compiler takes.
 ---
 
 # Takes
 
-## Prepare once, then sample by time
+## Draw every take
 
-Submit the composition and requested outputs to the [compiler SDK](../../../../.agents/skills/project/SKILL.md#compiler-ownership). Bind its display, prop and textile readers before recording. Read every published presentation timestamp once, including the exact end. Keep only complete frames if recording stops early. Guard sampling with [work-count guards](../../../../.agents/skills/development/testing/unit.md#work-count-guards).
+Store what is wrong with a take in its `errors`, and show the take with them in every player. A scene check fails on them and still judges the drawn motion. A take is null only when its composition leaves nothing to draw.
 
-Time preparation, sampling and packing separately. Report the stage a refused take reached.
+Leave out only what cannot be read and play the rest. Add a finding for each part left out or replaced, with what is shown instead.
 
-### Several rates
+## Store exactly
 
-Request each rate through the same compiler session. Keep `SCENE_FPS` a divisor of `FILM_FPS`, so every stored frame time is also a film frame time.
+- Quantize once, while recording, and widen a track rather than clip a value.
+- Keep `SCENE_FPS` a divisor of `FILM_FPS`, so that every stored frame time is also a film frame time. After changing preparation or sampling, require `compareTakeRates` to find no mismatch.
+- Store each custody span with its exact closing and release seconds and the prop's frame in the carrying bone. A grip can close between two stored frames, and interpolating the prop's world placement would slide it through the hand.
 
-After changing preparation or sampling, require `compareTakeRates` to find no mismatch between the two recordings. [Replay](../../../../.agents/skills/development/testing/unit.md#work-count-guards) the decoded track in every seek order as well.
+## Judge every take
 
-## Refusals apart from errors
+Play every take of every playing scene in a check, also those the bake does not store. Run every check even after one fails. Fail a take that no check in `sceneChecks.CHECKS` judged.
 
-A package refusal is a result that carries its findings. An exception is an error that names the operation it interrupted. Never turn one into the other.
+- Judge the decoded stored placements. Take only contact windows and cue times from the original performance.
+- Read what the take declares, such as its contacts and custody, so that one check reads every scene. Never write a check for one scene or subject. Report a declaration that the check cannot read as a failure.
+- Give each check a negative control: a stored take that breaks its invariant must fail it.
+- A test of part of a scene's cast or actions speaks for the scene only if another test shows the same motion in the whole cast.
+- A limb can cross an obstacle that two stored frames both clear. Request the compiler's interval clearance certificate, and fail an interval that it leaves undecided.
 
-- A preview may show the admitted prefix of a refused take beside its refusal. A bake, a check or a profile never admits a refused value.
-- Keep warnings and errors in their order. A later error surfaces after an earlier warning, and an earlier refusal stays in the report when a later exception ends the take.
+## Scenes as profile cases
 
-## Exact storage
-
-Quantize positions and quaternion components once, while recording. Widen every value of a track to the wider stored width when any position leaves the narrower range, rather than clip it. Store each later frame as its wrapped difference from the frame before, so decoding restores each stored integer exactly.
-
-Before admitting a take, decode its stored form and compare its duration, authored entity motion and water surfaces with the computed take.
-
-### Held props
-
-A grip can close or open between two stored frames. Store each compiler-issued custody span with its exact closing and release seconds and the prop's frame in the carrying bone. Give the decoded track to the compiler reader. Check that the held prop follows the decoded bone between frames. Interpolating its world placement would slide it through the hand.
-
-When custody cannot be read, refuse the take. Never store it without its spans.
+Every take of every composed scene, hidden and waiting scenes included, is a profile case. Compare runs case by case at equal inputs and equal reported status under [measurement](../../../../.agents/skills/optimization/measurement.md#judge-the-change).

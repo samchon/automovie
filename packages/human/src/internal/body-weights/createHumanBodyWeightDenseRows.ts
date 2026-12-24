@@ -19,5 +19,6 @@ export function createHumanBodyWeightDenseRows(
     slots: new Int32Array(initialCapacity),
     weights: new Float64Array(initialCapacity),
     length: 0,
+    borrowed: [],
   };
 }

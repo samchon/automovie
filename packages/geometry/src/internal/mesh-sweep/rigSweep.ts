@@ -230,6 +230,7 @@ export function rigSweep(props: IAutoMovieRigSweep.IProps): IAutoMovieSweepRig {
     girth: (): void => undefined,
     frames: new Float64Array(0),
     scales: new Float64Array(0),
+    volume: 1,
     probes: new Float64Array(0),
     pose: (): void => undefined,
   };
@@ -386,7 +387,7 @@ export function rigSweep(props: IAutoMovieRigSweep.IProps): IAutoMovieSweepRig {
     const joints: boolean[] = bones.stations.map(
       (b: number[]): boolean => b.length === 2,
     );
-    const volume: (() => void) | null =
+    const volume: (() => number) | null =
       props.preserveVolume && joints.some((j: boolean): boolean => j)
         ? preserveSweepVolume({
             surface,
@@ -402,6 +403,7 @@ export function rigSweep(props: IAutoMovieRigSweep.IProps): IAutoMovieSweepRig {
       if (motion === null) {
         rig.frames.set(restFrames);
         rig.scales.set(restScales);
+        rig.volume = 1;
         probeAll();
         return;
       }
@@ -443,7 +445,7 @@ export function rigSweep(props: IAutoMovieRigSweep.IProps): IAutoMovieSweepRig {
       orientation.update();
       for (let f: number = 0; f < frameU.length; ++f)
         orientation.frame(frameU[f]!, rig.frames, 12 * f);
-      if (volume !== null) volume();
+      if (volume !== null) rig.volume = volume();
       probeAll();
     };
   }

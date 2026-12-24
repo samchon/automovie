@@ -67,21 +67,21 @@ describe("prepareAdmitArticulatedRotation", () => {
     assert.throws(() => admit(REST, turn("z", -11)), violates("twist", -11, -10, 10));
   });
 
-  test("admits the exact bounds and rejects a small authored excess", () => {
+  test("admits an angle up to 0.001 radians past its bound, 0.0573 degrees, and none beyond", () => {
     const clinical = prepareAdmitArticulatedRotation(
       "ball",
       { type: "clinical", constraint: { flexion: { min: -40, max: 60 }, abduction: null, twist: null, swingDeg: 70 } },
       AXES,
     );
-    clinical({ flexion: -40, abduction: 0, twist: 0 }, IDENTITY);
-    clinical({ flexion: 60, abduction: null, twist: null }, IDENTITY);
-    assert.throws(() => clinical({ flexion: -40.001, abduction: null, twist: null }, IDENTITY), violates("flexion", -40.001, -40, 60));
-    assert.throws(() => clinical({ flexion: 0, abduction: 0.001, twist: null }, IDENTITY), violates("abduction", 0.001, 0, 0));
+    clinical({ flexion: -40.057, abduction: 0, twist: 0 }, IDENTITY);
+    clinical({ flexion: 60.057, abduction: 0.057, twist: null }, IDENTITY);
+    assert.throws(() => clinical({ flexion: -40.058, abduction: null, twist: null }, IDENTITY), violates("flexion", -40.058, -40, 60));
+    assert.throws(() => clinical({ flexion: 0, abduction: 0.058, twist: null }, IDENTITY), violates("abduction", 0.058, 0, 0));
     const cone = prepareAdmitArticulatedRotation("ball", { type: "cone", swing: 30, twist: { min: -10, max: 10 } }, AXES);
-    cone(REST, turn("x", 30));
-    cone(REST, turn("z", -10));
-    assert.throws(() => cone(REST, turn("x", 30.001)), violates("swing", 30.001, 0, 30));
-    assert.throws(() => cone(REST, turn("z", 10.001)), violates("twist", 10.001, -10, 10));
+    cone(REST, turn("x", 30.057));
+    cone(REST, turn("z", -10.057));
+    assert.throws(() => cone(REST, turn("x", 30.058)), violates("swing", 30.058, 0, 30));
+    assert.throws(() => cone(REST, turn("z", 10.058)), violates("twist", 10.058, -10, 10));
   });
 
   test("reads a swing-twist limit's reach, a half turn when absent", () => {

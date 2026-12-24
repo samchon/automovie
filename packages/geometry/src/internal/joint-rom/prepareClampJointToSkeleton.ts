@@ -10,8 +10,7 @@ import type {
 
 import { BONE_INDEX } from "../skeleton-bones/BONE_INDEX";
 import { BONE_NAMES } from "../skeleton-bones/BONE_NAMES";
-import { HUMANOID_JOINT_AXES } from "../kinematics/joint-axes/HUMANOID_JOINT_AXES";
-import { readJointRomConstraint } from "./readJointRomConstraint";
+import { DEFAULT_JOINT_AXES } from "../kinematics/joint-axes/DEFAULT_JOINT_AXES";
 import { refusedOnUse } from "../kinematics/joint-axes/refusedOnUse";
 import { skeletonJointAxes } from "../kinematics/joint-axes/skeletonJointAxes";
 import { swingTwistRangeFromAxes } from "../kinematics/swing-twist/swingTwistRangeFromAxes";
@@ -19,30 +18,29 @@ import type { IPair } from "./IPair";
 import { declareOwnedClamp } from "./declareOwnedClamp";
 import { prepareConstraintPair } from "./prepareConstraintPair";
 
+/**
+ * Prepare the clamp of each joint into the range that its bone states.
+ *
+ * A bone without a range, and a joint that the skeleton lacks, pass unchanged.
+ *
+ * @param resolvedAxes Axes by which a range of swing and twist is read, instead
+ *   of those the bones state. A bone with neither is read by the default basis.
+ */
 export function prepareClampJointToSkeleton(
   skeleton: IAutoMovieSkeleton,
   resolvedAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
 ): IAutoMovieClampPose.IJoints {
   const axes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>> =
-    resolvedAxes ??
-    skeletonJointAxes(
-      skeleton,
-      HUMANOID_JOINT_AXES,
-    );
-  // Each bone's override, its first record's.
-  const overrides: (IAutoMovieJointConstraint | null | undefined)[] = [];
+    resolvedAxes ?? skeletonJointAxes(skeleton);
+  // Each bone's range, its first record's.
+  const ranges: (IAutoMovieJointConstraint | null | undefined)[] = [];
   for (const bone of skeleton.bones) {
     const index: number = BONE_INDEX[bone.bone];
-    if (overrides[index] === undefined)
-      overrides[index] = bone.constraint ?? null;
+    if (ranges[index] === undefined) ranges[index] = bone.constraint;
   }
   const pairs: readonly IPair[] = BONE_NAMES.map(
     (name: AutoMovieHumanoidBone, index: number): IPair => {
-      const constraint: IAutoMovieJointConstraint | null =
-        readJointRomConstraint(
-          name,
-          overrides[index] ?? null,
-        );
+      const constraint: IAutoMovieJointConstraint | null = ranges[index] ?? null;
       return refusedOnUse<IPair>(
         constraint === null ||
           constraint.swingTwist === undefined ||
@@ -59,7 +57,7 @@ export function prepareClampJointToSkeleton(
               constraint.swingTwist === undefined ||
               constraint.swingTwist === null
                 ? undefined
-                : swingTwistRangeFromAxes(name, axes[name]),
+                : swingTwistRangeFromAxes(name, axes[name] ?? DEFAULT_JOINT_AXES),
           ),
         (refuse: () => never): IPair => ({ joint: refuse, values: refuse }),
       );

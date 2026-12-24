@@ -15,7 +15,6 @@ import type {
   IAutoMovieDrawnVideoResult,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieInspectionViewError,
-  IAutoMovieLoudnessMeter,
   IAutoMovieProductionAudioProbe,
   IAutoMovieProductionProfileFinding,
   IAutoMovieProductionVideoProfile,
@@ -36,6 +35,7 @@ import type {
 import type { AutoMovieHostCaptureBackend } from "../capture/AutoMovieHostCaptureBackend";
 import type { IAutoMovieHostCaptureSessionInput } from "../capture/IAutoMovieHostCaptureSessionInput";
 import type { AutoMovieHostFfmpeg } from "../ffmpeg/AutoMovieHostFfmpeg";
+import type { DeliveryLoudnessMeter } from "../internal/delivery/DeliveryLoudnessMeter";
 import { renderProduction } from "../internal/render/renderProduction";
 import { renderVideoImplementation } from "../internal/render/renderVideoImplementation";
 
@@ -195,7 +195,7 @@ export namespace AutoMovieHostRender {
      */
     readonly encoding: Omit<IAutoMovieRenderSpec, "frameFormat">;
 
-    /** The content detectors whose findings block the delivery. */
+    /** The content detectors whose findings are reported with the delivery. */
     readonly checks: readonly IAutoMovieDeliveryContentAudit.Detector[];
   }
 
@@ -378,7 +378,7 @@ export namespace AutoMovieHostRender {
      * Creates the delivery loudness meter. Defaults to
      * `AutoMovieFilmSound.createLoudnessMeter`.
      */
-    createAutoMovieLoudnessMeter?: (channels: 1 | 2) => IAutoMovieLoudnessMeter;
+    createAutoMovieLoudnessMeter?: DeliveryLoudnessMeter;
   }
 
   /** The drawn video's encoding, as `AutoMovieRenderVideo` serves it. */
@@ -490,10 +490,10 @@ export namespace AutoMovieHostRender {
   /** The release decisions of `AutoMovieRenderDelivery`. */
   export interface IRenderVideoReleasePolicy {
     /**
-     * Only confirmed errors block delivery.
+     * Only confirmed errors are listed with the delivery.
      *
      * @param finding The inspection finding.
-     * @returns Whether it blocks delivery.
+     * @returns Whether it is one.
      */
     isBlockingInspectionFinding(
       finding: IAutoMovieInspectionDiagnostics.IFinding,
@@ -526,21 +526,19 @@ export namespace AutoMovieHostRender {
     backend: string;
   }
 
-  /** Files published for a refused or failed render attempt. */
+  /** The file published for a render attempt that encoded no film. */
   export interface IRenderFailureOutput {
     /** Report containing the attempt's diagnostics and measurements. */
     readonly report: string;
-
-    /** Retained encoded candidate when the release audit blocked it. */
-    readonly candidate: string | null;
   }
 
   /**
-   * Publish one subject's video after delivery checks pass.
+   * Publish one subject's video with what its delivery checks find.
    *
-   * A failed attempt preserves the last approved video. Its report includes
-   * available progress, frame receipts and scene audit. A checkpoint retains
-   * verified source frames.
+   * No finding keeps the video back: each one is a warning of the result and an
+   * entry of the report. An attempt that encodes no video preserves the last
+   * one. Its report includes available progress, frame receipts and scene audit.
+   * A checkpoint retains verified source frames.
    *
    * The default is the film, with optional guide passes in `controls/`. A
    * transparent render writes a silent straight-alpha layer in its own folder.

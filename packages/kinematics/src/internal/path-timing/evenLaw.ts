@@ -3,23 +3,25 @@ import type { IAutoMovieStagingPaceEven, IAutoMovieStagingResult } from "@automo
 import type { ITimingLaw } from "./ITimingLaw";
 import type { ITimingPieces } from "./ITimingPieces";
 import type { ITimingStretch } from "./ITimingStretch";
-import { SPEED_ROUNDING } from "./SPEED_ROUNDING";
+import { DURATION_CLOSENESS } from "./DURATION_CLOSENESS";
+import { evenPieces } from "./evenPieces";
+import { forwardPieces } from "./forwardPieces";
 import { refusePath } from "./refusePath";
-import { segmentPieces } from "./segmentPieces";
 
 /**
  * One constant speed with a ramp at each end.
  *
- * Each ramp has two pieces of constant change of acceleration, so the acceleration does
- * not jump. The way and the time fix the speed between them. Without a ramp the speed
- * is that of both ends, and so is the time.
+ * The way and the time fix the speed between them. Without a ramp the speed is that of
+ * both ends, and so is the time. In a time that leaves no room for the stated ramps they
+ * get as long as there is room.
  */
 export function evenLaw(
   { ramp }: IAutoMovieStagingPaceEven,
-  { from, to, start, end }: ITimingStretch,
+  stretch: ITimingStretch,
 ): IAutoMovieStagingResult<ITimingLaw> {
+  const { from, to, start, end }: ITimingStretch = stretch;
   const length: number = to - from;
-  const agrees: boolean = start > 0 && Math.abs(start - end) <= SPEED_ROUNDING * start;
+  const agrees: boolean = start > 0 && Math.abs(start - end) <= DURATION_CLOSENESS * start;
   if (ramp === 0 && !agrees)
     return refusePath({
       kind: "conflict",
@@ -28,8 +30,7 @@ export function evenLaw(
       reason: "An even pace without a ramp has one speed from begin to end, and the speeds at the two ends differ or are 0.",
       fix: "State the seconds of the ramp.",
     });
-  const ramped: number = length - (ramp * (start + end)) / 2;
-  if (ramped < 0)
+  if (length < (ramp * (start + end)) / 2)
     return refusePath({
       kind: "missed",
       value: ramp,
@@ -45,18 +46,8 @@ export function evenLaw(
       most: fixed,
       scales: false,
       draw: (duration: number): Pick<ITimingPieces, "times" | "coefficients"> => {
-        if (ramp === 0) return { times: [0, duration], coefficients: [from, length / duration, 0, 0] };
-        const speed: number = ramped / (duration - ramp);
-        const first: number = (4 * (speed - start)) / ramp ** 2;
-        const last: number = (4 * (end - speed)) / ramp ** 2;
-        const half: number = ramp / 2;
-        return segmentPieces(from, start, [
-          { seconds: half, acceleration: 0, jerk: first },
-          { seconds: half, acceleration: first * half, jerk: -first },
-          { seconds: duration - 2 * ramp, acceleration: 0, jerk: 0 },
-          { seconds: half, acceleration: 0, jerk: last },
-          { seconds: half, acceleration: last * half, jerk: -last },
-        ]);
+        if (duration === fixed) return { times: [0, duration], coefficients: [from, length / duration, 0, 0] };
+        return ramp === 0 || duration < 2 * ramp ? forwardPieces(stretch, duration) : evenPieces(stretch, ramp, duration);
       },
       refuse: (duration: number): IAutoMovieStagingResult<never> =>
         refusePath({

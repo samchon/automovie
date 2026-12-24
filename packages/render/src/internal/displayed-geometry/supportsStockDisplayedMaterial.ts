@@ -10,12 +10,11 @@ import { supportsStockDisplayedSurface } from "./supportsStockDisplayedSurface";
  */
 export function supportsStockDisplayedMaterial(
   mesh: THREE.Mesh,
-  coverage: "opaque" | "collision" = "opaque",
 ): boolean {
   const material: THREE.Material | THREE.Material[] = mesh.material;
   return (
     isMaterial(material) &&
-    supportsStockDisplayedSurface(material, coverage) &&
+    supportsStockDisplayedSurface(material) &&
     matchesStockDisplayShader(mesh, material) &&
     mesh.onBeforeRender === THREE.Object3D.prototype.onBeforeRender
   );

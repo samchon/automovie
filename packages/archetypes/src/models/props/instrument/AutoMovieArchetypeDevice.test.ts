@@ -5,6 +5,7 @@ import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/i
 import { inspectArchetypeKindSelection } from "../../../executable/cases/internal/inspectArchetypeKindSelection";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { AutoMovieArchetypeDevice } from "./AutoMovieArchetypeDevice";
+import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 const { PRODUCERS } = AutoMovieArchetypeDevice;
 
@@ -33,7 +34,7 @@ test("builds each kind as that kind's own family builds it from the same seed", 
   );
 });
 
-test("rejects each device dimension at twice the maximum of its catalogue", () => {
+test("reports each device dimension at twice the maximum of its catalogue", () => {
   for (const kind of AutoMovieArchetypeDevice.KINDS) {
     const rows = Object.values(AutoMovieArchetypeDevice.MODELS[kind]!);
     for (const name of ["width", "height", "thickness", "mass", "depth"] as const) {
@@ -44,7 +45,7 @@ test("rejects each device dimension at twice the maximum of its catalogue", () =
         ...declaration,
         draw: { ...declaration.draw, fixed: { [name]: maximum * 2 } },
       });
-      assert.ok(!result.success && result.errors.some(({ segments }) => segments.includes(name)), name);
+      assert.ok(requireDrawnFaults(result).some(({ segments }) => segments.includes(name)), name);
     }
   }
 });

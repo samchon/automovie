@@ -12,6 +12,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { RACKET_HEAD_COLORS } from "./RACKET_HEAD_COLORS";
 import { RACKET_NAMES } from "./RACKET_NAMES";
 import { RACKET_PADEL_RIM_SEGMENTS } from "./RACKET_PADEL_RIM_SEGMENTS";
@@ -263,6 +264,32 @@ export function declareRacket(
               },
             },
             grip: "power",
+            // One arm, from the neck to the shoulder where the oval begins, as
+            // a round bar of its mean thickness.
+            surface: {
+              type: "span",
+              length: {
+                between: [
+                  {
+                    part: null,
+                    offset: { x: scaled(-1, neckRadius), y: handleLength },
+                  },
+                  {
+                    part: "head",
+                    cast: {
+                      from: {
+                        part: null,
+                        offset: { x: scaled(-1, headWidth), y: middle },
+                        turn: { z: scaled(-1, shoulder) },
+                        reach: { y: bottom },
+                      },
+                      toward: { x: 1, y: 0, z: 0 },
+                    },
+                  },
+                ],
+              },
+              radius: scaled(0.25, sum(rimWidth, thickness)),
+            },
           },
         ]
       : [];
@@ -274,7 +301,7 @@ export function declareRacket(
     draw,
     parts,
     connections,
-    sites: [
+    sites: touching([
       ...arm,
       {
         id: "grip",
@@ -311,7 +338,7 @@ export function declareRacket(
         direction: "along",
         at: { part: "head" },
       },
-    ],
+    ]),
     relations: [{ type: "apart", things: ["head"], from: ["handle"] }],
     physics: {
       mass: quantity<Dimension>("mass"),

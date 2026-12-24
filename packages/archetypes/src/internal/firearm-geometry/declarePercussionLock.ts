@@ -28,7 +28,7 @@ export function declarePercussionLock(
   rod: Readonly<{ length: number; below: number }>,
   cap: boolean,
 ): IFirearmMechanism<AutoMovieArchetypeStagePercussionRifle.Lock, Dimension> {
-  const steel: string = "#55595f";
+  const steel: string = sizes.steelColor;
   const pivot = {
     part: null,
     offset: {
@@ -58,7 +58,7 @@ export function declarePercussionLock(
     ? [
         {
           id: "cap",
-          color: "#b87333",
+          color: sizes.capColor,
           shape: {
             type: "tube",
             stations: [

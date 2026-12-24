@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieVector3Tuple } from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic } from "@automovie/interface";
 
 import { humanSkeletonMathFromAxisAngle } from "../kinematics/skeleton-math/humanSkeletonMathFromAxisAngle";
 import { humanSkeletonMathRotate } from "../kinematics/skeleton-math/humanSkeletonMathRotate";
@@ -86,13 +86,15 @@ describe("guideHumanJaw", (): void => {
     for (const z of [-28, 0, 28]) assert.ok(shift(left, [0, -65, z])[1] < 0);
   });
 
-  test("refuses a side shift past the end of the condyle's path", (): void => {
-    assert.throws(
-      (): IHumanJawLaw => guideHumanJaw({
-        ...LAW,
-        channels: [{ channel: "jawLeft", axis: [0, 0, -1], degrees: 0, slide: [0, 0, -40] }],
-      }, CONDYLES),
-      /within the condyle's path/u,
-    );
+  test("ends a side shift with the condyle's path and names it", (): void => {
+    const notes: IAutoMovieConstructionDiagnostic[] = [];
+    const [far] = guideHumanJaw({
+      ...LAW,
+      channels: [{ channel: "jawLeft", axis: [0, 0, -1], degrees: 0, slide: [0, 0, -40] }],
+    }, CONDYLES, notes).channels as [Channel];
+    const aside: number = -shift(far, [...LAW.incisor, 0])[2];
+    assert.ok(aside > 6 && aside < 40);
+    assert.equal(notes.length, 1);
+    assert.match(notes[0]!.detail, new RegExp(`40\\.0 mm.*${aside.toFixed(1)} mm`, "u"));
   });
 });

@@ -3,8 +3,9 @@ import type { IAutoMovieResolvedDuration } from "@automovie/interface";
 /**
  * Seconds that are wanted for a duration, or `null` when nobody wants any.
  *
- * @param prefers What the duration states. A curve is refused before.
- * @param wanted Seconds that the poses decide, absent when they were not worked out.
+ * @param prefers What the duration states.
+ * @param wanted Seconds that the poses decide, or that a curve gives. Absent for a distance
+ *   that was not worked out, and for a curve of which no key comes.
  */
 export function wishSeconds(
   prefers: IAutoMovieResolvedDuration["prefers"],
@@ -12,5 +13,5 @@ export function wishSeconds(
 ): number | null {
   if (typeof prefers === "number") return prefers;
   if (wanted !== undefined) return wanted;
-  return prefers !== null && "distance" in prefers ? prefers.seconds : null;
+  return prefers !== null && prefers.type === "reach" ? prefers.seconds : null;
 }

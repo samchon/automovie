@@ -37,16 +37,16 @@ export namespace AutoMoviePhysicsWaySearch {
      * pose that keeps them. False when no pose exists there. The same input gives the
      * same pose.
      */
-    readonly pose: (second: number, departures: Float64Array, out: Float64Array) => boolean;
+    readonly pose: Pose;
 
     /**
      * Tell how a point in the world, taken as a point of a link, moves with each
      * freedom at that pose: metres along x, y and z for each radian or metre.
      */
-    readonly lean: (second: number, departures: Float64Array, link: number, point: IAutoMovieVector3, out: Float64Array) => void;
+    readonly lean: Lean;
 
     /** Give the least and the greatest departure of each freedom at a second. */
-    readonly room: (second: number, out: Float64Array) => void;
+    readonly room: Room;
 
     /**
      * Metres that the found way keeps beyond each gap.
@@ -66,6 +66,15 @@ export namespace AutoMoviePhysicsWaySearch {
      */
     readonly most: number;
   }
+
+  /** Write the places of all links, or tell that no pose exists. */
+  export type Pose = (second: number, departures: Float64Array, out: Float64Array) => boolean;
+
+  /** Write how a point of a link moves with each freedom. */
+  export type Lean = (second: number, departures: Float64Array, link: number, point: IAutoMovieVector3, out: Float64Array) => void;
+
+  /** Write the least and the greatest departure of each freedom. */
+  export type Room = (second: number, out: Float64Array) => void;
 
   /** Pairs that count until a second. */
   export interface IStage {

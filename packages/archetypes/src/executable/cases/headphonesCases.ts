@@ -4,7 +4,7 @@ import type { IArchetypePromise } from "./IArchetypePromise";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 import { spanPromise } from "./internal/spanPromise";
 import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
@@ -123,9 +123,9 @@ export const headphonesCases: Readonly<Record<string, IArchetypeCase>> = {
   "headphones-swivel-past-its-stop": {
     create: () => headphones("overEar"),
     state: { cupSwivel: 100 },
-    refused: "Coordinate outside travel on cupSwivel",
+    faults: "Coordinate outside travel on cupSwivel",
   },
-  ...refusalCases((change: Partial<Record<AutoMovieArchetypeHeadphones.Dimension, number>>) => headphones("overEar", change), {
+  ...faultyCases((change: Partial<Record<AutoMovieArchetypeHeadphones.Dimension, number>>) => headphones("overEar", change), {
     "headphones-flat-cups-that-meet": [{ width: 0.01 }, "cupLeft enters"],
     "headphones-pad-wider-than-its-cup": [{ padThickness: 0.05 }, "A pad lies round within its cup's edge."],
     "headphones-band-thicker-than-a-cup": [{ bandThickness: 0.02 }, "The band is no thicker than a cup is deep."],

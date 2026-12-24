@@ -2,6 +2,7 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryFilmToleranceOperations as Tolerance } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerMotion as Motion,
+  IAutoMovieError,
   IAutoMovieHumanInput,
   IAutoMovieMotionHumanPlay,
   IAutoMovieVector3,
@@ -20,6 +21,7 @@ import { judgeMotionFeaturePromise } from "./feature/judgeMotionFeaturePromise";
 import { DEFAULT_FLINCH, DEFAULT_KNOCKDOWN } from "./feature/reactionFeatures";
 import { readMotionFeatureInstant } from "./feature/readMotionFeatureInstant";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
+import { takeValue } from "./takeValue";
 
 /*
  * Capture cases of the reaction laws on the polygon man, each performed alone
@@ -57,7 +59,8 @@ export function* reactionCases(
     const compiler = new AutoMovieCompiler();
     try {
       const body = captureBody(input, location);
-      const measure = requireValue(compiler.model.product(body, { type: "measure" }));
+      const found: IAutoMovieError[] = [];
+      const measure = takeValue(compiler.model.product(body, { type: "measure" }), found);
       for (const [action, label] of [
         ["flinch", "ahead"], ["flinch", "side"],
         ["stagger", "back"], ["stagger", "side"], ["knockdown", ""],
@@ -111,13 +114,13 @@ export function* reactionCases(
             name, verdicts, targets: [{ at, radius: 0.04, color: 0xd04040 }],
             times: captureTimes(reader.interval, action === "knockdown" ? 0.1 : 0.05,
               [[time, action === "flinch" ? "peak" : event]]),
-            diagnostics: played.warnings ?? [],
+            diagnostics: [...found, ...(played.warnings ?? [])],
           });
         } catch (error) {
           yield {
             name, times: [], performers: [],
             verdicts: [{ name: "planned", passed: false, detail: String(error) }],
-            ...(error instanceof AggregateError ? { diagnostics: error.errors } : {}),
+            diagnostics: [...found, ...(error instanceof AggregateError ? error.errors : [])],
           };
         }
       }

@@ -7,6 +7,7 @@ import type {
 
 import type { AutoMovieArchetypeHingedCabinet } from "../../models/furniture/AutoMovieArchetypeHingedCabinet";
 import type { AutoMovieArchetypeStorage } from "../../models/furniture/AutoMovieArchetypeStorage";
+import { touching } from "../contact-surfaces/touching";
 import { declareCabinetDoor } from "./declareCabinetDoor";
 import { declareHollowCase } from "./declareHollowCase";
 import { declareStorageFaces } from "./declareStorageFaces";
@@ -127,7 +128,7 @@ export function declareLocker(
       door.connection,
     ],
     joints: [door.joint],
-    sites: [
+    sites: touching([
       {
         id: "shelf1",
         kind: "stack-top",
@@ -139,7 +140,7 @@ export function declareLocker(
         depth,
       ),
       door.site,
-    ],
+    ]),
     relations: [
       door.relation,
       {

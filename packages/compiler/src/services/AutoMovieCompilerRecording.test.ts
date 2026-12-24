@@ -6,7 +6,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { createDatabase } from "../internal/database";
+import { createDatabase } from "../internal/records/createDatabase";
 import { box } from "../internal/test/box";
 import { read } from "../internal/test/read";
 import { AutoMovieCompilerRecording } from "./AutoMovieCompilerRecording";
@@ -149,6 +149,47 @@ describe("Records of a session", (): void => {
         success: false, value: null, errors: [finding("error")], warnings: [finding("warning")],
       });
     assert.equal(runs, 1);
+    db.close();
+  });
+
+  test("a failure keeps the value that it brings, and an equal one leaves its readers alone", (): void => {
+    const db = createDatabase();
+    const records: IAutoMovieCompilerRecords = AutoMovieCompilerRecording.create({ registry: db });
+    const runs: string[] = [];
+    // A width above 5 is cut to 5 and told.
+    const cut = records.record<null, { readonly width: number }, "range", { readonly width: number }>({
+      name: "test.cut",
+      compute: (context) => {
+        runs.push("cut");
+        const value: number = width(context) ?? 0;
+        if (value <= 5) return { success: true, value: { width: value } };
+        return { success: false, value: { width: 5 }, errors: [{
+          domain: "compiler", producer: "test.cut", kind: "range", severity: "error", path: "", segments: [],
+          sources: [], iterations: [], value: null, expected: "At most 5", reason: "It is too wide.", fix: "State less.",
+        }] };
+      },
+    });
+    const twice = records.record<null, number, never>({
+      name: "test.twice",
+      compute: (context) => {
+        runs.push("twice");
+        return { success: true, value: 2 * cut(context, null).value.width };
+      },
+    });
+    for (const [stated, doubled, ran, whole] of [
+      [4, 8, ["twice", "cut"], true],
+      [7, 10, ["cut", "twice"], false],
+      // Cut to the same width with the same words, so the reader stands.
+      [9, 10, ["cut"], false],
+      // The same value, and now it is all that was asked.
+      [5, 10, ["cut", "twice"], true],
+    ] as const) {
+      runs.length = 0;
+      assert.ok(db.submit("", [box(stated)]).success);
+      assert.equal(read(db, (context) => twice(context, null)).value, doubled);
+      assert.deepEqual(runs, ran);
+      assert.equal(read(db, (context) => cut(context, null)).success, whole);
+    }
     db.close();
   });
 

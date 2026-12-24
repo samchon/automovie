@@ -32,6 +32,10 @@ const FILM = 0.005;
  *
  * A formation run also reports the background's own build and the refusal of a
  * group in which one member goes through another.
+ *
+ * @todo Waits for `render` to draw many staged people from one drawn body, near and
+ *   distant ones. Then the crowd is one staging of `createCast`, and the performance and
+ *   the formation of `StagedCrowdScenario` go.
  */
 export const stagedCrowd: IMotionWorkload<ISource> = {
   name: "staged-crowd",
@@ -44,7 +48,7 @@ export const stagedCrowd: IMotionWorkload<ISource> = {
     scenario: read<{ StagedCrowdScenario: typeof StagedCrowdScenario }>("./StagedCrowdScenario.ts").StagedCrowdScenario,
     three: read<typeof THREE>("three"),
   }),
-  run(source: ISource, trial: IMotionWorkload.ITrial): void {
+  async run(source: ISource, trial: IMotionWorkload.ITrial): Promise<void> {
     const { input, seed } = trial;
     if (input.drawing === "instanced")
       throw new Error("The instanced crowd plays the individual crowd's performance, so only the screen can measure it.");

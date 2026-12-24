@@ -1,5 +1,6 @@
 import type {
   IAutoMoviePropBox,
+  IAutoMovieRigidTransform,
   IAutoMovieServiceNetwork,
   IAutoMovieServiceNode,
   IAutoMovieServicePort,
@@ -10,7 +11,8 @@ import type {
 
 import { weldDistance } from "../mesh-topology/weldDistance";
 import { propBoundsOverlap } from "../prop-staging/propBoundsOverlap";
-import { segmentBoxDistance } from "../segment-geometry/segmentBoxDistance";
+import type { IServiceRun } from "../service-geometry/IServiceRun";
+import { prepareServiceRun } from "../service-geometry/prepareServiceRun";
 import {
   serviceMaintenanceBounds,
 } from "../service-geometry/serviceMaintenanceBounds";
@@ -20,6 +22,15 @@ import {
 import {
   serviceSegmentSpanBounds,
 } from "../service-geometry/serviceSegmentSpanBounds";
+import type { ISurfaceGap } from "../surface-gap/ISurfaceGap";
+import type { ISurfaceGapBody } from "../surface-gap/ISurfaceGapBody";
+import { createSurfaceGap } from "../surface-gap/createSurfaceGap";
+import { createSurfaceGapWorkspace } from "../surface-gap/createSurfaceGapWorkspace";
+import { prepareSurfaceGap } from "../surface-gap/prepareSurfaceGap";
+import { readSurfaceGap } from "../surface-gap/readSurfaceGap";
+import { boxCorners } from "../vectors/vector3";
+
+const WORLD: IAutoMovieRigidTransform = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
 
 /** Append route clashes and maintenance clearance obstructions. */
 export function appendServiceNetworkInterference(
@@ -60,15 +71,18 @@ export function appendServiceNetworkInterference(
     );
     for (const segment of network.segments) {
       if (own.has(segment.from) || own.has(segment.to)) continue;
-      const { route, radius }: IAutoMovieServiceSegment = segment;
-      // A run enters where its centre line comes nearer than its radius; the
-      // boxes only spare the measurement of spans that are far away.
-      const enters: boolean = bounds(segment).some(
-        (span: IAutoMoviePropBox, at: number): boolean =>
-          propBoundsOverlap(envelope, span) &&
-          segmentBoxDistance(route[at]!, route[at + 1]!, envelope) <
-            radius - weldDistance(Math.max(farthest(route[at]!), farthest(route[at + 1]!))),
-      );
+      // The boxes only spare the measurement of stretches that are far away.
+      const near: number[] = bounds(segment).flatMap((span: IAutoMoviePropBox, at: number): number[] =>
+        propBoundsOverlap(envelope, span) ? [at] : []);
+      if (near.length === 0) continue;
+      const { spans }: IServiceRun = prepareServiceRun(segment, bounds(segment), [undefined, undefined]);
+      const room: ISurfaceGapBody =
+        prepareSurfaceGap({ kind: "points", parts: [boxCorners(envelope.min, envelope.max)], radius: 0, disc: null }).value!;
+      const slack: number = weldDistance(Math.max(...segment.route.map(farthest)));
+      const work = createSurfaceGapWorkspace([room, ...spans]);
+      const gap: ISurfaceGap = createSurfaceGap();
+      const enters: boolean = near.some((at: number): boolean =>
+        readSurfaceGap(room, WORLD, spans[at]!, WORLD, 0, work, gap) && gap.distance < -slack);
       if (!enters) continue;
       out.push(
         "physics",

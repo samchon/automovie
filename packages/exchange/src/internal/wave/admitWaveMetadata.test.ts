@@ -34,8 +34,11 @@ test("admits the largest stereo FLOAT rate whose average byte rate fits RIFF", (
   );
 });
 
-test("describes six channels only with their weights and any encoding with its container", (): void => {
-  assert.equal(admitWaveMetadata(48000, 6, "wave-format-extensible", "pcm-s24le", 48000, { mask: 0x3f }), null);
+test("describes six channels by their weights or their mean and any encoding with its container", (): void => {
+  const mean: ReturnType<typeof admitWaveMetadata> = admitWaveMetadata(
+    48000, 6, "wave-format-extensible", "pcm-s24le", 48000, { mask: 0x3f },
+  );
+  assert.deepEqual(mean!.processing.matrix, [[1 / 6, 1 / 6, 1 / 6, 1 / 6, 1 / 6, 1 / 6]]);
   const weights: number[] = [0.3, 0.3, 0.2, 0, 0.1, 0.1];
   const metadata: ReturnType<typeof admitWaveMetadata> = admitWaveMetadata(
     48000, 6, "wave-format-extensible", "pcm-s24le", 48000, { mask: 0x3f, matrix: [weights] },

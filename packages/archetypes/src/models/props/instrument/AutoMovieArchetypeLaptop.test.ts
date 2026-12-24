@@ -34,14 +34,16 @@ describe("AutoMovieArchetypeLaptop", (): void => {
       }
   });
 
-  test("leans the open screen back from the deck's rear edge by the angle its hinge closes, centred half a deck depth up the lid", (): void => {
+  test("leans the screen back from the deck's rear edge at its hinge's stop, centred half a deck depth up the lid", (): void => {
     for (const [model] of MODELS) {
-      const laptop = prepareStationery(AutoMovieArchetypeLaptop.create({ location: { file: "src/models/props/instrument/AutoMovieArchetypeLaptop.test.ts", line: 39, column: 40 }, ...KEYBOARD_INPUTS.laptop, model }, 3));
+      const laptop = prepareStationery(AutoMovieArchetypeLaptop.create({ location: { file: "src/models/props/instrument/AutoMovieArchetypeLaptop.test.ts", line: 39, column: 40 }, ...KEYBOARD_INPUTS.laptop, model }, 3), true);
+      const travel: number = stationerySite(laptop.model, "hinge").travel!;
+      assert.equal(travel, KEYBOARD_INPUTS.laptop.opening, `${model} the hinge stops at the stated opening`);
+      const open = requireArchetypeFixture(laptop.reader.read({ type: "pose", state: { hinge: [travel] } }));
       const deck = { y: archetypeExtent(laptop.reader, "y", ["base"]), z: archetypeExtent(laptop.reader, "z", ["base"]) };
       const pivot: IAutoMovieVector3 = { x: 0, y: deck.y.high, z: deck.z.low };
-      const screen = stationerySite(laptop.model, "screen");
+      const screen = stationerySite(open, "screen");
       const normal: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(screen.frame.rotation, { x: 0, y: 1, z: 0 });
-      const travel: number = stationerySite(laptop.model, "hinge").travel!;
       assert.ok(Math.abs((Math.acos(normal.y) * 180) / Math.PI - (180 - travel)) <= 1e-9, `${model} the lid stands open by the hinge's whole travel`);
       assert.ok(normal.z > 0, `${model} the screen faces the typist at +Z`);
       const up: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(screen.frame.translation, pivot);
@@ -53,22 +55,21 @@ describe("AutoMovieArchetypeLaptop", (): void => {
     }
   });
 
-  test("closes the lid onto the deck without moving the deck's keys, the hinge on the deck's rear top edge", (): void => {
-    const open = prepareStationery(AutoMovieArchetypeLaptop.create({ location: { file: "src/models/props/instrument/AutoMovieArchetypeLaptop.test.ts", line: 56, column: 36 }, ...KEYBOARD_INPUTS.laptop, model: "air13" }), true);
-    const hinge = stationerySite(open.model, "hinge");
-    const deck = { y: archetypeExtent(open.reader, "y", ["base"]), z: archetypeExtent(open.reader, "z", ["base"]) };
+  test("rests with the lid on the deck and opens without moving the deck's keys, the hinge on the deck's rear top edge", (): void => {
+    const shut = prepareStationery(AutoMovieArchetypeLaptop.create({ location: { file: "src/models/props/instrument/AutoMovieArchetypeLaptop.test.ts", line: 56, column: 36 }, ...KEYBOARD_INPUTS.laptop, model: "air13" }), true);
+    const hinge = stationerySite(shut.model, "hinge");
+    const deck = { y: archetypeExtent(shut.reader, "y", ["base"]), z: archetypeExtent(shut.reader, "z", ["base"]) };
     near(hinge.frame.translation, { x: 0, y: deck.y.high, z: deck.z.low }, "the hinge line");
-    near(AutoMovieGeometryQuaternion.rotateVector(hinge.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 1, y: 0, z: 0 }, "along X");
-    const state = { hinge: [hinge.travel!] };
-    const closed = requireArchetypeFixture(open.reader.read({ type: "pose", state }));
-    assert.ok(Math.abs(archetypeExtent(open.reader, "y", undefined, state).size - 0.0113) <= 1e-12);
-    assert.equal(open.model.masses.lid, KEYBOARD_INPUTS.laptop.lidMass);
-    const keys = stationerySite(open.model, "keys");
-    for (const key of open.model.affordances.filter(({ id }) => id.length === 1))
+    near(AutoMovieGeometryQuaternion.rotateVector(hinge.frame.rotation, { x: 0, y: 1, z: 0 }), { x: -1, y: 0, z: 0 }, "against X");
+    const open = requireArchetypeFixture(shut.reader.read({ type: "pose", state: { hinge: [hinge.travel!] } }));
+    assert.ok(Math.abs(archetypeExtent(shut.reader, "y").size - 0.0113) <= 1e-12);
+    assert.equal(shut.model.masses.lid, KEYBOARD_INPUTS.laptop.lidMass);
+    const keys = stationerySite(shut.model, "keys");
+    for (const key of shut.model.affordances.filter(({ id }) => id.length === 1))
       assert.ok(Math.abs(key.frame.translation.x) + key.width! / 2 <= keys.width! / 2 + 1e-12, key.id);
     for (const id of ["keys", "homeRow", "a", " "] satisfies AutoMovieArchetypeLaptop.Affordance[])
-      assert.deepEqual(stationerySite(closed, id).frame, stationerySite(open.model, id).frame, id);
-    assert.ok(stationerySite(open.model, "screen").frame.translation.y > stationerySite(closed, "screen").frame.translation.y, "the screen comes down");
+      assert.deepEqual(stationerySite(open, id).frame, stationerySite(shut.model, id).frame, id);
+    assert.ok(stationerySite(open, "screen").frame.translation.y > stationerySite(shut.model, "screen").frame.translation.y, "the screen rises");
   });
 
   test("adds the trackpad and palm rest only when the palm rest is stated", (): void => {

@@ -11,7 +11,7 @@ export interface IAutoMovieModelDimensions<
   Dimension extends string = string,
   Choices extends object = Record<string, string>,
 > {
-  /** The family's name, which refusals carry. */
+  /** The family's name, which findings carry. */
   readonly family: string;
 
   /** Value of each dimension this variant has, in its unit. */

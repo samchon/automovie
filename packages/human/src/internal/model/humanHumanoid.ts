@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import { AutoMovieGeometryHumanoidRomOperations, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   AutoMovieHumanJointName,
   AutoMovieHumanoidBone,
@@ -8,10 +8,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { humanDigitAxes } from "./humanDigitAxes";
+
 /**
  * Project a registered T onto the VRM hierarchy. Extra centres retain their
  * anatomical parents and offsets even when they have no independent channel.
- * The hallux root defines the common toes pivot on each side.
+ * The hallux root defines the common toes pivot on each side. Fingers and thumbs
+ * carry the axes of their own bones. Every joint states its range and axes.
  */
 export function humanHumanoid(
   rig: IAutoMovieHumanSharedSkeleton,
@@ -28,6 +31,7 @@ export function humanHumanoid(
       }
   const carriers = new Map<AutoMovieHumanJointName, AutoMovieHumanoidBone>();
   const pivots = new Map<AutoMovieHumanoidBone, IAutoMovieVector3>();
+  const digits = humanDigitAxes(rig.bones);
   const bones: IAutoMovieBone[] = [];
   const joints: IAutoMovieModelProducts.IHumanoid["joints"][number][] = [];
   for (const { bone, parent, rest } of rig.bones) {
@@ -38,6 +42,7 @@ export function humanHumanoid(
     carriers.set(bone, carrier);
     if (carrier === bone || bone === "leftHalluxProximal" || bone === "rightHalluxProximal") {
       pivots.set(carrier, centre);
+      const axes = digits.get(bone);
       bones.push({
         bone: carrier, parent: ancestor, constraint: null,
         // A direct parent already owns this relative transform. Only a
@@ -46,6 +51,7 @@ export function humanHumanoid(
           ...rest,
           translation: ancestor === null ? centre : AutoMovieGeometryVector3.subtract(centre, pivots.get(ancestor)!),
         },
+        ...(axes ? { axes } : {}),
       });
     }
     joints.push({
@@ -53,7 +59,7 @@ export function humanHumanoid(
       tip: tip ? [tip.x, tip.y, tip.z] : null,
     });
   }
-  return { skeleton: { id, bones }, joints };
+  return { skeleton: AutoMovieGeometryHumanoidRomOperations.stateHumanoid({ id, bones }), joints };
 }
 
 function slot(bone: AutoMovieHumanJointName, ancestor: AutoMovieHumanoidBone | null): AutoMovieHumanoidBone {

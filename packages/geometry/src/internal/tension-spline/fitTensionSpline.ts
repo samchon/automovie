@@ -7,7 +7,7 @@ import { TENSION_SEARCH_MOST } from "./TENSION_SEARCH_MOST";
 import { solveTensionSecondDerivatives } from "./solveTensionSecondDerivatives";
 import { tensionSplineAdmits } from "./tensionSplineAdmits";
 
-/** Choose the sampled-policy tension and solve the knots' second derivatives. */
+/** Choose the tension that keeps every segment near its knots and solve the knots' second derivatives. */
 export function fitTensionSpline(
   xs: ArrayLike<number>,
   ys: ArrayLike<number>,

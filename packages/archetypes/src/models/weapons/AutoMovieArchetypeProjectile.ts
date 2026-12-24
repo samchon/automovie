@@ -19,6 +19,7 @@ import { AutoMovieArchetypeStageGrenadeProp } from "./AutoMovieArchetypeStageGre
 import { AutoMovieArchetypeStageRoundProp } from "./AutoMovieArchetypeStageRoundProp";
 import { AutoMovieArchetypeStageShaftToken } from "./AutoMovieArchetypeStageShaftToken";
 import { AutoMovieArchetypeStageStoneProp } from "./AutoMovieArchetypeStageStoneProp";
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
 /** Constructs the projectile archetype declaration from its authored parameters. */
 export namespace AutoMovieArchetypeProjectile {
@@ -137,15 +138,15 @@ export namespace AutoMovieArchetypeProjectile {
     | "stone";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = [
-    "ball",
-    "arrow",
-    "bolt",
-    "roundShot",
-    "grenade",
-    "cartridge",
-    "stone",
-  ];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    ball: true,
+    arrow: true,
+    bolt: true,
+    roundShot: true,
+    grenade: true,
+    cartridge: true,
+    stone: true,
+  });
 
   /**
    * European ash's density at 12 % moisture, kilograms per cubic metre (The

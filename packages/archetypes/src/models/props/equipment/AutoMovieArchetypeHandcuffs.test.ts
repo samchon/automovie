@@ -6,6 +6,7 @@ import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/i
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { prepareStationery, stationerySite } from "../../../internal/test/archetypes/prepareStationery";
 import { AutoMovieArchetypeHandcuffs } from "./AutoMovieArchetypeHandcuffs";
+import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 test("both pairs keep the lock spacing, grip and two wrist sockets at their own closure", () => {
   for (const [id, chain, mass] of [["700C", 0.048, 0.283], ["700C-6X", 0.1397, 0.298]] as const) {
@@ -28,7 +29,7 @@ test("both pairs keep the lock spacing, grip and two wrist sockets at their own 
 test("the short chain needs a measurement and cannot exceed the complete span", () => {
   const { chain: _, ...hardware } = WRIST_INPUTS["700C"];
   const missing = compiler.model.compile(AutoMovieArchetypeHandcuffs.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeHandcuffs.test.ts", line: 30, column: 42 },  ...hardware }));
-  assert.ok(!missing.success && missing.errors.some(({ segments }) => segments.includes("chain")));
+  assert.ok(requireDrawnFaults(missing).some(({ segments }) => segments.includes("chain")));
   const tooLong = compiler.model.compile(AutoMovieArchetypeHandcuffs.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeHandcuffs.test.ts", line: 32, column: 42 },  ...hardware, chain: 0.2 }));
-  assert.ok(!tooLong.success);
+  requireDrawnFaults(tooLong);
 });

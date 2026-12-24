@@ -3,6 +3,7 @@ import * as THREE from "three";
 
 import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
 import type { IAutoMovieRenderViewerSubjectBounds } from "../../scene/viewer/IAutoMovieRenderViewerSubjectBounds";
+import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
 import { readCameraLens } from "./readCameraLens";
 
 /**
@@ -18,7 +19,7 @@ export function sizeFramedBounds(
 ): IAutoMovieRenderViewerSubjectBounds | null {
   const { min, max }: IAutoMovieRenderViewerSubjectBounds = bounds;
   if (min.x !== max.x || min.y !== max.y || min.z !== max.z) return bounds;
-  camera.updateWorldMatrix(true, false);
+  updateWorldPlacement(camera);
   const eye: THREE.Vector3 = new THREE.Vector3().setFromMatrixPosition(
     camera.matrixWorld,
   );

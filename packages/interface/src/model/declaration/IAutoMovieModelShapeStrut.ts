@@ -1,3 +1,4 @@
+import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
 import type { IAutoMovieModelConnection } from "./IAutoMovieModelConnection";
 
@@ -18,8 +19,8 @@ export interface IAutoMovieModelShapeStrut {
   radius?: number | IAutoMovieModelShapeStrut.IWeight;
 
   /**
-   * A rectangular bar in place of a round one, with flat ends. Its X and Z are
-   * what the least turn from `+Y` leaves of the model's own.
+   * A rectangular bar in place of a round one, with flat ends. How it lies about
+   * its own length is stated by `across`.
    */
   section?: IAutoMovieModelShapeStrut.ISection;
 
@@ -40,7 +41,7 @@ export interface IAutoMovieModelShapeStrut {
    * Leaves the bar out of the model where its anchors meet, as the shaft
    * between a barbell's hand and collar when the grip reaches the collar. A
    * group of its mass goes on without it. Any other part, site, line or
-   * connection that names it is refused then. Takes a `radius` in metres or a
+   * connection that names it is left out then, with a finding. Takes a `radius` in metres or a
    * `section`, without `length`, `rim`, `scale` or `clear`.
    */
   vanish?: true;
@@ -144,5 +145,13 @@ export namespace IAutoMovieModelShapeStrut {
      * @exclusiveMinimum 0
      */
     depth: number;
+
+    /**
+     * Where local X points, in the model's axes, made square to the bar and never
+     * along it. Absent, X and Z are what the least turn from `+Y` leaves of the
+     * model's own. Near straight down that turn changes much with a small lean, so
+     * state it for a bar that runs downward.
+     */
+    across?: IAutoMovieVector3;
   }
 }

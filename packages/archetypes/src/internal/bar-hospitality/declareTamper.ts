@@ -51,7 +51,6 @@ export function declareTamper(props: {
         id: "tamperKnob",
         shape: {
           type: "tube",
-          segments: 24,
           stations: build.tamperKnob.map(([y, share]) => ({
             y: scaled(knob * y, height),
             outer: scaled(share, radius),

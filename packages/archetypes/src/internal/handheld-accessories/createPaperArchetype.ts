@@ -3,6 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypePaper } from "../../models/props/equipment/AutoMovieArchetypePaper";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { sheetOf } from "../yielding-parts/sheetOf";
 import { STATIONERY_DRAW_NAMES } from "./STATIONERY_DRAW_NAMES";
 import type { StationeryDrawDimension } from "./StationeryDrawDimension";
@@ -56,7 +57,7 @@ function createSheet(
     connections: [
       { parent: { part: null }, child: { part: "sheet", align: { y: "min" } } },
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -78,7 +79,7 @@ function createSheet(
         width,
         depth: length,
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "paper",
@@ -147,7 +148,7 @@ function createMap(
           rides,
         }) as const,
     ),
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -191,7 +192,7 @@ function createMap(
         grip: "precision",
         aperture: layer,
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "paper",

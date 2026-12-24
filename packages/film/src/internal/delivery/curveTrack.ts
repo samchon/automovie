@@ -1,3 +1,4 @@
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type { IAutoMovieExportSource, IAutoMovieMotionInterval, IAutoMovieStagedCurve } from "@automovie/interface";
 
 /**
@@ -24,41 +25,24 @@ export function curveTrack(
   readonly derivative: NonNullable<IAutoMovieExportSource.IChannel["derivative"]>;
   readonly read: (seconds: number, side?: "before" | "after") => Float64Array;
 } {
-  const { width, times, coefficients, repeats } = curve;
-  const pieces: number = times.length - 1;
-  const first: number = times[0]!;
-  const period: number = times[pieces]! - first;
-  const passes: number = repeats?.count ?? 1;
-  const end: number = first + passes * period;
-  function evaluate(seconds: number, side: "before" | "after", rate: boolean): Float64Array {
-    const at: number = interval.start + seconds;
-    const row: Float64Array = new Float64Array(width);
-    // Outside its keys the curve rests, and at an end it rests on the outer side.
-    const outer: boolean = at < first || at > end || (at === first && side === "before") || (at === end && side === "after");
-    if (rate && outer) return row;
-    const second: number = Math.min(Math.max(at, first), end);
-    let pass: number = Math.min(Math.floor((second - first) / period), passes - 1);
-    if (side === "before" && pass > 0 && second === first + pass * period) --pass;
-    const local: number = second - pass * period;
-    let piece: number = 0;
-    while (piece < pieces - 1 && (side === "before" ? times[piece + 1]! < local : times[piece + 1]! <= local)) ++piece;
-    const u: number = local - times[piece]!;
-    for (let c: number = 0; c < width; ++c) {
-      const [k0, k1, k2, k3]: Float64Array = coefficients.subarray(4 * (width * piece + c), 4 * (width * piece + c) + 4);
-      row[c] = rate ? k1! + u * (2 * k2! + 3 * u * k3!) :
-        k0! + (repeats ? pass * repeats.rise[c]! : 0) + u * (k1! + u * (k2! + u * k3!));
+  const { width, times, repeats } = curve;
+  const { curveKnotSecond, readStagedCurve } = AutoMovieGeometryCubicPieceOperations;
+  // Adding the start back to a key can miss the knot by a rounding and read its other side.
+  const seconds: Map<number, number> = new Map([[0, interval.start], [interval.end - interval.start, interval.end]]);
+  for (let pass: number = 0; pass < (repeats?.count ?? 1); ++pass)
+    for (let knot: number = 0; knot < times.length; ++knot) {
+      const second: number = curveKnotSecond(times, knot, pass);
+      if (second > interval.start && second < interval.end) seconds.set(second - interval.start, second);
     }
-    return row;
+  function evaluate(at: number, side: "before" | "after"): { values: Float64Array; rates: Float64Array } {
+    const values: Float64Array = new Float64Array(width);
+    const rates: Float64Array = new Float64Array(width);
+    readStagedCurve(curve, seconds.get(at) ?? interval.start + at, side === "before" ? "left" : "right", values, rates);
+    return { values, rates };
   }
-  const keys: Set<number> = new Set([0, interval.end - interval.start]);
-  for (let pass: number = 0; pass < passes; ++pass)
-    for (const time of times) {
-      const second: number = time + pass * period;
-      if (second > interval.start && second < interval.end) keys.add(second - interval.start);
-    }
   return {
-    times: [...keys].sort((a: number, b: number): number => a - b),
-    derivative: (seconds, side): Float64Array => evaluate(seconds, side, true),
-    read: (seconds, side = "after"): Float64Array => evaluate(seconds, side, false),
+    times: [...seconds.keys()].sort((a: number, b: number): number => a - b),
+    derivative: (at, side): Float64Array => evaluate(at, side).rates,
+    read: (at, side = "after"): Float64Array => evaluate(at, side).values,
   };
 }

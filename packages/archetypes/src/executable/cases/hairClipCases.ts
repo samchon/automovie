@@ -4,7 +4,7 @@ import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
 import { placedAt } from "./internal/placedAt";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 import { spanPromise } from "./internal/spanPromise";
 import { travelPromise }from "./internal/travelPromise";
 
@@ -196,9 +196,9 @@ export const hairClipCases: Readonly<Record<string, IArchetypeCase>> = {
   "hairClip-clawClip-past-its-stop": {
     create: () => claw(),
     state: { jawAngle: 60 },
-    refused: "Coordinate outside travel on jawAngle",
+    faults: "Coordinate outside travel on jawAngle",
   },
-  ...refusalCases(claw, {
+  ...faultyCases(claw, {
     "hairClip-clawClip-wings-turned-through": [{ jawAngle: 60 }, "wingLeft enters"],
     "hairClip-clawClip-narrow-wings-turned-through": [
       { width: 0.04, height: 0.05, jawAngle: 45 },
@@ -208,7 +208,7 @@ export const hairClipCases: Readonly<Record<string, IArchetypeCase>> = {
     "hairClip-clawClip-lower-than-its-hinge": [{ height: 0.01 }, "The wings rise above the hinge."],
     "hairClip-clawClip-teeth-that-meet": [{ depth: 0.015 }, "toothLeft0 enters"],
   }),
-  ...refusalCases(bobby, {
+  ...faultyCases(bobby, {
     "hairClip-bobbyPin-all-bend": [{ length: 0.008 }, "The prongs run on past the bend."],
     "hairClip-bobbyPin-without-room": [{ width: 0.0015 }, "The bend leaves room for hair between the prongs."],
     "hairClip-bobbyPin-crimped-shut": [{ crimp: 0.0055 }, "A crimp stays off the straight prong."],

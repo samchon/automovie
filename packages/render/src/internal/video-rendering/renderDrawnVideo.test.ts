@@ -18,6 +18,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IAutoMovieRenderDrawnVideoProps } from "../../draw/IAutoMovieRenderDrawnVideoProps";
+import { OUTLINE_PASS } from "../render-passes/OUTLINE_PASS";
 import { createDialogueReceiptFixture } from "../test/engine/createDialogueReceiptFixture";
 import { renderDrawnVideo } from "./renderDrawnVideo";
 import { requireVideoValue } from "../test/requireVideoValue";
@@ -72,19 +73,18 @@ describe("renderDrawnVideo", (): void => {
             `frame ${seconds} ${passes.join(",")} ${inspectionDiagnostics} ${background} ${diagnosticPass}`,
           );
           if (seconds === refuse) throw new Error("frame refused");
-          return [
-            {
-              pass: "beauty",
-              picture: {
-                width: 2,
-                height: 2,
-                pixels: new Uint8ClampedArray([
-                  255, 0, 0, 128, 0, 0, 255, 255,
-                  0, 255, 0, 255, 255, 255, 0, 128,
-                ]),
-              },
+          return passes.map((pass: string): IAutoMovieDrawnPass => ({
+            pass: pass as IAutoMovieDrawnPass["pass"],
+            picture: {
+              width: 2,
+              height: 2,
+              pixels: new Uint8ClampedArray([
+                255, 0, 0, 128, 0, 0, 255, 255,
+                0, 255, 0, 255, 255, 255, 0, 128,
+              ]),
             },
-          ];
+            ...(pass === "beauty" ? { filmCameras: straightAhead(seconds) } : {}),
+          }));
         },
         speak: async (): Promise<void> => {
           events.push("speak");
@@ -327,7 +327,7 @@ describe("renderDrawnVideo", (): void => {
     for (const aheadBytes of [1, 32, 1_024]) {
       const { events, files, props }: IHost = host(subject, { aheadBytes });
       await renderDrawnVideo(props);
-      assert.equal(events.at(-1), "encode out.mp4");
+      assert.equal(events.at(-1), "encode out.mp4 100");
       if (aheadBytes === 1) assert.deepEqual(events.slice(0, 3).map((event: string): string => event.split(" ")[0]!), ["frame", "frame", "write"]);
       runs.push([...files]);
     }
@@ -555,34 +555,33 @@ describe("renderDrawnVideo", (): void => {
     assert.ok((evented.sound?.analysis.samplePeak ?? 0) > 0, "the knock alone is audible");
   });
 
-  test("refuses sound events beside a soundtrack before any effect", async (): Promise<void> => {
-    const { events, props }: IHost = host(
+  test("plays the sound events of a subject that also gets a soundtrack, and names both", async (): Promise<void> => {
+    const { files, props }: IHost = host(
       { ...SUBJECT, soundEvents: { events: [] } },
       { audio: "song.wav" },
     );
     const result: Awaited<ReturnType<typeof renderDrawnVideo>> = await renderDrawnVideo(props);
     assert.equal(result.success, false);
-    assert.equal(result.value, null);
-    assert.equal(result.errors[0]?.kind, "audio");
-    assert.equal(result.errors[0]?.reason,
-        'Subject "clip" declares both sound events and the soundtrack "song.wav"; a film\'s sound comes from one of them.',
-    );
-    assert.deepEqual(events, []);
+    assert.equal(result.value?.frames.length, 2);
+    assert.deepEqual(result.errors.map(({ kind, reason }) => [kind, reason]), [["audio",
+      'Subject "clip" declares both sound events and the soundtrack "song.wav"; the film sounds as the subject declares.']]);
+    assert.ok(files.has("frames/soundtrack.wav"));
   });
 
-  test("refuses a sound list beside a soundtrack before any effect", async (): Promise<void> => {
-    const { events, props }: IHost = host(
-      { ...SUBJECT, sound: { lines: [], cues: [], speakers: [] } },
-      { audio: "song.wav" },
-    );
+  test("encodes the whole film and names a line that has no recording", async (): Promise<void> => {
+    const { events, props }: IHost = host({
+      ...SUBJECT,
+      sound: {
+        lines: [{ id: "l1", text: "hello", language: "en", startFrame: 0, pcm: "lost.pcm", receipt: "lost.json" }],
+        cues: [], speakers: [],
+      },
+    }, { read: async (path: string): Promise<never> => { throw new Error(`no ${path}`); } });
     const result: Awaited<ReturnType<typeof renderDrawnVideo>> = await renderDrawnVideo(props);
-    assert.equal(result.success, false);
-    assert.equal(result.value, null);
-    assert.equal(result.errors[0]?.kind, "audio");
-    assert.equal(result.errors[0]?.reason,
-        'Subject "clip" declares both a sound list and the soundtrack "song.wav"; a film\'s sound comes from one of them.',
-    );
-    assert.deepEqual(events, []);
+    assert.ok(!result.success);
+    assert.deepEqual(result.errors.map(({ kind, path }) => [kind, path]), [["audio", "$input.sound.lines[0].pcm"]]);
+    assert.equal(result.value?.frames.length, 2);
+    assert.deepEqual(result.value.sound?.receipts, []);
+    assert.ok(events.some((event) => event.startsWith("encode")));
   });
 
   test("keeps the coverage of control passes drawn over a transparent background", async (): Promise<void> => {
@@ -856,7 +855,7 @@ describe("renderDrawnVideo", (): void => {
 
   test("draws the passes at their settings and refuses one that is not drawn or takes no such value", async (): Promise<void> => {
     const { props }: IHost = host(SUBJECT, {
-      controls: { passes: ["outline"], frameDir: "controls", settings: { outline: "0.005" } },
+      controls: { passes: ["outline"], frameDir: "controls", settings: { outline: "3" } },
     });
     const given: (Readonly<Record<string, string>> | undefined)[] = [];
     const result: IAutoMovieDrawnVideoResult = requireVideoValue(await renderDrawnVideo({
@@ -869,8 +868,8 @@ describe("renderDrawnVideo", (): void => {
         },
       },
     }));
-    assert.deepEqual(given, [{ outline: "0.005" }, { outline: "0.005" }]);
-    assert.deepEqual(result.controls?.[0]?.convention, { pass: "outline", kind: "inverted-hull", edgeWidth: 0.005 });
+    assert.deepEqual(given, [{ outline: "3" }, { outline: "3" }]);
+    assert.deepEqual(result.controls?.[0]?.convention, { pass: "outline", kind: "declared", description: OUTLINE_PASS.description, parameters: OUTLINE_PASS.parameters, values: { width: 3, bodies: true, steps: true, folds: true, angle: 30 } });
     const wrong: readonly Readonly<Record<string, string>>[] = [
       { outline: "wide" },
       { normal: "1" },

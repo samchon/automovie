@@ -308,7 +308,7 @@ describe("compiler humanoid body products", () => {
     assert.equal(segmentsFromPrior.value.segments.length, segments.value.segments.length);
   });
 
-  test("missing observations, segmentMasses, digit carriers or matching body mass are refused separately", () => {
+  test("a person without joints is refused, and masses that are missing or disagree are named beside the masses drawn", () => {
     const compiler = motionSession();
     const withoutObservations: IAutoMovieHumanInput = analyticHuman({
       id: "without-observations",
@@ -327,40 +327,39 @@ describe("compiler humanoid body products", () => {
     );
     assert.equal(compiler.model.product(withoutObservations, { type: "humanSegments" }).success, false);
 
-    const withoutSegmentMasses: IAutoMovieHumanInput = analyticHuman({
-      id: "without-segment-masses",
-      segmentMasses: null,
-    });
-    assert.equal(compiler.model.product(withoutSegmentMasses, { type: "humanSegments" }).success, false);
+    const weigh = (options: IAnalyticFixtureOptions): { mass: number; told: string[] } => {
+      const result = compiler.model.product(analyticHuman(options), { type: "humanSegments" });
+      if (!result.success) assert.fail(JSON.stringify(result.errors));
+      assert.equal(result.value.segments.length, 49);
+      return { mass: result.value.mass, told: (result.warnings ?? []).map(({ path }) => path) };
+    };
+    const unweighed = weigh({ id: "without-segment-masses", segmentMasses: null });
+    assert.equal(unweighed.mass, ANALYTIC_MASS_KG);
+    assert.equal(unweighed.told.length, 1);
+    // The rig of the same person has these masses too and says where they come from.
+    const rig = compiler.model.product(analyticHuman({ id: "rig-without-segment-masses", segmentMasses: null }), { type: "rig" });
+    if (!rig.success) assert.fail(JSON.stringify(rig.errors));
+    assert.ok(Math.abs(rig.value.links.reduce((sum, { mass }) => sum + mass!.mass, 0) - ANALYTIC_MASS_KG) < 1e-9);
+    assert.equal((rig.warnings ?? []).filter(({ path }) => path.includes("segmentMasses")).length, 1);
 
     const missingDigit: IAutoMovieHumanInput.ISegmentMass[] = analyticSegmentMasses().filter(
       (row) => row.bone !== "leftIndexDistal",
     );
-    const missingDigitMass: number = ANALYTIC_MASS_KG - 0.015625;
-    assert.equal(
-      compiler.model.product(
-        analyticHuman({ id: "missing-digit-carrier", massKg: missingDigitMass, segmentMasses: missingDigit }),
-        { type: "humanSegments" },
-      ).success,
-      false,
-    );
+    const digitless = weigh({ id: "missing-digit-carrier", segmentMasses: missingDigit });
+    assert.equal(digitless.mass, ANALYTIC_MASS_KG);
+    assert.equal(digitless.told.length, 1);
 
-    const withoutMass: IAutoMovieHumanInput = analyticHuman({ id: "without-mass", massKg: null });
-    assert.equal(compiler.model.product(withoutMass, { type: "humanSegments" }).success, false);
-    assert.equal(
-      compiler.model.product(
-        analyticHuman({ id: "bmi-only-segments", massKg: null, prior: { type: "bmi", ageYears: 30, bmi: 22 } }),
-        { type: "humanSegments" },
-      ).success,
-      false,
-    );
-    assert.equal(
-      compiler.model.product(
-        analyticHuman({ id: "mismatched-mass", massKg: ANALYTIC_MASS_KG + 1 }),
-        { type: "humanSegments" },
-      ).success,
-      false,
-    );
+    // The weighed parts give the weight that nobody states.
+    assert.deepEqual(weigh({ id: "without-mass", massKg: null }), { mass: ANALYTIC_MASS_KG, told: [] });
+    const mismatched = weigh({ id: "mismatched-mass", massKg: ANALYTIC_MASS_KG + 1 });
+    assert.equal(mismatched.mass, ANALYTIC_MASS_KG);
+    assert.equal(mismatched.told.length, 1);
+
+    const unknown = compiler.model.product(
+      analyticHuman({ id: "no-weight", massKg: null, segmentMasses: null }), { type: "humanSegments" });
+    assert.ok(!unknown.success);
+    assert.equal(unknown.value, null);
+    assert.ok(unknown.errors.some(({ path }) => path.includes("massKg")));
   });
 
   test("validatePose enforces default elbow ROM, individual narrower bone constraints and shoulder limits", () => {

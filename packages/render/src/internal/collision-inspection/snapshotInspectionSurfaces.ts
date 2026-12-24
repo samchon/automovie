@@ -5,6 +5,7 @@ import { readDrawnRanges } from "../camera-inspection/readDrawnRanges";
 import { hasMaterialDisplacement } from "../displayed-geometry/hasMaterialDisplacement";
 import { matchesStockDisplayShader } from "../displayed-geometry/matchesStockDisplayShader";
 import { readRenderInspectionPath } from "../inspection-identity/readRenderInspectionPath";
+import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import { isBatchedMesh } from "../three-kinds/isBatchedMesh";
 import { isInstancedMesh } from "../three-kinds/isInstancedMesh";
@@ -55,7 +56,7 @@ export function snapshotInspectionSurfaces(
     query,
   }: ISnapshotInspectionSurfacesProps = props;
   scene.updateMatrixWorld();
-  camera.updateMatrixWorld();
+  updateWorldPlacement(camera);
 
   // 1. Choose the meshes and count their drawn triangles before reading any.
   const chosen: ISnapshotInspectionSurfacesChosen[] = [];

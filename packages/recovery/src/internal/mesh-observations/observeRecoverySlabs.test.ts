@@ -78,6 +78,16 @@ describe("observeRecoverySlabs", (): void => {
     );
     const unbound = observeRecoverySlabs({ ...input, savedSections: [{ ...saved, sourceLineage: [] }] });
     assert.deepEqual([unbound.type, recoveryReasons(unbound)], ["refused", ["Saved section 1: saved and raw contour counts differ"]]);
+    // Another section that belongs to the source is still observed.
+    const mixed = observeRecoverySlabs({
+      ...input,
+      savedSections: [{ ...saved, sourceIdentity: "other" }, saved],
+      slabPairs: [{ beforeMm: 1, afterMm: 2 }],
+    });
+    assert.ok(!mixed.success);
+    assert.equal(mixed.type, "partial");
+    assert.deepEqual(mixed.errors.map(({ path }) => path), ["$input.savedSections[0]", "$input.slabPairs[0].afterMm"]);
+    assert.deepEqual(mixed.value?.sections.map(({ coordinateMm }) => coordinateMm), [1]);
   });
 
   test("stops before work when cancelled and refuses an unresolved plane at its source", (): void => {

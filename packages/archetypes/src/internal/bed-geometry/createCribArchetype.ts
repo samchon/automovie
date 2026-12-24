@@ -8,6 +8,7 @@ import type {
 
 import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
 import type { AutoMovieArchetypeCrib } from "../../models/furniture/AutoMovieArchetypeCrib";
+import { touching } from "../contact-surfaces/touching";
 import { declareLiftSites } from "../furniture-geometry/declareLiftSites";
 import { BED_BUILD } from "./BED_BUILD";
 import { BED_CORNERS } from "./BED_CORNERS";
@@ -171,7 +172,7 @@ export function createCribArchetype(
         ],
       ),
     ],
-    sites: [
+    sites: touching([
       ...SIDES.map(
         ([
           ,
@@ -190,6 +191,7 @@ export function createCribArchetype(
             },
           },
           grip: "power",
+          aperture: BAR,
           length,
         }),
       ),
@@ -212,7 +214,7 @@ export function createCribArchetype(
         z: build.gripInset,
         aperture: DECK,
       }),
-    ],
+    ]),
     physics: { mass, material: "composite", acoustic: "soft" },
   };
 }

@@ -2,6 +2,7 @@ import {
   AutoMovieGeometryBernsteinAlgebra64,
   AutoMovieGeometryBernsteinSubdivision64,
   AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryMath,
 } from "@automovie/geometry";
 import type { IAutoMovieMotionInterval, IAutoMovieRigRange } from "@automovie/interface";
 
@@ -9,18 +10,19 @@ import { monomialControls } from "../motion-measuring/monomialControls";
 import type { IFault } from "./IFault";
 import type { IJointStretch } from "./IJointStretch";
 import { cubicLevels } from "./cubicLevels";
+import { readCells } from "./readCells";
 import { restartCubic } from "./restartCubic";
 
 /** Above the rounding of a square of a cubic and of its halvings. */
-const ROUNDING: number = 2 ** -40;
+const ROUNDING: number = AutoMovieGeometryMath.pow(2, -40);
 
 /** What bounds both swings of a ball together. */
 interface ISwingBounds {
   /** The range of each of them, whose sides are the half-angles. */
   readonly ranges: readonly [IAutoMovieRigRange, IAutoMovieRigRange];
 
-  /** The miss that counts as one, degrees. */
-  readonly scale: number;
+  /** What a half-angle may be passed by, above 0, degrees. A miss of this size counts as one. */
+  readonly allowance: number;
 
   /** Length below which a part is not cut any more, seconds. */
   readonly shortest: number;
@@ -36,9 +38,10 @@ interface ISwingFaults {
 
 /**
  * Find where the two swings of a ball go beyond a quarter of an ellipse between each pair of
- * their half-angles.
+ * their half-angles, each widened by the allowance.
  *
- * The sum of the squares of both shares is 1 on the border. Between the seconds at which a
+ * The sum of the squares of both shares is 1 on the border. How far a swing goes beyond is told
+ * from the border of the half-angles as they are stated. Between the seconds at which a
  * part changes its side it is one polynomial of degree 6, and that lies between its control
  * values. They come nearer to it with the square of the length, so few halvings tell a touch
  * of the border from a passage. Where a passage lies between two seconds no farther apart
@@ -46,15 +49,30 @@ interface ISwingFaults {
  *
  * @param stretch The first and the second swing.
  */
-export function swingFaults({ start, seconds, curves }: IJointStretch, { ranges, scale, shortest }: ISwingBounds): ISwingFaults {
+export function swingFaults({ start, seconds, curves }: IJointStretch, { ranges, allowance, shortest }: ISwingBounds): ISwingFaults {
   const swings: readonly Float64Array[] = curves.slice(0, 2);
   const faults: IFault[] = [];
   const elsewhere: IAutoMovieMotionInterval[] = [];
   const valueAt = (second: number): number[] => swings.map((one: Float64Array): number => AutoMovieGeometryCubicPieceOperations.cubicValue(one, 0, second));
+  /** The half-angle to a side as it is stated, 0 where there is no room. */
+  const halfOf = (side: number, slot: number): number => Math.max(0, side < 0 ? -ranges[slot]!.least : ranges[slot]!.most);
+  /** The sum of the squares at a second, and how far both swings lie beyond the border there as a count of allowances. */
+  const missAt = (second: number): { readonly size: number; readonly weight: number } => {
+    const values: readonly number[] = valueAt(second);
+    const size: number = values.reduce((sum: number, one: number, slot: number): number => {
+      const half: number = halfOf(one, slot);
+      return half > 0 ? sum + (one / half) ** 2 : sum;
+    }, 0);
+    return { size, weight: size > 1 ? (AutoMovieGeometryMath.hypot(values[0]!, values[1]!) * (1 - 1 / Math.sqrt(size))) / allowance : 0 };
+  };
   const blame = (from: number, to: number, controls: readonly number[]): void => {
-    const [at, size]: readonly [number, number] = summit(from, to, controls, shortest);
-    const away: number = Math.hypot(...valueAt(at)) * (1 - 1 / Math.sqrt(size));
-    faults.push({ interval: { start: start + from, end: start + to }, worst: start + at, remains: { value: size - 1, unit: "share" }, weight: away / scale });
+    const [at]: readonly [number, number] = summit(from, to, controls, shortest);
+    const { size, weight } = missAt(at);
+    const found: Pick<IFault, "interval" | "worst" | "weight"> = { interval: { start: start + from, end: start + to }, worst: start + at, weight };
+    faults.push({
+      ...found, remains: { value: size - 1, unit: "share" },
+      cells: readCells(found, (second: number): number => missAt(Math.min(Math.max(second - start, from), to)).weight),
+    });
   };
   const search = (from: number, to: number, controls: readonly number[]): void => {
     if (controls.every((one: number): boolean => one <= 1 + ROUNDING)) return;
@@ -68,21 +86,20 @@ export function swingFaults({ start, seconds, curves }: IJointStretch, { ranges,
   };
 
   const levels = (one: Float64Array, slot: number): number[] =>
-    [0, ranges[slot]!.least, ranges[slot]!.most].filter((level: number): boolean => Math.abs(level) < Infinity).flatMap((level: number): number[] => cubicLevels(one, seconds, level));
+    [0, ranges[slot]!.least - allowance, ranges[slot]!.most + allowance].filter((level: number): boolean => Math.abs(level) < Infinity).flatMap((level: number): number[] => cubicLevels(one, seconds, level));
   const cuts: readonly number[] = [0, ...swings.flatMap(levels).sort((a: number, b: number): number => a - b), seconds];
   for (let index: number = 1; index < cuts.length; ++index) {
     const [from, to]: readonly [number, number] = [cuts[index - 1]!, cuts[index]!];
     if (from === to && seconds > 0) continue;
     const sides: readonly number[] = valueAt((from + to) / 2);
-    if (sides.some((side: number, slot: number): boolean => side < ranges[slot]!.least || side > ranges[slot]!.most)) {
+    if (sides.some((side: number, slot: number): boolean => side < ranges[slot]!.least - allowance || side > ranges[slot]!.most + allowance)) {
       elsewhere.push({ start: start + from, end: start + to });
       continue;
     }
     const squares: readonly (readonly number[])[] = swings.map((one: Float64Array, slot: number): readonly number[] => {
-      const { least, most } = ranges[slot]!;
-      const half: number = sides[slot]! < 0 ? -least : most;
+      const half: number = halfOf(sides[slot]!, slot);
       // Without room to a side a swing inside of its range stands at 0.
-      const share: readonly number[] = monomialControls(restartCubic(one, from), to - from).map((value: number): number => (half > 0 ? value / half : 0));
+      const share: readonly number[] = monomialControls(restartCubic(one, from), to - from).map((value: number): number => (half > 0 ? value / (half + allowance) : 0));
       return AutoMovieGeometryBernsteinAlgebra64.product(share, share);
     });
     const controls: readonly number[] = AutoMovieGeometryBernsteinAlgebra64.addS(squares[0]!, squares[1]!);

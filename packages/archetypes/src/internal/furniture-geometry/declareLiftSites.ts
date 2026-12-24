@@ -12,9 +12,6 @@ type LiftSite =
   | "rearLeftLift"
   | "rearRightLift";
 
-/** Free length a hand takes of an edge, metres: an authored hand breadth. */
-const HAND: number = 0.1;
-
 /**
  * One hook grip on the lower edge near each corner, taken from below. The frame
  * stands in the middle of the wrapped thickness with `+Y` down toward the hand.
@@ -23,7 +20,8 @@ const HAND: number = 0.1;
  * @param props `parts` names what each grip holds. `along` is the axis the hand closes along: `z` on a
  *   side edge, `x` on a front or rear edge. `x` and `z` are the grip's distances
  *   in from that part's faces, metres. `aperture` is the thickness the fingers
- *   wrap.
+ *   wrap. `length` is how much of the edge is free about each grip; when absent
+ *   the edge is free as far as its corner.
  */
 export function declareLiftSites<Dimension extends string>(props: {
   parts: Readonly<Record<LiftSite, string>>;
@@ -31,6 +29,7 @@ export function declareLiftSites<Dimension extends string>(props: {
   x: IAutoMovieModelDeclaration.IBind<number, Dimension>;
   z: IAutoMovieModelDeclaration.IBind<number, Dimension>;
   aperture: IAutoMovieModelDeclaration.IBind<number, Dimension>;
+  length?: IAutoMovieModelDeclaration.IBind<number, Dimension>;
 }): IAutoMovieModelDeclaration.INode<
   IAutoMovieModelSite<LiftSite>,
   Dimension
@@ -62,6 +61,6 @@ export function declareLiftSites<Dimension extends string>(props: {
     },
     grip: "hook",
     aperture: props.aperture,
-    length: HAND,
+    length: props.length ?? scaled(2, props.along === "x" ? props.x : props.z),
   }));
 }

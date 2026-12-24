@@ -43,6 +43,7 @@ import { retainedMotion } from "./retainedMotion";
 import { bindSoundActions } from "./bindSoundActions";
 import { retainedPropsOf, type IRetainedProps } from "./retainedProps";
 import { type IRig, rigSite } from "./retainedRigs";
+import { withoutValue } from "../query-answer/withoutValue";
 
 export function bindPerformance(
   request: IAutoMovieCompilerRequest,
@@ -112,7 +113,7 @@ export namespace bindPerformance {
       target: "environment", id: environment.id, scope: environment.type === "reference" ? environment.scope
         : [...(selection.scope ?? []), { type: "performance", id: selection.id }],
     });
-    if (!compiled.success) return compiled;
+    if (!compiled.success) return withoutValue(compiled);
     placements = compiled.value.placements;
   }
   const domains = snapshot.simulations.some((row) => row.kind !== "kinematic") ||

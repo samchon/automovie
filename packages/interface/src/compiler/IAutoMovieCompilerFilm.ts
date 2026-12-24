@@ -46,6 +46,8 @@ import type {
   IAutoMovieShot,
   IAutoMovieShotLightingInput,
   IAutoMovieShotReader,
+  IAutoMovieStagedEvent,
+  IAutoMovieStagedMotion,
   IAutoMovieResult,
   IAutoMovieTransition,
   IAutoMovieVector3,
@@ -79,9 +81,12 @@ export interface IAutoMovieCompilerFilm {
    * A body is still while its joints move slower than a share of its own size
    * per second. Whether a still span looks wrong is left to the editor. A body
    * whose joints were not sampled is refused and never reported as moving.
+   *
+   * The bounds of a staged motion hold between two seconds too, so nothing that moves in
+   * it is missed.
    */
   attention(
-    input: IAutoMovieCompilerFilm.IAttention,
+    input: IAutoMovieCompilerFilm.IAttention | IAutoMovieCompilerFilm.IStagedAttention,
   ): IAutoMovieResult<readonly IAutoMovieCompilerFilm.IAttentionSpan[], IAutoMovieCompilerFinding, null>;
 
   /**
@@ -278,7 +283,7 @@ export declare namespace IAutoMovieCompilerFilm {
   export interface IAttention {
     readonly performance: IAutoMoviePerformanceReader;
     readonly subjects: readonly string[];
-    /** Film seconds to judge, at least as long as `shortest`. A shorter one is refused. */
+    /** Film seconds to judge. Nothing in one shorter than `shortest` can be judged. */
     readonly interval: IAutoMovieMotionInterval;
     /** Intentional holds in the same film seconds. */
     readonly holds?: readonly IAutoMovieMotionHumanVerdicts.IActingSpan[];
@@ -300,6 +305,11 @@ export declare namespace IAutoMovieCompilerFilm {
      * second.
      */
     readonly relativeSpeed?: number;
+  }
+
+  /** A compiled motion with the bodies to judge. */
+  export interface IStagedAttention extends Omit<IAutoMovieCompilerFilm.IAttention, "performance" | "period"> {
+    readonly motion: IAutoMovieStagedMotion;
   }
 
   /** Nonblocking editorial observation for a single performer. */
@@ -501,6 +511,8 @@ export declare namespace IAutoMovieCompilerFilm {
     readonly footfall: IAutoMoviePerformanceReader.IFootfall | null;
     /** Physical occurrence before editing. Use shotSecond for shot-local windows. */
     readonly interaction: IAutoMoviePerformanceReader.IInteraction | null;
+    /** The event of a compiled staging behind it. Null or absent for any other. */
+    readonly staged?: IAutoMovieStagedEvent | null;
   }
 
   export interface ICheck {

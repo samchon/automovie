@@ -11,7 +11,6 @@ import { TREE_BREAST_HEIGHT } from "../../internal/vegetation-geometry/TREE_BREA
 import { TREE_FORMS } from "../../internal/vegetation-geometry/TREE_FORMS";
 import { TREE_JENKINS } from "../../internal/vegetation-geometry/TREE_JENKINS";
 import { TREE_KINDS } from "../../internal/vegetation-geometry/TREE_KINDS";
-import { TREE_MAX_BRANCHES } from "../../internal/vegetation-geometry/TREE_MAX_BRANCHES";
 import { TREE_UNITS } from "../../internal/vegetation-geometry/TREE_UNITS";
 import { createTreeArchetype } from "../../internal/vegetation-geometry/createTreeArchetype";
 
@@ -260,7 +259,7 @@ export namespace AutoMovieArchetypeTree {
 
   /** Staged limb geometry in metres, with strength supplied by the author. */
   export interface IBranches extends Record<BranchDimension, number> {
-    /** Whole count of lower branches, up to MAX_BRANCHES. */
+    /** Whole count of lower branches. */
     readonly branches: number;
     /** Turn per branch in degrees. */
     readonly divergence: number;
@@ -269,9 +268,6 @@ export namespace AutoMovieArchetypeTree {
     /** Bending strength at the branch root in pascals. */
     readonly rupture: number;
   }
-
-  /** The most lower branches a tree draws. */
-  export const MAX_BRANCHES: number = TREE_MAX_BRANCHES;
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<

@@ -9,6 +9,7 @@ import { scaled } from "../authored-measures/scaled";
 import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
 import { withReference } from "../authored-measures/withReference";
+import { touching } from "../contact-surfaces/touching";
 import { STAGE_FITTED_CARRIER_LAWS } from "./STAGE_FITTED_CARRIER_LAWS";
 import { STAGE_FITTED_CARRIER_REFERENCE } from "./STAGE_FITTED_CARRIER_REFERENCE";
 import { STAGE_FITTED_CARRIER_UNITS } from "./STAGE_FITTED_CARRIER_UNITS";
@@ -134,7 +135,7 @@ export function createStageFittedCarrierArchetype(
           }) as const,
       ),
     ],
-    sites: [
+    sites: touching([
       {
         id: "mouth",
         kind: "socket",
@@ -168,7 +169,7 @@ export function createStageFittedCarrierArchetype(
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
       },
-    ],
+    ]),
     physics: { mass: { dimension: "mass" }, material: "foam" },
   };
 }

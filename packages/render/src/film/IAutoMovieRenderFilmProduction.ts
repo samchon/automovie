@@ -36,6 +36,8 @@ import type { IAutoMovieRenderObservePlacedSceneCheck } from "../scene/inspectio
 import type { IAutoMovieRenderSelectPlacedChecksContinuity } from "../scene/inspection/IAutoMovieRenderSelectPlacedChecksContinuity";
 import type { IAutoMovieRenderSelectPlacedChecksProps } from "../scene/inspection/IAutoMovieRenderSelectPlacedChecksProps";
 import type { IAutoMovieRenderMaterialLibrary } from "../scene/material/IAutoMovieRenderMaterialLibrary";
+import type { IAutoMovieRenderBodyBinding } from "../scene/mesh/IAutoMovieRenderBodyBinding";
+import type { IAutoMovieRenderBodyPlayer } from "../scene/mesh/IAutoMovieRenderBodyPlayer";
 import type { IAutoMovieRenderPass } from "../scene/viewer/IAutoMovieRenderPass";
 
 /**
@@ -228,12 +230,23 @@ export interface IAutoMovieRenderFilmProduction<VerdictSource = never> {
    * Supply the cut, layout and motion breaks.
    *
    * Keep the reader alive through disposal. Without playback, the film
-   * is one continuous shot. Transitions require `seekShot`.
+   * is one continuous shot. Without `seekShot` a transition shows the live shot
+   * alone.
    */
   playback?: Pick<
     IAutoMovieRenderSelectPlacedChecksContinuity,
     "production" | "discontinuities"
-  >;
+  > & {
+    /**
+     * Supply the drawn model of each body of a play whose scene names a staging,
+     * by the id of the body. Read once per play, when it is first shown.
+     *
+     * After each placement the host writes the bodies of the shown play and hides
+     * those of the play before. A body without a model, and what a model does not
+     * show, is a finding of the picture.
+     */
+    readonly bodies?: (entryId: string) => Readonly<Record<string, IAutoMovieRenderFilmProduction.IStagedBody>>;
+  };
 
   /**
    * Inspection mark kinds that may first appear after second zero; `marks`
@@ -335,6 +348,15 @@ export interface IAutoMovieRenderFilmProduction<VerdictSource = never> {
 
 /** The support, verdict and camera records a film reports. */
 export namespace IAutoMovieRenderFilmProduction {
+  /**
+   * What draws one body of a staging: a binding of `AutoMovieRenderBody.bind`, or
+   * its player for a skin that is prepared before the film plays. Without `object`
+   * its touches with other bodies are checked as if nobody had stated them.
+   */
+  export interface IStagedBody
+    extends Pick<IAutoMovieRenderBodyPlayer, "write">,
+      Partial<Pick<IAutoMovieRenderBodyBinding, "object" | "bare" | "silent">> {}
+
   /** The film's worn garments and the rule that chooses their levels. */
   export interface IGarments {
     /** Limits of the choice. The levels come from the wearers. */
@@ -342,8 +364,8 @@ export namespace IAutoMovieRenderFilmProduction {
 
     /**
      * Production seconds from one choice of the levels to the next, counted from
-     * the start of each play. A level holds between two choices, so an interval
-     * longer than `lookahead` is refused.
+     * the start of each play. A level holds between two choices, so for an interval
+     * longer than `lookahead`, or none, the lookahead is taken and named.
      */
     readonly interval: number;
 
@@ -364,7 +386,10 @@ export namespace IAutoMovieRenderFilmProduction {
      * second of the play's performance clock. They bound the cloth for a choice
      * without a surface being drawn.
      */
-    readonly positions: (filmSecond: number) => readonly (readonly number[])[];
+    readonly positions: (
+      filmSecond: number,
+      tell?: IAutoMovieRenderFilmProduction.ITellGarment,
+    ) => readonly (readonly number[])[];
   }
 
   /**
@@ -376,7 +401,14 @@ export namespace IAutoMovieRenderFilmProduction {
      * Supply the garments solved at this level on the play's performance clock.
      * Called once, when the level is first shown.
      */
-    readonly layers: () => readonly IAutoMovieGarmentLayer[];
+    readonly layers: (
+      tell?: IAutoMovieRenderFilmProduction.ITellGarment,
+    ) => readonly IAutoMovieGarmentLayer[];
+  }
+
+  /** Name a garment that is left out, and why. The film shows it with the picture. */
+  export interface ITellGarment {
+    (garment: string, reason: string): void;
   }
 
   /**

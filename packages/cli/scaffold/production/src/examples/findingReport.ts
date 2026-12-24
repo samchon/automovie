@@ -1,27 +1,29 @@
 import type {
-  IAutoMovieCompilerMotion,
+  IAutoMovieCompilerFinding,
   IAutoMovieErrorFeasible,
 } from "@automovie/interface";
 
 /**
- * One line for each thing the compiler refused, with the values it accepts.
+ * One line for each thing that is not as declared, with the values it accepts.
  *
- * Read it, change the declaration and compile again. Never let code pick a
- * value from the range: the range says what is possible, and the scene says
+ * A staging with findings is still compiled, and its motion can be watched beside
+ * them. Read both, change the declaration and compile again. Never let code pick
+ * a value from the range: the range says what is possible, and the scene says
  * what is right.
  *
  * @example
  *   using compiler = new AutoMovieCompiler();
- *   const prepared = compiler.motion.author.prepare(performance);
- *   if (!prepared.success)
- *     throw new Error(findingReport(prepared.errors).join("\n"));
+ *   compiler.replace(declarations);
+ *   const compiled = compiler.staging.compile({ staging });
+ *   if (!compiled.success)
+ *     console.log(findingReport(compiled.errors).join("\n"));
  *
- * @param errors The findings of a refused performance.
+ * @param errors The findings of a compilation.
  * @todo The compiler gives a finding as fields and has no function that writes
  *   it as text. Once it has one, that function replaces this file.
  */
 export function findingReport(
-  errors: readonly IAutoMovieCompilerMotion.IFinding[],
+  errors: readonly IAutoMovieCompilerFinding[],
 ): string[] {
   return errors.map((error): string => {
     const place: string = error.sources
@@ -32,8 +34,7 @@ export function findingReport(
       `expected ${error.expected}, received ${JSON.stringify(error.value)}`,
       error.fix,
     ];
-    if ("feasible" in error && error.feasible)
-      lines.push(`accepts ${describe(error.feasible)}`);
+    if (error.feasible) lines.push(`accepts ${describe(error.feasible)}`);
     return lines.join("\n  ");
   });
 }

@@ -1,4 +1,8 @@
+import type { ILooseCase } from "./ILooseCase";
+import type { ILooseFault } from "./ILooseFault";
+import type { ILooseGrowth } from "./ILooseGrowth";
 import type { ILooseSample } from "./ILooseSample";
+import type { ILooseSevering } from "./ILooseSevering";
 import type { ILooseSpan } from "./ILooseSpan";
 import type { ILooseState } from "./ILooseState";
 import type { ILooseStep } from "./ILooseStep";
@@ -11,17 +15,29 @@ export interface ILooseFrame {
   /** Last second. */
   readonly end: number;
 
-  /** Equal parts into which it was divided. An impact divides a part once more. */
+  /** Equal parts into which it was divided. An impact divides a part once more. Those of a flight need not be equal. */
   readonly count: number;
 
   /**
    * The state at the begin and after each step. An impact leaves two of one second, before
-   * and after it.
+   * and after it. All of them have the points that there are at the end.
    */
   readonly states: readonly ILooseSample[];
 
   /** The steps in order. While everything rests those of its first frame, for what is borne. */
   readonly steps: readonly ILooseStep[];
+
+  /** The request as each of these steps was made with it. A cut changes its meshes. */
+  readonly cases: readonly ILooseCase[];
+
+  /** What came apart in it. */
+  readonly cuts: readonly ILooseSevering[];
+
+  /** Where its points and pieces come from in the frame before, or `null` when they are the same. */
+  readonly growth: ILooseGrowth | null;
+
+  /** The request with the meshes at the end. */
+  readonly one: ILooseCase;
 
   /** The state at the end. */
   readonly state: ILooseState;
@@ -31,4 +47,7 @@ export interface ILooseFrame {
 
   /** Greatest depth of a touch, metres. */
   readonly depth: number;
+
+  /** Why even the finest steps do not keep the laws here, or `null` when they do. */
+  readonly fault: ILooseFault | null;
 }

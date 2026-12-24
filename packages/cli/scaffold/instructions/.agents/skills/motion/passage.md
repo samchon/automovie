@@ -4,33 +4,51 @@
 
 <!-- @reference Production director, first programming assignment. Story planning, performance study. -->
 
-Name the change the audience must see and the cue that makes it happen. In the registered shot, play one actor from the preceding pose through the consequence. Include the support and [props](../3d-modeling/archetypes.md) the actor touches. Add the partner before judging a shared contact.
+Name the change the audience must see and the cue that makes it happen. In the registered shot, play one actor alone first, from the pose before the beat through its consequence, with the support and [props](../3d-modeling/archetypes.md) they touch. Then add the partner, and only then judge a shared contact.
 
 ## Choose an action
 
-<!-- @reference Installed action, event and attachment declarations. AutoMovieMotionHumanHandling.pickUp, putDown and AutoMovieMotionHumanExchange.handOver and receive. -->
+<!-- @reference Installed act declarations. AutoMovieMotionHandling.pickUp and putDown, AutoMovieMotionContact.handOver. -->
 
-Search the [installed declarations](../development/sdk.md) of `@automovie/motions` by activity, then by verb. Compare the required starting grip, support and exit with the adjacent beats. Choose a handle by its position on the prop, independently of what grips it. Follow the action's parameters into `@automovie/interface` for the target frame and available choices.
+Search the [installed declarations](../development/sdk.md) of `@automovie/motions` by activity, then by verb. The grip and support an act starts and ends with must fit the acts beside it. If none fits, [write an action](custom-actions.md).
 
-Keep an object carried through every handover. Begin the new holder's grip before the previous one ends, or let a support carry the object between them. Give two holders at once separate handles. Read both holds from the events their actions publish. Between two people, use one of these.
+Through a handover, something must hold the object at every moment. Two hands that hold it at once need separate places on it. Between two people, use one of these:
 
-- Across a counter, sequence the giver's `AutoMovieMotionHumanHandling.putDown` and the receiver's `pickUp`. Check that the prop rests unheld from `placed` to `gripClosed`. The giver's fingers finish opening at `release`.
-- For a direct pass, put `AutoMovieMotionHumanExchange.receive` first and `handOver` second in `AutoMovieMotionHumanChain.together`. Give both parts the receiver's free handle on the same prop. The giver already holds a distinct grip. Check that both hands hold it between `gripClosed` and `release`.
-
-If no installed action fits, [write an action](custom-actions.md).
+- Across a counter, begin the receiver's `AutoMovieMotionHandling.pickUp` at or after `leaves` of the giver's `putDown`. Its `support` is the place where the giver put the prop, and `stays` of the `putDown` ends at `lifts` of the `pickUp`.
+- For a direct pass, use one `AutoMovieMotionContact.handOver` with both grips. Both hold the prop from `contact` to `parts`.
 
 ## Compose the passage
 
-<!-- @reference Installed motion composition and performance declarations. -->
+<!-- @reference Production starter src/examples and its test in the CLI package. Installed staging and act declarations. AutoMovieMotionTouch, AutoMovieMotionSocial, AutoMovieMotionPassage and AutoMovieMotionPosture. -->
 
-Start from the nearest [worked beat](examples.md). Declare each performer's chain in play order. Give an action an anchor when another action or a reader refers to it. Supply the composition, film seed and every performer and prop to the installed [compiler](../development/sdk.md#compiler).
+`src/examples/` holds complete beats, each a staging: the people and things, and the acts between them. Copy the nearest one, with the helpers it imports, into its scene under the [source layout](../development/source-layout.md#scenes-and-films). A `@todo` marks a place that waits for the compiler and says what then replaces it. Delete the folder before delivery if nothing imports it.
 
-Use `over` for a gesture the underlying action leaves free. Sync a reaction to the event that opens the change its performer perceives, such as an object leaving its support.
+| File | Shows |
+| --- | --- |
+| `mugBeat.ts` | One person walks to a bench, drinks from a mug and puts it back |
+| `livingBeat.ts` | One person waits, reads a phone, is surprised and sighs |
+| `socialDuet.ts` | Two people hug, whisper and walk on hand in hand |
+| `dialogueShot.ts` | Two people talk in a shot of a film |
+
+Put every performer and prop of the passage in one staging, and compile it with `compiler.staging.compile({ staging })` of the [compiler session](../development/sdk.md#compiler). State what happens and leave the rest to the compiler:
+
+- Name the two places that meet, such as a palm and a handle or a mouth and a lip, instead of a position of the hand.
+- Begin an act at a moment of another act or line, such as `picks/lifts`, instead of a computed second. A reaction begins when its performer can perceive the change.
+- Put a face, a look, a posture or a gesture beside an act as an act of its own, on joints that act leaves free.
+- Write what several people do together as one act that names a place on each of them.
+- Lay breath and unrest over the acts with `AutoMovieMotionPosture.layOver`.
+- State what bears each person at every moment except in flight. Let the next footholds begin where the last ones end.
+- Take the words, sounds and times of a line from its accepted recording.
+- Give each person their own measures. Keep a value of the example only when the scene or a source supports it.
 
 [Play and check](playback.md) the passage in the [delivery view](shot.md) before extending it.
+
+### Findings
+
+A compilation returns its motion beside its findings. When a beat misses its target or limit, write the finding out with `findingReport.ts` and choose a value for the scene, inside the reported range if there is one. If that value misses too, [report the failure](custom-actions.md#missing-capability).
 
 ## Physical response
 
 <!-- @reference Installed motion simulation window contract. -->
 
-Use the authored path for a known result. If a fall needs a physical response, [request simulation](../optimization/SKILL.md#request) through the compiler. Check the result and play the returned performance through both boundaries.
+Author the path of a known result. Request simulation only when the result depends on a physical response, such as a fall, and play the returned performance through both of its boundaries.

@@ -13,7 +13,7 @@ import type { IMassPiece } from "./IMassPiece";
  * @param begin Place and speed along x and place and speed along z at its begin.
  * @param from Seconds since that begin at which the numbers start.
  * @reference ihmc-open-robotics-software `4d2cfccb1e`, Apache-2.0,
- *   `dynamicPlanning/comPlanning/CenterOfMassDynamicsTools.java:102-160`.
+ *   `dynamicPlanning/comPlanning/CenterOfMassDynamicsTools.java:102-160`. The method alone, no code.
  */
 export function closeMassPiece(
   { pieces, presses }: Pick<IMassLevel, "pieces" | "presses">,

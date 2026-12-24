@@ -4,7 +4,6 @@ import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
 import { mkdtemp, readFile, rm, truncate, writeFile } from "node:fs/promises";
-import { createRequire } from "node:module";
 import * as os from "node:os";
 import * as path from "node:path";
 import {
@@ -17,14 +16,15 @@ import {
 
 import { repositoryRoot } from "../../internal/evidence/repositoryRoot";
 import { createSkinArchiveFixture } from "./createSkinArchiveFixture";
+import { loadPlainVite } from "./loadPlainVite";
 
 /**
  * Verify archive integrity and atomic replacement through the Human Vite server.
  */
 export async function test_e2e_human_skin_store(): Promise<void> {
   const root: string = path.join(repositoryRoot(), "packages", "human");
-  const load: NodeJS.Require = createRequire(path.join(root, "package.json"));
-  const vite: { createServer(config: object): Promise<unknown> } = load("vite");
+  // The test bundles only the capture loader and a small skin.
+  const vite: loadPlainVite.IVite = loadPlainVite("human");
   const key: string = randomBytes(32).toString("hex");
   const locate = await AutoMovieHostPage.skinArchiveLocator(root);
   const file: string = locate("v1", key);
@@ -34,14 +34,7 @@ export async function test_e2e_human_skin_store(): Promise<void> {
       module: "src/executable/subjects.ts",
       port: null,
       props: null,
-      // The test bundles only the capture loader and a small skin.
-      vite: {
-        createServer: (config: object): Promise<unknown> =>
-          vite.createServer({
-            ...config,
-            optimizeDeps: { noDiscovery: true, include: [] },
-          }),
-      },
+      vite,
     });
   try {
     const headers: Record<string, string> = {
@@ -83,8 +76,9 @@ export async function test_e2e_human_skin_store(): Promise<void> {
     const hit: Response = await fetch(url, { headers });
     assert.equal(hit.status, 200);
     assert.deepEqual(new Uint8Array(await hit.arrayBuffer()), bytes);
-    // Extend the file by its length alone, without sending a GiB over HTTP.
-    await truncate(file, 1024 * 1024 * 1024 + 1);
+    // One byte more than Node reads in one call, which the store refuses on every
+    // machine. Extend the file by its length alone, without sending it over HTTP.
+    await truncate(file, 2 ** 31);
     const invalid: Response = await fetch(url, { headers });
     assert.equal(invalid.status, 204);
     assert.equal(invalid.headers.get("X-AutoMovie-Skin-Refusal"), "size");
@@ -162,13 +156,7 @@ export async function test_e2e_human_skin_store(): Promise<void> {
           module: "subjects.ts",
           port: null,
           props: null,
-          vite: {
-            createServer: (config: object): Promise<unknown> =>
-              vite.createServer({
-                ...config,
-                optimizeDeps: { noDiscovery: true, include: [] },
-              }),
-          },
+          vite,
         });
       try {
         const bareOrigin: string = new URL(barePage.url).origin;
@@ -211,13 +199,7 @@ export async function test_e2e_human_skin_store(): Promise<void> {
         module: "src/index.ts",
         port: null,
         props: null,
-        vite: {
-          createServer: (config: object): Promise<unknown> =>
-            vite.createServer({
-              ...config,
-              optimizeDeps: { noDiscovery: true, include: [] },
-            }),
-        },
+        vite,
       });
     try {
       const childHeaders: Record<string, string> = {

@@ -29,7 +29,7 @@ export function ballStrikeCaseBall(
   place: (radius: number) => IAutoMovieVector3,
   kind: AutoMovieArchetypeSphericalBall.Kind = "football",
   declaration?: ballStrikeCaseBall.Declaration,
-): IAutoMovieResult<ballStrikeCaseBall.IProp, IAutoMovieError, null> {
+): IAutoMovieResult<ballStrikeCaseBall.IProp, IAutoMovieError, ballStrikeCaseBall.IProp | null> {
   if (!declaration)
     throw new Error(`The ${kind} needs an authored grip and either a draw seed or both diameter and mass.`);
   const { seed, ...params } = declaration;
@@ -37,10 +37,12 @@ export function ballStrikeCaseBall(
   const compiler = new AutoMovieCompiler();
   try {
     const reader = compiler.model.prepare(subject, { tables: ["solids"], sites: [] });
-    if (!reader.success) return reader;
+    const errors: IAutoMovieError[] = reader.success ? [] : [...reader.errors];
+    if (reader.value === null) return { success: false, value: null, errors, warnings: reader.warnings ?? [] };
     const result = reader.value.read({ type: "solids", state: {} });
     const warnings = [...(reader.warnings ?? []), ...(result.warnings ?? [])];
-    if (!result.success) return { ...result, warnings };
+    if (!result.success) errors.push(...result.errors);
+    if (result.value === null) return { success: false, value: null, errors, warnings };
     const [shape] = result.value.solids;
     if (shape?.kind !== "sphere" || result.value.solids.length !== 1)
       throw new Error(`Expected one ${kind} sphere.`);
@@ -48,13 +50,11 @@ export function ballStrikeCaseBall(
     const frame = AutoMovieGeometryRigidTransform.prepareParent(shape.transform)({
       position: centre, rotation: shape.transform.rotation,
     });
-    return {
-      success: true, warnings,
-      value: {
-        radius: shape.radius, centre, shapes: [shape],
-        prop: { id: "ball", location: declaration.location, subject, frame, points: {} },
-      },
+    const value: ballStrikeCaseBall.IProp = {
+      radius: shape.radius, centre, shapes: [shape],
+      prop: { id: "ball", location: declaration.location, subject, frame, points: {} },
     };
+    return errors.length === 0 ? { success: true, warnings, value } : { success: false, errors, warnings, value };
   } finally {
     compiler.close();
   }

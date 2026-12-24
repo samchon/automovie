@@ -7,6 +7,7 @@ import type {
   IAutoMovieRig,
   IAutoMovieStagedCurve,
   IAutoMovieStaging,
+  IAutoMovieStagingBase,
   IAutoMovieStagingStatement,
   IAutoMovieStagingValue,
 } from "@automovie/interface";
@@ -19,6 +20,7 @@ import { FOUR_LEGGED_RIG } from "../internal/test/FOUR_LEGGED_RIG";
 import { HORSE_TROTS_STAGING } from "../internal/test/HORSE_TROTS_STAGING";
 import { TWO_LEGGED_RIG } from "../internal/test/TWO_LEGGED_RIG";
 import { acceptStaged } from "../internal/test/acceptStaged";
+import { drawFollowers } from "../internal/test/drawFollowers";
 import { readStaged } from "../internal/test/readStaged";
 import { refuseStaged } from "../internal/test/refuseStaged";
 import { type IPlainBase, stageBases } from "../internal/test/stageBases";
@@ -83,8 +85,8 @@ describe("Curves of a base", (): void => {
     assert.ok((values.at(-1) ?? 0) < -50 && Math.abs((values.at(-1) ?? 0) - (values.at(-2) ?? 0)) < 1e-9);
   });
 
-  test("a base that begins away from the start is refused, and with a ramp it takes over", (): void => {
-    const apart = (ramp?: number): IAutoMovieStaging => ({
+  test("a base that begins away from the start jumps, which is told, and with a ramp it takes over", (): void => {
+    const apart = (ramp?: IAutoMovieStagingBase["ramp"]): IAutoMovieStaging => ({
       ...lift,
       statements: lift.statements.map((statement): IAutoMovieStagingStatement =>
         statement.type === "base"
@@ -97,11 +99,16 @@ describe("Curves of a base", (): void => {
     const seconds = (staging: IAutoMovieResolvedStaging): Float64Array => Float64Array.from(staging.moments, (moment, index) => (index === 0 ? 0 : moment.second ?? 6));
     const staging: IAutoMovieResolvedStaging = acceptStaged(readStaged(apart()));
     const schedule: IAutoMovieResolvedSchedule = acceptStaged(AutoMovieKinematicsPhaseCut.cut({ staging, seconds: seconds(staging), missed: [] }));
-    refuseStaged(AutoMovieKinematicsBaseLaying.lay({ staging, schedule, carried: [] }));
+    const jumped = AutoMovieKinematicsBaseLaying.lay({ staging, schedule, carried: [] });
+    refuseStaged(jumped);
+    const played = jumped.value.find((one) => one.body === 1)?.coordinates[1];
+    assert.ok(played && Math.abs(evaluate(played, 0) + 30) < 1e-9 && Math.abs(evaluate(played, 4) + 50) < 1e-9);
     const boom = lay(apart(1), seconds).find((one) => one.body === 1)?.coordinates[1];
     assert.ok(boom);
     assert.ok(Math.abs(evaluate(boom, 0) + 20) < 1e-9);
     assert.ok(Math.abs(evaluate(boom, 2) + 40) < 1e-9);
+    // Seconds and the moment that comes after them say the same.
+    assert.deepEqual(lay(apart({ type: "instant", id: "turned" }), seconds), lay(apart(4), seconds));
   });
 
   test("a movement that passes its last key runs on until it is over", (): void => {
@@ -168,8 +175,9 @@ describe("One coordinate through its bases", (): void => {
     assert.equal(curves.length, 1);
     return curves[0] as IAutoMovieStagedCurve;
   };
+  /** Before its first knot a curve has no rate, so only the knots between the ends can jump. */
   const smooth = (curve: IAutoMovieStagedCurve): void => {
-    for (const second of curve.times) {
+    for (const second of curve.times.subarray(1, -1)) {
       const [before, after] = [at(curve, second, "left"), at(curve, second)];
       assert.ok(Math.abs(before[0] - after[0]) < 1e-9 && Math.abs(before[1] - after[1]) < 1e-9, `a jump at ${second} s`);
     }
@@ -213,15 +221,24 @@ describe("One coordinate through its bases", (): void => {
     });
   });
 
-  test("a small difference runs out until the next key, a large one and two bases at one time are refused", (): void => {
+  test("a small difference runs out until the next key, a large one and two bases at one time are told and played", (): void => {
     each((value, lay) => {
       const base = (first: number): IPlainBase => ({ from: 0, to: 4, keys: [[0, value(first)], [2, value(8)], [4, value(20)]] });
       const curve = only(lay(value(0), [base(0.05)], 5));
       smooth(curve);
       assert.ok(evaluate(curve, 0) === 0 && Math.abs(evaluate(curve, 2) - 8) < 1e-9);
       assert.ok(Math.abs(at(curve, 3)[0] - evaluate(only(lay(value(0.05), [base(0.05)], 5)), 3)) < 1e-9);
-      assert.equal(refuseStaged(lay(value(0), [base(1)], 5)).length, 1);
-      assert.equal(refuseStaged(lay(value(0), [base(0), { from: 3, to: 5, keys: [[3, value(12)], [5, value(20)]] }], 5)).length, 1);
+      const played = (result: ReturnType<typeof lay>): IAutoMovieStagedCurve => {
+        assert.equal(refuseStaged(result).length, 1);
+        return (result.value[0]?.coordinates ?? []).find((one) => one !== null)!;
+      };
+      assert.ok(evaluate(played(lay(value(0), [base(1)], 5)), 0) === 1);
+      const later = played(lay(value(0), [{ ...base(1), from: 1, keys: [[1, value(1)], [2, value(8)], [4, value(20)]] }], 5));
+      assert.ok(evaluate(later, 0.5) === 0 && evaluate(later, 1) === 1 && at(later, 1, "left")[0] === 0);
+      const both = played(lay(value(0), [base(0), { from: 3, to: 5, keys: [[3, value(12)], [5, value(20)]] }], 5));
+      const first = only(lay(value(0), [base(0)], 5));
+      for (const second of [1, 3, 3.5, 3.9]) assert.ok(Math.abs(evaluate(both, second) - evaluate(first, second)) < 1e-9);
+      assert.ok(Math.abs(evaluate(both, 4.5) - 18.75) < 1e-9 && Math.abs(evaluate(both, 5) - 20) < 1e-9);
       // Nobody stated where this one begins, so it begins with the base.
       assert.ok(evaluate(only(lay([], [base(1)], 5)), 0) === 1);
     });
@@ -247,7 +264,7 @@ describe("One coordinate through its bases", (): void => {
       assert.ok(Math.abs(parts.reduce((sum, curve) => sum + evaluate(curve, second), 0) - whole) < 1e-9);
   });
 
-  test("a share goes to its parts by the least sum of their comfort, and none has a part without one", (): void => {
+  test("a share goes to its parts by the least sum of their comfort, and in even parts where one states none", (): void => {
     const bend = (value: number): readonly Value[] => [{ of: "back-side", value }];
     const eased = (above: readonly [number, number | null]): IAutoMovieRig => ({
       ...FOUR_LEGGED_RIG,
@@ -267,7 +284,10 @@ describe("One coordinate through its bases", (): void => {
     // Both slopes are one where the parts stand as 3 to 1. At 18 the first one meets its range of 12.
     for (const [second, part, other] of [[0, 0, 0], [2, 4.5, 1.5], [4, 12, 6]] as const)
       assert.ok(Math.abs(evaluate(loin, second) - part) < 1e-9 && Math.abs(evaluate(chest, second) - other) < 1e-9);
-    refuseStaged(lay(eased([1, null])));
+    const uneased = lay(eased([1, null]));
+    refuseStaged(uneased);
+    const even = (uneased.value[0]?.coordinates ?? []).filter((curve) => curve !== null);
+    assert.ok(even.length === 2 && even.every((curve) => Math.abs(evaluate(curve, 2) - 3) < 1e-9));
   });
 
   test("an even base keeps one speed between its ramps, also out of another movement", (): void => {
@@ -289,7 +309,7 @@ describe("One coordinate through its bases", (): void => {
     });
   });
 
-  test("a fastest base keeps the limits, brakes before it turns back and is refused without a limit or time", (): void => {
+  test("a fastest base keeps the limits, brakes before it turns back and meets its key without a limit or time too", (): void => {
     each((value, lay, { acceleration }) => {
       const run = (start: number, seconds: number, pace: IPlainBase["pace"]) =>
         lay(value(0, start), [{ from: 0, to: seconds, pace, keys: [[0, value(0)], [seconds, value(9)]] }], seconds + 1);
@@ -303,9 +323,14 @@ describe("One coordinate through its bases", (): void => {
         }
         assert.ok(Math.abs(evaluate(curve, 4) - 9) < 1e-9 && Math.abs(at(curve, 0)[1] - start) < 1e-9);
       }
-      refuseStaged(run(0, 0.5, limited));
-      refuseStaged(run(-6, 0.3, limited));
-      if (acceleration === null) refuseStaged(run(0, 4, { type: "fastest" }));
+      const meets = (result: ReturnType<typeof run>, second: number): void => {
+        refuseStaged(result);
+        const curve = (result.value[0]?.coordinates ?? []).find((one) => one !== null)!;
+        assert.ok(Math.abs(evaluate(curve, second) - 9) < 1e-9);
+      };
+      meets(run(0, 0.5, limited), 0.5);
+      meets(run(-6, 0.3, limited), 0.3);
+      if (acceleration === null) meets(run(0, 4, { type: "fastest" }), 4);
       else only(run(0, 4, { type: "fastest" }));
     });
   });
@@ -369,12 +394,18 @@ describe("A root that a frame or a way carries", (): void => {
 
   test("it stays where it is stated in a link that turns, and is let go behind its base", (): void => {
     const place = { position: { x: 3, y: -0.8, z: 0 }, rotation: LEVEL };
+    const declared = stageBases([EXCAVATOR_RIG, FOUR_LEGGED_RIG], [slew(0), []], [
+      // The body that is carried is stated first and laid behind the other one.
+      { body: 1, from: 0, to: 2, keys: [], in: house(0, 1), root: [[0, place], [2, place]] },
+      { body: 0, from: 0, to: 4, keys: [[0, slew(0)], [4, slew(80)]] },
+    ], 6);
+    // The place of a body that may still be moved is not known yet, so nothing can be laid in it.
+    const unplaced = AutoMovieKinematicsBaseLaying.lay({ ...declared, carried: [] });
+    refuseStaged(unplaced);
+    assert.ok(unplaced.value.length === 2 && unplaced.value[0]?.coordinates[0]);
+    const { staging } = declared;
     const pieces = acceptStaged(AutoMovieKinematicsBaseLaying.lay({
-      ...stageBases([EXCAVATOR_RIG, FOUR_LEGGED_RIG], [slew(0), []], [
-        // The body that is carried is stated first and laid behind the other one.
-        { body: 1, from: 0, to: 2, keys: [], in: house(0, 1), root: [[0, place], [2, place]] },
-        { body: 0, from: 0, to: 4, keys: [[0, slew(0)], [4, slew(80)]] },
-      ], 6), carried: [],
+      ...declared, staging: { ...staging, bodies: staging.bodies.map((one, body) => ({ ...one, fixed: body === 0 })) }, carried: [],
     }));
     assert.deepEqual(pieces.map(({ body }) => body), [0, 1]);
     const turns = pieces[0]?.coordinates[0];
@@ -393,11 +424,15 @@ describe("A root that a frame or a way carries", (): void => {
     assert.ok(Math.hypot(last[0]! - 3 * Math.cos((80 * Math.PI) / 180), last[2]! + 3 * Math.sin((80 * Math.PI) / 180)) > 0.5);
   });
 
-  test("roots that follow each other or themselves are refused", (): void => {
+  test("roots that follow each other or themselves are told, and every body is laid", (): void => {
     const place = { position: { x: 0, y: 0, z: 0 }, rotation: LEVEL };
     const follows = (body: number, other: number) => ({ body, from: 0, to: 2, ramp: 1, keys: [], in: house(other, 0), root: [[0, place], [2, place]] as const });
-    refuseStaged(AutoMovieKinematicsBaseLaying.lay({ ...stageBases([EXCAVATOR_RIG, EXCAVATOR_RIG], [[], []], [follows(0, 1), follows(1, 0)], 3), carried: [] }));
-    refuseStaged(AutoMovieKinematicsBaseLaying.lay({ ...stageBases([EXCAVATOR_RIG], [[]], [follows(0, 0)], 3), carried: [] }));
+    const ring = AutoMovieKinematicsBaseLaying.lay({ ...stageBases([EXCAVATOR_RIG, EXCAVATOR_RIG], [[], []], [follows(0, 1), follows(1, 0)], 3), carried: [] });
+    refuseStaged(ring);
+    assert.deepEqual(ring.value.map(({ body }) => body), [0, 1]);
+    const alone = AutoMovieKinematicsBaseLaying.lay({ ...stageBases([EXCAVATOR_RIG], [[]], [follows(0, 0)], 3), carried: [] });
+    refuseStaged(alone);
+    assert.equal(alone.value.length, 1);
   });
 
   test("a base is carried along the way of its body, and one with a frame is not", (): void => {
@@ -427,6 +462,36 @@ describe("A root that a frame or a way carries", (): void => {
     assert.ok(Math.abs(read(off?.place, 1)[0]! - 1) < 0.001 && Math.abs(read(off?.place, 4)[0]! - 2) < 0.001);
     const [alone] = acceptStaged(AutoMovieKinematicsBaseLaying.lay({ ...stageBases([EXCAVATOR_RIG], [[]], [], 6), carried: [way] }));
     assert.ok(alone?.place === way.place && alone.attitude === way.attitude);
+  });
+});
+
+describe("Coordinates that follow a crank or the swing of a ball", (): void => {
+  const crank = (value: number) => [{ of: "crank", value }];
+
+  test("a slide follows its crank and a collar the swing of a ball, within the tolerance and without a jump", (): void => {
+    const mast = (x: number, y: number) => [{ of: "mast", axis: "x", value: x }, { of: "mast", axis: "y", value: y }];
+    const [piece] = acceptStaged(AutoMovieKinematicsBaseLaying.lay({
+      ...stageBases([drawFollowers()], [[]], [
+        { from: 0, to: 4, keys: [[0, mast(0, 0)], [2, mast(60, 40)], [4, mast(0, 0)]] },
+        { from: 0, to: 4, keys: [[0, crank(0)], [4, crank(400)]] },
+      ], 5), carried: [],
+    }));
+    const [x, y, , collar, turn, piston] = piece?.coordinates ?? [];
+    assert.ok(x && y && collar && turn && piston);
+    for (let step: number = 0; step <= 250; step += 1) {
+      const second: number = step / 50;
+      // The length of the rotation vector is the angle by which the mast leans.
+      const lean: number = Math.hypot(evaluate(x, second), evaluate(y, second));
+      const angle: number = (evaluate(turn, second) * Math.PI) / 180;
+      assert.ok(Math.abs(evaluate(collar, second) - Math.max(0, (lean - 30) / 2)) < 0.1, `the collar at ${second} s`);
+      const place: number = 0.05 * Math.cos(angle) + Math.sqrt(0.15 ** 2 - (0.05 * Math.sin(angle)) ** 2) - 0.2;
+      assert.ok(Math.abs(evaluate(piston, second) - place) < 0.001, `the piston at ${second} s`);
+    }
+    for (const curve of [collar, piston])
+      for (const second of curve.times) {
+        const [left, right] = [at(curve, second, "left"), at(curve, second, "right")];
+        assert.ok(Math.abs(left[0] - right[0]) < 1e-9 && Math.abs(left[1] - right[1]) < 1e-6, `a jump at ${second} s`);
+      }
   });
 });
 

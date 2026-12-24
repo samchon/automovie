@@ -1,3 +1,4 @@
+import { acosBinary64, atan2Binary64, cosBinary64, hypotBinary64, sinBinary64 } from "../binary64/binary64Operations";
 import type { IRoutePiece } from "./IRoutePiece";
 import type { IRoutePose } from "./IRoutePose";
 import { moveRoutePose } from "./moveRoutePose";
@@ -11,7 +12,7 @@ const WRAPPED: number = 1e-9;
 const MISS: number = 1e-6;
 
 /** Square of the distance of two centres that are one, in radii. */
-const ONE_CIRCLE: number = MISS ** 2;
+const ONE_CIRCLE: number = MISS * MISS;
 
 /**
  * Find the shortest way that goes ahead between two poses with curves of one
@@ -24,41 +25,41 @@ const ONE_CIRCLE: number = MISS ** 2;
  */
 export function turnRouteCurves(from: IRoutePose, to: IRoutePose, radius: number, course: number): readonly IRoutePiece[] {
   const dx: number = to.x - from.x, dz: number = to.z - from.z;
-  const d: number = Math.hypot(dx, dz) / radius;
-  const along: number = d > 0 ? Math.atan2(dx, dz) : 0;
+  const d: number = hypotBinary64(dx, dz) / radius;
+  const along: number = d > 0 ? atan2Binary64(dx, dz) : 0;
   const alpha: number = wrap(from.heading + course - along), beta: number = wrap(to.heading + course - along);
-  const sa: number = Math.sin(alpha), sb: number = Math.sin(beta);
-  const ca: number = Math.cos(alpha), cb: number = Math.cos(beta), both: number = Math.cos(alpha - beta);
+  const sa: number = sinBinary64(alpha), sb: number = sinBinary64(beta);
+  const ca: number = cosBinary64(alpha), cb: number = cosBinary64(beta), both: number = cosBinary64(alpha - beta);
   const words: IRoutePiece[][] = [];
 
   // Two circles on one side always have a common line. On one circle it has no
   // length and no direction, and the first part goes all the way.
   const lsl: number = 2 + d * d - 2 * both + 2 * d * (sa - sb);
-  const left: number = lsl > ONE_CIRCLE ? Math.atan2(cb - ca, d + sa - sb) : beta;
+  const left: number = lsl > ONE_CIRCLE ? atan2Binary64(cb - ca, d + sa - sb) : beta;
   straight(1, left - alpha, lsl > ONE_CIRCLE ? lsl : 0, 1, beta - left);
   const rsr: number = 2 + d * d - 2 * both + 2 * d * (sb - sa);
-  const right: number = rsr > ONE_CIRCLE ? Math.atan2(ca - cb, d - sa + sb) : beta;
+  const right: number = rsr > ONE_CIRCLE ? atan2Binary64(ca - cb, d - sa + sb) : beta;
   straight(-1, alpha - right, rsr > ONE_CIRCLE ? rsr : 0, -1, right - beta);
   const lsr: number = d * d - 2 + 2 * both + 2 * d * (sa + sb);
   if (lsr >= 0) {
-    const angle: number = Math.atan2(-ca - cb, d + sa + sb) - Math.atan2(-2, Math.sqrt(lsr));
+    const angle: number = atan2Binary64(-ca - cb, d + sa + sb) - atan2Binary64(-2, Math.sqrt(lsr));
     straight(1, angle - alpha, lsr, -1, angle - beta);
   }
   const rsl: number = d * d - 2 + 2 * both - 2 * d * (sa + sb);
   if (rsl >= 0) {
-    const angle: number = Math.atan2(ca + cb, d - sa - sb) - Math.atan2(2, Math.sqrt(rsl));
+    const angle: number = atan2Binary64(ca + cb, d - sa - sb) - atan2Binary64(2, Math.sqrt(rsl));
     straight(-1, alpha - angle, rsl, 1, beta - angle);
   }
   const rlr: number = (6 - d * d + 2 * both + 2 * d * (sa - sb)) / 8;
   if (Math.abs(rlr) <= 1) {
-    const middle: number = TURN - Math.acos(rlr);
-    const first: number = wrap(alpha - Math.atan2(ca - cb, d - sa + sb) + middle / 2);
+    const middle: number = TURN - acosBinary64(rlr);
+    const first: number = wrap(alpha - atan2Binary64(ca - cb, d - sa + sb) + middle / 2);
     words.push([curve(-first), curve(middle), curve(-wrap(alpha - beta - first + middle))]);
   }
   const lrl: number = (6 - d * d + 2 * both + 2 * d * (sb - sa)) / 8;
   if (Math.abs(lrl) <= 1) {
-    const middle: number = TURN - Math.acos(lrl);
-    const first: number = wrap(-alpha - Math.atan2(ca - cb, d + sa - sb) + middle / 2);
+    const middle: number = TURN - acosBinary64(lrl);
+    const first: number = wrap(-alpha - atan2Binary64(ca - cb, d + sa - sb) + middle / 2);
     words.push([curve(first), curve(-middle), curve(wrap(beta - alpha - first + middle))]);
   }
 
@@ -69,7 +70,7 @@ export function turnRouteCurves(from: IRoutePose, to: IRoutePose, radius: number
     if (length >= least) continue;
     // Rounding near the ends of a root's range can open a word.
     const end: IRoutePose = word.reduce((pose, piece) => moveRoutePose(pose, piece), from);
-    if (Math.hypot(end.x - to.x, end.z - to.z) > MISS * radius * (1 + d)) continue;
+    if (hypotBinary64(end.x - to.x, end.z - to.z) > MISS * radius * (1 + d)) continue;
     least = length;
     best = word.filter((piece) => piece.length > 0);
   }

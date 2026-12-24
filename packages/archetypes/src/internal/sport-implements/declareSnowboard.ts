@@ -10,6 +10,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 
 type Dimension = AutoMovieArchetypeSnowboard.Dimension;
 type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dimension>;
@@ -163,7 +164,7 @@ export function declareSnowboard(
       carries: [`${side}-strap`],
       rides: null,
     })),
-    sites: [
+    sites: touching([
       {
         id: "deck",
         kind: "surface",
@@ -188,7 +189,7 @@ export function declareSnowboard(
         kind: "socket",
         at: { part: "deck", offset: { x: scaled(0.5, waist) } },
       },
-    ],
+    ]),
     relations: [
       { type: "apart", things: ["frontBinding"], from: ["rearBinding"] },
       // Closed or swung open, a strap keeps clear of its highback.

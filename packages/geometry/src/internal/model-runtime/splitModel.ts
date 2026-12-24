@@ -62,7 +62,7 @@ export function splitModel(
   const measures: IAutoMovieCompiledModel.IMassProperties[] = [];
   const remainder = groups[0]!.parts.length ? piece(0) : null;
   const fragments = model.fractures.map(({ id }, i) => ({ id, model: piece(i + 1) }));
-  const split = { remainder, fragments, ...modelImpact(measures, hit) };
+  const split = { remainder, fragments, unweighed: record.unweighed, ...modelImpact(measures, hit) };
   if (!scenes) return { type: "broken", split };
   return { type: "broken", split, scenes: {
     remainder: remainder && scene(remainder, null),

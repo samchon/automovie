@@ -1,16 +1,20 @@
 import type * as THREE from "three";
 
+import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
+import { listDrawnPieces } from "./listDrawnPieces";
+
 /**
- * Write every number that places a skin's drawn vertices, except its own world
- * matrix, into `key`: its joints, morph weights and rest positions.
+ * Write every number that places the drawn vertices of a mesh and its morph
+ * regions, except the world matrix, into `key`: joints, morph weights and rest
+ * positions.
  *
- * A skin has no version to compare, since its joints are moved as plain objects.
+ * A pose has no version to compare, since joints are moved as plain objects.
  *
- * @param mesh The skin.
+ * @param mesh The mesh.
  * @param key The numbers of the last placement, replaced.
  * @returns Whether one of them changed.
  */
-export function renewSkinPlacement(mesh: THREE.SkinnedMesh, key: number[]): boolean {
+export function renewSkinPlacement(mesh: THREE.Mesh, key: number[]): boolean {
   let changed: boolean = false;
   let length: number = 0;
   function put(value: number): void {
@@ -20,13 +24,20 @@ export function renewSkinPlacement(mesh: THREE.SkinnedMesh, key: number[]): bool
     }
     ++length;
   }
-  const position: THREE.BufferAttribute | THREE.InterleavedBufferAttribute | undefined =
-    mesh.geometry.getAttribute("position");
-  if (position !== undefined)
-    put("version" in position ? position.version : position.data.version);
-  for (const bone of mesh.skeleton.bones)
-    for (const element of bone.matrixWorld.elements) put(element);
-  for (const weight of mesh.morphTargetInfluences ?? []) put(weight);
+  let placed: THREE.Skeleton | undefined;
+  for (const piece of listDrawnPieces(mesh)) {
+    const position: THREE.BufferAttribute | THREE.InterleavedBufferAttribute | undefined =
+      piece.geometry.getAttribute("position");
+    if (position !== undefined)
+      put("version" in position ? position.version : position.data.version);
+    // The regions of a part hang on its joints.
+    if (isSkinnedMesh(piece) && piece.skeleton !== placed) {
+      placed = piece.skeleton;
+      for (const bone of placed.bones)
+        for (const element of bone.matrixWorld.elements) put(element);
+    }
+    for (const weight of piece.morphTargetInfluences ?? []) put(weight);
+  }
   if (key.length !== length) {
     key.length = length;
     changed = true;

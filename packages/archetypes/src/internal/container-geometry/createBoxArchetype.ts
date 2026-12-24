@@ -8,11 +8,10 @@ import type { AutoMovieArchetypeBox } from "../../models/props/container/AutoMov
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { BOX_BUILD } from "./BOX_BUILD";
 import { BOX_UNITS } from "./BOX_UNITS";
 import { declareBoxFlaps } from "./declareBoxFlaps";
-
-const BAR: string = "#8e633c";
 
 const SIDES = [
   { id: "left", edge: "max", out: 1 },
@@ -35,7 +34,7 @@ export function createBoxArchetype(
     params;
   const made = { ...BOX_BUILD, ...build };
   const { bar } = made;
-  const flapped = flaps === undefined ? undefined : declareBoxFlaps();
+  const flapped = flaps === undefined ? undefined : declareBoxFlaps(made.flapColor);
   const width = { dimension: "width" } as const;
   const height = { dimension: "height" } as const;
   const depth = { dimension: "depth" } as const;
@@ -124,7 +123,7 @@ export function createBoxArchetype(
       },
     },
     parts: [
-      ...declareHollowCarton(flapped !== undefined),
+      ...declareHollowCarton(flapped !== undefined, made.boardColor),
       ...(load === undefined
         ? []
         : [
@@ -136,7 +135,7 @@ export function createBoxArchetype(
             },
           ]),
       ...(flapped === undefined ? [] : flapped.parts),
-      ...(bars ? SIDES.flatMap((side) => declareBar(side, bar)) : []),
+      ...(bars ? SIDES.flatMap((side) => declareBar(side, bar, made.barColor)) : []),
     ],
     connections: [
       { parent: { part: null }, child: { part: "box", align: { y: "min" } } },
@@ -165,7 +164,7 @@ export function createBoxArchetype(
         : flapped.connections),
     ],
     ...(flapped === undefined ? {} : { joints: flapped.joints }),
-    sites: [
+    sites: touching([
       ...(flapped === undefined ? [] : flapped.sites),
       ...SIDES.map(
         (
@@ -229,7 +228,7 @@ export function createBoxArchetype(
         width,
         depth: height,
       },
-    ],
+    ]),
     physics: {
       mass: gross,
       material: "paper",
@@ -263,7 +262,10 @@ function halfOf(
  * The carton's four walls in one loft and a floor inside them. Under flaps the
  * walls end short of them. Taped shut, a top lies between the walls.
  */
-function declareHollowCarton(flapped: boolean): IAutoMovieModelDeclaration.INode<
+function declareHollowCarton(
+  flapped: boolean,
+  color: string,
+): IAutoMovieModelDeclaration.INode<
   IAutoMovieModelElement,
   AutoMovieArchetypeBox.Dimension
 >[] {
@@ -296,13 +298,13 @@ function declareHollowCarton(flapped: boolean): IAutoMovieModelDeclaration.INode
         outer: [ring(0, 0), ring(walls, 0)],
         inner: [ring(0, board), ring(walls, board)],
       },
-      color: "#b98d5b",
+      color,
       surface: "paper",
     },
     ...["boxFloor", ...(flapped ? [] : ["boxTop"])].map((id) => ({
       id,
       shape: floorOf(width, depth, board),
-      color: "#b98d5b",
+      color,
       surface: "paper",
     })),
   ];
@@ -312,7 +314,8 @@ function declareHollowCarton(flapped: boolean): IAutoMovieModelDeclaration.INode
 function declareBar(
   side: (typeof SIDES)[number],
   bar: AutoMovieArchetypeBox.IBar,
-): IAutoMovieModelElement[] {
+  color: string,
+):IAutoMovieModelElement[] {
   const wall = { part: "box", align: { x: side.edge, y: "center" } } as const;
   const x: number = side.out * bar.stand;
   const along = (end: number): number => (end * bar.length) / 2;
@@ -326,7 +329,7 @@ function declareBar(
         from: { ...wall, offset: { x, z: along(-1) } },
         to: { ...wall, offset: { x, z: along(1) } },
       },
-      color: BAR,
+      color,
     },
     ...ENDS.map((end): IAutoMovieModelElement => {
       const z: number = along(end);
@@ -338,7 +341,7 @@ function declareBar(
           from: { ...wall, offset: { z } },
           to: { ...wall, offset: { x, z } },
         },
-        color: BAR,
+        color,
       };
     }),
   ];

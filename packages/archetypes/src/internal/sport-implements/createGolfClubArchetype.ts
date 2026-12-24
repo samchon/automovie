@@ -1,21 +1,17 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeGolfClub } from "../../models/sport/equipment/AutoMovieArchetypeGolfClub";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
-import { ruleLimit } from "../authored-measures/ruleLimit";
+import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
 import { withReference } from "../authored-measures/withReference";
 import { GOLF_CLUB_BANDS } from "./GOLF_CLUB_BANDS";
-import { GOLF_CLUB_RANDA_SOURCE } from "./GOLF_CLUB_RANDA_SOURCE";
 import { GOLF_CLUB_REFERENCE } from "./GOLF_CLUB_REFERENCE";
 import { GOLF_CLUB_UNITS } from "./GOLF_CLUB_UNITS";
 import { declareGolfClub } from "./declareGolfClub";
 
 type Dimension = AutoMovieArchetypeGolfClub.Dimension;
-
-const INCH: number = AutoMovieArchetypeUnits.INCH;
 
 /** Declare a golf club. */
 export function createGolfClubArchetype(
@@ -27,7 +23,7 @@ export function createGolfClubArchetype(
 > {
   return declareGolfClub(
     withReference<Dimension>(
-      {
+      takeStatedSizes<Dimension>({
         family: "golfClub",
         units: GOLF_CLUB_UNITS,
         seed,
@@ -39,16 +35,9 @@ export function createGolfClubArchetype(
             headHeight: "Measure the head from its sole to its top.",
             shaftDiameter: "Measure the shaft below the grip.",
             gripLength: "Measure the grip along the shaft.",
+            gripDiameter: "Measure the grip where the hands close.",
             mass: "Weigh the club.",
           }),
-          gripDiameter: {
-            unit: "m",
-            minimum: 0,
-            open: "minimum",
-            maximum: 1.75 * INCH,
-            required: true,
-            source: "R&A Equipment Rules 2.3b(iii), grip diameter",
-          },
           loft: {
             unit: "degrees",
             minimum: 0,
@@ -86,23 +75,8 @@ export function createGolfClubArchetype(
             right: quantity<Dimension>("faceRun"),
           },
         },
-        constraints: [
-          {
-            terms: { hoselDiameter: 1, shaftDiameter: -1 },
-            minimum: 0,
-            reason: "The hosel takes the shaft.",
-          },
-          {
-            terms: {
-              length: 1,
-              headHeight: -1,
-              hoselLength: -1,
-              gripLength: -1,
-            },
-            minimum: 0,
-            reason: "The shaft shows between the hosel and the grip.",
-          },
-          ...(params.kind === "driver"
+        constraints:
+          params.kind === "driver"
             ? [
                 {
                   terms: { headDepth: 1, setback: -1 },
@@ -110,29 +84,18 @@ export function createGolfClubArchetype(
                   reason: "The driver's face leans back over its own head.",
                 },
               ]
-            : []),
-        ],
+            : [],
         choices: {
           kind: {
             value: params.kind,
             options: {
               driver: { bands: GOLF_CLUB_BANDS.driver },
-              iron: {
-                bands: GOLF_CLUB_BANDS.iron,
-                limits: {
-                  length: ruleLimit(
-                    "m",
-                    18 * INCH,
-                    48 * INCH,
-                    `${GOLF_CLUB_RANDA_SOURCE}, 2.1c: at least 18 in and at most 48 in long`,
-                  ),
-                },
-              },
+              iron: { bands: GOLF_CLUB_BANDS.iron },
               putter: { bands: GOLF_CLUB_BANDS.putter },
             },
           },
         },
-      },
+      }),
       GOLF_CLUB_REFERENCE[params.kind],
     ),
     params,

@@ -1,0 +1,101 @@
+import type { IAutoMovieResolvedPhase, IAutoMovieResolvedPieces } from "@automovie/interface";
+
+import type { IFinished } from "./IFinished";
+import type { ILooseRun } from "./ILooseRun";
+import type { IMovedFrame } from "./IMovedFrame";
+import type { IReadingNumbers } from "./IReadingNumbers";
+import { EMPTY_LAYER } from "./EMPTY_LAYER";
+import { EMPTY_OUTSIDE } from "./EMPTY_OUTSIDE";
+
+/**
+ * Write a finished movement in the numbers of another reading and plan.
+ *
+ * What a reading does not have any more goes with everything that names it. The additions are laid
+ * anew from their laws, and what a run of loose things remembers of its touches counts only as long
+ * as its bodies keep their numbers.
+ *
+ * @param phases The phases of the new plan.
+ */
+export function renumberFinished(
+  finished: IFinished,
+  { bodies, statements }: IReadingNumbers,
+  phases: readonly Pick<IAutoMovieResolvedPhase, "interval">[],
+): IFinished {
+  const { movement } = finished;
+  const isSame: boolean = bodies.every((number, body) => number === body);
+  const move = <Entry extends { readonly body: number }>(entries: readonly Entry[]): readonly Entry[] =>
+    entries.flatMap((one) => {
+      const body: number = bodies[one.body]!;
+      return body === -1 ? [] : [body === one.body ? one : { ...one, body }];
+    });
+  const movePieces = (entries: readonly IAutoMovieResolvedPieces[]): readonly IAutoMovieResolvedPieces[] =>
+    move(entries).flatMap((one) => {
+      const holder: number = one.holder === -1 ? -1 : statements[one.holder]!;
+      if (one.holder !== -1 && holder === -1) return [];
+      return [holder === one.holder ? one : { ...one, holder }];
+    });
+  const numberOf = (statement: number): number => (statement === -1 ? -1 : statements[statement]!);
+  const movePart = <Part extends { readonly body: number }>(part: Part): Part => ({ ...part, body: bodies[part.body] ?? -1 });
+  const moveRun = (run: ILooseRun): ILooseRun => ({
+    ...run,
+    pieces: movePieces(run.pieces),
+    loose: move(run.loose),
+    loads: move(run.loads).map((one) => ({ ...one, statement: numberOf(one.statement) })),
+    events: run.events.flatMap((one) => {
+      const [a, b] = [movePart(one.a), one.b === null ? null : movePart(one.b)];
+      return a.body === -1 || b?.body === -1 ? [] : [{ ...one, statement: numberOf(one.statement), a, b }];
+    }),
+    end: run.end.map((one) => ({ ...one, part: movePart(one.part) })),
+    fits: isSame ? run.fits : "",
+  });
+  return {
+    movement: {
+      stated: movePieces(movement.stated),
+      led: move(movement.led),
+      taken: move(movement.taken),
+      added: EMPTY_LAYER,
+      corrections: movePieces(movement.corrections),
+      raised: movePieces(movement.raised),
+      moved: movement.moved.flatMap((one) => {
+        const known = <Entry extends { readonly statement: number }>(entries: readonly Entry[]): readonly Entry[] =>
+          entries.flatMap((entry) => (statements[entry.statement] === -1 ? [] : [{ ...entry, statement: statements[entry.statement]! }]));
+        const targets: IMovedFrame["targets"] = known(one.targets);
+        return targets.length === 0 ? [] : [{ ...one, targets, wanted: known(one.wanted) }];
+      }),
+      masses: movement.masses.map((mass) => ({
+        ...mass,
+        bodies: mass.bodies.map((body) => bodies[body]!).filter((body) => body !== -1),
+        // The last one that has begun by then. The first phase begins with the staging.
+        phase: phases.reduce((last, { interval }, phase) => (interval.start <= mass.interval.start ? phase : last), 0),
+        loads: mass.loads.flatMap((load) => {
+          const relation: number = statements[load.relation]!;
+          return relation === -1 ? [] : [{ ...load, relation }];
+        }),
+      })),
+      // The next leg lays the runs that go on, and measures anew what pushes from outside.
+      runs: [],
+      outside: EMPTY_OUTSIDE,
+      pieces: movePieces(movement.pieces),
+      slips: [],
+      ...(movement.rests === undefined ? {} : { rests: movement.rests }),
+    },
+    loose: finished.loose.map((course) => ({
+      ...course,
+      bodies: course.bodies.map((body) => bodies[body]!).filter((body) => body !== -1).sort(),
+      before: course.before === null ? null : moveRun(course.before),
+      runs: course.runs.map(moveRun),
+      stopped: course.stopped.map(moveRun),
+    })),
+    held: finished.held.flatMap((one) => {
+      const statement: number = statements[one.statement]!;
+      return statement === -1 ? [] : [{ ...one, statement }];
+    }),
+    rounds: finished.rounds,
+    assumed: finished.assumed.flatMap((one) => {
+      const statement: number = statements[one.statement]!;
+      return statement === -1 ? [] : [{ ...one, statement }];
+    }),
+    untested: finished.untested,
+    told: finished.told,
+  };
+}

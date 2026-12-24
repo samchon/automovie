@@ -1,0 +1,52 @@
+import type { IAutoMovieResolvedStaging, IAutoMovieStagedMotion, IAutoMovieStaging, IAutoMovieStagingResult } from "@automovie/interface";
+import assert from "node:assert/strict";
+
+import { AutoMovieCompilerRecording } from "../../services/AutoMovieCompilerRecording";
+import { createDatabase } from "../records/createDatabase";
+import type { ITimed } from "../staging-compilation/ITimed";
+import { playLeg } from "../staging-compilation/playLeg";
+import { readDeclaration } from "../staging-compilation/readDeclaration";
+import { registerPasses } from "../staging-compilation/registerPasses";
+import { writeMovement } from "../staging-compilation/writeMovement";
+import { read } from "./read";
+
+/** A staging that was played as if nothing undecided came. */
+interface IFirstLeg {
+  /** The staging as it was read, with its open events. */
+  readonly staging: IAutoMovieResolvedStaging;
+
+  /** The staging at its seconds. */
+  readonly timed: ITimed;
+
+  /** Its movement. */
+  readonly motion: IAutoMovieStagedMotion;
+}
+
+/** Play the first leg of a staging to the end of the staging, for a test of what ends it. */
+export function playFirstLeg(staging: IAutoMovieStaging): IFirstLeg {
+  const db = createDatabase();
+  const register = registerPasses(AutoMovieCompilerRecording.create({ registry: db }));
+  const first: IFirstLeg = read(db, (context) => {
+    const passes = register(context);
+    const declared = valueOf(readDeclaration({ passes, staging, rig: () => { throw new Error("Every body states its rig in place."); } }));
+    const { timed, played } = valueOf(playLeg({
+      passes,
+      staging: declared.staging,
+      reads: declared.reads,
+      leg: { second: -Infinity, by: null, decided: [], passed: new Map(), curved: new Map(), locks: [] },
+      state: { durations: [], limits: new Map(), wanted: [], counts: new Map() },
+      earlier: [],
+      open: () => null,
+      touched: () => [],
+      ends: () => Infinity,
+    }));
+    return { staging: declared.staging, timed, motion: valueOf(writeMovement(timed, played.movement, { part: "", loose: [] })) };
+  });
+  db.close();
+  return first;
+}
+
+function valueOf<Value>(result: IAutoMovieStagingResult<Value, unknown>): Value {
+  assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors.map(({ segments, reason }) => ({ segments, reason }))));
+  return result.value;
+}

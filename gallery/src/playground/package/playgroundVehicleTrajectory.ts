@@ -2,7 +2,7 @@ import type { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryTransform } from "@automovie/geometry";
 import type { IAutoMovieMotionTravelTrack } from "@automovie/interface";
 import { prepareGalleryModel } from "../../archetypes/prepareGalleryModel";
-import { playgroundEntityLaw } from "./playgroundEntityLaw";
+import { playgroundEntityPlan } from "./playgroundEntityPlan";
 import type { AutoMovieKinematicsRigidCarrierSample } from "@automovie/kinematics";
 import type {
   IAutoMovieMotionMovement,
@@ -29,13 +29,15 @@ import type { playgroundWaterLaw } from "./playgroundWaterLaw";
  * sampled native ride. Movement profiles retain the final wheel and control
  * positions. A trajectory or a joint key at action instants the composition has not
  * placed yet has not begun or is not yet met: the vehicle holds at its start,
- * and its trajectory publishes no instants.
+ * and its trajectory publishes no instants. An input the vehicle has no use for
+ * and a joint whose keys have no order are left out of the ride, with a finding
+ * for each.
  *
  * @param object The vehicle and its placed trajectory.
  * @param model The same stationary archetype passed to the prop.
  * @param oceans The named surfaces available to a hull.
  * @returns The trajectory reader and movement, absent for a stationary scene
- *   prop.
+ *   prop and for a vehicle that cannot follow its route.
  */
 export function playgroundVehicleTrajectory(
   object: IPlaygroundComposition.IObject,
@@ -107,11 +109,10 @@ export function playgroundVehicleTrajectory(
       });
     }
   }
-  if (errors.length) return { success: false, value: null, errors };
   const prepared = object.tow !== undefined
     ? tow(object, model, leader, travels, compiler)
-    : drive(object, model, begins, oceans, travels, compiler);
-  if (!prepared.success) return prepared;
+    : drive(object, model, begins, oceans, travels, errors, compiler);
+  if (!prepared.success) return { ...prepared, errors: [...errors, ...prepared.errors] };
   const ride = prepared.value;
   function posed(
     seconds: number,
@@ -130,7 +131,8 @@ export function playgroundVehicleTrajectory(
         for (const error of result.errors)
           observe(PlaygroundConstraintRefusal.sampled(error, object.subject, seconds, point));
     }
-    if (!result.success) throw result.errors[0];
+    // A caller who hears no finding must not take the fallback for the pose.
+    if (!result.success && observe === undefined) throw result.errors[0];
     return result.value;
   }
   const value: playgroundVehicleTrajectory.ITrajectory = {
@@ -176,7 +178,9 @@ export function playgroundVehicleTrajectory(
               }),
             ),
   };
-  return { success: true, value, warnings: prepared.warnings };
+  return errors.length === 0
+    ? { success: true, value, warnings: prepared.warnings }
+    : { success: false, value, errors, warnings: prepared.warnings };
 }
 export namespace playgroundVehicleTrajectory {
   /** A vehicle trajectory's readers on the film clock. */
@@ -225,12 +229,14 @@ export namespace playgroundVehicleTrajectory {
   }
 }
 
+/** Plan the ride, adding to `errors` what it leaves out. */
 function drive(
   object: IPlaygroundComposition.IObject,
   model: SceneArchetype.Model,
   begins: number | undefined,
   oceans: ReadonlyMap<string, playgroundWaterLaw.IPlacedOcean> | undefined,
-  travels: readonly IAutoMovieMotionTravelTrack[],
+  keyed: readonly IAutoMovieMotionTravelTrack[],
+  errors: IAutoMovieError[],
   compiler?: AutoMovieCompiler,
 ): IAutoMovieResult<ArchetypeRegistry.IRide, IAutoMovieError, null> {
   const { at: _start, water, row, ...route } = object.trajectory!;
@@ -241,25 +247,33 @@ function drive(
       `"${object.producer}" does not supply a vehicle trajectory.`,
       "Use a stock model with a trajectory driver.",
     );
-  if (travels.length && (capability === "legged" || capability === "rowing"))
-    return PlaygroundConstraintRefusal.unavailable(
+  const articulated: boolean = capability === "legged" || capability === "rowing";
+  if (keyed.length && articulated)
+    errors.push(PlaygroundConstraintRefusal.finding(
       object.subject, "joints", object.joints,
       "The gait or rowing law owns the rig's articulation.",
       "Remove the separate vehicle joint keys.",
-    );
+    ));
+  const travels: readonly IAutoMovieMotionTravelTrack[] = articulated ? [] : keyed;
   if (capability !== "rowing" && (water !== undefined || row !== undefined))
-    return PlaygroundConstraintRefusal.unavailable(
+    errors.push(PlaygroundConstraintRefusal.finding(
       object.subject, "trajectory", object.trajectory,
       "This vehicle does not supply a scull for the rowing trajectory.",
       "Use a stock double scull or remove the stroke and ocean references.",
-    );
+    ));
   const ocean = water === undefined ? undefined : oceans?.get(water)?.movement;
-  if (capability === "rowing" && (row === undefined || (water !== undefined && ocean === undefined)))
+  if (capability === "rowing" && row === undefined)
     return PlaygroundConstraintRefusal.unavailable(
       object.subject, "trajectory.row", object.trajectory,
-      "The scull has no stroke or its named ocean is unavailable.",
-      "Author a stroke and place the referenced ocean.",
+      "The scull has no stroke.",
+      "Author a stroke.",
     );
+  if (capability === "rowing" && water !== undefined && ocean === undefined)
+    errors.push(PlaygroundConstraintRefusal.finding(
+      object.subject, "trajectory.water", water,
+      "The ocean the scull names is unavailable, so it rows on still water.",
+      "Place the referenced ocean.",
+    ));
   if (capability === "legged" && object.gait === undefined)
     return PlaygroundConstraintRefusal.unavailable(
       object.subject, "gait", object.gait,
@@ -269,7 +283,7 @@ function drive(
   if (begins === undefined)
     return playgroundVehicleDrive.ride({
       type: "entity", model: playMovement.reference(object.subject),
-      course: { type: "placement", placement: playgroundEntityLaw.placement(object) },
+      course: { type: "placement", placement: playgroundEntityPlan.placement(object) },
       travels,
     }, object.subject, [model.declaration], compiler);
   const trajectory: IAutoMovieMotionTrajectory.ITrajectory = {

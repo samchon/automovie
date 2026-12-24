@@ -17,7 +17,7 @@ describe("readTrueTypeNames", (): void => {
       [1, 0, 0, 13, [0x4c]],
       [1, 0, 0, 14, [0xff]],
     ]);
-    const read: IAutoMovieFont.IName[] = readTrueTypeNames(openTrueTypeBytes(bytes));
+    const read: IAutoMovieFont.IName[] = readTrueTypeNames(openTrueTypeBytes(bytes), []);
     assert.deepEqual(read, [
       { id: 1, language: "und", text: "U" },
       { id: 1, language: "fr-FR", text: "F" },
@@ -39,7 +39,7 @@ describe("readTrueTypeNames", (): void => {
       // Johab has no decoder.
       [3, 6, 0x0412, 1, [0x8b, 0x69]],
     ]);
-    assert.deepEqual(readTrueTypeNames(openTrueTypeBytes(bytes)), [
+    assert.deepEqual(readTrueTypeNames(openTrueTypeBytes(bytes), []), [
       { id: 1, language: "ko-KR", text: "\uae00" },
       { id: 16, language: "ko-KR", text: "\uae00" },
     ]);
@@ -51,18 +51,30 @@ describe("readTrueTypeNames", (): void => {
       0, 1, 0, 1, 0, 24, 0, 0, 0, 4, 0x80, 0, 0, 1, 0, 2, 0, 0,
       0, 1, 0, 4, 0, 2, 0xae, 0, 0, 0x6b, 0, 0x6f,
     );
-    assert.deepEqual(readTrueTypeNames(openTrueTypeBytes(bytes)), [{ id: 1, language: "ko", text: "\uae00" }]);
+    const findings: IAutoMovieFont.IFinding[] = [];
+    assert.deepEqual(readTrueTypeNames(openTrueTypeBytes(bytes), findings), [{ id: 1, language: "ko", text: "\uae00" }]);
+    assert.deepEqual(findings, []);
+    // Without the end of its tag the language is unknown, and the name stays.
+    assert.deepEqual(readTrueTypeNames(openTrueTypeBytes(bytes.subarray(0, -1), "name"), findings), [
+      { id: 1, language: "und", text: "\uae00" },
+    ]);
+    assert.deepEqual(findings.map(({ path }): string => path), ["name"]);
   });
 
   test("reads a table without the records as absent names", (): void => {
-    assert.deepEqual(readTrueTypeNames(openTrueTypeBytes(names([]))), []);
+    assert.deepEqual(readTrueTypeNames(openTrueTypeBytes(names([])), []), []);
   });
 
-  test("refuses a string that leaves the table", (): void => {
-    const bytes: Uint8Array = names([[3, 1, 0x0409, 1, [0, 0x45]]]);
-    assert.throws((): ReturnType<typeof readTrueTypeNames> => readTrueTypeNames(openTrueTypeBytes(bytes.subarray(0, -1), '"name" table')), {
-      message: 'TrueType name string at byte 18 with length 2 lies outside the 19 "name" table bytes',
-    });
+  test("leaves out a name whose text leaves the table", (): void => {
+    const findings: IAutoMovieFont.IFinding[] = [];
+    const bytes: Uint8Array = names([
+      [3, 1, 0x0409, 1, [0, 0x45]],
+      [3, 1, 0x0409, 2, [0, 0x46]],
+    ]);
+    assert.deepEqual(readTrueTypeNames(openTrueTypeBytes(bytes.subarray(0, -1), "name"), findings), [
+      { id: 1, language: "en-US", text: "E" },
+    ]);
+    assert.deepEqual(findings.map(({ path }): string => path), ["name"]);
   });
 });
 

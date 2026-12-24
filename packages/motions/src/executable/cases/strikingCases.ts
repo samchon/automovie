@@ -1,5 +1,5 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
-import type { AutoMovieHumanSide, IAutoMoviePerformanceReader, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieHumanSide, IAutoMovieError, IAutoMoviePerformanceReader, IAutoMovieVector3 } from "@automovie/interface";
 
 import { here } from "../../internal/test/here";
 import type { AutoMovieMotionHumanChainCore } from "../../primitives/human/chain/AutoMovieMotionHumanChainCore";
@@ -15,6 +15,7 @@ import { everydayVerdicts } from "./internal/everydayVerdicts";
 import { orderTimes } from "./orderTimes";
 import { requireValue } from "./requireValue";
 import { strikingScenarios } from "./strikingScenarios";
+import { takeValue } from "./takeValue";
 
 const LOCATION = here();
 
@@ -53,9 +54,10 @@ function build(
 ): IMotionCaptureCase {
   const a = captureBody(who, LOCATION);
   const b = captureBody(partner, LOCATION);
+  const found: IAutoMovieError[] = [];
   const s = strikingScenarios(
-    requireValue(compiler.model.product(a, { type: "measure" })),
-    requireValue(compiler.model.product(b, { type: "measure" })),
+    takeValue(compiler.model.product(a, { type: "measure" }), found),
+    takeValue(compiler.model.product(b, { type: "measure" }), found),
   )[scenario]();
   const ids = s.b === undefined ? ["a"] : ["a", "b"];
   const request: IAutoMoviePerformanceReader.IRequest = { shapes: ids, keypoints: ids, polygon: ids };
@@ -133,7 +135,7 @@ function build(
     times: orderTimes(times),
     trails,
     verdicts,
-    diagnostics: warnings,
+    diagnostics: [...found, ...warnings],
     metrics: s.b === undefined ? {} : { partner, gap: s.gap },
   });
 }

@@ -4,9 +4,12 @@ import { smoothHumanRelief } from "./smoothHumanRelief";
 /**
  * How much of a rest surface point belongs to the bare face, in `[0, 1]`.
  *
- * UMA's `Masks` fades every facial zone by how far the surface faces forward,
- * and `ForeheadMask` fades the forehead into its top. The chin's lowest point
- * takes the forehead's fade downward, since UMA gives the neck no zone.
+ * It fades by how far the surface faces forward, into the top of the forehead and in
+ * the same way below the chin.
+ *
+ * @reference UMA at ec4f46de402122ff0f99d7c590dcf7082ccda016 (MIT),
+ *   Core/Editor/Scripts/Wrinkles/UMAWrinkleProceduralGenerator.cs, `Masks` and
+ *   `ForeheadMask`: both fades. It gives the neck no zone; https://github.com/umasteeringgroup/UMA
  *
  * @param face Wearer's landmarks.
  * @param up Rest height, millimetres.

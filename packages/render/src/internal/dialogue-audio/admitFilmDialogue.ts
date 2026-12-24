@@ -1,7 +1,6 @@
 import { AutoMovieFilmSound } from "@automovie/film";
 import { AutoMovieIngestAudio } from "@automovie/exchange";
 import type {
-  IAutoMovieAdmitProductionTtsReceipt,
   IAutoMovieMixFilmSound,
   IAutoMovieProductionSoundPlan,
   IAutoMovieResult,
@@ -11,42 +10,24 @@ import type {
 import { SAMPLE_RATE } from "./SAMPLE_RATE";
 import { bindDialogueSpeakers } from "./bindDialogueSpeakers";
 import { filmSoundFinding } from "./filmSoundFinding";
-import { findRepeatedFilmSoundId } from "./findRepeatedFilmSoundId";
+
 import { readFilmSoundAsset } from "./readFilmSoundAsset";
 import { spokenLineSpan } from "./spokenLineSpan";
 
 /**
  * Decode admitted dialogue at 48 kHz and place each line on the film clock.
  *
- * Reject duplicate ids before calling the host reader. Refuse missing assets,
- * invalid receipts and speech beyond the final frame. Warn of each line that
- * names a speaker no actor is bound to while it sounds; a line of an off-screen
- * voice names none.
+ * A line that repeats an id, lacks its files or does not match its receipt is left
+ * out, and speech past the final frame is cut there. Each is an error beside the
+ * lines that sound. Warn of each line that names a speaker no actor is bound to
+ * while it sounds; a line of an off-screen voice names none.
  */
 export async function admitFilmDialogue(
   props: Pick<
     IAutoMovieMixFilmSound.IProps,
     "sound" | "frameRate" | "totalFrames" | "read"
   >,
-): Promise<IAutoMovieResult<IAutoMovieMixFilmSound.ILine[], IAutoMovieVideoEncodingError, IAutoMovieMixFilmSound.ILine[] | null>> {
-  const authored: typeof props.sound.lines = props.sound.lines;
-  const repeated: number | null = findRepeatedFilmSoundId(authored);
-  if (repeated !== null) {
-    const id: string = authored[repeated]!.id;
-    return {
-      success: false,
-      value: null,
-      errors: [
-        filmSoundFinding(
-          `$input.sound.lines[${repeated}].id`,
-          id,
-          "A unique film dialogue line ID.",
-          `Film sound declares line id "${id}" more than once.`,
-          "Assign a distinct line ID before rendering.",
-        ),
-      ],
-    };
-  }
+): Promise<IAutoMovieResult<IAutoMovieMixFilmSound.ILine[], IAutoMovieVideoEncodingError, IAutoMovieMixFilmSound.ILine[]>> {
 
   const clock: Pick<
     IAutoMovieProductionSoundPlan,
@@ -58,15 +39,34 @@ export async function admitFilmDialogue(
   };
   const lines: IAutoMovieMixFilmSound.ILine[] = [];
   const warnings: IAutoMovieVideoEncodingError[] = [];
-  for (const [index, line] of authored.entries()) {
+  const errors: IAutoMovieVideoEncodingError[] = [];
+  const known: Set<string> = new Set();
+  for (const [index, line] of props.sound.lines.entries()) {
     const path: string = `$input.sound.lines[${index}]`;
+    if (known.has(line.id)) {
+      errors.push(filmSoundFinding(
+        `${path}.id`,
+        line.id,
+        "A unique film dialogue line ID.",
+        `Film sound declares line id "${line.id}" more than once.`,
+        "Assign a distinct line ID before rendering.",
+      ));
+      continue;
+    }
+    known.add(line.id);
     const pcm: Awaited<ReturnType<typeof readFilmSoundAsset>> =
       await readFilmSoundAsset(props.read, line.pcm, `${path}.pcm`);
-    if (!pcm.success) return retain(pcm.errors);
+    if (!pcm.success) {
+      errors.push(...pcm.errors);
+      continue;
+    }
     const receipt: Awaited<ReturnType<typeof readFilmSoundAsset>> =
       await readFilmSoundAsset(props.read, line.receipt, `${path}.receipt`);
-    if (!receipt.success) return retain(receipt.errors);
-    let admitted: IAutoMovieAdmitProductionTtsReceipt.IResult;
+    if (!receipt.success) {
+      errors.push(...receipt.errors);
+      continue;
+    }
+    let admitted: AutoMovieIngestAudio.IAdmission;
     try {
       admitted = AutoMovieIngestAudio.admitReceipt({
         line,
@@ -77,7 +77,7 @@ export async function admitFilmDialogue(
         sampleRate: SAMPLE_RATE,
       });
     } catch (cause: unknown) {
-      return retain([
+      errors.push(
         filmSoundFinding(
           path,
           cause,
@@ -86,18 +86,35 @@ export async function admitFilmDialogue(
           "Restore the recorded PCM and its original receipt.",
           line.startFrame / clock.fps,
         ),
-      ]);
+      );
+      continue;
     }
-    const endFrame: number = AutoMovieFilmSound.speechEndFrame(
+    // The line is heard, and what its files state otherwise is told beside it.
+    for (const [field, findings] of [["receipt", admitted.findings], ["pcm", admitted.audio.findings]] as const)
+      for (const finding of findings ?? [])
+        errors.push(filmSoundFinding(
+          `${path}.${field}`,
+          finding.path,
+          "A receipt and a recording that agree with the dialogue line.",
+          `Film sound line "${line.id}", ${finding.path}: ${finding.reason}`,
+          "Restore the recorded PCM and its original receipt.",
+          line.startFrame / clock.fps,
+        ));
+    let samples: Float32Array = admitted.audio.samples;
+    let endFrame: number = AutoMovieFilmSound.speechEndFrame(
       clock,
       line.startFrame,
-      admitted.audio.samples.length,
+      samples.length,
     );
-    if (endFrame > props.totalFrames)
-      return retain([filmSoundFinding(`${path}.startFrame`, { startFrame: line.startFrame, endFrame, totalFrames: props.totalFrames },
+    if (endFrame > props.totalFrames) {
+      errors.push(filmSoundFinding(`${path}.startFrame`, { startFrame: line.startFrame, endFrame, totalFrames: props.totalFrames },
         "The adopted speech span fits on the film clock.",
         `Film sound line "${line.id}" speaks until frame ${endFrame}, past the film's last frame ${props.totalFrames}.`,
-        "Start the dialogue earlier or use a recording that fits the film.", line.startFrame / clock.fps)]);
+        "Start the dialogue earlier or use a recording that fits the film.", line.startFrame / clock.fps));
+      if (line.startFrame >= props.totalFrames) continue;
+      samples = samples.subarray(0, Math.floor((props.totalFrames - line.startFrame) / clock.fps * SAMPLE_RATE));
+      endFrame = props.totalFrames;
+    }
     const spoken: IAutoMovieMixFilmSound.ILine["line"] = spokenLineSpan(
       line,
       endFrame,
@@ -120,23 +137,12 @@ export async function admitFilmDialogue(
     lines.push({
       line: spoken,
       receipt: admitted.receipt,
-      samples: admitted.audio.samples,
+      samples,
     });
   }
   return {
-    success: true,
+    ...(errors.length === 0 ? { success: true } : { success: false, errors }),
     value: lines,
     ...(warnings.length === 0 ? {} : { warnings }),
   };
-
-  function retain(
-    errors: readonly IAutoMovieVideoEncodingError[],
-  ): IAutoMovieResult.IFailure<IAutoMovieMixFilmSound.ILine[] | null, IAutoMovieVideoEncodingError> {
-    return {
-      success: false,
-      value: lines.length === 0 ? null : lines,
-      errors,
-      ...(warnings.length === 0 ? {} : { warnings }),
-    };
-  }
 }

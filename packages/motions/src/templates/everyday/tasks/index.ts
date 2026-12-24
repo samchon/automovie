@@ -1,3 +1,4 @@
+export * from "./AutoMovieMotionFace";
 export * from "./AutoMovieMotionHumanConversation";
 export * from "./AutoMovieMotionHumanEveryday";
 export * from "./AutoMovieMotionHumanExpression";

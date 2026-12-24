@@ -24,8 +24,10 @@ describe("every model of a capture subject is sound", (): void => {
   test.each(Object.entries(archetypeCaptureCatalog()))(
     "%s",
     (_name: string, create: ArchetypeCaptureSubjectFactory): void => {
+      const { members, faults } = create(archetypeFamilyCompiler.model);
+      assert.deepEqual(faults, []);
       assert.deepEqual(
-        create(archetypeFamilyCompiler.model).members.flatMap(
+        members.flatMap(
           ({ name, publication }: IArchetypeCaptureMember): string[] =>
             publication === undefined
               ? []

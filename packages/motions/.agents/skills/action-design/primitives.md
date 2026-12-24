@@ -1,37 +1,12 @@
 # Write a primitive
 
-A primitive returns data that states one outcome several actions need.
+A primitive states one outcome that several actions need, as goals and contacts, without naming an action. If one states it already with another target, side or instant, use that one.
 
-## Write the declaration
+- **Accept** the body, the moving side or surface, the target, the instants and every choice the outcome leaves to the author. Take a target as a reference, never as a copied position.
+- **Declare** which surface meets which target, the support and instants of each contact, the turns and slides it allows, the tolerance, what to stay clear of, which parts of the body may help, and each change of a prop's holder.
+- **Leave open** every choice the outcome does not fix. A part held at zero without need is a constraint, and can exclude the only feasible motion.
+- **Write for a body you do not know.** Take every place on it from its sites, joints and measures, and let a prop keep its real size.
+- **Look up a site's frame** before turning something against it: which axis leaves the surface, which runs along it, and whether the site lies on the surface or on the middle line.
+- **Share one grip.** State once how a part of the body holds a thing, never as an angle in each action.
 
-1. State the outcome as goals and contacts, without naming an action that uses it.
-2. Look for a primitive that already states it. If one does with another target, side or instant, use that one.
-3. Choose the operation or command in the public authoring types that states the outcome for the moved subject.
-4. Accept as parameters the moving side or surface, the target, the instants and every choice the outcome leaves to the author. Accept a target as a frame target reference, never a copied position. The compiler binds each reference to its model or environment product.
-5. Declare each [part of the outcome](#declare-each-part).
-6. Return the declaration.
-7. Check that the primitive [exposes its work](../verification/declarations.md#expose-the-work).
-
-When no combination expresses the outcome, follow the [missing capability rule](principle.md#when-a-capability-is-missing).
-
-## Declare each part
-
-| Part | Declare | Leave to the compiler |
-| --- | --- | --- |
-| Goal | The moving surface and the target it meets | The pose, the joint angles and the target's position |
-| Contact | The surfaces that meet, the kind of contact, its support and the instants it holds between | Where the posed surfaces touch |
-| Constraint | The tolerance and what to stay clear of | Whether the motion satisfies it |
-| Freedom | The turns and slides the contact allows, and which parts of the body may help | The value each one takes |
-| Clock | Named instants, authored durations or a movement to time | Derived seconds and feasibility |
-| Effect | The events, and each change of a prop's holder | Their order among other effects |
-
-Leave open every choice the outcome does not fix. A value you fix can exclude the only feasible motion.
-
-## Place the files
-
-In this package:
-
-- Put the public function and the parameter types only its builder uses in a namespace under `src/primitives/`, grouped by the moved subject.
-- Keep private builders and authored data with the declarations that need them. Apply the same boundary to shared helpers.
-
-In a production, keep the function, its types and its data in the production's source.
+In this package, put the public function and the parameter types only its builder uses in a namespace under `src/primitives/`, grouped by the moved subject, or a template under `src/templates/`, grouped by activity. In a production, keep them in the production's source.

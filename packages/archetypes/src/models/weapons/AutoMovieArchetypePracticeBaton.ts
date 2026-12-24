@@ -84,7 +84,7 @@ export namespace AutoMovieArchetypePracticeBaton {
 
     /**
      * A recorded baton, or `specimen`, whose `length` the author states. Drawn
-     * from the seed when absent and refused without one.
+     * from the seed when absent and reported without one.
      */
     model?: Model | "specimen";
 

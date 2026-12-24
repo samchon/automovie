@@ -1,4 +1,5 @@
 import type { IAutoMovieRigidTransform } from "../../geometry/primitive/IAutoMovieRigidTransform";
+import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieDirections } from "../term/IAutoMovieDirections";
 import type { IAutoMovieRig } from "../../rig/IAutoMovieRig";
 import type { IAutoMovieResolvedCoordinate } from "./IAutoMovieResolvedCoordinate";
@@ -12,7 +13,7 @@ import type { IAutoMovieResolvedSite } from "./IAutoMovieResolvedSite";
  * count from 0 in these lists, and -1 means none.
  */
 export interface IAutoMovieResolvedRig {
-  /** The rig as it was declared. */
+  /** The rig as it was declared. What could not be read is changed or left out in it. */
   readonly rig: IAutoMovieRig;
 
   /** Digest of the rig without its source positions. */
@@ -60,7 +61,7 @@ export namespace IAutoMovieResolvedRig {
   }
 
   /** A condition that always holds. A share in it is written as its parts. */
-  export type ICoupling = ISum | ITable | ILoop | ILatch;
+  export type ICoupling = ISum | ITable | IRod | ISwing | ILoop | ILatch;
 
   /** A weighted sum that stays in a range. */
   export interface ISum {
@@ -78,6 +79,9 @@ export namespace IAutoMovieResolvedRig {
 
     /** Greatest sum. */
     readonly most: number;
+
+    /** Number of the coordinate whose load the coupling bears. Absent, it bears none. */
+    readonly holds?: number;
   }
 
   /** A coordinate that follows another one. */
@@ -92,6 +96,54 @@ export namespace IAutoMovieResolvedRig {
     readonly follower: number;
 
     /** Value of the leader and of the follower in turn, the leader's rising. */
+    readonly rows: Float64Array;
+
+    /** Whether it bears what pushes the follower. Absent, it does not. */
+    readonly holds?: true;
+  }
+
+  /** A slide that a crank drives through a rod. */
+  export interface IRod {
+    /** The variant. */
+    readonly type: "rod";
+
+    /** Number of the coordinate that turns the crank. */
+    readonly leader: number;
+
+    /** Number of the one that slides. */
+    readonly follower: number;
+
+    /** Length of the crank, metres. */
+    readonly crank: number;
+
+    /** Length of the rod, metres. */
+    readonly rod: number;
+
+    /** Distance of the line of the slide from the axis of the crank, metres. */
+    readonly offset: number;
+
+    /** Value of the leader at which the slide is farthest, degrees. */
+    readonly dead: number;
+
+    /** Whether it bears what pushes the follower. Absent, it does not. */
+    readonly holds?: true;
+  }
+
+  /** A coordinate that follows how far a ball has swung away from a direction. */
+  export interface ISwing {
+    /** The variant. */
+    readonly type: "swing";
+
+    /** Number of the coordinate `x` of the ball. `y` is the next one. */
+    readonly ball: number;
+
+    /** Unit direction in the frame of the joint from which the angle counts. */
+    readonly from: IAutoMovieVector3;
+
+    /** Number of the coordinate that follows. */
+    readonly follower: number;
+
+    /** Angle in degrees and value of the follower in turn, the angle rising. */
     readonly rows: Float64Array;
   }
 
@@ -145,7 +197,10 @@ export namespace IAutoMovieResolvedRig {
     /** Number of the site at which it ends. */
     readonly site: number;
 
-    /** Numbers of the links behind `from` up to the site's own. */
+    /**
+     * Numbers of the links behind `from` up to the site's own. Empty for a site on a loose
+     * part, which no link carries rigidly. Its `carried` names the link that moves the part.
+     */
     readonly links: Int32Array;
 
     /** Numbers of the coordinates that move them. */

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath as M } from "@automovie/geometry";
 import type { IAutoMovieQuaternion, IAutoMovieRigRange } from "@automovie/interface";
 
 import { CLIP_DEGENERATE } from "./CLIP_DEGENERATE";
@@ -39,7 +40,7 @@ export function clampJointAngles(
     });
     // A side without any room gives up its part first, and the other one keeps its own.
     const closed: readonly boolean[] = shares.map((share) => share === Infinity);
-    const length: number = Math.hypot(...shares.map((share, index) => (closed[index] ? 0 : share)));
+    const length: number = M.hypot(closed[0] ? 0 : shares[0]!, closed[1] ? 0 : shares[1]!);
     for (const index of [0, 1]) {
       const value: number = closed[index] ? 0 : length > 1 ? values[index]! / length : values[index]!;
       cut[index] = Math.abs(value - values[index]!);

@@ -39,6 +39,9 @@ env:
 jobs:
   unit:
     runs-on: ubuntu-latest
+    # Above the step's own limit, because a job that reaches its limit is
+    # cancelled and saves no ledger.
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
@@ -52,6 +55,8 @@ jobs:
       - id: dependencies
         run: pnpm install
       - name: Run the unit suites
+        # A suite that hangs fails here, and the steps below still save its ledger.
+        timeout-minutes: 60
         env:
           UNIT_LEDGER: ${{ runner.temp }}/unit-ledger
         run: |

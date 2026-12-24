@@ -1,5 +1,4 @@
-import { AutoMovieGeometryQuaternion as Quaternion } from "@automovie/geometry";
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { writeAttitude } from "../influence/writeAttitude";
 import type { IFlightBody } from "./IFlightBody";
@@ -8,6 +7,7 @@ import type { ISystem } from "./ISystem";
 import { STATE } from "./STATE";
 import { applyInertia } from "./applyInertia";
 import { integrateSystem } from "./integrateSystem";
+import { prepareEvenWay } from "./prepareEvenWay";
 import { solveInertia } from "./solveInertia";
 import { turnInertia } from "./turnInertia";
 
@@ -39,13 +39,7 @@ export function prepareFreeWay(
   const shape: Float64Array = new Float64Array(15);
   const turn: Float64Array = new Float64Array(9);
   const spin: Float64Array = state.slice(10);
-  const place = (second: number, out: Float64Array): void => {
-    const seconds: number = second - start;
-    for (const [axis, pull] of [gravity.x, gravity.y, gravity.z].entries()) {
-      out[axis] = state[axis] + seconds * (state[7 + axis] + (seconds * pull) / 2);
-      out[7 + axis] = state[7 + axis] + seconds * pull;
-    }
-  };
+  const even: IFlightWay = prepareEvenWay(gravity, state, start, end);
   body.read(start, shape);
   writeAttitude(state[3], state[4], state[5], state[6], turn, 0);
   const inertia: Float64Array = turnInertia(shape, 6, turn);
@@ -53,19 +47,7 @@ export function prepareFreeWay(
   for (let row: number = 0; row < 3; ++row) momentum[row] += turn[3 * row] * shape[12] + turn[3 * row + 1] * shape[13] + turn[3 * row + 2] * shape[14];
   const [[lx, ly, lz], [wx, wy, wz]] = [momentum, spin];
   const across: number = (wy * lz - wz * ly) ** 2 + (wz * lx - wx * lz) ** 2 + (wx * ly - wy * lx) ** 2;
-  if (body.firm && across <= ALONG * ALONG * (lx * lx + ly * ly + lz * lz) * (wx * wx + wy * wy + wz * wz)) {
-    const first: IAutoMovieQuaternion = { x: state[3], y: state[4], z: state[5], w: state[6] };
-    return {
-      start, end, knots: [],
-      read: (second, out): void => {
-        const seconds: number = second - start;
-        const now: IAutoMovieQuaternion = Quaternion.multiply(Quaternion.fromAxisAngleVector({ x: wx * seconds, y: wy * seconds, z: wz * seconds }), first);
-        place(second, out);
-        out.set([now.x, now.y, now.z, now.w], 3);
-        out.set(spin, 10);
-      },
-    };
-  }
+  if (body.firm && across <= ALONG * ALONG * (lx * lx + ly * ly + lz * lz) * (wx * wx + wy * wy + wz * wz)) return even;
 
   const readTurning = (second: number, attitude: Float64Array): [number, number, number] => {
     writeAttitude(attitude[0], attitude[1], attitude[2], attitude[3], turn, 0);
@@ -93,7 +75,7 @@ export function prepareFreeWay(
     read: (second, out): void => {
       path.read(second, attitude);
       const size: number = Math.sqrt(attitude.reduce((sum, one) => sum + one * one, 0));
-      place(second, out);
+      even.read(second, out);
       out.set(attitude.map((one) => one / size), 3);
       out.set(readTurning(second, attitude), STATE - 3);
     },

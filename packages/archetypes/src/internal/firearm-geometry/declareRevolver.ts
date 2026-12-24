@@ -9,6 +9,7 @@ import type {
 import type { AutoMovieArchetypeHandgun } from "../../models/weapons/AutoMovieArchetypeHandgun";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { circleOutline } from "../device-parts/circleOutline";
 import { HANDGUN_ACTIONS_CHAMBERS } from "../stage-mechanisms/HANDGUN_ACTIONS_CHAMBERS";
 import { HANDGUN_ACTIONS_HAMMER } from "../stage-mechanisms/HANDGUN_ACTIONS_HAMMER";
@@ -41,7 +42,7 @@ export function declareRevolver(
   id: string | undefined,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeHandgun.Affordance, Dimension> {
-  const color: string = "#2c2f33";
+  const color: string = e.steelColor;
   const height: Quantity = { dimension: "height" };
   const width: Quantity = { dimension: "width" };
   const length: Quantity = { dimension: "length" };
@@ -74,7 +75,7 @@ export function declareRevolver(
       ? []
       : chambers.slice(1).map((k) => ({
           id: `round-${k}`,
-          color: "#b08d57",
+          color: e.roundColor,
           mass: rounds / (HANDGUN_ACTIONS_CHAMBERS - 1),
           shape: {
             type: "strut",
@@ -93,7 +94,7 @@ export function declareRevolver(
         }));
   const hold = declareHandgunHold(
     { operator: "-", left: bore, right: e.bore },
-    color,
+    e.gripColor,
     e,
   );
   return {
@@ -265,7 +266,7 @@ export function declareRevolver(
         rides: null,
       },
     ],
-    sites: [
+    sites: touching([
       ...hold.sites,
       ...declareHandgunSights({ dimension: "sightRadius" }, e.cylinder, e.bore),
       ...(
@@ -296,7 +297,7 @@ export function declareRevolver(
           depth: e.cylinder,
         }),
       ),
-    ],
+    ]),
     physics: {
       mass: { operator: "+", left: { dimension: "mass" }, right: rounds },
       material: "composite",

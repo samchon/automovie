@@ -47,7 +47,7 @@ function decoded(): ITake {
     duration: 1,
     track: { ...encoded.value, orders, fps: 1 },
     reflection: [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1],
-    figures: [{ subject: "actor", body: "m1", bones }],
+    figures: [{ subject: "actor", body: "m1", reflected: true, bones }],
     props: ["ball"],
     timeline: { duration: 1, tracks: [] },
   }));

@@ -4,12 +4,11 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeArrow } from "../../models/archery/AutoMovieArchetypeArrow";
+import { touching } from "../contact-surfaces/touching";
+import { ARROW_COLORS } from "./ARROW_COLORS";
 
 /** The vanes of an arrow's fletching, a third of a turn apart. */
 const VANES: readonly number[] = [0, 1, 2];
-
-/** Thickness of a feather's vane, metres. Authored. */
-const VANE: number = 0.0005;
 
 /**
  * One wooden shaft upright on its nock, its point on top, with the head and the
@@ -22,6 +21,7 @@ export function declareArrow(
   AutoMovieArchetypeArrow.Affordance,
   AutoMovieArchetypeArrow.Dimension
 > {
+  const colors = { ...ARROW_COLORS, ...params.colors };
   const length = { dimension: "length" } as const;
   const diameter = { dimension: "diameter" } as const;
   const mass = { dimension: "mass" } as const;
@@ -62,7 +62,7 @@ export function declareArrow(
     parts: [
       {
         id: "shaft",
-        color: "#b98d5b",
+        color: colors.shaft,
         surface: "wood",
         shape: { type: "cylinder", radius, height: wood },
       },
@@ -71,7 +71,7 @@ export function declareArrow(
         ? ([
             {
               id: "head",
-              color: "#55595f",
+              color: colors.head,
               surface: "steel",
               mass: { dimension: "headMass" },
               shape: {
@@ -93,7 +93,7 @@ export function declareArrow(
             (vane) =>
               ({
                 id: `vane-${vane}`,
-                color: "#d8d5cc",
+                color: colors.feathers,
                 mass: {
                   operator: "/",
                   left: { dimension: "featherMass" },
@@ -101,7 +101,7 @@ export function declareArrow(
                 },
                 shape: {
                   type: "box",
-                  width: VANE,
+                  width: { dimension: "featherThickness" },
                   height: { dimension: "featherLength" },
                   depth: { dimension: "featherHeight" },
                 },
@@ -136,7 +136,7 @@ export function declareArrow(
     ],
     // The pinch at the nock lies on the wood, behind a head.
     relations: [{ type: "inside", things: [{ site: "nockGrip" }], of: "shaft" }],
-    sites: [
+    sites: touching([
       {
         id: "nock",
         kind: "socket",
@@ -171,7 +171,7 @@ export function declareArrow(
       },
       { id: "point", kind: "surface", direction: "along", at: head },
       { id: "tip", kind: "surface", direction: "along", at: head },
-    ],
+    ]),
     physics: {
       mass,
       material: "wood",

@@ -16,32 +16,29 @@ import { poseHumanAttachment } from "./poseHumanAttachment";
 /**
  * Bind hair geometry to the body's own joints and shapes.
  *
- * Port of `charbaby` at 047e164d (MIT License, Copyright (c) 2026 charbaby
- * contributors), `blender/lid_attachments.py`:
- * - `Rim.sample` reads any per-vertex skin data at a root by its shares of the
- *   skin around it. Joint weights are read this way, so everything that hangs
- *   on one root takes one binding.
- * - `bind_section` places the geometry on the rest skin and again on the skin
- *   each body shape alone would give, and stores the difference as a
- *   displacement from rest.
- * - `write_attachment` names each shape after the body's and leaves out one
- *   that moves nothing. Its 1e-5 m threshold and its smoothing of neighbouring
- *   cards are not taken: a shape is left out only if every vertex stays where
- *   it was.
+ * A root reads the joint weights by its shares of the skin around it, so
+ * everything that hangs on one root takes one binding. The geometry is placed on
+ * the rest skin and again on the skin that each body shape alone would give, and
+ * the difference is stored as a displacement from rest. A shape is left out only if
+ * every vertex stays where it was.
  *
  * A shape keeps the body's driver, so corrective, expression and bone motion
  * reach skin and hair through the same weights.
  *
- * A shape that a key pose samples takes pose space deformation instead (Lewis,
- * Cordner and Fong, "Pose Space Deformation", SIGGRAPH 2000), the method that
+ * A shape that a key pose samples takes pose space deformation instead, the method that
  * makes the body's own lid shapes. The geometry is placed on the posed skin, the
  * posed joints are undone, and what the shapes before it already give is taken
  * away. Skin and hair then agree at every key pose.
  *
+ * @reference charbaby blender/lid_attachments.py at 047e164d (MIT), `Rim.sample`,
+ *   `bind_section` and `write_attachment`, ported without the threshold of 1e-5 m
+ *   and the smoothing of neighbouring cards; https://github.com/directed-games/charbaby
+ * @reference Lewis, Cordner and Fong 2000, "Pose Space Deformation", SIGGRAPH.
+ *
  * @param body Prepared skinned body the geometry is bound to.
  * @param attachment Geometry of one side. Its buffers are overwritten.
  * @param keys Key poses of the body's driven shapes. None by default.
- * @throws {Error} If the body has no skin, or a key pose flattens the skin.
+ * @throws {Error} If the body has no skin.
  */
 export function bindHumanAttachment(
   body: IAutoMovieMesh,
@@ -100,9 +97,10 @@ export function bindHumanAttachment(
     weights,
     ...(skin.method === undefined ? {} : { method: skin.method }),
   };
+  const lost: string[] = [];
   const poses: ReturnType<typeof poseHumanAttachment> = keys === undefined
     ? new Map()
-    : poseHumanAttachment(keys, probeOf(attachment.roots, positions, bound, stride));
+    : poseHumanAttachment(keys, probeOf(attachment.roots, positions, bound, stride), lost);
   const shapes: Map<string, IShape> = new Map();
   const owned: Set<number> = new Set(Array.from(attachment.vertices));
   const sources: readonly IAutoMovieMeshMorphTarget[] = body.targets ?? [];
@@ -191,6 +189,7 @@ export function bindHumanAttachment(
       ...(targets.length === 0 ? {} : { targets }),
     },
     dropped,
+    lost,
   };
 
   /** What a keyed shape must add at its own pose, before the joints move it. */
@@ -235,8 +234,11 @@ export function bindHumanAttachment(
         const normal: AutoMovieVector3Tuple | null = AutoMovieGeometrySolidVector.solve3(
           x, y, z, [drawnNormals[v3]!, drawnNormals[v3 + 1]!, drawnNormals[v3 + 2]!],
         );
-        if (place === null || normal === null)
-          throw new Error(`The key pose of ${name} flattens the skin under a hair.`);
+        // Skin without a thickness has no way back to rest, so the hair adds nothing there.
+        if (place === null || normal === null) {
+          if (!lost.includes(name)) lost.push(name);
+          continue;
+        }
         const invSize: number = 1 / Math.hypot(normal[0], normal[1], normal[2]);
         let h0: number = ax + place[0] - positions[v3]!;
         let h1: number = ay + place[1] - positions[v3 + 1]!;

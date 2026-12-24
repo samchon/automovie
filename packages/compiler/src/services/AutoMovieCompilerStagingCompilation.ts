@@ -4,9 +4,9 @@ import type {
   IAutoMovieCompilerReference,
   IAutoMovieDeclaration,
   IAutoMovieRig,
+  IAutoMovieStagedState,
   IAutoMovieStaging,
   IAutoMovieStagingCompilation,
-  IAutoMovieStagingContinuation,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
@@ -24,11 +24,17 @@ export namespace AutoMovieCompilerStagingCompilation {
      * The rig of a body whose staging names another declaration. The package that
      * owns the declaration makes it.
      */
-    readonly rig: (
-      context: IAutoMovieCompilerQueryContext,
-      reference: IAutoMovieCompilerReference<IAutoMovieDeclaration["type"]>,
-    ) => IAutoMovieStagingResult<IAutoMovieRig>;
+    readonly rig: IReadRig;
   }
+
+  /**
+   * Give the rig of a declaration that a body names, and what is wrong with it beside the best
+   * one that could be made. Without any rig the body is left out of the motion.
+   */
+  export type IReadRig = (
+    context: IAutoMovieCompilerQueryContext,
+    reference: IAutoMovieCompilerReference<IAutoMovieDeclaration["type"]>,
+  ) => IAutoMovieStagingResult<IAutoMovieRig, IAutoMovieRig | null>;
 
   /** One request. */
   export interface IRequest {
@@ -36,18 +42,18 @@ export namespace AutoMovieCompilerStagingCompilation {
     readonly staging: IAutoMovieStaging;
 
     /**
-     * The motion at whose state it begins. A body of the same id and the same rig
-     * that states no `start` takes its state over, speeds and loose parts
+     * The state of an earlier motion at which it begins. A body of the same id and the
+     * same rig that states no `start` takes its state over, speeds and loose parts
      * included. Absent, nothing went before.
      */
-    readonly continues?: IAutoMovieStagingContinuation;
+    readonly continues?: IAutoMovieStagedState;
   }
 
-  /** The installed compilation. */
+  /** The installed compilation. A failure brings the motion too, unless there is nothing to draw. */
   export type ICompile = (
     context: IAutoMovieCompilerQueryContext,
     request: IRequest,
-  ) => IAutoMovieStagingResult<IAutoMovieStagingCompilation>;
+  ) => IAutoMovieStagingResult<IAutoMovieStagingCompilation, IAutoMovieStagingCompilation | null>;
 
   /**
    * Register every part and return the function that compiles a staging.
@@ -59,17 +65,22 @@ export namespace AutoMovieCompilerStagingCompilation {
    * asks for more time, runs a fixed number of rounds, and rounds that did not
    * settle are in the report.
    *
-   * A staging that continues a motion is compiled like any other one: the motion
-   * before it is read at one second and is not changed. A continued body that is
+   * A staging that continues a motion is compiled like any other one. It gets the
+   * state of that motion at one second and nothing else of it. A continued body that is
    * absent at that second, and one whose rig is another one, needs a `start`.
    *
    * Every stage is told to the observer of the session when it begins and ends,
    * and a solve with the statement that it serves.
    *
    * It succeeds with a motion and a report. A wish that was missed is in the
-   * report and is no failure. It fails when a name, a time or a value is
-   * missing, when conditions contradict each other, and when a goal or a
-   * condition is missed that the author made a demand.
+   * report and is no failure.
+   *
+   * What cannot be played as declared stops nothing. It is left out or played the
+   * nearest way, and a finding names it at its place: a name or a value that is
+   * missing, conditions that contradict each other, a goal or a condition that is
+   * missed although the author made it a demand, and a part that is not calculated
+   * yet. An error among them makes the answer a failure, with the motion and its
+   * report as value. The value is `null` only when no body is left to draw.
    *
    * Each part is a record of its own, so an edit computes what it reaches. The
    * same staging gives the same motion to the last bit, whatever was compiled
@@ -78,8 +89,6 @@ export namespace AutoMovieCompilerStagingCompilation {
    * frame rate.
    */
   export function install(props: IProps): ICompile {
-    // @todo Loose parts, influences, additions, events, late choices, ways around obstacles
-    // and the state of an earlier motion are refused by name until their parts are called.
     const passes: ReturnType<typeof registerPasses> = registerPasses(props.records);
     return (context, { staging, continues }) =>
       compileStaging({

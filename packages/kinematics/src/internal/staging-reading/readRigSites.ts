@@ -10,12 +10,13 @@ import { checkRigHold } from "./checkRigHold";
 import { checkRotation } from "./checkRotation";
 import { checkSiteOnLoose } from "./checkSiteOnLoose";
 import { checkSurface } from "./checkSurface";
+import { refuseMaterial } from "./refuseMaterial";
 import { refuseName } from "./refuseName";
 
 /** Find the owners of all sites and test their surfaces and what they bear. */
 export function readRigSites(layout: IRigLayout, report: IReadingReport): readonly IAutoMovieResolvedSite[] {
   const { rig, names, places } = layout;
-  return (rig.sites ?? []).map(({ id, on, surface, material, rolls, holds, load, pull }, index: number): IAutoMovieResolvedSite => {
+  return (rig.sites ?? []).map(({ id, on, surface, material, rolls, turns, holds, load, pull }, index: number): IAutoMovieResolvedSite => {
     const segments: ReadingPath = ["sites", index];
     const owner: IRigPart<"link" | "site" | "loose"> | undefined = names.frames.get(on.id);
     const known: boolean = owner?.kind === on.type;
@@ -26,8 +27,10 @@ export function readRigSites(layout: IRigLayout, report: IReadingReport): readon
     if (on.type === "link") checkRotation(report, [...segments, "on", "frame", "rotation"], on.frame.rotation);
     checkSurface(layout, report, [...segments, "surface"], surface, known && on.type === "link" ? owner!.index : -1);
     if (material !== undefined && names.materials.has(material) === false)
-      refuseName(report, [...segments, "material"], material, "a material", names.materials.keys());
+      refuseMaterial(layout, report, [...segments, "material"], material);
     checkDirection(report, [...segments, "rolls"], rolls);
+    checkDirection(report, [...segments, "turns", "about"], turns?.about);
+    checkNumber(report, [...segments, "turns", "count"], turns?.count, { least: 2, whole: true });
     if (holds) checkRigHold(report, [...segments, "holds"], holds, true);
     checkNumber(report, [...segments, "load"], load, { above: 0, unit: "N" });
     checkNumber(report, [...segments, "pull"], pull, { above: 0, unit: "N" });

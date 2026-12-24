@@ -13,7 +13,7 @@ import {
   prepareStationery,
   stationerySite,
 } from "../../../internal/test/archetypes/prepareStationery";
-import { refusedReason } from "../../../internal/test/archetypes/refusedReason";
+import { assertArchetypeFault } from "../../../internal/test/archetypes/assertArchetypeFault";
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeShovel } from "./AutoMovieArchetypeShovel";
 
@@ -104,12 +104,12 @@ describe("AutoMovieArchetypeShovel", (): void => {
     }
   });
 
-  test("refuses a shovel without a shaft and a bar within the yoke's foot", (): void => {
+  test("reports a shovel without a shaft and a bar within the yoke's foot", (): void => {
     for (const [change, reason] of [
       [{ gripHeight: 1.06 }, "leave a shaft of the length"],
       [{ crossbar: 0.07 }, "A hand's bar spans the yoke."],
     ] as const)
-      refusedReason(
+      assertArchetypeFault(
         AutoMovieArchetypeShovel.create({ ...OWN_LONG_TOOL_INPUTS.shovel, ...change }),
         reason,
       );

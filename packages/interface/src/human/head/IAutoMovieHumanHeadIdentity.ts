@@ -283,6 +283,17 @@ export interface IAutoMovieHumanHeadIdentity {
   interpupillaryDistance?: number;
 
   /**
+   * Cornea behind nasion: the front of the cornea behind the soft-tissue nasion with the
+   * eye looking straight ahead, along the Frankfort plane, millimetres (negative: in front).
+   * It places the eyeballs in the depth of the face. Absent, the eye lies as far ahead of
+   * the outer orbital rim as the average of the person's sex.
+   *
+   * @minimum -5
+   * @maximum 30
+   */
+  corneaBehindNasion?: number;
+
+  /**
    * Tragion to top of head: the vertical distance from the tragion to the top
    * of the head with the head in the Frankfort plane (ANSUR II), millimetres.
    * Absent: ANSUR II's women's or men's line on the head circumference.

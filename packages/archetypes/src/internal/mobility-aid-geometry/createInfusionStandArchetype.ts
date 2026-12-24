@@ -4,6 +4,7 @@ import type { AutoMovieArchetypeInfusionStand } from "../../models/props/equipme
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
 import { roundPart } from "../device-parts/roundPart";
 import { INFUSION_STAND } from "./INFUSION_STAND";
@@ -186,6 +187,7 @@ export function createInfusionStandArchetype(
               offset: { y: castor / 2, z: axle },
               facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
             },
+            rollingRadius: castor / 2,
             carries: ["castor"],
             rides: "castorSwivel",
           },
@@ -196,7 +198,7 @@ export function createInfusionStandArchetype(
         at: { part: null, offset: { y: height } },
         course: { type: "circle" },
         count: hooks,
-        sites: [
+        sites: touching([
           {
             id: "bagHook",
             kind: "hook",
@@ -210,7 +212,7 @@ export function createInfusionStandArchetype(
             },
             rides: "extension",
           },
-        ],
+        ]),
       },
     ],
     connections: [
@@ -237,7 +239,7 @@ export function createInfusionStandArchetype(
         rides: null,
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -280,7 +282,7 @@ export function createInfusionStandArchetype(
         kind: "surface",
         at: { part: null, facing: { out: { x: 0, y: -1, z: 0 } } },
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       // The maker weighs the base apart from the whole stand.

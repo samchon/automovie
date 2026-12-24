@@ -6,6 +6,7 @@ import type {
 import type { AutoMovieArchetypeAccessHardware } from "../../models/architecture/interior/AutoMovieArchetypeAccessHardware";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { circleOutline } from "../device-parts/circleOutline";
 import { extrudedPart } from "../device-parts/extrudedPart";
 import { keyBladeOutline } from "../device-parts/keyBladeOutline";
@@ -65,7 +66,7 @@ export function declareKey(
         x: 90,
       }),
     ],
-    sites: [
+    sites: touching([
       {
         id: "bowGrip",
         kind: "handle",
@@ -105,7 +106,7 @@ export function declareKey(
         aperture: keyThickness,
         length: bladeLength,
       },
-    ],
+    ]),
     physics: { mass: quantity<Dimension>("mass"), material: "steel" },
   };
 }

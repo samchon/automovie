@@ -3,6 +3,7 @@ import * as THREE from "three";
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
 import type { IAutoMovieRenderSkinReadback } from "../../scene/skeletal/IAutoMovieRenderSkinReadback";
 import { isMorphRegionMesh } from "../scene-assembly/isMorphRegionMesh";
+import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import type { ISkinReadbackPiece } from "./ISkinReadbackPiece";
 import type { PosedSkinnedMesh } from "./PosedSkinnedMesh";
@@ -50,8 +51,7 @@ export function prepareSkinReadback(
     visit: (part: string, mesh: THREE.SkinnedMesh, values: Float32Array) => void,
   ): void {
     if (disposed) throw new Error("Skin readback already disposed.");
-    model.object.updateWorldMatrix(true, false);
-    model.object.updateMatrixWorld(true);
+    updateWorldPlacement(model.object, true);
     const previous: THREE.WebGLRenderTarget | null = renderer.getRenderTarget();
     const face: number = renderer.getActiveCubeFace();
     const level: number = renderer.getActiveMipmapLevel();

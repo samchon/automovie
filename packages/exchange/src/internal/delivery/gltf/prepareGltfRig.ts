@@ -2,8 +2,8 @@ import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type {
   IAutoMovieExportError,
   IAutoMovieExportOutcome,
-  IAutoMovieModel,
   IAutoMovieRigidTransform,
+  IAutoMovieSkeleton,
   IAutoMovieSkinRollHelper,
   IAutoMovieTransform,
 } from "@automovie/interface";
@@ -22,10 +22,12 @@ import { levelGltfTransform } from "./levelGltfTransform";
  *
  * Every joint without a parent hangs from the placement's node, which is the common
  * root that glTF 2.0, section 3.7.3 "Skins", asks for.
+ *
+ * @param skeleton Its joints form a tree, as `settleGltfSkeleton` leaves them.
  */
 export function prepareGltfRig(
   asset: IGltfAsset,
-  model: IAutoMovieModel,
+  skeleton: IAutoMovieSkeleton | null,
   root: number,
   path: readonly string[],
   file: string,
@@ -34,58 +36,40 @@ export function prepareGltfRig(
   scope: string,
 ): IGltfRig {
   const rig: IGltfRig = { scope, bones: new Map(), parts: new Map(), roll };
-  const skeleton: IAutoMovieModel["skeleton"] = model.skeleton;
   if (!skeleton) return rig;
   const entries: Map<string, IGltfJointSource> = new Map();
   for (const bone of skeleton.bones) {
-    if (entries.has(bone.bone)) return invalid(bone.bone);
     entries.set(bone.bone, bone);
     drivers(bone, GLTF_JOINT_FIELDS, [...path, "joint", bone.bone]);
   }
-  if (entries.size === 0) return invalid(skeleton.id);
+  if (entries.size === 0)
+    errors.push(exportError("binding", JSON.stringify(path), skeleton.id, "One or more joints",
+      "The skeleton has no joint. The model is written without it.", "Resolve the complete rig."));
   for (const helper of skeleton.helpers ?? []) {
-    if (entries.has(helper.bone)) return invalid(helper.bone);
     entries.set(helper.bone, { ...helper, stretch: true });
     drivers(helper, GLTF_JOINT_FIELDS, [...path, "joint", helper.bone]);
   }
   drivers(skeleton, GLTF_SKELETON_FIELDS, path);
-  // Walk unresolved ancestry only once. Bound the explicit stack by the
-  // number of entries, including a child-first cycle in a malformed source.
+  // Walk unresolved ancestry only once.
   const stack: string[] = [];
   for (const name of entries.keys()) {
     let id: string | null = name;
     while (id !== null && !rig.bones.has(id)) {
-      const entry: IGltfJointSource | undefined = entries.get(id);
-      if (!entry || stack.length >= entries.size) return invalid(id);
       stack.push(id);
-      id = entry.parent;
+      id = entries.get(id)!.parent;
     }
-    let parent: IGltfJoint | null | undefined = id === null
+    let parent: IGltfJoint | undefined = id === null
       ? undefined
       : rig.bones.get(id);
     while (stack.length) {
       const key: string = stack.pop()!;
       const entry: IGltfJointSource = entries.get(key)!;
       parent = append(key, entry.rest, parent, path, entry.stretch === true);
-      if (parent === null) return invalid(key);
       rig.bones.set(key, parent);
     }
   }
   return rig;
 
-  function invalid(name: string): IGltfRig {
-    errors.push(
-      exportError(
-        "binding",
-        JSON.stringify(path),
-        name,
-        "An acyclic skeleton of uniquely named joints with a rest rotation",
-        "A joint is missing, duplicated or cyclic, or its rotation has no direction.",
-        "Resolve the complete rig.",
-      ),
-    );
-    return rig;
-  }
 
   /**
    * @todo Waits for the engine to pose roll helpers as helpers of the skeleton, not
@@ -100,7 +84,7 @@ export function prepareGltfRig(
     const parent: IGltfJoint | undefined = rig.bones.get(helper.parent);
     driver([...owner, "joint", helper.name]);
     if (parent === undefined) return undefined;
-    return append(helper.name, helper.rest, parent, owner, false) ?? undefined;
+    return append(helper.name, helper.rest, parent, owner, false);
   }
 
   /** Reports every field of a record that has to run at play time. */
@@ -143,10 +127,13 @@ export function prepareGltfRig(
     parent: IGltfJoint | undefined,
     owner: readonly string[],
     stretch: boolean,
-  ): IGltfJoint | null {
-    const levelled: ReturnType<typeof levelGltfTransform> =
-      levelGltfTransform(rest);
-    if (levelled === null) return null;
+  ): IGltfJoint {
+    // A roll helper of a skin can still have a rotation without a direction.
+    const levelled: NonNullable<ReturnType<typeof levelGltfTransform>> =
+      levelGltfTransform(rest) ?? {
+        transform: { ...rest, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        notes: [],
+      };
     const index: number = asset.nodes.length;
     const { translation: t, rotation: q } = levelled.transform;
     const frame: IAutoMovieRigidTransform = { position: t, rotation: q };

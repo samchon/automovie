@@ -2,7 +2,7 @@ import { TOOL_INPUTS } from "../../../executable/cases/internal/TOOL_INPUTS";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { inspectArchetypeKindRefusals } from "../../../executable/cases/internal/inspectArchetypeKindRefusals";
+import { inspectArchetypeKindFaults } from "../../../executable/cases/internal/inspectArchetypeKindFaults";
 import { inspectArchetypeKindSelection } from "../../../executable/cases/internal/inspectArchetypeKindSelection";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { AutoMovieArchetypeStagePrimingWire } from "../equipment/AutoMovieArchetypeStagePrimingWire";
@@ -43,9 +43,9 @@ test("builds each kind as that kind's own family builds it from the same seed", 
   );
 });
 
-test("refuses every kind's banded dimension at twice its maximum, naming it", (): void => {
+test("reports every kind's banded dimension at twice its maximum, naming it", (): void => {
   assert.deepEqual(
-    inspectArchetypeKindRefusals(AutoMovieArchetypeTool.BANDS, (kind, dimensions) =>
+    inspectArchetypeKindFaults(AutoMovieArchetypeTool.BANDS, (kind, dimensions) =>
       AutoMovieArchetypeTool.create({ location: { file: "src/models/props/tool/AutoMovieArchetypeTool.test.ts", line: 49, column: 7 },  ...TOOL_INPUTS[kind], ...dimensions },
         1,
       ),

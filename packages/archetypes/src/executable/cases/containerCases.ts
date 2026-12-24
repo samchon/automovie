@@ -17,25 +17,21 @@ import { HANDLE_CLEARANCE } from "./HANDLE_CLEARANCE";
 const UMBRELLA_RIBS: readonly number[] = [0, 1, 2, 3, 4, 5, 6, 7];
 
 /**
- * The opened ribs' span along an axis: the canopy's width, the runner's
- * diameter (the ribs hang from its rim) and the corner of each rib's end leaning
- * out by the rib's thickness times the cosine of its 75 degrees.
+ * The opened ribs' span along an axis: the canopy's width and the corner of each
+ * rib's end leaning out by the rib's thickness times the cosine of its 75 degrees.
  */
 function umbrellaSpan(axis: "x" | "z"): IArchetypePromise.Bound {
   const thin: "x" | "z" = axis === "x" ? "z" : "x";
   return {
     read: { type: "dimension", id: "canopy" },
     plus: {
-      read: { type: "extent", parts: ["runner"], along: axis },
-      plus: {
-        // Rib 0 heads along Z and rib 2 a quarter turn on, along X.
-        read: {
-          type: "extent",
-          parts: [axis === "x" ? "rib-2" : "rib-0"],
-          along: thin,
-        },
-        times: Math.cos((75 * Math.PI) / 180),
+      // Rib 0 heads along Z and rib 2 a quarter turn on, along X.
+      read: {
+        type: "extent",
+        parts: [axis === "x" ? "rib-2" : "rib-0"],
+        along: thin,
       },
+      times: Math.cos((75 * Math.PI) / 180),
     },
   };
 }
@@ -44,7 +40,7 @@ function umbrellaSpan(axis: "x" | "z"): IArchetypePromise.Bound {
 export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
   "container-box-over-lifting-limit": {
     create: () => AutoMovieArchetypeBox.create({ location: { file: "src/executable/cases/containerCases.ts", line: 51, column: 19 },  width: 0.43, height: 0.33, depth: 0.36, mass: 0.6, load: 25.5, rating: AutoMovieArchetypeBox.LOAD }, 3),
-    refused: "The contents stay within the carton's rating.",
+    faults: "The contents stay within the carton's rating.",
   },
   "container-box-two-hand-grips": {
     create: () => AutoMovieArchetypeBox.create({ location: { file: "src/executable/cases/containerCases.ts", line: 55, column: 19 },  width: 0.43, height: 0.33, depth: 0.36, mass: 0.6, load: 10 }, 3),
@@ -252,7 +248,7 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
         },
       ]),
       {
-        name: "opened, the ribs span the canopy's width plus the runner's diameter side to side, with the rib's corner leaning out",
+        name: "opened, the ribs span the canopy's width side to side, with the rib's corner leaning out",
         read: {
           type: "extent",
           parts: UMBRELLA_RIBS.map((k: number): string => `rib-${k}`),
@@ -262,7 +258,7 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-6,
       },
       {
-        name: "opened, the ribs span the canopy's width plus the runner's diameter front to back, with the rib's corner leaning out",
+        name: "opened, the ribs span the canopy's width front to back, with the rib's corner leaning out",
         read: {
           type: "extent",
           parts: UMBRELLA_RIBS.map((k: number): string => `rib-${k}`),
@@ -341,7 +337,7 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "container-box-negative-load": {
     create: () => AutoMovieArchetypeBox.create({ location: { file: "src/executable/cases/containerCases.ts", line: 305, column: 19 },  width: 0.43, height: 0.33, depth: 0.36, mass: 0.6, load: -1 }, 3),
-    refused: "Value outside A carton holds nothing or something.",
+    faults: "Value outside A carton holds nothing or something.",
   },
   "container-cup": {
     create: () =>
@@ -485,7 +481,7 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         1,
       ),
-    refused: true,
+    faults: true,
   },
   "container-cup-loop-on-the-table": {
     create: () =>
@@ -497,7 +493,7 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
         diameter: 0.09,
         mass: 0.12,
       }),
-    refused: true,
+    faults: true,
   },
   "container-bowl": {
     create: () =>
@@ -631,7 +627,7 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         1,
       ),
-    refused: "Value outside IKEA BERÄKNA vase, 30 cm high",
+    faults: "Value outside IKEA BERÄKNA vase, 30 cm high",
   },
   "container-vase-negative-diameter": {
     create: () =>
@@ -647,7 +643,7 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         1,
       ),
-    refused: "Value outside Author-supplied vase rim diameter",
+    faults: "Value outside Author-supplied vase rim diameter",
   },
   "container-molded-crate": {
     create: () => AutoMovieArchetypeMoldedCrate.create({ location: { file: "src/executable/cases/containerCases.ts", line: 466, column: 19 } }, 1),
@@ -689,11 +685,11 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "container-cup-fill-above-full": {
     create: () => AutoMovieArchetypeDrinkware.create({ location: { file: "src/executable/cases/containerCases.ts", line: 505, column: 19 },  ...CUP_INPUTS, fill: 1.5 }),
-    refused: "Value outside a share of the capacity, from empty to full",
+    faults: "Value outside a share of the capacity, from empty to full",
   },
   "container-cup-fill-below-empty": {
     create: () =>
       AutoMovieArchetypeDrinkware.create({ location: { file: "src/executable/cases/containerCases.ts", line: 510, column: 7 },  ...CUP_INPUTS, fill: -0.5 }),
-    refused: "Value outside a share of the capacity, from empty to full",
+    faults: "Value outside a share of the capacity, from empty to full",
   },
 };

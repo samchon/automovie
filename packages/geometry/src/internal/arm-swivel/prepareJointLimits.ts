@@ -6,8 +6,8 @@ import type {
 
 import type { IRomScan } from "../joint-rom/IRomScan";
 import { ROM_TOLERANCE } from "../joint-rom/ROM_TOLERANCE";
-import { gatedRange } from "../joint-rom/gatedRange";
 import { prepareScanJointRom } from "../joint-rom/prepareScanJointRom";
+import { prepareSwingTwistRange } from "../kinematics/swing-twist/prepareSwingTwistRange";
 import type { IArmSwivelJoint } from "./IArmSwivelJoint";
 import type { IArmSwivelLimit } from "./IArmSwivelLimit";
 
@@ -22,14 +22,14 @@ export function prepareJointLimits(joint: IArmSwivelJoint): {
     rotation?: IAutoMovieQuaternion,
   ) => IArmSwivelLimit[];
 } {
-  const { bone, constraint } = joint;
+  const { bone, axes, frame, constraint } = joint;
   if (constraint === null)
     return { range: undefined, exceeded: (): IArmSwivelLimit[] => [] };
-  const range: IAutoMoviePreparedJointRotationFrame | undefined = gatedRange(
-    bone,
-    constraint,
-    undefined,
-  );
+  // The joint's own axes, by which the pose is composed and clamped.
+  const range: IAutoMoviePreparedJointRotationFrame | undefined =
+    constraint.swingTwist
+      ? prepareSwingTwistRange(bone, { axes, frame }, constraint)
+      : undefined;
   const scan: IRomScan = prepareScanJointRom(bone, constraint, range);
   return {
     range,

@@ -148,35 +148,49 @@ describe("ingestGltfDocument", (): void => {
     assert.deepEqual(ingestGltfDocument(document).clips[0]?.tracks[0]?.values, [0, 0, 0, 1, 0, 1, 0, 0]);
   });
 
-  describe("refuses a malformed channel with its reason", (): void => {
-    const node: string = 'animation channel for node "node_0"';
-    const cases: readonly [name: string, mutate: (fixture: IAnimatedDocument) => void, message: string][] = [
-      ["without a target", ({ channel }: IAnimatedDocument): AnimationChannel => channel.setTargetNode(null), "animation channel must target a node"],
+  test("opens a loop of nodes at one of them", (): void => {
+    const document: Document = new Document();
+    const first: Node = document.createNode("first");
+    const second: Node = document.createNode("second");
+    first.addChild(second);
+    second.addChild(first);
+    const { nodes, findings }: ReturnType<typeof ingestGltfDocument> = ingestGltfDocument(document);
+    assert.deepEqual(nodes.map(({ parent }: IAutoMovieNode): string | null => parent), [null, "node_0"]);
+    assert.deepEqual(findings!.map(({ path }): string => path), ["nodes[0]"]);
+  });
+
+  test("reads the keys of an unknown interpolation as linear", (): void => {
+    const { document, sampler }: IAnimatedDocument = animatedDocument();
+    sampler.setInterpolation("BEZIER" as "LINEAR");
+    const { clips, findings }: ReturnType<typeof ingestGltfDocument> = ingestGltfDocument(document);
+    assert.equal(clips[0]!.tracks[0]!.interpolation, "linear");
+    assert.deepEqual(findings!.map(({ path }): string => path), ["animations[0].channels[0]"]);
+    assert.match(findings![0]!.reason, /"BEZIER"/u);
+  });
+
+  describe("leaves out a malformed channel with its reason", (): void => {
+    const cases: readonly [name: string, mutate: (fixture: IAnimatedDocument) => void, reason: RegExp][] = [
+      ["without a target", ({ channel }: IAnimatedDocument): AnimationChannel => channel.setTargetNode(null), /targets no node/u],
       [
         "with an unknown path",
         ({ channel }: IAnimatedDocument): AnimationChannel => channel.setTargetPath("pointer" as "translation"),
-        `${node} target path must be translation, rotation, scale, or weights, but was "pointer"`,
+        /target path "pointer"/u,
       ],
-      ["without a sampler", ({ channel }: IAnimatedDocument): AnimationChannel => channel.setSampler(null), `${node} must have a sampler`],
-      ["without a time accessor", ({ sampler }: IAnimatedDocument): AnimationSampler => sampler.setInput(null), `${node} must have input times`],
-      ["without a value accessor", ({ sampler }: IAnimatedDocument): AnimationSampler => sampler.setOutput(null), `${node} must have output values`],
-      ["without time data", ({ time }: IAnimatedDocument): Accessor => time.setArray(null), `${node} input times must have data`],
-      ["without value data", ({ values }: IAnimatedDocument): Accessor => values.setArray(null), `${node} output values must have data`],
-      ["without time samples", ({ time }: IAnimatedDocument): Accessor => time.setArray(new Float32Array(0)), `${node} input times must not be empty`],
+      ["without a sampler", ({ channel }: IAnimatedDocument): AnimationChannel => channel.setSampler(null), /has no sampler/u],
+      ["without a time accessor", ({ sampler }: IAnimatedDocument): AnimationSampler => sampler.setInput(null), /no key times/u],
+      ["without a value accessor", ({ sampler }: IAnimatedDocument): AnimationSampler => sampler.setOutput(null), /no values/u],
+      ["without time data", ({ time }: IAnimatedDocument): Accessor => time.setArray(null), /no key times/u],
+      ["without value data", ({ values }: IAnimatedDocument): Accessor => values.setArray(null), /no values/u],
+      ["without time samples", ({ time }: IAnimatedDocument): Accessor => time.setArray(new Float32Array(0)), /no key times/u],
       [
         "without value samples",
         ({ values }: IAnimatedDocument): Accessor => values.setArray(new Float32Array(0)),
-        `${node} output values must not be empty`,
-      ],
-      [
-        "with an unknown interpolation",
-        ({ sampler }: IAnimatedDocument): AnimationSampler => sampler.setInterpolation("BEZIER" as "LINEAR"),
-        `${node} interpolation must be LINEAR, STEP, or CUBICSPLINE, but was "BEZIER"`,
+        /no values/u,
       ],
       [
         "with a short translation track",
         ({ values }: IAnimatedDocument): Accessor => values.setArray(new Float32Array(5)),
-        `${node} translation output values length must be 6, but was 5`,
+        /translation keys need 6 numbers, but 5/u,
       ],
       [
         "without cubic scale tangents",
@@ -184,7 +198,7 @@ describe("ingestGltfDocument", (): void => {
           channel.setTargetPath("scale");
           sampler.setInterpolation("CUBICSPLINE");
         },
-        `${node} scale output values length must be 18, but was 6`,
+        /scale keys need 18 numbers, but 6/u,
       ],
       [
         "with uneven weights across keys",
@@ -192,19 +206,22 @@ describe("ingestGltfDocument", (): void => {
           channel.setTargetPath("weights");
           values.setType("SCALAR").setArray(new Float32Array([0, 0.5, 1]));
         },
-        `${node} weights output values length must be a multiple of 2, but was 3`,
+        /multiple of 2 numbers, but 3/u,
       ],
       [
         "with descending times",
         ({ time }: IAnimatedDocument): Accessor => time.setArray(new Float32Array([1, 0])),
-        `${node} input times must be non-negative and strictly increasing, but key 1 is 0`,
+        /Key 1 is at 0/u,
       ],
     ];
-    for (const [name, mutate, message] of cases)
+    for (const [name, mutate, reason] of cases)
       test(name, (): void => {
         const fixture: IAnimatedDocument = animatedDocument();
         mutate(fixture);
-        assert.throws((): ReturnType<typeof ingestGltfDocument> => ingestGltfDocument(fixture.document), { message });
+        const { clips, findings }: ReturnType<typeof ingestGltfDocument> = ingestGltfDocument(fixture.document);
+        assert.deepEqual([clips[0]!.tracks, clips[0]!.duration], [[], 0]);
+        assert.deepEqual(findings!.map(({ path }): string => path), ["animations[0].channels[0]"]);
+        assert.match(findings![0]!.reason, reason);
       });
   });
 });

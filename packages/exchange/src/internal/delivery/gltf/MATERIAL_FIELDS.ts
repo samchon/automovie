@@ -44,7 +44,15 @@ export const MATERIAL_FIELDS: ExportFieldRules<IAutoMovieMaterial> = {
   volumeAttenuation: null,
   thicknessTexture: null,
   clearcoat: null,
+  // It is the roughness of the coat, and the coat says whether there is one.
+  clearcoatRoughness: null,
   anisotropy: null,
+  fibre: {
+    feature: "material",
+    reason: "glTF has no light through a fibre. The stretched highlight is written.",
+    path: ["fibre"],
+    neutral: (): boolean => false,
+  },
   sheen: null,
   specularIntensity: null,
   specularIntensityTexture: null,

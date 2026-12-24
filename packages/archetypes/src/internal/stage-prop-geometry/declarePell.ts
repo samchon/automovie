@@ -9,6 +9,7 @@ import type { AutoMovieArchetypePell } from "../../models/weapons/AutoMovieArche
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 
 type Dimension = AutoMovieArchetypePell.Dimension;
 type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
@@ -117,7 +118,7 @@ export function declarePell(
     draw,
     parts,
     connections,
-    sites: [
+    sites: touching([
       {
         id: "target",
         kind: "surface",
@@ -130,7 +131,7 @@ export function declarePell(
         depth: height,
       },
       { id: "top", kind: "surface", at: { part: "post", align: { y: "max" } } },
-    ],
+    ]),
     physics: { mass: quantity<Dimension>("mass"), material: "wood" },
   };
 }

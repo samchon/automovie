@@ -18,11 +18,11 @@ import { readMover } from "./readMover";
  * @param old Places that a point would have at the end if it came to rest at once.
  * @param drive Speeds that nothing has changed.
  * @param length Seconds that turn a way from `old` into a speed.
- * @reference The mass that moves along with a cylinder: Lamb, Hydrodynamics, 6th edition,
- *   1932, article 68. The drag: `pushRod`.
+ * @reference Lamb, Hydrodynamics, 6th edition, 1932, article 68: the mass that moves along with a
+ *   cylinder.
  */
 export function writeWeights(
-  { props: { gravity }, cords, owners, masses, pieces, lengths, laws, movers }: ILooseCase,
+  { props: { gravity }, cords, owners, masses, strung, pieces, lengths, laws, movers }: ILooseCase,
   system: ILooseSystem,
   places: Float64Array,
   old: Float64Array,
@@ -35,10 +35,11 @@ export function writeWeights(
   const pulls: readonly (readonly [frame: Float64Array, law: number])[] = laws.flatMap(({ law, mover, own }, number) =>
     (law.type === "field" && second > law.during.start && second <= law.during.end ? [[readMover(movers[mover], own, second, "left"), number] as const] : []));
   const falls: Float64Array = new Float64Array(3 * masses.length);
-  for (const [point, mass] of masses.entries()) {
+  // The small steps drive sheets and volumes by themselves.
+  for (const [point, mass] of masses.subarray(0, strung).entries()) {
     const fall: [number, number, number] = [gravity.x, gravity.y, gravity.z];
     for (const [frame, number] of pulls) {
-      const { law, cords: reached } = laws[number];
+      const { law, matters: reached } = laws[number];
       if (law.type !== "field" || !reached.includes(owners[point])) continue;
       const more: [number, number, number] = readAcceleration(law, second, frame, places.subarray(3 * point, 3 * point + 3));
       for (let axis: number = 0; axis < 3; ++axis) fall[axis] += more[axis];

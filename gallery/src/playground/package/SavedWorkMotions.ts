@@ -168,7 +168,7 @@ export namespace SavedWorkMotions {
   type ISavedCardWork =
     | (Omit<Play.IRiffle, "draws" | "corners"> & { readonly type: "riffle"; readonly thumb: object })
     | (Play.IOverhand & { readonly type: "overhand" })
-    | (Play.ISquareDeck & { readonly type: "squareDeck" })
+    | (Omit<Play.ISquareDeck, "holds"> & { readonly type: "squareDeck"; readonly apart: number })
     | (Play.IFanCards & { readonly type: "fan" });
 
   type ISavedGear =
@@ -462,8 +462,12 @@ export namespace SavedWorkMotions {
         return { action: { name: "overhandShuffle", params: present } };
       }
       case "squareDeck": {
-        const { type: _type, ...present } = saved;
-        return { action: { name: "squareDeck", params: present } };
+        const { type: _type, apart, ...present } = saved;
+        // Each hand held its own half, one as far beyond the middle as the other lay short of it.
+        const holds: Play.ISquareDeck["holds"] = {
+          left: { site: "leftHalf", along: apart }, right: { site: "rightHalf", along: -apart },
+        };
+        return { action: { name: "squareDeck", params: { ...present, holds } } };
       }
       case "fan": {
         const { type: _type, ...present } = saved;

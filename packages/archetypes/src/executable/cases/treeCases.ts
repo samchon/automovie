@@ -1,6 +1,6 @@
 import { AutoMovieArchetypeTree } from "../../models/nature/AutoMovieArchetypeTree";
 import type { IArchetypeCase } from "./IArchetypeCase";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 
 /** Breast height, where a trunk's diameter is taken: 4.5 ft, in metres. */
 const BREAST_HEIGHT: number = 4.5 * 0.3048;
@@ -116,7 +116,7 @@ export const treeCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(birch, {
+  ...faultyCases(birch, {
     "tree-trunk-heavier-than-tree": [
       { dryStem: 41 },
       "The trunk is part of the tree's mass.",
@@ -128,9 +128,9 @@ export const treeCases: Readonly<Record<string, IArchetypeCase>> = {
   }),
   "tree-published-in-own-size": {
     create: () => birch({ source: "published" }),
-    refused: true,
+    faults: true,
   },
-  ...refusalCases(seated, {
+  ...faultyCases(seated, {
     "tree-seat-beyond-branch": [
       { seatOut: 2.1 },
       "A person sits on the branch, not beyond its end.",
@@ -156,6 +156,6 @@ export const treeCases: Readonly<Record<string, IArchetypeCase>> = {
         seatOut: 0.45,
         rupture: 57e6,
       }, 0),
-    refused: "supported lower branch and seat pairs",
+    faults: "Lower branches are counted.",
   },
 };

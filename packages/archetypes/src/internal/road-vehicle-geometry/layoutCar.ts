@@ -7,14 +7,9 @@ import type { CarDimension } from "./CarDimension";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-import { CAR_RECIPE_BACK_DEPTH } from "./CAR_RECIPE_BACK_DEPTH";
-import { CAR_RECIPE_BACK_HEIGHT } from "./CAR_RECIPE_BACK_HEIGHT";
-import { CAR_RECIPE_BACK_OFFSET } from "./CAR_RECIPE_BACK_OFFSET";
-import { CAR_RECIPE_PARTITION } from "./CAR_RECIPE_PARTITION";
-import { CAR_RECIPE_PARTITION_GAP } from "./CAR_RECIPE_PARTITION_GAP";
-import { CAR_RECIPE_REAR_PANEL } from "./CAR_RECIPE_REAR_PANEL";
-import { CAR_SHEETS } from "./CAR_SHEETS";
+import type { ICarBuild } from "./ICarBuild";
 import type { ICarLayout } from "./ICarLayout";
+import { lookCar } from "./lookCar";
 import { shiftCarAnchor } from "./shiftCarAnchor";
 
 type Bind<T> = IAutoMovieModelDeclaration.IBind<T, CarDimension>;
@@ -24,6 +19,7 @@ export function layoutCar(
   kind: ICarLayout["kind"],
   side: ICarLayout["side"],
   d: ICarLayout["d"],
+  build: ICarBuild,
 ): ICarLayout {
   const floor: Bind<number> = kind === "van" ? d.sideStep : d.floorHeight;
   const half = scaled(0.5, d.width);
@@ -34,7 +30,7 @@ export function layoutCar(
   const height: Bind<number> = {
     operator: "max",
     left: sum(wheel, d.bumpTravel),
-    right: sum(floor, CAR_SHEETS.liner),
+    right: sum(floor, build.sheet.liner),
   };
   // A pickup's belt is its bed's rail.
   const belt: Bind<number> = kind === "pickup" ? sum(d.bedFloor, d.bedDepth) : d.beltHeight;
@@ -43,7 +39,7 @@ export function layoutCar(
   const rear = difference(front, d.length);
   const hinge = difference(axle, d.doorAxle);
   // Both commercial bodies state the clear floor length inside the rear panel.
-  const inner = sum(rear, CAR_RECIPE_REAR_PANEL);
+  const inner = sum(rear, build.sheet.rear);
   const pillar: Bind<number> =
     kind === "van" ? sum(inner, d.loadLength) : difference(hinge, d.frontDoor);
   const back: Bind<number> =
@@ -55,9 +51,9 @@ export function layoutCar(
   // The cab partition takes the place of the last row's rear jamb.
   const doorEnd: Bind<number> =
     kind === "van"
-      ? sum(pillar, CAR_RECIPE_PARTITION)
+      ? sum(pillar, build.sheet.partition)
       : kind === "pickup"
-        ? sum(back, CAR_RECIPE_PARTITION)
+        ? sum(back, build.sheet.partition)
         : back;
 
   const station = (z: Bind<number>): Bind<IAutoMovieModelAnchor> => ({
@@ -69,7 +65,7 @@ export function layoutCar(
   // partition's cab face, back down its length to the hinge, and down to the
   // floor's plane.
   const face = station(
-    sum(kind === "pickup" ? back : pillar, CAR_RECIPE_PARTITION + CAR_RECIPE_PARTITION_GAP),
+    sum(kind === "pickup" ? back : pillar, build.sheet.partition + build.seat.gap),
   );
   const reclined: Bind<IAutoMovieModelAnchor> = {
     part: null,
@@ -77,12 +73,12 @@ export function layoutCar(
       from: {
         ...face,
         turn: { x: scaled(-1, d.recline) },
-        reach: { y: -CAR_RECIPE_BACK_HEIGHT, z: CAR_RECIPE_BACK_DEPTH },
+        reach: { y: -build.seat.backHeight, z: build.seat.backDepth },
       },
       toward: { x: 0, y: 1, z: 0 },
       stop: { plane: face, behind: true },
     },
-    offset: { z: CAR_RECIPE_BACK_OFFSET },
+    offset: { z: build.seat.offset },
   };
   // Commercial vehicles seat their last row against the partition.
   const seat: Bind<IAutoMovieModelAnchor> =
@@ -95,6 +91,8 @@ export function layoutCar(
     kind,
     side,
     d,
+    build,
+    looks: lookCar(build),
     half,
     floor,
     belt,
@@ -106,7 +104,7 @@ export function layoutCar(
     arch: {
       radius,
       height,
-      crown: sum(height, sum(radius, CAR_SHEETS.liner)),
+      crown: sum(height, sum(radius, build.sheet.liner)),
       front: axle,
       rear: scaled(-0.5, d.wheelbase),
       inside: {

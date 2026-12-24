@@ -9,6 +9,7 @@ import type { IClipTip } from "./IClipTip";
 import { clipPlaceAt } from "./clipPlaceAt";
 import { findClipLink } from "./findClipLink";
 import { findRigEnd } from "./findRigEnd";
+import { fixRigSite } from "./fixRigSite";
 import { listClipChain } from "./listClipChain";
 import { placeClipSpot } from "./placeClipSpot";
 import { placeRigSite } from "./placeRigSite";
@@ -35,7 +36,7 @@ export function prepareTipFinder(
     const { site } = rig.ends[findRigEnd(rig, end)]!;
     const source: number = findClipLink(links, link);
     return {
-      source, target: rig.sites[site]!.link,
+      source, target: fixRigSite(rig, site).link,
       tip: { source: placeClipSpot(compared, { link: source, at }).position, target: placeRigSite(rig, frames, site).position },
     };
   };

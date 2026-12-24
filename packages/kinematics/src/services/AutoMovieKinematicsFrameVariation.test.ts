@@ -17,6 +17,7 @@ import { EXCAVATOR_RIG } from "../internal/test/EXCAVATOR_RIG";
 import { FOUR_LEGGED_RIG } from "../internal/test/FOUR_LEGGED_RIG";
 import { TWO_LEGGED_RIG } from "../internal/test/TWO_LEGGED_RIG";
 import { acceptStaged } from "../internal/test/acceptStaged";
+import { movingTrack } from "../internal/test/movingTrack";
 import { raiseBoom } from "../internal/test/raiseBoom";
 import { refuseStaged } from "../internal/test/refuseStaged";
 import { AutoMovieKinematicsFrameVariation } from "./AutoMovieKinematicsFrameVariation";
@@ -191,6 +192,102 @@ describe("The bounds of one moving coordinate", (): void => {
     near(axes, [0, 0, 0, 0]);
     near(acceptStaged(ask("rail", 0.3, held, "block")).place, [0.3, 0, 0, 0]);
     assert.equal(refuseStaged(ask("hinge", 90, held, "bar")).length, 1);
+  });
+
+  test("a frame of another movement moves as its own curves do, while they are known", (): void => {
+    const { staging, pieces } = stand([pair], 0);
+    const alone: IAutoMovieResolvedFrame = derived({ type: "base", frame: { type: "body", body: "body-0" } }, [fixed(0, 0)]);
+    const ask = (start: number, end: number): IAutoMovieStagingResult<AutoMovieKinematicsFrameVariation.IVariation> =>
+      AutoMovieKinematicsFrameVariation.bound({ staging, pieces, interval, frame: alone, in: fixed(0, 0), tracks: [movingTrack(alone, { x: 0.3, y: 0.4, z: 0 }, { start, end })] });
+    const { place, axes } = acceptStaged(ask(0, 4));
+    near(place, [0.5, 0, 0, 0]);
+    near(axes, [0, 0, 0, 0]);
+    assert.equal(refuseStaged(ask(0, 1.5)).length, 1);
+    assert.equal(refuseStaged(AutoMovieKinematicsFrameVariation.bound({ staging, pieces, interval, frame: alone, in: null })).length, 1);
+  });
+
+  test("a frame on a loose part moves as its own curves do", (): void => {
+    const { staging, pieces } = stand([pair], 0);
+    const loose: IAutoMovieResolvedFrame = { type: "loose", body: 0, site: 0, transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } };
+    const track = movingTrack(loose, { x: 0.3, y: 0.4, z: 0 }, { start: 0, end: 4 });
+    near(acceptStaged(AutoMovieKinematicsFrameVariation.bound({ staging, pieces, interval, frame: loose, in: fixed(0, 0), tracks: [track] })).place, [0.5, 0, 0, 0]);
+    assert.equal(refuseStaged(AutoMovieKinematicsFrameVariation.bound({ staging, pieces, interval, frame: loose, in: null })).length, 1);
+  });
+
+  /** A body at rest at the place of the second one of `stand`, 3 metres along `+X`, with these solids 1 metre below the block. */
+  const below = (solids: IAutoMovieRig["links"][number]["solids"]): IAutoMovieRig =>
+    ({ type: "rig", id: "below", location: { file: "below.ts", line: 1, column: 1 }, sites: [], materials: [{ id: "stone", friction: 0.5, restitution: 0, compliance: 0, damping: 0 }], links: [{ id: "whole", mass: null, solids }] });
+  const box = (id: string, x: number, y: number, halfX: number, tilt: number = 0): IAutoMovieRig["links"][number]["solids"][number] => ({
+    kind: "box", id, material: "stone", halfExtents: { x: halfX, y: 0.5, z: 5 },
+    transform: { position: { x: x - 3, y, z: 0 }, rotation: { x: 0, y: 0, z: Math.sin(tilt / 2), w: Math.cos(tilt / 2) } },
+  });
+  /** Let the block slide by 0.3 metres a second over them and lay a frame straight down from it. */
+  const lay = (
+    solids: IAutoMovieRig["links"][number]["solids"], during: { readonly start: number; readonly end: number } = interval,
+  ): IAutoMovieStagingResult<AutoMovieKinematicsFrameVariation.IVariation> => {
+    const { staging, pieces } = stand([pair, below(solids)], 0);
+    const rig: IAutoMovieResolvedRig = staging.bodies[0]!.rig;
+    return AutoMovieKinematicsFrameVariation.bound({
+      staging, pieces: move(pieces, 0, rig.coordinates.findIndex((one) => one.of === "rail"), [0, 0.3, 0, 0]), interval: during, in: null,
+      frame: derived({ type: "projected", from: { type: "world" }, onto: ["body-1"] }, [fixed(0, rig.links.findIndex((one) => one.id === "block"))], [1]),
+    });
+  };
+
+  test("a frame that is laid onto a flat face moves by the speed of its line over the cosine of the slope", (): void => {
+    for (const tilt of [0, 0.4, -0.7]) {
+      const { place, axes } = acceptStaged(lay([box("face", 0, -1, 5, tilt)]));
+      near(place, [0.3 / Math.cos(tilt), 0, 0, 0]);
+      near(axes, [0, 0, 0, 0]);
+    }
+  });
+
+  test("a frame that is laid onto a ball moves and turns no slower than the ball is steep", (): void => {
+    const { place, axes } = acceptStaged(lay([{ kind: "sphere", id: "ball", material: "stone", radius: 2, transform: { position: { x: -3, y: -2, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } }]));
+    // At the end it is 0.6 metres beside the middle of the ball.
+    const fastest: number = 0.3 / Math.sqrt(1 - 0.3 ** 2);
+    assert.ok(place[0]! >= fastest && place[0]! < 1.5 * fastest);
+    assert.ok(axes[0]! >= fastest / 2 && axes[0]! < 6 * fastest);
+    assert.equal(place[1], Infinity);
+  });
+
+  /** A ground through `-1` at the origin, over 10 metres. */
+  const over = (rule: Extract<IAutoMovieRig["links"][number]["solids"][number], { readonly kind: "terrain" }>["ground"]["rule"]): IAutoMovieRig["links"][number]["solids"][number] => ({
+    kind: "terrain", id: "ground", material: "stone",
+    ground: { kind: "ground", spaceId: "field", surfaceId: "floor", key: "floor", rule, boundary: [{ x: -5, z: -5 }, { x: 5, z: -5 }, { x: 5, z: 5 }, { x: -5, z: 5 }], holes: [] },
+  });
+
+  test("a frame that is laid onto a ground moves by its climb, and turns by its twist", (): void => {
+    const plane = acceptStaged(lay([over({ kind: "plane", originHeight: -1, slopeX: 0.4, slopeZ: 0.3 })]));
+    // It follows the climb along the way alone. The bound counts the whole slope.
+    assert.ok(plane.place[0]! >= 0.3 * Math.sqrt(1.16) && plane.place[0]! <= 0.3 * Math.sqrt(1.25) + 1e-9);
+    near(plane.place.slice(1), [0, 0, 0]);
+    near(plane.axes, [0, 0, 0, 0]);
+    const twisted = acceptStaged(lay([over({ kind: "heightfield", originX: -5, originZ: -5, spacingX: 10, spacingZ: 10, columns: 2, rows: 2, samples: [-0.5, -1.5, -1.5, -0.5] })]));
+    assert.ok(twisted.place[0]! >= 0.3 && twisted.place[0]! < 0.31);
+    // The climb across the way grows by 0.02 for each metre.
+    assert.ok(twisted.axes[0]! >= 0.3 * 0.02 && twisted.axes[0]! < 0.1);
+  });
+
+  test("a frame that is laid onto a mesh moves by the cosine of its face, and one that comes to its edge has no bound", (): void => {
+    const sheet = (from: number, to: number): IAutoMovieRig["links"][number]["solids"][number] => ({
+      kind: "mesh", id: "sheet", material: "stone", closed: false, indices: Uint32Array.from([0, 1, 2, 0, 2, 3]),
+      transform: { position: { x: -3, y: -1, z: 0 }, rotation: { x: 0, y: 0, z: Math.sin(0.2), w: Math.cos(0.2) } },
+      positions: Float64Array.from([from, 0, -1, from, 0, 1, to, 0, 1, to, 0, -1]),
+    });
+    const { place, axes } = acceptStaged(lay([sheet(-4, 4)]));
+    near(place, [0.3 / Math.cos(0.4), 0, 0, 0]);
+    near(axes, [0, 0, 0, 0]);
+    assert.equal(acceptStaged(lay([sheet(0.45, 4)])).place[0], Infinity);
+  });
+
+  test("a frame whose line passes over an edge has no bound, and one beside it has", (): void => {
+    // The block goes from 0.3 to 0.6, and a step begins at 0.45.
+    const stairs = [box("low", 0, -1, 5), box("high", 5.45, -0.7, 5)];
+    assert.equal(acceptStaged(lay(stairs)).place[0], Infinity);
+    near(acceptStaged(lay(stairs, { start: 1, end: 1.1 })).place, [0.3, 0, 0, 0]);
+    // A time in which the line goes by less than the tolerance gains nothing by a shorter one.
+    assert.equal(refuseStaged(lay(stairs, { start: 1.4999, end: 1.5001 })).length, 1);
+    assert.equal(refuseStaged(lay([box("aside", 9, -1, 0.5)])).length, 1);
   });
 
   test("a knot inside the interval and a body without a place are refused", (): void => {

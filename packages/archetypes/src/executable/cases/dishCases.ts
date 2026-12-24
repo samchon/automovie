@@ -165,14 +165,14 @@ export const dishCases: Readonly<Record<string, IArchetypeCase>> = {
     thickness: 0.05,
     mass: 0.02,
   }),
-  "dish-cleaning-cloth-without-width-refused": {
+  "dish-cleaning-cloth-without-width-faulty": {
     create: () =>
       AutoMovieArchetypeCleaning.create({
         location: { file: "src/executable/cases/dishCases.ts", line: 171, column: 7 },
         kind: "cloth",
         width: 0,
       }),
-    refused: "Value outside The object has a width.",
+    faults: "Value outside The object has a width.",
   },
   "dish-cleaning-sponge": wiper({
     location: {

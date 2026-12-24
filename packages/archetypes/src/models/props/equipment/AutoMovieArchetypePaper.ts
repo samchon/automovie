@@ -48,8 +48,13 @@ export namespace AutoMovieArchetypePaper {
     id?: string;
     format: "foldedMap";
 
-    /** Layers the map is folded into, side by side when unfolded; 2 when absent. */
-    panels?: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
+    /**
+     * Layers the map is folded into, side by side when unfolded; 2 when absent.
+     *
+     * @type uint32
+     * @minimum 2
+     */
+    panels?: number;
     width?: number;
     length?: number;
     thickness: number;

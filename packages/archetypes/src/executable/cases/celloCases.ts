@@ -22,13 +22,13 @@ const instrument = (kind: Kind, changes: Changes = {}) =>
     ...changes,
   });
 
-const refusal = (
+const fault = (
   kind: Kind,
   changes: Changes,
   reason: string,
 ): IArchetypeCase => ({
   create: () => instrument(kind, changes),
-  refused: reason,
+  faults: reason,
 });
 
 const NUT_HEIGHT = C.endpinLength + C.bodyLength + C.neckLength;
@@ -172,30 +172,30 @@ export const celloCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  "cello-waist-too-wide": refusal(
+  "cello-waist-too-wide": fault(
     "cello",
     { waist: 0.3 },
     "The waist is narrower than the upper bout.",
   ),
-  "cello-narrow-lower-bout": refusal(
+  "cello-narrow-lower-bout": fault(
     "cello",
     { lowerBout: 0.3 },
     "The lower bout is the widest.",
   ),
-  "cello-narrow-neck": refusal(
+  "cello-narrow-neck": fault(
     "cello",
     { neckWidth: 0.03 },
     "Four strings fit over the neck.",
   ),
-  "cello-wide-bridge": refusal(
+  "cello-wide-bridge": fault(
     "cello",
     { stringSpacing: 0.02 },
     "The bridge stands between the sound holes.",
   ),
-  "cello-bow-long-frog": refusal(
+  "cello-bow-long-frog": fault(
     "bow",
     { frogLength: 0.3 },
     "The frog is short beside the stick.",
   ),
-  "cello-hair-on-cello": refusal("cello", { hairDrop: 0.02 }, OTHER_KIND_REASON),
+  "cello-hair-on-cello": fault("cello", { hairDrop: 0.02 }, OTHER_KIND_REASON),
 };

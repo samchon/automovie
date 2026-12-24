@@ -23,9 +23,15 @@ export namespace IAutoMovieRoutePlan {
      *
      * The body may bear on every ground listed here, so a ground that it may not
      * use is left out. A ground alone stops nothing above it; the solid under it
-     * does.
+     * does. Only what stands at the second {@link at} counts.
      */
-    readonly scene: readonly IAutoMovieEnvironmentCollisionShape[];
+    readonly scene: readonly IStanding[];
+
+    /**
+     * Second on the scene's clock at which the body leaves; 0 when absent. What
+     * stands then counts as standing there for the whole way.
+     */
+    readonly at?: number;
 
     /** What goes. */
     readonly body: IBody;
@@ -48,9 +54,10 @@ export namespace IAutoMovieRoutePlan {
      * Distance between neighbouring placements of the search, metres.
      *
      * A passage that leaves less than half of this on each side of the body may be
-     * missed, and so may a crack or a ridge narrower than half of it. Half of it
-     * costs four times the work for a body that is round, and eight times for any
-     * other.
+     * missed. The ground is read at every border that a contact crosses, however
+     * narrow the crack or the ridge there. Only the noise of a graded ground is
+     * read no closer than half of this. Half of it costs four times the work for
+     * a body that is round, and eight times for any other.
      *
      * @exclusiveMinimum 0
      */
@@ -63,6 +70,20 @@ export namespace IAutoMovieRoutePlan {
      * @minimum 1
      */
     readonly most: number;
+  }
+
+  /**
+   * A shape of the scene and the seconds in which it stands there.
+   *
+   * A thing that moves is listed once for each place it takes, such as a door
+   * leaf closed until second 3 and open from it.
+   */
+  export interface IStanding extends IAutoMovieEnvironmentCollisionShape {
+    /** First second at which it stands there; from the beginning when absent. */
+    readonly from?: number;
+
+    /** Second from which it no longer does; to the end when absent. */
+    readonly until?: number;
   }
 
   /** A body that goes, and what it can do. */
@@ -204,5 +225,7 @@ export namespace IAutoMovieRoutePlan {
     /** Ground at nearly the same height. */
     | "step"
     /** Ground at all. */
-    | "gap";
+    | "gap"
+    /** Leave to go this way over the ground. */
+    | "direction";
 }

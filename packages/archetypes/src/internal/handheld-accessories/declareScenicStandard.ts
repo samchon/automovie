@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeScenicStandard } from "../../models/props/equipment/AutoMovieArchetypeScenicStandard";
+import { touching } from "../contact-surfaces/touching";
 import { sheetOf } from "../yielding-parts/sheetOf";
 
 /**
@@ -95,7 +96,7 @@ export function declareScenicStandard(
           ] as const)
         : []),
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -137,7 +138,7 @@ export function declareScenicStandard(
         width: headSpan,
         depth: headSpan,
       },
-    ],
+    ]),
     physics: { mass, material: "wood" },
   };
 }

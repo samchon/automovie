@@ -7,6 +7,7 @@ import type { PlainStatement } from "./PlainStatement";
 import type { ReadingPath } from "./ReadingPath";
 import { DIRECTION_NAMES } from "./DIRECTION_NAMES";
 import { addFinding } from "./addFinding";
+import { assumeError } from "./assumeError";
 import { checkBounds } from "./checkBounds";
 import { checkHold } from "./checkHold";
 import { checkRange } from "./checkRange";
@@ -56,9 +57,12 @@ export function checkStatement(reading: IReading, { segments }: IReadingEntry, s
         conflict(["hold"], "One direction that is not open", "All directions are open, so nothing holds.", "Hold one, or remove the relation.");
       for (const side of ["begin", "end"] as const)
         if (statement[side]?.speed !== undefined && statement[side]?.speedTolerance === undefined)
-          missing([side, "speedTolerance"], "The greatest error of the speed", "A speed is stated without its error.");
+          assume([side, "speedTolerance"], "The greatest error of the speed", "A speed is stated without its error.", statement[side]!.speed);
       if (statement.end?.approach !== undefined)
-        conflict(["end", "approach"], "No approach at an end", "Nothing comes to a relation that ends.", "State it at the begin.");
+        addFinding(report, {
+          kind: "conflict", segments: [...segments, "end", "approach"], expected: "No approach at an end", reason: "Nothing comes to a relation that ends.", fix: "State it at the begin.",
+          remedy: { at: [...segments, "end", "approach"] },
+        });
       checkOwn(["begin", "approach"], statement.begin?.approach as IAutoMovieStagingApproach | undefined);
       break;
     }
@@ -69,8 +73,8 @@ export function checkStatement(reading: IReading, { segments }: IReadingEntry, s
         const [, frame] = frames;
         if (frames[0]?.type === "fixed" && frame?.type === "fixed" && frames[0].body === frame.body && frames[0].link === frame.link)
           conflict(["aim", "frame"], "A frame that can move in the other one", "Both frames are rigid in one link, or in the world.", "Name the frame that shall be there.");
-        if (velocity?.linear !== undefined && speedTolerance === undefined) missing(["aim", "speedTolerance"], "The greatest error of the speed", "A speed is stated without its error.");
-        if (velocity?.angular !== undefined && turnTolerance === undefined) missing(["aim", "turnTolerance"], "The greatest error of the turning speed", "A turning speed is stated without its error.");
+        if (velocity?.linear !== undefined && speedTolerance === undefined) assume(["aim", "speedTolerance"], "The greatest error of the speed", "A speed is stated without its error.", velocity.linear);
+        if (velocity?.angular !== undefined && turnTolerance === undefined) assume(["aim", "turnTolerance"], "The greatest error of the turning speed", "A turning speed is stated without its error.", velocity.angular);
       }
       checkOwn(["approach"], approach as IAutoMovieStagingApproach | undefined);
       if (by?.length === 0) missing(["by"], "A coordinate at least", "No coordinate may move for the goal.");
@@ -168,6 +172,14 @@ export function checkStatement(reading: IReading, { segments }: IReadingEntry, s
 
   function own(place: ReadingPath, body: string, expected: string): void {
     if (body !== expected) conflict(place, `A coordinate of "${expected}"`, `The base moves "${expected}" and not "${body}".`, "Name a coordinate of the same body.");
+  }
+
+  /** Take a hundredth of a stated speed as its error. */
+  function assume(place: ReadingPath, expected: string, reason: string, stated: unknown): void {
+    addFinding(report, {
+      warning: true, kind: "missing", segments: [...segments, ...place], expected, reason: `${reason} A hundredth of it is assumed.`, fix: "State it.",
+      remedy: { at: [...segments, ...place], to: assumeError([stated], reading.staging.tolerance.distance) },
+    });
   }
 
   function missing(place: ReadingPath, expected: string, reason: string): void {

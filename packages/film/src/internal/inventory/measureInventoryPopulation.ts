@@ -58,7 +58,9 @@ export function measureInventoryPopulation(
     let groundTriangles: number = 0;
     let groundVertices: number = 0;
     let groundDraws: number = 0;
-    for (const mesh of AutoMovieGeometryPrimitiveMeshingOperations.tessellateSpace(space)) {
+    // @todo A surface of the ground that gives no mesh is not counted, and its errors are
+    //   dropped here. They wait for a list of findings in the result of this measure.
+    for (const { value: mesh } of AutoMovieGeometryPrimitiveMeshingOperations.tessellateSpace(space)) {
       if (mesh === null) continue;
       ++groundDraws;
       groundTriangles += mesh.indices.length / 3;

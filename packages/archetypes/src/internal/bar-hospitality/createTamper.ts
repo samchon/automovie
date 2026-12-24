@@ -3,6 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeBarHospitality } from "../../models/props/household/AutoMovieArchetypeBarHospitality";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { quantity } from "../authored-measures/quantity";
+import { touching } from "../contact-surfaces/touching";
 import { BAR_HOSPITALITY_BUILD } from "./BAR_HOSPITALITY_BUILD";
 import { BAR_HOSPITALITY_UNITS } from "./BAR_HOSPITALITY_UNITS";
 import { declareTamper } from "./declareTamper";
@@ -53,7 +54,7 @@ export function createTamper(
     },
     parts,
     connections,
-    sites: [
+    sites: touching([
       grip,
       {
         id: "seat",
@@ -66,7 +67,7 @@ export function createTamper(
         width: face,
         depth: face,
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "steel",

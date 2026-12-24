@@ -118,6 +118,12 @@ export interface IAutoMovieModelProducts {
    */
   readonly moments: Readonly<Record<string, IAutoMovieCombinePhysicalMassProperties.IPart>>;
 
+  /**
+   * Qualified ids of the parts that have matter but neither mass nor density. A part that
+   * is only drawn and a line are none.
+   */
+  readonly unweighed: readonly string[];
+
   /** Part-local collision hulls, indexed by qualified part id. */
   readonly convexCells: IAutoMovieCompiledModel["cells"];
 
@@ -143,8 +149,8 @@ export interface IAutoMovieModelProducts {
   /** Wind-loaded elastic beams by part. */
   readonly beams: IAutoMovieCompiledModel["stems"];
 
-  /** Driven and towed mechanisms share a rest measurement request. */
-  readonly runningGear: IAutoMovieVehicle | IAutoMovieVehicle.ITowed;
+  /** The driven or towed mechanism, measured at rest. Null where the model declares none. */
+  readonly runningGear: IAutoMovieVehicle | IAutoMovieVehicle.ITowed | null;
 
   /** Neutral observations and rig products. A skeleton needs no skin. */
   readonly anthropometry: IAutoMovieModelProducts.IAnthropometry;
@@ -166,7 +172,10 @@ export interface IAutoMovieModelProducts {
   readonly kinematics: IAutoMovieHumanPoseProjection;
   /** Complete neutral mass and collision geometry for motion audits without joint efforts. */
   readonly humanSegments: IAutoMovieModelProducts.IHumanSegments;
-  /** Require complete drive evidence, including both efforts. Never infer a missing reverse effort. */
+  /**
+   * What was not measured, such as a turn, a drive or an effort, stays absent and is named
+   * in a warning. A missing reverse effort is never inferred.
+   */
   readonly profile: IAutoMoviePhysicalProfile;
   readonly polygon: IAutoMovieModel;
   /** Measured bind geometry in Human coordinates, independent of clinical ranges. */
@@ -213,8 +222,10 @@ export interface IAutoMovieModelProducts {
   readonly yields: IAutoMovieCompiledModel["yields"];
 
   /**
-   * Measured dimensionless coefficients for the requested material pair. The
-   * part's own measured pair comes before the one its material states.
+   * Dimensionless coefficients for the requested material pair. The part's own
+   * measured pair comes before the one its material states. A pair that nobody
+   * measured gets the mean of what each material has against itself, or that of
+   * the one that states it, and a warning says so.
    */
   readonly friction: IAutoMovieModelProducts.IFriction;
 
@@ -256,12 +267,14 @@ export namespace IAutoMovieModelProducts {
     /**
      * Cut at millimetres above the floor. Select trunk triangles only when requested.
      * The farthest crossings are read along the unit `directions`, each along `+Z` and
-     * `+X`; none when omitted.
+     * `+X`; none when omitted. The outer boundaries close gaps up to `bridge`
+     * millimetres, only meeting ends when omitted.
      */
     cut(
       height: number,
       selected: boolean,
       directions?: readonly (readonly [number, number])[],
+      bridge?: number,
     ): IAutoMovieMeshSectionCut;
   }
 
@@ -281,9 +294,11 @@ export namespace IAutoMovieModelProducts {
   }
 
   /**
-   * Each physical carrier has measured geometry and an observed mass.
-   * Refuse incomplete coverage, duplicate or unknown carriers and conflicting
-   * totals. Record measurement sources and the uniform density assumption
+   * Each physical carrier has measured geometry and an observed mass, or the
+   * mass that a prior gives it. Warnings name parts that were not weighed,
+   * duplicate or unknown carriers and conflicting totals. Without any weight
+   * the product has no value, and the finding names the missing weight.
+   * Record measurement sources and the uniform density assumption
    * used for each carrier's local centre and inertia in provenance.
    * Simulation requires the full profile.
    */

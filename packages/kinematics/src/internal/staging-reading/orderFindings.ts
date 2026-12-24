@@ -1,32 +1,41 @@
 import type { IReadingFinding } from "./IReadingFinding";
+import type { ReadingPath } from "./ReadingPath";
 
 /**
- * Put findings in the order of the staging and tell each once: all passes of a cycle read
+ * Put findings in the order of the declaration and tell each once: all passes of a cycle read
  * the same text, so they find the same faults.
+ *
+ * An entry of a list goes by its number and a field by its place in the declaration. A field
+ * that the declaration lacks comes after those that it has, in the order in which they were met.
+ *
+ * @param declared The text in which the findings lie.
+ * @param first Fields of the declaration itself that come before its others.
  */
-export function orderFindings(findings: readonly IReadingFinding[]): IReadingFinding[] {
+export function orderFindings(findings: readonly IReadingFinding[], declared: object, first: readonly string[]): IReadingFinding[] {
   const seen: Set<string> = new Set<string>();
-  return findings.filter(({ kind, segments, reason }): boolean => {
+  const met: Map<string | number, number> = new Map<string | number, number>();
+  const ranked: readonly { readonly finding: IReadingFinding; readonly ranks: readonly number[] }[] = findings.flatMap((finding) => {
+    const { kind, segments, reason } = finding;
     const key: string = JSON.stringify([kind, segments, reason]);
-    if (seen.has(key)) return false;
+    if (seen.has(key)) return [];
     seen.add(key);
-    return true;
-  }).sort(compareFindings);
-}
+    for (const segment of segments) if (met.has(segment) === false) met.set(segment, met.size);
+    return [{ finding, ranks: ranksOf(segments) }];
+  });
+  return Array.from(ranked).sort(({ ranks: a }, { ranks: b }): number => {
+    for (let index: number = 0; index < Math.min(a.length, b.length); ++index) if (a[index] !== b[index]) return a[index]! - b[index]!;
+    return a.length - b.length;
+  }).map(({ finding }): IReadingFinding => finding);
 
-/** Compare by part of the staging, then by the numbers on the way. Fields of one record keep their order. */
-function compareFindings({ segments: a }: IReadingFinding, { segments: b }: IReadingFinding): number {
-  const part: number = partOf(a?.[0]) - partOf(b?.[0]);
-  if (part !== 0) return part;
-  for (let index: number = 0; index < Math.min(a?.length ?? 0, b?.length ?? 0); ++index) {
-    const [left, right] = [a![index]!, b![index]!];
-    if (typeof left === "number" && typeof right === "number" && left !== right) return left - right;
-    if (left !== right) return 0;
+  function ranksOf(segments: ReadingPath): readonly number[] {
+    let holder: unknown = declared;
+    return segments.map((segment: string | number, depth: number): number => {
+      const fields: Readonly<Record<string, unknown>> = typeof holder === "object" && holder !== null ? holder as Readonly<Record<string, unknown>> : {};
+      holder = fields[segment];
+      if (typeof segment === "number") return segment;
+      const names: readonly string[] = depth === 0 ? [...first, ...Object.keys(fields)] : Object.keys(fields);
+      const place: number = names.indexOf(segment);
+      return place < 0 ? names.length + met.get(segment)! : place;
+    });
   }
-  return 0;
-}
-
-/** Bodies first, then statements, then the rest. */
-function partOf(name: string | number | undefined): number {
-  return name === "bodies" ? 0 : name === "statements" ? 1 : 2;
 }

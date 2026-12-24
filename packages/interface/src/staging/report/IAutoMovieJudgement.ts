@@ -10,10 +10,11 @@ export interface IAutoMovieJudgement {
   readonly windows: readonly IAutoMovieJudgement.IWindow[];
 
   /**
-   * The first second at which it is true. It is never later than the real one and
-   * at most the tolerance of time earlier, and there no measure misses its bound by
-   * more than a quarter of its tolerance. `null` when there is none, when it
-   * cannot be told or when it was not asked.
+   * The first second at which it is true for certain. It is never later than the real
+   * one and at most the tolerance of time earlier, and there no measure misses its
+   * bound by more than a quarter of its tolerance. Open windows may stand before it,
+   * and an error of the kind `undecided` then names the first of them. `null` when it
+   * is true for certain at no second or when it was not asked.
    */
   readonly first: number | null;
 }

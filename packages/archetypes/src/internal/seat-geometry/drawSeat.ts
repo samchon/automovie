@@ -6,6 +6,7 @@ import type {
 import type { AutoMovieArchetypeSeat } from "../../models/furniture/AutoMovieArchetypeSeat";
 import { angleLimit } from "../authored-measures/angleLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { countLimit } from "../authored-measures/countLimit";
 import { foreignLimits } from "../authored-measures/foreignLimits";
 import { openLaws } from "../authored-measures/openLaws";
 import { scaled } from "../authored-measures/scaled";
@@ -18,9 +19,6 @@ import { seatFits } from "./seatFits";
 type Dimension = AutoMovieArchetypeSeat.Dimension;
 type Kind = AutoMovieArchetypeSeat.Kind;
 
-/** The most places one bench or sofa has. */
-const PLACES: number = 12;
-
 /** The largest square turned to face out of the corner of arm and back. */
 const CORNER = {
   cornerSpan: {
@@ -31,6 +29,9 @@ const CORNER = {
   cornerSide: { type: "inscribed-side", diameter: "cornerSpan", ratio: 1 },
 } as const;
 
+const isShared = (kind: Kind): boolean =>
+  kind === "bench" || kind === "backlessBench" || kind === "sofa";
+
 const isArmed = (kind: Kind): boolean =>
   kind === "office" || kind === "armchair" || kind === "sofa";
 
@@ -38,6 +39,7 @@ const sizesOf = (kind: Kind): Dimension[] => [
   "mass",
   ...(Object.keys(SEAT_REFERENCE[kind]) as Dimension[]),
   ...(isArmed(kind) ? (["armLength"] as const) : []),
+  ...(isShared(kind) ? (["places"] as const) : []),
   ...(kind === "sofa" ? (["footHeight"] as const) : []),
 ];
 
@@ -55,21 +57,6 @@ export function drawSeat(
       sizesOf(of),
       `A ${of} has it.`,
     ),
-    ...(of === "bench" || of === "backlessBench" || of === "sofa"
-      ? {
-          choices: {
-            places: {
-              value: String(places),
-              options: Object.fromEntries(
-                Array.from({ length: PLACES }, (_, index) => [
-                  String(index + 1),
-                  {},
-                ]),
-              ),
-            },
-          },
-        }
-      : {}),
   });
   return withReference<Dimension>(
     {
@@ -90,6 +77,9 @@ export function drawSeat(
         ...authoredLimits<Dimension>(SEAT_UNITS, {
           mass: "Weigh the empty seat and divide it by its places.",
         }),
+        ...(isShared(kind)
+          ? { places: countLimit<Dimension>(1, "Each sitter has a place.") }
+          : {}),
         ...statedLimits<Dimension>(params, SEAT_UNITS, {
           ...(isArmed(kind) ? { armLength: "The arms have a length." } : {}),
           ...(kind === "sofa"

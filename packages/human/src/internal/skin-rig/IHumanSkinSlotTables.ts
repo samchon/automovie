@@ -7,6 +7,4 @@ export interface IHumanSkinSlotTables {
   mirrorSlot: Int32Array;
   /** Strict rank of each slot's joint name matching `String.prototype.localeCompare`. */
   nameRank: Int32Array;
-  /** Palette slot of the fallback joint (defaults to `"hips"` when present, else `0`). */
-  fallbackSlot: number;
 }

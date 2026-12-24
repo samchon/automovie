@@ -6,6 +6,7 @@ import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { statedLimits } from "../authored-measures/statedLimits";
+import { touching } from "../contact-surfaces/touching";
 import { HAIR_CLIP_LIMITS } from "./HAIR_CLIP_LIMITS";
 import { HAIR_CLIP_UNITS } from "./HAIR_CLIP_UNITS";
 
@@ -91,7 +92,6 @@ export function createBobbyPin(
               radii: { x: half, y: half },
               from: 0,
               to: -180,
-              segments: 12,
             },
             ...CRIMPS.map(({ along, inward }) => ({
               x: difference(scaled(inward, quantity("crimp")), half),
@@ -110,7 +110,7 @@ export function createBobbyPin(
         child: { part: "wire" },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -133,7 +133,7 @@ export function createBobbyPin(
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
       },
-    ],
+    ]),
     physics: { mass: quantity("mass"), material: "steel" },
   };
 }

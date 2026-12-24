@@ -9,7 +9,7 @@ import { AutoMovieArchetypeStageTrailHandspike } from "../../models/props/equipm
 import { AutoMovieArchetypeStageWorm } from "../../models/props/equipment/AutoMovieArchetypeStageWorm";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 
 /** A longer thrower of an author's own sizes. */
 function ownAtlatl(change: Partial<AutoMovieArchetypeStageAtlatl.IParams>) {
@@ -186,7 +186,7 @@ export const stageToolCases: Readonly<Record<string, IArchetypeCase>> = {
       ...SPUR_PROMISES,
     ],
   },
-  ...refusalCases(ownAtlatl, {
+  ...faultyCases(ownAtlatl, {
     "stage-atlatl-with-its-spur-on-the-handle": [
       { length: 0.18 },
       "The spur stands beyond the handle.",
@@ -223,7 +223,7 @@ export const stageToolCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(ownSling, {
+  ...faultyCases(ownSling, {
     "stage-sling-with-cords-too-short-to-meet": [
       { pouchLength: 0.7 },
       "Each cord reaches from its end of the pouch to above the middle.",
@@ -310,36 +310,36 @@ export const stageToolCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(ownWorm, {
-    "stage-worm-as-heavy-as-its-iron-refused": [
+  ...faultyCases(ownWorm, {
+    "stage-worm-as-heavy-as-its-iron-faulty": [
       { ironMass: 1.4 },
       "The staff has a weight of its own.",
     ],
-    "stage-worm-without-room-for-its-branches-refused": [
+    "stage-worm-without-room-for-its-branches-faulty": [
       { socketLength: 0.19 },
       "The branches stand below the socket.",
     ],
-    "stage-worm-with-a-closed-middle-refused": [
+    "stage-worm-with-a-closed-middle-faulty": [
       { coilDiameter: 0.02 },
       "The two branches wind round an open middle.",
     ],
   }),
-  ...refusalCases(ownSpongeRammer, {
-    "stage-sponge-rammer-without-a-staff-refused": [
+  ...faultyCases(ownSpongeRammer, {
+    "stage-sponge-rammer-without-a-staff-faulty": [
       { spongeLength: 1.5 },
       "The two heads leave a staff of the length.",
     ],
-    "stage-sponge-rammer-with-a-thick-neck-refused": [
+    "stage-sponge-rammer-with-a-thick-neck-faulty": [
       { neckDiameter: 0.08 },
       "The rammer head has a neck.",
     ],
   }),
-  ...refusalCases(ownHandspike, {
-    "stage-trail-handspike-with-its-stop-above-its-foot-refused": [
+  ...faultyCases(ownHandspike, {
+    "stage-trail-handspike-with-its-stop-above-its-foot-faulty": [
       { stopHeight: 0.21 },
       "The stop passes through the foot.",
     ],
-    "stage-trail-handspike-of-foot-alone-refused": [
+    "stage-trail-handspike-of-foot-alone-faulty": [
       { footLength: 1.3 },
       "The foot leaves a lever of the length.",
     ],

@@ -156,13 +156,32 @@ test("fails admitted textured work when its candidate budget exhausts", (): void
   assert.deepEqual(outcome.errors[0]?.value, { required: 2, limit: 1 });
 });
 
-test("refuses malformed identity, rasters and numerical policy before emitting progress", (): void => {
+test("compares the first two usable views and names what is wrong with the input", (): void => {
+  const variants: [string, string, unknown, string[], (input: IAutoMovieRecoveryCameraPairInput) => void][] = [
+    ["blank scene identity", "$input.objectId", " ", ["first", "second"], (value) => (value.objectId = " ")],
+    ["extra view", "$input.views", 3, ["first", "second"], (value) => value.views.push({ ...value.views[1]!, id: "extra" })],
+    ["duplicate view ID", "$input.views[1].id", "first", ["first", "view-1"], (value) => (value.views[1]!.id = "first")],
+    ["blank provenance", "$input.views[1].pixelProvenance", "", ["first", "second"], (value) => (value.views[1]!.pixelProvenance = "")],
+    ["short raster before a third view", "$input.views[1].rgb8", 2, ["first", "extra"], (value) => {
+      value.views.push({ ...value.views[1]!, id: "extra" });
+      value.views[1]!.rgb8 = new Uint8Array(2);
+    }],
+  ];
+  for (const [label, path, wrong, sources, mutate] of variants) {
+    const input = singletons();
+    mutate(input);
+    const outcome = estimateRecoveryCameraPair(input);
+    assert.ok(!outcome.success && outcome.type === "partial" && outcome.value !== null, label);
+    assert.deepEqual(outcome.errors.map((error) => [error.path, error.value]), [[path, wrong]], label);
+    assert.deepEqual(outcome.value.sources.map(({ id }) => id), sources, label);
+  }
+});
+
+test("refuses a missing second view and numerical policy before emitting progress", (): void => {
   const variants: [string, (input: IAutoMovieRecoveryCameraPairInput) => void][] = [
-    ["blank scene identity", (value) => (value.objectId = " ")],
+
     ["single view", (value) => value.views.pop()],
-    ["extra view", (value) => value.views.push({ ...value.views[1]!, id: "extra" })],
-    ["duplicate view ID", (value) => (value.views[1]!.id = value.views[0]!.id)],
-    ["blank provenance", (value) => (value.views[1]!.pixelProvenance = "")],
+
     ["short raster", (value) => (value.views[1]!.rgb8 = new Uint8Array(2))],
     ["zero focal length", (value) => (value.views[1]!.camera.focalPx[0] = 0)],
     ["too few offered pixels", (value) => (value.budget.maxPixels = 1)],
@@ -184,10 +203,7 @@ test("refuses malformed identity, rasters and numerical policy before emitting p
     assert.equal(outcome.type, "refused", label);
     assert.ok(!outcome.success, label);
     assert.equal(outcome.errors[0]!.kind, "admission", label);
-    if (label === "duplicate view ID") {
-      assert.equal(outcome.errors[0]!.path, "$input.views[1].id");
-      assert.equal(outcome.errors[0]!.value, input.views[0]!.id);
-    }
+
     assert.equal(outcome.value, null, label);
     assert.equal(reported, false, label);
   }

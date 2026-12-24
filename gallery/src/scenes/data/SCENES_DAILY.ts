@@ -2,7 +2,6 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanEffectorHeld,
   IAutoMovieMotionHumanGesture,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanCustody,
@@ -14,21 +13,30 @@ import {
 
 import type { IScene } from "../structures/IScene";
 import { HUSH } from "./HUSH";
+import { prepareTabletop } from "./prepareTabletop";
 import { SceneBuild } from "./SceneBuild";
 import { SCENE_GESTURES } from "./SCENE_GESTURES";
 
-const { act, object, person, scene, seat, to, worn }: typeof SceneBuild =
+const { act, object, person, scene, seat, staged, to, worn }: typeof SceneBuild =
   SceneBuild;
 
-/** A dining table's top above the floor, metres: the middle of its band. */
-const DINING_TOP: number = 0.736;
+/**
+ * Each diner returns the mug to its place on the right of the setting: left of
+ * the table's middle and behind its front edge, metres. They sit at the ends.
+ */
+const TABLE_LENGTH: number = 1.2;
+const ANA_MUG = [TABLE_LENGTH / 2 - 0.15, 0.28] as const;
+const BEN_MUG = [0.15 - TABLE_LENGTH / 2, 0.52] as const;
 
-/** Each diner returns the mug to its place on the right of the setting. */
-const ANA_MUG: IAutoMovieVector3 = { x: -0.45, y: DINING_TOP, z: 1.62 };
-const BEN_MUG: IAutoMovieVector3 = { x: 0.45, y: DINING_TOP, z: 1.38 };
+/**
+ * How far the edge of a table lies ahead of the middle of a seat, as a share of the
+ * sitter's thigh: over the lap, or just past the knees of someone who only sits there.
+ */
+const LAP: number = 0.75;
+const KNEES: number = 1.1;
 
-/** A desk's top above the floor, metres: the middle of its band. */
-const DESK_TOP: number = 0.74;
+/** From the middle of a dining chair forward to where its diner stands before sitting, metres. */
+const CHAIR_STAND: number = 0.24;
 
 /**
  * A jolt from the front that sends a performer facing +Z back a recovery step:
@@ -41,111 +49,107 @@ const STUMBLE_BACK: AutoMovieMotionHumanReaction.IBalanceRecovery = {
   recover: 1.2,
 };
 
-/** The counter frame the smoker taps ash onto and stubs the cigarette out on. */
-const ASHTRAY: IAutoMovieMotionFrameTarget = {
-  type: "world",
-  transform: {
-    position: { x: -0.1, y: SceneBuild.COUNTER_TOP, z: 0.5 },
-    rotation: { x: 0, y: 0, z: 0, w: 1 },
-  },
-};
-
-/** Clearance frame 4 cm above the ashtray for tapping ash off the cigarette. */
-const ASHTRAY_ABOVE: IAutoMovieMotionFrameTarget = {
-  type: "offset",
-  of: ASHTRAY,
-  transform: {
-    position: { x: 0, y: 0.04, z: 0 },
-    rotation: { x: 0, y: 0, z: 0, w: 1 },
-  },
-};
-
 const CIG_FLAME: IAutoMovieMotionHumanEffectorHeld = {
   type: "held",
   prop: "cig",
   site: "flame",
 };
 
-/** Two taps of the held cigarette flame onto the ashtray, then withdraw. */
-const TAP_ASH: IAutoMovieMotionHumanGesture.IStroke = {
-  clock: {
-    phases: [
-      { name: "prepare", length: 0.4, fixed: true, event: false },
-      { name: "strokeStart", length: 0.6, fixed: true },
-      { name: "strokeEnd", length: 0, still: true, fixed: true },
-      { name: "retract", length: 0.4, fixed: true },
-    ],
-  },
-  operations: [
-    AutoMovieMotionHumanReach.arm<IAutoMovieMotionHumanGesture.Instant>({
-      side: "right",
-      back: "end",
-      stages: [
-        {
-          type: "goal",
-          start: "strokeStart",
-          goal: { effector: CIG_FLAME, target: ASHTRAY_ABOVE, align: "contact" },
-        },
-        {
-          type: "stroke",
-          start: "strokeStart",
-          end: "strokeEnd",
-          count: 2,
-          stroke: {
-            type: "between",
-            from: { effector: CIG_FLAME, target: ASHTRAY_ABOVE, align: "contact" },
-            to: { effector: CIG_FLAME, target: ASHTRAY, align: "contact" },
-          },
-        },
-        {
-          type: "goal",
-          start: "strokeEnd",
-          end: "retract",
-          goal: { effector: CIG_FLAME, target: ASHTRAY_ABOVE, align: "contact" },
-        },
+/**
+ * Two taps of the held cigarette flame onto the ashtray, each from 4 cm above
+ * it, then withdraw.
+ */
+function tapAsh(ashtray: IAutoMovieMotionFrameTarget): IAutoMovieMotionHumanGesture.IStroke {
+  const above: IAutoMovieMotionFrameTarget = {
+    type: "offset",
+    of: ashtray,
+    transform: {
+      position: { x: 0, y: 0.04, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+    },
+  };
+  return {
+    clock: {
+      phases: [
+        { name: "prepare", length: 0.4, fixed: true, event: false },
+        { name: "strokeStart", length: 0.6, fixed: true },
+        { name: "strokeEnd", length: 0, still: true, fixed: true },
+        { name: "retract", length: 0.4, fixed: true },
       ],
-    }),
-    AutoMovieMotionHumanCustody.prepareCarry<IAutoMovieMotionHumanGesture.Instant>({
-      prop: "cig",
-      sides: ["right"],
-      start: "start",
-      end: "end",
-    }),
-  ],
-};
+    },
+    operations: [
+      AutoMovieMotionHumanReach.arm<IAutoMovieMotionHumanGesture.Instant>({
+        side: "right",
+        back: "end",
+        stages: [
+          {
+            type: "goal",
+            start: "strokeStart",
+            goal: { effector: CIG_FLAME, target: above, align: "contact" },
+          },
+          {
+            type: "stroke",
+            start: "strokeStart",
+            end: "strokeEnd",
+            count: 2,
+            stroke: {
+              type: "between",
+              from: { effector: CIG_FLAME, target: above, align: "contact" },
+              to: { effector: CIG_FLAME, target: ashtray, align: "contact" },
+            },
+          },
+          {
+            type: "goal",
+            start: "strokeEnd",
+            end: "retract",
+            goal: { effector: CIG_FLAME, target: above, align: "contact" },
+          },
+        ],
+      }),
+      AutoMovieMotionHumanCustody.prepareCarry<IAutoMovieMotionHumanGesture.Instant>({
+        prop: "cig",
+        sides: ["right"],
+        start: "start",
+        end: "end",
+      }),
+    ],
+  };
+}
 
 /** Press the held cigarette flame onto the ashtray to stub it out, then withdraw. */
-const STUB_OUT: IAutoMovieMotionHumanGesture.IStroke = {
-  clock: {
-    phases: [
-      { name: "prepare", length: 0.4, fixed: true, event: false },
-      { name: "strokeStart", length: 0, fixed: true },
-      { name: "strokeEnd", length: 0.6, still: true, fixed: true },
-      { name: "retract", length: 0.4, fixed: true },
-    ],
-  },
-  operations: [
-    AutoMovieMotionHumanReach.arm<IAutoMovieMotionHumanGesture.Instant>({
-      side: "right",
-      back: "end",
-      stages: [
-        {
-          type: "goal",
-          start: "strokeStart",
-          end: "retract",
-          touch: true,
-          goal: { effector: CIG_FLAME, target: ASHTRAY, align: "contact" },
-        },
+function stubOut(ashtray: IAutoMovieMotionFrameTarget): IAutoMovieMotionHumanGesture.IStroke {
+  return {
+    clock: {
+      phases: [
+        { name: "prepare", length: 0.4, fixed: true, event: false },
+        { name: "strokeStart", length: 0, fixed: true },
+        { name: "strokeEnd", length: 0.6, still: true, fixed: true },
+        { name: "retract", length: 0.4, fixed: true },
       ],
-    }),
-    AutoMovieMotionHumanCustody.prepareCarry<IAutoMovieMotionHumanGesture.Instant>({
-      prop: "cig",
-      sides: ["right"],
-      start: "start",
-      end: "end",
-    }),
-  ],
-};
+    },
+    operations: [
+      AutoMovieMotionHumanReach.arm<IAutoMovieMotionHumanGesture.Instant>({
+        side: "right",
+        back: "end",
+        stages: [
+          {
+            type: "goal",
+            start: "strokeStart",
+            end: "retract",
+            touch: true,
+            goal: { effector: CIG_FLAME, target: ashtray, align: "contact" },
+          },
+        ],
+      }),
+      AutoMovieMotionHumanCustody.prepareCarry<IAutoMovieMotionHumanGesture.Instant>({
+        prop: "cig",
+        sides: ["right"],
+        start: "start",
+        end: "end",
+      }),
+    ],
+  };
+}
 
 const BRACE_IMPACT = { prepare: 0.5, hold: 1.5 } as const;
 const STROLL = { stride: 1.05, armSwing: 0.8 } as const;
@@ -157,7 +161,7 @@ const SELFIE_FRAME: IAutoMovieMotionFrameTarget = {
   of: { type: "link", link: "chest" },
   axes: "heading",
   x: { shares: { shoulderHalfWidth: -0.4 } },
-  y: { metres: 0.15 },
+  y: { shares: { upperArm: 0.5 } },
   z: { shares: { forearm: 1.4 } },
 };
 
@@ -165,17 +169,17 @@ const FAN_FROM: IAutoMovieMotionFrameTarget = {
   type: "proportional",
   of: { type: "site", site: "cheekRight" },
   axes: "heading",
-  x: { metres: -0.12 },
-  z: { metres: 0.1 },
+  x: { shares: { handBreadth: -1.5 } },
+  z: { shares: { handBreadth: 1.25 } },
 };
 
 const FAN_TO: IAutoMovieMotionFrameTarget = {
   type: "proportional",
   of: { type: "site", site: "cheekRight" },
   axes: "heading",
-  x: { metres: -0.18 },
-  y: { metres: 0.04 },
-  z: { metres: 0.14 },
+  x: { shares: { handBreadth: -2.25 } },
+  y: { shares: { handBreadth: 0.5 } },
+  z: { shares: { handBreadth: 1.75 } },
 };
 
 /** Each of the three kisses of a farewell. */
@@ -314,7 +318,7 @@ export const SCENES_DAILY: readonly IScene[] = [
                       type: "proportional",
                       of: { type: "site", site: "cheekRight" },
                       axes: "heading",
-                      y: { metres: -0.03 },
+                      y: { shares: { handBreadth: -0.35 } },
                     },
                   },
                 },
@@ -376,7 +380,7 @@ export const SCENES_DAILY: readonly IScene[] = [
                       type: "proportional",
                       of: { type: "site", site: "cheekLeft" },
                       axes: "heading",
-                      y: { metres: -0.03 },
+                      y: { shares: { handBreadth: -0.35 } },
                     },
                   },
                 },
@@ -388,7 +392,7 @@ export const SCENES_DAILY: readonly IScene[] = [
       ]),
     ],
   ),
-  scene(
+  staged(
     {
       id: "cafe",
       title: "Café",
@@ -400,113 +404,125 @@ export const SCENES_DAILY: readonly IScene[] = [
       featured: 5,
     },
     "cafe",
-    [
-      person("ana", "f1", -0.66, 1.5, 90, [
-        act("everydaySit", { seat: seat("chairA"), ...SEAT_TIMING, hold: 1 }),
-        act("pickUp", {
-          prop: "mugA",
-          handle: "handle",
-          hand: "right",
-          lift: 0.08,
-          reach: 0.45,
-          gripClosed: 0.12,
-          liftOff: 0.2,
-          lifted: 0.35,
-          carry: SceneBuild.carryTarget("right"),
-          use: SceneBuild.DRINK_USE,
-        }),
-        act("handToFace", {
-          approach: 0.45,
-          hold: 0,
-          recover: 0.45,
-          hand: "right",
-          region: "mouth",
-          contact: "drink",
-          arrival: "atMouth",
-          prop: "mugA",
-          site: "lip",
-          strokeSeconds: 1.71,
-        }),
-        act("putDown", {
-          type: "world",
-          prop: "mugA",
-          hand: "right",
-          to: ANA_MUG,
-          carry: 0.45,
-          releaseSeconds: 0.2,
-          release: 0.35,
-          setback: 0.05,
-          retreat: 0.05,
-        }),
-        act("nod", SCENE_GESTURES.nod),
-        act("handOnHeart", { side: "right", approach: 0.4, hold: 0.8, withdraw: 0.4 }),
-      ]),
-      person("ben", "m1", 0.66, 1.5, 270, [
-        act("everydaySit", { seat: seat("chairB"), ...SEAT_TIMING, hold: 1 }),
-        act("checkPhone", {
-          approach: 0.45,
-          hold: 2,
-          recover: 0.45,
-          hand: "right",
-          head: 18,
-          target: SCENE_GESTURES.phoneRead,
-        }),
-        act("pickUp", {
-          prop: "mugB",
-          handle: "handle",
-          hand: "right",
-          lift: 0.08,
-          reach: 0.45,
-          gripClosed: 0.12,
-          liftOff: 0.2,
-          lifted: 0.35,
-          carry: SceneBuild.carryTarget("right"),
-          use: SceneBuild.DRINK_USE,
-        }),
-        act("handToFace", {
-          approach: 0.45,
-          hold: 0,
-          recover: 0.45,
-          hand: "right",
-          region: "mouth",
-          contact: "drink",
-          arrival: "atMouth",
-          prop: "mugB",
-          site: "lip",
-          strokeSeconds: 1.71,
-        }),
-        act("putDown", {
-          type: "world",
-          prop: "mugB",
-          hand: "right",
-          to: BEN_MUG,
-          carry: 0.45,
-          releaseSeconds: 0.2,
-          release: 0.35,
-          setback: 0.05,
-          retreat: 0.05,
-        }),
-      ]),
-      person("cal", "m2", 3, -1, 0, [
-        act("stroll", { to: to(0.6, 2.6), via: [to(2.2, 2.6)], ...STROLL }),
-        act("rest", { left: "claspedFront", right: "claspedFront", hold: 1.5, approach: 0.35 }),
-        act("beckon", SCENE_GESTURES.beckon),
-      ]),
-    ],
-    [
-      { ...object("table", "createTable", "dining", 0, 1.5, 0, 0, { mass: 34 }), fixed: true },
-      { ...object("chairA", "createSeat", "dining", -0.9, 1.5, 90, 0, { mass: 5 }), fixed: true },
-      { ...object("chairB", "createSeat", "dining", 0.9, 1.5, 270, 0, { mass: 5 }), fixed: true },
-      // The +Z lip faces the diner and the +X handle opens to the right.
-      object("mugA", "createDrinkware", "mug", ANA_MUG.x, ANA_MUG.z, 270, ANA_MUG.y, {
-        wall: 0.004, handleLoop: 0.052, handleOpening: 0.03, handleDiameter: 0.012, mass: 0.31,
-      }),
-      object("mugB", "createDrinkware", "mug", BEN_MUG.x, BEN_MUG.z, 90, BEN_MUG.y, {
-        wall: 0.004, handleLoop: 0.052, handleOpening: 0.03, handleDiameter: 0.012, mass: 0.31,
-      }),
-    ],
+    { ana: "f1", ben: "m1", cal: "m2" },
+    ({ ana, ben, cal }, compiler) => {
+      const table = { ...object("table", "createTable", "dining", 0, 1.5, 0, 0, { length: TABLE_LENGTH, mass: 34 }), fixed: true };
+      // Each chair stands off its end of the table by the lap of who sits there.
+      const chairA: number = -TABLE_LENGTH / 2 - LAP * ana.measure.thigh;
+      const chairB: number = TABLE_LENGTH / 2 + LAP * ben.measure.thigh;
+      const top = prepareTabletop(table, compiler);
+      return {
+        performers: [
+          person("ana", ana.body, chairA + CHAIR_STAND, 1.5, 90, [
+            act("everydaySit", { seat: seat("chairA"), ...SEAT_TIMING, hold: 1 }),
+            act("pickUp", {
+              prop: "mugA",
+              handle: "handle",
+              hand: "right",
+              lift: 0.08,
+              reach: 0.45,
+              gripClosed: 0.12,
+              liftOff: 0.2,
+              lifted: 0.35,
+              carry: SceneBuild.carryTarget("right"),
+              use: SceneBuild.DRINK_USE,
+            }),
+            act("handToFace", {
+              approach: 0.45,
+              hold: 0,
+              recover: 0.45,
+              hand: "right",
+              region: "mouth",
+              contact: "drink",
+              arrival: "atMouth",
+              prop: "mugA",
+              site: "lip",
+              strokeSeconds: 1.71,
+            }),
+            act("putDown", {
+              type: "world",
+              prop: "mugA",
+              hand: "right",
+              to: top.at(...ANA_MUG),
+              carry: 0.45,
+              releaseSeconds: 0.2,
+              release: 0.35,
+              setback: 0.05,
+              retreat: 0.05,
+            }),
+            act("nod", SCENE_GESTURES.nod),
+            act("handOnHeart", { side: "right", approach: 0.4, hold: 0.8, withdraw: 0.4 }),
+          ]),
+          person("ben", ben.body, chairB - CHAIR_STAND, 1.5, 270, [
+            act("everydaySit", { seat: seat("chairB"), ...SEAT_TIMING, hold: 1 }),
+            act("checkPhone", {
+              approach: 0.45,
+              hold: 2,
+              recover: 0.45,
+              hand: "right",
+              head: 18,
+              target: SCENE_GESTURES.phoneRead,
+            }),
+            act("pickUp", {
+              prop: "mugB",
+              handle: "handle",
+              hand: "right",
+              lift: 0.08,
+              reach: 0.45,
+              gripClosed: 0.12,
+              liftOff: 0.2,
+              lifted: 0.35,
+              carry: SceneBuild.carryTarget("right"),
+              use: SceneBuild.DRINK_USE,
+            }),
+            act("handToFace", {
+              approach: 0.45,
+              hold: 0,
+              recover: 0.45,
+              hand: "right",
+              region: "mouth",
+              contact: "drink",
+              arrival: "atMouth",
+              prop: "mugB",
+              site: "lip",
+              strokeSeconds: 1.71,
+            }),
+            act("putDown", {
+              type: "world",
+              prop: "mugB",
+              hand: "right",
+              to: top.at(...BEN_MUG),
+              carry: 0.45,
+              releaseSeconds: 0.2,
+              release: 0.35,
+              setback: 0.05,
+              retreat: 0.05,
+            }),
+          ]),
+          person("cal", cal.body, 3, -1, 0, [
+            act("stroll", { to: to(0.6, 2.6), via: [to(2.2, 2.6)], ...STROLL }),
+            act("rest", { left: "claspedFront", right: "claspedFront", hold: 1.5, approach: 0.35 }),
+            act("beckon", SCENE_GESTURES.beckon),
+          ]),
+        ],
+        objects: [
+          table,
+          { ...object("chairA", "createSeat", "dining", chairA, 1.5, 90, 0, { mass: 5 }), fixed: true },
+          { ...object("chairB", "createSeat", "dining", chairB, 1.5, 270, 0, { mass: 5 }), fixed: true },
+          // The +Z lip faces the diner and the +X handle opens to the right.
+          top.lay({
+            subject: "mugA", producer: "createDrinkware", kind: "mug", yaw: 90,
+            params: { wall: 0.004, handleLoop: 0.052, handleOpening: 0.03, handleDiameter: 0.012, mass: 0.31 },
+          }, ...ANA_MUG),
+          top.lay({
+            subject: "mugB", producer: "createDrinkware", kind: "mug", yaw: 270,
+            params: { wall: 0.004, handleLoop: 0.052, handleOpening: 0.03, handleDiameter: 0.012, mass: 0.31 },
+          }, ...BEN_MUG),
+        ],
+      };
+    },
   ),
-  scene(
+  staged(
     {
       id: "office",
       title: "Office",
@@ -526,73 +542,89 @@ export const SCENES_DAILY: readonly IScene[] = [
       ],
     },
     "office",
-    [
-      person("dee", "f2", -1.2, 0.3, 0, [
-        act("everydaySit", { seat: seat("chairD"), ...SEAT_TIMING, hold: 0.5 }),
-        act("typeText", { keyboard: "keyboard", text: "the scene opens" }),
-        act("rubEyes", {
-          approach: 0.45,
-          hold: 0.3,
-          recover: 0.45,
-          hand: "right",
-          strokes: 2,
-          strokeSeconds: 0.7,
-        }),
-        // The thinker's pose is a standing rest, so she gets up first.
-        act("rise", SCENE_GESTURES.rise),
-        act("thinking", { hold: 1.5, approach: 0.35 }),
-      ]),
-      person("eli", "m2", 1, 0.15, 0, [
-        act("everydaySit", { seat: seat("chairE"), ...SEAT_TIMING, hold: 0.5 }),
-        act("checkWatch", SCENE_GESTURES.watch),
-        act("shift", { by: 0.1, seatOff: 0.16, seatContact: 0.71, seconds: 0.9 }),
-        act("handToFace", {
-          approach: 0.45,
-          hold: 3,
-          recover: 0.45,
-          hand: "right",
-          region: "earRight",
-          contact: "phone",
-          arrival: "atEar",
-          strokeSeconds: 0,
-        }),
-        act("rise", SCENE_GESTURES.rise),
-        act("approach", {
-          target: { kind: "prop", subject: "switch", point: "press" },
-          at: 0.15,
-        }),
-        act("operate", {
-          type: "drive",
-          target: { type: "site", entity: "switch", site: "press" },
-          effector: { type: "hand", side: "right", surface: "indexTip" },
-          mechanism: { type: "press", travel: 0.003 },
-          reach: 0.35,
-          stroke: 0.15,
-          relax: 0.35,
-        }),
-      ]),
-    ],
-    [
-      // Deep enough that its front edge, at z 0.4, lies under the keyboard
-      // where the seated typist reaches it.
-      { ...object("deskD", "createTable", "desk", -1.2, 0.75, 0, 0, { depth: 0.7, length: 1.4, mass: 30 }), fixed: true },
-      { ...object("chairD", "createSeat", "office", -1.2, 0.08, 0, 0, { mass: 14, seatWidth: 0.48 }), fixed: true },
-      // Turned half round, so its typist's +Z side faces the chair.
-      object(
-        "keyboard",
-        "createDesktopKeyboard",
-        undefined,
-        -1.2,
-        0.48,
-        180,
-        DESK_TOP,
-        { margin: 0.01 },
-      ),
-      { ...object("deskE", "createTable", "desk", 1, 0.75, 0, 0, { length: 1.4, mass: 30 }), fixed: true },
-      { ...object("chairE", "createSeat", "office", 1, -0.15, 0, 0, { mass: 14, seatWidth: 0.48 }), fixed: true },
-      object("switch", "createSwitch", "rocker", 2.2, 0, 270, 0, { size: 0.105, width: 0.04, travel: 0.003, mass: 0.075 }),
-      object("lamp", "createLight", "tableLamp", -1.45, 0.92, 0, DESK_TOP, { mass: 0.81 }),
-    ],
+    { dee: "f2", eli: "m2" },
+    ({ dee, eli }, compiler) => {
+      const chairD = { ...object("chairD", "createSeat", "office", -1.2, 0.08, 0, 0, { mass: 14, seatWidth: 0.48 }), fixed: true };
+      const chairE = { ...object("chairE", "createSeat", "office", 1, -0.15, 0, 0, { mass: 14, seatWidth: 0.48 }), fixed: true };
+      // Its front edge lies over the typist's lap, and the keyboard behind it.
+      const deskD = {
+        ...SceneBuild.before(object("deskD", "createTable", "desk", 0, 0, 0, 0, { depth: 0.7, length: 1.4, mass: 30 }),
+          { ...chairD, measure: dee.measure }, { distance: LAP * dee.measure.thigh }, compiler),
+        fixed: true,
+      };
+      const deskE = {
+        ...SceneBuild.before(object("deskE", "createTable", "desk", 0, 0, 0, 0, { length: 1.4, mass: 30 }),
+          { ...chairE, measure: eli.measure }, { distance: KNEES * eli.measure.thigh }, compiler),
+        fixed: true,
+      };
+      const top = prepareTabletop(deskD, compiler);
+      return {
+        performers: [
+          person("dee", dee.body, -1.2, 0.3, 0, [
+            act("everydaySit", { seat: seat("chairD"), ...SEAT_TIMING, hold: 0.5 }),
+            act("typeText", { keyboard: "keyboard", text: "the scene opens" }),
+            act("rubEyes", {
+              approach: 0.45,
+              hold: 0.3,
+              recover: 0.45,
+              hand: "right",
+              strokes: 2,
+              strokeSeconds: 0.7,
+            }),
+            // The thinker's pose is a standing rest, so she gets up first.
+            act("rise", SCENE_GESTURES.rise),
+            act("thinking", { hold: 1.5, approach: 0.35 }),
+          ]),
+          person("eli", eli.body, 1, 0.15, 0, [
+            act("everydaySit", { seat: seat("chairE"), ...SEAT_TIMING, hold: 0.5 }),
+            act("checkWatch", SCENE_GESTURES.watch),
+            act("shift", { by: 0.1, seatOff: 0.16, seatContact: 0.71, seconds: 0.9 }),
+            act("handToFace", {
+              approach: 0.45,
+              hold: 3,
+              recover: 0.45,
+              hand: "right",
+              region: "earRight",
+              contact: "phone",
+              arrival: "atEar",
+              strokeSeconds: 0,
+            }),
+            act("rise", SCENE_GESTURES.rise),
+            act("approach", {
+              target: { kind: "prop", subject: "switch", point: "upper" },
+              at: 0.15,
+            }),
+            act("operate", {
+              type: "drive",
+              target: { type: "site", entity: "switch", site: "upper" },
+              effector: { type: "hand", side: "right", surface: "indexTip" },
+              // The rocker tips about its middle until its upper end is all the way in.
+              mechanism: { type: "swing", angle: "forwardStop" },
+              reach: 0.35,
+              stroke: 0.15,
+              relax: 0.35,
+            }),
+          ]),
+        ],
+        objects: [
+          deskD,
+          chairD,
+          // Turned half round, so its typist's +Z side faces the chair.
+          top.lay({ subject: "keyboard", producer: "createDesktopKeyboard", yaw: 180, params: { margin: 0.01 } }, 0, 0.08),
+          deskE,
+          chairE,
+          object("switch", "createSwitch", "rocker", 2.2, 0, 270, 0, {
+            size: 0.105, width: 0.04, tilt: 4, faceDepth: 0.006, plateDepth: 0.004, margin: 0.015, mass: 0.075,
+          }),
+          // Its front face lies at the back of the switch's plate.
+          {
+            ...object("wall", "createWall", "low", 2.25, 0, 270, 0, { height: 1.5, length: 0.9, thickness: 0.1, mass: 324 }),
+            fixed: true,
+          },
+          top.lay({ subject: "lamp", producer: "createLight", kind: "tableLamp", params: { mass: 0.81 } }, -0.25, 0.52),
+        ],
+      };
+    },
   ),
   scene(
     {
@@ -649,7 +681,7 @@ export const SCENES_DAILY: readonly IScene[] = [
                       type: "proportional",
                       of: { type: "site", site: "jawRight" },
                       axes: "heading",
-                      y: { metres: 0.03 },
+                      y: { shares: { handBreadth: 0.35 } },
                     },
                   },
                 },
@@ -661,7 +693,7 @@ export const SCENES_DAILY: readonly IScene[] = [
       ]),
     ],
   ),
-  scene(
+  staged(
     {
       id: "smoking-break",
       title: "Smoking break",
@@ -672,102 +704,106 @@ export const SCENES_DAILY: readonly IScene[] = [
       needs: [],
     },
     "smoke",
-    [
-      person("gus", "m2", 0, 0.12, 0, [
-        act("pickUp", { prop: "cig", handle: "grip", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
-        act("smoke", {
-          approach: 0.45,
-          hold: 1.8,
-          recover: 0.45,
-          hand: "right",
-          prop: "cig",
-          point: "mouth",
-        }),
-        act("gesture", TAP_ASH),
-        act("smoke", {
-          approach: 0.45,
-          hold: 1.8,
-          recover: 0.45,
-          hand: "right",
-          prop: "cig",
-          point: "mouth",
-        }),
-        act("gesture", STUB_OUT),
-        act("touch", {
-          approach: 0.4,
-          hold: 0.8,
-          withdraw: 0.4,
-          hands: [
-            {
-              side: "left",
-              surface: "indexTip",
-              shape: "point",
-              target: { type: "site", site: "nape" },
-              repeat: {
-                count: 2,
-                stroke: {
-                  type: "between",
-                  from: {
-                    effector: { type: "hand", side: "left", surface: "indexTip" },
-                    target: { type: "site", site: "nape" },
-                  },
-                  to: {
-                    effector: { type: "hand", side: "left", surface: "indexTip" },
-                    target: {
-                      type: "proportional",
-                      of: { type: "site", site: "nape" },
-                      axes: "heading",
-                      x: { metres: 0.025 },
+    { gus: "m2", hal: "m1" },
+    ({ gus, hal }, compiler) => {
+      const right: number = -gus.measure.shoulderHalfWidth;
+      const counter = SceneBuild.before(object("counter", "createTable", "counter", 0, 0, 0, 0, { length: 1.8, mass: 65 }),
+        { x: 0, z: 0.12, yaw: 0, measure: gus.measure }, {}, compiler);
+      const top = prepareTabletop(counter, compiler);
+      const ashtray = top.target(right / 2, 0.1675);
+      return {
+        performers: [
+          person("gus", gus.body, 0, 0.12, 0, [
+            act("pickUp", { prop: "cig", handle: "grip", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
+            act("smoke", {
+              approach: 0.45,
+              hold: 1.8,
+              recover: 0.45,
+              hand: "right",
+              prop: "cig",
+              point: "mouth",
+            }),
+            act("gesture", tapAsh(ashtray)),
+            act("smoke", {
+              approach: 0.45,
+              hold: 1.8,
+              recover: 0.45,
+              hand: "right",
+              prop: "cig",
+              point: "mouth",
+            }),
+            act("gesture", stubOut(ashtray)),
+            act("touch", {
+              approach: 0.4,
+              hold: 0.8,
+              withdraw: 0.4,
+              hands: [
+                {
+                  side: "left",
+                  surface: "indexTip",
+                  shape: "point",
+                  target: { type: "site", site: "nape" },
+                  repeat: {
+                    count: 2,
+                    stroke: {
+                      type: "between",
+                      from: {
+                        effector: { type: "hand", side: "left", surface: "indexTip" },
+                        target: { type: "site", site: "nape" },
+                      },
+                      to: {
+                        effector: { type: "hand", side: "left", surface: "indexTip" },
+                        target: {
+                          type: "proportional",
+                          of: { type: "site", site: "nape" },
+                          axes: "heading",
+                          x: { shares: { handBreadth: 0.3 } },
+                        },
+                      },
                     },
                   },
                 },
+              ],
+            }),
+          ]),
+          person("hal", hal.body, 1.1, 0.6, 270, [
+            act("lightCigarette", {
+              approach: 0.45,
+              hold: 0.8,
+              recover: 0.45,
+              hand: "right",
+              target: {
+                type: "proportional",
+                of: { type: "site", site: "mouth" },
+                axes: "heading",
+                z: { shares: { handBreadth: 1.25 } },
               },
-            },
-          ],
-        }),
-      ]),
-      person("hal", "m1", 1.1, 0.6, 270, [
-        act("lightCigarette", {
-          approach: 0.45,
-          hold: 0.8,
-          recover: 0.45,
-          hand: "right",
-          target: {
-            type: "proportional",
-            of: { type: "site", site: "mouth" },
-            axes: "heading",
-            z: { metres: 0.1 },
-          },
-        }),
-        act("rest", { left: "pocket", right: "pocket", hold: 0.9, approach: 0.35 }),
-        act("look", {
-          target: { type: "site", entity: "gus", site: "face" },
-          rise: 0.3,
-          hold: 0.6,
-          fall: 0.3,
-        }),
-        act("palmsUp", SCENE_GESTURES.palmsUp),
-        act("rest", { left: "crossed", right: "crossed", hold: 1.1, approach: 0.35, close: 0.14 }),
-        act("nod", SCENE_GESTURES.nod),
-        act("thinking", { hold: 1.1, approach: 0.35 }),
-        act("stand", { hold: 0.75 }),
-        act("shrug", SCENE_GESTURES.shrug),
-        act("checkWatch", SCENE_GESTURES.watch),
-      ]),
-    ],
-    [
-      object("counter", "createTable", "counter", 0, 0.65, 180, 0, { length: 1.8, mass: 65 }),
-      object(
-        "cig",
-        "createCigarette",
-        undefined,
-        -0.18,
-        0.42,
-        90,
-        SceneBuild.COUNTER_TOP,
-        { length: 0.084, diameter: 0.0079, filter: 0.025, mass: 0.0009 },
-      ),
-    ],
+            }),
+            act("rest", { left: "pocket", right: "pocket", hold: 0.9, approach: 0.35 }),
+            act("look", {
+              target: { type: "site", entity: "gus", site: "face" },
+              rise: 0.3,
+              hold: 0.6,
+              fall: 0.3,
+            }),
+            act("palmsUp", SCENE_GESTURES.palmsUp),
+            act("rest", { left: "crossed", right: "crossed", hold: 1.1, approach: 0.35, close: 0.14 }),
+            act("nod", SCENE_GESTURES.nod),
+            act("thinking", { hold: 1.1, approach: 0.35 }),
+            act("stand", { hold: 0.75 }),
+            act("shrug", SCENE_GESTURES.shrug),
+            act("checkWatch", SCENE_GESTURES.watch),
+          ]),
+        ],
+        objects: [
+          counter,
+          top.lay({
+            subject: "cig", producer: "createCigarette", yaw: 90,
+            params: { length: 0.084, diameter: 0.0079, filter: 0.025, mass: 0.0009 },
+          }, right, 0.0875),
+        ],
+      };
+    },
   ),
   scene(
     {
@@ -1085,11 +1121,12 @@ export const SCENES_DAILY: readonly IScene[] = [
                 "look",
                 {
                   target: {
-                    type: "world",
-                    transform: {
-                      position: { x: 0, y: 1.25, z: 0.65 },
-                      rotation: { x: 0, y: 0, z: 0, w: 1 },
-                    },
+                    // Ahead and lower than the eyes, on a body of any size.
+                    type: "proportional",
+                    of: { type: "root" },
+                    axes: "of",
+                    y: { shares: { eyeHeight: 0.8 } },
+                    z: { shares: { upperArm: 1, forearm: 1.4 } },
                   },
                   recruit: "head",
                   ...OFFER_FOREHEAD,
@@ -1229,7 +1266,7 @@ export const SCENES_DAILY: readonly IScene[] = [
               type: "proportional",
               of: { type: "site", entity: "val", site: "shoulderLeft" },
               axes: "of",
-              y: { metres: 0.08 },
+              y: { shares: { handBreadth: 1 } },
             },
           },
           { sync: { of: "farewell-heart", event: "end", offset: 0.1 } },

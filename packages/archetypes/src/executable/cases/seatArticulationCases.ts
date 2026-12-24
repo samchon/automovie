@@ -273,7 +273,7 @@ export const seatArticulationCases: Readonly<Record<string, IArchetypeCase>> = {
         31,
       ),
     state: { recline: 26 },
-    refused: true,
+    faults: true,
   },
   "seat-office-recline-forward": {
     create: () =>
@@ -286,7 +286,7 @@ export const seatArticulationCases: Readonly<Record<string, IArchetypeCase>> = {
         31,
       ),
     state: { recline: -1 },
-    refused: true,
+    faults: true,
   },
   "seat-sofa-corners": {
     create: () =>

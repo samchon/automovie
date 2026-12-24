@@ -32,7 +32,7 @@ export interface IAutoMovieEnvironmentGround {
 
 /** Inputs to a prepared layer read. */
 export namespace IAutoMovieEnvironmentGround {
-  /** An unknown id refuses. A point outside the layer or in a void returns null. */
+  /** An unknown id has no answer. A point outside the layer or in a void returns null. */
   export interface IPoint {
     /** Compiled space id. */
     readonly spaceId: string;
@@ -41,7 +41,8 @@ export namespace IAutoMovieEnvironmentGround {
      * Restrict to one patch.
      *
      * Otherwise take the topmost support. An authored
-     * finish owns its rim over the substrate. Unresolved ties refuse.
+     * finish owns its rim over the substrate. Of several that share the height
+     * and differ in material the first is taken, with a finding.
      */
     readonly surfaceId?: string;
 
@@ -50,6 +51,15 @@ export namespace IAutoMovieEnvironmentGround {
 
     /** Finite world Z in metres. */
     readonly z: number;
+
+    /**
+     * World Y in metres from which the ground is sought downward: the topmost
+     * support at or below it answers. A thing under a deck, or a car on the lower
+     * of two roads, states its own height, raised by the step that it can take.
+     *
+     * Absent, the topmost support of the layer answers.
+     */
+    readonly below?: number;
   }
 
   export interface IFacet {

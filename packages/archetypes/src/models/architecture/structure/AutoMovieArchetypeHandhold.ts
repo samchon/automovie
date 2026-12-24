@@ -11,6 +11,7 @@ import { HANDHOLD_BUILD } from "../../../internal/building-access/HANDHOLD_BUILD
 import { HANDHOLD_STRAPS } from "../../../internal/building-access/HANDHOLD_STRAPS";
 import { HANDHOLD_UNITS } from "../../../internal/building-access/HANDHOLD_UNITS";
 import { createHandholdArchetype } from "../../../internal/building-access/createHandholdArchetype";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Constructs the handhold archetype from its recipe. */
 export namespace AutoMovieArchetypeHandhold {
@@ -147,7 +148,7 @@ export namespace AutoMovieArchetypeHandhold {
   }
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = ["pole", "strap"];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({ pole: true, strap: true });
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<

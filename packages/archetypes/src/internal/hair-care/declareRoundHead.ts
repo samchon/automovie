@@ -13,24 +13,22 @@ import { declareHairbrushPin } from "./declareHairbrushPin";
 
 type Dimension = AutoMovieArchetypeHairCare.Dimension;
 
-/** Where the first and the last ring of bristles stand along the barrel, shares of it. */
-const FIRST: number = 0.1;
-const LAST: number = 0.9;
-
 /**
  * A round barrel with rings of bristles all round it. Its axis rises from the
  * handle's butt to the first ring, both of which lie on the table.
  *
  * @param count The number of rings, two at least.
  * @param bristles The bristles of each ring.
+ * @param form How the head is made.
  */
 export function declareRoundHead(
   count: number,
   bristles: number,
+  form: AutoMovieArchetypeHairCare.IRoundBuild,
 ): IHairbrushHead {
   const rings = Array.from(
     { length: count },
-    (_, index) => `bristle${String.fromCharCode(65 + index)}`,
+    (_, index) => `bristle${index + 1}`,
   );
   const handleLength = quantity<Dimension>("handleLength");
   const headLength = quantity<Dimension>("headLength");
@@ -49,7 +47,7 @@ export function declareRoundHead(
           part: null,
           offset: {
             y: reach,
-            z: sum(handleLength, scaled(FIRST, headLength)),
+            z: sum(handleLength, scaled(form.first, headLength)),
           },
         },
       },
@@ -68,13 +66,13 @@ export function declareRoundHead(
           from: axis(handleLength),
           to: axis(sum(handleLength, headLength)),
         },
-        color: "#9a6b4a",
+        color: form.barrelColor,
         surface: "wood",
       },
       ...rings.map((ring) =>
         declareHairbrushPin(
           ring,
-          { part: null, offset: { x: scaled(0.9, barrel) } },
+          { part: null, offset: { x: scaled(form.root, barrel) } },
           { part: null, offset: { x: reach } },
         ),
       ),
@@ -83,11 +81,11 @@ export function declareRoundHead(
       parts: [ring],
       at: {
         part: "barrel",
-        align: { y: { share: FIRST } },
+        align: { y: { share: form.first } },
         spread: {
           index,
           count: rings.length,
-          to: { part: "barrel", align: { y: { share: LAST } } },
+          to: { part: "barrel", align: { y: { share: form.last } } },
         },
       },
       course: { type: "circle" },

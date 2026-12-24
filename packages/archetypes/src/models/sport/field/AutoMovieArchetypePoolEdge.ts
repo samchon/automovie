@@ -8,6 +8,7 @@ import type {
 import { POOL_EDGE_BANDS } from "../../../internal/field-and-court/POOL_EDGE_BANDS";
 import { POOL_EDGE_UNITS } from "../../../internal/field-and-court/POOL_EDGE_UNITS";
 import { createPoolEdgeArchetype } from "../../../internal/field-and-court/createPoolEdgeArchetype";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Constructs the pool edge archetype from its recipe. */
 export namespace AutoMovieArchetypePoolEdge {
@@ -76,9 +77,10 @@ export namespace AutoMovieArchetypePoolEdge {
     | "mass";
 
   /**
-   * The parameters: the kind, and any free dimension fixed to a value inside
-   * its band. A `startingPlatform` needs its `gripHeight`, `grip` and `handRoom`,
-   * which a `deckEdge` does not take.
+   * The parameters: the kind, and any free dimension the author states, inside the
+   * rule's range or not. A `startingPlatform` needs its `gripHeight`, `grip` and
+   * `handRoom`, which a `deckEdge` does not take. World Aquatics asks for
+   * backstroke grips 0.3 to 0.6 m above the water (FR 2.7).
    */
   export interface IParams
     extends Partial<Record<Exclude<Dimension, "steepness" | "fall">, number>> {
@@ -129,7 +131,7 @@ export namespace AutoMovieArchetypePoolEdge {
   }
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = ["deckEdge", "startingPlatform"];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({ deckEdge: true, startingPlatform: true });
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<

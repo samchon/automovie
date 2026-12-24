@@ -14,6 +14,7 @@ import type { ModelField } from "../model-fields/ModelField";
 import { modelFieldsOf } from "../model-fields/modelFieldsOf";
 import { readModelField } from "../model-fields/readModelField";
 import type { IModelInput } from "./IModelInput";
+import type { ModelIssues } from "./ModelIssues";
 import { copyContactName } from "./copyContactName";
 import { copyPartName } from "./copyPartName";
 import { modelCourse } from "./modelCourse";
@@ -25,95 +26,127 @@ import { modelPartName } from "./modelPartName";
  *
  * A text is renamed to its copy where the table of its type in `model-fields`
  * says that it names a part, a joint or a site, whatever its field is called.
+ *
+ * An occurrence that cannot be copied is told and left out. `path` gives the place in
+ * the declaration from which an entry of a list comes.
  */
-export function expandModel(input: IModelInput, blocked: ReadonlySet<string>): {
+export function expandModel(input: IModelInput, issues: ModelIssues): {
   model: IModelInput;
   frame(node: object, resolve: (at: IAutoMovieModelAnchor) => IAutoMovieTransform): IAutoMovieTransform | undefined;
+  path(node: object): readonly (string | number)[];
 } {
   type Course = ReturnType<typeof modelCourse>;
+  type Path = readonly (string | number)[];
   interface Row {
     spec: IAutoMovieModelRepeat;
     course: Course;
     contacts: Set<string>;
+    path: Path;
   }
-  if (!input.repeats?.length) return { model: input, frame: () => undefined };
+  const paths: Map<object, Path> = new Map();
+  for (const field of ["bends", "connections", "fragments", "joints", "lines", "sites"] as const)
+    for (const [i, node] of (input[field] ?? []).entries()) paths.set(node, [field, input.indices?.[field]?.[i] ?? i]);
+  const path = (node: object): Path => paths.get(node) ?? [];
+  if (!input.repeats?.length) return { model: input, frame: () => undefined, path };
   const owners: Map<string, Row> = new Map();
   const frames: WeakMap<object, { course: Course; index: number }> = new WeakMap();
   const templates = new Map(input.parts.map((part) => [part.id, part]));
   const rows: Row[] = [];
   let mass: number | undefined;
-  for (const spec of input.repeats) {
-    const course = modelCourse(spec);
+  for (const [i, spec] of input.repeats.entries()) {
+    const at: Path = ["repeats", input.indices?.repeats?.[i] ?? i];
+    const from: number = issues.errors.length;
+    const course = issues.attempt("model.assembly", at, () => modelCourse(spec));
+    if (!course) {
+      for (const name of spec.parts ?? []) issues.block(name, from);
+      continue;
+    }
     const contacts = new Set([...(spec.joints ?? []), ...(spec.sites ?? [])].map((node) => node.id));
-    const row: Row = { spec, course, contacts };
-    for (const name of spec.parts ?? []) {
-      if (blocked.has(name)) continue;
-      if (!templates.has(name) || owners.has(name)) throw new RangeError(`Missing or repeated template ${name}`);
-      owners.set(name, row);
+    const row: Row = { spec, course, contacts, path: at };
+    for (const [j, name] of (spec.parts ?? []).entries()) {
+      if (issues.blocked.has(name)) continue;
+      if (templates.has(name) && !owners.has(name)) owners.set(name, row);
+      else issues.tell("model.assembly", "reference", [...at, "parts", j], `Missing or repeated template ${name}`, name);
     }
-    if (spec.mass !== undefined) {
-      if (spec.mass < 0) throw new RangeError("Negative copy mass");
-      mass = (mass ?? 0) + spec.mass * course.count;
-    }
+    if (spec.mass !== undefined && spec.mass < 0)
+      issues.tell("model.assembly", "range", [...at, "mass"], "Negative copy mass", spec.mass);
+    else if (spec.mass !== undefined) mass = (mass ?? 0) + spec.mass * course.count;
     rows.push(row);
   }
   let physics = input.physics;
   if (mass !== undefined) {
+    // The mass that the model states for itself, or the lack of matter, stands.
     if (!physics || physics.mass !== undefined || physics.density !== undefined || physics.massPer)
-      throw new RangeError("Repeated mass requires one physical material and no other mass basis");
-    physics = { ...physics, mass };
+      issues.tell("model.assembly", "unsupported", ["physics"],
+        "Repeated mass requires one physical material and no other mass basis", mass);
+    else physics = { ...physics, mass };
   }
   const parts: IAutoMovieModelElement[] = [];
   const partIndices: number[] = [];
   const connections: IAutoMovieModelConnection[] = [];
   const skipped: Set<string> = new Set();
   for (const [i, element] of input.parts.entries()) {
+    if (issues.blocked.has(element.id)) continue;
     const row = owners.get(element.id);
     const index = input.partIndices?.[i] ?? i;
+    const from: number = issues.errors.length;
     if (!row) {
-      parts.push(external(element, MODEL_ELEMENT_FIELD));
+      const node = external(element, MODEL_ELEMENT_FIELD, ["parts", index]);
+      if (!node) { issues.block(element.id, from); continue; }
+      parts.push(node);
       partIndices.push(index);
       continue;
     }
     for (let k: number = 0; k < row.course.count; ++k) {
       const id = partName(row, element.id, k);
-      const node = copy({ ...element, id }, MODEL_ELEMENT_FIELD, row, k);
-      if (!node) { skipped.add(id); continue; }
+      const node = stopped(from) ? undefined
+        : attempt({ ...element, id }, MODEL_ELEMENT_FIELD, row, k, ["parts", index]);
+      if (!node) {
+        skipped.add(id);
+        if (stopped(from)) issues.block(id, from);
+        continue;
+      }
       frames.set(node, { course: row.course, index: k });
       parts.push(node);
       partIndices.push(index);
     }
   }
   // A site may list all copies of a part, so the copies a course leaves out are known first.
-  const sites: IAutoMovieModelSite[] = input.sites.map((site) => external(site, MODEL_SITE_FIELD));
-  const joints: IAutoMovieModelJoint[] = input.joints.map((joint) => external(joint, MODEL_JOINT_FIELD));
+  const sites: IAutoMovieModelSite[] = externals(input.sites, MODEL_SITE_FIELD);
+  const joints: IAutoMovieModelJoint[] = externals(input.joints, MODEL_JOINT_FIELD);
   for (const link of input.connections) {
     const child = modelPartName(link.child.part);
     const row = child === null ? undefined : owners.get(child);
-    if (!row || link.child.copy) { connections.push(external(link, MODEL_CONNECTION_FIELD)); continue; }
-    for (let k: number = 0; k < row.course.count; ++k) {
-      const node = copy(link, MODEL_CONNECTION_FIELD, row, k);
+    if (!row || link.child.copy) { connections.push(...externals([link], MODEL_CONNECTION_FIELD)); continue; }
+    const from: number = issues.errors.length;
+    for (let k: number = 0; k < row.course.count && !stopped(from); ++k) {
+      const node = attempt(link, MODEL_CONNECTION_FIELD, row, k, path(link));
       if (node && !skipped.has(modelPartName(node.child.part)!)) connections.push(node);
     }
   }
   for (const row of rows) {
+    /** Contacts of which one copy failed. The cause holds for the others as well. */
+    const failed: Set<object> = new Set();
     for (let k: number = 0; k < row.course.count; ++k) {
-      for (const joint of row.spec.joints ?? []) {
-        const node = copy({ ...joint, id: contactName(row, joint.id, k) }, MODEL_JOINT_FIELD, row, k);
-        if (node) joints.push(node);
-      }
-      for (const site of row.spec.sites ?? []) {
-        const node = copy({ ...site, id: contactName(row, site.id, k) }, MODEL_SITE_FIELD, row, k);
-        if (node) sites.push(node);
-      }
+      for (const [n, joint] of (row.spec.joints ?? []).entries())
+        contact(joint, MODEL_JOINT_FIELD, joints, row, k, [...row.path, "joints", n], failed);
+      for (const [n, site] of (row.spec.sites ?? []).entries())
+        contact(site, MODEL_SITE_FIELD, sites, row, k, [...row.path, "sites", n], failed);
     }
   }
-  return { model: { ...input, parts, partIndices, connections, sites, joints, physics,
-    lines: input.lines.map((line) => external(line, MODEL_LINE_FIELD)), ...(input.origin && { origin: external(input.origin, MODEL_ANCHOR_FIELD) }) },
+  const origin = input.origin && external(input.origin, MODEL_ANCHOR_FIELD, ["origin"]);
+  const { origin: _origin, ...rest } = input;
+  return { model: { ...rest, parts, partIndices, connections, sites, joints, physics,
+    lines: externals(input.lines, MODEL_LINE_FIELD), ...(origin && { origin }) },
     frame(node, resolve) {
       const value = frames.get(node);
       return value?.course.frame(value.index, resolve);
-    } };
+    }, path };
+
+  /** Whether an error was told since there were `from` of them. */
+  function stopped(from: number): boolean {
+    return issues.errors.length > from;
+  }
 
   function partName({ spec, course }: Row, name: string, index: number): string {
     return copyPartName(spec, course, name, index);
@@ -121,10 +154,35 @@ export function expandModel(input: IModelInput, blocked: ReadonlySet<string>): {
   function contactName({ spec, course }: Row, name: string, index: number): string {
     return copyContactName(spec, course, name, index);
   }
-  function external<T extends object>(node: T, field: ModelField<T>): T {
-    const value = copy(node, field, undefined, 0);
-    if (!value) throw new RangeError("An external reference needs an existing copy");
+  function externals<T extends object>(nodes: readonly T[], field: ModelField<T>): T[] {
+    const kept: T[] = [];
+    for (const node of nodes) {
+      const value = external(node, field, path(node));
+      if (value) kept.push(value);
+    }
+    return kept;
+  }
+  function external<T extends object>(node: T, field: ModelField<T>, at: Path): T | undefined {
+    return issues.attempt("model.assembly", at, () => {
+      const value = copy(node, field, undefined, 0);
+      if (!value) throw new RangeError("An external reference needs an existing copy");
+      paths.set(value, at);
+      return value;
+    });
+  }
+  function attempt<T extends object>(node: T, field: ModelField<T>, row: Row, k: number, at: Path): T | undefined {
+    const value = issues.attempt("model.assembly", at, () => copy(node, field, row, k));
+    if (value) paths.set(value, at);
     return value;
+  }
+  function contact<T extends { readonly id: string }>(
+    node: T, field: ModelField<T>, output: T[], row: Row, k: number, at: Path, failed: Set<object>,
+  ): void {
+    if (failed.has(node)) return;
+    const from: number = issues.errors.length;
+    const value = attempt({ ...node, id: contactName(row, node.id, k) }, field, row, k, at);
+    if (value) output.push(value);
+    if (stopped(from)) failed.add(node);
   }
   function copy<T extends object>(source: T, field: ModelField<T>, row: Row | undefined, k: number): T | undefined;
   function copy(source: object, field: IModelField.Reference, row: Row | undefined, k: number): unknown {
@@ -150,8 +208,9 @@ export function expandModel(input: IModelInput, blocked: ReadonlySet<string>): {
       const own: unknown = fields && Object.hasOwn(fields, "part") ? "copy" in value ? value.copy : undefined : which;
       const node: Record<string, unknown> = {};
       for (const [key, item] of Object.entries(value)) {
-        node[key] = rewrite(item, field.entries ?? fields![key]!, own);
-        if (row && item === "copy" && readModelField(fields?.[key] ?? {}).text === "copy") node["count"] = row.course.count;
+        const stated: IModelField.Reference | undefined = fields?.[key];
+        node[key] = rewrite(item, (field.entries ?? stated)!, own);
+        if (row && item === "copy" && readModelField(stated ?? {}).text === "copy") node["count"] = row.course.count;
       }
       if (row && "part" in value && value.part === null)
         frames.set(node, { course: row.course, index: indexOf(row, own) });

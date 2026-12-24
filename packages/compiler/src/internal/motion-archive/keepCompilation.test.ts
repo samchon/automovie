@@ -2,6 +2,7 @@ import type {
   IAutoMovieCompilerStorage,
   IAutoMovieDeclaration,
   IAutoMovieStagedMotion,
+  IAutoMovieStagedState,
   IAutoMovieStaging,
   IAutoMovieStagingCompilation,
   IAutoMovieStagingContinuation,
@@ -19,6 +20,7 @@ import { createBarrierStaging } from "../test/createBarrierStaging";
 import { program } from "../test/program";
 import type { ICompilationInput } from "./ICompilationInput";
 import { keepCompilation } from "./keepCompilation";
+import { readJoin } from "./readJoin";
 import { recordCompilation } from "./recordCompilation";
 
 type Kept = Awaited<ReturnType<typeof keepCompilation>>;
@@ -33,12 +35,18 @@ function slide(metres: number, line: number = 1): IAutoMovieStaging {
   };
 }
 
-/** The block between two places in two seconds. */
-function slidingFrom(from: number, to: number, warning?: string): ReturnType<AutoMovieCompilerStagingCompilation.ICompile> {
+type Compiled = ReturnType<Parameters<typeof keepCompilation>[0]["compile"]>;
+
+/** The block between two places in two seconds. With a `fault` it is told not to be as declared. */
+function slidingFrom(from: number, to: number, { warning, fault }: { readonly warning?: string; readonly fault?: string }): Compiled {
   const { motion, report } = SLIDING_COMPILATION;
   const digest: string = `from ${from} to ${to}`;
+  const find = (severity: "error" | "warning", reason: string): Extract<Compiled, { readonly success: false }>["errors"][number] => ({
+    domain: "compiler", producer: "test", kind: "uncalculated", severity, segments: [], path: "", sources: [],
+    iterations: [], value: null, expected: "Nothing", reason, fix: "Nothing.",
+  });
   return {
-    success: true,
+    ...(fault === undefined ? { success: true as const } : { success: false as const, errors: [find("error", fault)] }),
     value: {
       motion: {
         ...motion, digest,
@@ -53,12 +61,7 @@ function slidingFrom(from: number, to: number, warning?: string): ReturnType<Aut
         }],
       },
     },
-    ...(warning !== undefined && {
-      warnings: [{
-        domain: "compiler", producer: "test", kind: "unsupported", severity: "warning", segments: [], path: "", sources: [],
-        iterations: [], value: null, expected: "Nothing", reason: warning, fix: "Nothing.",
-      }],
-    }),
+    ...(warning !== undefined && { warnings: [find("warning", warning)] }),
   };
 }
 
@@ -92,6 +95,7 @@ function createStorage(): IAutoMovieCompilerStorage & {
 function open(declarations: readonly IAutoMovieDeclaration[], props: {
   readonly compiler?: string;
   readonly warning?: string;
+  readonly fault?: string;
   readonly anonymous?: boolean;
   readonly real?: boolean;
 } = {}): {
@@ -120,15 +124,16 @@ function open(declarations: readonly IAutoMovieDeclaration[], props: {
     if (real) return real(context, request);
     const reach: number = Number(context.member("program", "reach")?.field("name")?.value ?? "0");
     const from: number = request.continues ? placeAt(request.continues) : 0;
-    return slidingFrom(from, from + reach + request.staging.gravity.x, props.warning);
+    return slidingFrom(from, from + reach + request.staging.gravity.x, props);
   });
   return {
     db, runs,
     keep(storage, { id = "slide", local, continues } = {}): Promise<Kept> {
+      const { state, findings } = readJoin(continues);
       return keepCompilation({
         database: db, identity: props.anonymous ? undefined : identity, compile, storage,
         request: { run: db.bind("", local ? [local] : []) },
-        input: { id, scope: [], continues: continues ?? null },
+        input: { id, scope: [], continues: state }, told: findings,
       });
     },
     ask(id): IAutoMovieStagingCompilation {
@@ -140,12 +145,10 @@ function open(declarations: readonly IAutoMovieDeclaration[], props: {
   };
 }
 
-/** Where the block of a motion of straight pieces stands at a second. */
-function placeAt({ motion, second }: IAutoMovieStagingContinuation): number {
-  const { times, coefficients } = motion.curves[0]!;
-  // The last piece that begins before the second.
-  const piece: number = Math.max(0, times.subarray(0, -1).filter((time) => time < second).length - 1);
-  return coefficients[12 * piece]! + (second - times[piece]!) * coefficients[12 * piece + 1]!;
+/** Where the block stands along its way in the state that was handed on. */
+function placeAt({ bodies: [body] }: IAutoMovieStagedState): number {
+  assert.ok(body?.sample.type === "present");
+  return body.sample.frames[0]!;
 }
 
 function accept(kept: Kept, type: "restored" | "rebuilt"): NonNullable<Kept["value"]> {
@@ -223,6 +226,22 @@ describe("Using a stored compilation again", (): void => {
     }
   });
 
+  test("a motion that is not all as declared is stored and comes back with what is wrong", async (): Promise<void> => {
+    const storage: ReturnType<typeof createStorage> = createStorage();
+    for (const type of ["rebuilt", "restored"] as const) {
+      const session: ReturnType<typeof open> = open([slide(1)], { fault: "nobody calculates it", warning: "a wish was missed" });
+      const kept: Kept = await session.keep(storage);
+      assert.ok(!kept.success);
+      assert.ok(kept.value !== null);
+      assert.equal(kept.value.type, type);
+      assert.equal(endOf(kept.value.compilation), 1);
+      assert.deepEqual(kept.errors.map(({ kind, reason }) => [kind, reason]), [["uncalculated", "nobody calculates it"]]);
+      assert.deepEqual(kept.warnings?.map(({ reason }) => reason), ["a wish was missed"]);
+      assert.deepEqual(session.runs, type === "rebuilt" ? ["slide"] : []);
+    }
+    assert.deepEqual(storage.calls, ["read", "store", "read"]);
+  });
+
   test("a storage that fails costs work and never the motion", async (): Promise<void> => {
     const failures: readonly Partial<IAutoMovieCompilerStorage>[] = [
       { read: () => Promise.reject(new Error("no disk")) },
@@ -294,10 +313,28 @@ describe("Using a stored compilation that goes on from another motion", (): void
     accept(await open([slide(1)]).keep(storage), "rebuilt");
   });
 
-  test("waits for the function that reads the state just before a second: a change after the join leaves it good", async (): Promise<void> => {
+  test("a change after the join leaves it good", async (): Promise<void> => {
     const storage: ReturnType<typeof createStorage> = createStorage();
     accept(await open([slide(1)]).keep(storage, { continues: before(1, 2) }), "rebuilt");
     accept(await open([slide(1)]).keep(storage, { continues: before(1, 9) }), "restored");
+  });
+
+  test("a second behind the end goes on from the end, and only this request is told so", async (): Promise<void> => {
+    const storage: ReturnType<typeof createStorage> = createStorage();
+    const kept: Kept = await open([slide(1)]).keep(storage, { continues: { ...before(1, 2), second: 5 } });
+    assert.ok(!kept.success && kept.value !== null);
+    assert.equal(endOf(kept.value.compilation), 3);
+    assert.deepEqual(kept.errors.map(({ kind, segments, value }) => [kind, segments, value]), [["range", ["continues", "second"], 5]]);
+    accept(await open([slide(1)]).keep(storage, { continues: { ...before(1, 2), second: 2 } }), "restored");
+  });
+
+  test("an earlier motion that cannot be read is told, and the staging is compiled without it", async (): Promise<void> => {
+    const { motion, second } = before(1, 2);
+    const damaged: IAutoMovieStagedMotion = { ...motion, orders: [] };
+    const kept: Kept = await open([slide(1)]).keep(createStorage(), { continues: { motion: damaged, second } });
+    assert.ok(!kept.success && kept.value !== null);
+    assert.equal(endOf(kept.value.compilation), 1);
+    assert.ok(kept.errors.every(({ kind, segments }) => kind === "damaged" && segments[0] === "continues"));
   });
 });
 

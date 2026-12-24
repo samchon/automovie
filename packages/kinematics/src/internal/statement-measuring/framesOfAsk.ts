@@ -6,5 +6,6 @@ import type { StatementAsk } from "./StatementAsk";
 export function framesOfAsk(ask: StatementAsk): readonly IAutoMovieResolvedFrame[] {
   if (ask.type === "hold") return [ask.a, ask.b];
   if (ask.type === "place") return [ask.frame, ask.in];
+  if (ask.type === "seen") return [ask.base, ...ask.parts.map(({ frame }) => frame)];
   return ask.type === "measure" && ask.reader.type !== "coordinate" ? [ask.reader.from, ask.reader.to] : [];
 }

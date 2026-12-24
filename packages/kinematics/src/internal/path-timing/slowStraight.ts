@@ -1,6 +1,7 @@
 import type { IStraightLimits } from "./IStraightLimits";
 import type { ITimingProfile } from "./ITimingProfile";
 import type { ITimingStretch } from "./ITimingStretch";
+import { changeWay } from "./changeWay";
 import { straightProfile } from "./straightProfile";
 
 /**
@@ -13,12 +14,11 @@ export function slowStraight(
   { gain, braking }: IStraightLimits,
   { from, to, start, end }: ITimingStretch,
 ): ITimingProfile {
-  const low: number = Math.max(
-    0,
-    (gain * start ** 2 + braking * end ** 2 - 2 * gain * braking * (to - from)) / (gain + braking),
-  );
+  const low: number = gain + braking > 0
+    ? Math.max(0, (gain * start ** 2 + braking * end ** 2 - 2 * gain * braking * (to - from)) / (gain + braking))
+    : Math.min(start, end) ** 2;
   return straightProfile(
-    [from, from + Math.max(0, start ** 2 - low) / (2 * braking), to - Math.max(0, end ** 2 - low) / (2 * gain), to],
+    [from, from + changeWay(low, start ** 2, braking), to - changeWay(low, end ** 2, gain), to],
     [start ** 2, low, low, end ** 2],
     [null, null, null],
   );

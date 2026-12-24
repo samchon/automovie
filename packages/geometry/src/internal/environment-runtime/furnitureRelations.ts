@@ -1,58 +1,121 @@
 import type {
-  IAutoMovieEnvironmentFurnishing, IAutoMovieEnvironmentPiece, IAutoMovieEnvironmentRelation,
+  IAutoMovieEnvironmentFurnishing, IAutoMovieEnvironmentPiece, IAutoMovieEnvironmentPieceRow, IAutoMovieEnvironmentRelation,
 } from "@automovie/interface";
 import { EnvironmentFault } from "./EnvironmentFault";
+import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 
-export function furnitureRelations(entry: string, body: IAutoMovieEnvironmentFurnishing): Map<string, IAutoMovieEnvironmentRelation> {
-  const errors: EnvironmentFault[] = [];
-  const field: string[] = ["entries", entry, "content"];
+/**
+ * Read which pieces and rows a furnishing names and how each stands, before any is
+ * measured. A statement outside its range takes the nearest admitted value, and one
+ * that names nothing is left out. Both are reported.
+ */
+export function furnitureRelations(
+  { report }: Pick<IEnvironmentBuilder, "report">, entry: string, body: IAutoMovieEnvironmentFurnishing,
+): {
+  pieces: IAutoMovieEnvironmentPiece[];
+  rows: IAutoMovieEnvironmentPieceRow[];
+  /** How each of the pieces stands, by its override where it has one. */
+  relations: Map<string, IAutoMovieEnvironmentRelation>;
+  overrides: Map<string, IAutoMovieEnvironmentRelation>;
+} {
   const relations = new Map<string, IAutoMovieEnvironmentRelation>();
+  const overrides = new Map<string, IAutoMovieEnvironmentRelation>();
+  const pieces: IAutoMovieEnvironmentPiece[] = [];
+  const rows: IAutoMovieEnvironmentPieceRow[] = [];
   const known = new Set((body.pieces ?? []).map(({ id }) => id));
   if (body.room.type === "size") for (const axis of ["width", "depth"] as const)
     if (body.room[axis] <= 0) fail(["room", axis], "A room needs positive " + axis);
+  const seen = new Set<string>();
   for (const piece of body.pieces ?? []) {
     const { id } = piece;
-    if (relations.has(id)) fail(["pieces", id], "Duplicate piece");
+    if (seen.has(id)) {
+      fail(["pieces", id], "Duplicate piece");
+      continue;
+    }
+    seen.add(id);
     const path: string[] = ["pieces", id, "relation"];
-    const rel = body.overrides?.[id] ?? piece.relation;
-    if ("piece" in rel && !known.has(rel.piece)) fail([...path, "piece"], "Name another piece of this furnishing");
-    if ("elevation" in rel && (rel.elevation ?? 0) < 0) fail([...path, "elevation"], "Negative elevation");
-    if ((rel.type === "next" || rel.type === "beside") && (rel.gap ?? 0) < (rel.minimumGap ?? -Infinity))
-      fail([...path, "gap"], "Gap below the specified minimum");
-    if (rel.type === "wall" && (rel.gap ?? 0) < 0) fail([...path, "gap"], "Negative wall gap");
-    relations.set(id, rel);
-    clear(piece, ["pieces", id]);
+    const override = body.overrides && Object.hasOwn(body.overrides, id) ? body.overrides[id] : undefined;
+    const rel: IAutoMovieEnvironmentRelation = override ?? piece.relation;
+    const named: boolean = !("piece" in rel) || known.has(rel.piece);
+    if (!named) fail([...path, "piece"], "Name another piece of this furnishing");
+    const stood = admitted(rel, path);
+    if (override) overrides.set(id, stood);
+    if (!named) continue;
+    relations.set(id, stood);
+    pieces.push({ ...piece, clear: clear(piece, ["pieces", id]) });
   }
-  const rows = new Set<string>();
+  for (const [key, rel] of Object.entries(body.overrides ?? {}))
+    if (!known.has(key)) overrides.set(key, admitted(rel, ["overrides", key]));
   for (const row of body.rows ?? []) {
     const path = ["rows", row.id];
-    if (rows.has(row.id) || relations.has(row.id)) fail(path, "Duplicate row or piece");
-    rows.add(row.id);
-    if (!Number.isSafeInteger(row.count) || row.count <= 0 || row.count > 0xffffffff)
+    if (seen.has(row.id)) {
+      fail(path, "Duplicate row or piece");
+      continue;
+    }
+    seen.add(row.id);
+    let { count, aisle, lead } = row;
+    if (!Number.isSafeInteger(count) || count <= 0 || count > 0xffffffff) {
       fail([...path, "count"], "A row needs a positive whole count");
-    if (row.aisle <= 0) fail([...path, "aisle"], "A row needs a positive aisle");
-    if (!row.pieces.length || new Set(row.pieces.map((p) => p.id)).size !== row.pieces.length ||
-      (row.lead && !row.pieces.some((p) => p.id === row.lead))) fail(path, "Invalid group members");
+      count = Math.min(0xffffffff, Math.round(count));
+    }
+    if (aisle <= 0) {
+      fail([...path, "aisle"], "A row needs a positive aisle");
+      aisle = 0;
+    }
+    const names = new Set(row.pieces.map((p) => p.id));
+    if (!names.size || names.size !== row.pieces.length || (lead && !names.has(lead))) fail(path, "Invalid group members");
+    if (lead && !names.has(lead)) lead = undefined;
+    const members: IAutoMovieEnvironmentPiece[] = [];
     for (const piece of row.pieces) {
-      if (!["at", "on", "beside"].includes(piece.relation.type)) fail(path, "Use a group-local relation");
-      clear(piece, [...path, "pieces", piece.id]);
+      if (!names.delete(piece.id)) continue;
+      if (!["at", "on", "beside"].includes(piece.relation.type)) {
+        fail(path, "Use a group-local relation");
+        continue;
+      }
+      const at = [...path, "pieces", piece.id];
+      members.push({ ...piece, relation: admitted(piece.relation, [...at, "relation"]), clear: clear(piece, at) });
     }
+    if (count > 0 && members.length) rows.push({ ...row, count, aisle, lead, pieces: members });
   }
-  if (errors.length) throw new AggregateError(errors);
-  return relations;
+  return { pieces, rows, relations, overrides };
 
-  function clear(piece: IAutoMovieEnvironmentPiece, path: string[]): void {
-    const used = new Set<string>();
-    for (const c of piece.clear ?? []) {
-      const key = [...path, "clear", c.name];
-      if (used.has(c.name)) fail(key, "Duplicate clearance");
-      used.add(c.name);
-      if (c.depth <= 0) fail([...key, "depth"], "Expected positive clearance");
-      if ((c.width !== undefined && c.minimumWidth !== undefined) || (c.width ?? c.minimumWidth ?? Infinity) <= 0)
-        fail([...key, "width"], "Specify one positive width");
+  /** The relation with each number that is out of its range at the end of that range. */
+  function admitted(rel: IAutoMovieEnvironmentRelation, path: string[]): IAutoMovieEnvironmentRelation {
+    let stood: IAutoMovieEnvironmentRelation = rel;
+    if ("elevation" in stood && (stood.elevation ?? 0) < 0) {
+      fail([...path, "elevation"], "Negative elevation");
+      stood = { ...stood, elevation: 0 };
     }
+    if ((stood.type === "next" || stood.type === "beside") && (stood.gap ?? 0) < (stood.minimumGap ?? -Infinity)) {
+      fail([...path, "gap"], "Gap below the specified minimum");
+      stood = { ...stood, gap: stood.minimumGap };
+    }
+    if (stood.type === "wall" && (stood.gap ?? 0) < 0) {
+      fail([...path, "gap"], "Negative wall gap");
+      stood = { ...stood, gap: 0 };
+    }
+    return stood;
+  }
+  function clear(piece: IAutoMovieEnvironmentPiece, path: string[]): NonNullable<IAutoMovieEnvironmentPiece["clear"]> {
+    const used = new Set<string>();
+    return (piece.clear ?? []).flatMap((c) => {
+      const key = [...path, "clear", c.name];
+      if (used.has(c.name)) {
+        fail(key, "Duplicate clearance");
+        return [];
+      }
+      used.add(c.name);
+      if ((c.width !== undefined && c.minimumWidth !== undefined) || (c.width ?? c.minimumWidth ?? Infinity) <= 0) {
+        fail([...key, "width"], "Specify one positive width");
+        // Without a positive width it is as wide as its side of the piece.
+        if ((c.width ?? c.minimumWidth ?? Infinity) <= 0) c = { ...c, width: undefined, minimumWidth: undefined };
+      }
+      if (c.depth > 0) return [c];
+      fail([...key, "depth"], "Expected positive clearance");
+      return [];
+    });
   }
   function fail(path: string[], reason: string): void {
-    errors.push(new EnvironmentFault([...field, ...path], reason));
+    report(new EnvironmentFault(["entries", entry, "content", ...path], reason));
   }
 }

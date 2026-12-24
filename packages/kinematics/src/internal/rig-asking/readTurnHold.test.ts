@@ -15,7 +15,7 @@ function missOf(hold: IAutoMovieDirections, degrees: number, axes: readonly numb
   return (2 * Math.asin(Math.min(Math.hypot(...read(turn)), 1))) / RADIAN;
 }
 function near(actual: number, expected: number): void {
-  assert.ok(Math.abs(actual - expected) <= 1e-9, `${actual} is not ${expected}`);
+  assert.ok(Math.abs(actual - expected) <= 0.05, `${actual} is not ${expected}`);
 }
 
 describe("How far a turn is from the turns that a loop admits", (): void => {

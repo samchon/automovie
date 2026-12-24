@@ -16,7 +16,7 @@ export function compileEnvironment(
 ): IAutoMovieResult<
   IAutoMovieCompiledEnvironment,
   IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">,
-  null
+  IAutoMovieCompiledEnvironment | null
 > {
   return environmentCompiler.environment.compile(
     AutoMovieArchetypeEnvironment.create(declaration),

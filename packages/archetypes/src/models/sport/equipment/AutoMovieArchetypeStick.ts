@@ -12,6 +12,7 @@ import { AutoMovieArchetypeCricketBat } from "./AutoMovieArchetypeCricketBat";
 import { AutoMovieArchetypeFieldHockeyStick } from "./AutoMovieArchetypeFieldHockeyStick";
 import { AutoMovieArchetypeIceHockeyStick } from "./AutoMovieArchetypeIceHockeyStick";
 import { AutoMovieArchetypeLacrosseCrosse } from "./AutoMovieArchetypeLacrosseCrosse";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Constructs the stick archetype from its recipe. */
 export namespace AutoMovieArchetypeStick {
@@ -44,12 +45,12 @@ export namespace AutoMovieArchetypeStick {
   export type Kind = "iceHockey" | "fieldHockey" | "lacrosse" | "cricketBat";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = [
-    "iceHockey",
-    "fieldHockey",
-    "lacrosse",
-    "cricketBat",
-  ];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    iceHockey: true,
+    fieldHockey: true,
+    lacrosse: true,
+    cricketBat: true,
+  });
 
   /**
    * The affordance ids:
@@ -134,8 +135,9 @@ export namespace AutoMovieArchetypeStick {
 
   /**
    * What follows: how far an ice hockey stick's shaft leans, degrees; the widest
-   * way across a field hockey stick, which passes the Rules' ring; and how a
-   * crosse's strings run to its pocket and hold a ball over their meeting point.
+   * way across a field hockey stick, which the Rules pass through a ring of 51 mm;
+   * and how a crosse's strings run to its pocket and hold a ball over their meeting
+   * point.
    */
   export type Derived =
     | "lean"

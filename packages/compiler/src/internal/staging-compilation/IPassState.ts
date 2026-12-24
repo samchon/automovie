@@ -1,6 +1,7 @@
 import type { AutoMovieKinematicsMomentTimes } from "@automovie/kinematics";
 
 import type { IAskedDuration } from "./IAskedDuration";
+import type { IFoundTouch } from "./IFoundTouch";
 
 /**
  * What the rounds before have found.
@@ -12,12 +13,22 @@ export interface IPassState {
   /** Bounds that movements need. */
   readonly durations: readonly IAskedDuration[];
 
+  /**
+   * Least times of the ways between the poses, by the step that found them. A step replaces its
+   * own, because other seconds may give it other ways.
+   */
+  readonly limits: ReadonlyMap<string, readonly IAskedDuration[]>;
+
   /** Seconds that the poses gave to declared durations. */
   readonly wanted: readonly AutoMovieKinematicsMomentTimes.IWanted[];
 
-  /** Pairs of moments, as `from:to`, between which a declared second allows no more time. */
-  readonly refused: ReadonlySet<string>;
-
-  /** Rounds that were done, by their kind and what they were done for. */
+  /**
+   * Rounds that were done, by their kind and the step that they were done for. A step is named
+   * by its first body and the moment from which it moves that body, because its number may
+   * change with the seconds.
+   */
   readonly counts: ReadonlyMap<string, number>;
+
+  /** Touches of bodies that no statement foresaw, in order of time. Absent, none was found. */
+  readonly touches?: readonly IFoundTouch[];
 }

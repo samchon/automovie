@@ -8,4 +8,7 @@ export interface IFlightTime {
 
   /** The one with the slowest begin. */
   readonly prefers: number;
+
+  /** Whether separate later times do too. */
+  readonly several: boolean;
 }

@@ -80,6 +80,7 @@ export const BOAT_REFERENCE: Readonly<
     lockAft: 0.3,
     bladeLength: 0.75,
     bladeWidth: 0.14,
+    thwarts: BOAT_RECIPE_LAUNCH.thwarts,
     thwartRoom: BOAT_RECIPE_LAUNCH.room,
     thwartBelow: BOAT_RECIPE_LAUNCH.below,
   },

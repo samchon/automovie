@@ -1,14 +1,16 @@
 import type {
-  AutoMovieVector3Tuple,
   IAutoMovieCubicBezierCurve64,
   IAutoMovieRecoveryAnalyticPublication,
   IAutoMovieRecoveryInputHashes,
   IAutoMovieRecoveryTensorFamiliesInput,
 } from "@automovie/interface";
 
+import { checkRecoveryCurveOverride } from "./checkRecoveryCurveOverride";
+
 /**
  * Bind an analytic coefficient extension to its original saved curve and
- * continuation artifacts.
+ * continuation artifacts. A published curve that cannot stand for its original
+ * is left out with a diagnostic, and the original stays.
  */
 export function applyRecoveryAnalyticPublication(
   bundle: IAutoMovieRecoveryTensorFamiliesInput,
@@ -38,35 +40,20 @@ export function applyRecoveryAnalyticPublication(
       originals.set(arc.curve.name, arc.curve);
     }
   const curves: Map<string, IAutoMovieCubicBezierCurve64> = new Map();
+  const accepted: { curveName: string; dataUpperEstimateMm: number }[] = [];
+  const omitted: string[] = [];
   for (const row of publication.curveOverrides) {
-    const curve: IAutoMovieCubicBezierCurve64 = row.curve;
-    if (
-      !originals.has(curve.name) ||
-      ambiguous.has(curve.name) ||
-      curves.has(curve.name) ||
-      curve.type !== "cubicBezier" ||
-      curve.unit !== "mm" ||
-      curve.phaseUnit !== "normalized" ||
-      curve.closed !== originals.get(curve.name)?.closed ||
-      !curve.spans.length ||
-      curve.phaseIntervals.length !== curve.spans.length ||
-      !curve.phaseIntervals.every((width: number): boolean => width > 0) ||
-      row.dataUpperEstimateMm < 0
-    )
-      throw new Error(
-        "A named override requires unique millimetre cubics and its separate numerical data estimate",
-      );
-    for (let i: number = 0; i < curve.spans.length; i++)
-      if (i > 0 || curve.closed) {
-        const a: Readonly<AutoMovieVector3Tuple> =
-            curve.spans[(i + curve.spans.length - 1) % curve.spans.length]![3],
-          b: Readonly<AutoMovieVector3Tuple> = curve.spans[i]![0];
-        if (a.some((x: number, axis: number): boolean => x !== b[axis]))
-          throw new Error(
-            "A named override must retain exact C0 endpoint authority",
-          );
-      }
-    curves.set(curve.name, curve);
+    const name: string = row.curve.name;
+    const reason: string | null = checkRecoveryCurveOverride(
+      row,
+      ambiguous.has(name) || curves.has(name) ? undefined : originals.get(name),
+    );
+    if (reason !== null) {
+      omitted.push(`Published curve "${name}" left out: ${reason}`);
+      continue;
+    }
+    curves.set(name, row.curve);
+    accepted.push({ curveName: name, dataUpperEstimateMm: row.dataUpperEstimateMm });
   }
   return {
     ...bundle,
@@ -104,17 +91,11 @@ export function applyRecoveryAnalyticPublication(
     analyticDomains: publication.analyticDomains,
     coefficientPublication: {
       sourceCommit: publication.sourceCommit,
-      overrides: publication.curveOverrides.map(
-        (
-          row: (typeof publication.curveOverrides)[number],
-        ): { curveName: string; dataUpperEstimateMm: number } => ({
-          curveName: row.curve.name,
-          dataUpperEstimateMm: row.dataUpperEstimateMm,
-        }),
-      ),
+      overrides: accepted,
     },
     diagnostics: [
       ...bundle.diagnostics,
+      ...omitted,
       "Original observation-fit reports are retained. Replaced named coefficients have separate numerical PL-data estimates in coefficientPublication; no source-interior, material-phase or embedding qualification follows.",
     ],
   };

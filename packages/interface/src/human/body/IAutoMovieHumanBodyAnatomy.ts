@@ -677,6 +677,17 @@ export interface IAutoMovieHumanBodyAnatomy {
   lordoticAngle?: number;
 
   /**
+   * Craniovertebral angle, degrees: the angle above the horizontal of the line from the
+   * seventh cervical spinous process to the tragus, standing at ease. Smaller is a head
+   * carried further forward. About 48 to 50 in adults, falling 1.6 degrees a decade
+   * (Zárate-Tejero et al. 2024, Appl Sci 14:8639). Absent: 48.9 (Raine and Twomey 1997).
+   *
+   * @minimum 10
+   * @maximum 90
+   */
+  craniovertebralAngle?: number;
+
+  /**
    * Thumb breadth: the maximum breadth of the thumb at its interphalangeal
    * joint (ISO 7250-1 6.3.16; ANSUR 1988 thumb breadth). ANSUR 1988: 20.7 (1.3)
    * and 24.1 (1.4).

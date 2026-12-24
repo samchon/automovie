@@ -14,6 +14,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { drawSpectacles } from "./drawSpectacles";
 
 type Dimension = AutoMovieArchetypeSpectacles.Dimension;
@@ -153,8 +154,6 @@ export function createSpectaclesArchetype(
               shape: {
                 type: "ellipsoid",
                 radii: { x: half, y: scaled(0.5, quantity("padHeight")), z: half },
-                latitudes: 6,
-                longitudes: 8,
               },
               color: "#d9dde2",
               opacity: 0.6,
@@ -271,7 +270,7 @@ export function createSpectaclesArchetype(
         rides: null,
       }),
     ),
-    sites: [
+    sites: touching([
       {
         id: "hold",
         kind: "handle",
@@ -358,7 +357,7 @@ export function createSpectaclesArchetype(
           ];
         },
       ),
-    ],
+    ]),
     physics: {
       mass: quantity("mass"),
       material: "composite",

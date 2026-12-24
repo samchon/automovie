@@ -3,6 +3,7 @@ import { test } from "vitest";
 
 import type { IPlaygroundComposition } from "../playground/structures/IPlaygroundComposition";
 import { SceneBuild } from "./data/SceneBuild";
+import { sewnTrousers } from "./data/sewnTrousers";
 import { formatSceneChain } from "./formatSceneChain";
 
 test("scene code emits pure archetype declarations and compiler public-facade calls", (): void => {
@@ -158,19 +159,27 @@ test("scene code lists an overlay of several acts in order, one over another by 
   assert.doesNotMatch(code, /overlay\) =>/);
 });
 
-test("scene code hands the performance the garment that follows its wearer", (): void => {
+test("scene code hands the performance the garments that follow a person and a thing", (): void => {
+  const tape: Parameters<typeof sewnTrousers>[2] = {
+    waist: 0.8, waistHeight: 1.05, hip: 1, waistToSeat: 0.2, crotchFront: 0.32, crotchBack: 0.38,
+    glutealFurrow: 0.8, inseam: 0.76, thigh: 0.56, knee: 0.38, kneeHeight: 0.47, heel: 0.33,
+  };
   const code: string = formatSceneChain({
     version: 3,
     seed: "garment-source",
     performers: [SceneBuild.person("ana", "f1", 0, 0, 0, [])],
     mutuals: [],
+    objects: [SceneBuild.object("racket", "createRacket", "tennis", 2, 3, 0)],
     garments: [
-      { subject: "trousers", kind: "trousers", wearer: "ana" },
-      { subject: "spare", kind: "trousers", wearer: "missing" },
+      sewnTrousers("trousers", "ana", tape),
+      sewnTrousers("cover", "racket", tape),
+      sewnTrousers("spare", "missing", tape),
     ],
   }, { rows: {}, mutuals: [] });
   assert.match(code, /AutoMovieMotionGarmentPose\.follow\(\{ cloth: trousers, wearer: "ana" \}\)/);
-  assert.match(code, /props: \[\.\.\.garments\]/);
+  assert.match(code, /id: "cover", location, frame: \{ position: \{ x: 2, y: 0, z: 3 \}.*follow\(\{ cloth: cover, wearer: "racket" \}\)/);
+  assert.match(code, /declare const trousers: IAutoMovieMotionGarmentFit;/);
+  assert.match(code, /props: \[\.\.\.props, \.\.\.garments\]/);
   assert.match(code, /"garments\.wearer"/);
   assert.doesNotMatch(code, /cloth: spare/);
 });

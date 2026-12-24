@@ -8,7 +8,7 @@ import type { AutoMovieArchetypeTabletopSocialProps } from "../../models/props/h
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-import { TABLETOP_SOCIAL_PROPS_BANDS } from "./TABLETOP_SOCIAL_PROPS_BANDS";
+import { touching } from "../contact-surfaces/touching";
 import { TABLETOP_SOCIAL_PROPS_OPTIONS } from "./TABLETOP_SOCIAL_PROPS_OPTIONS";
 import { TABLETOP_SOCIAL_PROPS_REFERENCE } from "./TABLETOP_SOCIAL_PROPS_REFERENCE";
 import { TABLETOP_SOCIAL_PROPS_UNITS } from "./TABLETOP_SOCIAL_PROPS_UNITS";
@@ -133,7 +133,6 @@ export function createMatchbox(
       units: TABLETOP_SOCIAL_PROPS_UNITS,
       seed,
       fixed: { play, strikeLength, strikeThickness, ...fixed },
-      bands: TABLETOP_SOCIAL_PROPS_BANDS.matchbox,
       choices: {
         kind: { value: "matchbox", options: TABLETOP_SOCIAL_PROPS_OPTIONS },
       },
@@ -239,7 +238,7 @@ export function createMatchbox(
         ],
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "sleeve",
         kind: "handle",
@@ -292,7 +291,7 @@ export function createMatchbox(
         width: strike,
         depth: difference(height, scaled(2, wall)),
       },
-    ],
+    ]),
     stands: true,
     physics: { mass, material: "paper" },
   };

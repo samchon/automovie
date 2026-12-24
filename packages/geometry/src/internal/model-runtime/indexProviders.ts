@@ -1,0 +1,47 @@
+import type { IAutoMovieCompilerModelProvider, IAutoMovieCompilerRegistry, IAutoMovieCompilerRequest } from "@automovie/interface";
+
+import type { IModelSlot } from "./IModelSlot";
+
+/** The provider of each kind of declaration and of each archive. */
+interface IIndex {
+  readonly kinds: ReadonlyMap<string, IModelSlot>;
+  readonly archives: ReadonlyMap<string, IModelSlot["view"]>;
+}
+
+/**
+ * Find who calculates each kind of declaration and writes each archive.
+ *
+ * A provider registers its queries when it is first asked, so a session that needs none of
+ * its kinds pays nothing for it. Within one request it is bound once.
+ *
+ * @throws {Error} When two providers name the same kind or archive, which no caller could tell apart.
+ */
+export function indexProviders(registry: IAutoMovieCompilerRegistry, providers: readonly IAutoMovieCompilerModelProvider[]): IIndex {
+  const kinds: Map<string, IModelSlot> = new Map();
+  const archives: Map<string, IModelSlot["view"]> = new Map();
+  for (const provider of providers) {
+    const view: IModelSlot["view"] = bindOnce(registry, provider);
+    for (const [kind, products] of Object.entries(provider.products)) if (products) put(kinds, kind, { products, view });
+    for (const kind of provider.archives ?? []) put(archives, kind, view);
+  }
+  return { kinds, archives };
+}
+
+function bindOnce(registry: IAutoMovieCompilerRegistry, provider: IAutoMovieCompilerModelProvider): IModelSlot["view"] {
+  const views: WeakMap<IAutoMovieCompilerRequest, IAutoMovieCompilerModelProvider.IView> = new WeakMap();
+  let bind: IModelSlot["view"] | undefined;
+  return (request) => {
+    let view: IAutoMovieCompilerModelProvider.IView | undefined = views.get(request);
+    if (!view) {
+      bind ??= provider.install(registry);
+      view = bind(request);
+      views.set(request, view);
+    }
+    return view;
+  };
+}
+
+function put<Value>(all: Map<string, Value>, key: string, value: Value): void {
+  if (all.has(key)) throw new Error(`Two model providers name ${JSON.stringify(key)}.`);
+  all.set(key, value);
+}

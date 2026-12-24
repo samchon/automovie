@@ -12,7 +12,7 @@ import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoM
 import { AutoMovieMotionHumanSport } from "../../../templates/activity/sport/AutoMovieMotionHumanSport";
 import { ballStrikeCaseBall } from "../internal/ballStrikeCaseBall";
 import { socialActCase } from "../internal/socialActCase";
-import { requireValue } from "../requireValue";
+import { takeValue } from "../takeValue";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
@@ -307,7 +307,7 @@ function before(body: IAutoMovieBodyMeasure, off: number): IAutoMovieVector3 {
 
 /** One ball of its kind, made when it is first read, which can hang anywhere. */
 function resting(kind: "baseball" | "football" | "tennis") {
-  const made = (centre: IAutoMovieVector3): ballStrikeCaseBall.IProp => requireValue(ballStrikeCaseBall(
+  const made = (centre: IAutoMovieVector3): ballStrikeCaseBall.IProp => takeValue(ballStrikeCaseBall(
     () => centre, kind, { location: here(), grip: kind === "football" ? "two-hand" : "power", seed: 1 },
   ));
   let radius: number | undefined;

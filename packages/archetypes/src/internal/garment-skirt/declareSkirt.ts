@@ -43,15 +43,15 @@ const QUARTER: Readonly<Record<(typeof GARMENT_QUARTERS)[number], string>> = {
  * A skirt of a front and a back, the centre of the waist at the origin and the
  * hem below it, each panel with one dart per quarter.
  *
- * Both panels follow the fitted skirt of maria-korosteleva/GarmentCode
- * `d449629979` (MIT, Maria Korosteleva), `FittedSkirtPanel` in
- * `assets/garment_programs/skirt_paneled.py`, whose lines the steps name. What a
- * quarter's hip has over its waist goes to the side seam by the hip's inclination and to the
- * dart for the rest (127-133 and 243-246). The back is longer over the hip, and
- * its side seams are eased into the front's there (359 and 237-238).
+ * What a quarter's hip has over its waist goes to the side seam by the hip's
+ * inclination and to the dart for the rest. The back is longer over the hip, and
+ * its side seams are eased into the front's there.
  *
  * @param limits What the measures behind the draft must keep besides.
  * @param figures What those limits read, stated after the hip's drop.
+ * @reference maria-korosteleva/GarmentCode `d449629979` (MIT), `assets/garment_programs/skirt_paneled.py`,
+ *   `FittedSkirtPanel`: both panels, by the lines that the steps name, with the
+ *   dart's share (127-133 and 243-246) and the longer back (359 and 237-238).
  */
 export function declareSkirt(
   location: IAutoMovieCompilerLocation,

@@ -182,25 +182,42 @@ describe("createPageArchivePlugin", () => {
     );
   }
 
-  test("the SDK route refuses specimen entries and mismatched resolved identities without running a child", async (): Promise<void> => {
+  test("the SDK route refuses specimen entries and inputs without an identity, and stores nothing of a failed child", async (): Promise<void> => {
     await withRoot(async (root: string): Promise<void> => {
       let runs: number = 0;
       const server: IServer = await startServer(root, {
         onPrepare: (): void => { ++runs; },
       });
       try {
-        const target: string = "/__automovie/skin/prepare";
+        const target: string = "/__automovie/archive/human-skin/resolved";
         const headers = writeHeaders(server.port);
         const body: string = JSON.stringify({
+          version: VERSION,
           preparation: { identity: IDENTITY, parameters: {}, skeleton: {}, construction: {} },
         });
         assert.equal((await server.request("POST", target, { body })).status, 403);
         assert.equal((await server.request("POST", target, {
           headers, body: prepareBody({}),
         })).status, 400);
-        const refused: IReply = await server.request("POST", target, { headers, body });
-        assert.equal(refused.status, 422);
-        assert.equal(JSON.parse(refused.body.toString())[0].kind, "archive");
+        for (const partial of [
+          { preparation: { identity: IDENTITY } },
+          { version: VERSION, preparation: { identity: "one" } },
+          { version: VERSION, preparation: { identity: IDENTITY }, entry: "src/prepare.ts" },
+        ])
+          assert.equal((await server.request("POST", target, {
+            headers, body: JSON.stringify(partial),
+          })).status, 400);
+        // The production of this test has no program that bundles the child.
+        const failed: IReply = await server.request("POST", target, { headers, body });
+        assert.equal(failed.status, 500);
+        const [error] = JSON.parse(failed.body.toString());
+        assert.equal(error.kind, "run");
+        assert.match(error.reason, /^build: /u);
+        // Any producer has the route, and one without a module of its own is told so by its name.
+        const other: IReply = await server.request("POST", "/__automovie/archive/cloth-bake/resolved", { headers, body });
+        assert.equal(other.status, 500);
+        assert.match(JSON.parse(other.body.toString())[0].reason, /cloth-bake has no module for a resolved input/u);
+        assert.equal((await server.request("POST", "/__automovie/archive/Cloth/resolved", { headers, body })).status, 403);
         assert.equal(runs, 0);
         assert.equal(fs.existsSync(storeFile(root)), false);
         await server.stop();

@@ -48,8 +48,8 @@ describe("SavedWorkMotions", () => {
     for (const [i, seconds] of [0.9, 1.2, 1].entries()) assert.ok(Math.abs(spent(work.passes[i]!.path) - seconds) < 1e-9);
     const [dip, dabs, detail] = work.passes;
     assert.ok(dip!.path.type === "through" && dabs!.path.type === "through");
-    // One turn and a half ends across from where it began.
-    assert.deepEqual([dip!.path.from, dip!.path.ways.at(-1)!.to], [{ x: 0.01, z: 0.042 }, { x: 0.01, z: 0.018 }]);
+    // One turn and a half ends across from where it began, a radius to either side of the middle.
+    assert.deepEqual([dip!.path.from, dip!.path.ways.at(-1)!.to], [{ x: 0.01, z: 0.03 + 0.012 }, { x: 0.01, z: 0.03 - 0.012 }]);
     assert.equal(dabs!.path.ways.filter(({ to }) => to.y === 0).length, 3);
     assert.deepEqual(dabs!.path.ways.at(-1)!.to, { x: 0.06, y: 0.02, z: 0.03 });
     assert.deepEqual(detail!.brace, { digit: "littleTip", at: { x: -0.07, z: -0.08 } });
@@ -125,6 +125,8 @@ describe("SavedWorkMotions", () => {
   test("each mode of a saved game or deck is the action of that mode", () => {
     const place = { out: 0.4, up: 0, ahead: 0.8, y: { x: 0, y: 1, z: 0 }, z: { x: 0, y: 0, z: 1 } };
     const hand = { out: 0.4, up: 0, ahead: 0.8, fingers: { x: 0, y: 0, z: 1 }, palm: { x: 0, y: -1, z: 0 } };
+    // Both hands held a squared deck at one saved distance from its middle, each on its own way.
+    const holds = { left: { site: "leftHalf", along: 0.02 }, right: { site: "rightHalf", along: -0.02 } };
     for (const [saved, params, present] of [
       ["woodworkSawSandMeasure", {
         mode: "measure", tape: "tape", hand: "right", length: 0.4, end: on, hook: { at: on, surface: "indexPad" },
@@ -151,9 +153,9 @@ describe("SavedWorkMotions", () => {
       }, "fanCards"],
     ] as const) {
       const resolved = play(saved, params);
-      const { type: _type, mode: _mode, ...rest } = params as Record<string, unknown>;
+      const { type: _type, mode: _mode, apart, ...rest } = params as Record<string, unknown>;
       assert.equal(resolved.name, present);
-      assert.deepEqual(resolved.params, rest, present);
+      assert.deepEqual(resolved.params, apart === undefined ? rest : { ...rest, holds }, present);
     }
   });
 

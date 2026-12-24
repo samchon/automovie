@@ -21,8 +21,9 @@ export function inspectArchetypeModel(
     tables: ["site", "pose"],
     sites,
   });
-  if (!prepared.success) return [...findings, ...explain(prepared)];
+  findings.push(...explain(prepared));
   const reader = prepared.value;
+  if (reader === null) return findings;
   for (const { id, axes } of reader.joints) {
     if (model.affordances.find((site) => site.id === id)?.follows !== undefined)
       continue;

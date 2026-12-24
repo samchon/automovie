@@ -31,8 +31,8 @@ import type { IAutoMovieMeshPath } from "../surface/IAutoMovieMeshPath";
  * The jump check reads the holding loop's own values: an extent, or a sector's
  * shoulder point (rho times its corner reach, millimetres), that leaves the
  * station-linear interpolation of its two neighbours by more than the requested
- * jump is flagged, so a neighbouring body in the same cut (a hand beside
- * the hip) does not flag the part.
+ * jump is flagged. Another loop of the same cut, of a body beside the part, does
+ * not flag the part.
  */
 export namespace AutoMovieGeometryMeshPath {
   /**
@@ -452,6 +452,9 @@ export namespace AutoMovieGeometryMeshPath {
   /**
    * Find where the support lines `x . d0 = e0` and `x . d1 = e1` meet, or null
    * when the second direction is no less than half a turn ahead of the first.
+   *
+   * Both directions are unit vectors whose components are rounded, so the sine
+   * between them is known within {@link PARALLEL}. Within it they are parallel.
    */
   function corner(
     d0: readonly [number, number],
@@ -460,7 +463,7 @@ export namespace AutoMovieGeometryMeshPath {
     e1: number,
   ): AutoMovieVector2Tuple | null {
     const turn: number = d0[0] * d1[1] - d0[1] * d1[0];
-    if (turn <= 0) return null;
+    if (turn <= PARALLEL) return null;
     return [
       (e0 * d1[1] - e1 * d0[1]) / turn,
       (e1 * d0[0] - e0 * d1[0]) / turn,
@@ -596,6 +599,16 @@ export namespace AutoMovieGeometryMeshPath {
     index: number;
   }
 }
+
+/**
+ * Sine between two unit directions that rounding alone can give.
+ *
+ * Each component is off by at most one unit in the last place, which is at most
+ * `EPSILON` times its size. The two products of the cross product then carry
+ * `2 EPSILON` each from their factors and half of one from their own rounding, and
+ * the difference another half. The sizes of the products add up to at most 1.
+ */
+const PARALLEL: number = 4 * Number.EPSILON;
 
 /** A polyline segment in chart millimetres, start then end. */
 type Segment = readonly [AutoMovieVector2Tuple, AutoMovieVector2Tuple];

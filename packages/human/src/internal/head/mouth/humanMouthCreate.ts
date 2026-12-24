@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieConstructionDiagnostic,
   IAutoMovieHumanMouthArch,
   IAutoMovieHumanMouthConstruction,
   IAutoMovieHumanOralAnatomy,
@@ -25,9 +26,15 @@ import { resolveHumanDentition } from "../mouth-prior/resolveHumanDentition";
 import { HUMAN_MOUTH_PITCH } from "./HUMAN_MOUTH_PITCH";
 import { HUMAN_MOUTH_SAMPLES } from "./HUMAN_MOUTH_SAMPLES";
 
-/** Place the mouth's teeth, lining and tongue from the head. */
+/**
+ * Place the mouth's teeth, lining and tongue from the head.
+ *
+ * @param notes Takes an entry for each piece that does not fit. It is placed all
+ *   the same.
+ */
 export function humanMouthCreate(
   inputs: IAutoMovieHumanMouthConstruction.IInputs,
+  notes: IAutoMovieConstructionDiagnostic[] = [],
 ): IAutoMovieHumanMouthConstruction.IOutput {
   const contact: number[] = Array.from(
     { length: HUMAN_MOUTH_SAMPLES + 1 },
@@ -88,6 +95,7 @@ export function humanMouthCreate(
       cant,
       0,
       "upper",
+      notes,
     ),
     ...humanMouthArchPlace(
       dentition.lower,
@@ -98,6 +106,7 @@ export function humanMouthCreate(
       cant,
       dentition.overbite,
       "lower",
+      notes,
     ),
   ];
 
@@ -194,10 +203,18 @@ export function humanMouthCreate(
   const lingualCurve: [number, number][] = humanMouthLingualCurve(teeth);
   const lowerEdge: number = lowerIncisor.neck[1] +
     lowerIncisor.axis[1] * lowerIncisor.crown.height;
-  const tongueBack: number = inputs.gonion + HUMAN_MOUTH_PRIOR_MUCOSA;
   const tongueTipTop: number = lowerEdge - HUMAN_MOUTH_PRIOR_MUCOSA;
   const tongueTip: number = lingualCurve.at(-1)![0] - HUMAN_MOUTH_PRIOR_MUCOSA;
   const tongueMolars: number = lowerMolar.neck[0];
+  // The root lies behind the molars, between the angles of the jaw.
+  const angle: number = inputs.gonion + HUMAN_MOUTH_PRIOR_MUCOSA;
+  const tongueBack: number = Math.min(angle, tongueMolars);
+  if (angle > tongueMolars)
+    notes.push({
+      node: "mouth.tongue",
+      contract: "the angle of the jaw lies behind the molars",
+      detail: `The angle of the jaw lies ${(angle - tongueMolars).toFixed(1)} mm ahead of the first lower molars, where the root of the tongue has no room. The tongue is drawn from the molars.`,
+    });
   // The law's tip meets the placed tip, so no section of the blade shifts.
   const tongueLaw: IHumanMouthTongueLaw = HUMAN_MOUTH_PRIOR_TONGUE;
   const tongueLen: number = tongueTip - tongueBack;

@@ -6,7 +6,9 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { createDatabase, type IBinding, type IDatabase } from "../database";
+import type { IBinding } from "../records/IBinding";
+import type { IDatabase } from "../records/IDatabase";
+import { createDatabase } from "../records/createDatabase";
 import { program } from "../test/program";
 
 test("report the current authored field for a shared relative finding", (): void => {
@@ -72,8 +74,11 @@ test("an explicit reference to a nested declaration includes the target owner ch
   }
 });
 
-test("a changed warning invalidates a reader even when the authored event stays equal", (): void => {
-  const db: IDatabase = createDatabase();
+test.each([
+  { name: "kept", props: {}, runs: 2 },
+  { name: "dropped", props: { capacity: 0 }, runs: 4 },
+])("a changed warning invalidates a reader even when the authored event stays equal, answers $name", ({ props, runs }): void => {
+  const db: IDatabase = createDatabase(props);
   let calls: number = 0;
   let reads: number = 0;
   const inspect: ReturnType<typeof db.register<string, string[], "range", "content">> =
@@ -96,24 +101,24 @@ test("a changed warning invalidates a reader even when the authored event stays 
       return inspect(ctx, key);
     },
   });
-  for (const enabled of [true, false]) {
-    db.store.enabled = enabled;
-    for (const reason of ["Too short", "Too general"]) {
-      assert.ok(db.submit("", [program("p", reason)]).success);
-      for (let i: number = 0; i < 2; ++i) {
-        const result: ReturnType<IBinding> = db.bind("", [])({ selection: { target: "program", id: "p" } },
-          (ctx) => parent(ctx, { type: "content", input: "p" }));
-        assert.deepEqual(result.value, ["start"]);
-        assert.equal(result.warnings![0].reason, reason);
-      }
+  for (const reason of ["Too short", "Too general"]) {
+    assert.ok(db.submit("", [program("p", reason)]).success);
+    for (let i: number = 0; i < 2; ++i) {
+      const result: ReturnType<IBinding> = db.bind("", [])({ selection: { target: "program", id: "p" } },
+        (ctx) => parent(ctx, { type: "content", input: "p" }));
+      assert.deepEqual(result.value, ["start"]);
+      assert.equal(result.warnings![0].reason, reason);
     }
-    assert.equal(calls, enabled ? 2 : 6);
-    assert.equal(reads, calls);
   }
+  assert.equal(calls, runs);
+  assert.equal(reads, runs);
 });
 
-test("reused warnings and causes follow the active call, reference and iteration", (): void => {
-  const db: IDatabase = createDatabase();
+test.each([
+  { name: "reused", props: {}, expected: 1 },
+  { name: "computed anew", props: { capacity: 0 }, expected: 3 },
+])("$name warnings and causes follow the active call, reference and iteration", ({ props, expected }): void => {
+  const db: IDatabase = createDatabase(props);
   const warn: IAutoMovieCompilerRegistry.IRelative<"range"> = {
     kind: "range", severity: "warning", domain: "compiler", producer: "toy",
     path: "", sources: [], segments: ["outputs", 10], iterations: [], value: 10,
@@ -149,7 +154,6 @@ test("reused warnings and causes follow the active call, reference and iteration
     assert.deepEqual(nested.iterations, [line, 4]);
     assert.deepEqual(nested.sources.map((source) => source.line), [1, 2, 3, line]);
     assert.equal(result.warnings!.length, 2);
-    if (line === 8) db.store.enabled = false;
   }
-  assert.equal(runs, 2);
+  assert.equal(runs, expected);
 });

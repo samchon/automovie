@@ -3,7 +3,7 @@ import type { IAutoMovieResolvedStatement } from "@automovie/interface";
 import type { IReading } from "./IReading";
 import type { IReadingEntry } from "./IReadingEntry";
 import { boundCycle } from "./boundCycle";
-import { findMoment } from "./findMoment";
+import { choiceMoment } from "./choiceMoment";
 import { findStop } from "./findStop";
 import { readStatement } from "./readStatement";
 
@@ -16,10 +16,10 @@ import { readStatement } from "./readStatement";
  */
 export function readEntries(reading: IReading, first: number = 0): readonly IAutoMovieResolvedStatement[] {
   return reading.entries.slice(first).flatMap((entry: IReadingEntry): readonly IAutoMovieResolvedStatement[] => {
-    const { node, segments, number } = entry;
+    const { node, number } = entry;
     findStop(reading, entry);
     if (node.type === "cycle") boundCycle(reading, entry, node);
-    if (node.type === "choice") findMoment(reading, entry, node.at, [...segments, "at"]);
+    if (node.type === "choice") choiceMoment(reading, entry);
     const statement: IAutoMovieResolvedStatement | null = number < 0 ? null : readStatement(reading, entry);
     return statement === null ? [] : [statement];
   });

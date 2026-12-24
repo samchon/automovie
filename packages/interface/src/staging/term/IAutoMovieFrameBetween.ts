@@ -4,8 +4,8 @@ import type { IAutoMovieFrameReference } from "./IAutoMovieFrameReference";
  * The weighted mean of several frames.
  *
  * Places are averaged by weight. The attitude is the rotation nearest to all
- * attitudes under the same weights. Attitudes without a single nearest
- * rotation are refused.
+ * attitudes under the same weights. Where no single rotation is nearest, that of the
+ * frame with the greatest weight counts, with a finding.
  */
 export interface IAutoMovieFrameBetween {
   /** The variant. */

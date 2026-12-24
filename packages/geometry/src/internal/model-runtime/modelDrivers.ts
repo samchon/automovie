@@ -1,12 +1,12 @@
 import type { IAutoMovieModelProducts } from "@automovie/interface";
 
-import type { IModelRecord } from "./IModelRecord";
+import type { IModelContents } from "./IModelContents";
 
-export function modelDrivers(record: IModelRecord): IAutoMovieModelProducts["drivenParts"] {
+export function modelDrivers(record: IModelContents.IDrive): IAutoMovieModelProducts["drivenParts"] {
   const edges: Map<string, Set<string>> = new Map();
   for (const joint of record.joints) edges.set(joint.id, new Set());
   for (const joint of record.joints) if (joint.parent) edges.get(joint.parent)!.add(joint.id);
-  for (const { id, follows } of record.model.affordances) {
+  for (const { id, follows } of record.affordances) {
     if (!follows) continue;
     edges.get(follows.id)?.add(id);
     if (follows.reversible) edges.get(id)?.add(follows.id);
@@ -14,6 +14,6 @@ export function modelDrivers(record: IModelRecord): IAutoMovieModelProducts["dri
   return Object.fromEntries(record.joints.map((joint) => {
     const ids: Set<string> = new Set([joint.id]);
     for (const id of ids) for (const child of edges.get(id) ?? []) ids.add(child);
-    return [joint.id, record.model.parts.filter((part) => ids.has(record.links[part.id]!)).map((part) => part.id)];
+    return [joint.id, record.partIds.filter((part) => ids.has(record.links[part]!))];
   }));
 }

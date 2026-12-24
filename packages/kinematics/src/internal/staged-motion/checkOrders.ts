@@ -1,6 +1,7 @@
 import type { IAutoMovieStagedMotion, IAutoMovieStagedOrder } from "@automovie/interface";
 
 import type { ReportDamage } from "./ReportDamage";
+import { covers } from "./covers";
 import { findBreak } from "./findBreak";
 import { overlaps } from "./overlaps";
 import { pointsAt } from "./pointsAt";
@@ -25,6 +26,8 @@ function checkOrder(motion: IAutoMovieStagedMotion, order: IAutoMovieStagedOrder
     const there: boolean = body.exists.some((one) => overlaps(one, order.interval));
     if (there !== place[index]! >= 0)
       return report(["orders", number, "bodies"], index, there ? `Body ${index}, which exists in this time` : `No body ${index}, which does not exist in this time`);
+    if (there && !covers(body.exists, order.interval))
+      return report(["orders", number, "interval"], index, `An order that begins and ends with body ${index}, which exists for a part of this time only`);
     for (const placement of body.placements)
       if (placement.type === "held" && overlaps(placement.interval, order.interval) && place[placement.body]! >= place[index]!)
         return report(["orders", number, "bodies", place[index]!], index, `Body ${index} behind body ${placement.body}, which holds it`);

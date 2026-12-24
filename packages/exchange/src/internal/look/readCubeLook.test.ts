@@ -2,6 +2,7 @@ import type { IAutoMovieFilmLook } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import type { AutoMovieIngestCubeLook } from "../../look/AutoMovieIngestCubeLook";
 import { readCubeLook } from "./readCubeLook";
 
 const CORNERS: string = ["0 0 0", "1 0 0", "0 1 0", "1 1 0", "0 0 1", "1 0 1", "0 1 1", "1 1 1"].join("\n");
@@ -38,22 +39,50 @@ describe("readCubeLook", (): void => {
     assert.equal(look.lattice?.values.length, 24);
   });
 
-  test("names the line or the count the format does not allow", (): void => {
-    const cases: readonly (readonly [string, RegExp])[] = [
-      ["0 0 0", /Line 1 .*before the size/],
-      ["LUT_3D_SIZE 257", /Line 1 .*2 to 256/],
-      ["LUT_1D_SIZE 2.5", /Line 1 .*integer/],
-      ["LUT_1D_SIZE 2\nLUT_1D_SIZE 2", /Line 2 .*repeats/],
-      ["LUT_1D_SIZE 2\n0 0 0\n0 0", /Line 3 .*3 numbers/],
-      ["LUT_1D_SIZE 2\n0 0 0\n0 0 nan", /Line 3 .*3 numbers/],
-      ["LUT_1D_SIZE 2\n0 0 0\nTITLE late", /Line 3 .*after the values/],
-      ["LUT_1D_SIZE 2\n0 0 0\n1 1 1\n1 1 1", /Line 4 .*more/],
-      ["LUT_1D_SIZE 2\n0 0 0", /needs 2 lines of values, but it has 1/],
-      ["SHAPER 2", /Line 1 .*SHAPER/],
-      ["TITLE empty", /no LUT_1D_SIZE/],
-      ["LUT_1D_SIZE 2\nDOMAIN_MIN 1 1 1\n0 0 0\n1 1 1", /does not rise/],
+  test("tells what the format does not allow and reads the rest", (): void => {
+    /** Two entries of a one-dimensional table that leaves every colour as it is. */
+    const plain: number[] = [0, 0, 0, 1, 1, 1];
+    const cases: readonly (readonly [string, readonly RegExp[], readonly number[]])[] = [
+      ["0 0 0\nLUT_1D_SIZE 2\n0 0 0\n1 1 1", [/^line 1: .*before the size/], plain],
+      ["LUT_1D_SIZE 2\nLUT_1D_SIZE 3\n0 0 0\n1 1 1", [/^line 2: LUT_1D_SIZE stands there again/], plain],
+      ["LUT_1D_SIZE 2\nLUT_3D_SIZE 257\n0 0 0\n1 1 1", [/^line 2: .*2 to 256/], plain],
+      ["LUT_1D_SIZE 2\n0 0\n.5 .5 .5", [/^line 2: .*three numbers/], [0, 0, 0, 0.5, 0.5, 0.5]],
+      ["LUT_1D_SIZE 2\n.5 .5 .5\nnan 0 0", [/^line 3: .*three numbers/], [0.5, 0.5, 0.5, 1, 1, 1]],
+      ["LUT_1D_SIZE 2\n0 0 0\nTITLE late\n1 1 1", [/^line 3: TITLE stands after/], plain],
+      ["LUT_1D_SIZE 2\n0 0 0\n1 1 1\n2 2 2\n3 3 3", [/^line 4: .*behind those.* 2 lines/], plain],
+      ["LUT_1D_SIZE 2\n.5 .5 .5", [/^LUT_1D: .*needs 2 lines of values, but 1 are there/], [0.5, 0.5, 0.5, 1, 1, 1]],
+      ["SHAPER 2\nLUT_1D_SIZE 2\n0 0 0\n1 1 1", [/^line 1: .*"SHAPER"/], plain],
+      ["LUT_1D_SIZE 2\nDOMAIN_MIN 1 0 1\n0 0 0\n1 1 1", [/^LUT_1D: .*does not rise in r, b/], plain],
     ];
-    for (const [text, message] of cases)
-      assert.throws((): void => void readCubeLook(text, "picture"), message);
+    for (const [text, findings, values] of cases) {
+      const look: AutoMovieIngestCubeLook.ILook = readCubeLook(text, "picture");
+      assert.deepEqual(look.curves, { size: 2, values }, text);
+      assert.equal(look.lattice, undefined, text);
+      assert.equal(look.findings?.length, findings.length, text);
+      for (const [place, { path, reason }] of look.findings!.entries())
+        assert.match(`${path}: ${reason}`, findings[place]!);
+    }
+  });
+
+  test("fills missing entries of a lattice with the colour of their place", (): void => {
+    const { lattice }: IAutoMovieFilmLook = readCubeLook(
+      "LUT_3D_SIZE 2\nDOMAIN_MIN -1 0 0\nDOMAIN_MAX 1 2 4\n9 9 9", "picture",
+    );
+    assert.deepEqual(lattice!.values, [
+      9, 9, 9, 1, 0, 0, -1, 2, 0, 1, 2, 0, -1, 0, 4, 1, 0, 4, -1, 2, 4, 1, 2, 4,
+    ]);
+  });
+
+  test("gives a shared domain to the table without a range of its own", (): void => {
+    const look: AutoMovieIngestCubeLook.ILook = readCubeLook(
+      `LUT_1D_SIZE 2\nLUT_1D_INPUT_RANGE 0 3\nLUT_3D_SIZE 2\nDOMAIN_MAX 2 2 2\n0 0 0\n3 3 3\n${CORNERS}`, "picture",
+    );
+    assert.deepEqual([look.curves!.maximum, look.lattice!.maximum], [{ r: 3, g: 3, b: 3 }, { r: 2, g: 2, b: 2 }]);
+    assert.deepEqual(look.findings!.map(({ path }): string => path), ["DOMAIN"]);
+  });
+
+  test("refuses a file without the usable size of a table", (): void => {
+    assert.throws((): unknown => readCubeLook("TITLE empty", "picture"), /no usable LUT_1D_SIZE/);
+    assert.throws((): unknown => readCubeLook("LUT_1D_SIZE 2.5\n0 0 0", "picture"), /line 1: .*integer/);
   });
 });

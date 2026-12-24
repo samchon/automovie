@@ -9,6 +9,7 @@ export const BALL_BUILD_UNITS: Readonly<
   Record<AutoMovieArchetypeBall.Dimension, AutoMovieModelUnit>
 > = {
   diameter: "m",
+  circumference: "m",
   length: "m",
   wall: "m",
   rebound: "m",

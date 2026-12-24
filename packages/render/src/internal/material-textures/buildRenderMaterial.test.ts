@@ -152,6 +152,19 @@ describe("buildRenderMaterial", (): void => {
     }
   });
 
+  test("gives a clear coat a roughness of its own", (): void => {
+    const bare: IAutoMovieMaterial = { ...material, baseColorTexture: null, normalTexture: null, emissiveTexture: null };
+    const satin: THREE.MeshPhysicalMaterial = buildRenderMaterial({ ...bare, clearcoat: 1, clearcoatRoughness: 0.25 });
+    const lacquer: THREE.MeshPhysicalMaterial = buildRenderMaterial({ ...bare, clearcoat: 1 });
+    try {
+      assert.deepEqual([satin.clearcoat, satin.clearcoatRoughness, satin.roughness], [1, 0.25, 1]);
+      assert.equal(lacquer.clearcoatRoughness, 0);
+    } finally {
+      satin.dispose();
+      lacquer.dispose();
+    }
+  });
+
   test("binds no texture map without a resolver", (): void => {
     const rendered: THREE.MeshPhysicalMaterial = buildRenderMaterial(material);
     try {
@@ -202,7 +215,7 @@ describe("detail normal maps", (): void => {
         both.userData.detailNormal.texture.name === "fine" &&
         nclose(both.userData.detailNormal.scale, 0.5, 0) &&
         nclose(both.userData.detailNormal.texture.repeat.x, 180, 0) &&
-        both.customProgramCacheKey() === "automovie-detail-normal",
+        both.customProgramCacheKey() === "automovie-detail-normal+automovie-slope-variance",
     );
     const translucent: THREE.MeshPhysicalMaterial = AutoMovieRenderMaterial.build(
       {
@@ -214,7 +227,7 @@ describe("detail normal maps", (): void => {
       resolve,
     );
     assert.deepEqual(translucent.customProgramCacheKey(),
-      "automovie-subsurface+automovie-detail-normal",
+      "automovie-subsurface+automovie-detail-normal+automovie-slope-variance",
     );
 
     const alone: THREE.MeshPhysicalMaterial = AutoMovieRenderMaterial.build(

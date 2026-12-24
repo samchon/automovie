@@ -1,0 +1,218 @@
+import { AutoMovieArchetypeKettlebell } from "@automovie/archetypes";
+import type { AutoMovieHumanSide } from "@automovie/interface";
+
+import { here } from "../../../internal/test/here";
+import { onPart } from "../../../internal/test/staging/onPart";
+import { placeModel } from "../../../internal/test/staging/placeModel";
+import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
+import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import { FINGERS } from "./FINGERS";
+import type { IStagedCase } from "./IStagedCase";
+import { barGrip } from "./barGrip";
+import { barLift as lift } from "./barLift";
+import { bodySeen as seen } from "./bodySeen";
+import { floorWay } from "./floorWay";
+import { onSides } from "./onSides";
+import { setCase } from "./setCase";
+import { stanceWay } from "./stanceWay";
+import { weightHeld as weight } from "./weightHeld";
+
+type IContact = AutoMovieMotionPassage.ICourse.IContact;
+type IPosition = setCase.IPosition;
+type IPose = Omit<IPosition, "name" | "arrives">;
+type ISeen = NonNullable<setCase.ISet["also"]>;
+type IPlace = readonly [y: number, z: number];
+
+/**
+ * Exercises with one weight in both hands, a barbell or a kettlebell, that the person lifts from
+ * the ground first. Moment `effort<n>` is the effort of repetition `n`, counted from 1, and
+ * `back<n>` the end of the way back.
+ *
+ * All metres, degrees and seconds are chosen for the grown person of the cases. A bar is stated by
+ * its height and its distance ahead of where the feet stand.
+ */
+export function barSetCases(): readonly IStagedCase[] {
+  return [
+    ...Object.entries(SETS).map(([kind, set]) => barSet(kind, set)),
+    ...["powerClean", "snatch"].flatMap((kind) => [fromGround(kind, true), fromGround(kind, false)]), kettlebellSwing(), gobletSquat(),
+  ];
+}
+
+/** A set with a barbell. */
+interface ISet {
+  readonly begins: lift.Begin;
+
+  /** Seconds to the effort, held in it and back. */
+  readonly tempo: readonly [number, number, number];
+
+  /** The body and the bar at both ends. */
+  readonly start: readonly [IPose, IPlace];
+  readonly effort: readonly [IPose, IPlace];
+
+  /** Metres between both hands, and degrees by which they are turned on the bar. */
+  readonly grip?: number;
+  readonly turn?: number;
+
+  /** What is seen of a repetition beside what the bar does. */
+  readonly shows: (effort: string) => ISeen;
+}
+
+function barSet(kind: string, { begins, tempo: [out, stop, back], start, effort, grip = lift.GRIP, turn, shows }: ISet): IStagedCase {
+  const at = ([pose, place]: readonly [IPose, IPlace]): IPose => ({ ...pose, hands: lift.GRIPPED, feet: [...(pose.feet ?? []), weight.barAt(grip, ...place)] });
+  const [first, last] = [at(start), at(effort)];
+  const rises: number = effort[1][0] - start[1][0];
+  return lift(`exercise-bar-${kind}`, begins, [
+    { ...first, name: "starts", arrives: 0.8 },
+    ...TWICE.flatMap((n) => [{ ...last, name: `effort${n}`, arrives: out }, { ...last, name: `held${n}`, arrives: stop }, { ...first, name: `back${n}`, arrives: back }, { ...first, name: `rest${n}`, arrives: 0.3 }]),
+  ], {
+    grip, turn, also: TWICE.flatMap((n) => [
+      seen.past(gripOf("left"), gripOf("right"), seen.UP, [`set/effort${n}`, `set/back${n}`], { least: -0.02, most: 0.02 }),
+      seen.moved(gripOf("left"), n === 1 ? "set/starts" : "set/rest1", `set/effort${n}`, rises > 0 ? { least: 0.8 * rises } : { most: 0.8 * rises }, seen.UP), ...shows(`set/effort${n}`),
+    ]),
+  });
+}
+
+/** From the ground to the shoulders or over the head in one pull, and back down, with the bar or with empty hands. */
+function fromGround(kind: string, loaded: boolean): IStagedCase {
+  const snatch: boolean = kind === "snatch";
+  const grip: number = snatch ? 0.9 : lift.GRIP;
+  // Empty hands go where the bar would be, and turn as they would on it.
+  const at = (y: number, z: number, from: Pick<IPose, "hips" | "chest">): IPose => ({
+    ...from, arms: lift.LOOSE,
+    ...(loaded ? { hands: lift.GRIPPED, feet: [weight.barAt(grip, y, z)] }
+      : { hands: onSides({ fingers: FINGERS.gripped, at: { from: "world", out: grip / 2, up: y, ahead: z, ...(y > 1.3 ? { fingers: seen.UP, palm: seen.AHEAD } : { fingers: { x: 0, y: -1, z: 0 }, palm: { x: 0, y: 0, z: -1 } }) } }) }),
+  });
+  const low: IPose = at(weight.DISC, lift.AHEAD, { hips: { y: snatch ? -0.45 : -0.38, z: snatch ? -0.35 : -0.33 }, chest: { z: -0.07 } });
+  const caught: IPose = snatch ? at(1.4, 0, { hips: { y: -0.47, z: -0.31 }, chest: { z: -0.13 } }) : at(1.13, 0.17, { hips: { y: -0.25, z: -0.18 }, chest: { z: -0.07 } });
+  const top: IPose = snatch ? at(1.95, 0.01, { hips: {} }) : at(lift.SHOULDERS, 0.15, { hips: {}, chest: { z: -0.02 } });
+  const thighs: IPose = at(0.86, 0.14, { hips: {} });
+  const moves: readonly IPosition[] = [
+    ...(loaded ? [] : [{ ...low, name: "bends", arrives: 1.2 }]), { ...low, name: "ready", arrives: 0.3 }, { ...at(0.52, 0.11, { hips: { y: -0.25, z: -0.27 }, chest: { z: 0.01 } }), name: "pulled", arrives: 0.55 },
+    { ...at(0.85, 0.13, { hips: { y: -0.1, z: -0.05 }, chest: { z: 0.02 } }), name: "power", arrives: 0.3 }, { ...at(snatch ? 1.25 : 1.12, 0.16, { hips: { y: 0.05, z: 0.03 } }), name: "extended", arrives: 0.15 },
+    { ...at(snatch ? 1.7 : 1.3, snatch ? 0.05 : 0.17, { hips: { y: -0.08, z: -0.06 } }), name: "received", arrives: 0.18 }, { ...caught, name: "caught", arrives: 0.32 }, { ...top, name: "top", arrives: 0.9 }, { ...top, name: "held", arrives: 0.6 },
+    { ...thighs, name: "lowered", arrives: 0.9 }, { ...low, name: "bottom", arrives: 0.9 }, { ...low, name: "rest", arrives: 0.3 },
+  ];
+  // The feet fly for a moment and land a little wider.
+  const feet: readonly IContact[] = SIDES.flatMap((side) => [
+    ...["Heel", "ToePads"].map((part): IContact => stanceWay.stays(`${side}${part}`, { from: "begin", to: part === "Heel" ? "power" : "extended", sets: null })),
+    stanceWay.placed(side, { x: side === "left" ? 0.05 : -0.05 }, { from: "received", to: null, sets: null }),
+  ]);
+  const hand = (side: AutoMovieHumanSide): seen.IPart => (loaded ? gripOf(side) : `${side}Palm`);
+  const also: ISeen = SIDES.flatMap((side) => [
+    seen.past(hand(side), `${side}LowerLeg`, seen.UP, "set/ready", { least: -0.5, most: -0.1 }), seen.past(hand(side), `${side}UpperLeg`, seen.UP, "set/power", { least: -0.4, most: 0.1 }),
+    ...(snatch ? ["set/caught", "set/top"].flatMap((when) => [seen.past(hand(side), "crown", seen.UP, when, { least: 0.1 }), seen.bent(`${side}LowerArm`, when, -2, 25)]) : ["set/caught", "set/top"].map((when) => seen.past(hand(side), `${side}UpperArm`, seen.UP, when, { least: -0.18, most: 0.15 }))),
+    seen.moved(`${side}Heel`, "set/ready", "set/extended", { least: 0.03 }, seen.UP), seen.bent(`${side}LowerLeg`, "set/extended", -2, 20),
+  ]);
+  const seconds = [...also, seen.moved("hips", "set/caught", "set/top", snatch ? { least: 0.25 } : { least: 0.03, most: 0.3 }, seen.UP)];
+  if (loaded) return lift(`exercise-bar-${kind}`, null, moves, { grip, feet, balanced: [{ bodies: ["a"], from: "begin", to: "grips" }, { bodies: ["a", "bar"], from: "grips", to: "power" }, { bodies: ["a", "bar"], from: "caught", to: null }], also: seconds });
+  return setCase(`exercise-row-${kind}`, { positions: [...moves, { name: "stood", arrives: 1, hips: {}, arms: lift.LOOSE }], contacts: feet, balanced: [{ bodies: ["a"], from: "begin", to: "power" }, { bodies: ["a"], from: "caught", to: null }], also: seconds });
+}
+
+/** Both hands on the handle of the bell, from between the thighs up to the height of the chest. */
+function kettlebellSwing(): IStagedCase {
+  const way = stanceWay.into({ left: { x: 0.14 }, right: { x: -0.14 }, pose: { hips: {}, arms: lift.LOOSE } });
+  const behind: IPose = { ...at(0.55, -0.1), hips: { y: -0.12, z: -0.25 }, chest: { z: 0.02 } };
+  const level: IPose = { ...at(1.4, 0.56), hips: {} };
+  function at(y: number, z: number): IPose {
+    return { hips: null, arms: lift.LOOSE, hands: lift.GRIPPED, feet: [bellAt(y, z)] };
+  }
+  return bell("exercise-bell-kettlebellSwing", { way, handles: ["gripLeft", "gripRight"], high: at(0.86, 0.12) }, [
+    { ...behind, name: "starts", arrives: 0.7 }, ...TWICE.flatMap((n) => [{ ...level, name: `effort${n}`, arrives: 0.7 }, { ...behind, name: `back${n}`, arrives: 0.7 }]), { ...at(0.86, 0.12), hips: {}, name: "stood", arrives: 0.8 },
+  ], TWICE.flatMap((n) => [
+    seen.moved("hips", n === 1 ? "set/starts" : "set/back1", `set/effort${n}`, { least: 0.05 }, seen.UP),
+    ...SIDES.flatMap((side) => [
+      seen.past(`${side}Knee`, `${side}Palm`, seen.AHEAD, `set/back${n}`, { least: 0 }), seen.past(`${side}Palm`, "sternum", seen.UP, `set/effort${n}`, { least: -0.15 }), seen.bent(`${side}LowerArm`, `set/effort${n}`, -2, 20), seen.moved(`${side}Palm`, `set/effort${n}`, `set/back${n}`, { most: -0.4 }, seen.UP),
+    ]),
+  ]));
+}
+
+/** Both hands on the horns of the bell, which stays before the chest. */
+function gobletSquat(): IStagedCase {
+  const cup = (y: number, z: number): Pick<IPose, "arms" | "hands" | "feet"> => ({ arms: lift.LOOSE, hands: lift.GRIPPED, feet: [bellAt(y, z)] });
+  const way = stanceWay.into({ pose: { hips: {}, arms: lift.LOOSE } });
+  const [first, last]: readonly [IPose, IPose] = [{ hips: {}, ...cup(1.3, 0.24) }, { ...lift.SQUAT, ...cup(0.86, 0.12) }];
+  return bell("exercise-bell-gobletSquat", { way, handles: ["hornLeft", "hornRight"], high: first }, [
+    { ...first, name: "starts", arrives: 0.8 }, ...TWICE.flatMap((n) => [{ ...last, name: `effort${n}`, arrives: 1.5 }, { ...last, name: `held${n}`, arrives: 0.2 }, { ...first, name: `back${n}`, arrives: 1.2 }, { ...first, name: `rest${n}`, arrives: 0.3 }]),
+  ], TWICE.flatMap((n) => [...level(`set/effort${n}`), seen.apart("leftPalm", "rightPalm", `set/effort${n}`, { most: 0.35 }), ...SIDES.map((side) => seen.apart(`${side}Palm`, "sternum", `set/effort${n}`, { most: 0.35 }))]));
+}
+
+/** Bends down to a kettlebell between the feet, takes it with both hands, stands up with it and does an exercise. */
+function bell(name: string, { way, handles, high }: { readonly way: stanceWay.IWay; readonly handles: readonly [string, string]; readonly high: IPose }, moves: readonly IPosition[], also: ISeen): IStagedCase {
+  const down: Pick<IPose, "hips" | "chest" | "arms"> = { hips: { y: -0.42, z: -0.33 }, chest: { z: -0.05 }, arms: lift.LOOSE };
+  return setCase(name, {
+    positions: [
+      ...way.positions, { ...down, hands: onSides({ fingers: FINGERS.eased }), name: "bends", arrives: 1.1 }, { ...down, hands: lift.GRIPPED, name: "grips", arrives: 0.4 },
+      { ...high, hips: {}, name: "lifted", arrives: 1.1 }, ...moves,
+    ],
+    contacts: [
+      ...way.contacts, ...way.on(null),
+      // The thumbs are over the other fingers on the horns.
+      ...SIDES.map((side, index) => barGrip.touch(side, { on: onPart("weight", handles[index]!), radius: HANDLE / 2, turn: handles[0] === "hornLeft" && side === "right" ? 180 : 0 }, { from: "bends", to: null, sets: "stance" })),
+    ],
+    balanced: [...way.balanced, { bodies: ["a"], from: "stance", to: "grips" }, { bodies: ["a", "weight"], from: "grips", to: null }],
+    beside: () => [placeModel({ declaration: AutoMovieArchetypeKettlebell.create({ location: here(), id: "weight", kind: "competition", diameter: 0.21, window: 0.2, handleDiameter: HANDLE }, 1), at: { x: 0, y: 0, z: 0.1 } })],
+    also,
+  });
+}
+
+function bellAt(y: number, z: number): IAutoMovieMotionPlacing {
+  return { frame: onPart("weight", "grip"), in: { type: "world" }, place: { x: 0, y, z }, spread: { distance: 0.04, angle: 20 } };
+}
+
+function gripOf(side: AutoMovieHumanSide): seen.IPart {
+  return onPart("bar", side === "left" ? "gripLeft" : "gripRight");
+}
+
+function level(when: string): ISeen {
+  return SIDES.map((side) => seen.past(`${side}UpperLeg`, `${side}LowerLeg`, seen.UP, when, { least: -0.12, most: 0.1 }));
+}
+
+function hinged(when: string): ISeen {
+  return [seen.past("neck", "hips", seen.AHEAD, when, { least: 0.3 }), ...SIDES.map((side) => seen.bent(`${side}LowerLeg`, when, 5, 35))];
+}
+
+const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
+const TWICE: readonly number[] = [1, 2];
+const HANDLE: number = 0.034;
+
+const STANDS: IPose = { hips: {}, arms: lift.LOOSE };
+const SQUATS: IPose = { ...lift.SQUAT, arms: lift.LOOSE };
+
+/** The trunk 60 degrees over nearly straight legs. */
+const HINGE: IPose = { hips: { y: -0.045, z: -0.2 }, chest: { z: 0.07 }, arms: lift.LOOSE };
+const ROWS: IPose = { ...HINGE, chest: { z: 0.05 } };
+
+const SETS: Readonly<Record<string, ISet>> = {
+  backSquat: { begins: "back", grip: 0.8, tempo: [1.5, 0.2, 1.2], start: [STANDS, lift.YOKE], effort: [SQUATS, [0.91, -0.1]], shows: level },
+  bentOverRow: {
+    begins: "thighs", tempo: [0.9, 0.2, 1.1], start: [ROWS, [0.62, 0.2]], effort: [ROWS, [0.93, 0.08]],
+    shows: (when) => SIDES.map((side) => seen.past(`${side}Elbow`, "lowerBack", seen.UP, when, { least: -0.05 })),
+  },
+  curl: {
+    begins: "thighs", turn: 180, tempo: [1, 0.2, 1.2], start: [STANDS, [0.86, 0.14]], effort: [STANDS, [1.37, 0.23]],
+    shows: (when) => SIDES.map((side) => seen.past(`${side}UpperArm`, `${side}LowerArm`, seen.UP, when, { least: 0.2 })),
+  },
+  deadlift: {
+    begins: "thighs", tempo: [1.4, 0.2, 1.4], start: [STANDS, [0.86, 0.14]], effort: [{ hips: lift.FLOOR.hips, chest: lift.FLOOR.chest, arms: lift.LOOSE }, [weight.DISC, lift.AHEAD]],
+    shows: (when) => SIDES.flatMap((side) => [seen.past(gripOf(side), onPart("ground", "top"), seen.UP, when, { least: weight.DISC - 0.03, most: weight.DISC + 0.03 }), seen.bent(`${side}LowerArm`, when, -2, 15)]),
+  },
+  frontRaise: {
+    begins: "thighs", tempo: [1, 0.2, 1.2], start: [STANDS, [0.86, 0.14]], effort: [STANDS, [1.42, 0.54]],
+    shows: (when) => SIDES.flatMap((side) => [seen.past(gripOf(side), `${side}UpperArm`, seen.UP, when, { least: -0.12, most: 0.12 }), seen.bent(`${side}LowerArm`, when, -2, 25)]),
+  },
+  frontSquat: { begins: "shoulders", tempo: [1.5, 0.2, 1.2], start: [{ ...STANDS, chest: { z: -0.02 } }, [lift.SHOULDERS, 0.15]], effort: [SQUATS, [0.84, 0.14]], shows: (when) => [...level(when), ...SIDES.map((side) => seen.past(`${side}LowerArm`, `${side}UpperArm`, seen.AHEAD, when, { least: 0.05 }))] },
+  goodMorning: { begins: "back", grip: 0.8, tempo: [1.5, 0.2, 1.3], start: [STANDS, lift.YOKE], effort: [HINGE, [1.22, 0.16]], shows: hinged },
+  overheadPress: {
+    begins: "shoulders", tempo: [1, 0.2, 1.2], start: [{ ...STANDS, chest: { z: -0.02 } }, [lift.SHOULDERS, 0.15]], effort: [{ hips: {}, arms: lift.REACHED }, [lift.OVERHEAD, 0.01]],
+    shows: (when) => SIDES.flatMap((side) => [seen.past(gripOf(side), "crown", seen.UP, when, { least: 0.1 }), seen.bent(`${side}LowerArm`, when, -2, 25)]),
+  },
+  romanianDeadlift: { begins: "thighs", tempo: [1.5, 0.2, 1.3], start: [STANDS, [0.86, 0.14]], effort: [HINGE, [0.57, 0.17]], shows: hinged },
+  shrug: {
+    begins: "thighs", tempo: [0.5, 0.3, 0.6], start: [STANDS, [0.86, 0.14]], effort: [{ ...STANDS, feet: SIDES.map((side) => floorWay.raised(`${side}UpperArm`, { y: 1.475 })) }, [0.9, 0.14]],
+    shows: (when) => SIDES.map((side) => seen.bent(`${side}LowerArm`, when, -2, 15)),
+  },
+  tricepsExtension: {
+    begins: "overhead", grip: 0.4, tempo: [1, 0.2, 1.2], start: [{ hips: {}, arms: lift.REACHED }, [1.63, -0.24]], effort: [{ hips: {}, arms: lift.REACHED }, [2.0, 0.01]],
+    shows: (when) => SIDES.flatMap((side) => [seen.past(gripOf(side), "crown", seen.UP, when, { least: 0.1 }), seen.bent(`${side}LowerArm`, when, -2, 25)]),
+  },
+};

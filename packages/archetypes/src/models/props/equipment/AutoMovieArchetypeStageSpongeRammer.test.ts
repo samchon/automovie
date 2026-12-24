@@ -9,7 +9,7 @@ import {
   prepareStationery,
   stationerySite,
 } from "../../../internal/test/archetypes/prepareStationery";
-import { refusedReason } from "../../../internal/test/archetypes/refusedReason";
+import { assertArchetypeFault } from "../../../internal/test/archetypes/assertArchetypeFault";
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeStageSpongeRammer } from "./AutoMovieArchetypeStageSpongeRammer";
 
@@ -45,12 +45,12 @@ describe("AutoMovieArchetypeStageSpongeRammer", (): void => {
     }
   });
 
-  test("refuses heads that leave no staff and a neck thicker than its head", (): void => {
+  test("reports heads that leave no staff and a neck thicker than its head", (): void => {
     for (const [change, reason] of [
       [{ spongeLength: 1.5 }, "The two heads leave a staff of the length."],
       [{ neckDiameter: 0.08 }, "The rammer head has a neck."],
     ] as const)
-      refusedReason(
+      assertArchetypeFault(
         AutoMovieArchetypeStageSpongeRammer.create({ ...OWN_LONG_TOOL_INPUTS.spongeRammer, ...change }),
         reason,
       );

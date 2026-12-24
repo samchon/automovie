@@ -12,10 +12,6 @@ import { roundPart } from "../device-parts/roundPart";
 
 type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;
 
-const SHELL = "#8b1a1a";
-const SKIN = "#ece8dc";
-const HOOP = "#b9bcc2";
-
 /** Authored thickness of a skin whose author states none, of the drum's depth. */
 const SKIN_SHARE = 0.03;
 
@@ -30,6 +26,7 @@ const SKIN_SHARE = 0.03;
  * @param laid Whether its axis lies along `+Z`, struck from the rear, instead
  *   of standing up, struck from above.
  * @param form Its shell, skins and hoops.
+ * @param paint The colours of its shell, its skins and its hoops.
  * @returns Its parts and their places.
  */
 export function declareDrum<D extends string>(
@@ -38,6 +35,7 @@ export function declareDrum<D extends string>(
   at: Readonly<Record<"x" | "y" | "z", Bind<D>>>,
   laid: boolean,
   { shell, skin = SKIN_SHARE, hoop }: AutoMovieArchetypeDrumKit.IDrum,
+  paint: Pick<AutoMovieArchetypeDrumKit.IPaint, "chrome" | "shell" | "skin">,
 ): {
   parts: IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, D>[];
   connections: IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, D>[];
@@ -59,14 +57,14 @@ export function declareDrum<D extends string>(
       part,
       scaled(hoop.wide / 2, size.diameter),
       share(hoop.height),
-      HOOP,
+      paint.chrome,
       radius,
     );
   return {
     parts: [
-      roundPart(id, radius, share(1 - 2 * skin), SHELL, scaled(0.5 - shell, size.diameter)),
-      roundPart(near, radius, share(skin), SKIN),
-      roundPart(far, radius, share(skin), SKIN),
+      roundPart(id, radius, share(1 - 2 * skin), paint.shell, scaled(0.5 - shell, size.diameter)),
+      roundPart(near, radius, share(skin), paint.skin),
+      roundPart(far, radius, share(skin), paint.skin),
       hooped(nearHoop),
       hooped(farHoop),
     ],

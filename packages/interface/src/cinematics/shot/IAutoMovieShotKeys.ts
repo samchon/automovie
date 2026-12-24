@@ -7,9 +7,10 @@ import type { IAutoMovieShotStation } from "./IAutoMovieShotStation";
  *
  * At a key its placement alone holds, and so do the first one before the first
  * key and the last one after the last key. Between two keys both placements are
- * resolved at the asked instant, and the world position is blended along the
- * straight line and the orientation along the shortest arc. A key may repeat a
- * placement to rest there.
+ * resolved at the asked instant and blended: about a region where the earlier key
+ * names one in `around`, otherwise the world position along the straight line and
+ * the orientation along the shortest arc. A key may repeat a placement to rest
+ * there.
  *
  * A hold freezes that evaluation before push and focus. Refuse a required
  * placement that cannot be solved without substituting a different one.
@@ -37,5 +38,10 @@ export namespace IAutoMovieShotKeys {
     readonly placement: IAutoMovieShotStation;
     /** From this key to the next. Omitted, `linear`. */
     readonly easing?: IAutoMovieShotEasing;
+    /**
+     * Id of the region of the shot that the camera moves about, from this key to
+     * the next, as `IAutoMovieShotMove.around`. Without effect at the last key.
+     */
+    readonly around?: string;
   }
 }

@@ -3,7 +3,7 @@ import type { ReactElement } from "react";
 
 import { BakedManifest } from "../../../baked/BakedManifest";
 import ScenesMovie from "../../../movies/ScenesMovie";
-import { SCENES, UNSTAGED_ENTITY_LAWS } from "@automovie/gallery";
+import { SCENES, unstagedMotions } from "@automovie/gallery";
 import type { IScene } from "@automovie/gallery";
 import { SceneStatus } from "@automovie/gallery/compute";
 import type { IBakedManifest } from "../../../baked/IBakedManifest";
@@ -34,7 +34,7 @@ export default function ScenesPage(): ReactElement {
       playing={SCENES.filter(
         (scene: IScene): boolean => SceneStatus.of(scene).kind === "plays",
       ).map((scene: IScene): string => scene.id)}
-      unstaged={UNSTAGED_ENTITY_LAWS}
+      unstaged={unstagedMotions(SCENES)}
     />
   );
 }

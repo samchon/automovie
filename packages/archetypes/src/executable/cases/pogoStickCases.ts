@@ -83,7 +83,7 @@ export const pogoStickCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "pogo-stick-slide-too-long": {
     create: () => pogoStick({ compression: 0.3 }),
-    refused: "The shaft stays inside the barrel over its whole slide.",
+    faults: "The shaft stays inside the barrel over its whole slide.",
   },
   // A wider bore about the shaft, and hands farther in on a longer crossbar.
   "pogo-stick-own-bore-and-grip": {
@@ -99,14 +99,14 @@ export const pogoStickCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "pogo-stick-shaft-wider-than-its-bore": {
     create: () => pogoStick({ boreDiameter: 0.029 }),
-    refused: "The shaft slides inside the barrel.",
+    faults: "The shaft slides inside the barrel.",
   },
   "pogo-stick-bore-through-the-barrel": {
     create: () => pogoStick({ boreDiameter: 0.051 }),
-    refused: "The barrel has a wall round its bore.",
+    faults: "The barrel has a wall round its bore.",
   },
   "pogo-stick-grips-longer-than-the-crossbar": {
     create: () => pogoStick({ gripLength: 0.22 }),
-    refused: "Two hands take the crossbar side by side.",
+    faults: "Two hands take the crossbar side by side.",
   },
 };

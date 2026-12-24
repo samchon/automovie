@@ -1,26 +1,18 @@
-import type { IAutoMovieMotionInterval, IAutoMovieStagingReportPair } from "@automovie/interface";
+import type { IAutoMovieStagingReportPair } from "@automovie/interface";
 
+import type { IPairTable } from "../clearance-measuring/IPairTable";
+import { preparePairTable } from "../clearance-measuring/preparePairTable";
+import { readRules } from "../clearance-measuring/readRules";
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
-import { existenceEdges } from "../motion-measuring/existenceEdges";
 import type { IAskedPair } from "./IAskedPair";
 import type { IPairFinding } from "./IPairFinding";
-import type { IPairMeeting } from "./IPairMeeting";
-import type { IRigRule } from "./IRigRule";
 import type { ISolidUnit } from "./ISolidUnit";
-import type { ITouch } from "./ITouch";
 import { boundLinks } from "./boundLinks";
-import { findMeetings } from "./findMeetings";
 import { findPassages } from "./findPassages";
-import { findRigRules } from "./findRigRules";
-import { findTouches } from "./findTouches";
-import { groupBodies } from "./groupBodies";
 import { joinPairs } from "./joinPairs";
 import { listedGap } from "./listedGap";
-import { movesLink } from "./movesLink";
-import { pairLaw } from "./pairLaw";
 import { placeUnits } from "./placeUnits";
 import { provePairs } from "./provePairs";
-import { splitSolids } from "./splitSolids";
 
 /**
  * Tell which bodies came too near to each other, which came near, which could not be decided
@@ -34,33 +26,10 @@ import { splitSolids } from "./splitSolids";
 export function reportPairs(context: IMeasureContext): readonly IAutoMovieStagingReportPair[] {
   const { motion, staging } = context;
   const { time } = staging.staging.tolerance;
-  const meetings: readonly IPairMeeting[] = findMeetings(context);
-  const touches: readonly ITouch[] = findTouches(context, meetings);
-  const known: Map<string, readonly IRigRule[]> = new Map();
-  const rigs: readonly (readonly IRigRule[])[] = staging.bodies.map(({ rig }) => {
-    const rules: readonly IRigRule[] = known.get(rig.digest) ?? findRigRules(rig);
-    known.set(rig.digest, rules);
-    return rules;
-  });
-  const all: readonly ISolidUnit[] = staging.bodies.flatMap(({ rig }, body) => {
-    const sets = meetings.flatMap(({ a, b }) => [...a.parts, ...b.parts]).filter((part) => part.body === body).map(({ solids }) => [...solids]);
-    const rules = rigs[body]!.flatMap(({ a, b }) => [a.solids, b.solids]);
-    return splitSolids(body, rig, [...sets, ...rules].filter(({ length }) => length > 0));
-  });
-  const moves: readonly boolean[] = motion.bodies.map(({ rig }, body) => rig.links.some((_, link) => movesLink(motion, body, link)));
+  const { all, during, meetings, moves, times }: IPairTable = preparePairTable(context, readRules(staging.bodies.map(({ rig }) => rig)));
 
-  const findings: readonly IPairFinding[] = cutTimes(context, meetings, touches).flatMap((interval) => {
-    const middle: number = interval.start + (interval.end - interval.start) / 2;
-    const isNow = ({ start, end }: IAutoMovieMotionInterval): boolean => start <= middle && middle <= end;
-    const present: readonly number[] = [...motion.bodies.keys()].filter((body) => motion.bodies[body]!.exists.some(isNow));
-    const units: readonly ISolidUnit[] = all.filter(({ body }) => present.includes(body));
-    const rules = {
-      staging, rigs,
-      touches: touches.filter((one) => isNow(one.interval)),
-      meetings: meetings.filter((one) => isNow(one.interval)).map((one) => ({
-        ...one, bodiesA: groupBodies(context, one.a, middle, "right"), bodiesB: groupBodies(context, one.b, middle, "right"),
-      })),
-    };
+  const findings: readonly IPairFinding[] = times.flatMap((interval) => {
+    const { lawOf, present, units }: IPairTable.IDuring = during(interval);
     const untested = (a: number, b: number, part: string | null, missing: string): IPairFinding => ({
       a, b, statement: -1, part, interval, least: null, worst: null, outcome: { type: "untested", missing },
     });
@@ -77,7 +46,7 @@ export function reportPairs(context: IMeasureContext): readonly IAutoMovieStagin
     for (const [a, one] of units.entries())
       for (const [step, other] of units.slice(a + 1).entries()) {
         if (!moves[one.body] && !moves[other.body]) continue;
-        const law = pairLaw(rules, one, other);
+        const law = lawOf(one, other);
         if (typeof law === "string") missing.push(untested(one.body, other.body, null, law));
         else if (law && (law.type === "inside" || distance(one.body, one.link, other.body, other.link) <= listedGap(law)))
           asked.push({ a, b: a + 1 + step, law });
@@ -85,7 +54,6 @@ export function reportPairs(context: IMeasureContext): readonly IAutoMovieStagin
     if (asked.length === 0) return missing;
     const placed = placeUnits(motion, units, interval);
     const nameOf = ({ a, b }: IAskedPair): string | null => nameLinks(context, all, units[a]!, units[b]!);
-    if (typeof placed === "string") return [...missing, ...asked.map((pair) => untested(units[pair.a]!.body, units[pair.b]!.body, nameOf(pair), placed))];
     return [
       ...missing,
       ...provePairs(placed, asked, interval, time).map(({ pair, ...found }): IPairFinding => ({
@@ -103,22 +71,6 @@ export function reportPairs(context: IMeasureContext): readonly IAutoMovieStagin
     least: least === null ? null : { value: least, unit: "m" },
     answer: { interval, part, outcome, worst },
   }));
-}
-
-/** The time of the motion, cut wherever what exists, what holds it or what a pair has to keep can change. */
-function cutTimes({ motion }: IMeasureContext, meetings: readonly IPairMeeting[], touches: readonly ITouch[]): readonly IAutoMovieMotionInterval[] {
-  const { start, end } = motion.interval;
-  const edges = ({ interval }: { readonly interval: IAutoMovieMotionInterval }): readonly number[] => [interval.start, interval.end];
-  const cuts: readonly number[] = [
-    ...motion.bodies.flatMap((body) => [...existenceEdges(body), ...body.placements.flatMap(edges)]),
-    ...meetings.flatMap(edges),
-    ...touches.flatMap(edges),
-    // What a body carries belongs to its group, and changes with the relations.
-    ...(meetings.length > 0 ? motion.relations.flatMap(edges) : []),
-  ];
-  const inside: readonly number[] = [...new Set(cuts)].filter((cut) => cut > start && cut < end).sort((a, b) => a - b);
-  const borders: readonly number[] = [start, ...inside, end];
-  return borders.slice(1).map((to, index) => ({ start: borders[index]!, end: to }));
 }
 
 /** The ids of both links, or `null` where each body has solids on one link alone. */

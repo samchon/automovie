@@ -1,0 +1,110 @@
+import assert from "node:assert/strict";
+import * as fs from "node:fs";
+import * as os from "node:os";
+import * as path from "node:path";
+import { describe, test } from "vitest";
+
+import { hashText } from "../file/hashText";
+import type { IRenderCheckpointTrim } from "./IRenderCheckpointTrim";
+import type { IStoredRenderCheckpoint } from "./IStoredRenderCheckpoint";
+import { trimRenderCheckpoints } from "./trimRenderCheckpoints";
+
+const DAY: number = 24 * 60 * 60_000;
+const NOW: number = Date.UTC(2026, 0, 31);
+const NO_LIMIT = { maximumBytes: null, maximumDays: null };
+const NOTHING = { maximumBytes: 0, maximumDays: 0 };
+
+describe("trimRenderCheckpoints", () => {
+  test("without a limit it drops nothing and tells what the former inputs hold", async () => {
+    await withFolder(async (folder: string): Promise<void> => {
+      const current: string = keep(folder, "a", 0, 3);
+      const former: string = keep(folder, "b", 400, 2);
+      const trim: IRenderCheckpointTrim = await trimRenderCheckpoints(folder, current, NO_LIMIT, NOW);
+      assert.deepEqual(trim.dropped, []);
+      assert.deepEqual(folders(trim.former), [former]);
+      // Two frames of 50 bytes and the manifest: its digest, 64 bytes, and "b".
+      assert.equal(trim.former[0]!.bytes, 165);
+    });
+  });
+
+  test("drops the oldest until the rest fits, and never the present render's", async () => {
+    await withFolder(async (folder: string): Promise<void> => {
+      const current: string = keep(folder, "a", 50, 1);
+      const old: string = keep(folder, "b", 40, 1);
+      const middle: string = keep(folder, "c", 20, 1);
+      const late: string = keep(folder, "d", 10, 1);
+      // Each holds 115 bytes, so 345 leave room for three of the four.
+      const trim: IRenderCheckpointTrim = await trimRenderCheckpoints(
+        folder, current, { maximumBytes: 345, maximumDays: null }, NOW,
+      );
+      assert.deepEqual(folders(trim.dropped), [old]);
+      assert.deepEqual(folders(trim.former).sort(), [middle, late].sort());
+      assert.deepEqual(
+        [current, old, middle, late].map((entry) => fs.existsSync(entry)),
+        [true, false, true, true],
+      );
+      assert.deepEqual(
+        folders((await trimRenderCheckpoints(folder, current, { maximumBytes: null, maximumDays: 15 }, NOW)).dropped),
+        [middle],
+      );
+    });
+  });
+
+  test("keeps a checkpoint that another render has open", async () => {
+    await withFolder(async (folder: string): Promise<void> => {
+      const open: string = keep(folder, "a", 40, 1);
+      const lock: string = path.join(open, ".render-checkpoint");
+      fs.mkdirSync(lock);
+      fs.writeFileSync(path.join(lock, `owner-${process.pid}-.render-abc123`), "");
+      const trim: IRenderCheckpointTrim = await trimRenderCheckpoints(folder, path.join(folder, "none"), NOTHING, NOW);
+      assert.deepEqual(trim.dropped, []);
+      assert.deepEqual(fs.readdirSync(open).sort(), [".render-checkpoint", "frame-0.bin", "manifest.bin"]);
+    });
+  });
+
+  test("removes no file of someone else", async () => {
+    await withFolder(async (folder: string): Promise<void> => {
+      const mixed: string = keep(folder, "a", 40, 1);
+      fs.writeFileSync(path.join(mixed, "notes.txt"), "mine");
+      // The name of a checkpoint without its manifest, and with a damaged one.
+      const plain: string = path.join(folder, "b".repeat(16));
+      fs.mkdirSync(plain);
+      fs.writeFileSync(path.join(plain, "frame-0.bin"), "mine");
+      const damaged: string = keep(folder, "c", 40, 1);
+      fs.appendFileSync(path.join(damaged, "manifest.bin"), "x");
+      fs.mkdirSync(path.join(folder, "references"));
+      const trim: IRenderCheckpointTrim = await trimRenderCheckpoints(folder, path.join(folder, "none"), NOTHING, NOW);
+      assert.deepEqual(folders(trim.dropped), [mixed]);
+      assert.deepEqual(fs.readdirSync(mixed), ["notes.txt"]);
+      assert.deepEqual(fs.readdirSync(plain), ["frame-0.bin"]);
+      assert.deepEqual(fs.readdirSync(damaged).sort(), ["frame-0.bin", "manifest.bin"]);
+      assert.equal(fs.existsSync(path.join(folder, "references")), true);
+    });
+  });
+});
+
+/** Write a checkpoint with frames of 50 bytes, used this many days before NOW. */
+function keep(directory: string, digit: string, days: number, frames: number): string {
+  const folder: string = path.join(directory, digit.repeat(16));
+  fs.mkdirSync(folder);
+  for (let index: number = 0; index < frames; ++index)
+    fs.writeFileSync(path.join(folder, `frame-${index}.bin`), "x".repeat(50));
+  const manifest: string = path.join(folder, "manifest.bin");
+  fs.writeFileSync(manifest, hashText(digit) + digit);
+  const at: Date = new Date(NOW - days * DAY);
+  fs.utimesSync(manifest, at, at);
+  return folder;
+}
+
+function folders(entries: readonly IStoredRenderCheckpoint[]): string[] {
+  return entries.map(({ folder }: IStoredRenderCheckpoint): string => folder);
+}
+
+async function withFolder(run: (folder: string) => Promise<void>): Promise<void> {
+  const folder: string = fs.mkdtempSync(path.join(os.tmpdir(), "automovie-checkpoints-"));
+  try {
+    await run(folder);
+  } finally {
+    fs.rmSync(folder, { recursive: true, force: true });
+  }
+}

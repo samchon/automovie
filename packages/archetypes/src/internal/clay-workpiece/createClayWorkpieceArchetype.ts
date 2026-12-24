@@ -7,8 +7,8 @@ import type { AutoMovieArchetypeClayWorkpiece } from "../../models/props/househo
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { CLAY_COLOR } from "./CLAY_COLOR";
-import { CLAY_WORKPIECE_BANDS } from "./CLAY_WORKPIECE_BANDS";
 import { CLAY_WORKPIECE_OPTIONS } from "./CLAY_WORKPIECE_OPTIONS";
 import { CLAY_WORKPIECE_PROFILES } from "./CLAY_WORKPIECE_PROFILES";
 import { CLAY_WORKPIECE_UNITS } from "./CLAY_WORKPIECE_UNITS";
@@ -87,7 +87,6 @@ export function createClayWorkpieceArchetype(
       units: CLAY_WORKPIECE_UNITS,
       seed,
       fixed,
-      bands: CLAY_WORKPIECE_BANDS[kind],
       choices: { kind: { value: kind, options: CLAY_WORKPIECE_OPTIONS } },
       constraints: [
         {
@@ -127,7 +126,6 @@ export function createClayWorkpieceArchetype(
         id: "floor",
         shape: {
           type: "tube",
-          segments: 32,
           stations: [
             { y: 0, outer: scaled(0.5, base) },
             { y: floor, outer: scaled(0.5, base) },
@@ -139,7 +137,6 @@ export function createClayWorkpieceArchetype(
         id: "wall",
         shape: {
           type: "tube",
-          segments: 32,
           stations: [
             ...[{ up: 0, into: 0 }, ...foot, { up: 1, into: 1 }].map(
               ({ up: of, into }) => ({
@@ -163,7 +160,7 @@ export function createClayWorkpieceArchetype(
         color,
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "baseMount",
         kind: "surface",
@@ -211,7 +208,7 @@ export function createClayWorkpieceArchetype(
         },
         width: scaled(0.5 - round, difference(rim, mouth)),
       },
-    ],
+    ]),
     stands: true,
     physics: {
       mass: { dimension: "mass" },

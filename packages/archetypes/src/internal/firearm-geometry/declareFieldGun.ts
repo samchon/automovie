@@ -9,6 +9,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArchetypeCannon";
+import { FREE_AXLE } from "../authored-measures/FREE_AXLE";
+import { touching } from "../contact-surfaces/touching";
 import { FIELD_GUN_CARRIAGE } from "./FIELD_GUN_CARRIAGE";
 import { FIELD_GUN_SHARES } from "./FIELD_GUN_SHARES";
 import { FIELD_GUN_SCREW } from "./FIELD_GUN_SCREW";
@@ -35,8 +37,7 @@ export function declareFieldGun(
   own?: Partial<AutoMovieArchetypeCannon.IFieldGunBuild>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeCannon.Affordance, Dimension> {
   const shares = { ...FIELD_GUN_SHARES, ...own };
-  const wood: string = "#6b5a3e";
-  const iron: string = "#3f4246";
+  const { woodColor: wood, ironColor: iron } = shares;
   const radius: number = 0.5 * FIELD_GUN_CARRIAGE.wheel;
   const breech: number = 0.5 * FIELD_GUN_TUBE.breech;
   const trunnion: number = 0.5 * FIELD_GUN_TUBE.trunnion;
@@ -317,6 +318,8 @@ export function declareFieldGun(
             part: side.wheel,
             facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
           },
+          rollingRadius: radius,
+          strength: FREE_AXLE,
           carries: [side.wheel],
           rides: "recoil",
         }),
@@ -340,7 +343,7 @@ export function declareFieldGun(
         rides: null,
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "muzzle",
         kind: "socket",
@@ -423,7 +426,7 @@ export function declareFieldGun(
           length: FIELD_GUN_CARRIAGE.tyre,
         }),
       ),
-    ],
+    ]),
     physics: {
       mass: FIELD_GUN_CARRIAGE.mass,
       material: "composite",

@@ -217,6 +217,7 @@ describe("addRenderShaderPatch", (): void => {
       const cloned: THREE.MeshStandardMaterial = material.clone();
       try {
         assert.deepEqual(readMaterialShaderPatches(cloned), []);
+        assert.equal(readMaterialShaderPatches(cloned), readMaterialShaderPatches(cloned));
         assert.equal(cloned.userData.shaderPatches, undefined);
         addRenderShaderPatch(cloned, {
           key: "cloned",

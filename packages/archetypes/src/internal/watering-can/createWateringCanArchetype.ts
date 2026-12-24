@@ -12,6 +12,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { WATERING_CAN_UNITS } from "./WATERING_CAN_UNITS";
 
 type Dimension = AutoMovieArchetypeWateringCan.Dimension;
@@ -142,7 +143,6 @@ export function createWateringCanArchetype(
     id: name,
     shape: {
       type: "tube",
-      segments: 48,
       ...(opening !== undefined
         ? { arc: { from: 90 + opening, to: 450 - opening } }
         : {}),
@@ -168,7 +168,6 @@ export function createWateringCanArchetype(
       id: "cover",
       shape: {
         type: "tube",
-        segments: 48,
         stations: [
           { y: 0, outer: bodyRadius, inner: fillRadius },
           { y: wall, outer: bodyRadius, inner: fillRadius },
@@ -192,7 +191,6 @@ export function createWateringCanArchetype(
       id: "rose",
       shape: {
         type: "tube",
-        segments: 24,
         stations: [
           { y: 0, outer: tipRadius, inner: difference(tipRadius, wall) },
           { y: roseLength, outer: roseRadius, inner: plateRadius },
@@ -493,7 +491,7 @@ export function createWateringCanArchetype(
     },
     parts,
     connections,
-    sites,
+    sites: touching(sites),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "plastic",

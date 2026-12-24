@@ -11,6 +11,7 @@ import { FOOD_MODELS } from "../../../internal/handheld-accessories/FOOD_MODELS"
 import { FOOD_STALK } from "../../../internal/handheld-accessories/FOOD_STALK";
 import { FOOD_UNITS } from "../../../internal/handheld-accessories/FOOD_UNITS";
 import { createFoodArchetype } from "../../../internal/handheld-accessories/createFoodArchetype";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Constructs the food archetype from its recipe. */
 export namespace AutoMovieArchetypeFood {
@@ -19,8 +20,8 @@ export namespace AutoMovieArchetypeFood {
    * drumstick.
    *
    * Each lies on the floor of its own space at rest, as it lies on a plate's
-   * `top`. `grip` is where the hand holds it and `bite` the place `handToFace`
-   * brings to the mouth, as its `drink` task brings a cup's `lip`:
+   * `top`. `grip` is where the hand holds it and `bite` the place that meets the
+   * mouth:
    *
    * - A loaf lies along `X` in two halves that meet at its middle; the hand at
    *   `grip` holds it from above at its middle, and `bite` is its `-X` end. Two
@@ -50,7 +51,7 @@ export namespace AutoMovieArchetypeFood {
   export type Kind = "bread" | "apple" | "drumstick";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = ["bread", "apple", "drumstick"];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({ bread: true, apple: true, drumstick: true });
 
   /** An apple's authored stalk, metres, unless the author states another. */
   export const STALK: Readonly<IStalk> = FOOD_STALK;

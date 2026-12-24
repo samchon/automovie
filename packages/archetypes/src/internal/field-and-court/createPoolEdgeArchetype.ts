@@ -2,8 +2,8 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypePoolEdge } from "../../models/sport/field/AutoMovieArchetypePoolEdge";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
 import { POOL_EDGE_BANDS } from "./POOL_EDGE_BANDS";
-import { POOL_EDGE_FR_SOURCE } from "./POOL_EDGE_FR_SOURCE";
 import { POOL_EDGE_UNITS } from "./POOL_EDGE_UNITS";
 import { declarePoolEdge } from "./declarePoolEdge";
 
@@ -16,7 +16,7 @@ export function createPoolEdgeArchetype(
   AutoMovieArchetypePoolEdge.Dimension
 > {
   const { slab: _slab, kind: _kind, ...fixed } = params;
-  return declarePoolEdge({
+  return declarePoolEdge(takeStatedSizes<AutoMovieArchetypePoolEdge.Dimension>({
     family: "poolEdge",
     units: POOL_EDGE_UNITS,
     seed,
@@ -35,16 +35,11 @@ export function createPoolEdgeArchetype(
           deckEdge: { bands: POOL_EDGE_BANDS.deckEdge },
           startingPlatform: {
             bands: POOL_EDGE_BANDS.startingPlatform,
-            limits: {
-              ...authoredLimits<AutoMovieArchetypePoolEdge.Dimension>(POOL_EDGE_UNITS, {
-                grip: "A hand closes round the backstroke bar.",
-                handRoom: "Fingers pass between the bar and the pedestal.",
-              }),
-              gripHeight: {
-                unit: "m", minimum: 0.3, maximum: 0.6, required: true,
-                source: `${POOL_EDGE_FR_SOURCE} FR 2.7: backstroke grips 0.3 to 0.6 m above the water`,
-              },
-            },
+            limits: authoredLimits<AutoMovieArchetypePoolEdge.Dimension>(POOL_EDGE_UNITS, {
+              grip: "A hand closes round the backstroke bar.",
+              handRoom: "Fingers pass between the bar and the pedestal.",
+              gripHeight: "The backstroke bar stands over the water.",
+            }),
             laws: {
               steepness: { operator: "-", left: 90, right: { dimension: "slope" } },
               fall: { type: "projection", length: "platformSize", angle: "steepness" },
@@ -61,5 +56,5 @@ export function createPoolEdgeArchetype(
         reason: "The backstroke grip hangs under the platform's front.",
       },
     ],
-  }, params);
+  }), params);
 }

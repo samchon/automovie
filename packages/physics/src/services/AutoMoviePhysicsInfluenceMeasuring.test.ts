@@ -54,9 +54,10 @@ describe("Forces along a known movement", (): void => {
       mass: 4, centre: zero, flow: null, moves: null, solids: [{ kind: "sphere", id: "ball", material: "wood", radius: 0.1, transform: { position: zero, rotation: still } }],
     };
     const given = { laws: [water], gravity: { x: 0, y: -9.81, z: 0 }, interval };
+    const depth = { tolerance: 0.001 };
     for (const tolerance of [0.01, 0.0001]) {
       const measured = AutoMoviePhysicsInfluenceMeasuring.measure({ ...given, bodies: [{ body: 0, links: [link] }], roots: [fall], tolerance });
-      const reader = AutoMoviePhysicsInfluencePreparing.prepare({ ...given, body: { body: 0, links: [link] } });
+      const reader = AutoMoviePhysicsInfluencePreparing.prepare({ ...given, ...depth, body: { body: 0, links: [link] } });
       assert.ok(measured.success && reader.success);
       const { applied: [{ force }], entered, assumed } = measured.value;
       for (let k: number = 0; k < 500; ++k) {
@@ -103,18 +104,97 @@ describe("Forces along a known movement", (): void => {
     assert.ok(Math.abs(one - 25) < 0.02 && Math.abs(one + two) < 1e-9);
   });
 
-  test("a centre inside a link and a mass that nobody knows are refused", (): void => {
+  test("volumes, the lee of a body and even gusts are told beside the forces", (): void => {
+    const ball = (radius: number, x: number = 0) => ({ kind: "sphere", id: "ball", material: "wood", radius, transform: { position: { x, y: 0, z: 0 }, rotation: still } }) as const;
+    const wind: AutoMoviePhysicsInfluencePreparing.ILaw.IFluid = { ...base, type: "fluid", on: [0, 1], surface: world, bounded: false, density: 1.2, viscosity: 0, flow: { x: 5, y: 0, z: 0 } };
+    const ask = (places: readonly (readonly number[])[], change: Partial<AutoMoviePhysicsInfluencePreparing.ILaw.IFluid> = {}, speed: number = 0): ReturnType<typeof AutoMoviePhysicsInfluenceMeasuring.measure> =>
+      AutoMoviePhysicsInfluenceMeasuring.measure({
+        // Two overlapping balls count twice.
+        bodies: places.map((_, body) => ({ body, links: [{ mass: 4, centre: zero, solids: [ball(0.1), ball(0.1, 0.05)], flow: null, moves: null }] })),
+        roots: places.map((place) => ({ place: curve("place", place, [speed, 0, 0]), attitude })), laws: [{ ...wind, ...change }], gravity: zero, interval, tolerance: 0.001,
+      });
+    const told = (measured: ReturnType<typeof ask>): readonly (readonly number[])[] => {
+      assert.ok(measured.success);
+      return (measured.warnings ?? []).map(({ value }) => value as readonly number[]);
+    };
+    const apart = ask([[0, 0, 0], [0, 0, 2]]);
+    assert.deepEqual(told(apart), []);
+    const volume = (8 / 3) * Math.PI * 0.001;
+    for (const own of apart.value.borne) assert.ok(Math.abs(own.volume - volume) < 1e-12 && Math.abs(own.density! - 4 / volume) < 1e-9);
+    // One behind the other: the pair with its second, whoever stands first in the list.
+    assert.deepEqual(told(ask([[0, 0, 0], [0.4, 0, 0]])), [[7, 0, 1, 0]]);
+    assert.deepEqual(told(ask([[0.4, 0, 0], [0, 0, 0]])), [[7, 1, 0, 0]]);
+    assert.deepEqual(told(ask([[0, 0, 0], [2, 0, 0]])), []);
+    // Both go faster than the wind, so the lee lies on the other side, and with it there is none.
+    assert.deepEqual(told(ask([[0, 0, 0], [0.4, 0, 0]], {}, 9)), [[7, 1, 0, 0]]);
+    assert.deepEqual(told(ask([[0, 0, 0], [0.4, 0, 0]], {}, 5)), []);
+    assert.deepEqual(told(ask([[0, 0, 0], [0, 0, 2]], { gusts: { intensity: 0.2, length: 30, seed: "one" } })), [[7, 0.2]]);
+    assert.deepEqual(told(ask([[0, 0, 0]], { on: [0], gusts: { intensity: 0.2, length: 30, seed: "one" } })), []);
+  });
+
+  test("a pull that lasts shorter than the seconds that are compared is found", (): void => {
+    // The end is 1.01 - (t - 0.8)^2 metres away, so the tie is tight from 0.7 to 0.9 seconds.
+    const way: AutoMoviePhysicsInfluencePreparing.IMove = {
+      place: { kind: "place", width: 3, times: Float64Array.of(0, 2), coefficients: Float64Array.of(-0.13, 1.6, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0) }, attitude,
+    };
+    const ask = (breaks: number | null): AutoMoviePhysicsInfluenceMeasuring.IMeasured => {
+      const measured = AutoMoviePhysicsInfluenceMeasuring.measure({
+        bodies: [{ body: 0, links: [{ mass: 4, centre: zero, solids: [], flow: null, moves: null }] }], roots: [way],
+        laws: [{ ...base, type: "tie", a: world, over: [], b: end, length: curve("scalar", [1]), stretch: 100, damping: 0, breaks }],
+        gravity: zero, interval, tolerance: 0.0001,
+      });
+      assert.ok(measured.success);
+      return measured.value;
+    };
+    const pull = new Float64Array(3);
+    Cubic.readStagedCurve(ask(null).applied[0].force, 0.8, "right", pull);
+    assert.ok(Math.abs(pull[0] + 1) < 0.0001 * 4 * 9.80665);
+    const { parted } = ask(0.5);
+    assert.equal(parted.length, 1);
+    assert.ok(Math.abs(parted[0].second - (0.8 - Math.sqrt(0.005))) < 1e-9);
+  });
+
+  test("a centre inside a link pulls what lies nearer, and a mass that nobody knows is told", (): void => {
     const ball = { kind: "sphere", id: "ball", material: "wood", radius: 0.1, transform: { position: zero, rotation: still } } as const;
-    const ask = (mass: number | null, law: AutoMoviePhysicsInfluencePreparing.ILaw): string => {
+    const ask = (mass: number | null, law: AutoMoviePhysicsInfluencePreparing.ILaw): AutoMoviePhysicsInfluenceMeasuring.IMeasured & { readonly told: ReturnType<typeof AutoMoviePhysicsInfluenceMeasuring.measure> } => {
       const measured = AutoMoviePhysicsInfluenceMeasuring.measure({
         bodies: [{ body: 0, links: [{ mass, centre: zero, solids: [ball], flow: null, moves: null }] }],
         roots: [{ place: curve("place", [-1, 0.05, 0], [1, 0, 0]), attitude }], laws: [law], gravity: zero, interval, tolerance: 0.001,
       });
-      assert.ok(!measured.success);
-      return measured.errors[0].kind;
+      return { ...measured.value, told: measured };
     };
-    assert.equal(ask(1, { ...base, type: "field", on: [0], in: world, even: null, central: 1 }), "range");
-    assert.equal(ask(null, { ...base, type: "force", at: end, in: world, force: zero, moment: null }), "missing");
+    // It passes 0.05 m beside the centre, where an even ball is pulled by half of what its
+    // surface is. Outside of it the law is that of a point.
+    const field = ask(1, { ...base, type: "field", on: [0], in: world, even: null, central: 1 });
+    assert.ok(field.told.success);
+    assert.deepEqual(field.told.warnings ?? [], []);
+    const pull = new Float64Array(3);
+    for (const [second, expected] of [[1, 0.05 / 0.001], [0, 0.05 / Math.sqrt(1.0025) ** 3]] as const) {
+      Cubic.readStagedCurve(field.applied[0].force, second, "right", pull);
+      assert.ok(Math.abs(-pull[1] - expected) < 0.01, `${pull[1]} at ${second}`);
+    }
+    // Its mass is that of the same volume of water, and the force itself does not depend on it.
+    const force = ask(null, { ...base, type: "force", at: end, in: world, force: { x: 0, y: 3, z: 0 }, moment: null });
+    assert.ok(force.told.success);
+    const [warning] = force.told.warnings ?? [];
+    assert.equal(warning.kind, "missing");
+    assert.ok(warning.reason.includes(`${(1000 * 4 * Math.PI * 0.1 * 0.1 * 0.1) / 3}`.slice(0, 8)));
+    assert.equal(force.applied[0].force.coefficients[4], 3);
+  });
+
+  test("movements without a body and a tie to a body that is not given are left out", (): void => {
+    const body = { body: 0, links: [{ mass: 4, centre: zero, solids: [], flow: null, moves: null }] };
+    const root = { place: curve("place", [0, 0, 0]), attitude };
+    const measured = AutoMoviePhysicsInfluenceMeasuring.measure({
+      bodies: [body], roots: [root, root], gravity: zero, interval: { start: 2, end: 0 }, tolerance: 0.001,
+      laws: [
+        { ...base, statement: 1, type: "tie", a: { ...end, body: 9 }, over: [], b: end, length: curve("scalar", [1]), stretch: 100, damping: 0, breaks: null },
+        { ...base, statement: 2, type: "force", at: end, in: world, force: { x: 1, y: 0, z: 0 }, moment: null },
+      ],
+    });
+    assert.ok(!measured.success);
+    assert.deepEqual(measured.errors.map(({ kind }) => kind), ["range", "range", "reference"]);
+    assert.deepEqual(measured.value.applied.map(({ statement }) => statement), [2]);
   });
 
   test("a push stands at its second and in no curve", (): void => {

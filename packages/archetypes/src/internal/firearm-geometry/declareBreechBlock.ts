@@ -11,6 +11,7 @@ import type { IFirearmMechanism } from "./IFirearmMechanism";
  */
 export function declareBreechBlock(
   { radius, port, body }: ILongGunLockSizesBreech,
+  color: string,
   drive?: "pump" | "lever",
 ): Pick<
   IFirearmMechanism<
@@ -24,7 +25,7 @@ export function declareBreechBlock(
     parts: [
       {
         id: "breech-block",
-        color: "#55595f",
+        color,
         shape: {
           type: "strut",
           radius,

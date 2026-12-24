@@ -1,65 +1,41 @@
 # Project context
 
-Keep current production choices in `PROJECT.md` and earlier decisions in Git.
+Keep current production choices in `PROJECT.md`. Read it on start or resumption, and record a change before relying on it, together with its affected owners.
 
 ## Intake
 
-Read the request, instructions and existing work. Confirm the [commissioned scope](#commissioned-scope) and [authority](#authority-and-open-choices). Reuse settled decisions and ask about reserved choices when they first affect the work.
-
-For a screenplay, confirm the creative requirements. For an asset, confirm its use and required views, movement or controls.
+Read the request, instructions and existing work. Reuse settled decisions, and confirm the [scope](#commissioned-scope) and [authority](#authority-and-open-choices). For an asset, confirm its use and required views, movement or controls.
 
 ## What to record
 
-Cover only commissioned topics. Link to their owners. Keep creative instructions in `docs/instructions`, canon and text in their layers, findings and reviews in their records, and setup and secrets under the source layout.
-
-### Overview and look
+Cover only commissioned topics, and link to creative instructions, canon and reviews instead of repeating them.
 
 <!-- @reference Pro 3D Animator's [Style Lab](https://github.com/matinsizen/ai-3d-animator-skill/blob/48ab533d73dd52b87483abdfb843f6d270313970/README.md) compares different art directions on the same character. -->
 
-State the audience and intended experience. Record the look only for a generated or direct 3D film, using the cinematography facets.
-
-On long work, link to settings where it defines the overview and look.
-
-When choosing between looks, compare them on the same subject and action. Keep the camera fixed when judging how light and color change what draws the eye.
+- **Overview and look**: the audience, the intended experience and, for a generated or direct 3D film, the look. Choose between looks on the same subject and action, with the camera fixed when judging light and color.
+- **Representation**: polygon men, coarse forms and any detail option selected for delivery.
+- **Approach**: the story route, control channels, endpoint inputs and default controls, handle length at cuts, simulation windows and sound production method, with their reasons.
+- **Finishing**: the frame-rate conform and working color space of a generated film, or the tone curve and metering rule of a direct 3D film.
+- **Tools**: providers or local tools, approved setup, model and endpoint for each generation, takes per video request, and limits of runtime, hardware, time, cost and rights.
 
 ### Commissioned scope
 
-Record the commissioned output and its boundary, with any authorized slice, deferred work and exclusions.
-
-Check required inputs. Fill gaps within the delegation and refer a change in deliverables to the user.
-
-### Representation
-
-Record the polygon men, coarse forms and any detail option selected for delivery.
-
-### Adopted approach
-
-Record the story route, control channels, endpoint inputs and default controls, handle length at cuts, simulation windows and sound production method. Include the reasons and limits that affect later choices.
-
-### Finishing approach
-
-For a generated film, record the frame-rate conform and working color space. For a direct 3D film, record the tone curve and metering rule.
-
-### Tools and operating constraints
-
-Name the providers or local tools, approved setup, model and endpoint for each generation and takes per video request. Include runtime, hardware, time, cost and rights limits.
+Record the commissioned output and its boundary, with any authorized slice, deferred work and exclusions. Fill gaps in the required inputs within the delegation and refer a change in deliverables to the user.
 
 ### Authority and open choices
 
-Record fixed user decisions, delegated decisions and reasons, open choices, and the scope of any authorized exception.
+Record fixed user decisions, delegated decisions with reasons, open choices and the scope of any authorized exception.
 
 ### The delivery profile
 
 <!-- @reference [YouTube upload encoding](https://support.google.com/youtube/answer/1722171) gives one platform's scan, color and audio requirements. -->
 
-For each delivered video, record the dimensions, scan, running time, exact fractional frame rate, container, codec, color primaries, transfer, matrix and range. Include caption tracks with their format and style guide. Record required disclosures for generated video.
+For each delivered video, record:
 
-For films with sound, specify audio tracks, sample rate, loudness target, measurement method and true-peak limit. Include any required stems or music-and-effects mix.
+- dimensions, scan, running time and exact fractional frame rate
+- container, codec, color primaries, transfer, matrix and range
+- audio tracks, sample rate, loudness target, measurement method and true-peak limit, and any stems or music-and-effects mix
+- caption tracks with their format and style guide
+- disclosures a generated video requires
 
-For standalone audio, record the promised format, sample rate and any required loudness targets.
-
-The delivered render follows this profile, and a channel render follows its receiver's input contract. When the profile conflicts with the commission, the commission decides and the profile is corrected.
-
-## When to read and update it
-
-Read `PROJECT.md` on start or resumption. Record changes before use. Update affected owners together and follow [narrative repair](../story/correction/repair.md) for closed narrative work.
+For standalone audio, record the format, sample rate and any loudness targets. A render of control channels follows its receiver's input contract instead. When the profile conflicts with the commission, correct the profile.

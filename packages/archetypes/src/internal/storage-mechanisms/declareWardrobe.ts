@@ -5,6 +5,7 @@ import type {
 
 import type { AutoMovieArchetypeHingedCabinet } from "../../models/furniture/AutoMovieArchetypeHingedCabinet";
 import type { AutoMovieArchetypeStorage } from "../../models/furniture/AutoMovieArchetypeStorage";
+import { touching } from "../contact-surfaces/touching";
 import { declareCabinetDoor } from "./declareCabinetDoor";
 import { declareHollowCase } from "./declareHollowCase";
 import { declareStorageFaces } from "./declareStorageFaces";
@@ -76,10 +77,10 @@ export function declareWardrobe(
       ...doors.map(({ connection }) => connection),
     ],
     joints: doors.map(({ joint }) => joint),
-    sites: [
+    sites: touching([
       ...declareStorageFaces(width, height, depth),
       ...doors.map(({ site }) => site),
-    ],
+    ]),
     relations: [
       ...doors.map(({ relation }) => relation),
       { type: "apart", things: ["pull-left"], from: ["pull-right"] },

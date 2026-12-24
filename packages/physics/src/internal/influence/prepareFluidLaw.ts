@@ -1,4 +1,7 @@
+import type { IAutoMovieRigFlow } from "@automovie/interface";
+
 import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
+import { FACE } from "./FACE";
 import { FRAME } from "./FRAME";
 import type { IFlowPush } from "./IFlowPush";
 import type { IFlowSolid } from "./IFlowSolid";
@@ -20,13 +23,6 @@ import { turnInto } from "./turnInto";
 import { turnVector } from "./turnVector";
 
 /**
- * Push on a face that meets the stream squarely, where its rig states none.
- *
- * Measured on discs and on plates up to 1 : 5 within 3 %. A long plate has up to 2.0.
- */
-const FACE: number = 1.17;
-
-/**
  * Prepare a fluid around the solids of one body.
  *
  * It bears by the volume that it surrounds, pushes by the speed of each surface against
@@ -36,6 +32,8 @@ const FACE: number = 1.17;
  * @param bounds Readers of the surfaces that bound it with the time in which they do: its
  *   own, or those of other fluids that take its place.
  * @param pull Acceleration that acts on the fluid at a place.
+ * @param width Metres of depth over which a face that lies level comes in at least, 0 where the
+ *   second of its entry is a knot.
  */
 export function prepareFluidLaw(
   law: AutoMoviePhysicsInfluencePreparing.ILaw.IFluid,
@@ -45,6 +43,7 @@ export function prepareFluidLaw(
   readCarrier: IFrameReader,
   bounds: readonly { readonly read: IFrameReader; readonly during: { readonly start: number; readonly end: number } }[],
   pull: (second: number, links: readonly Float64Array[], place: readonly number[]) => [number, number, number],
+  width: number,
 ): IInfluenceLaw {
   const { statement, during, size, flow, density, viscosity, bounded } = law;
   const vary = prepareStream(law);
@@ -70,12 +69,12 @@ export function prepareFluidLaw(
       : [0, 1, 2].reduce((sum, axis) => sum + (links[at + axis] - carrier[axis]) * turnVector(carrier, flow, 1 / length)[axis], 0);
     const factor = (x: number, y: number, z: number): number => (vary
       ? vary(way + ex * x + ey * y + ez * z, height + normal[0] * x + normal[1] * y + normal[2] * z, second) : 1);
-    const { face, round, spin } = own[link].flow ?? { face: FACE };
+    const { face, sides, round, spin }: IAutoMovieRigFlow = own[link].flow ?? { face: FACE };
     const [wx, wy, wz] = turning;
     return {
       surfaces,
       push: {
-        density, viscosity, face, round: round ?? null, spin: spin !== false, turning, inside: bounded,
+        density, viscosity, face: { face, sides }, round: round ?? null, spin: spin !== false, turning, inside: bounded, width,
         bounds: surfaces.map((surface) => [...surface.normal, surface.height]),
         stream: (x, y, z, out): void => {
           const share: number = factor(x, y, z);
@@ -107,7 +106,7 @@ export function prepareFluidLaw(
       return readDepths(solid, normal, height);
     }));
   return {
-    statement, during, links: reached, even: false, parts: null, fault: null,
+    statement, during, links: reached, even: false, parts: null, inside: null,
     doubts: reached.map((link) => solids.reduce((most, solid) => {
       const stated: boolean = own[link].flow !== null && !solid.rod && (solid.rounds.length === 0 || own[link].flow?.round !== undefined);
       return solid.link !== link || stated ? most : Math.max(most, solid.doubt);
@@ -123,9 +122,8 @@ export function prepareFluidLaw(
         const sum: Float64Array = new Float64Array(6);
         for (const solid of solids) {
           if (solid.link !== link) continue;
-          const { share, volume, centre: [x, y, z] } = readSunk(solid, surfaces, bounded);
-          if (share <= 0) continue;
-          if (volume > 0) {
+          const { share, volume, centre: [x, y, z] } = readSunk(solid, surfaces, bounded, width);
+          if (share > 0 && volume > 0) {
             const place: [number, number, number] = readPoint(frames, FRAME * link, { x, y, z });
             const weight: number = -density * volume;
             addWrench(frames, link, place, pull(second, links, place).map((one) => weight * one), out);
@@ -146,7 +144,7 @@ export function prepareFluidLaw(
         const at: number = FRAME * link;
         for (const solid of solids) {
           if (solid.link !== link) continue;
-          const { share, change }: IFlowSunk = readSunk(solid, surfaces, bounded);
+          const { share, change }: IFlowSunk = readSunk(solid, surfaces, bounded, width);
           if (share <= 0) continue;
           const [x, y, z] = solid.centre;
           const place: [number, number, number] = readPoint(frames, at, { x, y, z });

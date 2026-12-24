@@ -26,7 +26,7 @@ function bend(hinges: readonly { readonly comfort?: IAutoMovieRigComfort; readon
   }));
   const body = { id: "one", rig, fixed: false, start: null, from: 0, to: 1 };
   return {
-    laid: null, pieces: [], schedule: { seconds: Float64Array.of(0, 1), phases: [], missed: [] },
+    laid: null, pieces: [], tracks: [], schedule: { seconds: Float64Array.of(0, 1), phases: [], missed: [] },
     staging: {
       bodies: [body], moments: [], durations: [], statements: [], choices: [], cycles: [],
       staging: {

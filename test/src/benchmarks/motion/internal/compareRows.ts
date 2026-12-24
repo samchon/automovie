@@ -4,7 +4,7 @@ import type { IMotionWorkload } from "../IMotionWorkload.ts";
 /**
  * Judge one case of a workload over both versions.
  *
- * The newer version has to measure every case. The older one may have refused
+ * The newer version has to measure every case and find it as declared. The older one may have refused
  * the same input, or have no function for it: the case is then gained. Two
  * measured rows need equal hashes, whatever their size, and whatever the
  * workload itself compares.
@@ -19,6 +19,7 @@ export function compareRows(
   if (base.length === 0) faults.push("the older version reports nothing");
   for (const row of head)
     if (row.outcome !== "measured") faults.push(`the newer version: ${row.outcome}`);
+    else if (Array.isArray(row.findings)) faults.push(`the newer version finds ${row.findings.length} things that are not as declared`);
   const measured: IMotionRow[] = [...base, ...head].filter((row: IMotionRow): boolean => row.outcome === "measured");
   for (const row of measured)
     for (const field of ["inputHash", ...workload.required(row)])
@@ -42,9 +43,18 @@ export function compareRows(
   };
 }
 
+/** The result of {@link compareRows}. */
 export declare namespace compareRows {
+  /** What the rows of one case say about the two versions. */
   export interface IVerdict {
+    /**
+     * - `equal`: both versions measured the case and nothing differs.
+     * - `gained`: only the newer version measured it.
+     * - `fault`: at least one of `faults` stands against it.
+     */
     readonly status: "equal" | "gained" | "fault";
+
+    /** Each fault once, in words. */
     readonly faults: readonly string[];
   }
 }

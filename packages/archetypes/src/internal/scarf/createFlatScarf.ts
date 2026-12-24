@@ -7,6 +7,7 @@ import type { AutoMovieArchetypeScarf } from "../../models/props/equipment/AutoM
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { SCARF_UNITS } from "./SCARF_UNITS";
 
 type Dimension = AutoMovieArchetypeScarf.Dimension;
@@ -75,7 +76,7 @@ export function createFlatScarf(
     connections: [
       { parent: { part: null }, child: { part: "panel", align: { y: "min" } } },
     ],
-    sites: [
+    sites: touching([
       {
         id: "wear",
         kind: "socket",
@@ -101,7 +102,7 @@ export function createFlatScarf(
           aperture: thickness,
         }),
       ),
-    ],
+    ]),
     physics: {
       massPer: {
         squareMetre: quantity("arealMass"),

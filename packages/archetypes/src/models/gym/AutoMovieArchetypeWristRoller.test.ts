@@ -2,7 +2,7 @@ import { describe, test } from "vitest";
 
 import { GYM_INPUTS } from "../../executable/cases/internal/GYM_INPUTS";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
-import { assertArchetypeRefused } from "../../internal/test/archetypes/assertArchetypeRefused";
+import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeWristRoller } from "./AutoMovieArchetypeWristRoller";
@@ -30,8 +30,8 @@ describe("AutoMovieArchetypeWristRoller", (): void => {
     assertNear(site("load", { turn: [whole] }).y, -roller.core - roller.clip, "wound up");
   });
 
-  test("refuses hands that leave no room for the strap and a strap shorter than the bar is thick", (): void => {
-    assertArchetypeRefused(AutoMovieArchetypeWristRoller.create({ location, ...roller, hand: 0.2 }), /between the two hands/);
-    assertArchetypeRefused(AutoMovieArchetypeWristRoller.create({ location, ...roller, strap: 0.01 }), /under the bar/);
+  test("reports hands that leave no room for the strap and a strap shorter than the bar is thick", (): void => {
+    assertArchetypeFault(AutoMovieArchetypeWristRoller.create({ location, ...roller, hand: 0.2 }), /between the two hands/);
+    assertArchetypeFault(AutoMovieArchetypeWristRoller.create({ location, ...roller, strap: 0.01 }), /under the bar/);
   });
 });

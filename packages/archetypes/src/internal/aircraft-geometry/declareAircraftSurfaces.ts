@@ -3,13 +3,12 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-import type { AircraftLength, IAircraftPieces } from "./IAircraftPieces";
+import type { AircraftLength } from "./AircraftLength";
+import type { IAircraftPieces } from "./IAircraftPieces";
 import { declareAircraftSurface } from "./declareAircraftSurface";
 
 type Dimension = AutoMovieArchetypeAircraft.Dimension;
 
-/** Half the thickness of the rudder's trailing edge, metres. Authored. */
-const TRAILING: number = 0.003;
 
 const SIDES = [
   { side: "left", sign: 1 },
@@ -22,14 +21,16 @@ const SIDES = [
  */
 export function declareAircraftSurfaces(props: {
   build: AutoMovieArchetypeAircraft.IBuild;
-  color: string;
+
   roof: AircraftLength;
   trail: AircraftLength;
   tail: AircraftLength;
   tailTop: AircraftLength;
   fin: AircraftLength;
 }): IAircraftPieces {
-  const { build, color, roof, trail, tail, tailTop, fin } = props;
+  const { build, roof, trail, tail, tailTop, fin } = props;
+  const { edge, bodyColor: color } = build;
+  const thin: number = 0.5 * edge;
   const { gap, flap, aileron, elevator, rudder } = build.surfaces;
   const length = quantity<Dimension>("length");
   const chord = quantity<Dimension>("chord");
@@ -65,6 +66,7 @@ export function declareAircraftSurfaces(props: {
     middle: sum<Dimension>(roof, scaled(0.5, thickness)),
     trail,
     gap,
+    edge,
     notches: [flaps, ailerons],
   });
 
@@ -84,6 +86,7 @@ export function declareAircraftSurfaces(props: {
     middle: tailTop,
     trail: tail,
     gap,
+    edge,
     notches: [elevators],
   });
 
@@ -133,10 +136,9 @@ export function declareAircraftSurfaces(props: {
               radii: { x: finNose, y: finNose },
               from: 180,
               to: 360,
-              segments: 8,
             },
-            { x: TRAILING, y: difference<Dimension>(rudderChord, finNose) },
-            { x: -TRAILING, y: difference<Dimension>(rudderChord, finNose) },
+            { x: thin, y: difference<Dimension>(rudderChord, finNose) },
+            { x: -thin, y: difference<Dimension>(rudderChord, finNose) },
           ],
           depth: difference<Dimension>(fin, foot),
         },

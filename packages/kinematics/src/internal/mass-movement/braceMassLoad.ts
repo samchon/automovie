@@ -1,6 +1,7 @@
 import { AutoMovieGeometryMath as Math3, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieQuadraticRow, IAutoMovieResolvedContact, IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type { IAutoMovieQuadraticRow, IAutoMovieVector3 as Vector } from "@automovie/interface";
 
+import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
 import type { IContactWrench } from "./IContactWrench";
 import { prepareLevelFrame } from "./prepareLevelFrame";
 
@@ -23,7 +24,8 @@ const ROUNDS: number = 40;
  * The goal is the sum over the contacts of `n sum(|f|^2)`, `n` the number of corners.
  * Each round friction cone begins with planes that touch it. Where an answer lies
  * outside a cone, the plane that touches it there joins the program. So does one for the
- * corners that together pull more than their contact can.
+ * corners that together pull more than their contact can. A contact that slides has no cone but
+ * the one direction of its friction in motion.
  *
  * @param centre The point that the moment is about.
  * @param scale A length that measures the contacts, metres.
@@ -34,7 +36,7 @@ const ROUNDS: number = 40;
  *   where an answer passes a convex set.
  */
 export function braceMassLoad(
-  contacts: readonly IAutoMovieResolvedContact[],
+  contacts: readonly AutoMovieKinematicsMassSupport.IContact[],
   { force, moment }: Pick<IContactWrench, "force" | "moment">,
   centre: Vector,
   scale: number,
@@ -58,7 +60,7 @@ export function braceMassLoad(
     bind(corners.map((_, corner) => [corner, way]), pushed, pushed);
     bind(corners.map(({ arm }, corner) => [corner, V.cross(way, arm)]), turned, turned);
   }
-  for (const [index, { normal, share, force: stated, most }] of contacts.entries()) {
+  for (const [index, { normal, share, force: stated, most, passes }] of contacts.entries()) {
     const own: readonly number[] = corners.flatMap((one, corner) => (one.index === index ? [corner] : []));
     const length: number = V.length(force);
     if (share !== null && length > 0) {
@@ -67,10 +69,19 @@ export function braceMassLoad(
     }
     if (normal && (stated !== null || most !== null))
       bind(own.map((corner) => [corner, normal]), stated === null ? null : stated / size, (stated ?? most)! / size);
+    if (passes && (passes.least > -Infinity || passes.most < Infinity))
+      bind(own.map((corner) => [corner, passes.along]), passes.least > -Infinity ? passes.least / size : null, passes.most < Infinity ? passes.most / size : null);
   }
-  for (const [corner, { contact: { normal, friction, pull } }] of corners.entries()) {
+  for (const [corner, { contact: { normal, friction, pull, slides } }] of corners.entries()) {
     if (!normal) continue;
     bind([[corner, normal]], -(pull ?? 0) / size, null);
+    if (slides) {
+      if (pull === Infinity) continue;
+      bind([[corner, V.cross(normal, slides.against)]], 0, 0);
+      bind([[corner, V.addScaled(slides.against, normal, -slides.friction)]], 0, slides.friction * (pull ?? 0) / size);
+      if (pull) bind([[corner, slides.against]], 0, null);
+      continue;
+    }
     if (friction === Infinity) continue;
     const { leave } = prepareLevelFrame(normal);
     if (!friction) {
@@ -88,8 +99,8 @@ export function braceMassLoad(
     if (status !== 1) return undefined;
     const forces: readonly Vector[] = corners.map((_, corner) => ({ x: primal[3 * corner]!, y: primal[3 * corner + 1]!, z: primal[3 * corner + 2]! }));
     const known: number = rows.length;
-    for (const [corner, { contact: { normal, friction, pull } }] of corners.entries()) {
-      if (!normal || !friction || friction === Infinity) continue;
+    for (const [corner, { contact: { normal, friction, pull, slides } }] of corners.entries()) {
+      if (!normal || slides || !friction || friction === Infinity) continue;
       const along: number = V.dot(forces[corner]!, normal);
       const aside: Vector = V.addScaled(forces[corner]!, normal, -along);
       const slide: number = V.length(aside);
@@ -97,14 +108,16 @@ export function braceMassLoad(
         bind([[corner, V.addScaled(V.scale(aside, 1 / slide), normal, -friction)]], null, friction * (pull ?? 0) / size);
     }
     // What the corners of a contact need of its pull is at most the whole pull.
-    for (const [index, { normal, friction, pull, corners: { length: count } }] of contacts.entries()) {
+    for (const [index, { normal, friction: held, pull, slides, corners: { length: count } }] of contacts.entries()) {
       if (!normal || !pull || pull === Infinity || count === 1) continue;
+      const friction: number | null = slides ? slides.friction : held;
       const terms: (readonly [corner: number, way: Vector])[] = [];
       let need: number = 0;
       for (const [corner, one] of corners.entries()) {
         if (one.index !== index) continue;
         const along: number = V.dot(forces[corner]!, normal);
-        const aside: Vector = V.addScaled(forces[corner]!, normal, -along);
+        const aside: Vector = slides
+          ? V.scale(slides.against, Math.max(0, V.dot(forces[corner]!, slides.against))) : V.addScaled(forces[corner]!, normal, -along);
         const slide: number = friction && friction < Infinity ? V.length(aside) : 0;
         const part: number = slide > 0 ? slide / friction! - along : -along;
         if (part <= 0) continue;

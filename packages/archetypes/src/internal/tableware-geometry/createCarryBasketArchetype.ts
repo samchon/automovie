@@ -4,6 +4,7 @@ import type { AutoMovieArchetypeCarryBasket } from "../../models/props/container
 import type { AutoMovieArchetypeTray } from "../../models/props/household/AutoMovieArchetypeTray";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { declareTrayWell } from "./declareTrayWell";
 import { drawTray } from "./drawTray";
 
@@ -88,7 +89,7 @@ export function createCarryBasketArchetype(
         travel: quantity<Dimension>("fold"),
       },
     ],
-    sites: [
+    sites: touching([
       well.inside,
       {
         id: "handle",
@@ -103,7 +104,7 @@ export function createCarryBasketArchetype(
         aperture: grip,
         length: quantity<Dimension>("depth"),
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: params.material ?? "composite",

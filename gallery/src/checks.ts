@@ -2,8 +2,8 @@
  * Node-only scene checks and take admission shared by the gallery bake and
  * scene check scripts.
  */
-export * from "./checks/checkEntityTakeSurfaces";
 export * from "./checks/checkSceneTakes";
+export * from "./checks/checkTakeChannels";
 export * from "./checks/compareBakedTake";
 export * from "./checks/compareTakeRates";
 export * from "./checks/countPreparationWork";

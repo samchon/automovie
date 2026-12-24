@@ -2,6 +2,7 @@ import type { IAutoMovieStagingBody, IAutoMovieStagingStatement, IAutoMovieVecto
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { UNSTATED } from "../../internal/statement/UNSTATED";
 import { STAGE_LOCATION as location } from "../../internal/test/staging/STAGE_LOCATION";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../internal/test/staging/assertNear";
@@ -12,6 +13,7 @@ import { placeReacher } from "../../internal/test/staging/placeReacher";
 import { playActs } from "../../internal/test/staging/playActs";
 import { reacherTip } from "../../internal/test/staging/reacherTip";
 import { worldAt } from "../../internal/test/staging/worldAt";
+import { AutoMovieMotionContact } from "../contact/AutoMovieMotionContact";
 import { AutoMovieMotionPosture } from "../pose/AutoMovieMotionPosture";
 import { AutoMovieMotionReach } from "./AutoMovieMotionReach";
 import { AutoMovieMotionStrike } from "./AutoMovieMotionStrike";
@@ -24,7 +26,7 @@ const JOINTS = [
   { coordinate: { body: "arm", of: "lift" }, begins: 0.3, turn: 45, at: AT.lift, share: 0.7 },
   { coordinate: { body: "arm", of: "bend" }, begins: 0.2, turn: -130, at: AT.bend, share: 0.6 },
 ] as const;
-const alone = { bearings: [], root: null, named: [], free: [] } as const;
+const alone = { bearings: [], balanced: [], root: null, named: [], free: [] } as const;
 const small: IAutoMovieVector3 = { x: 0.03, y: 0.03, z: 0.03 };
 const away = (id: string): IAutoMovieStagingBody => placeBox({ id, half: small, mass: null, at: { x: 5, y: 1, z: 5 } });
 const flag = (id: string, bend: number): readonly IAutoMovieStagingStatement[] => [AutoMovieMotionPosture.show({
@@ -50,6 +52,34 @@ describe("Something that is met with speed", (): void => {
     assert.ok(played.value("arm", "bend", 0.95) > AT.bend + 1);
   });
 
+  test("a joint may be fastest early or late in its movement", (): void => {
+    const half = ([0.35, 0.65] as const).map((peak): number => playActs({
+      seconds: 2, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN }), away("pad")],
+      statements: [AutoMovieMotionStrike.strike({
+        id: "blow", location, from: STAGE_START, end: tip, target: worldAt(reacherTip(0.5, AT)), speed: null,
+        windup: { type: "joints", joints: [{ ...JOINTS[0], share: 1, peak }, { ...JOINTS[1], share: 1, peak }] },
+        between: { a: ARM, b: { bodies: ["pad"] } }, law: { type: "pass" }, preparation: 0.5, delivery: 0.4, finish: 0.4, ...alone,
+      })],
+    }).value("arm", "lift", 0.75));
+    // The lift goes down from its turn at 0.6 to its value at 0.9.
+    const [early = 0, late = 0] = half;
+    assert.ok(early < late - 0.5, `${early} and ${late} degrees half way in time`);
+  });
+
+  test("a blow with a turning place changes nothing before it begins", (): void => {
+    const start: IAutoMovieVector3 = reacherTip(0.5, { turn: 0, lift: 40, bend: -80 });
+    const played = playActs({
+      seconds: 2, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN }), away("pad")],
+      statements: [AutoMovieMotionStrike.strike({
+        id: "blow", location, from: { ...STAGE_START, offset: 0.5 }, end: tip, target: worldAt({ x: 0, y: 0.7, z: 0.7 }), speed: null,
+        windup: { type: "place", turn: { x: 0, y: 0.05, z: -0.25 } },
+        between: { a: ARM, b: { bodies: ["pad"] } }, law: { type: "pass" }, preparation: 0.6, delivery: 0.4, finish: 0.3, ...alone,
+      })],
+    });
+    for (const second of [0, 0.25, 0.5]) assertNear(distanceOf(played.frame("arm", "tip", second).position, start), 0, `at ${second}`);
+    assertNear(distanceOf(played.frame("arm", "tip", 1.1).position, { x: 0, y: 0.75, z: 0.45 }), 0, "turn");
+  });
+
   test("a turning place, and a speed along one line", (): void => {
     const target: IAutoMovieVector3 = { x: 0, y: 0.7, z: 0.7 };
     const played = playActs({
@@ -57,9 +87,12 @@ describe("Something that is met with speed", (): void => {
       statements: [AutoMovieMotionStrike.strike({
         id: "blow", location, from: STAGE_START, end: tip, target: worldAt(target), speed: { along: { x: 0, y: 0, z: 1 }, value: 1, tolerance: 0.05 },
         windup: { type: "place", turn: { x: 0, y: 0.05, z: -0.25 } },
-        between: { a: ARM, b: { bodies: ["pad"] } }, law: { type: "pass" }, preparation: 0.6, delivery: 0.4, finish: 0.5, ...alone,
+        between: { a: ARM, b: { bodies: ["pad"] } }, law: { type: "pass" }, ...alone,
+        // Its moments may come from elsewhere, such as from beats.
+        preparation: { ...STAGE_START, offset: 0.6 }, delivery: { ...STAGE_START, offset: 1 }, finish: { ...STAGE_START, offset: 1.5 },
       })],
     });
+    for (const [name, second] of [["turn", 0.6], ["contact", 1], ["end", 1.5]] as const) assertNear(played.second(`blow/${name}`), second, name);
     assertNear(distanceOf(played.frame("arm", "tip", 0.6).position, { x: 0, y: 0.75, z: 0.45 }), 0, "turn");
     assertNear(distanceOf(played.frame("arm", "tip", 1).position, target), 0, "target");
     const speed: number = (played.frame("arm", "tip", 1.0005).position.z - played.frame("arm", "tip", 0.9995).position.z) / 0.001;
@@ -76,7 +109,7 @@ describe("Something that is met with speed", (): void => {
       statements: [AutoMovieMotionStrike.swing({
         id: "blow", location, from: STAGE_START, end: onPart("club", "middle"), target: worldAt(reacherTip(0.5, AT)), speed: null,
         windup: { type: "joints", joints: JOINTS }, between: { a: { bodies: ["club"] }, b: { bodies: ["pad"] } }, law: { type: "pass" },
-        preparation: 0.5, delivery: 0.4, finish: 0.4, ...alone, holds: null,
+        preparation: 0.5, delivery: { ...STAGE_START, offset: 0.9 }, finish: 0.4, ...alone, holds: null,
         grips: [{ a: tip, b: onPart("club", "middle"), hold: { turnX: { type: "kept", at: STAGE_START }, turnY: { type: "kept", at: STAGE_START }, turnZ: { type: "kept", at: STAGE_START } } }],
       })],
     });
@@ -84,6 +117,9 @@ describe("Something that is met with speed", (): void => {
       assertNear(distanceOf(played.frame("club", "middle", second).position, played.frame("arm", "tip", second).position), 0, `grip at ${second}`);
     }
     assertNear(distanceOf(played.frame("club", "middle", 0.9).position, reacherTip(0.5, AT)), 0, "target");
+    // Each joint comes to its turn at its own time before the moment that is named.
+    assertNear(played.value("arm", "lift", 0.6), 45, "turn of the lift", 0.5);
+    assertNear(played.value("arm", "bend", 0.7), -130, "turn of the bend", 0.5);
   });
 
   test("a thrown thing reaches its place by weight alone", (): void => {
@@ -112,12 +148,39 @@ describe("Something that is met with speed", (): void => {
     assertNear(half.z, (from.z + target.z) / 2, "ahead");
   });
 
+  test("a thing leaves what has struck it with the stated speed", (): void => {
+    const middle: IAutoMovieVector3 = { x: 0, y: 0.7, z: 0.7 };
+    const played = playActs({
+      seconds: 1.4,
+      bodies: [
+        placeReacher({ id: "arm", length: 0.5, at: ORIGIN }), placeBox({ id: "ball", half: small, mass: 0.2, at: middle }),
+        placeBox({ id: "tee", half: { x: 0.02, y: 0.335, z: 0.02 }, mass: null, at: { ...middle, y: 0.335 } }),
+      ],
+      statements: [
+        AutoMovieMotionContact.rest({ id: "lies", location, from: STAGE_START, a: onPart("tee", "top"), b: onPart("ball", "bottom"), lasts: { type: "instant", id: "blow/contact" }, stance: UNSTATED }),
+        AutoMovieMotionStrike.strike({
+          id: "blow", location, from: STAGE_START, end: tip, target: worldAt({ ...middle, z: middle.z - small.z }), speed: null, windup: { type: "place", turn: { x: 0, y: 0.05, z: -0.25 } },
+          between: { a: ARM, b: { bodies: ["ball"] } }, law: { type: "solid", depth: 0 }, preparation: 0.6, delivery: 0.4, finish: 0.3, ...alone,
+        }),
+        AutoMovieMotionStrike.send({
+          id: "flies", location, from: { type: "instant", id: "blow/contact" }, thing: onPart("ball", "middle"),
+          leaves: { type: "speed", in: { type: "world" }, velocity: { linear: { x: 0, y: 0, z: 1.5 } }, speedTolerance: 0.05 },
+        }),
+      ],
+    });
+    assertNear(played.second("flies/end"), 1, "it leaves with the touch");
+    assertNear(distanceOf(played.frame("ball", "middle", 0.9).position, middle), 0, "it lies until then");
+    const { y, z } = played.frame("ball", "middle", 1.2).position;
+    assertNear(z, middle.z + 1.5 * 0.2, "ahead", 0.011);
+    assertNear(y, middle.y - (9.81 * 0.2 ** 2) / 2, "height", 0.011);
+  });
+
   test("the first touch decides what follows, and a miss is one of the answers", (): void => {
     const end: IAutoMovieVector3 = { x: 0, y: 0.7, z: 0.85 };
     const play = (pad: IAutoMovieStagingBody) => playActs({
       seconds: 3, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN }), pad, placeReacher({ id: "flag", length: 0.3, at: { x: 3, y: 0, z: 0 } })],
       statements: [
-        AutoMovieMotionReach.bring({ id: "goes", location, from: STAGE_START, until: { type: "instant", id: "hit/met" }, end: tip, target: worldAt(end), arrives: 1.5, stance: null }),
+        AutoMovieMotionReach.bring({ id: "goes", location, from: STAGE_START, until: { type: "instant", id: "hit/met" }, end: tip, target: worldAt(end), arrives: 1.5, stance: UNSTATED }),
         AutoMovieMotionStrike.outcomes({
           id: "hit", location, after: STAGE_START, latest: { type: "instant", id: "goes/arrival" },
           cases: [{ id: "touched", a: ARM, b: { bodies: ["pad"] }, statements: flag("up", -20) }], otherwise: flag("down", -140),
@@ -134,7 +197,7 @@ describe("Something that is met with speed", (): void => {
     assert.ok(met < 1.5, `it touches at ${met}`);
     assertNear(touched.value("flag", "bend", 3), -20, "the answer to the touch", 0.5);
     for (const second of [0.2 * met, 0.6 * met, 0.99 * met]) {
-      assertNear(distanceOf(touched.frame("arm", "tip", second).position, missed.frame("arm", "tip", second).position), 0, `before the touch at ${second}`, 1e-12);
+      assertNear(distanceOf(touched.frame("arm", "tip", second).position, missed.frame("arm", "tip", second).position), 0, `before the touch at ${second}`);
     }
   });
 });

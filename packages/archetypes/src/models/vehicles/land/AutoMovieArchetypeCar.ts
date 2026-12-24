@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { CAR_BANDS } from "../../../internal/road-vehicle-geometry/CAR_BANDS";
+import { CAR_BUILD } from "../../../internal/road-vehicle-geometry/CAR_BUILD";
 import { CAR_RECIPE_BALL } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_BALL";
 import { CAR_RECIPE_BELT } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_BELT";
 import { CAR_RECIPE_DOOR_AXLE } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_DOOR_AXLE";
@@ -27,6 +28,7 @@ import { CAR_RECIPE_WHEEL_HEIGHT } from "../../../internal/road-vehicle-geometry
 import { CAR_RECIPE_WINDOW } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_WINDOW";
 import type { CarAffordance } from "../../../internal/road-vehicle-geometry/CarAffordance";
 import type { CarDimension } from "../../../internal/road-vehicle-geometry/CarDimension";
+import type { ICarBuild } from "../../../internal/road-vehicle-geometry/ICarBuild";
 import type { ICarCockpit } from "../../../internal/road-vehicle-geometry/ICarCockpit";
 import { createCarArchetype } from "../../../internal/road-vehicle-geometry/createCarArchetype";
 
@@ -41,14 +43,18 @@ export namespace AutoMovieArchetypeCar {
    * origin, its front toward `+Z`. The driver sits on the side `drive` names;
    * `left` is `+X`. Its affordances include the doors and openings, windows and
    * openings, reclining seats, controls, bonnet and class-specific cargo area.
-   * `compiler.model.product` gives the running gear that
-   * `AutoMovieMotionVehicle.drive` steers and rolls along a course.
+   * `compiler.model.product` gives the running gear, which a course steers and
+   * rolls.
+   *
+   * Under the bonnet's lid stand the firewall and, unless `engine` is false,
+   * the engine. Its windows and its windscreen are opaque, and no class has a
+   * pane in its rear.
    *
    * @param params The class, its read model and tyre, the driving side and any
    *   dimension the author fixes.
    * @param seed The seed that picks the model and its tyre and draws every
    *   dimension left free inside its band. Without a seed, a model, tyre or
-   *   dimension left free is refused.
+   *   dimension left free is reported.
    * @returns A declaration including the steering and wheel references.
    */
   export function create(
@@ -375,8 +381,8 @@ export namespace AutoMovieArchetypeCar {
     CAR_RECIPE_UNITS;
 
   /**
-   * The parameters: the class, the driving side, and any free dimension the
-   * class has fixed to a value inside its band.
+   * The parameters: the class, the driving side, and any free dimension of the
+   * class that the author states, inside its published range or not.
    */
   export type IParams =
     | ISedanParams
@@ -389,8 +395,8 @@ export namespace AutoMovieArchetypeCar {
     /** Selects the sedan class. */
     kind: "sedan";
 
-    /** The Corolla or Camry; drawn from the seed when absent. */
-    model?: "corolla" | "camry";
+    /** The Corolla or Camry, or the author's own `specimen`; drawn from the seed when absent. */
+    model?: "corolla" | "camry" | "specimen";
 
     /** Never present: a sedan model has a single tyre. */
     tyre?: never;
@@ -401,8 +407,8 @@ export namespace AutoMovieArchetypeCar {
     /** Selects the hatchback class. */
     kind: "hatchback";
 
-    /** A Jazz or Civic grade; drawn from the seed when absent. */
-    model?: Extract<Model, `jazz${string}` | `civic${string}`>;
+    /** A Jazz or Civic grade, or the author's own `specimen`; drawn from the seed when absent. */
+    model?: Extract<Model, `jazz${string}` | `civic${string}`> | "specimen";
 
     /** Never present: a hatchback grade has a single tyre. */
     tyre?: never;
@@ -413,10 +419,10 @@ export namespace AutoMovieArchetypeCar {
     /** Selects the van class. */
     kind: "van";
 
-    /** The Transit Custom L1 or L2; drawn from the seed when absent. */
-    model?: "transitL1" | "transitL2";
+    /** The Transit Custom L1 or L2, or the author's own `specimen`; drawn from the seed when absent. */
+    model?: "transitL1" | "transitL2" | "specimen";
 
-    /** Which of the model's two tyres; drawn from the seed when absent. */
+    /** Which of the read model's two tyres; drawn from the seed when absent. A specimen's author states its sizes. */
     tyre?: "r16c" | "r17c";
   }
 
@@ -425,10 +431,10 @@ export namespace AutoMovieArchetypeCar {
     /** Selects the pickup class. */
     kind: "pickup";
 
-    /** The Ranger 4x2 or 4x4; drawn from the seed when absent. */
-    model?: "ranger4x2" | "ranger4x4";
+    /** The Ranger 4x2 or 4x4, or the author's own `specimen`; drawn from the seed when absent. */
+    model?: "ranger4x2" | "ranger4x4" | "specimen";
 
-    /** Which of the model's two tyres; drawn from the seed when absent. */
+    /** Which of the read model's two tyres; drawn from the seed when absent. A specimen's author states its sizes. */
     tyre?: "r17" | "r18";
   }
 
@@ -471,6 +477,15 @@ export namespace AutoMovieArchetypeCar {
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = CAR_BANDS;
 
+  /**
+   * What the car is built to beside its dimensions: thicknesses, fittings,
+   * controls and colours, metres unless stated.
+   */
+  export type IBuild = ICarBuild;
+
+  /** The build a car takes where the author states none. */
+  export const BUILD: Readonly<IBuild> = CAR_BUILD;
+
   /** An outside door handle's place and length, the shape of `HANDLE`. */
   export interface IHandle {
     /** The handle's middle below the belt line, metres. */
@@ -501,9 +516,11 @@ export namespace AutoMovieArchetypeCar {
    * and id, its installed equipment, and a figure for any other dimension, in
    * that dimension's unit.
    *
-   * A figure out of its band is refused. A dimension left out comes from the
-   * chosen model or is drawn from the seed, and is refused where neither has
-   * it, unless `measurements` gives it.
+   * A read model keeps its own figures, so a figure stated for one of them is
+   * reported. A `specimen` is a car of no read model, whose author states every
+   * size that a read model of its class would give. A dimension left out comes
+   * from the chosen model or is drawn from the seed, and is reported where
+   * neither has it, unless `measurements` gives it.
    */
   interface ISharedParams
     extends Record<Installed, number>,
@@ -514,8 +531,8 @@ export namespace AutoMovieArchetypeCar {
     /** Which class. */
     kind: Kind;
 
-    /** Which read model of the class; drawn from the seed when absent. */
-    model?: Model;
+    /** Which read model of the class, or a `specimen`; drawn from the seed when absent. */
+    model?: Model | "specimen";
 
     /**
      * Which of the model's tyres, for a model offered on more than one; drawn
@@ -535,5 +552,14 @@ export namespace AutoMovieArchetypeCar {
      * a manual gearbox. Absent, the car has only its wheel and accelerator.
      */
     cockpit?: ICarCockpit;
+
+    /**
+     * Whether an engine stands under the bonnet, as in every read model. An
+     * electric car states false. Absent: true.
+     */
+    engine?: boolean;
+
+    /** Replaces figures of {@link BUILD}, each group of them whole. */
+    build?: Partial<IBuild>;
   }
 }

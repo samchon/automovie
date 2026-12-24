@@ -12,7 +12,7 @@ const pad = (relation: number, x: number, more: Partial<IAutoMovieResolvedContac
   relation, normal: { x: 0, y: 1, z: 0 }, friction: 0.8, most: null, share: null, force: null, habit: null, pull: null,
   corners: [[-0.1, -0.1], [0.1, -0.1], [0.1, 0.1], [-0.1, 0.1]].map(([dx = 0, dz = 0]) => ({ x: x + dx, y: 0, z: dz })), ...more,
 });
-const measure = (contacts: readonly IAutoMovieResolvedContact[], more: Partial<AutoMovieKinematicsMassSupport.IProps> = {}): IAutoMovieStagingResult<AutoMovieKinematicsMassSupport.ISupport> =>
+const measure = (contacts: readonly AutoMovieKinematicsMassSupport.IContact[], more: Partial<AutoMovieKinematicsMassSupport.IProps> = {}): IAutoMovieStagingResult<AutoMovieKinematicsMassSupport.ISupport> =>
   AutoMovieKinematicsMassSupport.measure({
     mass: 10, gravity: { x: 0, y: -10, z: 0 }, centre: { x: 0, y: 1, z: 0 },
     acceleration: zero, turning: zero, force: zero, moment: zero, contacts, tolerance: 1e-6, loads: true, ...more,
@@ -39,6 +39,25 @@ describe("What contacts can bear", (): void => {
     assert.ok((open?.[1]?.force.y ?? 0) > (open?.[0]?.force.y ?? 0));
     const stated = acceptStaged(measure([pad(0, -0.1, { share: 0.3 }), pad(1, 0.1, { share: 0.7 })])).loads;
     assert.ok(Math.abs((stated?.[0]?.force.y ?? 0) - 30) < 1e-6);
+  });
+
+  test("a contact that slides gives friction against its slip in proportion to its push, no more and no less", (): void => {
+    const slides = { against: { x: -1, y: 0, z: 0 }, friction: 0.5 };
+    const sled = acceptStaged(measure([{ ...pad(0, 0.5), slides }], { acceleration: { x: -5, y: 0, z: 0 } }));
+    // The load comes to the ground 0.5 metres ahead of the centre, in the middle of the pad.
+    assert.ok(Math.abs((sled.loads?.[0]?.force.x ?? 0) + 50) < 1e-4 && Math.abs((sled.loads?.[0]?.force.y ?? 0) - 100) < 1e-4);
+    assert.ok(Math.abs(sled.reserve - 0.1) < 1e-4);
+    assert.equal(acceptStaged(measure([{ ...pad(0, 0), slides }])).loads, null);
+    assert.ok(acceptStaged(measure([pad(0, 0)])).loads);
+  });
+
+  test("a wheel pushes along its way with no more than its axle passes on", (): void => {
+    const ask = (acceleration: number, most: number) =>
+      acceptStaged(measure([{ ...pad(0, -acceleration / 10), passes: { along: { x: 1, y: 0, z: 0 }, least: -most, most } }], { acceleration: { x: acceleration, y: 0, z: 0 } })).loads;
+    assert.ok(ask(0, 0));
+    assert.equal(ask(1, 9), null);
+    assert.ok(Math.abs((ask(1, 11)?.[0]?.force.x ?? 0) - 10) < 1e-4);
+    assert.ok(ask(1, Infinity));
   });
 
   test("a mass outside its contacts has a negative reserve and no loads", (): void => {

@@ -13,6 +13,10 @@ export class AutoMovieCompilerEnvironment extends AutoMovieCompilerModule implem
     return this.services.environment.firstBlock;
   }
 
+  public get firstTouch(): IAutoMovieCompilerEnvironment["firstTouch"] {
+    return this.services.environment.firstTouch;
+  }
+
   public get compile(): IAutoMovieCompilerEnvironment["compile"] {
     return this.services.environment.compile;
   }

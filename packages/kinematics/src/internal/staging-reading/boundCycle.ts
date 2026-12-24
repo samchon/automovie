@@ -29,9 +29,11 @@ export function boundCycle(reading: IReading, entry: IReadingEntry, node: IAutoM
   function plain(scalar: IAutoMovieStagingScalar): IAutoMovieResolvedDuration["prefers"] {
     if (typeof scalar === "number" || !("keys" in scalar)) return readNumber(reading, entry, [...place, "prefers"], scalar, { above: 0, unit: "s" });
     return {
+      type: "curve",
       keys: scalar.keys.map(({ at, value, rate }, key: number) => ({
-        at, value: readNumber(reading, entry, [...place, "prefers", "keys", key, "value"], value, { above: 0, unit: "s" }),
-        ...(rate === undefined ? {} : { rate: readNumber(reading, entry, [...place, "prefers", "keys", key, "rate"], rate, {}) }),
+        moment: findMoment(reading, entry, at, [...place, "prefers", "keys", key, "at"]),
+        value: readNumber(reading, entry, [...place, "prefers", "keys", key, "value"], value, { above: 0, unit: "s" }),
+        rate: rate === undefined ? null : readNumber(reading, entry, [...place, "prefers", "keys", key, "rate"], rate, {}),
       })),
     };
   }

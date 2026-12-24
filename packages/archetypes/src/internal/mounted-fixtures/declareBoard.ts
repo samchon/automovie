@@ -6,6 +6,7 @@ import type {
 
 import type { AutoMovieArchetypeBoard } from "../../models/architecture/structure/AutoMovieArchetypeBoard";
 
+import { touching } from "../contact-surfaces/touching";
 import { BOARD_NAMES } from "./BOARD_NAMES";
 
 type Dimension = AutoMovieArchetypeBoard.Dimension;
@@ -70,7 +71,7 @@ export function declareBoard(
           ]
         : []),
     ],
-    sites: [
+    sites: touching([
       {
         id: "face",
         kind: "surface",
@@ -95,7 +96,7 @@ export function declareBoard(
             },
           ]
         : []),
-    ],
+    ]),
     physics: {
       mass: { dimension: "mass" },
       material: "composite",

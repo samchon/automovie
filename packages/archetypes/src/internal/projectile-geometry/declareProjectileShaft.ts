@@ -7,6 +7,7 @@ import type { AutoMovieArchetypeProjectile } from "../../models/weapons/AutoMovi
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { PROJECTILE_STEEL_OVER_ASH } from "../stage-prop-geometry/PROJECTILE_STEEL_OVER_ASH";
 import { STAGE_TOKEN_NAMES } from "../stage-prop-geometry/STAGE_TOKEN_NAMES";
 
@@ -120,7 +121,7 @@ export function declareProjectileShaft(
           }) as const,
       ),
     ],
-    sites: [
+    sites: touching([
       {
         id: "shaft",
         kind: "handle",
@@ -159,7 +160,7 @@ export function declareProjectileShaft(
         direction: "along",
         at: { part: headed ? "head" : "shaft", align: { y: "max" } },
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: headed ? "composite" : material,

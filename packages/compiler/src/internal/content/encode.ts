@@ -1,153 +1,147 @@
+import { AutoMovieGeometryPicture } from "@automovie/geometry";
+
+import { BUFFERS } from "./BUFFERS";
+import type { IBufferKind } from "./IBufferKind";
 import type { IEncoding } from "./IEncoding";
+import { KIND } from "./KIND";
+import { LARGE } from "./LARGE";
 import { compareKeys } from "./compareKeys";
 
 const IS_LITTLE_ENDIAN: boolean = new Uint8Array(new Uint16Array([1]).buffer)[0] === 1;
-const EMPTY_OWNERS: ReadonlyMap<object, number> = new Map();
 
-function compareStrings(a: string, b: string): number {
-  return a < b ? -1 : a > b ? 1 : 0;
-}
-
-function typedArrayKind(data: ArrayBuffer | ArrayBufferView): string {
-  if (data instanceof Uint8Array) return "Uint8Array";
-  if (data instanceof Float32Array) return "Float32Array";
-  if (data instanceof Float64Array) return "Float64Array";
-  if (data instanceof Uint32Array) return "Uint32Array";
-  if (data instanceof Int32Array) return "Int32Array";
-  if (data instanceof Uint16Array) return "Uint16Array";
-  if (data instanceof Int16Array) return "Int16Array";
-  if (data instanceof Int8Array) return "Int8Array";
-  if (data instanceof Uint8ClampedArray) return "Uint8ClampedArray";
-  if (data instanceof ArrayBuffer) return "ArrayBuffer";
-  if (data instanceof DataView) return "DataView";
-  if (data instanceof BigInt64Array) return "BigInt64Array";
-  if (data instanceof BigUint64Array) return "BigUint64Array";
-  return Object.prototype.toString.call(data).slice(8, -1);
-}
-
-// LLVM 7d9aa87dfaff llvm/include/llvm/Support/HashBuilder.h:146–201 and
-// llvm/unittests/Support/HashBuilderTest.cpp:216–266. Frame variable-length
-// data before concatenating. This format uses little-endian words throughout.
+/**
+ * Write plain data as bytes, so that equal content gives equal bytes.
+ *
+ * The length stands before whatever can have different lengths, and every word is
+ * written from its lowest byte. A value that `handles` holds is refused.
+ *
+ * With `kept` the bytes only name the value and cannot be decoded. The value itself is
+ * written in full, and each object in it that is large by its own bytes as the digest of
+ * them. So the content alone decides the form, and what is known of a part by `kept` only
+ * saves writing it. A `null` there says that the part is not large.
+ *
+ * @reference llvm/llvm-project 7d9aa87dfaff (Apache-2.0 with LLVM exceptions),
+ *   `llvm/include/llvm/Support/HashBuilder.h` lines 146 to 201. The method is taken: data
+ *   of variable length is framed before it is joined.
+ */
 export function encode(
   value: unknown,
   handles?: WeakSet<object>,
-  interns?: {
-    get(item: object): { readonly digest: string; readonly inputDigest?: string; readonly explicit?: true } | undefined;
-  },
-  explicitOnly?: boolean,
+  kept?: { get(item: object): { readonly digest: string | null } | undefined },
 ): IEncoding {
+  // A start and no limit: the buffer doubles whenever it is full.
   let bytes: Uint8Array = new Uint8Array(256);
   let view: DataView = new DataView(bytes.buffer);
   let offset: number = 0;
   let payload: number = 0;
-  let unordered: boolean = false;
-  let shared: boolean = false;
-  let owners: Map<object, number> | undefined;
-  let rootObject: object | undefined;
-  let active: Set<object> | undefined;
-  let referenced: Set<object> | undefined;
+  const owners: Map<object, number> = new Map();
+  const active: Set<object> = new Set();
 
-  function grow(needed: number): void {
-    let nextLength: number = bytes.length * 2;
-    while (nextLength < needed) nextLength *= 2;
-    const next: Uint8Array = new Uint8Array(nextLength);
-    next.set(bytes);
-    bytes = next;
-    view = new DataView(bytes.buffer);
-  }
+  /** Make room for a number of bytes and give the place where they begin. */
   function reserve(count: number): number {
     const start: number = offset;
-    const next: number = start + count;
-    if (next > bytes.length) grow(next);
-    offset = next;
+    offset += count;
+    if (offset > bytes.length) {
+      let size: number = bytes.length * 2;
+      while (size < offset) size *= 2;
+      const next: Uint8Array = new Uint8Array(size);
+      next.set(bytes);
+      bytes = next;
+      view = new DataView(bytes.buffer);
+    }
     return start;
   }
+
   function tag(kind: number): void {
-    if (offset >= bytes.length) grow(offset + 1);
-    bytes[offset++] = kind;
+    const at: number = reserve(1);
+    bytes[at] = kind;
   }
+
   function length(count: number): void {
-    const at: number = offset;
-    const next: number = at + 8;
-    if (next > bytes.length) grow(next);
+    const at: number = reserve(8);
     view.setFloat64(at, count, true);
-    offset = next;
   }
+
   function string(text: string): void {
-    const len: number = text.length;
-    const byteLen: number = len * 2;
-    let at: number = offset;
-    const next: number = at + 8 + byteLen;
-    if (next > bytes.length) grow(next);
-    view.setFloat64(at, len, true);
-    at += 8;
-    for (let i: number = 0; i < len; ++i) {
+    length(text.length);
+    let at: number = reserve(text.length * 2);
+    for (let i: number = 0; i < text.length; ++i) {
       const code: number = text.charCodeAt(i);
       bytes[at++] = code & 0xff;
       bytes[at++] = code >>> 8;
     }
-    offset = next;
   }
-  function binary(data: ArrayBuffer | ArrayBufferView): void {
-    let buffer: ArrayBufferLike;
-    let start: number;
-    if (ArrayBuffer.isView(data)) {
-      buffer = data.buffer;
-      start = data.byteOffset;
-    } else {
-      buffer = data;
-      start = 0;
-    }
+
+  function buffer(data: ArrayBuffer | ArrayBufferView): void {
+    const name: string = Object.prototype.toString.call(data).slice(8, -1);
+    const kind: IBufferKind | undefined = BUFFERS.get(name);
+    if (!kind) throw new TypeError(`Unknown compiler buffer: ${name}`);
+    const owner: ArrayBufferLike = ArrayBuffer.isView(data) ? data.buffer : data;
+    const start: number = ArrayBuffer.isView(data) ? data.byteOffset : 0;
     const size: number = data.byteLength;
-    shared ||= !(buffer instanceof ArrayBuffer);
-    (owners ??= new Map()).set(buffer, buffer.byteLength);
+    const { width }: IBufferKind = kind;
+    owners.set(owner, owner.byteLength);
     payload += size;
-    const kind: string = typedArrayKind(data);
-    string(kind);
-    const width: number = "BYTES_PER_ELEMENT" in data ? Number(data.BYTES_PER_ELEMENT) : 1;
+    string(name);
     length(size / width);
     const at: number = reserve(size);
-    const raw: Uint8Array = new Uint8Array(buffer, start, size);
-    if (width === 1 || IS_LITTLE_ENDIAN)
-      bytes.set(raw, at);
-    else for (let i: number = 0; i < size; ++i)
-      bytes[at + i] = raw[i - i % width + width - 1 - i % width];
-    if (data instanceof Float64Array) {
-      for (let i: number = 0; i < data.length; ++i)
-        if (Number.isNaN(data[i]))
-          view.setBigUint64(at + i * 8, 0x7ff8000000000000n, true);
-    } else if (data instanceof Float32Array) {
-      for (let i: number = 0; i < data.length; ++i)
-        if (Number.isNaN(data[i]))
-          view.setUint32(at + i * 4, 0x7fc00000, true);
-    } else if (kind === "Float16Array") {
-      for (let i: number = at; i < at + size; i += 2)
-        if ((view.getUint16(i, true) & 0x7fff) > 0x7c00)
-          view.setUint16(i, 0x7e00, true);
+    const raw: Uint8Array = new Uint8Array(owner, start, size);
+    if (width === 1 || IS_LITTLE_ENDIAN) bytes.set(raw, at);
+    else for (let i: number = 0; i < size; ++i) bytes[at + i] = raw[i - i % width + width - 1 - i % width]!;
+    kind.settle?.(view, at, at + size);
+  }
+
+  function list(items: readonly unknown[]): void {
+    tag(KIND.list);
+    length(items.length);
+    for (let i: number = 0; i < items.length; ++i)
+      if (items[i] !== undefined || Object.hasOwn(items, i)) write(items[i]);
+      else tag(KIND.hole);
+  }
+
+  function map(entries: ReadonlyMap<unknown, unknown>): void {
+    tag(KIND.map);
+    length(entries.size);
+    const keys: unknown[] = [...entries.keys()].sort(compareKeys);
+    for (let i: number = 0; i < keys.length; ++i) {
+      if (i > 0 && compareKeys(keys[i - 1], keys[i]) === 0) throw new TypeError("Duplicate structural map key");
+      write(keys[i]);
+      write(entries.get(keys[i]));
     }
   }
+
+  function record(item: object): void {
+    const prototype: unknown = Object.getPrototypeOf(item);
+    if (prototype !== null && prototype !== Object.prototype) throw new TypeError("Expected plain compiler data");
+    tag(KIND.record);
+    // By code units. The names of a record are unlike each other.
+    const names: string[] = Object.keys(item).sort((a: string, b: string): number => (a < b ? -1 : 1));
+    length(names.length);
+    for (const name of names) {
+      string(name);
+      write((item as Readonly<Record<string, unknown>>)[name]);
+    }
+  }
+
   function write(item: unknown): void {
-    if (item === null) return tag(2);
+    if (item === null) return tag(KIND.null);
     switch (typeof item) {
       case "undefined":
-        return tag(1);
+        return tag(KIND.undefined);
       case "boolean":
-        return tag(item ? 4 : 3);
+        return tag(item ? KIND.true : KIND.false);
       case "number": {
-        const at: number = offset;
-        const next: number = at + 9;
-        if (next > bytes.length) grow(next);
-        bytes[at] = 5;
-        if (Number.isNaN(item)) view.setBigUint64(at + 1, 0x7ff8000000000000n, true);
-        else view.setFloat64(at + 1, item, true);
-        offset = next;
+        tag(KIND.number);
+        const at: number = reserve(8);
+        if (Number.isNaN(item)) view.setBigUint64(at, 0x7ff8000000000000n, true);
+        else view.setFloat64(at, item, true);
         return;
       }
       case "string":
-        tag(6);
+        tag(KIND.string);
         return string(item);
       case "bigint":
-        tag(11);
+        tag(KIND.bigint);
         return string(String(item));
       case "object":
         break;
@@ -156,83 +150,36 @@ export function encode(
         throw new TypeError("A compiler value cannot retain a function or symbol");
     }
     if (handles?.has(item)) throw new Error("A query handle escaped its request");
-    const interned = interns?.get(item);
-    if (interned && (!explicitOnly || interned.explicit)) {
-      tag(12);
-      // Always emit the immutable intern digest, never the lazily populated inputDigest,
-      // so composite query keys are order-independent across cold builds and archive restores.
-      string(interned.digest);
-      (referenced ??= new Set()).add(item);
-      return;
-    }
-    if (rootObject === undefined) {
-      rootObject = item;
-    } else {
-      if (item === rootObject || active?.has(item)) throw new TypeError("Recursive compiler data");
-      (active ??= new Set()).add(item);
-    }
-    if (Array.isArray(item)) {
-      tag(7);
-      length(item.length);
-      for (let i: number = 0; i < item.length; ++i) {
-        const element: unknown = item[i];
-        if (element !== undefined || Object.hasOwn(item, i)) write(element);
-        else tag(0);
-      }
-    } else if (ArrayBuffer.isView(item) || item instanceof ArrayBuffer) {
-      tag(8);
-      binary(item);
-    } else if (item instanceof Map) {
-      tag(9);
-      length(item.size);
-      if (item.size <= 1) {
-        for (const [key, entry] of item) {
-          write(key);
-          write(entry);
-        }
-      } else {
-        const keys: unknown[] = [...item.keys()];
-        const ordered: unknown[] = keys.slice().sort(compareKeys);
-        for (let index: number = 0; index < ordered.length; ++index) {
-          const key: unknown = ordered[index];
-          if (!Object.is(key, keys[index])) unordered = true;
-          if (index && compareKeys(ordered[index - 1], key) === 0)
-            throw new TypeError("Duplicate structural map key");
-          write(key);
-          write(item.get(key));
-        }
-      }
-    } else {
-      const prototype: unknown = Object.getPrototypeOf(item);
-      if (prototype !== null && prototype !== Object.prototype)
-        throw new TypeError("Expected plain compiler data");
-      tag(10);
-      const keys: string[] = Object.keys(item);
-      const count: number = keys.length;
-      if (count > 1) {
-        let sorted: boolean = true;
-        for (let i: number = 1; i < count; ++i) {
-          if (keys[i - 1]! > keys[i]!) {
-            sorted = false;
-            break;
-          }
-        }
-        if (!sorted) keys.sort(compareStrings);
-      }
-      length(count);
-      const record = item as Record<string, unknown>;
-      for (let i: number = 0; i < count; ++i) {
-        const key: string = keys[i]!;
-        string(key);
-        write(record[key]);
-      }
-    }
-    if (rootObject === item) rootObject = undefined;
-    else active!.delete(item);
+    // Nothing encloses the value itself.
+    const known: string | null | undefined = active.size > 0 ? kept?.get(item)?.digest : undefined;
+    if (known) return name(known);
+    const [start, paid]: readonly [number, number] = [offset, payload];
+    content(item);
+    if (!kept || active.size === 0 || offset - start < LARGE) return;
+    const digest: string = AutoMovieGeometryPicture.digestAutoMovieBytes(bytes.subarray(start, offset));
+    offset = start;
+    payload = paid;
+    name(digest);
   }
+
+  function name(digest: string): void {
+    tag(KIND.digested);
+    string(digest);
+  }
+
+  function content(item: object): void {
+    if (ArrayBuffer.isView(item) || item instanceof ArrayBuffer) {
+      tag(KIND.buffer);
+      return buffer(item);
+    }
+    if (active.has(item)) throw new TypeError("Recursive compiler data");
+    active.add(item);
+    if (Array.isArray(item)) list(item);
+    else if (item instanceof Map) map(item);
+    else record(item);
+    active.delete(item);
+  }
+
   write(value);
-  return {
-    bytes: bytes.subarray(0, offset), owners: owners ?? EMPTY_OWNERS, overhead: offset - payload, unordered, shared,
-    ...(referenced ? { interns: [...referenced] } : {}),
-  };
+  return { bytes: bytes.subarray(0, offset), owners, overhead: offset - payload };
 }

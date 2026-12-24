@@ -37,7 +37,7 @@ type IInner = AutoMovieResolvedNumbers<IAutoMovieStagingMeasureDistance | IAutoM
  * second one too.
  */
 export function rateFaults(props: AutoMovieKinematicsBaseChecking.IProps, number: number, inner: IInner, interval: IAutoMovieMotionInterval): IFaults {
-  const { staging, schedule, pieces } = props;
+  const { staging, schedule, pieces, tracks = [] } = props;
   const one: IAutoMovieResolvedStatement = staging.statements[number]!;
   const statement = one.statement as AutoMovieResolvedNumbers<IAutoMovieStagingGoal>;
   const aim = statement.aim as AutoMovieResolvedNumbers<IAutoMovieStagingAimMeasure>;
@@ -55,7 +55,7 @@ export function rateFaults(props: AutoMovieKinematicsBaseChecking.IProps, number
     shortest: staging.staging.tolerance.time,
     side: one.from === one.to ? "left" : "right",
     read: (second: number, side: AutoMovieCompilerSide): ISampled | string => {
-      const measured: ISampled | string = sampleStatement(read, { number, wanted: null, bounds: new Map() }, second, side);
+      const measured: ISampled | string = sampleStatement(read, { number, wanted: null, bounds: new Map(), rolled: null }, second, side);
       if (typeof measured === "string") return measured;
       const [row] = measured.rows;
       if (row === undefined || row.change === null) return "How fast this measure changes is not known.";
@@ -67,7 +67,7 @@ export function rateFaults(props: AutoMovieKinematicsBaseChecking.IProps, number
     },
     enclose: (first: ISampled, last: ISampled) => {
       const seen = AutoMovieKinematicsFrameVariation.bound({
-        staging, pieces, frame: frames[1], in: frames[0], interval: { start: first.second, end: last.second },
+        staging, pieces, tracks, frame: frames[1], in: frames[0], interval: { start: first.second, end: last.second },
         relations: carriedRelations(props, frames, (first.second + last.second) / 2),
       });
       if (!seen.success) return seen.errors[0]!.reason;

@@ -1,4 +1,5 @@
 import { STATE } from "../free-flight/STATE";
+import { readPoint } from "../influence/readPoint";
 import { turnInto } from "../influence/turnInto";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseNear } from "./ILooseNear";
@@ -17,7 +18,7 @@ import { multiplyTurns } from "./multiplyTurns";
  * @param frames The link of each solid at the begin and at the end.
  */
 export function measureWay(
-  { solids, rigids, cords }: ILooseCase,
+  { solids, rigids, cords, links }: ILooseCase,
   near: { readonly pairs: readonly { readonly pair: ILoosePair; readonly gap: number }[]; readonly meets: readonly ILooseNear[] },
   before: { readonly places: Float64Array; readonly rigids: Float64Array },
   after: { readonly places: Float64Array; readonly rigids: Float64Array },
@@ -38,15 +39,19 @@ export function measureWay(
   }
   for (const { meet: { a, b }, gap } of near.meets) {
     if (gap <= 0) continue;
+    const { shape, reach } = rigids[solids[a].rigid];
     const at: number = STATE * solids[a].rigid;
-    const [from, to]: readonly (readonly number[])[] = [before.rigids, after.rigids].map((all) => [...all.subarray(at, at + 3)]);
+    const [x0, y0, z0, radius] = links!.balls.subarray(4 * a, 4 * a + 4);
+    // Where something moves inside the body its centre of mass is no fixed place of the solid, so the ball around the solid is followed.
+    const [from, to]: readonly (readonly number[])[] = shape.firm ? [before.rigids, after.rigids].map((all) => [...all.subarray(at, at + 3)])
+      : frames[a].map((frame) => readPoint(frame, 0, { x: x0, y: y0, z: z0 }));
     const [first, last]: readonly (readonly [number, number, number, number])[] = [0, 1].map((side) => {
       const [x, y, z, w] = readFrameTurn(frames[b][side]);
       return multiplyTurns([-x, -y, -z, w], readFrameTurn(frames[a][side]));
     });
     const [x, y, z, w] = first;
     const [u, v, s] = readTurn(multiplyTurns(last, [-x, -y, -z, w]));
-    const turned: number = rigids[solids[a].rigid].reach * Math.sqrt(u * u + v * v + s * s);
+    const turned: number = (shape.firm ? reach : radius) * Math.sqrt(u * u + v * v + s * s);
     most = Math.max(most, (apart(b, from, to) + turned) / (gap + solids[a].inner + solids[b].inner));
   }
   return most;

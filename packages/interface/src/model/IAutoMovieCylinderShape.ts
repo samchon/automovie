@@ -19,7 +19,8 @@ export interface IAutoMovieCylinderShape {
 
   /**
    * Farthest a facet may lie inside the cylinder when the shape is meshed, metres.
-   * Omitted, a circle has 16 sides and a sphere 12 bands at any size.
+   * Omitted, it is a millimetre, and no facet turns more than 20 degrees from the
+   * next.
    *
    * @exclusiveMinimum 0
    */

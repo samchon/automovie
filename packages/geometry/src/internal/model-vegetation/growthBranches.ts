@@ -1,5 +1,6 @@
 import type { IAutoMovieTransform } from "@automovie/interface";
 
+import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
 import { createRandom } from "../counter-random/createRandom";
 import { deriveSeed } from "../counter-random/deriveSeed";
 import { identity, of } from "../rigid-transforms/transform";
@@ -45,7 +46,7 @@ export function growthBranches({ seed, levels, habit, pull }: IGrowthRule): {
           const axis = cross(direction, target);
           const sine = length(axis);
           if (sine > 0) {
-            const turn = Math.atan2(sine, dot(direction, target)) * (180 / Math.PI);
+            const turn = atan2Binary64(sine, dot(direction, target)) * (180 / Math.PI);
             const step = Math.max(-turn, Math.min(turn, pull.strength / radius));
             rotation = unit(multiply(prepareAxisAngle(axis)(step), rotation));
           }

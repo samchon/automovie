@@ -1,6 +1,6 @@
-import type { IAutoMovieStagingReportRound } from "@automovie/interface";
-import type { AutoMovieKinematicsBaseChecking } from "@automovie/kinematics";
+import type { IAutoMovieResolvedSpan, IAutoMovieStagingReportRound } from "@automovie/interface";
 
+import type { ILook } from "./ILook";
 import type { IMovement } from "./IMovement";
 import type { ISpanWork } from "./ISpanWork";
 
@@ -12,8 +12,14 @@ export interface ICorrected {
   /** The spans that were corrected, with their solved seconds. */
   readonly works: readonly ISpanWork[];
 
-  /** What the last check of this movement has found. */
-  readonly checked: AutoMovieKinematicsBaseChecking.IChecked;
+  /** The last check of this movement, with what it was asked of. */
+  readonly look: ILook;
+
+  /** How often its spans have grown after they were chosen first. */
+  readonly grown: number;
+
+  /** Those that came of it. A later round of the same step begins with them. */
+  readonly larger: readonly IAutoMovieResolvedSpan[];
 
   /** Work that stopped at its number of rounds. */
   readonly rounds: readonly IAutoMovieStagingReportRound[];

@@ -12,13 +12,13 @@ import type { IPlacedUnknown } from "./IPlacedUnknown";
 import type { ISpanDraft } from "./ISpanDraft";
 import { correctionTime } from "./correctionTime";
 import { growOpenSet } from "./growOpenSet";
-import { listUnknowns } from "./listUnknowns";
+import { listUnknowns } from "../staging-reading/listUnknowns";
 import { meetsTime } from "./meetsTime";
-import { numberRoots } from "./numberRoots";
+import { numberUnknowns } from "../staging-reading/numberUnknowns";
 import { placedUnknowns } from "./placedUnknowns";
 import { priceSpan } from "./priceSpan";
 import { targetSeconds } from "./targetSeconds";
-import { unknownNumbers } from "./unknownNumbers";
+import { unknownNumbers } from "../solve-order/unknownNumbers";
 
 /**
  * Choose which solves mend the violations of a movement.
@@ -35,7 +35,7 @@ export function chooseSpans(
 ): IAutoMovieStagingResult<readonly IAutoMovieResolvedSpan[]> {
   if (findings.length === 0) return { success: true, value: [] };
   const { staging } = props;
-  const roots: Int32Array = numberRoots(staging);
+  const roots: Int32Array = numberUnknowns(staging);
   const found = placedUnknowns(props, roots);
   if (!found.success) return found;
   const placed: readonly IPlacedUnknown[] = found.value;
@@ -58,7 +58,7 @@ export function chooseSpans(
 
   const spans: IAutoMovieResolvedSpan[] = [];
   for (const { findings: own, violated, interval, open } of drafts) {
-    const unknowns: readonly IAutoMovieResolvedPart.IUnknown[] = listUnknowns(open.unknowns, roots);
+    const unknowns: readonly IAutoMovieResolvedPart.IUnknown[] = listUnknowns(roots, open.unknowns);
     const wrong: readonly IFinding[] = own.map((index: number): IFinding => findings[index]!);
     const price = priceSpan(props, unknowns, open, wrong, interval);
     if (!price.success) return price;
@@ -90,7 +90,7 @@ export function chooseSpans(
       placed.filter((one: IPlacedUnknown): boolean => meetsTime(one.interval, violated)).map((one: IPlacedUnknown): number => one.unknown),
     );
     const seeds: readonly number[] = own.flatMap(({ statement, reads }: IFinding): number[] =>
-      unknownNumbers(statement < 0 ? reads : props.reads.statements[statement]!.may, roots),
+      (statement < 0 ? reads : props.reads.statements[statement]!.may).flatMap((unknown) => unknownNumbers(roots, unknown)),
     );
     let open: IOpenSet = {
       unknowns: new Set(seeds.filter((number: number): boolean => !decided.has(number))),

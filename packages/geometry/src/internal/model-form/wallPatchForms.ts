@@ -2,7 +2,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { cross, dot, length, subtract } from "../vectors/vector3";
 import type { IModelForm } from "./IModelForm";
-import { convexForm } from "./convexForm";
+import { convexCell } from "./convexCell";
 
 /** The quads of a whole patch, by corner. */
 const PATCH: readonly (readonly number[])[] = [
@@ -36,7 +36,10 @@ const TETRAHEDRA: readonly (readonly number[])[] = [[0, 1, 2, 5], [0, 4, 1, 5], 
  * of one section and then of the next. A patch whose six quads are flat is one
  * cell. A warped one is cut into two prisms, and a prism that still has a warped
  * side into three tetrahedra. Of the two cuts, the one whose least tetrahedron
- * is larger is taken: no neighbour shares the quads they cut.
+ * is larger is taken: no neighbour shares the quads they cut. A cell without a
+ * volume, as where a wall runs out to an edge, takes no space and is left out.
+ * A patch that has none at all, or that passes through itself, has no cell and
+ * is told.
  *
  * Gmsh cd8e5ab src/mesh/meshGRegionExtruded.cpp:325-367 cuts each side quad of
  * a prism from its lowest node, a choice the prisms on both sides share. Here
@@ -44,11 +47,17 @@ const TETRAHEDRA: readonly (readonly number[])[] = [[0, 1, 2, 5], [0, 4, 1, 5], 
  * section, which gives every patch the same three tetrahedra, so the cells
  * neither overlap nor leave a gap.
  */
-export function wallPatchForms(points: readonly IAutoMovieVector3[], where: string): IModelForm[] {
-  const whole: IModelForm | undefined = supported(points, PATCH);
-  if (whole) return [whole];
-  let least: number = 0;
-  let cut: IAutoMovieVector3[][] | undefined;
+export function wallPatchForms(
+  points: readonly IAutoMovieVector3[], where: string, tell: (reason: string) => void,
+): IModelForm[] {
+  const whole: IModelForm | null = convexCell(points);
+  if (whole === null) {
+    tell(`The wall has no volume at ${where}`);
+    return [];
+  }
+  if (supported(whole, points, PATCH)) return [whole];
+  let least: number = -Infinity;
+  let cut: IAutoMovieVector3[][] = [];
   for (const pair of CUTS) {
     const prisms: IAutoMovieVector3[][] = pair.map((corners) => pick(points, corners));
     const turns: number[] = prisms.flatMap((prism, half: number) =>
@@ -59,10 +68,20 @@ export function wallPatchForms(points: readonly IAutoMovieVector3[], where: stri
     least = smallest;
     cut = prisms;
   }
-  if (!cut) throw new RangeError(`Inverted wall patch at ${where}`);
+  // A corner that is off by the hull's rounding turns a cell by that over the patch's square.
+  const { radius, tolerance } = whole.cell!.hull;
+  if (least < -tolerance * (2 * radius) ** 2) {
+    tell(`The wall passes through itself at ${where}`);
+    return [];
+  }
   return cut.flatMap((prism): IModelForm[] => {
-    const flat: IModelForm | undefined = supported(prism, SIDES);
-    return flat ? [flat] : TETRAHEDRA.map((corners) => convexForm(pick(prism, corners)));
+    const cell: IModelForm | null = convexCell(prism);
+    if (cell === null) return [];
+    return supported(cell, prism, SIDES) ? [cell]
+      : TETRAHEDRA.flatMap((corners): IModelForm[] => {
+        const part: IModelForm | null = convexCell(pick(prism, corners));
+        return part === null ? [] : [part];
+      });
   });
 }
 
@@ -70,12 +89,12 @@ function pick(points: readonly IAutoMovieVector3[], corners: readonly number[]):
   return corners.map((k: number): IAutoMovieVector3 => points[k]!);
 }
 
-/** The hull of the points, when each quad lies on one of its supporting planes. */
+/** Whether each quad lies on a supporting plane of the hull of the points. */
 function supported(
+  form: IModelForm,
   points: readonly IAutoMovieVector3[],
   quads: readonly (readonly number[])[],
-): IModelForm | undefined {
-  const form: IModelForm = convexForm(points);
+): boolean {
   const tolerance: number = form.cell!.hull.tolerance;
   for (const quad of quads) {
     const a: IAutoMovieVector3 = points[quad[0]!]!;
@@ -83,9 +102,9 @@ function supported(
     const within: number = length(normal) * tolerance;
     const distances: number[] = points.map((p: IAutoMovieVector3): number => dot(normal, subtract(p, a)));
     if (!within || Math.abs(distances[quad[3]!]!) > within ||
-      (Math.min(...distances) < -within && Math.max(...distances) > within)) return undefined;
+      (Math.min(...distances) < -within && Math.max(...distances) > within)) return false;
   }
-  return form;
+  return true;
 }
 
 /** Six times a tetrahedron's signed volume. */

@@ -9,8 +9,8 @@ import type { IPhotoRequest } from "./IPhotoRequest";
 
 /**
  * Read images in order and await confirmation before detecting the next.
- * Request checks precede detection. A detector failure stops the sequence.
- * Marks follow AutoMovieRecoveryHumanPhoto.measure admission order.
+ * Request checks precede detection. A photo the detectors cannot read is named,
+ * keeps its place without marks, and the next one follows. Marks follow AutoMovieRecoveryHumanPhoto.measure admission order.
  * A missing single face leaves the baseline unchanged. Additional portraits
  * follow the same compatibility and precedence rules as fit. Fields omitted
  * by every portrait keep their baseline values.
@@ -20,6 +20,6 @@ import type { IPhotoRequest } from "./IPhotoRequest";
  */
 export function recover(
   request: IPhotoRequest,
-): Promise<IAutoMovieResult<IPhotoRecovery, IAutoMovieRecoveryError.IAdmission, null>> {
+): Promise<IAutoMovieResult<IPhotoRecovery, IAutoMovieRecoveryError.IAdmission>> {
   return recoverPhotoImages(request);
 }

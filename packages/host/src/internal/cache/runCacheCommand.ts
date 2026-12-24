@@ -1,11 +1,11 @@
 import { parseHostOptions } from "../command/parseHostOptions";
-import type { IPageArchiveLimit } from "../page/IPageArchiveLimit";
 import type { IPageArchiveStore } from "../page/IPageArchiveStore";
 import type { IPageArchiveTrim } from "../page/IPageArchiveTrim";
 import { listPageArchives } from "../page/listPageArchives";
 import { readHeldPageArchives } from "../page/readHeldPageArchives";
 import { readPageArchiveLimit } from "../page/readPageArchiveLimit";
 import { trimPageArchives } from "../page/trimPageArchives";
+import type { IStorageLimit } from "../production/IStorageLimit";
 import { CACHE_OPTIONS } from "./CACHE_OPTIONS";
 import { formatCacheBytes } from "./formatCacheBytes";
 
@@ -26,7 +26,7 @@ export async function runCacheCommand(
   );
   if (given.has("trim") && given.has("empty"))
     throw new Error("cache takes --trim or --empty, not both.");
-  const limit: IPageArchiveLimit = readPageArchiveLimit(root);
+  const limit: IStorageLimit = readPageArchiveLimit(root);
   const lines: string[] = [];
   if (given.size > 0) {
     const trim: IPageArchiveTrim = await trimPageArchives(
@@ -46,7 +46,7 @@ export async function runCacheCommand(
   for (const { file, producer, version, bytes, usedAt } of archives) {
     total += bytes;
     lines.push(
-      `${new Date(usedAt).toISOString().slice(0, 10)}  ${formatCacheBytes(bytes).padStart(10)}  ${producer} ${version}${held.has(file) ? "  in use" : ""}  ${file}`,
+      `${new Date(usedAt).toISOString().slice(0, 10)}  ${formatCacheBytes(bytes).padStart(10)}  ${producer}${version === null ? "" : ` ${version}`}${held.has(file) ? "  in use" : ""}  ${file}`,
     );
   }
   lines.push(

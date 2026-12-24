@@ -3,6 +3,7 @@ import { describe, test } from "vitest";
 import type { IAutoMovieSceneEnvironment } from "@automovie/interface";
 import * as THREE from "three";
 
+import { listDrawFaults } from "../draw-faults/listDrawFaults";
 import { applySceneEnvironment } from "./applySceneEnvironment";
 
 const environment: IAutoMovieSceneEnvironment = {
@@ -89,10 +90,17 @@ describe("applySceneEnvironment", (): void => {
     assert.ok(scene.backgroundRotation.equals(scene.environmentRotation));
   });
 
-  test("refuses a named image that was not loaded", (): void => {
-    assert.throws((): void => applySceneEnvironment(new THREE.Scene(), environment), {
-      message: 'The scene\'s environment image "studio" was not loaded.',
-    });
+  test("draws the background colour for a named image that was not loaded, and names the image", (): void => {
+    const scene: THREE.Scene = new THREE.Scene();
+    applySceneEnvironment(scene, environment);
+    assert.equal(scene.environment, null);
+    assert.ok(scene.background instanceof THREE.Color);
+    assert.deepEqual(scene.background.toArray(), [0.1, 0.2, 0.3]);
+    const [fault, ...others] = listDrawFaults(scene).findings;
+    assert.deepEqual([fault?.code, others.length], ["environment-missing", 0]);
+    assert.match(fault!.message, /"studio", which was not loaded/u);
+    applySceneEnvironment(scene, environment, new THREE.Texture());
+    assert.deepEqual(listDrawFaults(scene).findings, []);
   });
 
   test("shows the solid background, or transparent black, of an environment without an image", (): void => {

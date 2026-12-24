@@ -8,22 +8,21 @@ import { addFinding } from "./addFinding";
 /**
  * Refuse coordinates that depend on each other in a ring.
  *
- * @param needs For each coordinate the one that it follows, -1 for none.
+ * @param needs For each coordinate those that it follows.
  * @param placeOf Path of the field that names it.
  * @param what What each takes from the next, for the text.
  */
 export function checkCoordinateRings(
   { coordinates }: IRigLayout,
   report: IReadingReport,
-  needs: readonly number[],
+  needs: readonly (readonly number[])[],
   placeOf: (coordinate: number) => ReadingPath,
   what: string,
 ): void {
-  const rings: readonly number[] = Dependency.couple(needs.map((need: number): readonly number[] => (need < 0 ? [] : [need])));
+  const rings: readonly number[] = Dependency.couple(needs);
   for (const [least, label] of rings.entries()) {
-    if (label !== least || (needs[least] !== least && rings.indexOf(least, least + 1) < 0)) continue;
-    const ring: number[] = [least];
-    for (let next: number = needs[least]!; next !== least; next = needs[next]!) ring.push(next);
+    if (label !== least || (!needs[least]!.includes(least) && rings.indexOf(least, least + 1) < 0)) continue;
+    const ring: readonly number[] = [...rings.keys()].filter((one: number): boolean => rings[one] === least);
     const named: string = ring.map((one: number): string => [coordinates[one]!.of, coordinates[one]!.axis ?? []].flat().join(".")).join(", ");
     addFinding(report, {
       kind: "cycle",

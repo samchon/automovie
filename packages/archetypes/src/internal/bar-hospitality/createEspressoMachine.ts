@@ -6,6 +6,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { BAR_HOSPITALITY_BUILD } from "./BAR_HOSPITALITY_BUILD";
 import { BAR_HOSPITALITY_UNITS } from "./BAR_HOSPITALITY_UNITS";
 import { declareTamper } from "./declareTamper";
@@ -125,7 +126,7 @@ export function createEspressoMachine(
           minimum: made.gripRoom,
           reason: "A whole hand fits on the handle in front of the group.",
         },
-        // @todo A relation that rests a thing on a face refuses a button as soon as
+        // @todo A relation that rests a thing on a face reports a button as soon as
         // it is pressed in. One that reads the thing at rest replaces this row.
         {
           terms: { headHeight: 1, buttonDiameter: -1 },
@@ -207,7 +208,6 @@ export function createEspressoMachine(
         id: "basket",
         shape: {
           type: "tube",
-          segments: 32,
           stations: [
             { y: 0, outer: scaled(0.8, group) },
             { y: scaled(0.12, cupHeight), outer: cupWall },
@@ -220,7 +220,6 @@ export function createEspressoMachine(
         id: "basketWall",
         shape: {
           type: "tube",
-          segments: 32,
           stations: [
             { y: 0, outer: cupWall, inner: cupInner },
             {
@@ -319,8 +318,6 @@ export function createEspressoMachine(
             y: scaled(1.5, wandRadius),
             z: scaled(1.5, wandRadius),
           },
-          latitudes: 8,
-          longitudes: 16,
         },
         color: made.darkColor,
         surface: "steel",
@@ -500,7 +497,7 @@ export function createEspressoMachine(
           ]
         : []),
     ],
-    sites: [
+    sites: touching([
       {
         id: "groupHead",
         kind: "surface",
@@ -542,7 +539,7 @@ export function createEspressoMachine(
         rides: null,
       },
       ...(tamped ? [tamper.grip] : []),
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "steel",

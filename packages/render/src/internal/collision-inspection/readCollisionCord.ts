@@ -4,7 +4,7 @@ import * as THREE from "three";
 
 import type { AutoMovieRenderCollisionSource } from "../../scene/assembly/AutoMovieRenderCollisionSource";
 import type { AutoMovieRenderInspectionGeometry } from "../../scene/inspection/AutoMovieRenderInspectionGeometry";
-import { supportsStockDisplayedMaterial } from "../displayed-geometry/supportsStockDisplayedMaterial";
+import { explainUnreadMesh } from "../displayed-geometry/explainUnreadMesh";
 import type { AddCollisionPart } from "./AddCollisionPart";
 import type { ICollectCollisionPartsBudget } from "./ICollectCollisionPartsBudget";
 import type { ICollisionTopology } from "./ICollisionTopology";
@@ -97,7 +97,7 @@ export function readCollisionCord(
     );
     if (surface === undefined) {
       const topology: ICollisionTopology | null =
-        supportsStockDisplayedMaterial(mesh, "collision") &&
+        explainUnreadMesh(mesh) === undefined &&
         mesh.constructor === THREE.Mesh
           ? readCollisionTopology(mesh.geometry)
           : null;

@@ -14,6 +14,7 @@ import { checkEverydayScenes } from "../../checks/checkEverydayScenes";
 import { checkPickupTakes } from "../../checks/checkPickupTakes";
 import type { checkSceneTakes } from "../../checks/checkSceneTakes";
 import { checkWheelService } from "../../checks/checkWheelService";
+import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import { readPerformance } from "./readPerformance";
 
 /** The session every take and reading of this file shares. */
@@ -76,7 +77,7 @@ describe("fixed-base tool and instrument fits on the published takes", () => {
 function apart(
   performance: IAutoMoviePerformanceReader,
   subject: string,
-  body: string,
+  body: IPlaygroundComposition.Body,
   action: IAutoMoviePerformanceReader.IAction,
 ): void {
   const touchUse = action.defaults.find(({ key }) => key === "contact.touch");

@@ -36,7 +36,7 @@ import type { IAutoMovieMotionHumanPropFracture } from "../templates/interaction
 import type { IAutoMovieMotionHumanSegment } from "../templates/interaction/IAutoMovieMotionHumanSegment";
 import type { IAutoMovieMotionHumanSharedCarry } from "../templates/interaction/IAutoMovieMotionHumanSharedCarry";
 import type { IAutoMovieMotionHumanStationedPerformer } from "../templates/interaction/IAutoMovieMotionHumanStationedPerformer";
-import type { IAutoMovieMotionHumanObstacle } from "../templates/locomotion/IAutoMovieMotionHumanObstacle";
+import type { IAutoMoviePassageObstacle } from "../../../environment/IAutoMoviePassageObstacle";
 import type { IAutoMovieMotionHumanPropFlight } from "../templates/locomotion/IAutoMovieMotionHumanPropFlight";
 import type { IAutoMovieMotionHumanCueTrack } from "./IAutoMovieMotionHumanCueTrack";
 import type { IAutoMovieMotionHumanObject } from "./IAutoMovieMotionHumanObject";
@@ -147,7 +147,7 @@ export namespace IAutoMovieMotionHumanPerformance {
      * floor reads them through its context and refuses a path through a solid;
      * none when absent, and then every path is free.
      */
-    obstacles?: readonly IAutoMovieMotionHumanObstacle[];
+    obstacles?: readonly IAutoMoviePassageObstacle[];
 
     /**
      * Blasts in the scene: each gives a hit to every person within its radius

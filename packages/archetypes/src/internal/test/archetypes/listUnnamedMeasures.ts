@@ -4,7 +4,7 @@ import { cutGarment } from "./cutGarment";
 
 /**
  * Make each number of the measures no number in turn, and list every one whose
- * refusal does not name that field or names an internal figure instead.
+ * fault does not name that field or names an internal figure instead.
  */
 export function listUnnamedMeasures<Params>(
   params: Params,

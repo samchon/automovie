@@ -24,7 +24,7 @@ function walk(data: unknown, scopes: readonly ReadonlySet<string>[]): unknown {
   if ("location" in record && "id" in record) return walkStatement(record as unknown as IAutoMovieStagingStatement, scopes);
   const inner: Record<string, unknown> = walkFields(record, scopes);
   const name: "id" | "statement" | "relation" | null = nameField(record);
-  if (name !== null) inner[name] = outer(record[name] as string, scopes);
+  if (name !== null) inner[name] = outer(record[name] as string, scopes, record.pass !== undefined);
   if (record.type === "base" && Array.isArray(record.without)) inner.without = record.without.map((id: string): string => outer(id, scopes));
   return inner;
 }
@@ -51,7 +51,20 @@ function walkStatement(statement: IAutoMovieStagingStatement, scopes: readonly R
     }
     case "manner":
       return { ...walkFields(statement, scopes), ...(statement.of === undefined ? {} : { of: statement.of.map((id: string): string => outer(id, scopes)) }) };
-    default:
+    case "addition":
+    case "base":
+    case "condition":
+    case "cut":
+    case "goal":
+    case "influence":
+    case "instant":
+    case "keys":
+    case "lock":
+    case "meeting":
+    case "path":
+    case "relation":
+    case "replace":
+    case "shape":
       return walkFields(statement, scopes);
   }
 }
@@ -67,9 +80,11 @@ function nameField({ type }: Readonly<Record<string, unknown>>): "id" | "stateme
   return type === "load" || type === "slip" ? "relation" : null;
 }
 
-function outer(name: string, scopes: readonly ReadonlySet<string>[]): string {
+/** @param passed Whether the name is stated with a pass, so that it stands in a cycle of its scope. */
+function outer(name: string, scopes: readonly ReadonlySet<string>[], passed: boolean = false): string {
   const steps: readonly string[] = name.split("/");
   const first: number = steps.findIndex((step: string): boolean => step !== "..");
-  const inside: boolean = scopes.slice(first).some((ids: ReadonlySet<string>): boolean => ids.has(steps[first] ?? ""));
+  const step: string = steps[first] ?? "";
+  const inside: boolean = scopes.slice(first).some((ids: ReadonlySet<string>): boolean => ids.has(passed ? idsOf.passed(step) : step));
   return inside ? name : `../${name}`;
 }

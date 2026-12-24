@@ -7,6 +7,7 @@ import type { AutoMovieArchetypeProductionGear } from "../../models/props/instru
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { bevelledBlock } from "../device-parts/bevelledBlock";
 import { extrudedPart } from "../device-parts/extrudedPart";
 import { placeAt } from "../device-parts/placeAt";
@@ -118,7 +119,7 @@ export function declareClapperboard(
         rides: null,
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "slateGrip",
         kind: "handle",
@@ -147,7 +148,7 @@ export function declareClapperboard(
         aperture: thickness,
         length: scaled(0.25, width),
       },
-    ],
+    ]),
     physics: { mass: quantity<Dimension>("mass"), material: "wood" },
   };
 }

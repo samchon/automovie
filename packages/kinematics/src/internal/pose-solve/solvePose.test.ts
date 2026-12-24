@@ -77,12 +77,12 @@ describe("The search of a pose", (): void => {
       })),
     };
     for (const [name, props] of Object.entries(cases)) {
-      const problem: IPoseProblem = acceptStaged(stateProblem(props));
+      const problem: IPoseProblem = stateProblem(props);
       const { unknowns } = props.part;
       const turned: IAutoMovieResolvedPose = { bodies: props.near.bodies.map((one) => ({ ...one, values: inside(props.staging.bodies[one.body]!.rig) })) };
       const roots: readonly number[] = problem.freedoms.map(({ kind, axis }) => (kind === "shift" ? 0.03 * (axis + 1) : kind === "spin" ? 7 - 5 * axis : 0));
       const pose: IAutoMovieResolvedPose = nudgePose(turned, unknowns, roots);
-      const read = (at: IAutoMovieResolvedPose): readonly IPoseRow[] => acceptStaged(readState(problem, at)).rows.flat();
+      const read = (at: IAutoMovieResolvedPose): readonly IPoseRow[] => readState(problem, at).rows.flat();
       /** What a row still asks, which also counts a wanted value that moves by itself. */
       const lackOf = ({ lower, upper }: IPoseRow): number => (lower === -Infinity ? upper : lower);
       const rows: readonly IPoseRow[] = read(pose);
@@ -105,13 +105,50 @@ describe("The search of a pose", (): void => {
     const stated: stateBodies.IStated = stateBodies({ bodies: [{ rig: drawChain("geared", [{ length: 0.5 }, { length: 0.5 }], {
       couplings: [{ type: "table", id: "geared", leader: { of: "joint-1" }, follower: { of: "joint-2" }, rows: [{ leader: -170, follower: -170 }, { leader: 0, follower: 0 }, { leader: 170, follower: 34 }] }],
     }), fixed: true }], statements: [] });
-    const problem: IPoseProblem = acceptStaged(stateProblem(askPose(stated)));
-    const [row] = acceptStaged(readState(problem, stated.pose)).rows.flat();
+    const problem: IPoseProblem = stateProblem(askPose(stated));
+    const [row] = readState(problem, stated.pose).rows.flat();
     // A tenth of the angle's tolerance is one error, and the follower gives one for each degree.
     const degree: number = 180 / Math.PI / 0.01;
     [-degree, degree].forEach((wanted, unknown) => assert.ok(Math.abs(row!.change[unknown]! - wanted) < 1e-6 * degree));
-    assert.equal(row!.growing?.unknown, 0);
-    [-0.2 * degree, degree].forEach((wanted, unknown) => assert.ok(Math.abs(row!.growing!.change[unknown]! - wanted) < 1e-6 * degree));
+    // Whether the follower moves does not matter, only the side to which the leader goes.
+    for (const other of [-1, 0, 1]) {
+      assert.equal(row!.along!(Float64Array.of(-1, other)), null);
+      const grown: Float64Array = row!.along!(Float64Array.of(1, other))!;
+      [-0.2 * degree, degree].forEach((wanted, unknown) => assert.ok(Math.abs(grown[unknown]! - wanted) < 1e-6 * degree));
+    }
+  });
+
+  test("beyond a measured border the nearest place on it is found, also where the border bends inward", (): void => {
+    const freedom = { range: { least: -170, most: 170 }, rest: 0 } as const;
+    /** Azimuth from `+X` toward `-Z` and greatest angle from `+Y`, with a dent at the second row. */
+    const border: readonly (readonly [at: number, most: number])[] = [[0, 60], [90, 40], [180, 60], [270, 55]];
+    const rig: IAutoMovieRig = drawChain("hitch", [{ length: 1, motion: {
+      type: "ball", axis: { x: 0, y: 1, z: 0 }, side: { x: 1, y: 0, z: 0 }, x: freedom, y: freedom, twist: freedom,
+      border: { pole: { x: 0, y: 1, z: 0 }, from: { x: 1, y: 0, z: 0 }, rows: border.map(([at, most]) => ({ at, most })) },
+    } }]);
+    const pointAt = (at: number, angle: number): readonly [x: number, y: number, z: number] => {
+      const [azimuth, polar] = [(at * Math.PI) / 180, (angle * Math.PI) / 180];
+      return [Math.sin(polar) * Math.cos(azimuth), Math.cos(polar), -Math.sin(polar) * Math.sin(azimuth)];
+    };
+    const edge = (at: number): readonly [x: number, y: number, z: number] => {
+      const row: number = border.filter(([begin]) => begin <= at).length - 1;
+      const [[from, less], [to, more]] = [border[row]!, border[row + 1] ?? [360, border[0]![1]]];
+      return pointAt(at, less + ((more - less) * (at - from)) / (to - from));
+    };
+    for (const at of [20, 80, 90, 95, 160, 250]) {
+      const [x, y, z] = pointAt(at, 75);
+      const stated: stateBodies.IStated = stateBodies({ bodies: [{ rig, fixed: true }], statements: [wishFrame({ id: "asked", of: { type: "body", body: "hitch", frame: "tip" }, hold: { x, y, z } })] });
+      const { pose } = acceptStaged(solvePose({ ...askPose(stated), rounds: 200 }));
+      const [turnX, turnY] = pose.bodies[0]!.values;
+      const size: number = Math.hypot(turnX!, turnY!);
+      const share: number = Math.sin((size * Math.PI) / 180) / size;
+      // The swing about `+X` leads the axis from `+Y` to `+Z`, and the one about `-Z` leads it to `+X`.
+      const reached: readonly number[] = [turnY! * share, Math.cos((size * Math.PI) / 180), turnX! * share];
+      const away = (one: readonly number[]): number => Math.hypot(one[0]! - x, one[1]! - y, one[2]! - z);
+      const nearest: number = Math.min(...Array.from({ length: 3600 }, (_, step) => away(edge(step / 10))));
+      const { distance } = stated.staging.staging.tolerance;
+      assert.ok(Math.abs(away(reached) - nearest) <= 2 * distance, `${at} degrees: ${away(reached)} in place of ${nearest}`);
+    }
   });
 
   test("the first try and the full solver find one pose", (): void => {
@@ -137,12 +174,12 @@ describe("The search of a pose", (): void => {
       const stands: IAutoMovieResolvedPose = { bodies: bodies.map((one) => pose.bodies.find(({ body }) => body === one.body) ?? one) };
       for (const away of [0.01, 0.05, 0.1, 0.2])
         for (const [lower, forward] of [[0.12 + away, 0], [0.12, away], [0.12 + away / 2, -away]] as const) {
-          const problem: IPoseProblem = acceptStaged(stateProblem(build(stands, lower, forward)));
-          const begun: IPoseState = acceptStaged(readState(problem, beginPose(problem)));
-          const { state } = acceptStaged(tryDirect(problem, begun, 60));
+          const problem: IPoseProblem = stateProblem(build(stands, lower, forward));
+          const begun: IPoseState = readState(problem, beginPose(problem));
+          const { state } = tryDirect(problem, begun, 60);
           assert.ok(state !== null || away > 0.01, `${rig.id} needs the full solver ${away} m away`);
           if (state === null) continue;
-          const full = acceptStaged(solveSteps(problem, begun, 200));
+          const full = solveSteps(problem, begun, 200);
           assert.ok(full.settled && full.eased);
           problem.freedoms.forEach(({ width }, unknown) => assert.ok(Math.abs(state.departure[unknown]! - full.state.departure[unknown]!) <= 1e-3 * width, `${rig.id}, ${away} m, unknown ${unknown}`));
         }

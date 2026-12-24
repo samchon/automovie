@@ -11,6 +11,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { HANDKERCHIEF_UNITS } from "./HANDKERCHIEF_UNITS";
 
 type Dimension = AutoMovieArchetypeHandkerchief.Dimension;
@@ -150,7 +151,7 @@ export function createHandkerchiefArchetype(
     },
     parts: cloth.parts,
     connections: cloth.connections,
-    sites,
+    sites: touching(sites),
     physics: {
       ...(folded
         ? {

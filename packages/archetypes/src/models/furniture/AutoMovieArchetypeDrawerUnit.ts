@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createDrawerUnitArchetype } from "../../internal/storage-mechanisms/createDrawerUnitArchetype";
 import { type AutoMovieArchetypeStorage } from "./AutoMovieArchetypeStorage";
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
 /** Constructs chests and filing cabinets with separately sliding drawers. */
 export namespace AutoMovieArchetypeDrawerUnit {
@@ -27,7 +28,7 @@ export namespace AutoMovieArchetypeDrawerUnit {
    * @param params Unit kind, optional scene ID, sizes, count of drawers and
    *   chest slide model. Defaults to ID `storage`.
    * @param seed Numeric seed for the chest's slide model. Without it a slide
-   *   left free is refused.
+   *   left free is reported.
    * @returns A model declaration for the compiler.
    */
   export function create(
@@ -117,5 +118,8 @@ export namespace AutoMovieArchetypeDrawerUnit {
   }
 
   /** Lists the two kind values accepted by `create`. */
-  export const KINDS: readonly IParams["kind"][] = ["chest", "filingCabinet"];
+  export const KINDS: readonly IParams["kind"][] = kindsOf<IParams["kind"]>({
+    chest: true,
+    filingCabinet: true,
+  });
 }

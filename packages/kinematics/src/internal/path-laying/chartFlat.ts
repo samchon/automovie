@@ -2,9 +2,6 @@ import { AutoMovieGeometryPlanarIntersectionOperations } from "@automovie/geomet
 import type { IAutoMovieVector2 } from "@automovie/interface";
 
 import type { ISurfaceChart } from "./ISurfaceChart";
-import { refuseWay } from "./refuseWay";
-
-const PRODUCER = "AutoMovieKinematicsPathLaying.lay";
 
 /** Share of a length below which a distance is rounding. */
 const ROUNDING = 1e-9;
@@ -19,13 +16,14 @@ interface IRim {
 /**
  * The plane of a site with its normal along `+Y`, whose coordinates are x and z.
  *
- * @param border Its outline, or the rim of a round one.
+ * @param border Its outline, the rim of a round one, or `null` for a plane without an end.
  */
-export function chartFlat(border: readonly { readonly x: number; readonly z: number }[] | IRim): ISurfaceChart {
-  const ring: readonly IAutoMovieVector2[] | null = "radius" in border ? null : border.map(({ x, z }) => ({ x, y: z }));
+export function chartFlat(border: readonly { readonly x: number; readonly z: number }[] | IRim | null): ISurfaceChart {
+  const ring: readonly IAutoMovieVector2[] | null = border === null || "radius" in border ? null : border.map(({ x, z }) => ({ x, y: z }));
   const inside = (x: number, y: number): boolean => ring === null || AutoMovieGeometryPlanarIntersectionOperations.pointInPlanarRing({ x, y }, ring);
   /** Metres from a place in the plane to the surface. */
   const beyond = (x: number, y: number): number => {
+    if (border === null) return 0;
     if ("radius" in border) return Math.max(0, Math.sqrt((x - border.x) ** 2 + (y - border.z) ** 2) - border.radius);
     if (inside(x, y)) return 0;
     return Math.min(...ring!.map((from, index) => {
@@ -39,13 +37,7 @@ export function chartFlat(border: readonly { readonly x: number; readonly z: num
     locate: ({ along, across = 0 }) => {
       const out: number = beyond(along, across);
       // A place on the border itself lies on the surface.
-      return out > ROUNDING * Math.max(Math.abs(along), Math.abs(across)) ? refuseWay(PRODUCER, {
-        kind: "missed",
-        value: out,
-        expected: "A place within the border of the surface",
-        reason: `The place at ${along} m along and ${across} m across lies ${out} m outside of the surface.`,
-        fix: "State a place on the surface.",
-      }, ["course", "places"]) : { success: true, value: [along, across] };
+      return { at: [along, across], out: out > ROUNDING * Math.max(Math.abs(along), Math.abs(across)) ? out : 0 };
     },
     enter: ({ x, y, z }) => ({ at: [x, z], miss: Math.max(Math.abs(y), beyond(x, z)) }),
     turn: (_, { x, z }) => [x, z],

@@ -103,8 +103,8 @@ export function keepSkinKeys(
     return nameBy([await skin, kind, await requestDigest(request)]);
   }
 
-  async function nameOf({ program, tolerance, poses }: ISkinKeyChoice): Promise<string> {
-    return nameBy([await skin, "choice", program, tolerance, poses]);
+  async function nameOf({ program, tolerance, limits, poses }: ISkinKeyChoice): Promise<string> {
+    return nameBy([await skin, "choice", program, tolerance, limits ?? null, poses]);
   }
 
   /** The digest of the poses that a choice asked for. */

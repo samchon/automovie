@@ -31,7 +31,8 @@ describe("prepareSkinSurfaceCoder", (): void => {
 
   test("keeps every number but what shading reads", (): void => {
     const none: Int16Array = new Int16Array(0);
-    for (const one of [surface, { ...surface, shading: none }, { ...surface, corrected: none }])
+    const missed: ISkinSurface["missed"] = { load: 0.3, stretched: true, leaned: false, flat: 70_000 };
+    for (const one of [surface, { ...surface, shading: none }, { ...surface, corrected: none }, { ...surface, missed }, { ...surface, missed: { ...missed, stretched: false, leaned: true } }])
       assert.deepEqual(coder.decode(coder.encode(one)), { ...one, offsets: null });
   });
 

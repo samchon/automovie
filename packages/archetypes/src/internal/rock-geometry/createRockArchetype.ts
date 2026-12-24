@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeRock } from "../../models/nature/AutoMovieArchetypeRock";
 import { specimenChoice } from "../authored-measures/specimenChoice";
+import { touching } from "../contact-surfaces/touching";
 import { ROCK_BANDS } from "./ROCK_BANDS";
 import { ROCK_COLOR } from "./ROCK_COLOR";
 import { ROCK_UNITS } from "./ROCK_UNITS";
@@ -36,12 +37,15 @@ export function createRockArchetype(
       id: "stone", color: params.color ?? ROCK_COLOR, surface: "stone",
       shape: params.form === "ball"
         ? { type: "sphere", radius }
-        : { type: "stone", diameter, seed: params.outline },
+        : {
+            type: "stone", diameter, seed: params.outline,
+            height: params.height, breadth: params.breadth, corners: params.corners,
+          },
     }],
     connections: [
       { parent: { part: null }, child: { part: "stone", align: { y: "min" } } },
     ],
-    sites:
+    sites: touching(
       kind === "cobble"
         ? [
             {
@@ -57,7 +61,7 @@ export function createRockArchetype(
                 },
               },
               grip: "power",
-              aperture: diameter,
+              aperture: params.form === "irregular" ? params.breadth ?? diameter : diameter,
             },
           ]
         : [
@@ -82,7 +86,7 @@ export function createRockArchetype(
                 facing: { out: { x: 0, y: 0, z: 1 } },
               },
             },
-          ],
+          ]),
     physics: { density, material: "stone", rests: "stone", ground: params.ground },
   };
 }

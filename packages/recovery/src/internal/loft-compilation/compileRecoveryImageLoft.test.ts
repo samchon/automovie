@@ -50,6 +50,14 @@ describe("compileRecoveryImageLoft", (): void => {
     assert.ok(Math.abs(Math.max(...heights) - 4) <= 1e-12);
   });
 
+  test("compiles an unnamed recipe and names what is missing", (): void => {
+    const named = compileRecoveryImageLoft(imageLoft(), budget);
+    const outcome = compileRecoveryImageLoft({ ...imageLoft(), frame: "" }, budget);
+    assert.ok(named.success && !outcome.success && outcome.type === "partial");
+    assert.deepEqual(outcome.errors.map(({ path }) => path), ["$input.recipe.frame"]);
+    assert.deepEqual(outcome.value, named.value);
+  });
+
   test("scales the saved controls by any positive finite factor and refuses the rest", (): void => {
     for (const scale of [1e-3, 1e3]) {
       const recipe: IAutoMovieRecoveryImageLoft = {

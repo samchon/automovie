@@ -18,6 +18,27 @@ test("a part of a circle takes no more sides than its own angle needs", (): void
   assert.equal(roundSegments(0.002, 360, { turn: 90 }), 4);
 });
 
+test("an arc holds a corner at every quarter direction inside it", (): void => {
+  const count = (from: number, degrees: number): number => roundSegments(0.01, degrees, { from });
+  // Nine edges of 20 degrees would pass 90 degrees with the middle of one.
+  assert.equal(roundSegments(0.01, 180), 9);
+  assert.equal(count(0, 180), 10);
+  assert.equal(count(-45, 180), 12);
+  assert.equal(count(30, 120), 6);
+  // No quarter direction lies inside, so nothing changes.
+  assert.equal(count(0, 90), 5);
+  assert.equal(count(10, 60), 3);
+  // A whole turn that begins between two of them.
+  assert.equal(count(45, 360), 24);
+  assert.equal(count(0, 360), 20);
+  // 73 of 183 degrees take 183 edges, so the arc stays with the fewest.
+  assert.equal(count(17, 183), 10);
+});
+
+test("edges that touch an arc meet its height with a middle", (): void => {
+  assert.equal(roundSegments(0.01, 180, { from: 0, touch: "face" }), roundSegments(0.01, 180, { touch: "face" }));
+});
+
 test("sides that touch the circle keep their corners as close", (): void => {
   const count: number = roundSegments(3, 360, { touch: "face" });
   const corner = (sides: number): number => 3 * (1 / Math.cos(Math.PI / sides) - 1);

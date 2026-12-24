@@ -1,4 +1,3 @@
-import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerRegistry,
   IAutoMovieCompilerRequest,
@@ -9,46 +8,47 @@ import type {
 import { AutoMovieCompilerRecording } from "../../services/AutoMovieCompilerRecording";
 import { AutoMovieCompilerRigReading } from "../../services/AutoMovieCompilerRigReading";
 import { AutoMovieCompilerStagingCompilation } from "../../services/AutoMovieCompilerStagingCompilation";
-import { readStaging } from "./readStaging";
+import type { ICompilationInput } from "../motion-archive/ICompilationInput";
+import { keepCompilation } from "../motion-archive/keepCompilation";
+import { locateCompilation } from "../motion-archive/locateCompilation";
+import { readJoin } from "../motion-archive/readJoin";
+import { recordCompilation } from "../motion-archive/recordCompilation";
+import { tellBeside } from "../motion-archive/tellBeside";
+import type { IServices } from "../session/IServices";
 
-/** Register the compilation of stagings and bind it to the requests of a session. */
+/**
+ * Register the compilation of stagings and bind it to the requests of a session. The
+ * whole compile is one computation, so its answer can come from an earlier process.
+ */
 export function installStaging(
   registry: IAutoMovieCompilerRegistry,
+  { database, identity }: Parameters<IServices["staging"]>[1],
 ): (request: IAutoMovieCompilerRequest) => IAutoMovieCompilerStaging {
   const records = AutoMovieCompilerRecording.create({ registry });
-  const compile = AutoMovieCompilerStagingCompilation.install({
+  const ask = recordCompilation(records, AutoMovieCompilerStagingCompilation.install({
     records,
     rig: AutoMovieCompilerRigReading.install({ records }),
-  });
-  return (request) => ({
-    compile({ staging, continues }) {
+  }));
+  return (request) => {
+    const open = ({ staging, continues }: IAutoMovieCompilerStaging.IRequest): {
+      readonly request: IAutoMovieCompilerRequest;
+      readonly input: ICompilationInput;
+      readonly told: ReturnType<typeof readJoin>["findings"];
+    } => {
       const local = typeof staging === "object" && "type" in staging ? staging : undefined;
-      const selection = select(staging);
-      return (local ? request.with(local) : request).run({ selection }, (context) => {
-        const member = context.member("staging", selection.id, selection.scope);
-        if (member) return compile(context, { staging: readStaging(member), ...(continues ? { continues } : {}) });
-        return {
-          success: false, value: null, errors: [{
-            domain: "compiler", producer: "staging.compile", kind: "reference", severity: "error",
-            segments: [], path: "", sources: [], iterations: [], value: selection.id,
-            expected: "One declared staging", reason: "The selected staging is absent in this scope.",
-            fix: "Choose a declared id in the selected scope or supply the missing declaration.",
-            feasible: {
-              kind: "alternatives",
-              values: context.index("staging", selection.scope).map((one): string => one.id),
-            },
-          }],
-        };
-      });
-    },
-    async keep(props) {
-      // @todo Read the address of this staging and of the session's identity, compare
-      // what the stored compilation had read, and otherwise compile and store. A
-      // command in a process of its own needs it, so that it compiles nothing twice.
-      return request.run({ selection: select(props.staging) }, () =>
-        AutoMovieGeometryRefusalOperations.unwritten("AutoMovieCompilerStaging.keep", props));
-    },
-  });
+      const { id, scope = [] } = select(staging);
+      const { state, findings } = readJoin(continues);
+      return { request: local ? request.with(local) : request, input: { id, scope, continues: state }, told: findings };
+    };
+    return {
+      compile(props) {
+        const { request: laid, input, told } = open(props);
+        return laid.run({ selection: select(props.staging) }, (context) =>
+          tellBeside(locateCompilation(database.seen(context), input, ask(context, input)), told));
+      },
+      keep: (props, storage) => keepCompilation({ database, identity, ...open(props), compile: ask, storage }),
+    };
+  };
 }
 
 function select(staging: IAutoMovieCompilerStaging.IRequest["staging"]): IAutoMovieCompilerSelection<"staging"> {

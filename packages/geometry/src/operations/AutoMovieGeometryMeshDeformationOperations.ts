@@ -13,8 +13,7 @@ export namespace AutoMovieGeometryMeshDeformationOperations {
    * agree positively with the sum of the three unit transported normals.
    * Positions are flat XYZ in one frame. A failure throws and names the
    * triangle ordinal, and for a transport failure the vertex; inputs are read
-   * only. Every index must address a vertex of all four arrays, which
-   * `createMeshDeformer` checks before calling.
+   * only. Every index must address a vertex of all four arrays.
    *
    * Compare a straight output face with the differential orientation of its
    * source face. Cofactors are det(J) * inverse(J)-transpose, so their positive
@@ -56,17 +55,21 @@ export namespace AutoMovieGeometryMeshDeformationOperations {
    *   The caller owns the samples' provenance and their behaviour between
    *   vertices.
    *
-   * Compilation throws on a nonpositive radius. A call throws on a malformed
-   * index buffer, a normal buffer not aligned to the positions, a wrong
-   * influence count or an influence outside its domain, a Jacobian that
-   * reverses orientation at a vertex, a result that overflows, and, through
-   * `assertDeformedTriangles`, an emitted triangle that collapses or disagrees
-   * with its source orientation transported by its three vertex Jacobians. That
-   * is a tessellation check, not a global self-intersection test or a proof of
-   * the field between vertices.
+   * A call gives the mesh as it comes out, with an error beside it for each of
+   * these: a field with a nonpositive radius, which moves nothing; normals not
+   * aligned to the positions, which are left out; a wrong influence count,
+   * where a vertex without a sample moves with the whole field; an influence
+   * outside its range, which counts as the nearest one inside; vertices that
+   * overflow, which stay in place; vertices where the map reverses or flattens
+   * the surface; emitted triangles that collapse or disagree with their source
+   * orientation transported by their three vertex Jacobians; and a source
+   * correspondence that does not hold, which is left out. The check of the
+   * triangles is one of tessellation, not a global self-intersection test or a
+   * proof of the field between vertices.
    *
    * @param fields Deformation fields in the mesh's local metre frame.
-   * @returns The deformation operation.
+   * @returns The deformation operation. Its value is `null` only when the
+   *   positions and indices make no whole triangles.
    */
   export const createMeshDeformer = internalCreateMeshDeformer;
 }

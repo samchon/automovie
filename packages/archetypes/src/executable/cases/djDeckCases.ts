@@ -22,9 +22,9 @@ const deck = (
     ...changes,
   });
 
-const refusal = (changes: Changes, reason: string): IArchetypeCase => ({
+const fault = (changes: Changes, reason: string): IArchetypeCase => ({
   create: () => deck(changes),
-  refused: reason,
+  faults: reason,
 });
 
 const MIXER = 0.06 * D.width;
@@ -35,7 +35,7 @@ const meeting = (
   changes: Changes & Pick<AutoMovieArchetypeDjDeck.IParams, "build">,
 ): IArchetypeCase => ({
   create: () => deck(changes),
-  refused: true,
+  faults: true,
 });
 
 /** The mark stands to one side of its knob by the knob's arc. */
@@ -197,11 +197,11 @@ export const djDeckCases: Readonly<Record<string, IArchetypeCase>> = {
     },
   }),
   "djDeck-wide-knobs": meeting({ knobDiameter: 0.15 }),
-  "djDeck-platters-over-the-side": refusal(
+  "djDeck-platters-over-the-side": fault(
     { platterDiameter: 0.23 },
     "The platters lie within the console's width.",
   ),
-  "djDeck-shallow": refusal(
+  "djDeck-shallow": fault(
     { depth: 0.25 },
     "The platters fit the console's depth.",
   ),
@@ -209,11 +209,11 @@ export const djDeckCases: Readonly<Record<string, IArchetypeCase>> = {
   "djDeck-crowded-knobs": meeting({ knobDiameter: 0.03 }),
   "djDeck-long-faders": meeting({ faderTravel: 0.15 }),
   "djDeck-channel-meets-crossfader": meeting({ faderTravel: 0.13 }),
-  "djDeck-deep-button": refusal(
+  "djDeck-deep-button": fault(
     { buttonTravel: 0.005 },
     "A pressed button stays in the deck.",
   ),
-  "djDeck-endless-knob": refusal(
+  "djDeck-endless-knob": fault(
     { knobTravel: 180 },
     "A knob stops before it meets its other end.",
   ),

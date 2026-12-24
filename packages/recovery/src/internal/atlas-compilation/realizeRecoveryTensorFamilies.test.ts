@@ -96,12 +96,24 @@ describe("realizeRecoveryTensorFamilies", (): void => {
     assert.equal(report.realization.errors[0]!.path, "$input.patches");
   });
 
-  test("refuses families that do not own one ordinary chain bound to its saved end curves", (): void => {
+  test("leaves the walls to the loft when a family does not own one ordinary chain bound to its saved end curves", (): void => {
     const source = bundle();
     const valid: IAutoMovieRecoveryTensorFamily = family(source);
-    const refuse = (families: IAutoMovieRecoveryTensorFamily[], pattern: RegExp): void =>
-      assert.throws(() => realizeRecoveryTensorFamilies({ ...source, tensorFamilies: families }), pattern);
+    const refuse = (
+      families: IAutoMovieRecoveryTensorFamily[],
+      pattern: RegExp,
+      input: IAutoMovieRecoveryTensorFamiliesInput = source,
+    ): void => {
+      const realized = realizeRecoveryTensorFamilies({ ...input, tensorFamilies: families });
+      const report = realized.reports.at(-1)!;
+      assert.match(report.diagnostics[0]!, pattern);
+      assert.deepEqual([report.delegatedGroups, report.complete], [[], false]);
+      // Only a family before the wrong one owns a group and gives a part.
+      assert.equal(realized.replacements.size, families.length - 1);
+      assert.equal(realized.parts.length, families.length - 1);
+    };
     refuse([valid, family(source)], /Unique tensor family identities/u);
+    refuse([valid, family(source, "second")], /partition supported ordinary groups/u);
     refuse([{ ...valid, geometry: { ...valid.geometry, topologyDomain: "other" } }], /Unique tensor family identities/u);
     refuse([{ ...valid, replacedGroups: [] }], /Unique tensor family identities/u);
     refuse([{ ...valid, boundaries: [valid.boundaries[0], valid.boundaries[0]] }], /name the actual first and last/u);
@@ -109,9 +121,6 @@ describe("realizeRecoveryTensorFamilies", (): void => {
     const shifted = { ...valid.geometry, controls: valid.geometry.controls.map((p, k: number) => (k === 5 ? { ...p, x: p.x + 1e-3 } : p)) };
     refuse([{ ...valid, geometry: shifted }], /forward unit authority/u);
     const declared = bundle(true);
-    assert.throws(
-      () => realizeRecoveryTensorFamilies({ ...declared, tensorFamilies: [{ ...family(declared), replacedGroups: [{ interval: 0, group: 1 }] }] }),
-      /partition supported ordinary groups/u,
-    );
+    refuse([{ ...family(declared), replacedGroups: [{ interval: 0, group: 1 }] }], /partition supported ordinary groups/u, declared);
   });
 });

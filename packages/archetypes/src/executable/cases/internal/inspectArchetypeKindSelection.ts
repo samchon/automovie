@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { archetypeFamilyCompiler as compiler } from "./archetypeFamilyCompiler";
-import { explainArchetypeRefusal } from "./explainArchetypeRefusal";
+import { explainArchetypeFaults } from "./explainArchetypeFaults";
 import { measureArchetypeBody } from "./measureArchetypeBody";
 
 /**
@@ -29,10 +29,10 @@ export function inspectArchetypeKindSelection<K extends string>(
       const chosen = compiler.model.compile(choose(kind, seed));
       const expected = compiler.model.compile(own[kind](seed));
       if (!chosen.success)
-        return [`${kind}@${seed} is refused: ${explainArchetypeRefusal(chosen)}`];
+        return [`${kind}@${seed} is faulty: ${explainArchetypeFaults(chosen)}`];
       if (!expected.success)
         return [
-          `${kind}@${seed} is refused by its own family: ${explainArchetypeRefusal(expected)}`,
+          `${kind}@${seed} is faulty in its own family: ${explainArchetypeFaults(expected)}`,
         ];
       return measureArchetypeBody(compiler, chosen.value) ===
         measureArchetypeBody(compiler, expected.value)

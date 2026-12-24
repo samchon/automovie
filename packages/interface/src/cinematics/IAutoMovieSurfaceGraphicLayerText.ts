@@ -2,14 +2,17 @@ import type { IAutoMovieColor } from "../color/IAutoMovieColor";
 import type { IAutoMovieSurfaceGraphicLayer } from "./IAutoMovieSurfaceGraphicLayer";
 
 /**
- * Flat lettering set in the box from a shot font or the renderer's system UI
- * font. The system font and script fallback depend on the host's fonts.
+ * Lettering set in the box from a shot font or the renderer's system UI font,
+ * and laid on the surface with it. The system font and script fallback depend
+ * on the host's fonts.
  *
- * A newline breaks a line and a line wider than the box wraps at spaces. A
- * word wider than the box or lines taller than it are refused. An explicit
- * font is decoded before drawing, then the engine lays out and triangulates
- * its glyphs and refuses unmapped code points. When omitted, a browser canvas
- * uses `system-ui` to shape and rasterize the text on the face.
+ * A newline breaks a line. In the system UI font a line wider than the box
+ * breaks where its writing allows, by Unicode Standard Annex #14: between
+ * ideographs and kana, at the words of Thai, Lao, Khmer and Burmese, and at
+ * the spaces of Korean. Each paragraph runs in the direction of its first
+ * letter, and coloured glyphs keep their own colours. A text that does not fit
+ * its box is drawn smaller, and one in a font that the shot does not have is
+ * drawn in that of the system. Each is told by a finding.
  */
 export interface IAutoMovieSurfaceGraphicLayerText
   extends IAutoMovieSurfaceGraphicLayer.IBox {

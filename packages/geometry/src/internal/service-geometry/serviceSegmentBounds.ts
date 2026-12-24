@@ -6,7 +6,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/** Enclose a service route with one radius-padded box. */
+import { serviceSegmentSpanBounds } from "./serviceSegmentSpanBounds";
+
+/** Enclose a service run with one box: its route padded by the radius, or its outlines. */
 export function serviceSegmentBounds(
   segment: IAutoMovieServiceSegment,
 ): IAutoMovieResult<IAutoMoviePropBox, IAutoMovieConstraintError, null> {
@@ -41,9 +43,15 @@ export function serviceSegmentBounds(
       min[axis] = Math.min(min[axis], point[axis]);
       max[axis] = Math.max(max[axis], point[axis]);
     }
-  // Padding extreme route bounds by segment.radius can overflow to Infinity.
-  if (segment.radius <= 0 || [min.x, min.y, min.z, max.x, max.y, max.z].some(
-    (value) => Math.abs(value) + segment.radius === Infinity,
+  let radius: number = 0;
+  if ("radius" in segment) radius = segment.radius;
+  else for (const span of serviceSegmentSpanBounds(segment)) for (const axis of ["x", "y", "z"] as const) {
+    min[axis] = Math.min(min[axis], span.min[axis]);
+    max[axis] = Math.max(max[axis], span.max[axis]);
+  }
+  // Padding extreme route bounds by the radius can overflow to Infinity.
+  if (("radius" in segment && radius <= 0) || [min.x, min.y, min.z, max.x, max.y, max.z].some(
+    (value) => Math.abs(value) + radius === Infinity,
   )) return {
     success: false, value: null, errors: [{
       domain: "constraint", kind: "range", severity: "error", path: "$service.segment.route",
@@ -56,14 +64,14 @@ export function serviceSegmentBounds(
     success: true,
     value: {
       min: {
-        x: min.x - segment.radius,
-        y: min.y - segment.radius,
-        z: min.z - segment.radius,
+        x: min.x - radius,
+        y: min.y - radius,
+        z: min.z - radius,
       },
       max: {
-        x: max.x + segment.radius,
-        y: max.y + segment.radius,
-        z: max.z + segment.radius,
+        x: max.x + radius,
+        y: max.y + radius,
+        z: max.z + radius,
       },
     },
   };

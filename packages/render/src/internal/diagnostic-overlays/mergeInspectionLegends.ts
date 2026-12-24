@@ -1,11 +1,11 @@
 import type { IAutoMovieInspectionLegendEntry } from "@automovie/interface";
 
 /**
- * Join legends into one, adding the counts of entries that share a label and
- * keeping the order in which labels first appear.
+ * Join legends into one, adding the counts of entries that share a label and a
+ * colour and keeping the order in which they first appear.
  *
- * Entries that share a label and differ in colour throw, because one label
- * then names two different marks.
+ * One label in two colours keeps an entry for each, so that every colour of the
+ * picture is explained.
  */
 export function mergeInspectionLegends(
   legends: readonly (readonly IAutoMovieInspectionLegendEntry[])[],
@@ -16,14 +16,9 @@ export function mergeInspectionLegends(
   >();
   for (const legend of legends)
     for (const entry of legend) {
-      const known: IAutoMovieInspectionLegendEntry | undefined = merged.get(
-        entry.label,
-      );
-      if (known === undefined) merged.set(entry.label, { ...entry });
-      else if (known.color !== entry.color)
-        throw new Error(
-          `Legend label "${entry.label}" is given two colours, ${known.color.toString(16)} and ${entry.color.toString(16)}`,
-        );
+      const key: string = `${entry.color} ${entry.label}`;
+      const known: IAutoMovieInspectionLegendEntry | undefined = merged.get(key);
+      if (known === undefined) merged.set(key, { ...entry });
       else known.count += entry.count;
     }
   return [...merged.values()];

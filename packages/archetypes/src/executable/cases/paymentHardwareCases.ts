@@ -7,7 +7,7 @@ import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
 import { partReaches } from "./internal/partReaches";
 import { placedAt } from "./internal/placedAt";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 import { travelEndState } from "./internal/travelEndState";
 
 const { BUILD, REFERENCE } = AutoMovieArchetypePaymentHardware;
@@ -137,7 +137,7 @@ export const paymentHardwareCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "paymentHardware-terminal-pressed": keyed("pinEnter", "pin0"),
   "paymentHardware-terminal-first-key-pressed": keyed("pin1", "pin2"),
-  ...refusalCases((changes: Changes) => hardware("cardTerminal", changes), {
+  ...faultyCases((changes: Changes) => hardware("cardTerminal", changes), {
     "paymentHardware-keys-too-deep": [{ depth: 0.15 }, "keypad enters"],
     "paymentHardware-keys-touching": [{ keyPitch: 0.015 }, "pin1Cap stands"],
     "paymentHardware-keys-too-wide": [{ keyPitch: 0.029 }, "keypad reaches"],
@@ -152,6 +152,6 @@ export const paymentHardwareCases: Readonly<Record<string, IArchetypeCase>> = {
   }),
   "paymentHardware-card-with-keys": {
     create: () => hardware("paymentCard", { keySize: 0.01 }),
-    refused: OTHER_KIND_REASON,
+    faults: OTHER_KIND_REASON,
   },
 };

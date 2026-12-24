@@ -1,13 +1,16 @@
 import { AutoMovieGeometryDependency as Dependency } from "@automovie/geometry";
 import type { IAutoMovieRigLoose, IAutoMovieRigLooseJoints } from "@automovie/interface";
 
+import type { IReadingRemedy } from "./IReadingRemedy";
 import type { IReadingReport } from "./IReadingReport";
 import type { IRigLayout } from "./IRigLayout";
 import type { ReadingPath } from "./ReadingPath";
 import { addFinding } from "./addFinding";
 import { checkNumber } from "./checkNumber";
+import { checkPanels } from "./checkPanels";
 import { checkSheetMatter } from "./checkSheetMatter";
 import { measureLoose } from "./measureLoose";
+import { refuseMaterial } from "./refuseMaterial";
 import { refuseName } from "./refuseName";
 
 /** What a loose part made of points states, for each kind of it. */
@@ -18,7 +21,8 @@ type Matter = Exclude<IAutoMovieRigLoose, IAutoMovieRigLooseJoints>;
  *
  * @returns Their mass, kilograms. Loose joints weigh nothing beside their links.
  */
-export function checkRigLoose({ rig, names }: IRigLayout, report: IReadingReport): number {
+export function checkRigLoose(layout: IRigLayout, report: IReadingReport): number {
+  const { rig, names } = layout;
   const loose: readonly IAutoMovieRigLoose[] = rig.loose ?? [];
   const held: Map<string, string> = new Map<string, string>();
   let mass: number = 0;
@@ -56,7 +60,7 @@ export function checkRigLoose({ rig, names }: IRigLayout, report: IReadingReport
     const count: number = rest.length / 3;
     if (rest.length === 0 || rest.length % 3 !== 0)
       refuse("range", [...segments, "rest"], rest.length, "Three numbers for each point, and one point at least", `The list has ${rest.length} numbers.`, "State whole points.");
-    if (names.materials.has(material) === false) refuseName(report, [...segments, "material"], material, "a material", names.materials.keys());
+    if (names.materials.has(material) === false) refuseMaterial(layout, report, [...segments, "material"], material);
     checkNumber(report, [...segments, "damping"], part.damping, { least: 0 });
     checkNumber(report, [...segments, "retardation"], part.retardation, { least: 0, unit: "s" });
     checkNumber(report, [...segments, "yields"], yields, { above: 0 });
@@ -65,13 +69,25 @@ export function checkRigLoose({ rig, names }: IRigLayout, report: IReadingReport
       refuse("conflict", [...segments, "yields"], yields, `A strain below ${breaks}`, `"${id}" parts before it yields.`, "Leave yields out, or state a smaller one.");
     checkKind(part, segments);
     const seen: Set<number> = new Set<number>();
-    fixed.forEach(({ link, points }, index: number): void => {
+    fixed.forEach(({ link, points, at }, index: number): void => {
       const place: ReadingPath = [...segments, "fixed", index];
       if (names.frames.get(link)?.kind !== "link")
         refuseName(report, [...place, "link"], link, "a link", rig.links.map((one): string => one.id));
+      if (at !== undefined && at.length !== 3 * points.length)
+        refuse("range", [...place, "at"], at.length, `${3 * points.length} numbers, a place for each point`, `The list has ${at.length} numbers.`, "State x, y and z for each of its points.");
+      const sound: readonly number[] = Array.from(points.keys()).filter((number: number): boolean =>
+        points[number]! < count && seen.has(points[number]!) === false && points.indexOf(points[number]!) === number);
+      const remedy: IReadingRemedy = sound.length === 0 ? { at: place, note: "Nothing is fixed by this entry." } : {
+        at: place,
+        to: {
+          link, points: Uint32Array.from(sound, (number: number): number => points[number]!),
+          ...(at?.length === 3 * points.length ? { at: Float64Array.from(sound.flatMap((number: number): readonly number[] => Array.from(at.subarray(3 * number, 3 * number + 3)))) } : {}),
+        },
+        note: "Its other points are fixed without this one.",
+      };
       points.forEach((point: number, number: number): void => {
-        if (point >= count) refuse("range", [...place, "points", number], point, `A number below ${count}`, `"${id}" has ${count} points.`, "Name a point of the part.");
-        if (seen.has(point)) refuse("duplicate", [...place, "points", number], point, "Each point once", `Point ${point} is fixed twice.`, "Fix it to one link.");
+        if (point >= count) refuse("range", [...place, "points", number], point, `A number below ${count}`, `"${id}" has ${count} points.`, "Name a point of the part.", remedy);
+        if (seen.has(point)) refuse("duplicate", [...place, "points", number], point, "Each point once", `Point ${point} is fixed twice.`, "Fix it to one link.", remedy);
         seen.add(point);
       });
     });
@@ -93,12 +109,14 @@ export function checkRigLoose({ rig, names }: IRigLayout, report: IReadingReport
     if (part.type === "cord") {
       checkNumber(report, [...segments, "radius"], part.radius, { above: 0, unit: "m" });
       checkNumber(report, [...segments, "twist"], part.twist, { least: 0 });
+      checkNumber(report, [...segments, "flat", "bend"], part.flat?.bend, { least: 0 });
       return;
     }
     checkNumber(report, [...segments, "thickness"], part.thickness, { above: 0, unit: "m" });
     checkNumber(report, [...segments, "across"], part.across ?? undefined, { above: 0 });
     checkNumber(report, [...segments, "shear"], part.shear ?? undefined, { least: 0 });
     checkNumber(report, [...segments, "face"], part.face, { least: 0 });
+    checkPanels(report, segments, part);
     part.over?.forEach((id: string, index: number): void => {
       const found = names.frames.get(id);
       if (found?.kind !== "loose" || loose[found.index]!.type !== "sheet")
@@ -106,7 +124,7 @@ export function checkRigLoose({ rig, names }: IRigLayout, report: IReadingReport
     });
   }
 
-  function refuse(kind: "range" | "missing" | "duplicate" | "conflict" | "cycle", segments: ReadingPath, value: string | number, expected: string, reason: string, fix: string): void {
-    addFinding(report, { kind, segments, value, expected, reason, fix });
+  function refuse(kind: "range" | "missing" | "duplicate" | "conflict" | "cycle", segments: ReadingPath, value: string | number, expected: string, reason: string, fix: string, remedy?: IReadingRemedy): void {
+    addFinding(report, { kind, segments, value, expected, reason, fix, ...(remedy === undefined ? {} : { remedy }) });
   }
 }

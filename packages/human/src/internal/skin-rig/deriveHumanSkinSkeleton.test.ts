@@ -85,6 +85,9 @@ test("the skin's body moves within the limits that motion reads", (): void => {
   for (const { bone, constraint } of rig.skeleton.bones)
     if (!["hips", "jaw", "leftEye", "rightEye"].includes(bone))
       assert.equal(constraint, AutoMovieGeometryHumanoidRomOperations.DEFAULT_HUMANOID_ROM[bone]);
+  // The turn that the joints of the trunk share, and the girdles that rise with the arms.
+  assert.equal(rig.skeleton.sumLimits?.length, 1);
+  assert.deepEqual(rig.skeleton.follows?.map(({ bone }) => bone), ["leftShoulder", "rightShoulder"]);
 });
 
 test("an oblique right wrist keeps its side and reflects its axial rotation", (): void => {

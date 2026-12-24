@@ -1,10 +1,11 @@
 import type { IAutoMovieDeclaration } from "@automovie/interface";
 
 /**
- * Apply disjoint changes to one entry atomically.
+ * Apply disjoint changes to one entry together.
  *
- * Omitted or empty lists do nothing. Duplicate identities, conflicting
- * edits and missing targets for removal or update refuse the entire batch.
+ * Omitted or empty lists do nothing. Of several changes to one identity the
+ * first counts. A missing target for removal or update is told. The other
+ * changes are made all the same.
  */
 export interface IAutoMovieCompilerEdit {
   /** Append in order. Declared and supplied models share an id space. */

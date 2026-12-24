@@ -3,16 +3,19 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeWheelService } from "../../models/vehicles/land/AutoMovieArchetypeWheelService";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { AXLE } from "../vehicle-structures/AXLE";
+import { WHEEL_SERVICE_COLORS } from "./WHEEL_SERVICE_COLORS";
 import { declareWheelServicePart } from "./declareWheelServicePart";
 
 type Affordance = AutoMovieArchetypeWheelService.HubAffordance;
 type Dimension = AutoMovieArchetypeWheelService.Dimension;
 
-/** A fixed carrier with the concentric flange and pilot a wheel seats on. */
+/** A carrier with the flange and pilot a wheel seats on, turning in its bearing. */
 export function createWheelServiceHub(
   params: AutoMovieArchetypeWheelService.IParams,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const paint = { ...WHEEL_SERVICE_COLORS, ...params.colors };
   const axle = { part: null, offset: { y: quantity("radius") } } as const;
   const pilotRadius = quantity("pilotRadius");
   return declareWheelServicePart<Affordance>(params, {
@@ -63,7 +66,7 @@ export function createWheelServiceHub(
           height: scaled(2, quantity("carrierDrop")),
           depth: quantity("carrierDepth"),
         },
-        color: "#505761",
+        color: paint.carrier,
         surface: "steel",
       },
       {
@@ -74,7 +77,7 @@ export function createWheelServiceHub(
           from: { part: "carrier", align: { x: "max" } },
           to: axle,
         },
-        color: "#808994",
+        color: paint.flange,
         surface: "steel",
       },
       {
@@ -91,7 +94,7 @@ export function createWheelServiceHub(
             offset: { x: quantity("pilotLength") },
           },
         },
-        color: "#a1abb4",
+        color: paint.pilot,
         surface: "steel",
       },
     ],
@@ -107,7 +110,15 @@ export function createWheelServiceHub(
         child: { part: "carrier", align: { x: "max" } },
       },
     ],
-    sites: [
+    joints: [
+      {
+        id: "spin",
+        kind: "crank",
+        at: { ...axle, ...AXLE },
+        carries: ["flange", "pilot"],
+      },
+    ],
+    sites: touching([
       {
         id: "mount",
         kind: "socket",
@@ -128,6 +139,6 @@ export function createWheelServiceHub(
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
       },
-    ],
+    ]),
   });
 }

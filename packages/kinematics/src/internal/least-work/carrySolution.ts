@@ -1,4 +1,4 @@
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieQuaternion,
@@ -73,7 +73,7 @@ export function carrySolution({ staging, spans, pieces, copy, corrections, span:
 
   /** A pass that lasts longer goes the same way with slopes that are less by as much. */
   function later({ kind, width, times, coefficients }: IAutoMovieStagedCurve): IAutoMovieStagedCurve {
-    return { kind, width, times: times.map(secondOf), coefficients: coefficients.map((one: number, slot: number): number => one / copy.pace ** (slot % 4)) };
+    return { kind, width, times: times.map(secondOf), coefficients: coefficients.map((one: number, slot: number): number => one / AutoMovieGeometryMath.pow(copy.pace, slot % 4)) };
   }
 
   /** The turn of the link that holds the root into its image. */

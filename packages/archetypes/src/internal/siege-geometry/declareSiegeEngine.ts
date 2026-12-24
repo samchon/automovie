@@ -12,6 +12,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import type { ISiegeEngineProps } from "./ISiegeEngineProps";
+import { touching } from "../contact-surfaces/touching";
 
 type Dimension = AutoMovieArchetypeSiegeEngine.Dimension;
 type Quantity =
@@ -427,7 +428,7 @@ export function declareSiegeEngine(
           Dimension
         > => ({
           parent: { part: "base", align: { x: end, y: "min" } },
-          child: { part: `post-${side}`, align: { y: "min" } },
+          child: { part: `post-${side}`, align: { x: end, y: "min" } },
         }),
       ),
       // The arm's own +Y runs along its long end.
@@ -596,7 +597,7 @@ export function declareSiegeEngine(
         rides: null,
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "pouch",
         kind: "socket",
@@ -609,7 +610,7 @@ export function declareSiegeEngine(
         width,
         depth: long,
       },
-    ],
+    ]),
     lines: sides.map(({ side, sign, end }) => ({
       id: `sling-${side}`,
       color: cord,

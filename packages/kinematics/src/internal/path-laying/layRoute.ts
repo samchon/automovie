@@ -1,11 +1,8 @@
 import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion } from "@automovie/geometry";
-import type {
-  IAutoMovieStagingCourseRoute,
-  IAutoMovieStagingResult,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieStagingCourseRoute, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsPathLaying } from "../../services/AutoMovieKinematicsPathLaying";
+import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { ILine } from "./ILine";
 import type { IRouteLeg } from "./IRouteLeg";
 import type { IRouteSpot } from "./IRouteSpot";
@@ -13,10 +10,12 @@ import type { IWayShape } from "./IWayShape";
 import { easeJumps } from "./easeJumps";
 import { fitSpline } from "./fitSpline";
 import { jumpInto } from "./jumpInto";
-import { refuseWay } from "./refuseWay";
+import { standAt } from "./standAt";
+import { tellWay } from "./tellWay";
 import { walkLines } from "./walkLines";
 
-const PRODUCER = "AutoMovieKinematicsPathLaying.lay";
+/** Least share of a direction that lies over the ground. */
+const LEVEL = 1e-6;
 
 /**
  * Lay straights, turns and clothoids one behind the other, with their bend and their slope
@@ -28,63 +27,72 @@ const PRODUCER = "AutoMovieKinematicsPathLaying.lay";
  *
  * A piece whose bend changes by the easement of Bloss follows `3 t² - 2 t³` of its share `t`
  * and turns by the same angle as one with an even change.
+ *
+ * A piece without a length is left out. A frame that points straight up or down sets off to where
+ * its forward axis would come down first.
+ *
+ * @param findings Gets what the way does not meet, and what was assumed for it.
  */
 export function layRoute(
   course: IAutoMovieStagingCourseRoute,
   start: AutoMovieKinematicsPathLaying.IEnd,
   tolerance: number,
-): IAutoMovieStagingResult<IWayShape> {
+  findings: StagedFinding[],
+): IWayShape {
   const legs: IRouteLeg[] = [];
+  const pieces: IAutoMovieStagingCourseRoute["pieces"][number][] = [];
+  /** For each piece, the number of legs that are done when it ends. */
+  const ends: number[] = [];
   let before: number = 0;
   for (const [index, piece] of course.pieces.entries()) {
     const length: number = piece.kind === "turn" ? piece.radius * AutoMovieGeometryMath.radians(Math.abs(piece.angle)) : piece.length;
-    if (length <= 0 || (piece.kind === "turn" && piece.radius <= 0))
-      return refuseWay(PRODUCER, {
+    if (length <= 0 || (piece.kind === "turn" && piece.radius <= 0)) {
+      findings.push(tellWay({
         kind: "range",
         value: length,
         expected: "A length above 0",
-        reason: `Piece ${index} is ${length} m long.`,
+        reason: `Piece ${index} is ${length} m long, so it is left out.`,
         fix: "State a length, or a radius and an angle, above 0, or leave the piece out.",
-      }, ["pieces", index]);
+      }, ["course", "pieces", index]));
+      ends.push(legs.length);
+      continue;
+    }
     const end: number = piece.kind === "turn" ? Math.sign(piece.angle) / piece.radius : piece.kind === "clothoid" ? piece.curvature : 0;
     const change: number = piece.kind === "clothoid" ? end - before : 0;
     const smooth: boolean = piece.kind === "clothoid" && piece.easement === "bloss";
     legs.push({
       length, slope: (piece.rise ?? 0) / length, reverse: piece.reverse ?? false,
       bend: smooth
-        ? Float64Array.of(before, 0, (3 * change) / length ** 2, (-2 * change) / length ** 3)
+        ? Float64Array.of(before, 0, (3 * change) / length ** 2, (-2 * change) / AutoMovieGeometryMath.pow(length, 3))
         : Float64Array.of(end - change, change / length, 0, 0),
     });
+    pieces.push(piece);
+    ends.push(legs.length);
     before = end;
   }
+  if (legs.length === 0) return standAt([start.at.position.x, start.at.position.y, start.at.position.z], ends.length);
 
   const forward: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
     start.at.rotation,
     course.attitude.type === "along" ? course.attitude.axis : { x: 0, y: 0, z: 1 },
   );
-  const travel: IAutoMovieVector3 = start.along ?? (legs[0]!.reverse ? { x: -forward.x, y: 0, z: -forward.z } : forward);
+  const stated: IAutoMovieVector3 = start.along ?? (legs[0]!.reverse ? { x: -forward.x, y: 0, z: -forward.z } : forward);
+  const steep: boolean = Math.sqrt(stated.x * stated.x + stated.z * stated.z) <= LEVEL;
+  const travel: IAutoMovieVector3 = steep ? comeDown() : stated;
   const level: number = Math.sqrt(travel.x * travel.x + travel.z * travel.z);
-  if (level <= 1e-6)
-    return refuseWay(PRODUCER, {
-      kind: "conflict",
-      value: null,
-      expected: "A direction over the ground at the begin",
-      reason: "The frame points straight up or down at the begin, so the pieces have no direction over the ground.",
-      fix: "State a course through points for a way that rises straight.",
-    }, ["start"]);
 
   const whole: number = legs.reduce((sum, leg) => sum + leg.length, 0);
   const parts: { readonly from: number; readonly to: number; readonly backward: boolean }[] = [];
   const [times, coefficients, corners, passes]: [number[], number[], number[], number[]] = [[0], [], [], []];
   const { x, y, z } = start.at.position;
   let spot: IRouteSpot = { ground: 0, x, y, z, angle: AutoMovieGeometryMath.atan2(travel.x, travel.z), slope: 0 };
-  let stated: IRouteSpot = spot;
+  let ideal: IRouteSpot = spot;
   let farthest: number = 0;
   for (let first: number = 0; first < legs.length; ) {
     let last: number = first;
-    while (last + 1 < legs.length && legs[last + 1]!.reverse === legs[first]!.reverse && course.pieces[last]!.pause === undefined) ++last;
+    while (last + 1 < legs.length && legs[last + 1]!.reverse === legs[first]!.reverse && pieces[last]!.pause === undefined) ++last;
     const run: readonly IRouteLeg[] = legs.slice(first, last + 1);
-    const moving: boolean = first === 0 && start.along !== null;
+    const moving: boolean = first === 0 && start.along !== null && !steep;
     // The bend that is there at the begin, to the left of the way.
     const bend: number | null = moving && start.bend
       ? (start.bend.x * travel.z - start.bend.z * travel.x) / level
@@ -123,12 +131,12 @@ export function layRoute(
     for (const leg of run) {
       ground += leg.length;
       const line = { from: 0, to: leg.length };
-      const [ideal, laid] = [
-        walkLines(stated, [{ ...line, coefficients: leg.bend }], [{ ...line, coefficients: Float64Array.of(leg.slope, 0, 0, 0) }], Infinity).at(-1)!,
+      const [next, laid] = [
+        walkLines(ideal, [{ ...line, coefficients: leg.bend }], [{ ...line, coefficients: Float64Array.of(leg.slope, 0, 0, 0) }], Infinity).at(-1)!,
         spots.reduce((near, one) => (Math.abs(one.ground - ground) < Math.abs(near.ground - ground) ? one : near)),
       ];
-      farthest = Math.max(farthest, Math.sqrt((ideal.x - laid.x) ** 2 + (ideal.y - laid.y) ** 2 + (ideal.z - laid.z) ** 2));
-      stated = ideal;
+      farthest = Math.max(farthest, Math.sqrt((next.x - laid.x) ** 2 + (next.y - laid.y) ** 2 + (next.z - laid.z) ** 2));
+      ideal = next;
       passes.push(share(laid));
     }
     parts.push({ from: share(spot), to: share(spots[end]!), backward: run[0]!.reverse });
@@ -138,14 +146,31 @@ export function layRoute(
     corners.push(share(spot));
     if (legs[first]!.reverse !== run[0]!.reverse) {
       spot = { ...spot, angle: spot.angle + Math.PI };
-      stated = { ...stated, angle: stated.angle + Math.PI };
+      ideal = { ...ideal, angle: ideal.angle + Math.PI };
     }
   }
   return {
-    success: true,
-    value: {
-      place: { times, coefficients }, passes, corners, farthest,
-      backward: (at) => parts.find((part) => at <= part.to)?.backward ?? parts.at(-1)!.backward,
-    },
+    place: { times, coefficients }, corners, farthest,
+    passes: ends.map((count) => (count === 0 ? 0 : passes[count - 1]!)),
+    backward: (at) => parts.find((part) => at <= part.to)?.backward ?? parts.at(-1)!.backward,
   };
+
+  /** The direction over the ground in which a frame on a steep way sets off. */
+  function comeDown(): IAutoMovieVector3 {
+    const isLevel = ({ x: across, z: ahead }: IAutoMovieVector3): boolean => Math.sqrt(across * across + ahead * ahead) > LEVEL;
+    const upright: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
+      start.at.rotation, course.attitude.type === "along" ? course.attitude.upright : { x: 0, y: 1, z: 0 },
+    );
+    // A frame that was raised until it points upward has its upright axis behind it.
+    const down: number = -Math.sign(forward.y);
+    const own: IAutoMovieVector3 = isLevel(forward) ? forward : { x: down * upright.x, y: 0, z: down * upright.z };
+    const heading: IAutoMovieVector3 = isLevel(own) ? own : { x: 0, y: 0, z: 1 };
+    findings.push(tellWay({
+      kind: "missing", value: null, expected: "A direction over the ground at the begin",
+      reason: "The way begins straight up or down, so the pieces have no direction over the ground. They set off to where the frame would point if it were laid level.",
+      fix: "State a course through points for a way that rises straight.",
+    }, ["during", "from"], "warning"));
+    const side: number = legs[0]!.reverse ? -1 : 1;
+    return { x: side * heading.x, y: 0, z: side * heading.z };
+  }
 }

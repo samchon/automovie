@@ -1,5 +1,6 @@
 import { bracketedBisection } from "../numeric-search/bracketedSearch/bracketedBisection";
 import type { ISkinFreeCorner } from "./ISkinFreeCorner";
+import type { ISkinMiss } from "./ISkinMiss";
 import { PACKED_FACES } from "./PACKED_FACES";
 import { PAGE_SIZE } from "./PAGE_SIZE";
 import { prepareSkinFixedEdge } from "./prepareSkinFixedEdge";
@@ -35,7 +36,7 @@ export function prepareStretchLimit(
   shift: Float64Array,
   rhs: Float64Array,
   frames?: Float64Array,
-) => void {
+) => Pick<ISkinMiss, "stretched" | "leaned"> {
   const anchors: Map<number, ISkinFreeCorner> = new Map();
   const first: Int32Array = new Int32Array(step.length).fill(-1);
   const next: Int32Array = new Int32Array(faces.length);
@@ -91,9 +92,11 @@ export function prepareStretchLimit(
       shift: Float64Array,
       rhs: Float64Array,
       frames?: Float64Array,
-    ): void => {
+    ): Pick<ISkinMiss, "stretched" | "leaned"> => {
       // Each call starts a pose; fixed edges are invariant across both phases.
       fixed.clear();
+      // A fixed edge longer than the limit stays so wherever the free corner goes.
+      let apart: boolean = false;
       for (let f: number = 0; f < area.length; ++f) {
         if (!area[f]) continue;
         const a: number = 3 * faces[3 * f]!;
@@ -105,9 +108,9 @@ export function prepareStretchLimit(
           edges[6 * f + 3 + d] = positions[c + d]! - origin;
         }
       }
-      if (frames) {
-        if (!solve(frames)) solve();
-      } else solve();
+      if (frames && solve(frames)) return { stretched: apart, leaned: false };
+      const held: boolean = solve();
+      return { stretched: !held || apart, leaned: frames !== undefined };
 
       function solve(activeFrames?: Float64Array): boolean {
         // Equal simultaneous projections of the same differential: three
@@ -381,13 +384,12 @@ export function prepareStretchLimit(
               f,
             );
             if (!read) {
-              read = prepareSkinFixedEdge(
-                maximum,
-                yAxis * hx - s * l,
-                yAxis * hy - s * m,
-                yAxis * hz - s * n,
-              );
+              const kx: number = yAxis * hx - s * l;
+              const ky: number = yAxis * hy - s * m;
+              const kz: number = yAxis * hz - s * n;
+              read = prepareSkinFixedEdge(maximum, kx, ky, kz);
               fixed.set(f, read);
+              if (kx * kx + ky * ky + kz * kz > threshold) apart = true;
             }
             const distance: number = read(
               residual,

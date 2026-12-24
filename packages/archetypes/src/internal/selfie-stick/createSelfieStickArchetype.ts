@@ -9,6 +9,7 @@ import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { authoredDraw } from "../device-parts/authoredDraw";
 import { placeAt } from "../device-parts/placeAt";
 import { roundPart } from "../device-parts/roundPart";
@@ -19,9 +20,6 @@ import { SELFIE_UNITS } from "./SELFIE_UNITS";
 
 type Dimension = AutoMovieArchetypeSelfieStick.Dimension;
 type Affordance = AutoMovieArchetypeSelfieStick.Affordance;
-
-/** The straight pieces round the closed loop of the strap. */
-const PIECES: number = 32;
 
 const UPRIGHT = {
   out: { x: 0, y: 0, z: 1 },
@@ -179,12 +177,12 @@ export function createSelfieStickArchetype(
           type: "loft",
           closed: true,
           outer: [
-            { y: 0, radius: { x: outer, z: outer }, segments: PIECES },
-            { y: strapWidth, radius: { x: outer, z: outer }, segments: PIECES },
+            { y: 0, radius: { x: outer, z: outer } },
+            { y: strapWidth, radius: { x: outer, z: outer } },
           ],
           inner: [
-            { y: 0, radius: { x: inner, z: inner }, segments: PIECES },
-            { y: strapWidth, radius: { x: inner, z: inner }, segments: PIECES },
+            { y: 0, radius: { x: inner, z: inner } },
+            { y: strapWidth, radius: { x: inner, z: inner } },
           ],
         },
         color: "#2b2b2e",
@@ -274,7 +272,7 @@ export function createSelfieStickArchetype(
         rides: null,
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "shutterButtonPad",
         kind: "surface",
@@ -324,7 +322,7 @@ export function createSelfieStickArchetype(
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
       },
-    ],
+    ]),
     // The clamp tips over beside the tubes, not into them.
     relations: [
       {

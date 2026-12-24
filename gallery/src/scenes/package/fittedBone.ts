@@ -11,7 +11,7 @@ import type { IPlaygroundComposition } from "../../playground/structures/IPlaygr
 /**
  * Name the bone a fitted costume piece rides, as its model states it.
  *
- * A gauntlet is refused, since its fingers ride bones of their own and one
+ * A gauntlet has no one bone, since its fingers ride bones of their own and one
  * placed object rides one bone.
  *
  * @param object The placed piece.

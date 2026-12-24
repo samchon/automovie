@@ -42,4 +42,28 @@ export interface IAutoMovieRigLooseCord extends IAutoMovieRigLooseMatter {
    * @minimum 0
    */
   readonly twist: number;
+
+  /**
+   * States that it is flat, such as a ribbon or a strap: it bends over its flat side by
+   * `bend` and within that side by another number. Absent, `bend` holds in every direction.
+   */
+  readonly flat?: IAutoMovieRigLooseCord.IFlat;
+}
+export namespace IAutoMovieRigLooseCord {
+  /** The flat side of a cord. */
+  export interface IFlat {
+    /**
+     * Unit direction out of the flat side of each piece at rest, as x, y, z in turn. A piece
+     * joins a point to the next one, and the last to the first where the cord is closed.
+     * What of the direction lies along the piece does not count.
+     */
+    readonly out: Float64Array;
+
+    /**
+     * Resistance to bending within the flat side, newton square metres.
+     *
+     * @minimum 0
+     */
+    readonly bend: number;
+  }
 }

@@ -1,17 +1,21 @@
 import type {
   AutoMovieCompilerSide,
+  AutoMovieStagingUnit,
   IAutoMovieDirections,
   IAutoMovieMeasured,
   IAutoMovieMotionInterval,
   IAutoMovieResolvedSchedule,
   IAutoMovieResolvedStaging,
   IAutoMovieResolvedStatement,
+  IAutoMovieStagedCurve,
   IAutoMovieStagedMotion,
   IAutoMovieStagingBound,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
 import { measureMotion } from "../internal/motion-measuring/measureMotion";
+import { traceMotion } from "../internal/motion-measuring/traceMotion";
+import type { AutoMovieKinematicsFrameReading } from "./AutoMovieKinematicsFrameReading";
 
 /** Read one measure from a motion, with what lies between two looks. */
 export namespace AutoMovieKinematicsMotionMeasuring {
@@ -25,6 +29,13 @@ export namespace AutoMovieKinematicsMotionMeasuring {
 
     /** The motion. */
     readonly motion: IAutoMovieStagedMotion;
+
+    /**
+     * Frames that belong to another movement than this one. A frame with the rule `base` is
+     * found here by what it says. One that is missing leaves what reads it unknown. Absent,
+     * no such frame is known.
+     */
+    readonly tracks?: readonly AutoMovieKinematicsFrameReading.ITrack[];
 
     /**
      * The statement whose measure is read: its number in the staging, or one that
@@ -73,6 +84,47 @@ export namespace AutoMovieKinematicsMotionMeasuring {
     readonly tolerance: number;
   }
 
+  /** What is asked for a curve. */
+  export interface ITraceProps extends Pick<IProps, "staging" | "schedule" | "motion" | "tracks" | "statement" | "measure"> {
+    /** Seconds over which it is written. They have to last. */
+    readonly interval: IAutoMovieMotionInterval;
+
+    /**
+     * How far the curve may lie from the measure, in its unit.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly tolerance: number;
+  }
+
+  /** A measure over time. */
+  export interface ITraced {
+    /** Its unit. */
+    readonly unit: AutoMovieStagingUnit;
+
+    /** Its value over the interval. */
+    readonly values: IAutoMovieStagedCurve;
+
+    /** Greatest difference between both that was found, in this unit. */
+    readonly error: number;
+  }
+
+  /**
+   * Write a measure over an interval as one curve.
+   *
+   * The curve has a knot wherever something that the measure reads is not smooth, and more until
+   * it lies within the tolerance at a quarter, the half and three quarters of each piece. A turn
+   * goes on beyond half a turn. Where the measure jumps, as a load does at a new contact, the
+   * curve jumps at that knot.
+   *
+   * While the measure has no value the curve keeps the nearest known one, and a warning names
+   * what is missing. Only a measure that has no value at any second of the interval, or that
+   * the statement does not have, gives no curve.
+   */
+  export function trace(props: ITraceProps): IAutoMovieStagingResult<ITraced, ITraced | null> {
+    return traceMotion(props);
+  }
+
   /**
    * Bound a measure over every part of an interval.
    *
@@ -86,10 +138,15 @@ export namespace AutoMovieKinematicsMotionMeasuring {
    * missing, and never 0. A rate is that of the inner measure: at an impact it is
    * read from the side that was asked.
    *
+   * An interval that leaves the motion is read where the motion is, with an error of the
+   * kind `range`. A bound that cannot be read leaves the values without its question.
+   * Only a measure that the statement does not have, or a rate that no measure has, gives
+   * no value. A caller tells that as untested and goes on, since the motion stays as it is.
+   *
    * It changes nothing and reads no picture. The cost grows with the pieces of the
    * curves that move the measure and with the logarithm of the resolution.
    */
-  export function measure(props: IProps): IAutoMovieStagingResult<IAutoMovieMeasured> {
+  export function measure(props: IProps): IAutoMovieStagingResult<IAutoMovieMeasured, IAutoMovieMeasured | null> {
     return measureMotion(props);
   }
 }

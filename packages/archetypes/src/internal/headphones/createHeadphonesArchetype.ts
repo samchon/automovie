@@ -14,6 +14,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { HEADPHONES_UNITS } from "./HEADPHONES_UNITS";
 
 type Dimension = AutoMovieArchetypeHeadphones.Dimension;
@@ -126,7 +127,6 @@ export function createHeadphonesArchetype(
             { y: scaled(0.3, cupDepth), outer: cupRadius },
             { y: cupDepth, outer: cupRadius },
           ],
-          segments: 32,
         },
         color: COLORS.cup,
       },
@@ -338,7 +338,7 @@ export function createHeadphonesArchetype(
     parts,
     connections,
     joints,
-    sites,
+    sites: touching(sites),
     stands: true,
     physics: {
       mass: quantity("mass"),

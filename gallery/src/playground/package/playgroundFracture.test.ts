@@ -5,15 +5,14 @@ import { test } from "vitest";
 import { SCENE_BREAKAWAY } from "../../scenes/data/SCENE_BREAKAWAY";
 import { SceneArchetype } from "../../scenes/package/SceneArchetype";
 import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
-import type { IPlaygroundEntityLaw } from "../structures/IPlaygroundEntityLaw";
+import type { IPlaygroundFracture } from "../structures/IPlaygroundFracture";
 import { playgroundFracture } from "./playgroundFracture";
 
 /** Count distinct part lists while seeking across both holds and the moving interval. */
 test("an intact carton and its resting pieces each reuse one prepared layout", (): void => {
   const composition: IPlaygroundComposition = SCENE_BREAKAWAY.composition!;
   const motion: IPlaygroundComposition.IEntityMotion = composition.entityMotion!;
-  const law: IPlaygroundEntityLaw = motion.laws[0]!;
-  assert(law.name === "AutoMovieMotionProp.fracture");
+  const law: IPlaygroundFracture = motion.fractures![0]!;
   const carton: IPlaygroundComposition.IObject = composition.objects!.find(
     ({ subject }): boolean => subject === law.subject,
   )!;

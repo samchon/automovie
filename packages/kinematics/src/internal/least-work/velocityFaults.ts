@@ -65,7 +65,7 @@ export function velocityFaults(
     },
     enclose: (first: ISampled, last: ISampled) => {
       const found = AutoMovieKinematicsFrameVariation.bound({
-        staging, pieces, frame: frames[1], in: frames[0], interval: { start: first.second, end: last.second },
+        staging, pieces, tracks: props.tracks ?? [], frame: frames[1], in: frames[0], interval: { start: first.second, end: last.second },
         relations: carriedRelations(props, frames, (first.second + last.second) / 2),
       });
       if (!found.success) return found.errors[0]!.reason;

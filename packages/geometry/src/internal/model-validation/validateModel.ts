@@ -346,6 +346,8 @@ export function validateModel(
     }
     if (m.clearcoat !== undefined)
       collector.range(`${mp}.clearcoat`, m.clearcoat, 0, 1, "clearcoat");
+    if (m.clearcoatRoughness !== undefined)
+      collector.range(`${mp}.clearcoatRoughness`, m.clearcoatRoughness, 0, 1, "clearcoat roughness");
     if (m.subsurfaceRadius !== undefined)
       for (const channel of ["r", "g", "b"] as const)
         collector.range(

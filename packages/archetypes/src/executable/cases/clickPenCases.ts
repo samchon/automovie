@@ -2,7 +2,7 @@ import { AutoMovieArchetypePen } from "../../models/props/equipment/AutoMovieArc
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { CLICK_PEN_INPUTS } from "./internal/CLICK_PEN_INPUTS";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 import { padPromises } from "./internal/padPromises";
 import { spanPromise } from "./internal/spanPromise";
 
@@ -82,16 +82,16 @@ export const clickPenCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(ownPoint, {
-    "click-pen-held-on-its-point-refused": [
+  ...faultyCases(ownPoint, {
+    "click-pen-held-on-its-point-faulty": [
       { pinch: 0.01 },
       "Value outside The point ends before the grip.",
     ],
-    "click-pen-held-behind-its-end-refused": [
+    "click-pen-held-behind-its-end-faulty": [
       { pinch: 0.2 },
       "Value outside The grip sits on the barrel behind the tip.",
     ],
-    "click-pen-with-a-blunt-tip-refused": [
+    "click-pen-with-a-blunt-tip-faulty": [
       { tipDiameter: 0.02 },
       "Value outside The point narrows from the barrel.",
     ],
@@ -99,10 +99,10 @@ export const clickPenCases: Readonly<Record<string, IArchetypeCase>> = {
   "click-pen-pressed-past-its-stop": {
     create: () => AutoMovieArchetypePen.create({ location: { file: "src/executable/cases/clickPenCases.ts", line: 62, column: 19 }, ...CLICK_PEN_INPUTS }),
     state: { clickButton: CLICK_PEN_INPUTS.clickButton.length },
-    refused: true,
+    faults: true,
   },
   "click-pen-button-wider-than-the-barrel": {
     create: () => AutoMovieArchetypePen.create({ location: { file: "src/executable/cases/clickPenCases.ts", line: 67, column: 19 }, ...CLICK_PEN_INPUTS, clickButton: { ...CLICK_PEN_INPUTS.clickButton, diameter: 0.012 } }),
-    refused: true,
+    faults: true,
   },
 };

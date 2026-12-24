@@ -38,6 +38,9 @@ export async function test_e2e_film_occlusion(): Promise<void> {
     for (const { distance, error } of report.corners)
       assert.ok(error < 0.05, `A corner ${distance} m away is off its traced rays by ${error}`);
 
+    // Each failure beside a cylinder shows the whole table, with the worst pixel of each row.
+    const table: string = report.contact.map((row): string => JSON.stringify(row)).join("\n");
+
     // More steps find the horizon closer, so every pixel comes nearer to the
     // traced rays with each doubling until nobody can see the rest.
     const sizes: ReadonlySet<number> = new Set(report.contact.map(({ radius }): number => radius));
@@ -47,10 +50,10 @@ export async function test_e2e_film_occlusion(): Promise<void> {
       for (const [index, { steps, excess }] of refined.entries())
         assert.ok(
           index === 0 || excess < Math.max(refined[index - 1]!.excess, INVISIBLE),
-          `Beside a cylinder of ${radius} m, ${steps} steps are off by ${excess}, no less than half as many`,
+          `Beside a cylinder of ${radius} m, ${steps} steps are off by ${excess}, no less than half as many\n${table}`,
         );
       const { excess }: IFilmOcclusionReport.IContact = refined.at(-1)!;
-      assert.ok(excess <= INVISIBLE, `Beside a cylinder of ${radius} m a pixel is off its traced rays by ${excess}`);
+      assert.ok(excess <= INVISIBLE, `Beside a cylinder of ${radius} m a pixel is off its traced rays by ${excess}\n${table}`);
     }
 
     // The film's own steps are few, so they answer for the mean of the crease
@@ -59,8 +62,8 @@ export async function test_e2e_film_occlusion(): Promise<void> {
       row.film && row.radius >= FINGERTIP);
     assert.ok(film.length > 0);
     for (const { radius, crease, open } of film) {
-      assert.ok(Math.abs(crease) <= 0.05, `The crease beside ${radius} m is off its traced rays by ${crease}`);
-      assert.ok(Math.abs(open) <= 0.01, `The open floor beside ${radius} m is off its traced rays by ${open}`);
+      assert.ok(Math.abs(crease) <= 0.05, `The crease beside ${radius} m is off its traced rays by ${crease}\n${table}`);
+      assert.ok(Math.abs(open) <= 0.01, `The open floor beside ${radius} m is off its traced rays by ${open}\n${table}`);
     }
   } finally {
     await browser.close();

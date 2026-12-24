@@ -1,6 +1,6 @@
 import type { ITimingPieces } from "./ITimingPieces";
 
-/** The same course with its time longer by a factor. */
+/** The same course with its time multiplied by a factor. */
 export function stretchPieces(
   { times, coefficients }: Pick<ITimingPieces, "times" | "coefficients">,
   factor: number,

@@ -1,33 +1,31 @@
 # Write a family
 
-## Write the declarations
+Define a family by what its members let the cast do, and state first what every variant must fit, bear or let turn. Keep a distinct family or variant only for a requirement that no existing composition expresses.
 
-1. State what every variant must fit, bear or let turn.
-2. Declare the [dimensions](dimensions.md) that decide it. The declarations must work without any one preset.
-3. Declare the parts each variant has.
-4. Declare the [connections](assembly.md) between the parts.
-5. Declare the joints at rest.
-6. Declare the [contact sites](contacts.md).
-7. Declare the materials and mass inputs. Return the SDK declaration.
-8. Check the [declaration](../verification/declarations.md) and verify [form and fit](../verification/fit.md) through the public SDK.
+Declare its [dimensions](#dimensions), parts, connections, joints with their limits and couplings, [contact sites](#contact-sites), the total mass with each part's share, and the friction, restitution, damping and stiffness of each material with a source. Leave unknown what no source states.
 
-| Declaration | State | Compiler result |
-| --- | --- | --- |
-| Dimension | Its unit, range and source, or its formula from other dimensions | The drawn value and the solution of coupled dimensions |
-| Part | Its shape and the dimensions that size it | The vertices, faces and normals |
-| Connection | The two parts, the authored edge on each and their orientation | The mating features and the placement |
-| Joint | Its axis in the rest frame, its limits, the parts it carries and any coupling to another joint | The model at given joint values |
-| Contact site | Its kind, extent, carrier and allowed travel | Its frame on the posed model |
-| Mass | The total mass, with each part's share or relative density | Each part's mass, the centre and the inertia |
-| Material | The material of each surface, with any measured friction or restitution | The coefficients of a material pair |
+- Declare each connection once, by part occurrence, authored edge and oriented span, in the frame of the part that carries it. A turn written in the frame of the model goes wrong as soon as the part is turned.
+- When a variant lacks an optional part, remove or redeclare its mass, constraints and usable sites together.
+- State a facet count only where the thing has that many sides or pieces. Leave the facets of a round shape to the compiler.
 
-Select a variant by its authored options. Compose nested assemblies by reference. Follow the [missing capability rule](principle.md#missing-capabilities) when the SDK cannot express the required relation.
+## Dimensions
+
+Define each measure by its landmarks, path, units and reference pose. An angle of use is a pose, never a dimension.
+
+- **Published range:** the values a seed draws from when the author states nothing. It never limits an author, whose stated size takes any positive value, whatever a norm or a maker allows.
+- **Limit of the form:** what the shape itself needs, such as a bore that stays inside its wall. Declare it as a constraint. A constraint that couples dimensions makes a seed draw them together, and fixing one leaves unrelated draws unchanged.
+- **Dependent dimension:** declare it by reference to its inputs and a relation that evidence supports for every member of the family. Until then, expose the ratio as a parameter and keep the specimen's value in a preset. A named constant leaves the ratio hardcoded.
+
+## Contact sites
+
+Every size and variant keeps each contact site usable, on the coarse staging model and on the detailed form. Declare the visible surface, collider and usable region from the same dimensions, in the frame of their part. The compiler finds the free space around the region, so name neither an approach nor a use.
+
+A place that only a body decides, such as where one kneels or grips, is optional. Offer it beside a site over the whole surface.
+
+## Spaces
+
+Start with what must happen in the space. A doorway may need to admit a person carrying a tray while another opens the door, which the clear width of the frame alone cannot express. Name the supports, openings and destinations that an action depends on, and the state in which each passage must remain usable.
 
 ## Place the files
 
-In this package:
-
-- Put public declarations and their parameter types under `src/models/` or `src/environments/` by subject.
-- Keep private declaration helpers and family data under `src/internal/`.
-
-In a production, keep them in the production's source.
+In this package, put public declarations and their parameter types under `src/models/` or `src/environments/` by subject, and private helpers and data under `src/internal/`. In a production, keep them in the production's source.

@@ -13,7 +13,7 @@ export function createRecord(
   key: IAutoMovieCompilerRegistry.IKey<unknown>,
 ): IRecord {
   return {
-    query, entry, address: null, version, key, edges: [], answer: null, digest: null, serial: 0, verified: 0,
+    query, entry, address: null, beside: null, version, key, edges: [], answer: null, digest: null, serial: 0, verified: 0,
     used: 0, step: null, readers: 0, busy: false, released: false, queued: false, visited: false,
     owners: { input: NOTHING, edges: NOTHING, answer: NOTHING },
   };

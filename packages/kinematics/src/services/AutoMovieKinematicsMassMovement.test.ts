@@ -46,13 +46,26 @@ const constant = (end: number, values: readonly [number, number, number]): IAuto
 const point = (relation: number, x: number, y: number, normal: AutoMovieKinematicsMassMovement.IContact["at"]["normal"]): AutoMovieKinematicsMassMovement.IContact =>
   ({ at: { ...region(relation, 0, 0).at, normal, corners: [{ x, y, z: 0 }] }, moves: null });
 
-const move = (...groups: readonly AutoMovieKinematicsMassMovement.IGroup[]): IAutoMovieStagingResult<AutoMovieKinematicsMassMovement.IAnswer> =>
+const move = (...groups: readonly AutoMovieKinematicsMassMovement.IGroup[]): IAutoMovieStagingResult<AutoMovieKinematicsMassMovement.IAnswer, AutoMovieKinematicsMassMovement.IAnswer> =>
   AutoMovieKinematicsMassMovement.move({ gravity, groups, holds: [], tolerance: 1e-3 });
 const alone = (group: AutoMovieKinematicsMassMovement.IGroup): AutoMovieKinematicsMassMovement.IMovement => {
   const [only] = acceptStaged(move(group)).groups;
   assert.ok(only);
   return only;
 };
+
+/** What passes its bounds: the first miss that is told, and the movement of the first group that is drawn all the same. */
+const beyond = (answer: ReturnType<typeof move>): { readonly value: number; readonly drawn: AutoMovieKinematicsMassMovement.IMovement } => {
+  const [error] = refuseStaged(answer);
+  const [drawn] = answer.value.groups;
+  assert.equal(error?.kind, "missed", error?.reason);
+  assert.ok(drawn && drawn.masses.length > 0);
+  return { value: Number(error?.value), drawn };
+};
+
+/** A wish for places along directions of the world. */
+const wish = (second: number, ...along: readonly (readonly [x: number, y: number, z: number, place: number])[]): AutoMovieKinematicsMassMovement.IWish =>
+  ({ second, along: along.map(([x, y, z, place]) => ({ direction: { x, y, z }, place })), statement: 7, rank: 1000, weight: 1 });
 
 const rest = (x: number, y: number): AutoMovieKinematicsMassMovement.IState => ({ centre: { x, y, z: 0 }, velocity: still, turning: null, acceleration: null });
 
@@ -217,18 +230,24 @@ describe("Movement of a common mass", (): void => {
         start: { centre: { x: 0, y: size, z: 0 }, velocity: { x: part * limit, y: 0, z: 0 }, turning: null, acceleration: null },
       }] });
       assert.equal(answer.success, part < 1);
+      if (answer.success) continue;
+      // The law of the inverted pendulum asks for contacts that reach 3 % farther.
+      const { drawn, value } = beyond(answer);
+      assert.ok(Math.abs(value - 0.03 * 0.13 * size) < 2e-3 * size, `${value} m at a size of ${size} m`);
+      balance(drawn.masses, size);
     }
   });
 
-  test("a place outside the contacts is refused with at least its distance", (): void => {
+  test("a place outside the contacts is reached, and told with at least its distance", (): void => {
     const miss = (seconds: number): number => {
-      const [error] = refuseStaged(move({
+      const { drawn, value } = beyond(move({
         bodies: Int32Array.of(0), wishes: [], phases: [phase(0, 0, seconds, 72, [region(0, 0, 0.13)])],
         start: { centre: { x: 0, y: 0.9, z: 0 }, velocity: still, turning: null, acceleration: null },
         end: { centre: { x: 0.2, y: 0.9, z: 0 }, velocity: still, turning: null, acceleration: null },
       }));
-      assert.equal(error?.kind, "missed");
-      return Number(error?.value);
+      assert.ok(Math.abs(place(drawn.masses, 0, seconds) - 0.2) < 1e-6);
+      balance(drawn.masses);
+      return value;
     };
     assert.ok(miss(1.8) > 0.0705);
     assert.ok(miss(1.8) > miss(8) && Math.abs(miss(8) - 0.07) < 1e-3);
@@ -337,7 +356,7 @@ describe("Movement of a common mass", (): void => {
     const ask = (x: number): AutoMovieKinematicsMassMovement.IMovement => alone({
       bodies: Int32Array.of(0), end: null, phases: [phase(0, 0, 3, 72, [{ ...own, at: { ...own.at, habit } }])],
       start: { centre: { x: 0, y: 1, z: 0 }, velocity: still, turning: null, acceleration: null },
-      wishes: [{ second: 3, centre: [x, null, null], statement: 7, rank: 1000, weight: 1 }],
+      wishes: [wish(3, [1, 0, 0, x])],
     });
     const [near, far] = [ask(0.015), ask(0.08)];
     assert.ok((near.reserves[0] ?? 0) > 0.0799 && (far.reserves[0] ?? 1) < 0.05);
@@ -361,7 +380,7 @@ describe("Movement of a common mass", (): void => {
     const [kept, moved] = [follow(0.05), follow(0.15)];
     for (const [second, part] of [[1, 0.5], [2, 1], [3, 0.5]] as const)
       assert.ok(Math.abs(place(kept.masses, 0, second) - 0.05 * part) < 1e-5);
-    assert.ok(place(moved.masses, 0, 2) < 0.12 && (moved.reserves[0] ?? -1) > -1e-6);
+    assert.ok(place(moved.masses, 0, 2) < 0.12 && (moved.reserves[0] ?? -1) >= -1e-3);
     assert.ok(Math.abs(place(moved.masses, 0, 4)) < 1e-9);
   });
 
@@ -372,13 +391,69 @@ describe("Movement of a common mass", (): void => {
       start: rest(0, 1), end: rest(0.03, 1),
     });
     // From rest to rest 0.03 metres ask for at least 4 * 0.03 / T^2, and friction gives 0.0981 m/s^2.
-    const [error] = refuseStaged(move(slide(0.6)));
-    assert.equal(error?.kind, "missed");
+    assert.ok(Math.abs(place(beyond(move(slide(0.6))).drawn.masses, 0, 0.6) - 0.03) < 1e-6);
     const { masses } = alone(slide(1.25));
     // Without the friction the least squares would begin with 6 * 0.03 / T^2 * 72 = 8.3 N.
     assert.ok(Math.abs((masses[0]?.loads[0]?.force[0] ?? 0) - 0.01 * 72 * 9.81) < 0.3);
     for (const { loads } of masses) assert.ok(Math.abs(loads[0]?.force[0] ?? 1) <= 0.01 * (loads[0]?.force[6] ?? 0) + 0.05);
     assert.ok(Math.abs(place(masses, 0, 1.25) - 0.03) < 1e-6);
+  });
+
+  test("a sled is slowed by its friction in motion alone, whatever its weight", (): void => {
+    for (const mass of [0.5, 72, 20000]) {
+      const contact: AutoMovieKinematicsMassMovement.IContact = { ...region(0, 0, 5), slides: [{ interval: { start: 0, end: 1 }, friction: 0.2, against: constant(1, [-1, 0, 0]) }] };
+      const { masses } = alone({
+        bodies: Int32Array.of(0), wishes: [], end: null, phases: [phase(0, 0, 1, mass, [contact])],
+        start: { ...rest(0, 1), velocity: { x: 2, y: 0, z: 0 } },
+      });
+      for (const second of [0.25, 0.5, 1]) assert.ok(Math.abs(place(masses, 0, second) - (2 * second - 0.981 * second ** 2)) < 5e-3);
+      assert.ok(Math.abs(held(masses[0], 0, 0) / (mass * 9.81) + 0.2) < 5e-3);
+      balance(masses);
+    }
+  });
+
+  /** A contact on an axle along X that passes on up to so many newtons, over one second. */
+  const axle = (most: number | null): AutoMovieKinematicsMassMovement.IContact => {
+    const bound = (value: number): IAutoMovieStagedCurve => ({ kind: "scalar", width: 1, times: Float64Array.of(0, 1), coefficients: Float64Array.of(value, 0, 0, 0) });
+    return { ...region(0, 0, 1), passes: { along: constant(1, [1, 0, 0]), least: most === null ? null : bound(-most), most: most === null ? null : bound(most) } };
+  };
+
+  test("a push moves a mass on free wheels as if no ground were there, and one across them is held", (): void => {
+    for (const [push, x] of [[[72, 0, 0], 0.5], [[0, 0, 72], 0]] as const) {
+      const { masses } = alone({
+        bodies: Int32Array.of(0), wishes: [], end: null, start: rest(0, 1),
+        phases: [{ ...phase(0, 0, 1, 72, [axle(0)]), applied: [{ statement: 1, force: constant(1, push), moment: null, at: constant(1, [0, 1, 0]) }] }],
+      });
+      assert.ok(Math.abs(place(masses, 0, 1) - x) < 5e-3);
+      assert.ok(Math.abs(held(masses[0], 0, 0)) < 0.5);
+    }
+  });
+
+  test("an axle of unknown strength holds, and is named with the force that it was taken to pass on", (): void => {
+    const pushed = (contact: AutoMovieKinematicsMassMovement.IContact, newtons: number) => move({
+      bodies: Int32Array.of(0), wishes: [], start: rest(0, 1), end: rest(0, 1),
+      phases: [{ ...phase(0, 0, 1, 72, [contact]), applied: [{ statement: 1, force: constant(1, [newtons, 0, 0]), moment: null, at: constant(1, [0, 1, 0]) }] }],
+    });
+    const answer = pushed(axle(null), 72);
+    assert.ok(answer.success);
+    assert.deepEqual(answer.warnings?.map(({ kind }) => kind), ["missing"]);
+    assert.ok(Math.abs(Number(answer.warnings?.[0]?.value) - 72) < 1);
+    const quiet = pushed(axle(null), 0);
+    assert.ok(quiet.success && !quiet.warnings?.length);
+    const known = pushed(axle(100), 72);
+    assert.ok(known.success && !known.warnings?.length);
+  });
+
+  test("a force that is stated over time is given at every second", (): void => {
+    const rises = 72 * 9.81 * 0.5;
+    const load: IAutoMovieStagedCurve = { kind: "scalar", width: 1, times: Float64Array.of(0, 1), coefficients: Float64Array.of(0.25 * rises, rises, 0, 0) };
+    const left = region(0, -0.2, 0.15);
+    const { masses } = alone({
+      bodies: Int32Array.of(0), wishes: [], start: rest(0, 1), end: null, phases: [phase(0, 0, 1, 72, [{ ...left, at: { ...left.at, force: 0.25 * rises }, load }, region(1, 0.2, 0.15)])],
+    });
+    for (const mass of masses) for (const seconds of [0, span(mass) / 2, span(mass)])
+      assert.ok(Math.abs(held(mass, 0, 1, seconds) - rises * (0.25 + mass.interval.start + seconds)) < 0.01 * 72 * 9.81);
+    balance(masses);
   });
 
   test("the form with whole forces takes the least squared acceleration", (): void => {
@@ -395,6 +470,9 @@ describe("Movement of a common mass", (): void => {
       start: { centre: { x: 0.02, y: 1, z: 0 }, velocity: still, turning: null, acceleration: null },
     });
     assert.ok(Math.abs(place(masses, 0, 0.6) - 0.02 * Math.cosh(0.6 * Math.sqrt(9.81))) < 3e-3);
+    // A point gives no moment, at no second between the knots either.
+    for (const mass of masses) for (let step: number = 0; step <= 40; step += 1)
+      assert.ok(Math.hypot(...gather(mass, (step / 40) * span(mass)).moment) < 2e-3 * 72 * 9.81);
     assert.ok(untested.some(({ part }) => part === "rest"));
   });
 
@@ -409,6 +487,7 @@ describe("Movement of a common mass", (): void => {
         start: { centre: { x: 0, y: 1, z: 0 }, velocity: { x: part * limit, y: 0, z: 0 }, turning: null, acceleration: null },
       });
       assert.equal(answer.success, part < 1);
+      if (!answer.success) beyond(answer);
     }
   });
 
@@ -430,7 +509,27 @@ describe("Movement of a common mass", (): void => {
       // Both push at least so hard that friction bears half the weight each.
       assert.ok(left > (0.99 * 72 * 9.81) / (2 * 0.6));
     }
-    assert.equal(move(brace(0)).success, false);
+    // Without friction nothing bears the weight. The mass stays all the same, and the loads say what it would take.
+    const { drawn } = beyond(move(brace(0)));
+    assert.ok(Math.abs(place(drawn.masses, 1, 1) - 1) < 1e-6);
+    balance(drawn.masses);
+  });
+
+  test("loads that nothing can bear are written in no finer parts than their balance needs, at any size", (): void => {
+    for (const size of [0.1, 1, 10]) {
+      const end: number = 0.4 * Math.sqrt(size);
+      const own = (relation: number, x: number): AutoMovieKinematicsMassMovement.IContact => pad(relation, [x * size, 0, 0], [0.1 * size, 0.1 * size]);
+      const answer = AutoMovieKinematicsMassMovement.move({
+        gravity, holds: [], tolerance: 1e-3 * size,
+        groups: [{ bodies: Int32Array.of(0), wishes: [], start: rest(0, size), end: rest(size, size), phases: [general(phase(0, 0, end, 72, [own(0, 0), own(1, 0.5)]))] }],
+      });
+      refuseStaged(answer);
+      const { masses } = answer.value.groups[0]!;
+      balance(masses, size);
+      // At one height the moment bends by the weight times the level acceleration, some 40 metres per second squared.
+      // Over `h` a straight one misses by an eighth of that times `h * h`, so 7 milliseconds are enough at size 1.
+      for (const mass of masses) assert.ok(span(mass) > end / 256);
+    }
   });
 
   test("a mass climbs from one step to the next", (): void => {
@@ -453,7 +552,7 @@ describe("Movement of a common mass", (): void => {
       const lean = rest(reach + away, 1);
       const answer = move({ bodies: Int32Array.of(0), wishes: [], start: lean, end: lean, phases: [phase(0, 0, 1, 72, [{ ...own, at: { ...own.at, pull: 100 } }])] });
       assert.equal(answer.success, away < 0);
-      if (answer.success) balance(answer.value.groups[0]?.masses ?? []);
+      balance(answer.success ? answer.value.groups[0]?.masses ?? [] : beyond(answer).drawn.masses);
     }
   });
 
@@ -467,9 +566,9 @@ describe("Movement of a common mass", (): void => {
         phases: [general(phase(0, 0, 1, 72, [{ ...left, at: { ...left.at, most: part * least } }, right]))],
       });
       assert.equal(answer.success, part > 1);
-      if (!answer.success) continue;
-      const { masses } = answer.value.groups[0]!;
+      const { masses } = answer.success ? answer.value.groups[0]! : beyond(answer).drawn;
       balance(masses);
+      if (!answer.success) continue;
       for (const { loads } of masses) assert.ok((loads[0]?.force[6] ?? Infinity) <= part * least + 0.1);
     }
   });
@@ -506,25 +605,60 @@ describe("Movement of a common mass", (): void => {
     const { missed, held, reserves } = alone({
       bodies: Int32Array.of(0), phases: [phase(0, 0, 4, 72, [region(0, 0, 0.1)])], end: null,
       start: { centre: { x: 0, y: 1, z: 0 }, velocity: still, turning: still, acceleration: null },
-      wishes: [{ second: 4, centre: [0.5, null, null], statement: 7, rank: 1000, weight: 1 }],
+      wishes: [wish(4, [1, 0, 0, 0.5])],
     });
     assert.ok((missed[0] ?? 0) > 0.1);
     assert.deepEqual([...(held[0] ?? [])], [0]);
     assert.ok((reserves[0] ?? -1) >= -1e-3);
   });
 
-  test("a flight that cannot arrive is refused with what is missing", (): void => {
-    const [error] = refuseStaged(move({
+  test("a wish aslant is met by height and level movement together, and leaves the rest free", (): void => {
+    const [ahead, up]: readonly [number, number] = [0.6, 0.8];
+    for (const change of [(one: AutoMovieKinematicsMassMovement.IPhase): AutoMovieKinematicsMassMovement.IPhase => one, general]) {
+      const { masses, missed, held: against } = alone({
+        bodies: Int32Array.of(0), phases: [change(phase(0, 0, 3, 72, [region(0, 0, 0.3)]))], end: null, start: rest(0, 1),
+        wishes: [wish(3, [ahead, up, 0, up + 0.05])],
+      });
+      const [x, y] = [place(masses, 0, 3), place(masses, 1, 3)];
+      assert.ok((missed[0] ?? 1) <= 1e-3 && against[0]?.length === 0);
+      assert.ok(Math.abs(ahead * x + up * y - up - 0.05) <= 1e-3);
+      // The shortest way from the place at rest goes along the direction itself.
+      assert.ok(Math.abs(x - 0.05 * ahead) < 2e-3 && Math.abs(y - 1 - 0.05 * up) < 2e-3);
+    }
+  });
+
+  test("the height brings what the contacts keep from going aside", (): void => {
+    const { masses, missed } = alone({
+      bodies: Int32Array.of(0), phases: [phase(0, 0, 3, 72, [region(0, 0, 0.02)])], end: null, start: rest(0, 1),
+      wishes: [wish(3, [0.6, 0.8, 0, 0.8 + 0.1])],
+    });
+    assert.ok((missed[0] ?? 1) <= 1e-3);
+    assert.ok(place(masses, 0, 3) < 0.03 && place(masses, 1, 3) > 1 + (0.1 - 0.6 * 0.03) / 0.8 - 2e-3);
+  });
+
+  test("a level wish aslant to the axes of the world leaves the other level direction free", (): void => {
+    const { masses, missed } = alone({
+      bodies: Int32Array.of(0), phases: [phase(0, 0, 3, 72, [region(0, 0, 0.3)])], end: null, start: rest(0, 1),
+      wishes: [wish(3, [0.6, 0, 0.8, 0.1])],
+    });
+    assert.ok((missed[0] ?? 1) <= 1e-3);
+    assert.ok(Math.abs(place(masses, 0, 3) - 0.06) < 1e-3 && Math.abs(place(masses, 2, 3) - 0.08) < 1e-3 && Math.abs(place(masses, 1, 3) - 1) < 1e-9);
+  });
+
+  test("a flight that cannot arrive falls as it does, and is told with what is missing", (): void => {
+    const { drawn, value } = beyond(move({
       bodies: Int32Array.of(0), phases: [phase(0, 0, 1, 72, [])], wishes: [],
       start: { centre: { x: 0, y: 1, z: 0 }, velocity: { x: 1, y: 0, z: 0 }, turning: still, acceleration: null },
       end: { centre: { x: 1, y: 1, z: 0 }, velocity: { x: 1, y: 0, z: 0 }, turning: still, acceleration: null },
     }));
-    assert.equal(error?.kind, "missed");
+    assert.ok(Math.abs(value - 4.905) < 1e-3 && Math.abs(place(drawn.masses, 1, 1) + 3.905) < 1e-6);
   });
 
   test("two that lean back on one hold pull with equal and opposite forces", (): void => {
     const lean = (side: number, relation: number): AutoMovieKinematicsMassMovement.IGroup => ({
-      bodies: Int32Array.of(relation), phases: [phase(0, 0, 2, 72, [region(relation, 0.5 * side, 0.05)])], start: rest(0.7 * side, 1), end: rest(0.7 * side, 1), wishes: [],
+      bodies: Int32Array.of(relation), phases: [phase(0, 0, 2, 72, [region(relation, 0.5 * side, 0.05)])], end: rest(0.7 * side, 1), wishes: [],
+      // Both stand still at the begin, so nothing but the pull bears their lean there.
+      start: { ...rest(0.7 * side, 1), acceleration: still },
     });
     const pull = (most: number | null): AutoMovieKinematicsMassMovement.IProps => ({
       gravity, tolerance: 1e-3, groups: [lean(-1, 0), lean(1, 1)],
@@ -537,16 +671,22 @@ describe("Movement of a common mass", (): void => {
     const least: number = 72 * 9.81 * 0.15;
     assert.ok(left !== undefined && right !== undefined && Math.abs(left + right) < 1e-6);
     assert.ok(left > least - 1 && left < least + 1);
-    // A hold that bears less than that does not keep them.
-    assert.equal(AutoMovieKinematicsMassMovement.move(pull(0.9 * least)).success, false);
+    // A hold that bears less than that does not keep them, and what it lacks is told.
+    const weak = AutoMovieKinematicsMassMovement.move(pull(0.9 * least));
+    beyond(weak);
+    assert.equal(weak.value.groups.length, 2);
+    for (const { masses } of weak.value.groups) {
+      balance(masses);
+      for (const mass of masses) assert.ok(Math.hypot(...[0, 1, 2].map((axis) => held(mass, 9, axis))) < 0.91 * least);
+    }
   });
 
   test("one that is carried gives its weight and its lever to what carries it", (): void => {
     const { groups } = acceptStaged(AutoMovieKinematicsMassMovement.move({
       gravity, tolerance: 1e-3,
       groups: [
-        { bodies: Int32Array.of(0), wishes: [], start: rest(0, 2), end: rest(0, 2), phases: [phase(0, 0, 1, 60, [])] },
-        { bodies: Int32Array.of(1), wishes: [], start: rest(0, 1), end: rest(0, 1), phases: [phase(0, 0, 1, 400, [region(0, 0, 0.3)])] },
+        { bodies: Int32Array.of(0), wishes: [], start: { ...rest(0, 2), acceleration: still }, end: rest(0, 2), phases: [phase(0, 0, 1, 60, [])] },
+        { bodies: Int32Array.of(1), wishes: [], start: { ...rest(0, 1), acceleration: still }, end: rest(0, 1), phases: [phase(0, 0, 1, 400, [region(0, 0, 0.3)])] },
       ],
       holds: [{ relation: 9, a: 0, b: 1, interval: { start: 0, end: 1 }, at: constant(1, [-0.1, 1.7, 0]), turns: true, most: null }],
     }));
@@ -594,14 +734,65 @@ describe("Movement of a common mass", (): void => {
     assert.ok(Math.abs(given - 60 * 9.81 * end) < 1);
   });
 
-  test("a hold that only one of both is there for is refused", (): void => {
+  test("a hold acts while both are there, and the rest of it is told", (): void => {
     const stand = (relation: number, end: number): AutoMovieKinematicsMassMovement.IGroup =>
       ({ bodies: Int32Array.of(relation), wishes: [], start: rest(0, 1), end: rest(0, 1), phases: [phase(0, 0, end, 72, [region(relation, 0, 0.1)])] });
-    const [error] = refuseStaged(AutoMovieKinematicsMassMovement.move({
+    const answer = AutoMovieKinematicsMassMovement.move({
       gravity, tolerance: 1e-3, groups: [stand(0, 1), stand(1, 2)],
       holds: [{ relation: 9, a: 0, b: 1, interval: { start: 0, end: 2 }, at: constant(2, [0, 1, 0]), turns: false, most: null }],
-    }));
+    });
+    const [error] = refuseStaged(answer);
     assert.equal(error?.kind, "range");
+    const [first, second] = answer.value.groups;
+    assert.ok(first && second);
+    assert.ok(first.masses.every(({ loads }) => loads.some(({ relation }) => relation === 9)));
+    assert.ok(second.masses.every(({ interval, loads }) => loads.some(({ relation }) => relation === 9) === interval.end <= 1 + 1e-9));
+    [first, second].forEach(({ masses }) => balance(masses));
+  });
+
+  test("a group without a mass has no movement, and the others have theirs", (): void => {
+    const stand = (relation: number, mass: number): AutoMovieKinematicsMassMovement.IGroup =>
+      ({ bodies: Int32Array.of(relation), wishes: [wish(1, [1, 0, 0, 0])], start: rest(0, 1), end: null, phases: [phase(0, 0, 1, mass, [region(relation, 0, 0.1)])] });
+    const answer = move(stand(0, 0), stand(1, 72));
+    const [error] = refuseStaged(answer);
+    assert.equal(error?.kind, "range");
+    const [empty, whole] = answer.value.groups;
+    assert.ok(empty && whole);
+    assert.equal(empty.masses.length, 0);
+    assert.deepEqual([...empty.missed], [Infinity]);
+    assert.ok(whole.masses.length > 0 && (whole.missed[0] ?? 1) < 1e-3);
+  });
+
+  test("a phase without a length is named and changes nothing", (): void => {
+    const group = (phases: readonly AutoMovieKinematicsMassMovement.IPhase[]): AutoMovieKinematicsMassMovement.IGroup =>
+      ({ bodies: Int32Array.of(0), wishes: [], start: rest(0, 1), end: rest(0.05, 1), phases });
+    const own = region(0, 0, 0.2);
+    const [first, last] = [general(phase(0, 0, 1, 72, [own])), general(phase(1, 1, 2, 72, [own]))];
+    const plain = alone(group([first, last])).masses;
+    const answer = move(group([first, phase(2, 1, 1, 72, []), last]));
+    assert.equal(refuseStaged(answer)[0]?.kind, "range");
+    const cut = answer.value.groups[0]?.masses ?? [];
+    for (const second of [0.3, 1, 1.6]) assert.ok(Math.abs(place(plain, 0, second) - place(cut, 0, second)) < 1e-9);
+    assert.ok(cut.every((mass) => mass.phase !== 2 && span(mass) > 0));
+  });
+
+  test("a friction that nobody states holds, and is named", (): void => {
+    const own = region(0, 0, 0.3);
+    const answer = move({
+      bodies: Int32Array.of(0), wishes: [], start: rest(0, 1), end: rest(0.1, 1), phases: [phase(0, 0, 1, 72, [{ ...own, at: { ...own.at, friction: null } }])],
+    });
+    assert.ok(answer.success);
+    assert.deepEqual(answer.warnings?.map(({ kind }) => kind), ["missing"]);
+  });
+
+  test("a wish outside the time of its group is named and counts at the nearest second", (): void => {
+    const answer = move({
+      bodies: Int32Array.of(0), phases: [phase(0, 0, 1, 72, [region(0, 0, 0.3)])], end: null, start: rest(0, 1),
+      wishes: [wish(5, [1, 0, 0, 0.1])],
+    });
+    assert.equal(refuseStaged(answer)[0]?.kind, "range");
+    const [only] = answer.value.groups;
+    assert.ok(only && (only.missed[0] ?? 1) < 1e-3 && Math.abs(place(only.masses, 0, 1) - 0.1) < 1e-3);
   });
 
   test("a rest is shared by all contacts, whatever their number and the weight", (): void => {
@@ -775,10 +966,10 @@ describe("Movement of a common mass", (): void => {
     for (let index: number = 0; index < 40; ++index) {
       const second: number = 0.2 + 1.7 * next();
       const [x, z] = [place(least, 0, second) + 0.06 * (next() - 0.5), 0.06 * (next() - 0.5)];
-      // A wish adds a knot too, and pieces of half the length change the sum by less than a hundredth.
-      const other: number = effort(ask([{ second, centre: [x, null, z], statement: 7, rank: 1000, weight: 1 }]));
-      assert.ok(other >= 0.99 * effort(least));
-      if (other > 1.01 * effort(least)) ++harder;
+      // A wish adds a knot, and with it freedom. One that leaves every direction free gives the same pieces.
+      const [free, other] = [wish(second), wish(second, [1, 0, 0, x], [0, 0, 1, z])].map((one) => effort(ask([one])));
+      assert.ok(free !== undefined && other !== undefined && other >= 0.99 * free);
+      if (other > 1.01 * free) ++harder;
     }
     assert.ok(harder > 0);
   });

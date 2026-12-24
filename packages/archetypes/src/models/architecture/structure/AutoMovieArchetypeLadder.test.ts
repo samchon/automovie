@@ -9,6 +9,7 @@ import { test } from "vitest";
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeLadder } from "./AutoMovieArchetypeLadder";
+import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 const LEANING: AutoMovieArchetypeLadder.IParams = {
   location: {
@@ -71,30 +72,28 @@ test("sets each rail outside the rung's clear width on its own side and keeps a 
   assert.ok(Math.abs(site(fixed, "rung4").frame.translation.z) <= 1e-12);
 });
 
-test("refuses fewer than 2, more than 30 or a fractional number of rungs", (): void => {
+test("reports fewer than 2, more than 30 or a fractional number of rungs", (): void => {
   for (const rungs of [1, 31, 2.5]) {
-    const refused = compiler.model.compile(
+    const faulty = compiler.model.compile(
       AutoMovieArchetypeLadder.create({ ...LEANING, rungs }),
     );
-    assert.equal(refused.success, false, `${rungs} rungs`);
+    const faults = requireDrawnFaults(faulty, `${rungs} rungs`);
     assert.ok(
-      refused.errors.some((error) => error.segments.at(-1) === "rungs"),
+      faults.some((error) => error.segments.at(-1) === "rungs"),
       `${rungs} rungs`,
     );
   }
 });
 
-test("refuses clear widths below OSHA 1910.23(b)(4) minimums", (): void => {
-  for (const [kind, width, minimum] of [
-    ["leaning", 0.28, 0.29],
-    ["fixed", 0.4, 0.41],
-  ] as const) {
-    const refused = compiler.model.compile(
-      AutoMovieArchetypeLadder.create({ ...LEANING, kind, width }),
+test("builds a stated width and spacing outside OSHA 1910.23(b)'s and reports a width of zero", (): void => {
+  for (const kind of ["leaning", "fixed"] as const) {
+    const ladder = build({ ...LEANING, kind, width: 0.2, spacing: 0.4 });
+    assert.ok(Math.abs(site(ladder, "leftRail").frame.translation.x - (0.2 / 2 + 0.015)) <= 1e-12, kind);
+    assert.ok(Math.abs((site(ladder, "leftRail").length ?? NaN) - 9 * 0.4) <= 1e-12, kind);
+    const faults = requireDrawnFaults(
+      compiler.model.compile(AutoMovieArchetypeLadder.create({ ...LEANING, kind, width: 0 })),
+      kind,
     );
-    assert.equal(refused.success, false, `${kind} ${width}`);
-    const finding = refused.errors.find((error) => error.segments.at(-1) === "width");
-    assert.ok(finding, `${kind} ${width}`);
-    assert.deepEqual(finding.feasible, { kind: "range", minimum, maximum: null, unit: "m" });
+    assert.ok(faults.some((error) => error.segments.at(-1) === "width"), kind);
   }
 });

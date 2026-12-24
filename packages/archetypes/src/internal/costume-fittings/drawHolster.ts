@@ -7,6 +7,7 @@ import type {
 
 import type { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
 import { HOLSTER_BANDS } from "../wearable-geometry/HOLSTER_BANDS";
+import { countLimit } from "../authored-measures/countLimit";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { HOLSTER_BLADES } from "../wearable-geometry/HOLSTER_BLADES";
 import { HOLSTER_BLADE_BANDS } from "../wearable-geometry/HOLSTER_BLADE_BANDS";
@@ -51,13 +52,10 @@ const THROAT_LIP: IAutoMovieModelLimit<Dimension> = {
   source: "Authored throat lip overhang past the body width and thickness.",
 };
 
-const QUIVER_SLOTS: IAutoMovieModelLimit<Dimension> = {
-  required: true,
-  minimum: 1,
-  maximum: null,
-  unit: "",
-  source: "Authored whole number of arrow slots in the quiver.",
-};
+const QUIVER_SLOTS: IAutoMovieModelLimit<Dimension> = countLimit(
+  1,
+  "Authored whole number of arrow slots in the quiver.",
+);
 
 const FLAP_OPEN: IAutoMovieModelLimit<Dimension> = {
   required: true,
@@ -71,6 +69,11 @@ const FLAP_OPEN: IAutoMovieModelLimit<Dimension> = {
 /**
  * Shared draw specification for all five worn weapon and ammunition carriers:
  * belt holster, scabbard, sheath, quiver and cartridge box.
+ *
+ * @param kind The carrier.
+ * @param params The author's sizes and choices.
+ * @param seed Draws what the author leaves free.
+ * @param places How many cartridges the tins of a cartridge box have room for.
  */
 export function drawHolster(
   kind: AutoMovieArchetypeHolster.Kind,
@@ -80,6 +83,7 @@ export function drawHolster(
     sizes?: "published" | "specimen";
   },
   seed?: number,
+  places: number | null = null,
 ): IAutoMovieModelDraw<Dimension> {
   const { midRide, lowRide, highRide } = HOLSTER_MODELS.holster!;
   const { scabbard, sheath } = HOLSTER_BLADES;
@@ -215,6 +219,10 @@ export function drawHolster(
               wall: POSITIVE_LENGTH,
               flapThickness: POSITIVE_LENGTH,
               flapOpen: FLAP_OPEN,
+              slots: {
+                ...countLimit<Dimension>(1, "Each cartridge stands in a place of the tins."),
+                maximum: places,
+              },
               mass: POSITIVE_MASS,
             },
             choices: {

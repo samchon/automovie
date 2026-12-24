@@ -110,7 +110,7 @@ export function splitHumanFaceUnitJaw(
       if (total <= 0) continue;
       pairs.push(["head", total * (1 - share)], ["jaw", total * share]);
       const shared: IAutoMovieHumanSkinWeightBinding =
-        truncateAndNormalizeWeights(pairs);
+        truncateAndNormalizeWeights(pairs, "head");
       for (let s: number = 0; s < 4; ++s) {
         boneIndices[vOff + s] = index!.get(shared.joints[s]!)!;
         weights[vOff + s] = shared.weights[s]!;

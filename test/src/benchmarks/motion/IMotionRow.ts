@@ -1,5 +1,6 @@
 /** What one case of a workload gave in one version. */
 export interface IMotionRow {
+  /** The `name` of the workload that ran. */
   readonly workload: string;
 
   /** The arguments the case ran with, by name. */

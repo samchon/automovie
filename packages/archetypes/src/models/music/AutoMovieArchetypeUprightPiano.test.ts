@@ -46,4 +46,27 @@ describe("AutoMovieArchetypeUprightPiano", (): void => {
         assert.ok(at(1).x < at(88).x, "the bass is at -X");
       }
   });
+
+  it("lays as many keys as its author states from the pitch they start at, between as many pedals", (): void => {
+    const made = compiler.model.compile(AutoMovieArchetypeUprightPiano.create({
+      location: { file: "src/models/music/AutoMovieArchetypeUprightPiano.test.ts", line: 57, column: 46 },
+      ...INSTRUMENT_INPUTS.uprightPiano,
+      build: { keys: 13, lowest: 36, pedals: 3 },
+    }, 1));
+    assert.ok(made.success);
+    const { affordances, dimensions } = made.value.model;
+    const at = (id: string) => {
+      const site = affordances.find((one) => one.id === id);
+      assert.ok(site !== undefined, id);
+      return site.frame.translation;
+    };
+    const steps = Array.from({ length: 13 }, (_, key) =>
+      Math.round(((at(`key${key + 1}`).x - at("key1").x) / dimensions.octave!) * 14),
+    );
+    // Half steps of the white keys over one octave from C to C.
+    assert.deepEqual(steps, [0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 14]);
+    assert.equal(affordances.some(({ id }) => id === "key14"), false);
+    assert.ok(at("softPedal").x < at("middlePedal").x);
+    assert.ok(at("middlePedal").x < at("damperPedal").x);
+  });
 });

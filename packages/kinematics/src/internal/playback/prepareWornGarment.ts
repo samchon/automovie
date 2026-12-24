@@ -25,6 +25,7 @@ import { prepareWearerSkin } from "./prepareWearerSkin";
 import { readGarmentCuts } from "./readGarmentCuts";
 import { readGarmentLayer } from "./readGarmentLayer";
 import { standGarmentWearer } from "./standGarmentWearer";
+import { withoutValue } from "../query-answer/withoutValue";
 
 /** Metres by which the moving skin may miss its correctives, half of what its coarser drawing may leave it. */
 const STRAIGHT: number = 2.5e-4;
@@ -104,7 +105,7 @@ export function prepareWornGarment(props: {
     const drawn = model.product({
       target: "dressing", id: dressing.id, scope: dressing.type === "reference" ? dressing.scope ?? scope : scope,
     }, { type: "wearerSkin" });
-    if (!drawn.success) return drawn;
+    if (!drawn.success) return withoutValue(drawn);
     const { indices, deviation } = drawn.value;
     const place = prepareWearerSkin(drawn.value, bones, rig.parents, [...approach, ...frames], STRAIGHT);
     // What it misses also comes out of the room that the fit left.

@@ -37,6 +37,17 @@ void test("a trial opens where its shown act starts, whatever leads in to it", (
   assert.equal(bakeLeadIn({ id: "a scene", act: null }, overlaid), 0);
 });
 
+void test("a take that tells why it leaves the act out opens at its start", (): void => {
+  const lost = { id: "lost", act: { subject: "a", index: 7 } };
+  const errors: ITake["errors"] = [{
+    domain: "constraint", kind: "type", severity: "error", path: "action.name", value: "lost",
+    expected: "a published action", reason: "The composition needs lost", fix: "Use a published action.",
+  }];
+  assert.equal(bakeLeadIn(lost, { ...take, errors }), 0);
+  assert.equal(bakeLeadIn({ id: "whirl", act: { subject: "a", index: 2 } }, { ...take, errors }), 1.3);
+  assert.throws((): number => bakeLeadIn(lost, { ...take, errors: [] }), /lost/u);
+});
+
 void test("an act the take does not place is an error, not a start at zero", (): void => {
   assert.throws((): number => bakeLeadIn({ id: "lost", act: { subject: "a", index: 7 } }, take), /lost/u);
   assert.throws((): number => bakeLeadIn({ id: "lost", act: { subject: "nobody", index: 0 } }, take), /nobody/u);

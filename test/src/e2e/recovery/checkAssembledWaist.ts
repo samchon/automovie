@@ -1,4 +1,5 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieGeometryText } from "@automovie/geometry";
 import type {
   IAutoMovieHumanConstructionInput,
   IAutoMovieHumanParameters,
@@ -42,8 +43,12 @@ export function checkAssembledWaist(
     const { model, bodyMesh, coordinates, constructionDiagnostics, pieceDiagnostics } =
       skin.value;
     assert.ok(coordinates);
-    assert.deepEqual(constructionDiagnostics, []);
-    assert.deepEqual(pieceDiagnostics, []);
+    // The photographed eyes open 7.5 and 6 mm high, and the skin draws the left one twice.
+    assert.deepEqual(
+      constructionDiagnostics.map(({ node, contract }) => ({ node, contract })),
+      [{ node: "head.face.eyePair.palpebralFissureHeight", contract: "a skin that follows each side" }],
+    );
+    assert.deepEqual(pieceDiagnostics, {});
     checkRecoverySkin(bodyMesh, model);
 
     // The owners of the surface tell the trunk from an arm beside it.
@@ -65,9 +70,9 @@ export function checkAssembledWaist(
       ({ field, observed, projected }) => ({ field, observed, projected }),
     ));
     assert.deepEqual(
-      compared.value.map(({ view, field }): string => `${view} ${field}`).sort(),
+      compared.value.map(({ view, field }): string => `${view} ${field}`).sort(AutoMovieGeometryText.compareCodeUnits),
       views.flatMap(({ marks }, view: number): string[] =>
-        Object.keys(marks.spans).map((field: string): string => `${view} ${field}`)).sort(),
+        Object.keys(marks.spans).map((field: string): string => `${view} ${field}`)).sort(AutoMovieGeometryText.compareCodeUnits),
       "Every marked width crosses the skin once",
     );
     for (const { field, residual } of compared.value)

@@ -159,7 +159,14 @@ const VARIANTS: Readonly<
   AutoMovieArchetypeTool: TOOL_INPUTS,
   AutoMovieArchetypeWearable: {
     watch: WEARABLE_INPUTS.watch,
-    hat: WEARABLE_INPUTS.hat,
+    // By its head and its brim, as its maker measures a hat.
+    hat: {
+      kind: "hat",
+      style: "brimHat",
+      height: WEARABLE_INPUTS.hat.height,
+      thickness: WEARABLE_INPUTS.hat.thickness,
+      mass: WEARABLE_INPUTS.hat.mass,
+    },
     spectacles: WEARABLE_INPUTS.spectacles,
     helmet: WEARABLE_INPUTS.helmet,
   },
@@ -508,7 +515,7 @@ export function listArchetypeFamilies(): Readonly<
         alternatives: modelFormsOf(value, key, { ...base, ...choice }),
         excludes: (form, dimension, figure) => {
           // Read shafts settle a cart's gap behind the horse, so a model that
-          // has them refuses a stated one.
+          // has them reports a stated one.
           const shafts = (
             value as { MODELS?: { shafts?: Record<string, unknown> } }
           ).MODELS?.shafts?.[form];

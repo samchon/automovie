@@ -29,6 +29,7 @@ import { TWO_LEGGED_RIG } from "../internal/test/TWO_LEGGED_RIG";
 import { acceptStaged } from "../internal/test/acceptStaged";
 import { askPose } from "../internal/test/askPose";
 import { drawChain } from "../internal/test/drawChain";
+import { drawWheel } from "../internal/test/drawWheel";
 import { measureApart } from "../internal/test/measureApart";
 import { placePart } from "../internal/test/placePart";
 import { prepareSolids } from "../internal/test/prepareSolids";
@@ -389,8 +390,11 @@ describe("The pose of one moment", (): void => {
         wanted.forEach((value, index) => close(valuesOf(solved)[index]!, value, habits.includes(index) ? 1e-3 : 0));
   });
 
-  /** A shoulder of three hinges at one place, an upper link, an elbow and a lower link. */
-  const limb = (bend?: IAutoMovieRigBend): IAutoMovieRig => drawChain("limb", [{ length: 0 }, { length: 0, direction: Z }, { length: 0.3, direction: Y }, { length: 0.3 }], {
+  /**
+   * A shoulder of three hinges at one place, an upper link, an elbow and a lower link. The way
+   * to the wanted side turns the upper link by up to 174 degrees, so its hinge admits more.
+   */
+  const limb = (bend?: IAutoMovieRigBend): IAutoMovieRig => drawChain("limb", [{ length: 0 }, { length: 0, direction: Z }, { length: 0.3, direction: Y, freedom: { range: { least: -270, most: 270 } } }, { length: 0.3 }], {
     ends: [{ id: "chain", from: "base", site: "tip", rest: place(0, 0.6, 0), ...(bend === undefined ? {} : { bend }) }],
   });
 
@@ -440,6 +444,90 @@ describe("The pose of one moment", (): void => {
       close((later![0] - then![0]) / (2 * step), vy, 1e-4);
       close((later![1] - then![1]) / (2 * step), vz, 1e-4);
     }
+  });
+
+  test("a coordinate that touches the end of its range rests there while its body passes with one rate", (): void => {
+    let inward: number = 0;
+    for (const [joint, field, sign] of [[0, "most", 1], [2, "least", -1]] as const)
+      for (const [vy, vz] of [[0.3, 0.2], [-0.3, -0.2], [0.1, -0.4], [-0.1, 0.4]] as const) {
+        const rig: IAutoMovieRig = plane(LENGTHS, { [joint]: { range: { least: -170, most: 170, [field]: BASE[joint]! }, rest: BASE[joint]! } });
+        const stated = stateBodies({
+          bodies: [{ rig, fixed: true, values: joints(BASE) }, { rig: GROUND_RIG, id: "mark", fixed: true, place: place(0, ...endOf(BASE)) }],
+          statements: [wishFrame({ id: "asked", around: frame("mark"), of: frame("plane", "tip"), hold: { y: 0, z: 0 } })],
+        });
+        const near: IAutoMovieResolvedPose = { bodies: stated.pose.bodies.map((one) => ({
+          ...one, velocity: { linear: one.body === 1 ? { x: 0, y: vy, z: vz } : { x: 0, y: 0, z: 0 }, angular: { x: 0, y: 0, z: 0 } }, rates: new Float64Array(one.values.length),
+        })) };
+        const [ends, passes] = [ask(stated, { near }), ask(stated, { near, passing: Int32Array.of(0) })].map((solved) => {
+          const rates: Float64Array | null = solved.pose.bodies[0]!.rates;
+          assert.ok(rates !== null);
+          const [then, later] = [-1e-4, 1e-4].map((seconds) => endOf(valuesOf(solved).map((value, index) => value + seconds * rates[index]!)));
+          close((later![0] - then![0]) / 2e-4, vy, 1e-4);
+          close((later![1] - then![1]) / 2e-4, vz, 1e-4);
+          return rates[joint]! * sign;
+        });
+        // One that begins or ends here may leave the end inward, and one that passes may not.
+        assert.ok(ends! <= 1e-9);
+        if (ends! < -1) ++inward;
+        close(passes!, 0, 1e-9, `joint ${joint}, ${vy} ${vz}`);
+      }
+    assert.ok(inward >= 2, "no rate that leads inward was tried");
+  });
+
+  test("a pose stays the easiest with its rates, also where it is not firm and where a speed is wanted", (): void => {
+    /** A chain, the turns that it departs from, the cost of each and the places of its end. */
+    interface IBent {
+      readonly lengths: readonly number[];
+      readonly base: readonly number[];
+      readonly costs: readonly number[];
+      readonly goals: readonly (readonly [y: number, z: number])[];
+    }
+    const [lengths, base]: readonly (readonly number[])[] = [[0.3, 0.25, 0.2, 0.2, 0.15], [20, 25, 30, 25, 20]];
+    const bent: IBent = { lengths: lengths!, base: base!, costs: [1, 1, 1, 1, 1], goals: DIRECTIONS.flatMap((direction) => [0.04, 0.12, 0.2].map((far) => beside(endOf(base!, lengths!), direction, far))) };
+    // Three equal links that are nearly straight are pressed together, as a rod that buckles. With these costs the
+    // least cost lies along (1, 0, -3) with the load 2 (1 - s0 / s), and the way beside it bends for the load 3.
+    // So from s0 = 2 to s = 12 degrees the pose is firm by 1 - (2 / 3) (1 - 1 / 6) = 0.44, for small turns.
+    const pressed: IBent = { lengths: [0.4, 0.4, 0.4], base: [2, 0, -6], costs: [3, 0.5, 1], goals: [endOf([12, 0, -36], [0.4, 0.4, 0.4])] };
+    const speed: readonly [y: number, z: number] = [0.2, -0.3];
+    const bodyOf = (y: number, z: number) => ({ linear: { x: 0, y, z }, angular: { x: 0, y: 0, z: 0 } });
+    /** The part of the slope of the cost along the turns that leave the end of the chain where it is, radians. */
+    const openPart = ({ lengths, base, costs }: IBent, values: ArrayLike<number>): readonly number[] => {
+      const product = (a: readonly number[], b: readonly number[]): number => a.reduce((sum, one, index) => sum + one * b[index]!, 0);
+      const without = (from: readonly number[], other: readonly number[]): readonly number[] => from.map((one, index) => one - (product(from, other) / product(other, other)) * other[index]!);
+      const [y, z] = endOf(values, lengths);
+      const hinges = lengths.map((_, link) => endOf(values, lengths, link));
+      const up: readonly number[] = hinges.map(([, at]) => at - z);
+      const along: readonly number[] = without(hinges.map(([at]) => y - at), up);
+      return without(without(base.map((value, index) => (costs[index]! * (values[index]! - value)) / DEGREE), up), along);
+    };
+    let soft: number = 0;
+    for (const chain of [bent, pressed])
+      for (const [y, z] of chain.goals)
+        for (const wanted of [false, true]) {
+          const { lengths, base, costs } = chain;
+          const stated = stateBodies({
+            bodies: [{ rig: plane(lengths), fixed: true, values: joints(base) }, { rig: GROUND_RIG, id: "mark", fixed: true, place: place(0, y, z) }],
+            statements: [wanted
+              ? wishFrame({ id: "asked", of: frame("plane", "tip"), hold: { y, z }, speed: { velocity: { linear: { x: 0, y: speed[0], z: speed[1] } }, speedTolerance: 0.001 } })
+              : wishFrame({ id: "asked", around: frame("mark"), of: frame("plane", "tip"), hold: { y: 0, z: 0 } })],
+          });
+          const solved = ask(stated, { rounds: 200, costs: Float64Array.from(costs), near: { bodies: stated.pose.bodies.map((one) => ({
+            ...one, velocity: one.body === 1 && !wanted ? bodyOf(...speed) : bodyOf(0, 0), rates: new Float64Array(one.values.length),
+          })) } });
+          if (chain === pressed) assert.ok(meets(solved) && solved.eased && solved.firm !== null && solved.firm < 0.5, `firm ${solved.firm}, eased ${solved.eased}`);
+          if (!meets(solved) || !solved.eased) continue;
+          if (solved.firm !== null && solved.firm < 0.5) ++soft;
+          const { rates, values } = solved.pose.bodies[0]!;
+          assert.ok(rates !== null);
+          const step: number = 1e-4;
+          const [then, later] = [-step, step].map((seconds) => openPart(chain, values.map((value, index) => value + seconds * rates[index]!)));
+          const greatest: number = Math.max(...rates.map(Math.abs)) / DEGREE;
+          // The pose itself is at rest within a thousandth of a range, as in the test above.
+          then!.forEach((one, index) => close((later![index]! - one) / (2 * step), 0, 0.02 * greatest, `${wanted}, ${y} ${z}, ${index}`));
+          const [behind, ahead] = [-step, step].map((seconds) => endOf(values.map((value, index) => value + seconds * rates[index]!), lengths));
+          speed.forEach((one, axis) => close((ahead![axis]! - behind![axis]!) / (2 * step), one, 1e-4));
+        }
+    assert.ok(soft > 0, "no pose with a small bend of its cost was tried");
   });
 
   test("a speed that a stretched chain cannot give is told and moves no pose", (): void => {
@@ -513,11 +601,12 @@ describe("The pose of one moment", (): void => {
   const bars = (lengths: readonly number[]): IAutoMovieRig => drawChain("plane", lengths.map((length, index) => ({
     length, solids: [{ kind: "capsule", id: `bar-${index + 1}`, material: "steel", radius: RADIUS, halfLength: length / 2 - RADIUS, transform: place(0, length / 2, 0) }],
   })));
-  const wall = (front: number, back: number, top: number): stateBodies.IBody => ({
-    fixed: true, place: place(0, top - 1, (front + back) / 2),
+  /** A wall that reaches lower than the chain, so there is a way over it and none below. */
+  const wall = (front: number, back: number, top: number, low: number = -2): stateBodies.IBody => ({
+    fixed: true, place: place(0, (top + low) / 2, (front + back) / 2),
     rig: {
       type: "rig", id: "wall", location, materials: [{ id: "steel", friction: 0.4 }],
-      links: [{ id: "wall", mass: null, solids: [{ kind: "box", id: "stone", material: "steel", halfExtents: { x: 1, y: 1, z: (back - front) / 2 }, transform: place(0, 0, 0) }] }],
+      links: [{ id: "wall", mass: null, solids: [{ kind: "box", id: "stone", material: "steel", halfExtents: { x: 1, y: (top - low) / 2, z: (back - front) / 2 }, transform: place(0, 0, 0) }] }],
     },
   });
   const guarded = (base: readonly number[], goal: readonly [number, number], barrier: stateBodies.IBody): stateBodies.IStated => stateBodies({
@@ -553,7 +642,7 @@ describe("The pose of one moment", (): void => {
       assert.ok(answersOf(stated, solved, "keeps").every(({ outcome, pair }) => outcome.type === "met" && pair >= 0));
       const missed = answersOf(stated, solved, "asked");
       assert.ok(missed.some(({ outcome }) => outcome.type === "nearest"));
-      assert.ok(againstOf(missed).includes("keeps"));
+      assert.ok(againstOf(missed).includes("keeps"), `${JSON.stringify(missed)} at ${valuesOf(solved)}`);
       assert.equal(solved.firm, null);
     }
   });
@@ -782,8 +871,11 @@ describe("The pose of one moment", (): void => {
     near.bodies[1]!.values.forEach((value, index) => assert.ok(Math.abs(value - pose.bodies[1]!.values[index]!) > 0.1));
   });
 
-  /** A thing of one link that is held at its root. */
-  const thing = (id: string): IAutoMovieRig => ({ type: "rig", id, location, links: [{ id, mass: null, solids: [] }] });
+  /** A thing of one link that is held at its root. Who carries it carries its 200 grams. */
+  const thing = (id: string): IAutoMovieRig => ({
+    type: "rig", id, location,
+    links: [{ id, mass: { mass: 0.2, centre: { x: 0, y: 0, z: 0 }, moments: { x: 1e-4, y: 1e-4, z: 1e-4 }, products: { x: 0, y: 0, z: 0 } }, solids: [] }],
+  });
 
   test("a body on held feet lifts a thing that stays in its hand", (): void => {
     const values: readonly IAutoMovieStagingValue[] = [
@@ -849,9 +941,66 @@ describe("The pose of one moment", (): void => {
     }
   });
 
-  test("a part without a pose or with a cost of nothing is refused", (): void => {
+  test("a part without a pose begins at rest, and a freedom without a cost costs one", (): void => {
     const stated = reachTo([0.45, 0.8]);
-    assert.equal(refuseStaged(AutoMovieKinematicsPoseSolve.solve(askPose(stated, { near: { bodies: [] } })))[0]?.kind, "missing");
-    for (const costs of [[1, 1], [1, 0, 1]]) assert.equal(refuseStaged(AutoMovieKinematicsPoseSolve.solve(askPose(stated, { costs: Float64Array.from(costs) })))[0]?.kind, "conflict");
+    const placed = AutoMovieKinematicsPoseSolve.solve(askPose(stated, { near: { bodies: [] } }));
+    assert.ok(placed.success);
+    assert.deepEqual(placed.warnings?.map(({ kind }) => kind), ["missing"]);
+    assert.deepEqual(placed.value, ask(reachTo([0.45, 0.8], [0, 0, 0])));
+    for (const costs of [[1, 1], [1, 0, 1]]) {
+      const answer = AutoMovieKinematicsPoseSolve.solve(askPose(stated, { costs: Float64Array.from(costs) }));
+      assert.deepEqual(refuseStaged(answer).map(({ kind }) => kind), ["conflict"]);
+      assert.deepEqual(answer.value, ask(stated));
+    }
+  });
+
+  test("a wheel on the ground turns where its axle is led, and leads its axle where it is turned", (): void => {
+    const [radius, way]: readonly [number, number] = [0.25, 0.1];
+    const turn: number = -(way / radius) * DEGREE;
+    const free = { type: "open" } as const;
+    const wheel = (kind: "cylinder" | "sphere", first: boolean, x: number, hub: number): stateBodies.IStated => stateBodies({
+      bodies: [{ rig: GROUND_RIG, fixed: true }, { rig: drawWheel({ kind, radius }), place: place(x, radius, 0), values: [{ of: "hub", value: hub }] }],
+      statements: [relate("rolls", first ? frame("cart", "tread") : frame("ground", "top"), first ? frame("ground", "top") : frame("cart", "tread"), {
+        meet: "surfaces", hold: { turnX: free, turnY: free, turnZ: free },
+      })],
+    });
+    // The site stands at the middle of the wheel, and its +X lies along the axis.
+    const laid: IAutoMovieQuaternion = { x: 0, y: -Math.SQRT1_2, z: 0, w: Math.SQRT1_2 };
+    for (const kind of ["cylinder", "sphere"] as const) for (const first of [false, true]) {
+      const rolledOf = (stated: stateBodies.IStated): Asked => ({ second: 0.5, rolled: [{ statement: stated.numbers.get("rolls")!, at: place(0, radius, 0, laid), slip: [0, 0] }] });
+      const led: stateBodies.IStated = wheel(kind, first, way, 0);
+      const followed = ask(led, { ...rolledOf(led), costs: Float64Array.of(1e8, 1e8, 1e8, 1e8, 1e8, 1e8, 1) });
+      assert.ok(meets(followed), `${kind} ${first}`);
+      // The way is met within a tenth of its tolerance.
+      close(valuesOf(followed, 1)[0]!, turn, (1e-4 / radius) * DEGREE, kind);
+      const turned: stateBodies.IStated = wheel(kind, first, 0, turn);
+      const driven = ask(turned, { ...rolledOf(turned), costs: Float64Array.of(1, 1, 1, 1e8, 1e8, 1e8, 1e8) });
+      const { position } = driven.pose.bodies.find(({ body }) => body === 1)!.root;
+      assert.ok(meets(driven) && distance(position, { x: way, y: radius, z: 0 }) < 2e-4, `${kind} ${first} ${position.x}`);
+
+      // Where it begins to touch it has not slipped, and from there on its speeds already belong to each other.
+      const begun: stateBodies.IStated = wheel(kind, first, 0, 0);
+      const near: IAutoMovieResolvedPose = { bodies: begun.pose.bodies.map((one) => ({
+        ...one, velocity: { linear: one.body === 1 ? scale(X, 0.8) : scale(X, 0), angular: scale(X, 0) }, rates: new Float64Array(one.values.length),
+      })) };
+      const { rates, velocity } = ask(begun, { near, costs: Float64Array.of(1e8, 1e8, 1e8, 1e8, 1e8, 1e8, 1) }).pose.bodies.find(({ body }) => body === 1)!;
+      close(rates![0]!, (-0.8 / radius) * DEGREE, 0.02, kind);
+      close(velocity!.linear.x, 0.8, 1e-4);
+    }
+  });
+
+  test("a wish that cannot be read takes nothing from the others", (): void => {
+    const sound = reachTo([0.45, 0.8]);
+    const both: stateBodies.IStated = stateBodies({
+      bodies: [{ rig: plane(LENGTHS), fixed: true, values: joints(BASE) }],
+      statements: [
+        wishFrame({ id: "asked", of: frame("plane", "tip"), hold: { y: 0.45, z: 0.8 } }),
+        { type: "goal", id: "kept", location, when: { type: "moment", at: { type: "instant", id: "start" } }, aim: { type: "measure", measure: { type: "angle", a: frame("plane"), axisA: X, b: frame("plane", "tip"), axisB: X, about: X }, within: { least: 0, most: 0 } } },
+      ],
+    });
+    const answer = AutoMovieKinematicsPoseSolve.solve(askPose(both));
+    assert.deepEqual(refuseStaged(answer).map(({ kind }) => kind), ["undecided"]);
+    assert.deepEqual(answer.value.pose, ask(sound).pose);
+    assert.ok(meets(answer.value));
   });
 });

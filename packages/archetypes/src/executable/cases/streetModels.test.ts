@@ -14,6 +14,7 @@ import { AutoMovieArchetypeSignPost } from "../../models/architecture/structure/
 import { AutoMovieArchetypeTrafficCone } from "../../models/architecture/structure/AutoMovieArchetypeTrafficCone";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireDrawnFaults } from "./internal/requireDrawnFaults";
 
 const INCH: number = AutoMovieArchetypeUnits.INCH;
 const FOOT: number = AutoMovieArchetypeUnits.FOOT;
@@ -157,13 +158,13 @@ describe("a step and a kerb", (): void => {
     near(edge.frame.translation.y, 0.12, "edge height", 1e-12);
     near(edge.frame.translation.z, 0.125, "edge front", 1e-12);
     near(edge.length!, 0.915, "edge length", 1e-12);
-    const refused = obstacleCompiler.model.compile(AutoMovieArchetypeKerb.create({ location: { file: "src/executable/cases/streetModels.test.ts", line: 159, column: 52 },
+    const faulty = obstacleCompiler.model.compile(AutoMovieArchetypeKerb.create({ location: { file: "src/executable/cases/streetModels.test.ts", line: 159, column: 52 },
       kind: "kerb",
       height: 0,
     }));
-    assert.ok(!refused.success, "admitted");
+    const faults = requireDrawnFaults(faulty);
     assert.deepEqual(
-      refused.errors.map(({ segments }) => segments.at(-1)),
+      faults.map(({ segments }) => segments.at(-1)),
       ["height"],
     );
   });

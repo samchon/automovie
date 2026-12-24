@@ -12,13 +12,13 @@ const MINIMUM_ARGUMENT_TOLERANCE = AutoMovieGeometryNumericSearchOperations.MINI
  * thus keeps the best candidate. Only the parabolic proposal fits through
  * `value`: one that follows the order speeds the search, and one that does not
  * slows it to golden steps. Returns the best probed candidate; a tie with the
- * best replaces it. Throws for a nonpositive tolerance.
+ * best replaces it. The bracket shrinks to the tolerance, which ends the search.
+ * Throws for a nonpositive tolerance.
  */
 export function orderedMinimum<T>(props: IOrderedMinimumProps<T>): T {
   if (props.tolerance <= 0)
     throw new Error("A bracketed minimum needs a positive tolerance");
   const { probe, better, value, tolerance } = props;
-  const limit: number = props.limit ?? 64;
   let a: number = Math.min(props.low, props.high);
   let b: number = Math.max(props.low, props.high);
   let x: number = a + GOLDEN_SHARE * (b - a);
@@ -32,10 +32,11 @@ export function orderedMinimum<T>(props: IOrderedMinimumProps<T>): T {
   let fv: number = fx;
   let d: number = 0;
   let e: number = 0;
-  for (let k: number = 1; k < limit; k++) {
+  for (;;) {
     const middle: number = (a + b) / 2;
     const near: number = MINIMUM_ARGUMENT_TOLERANCE * Math.abs(x) + tolerance;
-    if (Math.abs(x - middle) <= 2 * near - (b - a) / 2) break;
+    // Written so that a bracket without a number ends the search too.
+    if (!(Math.abs(x - middle) > 2 * near - (b - a) / 2)) break;
     let parabolic: boolean = false;
     if (Math.abs(e) > near) {
       // The parabola through (v, fv), (w, fw) and (x, fx).

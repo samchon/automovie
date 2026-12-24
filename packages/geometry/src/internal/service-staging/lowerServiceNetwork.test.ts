@@ -57,7 +57,21 @@ test("lowers each declared run to its own world-space mesh and identity placemen
   assertBounds(straight.positions, [[7.5, 9.5], [1.875, 2.125], [1.125, 1.375]]);
 });
 
-test("honors the requested polygon sides and rejects nonintegral or open sections", () => {
+test("draws a duct with its corners mitred, so that it is as wide in the turn as before it", () => {
+  const network = plantRoomNetwork();
+  const { radius: _radius, ...bend } = network.segments[1]! as IAutoMovieServiceSegment & { radius: number };
+  const outline = [{ x: -0.2, y: -0.1 }, { x: 0.2, y: -0.1 }, { x: 0.2, y: 0.1 }, { x: -0.2, y: 0.1 }];
+  const { models } = lowerServiceNetwork({
+    environment: serviceEnvironment(),
+    network: { ...network, segments: [network.segments[0]!, { ...bend, profile: { outline, up: { x: 1, y: 0, z: 0 } } }] },
+  }).value;
+  // It rises at x = 9 with 0.1 to each side in x, and turns to -x at y = 2 without a pinch: its outer edge is at 9.1 and 2.1.
+  assertBounds(mesh(models?.[1]).positions, [[8, 9.1], [0.5, 2.1], [3.8, 4.2]]);
+  // Without stated sides a round run takes a multiple of four, which keeps its width.
+  assertBounds(mesh(models?.[0]).positions, [[7.5, 9.5], [1.875, 2.125], [1.125, 1.375]]);
+});
+
+test("honors the requested polygon sides and tells a count that no section has", () => {
   const environment = serviceEnvironment();
   const network = plantRoomNetwork();
   const coarse: IAutoMovieLowerServiceNetwork.IResult = lowerServiceNetwork({
@@ -72,16 +86,16 @@ test("honors the requested polygon sides and rejects nonintegral or open section
   for (const sides of [2, 4.5, Number.MAX_SAFE_INTEGER]) {
     const refused: IAutoMovieLowerServiceNetwork.IResult =
       lowerServiceNetwork({ network, environment, sides });
-    assert.equal(refused.success, false);
-    assert.equal(refused.value, null);
+    assert.ok(!refused.success);
     assert.deepEqual(
       refused.errors.map(({ domain, kind, path, value }) => [domain, kind, path, value]),
       [["constraint", "range", "$input.sides", sides]],
     );
+    assert.deepEqual(refused.value, lowerServiceNetwork({ network, environment }).value);
   }
 });
 
-test("refuses a graph whose legal port route reverses at a sweep point", (): void => {
+test("draws a run whose legal port route reverses and tells the point", (): void => {
   const environment = serviceEnvironment();
   const network = withSegment(plantRoomNetwork(), "west", (segment) => ({
     ...segment,
@@ -90,8 +104,10 @@ test("refuses a graph whose legal port route reverses at a sweep point", (): voi
   assert.ok(validateServiceNetwork({ environment, network }).success);
 
   const result = lowerServiceNetwork({ environment, network, sides: 8 });
-  assert.equal(result.success, false);
-  assert.equal(result.value, null);
+  assert.ok(!result.success);
+  assert.equal(result.value.models?.length, 2);
+  // The square end stands at the far point of the reversal.
+  assertBounds(mesh(result.value.models?.[0]).positions, [[7.25, 9.5], [1.875, 2.125], [1.125, 1.375]]);
   assert.equal(result.errors.length, 1);
   const finding = result.errors[0]!;
   assert.equal(finding.domain, "geometry");
@@ -100,7 +116,7 @@ test("refuses a graph whose legal port route reverses at a sweep point", (): voi
   assert.match(finding.reason, /doubles back at point 1/);
 });
 
-test("keeps the independent section, crossing and drainage findings", (): void => {
+test("draws every run beside the independent section, crossing and drainage findings", (): void => {
   const environment: IAutoMovieBuiltEnvironment = serviceEnvironment();
   const network: IAutoMovieServiceNetwork = serviceNetwork();
   const bare: IAutoMovieServiceNetwork = withSegment(network, "cold-run", (segment) => ({
@@ -114,14 +130,15 @@ test("keeps the independent section, crossing and drainage findings", (): void =
   }));
   const crossing: IAutoMovieLowerServiceNetwork.IResult =
     lowerServiceNetwork({ network: bare, environment, sides: 8 });
-  assert.equal(crossing.success, false);
-  assert.equal(crossing.value, null);
+  const whole = lowerServiceNetwork({ network, environment, sides: 8 }).value;
+  assert.ok(!crossing.success);
+  assert.deepEqual(crossing.value, whole);
   assert.ok(crossing.errors.some(({ path }) => path === "$input.segments[0].penetrations"));
 
   const drainage: IAutoMovieLowerServiceNetwork.IResult =
     lowerServiceNetwork({ network: undrained, environment, sides: 8 });
-  assert.equal(drainage.success, false);
-  assert.equal(drainage.value, null);
+  assert.ok(!drainage.success);
+  assert.deepEqual(drainage.value, whole);
   assert.ok(drainage.errors.some(({ path }) => path === "$input.zones[0].drains"));
 
   const both: IAutoMovieServiceNetwork = { ...bare, zones: undrained.zones };
@@ -134,8 +151,8 @@ test("keeps the independent section, crossing and drainage findings", (): void =
 
   const refused: IAutoMovieLowerServiceNetwork.IResult =
     lowerServiceNetwork({ network: both, environment, sides: 2 });
-  assert.equal(refused.success, false);
-  assert.equal(refused.value, null);
+  assert.ok(!refused.success);
+  assert.equal(refused.value.models?.length, network.segments.length);
   assert.equal(refused.errors[0]?.path, "$input.sides");
   assert.deepEqual(refused.errors.slice(1), [...authored.errors, ...wet.errors]);
   assert.deepEqual(refused.warnings ?? [], [...(authored.warnings ?? []), ...(wet.warnings ?? [])]);

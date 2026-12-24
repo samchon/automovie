@@ -42,6 +42,12 @@ export namespace AutoMovieArchetypeWagon {
     | "board"
     | "tongueHeight"
     | "bedRise"
+    | "floorBoard"
+    | "bolsterDepth"
+    | "poleDiameter"
+    | "poleHitch"
+    | "houndDiameter"
+    | "turnGap"
     | AutoMovieArchetypeCart.WheelDimension;
 
   /**

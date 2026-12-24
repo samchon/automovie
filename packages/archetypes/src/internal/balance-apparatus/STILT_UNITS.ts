@@ -20,4 +20,5 @@ export const STILT_UNITS: Readonly<
   cuff: "m",
   cuffHeight: "m",
   cuffWall: "m",
+  cuffOpening: "degrees",
 };

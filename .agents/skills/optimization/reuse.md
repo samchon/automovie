@@ -2,32 +2,31 @@
 
 ## Decide
 
-Pass a result directly to its consumers where one caller reaches them all. Store it only if equal inputs return at the real caller and the calculation costs more than the key, comparison and copy.
-
-Keep a store across requests and edits only in the `@automovie/compiler` session. Keep a prepared state, such as a simulation checkpoint, only as explicit data that its compiler service holds and passes to its readers. Give the store one owner, a size limit and a release. Hold at least as many entries as the inputs the caller alternates between.
-
-Never hold a result anywhere else, such as a module-level cache, a `WeakMap` memo, a property attached to an input or a cache passed through parameters.
+- Pass a result directly where one caller reaches all its consumers.
+- Store it only if equal inputs return and the calculation costs more than the key, comparison and copy.
+- Keep a store across requests only in the `@automovie/compiler` session, with one owner, a release and a size limit no smaller than the number of inputs that alternate.
+- Never store in a module-level cache, a `WeakMap`, a property of an input or a cache passed as a parameter.
+- Keep a scratch buffer across calls only if no call reads what another left, no reference escapes and a nested call gets its own.
 
 ## Key
 
-- Include every input that can change the result or its findings: values, units, frame, clock, seed, options and the version of the code.
-- Leave out fields the calculation does not read.
-- Compare inputs exactly within a process, including the sign of zero. Across runs, compare a cryptographic digest of all inputs.
-- Never round an input or match it within a tolerance. The result would depend on which input came first.
-- Record each live value the calculation reads, including a lookup that finds nothing. Reuse the result only while the same reads return equal values.
-- Raise a version number kept by hand in the change that alters the output.
+- Include every input that can change the result or its findings, the version of the code and a lookup that finds nothing. Leave out what the calculation does not read.
+- Compare inputs exactly, including the sign of zero. Never round them.
 
 ## Change an input
 
-- Mark every dependent result as unchecked, and recompute one only when it is requested.
-- Where a recomputed result, with its refusals and warnings, equals the stored one for its consumer, keep what that consumer derived from it.
-- Copy a buffer that another owner can change before storing it or starting asynchronous work, or take over its ownership. Give a reader that changes a stored value its own copy.
-- Replace a stored result only with a complete one whose inputs are still current. A refusal or a late result leaves the stored one in place.
+- Recompute a dependent result only when it is requested. When the new one equals the old, findings included, keep what was derived from it.
+- Copy a buffer that another owner can change before you store it. Give a reader that changes a stored value its own copy.
+- Replace a stored result only with a complete one whose inputs are still current. An edit that gives no result leaves the stored one in place.
 
 ## Test
 
-- Repeat a request with equal inputs. Require the stored result without a recomputation.
-- Change an input the result does not read. Require the result unchanged and nothing recomputed.
-- Change each input the result reads, and the code version, one at a time. Require a recomputation.
-- Change the input back. Require the original result.
-- Refuse an edit. Require the earlier result to stay readable.
+- Repeat a request, and change an input that the result does not read. Require the stored result.
+- Change each input that it reads, and the code version, one at a time. Require a recomputation. Change the input back and require the original result.
+- Make an edit that gives no result. Require the earlier result to stay readable.
+
+## Tables
+
+- Generate a table with a program from its source calculation, and keep both in the table's package.
+- Outside the table's range, use the source calculation or give the nearest value with a finding.
+- A table of measured values names its source, conditions and range. A table with neither a calculation nor a source is hardcoding.

@@ -42,11 +42,6 @@ export const CONTROL_CONVENTIONS: Readonly<
           entries: semanticMask.entries,
         },
   normal: () => ({ pass: "normal", kind: "camera" }),
-  outline: ({ values }) => ({
-    pass: "outline",
-    kind: "inverted-hull",
-    edgeWidth: Number(values.width),
-  }),
   pose: ({ values, landmarks = [], landmarkSet }) => {
     if (landmarkSet !== undefined)
       return { pass: "pose", kind: "landmarks", set: landmarkSet };

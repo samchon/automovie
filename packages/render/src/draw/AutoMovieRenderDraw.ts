@@ -111,8 +111,8 @@ export namespace AutoMovieRenderDraw {
   /**
    * Plan transition layers in outgoing-to-live order.
    *
-   * Return null for live-only placement. Refuse a transition that needs an
-   * outgoing placement if the subject has no `seekShot`.
+   * Return null for live-only placement. A subject without `seekShot` shows the
+   * live shot alone in a transition, and its scene names the shot left out.
    *
    * @param name The subject's name, included in placement errors.
    * @param scene The subject's retained production, cut and optional seekShot.
@@ -121,7 +121,7 @@ export namespace AutoMovieRenderDraw {
    */
   export function planLayers(
     name: string,
-    scene: Pick<IAutoMovieRenderDrawScene, "production" | "cut" | "seekShot">,
+    scene: Pick<IAutoMovieRenderDrawScene, "production" | "cut" | "seekShot"> & Partial<Pick<IAutoMovieRenderDrawScene, "scene">>,
     seconds: number,
   ): IAutoMoviePlaybackLayer[] | null {
     return planDrawLayers(name, scene, seconds);
@@ -151,7 +151,7 @@ export namespace AutoMovieRenderDraw {
    */
   export function planPicture(
     name: string,
-    scene: Pick<IAutoMovieRenderDrawScene, "production" | "cut" | "seekShot">,
+    scene: Pick<IAutoMovieRenderDrawScene, "production" | "cut" | "seekShot"> & Partial<Pick<IAutoMovieRenderDrawScene, "scene">>,
     seconds: number,
   ): IPlanDrawPictureResult {
     return planDrawPicture(name, scene, seconds);
@@ -318,9 +318,8 @@ export namespace AutoMovieRenderDraw {
    * entry's span, the film's first frame included, places that entry rather
    * than another shot, its handle by `seekShot`, and that a fitted view's framing second
    * inside a transition is placed as that transition's picture shows it,
-   * through `seekShot`. Without `seekShot`, such a framing second is refused
-   * like any picture inside a transition, which refuses the fitted view's every
-   * cell.
+   * through `seekShot`. Without `seekShot`, such a framing second shows the live
+   * shot alone, like any picture inside a transition.
    *
    * `speak` hands a subject with `speak` the film's dialogue mouths; each
    * result's `mouths` are what the subject read for the drawn second.
@@ -459,9 +458,11 @@ export namespace AutoMovieRenderDraw {
    * clamp, holding their end states. So a frame or a trail at a hard cut shows
    * only the entry's own shot.
    *
-   * A subject without `seekShot` refuses a non-live placement.
+   * A shot that the subject cannot place, without `seekShot` or as an entry that
+   * its edit does not have, is replaced by what the film shows at that second.
+   * The scene, when given, carries it as the fault `shot-unplaced`.
    *
-   * @param name The subject's name, which an error names.
+   * @param name The subject's name, which a fault names.
    * @param scene The created subject.
    * @param layer The layer's entry and shot, or null for a subject placed on
    *   the film clock alone.
@@ -471,7 +472,7 @@ export namespace AutoMovieRenderDraw {
    */
   export function placeAutoMovieDrawLayer(
     name: string,
-    scene: Pick<IAutoMovieRenderDrawScene, "production" | "cut" | "seek" | "seekShot">,
+    scene: Pick<IAutoMovieRenderDrawScene, "production" | "cut" | "seek" | "seekShot"> & Partial<Pick<IAutoMovieRenderDrawScene, "scene">>,
     layer: Pick<IAutoMoviePlaybackLayer, "entry" | "shot"> | null,
     seconds: number,
   ): Promise<void> {

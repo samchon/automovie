@@ -10,9 +10,9 @@ import type { IAutoMovieRigFactor, IAutoMovieRigStrength } from "@automovie/inte
  */
 export function readStrength(strength: IAutoMovieRigStrength, value: number, speed: number, raises: boolean): number {
   const along: number = raises ? speed : -speed;
-  const whole: number =
-    (raises ? strength.raising : strength.lowering) * readFactor(strength.byValue, value) * readFactor(strength.bySpeed, along);
-  return along < 0 && strength.braking !== undefined ? Math.min(whole, strength.braking) : whole;
+  const { most, byValue, bySpeed, braking }: IAutoMovieRigStrength.IDirection = raises ? strength.raising : strength.lowering;
+  const whole: number = most * readFactor(byValue, value) * readFactor(bySpeed, along);
+  return along < 0 && braking !== undefined ? Math.min(whole, braking) : whole;
 }
 
 /** Read a table that is straight between its rows and constant beyond them. An absent one is 1. */

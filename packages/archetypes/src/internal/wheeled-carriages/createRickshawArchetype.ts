@@ -1,5 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import { FREE_AXLE } from "../authored-measures/FREE_AXLE";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { declareFoldingHood } from "../vehicle-structures/declareFoldingHood";
 import { CART_RICKSHAW_SEAT_WIDTH } from "./CART_RICKSHAW_SEAT_WIDTH";
@@ -184,6 +185,7 @@ function declareRickshaw(
       z: 0,
       prefix: "",
       spins: ["leftSpin", "rightSpin"],
+      strength: FREE_AXLE,
     }),
   ];
 }

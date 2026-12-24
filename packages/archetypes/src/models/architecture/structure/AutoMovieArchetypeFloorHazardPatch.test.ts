@@ -6,6 +6,7 @@ import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/i
 import { publishedParts } from "../../../executable/cases/internal/publishedParts";
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeFloorHazardPatch } from "./AutoMovieArchetypeFloorHazardPatch";
+import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 const FILE =
   "src/models/architecture/structure/AutoMovieArchetypeFloorHazardPatch.test.ts";
@@ -36,7 +37,7 @@ describe("AutoMovieArchetypeFloorHazardPatch", (): void => {
     assert.deepEqual(sign, ["signGrip"]);
   });
 
-  test("publishes the stated friction and refuses an unstated one", (): void => {
+  test("publishes the stated friction and reports an unstated one", (): void => {
     for (const kind of ["puddle", "wetFloorPatch"] as const) {
       const friction = {
         against: "leather",
@@ -77,9 +78,9 @@ describe("AutoMovieArchetypeFloorHazardPatch", (): void => {
         thickness: 0,
       }),
     );
-    assert.ok(!built.success);
+    const faults = requireDrawnFaults(built);
     assert.ok(
-      built.errors.some(({ segments }) => segments.includes("thickness")),
+      faults.some(({ segments }) => segments.includes("thickness")),
     );
   });
 });

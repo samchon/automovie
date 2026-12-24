@@ -1,73 +1,144 @@
 import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
+import { unrollCurve } from "./unrollCurve";
+
 const { cubicRange, cubicRate, cubicValue, writeCubicPiece } = AutoMovieGeometryCubicPieceOperations;
 
-/** What a sum of a few products can be wrong by, as a share of its greatest member. */
-const ROUNDING: number = 1e-13;
+/** What a coordinate has on one side of a knot. */
+type ISide = readonly [value: number, rate: number];
 
 /**
  * Let a coordinate rest at the end of its range where its curve would pass it.
+ *
+ * A curve that passes its range by no more than `slack` is within it, for the solve and for the
+ * check alike. So it stays as it is, bit for bit.
  *
  * A cubic that comes to rest at a value does not pass it as long as it has at most the
  * time `3 g / v` for the way `g` at the speed `v`. So each side of the breach gets a knot
  * within this time, at the latest where the curve goes furthest, and between both the
  * coordinate rests. Each new piece runs one way, so one pass over the pieces is enough. No
- * pose is solved, and the values and rates of the knots that were there stay.
+ * pose is solved, and the values and rates of the knots that were inside stay.
  *
- * A piece whose own ends lie outside is left as it is, because no rest between them mends
- * it.
+ * A knot that lies outside itself takes the end of the range and the rate 0 first. So a curve that
+ * stands outside stands at the end of its range. A knot that stands at the end within `slack` and
+ * leads on to a breach has no way left to stop, so it gets the rate 0 on both sides.
+ *
+ * Where something reads the coordinate, a rest changes what it reads. A breach there is left for a
+ * solve.
+ *
+ * A curve that comes again is looked at over all of its passes, since each may lie further on than
+ * the one before. While all are inside it keeps its one pass.
  *
  * @reference F. N. Fritsch, R. E. Carlson, "Monotone Piecewise Cubic Interpolation", SIAM J. Numer. Anal. 17 (1980): the slope up to which a cubic keeps its direction.
- * @param isRead Whether something else reads the coordinate at a second. Nothing is set
- *   there.
+ * @param isRead Whether something else reads the coordinate at a second.
+ * @param slack Way past the end of the range that counts as none.
  */
 export function keepRange(
   curve: IAutoMovieStagedCurve,
   least: number,
   most: number,
   isRead: (second: number) => boolean,
+  slack: number,
 ): IAutoMovieStagedCurve {
-  if (curve.repeats !== undefined) return curve;
-  const times: number[] = [curve.times[0]!];
+  if (isInside(curve, least - slack, most + slack)) return curve;
+  const { times: seconds, coefficients: before }: IAutoMovieStagedCurve = unrollCurve(curve);
+  const times: number[] = [seconds[0]!];
   const coefficients: number[] = [];
   let changed: boolean = false;
-  const write = (start: number, end: number, from: number, fromRate: number, to: number, toRate: number): void => {
-    const piece: Float64Array = new Float64Array(4);
-    writeCubicPiece(piece, 0, end - start, from, fromRate, to, toRate);
-    coefficients.push(...piece);
+  const write = (start: number, end: number, from: ISide, to: ISide): void => {
+    coefficients.push(...pieceOf(end - start, from, to));
     times.push(end);
   };
   const keep = (start: number, end: number, piece: Float64Array): void => {
     const length: number = end - start;
     const { least: low, leastAt, greatest: high, greatestAt } = cubicRange(piece, 0, 0, length);
     const [from, to]: readonly [number, number] = [cubicValue(piece, 0, 0), cubicValue(piece, 0, length)];
-    const slack = (bound: number): number => ROUNDING * Math.max(Math.abs(bound), Math.abs(low), Math.abs(high));
-    const below: boolean = low < least - slack(least);
-    const above: boolean = high > most + slack(most);
-    const inside: boolean = Math.min(from, to) >= least - slack(least) && Math.max(from, to) <= most + slack(most);
-    // Of two breaches in one piece the earlier one is mended first, and its rest is looked at again.
+    const below: boolean = low < least - slack;
+    const above: boolean = high > most + slack;
+    const inside: boolean = Math.min(from, to) >= least - slack && Math.max(from, to) <= most + slack;
+    // Of two breaches in one piece the earlier one is mended, and behind its rest the piece runs one way.
     const upper: boolean = above && (!below || greatestAt < leastAt);
     const furthest: number = upper ? greatestAt : leastAt;
     const bound: number = upper ? most : least;
     const [fromRate, toRate]: readonly [number, number] = [cubicRate(piece, 0, 0), cubicRate(piece, 0, length)];
     const reach = (room: number, speed: number): number => (speed > 0 ? (3 * room) / speed : length);
-    const before: number = reach(upper ? bound - from : from - bound, upper ? fromRate : -fromRate);
+    const ahead: number = reach(upper ? bound - from : from - bound, upper ? fromRate : -fromRate);
     const behind: number = reach(upper ? bound - to : to - bound, upper ? -toRate : toRate);
     // An end that stands at the bound and still moves toward it leaves no time to stop.
-    if ((!below && !above) || !inside || before <= 0 || behind <= 0 || isRead(start + furthest)) {
+    if ((!below && !above) || !inside || ahead <= 0 || behind <= 0 || isRead(start + furthest)) {
       coefficients.push(...piece);
       times.push(end);
       return;
     }
     changed = true;
-    const first: number = Math.min(furthest, before);
+    const first: number = Math.min(furthest, ahead);
     const last: number = Math.max(furthest, length - behind);
-    if (first > 0) write(start, start + first, from, fromRate, bound, 0);
-    if (last > first) write(start + first, last < length ? start + last : end, bound, 0, bound, 0);
-    if (last < length) write(start + last, end, bound, 0, to, toRate);
+    if (first > 0) write(start, start + first, [from, fromRate], [bound, 0]);
+    if (last > first) write(start + first, last < length ? start + last : end, [bound, 0], [bound, 0]);
+    if (last < length) write(start + last, end, [bound, 0], [to, toRate]);
   };
-  for (let piece: number = 0; piece < curve.times.length - 1; ++piece)
-    keep(curve.times[piece]!, curve.times[piece + 1]!, curve.coefficients.slice(4 * piece, 4 * piece + 4));
-  return changed ? { ...curve, times: Float64Array.from(times), coefficients: Float64Array.from(coefficients) } : curve;
+
+  const pieces: number = seconds.length - 1;
+  const sideOf = (piece: number, u: number): ISide => [cubicValue(before, 4 * piece, u), cubicRate(before, 4 * piece, u)];
+  /** Whether a piece that a knot borders on passes one end of the range. */
+  const passes = (piece: number, upper: boolean): boolean => {
+    if (piece < 0 || piece >= pieces) return false;
+    const { least: low, greatest: high } = cubicRange(before, 4 * piece, 0, seconds[piece + 1]! - seconds[piece]!);
+    return upper ? high > most + slack : low < least - slack;
+  };
+  /** Both sides of a knot, at rest at the end of the range when the curve would pass it there. */
+  const settle = (knot: number): readonly [left: ISide | null, right: ISide | null] => {
+    const left: ISide | null = knot === 0 ? null : sideOf(knot - 1, seconds[knot]! - seconds[knot - 1]!);
+    const right: ISide | null = knot === pieces ? null : sideOf(knot, 0);
+    const values: readonly number[] = [left, right].flatMap((side) => (side === null ? [] : [side[0]]));
+    const upper: boolean = Math.max(...values) - most > least - Math.min(...values);
+    const breach: number = upper ? Math.max(...values) - most : least - Math.min(...values);
+    const isStopped: boolean =
+      breach > slack || (breach >= -slack && leads(left, right, upper) && (passes(knot - 1, upper) || passes(knot, upper)));
+    if (!isStopped || isRead(seconds[knot]!)) return [left, right];
+    // A side inside the range keeps its value, so no piece beside it goes further than before.
+    const lay = (side: ISide | null): ISide | null => {
+      if (side === null) return null;
+      if (upper) return side[0] >= most - slack ? [Math.min(side[0], most), 0] : side;
+      return side[0] <= least + slack ? [Math.max(side[0], least), 0] : side;
+    };
+    return [lay(left), lay(right)];
+  };
+  const knots: readonly (readonly [left: ISide | null, right: ISide | null])[] = Array.from({ length: pieces + 1 }, (_, knot) => settle(knot));
+  for (let piece: number = 0; piece < pieces; ++piece) {
+    const [start, end]: readonly [number, number] = [seconds[piece]!, seconds[piece + 1]!];
+    const [from, to]: readonly [ISide, ISide] = [knots[piece]![1]!, knots[piece + 1]![0]!];
+    const isSame: boolean = isEqual(from, sideOf(piece, 0)) && isEqual(to, sideOf(piece, end - start));
+    changed ||= !isSame;
+    keep(start, end, isSame ? before.slice(4 * piece, 4 * piece + 4) : pieceOf(end - start, from, to));
+  }
+  return changed
+    ? { kind: curve.kind, width: curve.width, times: Float64Array.from(times), coefficients: Float64Array.from(coefficients) }
+    : curve;
+}
+
+function pieceOf(length: number, [from, fromRate]: ISide, [to, toRate]: ISide): Float64Array {
+  const piece: Float64Array = new Float64Array(4);
+  writeCubicPiece(piece, 0, length, from, fromRate, to, toRate);
+  return piece;
+}
+
+/** Whether a coordinate at an end of its range comes from outside or goes there. */
+function leads(left: ISide | null, right: ISide | null, upper: boolean): boolean {
+  const sign: number = upper ? 1 : -1;
+  return sign * (right?.[1] ?? 0) > 0 || sign * (left?.[1] ?? 0) < 0;
+}
+
+function isEqual(a: ISide, b: ISide): boolean {
+  return a[0] === b[0] && a[1] === b[1];
+}
+
+/** Whether a curve stays between two values in all of its passes. From pass to pass it only shifts. */
+function isInside({ times, coefficients, repeats }: IAutoMovieStagedCurve, least: number, most: number): boolean {
+  const last: number = repeats === undefined ? 0 : (repeats.count - 1) * repeats.rise[0]!;
+  return Array.from(times.subarray(1), (end, piece): boolean => {
+    const { least: low, greatest: high } = cubicRange(coefficients, 4 * piece, 0, end - times[piece]!);
+    return low + Math.min(0, last) >= least && high + Math.max(0, last) <= most;
+  }).every((one) => one);
 }

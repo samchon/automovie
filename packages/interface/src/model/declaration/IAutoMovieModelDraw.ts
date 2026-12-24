@@ -27,7 +27,7 @@ export interface IAutoMovieModelDraw<
   Dimension extends string = string,
   Choices extends object = Record<string, string>,
 > {
-  /** The family's name, such as `barbell`, which refusals carry. */
+  /** The family's name, such as `barbell`, which findings carry. */
   family: string;
 
   /** Unit of every dimension the family has, in any variant. */
@@ -45,7 +45,8 @@ export interface IAutoMovieModelDraw<
    * Without an explicit or inherited seed, select the first eligible option
    * in UTF-16 code unit order. Resolve free dimensions in that order at the
    * midpoint of each constrained band, taking the upper middle for integers.
-   * Omit to refuse unresolved choices or free dimensions without a seed.
+   * Omitted, the same values are taken without a seed, and a finding names each
+   * choice and dimension that needs one.
    */
   unseeded?: "midpoint";
 
@@ -59,8 +60,9 @@ export interface IAutoMovieModelDraw<
    * Bind dimensions to measured values of the attachment's wearer.
    *
    * Resolve only the named measurements, in metres except for mass in kg.
-   * Refuse a missing wearer, missing evidence, conflicting providers or
-   * mismatched units. Derived dimensions can read these inputs by name.
+   * A missing wearer, missing evidence or a mismatched unit leaves the dimension
+   * without this value, and of two providers the author's counts, each with a
+   * finding. Derived dimensions can read these inputs by name.
    */
   wearer?: Readonly<Partial<Record<Dimension, keyof IAutoMovieBodyMeasure>>>;
 
@@ -83,8 +85,8 @@ export interface IAutoMovieModelDraw<
 
   /**
    * Dimensions that follow from the others once those are decided. A band or a
-   * figure of the same dimension wins over its law, and an author value for a
-   * dimension its law decides is refused.
+   * figure of the same dimension wins over its law. An author value for a dimension
+   * that its law decides is passed over with a finding.
    */
   laws?: Readonly<Partial<Record<
     Dimension,
@@ -97,7 +99,7 @@ export interface IAutoMovieModelDraw<
    * Rows that couple selected dimensions.
    *
    * An inactive option removes its rows. Check rows involving derived
-   * dimensions after resolution and refuse a violation without redrawing.
+   * dimensions after resolution and tell a violation without redrawing.
    */
   constraints?: readonly IAutoMovieModelConstraint<Dimension>[];
 }

@@ -10,6 +10,7 @@ import { BARREL_DRUMS } from "../../internal/furniture-geometry/BARREL_DRUMS";
 import { BARREL_UNITS } from "../../internal/furniture-geometry/BARREL_UNITS";
 import { BARREL_WALLS } from "../../internal/furniture-geometry/BARREL_WALLS";
 import { createBarrelArchetype } from "../../internal/furniture-geometry/createBarrelArchetype";
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
 /** Constructs an upright steel drum or beer keg, empty or filled, with two rim grips. */
 export namespace AutoMovieArchetypeBarrel {
@@ -44,7 +45,7 @@ export namespace AutoMovieArchetypeBarrel {
   export type Kind = "steelDrum" | "keg";
 
   /** Barrel kinds accepted by `create`. */
-  export const KINDS: readonly Kind[] = ["steelDrum", "keg"];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({ steelDrum: true, keg: true });
 
   /**
    * `left` and `right` lie on the top rim at `+X` and `-X` with outward grip
@@ -95,6 +96,9 @@ export namespace AutoMovieArchetypeBarrel {
 
     /** Thickness of the wall and heads, metres; that of `WALLS` when absent. */
     wall?: number;
+
+    /** Colour of the barrel, as `#rrggbb`; its kind's when absent. */
+    color?: string;
 
     /** What the barrel holds; empty when absent. */
     contents?: IContents;

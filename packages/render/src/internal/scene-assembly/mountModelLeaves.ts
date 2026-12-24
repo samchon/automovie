@@ -2,6 +2,7 @@ import type { IAutoMovieMotionBranch, IAutoMovieWind } from "@automovie/interfac
 import * as THREE from "three";
 
 import type { IAutoMovieRenderLeavesObject } from "../../scene/mesh/IAutoMovieRenderLeavesObject";
+import { setDrawFault } from "../draw-faults/setDrawFault";
 import { prepareLeafFlutter } from "../leaf-flutter/prepareLeafFlutter";
 import { isMesh } from "../three-kinds/isMesh";
 
@@ -16,28 +17,31 @@ import { isMesh } from "../three-kinds/isMesh";
  * `dispose` gives the part its shared geometry back and lets go of its own
  * without the shared buffers, which stay on the GPU for the siblings.
  *
- * @throws {Error} Before anything changes, if a stem names no drawn part of the
- *   instance; after giving back what was changed, if the turn refuses a part.
+ * A stem that names no drawn part of the instance turns nothing, which the object
+ * of the instance names as a fault.
  */
 export function mountModelLeaves(props: {
   model: string;
+  object: THREE.Object3D;
   stems: Readonly<Record<string, IAutoMovieMotionBranch>>;
   parts: ReadonlyMap<string, THREE.Object3D>;
   wind: IAutoMovieWind;
 }): IAutoMovieRenderLeavesObject {
   const kinds: [THREE.Mesh, IAutoMovieMotionBranch][] = Object.entries(
     props.stems,
-  ).map(
+  ).flatMap(
     ([id, beam]: [string, IAutoMovieMotionBranch]): [
       THREE.Mesh,
       IAutoMovieMotionBranch,
-    ] => {
+    ][] => {
       const part: THREE.Object3D | undefined = props.parts.get(id);
-      if (part === undefined || !isMesh(part))
-        throw new Error(
-          `Model "${props.model}" has a stem for "${id}", which is not one of its drawn parts`,
-        );
-      return [part, beam];
+      if (part !== undefined && isMesh(part)) return [[part, beam]];
+      setDrawFault(props.object, {
+        code: "leaves-missing",
+        about: id,
+        message: `The model "${props.model}" has a stem for "${id}", which is not one of its drawn parts, so nothing turns on it.`,
+      });
+      return [];
     },
   );
 

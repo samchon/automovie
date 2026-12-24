@@ -15,6 +15,15 @@ import { describe, test } from "vitest";
 const POS_SCALE = 1000;
 const ROT_SCALE = 32767;
 
+/**
+ * How far storing two turns can move the angle of the joint between them, degrees.
+ *
+ * Each of four components is off by half a step at most, so a unit quaternion by one
+ * step, and the turn by twice the angle that this step spans. The axes of the joints
+ * below are at right angles, so no angle takes more than the whole error.
+ */
+const STORED_ANGLE = 2 * 2 * Math.asin(1 / ROT_SCALE) / Q.DEG2RAD;
+
 function worldToDisplay(q: IAutoMovieQuaternion): IAutoMovieQuaternion {
   return { x: -q.z, y: -q.y, z: -q.x, w: q.w };
 }
@@ -256,8 +265,8 @@ describe("prepareSkeletonTrackPlayback", () => {
       assert.ok(Math.abs(2 * (c1Val * d1 - a1 * b1)) < 1e-12, "2-DOF locked axis stays exact zero");
       const phi1Actual = Math.atan2(2 * (a1 * d1 + b1 * c1Val), d1 * d1 + b1 * b1 - a1 * a1 - c1Val * c1Val) / Q.DEG2RAD;
       const tau1Actual = Math.atan2(2 * (b1 * d1 + a1 * c1Val), d1 * d1 + a1 * a1 - b1 * b1 - c1Val * c1Val) / Q.DEG2RAD;
-      assert.ok(Math.abs(phi1Actual - (95 - 10 * t)) < 0.05, `2-DOF phi=${phi1Actual}`);
-      assert.ok(Math.abs(tau1Actual - (70 - 20 * t)) < 0.05, `2-DOF tau=${tau1Actual}`);
+      assert.ok(Math.abs(phi1Actual - (95 - 10 * t)) <= STORED_ANGLE, `2-DOF phi=${phi1Actual}`);
+      assert.ok(Math.abs(tau1Actual - (70 - 20 * t)) <= STORED_ANGLE, `2-DOF tau=${tau1Actual}`);
 
       // 1-DOF hinge: undo rest1Dof, verify zero b & c residuals and exact linear phi.
       const rel2 = Q.multiply(Q.inverse(rest1Dof), Q.multiply(Q.inverse(q1), q2));
@@ -267,7 +276,7 @@ describe("prepareSkeletonTrackPlayback", () => {
       const d2 = rel2.w;
       assert.ok(Math.hypot(b2, c2Val) < 1e-12, "1-DOF hinge has zero off-axis drift");
       const hingeDeg = Math.atan2(2 * a2 * d2, d2 * d2 - a2 * a2) / Q.DEG2RAD;
-      assert.ok(Math.abs(hingeDeg - (15 + 80 * t)) < 0.05, `1-DOF phi=${hingeDeg}`);
+      assert.ok(Math.abs(hingeDeg - (15 + 80 * t)) <= STORED_ANGLE, `1-DOF phi=${hingeDeg}`);
 
       // 0-DOF fixed joint: remains exact rest0Dof relative to parent.
       const rel3 = Q.multiply(Q.inverse(rest0Dof), Q.multiply(Q.inverse(q2), q3));
@@ -358,7 +367,7 @@ describe("prepareSkeletonTrackPlayback", () => {
         assert.ok(Math.abs(elbow.abduction) < 1e-6, `${fps} Hz elbow abduction=${elbow.abduction} at ${sec}s`);
         assert.ok(Math.abs(wrist.twist) < 1e-6, `${fps} Hz wrist twist=${wrist.twist} at ${sec}s`);
         const expectedFlex = 100 - 20 * (sec / 0.5);
-        assert.ok(Math.abs(elbow.flexion - expectedFlex) < 0.08, `${fps} Hz flexion drift at ${sec}s`);
+        assert.ok(Math.abs(elbow.flexion - expectedFlex) <= STORED_ANGLE, `${fps} Hz flexion drift at ${sec}s`);
       }
     }
 
@@ -415,8 +424,8 @@ describe("prepareSkeletonTrackPlayback", () => {
       const helperRel = Q.multiply(Q.inverse(qFoot), qHelper);
       assert.ok(Math.hypot(helperRel.x, helperRel.y, helperRel.z) < 1e-4, "rigid helper stays locked to parent");
       const toeAngles = decomposeToes(Q.multiply(Q.inverse(qFoot), qToes));
-      assert.ok(Math.abs(toeAngles.abduction) < 0.01, `toe abduction drifted: ${toeAngles.abduction}`);
-      assert.ok(Math.abs(toeAngles.twist) < 0.01, `toe twist drifted: ${toeAngles.twist}`);
+      assert.ok(Math.abs(toeAngles.abduction) <= STORED_ANGLE, `toe abduction drifted: ${toeAngles.abduction}`);
+      assert.ok(Math.abs(toeAngles.twist) <= STORED_ANGLE, `toe twist drifted: ${toeAngles.twist}`);
     }
   });
 });

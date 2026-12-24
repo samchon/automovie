@@ -17,7 +17,7 @@ export function declareMatchlock(
   AutoMovieArchetypeStageMatchlock.Lock,
   StagePeriodGunConstructionDimension
 > {
-  const steel: string = "#55595f";
+  const steel: string = sizes.steelColor;
   const pivot = {
     part: null,
     offset: { x: -sizes.side, z: breech - sizes.behind },
@@ -42,7 +42,7 @@ export function declareMatchlock(
       },
       {
         id: "match",
-        color: "#3b2a1e",
+        color: sizes.cordColor,
         shape: {
           type: "strut",
           radius: sizes.cord,
@@ -54,7 +54,7 @@ export function declareMatchlock(
         // @todo The cord keeps this bend while the serpentine turns. The
         // compiler has no cord that yields; one hangs from the jaw in its place.
         id: "cord",
-        color: "#3b2a1e",
+        color: sizes.cordColor,
         shape: {
           type: "strut",
           radius: sizes.cord,

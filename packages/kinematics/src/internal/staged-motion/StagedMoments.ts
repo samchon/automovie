@@ -41,33 +41,42 @@ export class StagedMoments {
       if (passes.length > 0) this.passes.set(path[0]!, Math.max(this.passes.get(path[0]!) ?? 0, passes[0]!));
   }
 
-  /** Give a moment its number, or -1 with the fault in the report. */
+  /**
+   * Give a moment its number, or -1 with the fault in the report. One outside the motion is
+   * the nearest second of it, which the report tells too.
+   */
   public number(reference: IAutoMovieInstantReference, segments: ReadingPath): number {
     const second: number | null = this.find(reference, segments);
     if (second === null) return -1;
     const { start, end } = this.motion.interval;
-    if (second >= start && second <= end) return this.seconds.push(second) - 1;
-    this.refuse(segments, second, `A second from ${start} to ${end}`, `The moment lies at ${second} s, outside the motion.`, "Name a moment of the motion.");
-    return -1;
+    const near: number = Math.min(Math.max(second, start), end);
+    if (near !== second)
+      addFinding(this.report, {
+        kind: "range", segments, value: second, expected: `A second from ${start} to ${end}`,
+        reason: `The moment lies at ${second} s, outside the motion. ${near} s is taken.`, fix: "Name a moment of the motion.",
+      });
+    return this.seconds.push(near) - 1;
   }
 
   private find(reference: IAutoMovieInstantReference, segments: ReadingPath): number | null {
     if (reference.type === "between") {
       const from: number | null = this.find(reference.from, [...segments, "from"]);
       const to: number | null = this.find(reference.to, [...segments, "to"]);
-      const sound: boolean = checkNumber(this.report, [...segments, "share"], reference.share, { least: 0, most: 1 });
-      return sound && from !== null && to !== null ? from + reference.share * (to - from) : null;
+      checkNumber(this.report, [...segments, "share"], reference.share, { least: 0, most: 1 });
+      const share: number = reference.share > 0 ? Math.min(reference.share, 1) : 0;
+      return from !== null && to !== null ? from + share * (to - from) : null;
     }
-    if (reference.later !== undefined) {
+    const { later } = reference;
+    if (later !== undefined)
       addFinding(this.report, {
-        kind: "unsupported", segments: [...segments, "later"], value: reference.later, expected: "A pass", reason: "A reader of a motion stands in no pass of a cycle, so none is later than its own.",
+        kind: "unsupported", segments: [...segments, "later"], value: later, expected: "A pass",
+        reason: "A reader of a motion stands in no pass of a cycle, so none is later than its own. It is counted from the first pass.",
         fix: "State the pass itself.",
       });
-      return null;
-    }
     const [field, name, kind] = reference.type === "instant" ? (["id", reference.id, "instant"] as const) : (["statement", reference.statement, reference.side] as const);
     const known: readonly IStated[] = this.stated[kind];
-    const found: IStated | undefined = known.find(({ statement }) => this.names(statement, name.split("/"), reference.pass));
+    const find = (pass: number | undefined): IStated | undefined => known.find(({ statement }) => this.names(statement, name.split("/"), pass));
+    const found: IStated | undefined = find(reference.pass ?? later) ?? (later === undefined ? undefined : find(undefined));
     if (!found) {
       const what: string = kind === "instant" ? "an instant of the motion" : `a statement of which the motion tells the ${kind}`;
       refuseName(this.report, [...segments, field], name, what, new Set(known.map(({ statement: { path, passes } }) => path.slice(Math.min(passes.length, 1)).join("/"))));

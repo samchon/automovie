@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeIcePatch } from "../../models/sport/field/AutoMovieArchetypeIcePatch";
+import { touching } from "../contact-surfaces/touching";
 
 /** A level slab of freshwater ice with its upper face at Y = 0. */
 export function declareIcePatch(
@@ -30,7 +31,7 @@ export function declareIcePatch(
     connections: [
       { parent: { part: null }, child: { part: "ice", align: { y: "max" } } },
     ],
-    sites: [
+    sites: touching([
       {
         id: "surface",
         kind: "surface",
@@ -39,7 +40,7 @@ export function declareIcePatch(
         width,
         depth: length,
       },
-    ],
+    ]),
     // USACE EM 1110-2-1612, section 2-2: freshwater ice at 0 °C.
     physics: { density: 916.8, material: "ice" },
   };

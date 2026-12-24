@@ -12,16 +12,16 @@ import { packHumanHairTiles } from "./packHumanHairTiles";
 /**
  * Draw the hairs of every strip into its own picture.
  *
- * The plan is that of Humanoit's src/hair-studio/locks/cards-atlas.js at ab8ca9cf
- * (MIT). Each strip shows its own hairs where they lie. A hair that stands for
- * several is drawn as up to four thin ones, spread over 0.8 mm and up to 7.5
- * percent shorter. Its true width goes to the texels it covers, so none is drawn
- * wider to be seen. Directions are averaged as doubled angles, because a hair
- * has no sign.
+ * Each strip shows its own hairs where they lie. A hair that stands for
+ * several is drawn as up to four thin ones, spread over 0.8 mm and a little
+ * shorter, by at most 3 mm, or a level cut would fray. Its true width goes to the
+ * texels it covers, so none is drawn wider to be seen. Directions are averaged as doubled angles,
+ * because a hair has no sign. Hairs are laid over one another from the head outward,
+ * so the outer ones show and the picture holds the depth of the lock.
  *
- * The source averages all hairs of a texel. Here they are laid over one another
- * from the head outward, so the outer ones show and the picture holds the depth
- * of the lock.
+ * @reference Humanoit src/hair-studio/locks/cards-atlas.js at ab8ca9cf (MIT), `raster`: the thin
+ *   hairs, their spread and shortening of 7.5 percent. It averages all hairs of a
+ *   texel, and has no bound of 3 mm.
  *
  * @param strands Hair of the cut.
  * @param colours Shade of every point, three factors each.
@@ -77,9 +77,11 @@ export function bakeHumanHairAtlas(
       const copies: number = Math.max(1, Math.min(4, Math.round(radii[points * member]! / hair)));
       for (let copy: number = 0; copy < copies; ++copy) {
         const aside: number = copy === 0 ? 0 : random.signed();
-        const end: number = copy === 0 ? 1 : 1 - 0.075 * random.next();
         const start: number = paths[3 * points * m + 1]!;
         const tip: number = paths[3 * (points * m + points - 1) + 1]!;
+        const end: number = copy === 0
+          ? 1
+          : 1 - Math.min(0.075, SHORTER / Math.max(1e-6, (tip - start) * length)) * random.next();
         for (let j: number = 1; j < points; ++j) {
           const b: number = 3 * (points * m + j);
           const a: number = b - 3;
@@ -163,6 +165,9 @@ const GAP: number = 4;
 
 /** Reach of the thin hairs that one drawn hair stands for, metres. */
 const SPREAD: number = 0.0008;
+
+/** ESTIMATE: most that a thin hair ends before the one it stands beside, metres. */
+const SHORTER: number = 0.003;
 
 /** Half width of one real hair of the scalp, metres. */
 const RADIUS: number = 0.0000335;

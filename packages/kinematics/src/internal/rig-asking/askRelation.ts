@@ -1,11 +1,15 @@
-import type { IAutoMovieStagingResult } from "@automovie/interface";
+import type { IAutoMovieResolvedRig, IAutoMovieRigRange } from "@automovie/interface";
+import { AutoMoviePhysicsClearancePreparing } from "@automovie/physics";
 
 import type { AutoMovieKinematicsRigAsking } from "../../services/AutoMovieKinematicsRigAsking";
+import type { StagedFinding } from "../staged-answers/StagedFinding";
+import type { IRelationAsk } from "./IRelationAsk";
 import type { IRelationFinding } from "./IRelationFinding";
 import type { IRelationGroup } from "./IRelationGroup";
 import type { IRelationTask } from "./IRelationTask";
 import { answerRelation } from "./answerRelation";
 import { groupPairs } from "./groupPairs";
+import { linkPieces } from "./linkPieces";
 import { proveGroup } from "./proveGroup";
 import { provenRange } from "./provenRange";
 
@@ -16,38 +20,51 @@ import { provenRange } from "./provenRange";
  * grants half of the tolerance. The other half is left for whoever asks that range
  * again, because its poses are other ones.
  *
+ * Only the solids of this relation are prepared, so one that has no size takes no other
+ * relation with it.
+ *
+ * @param ranges The range of each coordinate, narrowed by the request.
  * @param most Greatest number of poses for both proofs together.
+ * @param errors Receives what keeps the relation or a part of it from being tested.
  */
-export function askRelation(task: IRelationTask, most: number): IAutoMovieStagingResult<AutoMovieKinematicsRigAsking.IAnswer> {
-  const { rig, ask } = task;
+export function askRelation(
+  rig: IAutoMovieResolvedRig,
+  ask: IRelationAsk,
+  ranges: readonly IAutoMovieRigRange[],
+  most: number,
+  errors: StagedFinding[],
+): AutoMovieKinematicsRigAsking.IAnswer {
+  if (ask.missing !== null) return answerRelation(rig, ask, [], null);
+  const { links, numbers } = linkPieces(rig, [ask]);
+  // The proof leaves a pair with a broken solid untested and says why, and answers the others.
+  const bodies: ReturnType<typeof AutoMoviePhysicsClearancePreparing.prepare> = AutoMoviePhysicsClearancePreparing.prepare({ links });
+  if (!bodies.success) errors.push(...bodies.errors);
   const { tolerance } = ask;
-  const groups: IAutoMovieStagingResult<readonly IRelationGroup[]> = groupPairs(task);
-  if (!groups.success) return groups;
+  const task: IRelationTask = { rig, ask, ranges, bodies: bodies.value, numbers };
+  const groups: readonly IRelationGroup[] = groupPairs(task, errors);
   let left: number = most;
-  const first: IAutoMovieStagingResult<readonly IRelationFinding[]> = prove(groups.value, tolerance);
-  if (!first.success) return first;
-  let proven: AutoMovieKinematicsRigAsking.IWithin | null = provenRange(rig, first.value);
-  if (proven !== null && first.value.some(({ answer }) => answer!.type !== "clear")) {
-    const second: IAutoMovieStagingResult<readonly IRelationFinding[]> = prove(groups.value, tolerance / 2);
-    if (!second.success) return second;
-    proven = provenRange(rig, second.value);
-  }
-  return { success: true, value: answerRelation(rig, ask, first.value, proven) };
+  const first: readonly IRelationFinding[] = prove(tolerance);
+  let proven: AutoMovieKinematicsRigAsking.IWithin | null = provenRange(rig, first);
+  if (proven !== null && first.some(({ answer }) => answer!.type !== "clear")) proven = provenRange(rig, prove(tolerance / 2));
+  return answerRelation(rig, ask, first, proven);
 
-  function prove(asked: readonly IRelationGroup[], slack: number): IAutoMovieStagingResult<readonly IRelationFinding[]> {
+  function prove(slack: number): readonly IRelationFinding[] {
     const findings: IRelationFinding[] = [];
-    for (const group of asked) {
+    for (const group of groups) {
       const { pairs, coordinates, box } = group;
-      if (typeof box === "string" || left < 1) {
-        const doubt: string = typeof box === "string" ? `Missing: ${box}` : `The ${most} poses were used up.`;
-        for (const pair of pairs) findings.push({ pair, coordinates, box: null, resolution: new Float64Array(0), answer: null, spent: typeof box !== "string", doubt });
+      const none = { coordinates, box: null, resolution: new Float64Array(0), answer: null };
+      if ("missing" in box) {
+        for (const pair of pairs) findings.push({ ...none, pair, spent: false, untested: box.untested, doubt: `Missing: ${box.missing}` });
         continue;
       }
-      const proof: ReturnType<typeof proveGroup> = proveGroup(task, group, box, slack, left);
-      if (!proof.success) return proof;
-      left -= proof.value.placed;
-      findings.push(...proof.value.findings);
+      if (left < 1) {
+        for (const pair of pairs) findings.push({ ...none, pair, spent: true, untested: false, doubt: `The ${most} poses were used up.` });
+        continue;
+      }
+      const proof: ReturnType<typeof proveGroup> = proveGroup(task, group, box, slack, left, errors);
+      left -= proof.placed;
+      findings.push(...proof.findings);
     }
-    return { success: true, value: findings };
+    return findings;
   }
 }

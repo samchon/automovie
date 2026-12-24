@@ -78,7 +78,7 @@ interface ICase {
 /** The action the refused composition names, which the vocabulary lacks. */
 const UNKNOWN: string = "levitate";
 
-/** A composition whose second action the vocabulary lacks. */
+/** A composition whose second action the vocabulary lacks; the first one plays. */
 const REFUSED: string = compressToEncodedURIComponent(
   JSON.stringify({
     version: 3,
@@ -233,6 +233,12 @@ async function hoverCard(page: Page, problems: string[]): Promise<void> {
   }
 }
 
+/** What a view shows only of a take that failed or does not play as declared. */
+const FLAWED: string[] = [
+  ".am-scene-view-note.am-danger-text",
+  ".am-scene-findings",
+];
+
 const CASES: readonly ICase[] = [
   {
     name: "photo recovery runs locally with the installed detector and face coefficients",
@@ -266,7 +272,7 @@ const CASES: readonly ICase[] = [
     name: "scenes gallery shows baked stills and plays a card pointed at",
     path: "scenes/",
     shows: [`.am-scene-card ${STILL("scenes")}`, ".am-chips"],
-    lacks: [".am-scene-view-note.am-danger-text"],
+    lacks: FLAWED,
     contexts: 1,
     check: hoverCard,
     baked: BakedClient.address("scene", HOVER_SCENE, "take"),
@@ -275,7 +281,7 @@ const CASES: readonly ICase[] = [
     name: "a scene page plays its baked take, its code and its takes",
     path: `scenes/${PLAYED.id}/`,
     shows: [`.am-scene-page ${DRAWN}`, ".am-transport", ".am-code"],
-    lacks: [".am-scene-view-note.am-danger-text"],
+    lacks: FLAWED,
     contexts: 1,
     baked: BakedClient.address("scene", PLAYED.id, "take"),
     check: async (page: Page, problems: string[]): Promise<void> => {
@@ -296,7 +302,7 @@ const CASES: readonly ICase[] = [
     name: "a scene page under reduced motion renders as the server did",
     path: `scenes/${PLAYED.id}/`,
     shows: [`.am-scene-page ${DRAWN}`, ".am-transport"],
-    lacks: [".am-scene-view-note.am-danger-text"],
+    lacks: FLAWED,
     reduced: true,
   },
   ...ENTITY_SCENES
@@ -304,7 +310,7 @@ const CASES: readonly ICase[] = [
       name: `entity scene ${scene.id} plays its baked take`,
       path: `scenes/${scene.id}/`,
       shows: [`.am-scene-page ${DRAWN}`, ".am-transport"],
-      lacks: [".am-scene-view-note.am-danger-text"],
+      lacks: FLAWED,
       contexts: 1,
       baked: BakedClient.address("scene", scene.id, "take"),
       check: async (): Promise<void> => {
@@ -360,7 +366,7 @@ const CASES: readonly ICase[] = [
     name: "a motion's page plays its baked take and links its API entry",
     path: `motions/${MOTION.name}/`,
     shows: [`.am-scene-page ${DRAWN}`, `a[href$="${MOTION.api}"]`],
-    lacks: [".am-scene-view-note.am-danger-text"],
+    lacks: FLAWED,
     contexts: 1,
     baked: BakedClient.address("motion", MOTION.name, "take"),
   },
@@ -439,7 +445,7 @@ const CASES: readonly ICase[] = [
     },
   },
   {
-    name: "an invalid legacy shared performance explains its missing action",
+    name: "a legacy shared performance plays without its missing action and names it",
     path: `playground/#c=${REFUSED}`,
     arrives: `gallery/#c=${REFUSED}`,
     shows: [".am-gallery-saved button"],
@@ -447,8 +453,10 @@ const CASES: readonly ICase[] = [
     check: async (page: Page): Promise<void> => {
       await page.getByRole("button", { name: "Load saved take" }).click();
       await page
-        .locator(".am-gallery-saved")
-        .getByRole("alert")
+        .locator(`.am-gallery-saved ${DRAWN}`)
+        .waitFor({ state: "attached", timeout: COMPUTE_LIMIT });
+      await page
+        .locator(".am-gallery-saved .am-scene-findings")
         .filter({ hasText: MotionInventory.missingAction(UNKNOWN) })
         .waitFor({ state: "visible", timeout: COMPUTE_LIMIT });
     },

@@ -8,7 +8,8 @@ import type { IHumanHairBody } from "./IHumanHairBody";
  *
  * Two maps over height and breadth hold the front and the back surface, and one
  * over depth and breadth the top. Hair that lands on a shoulder rests on it and
- * goes down on one side.
+ * goes down on one side. Hair lies on the clothes, so it stays off the skin by their
+ * thickness.
  *
  * @reference Humanoit src/hair-studio/contact.js and settle.js at ab8ca9cf
  *   (MIT): the front and the back map, and one side of the shoulder for the
@@ -76,7 +77,8 @@ export function prepareHumanHairBody(
         if (front[at]! - back[at]! > THICK) return x >= (front[at]! + back[at]!) / 2 ? 1 : -1;
       return x >= 0 ? 1 : -1;
     },
-    clear(points: Float64Array, at: number, margin: number, side: number): boolean {
+    clear(points: Float64Array, at: number, gap: number, side: number): boolean {
+      const margin: number = gap + CLOTH;
       const x: number = points[at]!;
       const y: number = points[at + 1]!;
       const z: number = points[at + 2]!;
@@ -109,5 +111,8 @@ const ROOF: number = 0.03;
 /** Depth of a body that a side can be told of, metres. */
 const THICK: number = 0.06;
 
-/** Depth under the top of a shoulder from which a hair is lifted onto it, metres. */
-const REST: number = 0.02;
+/** ESTIMATE: distance of the outside of a shirt from the skin, metres. */
+const CLOTH: number = 0.008;
+
+/** Depth under the top of a clothed shoulder from which a hair is lifted onto it, metres. */
+const REST: number = 0.02 + CLOTH;

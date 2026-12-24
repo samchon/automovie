@@ -37,11 +37,17 @@ export function prepareSkinSurfaceCoder({ reach, shading }: Pick<ISkinKeySource,
     return rest[3 * i + lead[i]!]! < 0 ? -size : size;
   }
 
-  function encode({ unit, corrected, shading: normals, vertices, shifts, shaded, turns }: ISkinSurface): Uint8Array<ArrayBuffer> {
+  function encode({ unit, corrected, shading: normals, vertices, shifts, shaded, turns, missed }: ISkinSurface): Uint8Array<ArrayBuffer> {
     const plain: readonly ArrayBufferView[] = [shifts, vertices, shaded, turns];
     const lengths: readonly number[] = [...plain, corrected, normals].map(({ byteLength }): number => byteLength);
-    const bytes: Uint8Array<ArrayBuffer> = new Uint8Array(lengths.reduce((sum, length): number => sum + length, HEADER));
+    const whole: number = lengths.reduce((sum, length): number => sum + length, HEADER);
+    const bytes: Uint8Array<ArrayBuffer> = new Uint8Array(whole + (missed === undefined ? 0 : MISS));
     const header: DataView = new DataView(bytes.buffer);
+    if (missed !== undefined) {
+      header.setFloat64(whole, missed.load, true);
+      header.setUint32(whole + 8, missed.flat, true);
+      header.setUint32(whole + 12, (missed.stretched ? 1 : 0) + (missed.leaned ? 2 : 0), true);
+    }
     header.setFloat64(0, unit, true);
     lengths.forEach((length: number, i: number): void => header.setUint32(8 + 4 * i, length, true));
     let at: number = HEADER;
@@ -71,13 +77,14 @@ export function prepareSkinSurfaceCoder({ reach, shading }: Pick<ISkinKeySource,
       let lastA: number = 0;
       let lastB: number = 0;
       for (let i: number = 0; i < count; ++i) {
-        const a: number = 3 * i + (lead[i]! === 0 ? 1 : 0);
-        const b: number = 3 * i + (lead[i]! === 2 ? 1 : 2);
+        const axis: number = lead[i]!;
+        const a: number = 3 * i + (axis === 0 ? 1 : 0);
+        const b: number = 3 * i + (axis === 2 ? 1 : 2);
         const byA: number = normals[a]! - rest[a]!;
         const byB: number = normals[b]! - rest[b]!;
         put(at + i, at + count + i, byA - lastA);
         put(at + 2 * count + i, at + 3 * count + i, byB - lastB);
-        put(at + 4 * count + i, at + 5 * count + i, normals[3 * i + lead[i]!]! - third(i, normals[a]!, normals[b]!));
+        put(at + 4 * count + i, at + 5 * count + i, normals[3 * i + axis]! - third(i, normals[a]!, normals[b]!));
         lastA = byA;
         lastB = byB;
       }
@@ -88,8 +95,10 @@ export function prepareSkinSurfaceCoder({ reach, shading }: Pick<ISkinKeySource,
   function decode(bytes: Uint8Array): ISkinSurface {
     const header: DataView = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     const lengths: number[] = Array.from({ length: 6 }, (_: unknown, i: number): number => header.getUint32(8 + 4 * i, true));
+    const whole: number = lengths.reduce((sum, length): number => sum + length, HEADER);
+    const missing: boolean = bytes.byteLength === whole + MISS;
     if (
-      lengths.reduce((sum, length): number => sum + length, HEADER) !== bytes.byteLength ||
+      (whole !== bytes.byteLength && !missing) ||
       lengths.slice(4).some((length: number): boolean => length !== 0 && length !== 6 * count)
     )
       throw new Error("A stored skin surface has another length.");
@@ -123,16 +132,23 @@ export function prepareSkinSurfaceCoder({ reach, shading }: Pick<ISkinKeySource,
       let lastA: number = 0;
       let lastB: number = 0;
       for (let i: number = 0; i < count; ++i) {
-        const a: number = 3 * i + (lead[i]! === 0 ? 1 : 0);
-        const b: number = 3 * i + (lead[i]! === 2 ? 1 : 2);
+        const axis: number = lead[i]!;
+        const a: number = 3 * i + (axis === 0 ? 1 : 0);
+        const b: number = 3 * i + (axis === 2 ? 1 : 2);
         lastA += read(at + i, at + count + i);
         lastB += read(at + 2 * count + i, at + 3 * count + i);
         normals[a] = rest[a]! + lastA;
         normals[b] = rest[b]! + lastB;
-        normals[3 * i + lead[i]!] = third(i, normals[a]!, normals[b]!) + read(at + 4 * count + i, at + 5 * count + i);
+        normals[3 * i + axis] = third(i, normals[a]!, normals[b]!) + read(at + 4 * count + i, at + 5 * count + i);
       }
     }
-    return { unit: header.getFloat64(0, true), corrected, shading: normals, offsets: null, vertices, shifts, shaded, turns };
+    const flags: number = missing ? header.getUint32(whole + 12, true) : 0;
+    return {
+      unit: header.getFloat64(0, true), corrected, shading: normals, offsets: null, vertices, shifts, shaded, turns,
+      ...(missing && {
+        missed: { load: header.getFloat64(whole, true), stretched: (flags & 1) !== 0, leaned: (flags & 2) !== 0, flat: header.getUint32(whole + 8, true) },
+      }),
+    };
   }
 
   return { encode, decode };
@@ -140,3 +156,6 @@ export function prepareSkinSurfaceCoder({ reach, shading }: Pick<ISkinKeySource,
 
 /** Bytes of the unit and six lengths. */
 const HEADER: number = 32;
+
+/** Bytes at the end for what a surface does not meet. One that meets all has none. */
+const MISS: number = 16;

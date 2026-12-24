@@ -5,6 +5,7 @@ import type {
 
 import type { IAutoMovieRenderInspectionDiagnosticsProps } from "../../scene/inspection/IAutoMovieRenderInspectionDiagnosticsProps";
 import type { IAutoMovieRenderInspectionOverlay } from "../../scene/inspection/IAutoMovieRenderInspectionOverlay";
+import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
 import { COLOR } from "./COLOR";
 import { EDGES } from "./EDGES";
 import type { IKeptInspectionMark } from "./IKeptInspectionMark";
@@ -63,7 +64,7 @@ export function withPartOutlines<T>(
   overlay.resize(props.width, props.height);
   props.scene.add(overlay.object);
   try {
-    overlay.object.updateWorldMatrix(true, false);
+    updateWorldPlacement(overlay.object);
     overlay.update();
     return draw();
   } finally {

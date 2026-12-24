@@ -8,6 +8,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { authoredDraw } from "../device-parts/authoredDraw";
 import { SWING_UNITS } from "./SWING_UNITS";
 
@@ -102,11 +103,11 @@ export function createSwingArchetype(
         },
       },
     ],
-    sites: SIDES.map(({ hanger, side }) => ({
+    sites: touching(SIDES.map(({ hanger, side }) => ({
       id: hanger,
       kind: "socket" as const,
       at: { part: null, offset: { x: scaled(side, half), y: pivot } },
-    })),
+    }))),
     physics: { mass: quantity<Dimension>("mass"), material: "steel" },
   };
 }

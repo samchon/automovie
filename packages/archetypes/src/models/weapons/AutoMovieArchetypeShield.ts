@@ -14,6 +14,7 @@ import { SHIELD_MODELS } from "../../internal/stage-prop-geometry/SHIELD_MODELS"
 import { SHIELD_REFERENCE } from "../../internal/stage-prop-geometry/SHIELD_REFERENCE";
 import { SHIELD_UNITS } from "../../internal/stage-prop-geometry/SHIELD_UNITS";
 import { createShieldArchetype } from "../../internal/stage-prop-geometry/createShieldArchetype";
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
 /** Constructs the shield archetype from its recipe. */
 export namespace AutoMovieArchetypeShield {
@@ -35,7 +36,7 @@ export namespace AutoMovieArchetypeShield {
    *   author fixes.
    * @param seed The seed that picks the model left free and draws every
    *   dimension left free inside its band. Without a seed, a model or dimension
-   *   left free is refused.
+   *   left free is reported.
    * @returns The admitted model or independent authored input findings.
    */
   export function create(
@@ -55,7 +56,7 @@ export namespace AutoMovieArchetypeShield {
   export type Kind = "buckler" | "round" | "strapped";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = ["buckler", "round", "strapped"];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({ buckler: true, round: true, strapped: true });
 
   /** How a shield's edge ends: in a strip round it or in the board itself. */
   export type Edge = "bound" | "plain";

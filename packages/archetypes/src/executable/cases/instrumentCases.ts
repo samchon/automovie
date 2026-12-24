@@ -3,10 +3,14 @@ import { CYMBAL_INPUTS } from "./internal/CYMBAL_INPUTS";
 import { DRUMSTICK_INPUTS } from "./internal/DRUMSTICK_INPUTS";
 import { INSTRUMENT_INPUTS } from "./internal/INSTRUMENT_INPUTS";
 import { VIOLIN_BOW_INPUTS } from "./internal/VIOLIN_BOW_INPUTS";
+import { AutoMovieArchetypeCymbal } from "../../models/music/AutoMovieArchetypeCymbal";
+import { AutoMovieArchetypeDrumstick } from "../../models/music/AutoMovieArchetypeDrumstick";
 import { AutoMovieArchetypeGuitar } from "../../models/music/AutoMovieArchetypeGuitar";
 import { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieArchetypeInstrument";
 import { AutoMovieArchetypeSideDrum } from "../../models/music/AutoMovieArchetypeSideDrum";
+import { AutoMovieArchetypeUprightPiano } from "../../models/music/AutoMovieArchetypeUprightPiano";
 import { AutoMovieArchetypeViolin } from "../../models/music/AutoMovieArchetypeViolin";
+import { AutoMovieArchetypeViolinBow } from "../../models/music/AutoMovieArchetypeViolinBow";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { travelEndState } from "./internal/travelEndState";
@@ -52,7 +56,7 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "instrument-cymbal": {
-    create: () => AutoMovieArchetypeInstrument.createCymbal({ location: { file: "src/executable/cases/instrumentCases.ts", line: 55, column: 19 }, ...CYMBAL_INPUTS, id: "cymbal" }),
+    create: () => AutoMovieArchetypeCymbal.create({ location: { file: "src/executable/cases/instrumentCases.ts", line: 55, column: 19 }, ...CYMBAL_INPUTS, id: "cymbal" }),
     promises: [
       {
         name: "the stand rests on the floor",
@@ -101,7 +105,7 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "instrument-drumstick": {
-    create: () => AutoMovieArchetypeInstrument.createDrumstick({ location: { file: "src/executable/cases/instrumentCases.ts", line: 104, column: 19 }, ...DRUMSTICK_INPUTS, id: "stick" }),
+    create: () => AutoMovieArchetypeDrumstick.create({ location: { file: "src/executable/cases/instrumentCases.ts", line: 104, column: 19 }, ...DRUMSTICK_INPUTS, id: "stick" }),
     promises: [
       {
         name: "the 5A stick runs its 16-inch length along +Y from the butt",
@@ -121,6 +125,23 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-9,
       },
       {
+        name: "the shoulder leaves the shaft at the shaft's own thickness",
+        read: { type: "extent", parts: ["neck"], along: "z" },
+        equals: { read: { type: "extent", parts: ["shaft"], along: "z" } },
+        within: 1e-3,
+      },
+      {
+        name: "the shoulder starts on the shaft's end",
+        read: {
+          type: "distance",
+          from: { parts: ["shaft"], align: { y: "max" } },
+          to: { parts: ["neck"], align: { y: "min" } },
+          along: "y",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
         name: "the bead's face looks out along +Z",
         read: { type: "angle", from: { site: "face", axis: "y" }, to: "z" },
         equals: 0,
@@ -129,7 +150,7 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "instrument-violin-bow": {
-    create: () => AutoMovieArchetypeInstrument.createViolinBow({ location: { file: "src/executable/cases/instrumentCases.ts", line: 132, column: 19 }, ...VIOLIN_BOW_INPUTS, id: "bow" }),
+    create: () => AutoMovieArchetypeViolinBow.create({ location: { file: "src/executable/cases/instrumentCases.ts", line: 132, column: 19 }, ...VIOLIN_BOW_INPUTS, id: "bow" }),
     promises: [
       {
         name: "the full-size bow is 745 mm long along +X",
@@ -246,11 +267,11 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
       location: { file: "src/executable/cases/instrumentCases.ts", line: 246, column: 19 }, ...INSTRUMENT_INPUTS.violin,
       build: { neck: { board: 0.29, flare: 1.755, length: 0.826, projection: 1.1 } },
     }, 1),
-    refused: "enters",
+    faults: "enters",
   },
   "instrument-violin-wide-waist": {
     create: () => AutoMovieArchetypeViolin.create({ location: { file: "src/executable/cases/instrumentCases.ts", line: 252, column: 19 }, ...INSTRUMENT_INPUTS.violin, waist: 0.16 }, 1),
-    refused: "The waist is narrower than the upper bout.",
+    faults: "The waist is narrower than the upper bout.",
   },
   "instrument-guitar-left-handed": {
     create: () => AutoMovieArchetypeGuitar.create({ location: { file: "src/executable/cases/instrumentCases.ts", line: 256, column: 19 }, ...INSTRUMENT_INPUTS.guitar, handed: "left" }, 1),
@@ -372,7 +393,7 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "instrument-cymbal-on-its-mast": {
     create: () => AutoMovieArchetypeInstrument.createCymbal({ location: { file: "src/executable/cases/instrumentCases.ts", line: 374, column: 19 }, ...CYMBAL_INPUTS, tilt: 40, felt: 0.002 }),
-    refused: "enters",
+    faults: "enters",
   },
   "instrument-drumstick-of-its-author": {
     create: () => AutoMovieArchetypeInstrument.createDrumstick({ location: { file: "src/executable/cases/instrumentCases.ts", line: 378, column: 19 }, ...DRUMSTICK_INPUTS, length: 0.43, diameter: 0.016, mass: 0.062 }),
@@ -429,6 +450,16 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-9,
       },
       {
+        name: "a rod draws one hoop toward the other",
+        read: { type: "gap", from: ["rod1"], to: ["shellHoop", "shellResonantHoop"] },
+        most: 0.001,
+      },
+      {
+        name: "a rod goes through its lug",
+        read: { type: "gap", from: ["rod3"], to: ["lug3"] },
+        most: 0.001,
+      },
+      {
         name: "the snares lie against the lower skin",
         read: { type: "distance", from: { parts: ["snare1"], align: { y: "max" } }, to: { parts: ["shellResonant"], align: { y: "min" } }, along: "y" },
         equals: 0,
@@ -441,9 +472,96 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "instrument-side-drum-roped": {
+    create: () => AutoMovieArchetypeSideDrum.create({ location: { file: "src/executable/cases/instrumentCases.ts", line: 466, column: 19 }, ...INSTRUMENT_INPUTS.sideDrum, build: { rods: null } }, 1),
+    promises: [
+      {
+        name: "without rods the drum ends at its hoops",
+        read: { type: "extent", along: "z" },
+        equals: { read: { type: "extent", along: "z", parts: ["shellHoop"] } },
+        within: 1e-9,
+      },
+    ],
+  },
   "instrument-side-drum-crowded-snares": {
     create: () => AutoMovieArchetypeSideDrum.create({ location: { file: "src/executable/cases/instrumentCases.ts", line: 445, column: 19 }, ...INSTRUMENT_INPUTS.sideDrum, build: { snares: { count: 30, long: 0.9, wide: 0.1, thick: 0.005 } } }, 1),
-    refused: "enters",
+    faults: "enters",
+  },
+  "instrument-upright-piano-shut": {
+    create: () => AutoMovieArchetypeUprightPiano.create({ location: { file: "src/executable/cases/instrumentCases.ts", line: 449, column: 19 }, ...INSTRUMENT_INPUTS.uprightPiano }, 1),
+    state: travelEndState("lid"),
+    promises: [
+      travelPromise("lid"),
+      {
+        name: "the piano is as wide as its author states",
+        read: { type: "extent", along: "x" },
+        equals: 1.53,
+        within: 1e-9,
+      },
+      {
+        name: "the piano is as high as its author states",
+        read: { type: "extent", along: "y" },
+        equals: 1.21,
+        within: 1e-9,
+      },
+      {
+        name: "the white keys end where the piano's stated depth does",
+        read: { type: "distance", from: { at: {} }, to: { parts: ["whiteKeyBoth6"], align: { z: "max" } }, along: "z" },
+        equals: 0.61,
+        within: 1e-9,
+      },
+      {
+        name: "the shut fallboard lies on the black keys",
+        read: { type: "distance", from: { parts: ["blackKey5"], align: { y: "max" } }, to: { parts: ["fallboard"], align: { y: "min" } }, along: "y" },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "a raised key's side stands clear of the black key beside it",
+        read: { type: "gap", from: ["blackKey5"], to: ["whiteKeyRight4", "whiteKeyBoth6"] },
+        least: 0.0009,
+      },
+      {
+        name: "the case is hollow between its back and its front",
+        read: { type: "gap", from: ["back"], to: ["upper-panel"] },
+        least: 0.3,
+      },
+    ],
+  },
+  "instrument-upright-piano-open": {
+    create: () => AutoMovieArchetypeUprightPiano.create({ location: { file: "src/executable/cases/instrumentCases.ts", line: 494, column: 19 }, ...INSTRUMENT_INPUTS.uprightPiano }, 1),
+    state: travelEndState("topLid"),
+    promises: [
+      travelPromise("topLid"),
+      {
+        name: "the open lid stays in front of the wall behind the piano",
+        read: { type: "distance", from: { at: {} }, to: { parts: ["top-lid"], align: { z: "min" } }, along: "z" },
+        equals: 0,
+        within: 1e-9,
+      },
+    ],
+  },
+  "instrument-upright-piano-of-its-author": {
+    create: () => AutoMovieArchetypeUprightPiano.create({ location: { file: "src/executable/cases/instrumentCases.ts", line: 508, column: 19 }, ...INSTRUMENT_INPUTS.uprightPiano, width: 1.05, height: 1.05, build: { keys: 61, lowest: 36, pedals: 1 } }, 1),
+    promises: [
+      {
+        name: "five octaves and a key lie side by side",
+        read: { type: "extent", parts: ["whiteKeyRight1", "whiteKeyWhole61"], along: "x" },
+        // 36 sevenths of an octave of 0.165 m, less the gap of 1 mm.
+        equals: (36 * 0.165) / 7 - 0.001,
+        within: 1e-9,
+      },
+      {
+        name: "the piano is as high as its author states",
+        read: { type: "extent", along: "y" },
+        equals: 1.05,
+        within: 1e-9,
+      },
+    ],
+  },
+  "instrument-upright-piano-crowded-pedals": {
+    create: () => AutoMovieArchetypeUprightPiano.create({ location: { file: "src/executable/cases/instrumentCases.ts", line: 526, column: 19 }, ...INSTRUMENT_INPUTS.uprightPiano, build: { pedals: 3 }, pedal: { ...INSTRUMENT_INPUTS.uprightPiano.pedal, right: 0.04 } }, 1),
+    faults: "enters",
   },
   "instrument-bugle-of-its-author": {
     create: () => AutoMovieArchetypeInstrument.create({ location: { file: "src/executable/cases/instrumentCases.ts", line: 449, column: 19 }, kind: "bugle", length: 0.45, bell: 0.15, mass: 0.8, tube: 0.012, flare: 0.09 }),
@@ -475,7 +593,7 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "instrument-bugle-shut-fold": {
     create: () => AutoMovieArchetypeInstrument.create({ location: { file: "src/executable/cases/instrumentCases.ts", line: 477, column: 19 }, ...INSTRUMENT_INPUTS.bugle, build: { fold: 0.08 } }),
-    refused: "enters",
+    faults: "The folded run lies beside the bell's.",
   },
   "instrument-guitar-of-its-author": {
     create: () => AutoMovieArchetypeGuitar.create({
@@ -527,6 +645,6 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
       location: { file: "src/executable/cases/instrumentCases.ts", line: 526, column: 19 }, ...INSTRUMENT_INPUTS.guitar,
       build: { strings: { ...AutoMovieArchetypeGuitar.BUILD.strings, saddle: 0.01 } },
     }, 1),
-    refused: "enters",
+    faults: "enters",
   },
 };

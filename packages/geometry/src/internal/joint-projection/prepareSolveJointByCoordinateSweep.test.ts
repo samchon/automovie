@@ -52,6 +52,34 @@ describe("prepareSolveJointByCoordinateSweep", () => {
     assert.equal(bounded.twist, 40);
   });
 
+  test("sweeps until no coordinate lowers the error", () => {
+    // The twist turns about +z and the flexion about an axis 20 degrees from it.
+    // A sweep then leaves about cos(20 deg)^2 of the angle that the sweep before
+    // it left, so a few sweeps do not reach this target, though both coordinates may.
+    const tilt: number = Math.PI / 9;
+    const near = (joint: Pick<IAutoMovieJointPose, "flexion" | "abduction" | "twist">): IAutoMovieQuaternion => {
+      const f: number = ((joint.flexion ?? 0) * Math.PI) / 360;
+      const t: number = ((joint.twist ?? 0) * Math.PI) / 360;
+      const [ax, az]: [number, number] = [Math.sin(tilt) * Math.sin(f), Math.cos(tilt) * Math.sin(f)];
+      return {
+        x: Math.cos(t) * ax,
+        y: Math.sin(t) * ax,
+        z: Math.cos(t) * az + Math.sin(t) * Math.cos(f),
+        w: Math.cos(t) * Math.cos(f) - Math.sin(t) * az,
+      };
+    };
+    const within = (x: number | null): number => Math.max(-90, Math.min(90, x ?? 0));
+    const clamp: IJointClamp = (joint: IAutoMovieJointPose): IAutoMovieJointPose => ({ ...joint, flexion: within(joint.flexion), abduction: null, twist: within(joint.twist) });
+    const reference: IAutoMovieJointPose = { bone: "leftLowerArm", flexion: 0, abduction: null, twist: 0 };
+    const raw: IAutoMovieJointPose = { ...reference, flexion: 40, twist: -30 };
+    const local: IAutoMovieQuaternion = near(raw);
+    const found = prepareSolveJointByCoordinateSweep({ frame: undefined, compose: near })({ local, raw, clamp: { ...record(clamp), reference }, requested: true });
+    assert.ok("quaternion" in found);
+    const q: IAutoMovieQuaternion = found.quaternion;
+    const dot: number = q.x * local.x + q.y * local.y + q.z * local.z + q.w * local.w;
+    assert.ok(1 - Math.abs(dot) <= 1e-13, `${dot}`);
+  });
+
   test("returns the swept joint's composed rotation when requested", () => {
     const projection = solve({ local: LOCAL, raw: RAW, clamp: record(twistWithin(-90, 40)), requested: true });
     assert.ok("quaternion" in projection);

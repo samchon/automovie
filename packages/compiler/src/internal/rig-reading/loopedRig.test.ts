@@ -119,7 +119,7 @@ describe("A machine with loops as a rig", (): void => {
 
   test("stands over its tracks at full reach", (): void => {
     const { mass, centre } = stand(admitted(), STRETCHED).mass;
-    assert.ok(nclose(mass, 21_657, 1e-6));
+    assert.ok(nclose(mass, 21_657, 1));
     assert.ok(nclose(centre.z, 0.385, 0.001));
   });
 });

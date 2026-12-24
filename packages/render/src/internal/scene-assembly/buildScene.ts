@@ -1,4 +1,3 @@
-import { AutoMovieFilmRenderShadow } from "@automovie/film";
 import type {
   IAutoMovieRenderSoftPropFrame,
   IAutoMovieSceneDisplay,
@@ -9,11 +8,12 @@ import * as THREE from "three";
 import type { IAutoMovieRenderSceneObject } from "../../scene/assembly/IAutoMovieRenderSceneObject";
 import type { IAutoMovieRenderSceneSoftProps } from "../../scene/assembly/IAutoMovieRenderSceneSoftProps";
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
-import { SHADOW_FILTERS } from "../environment-lighting/SHADOW_FILTERS";
+import { setDrawFault } from "../draw-faults/setDrawFault";
 import { applySceneEnvironment } from "../environment-lighting/applySceneEnvironment";
 import { applySceneFog } from "../environment-lighting/applySceneFog";
 import { applyShadowParticipation } from "../environment-lighting/applyShadowParticipation";
 import { buildLight } from "../environment-lighting/buildLight";
+import { nameUndrawnShadows } from "../environment-lighting/nameUndrawnShadows";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import { applySceneObjectTransform } from "../skeletal-pose/applySceneObjectTransform";
 import { buildSceneSoftProps } from "../soft-surface/buildSceneSoftProps";
@@ -51,10 +51,9 @@ import { freezeStaticSceneTransforms } from "./freezeStaticSceneTransforms";
  * returned handle updates plain surfaces at later times and releases the
  * meshes. Pass an empty frame to opt in before the first prop appears.
  *
- * The cited refusal contribution covers the supplied shadow profile and
- * unresolved node model. Complete hierarchy, material and numeric admission,
- * lowering receipts and structured safe-retry policy remain with their
- * corresponding owners.
+ * A node whose model nobody resolves keeps its empty group, and a light whose
+ * shadow three.js does not draw stands without it. Both carry a fault that every
+ * inspection of the placed scene lists.
  */
 export function buildScene(
   scene: IAutoMovieSceneDisplay,
@@ -62,34 +61,21 @@ export function buildScene(
   environmentTexture?: THREE.Texture,
   softFrame?: readonly IAutoMovieRenderSoftPropFrame[],
 ): IAutoMovieRenderSceneObject {
-  const shadowProfile: ReturnType<
-    typeof AutoMovieFilmRenderShadow.resolveAutoMovieShadowProfile
-  > = AutoMovieFilmRenderShadow.resolveAutoMovieShadowProfile({
-    lights: scene.lights,
-    shadows: scene.environment?.shadows ?? null,
-    filters: SHADOW_FILTERS,
-  });
-  if (!shadowProfile.success)
-    throw new Error(
-      "Unsupported shadow profile: " + JSON.stringify(shadowProfile.errors),
-    );
   const root: THREE.Scene<THREE.Object3DEventMap> = new THREE.Scene();
 
   for (const node of scene.nodes) {
     const built: IAutoMovieRenderModelObject | undefined = getModelObject(
       node.model,
     );
-    // Caller data that cannot resolve is an error, not a skip (#1051): the
-    // picture would miss a designed node without saying so.
-    if (built === undefined)
-      throw new Error(
-        `scene node "${node.id}" references model "${node.model}", which getModelObject could not resolve`,
-      );
     const nodeGroup: THREE.Group<THREE.Object3DEventMap> = new THREE.Group();
     nodeGroup.name = node.id;
     SCENE_NODE_IDS.set(nodeGroup, node.id);
     applySceneObjectTransform(nodeGroup, node.transform);
-    nodeGroup.add(built.object);
+    if (built !== undefined) nodeGroup.add(built.object);
+    else setDrawFault(nodeGroup, {
+      code: "model-missing",
+      message: `The scene node "${node.id}" is drawn empty: nobody resolves its model "${node.model}".`,
+    });
     // Static posing (node.pose) is done by the caller via `applyPose`, since it
     // needs the model's skeleton, which buildScene does not resolve here.
     root.add(nodeGroup);
@@ -102,6 +88,7 @@ export function buildScene(
     root.add(object);
     lights.set(light.id, object);
   }
+  nameUndrawnShadows(root, scene.environment?.shadows ?? null);
 
   const space: IAutoMovieSpace | null = scene.space ?? null;
   if (space !== null) {

@@ -3,7 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeRitualProps } from "../../models/props/household/AutoMovieArchetypeRitualProps";
 import { scaled as mul } from "../authored-measures/scaled";
 import { sum as add } from "../authored-measures/sum";
-import { RITUAL_PROPS_BANDS } from "./RITUAL_PROPS_BANDS";
+import { touching } from "../contact-surfaces/touching";
 import { RITUAL_PROPS_OPTIONS } from "./RITUAL_PROPS_OPTIONS";
 import { RITUAL_PROPS_UNITS } from "./RITUAL_PROPS_UNITS";
 
@@ -37,7 +37,6 @@ export function createIncenseStick(
       units: RITUAL_PROPS_UNITS,
       seed,
       fixed,
-      bands: RITUAL_PROPS_BANDS.incenseStick,
       choices: {
         kind: { value: "incenseStick", options: RITUAL_PROPS_OPTIONS },
       },
@@ -59,7 +58,6 @@ export function createIncenseStick(
         id: "core",
         shape: {
           type: "tube",
-          segments: 8,
           stations: [
             { y: 0, outer: coreRadius },
             { y: length, outer: coreRadius },
@@ -71,7 +69,6 @@ export function createIncenseStick(
         id: "coating",
         shape: {
           type: "tube",
-          segments: 8,
           stations: [
             { y: bare, outer: coatedRadius, inner: coreRadius },
             { y: length, outer: coatedRadius, inner: coreRadius },
@@ -83,7 +80,6 @@ export function createIncenseStick(
         id: "ember",
         shape: {
           type: "tube",
-          segments: 8,
           stations: [
             { y: length, outer: coatedRadius },
             { y: add(length, coated), outer: coreRadius },
@@ -92,7 +88,7 @@ export function createIncenseStick(
         color: "#e05a1f",
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -115,7 +111,7 @@ export function createIncenseStick(
         symmetry: "round",
         at: { part: "ember", align: { y: "max" } },
       },
-    ],
+    ]),
     physics: { mass, material: "wood" },
   };
 }

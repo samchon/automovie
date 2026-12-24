@@ -2,7 +2,7 @@ import type { IAutoMovieRig, IAutoMovieStaging, IAutoMovieVector3 } from "@autom
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { createDatabase } from "../internal/database";
+import { createDatabase } from "../internal/records/createDatabase";
 import { read } from "../internal/test/read";
 import { atMoment } from "../internal/test/trial/atMoment";
 import { createBarLink } from "../internal/test/trial/createBarLink";
@@ -83,7 +83,6 @@ const createRide = (
 };
 
 describe("Times of a staging", (): void => {
-  // Both tests of the door wait for the compilation of rows of wanted values.
   test("a door opens in the least time that its hinge allows", (): void => {
     const reader = createTrialReader(createDoor(null));
     // Half a second up to 30 degrees per second, 75 degrees at that speed, half a second down.
@@ -108,7 +107,7 @@ describe("Times of a staging", (): void => {
 
   test("a train that is at one place at two seconds stands there between them", (): void => {
     const reader = createTrialReader(createRide(
-      "train", 30, [{ z: 0 }, { z: 200, at: "arrives" }, { z: 200, at: "leaves" }, { z: 400 }], { arrives: 10, leaves: 20 }, "keyed",
+      "train", 30, [{ z: 0 }, { z: 200, at: "arrives" }, { z: 200, at: "leaves" }, { z: 400, at: "end" }], { arrives: 10, leaves: 20 }, "keyed",
     ));
     const along = (second: number): number => reader.frame("train", null, second).position.z;
     for (const second of [10, ...within(10, 20, 100), 20]) near(along(second), 200, 0.005, `the train stands at ${second}`);

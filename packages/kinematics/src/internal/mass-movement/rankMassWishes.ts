@@ -1,7 +1,7 @@
 import type { IMassProgram } from "./IMassProgram";
 import type { IMassRow } from "./IMassRow";
 import type { IMassSolution } from "./IMassSolution";
-import { fixMassUnknown } from "./fixMassUnknown";
+import { equalMassRow } from "./equalMassRow";
 import { solveMassProgram } from "./solveMassProgram";
 
 /**
@@ -9,7 +9,7 @@ import { solveMassProgram } from "./solveMassProgram";
  *
  * The ranks are taken in their order. Each gets the least sum of weight times squared
  * miss that the rows and the stronger ranks leave, and what it reached is then fixed.
- * The goal comes last. That sum is strictly convex in the wished numbers, so what is
+ * The goal comes last. That sum is strictly convex in the wished sums, so what is
  * fixed is the only best answer of its rank.
  */
 export function rankMassWishes(program: IMassProgram): IMassSolution {
@@ -19,11 +19,12 @@ export function rankMassWishes(program: IMassProgram): IMassSolution {
     const wishes = program.wishes.filter((wish) => (wish.rank ?? Infinity) === rank);
     const best: IMassSolution = solveMassProgram({
       units: program.units, rows,
-      size: Math.max(...wishes.map(({ unknown }) => program.units[unknown]!)),
-      squares: wishes.map(({ unknown, value, weight }) => ({ on: [[unknown, 1]], value, weight })),
+      size: Math.max(...wishes.map(({ unit }) => unit)),
+      squares: wishes.map(({ on, value, weight }) => ({ on, value, weight })),
     });
     if (best.type !== "solved") return best;
-    for (const { unknown } of wishes) rows.push(fixMassUnknown(program, unknown, best.values[unknown]!));
+    for (const { on, unit } of wishes)
+      rows.push(equalMassRow(on, on.reduce((sum, [unknown, factor]) => sum + factor * best.values[unknown]!, 0), unit));
   }
   return solveMassProgram({ ...program, rows });
 }

@@ -10,8 +10,10 @@ import { missingRelation } from "./missingRelation";
 import { nameStatement } from "./nameStatement";
 import { prepareTrack } from "./prepareTrack";
 import { rangeOf } from "./rangeOf";
+import { seeRound } from "./seeRound";
 import { slideSpan } from "./slideSpan";
 import { sourceOpen } from "./sourceOpen";
+import { sourceRound } from "./sourceRound";
 import { sourceTouch } from "./sourceTouch";
 
 /** The least and the greatest way since a begin, and whether it is proven. */
@@ -26,9 +28,11 @@ interface IWay {
  * they slide.
  *
  * Where the frames themselves meet, the way is that of the second frame's origin along the
- * plane of the first one. It adds up from the begin of the relation, so a part is refined
- * until its own error is a small share of what is asked. Where the point of touch wanders,
- * the surfaces may roll, and `sourceTouch` reads the speeds there.
+ * plane of the first one, and so it is where two flat surfaces meet. It adds up from the
+ * begin of the relation, so a part is refined until its own error is a small share of what
+ * is asked. Where the point of touch wanders, the surfaces may roll: `sourceTouch` reads the
+ * speeds at a point that the motion tells, and `sourceRound` at the one that follows from the
+ * shape of a round surface.
  *
  * @param resolution Metres to which the whole way is asked.
  * @param shortest Seconds below which nothing is halved.
@@ -47,6 +51,12 @@ export function sourceSlip(
   if (relation.point >= 0) return sourceTouch(context, relation, order, unit, interval, resolution, shortest);
   const { start: begun, end: ended } = relation.interval;
   const whole: IAutoMovieMotionInterval = { start: begun, end: Math.min(ended, interval.end) };
+  const { statement: declared } = context.staging.statements[statement]!;
+  if (declared.type === "relation" && declared.meet === "surfaces") {
+    const pair = seeRound(context, relation.a, relation.b);
+    if (pair !== null && "type" in pair) return { unit, cuts: [], enclose: () => pair, read: () => pair };
+    if (pair !== null) return sourceRound(context, pair, (second, side) => missingRelation(relation, second, side), "length", order, unit, whole, resolution, shortest);
+  }
   const track: ITrack = prepareTrack(context, relation.a, relation.b, whole);
   const cuts: readonly number[] = [begun, ended, ...track.cuts];
 

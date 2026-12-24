@@ -8,6 +8,7 @@ import { requireArchetypeFixture } from "../../internal/seeded-parameters/requir
 import { archetypeBandSweep } from "../../internal/test/archetypes/archetypeBandSweep";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeMicrophone } from "./AutoMovieArchetypeMicrophone";
+import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
 
 interface Microphone {
   model: IAutoMovieModelPublication.IRest;
@@ -38,7 +39,7 @@ function clipAt(stand: Microphone, state: IAutoMovieModelReader.IState): IAutoMo
   return pose.affordances.find(({ id }) => id === "clip")!.frame.translation;
 }
 
-test("draws the handheld's measured length, head, tail and weight across their stated bands over 200 seeds, refusing a length beyond them", (): void => {
+test("draws the handheld's measured length, head, tail and weight across their stated bands over 200 seeds, reporting a length beyond them", (): void => {
   const { length, head, tail, mass } = AutoMovieArchetypeMicrophone.BANDS.handheld;
   assert.ok(length !== undefined && head !== undefined && tail !== undefined && mass !== undefined);
   assert.deepEqual(
@@ -56,8 +57,8 @@ test("draws the handheld's measured length, head, tail and weight across their s
   const result = compiler.model.compile(
     AutoMovieArchetypeMicrophone.create({ location: { file: "src/models/music/AutoMovieArchetypeMicrophone.test.ts", line: 57, column: 5 }, kind: "handheld", length: length.maximum + 0.02 }, 1),
   );
-  assert.equal(result.success, false);
-  assert.ok(result.errors.some(({ segments }) => segments.includes("length")));
+  const faults = requireDrawnFaults(result);
+  assert.ok(faults.some(({ segments }) => segments.includes("length")));
 });
 
 test("draws the stand's measured lowest and highest clip, boom and weight across their stated bands over 200 seeds", (): void => {
@@ -201,7 +202,7 @@ test("weighs the desk stand's base by its stated mass and sinks the button no de
     [{ muteReach: 0.062 }, "flat top"],
     [{ muteReach: 0.01 }, "clear of the gooseneck"],
   ] as const) {
-    const refused = compiler.model.compile(
+    const faulty = compiler.model.compile(
       AutoMovieArchetypeMicrophone.create({
         location: { file: "src/models/music/AutoMovieArchetypeMicrophone.test.ts", line: 262, column: 7 },
         ...MICROPHONE_INPUTS.deskStand,
@@ -209,7 +210,7 @@ test("weighs the desk stand's base by its stated mass and sinks the button no de
       }),
     );
     assert.ok(
-      !refused.success && refused.errors.some((error) => error.reason.includes(reason)),
+      requireDrawnFaults(faulty).some((error) => error.reason.includes(reason)),
       reason,
     );
   }
@@ -218,7 +219,7 @@ test("weighs the desk stand's base by its stated mass and sinks the button no de
     ["baseMass", 0.85],
     ["topDiameter", 0.14],
   ] as const) {
-    const refused = compiler.model.compile(
+    const faulty = compiler.model.compile(
       AutoMovieArchetypeMicrophone.create({
         location: { file: "src/models/music/AutoMovieArchetypeMicrophone.test.ts", line: 278, column: 7 },
         ...MICROPHONE_INPUTS.deskStand,
@@ -226,7 +227,7 @@ test("weighs the desk stand's base by its stated mass and sinks the button no de
       }),
     );
     assert.ok(
-      !refused.success && refused.errors.some(({ segments }) => segments.includes(name)),
+      requireDrawnFaults(faulty).some(({ segments }) => segments.includes(name)),
       name,
     );
   }
@@ -248,7 +249,7 @@ test("takes a handheld microphone and a boom stand in the author's own sizes, an
         AutoMovieArchetypeMicrophone.create({ location, ...specimen, [name]: undefined }),
       );
       assert.ok(
-        !missing.success && missing.errors.some(({ segments }) => segments.includes(name)),
+        requireDrawnFaults(missing).some(({ segments }) => segments.includes(name)),
         `${kind} without ${name}`,
       );
     }
@@ -304,12 +305,12 @@ test("lays the handheld microphone on the floor and holds it by its handle up to
   }
 });
 
-test("refuses a boom stand overlap that pushes the retracted upper tube below the floor", (): void => {
+test("reports a boom stand overlap that pushes the retracted upper tube below the floor", (): void => {
   const result = compiler.model.compile(
     AutoMovieArchetypeMicrophone.create(
       { location: { file: "src/models/music/AutoMovieArchetypeMicrophone.test.ts", line: 175, column: 7 }, ...MICROPHONE_INPUTS.boomStand, overlap: 0.2 },
       1,
     ),
   );
-  assert.equal(result.success, false);
+  requireDrawnFaults(result);
 });

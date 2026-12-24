@@ -36,13 +36,13 @@ describe("reconstructRecovery", (): void => {
       assert.equal(geometry.type, "mesh");
       const positions: number[] = [...geometry.mesh.positions];
       geometry.mesh.positions[0] += 1;
-      const scene: IAutoMovieResult<IAutoMovieModel, IAutoMovieCompilerFinding, null> = compiler.model.product(published.value, { type: "scene" });
+      const scene: IAutoMovieResult<IAutoMovieModel, IAutoMovieCompilerFinding, IAutoMovieModel | null> = compiler.model.product(published.value, { type: "scene" });
       assert.ok(scene.success);
       const wall: IAutoMovieGeometry = scene.value.parts[0]!.geometry;
       assert.equal(wall.type, "mesh");
       assert.deepEqual(wall.mesh.positions, positions);
       wall.mesh.positions[0] += 1;
-      const replay: IAutoMovieResult<IAutoMovieModel, IAutoMovieCompilerFinding, null> = compiler.model.product(model.id, { type: "scene" });
+      const replay: IAutoMovieResult<IAutoMovieModel, IAutoMovieCompilerFinding, IAutoMovieModel | null> = compiler.model.product(model.id, { type: "scene" });
       assert.ok(replay.success);
       const repeated: IAutoMovieGeometry = replay.value.parts[0]!.geometry;
       assert.equal(repeated.type, "mesh");
@@ -64,11 +64,26 @@ describe("reconstructRecovery", (): void => {
     assert.ok(reconstructRecovery({ ...input, reports }).diagnostics.includes("2 mm: seam"));
   });
 
-  test("refuses reports that do not align with the saved sections", (): void => {
+  test("lofts the walls and names the reports that do not belong to their sections", (): void => {
     const input: prism.Input = prism.makeInput(false);
-    assert.throws(() => reconstructRecovery({ ...input, reports: input.reports.slice(1) }), /explicit curve continuation/u);
-    const shifted = input.reports.map((report, k: number) => (k === 0 ? { ...report, coordinateMm: 1 } : report));
-    assert.throws(() => reconstructRecovery({ ...input, reports: shifted }), /not aligned with their curve authority/u);
+    const misplaced = (reports: prism.Input["reports"], expected: string[]): void => {
+      const result: IAutoMovieRecoveryReconstruction = reconstructRecovery({ ...input, reports });
+      assert.ok(Math.abs(area(result) - 24e-6) <= 1e-15, String(area(result)));
+      assert.deepEqual(
+        result.diagnostics.filter((message: string): boolean => message.includes("quality report")),
+        expected,
+      );
+    };
+    const [lower, upper] = ["0 mm", "2 mm"].map(
+      (height: string): string => `${height}: the quality report at this place does not belong to this section`,
+    );
+    misplaced(input.reports.slice(1), [lower!, upper!]);
+    misplaced(input.reports.map((report, k: number) => (k === 0 ? { ...report, coordinateMm: 1 } : report)), [lower!]);
+    misplaced([...input.reports, { ...input.reports[1]!, coordinateMm: 3 }], ["3 mm: the quality report belongs to no section"]);
+    // A saved bundle may lack the field that its type requires.
+    const loft: prism.Input["loft"] = { ...input.loft };
+    Reflect.deleteProperty(loft, "intervals");
+    assert.throws(() => reconstructRecovery({ ...input, loft }), /explicit curve continuation/u);
   });
 
   /** The summed triangle area of every mesh part, in square metres. */

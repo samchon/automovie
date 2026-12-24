@@ -4,13 +4,14 @@ import type {
 } from "@automovie/interface";
 
 export interface IModelMount {
-  readonly frame: IAutoMovieTransform;
+  /** Where the wearer carries the model. Absent where that could not be read, which has its own finding. */
+  readonly frame?: IAutoMovieTransform;
   readonly measured: Readonly<Partial<IAutoMovieBodyMeasure>>;
 }
 
 export namespace IModelMount {
   export interface IPlan extends Omit<IAutoMovieModelDeclaration.IAttachment, "wearer"> {
-    readonly wearer: IAutoMovieCompilerSelection<"human"> | IAutoMovieCompilerSelection<"model" | "supplied-model">;
+    readonly wearer: IAutoMovieCompilerSelection<IAutoMovieModelDeclaration.IAttachment["wearer"]["target"]>;
     readonly names: readonly (keyof IAutoMovieBodyMeasure)[];
   }
 }

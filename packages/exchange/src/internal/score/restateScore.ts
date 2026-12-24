@@ -3,19 +3,32 @@ import type {
   IAutoMovieScore,
 } from "@automovie/interface";
 
+import type { IAutoMovieGltfInspection } from "../../model/IAutoMovieGltfInspection";
+import type { IKeyedScoreReading } from "./IKeyedScoreReading";
+import type { IScoreReading } from "./IScoreReading";
+
 /**
  * State the part of a score that a keyboard sounds: MIDI keys, one finger from 1
  * to 5 and ticks per quarter note. Whatever that form cannot hold is reported in
  * `unsupported`.
  *
- * @throws {Error} When the ticks divide a second, or a note is outside the MIDI
- *   keys.
+ * Ticks that divide a second become ticks of quarter notes that last a second each:
+ * with `numerator` ticks in `denominator` seconds, a tick times `denominator` is a whole
+ * number of ticks of which `numerator` make a second. A note outside the MIDI keys is
+ * left out. Both are told in `findings`.
  */
-export function restateScore(score: IAutoMovieScore): IAutoMovieDecodedScore {
-  if (score.clock.type !== "quarter")
-    throw new Error(
-      "The ticks of this file divide a second by an SMPTE time code, not a quarter note; read it with decode.",
-    );
+export function restateScore(score: IScoreReading): IKeyedScoreReading {
+  const findings: IAutoMovieGltfInspection.IFinding[] = [
+    ...(score.findings ?? []),
+  ];
+  const { clock }: IScoreReading = score;
+  const scale: number = clock.type === "quarter" ? 1 : clock.denominator;
+  if (clock.type === "second")
+    findings.push({
+      path: "clock",
+      reason:
+        "The ticks divide a second by a time code and not a quarter note. The score was restated on quarter notes that last one second each.",
+    });
   const unsupported: IAutoMovieDecodedScore.IUnsupported[] = [
     ...score.unsupported,
   ];
@@ -73,10 +86,13 @@ export function restateScore(score: IAutoMovieScore): IAutoMovieDecodedScore {
       );
       continue;
     }
-    if (pitch < 0 || pitch > 127)
-      throw new Error(
-        `Part ${track} has a note at tick ${tick} of key ${pitch}, outside the MIDI keys 0 to 127.`,
-      );
+    if (pitch < 0 || pitch > 127) {
+      findings.push({
+        path: `part[${track}]`,
+        reason: `The note at tick ${tick} has key ${pitch}, outside the MIDI keys 0 to 127. It was left out.`,
+      });
+      continue;
+    }
     if (note.marks.some(({ type }): boolean => type === "ornaments"))
       report(
         "ornament",
@@ -111,8 +127,8 @@ export function restateScore(score: IAutoMovieScore): IAutoMovieDecodedScore {
       channel: note.channel,
       pitch,
       velocity: note.velocity,
-      onset: tick,
-      duration: note.duration,
+      onset: tick * scale,
+      duration: note.duration * scale,
       voice: note.voice,
       staff: note.staff,
       fingering: held ? finger : null,
@@ -121,21 +137,35 @@ export function restateScore(score: IAutoMovieScore): IAutoMovieDecodedScore {
   }
   return {
     format: score.format,
-    division: score.clock.ticks,
-    tempos: score.tempos,
+    division: clock.type === "quarter" ? clock.ticks : clock.numerator,
+    tempos:
+      clock.type === "quarter"
+        ? score.tempos
+        : [{ tick: 0, secondsPerQuarter: 1, second: 0 }],
     meters: score.meters.map(
       ({ tick, numerator, denominator }): IAutoMovieDecodedScore.IMeter => ({
-        tick,
+        tick: tick * scale,
         numerator,
         denominator,
       }),
     ),
-    beats: score.beats,
-    notes,
-    unsupported: unsupported.sort(
-      (a, b): number =>
-        Number(a.track === null) - Number(b.track === null) ||
-        a.tick - b.tick,
+    beats: score.beats.map(
+      (beat: IAutoMovieDecodedScore.IBeat): IAutoMovieDecodedScore.IBeat => ({
+        ...beat,
+        tick: beat.tick * scale,
+      }),
     ),
+    notes,
+    unsupported: unsupported
+      .map((entry): IAutoMovieDecodedScore.IUnsupported => ({
+        ...entry,
+        tick: entry.tick * scale,
+      }))
+      .sort(
+        (a, b): number =>
+          Number(a.track === null) - Number(b.track === null) ||
+          a.tick - b.tick,
+      ),
+    ...(findings.length === 0 ? {} : { findings }),
   };
 }

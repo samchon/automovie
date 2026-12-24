@@ -181,6 +181,28 @@ test("balances every sword at its cited point above the guard", (): void => {
     }
 });
 
+/** Swords of an author's own sizes, which none of the read models has. */
+const OWN = {
+  longsword: { bladeLength: 0.95, bladeWidth: 0.048, hiltLength: 0.28, balance: 0.09, mass: 1.7 },
+  armingSword: { bladeLength: 0.7, bladeWidth: 0.05, hiltLength: 0.17, balance: 0.1, mass: 1.05 },
+  sabre: { mass: 1.1 },
+} as const;
+
+test("builds a sword of its author's own sizes in the kinds that have read models", (): void => {
+  for (const params of [
+    { ...BLADE_PROP_INPUTS.sword.longsword, model: "specimen", ...OWN.longsword },
+    { ...BLADE_PROP_INPUTS.sword.armingSword, model: "specimen", ...OWN.armingSword },
+    { ...BLADE_PROP_INPUTS.sword.sabre, model: "specimen", ...OWN.sabre },
+  ] as const) {
+    const { model } = requireArchetypeFixture(
+      compiler.model.compile(AutoMovieArchetypeSword.create({ location: LOCATION, ...params })),
+    );
+    for (const [dimension, size] of Object.entries(OWN[params.kind]))
+      assert.equal(model.dimensions[dimension], size, `${params.kind} ${dimension}`);
+    assert.ok(Math.abs(model.properties!.mass - params.mass) <= 1e-9, params.kind);
+  }
+});
+
 test("edges a curved blade on the outside of its curve", (): void => {
   for (const kind of ["sabre", "katana"] as const) {
     const publication = requireArchetypeFixture(

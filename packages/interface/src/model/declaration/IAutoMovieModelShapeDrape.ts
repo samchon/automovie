@@ -2,8 +2,8 @@ import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVecto
 import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
 
 /**
- * A pad laid on the surface of a convex part and bent round it: a saddle's
- * panel, a blanket over a back.
+ * A pad laid on the surface of a part and bent round it: a saddle's panel, a
+ * blanket over a back. It is spanned across hollows.
  *
  * `plane` cuts the part. The pad starts where the direction `out` from the cut's
  * centre leaves it and covers `length` of the surface toward `toward`. The part
@@ -22,7 +22,7 @@ export interface IAutoMovieModelShapeDrape {
   /** Discriminator. */
   type: "drape";
 
-  /** The part it lies on: one convex cell, such as an `oval`. */
+  /** The part it lies on. */
   round: string;
 
   /** A frame in the plane of the pad's middle, square to the frame's `+Y`. */
@@ -31,11 +31,15 @@ export interface IAutoMovieModelShapeDrape {
   /** Direction from the cut's centre to the pad's start, along the model's axes. */
   out: IAutoMovieVector3;
 
-  /** The side it runs down, along the model's axes. */
+  /**
+   * The side it runs down, along the model's axes. One that does not tell the
+   * two sides apart is told, and one of them is taken.
+   */
   toward: IAutoMovieVector3;
 
   /**
-   * Run over the part's surface, metres, at most once round it.
+   * Run over the part's surface, metres. Longer than once round it is told, and
+   * the pad goes round once.
    *
    * @exclusiveMinimum 0
    */

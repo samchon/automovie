@@ -7,4 +7,7 @@ export const FRYING_PAN_BUILD: Readonly<AutoMovieArchetypeFryingPan.IBuild> = {
   bracket: { from: 0.35, to: 0.85 },
   helper: 0.8,
   hold: 0.1,
+  panColor: "#8a9096",
+  handleColor: "#3a2a1e",
+  fittingColor: "#5b5f63",
 };

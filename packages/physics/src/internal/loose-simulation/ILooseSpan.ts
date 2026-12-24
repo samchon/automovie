@@ -1,7 +1,10 @@
+import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
 import type { ILooseCoupling } from "./ILooseCoupling";
 import type { ILooseMeet } from "./ILooseMeet";
+import type { ILooseMeshSpan } from "./ILooseMeshSpan";
 import type { ILoosePair } from "./ILoosePair";
 import type { ILooseSystem } from "./ILooseSystem";
+import type { ILooseWeave } from "./ILooseWeave";
 
 /** What holds between two known seconds. */
 export interface ILooseSpan {
@@ -20,12 +23,27 @@ export interface ILooseSpan {
    */
   readonly arrange: (couplings: readonly ILooseCoupling[]) => ILooseSystem;
 
-  /** Every point and piece with every solid that it may meet. */
+  /** Every point and piece of a cord with every solid that it may meet. */
   readonly pairs: readonly ILoosePair[];
 
   /** Every solid of a rigid body with every solid that it may meet. */
   readonly meets: readonly ILooseMeet[];
 
-  /** Lengths of the pieces at a second when a part gets another rest shape, else `null`. */
-  readonly shape: ((second: number, lengths: Float64Array) => Float64Array) | null;
+  /** How cords meet each other and themselves. */
+  readonly weave: ILooseWeave;
+
+  /** What holds for sheets and volumes, or `null` without any. */
+  readonly meshes: ILooseMeshSpan | null;
+
+  /** Forces beside weight on each rigid body, without the ties that parted. */
+  readonly outside: readonly (AutoMoviePhysicsInfluencePreparing.IReader | null)[];
+
+  /** Pushes of the first second, which its first step takes in, with the rigid body of each. */
+  readonly pushes: readonly { readonly rigid: number; readonly push: AutoMoviePhysicsInfluencePreparing.IPush }[];
+
+  /** Rest places of all points at a second. */
+  readonly base: (second: number) => Float64Array;
+
+  /** Lengths of the pieces at a later second when a part gets another rest shape, else `null`. */
+  readonly shape: ((from: number, second: number, lengths: Float64Array) => Float64Array) | null;
 }

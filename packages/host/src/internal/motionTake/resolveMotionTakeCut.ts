@@ -10,7 +10,12 @@ import type { IAutoMovieHostMotionTakeSource } from "../../motionTake/IAutoMovie
 import type { IMotionTakeSelection } from "./IMotionTakeSelection";
 import type { IResolvedMotionTakeCut } from "./IResolvedMotionTakeCut";
 
-/** Retain this source independently of subsequent edits to the same sequence. */
+/**
+ * Retain this source independently of subsequent edits to the same sequence.
+ *
+ * @todo One wrong declaration still ends the cut, though the compiler keeps the sound ones.
+ *   It waits for a record of a take that states the errors of its source.
+ */
 export function resolveMotionTakeCut(
   compiler: AutoMovieCompiler,
   source: Pick<IAutoMovieHostMotionTakeSource, "declarations" | "sequence">,
@@ -18,7 +23,7 @@ export function resolveMotionTakeCut(
 ): IAutoMovieResult<IResolvedMotionTakeCut, IAutoMovieCompilerFinding, AutoMovieHostMotionTake.ICutTimeline | null> {
   const submitted: ReturnType<AutoMovieCompiler["replace"]> =
     compiler.replace(source.declarations);
-  if (!submitted.success) return submitted;
+  if (!submitted.success) return { ...submitted, value: null };
   const prepared: ReturnType<IAutoMovieCompilerFilm["prepare"]> =
     compiler.film.prepare(source.sequence);
   const warnings: IAutoMovieCompilerFinding[] = [

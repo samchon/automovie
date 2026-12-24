@@ -12,6 +12,7 @@ import { RACKET_PADEL_RIM_SEGMENTS } from "../../../internal/racquet-geometry/RA
 import { RACKET_REFERENCE } from "../../../internal/racquet-geometry/RACKET_REFERENCE";
 import { RACKET_UNITS } from "../../../internal/racquet-geometry/RACKET_UNITS";
 import { createRacketArchetype } from "../../../internal/racquet-geometry/createRacketArchetype";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Canonical producer and authoring contract for Racket. */
 export namespace AutoMovieArchetypeRacket {
@@ -55,7 +56,8 @@ export namespace AutoMovieArchetypeRacket {
    *   and for the other kinds.
    * - `headArea`: a published tennis racket's elliptic head, square metres.
    * - `handleLength`: the handle from the butt.
-   * - `gripDiameter`: the handle's.
+   * - `gripDiameter`, `gripCircumference`: the handle's width and its length once
+   *   round. State either, and the compiler finds the other one.
    * - `mass`: kilograms.
    * - `thickness`: the head from face to face, a bat's with its rubbers.
    * - `rimWidth`: the frame between its outline and the strings, or the arms of
@@ -75,6 +77,7 @@ export namespace AutoMovieArchetypeRacket {
     | "headLength"
     | "handleLength"
     | "gripDiameter"
+    | "gripCircumference"
     | "mass"
     | "shoulderAngle"
     | "stringGauge"
@@ -138,10 +141,9 @@ export namespace AutoMovieArchetypeRacket {
    * of its head, the strung face toward `+Z`. `grip` is the handle a hand
    * closes on, `face` the strung surface that meets the ball, its `+Y` out of
    * the strings, and `sweetSpot` the head's centre on the racket's axis, its
-   * `+Y` running along the racket toward the head's top: a swing carries
-   * `sweetSpot` through the ball as its working point (`tip`) with `face`
-   * leading as its edge (`edge`). A split throat can also carry a
-   * left support hand on the solid arm beside the opening.
+   * `+Y` running along the racket toward the head's top, the point a swing
+   * carries through the ball with `face` leading. A split throat can also carry
+   * a left support hand on the solid arm beside the opening.
    *
    * @param params The kind and any dimension the author fixes.
    * @param seed Supply a seed for any unfixed choices or measurements.
@@ -155,13 +157,13 @@ export namespace AutoMovieArchetypeRacket {
   }
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = [
-    "tennis",
-    "badminton",
-    "squash",
-    "tableTennis",
-    "padel",
-  ];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    tennis: true,
+    badminton: true,
+    squash: true,
+    tableTennis: true,
+    padel: true,
+  });
 
   /** The readable name of each kind. */
   export const NAMES: Readonly<Record<Kind, string>> = RACKET_NAMES;

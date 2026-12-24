@@ -1,0 +1,90 @@
+import type {
+  IAutoMovieCompiledEnvironment, IAutoMovieCompilerEnvironment, IAutoMovieRoutePlan, IAutoMovieSurface,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { planRoute } from "../route-plan/planRoute";
+import { digestTestContent } from "../test/model/digestTestContent";
+import { environmentFrame } from "./environmentFrame";
+import { environmentLayout } from "./environmentLayout";
+import { environmentPatch } from "./environmentPatch";
+import { environmentScene } from "./environmentScene";
+import { environmentShape } from "./environmentShape";
+import { environmentStates } from "./environmentStates";
+import { groundShape } from "./groundShape";
+import type { IEnvironmentState } from "./IEnvironmentState";
+
+const walker: IAutoMovieRoutePlan.IBody = {
+  shapes: [{ id: "body", material: "", kind: "capsule", radius: 0.3, halfLength: 0.55, transform: environmentFrame({ x: 0, y: 0.85, z: 0 }) }],
+  contacts: [{ x: 0, z: 0 }], turning: { radius: 0, courses: [0] }, slope: 0.5, step: 0.2, gap: 0.1,
+};
+const go = (scene: IAutoMovieRoutePlan.IProps["scene"], from: number, to: number) => planRoute({
+  scene, body: walker, spacing: 0.2, most: 10_000,
+  from: { position: { x: 0, y: 0, z: from } }, to: { position: { x: 0, y: 0, z: to } },
+});
+const tile = (id: string, z: number, more: Partial<IAutoMovieSurface> = {}): IEnvironmentState.IPatch =>
+  environmentPatch("yard", "yard", { id, kind: "floor", height: { kind: "constant", value: 0 }, polygon: [
+    { x: -1, y: 0, z }, { x: 1, y: 0, z }, { x: 1, y: 0, z: z + 2 }, { x: -1, y: 0, z: z + 2 },
+  ], ...more }, environmentFrame(), true);
+
+test("a route leaves over a ground only once that ground is available", (): void => {
+  const patches: IEnvironmentState.IPatch[] = [tile("near", -3), tile("bridge", -1, { availableStart: 5 }), tile("far", 1)];
+  const state = { patches, collisions: patches.map((patch) => groundShape(patch, digestTestContent)) };
+  const early = go(environmentScene(state, 4, new Map()), -2, 2);
+  assert.ok(!early.success);
+  assert.equal(early.errors[0]!.limit, "gap");
+  const open = go(environmentScene(state, 5, new Map()), -2, 2);
+  assert.ok(open.success);
+  assert.ok(Math.abs(open.value.length - 4) < 1e-9);
+});
+
+test("a moved placement stands with its moved solids alone", (): void => {
+  const patches: IEnvironmentState.IPatch[] = [tile("near", -3), tile("middle", -1), tile("far", 1)];
+  const gate = (x: number) => environmentShape("yard/gate", "leaf", 0, environmentFrame({ x, y: 1, z: 0 }),
+    { id: "leaf", material: "", kind: "box", halfExtents: { x: 1, y: 1, z: 0.05 }, transform: environmentFrame() }, false, null);
+  const state = { patches, collisions: [...patches.map((patch) => groundShape(patch, digestTestContent)), gate(0)] };
+  assert.ok(!go(environmentScene(state, 0, new Map()), -2, 2).success);
+  assert.ok(go(environmentScene(state, 0, new Map([["yard/gate", [gate(3)]]])), -2, 2).success);
+});
+
+test("the latest state that has come holds for a placement", (): void => {
+  type Placement = IAutoMovieCompiledEnvironment["placements"][number];
+  const placement = (path: Placement["path"], model: Placement["model"]): Placement => ({
+    id: path.join("/"), entryId: path[0], path, iterations: [], frame: environmentFrame(), model, formKey: "", bounds: null,
+    anchored: true, anchoredParts: [],
+  });
+  const door: Placement = placement(["house", "door"], { key: "door" } as Placement["model"]);
+  const wall: Placement = placement(["house", "wall"], null);
+  const states: IAutoMovieCompilerEnvironment.IState[] = [
+    { path: ["house", "door"], state: { hinge: [90] }, from: 3 },
+    { path: ["house", "door"], state: { hinge: [0] }, from: 8 },
+    { path: ["house", "door"], state: { hinge: [10] } },
+  ];
+  const at = (second: number) => environmentStates([door, wall], states, second).get(door);
+  assert.deepEqual([at(0), at(3), at(7.9), at(8)], [{ hinge: [10] }, { hinge: [90] }, { hinge: [90] }, { hinge: [0] }]);
+  assert.equal(environmentStates([door], states.slice(0, 2), 2).size, 0);
+  assert.throws(() => environmentStates([door], [{ path: ["house"], state: {} }], 0), RangeError);
+  assert.throws(() => environmentStates([wall], [{ path: ["house", "wall"], state: {} }], 0), RangeError);
+});
+
+test("a route goes over a passage only in the direction that its declaration allows", (): void => {
+  const post = { type: "mass", finish: { color: "#888888" }, height: 1,
+    outline: { type: "rectangle", x: 5, z: 0, width: 1, depth: 1 } } as const;
+  const ways = (direction: "from-to" | "to-from" | undefined) => {
+    const state = environmentLayout({ scope: [], models: { next: new Map() }, source: { type: "environment", id: "yard", entries: [
+      { id: "a", type: "place", content: post },
+      { id: "b", type: "place", place: { offset: { x: 0, y: 0, z: 4 } }, content: post },
+      { id: "span", type: "connect", content: { type: "passage", from: ["a"], to: ["b"], ...(direction ? { direction } : {}),
+        width: 1, form: { type: "bridge", thickness: 0.2 }, finish: { color: "#ffffff" } } },
+    ] } }, digestTestContent, (fault) => assert.fail(fault));
+    const scene = environmentScene(state, 0, new Map());
+    return [go(scene, 0.5, 3.5), go(scene, 3.5, 0.5)];
+  };
+  assert.deepEqual(ways(undefined).map(({ success }) => success), [true, true]);
+  assert.deepEqual(ways("to-from").map(({ success }) => success), [false, true]);
+  const [ahead, back] = ways("from-to");
+  assert.ok(ahead!.success && !back!.success);
+  assert.equal(back!.errors[0]!.kind, "blocked");
+  assert.equal(back!.errors[0]!.limit, "direction");
+});

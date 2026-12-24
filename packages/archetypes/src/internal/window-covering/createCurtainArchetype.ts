@@ -10,6 +10,7 @@ import type { AutoMovieArchetypeWindowCovering } from "../../models/architecture
 import { difference as sub } from "../authored-measures/difference";
 import { scaled as mul } from "../authored-measures/scaled";
 import { sum as add } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
 import { CURTAIN_FITTINGS } from "./CURTAIN_FITTINGS";
 import { CURTAIN_SPACINGS } from "./CURTAIN_SPACINGS";
@@ -271,7 +272,7 @@ export function createCurtainArchetype(
     ],
     connections,
     joints,
-    sites: [
+    sites: touching([
       ...sites,
       {
         id: "wand",
@@ -286,7 +287,7 @@ export function createCurtainArchetype(
         aperture: wandDiameter,
         length: wandLength,
       },
-    ],
+    ]),
     physics: { mass: { dimension: "mass" }, material: "aluminium" },
   };
 }

@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBench } from "../../models/gym/AutoMovieArchetypeBench";
+import { touching } from "../contact-surfaces/touching";
 
 /**
  * A back pad and a seat pad, each turning on an axle of its own, over a base of
@@ -272,7 +273,7 @@ export function declareAdjustableBench(
         },
       },
     ] satisfies Line[],
-    sites: [
+    sites: touching([
       { id: "surface", kind: "surface", at: { part: "back-pad", align: { y: "max" } }, width, depth: back },
       { id: "seat", kind: "seat", at: { part: "seat-pad", align: { y: "max", z: "max" } }, width, depth: seat },
       { id: "edge", kind: "surface", at: { part: "back-pad", align: { x: "max", y: "max" } }, depth: back },
@@ -310,7 +311,7 @@ export function declareAdjustableBench(
             } satisfies Site,
           ]
         : []),
-    ],
+    ]),
     physics: {
       mass: { dimension: "mass" },
       shares: [{ parts: ["back-pad", "seat-pad"], mass: { dimension: "padMass" } }],

@@ -6,6 +6,11 @@ import type { IGltfBuffer } from "./IGltfBuffer";
 import type { IGltfGeometryBlock } from "./IGltfGeometryBlock";
 import { placeGltfGeometry } from "./placeGltfGeometry";
 
+/** Neither surface has a fault to tell. */
+function silent(): never {
+  throw new Error("A sound surface was reported.");
+}
+
 function buffer(): IGltfBuffer {
   return { length: 0, limit: 4096, streams: [], views: [], accessors: [] };
 }
@@ -31,7 +36,7 @@ describe("geometry blocks in different documents", (): void => {
     // One more view than accessor. An image can consume a view directly.
     prefixed.views.push({ buffer: 0, byteOffset: 0, byteLength: 1 });
     for (const output of first ? [empty, prefixed] : [prefixed, empty]) {
-      const plan: ReturnType<typeof placeGltfGeometry> = placeGltfGeometry(output, source, 4, "triangle", cache);
+      const plan: ReturnType<typeof placeGltfGeometry> = placeGltfGeometry(output, source, 4, "triangle", cache, silent);
       assert.ok("attributes" in plan && plan.morphs);
       assert.equal(plan.meshes.size, 0);
       assert.equal(plan.tangents.size, 0);
@@ -54,7 +59,7 @@ describe("geometry blocks in different documents", (): void => {
     }
     assert.equal(empty.streams[0]!.values, prefixed.streams[1]!.values);
     const small: IGltfBuffer = { ...buffer(), limit: 139 };
-    const refused: ReturnType<typeof placeGltfGeometry> = placeGltfGeometry(small, source, 4, "limited", cache);
+    const refused: ReturnType<typeof placeGltfGeometry> = placeGltfGeometry(small, source, 4, "limited", cache, silent);
     assert.ok("domain" in refused && refused.kind === "capacity" && refused.path === "limited");
   });
 
@@ -69,7 +74,7 @@ describe("geometry blocks in different documents", (): void => {
     const prefixed: IGltfBuffer = buffer();
     prefixed.accessors.push({ bufferView: 0, count: 1, componentType: 5121, type: "SCALAR" });
     for (const [output, first] of [[buffer(), 0], [prefixed, 1]] as const) {
-      const plan: ReturnType<typeof placeGltfGeometry> = placeGltfGeometry(output, source, 4, "triangle", cache);
+      const plan: ReturnType<typeof placeGltfGeometry> = placeGltfGeometry(output, source, 4, "triangle", cache, silent);
       assert.ok("uvs" in plan);
       // The positions and the indices come before the sets.
       assert.deepEqual([...plan.uvs].map(([set, { accessor }]): number[] => [set, accessor]), [[1, first + 2], [2, first + 3]]);

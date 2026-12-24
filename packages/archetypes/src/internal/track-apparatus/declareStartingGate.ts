@@ -12,6 +12,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 
 type Contact = AutoMovieArchetypeStartingGate.Affordance;
 
@@ -247,7 +248,7 @@ export function declareStartingGate(
             travel,
           },
         ],
-        sites: [
+        sites: touching([
           {
             id: "stall",
             kind: "surface",
@@ -255,7 +256,7 @@ export function declareStartingGate(
             width: clear,
             depth,
           },
-        ],
+        ]),
       },
     ],
     connections: [

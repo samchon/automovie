@@ -12,6 +12,7 @@ import { AutoMovieArchetypeMicrowave } from "./AutoMovieArchetypeMicrowave";
 import { AutoMovieArchetypeRange } from "./AutoMovieArchetypeRange";
 import { AutoMovieArchetypeRefrigerator } from "./AutoMovieArchetypeRefrigerator";
 import { AutoMovieArchetypeWashingMachine } from "./AutoMovieArchetypeWashingMachine";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Constructs the appliance archetype from its recipe. */
 export namespace AutoMovieArchetypeAppliance {
@@ -47,12 +48,12 @@ export namespace AutoMovieArchetypeAppliance {
   export type Kind = "refrigerator" | "cooker" | "microwave" | "washingMachine";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = [
-    "refrigerator",
-    "cooker",
-    "microwave",
-    "washingMachine",
-  ];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    refrigerator: true,
+    cooker: true,
+    microwave: true,
+    washingMachine: true,
+  });
 
   /**
    * The affordance ids, by kind:

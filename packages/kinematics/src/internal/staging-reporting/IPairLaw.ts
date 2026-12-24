@@ -1,5 +1,7 @@
+import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
+
 /** What two units of solids have to keep. */
-export interface IPairLaw {
+export interface IPairLaw extends AutoMovieKinematicsClearanceMeasuring.IDuty {
   /**
    * - `clear`: they keep a distance.
    * - `solid`: they may touch and give way by a depth.

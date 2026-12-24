@@ -7,6 +7,7 @@ import type {
 
 import type { AutoMovieArchetypeSignPost } from "../../models/architecture/structure/AutoMovieArchetypeSignPost";
 import type { AutoMovieArchetypeStreetFixture } from "../../models/architecture/structure/AutoMovieArchetypeStreetFixture";
+import { touching } from "../contact-surfaces/touching";
 
 /**
  * A square post up to the top of a STOP sign on its front. The R1-1 blank is a
@@ -62,7 +63,7 @@ export function declareSignPost(
         child: { part: "sign", align: { y: "max", z: "min" } },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "face",
         kind: "surface",
@@ -89,7 +90,7 @@ export function declareSignPost(
         aperture: diameter,
         length: height,
       },
-    ],
+    ]),
     physics: { mass, material: "composite", acoustic: "metal" },
   };
 }

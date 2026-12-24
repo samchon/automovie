@@ -46,8 +46,9 @@ SOFTWARE.
 
   File: internal/mesh-reduction/reduceMesh
   From: src/simplifier.cpp, meshopt_simplify
-  Changes: double precision, a mesh welded by its caller, and no collapse that
-  would put two sheets on one edge.
+  Changes: only the quadrics and the bound on a face's turn remain, in double
+  precision. A queue takes one collapse at a time, and the distance from the
+  source admits it instead of the quadric error.
 
 MIT License
 
@@ -159,3 +160,272 @@ Unless required by applicable law or agreed to in writing, software distributed
 under the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR
 CONDITIONS OF ANY KIND, either express or implied. See the License for the
 specific language governing permissions and limitations under the License.
+
+----------------------------------------------------------------------------
+
+@automovie/geometry includes code ported from the projects below, each under the
+MIT License that follows them.
+
+ProcThreeTree (https://github.com/SamG-Coder/ProcThreeTree, revision 68fe2ed88194767072116e310b6050d09053c706)
+Copyright (c) 2026 SamG-Coder and contributors
+
+  Files: internal/planting-growth/growPlanting and bearLeaves,
+  internal/planting-mesh/keepPlantingLeaves, limbPlanting, meshPlantingWood,
+  prepareMeshPlanting and preparePlantingMesh,
+  internal/model-vegetation/growthBranches, and
+  internal/environment-runtime/terrainPlantings
+  From: src/grow.js, src/leaf-transforms.js, src/lod.js and src/forest/plan.js
+  Changes: rewritten in TypeScript over declared plants, with one random
+  stream for each branch.
+
+ez-tree (https://github.com/dgreenheck/ez-tree, revision dcf309bd86)
+Copyright (c) 2024 Daniel Greenheck
+
+  File: internal/model-vegetation/growthBranches
+  From: src/lib/tree.js
+  Changes: rewritten in TypeScript over declared growth, with one random
+  stream for each branch.
+
+Jolt Physics (https://github.com/jrouwe/JoltPhysics, revision 879106b)
+Copyright 2021 Jorrit Rouwe
+
+  File: internal/polynomial-roots/quadraticRoots
+  From: Jolt/Math/FindRoot.h, FindRoot
+  Changes: rewritten in TypeScript.
+
+Ruckig (https://github.com/pantor/ruckig, revision 14c9814)
+Copyright (c) 2021 Lars Berscheid
+
+  File: internal/exact-polynomials/polynomialUnitRoots
+  From: include/ruckig/roots.hpp, shrink_interval
+  Changes: rewritten in TypeScript for polynomials on the unit interval.
+
+Godot Engine (https://github.com/godotengine/godot, revision 8bcb7986fa)
+Copyright (c) 2014-present Godot Engine contributors (see AUTHORS.md).
+Copyright (c) 2007-2014 Juan Linietsky, Ariel Manzur.
+
+  File: internal/vectors/vector3/angleBetween
+  From: core/math/vector3.h, Vector3::angle_to
+  Changes: rewritten in TypeScript.
+
+three.js (https://github.com/mrdoob/three.js, revision 7817146e973c)
+Copyright © 2010-2026 three.js authors
+
+  Files: internal/scalar-arithmetic/scalarArithmetic/degrees and radians, and
+  internal/vectors/vector3/heading, fromHeading and elevation
+  From: src/math/MathUtils.js, src/math/Spherical.js and src/math/Vector3.js
+  Changes: rewritten in TypeScript as functions over plain values.
+
+ozz-animation (https://github.com/guillaumeblanc/ozz-animation, revision 744eb9d)
+Copyright (c) 2020 Guillaume Blanc
+
+  File: internal/kinematics/softenTwoBoneDistance
+  From: src/animation/runtime/ik_two_bone_job.cc
+  Changes: rewritten in TypeScript for one chain at a time.
+
+DAQP (https://github.com/darnstrom/daqp, revision 23adf78c95)
+Copyright (c) 2022 Daniel Arnström
+
+  Files: internal/dense-linear-algebra/prepareIncrementalLdl and
+  internal/kinematics/digit-fit/solveActiveSetLdp
+  From: src/factorization.c and src/daqp.c
+  Changes: rewritten in TypeScript over memory of the caller.
+
+Animation Compression Library (https://github.com/nfrechette/acl, revision 8cd67970a1)
+Copyright (c) 2017 Nicholas Frechette & Animation Compression Library
+contributors
+
+  Files: internal/kinematics/shell-metric/measureRigidTransformShellError,
+  measureShellPointError and stripKeyframesByShellError
+  From: includes/acl/compression/transform_metrics.h and
+  includes/acl/compression/impl/keyframe_stripping.h
+  Changes: rewritten in TypeScript in double precision.
+
+Pascal Editor (https://github.com/pascalorg/editor, revision d1a23f1)
+Copyright (c) 2026 Pascal Group Inc.
+
+  Files: internal/environment-runtime/stepCount,
+  internal/ellipse-atlas/ellipsePerimeterRamanujan1 and
+  internal/built-space-observation/observationEye
+  From: stair-sizing.ts, packages/viewer/src/systems/column/column-geometry.ts
+  and packages/core/src/agent-operations/scene-view.ts
+  Changes: the sizes are arguments or named constants.
+
+MIT License
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+----------------------------------------------------------------------------
+
+@automovie/geometry includes code ported from the projects below, each under the
+Apache License, Version 2.0, in the terms stated above for mink.
+
+GNM (https://github.com/google/GNM, revision 786bc242b0c3)
+Copyright 2026 Google LLC
+
+  Files: internal/convex-hull/deformed-hull/evaluateDeformedConvexHullSdf and
+  furthestPointSample, internal/dense-linear-algebra/prepareBasisGramFactor
+  and solveRidgeCrossBasisTransfer,
+  internal/kinematics/digit-fit/retractManifold,
+  internal/mesh-inspection/validateMeshChartPartition,
+  internal/mesh-normals/computeAngleWeightedVertexNormals,
+  internal/rigid-transforms/composeRootPivot,
+  internal/rotation/averageRotationsChordal, conjugateAxisAngle,
+  fromAxisAngleVector, nearestRotation and unconjugateAxisAngle, and
+  internal/unit-step/cosineEase and smoothRamp
+  From: gnm/prediction/fitter, gnm/shape and gnm/openxr_to_pca, at the path
+  each file names
+  Changes: rewritten in TypeScript in double precision, without the models and
+  their data.
+
+SOMA-X (https://github.com/NVlabs/SOMA-X, revision 01ab5b5)
+Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+
+  Files: internal/helper-joints/prepareHelperLocals,
+  prepareHelperSegmentTwists and readSegmentTwists, and
+  internal/skinning/prepareSkinCorrectives
+  From: soma/procedural_transforms.py and soma/correctives_model.py
+  Changes: rewritten in TypeScript for declared joints and shares, without the
+  models and their data.
+
+Scalable-CCD (https://github.com/Continuous-Collision-Detection/Scalable-CCD, revision cd2b9292ea997707741b734740bf482246de8204)
+The licence file names no copyright holder.
+
+  File: internal/timed-occupancy/joinTimedOccupancy
+  From: broad_phase/sort_and_sweep.cpp, sort_and_sweep
+  Changes: rewritten in TypeScript; the sweep runs along time.
+
+MuJoCo (https://github.com/google-deepmind/mujoco, revision da8449a12f4c)
+Copyright 2016 Svetoslav Kolev
+
+  File: internal/physical-shape/query/prepareShapeLocalQuery
+  From: src/engine/engine_collision_box.c, mjraw_CapsuleBox
+  Changes: rewritten in TypeScript; only the choice of the feature remains.
+
+pbrt-v4 (https://github.com/mmp/pbrt-v4, revision 20e41fd837)
+pbrt is Copyright(c) 1998-2020 Matt Pharr, Wenzel Jakob, and Greg Humphreys.
+
+  File: internal/spatial-search/buildRayHierarchy
+  From: src/pbrt/cpu/aggregates.cpp
+  Changes: rewritten in TypeScript over flat arrays.
+
+----------------------------------------------------------------------------
+
+@automovie/geometry includes code ported from the projects below, each under the
+BSD 3-Clause License that follows them. The copyright holder whose name may not
+be used is Google Inc. for Ceres Solver and V8.
+
+Ceres Solver (https://github.com/ceres-solver/ceres-solver, revision 70d6efc7c7)
+Copyright 2023 Google Inc. All rights reserved.
+
+  Files: internal/dense-linear-algebra/prepareDenseCholesky, and
+  internal/kinematics/digit-fit/differenceManifold, retractManifold,
+  prepareJacobian and prepareDescendDigitTasks
+  From: include/ceres/manifold.h, numeric_diff_options.h and solver.h, and
+  internal/ceres/dense_normal_cholesky_solver.cc,
+  levenberg_marquardt_strategy.cc, trust_region_minimizer.cc and
+  trust_region_step_evaluator.cc
+  Changes: rewritten in TypeScript for the blocks of a digit fit.
+
+V8 (https://github.com/v8/v8, revision 13.6.233.17)
+Copyright 2016 the V8 project authors. All rights reserved.
+Copyright 2006-2011, the V8 project authors. All rights reserved.
+
+  Files: internal/binary64/binary64Operations/acosBinary64, arcSineExcess,
+  asinBinary64, atan2Binary64, atanBinary64, cosBinary64, cosineNearZero,
+  expBinary64, logBinary64, powBinary64, reduceAngle, reduceGreatAngle,
+  sinBinary64, sineNearZero, tanBinary64 and tangentNearZero
+  From: src/base/ieee754.cc
+  Changes: rewritten in TypeScript with binary64 arithmetic alone.
+
+stereo-sew (https://github.com/rpiRobotics/stereo-sew, revision d691747803)
+Copyright (c) 2022, rpiRobotics
+All rights reserved.
+
+  File: internal/swivel-arcs/prepareStereographicSwivel
+  From: IK_helpers/sew_stereo.m
+  Changes: rewritten in TypeScript.
+
+SciPy (https://github.com/scipy/scipy, revision v1.11.4)
+Copyright (c) 2001-2002 Enthought, Inc. 2003-2023, SciPy Developers.
+All rights reserved.
+Cephes Math Library, copyright 1984, 1987, 1989, 2000 by Stephen L. Moshier.
+
+  Files: internal/special-functions/ellipticIntegrals/firstKind, secondKind,
+  prepareJacobi and polevl, with their coefficients
+  From: scipy/special/cephes, ellpk, ellpe, ellpj and polevl
+  Changes: rewritten in TypeScript; the mean of the Jacobi functions runs once
+  for all arguments.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+
+1. Redistributions of source code must retain the above copyright
+   notice, this list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above
+   copyright notice, this list of conditions and the following
+   disclaimer in the documentation and/or other materials provided
+   with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its
+   contributors may be used to endorse or promote products derived
+   from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+The functions of V8 are adapted from fdlibm (http://www.netlib.org/fdlibm):
+
+Copyright (C) 1993-2004 by Sun Microsystems, Inc. All rights reserved.
+
+Developed at SunSoft, a Sun Microsystems, Inc. business.
+Permission to use, copy, modify, and distribute this
+software is freely granted, provided that this notice
+is preserved.
+
+----------------------------------------------------------------------------
+
+@automovie/geometry includes code under the zlib License and the ISC License. Each
+file carries its notice in full.
+
+Bullet (https://github.com/bulletphysics/bullet3)
+Copyright (c) 2003-2006 Erwin Coumans
+Copyright (c) 2011 Alain Ducharme
+
+  File: internal/convex-fracture/partitionConvexHull
+  From: VoronoiFractureDemo
+  Changes: rewritten in TypeScript over exact local coordinates.
+
+quickselect (https://github.com/mourner/quickselect, revision c26429fd0a6f7b63b48a269e04748c34e8c0c5f4)
+Copyright (c) 2024, Vladimir Agafonkin
+
+  Files: internal/spatial-search/partitionMeshOrdinals and swapMeshOrdinals
+  From: index.js
+  Changes: rewritten in TypeScript over an Int32Array.

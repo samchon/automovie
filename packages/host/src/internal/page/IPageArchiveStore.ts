@@ -5,6 +5,6 @@ export interface IPageArchiveStore {
   /** Complete archives, the one unused for longest first. */
   readonly archives: readonly IStoredPageArchive[];
 
-  /** Files that a stopped preparation left behind. */
+  /** Files, or folders with their bytes, that a stopped preparation left behind. */
   readonly leftovers: readonly { readonly file: string; readonly bytes: number }[];
 }

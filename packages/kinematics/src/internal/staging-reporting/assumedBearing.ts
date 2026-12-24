@@ -26,8 +26,9 @@ export function assumedBearing(context: IMeasureContext, number: number, reads: 
   const { schedule: { seconds }, staging } = context;
   const resolved: IAutoMovieResolvedStatement = staging.statements[number]!;
   const { type } = resolved.statement;
+  if (type !== "goal" && type !== "relation") return [];
   const time = askedTime(context, resolved);
-  if ((type !== "goal" && type !== "relation") || typeof time === "string") return [];
+  if (typeof time === "string") return [];
   const second: number = time.interval.start;
   const holding: readonly IStatementTime[] = statementsAt(context, second);
   const moved: ReadonlySet<number> = new Set(reads.statements[number]!.may.map(({ body }) => body));

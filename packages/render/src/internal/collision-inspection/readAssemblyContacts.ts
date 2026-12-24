@@ -27,7 +27,7 @@ import { tolerance } from "./tolerance";
  * rudder blade through its slot, stay exempt after the hinge turns, while every
  * pair that was apart as built is checked.
  *
- * Each part is a plain mesh's closed drawn surface placed at its built
+ * Each part is a plain mesh's drawn surface, open or closed, placed at its built
  * placement relative to the root, so the reading does not depend on where the
  * model stands or what it has done since. Two parts touch when their gap is
  * below what the coordinates can tell from none, or within the `fit` the
@@ -54,7 +54,7 @@ export function readAssemblyContacts(
       continue;
     const topology: ICollisionTopology | null =
       readCollisionTopology(part.geometry);
-    if (topology === null || !topology.closed) continue;
+    if (topology === null) continue;
     const box: IAutoMovieSubjectBox = readCollisionWorldBox(
       topology.bounds,
       placement,

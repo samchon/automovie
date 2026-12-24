@@ -1,8 +1,11 @@
+import type { AutoMovieAcousticMaterial } from "../material/AutoMovieAcousticMaterial";
+
 /**
  * How a surface of a rig answers a touch.
  *
- * A member that is absent is unknown. What needs it then takes nothing in its
- * place and refuses or reports the pair, whichever its contract says.
+ * A member that is absent is unknown, unless it says what its absence means. What
+ * needs it for a pair takes that of the other side. Where neither states it, a number
+ * is assumed. A warning names what was taken.
  */
 export interface IAutoMovieRigMaterial {
   /**
@@ -12,16 +15,29 @@ export interface IAutoMovieRigMaterial {
   readonly id: string;
 
   /**
-   * Coefficient of friction. A pair without a row in `pairs` has the mean of
-   * both. It may exceed 1, as between rubber and stone.
+   * Coefficient of friction of a touch that holds. A pair without a row in `pairs`
+   * has the mean of both. It may exceed 1, as between rubber and stone.
    *
    * @minimum 0
    */
   readonly friction?: number;
 
   /**
+   * Coefficient of friction of a touch that slides. A pair without a row in `pairs`
+   * has the mean of both, where a side without this number gives its `friction`.
+   * Absent on both sides, `friction` counts for both cases.
+   *
+   * @minimum 0
+   */
+  readonly sliding?: number;
+
+  /**
    * Share of the closing speed with which it parts again. A pair without a row in
    * `pairs` has the mean of both.
+   *
+   * Where one of the two gives way, a `restitution` in the row of the pair counts
+   * first, then `damping`, and this one last. Where none of them is stated, the
+   * meeting takes an assumed share, and a warning names it.
    *
    * @minimum 0
    * @maximum 1
@@ -54,6 +70,9 @@ export interface IAutoMovieRigMaterial {
   /**
    * Seconds in which a compression runs out.
    *
+   * It decides how a body parts from matter that gives way, before the
+   * `restitution` of the materials and after that in the row of the pair.
+   *
    * @minimum 0
    */
   readonly damping?: number;
@@ -65,6 +84,22 @@ export interface IAutoMovieRigMaterial {
    * @minimum 0
    */
   readonly rolling?: number;
+
+  /** How it sounds when it is struck. Absent, it is unknown. */
+  readonly acoustic?: AutoMovieAcousticMaterial;
+
+  /**
+   * How rough it sounds when something slides over it: the power `b` of the
+   * frequency to which the power spectrum of that sound is proportional, fitted to
+   * the recording of a scrape. -2 is dull and smooth, -1 is rougher, 0 is white
+   * noise. Two surfaces have the mean of both. Absent, it is unknown, and sliding
+   * makes no sound.
+   *
+   * The roughness of a picture is another quantity and says nothing of it.
+   *
+   * @maximum 0
+   */
+  readonly scraping?: number;
 
   /** Measured answers against another matter. They count before the mean. */
   readonly pairs?: readonly IAutoMovieRigMaterial.IPair[];
@@ -120,19 +155,27 @@ export namespace IAutoMovieRigMaterial {
   }
 
   /**
-   * The answer of one pair. One side states it. Two sides that state different
-   * numbers are refused.
+   * The answer of one pair. One side states it. Where both state different numbers,
+   * that of the side named first in the pair counts, and a finding names both.
    */
   export interface IPair {
     /** Id of the other material, in this rig or in another one. */
     readonly with: string;
 
     /**
-     * Coefficient of friction.
+     * Coefficient of friction of a touch that holds.
      *
      * @minimum 0
      */
     readonly friction?: number;
+
+    /**
+     * Coefficient of friction of a touch that slides. Absent, the `friction` of this row
+     * counts for both cases. In a row without either, the numbers of the materials do.
+     *
+     * @minimum 0
+     */
+    readonly sliding?: number;
 
     /**
      * Share of the closing speed with which they part.

@@ -48,18 +48,16 @@ import type { IScenePlayer } from "../structures/IScenePlayer";
  */
 export namespace ScenePlayer {
   /**
-   * Compute one take of a scene and build its player.
-   *
-   * Retain the packages' refusal and build its playable value when the
-   * author requested a preview.
+   * Read or compute one take of a scene and build its player. A take that does
+   * not play as declared is played as it is drawn, with what is wrong with it.
    *
    * @param scene The scene's record.
    * @param take The take's index.
    * @param signal Aborted when the view stops waiting.
    * @param baked Where the first take was baked, which plays from its bytes; a
    *   take never baked is computed instead.
-   * @param preview Whether to play a refused value with its diagnostics.
-   * @returns The player or the packages' refusal and its drawable preview.
+   * @returns The player. Beside it what is wrong with the take, if anything is;
+   *   no player only when nothing can be drawn.
    * @throws {Error} When loading or computing a take fails or `signal` aborts.
    */
   export async function load(
@@ -67,7 +65,6 @@ export namespace ScenePlayer {
     take: number,
     signal?: AbortSignal,
     baked?: BakedClient.Kind,
-    preview?: boolean,
   ): Promise<IScenePlayer.IResult> {
     // Read a baked first take before loading the computation.
     if (baked !== undefined && take === 0) {
@@ -87,10 +84,9 @@ export namespace ScenePlayer {
       scene,
       take,
       signal,
-      preview,
     );
     if (result.kind === "take") return build(scene, result.take);
-    return preview === true && result.value !== null
+    return result.value !== null
       ? build(scene, result.value, result.refusal)
       : { success: false, value: null, refusal: result.refusal };
   }
@@ -112,8 +108,19 @@ export namespace ScenePlayer {
     );
   }
 
-  /** Build an already decoded take. Outside a page use the default viewport palette. */
-  export function build(record: IScene, take: ITake, prior?: IPlaygroundRefusal): IScenePlayer.IResult {
+  /**
+   * Build an already decoded take. Outside a page use the default viewport palette.
+   *
+   * @param record The scene's record.
+   * @param take What is drawn.
+   * @param flaw What is wrong with it, read from the take when absent.
+   * @returns The player, with what is wrong with the take if anything is.
+   */
+  export function build(record: IScene, take: ITake, flaw?: IPlaygroundRefusal): IScenePlayer.IResult {
+    const prior: IPlaygroundRefusal | undefined = flaw ??
+      (take.errors === undefined || take.errors.length === 0
+        ? undefined
+        : playgroundRefusal(take.errors, take.warnings));
     const track: SceneTrack.ITrack = take.track;
     const reader: SceneTrack.IPrepared = SceneTrack.prepare(track);
     const { width, offsets }: SceneTrack.IReader = reader;

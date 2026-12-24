@@ -6,6 +6,7 @@ import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { authoredKindDraw } from "../device-parts/authoredKindDraw";
 import { CHOPSTICKS_SIZE } from "./CHOPSTICKS_SIZE";
 
@@ -143,7 +144,7 @@ export function createChopsticksArchetype(
           },
         ]
       : [],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -182,7 +183,7 @@ export function createChopsticksArchetype(
           offset: { x: pair ? radius : 0, y: axis, z: tip },
         },
       },
-    ],
+    ]),
     physics: { mass: quantity("mass"), material: "wood" },
   };
 }

@@ -14,14 +14,22 @@ export class MotionBox {
   /** The greatest turning speed, radians per second. */
   public turn: number = 0;
 
+  /** The greatest acceleration, metres per second squared. */
+  public acceleration: number = 0;
+
+  /** The greatest change of the turning velocity, radians per second squared. */
+  public spin: number = 0;
+
+  /** The most that all jumps together change the velocity of one point, metres per second. */
+  public leap: number = 0;
+
   /** Widen it so that it holds another one. */
-  public join({ least, most, speed, turn }: Pick<MotionBox, "least" | "most"> & Partial<Pick<MotionBox, "speed" | "turn">>): void {
+  public join({ least, most, ...rates }: Pick<MotionBox, "least" | "most"> & Partial<Pick<MotionBox, "speed" | "turn" | "acceleration" | "spin" | "leap">>): void {
     for (let axis: number = 0; axis < 3; ++axis) {
       this.least[axis] = Math.min(this.least[axis]!, least[axis]!);
       this.most[axis] = Math.max(this.most[axis]!, most[axis]!);
     }
-    this.speed = Math.max(this.speed, speed ?? 0);
-    this.turn = Math.max(this.turn, turn ?? 0);
+    for (const name of ["speed", "turn", "acceleration", "spin", "leap"] as const) this[name] = Math.max(this[name], rates[name] ?? 0);
   }
 
   /** One of its corners as a vector. */

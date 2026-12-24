@@ -1,5 +1,6 @@
 import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
 import { HAT_BUILD } from "../../../internal/hat-style/HAT_BUILD";
+import { HAT_STYLES } from "../../../internal/hat-style/HAT_STYLES";
 import type { WornPropDrawDimension } from "../../../internal/wearable-geometry/WornPropDrawDimension";
 import { createHatArchetype } from "../../../internal/wearable-geometry/createHatArchetype";
 
@@ -46,7 +47,8 @@ export namespace AutoMovieArchetypeHat {
   /**
    * Brim diameter as width, crown diameter as depth and height in metres. Mass
    * is in kilograms. A cap adds its visor's length and a beanie its cuff's
-   * height.
+   * height. A brimmed hat also has `headRound`, once round its crown, and `brim`,
+   * how far the brim stands out of it, as makers measure a hat.
    */
   export type Dimension = WornPropDrawDimension;
 
@@ -57,9 +59,6 @@ export namespace AutoMovieArchetypeHat {
 
     /** Scene object ID, defaulting to `wearable`. */
     id?: string;
-
-    /** Crown diameter in metres. */
-    depth: number;
 
     /** Crown height in metres. */
     height: number;
@@ -84,8 +83,23 @@ export namespace AutoMovieArchetypeHat {
      */
     sizes?: "published" | "specimen";
 
-    /** Brim diameter in metres. */
-    width: number;
+    /**
+     * Crown diameter in metres. A hat takes it or `headRound`, and the other one
+     * follows. Without either the seed draws the maker's `headRound`.
+     */
+    depth?: number;
+
+    /** Once round the crown in metres, in place of `depth`. */
+    headRound?: number;
+
+    /**
+     * Brim diameter in metres. A hat takes it or `brim`, and the other one
+     * follows. Without either the seed draws the maker's `brim`.
+     */
+    width?: number;
+
+    /** How far the brim stands out of the crown in metres, in place of `width`. */
+    brim?: number;
 
     /** What differs from `BUILD.brimHat`. */
     build?: Partial<IBrimBuild>;
@@ -95,6 +109,9 @@ export namespace AutoMovieArchetypeHat {
   export interface ICap extends IBase {
     /** The hat's cut. */
     style: "baseballCap";
+
+    /** Crown diameter in metres. */
+    depth: number;
 
     /** How far the visor stands before the crown, in metres. */
     visorLength: number;
@@ -107,6 +124,9 @@ export namespace AutoMovieArchetypeHat {
   export interface IBeanie extends IBase {
     /** The hat's cut. */
     style: "beanie";
+
+    /** Crown diameter in metres. */
+    depth: number;
 
     /** Cuff height in metres. */
     cuffHeight: number;
@@ -176,6 +196,12 @@ export namespace AutoMovieArchetypeHat {
 
   /** The cut that a hat takes where its author states none. Authored. */
   export const BUILD: IBuild = HAT_BUILD;
+
+  /** How a hat is made up. */
+  export type Style = IParams["style"];
+
+  /** Every style. Any other is reported with this list. */
+  export const STYLES: readonly Style[] = HAT_STYLES;
 
   /** Spans in metres and mass in kilograms, with the style selecting them. */
   export type IParams = IBrimHat | ICap | IBeanie;

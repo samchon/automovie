@@ -9,6 +9,7 @@ import { areRigidBoxesSeparated } from "./areRigidBoxesSeparated";
 import { isLocalRigidSurfaceOutside } from "./isLocalRigidSurfaceOutside";
 import { readCollisionRoundingBound } from "./readCollisionRoundingBound";
 import { readRigidTopologyCache } from "./readRigidTopologyCache";
+import { searchCrossing } from "./searchCrossing";
 import { searchDirection } from "./searchDirection";
 import { spendCollisionWork } from "./spendCollisionWork";
 import { affordsCollisionWork } from "./affordsCollisionWork";
@@ -20,7 +21,8 @@ import { affordsCollisionWork } from "./affordsCollisionWork";
  * Vertices are tested first, then drawn edges: two penetrating closed surfaces
  * meet along curves that end where an edge of one crosses the other, so when
  * both directions are searched completely without a witness the drawn surfaces
- * do not penetrate beyond the tolerance, and the pair is clear.
+ * do not penetrate beyond the tolerance, and the pair is clear. An open surface
+ * has no solid, so the pair is searched for triangles that cross instead.
  *
  * @param props The pair, the part solids and surfaces, the allowance law and
  *   the shared work budget.
@@ -185,6 +187,22 @@ export function findCollisionWitness(
     });
     if (found.success && found.type === "witness") return found;
     if (!found.success && found.type === "budget") limited = true;
+  }
+  if (!complete && firstSurface !== undefined && secondSurface !== undefined) {
+    const first: CollisionSurfaceRead = firstSurface.read();
+    const second: CollisionSurfaceRead = secondSurface.read();
+    if (first.success && second.success && !(first.surface.closed && second.surface.closed)) {
+      const crossing: CollisionWitnessOutcome = searchCrossing({
+        first: { id: pair.first, surface: first.surface, owns: firstSurface.owns },
+        second: { id: pair.second, surface: second.surface, owns: secondSurface.owns },
+        allowance,
+        budget,
+        ...(props.observeAllowed === undefined ? {} : { observeAllowed: props.observeAllowed }),
+      });
+      if (crossing.success && crossing.type === "witness") return crossing;
+      if (!crossing.success) return crossing;
+      complete = true;
+    }
   }
   return limited
     ? { success: false, type: "budget" }

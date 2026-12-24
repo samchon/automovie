@@ -1,6 +1,6 @@
 # AGENTS.md
 
-`automovie` lets an LLM write a screenplay and author deterministic staging and motion hints for video diffusion. See the [product contract](.agents/skills/project/SKILL.md).
+`automovie` lets an LLM write a screenplay and author deterministic staging and motion hints for video diffusion. A commission may end at a screenplay, such a hint, a standalone asset or a finished video.
 
 ## Principles
 
@@ -9,10 +9,10 @@ Work from evidence and fix by cause.
 - Research uncertainties that affect the task.
   - When evidence leaves the answer unclear or sources conflict, decide by the field's standard practice. Ask the user only about a conflict with a user order.
 - Follow the [workflow](.agents/skills/development/workflow.md). Finish each [round](.agents/skills/development/workflow.md#rounds) before fixing its findings by cause.
-- Run tests under the [local run rules](.agents/skills/development/testing/running.md#local-runs) and check types under [type checking](.agents/skills/development/testing/SKILL.md#type-checking).
+- Run tests under the [local run rules](.agents/skills/development/testing/running.md#local-runs) and check types under [type checking](.agents/skills/development/testing/running.md#type-checking).
 - [Restore a broken viewer or capture](.agents/skills/visual-debugging/capture.md#restoring-the-instrument) at its owner first.
 
-Follow [compiler ownership](.agents/skills/project/SKILL.md#compiler-ownership) when declaring, computing or consuming a value. Keep the [engine general](.agents/skills/project/SKILL.md#general-engine): a new motion or body changes no engine code. Choose and stage each calculation under [optimization](.agents/skills/optimization/SKILL.md).
+Choose and stage each calculation under [optimization](.agents/skills/optimization/SKILL.md), and give its result together with its [findings](.agents/skills/development/convention.md#results-and-errors).
 
 Keep deliverables and the checkout clean.
 
@@ -54,11 +54,9 @@ Read skills as [skill structure](.agents/skills/prompting/structure.md#reading-s
 | [3d-modeling](.agents/skills/3d-modeling/SKILL.md) | Change geometry, rigs or assets |
 | [benchmark-campaign](.agents/skills/benchmark-campaign/SKILL.md) | Measure AutoMovie on real productions |
 | [development](.agents/skills/development/SKILL.md) | Change code, JSDoc, tests or workflows |
-| [engine-contracts](.agents/skills/engine-contracts/SKILL.md) | Write or change a service of the engine or the compiler, or its evidence statement |
 | [issue-campaign](.agents/skills/issue-campaign/SKILL.md) | Run a broad audit or repeated issue-to-PR rounds |
 | [multi-agent](.agents/skills/multi-agent/SKILL.md) | Start, brief or audit authorized subagents, or work as one |
 | [optimization](.agents/skills/optimization/SKILL.md) | Design or change a calculation, or reduce its cost |
-| [project](.agents/skills/project/SKILL.md) | Decide scope, ownership or commands, or design, review or consume declarations |
 | [prompting](.agents/skills/prompting/SKILL.md) | Write a document, issue or PR, or change `AGENTS.md` or a skill |
 | [pull-request](.agents/skills/pull-request/SKILL.md) | Commit or push work, or open, update or merge an authorized PR |
 | [review](.agents/skills/review/SKILL.md) | Review or self-review |
@@ -67,7 +65,7 @@ Read skills as [skill structure](.agents/skills/prompting/structure.md#reading-s
 
 ## Workspace members
 
-Each workspace member's `AGENTS.md` defines what it owns and routes its local skills. Before working in a member, read that file and the local skills it applies to the task.
+Each workspace member's `AGENTS.md` defines what it owns and routes its local skills. Before working in a member, read that file and the local skills it applies to the task. Give a new member its own `AGENTS.md` and a row in this table.
 
 | Member | Use when |
 | --- | --- |

@@ -1,6 +1,5 @@
 import * as THREE from "three";
 
-import { AUTHORED_BLEND } from "../material-textures/AUTHORED_BLEND";
 import "../skeletal-pose/createDualQuaternionSkinningShaderPatch";
 import { isDrawBindingHook } from "../skeletal-pose/isDrawBindingHook";
 import { isMeshBasicMaterial } from "../three-kinds/isMeshBasicMaterial";
@@ -10,13 +9,11 @@ import { isMeshStandardMaterial } from "../three-kinds/isMeshStandardMaterial";
 import { hasMaterialDisplacement } from "./hasMaterialDisplacement";
 
 /**
- * Admit one stock surface material, leaving its vertex program to the caller.
- * Collision can use a source-authored uniform blend that still has a visible
- * surface. Opaque depth checks require solid image coverage.
+ * Admit one stock surface material that covers solidly what lies behind it,
+ * leaving its vertex program to the caller.
  */
 export function supportsStockDisplayedSurface(
   material: THREE.Material,
-  coverage: "opaque" | "collision" = "opaque",
 ): boolean {
   return (
     (isMeshStandardMaterial(material) ||
@@ -24,12 +21,7 @@ export function supportsStockDisplayedSurface(
       isMeshLambertMaterial(material) ||
       isMeshPhongMaterial(material)) &&
     material.visible &&
-    (!material.transparent ||
-      (coverage === "collision" &&
-        material.userData[AUTHORED_BLEND] === true &&
-        material.opacity > 0 &&
-        material.map === null &&
-        material.alphaMap === null)) &&
+    !material.transparent &&
     !material.wireframe &&
     !material.alphaHash &&
     material.alphaTest === 0 &&

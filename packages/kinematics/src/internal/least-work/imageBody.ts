@@ -1,4 +1,4 @@
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedRig,
@@ -13,7 +13,7 @@ import { linkFrame } from "./linkFrame";
 import { mapDirection } from "./mapDirection";
 
 /** Metres by which a map may miss the origin of the root and still count as through it. */
-const THROUGH: number = 2 ** -20;
+const THROUGH: number = AutoMovieGeometryMath.pow(2, -20);
 
 /**
  * Show a body through a symmetry of its rig, or give `null` when its curves have no image.

@@ -236,18 +236,19 @@ export function createLongGunArchetype(
           right: { operator: "*", left: barrel, right: 0.55 },
         };
 
+  const build = { ...LONG_GUN_BUILD, ...params.build };
   return declareLongGun(
     kind,
-    { ...LONG_GUN_BUILD, ...params.build },
+    build,
     lock,
     hold,
     kind === "musket"
-      ? declareMusketAction(step, lock)
+      ? declareMusketAction(step, lock, build)
       : kind === "rifle"
-        ? declareBoltAction(lock.bolt)
+        ? declareBoltAction(lock.bolt, build)
         : kind === "leverAction"
-          ? declareLeverAction(lock)
-          : declareSlidingAction(kind, lock.breech),
+          ? declareLeverAction(lock, build)
+          : declareSlidingAction(kind, lock.breech, build),
     params.location,
     params.id,
     draw,

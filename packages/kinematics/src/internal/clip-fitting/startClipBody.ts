@@ -2,6 +2,7 @@ import { AutoMovieGeometryMath as M, AutoMovieGeometryVector3 as V } from "@auto
 import type { IAutoMovieStagingBodyStart } from "@automovie/interface";
 
 import type { AutoMovieKinematicsClipFitting } from "../../services/AutoMovieKinematicsClipFitting";
+import { listLedCoordinates } from "../rig-asking/listLedCoordinates";
 import type { IClipPose } from "./IClipPose";
 import type { IClipPoseRate } from "./IClipPoseRate";
 import { clipPlaceAt } from "./clipPlaceAt";
@@ -20,7 +21,7 @@ export function startClipBody(
   rate: IClipPoseRate,
   pace: number,
 ): IAutoMovieStagingBodyStart {
-  const followers: ReadonlySet<number> = new Set(rig.couplings.flatMap((coupling) => (coupling.type === "table" ? [coupling.follower] : [])));
+  const followers: ReadonlySet<number> = new Set(listLedCoordinates(rig).map(({ follower }) => follower));
   return {
     in: map.place.in,
     place: { position: clipPlaceAt(root, 0), rotation: clipTurnAt(root, 3) },

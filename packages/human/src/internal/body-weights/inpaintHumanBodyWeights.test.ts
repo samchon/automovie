@@ -216,6 +216,30 @@ test("welded fans keep independent boundary means across empty stiffness rows", 
   );
 });
 
+test("a piece of skin that no weight reaches follows the nearest weighted vertex", (): void => {
+  // A triangle on its own, 2 to the right of the square's corner on the spine.
+  const positions: readonly number[] = [...SQUARE, 3, 1, 0, 4, 1, 0, 3, 2, 0];
+  const indices: readonly number[] = [...FAN, 5, 6, 7];
+  const square: IHumanBodyWeightBinding = bind(
+    positions, indices, [0, 1, 1, 0, null, null, null, null],
+  );
+  // One influence in two slots is one entry of the row.
+  const input: IHumanBodyWeightBinding = {
+    ...square,
+    boneIndices: Array.from(square.boneIndices).fill(1, 8, 10).fill(2, 10, 11),
+    weights: Array.from(square.weights).fill(0.25, 8, 10).fill(0.5, 10, 11),
+  };
+  inpaintHumanBodyWeights(input, [4, 7, 5, 6]);
+  assert.deepEqual(input.rows.borrowed, [5, 6, 7]);
+  for (const v of [5, 6, 7]) assert.deepEqual(read(input, v), [0, 0.5, 0.5]);
+  assert.ok(read(input, 4)[0]! > 0);
+
+  const alone: IHumanBodyWeightBinding = bind([0, 0, 0, 1, 0, 0, 0, 1, 0], [0, 1, 2], [null, null, null]);
+  inpaintHumanBodyWeights(alone, [0, 1, 2]);
+  assert.deepEqual(alone.rows.borrowed, []);
+  assert.deepEqual([...alone.rows.starts], [-1, -1, -1]);
+});
+
 test("the solve's work does not grow with unrelated triangles", (): void => {
   function count(extra: number): Readonly<Record<string, number>> {
     const positions: number[] = [...SQUARE];

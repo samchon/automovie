@@ -47,19 +47,19 @@ describe("AutoMovieArchetypeWoodworkingTool", (): void => {
     assert.ok(compiles(cutter()));
   });
 
-  test("refuses a dimension of another kind", (): void => {
+  test("reports a dimension of another kind", (): void => {
     assert.ok(!compiles(block({ travel: measuringTape.travel })));
     assert.ok(!compiles(tape({ blockHeight: sandingBlock.blockHeight })));
     assert.ok(!compiles(cutter({ caseWall: measuringTape.caseWall })));
   });
 
-  test("refuses a ferrule narrower than its handle", (): void => {
+  test("reports a ferrule narrower than its handle", (): void => {
     assert.ok(
       !compiles(cutter({ ferruleDiameter: chisel.handleDiameter * 0.5 })),
     );
   });
 
-  test("refuses a blade drawn out further than its leaves reach", (): void => {
+  test("reports a blade drawn out further than its leaves reach", (): void => {
     assert.ok(!compiles(tape({ travel: measuringTape.travel * 2 })));
   });
 });

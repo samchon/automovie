@@ -39,7 +39,15 @@ export function reportStatement(basis: IReportBasis, number: number): readonly I
       const { interval, side } = time;
       return writeAnswers(null, judgePredicate({ context, readers, predicate: predicate!, interval, side, first: false, given: () => false }).windows);
     }
-    default:
+    case "addition":
+    case "base":
+    case "cut":
+    case "influence":
+    case "lock":
+    case "manner":
+    case "meeting":
+    case "replace":
+    case "shape":
       return [];
   }
 }

@@ -1,4 +1,7 @@
-/** One end of a hold: some points with weights, or a frame on something that is led or on a rigid body. */
+import type { ILooseEndMade } from "./ILooseEndMade";
+import type { ILooseEndSite } from "./ILooseEndSite";
+
+/** One end of a hold: some points with weights, a frame on something that is led or on a rigid body, or a frame made of such ends. */
 export interface ILooseEnd {
   /** Numbers of the points among all points. Empty for a frame. */
   readonly points: readonly number[];
@@ -12,6 +15,18 @@ export interface ILooseEnd {
   /** Number of the rigid body that carries the frame, or -1. */
   readonly rigid: number;
 
-  /** The frame in its link as a frame that stands, or `null` for points. */
+  /** Number of the known movement of the link inside that body, or -1 where it stands in it. */
+  readonly shift: number;
+
+  /** The frame in its link, or in the mean of what it is made of, as a frame that stands. `null` for points. */
   readonly own: Float64Array | null;
+
+  /** Place in the list of bodies of the one to which the points belong, or -1. */
+  readonly index: number;
+
+  /** The axes that go with the points. Absent for a frame, and for points whose axes nobody asks for. */
+  readonly site?: ILooseEndSite;
+
+  /** What the end is made of. It then has no points, and neither a mover nor a rigid body of its own. */
+  readonly made?: ILooseEndMade;
 }

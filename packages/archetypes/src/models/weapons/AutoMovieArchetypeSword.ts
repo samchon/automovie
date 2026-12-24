@@ -12,11 +12,6 @@ import { CREATE_SWORD_SHAPES_NAMES } from "../../internal/stage-prop-geometry/CR
 import { CREATE_SWORD_SHAPES_SHAPES } from "../../internal/stage-prop-geometry/CREATE_SWORD_SHAPES_SHAPES";
 import type { CreateSwordShapesKind } from "../../internal/stage-prop-geometry/CreateSwordShapesKind";
 import type { ICreateSwordShapesShape } from "../../internal/stage-prop-geometry/ICreateSwordShapesShape";
-import { SWORD_GRIP } from "../../internal/stage-prop-geometry/SWORD_GRIP";
-import { SWORD_GUARD } from "../../internal/stage-prop-geometry/SWORD_GUARD";
-import { SWORD_SEGMENTS } from "../../internal/stage-prop-geometry/SWORD_SEGMENTS";
-import { SWORD_TAPER } from "../../internal/stage-prop-geometry/SWORD_TAPER";
-import { SWORD_THICKNESS } from "../../internal/stage-prop-geometry/SWORD_THICKNESS";
 import { SWORD_UNITS } from "../../internal/stage-prop-geometry/SWORD_UNITS";
 import { createSwordArchetype } from "../../internal/stage-prop-geometry/createSwordArchetype";
 
@@ -31,9 +26,9 @@ export namespace AutoMovieArchetypeSword {
    * faces `+Z` and the flats face `+X` and `-X`. A sabre's and a katana's blade
    * curves back toward `-Z`, so the edge is the outside of the curve, and
    * `bladeLength` is the straight line from the shoulder to the point. The
-   * blade is `SEGMENTS` flat boxes, `blade-0` at the guard and the last at the
-   * point, so a contact names the part of the blade that met: the low numbers
-   * are the strong, the high the weak.
+   * blade is one part, `blade`, ground from its thickest line to its edge or
+   * edges and narrowing to a point. The hilt is the parts `guard`, `grip` and
+   * `pommel`, and on a sabre `bow` and `bowEnd` before the knuckles.
    *
    * Mass and balance are cited: the centre of mass lies at the drawn `balance`
    * above the guard. `properties` gives the centre and the inertia, and `moment`
@@ -43,7 +38,7 @@ export namespace AutoMovieArchetypeSword {
    *   dimension the author fixes.
    * @param seed The seed that picks the model left free and draws every
    *   dimension left free inside its band. Without a seed, a model or dimension
-   *   left free is refused.
+   *   left free is reported.
    * @returns The admitted model or independent authored input findings.
 
    */
@@ -68,26 +63,15 @@ export namespace AutoMovieArchetypeSword {
   export const NAMES: Readonly<Record<Kind, string>> = CREATE_SWORD_SHAPES_NAMES;
   /**
    * What a kind of blade is beyond its drawn dimensions: its hands, edges,
-   * curve, guard, pommel and hilt mass split.
+   * curve, section, point, guard, bow, grip, pommel, hilt mass split and
+   * colours.
    */
   export type IShape = ICreateSwordShapesShape;
-  /** Authored shape of each kind; the hands and edges define the kinds. */
+  /**
+   * Authored shape of each kind, which `build` changes in part; the hands and
+   * edges define the kinds.
+   */
   export const SHAPES: Readonly<Record<Kind, IShape>> = CREATE_SWORD_SHAPES_SHAPES;
-
-  /** How many boxes a blade is laid as. */
-  export const SEGMENTS: number = SWORD_SEGMENTS;
-
-  /** Authored thickness of a blade at the guard, metres. */
-  export const THICKNESS: number = SWORD_THICKNESS;
-
-  /** Authored share of a blade's width and thickness left at the point. */
-  export const TAPER: number = SWORD_TAPER;
-
-  /** Authored thickness of a guard along the blade, metres. */
-  export const GUARD: number = SWORD_GUARD;
-
-  /** Authored diameter of a grip, which is its `aperture`, metres. */
-  export const GRIP: number = SWORD_GRIP;
 
   /**
    * The affordance ids:
@@ -169,8 +153,8 @@ export namespace AutoMovieArchetypeSword {
   export type Model = IKindModels[Kind];
 
   /**
-   * The parameters: the kind, the model, and any free dimension fixed to a
-   * value inside its band.
+   * The parameters: the kind, the model, and any free dimension the author
+   * states.
    */
   export type IParams = {
     [K in Kind]: IKindParams<K>;
@@ -187,12 +171,17 @@ export namespace AutoMovieArchetypeSword {
     kind: K;
 
     /**
-     * Which of the kind's read models; picked from the seed when absent. A
-     * katana, a rapier, a dagger and a knife have none.
+     * Which of the kind's read models, or a `specimen`, another sword of the
+     * kind whose sizes the author states; picked from the seed when absent. A
+     * katana, a rapier, a dagger and a knife have no read models and are always
+     * their author's.
      */
-    model?: IKindModels[K];
+    model?: IKindModels[K] | ([IKindModels[K]] extends [never] ? never : "specimen");
 
-    /** The model's id, unique in a scene; `sword` when absent. */
+    /** What this blade is made to, over its kind's row of {@link SHAPES}. */
+    build?: Partial<IShape>;
+
+    /** The model's id, unique in a scene; the kind when absent. */
     id?: string;
   }
 

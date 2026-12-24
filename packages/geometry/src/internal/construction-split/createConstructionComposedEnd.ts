@@ -2,6 +2,8 @@ import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult }
 
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import { bracketedMinimum } from "../numeric-search/bracketedSearch/bracketedMinimum";
+import { bracketedRootSearch } from "../numeric-search/bracketedSearch/bracketedRootSearch";
 import { pointInTupleRing } from "../planar-intersection/pointInTupleRing";
 import { constructionPhase } from "../scalar-arithmetic/scalarArithmetic/constructionPhase";
 import type { CreateConstructionComposedEndV2 } from "./CreateConstructionComposedEndV2";
@@ -397,9 +399,9 @@ export function createConstructionComposedEnd(
         point: AutoMovieVector3Tuple,
       ): ReturnType<IAutoMovieConstructionComposedEnd.IOutline["distance"]> {
         const q: CreateConstructionComposedEndV2 = flat(point);
-        // Each piece's nearest sample; then, on the two pieces whose samples stand nearest, the foot on the section itself: each
-        // step moves the share by the gap's part along the tangent over the tangent's length, held inside the piece, until it
-        // moves by under 1e-14 of the piece.
+        // Each piece's nearest sample; then, on the two pieces whose samples stand nearest, the foot on the section itself, to
+        // 1e-14 of the piece. It lies between the nearest sample and the next one down the distance, where the gap turns square
+        // to the tangent. Where it does not turn, as from the middle of a round section, the least distance is searched.
         const nearest: ICreateConstructionComposedEndNearestItem[] = samples
           .map(
             (
@@ -422,25 +424,38 @@ export function createConstructionComposedEnd(
         for (const start of nearest.slice(0, 2)) {
           const piece: IAutoMovieConstructionComposedEnd.IPiece =
             pieces[start.piece]!;
-          let share: number = start.share;
-          for (let step: number = 0; step < 32; ++step) {
+          const failed: Extract<ReturnType<typeof read>, { success: false }>[] = [];
+          /** The gap's part along the tangent, positive where a greater share is nearer, or null without a reading. */
+          const along = (share: number): number | null => {
             const point = read(piece, share);
-            if (!point.success) return point;
+            if (!point.success) {
+              failed.push(point);
+              return null;
+            }
             const p = flat(point.value.point);
             const d = lean(point.value.first);
             best = Math.min(best, Math.hypot(p[0] - q[0], p[1] - q[1]));
-            const speed: number = d[0] * d[0] + d[1] * d[1];
-            if (speed <= 0) break;
-            const next: number = Math.min(
-              1,
-              Math.max(
-                0,
-                share + ((q[0] - p[0]) * d[0] + (q[1] - p[1]) * d[1]) / speed,
-              ),
-            );
-            if (Math.abs(next - share) <= 1e-14) break;
-            share = next;
+            return (q[0] - p[0]) * d[0] + (q[1] - p[1]) * d[1];
+          };
+          const here: number | null = along(start.share);
+          const far: number = Math.min(1, Math.max(0, start.share + Math.sign(here ?? 0) / m));
+          const there: number | null = along(far);
+          if (here !== null && there !== null && far !== start.share) {
+            if (Math.sign(here) === -Math.sign(there)) {
+              const foot = bracketedRootSearch(along, start.share, far, 1e-14, 1024);
+              if (failed.length === 0 && !foot.success)
+                return refuseGeometry("construction", `the foot on the section of ${sections[piece.section]!.name} was not located to 1e-14 of its piece`);
+            } else if (there !== 0)
+              bracketedMinimum((share: number): number => {
+                const before: number = best;
+                best = Infinity;
+                along(share);
+                const gap: number = best;
+                best = Math.min(before, gap);
+                return gap;
+              }, start.share, far, 1e-14);
           }
+          if (failed.length > 0) return failed[0]!;
         }
         return { success: true, value: best };
       },

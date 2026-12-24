@@ -20,12 +20,6 @@ export interface ILevelPhase {
   readonly bears: boolean;
 
   /**
-   * Least and greatest upward force that all contacts can give, newtons. Without an end
-   * where one of them can hold on or push down, or where a hold acts.
-   */
-  readonly lift: readonly [least: number, most: number];
-
-  /**
    * Mass that resists beside that of the bodies and has no weight, kilograms, row by row
    * in level axes, or `null` for none.
    */

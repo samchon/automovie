@@ -1,26 +1,19 @@
 # CLI
 
-`automovie` installs the scaffold, prints its version and forwards production commands. The production's `@automovie/host` runs those commands. Follow the [package boundaries](../../.agents/skills/project/SKILL.md#packages).
+`automovie` installs the scaffold, prints its version and forwards production commands to the production's `@automovie/host`, which declares and runs them. Name no production command, option or default in this package.
 
 | Task | Skill |
 | --- | --- |
-| Generate, install or reinstall a production or workspace | [Scaffold](.agents/skills/scaffold/SKILL.md) |
+| Generate, install, reinstall or verify a production or workspace | [Scaffold](.agents/skills/scaffold/SKILL.md) |
 | Decide where a rule for productions lives and keep installed guidance resolvable | [Installed guidance](.agents/skills/guidance/SKILL.md) |
-| Route a command to the launcher or the production's host | [Launcher](.agents/skills/launcher/SKILL.md) |
-| Check installed trees, reinstalls and the installed launcher | [Verification](.agents/skills/verification/SKILL.md) |
 
-## Commands
+- Edit the sources in `scaffold/`, never the `generated/` folder built from them. Write shipped text, including root skill pages the scaffold copies, under [scaffold prompting](../../.agents/skills/scaffold-prompting/SKILL.md).
+- Shipped source may import `node:` modules only in this package, `@automovie/host` and `@automovie/evidence`. Unpublished scripts of every package may too.
 
-Declare a production command only in the host's [command table](../host/src/internal/command/HOST_COMMANDS.ts). Name no production command, option or default in this package.
+## Launcher
 
-## Shipped files
+Handle in the launcher only what needs no production: version, `create`, `add` and their part of help. Resolve every other command's host from the production's `package.json`, because a globally installed launcher would otherwise run its own SDK release against a production pinned to another. Forward the tokens as typed, and load a command's modules only when it runs.
 
-Edit the shipped `AGENTS.md` and skills, written for production agents, in `scaffold/instructions/`. Edit starter files in `scaffold/production/` or `scaffold/workspace/`. `scripts/prepare.ts` builds the published `generated/` from `scaffold/`, the root skills and `pnpm-workspace.yaml`, so edit those sources, never `generated/`.
+Give setup instructions only when the host entry itself cannot be resolved, and rethrow every other failure.
 
-Write shipped text, including root skill pages the scaffold copies, under [scaffold prompting](../../.agents/skills/scaffold-prompting/SKILL.md), with its `$` placeholders and prepare check. Name a shipped root ignore file `_gitignore`; the installer writes it as `.gitignore`. Follow [dependencies](.agents/skills/scaffold/dependencies.md) for what a starter declares and what its catalogs offer.
-
-Follow [production ownership](../../.agents/skills/project/SKILL.md#what-a-production-owns) for updates, configuration and starter files.
-
-## Verify
-
-Use `pnpm automovie <command>` at the root to invoke the source launcher. Run affected units under the [local run rules](../../.agents/skills/development/testing/running.md#local-runs), including `AutoMovieCliScaffold.test.ts` for both scaffold layouts. Verify the installed launcher and production in the [CI host job](../../.agents/skills/development/testing/running.md#ci).
+The launcher ships without the host, so each keeps a copy of the error formatter. Change both together.

@@ -14,8 +14,6 @@ import { rodPart } from "../device-parts/rodPart";
 
 type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;
 
-const STEEL = "#8a8f96";
-
 /**
  * A foot pedal and its floor frame, toe toward `+Z`: the parts `<id>Plate`, on
  * its hinge at the heel, `<id>Heel` behind the hinge, `<id>RailLeft` and
@@ -25,6 +23,7 @@ const STEEL = "#8a8f96";
  * @param size Length of the plate and height of its middle.
  * @param at The hinge's place on the floor plan.
  * @param form Its plate and its frame.
+ * @param paint The kit's colours.
  * @returns Its parts and their places.
  */
 export function declareFootPedal<D extends string>(
@@ -32,6 +31,7 @@ export function declareFootPedal<D extends string>(
   size: Readonly<Record<"length" | "height", Bind<D>>>,
   at: Readonly<Record<"x" | "z", Bind<D>>>,
   form: AutoMovieArchetypeDrumKit.IPedal,
+  paint: AutoMovieArchetypeDrumKit.IPaint,
 ): {
   parts: IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, D>[];
   connections: IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, D>[];
@@ -48,25 +48,25 @@ export function declareFootPedal<D extends string>(
       bevelledBlock(
         `${id}Plate`,
         { x: share(form.plate), y: share(form.thickness), z: size.length },
-        share(0.01),
-        "#55595f",
+        share(form.bevel),
+        paint.plate,
       ),
-      boxPart(`${id}Heel`, share(form.frame + form.rail), size.height, share(form.heel), "#2b2b2e"),
-      rodPart(`${id}RailLeft`, radius, corner(1, -0.02), corner(1, 1.05), STEEL, false),
+      boxPart(`${id}Heel`, share(form.frame + form.rail), size.height, share(form.heel), paint.heel),
+      rodPart(`${id}RailLeft`, radius, corner(1, -form.behind), corner(1, form.toe), paint.steel, false),
       rodPart(
         `${id}RailRight`,
         radius,
-        corner(-1, -0.02),
-        corner(-1, 1.05),
-        STEEL,
+        corner(-1, -form.behind),
+        corner(-1, form.toe),
+        paint.steel,
         false,
       ),
       rodPart(
         `${id}ToeBar`,
         radius,
-        corner(-1, 1.05),
-        corner(1, 1.05),
-        STEEL,
+        corner(-1, form.toe),
+        corner(1, form.toe),
+        paint.steel,
         true,
       ),
     ],
@@ -74,7 +74,7 @@ export function declareFootPedal<D extends string>(
       placeAt(`${id}Plate`, { ...at, y: size.height }, { z: "min" }),
       placeAt(
         `${id}Heel`,
-        { x: at.x, z: sum(at.z, share(-0.02)) },
+        { x: at.x, z: sum(at.z, share(-form.behind)) },
         { y: "min", z: "max" },
       ),
     ],

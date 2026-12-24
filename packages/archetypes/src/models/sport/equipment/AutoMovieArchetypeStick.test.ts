@@ -2,7 +2,7 @@ import { SPORT_INPUTS } from "../../../executable/cases/internal/SPORT_INPUTS";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { inspectArchetypeKindRefusals } from "../../../executable/cases/internal/inspectArchetypeKindRefusals";
+import { inspectArchetypeKindFaults } from "../../../executable/cases/internal/inspectArchetypeKindFaults";
 import { inspectArchetypeKindSelection } from "../../../executable/cases/internal/inspectArchetypeKindSelection";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { AutoMovieArchetypeCricketBat } from "./AutoMovieArchetypeCricketBat";
@@ -51,9 +51,9 @@ test("lists the function of each kind's own family", (): void => {
   assert.deepEqual(Object.keys(PRODUCERS), [...AutoMovieArchetypeStick.KINDS]);
 });
 
-test("refuses every kind's banded dimension at twice its maximum, naming it", (): void => {
+test("reports every kind's banded dimension at twice its maximum, naming it", (): void => {
   assert.deepEqual(
-    inspectArchetypeKindRefusals(AutoMovieArchetypeStick.BANDS, (kind, dimensions) =>
+    inspectArchetypeKindFaults(AutoMovieArchetypeStick.BANDS, (kind, dimensions) =>
       AutoMovieArchetypeStick.create({ ...inputs[kind], ...dimensions }, 1),
     ),
     [],

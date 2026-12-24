@@ -20,6 +20,10 @@ import { prepareExportClip } from "../internal/export-production/prepareExportCl
 import { prepareExportMotion } from "../internal/export-production/prepareExportMotion";
 import { prepareExportOptics } from "../internal/export-production/prepareExportOptics";
 import { prepareExportProduction } from "../internal/export-production/prepareExportProduction";
+import { prepareExportStaged } from "../internal/export-production/prepareExportStaged";
+import type { IAutoMovieRenderBody } from "../scene/mesh/IAutoMovieRenderBody";
+import type { IAutoMovieRenderBodyBinding } from "../scene/mesh/IAutoMovieRenderBodyBinding";
+import type { IAutoMovieRenderBodyMotion } from "../scene/mesh/IAutoMovieRenderBodyMotion";
 import type { IAutoMovieRenderModelObject } from "../scene/mesh/IAutoMovieRenderModelObject";
 
 /** Bind a film's prepared editorial timeline to its immutable delivery evaluator. */
@@ -124,6 +128,40 @@ export namespace AutoMovieRenderExport {
     readonly restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>;
     /** Additional mandatory contact, handoff or extremum seconds on this cycle. */
     readonly times?: readonly number[];
+  }
+
+  /**
+   * Bind one body of a compiled staging to an exclusive Render model, whatever its rig
+   * is. Every sample writes the model as the renderer does and reads its local
+   * transforms and weights. Times count from the begin of the interval.
+   *
+   * The correctives of a skin and the points of loose parts change the form of a
+   * surface, which no channel of a clip carries. The file has the plain skin, and the
+   * clip names the loose parts. A part or bone that the drawn model lacks and a second
+   * outside the interval are left out of the clip and named beside it.
+   */
+  export function prepareStaged(
+    props: IStaged,
+  ): IAutoMovieResult<IStagedClip, IAutoMovieExportError, IStagedClip | null> {
+    return prepareExportStaged(props);
+  }
+
+  /** A body of a compiled staging and a dedicated model object that draws it. */
+  export interface IStaged extends Pick<IMotion, "source" | "model" | "target"> {
+    /** Unique clip identity in the pinned generation. */
+    readonly id: string;
+    /** Rig and joints of the body, from the same declaration as the model. */
+    readonly body: IAutoMovieRenderBody;
+    /** The compiled motion, the number of the body in it and the seconds to export. */
+    readonly motion: IAutoMovieRenderBodyMotion;
+    /** Additional mandatory seconds, on the clock of the motion. */
+    readonly times?: readonly number[];
+  }
+
+  /** The clip of a staged body and what of its movement it does not carry. */
+  export interface IStagedClip extends IAutoMovieExportSource.IClip, Pick<IAutoMovieRenderBodyBinding, "bare" | "silent"> {
+    /** Loose parts, by id. They stay in the file as the model has them. */
+    readonly loose: readonly string[];
   }
 
   /**

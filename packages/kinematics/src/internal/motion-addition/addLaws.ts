@@ -1,7 +1,5 @@
 import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
-  AutoMovieStagingFindingKind,
-  IAutoMovieCompilerRegistry,
   IAutoMovieMotionInterval,
   IAutoMovieStagedCurve,
   IAutoMovieStagingResult,
@@ -9,29 +7,31 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMotionAddition } from "../../services/AutoMovieKinematicsMotionAddition";
-import type { IAdditionWork } from "./IAdditionWork";
-import type { IDrawnUse } from "./IDrawnUse";
-import type { LaidAddition } from "./LaidAddition";
 import { coordinateTolerance } from "../least-work/coordinateTolerance";
+import type { StagedFinding } from "../staged-answers/StagedFinding";
+import { answerWith } from "../staged-answers/answerWith";
+import type { IAdditionSlot } from "./IAdditionSlot";
+import type { IAdditionWork } from "./IAdditionWork";
+import type { IDrawnPart } from "./IDrawnPart";
+import type { LaidAddition } from "./LaidAddition";
+import { UNTOLD } from "./UNTOLD";
 import { constantPieces } from "./constantPieces";
 import { coordinateName } from "./coordinateName";
 import { drawManner } from "./drawManner";
+import { gatherSlots } from "./gatherSlots";
+import { greatestSize } from "./greatestSize";
+import { lawSize } from "./lawSize";
 import { layAddition } from "./layAddition";
 import { orderLags } from "./orderLags";
 import { readAddition } from "./readAddition";
 import { readTrack } from "./readTrack";
-import { refuseAddition } from "./refuseAddition";
 import { scalePieces } from "./scalePieces";
 import { spanPieces } from "./spanPieces";
 import { sumPieces } from "./sumPieces";
+import { tellAddition } from "./tellAddition";
 
-/** A coordinate with all that is added to it. */
-interface ISlot {
-  readonly body: number;
-  readonly coordinate: number;
-  readonly uses: { readonly work: IAdditionWork; readonly weight: number; readonly delay: number }[];
-  readonly drawn: IAutoMovieStagedCurve[];
-}
+type IPart = AutoMovieKinematicsMotionAddition.IPart;
+
 
 /** The greatest jump that an addition makes where it begins or ends. */
 interface IJump {
@@ -44,35 +44,41 @@ interface IJump {
  * trails, and write what moves a frame over time.
  *
  * The tolerance of a coordinate is divided evenly among its additions that are not exact. An
- * addition is written once, for the target that asks most of it.
+ * addition is written once, for the target that asks most of it. One that cannot be laid costs
+ * itself alone. Where that shows only while it is written, the others keep the smaller error that
+ * they would have had beside it.
  */
-export function addLaws(props: AutoMovieKinematicsMotionAddition.IProps): IAutoMovieStagingResult<AutoMovieKinematicsMotionAddition.IAdded> {
+export function addLaws(
+  props: AutoMovieKinematicsMotionAddition.IProps,
+): IAutoMovieStagingResult<AutoMovieKinematicsMotionAddition.IAdded, AutoMovieKinematicsMotionAddition.IAdded> {
   const { staging, schedule: { seconds }, pieces, tolerance } = props;
-  const warnings: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [];
-  const works: IAdditionWork[] = [];
-  const changed: Map<string, ISlot> = new Map();
-  const slotOf = (body: number, coordinate: number): ISlot => {
-    const slot: ISlot = changed.get(`${body} ${coordinate}`) ?? { body, coordinate, uses: [], drawn: [] };
-    changed.set(`${body} ${coordinate}`, slot);
-    return slot;
-  };
-  for (const number of props.additions) {
-    if (staging.statements[number]!.statement.type === "manner") {
-      const drawn: IAutoMovieStagingResult<readonly IDrawnUse[]> = drawManner(props, number, movementOf);
-      if (!drawn.success) return drawn;
-      for (const { body, coordinate, curve } of drawn.value) slotOf(body, coordinate).drawn.push(curve);
-      continue;
+  const findings: StagedFinding[] = [];
+  const draws: IDrawnPart[] = [];
+  let works: readonly IAdditionWork[] = Array.from(props.additions).flatMap((statement): readonly IAdditionWork[] => {
+    if (staging.statements[statement]!.statement.type !== "manner") {
+      const work: IAdditionWork | null = readAddition(props, statement, findings);
+      return work === null ? [] : [work];
     }
-    const work: IAutoMovieStagingResult<IAdditionWork | null> = readAddition(props, number);
-    if (!work.success) return work;
-    warnings.push(...(work.warnings ?? []));
-    if (work.value === null) continue;
-    works.push(work.value);
-    for (const { body, coordinate, weight, delay } of work.value.uses) slotOf(body, coordinate).uses.push({ work: work.value, weight, delay });
+    draws.push(...drawManner(props, statement, movementOf, findings).map((one) => ({ ...one, statement })));
+    return [];
+  });
+  let slots: readonly IAdditionSlot[] = gatherSlots(works, draws);
+  let { order, rings } = orderLags(works, slots);
+  // Each time at least one addition gives way, so this ends.
+  while (rings.length > 0) {
+    for (const { slots: ring, yields } of rings) {
+      const names: string = ring.map((slot) => coordinateName(staging, slots[slot]!.body, slots[slot]!.coordinate)).join(", then ");
+      findings.push(tellAddition(yields.statement, {
+        kind: "cycle", value: names, expected: "Coordinates of which one is ahead of all others",
+        reason: `Each of these trails the next one: ${names}. This addition is the last one in the text that closes the ring, so it is left out.`,
+        fix: "Leave out one of these additions, or name another coordinate that is ahead.",
+      }));
+    }
+    const left: ReadonlySet<IAdditionWork> = new Set(rings.map(({ yields }) => yields));
+    works = works.filter((work) => !left.has(work));
+    slots = gatherSlots(works, draws);
+    ({ order, rings } = orderLags(works, slots));
   }
-  const slots: readonly ISlot[] = Array.from(changed.values());
-  const order: IAutoMovieStagingResult<readonly number[]> = orderLags(staging, works, slots);
-  if (!order.success) return order;
 
   // The greatest error of a law of 1 that every target of an addition allows.
   const allowed: Map<IAdditionWork, number> = new Map(works.map((work) => [work, Infinity]));
@@ -80,10 +86,19 @@ export function addLaws(props: AutoMovieKinematicsMotionAddition.IProps): IAutoM
     const share: number = uses.filter(({ work }) => work.steps > 0).length;
     if (share === 0) continue;
     const most: number = coordinateTolerance(staging.bodies[body]!.rig, coordinate, tolerance);
-    if (most === 0) return refuseAddition(uses.find(({ work }) => work.steps > 0)!.work.statement, {
-      kind: "missing", value: coordinateName(staging, body, coordinate), expected: "A channel with a tolerance or a range",
-      reason: `${coordinateName(staging, body, coordinate)} states neither, so nothing tells how near its curve has to come.`, fix: "State the tolerance of the channel.",
-    });
+    if (most === 0) {
+      for (const { work, weight } of uses) {
+        if (work.steps === 0) continue;
+        const size: number = work.scales.reduce((product, scale) => product * greatestSize(scale), lawSize(work, leadersOf(work, () => undefined))) || 1;
+        allowed.set(work, Math.min(allowed.get(work)!, (UNTOLD * size) / share));
+        findings.push(tellAddition(work.statement, {
+          kind: "missing", value: UNTOLD * size * Math.abs(weight), expected: "A channel with a tolerance or a range",
+          reason: `${coordinateName(staging, body, coordinate)} states neither, so nothing tells how near its curve has to come. A thousandth of the size of the addition is taken.`,
+          fix: "State the tolerance of the channel.",
+        }, "warning"));
+      }
+      continue;
+    }
     for (const { work, weight } of uses) if (work.steps > 0) allowed.set(work, Math.min(allowed.get(work)!, most / share / Math.abs(weight)));
   }
   for (const work of works)
@@ -92,58 +107,55 @@ export function addLaws(props: AutoMovieKinematicsMotionAddition.IProps): IAutoM
       allowed.set(work, Math.min(allowed.get(work)!, tolerance.distance / lengthOf(move), tolerance.angle / lengthOf(turn)));
     }
 
-  const laid: Map<IAdditionWork, IAutoMovieStagingResult<LaidAddition | null>> = new Map();
+  const laid: Map<IAdditionWork, LaidAddition | null> = new Map();
   const sums: Map<string, IAutoMovieStagedCurve> = new Map();
   const jumps: Map<IAdditionWork, IJump> = new Map();
-  for (const number of order.value) {
+  const parts: IPart[] = [];
+  for (const number of order) {
     const { body, coordinate, uses, drawn } = slots[number]!;
     const track: IAutoMovieStagedCurve = readTrack(pieces, body, coordinate)!;
-    const terms: IAutoMovieStagedCurve[] = [track, ...drawn];
+    const own: IPart[] = drawn.map(({ statement, curve }) => ({ statement, body, coordinate, curve }));
     for (const { work, weight, delay } of uses) {
-      const term: IAutoMovieStagingResult<IAutoMovieStagedCurve | null> = readTerm(work, delay);
-      if (!term.success) return term;
-      if (term.value === null) continue;
-      terms.push(scalePieces(term.value, weight));
-      noteJump(work, term.value, Math.abs(weight), coordinateTolerance(staging.bodies[body]!.rig, coordinate, tolerance),
+      const term: IAutoMovieStagedCurve | null = readTerm(work, delay);
+      if (term === null) continue;
+      own.push({ statement: work.statement, body, coordinate, curve: scalePieces(term, weight) });
+      noteJump(work, term, Math.abs(weight), coordinateTolerance(staging.bodies[body]!.rig, coordinate, tolerance),
         { start: track.times[0]!, end: track.times[track.times.length - 1]! }, coordinateName(staging, body, coordinate));
     }
-    if (terms.length > 1) sums.set(`${body} ${coordinate}`, sumPieces(terms, [...track.times, ...seconds]));
+    if (own.length > 0) sums.set(`${body} ${coordinate}`, sumPieces([track, ...own.map(({ curve }) => curve)], [...track.times, ...seconds]));
+    parts.push(...own);
   }
 
   const frames: AutoMovieKinematicsMotionAddition.IFrame[] = [];
   for (const work of works)
     for (const target of work.frames) {
       const { move, turn, delay } = frameTarget(work, target);
-      const term: IAutoMovieStagingResult<IAutoMovieStagedCurve | null> = readTerm(work, delay);
-      if (!term.success) return term;
-      if (term.value === null || (lengthOf(move) === 0 && lengthOf(turn) === 0)) continue;
-      const over: IAutoMovieStagedCurve = sumPieces([constantPieces(0, seconds[0]!, seconds[1]!), term.value], seconds);
+      const term: IAutoMovieStagedCurve | null = lengthOf(move) === 0 && lengthOf(turn) === 0 ? null : readTerm(work, delay);
+      if (term === null) continue;
+      const over: IAutoMovieStagedCurve = sumPieces([constantPieces(0, seconds[0]!, seconds[1]!), term], seconds);
       frames.push({ addition: work.statement, target, move: spread(over, move), turn: spread(over, turn) });
       const film: IAutoMovieMotionInterval = { start: seconds[0]!, end: seconds[1]! };
-      noteJump(work, term.value, lengthOf(move), tolerance.distance, film, `the place of target ${target}`);
-      noteJump(work, term.value, lengthOf(turn), tolerance.angle, film, `the turn of target ${target}`);
+      noteJump(work, term, lengthOf(move), tolerance.distance, film, `the place of target ${target}`);
+      noteJump(work, term, lengthOf(turn), tolerance.angle, film, `the turn of target ${target}`);
     }
 
   for (const [work, { size, of }] of jumps)
-    warnings.push(...refuseAddition(work.statement, {
+    findings.push(tellAddition(work.statement, {
       kind: "conflict", value: size, expected: "A ramp above 0, or a law that is 0 where the addition begins and ends",
       reason: `Without a ramp the addition jumps by ${size} at ${of}.`, fix: "State a ramp.",
-    }).errors.map((error) => ({ ...error, severity: "warning" as const })));
+    }, "warning"));
 
-  return {
-    success: true,
-    value: {
-      pieces: pieces.filter(({ body }) => slots.some((slot) => slot.body === body && sums.has(`${body} ${slot.coordinate}`))).map((one) => ({
-        ...one,
-        coordinates: one.coordinates.map((curve, coordinate) => {
-          const sum: IAutoMovieStagedCurve | undefined = sums.get(`${one.body} ${coordinate}`);
-          return sum && one.interval.start < one.interval.end ? spanPieces(sum, one.interval.start, one.interval.end) : curve;
-        }),
-      })),
-      frames,
-    },
-    ...(warnings.length > 0 ? { warnings } : {}),
-  };
+  return answerWith({
+    pieces: pieces.filter(({ body }) => slots.some((slot) => slot.body === body && sums.has(`${body} ${slot.coordinate}`))).map((one) => ({
+      ...one,
+      coordinates: one.coordinates.map((curve, coordinate) => {
+        const sum: IAutoMovieStagedCurve | undefined = sums.get(`${one.body} ${coordinate}`);
+        return sum && one.interval.start < one.interval.end ? spanPieces(sum, one.interval.start, one.interval.end) : curve;
+      }),
+    })),
+    frames,
+    parts,
+  }, findings);
 
   function movementOf(body: number): IAutoMovieMotionInterval | null {
     const own: readonly IAutoMovieMotionInterval[] = pieces.filter((one) => one.body === body).map(({ interval }) => interval);
@@ -153,20 +165,19 @@ export function addLaws(props: AutoMovieKinematicsMotionAddition.IProps): IAutoM
   }
 
   /** One addition for a target with a delay. It is written when the first one asks for it. */
-  function readTerm(work: IAdditionWork, delay: number): IAutoMovieStagingResult<IAutoMovieStagedCurve | null> {
-    let answer: IAutoMovieStagingResult<LaidAddition | null> | undefined = laid.get(work);
+  function readTerm(work: IAdditionWork, delay: number): IAutoMovieStagedCurve | null {
+    let answer: LaidAddition | null | undefined = laid.get(work);
     if (answer === undefined) {
-      const leaders: readonly (IAutoMovieStagedCurve | null)[] = work.ahead === null ? [] : Array.from(work.ahead.coordinates, (one) =>
-        sums.get(`${work.ahead!.body} ${one}`) ?? readTrack(pieces, work.ahead!.body, one));
-      if (leaders.some((one) => one === null)) return refuseAddition(work.statement, {
-        kind: "missing", value: staging.bodies[work.ahead!.body]!.id, expected: "A movement of the body that is ahead",
-        reason: "The addition trails a coordinate of which no movement was handed on.", fix: "Lay that body before this addition.",
-      });
-      answer = layAddition(work, allowed.get(work)!, leaders.length === 0 ? null : sumPieces(leaders as readonly IAutoMovieStagedCurve[], seconds));
+      const leaders: readonly IAutoMovieStagedCurve[] = leadersOf(work, (key) => sums.get(key));
+      answer = layAddition(work, allowed.get(work)!, leaders.length === 0 ? null : sumPieces(leaders, seconds), findings);
       laid.set(work, answer);
     }
-    if (!answer.success) return answer;
-    return answer.value === null ? { success: true, value: null } : answer.value(delay);
+    return answer === null ? null : answer(delay);
+  }
+
+  /** The curves that a law trails, finished ones where they are known. */
+  function leadersOf({ ahead }: IAdditionWork, finished: (key: string) => IAutoMovieStagedCurve | undefined): readonly IAutoMovieStagedCurve[] {
+    return ahead === null ? [] : Array.from(ahead.coordinates, (one) => (finished(`${ahead.body} ${one}`) ?? readTrack(pieces, ahead.body, one))!);
   }
 
   /**

@@ -6,7 +6,7 @@ import { requireArchetypeFixture } from "../../../internal/seeded-parameters/req
 import { OWN_CRAFT_TOOL_INPUTS } from "../../../executable/cases/internal/OWN_CRAFT_TOOL_INPUTS";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { crossedFaces } from "../../../internal/test/archetypes/crossedFaces";
-import { refusedReason } from "../../../internal/test/archetypes/refusedReason";
+import { assertArchetypeFault } from "../../../internal/test/archetypes/assertArchetypeFault";
 import { AutoMovieArchetypeCraftTool } from "./AutoMovieArchetypeCraftTool";
 
 const location = {
@@ -162,7 +162,7 @@ describe("AutoMovieArchetypeCraftTool", (): void => {
       );
   });
 
-  test("refuses sizes that leave no tool to hold and sizes of another kind", (): void => {
+  test("reports sizes that leave no tool to hold and sizes of another kind", (): void => {
     for (const [kind, change, reason] of [
       ["paintbrush", { ferrule: 0.13 }, "The hand holds the shaft behind its ferrule."],
       ["baton", { tipRadius: 0.004 }, "The tip is no thicker than its shaft."],
@@ -172,7 +172,7 @@ describe("AutoMovieArchetypeCraftTool", (): void => {
       ["loopTool", { loop: 0.04 }, "The hand holds the shaft behind the loop."],
       ["loopTool", { wire: 0.03 }, "The wire stands round an open loop."],
     ] as const)
-      refusedReason(
+      assertArchetypeFault(
         AutoMovieArchetypeCraftTool.create({
           location,
           kind,

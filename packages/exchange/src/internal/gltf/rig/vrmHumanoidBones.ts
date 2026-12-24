@@ -1,9 +1,12 @@
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
 
+import type { IAutoMovieGltfInspection } from "../../../model/IAutoMovieGltfInspection";
+import { ImportFault } from "../../fault/ImportFault";
+import { takePart } from "../../fault/takePart";
+import { integerIndex } from "../properties/integerIndex";
 import { object } from "../properties/object";
 import { optionalObject } from "../properties/optionalObject";
 import { requiredArray } from "../properties/requiredArray";
-import { validNodeIndex } from "../properties/validNodeIndex";
 import type { IHumanoidSlot } from "./IHumanoidSlot";
 import { readVrmHumanBones } from "./readVrmHumanBones";
 import { vrm0Bone } from "./vrm0Bone";
@@ -12,56 +15,60 @@ import { vrm0Bone } from "./vrm0Bone";
  * Reads versioned VRM humanoid slots with thumb migration.
  *
  * `VRMC_vrm` takes precedence and sorts keys by code unit. VRM 0.x keeps array
- * order, refuses duplicate slots and leaves out a bone its exporter marked
- * absent with node -1. Unknown bones or invalid indices throw. Absent metadata
- * yields an empty list. `admitVrmHumanoid` checks the result as a whole.
+ * order and the first entry of each bone, and leaves out a bone its exporter marked
+ * absent with node -1. An unknown bone or an invalid index is left out with a
+ * finding. Absent metadata yields an empty list. `admitVrmHumanoid` checks the
+ * result as a whole.
  */
 export function vrmHumanoidBones(
   document: Record<string, unknown>,
   nodes: unknown[],
+  findings: IAutoMovieGltfInspection.IFinding[],
 ): IHumanoidSlot[] {
-  const extensions: Record<string, unknown> = optionalObject(
+  const { VRM, VRMC_vrm }: Record<string, unknown> = optionalObject(
     document.extensions,
     "extensions",
   );
-  if (extensions.VRMC_vrm !== undefined)
+  if (VRMC_vrm !== undefined)
     return readVrmHumanBones(
-      object(extensions.VRMC_vrm, "extensions.VRMC_vrm"),
+      object(VRMC_vrm, "extensions.VRMC_vrm"),
       "VRMC_vrm",
       nodes.length,
+      findings,
     );
-  if (extensions.VRM !== undefined) {
-    const vrm: Record<string, unknown> = object(
-      extensions.VRM,
-      "extensions.VRM",
-    );
-    const humanoid: Record<string, unknown> = object(
-      vrm.humanoid,
-      "extensions.VRM.humanoid",
-    );
-    const used: Set<AutoMovieHumanoidBone> = new Set<AutoMovieHumanoidBone>();
-    return requiredArray(
-      humanoid.humanBones,
-      "extensions.VRM.humanoid.humanBones",
-    ).flatMap((value: unknown, index: number): IHumanoidSlot[] => {
-      const entry: Record<string, unknown> = object(
-        value,
-        `extensions.VRM.humanoid.humanBones[${index}]`,
-      );
-      const bone: AutoMovieHumanoidBone | undefined = vrm0Bone(entry.bone);
-      const absent: boolean = entry.node === -1;
-      if (
-        bone === undefined ||
-        (!absent && validNodeIndex(entry.node, nodes.length) === false) ||
-        used.has(bone)
-      )
-        throw new Error(
-          `VRM humanoid entry ${index} has an unknown, duplicate or dangling bone mapping.`,
-        );
-      if (absent) return [];
-      used.add(bone);
-      return [{ bone, node: entry.node as number }];
-    });
-  }
-  return [];
+  if (VRM === undefined) return [];
+  const path: string = "extensions.VRM.humanoid";
+  const used: Set<AutoMovieHumanoidBone> = new Set<AutoMovieHumanoidBone>();
+  return takePart(
+    findings,
+    (): unknown[] =>
+      requiredArray(
+        object(object(VRM, "extensions.VRM").humanoid, path).humanBones,
+        `${path}.humanBones`,
+      ),
+    [],
+    "No bone was read.",
+  ).flatMap((value: unknown, index: number): IHumanoidSlot[] =>
+    takePart(
+      findings,
+      (): IHumanoidSlot[] => {
+        const place: string = `${path}.humanBones[${index}]`;
+        const entry: Record<string, unknown> = object(value, place);
+        const bone: AutoMovieHumanoidBone | undefined = vrm0Bone(entry.bone);
+        if (bone === undefined)
+          throw new ImportFault(
+            `${place}.bone`,
+            `VRM defines no bone ${JSON.stringify(entry.bone)}.`,
+          );
+        if (entry.node === -1) return [];
+        integerIndex(entry.node, nodes.length, `${place}.node`, true);
+        if (used.has(bone))
+          throw new ImportFault(place, `An earlier entry already gives "${bone}".`);
+        used.add(bone);
+        return [{ bone, node: entry.node as number }];
+      },
+      [],
+      "The bone was left out.",
+    ),
+  );
 }

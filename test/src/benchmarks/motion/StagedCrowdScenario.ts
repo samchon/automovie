@@ -67,21 +67,43 @@ const NOD = 0.8;
 export namespace StagedCrowdScenario {
   /** A person of the crowd: where they stand, and the places they walk to in turn. */
   export interface IPerson {
+    /** Id of the performer. */
     readonly subject: string;
+
+    /** Which of the crowd's bodies performs. */
     readonly body: Body;
+
+    /** Metres along the world's X where the person starts. */
     readonly x: number;
+
+    /** Metres above the world's origin. Zero when absent. */
     readonly y?: number;
+
+    /** Metres along the world's Z where the person starts. */
     readonly z: number;
+
+    /** Degrees turned about the up axis from facing `+Z`. */
     readonly yaw: number;
+
+    /** Level of the performer's profile. */
     readonly proficiency: "novice" | "trained";
+
+    /** World places in metres. Empty for a member of a contact group. */
     readonly to: readonly IAutoMovieVector3[];
   }
 
   /** What the crowd is made from. */
   export interface IOptions {
+    /** How many people there are in all, at least twelve. */
     readonly count: number;
+
+    /** Seed of the performers and of the formations' layouts. */
     readonly seed: number;
+
+    /** Whether the touching people form one large group or many of three. */
     readonly density: Density;
+
+    /** What the group members touch with: markers at the hips, or their skin's own shapes. */
     readonly material: GroupMaterial;
   }
 
@@ -230,8 +252,8 @@ export namespace StagedCrowdScenario {
         !("first" in value) || !("second" in value) ||
         value.time <= INVASION.start || value.time >= INVASION.end || value.distance >= -0.01
       ) throw new Error(JSON.stringify(attempted.errors));
-      const named = [value.first, value.second].map((end) => (end as { subject?: string }).subject).sort();
-      assert.deepEqual(named, [entered!.subject, intruder!.subject].sort());
+      const named = new Set([value.first, value.second].map((end) => (end as { subject?: string }).subject));
+      assert.deepEqual(named, new Set([entered!.subject, intruder!.subject]));
       assert.ok(attempted.value);
       const read = attempted.value.read({ filmSecond: value.time });
       assert.ok(read.success && read.value.performers[0]?.motion);

@@ -34,13 +34,26 @@ export function measureFrames(
   };
 }
 
+/** The result of {@link measureFrames}. */
 export declare namespace measureFrames {
+  /** The times of all measured reads together, and how the single ones spread. */
   export interface IFrameTiming extends ITiming {
+    /** How many reads were measured. */
     readonly frames: number;
+
+    /** Milliseconds that half of the reads did not exceed. */
     readonly p50Ms: number;
+
+    /** Milliseconds that 95 of 100 reads did not exceed. */
     readonly p95Ms: number;
+
+    /** Milliseconds that 99 of 100 reads did not exceed. */
     readonly p99Ms: number;
+
+    /** Bytes of the JavaScript heap in use before the first measured read. */
     readonly heapUsedBeforeBytes: number;
+
+    /** Bytes of the JavaScript heap in use after the last read. No collection is forced. */
     readonly heapUsedAfterBytes: number;
   }
 }

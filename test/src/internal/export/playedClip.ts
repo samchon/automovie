@@ -11,7 +11,7 @@ import { playedAccuracy } from "./playedAccuracy";
 import { playedFrames } from "./playedFrames";
 
 /**
- * Bind a moving model to an export clip.
+ * Bind a moving model to an export clip whose root has channels of its own.
  *
  * The root moves and turns, every bone turns in its parent, and every rigid part
  * moves and turns in the model. A part that carries a skin is moved by what its
@@ -19,9 +19,9 @@ import { playedFrames } from "./playedFrames";
  * drawn model is within the bound.
  *
  * @param bound Largest distance in metres of any point from the source.
- * @todo Waits for `AutoMovieExport.performance` of `exchange`, which makes the
- *   same clip from a prepared performance. Then a case names its performance and
- *   its subjects, and this and `IPlayedModel` go.
+ * @todo The clip that a production makes of a staged body, `playStaged`, folds the root into
+ *   each part. `readExportProp` measures a prop by the two tracks of one root, so it still
+ *   needs this one. Once it reads the parts by their pointers, this goes.
  */
 export function playedClip(played: IPlayedModel, bound: number): modelExport.IMeasuredClip {
   const { model, duration, times }: IPlayedModel = played;

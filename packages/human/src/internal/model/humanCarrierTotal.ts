@@ -1,16 +1,40 @@
-import type { IAutoMovieHumanInput, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerRegistry,
+  IAutoMovieHumanInput,
+  IAutoMovieModelReader,
+} from "@automovie/interface";
 
 import { humanFinding } from "./humanFinding";
 
-/** The independent mass required before assigning any carrier inertia. */
+/**
+ * Weight of a person in kilograms, or `null` where nothing gives one. A stated
+ * weight counts before a prior. An index of body mass needs the stature.
+ *
+ * @param stature Metres.
+ */
 export function humanCarrierTotal(
   massKg: number | undefined,
   prior: IAutoMovieHumanInput["prior"],
-): IAutoMovieResult<number, ReturnType<typeof humanFinding>, null> {
-  const total: number | undefined = massKg ?? (prior?.type === "mass" ? prior.massKg : undefined);
-  if (prior?.type === "bmi" || total === undefined || total <= 0 ||
-      (prior && prior.massKg !== total))
-    return { success: false, value: null, errors: [humanFinding("human.humanSegments", "unsupported", ["massKg"],
-      "an independent measured total in kilograms", "Missing, invalid or conflicting body mass.")] };
-  return { success: true, value: total };
+  stature: number | undefined,
+): {
+  readonly total: number | null;
+  readonly warnings: readonly IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>[];
+} {
+  const known = (mass: number | undefined): mass is number => mass !== undefined && mass > 0 && mass < Infinity;
+  const guess: number | undefined = prior?.type === "bmi"
+    ? stature === undefined ? undefined : prior.bmi * stature ** 2 : prior?.massKg;
+  const estimate: number | null = known(guess) ? guess : null;
+  const warn = (reason: string): ReturnType<typeof humanFinding> => ({
+    ...humanFinding("human.humanSegments", "range", ["massKg"], "one positive weight in kilograms", reason, massKg), severity: "warning",
+  });
+  if (massKg !== undefined && !known(massKg)) return {
+    total: estimate,
+    warnings: [warn(`Nobody weighs ${massKg} kg. ${estimate === null ? "The weight stays unknown." : `The prior gives ${estimate} kg.`}`)],
+  };
+  if (massKg === undefined) return { total: estimate, warnings: [] };
+  return {
+    total: massKg,
+    warnings: estimate === null || estimate === massKg ? []
+      : [warn(`The prior gives ${estimate} kg. The stated weight of ${massKg} kg counts.`)],
+  };
 }

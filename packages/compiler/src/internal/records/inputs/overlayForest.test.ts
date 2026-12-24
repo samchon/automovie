@@ -2,6 +2,7 @@ import type { IAutoMovieDeclaration, IAutoMovieScene, IAutoMovieSuppliedModel } 
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { DECLARATION_KINDS } from "../../session/DECLARATION_KINDS";
 import { box } from "../../test/box";
 import { program } from "../../test/program";
 import type { ICollection } from "./ICollection";
@@ -10,7 +11,6 @@ import type { IRoot } from "./IRoot";
 import { emptyForest } from "./emptyForest";
 import { indexForest } from "./indexForest";
 import { overlayForest } from "./overlayForest";
-import { rootKey } from "./rootKey";
 import { snapshotRoot } from "./snapshotRoot";
 import { stage } from "./stage";
 
@@ -32,9 +32,9 @@ function scene(id: string, act: string): IAutoMovieScene {
 
 /** Laying roots over a forest gives what an index of all roots gives. */
 function expectEquivalent(base: IForest, nodes: readonly IAutoMovieDeclaration[]): void {
-  const additions: readonly IRoot[] = nodes.map((node) => snapshotRoot(new Map(), node, [], []));
+  const additions: readonly IRoot[] = nodes.map((node) => snapshotRoot(DECLARATION_KINDS, new Map(), node, [], []));
   const roots: Map<string, IRoot> = new Map(base.roots);
-  for (const root of additions) roots.set(rootKey(root.node), root);
+  for (const root of additions) roots.set(root.key, root);
   const reference: IForest = indexForest(base, roots, 100);
   const actual: IForest = additions.reduce((forest, root, i) => overlayForest(forest, root, 10 + i), base);
   assert.equal(actual.revision, base.revision);
@@ -51,10 +51,10 @@ function expectEquivalent(base: IForest, nodes: readonly IAutoMovieDeclaration[]
 
 test("a root that is new, equal in name, of another kind or with children is laid over without a visit to the others", (): void => {
   const staged: ReturnType<typeof stage> =
-    stage(emptyForest(1), [box(1), supplied("other-rig"), scene("stage", "act-a"), program("unrelated", "keep")], 2);
+    stage(emptyForest(DECLARATION_KINDS, 1), [box(1), supplied("other-rig"), scene("stage", "act-a"), program("unrelated", "keep")], 2);
   assert.ok(staged.success);
   const base: IForest = staged.value;
-  const unrelated: IRoot = base.roots.get(rootKey(program("unrelated")))!;
+  const unrelated: IRoot = [...base.roots.values()].find(({ node }) => node.id === "unrelated")!;
   const { bytes }: IRoot = unrelated;
   let visits: number = 0;
   Object.defineProperty(unrelated, "bytes", {
@@ -63,7 +63,7 @@ test("a root that is new, equal in name, of another kind or with children is lai
       return bytes;
     },
   });
-  const overlaid: IForest = overlayForest(base, snapshotRoot(new Map(), { ...box(2), id: "extra" }, [], []), 3);
+  const overlaid: IForest = overlayForest(base, snapshotRoot(DECLARATION_KINDS, new Map(), { ...box(2), id: "extra" }, [], []), 3);
   assert.equal(visits, 0);
   assert.equal(overlaid.roots.size, base.roots.size + 1);
 

@@ -1,5 +1,5 @@
 import type { IAutoMovieMotionAgendaRoutes } from "../schedule/IAutoMovieMotionAgendaRoutes";
-import type { IAutoMovieCompilerReference } from "../../compiler";
+import type { IAutoMovieCompilerEnvironment, IAutoMovieCompilerReference } from "../../compiler";
 
 /**
  * The places and walkers an agenda command plans its walks with.
@@ -17,5 +17,8 @@ export interface IAutoMovieMotionAgendaRoutesBinding {
 
   /** The compiler reads the selected environment's walkable regions and routes. */
   readonly environment: IAutoMovieCompilerReference<"environment">;
+
+  /** Mechanisms of the environment that move, on the agenda's clock; none when absent. */
+  readonly states?: readonly IAutoMovieCompilerEnvironment.IState[];
   readonly value: Omit<IAutoMovieMotionAgendaRoutes, "scene">;
 }

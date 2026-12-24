@@ -1,6 +1,7 @@
 import type { AutoMovieStagingUnit, IAutoMovieResolvedStaging, IAutoMovieStagingResult } from "@automovie/interface";
 
 import { nearestTurn } from "../motion-measuring/nearestTurn";
+import { addWarnings } from "../staged-answers/addWarnings";
 import type { IComparedRow } from "./IComparedRow";
 import type { IComparison } from "./IComparison";
 import type { IMeasuringScene } from "./IMeasuringScene";
@@ -36,13 +37,13 @@ export function measureAim(
   if (!from.success) return from;
   const to: IAutoMovieStagingResult<IMovedFrame> = moveFrameColumns(scene, reader.to);
   if (!to.success) return to;
-  if (reader.type === "distance") return row(measureDistance(from.value, to.value, reader.along), "m");
+  if (reader.type === "distance") return addWarnings(row(measureDistance(from.value, to.value, reader.along), "m"), [from, to]);
   const angle: IComparison | null = measureAngle(from.value, to.value, reader);
   if (angle === null)
     return refuseMeasured(
-      statement, "missing", "Two axes that show an angle about the third one", "An axis of the angle lies along the one about which it is measured, so there is no angle here.",
+      statement, "undecided", "Two axes that show an angle about the third one", "An axis of the angle lies along the one about which it is measured, so there is no angle here, and none is held.",
       "Measure without the third axis, or name axes that stand square to it.",
     );
   // A signed angle comes back after a whole turn, and the value nearest to its bounds is meant.
-  return row(angle, "deg", reader.about === null ? angle.value[0]! : nearestTurn(angle.value[0]!, [asked.least, asked.most], 360));
+  return addWarnings(row(angle, "deg", reader.about === null ? angle.value[0]! : nearestTurn(angle.value[0]!, [asked.least, asked.most], 360)), [from, to]);
 }

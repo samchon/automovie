@@ -1,5 +1,6 @@
-import type { IAutoMovieStagingOpponentLimit, IAutoMovieStagingResult } from "@automovie/interface";
+import type { IAutoMovieStagingOpponentLimit } from "@automovie/interface";
 
+import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { IAskedRange } from "../statement-measuring/IAskedRange";
 import type { IComparedRow } from "../statement-measuring/IComparedRow";
 import type { IMeasuringScene } from "../statement-measuring/IMeasuringScene";
@@ -25,9 +26,9 @@ interface IRankedRow {
  * distance. Any other pair that is farther from its gap than one step can bring it gives no
  * row in this round.
  */
-export function pairRows({ props, ground, statements, bodies, freedoms }: IPoseProblem, scene: IMeasuringScene): IAutoMovieStagingResult<readonly IRankedRow[]> {
+export function pairRows({ props, ground, statements, bodies, freedoms }: IPoseProblem, scene: IMeasuringScene, findings: StagedFinding[]): readonly IRankedRow[] {
   const { solids, staging } = props;
-  if (solids === null) return { success: true, value: [] };
+  if (solids === null) return [];
   const { pairs, slack, first } = solids;
   const found: IRankedRow[] = [];
   const add = (row: IComparedRow): void => {
@@ -50,16 +51,12 @@ export function pairRows({ props, ground, statements, bodies, freedoms }: IPoseP
       if (ask.type === "solids" && ask.asked !== null) bounded.set(number, { asked: ask.asked, tolerance: ask.tolerance });
   for (const [number, { asked, tolerance }] of bounded) {
     const own: readonly number[] = pairs.flatMap(({ statement }, pair: number): readonly number[] => (statement === number ? [pair] : []));
-    const read = readSolids(scene, solids, own, null);
-    if (!read.success) return read;
-    boundSolids(read.value, gapOf, asked, slack, tolerance).forEach(add);
+    boundSolids(readSolids(scene, solids, own, null, findings), gapOf, asked, slack, tolerance).forEach(add);
   }
 
   const near: number = slack + bodies.reduce((most: number, { reach }): number => Math.max(most, reach), 0);
   const kept: readonly number[] = pairs.flatMap(({ statement }, pair: number): readonly number[] => (statement !== null && bounded.has(statement) ? [] : [pair]));
-  const read = readSolids(scene, solids, kept, near);
-  if (!read.success) return read;
-  const close = read.value.filter(({ pair, distance, exact }): boolean => exact || distance <= gapOf(pair) + near);
+  const close = readSolids(scene, solids, kept, near, findings).filter(({ pair, distance, exact }): boolean => exact || distance <= gapOf(pair) + near);
   boundSolids(close, gapOf, null, slack, staging.staging.tolerance.distance).forEach(add);
-  return { success: true, value: found };
+  return found;
 }

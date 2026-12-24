@@ -82,6 +82,10 @@ import { videoBackendFailure } from "./videoBackendFailure";
  * counts only observations on the output grid it actually visited. File
  * retention belongs to the host. A completed video warns of every picture that
  * stays unchanged for two seconds or longer.
+ *
+ * A film whose sound lacks something is drawn and encoded with what sounds. Its
+ * result is a failure that names what is missing and has the complete video as its
+ * value.
  */
 export async function renderDrawnVideo(
   props: IAutoMovieRenderDrawnVideoProps,
@@ -109,13 +113,15 @@ export async function renderDrawnVideo(
     (subject.soundEvents === undefined && subject.soundEventPreparation === undefined
       ? undefined
       : { lines: [], cues: [], speakers: [] });
+  /** What the sound of the video lacks. */
+  const lacking: IAutoMovieVideoEncodingError[] = [];
   if (filmSound !== undefined && props.audio !== null)
-    return refuseVideoEncoding(
+    lacking.push(...refuseVideoEncoding(
       "audio", "$input.audio", props.audio,
       "One soundtrack owner per film.",
-      `Subject "${subject.name}" declares both ${subject.sound === undefined ? "sound events" : "a sound list"} and the soundtrack "${props.audio}"; a film's sound comes from one of them.`,
+      `Subject "${subject.name}" declares both ${subject.sound === undefined ? "sound events" : "a sound list"} and the soundtrack "${props.audio}"; the film sounds as the subject declares.`,
       "Choose either the subject's sound list or a supplied soundtrack.",
-    );
+    ).errors);
   // A transparent layer carries no sound; the film it is composited into does.
   const transparent: boolean = props.background === "transparent";
   const soundtrack: string | null = transparent || props.silent === true
@@ -207,8 +213,8 @@ export async function renderDrawnVideo(
     }
   }
 
-  // The sound list is mixed before any frame is drawn, so a refused receipt
-  // or a missing file costs no drawing. A silent delivery writes no
+  // The sound list is mixed before any frame is drawn, because the drawn mouths
+  // follow the lines that sound. A silent delivery writes no
   // soundtrack, but its figures still speak, so its lines are admitted alone.
   const frameRate: IAutoMovieMixFilmSound.IProps["frameRate"] = plan.frameRate;
   const warnings: IAutoMovieVideoEncodingError[] = [
@@ -247,13 +253,7 @@ export async function renderDrawnVideo(
             : { eventPreparation: subject.soundEventPreparation }),
         });
         warnings.push(...(mixing.warnings ?? []).map(audioFinding));
-        if (!mixing.success)
-          return {
-            success: false,
-            value: null,
-            errors: mixing.errors.map(audioFinding),
-            ...(warnings.length === 0 ? {} : { warnings }),
-          };
+        if (!mixing.success) lacking.push(...mixing.errors.map(audioFinding));
         mixed = mixing.value;
         lines = mixed.lines;
         soundPath = "$input.write";
@@ -269,8 +269,7 @@ export async function renderDrawnVideo(
           },
         );
         warnings.push(...(dialogue.warnings ?? []));
-        if (!dialogue.success)
-          return { ...dialogue, value: null, ...(warnings.length === 0 ? {} : { warnings }) };
+        if (!dialogue.success) lacking.push(...dialogue.errors);
         lines = dialogue.value;
       }
       const track: IAutoMovieDialogueMouthTrack = planDialogueMouths({
@@ -650,6 +649,7 @@ export async function renderDrawnVideo(
         cause,
         filmTime,
       ),
+      ...lacking,
     ];
     if (stream !== undefined) {
       try {
@@ -762,6 +762,7 @@ export async function renderDrawnVideo(
         stream === undefined ? "$input.encode" : "$input.streamEncode.end",
         cause,
       ),
+      ...lacking,
     ];
     try {
       await stream?.abort();
@@ -782,7 +783,7 @@ export async function renderDrawnVideo(
   }
   warnings.push(...findFrozenFrames(frames));
   return {
-    success: true,
+    ...(lacking.length === 0 ? { success: true } : { success: false, errors: lacking }),
     value,
     ...(warnings.length === 0 ? {} : { warnings }),
   };

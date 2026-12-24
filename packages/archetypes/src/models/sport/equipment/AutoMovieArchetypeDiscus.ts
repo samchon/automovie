@@ -9,6 +9,7 @@ import { DISCUS_BANDS } from "../../../internal/sport-implements/DISCUS_BANDS";
 import { DISCUS_REFERENCE } from "../../../internal/sport-implements/DISCUS_REFERENCE";
 import { DISCUS_UNITS } from "../../../internal/sport-implements/DISCUS_UNITS";
 import { createDiscusArchetype } from "../../../internal/sport-implements/createDiscusArchetype";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Canonical producer and authoring contract for Discus. */
 export namespace AutoMovieArchetypeDiscus {
@@ -42,7 +43,7 @@ export namespace AutoMovieArchetypeDiscus {
   /**
    * The figures that are the reference's unless the author states them:
    *
-   * - `mass`: kilograms, no less than the rule admits.
+   * - `mass`: kilograms; the reference is the least that the rule admits.
    * - `hook`: how much of the rim the fingertips take, metres.
    * - `rimDensity`: how much denser the rim is than the body, a ratio.
    */
@@ -54,8 +55,8 @@ export namespace AutoMovieArchetypeDiscus {
   > = DISCUS_REFERENCE;
 
   /**
-   * The parameters: the category, and any free dimension fixed to a value
-   * inside its band.
+   * The parameters: the category, and any free dimension the author states, inside
+   * the rule's range or not.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
     location: IAutoMovieCompilerLocation;
@@ -67,7 +68,7 @@ export namespace AutoMovieArchetypeDiscus {
   }
 
   /** Every category, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = ["men", "women"];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({ men: true, women: true });
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<

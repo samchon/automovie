@@ -2,6 +2,7 @@ import type { AutoMovieArchetypeKendoArmour } from "../../models/sport/equipment
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import type { IKendoPiece } from "./IKendoPiece";
+import { touching } from "../contact-surfaces/touching";
 import { kendoPad } from "./kendoPad";
 
 type Dimension = AutoMovieArchetypeKendoArmour.Dimension;
@@ -173,12 +174,12 @@ export function declareKendoTare(
         ],
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "wear",
         kind: "socket",
         at: { part: null, facing: { out: { x: 0, y: 0, z: -1 } } },
       },
-    ],
+    ]),
   };
 }

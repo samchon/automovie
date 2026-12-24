@@ -119,7 +119,7 @@ async function measure(
     };
     const compiler = createProfileCompiler({ observe });
     let prepared: TakeCompute.IPrepared;
-    let take: ITake | IPlaygroundRefusal;
+    let take: ITake | TakeCompute.IFlawed;
     let elapsedMs: number;
     try {
       prepared = TakeCompute.prepare(
@@ -193,7 +193,7 @@ function judge(
 ): IProfileCheck {
   const start: number = performance.now();
   tracker.reset();
-  const scene: ITake | IPlaygroundRefusal = prepared.record(SCENE_FPS);
+  const scene: ITake | TakeCompute.IFlawed = prepared.record(SCENE_FPS);
   const reprepared: number = tracker.counts.actions +
     Object.values(tracker.counts.phases).reduce((sum: number, count: number | undefined): number => sum + (count ?? 0), 0);
   const comparison: compareTakeRates.IComparison = "track" in scene

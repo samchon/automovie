@@ -16,8 +16,7 @@ import { readPassSettings } from "../render-passes/readPassSettings";
  * that renders the applied scene itself. A capture applies the override at
  * snapshot time and reverses it right after. A caller that keeps an override
  * across frames calls the handle's `update` before drawing each one, which
- * `outline` and `pose` supply because they hold copies the scene's animation
- * does not move.
+ * `pose` supplies because it holds copies the scene's animation does not move.
  *
  * Every guide pass draws the meshes and instances that beauty draws, except
  * helpers marked with `AutoMovieRenderSceneRenderMode.markHelper`. No pass
@@ -36,8 +35,9 @@ import { readPassSettings } from "../render-passes/readPassSettings";
  * independently beneath the active boundary.
  *
  * The caller renders the scene as it stands, so `pose` draws every bone unless
- * `values` asks for a keypoint set, and `relative` depth writes the reciprocal
- * distance that only an inspection host's drawer normalizes.
+ * `values` asks for a keypoint set. `relative` depth writes the reciprocal
+ * distance and `outline` the depths, bodies and normals that only the pass's
+ * drawer turns into a picture; `AutoMovieRenderScenePass.render` uses it.
  */
 export function applyRenderMode(
   scene: THREE.Scene,

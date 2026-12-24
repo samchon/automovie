@@ -37,13 +37,17 @@ import { seedRecoveryPhotoLens } from "./seedRecoveryPhotoLens";
  * Never discard held-out errors. A passing result covers only the measured
  * corners and carries no Human scale or full-frame accuracy claim.
  *
+ * An unusable corner or board is named and left out. A lens that misses the
+ * tolerance, or that no validation capture checks, comes back with that
+ * finding.
+ *
  * @param boards Training and validation observations in the same capture mode.
  * @param width Native width in pixels.
  * @param height Native height in pixels.
  * @param policy Support, conditioning and independent reprojection limits.
  * @param budget Bounds observations, homography proposals per view,
  *   iterations per fit, dense entries and SVD sweeps.
- * @returns A forward calibration or a refusal without a partial lens.
+ * @returns A forward calibration, or null where the boards determine no lens.
  */
 export function calibrateRecoveryPhotoBoards(
   boards: readonly IRecoveryPhotoBoard[],
@@ -51,16 +55,34 @@ export function calibrateRecoveryPhotoBoards(
   height: number,
   policy: IRecoveryPhotoCalibrationPolicy,
   budget: IRecoveryPhotoBoardBudget,
-): IAutoMovieResult<IRecoveryPhotoCalibration, IAutoMovieRecoveryError, null> {
+): IAutoMovieResult<IRecoveryPhotoCalibration, IAutoMovieRecoveryError, IRecoveryPhotoCalibration | null> {
+  const errors: IAutoMovieRecoveryError[] = [];
+  function tell(path: string, reason: string): void {
+    errors.push(recoveryFinding(path, "refused", reason));
+  }
   function refuse(
     path: string,
     reason: string,
-  ): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IDiagnostic> {
-    return {
-      success: false,
-      value: null,
-      errors: [recoveryFinding(path, "refused", reason)],
-    };
+  ): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError> {
+    tell(path, reason);
+    return { success: false, value: null, errors };
+  }
+  /** The result of a step, or null with its stop among the findings. */
+  function attempt<T>(path: string, run: () => T): T | null {
+    try {
+      return run();
+    } catch (error) {
+      const refusal: RecoverySolverRefusal | null = readRecoverySolverRefusal(error);
+      if (refusal === null) throw error;
+      errors.push(...undecidedRecoveryFinding(
+        path,
+        { termination: refusal.termination },
+        "The board photos determine the lens and every board pose.",
+        refusal.message,
+        "Photograph more boards at different tilts, or raise the work limit that stopped the solve.",
+      ).errors);
+      return null;
+    }
   }
   if (![width, height, budget.maxObservations,
     budget.maxResectionTrials, budget.maxRefinementIterations, budget.maxSingularSweeps]
@@ -92,163 +114,175 @@ export function calibrateRecoveryPhotoBoards(
   const matrixUnknowns: number = columns.filter(([parameter]: readonly number[]): boolean => parameter! < 5).length;
   const needed: number = Math.ceil(matrixUnknowns / 2);
   let observations: number = 0;
-  let trainingCount: number = 0;
+  const usable: IUsable[] = [];
   const captures: Set<string> = new Set<string>();
-  for (const [i, board] of boards.entries()) {
-    const path: string = `$input.boards[${i}]`;
+  for (const [index, board] of boards.entries()) {
+    const path: string = `$input.boards[${index}]`;
     observations += board.anchors.length + (board.heldOut?.length ?? 0);
-    if (observations > budget.maxObservations)
-      return refuseRecoveryCameraBudget("$input.budget.maxObservations", observations, budget.maxObservations, "Too many board corners.");
-    if (board.capture.length === 0 || captures.has(board.capture))
-      return refuse(path, "Every board requires a distinct capture.");
-    captures.add(board.capture);
-    if (board.anchors.length < 4 || board.heldOut?.length === 0)
-      return refuse(path, "Each view needs four anchors and each validation split needs unused corners.");
-    if (board.heldOut === null) trainingCount++;
-    const sites: Set<string> = new Set<string>();
-    for (const set of [board.anchors, board.heldOut ?? []])
-      for (const { site, pixel } of set) {
-        const key: string = site.join(",");
-        if (sites.has(key))
-          return refuse(path, "A corner appears twice within the capture.");
-        sites.add(key);
-        if (pixel[0] < -0.5 ||
-            pixel[0] >= width - 0.5 ||
-            pixel[1] < -0.5 ||
-            pixel[1] >= height - 0.5)
-          return refuse(path, "Board pixels must lie inside the image.");
-      }
-  }
-  if (trainingCount < needed || trainingCount === boards.length)
-    return refuse("$input.boards", `Supply at least ${needed} training orientations and one held-out capture.`);
-  let path: string = "$input.boards";
-  try {
-    const bent: IRecoveryPhotoLens | undefined = model.straight
-      ? undefined
-      : seedRecoveryPhotoFocal(
-          boards.filter(({ heldOut }: IRecoveryPhotoBoard): boolean => heldOut === null),
-          width,
-          height,
-          model,
-          policy,
-          budget,
-        );
-    const fits: IRecoveryPhotoBoardFit[] = boards.map(
-      (board: IRecoveryPhotoBoard, i: number): IRecoveryPhotoBoardFit => {
-        path = `$input.boards[${i}]`;
-        return fitRecoveryPhotoBoard(board.anchors, i, policy, budget, bent);
-      },
-    );
-    const training: IRecoveryPhotoBoardFit[] = fits.filter(
-      (_, i: number): boolean => boards[i]!.heldOut === null,
-    );
-    path = "$input.boards";
-    const lens: IRecoveryPhotoLens = bent ?? seedRecoveryPhotoLens(
-      training,
-      width,
-      height,
-      policy,
-      budget.maxSingularSweeps,
-    );
-    function initialize(
-      view: IRecoveryPhotoBoardFit,
-    ): IAutoMovieRecoveryMapPose {
-      return seedRecoveryBoardPose(view, lens, budget.maxSingularSweeps);
+    if (observations > budget.maxObservations) {
+      errors.push(...refuseRecoveryCameraBudget(
+        "$input.budget.maxObservations", observations, budget.maxObservations, "Too many board corners.",
+      ).errors);
+      return { success: false, value: null, errors };
     }
-    const fittedResult: ReturnType<typeof refineRecoveryPhotoBoards> =
+    if (board.capture.length === 0 || captures.has(board.capture)) {
+      tell(path, "Every board requires a distinct capture.");
+      continue;
+    }
+    captures.add(board.capture);
+    const sites: Set<string> = new Set<string>();
+    function admit({ site, pixel }: IRecoveryPhotoCorner): boolean {
+      const key: string = site.join(",");
+      const again: boolean = sites.has(key);
+      sites.add(key);
+      const inside: boolean = pixel[0] >= -0.5 && pixel[0] < width - 0.5 && pixel[1] >= -0.5 && pixel[1] < height - 0.5;
+      if (again) tell(path, "A corner appears twice within the capture.");
+      else if (!inside) tell(path, "Board pixels must lie inside the image.");
+      return !again && inside;
+    }
+    const anchors: number[] = [];
+    for (const [k, corner] of board.anchors.entries()) if (admit(corner)) anchors.push(k);
+    const heldOut: IRecoveryPhotoCorner[] | null = board.heldOut?.filter(admit) ?? null;
+    if (anchors.length < 4 || heldOut?.length === 0) {
+      tell(path, "Each view needs four anchors and each validation split needs unused corners.");
+      continue;
+    }
+    usable.push({ index, anchors, heldOut, board: { ...board, anchors: anchors.map((k: number) => board.anchors[k]!), heldOut } });
+  }
+  const training: IUsable[] = usable.filter(({ heldOut }: IUsable): boolean => heldOut === null);
+  const many: string = `Supply at least ${needed} training orientations.`;
+  if (training.length < needed) return refuse("$input.boards", many);
+  if (training.length === usable.length)
+    tell("$input.boards", "No held-out capture checks the lens. Supply one.");
+  const bent: IRecoveryPhotoLens | null | undefined = model.straight
+    ? undefined
+    : attempt("$input.boards", (): IRecoveryPhotoLens => seedRecoveryPhotoFocal(
+        training.map(({ board }: IUsable): IRecoveryPhotoBoard => board),
+        width,
+        height,
+        model,
+        policy,
+        budget,
+      ));
+  if (bent === null) return { success: false, value: null, errors };
+  const fits: Map<number, IRecoveryPhotoBoardFit> = new Map();
+  for (const { index, board } of usable) {
+    const fit: IRecoveryPhotoBoardFit | null = attempt(`$input.boards[${index}]`, (): IRecoveryPhotoBoardFit =>
+      fitRecoveryPhotoBoard(board.anchors, index, policy, budget, bent));
+    if (fit !== null) fits.set(index, fit);
+  }
+  const views: IRecoveryPhotoBoardFit[] = training.flatMap(({ index }: IUsable): IRecoveryPhotoBoardFit[] => {
+    const fit: IRecoveryPhotoBoardFit | undefined = fits.get(index);
+    return fit === undefined ? [] : [fit];
+  });
+  if (views.length < needed) return refuse("$input.boards", many);
+  const found: ReturnType<typeof refineRecoveryPhotoBoards> | null = attempt("$input.boards", () => {
+    const lens: IRecoveryPhotoLens = bent ?? seedRecoveryPhotoLens(views, width, height, policy, budget.maxSingularSweeps);
+    return refineRecoveryPhotoBoards(
+      {
+        lens,
+        poses: views.map((view: IRecoveryPhotoBoardFit): IAutoMovieRecoveryMapPose =>
+          seedRecoveryBoardPose(view, lens, budget.maxSingularSweeps)),
+      },
+      views,
+      columns,
+      policy,
+      budget,
+      "$input.boards",
+    );
+  });
+  if (found !== null && !found.success) errors.push(...found.errors);
+  const fitted: IRecoveryPhotoBoardSolution | null = found?.value ?? null;
+  if (fitted === null) return { success: false, value: null, errors };
+  let anchorErrorPx: number = fitted.maximumErrorPx;
+  let heldOutErrorPx: number | null = null;
+  let radius: number = fitted.radius;
+  for (const { index, heldOut } of usable) {
+    const fit: IRecoveryPhotoBoardFit | undefined = fits.get(index);
+    if (heldOut === null || fit === undefined) continue;
+    const path: string = `$input.boards[${index}]`;
+    const checked: ReturnType<typeof refineRecoveryPhotoBoards> | null = attempt(path, () =>
       refineRecoveryPhotoBoards(
-        { lens, poses: training.map(initialize) },
-        training,
-        columns,
+        {
+          lens: fitted.lens,
+          poses: [seedRecoveryBoardPose(fit, bent ?? fitted.lens, budget.maxSingularSweeps)],
+        },
+        [fit],
+        [],
         policy,
         budget,
         path,
-      );
-    if (!fittedResult.success) return fittedResult;
-    const fitted: IRecoveryPhotoBoardSolution = fittedResult.value;
-    let anchorErrorPx: number = fitted.maximumErrorPx;
-    let heldOutErrorPx: number = 0;
-    let radius: number = fitted.radius;
-    for (const [i, fit] of fits.entries()) {
-      const heldOut: readonly IRecoveryPhotoCorner[] | null = boards[i]!.heldOut;
-      if (heldOut === null) continue;
-      path = `$input.boards[${i}]`;
-      const validationResult: ReturnType<typeof refineRecoveryPhotoBoards> =
-        refineRecoveryPhotoBoards(
-          {
-            lens: fitted.lens,
-            poses: [
-              seedRecoveryBoardPose(fit, bent ?? fitted.lens, budget.maxSingularSweeps),
-            ],
-          },
-          [fit],
-          [],
-          policy,
-          budget,
-          path,
-        );
-      if (!validationResult.success) return validationResult;
-      const validation: IRecoveryPhotoBoardSolution = validationResult.value;
-      anchorErrorPx = Math.max(anchorErrorPx, validation.maximumErrorPx);
-      radius = Math.max(radius, validation.radius);
-      for (const corner of heldOut) {
-        const [x, y, z] = transformRecoveryMapPoint(validation.poses[0]!, [
-          ...corner.site,
-          0,
-        ]).camera;
-        // Detects overflow of this operation's own camera transform.
-        if (z <= 0 || z === Infinity)
-          return refuse(path, "A validation corner has invalid depth.");
-        const u: number = x / z;
-        const v: number = y / z;
-        const [px, py] = sampleRecoveryPhotoLens(u, v, fitted.lens).pixel;
-        const error: number = Math.hypot(
-          px - corner.pixel[0],
-          py - corner.pixel[1],
-        );
-        // Detects overflow of this operation's own reprojection distance.
-        if (error === Infinity)
-          return refuse(path, "A validation corner is unrepresentable.");
-        radius = Math.max(radius, Math.hypot(u, v));
-        heldOutErrorPx = Math.max(heldOutErrorPx, error);
+      ));
+    if (checked !== null && !checked.success) errors.push(...checked.errors);
+    const validation: IRecoveryPhotoBoardSolution | null = checked?.value ?? null;
+    if (validation === null) continue;
+    anchorErrorPx = Math.max(anchorErrorPx, validation.maximumErrorPx);
+    radius = Math.max(radius, validation.radius);
+    let worst: number = 0;
+    for (const corner of heldOut) {
+      const [x, y, z] = transformRecoveryMapPoint(validation.poses[0]!, [
+        ...corner.site,
+        0,
+      ]).camera;
+      // Detects overflow of this operation's own camera transform.
+      if (z <= 0 || z === Infinity) {
+        tell(path, "A validation corner has invalid depth.");
+        continue;
       }
-      if (heldOutErrorPx > policy.tolerancePx)
-        return refuse(path, `Held-out reprojection of ${heldOutErrorPx} px exceeds the tolerance of ${policy.tolerancePx} px.`);
+      const u: number = x / z;
+      const v: number = y / z;
+      const [px, py] = sampleRecoveryPhotoLens(u, v, fitted.lens).pixel;
+      const error: number = Math.hypot(
+        px - corner.pixel[0],
+        py - corner.pixel[1],
+      );
+      // Detects overflow of this operation's own reprojection distance.
+      if (error === Infinity) {
+        tell(path, "A validation corner is unrepresentable.");
+        continue;
+      }
+      radius = Math.max(radius, Math.hypot(u, v));
+      worst = Math.max(worst, error);
+      heldOutErrorPx = Math.max(heldOutErrorPx ?? 0, error);
     }
-    if (!isRecoveryPhotoLensRegular(fitted.lens, radius))
-      return refuse("$input.boards", "Lens regularity is undecided on the observed disk.");
-    const { matrix, distortion } = fitted.lens;
-    const values: readonly number[] = [matrix[0]!, matrix[4]!, matrix[1]!, matrix[2]!, matrix[5]!, ...(distortion ?? [])];
-    return {
-      success: true,
-      value: {
-        lens: fitted.lens,
-        designRatio: fitted.designRatio,
-        parameters: names.map((name: string, k: number): IRecoveryPhotoCalibration.IParameter => {
-          const column: number = columns.findIndex((group: readonly number[]): boolean => group.includes(k));
-          // The focal lengths are fitted by their logarithm.
-          const deviation: number | null = column < 0 || fitted.deviations === null
-            ? null
-            : fitted.deviations[column]! * (k < 2 ? values[k]! : 1);
-          return { name, value: values[k]!, deviation, determined: deviation !== null && Math.abs(values[k]!) > deviation };
-        }),
-        radius,
-        anchorErrorPx,
-        heldOutErrorPx,
-        rejected: fits.map(
-          (fit: IRecoveryPhotoBoardFit): readonly number[] => fit.rejected,
-        ),
-      },
-    };
-  } catch (error) {
-    const refusal: RecoverySolverRefusal | null = readRecoverySolverRefusal(error);
-    if (refusal === null) throw error;
-    return undecidedRecoveryFinding(
-      path,
-      { termination: refusal.termination },
-      "The board photos determine the lens and every board pose.",
-      refusal.message,
-      "Photograph more boards at different tilts, or raise the work limit that stopped the solve.",
-    );
+    if (worst > policy.tolerancePx)
+      tell(path, `Held-out reprojection of ${worst} px exceeds the tolerance of ${policy.tolerancePx} px.`);
   }
+  if (!isRecoveryPhotoLensRegular(fitted.lens, radius))
+    tell("$input.boards", "Lens regularity is undecided on the observed disk.");
+  const { matrix, distortion } = fitted.lens;
+  const values: readonly number[] = [matrix[0]!, matrix[4]!, matrix[1]!, matrix[2]!, matrix[5]!, ...(distortion ?? [])];
+  const value: IRecoveryPhotoCalibration = {
+    lens: fitted.lens,
+    designRatio: fitted.designRatio,
+    parameters: names.map((name: string, k: number): IRecoveryPhotoCalibration.IParameter => {
+      const column: number = columns.findIndex((group: readonly number[]): boolean => group.includes(k));
+      // The focal lengths are fitted by their logarithm.
+      const deviation: number | null = column < 0 || fitted.deviations === null
+        ? null
+        : fitted.deviations[column]! * (k < 2 ? values[k]! : 1);
+      return { name, value: values[k]!, deviation, determined: deviation !== null && Math.abs(values[k]!) > deviation };
+    }),
+    radius,
+    anchorErrorPx,
+    heldOutErrorPx,
+    rejected: boards.map((board: IRecoveryPhotoBoard, index: number): number[] => {
+      const fit: IRecoveryPhotoBoardFit | undefined = fits.get(index);
+      const anchors: readonly number[] = usable.find((item: IUsable): boolean => item.index === index)?.anchors ?? [];
+      const used: Set<number> = new Set(fit === undefined
+        ? []
+        : anchors.filter((_: number, k: number): boolean => !fit.rejected.includes(k)));
+      return [...board.anchors.keys()].filter((k: number): boolean => !used.has(k));
+    }),
+  };
+  return errors.length === 0 ? { success: true, value } : { success: false, value, errors };
+}
+
+/** One board without its unusable corners. */
+interface IUsable {
+  readonly index: number;
+  /** Place of each kept anchor among the supplied ones. */
+  readonly anchors: readonly number[];
+  readonly heldOut: IRecoveryPhotoCorner[] | null;
+  readonly board: IRecoveryPhotoBoard;
 }

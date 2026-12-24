@@ -86,6 +86,9 @@ export namespace AutoMovieArchetypeBall {
    * The free dimensions:
    *
    * - `diameter`: metres; an oval ball's across its middle.
+   * - `circumference`: once round the ball, an oval ball's round its middle,
+   *   metres. A puck has none. State this or the diameter; the compiler finds
+   *   the other one, and holds either to what the rule measures.
    * - `length`: an oval ball's along its long axis, a puck's thickness, metres.
    * - `mass`: kilograms.
    * - `wall`: how thick a hollow ball is, metres. A ball of a kind whose wall was
@@ -93,7 +96,13 @@ export namespace AutoMovieArchetypeBall {
    * - `rebound`: how high the ball comes back from its rule's drop, metres, on the
    *   kinds whose rule states one.
    */
-  export type Dimension = "diameter" | "length" | "mass" | "wall" | "rebound";
+  export type Dimension =
+    | "diameter"
+    | "circumference"
+    | "length"
+    | "mass"
+    | "wall"
+    | "rebound";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<

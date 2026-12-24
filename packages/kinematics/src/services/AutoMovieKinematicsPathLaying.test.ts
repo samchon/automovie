@@ -17,7 +17,7 @@ import { AutoMovieKinematicsPathLaying } from "./AutoMovieKinematicsPathLaying";
 const still = { x: 0, y: 0, z: 0, w: 1 };
 const end = (x: number, y: number, z: number, along: IAutoMovieVector3 | null = null): AutoMovieKinematicsPathLaying.IEnd =>
   ({ at: { position: { x, y, z }, rotation: still }, along, bend: null, rate: null });
-const lay = (way: AutoMovieKinematicsPathLaying.IWay): IAutoMovieStagingResult<AutoMovieKinematicsPathLaying.ILaid> =>
+const lay = (way: AutoMovieKinematicsPathLaying.IWay): IAutoMovieStagingResult<AutoMovieKinematicsPathLaying.ILaid, AutoMovieKinematicsPathLaying.ILaid | null> =>
   AutoMovieKinematicsPathLaying.lay({ way, tolerance: { distance: 1e-3, angle: 0.1, time: 1e-3 } });
 const course = (value: Exclude<IAutoMovieStagingCourse, IAutoMovieStagingCourseRate>, start = end(0, 0, 0, { x: 0, y: 0, z: 1 })): AutoMovieKinematicsPathLaying.ICourse =>
   ({ type: "course", course: value, start, seconds: null, keys: null, surface: null, solid: null, heights: null });
@@ -56,6 +56,18 @@ describe("The shape of a way", (): void => {
         const [before, after] = [place(curve, time - 1e-12, 2), place(curve, time, 2)];
         before.forEach((value, axis) => assert.ok(Math.abs(value - (after[axis] ?? 0)) < 1e-3 * size * 100));
       });
+    }
+  });
+
+  test("without moments a velocity gives the way its direction, whatever its size", (): void => {
+    const laid = [0.2, 1, 30].map((speed) => acceptStaged(lay(course({
+      type: "points", frame: world, in: world, attitude: { type: "free" },
+      points: [{ place: { x: 1, y: 0, z: 0 }, velocity: { x: 0, y: 0, z: speed } }, { place: { x: 1, y: 0, z: 2 } }],
+    }, end(0, 0, 0)))));
+    for (const { passes, place: curve } of laid) {
+      const [x = 1, y = 1, z = 0] = place(curve, passes[0] ?? 0, 1);
+      assert.ok(z > 0 && Math.abs(x) < 1e-9 * z && Math.abs(y) < 1e-9 * z);
+      assert.ok(place(curve, 0.5).every((one, axis) => Math.abs(one - place(laid[0]!.place, 0.5)[axis]!) < 1e-12));
     }
   });
 
@@ -110,6 +122,23 @@ describe("Ways of every kind", (): void => {
   const kind = (way: AutoMovieKinematicsPathLaying.IWay): string | undefined => {
     const answer = lay(way);
     return answer.success ? undefined : answer.errors[0]?.kind;
+  };
+  /** What was assumed for a way that meets everything. */
+  const assumed = (way: AutoMovieKinematicsPathLaying.IWay): readonly string[] => {
+    const answer = lay(way);
+    return answer.success ? (answer.warnings ?? []).map((one) => one.kind) : assert.fail(answer.errors[0]?.reason);
+  };
+  /** The way that is laid beside what is wrong with it. */
+  const drawn = (way: AutoMovieKinematicsPathLaying.IWay): AutoMovieKinematicsPathLaying.ILaid => lay(way).value ?? assert.fail("There is no way.");
+  /** Whether no number of a way is without a value, and no place of it jumps. */
+  const whole = ({ place: curve, attitude, metres }: AutoMovieKinematicsPathLaying.ILaid): void => {
+    assert.ok([...curve.times, ...curve.coefficients, ...metres, ...(attitude?.coefficients ?? [])].every(Number.isFinite));
+    for (let piece = 1; piece < curve.times.length - 1; piece += 1)
+      for (let axis = 0; axis < 3; axis += 1) {
+        const [k0 = 0, k1 = 0, k2 = 0, k3 = 0] = curve.coefficients.slice(4 * (3 * (piece - 1) + axis));
+        const u = (curve.times[piece] ?? 0) - (curve.times[piece - 1] ?? 0);
+        near(k0 + u * (k1 + u * (k2 + u * k3)), curve.coefficients[4 * (3 * piece + axis)] ?? Number.NaN, 1e-6);
+      }
   };
   /** Greatest jump of a derivative at the inner knots. */
   const jump = (curve: IAutoMovieStagedCurve, order: 1 | 2): number => {
@@ -467,8 +496,11 @@ describe("Ways of every kind", (): void => {
       near(y - bilinear(x, z), held, 2 * TOLERANCE);
     }
     assert.ok(jump(curve, 2) < 1e-6 * Math.max(...curve.coefficients.map(Math.abs)));
-    const beyond = along([{ kind: "straight", length: 30 }], start);
-    assert.equal(kind({ ...beyond, heights }), "missed");
+    // Beyond the border the ground goes on by its own rule, and the way with it.
+    const beyond = { ...along([{ kind: "straight", length: 30 }], start), heights };
+    assert.equal(kind(beyond), "missed");
+    whole(drawn(beyond));
+    near(place(drawn(beyond).place, 1)[2], 25, TOLERANCE);
   });
 
   test("the way over each surface is the shortest one and lies on it", (): void => {
@@ -504,7 +536,7 @@ describe("Ways of every kind", (): void => {
       const [a = 0, b = 0, c = 0, d = 0] = evaluateStagedCurve(helix.attitude, index / 60);
       const size = a * a + b * b + c * c + d * d;
       const up = [(2 * (a * b - d * c)) / size, (d * d + b * b - a * a - c * c) / size, (2 * (b * c + d * a)) / size];
-      near(((up[1] ?? 0) * (y + radius) + (up[2] ?? 0) * z) / radius, 1, 1e-4);
+      near(((up[1] ?? 0) * (y + radius) + (up[2] ?? 0) * z) / Math.hypot(y + radius, z), 1, 1e-4);
     }
 
     // A ball: the shortest way is the arc of the great circle.
@@ -525,27 +557,134 @@ describe("Ways of every kind", (): void => {
     near(acceptStaged(lay(over(bent(-0.1), null, [[1.5, 0]]))).length, 1.5 + (0.1 * Math.PI) / 2, 0.01);
     near(acceptStaged(lay(over(bent(0.1), null, [[1.5, 0]]))).length, 1.3, 0.01);
 
-    assert.equal(kind(over({ type: "point" }, null, [[1, 0]])), "conflict");
-    assert.equal(kind(over(of, null, [[1, 0]])), "missing");
+    // Without coordinates of its own a surface is the plane of its site.
+    for (const [way, told] of [[over({ type: "point" }, null, [[1, 0.5]], follow), "conflict"], [over(of, null, [[1, 0.5]], follow), "missing"]] as const) {
+      assert.equal(kind(way), told);
+      whole(drawn(way));
+      place(drawn(way).place, 1).forEach((value, axis) => near(value, [1, 0, 0.5][axis] ?? Number.NaN, 1e-9));
+    }
     const notched: Surface = { type: "patch", outline: [[-1, -1], [1, -1], [1, 1], [0.6, 1], [0.6, -0.5], [0.4, -0.5], [0.4, 1], [-1, 1]].map(([x = 0, z = 0]) => ({ x, z })) };
     assert.equal(kind(over(notched, null, [[0.8, 0]])), "missed");
     assert.equal(kind(over(patch, null, [[1.2, 0]])), "missed");
     assert.equal(kind(over(of, roll, [[2.1, 0]])), "missed");
-    assert.equal(kind({ ...over(patch, null, [[0.5, 0]]), start: end(0, 0.2, 0) }), "missed");
+    place(drawn(over(patch, null, [[1.2, 0]])).place, 1).forEach((value, axis) => near(value, [1.2, 0, 0][axis] ?? Number.NaN, 1e-9));
+
+    // A frame above the surface begins where it is and has come down at the first place.
+    const above = { ...over(patch, null, [[0.5, 0], [0.5, 0.5]], follow), start: end(0, 0.2, 0) };
+    assert.equal(kind(above), "missed");
+    const landed = drawn(above);
+    whole(landed);
+    near(place(landed.place, 0)[1], 0.2, 1e-12);
+    for (const at of [landed.passes[0] ?? -1, 0.8, 1]) near(place(landed.place, at)[1], 0, 1e-9);
+    near(place(landed.place, 0, 1)[1], 0, 1e-9);
+
+    // Opposite places on a ball: half of a great circle, whichever one is taken.
+    const halfway = acceptStaged(lay(over(of, ball, [[0.5 * Math.PI, 0]])));
+    near(halfway.length, 0.5 * Math.PI, 2 * TOLERANCE);
+    for (let index = 0; index <= 60; index += 1) {
+      const [x = 0, y = 0, z = 0] = place(halfway.place, index / 60);
+      near(Math.hypot(x, y + 0.5, z), 0.5, TOLERANCE);
+    }
+    assert.ok(assumed(over(of, ball, [[0.5 * Math.PI, 0]])).includes("missing"));
+
+    // A site 0.1 m inside of a line with parts shorter than that has no distance that it could keep.
+    const zigzag: Surface = { type: "line", closed: false, radius: 0, points: [[-1, 0.5, 0], [1, 0.5, 0], [1, 0.4, 0], [3, 0.4, 0]].map(([x = 0, y = 0, z = 0]) => ({ x, y, z })) };
+    assert.equal(kind(over(zigzag, null, [[2, 0]])), "conflict");
+    whole(drawn(over(zigzag, null, [[2, 0]])));
   });
 
-  test("what contradicts itself is refused by its kind", (): void => {
+  test("what contradicts itself is told, and the nearest way is laid beside it", (): void => {
     const forward: Course["attitude"] = { type: "along", axis: { x: 0, y: 0, z: 1 }, upright: { x: 0, y: 1, z: 0 } };
     const ahead = end(0, 0, 0, { x: 1, y: 0, z: 0 });
-    assert.equal(kind(through([onLine(1), onLine(1)])), "conflict");
-    assert.equal(kind(through([onLine(0)])), "conflict");
-    assert.equal(kind(through([onLine(-1)], null, ahead)), "conflict");
-    assert.equal(kind(through([onLine(1), onLine(2)], [2, 1])), "conflict");
-    assert.equal(kind(through([onLine(1), onLine(2)], [0, 1])), "conflict");
-    assert.equal(kind(through([onLine(1, { velocity: { x: 1, y: 0, z: 0 } })])), "missing");
-    assert.equal(kind(through([onLine(1), onLine(2)], null, end(0, 0, 0), { type: "along", axis: { x: 0, y: 1, z: 0 }, upright: { x: 0, y: 1, z: 0 } })), "conflict");
-    // The moments of the points leave no time for the turn at a corner.
-    assert.equal(kind(through([onLine(1, { corner: true }), { place: { x: 1, y: 0, z: 1 } }], [1, 2], end(0, 0, 0), forward)), "conflict");
-    assert.equal(kind({ type: "free", from: end(1, 1, 1), to: end(1, 1, 1), seconds: 1, leaves: null, arrives: null }), "conflict");
+    const met = (way: AutoMovieKinematicsPathLaying.IWay, at: number, wanted: readonly number[]): void => {
+      whole(drawn(way));
+      place(drawn(way).place, at).forEach((value, axis) => near(value, wanted[axis] ?? Number.NaN, 1e-9));
+    };
+    // Nothing is missed where the way passes one place once, or never leaves the begin.
+    assert.deepEqual(assumed(through([onLine(1), onLine(1)])), ["missing"]);
+    assert.deepEqual(drawn(through([onLine(1), onLine(1), onLine(2)])).passes, Float64Array.of(0.5, 0.5, 1));
+    assert.deepEqual(assumed(through([onLine(0)])), ["missing"]);
+    assert.equal(drawn(through([onLine(0)], null, end(0, 0, 0), forward)).length, 0);
+    met(through([onLine(0)]), 0.5, [0, 0, 0]);
+    const still: AutoMovieKinematicsPathLaying.IWay = { type: "free", from: end(1, 1, 1), to: end(1, 1, 1), seconds: 1, leaves: null, arrives: null };
+    assert.deepEqual(assumed(still), ["missing"]);
+    met(still, 0.7, [1, 1, 1]);
+
+    // A first point behind the begin is reached by a turn to the left, which is -Z for a way along +X.
+    const back = through([onLine(-1)], null, ahead);
+    assert.deepEqual(assumed(back), ["missing"]);
+    met(back, 1, [-1, 0, 0]);
+    assert.ok((place(drawn(back).place, 0, 1)[0] ?? 0) > 0 && (place(drawn(back).place, 0.4)[2] ?? 0) < -0.1);
+
+    // Points are passed in the order of their moments, and each at its own.
+    const swapped = through([onLine(1), onLine(2)], [2, 1]);
+    assert.deepEqual(assumed(swapped), ["conflict"]);
+    met(swapped, 0.5, [2, 0, 0]);
+    met(swapped, 1, [1, 0, 0]);
+    assert.deepEqual(drawn(swapped).passes, Float64Array.of(1, 0.5));
+    const twice = through([onLine(1), onLine(5), onLine(2)], [1, 1, 2]);
+    assert.equal(kind(twice), "conflict");
+    met(twice, 0.5, [1, 0, 0]);
+    near(drawn(twice).farthest, 4, 1e-9);
+    // A frame that is elsewhere at the begin goes to the next point.
+    const late = through([onLine(1), onLine(2)], [0, 1]);
+    assert.equal(kind(late), "missed");
+    met(late, 0, [0, 0, 0]);
+    met(late, 1, [2, 0, 0]);
+    assert.equal(kind(through([onLine(1, { corner: true, velocity: { x: 1, y: 0, z: 0 } }), onLine(2)], [1, 2])), "conflict");
+
+    const upright = through([onLine(1), onLine(2)], null, end(0, 0, 0), { type: "along", axis: { x: 0, y: 1, z: 0 }, upright: { x: 0, y: 1, z: 0 } });
+    assert.equal(kind(upright), "conflict");
+    whole(drawn(upright));
+
+    // The moments of the points leave no time for the turn at a corner. The place keeps its
+    // seconds, and the frame turns within a quarter of each leg beside the corner.
+    const sharp = through([onLine(1, { corner: true }), { place: { x: 1, y: 0, z: 1 } }], [1, 2], end(0, 0, 0), forward);
+    assert.equal(kind(sharp), "conflict");
+    met(sharp, 0.5, [1, 0, 0]);
+    const facing = (at: number): number => {
+      const [, y = 0, , w = 0] = evaluateStagedCurve(drawn(sharp).attitude, at);
+      return (2 * Math.atan2(y, w) * 180) / Math.PI;
+    };
+    near(Math.abs(facing(0.374) - facing(0)), 0, 0.2);
+    near(Math.abs(facing(0.5) - facing(0)), 45, 0.5);
+    near(Math.abs(facing(0.626) - facing(0)), 90, 0.2);
+
+    const flat = lay(through([onLine(1), onLine(2)]));
+    const none = AutoMovieKinematicsPathLaying.lay({ way: through([onLine(1), onLine(2)]), tolerance: { distance: 0, angle: 0, time: 1e-3 } });
+    assert.ok(!none.success && none.errors.every((one) => one.kind === "range") && none.errors.length === 2);
+    assert.deepEqual(none.value?.place, flat.value?.place);
+  });
+
+  test("a piece without a length is left out, and a frame that points up sets off to where it would come down", (): void => {
+    const straight = { kind: "straight", length: 2 } as const;
+    const short = along([straight, { kind: "turn", radius: 0, angle: 90 }, straight]);
+    assert.equal(kind(short), "range");
+    whole(drawn(short));
+    near(drawn(short).length, 4, TOLERANCE);
+    assert.deepEqual([...drawn(short).passes].map((one) => Math.round(1e6 * one) / 1e6), [0.5, 0.5, 1]);
+    assert.equal(drawn(along([{ kind: "straight", length: 0 }])).length, 0);
+    // Raised from +Z by a quarter of a turn about X, so its upright axis points to -Z.
+    const raised: End = { ...end(0, 0, 0), at: { position: { x: 0, y: 0, z: 0 }, rotation: { x: -Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 } } };
+    assert.deepEqual(assumed(along([straight], raised)), ["missing"]);
+    place(drawn(along([straight], raised)).place, 1).forEach((value, axis) => near(value, [0, 0, 2][axis] ?? Number.NaN, 1e-9));
+  });
+
+  test("keys without a place on the way lie evenly between the others, and half a turn goes to the left", (): void => {
+    const turned = (degrees: number): IAutoMovieQuaternion => ({ x: 0, y: Math.sin((degrees * Math.PI) / 360), z: 0, w: Math.cos((degrees * Math.PI) / 360) });
+    const keyed = (angles: readonly number[]): Course["attitude"] => ({
+      type: "keyed", keys: angles.map((one, index) => ({ at: { type: "instant", id: `key-${index}` }, rotation: turned(one) })),
+    });
+    const heading = (way: AutoMovieKinematicsPathLaying.IWay, at: number): number => {
+      const [, y = 0, , w = 0] = evaluateStagedCurve(drawn(way).attitude, at);
+      return (2 * Math.atan2(y, w) * 180) / Math.PI;
+    };
+    const spread = through([onLine(1), onLine(2)], null, end(0, 0, 0), keyed([30, 60]));
+    assert.deepEqual(assumed(spread), ["missing"]);
+    near(heading(spread, 0.5), 30, 1e-6);
+    near(heading(spread, 1), 60, 1e-6);
+    const half = through([onLine(1), onLine(2)], null, end(0, 0, 0), keyed([180]));
+    assert.deepEqual(assumed(half), ["missing", "missing"]);
+    near(heading(half, 0.5), 90, 1e-6);
   });
 });

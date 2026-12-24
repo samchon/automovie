@@ -305,7 +305,7 @@ function checkCustody(film: PlaygroundPerformance.IBuilt, custody: ICustody): vo
 
 /** Measure thumb and finger contact independently so a hovering hand cannot pass. */
 function prepareDigits(
-  body: string,
+  body: IPlaygroundComposition.Body,
   subject: string,
   side: AutoMovieHumanSide,
   shapes: readonly IAutoMoviePhysicalShape[],

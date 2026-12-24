@@ -4,12 +4,14 @@ import type { IAutoMovieCompilerLocation, IAutoMovieExportFile } from "@automovi
 import assert from "node:assert/strict";
 
 import { exportSedan } from "../../fixtures/e2e-template-sdk/internal/exportSedan";
+import type { IExportVehicle } from "./IExportVehicle";
 import type { INativeImport } from "./INativeImport";
+import type { IReaders } from "./IReaders";
 import { createExportCard } from "./createExportCard";
 import { createExportOptics } from "./createExportOptics";
 import { createExportRig } from "./createExportRig";
 import { createExportTimeline } from "./createExportTimeline";
-import { createExportVehicle, type IExportVehicle } from "./createExportVehicle";
+import { createExportVehicle } from "./createExportVehicle";
 import { damageExportFiles } from "./damageExportFiles";
 import { importNatively } from "./importNatively";
 import { inspectNativeCard } from "./inspectNativeCard";
@@ -18,7 +20,7 @@ import { inspectNativeRest } from "./inspectNativeRest";
 import { inspectNativeRig } from "./inspectNativeRig";
 import { inspectNativeTimeline } from "./inspectNativeTimeline";
 import { inspectNativeVehicle } from "./inspectNativeVehicle";
-import { openReaders, type IReaders } from "./openReaders";
+import { openReaders } from "./openReaders";
 import { validateGltf } from "./validateGltf";
 
 /** Observe the actual importers after moving the file set out of its original directory. */
@@ -87,7 +89,7 @@ function listSubjects(compiler: AutoMovieCompiler, recipient: string): ISubject[
     },
     ...[
       exportSedan(),
-      AutoMovieArchetypeTransitBus.create({ location }),
+      AutoMovieArchetypeTransitBus.create({ location, aisleWidth: 0.59 }),
       AutoMovieArchetypeMotorcycle.create({
         location, kind: "motorcycle", model: "mt07",
         seatWidth: 0.3, seatDepth: 0.35, gripDiameter: 0.022225, forkRise: 0.2, forkBack: 0.3,

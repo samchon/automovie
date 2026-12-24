@@ -33,7 +33,7 @@ describe("expandSceneTrackBounds", () => {
     // the origin, although both recorded poses lie entirely on the x axis.
     const track: SceneTrack.ITrack = {
       fps: 1, frames: 2, orders: [["hand", "upper", "lower"]],
-      figures: [{ bones: [
+      figures: [{ reflected: true, bones: [
         { bone: "upper", parent: null },
         { bone: "lower", parent: "upper" },
         { bone: "hand", parent: "lower" },

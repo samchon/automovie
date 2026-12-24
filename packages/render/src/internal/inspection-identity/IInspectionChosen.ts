@@ -15,4 +15,9 @@ export interface IInspectionChosen {
    * The same marks by anchor.
    */
   sets: Map<THREE.Object3D | null, IAutoMovieMark[]>;
+
+  /**
+   * The marks that no object of the scene carries, which are not drawn.
+   */
+  unplaced: IAutoMovieMark[];
 }

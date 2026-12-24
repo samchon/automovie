@@ -58,14 +58,14 @@ describe("orderBakeJobs", (): void => {
 
   test("looks at the bodies and at nothing else of a job", (): void => {
     const plain: IStubJob = stub("z-plain", ["a"]);
-    const dressed: IStubJob = stub("a-dressed", ["a"]);
+    const furnished: IStubJob = stub("a-furnished", ["a"]);
     const input: readonly IStubJob[] = [
       plain,
       {
-        ...dressed,
+        ...furnished,
         composition: {
-          ...dressed.composition,
-          garments: [{ subject: "worn", kind: "trousers", wearer: "p0" }],
+          ...furnished.composition,
+          objects: [{ subject: "crate", producer: "createCrate", x: 0, z: 0, yaw: 0 }],
         },
       },
       stub("m-last", ["a"]),

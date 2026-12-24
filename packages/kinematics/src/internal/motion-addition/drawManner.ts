@@ -1,8 +1,10 @@
 import { AutoMovieGeometryCounterRandomOperations, AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
-import type { IAutoMovieMotionInterval, IAutoMovieResolvedReads, IAutoMovieResolvedStatement, IAutoMovieStagedCurve, IAutoMovieStagingResult } from "@automovie/interface";
+import type { IAutoMovieMotionInterval, IAutoMovieResolvedReads, IAutoMovieResolvedStatement, IAutoMovieStagedCurve } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMotionAddition } from "../../services/AutoMovieKinematicsMotionAddition";
 import { AutoMovieKinematicsStatementReads } from "../../services/AutoMovieKinematicsStatementReads";
+import type { StagedFinding } from "../staged-answers/StagedFinding";
+import { takeStaged } from "../staged-answers/takeStaged";
 import type { IDrawnUse } from "./IDrawnUse";
 import { drawNumber } from "./drawNumber";
 import { scalarPieces } from "./scalarPieces";
@@ -36,32 +38,34 @@ interface IWish extends IHold {
  * spread only scales it. So no other statement changes a draw.
  *
  * @param movement The seconds that the movement of the body covers.
+ * @param findings Gets what keeps it from being drawn. Nothing is then drawn.
  */
 export function drawManner(
   props: AutoMovieKinematicsMotionAddition.IProps,
   number: number,
   movement: (body: number) => IAutoMovieMotionInterval | null,
-): IAutoMovieStagingResult<readonly IDrawnUse[]> {
+  findings: StagedFinding[],
+): readonly IDrawnUse[] {
   const { staging } = props;
   const read: IAutoMovieResolvedStatement = staging.statements[number]!;
   const { statement } = read;
   const span: IAutoMovieMotionInterval | null = statementSpan(props, number);
   if (statement.type !== "manner" || statement.seed === undefined || !statement.shift?.free || span === null || span.start === span.end)
-    return { success: true, value: [] };
+    return [];
   const { of } = statement;
   const seed: number = statement.seed;
   const free: number = statement.shift.free;
   const body: number = read.bodies[0]!;
   const whole: IAutoMovieMotionInterval | null = movement(body);
-  if (whole === null) return { success: true, value: [] };
+  if (whole === null) return [];
   const { id, rig } = staging.bodies[body]!;
-  const reads: IAutoMovieStagingResult<IAutoMovieResolvedReads> = AutoMovieKinematicsStatementReads.find({ staging });
-  if (!reads.success) return reads;
+  const reads: IAutoMovieResolvedReads | null = takeStaged(AutoMovieKinematicsStatementReads.find({ staging }), findings);
+  if (reads === null) return [];
 
   const named: readonly number[] = of === undefined ? Array.from(staging.statements.keys()) : Array.from(read.statements);
   const wishes: readonly IWish[] = named.flatMap((one): readonly IWish[] => {
     const { address, rank } = staging.statements[one]!;
-    const unknown = reads.value.statements[one]!.unknowns.find((other) => other.body === body);
+    const unknown = reads.statements[one]!.unknowns.find((other) => other.body === body);
     const lasts: IAutoMovieMotionInterval | null = rank === null || unknown === undefined ? null : statementSpan(props, one);
     return lasts && lasts.start <= span.end && lasts.end >= span.start
       ? [{ ...lasts, key: JSON.stringify([address.path, address.passes]), coordinates: new Set(unknown!.coordinates) }] : [];
@@ -69,16 +73,13 @@ export function drawManner(
   const middle: number = (span.start + span.end) / 2;
   const alone: IHold = { key: JSON.stringify([read.address.path, read.address.passes]), start: middle, end: middle };
 
-  return {
-    success: true,
-    value: rig.coordinates.flatMap(({ of: joint, axis, motion }, coordinate): readonly IDrawnUse[] => {
-      if (motion === "channel") return [];
-      const own: readonly IWish[] = wishes.filter(({ coordinates }) => coordinates.has(coordinate));
-      const holds: readonly IHold[] = joinHolds(own.length > 0 ? own : wishes.length > 0 ? wishes : [alone]);
-      const name: number = hash(JSON.stringify([id, joint, axis]));
-      return [{ body, coordinate, curve: draw(holds, ({ key }) => free * drawNumber(seed, hash(key), name)) }];
-    }),
-  };
+  return rig.coordinates.flatMap(({ of: joint, axis, motion }, coordinate): readonly IDrawnUse[] => {
+    if (motion === "channel") return [];
+    const own: readonly IWish[] = wishes.filter(({ coordinates }) => coordinates.has(coordinate));
+    const holds: readonly IHold[] = joinHolds(own.length > 0 ? own : wishes.length > 0 ? wishes : [alone]);
+    const name: number = hash(JSON.stringify([id, joint, axis]));
+    return [{ body, coordinate, curve: draw(holds, ({ key }) => free * drawNumber(seed, hash(key), name)) }];
+  });
 
   function hash(text: string): number {
     return AutoMovieGeometryCounterRandomOperations.hashFnv1a32(text);

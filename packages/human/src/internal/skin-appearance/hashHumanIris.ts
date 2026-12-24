@@ -1,6 +1,9 @@
 /**
- * UMA `EyeIrisMaterial.Hash`, wrapping 32-bit products as C# `unchecked`. See
- * `sampleHumanIris.ts` for the revision and licence text.
+ * Hash of a place on a lattice, with 32-bit products that wrap.
+ *
+ * @reference UMA at ec4f46de402122ff0f99d7c590dcf7082ccda016 (MIT),
+ *   OverlayPainter/Plugins/EyeIrisGeneratorPlugin.cs,
+ *   `EyeIrisMaterial.Hash`, ported; https://github.com/umasteeringgroup/UMA
  *
  * @returns A share in `[0, 1]`.
  */

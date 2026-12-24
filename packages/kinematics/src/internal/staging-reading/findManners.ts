@@ -5,6 +5,7 @@ import type { IReadingEntry } from "./IReadingEntry";
 import { findEntry } from "./findEntry";
 import { isInForce } from "./isInForce";
 import { isWithin } from "./isWithin";
+import { openReport } from "./openReport";
 import { statementBodyIds } from "./statementBodyIds";
 
 /**
@@ -20,7 +21,7 @@ export function findManners(reading: IReading, entry: IReadingEntry, gives: (man
     const { of, body }: IAutoMovieStagingManner = manner.node;
     // An unknown name is reported where the manner itself is read.
     const bears: boolean = of === undefined ? statementBodyIds(entry).has(body) : of.some((id: string): boolean => {
-      const found = findEntry({ ...reading, report: { producer: "", errors: [], warnings: [] } }, [], manner.scope, id);
+      const found = findEntry({ ...reading, report: openReport() }, [], manner.scope, id);
       return found !== null && isWithin(entry, found.entry);
     });
     return bears && isInForce(reading, manner, entry) !== false;

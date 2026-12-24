@@ -245,4 +245,23 @@ describe("inspectProductionCheckDelivery", () => {
       );
     });
   });
+
+  test("fails a movie that was published with findings and names them", async () => {
+    await withDelivery(async (write, root) => {
+      await fs.writeFile(path.join(root, "film.mp4"), "film");
+      assert.deepEqual(
+        await write({
+          ...published,
+          findings: ["drawn black (0 s) to 1 s", "lip-sync late"],
+        }),
+        {
+          state: "failed",
+          message:
+            "film.mp4 is published with 2 findings: drawn black (0 s) to 1 s | lip-sync late",
+          evidence: delivery.report,
+        },
+      );
+      assert.equal((await write({ ...published, findings: [] })).state, "passed");
+    });
+  });
 });

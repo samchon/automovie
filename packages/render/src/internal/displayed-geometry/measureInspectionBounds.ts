@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 import type { IAutoMovieRenderViewerSubjectBounds } from "../../scene/viewer/IAutoMovieRenderViewerSubjectBounds";
 import { readInstancePlacement } from "../formation-instancing/readInstancePlacement";
+import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
 import { isBatchedMesh } from "../three-kinds/isBatchedMesh";
 import { isInstancedMesh } from "../three-kinds/isInstancedMesh";
 import { isLine } from "../three-kinds/isLine";
@@ -18,7 +19,7 @@ import { isPoints } from "../three-kinds/isPoints";
 export function measureInspectionBounds(
   root: THREE.Object3D,
 ): IAutoMovieRenderViewerSubjectBounds | null {
-  root.updateWorldMatrix(true, true);
+  updateWorldPlacement(root, true);
   const box: THREE.Box3 = new THREE.Box3();
   const point: THREE.Vector3 = new THREE.Vector3();
   function include(matrix: THREE.Matrix4): void {

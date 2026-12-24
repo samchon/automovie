@@ -3,9 +3,11 @@ import type {
   IAutoMovieRecoveryCameraPairAdmission,
   IAutoMovieRecoveryCameraPairEstimate,
   IAutoMovieRecoveryCameraPairInput,
+  IAutoMovieRecoveryError,
   IAutoMovieRecoveryImageFeaturesExtraction,
   IAutoMovieRecoveryOptions,
   IAutoMovieRecoveryResult,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { matchRecoveryImageFeatures } from "../camera-tracks/matchRecoveryImageFeatures";
@@ -16,9 +18,13 @@ import { observeRecoveryImageFeatures } from "../image-descriptors/observeRecove
 import { RECOVERY_SCALE_SPACE_EXTRACTOR } from "../image-descriptors/RECOVERY_SCALE_SPACE_EXTRACTOR";
 import { completeRecovery } from "../operation-results/completeRecovery";
 import { interruptedRecovery } from "../operation-results/interruptedRecovery";
+import { recoveryAdmissionFinding } from "../operation-results/recoveryAdmissionFinding";
 import { terminateRecovery } from "../operation-results/terminateRecovery";
+import type { IRecoveryCameraViewSelection } from "./IRecoveryCameraViewSelection";
 import { admitRecoveryCameraPair } from "./admitRecoveryCameraPair";
 import { createRecoveryCameraEstimate } from "./createRecoveryCameraEstimate";
+import { relocateRecoveryCameraViews } from "./relocateRecoveryCameraViews";
+import { selectRecoveryCameraViews } from "./selectRecoveryCameraViews";
 
 /**
  * Observe automatic image correspondences and estimate a calibrated relative
@@ -28,7 +34,8 @@ import { createRecoveryCameraEstimate } from "./createRecoveryCameraEstimate";
  * manual point, mask, trained model or reference geometry; `extractor` puts
  * another way to observe features in their place.
  * Appearance repetition, occlusion and large viewpoint changes may leave no
- * observable camera and must be refused.
+ * observable camera and must be refused. The first two views with a pixel chart
+ * are compared; every other view is named by a finding.
  *
  * A completed operation is partial: the artifact may accept a conditional
  * relative pose or record every camera refusal, and neither outcome recovers a
@@ -53,17 +60,41 @@ export function estimateRecoveryCameraPair(
   try {
     if (pollRecoveryCancellation(polling))
       return interruptedRecovery(operator, recoveryCancellation("camera-observation"));
+    const { objectId, named, order, findings: selected }: IRecoveryCameraViewSelection =
+      selectRecoveryCameraViews(input);
+    const findings: IAutoMovieRecoveryError[] = [...selected];
+    if (order.length > 2)
+      findings.push(recoveryAdmissionFinding(
+        "$input.views", input.views.length, "Exactly two views.",
+        "invalid-camera-input: a pair has two views, so only the first two usable ones are compared",
+        "Supply the two views to compare, or estimate a scene from all of them.",
+      ));
+    const pair: number[] = order.slice(0, 2);
+    /** Tell what was wrong with the views together with what stopped the work. */
+    function stop(
+      failure: IAutoMovieResult.IFailure<IAutoMovieRecoveryCameraPairEstimate | null, IAutoMovieRecoveryError>,
+    ): IAutoMovieRecoveryResult<IAutoMovieRecoveryCameraPairEstimate> {
+      return interruptedRecovery<IAutoMovieRecoveryCameraPairEstimate>(
+        operator, { ...failure, errors: [...findings, ...failure.errors] },
+      );
+    }
+    const chosen: IAutoMovieRecoveryCameraPairInput = {
+      ...input,
+      objectId,
+      views: pair.map((view: number) => named[view]!),
+    };
     const admission: ReturnType<typeof admitRecoveryCameraPair> = admitRecoveryCameraPair(
-      input,
+      chosen,
     );
-    if (!admission.success) return interruptedRecovery(operator, admission);
+    if (!admission.success)
+      return stop({ ...admission, errors: relocateRecoveryCameraViews(admission.errors, pair) });
     const prepared: IAutoMovieRecoveryCameraPairAdmission.IResult = admission.value;
     const stable: IAutoMovieRecoveryCameraPairInput = {
-      ...input,
+      ...chosen,
       policy: { ...input.policy },
       budget: { ...input.budget },
-      views: input.views.map(
-        (view: (typeof input.views)[number]): typeof view => ({
+      views: chosen.views.map(
+        (view: (typeof chosen.views)[number]): typeof view => ({
           ...view,
           camera: {
             ...view.camera,
@@ -93,27 +124,25 @@ export function estimateRecoveryCameraPair(
       0,
       2,
     );
-    if (start?.success === false) return interruptedRecovery(operator, start);
+    if (start?.success === false) return stop(start);
     for (const view of stable.views) {
       const extracted: ReturnType<typeof observeRecoveryImageFeatures> =
         observeRecoveryImageFeatures(view, stable.policy, stable.budget, options.extractor ?? RECOVERY_SCALE_SPACE_EXTRACTOR);
-      if (!extracted.success) return interruptedRecovery(operator, extracted);
+      if (!extracted.success) return stop(extracted);
       features.push(extracted.value);
       const polled: ReturnType<typeof checkpoint> = checkpoint(
         "image-features",
         features.length,
         2,
       );
-      if (polled?.success === false)
-        return interruptedRecovery(operator, polled);
+      if (polled?.success === false) return stop(polled);
     }
     const matching: ReturnType<typeof checkpoint> = checkpoint(
       "descriptor-matching",
       0,
       1,
     );
-    if (matching?.success === false)
-      return interruptedRecovery(operator, matching);
+    if (matching?.success === false) return stop(matching);
     const matches: ReturnType<typeof matchRecoveryImageFeatures> =
       matchRecoveryImageFeatures(
         features[0]!,
@@ -122,7 +151,7 @@ export function estimateRecoveryCameraPair(
         stable.budget.maxDescriptorPairs,
         "$input.budget.maxDescriptorPairs",
       );
-    if (!matches.success) return interruptedRecovery(operator, matches);
+    if (!matches.success) return stop(matches);
     const matched: ReturnType<typeof checkpoint> = checkpoint(
       "descriptor-matching",
       1,
@@ -137,7 +166,7 @@ export function estimateRecoveryCameraPair(
         checkpoint,
         matched,
       );
-    if (!estimated.success) return interruptedRecovery(operator, estimated);
+    if (!estimated.success) return stop(estimated);
     const value: IAutoMovieRecoveryCameraPairEstimate = estimated.value;
     const finished: ReturnType<typeof checkpoint> = checkpoint(
       "observations-ready",
@@ -156,6 +185,7 @@ export function estimateRecoveryCameraPair(
         "Deterministic sampling targets and local fit residuals do not establish physical correspondence truth or estimated covariance",
       ],
       [
+        ...findings,
         ...(estimated.warnings ?? []),
         ...(finished?.success === false ? finished.errors : []),
       ],

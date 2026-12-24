@@ -11,21 +11,29 @@ import { humanHairTint } from "./humanHairTint";
 /**
  * Surface of one hair colour, for a head of strands or a single shaft.
  *
- * Ported from the combed hair material of `hair` in Humanoit's
- * src/portrait/hair.js at 7c9c898 (MIT): roughness 0.669 at an index of 1.39, a
- * lobe stretched by 0.39 across the strands, and a sheen at roughness 0.54 of
- * 0.12 of the hair's own colour. The strands hold their shades in their vertex
- * colours, which only darken, so the colour here is that of the lightest one.
- * In a mixture it is the white strand's.
+ * The strands hold their shades in their vertex colours, which only darken, so
+ * the colour here is that of the lightest one. In a mixture it is the white
+ * strand's.
  *
- * A shaft reflects 0.288 of the source's lobe, after `shadeFiber` in its
- * src/hair-studio/strand-detail.js at ab8ca9cf: a gloss of 0.45 times
- * `0.28 + 0.72 f`, whose share `f` of light from the front averages one half
- * around a fibre. The round side of a modelled shaft would mirror the lamps
- * behind the head in full.
+ * The round side of a modelled shaft would mirror the lamps behind the head in
+ * full, so a shaft reflects a share of the lobe.
  *
- * This metallic-roughness surface does not model scattering through a fibre.
- * One shaft cannot hold a mixture and takes the swatch.
+ * A head of strands answers the lamps as a mass of fibres does. A modelled shaft has a
+ * round side of its own, so it has no fibres on it. One shaft cannot hold a mixture and
+ * takes the swatch.
+ *
+ * @reference Humanoit at 7c9c898 (MIT), src/portrait/hair.js, the combed
+ *   material of `hair`: roughness 0.669 for a shaft, a lobe stretched by 0.39 across the
+ *   strands, and a sheen at roughness 0.54 of 0.12 of the hair's own colour, without
+ *   its index of 1.39; https://github.com/azakhary/humanoit
+ * @reference Humanoit at ab8ca9cf (MIT), src/hair-studio/strand-detail.js,
+ *   `shadeFiber`: a hair reflects `0.28 + 0.72 f` of its gloss of 0.45. The
+ *   share `f` of light from the front is one on a head of strands, whose far sides
+ *   are hidden, and averages one half around a shaft, which gives 0.288; https://github.com/azakhary/humanoit
+ * @reference [Humanoit](https://github.com/azakhary/humanoit): the roughness, the stretch and
+ *   the width and shift of the highlight of a head of strands, at the gloss that its cuts
+ *   start with
+ * @reference [Marschner et al. 2003](https://doi.org/10.1145/882262.882345): the index 1.55 of keratin
  *
  * @param color Hair colour.
  * @param strands Whether it is a head of strands, or the shaft of one modelled
@@ -48,16 +56,21 @@ export function humanHairMaterial(
       hex: null,
     },
     metallic: 0,
-    roughness: 0.669,
-    ior: 1.39,
-    // U runs across a strand, the way its round side spreads the light.
+    roughness: strands ? 0.68 - 0.315 * GLOSS : 0.669,
+    ior: 1.55,
+    // V runs along a strand from its root.
     ...(strands
-      ? { anisotropy: { strength: 0.39, rotationDeg: 0, texture: null } }
-      : { specularIntensity: 0.288 }),
-    sheen: {
-      color: { r: 0.12 * tint.r, g: 0.12 * tint.g, b: 0.12 * tint.b, a: 1, hex: null },
-      roughness: 0.54,
-    },
+      ? {
+          anisotropy: { strength: 0.34 + 0.46 * GLOSS, rotationDeg: 90, texture: null },
+          fibre: { spreadAlongDeg: DEGREE * DEVIATION * (0.245 - 0.095 * GLOSS), tiltDeg: DEGREE * 0.042 },
+        }
+      : {
+          specularIntensity: 0.288,
+          sheen: {
+            color: { r: 0.12 * tint.r, g: 0.12 * tint.g, b: 0.12 * tint.b, a: 1, hex: null },
+            roughness: 0.54,
+          },
+        }),
     emissive: null,
     opacity: 1,
     // Strands bring a back of their own, so that no renderer turns their normals.
@@ -66,3 +79,12 @@ export function humanHairMaterial(
     baseColorTexture: null,
   };
 }
+
+/** Gloss that the source's cuts start with, from zero to one. */
+const GLOSS: number = 0.35;
+
+/** Standard deviation of the source's lobe `2^-(x / width)^2` over its width. */
+const DEVIATION: number = Math.sqrt(1 / (2 * Math.LN2));
+
+/** Degrees of a radian. */
+const DEGREE: number = 180 / Math.PI;

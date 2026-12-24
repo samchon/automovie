@@ -8,8 +8,7 @@ import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
  * under its part's mesh, which draws part of that part and is no part of its
  * own.
  *
- * A copy of it is one as well, unless its maker takes the mark off, as the
- * outline pass does with its shells.
+ * A copy of it is one as well, unless its maker takes the mark off.
  */
 export function isMorphRegionMesh(
   object: THREE.Object3D,

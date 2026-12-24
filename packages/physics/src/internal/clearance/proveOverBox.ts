@@ -3,17 +3,36 @@ import type { IClearanceFinding } from "./IClearanceFinding";
 import type { IClearancePair } from "./IClearancePair";
 import type { IClearancePose } from "./IClearancePose";
 import type { IClearanceWalk } from "./IClearanceWalk";
-import { LOOP_CLOSURE } from "./LOOP_CLOSURE";
 import { boundPairTravel } from "./boundPairTravel";
 import { placeClearancePose } from "./placeClearancePose";
 import { readClearanceEnd } from "./readClearanceEnd";
-import { readLoopSize } from "./readLoopSize";
 
 /** A box of the domain that is still open for some pairs. */
 interface IBox {
   readonly from: Float64Array;
   readonly to: Float64Array;
   readonly pairs: readonly number[];
+}
+
+/** What is read in one box. */
+interface IRead {
+  readonly box: IBox;
+
+  /** The pose at its centre. */
+  readonly pose: IClearancePose;
+
+  /** Whether halving would tell no more. */
+  readonly fine: boolean;
+
+  /** The admitted pose that was looked for near the centre, or `null` when there is none. Absent before the first question. */
+  near?: IClearancePose | null;
+}
+
+/** By how much a travel has to shrink before it settles something, and what travels. */
+interface IGoal {
+  /** The travel in units of the one that settles it. */
+  readonly times: number;
+  readonly pairs: readonly IClearancePair[];
 }
 
 /**
@@ -27,89 +46,173 @@ interface IBox {
  * Every place in the box is reached from its centre by one half of each range. So `R`
  * adds the greater half of every parameter, each asked alone.
  *
+ * A box in which a closed distance cannot come within `open` of 0 is dropped, by the same
+ * bound. A pose that closes them as well as that may be wrong by as much, so it is a breach
+ * only when it misses the gap by the slack and `open` together. What is called clear needs
+ * no such part, because the bound of a box holds for every pose in it. So a box may
+ * be halved for its pairs or for such a distance, and it is halved for the one whose
+ * travel is nearer to what settles it. A box whose pairs are clear says nothing about the
+ * closed distances. It waits, and when no admitted pose has been met at the end, one is
+ * looked for in the boxes that wait.
+ *
+ * At its resolution a box is not halved further for the closed distances, and an admitted
+ * pose may lie in it. That says nothing of whether one does. So as long as none is known,
+ * one is looked for near the first of these boxes, the second, the fourth and so on.
+ *
  * @returns Whether the poses were enough. If not, every box that is still open stands
  *   among those that are not proven.
  */
 export function proveOverBox(walk: IClearanceWalk): boolean {
-  const { props, links, pairs, closed, findings, work } = walk;
-  const { slack, most, domain, resolution, empty } = props;
+  const { props, links, pairs, closed, open, findings, work } = walk;
+  const { slack, most, domain, resolution, empty, close } = props;
   const count: number = domain.length;
   /** The moves of the whole box, then those by each parameter alone. */
   const moves: readonly Float64Array[] = Array.from({ length: count + 1 }, () => new Float64Array(3 * links.length));
   const halves: readonly [Float64Array, Float64Array] = [new Float64Array(3 * links.length), new Float64Array(3 * links.length)];
   const scratch: Float64Array = new Float64Array(3);
+  /** The travel that settles each pair in the box that was read last, not above 0 when none does. */
+  const rooms: Float64Array = new Float64Array(pairs.length);
   let placed: number = 0;
+  /** Whether an admitted pose is known, or cannot be ruled out. */
+  let admitted: boolean = false;
+  /** How many boxes were read at their resolution while no admitted pose was known. */
+  let looked: number = 0;
+  /** Which of them is the next near which one is looked for. */
+  let asked: number = 1;
   const stack: IBox[] = [{
     from: Float64Array.from(domain, (range) => range.from),
     to: Float64Array.from(domain, (range) => range.to),
     pairs: [...pairs.keys()],
   }];
-  while (stack.length > 0) {
-    const box: IBox = stack.pop()!;
+  /** Boxes that ask nothing more of any pair, and may hold no admitted pose. */
+  const waiting: IBox[] = [];
+  while (stack.length > 0 || (!admitted && waiting.length > 0)) {
+    const last: boolean = stack.length === 0;
+    const boxes: IBox[] = last ? waiting : stack;
+    const box: IBox = boxes.pop()!;
     if (empty !== undefined && empty(box.from, box.to)) continue;
     if (placed >= most) {
-      stack.push(box);
+      boxes.push(box);
       break;
     }
     ++placed;
     const centre: Float64Array = box.from.map((from, k) => from + (box.to[k]! - from) / 2);
-    const pose: IClearancePose = placeClearancePose(walk, centre, scratch);
+    const pose: IClearancePose = placeClearancePose(walk, centre);
     measure(box, centre);
-    if (closed.some((loop) => Math.abs(loop.read!(pose.places)) - travelOf(loop, pose, 0) > LOOP_CLOSURE * readLoopSize(loop, pose.places, scratch))) continue;
+    /** What the travel of each closed distance may not reach if the box is to be dropped. */
+    const misses: readonly number[] = closed.map((loop) => Math.abs(loop.read!(pose.places)) - open);
+    if (closed.some((loop, index) => travelOf(loop, pose, 0) < misses[index]!)) continue;
+    admitted ||= pose.counts;
     // A side that no number divides counts as fine.
     const fine: boolean = centre.every((value, k) => box.to[k]! - box.from[k]! <= resolution[k]! || value <= box.from[k]! || value >= box.to[k]!);
-    const kept: number[] = box.pairs.filter((index) => !settles(index, box, pose, fine));
-    if (kept.length === 0) continue;
-    const across: number = widest(kept, box, centre, pose);
+    const read: IRead = { box, pose, fine };
+    const kept: number[] = last ? [] : box.pairs.filter((index) => !settles(index, read));
+    // As finely as it is looked for, nothing keeps the closed distances from 0 here.
+    if (fine && !walk.met && ++looked === asked) {
+      asked *= 2;
+      nearest(read);
+    }
+    admitted ||= fine;
+    if (kept.length === 0) {
+      if (admitted) continue;
+      if (!last) {
+        waiting.push(box);
+        continue;
+      }
+      if (nearest(read) !== null) continue;
+    }
+    const goals: readonly IGoal[] = [
+      ...closed.map((loop, index): IGoal => ({ times: timesOf(travelOf(loop, pose, 0), misses[index]!), pairs: [loop] })),
+      ...(last ? [] : [{
+        times: kept.reduce((sum, index) => Math.max(sum, timesOf(travelOf(pairs[index]!, pose, 0), rooms[index]!)), 0),
+        pairs: kept.map((index) => pairs[index]!),
+      }]),
+    ];
+    const across: number = widest(goals.reduce<IGoal | null>((best, goal) => best === null || goal.times <= best.times ? goal : best, null)?.pairs ?? [], box, centre, pose);
     const [left, right]: readonly [Float64Array, Float64Array] = [box.to.slice(), box.from.slice()];
     left[across] = centre[across]!;
     right[across] = centre[across]!;
-    stack.push({ from: right, to: box.to, pairs: kept }, { from: box.from, to: left, pairs: kept });
+    boxes.push({ from: right, to: box.to, pairs: last ? box.pairs : kept }, { from: box.from, to: left, pairs: last ? box.pairs : kept });
   }
-  for (const box of [...stack].reverse())
-    for (const index of box.pairs) {
+  for (const box of [...stack].reverse()) leaveOpen(box, true);
+  // Whether these hold any admitted pose is not known, and they are clear if they do.
+  if (!admitted) for (const box of [...waiting].reverse()) leaveOpen(box, false);
+  for (const finding of findings) finding.admitted = admitted || finding.spans.length > 0;
+  return stack.length === 0 && (admitted || waiting.length === 0);
+
+  function leaveOpen({ from, to, pairs: left }: IBox, unknown: boolean): void {
+    for (const index of left) {
       const finding: IClearanceFinding = findings[index]!;
       if (finding.done) continue;
-      finding.admitted = true;
-      finding.least = -Infinity;
-      finding.spans.push({ from: box.from, to: box.to, worst: null });
+      if (unknown) finding.least = -Infinity;
+      finding.spans.push({ from, to, worst: null });
     }
-  return stack.length === 0;
+  }
 
   /** Close a pair in a box when it is clear there, or when halving would tell no more. */
-  function settles(index: number, { from, to }: IBox, pose: IClearancePose, fine: boolean): boolean {
+  function settles(index: number, read: IRead): boolean {
+    const { box: { from, to }, pose, fine } = read;
     const finding: IClearanceFinding = findings[index]!;
     if (finding.done) return true;
     const travel: number = travelOf(pairs[index]!, pose, 0);
     if (travel === Infinity) {
+      rooms[index] = 0;
       finding.unbound ||= fine;
       finding.done = finding.unbound;
       return fine;
     }
-    const reading: IClearanceEnd = readClearanceEnd(pairs[index]!, pose, travel, slack, work);
-    if (reading.breach !== null) finding.deepest = Math.min(finding.deepest, reading.far);
+    const reading: IClearanceEnd = readClearanceEnd(pairs[index]!, pose, travel, slack + open, work);
+    let { breach } = reading;
+    if (breach !== null) finding.deepest = Math.min(finding.deepest, reading.far);
+    // At the last a place that misses the gap is moved until it is admitted.
+    if (fine && breach === null && reading.far < finding.deepest - slack) {
+      const near: IClearancePose | null = nearest(read);
+      const there: IClearanceEnd | null = near === null ? null : readClearanceEnd(pairs[index]!, near, 0, slack + open, work);
+      if (there !== null && there.breach !== null) {
+        ({ breach } = there);
+        finding.deepest = Math.min(finding.deepest, there.far);
+      }
+    }
     const low: number = reading.near - travel;
     // Once a breach is known, only a deeper one is looked for.
-    if (low < -slack && !fine && !(finding.deepest < 0 && low >= finding.deepest - slack)) return false;
-    // A box that is halved says nothing yet, because both halves may be dropped.
-    finding.admitted = true;
+    rooms[index] = reading.near - Math.min(-slack, finding.deepest < 0 ? finding.deepest - slack : 0);
+    if (!fine && travel > rooms[index]!) return false;
     finding.least = Math.min(finding.least, low);
-    if (low < -slack) finding.spans.push({ from, to, worst: reading.breach });
+    if (low < -slack) finding.spans.push({ from, to, worst: breach });
     return true;
   }
 
-  /** The parameter that adds most to the travel of an open pair and can still be halved. */
-  function widest(open: readonly number[], { from, to }: IBox, centre: Float64Array, pose: IClearancePose): number {
-    let most: number = -1;
+  /** Look once for an admitted pose near the centre of a box. */
+  function nearest(read: IRead): IClearancePose | null {
+    if (read.near !== undefined) return read.near;
+    if (read.pose.counts) read.near = read.pose;
+    else if (close === undefined) read.near = null;
+    else {
+      const pose: IClearancePose = placeClearancePose(walk, close(read.pose.at, open));
+      read.near = pose.counts ? pose : null;
+    }
+    admitted ||= read.near !== null;
+    return read.near;
+  }
+
+  function timesOf(travel: number, room: number): number {
+    return room > 0 ? travel / room : Infinity;
+  }
+
+  /**
+   * The parameter that adds most to the travel of some pairs and can still be halved. Where
+   * none of them adds any, it is the one that is farthest from its resolution.
+   */
+  function widest(asking: readonly IClearancePair[], { from, to }: IBox, centre: Float64Array, pose: IClearancePose): number {
+    let [most, steps]: [number, number] = [-1, -1];
     let across: number = 0;
     for (const [k, middle] of centre.entries()) {
       if (middle <= from[k]! || middle >= to[k]!) continue;
-      const travel: number = open.reduce((sum, index) => Math.max(sum, travelOf(pairs[index]!, pose, k + 1)), 0);
+      const left: number = (to[k]! - from[k]!) / resolution[k]!;
       // Beyond its resolution a side is halved only when no other one is left.
-      const part: number = to[k]! - from[k]! <= resolution[k]! ? 0 : travel;
-      if (part <= most) continue;
-      most = part;
-      across = k;
+      const part: number = left <= 1 ? 0 : asking.reduce((sum, pair) => Math.max(sum, travelOf(pair, pose, k + 1)), 0);
+      if (part < most || (part === most && (part > 0 || left <= steps))) continue;
+      [most, steps, across] = [part, left, k];
     }
     return across;
   }

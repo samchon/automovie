@@ -1,4 +1,3 @@
-import type { AutoMovieGeometryLoftAssembly } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieMark, IAutoMovieModel, IAutoMovieModelPart } from "@automovie/interface";
 import type { IAutoMovieRenderDrawScene, IAutoMovieRenderDrawSubject } from "@automovie/render";
 
@@ -7,13 +6,14 @@ import { humanCanonicalJointsOf } from "../internal/canonical-body/canonical-bin
 import { humanHeadAnatomyResolve } from "../internal/head/head-anatomy/humanHeadAnatomyResolve";
 import { HUMAN_SKIN_ASSEMBLY } from "../internal/profile-loft/HUMAN_SKIN_ASSEMBLY";
 import type { IHumanSkinNode } from "../internal/profile-loft/IHumanSkinNode";
+import type { IHumanSkinSketch } from "../internal/profile-loft/IHumanSkinSketch";
 import type { IHumanSurface } from "../internal/profile-loft/IHumanSurface";
 import { buildHumanSurface } from "../internal/profile-loft/buildHumanSurface";
 import { sketchHumanSkin } from "../internal/profile-loft/sketchHumanSkin";
 import { F1_PARAMETERS } from "./F1_PARAMETERS";
 import { buildExplicitModelScene } from "./buildExplicitModelScene";
 
-type ISketches = Readonly<Record<string, AutoMovieGeometryLoftAssembly.ISketch>>;
+type ISketches = Readonly<Record<string, IHumanSkinSketch>>;
 
 /**
  * The skin of the woman of `F1_PARAMETERS` in clay, on her own joints, for `automovie capture --module src/executable/shapeSubjects.ts`.
@@ -38,7 +38,7 @@ function sketchPerson(): ISketches {
   return sketchHumanSkin(humanCanonicalJointsOf(F1_PARAMETERS), body, humanHeadAnatomyResolve(F1_PARAMETERS, body)).sketches;
 }
 
-const HEAD: readonly string[] = ["head", "ear", "concha", "lids", "globe", "nostril", "lips", "lipSlit"];
+const HEAD: readonly string[] = ["head", "ear", "earHollow", "lids", "globe", "nostril", "lips", "lipSlit"];
 const DIGITS: readonly string[] = ["thumb", "index", "middle", "ring", "pinky"];
 const TOES: readonly string[] = ["bigtoe", "indextoe", "middletoe", "ringtoe", "littletoe"];
 
@@ -73,7 +73,8 @@ function keep(node: IHumanSkinNode, names: ReadonlySet<string>): IHumanSkinNode 
   // Nothing is left to cut without the first child.
   if (node.type === "difference" && !children[0]) return null;
   const left: IHumanSkinNode[] = children.filter((child) => child !== null);
-  return left.length ? { ...node, children: left } : null;
+  // One part joins nothing, and what its join is measured by may be gone.
+  return left.length > 1 ? { ...node, children: left } : left[0] ?? null;
 }
 
 /** One object per part, which holds the faces whose first corner the part shapes. */

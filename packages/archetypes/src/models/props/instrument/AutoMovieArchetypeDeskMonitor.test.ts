@@ -30,11 +30,11 @@ describe("AutoMovieArchetypeDeskMonitor", (): void => {
     assert.ok(compiles(monitor("dualStand", dualStand)));
   });
 
-  test("refuses a gap between screens on a single panel", (): void => {
+  test("reports a gap between screens on a single panel", (): void => {
     assert.ok(!compiles(monitor("single", dualStand)));
   });
 
-  test("refuses a pair without its gap", (): void => {
+  test("reports a pair without its gap", (): void => {
     assert.ok(!compiles(monitor("dualStand", single)));
   });
 });

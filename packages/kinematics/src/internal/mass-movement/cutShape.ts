@@ -1,11 +1,12 @@
 import {
+  AutoMovieGeometryMath,
   AutoMovieGeometryPlanarIntersectionOperations as Crossings,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 
 /** Part of its size by which a border is moved out, so that a point on it stays inside through rounding. */
-const ROUNDING: number = 2 ** -40;
+const ROUNDING: number = AutoMovieGeometryMath.pow(2, -40);
 
 /** Share of a face's normal along the height below which the face stands upright. */
 const UPRIGHT: number = 1e-6;

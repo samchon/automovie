@@ -1,21 +1,24 @@
 import { AutoMovieGeometryRigidTransform, AutoMovieGeometryRotationVectorOperations, AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieResolvedPieces, IAutoMovieRigidTransform, IAutoMovieStagingResult, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieResolvedPieces, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsContactPlacing } from "../../services/AutoMovieKinematicsContactPlacing";
 import { refuseWay } from "../path-laying/refuseWay";
 import { findPieces } from "../pose-joining/findPieces";
+import type { StagedFinding } from "../staged-answers/StagedFinding";
+import { takeStaged } from "../staged-answers/takeStaged";
 import type { IContactSides } from "./IContactSides";
 import type { IContactSpan } from "./IContactSpan";
 import type { IPlacedLinks } from "./IPlacedLinks";
 import type { IWantedPlace } from "./IWantedPlace";
 import { placeLinks } from "./placeLinks";
+import { placeSide } from "./placeSide";
 import { turnAbout } from "./turnAbout";
 
 const PRODUCER = "AutoMovieKinematicsContactPlacing.place";
 
 /**
- * Place an end under its carrier in the middle of its contact, seen from the ground that it
- * stands on at the same second.
+ * Place an end under its carrier in the middle of its contact, or at a stated second, seen from the
+ * ground that it stands on at the same second. `null` is an end or a ground without a place.
  *
  * The push before the middle and the pull after it are then equal and against each other,
  * so an even speed of the carrier stays even: with `x'' = k (x - p)` and `x(0) = p` the
@@ -24,14 +27,15 @@ const PRODUCER = "AutoMovieKinematicsContactPlacing.place";
  *
  * A base that moves the chain and brings the end near its ground gives the place instead.
  *
- * @reference IHMC open robotics software 4d2cfccb (Apache-2.0), `ContinuousStepGenerator.calculateNextFootstepPose2D`: the next place of a foot is the frame of the body composed with the rest place of the foot. Departure: any carrier and any number of ends, and the middle of the contact in place of its begin.
+ * @reference IHMC open robotics software 4d2cfccb (Apache-2.0), `ContinuousStepGenerator.calculateNextFootstepPose2D`: the next place of a foot is the frame of the body composed with the rest place of the foot. The method alone, no code. Departure: any carrier and any number of ends, and the middle of the contact in place of its begin.
  * @reference unicycle-footstep-planner dbfb496c (BSD-3-Clause), `src/UnicycleFoot.cpp`, `getFootPositionFromUnicycle`: the same along a curved way.
  *
+ * @param at The stated second, or `null` for the middle.
  * @param near Metres from the ground within which a base decides.
  */
 export function wantPlace(
-  props: AutoMovieKinematicsContactPlacing.IProps, { tip, ground, chain, end }: IContactSides, { from, to }: IContactSpan, near: number,
-): IAutoMovieStagingResult<IWantedPlace> {
+  props: AutoMovieKinematicsContactPlacing.IProps, { tip, ground, chain, end }: IContactSides, { from, to }: IContactSpan, at: number | null, near: number, findings: StagedFinding[],
+): IWantedPlace | null {
   const { staging, pieces } = props;
   const { id, rig } = staging.bodies[tip.body]!;
   const declared = rig.rig.ends![end]!;
@@ -39,29 +43,27 @@ export function wantPlace(
     AutoMovieGeometryRigidTransform.prepareCompose(parent)(local);
   const relative = (parent: IAutoMovieRigidTransform, world: IAutoMovieRigidTransform): IAutoMovieRigidTransform =>
     AutoMovieGeometryRigidTransform.prepareRelative(parent)(world);
-  const middle: number = (from + to) / 2;
-  const seconds: readonly number[] = [from, middle, to];
+  const middle: number = at ?? (from + to) / 2;
+  // Where an end is compared at another second, the chain is still long enough in the middle of its contact.
+  const seconds: readonly number[] = [from, middle, to, ...(at === null ? [] : [(from + to) / 2])];
   const bodies: IPlacedLinks[] = [];
   const grounds: IAutoMovieRigidTransform[] = [];
   for (const second of seconds) {
-    const body = placeLinks(props, tip.body, [chain.from, tip.link], second);
-    if (!body.success) return body;
-    const under = placeLinks(props, ground.body, [ground.link], second);
-    if (!under.success) return under;
-    bodies.push(body.value);
-    grounds.push(compose(under.value.links[0]!, ground.transform));
+    const body: IPlacedLinks | null = takeStaged(placeLinks(props, tip.body, [chain.from, tip.link], second), findings);
+    const under: IAutoMovieRigidTransform | null = takeStaged(placeSide(props, ground, second), findings);
+    if (!body || !under) return null;
+    bodies.push(body);
+    grounds.push(under);
   }
   const carriers: readonly IAutoMovieRigidTransform[] = bodies.map(({ links }, index) => relative(grounds[index]!, links[0]!));
   const joint = rig.rig.joints![rig.links[chain.links[0]!]!.joint]!;
-  const complete = (place: IAutoMovieRigidTransform): IAutoMovieStagingResult<IWantedPlace> => ({
-    success: true,
-    value: {
-      tip: place, carrier: carriers[1]!, values: bodies[1]!.values,
-      spots: carriers.map((carrier, index) => {
-        const { x, y, z } = compose(carrier, joint.frame).position;
-        return { x, z, height: y, far: index !== 1 };
-      }),
-    },
+  const complete = (place: IAutoMovieRigidTransform): IWantedPlace => ({
+    tip: place, carrier: carriers[1]!, values: bodies[1]!.values,
+    spots: carriers.flatMap((carrier, index) => {
+      if (index === 1 && at !== null) return [];
+      const { x, y, z } = compose(carrier, joint.frame).position;
+      return [{ x, z, height: y, far: index % 2 === 0 }];
+    }),
   });
 
   const entry: IAutoMovieResolvedPieces | null = findPieces(pieces, tip.body, middle, "right");
@@ -77,24 +79,27 @@ export function wantPlace(
   if (declared.hangs) {
     const { x, y, z } = staging.staging.gravity;
     const weight: number = Math.sqrt(x * x + y * y + z * z);
-    if (weight === 0)
-      return refuseWay(PRODUCER, {
+    if (weight === 0) {
+      findings.push(...refuseWay(PRODUCER, {
         kind: "missing",
         value: 0,
         expected: "A weight along which the rest place hangs",
-        reason: `The rest place of "${declared.id}" of ${id} hangs along the weight, and the staging has none.`,
+        reason: `The rest place of "${declared.id}" of ${id} hangs along the weight, and the staging has none. It leans with its carrier.`,
         fix: "State the gravity, or a rest place that does not hang.",
-      }, ["gravity"]);
+      }, ["gravity"]).errors.map((one): StagedFinding => ({ ...one, severity: "warning" })));
+      return complete(relative(grounds[1]!, compose(carrier, rest)));
+    }
     const up: IAutoMovieVector3 = AutoMovieGeometryVector3.scale({ x, y, z }, -1 / weight);
-    const angle: number | null = turnAbout(carrier.rotation, up);
-    if (angle === null)
-      return refuseWay(PRODUCER, {
+    const heading: number | null = turnAbout(carrier.rotation, up);
+    if (heading === null)
+      findings.push(...refuseWay(PRODUCER, {
         kind: "undecided",
         value: middle,
         expected: "A carrier that is not upside down",
-        reason: `The carrier of "${declared.id}" of ${id} is upside down at ${middle} s, so it has no direction about the vertical.`,
+        reason: `The carrier of "${declared.id}" of ${id} is upside down at ${middle} s, so it has no direction about the vertical. It is read as if it was not turned about it.`,
         fix: "Hold the direction at a value.",
-      }, ["bodies", tip.body]);
+      }, ["bodies", tip.body]).errors);
+    const angle: number = heading ?? 0;
     const turn: Float64Array = new Float64Array(4);
     AutoMovieGeometryRotationVectorOperations.turnOfVector(angle * up.x, angle * up.y, angle * up.z, turn, 0);
     carrier = { position: carrier.position, rotation: { x: turn[0]!, y: turn[1]!, z: turn[2]!, w: turn[3]! } };

@@ -1,12 +1,14 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSculptingStand } from "../../models/props/household/AutoMovieArchetypeSculptingStand";
+import { FREE_AXLE } from "../authored-measures/FREE_AXLE";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
 import { openLaws } from "../authored-measures/openLaws";
 import { scaled } from "../authored-measures/scaled";
 import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { SCULPTING_STAND_UNITS } from "./SCULPTING_STAND_UNITS";
 
 type Dimension = AutoMovieArchetypeSculptingStand.Dimension;
@@ -126,10 +128,11 @@ export function createSculptingStandArchetype(
         kind: "crank",
         at: { part: "column", align: { y: "max" } },
         carries: ["disc"],
+        strength: FREE_AXLE,
         rides: null,
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "top",
         kind: "stack-top",
@@ -148,7 +151,7 @@ export function createSculptingStandArchetype(
         aperture: discThickness,
         length: { dimension: "rimLength" },
       },
-    ],
+    ]),
     stands: true,
     physics: { mass: { dimension: "mass" }, material: "steel" },
   };

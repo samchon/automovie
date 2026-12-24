@@ -1,4 +1,4 @@
-import type { IAutoMovieModelReader } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMovieModelReader } from "@automovie/interface";
 import type { ArchetypeReading } from "../ArchetypeReading";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
@@ -7,40 +7,59 @@ import type { IArchetypePromise } from "../IArchetypePromise";
 import { inspectArchetypeModel } from "./inspectArchetypeModel";
 import { expandArchetypePromise } from "./expandArchetypePromise";
 import type { IArchetypeObservation } from "./IArchetypeObservation";
+import { explainArchetypeFaults } from "./explainArchetypeFaults";
+import { listArchetypeFaults } from "./listArchetypeFaults";
 import { readArchetypeMeasure } from "./readArchetypeMeasure";
 
 /**
- * Compile one case, inspect the model and read its promises.
+ * Compile one case, inspect the model and read its promises. A faulty case is
+ * drawn as well, and has to name its fault.
  *
  * @returns One line per finding; empty when the case holds.
  */
 export function checkArchetypeCase(one: IArchetypeCase): string[] {
   const compiler = new AutoMovieCompiler();
   try {
-    const built = compiler.model.compile(one.create());
-    if (!built.success && one.refused !== undefined)
-      return explainRefusal(one.refused, built.errors);
-    const publication = requireArchetypeFixture(built);
+    const declaration: IAutoMovieModelDeclaration = one.create();
+    const built = compiler.model.compile(declaration);
+    const publication =
+      one.faults === undefined ? requireArchetypeFixture(built) : built.value;
+    if (publication === null)
+      return [`nothing is drawn: ${explainArchetypeFaults(built)}`];
     const state = Object.fromEntries(
       Object.entries(typeof one.state === "function" ? one.state(publication.model) : one.state ?? {}).map(([id, value]) => [
         id,
         typeof value === "number" ? [value] : value,
       ]),
     );
-    const reader = requireArchetypeFixture(compiler.model.prepare(publication, {
+    const prepared = compiler.model.prepare(publication, {
       tables: requestedTables(one.promises ?? []),
       sites: publication.model.affordances.map(({ id }) => id),
-    }));
+    });
+    const reader =
+      one.faults === undefined ? requireArchetypeFixture(prepared) : prepared.value;
+    if (reader === null)
+      return [`nothing can be read: ${explainArchetypeFaults(prepared)}`];
     const posed = reader.read({ type: "pose", state });
-    if (one.refused !== undefined)
-      return posed.success
-        ? ["the model accepts what it must refuse"]
-        : explainRefusal(one.refused, posed.errors);
-    requireArchetypeFixture(posed);
-    const observation = { compiler, publication, reader, state };
+    const observation = {
+      compiler, publication, reader, state, faulty: one.faults !== undefined,
+    };
+    if (one.faults === undefined) requireArchetypeFixture(posed);
+    else if (posed.value === null)
+      return [`no pose is drawn: ${explainArchetypeFaults(posed)}`];
     return [
-      ...inspectArchetypeModel(compiler, publication),
-      ...one.promises.flatMap((promise) =>
+      ...(one.faults === undefined
+        ? inspectArchetypeModel(compiler, publication)
+        : compareFaults(
+            one.faults,
+            [
+              ...listArchetypeFaults(built),
+              ...listArchetypeFaults(prepared),
+              ...listArchetypeFaults(posed),
+            ],
+            declaration,
+          )),
+      ...(one.promises ?? []).flatMap((promise) =>
         expandArchetypePromise(publication.model, promise).flatMap((each) =>
           keep(observation, each),
         ),
@@ -51,19 +70,58 @@ export function checkArchetypeCase(one: IArchetypeCase): string[] {
   }
 }
 
-/** A refusal holds when one of its findings states the case's reason. */
-function explainRefusal(
-  expected: true | string,
-  errors: readonly { readonly reason: string }[],
+/**
+ * A faulty model holds when one of its findings states the case's reason, at
+ * the statement the case names.
+ */
+function compareFaults(
+  expected: IArchetypeCase.IFaulty["faults"],
+  found: readonly {
+    readonly reason: string;
+    readonly segments: readonly (string | number)[];
+  }[],
+  declaration: IAutoMovieModelDeclaration,
 ): string[] {
-  return expected === true ||
-    errors.some(({ reason }) => reason.includes(expected))
+  if (found.length === 0) return ["the model names no fault"];
+  if (expected === true) return [];
+  const { reason: stated, at } =
+    typeof expected === "string" ? { reason: expected, at: undefined } : expected;
+  return found.some(
+    ({ reason, segments }) =>
+      reason.includes(stated) &&
+      (at === undefined || listPassedIds(declaration, segments).includes(at)),
+  )
     ? []
     : [
-        `the model refuses for another reason than "${expected}": ${errors
-          .map(({ reason }) => reason)
+        `the model has another fault than "${stated}"${
+          at === undefined ? "" : ` at ${at}`
+        }: ${found
+          .map(({ reason, segments }) =>
+            at === undefined ? reason : `${reason} (${segments.join(".")})`,
+          )
           .join(" | ")}`,
       ];
+}
+
+/** The ids of the declared entries a finding's path runs through. */
+function listPassedIds(
+  declaration: IAutoMovieModelDeclaration,
+  segments: readonly (string | number)[],
+): string[] {
+  const ids: string[] = [];
+  let entry: unknown = declaration;
+  for (const segment of segments) {
+    if (typeof entry !== "object" || entry === null) break;
+    entry = Reflect.get(entry, segment);
+    if (
+      typeof entry === "object" &&
+      entry !== null &&
+      "id" in entry &&
+      typeof entry.id === "string"
+    )
+      ids.push(entry.id);
+  }
+  return ids;
 }
 
 /** Include measurements used only by a bound, including nested comparisons. */

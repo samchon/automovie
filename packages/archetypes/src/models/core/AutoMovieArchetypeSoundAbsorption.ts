@@ -22,6 +22,9 @@ export namespace AutoMovieArchetypeSoundAbsorption {
    * fabric is taken as cotton cloth in folds, rubber as a sheet on concrete,
    * asphalt as tiles on concrete, brick as painted brickwork, and wood as a solid
    * door. People and seats have rows of their own in {@link SURFACES}.
+   *
+   * @todo Metals, plastics, leather, paper and foam need published figures. The
+   *   source measured none of them.
    */
   export const MATERIALS: Readonly<Record<string, Surface | null>> = {
     wood: "woodenDoor",

@@ -1,4 +1,4 @@
-﻿import type {
+import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
@@ -6,6 +6,7 @@
 } from "@automovie/interface";
 
 import { SPACECRAFT_BANDS } from "../../../internal/vehicle-structures/SPACECRAFT_BANDS";
+import { SPACECRAFT_BUILD } from "../../../internal/vehicle-structures/SPACECRAFT_BUILD";
 import { SPACECRAFT_UNITS } from "../../../internal/vehicle-structures/SPACECRAFT_UNITS";
 import { createSpacecraftArchetype } from "../../../internal/vehicle-structures/createSpacecraftArchetype";
 
@@ -13,14 +14,10 @@ import { createSpacecraftArchetype } from "../../../internal/vehicle-structures/
 export namespace AutoMovieArchetypeSpacecraft {
   /**
    * A fictional civilian spacecraft set with an occupiable cabin, rear boarding
-   * hatch and forward crew station. The cabin floor is at Y=0, the blunt nose
-   * faces +Z and boarding proceeds along +Z from the walkway. The hatch is
-   * closed at rest and swings 90 degrees out to -Z on its -X jamb. Two
-   * starboard handrails stage a clear glide alongside the crew furniture. Their
-   * color and function follow the mobility aid guidance of NASA-STD-3001
-   * Volume 2, sections 8.5.2 and 8.5.5
-   * (https://www.nasa.gov/reference/8-0-architecture-vol-2/#8.5): identifiable
-   * handholds give crew contact points to start and stop translating.
+   * hatch and forward crew station. The cabin floor is at Y=0 and the blunt nose
+   * faces +Z. The hatch is closed at rest and swings out to -Z on its -X jamb.
+   * Two handrails stand on the starboard wall, clear of the crew's seat. The
+   * console carries a stick for the attitude and a lever for the thrust.
    *
    * @param params The source, model id and any fixed dimensions in metres.
    * @param seed The compiler needs a seed for any unfixed range.
@@ -38,11 +35,12 @@ export namespace AutoMovieArchetypeSpacecraft {
 
   /* The spacecraft's typed contacts, dimensions and fictional staging bands. */
   /**
-   * The affordance ids. The nose faces `+Z`, the cabin floor is `Y = 0` and
-   * boarding runs along `+Z` from the rear:
+   * The affordance ids. The nose faces `+Z` and the cabin floor is `Y = 0`.
+   * Sizes are those of `BUILD` unless `build` says otherwise:
    *
    * - `boardingWalkway`: the walkway behind the rear hatch, an unrotated surface
-   *   with `+Y` up, the hatch's width across and `walkwayLength` long.
+   *   with `+Y` up, the hatch's width across and `walkwayLength` long. Absent
+   *   with `walkway: false`.
    * - `boardingOpening`: the rear hatch's opening in the rear wall, an unrotated
    *   aperture `hatchWidth` wide and `hatchHeight` tall.
    * - `boardingHatch`: the hatch leaf's hinge on the opening's `-X` jamb, an
@@ -52,7 +50,7 @@ export namespace AutoMovieArchetypeSpacecraft {
    *   held in a power grip round its 32 mm at 1.03 m up, riding
    *   `boardingHatch`; the grasp exists at one turn only.
    * - `cabinFloor`: the cabin's floor from the rear wall to the nose's shoulder,
-   *   an unrotated surface the hatch's width across, where the crew walk.
+   *   an unrotated surface the hatch's width across.
    * - `aftHandrail`, `forwardHandrail`: the two handrails on the starboard (`-X`)
    *   wall, 1.2 m and 3.6 m forward of the rear wall at 1.63 m up, each a 0.32
    *   m bar along `Z` held in a power grip round its 32 mm, its `+Y` pointing
@@ -61,8 +59,13 @@ export namespace AutoMovieArchetypeSpacecraft {
    *   unrotated seat frame at its front edge 0.46 m up, facing `+Z`, 0.52 m
    *   wide and 0.48 m deep with a 0.5 m back.
    * - `controlConsole`: the console's top ahead of the seat, 0.86 m up, an
-   *   unrotated surface 0.72 m wide and 0.44 m deep, where the crew's hands
-   *   work the controls.
+   *   unrotated surface 0.72 m wide and 0.44 m deep.
+   * - `attitudePitch`, `attitudeRoll`: the two tilts of the stick at the crew's
+   *   right hand, forward and toward port when positive. The roll rides the
+   *   pitch.
+   * - `thrust`: the lever at the crew's left hand, a slider along `+Z`.
+   * - `attitudeGrip`, `thrustGrip`: the upright handles of the stick and of the
+   *   lever; any turn about them is the same grasp.
    */
   export type Affordance =
     | "boardingWalkway"
@@ -73,7 +76,12 @@ export namespace AutoMovieArchetypeSpacecraft {
     | "aftHandrail"
     | "forwardHandrail"
     | "crewSeat"
-    | "controlConsole";
+    | "controlConsole"
+    | "attitudePitch"
+    | "attitudeRoll"
+    | "attitudeGrip"
+    | "thrust"
+    | "thrustGrip";
   /**
    * Drawn dimensions, in metres. Length excludes the walkway and width is at
    * the cabin.
@@ -97,7 +105,205 @@ export namespace AutoMovieArchetypeSpacecraft {
 
     /** The scene model id, which defaults to spacecraft. */
     id?: string;
+
+    /**
+     * `published` draws the dimensions from `BANDS`; `specimen` takes the
+     * author's own, each of which is then required.
+     */
+    sizes?: "published" | "specimen";
+
+    /** Whether the walkway stands behind the hatch. Absent: it does. */
+    walkway?: boolean;
+
+    /** Adds an engine's bell on each side of the hatch. Absent: none. */
+    engines?: boolean;
+
+    /** Replaces figures of `BUILD`. */
+    build?: Partial<IBuild>;
   }
+
+  /** What the craft is built to, metres unless stated. */
+  export interface IBuild {
+    /** Thickness of the hull, the deck and every panel. */
+    skin: number;
+
+    /** The nose ahead of the cabin. */
+    nose: INose;
+
+    /** The rear hatch. */
+    hatch: IHatch;
+
+    /** The two handrails on the starboard wall. */
+    handrail: IHandrail;
+
+    /** Radius of the hatch's grip and of the handrails. */
+    grip: number;
+
+    /** The crew's seat. */
+    seat: ISeat;
+
+    /** The console ahead of the seat. */
+    console: IConsole;
+
+    /** The stick and the lever on the console. */
+    controls: IControls;
+
+    /** The two bells that `engines` adds. */
+    engine: IEngine;
+
+    /** Density of the whole craft, kilograms per cubic metre. */
+    density: number;
+
+    /** The colour of the hull. */
+    hullColor: string;
+
+    /** The colour of the deck, the walkway, the bases and the bells. */
+    deckColor: string;
+
+    /** The colour of the hatch. */
+    hatchColor: string;
+
+    /** The colour of the windscreen, the seat, the console and the grips. */
+    glassColor: string;
+
+    /** The colour of the handrails. */
+    railColor: string;
+  }
+
+  /** The nose's shares of the craft, all without a unit. */
+  export interface INose {
+    /** Its share of the craft's length. */
+    length: number;
+
+    /** The width of its tip over the cabin's width. */
+    width: number;
+
+    /** The height below the windscreen over the cabin's height. */
+    sill: number;
+
+    /** The windscreen's height over the cabin's height. */
+    windscreen: number;
+  }
+
+  /** The rear hatch and the grip on its outer face. */
+  export interface IHatch {
+    /** Degrees it swings out. */
+    swing: number;
+
+    /** Length of the grip. */
+    grip: number;
+
+    /** The grip's middle above the cabin floor. */
+    gripHeight: number;
+
+    /** From the leaf's free edge to the grip's middle. */
+    gripInset: number;
+  }
+
+  /** Two rails of one size along the starboard wall. */
+  export interface IHandrail {
+    /** Length of a rail. */
+    length: number;
+
+    /** Its middle above the cabin floor. */
+    height: number;
+
+    /** How far it stands off the wall. */
+    standoff: number;
+
+    /** From the rear wall to the middle of the aft rail. */
+    aft: number;
+
+    /** From the rear wall to the middle of the forward rail. */
+    forward: number;
+  }
+
+  /** The crew's seat at the forward end of the cabin. */
+  export interface ISeat {
+    /** Width of the pan. */
+    width: number;
+
+    /** Depth of the pan. */
+    depth: number;
+
+    /** The pan's top above the cabin floor. */
+    height: number;
+
+    /** Height of the backrest above the pan. */
+    back: number;
+
+    /** Side of the square post under the pan. */
+    base: number;
+
+    /** From the port side of the hull to the middle of seat and console. */
+    fromSide: number;
+
+    /** From the cabin's forward end back to the pan's front edge. */
+    behindNose: number;
+  }
+
+  /** The console ahead of the seat. */
+  export interface IConsole {
+    /** Width of its top. */
+    width: number;
+
+    /** Depth of its top. */
+    depth: number;
+
+    /** Its top above the cabin floor. */
+    height: number;
+
+    /** Side of the square post under the top. */
+    base: number;
+
+    /** Its middle ahead of the cabin's forward end. */
+    ahead: number;
+  }
+
+  /** A stick and a lever of one size on the console's top. */
+  export interface IControls {
+    /** Between the two. */
+    apart: number;
+
+    /** From the console's middle back to both. */
+    aft: number;
+
+    /** Height of a control above the console. */
+    length: number;
+
+    /** Length of its grip, the upper end of that height. */
+    grip: number;
+
+    /** Radius of a grip, twice that of its stem. */
+    radius: number;
+
+    /** Degrees the stick tilts to every side. */
+    tilt: number;
+
+    /** How far the lever slides either way from its rest. */
+    slide: number;
+  }
+
+  /** A flared bell on the rear wall. */
+  export interface IEngine {
+    /** Outer radius of its open end. */
+    mouth: number;
+
+    /** Outer radius at the wall. */
+    throat: number;
+
+    /** Its length behind the wall. */
+    length: number;
+
+    /** Thickness of its wall. */
+    wall: number;
+
+    /** Its middle above the cabin floor. */
+    height: number;
+  }
+
+  /** What the craft is built to where `build` says nothing. */
+  export const BUILD: Readonly<IBuild> = SPACECRAFT_BUILD;
 
   /** Units of the controlled dimensions and derived mass. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =

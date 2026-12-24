@@ -5,25 +5,16 @@ description: Tests the observable promises of motion primitives and templates.
 
 # Motion contracts
 
-Test what must hold before, during and after the action, apart from the freedoms left to the performer.
+A primitive keeps the clauses of [Primitives](primitives.md), and a template those of [Templates](templates.md).
 
-| Task | Read |
-| --- | --- |
-| Test a primitive's promise | [Primitives](primitives.md) |
-| Test a template's promise | [Templates](templates.md) |
+## Write a test case
 
-## Verdict
+State the promise as required conditions at named moments of the case's declaration, and read from the compiler's report what is met and by how much the rest is missed. The compiler already judges each goal and key, so promise only an independent effect, and compute no expected value in the test.
 
-In this repository, each public function has a statement below `predicate/` with one `##` section for each clause of its page above. Compare the section with the source, including every helper, type and shared table the function reaches. Then end it with exactly one of these lines:
+Ask for the tolerance that the staging states, never for a zero error. Name a particular body only in a case, and pass it as an input.
 
-```md
-- satisfied: true
-- satisfied: false
-```
+## State the verdict
 
-- Write `true` only when the source keeps the whole clause, including what the section does not mention.
-- Write `false` when any part of the clause is broken or unproven. Before the line, name the part, its place in the source and the repair.
+In this repository, each public function has a statement below `predicate/` with one `##` section for each clause of its page. End a section with `- satisfied: true` only when the source it reaches keeps the whole clause. Otherwise name the broken or unproven part, its place and the repair, and end with `- satisfied: false`.
 
-Repair a `false` in the source, then write the section again. Never reach `true` by rewording the section or narrowing the clause.
-
-Run `pnpm evidence` to list every section whose line is missing, malformed or `false`. It cannot detect a `true` that the source contradicts. Change such a line to `false`.
+Repair the source, never the wording. `pnpm evidence` lists every open section but cannot detect a `true` that the source contradicts.

@@ -4,7 +4,7 @@ import type { AutoMovieArchetypeJewelrySmall } from "../../models/props/equipmen
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { JEWELRY_UNITS } from "./JEWELRY_UNITS";
 
-/** The authored limits of each kind, which refuse the other's dimensions. */
+/** The authored limits of each kind, which report the other's dimensions. */
 export const JEWELRY_LIMITS: IAutoMovieModelChoice<
   AutoMovieArchetypeJewelrySmall.Dimension,
   AutoMovieArchetypeJewelrySmall.Kind

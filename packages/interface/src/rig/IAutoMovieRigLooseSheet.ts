@@ -9,6 +9,16 @@ export interface IAutoMovieRigLooseSheet extends IAutoMovieRigLooseMatter {
   readonly triangles: Uint32Array;
 
   /**
+   * Shape of each triangle without strain, laid flat: x and y of its three corners in
+   * turn, metres, six numbers for each triangle, either way around. It is for a sheet
+   * joined from flat pieces, whose points at a seam lie in several of them. `rest`
+   * then tells only where the points begin, every edge between two triangles is flat
+   * at rest, and the mass counts by the flat area. Absent, no triangle and no edge is
+   * strained where `rest` puts it.
+   */
+  readonly flat?: Float64Array;
+
+  /**
    * Thickness, metres.
    *
    * @exclusiveMinimum 0
@@ -62,13 +72,14 @@ export interface IAutoMovieRigLooseSheet extends IAutoMovieRigLooseMatter {
    * Direction of the first thread of each triangle at rest, as x, y, z in turn,
    * for cloth that stretches along its threads and shears across them. Absent, it
    * is alike in all directions, and `shear` must fit `stretch` as it does in even
-   * matter: from a third to a half of it, and `null` with `null` alone.
+   * matter: from a third to a half of it, and `null` with `null` alone. With `flat`
+   * it lies in the axes of the flat triangle, with z of 0.
    */
   readonly thread?: Float64Array;
 
   /**
-   * Ids of loose sheets of the rig that lie below this one. Sheets that overlap at
-   * the start are refused without it.
+   * Ids of loose sheets of the rig that lie below this one. Without it an overlap at
+   * the start pushes nothing, and a finding names both sheets.
    */
   readonly over?: readonly string[];
 
@@ -80,4 +91,72 @@ export interface IAutoMovieRigLooseSheet extends IAutoMovieRigLooseMatter {
    * @minimum 0
    */
   readonly face?: number;
+
+  /**
+   * Runs of triangles of other matter, such as a lined front or a cuff. A triangle in none
+   * of them has the numbers of the sheet. Between two runs each triangle counts with its own.
+   */
+  readonly panels?: readonly IAutoMovieRigLooseSheet.IPanel[];
+}
+export namespace IAutoMovieRigLooseSheet {
+  /** A run of triangles whose matter differs. Each number that is absent is that of the sheet. */
+  export interface IPanel {
+    /**
+     * Number of its first triangle.
+     *
+     * @type uint32
+     */
+    readonly from: number;
+
+    /**
+     * How many triangles it has. No triangle belongs to two runs.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    readonly count: number;
+
+    /**
+     * Thickness, metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly thickness?: number;
+
+    /**
+     * Mass, kilograms per square metre.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly density?: number;
+
+    /**
+     * Resistance to stretching, as `stretch` of the sheet states it.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly stretch?: number | null;
+
+    /**
+     * The same across the first thread. Where the sheet states none either, it equals
+     * `stretch` of the run.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly across?: number | null;
+
+    /**
+     * Resistance to shearing, newtons per metre of width.
+     *
+     * @minimum 0
+     */
+    readonly shear?: number | null;
+
+    /**
+     * Resistance to bending, newton metres.
+     *
+     * @minimum 0
+     */
+    readonly bend?: number;
+  }
 }

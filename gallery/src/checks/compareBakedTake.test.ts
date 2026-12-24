@@ -25,6 +25,7 @@ function computed(): ITake {
     figures: [{
       subject: "ada",
       body: "f1",
+      reflected: true,
       bones: [
         { bone: "hips", parent: null, position: { x: 0, y: 0.9, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
       ],

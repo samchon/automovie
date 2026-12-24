@@ -6,7 +6,7 @@ import type { IAutoMovieMotionHumanEnsemble } from "../performance/IAutoMovieMot
 import type { IAutoMovieMotionHumanFormation } from "../templates/interaction/IAutoMovieMotionHumanFormation";
 import type { IAutoMovieMotionHumanQueueAdvance } from "../templates/interaction/IAutoMovieMotionHumanQueueAdvance";
 import type { IAutoMovieMotionHumanResponse } from "../templates/interaction/IAutoMovieMotionHumanResponse";
-import type { IAutoMovieMotionHumanObstacle } from "../templates/locomotion/IAutoMovieMotionHumanObstacle";
+import type { IAutoMoviePassageObstacle } from "../../../environment/IAutoMoviePassageObstacle";
 
 /**
  * Contracts of the commands that move many people (`AutoMovieMotionHumanGroup`).
@@ -73,7 +73,7 @@ export namespace IAutoMovieMotionHumanGroup {
     panic?: IAutoMovieSteerCrowd.IPanic;
 
     /** Fixed obstacles steered around; none when absent. */
-    obstacles?: readonly IAutoMovieMotionHumanObstacle[];
+    obstacles?: readonly IAutoMoviePassageObstacle[];
 
     /** Disjoint groups that retain their world offsets and follow the first member's goals. */
     groups?: readonly IAutoMovieMotionHumanEnsemble.IGroup[];

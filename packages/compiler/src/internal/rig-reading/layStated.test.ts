@@ -35,6 +35,18 @@ describe("What a declaration states for its rig", (): void => {
     assert.equal(layStated(made, null, report), made);
   });
 
+  test("lays the stated members of an end over the made one of its id", (): void => {
+    const bend = { type: "travel", joint: "neck", direction: { x: 0, y: 0, z: 1 } } as const;
+    const reaching: IOpenRig = { ...made, ends: [{ id: "tip", from: "root", site: "tip", bend }, { id: "hook", from: "root", site: "hook" }] };
+    const { ends } = layStated(reaching, {
+      ends: [{ id: "tip", from: "root", site: "tip", hangs: true }, { id: "rim", from: "neck", site: "rim" }],
+    }, []);
+    assert.deepEqual(ends, [
+      { id: "tip", from: "root", site: "tip", bend, hangs: true }, { id: "hook", from: "root", site: "hook" },
+      { id: "rim", from: "neck", site: "rim" },
+    ]);
+  });
+
   test("takes a joint out of the made loose part when a stated one swings it", (): void => {
     const swings: IOpenRig = { ...made, loose: [{ type: "joints", id: "root#springs", joints: ["neck", "stem"] }] };
     const loose = (joints: readonly string[]) => layStated(swings, { loose: [{ type: "joints", id: "own", joints }] }, []).loose;
@@ -45,17 +57,22 @@ describe("What a declaration states for its rig", (): void => {
     assert.deepEqual(layStated(swings, {}, []).loose, swings.loose);
   });
 
-  test("refuses a coordinate that is not there and a range beyond the measured one, all at once", (): void => {
+  test("names a coordinate that is not there and a range beyond the measured one, and keeps to what was measured", (): void => {
     const report: IRigFinding[] = [];
-    layStated(made, { coordinates: [
+    const rig = layStated(made, { coordinates: [
       { coordinate: { of: "shade" }, rest: 1 },
       { coordinate: { of: "neck" }, rest: 1 },
       { coordinate: { of: "neck", axis: "x" }, range: null },
+      { coordinate: { of: "neck", axis: "x" }, range: { least: -20, most: 90 }, rest: 5 },
     ] }, report);
     assert.deepEqual(report.map(({ kind, segments, feasible }) => [kind, segments.slice(3), feasible]), [
       ["reference", [0, "coordinate"], { kind: "alternatives", values: ["neck"] }],
       ["reference", [1, "coordinate"], { kind: "alternatives", values: ["x", "y", "twist"] }],
       ["range", [2, "range"], undefined],
+      ["range", [3, "range"], undefined],
     ]);
+    const { motion } = rig.joints![0]!;
+    assert.ok(motion.type === "ball");
+    assert.deepEqual(motion.x, { range: { least: -20, most: 60 }, rest: 5 });
   });
 });

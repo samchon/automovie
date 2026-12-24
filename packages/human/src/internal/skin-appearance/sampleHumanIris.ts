@@ -6,24 +6,25 @@ import { noiseHumanIris } from "./noiseHumanIris";
  * Evaluate one point of an iris: its linear albedo, and how much of the point
  * the iris covers.
  *
- * Port of `EyeIrisMaterial.Sample` and its `Smooth`, `Hash` and `Noise` from
- * UMA (`umasteeringgroup/UMA` at `ec4f46de402122ff0f99d7c590dcf7082ccda016`,
- * `OverlayPainter/Plugins/EyeIrisGeneratorPlugin.cs`), for a round pupil in
- * its transparent-outside-iris mode. Fibres, rings, crypts and limbal
- * darkening keep UMA's forms and default parameters. UMA measures the iris in
- * texture units; this port takes the point in iris radii, so the caller's
- * globe sets the physical size. `sampleHumanSclera` ports the sclera and its
- * veins. UMA's roughness and height are left out, because the cornea lies over
- * the iris. `bakeHumanEyeGloss` gives the roughness of that surface.
+ * The pupil is round, and the point is taken in iris radii, so the caller's globe sets
+ * the physical size. `sampleHumanSclera` draws the white and its veins. The
+ * cornea lies over the iris, and `bakeHumanEyeGloss` gives its roughness.
  *
  * The fibres and edges are filtered by `pixel`, so a sampling too coarse for a
  * fibre returns its mean instead of aliasing.
+ *
+ * @reference UMA at ec4f46de402122ff0f99d7c590dcf7082ccda016 (MIT),
+ *   OverlayPainter/Plugins/EyeIrisGeneratorPlugin.cs,
+ *   `EyeIrisMaterial.Sample` in its mode that is clear outside the iris, ported with its
+ *   default parameters. It measures the iris in units of the texture, and its roughness
+ *   and height are left out; https://github.com/umasteeringgroup/UMA
  *
  * @param x Lateral place on the iris plane, iris radii from the gaze axis.
  * @param y Upward place, iris radii.
  * @param pixel Sample spacing, iris radii, positive.
  * @param pupil Pupil radius, iris radii.
  * @param palette Linear stroma and collarette albedo.
+ * @param seed Pattern of the person.
  * @param out Receives `[r, g, b, coverage]`. The colour is meaningful where
  *   coverage is positive.
  */
@@ -33,6 +34,7 @@ export function sampleHumanIris(
   pixel: number,
   pupil: number,
   palette: IHumanIrisPalette,
+  seed: number,
   out: [number, number, number, number],
 ): void {
   const aa: number = Math.max(1e-5, pixel);
@@ -46,12 +48,12 @@ export function sampleHumanIris(
   const broad: number = noiseHumanIris(
     Math.cos(angle) * 7 + r * 2,
     Math.sin(angle) * 7 + r * 2 * 0.37,
-    SEED + 31,
+    SEED + seed + 31,
   );
   const jitteredAngle: number = angle + Math.PI + 0.018 * Math.sin(r * 13 + broad * 4);
   const resolved: number =
-    sampleRadial(jitteredAngle, FIBERS, 67) * 0.7 +
-    sampleRadial(jitteredAngle, FIBERS * 0.43, 91) * 0.3;
+    sampleRadial(jitteredAngle, FIBERS, 67, SEED + seed) * 0.7 +
+    sampleRadial(jitteredAngle, FIBERS * 0.43, 91, SEED + seed) * 0.3;
   const fine: number = mix(
     resolved,
     0.5,
@@ -78,45 +80,45 @@ export function sampleHumanIris(
   out[3] = 1 - smooth(1 - aa, 1 + aa, r);
 }
 
-function sampleRadial(jitteredAngle: number, count: number, stream: number): number {
+function sampleRadial(jitteredAngle: number, count: number, stream: number, seed: number): number {
   const n: number = Math.round(count);
   const phase: number = (jitteredAngle / (2 * Math.PI)) * n;
   const cell: number = Math.floor(phase);
   const t: number = phase - cell;
   const a: number = ((cell % n) + n) % n;
   return mix(
-    hashHumanIris(a, stream, SEED),
-    hashHumanIris((a + 1) % n, stream, SEED),
+    hashHumanIris(a, stream, seed),
+    hashHumanIris((a + 1) % n, stream, seed),
     t * t * (3 - 2 * t),
   );
 }
 
-/** UMA's default fibre count around the iris. */
+/** Fibres around the iris. */
 const FIBERS: number = 180;
 
-/** UMA's default fibre contrast. */
+/** Contrast of the fibres. */
 const FIBER_CONTRAST: number = 0.58;
 
-/** UMA's default strength of the inner colour ring. */
+/** Strength of the inner colour ring. */
 const COLLARETTE: number = 0.38;
 
-/** UMA's default limbal ring width, iris radii. */
+/** Width of the limbal ring, iris radii. */
 const LIMBAL: number = 0.085;
 
-/** UMA's default limbal ring darkness. */
+/** Darkness of the limbal ring. */
 const LIMBAL_DARKNESS: number = 0.75;
 
-/** UMA's pupil albedo. */
+/** Albedo of the pupil. */
 const PUPIL: number = 0.001;
 
-/** UMA's default seed. Both globes share one pattern, as UMA's eyes do. */
+/** Seed of the source's pattern. */
 const SEED: number = 1731;
 
 function mix(a: number, b: number, t: number): number {
   return a + (b - a) * t;
 }
 
-/** UMA `EyeIrisMaterial.Smooth`. */
+/** Hermite step from `a` to `b`. */
 function smooth(a: number, b: number, value: number): number {
   const t: number = Math.max(
     0,
@@ -124,30 +126,3 @@ function smooth(a: number, b: number, value: number): number {
   );
   return t * t * (3 - 2 * t);
 }
-
-/*
- * The functions above, and those of `hashHumanIris.ts`, `noiseHumanIris.ts` and
- * `sampleHumanSclera.ts`, are derived from UMA.
- *
- * MIT License
- *
- * Copyright (c) 2013 Fernando Ribeiro
- *
- * Permission is hereby granted, free of charge, to any person obtaining a copy
- * of this software and associated documentation files (the "Software"), to deal
- * in the Software without restriction, including without limitation the rights
- * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
- * copies of the Software, and to permit persons to whom the Software is
- * furnished to do so, subject to the following conditions:
- *
- * The above copyright notice and this permission notice shall be included in
- * all copies or substantial portions of the Software.
- *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
- * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
- * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
- * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
- * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
- * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
- * THE SOFTWARE.
- */

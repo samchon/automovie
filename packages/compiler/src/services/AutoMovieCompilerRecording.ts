@@ -22,26 +22,23 @@ export namespace AutoMovieCompilerRecording {
    * that is used twice is refused with an exception when it is registered,
    * because it is a fault of the program and of no declaration.
    *
-   * `identity` and `differs` are promises about cost. Whether they are used
-   * changes how often something is computed and never what is answered.
+   * `identity` and `differs` are promises about cost. They change how
+   * often something is computed and never what is answered.
    */
   export function create(props: IProps): IAutoMovieCompilerRecords {
-    // @todo `internal/records` uses both, and a session still opens the older core of
-    // `internal/database`, which uses neither. The session has to open the new one, so
-    // that an edit of a long staging computes only what it reaches.
     return {
       record: (definition) => record(props.registry, definition),
     };
   }
 
-  function record<Input, Output, Kind extends string>(
+  function record<Input, Output, Kind extends string, Fallback>(
     registry: IAutoMovieCompilerRegistry,
-    definition: IAutoMovieCompilerRecords.IDefinition<Input, Output, Kind>,
+    definition: IAutoMovieCompilerRecords.IDefinition<Input, Output, Kind, Fallback>,
   ): (
     context: IAutoMovieCompilerQueryContext,
     input: Input,
-  ) => IAutoMovieResult<Output, IAutoMovieCompilerRegistry.IRelative<Kind>, null> {
-    const fetch = registry.register<Input, Output, Kind, "content">({
+  ) => IAutoMovieResult<Output, IAutoMovieCompilerRegistry.IRelative<Kind>, Fallback> {
+    const fetch = registry.register<Input, Output, Kind, "content", Fallback>({
       name: definition.name,
       keying: "content",
       ...(definition.opaque === undefined ? {} : { opaque: definition.opaque }),

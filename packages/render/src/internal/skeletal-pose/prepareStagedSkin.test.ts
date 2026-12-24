@@ -4,9 +4,11 @@ import type * as THREE from "three";
 import { describe, test } from "vitest";
 
 import type { IAutoMovieRenderBodyBinding } from "../../scene/mesh/IAutoMovieRenderBodyBinding";
+import type { IAutoMovieRenderBodyMotion } from "../../scene/mesh/IAutoMovieRenderBodyMotion";
 import type { IAutoMovieRenderBodyPlayer } from "../../scene/mesh/IAutoMovieRenderBodyPlayer";
 import type { IAutoMovieRenderModelInstance } from "../../scene/mesh/IAutoMovieRenderModelInstance";
 import type { IAutoMovieRenderPreparedModel } from "../../scene/mesh/IAutoMovieRenderPreparedModel";
+import { readDrawFaults } from "../draw-faults/readDrawFaults";
 import { prepareSceneModel } from "../scene-assembly/prepareSceneModel";
 import { foldStagedTube } from "../test/render/foldStagedTube";
 import { openTestSkinWorkers } from "../test/render/openTestSkinWorkers";
@@ -89,7 +91,35 @@ describe("prepareStagedSkin", (): void => {
       assert.ok(reach > 0.01, `the contact moves ${reach} m`);
       assert.equal(solves(), 0);
       assert.equal(direct.solves(), SECONDS.length);
-      assert.throws((): void => write(sample(2), 2.5), /from 0 to 2 s and is asked for 2.5 s/u);
+      // Nothing was prepared for a second beyond the end, so it is solved for the picture.
+      write(sample(1), 2.5);
+      fold(posed!, 1);
+      assert.equal(solves(), 1);
+      assert.ok(apart(points(played!), points(posed!)) <= 1e-6);
+    } finally {
+      prepared.dispose(true);
+    }
+  });
+
+  test("finds what the skin does between two steps where its folds are deepest", (): void => {
+    const prepared: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
+    try {
+      const [plain, played, posed]: readonly IAutoMovieRenderModelInstance[] = [prepared.instantiate(), prepared.instantiate(), prepared.instantiate()];
+      const asked: number[] = [];
+      bind(plain!).binding.prepare({ ...motion, read: (second, side): IAutoMovieStagedSampleBody => {
+        asked.push(second);
+        return read(second, side);
+      } });
+      // The last second asked of the closing half is the one that its keys are compared at.
+      const between: number = asked.filter((second): boolean => second < 1).at(-1)!;
+      assert.ok(between > 0.9, `${between} s`);
+      // The tube springs open there for a moment that no step meets.
+      const event: IAutoMovieRenderBodyMotion["read"] = (second, side) => read(Math.abs(second - between) < 1e-9 ? 0 : second, side);
+      const { binding, solves } = bind(played!);
+      binding.prepare({ ...motion, read: event }).write(sample(0), between);
+      fold(posed!, 0);
+      assert.equal(solves(), 0);
+      assert.ok(apart(points(played!), points(posed!)) <= 0.005);
     } finally {
       prepared.dispose(true);
     }
@@ -119,7 +149,7 @@ describe("prepareStagedSkin", (): void => {
     }
   });
 
-  test("binds a changed shape again from any pose, and draws no old motion on it", (): void => {
+  test("draws a changed shape by its older rig and says so, until it is bound again", (): void => {
     const prepared: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
     try {
       const [bound, posed]: readonly IAutoMovieRenderModelInstance[] = [prepared.instantiate(), prepared.instantiate()];
@@ -129,9 +159,21 @@ describe("prepareStagedSkin", (): void => {
       const { geometry } = model.parts[0]!;
       const { mesh: { positions } } = geometry as unknown as { readonly mesh: { readonly positions: readonly number[] } };
       for (const instance of [bound!, posed!]) instance.applyShape({ positions: new Map([["tube", positions.map((x): number => 1.1 * x)]]) });
-      for (const draw of [(): void => old.write(sample(1)), (): void => player.write(sample(1), 1), (): unknown => old.prepare(motion)])
-        assert.throws(draw, /Bind the rig of the new shape/u);
+      const { object } = bound!.model;
+      const codes = (): readonly string[] => readDrawFaults(object).map(({ code }): string => code);
+      assert.deepEqual(codes(), []);
+      // The bones have not moved, so the older rig draws the new skin rightly. No old key is laid on it.
+      for (const [second, draw] of [
+        [1, (): void => old.write(sample(1))], [0.8, (): void => player.write(sample(0.8), 0.8)],
+        [1, (): void => old.prepare(motion).write(sample(1), 1)],
+      ] as const) {
+        draw();
+        fold(posed!, second);
+        assert.ok(apart(points(bound!), points(posed!)) <= 1e-6, `${second} s by the older rig`);
+        assert.deepEqual(codes(), ["rig-stale"]);
+      }
       const next: IAutoMovieRenderBodyBinding = bound!.bindBody(staged);
+      assert.deepEqual(codes(), []);
       for (const second of [1, 0]) {
         next.write(sample(second));
         fold(posed!, second);
@@ -144,10 +186,16 @@ describe("prepareStagedSkin", (): void => {
     }
   });
 
-  test("needs the skeleton of the skin", (): void => {
+  test("draws a skin without its contacts when its skeleton is missing, and names it", (): void => {
     const prepared: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
     try {
-      assert.throws((): unknown => prepared.instantiate().bindBody({ rig: staged.rig }), /need its skeleton/u);
+      const instance: IAutoMovieRenderModelInstance = prepared.instantiate();
+      const rest: readonly number[] = points(instance);
+      instance.bindBody({ rig: staged.rig }).write(sample(1));
+      assert.deepEqual(points(instance), rest);
+      assert.deepEqual(readDrawFaults(instance.model.object).map(({ code }): string => code), ["skeleton-missing"]);
+      instance.bindBody(staged);
+      assert.deepEqual(readDrawFaults(instance.model.object), []);
     } finally {
       prepared.dispose(true);
     }

@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 
 import { GYM_INPUTS } from "../../executable/cases/internal/GYM_INPUTS";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
-import { assertArchetypeRefused } from "../../internal/test/archetypes/assertArchetypeRefused";
+import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeParallelBars } from "./AutoMovieArchetypeParallelBars";
@@ -75,12 +75,12 @@ describe("AutoMovieArchetypeParallelBars", (): void => {
     }
   });
 
-  test("refuses girders that would meet and posts outside their rail", (): void => {
-    assertArchetypeRefused(
+  test("reports girders that would meet and posts outside their rail", (): void => {
+    assertArchetypeFault(
       AutoMovieArchetypeParallelBars.create({ location, ...dipStation, spacing: 0.05 }, 1),
       /girder-left enters .* into girder-right/,
     );
-    assertArchetypeRefused(
+    assertArchetypeFault(
       AutoMovieArchetypeParallelBars.create({ location, ...low, posts: 2.2 }),
       /Columns must fit under the rail/,
     );

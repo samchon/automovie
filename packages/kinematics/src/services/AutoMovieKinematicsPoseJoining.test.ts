@@ -141,7 +141,7 @@ describe("Curves of any rig through solved poses", (): void => {
     }
   });
 
-  test("a knot keeps the rate of each side, and one with two places is refused", (): void => {
+  test("a knot keeps the rate and the place of each side", (): void => {
     const staging = read([SIX_LEGGED_RIG]);
     const still = turned(staging, 0);
     const moved = (value: number, rate: number): IAutoMovieResolvedPose => pose(turned(staging, value), turned(staging, rate));
@@ -153,8 +153,11 @@ describe("Curves of any rig through solved poses", (): void => {
     const curve = acceptStaged(join({ staging, unknowns: alone(1), knots: knots(0.5) }))[0]?.coordinates[1];
     near(evaluateStagedCurve(curve, 1 - 1e-9, 1)[0] ?? 0, 2, 1e-6);
     near(evaluateStagedCurve(curve, 1 + 1e-9, 1)[0] ?? 0, -1, 1e-6);
-    const jump = join({ staging, unknowns: alone(1), knots: knots(0.6) });
-    assert.equal(jump.success ? "" : jump.errors[0]?.kind, "conflict");
+    const jump = acceptStaged(join({ staging, unknowns: alone(1), knots: knots(0.6) }))[0]?.coordinates[1];
+    near(evaluateStagedCurve(jump, 1 - 1e-9)[0] ?? 0, 0.6, 1e-8);
+    near(evaluateStagedCurve(jump, 1 + 1e-9)[0] ?? 0, 0.5, 1e-8);
+    near(evaluateStagedCurve(jump, 1 - 1e-9, 1)[0] ?? 0, 2, 1e-6);
+    near(evaluateStagedCurve(jump, 1 + 1e-9, 1)[0] ?? 0, -1, 1e-6);
   });
 
   test("a correction that grows has the least acceleration of all with its ends", (): void => {
@@ -254,19 +257,81 @@ describe("Curves of any rig through solved poses", (): void => {
     }
   });
 
-  test("a request that names no movement is refused", (): void => {
+  /** The curves of the first body with the kinds of what is told beside them. */
+  const told = (answer: ReturnType<typeof join>): readonly [IAutoMovieResolvedPieces | undefined, readonly string[]] => [
+    answer.value[0], [...(answer.success ? [] : answer.errors), ...(answer.warnings ?? [])].map(({ kind }) => kind),
+  ];
+
+  test("of two poses at one second the later one is played, whatever their order", (): void => {
+    const staging = read([SIX_LEGGED_RIG]);
+    const at = (second: number, value: number): AutoMovieKinematicsPoseJoining.IKnot => ({ second, before: null, after: pose(turned(staging, value), turned(staging, 0)) });
+    const [curves, kinds] = told(join({ staging, unknowns: alone(1), knots: [at(2, 5), at(1, 3), at(0, 1), at(1, 4)] }));
+    assert.deepEqual(kinds, ["conflict"]);
+    [1, 4, 5].forEach((value, second) => near(evaluateStagedCurve(curves?.coordinates[1], second)[0] ?? 0, value, 1e-12));
+  });
+
+  test("an instant without rates is a rest, and one without the body is passed", (): void => {
+    const staging = read([SIX_LEGGED_RIG]);
+    const at = (second: number, value: number, rate: number | null): AutoMovieKinematicsPoseJoining.IKnot =>
+      ({ second, before: null, after: pose(turned(staging, value), rate === null ? null : turned(staging, rate)) });
+    const [bare, warned] = told(join({ staging, unknowns: alone(1), knots: [at(0, 0, 0), at(1, 2, null)] }));
+    assert.deepEqual(warned, ["missing"]);
+    near(evaluateStagedCurve(bare?.coordinates[1], 1)[0] ?? 0, 2, 1e-12);
+    near(evaluateStagedCurve(bare?.coordinates[1], 1, 1)[0] ?? 1, 0, 1e-12);
+    const [passed, missed] = told(join({ staging, unknowns: alone(1), knots: [at(0, 0, 3), { second: 1, before: null, after: { bodies: [] } }, at(2, 6, 3)] }));
+    assert.deepEqual(missed, ["missing"]);
+    near(evaluateStagedCurve(passed?.coordinates[1], 1)[0] ?? 0, 3, 1e-12);
+    assert.deepEqual(told(join({ staging, unknowns: alone(1), knots: [{ second: 1, before: null, after: { bodies: [] } }] })), [undefined, ["missing"]]);
+  });
+
+  test("a correction without time to grow begins with its pose", (): void => {
+    const staging = read([SIX_LEGGED_RIG]);
+    const [curves, kinds] = told(join({
+      staging, unknowns: alone(1), ends: [{ type: "nothing", second: 1 }, { type: "kept" }],
+      knots: [1, 2].map((second) => ({ second, before: null, after: pose(turned(staging, 4), turned(staging, 0)) })),
+    }));
+    assert.deepEqual(kinds, ["conflict"]);
+    assert.equal(curves?.interval.start, 1);
+    near(evaluateStagedCurve(curves?.coordinates[1], 1)[0] ?? 0, 4, 1e-12);
+  });
+
+  test("a root that nothing moves below waits at its nearest pose", (): void => {
     const staging = read([SIX_LEGGED_RIG]);
     const still = turned(staging, 0);
-    const rest = pose(still, still);
-    const nothing = { type: "nothing", second: 0 } as const;
-    for (const [props, kind] of [
-      [{ knots: [1, 1].map((second) => ({ second, before: null, after: rest })) }, "conflict"],
-      [{ knots: [{ second: 1, before: null, after: pose(still, null) }] }, "missing"],
-      [{ knots: [{ second: 1, before: null, after: { bodies: [] } }] }, "missing"],
-      [{ knots: [{ second: 1, before: null, after: rest }], unknowns: rooted, ends: [nothing, { type: "kept" }] }, "conflict"],
-    ] as const) {
-      const answer = join({ staging, unknowns: alone(0), ...props });
-      assert.equal(answer.success ? "" : answer.errors[0]?.kind, kind);
-    }
+    const root = { position: { x: 1, y: 2, z: 3 }, rotation: UPRIGHT };
+    const [curves, kinds] = told(join({
+      staging, unknowns: rooted, ends: [{ type: "nothing", second: 0 }, { type: "kept" }], knots: [{ second: 1, before: null, after: pose(still, still, { root }) }],
+    }));
+    assert.deepEqual(kinds, ["missing"]);
+    for (const second of [0, 0.5, 1]) assert.deepEqual([...evaluateStagedCurve(curves?.place, second)], [1, 2, 3]);
+  });
+
+  test("a root that its relation gives no link is stated in the world", (): void => {
+    const own = (link: number): IAutoMovieResolvedFrame => ({ type: "fixed", body: 0, link, site: -1, transform: { position: ZERO, rotation: UPRIGHT } });
+    const staging = read([SIX_LEGGED_RIG], [{ id: "folds", a: own(1), b: own(2) }]);
+    const still = turned(staging, 0);
+    const root = { position: { x: 1, y: 2, z: 3 }, rotation: UPRIGHT };
+    const [curves, kinds] = told(join({ staging, holders: Int32Array.of(0), unknowns: rooted, knots: [{ second: 0, before: null, after: pose(still, still, { root }) }] }));
+    assert.deepEqual(kinds, ["unsupported"]);
+    assert.equal(curves?.holder, -1);
+    assert.deepEqual([...evaluateStagedCurve(curves?.place, 0)], [1, 2, 3]);
+  });
+
+  test("a root that is stated in another frame below keeps its movement, and its joints are corrected", (): void => {
+    const staging = read([SIX_LEGGED_RIG]);
+    const still = turned(staging, 0);
+    const steady = (kind: "place" | "attitude", values: readonly number[]): IAutoMovieStagedCurve =>
+      ({ kind, width: kind === "place" ? 3 : 4, times: Float64Array.of(0, 4), coefficients: Float64Array.from(values.flatMap((value) => [value, 0, 0, 0])) });
+    const base: readonly IAutoMovieResolvedPieces[] = [{
+      body: 0, interval: { start: 0, end: 4 }, holder: 7, place: steady("place", [0, 0, 0]), attitude: steady("attitude", [0, 0, 0, 1]), still, coordinates: Array.from(still, () => null),
+    }];
+    const [curves, kinds] = told(join({
+      staging, base, unknowns: [{ body: 0, root: true, coordinates: Int32Array.of(1) }],
+      knots: [{ second: 1, before: null, after: pose(turned(staging, 5), still, { root: { position: { x: 1, y: 2, z: 3 }, rotation: UPRIGHT } }) }],
+    }));
+    assert.deepEqual(kinds, ["conflict"]);
+    assert.deepEqual([...evaluateStagedCurve(curves?.place, 1)], [0, 0, 0]);
+    assert.deepEqual([...evaluateStagedCurve(curves?.attitude, 1)], [0, 0, 0, 0]);
+    near(evaluateStagedCurve(curves?.coordinates[1], 1)[0] ?? 0, 5, 1e-12);
   });
 });

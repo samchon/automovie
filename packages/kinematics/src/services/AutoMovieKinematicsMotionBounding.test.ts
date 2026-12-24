@@ -161,6 +161,29 @@ describe("Bounds between two seconds", (): void => {
     }
   });
 
+  test("no velocity changes by more than the acceleration and the jumps give it", (): void => {
+    for (const [seed, rigs] of [[1, [EXCAVATOR_RIG, every, SIX_LEGGED_RIG, FOUR_LEGGED_RIG]], [2, [every, TWO_LEGGED_RIG, EXCAVATOR_RIG, GROUND_RIG]]] as const) {
+      const motion: IAutoMovieStagedMotion = carryMotion(seed, rigs);
+      const player = acceptStaged(AutoMovieKinematicsMotionPlaying.prepare({ motion }));
+      /** The velocity of every link origin of a body. */
+      const velocities = (second: number, side: "left" | "right", number: number): readonly (readonly number[])[] => {
+        const body = player.read({ second, side, rates: true }).bodies[number]!;
+        if (body.type === "absent") return [];
+        return motion.bodies[number]!.rig.links.map((_, link) => Array.from(body.velocities!.subarray(6 * link, 6 * link + 3)));
+      };
+      for (const [start, end] of [[0, 3], [0.8, 1.3], [1.41, 1.44], [2.05, 2.2]] as const)
+        for (const { body, link, acceleration, leap } of bound(motion, start, end, true)) {
+          if (link < 0) continue;
+          for (let step: number = 0; step < 20; ++step) {
+            const [from, to] = [step, step + 1].map((at) => start + ((end - start) * at) / 20) as [number, number];
+            const [one, other] = [velocities(from, "right", body)[link], velocities(to, "left", body)[link]];
+            if (!one || !other) continue;
+            assert.ok(Math.hypot(...one.map((value, axis) => other[axis]! - value)) <= (acceleration * (to - from) + leap) * (1 + 1e-9) + 1e-9);
+          }
+        }
+    }
+  });
+
   test("a steady turn has the speed and the turn of its farthest point", (): void => {
     const motion = alone(hinge([ball(0.2, { x: 0, y: 0.8, z: 0 })]), standing(4), curve("scalar", [0, 4], [[10, (3 * 180) / Math.PI, 0, 0]]));
     for (const [start, end] of [[0, 4], [1, 1.1], [2, 2]] as const) {
@@ -168,9 +191,34 @@ describe("Bounds between two seconds", (): void => {
       near(speed, 3, 1e-9);
       near(turn, (3 * 180) / Math.PI, 1e-9);
     }
+    // Its farthest point is drawn to the hinge by w² r, and the turning velocity stands still.
+    const [{ acceleration, spin, leap }] = bound(motion, 1, 1.1) as [IAutoMovieStagedBound];
+    near(acceleration, 9, 1e-9);
+    assert.equal(spin, 0);
+    assert.equal(leap, 0);
+    assert.equal(bound(motion, 2, 2)[0]!.acceleration, 0);
   });
 
-  test("a thrown ball rises to its top, exactly with a knot there and to its control values without", (): void => {
+  test("a hinge on a turning link changes its axis by the product of both rates", (): void => {
+    const rig: IAutoMovieRig = hinge([]);
+    const both: IAutoMovieRig = {
+      ...rig, links: [...rig.links, { id: "head", mass: null, solids: [] }],
+      joints: [...rig.joints!, { ...rig.joints![0]!, id: "nod", parent: "arm", child: "head", motion: { type: "axes", axes: [{ id: "nod", motion: "turn", direction: { x: 0, y: 1, z: 0 }, range: null, rest: 0 }] } }],
+    };
+    const base = alone(both, standing(1), curve("scalar", [0, 1], [[0, (2 * 180) / Math.PI, 0, 0]]));
+    const motion: IAutoMovieStagedMotion = {
+      ...base, curves: [...base.curves, curve("scalar", [0, 1], [[0, (3 * 180) / Math.PI, 0, 0]])], bodies: [{ ...base.bodies[0]!, coordinates: Int32Array.of(2, 3) }],
+    };
+    near(bound(motion, 0, 1)[0]!.spin, (6 * 180) / Math.PI, 1e-9);
+  });
+
+  test("a slide from rest to rest has the acceleration of its law", (): void => {
+    const { acceleration, spin } = bound(alone(hinge([]), curve("place", [0, 1], [[0, 0, 3, -2], [0, 0, 0, 0], [0, 0, 0, 0]]), null), 0, 1)[0]!;
+    near(acceleration, 6, 1e-9);
+    assert.equal(spin, 0);
+  });
+
+  test("a thrown ball rises to its top, with a knot there and without", (): void => {
     const [g, time, radius] = [9.81, 1.2, 0.11];
     const rise: number = (g * time) / 2;
     const thrown = (times: readonly number[]): IAutoMovieStagedBound => {
@@ -179,17 +227,19 @@ describe("Bounds between two seconds", (): void => {
         curve("place", times, rows.flatMap((row) => [[0, 0, 0, 0], row, [0, 0, 0, 0]])), null), 0, time)[0]!;
     };
     const [cut, whole] = [thrown([0, time / 2, time]), thrown([0, time])];
-    near(cut.most.y, (g * time * time) / 8 + radius, 1e-9);
-    near(whole.most.y, (g * time * time) / 6 + radius, 1e-9);
     for (const one of [cut, whole]) {
+      // Over a parabola the way at most h²/8 times its acceleration beyond both ends is met.
+      near(one.most.y, (g * time * time) / 8 + radius, 1e-9);
       near(one.speed, rise, 1e-9);
       near(one.least.y, -radius, 1e-9);
+      near(one.acceleration, g, 1e-9);
+      near(one.leap, 0, 1e-9);
       assert.equal(one.turn, 0);
     }
   });
 
   test("the excess over the top of an arc falls with the square of the length of the part", (): void => {
-    const motion = alone(hinge([ball(0, { x: 0, y: 1, z: 0 })]), standing(1), curve("scalar", [0, 1], [[(-0.47 * 180) / Math.PI, 180 / Math.PI, 0, 0]]));
+    const motion = alone(hinge([ball(0.01, { x: 0, y: 0.99, z: 0 })]), standing(1), curve("scalar", [0, 1], [[(-0.47 * 180) / Math.PI, 180 / Math.PI, 0, 0]]));
     for (const [parts, excess] of [[1, 0.017], [4, 0.0021], [16, 0.00004]] as const) {
       const top: number = Math.max(...Array.from({ length: parts }, (_, part) => bound(motion, part / parts, (part + 1) / parts)[0]!.most.y));
       assert.ok(top >= 1 && top <= 1 + excess);
@@ -232,6 +282,10 @@ describe("Bounds between two seconds", (): void => {
     near(bound(motion, 0.9, 1.1)[0]!.speed, 3, 1e-9);
     near(bound(motion, 1, 1)[0]!.speed, 3, 1e-9);
     near(bound(motion, 1, 1.1)[0]!.speed, 1, 1e-9);
+    // The hit turns 3 m/s down into 1 m/s up. It counts inside the interval and not at its border.
+    near(bound(motion, 0.9, 1.1)[0]!.leap, 4, 1e-9);
+    near(bound(motion, 0.9, 1.1)[0]!.acceleration, 0, 1e-9);
+    for (const [start, end] of [[1, 1.1], [0.9, 1], [1, 1]] as const) assert.equal(bound(motion, start, end)[0]!.leap, 0);
     near(bound(motion, 0.9, 1.1)[0]!.least.y, 0, 1e-9);
   });
 
@@ -294,6 +348,20 @@ describe("Bounds between two seconds", (): void => {
     }
   });
 
+  test("loose parts have their own acceleration, and jump from one block to the next", (): void => {
+    const block = (start: number, speeds: readonly [number, number]): IAutoMovieStagedLoose => ({
+      part: 0, interval: { start, end: start + 1 }, step: 1, points: 1, link: -1, error: 0, depth: null,
+      places: Float32Array.of(0, 0, 0, 0, 0, 0), speeds: Float32Array.of(speeds[0], 0, 0, speeds[1], 0, 0),
+    });
+    const base = alone(hinge([]), standing(2), null);
+    const motion: IAutoMovieStagedMotion = { ...base, bodies: [{ ...base.bodies[0]!, loose: [block(0, [1, -1]), block(1, [2, -2])] }] };
+    // The way s - s² turns back with 2 m/s², and the one after it with 4.
+    near(bound(motion, 0, 1)[0]!.acceleration, 2, 1e-9);
+    near(bound(motion, 0, 2)[0]!.acceleration, 4, 1e-9);
+    near(bound(motion, 0, 2)[0]!.leap, 3, 1e-9);
+    assert.equal(bound(motion, 0, 1)[0]!.leap, 0);
+  });
+
   test("a ground keeps its box in the world under each rule of its height", (): void => {
     const plane = { kind: "plane" as const, originHeight: 1, slopeX: 0.5, slopeZ: -0.25 };
     for (const [rule, low, high] of [
@@ -333,11 +401,15 @@ describe("Bounds between two seconds", (): void => {
     assert.deepEqual(bound(motion, 0.4, 2.2), all.filter(({ link }) => link === -1));
   });
 
-  test("an interval outside the motion, a turned one and a body that is none are refused", (): void => {
+  test("an interval outside the motion, a turned one and a body that is none are told, and the rest is bounded", (): void => {
     const motion: IAutoMovieStagedMotion = carryMotion(1);
     const kinds = (start: number, end: number, bodies: Int32Array | null = null): readonly string[] =>
       refuseStaged(AutoMovieKinematicsMotionBounding.bound({ motion, interval: { start, end }, bodies, links: false })).map(({ kind }) => kind);
     for (const [start, end] of [[5, 6], [2, 1], [-1, 1], [Number.NaN, 1]] as const) assert.deepEqual(kinds(start, end), ["range"]);
     assert.deepEqual(kinds(0, 1, Int32Array.of(4)), ["reference"]);
+    const read = (start: number, end: number, bodies: Int32Array | null = null) => AutoMovieKinematicsMotionBounding.bound({ motion, interval: { start, end }, bodies, links: false }).value;
+    assert.deepEqual(read(2, 1), bound(motion, 1, 2));
+    assert.deepEqual(read(-1, 1), bound(motion, 0, 1));
+    assert.deepEqual(read(0, 1, Int32Array.of(4, 0)), bound(motion, 0, 1, false, Int32Array.of(0)));
   });
 });

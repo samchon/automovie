@@ -12,7 +12,7 @@ import { readDeliveryFormat } from "./readDeliveryFormat";
  *
  * A declared delivery starts from the shipped `base` it names and may change
  * its `suffix`, its `format` (container, codecs, pixel format and colour), its
- * `crf`, its `audio` (`film` or `none`) and the content `checks` that block it.
+ * `crf`, its `audio` (`film` or `none`) and the content `checks` it reports.
  * Its files lie in a folder of its own name, so two deliveries of one film
  * never replace each other's report.
  *

@@ -1,12 +1,12 @@
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerModel,
   IAutoMovieCompilerRegistry,
-  IAutoMovieModelProducts,
   IAutoMovieModelReader,
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import type { IHumanPolygonContactProfile } from "./IHumanPolygonContactProfile";
+import type { IHumanPolygonContacts } from "./IHumanPolygonContacts";
 import { humanFinding } from "./humanFinding";
 
 /**
@@ -17,7 +17,7 @@ import { humanFinding } from "./humanFinding";
  */
 export function humanPolygonContacts(
   input: humanPolygonContacts.IInput,
-): IAutoMovieResult<IAutoMovieCompilerModel.IPolygonContacts, IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null> {
+): IAutoMovieResult<IHumanPolygonContacts, IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null> {
   const owners = new Map<string, string>();
   const groups = new Map<string, number[]>();
   const adjacent = new Map<string, Set<string>>();
@@ -74,7 +74,7 @@ export namespace humanPolygonContacts {
 
   /** A mass, material or unrelated inertial edit cannot change the filter. */
   export function input(
-    profile: Pick<IAutoMovieModelProducts.IHumanSegments, "segments" | "collisionExclusions" | "joints">,
+    profile: IHumanPolygonContactProfile,
     partIds: readonly string[],
   ): IInput {
     return {

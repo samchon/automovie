@@ -1,6 +1,7 @@
 import type { AutoMovieCompilerSide, IAutoMovieMotionInterval, IAutoMovieResolvedStatement } from "@automovie/interface";
 
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
+import { nameStatement } from "../motion-measuring/nameStatement";
 import { statementInterval } from "../motion-measuring/statementInterval";
 import { momentSide } from "./momentSide";
 import { nameMoment } from "./nameMoment";
@@ -22,13 +23,15 @@ interface IAskedTime {
  * Find the seconds in which a statement is asked, or what kept it from having any.
  *
  * It ends at the first of its cuts that comes. A begin that never came is named by its
- * moment, and so is a cut that came no later than the begin.
+ * moment, and so is a cut that came no later than the begin. A statement without a moment is
+ * named itself.
  */
 export function askedTime(context: IMeasureContext, resolved: IAutoMovieResolvedStatement): IAskedTime | string {
   const { motion, schedule: { seconds }, staging } = context;
   const { start: first, end: last } = motion.interval;
   const whole: IAutoMovieMotionInterval | null = statementInterval(resolved, seconds, last);
   if (!whole) {
+    if (resolved.from < 0) return nameStatement(resolved.address);
     const begin: number = seconds[resolved.from]!;
     return nameMoment(staging, [...resolved.cuts].find((cut) => seconds[cut]! <= begin) ?? resolved.from);
   }

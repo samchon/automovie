@@ -10,6 +10,6 @@ export const CACHE_OPTIONS: readonly IHostOption[] = [
   {
     name: "empty",
     value: null,
-    text: "Drop every archive that no running server uses.",
+    text: "Drop every archive that no running server uses, and every compiler result.",
   },
 ];

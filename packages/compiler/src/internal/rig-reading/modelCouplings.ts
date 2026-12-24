@@ -8,12 +8,16 @@ import { rigFinding } from "./rigFinding";
 /**
  * Make the couplings that a model states between its joints.
  *
- * A follower at a fixed ratio `r` keeps `follower − r · leader` at one value. A
- * measured one follows by its table. A joint that another one has to free is latched.
+ * A follower at a fixed ratio `r` keeps `follower − r · leader` at one value, and at a
+ * ratio of 0 it alone keeps it. A measured one follows by its table, and a slider by the crank and the
+ * rod that drive it. A joint that another one has to free is latched.
  *
- * A sum holds in both directions. For places that is what a ratio says. That the
- * follower cannot drive the leader is a statement about forces, which no coupling
- * carries.
+ * A coupling binds the places of both alike, whichever moves. A follower that cannot drive its
+ * leader is a statement about forces, and the coupling then bears what pushes it.
+ *
+ * A joint that is held at 0 counts like any other, so its law keeps the other one at a
+ * single value. A coupling that a rig cannot hold is left out with an error, and its joints
+ * move freely.
  *
  * @reference MuJoCo da8449a12f, joint equality with a linear polynomial.
  */
@@ -30,13 +34,15 @@ export function modelCouplings(
   const couplings: IAutoMovieRigCoupling[] = [];
   if (source.entity === null)
     for (const { id, follows } of source.affordances) {
-      if (follows?.type === "ratio") join(id, { type: "ratio", leader: follows.id, ratio: follows.ratio });
-      if (follows?.type === "table") join(id, { type: "table", leader: follows.id, points: follows.table });
+      if (follows === undefined) continue;
+      const both: Pick<IAutoMovieJointCoupling, "leader" | "reversible"> =
+        { leader: follows.id, ...(follows.reversible === undefined ? {} : { reversible: follows.reversible }) };
+      join(id, follows.type === "ratio" ? { type: "ratio", ...both, ratio: follows.ratio } : { type: "table", ...both, points: follows.table });
     }
   for (const { bone, joint } of source.entity?.rig.bones ?? []) {
     if (joint.type === "fixed" || joint.type === "spherical") continue;
     if (joint.coupling !== undefined) join(bone, joint.coupling);
-    if (joint.interlock !== undefined && moving.has(bone) && moving.has(joint.interlock.by))
+    if (joint.interlock !== undefined && single(bone, joint.interlock.by))
       couplings.push({
         type: "latch",
         id: `${bone}#latch`,
@@ -48,34 +54,43 @@ export function modelCouplings(
   return couplings;
 
   function join(follower: string, law: IAutoMovieJointCoupling): void {
-    // A coordinate that is held at 0 is no coordinate of the rig.
-    if (!moving.has(follower) || !moving.has(law.leader)) return;
-    const id: string = `${follower}#follows`;
-    if (law.type === "table")
-      couplings.push({ type: "table", id, leader: { of: law.leader }, follower: { of: follower }, rows: law.points });
-    else if (law.type === "ratio" && law.ratio !== 0) {
+    if (!single(follower, law.leader)) return;
+    const both = { id: `${follower}#follows`, leader: { of: law.leader }, follower: { of: follower } };
+    const holds: { readonly holds?: true } = law.reversible === false ? { holds: true } : {};
+    if (law.type === "table") couplings.push({ type: "table", ...both, rows: law.points, ...holds });
+    else if (law.type === "crankSlider") {
+      const { crank, rod, offset, dead } = law;
+      couplings.push({
+        type: "rod", ...both, crank, rod, ...(offset === undefined ? {} : { offset }), ...(dead === undefined ? {} : { dead }), ...holds,
+      });
+    } else {
       const offset: number = law.offset ?? 0;
       couplings.push({
         type: "sum",
-        id,
+        id: both.id,
         terms: [
-          { coordinate: { of: follower }, factor: 1 },
-          { coordinate: { of: law.leader }, factor: 0 - law.ratio },
+          { coordinate: both.follower, factor: 1 },
+          ...(law.ratio === 0 ? [] : [{ coordinate: both.leader, factor: 0 - law.ratio }]),
         ],
         range: { least: offset, most: offset },
+        // One that stands at its offset alone has no leader that it could drive.
+        ...(holds.holds === undefined || law.ratio === 0 ? {} : { holds: both.follower }),
       });
-    } else
+    }
+  }
+
+  /** Whether both joints of a coupling have one coordinate. One that has not is named. */
+  function single(bound: string, other: string): boolean {
+    const wrong: readonly string[] = [bound, other].filter((id) => !moving.has(id));
+    if (wrong.length > 0)
       report.push(rigFinding({
         kind: "unsupported",
         segments: [],
-        value: follower,
-        expected: "A ratio that is not 0, or a table",
-        reason: law.type === "ratio"
-          ? `"${follower}" follows "${law.leader}" at the ratio 0 and so never moves.`
-          : `"${follower}" follows "${law.leader}" by a rod, for which a rig has no coupling.`,
-        fix: law.type === "ratio"
-          ? "Give the follower the range from 0 to 0."
-          : "State the places of both as a table, or the rod as a link that closes a loop.",
+        value: bound,
+        expected: "Two joints that each turn or slide about one axis",
+        reason: `"${bound}" is coupled with "${other}", and ${wrong.map((id) => `"${id}"`).join(" and ")} has no single coordinate. The coupling is left out.`,
+        fix: "State it in `entity.rig.couplings`, where `{ of, axis }` names one coordinate of such a joint, or couple joints of one axis.",
       }));
+    return wrong.length === 0;
   }
 }

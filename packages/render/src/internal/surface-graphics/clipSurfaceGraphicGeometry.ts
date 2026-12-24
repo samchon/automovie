@@ -1,17 +1,15 @@
 import * as THREE from "three";
 
 import type { ISurfaceOutlineCell } from "./ISurfaceOutlineCell";
-import type { ISurfaceOutlinePoint } from "./ISurfaceOutlinePoint";
 import { signedTriangleArea2 } from "./signedTriangleArea2";
 
 /**
- * Clip a surface graphic's flat geometry to its surface's outline.
+ * Clip a surface graphic's flat geometry to the triangles of its surface, and
+ * lay it on them where they have a relief.
  *
  * No triangle then paints where the face has no surface. The geometry lies in
- * the face frame's XZ plane, as every graphic mesh does. The outline, a simple
- * polygon in the same plane, is cut into triangles by
- * `THREE.ShapeUtils.triangulateShape`; each of the geometry's triangles is
- * clipped against each outline triangle by Sutherland–Hodgman (Sutherland and
+ * the face frame's XZ plane, as every graphic mesh does. Each of its triangles
+ * is clipped against each cell by Sutherland–Hodgman (Sutherland and
  * Hodgman 1974, "Reentrant Polygon Clipping", Communications of the ACM 17(1)),
  * and the convex piece left is fanned back into triangles. Every attribute,
  * position, normal and texture coordinate alike, is interpolated linearly along
@@ -21,34 +19,15 @@ import { signedTriangleArea2 } from "./signedTriangleArea2";
  * input is disposed.
  *
  * @param geometry A graphic mesh's geometry in the face frame, `y` ignored.
- * @param outline The surface's outline in the face frame's XZ plane, metres.
+ * @param cells The surface's triangles, whose projections on the face do not
+ *   overlap.
  * @returns A new geometry with the same attributes, covering exactly the part
- *   of the input inside the outline.
+ *   of the input inside the cells.
  */
 export function clipSurfaceGraphicGeometry(
   geometry: THREE.BufferGeometry,
-  outline: readonly ISurfaceOutlinePoint[],
+  cells: readonly ISurfaceOutlineCell[],
 ): THREE.BufferGeometry {
-  const contour: THREE.Vector2[] = outline.map(
-    (point: { x: number; z: number }): THREE.Vector2 =>
-      new THREE.Vector2(point.x, point.z),
-  );
-  const cells: ISurfaceOutlineCell[] =
-    THREE.ShapeUtils.triangulateShape(contour, []).map(
-      ([i, j, k]: number[]): {
-        a: THREE.Vector2;
-        b: THREE.Vector2;
-        c: THREE.Vector2;
-      } => {
-        // Each clip triangle counter-clockwise in XZ, so inside is the left.
-        const [a, b, c]: [THREE.Vector2, THREE.Vector2, THREE.Vector2] = [
-          contour[i!]!,
-          contour[j!]!,
-          contour[k!]!,
-        ];
-        return signedTriangleArea2(a, b, c) >= 0 ? { a, b, c } : { a, b: c, c: b };
-      },
-    );
   const names: string[] = Object.keys(geometry.attributes);
   const sizes: number[] = names.map(
     (name: string): number => geometry.getAttribute(name).itemSize,
@@ -81,6 +60,33 @@ export function clipSurfaceGraphicGeometry(
   function turn(a: number[], b: number[], c: number[]): number {
     return (x(b) - x(a)) * (z(c) - z(a)) - (z(b) - z(a)) * (x(c) - x(a));
   }
+  const shading: number = names.indexOf("normal");
+  const normalAt: number = sizes
+    .slice(0, Math.max(0, shading))
+    .reduce((sum: number, n: number): number => sum + n, 0);
+  // Put a flat vertex on the surface over its cell.
+  function lay(flat: number[], { a, b, c, relief }: ISurfaceOutlineCell): number[] {
+    if (relief === undefined) return flat;
+    const at: THREE.Vector2 = new THREE.Vector2(x(flat), z(flat));
+    const whole: number = signedTriangleArea2(a, b, c);
+    const second: number = signedTriangleArea2(a, at, c) / whole;
+    const third: number = signedTriangleArea2(a, b, at) / whole;
+    const shares: readonly [number, number, number] = [1 - second - third, second, third];
+    const laid: number[] = [...flat];
+    laid[offset + 1] = shares.reduce(
+      (sum: number, share: number, k: number): number => sum + share * relief.heights[k]!,
+      0,
+    );
+    if (shading >= 0) {
+      const normal: THREE.Vector3 = new THREE.Vector3();
+      shares.forEach((share: number, k: number): void => {
+        normal.addScaledVector(relief.normals[k]!, share);
+      });
+      normal.normalize();
+      laid.splice(normalAt, 3, normal.x, normal.y, normal.z);
+    }
+    return laid;
+  }
   const out: number[][] = names.map((): number[] => []);
   function emit(v: number[]): void {
     let at: number = 0;
@@ -102,7 +108,20 @@ export function clipSurfaceGraphicGeometry(
     const facing: number = Math.sign(
       turn(triangle[0]!, triangle[1]!, triangle[2]!),
     );
+    const [lowX, highX, lowZ, highZ]: number[] = [
+      Math.min(...triangle.map(x)),
+      Math.max(...triangle.map(x)),
+      Math.min(...triangle.map(z)),
+      Math.max(...triangle.map(z)),
+    ];
     for (const cell of cells) {
+      if (
+        Math.min(cell.a.x, cell.b.x, cell.c.x) > highX! ||
+        Math.max(cell.a.x, cell.b.x, cell.c.x) < lowX! ||
+        Math.min(cell.a.y, cell.b.y, cell.c.y) > highZ! ||
+        Math.max(cell.a.y, cell.b.y, cell.c.y) < lowZ!
+      )
+        continue;
       let polygon: number[][] = triangle;
       for (const [p, q] of [
         [cell.a, cell.b],
@@ -138,9 +157,9 @@ export function clipSurfaceGraphicGeometry(
           Math.sign(turn(polygon[0]!, polygon[k]!, polygon[k + 1]!)) !== facing
         )
           continue;
-        emit(polygon[0]!);
-        emit(polygon[k]!);
-        emit(polygon[k + 1]!);
+        emit(lay(polygon[0]!, cell));
+        emit(lay(polygon[k]!, cell));
+        emit(lay(polygon[k + 1]!, cell));
       }
     }
   }

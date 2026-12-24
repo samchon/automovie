@@ -15,15 +15,14 @@ import { carryHumanSkinCorrectives } from "./carryHumanSkinCorrectives";
  * morph targets, contact regions, UVs, colors, physical vertices and optional
  * material coordinates strictly synchronized.
  *
- * Port of `prune_vertices` from
- * `google/GNM@786bc242b0c37c40009c585baf5de4a3ee1c4539` (Apache-2.0),
- * `gnm/shape/gnm_xnp.py:1295-1402`: validates and slices skinning/deformation
- * arrays before constructing the pruned geometry, maps retained vertex indices
- * via a `-1`/scatter map, drops any triangle referencing a pruned vertex, and
- * slices UVs and vertex attributes in lockstep. The input mesh is never mutated.
+ * A triangle that names a pruned vertex is dropped. The input mesh is never
+ * mutated.
  *
  * Intended for partial-body and garment-occluded skin culling alongside
  * `GarmentCoverageMask`.
+ *
+ * @reference GNM gnm/shape/gnm_xnp.py at 786bc242b0c37c40009c585baf5de4a3ee1c4539
+ *   (Apache-2.0), `prune_vertices`, ported; https://github.com/google/GNM
  *
  * @param mesh Immutable prepared skin mesh.
  * @param keepVertexMask Truthy/nonzero entry retains vertex `v`; falsy/zero prunes it.

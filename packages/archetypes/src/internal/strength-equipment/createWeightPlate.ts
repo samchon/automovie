@@ -13,6 +13,7 @@ import { authoredLimits } from "../authored-measures/authoredLimits";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { WEIGHT_PLATE_UNITS } from "./WEIGHT_PLATE_UNITS";
 
 type Affordance = AutoMovieArchetypeWeightPlate.Affordance;
@@ -213,7 +214,7 @@ export function createWeightPlate(
       parent: { part: null, offset: { y: radius }, turn: { x: 90 } },
       child: { part: id },
     })),
-    sites,
+    sites: touching(sites),
     physics: { mass: quantity<Dimension>("mass"), material: params.material },
   };
 }

@@ -30,7 +30,7 @@ export interface IAutoMovieCompiledModel<
   Id extends string = string,
   Dimension extends string = string,
 > {
-  /** The family's name, such as `chair`, which refusals carry. */
+  /** The family's name, such as `chair`, which findings carry. */
   archetype: string;
 
   /** Model id. */
@@ -246,6 +246,13 @@ export namespace IAutoMovieCompiledModel {
     fragments: IPiece<Id, Dimension>[];
 
     /**
+     * Ids of the parts with matter but no mass or density, in the order of the
+     * model's parts. Each lies in its piece and adds nothing to the piece's mass.
+     * Empty when every part is weighed.
+     */
+    unweighed: readonly string[];
+
+    /**
      * Velocity of every piece's own centre of mass, the remainder's too, metres
      * per second, in the model's space.
      */
@@ -296,6 +303,12 @@ export namespace IAutoMovieCompiledModel {
 
     /** What was measured of its matter, or `null` for a line that is only drawn. */
     matter: IAutoMovieModelLine.IMatter | null;
+
+    /**
+     * Greatest distance in metres by which its pieces may leave the curve in which it
+     * hangs. Absent, none was stated.
+     */
+    deviation?: number;
   }
 
   /** Where a line is made fast. */

@@ -1,9 +1,9 @@
 import type { AutoMovieVector2Tuple } from "@automovie/interface";
 
-import { orient2d } from "../convex-hull/hullQueries/orient2d";
+import { orientSolidChart } from "../solid-chart-mesh/orientSolidChart";
 
 /**
- * Whether two closed segments share any point, by orientation signs.
+ * Whether two closed segments share any point, by exact orientation signs.
  *
  * No tolerance applies: an end touches only when its orientation is zero.
  * `segmentsTouch` allows for rounded coordinates.
@@ -14,10 +14,10 @@ export function tupleSegmentsMeet(
   c: Readonly<AutoMovieVector2Tuple>,
   d: Readonly<AutoMovieVector2Tuple>,
 ): boolean {
-  const atA: number = Math.sign(orient2d(c, d, a));
-  const atB: number = Math.sign(orient2d(c, d, b));
-  const atC: number = Math.sign(orient2d(a, b, c));
-  const atD: number = Math.sign(orient2d(a, b, d));
+  const atA: number = orientSolidChart(c, d, a);
+  const atB: number = orientSolidChart(c, d, b);
+  const atC: number = orientSolidChart(a, b, c);
+  const atD: number = orientSolidChart(a, b, d);
   if (atA * atB < 0 && atC * atD < 0) return true;
   return (
     (atA === 0 && within(c, d, a)) ||

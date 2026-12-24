@@ -6,6 +6,23 @@ import { CART_INPUTS } from "./internal/CART_INPUTS";
 
 const IN: number = AutoMovieArchetypeUnits.INCH;
 
+/** A wagon's authored sizes that its turning front wheel meets, metres. */
+const WAGON_BODY = { board: 0.03, wheelWidth: 0.06, turnGap: 0.02 };
+
+/**
+ * Where the inner face of that wheel, at the height of its axle, comes within
+ * the gap of a side board, degrees. The wheels are 46 in high on a 60 in track,
+ * and the bed is 42 in wide inside.
+ */
+const WAGON_LOCK: number = ((): number => {
+  const across: number = 30 * IN - 0.5 * WAGON_BODY.wheelWidth;
+  const along: number = 23 * IN;
+  const side: number = 21 * IN + WAGON_BODY.board + WAGON_BODY.turnGap;
+  return (
+    ((Math.acos(side / Math.hypot(across, along)) - Math.atan2(along, across)) * 180) / Math.PI
+  );
+})();
+
 /** A site stands this far from the model's origin along one axis. */
 function stands(
   name: string,
@@ -41,6 +58,14 @@ function carriage(
     model: "brewster",
     ...CART_INPUTS.carriage,
     ...change,
+  });
+}
+
+/** The six-mule Army wagon of 1882. */
+function wagon() {
+  return AutoMovieArchetypeCart.create({
+    location: { file: "src/executable/cases/cartCases.ts", line: 48, column: 10 },
+    kind: "wagon",
   });
 }
 
@@ -194,7 +219,7 @@ export const cartCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "cart-wagon-army-1882": {
-    create: () => AutoMovieArchetypeCart.create({ location: { file: "src/executable/cases/cartCases.ts", line: 60, column: 19 },  kind: "wagon" }),
+    create: () => AutoMovieArchetypeCart.create({ location: { file: "src/executable/cases/cartCases.ts", line: 60, column: 19 },  kind: "wagon", ...WAGON_BODY }),
     promises: [
       stands("the bed is centred across the wagon", "bed", "x", 0),
       {
@@ -244,8 +269,8 @@ export const cartCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the front axle turns until a wheel comes beside the body",
         read: { type: "size", site: "frontAxle", of: "travel" },
-        equals: 14.4,
-        within: 0.5,
+        equals: WAGON_LOCK,
+        within: 1e-6,
       },
       {
         name: "the bed lies on its hind bolster",
@@ -277,7 +302,7 @@ export const cartCases: Readonly<Record<string, IArchetypeCase>> = {
   "cart-wagon-turned-into-its-body": {
     create: () => AutoMovieArchetypeCart.create({ location: { file: "src/executable/cases/cartCases.ts", line: 248, column: 19 }, kind: "wagon" }),
     state: { frontAxle: 30 },
-    refused: true,
+    faults: true,
   },
   "cart-carriage": {
     create: () => carriage(),
@@ -331,9 +356,65 @@ export const cartCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  ...Object.fromEntries(
+    ([
+      ["cart-carriage-pole-raised", carriage, 0, "footboard"],
+      ["cart-carriage-pole-raised-with-its-axle-turned", carriage, 40, "footboard"],
+      ["cart-wagon-tongue-raised", wagon, 0, "bed-floor"],
+      ["cart-wagon-tongue-raised-with-its-axle-turned", wagon, -14, "bed-floor"],
+    ] as const).map(([name, create, frontAxle, over]): [string, IArchetypeCase] => [
+      name,
+      {
+        create: () => create(),
+        state: ({ affordances }) => ({
+          frontAxle,
+          drawbarPitch: -affordances.find(({ id }) => id === "drawbarPitch")!.reverse!,
+        }),
+        promises: [
+          {
+            name: "the pole at the top of its travel stands clear of the body over it",
+            read: {
+              type: "gap",
+              from: ["pole"],
+              to: [over, name.includes("wagon") ? "bolster-front" : "king-post"],
+            },
+            least: 0.005,
+          },
+          {
+            name: "its hinge keeps its place ahead of the front axle",
+            read: { type: "distance", from: { site: "frontAxle" }, to: { site: "drawbarPitch" } },
+            equals: { read: { type: "dimension", id: "poleHitch" } },
+            within: 1e-6,
+          },
+        ],
+      },
+    ]),
+  ),
+  "cart-carriage-of-thicker-walls": {
+    create: () => carriage({ wall: 0.06, benchDepth: 0.45, poleHitch: 0.15 }),
+    promises: [
+      {
+        name: "a wall is as thick as its author states",
+        read: { type: "extent", along: "z", parts: ["body-back"] },
+        equals: 0.06,
+        within: 1e-9,
+      },
+      {
+        name: "its bench is as deep as its author states",
+        read: { type: "size", site: "seat", of: "depth" },
+        equals: 0.45,
+      },
+      {
+        name: "its pole still ends one pole's length ahead of the axle",
+        read: { type: "distance", from: { site: "frontAxle" }, to: { site: "coupling" } },
+        equals: CART_INPUTS.carriage.poleLength,
+        within: 1e-6,
+      },
+    ],
+  },
   "cart-carriage-without-room-for-its-door": {
     create: () => carriage({ doorWidth: 1 }),
-    refused: "The bench and the door fit between the hind axle and the turning front wheels.",
+    faults: "The bench and the door fit between the hind axle and the turning front wheels.",
   },
   "cart-limber-chest-open": {
     create: () => AutoMovieArchetypeCart.create({ location: { file: "src/executable/cases/cartCases.ts", line: 310, column: 19 }, kind: "limber" }),
@@ -355,7 +436,7 @@ export const cartCases: Readonly<Record<string, IArchetypeCase>> = {
   "cart-limber-chest-wider-than-its-track": {
     create: () =>
       AutoMovieArchetypeCart.create({ location: { file: "src/executable/cases/cartCases.ts", line: 329, column: 7 }, kind: "limber", chestLength: 1.3 }),
-    refused: "The chest lies between the wheels' hubs.",
+    faults: "The chest lies between the wheels' hubs.",
   },
   "cart-rickshaw-hood-open": {
     create: () => rickshaw(),
@@ -386,6 +467,6 @@ export const cartCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "cart-wheels-without-spokes": {
     create: () => rickshaw({ hubDiameter: 0.98, hubLength: 0.1 }),
-    refused: "A wheel's spokes reach from its hub to its rim.",
+    faults: "A wheel's spokes reach from its hub to its rim.",
   },
 };

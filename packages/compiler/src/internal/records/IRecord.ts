@@ -12,6 +12,9 @@ export interface IRecord {
   /** Its address. Null for one that only edges name. */
   address: string | null;
 
+  /** The address of the unit of which it holds a further version. Null for every other record. */
+  beside: string | null;
+
   /** The input as a text or a digest. */
   version: string;
 

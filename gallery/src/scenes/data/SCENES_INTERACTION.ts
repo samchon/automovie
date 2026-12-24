@@ -5,7 +5,7 @@ import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
 import { SCENE_GESTURES } from "./SCENE_GESTURES";
 
-const { act, counter, object, person, scene, to, world }: typeof SceneBuild = SceneBuild;
+const { act, counter, object, person, scene, staged, to, world }: typeof SceneBuild = SceneBuild;
 
 function lookAt(x: number, y: number, z: number, hold = 0.6) {
   return { target: world(x, y, z), rise: 0.3, hold, fall: 0.3 };
@@ -16,6 +16,9 @@ const FLOOR_RIGHT: IAutoMovieMotionFrameTarget = world(-0.2, 0, 0.3);
 
 /** The floor below the counter's edge where the left hand's mug lands. */
 const FLOOR_LEFT: IAutoMovieMotionFrameTarget = world(0.2, 0, 0.3);
+
+/** The size of either mug, metres and kilograms. */
+const MUG = { wall: 0.004, handleLoop: 0.052, handleOpening: 0.03, handleDiameter: 0.012, mass: 0.31 } as const;
 
 /** A support stance on both feet. */
 const FEET: IAutoMovieMotionHumanSupport.IStance = {
@@ -189,7 +192,7 @@ export const SCENES_INTERACTION: readonly IScene[] = [
       model: "Slice", spacing: 0.45, base: 0.1, hand: 0.12, pole: 0.04, poleMass: 2.3,
     })],
   ),
-  scene(
+  staged(
     {
       id: "letting-go",
       title: "Letting go",
@@ -200,8 +203,9 @@ export const SCENES_INTERACTION: readonly IScene[] = [
       needs: [],
     },
     "letting-go",
-    [
-      person("gst", "f1", 0, 0, 0, [
+    { gst: "f1" },
+    ({ gst }, compiler) => ({ performers: [
+      person("gst", gst.body, 0, 0, 0, [
         act("pickUp", { prop: "mug", handle: "handle", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
         act(
           "stand",
@@ -233,21 +237,10 @@ export const SCENES_INTERACTION: readonly IScene[] = [
         act("stand", { hold: 0.5 }),
       ]),
     ],
-    [
-      ...counter("counter", "mug", "createDrinkware", "mug", 0, 0, {
-        wall: 0.004, handleLoop: 0.052, handleOpening: 0.03, handleDiameter: 0.012, mass: 0.31,
-      }),
-      object(
-        "mug2",
-        "createDrinkware",
-        "mug",
-        0.18,
-        0.3,
-        0,
-        SceneBuild.COUNTER_TOP,
-        { wall: 0.004, handleLoop: 0.052, handleOpening: 0.03, handleDiameter: 0.012, mass: 0.31 },
-      ),
-    ],
+    objects: counter("counter", { x: 0, z: 0, yaw: 0, measure: gst.measure }, [
+      { subject: "mug", producer: "createDrinkware", kind: "mug", params: MUG },
+      { subject: "mug2", producer: "createDrinkware", kind: "mug", side: "left", params: MUG },
+    ], compiler) }),
   ),
   scene(
     {

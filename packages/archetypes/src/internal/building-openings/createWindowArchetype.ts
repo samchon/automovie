@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWindow } from "../../models/architecture/building/AutoMovieArchetypeWindow";
+import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
 import { WINDOW_BANDS } from "./WINDOW_BANDS";
 import { WINDOW_BUILD } from "./WINDOW_BUILD";
 import { WINDOW_UNITS } from "./WINDOW_UNITS";
@@ -155,5 +156,5 @@ export function createWindowArchetype(
       },
     },
   };
-  return declareWindow(params, draw, build);
+  return declareWindow(params, takeStatedSizes(draw), build);
 }

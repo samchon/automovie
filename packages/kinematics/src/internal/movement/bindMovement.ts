@@ -61,8 +61,10 @@ export function bindMovement(
     }
     if (model.success && source.type === "vehicle") {
       const result = request.model.product(ref, { type: "runningGear" });
-      if (result.success) {
-        const gear = result.value;
+      if (result.success && !result.value)
+        errors.push(movementFinding(occurrence, "model", ref.id, "The model declares no running gear."));
+      else if (result.success) {
+        const gear = result.value!;
         inputs = { gear };
         if (gear.type !== "hull" && source.guide.type === "trajectory" &&
             (source.guide.rowing || source.guide.surface?.type === "surface"))

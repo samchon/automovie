@@ -9,7 +9,7 @@ import { refuseWay } from "../path-laying/refuseWay";
 /** Refuse a statement that has no numbers on a pose, with what stands against it. */
 export function refuseMeasured(
   statement: number,
-  kind: "missing" | "unsupported",
+  kind: "conflict" | "missing" | "undecided" | "unsupported",
   expected: string,
   reason: string,
   fix: string,

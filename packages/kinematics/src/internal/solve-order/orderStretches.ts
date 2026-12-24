@@ -19,22 +19,29 @@ import { waitForContacts } from "./waitForContacts";
  * solved together when they read each other stay whole and are one step.
  */
 export function orderStretches(props: AutoMovieKinematicsStretchOrder.IProps): IAutoMovieStagingResult<readonly AutoMovieKinematicsStretchOrder.IStep[]> {
-  const { staging: { bodies }, schedule: { seconds } } = props;
-  const { readings, waits }: IBodyReadings = findBodyReadings(props);
-  const lives: readonly (IAutoMovieMotionInterval | null)[] = bodies.map(({ from, to }): IAutoMovieMotionInterval | null => {
-    const [start, stated] = [seconds[from]!, seconds[to]!];
+  const { staging: { bodies }, schedule: { seconds }, begin, requests = [] } = props;
+  const first: number = begin === undefined ? Number.NEGATIVE_INFINITY : seconds[begin]!;
+  const found: IBodyReadings = findBodyReadings(props);
+  const { waits }: IBodyReadings = found;
+  // Behind the bodies stand the requests, which are ordered in the same way.
+  const movers: readonly Pick<AutoMovieKinematicsStretchOrder.IRun, "from" | "to">[] = [...bodies, ...requests];
+  const isNew: readonly boolean[] = movers.map(({ from }): boolean => seconds[from]! >= first);
+  const lives: readonly (IAutoMovieMotionInterval | null)[] = movers.map(({ from, to }, mover: number): IAutoMovieMotionInterval | null => {
+    const [declared, stated] = [seconds[from]!, seconds[to]!];
     // An end that never comes is that of the staging, and a begin that never comes is no life.
     const end: number = Number.isNaN(stated) ? seconds[1]! : stated;
-    return start <= end ? { start, end } : null;
+    if (isNew[mover]) return declared <= end ? { start: declared, end } : null;
+    return declared < first && first < end ? { start: first, end } : null;
   });
+  const readings: readonly IBodyReading[] = found.readings.flatMap(leftOf);
   const labels: readonly number[] = labelBodies();
   const awaited: readonly IBodyReading[] = waits.flatMap(({ from, to, goers }): readonly IBodyReading[] =>
-    goers.map(({ reader, body }): IBodyReading => ({ reader, body, from, to, closed: false, at: to, mutual: false })));
+    goers.flatMap(({ reader, body }) => leftOf({ reader, body, from, to, closed: false, at: to, mutual: false })));
   const apart: ReadonlySet<number> = new Set<number>([...readings, ...awaited]
     .filter(({ reader, body, mutual }): boolean => mutual === false && labels[reader] === labels[body]).map(({ reader }): number => labels[reader]!));
   const pieces: readonly IPiece[] = cutBodies(lives, [...readings, ...awaited].filter(isInner))
     .flatMap((ends, body: number): readonly IPiece[] => ends.map((end: number, index: number): IPiece => ({
-      body, start: index === 0 ? lives[body]!.start : ends[index - 1]!, end, isFirst: index === 0,
+      body, start: index === 0 ? lives[body]!.start : ends[index - 1]!, end, isFirst: index === 0 && isNew[body]!,
     })))
     .sort((a, b): number => a.start - b.start || a.body - b.body || a.end - b.end);
   const needs: readonly Set<number>[] = findNeeds();
@@ -43,13 +50,35 @@ export function orderStretches(props: AutoMovieKinematicsStretchOrder.IProps): I
   return {
     success: true,
     value: orderRings(needs.map((all): readonly number[] => Array.from(all))).map(({ members, after }: IOrderedRing): AutoMovieKinematicsStretchOrder.IStep => ({
-      stretches: members.map((member: number) => stretchOf(pieces[member]!)), after: Int32Array.from(after),
+      stretches: members.flatMap((member: number) => {
+        const { body, ...rest }: IPiece = pieces[member]!;
+        return body < bodies.length ? [{ body, ...momentsOf({ body, ...rest }) }] : [];
+      }),
+      runs: members.flatMap((member: number) => {
+        const one: IPiece = pieces[member]!;
+        return one.body < bodies.length ? [] : [{ request: one.body - bodies.length, ...momentsOf(one) }];
+      }),
+      after: Int32Array.from(after),
     })),
   };
 
+  /**
+   * What is left of a reading behind the begin. The state there of a body that has moved
+   * before is given. One that is new gives its own with its first piece, and only a reader
+   * that is new as well asks for it at that second itself.
+   */
+  function leftOf(reading: IBodyReading): readonly IBodyReading[] {
+    const { reader, body, from, to, at } = reading;
+    const areNew: boolean = isNew[reader]! && isNew[body]!;
+    if (from > first || (from === first && areNew)) return [reading];
+    if (to < first || (to === first && areNew === false)) return [];
+    if (at !== null && (at < first || (at === first && isNew[body] === false))) return [];
+    return [{ ...reading, from: first, closed: areNew }];
+  }
+
   /** Give bodies that wait for each other, at once or through others, the same number. */
   function labelBodies(): readonly number[] {
-    const rows: readonly Set<number>[] = bodies.map((): Set<number> => new Set<number>());
+    const rows: readonly Set<number>[] = movers.map((): Set<number> => new Set<number>());
     for (const { reader, body } of [...readings, ...waits.flatMap(({ goers }) => goers)]) rows[reader]!.add(body);
     for (const { goers, behind } of waits) for (const { body } of behind) for (const { reader } of goers) rows[body]!.add(reader);
     return Dependency.couple(rows.map((all): readonly number[] => Array.from(all)));
@@ -61,7 +90,7 @@ export function orderStretches(props: AutoMovieKinematicsStretchOrder.IProps): I
   }
 
   function findNeeds(): readonly Set<number>[] {
-    const own: readonly number[][] = bodies.map((): number[] => []);
+    const own: readonly number[][] = movers.map((): number[] => []);
     pieces.forEach(({ body }, piece: number): void => {
       own[body]!.push(piece);
     });
@@ -81,17 +110,17 @@ export function orderStretches(props: AutoMovieKinematicsStretchOrder.IProps): I
     return all;
   }
 
-  /** The first moment at each second. */
+  /** The first moment at each second, and at the begin the one that was named. */
   function firstMoments(): ReadonlyMap<number, number> {
-    const found: Map<number, number> = new Map<number, number>();
+    const all: Map<number, number> = new Map<number, number>(begin === undefined ? [] : [[first, begin]]);
     seconds.forEach((second: number, moment: number): void => {
-      if (found.has(second) === false) found.set(second, moment);
+      if (all.has(second) === false) all.set(second, moment);
     });
-    return found;
+    return all;
   }
 
-  function stretchOf({ body, start, end, isFirst }: IPiece): AutoMovieKinematicsStretchOrder.IStretch {
-    const { from, to } = bodies[body]!;
-    return { body, from: isFirst ? from : moments.get(start)!, to: seconds[to] === end ? to : moments.get(end)! };
+  function momentsOf({ body, start, end, isFirst }: IPiece): Pick<AutoMovieKinematicsStretchOrder.IStretch, "from" | "to"> {
+    const { from, to } = movers[body]!;
+    return { from: isFirst ? from : moments.get(start)!, to: seconds[to] === end ? to : moments.get(end)! };
   }
 }

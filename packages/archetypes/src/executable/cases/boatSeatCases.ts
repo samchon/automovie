@@ -10,6 +10,13 @@ const LAUNCH_APART: number = 28 * AutoMovieArchetypeUnits.INCH;
 /** A rowboat's forward thwart stands 32 in ahead of its rowing one. */
 const ROWBOAT_APART: number = 32 * AutoMovieArchetypeUnits.INCH;
 
+/** A pulling boat long enough for more thwarts than the Peake boat's. */
+const LONG_LAUNCH = {
+  location: { file: "src/executable/cases/boatSeatCases.ts", line: 14, column: 1 },
+  kind: "launch",
+  length: 16,
+} as const;
+
 /** A seat stands this far ahead of another, along the boat. */
 function ahead(from: string, to: string, equals: number): IArchetypePromise {
   return {
@@ -80,6 +87,29 @@ export const boatSeatCases: Readonly<Record<string, IArchetypeCase>> = {
         least: 0.05,
       },
     ],
+  },
+  "launch-of-nine-thwarts": {
+    create: () =>
+      AutoMovieArchetypeBoat.create({ ...LONG_LAUNCH, thwarts: 9 }, 1),
+    promises: [
+      ahead("thwart0", "thwart8", 8 * LAUNCH_APART),
+      {
+        name: "the foremost oarlock stands astern of its thwart's edge",
+        read: {
+          type: "distance",
+          from: { site: "thwart8" },
+          to: { site: "leftOarlock8" },
+          along: "z",
+        },
+        equals: -AutoMovieArchetypeBoat.REFERENCE.launch.lockAft!,
+        within: 1e-6,
+      },
+    ],
+  },
+  "launch-of-half-a-thwart": {
+    create: () =>
+      AutoMovieArchetypeBoat.create({ ...LONG_LAUNCH, thwarts: 2.5 }, 1),
+    faults: "The crew sits on thwarts.",
   },
   "canoe-sides-rise-to-its-end-posts": {
     create: () =>

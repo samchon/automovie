@@ -20,6 +20,12 @@ export interface IAutoMovieRigCouplingTable {
    * @minItems 2
    */
   readonly rows: readonly IAutoMovieRigCouplingTable.IRow[];
+
+  /**
+   * States that what pushes the follower does not move the leader, because the gear between
+   * them bears it. Absent, it does. The places of both are the same either way.
+   */
+  readonly holds?: true;
 }
 export namespace IAutoMovieRigCouplingTable {
   /** One pair of values. */

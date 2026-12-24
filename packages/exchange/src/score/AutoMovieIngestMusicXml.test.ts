@@ -194,13 +194,59 @@ ${note("B", 4, 1, "<technical><string>2</string><fingering>3</fingering></techni
     assert.deepEqual(score.beats.map(({ tick }) => tick), [0, 3]);
   });
 
-  test("refuses a root that is no score, a zero tempo, a duration before divisions or off the grid, and malformed XML", () => {
+  test("reads the music around a value that breaks the format and tells it", () => {
+    const divisions = (value: string): string => `<attributes><divisions>${value}</divisions></attributes>`;
+    const second: string = note("D", 4, 1, "");
+    // Each case ends with a D of one quarter note at the expected tick.
+    const cases: readonly (readonly [string, number, number])[] = [
+      // A tempo of zero, a metronome mark of no known unit and one of no number.
+      [`${divisions("1")}<sound tempo="0"/>`, 0, 1],
+      [`${divisions("1")}<direction><direction-type><metronome><beat-unit>half note</beat-unit><per-minute>60</per-minute></metronome></direction-type></direction>`, 0, 1],
+      [`${divisions("1")}<direction><direction-type><metronome><beat-unit>half</beat-unit><per-minute>ca. 60</per-minute></metronome></direction-type></direction>`, 0, 1],
+      // No divisions, told once for both notes.
+      [note("C", 4, 1, ""), 1, 1],
+      // Divisions of zero, and then none for the notes.
+      [`${divisions("0")}${note("C", 4, 1, "")}`, 1, 2],
+      // Half a tick goes to a whole one, and a negative duration to none.
+      [`${divisions("1")}${note("C", 4, 0.5, "")}`, 1, 1],
+      [`${divisions("1")}${note("C", 4, -1, "")}`, 0, 1],
+      // A note without an octave and one of no kind keep their time.
+      [`${divisions("1")}<note><pitch><step>C</step></pitch><duration>2</duration></note>`, 2, 1],
+      [`${divisions("1")}<note><duration>2</duration></note>`, 2, 1],
+    ];
+    for (const [content, onset, told] of cases) {
+      const score: AutoMovieIngestMusicXml.IKeyedScore = AutoMovieIngestMusicXml.read(
+        document(`<measure number="1">${content}${second}</measure>`),
+      );
+      const last: IAutoMovieDecodedScore.INote = score.notes[score.notes.length - 1]!;
+      assert.deepEqual([last.pitch, last.onset, last.duration], [62, onset, 1]);
+      assert.deepEqual(score.tempos, []);
+      assert.deepEqual(score.findings!.map(({ path }) => path), new Array<string>(told).fill("part[0].measure[0]"));
+    }
+  });
+
+  test("reads a part that the part list lacks after the listed ones", () => {
+    const content = (step: string): string =>
+      `<attributes><divisions>1</divisions></attributes>${note(step, 4, 1, "")}`;
+    const score: AutoMovieIngestMusicXml.IScore = AutoMovieIngestMusicXml.decode(
+      `<score-timewise><part-list><score-part id="A"/></part-list><measure number="1"><part id="B">${content("D")}</part><part id="A">${content("C")}</part></measure></score-timewise>`,
+    );
+    assert.deepEqual(score.notes.map(({ track, pitch }) => [track, pitch]), [[0, 60], [1, 62]]);
+    assert.deepEqual(score.findings!.map(({ path }) => path), ["part[1]"]);
+  });
+
+  test("leaves a height past the MIDI keys to decode", () => {
+    // C10 is key 132.
+    const text: string = document(`<measure number="1"><attributes><divisions>1</divisions></attributes>${note("C", 10, 1, "")}${note("C", 4, 1, "")}</measure>`);
+    assert.deepEqual(AutoMovieIngestMusicXml.decode(text).notes.map(({ pitch }) => pitch), [132, 60]);
+    const keys: AutoMovieIngestMusicXml.IKeyedScore = AutoMovieIngestMusicXml.read(text);
+    assert.deepEqual(keys.notes.map(({ pitch }) => pitch), [60]);
+    assert.deepEqual(keys.findings!.map(({ path }) => path), ["part[0]"]);
+  });
+
+  test("refuses a root that is no score and malformed XML", () => {
     const cases: readonly (readonly [string, RegExp])[] = [
       [`<?xml version="1.0"?><opus></opus>`, /score-timewise/],
-      [document(`<measure number="1"><attributes><divisions>1</divisions></attributes><sound tempo="0"/></measure>`), /tempo of 0/],
-      [document(`<measure number="1">${note("C", 4, 1, "")}</measure>`), /before any <divisions>/],
-      [document(`<measure number="1"><attributes><divisions>2</divisions></attributes>${note("C", 4, 0.5, "")}</measure>`), /not a whole number of divisions/],
-      [document(`<measure number="1"><attributes><divisions>0</divisions></attributes></measure>`), /not a positive whole number/],
       [`<score-partwise><part id="P1"></score-partwise>`, /./],
     ];
     for (const [text, message] of cases) assert.throws(() => AutoMovieIngestMusicXml.read(text), message);

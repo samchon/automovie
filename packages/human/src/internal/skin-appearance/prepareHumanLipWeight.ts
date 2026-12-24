@@ -3,6 +3,8 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import { readHumanMouthRimSides } from "../skin-rig/readHumanMouthRimSides";
 import type { IHumanLipWeight } from "./IHumanLipWeight";
 import type { IHumanSkinAppearanceSkin } from "./IHumanSkinAppearanceSkin";
+import { listHumanLipRim } from "./listHumanLipRim";
+import { placeHumanLips } from "./placeHumanLips";
 import { wetHumanLips } from "./wetHumanLips";
 
 /**
@@ -38,25 +40,28 @@ export function prepareHumanLipWeight(
   indices: ArrayLike<number>,
   inLining: Uint8Array,
 ): IHumanLipWeight | null {
-  if (skin.mouth.vermilion !== undefined)
+  const lay = (owners: Uint8Array, weigh: IHumanLipWeight["weigh"]): IHumanLipWeight => {
+    const wet: Float32Array = wetHumanLips(skin.coordinates, positions, indices, inLining);
+    const rim: readonly number[] = listHumanLipRim(skin.coordinates, indices, inLining);
+    const heights: readonly [number, number] = [skin.mouth.upper / 1000, skin.mouth.lower / 1000];
     return {
-      owners: Uint8Array.from(skin.owners, (name: string): number => Number(name === "lips")),
-      wet: wetHumanLips(skin.coordinates, positions, indices, inLining),
-      weigh: weighBorder(skin.mouth.vermilion),
+      owners, wet, weigh,
+      place: placeHumanLips(positions, rim, skin.mouth.vermilion, heights),
     };
-  const weigh: IHumanLipWeight["weigh"] | null = weighRim(skin, positions, indices);
-  return weigh && {
-    owners: inLining.map((lined: number): number => 1 - lined),
-    wet: wetHumanLips(skin.coordinates, positions, indices, inLining),
-    weigh,
   };
+  if (skin.mouth.vermilion !== undefined)
+    return lay(
+      Uint8Array.from(skin.owners, (name: string): number => Number(name === "lips")), weighBorder(skin.mouth.vermilion),
+    );
+  const weigh: IHumanLipWeight["weigh"] | null = weighRim(skin, positions, indices);
+  return weigh && lay(inLining.map((lined: number): number => 1 - lined), weigh);
 }
 
 /**
- * ESTIMATE: half-width of the vermilion border's blend, metres. The skin of the
- * lip passes into that of the face over a millimetre or two and not at a line.
+ * ESTIMATE: half-width of the vermilion border's blend, metres. The border is a
+ * line to the eye, and the spread of light beneath the skin softens it further.
  */
-const EDGE: number = 0.0007;
+const EDGE: number = 0.00025;
 
 /** Hermite smoothstep from `a` to `b`. */
 function smoothstep(a: number, b: number, x: number): number {

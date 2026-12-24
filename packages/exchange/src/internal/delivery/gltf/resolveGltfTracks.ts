@@ -16,7 +16,10 @@ import { getGltfPath } from "./getGltfPath";
 import { isGltfNodePath } from "./isGltfNodePath";
 import { resolveGltfOptics } from "./resolveGltfOptics";
 
-/** Resolve only the current clip, rejecting duplicate bindings before sampling. */
+/**
+ * Resolve the channels of the current clip. One that the file has no place for is told
+ * and left out. The film compiler tells a clip without channels and checks the times.
+ */
 export function resolveGltfTracks(
   asset: IGltfAsset,
   clip: IAutoMovieExportSource.IClip,
@@ -24,24 +27,15 @@ export function resolveGltfTracks(
   surfaces: IGltfPathIndex<number>,
   target: IAutoMovieExportOptions["target"],
   snapshot: boolean,
-  start: number,
-  end: number,
   errors: IAutoMovieExportError[],
-  plan: (track: IGltfTrack) => void,
 ): IGltfTrack[] {
   const tracks: IGltfTrack[] = [];
-  if (!clip.channels?.length || !clip.sample) {
-    errors.push(invalid(clip.id));
-    return tracks;
-  }
+  if (!clip.channels?.length || !clip.sample) return tracks;
   const written: Map<number, Set<string>> = new Map();
   for (const [slot, channel] of clip.channels.entries()) {
     const result: IAutoMovieExportError | IGltfTrack = resolve(slot, channel);
     if ("domain" in result) errors.push(result);
-    else {
-      plan(result);
-      tracks.push(result);
-    }
+    else tracks.push(result);
   }
   return tracks;
 
@@ -50,42 +44,22 @@ export function resolveGltfTracks(
     channel: IAutoMovieExportSource.IChannel,
   ): IAutoMovieExportError | IGltfTrack {
     const path: IAutoMovieExportSource.IChannel["path"] = channel.path;
-    if (channel.interpolation === "CUBICSPLINE" && !channel.derivative)
-      return invalid(JSON.stringify(channel.source));
     const index: number | undefined = path === "weights"
       ? getGltfPath(surfaces, channel.source)
       : (getGltfPath(frames, channel.source) ??
           getGltfPath(surfaces, channel.source));
-    if (index === undefined) return invalid(JSON.stringify(channel.source));
+    if (index === undefined) return invalid(channel, "No written node or mesh has this address.");
     const movable: readonly string[] | undefined = asset.movable.get(index);
     if (movable && !movable.includes(path))
       return exportError("binding", JSON.stringify(channel.source), path, `One of ${movable.join(", ")}`,
-        "A rigid joint has no scale of its own, because it would also stretch its descendants.",
+        "A rigid joint has no scale of its own, because it would also stretch its descendants. The channel is left out.",
         "Address the scale-only stretch node of the weighted joint.");
     let paths: Set<string> | undefined = written.get(index);
     if (paths === undefined) {
       paths = new Set();
       written.set(index, paths);
-    } else if (paths.has(path)) {
-      return invalid(JSON.stringify(channel.source));
-    }
-    paths.add(path);
+    } else if (paths.has(path)) return invalid(channel, "An earlier channel moves the same property.");
     const node: IGltfNode = asset.nodes[index]!;
-    let last: number = -1;
-    let packed: number = 0;
-    for (const time of channel.times) {
-      if (time < 0 || time <= last || time > clip.duration)
-        return invalid(JSON.stringify(channel.source));
-      last = time;
-      if (time > start && time < end) {
-        const next: number = Math.fround(time - start);
-        // Detect binary32 conversion overflow or collapse of local key times.
-        if (next <= packed || next === Infinity)
-          return exportError("interval", "clips", time, "Strictly increasing FLOAT times",
-            "Two local keys collapse after conversion.", "Split the interval or move the authored key.");
-        packed = next;
-      }
-    }
     if (!isGltfNodePath(path)) {
       const optics: IGltfOptics | undefined = resolveGltfOptics(
         asset,
@@ -93,14 +67,12 @@ export function resolveGltfTracks(
         path,
         target.spotPenumbra,
       );
-      if (!optics || channel.interpolation === "CUBICSPLINE")
-        return invalid(JSON.stringify(channel.source));
-      if (!snapshot) {
-        if (!target.extensions.includes("KHR_animation_pointer"))
-          return exportError("loss", JSON.stringify(channel.source), path, "KHR_animation_pointer support",
-            "Core glTF cannot animate optical properties.", "Select a compatible recipient or a snapshot.");
-        asset.required.add("KHR_animation_pointer");
-      }
+      if (!optics) return invalid(channel, "The written camera or light has no such property.");
+      if (!snapshot && !target.extensions.includes("KHR_animation_pointer"))
+        return exportError("loss", JSON.stringify(channel.source), path, "KHR_animation_pointer support",
+          "Core glTF cannot animate optical properties. The channel is left out.",
+          "Select a compatible recipient or a snapshot.");
+      paths.add(path);
       return {
         channel,
         slot,
@@ -118,9 +90,10 @@ export function resolveGltfTracks(
       : path === "rotation"
         ? 4
         : 3;
-    if (!width || (node.skin !== undefined &&
-      path !== "weights"))
-      return invalid(JSON.stringify(channel.source));
+    if (!width) return invalid(channel, "The written mesh has no morph target.");
+    if (node.skin !== undefined && path !== "weights")
+      return invalid(channel, "The joints of its skin place this surface, and glTF ignores the node's own transform.");
+    paths.add(path);
     if (path !== "weights" && node.matrix) {
       const { position, rotation, scale } = AutoMovieGeometryMatrix4.decompose(
         Array.from(node.matrix),
@@ -151,13 +124,13 @@ export function resolveGltfTracks(
     };
   }
 
-  function invalid(id: string): IAutoMovieExportError {
+  function invalid(channel: IAutoMovieExportSource.IChannel, reason: string): IAutoMovieExportError {
     return exportError(
       "binding",
       "clips",
-      id,
+      JSON.stringify([clip.id, ...channel.source, channel.path]),
       "One prepared local channel per selected property",
-      "A sample provider, node, morph target, ordered cut list or unique channel is missing.",
+      `${reason} The channel is left out.`,
       "Bind the selected hierarchy to its complete composed evaluator.",
     );
   }

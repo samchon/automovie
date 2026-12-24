@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieConstraintError,
   IAutoMovieMotionTake,
   IAutoMovieMotionTakeProvenance,
 } from "@automovie/interface";
@@ -11,4 +12,6 @@ export interface IMotionTakeSourceRecord {
   source: IAutoMovieMotionTake["source"];
   recipe: IAutoMovieHostMotionTakeSource;
   provenance: IAutoMovieMotionTakeProvenance;
+  /** Every input that is no longer the one of the saved take. None without a saved take. */
+  changes: readonly IAutoMovieConstraintError[];
 }

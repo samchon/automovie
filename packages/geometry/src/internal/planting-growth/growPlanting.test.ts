@@ -111,10 +111,16 @@ test("grows no child past a pruned parent's cut", () => {
   assert.deepEqual(branches.map((branch) => branch.id), ["trunk"]);
 });
 
-test("refuses the first branch past the declared cap", () => {
-  assert.throws(() => growPlanting(recipe(2, 1, { kind: "none" }, 1)), {
-    message: 'planting "reed" exceeded its declared cap of 1 branches',
-  });
+test("keeps what grew up to the declared cap and tells the first branch left out", () => {
+  const cut: IAutoMoviePlantingState = growPlanting(recipe(2, 1, { kind: "none" }, 1));
+  assert.deepEqual(cut.branches, growPlanting(recipe(1, 1)).branches);
+  assert.deepEqual(
+    cut.findings?.map(({ path, value }) => [path, value]),
+    [["$input.budget.maxBranches", 1]],
+  );
+  assert.match(cut.findings![0]!.reason, /"trunk\/up"/);
+  // At its cap exactly nothing is missed.
+  assert.equal(growPlanting(recipe(2, 1, { kind: "none" }, 2)).findings, undefined);
 });
 
 const near = (a: number, b: number, tolerance: number = 1e-6): boolean => Math.abs(a - b) <= tolerance;
@@ -398,11 +404,33 @@ describe("the default fern's seeded determinism", () => {
     assert.ok(spread.some((length: number): boolean => !near(length, spread[0]!, 1e-9)));
   });
 
-  test("throws at the declared leaf cap before a trillion-per-metre density allocates", () => {
+  test("grows whole levels first and thins the leaves of all branches alike at the caps", () => {
     const leaves = (density: number, minLevel: number, maxLeaves: number): IAutoMoviePlantingDomain =>
       plantingRecipe({ foliage: { density, minLevel, size: { x: 0.05, y: 0.1, z: 0.05 }, scaleJitter: 0, rollJitter: 0 }, budget: { maxBranches: 64, maxLeaves } });
-    assert.throws(() => growPlanting(plantingRecipe({ budget: { maxBranches: 3, maxLeaves: 512 } })), { message: 'planting "fern" exceeded its declared cap of 3 branches' });
-    assert.throws(() => growPlanting(leaves(4, 1, 2)), { message: 'planting "fern" exceeded its declared cap of 2 leaves' });
-    assert.throws(() => growPlanting(leaves(1e12, 0, 16)), { message: 'planting "fern" exceeded its declared cap of 16 leaves' });
+    const full: IAutoMoviePlantingState = growPlanting(plantingRecipe());
+    const cut: IAutoMoviePlantingState = growPlanting(plantingRecipe({ budget: { maxBranches: 3, maxLeaves: 512 } }));
+    // The trunk and both of its children, none of the third level.
+    assert.deepEqual(cut.branches, full.branches.filter((branch): boolean => branch.level < 2));
+    assert.deepEqual(cut.findings?.map(({ path }) => path), ["$input.budget.maxBranches"]);
+
+    // Two limbs ask two leaves each and four twigs one each: 8 in all.
+    const whole: IAutoMoviePlantingState = growPlanting(leaves(4, 1, 8));
+    assert.equal(whole.leaves.length, 8);
+    assert.equal(whole.findings, undefined);
+    const half: IAutoMoviePlantingState = growPlanting(leaves(4, 1, 4));
+    assert.equal(half.leaves.length, 4);
+    // Each half of the plant bears half of what is left.
+    assert.equal(half.leaves.filter((leaf): boolean => leaf.branch.startsWith("trunk/a")).length, 2);
+    assert.deepEqual(half.findings?.map(({ path }) => path), ["$input.budget.maxLeaves"]);
+
+    // A trillion leaves a metre allocate no more than the cap.
+    assert.equal(growPlanting(leaves(1e12, 0, 16)).leaves.length, 16);
+  });
+
+  test("leaves the digest of the shape without what is told of it", () => {
+    const cut: IAutoMoviePlantingState = growPlanting(plantingRecipe({ budget: { maxBranches: 3, maxLeaves: 512 } }));
+    const { findings, ...shape }: IAutoMoviePlantingState = cut;
+    assert.equal(findings?.length, 1);
+    assert.equal(plantingStateDigest(shape), plantingStateDigest(cut));
   });
 });

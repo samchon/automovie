@@ -1,17 +1,16 @@
 import { AutoMovieGeometryMath as M, AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
 import type {
-  AutoMovieStagingFindingKind,
   IAutoMovieClipFit,
   IAutoMovieClipFitReport,
-  IAutoMovieCompilerRegistry,
   IAutoMovieDirections,
-  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieStagingResult,
   IAutoMovieStagingStatement,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsClipFitting } from "../../services/AutoMovieKinematicsClipFitting";
+import type { StagedFinding } from "../staged-answers/StagedFinding";
+import { answerWith } from "../staged-answers/answerWith";
 import type { IClipFrame } from "./IClipFrame";
 import type { IClipHold } from "./IClipHold";
 import type { IClipKeys } from "./IClipKeys";
@@ -23,11 +22,11 @@ import type { IClipTouch } from "./IClipTouch";
 import type { IClipTransfer } from "./IClipTransfer";
 import type { IClipWay } from "./IClipWay";
 import { addClipSeconds } from "./addClipSeconds";
-import { admitClipFit } from "./admitClipFit";
 import { carryClipEnds } from "./carryClipEnds";
 import { clipFinding } from "./clipFinding";
 import { clipTurnAt } from "./clipTurnAt";
 import { compareClipPoses } from "./compareClipPoses";
+import { compareClipSizes } from "./compareClipSizes";
 import { compareRigValues } from "./compareRigValues";
 import { findContactSpans } from "./findContactSpans";
 import { findRigCoordinates } from "./findRigCoordinates";
@@ -45,6 +44,7 @@ import { readClipFrame } from "./readClipFrame";
 import { sampleClip } from "./sampleClip";
 import { seeClipTouch } from "./seeClipTouch";
 import { seeRigTouch } from "./seeRigTouch";
+import { settleClipFit } from "./settleClipFit";
 import { startClipBody } from "./startClipBody";
 import { sweepClipLinks } from "./sweepClipLinks";
 import { sweepClipPose } from "./sweepClipPose";
@@ -52,14 +52,15 @@ import { transferAttitudes } from "./transferAttitudes";
 import { warnClipFit } from "./warnClipFit";
 import { writeClipStatements } from "./writeClipStatements";
 
-type Finding = IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>;
-
 /**
  * Turn a recording into statements for a rig without solving a pose.
  *
  * All seconds are known from the start. So the touches get their edges and one place
  * from their whole spans, the solution of each joint is chosen for the whole recording,
  * and the keys are taken last, from the finished movement.
+ *
+ * What cannot be read of the request is left out first, so the steps meet only names that
+ * exist. Each finding is told at the place that the entry had in the request.
  *
  * @reference vrm-c/UniVRM@0c9d3359e661
  *   Packages/VRM10/Runtime/ControlRig/Vrm10Retarget.cs lines 15 to 19, MIT. One factor on
@@ -71,39 +72,48 @@ type Finding = IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>
  *   Froude numbers, by which the time of a movement grows with the root of its size.
  *   Known from the abstract.
  */
-export function fitClip(props: AutoMovieKinematicsClipFitting.IProps): IAutoMovieStagingResult<IAutoMovieClipFit> {
-  const { clip, rig, map, tolerance } = props;
-  const wrong: readonly Finding[] = admitClipFit(props);
-  if (wrong.length) return refuse(wrong);
+export function fitClip(stated: AutoMovieKinematicsClipFitting.IProps): IAutoMovieStagingResult<IAutoMovieClipFit, IAutoMovieClipFit> {
+  const findings: StagedFinding[] = [];
+  const settled: ReturnType<typeof settleClipFit> = settleClipFit(stated, findings);
+  const { clip, rig, tolerance } = settled.props;
+  let { props, origins } = settled;
+  /** Tell findings of a step, whose numbers of entries are those of the settled map. */
+  const tell = (told: readonly StagedFinding[]): void => {
+    findings.push(...told.map((finding) => {
+      const [top, list, index, ...rest] = finding.segments;
+      if (top !== "map" || typeof index !== "number" || (list !== "pairs" && list !== "chains" && list !== "contacts")) return finding;
+      return { ...finding, segments: [top, list, origins[list][index]!, ...rest] };
+    }));
+  };
 
   const links: readonly IClipLink[] = prepareClipLinks(props);
   const compared: IClipFrame = {
     time: 0, jumps: false, numbers: new Float64Array(),
     ...sweepClipLinks(links, ({ rest, compare }) => ({ ...rest, rotation: compare })),
   };
-  const values: Float64Array = compareRigValues(rig, map.place.values ?? []);
-  const { position, rotation }: IAutoMovieRigidTransform = map.place.root;
-  const swept: IAutoMovieStagingResult<Float64Array> = sweepClipPose(rig, {
+  const values: Float64Array = compareRigValues(rig, props.map.place.values ?? []);
+  const { position, rotation }: IAutoMovieRigidTransform = props.map.place.root;
+  const rested: Float64Array = sweepClipPose(rig, {
     root: Float64Array.of(position.x, position.y, position.z, rotation.x, rotation.y, rotation.z, rotation.w), values,
   });
-  if (!swept.success) return swept;
-  const rested: Float64Array = swept.value;
-  const sweep = (pose: IClipPose): Float64Array => {
-    const answer: IAutoMovieStagingResult<Float64Array> = sweepClipPose(rig, pose);
-    if (!answer.success) throw new Error(`The sweep refused a pose of a rig that it had taken: ${answer.errors[0]!.reason}`);
-    return answer.value;
-  };
+  const sweep = (pose: IClipPose): Float64Array => sweepClipPose(rig, pose);
 
-  const { joints, findings } = prepareClipJoints(props, links, compared, rested);
-  const touches: readonly IClipTouch[] = prepareClipTouches(props, links, compared, rested);
-  const short: readonly Finding[] = [...findings, ...touches.flatMap(({ ratio, entry }, index) => (ratio > 0 && ratio < Infinity ? [] : [clipFinding("error", {
-    kind: "range", segments: ["map", "contacts", index, "chain"], value: ratio, expected: "Two chains with a length above 0",
-    reason: `The chain of ${entry.id} has no length in the ${ratio > 0 ? "recording" : "rig"}.`, fix: "Name the carrier at which the chain begins, and a site away from it.",
-  })]))];
-  if (short.length) return refuse(short);
+  const { joints, findings: aimed } = prepareClipJoints(props, links, compared, rested);
+  tell(aimed);
+  const every: readonly IClipTouch[] = prepareClipTouches(props, links, compared, rested);
+  const sound: readonly number[] = every.flatMap(({ ratio }, index) => (ratio > 0 && ratio < Infinity ? [index] : []));
+  tell(every.flatMap(({ ratio, entry }, index) => (sound.includes(index) ? [] : [clipFinding("error", {
+    kind: "range", segments: ["map", "contacts", index, "chain"], value: null, expected: "Two chains with a length above 0",
+    reason: `The chain of ${entry.id} has no length in the ${ratio > 0 ? "recording" : "rig"}, so the touch is left out.`, fix: "Name the carrier at which the chain begins, and a site away from it.",
+  })])));
+  const touches: readonly IClipTouch[] = sound.map((index) => every[index]!);
+  props = { ...props, map: { ...props.map, contacts: touches.map(({ entry }) => entry) } };
+  origins = { ...origins, contacts: sound.map((index) => origins.contacts[index]!) };
+  const { map } = props;
 
   // What the sampling may miss counts in the lengths of the rig, and no factor is above the greatest one.
-  const greatest: number = map.scale ?? Math.max(...touches.map(({ ratio }) => ratio));
+  const size: number = compareClipSizes(map, rig, links, compared, rested);
+  const greatest: number = map.scale ?? Math.max(size, ...touches.map(({ ratio }) => ratio));
   const numbers: readonly IClipNumber[] = map.channels.map(({ node, path, component, factor, error }) => {
     const track = clip.tracks.find(({ channel }) => channel.kind === "node" && channel.node === node && channel.path === path)!;
     return { track, component, width: track.values.length / track.times.length / (track.interpolation === "cubicspline" ? 3 : 1), error: error / Math.abs(factor) };
@@ -127,11 +137,13 @@ export function fitClip(props: AutoMovieKinematicsClipFitting.IProps): IAutoMovi
   });
   const frames: readonly IClipFrame[] = addClipSeconds(links, numbers, first, spans.flatMap(({ during }) => [during.start, during.end]));
 
-  const scale: number | null = map.scale ?? measureClipScale(touches, spans);
-  if (scale === null)
-    return refuse([clipFinding("error", {
+  const borne: number | null = map.scale ?? measureClipScale(touches, spans);
+  const scale: number = borne ?? size;
+  if (borne === null)
+    tell([clipFinding("warning", {
       kind: "missing", segments: ["map", "scale"], value: null, expected: "A factor, or a touch from which it follows",
-      reason: "None of the touches was found in the recording, so nothing tells which chain carries the body.", fix: "State the scale, or thresholds for a body of this size.",
+      reason: `${touches.length ? "None of the touches was found in the recording" : "No touch is stated"}, so nothing tells which chain carries the body. ${size} is taken, the distance of the two mapped links that lie farthest apart over that in the recording.`,
+      fix: "State the scale, or thresholds for a body of this size.",
     })]);
   const pace: number = map.pace ?? Math.sqrt(scale);
 
@@ -157,15 +169,14 @@ export function fitClip(props: AutoMovieKinematicsClipFitting.IProps): IAutoMovi
   const firm: readonly number[] = frames.flatMap(({ time, jumps }, index) =>
     index === 0 || index === frames.length - 1 || edges.has(time) || jumps || frames[index - 1]!.jumps ? [index] : []);
   const keys: IClipKeys = keyClipPoses(props, frames, transfer.poses, bodies, sweep, firm);
-  const ways: readonly IClipWay[] = carryClipEnds(props, links, compared, frames, rested, firm);
+  const ways: readonly IClipWay[] = carryClipEnds(props, links, compared, frames, rested, firm, findings);
   const moved: readonly number[] = [...transfer.moved, ...channels];
-  const statements: readonly IAutoMovieStagingStatement[] = writeClipStatements(props, frames, touches, spans, holds, ways, keys, moved, pace);
-  const twice: IAutoMovieStagingStatement | undefined = statements.find(({ id }, index) => statements.findIndex((one) => one.id === id) < index);
-  if (twice)
-    return refuse([clipFinding("error", {
-      kind: "duplicate", segments: ["map"], value: twice.id, expected: "Names from which every statement gets one of its own",
-      reason: `Two statements would be named ${twice.id}.`, fix: "Rename the touch, or the recording.",
-    })]);
+  const written: readonly IAutoMovieStagingStatement[] = writeClipStatements(props, frames, touches, spans, holds, ways, keys, moved, pace);
+  const statements: readonly IAutoMovieStagingStatement[] = written.filter(({ id }, index) => written.findIndex((one) => one.id === id) === index);
+  tell(written.filter((one) => !statements.includes(one)).map(({ id }) => clipFinding("error", {
+    kind: "duplicate", segments: ["map"], value: id, expected: "Names from which every statement gets one of its own",
+    reason: `Two statements would be named ${id}. The first one counts, and touches come first.`, fix: "Rename the touch, or the recording.",
+  })));
 
   const report: IAutoMovieClipFitReport = {
     scale, pace, gravity: scale / pace ** 2,
@@ -198,16 +209,8 @@ export function fitClip(props: AutoMovieKinematicsClipFitting.IProps): IAutoMovi
     }),
     seam: clip.loop === "repeat" ? { ...compareSeam(props, transfer.poses, sweep), time: 0 } : null,
   };
-  const warnings: readonly Finding[] = warnClipFit(props, frames, bodies, spans, holds);
-  return {
-    success: true,
-    value: { statements, report, start: startClipBody(props, transfer.poses[0]!, keys.rates[0]!, pace) },
-    ...(warnings.length && { warnings }),
-  };
-}
-
-function refuse(errors: readonly Finding[]): IAutoMovieResult.IFailure<null, Finding> {
-  return { success: false, value: null, errors };
+  tell(warnClipFit(props, frames, bodies, spans, holds));
+  return answerWith<IAutoMovieClipFit>({ statements, report, start: startClipBody(props, transfer.poses[0]!, keys.rates[0]!, pace) }, findings);
 }
 
 /** The first and the last pose, both seen from their root, because the way of a pass is no error. */

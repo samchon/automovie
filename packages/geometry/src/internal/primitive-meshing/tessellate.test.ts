@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMoviePrimitiveShape, IAutoMovieTessellation } from "@automovie/interface";
 
+import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import { tessellate } from "./tessellate";
 
 // Vertex count and the low and high y of a tessellation.
@@ -10,7 +11,17 @@ function shape(mesh: IAutoMovieTessellation): [number, number, number] {
   return [mesh.positions.length / 3, Math.min(...ys), Math.max(...ys)];
 }
 
-// Sixteen sides and twelve bands where a shape states no deviation.
+// Without a stated deviation a circle this small has twenty sides: a turn of twenty degrees
+// takes eighteen, and the count is a multiple of four.
+const SMALL: number = 0.01;
+
+/** Sides of a circle whose middles lie within a distance of it, by trying each count. */
+function sidesWithin(radius: number, within: number): number {
+  let sides: number = 20;
+  while (radius * (1 - Math.cos(Math.PI / sides)) > within) sides += 4;
+  return sides;
+}
+
 describe("tessellate", (): void => {
   test("meshes a box as 24 flat-shaded corners and a plane as a zero-height box", (): void => {
     assert.deepEqual(shape(tessellate({ type: "box", width: 2, height: 4, depth: 6 })), [24, -2, 2]);
@@ -19,24 +30,26 @@ describe("tessellate", (): void => {
     assert.ok(plane.positions.every((value: number, at: number): boolean => at % 3 !== 1 || value === 0));
   });
 
-  test("meshes a sphere with 13 rows of 17 seam-inclusive vertices", (): void => {
-    const mesh: IAutoMovieTessellation = tessellate({ type: "sphere", radius: 2 });
-    assert.deepEqual(shape(mesh), [13 * 17, -2, 2]);
-    assert.equal(mesh.indices.length, 11 * 16 * 6);
+  test("meshes a small sphere with 11 rows of 21 seam-inclusive vertices", (): void => {
+    const mesh: IAutoMovieTessellation = tessellate({ type: "sphere", radius: SMALL });
+    assert.deepEqual(shape(mesh), [11 * 21, -SMALL, SMALL]);
+    assert.equal(mesh.indices.length, 9 * 20 * 6);
   });
 
   test("meshes a capsule as a sphere split by its body height", (): void => {
-    const mesh: IAutoMovieTessellation = tessellate({ type: "capsule", radius: 1, height: 2 });
-    assert.deepEqual(shape(mesh), [14 * 17, -2, 2]);
-    assert.equal(mesh.indices.length, 12 * 16 * 6);
+    const mesh: IAutoMovieTessellation = tessellate({ type: "capsule", radius: SMALL, height: 2 * SMALL });
+    assert.deepEqual(shape(mesh), [12 * 21, -2 * SMALL, 2 * SMALL]);
+    assert.equal(mesh.indices.length, 10 * 20 * 6);
   });
 
-  test("keeps every facet within the deviation a shape states", (): void => {
+  test("keeps every facet within the deviation a shape states, and within a millimetre without one", (): void => {
     for (const radius of [0.01, 0.4, 30])
-      for (const share of [0.3, 0.02, 0.001])
+      for (const share of [0.3, 0.02, 0.001, undefined])
         for (const type of ["sphere", "capsule", "cylinder", "cone"] as const) {
-          const deviation: number = radius * share;
-          const mesh: IAutoMovieTessellation = tessellate(type === "sphere" ? { type, radius, deviation } : { type, radius, height: radius, deviation });
+          const stated: number | undefined = share && radius * share;
+          const deviation: number = stated ?? 0.001;
+          const mesh: IAutoMovieTessellation = tessellate(type === "sphere" ? { type, radius, deviation: stated }
+            : { type, radius, height: radius, deviation: stated });
           let worst: number = 0;
           for (let i: number = 0; i < mesh.indices.length; i += 3) {
             const [x, y, z]: number[] = [0, 1, 2].map((k: number): number =>
@@ -58,12 +71,12 @@ describe("tessellate", (): void => {
   });
 
   test("caps both ends of a cylinder and only the base of a cone", (): void => {
-    const tube: IAutoMovieTessellation = tessellate({ type: "cylinder", radius: 1, height: 2 });
-    assert.deepEqual(shape(tube), [34 + 18 + 18, -1, 1]);
-    assert.equal(tube.indices.length, 96 + 48 + 48);
-    const cone: IAutoMovieTessellation = tessellate({ type: "cone", radius: 1, height: 2 });
-    assert.deepEqual(shape(cone), [34 + 18, -1, 1]);
-    assert.equal(cone.indices.length, 48 + 48);
+    const tube: IAutoMovieTessellation = tessellate({ type: "cylinder", radius: SMALL, height: 2 });
+    assert.deepEqual(shape(tube), [42 + 22 + 22, -1, 1]);
+    assert.equal(tube.indices.length, 120 + 60 + 60);
+    const cone: IAutoMovieTessellation = tessellate({ type: "cone", radius: SMALL, height: 2 });
+    assert.deepEqual(shape(cone), [42 + 22, -1, 1]);
+    assert.equal(cone.indices.length, 60 + 60);
     // The cone's lower side ring collapses to its apex.
     assert.deepEqual(cone.positions.slice(3, 6), [0, -1, 0]);
   });
@@ -86,13 +99,16 @@ describe("tessellate", (): void => {
   });
 
   test("closes each solid outward around the volume of its own lattice", (): void => {
-    // A regular 16-gon of circumradius r, and a sphere as 12 stacked frusta of such polygons.
-    const ngon = (r: number): number => 8 * r * r * Math.sin(Math.PI / 8);
+    // A regular polygon of circumradius r, and a sphere as stacked frusta of such polygons.
+    // A side and a band share the millimetre.
+    const ngon = (r: number, sides: number): number => sides / 2 * r * r * Math.sin(2 * Math.PI / sides);
     const sphere = (r: number): number => {
+      const sides: number = sidesWithin(r, 0.0005);
+      const bands: number = sides / 2;
       let v: number = 0;
-      for (let band: number = 0; band < 12; ++band) {
-        const [upper, lower]: number[] = [(Math.PI * band) / 12, (Math.PI * (band + 1)) / 12];
-        const [a, b]: number[] = [ngon(r * Math.sin(upper!)), ngon(r * Math.sin(lower!))];
+      for (let band: number = 0; band < bands; ++band) {
+        const [upper, lower]: number[] = [(Math.PI * band) / bands, (Math.PI * (band + 1)) / bands];
+        const [a, b]: number[] = [ngon(r * Math.sin(upper!), sides), ngon(r * Math.sin(lower!), sides)];
         v += (r * (Math.cos(upper!) - Math.cos(lower!)) * (a! + b! + Math.sqrt(a! * b!))) / 3;
       }
       return v;
@@ -101,9 +117,9 @@ describe("tessellate", (): void => {
       [{ type: "box", width: 0.4, height: 0.6, depth: 0.2 }, 0.4 * 0.6 * 0.2],
       [{ type: "sphere", radius: 0.5 }, sphere(0.5)],
       [{ type: "sphere", radius: 0.2 }, sphere(0.2)],
-      [{ type: "cylinder", radius: 0.3, height: 1 }, ngon(0.3)],
-      [{ type: "cone", radius: 0.3, height: 1 }, ngon(0.3) / 3],
-      [{ type: "capsule", radius: 0.2, height: 1 }, sphere(0.2) + ngon(0.2)],
+      [{ type: "cylinder", radius: 0.3, height: 1 }, ngon(0.3, sidesWithin(0.3, 0.001))],
+      [{ type: "cone", radius: 0.3, height: 1 }, ngon(0.3, sidesWithin(0.3, 0.001)) / 3],
+      [{ type: "capsule", radius: 0.2, height: 1 }, sphere(0.2) + ngon(0.2, sidesWithin(0.2, 0.0005))],
     ] satisfies [IAutoMoviePrimitiveShape, number][]) {
       const mesh: IAutoMovieTessellation = tessellate(shape);
       assert.ok(watertight(mesh), `${shape.type} watertight`);
@@ -115,7 +131,7 @@ describe("tessellate", (): void => {
           assert.ok(Math.abs(Math.hypot(mesh.positions[i]!, axialGap, mesh.positions[i + 2]!) - 0.2) <= 1e-12, "capsule swept sphere");
         }
       if (shape.type === "cone")
-        for (let i: number = 0; i < 2 * 17; ++i) assert.ok(Math.abs(mesh.normals[3 * i + 1]! + 0.3 / Math.hypot(1, 0.3)) <= 1e-9, "cone slant");
+        for (let i: number = 0; i < 2 * (sidesWithin(0.3, 0.001) + 1); ++i) assert.ok(Math.abs(mesh.normals[3 * i + 1]! + 0.3 / Math.hypot(1, 0.3)) <= 1e-9, "cone slant");
     }
     const plane: IAutoMovieTessellation = tessellate({ type: "plane", width: 2, depth: 3 });
     assert.ok(windsAlongNormals(plane), "plane winding");
@@ -153,7 +169,7 @@ function watertight(t: IAutoMovieTessellation): boolean {
     const keys: string[] = [0, 1, 2].map((c: number): string => key(t.indices[i + c]!));
     if (new Set(keys).size < 3) return false;
     for (let e: number = 0; e < 3; ++e) {
-      const edge: string = [keys[e]!, keys[(e + 1) % 3]!].sort().join("|");
+      const edge: string = [keys[e]!, keys[(e + 1) % 3]!].sort(compareCodeUnits).join("|");
       counts.set(edge, (counts.get(edge) ?? 0) + 1);
     }
   }

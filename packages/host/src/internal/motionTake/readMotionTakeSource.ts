@@ -2,6 +2,7 @@ import { AutoMovieGeometryText } from "@automovie/geometry";
 import { importProductionCheckEntry } from "../production-check/importProductionCheckEntry.mjs";
 
 import type {
+  IAutoMovieConstraintError,
   IAutoMovieMotionTake,
   IAutoMovieMotionTakeProvenance,
 } from "@automovie/interface";
@@ -15,14 +16,20 @@ import type { IMotionTakeGraph } from "./IMotionTakeGraph";
 import type { IMotionTakeSourceRecord } from "./IMotionTakeSourceRecord";
 import { assertMotionTakeBindings } from "./assertMotionTakeBindings";
 import { collectMotionTakeFiles } from "./collectMotionTakeFiles";
+import { compareMotionTakeInputs } from "./compareMotionTakeInputs";
 import { identifyMotionTakePackages } from "./identifyMotionTakePackages";
 import { measureRecordedInstall } from "./measureRecordedInstall";
+import { motionTakeConstraint } from "./motionTakeConstraint";
 import { resolveMotionTakePath } from "./resolveMotionTakePath";
 import { selectMotionTakeExport } from "./selectMotionTakeExport";
 
 /**
  * Measure and rebuild the source explicitly selected by the production author.
- * A saved manifest can verify input bytes before the source is evaluated.
+ *
+ * With a saved take, the source is rebuilt as it is today and each input that
+ * is no longer the saved one is listed. Without one, an input that changed
+ * after this process loaded it is refused, because the record would name bytes
+ * that nobody played.
  *
  * A take saved before package digests were recorded is measured as its record
  * did it, so it still opens and keeps its form.
@@ -32,37 +39,30 @@ export async function readMotionTakeSource(
   module: string,
   saved?: Pick<IAutoMovieMotionTake, "source" | "provenance">,
 ): Promise<IMotionTakeSourceRecord> {
-  if (saved && saved.source.module !== module)
-    throw new Error(
-      "take-provenance: independently selected source differs from the saved source",
-    );
-
   const graph: IMotionTakeGraph = await collectMotionTakeFiles(root, module);
   const measured: Map<string, string> = new Map(
     graph.files.map(({ path, sha256 }): [string, string] => [path, sha256]),
   );
-  const expected: Map<string, string> = new Map(
-    saved?.provenance.files.map(({ path, sha256 }): [string, string] => [
-      path,
-      sha256,
-    ]),
-  );
-  if (saved)
-    refuseChanges(
-      [...measured].map(([reference, digest]): IChange => ({
-        subject: `files[${reference}].sha256`,
-        saved: expected.get(reference),
-        present: digest,
-      })),
+  const changes: IAutoMovieConstraintError[] = [];
+  function tellReloaded(subject: string, was: string, is: string): void {
+    const reason: string = `take-provenance: ${subject}; reopen in a fresh process`;
+    if (saved === undefined) throw new Error(reason);
+    changes.push(
+      motionTakeConstraint(
+        "$input.source",
+        is,
+        `What this process loaded, ${was}.`,
+        reason,
+        "Reopen the take in a fresh process to play the present input.",
+      ),
     );
+  }
   for (const [reference, digest] of measured) {
     const loaded: string | undefined = LOADED_FILES.get(
       path.join(root, reference),
     );
     if (loaded !== undefined && loaded !== digest)
-      throw new Error(
-        `take-provenance: source changed in this process at ${reference}; reopen in a fresh process`,
-      );
+      tellReloaded(`source changed in this process at ${reference}`, loaded, digest);
   }
 
   const packages: Map<string, string> = await identifyMotionTakePackages(
@@ -78,33 +78,22 @@ export async function readMotionTakeSource(
   )
     ? await measureRecordedInstall(root, graph.packages, recorded)
     : packages;
-  if (saved) {
-    const before: Map<string, string> = new Map(
-      recorded.map(({ id, version }): [string, string] => [id, version]),
-    );
-    refuseChanges(
-      [...new Set([...before.keys(), ...installed.keys()])].map(
-        (id: string): IChange => ({
-          subject: id,
-          saved: before.get(id),
-          present: installed.get(id),
-        }),
-      ),
-    );
-  }
   for (const [id, version] of packages) {
     const loaded: string | undefined = LOADED_INSTALL.get(`${root}\u0000${id}`);
     if (loaded !== undefined && loaded !== version)
-      throw new Error(
-        `take-provenance: installed dependency changed in this process at ${id}; reopen in a fresh process`,
-      );
+      tellReloaded(`installed dependency changed in this process at ${id}`, loaded, version);
   }
 
   const sourcePath: string = await resolveMotionTakePath(root, module, "read");
-  for (const [reference, digest] of measured)
-    LOADED_FILES.set(path.join(root, reference), digest);
-  for (const [id, version] of packages)
-    LOADED_INSTALL.set(`${root}\u0000${id}`, version);
+  // Node keeps the first module it loaded, so its digest stays the known one.
+  for (const [reference, digest] of measured) {
+    const file: string = path.join(root, reference);
+    if (!LOADED_FILES.has(file)) LOADED_FILES.set(file, digest);
+  }
+  for (const [id, version] of packages) {
+    const install: string = `${root}\u0000${id}`;
+    if (!LOADED_INSTALL.has(install)) LOADED_INSTALL.set(install, version);
+  }
   const {
     name,
     recipe,
@@ -121,7 +110,8 @@ export async function readMotionTakeSource(
               pathToFileURL(sourcePath).href,
             )) as Readonly<Record<string, unknown>>,
             module,
-            saved?.source.export,
+            // The export of another module names nothing in this one.
+            saved?.source.module === module ? saved.source.export : undefined,
           );
         return { name, recipe: await create() };
       },
@@ -138,18 +128,17 @@ export async function readMotionTakeSource(
       (await hashFile(await resolveMotionTakePath(root, path, "read")));
     files.push({ path, sha256 });
   }
-  return {
-    source: { module, export: name },
-    recipe,
-    provenance: {
-      files,
-      providers: [
-        ...[...installed].map(([id, version]) => ({ id, version })),
-        ...recipe.bindings.map(({ id, version }) => ({ id, version })),
-      ],
-      seeds: recipe.seeds,
-    },
+  const source: IAutoMovieMotionTake["source"] = { module, export: name };
+  const provenance: IAutoMovieMotionTakeProvenance = {
+    files,
+    providers: [
+      ...[...installed].map(([id, version]) => ({ id, version })),
+      ...recipe.bindings.map(({ id, version }) => ({ id, version })),
+    ],
+    seeds: recipe.seeds,
   };
+  if (saved) changes.push(...compareMotionTakeInputs(saved, { source, provenance }));
+  return { source, recipe, provenance, changes };
 }
 
 /** File digests associated with source modules already loaded by this process. */
@@ -157,22 +146,3 @@ const LOADED_FILES: Map<string, string> = new Map();
 
 /** Installed dependency identities already used under each production root. */
 const LOADED_INSTALL: Map<string, string> = new Map();
-
-/** One recorded input and what it is now; undefined where one side lacks it. */
-interface IChange {
-  subject: string;
-  saved: string | undefined;
-  present: string | undefined;
-}
-
-/** Refuse a reopened take with every input that is no longer the saved one. */
-function refuseChanges(inputs: readonly IChange[]): void {
-  const changed: string[] = inputs
-    .filter(({ saved, present }: IChange): boolean => saved !== present)
-    .map(
-      ({ subject, saved, present }: IChange): string =>
-        `${subject} changed since save from ${saved ?? "absent"} to ${present ?? "absent"}`,
-    );
-  if (changed.length !== 0)
-    throw new Error(`take-provenance: ${changed.join("; ")}`);
-}

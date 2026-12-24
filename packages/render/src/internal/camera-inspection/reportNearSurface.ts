@@ -8,6 +8,7 @@ import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/Aut
 import type { IReportNearSurfaceProps } from "./IReportNearSurfaceProps";
 import type { IRow } from "./IRow";
 import { NOT_REACHED } from "./NOT_REACHED";
+import { measureDrawnNearSurface } from "./measureDrawnNearSurface";
 import { measureInspectionNearSurface } from "./measureInspectionNearSurface";
 
 /**
@@ -15,11 +16,12 @@ import { measureInspectionNearSurface } from "./measureInspectionNearSurface";
  * more than the limit, and return the check's coverage row.
  *
  * The row is required and a breach an error. A limit outside its domain, one
- * relative to a subject no camera depth is known of, or a scene whose materials
- * an override hides leaves the row unsupported; one the time did not
- * reach leaves it deferred. Meshes the measure had to
- * skip inside the distance leave the row unsupported, naming them, and make a
- * breach the measured surfaces still show a candidate.
+ * relative to a subject no camera depth is known of leaves the row unsupported.
+ *
+ * Capture and delivery count a picture of every surface. The Viewer casts rays
+ * on the CPU instead: one the time did not reach leaves the row deferred, and an
+ * override material or meshes the CPU cannot read inside the distance leave it
+ * unsupported and make a breach a candidate.
  */
 export function reportNearSurface(
   findings: IAutoMovieInspectionDiagnostics.IFinding[],
@@ -63,7 +65,12 @@ export function reportNearSurface(
       reason:
         "The near-surface distance is a part of the subject's, and no required subject has measured bounds in front of the camera.",
     };
-  if (sample.scene.overrideMaterial !== null)
+  const raster: IReportNearSurfaceProps["sample"]["auditRaster"] =
+    sample.mode === "viewer" ? undefined : sample.auditRaster;
+  const drawable: boolean =
+    raster !== undefined &&
+    raster.renderer.getContext().getExtension("EXT_color_buffer_float") !== null;
+  if (!drawable && sample.scene.overrideMaterial !== null)
     return {
       ...row,
       success: false,
@@ -72,13 +79,26 @@ export function reportNearSurface(
       reason: "An override material hides which surfaces draw opaque.",
     };
   const measured: IAutoMovieResult<AutoMovieRenderInspectionCamera.INearSurface, IAutoMovieNearSurfaceError, null> =
-    measureInspectionNearSurface({
-      scene: sample.scene,
-      camera: sample.camera,
-      subjects,
-      distance,
-      triangleBudget,
-    });
+    drawable
+      ? {
+          success: true,
+          value: measureDrawnNearSurface({
+            renderer: raster!.renderer,
+            scene: sample.scene,
+            camera: sample.camera,
+            subjects,
+            distance,
+            width: sample.width,
+            height: sample.height,
+          }),
+        }
+      : measureInspectionNearSurface({
+          scene: sample.scene,
+          camera: sample.camera,
+          subjects,
+          distance,
+          triangleBudget,
+        });
   if (!measured.success) return { ...row, success: false, ...NOT_REACHED };
   const {
     fraction,

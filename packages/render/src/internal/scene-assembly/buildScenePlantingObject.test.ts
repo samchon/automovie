@@ -11,6 +11,7 @@ import { describe, test } from "vitest";
 
 import type { IAutoMovieRenderBuildPlantingObjectProps } from "../../scene/geometry/IAutoMovieRenderBuildPlantingObjectProps";
 import type { IAutoMovieRenderPlantingObject } from "../../scene/geometry/IAutoMovieRenderPlantingObject";
+import { readDrawFaults } from "../draw-faults/readDrawFaults";
 import { plantingCluster } from "../test/render/plantingCluster";
 import { plantingRecipe } from "../test/render/plantingRecipe";
 import { buildScenePlantingObject } from "./buildScenePlantingObject";
@@ -227,6 +228,28 @@ describe("buildScenePlantingObject", () => {
     assert.equal(refused.success, false);
     assert.equal(object.levels, before);
     assert.deepEqual(object.object.children, children);
+  });
+
+  test("is an empty group that names the missing level until an edit brings one", () => {
+    const plant = grow();
+    const arrangement = arrange();
+    const bare = buildScenePlantingObject({ plant, arrangement, levels: [] });
+    assert.ok(!bare.success && bare.value !== null);
+    assert.deepEqual(bare.errors.map(({ path }) => path), ["$input.levels"]);
+    const object = bare.value;
+    object.update(camera(3), 1080);
+    assert.deepEqual([object.object.children.length, readDrawFaults(object.object).length], [0, 1]);
+    assert.ok(object.edit({ plant, arrangement, levels: LEVELS }).success);
+    object.update(camera(3), 1080);
+    assert.deepEqual(visible(object), [object.levels[0]!.wood, object.levels[0]!.leaves]);
+    assert.equal(readDrawFaults(object.object).length, 0);
+    const released = object.levels.flatMap(({ wood, leaves }) => [watch(wood.geometry), watch(leaves.geometry)]);
+    const emptied = object.edit({ plant, arrangement, levels: [] });
+    assert.ok(!emptied.success);
+    assert.deepEqual(emptied.value, []);
+    assert.deepEqual(released.map((count) => count()), released.map(() => 1));
+    assert.deepEqual([object.object.children.length, readDrawFaults(object.object).length], [0, 1]);
+    object.dispose();
   });
 
   test("releases what it made once and never a borrowed material", () => {

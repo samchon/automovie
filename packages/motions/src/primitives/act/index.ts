@@ -1,4 +1,5 @@
 export * from "./AutoMovieMotionWhen";
+export * from "./IAutoMovieMotionBase";
 export * from "./IAutoMovieMotionBearing";
 export * from "./IAutoMovieMotionBearingLifted";
 export * from "./IAutoMovieMotionBearingOn";
@@ -10,6 +11,7 @@ export * from "./IAutoMovieMotionImpact";
 export * from "./IAutoMovieMotionJoin";
 export * from "./IAutoMovieMotionJointWay";
 export * from "./IAutoMovieMotionPlacing";
+export * from "./IAutoMovieMotionPose";
 export * from "./IAutoMovieMotionStance";
 export * from "./IAutoMovieMotionStart";
 export * from "./IAutoMovieMotionWay";

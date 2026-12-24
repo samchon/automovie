@@ -3,7 +3,7 @@ import {
   AutoMovieArchetypeHoodie as Hoodie,
   AutoMovieArchetypeShirt as Shirt,
 } from "@automovie/archetypes";
-import { PlaygroundBodies } from "@automovie/gallery/compute";
+import { performerModel } from "@automovie/gallery/compute";
 import type {
   AutoMovieHumanSide,
   IAutoMovieGarmentClosure,
@@ -171,7 +171,7 @@ function stagedPerformer(
     seed: id,
     source: {
       type: "spawn",
-      subject: PlaygroundBodies.source("m1", id),
+      subject: performerModel.person("m1", id),
       frame: origin,
     },
     profile: { proficiency: { type: "level", level: "trained" } },

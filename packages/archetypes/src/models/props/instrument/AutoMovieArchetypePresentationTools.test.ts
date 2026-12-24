@@ -38,11 +38,11 @@ describe("AutoMovieArchetypePresentationTools", (): void => {
       assert.ok(compiles(tool(kind, REFERENCE[kind])), kind);
   });
 
-  test("refuses the measures of another kind", (): void => {
+  test("reports the measures of another kind", (): void => {
     assert.ok(!compiles(tool("boardEraser", REFERENCE.laserPointer)));
   });
 
-  test("refuses a cap too short for the tip", (): void => {
+  test("reports a cap too short for the tip", (): void => {
     const cap = { ...REFERENCE.whiteboardMarkerCap, capLength: 0.009 };
     assert.ok(!compiles(tool("whiteboardMarkerCap", cap)));
   });

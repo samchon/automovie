@@ -163,6 +163,16 @@ export interface IAutoMovieMaterial {
   clearcoat?: number;
 
   /**
+   * PBR microfacet roughness of the clear coat, `[0, 1]`: 0 for fresh lacquer, more for a
+   * satin varnish or a coat that is worn. It blurs the reflection of the coat alone and
+   * leaves that of the surface below. Omitted, 0; without {@link clearcoat} it does nothing.
+   *
+   * @minimum 0
+   * @maximum 1
+   */
+  clearcoatRoughness?: number;
+
+  /**
    * Anisotropic specular lobe, which stretches highlights along one surface
    * direction. The direction lies in the tangent frame of texture coordinates
    * UV0. Every part citing the material must therefore be a mesh with UV0,
@@ -171,6 +181,17 @@ export interface IAutoMovieMaterial {
    * Omitted, the specular lobe is isotropic.
    */
   anisotropy?: IAutoMovieMaterial.IAnisotropy;
+
+  /**
+   * How thin round fibres that lie along the surface answer light: hair, silk, spun
+   * glass. The surface then shows many of them side by side. They run along the
+   * direction of {@link anisotropy}, which has to be stated beside it, from root to tip.
+   * The base colour is that of the mass of fibres, and {@link specularIntensity} the share
+   * of the light that other fibres leave at a place. It stands in place of the diffuse
+   * light and the one stretched highlight of the lamps. Omitted, the surface has no
+   * fibres; glTF has no counterpart.
+   */
+  fibre?: IAutoMovieMaterial.IFibre;
 
   /**
    * Sheen lobe: a microfibre layer that adds back-scattered light at grazing
@@ -292,6 +313,29 @@ export namespace IAutoMovieMaterial {
      * direction `rotationDeg` everywhere.
      */
     texture: AutoMovieTextureBinding | null;
+  }
+
+  /**
+   * The light that one round fibre sends back, in three ways: off its near side, through
+   * it, and back from its far side. Angles are those of the fibre in air.
+   */
+  export interface IFibre {
+    /**
+     * Standard deviation, along the fibre, of the highlight off its near side, degrees,
+     * above zero. It is counted over half the sum of the angles that light and view make
+     * with the plane across the fibre. A narrower highlight is also a brighter one. Light
+     * that goes through or comes back from the far side spreads wider.
+     *
+     * @exclusiveMinimum 0
+     */
+    spreadAlongDeg: number;
+
+    /**
+     * How far the scales on it stand off toward the tip, degrees. The highlight off the
+     * near side is moved by this angle toward the root and the others the other way.
+     * Zero is a smooth fibre, and a negative number has the scales toward the root.
+     */
+    tiltDeg: number;
   }
 
   /** Microfibre sheen lobe: tint and roughness. */

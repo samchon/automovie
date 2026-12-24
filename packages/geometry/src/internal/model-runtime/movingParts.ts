@@ -1,10 +1,16 @@
 import type { IAutoMovieModelAnchor, IAutoMovieModelConnection, IAutoMovieModelElement } from "@automovie/interface";
 
+import type { ModelIssues } from "./ModelIssues";
 import { modelPartName } from "./modelPartName";
 
-/** Place the carrier before any member, even if a hanging part was declared first. */
+/**
+ * Place the carrier before any member, even if a hanging part was declared first. A
+ * group that cannot move as one is told and stays where its connections put it.
+ */
 export function movingParts(
   elements: ReadonlyMap<string, IAutoMovieModelElement>, links: ReadonlyMap<string, IAutoMovieModelConnection>,
+  issues: ModelIssues, path: (id: string) => readonly (string | number)[],
+  linkPath: (link: object) => readonly (string | number)[],
 ): { owner: Map<string, string>; groups: Map<string, string[]> } {
   const owner = new Map<string, string>();
   const groups = new Map<string, string[]>();
@@ -13,6 +19,19 @@ export function movingParts(
     const clear = shape.type === "strut" ? shape.clear : link?.clear;
     const stand = link?.parent.stands;
     if (!clear && !stand) continue;
+    const at = !link ? [...path(root), "shape", "clear"]
+      : [...linkPath(link), ...(clear ? ["clear"] : ["parent", "stands"])];
+    const members = issues.attempt("model.assembly", at, () => gather(root, link, clear, stand));
+    if (!members) continue;
+    for (const id of members) owner.set(id, root);
+    groups.set(root, [...members].slice(1));
+  }
+  return { owner, groups };
+
+  function gather(
+    root: string, link: IAutoMovieModelConnection | undefined, clear: IAutoMovieModelConnection["clear"],
+    stand: IAutoMovieModelAnchor["stands"],
+  ): Set<string> {
     if (stand && (clear || link!.parent.part !== null))
       throw new RangeError(`Ambiguous floor placement of ${root}`);
     const members = new Set([root]);
@@ -31,7 +50,6 @@ export function movingParts(
     }
     for (const id of members) {
       if (owner.has(id)) throw new RangeError(`Overlapping moving groups on ${id}`);
-      owner.set(id, root);
       if (id === root) continue;
       const child = elements.get(id)!.shape;
       const connection = links.get(id);
@@ -44,7 +62,7 @@ export function movingParts(
         attached(child.to);
       } else throw new RangeError(`No rigid connection from ${root} to ${id}`);
     }
-    groups.set(root, [...members].slice(1));
+    return members;
 
     function attached(at: IAutoMovieModelAnchor): void {
       const name = modelPartName(at.part);
@@ -54,5 +72,4 @@ export function movingParts(
         throw new RangeError(`A companion of ${root} must translate with it`);
     }
   }
-  return { owner, groups };
 }

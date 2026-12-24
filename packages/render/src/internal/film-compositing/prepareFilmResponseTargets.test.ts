@@ -44,7 +44,11 @@ describe("prepareFilmResponseTargets", (): void => {
     assert.deepEqual([glaring.pyramid.length, glaring.kernels.length], [2, 3]);
     assert.equal(final.tGlare?.value, glaring.spread?.texture);
     assert.deepEqual([glaring.spread?.width, glaring.spread?.height], [64, 200]);
-    assert.deepEqual(glaring.kernels.map(({ plan }): number => plan.weight), [0.6, 0.3, 0.1]);
+    // Each weight is divided by the sum of all, which rounds three times.
+    const weights: number[] = glaring.kernels.map(({ plan }): number => plan.weight);
+    assert.equal(weights.length, 3);
+    for (const [index, weight] of [0.6, 0.3, 0.1].entries())
+      assert.ok(Math.abs(weights[index]! - weight) <= Number.EPSILON);
     assert.equal(prepareFilmResponseTargets(stage, 64, 200, PLAIN), glaring);
     prepareFilmResponseTargets(stage, 64, 100, PLAIN);
     assert.equal(released, 1);

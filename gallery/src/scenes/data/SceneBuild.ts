@@ -1,5 +1,6 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import type { AutoMovieArchetypeArmour } from "@automovie/archetypes";
+import type { AutoMovieMotionHumanCarrying } from "@automovie/motions";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanSide,
@@ -14,12 +15,13 @@ import type {
 } from "@automovie/interface";
 
 import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
-import { PlaygroundBodies } from "../../playground/package/PlaygroundBodies";
+import { performerModel } from "../../playground/package/performerModel";
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
+import { SceneArchetype } from "../package/SceneArchetype";
 import type { IScene } from "../structures/IScene";
 import type { SceneBuildTypes } from "./SceneBuildTypes";
-import { GALLERY_ANIMALS } from "./GALLERY_ANIMALS";
-import { GALLERY_CARS } from "./GALLERY_CARS";
+import { GALLERY_STOCK } from "./GALLERY_STOCK";
+import { sceneFrame } from "./sceneFrame";
 import { SceneTakes } from "./SceneTakes";
 
 /** A region of another performer, as a motion target. */
@@ -30,32 +32,80 @@ type PersonTarget = Extract<IAutoMovieMotionTarget, IPersonCue>;
  * stands where and what they do.
  */
 export namespace SceneBuild {
-  /** Author a harmonic swing in the X/Y plane, landing facing +X. */
+  /** The fall that ends a swing and the way its performer faces. */
+  export interface ISwing {
+    /** Vertical fall after the release, metres. */
+    drop: number;
+
+    /** Seconds after the landing. */
+    settle: number;
+
+    /** Height of the landing root over the floor point, metres. */
+    floorOffset: number;
+
+    /**
+     * Heading of the swing in degrees, 0 facing +Z. Needed only where the hips
+     * hang straight below the pivot; elsewhere the pivot gives it.
+     */
+    yaw?: number;
+  }
+
+  /**
+   * A harmonic swing that begins at rest and is let go at its lowest point.
+   *
+   * It swings in the upright plane through the hips and the pivot, and the
+   * performer lands facing the way it went. The performer starts at the origin
+   * and faces +Z.
+   *
+   * @param hips The hips at the start, world metres.
+   * @param pivot What the performer hangs on, world metres, above the hips.
+   * @param swing The fall and, for hips straight below the pivot, the heading.
+   * @param compiler The session to compute in; one of its own when absent.
+   * @returns The landing root, its heading in degrees, the second of the
+   *   release and the seconds of the whole.
+   * @throws {Error} When the pivot gives no heading and none is stated, or the
+   *   compiler refuses the swing.
+   */
   export function swing(
     hips: IAutoMovieVector3,
     pivot: IAutoMovieVector3,
-    drop: number,
-    settle: number,
-    floorOffset: number,
+    { drop, settle, floorOffset, yaw }: ISwing,
     compiler?: AutoMovieCompiler,
   ) {
+    const reach: number = Math.hypot(pivot.x - hips.x, pivot.z - hips.z);
+    if (reach === 0 && yaw === undefined)
+      throw new Error("The hips hang straight below the pivot, so the swing needs its yaw.");
+    const stated: number = ((yaw ?? 0) * Math.PI) / 180;
+    const ahead: IFloorPoint =
+      reach === 0
+        ? { x: Math.sin(stated), z: Math.cos(stated) }
+        : { x: (pivot.x - hips.x) / reach, z: (pivot.z - hips.z) / reach };
     const owned = compiler === undefined;
     const session = compiler ?? new AutoMovieCompiler();
     try {
+      // The swing is one of its own upright plane: metres ahead of the hips.
       const result = session.motion.physics.harmonicRelease({
-        hips,
-        pivot,
+        hips: { x: 0, y: hips.y, z: 0 },
+        pivot: { x: reach, y: pivot.y, z: 0 },
         drop,
         floorOffset,
-        landingRotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },
+        landingRotation: { x: 0, y: 0, z: 0, w: 1 },
         settle,
       });
       if (!result.success)
         throw new Error(result.errors.map((error) => error.reason).join("\n"));
+      const { landing, release, seconds } = result.value;
       return {
-        landing: result.value.landing,
-        release: result.value.release,
-        seconds: result.value.seconds,
+        // The hips land ahead of where they hung; the root stands where the
+        // turned performer has it below them.
+        landing: {
+          x: hips.x + ahead.x * landing.x - (hips.x * ahead.z + hips.z * ahead.x),
+          y: landing.y,
+          z: hips.z + ahead.z * landing.x - (hips.z * ahead.z - hips.x * ahead.x),
+        },
+        yaw: reach === 0 ? yaw! : (Math.atan2(ahead.x, ahead.z) * 180) / Math.PI,
+        release,
+        seconds,
       };
     } finally {
       if (owned) session.close();
@@ -135,6 +185,30 @@ export namespace SceneBuild {
     return upperArm + forearm;
   }
 
+  /**
+   * How far the irons hang below the seat for one rider, metres: most of the
+   * leg, so the knee stays bent. The share is the scenes' choice.
+   *
+   * @param rider The rider's measures.
+   * @returns The drop.
+   */
+  export function stirrupDrop({ thigh, shank }: IAutoMovieBodyMeasure): number {
+    return 0.83 * (thigh + shank);
+  }
+
+  /**
+   * A load that hangs from a nearly straight arm, let out a little to the side
+   * so that a case or a bell clears the leg, on a body of any size. The stretch
+   * and the angle are the scenes' choice.
+   *
+   * @param prop The load.
+   * @param side The hand that holds it.
+   * @returns The load as `carryHang` takes it.
+   */
+  export function hung(prop: string, side: AutoMovieHumanSide): AutoMovieMotionHumanCarrying.IHungLoad {
+    return { prop, side, stretch: 0.98, aside: 12 };
+  }
+
   /** A point on the floor, world metres. */
   export interface IFloorPoint {
     /** To the left of a person facing +Z. */
@@ -188,7 +262,7 @@ export namespace SceneBuild {
    * A performer.
    *
    * @param subject Its id.
-   * @param body Its body's id.
+   * @param body Its body: a person of the stock by name, or a declared model.
    * @param x Starting floor point, metres.
    * @param z Starting floor point, metres.
    * @param yaw Starting heading, degrees; 0 faces +Z.
@@ -198,7 +272,7 @@ export namespace SceneBuild {
    */
   export function person(
     subject: string,
-    body: string,
+    body: IPlaygroundComposition.Body,
     x: number,
     z: number,
     yaw: number,
@@ -245,46 +319,27 @@ export namespace SceneBuild {
     };
   }
 
-  /** Place a measured gallery car with its installed controls. */
-  export function car(
+  /**
+   * Place a car or an animal of the gallery's stock.
+   *
+   * @param subject Its id.
+   * @param design Its name in the stock.
+   * @param x Floor point, metres.
+   * @param z Floor point, metres.
+   * @param yaw Heading, degrees.
+   * @param params Parameters of its producer that differ from the stock's.
+   * @returns The object.
+   */
+  export function stock(
     subject: string,
-    kind: keyof typeof GALLERY_CARS,
+    design: keyof typeof GALLERY_STOCK,
     x: number,
     z: number,
-  ): IPlaygroundComposition.IObject {
-    return object(subject, "createCar", kind, x, z, 0, 0, { ...GALLERY_CARS[kind] });
-  }
-
-  /** Place a saddled gallery horse with the authored riding tack and body measurements. */
-  export function horse(
-    subject: string,
-    x: number,
-    z: number,
-    yaw: number,
+    yaw: number = 0,
     params?: IPlaygroundComposition.IObjectParameters,
   ): IPlaygroundComposition.IObject {
-    return object(subject, "createHorse", undefined, x, z, yaw, 0, GALLERY_ANIMALS.saddledHorse(params));
-  }
-
-  /** Place a harnessed gallery horse with the authored draft tack and body measurements. */
-  export function harnessedHorse(
-    subject: string,
-    x: number,
-    z: number,
-    yaw: number,
-    params?: IPlaygroundComposition.IObjectParameters,
-  ): IPlaygroundComposition.IObject {
-    return object(subject, "createHorse", undefined, x, z, yaw, 0, GALLERY_ANIMALS.harnessedHorse(params));
-  }
-
-  /** Place a gallery ox with its reference measurements and equipment. */
-  export function ox(
-    subject: string,
-    x: number,
-    z: number,
-    params: IPlaygroundComposition.IObjectParameters,
-  ): IPlaygroundComposition.IObject {
-    return object(subject, "createOx", undefined, x, z, 0, 0, GALLERY_ANIMALS.ox(params));
+    const { producer, kind, params: own }: { producer: string; kind?: string; params: object } = GALLERY_STOCK[design];
+    return object(subject, producer, kind, x, z, yaw, 0, { ...own, ...params });
   }
 
   /** Keep the mug upright and admit the grip with its lip at the mouth. */
@@ -304,40 +359,205 @@ export namespace SceneBuild {
     line: "oblique",
   };
 
-  /**
-   * A counter's top above the floor, metres: the middle of its band, where an
-   * object waits to be taken up.
-   */
-  export const COUNTER_TOP: number = 0.914;
+  /** Someone who stands at a counter. */
+  export interface IStanding extends IFloorPoint {
+    /** Heading, degrees; 0 faces +Z. */
+    yaw: number;
+
+    /** The measures of their body. */
+    measure: IAutoMovieBodyMeasure;
+  }
+
+  /** A thing that waits on a counter for a hand. */
+  export interface IWaiting {
+    /** The thing's id. */
+    subject: string;
+
+    /** Its producer. */
+    producer: string;
+
+    /** Its kind, when the producer has kinds. */
+    kind?: string;
+
+    /** The hand that takes it; the right one when absent. */
+    side?: AutoMovieHumanSide;
+
+    /** Its stated dimensions. */
+    params?: IPlaygroundComposition.IObjectParameters;
+  }
+
+  /** From the toes of a person to the front edge of the counter they stand at, metres. */
+  const COUNTER_GAP: number = 0.03;
+
+  /** The same for one who works a step back from it, so that a forearm swings clear of the belly, metres. */
+  export const STEP_BACK: number = 0.1;
+
+  /** Where a table stands before a person. */
+  export interface ITableStand {
+    /** From their toes to its front edge, metres; just off the toes when absent. */
+    gap?: number;
+
+    /** From their floor point to its front edge, metres, in place of a gap from the toes. */
+    distance?: number;
+
+    /** How far its middle lies to their left, metres; 0 when absent. */
+    left?: number;
+  }
+
+  /** How far a standing person's toes lie ahead of their floor point, metres. */
+  export function toes({ footLength, heel }: IAutoMovieBodyMeasure): number {
+    return footLength - heel;
+  }
 
   /**
-   * A counter in front of a person facing +Z and the thing lying on it: the
-   * counter's front toward the person, 0.53 m ahead of their feet, and the
-   * thing near its front edge in line with the right shoulder, where the
-   * standing arm of every body reaches its grip without a bend (a pick up from
-   * an upright stance refuses a grip beyond the straight arm).
+   * Turn a table or counter to a person and stand it before them by their own measures.
+   *
+   * @param table The table. Its place and heading are replaced.
+   * @param person Who stands or sits at it.
+   * @param stand How far off and to which side.
+   * @param compiler The session to read the table's model in; one of its own when absent.
+   * @returns The table in its place.
+   */
+  export function before<Table extends IPlaygroundComposition.IObject>(
+    table: Table,
+    person: IStanding,
+    { gap = COUNTER_GAP, distance = toes(person.measure) + gap, left = 0 }: ITableStand,
+    compiler?: AutoMovieCompiler,
+  ): Table {
+    const front: number =
+      SceneArchetype.model(table, undefined, compiler).affordance("front").frame.translation.z;
+    return { ...table, ...beside(person, distance + front, left), yaw: person.yaw + 180 };
+  }
+
+  /** A floor point told from a person: metres ahead of them and metres to their left. */
+  function beside(person: IStanding, forward: number, left: number): IFloorPoint {
+    const angle: number = (person.yaw * Math.PI) / 180;
+    return {
+      x: person.x + forward * Math.sin(angle) + left * Math.cos(angle),
+      z: person.z + forward * Math.cos(angle) - left * Math.sin(angle),
+    };
+  }
+
+  /** From the front edge of a counter back to the middle of a thing that waits there, metres. */
+  const COUNTER_INSET: number = 0.07;
+
+  /**
+   * A counter in front of a person and the things that wait on it.
+   *
+   * The person stands with their toes just off the counter. Each thing lies near
+   * the front edge, straight ahead of the shoulder of the hand that takes it, on
+   * the height of the counter's own top. How the person gets down to it, and
+   * what they cannot reach, is told by the action that takes it.
    *
    * @param stand The counter's id.
-   * @param thing The thing's id.
-   * @param producer The thing's producer.
-   * @param kind The thing's kind.
-   * @param x The person's floor point, metres.
-   * @param z The person's floor point, metres.
-   * @returns The counter and the thing.
+   * @param person Who stands at it.
+   * @param things What lies on it.
+   * @param compiler The session to read the counter's model in; one of its own when absent.
+   * @returns The counter and the things in their order.
    */
   export function counter(
     stand: string,
-    thing: string,
-    producer: string,
-    kind: string | undefined,
-    x: number,
-    z: number,
-    thingParams?: Record<string, IPlaygroundComposition.IObjectParameter>,
+    person: IStanding,
+    things: readonly IWaiting[],
+    compiler?: AutoMovieCompiler,
   ): IPlaygroundComposition.IObject[] {
+    const { measure } = person;
+    const table = object(stand, "createTable", "counter", 0, 0, 0, 0, { length: 1.8, mass: 65 });
+    const height: number =
+      SceneArchetype.model(table, undefined, compiler).affordance("front").frame.translation.y;
+    const ahead: number = toes(measure) + COUNTER_GAP + COUNTER_INSET;
     return [
-      object(stand, "createTable", "counter", x, z + 0.53, 180, 0, { length: 1.8, mass: 65 }),
-      object(thing, producer, kind, x - 0.18, z + 0.3, 0, COUNTER_TOP, thingParams),
+      before(table, person, {}, compiler),
+      ...things.map(({ subject, producer, kind, side = "right", params }): IPlaygroundComposition.IObject => {
+        const { x, z } = beside(person, ahead, (side === "left" ? 1 : -1) * measure.shoulderHalfWidth);
+        return object(subject, producer, kind, x, z, person.yaw, height, params);
+      }),
     ];
+  }
+
+  /**
+   * Set a thing down: its lowest point comes to the height that it states.
+   *
+   * The lowest point is that of the box around the model at rest, so it is the
+   * thing's own where the thing stands or lies on a side of that box.
+   *
+   * @param thing The thing, its height that of what bears it.
+   * @param compiler The session to read its model in.
+   * @returns The thing on what bears it.
+   */
+  export function rested<Thing extends IPlaygroundComposition.IObject>(thing: Thing, compiler: AutoMovieCompiler): Thing {
+    const { declaration } = SceneArchetype.model(thing, undefined, compiler);
+    const { min, max } = ArchetypeRegistry.drawable(compiler.model.product(declaration, { type: "restExtent" }));
+    // A heading alone leaves the thing's own +Y up.
+    const { x, y, z, w } = thing.rotation ?? { x: 0, y: 0, z: 0, w: 1 };
+    const up: IAutoMovieVector3 = sceneFrame.rotateVector({ x: -x, y: -y, z: -z, w }, { x: 0, y: 1, z: 0 });
+    const lowest: number = (["x", "y", "z"] as const).reduce(
+      (sum: number, axis): number => sum + Math.min(up[axis] * min[axis], up[axis] * max[axis]), 0);
+    return { ...thing, y: (thing.y ?? 0) - lowest };
+  }
+
+  /** A thing that hangs at a belt until a hand takes it. */
+  export interface IBelted {
+    /** The thing's id. */
+    subject: string;
+
+    /** Its producer. */
+    producer: string;
+
+    /** Its kind, when the producer has kinds. */
+    kind?: string;
+
+    /** Its stated dimensions. */
+    params?: IPlaygroundComposition.IObjectParameters;
+
+    /** The affordance that it hangs by, such as the handle that the hand takes. */
+    by: string;
+
+    /** Its turn on the hips; upright and facing as the wearer does when absent. */
+    turn?: IPlaygroundComposition.IQuaternion;
+  }
+
+  /** From the outside of the thigh to the point that a belted thing hangs by, metres: the scenes' choice. */
+  const BELT_ROOM: number = 0.03;
+
+  /**
+   * Hang a thing at the hip of a person, at the belt line and beside the thigh
+   * by their own measures. It goes where they go, until a hand takes it.
+   *
+   * It is placed on the bone and not by `IWornPlaced.hip`, because what hangs
+   * by that is a carrier, which no hand takes away.
+   *
+   * @param thing The thing and what it hangs by.
+   * @param wearer The person's id.
+   * @param measure The measures of their body.
+   * @param side The hip it hangs at.
+   * @param compiler The session to read its model in; one of its own when absent.
+   * @returns The thing at the hip.
+   */
+  export function belted(
+    { by, turn = { x: 0, y: 0, z: 0, w: 1 }, ...thing }: IBelted,
+    wearer: string,
+    measure: Pick<IAutoMovieBodyMeasure, "hipHalfWidth" | "thighRadius">,
+    side: AutoMovieHumanSide,
+    compiler?: AutoMovieCompiler,
+  ): IPlaygroundComposition.IObject {
+    const placed: IPlaygroundComposition.IObject = { ...thing, x: 0, z: 0, yaw: 0 };
+    const held: IAutoMovieVector3 = SceneArchetype.model(placed, undefined, compiler).affordance(by).frame.translation;
+    const out: number = measure.hipHalfWidth + measure.thighRadius + BELT_ROOM;
+    return {
+      ...placed,
+      worn: {
+        subject: wearer,
+        bone: "hips",
+        offset: {
+          position: sceneFrame.subtract(
+            { x: side === "left" ? out : -out, y: 0.05, z: 0.08 },
+            sceneFrame.rotateVector(turn, held),
+          ),
+          rotation: turn,
+        },
+      },
+    };
   }
 
   /**
@@ -723,7 +943,7 @@ export namespace SceneBuild {
    * @param cues Named cue tracks the actions sync to or read, such as a
    *   trumpet's `charge`; none by default. Each ridden animal adds its own
    *   `<subject>:gaits` track.
-   * @param garments The sewn garments the performers wear; none by default.
+   * @param garments The garments that are worn; none by default.
    * @returns The record.
    */
   export function scene(
@@ -774,8 +994,8 @@ export namespace SceneBuild {
 
   /** One performer's body in a take and its measures. */
   export interface IMember {
-    /** The body's id. */
-    body: string;
+    /** The body, as a performer takes it. */
+    body: IPlaygroundComposition.Body;
 
     /** Its measures. */
     measure: IAutoMovieBodyMeasure;
@@ -791,6 +1011,12 @@ export namespace SceneBuild {
 
     /** What several of them do together; nothing when absent. */
     mutuals?: SceneBuildTypes.AuthoredMutual[];
+
+    /** The named cue tracks the actions sync to or read; none when absent. */
+    cues?: IPlaygroundComposition["cues"];
+
+    /** The garments that are worn; none when absent. */
+    garments?: IPlaygroundComposition.IGarment[];
   }
 
   /**
@@ -808,28 +1034,28 @@ export namespace SceneBuild {
   export function staged<Subject extends string>(
     about: IAbout,
     seed: string,
-    bodies: Readonly<Record<Subject, string>>,
+    bodies: Readonly<Record<Subject, IPlaygroundComposition.Body>>,
     stage: (cast: Readonly<Record<Subject, IMember>>, compiler: AutoMovieCompiler) => IStage,
   ): IScene {
     return lazyScene(about, (compiler: AutoMovieCompiler): IScene => {
-      function cast(chosen: Readonly<Record<string, string>>): Record<Subject, IMember> {
+      function cast(chosen: Readonly<Record<string, IPlaygroundComposition.Body>>): Record<Subject, IMember> {
         return Object.fromEntries(
-          Object.entries<string>({ ...bodies, ...chosen }).map(
+          Object.entries<IPlaygroundComposition.Body>({ ...bodies, ...chosen }).map(
             ([subject, body]): [string, IMember] => [
               subject,
               {
                 body,
-                measure: ArchetypeRegistry.requireValue(
-                  compiler.model.product(PlaygroundBodies.source(body, subject), { type: "measure" }),
+                measure: ArchetypeRegistry.drawable(
+                  compiler.model.product(performerModel.person(body, subject), { type: "measure" }),
                 ),
               },
             ],
           ),
         ) as Record<Subject, IMember>;
       }
-      function record(chosen: Readonly<Record<string, string>>): IScene {
-        const { performers, objects, mutuals }: IStage = stage(cast(chosen), compiler);
-        return scene(about, seed, performers, objects, mutuals);
+      function record(chosen: Readonly<Record<string, IPlaygroundComposition.Body>>): IScene {
+        const { performers, objects, mutuals, cues, garments }: IStage = stage(cast(chosen), compiler);
+        return scene(about, seed, performers, objects, mutuals, undefined, cues, garments);
       }
       const own: IScene = record({});
       return {
@@ -881,11 +1107,12 @@ export namespace SceneBuild {
   /**
    * Defer a standard `SceneBuild.scene(...)` record until its composition or
    * takes are first read, building all queried models and trajectories in one
-   * shared compiler session.
+   * shared compiler session. The builder gets the description it was given, so
+   * a scene states it once.
    */
   export function lazyScene(
     about: IAbout,
-    build: (compiler: AutoMovieCompiler) => IScene,
+    build: (compiler: AutoMovieCompiler, about: IAbout) => IScene,
     castOrder?: readonly string[],
   ): IScene {
     const subjects: readonly string[] = castOrder ?? Object.keys(about.roles);
@@ -909,7 +1136,7 @@ export namespace SceneBuild {
           : { practicalLights: about.practicalLights }),
         ...(about.featured === undefined ? {} : { featured: about.featured }),
       },
-      (compiler) => build(compiler),
+      (compiler) => build(compiler, about),
     );
   }
 

@@ -33,7 +33,7 @@ import { createModel } from "../test/engine/createModel";
  *
  * Three leaves an unreferenced or vanishing sum at the zero vector and an
  * overflowing sum at NaN. A glTF NORMAL must be a unit vector, so the export
- * gives an unreferenced vertex the +Z axis and refuses a referenced one.
+ * gives such a vertex the +Z axis, and names the part when a face reads it.
  */
 const EXACT: number = 0;
 
@@ -108,18 +108,22 @@ async function prepare(
     },
   });
   assert.ok(admission.success);
+  assert.equal(admission.warnings, undefined);
   return admission.value.prepare();
 }
 
-/** Write the GLB and read its only primitive back through Three's loader. */
+/** Write the GLB with exactly the stated findings and read its only primitive back through Three's loader. */
 async function deliver(
   input: IAutoMovieGeometry,
   source: Pick<IAutoMovieMesh, "positions" | "indices">,
   approximate: boolean = false,
   skeleton: IAutoMovieSkeleton | null = null,
+  told: readonly unknown[][] = [],
 ): Promise<THREE.BufferGeometry> {
   const plan: Awaited<ReturnType<typeof prepare>> = await prepare(input, approximate, skeleton);
   assert.ok(plan.success, JSON.stringify(plan));
+  assert.deepEqual((plan.warnings ?? []).map((error: IAutoMovieExportError): unknown[] =>
+    [error.kind, error.path, error.reason, error.value]), told);
   const written: ReturnType<typeof plan.value.write> = plan.value.write();
   assert.ok(written.success);
   const gltf: GLTF = await new GLTFLoader().parseAsync(written.value.files[0]!.bytes.buffer, "");
@@ -187,16 +191,15 @@ function assertNormals(actual: ArrayLike<number>, expected: readonly number[]): 
     assert.ok(nclose(actual[i]!, expected[i]!, EXACT), `component ${i}: ${actual[i]} versus ${expected[i]}`);
 }
 
-/** Require the located part refusal and the missing required channel, then return Render's witness normal. */
-async function refuse(source: IAutoMovieMesh, witness: number): Promise<number[]> {
-  const plan: Awaited<ReturnType<typeof prepare>> = await prepare({ type: "mesh", mesh: source });
-  assert.ok(!plan.success);
-  assert.deepEqual(plan.errors.map((error: IAutoMovieExportError): readonly unknown[] =>
-    [error.kind, error.path, error.reason, error.value]), [
+/** Require +Z at the witness and one finding at its part, then return Render's witness normal. */
+async function substitute(source: IAutoMovieMesh, witness: number): Promise<number[]> {
+  const geometry: THREE.BufferGeometry = await deliver({ type: "mesh", mesh: source }, source, false, null, [
     ["binding", JSON.stringify(["model", "model-1", "part", "part-1"]),
-      "A referenced normal has no finite direction after realization.", null],
-    ["loss", "required", "No writer produced this required channel.", "geometry"],
+      "The faces around a vertex give it no normal. It is written along +Z.", null],
   ]);
+  const exported: ArrayLike<number> = geometry.getAttribute("normal").array;
+  geometry.dispose();
+  assertNormals(Array.from(exported).slice(3 * witness, 3 * witness + 3), [0, 0, 1]);
   return Array.from(shade({ type: "mesh", mesh: source }).subarray(3 * witness, 3 * witness + 3));
 }
 
@@ -303,7 +306,7 @@ describe("exported vertex normals against Three r187 computeVertexNormals", (): 
       assert.ok(nclose(exported[i]!, render[i]!, NARROWED), `component ${i}: ${exported[i]} versus ${render[i]}`);
   });
 
-  test("refuses a referenced vanishing or overflowing sum that Three shades as zero or NaN", async (): Promise<void> => {
+  test("writes +Z and names the part for a referenced vanishing or overflowing sum that Three shades as zero or NaN", async (): Promise<void> => {
     // Three's unindexed path stores a −0 cross component unchanged, so zeros compare numerically.
     const tiny: number = 2 ** -76;
     const vanishing: [IAutoMovieMesh, number][] = [
@@ -317,10 +320,10 @@ describe("exported vertex normals against Three r187 computeVertexNormals", (): 
       [mesh([-tiny, 0, 0, 0, 0, 0, 0, tiny, 0], null), 0],
     ];
     for (const [source, witness] of vanishing)
-      assertNormals(await refuse(source, witness), [0, 0, 0]);
+      assertNormals(await substitute(source, witness), [0, 0, 0]);
     // Legs of 2⁶⁴ m give 2¹²⁸, past the binary32 maximum. Three then scales infinity by zero.
     const huge: number = 2 ** 64;
-    const overflow: number[] = await refuse(mesh([-huge, 0, 0, 0, 0, 0, 0, huge, 0], null), 0);
+    const overflow: number[] = await substitute(mesh([-huge, 0, 0, 0, 0, 0, 0, huge, 0], null), 0);
     assert.ok(overflow[0] === 0 && overflow[1] === 0 && Number.isNaN(overflow[2]));
   });
 });

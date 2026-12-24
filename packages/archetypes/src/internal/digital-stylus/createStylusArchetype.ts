@@ -2,7 +2,10 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStylus } from "../../models/props/instrument/AutoMovieArchetypeStylus";
 import { specimenChoice } from "../authored-measures/specimenChoice";
+import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
+import { touching } from "../contact-surfaces/touching";
 import { STYLUS_BANDS } from "./STYLUS_BANDS";
+import { STYLUS_COLORS } from "./STYLUS_COLORS";
 import { STYLUS_MODELS } from "./STYLUS_MODELS";
 import { STYLUS_UNITS } from "./STYLUS_UNITS";
 
@@ -14,7 +17,8 @@ export function createStylusArchetype(
   AutoMovieArchetypeStylus.Affordance,
   AutoMovieArchetypeStylus.Dimension
 > {
-  const { location, id, sizes, model, ...fixed } = params;
+  const { location, id, sizes, model, colors, ...fixed } = params;
+  const paint = { ...STYLUS_COLORS, ...colors };
   const length = { dimension: "length" } as const;
   const diameter = { dimension: "diameter" } as const;
   const noseLength = { dimension: "noseLength" } as const;
@@ -26,7 +30,7 @@ export function createStylusArchetype(
     location,
     id: id ?? "stylus",
     name: "stylus",
-    draw: {
+    draw: takeStatedSizes<AutoMovieArchetypeStylus.Dimension>({
       family: "stylus",
       units: STYLUS_UNITS,
       seed,
@@ -103,7 +107,7 @@ export function createStylusArchetype(
           reason: "A pressed side button does not sink below the barrel.",
         },
       ],
-    },
+    }),
     // The side button lies on the barrel, between the nose and the eraser.
     relations: [
       { type: "apart", things: ["button"], from: ["nose", "eraser"] },
@@ -117,12 +121,12 @@ export function createStylusArchetype(
           from: { part: null },
           to: { part: null, offset: { z: eraserLength } },
         },
-        color: "#b9bcc2",
+        color: paint.eraser,
       },
       {
         id: "nose",
         shape: { type: "cone", radius, height: noseLength },
-        color: "#3a3d42",
+        color: paint.nose,
       },
       {
         id: "barrel",
@@ -132,7 +136,7 @@ export function createStylusArchetype(
           from: { part: "eraser", align: { y: "max" } },
           to: { part: "nose", align: { y: "max" } },
         },
-        color: "#2c2f33",
+        color: paint.barrel,
       },
       {
         id: "button",
@@ -146,7 +150,7 @@ export function createStylusArchetype(
           },
           depth: { dimension: "buttonLength" },
         },
-        color: "#6b6f76",
+        color: paint.button,
       },
     ],
     connections: [
@@ -177,7 +181,7 @@ export function createStylusArchetype(
         rides: null,
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "sideButtonPad",
         kind: "surface",
@@ -217,7 +221,7 @@ export function createStylusArchetype(
           facing: { out: { x: 0, y: 0, z: -1 } },
         },
       },
-    ],
+    ]),
     physics: {
       mass: { dimension: "mass" },
       material: "composite",

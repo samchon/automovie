@@ -16,7 +16,8 @@ export function pushedBodies({ statement, frames, sets }: IAutoMovieResolvedStat
       return movingBodies(frames[0]!);
     case "tie":
       return frames.flatMap(movingBodies);
-    default:
+    case "field":
+    case "fluid":
       return sets.flatMap(({ parts }) => parts.map(({ body }): number => body));
   }
 }

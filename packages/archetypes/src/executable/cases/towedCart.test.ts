@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { afterAll, describe, test } from "vitest";
 
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { readRunningGear } from "../../internal/test/archetypes/readRunningGear";
 import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
 import { CART_INPUTS } from "./internal/CART_INPUTS";
 import { CART_SPECIMENS } from "./internal/CART_SPECIMENS";
@@ -27,6 +28,12 @@ function pushedGear() {
   return gear({ ...trolley, runningGear: cartOf("cart").runningGear });
 }
 
+/** What a gear that cannot be read lacks. */
+function lacks(result: ReturnType<typeof gear>) {
+  assert.ok(!result.success, "the gear is read whole");
+  return result.errors;
+}
+
 function near(actual: number, expected: number, label: string): void {
   assert.ok(
     Math.abs(actual - expected) <= 1e-9,
@@ -38,7 +45,7 @@ function near(actual: number, expected: number, label: string): void {
 describe("a cart's running gear", (): void => {
   test("trails a two-wheeled cart from its coupling on one axle whose wheels roll on their radius", (): void => {
     const cart = requireArchetypeFixture(compiler.model.compile(cartOf("cart")));
-    const sheet = requireArchetypeFixture(compiler.model.product(cart, { type: "runningGear" }));
+    const sheet = readRunningGear(compiler, cart);
     assert.equal(sheet.type, "towed");
     assert.deepEqual(sheet.coupling, cart.model.affordances.find(({ id }) => id === "coupling")!.frame.translation);
     near(sheet.axle.x, 0, "axle across");
@@ -53,7 +60,7 @@ describe("a cart's running gear", (): void => {
 
   test("gives a wagon a front axle that turns within its lock, ahead of the rear one", (): void => {
     const wagon = requireArchetypeFixture(compiler.model.compile(cartOf("wagon")));
-    const sheet = requireArchetypeFixture(compiler.model.product(wagon, { type: "runningGear" }));
+    const sheet = readRunningGear(compiler, wagon);
     assert.equal(sheet.type, "towed");
     assert.deepEqual(
       sheet.wheels.map((wheel) => wheel.spin),
@@ -72,25 +79,25 @@ describe("a cart's running gear", (): void => {
     for (const wheel of front.wheels) near(wheel.radius, front.pivot.y, "radius");
   });
 
-  test("refuses a pushed kind, naming the coupling it lacks", (): void => {
+  test("reports a pushed kind, naming the coupling it lacks", (): void => {
     const result = pushedGear();
-    assert.ok(!result.success);
+    const faults = lacks(result);
     assert.ok(
-      result.errors.map((issue) => issue.value).includes("coupling"),
-      result.errors.map((issue) => String(issue.value)).join(", "),
+      faults.map((issue) => issue.value).includes("coupling"),
+      faults.map((issue) => String(issue.value)).join(", "),
     );
   });
 
   test("reports a pushed kind's missing wheels beside its missing coupling", (): void => {
     const result = pushedGear();
-    assert.ok(!result.success);
+    const faults = lacks(result);
     assert.deepEqual(
-      result.errors.map((issue) => issue.value),
+      faults.map((issue) => issue.value),
       ["coupling", "leftSpin", "rightSpin"],
     );
   });
 
-  test("refuses a wagon whose wheels share no transverse axle", (): void => {
+  test("reports a wagon whose wheels share no transverse axle", (): void => {
     const wagon = cartOf("wagon");
     const result = gear({
       ...wagon,
@@ -100,9 +107,9 @@ describe("a cart's running gear", (): void => {
           : joint,
       ),
     });
-    assert.ok(!result.success, "a skewed axle is admitted");
+    const faults = lacks(result);
     assert.deepEqual(
-      result.errors.map((issue) => issue.segments.at(-1)),
+      faults.map((issue) => issue.segments.at(-1)),
       ["frontRightSpin", "rearRightSpin"],
     );
   });

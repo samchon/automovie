@@ -1,3 +1,4 @@
+import type { IHumanLipRelief } from "./IHumanLipRelief";
 import type { IHumanLipTexels } from "./IHumanLipTexels";
 import type { IHumanLipWeight } from "./IHumanLipWeight";
 
@@ -12,12 +13,14 @@ import type { IHumanLipWeight } from "./IHumanLipWeight";
  * @param positions Flat rest positions, metres.
  * @param corners Three vertices per triangle.
  * @param coordinates Three surface coordinates per vertex, the owner first.
+ * @param relief Furrows of the lips, or null for smooth ones.
  */
 export function prepareHumanLipTexels(
   reader: IHumanLipWeight,
   positions: ArrayLike<number>,
   corners: ArrayLike<number>,
   coordinates: ArrayLike<number>,
+  relief: IHumanLipRelief | null = null,
 ): IHumanLipTexels {
   const owned = (corner: number): number => {
     const vertex: number = corners[corner]!;
@@ -41,5 +44,18 @@ export function prepareHumanLipTexels(
       }
       return own === 0 ? 0 : (own / whole) * reader.weigh(...point);
     },
+    detail(triangle, weights): readonly [number, number] {
+      if (reader.place === null || relief === null) return PLAIN;
+      let y: number = 0;
+      let z: number = 0;
+      for (let k: number = 0; k < 3; ++k) {
+        const at: number = 3 * corners[3 * triangle + k]!;
+        y += weights[k]! * positions[at + 1]!;
+        z += weights[k]! * positions[at + 2]!;
+      }
+      return relief(...reader.place(y, z));
+    },
   };
 }
+
+const PLAIN: readonly [number, number] = [0, 0];

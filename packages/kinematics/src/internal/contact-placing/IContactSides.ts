@@ -1,4 +1,4 @@
-import type { IAutoMovieResolvedFrameFixed, IAutoMovieResolvedRig } from "@automovie/interface";
+import type { IAutoMovieResolvedFrame, IAutoMovieResolvedFrameFixed, IAutoMovieResolvedRig } from "@automovie/interface";
 
 /** Which frame of a relation is the end of a chain, and which one it stands on. */
 export interface IContactSides {
@@ -15,5 +15,8 @@ export interface IContactSides {
   readonly chain: IAutoMovieResolvedRig.IEnd;
 
   /** The frame it stands on. */
-  readonly ground: IAutoMovieResolvedFrameFixed;
+  readonly ground: IAutoMovieResolvedFrame;
+
+  /** Whether that frame is the end of a chain too, so that it comes to meet this one. */
+  readonly follows: boolean;
 }

@@ -1,10 +1,11 @@
-import type { IAutoMovieResolvedViolation, IAutoMovieStagingResult } from "@automovie/interface";
+import type { IAutoMovieStagingResult } from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import type { IFinding } from "./IFinding";
 import type { IFindings } from "./IFindings";
 import { chooseSpans } from "./chooseSpans";
 import { findRequirements } from "./findRequirements";
+import { keepAnswers } from "./keepAnswers";
 import { readClearances } from "./readClearances";
 import { readSupports } from "./readSupports";
 
@@ -12,9 +13,12 @@ import { readSupports } from "./readSupports";
 export function checkMovement(
   props: AutoMovieKinematicsBaseChecking.IProps,
 ): IAutoMovieStagingResult<AutoMovieKinematicsBaseChecking.IChecked> {
-  const supports: IAutoMovieStagingResult<IFindings> = readSupports(props);
+  const keep = keepAnswers(props);
+  const supports: IAutoMovieStagingResult<readonly IFindings[]> = readSupports(props, keep);
   if (!supports.success) return supports;
-  const found: readonly IFindings[] = [readClearances(props), findRequirements(props), supports.value];
+  const requirements: readonly IFindings[] = findRequirements(props, keep);
+  const clearances: readonly IFindings[] = [readClearances(props)];
+  const found: readonly IFindings[] = [...clearances, ...requirements, ...supports.value];
   const violations: readonly IFinding[] = found
     .flatMap((one: IFindings): readonly IFinding[] => one.violations)
     .sort((a: IFinding, b: IFinding): number => a.interval.start - b.interval.start || a.statement - b.statement);
@@ -23,12 +27,13 @@ export function checkMovement(
   return {
     success: true,
     value: {
-      violations: violations.map(({ of, statement, bodies, interval, worst, remains }: IFinding): IAutoMovieResolvedViolation => ({
-        of, statement, bodies, interval, worst, remains,
+      violations: violations.map(({ of, statement, bodies, interval, worst, remains, certain }: IFinding): AutoMovieKinematicsBaseChecking.IViolation => ({
+        of, statement, bodies, interval, worst, remains, ...(certain === undefined ? {} : { certain }),
       })),
       holds: found.flatMap((one: IFindings): readonly AutoMovieKinematicsBaseChecking.IHold[] => one.holds),
       untested: found.flatMap((one: IFindings): readonly AutoMovieKinematicsBaseChecking.IUntested[] => one.untested),
       spans: spans.value,
+      answers: { requirements, supports: supports.value, clearances },
     },
   };
 }

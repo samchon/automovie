@@ -1,8 +1,8 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieResolvedPose, IAutoMovieResolvedStaging } from "@automovie/interface";
+import { AutoMovieKinematicsCoordinateTolerance } from "@automovie/kinematics";
 
 import { directionsBetween } from "./directionsBetween";
-import { toleranceOf } from "./toleranceOf";
 
 /**
  * Whether two poses are one within the tolerances of the staging.
@@ -23,7 +23,8 @@ export function isSamePose(
       AutoMovieGeometryVector3.length({ x: six[3]!, y: six[4]!, z: six[5]! }) <= tolerance.angle &&
       one.values.every(
         (value, coordinate) =>
-          Math.abs(value - other.values[coordinate]!) <= toleranceOf(bodies[one.body]!.rig, coordinate, tolerance),
+          Math.abs(value - other.values[coordinate]!) <=
+          AutoMovieKinematicsCoordinateTolerance.read({ rig: bodies[one.body]!.rig, coordinate, tolerance }),
       )
     );
   });

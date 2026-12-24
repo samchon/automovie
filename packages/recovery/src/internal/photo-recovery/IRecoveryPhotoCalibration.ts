@@ -22,10 +22,11 @@ export interface IRecoveryPhotoCalibration {
 
   /**
    * Largest Euclidean discrepancy on an unused validation corner in pixels.
+   * Null where no validation capture could check the lens.
    *
    * @minimum 0
    */
-  readonly heldOutErrorPx: number;
+  readonly heldOutErrorPx: number | null;
 
   /**
    * Largest Euclidean discrepancy on any accepted anchor in pixels.
@@ -43,9 +44,10 @@ export interface IRecoveryPhotoCalibration {
   readonly radius: number;
 
   /**
-   * Excluded anchor indices per original capture in input order.
+   * Excluded anchor indices per original capture in input order. A capture that
+   * could not be used lists all of its anchors.
    *
-   * @minItems 4
+   * @minItems 3
    */
   readonly rejected: readonly (readonly number[])[];
 }
@@ -60,7 +62,8 @@ export namespace IRecoveryPhotoCalibration {
 
     /**
      * Standard deviation from the residuals of the anchors. Null for a held
-     * value, or when the corners give no more numbers than there are unknowns.
+     * value, when the corners give no more numbers than there are unknowns or
+     * when the search stopped before its least error.
      *
      * @minimum 0
      */

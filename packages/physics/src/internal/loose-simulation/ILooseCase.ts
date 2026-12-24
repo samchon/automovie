@@ -2,30 +2,58 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMoviePhysicsClearancePreparing } from "../../services/AutoMoviePhysicsClearancePreparing";
 import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
+import type { IFindingReport } from "../findings/IFindingReport";
+import type { ILooseClamp } from "./ILooseClamp";
 import type { ILooseCord } from "./ILooseCord";
+import type { ILooseCurl } from "./ILooseCurl";
 import type { ILooseGroup } from "./ILooseGroup";
 import type { ILooseHold } from "./ILooseHold";
 import type { ILooseJoint } from "./ILooseJoint";
 import type { ILooseLaw } from "./ILooseLaw";
+import type { ILooseMatter } from "./ILooseMatter";
+import type { ILooseMeshes } from "./ILooseMeshes";
 import type { ILooseMover } from "./ILooseMover";
 import type { ILooseRigid } from "./ILooseRigid";
+import type { ILooseShift } from "./ILooseShift";
 import type { ILooseSolid } from "./ILooseSolid";
+import type { IPreparedPoses } from "./IPreparedPoses";
 
 /** Everything of a request that does not change while it is stepped. */
-export interface ILooseCase {
-  /** The request. */
+export interface ILooseCase extends IPreparedPoses {
+  /** What is wrong with the answer, gathered while it is found. */
+  readonly report: IFindingReport;
+
+  /** The request, without what cannot be read. */
   readonly props: AutoMoviePhysicsLooseSimulation.IProps;
 
-  /** The cords in the order of the request. */
+  /** Everything that is made of points and moved here: the cords, then sheets and volumes, each in the order of the request. */
+  readonly matters: readonly ILooseMatter[];
+
+  /** The cords among them, with the same numbers. */
   readonly cords: readonly ILooseCord[];
 
-  /** Number of the cord of each point. */
+  /** The sheets and volumes among them, or `null` without any. */
+  readonly meshes: ILooseMeshes | null;
+
+  /** How many points all cords have together. Those of sheets and volumes stand behind them. */
+  readonly strung: number;
+
+  /** Parts that are not moved here. They keep their rest shape and go with the root of their body. */
+  readonly carried: readonly ILooseMatter[];
+
+  /** Number of the matter of each point. */
   readonly owners: readonly number[];
 
   /** Kilograms of each point. */
   readonly masses: Float64Array;
 
-  /** Two points of each piece. */
+  /** Half of the matter around each point, metres. */
+  readonly radii: Float64Array;
+
+  /** Rest place of each point on the shape that its rig declares, three numbers each. */
+  readonly rest: Float64Array;
+
+  /** Two points of each piece of a cord. */
   readonly pieces: Uint32Array;
 
   /** Metres of each piece without a pull, as the rig declares it. */
@@ -36,6 +64,12 @@ export interface ILooseCase {
 
   /** Neighbouring pieces that resist a bend: three points and newton metres. */
   readonly bends: readonly (readonly [a: number, b: number, c: number, stiffness: number])[];
+
+  /** The same for cords whose pieces need an attitude: those that are bent at rest, flat ones, and those whose stress runs ahead. */
+  readonly curls: readonly ILooseCurl[];
+
+  /** Pieces of these that turn with a link. */
+  readonly clamps: readonly ILooseClamp[];
 
   /** Points that a link carries, with their place in it. */
   readonly ties: readonly { readonly point: number; readonly mover: number; readonly at: IAutoMovieVector3 }[];
@@ -52,11 +86,17 @@ export interface ILooseCase {
   /** Rigid bodies that are moved here, a carrier before what hangs on it. */
   readonly rigids: readonly ILooseRigid[];
 
+  /** Links that move inside these bodies by known movements. */
+  readonly shifts: readonly ILooseShift[];
+
   /** Loose joints, in the order of the bodies that they move. */
   readonly joints: readonly ILooseJoint[];
 
   /** Coordinates of all loose joints together. */
   readonly coordinates: number;
+
+  /** Whether the ranges of loose joints push. Without it only what is firm holds. */
+  readonly bounds: boolean;
 
   /** The rigid bodies as the contract tells of their states. */
   readonly groups: readonly ILooseGroup[];
@@ -67,10 +107,10 @@ export interface ILooseCase {
    */
   readonly links: AutoMoviePhysicsClearancePreparing.IPrepared | null;
 
-  /** Holds with an end on something that is moved here. */
+  /** Holds with an end on something that is moved here: those of the request, then those of rigs. */
   readonly holds: readonly ILooseHold[];
 
-  /** Fields and fluids on cords. */
+  /** Fields and fluids on what is made of points. */
   readonly laws: readonly ILooseLaw[];
 
   /** Metres that count as nothing. */

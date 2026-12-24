@@ -10,11 +10,17 @@ import { DELIVERY_PROPERTIES } from "./DELIVERY_PROPERTIES";
 /** Length error of a unit quaternion whose four numbers are rounded to binary32. */
 const UNIT_ROUNDING: number = 1 / 0x800000;
 
-// Retain the recipient-precision checks of resolveGltfOptics, fitsGltfSpot,
-// fitsGltfProjection and readGltfSample through the compiler handoff.
+/**
+ * Prepare to read one channel for its destination, or answer null when the
+ * destination cannot take it. A value the format can hold but no recipient
+ * promises to show as meant is read and told. Retain the recipient-precision
+ * checks of resolveGltfOptics, fitsGltfSpot, fitsGltfProjection and
+ * readGltfSample through the compiler handoff.
+ */
 export function prepareDeliveryTrack(
   span: IDeliverySpan, track: IAutoMovieExportSource.IChannel, binding: IAutoMovieFilmDeliveryPlan.IBinding,
   target: IAutoMovieExportOptions.ITarget,
+  tell: (reason: string) => void,
 ): { metric: AutoMovieExportMetric; read(row: ArrayLike<number>): Float64Array | null } | null {
   const { path, source, interpolation } = track;
   const { scene } = span;
@@ -27,13 +33,19 @@ export function prepareDeliveryTrack(
   if (binding.type === "node") {
     // glTF hides what a node holds while its scale is zero on all three axes.
     // Zero on one axis alone would flatten a surface and leave it no normal.
-    if (path === "scale") accepts = (tuple): boolean => tuple.every((entry): boolean => entry === 0) ||
-      Math.fround(tuple[0]!) > 0 && Math.fround(tuple[1]!) > 0 && Math.fround(tuple[2]!) > 0;
+    if (path === "scale") accepts = (tuple): boolean => {
+      if (!tuple.every((entry): boolean => entry === 0) && !tuple.every((entry): boolean => Math.fround(entry) > 0))
+        tell("A scale that is zero or negative on an axis flattens or mirrors what the node holds.");
+      return true;
+    };
     if (path === "rotation") accepts = (tuple): boolean => {
       const norm: number = Math.hypot(tuple[0]!, tuple[1]!, tuple[2]!, tuple[3]!);
       // The knots of a cubic turn enter its polynomial as they are written, and
       // the recipient divides by the length afterwards.
-      if (interpolation === "CUBICSPLINE") return Math.abs(norm - 1) <= UNIT_ROUNDING;
+      if (interpolation === "CUBICSPLINE") {
+        if (Math.abs(norm - 1) > UNIT_ROUNDING) tell("A knot of a cubic turn is no unit quaternion.");
+        return norm > 0;
+      }
       // Reject zero or overflowed quaternion norm before normalization.
       if (norm > 0 && norm < Infinity) {
         tuple[0] = tuple[0]! / norm;
@@ -88,12 +100,12 @@ export function prepareDeliveryTrack(
         };
       } else if (path === "color") {
         accepts = (tuple): boolean => {
-          const c0: number = tuple[0]!;
-          const c1: number = tuple[1]!;
-          const c2: number = tuple[2]!;
-          return (c0 === 0 || (c0 <= 1 && Math.fround(c0) > 0)) &&
-            (c1 === 0 || (c1 <= 1 && Math.fround(c1) > 0)) &&
-            (c2 === 0 || (c2 <= 1 && Math.fround(c2) > 0));
+          for (let i: number = 0; i < tuple.length; ++i) {
+            if (tuple[i]! >= 0 && tuple[i]! <= 1) continue;
+            tell("A light colour outside 0 to 1 is written at the nearest limit.");
+            tuple[i] = tuple[i]! > 1 ? 1 : 0;
+          }
+          return true;
         };
       } else if (path === "intensity") {
         if (light.type === "directional") metric = property.metrics[1] ?? metric;

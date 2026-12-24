@@ -8,6 +8,7 @@ import type {
 
 import type { AutoMovieArchetypeTennisNet } from "../../models/sport/court/AutoMovieArchetypeTennisNet";
 import type { AutoMovieArchetypeGoal } from "../../models/sport/field/AutoMovieArchetypeGoal";
+import { touching } from "../contact-surfaces/touching";
 import { GOAL_BUILD_NAMES } from "./GOAL_BUILD_NAMES";
 import { TENNIS_NET_BUILD } from "./TENNIS_NET_BUILD";
 
@@ -168,7 +169,7 @@ export function declareTennisNet(
       parent: { part: null, offset: { x } },
       child: { part: `post-${name}`, align: { y: "min" } },
     })),
-    sites: [
+    sites: touching([
       {
         id: "top",
         kind: "ledge",
@@ -192,7 +193,7 @@ export function declareTennisNet(
           length: tall,
         }),
       ),
-    ],
+    ]),
     physics: { mass, material: "composite", acoustic: "metal" },
   };
 }

@@ -1,9 +1,10 @@
-import type { IAutoMovieMotionPerformance, IAutoMoviePerformanceReader } from "@automovie/interface";
+import type { IAutoMovieHumanInput, IAutoMovieModelDeclaration, IAutoMovieStaging } from "@automovie/interface";
 
-/** A declared performance with what a measurement reads of it. */
+/** A staging to measure. The session already has everything that it names. */
 export interface IMotionStage {
-  readonly declaration: IAutoMovieMotionPerformance;
-  readonly request: IAutoMoviePerformanceReader.IRequest;
-  /** Every prop of the declaration, by id. */
-  readonly props: readonly string[];
+  /** Who and what there is, and what happens. */
+  readonly staging: IAutoMovieStaging;
+
+  /** The people and models that the bodies of the staging refer to. */
+  readonly declarations: readonly (IAutoMovieHumanInput | IAutoMovieModelDeclaration)[];
 }

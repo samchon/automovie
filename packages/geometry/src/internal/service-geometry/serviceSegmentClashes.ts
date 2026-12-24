@@ -6,7 +6,10 @@ import type {
 } from "@automovie/interface";
 
 import { portOwners } from "../service-network/portOwners";
+import type { ISurfaceGapWorkspace } from "../surface-gap/ISurfaceGapWorkspace";
+import { createSurfaceGapWorkspace } from "../surface-gap/createSurfaceGapWorkspace";
 import type { IServiceRun } from "./IServiceRun";
+import { prepareServiceRun } from "./prepareServiceRun";
 import { serviceRunsClash } from "./serviceRunsClash";
 import { serviceSegmentSpanBounds } from "./serviceSegmentSpanBounds";
 
@@ -23,17 +26,15 @@ export function serviceSegmentClashes(
     (segment: IAutoMovieServiceSegment): boolean => segment.route.length > 1,
   );
   const runs: IServiceRun[] = measurable.map(
-    (segment: IAutoMovieServiceSegment): IServiceRun => ({
-      route: segment.route,
-      radius: segment.radius,
-      boxes: bounds(segment),
-      ends: [owner.get(segment.from)?.id, owner.get(segment.to)?.id],
-    }),
+    (segment: IAutoMovieServiceSegment): IServiceRun =>
+      prepareServiceRun(segment, bounds(segment), [owner.get(segment.from)?.id, owner.get(segment.to)?.id]),
   );
+  const work: ISurfaceGapWorkspace =
+    createSurfaceGapWorkspace(runs.flatMap(({ spans, joints, places }) => [...spans, ...joints, ...places]));
   const clashes: IAutoMovieServiceClash[] = [];
   for (let left: number = 0; left < measurable.length; ++left)
     for (let right: number = left + 1; right < measurable.length; ++right)
-      if (serviceRunsClash(runs[left]!, runs[right]!))
+      if (serviceRunsClash(runs[left]!, runs[right]!, work))
         clashes.push({
           left: measurable[left]!.id,
           right: measurable[right]!.id,

@@ -9,6 +9,7 @@ import { FIRE_RING_BANDS } from "../../internal/outdoor-structures/FIRE_RING_BAN
 import { FIRE_RING_SEGMENTS } from "../../internal/outdoor-structures/FIRE_RING_SEGMENTS";
 import { FIRE_RING_UNITS } from "../../internal/outdoor-structures/FIRE_RING_UNITS";
 import { createFireRingArchetype } from "../../internal/outdoor-structures/createFireRingArchetype";
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
 /** Companion types, constants and bands of {@link AutoMovieArchetypeFireRing}. */
 export namespace AutoMovieArchetypeFireRing {
@@ -36,7 +37,7 @@ export namespace AutoMovieArchetypeFireRing {
   export type Kind = "campground";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = ["campground"];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({ campground: true });
 
   /**
    * Where a ring's sizes come from: `published` takes Belson's 30 in ring,

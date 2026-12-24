@@ -1,4 +1,6 @@
+import type { ILooseLap } from "./ILooseLap";
 import type { ILooseSpot } from "./ILooseSpot";
+import type { ILooseSwept } from "./ILooseSwept";
 
 /** Everything that the next step needs. Three numbers for each point unless stated. */
 export interface ILooseState {
@@ -20,7 +22,25 @@ export interface ILooseState {
   /** Metres of each piece without a pull. They change when a cord yields or is shaped anew. */
   lengths: Float64Array;
 
-  /** Newtons of each piece, then six numbers for each hold, then six for each joint. */
+  /**
+   * Rest place of each point, metres. While a part goes over into another rest shape it is the
+   * one from which it went.
+   */
+  bases: Float64Array;
+
+  /**
+   * How each piece of a cord has turned its rest shape into the world, four numbers of a
+   * quaternion. It turns the direction of the piece at rest into the present one.
+   */
+  attitudes: Float64Array;
+
+  /** The same one step before. */
+  attitudesBefore: Float64Array;
+
+  /** What only small steps keep, or `null` while everything is solved directly. */
+  swept: ILooseSwept | null;
+
+  /** Newtons of each piece, then six numbers for each hold, then six for each joint, then one for each relation between coordinates. */
   pulls: Float64Array;
 
   /**
@@ -65,7 +85,7 @@ export interface ILooseState {
   /** Seconds of the last step, or 0 when nothing before counts any more. */
   step: number;
 
-  /** Steps since a touch began or ended, up to three. */
+  /** Steps since a touch began or ended, up to five. -1 behind a step in which a speed jumped. */
   calm: number;
 
   /** How often a sixtieth of a second is halved. */
@@ -76,15 +96,27 @@ export interface ILooseState {
 
   /**
    * For each point and then each piece, against each solid: 0 apart, 1 in touch, 2 let go
-   * and not apart since, 3 stuck.
+   * and not apart since, 3 stuck, 5 in touch and sliding with a friction of its own.
    */
   marks: Uint8Array;
 
-  /** Where each of them holds to the solid, in the axes of its link, metres. */
+  /**
+   * Where each point holds to the solid, in the axes of its link, metres. Of a piece it is how far
+   * its matter has drawn the spring of the friction, in the same axes.
+   */
   anchors: Float64Array;
+
+  /** Metres by which each of them overlapped the solid at the begin and still does. They push nothing. */
+  sunk: Float64Array;
+
+  /** Places at which cords touch each other or themselves. */
+  laps: readonly ILooseLap[];
 
   /** Whether each hold has let go. */
   parted: Uint8Array;
+
+  /** Statements of the ties of rigid bodies that parted, in the order in which they did. */
+  gone: readonly number[];
 
   /** Places from which no point has gone far since `since`. */
   rest: Float64Array;

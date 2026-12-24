@@ -1,5 +1,9 @@
+import { AutoMovieHumanBodyAnatomy } from "@automovie/human";
+
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { IScene } from "../structures/IScene";
+import { PLAYGROUND_BODIES } from "./PLAYGROUND_BODIES";
+import { exchangeBodies } from "./exchangeBodies";
 
 /**
  * The takes most scenes offer beside themselves: another seed, other bodies
@@ -12,7 +16,7 @@ export namespace SceneTakes {
    *
    * @param composition The scene's composition.
    * @param skill The skill every performer has in the last take.
-   * @returns The scene itself, a second seed, the bodies exchanged, and every performer at `skill`.
+   * @returns The scene itself, a second seed, the people of the stock exchanged, and every performer at `skill`.
    */
   export function of(
     composition: IPlaygroundComposition,
@@ -29,7 +33,7 @@ export namespace SceneTakes {
               performer: IPlaygroundComposition.IPerformer,
             ) => [
               performer.subject,
-              EXCHANGE[performer.body] ?? performer.body,
+              (typeof performer.body === "string" ? EXCHANGE.get(performer.body) : undefined) ?? performer.body,
             ],
           ),
         ),
@@ -50,11 +54,11 @@ export namespace SceneTakes {
     ];
   }
 
-  /** The body each body is exchanged for: a woman for a man of the other build, and back. */
-  const EXCHANGE: Readonly<Record<string, string>> = {
-    f1: "m2",
-    f2: "m1",
-    m1: "f2",
-    m2: "f1",
-  };
+  /** The person each person of the stock is exchanged for. */
+  const EXCHANGE: ReadonlyMap<string, string> = exchangeBodies(
+    new Map(Object.entries(PLAYGROUND_BODIES).map(([id, { mass, parameters }]) => {
+      const { stature, upperArmLength, forearmLength } = AutoMovieHumanBodyAnatomy.resolve(parameters);
+      return [id, [stature, upperArmLength + forearmLength, mass]];
+    })),
+  );
 }

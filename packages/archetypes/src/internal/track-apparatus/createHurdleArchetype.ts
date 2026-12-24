@@ -57,9 +57,9 @@ export function createHurdleArchetype(
         },
         constraints: [
           {
-            terms: { height: 1, barHeight: -1, postThickness: -0.5, railHeight: -1 },
+            terms: { height: 1, railHeight: -1 },
             minimum: 0,
-            reason: "The cross bar lies under the top bar.",
+            reason: "The cross bar lies lower than the top bar's top.",
           },
           {
             terms: { barDepth: 0.5, barEdge: -1 },

@@ -3,7 +3,7 @@ import { ARMOUR_PALM_SHARE } from "./ARMOUR_PALM_SHARE";
 
 /**
  * The build of a piece of armour. All of it is authored except the palm's
- * share: the museum records give no opening, hinge, travel or lining.
+ * share: the museum records give no opening, hinge, travel, lining or color.
  */
 export const ARMOUR_BUILD: AutoMovieArchetypeArmour.IBuild = {
   rim: 45,
@@ -21,4 +21,7 @@ export const ARMOUR_BUILD: AutoMovieArchetypeArmour.IBuild = {
     thumbBend: 60,
   },
   opening: { cuirass: 100, limb: 120 },
+  plateColor: "#8f979e",
+  mailColor: "#6f757b",
+  paddingColor: "#8a7a62",
 };

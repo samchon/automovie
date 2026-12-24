@@ -8,6 +8,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 
 type Dimension = AutoMovieArchetypeRunnerSled.Dimension;
 
@@ -156,7 +157,7 @@ export function declareRunnerSled(
         rides: null,
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "deck",
         kind: "surface",
@@ -190,7 +191,7 @@ export function declareRunnerSled(
           length: scaled(2, inset),
         },
       ]),
-    ],
+    ]),
     relations: [
       { type: "apart", things: ["leftRunner"], from: ["rightRunner"] },
       { type: "apart", things: knees.map(({ name }) => name), from: knees.map(({ name }) => name) },

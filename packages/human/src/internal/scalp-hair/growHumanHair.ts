@@ -15,11 +15,6 @@ import { turnHumanHairWhorl } from "./turnHumanHairWhorl";
 /**
  * Grow every hair of a crop or a short cut from its own follicle.
  *
- * Ported from `grow` and `lock_guide` in HumanGenProc's
- * crates/body-render/src/pages/head_hair.rs at 63a1591e (MIT). A short cut is
- * its `Cut::Sweep`, the shortest crop its `Cut::Buzz`, and a crop that falls or
- * curls its profile 4.
- *
  * The contract gives what the source draws per cut: the longest hair, how a
  * short cut tapers to the sides and the back, and the curl. The source's own
  * coil law winds the contract's helix. Coils also turn about the whorl of a
@@ -27,9 +22,14 @@ import { turnHumanHairWhorl } from "./turnHumanHairWhorl";
  * the other way, as whorls of either sense occur: the locks here lean toward the
  * whorl's side, and the crop's own sense would open the scalp between them.
  *
- * The source writes its laws for one head and one curvature. `outsideSkin` of
- * Humanoit's src/hair-studio/render.js at ab8ca9cf (MIT) keeps the result off
- * every other head's skin and ears.
+ * The source writes its laws for one head and one curvature, so the result is
+ * kept off every other head's skin and ears.
+ *
+ * @reference HumanGenProc crates/body-render/src/pages/head_hair.rs at 63a1591e (MIT), `grow` and
+ *   `lock_guide`, ported. A short cut is its `Cut::Sweep`, the shortest crop its
+ *   `Cut::Buzz`, and a crop that falls or curls its profile 4.
+ * @reference Humanoit src/hair-studio/render.js at ab8ca9cf (MIT), `outsideSkin`: hair
+ *   moved out of the skin.
  *
  * @param cranium Head that carries the hair.
  * @param shell Skin the hair stays outside.

@@ -1,4 +1,4 @@
-import type { IAutoMovieResolvedPose, IAutoMovieStagingResult } from "@automovie/interface";
+import type { IAutoMovieResolvedPose } from "@automovie/interface";
 
 import type { IPoseHold } from "./IPoseHold";
 import type { IPoseProblem } from "./IPoseProblem";
@@ -31,7 +31,7 @@ const NONE: number = 1e-9;
  *
  * @returns `null` where nothing is free or a pair of solids presses.
  */
-export function firmOfPose(problem: IPoseProblem, state: IPoseState, { rows, pressed, atLeast, atMost }: IPoseHold): IAutoMovieStagingResult<number | null> {
+export function firmOfPose(problem: IPoseProblem, state: IPoseState, { rows, pressed, atLeast, atMost }: IPoseHold): number | null {
   const { freedoms, bodies } = problem;
   const { bends } = state.ease;
   const holding: readonly IPoseHold.IHeldRow[] = rows.filter(({ presses }) => presses);
@@ -40,9 +40,9 @@ export function firmOfPose(problem: IPoseProblem, state: IPoseState, { rows, pre
   const balance = prepareBalance(changes, bends, free);
   const count = (flags: Uint8Array, wanted: number): number => flags.reduce((sum: number, flag: number): number => sum + (flag === wanted ? 1 : 0), 0);
   const room: number = count(free, 1) - count(balance.repeats, 0);
-  if (room <= 0 || holding.some(({ row, load }) => row !== null && row.pair >= 0 && load !== 0)) return { success: true, value: null };
+  if (room <= 0 || holding.some(({ row, load }) => row !== null && row.pair >= 0 && load !== 0)) return null;
   const loaded = holding.filter(({ row, load }) => row !== null && load !== 0);
-  if (loaded.length === 0) return { success: true, value: 1 };
+  if (loaded.length === 0) return 1;
 
   const names: readonly string[] = keyRows(state.rows);
   const loads: ReadonlyMap<string, number> = new Map(state.rows.flat().map((row: IPoseRow, index: number) => [names[index]!, loaded.find((one) => one.row === row)?.load ?? 0] as const));
@@ -86,8 +86,7 @@ export function firmOfPose(problem: IPoseProblem, state: IPoseState, { rows, pre
 
     const scale: number = STEP / along.reduce((most: number, one: number, unknown: number): number => Math.max(most, Math.abs(one) / freedoms[unknown]!.step), 0);
     const moved = readState(problem, driftPose(ratePose(problem, still, along.map((one: number): number => scale * one)), 1));
-    if (!moved.success) return moved;
-    const turned: Float64Array = pullOf(moved.value).map((one: number, unknown: number): number => (here[unknown]! - one) / (scale * bends[unknown]!));
+    const turned: Float64Array = pullOf(moved).map((one: number, unknown: number): number => (here[unknown]! - one) / (scale * bends[unknown]!));
     next = project(turned);
     diagonal.push(product(along, next));
     // Twice, because rounding would bring earlier directions back.
@@ -100,5 +99,5 @@ export function firmOfPose(problem: IPoseProblem, state: IPoseState, { rows, pre
     least = value;
     if (last * Math.sqrt(product(next, next)) <= EXACT) break;
   }
-  return { success: true, value: 1 + least };
+  return 1 + least;
 }

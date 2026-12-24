@@ -1,27 +1,28 @@
-# Archetypes
+# Archetypes and models
 
-Search the [installed declarations](../development/sdk.md) of `@automovie/archetypes` by family. Match the variant's affordances (named interaction sites) to the reach, support and travel the action in `@automovie/motions` requires.
+## Use an installed model
 
-## Configure the subject
+<!-- @reference Published @automovie/archetypes guide and installed model, motion and rendering declarations. -->
 
-<!-- @reference Published @automovie/archetypes guide and installed model declarations. -->
+Search the [installed declarations](../development/sdk.md) of `@automovie/archetypes` by family. Match a variant's affordances, its named interaction sites, to the reach, support and travel the staged action requires. Fix known dimensions and options, seed only permitted variation, and keep these choices across shots.
 
-Fix known dimensions, load and options. Seed only permitted variation. Preserve these choices across shots.
+[Measure](inspection.md#measures) clearance and contact through the full travel of a moving part, such as a hand that follows a drawer.
 
-Give the compiler the declaration built from those settings and the seed. For measurements or repeated edits, request only the required sites and dimensions through the installed readers.
+## Write a model
 
-Check success even when a pose comes back. A refused articulation can return the original. Compare reported limits with the subject record before changing inputs.
+<!-- @reference Published @automovie/archetypes package guide, Construction, Garments and Verification. -->
 
-## Stage and verify
+Write a model only when no installed variant supplies the geometry, controls or contact sites the production needs. Read the model guide at `node_modules/@automovie/archetypes/AGENTS.md` first and follow its construction or garment instructions.
 
-<!-- @reference Installed motion, model and rendering declarations. -->
+1. List the dimensions and required views from the subject's record, and the contact sites, moving parts and their travel from the actions that use it.
+2. Choose which parts to keep under [coarse forms](coarse-forms.md), and each part's [representation](crafting/construction.md#representation) for commissioned detail.
+3. Declare dimensions, parts, connections, joints, materials, physical inputs and contact sites. Leave the calculations to the compiler.
+4. Vary a dimension or placement, and check form, support and contacts in the intended place. Then [test](../development/testing.md) and [inspect](inspection.md) it.
 
-Declare the subject ID, model and initial placement. Mount the same compiled model in the renderer and apply the sampled prop placement.
+A model holds no motion. Write anything that takes a time, a phase, a speed or a clock as an [action](../motion/custom-actions.md).
 
-Keep the original model's controls available. Verify that the moving part and its contact stay together, so that whatever grips a sliding drawer follows its pull.
+## Missing capability
 
-[Measure](inspection.md#measures) clearance and contact through the full travel. Seek into the hold and back to the start. Compare the visible contacts with continuous playback.
+<!-- @reference Published @automovie/archetypes package guide and declaration boundary. -->
 
-## When no variant fits
-
-[Write a model](custom-models.md), then stage and verify it as an installed one.
+Leave the installed package unchanged. When an installed variant fails on valid inputs, send its owner the smallest settings that fail. When the public SDK cannot express the model, send the smallest required form and the missing operation.

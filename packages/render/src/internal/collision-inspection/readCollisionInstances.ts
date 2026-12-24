@@ -18,9 +18,9 @@ import type { ICollectCollisionPartsBudget } from "./ICollectCollisionPartsBudge
 import type { ICollisionGeometryReadings } from "./ICollisionGeometryReadings";
 import type { ICollisionTopology } from "./ICollisionTopology";
 import type { IInstanceSurface } from "./IInstanceSurface";
-import { admits } from "./admits";
 import { cycleBounds } from "./cycleBounds";
 import { cyclePose } from "./cyclePose";
+import { explainUnreadInstances } from "./explainUnreadInstances";
 import { prepareLazyCollisionSurface } from "./prepareLazyCollisionSurface";
 import { readBoundCollisionInstances } from "./readBoundCollisionInstances";
 import { readCollisionTopology } from "./readCollisionTopology";
@@ -41,6 +41,8 @@ import { readCollisionWorldBox } from "./readCollisionWorldBox";
  * @param add Receives each part, its lazy surface and any unsupported reason.
  * @param readings The calling reader's rigid geometry readings.
  * @param only Which instances to read, all when absent.
+ * @param placements Matrix of every instance, 16 numbers each, when the caller
+ *   has read them. The mesh is asked when absent.
  * @returns Whether the part allowance prevented reading an eligible instance.
  */
 export function readCollisionInstances(
@@ -50,19 +52,21 @@ export function readCollisionInstances(
   add: AddCollisionPart,
   readings: ICollisionGeometryReadings,
   only?: (index: number) => boolean,
+  placements?: ArrayLike<number>,
 ): boolean {
   const source: AutoMovieRenderCollisionSource.IInstances | undefined =
     readBoundCollisionInstances(mesh);
   const cycle: IAutoMovieRenderFormationCycle | undefined =
     mesh.userData.automovieFormationCycle;
   const take: IAutoMovieRenderFormationCycleTake | undefined = cycle?.active;
-  let admitted: boolean | undefined;
+  const unread: string | undefined = explainUnreadInstances(mesh, cycle !== undefined);
   let localBox: THREE.Box3 | null | undefined;
   let surface: IInstanceSurface | undefined;
   const instance: THREE.Matrix4 = new THREE.Matrix4();
   for (let index: number = 0; index < mesh.count; ++index) {
     if (only !== undefined && !only(index)) continue;
-    readInstancePlacement(mesh, index, instance);
+    if (placements === undefined) readInstancePlacement(mesh, index, instance);
+    else instance.fromArray(placements, index * 16);
     // A zero-scale instance is a withdrawn member that rasterizes nothing.
     if (instance.determinant() === 0) continue;
     if (!affordsCollisionWork(budget, "parts", 1)) return true;
@@ -78,8 +82,8 @@ export function readCollisionInstances(
         ? {}
         : { region: source.region }),
     };
-    if (!(admitted ??= admits(mesh, cycle !== undefined))) {
-      add({ ...owner, geometry: null }, undefined, "custom-appearance");
+    if (unread !== undefined) {
+      add({ ...owner, geometry: null }, undefined, unread);
       continue;
     }
     const placement: THREE.Matrix4 = new THREE.Matrix4().multiplyMatrices(
@@ -127,10 +131,6 @@ export function readCollisionInstances(
       local === null ? null : readCollisionWorldBox(local, placement);
     if (topology === null || bounds === null) {
       add({ ...owner, geometry: null }, undefined, "no-displayed-geometry");
-      continue;
-    }
-    if (cycle === undefined && !topology.closed) {
-      add({ ...owner, geometry: null }, undefined, "open-surface");
       continue;
     }
     const pose:

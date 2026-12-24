@@ -1,11 +1,11 @@
 import type {
+  IAutoMovieMaterial,
   IAutoMoviePerformanceReader,
   IAutoMovieSoftBodySurface,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { playgroundTrousers } from "../../playground/package/playgroundTrousers";
 import {
   type ITextileSourceInput,
   type TextileSoftDomain,
@@ -126,11 +126,11 @@ describe("prepareTakeTextiles", () => {
       },
     };
 
-    const prepared = prepareTakeTextiles(
-      built,
-      [],
-      [{ subject: "trousers", wearer: "m1", kind: "trousers" }],
-    );
+    const material: IAutoMovieMaterial = {
+      id: "madder", name: null, baseColor: { r: 0.4, g: 0.05, b: 0.04, a: 1, hex: null }, roughness: 0.7,
+      metallic: 0, emissive: null, opacity: 1, baseColorTexture: null, doubleSided: true,
+    };
+    const prepared = prepareTakeTextiles(built, [], [{ subject: "trousers", material }]);
     assert.equal(prepared.success, true);
 
     const recorder = prepared.value.record();
@@ -140,7 +140,8 @@ describe("prepareTakeTextiles", () => {
     assert.deepEqual(recorder.tracks[1]!.replaces, [{ subject: "tug-rope", part: "line" }]);
     assert.deepEqual(recorder.tracks[1]!.shape, { type: "line", radius: 0.01 });
     assert.deepEqual(recorder.tracks[2]!.replaces, [{ subject: "trousers", part: "panel" }]);
-    assert.deepEqual(recorder.tracks[2]!.material, playgroundTrousers.MATERIAL);
+    assert.deepEqual(recorder.tracks[2]!.material, material);
+    assert.equal(recorder.tracks[0]!.material, undefined);
   });
 
   test("refuses missing opening cloth surface, unsupported soft domains, and radius-less cords", () => {

@@ -36,6 +36,10 @@ test("a leader has one terminal pole and no zero-area cap triangles", (): void =
   assert.equal(leader.geometry.mesh.indices!.length, 4 * 9);
   assert.deepEqual(leader.geometry.mesh.positions.slice(-3), [0, 4, 0]);
   assert.throws(() => growthForm({ ...shape, width: 0.1 }));
+  // Half as wide as its trunk, the tree is told and grows to its height as without a width.
+  const told: string[] = [];
+  assert.deepEqual(growthForm({ ...shape, width: 0.1 }, (field) => told.push(field)), growthForm(shape));
+  assert.deepEqual(told, ["width"]);
   assert.throws(() => growthForm({ ...shape, levels: [
     { ...trunk, bears: { count: 0xffffffff, start: 0, angle: 20 } }, trunk,
   ] }));

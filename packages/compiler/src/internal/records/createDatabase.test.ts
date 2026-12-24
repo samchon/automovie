@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRegistry,
   IAutoMovieCompilerRequest,
+  IAutoMovieDeclaration,
   IAutoMovieEnvironmentDeclaration,
   IAutoMovieModelDeclaration,
   IAutoMovieMotionDefinition,
@@ -22,6 +23,9 @@ import type { IDatabase } from "./IDatabase";
 import type { IRecord } from "./IRecord";
 import type { ISourcePin } from "./ISourcePin";
 import { createDatabase } from "./createDatabase";
+import type { DeclarationKinds } from "./inputs/DeclarationKinds";
+import type { IDeclarationKind } from "./inputs/IDeclarationKind";
+import { collectionKey } from "./inputs/collectionKey";
 
 /** A database that writes down the names of what runs, or of another kind of work. */
 function observed(type: IAutoMovieCompilerExecution["type"] = "execute"): { readonly db: IDatabase; readonly names: string[] } {
@@ -217,6 +221,57 @@ test("only options that exclude each other may share an id", (): void => {
     assert.ok(!result.success);
     assert.equal(result.errors[0]!.kind, "duplicate");
   }
+});
+
+test("a kind that the session has never heard of states what it is made of", (): void => {
+  const kinds: DeclarationKinds = new Map<string, IDeclarationKind>([
+    ["orchard", { rows: {
+      trees: { type: "tree", ids: "plants", choice: "season" }, shrubs: { type: "shrub", ids: "plants" }, tools: {},
+    } }],
+    ["meadow", { space: "orchard" }],
+    ["fruit", {}],
+  ]);
+  const location: IAutoMovieDeclaration["location"] = { file: "orchard.ts", line: 1, column: 1 };
+  const fruit = (id: string, color: string): object => ({ type: "fruit", id, location, color });
+  const root = (type: string, fields: object): IAutoMovieDeclaration =>
+    ({ type, id: "north", location, ...fields }) as object as IAutoMovieDeclaration;
+  function errorsOf(...nodes: readonly IAutoMovieDeclaration[]): readonly string[] {
+    const result: ReturnType<IDatabase["submit"]> = createDatabase({}, kinds).submit("", nodes);
+    return result.success ? [] : result.errors.map(({ kind }) => kind);
+  }
+
+  const db: IDatabase = createDatabase({}, kinds);
+  assert.ok(db.submit("", [root("orchard", {
+    trees: [{ id: "old", fruit: fruit("one", "red") }, { id: "young", fruit: fruit("one", "green") }],
+    tools: [{ type: "ladder", id: "long", fruit: fruit("one", "yellow") }],
+    // Rows of a field that the kind does not name own nothing.
+    parts: [{ id: "gate", fruit: fruit("one", "blue") }],
+  })]).success);
+  function colorIn(...inner: readonly IAutoMovieCompilerOwner[]): unknown {
+    const key: string = collectionKey("fruit" as IAutoMovieDeclaration["type"], [{ type: "orchard", id: "north" }, ...inner]);
+    return db.snapshot("")!.collections.get(key)?.members.get("one")?.data.color;
+  }
+  assert.equal(colorIn({ type: "tree", id: "old" }), "red");
+  assert.equal(colorIn({ type: "tree", id: "young" }), "green");
+  assert.equal(colorIn({ type: "ladder", id: "long" }), "yellow");
+  assert.equal(colorIn({ type: "part", id: "gate" }), undefined);
+  assert.equal(colorIn(), "blue");
+
+  const spring: object = { id: "a", season: { axis: "season", option: "spring" } };
+  const autumn: object = { id: "a", season: { axis: "season", option: "autumn" } };
+  assert.deepEqual(errorsOf(root("orchard", { trees: [spring, autumn] })), []);
+  assert.deepEqual(errorsOf(root("orchard", { trees: [spring, spring] })), ["duplicate"]);
+  assert.deepEqual(errorsOf(root("orchard", { trees: [{ id: "a" }], shrubs: [{ id: "a" }] })), ["duplicate"]);
+  assert.deepEqual(errorsOf(root("orchard", {}), root("meadow", {})), ["duplicate"]);
+});
+
+test("a field of a command has no owners, whatever its name is in another kind", (): void => {
+  const db: IDatabase = createDatabase();
+  const step: object = { type: "step", id: "one", props: [{ id: "cup", subject: box() }] };
+  assert.ok(db.submit("", [{ ...program("walk"), commands: [step] } as object as IAutoMovieMotionDefinition]).success);
+  const owners: readonly IAutoMovieCompilerOwner[] = [{ type: "program", id: "walk" }, { type: "step", id: "one" }];
+  assert.ok(read(db, (context) => context.member("model", "box", owners) !== undefined));
+  assert.ok(read(db, (context) => context.member("model", "box", [...owners, { type: "prop", id: "cup" }]) === undefined));
 });
 
 test("a row that is read by its id is followed, and one that is read by its slot is not", (): void => {
@@ -509,6 +564,35 @@ test("a computation cannot read another entry", (): void => {
   assert.ok(read(db, () => elsewhere({}, () => ({ success: true, value: 1 }))).success);
 });
 
+test("an input is known by its content, whether its parts are kept answers or not", (): void => {
+  const wraps: readonly ((part: object) => unknown)[] = [(part) => part, (part) => ({ list: [part, part] })];
+  for (const [size, wrap] of [2, 4096].flatMap((one) => wraps.map((other) => [one, other] as const))) {
+    const { db, names }: ReturnType<typeof observed> = observed();
+    const make = db.register<number, { readonly rows: Float64Array }, never, "content">({
+      name: "make", keying: "content", execute: (_context, { input }) => ({ success: true, value: { rows: new Float64Array(input) } }),
+    });
+    const probe = db.register<unknown, number, never, "content">({
+      name: "probe", keying: "content", execute: () => ({ success: true, value: 1 }),
+    });
+    // Only a computation meets the kept answer itself. A caller from outside gets a copy.
+    const both: ReturnType<typeof query<number>> = query(db, "both", (context) => {
+      const made = make(context, { type: "content", input: size });
+      assert.ok(made.success);
+      assert.ok(db.store.kept.has(made.value));
+      probe(context, { type: "content", input: wrap(made.value) });
+      probe(context, { type: "content", input: wrap({ rows: new Float64Array(size) }) });
+      return 1;
+    });
+    read(db, (context) => both(context, ""));
+    assert.deepEqual(names, ["both", "make", "probe"]);
+    const other: Float64Array = new Float64Array(size);
+    other[size - 1] = 1;
+    read(db, (context) => probe(context, { type: "content", input: wrap({ rows: other }) }));
+    assert.deepEqual(names, ["both", "make", "probe", "probe"]);
+    db.close();
+  }
+});
+
 test("inputs of every scalar type are told apart, and what is no data is refused", (): void => {
   const db: IDatabase = createDatabase();
   let calls: number = 0;
@@ -517,7 +601,7 @@ test("inputs of every scalar type are told apart, and what is no data is refused
   });
   const inputs: readonly unknown[] = [
     undefined, null, false, true, 0, -0, NaN, Infinity, -Infinity, 42,
-    "", "0", "undefined", "null", "boolean:true", "number:0", "string:abc", "kept:sha256:00", 0n, 42n,
+    "", "0", "undefined", "null", "boolean:true", "number:0", "string:abc", "content:sha256:00", 0n, 42n,
     "x".repeat(200), { id: 1 }, ["a"],
   ];
   const seen: Set<number> = new Set();

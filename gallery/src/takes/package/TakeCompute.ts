@@ -7,13 +7,15 @@ import type {
   IAutoMoviePerformanceReader,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieRenderFrameGrid } from "@automovie/render";
 
 import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
 import { prepareGalleryModel } from "../../archetypes/prepareGalleryModel";
-import { PlaygroundBodies } from "../../playground/package/PlaygroundBodies";
+import { performerModel } from "../../playground/package/performerModel";
 import { PlaygroundConstraintRefusal } from "../../playground/package/PlaygroundConstraintRefusal";
+import { playgroundEntityPlan } from "../../playground/package/playgroundEntityPlan";
 import { PlaygroundPerformance } from "../../playground/package/PlaygroundPerformance";
 import { playgroundRefusal } from "../../playground/package/playgroundRefusal";
 import type { playgroundVehicleTrajectory } from "../../playground/package/playgroundVehicleTrajectory";
@@ -29,6 +31,9 @@ import type { ITake } from "../structures/ITake";
 import type { ITakeRequest } from "../structures/ITakeRequest";
 import type { ITakeResponse } from "../structures/ITakeResponse";
 import { describeHumanVerdicts } from "./describeHumanVerdicts";
+import { describeThrown as describe } from "./describeThrown";
+import { findThrown } from "./findThrown";
+import { holdPlacements } from "./holdPlacements";
 import { prepareTakeAttachments } from "./prepareTakeAttachments";
 import { prepareTakeFaces } from "./prepareTakeFaces";
 import { prepareTakeFigurePlacementViews } from "./prepareTakeFigurePlacementViews";
@@ -75,33 +80,32 @@ export namespace TakeCompute {
      * the same prepared readers and repeats the preparation's findings.
      *
      * @param fps Frames a second of the track.
-     * @returns The take, or the refusal the packages gave while planning it or
-     *   posing a frame.
+     * @returns The take, or what is wrong with it beside what can be drawn.
      */
-    record(fps: number): ITake | IPlaygroundRefusal;
+    record(fps: number): ITake | IFlawed;
   }
 
-  /** The drawable value of a successfully sampled preview remains refused. */
-  interface IRefusedTake {
-    refusal: IPlaygroundRefusal;
-    value: ITake | null;
+  /**
+   * What is wrong with a composition, found while planning it or posing a
+   * frame, with the take that is drawn all the same.
+   */
+  export interface IFlawed extends IPlaygroundRefusal {
+    /** The drawn take, whose `errors` are these, or null when nothing can be drawn. */
+    take: ITake | null;
   }
 
   /** One rate's recording of a prepared composition. */
-  type Recorder = (fps: number) => ITake | IRefusedTake;
+  type Recorder = (fps: number) => ITake | IFlawed;
 
-  /** Compute one request, preserving refusals separately from exceptions. */
+  /** Compute one request, keeping what is wrong with a take apart from exceptions. */
   export function answer(request: ITakeRequest): ITakeResponse {
     try {
       if (request.kind === "verdicts")
         return { kind: "verdicts", verdicts: verdicts(request.composition) };
-      const made: ITake | IRefusedTake = compute(
-        request.composition,
-        request.preview === true,
-      )(request.fps);
-      return "track" in made
-        ? { kind: "take", take: made }
-        : { kind: "refusal", ...made };
+      const made: ITake | IFlawed = take(request.composition, request.fps);
+      if ("track" in made) return { kind: "take", take: made };
+      const { take: value, ...wrong } = made;
+      return { kind: "refusal", refusal: wrong, value };
     } catch (error) {
       return {
         kind: "error",
@@ -112,16 +116,7 @@ export namespace TakeCompute {
 
   /** Describe a thrown value with the operation that received it. */
   export function describeThrown(error: unknown, operation: string): string {
-    if (ArchetypeRegistry.isArchetypeError(error))
-      return ArchetypeRegistry.describeError(error);
-    if (error instanceof Error) return error.message;
-    let detail: string;
-    try {
-      detail = String(error).split(/\r?\n/u, 1)[0]!;
-    } catch {
-      detail = "the value has no text representation";
-    }
-    return `A non-Error ${typeof error} was thrown while ${operation}: ${detail}`;
+    return describe(error, operation);
   }
 
   /**
@@ -134,10 +129,9 @@ export namespace TakeCompute {
    *   of the stages that produced and packed its frame samples.
    * @param retain An optional consumer that will read the completed human
    *   performance again, such as a subsequent browser verdict request.
-   * @param enter Observe stage transitions even when the take is refused.
+   * @param enter Observe stage transitions even when the take is flawed.
    * @param demand Optional reader observations requested alongside playback.
-   * @returns The take, or the refusal the packages gave while planning it or
-   *   posing a frame.
+   * @returns The take, or what is wrong with it beside what can be drawn.
    */
   export function take(
     composition: IPlaygroundComposition,
@@ -147,7 +141,7 @@ export namespace TakeCompute {
     enter?: Enter,
     demand?: IAutoMoviePerformanceReader.IRequest,
     compiler?: AutoMovieCompiler,
-  ): ITake | IPlaygroundRefusal {
+  ): ITake | IFlawed {
     return prepare(composition, observe, retain, enter, demand, compiler).record(fps);
   }
 
@@ -173,19 +167,15 @@ export namespace TakeCompute {
     demand?: IAutoMoviePerformanceReader.IRequest,
     compiler?: AutoMovieCompiler,
   ): IPrepared {
-    const recorder: Recorder = compute(composition, false, observe, retain, enter, demand, compiler);
-    return {
-      record(fps: number): ITake | IPlaygroundRefusal {
-        const result: ITake | IRefusedTake = recorder(fps);
-        return "track" in result ? result : result.refusal;
-      },
-    };
+    return { record: compute(composition, observe, retain, enter, demand, compiler) };
   }
 
-  /** Prepare one film, admitting a refused value only for the browser preview. */
+  /**
+   * Prepare one film. What cannot be planned, read or posed is left out or held
+   * where it was read last, with its finding, so the rest is always drawn.
+   */
   function compute(
     composition: IPlaygroundComposition,
-    preview: boolean,
     observe?: Observe,
     retain?: Retain,
     enter?: Enter,
@@ -194,15 +184,14 @@ export namespace TakeCompute {
   ): Recorder {
     enter?.("preparation");
     if (composition.entityMotion !== undefined) {
-      const failure = (error: unknown): IRefusedTake =>
-        ({ refusal: refusal(error, "preparing or sampling the entity take"), value: null });
+      const failure = (error: unknown): IFlawed =>
+        ({ ...refusal(error, "preparing or sampling the entity take"), take: null });
       let entity: ReturnType<typeof takeEntityMotion>;
       try {
         entity = takeEntityMotion(
           composition,
           composition.entityMotion,
           PROP,
-          preview,
           observe === undefined
             ? undefined
             : (prepared, sampled, packed): void => observe(undefined, prepared, sampled, packed),
@@ -210,24 +199,21 @@ export namespace TakeCompute {
           compiler,
         );
       } catch (error: unknown) {
-        return (): IRefusedTake => failure(error);
+        return (): IFlawed => failure(error);
       }
-      return (fps: number): ITake | IRefusedTake => {
+      return (fps: number): ITake | IFlawed => {
         try {
           const recorded = entity.record(fps);
-          if (!recorded.success)
-            return {
-              refusal: playgroundRefusal(recorded.errors, recorded.warnings),
-              value: recorded.value,
-            };
-          return recorded.value;
+          return recorded.success
+            ? recorded.value
+            : { ...playgroundRefusal(recorded.errors, recorded.warnings), take: recorded.value };
         } catch (error: unknown) {
           return failure(error);
         }
       };
     }
-    // A law may refuse while a frame is posed as well as while the chain is
-    // planned; both are the composition's refusal.
+    // A law may fail while a frame is posed as well as while the chain is
+    // planned; both are findings of the composition.
     const started: number = observe === undefined ? 0 : performance.now();
     const errors: IAutoMovieError[] = [];
     const warnings: IAutoMovieError[] = [];
@@ -246,15 +232,16 @@ export namespace TakeCompute {
       for (const finding of preparedSamples) found.observe(finding);
       return found;
     };
-    const refuse = (
+    const flaw = (
       found: readonly IAutoMovieError[],
       warned: readonly IAutoMovieError[],
       samples: ISampleFindings,
-    ): IRefusedTake => ({
-      refusal: playgroundRefusal([...found, ...samples.errors], [...warned, ...samples.warnings]),
-      value: null,
+      drawn: ITake | null = null,
+    ): IFlawed => ({
+      ...playgroundRefusal([...found, ...samples.errors], [...warned, ...samples.warnings]),
+      take: drawn,
     });
-    const settle = (value: IRefusedTake): Recorder => (): IRefusedTake => value;
+    const settle = (value: IFlawed): Recorder => (): IFlawed => value;
     try {
       const prepOwned: boolean = compiler === undefined;
       const prepCompiler: AutoMovieCompiler = compiler ?? new AutoMovieCompiler();
@@ -265,10 +252,7 @@ export namespace TakeCompute {
       try {
         const waterSetup = playgroundWaterLaw.oceans(composition, prepCompiler);
         warnings.push(...(waterSetup.warnings ?? []));
-        if (!waterSetup.success) {
-          errors.push(...waterSetup.errors);
-          if (!preview) return settle(refuse(errors, warnings, replay()));
-        }
+        if (!waterSetup.success) errors.push(...waterSetup.errors);
         oceans = waterSetup.value;
         result = PlaygroundPerformance.prepare(
           composition,
@@ -283,13 +267,13 @@ export namespace TakeCompute {
       }
       warnings.push(...(result.warnings ?? []));
       const preparationWarnings: number = warnings.length;
-      if (!result.success) {
-        errors.push(...result.errors);
-        if (!preview) return settle(refuse(errors, warnings, replay()));
-      }
+      if (!result.success) errors.push(...result.errors);
       const built = result.value;
-      if (built === null) return settle(refuse(errors, warnings, replay()));
+      if (built === null) return settle(flaw(errors, warnings, replay()));
       const ready: PlaygroundPerformance.IBuilt = built;
+      // A figure without its bind has the finding of the product that lacks it.
+      const drawn: (PlaygroundPerformance.IFigure & Required<Pick<PlaygroundPerformance.IFigure, "bones">>)[] =
+        ready.figures.flatMap((figure) => figure.bones === undefined ? [] : [{ ...figure, bones: figure.bones }]);
       const duration: number = ready.performance.interval.end;
       const objects: IPlaygroundComposition.IObject[] = (composition.objects ?? []).filter(
         (object: IPlaygroundComposition.IObject): boolean => ready.models.has(object.subject),
@@ -299,37 +283,31 @@ export namespace TakeCompute {
         : prepareTakeTextiles(ready, objects, composition.garments ?? []);
       for (const finding of textileSetup?.warnings ?? [])
         if (!warnings.includes(finding)) warnings.push(finding);
-      if (textileSetup !== undefined && !textileSetup.success) {
+      if (textileSetup !== undefined && !textileSetup.success)
         for (const finding of textileSetup.errors)
           if (!errors.includes(finding)) errors.push(finding);
-        if (!preview) return settle(refuse(errors, warnings, replay()));
-      }
       const textileSource = textileSetup?.value;
-      if (errors.length > 0 && objects.length === 0 && ready.figures.length === 0)
-        return settle(refuse(errors, warnings, replay()));
+      if (errors.length > 0 && objects.length === 0 && drawn.length === 0)
+        return settle(flaw(errors, warnings, replay()));
       const props = objects.map(({ subject }) => subject);
-      const subjects = [...ready.figures.map(({ subject }) => subject), ...props];
-      const figureOrders: string[][] = ready.figures.map((figure): string[] => {
-        if (figure.bones === undefined)
-          throw new Error(`Missing polygon bind for ${figure.subject}.`);
-        return figure.bones.map(({ bone }) => bone);
-      });
-      const resolveFigures = prepareTakeFigurePlacementViews(ready.figures);
+      const subjects = [...drawn.map(({ subject }) => subject), ...props];
+      const figureOrders: string[][] = drawn.map(({ bones }): string[] => bones.map(({ bone }) => bone));
+      const resolveFigures = prepareTakeFigurePlacementViews(drawn);
       // Custody spans are read once per preparation, independent of any rate.
-      // A structured compiler refusal or thrown reader refuses the take cleanly.
-      const attachmentResult =
-        prepareTakeAttachments(ready.performance, ready.figures, props);
-      if (!attachmentResult.success) {
-        errors.push(...attachmentResult.errors);
-        return settle(refuse(errors, warnings, replay()));
+      let attachments: SceneTrack.IAttachment[] = [];
+      try {
+        const spans = prepareTakeAttachments(ready.performance, drawn, props);
+        if (!spans.success) errors.push(...spans.errors);
+        attachments = spans.value;
+      } catch (error: unknown) {
+        errors.push(findThrown(error, "composition", "performance.custody"));
       }
-      const attachments: SceneTrack.IAttachment[] = attachmentResult.value;
       // The first recording that reaches an ocean prepares its law; a later
       // recording samples the same prepared law at its own frame times.
       const waterLaws: PreparedWater[] = [];
       let recorded: number = 0;
       const ORIGIN = { x: 0, y: 0, z: 0 } as const;
-      return (fps: number): ITake | IRefusedTake => {
+      return (fps: number): ITake | IFlawed => {
         const primary: boolean = recorded++ === 0;
         const timed: boolean = primary && observe !== undefined;
         const found: IAutoMovieError[] = [...errors];
@@ -345,14 +323,24 @@ export namespace TakeCompute {
         } catch (error) {
           return failed(error, sampling ? "sampling the human take" : "preparing the human take", found, warned, samples);
         }
-        function record(): ITake | IRefusedTake {
+        function record(): ITake | IFlawed {
           const textiles = textileSource?.record();
-          const faces: prepareTakeFaces.IRecorder = prepareTakeFaces(expression, ready.figures);
+          const faces: prepareTakeFaces.IRecorder = prepareTakeFaces(expression, drawn);
           const readers: ((
             seconds: number,
             performers: ReadonlyMap<string, IAutoMoviePerformanceReader.ISubject>,
           ) => SceneTrack.IPlacement[])[] =
-            objects.map(propReader(ready, sample));
+            objects.map((object) => {
+              const rest: IAutoMovieRigidTransform = playgroundEntityPlan.placement(object);
+              if (ready.still.has(object.subject)) return () => [{ bone: PROP, ...rest }];
+              return holdPlacements(
+                propReader(ready, sample)(object),
+                () => [{ bone: PROP, ...rest }],
+                (error, seconds) => sample(PlaygroundConstraintRefusal.sampled(
+                  findThrown(error, object.subject, "prop"), object.subject, seconds, rest.position,
+                )),
+              );
+            });
           const lastFrame: number = AutoMovieRenderFrameGrid.last(duration, fps);
           const time = (frame: number): number => AutoMovieRenderFrameGrid.time(frame, duration, fps);
           // Bind every display, textile and reader before timing the first frame.
@@ -361,47 +349,58 @@ export namespace TakeCompute {
             readers.length === 0
               ? []
               : new Array<readonly SceneTrack.IPlacement[]>(
-                  ready.figures.length + readers.length,
+                  drawn.length + readers.length,
                 );
           let prepared: number = timed ? performance.now() : 0;
           if (primary) enter?.("recording");
           sampling = true;
+          const frame = (seconds: number): readonly (readonly SceneTrack.IPlacement[])[] | null => {
+            const frameSample = ready.performance.read({ filmSecond: seconds });
+            for (const warning of frameSample.warnings ?? [])
+              sample(PlaygroundConstraintRefusal.sampled(warning, "performance", seconds, ORIGIN));
+            if (!frameSample.success) {
+              for (const error of frameSample.errors)
+                sample(PlaygroundConstraintRefusal.sampled(error, "performance", seconds, ORIGIN));
+              return null;
+            }
+            textiles?.sample(seconds, frameSample.value.effects);
+            faces.sample(frameSample.value.performers);
+            if (oceans.size > 0) waterTimes.push(seconds);
+            const figurePlacements: readonly (readonly SceneTrack.IPlacement[])[] =
+              resolveFigures(frameSample.value.performers, seconds);
+            if (readers.length === 0) return figurePlacements;
+            sampledPerformers.clear();
+            const perfList = frameSample.value.performers;
+            for (let i: number = 0; i < perfList.length; ++i) {
+              const performer = perfList[i]!;
+              sampledPerformers.set(performer.id, performer);
+            }
+            for (let i: number = 0; i < figurePlacements.length; ++i)
+              combinedRow[i] = figurePlacements[i]!;
+            for (let i: number = 0; i < readers.length; ++i)
+              combinedRow[figurePlacements.length + i] = readers[i]!(seconds, sampledPerformers);
+            return combinedRow;
+          };
+          // A frame that cannot be read ends the film at the frame before it.
+          const read = (seconds: number): readonly (readonly SceneTrack.IPlacement[])[] | null => {
+            try {
+              return frame(seconds);
+            } catch (error: unknown) {
+              sample(PlaygroundConstraintRefusal.sampled(
+                findThrown(error, "composition", "performance"), "performance", seconds, ORIGIN,
+              ));
+              return null;
+            }
+          };
           const { orders, packed, packedMs, end } = SceneTrack.record(
             lastFrame + 1,
-            (_frame: number, seconds: number): readonly (readonly SceneTrack.IPlacement[])[] => {
-              const frameSample = ready.performance.read({ filmSecond: seconds });
-              for (const warning of frameSample.warnings ?? [])
-                sample(PlaygroundConstraintRefusal.sampled(warning, "performance", seconds, ORIGIN));
-              if (!frameSample.success) {
-                for (const error of frameSample.errors)
-                  sample(PlaygroundConstraintRefusal.sampled(error, "performance", seconds, ORIGIN));
-                // The findings are already observed, each with its place and value.
-                throw new Error(`The recording stopped at ${seconds} s.`);
-              }
-              textiles?.sample(seconds, frameSample.value.effects);
-              faces.sample(frameSample.value.performers);
-              if (oceans.size > 0) waterTimes.push(seconds);
-              const figurePlacements: readonly (readonly SceneTrack.IPlacement[])[] =
-                resolveFigures(frameSample.value.performers, seconds);
-              if (readers.length === 0) return figurePlacements;
-              sampledPerformers.clear();
-              const perfList = frameSample.value.performers;
-              for (let i: number = 0; i < perfList.length; ++i) {
-                const performer = perfList[i]!;
-                sampledPerformers.set(performer.id, performer);
-              }
-              for (let i: number = 0; i < figurePlacements.length; ++i)
-                combinedRow[i] = figurePlacements[i]!;
-              for (let i: number = 0; i < readers.length; ++i)
-                combinedRow[figurePlacements.length + i] = readers[i]!(seconds, sampledPerformers);
-              return combinedRow;
-            },
+            (_frame: number, seconds: number) => read(seconds),
             { subjects, time },
             figureOrders,
             timed,
           );
           if (!packed.success) found.push(...packed.errors);
-          if (packed.value === null || (!preview && !packed.success)) return refuse(found, warned, samples);
+          if (packed.value === null) return flaw(found, warned, samples);
           const { frames: count, values } = packed.value;
           if (!packed.success && waterTimes.length !== 0) waterTimes.length = count;
           const water: ITake.IWater[] = [];
@@ -422,23 +421,16 @@ export namespace TakeCompute {
               }
               ++ocean;
               warned.push(...(preparedWater.warnings ?? []));
-              if (!preparedWater.success) {
-                found.push(...preparedWater.errors);
-                if (!preview) return refuse(found, warned, samples);
-              }
+              if (!preparedWater.success) found.push(...preparedWater.errors);
               if (preparedWater.value === null) continue;
               const sampledWater = preparedWater.value(waterTimes);
               warned.push(...(sampledWater.warnings ?? []));
-              if (!sampledWater.success) {
-                found.push(...sampledWater.errors);
-                if (!preview) return refuse(found, warned, samples);
-              }
+              if (!sampledWater.success) found.push(...sampledWater.errors);
               water.push(sampledWater.value);
             }
           } finally {
             ownedWaterCompiler?.close();
           }
-          if (!preview && sampleErrors.length > 0) return refuse(found, warned, samples);
           const sampled: number = timed ? performance.now() : 0;
           if (primary) enter?.("assembly");
           // Only the fitted costume pieces need their wearer's measure on the client.
@@ -446,21 +438,24 @@ export namespace TakeCompute {
             objects.filter(SceneArchetype.fits).map(({ worn }) => worn.subject),
           );
           const plants = prepareTakePlants(
-            ready.performance.contacts, subjects, ready.figures.length,
+            ready.performance.contacts, subjects, drawn.length,
             { orders, values, frames: count, attachments }, time,
           );
-          const figures: ITake.IFigure[] = ready.figures.map(
-            (figure: PlaygroundPerformance.IFigure): ITake.IFigure => ({
+          const figures: ITake.IFigure[] = drawn.map(
+            (figure): ITake.IFigure => ({
               subject: figure.subject,
               body: figure.body,
               ...(plants.has(figure.subject) ? { plants: plants.get(figure.subject)! } : {}),
               // Clone bind bones so callers mutating one figure never mutate its twin or cached bind.
-              bones: structuredClone([...figure.bones!]),
+              bones: structuredClone([...figure.bones]),
+              // The polygon placements come in the frame that `reflection` turns back.
+              reflected: true,
               ...(fitted.has(figure.subject) && figure.measure !== undefined
                 ? { measure: figure.measure }
                 : {}),
             }),
           );
+          const wrong: readonly IAutoMovieError[] = [...found, ...sampleErrors];
           const take: ITake = {
             duration: end,
             track: {
@@ -475,7 +470,8 @@ export namespace TakeCompute {
             ...(water.length === 0 ? {} : { water }),
             ...(textiles === undefined ? {} : { textiles: packed.success ? textiles.tracks
               : textiles.tracks.map((track) => ({ ...track, frames: track.frames.slice(0, count) })) }),
-            timeline: timeline(ready.performance, ready.figures, packed.success ? undefined : end),
+            timeline: timeline(ready.performance, drawn, packed.success ? undefined : end),
+            ...(wrong.length === 0 ? {} : { errors: wrong }),
             ...(warned.length === 0 && sampleWarnings.length === 0
               ? {} : { warnings: [...warned, ...sampleWarnings] }),
           };
@@ -486,8 +482,7 @@ export namespace TakeCompute {
               sampled - prepared - packedMs,
               performance.now() - sampled + packedMs,
             );
-          if (found.length !== 0 || sampleErrors.length !== 0)
-            return { ...refuse(found, warned, samples), value: take };
+          if (wrong.length !== 0) return flaw(found, warned, samples, take);
           if (primary) retain?.(ready.performance, warned.slice(0, preparationWarnings));
           return take;
         }
@@ -504,28 +499,27 @@ export namespace TakeCompute {
     found: readonly IAutoMovieError[],
     warned: readonly IAutoMovieError[],
     samples: ISampleFindings,
-  ): IRefusedTake {
+  ): IFlawed {
     const failure = refusal(error, operation);
     const prior = found.length === 0 && samples.errors.length === 0
       ? undefined
       : playgroundRefusal([...found, ...samples.errors], [...warned, ...samples.warnings]);
     const findings = [...warned, ...samples.warnings, ...(failure.warnings ?? [])];
     return {
-      refusal: {
-        ...(prior === undefined ? failure : {
-          ...prior,
-          message: `${prior.message}\n${failure.message}`,
-          errors: [...(prior.errors ?? []), ...(failure.errors ?? [])],
-        }),
-        ...(findings.length === 0 ? {} : { warnings: findings }),
-      },
-      value: null,
+      ...(prior === undefined ? failure : {
+        ...prior,
+        message: `${prior.message}\n${failure.message}`,
+        errors: [...(prior.errors ?? []), ...(failure.errors ?? [])],
+      }),
+      ...(findings.length === 0 ? {} : { warnings: findings }),
+      take: null,
     };
   }
 
   /**
    * Record a prop's world frame and the local frames of its moving parts.
-   * A ride can pose links independently of the last written joint values.
+   * A ride can pose links independently of the last written joint values. A
+   * second at which the prop cannot be read gives its findings and null.
    */
   function propReader(
     { performance, models, trajectories }: PlaygroundPerformance.IBuilt,
@@ -535,37 +529,33 @@ export namespace TakeCompute {
   ) => (
     seconds: number,
     performers: ReadonlyMap<string, IAutoMoviePerformanceReader.ISubject>,
-  ) => SceneTrack.IPlacement[] {
+  ) => SceneTrack.IPlacement[] | null {
     return (object: IPlaygroundComposition.IObject) => {
       const subject: string = object.subject;
       const ORIGIN = { x: 0, y: 0, z: 0 } as const;
+      /** Hand on what a read found, and its value unless it failed. */
+      const heard = <T>(
+        result: IAutoMovieResult<T, IAutoMovieError, T | null>,
+        filmSecond: number,
+        point: IAutoMovieVector3,
+      ): T | null => {
+        for (const warning of result.warnings ?? [])
+          observe(PlaygroundConstraintRefusal.sampled(warning, subject, filmSecond, point));
+        if (!result.success)
+          for (const error of result.errors)
+            observe(PlaygroundConstraintRefusal.sampled(error, subject, filmSecond, point));
+        return result.value;
+      };
       const IDENTITY_ROTATION = { x: 0, y: 0, z: 0, w: 1 } as const;
       const EMPTY_TRAVELS: Record<string, number> = {};
       const ride: playgroundVehicleTrajectory.ITrajectory | undefined = trajectories.get(subject);
       const isPerformer: boolean = ride?.movement !== undefined;
       const poseAt: playgroundVehicleTrajectory.ITrajectory["model"] | undefined =
         ride?.linkParts === undefined ? undefined : ride.model;
-      const propAt = (filmSecond: number): IAutoMovieRigidTransform => {
-        const res = performance.prop(subject, { filmSecond });
-        for (const warning of res.warnings ?? [])
-          observe(PlaygroundConstraintRefusal.sampled(warning, subject, filmSecond, ORIGIN));
-        if (!res.success) {
-          for (const error of res.errors)
-            observe(PlaygroundConstraintRefusal.sampled(error, subject, filmSecond, ORIGIN));
-          throw new Error(res.errors.map((error) => error.reason).join("\n"));
-        }
-        return res.value;
-      };
-      const propStateAt = (filmSecond: number): Record<string, number> | null => {
-        const res = performance.propPose(subject, { filmSecond });
-        for (const warning of res.warnings ?? [])
-          observe(PlaygroundConstraintRefusal.sampled(warning, subject, filmSecond, ORIGIN));
-        if (!res.success) {
-          for (const error of res.errors)
-            observe(PlaygroundConstraintRefusal.sampled(error, subject, filmSecond, ORIGIN));
-          throw new Error(res.errors.map((error) => error.reason).join("\n"));
-        }
-        const source = res.value.travels;
+      const propStateAt = (filmSecond: number): { travels: Record<string, number> | null } | null => {
+        const read = heard(performance.propPose(subject, { filmSecond }), filmSecond, ORIGIN);
+        if (read === null) return null;
+        const source = read.travels;
         let travels: Record<string, number> | null = null;
         for (const key in source) {
           const value = source[key];
@@ -574,7 +564,7 @@ export namespace TakeCompute {
             travels[key] = value;
           }
         }
-        return travels;
+        return { travels };
       };
       const performerTravels = (
         performer: IAutoMoviePerformanceReader.ISubject | undefined,
@@ -598,7 +588,7 @@ export namespace TakeCompute {
       return (
         seconds: number,
         performers: ReadonlyMap<string, IAutoMoviePerformanceReader.ISubject>,
-      ): SceneTrack.IPlacement[] => {
+      ): SceneTrack.IPlacement[] | null => {
         const sampledPerformer: IAutoMoviePerformanceReader.ISubject | undefined =
           isPerformer ? performers.get(subject) : undefined;
         if (isPerformer && sampledPerformer === undefined) {
@@ -609,10 +599,12 @@ export namespace TakeCompute {
             ),
             subject, seconds, ORIGIN,
           ));
-          throw new Error(message);
+          return null;
         }
-        const frame: IAutoMovieRigidTransform =
-          sampledPerformer !== undefined ? sampledPerformer.root : propAt(seconds);
+        const frame: IAutoMovieRigidTransform | null = sampledPerformer !== undefined
+          ? sampledPerformer.root
+          : heard(performance.prop(subject, { filmSecond: seconds }), seconds, ORIGIN);
+        if (frame === null) return null;
         const out: SceneTrack.IPlacement[] = [
           {
             bone: PROP,
@@ -621,24 +613,18 @@ export namespace TakeCompute {
           },
         ];
         if (model !== null && moving.size !== 0) {
-          const state: Record<string, number> | null =
-            sampledPerformer !== undefined ? performerTravels(sampledPerformer) : propStateAt(seconds);
+          const read: { travels: Record<string, number> | null } | null = sampledPerformer !== undefined
+            ? { travels: performerTravels(sampledPerformer) }
+            : propStateAt(seconds);
+          if (read === null) return null;
+          const state: Record<string, number> | null = read.travels;
           let posed: SceneArchetype.Model;
           if (poseAt !== undefined) {
             posed = poseAt(seconds, state ?? EMPTY_TRAVELS);
           } else if (state === null) {
             posed = model;
           } else {
-            const sampled: IAutoMovieResult<SceneArchetype.Model, IAutoMovieError, null> =
-              prepareGalleryModel.pose(model, state);
-            for (const warning of sampled.warnings ?? [])
-              observe(PlaygroundConstraintRefusal.sampled(warning, subject, seconds, frame.position));
-            if (!sampled.success) {
-              for (const error of sampled.errors)
-                observe(PlaygroundConstraintRefusal.sampled(error, subject, seconds, frame.position));
-              throw new Error(sampled.errors.map((error) => error.reason).join("\n"));
-            }
-            posed = sampled.value;
+            posed = heard(prepareGalleryModel.pose(model, state), seconds, frame.position)!;
           }
           const posedParts: readonly IAutoMovieModelPart[] = posed.parts;
           for (let i: number = 0; i < posedParts.length; ++i) {
@@ -664,30 +650,39 @@ export namespace TakeCompute {
    * compiler's `humanVerdicts` query.
    *
    * @param composition The composition, built with audit demand.
-   * @returns The report and findings. A refused preparation can retain the
-   *   report for its admitted performers.
+   * @returns The report and findings. A flawed preparation keeps the report of
+   *   the performers it could prepare.
    */
   export function verdicts(
     composition: IPlaygroundComposition,
     compiler?: AutoMovieCompiler,
   ): IAutoMovieResult<IPlaygroundVerdicts, IAutoMovieError, IPlaygroundVerdicts | null> {
     const people: string[] = composition.performers
-      .filter(({ body }) => PlaygroundBodies.has(body))
+      .filter(({ body, subject }) => performerModel.human(body, subject) !== null)
       .map(({ subject }) => subject);
     const owned = compiler === undefined;
     const session = compiler ?? new AutoMovieCompiler();
     let built: ReturnType<typeof PlaygroundPerformance.prepare>;
     let audited: ReturnType<AutoMovieCompiler["motion"]["audit"]["humanVerdicts"]>;
     let prepared: IAutoMovieResult<IAutoMoviePerformanceReader, IAutoMovieError>;
+    const sampledErrors: IAutoMovieError[] = [];
+    const sampledWarnings: IAutoMovieError[] = [];
+    let heard: { errors: number; warnings: number };
     try {
-      built = PlaygroundPerformance.prepare(
+      const read: ReturnType<typeof PlaygroundPerformance.prepare> = PlaygroundPerformance.prepare(
         composition,
         undefined,
-        undefined,
+        PlaygroundConstraintRefusal.prepareSampleObserver(sampledErrors, sampledWarnings),
         false,
         { keypoints: people, shapes: people, mass: people },
         session,
       );
+      const noted: readonly IAutoMovieError[] = [...(read.warnings ?? []), ...sampledWarnings];
+      heard = { errors: sampledErrors.length, warnings: sampledWarnings.length };
+      const wrong: readonly IAutoMovieError[] = [...(read.success ? [] : read.errors), ...sampledErrors];
+      built = wrong.length === 0
+        ? { ...read, warnings: noted }
+        : { success: false, value: read.value, errors: wrong, warnings: noted };
       if (!built.success && built.value === null)
         return { ...built, value: null };
       if (built.value === null)
@@ -704,20 +699,23 @@ export namespace TakeCompute {
     } finally {
       if (owned) session.close();
     }
+    // The audit plays the film again, so the observer can have heard more since.
+    const later: readonly IAutoMovieError[] = sampledErrors.slice(heard.errors);
     const warnings: readonly IAutoMovieError[] = [
       ...(prepared.warnings ?? []),
+      ...sampledWarnings.slice(heard.warnings),
       ...(audited.warnings ?? []),
     ];
     if (!audited.success) {
-      const errors: readonly IAutoMovieError[] = prepared.success
-        ? audited.errors
-        : [...prepared.errors, ...audited.errors];
+      const errors: readonly IAutoMovieError[] = [
+        ...(prepared.success ? [] : prepared.errors), ...later, ...audited.errors,
+      ];
       return { success: false, value: null, errors, ...(warnings.length === 0 ? {} : { warnings }) };
     }
     const report: IAutoMovieMotionHumanVerdicts.IReport = audited.value;
-    const errors: readonly IAutoMovieError[] = prepared.success
-      ? report.errors ?? []
-      : [...prepared.errors, ...(report.errors ?? [])];
+    const errors: readonly IAutoMovieError[] = [
+      ...(prepared.success ? [] : prepared.errors), ...later, ...(report.errors ?? []),
+    ];
     const value: IPlaygroundVerdicts = {
       clean: report.clean && errors.length === 0,
       text: !prepared.success && report.clean
@@ -743,7 +741,7 @@ export namespace TakeCompute {
     if (ArchetypeRegistry.isArchetypeError(error)) return playgroundRefusal([error]);
     return {
       kind: "error",
-      message: describeThrown(error, operation),
+      message: describe(error, operation),
       performer: "",
       act: "",
       instance: 0,

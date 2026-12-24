@@ -6,6 +6,7 @@ import { afterAll, test } from "vitest";
 import { EQUID_INPUTS } from "../../../executable/cases/internal/EQUID_INPUTS";
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeHorse } from "./AutoMovieArchetypeHorse";
+import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());
@@ -50,9 +51,9 @@ test("reports independent invalid body and tack inputs", () => {
     ...EQUID_INPUTS.horse, ...EQUID_INPUTS.equipment.saddle,
     withersHeight: 0, stirrupDrop: 0,
   }));
-  assert.ok(!result.success);
+  const faults = requireDrawnFaults(result);
   for (const field of ["withersHeight", "stirrupDrop"])
-    assert.ok(result.errors.some(({ segments }) => segments.includes(field)), field);
+    assert.ok(faults.some(({ segments }) => segments.includes(field)), field);
 });
 
 test("declares measured ear bones and maps the trunk oval forward along local +Y", () => {

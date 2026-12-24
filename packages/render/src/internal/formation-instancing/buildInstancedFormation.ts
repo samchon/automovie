@@ -28,6 +28,7 @@ import { constructOwnedSceneResources } from "../scene-assembly/constructOwnedSc
 import { objectTransform } from "../scene-assembly/objectTransform";
 import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
 import { toThreeVector } from "../scene-assembly/toThreeVector";
+import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
 import type { IChunkObject } from "./IChunkObject";
 import type { IFormationChunkSlot } from "./IFormationChunkSlot";
 import type { IFormationTierRepresentation } from "./IFormationTierRepresentation";
@@ -44,20 +45,25 @@ import { noneVisible } from "./noneVisible";
 import { preparePopulationView } from "./preparePopulationView";
 import { prepareSlotMatrix } from "./prepareSlotMatrix";
 import { shareInstancedGeometry } from "./shareInstancedGeometry";
+import { tellPopulationFaults } from "./tellPopulationFaults";
 
-/** Build one compact formation as chunked instance batches. */
+/**
+ * Build one compact formation as chunked instance batches. What is drawn otherwise
+ * than it was asked for is an error beside the object, which carries it as a fault.
+ */
 export function buildInstancedFormation(
   input: IAutoMovieRenderBuildInstancedFormationProps,
-): IAutoMovieResult<IAutoMovieRenderFormationViewerObject, IAutoMovieConstraintError, null> {
+): IAutoMovieResult<IAutoMovieRenderFormationViewerObject, IAutoMovieConstraintError, IAutoMovieRenderFormationViewerObject | null> {
   return constructOwnedSceneResources(
     (
       own: <Resource extends IOwnedResource>(
         resource: Resource,
       ) => Resource,
-    ): IAutoMovieResult<IAutoMovieRenderFormationViewerObject, IAutoMovieConstraintError, null> => {
+    ): IAutoMovieResult<IAutoMovieRenderFormationViewerObject, IAutoMovieConstraintError, IAutoMovieRenderFormationViewerObject | null> => {
       const prepared: ReturnType<typeof createFormationRepresentations> = createFormationRepresentations(input);
-      if (!prepared.success) return prepared;
       const representations: typeof prepared.value = prepared.value;
+      if (representations === null)
+        return { success: false, value: null, errors: prepared.success ? [] : prepared.errors };
       own({
         dispose: (): void =>
           disposeFormationRepresentations(representations.values()),
@@ -591,7 +597,7 @@ export function buildInstancedFormation(
             root.updateMatrixWorld(true);
             rootMatrixReady = true;
           }
-          camera.updateMatrixWorld(true);
+          updateWorldPlacement(camera);
           camera.updateProjectionMatrix();
           projection.multiplyMatrices(
             camera.projectionMatrix,
@@ -649,6 +655,8 @@ export function buildInstancedFormation(
               stats.culled += chunk.runtime.anonymousCount - chunk.removed;
               continue;
             }
+            // Without a level there is no batch to show. The build has told it.
+            if (input.formation.lod.length === 0) continue;
             let selected: IAutoMovieCompiledFormationLod;
             if (view === null) selected = singleLod!;
             else
@@ -665,7 +673,9 @@ export function buildInstancedFormation(
           }
         },
       };
-      return { success: true, value };
+      if (prepared.success) return { success: true, value };
+      tellPopulationFaults(root, prepared.errors);
+      return { success: false, value, errors: prepared.errors };
     },
   );
 }

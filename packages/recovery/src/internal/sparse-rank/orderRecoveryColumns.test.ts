@@ -34,10 +34,17 @@ describe("orderRecoveryColumns", (): void => {
       }
   });
 
-  test("keeps far less than the row-by-row order of a large grid", (): void => {
-    const size: number = 40;
-    const kept: number = grid(size).patterns.reduce((sum: number, row: Int32Array): number => sum + row.length, 0);
-    // Row by row, each column fills to the width of the grid.
-    assert.ok(kept < (size * size * size) / 2, `${kept} nonzeros`);
+  test("keeps an ever smaller part of what the row-by-row order of a grid keeps", (): void => {
+    // Row by row, a column fills up to its lower right neighbour, which is one column more
+    // than the width, and the last row fills its own triangle. That grows with the cube of
+    // the width. An order that divides the grid grows with the square of the width times
+    // its logarithm, so its part of the row order falls with each doubling.
+    let before: number = 1;
+    for (const size of [10, 20, 40, 80]) {
+      const byRows: number = (size - 1) * (size * (size + 1) - 1) + (size * (size - 1)) / 2;
+      const kept: number = grid(size).patterns.reduce((sum: number, row: Int32Array): number => sum + row.length, 0);
+      assert.ok(kept / byRows < before, `${kept} of ${byRows} nonzeros at the width ${size}`);
+      before = kept / byRows;
+    }
   });
 });

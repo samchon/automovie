@@ -6,7 +6,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { createDatabase } from "../internal/database";
+import { createDatabase } from "../internal/records/createDatabase";
 import { read } from "../internal/test/read";
 import { AutoMovieCompilerRecording } from "./AutoMovieCompilerRecording";
 import { AutoMovieCompilerStagingCompilation } from "./AutoMovieCompilerStagingCompilation";

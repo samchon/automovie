@@ -3,7 +3,6 @@ import type { IAutoMovieCompilerRegistry } from "@automovie/interface";
 
 import { digest, encode } from "../content";
 import type { IAsked } from "./IAsked";
-import type { IKept } from "./IKept";
 import type { IQuery } from "./IQuery";
 import type { IStore } from "./IStore";
 import { ownInput } from "./ownInput";
@@ -19,7 +18,10 @@ export function readInput(store: IStore, query: IQuery, key: IAutoMovieCompilerR
   };
 }
 
-/** A scalar is its own version. Its type stands before it, so that no two values share one. */
+/**
+ * A scalar is its own version. Its type stands before it, so that no two values share one.
+ * Any other value has a digest of its content, whether it is a kept answer or not.
+ */
 function versionOf(store: IStore, value: unknown): string {
   if (value === null) return "null";
   switch (typeof value) {
@@ -28,12 +30,11 @@ function versionOf(store: IStore, value: unknown): string {
     case "number": return Object.is(value, -0) ? "number:-0" : `number:${value}`;
     case "bigint": return `bigint:${value}`;
     case "string": return `string:${value}`;
-    case "object": {
-      const kept: IKept | undefined = store.kept.get(value);
-      return kept ? `kept:${kept.digest}`
-        : `data:${AutoMovieGeometryPicture.digestAutoMovieBytes(encode(value, store.handles, store.kept).bytes)}`;
-    }
-    // A function or a symbol.
+    case "object":
+      return `content:${store.kept.get(value)?.digest
+        ?? AutoMovieGeometryPicture.digestAutoMovieBytes(encode(value, store.handles, store.kept).bytes)}`;
+    case "function":
+    case "symbol":
     default:
       throw new TypeError("A compiler value cannot retain a function or symbol");
   }

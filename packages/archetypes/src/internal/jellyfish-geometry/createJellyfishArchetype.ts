@@ -101,8 +101,6 @@ export function createJellyfishArchetype(
           radii: { x: radius, y: bellHeight, z: radius },
           wall: bellWall,
           latitude: { from: 0, to: 90 },
-          latitudes: 6,
-          longitudes: 24,
         },
       },
       ...arms.parts,

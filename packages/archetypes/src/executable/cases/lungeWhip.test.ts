@@ -4,6 +4,7 @@ import { afterAll, describe, test } from "vitest";
 
 import { AutoMovieArchetypeLungeWhip } from "../../models/animals/equine/AutoMovieArchetypeLungeWhip";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireDrawnFaults } from "./internal/requireDrawnFaults";
 
 const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());
@@ -76,16 +77,16 @@ describe("a lunge whip", (): void => {
     }
   });
 
-  test("takes the author's own lengths and refuses a shaft no longer than its handle", (): void => {
+  test("takes the author's own lengths and reports a shaft no longer than its handle", (): void => {
     const own = build({ shaft: 1.2, lash: 0.9, popper: 0.2, handle: 0.25, mass: 0.18 });
     assert.ok(Math.abs(reach(own, 180)[1] - 2.3) <= 1e-6);
     assert.ok(Math.abs(own.model.properties!.mass - 0.18) <= 1e-9);
     for (const [field, sizes] of [
       ["shaft", { shaft: 0.3, handle: 0.3 }], ["lash", { lash: 0 }], ["popper", { popper: -1 }],
     ] as const) {
-      const refused = compile(sizes);
-      assert.ok(!refused.success, field);
-      assert.ok(refused.errors.some(({ segments }) => segments.includes(field)), field);
+      const faulty = compile(sizes);
+      const faults = requireDrawnFaults(faulty, field);
+      assert.ok(faults.some(({ segments }) => segments.includes(field)), field);
     }
   });
 

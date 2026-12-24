@@ -58,7 +58,7 @@ export function writeEvents(
     if (!span) continue;
     const bodies: Int32Array = namedBodies(one);
     add(span.start, changes ? "change" : "begin", bodies);
-    if ([to, ...cuts].some((moment) => moment !== 1 && schedule.seconds[moment]! === span.end)) add(span.end, changes ? "change" : "end", bodies);
+    if ([to, ...cuts].some((moment) => moment !== 1 && schedule.seconds[moment] === span.end)) add(span.end, changes ? "change" : "end", bodies);
   }
   for (const [number, body] of staging.bodies.entries()) {
     const span: IAutoMovieMotionInterval | null = spanOf(schedule, body.from, body.to, [], end);
@@ -76,7 +76,7 @@ export function writeEvents(
     else
       report({
         kind: "conflict", segments: ["events", index], value: impact.second, expected: `An impact from ${start} to ${end} s`,
-        reason: `An event of the kind ${impact.kind} at ${impact.second} s is given, and only impacts of this motion are taken.`,
+        reason: `An event of the kind ${impact.kind} at ${impact.second} s is given and left out, because only impacts of this motion are taken.`,
         fix: "Give impacts alone. All other events follow from the schedule.",
       });
   return events.sort(orderEvents);

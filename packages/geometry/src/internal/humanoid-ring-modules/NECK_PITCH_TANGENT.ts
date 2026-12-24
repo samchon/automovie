@@ -1,2 +1,6 @@
-/* Rear overlap for the stock junction's qualified 25° pitch witness. */
+/*
+ * How far the head's lowest ring drops behind the pivot, so that head and neck
+ * still overlap when the head nods. ESTIMATE: it was chosen for a nod of 25
+ * degrees, and no other nod was measured.
+ */
 export const NECK_PITCH_TANGENT: number = Math.tan((25 * Math.PI) / 180);

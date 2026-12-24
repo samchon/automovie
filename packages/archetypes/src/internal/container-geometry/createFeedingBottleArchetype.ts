@@ -5,13 +5,11 @@ import { authoredLimit } from "../authored-measures/authoredLimit";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { FEEDING_BOTTLE_BUILD } from "./FEEDING_BOTTLE_BUILD";
 import { FEEDING_BOTTLE_UNITS } from "./FEEDING_BOTTLE_UNITS";
 
 type Dimension = AutoMovieArchetypeFeedingBottle.Dimension;
-
-/** Flat sides of the round parts. */
-const SIDES: number = 32;
 
 /** A hollow round plastic bottle, with milk in it or empty, under a hollow teat. */
 export function createFeedingBottleArchetype(
@@ -22,7 +20,8 @@ export function createFeedingBottleArchetype(
   Dimension
 > {
   const { location, id, build: made, milk, ...fixed } = params;
-  const { wall, neck, teat } = { ...FEEDING_BOTTLE_BUILD, ...made };
+  const build = { ...FEEDING_BOTTLE_BUILD, ...made };
+  const { wall, neck, teat } = build;
   const height = quantity<Dimension>("height");
   const diameter = quantity<Dimension>("diameter");
   const teatLength = quantity<Dimension>("teatLength");
@@ -88,7 +87,6 @@ export function createFeedingBottleArchetype(
         id: "barrel",
         shape: {
           type: "tube",
-          segments: SIDES,
           // Flat below, dished above, and a shoulder that leaves the mouth.
           stations: [
             { y: 0, outer, inner: 0 },
@@ -99,8 +97,8 @@ export function createFeedingBottleArchetype(
             { y: barrel, outer, inner: mouth },
           ],
         },
-        color: "#f4f1ea",
-        opacity: 0.6,
+        color: build.barrelColor,
+        opacity: build.barrelOpacity,
         mass:
           milk === undefined
             ? rest
@@ -121,7 +119,7 @@ export function createFeedingBottleArchetype(
                   difference(barrel, 4 * wall),
                 ),
               },
-              color: "#fffdf6",
+              color: build.milkColor,
               mass: quantity<Dimension>("milkMass"),
             },
           ]),
@@ -129,7 +127,6 @@ export function createFeedingBottleArchetype(
         id: "teat",
         shape: {
           type: "tube",
-          segments: SIDES,
           stations: [
             { y: 0, outer: teatRadius, inner: scaled(teat.bore, teatRadius) },
             {
@@ -144,7 +141,7 @@ export function createFeedingBottleArchetype(
             },
           ],
         },
-        color: "#e2b07a",
+        color: build.teatColor,
         mass: teatMass,
       },
     ],
@@ -167,7 +164,7 @@ export function createFeedingBottleArchetype(
         child: { part: "teat", align: { y: "min" } },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -186,7 +183,7 @@ export function createFeedingBottleArchetype(
         kind: "socket",
         at: { part: "teat", align: { y: "max" } },
       },
-    ],
+    ]),
     physics: { mass, material: "plastic" },
   };
 }

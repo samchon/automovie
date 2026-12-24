@@ -6,6 +6,7 @@ import type {
 
 import { AutoMovieArchetypeDensity } from "../../models/core/AutoMovieArchetypeDensity";
 import type { AutoMovieArchetypeDumbbell } from "../../models/gym/AutoMovieArchetypeDumbbell";
+import { touching } from "../contact-surfaces/touching";
 
 /**
  * A short handle with a head at each end.
@@ -71,7 +72,7 @@ export function declareDumbbell(
         }),
       ),
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -81,7 +82,7 @@ export function declareDumbbell(
         aperture: diameter,
         length: handle,
       },
-    ],
+    ]),
     physics: { mass, material: "steel" },
   };
 }

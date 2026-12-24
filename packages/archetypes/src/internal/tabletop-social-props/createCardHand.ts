@@ -6,7 +6,7 @@ import type {
 import type { AutoMovieArchetypeTabletopSocialProps } from "../../models/props/household/AutoMovieArchetypeTabletopSocialProps";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
-import { TABLETOP_SOCIAL_PROPS_BANDS } from "./TABLETOP_SOCIAL_PROPS_BANDS";
+import { touching } from "../contact-surfaces/touching";
 import { TABLETOP_SOCIAL_PROPS_OPTIONS } from "./TABLETOP_SOCIAL_PROPS_OPTIONS";
 import { TABLETOP_SOCIAL_PROPS_REFERENCE } from "./TABLETOP_SOCIAL_PROPS_REFERENCE";
 import { TABLETOP_SOCIAL_PROPS_UNITS } from "./TABLETOP_SOCIAL_PROPS_UNITS";
@@ -46,7 +46,6 @@ export function createCardHand(
       units: TABLETOP_SOCIAL_PROPS_UNITS,
       seed,
       fixed: { corner, margin, ...fixed },
-      bands: TABLETOP_SOCIAL_PROPS_BANDS.cardHand,
       choices: {
         kind: { value: "cardHand", options: TABLETOP_SOCIAL_PROPS_OPTIONS },
       },
@@ -95,7 +94,7 @@ export function createCardHand(
           rides: null,
         }),
       ),
-    sites: [
+    sites: touching([
       {
         id: "pinch",
         kind: "handle",
@@ -123,7 +122,7 @@ export function createCardHand(
         aperture: card,
         length: scaled(0.5, cardWidth),
       },
-    ],
+    ]),
     stands: true,
     physics: { mass: { dimension: "mass" }, material: "paper" },
   };

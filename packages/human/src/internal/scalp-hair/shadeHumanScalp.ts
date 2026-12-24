@@ -2,23 +2,28 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieMesh } from "@automovie/interface";
 
 import type { IHumanHairShade } from "./IHumanHairShade";
+import type { coverHumanScalp } from "./coverHumanScalp";
 import { fitHumanVertexField } from "./fitHumanVertexField";
 
 /**
- * Darken the vertex colours of a skin under a cut by the light its hair takes.
+ * Give the vertex colours of a skin under a cut its hair's colour and shade.
  *
  * The scalp between the hairs, along a part and at the crown otherwise shows
  * as bright as a bare forehead. The hair's shade is finer than the triangles of
- * the neck, so its vertices take the values that draw it best between them.
+ * the neck, so its vertices take the values that draw it best between them. The share
+ * of the skin that its hair covers takes the colour of the hair first.
  *
  * @param mesh Skin at rest, figure metres, its vertices in any order. Without
  *   normals its faces give them. Copies of a vertex along a seam take one value.
  * @param reach Light that the cut leaves for a point of the skin.
+ * @param dye Share of the skin that hair covers and three factors of its colour, or
+ *   omitted to leave the colour of the skin.
  * @returns Three factors per vertex.
  */
 export function shadeHumanScalp(
   mesh: Pick<IAutoMovieMesh, "colors" | "indices" | "normals" | "physicalVertices" | "positions">,
   reach: IHumanHairShade["reach"],
+  dye?: { readonly cover: ReturnType<typeof coverHumanScalp>; readonly factors: readonly [number, number, number] },
 ): number[] {
   const { colors, positions }: typeof mesh = mesh;
   const count: number = positions.length / 3;
@@ -34,9 +39,7 @@ export function shadeHumanScalp(
     first.set(vertices[v]!, v);
     return v;
   });
-  const point: AutoMovieVector3Tuple = [0, 0, 0];
-  const normal: AutoMovieVector3Tuple = [0, 0, 0];
-  const dark: Float64Array = fitHumanVertexField(
+  const fit = (field: IHumanHairShade["reach"]): Float64Array => fitHumanVertexField(
     positions,
     Uint32Array.from(indices, (v: number): number => leader[v]!),
     SPACING,
@@ -44,18 +47,23 @@ export function shadeHumanScalp(
       const i: number = 3 * indices[3 * triangle]!;
       const j: number = 3 * indices[3 * triangle + 1]!;
       const k: number = 3 * indices[3 * triangle + 2]!;
-      for (let axis: number = 0; axis < 3; ++axis) {
-        point[axis] = a * positions[i + axis]! + b * positions[j + axis]! + c * positions[k + axis]!;
-        normal[axis] = a * normals[i + axis]! + b * normals[j + axis]! + c * normals[k + axis]!;
-      }
-      const size: number = Math.hypot(...normal) || 1;
-      for (let axis: number = 0; axis < 3; ++axis) normal[axis]! /= size;
-      return 1 - reach(point, normal);
+      const read = (from: ArrayLike<number>, axis: number): number =>
+        a * from[i + axis]! + b * from[j + axis]! + c * from[k + axis]!;
+      const [x, y, z]: AutoMovieVector3Tuple = [read(normals, 0), read(normals, 1), read(normals, 2)];
+      const size: number = Math.hypot(x, y, z) || 1;
+      return field([read(positions, 0), read(positions, 1), read(positions, 2)], [x / size, y / size, z / size]);
     },
   );
+  const dark: Float64Array = fit((point: AutoMovieVector3Tuple, normal: AutoMovieVector3Tuple): number => 1 - reach(point, normal));
+  const dyed: Float64Array | null = dye === undefined ? null : fit(dye.cover);
   const out: number[] = new Array<number>(positions.length);
-  for (let i: number = 0; i < out.length; ++i)
-    out[i] = (1 - dark[leader[Math.floor(i / 3)]!]!) * (colors?.[i] ?? 1);
+  for (let i: number = 0; i < out.length; ++i) {
+    const v: number = leader[Math.floor(i / 3)]!;
+    const own: number = colors?.[i] ?? 1;
+    // A vertex colour may not exceed one, so light hair stays as bright as the skin allows.
+    const mixed: number = dyed === null ? own : own + dyed[v]! * (Math.min(1, dye!.factors[i % 3]!) - own);
+    out[i] = (1 - dark[v]!) * mixed;
+  }
   return out;
 }
 

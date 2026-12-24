@@ -9,4 +9,12 @@ export interface IHumanLipTexels {
    * @param weights Barycentric weights. A gutter texel's may be negative.
    */
   weigh(triangle: number, weights: readonly [number, number, number]): number;
+
+  /**
+   * Height of the lip's furrows at such a place in metres, and how much deeper its colour
+   * is there than on average.
+   */
+  detail(triangle: number, weights: readonly [number, number, number]): readonly [
+    height: number, pigment: number,
+  ];
 }

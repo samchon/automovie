@@ -6,6 +6,7 @@ import type { IAutoMovieRenderInspectionOverlay } from "../../scene/inspection/I
 import type { IBuildInspectionMarksCount } from "./IBuildInspectionMarksCount";
 import type { IBuildInspectionMarksOptions } from "./IBuildInspectionMarksOptions";
 import type { IBuiltAnalysisOverlay } from "./IBuiltAnalysisOverlay";
+import { setDrawFault } from "../draw-faults/setDrawFault";
 import { admitInspectionMark } from "./admitInspectionMark";
 import { createInspectionDots } from "./createInspectionDots";
 import { createInspectionStrokes } from "./createInspectionStrokes";
@@ -29,9 +30,9 @@ import { writeAnalysisOverlay } from "./writeAnalysisOverlay";
  * its drawing. The number of vertices a mark has may not change after the
  * build.
  *
- * It throws, naming the mark's path, for incomplete xyz triples, a polyline
- * of fewer than two places, unpaired segment ends, unequal arrow origins and
- * vectors, or a mark without coordinates.
+ * A mark of incomplete xyz triples, a polyline of fewer than two places, unpaired
+ * segment ends, unequal arrow origins and vectors, or no coordinates is left out,
+ * and the group carries a fault with its path.
  */
 export function buildInspectionMarks(
   sets: readonly IAutoMovieRenderInspectionMarkSet[],
@@ -53,6 +54,8 @@ export function buildInspectionMarks(
         set.marks[i]!.mark,
       );
       counts[i] = count;
+      if (count.problem !== undefined)
+        setDrawFault(group, { code: "mark-malformed", about: set.marks[i]!.mark.path, message: count.problem });
       segments += count.segments;
       points += count.points;
     }
@@ -76,7 +79,7 @@ export function buildInspectionMarks(
 
     const entry: IBuiltAnalysisOverlay = {
       anchor: set.anchor,
-      marks: set.marks.map(
+      marks: set.marks.filter((_, i): boolean => counts[i]!.problem === undefined).map(
         (pair: { mark: IAutoMovieMark }): IAutoMovieMark => pair.mark,
       ),
       lines,

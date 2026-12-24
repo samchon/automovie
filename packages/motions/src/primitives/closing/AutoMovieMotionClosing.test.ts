@@ -31,8 +31,11 @@ const VICE: IAutoMovieRig = {
 };
 
 describe("Members that close and members that stand between others", (): void => {
-  test.each([0.02, 0.045])("each jaw stops at a block of %d m, the second one later", (half): void => {
-    const member = (id: string, later: number) => ({ solid: { body: "vice", part: `${id}Jaw` }, by: [{ body: "vice", of: id }] as const, later, spread: 0.001 });
+  const member = (id: string, later: number) => ({ solid: { body: "vice", part: `${id}Jaw` }, by: [{ body: "vice", of: id }] as const, later, spread: 0.001 });
+
+  // The hold is never over, so a way to open says nothing about it.
+  const never: AutoMovieMotionClosing.IClose.IParting = { begins: 0.4, solid: 0.2, bends: [{ coordinate: { body: "vice", of: "left" }, value: 0.09, spread: 0.001 }] };
+  test.each<[number, AutoMovieMotionClosing.IClose.IParting | null]>([[0.02, null], [0.045, never]])("each jaw stops at a block of %d m, the second one later", (half, parts): void => {
     const played = playActs({
       seconds: 2,
       bodies: [
@@ -42,7 +45,7 @@ describe("Members that close and members that stand between others", (): void =>
       statements: [AutoMovieMotionClosing.close({
         id: "grips", location, from: STAGE_START, on: { bodies: ["block"] }, arrives: 0.4, closes: 0.6, depth: 0.001, lasts: null,
         opens: [{ coordinate: { body: "vice", of: "left" }, value: 0.09, spread: 0.001 }, { coordinate: { body: "vice", of: "right" }, value: 0.07, spread: 0.001 }],
-        members: [member("left", 0), member("right", 0.2)],
+        members: [member("left", 0), member("right", 0.2)], parts,
       })],
     });
     assertNear(played.second("grips/closed"), 1, "closed");
@@ -54,6 +57,34 @@ describe("Members that close and members that stand between others", (): void =>
     for (let step = 0; step <= 100; step++) for (const { id } of SIDES) assert.ok(played.value("vice", id, step / 50) >= half - 0.0021, `${id} goes in at ${step / 50}`);
   });
 
+  test("jaws begin to open before the hold is over and stand open at its end", (): void => {
+    const half: number = 0.03;
+    const played = playActs({
+      seconds: 2.5,
+      bodies: [
+        { id: "vice", location, rig: VICE, fixed: true, start: { in: { type: "world" }, place: { position: ORIGIN, rotation: STILL } } },
+        placeBox({ id: "block", half: { x: half, y: 0.05, z: 0.05 }, mass: null, at: ORIGIN }),
+      ],
+      statements: [AutoMovieMotionClosing.close({
+        id: "grips", location, from: { ...STAGE_START, offset: 0.2 }, on: { bodies: ["block"] }, arrives: 0.3, closes: 0.5, depth: 0.001, lasts: 1,
+        opens: [{ coordinate: { body: "vice", of: "left" }, value: 0.09, spread: 0.001 }, { coordinate: { body: "vice", of: "right" }, value: 0.07, spread: 0.001 }],
+        members: [member("left", 0), member("right", 0.2)],
+        parts: {
+          begins: 0.4, solid: 0.2,
+          bends: [{ coordinate: { body: "vice", of: "left" }, value: 0.06, spread: 0.001 }, { coordinate: { body: "vice", of: "right" }, value: 0.09, spread: 0.001 }],
+        },
+      })],
+    });
+    assertNear(played.second("grips/end"), 2, "end");
+    for (const { id } of SIDES) {
+      for (const second of [0, 0.1, 0.2]) assertNear(played.value("vice", id, second), 0.08, `${id} rests before the act at ${second}`);
+      for (const second of [1.3, 1.6]) assertNear(played.value("vice", id, second), half, `${id} is closed at ${second}`, 0.0021);
+      assert.ok(played.value("vice", id, 1.8) > half + 0.003, `${id} is on its way`);
+    }
+    assertNear(played.value("vice", "left", 2), 0.06, "left open again");
+    assertNear(played.value("vice", "right", 2), 0.09, "right open again");
+  });
+
   test("a member stands in the middle of its gap and goes with it", (): void => {
     const post = (id: string, x: number) => placeBox({ id, half: { x: 0.02, y: 0.1, z: 0.02 }, mass: 1, at: { x, y: 0.7, z: 0.7 }, velocity: { x: 0, y: 0, z: 0.05 } });
     const played = playActs({
@@ -62,7 +93,8 @@ describe("Members that close and members that stand between others", (): void =>
         id: "threads", location, from: STAGE_START, arrives: 1, lasts: null,
         members: [{
           frame: onPart("arm", "tip"), gap: [onPart("one", "middle"), onPart("two", "middle")], by: ["turn", "lift", "bend"].map((of) => ({ body: "arm", of })),
-          hold: { x: { type: "held", value: 0 }, y: { type: "held", value: 0 }, z: { type: "held", value: 0 }, turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } },
+          // The turns are absent, which leaves them open.
+          hold: { x: { type: "held", value: 0 }, y: { type: "held", value: 0 }, z: { type: "held", value: 0 } },
         }],
       })],
     });

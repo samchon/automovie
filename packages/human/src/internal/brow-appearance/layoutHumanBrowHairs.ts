@@ -11,17 +11,17 @@ import { interpolateHumanBrowGuide } from "./interpolateHumanBrowGuide";
 /**
  * Lay every hair of one brow over the front view of its middle line.
  *
- * Ported from `browWarp` in Humanoit's src/portrait/brows.js at ab8ca9cf (MIT)
- * with its style controls at rest: 208 guides of three hairs. The first rows
+ * There are 208 guides of three hairs. The first rows
  * grow upright, the rows over the body cross each other and the tail follows
  * the temple. Each hair has its own root, tip, bend, width and shade.
  *
- * The source blends a hair with the skin by an opacity. A hair here is opaque
- * and as much narrower, which covers the same share of a pixel, as the source's
- * own shader does for a hair thinner than one.
+ * A hair is opaque and as much narrower as it would be blended with the skin,
+ * which covers the same share of a pixel. The line is the fitted one and the width
+ * is that of `IAutoMovieHumanBrowAppearance`.
  *
- * The source draws one middle line and one width for its own face. Here the
- * line is the fitted one and the width is that of `IAutoMovieHumanBrowAppearance`.
+ * @reference Humanoit src/portrait/brows.js at ab8ca9cf (MIT), `browWarp`, ported
+ *   with its style controls at rest. It blends a hair by an opacity, and draws one
+ *   middle line and one width for its own face.
  *
  * @param line Middle line of one side.
  * @param side The wearer's side.

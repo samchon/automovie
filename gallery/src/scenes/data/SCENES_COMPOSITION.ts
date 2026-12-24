@@ -111,23 +111,9 @@ export const SCENES_COMPOSITION: readonly IScene[] = [
         act(
           "flinch",
           {
+            ...SCENE_GESTURES.flinch,
             target: at("ola", "handBackRight"),
             intensity: 1,
-            rise: 0.2,
-            recover: 0.4,
-            lean: 12,
-            duck: 15,
-            shift: 0.06,
-            left: {
-              effector: { type: "hand", side: "left", surface: "palm" },
-              target: { type: "site", site: "cheekLeft" },
-              align: "frame",
-            },
-            right: {
-              effector: { type: "hand", side: "right", surface: "palm" },
-              target: { type: "site", site: "cheekRight" },
-              align: "frame",
-            },
           },
           { sync: { of: "snap", event: "snap1" } },
         ),

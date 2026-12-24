@@ -5,7 +5,7 @@ import type { IHumanNailTexels } from "./IHumanNailTexels";
 import type { IHumanPoreTexels } from "./IHumanPoreTexels";
 import type { IHumanSkinHeadroom } from "./IHumanSkinHeadroom";
 import type { IHumanSkinMarkTint } from "./IHumanSkinMarkTint";
-import { HUMAN_LIP_REFLECTANCE } from "./HUMAN_LIP_REFLECTANCE";
+import { HUMAN_LIP_EXTINCTION } from "./HUMAN_LIP_EXTINCTION";
 import { HUMAN_SKIN_HOLLOW_EXTINCTION } from "./HUMAN_SKIN_HOLLOW_EXTINCTION";
 import { encodeHumanSrgb } from "./encodeHumanSrgb";
 
@@ -15,15 +15,16 @@ import { encodeHumanSrgb } from "./encodeHumanSrgb";
  *
  * Bare skin is white. A mark lerps from white to its ratio by its filtered
  * coverage in linear light, the vermilion by its share, and overlapping fields
- * multiply. Pores darken it by their depth, and skin between them that would
- * turn lighter than its own colour keeps it. Bytes are sRGB. Marks that lighten
+ * multiply. The colour of the lips is deeper in soft patches. No place takes a shade from
+ * the form around it, for a renderer measures that in every pose. Pores darken it by their
+ * depth, and skin between them that would turn lighter than its own colour keeps it. Bytes are sRGB. Marks that lighten
  * the skin need a headroom, and the whole image is divided by it.
  *
  * @param unwrap The image layout.
  * @param owners Triangle per texel.
  * @param marks Marks prepared on the same triangles.
  * @param tints Colour of a full mark of each field over the skin it lies on.
- * @param lip The vermilion on the same triangles, or null for none.
+ * @param lip The vermilion on the same triangles and its colour over the skin's, or null for none.
  * @param pores The hollows on the same triangles, or null for none.
  * @param headroom Rise of the base under the image, or null for none.
  * @param nails The colour of the nails on the same triangles, or null for none.
@@ -34,7 +35,7 @@ export function bakeHumanSkinMarks(
   owners: Int32Array,
   marks: Pick<IHumanSkinMarks, "sample"> & Partial<Pick<IHumanSkinMarks, "hasMarks">>,
   tints: readonly IHumanSkinMarkTint[],
-  lip: IHumanLipTexels | null = null,
+  lip: (IHumanLipTexels & { readonly ratio: readonly [number, number, number] }) | null = null,
   pores: IHumanPoreTexels | null = null,
   headroom: IHumanSkinHeadroom | null = null,
   nails: IHumanNailTexels | null = null,
@@ -54,7 +55,8 @@ export function bakeHumanSkinMarks(
   const weights: [number, number, number] = [0, 0, 0];
   const rise: [number, number, number] = [1, 1, 1];
   const local: [number, number, number] = [1, 1, 1];
-  const [lip0, lip1, lip2]: number[] = HUMAN_LIP_REFLECTANCE.map((ratio: number): number => 1 - ratio);
+  // An image cannot be lighter than the skin under it.
+  const vermilion: readonly number[] = (lip?.ratio ?? [1, 1, 1]).map((ratio: number): number => Math.min(1, ratio));
   const hasMarks: ((triangle: number) => boolean) | undefined = marks.hasMarks;
   let lastT: number = -1;
   let lastMarked: boolean = false;
@@ -134,18 +136,21 @@ export function bakeHumanSkinMarks(
         blue0 *= local[2];
       }
       const red: number = lastLipped ? lip!.weigh(t, weights) : 0;
+      const pigment: number = red > 0 ? lip!.detail(t, weights)[1] : 0;
+      const lips = (c: 0 | 1 | 2): number =>
+        (1 - red * (1 - vermilion[c]!)) * Math.exp(-red * pigment * HUMAN_LIP_EXTINCTION[c]);
       const deep: number = lastPored ? pores!.depth(t, weights, red) : 0;
       if (!touched && red === 0 && deep <= 0) continue;
       if (headroom !== null) headroom.read(t, weights, rise);
       const base: number = 3 * i;
       pixels[base] = encodeHumanSrgb(
-        red0 * (1 - red * lip0!) * Math.exp(-deep * hollow0!) / rise[0],
+        red0 * lips(0) * Math.exp(-deep * hollow0!) / rise[0],
       );
       pixels[base + 1] = encodeHumanSrgb(
-        green0 * (1 - red * lip1!) * Math.exp(-deep * hollow1!) / rise[1],
+        green0 * lips(1) * Math.exp(-deep * hollow1!) / rise[1],
       );
       pixels[base + 2] = encodeHumanSrgb(
-        blue0 * (1 - red * lip2!) * Math.exp(-deep * hollow2!) / rise[2],
+        blue0 * lips(2) * Math.exp(-deep * hollow2!) / rise[2],
       );
     }
   }

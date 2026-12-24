@@ -6,11 +6,13 @@ import type {
 } from "@automovie/interface";
 
 import { CARTRIDGE_BOX_BUILD } from "../../internal/costume-fittings/CARTRIDGE_BOX_BUILD";
+import { HOLSTER_COLORS } from "../../internal/costume-fittings/HOLSTER_COLORS";
 import { HOLSTER_MODELS } from "../../internal/costume-fittings/HOLSTER_MODELS";
 import { HOLSTER_SCABBARD_BLADES } from "../../internal/costume-fittings/HOLSTER_SCABBARD_BLADES";
 import { HOLSTER_SHEATH_BLADES } from "../../internal/costume-fittings/HOLSTER_SHEATH_BLADES";
 import { HOLSTER_SLOTS } from "../../internal/costume-fittings/HOLSTER_SLOTS";
 import { HOLSTER_STRAP } from "../../internal/costume-fittings/HOLSTER_STRAP";
+import { HOLSTER_THROAT_COLOR } from "../../internal/costume-fittings/HOLSTER_THROAT_COLOR";
 import { HOLSTER_UNITS } from "../../internal/costume-fittings/HOLSTER_UNITS";
 import { createHolsterArchetype } from "../../internal/seeded-parameters/createHolsterArchetype";
 import { HOLSTER_BANDS } from "../../internal/wearable-geometry/HOLSTER_BANDS";
@@ -20,6 +22,7 @@ import { AutoMovieArchetypeStageBladeCarrier } from "./AutoMovieArchetypeStageBl
 import { AutoMovieArchetypeStageHolster } from "./AutoMovieArchetypeStageHolster";
 import { AutoMovieArchetypeStagePouch } from "./AutoMovieArchetypeStagePouch";
 import { AutoMovieArchetypeStageQuiver } from "./AutoMovieArchetypeStageQuiver";
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
 /** Constructs the holster archetype declaration from its authored parameters. */
 export namespace AutoMovieArchetypeHolster {
@@ -139,13 +142,13 @@ export namespace AutoMovieArchetypeHolster {
   export type Kind = "holster" | "scabbard" | "sheath" | "quiver" | "pouch";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = [
-    "holster",
-    "scabbard",
-    "sheath",
-    "quiver",
-    "pouch",
-  ];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    holster: true,
+    scabbard: true,
+    sheath: true,
+    quiver: true,
+    pouch: true,
+  });
 
   /**
    * How many items a kind with cited slots can hold.
@@ -342,6 +345,9 @@ export namespace AutoMovieArchetypeHolster {
     /** The blade the scabbard is made to; picked from the seed when absent. */
     blade?: ScabbardBlade;
 
+    /** Color of the metal throat; {@link THROAT_COLOR} when absent. */
+    throatColor?: string;
+
     /** Never present: a scabbard has no ride. */
     model?: never;
 
@@ -356,6 +362,9 @@ export namespace AutoMovieArchetypeHolster {
 
     /** The blade the sheath is made to; picked from the seed when absent. */
     blade?: SheathBlade;
+
+    /** Color of the metal throat; {@link THROAT_COLOR} when absent. */
+    throatColor?: string;
 
     /** Never present: a sheath has no ride. */
     model?: never;
@@ -390,7 +399,8 @@ export namespace AutoMovieArchetypeHolster {
     kind: "pouch";
 
     /**
-     * How many cartridges the box holds, 1 to its `SLOTS` capacity.
+     * How many cartridges the box holds, up to the places of its tins: the
+     * `SLOTS` capacity, or as many as the `tins` of the author's own `build` have.
      */
     slots: number;
 
@@ -449,6 +459,9 @@ export namespace AutoMovieArchetypeHolster {
 
     /** Height of the middle of the shoulder belt's loops, metres. */
     strap: number;
+
+    /** Color of the tins, as `#rrggbb`. */
+    tinColor: string;
   }
 
   /** The upper parts of the tins, which hold the loose cartridges. */
@@ -504,6 +517,12 @@ export namespace AutoMovieArchetypeHolster {
     apart: number;
   }
 
+  /** The authored color of each kind. */
+  export const COLORS: Readonly<Record<Kind, string>> = HOLSTER_COLORS;
+
+  /** The authored color of a blade carrier's metal throat. */
+  export const THROAT_COLOR: string = HOLSTER_THROAT_COLOR;
+
   /** The tins of the 1841 manual in an authored sheet, and authored loops. */
   export const BOX_BUILD: Readonly<IBoxBuild> = CARTRIDGE_BOX_BUILD;
 
@@ -531,5 +550,11 @@ export namespace AutoMovieArchetypeHolster {
 
     /** The model's id, unique in a scene; `holster` when absent. */
     id?: string;
+
+    /**
+     * Color of the leather, wood or tube, as `#rrggbb`; that of {@link COLORS}
+     * when absent.
+     */
+    color?: string;
   }
 }

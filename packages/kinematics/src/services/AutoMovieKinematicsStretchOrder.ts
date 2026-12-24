@@ -25,6 +25,42 @@ export namespace AutoMovieKinematicsStretchOrder {
      * for them, which looks like any other. Empty when all are found.
      */
     readonly open: readonly IOpen[];
+
+    /**
+     * Number of the moment before which every movement is finished. Absent, it is the begin
+     * of the staging, and nothing is finished.
+     */
+    readonly begin?: number;
+
+    /** Loose things that are run together, in any order. Absent, none. */
+    readonly requests?: readonly IRequest[];
+  }
+
+  /** Loose things that move by themselves and are run together. */
+  export interface IRequest {
+    /** Numbers of the bodies that lead them. Their movement comes first. */
+    readonly leaders: Int32Array;
+
+    /** Numbers of the statements that read one of them. What moves for these comes later. */
+    readonly readers: Int32Array;
+
+    /** Number of the moment at which the run begins. */
+    readonly from: number;
+
+    /** Number of the moment at which it ends. */
+    readonly to: number;
+  }
+
+  /** The time of one request between two moments at which it is cut. */
+  export interface IRun {
+    /** Number of the request. */
+    readonly request: number;
+
+    /** Number of the moment at which it begins. */
+    readonly from: number;
+
+    /** Number of the moment at which it ends. */
+    readonly to: number;
   }
 
   /** A contact with a body that moves, at a second that is still to be found. */
@@ -56,6 +92,9 @@ export namespace AutoMovieKinematicsStretchOrder {
     /** The stretches. Several bodies are here when they read each other at the same time. */
     readonly stretches: readonly IStretch[];
 
+    /** The runs of loose things, behind the stretches of the same step. */
+    readonly runs: readonly IRun[];
+
     /** Numbers of the steps that are finished before. All are smaller than its own. */
     readonly after: Int32Array;
   }
@@ -84,9 +123,17 @@ export namespace AutoMovieKinematicsStretchOrder {
    * the contact waits for the body that goes there. A wait that would close a ring is
    * left out. The order is asked again when the second is found.
    *
+   * Loose things that are run together are ordered as one body is: they read their
+   * leaders over their whole life. When a leader reads them at the same time, both are
+   * in one step.
+   *
+   * Behind `begin` only what is left is ordered. What a body reads there or before is
+   * finished and is waited for by nobody. A body that exists already goes on from that
+   * moment, and one that begins at it is new.
+   *
    * It rests on names, joints and moments alone and is known before any base is
-   * laid. Every body is covered over the time in which it exists. It has no
-   * refusal. The cost grows with the readings between bodies.
+   * laid. Every body is covered over the time in which it exists behind `begin`. It has
+   * no refusal. The cost grows with the readings between bodies.
    */
   export function order(props: IProps): IAutoMovieStagingResult<readonly IStep[]> {
     return orderStretches(props);

@@ -1,3 +1,4 @@
+import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
 import { gradeOcclusion } from "./gradeOcclusion";
 import type { IAutoMovieCameraInspection } from "@automovie/interface";
 import { Box3, Frustum, Matrix4, Mesh, Plane } from "three";
@@ -30,8 +31,8 @@ export function observeCameraSubject(
   if (target === undefined || !isDisplayed(scene, target)) return unavailable();
 
   if (prepared?.worldCurrent !== true) {
-    camera.updateWorldMatrix(true, false);
-    target.updateWorldMatrix(true, true);
+    updateWorldPlacement(camera);
+    updateWorldPlacement(target, true);
   }
   const meshes: Mesh[] | undefined =
     props.targetBounds === undefined && scene.overrideMaterial === null

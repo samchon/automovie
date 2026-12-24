@@ -66,7 +66,7 @@ export namespace AutoMovieKinematicsMassMovement {
     /** Numbers of the bodies. */
     readonly bodies: Int32Array;
 
-    /** The phases that it is solved over, in order and without a gap. */
+    /** The phases that it is solved over, in order and without a gap, each with a mass. */
     readonly phases: readonly IPhase[];
 
     /** Its state at the begin of the first phase. */
@@ -191,6 +191,51 @@ export namespace AutoMovieKinematicsMassMovement {
 
     /** Its place and attitude over the phase, relative to `at`, or `null` at rest. */
     readonly moves: IAutoMovieResolvedPieces | null;
+
+    /**
+     * Its declared load over the phase, where that changes. It is a share or a force in
+     * newtons, whichever of both `at` states, and `at` holds its value at the begin.
+     * Absent, what `at` states holds throughout.
+     */
+    readonly load?: IAutoMovieStagedCurve;
+
+    /** The times in which it slides, in their order. In all others it holds. Absent, none. */
+    readonly slides?: readonly ISlide[];
+
+    /** What the axle of a round side passes on. Absent, nothing but friction bounds it. */
+    readonly passes?: IPass;
+  }
+
+  /** A time in which a contact slides. */
+  export interface ISlide {
+    /** Seconds. */
+    readonly interval: IAutoMovieMotionInterval;
+
+    /** Coefficient of friction in motion. */
+    readonly friction: number;
+
+    /**
+     * Unit direction in the world in which friction pushes the bodies, against their slip.
+     * It is written over exactly this time.
+     */
+    readonly against: IAutoMovieStagedCurve;
+  }
+
+  /**
+   * The force on the bodies that an axle passes on along the plane, over the phase.
+   *
+   * Without both bounds its strength is unknown. It then passes on what the movement asks of it,
+   * and a warning names the greatest force.
+   */
+  export interface IPass {
+    /** Unit direction in the world. */
+    readonly along: IAutoMovieStagedCurve;
+
+    /** Least force along it, newtons, or `null` where nothing bounds it. */
+    readonly least: IAutoMovieStagedCurve | null;
+
+    /** Greatest force along it, newtons, or `null` where nothing bounds it. */
+    readonly most: IAutoMovieStagedCurve | null;
   }
 
   /** Something that pushes or turns the bodies. */
@@ -235,8 +280,13 @@ export namespace AutoMovieKinematicsMassMovement {
     /** Second. */
     readonly second: number;
 
-    /** Wanted place, metres. A direction with `null` is free. */
-    readonly centre: readonly [x: number | null, y: number | null, z: number | null];
+    /**
+     * What is wanted of the centre, along directions at right angles to each other. It is free
+     * along all others.
+     *
+     * @maxItems 3
+     */
+    readonly along: readonly IAlong[];
 
     /** Number of the statement that asks for it, or -1 for a base. */
     readonly statement: number;
@@ -246,6 +296,15 @@ export namespace AutoMovieKinematicsMassMovement {
 
     /** Its weight among equals. */
     readonly weight: number;
+  }
+
+  /** A place along one direction. */
+  export interface IAlong {
+    /** Unit direction in the world, level, upright or aslant. */
+    readonly direction: IAutoMovieVector3;
+
+    /** Distance from the origin of the world along it, metres. */
+    readonly place: number;
   }
 
   /** The movements that were found. */
@@ -258,7 +317,8 @@ export namespace AutoMovieKinematicsMassMovement {
   export interface IMovement {
     /**
      * The formulas in order of time, one or several for each phase. Place and
-     * velocity are continuous except where a mass joins or a push acts.
+     * velocity are continuous except where a mass joins or a push acts. Empty for a group
+     * without a mass or without a phase that has a length.
      */
     readonly masses: readonly IAutoMovieResolvedMass[];
 
@@ -273,7 +333,7 @@ export namespace AutoMovieKinematicsMassMovement {
 
     /**
      * Least reserve against tipping in each phase, metres, negative by what is
-     * missing. Infinite in a flight.
+     * missing. Infinite in a flight and in a phase without a length.
      */
     readonly reserves: Float64Array;
 
@@ -292,9 +352,18 @@ export namespace AutoMovieKinematicsMassMovement {
    * continuous where phases meet, and with `turning` the angular momentum too.
    *
    * It is one closed formula, or a few, for each phase, so its reserve is known
-   * between any two seconds. A flight whose ends no weight can join, a phase whose contacts
-   * cannot bear the weight, and a mass of 0 are refused with what is missing. A
-   * wish that is missed is no refusal.
+   * between any two seconds.
+   *
+   * Every group gets a movement, also where none stays within what bounds it. The contacts
+   * then bear as if they reached farther by the least that is enough, or a flight misses its
+   * end by the least, first the place and then the speed. `missed` tells the size, and the loads
+   * hold what the contacts cannot give as a force and a moment beside their own. What is below
+   * a hundredth of `tolerance` counts as none. A wish that is missed is no finding, because
+   * the answer states it.
+   *
+   * A wish along a direction that leans is met by the height and by the level movement
+   * together, by the shortest way from where the mass would be without it. What the contacts
+   * keep from going aside is left to the height.
    *
    * Where a contact states the corners that are pressed by habit, the force stays
    * within them as far as the wishes allow.
@@ -315,17 +384,26 @@ export namespace AutoMovieKinematicsMassMovement {
    * point of `at` goes to `attitude * point + place`. Where what bears a mass gives no
    * moment about a point or a line, as under a swing, a free end asks for no rest.
    *
+   * While a contact slides its friction is given, so it slows or carries the mass, and the
+   * acceleration jumps where the slip begins or ends. Behind the last phase every contact holds.
+   * A round side on an axle pushes along its way with no more than that axle passes on.
+   *
    * `untested` names what the balance leaves out: an unknown `inner`, a turn about the
    * upright line that nothing gives, and contacts that move against each other or turn,
-   * which are read at single seconds. `missed` is a refusal with a proof and its size.
-   * `undecided` means that a search ended without a proof either way. A hold that acts
-   * while only one of its groups has a phase is refused as `range`.
+   * which are read at single seconds. `missed` is a proof that there is no movement within the
+   * bounds. `undecided` means that a search ended without a proof either way, and that its
+   * last movement is given. A hold acts only while both of its groups have a phase. A
+   * friction that nobody states counts as one that never slips, which is a warning. So is an axle
+   * of unknown strength that has to pass on a force.
+   *
+   * Where one phase tells what is missed, the `segments` of the finding are `phases` and its number
+   * among those of its group.
    *
    * It is computed once for groups that depend on each other. The unknowns are a few
    * numbers for each phase, whatever the bodies are, so the cost grows with the
    * phases and with the corners of the contacts.
    */
-  export function move(props: IProps): IAutoMovieStagingResult<IAnswer> {
+  export function move(props: IProps): IAutoMovieStagingResult<IAnswer, IAnswer> {
     return moveCommonMasses(props);
   }
 }

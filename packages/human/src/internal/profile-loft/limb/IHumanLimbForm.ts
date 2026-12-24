@@ -85,11 +85,15 @@ export namespace IHumanLimbForm {
     readonly to: number;
   }
 
-  /** The limb takes the trunk's skin at the first place and has its own from the second one on. */
+  /**
+   * The limb takes the trunk's skin at the first place and has its own from the
+   * second one on. The second place comes before the first one where the limb ends
+   * in its trunk, as the leg does in the foot.
+   */
   export interface IBand {
     readonly from: number;
     readonly to: number;
-    /** Bones past the band over which the trunk dives under the limb. Without it the trunk ends by its own dive. */
+    /** Bones past the band over which the trunk dives under the limb, in the direction of the band. Without it the trunk ends by its own dive. */
     readonly past?: number;
     /** Bones by which the trunk lasts longer at the side of the limb that faces it. */
     readonly late?: number;

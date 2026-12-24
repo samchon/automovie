@@ -213,15 +213,15 @@ export const crabCases: Readonly<Record<string, IArchetypeCase>> = {
   "crab-hip-past-its-end": {
     create: () => crab(),
     state: { leftLeg2Joint1: [70, 0, 0] },
-    refused: true,
+    faults: true,
   },
   "crab-knee-sideways": {
     create: () => crab(),
     state: { leftLeg2Joint2: [0, 1, 0] },
-    refused: true,
+    faults: true,
   },
   "crab-without-mass": {
     create: () => crab({ mass: 0 }),
-    refused: "The crab weighs something.",
+    faults: "The crab weighs something.",
   },
 };

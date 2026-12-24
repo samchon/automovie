@@ -9,7 +9,7 @@ import type {
 import { compareRenderTarget } from "./compareRenderTarget";
 import { sealRenderTarget } from "./sealRenderTarget";
 
-const digest = (digit: string): string => digit.repeat(64);
+const digest = (digit: string): string => "sha256:" + digit.repeat(64);
 const seal = (settings: object = {}, assets = [{ path: "wall.png", digest: digest("a") }]) =>
   sealRenderTarget({
     renderer: { api: "webgl2", vendor: "any", device: "any" },

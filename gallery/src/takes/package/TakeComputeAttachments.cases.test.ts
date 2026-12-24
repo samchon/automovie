@@ -15,12 +15,12 @@ const PAIR: IPlaygroundComposition = {
 };
 
 /**
- * A failing custody reader is never shown as a take without attachments.
+ * A failing custody reader leaves the take without attachments, and the take says so.
  *
  * Spying on `prepareTakeAttachments.read` restores the real reader in `finally`
  * while keeping the test eligible for the bundled Vitest runner.
  */
-test("a custody reader that throws refuses the take and the preview with its reason", (): void => {
+test("a custody reader that throws leaves the pair drawn with its reason", (): void => {
   const spy = vi.spyOn(prepareTakeAttachments, "read").mockImplementation((): never => {
     throw new Error("custody reader unavailable");
   });
@@ -28,10 +28,13 @@ test("a custody reader that throws refuses the take and the preview with its rea
     const made: ReturnType<typeof TakeCompute.take> = TakeCompute.take(PAIR, SCENE_FPS);
     assert(!("track" in made));
     assert.match(made.message, /custody reader unavailable/);
-    const response = TakeCompute.answer({ kind: "take", fps: SCENE_FPS, preview: true, composition: PAIR });
-    assert(response.kind === "refusal");
-    assert.equal(response.value, null);
+    const response = TakeCompute.answer({ kind: "take", fps: SCENE_FPS, composition: PAIR });
+    assert(response.kind === "refusal" && response.value !== null);
     assert.match(response.refusal.message, /custody reader unavailable/);
+    assert.deepEqual(response.value.errors, response.refusal.errors);
+    assert.deepEqual(response.value.figures.map(({ subject }) => subject), ["actor0", "actor1"]);
+    assert(response.value.track.frames > 1);
+    assert.equal(response.value.track.attachments, undefined);
   } finally {
     spy.mockRestore();
   }
@@ -39,10 +42,10 @@ test("a custody reader that throws refuses the take and the preview with its rea
   assert("track" in TakeCompute.take(PAIR, SCENE_FPS));
 });
 
-test("a structured custody refusal preserves its compiler error instead of becoming an uncaught error", (): void => {
+test("a structured custody failure keeps its compiler error beside the drawn pair", (): void => {
   const spy = vi.spyOn(prepareTakeAttachments, "read").mockReturnValue({
     success: false,
-    value: null,
+    value: [],
     errors: [
       {
         domain: "motion",
@@ -68,6 +71,7 @@ test("a structured custody refusal preserves its compiler error instead of becom
     assert.equal(made.kind, "reach");
     assert.equal(made.axis, "motion.fit");
     assert.equal(made.fix, "Provide at most one millimetre of endpoint error.");
+    assert.equal(made.take?.figures.length, 2);
   } finally {
     spy.mockRestore();
   }

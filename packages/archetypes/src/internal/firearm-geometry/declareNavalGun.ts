@@ -11,6 +11,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { CANNON_PIECES_SIZES } from "../stage-mechanisms/CANNON_PIECES_SIZES";
 import { declareBoredTube } from "./declareBoredTube";
 
@@ -24,7 +25,7 @@ const dim = quantity<Dimension>;
 
 /**
  * A naval gun on its carriage, whose four trucks stand on the deck, each at its
- * own height. The tube turns on its trunnions, a little behind its middle, and
+ * own height. The tube turns on its trunnions between the carriage's cheeks, and
  * the carriage runs back with it on recoil, its trucks rolling on the deck.
  */
 export function declareNavalGun(
@@ -33,11 +34,9 @@ export function declareNavalGun(
   draw: IAutoMovieModelDraw<Dimension>,
   own?: Partial<AutoMovieArchetypeCannon.INavalGunBuild>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeCannon.Affordance, Dimension> {
-  const { carriage, tube, bottom, trunnion, vent, elevation, depression } = {
-    ...CANNON_PIECES_SIZES,
-    ...own,
-  };
-  const wood: string = "#6b5a3e";
+  const build = { ...CANNON_PIECES_SIZES, ...own };
+  const { carriage, tube, bottom, trunnion, vent, elevation, depression } = build;
+  const { woodColor: wood, tubeColor } = build;
   const length: Quantity = dim("length");
   const outer: Quantity = scaled(0.5 * tube, dim("bore"));
   const fore: Quantity = scaled(0.5, dim("frontWheelDiameter"));
@@ -78,6 +77,20 @@ export function declareNavalGun(
       diameter: "wheelDiameter",
     },
   ] as const;
+  // Half the carriage's width, out to its side and in to a cheek's inner face.
+  const side: number = 0.5 * carriage.width;
+  const clear: number = side - carriage.cheek;
+  const trunnions = [
+    { id: "trunnion-left", side: 1 },
+    { id: "trunnion-right", side: -1 },
+  ] as const;
+  // On the trunnions' axis, so far from the middle.
+  const seated = (x: Quantity) => ({
+    part: "tube",
+    align: { y: "center" },
+    axes: "model",
+    offset: { x, z: scaled(-trunnion, length) },
+  }) as const;
   return {
     type: "model",
     location,
@@ -88,13 +101,40 @@ export function declareNavalGun(
       {
         id: "carriage",
         color: wood,
+        // Two cheeks and the floor between them, seen from ahead.
         shape: {
-          type: "box",
-          width: carriage.width,
-          height: carriage.height,
+          type: "extrusion",
+          outer: [
+            { x: -side, y: 0 },
+            { x: side, y: 0 },
+            { x: side, y: carriage.height },
+            { x: clear, y: carriage.height },
+            { x: clear, y: carriage.floor },
+            { x: -clear, y: carriage.floor },
+            { x: -clear, y: carriage.height },
+            { x: -side, y: carriage.height },
+          ],
           depth: carriage.length,
         },
       },
+      ...trunnions.map(
+        (
+          pin,
+        ): IAutoMovieModelDeclaration.INode<
+          IAutoMovieModelElement,
+          Dimension
+        > => ({
+          // As thick as the bore, from the tube's wall to the cheek's middle.
+          id: pin.id,
+          color: tubeColor,
+          shape: {
+            type: "strut",
+            radius: scaled(0.5, dim("bore")),
+            from: seated(scaled(0.25 * pin.side * (1 + tube), dim("bore"))),
+            to: seated(pin.side * (side - 0.5 * carriage.cheek)),
+          },
+        }),
+      ),
       ...trucks.map(
         (
           truck,
@@ -107,18 +147,18 @@ export function declareNavalGun(
             y: truck.radius,
             z: 0.5 * truck.end * carriage.trucks * carriage.length,
           };
-          const side: number = 0.5 * truck.side * carriage.width;
+          const beside: number = truck.side * side;
           return {
             id: truck.id,
             color: wood,
             shape: {
               type: "strut",
               radius: truck.radius,
-              from: { part: null, offset: { x: side, ...axle } },
+              from: { part: null, offset: { x: beside, ...axle } },
               to: {
                 part: null,
                 offset: {
-                  x: sum(side, scaled(0.5 * truck.side, outer)),
+                  x: sum(beside, scaled(0.5 * truck.side, outer)),
                   ...axle,
                 },
               },
@@ -128,7 +168,7 @@ export function declareNavalGun(
       ),
       declareBoredTube(
         "tube",
-        "#3f4246",
+        tubeColor,
         outer,
         dim("bore"),
         scaled(bottom, dim("bore")),
@@ -176,6 +216,7 @@ export function declareNavalGun(
             axes: "model",
             facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
           },
+          rollingRadius: truck.radius,
           carries: [truck.id],
           rides: "recoil",
           // Rolls back without slipping: its rim goes the way of the recoil.
@@ -187,19 +228,18 @@ export function declareNavalGun(
         id: "elevation",
         kind: "hinge",
         at: {
-          part: "tube",
-          align: { y: "center" },
-          axes: "model",
-          offset: { z: scaled(-trunnion, length) },
+          ...seated(0),
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         travel: elevation,
         reverse: depression,
-        carries: ["tube"],
+        carries: ["tube", "trunnion-left", "trunnion-right"],
         rides: "recoil",
       },
     ],
-    sites: [
+    // It clears both cheeks and the floor from its lowest to its highest.
+    relations: [{ type: "apart", things: ["tube"], from: ["carriage"] }],
+    sites: touching([
       {
         id: "muzzle",
         kind: "socket",
@@ -224,7 +264,7 @@ export function declareNavalGun(
           facing: { out: { x: 0, y: 1, z: 0 } },
         },
       },
-    ],
+    ]),
     physics: { mass: dim("mass"), material: "composite", acoustic: "metal" },
   };
 }

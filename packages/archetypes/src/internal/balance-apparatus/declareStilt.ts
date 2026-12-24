@@ -9,11 +9,10 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 
 type Dimension = AutoMovieArchetypeStilt.Dimension;
 
-/** The part of the circle a cuff covers, open in front, degrees from `+X` toward `+Z`. */
-const CUFF = { from: 140, to: 400 } as const;
 
 /**
  * A foot platform on an upright pole that stands on its tip.
@@ -43,6 +42,8 @@ export function declareStilt(
   const cuff = scaled(0.5, quantity<Dimension>("cuff"));
   const wall = quantity<Dimension>("cuffWall");
   const cuffHeight = quantity<Dimension>("cuffHeight");
+  /** Half the cuff's gap, which lies in front, a quarter turn from `+X`. */
+  const gap = scaled(0.5, quantity<Dimension>("cuffOpening"));
   const calf = { part: null, offset: { y: sum(height, quantity<Dimension>("brace")) } } as const;
 
   return {
@@ -75,8 +76,8 @@ export function declareStilt(
         shape: {
           type: "extrusion", depth: quantity<Dimension>("strapWidth"),
           outer: [
-            { center: { x: 0, y: 0 }, radii: { x: half, y: sum(rise, band) }, from: 0, to: 180, segments: 12 },
-            { center: { x: 0, y: 0 }, radii: { x: difference(half, band), y: rise }, from: 180, to: 0, segments: 12 },
+            { center: { x: 0, y: 0 }, radii: { x: half, y: sum(rise, band) }, from: 0, to: 180 },
+            { center: { x: 0, y: 0 }, radii: { x: difference(half, band), y: rise }, from: 180, to: 0 },
           ],
         },
       } satisfies Part]),
@@ -93,7 +94,7 @@ export function declareStilt(
         {
           id: "cuff", color: "#2b2b2e",
           shape: {
-            type: "tube", segments: 13, arc: CUFF,
+            type: "tube", segments: 13, arc: { from: sum(90, gap), to: difference(450, gap) },
             stations: [-0.5, 0.5].map((share) => ({ y: scaled(share, cuffHeight), outer: sum(cuff, wall), inner: cuff })),
           },
         } satisfies Part,
@@ -109,7 +110,7 @@ export function declareStilt(
         child: { part: "platform", align: { y: "max" } },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "foot",
         kind: "surface",
@@ -130,7 +131,7 @@ export function declareStilt(
         at: { part: "cuff" },
         radius: cuff,
       }]),
-    ],
+    ]),
     relations: [
       { type: "on", things: ["pole", ...(strap === undefined ? [] : ["strap"])], of: "platform" },
       ...(brace === undefined ? [] : [{ type: "apart", things: ["cuff"], from: ["platform"] } as const]),

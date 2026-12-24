@@ -2,7 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeGardenTool } from "../../models/props/tool/AutoMovieArchetypeGardenTool";
 import { scaled } from "../authored-measures/scaled";
-import { GARDEN_TOOLS_BANDS } from "./GARDEN_TOOLS_BANDS";
+import { touching } from "../contact-surfaces/touching";
 import { GARDEN_TOOLS_COLORS } from "./GARDEN_TOOLS_COLORS";
 import { GARDEN_TOOLS_FORMS } from "./GARDEN_TOOLS_FORMS";
 import { GARDEN_TOOLS_OPTIONS } from "./GARDEN_TOOLS_OPTIONS";
@@ -33,7 +33,6 @@ export function createSeedling(
       units: GARDEN_TOOLS_UNITS,
       seed,
       fixed,
-      bands: GARDEN_TOOLS_BANDS.seedling,
       choices: {
         kind: { value: "seedling", options: GARDEN_TOOLS_OPTIONS },
       },
@@ -49,7 +48,7 @@ export function createSeedling(
     ],
     repeats: shoot.repeats,
     connections: shoot.connections,
-    sites: [
+    sites: touching([
       pot.grip,
       shoot.stem,
       {
@@ -61,7 +60,7 @@ export function createSeedling(
         width: scaled(2, pot.inside.topRadius),
         depth: scaled(2, pot.inside.topRadius),
       },
-    ],
+    ]),
     stands: true,
     physics: {
       mass: { dimension: "mass" },

@@ -15,6 +15,8 @@ import type {
 } from "@automovie/interface";
 
 import { checkMovement } from "../internal/least-work/checkMovement";
+import type { AutoMovieKinematicsFrameReading } from "./AutoMovieKinematicsFrameReading";
+import type { AutoMovieKinematicsMassMovement } from "./AutoMovieKinematicsMassMovement";
 
 /** Find where a movement does not meet what is asked, and the least that mends it. */
 export namespace AutoMovieKinematicsBaseChecking {
@@ -50,14 +52,82 @@ export namespace AutoMovieKinematicsBaseChecking {
      */
     readonly wanted: readonly IWanted[];
 
+    /**
+     * Frames that belong to another movement than this one. A frame with the rule `base` is
+     * found here by what it says. One that is missing leaves what reads it untested. Absent,
+     * no such frame is known.
+     */
+    readonly tracks?: readonly AutoMovieKinematicsFrameReading.ITrack[];
+
+    /**
+     * What pushes bodies from outside, for each phase in which something does: influences and what
+     * loose things give that hang on them or touch them. Bodies that are borne together take the
+     * entries of all of them. The balance stays untested in the seconds in which an influence
+     * pushes one that has no entry. Absent, no force is known.
+     */
+    readonly forces?: readonly IForces[];
+
+    /**
+     * What a simulation moves, for each phase in which it does. Its forces on everything else stand
+     * in `forces`. Absent, nothing.
+     */
+    readonly loose?: readonly ILoose[];
+
+    /**
+     * The seconds in which each lock with a condition holds. One without an entry holds in none.
+     * Absent, nobody knows them, and every such lock stays untested.
+     */
+    readonly opened?: readonly IOpened[];
+
     /** Seconds that are looked at. What does not touch them is left out. */
     readonly interval: IAutoMovieMotionInterval;
 
     /**
-     * What has changed since the last look, or `null` for the first one. Only what
-     * reads it is tested again.
+     * The last look, or `null` for the first one. What reads nothing that moved since
+     * then keeps its answer, so the result is the same as with `null`. The staging, the
+     * schedule, the reads, what is loose, the seconds of the locks and those that are looked at have to be
+     * those of that look.
      */
-    readonly changed: readonly IChange[] | null;
+    readonly last: ILast | null;
+  }
+
+  /** What was handed at a look, with what it found. */
+  export interface ILast extends Pick<IProps, "pieces" | "masses" | "wanted" | "tracks" | "forces"> {
+    /** Its answer. */
+    readonly checked: IChecked;
+  }
+
+  /** What pushes some bodies over one phase. */
+  export interface IForces {
+    /** Number of the phase. */
+    readonly phase: number;
+
+    /** Numbers of the bodies that it pushes. No body has two entries in one phase. */
+    readonly bodies: Int32Array;
+
+    /** The forces and moments other than weight. An empty list says that nothing pushes. */
+    readonly applied: readonly AutoMovieKinematicsMassMovement.IApplied[];
+  }
+
+  /** When a lock with a condition holds. */
+  export interface IOpened {
+    /** Number of the lock. */
+    readonly statement: number;
+
+    /** Seconds in which its condition is met. They may reach beyond the lock. */
+    readonly interval: IAutoMovieMotionInterval;
+  }
+
+  /** What moves by itself over one phase. */
+  export interface ILoose {
+    /** Number of the phase. */
+    readonly phase: number;
+
+    /** Numbers of the bodies whose root does. Nobody asks for their balance. */
+    readonly bodies: Int32Array;
+
+    /** Numbers of the relations whose force the simulation finds. They bear nothing here. */
+    readonly relations: Int32Array;
   }
 
   /** Where one frame has to be. */
@@ -75,19 +145,10 @@ export namespace AutoMovieKinematicsBaseChecking {
     readonly attitude: IAutoMovieStagedCurve | null;
   }
 
-  /** Something that moved otherwise than before. */
-  export interface IChange {
-    /** The roots and coordinates of one body. */
-    readonly unknown: IAutoMovieResolvedPart.IUnknown;
-
-    /** Seconds in which they differ. */
-    readonly interval: IAutoMovieMotionInterval;
-  }
-
   /** What was found. */
   export interface IChecked {
     /** Everything that is not met, in order of time and then of the statements. */
-    readonly violations: readonly IAutoMovieResolvedViolation[];
+    readonly violations: readonly IViolation[];
 
     /** Everything that is met, with how it is known. */
     readonly holds: readonly IHold[];
@@ -100,6 +161,73 @@ export namespace AutoMovieKinematicsBaseChecking {
      * when nothing is violated.
      */
     readonly spans: readonly IAutoMovieResolvedSpan[];
+
+    /** The answer to each requirement by itself, for the next look. */
+    readonly answers: IAnswers;
+  }
+
+  /** The answers of a look, in an order that follows from the staging, the schedule and the reads alone. */
+  export interface IAnswers {
+    /** Those to the limits of the rigs and to the statements. */
+    readonly requirements: readonly IAnswer[];
+
+    /** Those to the balance of each group in each phase. */
+    readonly supports: readonly IAnswer[];
+
+    /** Those to the distances that were given. They are read anew at every look. */
+    readonly clearances: readonly IAnswer[];
+  }
+
+  /** What was found for one requirement. */
+  export interface IAnswer {
+    /** Where it is not met. */
+    readonly violations: readonly IMiss[];
+
+    /** Where it is met. */
+    readonly holds: readonly IHold[];
+
+    /** Where it could not be tested. */
+    readonly untested: readonly IUntested[];
+  }
+
+  /** Something that is not met, with what tells more time from another pose. */
+  export interface IViolation extends IAutoMovieResolvedViolation {
+    /**
+     * By how much every way through the same poses passes the limit of a speed or an
+     * acceleration, in the unit of `remains`. Above 0 only more time can mend it, and
+     * at least by the factor `(limit + certain) / limit` for a speed and by its root for an
+     * acceleration. At 0 another pose between two of them may be enough. What the tolerance of
+     * time takes away counts as 0. Absent for everything else.
+     */
+    readonly certain?: number;
+  }
+
+  /** A violation with what the choice of a solve reads beside it. */
+  export interface IMiss extends IViolation {
+    /** What is missing as a count of tolerances. */
+    readonly weight: number;
+
+    /** The same in each cell of time that it touches. */
+    readonly cells: ICells;
+
+    /**
+     * The roots and coordinates that may mend it when no statement says so: all whose
+     * movement changes it, and for a balance those of the bodies that are borne.
+     */
+    readonly reads: readonly IAutoMovieResolvedPart.IUnknown[];
+  }
+
+  /**
+   * What is missing in each cell of time that a violation touches. A second has 60 of them,
+   * counted from second 0. They follow no knot, so two movements of a staging can be
+   * compared cell by cell.
+   */
+  export interface ICells {
+    /** Number of the first one. */
+    readonly first: number;
+
+    /** The greatest miss in each from there on, as a count of tolerances. */
+    readonly weights: Float64Array;
   }
 
   /** A requirement that is met over an interval. */
@@ -130,7 +258,8 @@ export namespace AutoMovieKinematicsBaseChecking {
    * Test a movement over all its time and choose the fewest solves that mend it.
    *
    * It looks at relations with the speeds of their touches, goals, ways, moved frames,
-   * locks, ranges, couplings, limits of speed, the balance and the given distances.
+   * locks, ranges, couplings, limits of speed, the balance, the given distances and
+   * speeds that jump where nothing strikes, holds or lets go.
    * Between two seconds it bounds what can happen, so a
    * violation that begins and ends between two samples is found too. Where a bound
    * cannot decide after its halvings, the time counts as violated.
@@ -148,15 +277,14 @@ export namespace AutoMovieKinematicsBaseChecking {
    * of work serves a movement from a base and one from relations alone.
    *
    * It moves nothing. The same call on a corrected movement tells whether anything
-   * is left, and what a correction has broken is found like anything else. The
+   * is left, and what a correction has broken is found like anything else. With the last
+   * look it compares the curves itself, and tests over all its time each requirement of
+   * which something moved. The
    * choice depends on the joints and on counts of operations, never on a clock or
    * a machine. The cost grows with the pieces of the curves times the statements
    * that read them.
    */
   export function check(props: IProps): IAutoMovieStagingResult<IChecked> {
-    // @todo Test the balance while a force from outside acts, the coordinate at a stated rate
-    // under a pace that is not even, and a lock with a condition. Nobody gives that force, that
-    // pace or the times of that condition as curves, so all three are named as untested.
     return checkMovement(props);
   }
 }

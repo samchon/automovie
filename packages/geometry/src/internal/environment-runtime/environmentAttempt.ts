@@ -2,23 +2,26 @@ import type {
   AutoMovieEnvironmentFindingKind, IAutoMovieCompilerRegistry, IAutoMovieResult,
 } from "@automovie/interface";
 
-import { familyFinding } from "../family/familyFinding";
-import { EnvironmentFault } from "./EnvironmentFault";
+import type { EnvironmentFault } from "./EnvironmentFault";
+import { environmentFaults } from "./environmentFaults";
+import { environmentFinding } from "./environmentFinding";
 
+/**
+ * Answer one question. What the operation tells stands beside its value, and what it
+ * throws leaves the question without one.
+ */
 export function environmentAttempt<Value>(
-  producer: string, operation: () => Value, segments: readonly (string | number)[] = [],
-): IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<AutoMovieEnvironmentFindingKind>, null> {
+  producer: string, operation: (tell: (fault: EnvironmentFault) => void) => Value,
+  segments: readonly (string | number)[] = [],
+): IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<AutoMovieEnvironmentFindingKind>, Value | null> {
+  const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieEnvironmentFindingKind>[] = [];
+  const tell = (fault: EnvironmentFault): void => { errors.push(environmentFinding(producer, fault, segments)); };
+  let value: Value | null = null;
   try {
-    return { success: true, value: operation() };
+    value = operation(tell);
+    if (!errors.length) return { success: true, value };
   } catch (error) {
-    if (!(error instanceof Error)) throw error;
-    const failures: Error[] = error instanceof AggregateError ? error.errors : [error];
-    return { success: false, value: null, errors: failures.map((failure) => {
-      const path = failure instanceof EnvironmentFault ? [...segments, ...failure.segments] : segments;
-      const fault = failure instanceof EnvironmentFault ? failure : undefined;
-      return { ...familyFinding(producer, "placement" as const, path, fault?.measured ?? null, failure.message,
-        fault?.fix ?? "Supply a valid placement, layer and measurement in the selected environment."),
-        ...(failure instanceof EnvironmentFault && failure.feasible ? { feasible: failure.feasible } : {}) };
-    }) };
+    environmentFaults(error, []).forEach(tell);
   }
+  return { success: false, value, errors };
 }

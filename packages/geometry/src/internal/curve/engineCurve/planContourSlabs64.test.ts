@@ -2,8 +2,6 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { AutoMovieVector3Tuple, IAutoMovieContourLoft64 } from "@automovie/interface";
 
-import { admitContourIntervals64 } from "./admitContourIntervals64";
-import { explicitContourGroups64 } from "./explicitContourGroups64";
 import { planContourSlabs64 } from "./planContourSlabs64";
 import type { ITurnedFrame } from "../../test/engine/ITurnedFrame";
 import { TURNED_FRAMES } from "../../test/engine/TURNED_FRAMES";
@@ -36,13 +34,17 @@ const interval = (beforeMm: number, after: number[]): IAutoMovieContourLoft64.II
 });
 
 describe("planContourSlabs64", () => {
-  test("takes the groups of the declared interval", () => {
+  test("takes the groups of the declared interval and diagnoses the loop that none names", () => {
     for (const frame of TURNED_FRAMES) {
       const rings = [[square(0, 0, frame)], [square(0, 10, frame), square(5, 10, frame)]];
-      const declared = props(rings, [interval(0, [1])]);
-      const expected = explicitContourGroups64(admitContourIntervals64(declared).get(1)!, rings[0]!, rings[1]!, [], []);
-      assert.deepEqual(planContourSlabs64(declared), [{ k: 1, groups: expected }]);
-      assert.deepEqual(expected, [{ a: [0], b: [1], critical: [] }]);
+      const [plan, ...others] = planContourSlabs64(props(rings, [interval(0, [1])]));
+      assert.equal(others.length, 0);
+      assert.equal(plan!.k, 1);
+      const [declared, omitted, ...rest] = plan!.groups;
+      assert.equal(rest.length, 0);
+      assert.deepEqual(declared, { a: [0], b: [1], critical: [] });
+      assert.deepEqual([omitted!.a, omitted!.b, omitted!.critical], [[], [0], []]);
+      assert.match(omitted!.unsupported!, /omits saved loops/);
     }
   });
 

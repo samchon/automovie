@@ -138,7 +138,7 @@ export const draggedCases: Readonly<Record<string, IArchetypeCase>> = {
       AutoMovieArchetypeDragged.create({ location: { file: "src/executable/cases/draggedCases.ts", line: 138, column: 7 },
         kind: "sledge", bedLength: 1.8, mass: 80, length: 2, width: 0.8, height: 0.1,
       }),
-    refused: "The bed stands over the runners.",
+    faults: "The bed stands over the runners.",
   },
   "dragged-harrow": {
     create: () =>
@@ -163,6 +163,6 @@ export const draggedCases: Readonly<Record<string, IArchetypeCase>> = {
   "dragged-harrow-of-no-width": {
     create: () =>
       AutoMovieArchetypeDragged.create({ location: { file: "src/executable/cases/draggedCases.ts", line: 123, column: 7 },  kind: "harrow", mass: 50, length: 1.5, height: 0.15, width: 0 }),
-    refused: "Value outside Measured implement dimension.",
+    faults: "Value outside Measured implement dimension.",
   },
 };

@@ -5,7 +5,7 @@ import { chamferedSection } from "../authored-measures/chamferedSection";
 import { difference } from "../authored-measures/difference";
 import { scaled as mul } from "../authored-measures/scaled";
 import { sum as add } from "../authored-measures/sum";
-import { GARDEN_TOOLS_BANDS } from "./GARDEN_TOOLS_BANDS";
+import { touching } from "../contact-surfaces/touching";
 import { GARDEN_TOOLS_COLORS } from "./GARDEN_TOOLS_COLORS";
 import { GARDEN_TOOLS_FORMS } from "./GARDEN_TOOLS_FORMS";
 import { GARDEN_TOOLS_OPTIONS } from "./GARDEN_TOOLS_OPTIONS";
@@ -69,7 +69,6 @@ export function createHandTrowel(
       units: GARDEN_TOOLS_UNITS,
       seed,
       fixed,
-      bands: GARDEN_TOOLS_BANDS.handTrowel,
       laws: {
         handleSide: {
           type: "inscribed-side",
@@ -133,7 +132,7 @@ export function createHandTrowel(
         density: form.steelDensity,
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -163,7 +162,7 @@ export function createHandTrowel(
         width: bladeWidth,
         depth: bladeLength,
       },
-    ],
+    ]),
     stands: true,
     physics: {
       mass,

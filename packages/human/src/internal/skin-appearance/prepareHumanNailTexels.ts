@@ -3,6 +3,7 @@ import type { IHumanNailTexels } from "./IHumanNailTexels";
 import type { IHumanSkinRegions } from "./IHumanSkinRegions";
 import type { IHumanSkinTone } from "./IHumanSkinTone";
 import { weighHumanNailBed } from "./weighHumanNailBed";
+import { weighHumanNailMoon } from "./weighHumanNailMoon";
 
 /**
  * Read the colour of the nails over the triangles of one rest skin for an image.
@@ -11,9 +12,10 @@ import { weighHumanNailBed } from "./weighHumanNailBed";
  * per vertex would draw it as a spot, and its colour would run out over the skin
  * along the edges of the mesh. The vertices of a nail therefore carry the light
  * colour of the edge, which no other colour here passes. The image darkens the
- * bed, ends the nail on its free border and gives what lies past it the colour of
- * the skin around that nail. Beside the nail the skin has its own colour back
- * within `1 - RIM` of a triangle.
+ * bed, leaves it paler in the half moon and ends the nail on a smooth outline: its
+ * free border, its sides and the arc at its root (`placeHumanNails`). What lies
+ * past them has the colour of the skin around that nail, however the triangles
+ * step along it.
  *
  * @param regions The located regions.
  * @param corners Three vertices per triangle.
@@ -23,7 +25,8 @@ import { weighHumanNailBed } from "./weighHumanNailBed";
  * @returns The reader, or null without nails.
  */
 export function prepareHumanNailTexels(
-  { nail, edge, nailPlaces, nailSides }: Pick<IHumanSkinRegions, "nail" | "edge" | "nailPlaces" | "nailSides">,
+  { nail, edge, nailPlaces, nailSides, nailRoots }:
+    Pick<IHumanSkinRegions, "nail" | "edge" | "nailPlaces" | "nailSides" | "nailRoots">,
   corners: ArrayLike<number>,
   coordinates: ArrayLike<number>,
   tone: Pick<IHumanSkinTone, "nail" | "edge">,
@@ -34,27 +37,31 @@ export function prepareHumanNailTexels(
   for (const { vertices } of [nail, edge])
     for (let i: number = 0; i < vertices.length; ++i) plate[vertices[i]!] = 1;
   const around: Map<number, readonly number[]> = averageSkin(plate, corners, coordinates, factors);
-  const bareOf = (vertex: number, c: number): number =>
-    (plate[vertex] === 1 ? around.get(coordinates[3 * vertex]!)?.[c] : undefined) ?? factors[3 * vertex + c]!;
+  const bareOf = (vertex: number, c: number): number => {
+    const beside: number | undefined = plate[vertex] === 1 ? around.get(coordinates[3 * vertex]!)?.[c] : undefined;
+    if (beside !== undefined) return beside;
+    return factors[3 * vertex + c]!;
+  };
   function locate(triangle: number, weights: readonly [number, number, number]): { share: number; bed: number; whole: number } {
-    let whole: number = 0;
+    const whole: number = weights.reduce((sum: number, weight: number): number => sum + Math.max(0, weight), 0);
     let own: number = 0;
     let place: number = 0;
     let side: number = 0;
+    let root: number = 0;
     for (let k: number = 0; k < 3; ++k) {
       const weight: number = Math.max(0, weights[k]!);
-      whole += weight;
       const vertex: number = corners[3 * triangle + k]!;
-      if (plate[vertex] === 0) continue;
-      own += weight;
-      place += weight * nailPlaces[vertex]!;
-      side += weight * nailSides[vertex]!;
+      own += plate[vertex]! * weight;
+      place += weight / whole * nailPlaces[vertex]!;
+      side += weight / whole * nailSides[vertex]!;
+      root += weight / whole * nailRoots[vertex]!;
     }
-    if (own === 0) return { share: 0, bed: 0, whole };
-    const inside: number = Math.max(0, (own / whole - RIM) / (1 - RIM));
+    // No colour of a nail reaches a vertex of the skin, where the next triangle has none.
+    const touched: number = smoothHumanRelief(0, REACH, own / whole);
     return {
-      share: inside * (1 - smoothHumanRelief(1, 1 + BLEND, place / own)),
-      bed: weighHumanNailBed(place / own, side / own),
+      share: touched * (1 - smoothHumanRelief(1, 1 + BLEND, place)) *
+        (1 - smoothHumanRelief(1, 1 + FLANK, side)) * smoothHumanRelief(-BLEND, 0, root),
+      bed: weighHumanNailBed(place, side) * (1 - PALE * weighHumanNailMoon(place, side)),
       whole,
     };
   }
@@ -107,8 +114,14 @@ function averageSkin(
     [owner, [r! / count!, g! / count!, b! / count!]]));
 }
 
-/** Own: share of a triangle at which the colour of the nail beside it has run out. */
-const RIM: number = 0.7;
+/** Own: share of a triangle over which a nail that passes its own vertices runs out toward the skin's. */
+const REACH: number = 0.35;
+
+/** Own: square of the place across over which a nail ends at its sides, 0.3 mm on a nail 9 mm wide. */
+const FLANK: number = 0.14;
+
+/** ESTIMATE: share of the light edge's colour in the half moon. */
+const PALE: number = 0.4;
 
 /** Own: length past the free border over which a nail ends, 0.4 mm on a nail of 10 mm. */
 const BLEND: number = 0.04;

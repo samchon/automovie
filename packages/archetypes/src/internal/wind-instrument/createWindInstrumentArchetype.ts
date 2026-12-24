@@ -5,6 +5,8 @@ import { authoredKindDraw } from "../device-parts/authoredKindDraw";
 import { declareFlute } from "./declareFlute";
 import { declareSaxophone } from "./declareSaxophone";
 import { declareTrumpet } from "./declareTrumpet";
+import type { IWindBuild } from "./IWindBuild";
+import { WIND_BUILD } from "./WIND_BUILD";
 import { WIND_UNITS } from "./WIND_UNITS";
 
 type Dimension = AutoMovieArchetypeWindInstrument.Dimension;
@@ -45,6 +47,12 @@ export function createWindInstrumentArchetype(
   AutoMovieArchetypeWindInstrument.Affordance,
   Dimension
 > {
+  const build: IWindBuild = {
+    flute: { ...WIND_BUILD.flute, ...params.build?.flute },
+    saxophone: { ...WIND_BUILD.saxophone, ...params.build?.saxophone },
+    trumpet: { ...WIND_BUILD.trumpet, ...params.build?.trumpet },
+  };
+  const { saxophone, trumpet } = build;
   const draw = authoredKindDraw<
     Dimension,
     AutoMovieArchetypeWindInstrument.Kind
@@ -65,7 +73,11 @@ export function createWindInstrumentArchetype(
       reason: "The bell is wider than the body.",
     },
     {
-      terms: { bodyLength: 0.52, bellLength: -1, keyDiameter: -0.5 },
+      terms: {
+        bodyLength: Math.min(...Object.values(saxophone.keys)),
+        bellLength: -1,
+        keyDiameter: -0.5,
+      },
       minimum: 0,
       reason: "The keys lie above the bell.",
     },
@@ -75,7 +87,7 @@ export function createWindInstrumentArchetype(
       reason: "An open key still lies under the finger.",
     },
     {
-      terms: { neckLength: 0.3, neckDiameter: -0.5 },
+      terms: { neckLength: saxophone.neck.bend, neckDiameter: -0.5 },
       minimum: 0,
       reason: "The neck bends wider than its own radius.",
     },
@@ -95,17 +107,20 @@ export function createWindInstrumentArchetype(
       reason: "A pressed piston stays guided in its casing.",
     },
     {
-      terms: { valveHeight: 0.5, tubeDiameter: -2.5 },
+      terms: { valveHeight: 0.5, tubeDiameter: -(trumpet.bend + 0.5) },
       minimum: 0,
       reason: "The tubes meet the valves between their caps.",
     },
     {
-      terms: { length: 0.3, tubeDiameter: -7.5 },
+      terms: {
+        length: 0.5 - trumpet.rear,
+        tubeDiameter: -(trumpet.mouthpiece.length + trumpet.bend + 0.5),
+      },
       minimum: 0,
       reason: "The bell's rear bend stays ahead of the mouthpiece.",
     },
   ]);
-  if (params.kind === "flute") return declareFlute(params, draw);
-  if (params.kind === "saxophone") return declareSaxophone(params, draw);
-  return declareTrumpet(params, draw);
+  if (params.kind === "flute") return declareFlute(params, build.flute, draw);
+  if (params.kind === "saxophone") return declareSaxophone(params, saxophone, draw);
+  return declareTrumpet(params, trumpet, draw);
 }

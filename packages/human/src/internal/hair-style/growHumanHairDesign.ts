@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanHairDesign,
@@ -7,6 +8,7 @@ import type {
   IAutoMovieHumanHairTie,
 } from "@automovie/interface";
 
+import { HUMAN_HAIRLINE_SOFTNESS as SOFT } from "../scalp-hair/HUMAN_HAIRLINE_SOFTNESS";
 import type { IHumanHairHelix } from "../scalp-hair/IHumanHairHelix";
 import type { IHumanHairRandom } from "../scalp-hair/IHumanHairRandom";
 import type { IHumanHairShell } from "../scalp-hair/IHumanHairShell";
@@ -28,6 +30,7 @@ import { layHumanHairLock } from "./layHumanHairLock";
 import { layHumanHairTail } from "./layHumanHairTail";
 import { measureHumanHairPart } from "./measureHumanHairPart";
 import { measureHumanHairWay } from "./measureHumanHairWay";
+import { opposeHumanHairWays } from "./opposeHumanHairWays";
 import { partHumanHairDesign } from "./partHumanHairDesign";
 import { plaitHumanHair } from "./plaitHumanHair";
 import { prepareHumanHairGuides } from "./prepareHumanHairGuides";
@@ -42,7 +45,8 @@ import { trimHumanHair } from "./trimHumanHair";
  * its own along the way. Curls wind and ropes are laid last. Around the base of
  * a rope many hairs are short ones that draw the skin's hair to it. Of gathered
  * hair many end at the tie, most of all beside a part or the hairline, and the
- * others go on behind it. A loose tail has a strand wound about its tie.
+ * others go on behind it. Cards lie along the hair that ends there, and where the tail
+ * hangs loose along all of it. A loose tail has a strand wound about its tie.
  *
  * A hair depends on its follicle and on the first `POOL` follicles, among which
  * the visible locks are chosen, and not on how many follicles there are.
@@ -95,7 +99,7 @@ export function growHumanHairDesign(
   for (let i: number = 0; i < pool; ++i) {
     const at: Float64Array = aims.subarray(3 * i, 3 * i + 3);
     const sides: readonly number[] = sidesOf(at);
-    const lead: IHumanHairLead = blendHumanHairGuides(guides, at, sides);
+    const lead: IHumanHairLead = blendHumanHairGuides(guides, at, sides, chanceOf(i));
     if (lead.row) continue;
     const apart: number = lead.width / Math.hypot(starts[3 * i]!, starts[3 * i + 1]!, starts[3 * i + 2]!);
     if (locks.some((lock: ILock): boolean => !lock.lead.row && meets(lock, sides, lead) &&
@@ -118,10 +122,22 @@ export function growHumanHairDesign(
   const of: Uint32Array = new Uint32Array(count);
   const sides: Int8Array = new Int8Array(count);
   const singles: Uint8Array = new Uint8Array(count);
-  // Strips draw hair that lies side by side, which coils, ropes, gathered and standing hair do not.
+  const tied: Uint8Array = new Uint8Array(count);
+  // Strips draw hair that lies side by side, which coils, ropes and standing hair do not.
   const winds: boolean = helix !== null && helix.pitch <= STRIP;
   for (let i: number = 0; i < count; ++i) grow(i);
-  return { count, points, positions, radii, tones, keys, locks: { of, sides, singles } };
+  return { count, points, positions, radii, tones, keys, locks: { of, sides, singles, tied, edges: roots.edges, side: placeOf } };
+
+  /** Side of the parts of any place on the head. */
+  function placeOf([x, y, z]: AutoMovieVector3Tuple): number {
+    const size: number = Math.hypot(x, y, z) || 1;
+    return sumOf(sidesOf([x / size, y / size, z / size]));
+  }
+
+  /** What a follicle draws where locks set off in opposite directions, zero to one. */
+  function chanceOf(i: number): number {
+    return createHumanHairRandom(roots.keys[i]! ^ WHORL).next();
+  }
 
   /** Lay the middle of one visible lock. */
   function lay(lead: IHumanHairLead, side: readonly number[], follicle: number | null, index: number): ILock {
@@ -147,9 +163,9 @@ export function growHumanHairDesign(
       lead, sides: side, path, held, span, down,
       frames: lead.rope === null ? null : frameHumanHair(path),
       reach,
-      // Wide waves agree among neighbours, and each tight curl turns by itself.
-      phase: helix !== null && helix.pitch > WAVE
-        ? 2 * Math.atan2(Math.abs(start[2]!), start[0]!) + 0.6 * random.signed()
+      // Waves that lie flat agree among neighbours, and each lock of curls turns by itself.
+      phase: helix !== null && helix.pitch > STRIP
+        ? 2 * Math.atan2(Math.abs(start[2]!), start[0]!) + AGREED * random.signed()
         : 2 * Math.PI * random.next(),
       swing: random.signed(),
       loft: random.signed(),
@@ -160,11 +176,13 @@ export function growHumanHairDesign(
     const own: IHumanHairRandom = createHumanHairRandom(keys[i]!);
     const at: Float64Array = aims.subarray(3 * i, 3 * i + 3);
     const side: readonly number[] = sidesOf(at);
-    const lead: IHumanHairLead = blendHumanHairGuides(guides, at, side);
+    const lead: IHumanHairLead = blendHumanHairGuides(guides, at, side, chanceOf(i));
     const near: { readonly lock: ILock; readonly index: number; readonly distance: number; readonly along: number }[] = [];
     let least: number = Infinity;
     locks.forEach((lock: ILock, index: number): void => {
       if (lead.row ? lock.lead !== lead : lock.lead.row || !meets(lock, side, lead)) return;
+      // At a whorl the locks of the other direction lead other hair.
+      if (lead.tie === -1 && !lead.row && opposeHumanHairWays(lock.lead, lead)) return;
       const { distance, along }: ReturnType<typeof measureHumanHairWay> = measureHumanHairWay(lock.lead, at);
       if (near.length === 4 && distance >= least) return;
       near.push({ lock, index, distance, along });
@@ -173,12 +191,12 @@ export function growHumanHairDesign(
       least = near[near.length - 1]!.distance;
     });
     const path: Float64Array = positions.subarray(3 * points * i, 3 * points * (i + 1));
-    sides[i] = side.reduce((sum: number, value: number): number => 3 * sum + value, 0);
+    sides[i] = sumOf(side);
     tones[i] = 0.72 + 0.56 * own.next();
     const kept: boolean = own.next() < lead.weight;
-    // The skin under a level cut is shaved.
+    // The hair under a level cut is clipped short.
     const under: boolean = design.hem !== null && lead.tie === -1 && starts[3 * i + 1]! < levelOf(design.hem, at) + 0.006;
-    if (!kept || under || lead.length < SHAVED || near.length === 0) {
+    if (!kept || lead.length < SHAVED || near.length === 0) {
       for (let at3: number = 0; at3 < path.length; ++at3) path[at3] = roots.positions[3 * i + at3 % 3]!;
       singles[i] = 1;
       return;
@@ -195,13 +213,24 @@ export function growHumanHairDesign(
     const cut: number = 1 - 0.08 * own.next() * (rope === null ? 1 : 0.4) - (loose ? 0.15 * own.next() : 0);
     const free: boolean = lead.tie === -1 && rope === null;
     const baby: boolean = rope === null && roots.edges[i]! < 0.012 && own.next() < 0.28;
-    singles[i] = !free || loose || baby || winds || lead.hold >= STANDS || lead.length < SINGLE ? 1 : 0;
+    // Cards begin among single hairs: behind the face's line, and where long hair turns short.
+    const alone: boolean = !winds && (own.next() > ease(SHORT, LONG, lead.length) ||
+      starts[3 * i]! > -0.01 && roots.edges[i]! < SOFT && own.next() < 1 - 0.7 * ease(0.2 * SOFT, SOFT, roots.edges[i]!));
     const inside: number = ease(0, 0.01, roots.edges[i]!);
     const wide: number = RADIUS * roots.stands[i]! * (1 + 0.16 * own.signed()) * (0.67 + 0.33 * inside);
     // A hair that lies apart from the others is seen by itself.
-    const radius: number = (loose || baby) && !winds ? Math.min(STRAY, wide)
+    const radius: number = (loose || baby || alone && lead.length > LONG) && !winds ? Math.min(STRAY, wide)
       : winds && helix!.pitch > WAVE ? Math.min(CURL, wide) : wide;
-    if (own.next() < (free ? 0 : rope === null && bareOf(i, at) < RIM ? RIMMED : COAT)) return coat(i, lead, lock, joinOf(lead, lock, along), side, radius, own);
+    const tie: IAutoMovieHumanHairTie | null = lead.tie === -1 ? null : design.ties[lead.tie]!;
+    const fate: number = own.next();
+    if (fate < (free ? 0 : rope !== null ? ROOTS : bareOf(i, at) < RIM ? RIMMED : 0))
+      return coat(i, lead, lock, joinOf(lead, lock, along), side, radius, own);
+    // Behind its tie a braid or a bun is no sheet, so cards lie on the hair that ends there.
+    const bound: boolean = rope === null && tie !== null && (tie.bun !== null || tie.rope !== null);
+    const ends: boolean = bound && fate < COAT;
+    tied[i] = rope === null && tie !== null ? 1 : 0;
+    singles[i] = under || rope !== null || bound && !ends || loose || baby || alone || winds || lead.hold >= STANDS ||
+      lead.length < SHORT || lead.weight < THIN_HAIR ? 1 : 0;
 
     // Weights of the locks beside the hair. The fourth sets their reach.
     const far: number = near.length > 3 ? near[3]!.distance : Infinity;
@@ -213,13 +242,14 @@ export function growHumanHairDesign(
     const total: number = weights.reduce((sum: number, weight: number): number => sum + weight, 0);
     const layer: number = own.signed();
     const tail: ITail | null = lead.tie === -1 ? null : tails[2 * lead.tie + mirrorOf(lead)]!;
-    const tie: IAutoMovieHumanHairTie | null = lead.tie === -1 ? null : design.ties[lead.tie]!;
     const joined: number = joinOf(lead, lock, along);
     if (tie !== null && tie.bun === null && tie.rope === null && own.next() < WRAP) return wrap(i, tie, tail!, radius, own);
-    const whole: number = tail === null
+    const whole: number = under ? CLIPPED * cut : tail === null
       ? cut * Math.max(0.01, lock.reach - joined)
-      : lock.held + (tie!.bun === null ? cut : 1) * Math.max(0.03, tail.length * lead.length / length - lock.held);
+      : ends ? lock.held : lock.held + (tie!.bun === null ? cut : 1) * Math.max(0.03, tail.length * lead.length / length - lock.held);
     const width: number = rope === null ? 0 : Math.max(0.012, lead.width);
+    // Hair as short as the way to the middle of its lock stands where it grows.
+    const gather: number = (loose ? 0.2 : 1) * lead.gather * ease(0.008, 0.04, whole);
     const skin: IHumanHairShell = free ? fitHumanHairShell(shell, starts.subarray(3 * i, 3 * i + 3), whole) : shell;
 
     for (let k: number = 0; k < points; ++k) {
@@ -250,12 +280,12 @@ export function growHumanHairDesign(
               sum += weights[j]! / total * (read(other.path, 3, share, axis) + root - other.path[axis]!);
             });
             const share: number = arc / lock.span;
-            const middle: number = read(lock.path, 3, share, axis) + 0.12 * (root - lock.path[axis]!);
-            const pull: number = tail === null ? (loose ? 0.2 : 1) * lead.gather * ease(0, 0.85, t) : 0;
+            const middle: number = read(lock.path, 3, share, axis) + PACKED * (root - lock.path[axis]!);
+            const pull: number = tail === null ? gather * ease(0, 0.85, t) : 0;
             place[axis] = sum + pull * (middle - sum);
           }
           if (tail !== null) {
-            const into: number = ease(0.25, 1, arc / lock.held) ** 1.5;
+            const into: number = AutoMovieGeometryMath.pow(ease(0.25, 1, arc / lock.held), 1.5);
             const [a, b]: readonly [number, number] = across(tie!, strand, u!, v!, 0);
             for (let axis: number = 0; axis < 3; ++axis)
               place[axis] = (1 - into) * place[axis]! + into * (
@@ -272,13 +302,13 @@ export function growHumanHairDesign(
         }
         // Slow bends of the lock and of the hair, and hair over hair.
         const swing: number = (tail === null ? 1 : 0.35) * Math.min(1, whole / 0.12) * t * (
-          0.0045 * lock.swing * Math.sin(2 * Math.PI * 1.4 * t + lock.phase) +
-          (loose ? 0.006 : 0.0014) * Math.sin(5.5 * t + spin)
+          SWING * lock.swing * Math.sin(2 * Math.PI * 1.4 * t + lock.phase) +
+          (loose ? 0.004 : 0.0014) * Math.sin(5.5 * t + spin)
         );
         const out: number = Math.hypot(place[0]!, place[2]!) || 1;
         const distance: number = Math.hypot(place[0]!, place[1]!, place[2]!) || 1;
         const lift: number = (tail === null ? DEPTH : 0.4 * DEPTH) * ease(0, 0.04, arc) *
-          (0.6 * layer + 0.4 * lock.loft) + (loose ? 0.004 * t : 0);
+          (0.6 * layer + 0.4 * lock.loft) + (loose ? 0.0025 * t : 0);
         place = [
           place[0]! * (1 + lift / distance) - place[2]! / out * swing,
           place[1]! * (1 + lift / distance),
@@ -290,13 +320,13 @@ export function growHumanHairDesign(
 
     if (helix !== null && rope === null && (tie === null || tie.rope === null && tie.bun === null)) {
       const from: number = tail === null ? 0 : Math.min(points - 2, Math.ceil(lock.held / whole * (points - 1)));
-      curlHumanHair(path, from, helix, lock.phase + (tail !== null ? 3 : helix.pitch > WAVE ? 0.25 : 3 - 2.1 * Math.min(1, 2 * lead.gather)) * drawHumanHairNormal(own), skin);
+      curlHumanHair(path, from, helix, lock.phase + (tail !== null ? 3 : helix.pitch > WAVE ? 0.25 : scatterOf(lead)) * drawHumanHairNormal(own), skin);
     }
-    if (design.hem !== null && tail === null)
+    if (design.hem !== null && tail === null && !under)
       trimHumanHair(path, levelOf(design.hem, at) + 0.003 * Math.abs(drawHumanHairNormal(own)));
     const margin: number = rope === null ? 0.0022 + 0.0008 * layer : 0.0012;
     const thick: number = Math.min(
-      free ? radius : radius / (1 - COAT),
+      free ? radius : radius / (1 - (rope === null ? COAT : ROOTS)),
       tie === null ? Infinity : BOUND * (tie.bun === null && tie.rope !== null ? tie.rope.thickness : tie.tail) / 1000,
     );
     for (let k: number = 0; k < points; ++k) {
@@ -310,16 +340,26 @@ export function growHumanHairDesign(
       radii[points * i + k] = seen * (k === 0 ? 0.4 + 0.6 * inside : 1) * (1 - (rope === null ? 0.95 : 0.6) * ease(0.69, 1, t));
     }
     // The turn of a coil about the skin's normal would throw a long one off the head.
-    if (free && singles[i] === 1 && (whole < SINGLE || lead.hold >= STANDS)) split(i, whole, skin, own);
+    if (free && singles[i] === 1 && (whole < LONG || lead.hold >= STANDS)) split(i, whole, winds ? scatterOf(lead) : 0.1, skin, own);
     for (let at3: number = 0; at3 < path.length; ++at3) path[at3]! += centre[at3 % 3]!;
+  }
+
+  /**
+   * Spread of the turns of tight coils within a lock, radians. The coils of a
+   * gathered lock turn together and show as one curl, and those of open hair turn
+   * each by itself.
+   */
+  function scatterOf(lead: IHumanHairLead): number {
+    return 3 - 2.75 * Math.min(1, lead.gather / 0.85);
   }
 
   /**
    * Lay a short hair as several thin ones around its follicle, joined by links
    * without width. It has the points of the longest hair of the style, and one
-   * that stands for many would show as a thick stub on bare skin.
+   * that stands for many would show as a thick stub on bare skin. They turn away
+   * from it by `scatter`, radians.
    */
-  function split(i: number, whole: number, skin: IHumanHairShell, own: IHumanHairRandom): void {
+  function split(i: number, whole: number, scatter: number, skin: IHumanHairShell, own: IHumanHairRandom): void {
     const steps: number = 2 + Math.max(whole < 0.0085 ? 2 : whole < 0.018 ? 4 : 6, helix === null
       ? whole / 0.014
       : Math.ceil(7 * whole / Math.hypot(helix.pitch, 2 * Math.PI * helix.radius)));
@@ -333,8 +373,7 @@ export function growHumanHairDesign(
     const apart: number = Math.sqrt(roots.stands[i]! / DENSE);
     const point: Float64Array = new Float64Array(3);
     for (let hair: number = 0; hair < each; ++hair) {
-      // A coil starts at any side, and combed hair keeps its way.
-      const turn: number = hair === 0 ? 0 : winds ? 2 * Math.PI * own.next() : 0.2 * own.signed();
+      const turn: number = hair === 0 ? 0 : 2 * scatter * own.signed();
       const [c, s]: number[] = [Math.cos(turn), Math.sin(turn)];
       const step: number[] = [0, 1, 2].map((): number => hair === 0 ? 0 : apart * own.signed());
       const out: number = step[0]! * normal[0]! + step[1]! * normal[1]! + step[2]! * normal[2]!;
@@ -389,7 +428,7 @@ export function growHumanHairDesign(
     // The hairs together are as wide as those that the follicle stands for. Where it
     // stands for one, at a hairline or a part, few are laid and the scalp shows.
     const half: number = lead.tie === -1
-      ? Math.min(FINE, radius / COAT / each * 2)
+      ? Math.min(THIN, radius / ROOTS / each * 2)
       : Math.min(FINE, Math.max(LEAST, radius / each));
     const laid: number = lead.tie === -1 ? each : Math.min(each, Math.floor(radius / half + own.next()));
     let from: number = joined;
@@ -534,11 +573,19 @@ function meets(lock: ILock, sides: readonly number[], lead: IHumanHairLead): boo
     lock.sides.every((side: number, i: number): boolean => side * sides[i]! >= 0);
 }
 
+/** One number for the sides of all parts, each three times the weight of the next. */
+function sumOf(sides: readonly number[]): number {
+  return sides.reduce((sum: number, value: number): number => 3 * sum + value, 0);
+}
+
 /** Zero when a gathered lock ends at the tie as it is written, one at its twin. */
 function mirrorOf(lead: IHumanHairLead): 0 | 1 {
   const { ways }: IHumanHairLead = lead;
   return ways[ways.length - 2]! < -1e-3 ? 1 : 0;
 }
+
+/** Opens the choice at a whorl apart from the growth. */
+const WHORL: number = 0x51ed270b;
 
 /** Follicles among which the visible locks are chosen. */
 const POOL: number = 4096;
@@ -552,8 +599,24 @@ const TIED: number = 0.4;
 /** Hair shorter than this is shaved, metres. */
 const SHAVED: number = 0.0004;
 
-/** Hair shorter than this stands by itself and not in a strip, metres. */
-const SINGLE: number = 0.045;
+/** ESTIMATE: length to which the hair under a level cut is clipped, metres. */
+const CLIPPED: number = 0.003;
+
+/**
+ * ESTIMATE: lengths between which hair goes over from single hairs to strips, metres.
+ * At one length the first strips would stand as blunt blades over clipped hair.
+ */
+const SHORT: number = 0.035;
+const LONG: number = 0.075;
+
+/** ESTIMATE: share of a full head's hairs under which each is seen by itself, and a card would close the scalp. */
+const THIN_HAIR: number = 0.5;
+
+/** ESTIMATE: farthest swing of a lock aside, metres. More of it lays neighbouring strips across each other. */
+const SWING: number = 0.002;
+
+/** ESTIMATE: spread of the waves of neighbouring locks, radians, a twelfth of a turn to either side. */
+const AGREED: number = 0.5;
 
 /** Share of a hair against its weight from which it stands and does not lie. */
 const STANDS: number = 0.7;
@@ -564,8 +627,14 @@ const DENSE: number = 2e6;
 /** Most half width of a hair of a wide curl, metres. */
 const CURL: number = 0.0008;
 
-/** Share of the hairs of a rope or a tail that only draw the skin's hair to it. */
+/** Share of the hairs of a tail that only draw the skin's hair to it. */
 const COAT: number = 0.4;
+
+/** Share of the hairs of a rope that do. */
+const ROOTS: number = 0.55;
+
+/** ESTIMATE: most half width of such a hair, which shows by itself on bare scalp beside a rope, metres. */
+const THIN: number = 0.00014;
 
 /** Way from the hairline or a part over which more of the gathered hair is fine, metres. */
 const RIM: number = 0.025;
@@ -605,6 +674,13 @@ const WAVE: number = 0.03;
 
 /** Half of the thickness of the hair over a lock's middle, metres. */
 const DEPTH: number = 0.005;
+
+/**
+ * ESTIMATE: breadth of a gathered lock over the breadth of its follicles. Hairs of
+ * 67 um at 200 on a square centimetre fill 0.11 of it when packed without a gap,
+ * and lie looser.
+ */
+const PACKED: number = 0.28;
 
 /** Half width of a hair, metres. */
 const RADIUS: number = 0.0000335;

@@ -2,7 +2,9 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTable } from "../../models/furniture/AutoMovieArchetypeTable";
 import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { declareLiftSites } from "../furniture-geometry/declareLiftSites";
 
 type Dimension = AutoMovieArchetypeTable.Dimension;
@@ -38,7 +40,7 @@ export function addTableContacts(
   const aperture = quantity<Dimension>("top");
   return {
     ...declaration,
-    sites: [
+    sites: touching([
       ...(declaration.sites ?? []),
       {
         id: "perchEdge",
@@ -54,6 +56,8 @@ export function addTableContacts(
             x: inset,
             z: sum(quantity<Dimension>("legInset"), offset),
             aperture,
+            // The edge is free from the leg on.
+            length: scaled(2, offset),
           })
         : []),
       ...(kind === "altar"
@@ -65,6 +69,6 @@ export function addTableContacts(
             aperture,
           })
         : []),
-    ],
+    ]),
   };
 }

@@ -61,7 +61,7 @@ test("ends every receiver where the barrel starts, the barrel its drawn length t
   }
 });
 
-test("builds a specimen by its author's own figures and refuses one of them missing", (): void => {
+test("builds a specimen by its author's own figures and reports one of them missing", (): void => {
   const specimen = {
     location: LOCATION,
     kind: "leverAction",

@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { HAIR_TIE_REFERENCE } from "../../../internal/hair-tie/HAIR_TIE_REFERENCE";
 import { HAIR_TIE_UNITS } from "../../../internal/hair-tie/HAIR_TIE_UNITS";
 import { createHairTieArchetype } from "../../../internal/hair-tie/createHairTieArchetype";
 
@@ -17,8 +18,8 @@ export namespace AutoMovieArchetypeHairTie {
    * which follows it, toward `-X`. The strands in front and behind grow with
    * them, so the loop stays closed at every stretch.
    *
-   * @param params The required kind, source location, optional scene ID and the
-   *   authored dimensions.
+   * @param params The required kind, source location, optional scene ID and any
+   *   dimension other than the kind's own.
    * @param seed Optional seed recorded with the draw.
    * @returns A model declaration for the compiler.
    */
@@ -65,9 +66,12 @@ export namespace AutoMovieArchetypeHairTie {
    */
   export type Dimension = AuthoredDimension | "widest";
 
-  /** Kind, source location, optional scene ID and the authored dimensions. */
-  export interface IParams extends Record<AuthoredDimension, number> {
-    /** Selects the form of the tie. */
+  /**
+   * Kind, source location, optional scene ID and the authored dimensions; one
+   * left out is the kind's in {@link REFERENCE}.
+   */
+  export interface IParams extends Partial<Record<AuthoredDimension, number>> {
+    /** Which tie: it gives every size left out, the name and the colour. */
     kind: Kind;
     /** The elastic's limit; two and a half diameters when left out. */
     widest?: number;
@@ -89,18 +93,10 @@ export namespace AutoMovieArchetypeHairTie {
   > = { elasticBand: {}, scrunchie: {} };
 
   /**
-   * One authored layout of each kind, for display and for callers without a
-   * measured tie. No product was measured for it.
+   * What each kind measures where its author says nothing. All of it is
+   * authored: no product was measured for it.
    */
   export const REFERENCE: Readonly<
     Record<Kind, Readonly<Record<AuthoredDimension, number>>>
-  > = {
-    elasticBand: {
-      diameter: 0.055,
-      thickness: 0.004,
-      stretch: 0.04,
-      mass: 0.002,
-    },
-    scrunchie: { diameter: 0.1, thickness: 0.026, stretch: 0.04, mass: 0.01 },
-  };
+  > = HAIR_TIE_REFERENCE;
 }

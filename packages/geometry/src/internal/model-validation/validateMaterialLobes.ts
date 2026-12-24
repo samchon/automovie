@@ -9,9 +9,9 @@ import { validateColor } from "../validation-diagnostics/validateColor";
 import { validateMaterialCoordinates } from "./validateMaterialCoordinates";
 
 /**
- * Admit the optional anisotropy, sheen and specular-intensity lobes of one
- * material: record shapes, `[0, 1]` strengths and roughness, a rotation and a
- * linear sheen colour.
+ * Admit the optional anisotropy, fibre, sheen and specular-intensity lobes of one
+ * material: record shapes, `[0, 1]` strengths and roughness, a rotation, a
+ * linear sheen colour, and fibres that have a direction and a spread.
  *
  * Absent lobes are left alone, because omission is the renderer's neutral
  * response. The anisotropy direction image is admitted with every other
@@ -44,7 +44,7 @@ export function validateMaterialLobes(
       "anisotropy strength",
     );
     // The highlight direction lives in the UV0 tangent frame.
-    if (anisotropy.strength > 0)
+    if (anisotropy.strength > 0 || material.fibre !== undefined)
       props.parts.forEach((part: IAutoMovieModelPart, index: number): void => {
         if (
           part.material === material.id &&
@@ -59,6 +59,13 @@ export function validateMaterialLobes(
             part.geometry.type === "mesh" ? null : part.geometry.type,
           );
       });
+  }
+  const fibre: IAutoMovieMaterial["fibre"] = material.fibre;
+  if (fibre !== undefined) {
+    if (anisotropy === undefined)
+      collector.push("type", `${path}.anisotropy`, "fibres run along the direction of the anisotropy, so it has to be stated", null);
+    if (fibre.spreadAlongDeg <= 0)
+      collector.push("range", `${path}.fibre.spreadAlongDeg`, "expected positive degrees", fibre.spreadAlongDeg);
   }
   const sheen: IAutoMovieMaterial["sheen"] = material.sheen;
   if (sheen !== undefined) {

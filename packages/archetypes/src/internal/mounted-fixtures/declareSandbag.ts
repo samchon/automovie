@@ -9,6 +9,7 @@ import { chamferedSection } from "../authored-measures/chamferedSection";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 
 type Dimension = AutoMovieArchetypeObstacle.Dimension;
 
@@ -69,7 +70,7 @@ export function declareSandbag(
         child: { part: "sandbag", align: { y: "min", z: "min" } },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "top",
         kind: "surface",
@@ -111,7 +112,7 @@ export function declareSandbag(
         },
         length: width,
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

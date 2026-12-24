@@ -79,6 +79,9 @@ function patch(x: number, from: number, to: number): IAutoMovieRigSite["surface"
  * @reference Hawes and Sovak 1994, Ergonomics 37:1213, as `prepareTravelClock` in
  *   the kinematics package cites it: the ball lies at 0.73 of the length of the
  *   foot.
+ * @reference Zhang and Mak 1999, Prosthetics and Orthotics International 23(2),
+ *   135-141, as `figureRig` in the human package cites it: friction of the palm. That
+ *   the sole holds alike is assumed.
  */
 export function createPersonRig(stature: number, mass: number): IAutoMovieRig {
   const h: number = stature;
@@ -100,7 +103,7 @@ export function createPersonRig(stature: number, mass: number): IAutoMovieRig {
   const legLength: number = 0.53;
   return {
     type: "rig", id: "person", location: TRIAL_LOCATION,
-    materials: [{ id: "skin", friction: 0.8, restitution: 0, compliance: 0, damping: 0 }],
+    materials: [{ id: "skin", friction: 0.62,restitution: 0, compliance: 0, damping: 0 }],
     links: [
       trunk("pelvis", 0.084, 0.142, 0.04),
       trunk("trunk", 0.124, 0.139, 0.055),

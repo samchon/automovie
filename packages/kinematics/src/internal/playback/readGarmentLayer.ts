@@ -9,6 +9,7 @@ import type {
 
 import { motionFailure } from "../motion/motionFailure";
 import type { IFittedGarmentLayer } from "./IFittedGarmentLayer";
+import { withoutValue } from "../query-answer/withoutValue";
 
 /** Resolve a layer of a dressing in the lexical scope of the prop that wears it. */
 export function readGarmentLayer(
@@ -22,7 +23,7 @@ export function readGarmentLayer(
     target: "dressing", id: dressing.id, scope: dressing.type === "reference" ? dressing.scope ?? scope : scope,
   };
   const layers = model.product(selection, { type: "layers" });
-  if (!layers.success) return layers;
+  if (!layers.success) return withoutValue(layers);
   const layer = layers.value.find(({ id }) => id === fit.layer);
   if (!layer) return motionFailure("motion.soft", "reference", fit.layer, "a layer of the selected dressing",
     "The dressing has no layer with this id.", [...path, "layer"]);
@@ -31,7 +32,7 @@ export function readGarmentLayer(
     "a sewn rest mesh with measured indexed compliance",
     "The selected layer lacks physical particles or their fabric law.", [...path, "layer"]);
   const wearer = model.product(selection, { type: "wearer" });
-  if (!wearer.success) return wearer;
+  if (!wearer.success) return withoutValue(wearer);
   return { success: true, value: {
     layer, topology, rest, joints: wearer.value.joints, frames: wearer.value.frames,
     inner: layers.value.slice(0, layers.value.indexOf(layer)).map(({ id }) => id),

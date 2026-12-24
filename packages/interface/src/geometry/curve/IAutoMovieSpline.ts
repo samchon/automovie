@@ -7,7 +7,7 @@ export namespace IAutoMovieSpline {
   }
 
   /**
-   * Caller-owned writable workspace of at least 7n + 17 scalars for fitting n
+   * Caller-owned writable workspace of at least 7n scalars for fitting n
    * knots.
    */
   export interface IFitScratch {

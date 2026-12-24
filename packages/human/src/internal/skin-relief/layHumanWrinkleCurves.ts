@@ -9,20 +9,13 @@ import { smoothHumanRelief } from "./smoothHumanRelief";
 /**
  * Lay out every wrinkle of one face from its landmarks and a seed.
  *
- * Port of `BuildCurves`, `BuildSide`, `Line` and `BrowHeight` of
- * `UMAWrinkleProceduralGenerator` from UMA (`umasteeringgroup/UMA` at
- * `ec4f46de402122ff0f99d7c590dcf7082ccda016`,
- * `UMA/Core/Editor/Scripts/Wrinkles/UMAWrinkleProceduralGenerator.cs`, MIT
- * License, text below), with its counts, depths, widths and ranges.
- *
- * Differences from the original:
- *
- * - `System.Random` streams are Philox counters under the same seed tree, so
- *   individual lines differ from a UMA bake while their ranges agree.
- * - `Bezier` is a Hermite span of the engine, whose two tangents come exactly
- *   from the original's three points.
- * - The flush channel is left out. It drives blood colour in an expression,
- *   which this relief does not.
+ * @reference UMA at ec4f46de402122ff0f99d7c590dcf7082ccda016 (MIT),
+ *   Core/Editor/Scripts/Wrinkles/UMAWrinkleProceduralGenerator.cs,
+ *   `BuildCurves`, `BuildSide`, `Line`, `BrowHeight` and `FixBulgeSide`, ported with the
+ *   counts, depths, widths and ranges. Its streams are Philox counters here under the
+ *   same tree of seeds, so single lines differ while their ranges agree. `Bezier` is a
+ *   Hermite span, whose tangents come exactly from the three points. The flush is left
+ *   out, for it drives the blood of an expression; https://github.com/umasteeringgroup/UMA
  *
  * @param face Landmarks on the unwrapped face.
  * @param seed Unsigned 32-bit seed.
@@ -731,35 +724,9 @@ function hermite(from: IPoint, middle: IPoint, to: IPoint, steps: number = 16): 
   });
 }
 
-/** The side of the line facing away from the midline, as UMA's `FixBulgeSide`. */
+/** The side of the line facing away from the midline. */
 function outside(line: ILine, side: number): number {
   const first: IPoint = line.points[0]!;
   const last: IPoint = line.points[line.points.length - 1]!;
   return Math.sign(first[1] - last[1]) === side ? 1 : -1;
 }
-
-/*
- * The functions above are derived from UMA.
- *
- * MIT License
- *
- * Copyright (c) 2013 Fernando Ribeiro
- *
- * Permission is hereby granted, free of charge, to any person obtaining a copy
- * of this software and associated documentation files (the "Software"), to deal
- * in the Software without restriction, including without limitation the rights
- * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
- * copies of the Software, and to permit persons to whom the Software is
- * furnished to do so, subject to the following conditions:
- *
- * The above copyright notice and this permission notice shall be included in
- * all copies or substantial portions of the Software.
- *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
- * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
- * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
- * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
- * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
- * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
- * THE SOFTWARE.
- */

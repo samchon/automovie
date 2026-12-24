@@ -5,7 +5,6 @@ import { test } from "vitest";
 import type { IHumanSkinUnwrap } from "../skin-charts/IHumanSkinUnwrap";
 import { rasterizeHumanSkinTexels } from "../skin-charts/rasterizeHumanSkinTexels";
 import { unwrapHumanSkin } from "../skin-charts/unwrapHumanSkin";
-import { weighHumanSkinTexel } from "../skin-charts/weighHumanSkinTexel";
 import { HUMAN_SKIN_MARK_COLOR } from "./HUMAN_SKIN_MARK_COLOR";
 import { bakeHumanSkinMarks } from "./bakeHumanSkinMarks";
 import { bakeHumanSkinRelief } from "./bakeHumanSkinRelief";
@@ -53,6 +52,18 @@ function layout(surface: ReturnType<typeof arc>, size: number, texel: number): I
   );
 }
 
+/** Weights of a texel's centre in its triangle, negative outside of it. */
+function weigh({ size, indices, uvs }: IHumanSkinUnwrap, triangle: number, x: number, y: number): IVector {
+  const [a, b, c]: number[] = [0, 1, 2].map((k: number): number => 2 * indices[3 * triangle + k]!);
+  const [px, py]: number[] = [(x + 0.5) / size - uvs[a!]!, (y + 0.5) / size - uvs[a! + 1]!];
+  const [ux, uy]: number[] = [uvs[b!]! - uvs[a!]!, uvs[b! + 1]! - uvs[a! + 1]!];
+  const [vx, vy]: number[] = [uvs[c!]! - uvs[a!]!, uvs[c! + 1]! - uvs[a! + 1]!];
+  const area: number = ux! * vy! - uy! * vx!;
+  const second: number = (px! * vy! - py! * vx!) / area;
+  const third: number = (ux! * py! - uy! * px!) / area;
+  return [1 - second - third, second, third];
+}
+
 test("the stored normal shades the surface gradient of the height on slanted skin", (): void => {
   const surface: ReturnType<typeof arc> = arc();
   const texel: number = 0.0004;
@@ -66,7 +77,6 @@ test("the stored normal shades the surface gradient of the height on slanted ski
     new Uint8Array(surface.corners.length / 3).fill(1),
     (point: readonly number[]): number => amplitude * Math.sin(rate * dot(point, along)),
   );
-  const weights: IVector = [0, 0, 0];
   let compared: number = 0;
   let steepest: number = 0;
   for (let i: number = 0; i < owners.length; ++i) {
@@ -76,7 +86,7 @@ test("the stored normal shades the surface gradient of the height on slanted ski
       continue;
     }
     const x: number = i % 256;
-    weighHumanSkinTexel(unwrap, t, x, (i - x) / 256, weights);
+    const weights: IVector = weigh(unwrap, t, x, (i - x) / 256);
     if (weights.some((w: number): boolean => w < 0)) continue;
     let point: IVector = [0, 0, 0];
     let normal: IVector = [0, 0, 0];
@@ -117,6 +127,8 @@ test("marks multiply bare white by their ratio in linear light", (): void => {
   const surface: ReturnType<typeof arc> = arc();
   const unwrap: IHumanSkinUnwrap = layout(surface, 128, 0.0008);
   const owners: Int32Array = rasterizeHumanSkinTexels(unwrap);
+  // The spot below over the skin below, in linear light.
+  const spotted: readonly [number, number, number] = [0.1588, 0.1183, 0.1109];
   const pixels: Uint8Array = bakeHumanSkinMarks(unwrap, owners, {
     sample(triangle: number, _a: number, _b: number, _c: number, out: number[] | Float64Array): void {
       out[0] = triangle === 0 ? 1 : 0;
@@ -124,14 +136,14 @@ test("marks multiply bare white by their ratio in linear light", (): void => {
       out[2] = triangle === 2 ? 1 : 0;
     },
   }, [
-    { ratio: HUMAN_SKIN_MARK_COLOR.pigment, local: null },
+    { ratio: spotted, local: null },
     // On the second triangle the skin is another, whose ratio is written there.
     {
       ratio: [1, 1, 1],
       local: {
         triangles: Uint8Array.from({ length: unwrap.indices.length / 3 }, (_: unknown, t: number): number => Number(t === 1)),
         read(_triangle, _weights, out): void {
-          HUMAN_SKIN_MARK_COLOR.pigment.forEach((value: number, c: number): void => { out[c] = value; });
+          spotted.forEach((value: number, c: number): void => { out[c] = value; });
         },
       },
     },

@@ -1,14 +1,50 @@
 ---
 name: scaffold
-description: Assembles installed production trees from scaffold sources and installs them without disturbing production files.
+description: Assembles installed production trees from scaffold sources, decides their dependencies and verifies them.
 ---
 
 # Scaffold
 
-An installation is a function of the packaged scaffold sources, the installation kind, the admitted name, the package version and the target's existing files. Keep the clock, locale, path separator and installing machine out of it, so two installations of one version into the same target give the same bytes.
+## What a production owns
 
-| Task | Read |
-| --- | --- |
-| Turn sources into the files of one installation | [Generation](generation.md) |
-| Write into a new or existing folder, or reinstall | [Installation](installation.md) |
-| Resolve dependency ranges and build policy | [Dependencies](dependencies.md) |
+A production owns every scaffold file except `AGENTS.md` and `.agents/**`, its dependency versions, and every instruction a user added or changed.
+
+The packages own every behavior a production needs, each as an exported function, plugin, preset or CLI command. A production's `vite.config.ts` imports nothing from AutoMovie, and its commands apply what their own pages need through Vite's API. AutoMovie commands read a production's configuration the way its tool does, so that no customization is dropped.
+
+Ship no machinery, tests of AutoMovie's own code or unused fixtures. Nothing in a production reveals this repository, such as a release version, license, private catalog name or unused build policy.
+
+## Assemble
+
+- Give the same bytes for one version and target on every machine.
+- Ship exactly the files Git tracks, so add a new file to Git before preparing the package.
+- Name a shipped root ignore file `_gitignore`. The installer writes it as `.gitignore`.
+
+## Choose dependencies
+
+- Give every published SDK package, also a missing entry in an existing catalog, the range `^` followed by the installing CLI's version. A production must not mix SDK releases whose contracts differ.
+- Declare in the production starter everything its files and commands use, so that one install suffices.
+- Decide which names are the SDK's by the published list, never by their spelling.
+
+## Keep what a user wrote
+
+Record the digest of every instruction an installation writes. On the next one, replace or remove an instruction only while its text still matches the record. Keep a changed one and list it in the output. Write any other path only when it is missing. A workspace member's reinstall removes nothing.
+
+<!-- @reference Debian Policy Manual, section 10.7.3: local changes must be preserved during an upgrade, and obsolete files without local changes removed. dpkg(1), --force-confold: a modified file stays when the shipped version changed. -->
+
+- Ignore line endings when comparing, because Git can change them on checkout.
+- Remove before writing. A page renamed only in letter case would otherwise be deleted under its old name on a case-insensitive file system.
+
+## Join a workspace
+
+- Take a member's folder from the user, and list it in the workspace file only when no pattern there covers it.
+- Add only missing catalog entries and keep every other setting, also where an anchor shares a mapping. Complete the default catalog where the file keeps it, because pnpm refuses a file with both a top-level `catalog` and `catalogs.default`.
+
+## Verify
+
+Rebuild the generated inputs, then judge the files a production receives, not the scaffold sources.
+
+- Create a standalone production, a workspace root and a member. Resolve each tree's links and heading anchors with an independent port of a Markdown host's checker, never with the generator's own path logic.
+- Resolve every cited SDK name against the public declarations.
+- Install twice and require identical files. Then reinstall over each kind of user change.
+
+The [CI host job](../../../../../.github/workflows/e2e.yml) never installs the workspace layout, so report its installation as unverified.

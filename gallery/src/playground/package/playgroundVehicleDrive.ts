@@ -19,7 +19,7 @@ import { playMovement } from "./playMovement";
  *
  * The compiler resolves the vehicle and plans the route together, so a
  * trajectory the vehicle cannot follow, such as a bend tighter than its lock or its
- * lean allows, is refused before the take plays. Each film second reads the
+ * lean allows, is found before the take plays. Each film second reads the
  * plan's root as the vehicle's placement and its link travels as the
  * archetype's articulation state, every link being the articulation of its own
  * id. The ride's instants are the plan's: the trajectory's and those its vehicle
@@ -27,7 +27,7 @@ import { playMovement } from "./playMovement";
  *
  * @param model The vehicle archetype at rest.
  * @param trajectory The trajectory its root follows.
- * @param subject The placed subject named in a refusal.
+ * @param subject The placed subject named in a finding.
  * @param travels Articulation keys on the film clock.
  * @returns The prepared ride or the trajectory or vehicle findings.
  */

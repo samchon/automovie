@@ -1,12 +1,8 @@
-import type {
-  AutoMovieCompilerSide,
-  IAutoMovieResolvedFrame,
-  IAutoMovieStagedMotion,
-  IAutoMovieStagingResult,
-} from "@automovie/interface";
+import type { AutoMovieCompilerSide, IAutoMovieResolvedFrame, IAutoMovieStagedMotion } from "@automovie/interface";
 
 import { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
 import { relationsAt } from "../motion-measuring/relationsAt";
+import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { FramePlacer } from "./FramePlacer";
 import type { ILooseTrack } from "./ILooseTrack";
 import type { IPlayback } from "./IPlayback";
@@ -17,87 +13,93 @@ import { playMoment } from "./playMoment";
 import { prepareStagedMotion } from "./prepareStagedMotion";
 import { stagedFinding } from "./stagedFinding";
 import { trackLoose } from "./trackLoose";
-import { tryBodies } from "./tryBodies";
 
 /**
  * Prepare the placing of some frames in a sound motion.
  *
  * Only the links below them are computed. A frame that stays from another moment is placed
- * there once and is a constant from then on.
+ * there once and is a constant from then on. One that cannot be placed is told once and has
+ * no place at any second, and all others are followed.
  *
  * @param producer Name of the service that asks.
+ * @param frames The frames, `null` for one that could not be read.
  * @param seconds The second of each moment that a frame can name, `null` for one that never
  *   comes.
  * @param paths The place of each frame in what was asked.
+ * @param tolerance Greatest error of a length, metres.
+ * @param told What is wrong with a frame, or was assumed for it, is added here.
  */
 export function followFrames(
   producer: string,
   motion: IAutoMovieStagedMotion,
-  frames: readonly IAutoMovieResolvedFrame[],
+  frames: readonly (IAutoMovieResolvedFrame | null)[],
   seconds: readonly (number | null)[],
   paths: readonly (readonly (string | number)[])[],
-): IAutoMovieStagingResult<FramePlacer> {
-  const wants = markChains(motion, frames);
+  tolerance: number,
+  told: StagedFinding[],
+): FramePlacer {
+  const wants = markChains(motion, frames.filter((frame) => frame !== null));
   const playback: IPlayback = prepareStagedMotion(motion, motion.bodies.map((_, number) => wants.has(number)), wants);
-  const refused = tryBodies(playback);
-  if (refused) return refused;
+  told.push(...playback.findings);
 
   const kept: Map<IAutoMovieResolvedFrame, AutoMovieKinematicsFrameReading.IKept> = new Map();
-  const parts: readonly (readonly IAutoMovieResolvedFrame[])[] = frames.map(liveParts);
-  for (const [index, own] of parts.entries())
+  const lost: Set<number> = new Set();
+  const parts: readonly (readonly IAutoMovieResolvedFrame[])[] = frames.map((frame) => (frame ? liveParts(frame) : []));
+  for (const [index, own] of parts.entries()) {
+    if (own.length === 0) lost.add(index);
     for (const frame of own) {
       if (frame.type !== "derived" || frame.rule.type !== "held" || kept.has(frame)) continue;
-      const second: number | null = seconds[frame.moment]!;
-      const before = followFrames(producer, motion, frame.of, seconds, [paths[index]!]);
-      if (!before.success) return before;
-      const placed = second === null ? null : before.value(second, "right")[0]!;
-      if (!placed) {
-        const reason: string = second === null ? "A frame stays where it is at a moment that never comes." : `A frame stays where it is at ${second} s, and it has no place there.`;
-        return {
-          success: false, value: null,
-          errors: [stagedFinding(producer, {
-            kind: "reference", segments: [...paths[index]!], value: second, expected: "A moment at which the frame has a place", reason,
-            fix: "Name a moment at which its bodies exist and the frame has one answer.",
-          })],
-        };
+      const second: number | null = seconds[frame.moment] ?? null;
+      const placed = second === null ? null : followFrames(producer, motion, frame.of, seconds, [paths[index]!], tolerance, told)(second, "right")[0]!;
+      if (placed) {
+        kept.set(frame, { frame, at: placed.at });
+        continue;
       }
-      kept.set(frame, { frame, at: placed.at });
+      const reason: string = second === null ? "A frame stays where it is at a moment that never comes." : `A frame stays where it is at ${second} s, and it has no place there.`;
+      told.push(stagedFinding(producer, {
+        kind: "reference", segments: [...paths[index]!], value: second, expected: "A moment at which the frame has a place", reason,
+        fix: "Name a moment at which its bodies exist and the frame has one answer.",
+      }));
+      lost.add(index);
     }
+  }
 
-  const every: readonly IAutoMovieResolvedFrame[] = parts.flat();
+  const placeable: readonly number[] = [...frames.keys()].filter((index) => !lost.has(index));
+  const asked: readonly IAutoMovieResolvedFrame[] = placeable.map((index) => frames[index]!);
+  const every: readonly IAutoMovieResolvedFrame[] = placeable.flatMap((index) => parts[index]!);
   const tracks: readonly ILooseTrack[] = trackLoose(playback, every);
   const weighs: boolean = every.some((one) => one.type === "derived" && one.rule.type === "mass");
   const open = (second: number, side: AutoMovieCompilerSide) => {
     const played = playMoment(playback, second, side, true);
     const scene: Omit<AutoMovieKinematicsFrameReading.IProps, "frames"> = {
       bodies: motion.bodies, relations: weighs ? relationsAt(motion, played.second, played.side) : [], loose: placeTracks(tracks, played),
-      links: motion.bodies.map((_, number) => played.bodies.get(number)?.links ?? null), bases: null, kept: [...kept.values()],
+      links: motion.bodies.map((_, number) => played.bodies.get(number)?.links ?? null), bases: null, kept: [...kept.values()], tolerance,
     };
-    return (asked: readonly IAutoMovieResolvedFrame[]) => AutoMovieKinematicsFrameReading.place({ ...scene, frames: asked });
+    return (wanted: readonly IAutoMovieResolvedFrame[]) => AutoMovieKinematicsFrameReading.place({ ...scene, frames: wanted });
   };
 
-  // A frame that lacks a place at one moment is told by a reading. Whatever refuses it at every moment is told here.
+  // A frame that lacks a place at one moment has none in a reading. Whatever is wrong with it at every moment is told here.
   const first = open(motion.interval.start, "right");
-  for (const [index, own] of parts.entries())
-    for (const frame of own) {
+  for (const index of placeable) {
+    const faults = parts[index]!.flatMap((frame) => {
       const tried = first([frame]);
-      if (!tried.success && tried.errors.some(({ kind }) => kind !== "missing"))
-        return { ...tried, errors: tried.errors.map((error) => ({ ...error, segments: [...paths[index]!] })) };
-    }
+      return tried.success ? [] : tried.errors;
+    });
+    if (faults.some(({ kind }) => kind !== "missing"))
+      told.push(...faults.map((error) => ({ ...error, segments: [...paths[index]!] })));
+  }
 
-  return {
-    success: true,
-    value: (second, side) => {
-      const place = open(second, side);
-      const whole = place(frames);
-      if (whole.success) return whole.value.map(({ at, velocity }) => ({ at, velocity: velocity! }));
-      return frames.map((frame) => {
+  return (second, side) => {
+    const place = open(second, side);
+    const whole = place(asked);
+    const answers: readonly (ReturnType<FramePlacer>[number])[] = whole.success
+      ? whole.value.map(({ at, velocity }) => ({ at, velocity: velocity! }))
+      : asked.map((frame) => {
         const alone = place([frame]);
-        if (alone.success) return { at: alone.value[0]!.at, velocity: alone.value[0]!.velocity! };
-        const other = alone.errors.find(({ kind }) => kind !== "missing");
-        if (other) throw new Error(other.reason);
-        return null;
+        return alone.success ? { at: alone.value[0]!.at, velocity: alone.value[0]!.velocity! } : null;
       });
-    },
+    const read: (ReturnType<FramePlacer>[number])[] = frames.map(() => null);
+    for (const [order, index] of placeable.entries()) read[index] = answers[order]!;
+    return read;
   };
 }

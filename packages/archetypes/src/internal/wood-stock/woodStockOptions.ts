@@ -8,7 +8,7 @@ import { WOOD_STOCK_UNITS } from "./WOOD_STOCK_UNITS";
 type Dimension = AutoMovieArchetypeWoodStock.Dimension;
 
 /**
- * The limits of each kind's measurements. A kind refuses a measurement that
+ * The limits of each kind's measurements. A kind reports a measurement that
  * only the other kind has.
  *
  * @param fixed The sizes the author gave; a lesser one left out keeps its law.
@@ -20,14 +20,18 @@ export function woodStockOptions(
 > {
   return {
     board: {
-      limits: authoredLimits<Dimension>(WOOD_STOCK_UNITS, {
-        length: "The tape runs along the board.",
-        width: "The saw crosses the board.",
-        thickness: "The board is a plank.",
-        cut: "The line lies in from the measured end.",
-        hold: "The hand holds the board in from the measured end.",
-        mass: "The board weighs something.",
-      }),
+      limits: {
+        ...authoredLimits<Dimension>(WOOD_STOCK_UNITS, {
+          length: "The tape runs along the board.",
+          width: "The saw crosses the board.",
+          thickness: "The board is a plank.",
+          mass: "The board weighs something.",
+        }),
+        ...statedLimits<Dimension>(fixed, WOOD_STOCK_UNITS, {
+          cut: "The line lies in from the measured end.",
+          hold: "The hand holds the board in from the measured end.",
+        }),
+      },
     },
     sawhorse: {
       limits: {

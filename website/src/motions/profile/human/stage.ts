@@ -5,7 +5,7 @@ import {
   AutoMovieGeometryTransform,
 } from "@automovie/geometry";
 import { ArchetypeRegistry, SceneBuild } from "@automovie/gallery";
-import { PlaygroundBodies, PlaygroundChain } from "@automovie/gallery/compute";
+import { performerModel, PlaygroundChain } from "@automovie/gallery/compute";
 import type {
   AutoMovieAffordanceKind,
   AutoMovieHumanSide,
@@ -89,7 +89,7 @@ export function humanSource(
       seed,
       source: {
         type: "spawn",
-        subject: PlaygroundBodies.source(body, subject),
+        subject: performerModel.person(body, subject),
         frame: {
           position: { x, y: y ?? 0, z },
           rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(yaw),
@@ -163,7 +163,7 @@ export function humanPlan(
             object.subject.type === "dressing")
           continue;
         const joints = compiler.model.product(object.subject, { type: "joints" });
-        if (joints.success && joints.value.some((joint) => joint.kind === "slider" || joint.kind === "hinge"))
+        if (joints.value?.some((joint) => joint.kind === "slider" || joint.kind === "hinge"))
           articulated.push(object.id);
       }
       return { film, source, roots: [], props: objects, articulated };
@@ -323,7 +323,7 @@ export function held(
 export function bodyMeasure(bodyId: string, name: keyof IAutoMovieBodyMeasure): number {
   const compiler = createProfileCompiler();
   try {
-    return admitted(compiler.model.product(PlaygroundBodies.source(bodyId, bodyId), {
+    return admitted(compiler.model.product(performerModel.person(bodyId, bodyId), {
       type: "bodyMeasure",
       name,
     }));

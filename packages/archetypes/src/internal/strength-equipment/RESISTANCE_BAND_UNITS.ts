@@ -17,4 +17,5 @@ export const RESISTANCE_BAND_UNITS: Readonly<
   handleLength: "m",
   handleDiameter: "m",
   strap: "m",
+  strapDiameter: "m",
 };

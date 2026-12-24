@@ -1,8 +1,8 @@
 import {
+  AutoMovieRenderInspectionCamera,
   AutoMovieRenderSceneOrder,
   AutoMovieRenderSceneRenderMode,
   AutoMovieRenderSceneResource,
-  AutoMovieRenderSceneShadow,
   AutoMovieRenderStrands,
 } from "@automovie/render";
 import * as THREE from "three";
@@ -64,7 +64,7 @@ export function mountViewer(
           }),
         render: (): boolean => {
           // The camera may hang on something outside the scene.
-          camera.updateWorldMatrix(true, false);
+          AutoMovieRenderInspectionCamera.updatePlacement(camera);
           const refusal: string | null = refuseCamera(camera);
           if (refusal !== null && options?.onRefused === undefined)
             throw new Error(refusal);
@@ -72,7 +72,6 @@ export function mountViewer(
           told = refusal;
           if (refusal !== null) return false;
           AutoMovieRenderSceneRenderMode.guardRetirement(scene);
-          AutoMovieRenderSceneShadow.guardRetirement(scene, renderer);
           drawPictureArea(
             renderer,
             planPictureArea(viewed, canvas.clientWidth, canvas.clientHeight),

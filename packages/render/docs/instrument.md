@@ -16,7 +16,7 @@ A sweep expands a pattern into units and plans each unit alone and with the neig
 
 ### Marks
 
-Owners supply [marks](../../../.agents/skills/visual-debugging/passes.md#marking-what-a-measurement-found) as paths, kinds, legend labels, colors, points, polylines, segments or arrows, anomaly flags and followed objects.
+Owners supply [marks](../../../.agents/skills/visual-debugging/capture.md#passes) as paths, kinds, legend labels, colors, points, polylines, segments or arrows, anomaly flags and followed objects.
 
 The instrument measures mesh edges, defects and trails. The engine supplies articulated marks for bones, joints, contact forces, balance, range of motion, contact slip and clearance. Flag failed bounds.
 
@@ -93,7 +93,7 @@ Sample the video itself. Detect cuts at the `threshold` key's FFmpeg score. Extr
 | In-page comparison | The capture writes sheets for still inspection |
 | Sound | The instrument draws pictures; a film's sound is judged by listening |
 
-Supply skin weights, UVs and curvature as marks when needed under [form inspection](../../../.agents/skills/3d-modeling/inspection.md#fields-judged-only-for-their-use).
+Supply skin weights, UVs and curvature as marks.
 
 ## Hosts
 

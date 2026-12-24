@@ -53,8 +53,7 @@ function measure(
 ): IAutoMovieRecoveryHumanPhotoMeasurement {
   const result: IAutoMovieResult<
     IAutoMovieRecoveryHumanPhotoMeasurement,
-    IAutoMovieRecoveryError.IAdmission,
-    null
+    IAutoMovieRecoveryError.IAdmission
   > = AutoMovieRecoveryHumanPhoto.measure(input);
   assert.ok(result.success);
   return result.value;
@@ -198,7 +197,24 @@ describe("AutoMovieRecoveryHumanPhoto.measure", (): void => {
     });
   });
 
-  test("refuses contradictory photos in input order", (): void => {
+  test("measures the rest of a photo with unusable marks", (): void => {
+    const marred: IAutoMovieRecoveryPhotoView = front();
+    marred.levels.push({ landmark: "stature", y: 400, source: "detected" });
+    marred.widths.push(
+      { field: "chestBreadth", left: 0, right: 900, source: "detected" },
+      { field: "bideltoidBreadth", left: 1200, right: 800, source: "detected" },
+    );
+    const result = AutoMovieRecoveryHumanPhoto.measure({ views: [marred, side()] });
+    assert.ok(!result.success);
+    assert.deepEqual(result.errors.map(({ path }): string => path), [
+      "$input.views[0].levels[6].landmark",
+      "$input.views[0].widths[2].field",
+      "$input.views[0].widths[3].right",
+    ]);
+    assert.deepEqual(result.value, measure({ views: [front(), side()] }));
+  });
+
+  test("names contradictory photos in input order", (): void => {
     const repeated: IAutoMovieRecoveryPhotoView = front();
     // A second vertex blocks the vertex check that the acromion above it would fail.
     repeated.levels = [
@@ -229,7 +245,7 @@ describe("AutoMovieRecoveryHumanPhoto.measure", (): void => {
     ]);
   });
 
-  test("refuses nonpositive reference lengths and stature in input order", (): void => {
+  test("names nonpositive reference lengths and stature in input order", (): void => {
     const broken: IAutoMovieRecoveryPhotoView = front();
     broken.reference = { length: 0, pixels: -5 };
     broken.levels = [
@@ -250,7 +266,7 @@ describe("AutoMovieRecoveryHumanPhoto.measure", (): void => {
     ]);
   });
 
-  test("refuses scales and readings the arithmetic cannot represent", (): void => {
+  test("names scales and readings the arithmetic cannot represent", (): void => {
     // 1e308 - (-1e308) overflows the vertex-to-floor span; 1e-300 / 1e300
     // underflows the side reference's scale to zero.
     const tall: IAutoMovieRecoveryPhotoView = front();
@@ -282,11 +298,12 @@ describe("AutoMovieRecoveryHumanPhoto.measure", (): void => {
 function paths(input: IAutoMovieRecoveryHumanPhotoInput): string[] {
   const result: IAutoMovieResult<
     IAutoMovieRecoveryHumanPhotoMeasurement,
-    IAutoMovieRecoveryError.IAdmission,
-    null
+    IAutoMovieRecoveryError.IAdmission
   > = AutoMovieRecoveryHumanPhoto.measure(input);
   assert.ok(!result.success);
-  assert.equal(result.value, null);
+  // No number of a finding reaches the measures.
+  for (const value of Object.values(result.value.anatomy))
+    assert.ok(typeof value !== "number" || (value > 0 && value < Infinity));
   return result.errors.map(
     (error: IAutoMovieRecoveryError.IAdmission): string => error.path,
   );

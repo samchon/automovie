@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 
+import type { IGodotScene } from "./IGodotScene";
 import type { INativeImport } from "./INativeImport";
 import { damageExportFiles } from "./damageExportFiles";
-import type { IGodotScene } from "./openInGodot";
 
 /** Compare the cut-out card and its material in both readers with the declared values. */
 export async function inspectNativeCard({ files, blender, godot, replace }: INativeImport): Promise<void> {

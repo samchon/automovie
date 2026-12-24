@@ -13,6 +13,9 @@ export interface IPoseBox {
 
   /** Limits that join several unknowns. */
   readonly lines: readonly IPoseBox.ILine[];
+
+  /** Pairs of these lines of which one is enough. */
+  readonly dents: readonly IPoseBox.IDent[];
 }
 export namespace IPoseBox {
   /** `sum(factor * change) <= room`. */
@@ -25,5 +28,14 @@ export namespace IPoseBox {
 
     /** The limit. */
     readonly limit: IAutoMovieStagingOpponentLimit;
+  }
+
+  /** A place where a border bends inward, so that it allows what one of both sides allows. */
+  export interface IDent {
+    /** Places of the lines of both sides in `lines`. */
+    readonly sides: readonly [number, number];
+
+    /** Unknowns with factors, whose sum is above 0 for a step to the second side. */
+    readonly across: ILine["terms"];
   }
 }

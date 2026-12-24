@@ -11,6 +11,7 @@ export const RING_UNITS: Readonly<
   topRope: "m",
   postDiameter: "m",
   apron: "m",
+  postInset: "m",
   rope: "m",
   mass: "kg",
 };

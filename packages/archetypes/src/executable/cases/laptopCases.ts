@@ -6,7 +6,7 @@ import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { liesOn } from "./internal/liesOn";
 import { partReaches } from "./internal/partReaches";
 import { placedAt } from "./internal/placedAt";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 import { travelEndState } from "./internal/travelEndState";
 
 /** The palm rest strip of the laptop cases, authored in metres. */
@@ -57,30 +57,36 @@ export const laptopCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-9,
       },
       {
-        name: "the hinge closes the author's opening",
+        name: "the hinge stops at the author's opening",
         read: { type: "size", site: "hinge", of: "travel" },
         equals: 120,
       },
-    ],
-  },
-  "laptop-of-an-own-size-closed": {
-    create: () => ownLaptop(),
-    state: travelEndState("hinge"),
-    promises: [
       liesOn("lid", "base"),
       partReaches("lid", "y", "max", 0.018),
     ],
   },
+  "laptop-of-an-own-size-open": {
+    create: () => ownLaptop(),
+    state: travelEndState("hinge"),
+    promises: [
+      {
+        name: "the screen leans back by what the opening leaves of a half turn",
+        read: { type: "angle", from: { site: "screen", axis: "y" }, to: "y" },
+        equals: 180 - 120,
+        within: 1e-6,
+      },
+    ],
+  },
   "laptop-keys-pressed": {
     create: () => ownLaptop(),
-    state: travelEndState({ powerButton: "travel", spacePress: "travel" }),
+    state: travelEndState({ hinge: "travel", powerButton: "travel", spacePress: "travel" }),
     promises: [
       partReaches("powerKey", "y", "max", 0.8 * 0.011),
       partReaches("spaceCap", "y", "max", 0.8 * 0.011),
       partReaches("altLeftCap", "y", "max", 0.011),
     ],
   },
-  ...refusalCases(ownLaptop, {
+  ...faultyCases(ownLaptop, {
     "laptop-trackpad-against-the-keys": [
       { ...OWN_PALM_REST, trackpadDepth: 0.081 },
       "trackpad stands",
@@ -166,25 +172,24 @@ export const laptopCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  "laptop-closed": {
+  "laptop-open": {
     create: () => AutoMovieArchetypeLaptop.create({ location: { file: "src/executable/cases/laptopCases.ts", line: 89, column: 19 }, ...KEYBOARD_INPUTS.laptop, model: "air13", palmRest: PALM_REST }),
     state: (model) => ({
       hinge: model.affordances.find(({ id }) => id === "hinge")!.travel!,
     }),
     promises: [
       {
-        name: "the hinge reaches the end of its travel with the lid on the deck",
+        name: "the hinge reaches the end of its travel",
         read: { type: "travel", joint: "hinge" },
         equals: { read: { type: "size", site: "hinge", of: "travel" } },
       },
-      liesOn("lid", "base"),
       {
-        name: "the trackpad stays on the deck while the lid closes",
+        name: "the trackpad stays on the deck while the lid opens",
         read: { type: "distance", from: { parts: ["base"], align: { y: "max" } }, to: { site: "trackpad" }, along: "y" },
         equals: 0,
       },
       {
-        name: "the trackpad stays in front of the home row while the lid closes",
+        name: "the trackpad stays in front of the home row while the lid opens",
         read: { type: "distance", from: { site: "homeRow" }, to: { site: "trackpad" }, along: "z" },
         equals: (5 * 0.01905 + PALM_REST.depth) / 2,
       },
@@ -202,10 +207,10 @@ export const laptopCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "laptop-palm-rest-too-deep": {
     create: () => AutoMovieArchetypeLaptop.create({ location: { file: "src/executable/cases/laptopCases.ts", line: 123, column: 19 }, ...KEYBOARD_INPUTS.laptop, model: "air13", palmRest: { ...PALM_REST, depth: 0.12 } }),
-    refused: true,
+    faults: true,
   },
   "laptop-trackpad-deeper-than-its-strip": {
     create: () => AutoMovieArchetypeLaptop.create({ location: { file: "src/executable/cases/laptopCases.ts", line: 128, column: 19 }, ...KEYBOARD_INPUTS.laptop, model: "air13", palmRest: { ...PALM_REST, trackpadDepth: 0.08 } }),
-    refused: true,
+    faults: true,
   },
 };

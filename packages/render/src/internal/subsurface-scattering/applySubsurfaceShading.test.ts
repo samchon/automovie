@@ -44,7 +44,10 @@ describe("applySubsurfaceShading", (): void => {
     const material: THREE.MeshPhysicalMaterial = new THREE.MeshPhysicalMaterial();
     applySubsurfaceShading(material, { r: 1, g: 1, b: 1 });
     assert.throws((): void => {
-      compileMaterialShaderSource(material, { vertexShader: "", fragmentShader: "void main() {}" });
+      compileMaterialShaderSource(material, {
+        vertexShader: "",
+        fragmentShader: THREE.ShaderLib.physical.fragmentShader.replace(SHADER_LINES.diffuseSum.text, ""),
+      });
     }, /0 times.*diffuseSum/u);
   });
 });

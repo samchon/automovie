@@ -1,6 +1,7 @@
 import type { IReadingReport } from "./IReadingReport";
 import type { ReadingPath } from "./ReadingPath";
 import { addFinding } from "./addFinding";
+import { describeUnknown } from "./describeUnknown";
 
 /**
  * Report a name that names nothing here.
@@ -15,13 +16,5 @@ export function refuseName(
   what: string,
   known: Iterable<string>,
 ): void {
-  addFinding(report, {
-    kind: "reference",
-    segments,
-    value: name,
-    expected: `The id of ${what}`,
-    reason: `"${name}" names no such part: ${what} is needed here.`,
-    fix: "Name one of the existing parts, or declare this one.",
-    feasible: { kind: "alternatives", values: Array.from(known) },
-  });
+  addFinding(report, describeUnknown(segments, name, what, known));
 }

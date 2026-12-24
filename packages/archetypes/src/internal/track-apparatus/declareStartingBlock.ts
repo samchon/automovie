@@ -12,6 +12,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 
 type Dimension = AutoMovieArchetypeStartingBlock.Dimension;
 type Affordance = AutoMovieArchetypeStartingBlock.Affordance;
@@ -184,7 +185,7 @@ export function declareStartingBlock(
       { type: "on", things: ["frontClamp", "rearClamp"], of: "rail" },
       { type: "apart", things: ["frontClamp"], from: ["rearClamp"] },
     ],
-    sites: plates.map(
+    sites: touching(plates.map(
       ({ name }): Node<IAutoMovieModelSite<Affordance>> => ({
         id: name,
         kind: "surface",
@@ -196,7 +197,7 @@ export function declareStartingBlock(
         width: plateWidth,
         depth: plateHeight,
       }),
-    ),
+    )),
     physics: { mass: quantity<Dimension>("mass"), material: "composite", acoustic: "metal" },
   };
 }

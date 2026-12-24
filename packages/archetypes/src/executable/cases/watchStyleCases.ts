@@ -1,7 +1,7 @@
 import { AutoMovieArchetypeWatch } from "../../models/props/instrument/AutoMovieArchetypeWatch";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 import { spanPromise } from "./internal/spanPromise";
 import { travelPromise } from "./internal/travelPromise";
 
@@ -128,7 +128,7 @@ export const watchStyleCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(ownWatch, {
+  ...faultyCases(ownWatch, {
     "watch-hand-past-its-dial": [
       { minuteLength: 0.02 },
       "The minute hand turns inside the dial's width.",
@@ -213,11 +213,11 @@ export const watchStyleCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "watch-crown-taller-than-the-case": {
     create: () => crowned(0.02, "right"),
-    refused: "Measured wearable span.",
+    faults: "Measured wearable span.",
   },
   "watch-crown-past-a-turn": {
     create: () => crowned(0.004, "right"),
     state: { crown: 400 },
-    refused: "Coordinate outside travel on crown",
+    faults: "Coordinate outside travel on crown",
   },
 };

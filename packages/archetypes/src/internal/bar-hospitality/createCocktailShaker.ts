@@ -6,6 +6,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { BAR_HOSPITALITY_BUILD } from "./BAR_HOSPITALITY_BUILD";
 import { BAR_HOSPITALITY_UNITS } from "./BAR_HOSPITALITY_UNITS";
 
@@ -102,7 +103,6 @@ export function createCocktailShaker(
         id: "tin",
         shape: {
           type: "tube",
-          segments: 32,
           stations: [
             { y: 0, outer: base, inner: difference(base, wall) },
             { y: height, outer: tin, inner: difference(tin, wall) },
@@ -115,7 +115,6 @@ export function createCocktailShaker(
         id: "strainer",
         shape: {
           type: "tube",
-          segments: 32,
           stations: [
             { y: 0, outer: tin, inner: difference(tin, wall) },
             {
@@ -148,7 +147,6 @@ export function createCocktailShaker(
         id: "neck",
         shape: {
           type: "tube",
-          segments: 32,
           stations: [
             { y: 0, outer: neck, inner: mouth },
             { y: neckHeight, outer: neck, inner: mouth },
@@ -174,7 +172,7 @@ export function createCocktailShaker(
         child: { part: "neck", align: { y: "min" } },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "tinGrip",
         kind: "handle",
@@ -206,7 +204,7 @@ export function createCocktailShaker(
         direction: "along",
         at: { part: "neck", align: { y: "max" } },
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "steel",

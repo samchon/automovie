@@ -1,4 +1,5 @@
 import type { IRelationCoordinates } from "./IRelationCoordinates";
+import type { IRelationLack } from "./IRelationLack";
 import type { IRelationPair } from "./IRelationPair";
 import type { IRigBox } from "./IRigBox";
 
@@ -7,5 +8,5 @@ export interface IRelationGroup {
   readonly pairs: readonly IRelationPair[];
   readonly coordinates: IRelationCoordinates;
   /** The box of their values, or why there is none. */
-  readonly box: IRigBox | string;
+  readonly box: IRigBox | IRelationLack;
 }

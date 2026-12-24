@@ -15,7 +15,7 @@ export function fitSweepSpline(
     count,
     period,
     derivatives,
-    new Float64Array(7 * count + 17),
+    new Float64Array(7 * count),
   );
   return (x: number): number =>
     evaluateTensionSpline(

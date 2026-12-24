@@ -6,7 +6,6 @@ import {
   type IAutoMovieViolationAppendRangeSink,
 } from "@automovie/interface";
 
-import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
 import { EYES } from "./EYES";
 import type { LookAtRange } from "./LookAtRange";
 import { RANGES } from "./RANGES";
@@ -19,11 +18,11 @@ import { positiveReach } from "./positiveReach";
  * An `"expression"` gaze needs nothing. A `"bone"` gaze needs a skeleton that
  * declares `leftEye` and `rightEye`, and each range finite and at least `0`.
  * Each range must also fit both eyes' range of motion in its direction, read
- * from the bone's constraint or the default humanoid table: down is positive
- * flexion and up negative; toward the model's left is positive twist, which
- * is outward for the left eye and inward for the right. An axis the
- * constraint declares immobile (`null`) holds only `0`, and an eye with no
- * constraint at all bounds nothing. Every other `type` is refused.
+ * from the bone's constraint: down is positive flexion and up negative; toward
+ * the model's left is positive twist, which is outward for the left eye and
+ * inward for the right. An axis the constraint declares immobile (`null`) holds
+ * only `0`, and an eye that states no constraint bounds nothing. Every other
+ * `type` is refused.
  *
  * @param lookAt The model's gaze declaration.
  * @param skeleton The model's rig, or `null` for an unrigged model.
@@ -54,8 +53,7 @@ export function validateLookAt(
       );
       continue;
     }
-    const constraint: IAutoMovieJointConstraint | null =
-      readJointRomConstraint(eye, bone.constraint);
+    const constraint: IAutoMovieJointConstraint | null = bone.constraint;
     if (constraint === null) continue;
     const left: boolean = eye === "leftEye";
     const limits: Record<LookAtRange, number> = {

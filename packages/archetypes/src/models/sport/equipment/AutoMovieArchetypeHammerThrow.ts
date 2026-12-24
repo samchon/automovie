@@ -9,14 +9,15 @@ import { HAMMER_THROW_BANDS } from "../../../internal/sport-implements/HAMMER_TH
 import { HAMMER_THROW_REFERENCE } from "../../../internal/sport-implements/HAMMER_THROW_REFERENCE";
 import { HAMMER_THROW_UNITS } from "../../../internal/sport-implements/HAMMER_THROW_UNITS";
 import { createHammerThrowArchetype } from "../../../internal/sport-implements/createHammerThrowArchetype";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Canonical producer and authoring contract for Hammer Throw. */
 export namespace AutoMovieArchetypeHammerThrow {
   /**
    * The categories:
    *
-   * - `men`: the men's hammer, at most 1215 mm long and 7.26 kg.
-   * - `women`: the women's hammer, at most 1195 mm long and 4 kg.
+   * - `men`: the men's hammer, 1215 mm long and 7.26 kg unless stated.
+   * - `women`: the women's hammer, 1195 mm long and 4 kg unless stated.
    */
   export type Kind = "men" | "women";
 
@@ -33,7 +34,7 @@ export namespace AutoMovieArchetypeHammerThrow {
    *
    * - `diameter`: the head's.
    * - `handleDiameter`, `handleWidth`: the grip's thickness and length.
-   * - `wireDiameter`: the wire's, at least 3 mm.
+   * - `wireDiameter`: the wire's, for which the rule asks 3 mm.
    * - a {@link Shape}.
    */
   export type Dimension =
@@ -47,8 +48,9 @@ export namespace AutoMovieArchetypeHammerThrow {
    * The figures that are the reference's unless the author states them, metres
    * unless stated:
    *
-   * - `length`: from the head's bottom to the grip's inside, at most the rule's.
-   * - `mass`: kilograms, no less than the rule admits.
+   * - `length`: from the head's bottom to the grip's inside; the reference is the
+   *   greatest that the rule admits.
+   * - `mass`: kilograms; the reference is the least that the rule admits.
    * - `handleDepth`: from the grip's inside to the loop at the wire's end.
    * - `braceDiameter`: of the two bars that join them.
    */
@@ -60,8 +62,8 @@ export namespace AutoMovieArchetypeHammerThrow {
   > = HAMMER_THROW_REFERENCE;
 
   /**
-   * The parameters: the category, and any free dimension fixed to a value
-   * inside its band.
+   * The parameters: the category, and any free dimension the author states, inside
+   * the rule's range or not.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
     location: IAutoMovieCompilerLocation;
@@ -76,7 +78,7 @@ export namespace AutoMovieArchetypeHammerThrow {
   }
 
   /** Every category, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = ["men", "women"];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({ men: true, women: true });
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<

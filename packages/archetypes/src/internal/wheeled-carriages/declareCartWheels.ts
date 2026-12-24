@@ -73,6 +73,8 @@ export function declareCartWheels(pair: ICartWheelPair): ICartForm {
       at: { part: `${prefix}wheel-${side}`, ...AXLE },
       carries: wheels[k]!.moving,
       travel: 360,
+      rollingRadius: radius,
+      ...(pair.strength === undefined ? {} : { strength: pair.strength }),
       rides: rides ?? null,
     })),
   };

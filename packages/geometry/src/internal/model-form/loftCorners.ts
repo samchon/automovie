@@ -11,7 +11,8 @@ export function loftCorners(sections: readonly IAutoMovieModelShapeLoft.Section[
     const degrees: number = arc ? arc.to - arc.from : 360;
     const open: number = Number(degrees !== 360);
     if (segments !== undefined) return segments + open;
-    needed = Math.max(needed, open + roundSegments(typeof radius === "number" ? radius : Math.max(radius.x, radius.z), degrees));
+    needed = Math.max(needed, open + roundSegments(typeof radius === "number" ? radius : Math.max(radius.x, radius.z), degrees,
+      { from: arc?.from ?? 0 }));
   }
   return needed;
 }

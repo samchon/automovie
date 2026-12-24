@@ -6,14 +6,15 @@ import type {
   IAutoMovieResolvedStaging,
   IAutoMovieRigidTransform,
   IAutoMovieStagingPace,
-  IAutoMovieStagingResult,
 } from "@automovie/interface";
 
+import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { IBaseKey } from "./IBaseKey";
 import type { IBaseUse } from "./IBaseUse";
 import type { IBodyBases } from "./IBodyBases";
 import type { IMovingPlace } from "./IMovingPlace";
 import type { IRootAxes } from "./IRootAxes";
+import { divideEvenly } from "./divideEvenly";
 import { divideValue } from "./divideValue";
 import { leastWorkFinding } from "./leastWorkFinding";
 import { orderKeys } from "./orderKeys";
@@ -28,43 +29,48 @@ const UNMOVED: IAutoMovieRigidTransform = { position: { x: 0, y: 0, z: 0 }, rota
  * Sort all that the bases of one body state by coordinate, with the seconds of the keys.
  *
  * The moments and coordinates of a statement stand in the order of its fields: both ends
- * of its interval, then its keys, then those of its root. A key whose moment never comes
- * is no key. A value of a share goes to its parts, and so do the limits of its pace.
+ * of its interval, then its keys, then those of its root, then the one at which it has taken
+ * over. A key whose moment never comes is no key. A value of a share goes to its parts, and so do the limits of its pace.
+ * What cannot be read as it is stated is told, and all else counts.
  *
  * @param axes Those in which the root of the body is laid.
+ * @param findings What is told is added here.
  */
 export function readBases(
   staging: IAutoMovieResolvedStaging,
   schedule: IAutoMovieResolvedSchedule,
   body: number,
   axes: IRootAxes,
-): IAutoMovieStagingResult<IBodyBases> {
-  const errors: ReturnType<typeof leastWorkFinding>[] = [];
-  const refuse = (finding: Parameters<typeof leastWorkFinding>[1]): void => {
-    errors.push(leastWorkFinding("AutoMovieKinematicsBaseLaying.lay", finding));
+  findings: StagedFinding[],
+): IBodyBases {
+  const tell = (finding: Parameters<typeof leastWorkFinding>[1]): void => {
+    findings.push(leastWorkFinding("AutoMovieKinematicsBaseLaying.lay", finding));
   };
   const { rig } = staging.bodies[body]!;
   const coordinates: IBaseUse[][] = rig.coordinates.map((): IBaseUse[] => []);
   const place: IBaseUse[] = [];
   const attitude: IBaseUse[] = [];
-  for (const one of staging.statements) {
+  for (const [order, one] of staging.statements.entries()) {
     const { statement } = one;
     if (statement.type !== "base" || one.bodies[0] !== body) continue;
     const interval: IAutoMovieMotionInterval | null = statementInterval(one, schedule);
     if (interval === null) continue;
     const name: string = one.address.path.join("/");
+    const over: number | undefined = typeof statement.ramp === "object" ? schedule.seconds[one.moments.at(-1)!]! : undefined;
+    // What has not taken over by its end takes over all the time.
+    const ramp: number = typeof statement.ramp === "number" ? statement.ramp
+      : over === undefined ? 0 : (over < interval.end ? over : interval.end) - interval.start;
     const add = (uses: IBaseUse[], keys: readonly IBaseKey[], pace: IPace, frame: IMovingPlace | null): void => {
       if (keys.length === 0) return;
-      const ordered: readonly IBaseKey[] | number = orderKeys(keys);
-      if (typeof ordered !== "number") uses.push({ name, interval, ramp: statement.ramp ?? 0, pace, keys: ordered, in: frame });
-      else
-        refuse({
+      const ordered: readonly IBaseKey[] = orderKeys(keys, (second: number): void =>
+        tell({
           kind: "conflict",
-          value: `${ordered} s`,
+          value: `${second} s`,
           expected: "One value for each coordinate at one second",
-          reason: `Two keys of ${name} fall on ${ordered} s with different values.`,
+          reason: `Two keys of ${name} fall on ${second} s with different values, and the first one counts.`,
           fix: "Move one of the keys, or leave it out.",
-        });
+        }));
+      uses.push({ name, order, interval, yields: false, ramp, pace, keys: ordered, in: frame });
     };
 
     const seconds: readonly number[] = Array.from(one.moments, (moment: number): number => schedule.seconds[moment] ?? Number.NaN).slice(2);
@@ -75,17 +81,16 @@ export function readBases(
       for (const { value, rate } of key.values) {
         const use = one.coordinates[next++]!;
         if (Number.isNaN(seconds[index]!)) continue;
-        const divided = divideValue(rig, use, value, rate ?? null);
-        if (typeof divided === "string") {
-          refuse({
+        const parted = divideValue(rig, use, value, rate ?? null);
+        if (typeof parted === "string")
+          tell({
             kind: "unsupported",
             value,
             expected: "A share with stated parts, or a comfort for each of its coordinates",
-            reason: `${name} states one value for several coordinates. ${divided}`,
+            reason: `${name} states one value for several coordinates, which take even parts of it. ${parted}`,
             fix: "State the parts of the share or every comfort in the rig, or name its coordinates one by one.",
           });
-          continue;
-        }
+        const divided = typeof parted === "string" ? divideEvenly(rig, use, value, rate ?? null) : parted;
         for (const [part, coordinate] of use.coordinates.entries()) {
           const share: number = use.coordinates.length === 1 ? 1 : (use.shares?.[part] ?? 1 / use.coordinates.length);
           const list = named.get(coordinate) ?? { keys: [], share };
@@ -103,11 +108,11 @@ export function readBases(
     if (statement.root === undefined) continue;
     const frame: IAutoMovieRigidTransform | IMovingPlace | string = axes.frameOf(statement.root.in === undefined ? null : one.frames[0]!);
     if (typeof frame === "string") {
-      refuse({
+      tell({
         kind: "unsupported",
         value: name,
         expected: "Places of the root in a frame that has a place",
-        reason: `${name} states the root of ${staging.bodies[body]!.id} in a frame that nobody can place. ${frame}`,
+        reason: `${name} states the root of ${staging.bodies[body]!.id} in a frame that nobody can place, so these places are left out. ${frame}`,
         fix: "State the root in the world or in a frame of a body with a start.",
       });
       continue;
@@ -129,10 +134,9 @@ export function readBases(
     add(place, places, statement.pace, moving);
     add(attitude, turns, statement.pace, moving);
   }
-  if (errors.length > 0) return { success: false, value: null, errors };
   const rising = (uses: readonly IBaseUse[]): readonly IBaseUse[] =>
     [...uses].sort((a: IBaseUse, b: IBaseUse): number => a.interval.start - b.interval.start);
-  return { success: true, value: { coordinates: coordinates.map(rising), place: rising(place), attitude: rising(attitude) } };
+  return { coordinates: coordinates.map(rising), place: rising(place), attitude: rising(attitude) };
 }
 
 /** Give a coordinate its part of the limits that a fastest pace states for the whole. */

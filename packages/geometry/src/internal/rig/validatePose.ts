@@ -1,18 +1,32 @@
 import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieBone,
   IAutoMovieConstraintValidation,
   IAutoMoviePose,
+  IAutoMovieRestFrame,
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 
 import { AutoMovieGeometryViolationCollector as Collector } from "../../validation/AutoMovieGeometryViolationCollector";
-import { prepareScanJointRom } from "../joint-rom/prepareScanJointRom";
+import { prepareScanBoneRom } from "../joint-rom/prepareScanBoneRom";
 import { prepareJointSumLimits } from "../joint-rom/prepareJointSumLimits";
-import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
+import { tellFreeJoints } from "../joint-rom/tellFreeJoints";
+import { DEFAULT_JOINT_AXES } from "../kinematics/joint-axes/DEFAULT_JOINT_AXES";
 import { validateTransformScalars } from "../model-validation/validateTransformScalars";
 
+/**
+ * Check a pose against what its skeleton states.
+ *
+ * A turned joint without a stated range holds any angle. One warning names all
+ * such joints of the pose.
+ *
+ * @param restFrames Clinical angles at rest, which an unposed joint counts with
+ *   in a limit that several share. A joint without one rests at zero.
+ */
 export function validatePose(
   pose: IAutoMoviePose,
   skeleton: IAutoMovieSkeleton,
+  restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>,
 ): IAutoMovieConstraintValidation {
   const collector = new Collector();
   if (pose.skeleton !== skeleton.id)
@@ -26,6 +40,7 @@ export function validatePose(
   const helpers = new Map(skeleton.helpers?.map((bone) => [bone.bone, bone]));
   const seen = new Set<string>();
   const angles = ["flexion", "abduction", "twist"] as const;
+  const turned: IAutoMovieBone[] = [];
   for (const [i, joint] of pose.joints.entries()) {
     const path = "$input.joints[" + i + "]";
     const bone = bones.get(joint.bone);
@@ -33,11 +48,14 @@ export function validatePose(
       collector.push("type", path + ".bone", "a unique skeleton bone", joint.bone);
     seen.add(joint.bone);
     if (!bone) continue;
-    const limit = readJointRomConstraint(joint.bone, bone.constraint);
-    if (limit) prepareScanJointRom(joint.bone, limit)(joint, (axis, actual, excess) =>
+    if (angles.some((axis) => joint[axis] !== null)) turned.push(bone);
+    if (!bone.constraint) continue;
+    // Read by the axes that the clamp reads, or the two would bound the joint differently.
+    prepareScanBoneRom(bone, bone.constraint, DEFAULT_JOINT_AXES)(joint, (axis, actual, excess) =>
       collector.push("rom", path + "." + axis, "within " + joint.bone + " range", actual, excess));
   }
-  prepareJointSumLimits(skeleton).scan(pose.joints, ({ limit, actual, bound, excess }) =>
+  tellFreeJoints(turned, "$input.joints", collector);
+  prepareJointSumLimits(skeleton, restFrames).scan(pose.joints, ({ limit, actual, bound, excess }) =>
     collector.push("rom", "$input.joints", "a shared sum within " + bound + " degrees (limit " + limit + ")", actual, excess));
   for (const [i, joint] of (pose.helpers ?? []).entries()) {
     const path = "$input.helpers[" + i + "]";

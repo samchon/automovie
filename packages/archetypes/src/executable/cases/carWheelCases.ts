@@ -20,7 +20,8 @@ const BODY = [
   "floor",
   "bumper",
   "front-panel",
-  "bonnet",
+  "firewall",
+  "engine",
   "bonnet-lid",
   "cowl",
   "wing-front-left",
@@ -111,7 +112,7 @@ function wheels(kind: AutoMovieArchetypeCar.Kind): Readonly<Record<string, IArch
             along: "x",
           },
           equals: { read: { type: "size", site: load, of: "width" } },
-          within: 0.0201,
+          within: 1e-6,
         },
       ],
     },
@@ -133,6 +134,59 @@ function wheels(kind: AutoMovieArchetypeCar.Kind): Readonly<Record<string, IArch
         },
       ]),
     ),
+  };
+}
+
+/** What stands under the lid and behind it, shut and wide open. */
+function front(kind: AutoMovieArchetypeCar.Kind): Readonly<Record<string, IArchetypeCase>> {
+  const engine: IArchetypePromise = {
+    name: "the engine stands free of the body round it",
+    read: {
+      type: "gap",
+      from: ["engine"],
+      to: [
+        "firewall",
+        "cowl",
+        "bumper",
+        "front-panel",
+        "bonnet-lid",
+        "wheelhouse-wall-front-left",
+        "wheelhouse-wall-front-right",
+      ],
+    },
+    least: 0.03,
+  };
+  return {
+    [`car-${kind}-front-shut`]: {
+      create: () => car(kind),
+      promises: [
+        engine,
+        ...(["cowl", "roof"] as const).map(
+          (part): IArchetypePromise => ({
+            name: `the windscreen meets the ${part}`,
+            read: { type: "gap", from: ["windscreen"], to: [part] },
+            most: 1e-6,
+          }),
+        ),
+        {
+          name: "the firewall closes the room up to the cowl",
+          read: { type: "gap", from: ["firewall"], to: ["cowl"] },
+          most: 1e-6,
+        },
+      ],
+    },
+    [`car-${kind}-bonnet-wide-open`]: {
+      create: () => car(kind),
+      state: travelEndState({ bonnet: "travel" }),
+      promises: [
+        engine,
+        {
+          name: "the raised lid stays off the windscreen",
+          read: { type: "gap", from: ["bonnet-lid"], to: ["windscreen"] },
+          least: 0.005,
+        },
+      ],
+    },
   };
 }
 
@@ -168,11 +222,11 @@ function rearDoors(kind: "sedan" | "hatchback" | "pickup"): Readonly<Record<stri
   };
 }
 
-const refused = (
+const faulty = (
   kind: AutoMovieArchetypeCar.Kind,
   params: Parameters<typeof car>[1],
   reason: string,
-): IArchetypeCase => ({ create: () => car(kind, params), refused: reason });
+): IArchetypeCase => ({ create: () => car(kind, params), faults: reason });
 
 /** The wheels of every class inside their wheelhouses, and what has no room. */
 export const carWheelCases: Readonly<Record<string, IArchetypeCase>> = {
@@ -180,6 +234,10 @@ export const carWheelCases: Readonly<Record<string, IArchetypeCase>> = {
   ...wheels("hatchback"),
   ...wheels("van"),
   ...wheels("pickup"),
+  ...front("sedan"),
+  ...front("hatchback"),
+  ...front("van"),
+  ...front("pickup"),
   ...rearDoors("sedan"),
   ...rearDoors("hatchback"),
   ...rearDoors("pickup"),
@@ -205,48 +263,48 @@ export const carWheelCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "gap",
           from: [`pedal-${pedal}`, `pedal-${pedal}-stem`, `pedal-${pedal}-guide`],
-          to: ["bonnet", "cowl", "wheelhouse-front-left", "wheelhouse-wall-front-left"],
+          to: ["firewall", "engine", "cowl", "wheelhouse-front-left", "wheelhouse-wall-front-left"],
         },
         least: 0.02,
       }),
     ),
   },
-  "car-front-wheelhouse-shallower-than-its-tyre": refused(
+  "car-front-wheelhouse-shallower-than-its-tyre": faulty(
     "sedan",
     { frontWheelhouse: 0.2 },
     "The front wheelhouse is deeper than its tyre is wide.",
   ),
-  "car-rear-wheelhouse-shallower-than-its-tyre": refused(
+  "car-rear-wheelhouse-shallower-than-its-tyre": faulty(
     "sedan",
     { rearWheelhouse: 0.2 },
     "The rear wheelhouse is deeper than its tyre is wide.",
   ),
-  "car-front-wheel-in-the-bumper": refused(
+  "car-front-wheel-in-the-bumper": faulty(
     "sedan",
     { frontOverhang: 0.4 },
     "The front wheel arch ends behind the bumper.",
   ),
-  "car-front-door-over-the-wheel": refused(
+  "car-front-door-over-the-wheel": faulty(
     "sedan",
     { doorAxle: 0.3 },
     "The front door hangs behind the front wheel arch.",
   ),
-  "car-belt-under-the-wheel-arch": refused(
+  "car-belt-under-the-wheel-arch": faulty(
     "sedan",
     { beltHeight: 0.74 },
     "The belt line lies over the wheel arch.",
   ),
-  "car-rear-door-ahead-of-the-arch": refused(
+  "car-rear-door-ahead-of-the-arch": faulty(
     "sedan",
     { rearDoorAxle: 0.6 },
     "The rear door ends over the rear wheel arch.",
   ),
-  "car-bed-rail-under-the-wheel-arch": refused(
+  "car-bed-rail-under-the-wheel-arch": faulty(
     "pickup",
     { bedDepth: 0.02 },
     "The bed's rail lies over the wheel arch.",
   ),
-  "car-window-deeper-than-its-door": refused(
+  "car-window-deeper-than-its-door": faulty(
     "sedan",
     { windowHeight: 0.7 },
     "A side window goes down into its door.",

@@ -30,7 +30,10 @@ export namespace IAutoMovieEnvironmentWalkable {
 
   /** One connected region in world metres. DetourNavMesh.cpp:391–426. */
   export interface IRegion {
-    /** Region identity within this agent's layer. */
+    /**
+     * Region identity within this agent's layer: the first surface of the floor. Where the floor falls
+     * into several parts for this agent, `#2` and so on follows it.
+     */
     readonly id: string;
 
     /** Erode the union across traversable seams, keeping individual availability. */

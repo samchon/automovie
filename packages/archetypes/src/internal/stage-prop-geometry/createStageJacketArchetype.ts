@@ -13,6 +13,7 @@ import { scaled } from "../authored-measures/scaled";
 import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
 import { withReference } from "../authored-measures/withReference";
+import { touching } from "../contact-surfaces/touching";
 import { STAGE_JACKET_LAWS } from "./STAGE_JACKET_LAWS";
 import { STAGE_JACKET_REFERENCE } from "./STAGE_JACKET_REFERENCE";
 import { STAGE_JACKET_UNITS } from "./STAGE_JACKET_UNITS";
@@ -409,7 +410,7 @@ export function createStageJacketArchetype(
         rides: null,
       },
     ],
-    sites: [
+    sites: touching([
       ...sides.flatMap(
         ({
           side,
@@ -523,7 +524,7 @@ export function createStageJacketArchetype(
         },
       ),
       { id: "wear", kind: "socket", at: { part: null } },
-    ],
+    ]),
     physics: { mass: quantity<Dimension>("mass"), material: "composite", acoustic: "soft" },
   };
 }

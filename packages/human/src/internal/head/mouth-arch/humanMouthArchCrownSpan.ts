@@ -28,14 +28,15 @@ import { humanMouthArchContact } from "./humanMouthArchContact";
  * @param centre The contacts' sketch's centre in plan, `[lateral, depth]`.
  * @param along The crown's mesiodistal direction in plan.
  * @param planes Each shared plane's point and unit normal toward it, in plan.
- * @returns The crown's widths at its contacts and at its neck, mm.
+ * @returns The crown's widths at its contacts and at its neck, mm, or null where
+ *   no width keeps the crown behind the planes.
  */
 export function humanMouthArchCrownSpan(
   tooth: IAutoMovieHumanMouthPrior.ITooth,
   centre: readonly [number, number],
   along: readonly [number, number],
   planes: readonly { point: readonly [number, number]; toward: readonly [number, number] }[],
-): { width: number; neck: number } {
+): { width: number; neck: number } | null {
   const law: IHumanMouthCrownLaw = HUMAN_MOUTH_PRIOR_CROWN[tooth.kind];
   const outward: [number, number] = [-along[1], along[0]];
   const lean: number = law.lean / Math.hypot(1, law.lean);
@@ -70,7 +71,5 @@ export function humanMouthArchCrownSpan(
       const t: number = at / law.contact;
       neck = Math.min(neck, (bound(at * tooth.height, readings) - t * half) / (1 - t));
     }
-  if (!(neck > 0 && half > 0))
-    throw new Error(`${tooth.name} has no width behind its neighbours' planes`);
-  return { width: 2 * half, neck: 2 * neck };
+  return neck > 0 && half > 0 ? { width: 2 * half, neck: 2 * neck } : null;
 }

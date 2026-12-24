@@ -14,5 +14,10 @@ export function isHumanHairParted(hair: Pick<IAutoMovieHumanScalpHair, "style" |
     hair.style === "crop" && reachHumanHair(hair.length / 1000, HUMAN_HAIR_HELICES[hair.curl]!) > FALLING;
 }
 
-/** Longest hair that lies as combed, 22 + 11 + 10 + 4 mm of HumanGenProc's profile 4, metres. */
+/**
+ * Longest hair that lies as combed, metres.
+ *
+ * @reference HumanGenProc crates/body-render/src/pages/head_hair.rs at 63a1591e (MIT), `grow`: the
+ *   22 + 11 + 10 + 4 mm of its profile 4.
+ */
 const FALLING: number = 0.047;

@@ -52,14 +52,16 @@ export function prepareCartoonBodyMaterial(
       }
     material = create(source as IBaseColorSource & THREE.Material, mass);
     installVertexDeformations(material, deformations);
+    // Both the cutout and the deformations fill their uniforms before a draw.
+    material.userData.cartoonUniforms = material.onBeforeRender;
     materials.set(key, material);
     if (materials.size === 1) source.addEventListener("dispose", release);
   }
   const own: THREE.ShaderMaterial = material;
-  const coverage: THREE.Material["onBeforeRender"] =
-    own.userData.cartoonCoverage;
+  const fill: THREE.Material["onBeforeRender"] =
+    own.userData.cartoonUniforms;
   own.onBeforeRender = (...draw): void => {
-    coverage(...draw);
+    fill.call(own, ...draw);
     own.uniforms.uBody!.value = numbers.get(draw[4]) ?? 0;
     own.uniforms.automovieCartoonLine!.value = line;
     own.uniformsNeedUpdate = true;
@@ -110,6 +112,5 @@ function create(
       },
       { place: "map_fragment", replace: cartoonTuftGlsl("mass"), optional: true },
     ]);
-  material.userData.cartoonCoverage = material.onBeforeRender;
   return material;
 }

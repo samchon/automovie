@@ -73,7 +73,7 @@ describe("readGltfSkeletons", (): void => {
     assert.deepEqual(joints[1]!.inverseBind.slice(12), [-5, 0, 0, 1]);
   });
 
-  test("refuses a loop of nodes and too few bind matrices", (): void => {
+  test("opens a loop of nodes and tells a wrong number of bind matrices", (): void => {
     const document: Document = new Document();
     const first: Node = document.createNode("first");
     const second: Node = document.createNode("second");
@@ -82,10 +82,19 @@ describe("readGltfSkeletons", (): void => {
       .addJoint(first)
       .addJoint(second)
       .setInverseBindMatrices(document.createAccessor().setType("MAT4").setArray(new Float32Array(Matrix4.identity())));
-    assert.throws((): unknown => readGltfSkeletons(document), /skin 0 needs one inverse bind matrix for each of its 2 joints/u);
+    function told(): string[] {
+      return (readGltfSkeletons(document)[0]!.findings ?? []).map(({ path }): string => path);
+    }
+    assert.deepEqual(readGltfSkeletons(document)[0]!.joints[1]!.inverseBind, Matrix4.identity());
+    assert.deepEqual(told(), ["skins[0].inverseBindMatrices"]);
+    const three: number[] = [1, 2, 3].flatMap((): number[] => Matrix4.identity());
+    skin.setInverseBindMatrices(document.createAccessor().setType("MAT4").setArray(new Float32Array(three)));
+    assert.deepEqual(told(), ["skins[0].inverseBindMatrices"]);
     skin.setInverseBindMatrices(null);
+    assert.deepEqual(told(), []);
     first.addChild(second);
     second.addChild(first);
-    assert.throws((): unknown => readGltfSkeletons(document), /ancestor cycle/u);
+    assert.deepEqual(readGltfSkeletons(document)[0]!.joints.map(({ parent }): number | null => parent), [null, 0]);
+    assert.deepEqual(told(), ["nodes[0]"]);
   });
 });

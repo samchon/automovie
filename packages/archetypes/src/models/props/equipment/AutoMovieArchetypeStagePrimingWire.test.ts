@@ -12,6 +12,7 @@ import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExte
 import { crossedFaces } from "../../../internal/test/archetypes/crossedFaces";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeStagePrimingWire } from "./AutoMovieArchetypeStagePrimingWire";
+import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 const LOCATION = {
   file: "src/models/props/equipment/AutoMovieArchetypeStagePrimingWire.test.ts",
@@ -114,7 +115,7 @@ describe("AutoMovieArchetypeStagePrimingWire", (): void => {
       assert.equal(across(0.1 * size.pointLength!, off), 0, "the point is thinner");
       assert.equal(across(0.1 * size.pointLength!, 0), 2, "and runs up the middle");
     }
-    const refused = compiler.model.compile(
+    const faulty = compiler.model.compile(
       AutoMovieArchetypeStagePrimingWire.create({
         location: LOCATION,
         mass: FIELD_MASS,
@@ -122,8 +123,8 @@ describe("AutoMovieArchetypeStagePrimingWire", (): void => {
       }),
     );
     assert.ok(
-      !refused.success &&
-        refused.errors.some(({ reason }) => reason.includes("leave a stem")),
+      requireDrawnFaults(faulty).some(({ reason }) => reason.includes("leave a stem")),
+
     );
   });
 

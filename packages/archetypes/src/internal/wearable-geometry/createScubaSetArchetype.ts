@@ -10,6 +10,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { withReference } from "../authored-measures/withReference";
+import { touching } from "../contact-surfaces/touching";
 import { SCUBA_SET_REFERENCE } from "./SCUBA_SET_REFERENCE";
 import { SCUBA_SET_UNITS } from "./SCUBA_SET_UNITS";
 
@@ -187,7 +188,7 @@ export function createScubaSetArchetype(
         from: ["cylinder", "jacket"],
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "wear",
         kind: "socket",
@@ -202,7 +203,7 @@ export function createScubaSetArchetype(
         kind: "socket",
         at: { part: null, offset: mouth },
       },
-    ],
+    ]),
     physics: { mass: { dimension: "mass" }, material: "steel" },
   };
 }

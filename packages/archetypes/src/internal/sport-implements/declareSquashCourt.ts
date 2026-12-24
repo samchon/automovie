@@ -10,6 +10,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 
 type Dimension = AutoMovieArchetypeSquashCourt.Dimension;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
@@ -107,7 +108,7 @@ export function declareSquashCourt(
         child: { part: "tin", align: { y: "min", z: "max" } },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "front",
         kind: "socket",
@@ -132,7 +133,7 @@ export function declareSquashCourt(
           offset: { z: difference(front, quantity<Dimension>("short")) },
         },
       },
-    ],
+    ]),
     physics: { mass: quantity<Dimension>("mass"), material: "concrete" },
   };
 }

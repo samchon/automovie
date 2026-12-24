@@ -14,8 +14,8 @@ export namespace AutoMovieArchetypePogoStick {
    * Declare a pogo stick: a barrel with two footrests and a crossbar, and a
    * shaft with a rubber foot that slides up inside the barrel.
    *
-   * The model origin is the moving spring attachment, as a hop reads a body,
-   * so the foot stands `leg` below it. Place the origin at that height, not
+   * The model origin is the moving spring attachment, so the foot stands `leg`
+   * below it. Place the origin at that height, not
    * on the ground. The rider faces `+Z`. The spring is not drawn, and its
    * stiffness belongs to the motion.
    *

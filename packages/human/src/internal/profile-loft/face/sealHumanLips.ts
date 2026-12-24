@@ -10,7 +10,8 @@ const FADE: number = 0.1;
 
 /**
  * Bring the closed lips together. The slit between them is cut as wide as the
- * mesh can hold it, and both walls then move onto the line between them.
+ * mesh can hold it, and both walls then move to the line between them. No point
+ * comes nearer to it than half the gap.
  *
  * @param positions The skin in metres: forward, up and right. They change in place.
  */
@@ -25,6 +26,6 @@ export function sealHumanLips(mouth: IHumanMouth, positions: Float64Array): void
     if (Math.abs(off) >= SPREAD || behind >= open.to) continue;
     const share: number = smoothHumanShare((SPREAD - Math.abs(off)) / (SPREAD - cut)) * smoothHumanShare((1 - side) / FADE)
       * smoothHumanShare((open.to - behind) / (open.to - open.from));
-    positions[i + 1]! -= Math.sign(off) * Math.min(Math.abs(off), share * (cut - GAP / 2)) / 1000;
+    positions[i + 1]! -= Math.sign(off) * Math.min(Math.max(0, Math.abs(off) - GAP / 2), share * (cut - GAP / 2)) / 1000;
   }
 }

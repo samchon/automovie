@@ -6,6 +6,7 @@ import type { IAutoMovieBodyMeasure, IAutoMovieVector3 } from "@automovie/interf
 import { captureBody } from "../captureBody";
 import { capturePerformance } from "../capturePerformance";
 import { requireValue } from "../requireValue";
+import { takeValue } from "../takeValue";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import { prepareMotionFeaturePoint } from "./prepareMotionFeaturePoint";
 
@@ -33,7 +34,7 @@ export namespace playMotionFeatureCase {
     if (placement && rig) requireValue(entry.replace([placement.model]));
     if (placement) {
       const { model, site } = placement;
-      const reader = requireValue(entry.model.prepare(model, { tables: ["site"], sites: [site] }));
+      const reader = takeValue(entry.model.prepare(model, { tables: ["site"], sites: [site] }));
       const { frame } = requireValue(reader.read({
         type: "site", id: site, state: {}, placement: placement.frame ?? AutoMovieGeometryTransform.identity(),
       }));
@@ -72,7 +73,7 @@ function measuring(
     if (known !== undefined) return known;
     const person = performers.find((row) => row.subject === subject);
     if (person === undefined) throw new Error(`A length is measured on ${subject}, who is not in the case.`);
-    const found = requireValue(compiler.model.product(captureBody(person.body, location), { type: "measure" }));
+    const found = takeValue(compiler.model.product(captureBody(person.body, location), { type: "measure" }));
     measures.set(subject, found);
     return found;
   };

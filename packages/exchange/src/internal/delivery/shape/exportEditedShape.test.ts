@@ -74,7 +74,18 @@ function mesh(model: IAutoMovieModel, index: number = 0): IAutoMovieMesh {
 function capture(props: AutoMovieExport.IShape): AutoMovieExport.ICapturedShape {
   const result: ReturnType<typeof AutoMovieExport.captureShape> = AutoMovieExport.captureShape(props);
   assert.ok(result.success, JSON.stringify(result));
+  assert.equal(result.warnings, undefined);
   return result.value;
+}
+
+/** Capture an edit that does not fit its template, with the path of each finding. */
+function settle(props: AutoMovieExport.IShape): { shape: AutoMovieExport.ICapturedShape; paths: string[] } {
+  const result: ReturnType<typeof AutoMovieExport.captureShape> = AutoMovieExport.captureShape(props);
+  assert.ok(result.success, JSON.stringify(result));
+  return {
+    shape: result.value,
+    paths: (result.warnings ?? []).map((error: IAutoMovieExportError): string => error.path),
+  };
 }
 
 function prepare(
@@ -99,6 +110,7 @@ function prepare(
     }) },
   });
   assert.ok(result.success, JSON.stringify(result));
+  assert.equal(result.warnings, undefined);
   return result.value.prepare();
 }
 
@@ -207,14 +219,16 @@ describe("edited humanoid reimport", (): void => {
       props.frame.morphDeltas![1]!.normals!.fill(9);
       props.frame.restTransforms!.neck!.translation.y = 9;
       (props.weights as Float64Array).fill(1);
-      const refused: Awaited<ReturnType<typeof prepare>> = await prepare(shape, format, [], false);
-      assert.ok(!refused.success);
-      // Each part's driven corrective is refused at its own location, in path order.
-      assert.deepEqual(refused.errors.map((error: IAutoMovieExportError): unknown[] =>
+      const ungranted: Awaited<ReturnType<typeof prepare>> = await prepare(shape, format, [], false);
+      assert.ok(ungranted.success, JSON.stringify(ungranted));
+      ungranted.value.dispose();
+      // Each part's driven corrective is told at its own location, in path order.
+      assert.deepEqual((ungranted.warnings ?? []).map((error: IAutoMovieExportError): unknown[] =>
         [error.value, ["torso", "head"].filter((part: string): boolean => error.path.includes(part))]),
       [["driver", ["head"]], ["driver", ["torso"]]]);
       const prepared: Awaited<ReturnType<typeof prepare>> = await prepare(shape, format);
       assert.ok(prepared.success, JSON.stringify(prepared));
+      assert.equal(prepared.warnings, undefined);
       const { outcomes } = prepared.value.report;
       const delivery: ReturnType<typeof prepared.value.write> = prepared.value.write();
       assert.ok(delivery.success);
@@ -401,20 +415,24 @@ describe("committed rest shape", (): void => {
     assert.deepEqual(result.errors.map((error: IAutoMovieExportError): string => error.kind), ["capacity"]);
   });
 
-  test("refuses stale correspondences, unencodable channels and missing joints", (): void => {
+  test("keeps the template where correspondences, channels and joints do not fit it", (): void => {
     const props: AutoMovieExport.IShape = edit();
-    const result: ReturnType<typeof AutoMovieExport.captureShape> = AutoMovieExport.captureShape({
+    const { shape, paths } = settle({
       ...props, revision: "", weights: [], parts: [{ id: "part-1", vertices: Uint32Array.of(0, 1, 2, 4) }],
       frame: { ...props.frame, restTransforms: { head: rest(1) }, restFrames: { spine: { twist: { sign: 0 as 1, neutral: 0 } } } },
     });
-    assert.ok(!result.success);
-    assert.deepEqual(result.errors.map((error: IAutoMovieExportError): string => error.path),
-      ["revision", "weights", "frame.restTransforms", "frame.restFrames", "parts[0].vertices"]);
+    assert.deepEqual(paths, ["revision", "weights", "frame.restTransforms", "frame.restFrames", "parts[0].vertices"]);
+    assert.equal(mesh(shape.model), mesh(props.model));
+    assert.deepEqual(shape.model.skeleton, props.model.skeleton);
+    assert.deepEqual(shape.weights, new Float64Array(3));
+    assert.deepEqual(shape.restFrames, { spine: {} });
     props.frame.positions[0] = Number.MAX_VALUE;
     props.frame.morphDeltas![1]!.normals![0] = NaN;
-    const invalid: ReturnType<typeof AutoMovieExport.captureShape> = AutoMovieExport.captureShape(props);
-    assert.ok(!invalid.success);
-    assert.deepEqual(invalid.errors.map((error: IAutoMovieExportError): string => error.path), ["frame.positions", "frame.morphDeltas[1].normals"]);
+    const unfit: ReturnType<typeof settle> = settle(props);
+    assert.deepEqual(unfit.paths, ["frame.positions", "frame.morphDeltas[1].normals"]);
+    // The one part uses the vertex without a position, so its shape stays the template's.
+    assert.equal(mesh(unfit.shape.model), mesh(props.model));
+    assert.equal(unfit.shape.model.skeleton!.bones[1]!.rest.translation.x, 2);
   });
 
   test("reads the scalar defaults once, in target order", (): void => {
@@ -462,7 +480,7 @@ describe("committed rest shape", (): void => {
   });
 
   for (const problem of ["rotation", "scale", "translation"] as const)
-    test(`rejects unrepresentable rest ${problem}`, (): void => {
+    test(`keeps the template's joint for an unrepresentable rest ${problem}`, (): void => {
       const props: AutoMovieExport.IShape = edit();
       const transform: IAutoMovieTransform = rest(0);
       if (problem === "rotation") transform.rotation.w = 2;
@@ -471,9 +489,12 @@ describe("committed rest shape", (): void => {
       const result: ReturnType<typeof AutoMovieExport.captureShape> = AutoMovieExport.captureShape({
         ...props, frame: { ...props.frame, restTransforms: { hips: transform } },
       });
-      assert.ok(!result.success, problem);
-      assert.deepEqual(result.errors.map((error: IAutoMovieExportError): string => error.path + ":" + error.value),
+      assert.ok(result.success, problem);
+      assert.deepEqual((result.warnings ?? []).map((error: IAutoMovieExportError): string => error.path + ":" + error.value),
         ["frame.restTransforms:hips"]);
+      assert.deepEqual(result.value.model.skeleton!.bones[0]!.rest, rest(0));
+      // The rest of the edit still applies.
+      assert.equal(mesh(result.value.model).positions[3], 2);
     });
 
   test("uses the evaluated neutral sentinel only for explicit undriven slots", (): void => {
@@ -486,12 +507,9 @@ describe("committed rest shape", (): void => {
     const missing: (number | undefined)[] = new Array<number | undefined>(3);
     missing[1] = undefined;
     missing[2] = undefined;
-    const result: ReturnType<typeof AutoMovieExport.captureShape> = AutoMovieExport.captureShape({
-      ...props, weights: missing,
-    });
-    assert.ok(!result.success);
-    assert.deepEqual(result.errors.map((error: IAutoMovieExportError): string => error.path),
-      ["weights[0]", "weights[1]"]);
+    const { shape, paths } = settle({ ...props, weights: missing });
+    assert.deepEqual(paths, ["weights[0]", "weights[1]"]);
+    assert.deepEqual(shape.weights, new Float64Array(3));
   });
 
   test("keeps a neutral frame and its target defaults independent from a subsequent edit", (): void => {
@@ -544,20 +562,22 @@ describe("committed rest shape", (): void => {
   test("reports mismatched source identities and unsupported rows in declaration order", (): void => {
     const props: AutoMovieExport.IShape = edit();
     const deltas: readonly AutoMovieExport.IShapeDelta[] = props.frame.morphDeltas!;
-    const result: ReturnType<typeof AutoMovieExport.captureShape> = AutoMovieExport.captureShape({
+    const { shape, paths } = settle({
       ...props, frame: { ...props.frame, morphDeltas: [
         { ...deltas[0]!, name: "bend" },
         { ...deltas[1]!, indices: Uint32Array.of(4) },
         { ...deltas[2]!, indices: Uint32Array.of(2, 2), positions: new Float32Array(6) },
       ] },
     });
-    assert.ok(!result.success);
-    assert.deepEqual(result.errors.map((error: IAutoMovieExportError): string => error.path), [
-      "frame.morphDeltas[1]", "frame.morphDeltas[1].indices", "frame.morphDeltas[2].indices", "parts[0]",
-    ]);
+    assert.deepEqual(paths, ["frame.morphDeltas[1].indices", "frame.morphDeltas[2].indices", "parts[0]"]);
+    // The part carries the targets of the edit. Each takes the driver of its name,
+    // and one without usable support changes nothing.
+    const targets: readonly IAutoMovieMeshMorphTarget[] = mesh(shape.model).targets!;
+    assert.deepEqual(targets.map(({ name, driver, positions }: IAutoMovieMeshMorphTarget): unknown[] =>
+      [name, driver !== undefined, positions.length]), [["bend", true, 12], ["bend", true, 0], ["corner", false, 0]]);
   });
 
-  test("requires separate explicit omissions for live contact and relief", async (): Promise<void> => {
+  test("tells live contact and relief until each has its explicit omission", async (): Promise<void> => {
     const props: AutoMovieExport.IShape = edit();
     const source: IAutoMovieMesh = mesh(props.model);
     source.reliefWeights = [0, 0.5, 1, 1];
@@ -566,22 +586,25 @@ describe("committed rest shape", (): void => {
       carriers: ["spine"], pairs: [], clearance: 0, vertexRegions: [0, 0, 0, 0],
     };
     const shape: AutoMovieExport.ICapturedShape = capture(props);
-    const refused: Awaited<ReturnType<typeof prepare>> = await prepare(shape, "glb");
-    assert.ok(!refused.success);
-    assert.deepEqual(refused.errors.map((e: IAutoMovieExportError): string | number | null => e.value), ["contact", "material"]);
+    const ungranted: Awaited<ReturnType<typeof prepare>> = await prepare(shape, "glb");
+    assert.ok(ungranted.success, JSON.stringify(ungranted));
+    ungranted.value.dispose();
+    assert.deepEqual((ungranted.warnings ?? []).map((e: IAutoMovieExportError): string | number | null => e.value), ["contact", "material"]);
     const path: string[] = ["model", props.model.id, "part", "part-1"];
     const partial: Awaited<ReturnType<typeof prepare>> = await prepare(shape, "glb", [
       { feature: "contact", loss: "unsupported", source: path },
       { feature: "material", loss: "unsupported", source: path },
     ]);
-    assert.ok(!partial.success);
-    assert.deepEqual(partial.errors.map((error: IAutoMovieExportError): string => error.path),
+    assert.ok(partial.success, JSON.stringify(partial));
+    partial.value.dispose();
+    assert.deepEqual((partial.warnings ?? []).map((error: IAutoMovieExportError): string => error.path),
       [JSON.stringify([...path, "reliefWeights"])]);
     const approved: Awaited<ReturnType<typeof prepare>> = await prepare(shape, "glb", [
       { feature: "contact", loss: "unsupported", source: path },
       { feature: "material", loss: "unsupported", source: [...path, "reliefWeights"] },
     ]);
     assert.ok(approved.success, JSON.stringify(approved));
+    assert.equal(approved.warnings, undefined);
     approved.value.dispose();
   });
 });

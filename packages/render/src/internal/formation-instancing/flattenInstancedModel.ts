@@ -14,9 +14,7 @@ import { buildSceneModel } from "../scene-assembly/buildSceneModel";
 import { collectOwnedResources } from "../scene-assembly/collectOwnedResources";
 import { collectSceneMeshes } from "../scene-assembly/collectSceneMeshes";
 import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
-import { isMesh } from "../three-kinds/isMesh";
 import { isMeshStandardMaterial } from "../three-kinds/isMeshStandardMaterial";
-import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
 import type { IInstancedGeometry } from "./IInstancedGeometry";
 import type { IInstancedModelRepresentation } from "./IInstancedModelRepresentation";
 import { bakeFormationCycle } from "./bakeFormationCycle";
@@ -36,12 +34,14 @@ import { flattenRigidParts } from "./flattenRigidParts";
  * per member; actual submission counts belong to renderer observation.
  *
  * Passing `bake` additionally bakes the model's whole repertoire
- * (bakeFormationCycle); a model that declares no gait, or carries no
- * skeleton to move, returns a null cycle and renders exactly as before. The
+ * (bakeFormationCycle); a model without a motion, and without a skeleton
+ * and a gait, returns a null cycle and renders exactly as before. The
  * generated model's original geometries/skeletons are temporary extraction
  * inputs and retire after successful merge/bake; materials and emitted tables
- * transfer to the returned representation. Refusal independently rolls back all
+ * transfer to the returned representation. A failure independently rolls back all
  * acquisitions that this child completed before its parent receives a result.
+ * What a part cannot give to one instanced draw is named by an error beside the
+ * value, which is null only where no part can be drawn.
  *
  * `resolveTexture` gives the materials their bound textures, as
  * `buildSceneModel` takes it; without it a bound slot stays empty.
@@ -49,22 +49,16 @@ import { flattenRigidParts } from "./flattenRigidParts";
 export function flattenInstancedModel(
   model: IAutoMovieModel,
   owner: string = `Instanced runtime model "${model.id}"`,
-  bake?: Pick<IAutoMovieRenderBakeFormationCycleProps, "samples" | "takes">,
+  bake?: Pick<IAutoMovieRenderBakeFormationCycleProps, "samples" | "takes" | "motions">,
   path?: string,
   resolveTexture?: AutoMovieRenderTextureResolver,
 ): IAutoMovieResult<IInstancedModelRepresentation, IAutoMovieConstraintError, IInstancedModelRepresentation | null> {
   const built: ReturnType<typeof buildSceneModel> = buildSceneModel(model, resolveTexture);
   const sourceResources: readonly IOwnedResource[] =
     collectOwnedResources(built.object);
-  const temporary: Set<THREE.BufferGeometry | THREE.Skeleton> = new Set();
-  built.object.traverse((object: THREE.Object3D): void => {
-    if (!isMesh(object)) return;
-    temporary.add(object.geometry);
-    if (isSkinnedMesh(object)) temporary.add(object.skeleton);
-  });
+
   let representation: IInstancedGeometry | undefined;
-  let refusal: IAutoMovieResult.IFailure<null, IAutoMovieConstraintError> | undefined;
-  let bakeErrors: readonly IAutoMovieConstraintError[] | undefined;
+  const errors: IAutoMovieConstraintError[] = [];
   let cycle: IAutoMovieRenderFormationCycle | null = null;
   try {
     built.object.updateMatrixWorld(true);
@@ -92,21 +86,22 @@ export function flattenInstancedModel(
       path,
       built.parts,
     );
-    if (flattened.success) representation = flattened.value;
-    else refusal = flattened;
+    representation = flattened.value ?? undefined;
+    if (!flattened.success) errors.push(...flattened.errors);
     // Geometry first, then the bake: baking poses the built object, and the
     // flattened vertices above are the rest-space ones the bake's matrices are
     // measured against.
-    if (bake !== undefined && refusal === undefined) {
+    if (bake !== undefined && representation !== undefined) {
       const baked: ReturnType<typeof bakeFormationCycle> = bakeFormationCycle({
         model,
         built,
         parts,
         samples: bake.samples,
         ...(bake.takes === undefined ? {} : { takes: bake.takes }),
+        ...(bake.motions === undefined ? {} : { motions: bake.motions }),
       });
       cycle = baked.value;
-      if (!baked.success) bakeErrors = baked.errors;
+      if (!baked.success) errors.push(...baked.errors);
     }
   } catch (error) {
     // The source collection already holds the skinned meshes' skeletons.
@@ -125,27 +120,29 @@ export function flattenInstancedModel(
     );
     throw error;
   }
-  if (refusal !== undefined) {
+  if (representation === undefined) {
     reportSceneRetirement(
       sourceResources.map(
         (resource: IOwnedResource): (() => void) => (): void =>
           resource.dispose(),
       ),
     );
-    return refusal;
+    return { success: false, value: null, errors };
   }
+  // The materials of the parts that are left out go with the geometries.
+  const kept: ReadonlySet<IOwnedResource> = new Set(representation.materials);
   try {
     reportSceneRetirement(
-      [...temporary].map(
-        (resource: THREE.BufferGeometry | THREE.Skeleton): (() => void) =>
+      sourceResources.filter((resource): boolean => !kept.has(resource)).map(
+        (resource: IOwnedResource): (() => void) =>
           (): void =>
             resource.dispose(),
       ),
     );
   } catch (error) {
     const transferred: Set<IOwnedResource> = new Set<IOwnedResource>([
-      representation!.geometry,
-      ...representation!.materials,
+      representation.geometry,
+      ...representation.materials,
       ...(cycle === null
         ? []
         : [...cycle.takes.values()].map(
@@ -165,8 +162,6 @@ export function flattenInstancedModel(
     );
     throw error;
   }
-  const value: IInstancedModelRepresentation = { ...representation!, cycle };
-  return bakeErrors === undefined
-    ? { success: true, value }
-    : { success: false, value, errors: bakeErrors };
+  const value: IInstancedModelRepresentation = { ...representation, cycle };
+  return errors.length === 0 ? { success: true, value } : { success: false, value, errors };
 }

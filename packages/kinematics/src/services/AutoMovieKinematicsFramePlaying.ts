@@ -19,6 +19,12 @@ export namespace AutoMovieKinematicsFramePlaying {
 
     /** The frames that are followed. */
     readonly frames: readonly IAutoMovieFrameReference[];
+
+    /**
+     * Greatest error of a length, metres, as the staging of the motion states it. The motion does not
+     * keep it. A frame that is laid onto a surface needs it to be laid as it was in the staging.
+     */
+    readonly tolerance: number;
   }
 
   /** One reading. */
@@ -49,13 +55,16 @@ export namespace AutoMovieKinematicsFramePlaying {
    * asked frames are computed, so a camera, a light or a sound that follows one
    * place pays for one chain.
    *
-   * A frame that names a moment reads it there. An unknown name is refused with the
-   * field that states it. So is a frame where only a base would have it, because a
-   * motion does not keep its bases.
+   * A frame that names a moment reads it there, and one outside the motion at the nearest
+   * second. A frame with an unknown name is `null` at every second, with an error at the
+   * field that states it. A motion does not keep its bases, its manners and what was drawn. So
+   * a frame of the base alone is read where the motion has it, and a drawn deviation and a
+   * shift by a manner are left out, which is told. All other frames are followed as if they
+   * had been asked alone. Only a damaged motion has no reader.
    */
   export function prepare(
     props: IProps,
-  ): IAutoMovieStagingResult<IAutoMovieCompilerReader<IRead, readonly (IFrame | null)[]>> {
+  ): IAutoMovieStagingResult<IAutoMovieCompilerReader<IRead, readonly (IFrame | null)[]>, IAutoMovieCompilerReader<IRead, readonly (IFrame | null)[]> | null> {
     return prepareFrames(props);
   }
 }

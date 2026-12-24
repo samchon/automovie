@@ -113,6 +113,15 @@ export namespace AutoMovieArchetypeBox {
 
     /** The round bar and mounts of each side that `sideHandles` adds. */
     bar: IBar;
+
+    /** Color of the carton, as `#rrggbb`. */
+    boardColor: string;
+
+    /** Color of the flaps that `flaps` adds. */
+    flapColor: string;
+
+    /** Color of the bars and their mounts. */
+    barColor: string;
   }
 
   /** A side handle, metres. */
@@ -154,7 +163,7 @@ export namespace AutoMovieArchetypeBox {
 
     /**
      * The payload the carton's maker rates it for, kilograms. A heavier `load` is
-     * refused. Absent, nothing limits the load.
+     * reported. Absent, nothing limits the load.
      */
     rating?: number;
 

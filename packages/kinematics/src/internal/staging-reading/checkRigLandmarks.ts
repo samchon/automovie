@@ -39,6 +39,7 @@ export function checkRigLandmarks({ rig, names }: IRigLayout, report: IReadingRe
           expected: `Weights that sum to 1 within ${UNIT_TOLERANCE}`,
           reason: `The weights of "${id}" sum to ${sum}, so its place depends on where the world begins.`,
           fix: "Divide each weight by the sum.",
+          ...(Math.abs(sum) > UNIT_TOLERANCE ? { remedy: { at: [...place, "source"], to: source.map((part) => ({ ...part, weight: part.weight / sum })), note: "Each weight is read as divided by the sum." } } : {}),
         });
       checkNumber(report, [...place, "cover"], cover, { least: 0, unit: "m" });
     });

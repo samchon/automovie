@@ -1,5 +1,6 @@
 import type {
   AutoMovieVector3Tuple,
+  IAutoMovieConstructionDiagnostic,
   IAutoMovieHumanEyeGlobe,
   IAutoMovieHumanExtremityDimensions,
   IAutoMovieHumanSharedSkeleton,
@@ -46,11 +47,13 @@ export function registerHumanSurface(input: {
     drawn[3 * v + 1] = charts[2 * v]!;
     drawn[3 * v + 2] = 2 * Math.PI * charts[2 * v + 1]!;
   }
+  const notes: IAutoMovieConstructionDiagnostic[] = [...surface.notes];
   const mesh: IRegisteredHumanConstruction.IPacked["mesh"] = {
     positions, indices, owners,
     coordinates: settleHumanOpenings(
       { positions, indices, owners, coordinates: drawn },
       [...[...POCKETS.keys()].map((pocket) => [pocket]), [...HUMAN_MOUTH_LINING_OWNERS]],
+      notes,
     ),
   };
 
@@ -63,13 +66,13 @@ export function registerHumanSurface(input: {
     const points: AutoMovieVector3Tuple[] = [];
     for (let i = 0; i < positions.length; i += 3)
       if (mesh.coordinates[i] === owner) points.push([positions[i]!, positions[i + 1]!, positions[i + 2]!]);
-    return { name, ...registerHumanEye([x / 1000, y / 1000, z / 1000], points, eyeGlobe) };
+    return { name, ...registerHumanEye([x / 1000, y / 1000, z / 1000], points, eyeGlobe, notes) };
   });
 
   return {
     skeleton, bind, mesh, frames,
     options: {
-      ...options, ...face, leftFrames, eyePieces, ...(eyeGlobe && { eyeGlobe }), diagnostics: [],
+      ...options, ...face, leftFrames, eyePieces, ...(eyeGlobe && { eyeGlobe }), diagnostics: notes,
       mouthPieces: buildHumanMouthPieces(face.mouth),
     },
   };

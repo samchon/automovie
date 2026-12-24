@@ -146,10 +146,10 @@ export const cableCarCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "cable-car-doorway-too-wide": {
     create: () => cableCar({ doorWidth: 1.5 }),
-    refused: "The open leaves stay beside the cabin.",
+    faults: "The open leaves stay beside the cabin.",
   },
   "cable-car-benches-through-each-other": {
     create: () => cableCar({ seatDepth: 1.2 }),
-    refused: true,
+    faults: true,
   },
 };

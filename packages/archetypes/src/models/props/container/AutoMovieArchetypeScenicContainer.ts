@@ -12,6 +12,7 @@ import { AutoMovieArchetypeCargoPod } from "./AutoMovieArchetypeCargoPod";
 import { AutoMovieArchetypeMoldedCrate } from "./AutoMovieArchetypeMoldedCrate";
 import { AutoMovieArchetypePlankCoffer } from "./AutoMovieArchetypePlankCoffer";
 import { AutoMovieArchetypeScenicBasket } from "./AutoMovieArchetypeScenicBasket";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /**
  * Replays the saved scenic container shapes and their supported placement
@@ -126,13 +127,13 @@ export namespace AutoMovieArchetypeScenicContainer {
     | "cargoPod";
 
   /** The five accepted saved selectors in gallery order. */
-  export const KINDS: readonly Kind[] = [
-    "coilBasket",
-    "woodenFishBasket",
-    "plankCoffer",
-    "moldedCrate",
-    "cargoPod",
-  ];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    coilBasket: true,
+    woodenFishBasket: true,
+    plankCoffer: true,
+    moldedCrate: true,
+    cargoPod: true,
+  });
 
   /**
    * Supported `top` on a lid or cap and supported `inside` on the floor of the

@@ -82,15 +82,15 @@ export namespace BakeJobs {
   }
 
   /**
-   * Whether a job's refusal leaves its page to play the act's first scene.
+   * Whether a job's page plays the act's first scene in place of its trial.
    *
    * An act copied from a scene opens on a base of its own, so one that needs
-   * the base its scene gives it refuses on `base`. A staged trial brings the
-   * entry it needs, and its refusal stays a refusal.
+   * the base its scene gives it fails on `base`. A staged trial brings the
+   * entry it needs, so its own take is shown with what is wrong with it.
    *
-   * @param job The refused job.
-   * @param kind The refusal's kind.
-   * @returns Whether the refusal is the act's entry requirement.
+   * @param job The job whose take does not play as declared.
+   * @param kind The kind of its first finding.
+   * @returns Whether the finding is the act's entry requirement.
    */
   export function needsScene(job: IBakeJob, kind: string): boolean {
     return job.unstaged && kind === "base";

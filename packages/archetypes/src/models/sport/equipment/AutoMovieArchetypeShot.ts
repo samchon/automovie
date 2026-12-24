@@ -9,6 +9,7 @@ import { SHOT_BANDS } from "../../../internal/sport-implements/SHOT_BANDS";
 import { SHOT_REFERENCE } from "../../../internal/sport-implements/SHOT_REFERENCE";
 import { SHOT_UNITS } from "../../../internal/sport-implements/SHOT_UNITS";
 import { createShotArchetype } from "../../../internal/sport-implements/createShotArchetype";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Canonical producer and authoring contract for Shot. */
 export namespace AutoMovieArchetypeShot {
@@ -27,7 +28,7 @@ export namespace AutoMovieArchetypeShot {
    * The free dimensions:
    *
    * - `diameter`: metres.
-   * - `mass`: kilograms, no less than the rule admits.
+   * - `mass`: kilograms; the reference is the least that the rule admits.
    */
   export type Dimension = "diameter" | "mass";
 
@@ -37,8 +38,8 @@ export namespace AutoMovieArchetypeShot {
   > = SHOT_REFERENCE;
 
   /**
-   * The parameters: the category, and any free dimension fixed to a value
-   * inside its band.
+   * The parameters: the category, and any free dimension the author states, inside
+   * the rule's range or not.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
     location: IAutoMovieCompilerLocation;
@@ -50,7 +51,7 @@ export namespace AutoMovieArchetypeShot {
   }
 
   /** Every category, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = ["men", "women"];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({ men: true, women: true });
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<

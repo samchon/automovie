@@ -1,6 +1,4 @@
-/** Ear surfaces of the generated and the native head. */
+/** Ear surfaces of a head: the auricle and the walls of its hollow. */
 export const HUMAN_EAR_OWNERS: ReadonlySet<string> = new Set([
-  "auricle.left", "auricle.right", "auricle.left.concha", "auricle.right.concha",
-  "auricle.left.helix", "auricle.right.helix", "auricle.left.back", "auricle.right.back",
-  "ear", "ear.mirror",
+  "auricle.left", "auricle.right", "auricle.left.hollow", "auricle.right.hollow",
 ]);

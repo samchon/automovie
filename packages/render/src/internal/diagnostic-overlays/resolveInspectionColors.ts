@@ -7,16 +7,16 @@ import { matchInspectionPath } from "../inspection-identity/matchInspectionPath"
 import { hex } from "./hex";
 
 /**
- * Decide the legend text and colour of every mark kind drawn in one picture,
- * and refuse a picture whose colours would be ambiguous.
+ * Decide the legend text and colour of every mark kind drawn in one picture, and
+ * say in the text where a colour would be ambiguous.
  *
  * A kind takes the label and colour its marks carry, or the colour of the last
- * `recolor` entry whose pattern matches the kind under the path grammar. Two
- * marks of one kind that disagree on either throw, because one kind is then two
- * things. Two kinds that end up in one colour throw naming both, and so does a
- * kind whose colour is one of `reserved`, such as the flag colour or a shade's
- * surface colour, naming the kind and the reserved use. Kinds come in the order
- * their first mark appears.
+ * `recolor` entry whose pattern matches the kind under the path grammar. Where
+ * two marks of one kind disagree on either, the first one holds and the text
+ * lists what the others ask for. A kind that ends up in the colour of another
+ * one or of a `reserved` use, such as the flag colour or a shade's surface
+ * colour, keeps it, and the text names whose colour it shares. Kinds come in the
+ * order their first mark appears.
  */
 export function resolveInspectionColors(
   props: IAutoMovieResolveInspectionColorsProps,
@@ -25,6 +25,7 @@ export function resolveInspectionColors(
     string,
     { label: string; color: number }
   >();
+  const others: Map<string, Set<string>> = new Map<string, Set<string>>();
   for (const mark of props.marks) {
     const known: IAutoMovieInspectionKindStyle | undefined = kinds.get(
       mark.kind,
@@ -32,10 +33,14 @@ export function resolveInspectionColors(
     if (known === undefined)
       kinds.set(mark.kind, { label: mark.label, color: mark.color });
     else if (known.label !== mark.label || known.color !== mark.color)
-      throw new Error(
-        `Mark kind ${mark.kind} is given two legend entries, "${known.label}" #${hex(known.color)} and "${mark.label}" #${hex(mark.color)}`,
-      );
+      others.set(mark.kind, (others.get(mark.kind) ?? new Set<string>())
+        .add(`"${mark.label}" #${hex(mark.color)}`));
   }
+  const names: ReadonlyMap<string, string> = new Map(
+    [...kinds].map(([kind, { label }]): [string, string] => [kind, `"${label}"`]),
+  );
+  for (const [kind, asked] of others)
+    kinds.get(kind)!.label += ` (also asked as ${[...asked].join(", ")})`;
 
   // The request's colours replace the producers' defaults, the last matching entry winning.
   for (const [kind, entry] of kinds)
@@ -53,11 +58,8 @@ export function resolveInspectionColors(
   );
   for (const [kind, entry] of kinds) {
     const owner: string | undefined = owners.get(entry.color);
-    if (owner !== undefined)
-      throw new Error(
-        `Mark kind ${kind} and ${owner} share the colour #${hex(entry.color)}`,
-      );
-    owners.set(entry.color, `mark kind ${kind}`);
+    if (owner === undefined) owners.set(entry.color, names.get(kind)!);
+    else entry.label += ` (same colour as ${owner})`;
   }
   return kinds;
 }

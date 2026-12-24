@@ -1,4 +1,4 @@
-import type { IAutoMovieHumanJointTable, IAutoMovieHumanSharedSkeleton } from "@automovie/interface";
+import type { IAutoMovieHumanJointTable, IAutoMovieHumanSharedSkeleton, IAutoMovieJointAxes } from "@automovie/interface";
 
 import { humanJointAxes } from "./humanJointAxes";
 
@@ -7,11 +7,15 @@ import { humanJointAxes } from "./humanJointAxes";
  *
  * These are population reference arcs (Soucie et al. 2011, Haemophilia 17(3),
  * where measured). Neither endpoint establishes drive effort.
+ *
+ * @param skeleton The body's joints, each with the axes of its own bone if it has them.
  */
 export function humanJointTable(
-  skeleton: { readonly bones: readonly Pick<IAutoMovieHumanSharedSkeleton.IBone, "bone">[] },
+  skeleton: { readonly bones: readonly (Pick<IAutoMovieHumanSharedSkeleton.IBone, "bone"> & { readonly axes?: IAutoMovieJointAxes })[] },
 ): IAutoMovieHumanJointTable {
-  const byBone = humanJointAxes();
+  const byBone = humanJointAxes(new Map(
+    skeleton.bones.flatMap(({ bone, axes }): [string, IAutoMovieJointAxes][] => axes ? [[bone, axes]] : []),
+  ));
   return {
     joints: skeleton.bones.map(
       (bone): IAutoMovieHumanJointTable.IJoint => ({

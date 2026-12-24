@@ -8,15 +8,13 @@ import { scaled } from "../authored-measures/scaled";
 import { statedOrPublished } from "../authored-measures/statedOrPublished";
 import { sum } from "../authored-measures/sum";
 import { withReference } from "../authored-measures/withReference";
+import { touching } from "../contact-surfaces/touching";
 import { sheetOf } from "../yielding-parts/sheetOf";
 import { MEDAL_BANDS } from "./MEDAL_BANDS";
 import { MEDAL_REFERENCE } from "./MEDAL_REFERENCE";
 import { MEDAL_UNITS } from "./MEDAL_UNITS";
 
 type Dimension = AutoMovieArchetypeMedal.Dimension;
-
-/** The straight pieces round the closed loop of ribbon. */
-const PIECES: number = 32;
 
 /** A round medal on a closed loop of ribbon whose top is the origin. */
 export function createMedalArchetype(
@@ -69,12 +67,12 @@ export function createMedalArchetype(
           type: "loft",
           closed: true,
           outer: [
-            { y: 0, radius: outer, segments: PIECES },
-            { y: ribbonWidth, radius: outer, segments: PIECES },
+            { y: 0, radius: outer },
+            { y: ribbonWidth, radius: outer },
           ],
           inner: [
-            { y: 0, radius: inner, segments: PIECES },
-            { y: ribbonWidth, radius: inner, segments: PIECES },
+            { y: 0, radius: inner },
+            { y: ribbonWidth, radius: inner },
           ],
         },
         color: "#1f4fa3",
@@ -104,7 +102,7 @@ export function createMedalArchetype(
         child: { part: "ribbon" },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "hold",
         kind: "handle",
@@ -145,7 +143,7 @@ export function createMedalArchetype(
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
       },
-    ],
+    ]),
     physics: { mass: quantity<Dimension>("mass"), material: "steel" },
   };
 }

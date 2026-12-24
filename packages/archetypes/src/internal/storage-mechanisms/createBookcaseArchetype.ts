@@ -5,6 +5,7 @@ import type {
 
 import type { AutoMovieArchetypeBookcase } from "../../models/furniture/AutoMovieArchetypeBookcase";
 import type { AutoMovieArchetypeStorage } from "../../models/furniture/AutoMovieArchetypeStorage";
+import { touching } from "../contact-surfaces/touching";
 import { declareStorageFaces } from "./declareStorageFaces";
 import { drawStorage } from "./drawStorage";
 
@@ -90,13 +91,13 @@ export function createBookcaseArchetype(
         },
         count: shelves,
         first: 1,
-        sites: [
+        sites: touching([
           {
             id: "shelf",
             kind: "stack-top",
             at: { part: "shelf", align: { y: "max" } },
           },
-        ],
+        ]),
       },
     ],
     connections: [
@@ -125,7 +126,7 @@ export function createBookcaseArchetype(
         child: { part: "shelf", align: { y: "min", z: "min" } },
       },
     ],
-    sites: declareStorageFaces(width, height, depth),
+    sites: touching(declareStorageFaces(width, height, depth)),
     physics: { mass, material: "composite", acoustic: "wood" },
   };
 }

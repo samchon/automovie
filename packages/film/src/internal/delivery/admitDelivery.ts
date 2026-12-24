@@ -16,9 +16,13 @@ import { DELIVERY_PROPERTIES } from "./DELIVERY_PROPERTIES";
 import { deliveryTrackError } from "./deliveryTrackError";
 
 /**
- * Admit an export generation's request operands, coordinate basis, units,
+ * Judge an export generation's request operands, coordinate basis, units,
  * revision, byte budget, scoped grants, and conversion error-budget evidence
  * inside `@automovie/film` without serializing output bytes.
+ *
+ * What the delivery can go on with is told in the warnings. Fail only where
+ * no file can come of the request: a limit that bounds nothing, an empty
+ * selection or interval, another revision or a capture over its own limit.
  */
 export function admitDelivery(
   input: IDeliveryAdmissionInput,
@@ -29,13 +33,14 @@ export function admitDelivery(
 > {
   const { request, capture, resources, outcomes, localTracks = false } = input;
   const errors: IAutoMovieExportError[] = [];
+  const warnings: IAutoMovieExportError[] = [];
 
-  validateRequest(request, errors);
-  const { budgets, grants } = preparePolicy(request, errors);
+  validateRequest(request, errors, warnings);
+  const { budgets, grants } = preparePolicy(request, warnings);
 
   if (capture !== null) {
     if (capture.basis !== "right-handed-y-up")
-      errors.push(
+      warnings.push(
         deliveryTrackError(
           "binding",
           "capture.basis",
@@ -46,7 +51,7 @@ export function admitDelivery(
         ),
       );
     if (capture.metersPerUnit !== 1)
-      errors.push(
+      warnings.push(
         deliveryTrackError(
           "binding",
           "capture.metersPerUnit",
@@ -83,7 +88,7 @@ export function admitDelivery(
         ),
       );
 
-    checkOutcomes(budgets, grants, outcomes, errors, localTracks);
+    checkOutcomes(budgets, grants, outcomes, warnings, localTracks);
   }
 
   const report: IAutoMovieExportReport = {
@@ -102,8 +107,8 @@ export function admitDelivery(
     outcomes: [...outcomes],
   };
 
-  if (errors.length > 0) return { success: false, value: report, errors };
-  return { success: true, value: report };
+  if (errors.length > 0) return { success: false, value: report, errors: [...errors, ...warnings] };
+  return { success: true, value: report, ...(warnings.length ? { warnings } : {}) };
 }
 
 function indexUnique<T>(
@@ -116,13 +121,13 @@ function indexUnique<T>(
   const invalid: Set<string> = new Set();
   for (const item of items) {
     const key: string = keyOf(item);
+    // The first record of a name stands. The delivery uses the same one.
     if (key.length === 0 || map.has(key)) invalid.add(key);
-    map.set(key, item);
+    else map.set(key, item);
   }
   for (const key of Array.from(invalid).sort(
     AutoMovieGeometryText.compareCodeUnits,
   )) {
-    map.delete(key);
     errors.push(
       deliveryTrackError(
         "identity",
@@ -152,6 +157,7 @@ function sameSourcePath(
 function validateRequest(
   request: IAutoMovieExportRequest,
   errors: IAutoMovieExportError[],
+  warnings: IAutoMovieExportError[],
 ): void {
   for (const limit of ["captureBytes", "outputBytes", "samples"] as const) {
     const value: number = request.limits[limit];
@@ -167,13 +173,13 @@ function validateRequest(
         ),
       );
   }
-  requireIdentity(request.revision, "revision", errors);
-  requireIdentity(request.target.recipient, "target.recipient", errors);
+  requireIdentity(request.revision, "revision", warnings);
+  requireIdentity(request.target.recipient, "target.recipient", warnings);
   const penumbra: number | undefined = request.target.spotPenumbra;
   if (penumbra !== undefined) {
     const validPenumbra: boolean = penumbra > 0 && penumbra <= 1;
     if (!validPenumbra)
-      errors.push(
+      warnings.push(
         deliveryTrackError(
           "policy",
           "target.spotPenumbra",
@@ -186,7 +192,7 @@ function validateRequest(
   }
 
   if (request.type === "production") {
-    requireIdentity(request.production, "production", errors);
+    requireIdentity(request.production, "production", warnings);
     const evaluation = request.evaluation;
     const start: number =
       evaluation.type === "frame" ? evaluation.frame : evaluation.start;
@@ -202,8 +208,8 @@ function validateRequest(
     return;
   }
 
-  if (request.type === "model") requireIdentity(request.model, "model", errors);
-  else requireIdentity(request.scene, "scene", errors);
+  if (request.type === "model") requireIdentity(request.model, "model", warnings);
+  else requireIdentity(request.scene, "scene", warnings);
 
   if (request.type === "selection") {
     if (request.placements.length === 0) pushEmpty("placements", errors);
@@ -211,35 +217,35 @@ function validateRequest(
       request.placements,
       (item: IAutoMovieExportSelection.IPlacement): string => item.id,
       "placements",
-      errors,
+      warnings,
     );
     for (const [index, placement] of request.placements.entries()) {
       if (placement.parts === null) continue;
       const path: string = `placements[${index}].parts`;
-      if (placement.parts.length === 0) pushEmpty(path, errors);
-      else indexUnique(placement.parts, (id: string): string => id, path, errors);
+      if (placement.parts.length === 0) pushEmpty(path, warnings);
+      else indexUnique(placement.parts, (id: string): string => id, path, warnings);
     }
   }
 
   const evaluation = request.evaluation;
   if (evaluation.type === "snapshot") {
-    requireIdentity(evaluation.clip, "evaluation.clip", errors);
+    requireIdentity(evaluation.clip, "evaluation.clip", warnings);
     const validSeconds: boolean = evaluation.seconds >= 0;
     if (!validSeconds)
-      pushInterval("evaluation.seconds", evaluation.seconds, errors);
+      pushInterval("evaluation.seconds", evaluation.seconds, warnings);
   } else if (evaluation.type === "clips") {
-    if (evaluation.clips.length === 0) pushInterval("evaluation.clips", 0, errors);
+    if (evaluation.clips.length === 0) pushInterval("evaluation.clips", 0, warnings);
     indexUnique(
       evaluation.clips,
       (clip: IAutoMovieExportClips.IClip): string => clip.name ?? clip.id,
       "evaluation.clips",
-      errors,
+      warnings,
     );
     for (const [index, clip] of evaluation.clips.entries()) {
       const path: string = `evaluation.clips[${index}]`;
-      if (clip.name !== undefined) requireIdentity(clip.id, `${path}.id`, errors);
+      if (clip.name !== undefined) requireIdentity(clip.id, `${path}.id`, warnings);
       const validSpan: boolean = clip.start >= 0 && clip.start < clip.end;
-      if (!validSpan) pushInterval(path, clip.id, errors);
+      if (!validSpan) pushInterval(path, clip.id, warnings);
     }
   }
 }
@@ -285,15 +291,13 @@ function preparePolicy(
         duplicateBudgets.set(budget.feature, dup);
       }
       dup.add(budget.metric);
-    }
-    featureBudgets.set(budget.metric, budget);
+    } else featureBudgets.set(budget.metric, budget);
   }
   for (const [feature, metrics] of duplicateBudgets.entries()) {
-    const featureBudgets = budgetsByFeature.get(feature)!;
     for (const metric of Array.from(metrics).sort(
       AutoMovieGeometryText.compareCodeUnits,
     )) {
-      featureBudgets.delete(metric);
+
       errors.push(
         deliveryTrackError(
           "identity",
@@ -329,13 +333,7 @@ function preparePolicy(
     }
   }
   for (const duplicate of duplicateGrantKeys) {
-    const idx: number = uniqueGrants.findIndex(
-      (existing: IAutoMovieExportOptions.IGrant): boolean =>
-        existing.feature === duplicate.feature &&
-        existing.loss === duplicate.loss &&
-        sameSourcePath(existing.source, duplicate.source),
-    );
-    if (idx >= 0) uniqueGrants.splice(idx, 1);
+
     errors.push(
       deliveryTrackError(
         "identity",

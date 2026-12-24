@@ -226,13 +226,12 @@ export namespace AutoMovieGeometryService {
   }
 
   /**
-   * Lower an admitted service network into world-space run models.
+   * Lower a service network into world-space run models.
    *
-   * Each route sweeps a capped polygon of its radius, eight sides by default
-   * and at least three. Output ids are the network id followed by the segment
-   * id. Meshes use world coordinates, and each piece is placed at the origin.
-   * Network, wet-zone, section and route sweep findings are collected before any
-   * mesh is drawn.
+   * Each route carries its section with mitred corners and capped ends. Output ids are the
+   * network id followed by the segment id. Meshes use world coordinates, and
+   * each piece is placed at the origin. What is wrong in the network and in its wet zones stands
+   * beside the runs, and only a run without a length or a section is missing.
    */
   export function lowerServiceNetwork(
     props: IAutoMovieLowerServiceNetwork.IProps,
@@ -339,7 +338,7 @@ export namespace AutoMovieGeometryService {
   }
 
   /**
-   * Enclose a service route in one world-space box padded by its radius.
+   * Enclose a service run in one world-space box.
    *
    * An empty route produces a finding and a null bound.
    */
@@ -350,7 +349,7 @@ export namespace AutoMovieGeometryService {
   }
 
   /**
-   * Report pairs of round runs that occupy one volume.
+   * Report pairs of runs that occupy one volume, each with its own section.
    *
    * Two runs with a common node overlap freely around it. They clash where they
    * meet again after they part, or when one runs on inside the other. Each pair
@@ -363,7 +362,7 @@ export namespace AutoMovieGeometryService {
   }
 
   /**
-   * Return one radius-padded world-space box per route span, in route order.
+   * Return the world-space box of each straight stretch of a run, in route order.
    *
    * A route with fewer than two points returns no boxes.
    */
@@ -415,9 +414,10 @@ export namespace AutoMovieGeometryService {
   /**
    * Check wet-zone declarations against building boundaries and service nodes.
    *
-   * A tanked zone needs full membrane coverage, a positive slope and a drain.
-   * Thresholds cover handovers to a space with less water. Each cited drain must
-   * stand in the zone and take a liquid to its root.
+   * A tanked zone needs full membrane coverage, a positive slope, a drain and a
+   * threshold at each handover to a space with less water. A zone that is not
+   * tanked owes none of these. Each cited drain must stand in the zone and take a
+   * liquid to its root.
    */
   export function validateWetZones(
     props: IAutoMovieValidateWetZones.IProps,

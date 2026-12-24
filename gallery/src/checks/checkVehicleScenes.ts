@@ -88,7 +88,8 @@ function every(takes: readonly IScene.ITake[]): number[] {
  *    bicycle ride begins and ends with a stopped transfer, and the rider's arms
  *    clear the legs through grip acquisition, pedalling and the stopped
  *    handover.
- * 4. A bicycle trajectory that starts during the transfer refuses.
+ * 4. A bicycle trajectory that starts during the transfer is an error of the
+ *    transfer, beside what can be drawn of the ride.
  *
  * Scenarios 1 to 3 read each take as `scenes` already plays it, or as the
  * bake played its first take; the probe plays scenario 4.
@@ -119,9 +120,10 @@ export namespace checkVehicleScenes {
       BICYCLE.takes[0]!,
     );
     impossible.objects![0]!.trajectory!.at = 0.1;
-    const refused = PlaygroundPerformance.prepare(impossible);
-    assert(!refused.success);
-    assert(refused.errors.some(({ reason }) => reason.includes("A moving carrier cannot support the stopped transfer")));
+    const early = PlaygroundPerformance.prepare(impossible);
+    assert(!early.success);
+    assert(early.value !== null, "the rider and the bicycle are drawn all the same");
+    assert(early.errors.some(({ reason }) => reason.includes("A moving carrier cannot support the stopped transfer")));
   }
 }
 
@@ -538,7 +540,7 @@ function readBicycle(played: checkSceneTakes.IPlayed): void {
 /** Bind compiler-owned bone collider shapes for point-distance checks on one bone. */
 function prepareBoneDistance(
   compiler: AutoMovieCompiler,
-  body: string,
+  body: IPlaygroundComposition.Body,
   subject: string,
 ): (bones: IAutoMovieResolvedBones, bone: AutoMovieHumanoidBone, point: IAutoMovieVector3) => number {
   const probes = new Map(

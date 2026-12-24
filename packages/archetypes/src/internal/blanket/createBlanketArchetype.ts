@@ -6,6 +6,7 @@ import type {
 import type { AutoMovieArchetypeBlanket } from "../../models/props/household/AutoMovieArchetypeBlanket";
 import { difference as sub } from "../authored-measures/difference";
 import { scaled as mul } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { BLANKET_BUILD } from "./BLANKET_BUILD";
 import { BLANKET_COLORS } from "./BLANKET_COLORS";
 import { drawBlanket } from "./drawBlanket";
@@ -101,7 +102,7 @@ export function createBlanketArchetype(
     connections: [
       { parent: { part: null }, child: { part: "panel", align: { y: "min" } } },
     ],
-    sites: [
+    sites: touching([
       pinch("topEdgeLeft", 1, -1),
       pinch("topEdgeCenter", 0, -1),
       pinch("topEdgeRight", -1, -1),
@@ -143,7 +144,7 @@ export function createBlanketArchetype(
               depth: mul(0.1, length),
             } satisfies Node<IAutoMovieModelSite<Affordance>>,
           ]),
-    ],
+    ]),
     physics: { material: "fabric" },
   };
 }

@@ -7,12 +7,10 @@ import type {
 
 import type { AutoMovieArchetypeLiddedCase } from "../../models/props/container/AutoMovieArchetypeLiddedCase";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { touching } from "../contact-surfaces/touching";
 import { LIDDED_CASE_BUILD } from "./LIDDED_CASE_BUILD";
 import { LIDDED_CASE_UNITS } from "./LIDDED_CASE_UNITS";
 import { declareCaseFittings } from "./declareCaseFittings";
-
-/** Phenol brown. */
-const COLOR: string = "#4a3328";
 
 const SIDES = [
   { id: "left", edge: "max", out: 1 },
@@ -54,7 +52,7 @@ export function createLiddedCaseArchetype(
   ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension> => ({
     id,
     shape: { type: "box", ...size },
-    color: COLOR,
+    color: build.boardColor,
   });
   // Keep board gauge, clear sizes and empty mass together on each stock case.
   const row = (inside: number, gauge: number, kilograms: number) => ({
@@ -144,7 +142,7 @@ export function createLiddedCaseArchetype(
       },
       ...fittings.joints,
     ],
-    sites: [
+    sites: touching([
       {
         id: "inside",
         kind: "cavity",
@@ -192,7 +190,7 @@ export function createLiddedCaseArchetype(
           length: depth,
         }),
       ),
-    ],
+    ]),
     physics: { mass, material: "wood" },
   };
 }

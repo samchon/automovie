@@ -5,6 +5,7 @@ import { afterAll, describe, test } from "vitest";
 import { CAR_INPUTS } from "../../../executable/cases/internal/CAR_INPUTS";
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeCar } from "./AutoMovieArchetypeCar";
+import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());
@@ -38,7 +39,43 @@ describe("AutoMovieArchetypeCar seat geometry", () => {
     assert.ok(!fixed.affordances.some(({ id }) => id === "driverSeatBack"));
   });
 
-  test("requires both equipment measurements and refuses nonfinite values", () => {
+  test("builds what its author states over the common build", () => {
+    const car = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeCar.create({
+      location: { file: "src/models/vehicles/land/AutoMovieArchetypeCar.test.ts", line: 43, column: 64 },
+      ...CAR_INPUTS.sedan, kind: "sedan", model: "corolla",
+      build: { door: { ...AutoMovieArchetypeCar.BUILD.door, panel: 0.05 } },
+    }, 3)));
+    const reader = requireArchetypeFixture(compiler.model.prepare(car, { tables: ["extent"], sites: [] }));
+    const door = requireArchetypeFixture(reader.read({
+      type: "extent", parts: ["door-driver"], state: {}, along: { x: 1, y: 0, z: 0 },
+    }));
+    assert.ok(Math.abs(door.max - door.min - 0.05) <= 1e-9);
+  });
+
+  test("paints each part in its author's color", () => {
+    const declaration = AutoMovieArchetypeCar.create({
+      location: { file: "src/models/vehicles/land/AutoMovieArchetypeCar.test.ts", line: 57, column: 47 },
+      ...CAR_INPUTS.sedan, kind: "sedan", model: "corolla",
+      build: { bodyColor: "#a83c32", doorColor: "#124155" },
+    }, 3);
+    const color = (id: string) => declaration.parts.find((part) => part.id === id)!.color;
+    assert.equal(color("roof"), "#a83c32");
+    assert.equal(color("bonnet-lid"), "#a83c32");
+    assert.equal(color("door-driver"), "#124155");
+    assert.equal(color("cushion-driver"), AutoMovieArchetypeCar.BUILD.seatColor);
+  });
+
+  test("leaves the room under the bonnet empty without an engine", () => {
+    const electric = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeCar.create({
+      location: { file: "src/models/vehicles/land/AutoMovieArchetypeCar.test.ts", line: 71, column: 71 },
+      ...CAR_INPUTS.sedan, kind: "sedan", model: "corolla", engine: false,
+    }, 3))).model;
+    assert.ok(!("engine" in electric.masses));
+    assert.ok("firewall" in electric.masses);
+    assert.ok(electric.affordances.some(({ id }) => id === "bonnet"));
+  });
+
+  test("requires both equipment measurements and reports nonfinite values", () => {
     const invalid = build(0.2, Number.NaN, Number.POSITIVE_INFINITY);
     assert.ok(!invalid.success);
     for (const key of ["seatAft", "pedalPlane"])
@@ -49,8 +86,8 @@ describe("AutoMovieArchetypeCar seat geometry", () => {
     const missing = compiler.model.compile(AutoMovieArchetypeCar.create({ location: { file: "src/models/vehicles/land/AutoMovieArchetypeCar.test.ts", line: 37, column: 44 },
       ...params,
     }, 3));
-    assert.ok(!missing.success);
+    const faults = requireDrawnFaults(missing);
     for (const key of ["seatAft", "pedalPlane"])
-      assert.ok(missing.errors.some(({ segments }) => segments.includes(key)));
+      assert.ok(faults.some(({ segments }) => segments.includes(key)));
   });
 });

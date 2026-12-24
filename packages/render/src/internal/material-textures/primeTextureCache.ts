@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 import type * as THREE from "three";
 
+import { setDrawFault } from "../draw-faults/setDrawFault";
 import type { ITextureCache } from "./ITextureCache";
 import { assertTextureCacheLive } from "./assertTextureCacheLive";
 import { decodeTextureCacheAsset } from "./decodeTextureCacheAsset";
@@ -13,9 +14,10 @@ import { decodeTextureCacheAsset } from "./decodeTextureCacheAsset";
  * Decode every distinct asset the bindings name, at most once each.
  *
  * An id that names one of `images` decodes from those bytes; every other id
- * goes to the host loader. One id names one image for the whole shot, so a
- * second, different origin rejects before anything is decoded. A failed decode
- * rejects with every failed asset named.
+ * goes to the host loader. One id names one image for the whole shot: the first
+ * one that was given is drawn, and the texture names a second, different one as a
+ * fault. {@link decodeTextureCacheAsset} says what is drawn of an image that
+ * cannot be read or is too long.
  */
 export async function primeTextureCache(
   cache: ITextureCache,
@@ -31,51 +33,28 @@ export async function primeTextureCache(
     string,
     IAutoMovieImage
   >();
+  const doubled: Set<string> = new Set<string>();
   for (const image of images) {
     if (!assets.has(image.id)) continue;
     const earlier: IAutoMovieImage | undefined = carried.get(image.id);
-    if (earlier !== undefined && earlier.data !== image.data)
-      throw new Error(
-        `Texture asset "${image.id}" names two different carried images.`,
-      );
-    carried.set(image.id, image);
+    if (earlier === undefined) carried.set(image.id, image);
+    else if (earlier.data !== image.data) doubled.add(image.id);
   }
   for (const asset of assets) {
     const origin: string | null = carried.get(asset)?.data ?? null;
     const earlier: string | null | undefined = cache.origins.get(asset);
-    if (earlier !== undefined && earlier !== origin)
-      throw new Error(
-        `Texture asset "${asset}" names different images in one shot.`,
-      );
+    if (earlier === undefined) cache.origins.set(asset, origin);
+    else if (earlier !== origin) doubled.add(asset);
   }
-  for (const asset of assets)
-    cache.origins.set(asset, carried.get(asset)?.data ?? null);
-  const settled: PromiseSettledResult<THREE.Texture>[] =
-    await Promise.allSettled(
-      [...assets].map((asset: string): Promise<THREE.Texture> =>
-        decodeTextureCacheAsset(cache, asset, carried.get(asset)),
-      ),
-    );
-  const failed: string[] = [...assets].filter(
-    (_asset: string, index: number): boolean =>
-      settled[index]!.status === "rejected",
+  const textures: readonly THREE.Texture[] = await Promise.all(
+    [...assets].map((asset: string): Promise<THREE.Texture> =>
+      decodeTextureCacheAsset(cache, asset, carried.get(asset)),
+    ),
   );
-  if (failed.length !== 0)
-    throw new Error(
-      `Texture assets could not be decoded: ${failed.join(", ")}.`,
-    );
-  const edge: number | null = cache.textureEdge;
-  if (edge === null) return;
-  const long: string[] = [...assets].filter((asset: string): boolean => {
-    const image: Partial<Record<"width" | "height", number>> | null | undefined =
-      cache.sources.get(asset)!.image as
-        | Partial<Record<"width" | "height", number>>
-        | null
-        | undefined;
-    return Math.max(image?.width ?? 0, image?.height ?? 0) > edge;
-  });
-  if (long.length !== 0)
-    throw new Error(
-      `Texture assets are longer than the ${edge} pixels this renderer stores: ${long.join(", ")}.`,
-    );
+  for (const [i, asset] of [...assets].entries())
+    if (doubled.has(asset)) setDrawFault(textures[i]!, {
+      code: "texture-doubled",
+      about: asset,
+      message: `The texture "${asset}" is the first of several different images that have this name in one shot.`,
+    });
 }

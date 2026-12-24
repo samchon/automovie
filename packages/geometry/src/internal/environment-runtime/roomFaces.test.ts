@@ -39,7 +39,7 @@ function build(body: Body, place: IAutoMovieEnvironmentPlace = {}): IEnvironment
   pathNode(models, placedModelPath("house", WINDOW)).value = windowModel();
   return environmentLayout({ scope: [], models, source: { type: "environment", id: "yard", entries: [{ type: "place", id: "house", place,
     content: { type: "building", wallThickness: 0.2, slabThickness: 0.1, finish: { color: "#ffffff", material: "stone" }, ...body } }] } },
-    digestTestContent);
+    digestTestContent, (fault) => assert.fail(fault));
 }
 
 /** The area vector of a ring, which points to where it runs against the clock. */

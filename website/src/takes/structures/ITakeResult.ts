@@ -10,12 +10,12 @@ export type ITakeResult =
       take: ITake;
     }
   | {
-      /** The packages refused it. */
+      /** It does not play as declared. */
       kind: "refusal";
 
-      /** Why, in their words. */
+      /** What is wrong, in the packages' words. */
       refusal: IPlaygroundRefusal;
 
-      /** The real sampled fallback for a preview, when drawable. */
+      /** What is drawn all the same, or null when nothing can be. */
       value: ITake | null;
     };

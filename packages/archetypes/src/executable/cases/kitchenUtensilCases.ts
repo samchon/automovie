@@ -3,7 +3,7 @@ import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 import { spanPromise } from "./internal/spanPromise";
 import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
@@ -77,58 +77,58 @@ export const kitchenUtensilCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "kitchen-utensil-peeler-head-narrower-than-handle": {
     create: () => AutoMovieArchetypeKitchenUtensil.create({ location: { file: "src/executable/cases/kitchenUtensilCases.ts", line: 68, column: 19 }, kind: "peeler", ...R.peeler, headWidth: 0.02 }, 1),
-    refused: "The arms spread from the handle to the blade.",
+    faults: "The arms spread from the handle to the blade.",
   },
   "kitchen-utensil-grater-without-finger-room": {
     create: () => AutoMovieArchetypeKitchenUtensil.create({ location: { file: "src/executable/cases/kitchenUtensilCases.ts", line: 72, column: 19 }, kind: "grater", ...R.grater, handleRise: 0.03 }, 1),
-    refused: "The fingers pass under the top handle.",
+    faults: "The fingers pass under the top handle.",
   },
   "kitchen-utensil-grater-openings-run-together": {
     create: () => AutoMovieArchetypeKitchenUtensil.create({ location: { file: "src/executable/cases/kitchenUtensilCases.ts", line: 76, column: 19 }, kind: "grater", ...R.grater, holeWidth: 0.025 }, 1),
-    refused: "The openings stand apart across the face.",
+    faults: "The openings stand apart across the face.",
   },
   "kitchen-utensil-pin-handle-thicker-than-barrel": {
     create: () => AutoMovieArchetypeKitchenUtensil.create({ location: { file: "src/executable/cases/kitchenUtensilCases.ts", line: 80, column: 19 }, kind: "rollingPin", ...R.rollingPin, handleDiameter: 0.07 }, 1),
-    refused: "The handles are narrower than the barrel.",
+    faults: "The handles are narrower than the barrel.",
   },
   "kitchen-utensil-tongs-shorter-than-opening": {
     create: () => AutoMovieArchetypeKitchenUtensil.create({ location: { file: "src/executable/cases/kitchenUtensilCases.ts", line: 84, column: 19 }, kind: "tongs", ...R.tongs, armLength: 0.07 }, 1),
-    refused: "The arms are longer than their opening.",
+    faults: "The arms are longer than their opening.",
   },
   "kitchen-utensil-grater-openings-run-up": {
     create: () => AutoMovieArchetypeKitchenUtensil.create({ location: { file: "src/executable/cases/kitchenUtensilCases.ts", line: 88, column: 19 }, kind: "grater", ...R.grater, holeHeight: 0.03 }, 1),
-    refused: "The openings stand apart up the face.",
+    faults: "The openings stand apart up the face.",
   },
   "kitchen-utensil-peeler-blade-on-table": {
     create: () => AutoMovieArchetypeKitchenUtensil.create({ location: { file: "src/executable/cases/kitchenUtensilCases.ts", line: 92, column: 19 }, kind: "peeler", ...R.peeler, bladeDepth: 0.03 }, 1),
-    refused: "The blade lies clear of the table beside the handle.",
+    faults: "The blade lies clear of the table beside the handle.",
   },
   "kitchen-utensil-spatula-blade-thicker-than-handle": {
     create: () => AutoMovieArchetypeKitchenUtensil.create({ location: { file: "src/executable/cases/kitchenUtensilCases.ts", line: 96, column: 19 }, kind: "spatula", ...R.spatula, bladeThickness: 0.02 }, 1),
-    refused: "The blade is thinner than the handle.",
+    faults: "The blade is thinner than the handle.",
   },
   "kitchen-utensil-whisk-loops-too-short": {
     create: () => AutoMovieArchetypeKitchenUtensil.create({ location: { file: "src/executable/cases/kitchenUtensilCases.ts", line: 100, column: 19 }, kind: "whisk", ...R.whisk, headLength: 0.03 }, 1),
-    refused: "Each loop reaches at least the radius of its crown.",
+    faults: "Each loop reaches at least the radius of its crown.",
   },
   "kitchen-utensil-whisk-loops-inside-handle": {
     create: () => AutoMovieArchetypeKitchenUtensil.create({ location: { file: "src/executable/cases/kitchenUtensilCases.ts", line: 104, column: 19 }, kind: "whisk", ...R.whisk, headWidth: 0.02 }, 1),
-    refused: "The loops are wider than the handle.",
+    faults: "The loops are wider than the handle.",
   },
   "kitchen-utensil-tongs-tips-inside-bend": {
     create: () => AutoMovieArchetypeKitchenUtensil.create({ location: { file: "src/executable/cases/kitchenUtensilCases.ts", line: 108, column: 19 }, kind: "tongs", ...R.tongs, openWidth: 0.03 }, 1),
-    refused: "The arms spread from the bend to the open tips.",
+    faults: "The arms spread from the bend to the open tips.",
   },
   "kitchen-utensil-tongs-strip-fills-bend": {
     create: () => AutoMovieArchetypeKitchenUtensil.create({ location: { file: "src/executable/cases/kitchenUtensilCases.ts", line: 112, column: 19 }, kind: "tongs", ...R.tongs, armThickness: 0.01 }, 1),
-    refused: "The strip bends round an open eye.",
+    faults: "The strip bends round an open eye.",
   },
   "kitchen-utensil-rolling-pin-turning": {
     create: () => create({ location: LOCATION, kind: "rollingPin", ...R.rollingPin }, 1),
-    state: { roll: 1000 },
+    state: { roll: 1080 },
     promises: [
       RESTING_PROMISE,
-      { name: "the barrel turns past a whole turn", read: { type: "travel", joint: "roll" }, equals: 1000 },
+      { name: "the barrel turns past a whole turn", read: { type: "travel", joint: "roll" }, equals: 1080 },
       facingPromise("leftHandle", "y", 0), facingPromise("rightHandle", "y", 0), facingPromise("barrel", "y", 0),
     ],
   },
@@ -187,22 +187,22 @@ export const kitchenUtensilCases: Readonly<Record<string, IArchetypeCase>> = {
       { name: "the tips stand open", read: { type: "size", site: "tips", of: "length" }, equals: { read: { type: "dimension", id: "openWidth" } } },
     ],
   },
-  ...refusalCases((change: Readonly<{ armDiameter?: number; slotWidth?: number }>) => create({ location: LOCATION, kind: "peeler", ...R.peeler, ...change }, 1), {
+  ...faultyCases((change: Readonly<{ armDiameter?: number; slotWidth?: number }>) => create({ location: LOCATION, kind: "peeler", ...R.peeler, ...change }, 1), {
     "kitchen-utensil-peeler-arms-thicker-than-handle": [{ armDiameter: 0.03 }, "The arms are no thicker than the handle."],
     "kitchen-utensil-peeler-slot-takes-the-blade": [{ slotWidth: 0.007 }, "The slot leaves the blade its two edges."],
   }),
-  ...refusalCases((change: Readonly<{ gripRoom?: number; columns?: number }>) => create({ location: LOCATION, kind: "grater", ...R.grater, ...change }, 1), {
+  ...faultyCases((change: Readonly<{ gripRoom?: number; columns?: number }>) => create({ location: LOCATION, kind: "grater", ...R.grater, ...change }, 1), {
     "kitchen-utensil-grater-for-thicker-fingers": [{ gripRoom: 0.045 }, "The fingers pass under the top handle."],
     "kitchen-utensil-grater-too-many-columns": [{ columns: 7 }, "The openings stand apart across the face."],
   }),
-  ...refusalCases((change: Readonly<{ rodDiameter?: number }>) => create({ location: LOCATION, kind: "rollingPin", ...R.rollingPin, ...change }, 1), {
+  ...faultyCases((change: Readonly<{ rodDiameter?: number }>) => create({ location: LOCATION, kind: "rollingPin", ...R.rollingPin, ...change }, 1), {
     "kitchen-utensil-pin-rod-wider-than-its-handles": [{ rodDiameter: 0.02 }, "The rod ends inside the handles."],
   }),
-  ...refusalCases((change: Readonly<{ slotWidth?: number; neckDiameter?: number }>) => create({ location: LOCATION, kind: "spatula", ...R.spatula, ...change }, 1), {
+  ...faultyCases((change: Readonly<{ slotWidth?: number; neckDiameter?: number }>) => create({ location: LOCATION, kind: "spatula", ...R.spatula, ...change }, 1), {
     "kitchen-utensil-spatula-slots-run-together": [{ slotWidth: 0.02 }, "The slots leave steel between them."],
     "kitchen-utensil-spatula-neck-thicker-than-handle": [{ neckDiameter: 0.02 }, "The neck runs into the handle."],
   }),
-  ...refusalCases((change: Readonly<{ tipLength?: number; tipThickness?: number }>) => create({ location: LOCATION, kind: "tongs", ...R.tongs, ...change }, 1), {
+  ...faultyCases((change: Readonly<{ tipLength?: number; tipThickness?: number }>) => create({ location: LOCATION, kind: "tongs", ...R.tongs, ...change }, 1), {
     "kitchen-utensil-tongs-tips-longer-than-arms": [{ tipLength: 0.3 }, "Each tip ends an arm that is longer than itself."],
     "kitchen-utensil-tongs-tips-fill-the-opening": [{ tipThickness: 0.09 }, "The open tips leave room for food."],
   }),

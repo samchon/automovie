@@ -1,7 +1,6 @@
 import type {
   AutoMovieHumanJointName,
   AutoMovieHumanPoseChannel,
-  AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
   AutoMovieHumanoidSocket,
   AutoMovieModelMaterial,
@@ -11,21 +10,13 @@ import type {
   IAutoMovieDeclaration,
   IAutoMovieFormCheck,
   IAutoMovieFormExpectation,
-  IAutoMovieHelperPose,
   IAutoMovieHumanInput,
-  IAutoMovieJointAxes,
-  IAutoMovieMesh,
+  IAutoMovieModelArchives,
   IAutoMovieModelProducts,
   IAutoMovieModelPublication,
   IAutoMovieModelReader,
   IAutoMoviePose,
-  IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
-  IAutoMovieResolvedBones,
-  IAutoMovieResolveHumanoidRingModules,
-  IAutoMovieRestFrame,
   IAutoMovieResult,
-  IAutoMovieSkeleton,
   IAutoMovieVector3,
 } from "..";
 
@@ -37,37 +28,46 @@ import type {
  *   bone names here.
  */
 export interface IAutoMovieCompilerModel {
-  /** Bind ordered Human surface frames once. A reader keeps its measurements across edits and close. */
-  prepareSites(
-    source: IAutoMovieCompilerModel.IInput<"human">,
-    sites: readonly IAutoMovieCompilerModel.IHumanoidSite["site"][],
-  ): IAutoMovieResult<IAutoMovieCompilerModel.ISites, IAutoMovieCompilerFinding, null>;
-
   /**
    * Compile a registered model or an independent declaration.
    *
    * Resolve local dependencies in the current module without changing it.
    * Report independent errors in declaration order with their part paths and
-   * current source chains. Skip checks that require a failed prerequisite.
+   * current source chains. A failure still carries the publication: a faulty
+   * statement is left out or takes the nearest admitted value, what hangs on it
+   * names its error as the cause, and everything else is built. The value is
+   * null only where nothing of the model could be built.
    * Compilation requires no renderer or graphics context.
-   * For meshes used as solids for mass or collision, refuse open boundaries,
-   * inconsistent winding and nonpositive volume. A display mesh alone makes
-   * no claim of being a solid.
+   * A mesh used as a solid for mass or collision that has open boundaries,
+   * inconsistent winding or no positive volume is drawn, and an error says which
+   * of its measures are missing. A display mesh alone makes no claim of being a
+   * solid.
    */
   compile(
     model: IAutoMovieCompilerModel.ISource,
-  ): IAutoMovieResult<IAutoMovieModelPublication, IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">, null>;
+  ): IAutoMovieResult<IAutoMovieModelPublication, IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">, IAutoMovieModelPublication | null>;
 
-  /** Resolve only the requested rest product. An unavailable measurement refuses. */
+  /**
+   * Resolve only the requested rest product.
+   *
+   * Asked by a declaration, a failure states what is wrong in the model and still
+   * carries the product of what was built. Asked by a publication, it states only
+   * what this product met, since the compilation has told the rest. The value is
+   * null where the product does not exist, such as an unavailable measurement.
+   */
   product<const Request extends IAutoMovieCompilerModel.IProduct>(
     ...request: Request
-  ): IAutoMovieResult<IAutoMovieModelProducts[Request[1]["type"]], IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">, null>;
+  ): IAutoMovieResult<
+    IAutoMovieModelProducts[Request[1]["type"]],
+    IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">,
+    IAutoMovieModelProducts[Request[1]["type"]] | null
+  >;
 
   /** Check a compiled or declared model against a geometric form expectation. */
   checkForm(
     model: IAutoMovieCompilerModel.ISource | IAutoMovieModelPublication,
     expectation: IAutoMovieFormExpectation,
-  ): IAutoMovieResult<IAutoMovieFormCheck, IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">, null>;
+  ): IAutoMovieResult<IAutoMovieFormCheck, IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">, IAutoMovieFormCheck | null>;
 
   /**
    * Derive a four-component tangent and handedness per vertex.
@@ -79,55 +79,20 @@ export interface IAutoMovieCompilerModel {
     request: IAutoMovieCompilerModel.ITangents,
   ): IAutoMovieResult<Float32Array, IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">, null>;
 
-  /** Resolve polygon sections from measured bind bones without constructing a skin. */
-  rings(
-    bones: readonly IAutoMovieResolveHumanoidRingModules.IBone[],
-  ): IAutoMovieResult<IAutoMovieCompilerModel.IRings, IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">, null>;
-
-  /**
-   * Bind the emitted polygon parts to the collision profile once per body.
-   *
-   * Reject duplicate identifiers and ambiguous carriers. Keep parts without
-   * a carrier eligible for collision with every other part.
-   */
-  polygonContacts(
-    profile: IAutoMovieCompilerModel.IPolygonContactProfile,
-    partIds: readonly string[],
-  ): IAutoMovieResult<IAutoMovieCompilerModel.IPolygonContacts, IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">, null>;
-
-  /** Verify the preparation identity and encode the skin with its supplied skeleton. */
-  encodeSkin(
-    preparation: IAutoMovieModelProducts.ISkinPreparation,
-  ): IAutoMovieResult<IAutoMovieModelProducts.ISkinArchive, IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">, null>;
+  /** Verify the identity of a preparation and write its archive. */
+  archive<Kind extends keyof IAutoMovieModelArchives>(
+    kind: Kind,
+    preparation: IAutoMovieModelArchives[Kind]["preparation"],
+  ): IAutoMovieResult<IAutoMovieModelArchives[Kind]["archive"], IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">, null>;
 
   /** Bind the named sites and tables to this immutable model occurrence. */
   prepare(
     model: IAutoMovieCompilerModel.ISource | IAutoMovieModelPublication,
     request: IAutoMovieModelReader.IPreparation,
-  ): IAutoMovieResult<IAutoMovieModelReader, IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">, null>;
-
-  /** Prepare pure-geometry rest-pose implicit skin contact and corrective displacement bindings. */
-  prepareSkinContact(
-    request: IAutoMovieCompilerModel.ISkinContactRequest,
-  ): IAutoMovieCompilerModel.ISkinContactBinding;
+  ): IAutoMovieResult<IAutoMovieModelReader, IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">, IAutoMovieModelReader | null>;
 }
 
 export declare namespace IAutoMovieCompilerModel {
-  export interface ISites {
-    readonly sites: readonly IAutoMovieModelProducts.IHumanoidSite[];
-    /** Project onto world-space carrier bones in request order. Missing carriers refuse the batch. */
-    read(bones: IAutoMovieResolvedBones): IAutoMovieResult<readonly IAutoMovieCompilerModel.IPlacedSite[], IAutoMovieCompilerFinding, null>;
-  }
-
-  export interface IPlacedSite {
-    /** World position in metres. */
-    readonly point: IAutoMovieVector3;
-    /** Outward unit normal. */
-    readonly normal: IAutoMovieVector3;
-    /** Site to world, with +Y outward and +Z forward. */
-    readonly rotation: IAutoMovieQuaternion;
-  }
-
   /** Binary32 mesh attributes in shared vertex order before splitting the surface. */
   export interface ITangents {
     /** XYZ triples in metres. */
@@ -244,7 +209,8 @@ export declare namespace IAutoMovieCompilerModel {
     /**
      * A part id selects its surface or the model material when uncoated.
      * Use null for the model's declared support contact material (`physics.rests`).
-     * A missing contact material or unmeasured pair makes the query fail.
+     * A missing contact material has no answer, and neither has a pair of which nobody
+     * measured anything.
      */
     readonly part: string | null;
     /** Material of the actual opposing surface. */
@@ -271,55 +237,6 @@ export declare namespace IAutoMovieCompilerModel {
      * @minimum 0
      */
     readonly force: number;
-  }
-
-  /** Neutral sections in the bind frame, retaining the bone of each module. */
-  export interface IRings {
-    readonly modules: readonly IAutoMovieResolveHumanoidRingModules.IModule[];
-    /**
-     * Permitted surface compression in metres.
-     *
-     * @minimum 0
-     */
-    readonly give: number;
-  }
-
-  /**
-   * What decides which polygon parts can collide. A complete physical profile
-   * and the neutral `humanSegments` product both carry it.
-   */
-  export type IPolygonContactProfile = Pick<
-    IAutoMovieModelProducts.IHumanSegments,
-    "segments" | "collisionExclusions" | "joints"
-  >;
-
-  /** Contact policy for the displayed polygon parts, independent of their pose. */
-  export interface IPolygonContacts extends Pick<IAutoMovieCompilerModel.IRings, "give"> {
-    /** Each excluded unordered pair of distinct part identifiers occurs once. */
-    readonly exclusions: readonly (readonly [string, string])[];
-  }
-
-  /** Request to prepare pure-geometry implicit skin contact and corrective displacement bindings. */
-  export interface ISkinContactRequest {
-    readonly mesh: IAutoMovieMesh;
-    readonly skeleton: IAutoMovieSkeleton;
-    readonly jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>;
-    readonly restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>;
-  }
-
-  /** Pure-geometry skin contact and corrective displacement binding. */
-  export interface ISkinContactBinding {
-    readonly restBones: readonly IAutoMovieResolvedBone[];
-    readonly hasContact: boolean;
-    readonly hasCorrectives: boolean;
-    /** Compute posed rest-space displacements into caller-owned buffers. */
-    evaluate(input: {
-      readonly bones: readonly IAutoMovieResolvedBone[];
-      readonly weights?: readonly (number | undefined)[];
-      readonly helpers?: readonly IAutoMovieHelperPose[];
-      readonly outPositions: Float32Array;
-      readonly outNormals?: Float32Array;
-    }): { readonly regions: number; readonly displacedCount: number };
   }
 
   /** Only products with distinct source requirements narrow the common input. */

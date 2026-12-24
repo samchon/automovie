@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeScenicParadeBanner } from "../../models/props/equipment/AutoMovieArchetypeScenicParadeBanner";
+import { touching } from "../contact-surfaces/touching";
 import { sheetOf } from "../yielding-parts/sheetOf";
 import type { ScenicParadeBannerAffordance } from "./ScenicParadeBannerAffordance";
 import type { ScenicParadeBannerDimension } from "./ScenicParadeBannerDimension";
@@ -72,7 +73,7 @@ export function declareScenicParadeBanner(
           }) as const,
       ),
     ],
-    sites: [
+    sites: touching([
       ...poles.map(
         ({ id: pole, grip }) =>
           ({
@@ -121,7 +122,7 @@ export function declareScenicParadeBanner(
         width,
         depth: panelHeight,
       },
-    ],
+    ]),
     physics: { mass, material: "wood" },
   };
 }

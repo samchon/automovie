@@ -1,3 +1,4 @@
+import type { IAutoMovieGeometryError } from "../../errors/IAutoMovieGeometryError";
 import type { IAutoMovieResolvedBone } from "../../pose/IAutoMovieResolvedBone";
 import type { AutoMovieHumanoidBone } from "../../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieSubdivisionStencilTable } from "../mesh/IAutoMovieSubdivisionStencilTable";
@@ -49,6 +50,13 @@ export interface IAutoMovieSurfaceRig {
    * posed cage positions through `evaluateSubdivisionStencilTable`.
    */
   subdivision?: IAutoMovieSubdivisionStencilTable;
+
+  /**
+   * What the last pose misses, such as the volume of a bent sweep. The pose is the
+   * nearest one. Empty before the first pose; what the cage at rest misses stands
+   * in the cage.
+   */
+  readonly findings: readonly IAutoMovieGeometryError[];
 
   /**
    * Write the posed cage's control positions.

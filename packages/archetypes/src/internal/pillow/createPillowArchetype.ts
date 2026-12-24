@@ -6,6 +6,7 @@ import type {
 import type { AutoMovieArchetypePillow } from "../../models/props/household/AutoMovieArchetypePillow";
 import { scaled as mul } from "../authored-measures/scaled";
 import { sum as add } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { createCushionSections } from "../soft-cushion/createCushionSections";
 import { thicknessAt } from "../soft-cushion/thicknessAt";
 import { PILLOW_BUILD } from "./PILLOW_BUILD";
@@ -92,12 +93,12 @@ export function createPillowArchetype(
         child: { part: "cushion", align: { y: "min" } },
       },
     ],
-    sites: [
+    sites: touching([
       face("restFace", 1),
       face("centerHug", -1),
       corner("leftCornerGrip", 1),
       corner("rightCornerGrip", -1),
-    ],
+    ]),
     physics: { mass: { dimension: "mass" }, material: "fabric" },
   };
 }

@@ -3,11 +3,12 @@ import type { IAutoMovieResolvedCoordinateUse, IAutoMovieResolvedRig, IAutoMovie
 
 import { partComfort } from "../motion-measuring/partComfort";
 import { coordinateFreedom } from "./coordinateFreedom";
+import { coordinatePart } from "./coordinatePart";
 import { divideByComfort } from "./divideByComfort";
 import { divideByShares } from "./divideByShares";
 
 /** Step by which the parts are read beside a value, as a share of its size. */
-const BESIDE: number = 2 ** -20;
+const BESIDE: number = AutoMovieGeometryMath.pow(2, -20);
 
 /** What each coordinate has of a stated value. */
 interface IDividedValue {
@@ -40,10 +41,7 @@ export function divideValue(
 
   const divide = (whole: number): number[] => {
     if (numbers.length === 1) return [whole];
-    const parts = numbers.map((number: number, part: number) => {
-      const { least, most, rest } = rig.coordinates[number]!;
-      return { least, most, rest, share: shares?.[part] ?? 1 / numbers.length };
-    });
+    const parts = numbers.map((number: number, part: number) => coordinatePart(rig, number, shares?.[part] ?? 1 / numbers.length));
     if (!eased) return divideByShares(parts, whole);
     const unit: number = rig.coordinates[numbers[0]!]!.unit === "deg" ? AutoMovieGeometryMath.radians(1) : 1;
     return divideByComfort(parts.map((part, index: number) => ({ ...part, parts: partComfort(freedoms[index]!.comfort!, part.rest, unit) })), whole);

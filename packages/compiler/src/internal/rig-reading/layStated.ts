@@ -5,6 +5,7 @@ import type {
   IAutoMovieRigJoint,
   IAutoMovieRigJointBall,
   IAutoMovieRigLoose,
+  IAutoMovieRigRange,
 } from "@automovie/interface";
 
 import type { IOpenRig } from "./IOpenRig";
@@ -15,9 +16,14 @@ import { rigFinding } from "./rigFinding";
  * Lay what a declaration states for its rig over what follows from its parts.
  *
  * Each stated member of a coordinate replaces the made one. Its range may become
- * narrower and never wider, because the measured one stands at the joint. A site, an end,
- * a material or a loose part replaces the made one of its id, and a joint that a stated
- * loose part names leaves the made one. Everything else is added.
+ * narrower and never wider, because the measured one stands at the joint. A wider one is
+ * reported and ends where the measured one does. A coordinate that is not there is reported
+ * and changes nothing.
+ *
+ * Each stated member of an end replaces that of the made one of its id, so a declaration
+ * that says how an end hangs keeps the bend that follows from its fold. A site, a material
+ * or a loose part replaces the made one of its id whole, and a joint that a stated loose
+ * part names leaves the made one. Everything else is added.
  */
 export function layStated(made: IOpenRig, stated: IAutoMovieModelProducts["statedRig"], report: IRigFinding[]): IOpenRig {
   if (stated === null) return made;
@@ -43,20 +49,27 @@ export function layStated(made: IOpenRig, stated: IAutoMovieModelProducts["state
       }));
       continue;
     }
-    const wide: IAutoMovieRigFreedom = freedomOf(joint, axis);
+    const wide: IAutoMovieRigRange | null = freedomOf(joint, axis).range;
     if (
-      freedom.range !== undefined && wide.range !== null &&
-      (freedom.range === null || freedom.range.least < wide.range.least || freedom.range.most > wide.range.most)
+      freedom.range === undefined || wide === null ||
+      (freedom.range !== null && freedom.range.least >= wide.least && freedom.range.most <= wide.most)
     )
+      joints.set(joint.id, withFreedom(joint, axis, freedom));
+    else {
+      const within = (value: number): number => Math.min(Math.max(value, wide.least), wide.most);
+      joints.set(joint.id, withFreedom(joint, axis, {
+        ...freedom,
+        range: freedom.range === null ? wide : { least: within(freedom.range.least), most: within(freedom.range.most) },
+      }));
       report.push(rigFinding({
         kind: "range",
         segments: [...segments, "range"],
         value: freedom.range === null ? null : [freedom.range.least, freedom.range.most],
-        expected: `A range within ${wide.range.least} to ${wide.range.most}`,
-        reason: `The joint "${coordinate.of}" states its measured range itself, and this one is wider.`,
+        expected: `A range within ${wide.least} to ${wide.most}`,
+        reason: `The joint "${coordinate.of}" states its measured range itself, and this one is wider. It ends where the measured one does.`,
         fix: "Narrow this range, or correct the measured one at the joint.",
       }));
-    joints.set(joint.id, withFreedom(joint, axis, freedom));
+    }
   }
   return {
     ...made,
@@ -64,7 +77,7 @@ export function layStated(made: IOpenRig, stated: IAutoMovieModelProducts["state
     joints: [...joints.values()],
     couplings: [...(made.couplings ?? []), ...(couplings ?? [])],
     sites: replace(made.sites ?? [], sites ?? []),
-    ends: replace(made.ends, ends ?? []),
+    ends: replace(made.ends, (ends ?? []).map((end) => ({ ...made.ends.find((one) => one.id === end.id), ...end }))),
     materials: replace(made.materials ?? [], materials ?? []),
     ...(made.loose === undefined && loose === undefined
       ? {}

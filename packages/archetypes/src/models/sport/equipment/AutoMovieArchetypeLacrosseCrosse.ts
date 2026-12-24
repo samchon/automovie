@@ -15,8 +15,7 @@ export namespace AutoMovieArchetypeLacrosseCrosse {
    * the head and the scoop marks its front edge. The pocket is strung as a ball in
    * it draws it, or hangs limp from the rim when its mesh is measured.
    *
-   * @param params The optional identifier and dimensions fixed within their
-   *   recorded bands.
+   * @param params The measured weight and shaft, and any size the author states.
    * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
    */

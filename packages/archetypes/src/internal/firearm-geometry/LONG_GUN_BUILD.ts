@@ -26,4 +26,10 @@ export const LONG_GUN_BUILD: Readonly<AutoMovieArchetypeLongGun.IBuild> = {
   foreEndDiameter: LONG_GUN_FORE_END,
   foreEndLength: 0.2,
   foreEndDensity: 0.3,
+  trigger: { width: 0.008, height: 0.02, depth: 0.006 },
+  stockColor: "#2c2f33",
+  foreEndColor: "#55595f",
+  steelColor: "#2c2f33",
+  fittingColor: "#55595f",
+  pipeColor: "#b08d57",
 };

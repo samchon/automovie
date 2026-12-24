@@ -12,15 +12,14 @@ type Coordinate = IAutoMovieGarmentDeclaration.Coordinate;
  * The construction points of one half of the front or the back, outward from the
  * centre line and up to the waist at `Y = 0`.
  *
- * The steps follow `designs/umbra/src/base.mjs` of freesewing/freesewing
- * `8a8de5a271` (MIT). It draws both halves on one sheet, the back below the front
- * and upside down. Each face lies upright here, so every level of the other face
- * and every direction on the back turn over. Both draw the back leg's lower curve,
- * because the front is cut across the crotch and ends on it. The points read the
- * figures of `briefsFigures`.
+ * Each face lies upright, so every level of the other face and every direction on
+ * the back turn over. Both draw the back leg's lower curve, because the front is
+ * cut across the crotch and ends on it. Two `clamp` constructions hold the back leg
+ * below the waistband. The points read the figures of `briefsFigures`.
  *
- * The source also holds the back leg below the waistband (314-316 and 325-327),
- * which two `clamp` constructions state.
+ * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/umbra/src/base.mjs`:
+ *   the steps, with the back leg held at 314-316 and 325-327. It draws both halves
+ *   on one sheet, the back below the front and upside down.
  */
 export function briefsPoints(
   face: "front" | "back",

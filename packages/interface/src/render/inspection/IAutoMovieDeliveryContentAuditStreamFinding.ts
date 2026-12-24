@@ -13,7 +13,7 @@ export interface IAutoMovieDeliveryContentAuditStreamFinding {
     | "timing-mismatch"
     | "invalid-observation";
 
-  /** Whether the finding blocks delivery. */
+  /** Whether the file misses what was commissioned here. It is delivered either way. */
   blocking: boolean;
 
   /** The medium of the stream. */

@@ -8,6 +8,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { withReference } from "../authored-measures/withReference";
+import { touching } from "../contact-surfaces/touching";
 import { combOutline } from "../device-parts/combOutline";
 import { extrudedPart } from "../device-parts/extrudedPart";
 import { sectionBar } from "../device-parts/sectionBar";
@@ -162,7 +163,7 @@ export function createRakeArchetype(
         child: { part: "tines" },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "face",
         kind: "surface",
@@ -192,7 +193,7 @@ export function createRakeArchetype(
           ],
         },
       },
-    ],
+    ]),
     physics: { mass: quantity("mass"), material: "steel" },
   };
 }

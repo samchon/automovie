@@ -42,46 +42,62 @@ export namespace PlaygroundChain {
         anchored.add(anchor);
       }
     const positions = new Map<string, number>();
-    function prefix(
+    /** Go past an action that is left out, with the overlays that play over it. */
+    function leave(subject: string, action: IPlaygroundComposition.IAction): void {
+      positions.set(subject, positions.get(subject)! + countOverlays(action));
+    }
+    /** Bind every action that can be read. One that cannot is left out with its finding. */
+    function bound(
       chain: AutoMovieMotionHumanChainCore,
       actions: readonly IPlaygroundComposition.IAction[],
       subject: string,
     ): AutoMovieMotionHumanChainCore {
       let next = chain;
       for (const action of actions) {
+        const position = positions.get(subject) ?? 0;
+        positions.set(subject, position + 1);
         const binding = MotionInventory.templates.get(action.name);
         if (binding === undefined) {
           errors.push(missingAction(action.name, MotionInventory.missingAction(action.name), subject));
-          break;
+          leave(subject, action);
+          continue;
         }
         const params = PlaygroundObjects.resolve(action.params, objects, models);
         warnings.push(...(params.warnings ?? []));
         if (!params.success) {
           errors.push(...params.errors);
-          break;
+          leave(subject, action);
+          continue;
         }
         const result = PlaygroundConstraintRefusal.located(binding.bind(params.value), subject);
         warnings.push(...(result.warnings ?? []));
         if (!result.success) {
           errors.push(...result.errors);
-          break;
+          leave(subject, action);
+          continue;
         }
-        const position = positions.get(subject) ?? 0;
-        positions.set(subject, position + 1);
+        for (const [input, value] of Object.entries(action.unstated ?? {}))
+          errors.push({
+            ...PlaygroundConstraintRefusal.finding(subject, `params.${input}`, value,
+              `The present ${action.name} has no input for the ${input} this address was saved with, so it plays without it.`,
+              `Compose the ${input} with the present actions, or remove it.`),
+            location: { subject, act: action.name },
+          });
         const { id } = identified.get(subject)![position]!;
         if (action.catching && !Object.values(result.value.binding?.operands ?? {}).some(
           (operand) => operand.type === "intercept" && operand.props.prop === action.catching!.prop,
         )) {
           errors.push(PlaygroundConstraintRefusal.finding(subject, "catching", action.catching,
             "The action does not intercept the named prop.", "Declare a matching launch and receiver."));
-          break;
+          leave(subject, action);
+          continue;
         }
         next = next.play({ ...result.value, id, location: playMovement.location });
         if (action.until !== undefined)
           next = next.until(cues.until(AutoMovieKinematicsScheduleCut.normalize(action.until), subject, id));
         const over = action.over;
         if (over !== undefined && over.length !== 0)
-          next = next.over(prefix(AutoMovieMotionHumanChain.subject(subject), over, subject));
+          next = next.over(bound(AutoMovieMotionHumanChain.subject(subject), over, subject));
         if (action.sync !== undefined) {
           const at = cues.sync(action.sync);
           if (at !== undefined) next = next.sync(at, action.sync.align);
@@ -94,19 +110,19 @@ export namespace PlaygroundChain {
 
     const chains = new Map<string, AutoMovieMotionHumanChainCore>();
     for (const person of data.performers)
-      chains.set(person.subject, prefix(AutoMovieMotionHumanChain.subject(person.subject), person.actions, person.subject));
+      chains.set(person.subject, bound(AutoMovieMotionHumanChain.subject(person.subject), person.actions, person.subject));
     const seenMutuals = new Map<string, number>();
-    for (const mutual of errors.length === 0 ? data.mutuals : []) {
+    for (const mutual of data.mutuals) {
       const count = (seenMutuals.get(mutual.name) ?? 0) + 1;
       seenMutuals.set(mutual.name, count);
       const roles = parts(mutual, objects, models, count > 1 ? count : undefined);
       warnings.push(...(roles.warnings ?? []));
       if (!roles.success) {
         errors.push(...roles.errors);
-        break;
+        continue;
       }
       const before = errors.length;
-      const bound = roles.value.flatMap(({ subject, play, role, id }) => {
+      const casting = roles.value.flatMap(({ subject, play, role, id }) => {
         const chain = chains.get(subject);
         if (!chain) {
           errors.push(PlaygroundConstraintRefusal.finding(subject, "cast", subject,
@@ -117,10 +133,10 @@ export namespace PlaygroundChain {
           ...play, role, location: playMovement.location, id,
         } }];
       });
-      if (errors.length > before) break;
+      if (errors.length > before) continue;
       const [first, ...rest] = [...chains.values()].flatMap((chain) =>
         chain.actions.map(({ id }) => ({ performer: chain.subject, action: id })));
-      for (const track of AutoMovieMotionHumanChain.together(bound))
+      for (const track of AutoMovieMotionHumanChain.together(casting))
         chains.set(track.subject, first ? track.sync({ type: "join", after: [first, ...rest] }) : track);
     }
     if (![...chains.values()].some((chain) => chain.actions.length) && errors.length === 0 && hold !== true)
@@ -184,7 +200,11 @@ export namespace PlaygroundChain {
     return { ...params, value };
   }
 
-  /** Keep an unavailable saved action with the authored chain prefix. */
+  function countOverlays({ over = [] }: IPlaygroundComposition.IAction): number {
+    return over.reduce((count, action) => count + 1 + countOverlays(action), 0);
+  }
+
+  /** Name a saved action that no binding plays. */
   function missingAction(
     action: string,
     need: string,

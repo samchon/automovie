@@ -11,4 +11,7 @@ export interface IProductionSettings {
 
   /** The limit of the archive cache `readPageArchiveLimit` describes. */
   archives?: unknown;
+
+  /** The limit of the frames kept for a later render, in the form of `archives`. */
+  checkpoints?: unknown;
 }

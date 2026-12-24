@@ -8,7 +8,6 @@ import type {
   IAutoMovieModelProducts,
   IAutoMovieMotionPerformance,
   IAutoMoviePerformanceReader,
-  IAutoMovieResolveHumanoidRingModules,
   IAutoMovieResult,
   IAutoMovieWorldBounds,
 } from "@automovie/interface";
@@ -22,15 +21,15 @@ import type {
   IAutoMovieCompilerPin,
   IAutoMovieCompilerStorage,
 } from "./index";
-import { rootKey } from "./internal/inputs";
+import { rootKey } from "./internal/records/inputs/rootKey";
+import { DECLARATION_KINDS } from "./internal/session/DECLARATION_KINDS";
 import type { IServices, ISession, IView } from "./internal/session";
 import { box } from "./internal/test/box";
 import { filmSequence } from "./internal/test/filmSequence";
 import { program } from "./internal/test/program";
-import { ringBones } from "./internal/test/ringBones";
 
 function width(model: IAutoMovieCompilerModel): number {
-  const extent: IAutoMovieResult<IAutoMovieModelProducts.IExtent, IAutoMovieCompilerFinding, null> =
+  const extent: IAutoMovieResult<IAutoMovieModelProducts.IExtent, IAutoMovieCompilerFinding, IAutoMovieModelProducts.IExtent | null> =
     model.product("box", { type: "restExtent" });
   assert.ok(extent.success);
   return extent.value.max.x - extent.value.min.x;
@@ -73,13 +72,13 @@ test("open independent entries and retain a source across a refused batch and li
   assert.equal(other.add(box(4)).value, true);
   const pin: IAutoMovieCompilerPin = compiler.pin();
   assert.equal(compiler.edit({ update: [box(3)], remove: [{ type: "program", id: "missing" }] }).success, false);
-  assert.equal(width(compiler.model), 1);
+  assert.equal(width(compiler.model), 3);
   assert.equal(compiler.update(box(2)).value, true);
   assert.equal(width(pin.model), 1);
   assert.equal(width(compiler.model), 2);
   assert.equal(width(other.model), 4);
   pin.release();
-  const stale: IAutoMovieResult<IAutoMovieModelProducts.IExtent, IAutoMovieCompilerFinding, null> =
+  const stale: IAutoMovieResult<IAutoMovieModelProducts.IExtent, IAutoMovieCompilerFinding, IAutoMovieModelProducts.IExtent | null> =
     pin.model.product("box", { type: "restExtent" });
   assert.ok(!stale.success);
   assert.equal(stale.errors[0].kind, "stale");
@@ -132,10 +131,10 @@ test("an edit reuses a stable placement, expires a refusal and leaves the pin un
 test("inline placements share one source index across model demands and see edits", async () => {
   const { createSession } = await import("./internal/session");
   const { productionServices } = await import("./internal/session/productionServices");
-  let bindings = 0;
+  const bindings: string[] = [];
   const session: ISession = createSession({
     observe(event) {
-      if (event.name === "model.bind" && (event.type === "execute" || event.type === "reuse")) ++bindings;
+      if (event.name === "model.bind" && (event.type === "execute" || event.type === "reuse")) bindings.push(event.type);
     },
   }, productionServices);
   const db = session.database;
@@ -152,14 +151,15 @@ test("inline placements share one source index across model demands and see edit
   };
   try {
     assert.ok(db.submit("", [box(), other]).success);
-    const root = db.snapshot("")!.roots.get(rootKey(other))!;
+    const root = db.snapshot("")!.roots.get(rootKey(DECLARATION_KINDS, other))!;
     const bytes = root.bytes;
     let visits = 0;
     Object.defineProperty(root, "bytes", { get() { ++visits; return bytes; } });
-    for (const size of [1, 3]) {
+    // After the edit the test of the older publication binds anew, and the demand is then served from it.
+    for (const [size, expected] of [[1, ["execute"]], [3, ["execute", "reuse"]]] as const) {
       if (size !== 1) assert.ok(db.submit("", { update: [box(size)] }).success);
       visits = 0;
-      bindings = 0;
+      bindings.length = 0;
       const result = view.environment.compile(scene);
       assert.ok(result.success);
       assert.equal(result.value.placements.length, scene.entries.length);
@@ -168,12 +168,12 @@ test("inline placements share one source index across model demands and see edit
         assert.equal(bounds.max.x - bounds.min.x, size);
       }
       assert.ok(visits <= 1, `An unrelated source was visited ${visits} times`);
-      assert.equal(bindings, 1);
+      assert.deepEqual(bindings, expected);
     }
-    bindings = 0;
+    bindings.length = 0;
     const seeded = view.environment.compile({ ...scene, seed: 123 });
     assert.ok(seeded.success);
-    assert.equal(bindings, scene.entries.length);
+    assert.equal(bindings.length, scene.entries.length);
     const scoped = view.environment.compile({
       ...original,
       entries: [entry, { ...entry, id: "local", place: { offset: { x: 10, y: 0, z: 0 } },
@@ -239,7 +239,7 @@ test("inline admission refuses symbols before content encoding", async (): Promi
   compiler.close();
 });
 
-test("share Human sections across entries while isolating writable results and released pins", async (): Promise<void> => {
+test("share a computed table across entries while isolating writable results and released pins", async (): Promise<void> => {
   const sdk: typeof import("./index") = await import("./index");
   const executions: string[] = [];
   const compiler: AutoMovieCompiler = new sdk.AutoMovieCompiler({
@@ -249,26 +249,31 @@ test("share Human sections across entries while isolating writable results and r
   });
   const pin: IAutoMovieCompilerPin = compiler.pin();
   const other: AutoMovieCompiler = compiler.open("other");
-  const bones: ReturnType<typeof ringBones> = ringBones();
-  const first: ReturnType<IAutoMovieCompilerModel["rings"]> = pin.model.rings(bones);
+  /** One triangle in the plane z = 0 whose texture grows along x. */
+  function triangle(): IAutoMovieCompilerModel.ITangents {
+    return {
+      positions: Float32Array.of(0, 0, 0, 1, 0, 0, 0, 1, 0), normals: Float32Array.of(0, 0, 1, 0, 0, 1, 0, 0, 1),
+      uvs: Float32Array.of(0, 0, 1, 0, 0, 1), indices: null,
+    };
+  }
+  const source: IAutoMovieCompilerModel.ITangents = triangle();
+  const first: ReturnType<IAutoMovieCompilerModel["tangents"]> = pin.model.tangents(source);
   assert.ok(first.success);
-  const hand: IAutoMovieResolveHumanoidRingModules.IModule | undefined =
-    first.value.modules.find((item) => item.bone === "leftHand");
-  assert.ok(hand && hand.rings.length);
-  hand.rings.length = 0;
-  bones[0]!.radius = 0;
-  const invalid: ReturnType<IAutoMovieCompilerModel["rings"]> = other.model.rings(bones);
+  assert.deepEqual([...first.value.subarray(0, 4)], [1, 0, 0, 1]);
+  first.value.fill(0);
+  source.normals.fill(0);
+  const invalid: ReturnType<IAutoMovieCompilerModel["tangents"]> = other.model.tangents(source);
   assert.ok(!invalid.success);
   assert.equal(invalid.errors[0].kind, "range");
-  assert.deepEqual(invalid.errors[0].segments, ["bones", 0]);
+  assert.deepEqual(invalid.errors[0].segments, ["normals", 0]);
   pin.release();
-  const stale: ReturnType<IAutoMovieCompilerModel["rings"]> = pin.model.rings(ringBones());
+  const stale: ReturnType<IAutoMovieCompilerModel["tangents"]> = pin.model.tangents(triangle());
   assert.ok(!stale.success);
   assert.equal(stale.errors[0].kind, "stale");
-  const repeated: ReturnType<IAutoMovieCompilerModel["rings"]> = other.model.rings(ringBones());
+  const repeated: ReturnType<IAutoMovieCompilerModel["tangents"]> = other.model.tangents(triangle());
   assert.ok(repeated.success);
-  assert.ok(repeated.value.modules.find((item) => item.bone === "leftHand")?.rings.length);
-  assert.deepEqual(executions, ["human.rings", "human.rings"]);
+  assert.deepEqual([...repeated.value.subarray(0, 4)], [1, 0, 0, 1]);
+  assert.deepEqual(executions, ["model.tangents", "model.tangents"]);
   compiler.close();
 });
 
@@ -355,51 +360,29 @@ test("the request-scoped observer sees only actual placements with completion ti
   }
 });
 
-test("rebind an archived performance in another session and retain readers after close", async (): Promise<void> => {
+test("a reader outlives its declaration and its session", async (): Promise<void> => {
   const sdk: typeof import("./index") = await import("./index");
-  const files: Map<string, IAutoMovieCompilerStorage.IStored> = new Map();
-  const storage: IAutoMovieCompilerStorage = {
-    async read(address: string): Promise<IAutoMovieCompilerStorage.IStored | null> {
-      return files.get(address) ?? null;
-    },
-    async store(write: IAutoMovieCompilerStorage.IWrite): Promise<boolean> {
-      assert.equal(write.expected, null);
-      files.set(write.address, { generation: "1", bytes: write.bytes, size: write.bytes.length });
-      return true;
-    },
-  };
-  const readers: IAutoMoviePerformanceReader[] = [];
   const executions: string[] = [];
-  for (const expected of ["rebuilt", "restored"]) {
-    const compiler: AutoMovieCompiler = new sdk.AutoMovieCompiler({
-      identity: (): IAutoMovieCompilerStorage.IIdentity => ({
-        compilerDigest: "sdk", productionDigest: "source", runtime: "node", platform: "win32", architecture: "x64",
-      }),
-      observe(event: IAutoMovieCompilerExecution): void {
-        if (event.type === "execute") executions.push(event.name);
-      },
-    });
-    assert.ok(compiler.add({
-      type: "performance", id: "empty", location: program("empty").location, performers: [],
-    }).success);
-    const receipt: Awaited<ReturnType<AutoMovieCompiler["archive"]>> =
-      await compiler.archive({ target: "performance", id: "empty" }, storage);
-    assert.equal(receipt.value?.type, expected);
-    const prepared: ReturnType<IAutoMovieCompilerMotion["author"]["prepare"]> = compiler.motion.author.prepare("empty");
-    assert.ok(prepared.success);
-    readers.push(prepared.value);
-    assert.ok(compiler.remove("performance", "empty").success);
-    compiler.close();
-  }
+  const compiler: AutoMovieCompiler = new sdk.AutoMovieCompiler({
+    observe(event: IAutoMovieCompilerExecution): void {
+      if (event.type === "execute") executions.push(event.name);
+    },
+  });
+  assert.ok(compiler.add({
+    type: "performance", id: "empty", location: program("empty").location, performers: [],
+  }).success);
+  const prepared: ReturnType<IAutoMovieCompilerMotion["author"]["prepare"]> = compiler.motion.author.prepare("empty");
+  assert.ok(prepared.success);
+  const reader: IAutoMoviePerformanceReader = prepared.value;
+  assert.ok(compiler.remove("performance", "empty").success);
+  compiler.close();
   assert.deepEqual(executions, ["motion.performance"]);
   const instants: IAutoMoviePerformanceReader.IInstant[] = [
     { filmSecond: 0 }, { filmSecond: -1 }, { filmSecond: 0 },
   ];
-  for (const reader of readers) {
-    const samples: ReturnType<typeof reader.batch> = reader.batch(instants);
-    assert.deepEqual(samples.map((sample) => sample.success), [true, false, true]);
-    assert.deepEqual(samples, instants.map((instant) => reader.read(instant)));
-  }
+  const samples: ReturnType<typeof reader.batch> = reader.batch(instants);
+  assert.deepEqual(samples.map((sample) => sample.success), [true, false, true]);
+  assert.deepEqual(samples, instants.map((instant) => reader.read(instant)));
   assert.deepEqual(executions, ["motion.performance"]);
 });
 

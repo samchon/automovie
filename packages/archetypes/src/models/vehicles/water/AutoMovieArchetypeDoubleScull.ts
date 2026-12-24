@@ -9,6 +9,7 @@ import { DOUBLE_SCULL_BANDS } from "../../../internal/watercraft-geometry/DOUBLE
 import { DOUBLE_SCULL_REFERENCE } from "../../../internal/watercraft-geometry/DOUBLE_SCULL_REFERENCE";
 import { DOUBLE_SCULL_UNITS } from "../../../internal/watercraft-geometry/DOUBLE_SCULL_UNITS";
 import { createDoubleScullArchetype } from "../../../internal/watercraft-geometry/createDoubleScullArchetype";
+import { DOUBLE_SCULL_BUILD } from "../../../internal/watercraft-geometry/DOUBLE_SCULL_BUILD";
 
 /** Constructs the double scull archetype from its recipe. */
 export namespace AutoMovieArchetypeDoubleScull {
@@ -139,6 +140,9 @@ export namespace AutoMovieArchetypeDoubleScull {
     | "oarLower";
   /** Source location, optional scene ID and any of the sizes. */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    /** How it is made, over {@link BUILD}. */
+    build?: Partial<IBuild>;
+
     readonly location: IAutoMovieCompilerLocation;
     /** Scene subject ID. Defaults to `doubleScull`. */
     id?: string;
@@ -153,4 +157,124 @@ export namespace AutoMovieArchetypeDoubleScull {
   /** The read shell's length and beam and the read scull's length and mass. */
   export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
     DOUBLE_SCULL_BANDS;
+
+  /** How a double scull is made. A share is of the size that its text names. */
+  export interface IBuild {
+    /** How far the open middle reaches to either side of the boat's middle, of the length. */
+    cockpit: number;
+
+    /** The section between the cockpit and the stern. */
+    aft: IQuarter;
+
+    /** The section between the cockpit and the bow. */
+    fore: IQuarter;
+
+    /** The posts at both ends. */
+    post: IPost;
+
+    /** The shape of every section. */
+    section: ISection;
+
+    /** Thickness of the fin, metres. */
+    fin: number;
+
+    /** What a sculler sits on and pushes against. */
+    place: IPlace;
+
+    /** The two stays that carry a lock. */
+    rigger: IRigger;
+
+    /** The colours. */
+    paint: IPaint;
+  }
+
+  /** A section between the cockpit and an end. */
+  export interface IQuarter {
+    /** How far it lies from the boat's middle, of the length. */
+    along: number;
+
+    /** Half its width at the chine, of the beam. */
+    half: number;
+
+    /** Depth of its bottom, of the draft. */
+    keel: number;
+  }
+
+  /** The posts at both ends. */
+  export interface IPost {
+    /** Half their width at the chine, metres. */
+    half: number;
+
+    /** Height of their foot over the water, of the rim's. */
+    keel: number;
+
+    /** Height of their chine over the water, of the rim's. */
+    chine: number;
+  }
+
+  /** The shape of every section. */
+  export interface ISection {
+    /** Half width at the gunwale, of that at the chine. */
+    rim: number;
+
+    /** Half width of the flat bottom, of that at the chine. */
+    flat: number;
+
+    /** Half width of the inner face, of the outer one. */
+    inner: number;
+  }
+
+  /** What a sculler sits on and pushes against. */
+  export interface IPlace {
+    /** Thickness of the seat, metres. */
+    seat: number;
+
+    /** Width of a rail, metres. */
+    railWide: number;
+
+    /** Height of a rail, metres. */
+    railHigh: number;
+
+    /** Between the middles of both rails, metres. */
+    railsApart: number;
+
+    /** Thickness of a footplate, metres. */
+    plate: number;
+
+    /** Diameter of the bar behind the footplates, metres. */
+    bar: number;
+  }
+
+  /** The two stays that carry a lock. */
+  export interface IRigger {
+    /** How far under the scull they meet, metres. */
+    under: number;
+
+    /** Where the fore one stands on the gunwale, ahead of the seat at the catch, metres. */
+    fore: number;
+
+    /** Where the hind one stands there, behind the seat at the catch, metres. */
+    aft: number;
+
+    /** Diameter of a stay, metres. */
+    thick: number;
+  }
+
+  /** The colours. */
+  export interface IPaint {
+    /** Of the shell. */
+    hull: string;
+
+    /** Of the decks and the blades. */
+    deck: string;
+
+    /** Of the sculls, the riggers, the seats, the footplates and the fin. */
+    carbon: string;
+
+    /** Of the boards under the seats. */
+    board: string;
+  }
+
+  /** The making of a double scull whose author states none. All of it is authored: none was measured. */
+  export const BUILD: Readonly<IBuild> = DOUBLE_SCULL_BUILD;
 }

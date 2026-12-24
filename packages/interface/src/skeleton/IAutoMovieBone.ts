@@ -33,16 +33,16 @@ export interface IAutoMovieBone {
   rest: IAutoMovieTransform;
 
   /**
-   * Per-rig range-of-motion override for this joint. `null` keeps the
-   * normalized humanoid default; a slot absent from the default table is
-   * unconstrained.
+   * Range of motion of this joint. `null` states none: the joint turns freely,
+   * whatever its name, and a check of a pose names it in a warning. The figures
+   * of a person state all of theirs.
    */
   constraint: IAutoMovieJointConstraint | null;
 
   /**
    * The local axes this joint's flexion, abduction and twist turn about, in the
-   * bone's rest frame. Omitted, the engine reads the host's per-bone table,
-   * then the default basis. `validateModel` refuses a degenerate or
+   * bone's rest frame. Omitted, they are those the caller hands over for this
+   * bone, then the default basis. `validateModel` refuses a degenerate or
    * non-orthogonal triple.
    */
   axes?: IAutoMovieJointAxes;

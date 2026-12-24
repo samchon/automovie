@@ -8,6 +8,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { sheetOf } from "../yielding-parts/sheetOf";
 import { NECKTIE_LIMITS } from "./NECKTIE_LIMITS";
 import { NECKTIE_UNITS } from "./NECKTIE_UNITS";
@@ -171,7 +172,7 @@ export function createNecktie(
         rides: null,
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "wear",
         kind: "socket",
@@ -224,7 +225,7 @@ export function createNecktie(
         aperture: thickness,
         length: neck,
       },
-    ],
+    ]),
     physics: { mass: quantity("mass"), material: "fabric", acoustic: "soft" },
   };
 }

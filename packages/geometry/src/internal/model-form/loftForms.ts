@@ -4,12 +4,15 @@ import type {
 
 import { add, scale, subtract } from "../vectors/vector3";
 import type { IModelForm } from "./IModelForm";
-import { convexForm } from "./convexForm";
+import { convexCell } from "./convexCell";
 import { loftCorners } from "./loftCorners";
 import { radialDirections } from "./radialDirections";
 import { wallPatchForms } from "./wallPatchForms";
 
-export function loftForms(shape: IAutoMovieModelShapeLoft): IModelForm[] {
+/** The convex cells between the sections of a loft. A stretch without a volume is left out and told. */
+export function loftForms(
+  shape: IAutoMovieModelShapeLoft, tell: (field: string, reason: string) => void,
+): IModelForm[] {
   let corners: number | undefined;
   const outer: IAutoMovieVector3[][] = shape.outer.map(section);
   const inner: IAutoMovieVector3[][] | undefined = shape.inner?.map(section);
@@ -27,15 +30,16 @@ export function loftForms(shape: IAutoMovieModelShapeLoft): IModelForm[] {
   });
   for (let row: number = 1; row < outer.length; ++row) {
     if (!inner) {
-      forms.push({ ...convexForm([...outer[row - 1]!, ...outer[row]!]),
-        sections: [rows[row - 1]!, rows[row]!] });
+      const cell: IModelForm | null = convexCell([...outer[row - 1]!, ...outer[row]!]);
+      if (cell === null) tell("outer", `The loft has no volume between sections ${row - 1} and ${row}`);
+      else forms.push({ ...cell, sections: [rows[row - 1]!, rows[row]!] });
       continue;
     }
     for (let i: number = 0; i < count - (shape.closed ? 0 : 1); ++i) {
       const j: number = (i + 1) % count;
       const points: IAutoMovieVector3[] = [];
       for (const k of [row - 1, row]) points.push(outer[k]![i]!, outer[k]![j]!, inner[k]![j]!, inner[k]![i]!);
-      forms.push(...wallPatchForms(points, `section ${row}, corner ${i}`));
+      forms.push(...wallPatchForms(points, `section ${row}, corner ${i}`, (reason) => tell("outer", reason)));
     }
   }
   return forms;

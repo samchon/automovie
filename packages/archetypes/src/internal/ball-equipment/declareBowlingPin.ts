@@ -10,6 +10,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { BOWLING_PIN_FIGURES } from "./BOWLING_PIN_FIGURES";
 import { BOWLING_PIN_PROFILE } from "./BOWLING_PIN_PROFILE";
 
@@ -130,14 +131,14 @@ export function declareBowlingPin(
         child: { part: "crown" },
       },
     ],
-    sites: [
+    sites: touching([
       { id: "base", kind: "socket", at: { part: null } },
       {
         id: "belly",
         kind: "socket",
         at: { part: null, offset: { y: quantity<Dimension>("bellyHeight") } },
       },
-    ],
+    ]),
     physics: { mass: quantity<Dimension>("mass"), material: "wood" },
   };
 }

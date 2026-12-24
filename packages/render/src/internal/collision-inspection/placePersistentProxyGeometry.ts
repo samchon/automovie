@@ -9,20 +9,16 @@ import * as THREE from "three";
 import type { IRigidGeometry } from "../displayed-geometry/IRigidGeometry";
 import { placeDisplayedBox } from "../displayed-geometry/placeDisplayedBox";
 import { readRigidDisplayedGeometry } from "../displayed-geometry/readRigidDisplayedGeometry";
-import { readSkinnedDisplayEnvelope } from "../displayed-geometry/readSkinnedDisplayEnvelope";
-import { supportsStockDisplayedMaterial } from "../displayed-geometry/supportsStockDisplayedMaterial";
-import { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
-import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
+import { explainUnreadMesh } from "../displayed-geometry/explainUnreadMesh";
 import type { ICollectCollisionPartsBudget } from "./ICollectCollisionPartsBudget";
 import type { ICollisionGeometryReadings } from "./ICollisionGeometryReadings";
-import type { ICollisionTopology } from "./ICollisionTopology";
 import type { IPersistentBodyProxy } from "./IPersistentBodyProxy";
+import type { IPosedCollisionPart } from "./IPosedCollisionPart";
 import { applyProxyBounds } from "./applyProxyBounds";
-import { drawsMorphTargets } from "./drawsMorphTargets";
+import { isPosedMesh } from "./isPosedMesh";
 import { prepareRigidCollisionSurface } from "./prepareRigidCollisionSurface";
-import { readCollisionTopology } from "./readCollisionTopology";
 import { readCollisionWorldBox } from "./readCollisionWorldBox";
-import { readSkin } from "./readSkin";
+import { readPosedCollisionPart } from "./readPosedCollisionPart";
 
 const UNBOUNDED_SURFACE_BUDGET: ICollectCollisionPartsBudget = {
   posedVertices: null,
@@ -38,7 +34,7 @@ const UNBOUNDED_SURFACE_BUDGET: ICollectCollisionPartsBudget = {
 export function placePersistentProxyGeometry(
   proxy: IPersistentBodyProxy,
   readings: ICollisionGeometryReadings,
-  stock: boolean = supportsStockDisplayedMaterial(proxy.mesh, "collision"),
+  unread: string | undefined = explainUnreadMesh(proxy.mesh),
 ): void {
   const mesh: THREE.Mesh = proxy.mesh;
   proxy.geometry = mesh.geometry;
@@ -50,34 +46,20 @@ export function placePersistentProxyGeometry(
   proxy.reason = undefined;
   proxy.bounded = false;
 
-  proxy.stock = stock;
-  if (!proxy.stock) return setUnbounded(proxy, "custom-appearance");
-  if (drawsMorphTargets(mesh)) return setUnbounded(proxy, "morph-targets");
-  const skin: PosedSkinnedMesh | undefined = isAutoMovieSkinnedMesh(mesh)
-    ? mesh
-    : undefined;
-  if (skin === undefined && mesh.constructor !== THREE.Mesh)
-    return setUnbounded(proxy, "custom-mesh");
-  if (skin !== undefined) {
+  proxy.unread = unread;
+  proxy.isPosed = isPosedMesh(mesh);
+  if (unread !== undefined) return setUnbounded(proxy, unread);
+  if (proxy.isPosed) {
     proxy.rigid = undefined;
-    const topology: ICollisionTopology | null = readCollisionTopology(
-      mesh.geometry,
+    const posed: IPosedCollisionPart | string = readPosedCollisionPart(
+      mesh,
+      UNBOUNDED_SURFACE_BUDGET,
+      readings,
     );
-    if (topology === null) return setUnbounded(proxy, "no-displayed-geometry");
-    let admitted: boolean = false;
-    const bounds: IAutoMovieSubjectBox | "budget" | null =
-      readSkinnedDisplayEnvelope(skin, (): boolean => {
-        admitted = true;
-        return true;
-      });
-    if (bounds === null || bounds === "budget")
-      return setUnbounded(proxy, "no-displayed-geometry");
-    proxy.part = partOf(proxy, { kind: "envelope", bounds });
-    proxy.surface = {
-      vertices: topology.positions.count,
-      read: readSkin(skin, topology, UNBOUNDED_SURFACE_BUDGET, admitted),
-    };
-    applyProxyBounds(proxy, bounds);
+    if (typeof posed === "string") return setUnbounded(proxy, posed);
+    proxy.part = partOf(proxy, { kind: "envelope", bounds: posed.bounds });
+    proxy.surface = posed.surface;
+    applyProxyBounds(proxy, posed.bounds);
     return;
   }
 
@@ -117,7 +99,6 @@ export function placePersistentProxyGeometry(
     return;
   }
   if (topology === null) return setUnbounded(proxy, "no-displayed-geometry");
-  if (!topology.closed) return setUnbounded(proxy, "open-surface");
   const bounds: IAutoMovieSubjectBox | null = readCollisionWorldBox(
     topology.bounds,
     world,

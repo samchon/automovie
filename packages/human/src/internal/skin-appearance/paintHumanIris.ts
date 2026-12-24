@@ -57,6 +57,7 @@ export function paintHumanIris(
       pixel,
       pupil,
       palette,
+      0,
       sample,
     );
     for (let k: number = 0; k < 3; ++k)

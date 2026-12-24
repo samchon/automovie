@@ -19,9 +19,7 @@ const QUARTERS = [
  *
  * - `rise`, `depth` and `seatLevel`, the seat's height over the fork.
  * - `<side>.<face>.seat`: the finished seat of the quarter, the widest of its
- *   sections down to the seat, each with its ease, as `designs/penelope/src/
- *   shape.mjs` 103-105 of freesewing/freesewing `8a8de5a271` (MIT, Joost De
- *   Cock) has the wider of two sections govern.
+ *   sections down to the seat, each with its ease.
  * - `.seatArc`, `.waistArc` and `.skinWaist`: the eased seat, the eased waist
  *   and the skin's waist arc.
  * - `.reach` and `.belowReach`: the eased waist with what its dart takes up, and
@@ -37,6 +35,9 @@ const QUARTERS = [
  * - `corner` and `belowCorner`: the average height of the waist's side corner above the
  *   centre, and how far below it the fitted one may lie, and `<side>.corner` where none is fitted.
  * - `levels.<i>.height` and `.<side>`, and `darts.<i>.half`.
+ *
+ * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/penelope/src/shape.mjs`
+ *   103-105: the wider of two sections governs the seat.
  */
 export function trouserFigures(params: Trousers.IParams): readonly Figure[] {
   const { rise, depth } = params;

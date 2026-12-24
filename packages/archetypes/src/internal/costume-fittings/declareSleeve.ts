@@ -13,7 +13,7 @@ type Value<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;
  * The part's `+Z` is up, as `UPRIGHT` turns it, and its `X` stays the carrier's.
  *
  * @param outer Size across `X` and along the carrier's `Z`, and its height.
- * @param wall Thickness round the opening. One that fills it is refused.
+ * @param wall Thickness round the opening. One that fills it is reported.
  */
 export function declareSleeve<D extends string>(
   id: string,

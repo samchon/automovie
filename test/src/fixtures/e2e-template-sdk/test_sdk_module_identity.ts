@@ -31,7 +31,11 @@ export function test_sdk_module_identity(): void {
   assert.equal(load("@automovie/interface"), contract);
   const compiler: AutoMovieCompiler = new engine.AutoMovieCompiler();
   try {
-    const bounds: IAutoMovieResult<IAutoMovieModelProducts.IExtent, IAutoMovieCompilerFinding, null> = compiler.model.product({
+    const bounds: IAutoMovieResult<
+      IAutoMovieModelProducts.IExtent,
+      IAutoMovieCompilerFinding,
+      IAutoMovieModelProducts.IExtent | null
+    > = compiler.model.product({
       type: "supplied-model",
       id: "triangle",
       location: { file: "test_sdk_module_identity.ts", line: 34, column: 5 },

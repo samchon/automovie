@@ -27,6 +27,7 @@ import { preparePerformanceReader } from "../performance/preparePerformanceReade
 import { readPhysicalShape } from "../performance/readPhysicalShape";
 import { projectPolygon, rigsOf, rigSite, type IRig } from "../performance/retainedRigs";
 import { solvedWindow } from "./solvedWindow";
+import { withoutValue } from "../query-answer/withoutValue";
 
 type Window = Exclude<IAutoMovieMotionPerformance.ISimulationWindow, { kind: "kinematic" }>;
 
@@ -46,12 +47,12 @@ function profileFor(
     : { target: subject.type, id: subject.id, scope: [...(snapshot.selection.scope ?? []),
       { type: "performance", id: snapshot.selection.id }, { type: "performer", id }] };
   const properties = request.model.product(model, { type: "properties" });
-  if (!properties.success) return properties;
+  if (!properties.success) return withoutValue(properties);
   if (!properties.value) return missing();
   const fixed = request.model.product(model, { type: "fixedParts" });
-  if (!fixed.success) return fixed;
+  if (!fixed.success) return withoutValue(fixed);
   const solids = request.model.product(model, { type: "solids" });
-  if (!solids.success) return solids;
+  if (!solids.success) return withoutValue(solids);
   const parts = new Set(fixed.value);
   if (Object.keys(solids.value).some((part) => !parts.has(part))) return missing();
   const { mass, centerOfMass, inertia: { xx, xy, xz, yy, yz, zz } } = properties.value;

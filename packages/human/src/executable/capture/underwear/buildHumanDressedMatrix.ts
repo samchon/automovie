@@ -24,8 +24,8 @@ import { buildHumanUnderwearMatrix } from "./buildHumanUnderwearMatrix";
  * The layers mount in this order on the private single-instance template: skin
  * pigment and irises, scalp hair and brows, lashes, then the garment. After
  * every placement the garment inspection refits the garment, the brows and
- * lashes are reposed on the drawn skin, and the garment is verified before the
- * figure shows; a failed update leaves it hidden. Disposal runs in reverse. A failure while
+ * lashes are reposed on the drawn skin, and the garment's pieces are looked
+ * up before the figure shows; a failed update leaves it hidden. Disposal runs in reverse. A failure while
  * dressing releases the layers already mounted and leaves the figure hidden.
  * The caller still disposes the instance.
  */

@@ -1,11 +1,12 @@
 /**
- * Size of the head on which HumanGenProc and Humanoit write their hair laws,
- * metres.
+ * Size of the head on which the sources of the hair laws write them, metres.
  *
- * Half extents of `preset` in Humanoit's src/hair-studio/curves.js at ab8ca9cf
- * (MIT), .084 by .111 by .105 around [0, 1.61, .01]. The eyes, at which
- * AutoMovie centres a head, lie 6 mm under that centre. The laws keep these
- * numbers and a generated head scales the result by its own measurements.
+ * The eyes, at which AutoMovie centres a head, lie 6 mm under its centre. The laws
+ * keep these numbers and a generated head scales the result by its own
+ * measurements.
+ *
+ * @reference Humanoit src/hair-studio/curves.js at ab8ca9cf (MIT): the half extents of
+ *   its head, .084 by .111 by .105 around [0, 1.61, .01].
  */
 export const HUMAN_HAIR_SOURCE_HEAD: {
   /** Half breadth. */

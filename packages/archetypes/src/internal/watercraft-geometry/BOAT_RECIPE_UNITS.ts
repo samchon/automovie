@@ -46,4 +46,5 @@ export const BOAT_RECIPE_UNITS: Readonly<
   sternSeatAstern: "m",
   thwartRoom: "m",
   thwartBelow: "m",
+  thwarts: "",
 };

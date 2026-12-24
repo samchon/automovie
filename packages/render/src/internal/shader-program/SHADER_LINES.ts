@@ -18,6 +18,14 @@ export const SHADER_LINES = {
     text: "vec3 attenuationCoefficient = -log( attenuationColor )",
   },
   transmittance: { chunk: "transmission_pars_fragment", text: "return transmittance;" },
+  anisotropicVisibility: {
+    chunk: "lights_physical_pars_fragment",
+    text: "float D = D_GGX_Anisotropic( alphaT, alpha, dotNH, dotTH, dotBH );",
+  },
+  lampHighlight: {
+    chunk: "lights_physical_pars_fragment",
+    text: "reflectedLight.directSpecular += irradiance * specularBRDF * material.multiScatteringCompensation;",
+  },
   lineEnd: { chunk: null, text: "attribute vec3 instanceEnd;" },
   lineEnds: { chunk: null, text: "vec4 end = modelViewMatrix * vec4( instanceEnd, 1.0 );" },
   lineClip: { chunk: null, text: "gl_Position = clip;" },

@@ -14,12 +14,13 @@ import { readHumanLashFrame } from "./readHumanLashFrame";
 /**
  * Grow one lid's lashes on the rest skin.
  *
- * Ported from `lashes` in HumanGenProc's crates/procedural/src/brows.rs and
- * `Lid` in its brows/surface.rs at 63a1591e (MIT, Copyright (c) 2026 SamG-Coder
- * and contributors). The front edge runs one margin ahead of the back one. The
+ * The front edge runs one margin ahead of the back one. The
  * follicles stand along it in ranks over the front of the margin, and each
  * shaft leaves straight ahead, curls away from the fissure and fans out toward
  * the canthi.
+ *
+ * @reference HumanGenProc crates/procedural/src/brows.rs at 63a1591e (MIT), `lashes`, and
+ *   brows/surface.rs, `Lid`, ported.
  *
  * @param surface Rest skin.
  * @param rim Body vertices of the lid's back edge, medial to lateral.

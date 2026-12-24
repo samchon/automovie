@@ -8,6 +8,7 @@ import type {
 import { SWITCH_BANDS } from "../../../internal/mounted-fixtures/SWITCH_BANDS";
 import { SWITCH_UNITS } from "../../../internal/mounted-fixtures/SWITCH_UNITS";
 import { createSwitchArchetype } from "../../../internal/mounted-fixtures/createSwitchArchetype";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Constructs the switch archetype from its recipe. */
 export namespace AutoMovieArchetypeSwitch {
@@ -24,7 +25,7 @@ export namespace AutoMovieArchetypeSwitch {
    *
    * @param params The kind and any dimension the author fixes.
    * @param seed Draws each dimension left free inside its band. Without a seed
-   *   a free dimension is refused.
+   *   a free dimension is reported.
    * @returns The admitted model or independent authored input findings.
    */
   export function create(
@@ -46,7 +47,7 @@ export namespace AutoMovieArchetypeSwitch {
   export type Kind = "rocker" | "button";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = ["rocker", "button"];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({ rocker: true, button: true });
 
   /**
    * The affordance ids:
@@ -97,8 +98,9 @@ export namespace AutoMovieArchetypeSwitch {
   > = SWITCH_UNITS;
 
   /**
-   * The parameters: the kind, and any free dimension fixed to a value inside
-   * its band.
+   * The parameters: the kind, and any free dimension the author states. The
+   * published range is only what a seed draws from. The ADA Standards ask for a
+   * call button 3/4 in (19 mm) across (407.2.1.2), and an author may state another.
    */
   export interface IParams extends Partial<Record<AuthoredDimension, number>> {
     /** Source position of the authored model declaration. */

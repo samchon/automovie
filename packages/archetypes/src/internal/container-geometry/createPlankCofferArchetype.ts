@@ -4,6 +4,7 @@ import type { AutoMovieArchetypePlankCoffer } from "../../models/props/container
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { boxPart } from "../device-parts/boxPart";
 import { placeAt } from "../device-parts/placeAt";
 import { PLANK_COFFER_BUILD } from "./PLANK_COFFER_BUILD";
@@ -14,11 +15,6 @@ import { drawScenicContainer } from "./drawScenicContainer";
 type Affordance = AutoMovieArchetypePlankCoffer.Affordance;
 type Dimension = AutoMovieArchetypePlankCoffer.Dimension;
 type Model = IAutoMovieModelDeclaration<Affordance, Dimension>;
-
-/** The colours the courses take in turn, from the ground up. */
-const WOODS: readonly string[] = ["#72543b", "#927051", "#816043"];
-const LID: string = "#614834";
-const IRON: string = "#3b3835";
 
 /** The corners a post stands in. */
 const CORNERS = [
@@ -59,7 +55,7 @@ export function createPlankCofferArchetype(
   };
   const courses = Array.from({ length: build.courses }, (_, index) => ({
     id: `plank-${index}`,
-    color: WOODS[index % WOODS.length]!,
+    color: build.plankColors[index % build.plankColors.length]!,
     y: scaled<Dimension>(course * index, height),
   }));
   const walls = courses.flatMap(({ id }) => [
@@ -104,7 +100,7 @@ export function createPlankCofferArchetype(
         between(bodyWidth),
         board,
         between(bodyDepth),
-        WOODS[0]!,
+        build.plankColors[0],
       ),
       ...CORNERS.map(({ id }) =>
         boxPart<Dimension>(
@@ -112,19 +108,25 @@ export function createPlankCofferArchetype(
           board,
           difference(scaled(body, height), board),
           board,
-          LID,
+          build.lidColor,
         ),
       ),
-      boxPart<Dimension>("lid", width, scaled(build.lid, height), depth, LID),
+      boxPart<Dimension>(
+        "lid",
+        width,
+        scaled(build.lid, height),
+        depth,
+        build.lidColor,
+      ),
       ...barrels.map(
         ({ id }): Model["parts"][number] => ({
           id,
           shape: {
             type: "cylinder",
             radius: scaled(barrel, depth),
-            height: scaled(0.08, width),
+            height: scaled(build.barrelLength, width),
           },
-          color: IRON,
+          color: build.ironColor,
           surface: "iron",
         }),
       ),
@@ -172,7 +174,7 @@ export function createPlankCofferArchetype(
       ...barrels.map(({ id, side }) =>
         placeAt<Dimension>(
           id,
-          { x: scaled(side * 0.3, width), ...axis },
+          { x: scaled((side * build.barrelsApart) / 2, width), ...axis },
           { y: "center" },
           { z: 90 },
         ),
@@ -194,7 +196,7 @@ export function createPlankCofferArchetype(
         travel: build.opening,
       },
     ],
-    sites: [
+    sites: touching([
       declareScenicSupport("top", "lid"),
       // The bottom lies between the planks, so only the posts stand on it.
       declareScenicSupport(
@@ -215,7 +217,7 @@ export function createPlankCofferArchetype(
         aperture: scaled(build.lid, height),
         length: width,
       },
-    ],
+    ]),
     physics: {
       mass: quantity("mass"),
       material: "composite",

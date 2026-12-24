@@ -1,0 +1,130 @@
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedPieces,
+  IAutoMovieResolvedPose,
+  IAutoMovieRigFreedom,
+  IAutoMovieStagedCurve,
+  IAutoMovieVector3 as Vector,
+} from "@automovie/interface";
+
+import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
+import { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
+import type { IPlaceState } from "../least-work/IPlaceState";
+import { poseBody } from "../least-work/poseBody";
+import { coordinateFreedomOf } from "../motion-measuring/coordinateFreedomOf";
+import { readStrength } from "../motion-measuring/readStrength";
+import type { IRoller } from "../surface-rolling/IRoller";
+import { placeFixed } from "../surface-rolling/placeFixed";
+import { readRoller } from "../surface-rolling/readRoller";
+import { weighLinks } from "../tree-sweep/weighLinks";
+import type { IMovementSource } from "./IMovementSource";
+import { cutCurveNumbers } from "./cutCurveNumbers";
+import { drawStraight } from "./drawStraight";
+import { findBodyPieces } from "./findBodyPieces";
+import { measureSpinInertia } from "./measureSpinInertia";
+import { readPolynomial } from "./readPolynomial";
+import { seeRolling } from "./seeRolling";
+import { statesCoordinate } from "./statesCoordinate";
+
+/** Part of the weight of the round body by which a written bound may miss the true one. */
+const DRAWN: number = 1e-3;
+
+/** Part of its radius below which a round side has no lever about its axis. */
+const FLAT: number = 1e-6;
+
+/** A lever of a round side at one second. */
+interface ILever {
+  /** Unit direction along the plane in which a force on the borne side takes from the turn. */
+  readonly along: Vector;
+
+  /** Metres from the axis to the line of that force. */
+  readonly arm: number;
+}
+
+/**
+ * Tell what the axle of a round side can pass on along the plane that it rolls on.
+ *
+ * A force at the touch turns the round side about its axle, so without a moment there it only
+ * speeds up the turn. With the moment `M` of the axle, the inertia `I` about it and the turn
+ * `w`, the force is `(M - I w') / r`. `M` lies within the strength of the coordinate, widened by
+ * the friction of its bearing.
+ *
+ * A turn that the author gives is given by whatever it takes, so where nothing states its strength
+ * nothing bounds it. A turn that nobody gives and whose strength nobody states is told without
+ * bounds, so that whoever knows the forces can name what the axle was taken to pass on.
+ *
+ * @param roundBorne Whether the round side is the one that is borne.
+ * @param knots Seconds at which the movement of a side begins a new piece, with both ends, rising.
+ * @returns Nothing where no axle bounds the force, or where the movement of the round side is not
+ *   known yet.
+ */
+export function readContactPass(
+  source: IMovementSource,
+  interval: IAutoMovieMotionInterval,
+  relation: number,
+  roundBorne: boolean,
+  knots: readonly number[],
+): AutoMovieKinematicsMassMovement.IPass | undefined {
+  const { staging, pieces } = source;
+  const roller: IRoller | string | null = readRoller(staging, relation);
+  if (roller === null || typeof roller === "string" || roller.spin < 0) return undefined;
+  const { pair, spin } = roller;
+  const { body, link } = pair.round;
+  const own: IAutoMovieResolvedPieces | undefined = findBodyPieces(pieces, body, interval);
+  const { rig } = staging.bodies[body]!;
+  const freedom: IAutoMovieRigFreedom | null = coordinateFreedomOf(rig, spin);
+  const motion = rig.rig.joints![rig.links[link]!.joint]!.motion;
+  if (!own || !freedom || motion.type !== "axes" || (freedom.range && freedom.range.least === freedom.range.most)) return undefined;
+  const { strength, friction = 0 }: IAutoMovieRigFreedom = freedom;
+  if (!strength && statesCoordinate(source, body, spin, interval)) return undefined;
+
+  const { direction }: { readonly direction: Vector } = motion.axes.at(-1)!;
+  const spinAt = (stretch: IAutoMovieMotionInterval, second: number): Vector | null => {
+    const placed: IPlaceState | string = placeFixed(
+      staging, pieces, { body, link, transform: { position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() } }, second, second < stretch.end ? "right" : "left",
+    );
+    return typeof placed === "string" ? null : Q.rotateVector(placed.at.rotation, direction);
+  };
+  const seeLever = (stretch: IAutoMovieMotionInterval, second: number): ILever | null => {
+    const seen = seeRolling(source, pair, stretch, second);
+    const axis: Vector | null = spinAt(stretch, second);
+    if (!seen || !axis) return null;
+    const way: Vector = V.cross(axis, V.scale(seen.up, roundBorne ? 1 : -1));
+    const part: number = V.length(way);
+    return part > FLAT ? { along: V.scale(way, 1 / part), arm: seen.radius * part } : null;
+  };
+  const { angle, time } = staging.staging.tolerance;
+  const along: IAutoMovieStagedCurve | null = drawStraight((stretch, second) => {
+    const lever: ILever | null = seeLever(stretch, second);
+    return lever && [lever.along.x, lever.along.y, lever.along.z];
+  }, knots, "place", AutoMovieGeometryMath.radians(angle), time);
+  if (!along) return undefined;
+  if (!strength) return { along, least: null, most: null };
+
+  const pose: IAutoMovieResolvedPose.IBody | string = poseBody(staging, pieces, body, interval.start, "right", new Map());
+  const axis: Vector | null = spinAt(interval, interval.start);
+  if (typeof pose === "string" || !axis) return undefined;
+  const swept = AutoMovieKinematicsTreeSweep.sweep({ rig, pose, want: {} });
+  if (!swept.success) return undefined;
+  const { frames } = swept.value;
+  const origin: Vector = { x: frames[7 * link]!, y: frames[7 * link + 1]!, z: frames[7 * link + 2]! };
+  const inertia: number = measureSpinInertia(rig, frames, link, axis, origin);
+  const curve: IAutoMovieStagedCurve | null = own.coordinates[spin] ?? null;
+  const allowed: number = DRAWN * weighLinks(rig).masses.reduce((sum, { mass }) => sum + mass, 0) * V.length(staging.staging.gravity) || DRAWN;
+  const draw = (raises: boolean): IAutoMovieStagedCurve | null => drawStraight((stretch, second) => {
+    const lever: ILever | null = seeLever(stretch, second);
+    if (!lever) return null;
+    const [a, b, c, d]: readonly number[] = curve ? cutCurveNumbers(curve, { begin: stretch.start, end: stretch.end })[0]! : [own.still[spin]!, 0, 0, 0];
+    const at: number = second - stretch.start;
+    const given: number = readStrength(strength, readPolynomial([a!, b!, c!, d!], at), readPolynomial([b!, 2 * c!, 3 * d!], at), raises) + friction;
+    const taken: number = inertia * AutoMovieGeometryMath.radians(readPolynomial([2 * c!, 6 * d!], at));
+    return [((raises ? given : -given) - taken) / lever.arm];
+  }, knots, "scalar", allowed, time);
+  const [least, most]: readonly (IAutoMovieStagedCurve | null)[] = [draw(false), draw(true)];
+  return least && most ? { along, least, most } : undefined;
+}

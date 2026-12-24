@@ -8,6 +8,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { MAKEUP_ITEM_UNITS } from "./MAKEUP_ITEM_UNITS";
 
 type Dimension = AutoMovieArchetypeMakeupItem.Dimension;
@@ -117,7 +118,6 @@ export function createMascaraWand(
         id: "capSkirt",
         shape: {
           type: "tube",
-          segments: 32,
           stations: [
             { y: 0, outer: capRadius, inner: neckRadius },
             { y: skirtDepth, outer: capRadius, inner: neckRadius },
@@ -130,7 +130,6 @@ export function createMascaraWand(
         id: "cap",
         shape: {
           type: "tube",
-          segments: 32,
           stations: [
             { y: 0, outer: scaled(0.8, capRadius) },
             { y: scaled(0.1, capLength), outer: capRadius },
@@ -144,7 +143,6 @@ export function createMascaraWand(
         id: "stem",
         shape: {
           type: "tube",
-          segments: 16,
           stations: [
             { y: 0, outer: stemRadius },
             {
@@ -160,7 +158,6 @@ export function createMascaraWand(
         id: "brush",
         shape: {
           type: "tube",
-          segments: 16,
           stations: [
             { y: 0, outer: stemRadius },
             { y: belly, outer: brushRadius },
@@ -212,7 +209,7 @@ export function createMascaraWand(
         child: { part: "brush", align: { y: "min" } },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "capGrip",
         kind: "handle",
@@ -241,7 +238,7 @@ export function createMascaraWand(
         direction: "along",
         at: { part: "brush", align: { y: "max" } },
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "plastic",

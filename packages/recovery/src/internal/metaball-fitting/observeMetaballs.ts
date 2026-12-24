@@ -10,13 +10,18 @@ import { recoveryCancellation } from "../cancellation/recoveryCancellation";
 import { completeRecovery } from "../operation-results/completeRecovery";
 import { interruptedRecovery } from "../operation-results/interruptedRecovery";
 import { terminateRecovery } from "../operation-results/terminateRecovery";
+import type { IMetaballRegistration } from "./IMetaballRegistration";
 import type { IMetaballSurface } from "./IMetaballSurface";
 import { admitMetaballPolicy } from "./admitMetaballPolicy";
 import { admitMetaballRegistration } from "./admitMetaballRegistration";
 import { fitMetaballComponent } from "./fitMetaballComponent";
 import { prepareMetaballSurface } from "./prepareMetaballSurface";
 
-/** Keep every requested component ID, including missing and cancelled fits. */
+/**
+ * Fit every requested component, and keep the ID of a missing or cancelled fit
+ * too. What is wrong with a surface stands in the diagnostics of its part beside
+ * the field that fits the rest of it.
+ */
 export function observeMetaballs(
   source: Artifact.ISource,
   limits: Artifact.IPolicy,
@@ -30,21 +35,24 @@ export function observeMetaballs(
   };
   try {
     const policy: Artifact.IPolicy = admitMetaballPolicy(limits);
+    const named: IMetaballRegistration = admitMetaballRegistration(
+      source.source,
+      source.registration,
+      source.components.map((c) => c.id),
+    );
     const artifact: Artifact = {
       version: 1,
       units: "m",
-      source: source.source,
+      source: named.source,
       policy,
       parts: [],
-      registration: admitMetaballRegistration(
-        source.source,
-        source.registration,
-        source.components.map((c) => c.id),
-      ),
+      registration: named.registration,
     };
-    const diagnostics: string[] = [];
-    for (const component of source.components) {
-      const id: string = component.id;
+    const diagnostics: string[] = [...named.diagnostics];
+    if (limits.hardness !== undefined && policy.hardness === undefined)
+      diagnostics.push(`A hardness of ${limits.hardness} shows no surface, so it was fitted. State one above 1.`);
+    for (const [index, component] of source.components.entries()) {
+      const id: string = named.ids[index]!;
       let part: Artifact.IPart;
       if (stop.requested || pollRecoveryCancellation(stop)) {
         part = { id, field: null, termination: "cancelled", iterations: 0,
@@ -58,10 +66,12 @@ export function observeMetaballs(
             policy.sourceOrientationSign,
             0.001,
           );
-          if (surface.diagnostics.length)
-            throw new RangeError(surface.diagnostics.join(", "));
-          part =
+          const fitted: Artifact.IPart =
             fitMetaballComponent(id, surface, policy, () => pollRecoveryCancellation(stop));
+          part = {
+            ...fitted,
+            diagnostics: [...surface.diagnostics, ...fitted.diagnostics],
+          };
         } catch (error) {
           if (stop.callback || !(error instanceof RangeError)) throw error;
           part = { id, field: null, termination: "invalid", iterations: 0,

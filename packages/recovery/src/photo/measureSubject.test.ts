@@ -135,7 +135,7 @@ describe("measureSubject", (): void => {
     assert.ok(nclose(values(measureSubject(solid(), [front, back])).values.height!, 1000, 1e-9));
   });
 
-  test("refuses what the subject does not declare", (): void => {
+  test("names what the subject does not declare and measures the rest", (): void => {
     function refusal(result: ReturnType<typeof measureSubject>): string {
       assert.ok(!result.success);
       return result.errors[0]!.path;
@@ -148,6 +148,20 @@ describe("measureSubject", (): void => {
     assert.equal(refusal(measureSubject(solid(0.5), [])), "$input.subject.sections[0].outline");
     assert.equal(refusal(measureSubject({ ...solid(), scales: ["width", "wing" as "width"] }, [])), "$input.subject.scales");
     assert.equal(refusal(measureSubject({ ...solid(), up: [0, 2, 0] }, [])), "$input.subject.up");
+    // One photo of unknown direction beside a straight one of 250 mm.
+    const mixed = measureSubject(solid(), [{ ...photo(0, 1), type: "above" }, photo(0, 250)]);
+    assert.ok(!mixed.success && mixed.errors.length === 1);
+    assert.deepEqual(mixed.value.values, { width: 250 });
+    const width: IAutoMovieRecoveryPhotoEstimate = find(mixed.value, "width");
+    assert.ok(width.type === "measured" && width.readings[0]!.view === 1);
+    // A direction of twice the length measures the same width.
+    const [body] = solid().sections;
+    const long: IAutoMovieRecoveryPhotoSubject = {
+      ...solid(), sections: [{ ...body!, measures: [{ field: "width", direction: [0, 0, 2] }] }],
+    };
+    const scaled = measureSubject(long, [photo(0, 250)]);
+    assert.ok(!scaled.success && scaled.errors[0]!.path === "$input.subject.sections[0].measures[0].direction");
+    assert.deepEqual(scaled.value.values, { width: 250 });
   });
 });
 
@@ -173,6 +187,18 @@ test("compareSubject cuts a surface across any level view", (): void => {
     ...solid(), sections: [{ ...solid().sections[0]!, region: ["cup"] }],
   }, [], { mesh: { ...mesh, owners: ["mug"], coordinates: Array.from({ length: 15 }, (): number => 0) } });
   assert.ok(!handle.success && handle.errors[0]!.path === "$input.mesh.owners");
+  // A section of a part that the mesh does not have leaves the others.
+  const parts = compareSubject({
+    ...solid(),
+    sections: [
+      { ...solid().sections[0]!, region: ["mug"] },
+      { name: "handle", region: ["cup"], measures: [{ field: "reach", direction: ACROSS }] },
+    ],
+  }, [{ type: "front", marks: { levels, spans: { width: spans.body!, reach: spans.body! } } }],
+  { mesh: { ...mesh, owners: ["mug"], coordinates: Array.from({ length: 15 }, (): number => 0) } }, { height: 2000 });
+  assert.ok(!parts.success && parts.errors.length === 1 && parts.errors[0]!.path === "$input.mesh.owners");
+  assert.deepEqual(parts.value?.map(({ field }) => field), ["width"]);
+  assert.ok(nclose(parts.value![0]!.residual, 0, 1e-8));
 });
 
 test("listPhotoSites offers what a camera shows", (): void => {

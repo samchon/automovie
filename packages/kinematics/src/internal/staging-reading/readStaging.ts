@@ -4,6 +4,7 @@ import type {
   IAutoMovieResolvedCycle,
   IAutoMovieResolvedStaging,
   IAutoMovieResolvedStatement,
+  IAutoMovieStaging,
   IAutoMovieStagingCycle,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
@@ -14,35 +15,54 @@ import type { IReadingChoice } from "./IReadingChoice";
 import type { IReadingEntry } from "./IReadingEntry";
 import type { IReadingReport } from "./IReadingReport";
 import { addressKey } from "./addressKey";
+import { answerReading } from "./answerReading";
 import { boundMoments } from "./boundMoments";
 import { checkMaterials } from "./checkMaterials";
 import { checkNumber } from "./checkNumber";
 import { checkPlaced } from "./checkPlaced";
 import { checkWishes } from "./checkWishes";
-import { closeReport } from "./closeReport";
+import { choiceMoment } from "./choiceMoment";
 import { countPasses } from "./countPasses";
 import { createReading } from "./createReading";
 import { findMoment } from "./findMoment";
 import { findStop } from "./findStop";
+import { listStagingRemedies } from "./listStagingRemedies";
 import { listStatements } from "./listStatements";
-import { orderFindings } from "./orderFindings";
 import { readBody } from "./readBody";
 import { readChoices } from "./readChoices";
 import { readDecisions } from "./readDecisions";
 import { readEntries } from "./readEntries";
+import { readMended } from "./readMended";
 import { refuseRings } from "./refuseRings";
 import { shiftTimes } from "./shiftTimes";
 import { warnUnused } from "./warnUnused";
 
+/** One reading. Its value counts only when the report has no error. */
+interface IRead {
+  readonly report: IReadingReport;
+  readonly value: IAutoMovieResolvedStaging;
+}
+
+/** Read a staging, without the parts that cannot be read. `null` when no body is left. */
+export function readStaging({ staging, rigs, decided = [] }: AutoMovieKinematicsStagingReading.IProps): IAutoMovieStagingResult<IAutoMovieResolvedStaging, IAutoMovieResolvedStaging | null> {
+  const { value, errors, warnings, leftOut } = readMended(staging, {
+    read: (text: IAutoMovieStaging): IRead => readText(text, rigs, decided),
+    isLeft: ({ bodies }): boolean => bodies.length > 0,
+    propose: listStagingRemedies,
+    order: ["bodies", "statements"],
+  });
+  return answerReading(value === null || leftOut.length === 0 ? value : { ...value, leftOut }, errors, warnings);
+}
+
 /**
- * Read a staging: list its occurrences, turn their names into numbers, test them and bound
- * their moments.
+ * Read a staging as it stands: list its occurrences, turn their names into numbers, test them
+ * and bound their moments.
  *
  * How often a cycle until a moment can run follows from these bounds. So the staging is read
  * with one pass of it first and again with as many as were counted, once for each cycle that
  * stands in another one.
  */
-export function readStaging({ staging, rigs, decided = [] }: AutoMovieKinematicsStagingReading.IProps): IAutoMovieStagingResult<IAutoMovieResolvedStaging> {
+function readText(staging: IAutoMovieStaging, rigs: AutoMovieKinematicsStagingReading.IProps["rigs"], decided: NonNullable<AutoMovieKinematicsStagingReading.IProps["decided"]>): IRead {
   const needed: Map<string, number> = new Map<string, number>();
   for (;;) {
     const reading: IReading = createReading("AutoMovieKinematicsStagingReading.read", staging, rigs, readDecisions(decided, needed));
@@ -71,12 +91,14 @@ export function readStaging({ staging, rigs, decided = [] }: AutoMovieKinematics
       shiftTimes(reading, statements);
       checkWishes(reading, { staging, bodies, moments, durations, statements, choices: [], cycles: [] });
     }
-    const ordered: IReadingReport = { ...report, errors: orderFindings(report.errors), warnings: orderFindings(report.warnings) };
-    return closeReport(ordered, {
-      staging, bodies, moments, durations, statements,
-      choices: report.errors.length > 0 ? [] : choices.map((choice) => writeChoice(reading, choice)),
-      cycles: report.errors.length > 0 ? [] : cycles.map((entry) => writeCycle(reading, entry)),
-    });
+    return {
+      report,
+      value: {
+        staging, bodies, moments, durations, statements,
+        choices: report.errors.length > 0 ? [] : choices.map((choice) => writeChoice(reading, choice)),
+        cycles: report.errors.length > 0 ? [] : cycles.map((entry) => writeCycle(reading, entry)),
+      },
+    };
   }
 }
 
@@ -90,10 +112,9 @@ function count(reading: IReading, entry: IReadingEntry, needed: Map<string, numb
 }
 
 function writeChoice(reading: IReading, { entry, when, trials }: IReadingChoice): IAutoMovieResolvedChoice {
-  const { address, node, moment, segments } = entry;
-  const choice = node as IAutoMovieResolvedChoice["choice"];
+  const { address, node, moment } = entry;
   return {
-    address, choice, moment: findMoment(reading, entry, choice.at, [...segments, "at"]), end: moment, when,
+    address, choice: node as IAutoMovieResolvedChoice["choice"], moment: choiceMoment(reading, entry), end: moment, when,
     groups: trials.map(({ statements }): readonly IAutoMovieResolvedStatement[] => statements),
   };
 }

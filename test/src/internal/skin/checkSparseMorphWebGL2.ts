@@ -22,7 +22,8 @@ import {
 import * as THREE from "three";
 
 import type { ISparseMorphWebGL2Report } from "./ISparseMorphWebGL2Report";
-import { countUploads, type IUploads } from "./countUploads";
+import type { IUploads } from "./IUploads";
+import { countUploads } from "./countUploads";
 
 /**
  * Exercise real WebGL2 rendering, shadow passes, multi-region CSR sparse morph
@@ -351,9 +352,7 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
           normals: t.normals,
         }),
       );
-    const edgeHandle = AutoMovieRenderSceneRenderMode.apply(scene, "outline", {
-      edgeWidth: 0.01,
-    });
+    const edgeHandle = AutoMovieRenderSceneRenderMode.apply(scene, "outline");
     let outlineGlError: number = 0;
     try {
       instance.applyShape({
@@ -369,7 +368,9 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
       });
       instance.applyPose(bentPose);
       setMultiRegionWeights(instance);
-      // Verify `followEdgeShell` syncs the newly detached geometry onto outline shells on WebGL2.
+      // The scene is reshaped while the outline pass holds it. This draws the
+      // depths, bodies and normals of its new geometry; the pass's drawer, which
+      // makes lines of them and alone reads their width, does not run here.
       edgeHandle.update?.();
       renderer.setRenderTarget(colorTarget);
       renderer.render(scene, camera);

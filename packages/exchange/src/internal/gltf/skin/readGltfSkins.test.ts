@@ -80,33 +80,51 @@ describe("readGltfSkins", (): void => {
 
   test("reports a joint that one vertex names twice, unless one weight is zero", (): void => {
     assert.deepEqual(read({ joints: [[1, 1, 0, 0]], weights: [[0.5, 0.5, 0, 0]] }).findings, [
-      { path: "meshes[0].primitives[0] vertex 0", reason: "The vertex names one joint twice, so both weights add up." },
+      { path: "meshes[0].primitives[0] vertex 0", reason: "The vertex has one joint twice, so both weights add up." },
     ]);
     assert.deepEqual(read({ joints: [[1, 1, 0, 0]], weights: [[1, 0, 0, 0]] }).findings, []);
   });
 
-  test("refuses what no skinning can use", (): void => {
-    const joints: number[][] = [[0, 0, 0, 0]];
-    assert.throws((): unknown => read({ joints: [[3, 0, 0, 0]], weights: [[1, 0, 0, 0]] }), /vertex 0 names joint 3 of a skin with 3/u);
-    assert.throws((): unknown => read({ joints, weights: [[2, -1, 0, 0]] }), /vertex 0 has the negative skin weight -1/u);
-    assert.throws((): unknown => read({ joints, weights: [[0, 0, 0, 0]] }), /vertex 0 has no skin weight/u);
+  test("leaves out an influence that no skinning can use and counts its vertices", (): void => {
+    const vertex: string = "meshes[0].primitives[0] vertex";
+    for (const [tail, weighted, path, reason] of [
+      [{ joints: [[3, 1, 0, 0]], weights: [[0.5, 0.5, 0, 0]] }, [4], `${vertex} 0`, /^The vertex has a joint that the skin does not have/u],
+      [{ joints: [[0, 1, 0, 0]], weights: [[2, -1, 0, 0]] }, [3], `${vertex} 0`, /weight that is not positive/u],
+      [{ joints: [[0, 1, 0, 0]], weights: [[1, NaN, 0, 0]] }, [3], `${vertex} 0`, /weight that is not positive/u],
+      [{ joints: [[0, 0, 0, 0]], weights: [[0, 0, 0, 0]] }, [], `${vertex} 0`, /no skin weight and stays/u],
+      [
+        { joints: [[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], weights: [[1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]] },
+        [3],
+        `${vertex} 1`,
+        /^2 vertices have, this one first, no skin weight/u,
+      ],
+    ] as const) {
+      const { skins, findings }: IRead = read(structuredClone(tail) as unknown as ITail);
+      assert.deepEqual(skins[0]!.weighted, weighted);
+      assert.deepEqual(findings.map((finding): string => finding.path), [path]);
+      assert.match(findings[0]!.reason, reason);
+    }
   });
 
-  test("refuses a missing, unpaired, gapped or miscounted set and other storage", (): void => {
+  test("reads no weight from a missing, unpaired, gapped or miscounted set and other storage", (): void => {
     const joints: number[][] = [[0, 0, 0, 0]];
     const weights: number[][] = [[1, 0, 0, 0]];
-    function changed(change: ITail["change"], storage?: ITail["storage"]): () => unknown {
-      return (): unknown => read({ joints, weights, change, storage });
+    function check(paths: string[], reason: RegExp, change: ITail["change"], storage?: ITail["storage"]): void {
+      const { skins, findings }: IRead = read({ joints, weights, change, storage });
+      assert.deepEqual(skins, [{ index: 0, name: "tail", joints: [3, 4, 5], weighted: [] }]);
+      assert.deepEqual(findings.map(({ path }): string => path), paths);
+      assert.match(findings[0]!.reason, reason);
     }
-    assert.throws(changed((attributes): void => { delete attributes.JOINTS_0; delete attributes.WEIGHTS_0; }), /has no JOINTS_0 and WEIGHTS_0/u);
-    assert.throws(changed((attributes): void => { attributes.WEIGHTS_1 = attributes.WEIGHTS_0!; }), /attributes\.JOINTS_1/u);
-    assert.throws(changed((attributes): void => {
+    const place: string = "meshes[0].primitives[0]";
+    check([place], /has no JOINTS_0 and WEIGHTS_0/u, (attributes): void => { delete attributes.JOINTS_0; delete attributes.WEIGHTS_0; });
+    check([`${place}.attributes.JOINTS_1`], /missing/u, (attributes): void => { attributes.WEIGHTS_1 = attributes.WEIGHTS_0!; });
+    check([`${place}.attributes.JOINTS_1`], /missing/u, (attributes): void => {
       attributes.JOINTS_2 = attributes.JOINTS_0!;
       attributes.WEIGHTS_2 = attributes.WEIGHTS_0!;
-    }), /attributes\.JOINTS_1/u);
-    assert.throws(changed((attributes): void => { attributes.WEIGHTS_0 = 0; }), /WEIGHTS_0 must be a VEC4 accessor/u);
-    assert.throws(changed(undefined, { componentType: 5121 }), /WEIGHTS_0 must hold floats or normalized/u);
-    assert.throws(changed((attributes): void => { attributes.JOINTS_0 = attributes.WEIGHTS_0!; }), /JOINTS_0 must hold unsigned bytes or shorts/u);
-    assert.throws(changed((_attributes, node): void => { delete node.mesh; }), /nodes\[0\] binds a skin without a mesh/u);
+    });
+    check([`${place}.attributes.WEIGHTS_0`], /VEC4 accessor/u, (attributes): void => { attributes.WEIGHTS_0 = 0; });
+    check([`${place}.attributes.WEIGHTS_0`], /floats or normalized/u, undefined, { componentType: 5121 });
+    check([`${place}.attributes.JOINTS_0`], /unsigned bytes or shorts/u, (attributes): void => { attributes.JOINTS_0 = attributes.WEIGHTS_0!; });
+    check(["nodes[0].skin", "nodes[1].skin"], /without a mesh/u, (_attributes, node): void => { delete node.mesh; });
   });
 });

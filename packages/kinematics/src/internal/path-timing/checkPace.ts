@@ -20,7 +20,7 @@ export function checkPace({
       kind: "conflict",
       value: pace.type,
       expected: "A keyed pace, or no seconds at places of the way",
-      reason: `The pace is ${pace.type} and gives every place its second itself. ${marks.length} of them state one too.`,
+      reason: `The pace is ${pace.type} and gives every place its second itself. ${marks.length} of them state one too. The stated seconds are kept, and the pace between them follows from them.`,
       fix: "State a keyed pace, leave out the seconds, or divide the way there.",
     }));
   if (pace.type === "eased")
@@ -30,7 +30,7 @@ export function checkPace({
           kind: "unsupported",
           value: number.type,
           expected: "A plain number",
-          reason: "A number of the pace depends on something else and was not read before the way was timed.",
+          reason: "A number of the pace depends on something else and was not read before the way was timed. It is timed as if the number were not stated.",
           fix: "State it as a plain number.",
         }));
   return errors;

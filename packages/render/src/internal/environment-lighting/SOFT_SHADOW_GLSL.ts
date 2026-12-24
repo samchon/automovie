@@ -18,7 +18,8 @@ const STEEPEST: number = 5.67;
  *
  * The mean depth of the casters in the largest possible disc gives the width of
  * the disc that is then averaged. Its points lie on a spiral turned by a noise of
- * the pixel. A depth is compared with the surface's own plane at the middle of
+ * the pixel, and by another part of a turn in each sample of a frame. The part is
+ * not that of the spiral, whose points would only change places. A depth is compared with the surface's own plane at the middle of
  * its texel, so a slanted surface does not shade itself, up to 80 degrees. A
  * surface nearer to the source than the search reaches gets a narrower edge.
  *
@@ -43,6 +44,12 @@ export const SOFT_SHADOW_GLSL: {
 	#if defined( SHADOWMAP_TYPE_BASIC )
 
 		#define SOFT_SHADOWS
+
+		uniform float automovieFilmSample[ 1 ];
+
+		float softTurn() {
+			return PI2 * ( interleavedGradientNoise( gl_FragCoord.xy ) + fract( automovieFilmSample[ 0 ] * ${(Math.SQRT2 - 1).toFixed(8)} ) );
+		}
 
 		#if NUM_DIR_LIGHT_SHADOWS > 0
 			uniform mat4 directionalShadowMatrix[ NUM_DIR_LIGHT_SHADOWS ];
@@ -124,7 +131,7 @@ export const SOFT_SHADOW_GLSL: {
 			vec2 most = corner + 1.0 / softTiles - 0.5 * texel;
 			vec2 finest = texel * max( 1.0, shadowRadius );
 			vec2 widest = max( finest, vec2( ${WIDEST} / softTiles ) );
-			float phi = interleavedGradientNoise( gl_FragCoord.xy ) * PI2;
+			float phi = softTurn();
 
 			vec2 disc = clamp( 0.5 * softSpread * depth, finest, widest );
 			float gap = 0.0;
@@ -191,7 +198,7 @@ export const SOFT_SHADOW_GLSL: {
 		float spread = 0.5 * max( - shadowRadius, 0.0 ) / fall;
 		float finest = 2.0 / shadowMapSize.x * max( 1.0, shadowRadius );
 		float widest = max( finest, ${2 * WIDEST} );
-		float phi = interleavedGradientNoise( gl_FragCoord.xy ) * PI2;
+		float phi = softTurn();
 
 		float disc = clamp( spread * ( shadowCameraFar * ( axial - shadowCameraNear ) / ( axial * ( shadowCameraFar - shadowCameraNear ) ) ), finest, widest );
 		float gap = 0.0;

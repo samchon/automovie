@@ -74,7 +74,7 @@ function createStaging(angle: number): IAutoMovieStaging {
   };
 }
 
-/** A session that notes each pose that it solves by its second and its body. */
+/** A session that notes each pose that it solves by the name of its second and by its body. */
 function open(): {
   readonly compile: (staging: IAutoMovieStaging) => IAutoMovieStagingCompilation;
   readonly takePoses: () => readonly string[];
@@ -151,9 +151,12 @@ describe("An edit of one angle in a staging of two bodies that share nothing", (
     const session: ReturnType<typeof open> = open();
     session.compile(createStaging(30));
     const all: readonly string[] = session.takePoses();
-    for (const [second] of LEVER) assert.ok(all.includes(`${second} lever`), `No pose of the lever at ${second} s`);
-    for (const [second] of CHAIN) assert.ok(all.includes(`${second} chain`), `No pose of the chain at ${second} s`);
+    // A second has the name of the first moment that comes then. Both ends belong to the staging itself.
+    const isAt = (pose: string, body: "lever" | "chain", second: number): boolean => new RegExp(`${body}-${second}\\b`).test(pose) && pose.endsWith(` ${body}`);
+    for (const [body, asked] of [["lever", LEVER], ["chain", CHAIN]] as const)
+      for (const [second] of asked.slice(1, -1)) assert.ok(all.some((pose) => isAt(pose, body, second)), `No pose of the ${body} at ${second} s`);
     session.compile(createStaging(35));
-    assert.deepEqual(session.takePoses(), ["4 lever"]);
+    const again: readonly string[] = session.takePoses();
+    assert.ok(again.length === 1 && isAt(again[0]!, "lever", 4), again.join());
   });
 });

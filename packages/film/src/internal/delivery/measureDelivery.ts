@@ -10,6 +10,11 @@ import { deliveryFailure } from "./deliveryFailure";
 import { deliveryTrackError } from "./deliveryTrackError";
 import { reportDeliveryDisplacement } from "./reportDeliveryDisplacement";
 
+/**
+ * Compare the decoded file with the plan. A loss beyond a budget, a loss
+ * without a grant and a source that contradicts itself are findings of a
+ * delivery that stands. Fail where the file is not the planned one.
+ */
 export function measureDelivery(
   expected: IAutoMovieFilmDeliveryPlan.IContent,
   actual: IAutoMovieFilmDeliveryPlan.IContent,
@@ -18,6 +23,7 @@ export function measureDelivery(
   prior: readonly IAutoMovieExportOutcome[],
 ): ReturnType<IAutoMovieCompilerFilm["assessDelivery"]> {
   const outcomes: IAutoMovieExportOutcome[] = [...prior];
+  const losses: ReturnType<typeof deliveryFailure>["errors"][number][] = [];
   function fail(...args: Parameters<typeof deliveryFailure>): ReturnType<IAutoMovieCompilerFilm["assessDelivery"]> {
     return { ...deliveryFailure(...args), value: structuredClone(outcomes) };
   }
@@ -118,15 +124,15 @@ export function measureDelivery(
           source.property === "attributes/COLOR_0" ? "linear-rgb" :
             source.property === "attributes/WEIGHTS" ? "weight" : null;
     if (!metric || !record(source.type === "skin" ? "influences" : source.type === "morph" ? "morph" : "geometry", metric, source.path, error, source.property, error))
-      return fail("A static conversion exceeds its authorized loss.", ["resources", i], "loss", error);
+      losses.push(...deliveryFailure("A static conversion exceeds its authorized loss.", ["resources", i], "loss", error).errors);
   }
-  const losses: ReturnType<typeof deliveryFailure>["errors"][number][] = [];
   let slot: number = 0;
   for (const capture of captures) {
     const rotations: Map<number, number> = new Map();
     let stream: number = 0;
     for (const [i, law] of capture.laws.entries()) {
       const channels: IAutoMovieFilmDeliveryPlan.IChannel[] = [];
+      const references: IAutoMovieFilmDeliveryPlan.IChannel[] = [];
       for (let k: number = 0; k < DELIVERY_PROPERTIES[law.path].streams.length; ++k) {
         const reference: IAutoMovieFilmDeliveryPlan.IChannel = capture.channels[stream++]!;
         const channel: IAutoMovieFilmDeliveryPlan.IChannel = actual.channels[slot++]!;
@@ -158,18 +164,21 @@ export function measureDelivery(
           }
         }
         channels.push(channel);
+        references.push(reference);
       }
       const first: number = outcomes.length;
-      const problem: ReturnType<typeof measureDeliveryTrack> = measureDeliveryTrack(capture, i, channels, outcomes);
-      if (problem) return fail(problem, channels[0]!.path);
-      if (channels[0]!.type === "node" && DELIVERY_PROPERTIES[law.path].measure === "turn" && !capture.snapshot)
+      const problem: ReturnType<typeof measureDeliveryTrack> = measureDeliveryTrack(capture, i, channels, references, outcomes);
+      if (problem) losses.push(...deliveryFailure(problem, channels[0]!.path).errors);
+      if (outcomes.length > first && channels[0]!.type === "node" && DELIVERY_PROPERTIES[law.path].measure === "turn" && !capture.snapshot)
         rotations.set(channels[0]!.node, outcomes.length - 1);
       for (let j: number = first; j < outcomes.length; ++j) {
         const outcome: IAutoMovieExportOutcome = outcomes[j]!;
         const evidence: IAutoMovieExportOutcome["evidence"][number] = outcome.evidence[0]!;
         // Own-arithmetic overflow sentinel check from track/reduction residuals.
-        if (evidence.type !== "measured" || evidence.maximum === Infinity)
-          return fail("The decoded sample is not finite.", outcome.source);
+        if (evidence.type !== "measured" || evidence.maximum === Infinity) {
+          losses.push(...deliveryFailure("The decoded sample is not finite.", outcome.source).errors);
+          continue;
+        }
         const budget: IAutoMovieExportOptions.IBudget | undefined = policy.budgets.find((item): boolean =>
           item.feature === outcome.feature && item.metric === evidence.metric);
         if (budget && (evidence.maximum > budget.maximum || (budget.coverage === "continuous" &&
@@ -186,8 +195,7 @@ export function measureDelivery(
     }
     const document: string = capture.segment.source ? capture.segment.entryId : captures[0]!.segment.entryId;
     if (rotations.size && !reportDeliveryDisplacement(expected.resources, document, capture, rotations, outcomes))
-      return fail("A rotation cannot be scoped to a finite descendant reach.");
+      losses.push(...deliveryFailure("A rotation cannot be scoped to a finite descendant reach.").errors);
   }
-  if (losses.length) return { success: false, errors: losses, value: structuredClone(outcomes) };
-  return { success: true, value: { type: "accepted", outcomes, losses: [] } };
+  return { success: true, value: { type: "accepted", outcomes, losses: [] }, ...(losses.length ? { warnings: losses } : {}) };
 }

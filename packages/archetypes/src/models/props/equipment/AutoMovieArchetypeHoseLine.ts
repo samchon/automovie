@@ -48,6 +48,8 @@ export namespace AutoMovieArchetypeHoseLine {
    * - `backup`: the backup member's grip on the hose, `spacing` behind the
    *   nozzle, a handle `backup` long held in a power grip round the hose's
    *   `outer` diameter, riding `flexPitch`.
+   * - `run`: the whole hose behind its bend, a round handle for any number of
+   *   hands anywhere along it, riding `flexPitch`.
    * - `tip`: the nozzle's outlet, a socket whose `+Y` is the stream's direction
    *   along `+Z`.
    * - `flex`: the line's bend behind the nozzle's coupling, an articulation that
@@ -61,6 +63,7 @@ export namespace AutoMovieArchetypeHoseLine {
     | "bail"
     | "bailTip"
     | "backup"
+    | "run"
     | "tip"
     | "flex"
     | "flexPitch";

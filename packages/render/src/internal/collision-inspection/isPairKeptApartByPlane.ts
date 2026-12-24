@@ -105,9 +105,9 @@ function readRigidPart(
   const values: readonly THREE.Vector3[] = readRigidTopologyCache(from.topology)
     .surface().values;
   const worlds: readonly [THREE.Matrix4, THREE.Matrix4] = [from.world, to.world];
-  const frames: readonly (readonly THREE.Vector3[] | null)[] = worlds.map(readFrame);
-  const [u, v] = frames;
-  if (u == null || v == null) return null;
+  const u: readonly THREE.Vector3[] | null = readFrame(from.world);
+  const v: readonly THREE.Vector3[] | null = readFrame(to.world);
+  if (u === null || v === null) return null;
   // The trace of the relative rotation is `1 + 2 cos(angle)`.
   const trace: number = u[0]!.dot(v[0]!) + u[1]!.dot(v[1]!) + u[2]!.dot(v[2]!);
   const cos: number = Math.min(1, Math.max(-1, (trace - 1) / 2));

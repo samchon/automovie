@@ -15,6 +15,7 @@ import { listHumanParameterLimits } from "../../internal/parameter-resolution/li
 import { replayHumanParameters } from "../../internal/parameter-resolution/replayHumanParameters";
 import { resolveHumanParameters } from "../../internal/parameter-resolution/resolveHumanParameters";
 import { restoreHumanBodyEstimate } from "../../internal/parameter-resolution/restoreHumanBodyEstimate";
+import { restoreHumanParameters } from "../../internal/parameter-resolution/restoreHumanParameters";
 
 /** Human observations, neutral identity and survey inference before surface generation. */
 export namespace AutoMovieHumanParameters {
@@ -85,8 +86,8 @@ export namespace AutoMovieHumanParameters {
     readonly policy: number;
     /** Only supplied observations belong in an author record. */
     readonly observed: Readonly<IAutoMovieHumanBodyAnatomy>;
-    /** Separate covariates used for the fit. */
-    readonly prior: IAutoMovieHumanSurveyPrior;
+    /** Separate covariates used for the fit, or `null` where they could not be read and nothing was estimated. */
+    readonly prior: IAutoMovieHumanSurveyPrior | null;
     /** Per-site estimates, each bound to its survey and validation population. */
     readonly inferred: readonly IPrediction[];
     /** Omitted sites with no usable estimate. */
@@ -109,13 +110,16 @@ export namespace AutoMovieHumanParameters {
    * posterior crotch subarc are checked across observations and estimates.
    *
    * Supplied measurements take precedence. Findings follow body declaration
-   * order, then age and the selected mass descriptor. Invalid observations fail with a
-   * null value. Unsupported estimates remain absent and appear in missing.
+   * order, then age and the selected mass descriptor. A failure still has its
+   * estimate: a number outside its range counts as the nearest admitted one, an
+   * observation that cannot be read or contradicts an earlier one as missing.
+   * Covariates that cannot be read predict nothing, and `prior` is then `null`.
+   * Unsupported estimates remain absent and appear in missing.
    */
   export function estimateBody(
     standard: IAutoMovieHumanBodyAnatomy,
     prior: IAutoMovieHumanSurveyPrior,
-  ): IAutoMovieResult<IBodyEstimate, IAutoMovieHumanError, null> {
+  ): IAutoMovieResult<IBodyEstimate, IAutoMovieHumanError> {
     return estimateHumanBody(standard, prior);
   }
 
@@ -169,13 +173,14 @@ export namespace AutoMovieHumanParameters {
    * Person-specific jaw trajectories require a registered rig.
    *
    * Findings follow body, prior, remaining neutral groups and pose, then
-   * undeclared top-level fields. Invalid inputs yield a null value.
+   * undeclared top-level fields. A failure still has its resolution, mended as
+   * {@link admit} and {@link estimateBody} describe.
    * To repeat neutral resolution, pass both identities to {@link replay}.
    */
   export function resolve(
     parameters: IAutoMovieHumanParameters,
     prior: IAutoMovieHumanSurveyPrior,
-  ): IAutoMovieResult<IResolution, IAutoMovieHumanError, null> {
+  ): IAutoMovieResult<IResolution, IAutoMovieHumanError, IResolution | null> {
     return resolveHumanParameters(parameters, prior);
   }
 
@@ -185,16 +190,22 @@ export namespace AutoMovieHumanParameters {
    * The caller supplies a well-typed record. Use {@link decode} for
    * external documents whose field types and categories are unknown.
    *
-   * Rejects pose, measurements outside their domains and contradictory
-   * observations at shared sites. Checks with valid inputs continue after
-   * unrelated failures. Findings follow field declaration order and then
-   * undeclared keys in UTF-16 order within each group. Construction may
-   * impose further constraints.
-   * Returns a null value on failure. No priors or meshes are evaluated.
+   * Reports pose, measurements outside their domains and contradictory
+   * observations at shared sites. Findings follow field declaration order and
+   * then undeclared keys in UTF-16 order within each group. Construction may
+   * impose further constraints. No priors or meshes are evaluated.
+   *
+   * A failure still has its admission, whose record is mended and decodes again
+   * without a finding. A number outside its range takes the nearest admitted
+   * one. An optional field that cannot be read is left out, and a required one
+   * takes that of the average person of the same sex. An optional group with a
+   * required field that the average person does not state is left out as a whole.
+   * Of optional fields that contradict each other the first in declaration order
+   * stays. An undeclared key is left out.
    */
   export function admit(
     parameters: IAutoMovieHumanParameters,
-  ): IAutoMovieResult<IAdmission, IAutoMovieHumanError, null> {
+  ): IAutoMovieResult<IAdmission, IAutoMovieHumanError, IAdmission | null> {
     return admitHumanParameters(parameters);
   }
 
@@ -213,16 +224,17 @@ export namespace AutoMovieHumanParameters {
 
   /**
    * Read a raw neutral JSON document under the same rules as admit. Choose
-   * `auto` to also accept a saved identity. A schema or parameters key
-   * requires the complete versioned envelope.
+   * `auto` to also accept a saved identity. A schema or parameters key marks
+   * its versioned envelope.
    *
-   * Rejects invalid JSON, missing required fields, undeclared keys and values
-   * outside the field grammar. Returns a null value on failure.
+   * Reports invalid JSON, missing required fields, undeclared keys and values
+   * outside the field grammar. A failure has the mended admission of
+   * {@link admit}. It is `null` only where the text is no JSON or no record.
    */
   export function decode(
     text: string,
     format: "raw" | "auto" = "raw",
-  ): IAutoMovieResult<IAdmission, IAutoMovieHumanError, null> {
+  ): IAutoMovieResult<IAdmission, IAutoMovieHumanError, IAdmission | null> {
     return decodeHumanParameters(text, format);
   }
 
@@ -238,11 +250,12 @@ export namespace AutoMovieHumanParameters {
    * Recover one saved author identity.
    *
    * Checks the measurement revision before decoding observations. No survey
-   * policy applies to author input. A raw author document uses {@link decode}.
+   * policy applies to author input. Returns a null value where the saved text no
+   * longer says the same person. {@link decode} reads that person all the same.
    */
   export function restore(
     identity: string,
   ): IAutoMovieResult<IAdmission, IAutoMovieHumanError, null> {
-    return decodeHumanParameters(identity, "saved");
+    return restoreHumanParameters(identity);
   }
 }

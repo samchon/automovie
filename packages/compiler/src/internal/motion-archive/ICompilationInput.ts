@@ -1,4 +1,4 @@
-import type { IAutoMovieCompilerOwner, IAutoMovieStagingContinuation } from "@automovie/interface";
+import type { IAutoMovieCompilerOwner, IAutoMovieStagedState } from "@automovie/interface";
 
 /** Which declared staging is compiled, and from what it goes on. */
 export interface ICompilationInput {
@@ -8,11 +8,8 @@ export interface ICompilationInput {
   readonly scope: readonly IAutoMovieCompilerOwner[];
 
   /**
-   * Null when nothing went before.
-   *
-   * @todo The state just before the second of the join has to stand here in place of
-   *   the motion, so that a change behind the join compiles nothing. The engine has no
-   *   function yet that reads this state.
+   * The state just before the second of the join, or null when nothing went before. It
+   * stands in place of the earlier motion, so a change behind the join compiles nothing.
    */
-  readonly continues: IAutoMovieStagingContinuation | null;
+  readonly continues: IAutoMovieStagedState | null;
 }

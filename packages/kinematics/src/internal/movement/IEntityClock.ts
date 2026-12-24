@@ -62,7 +62,7 @@ export namespace IEntityClock {
     readonly trajectory?: IAutoMovieMotionTrajectory.IPlan;
     readonly track?: IAutoMovieGeometryPath;
     readonly offset?: number;
-    readonly gear?: IAutoMovieModelProducts["runningGear"];
+    readonly gear?: NonNullable<IAutoMovieModelProducts["runningGear"]>;
     readonly dimensions?: IAutoMovieModelProducts["dimensions"];
   }
   export interface IChannel {

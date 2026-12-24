@@ -10,6 +10,7 @@ import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { statedLimits } from "../authored-measures/statedLimits";
+import { touching } from "../contact-surfaces/touching";
 import { HAND_FAN_LIMITS } from "./HAND_FAN_LIMITS";
 import { HAND_FAN_UNITS } from "./HAND_FAN_UNITS";
 
@@ -67,7 +68,6 @@ export function createFoldingFan(
               radii: { x: foot, y: foot },
               from: 180,
               to: 360,
-              segments: 8,
             },
             { x: foot, y: stickLength },
             { x: tip, y: scaled(SHOULDER, radius) },
@@ -76,7 +76,6 @@ export function createFoldingFan(
               radii: { x: tip, y: scaled(1 - SHOULDER, radius) },
               from: 30,
               to: 150,
-              segments: 6,
             },
             { x: scaled(-1, tip), y: scaled(SHOULDER, radius) },
             { x: scaled(-1, foot), y: stickLength },
@@ -147,7 +146,7 @@ export function createFoldingFan(
     connections,
     joints,
     stands: true,
-    sites: [
+    sites: touching([
       {
         // The free side of the first guard, which the others open away from.
         id: "grip",
@@ -197,7 +196,7 @@ export function createFoldingFan(
         width: radius,
         depth: scaled(0.8, radius),
       },
-    ],
+    ]),
     physics: { mass: quantity("mass"), material: "wood" },
   };
 }

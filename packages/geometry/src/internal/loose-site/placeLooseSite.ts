@@ -16,9 +16,9 @@ const APART: number = 1e-9;
  * Tell where a site on loose matter is and how it moves. Its place is the weighted mean of
  * the points that carry it.
  *
- * At rest the site has the axes in which the rig states the part. In a sheet and in a volume
- * its attitude is the rotation nearest to how the points around it have moved since. The
- * points of a cord say nothing of its twist, so there it is the least turn from the direction
+ * At rest the site has the attitude that the rig states in the axes of the part. In a sheet
+ * and in a volume it turns by the rotation nearest to how the points around it have moved since. The
+ * points of a cord say nothing of its twist, so there it turns by the least turn from the direction
  * of the cord at rest, carried by the root of the body, to its direction now.
  *
  * @param places World places of the points of the site, x, y, z of each, in their order.
@@ -45,7 +45,7 @@ export function placeLooseSite(
     );
     if (!turned) return null;
     return {
-      at: { position, rotation: AutoMovieGeometryQuaternion.normalize(AutoMovieGeometryQuaternion.multiply(turned.turn, root.rotation)) },
+      at: { position, rotation: turnedBy(AutoMovieGeometryQuaternion.multiply(turned.turn, root.rotation)) },
       velocity: { linear, angular: AutoMovieGeometryVector3.scale(turned.spin, 1 / AutoMovieGeometryQuaternion.DEG2RAD) },
     };
   }
@@ -58,7 +58,12 @@ export function placeLooseSite(
   const rotation: IAutoMovieQuaternion | null = nearestRotation(scaled, APART);
   if (!rotation) return null;
   const spin: IAutoMovieVector3 = turningSpeedOfFit(rotation, scaled, products(lessMean(speeds), rest).map((one) => one / size));
-  return { at: { position, rotation }, velocity: { linear, angular: AutoMovieGeometryVector3.scale(spin, 1 / AutoMovieGeometryQuaternion.DEG2RAD) } };
+  return { at: { position, rotation: turnedBy(rotation) }, velocity: { linear, angular: AutoMovieGeometryVector3.scale(spin, 1 / AutoMovieGeometryQuaternion.DEG2RAD) } };
+
+  /** The attitude of the site after its matter turned. */
+  function turnedBy(turn: IAutoMovieQuaternion): IAutoMovieQuaternion {
+    return AutoMovieGeometryQuaternion.normalize(AutoMovieGeometryQuaternion.multiply(turn, site.rotation));
+  }
 }
 
 function sumPoints(points: Float64Array, weights: Float64Array): IAutoMovieVector3 {

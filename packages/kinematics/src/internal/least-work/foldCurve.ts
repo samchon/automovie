@@ -1,8 +1,8 @@
-import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
 /** Two numbers of a piece are one when they differ by less than this share of its greatest size. */
-const CLOSENESS: number = 2 ** -40;
+const CLOSENESS: number = AutoMovieGeometryMath.pow(2, -40);
 
 /**
  * Take away the knots at which nothing changes, or give the value of a curve that never
@@ -53,7 +53,7 @@ export function foldCurve(curve: IAutoMovieStagedCurve): IAutoMovieStagedCurve |
   return {
     kind: curve.kind,
     width,
-    times: Float64Array.of(...pieces.map((piece: number): number => times[piece]!), endOf(end)),
+    times: Float64Array.from([...pieces.map((piece: number): number => times[piece]!), endOf(end)]),
     coefficients: Float64Array.from(
       pieces.flatMap((piece: number): number[] => Array.from(coefficients.subarray(stride * piece, stride * (piece + 1)))),
     ),

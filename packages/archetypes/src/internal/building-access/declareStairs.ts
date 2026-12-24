@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStairs } from "../../models/architecture/building/AutoMovieArchetypeStairs";
+import { touching } from "../contact-surfaces/touching";
 
 /**
  * A step for each riser but the last, which rises onto the landing: a block from
@@ -118,14 +119,14 @@ export function declareStairs(
         },
       },
       course: { type: "offset", offset: { y: riser, z: tread } },
-      sites: [
+      sites: touching([
         {
           id: "step",
           kind: "ledge",
           at: { part: "step", align: { y: "max", z: "min" }, facing: nosing },
           length: width,
         },
-      ],
+      ]),
     },
   ];
   const sites: Node<IAutoMovieModelSite<AutoMovieArchetypeStairs.Affordance>>[] = [
@@ -241,7 +242,7 @@ export function declareStairs(
     draw,
     parts,
     repeats,
-    sites,
+    sites: touching(sites),
     physics: {
       mass: { operator: "*", left: mass, right: steps },
       material: "composite",

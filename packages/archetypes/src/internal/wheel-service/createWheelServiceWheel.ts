@@ -8,7 +8,9 @@ import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { AXLE } from "../vehicle-structures/AXLE";
+import { WHEEL_SERVICE_COLORS } from "./WHEEL_SERVICE_COLORS";
 import { declareWheelServicePart } from "./declareWheelServicePart";
 
 type Affordance = AutoMovieArchetypeWheelService.WheelAffordance;
@@ -28,6 +30,7 @@ const SEGMENTS: number = 24;
 export function createWheelServiceWheel(
   params: AutoMovieArchetypeWheelService.IParams,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const paint = { ...WHEEL_SERVICE_COLORS, ...params.colors };
   const radius = quantity("radius");
   const width = quantity("width");
   const shoulder = quantity("shoulder");
@@ -49,6 +52,7 @@ export function createWheelServiceWheel(
       "rimDepth",
       "seatRadius",
       "seatThickness",
+      "wheelGripLength",
       "boreRadius",
     ],
     constraints: [
@@ -93,7 +97,7 @@ export function createWheelServiceWheel(
           ],
           segments: SEGMENTS,
         },
-        color: "#242528",
+        color: paint.tyre,
         surface: "rubber",
         density: MATERIAL_DENSITIES.rubber,
       },
@@ -109,7 +113,7 @@ export function createWheelServiceWheel(
           ],
           segments: SEGMENTS,
         },
-        color: "#7f8a96",
+        color: paint.rim,
         surface: "steel",
         density: MATERIAL_DENSITIES.steel,
       },
@@ -125,7 +129,7 @@ export function createWheelServiceWheel(
           ],
           segments: SEGMENTS,
         },
-        color: "#7f8a96",
+        color: paint.rim,
         surface: "steel",
         density: MATERIAL_DENSITIES.steel,
       },
@@ -134,7 +138,7 @@ export function createWheelServiceWheel(
       parent: { part: null, offset: { y: radius }, ...AXLE },
       child: { part },
     })),
-    sites: [
+    sites: touching([
       {
         id: "mount",
         kind: "socket",
@@ -168,9 +172,9 @@ export function createWheelServiceWheel(
           grip: "hook",
           symmetry: "none",
           aperture: scaled(2, shoulder),
-          length: 0.075,
+          length: quantity("wheelGripLength"),
         }),
       ),
-    ],
+    ]),
   });
 }

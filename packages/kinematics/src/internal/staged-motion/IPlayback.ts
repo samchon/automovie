@@ -1,6 +1,7 @@
-import type { IAutoMovieStagedMotion } from "@automovie/interface";
+import type { IAutoMovieRigMass, IAutoMovieStagedMotion } from "@automovie/interface";
 
 import type { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
+import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { ILooseSpan } from "./ILooseSpan";
 import type { ISection } from "./ISection";
 import type { ITimeGroup } from "./ITimeGroup";
@@ -30,6 +31,12 @@ export interface IPlayback {
 
   /** What is computed of each computed body beside its velocities, by the number of the body. */
   readonly wants: readonly AutoMovieKinematicsTreeSweep.IWant[];
+
+  /** The mass of each link of each body that is weighed, and `null` for any other body. */
+  readonly masses: readonly (readonly IAutoMovieRigMass[] | null)[];
+
+  /** What had to be assumed. */
+  readonly findings: readonly StagedFinding[];
 
   /** The blocks of each loose part of each asked body. */
   readonly loose: readonly (readonly (readonly ILooseSpan[])[])[];

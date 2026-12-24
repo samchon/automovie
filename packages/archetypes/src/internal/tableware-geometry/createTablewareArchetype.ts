@@ -6,6 +6,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { drawTableware } from "./drawTableware";
 
 type Dimension = AutoMovieArchetypeTableware.Dimension;
@@ -16,9 +17,6 @@ interface IHalf {
   x: Length;
   z: Length;
 }
-
-/** Flat sides of a round piece. */
-const SIDES: number = 48;
 
 const PORCELAIN: string = "#f2efe8";
 
@@ -79,7 +77,7 @@ export function createTablewareArchetype(
   const section = (y: Length, half: IHalf) =>
     platter
       ? chamferedSection<Dimension>("xz", y, half.x, half.z, dim("corner"))
-      : { y, radius: half.x, segments: SIDES };
+      : { y, radius: half.x };
   return {
     type: "model",
     location,
@@ -119,7 +117,7 @@ export function createTablewareArchetype(
         child: { part: "plate", align: { y: "min" } },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "top",
         kind: "stack-top",
@@ -152,7 +150,7 @@ export function createTablewareArchetype(
         width: footLength,
         depth: footWidth,
       },
-    ],
+    ]),
     physics: { mass: dim("mass"), material: "ceramic" },
   };
 }

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import * as THREE from "three";
 
+import { readDrawFaults } from "../draw-faults/readDrawFaults";
 import type { ITextureCache } from "./ITextureCache";
 import { createTextureCache } from "./createTextureCache";
 import { decodeTextureCacheAsset } from "./decodeTextureCacheAsset";
@@ -24,13 +25,16 @@ describe("decodeTextureCacheAsset", (): void => {
     assert.equal(cache.sources.get("wood"), texture);
   });
 
-  test("keeps a failed load pending and records no source", async (): Promise<void> => {
-    const cause: Error = new Error("404");
+  test("makes a failed load a texel that carries its fault to every clone", async (): Promise<void> => {
     const cache: ITextureCache = createTextureCache(async (): Promise<THREE.Texture> => {
-      throw cause;
+      throw new Error("404");
     });
-    await assert.rejects(decodeTextureCacheAsset(cache, "gone", undefined), (error: unknown): boolean => error === cause);
-    assert.equal(cache.pending.has("gone"), true);
-    assert.equal(cache.sources.has("gone"), false);
+    const texture: THREE.Texture = await decodeTextureCacheAsset(cache, "gone", undefined);
+    assert.equal(cache.sources.get("gone"), texture);
+    for (const held of [texture, texture.clone()]) {
+      const [fault, ...others] = readDrawFaults(held);
+      assert.deepEqual([fault?.code, fault?.about, others.length], ["texture-missing", "gone", 0]);
+      assert.match(fault!.message, /404/u);
+    }
   });
 });

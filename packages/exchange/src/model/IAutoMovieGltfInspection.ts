@@ -7,8 +7,8 @@ import type {
 /**
  * What a glTF or GLB file holds, whatever it shows.
  *
- * Every present part has passed the rules of the format. The result shares no
- * storage with the bytes.
+ * A part that breaks the rules of the format is mended or left out, and a finding
+ * says so. The result shares no storage with the bytes.
  */
 export interface IAutoMovieGltfInspection {
   /** Container, told apart by the bytes. */
@@ -23,7 +23,10 @@ export interface IAutoMovieGltfInspection {
   /** Sidecar buffers and images, one for each URI, in code-unit order. */
   resources: IAutoMovieExternalModelResource[];
 
-  /** Every node in source order with its local rest. */
+  /**
+   * Every node in source order with its local rest. The roots of a VRM 0.x model
+   * are turned to face +Z, as a finding says.
+   */
   nodes: IAutoMovieGltfInspection.INode[];
 
   /** Every skin in source order. */
@@ -35,7 +38,7 @@ export interface IAutoMovieGltfInspection {
   /** One clip `clip_{index}` for each animation, in source order. */
   takes: IAutoMovieClip[];
 
-  /** What was read but may not serve a use, with its place in the file. */
+  /** What breaks the format or may not serve a use, with its place in the file. */
   findings: IAutoMovieGltfInspection.IFinding[];
 }
 
@@ -73,7 +76,7 @@ export namespace IAutoMovieGltfInspection {
     /** Declared name, or `null`. */
     name: string | null;
 
-    /** Node index of every joint, in the skin's order. */
+    /** Node index of every joint that resolves, in the skin's order. */
     joints: number[];
 
     /** Node indices of the joints that move a vertex, in ascending order. */
@@ -98,7 +101,7 @@ export namespace IAutoMovieGltfInspection {
     node: number;
   }
 
-  /** One observation about a legal file. */
+  /** One observation about a file. */
   export interface IFinding {
     /** JSON path in the file, with the key or vertex where one is meant. */
     path: string;

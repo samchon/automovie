@@ -6,6 +6,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
 import { BUGLE_MARCHING_BRASS } from "../percussion-geometry/BUGLE_MARCHING_BRASS";
 import { BUGLE_BUILD } from "./BUGLE_BUILD";
@@ -81,6 +82,18 @@ export function createBugleArchetype(
       seed,
       fixed: params,
       choices: { kind: { value: "bugle", options: INSTRUMENT_OPTIONS } },
+      constraints: [
+        {
+          terms: { bell: build.fold },
+          minimum: params.tube,
+          reason: "The folded run lies beside the bell's.",
+        },
+        {
+          terms: { bell: 1 - build.fold },
+          minimum: params.tube,
+          reason: "The folded run lies beside the mouthpiece's.",
+        },
+      ],
     },
     parts: [
       run("run-upper", lipX, frontX),
@@ -133,7 +146,7 @@ export function createBugleArchetype(
       { type: "apart", things: ["bell"], from: ["run-middle", "run-upper", "bend-front"] },
       { type: "apart", things: ["mouthpiece"], from: ["bend-back", "run-middle"] },
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -161,7 +174,7 @@ export function createBugleArchetype(
           axes: "model",
         },
       },
-    ],
+    ]),
     physics: { mass: quantity<Dimension>("mass"), material: "composite", acoustic: "metal" },
   };
 }

@@ -61,11 +61,12 @@ export namespace AutoMovieKinematicsApproachLaying {
     readonly pose: IAutoMovieResolvedPose;
 
     /**
-     * The solved pose when half of the way is done, or `null` when the way is
-     * straight in the coordinates. The way is drawn to it by an addition that is 0
-     * at both targets, so the speed still rises and falls once.
+     * Solved poses that are passed on the way to it, in rising order of their seconds,
+     * which lie between the target before it and this one. Without any the way is straight
+     * in the coordinates. The way is drawn to them by an addition that has neither value
+     * nor rate nor acceleration at both targets, so these are met as they are without it.
      */
-    readonly half: IAutoMovieResolvedPose | null;
+    readonly through: readonly IThrough[];
 
     /** The time of its movement. */
     readonly time: ITime;
@@ -75,6 +76,15 @@ export namespace AutoMovieKinematicsApproachLaying {
 
     /** Movements of stated size that are added to the ones that are found. */
     readonly beside: readonly IBeside[];
+  }
+
+  /** A pose between two targets. Its rates count for nothing. */
+  export interface IThrough {
+    /** Its second. */
+    readonly second: number;
+
+    /** The solved pose. */
+    readonly pose: IAutoMovieResolvedPose;
   }
 
   /** When a movement runs. */
@@ -175,15 +185,20 @@ export namespace AutoMovieKinematicsApproachLaying {
    * already begun. Where a stated speed or the state at the begin lead it further, the
    * answer says by how much. A movement that is not over at the last target goes on in
    * the curve, so a caller that lets it run out has it already. A root turns by the
-   * shortest way.
+   * shortest way, and evenly also where that is up to half a turn.
    *
    * It solves no pose and looks at no relation, so what the way passes through is for
-   * others to find. Every speed at a target is met, also one against its way. Only one
-   * along its way of three times the mean speed and more is refused, with the
-   * coordinate, the target and the longest time that it admits. A changed target, second
-   * or share costs no pose.
+   * others to find. Every speed at a target is met, also one against its way. A changed
+   * target, second or share costs no pose.
+   *
+   * What cannot be laid as it is asked is laid as near to it as it can be, and a finding
+   * names the difference. A speed along the way of three times the mean one and more is
+   * lowered to just below that, with the longest time that would admit it. A target whose
+   * second does not follow the one before is left out. A time is brought to the nearest one
+   * that a movement can have. Movements that overlap too far to decide their sizes follow
+   * one another. A body without any pose gets no pieces.
    */
-  export function lay(props: IProps): IAutoMovieStagingResult<ILaid> {
+  export function lay(props: IProps): IAutoMovieStagingResult<ILaid, ILaid> {
     return layApproach(props);
   }
 }

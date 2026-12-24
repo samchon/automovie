@@ -32,6 +32,6 @@ export interface IBearLeavesProps {
   /** The branch's radius at the end of its grown length, metres. */
   radiusEnd: number;
 
-  /** The leaves the recipe's cap still admits. */
-  room: number;
+  /** The leaves that the branch bears, spread evenly over its length. */
+  count: number;
 }

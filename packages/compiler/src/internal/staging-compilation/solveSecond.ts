@@ -8,15 +8,25 @@ import type {
 } from "@automovie/interface";
 import type { AutoMovieKinematicsPoseSolve } from "@automovie/kinematics";
 
+import type { ILocked } from "./ILocked";
+import type { IMovedFrame } from "./IMovedFrame";
 import type { IRateBound } from "./IRateBound";
 import type { ISolvedKnot } from "./ISolvedKnot";
 import type { IStated } from "./IStated";
 import type { ITimed } from "./ITimed";
 import { activeAt } from "./activeAt";
 import { basesAt } from "./basesAt";
+import { countsOnSide } from "./countsOnSide";
+import { holdLocks } from "./holdLocks";
+import { isRated } from "./isRated";
+import { isRolled } from "./isRolled";
+import { movedAt } from "./movedAt";
 import { openOwnMoment } from "./openOwnMoment";
 import { readPose } from "./readPose";
+import { rolledAt } from "./rolledAt";
+import { solidsAt } from "./solidsAt";
 import { solveMoment } from "./solveMoment";
+import { standLocked } from "./standLocked";
 import { waysAt } from "./waysAt";
 
 /**
@@ -24,6 +34,11 @@ import { waysAt } from "./waysAt";
  *
  * Statements that end there and statements that begin there count together, so one pose
  * serves both and nothing jumps.
+ *
+ * A coordinate that rolling or a stated rate moves there is none of the unknowns, and a round side
+ * is asked for no more slip than it has already. One that is locked there stands at its value.
+ *
+ * With `rated` the places stay those of `near`, and only the rates are found that serve one side.
  *
  * @param pieces The movement that the answer departs from as little as it can.
  * @param solved Seconds that were solved before and that a statement may read.
@@ -34,8 +49,8 @@ export function solveSecond(
     readonly unit: string;
     readonly second: number;
     readonly pieces: readonly IAutoMovieResolvedPieces[];
-    /** What may move, or `null` for all that the statements let move. */
-    readonly open: readonly IAutoMovieResolvedPart.IUnknown[] | null;
+    /** What may move. */
+    readonly open: readonly IAutoMovieResolvedPart.IUnknown[];
     /** Which freedoms the movement states. The comfort of the rig decides any other. */
     readonly stated: IStated;
     readonly solved: readonly ISolvedKnot[];
@@ -45,9 +60,20 @@ export function solveSecond(
     readonly guess?: IAutoMovieResolvedPose;
     readonly masses?: readonly AutoMovieKinematicsPoseSolve.IMassPlace[];
     readonly rates?: IRateBound;
+    /** Frames that are led to where additions want them. Without them no addition on a frame is asked for. */
+    readonly moved?: readonly IMovedFrame[];
+    /** Tells which solids are kept apart in the movement. Absent, it is asked for this second alone. */
+    readonly solids?: ReturnType<typeof solidsAt>;
+    /** The side whose rates alone are asked, for what counts on it. Absent, the pose of the second is solved. */
+    readonly rated?: AutoMovieCompilerSide;
   },
 ): IAutoMovieStagingResult<ISolvedKnot> {
-  const { passes, reads, schedule } = timed;
+  const { reads, schedule } = timed;
+  const { rated } = props;
+  // Without a round the pose that is given stays, and its rates are found all the same.
+  const passes: ITimed["passes"] = rated === undefined
+    ? timed.passes
+    : { ...timed.passes, solvePose: (unit, asked) => timed.passes.solvePose(unit, { ...asked, rounds: 0 }) };
   const { second, pieces } = props;
   const { seconds } = schedule;
   const bodies: readonly number[] = timed.staging.bodies.flatMap(({ from, to }, body) =>
@@ -56,12 +82,16 @@ export function solveSecond(
   const read = (at: number, side: AutoMovieCompilerSide): IAutoMovieStagingResult<IAutoMovieResolvedPose> =>
     readPose({ passes, staging: timed.staging, pieces, bodies: timed.staging.bodies.keys(), second: at, side });
 
+  const side: AutoMovieCompilerSide = rated ?? (second === seconds[1] ? "left" : "right");
+  const moved: ReturnType<typeof movedAt> = movedAt(props.moved ?? [], second, side);
   const { staging, active } = openOwnMoment({
     staging: timed.staging,
     reads,
     seconds,
     second,
-    active: activeAt(timed.staging, seconds, second),
+    active: Int32Array.from(new Set([...activeAt(timed.staging, seconds, second), ...moved.map(({ statement }) => statement)]))
+      .filter((statement) => rated === undefined || countsOnSide(timed, statement, second, rated))
+      .sort(),
   });
   const kept: AutoMovieKinematicsPoseSolve.IKept[] = [];
   for (const moment of keptMoments(timed, active)) {
@@ -73,13 +103,23 @@ export function solveSecond(
     kept.push({ moment, pose: pose.value });
   }
 
-  const side: AutoMovieCompilerSide = second === seconds[1] ? "left" : "right";
   const there: IAutoMovieStagingResult<IAutoMovieResolvedPose> =
     props.near === undefined ? read(second, side) : { success: true, value: props.near };
   if (!there.success) return there;
-  const near: IAutoMovieResolvedPose = { bodies: there.value.bodies.filter(({ body }) => bodies.includes(body)) };
+  const locked: readonly ILocked[] = holdLocks(timed, pieces).filter(
+    ({ interval: { start, end } }) => (rated === "right" ? start <= second && second < end : start < second && second <= end),
+  );
+  const near: IAutoMovieResolvedPose = standLocked({ bodies: there.value.bodies.filter(({ body }) => bodies.includes(body)) }, locked);
+  const open: readonly IAutoMovieResolvedPart.IUnknown[] = props.open.map((one) => ({
+    ...one,
+    coordinates: one.coordinates.filter(
+      (coordinate) =>
+        !isRolled(timed, one.body, coordinate, second) && !isRated(timed, one.body, coordinate, second) &&
+        !locked.some(({ body, coordinate: stands }) => body === one.body && stands === coordinate),
+    ),
+  }));
   const order: IAutoMovieStagingResult<IAutoMovieResolvedOrder> = passes.orderSolve({
-    staging, reads, active, open: props.open, rows: new Int32Array(0),
+    staging, reads, active, open, rows: new Int32Array(0),
   });
   if (!order.success) return order;
   const answer: IAutoMovieStagingResult<Omit<ISolvedKnot, "second">> = solveMoment({
@@ -92,13 +132,17 @@ export function solveSecond(
     seconds,
     order: props.needed === undefined ? order.value : { ...order.value, parts: neededParts(order.value.parts, props.needed) },
     near,
-    guess: props.guess ?? null,
+    guess: props.guess === undefined ? null : standLocked(props.guess, locked),
     kept,
     ways: waysAt(timed.ways, second, side),
+    rolled: rolledAt({ staging, schedule }, pieces, second, side),
     masses: props.masses ?? [],
+    moved,
+    solids: (props.solids ?? solidsAt(timed, pieces, []))(second, side, open),
     ...(props.rates === undefined ? {} : { rates: props.rates }),
     stated: props.stated,
     bases: basesAt(staging, seconds, second),
+    tracks: timed.tracks,
   });
   if (!answer.success) return answer;
   return { success: true, value: { second, ...answer.value } };

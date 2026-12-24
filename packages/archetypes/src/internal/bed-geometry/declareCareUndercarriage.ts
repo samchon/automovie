@@ -139,7 +139,6 @@ export function declareCareUndercarriage(
             id: `column-${id}-${at}`,
             shape: {
               type: "tube",
-              segments: 24,
               stations: [0, stage].map((y) => ({ y, outer, inner })),
             },
             color: build.frameColor,
@@ -238,6 +237,7 @@ export function declareCareUndercarriage(
                 along: { x: 0, y: 0, z: 1 },
               },
             },
+            rollingRadius: radius,
             carries: [`caster-${k}`],
             rides: `caster${k}Swivel`,
           },

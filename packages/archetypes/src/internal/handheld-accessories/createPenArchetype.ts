@@ -1,6 +1,7 @@
 import type { StationeryDrawDimension } from "./StationeryDrawDimension";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypePen } from "../../models/props/equipment/AutoMovieArchetypePen";
+import { touching } from "../contact-surfaces/touching";
 import { STATIONERY_DRAW_NAMES } from "./STATIONERY_DRAW_NAMES";
 import { drawStationery } from "./drawStationery";
 
@@ -61,7 +62,6 @@ export function createPenArchetype(
         id: "point",
         shape: {
           type: "tube",
-          segments: 16,
           stations: [
             { y: 0, outer: radius },
             {
@@ -128,7 +128,7 @@ export function createPenArchetype(
         ]
       : [],
     stands: true,
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -165,7 +165,7 @@ export function createPenArchetype(
             } as const,
           ]
         : []),
-    ],
+    ]),
     physics: { mass, material: "composite", acoustic: "plastic" },
   };
 }

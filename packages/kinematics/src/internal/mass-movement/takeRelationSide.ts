@@ -13,7 +13,6 @@ const LINKED: IAutoMovieRigidTransform = { position: { x: 0, y: 0, z: 0 }, rotat
 
 /** Tell which bodies place one side of a relation, and in which link it is rigid if in one. */
 export function takeRelationSide(
-  producer: string,
   staging: IAutoMovieResolvedStaging,
   frame: IAutoMovieResolvedFrame,
 ): IAutoMovieStagingResult<IRelationSide> {
@@ -22,7 +21,7 @@ export function takeRelationSide(
   const bodies: readonly number[] = [...new Set(listOwners(frame))];
   if (base.type !== "fixed")
     return { success: true, value: { frame, bodies, slides: true, body: bodies[0] ?? -1, link: -1, site: -1, place: LINKED, at: LINKED } };
-  const held: IAutoMovieStagingResult<IHeldFrame> = holdFrame(producer, staging, frame);
+  const held: IAutoMovieStagingResult<IHeldFrame> = holdFrame(staging, frame, base);
   return held.success ? { success: true, value: { ...held.value, frame, bodies, slides: false } } : held;
 }
 

@@ -1,9 +1,9 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStartingGate } from "../../models/sport/field/AutoMovieArchetypeStartingGate";
-import { STARTING_GATE_BANDS } from "./STARTING_GATE_BANDS";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { countLimit } from "../authored-measures/countLimit";
 import { withReference } from "../authored-measures/withReference";
 import { STARTING_GATE_REFERENCE } from "./STARTING_GATE_REFERENCE";
 import { STARTING_GATE_UNITS } from "./STARTING_GATE_UNITS";
@@ -27,6 +27,7 @@ export function createStartingGateArchetype(
         seed,
         fixed: params,
         limits: {
+          stalls: countLimit<Dimension>(1, "A gate has stalls."),
           ...authoredLimits<Dimension>(STARTING_GATE_UNITS, {
             mass: "Weigh the complete assembly in kilograms.",
             depth: "A stall is as long as a horse needs.",
@@ -41,7 +42,6 @@ export function createStartingGateArchetype(
             maximum: 180,
           },
         },
-        bands: STARTING_GATE_BANDS,
       },
       STARTING_GATE_REFERENCE,
     ),

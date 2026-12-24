@@ -11,6 +11,8 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
+import { IRONING_BOARD_BUILD } from "./IRONING_BOARD_BUILD";
 import { IRONING_SET_UNITS } from "./IRONING_SET_UNITS";
 
 type Dimension = AutoMovieArchetypeIroningSet.Dimension;
@@ -20,10 +22,6 @@ type Element = IAutoMovieModelDeclaration.INode<
   IAutoMovieModelElement,
   Dimension
 >;
-
-const METAL: string = "#aeb4bb";
-const CLOTH: string = "#cdd8e6";
-const RUBBER: string = "#2d3034";
 
 /**
  * A standing ironing board, its tapered nose toward `+Z`, on two frames crossed
@@ -36,7 +34,8 @@ export function createIroningBoard(
   params: AutoMovieArchetypeIroningSet.IBoardParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, ...fixed } = params;
+  const { kind: _kind, location, id, build, ...fixed } = params;
+  const form = { ...IRONING_BOARD_BUILD, ...build };
   const height = quantity<Dimension>("height");
   const length = quantity<Dimension>("boardLength");
   const width = quantity<Dimension>("boardWidth");
@@ -73,7 +72,7 @@ export function createIroningBoard(
     half: Bind,
     y: Bind,
     z: Bind,
-    color: string,
+    surface: "steel" | "rubber",
   ): Element => ({
     id: name,
     shape: {
@@ -82,8 +81,8 @@ export function createIroningBoard(
       from: { part: null, offset: { x: scaled(-1, half), y, z } },
       to: { part: null, offset: { x: half, y, z } },
     },
-    color,
-    surface: color === RUBBER ? "rubber" : "steel",
+    color: surface === "rubber" ? form.foot : form.frame,
+    surface,
   });
   const leg = (name: string, x: Bind, low: Bind, high: Bind): Element => ({
     id: name,
@@ -93,7 +92,7 @@ export function createIroningBoard(
       from: { part: null, offset: { x, y: radius, z: low } },
       to: { part: null, offset: { x, y: bearing, z: high } },
     },
-    color: METAL,
+    color: form.frame,
     surface: "steel",
   });
   return {
@@ -188,7 +187,7 @@ export function createIroningBoard(
       {
         id: "top",
         shape: { type: "extrusion", outer: outline, depth: thickness },
-        color: CLOTH,
+        color: form.cloth,
         surface: "fabric",
       },
       {
@@ -196,21 +195,21 @@ export function createIroningBoard(
         shape: {
           type: "box",
           width: restWidth,
-          height: scaled(0.25, thickness),
+          height: scaled(form.rest, thickness),
           depth: rest,
         },
-        color: METAL,
+        color: form.frame,
         surface: "steel",
       },
       leg("outerLegLeft", outer, rear, front),
       leg("outerLegRight", scaled(-1, outer), rear, front),
-      bar("outerTop", outer, bearing, front, METAL),
-      bar("outerFoot", halfWidth, radius, rear, RUBBER),
+      bar("outerTop", outer, bearing, front, "steel"),
+      bar("outerFoot", halfWidth, radius, rear, "rubber"),
       leg("innerLegLeft", inner, front, rear),
       leg("innerLegRight", scaled(-1, inner), front, rear),
-      bar("innerTop", inner, bearing, rear, METAL),
-      bar("innerFoot", halfWidth, radius, front, RUBBER),
-      bar("crossPin", outer, pin, middle, METAL),
+      bar("innerTop", inner, bearing, rear, "steel"),
+      bar("innerFoot", halfWidth, radius, front, "rubber"),
+      bar("crossPin", outer, pin, middle, "steel"),
     ],
     connections: [
       {
@@ -286,7 +285,7 @@ export function createIroningBoard(
         rides: "outerFrame",
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "boardTop",
         kind: "surface",
@@ -319,7 +318,7 @@ export function createIroningBoard(
         width: restWidth,
         depth: rest,
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "steel",

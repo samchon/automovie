@@ -1,5 +1,5 @@
 import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieStagingResult, IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 
 import type { ILevelContact } from "./ILevelContact";
 import type { ILevelGroup } from "./ILevelGroup";
@@ -8,11 +8,9 @@ import type { IMassPiece } from "./IMassPiece";
 import type { IMassPress } from "./IMassPress";
 import type { IMassTrace } from "./IMassTrace";
 import type { IPlacedLoad } from "./IPlacedLoad";
-import { MASS_MOVEMENT } from "./MASS_MOVEMENT";
 import { cutLevelCurve } from "./cutLevelCurve";
 import { derivePolynomial } from "./derivePolynomial";
 import { readPolynomial } from "./readPolynomial";
-import { refuseMass } from "./refuseMass";
 import { shareMassLoad } from "./shareMassLoad";
 
 /** Precision of a load that comes from a solved movement, as a part of the weight, and of a part of it. */
@@ -28,7 +26,8 @@ type Share = (at: number, trace: IMassTrace) => readonly IPlacedLoad[];
  * both ends, they give it in between too. A contact that bears nothing at one end presses
  * at one place all the time.
  *
- * @param habit Whether contacts are only the parts that are pressed by habit.
+ * @returns `null` where forces of one direction cannot share it, because the contacts would
+ *   have to push against each other.
  */
 export function sharePieceLoad(
   { turn, gravity, phases }: ILevelGroup,
@@ -36,7 +35,7 @@ export function sharePieceLoad(
   bounds: readonly [IMassPress, IMassPress],
   trace: (at: number) => IMassTrace,
   scale: number,
-): IAutoMovieStagingResult<Share> {
+): Share | null {
   const { length, begin, mass } = piece;
   const contacts: readonly ILevelContact[] = [
     ...bounds[0].contacts, ...bounds[1].contacts.filter(({ relation }) => bounds[0].contacts.every((one) => one.relation !== relation)),
@@ -49,8 +48,7 @@ export function sharePieceLoad(
     const open: boolean = joined && bearing.length < phases[piece.phase]!.contacts.length;
     const asked: readonly ILevelContact[] = loaded && !open ? bearing : bearing.map((one) => ({ ...one, share: open ? null : one.share, force: null, most: loaded ? one.most : null }));
     const parts = shareMassLoad(asked, loaded ? force : { x: 0, y: 1, z: 0 }, point, scale);
-    if (!parts)
-      return refuseMass(MASS_MOVEMENT, "unsupported", null, "A force that every contact can take in the same direction", `At ${begin + side * length} s the load of phase ${phases[piece.phase]!.source.phase} cannot be shared by forces of one direction. The contacts would have to push against each other.`, "Ask the form with whole forces and moments.");
+    if (!parts) return null;
     ends.push(new Map(bearing.map(({ relation }, index) => [relation, parts[index]!])));
   }
   const [first, last] = [ends[0]!, ends[1]!];
@@ -63,7 +61,7 @@ export function sharePieceLoad(
     const from: number = bounds[0].contacts.includes(contact) ? 0 : length;
     return { contact, corners, moves, from, parts: [first.get(contact.relation) ?? none, last.get(contact.relation) ?? none] as const };
   });
-  return { success: true, value: (at, { point }) => {
+  return (at, { point }) => {
     const ratio: number = at / length;
     const placed: IPlacedLoad[] = [];
     let sum: Vector = { x: 0, y: 0, z: 0 };
@@ -90,5 +88,5 @@ export function sharePieceLoad(
     // Contacts that move against each other leave the straight line by less than the tolerance.
     const miss: Vector = V.subtract(point, sum);
     return placed.map((one) => ({ ...one, point: { x: one.point.x + miss.x, y: one.point.y, z: one.point.z + miss.z } }));
-  } };
+  };
 }

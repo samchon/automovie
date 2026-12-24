@@ -1,0 +1,133 @@
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
+import type { AutoMovieCompilerSide, IAutoMovieResolvedPieces, IAutoMovieRig, IAutoMovieStagingStatement } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { TRIAL_LOCATION } from "../test/trial/TRIAL_LOCATION";
+import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
+import { atMoment } from "../test/trial/atMoment";
+import { createReachRig } from "../test/trial/createReachRig";
+import { momentAt } from "../test/trial/momentAt";
+import { near } from "../test/trial/near";
+import { placeBody } from "../test/trial/placeBody";
+import { spanOf } from "../test/trial/spanOf";
+import { timeStaging } from "../test/trial/timeStaging";
+import type { ILocked } from "./ILocked";
+import type { ITimed } from "./ITimed";
+import { holdLocks } from "./holdLocks";
+import { lineCurve } from "./lineCurve";
+import { releaseLocks } from "./releaseLocks";
+import { standCurve } from "./standCurve";
+import { stopsOfLocks } from "./stopsOfLocks";
+
+const LIFE = { start: 0, end: 4 };
+/** Degrees per second of the first hinge, which goes on evenly for the whole time. */
+const SPEED: number = 10;
+const MASS: number = 2;
+
+/** A crane of two hinges about the upright line, whose first part alone has a mass, 0.5 m from the first hinge. */
+const REACH: IAutoMovieRig = createReachRig("crane", ["y", "y"], 1, 0);
+const CRANE: IAutoMovieRig = {
+  ...REACH,
+  links: REACH.links.map((link) => ({
+    ...link,
+    mass: { mass: link.id === "h0Link" ? MASS : 0, centre: { x: 0, y: 0, z: 0.5 }, moments: { x: 0, y: 0, z: 0 }, products: { x: 0, y: 0, z: 0 } },
+  })),
+};
+
+const lock = (id: string, from: string, to: string, hinges: readonly string[], more: object = {}): IAutoMovieStagingStatement => ({
+  type: "lock", id, location: TRIAL_LOCATION, during: spanOf(atMoment(from), atMoment(to)),
+  coordinates: hinges.map((of) => ({ body: "crane", of, axis: "turn" })), ...more,
+});
+const time = (statements: readonly IAutoMovieStagingStatement[]): ITimed => timeStaging({
+  ...TRIAL_SETTING, id: "locks", end: atMoment("4"),
+  bodies: [placeBody("crane", CRANE, {}, true)],
+  statements: [...[0, 1, 2, 3, 4].map((second) => momentAt(`${second}`, second)), ...statements],
+});
+const PIECES: readonly IAutoMovieResolvedPieces[] = [{
+  body: 0, interval: LIFE, holder: -1, place: standCurve("place", [0, 0, 0], LIFE), attitude: standCurve("attitude", [0, 0, 0, 1], LIFE),
+  coordinates: [lineCurve("scalar", 0, 4, [0], [4 * SPEED]), null], still: new Float64Array(2),
+}];
+
+/** Value and rate of the first hinge. */
+function hingeAt(pieces: readonly IAutoMovieResolvedPieces[], second: number, side: AutoMovieCompilerSide): readonly [number, number] {
+  const [value, rate]: readonly [Float64Array, Float64Array] = [new Float64Array(1), new Float64Array(1)];
+  AutoMovieGeometryCubicPieceOperations.readStagedCurve(pieces[0]!.coordinates[0]!, second, side, value, rate);
+  return [value[0]!, rate[0]!];
+}
+function lay(timed: ITimed, locked: readonly ILocked[]): readonly IAutoMovieResolvedPieces[] {
+  const laid = releaseLocks(timed, PIECES, locked);
+  assert.ok(laid.success);
+  return laid.value;
+}
+
+describe("A lock", (): void => {
+  const { distance, angle } = TRIAL_SETTING.tolerance;
+
+  test("keeps the value that is there, and goes on from it until the next reading", (): void => {
+    const timed: ITimed = time([lock("first", "1", "2", ["h0"]), lock("second", "3", "4", ["h0"])]);
+    const locked: readonly ILocked[] = holdLocks(timed, PIECES);
+    assert.deepEqual(locked.map(({ coordinate, interval }) => [coordinate, interval]), [[0, { start: 1, end: 2 }], [0, { start: 3, end: 4 }]]);
+    locked.forEach(({ value, rate }, index) => {
+      near(value, SPEED * (1 + 2 * index), angle, "the value just before");
+      near(rate, SPEED, angle, "the rate that stops");
+    });
+
+    const pieces: readonly IAutoMovieResolvedPieces[] = lay(timed, locked);
+    for (const second of [1.25, 1.5, 2])
+      // The value is handed on and not calculated again.
+      assert.equal(hingeAt(pieces, second, "left")[0], locked[0]!.value);
+    near(hingeAt(pieces, 0.5, "left")[0], SPEED / 2, angle, "before the lock");
+    const [value, rate] = hingeAt(pieces, 2, "right");
+    near(value, SPEED, angle, "it sets out from its value");
+    near(rate, 0, angle, "and from rest");
+    const [reached, speed] = hingeAt(pieces, 3, "left");
+    near(reached, 3 * SPEED, angle, "the next lock finds what it was read from");
+    near(speed, SPEED, angle, "with its rate");
+    assert.equal(hingeAt(pieces, 3.5, "left")[0], locked[1]!.value);
+  });
+
+  test("on what would not have moved changes nothing", (): void => {
+    const timed: ITimed = time([lock("still", "1", "2", ["h1"])]);
+    const locked: readonly ILocked[] = holdLocks(timed, PIECES);
+    assert.deepEqual(locked.map(({ coordinate, value, rate }) => [coordinate, value, rate]), [[1, 0, 0]]);
+    assert.deepEqual(lay(timed, locked), PIECES);
+    const stops = stopsOfLocks(timed, PIECES, locked);
+    assert.deepEqual(stops, { success: true, value: [] });
+  });
+
+  test("within another one keeps the value of that one", (): void => {
+    const timed: ITimed = time([lock("outer", "1", "3", ["h0"]), lock("inner", "2", "4", ["h0"])]);
+    const locked: readonly ILocked[] = holdLocks(timed, PIECES);
+    assert.deepEqual(locked.map(({ rate }) => rate > 0), [true, false]);
+    assert.equal(locked[0]!.value, locked[1]!.value);
+    const pieces: readonly IAutoMovieResolvedPieces[] = lay(timed, locked);
+    for (const second of [2, 3, 4]) assert.equal(hingeAt(pieces, second, "left")[0], locked[0]!.value);
+  });
+
+  test("with a predicate holds only where that was decided", (): void => {
+    const timed: ITimed = time([lock("caught", "1", "4", ["h0"], {
+      while: { type: "within", measure: { type: "coordinate", coordinate: { body: "crane", of: "h1", axis: "turn" } }, within: { most: 1 } },
+    })]);
+    const statement: number = timed.staging.statements.findIndex((one) => one.statement.type === "lock");
+    assert.deepEqual(holdLocks(timed, PIECES), []);
+    const locked: readonly ILocked[] = holdLocks({ ...timed, opened: new Map([[statement, [{ start: 0, end: 1.5 }, { start: 2, end: 2.5 }]]]) }, PIECES);
+    assert.deepEqual(locked.map(({ interval }) => interval), [{ start: 1, end: 1.5 }, { start: 2, end: 2.5 }]);
+  });
+
+  test("on a moving part takes its momentum away", (): void => {
+    const timed: ITimed = time([lock("first", "1", "2", ["h0"])]);
+    const stops = stopsOfLocks(timed, PIECES, holdLocks(timed, PIECES));
+    assert.ok(stops.success);
+    const [stop, ...rest] = stops.value;
+    assert.ok(stop);
+    assert.deepEqual([rest.length, stop.second, Array.from(stop.coordinates)], [0, 1, [0]]);
+    // The centre lies half a metre from the axis, turned about +Y by what the hinge has turned until then.
+    const turned: number = (SPEED * Math.PI) / 180;
+    const momentum: number = MASS * turned * 0.5;
+    near(stop.impulse.x, -momentum * Math.cos(turned), MASS * distance, "across the arm");
+    near(stop.impulse.z, momentum * Math.sin(turned), MASS * distance, "along the arm of the begin");
+    near(stop.impulse.y, 0, MASS * distance, "upright");
+    near(stop.at.x, 0.5 * Math.sin(turned), distance, "the centre");
+  });
+});

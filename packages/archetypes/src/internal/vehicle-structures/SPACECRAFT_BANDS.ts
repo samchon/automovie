@@ -31,16 +31,16 @@ export const SPACECRAFT_BANDS: Readonly<
   hatchWidth: AutoMovieArchetypeBand.metres(
     1.25,
     1.6,
-    `Fictional clear opening sized for an upright performer. Analogy: ${SPACECRAFT_CAPSULE_SOURCE}`,
+    `Fictional width of a clear opening for one upright person. Analogy: ${SPACECRAFT_CAPSULE_SOURCE}`,
   ),
   hatchHeight: AutoMovieArchetypeBand.metres(
     1.95,
     2.2,
-    `Fictional clearance for the boarding performer. Analogy: ${SPACECRAFT_CAPSULE_SOURCE}`,
+    `Fictional height of a clear opening for one upright person. Analogy: ${SPACECRAFT_CAPSULE_SOURCE}`,
   ),
   walkwayLength: AutoMovieArchetypeBand.metres(
     2,
     4,
-    `Fictional run for a full boarding stride before the threshold. Analogy: ${SPACECRAFT_PASSAGE_SOURCE}`,
+    `Fictional length of a walkway behind the hatch. Analogy: ${SPACECRAFT_PASSAGE_SOURCE}`,
   ),
 };

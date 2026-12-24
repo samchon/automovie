@@ -10,13 +10,11 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 
 type Dimension = AutoMovieArchetypeGolfTee.Dimension;
 type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dimension>;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
-/** Flat sides of the turned wood. */
-const SIDES: number = 16;
 
 const WOOD: string = "#dca96c";
 
@@ -54,7 +52,6 @@ export function declareGolfTee(
         color: WOOD,
         shape: {
           type: "tube",
-          segments: SIDES,
           stations: [
             { y: 0, outer: stem },
             { y: difference(height, flare), outer: stem },
@@ -67,7 +64,6 @@ export function declareGolfTee(
         color: WOOD,
         shape: {
           type: "tube",
-          segments: SIDES,
           stations: [
             { y: 0, outer: brim, inner: seat },
             {
@@ -85,7 +81,6 @@ export function declareGolfTee(
               color: WOOD,
               shape: {
                 type: "tube",
-                segments: SIDES,
                 stations: [
                   { y: 0, outer: quantity<Dimension>("point") },
                   { y: buried, outer: stem },
@@ -110,7 +105,7 @@ export function declareGolfTee(
           ] satisfies Node<IAutoMovieModelConnection>[])
         : []),
     ],
-    sites: [
+    sites: touching([
       {
         id: "seat",
         kind: "surface",
@@ -118,7 +113,7 @@ export function declareGolfTee(
         width: scaled(2, seat),
         depth: scaled(2, seat),
       },
-    ],
+    ]),
     physics: { density: params.density, material: "wood" },
   };
 }

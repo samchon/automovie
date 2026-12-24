@@ -27,7 +27,7 @@ export namespace AutoMovieArchetypeRowingMachine {
    *
    * @param params The legs or a seat height and a mass, and the measured sizes.
    * @param seed The seed that draws the legs when they are not given and still
-   *   have something to give. Without a seed such legs are refused.
+   *   have something to give. Without a seed such legs are reported.
    * @returns The admitted model or the independent authored input findings.
    */
   export function create(

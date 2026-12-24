@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeMicrophone } from "../../models/music/AutoMovieArchetypeMicrophone";
+import { touching } from "../contact-surfaces/touching";
 
 /**
  * A clip-on lavalier: a capsule with a foam windscreen held by a short mount in
@@ -93,7 +94,6 @@ export function declareLavalierMicrophone(
         id: "capsule",
         shape: {
           type: "tube",
-          segments: 24,
           stations: [
             { y: 0, outer: capsuleRadius },
             { y: capsuleLength, outer: capsuleRadius },
@@ -110,8 +110,6 @@ export function declareLavalierMicrophone(
             y: { operator: "*", left: 0.8, right: windscreenRadius },
             z: windscreenRadius,
           },
-          latitudes: 8,
-          longitudes: 16,
         },
         color: "#1c1c1f",
       },
@@ -243,7 +241,7 @@ export function declareLavalierMicrophone(
         rides: null,
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "clip",
         kind: "handle",
@@ -274,7 +272,7 @@ export function declareLavalierMicrophone(
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
       },
-    ],
+    ]),
     physics: { mass, material: "composite", acoustic: "metal" },
   };
 }

@@ -8,7 +8,6 @@ import type {
 } from "@automovie/interface";
 import { test } from "vitest";
 
-import { humanDriveFindings } from "./humanDriveFindings";
 import { humanJointTable } from "./humanJointTable";
 import { humanKinematics } from "./humanKinematics";
 import { humanLegEfforts } from "./humanLegEfforts";
@@ -97,23 +96,6 @@ test("Anderson peaks retain both directions and do not extrapolate across age ga
   });
   assert.equal(female.joints[2]!.axes[0]!.positive?.magnitude, 1.6 * (22 * 1.6 * 1.6) * 9.81 * 0.060);
   assert.equal(base.joints[2]!.axes[0]!.positive, undefined);
-});
-
-test("a single measured direction does not power its opposite", (): void => {
-  const knee: IAutoMovieHumanJointTable.IJoint = humanJointTable(skeleton).joints[2]!;
-  const positive: IAutoMovieHumanJointTable.ILimit = {
-    magnitude: 12, unit: "N m", protocol: "synthetic", source: "test",
-  };
-  const axis: IAutoMovieHumanJointTable.IAxis = { ...knee.axes[0]!, positive };
-  const findings: ReturnType<typeof humanDriveFindings> = humanDriveFindings({
-    joints: [{ ...knee, axes: [axis] }],
-  });
-  assert.equal(findings.length, 1);
-  assert.equal(findings[0]!.kind, "service");
-  assert.deepEqual(findings[0]!.segments, ["jointTable", "leftLowerLeg", "flexion", "negative"]);
-  assert.deepEqual(humanDriveFindings({
-    joints: [{ ...knee, axes: [{ ...axis, negative: { ...positive, protocol: "reverse test" } }] }],
-  }), []);
 });
 
 test("a selected joint must belong to the measured skeleton", (): void => {

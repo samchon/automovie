@@ -22,7 +22,7 @@ export interface IAutoMovieExportOptions {
   /** Positive integer limits. Reaching a limit never licenses a quality cut. */
   readonly limits: IAutoMovieExportOptions.ILimits;
 
-  /** Features that may never be omitted. */
+  /** Features that the file must carry. A finding names each one that it lacks. */
   readonly required: readonly AutoMovieExportFeature[];
 
   /**
@@ -32,7 +32,7 @@ export interface IAutoMovieExportOptions {
    */
   readonly budgets: readonly IAutoMovieExportOptions.IBudget[];
 
-  /** Only these changes to source semantics are allowed. */
+  /** Changes to source semantics that the author accepts. A finding names any other. */
   readonly allow: readonly IAutoMovieExportOptions.IGrant[];
 }
 
@@ -40,7 +40,7 @@ export namespace IAutoMovieExportOptions {
   /** How a level of an imported model is chosen. */
   export type Detail = IDetailLevel | IDetailTriangles;
 
-  /** The level of a name. A model without it is refused. */
+  /** The level of a name. A model without it gives its first level, with a finding. */
   export interface IDetailLevel {
     /** Discriminator. */
     readonly type: "level";
@@ -53,7 +53,7 @@ export namespace IAutoMovieExportOptions {
     readonly level: string;
   }
 
-  /** The first level within a limit. A model without one is refused. */
+  /** The first level within a limit. A model without one gives its last level, with a finding. */
   export interface IDetailTriangles {
     /** Discriminator. */
     readonly type: "triangles";
@@ -159,12 +159,12 @@ export namespace IAutoMovieExportOptions {
     readonly coverage: "sampled" | "continuous";
   }
 
-  /** Permission for one kind of loss, with no implicit permission for others. */
+  /** Acceptance of one kind of loss, which accepts no other. */
   export interface IGrant {
     /** Feature that can change. */
     readonly feature: AutoMovieExportFeature;
 
-    /** Permitted loss of editability, accuracy or the feature itself. */
+    /** Accepted loss of editability, accuracy or the feature itself. */
     readonly loss: "baked" | "approximated" | "unsupported";
 
     /** Exact path components or null for every occurrence of this feature. */

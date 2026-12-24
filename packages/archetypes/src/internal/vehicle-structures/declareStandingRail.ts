@@ -5,37 +5,10 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
+import type { IStandingFittings } from "./IStandingFittings";
+import { STANDING_BUILD } from "./STANDING_BUILD";
 import type { StandingRailAffordance } from "./StandingRailAffordance";
-
-const STEEL = { color: "#bfc8ce" } as const;
-const DARK = { color: "#2d343a" } as const;
-
-/** The grip bar's middle below the rail's, metres. */
-const DROP: number = 0.25;
-
-/** Radius of the round bar the loop handle is bent from, metres. */
-const LOOP_BAR: number = 0.011;
-
-/** Half the grip bar's length between the loop's corners, metres. */
-const LOOP_HALF: number = 0.07;
-
-/** Height of the loop's shoulders and of its top above the grip bar, metres. */
-const LOOP_SHOULDER: number = 0.065;
-const LOOP_TOP: number = 0.1;
-
-/** Half the length of the loop's top, which the band goes round, metres. */
-const LOOP_CROWN: number = 0.025;
-
-/** The band's thickness across the vehicle and its width along it, metres. */
-const BAND = { width: 0.004, depth: 0.035 } as const;
-
-/** The collar's length along the rail, its wall and its running fit, metres. */
-const COLLAR: number = 0.045;
-const COLLAR_WALL: number = 0.005;
-const COLLAR_FIT: number = 0.0005;
-
-/** Swing of a strap to either side of upright, degrees. */
-const SWING: number = 30;
+import { touching } from "../contact-surfaces/touching";
 
 /**
  * An overhead rail along the vehicle with straps that hang from it. The rail
@@ -62,17 +35,25 @@ export function declareStandingRail(rail: {
   /** The rail's radius, metres. */
   radius: number;
 
-  /** How many straps share the rail's length evenly. */
-  straps: number;
+  /** How many straps share the rail's length evenly, and what they are made to. */
+  fittings: IStandingFittings;
 }): {
   parts: IAutoMovieModelElement[];
   connections: IAutoMovieModelConnection[];
   repeats: IAutoMovieModelRepeat[];
   sites: IAutoMovieModelSite<StandingRailAffordance>[];
 } {
-  const { x, start, end, height, ceiling, radius, straps } = rail;
+  const { x, start, end, height, ceiling, radius } = rail;
+  const { straps } = rail.fittings;
+  const { strap, railColor, strapColor }: IStandingFittings.IBuild = {
+    ...STANDING_BUILD,
+    ...rail.fittings.build,
+  };
+  const { drop, bar, half, shoulder, top, crown, band, collar: ring, swing } = strap;
+  const steel = { color: railColor };
+  const dark = { color: strapColor };
   const at = { part: null, offset: { x, y: height, z: start } } as const;
-  const collar: number = radius + COLLAR_FIT + COLLAR_WALL;
+  const collar: number = radius + ring.fit + ring.wall;
   return {
     parts: [
       {
@@ -83,7 +64,7 @@ export function declareStandingRail(rail: {
           from: at,
           to: { part: null, offset: { x, y: height, z: end } },
         },
-        ...STEEL,
+        ...steel,
       },
       {
         id: "rail-stay",
@@ -93,52 +74,51 @@ export function declareStandingRail(rail: {
           from: { part: null },
           to: { part: null, offset: { y: ceiling - height } },
         },
-        ...STEEL,
+        ...steel,
       },
       {
         id: "strap-collar",
         shape: {
           type: "tube",
-          segments: 24,
           radii: "face",
-          stations: [0, COLLAR].map((y) => ({
+          stations: [0, ring.length].map((y) => ({
             y,
             outer: collar,
-            inner: radius + COLLAR_FIT,
+            inner: radius + ring.fit,
           })),
         },
-        ...DARK,
+        ...dark,
       },
       {
         id: "strap-band",
         shape: {
           type: "strut",
-          section: BAND,
-          from: { part: null, offset: { y: LOOP_TOP - DROP } },
+          section: band,
+          from: { part: null, offset: { y: top - drop } },
           to: {
             part: null,
-            offset: { y: -(radius + COLLAR_FIT) - 0.5 * COLLAR_WALL },
+            offset: { y: -(radius + ring.fit) - 0.5 * ring.wall },
           },
         },
-        ...DARK,
+        ...dark,
       },
       {
         id: "strap-loop",
         shape: {
           type: "path",
-          radius: LOOP_BAR,
+          radius: bar,
           closed: true,
           round: true,
           points: [
-            { x: 0, y: 0, z: -LOOP_HALF },
-            { x: 0, y: 0, z: LOOP_HALF },
-            { x: 0, y: LOOP_SHOULDER, z: LOOP_HALF },
-            { x: 0, y: LOOP_TOP, z: LOOP_CROWN },
-            { x: 0, y: LOOP_TOP, z: -LOOP_CROWN },
-            { x: 0, y: LOOP_SHOULDER, z: -LOOP_HALF },
+            { x: 0, y: 0, z: -half },
+            { x: 0, y: 0, z: half },
+            { x: 0, y: shoulder, z: half },
+            { x: 0, y: top, z: crown },
+            { x: 0, y: top, z: -crown },
+            { x: 0, y: shoulder, z: -half },
           ],
         },
-        ...DARK,
+        ...dark,
       },
     ],
     connections: [
@@ -147,7 +127,7 @@ export function declareStandingRail(rail: {
         child: { part: "strap-collar", align: { y: "center" } },
       },
       {
-        parent: { part: null, offset: { y: -DROP } },
+        parent: { part: null, offset: { y: -drop } },
         child: { part: "strap-loop" },
       },
     ],
@@ -187,13 +167,13 @@ export function declareStandingRail(rail: {
                 along: { x: 0, y: -1, z: 0 },
               },
             },
-            travel: SWING,
-            reverse: SWING,
+            travel: swing,
+            reverse: swing,
             carries: ["strap-collar", "strap-band", "strap-loop"],
             rides: null,
           },
         ],
-        sites: [
+        sites: touching([
           {
             // The fingers go through the loop and close over its bar.
             id: "strapHandle",
@@ -207,10 +187,10 @@ export function declareStandingRail(rail: {
               },
             },
             grip: "power",
-            aperture: 2 * LOOP_BAR,
-            length: 2 * (LOOP_HALF - LOOP_BAR),
+            aperture: 2 * bar,
+            length: 2 * (half - bar),
           },
-        ],
+        ]),
       },
     ],
     sites: [

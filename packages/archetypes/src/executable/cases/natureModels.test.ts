@@ -11,6 +11,7 @@ import { AutoMovieArchetypeShrub } from "../../models/nature/AutoMovieArchetypeS
 import { AutoMovieArchetypeTree } from "../../models/nature/AutoMovieArchetypeTree";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { afterAll } from "vitest";
+import { requireDrawnFaults } from "./internal/requireDrawnFaults";
 
 const rounded = (values: object) =>
   Object.fromEntries(
@@ -130,14 +131,11 @@ describe("a plant drawn within its species' bands", (): void => {
             reader.read({ type: "pose", state: { [hinge]: [travel] } }).success,
             hinge,
           );
-        assert.ok(
-          !reader.read({ type: "pose", state: { [hinge]: [91] } }).success,
-          `${hinge} +91`,
-        );
-        assert.ok(
-          !reader.read({ type: "pose", state: { [hinge]: [-91] } }).success,
-          `${hinge} -91`,
-        );
+        for (const beyond of [91, -91])
+          requireDrawnFaults(
+            reader.read({ type: "pose", state: { [hinge]: [beyond] } }),
+            `${hinge} at ${beyond}`,
+          );
       }
     }
   });
@@ -211,6 +209,25 @@ describe("a cobble and a boulder", (): void => {
       const mass: number = requireArchetypeFixture(compiler.model.product(rock.value, { type: "body" }))!.mass;
       const expected: number = 1000 * gravity * Math.PI * diameter ** 3 / 6;
       assert.ok(Math.abs(mass - expected) <= 1e-9 * expected, `${mass} is not ${expected}`);
+    }
+  });
+
+  test("draws an irregular stone as high and as broad as its author states", (): void => {
+    for (const corners of [undefined, 24]) {
+      const rock = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeRock.create({
+        location: { file: "src/executable/cases/natureModels.test.ts", line: 217, column: 63 },
+        kind: "cobble", form: "irregular", outline: "0123456789abcdef",
+        diameter: 0.2, gravity: 2.65, height: 0.03, breadth: 0.12, corners,
+      })));
+      const reader = requireArchetypeFixture(compiler.model.prepare(rock, {
+        tables: ["extent"], sites: [],
+      }));
+      for (const [axis, size] of [["x", 0.2], ["y", 0.03], ["z", 0.12]] as const)
+        assert.ok(
+          Math.abs(archetypeExtent(reader, axis, ["stone"]).size - size) < 1e-12,
+          `${axis} with ${corners ?? "the default"} corners`,
+        );
+      assert.equal(rock.model.affordances.find(({ id }) => id === "grip")?.aperture, 0.12);
     }
   });
 

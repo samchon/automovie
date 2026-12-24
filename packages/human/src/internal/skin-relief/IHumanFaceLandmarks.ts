@@ -1,6 +1,5 @@
 /**
- * One wearer's face landmarks on the unwrapped face, as UMA's
- * `UMAWrinkleFaceLandmarks` after `ResolveLandmarks`.
+ * One wearer's face landmarks on the unwrapped face.
  *
  * The face is unwrapped around a vertical axis. Places are millimetres: the arc
  * across the face, positive on the wearer's right, then the rest height. Paired

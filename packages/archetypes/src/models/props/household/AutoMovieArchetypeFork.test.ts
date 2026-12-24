@@ -10,6 +10,7 @@ import {
   stationerySite,
 } from "../../../internal/test/archetypes/prepareStationery";
 import { AutoMovieArchetypeFork } from "./AutoMovieArchetypeFork";
+import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 const LOCATION = {
   file: "src/models/props/household/AutoMovieArchetypeFork.test.ts",
@@ -98,19 +99,19 @@ describe("AutoMovieArchetypeFork", (): void => {
     }
   });
 
-  test("refuses tines as long as the plate and a plate as long as the fork", (): void => {
+  test("reports tines as long as the plate and a plate as long as the fork", (): void => {
     const [, carving] = FORKS;
     for (const [change, dimension] of [
       [{ tineLength: 0.1 }, "tineLength"],
       [{ blade: 0.28 }, "blade"],
       [{ sheet: 0 }, "sheet"],
     ] as const) {
-      const refused = compiler.model.compile(
+      const faulty = compiler.model.compile(
         AutoMovieArchetypeFork.create({ ...carving!, ...change }),
       );
       assert.ok(
-        !refused.success &&
-          refused.errors.some(({ segments }) => segments.includes(dimension)),
+        requireDrawnFaults(faulty).some(({ segments }) => segments.includes(dimension)),
+
         dimension,
       );
     }

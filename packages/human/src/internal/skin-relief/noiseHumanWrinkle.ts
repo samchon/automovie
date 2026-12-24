@@ -1,8 +1,9 @@
 /**
  * Smooth one-dimensional value noise in `[0, 1]`.
  *
- * Port of `Noise1` and `Hash` of UMA's `UMAWrinkleProceduralGenerator`. See
- * `layHumanWrinkleCurves.ts` for the revision and licence text.
+ * @reference UMA at ec4f46de402122ff0f99d7c590dcf7082ccda016 (MIT),
+ *   Core/Editor/Scripts/Wrinkles/UMAWrinkleProceduralGenerator.cs, `Noise1`
+ *   and `Hash`, ported; https://github.com/umasteeringgroup/UMA
  *
  * @param x Place, lattice cells.
  * @param seed Signed 32-bit seed.

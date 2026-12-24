@@ -6,6 +6,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { paintedMark } from "../device-parts/paintedMark";
 import { placeAt } from "../device-parts/placeAt";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
@@ -101,7 +102,6 @@ export function declareCamera(
         id: "grip",
         shape: {
           type: "tube",
-          segments: 24,
           stations: [
             { y: 0, outer: grip, inner: 0 },
             { y: difference(mouth, travel), outer: grip, inner: 0 },
@@ -146,7 +146,7 @@ export function declareCamera(
         rides: null,
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -225,7 +225,7 @@ export function declareCamera(
               depth: scaled(viewfinder.height, height),
             },
           ]),
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

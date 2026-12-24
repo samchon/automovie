@@ -12,6 +12,7 @@ import { AutoMovieArchetypePhone } from "./AutoMovieArchetypePhone";
 import { AutoMovieArchetypeRadio } from "./AutoMovieArchetypeRadio";
 import { AutoMovieArchetypeRemote } from "./AutoMovieArchetypeRemote";
 import { AutoMovieArchetypeTablet } from "./AutoMovieArchetypeTablet";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Replays saved handheld device recipes through their named producers. */
 export namespace AutoMovieArchetypeDevice {
@@ -42,13 +43,13 @@ export namespace AutoMovieArchetypeDevice {
   export type Kind = "phone" | "camera" | "remote" | "tablet" | "walkieTalkie";
 
   /** Saved device selectors in their catalogue order. */
-  export const KINDS: readonly Kind[] = [
-    "phone",
-    "camera",
-    "remote",
-    "tablet",
-    "walkieTalkie",
-  ];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    phone: true,
+    camera: true,
+    remote: true,
+    tablet: true,
+    walkieTalkie: true,
+  });
 
   /**
    * The affordance ids across the kinds; each kind builds the subset its own

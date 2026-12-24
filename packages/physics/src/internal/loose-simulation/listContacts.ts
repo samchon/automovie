@@ -3,7 +3,12 @@ import type { AutoMovieGeometrySeparationOperations as Separation } from "@autom
 import type { AutoMoviePhysicsClearanceReading } from "../../services/AutoMoviePhysicsClearanceReading";
 import type { IClippedCorner } from "./IClippedCorner";
 import type { ILooseContact } from "./ILooseContact";
+import type { ILoosePressed } from "./ILoosePressed";
+import type { ILooseSunken } from "./ILooseSunken";
 import { clipFace } from "./clipFace";
+import { numberPressed } from "./numberPressed";
+import { pressFace } from "./pressFace";
+import { pressLine } from "./pressLine";
 
 /** Share of its length by which a direction may miss the normal of a face, 0.08 degrees. */
 const FACE: number = 1 / 1_048_576;
@@ -20,12 +25,19 @@ const NEAR: number = 1 / 1_048_576;
  * nearest point is the only one. The second solid gives the face when both do, so a body
  * that lies flat keeps the same points.
  *
+ * A measured layer is pressed by every face of the other solid that looks at it, each over the
+ * part that lies in it. So a solid that goes in with a corner presses by the faces around that
+ * corner.
+ *
  * @param a First solid, or `null` when it has no corners.
  * @param from Its frame.
  * @param b Second solid.
  * @param to Its frame.
- * @reference Jolt Physics, `ManifoldBetweenTwoFaces.cpp`: the face of one solid is cut to
- *   the one of the other. All corners are kept here, so none of them jumps.
+ * @param levels Depths at which the pressure of the layers of both changes, or `null` without a
+ *   layer.
+ * @reference Jolt Physics 7f019b736a52 (MIT), Jolt/Physics/Collision/ManifoldBetweenTwoFaces.cpp:
+ *   the face of one solid is cut to the one of the other. All corners are kept here, so none of
+ *   them jumps; https://github.com/jrouwe/JoltPhysics
  */
 export function listContacts(
   a: Separation.ISeparationCore | null,
@@ -33,37 +45,66 @@ export function listContacts(
   b: Separation.ISeparationCore | null,
   to: Float64Array,
   { distance, normal, pointA, pointB }: AutoMoviePhysicsClearanceReading.IReading,
+  levels: readonly number[] | null,
 ): readonly ILooseContact[] {
   const way: readonly [number, number, number] = [normal.x, normal.y, normal.z];
-  const single: ILooseContact = {
-    id: -1, normal: way, depth: -distance, place: [(pointA.x + pointB.x) / 2, (pointA.y + pointB.y) / 2, (pointA.z + pointB.z) / 2],
+  const nearest: ILooseSunken = {
+    normal: way, depth: -distance, place: [(pointA.x + pointB.x) / 2, (pointA.y + pointB.y) / 2, (pointA.z + pointB.z) / 2],
   };
-  if (!a || !b) return [single];
+  const round: number = a && b ? (a.radius * b.radius) / (a.radius + b.radius || 1) : (a ?? b)?.radius ?? 0;
+  const single: readonly ILooseContact[] = levels
+    ? numberPressed(pressLine([{ ...nearest, ends: true }], round)) : [{ ...nearest, id: -1, area: 0, growth: 0, part: 1, round }];
+  if (!a || !b) return single;
   const [first, second]: readonly IFaced[] = [findFace(a, from, way, 1), findFace(b, to, way, -1)];
   const [base, top, side]: readonly [IFaced, IFaced, 1 | -1] = second.even >= 1 - FACE ? [second, first, -1] : [first, second, 1];
-  if (base.even < 1 - FACE) return [single];
+  if (base.even < 1 - FACE) return single;
 
   const face: readonly (readonly [number, number, number])[] = cornersOf(base).map(({ place }) => place);
-  const own: readonly { readonly corner: number; readonly place: readonly [number, number, number] }[] = cornersOf(top);
-  const edges: number = own.length;
-  const kept: readonly IClippedCorner[] = clipFace(
-    own.map(({ corner, place }, k) => ({ corner, place, before: (k + edges - 1) % edges, behind: k })), face, base.normal, edges);
   const [nx, ny, nz] = base.normal;
+  /** What of a face of the other solid lies over this one. */
+  function clip(own: IFaced): readonly (ILooseSunken & Omit<IClippedCorner, "place">)[] {
+    const corners = cornersOf(own);
+    const edges: number = corners.length;
+    const kept: readonly IClippedCorner[] = clipFace(
+      corners.map(({ corner, place }, k) => ({ corner, place, before: (k + edges - 1) % edges, behind: k })), face, base.normal, edges);
+    return kept.map(({ place, corner, before, behind }) => {
+      const rise: number = nx * (place[0] - face[0][0]) + ny * (place[1] - face[0][1]) + nz * (place[2] - face[0][2]);
+      const depth: number = base.core.radius + own.core.radius - rise;
+      // Between the surface of the one and that of the other.
+      const down: number = own.core.radius - depth / 2;
+      return {
+        corner, before, behind, depth, normal: [side * nx, side * ny, side * nz],
+        place: [place[0] - down * nx, place[1] - down * ny, place[2] - down * nz],
+      };
+    });
+  }
+
+  if (levels) {
+    let deepest: number = -Infinity;
+    const pressed: ILoosePressed[] = [];
+    if (top.core.starts.length < 2) {
+      const kept = clip(top);
+      deepest = Math.max(deepest, ...kept.map(({ depth }) => depth));
+      pressed.push(...pressLine(kept.map((one) => ({ ...one, ends: one.corner >= 0 })), top.core.radius));
+    } else
+      for (let number: number = 0; number + 1 < top.core.starts.length; ++number) {
+        const [x, y, z] = turn(top.frame, top.core.faces[4 * number], top.core.faces[4 * number + 1], top.core.faces[4 * number + 2]);
+        if (x * nx + y * ny + z * nz >= -FACE) continue;
+        const kept = clip({ ...top, face: number });
+        deepest = Math.max(deepest, ...kept.map(({ depth }) => depth));
+        pressed.push(...pressFace(kept, levels));
+      }
+    return deepest >= -distance - NEAR ? numberPressed(pressed) : numberPressed([...pressed, ...single]);
+  }
+
+  const edges: number = cornersOf(top).length;
   const all: number = edges + face.length;
-  const found: ILooseContact[] = kept.map(({ corner, place, before, behind }): ILooseContact => {
-    const rise: number = nx * (place[0] - face[0][0]) + ny * (place[1] - face[0][1]) + nz * (place[2] - face[0][2]);
-    const depth: number = base.core.radius + top.core.radius - rise;
-    // Between the surface of the one and that of the other.
-    const down: number = top.core.radius - depth / 2;
+  const found: readonly ILooseContact[] = clip(top).map(({ corner, before, behind, place, normal: up, depth }) => {
     const code: number = corner >= 0 ? corner
       : top.core.count + (top.face * (base.core.starts.length - 1) + base.face) * all * all + before * all + behind;
-    return {
-      id: 2 * code + (side > 0 ? 1 : 0), depth, normal: [side * nx, side * ny, side * nz],
-      place: [place[0] - down * nx, place[1] - down * ny, place[2] - down * nz],
-    };
+    return { id: 2 * code + (side > 0 ? 1 : 0), depth, normal: up, place, area: 0, growth: 0, part: 1, round: top.core.radius };
   });
-  if (!found.some(({ depth }) => depth >= -distance - NEAR)) found.push(single);
-  return found;
+  return found.some(({ depth }) => depth >= -distance - NEAR) ? found : [...found, ...single];
 }
 
 /** The face of a solid that looks most in a direction. */
@@ -92,7 +133,7 @@ function findFace(core: Separation.ISeparationCore, frame: Float64Array, way: re
 }
 
 /** The corners of a face in the world, or all corners of a solid that has no faces. */
-function cornersOf({ core, frame, face }: IFaced): readonly { readonly corner: number; readonly place: readonly [number, number, number] }[] {
+function cornersOf({ core, frame, face }: Pick<IFaced, "core" | "frame" | "face">): readonly { readonly corner: number; readonly place: readonly [number, number, number] }[] {
   const numbers: readonly number[] = core.starts.length > 1
     ? [...core.loops.subarray(core.starts[face], core.starts[face + 1])] : Array.from({ length: core.count }, (_, corner) => corner);
   return numbers.map((corner) => {

@@ -2,7 +2,7 @@
 
 ## Model compiler boundary
 
-The [family](../construction/family.md) declares the model, its variants and each control through the SDK. The [owners table](../construction/principle.md#owners) assigns the remaining work.
+The [family](../construction/family.md) declares the model, its variants and each control through the SDK. The compiler owns [the rest](../construction/principle.md).
 
 ## No hidden calculation
 

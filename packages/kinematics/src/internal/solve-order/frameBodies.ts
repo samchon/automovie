@@ -16,7 +16,9 @@ export function frameBodies(frame: IAutoMovieResolvedFrame): readonly number[] {
     case "held":
     case "base":
       return [];
-    default:
+    case "aimed":
+    case "offset":
+    case "projected":
       return frameBodies(frame.of[0]!);
   }
 }

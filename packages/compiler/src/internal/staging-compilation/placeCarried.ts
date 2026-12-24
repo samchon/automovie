@@ -1,21 +1,23 @@
-import { AutoMovieGeometryRigidTransform, AutoMovieGeometryMath, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
+  AutoMovieCompilerSide,
   IAutoMovieResolvedOrder,
   IAutoMovieResolvedPose,
   IAutoMovieResolvedReads,
   IAutoMovieResolvedStaging,
-  IAutoMovieRigidTransform,
   IAutoMovieStagingResult,
-  IAutoMovieStagingVelocity,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 import type { AutoMovieKinematicsFrameReading, AutoMovieKinematicsPoseSolve } from "@automovie/kinematics";
 
+import type { IMoving } from "./IMoving";
 import type { IPasses } from "./IPasses";
-import { holdTransform } from "./holdTransform";
+import { carryMotion } from "./carryMotion";
+import { invertMotion } from "./invertMotion";
 import { keptDirections } from "./keptDirections";
+import { locateStatement } from "./locateStatement";
 import { placeFramesIn } from "./placeFramesIn";
+import { readHold } from "./readHold";
 import { relativeTo } from "./relativeTo";
+import { restMotion } from "./restMotion";
 import { stagingFinding } from "./stagingFinding";
 
 /**
@@ -28,30 +30,33 @@ export function placeCarried(props: {
   readonly passes: Pick<IPasses, "sweepTree" | "placeFrames">;
   readonly staging: IAutoMovieResolvedStaging;
   readonly reads: IAutoMovieResolvedReads;
+  readonly seconds: Float64Array;
+  readonly second: number;
+  readonly side: AutoMovieCompilerSide;
   readonly carried: readonly IAutoMovieResolvedOrder.ICarried[];
   readonly kept: readonly AutoMovieKinematicsPoseSolve.IKept[];
   readonly pose: IAutoMovieResolvedPose;
 }): IAutoMovieStagingResult<IAutoMovieResolvedPose> {
-  const { passes, staging, reads, kept } = props;
+  const { passes, staging, reads, kept, seconds } = props;
   let pose: IAutoMovieResolvedPose = props.pose;
   for (const { body, statement } of props.carried) {
     const own: IAutoMovieResolvedPose.IBody | undefined = pose.bodies.find((one) => one.body === body);
     if (own === undefined) continue;
     const had: IAutoMovieStagingResult<Float64Array | null> = keptDirections({ passes, staging, reads, relation: statement, kept });
     if (!had.success) return had;
-    const hold: IAutoMovieRigidTransform | null = holdTransform(staging, statement, had.value);
+    const hold: ReturnType<typeof readHold> = readHold(staging, seconds, statement, had.value);
     if (hold === null)
       return {
         success: false,
         value: null,
         errors: [
           stagingFinding({
-            kind: "unsupported",
-            segments: [],
-            value: staging.statements[statement]!.address.path.join("/"),
-            expected: "A hold with six fixed numbers",
-            reason: `${staging.bodies[body]!.id} is carried by a relation whose hold changes over time, and that is not computed yet.`,
-            fix: "Hold fixed numbers, or let the body follow a path.",
+            kind: "missing",
+            segments: [...locateStatement(staging.staging.statements, staging.statements[statement]!.address), "hold"],
+            value: staging.bodies[body]!.id,
+            expected: "A hold whose six numbers are known",
+            reason: `${staging.bodies[body]!.id} is carried at numbers that are known at no second.`,
+            fix: "Hold it at numbers, or at keys whose moments come.",
           }),
         ],
       };
@@ -69,33 +74,17 @@ export function placeCarried(props: {
       AutoMovieKinematicsFrameReading.IPlaced,
       AutoMovieKinematicsFrameReading.IPlaced,
     ];
-    const target: IAutoMovieRigidTransform = AutoMovieGeometryRigidTransform.prepareCompose(holder.at)(
-      first ? AutoMovieGeometryRigidTransform.inverse(hold) : hold,
+    const held: IMoving = hold.at(props.second, props.side);
+    const target: IMoving = carryMotion(
+      { at: holder.at, velocity: holder.velocity ?? restMotion(holder.at).velocity },
+      first ? invertMotion(held) : held,
     );
-    const root: IAutoMovieRigidTransform = AutoMovieGeometryRigidTransform.prepareCompose(target)(
-      relativeTo(mine.at, own.root),
-    );
+    const root: IMoving = carryMotion(target, restMotion(relativeTo(mine.at, own.root)));
     pose = {
       bodies: pose.bodies.map((one) =>
-        one === own ? { ...own, root, velocity: rideOn(holder, root.position) } : one,
+        one === own ? { ...own, root: root.at, velocity: holder.velocity === null ? null : root.velocity } : one,
       ),
     };
   }
   return { success: true, value: pose };
-}
-
-/** Velocity of a point that is rigid in a moving frame, or `null` when that has none. */
-function rideOn(
-  { at, velocity }: AutoMovieKinematicsFrameReading.IPlaced,
-  point: IAutoMovieVector3,
-): Required<IAutoMovieStagingVelocity> | null {
-  if (velocity === null) return null;
-  return {
-    linear: AutoMovieGeometryVector3.addScaled(
-      velocity.linear,
-      AutoMovieGeometryVector3.cross(velocity.angular, AutoMovieGeometryVector3.subtract(point, at.position)),
-      AutoMovieGeometryMath.radians(1),
-    ),
-    angular: velocity.angular,
-  };
 }

@@ -1,6 +1,7 @@
 import { vclose } from "@automovie/config";
 import { AutoMovieGeometryRigidTransform as R } from "@automovie/geometry";
 import type {
+  IAutoMovieConstructionDiagnostic,
   IAutoMovieHumanSharedSkeleton,
   IAutoMovieMesh,
   IAutoMovieMeshSkin,
@@ -143,6 +144,32 @@ test("the last web station anchors the toe and both palettes share the free pad 
     assert.ok(Math.abs(total - 1) < 1e-6);
     assert.ok(Math.abs(digit - [0, 0, 0, 0.4, 0.8, 0.8, 0.4][i]!) < 1e-6);
   }
+});
+
+test("a vertex without a free influence follows the web or its toe and is named", (): void => {
+  const strip = (influences: number[], slots: number[], notes?: IAutoMovieConstructionDiagnostic[]): number[] => {
+    // The web reaches station 1, and the ray turns whole at station 3.5.
+    const count = 8;
+    const result: IAutoMovieMeshSkin = registeredToePalette({
+      method: "linear", joints: ["leftFoot", "leftLowerLeg", "hips", "leftToes"],
+      weights: Array.from({ length: count }, () => influences).flat(),
+      boneIndices: Array.from({ length: count }, () => slots).flat(),
+    }, {
+      owners: ["leg.left", "toe.left.2"],
+      coordinates: new Float64Array([0, 9, 0, 1, 0, 0, 1, 1, 0, 1, 2, 0, 1, 3, 0, 1, 4, 0, 1, 5, 0, 1, 6, 0]),
+      bodyMesh: { indices: Array.from({ length: count - 2 }, (_, i) => [i, i + 1, i + 2]).flat() },
+    }, notes);
+    return Array.from({ length: count }, (_, v) => [0, 1, 2, 3].reduce((sum, k) =>
+      sum + (result.joints[result.boneIndices[4 * v + k]!] === "leftToe2Proximal" ? result.weights[4 * v + k]! : 0), 0));
+  };
+  const free: IAutoMovieConstructionDiagnostic[] = [];
+  const shared: number[] = strip([1, 0, 0, 0], [3, 0, 0, 0], free);
+  assert.deepEqual(free, []);
+  const notes: IAutoMovieConstructionDiagnostic[] = [];
+  const crowded: number[] = strip([0.25, 0.25, 0.25, 0.25], [0, 1, 2, 3], notes);
+  assert.deepEqual(crowded, shared.map((share) => (share < 0.5 ? 0 : 0.25)));
+  assert.equal(notes.length, 1);
+  assert.match(notes[0]!.detail, new RegExp(`^${shared.filter((share) => share > 0 && share < 1).length} vertices`, "u"));
 });
 
 test("a nail turns with its toe entirely and its border does not move the web", (): void => {

@@ -57,8 +57,7 @@ export interface IAutoMovieRenderModeHandle {
   /**
    * Bring the override to the scene as it stands now. Present when the override
    * holds a copy of scene state that the scene's own animation does not move,
-   * which is the pose overlay's segments and the outline's shells; absent when
-   * the override follows the scene by itself, as a swapped material does.
+   * which is the pose overlay's segments; absent when the override follows the scene by itself, as a swapped material does.
    *
    * A caller that keeps the override across frames calls it after every change
    * of the scene and before drawing. A caller that applies and restores per

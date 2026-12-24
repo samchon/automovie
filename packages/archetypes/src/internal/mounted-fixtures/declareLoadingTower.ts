@@ -14,6 +14,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 
 
 
@@ -286,7 +287,7 @@ export function declareLoadingTower(
     parts,
     connections,
     joints,
-    sites: [
+    sites: touching([
       ...slabs.map(
         (
           slab,
@@ -307,7 +308,7 @@ export function declareLoadingTower(
         at: { part: null, offset: { y: platformHeight, z: front } },
         ...opening,
       },
-    ],
+    ]),
     physics: { mass: dim("mass"), material: "composite", acoustic: "metal" },
   };
 }

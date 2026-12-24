@@ -9,6 +9,7 @@ import { DRINKWARE_MODELS } from "../../../internal/tableware-geometry/DRINKWARE
 import { DRINKWARE_REFERENCE } from "../../../internal/tableware-geometry/DRINKWARE_REFERENCE";
 import { DRINKWARE_UNITS } from "../../../internal/tableware-geometry/DRINKWARE_UNITS";
 import { createDrinkwareArchetype } from "../../../internal/tableware-geometry/createDrinkwareArchetype";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Creates drinking vessels with named grip, rim and opening affordances. */
 export namespace AutoMovieArchetypeDrinkware {
@@ -45,15 +46,12 @@ export namespace AutoMovieArchetypeDrinkware {
   }
 
   /**
-   * A beer bottle's breaking energy, joules, by its fill: "Full bottles broke
-   * at 30J impact energy, empty bottles at 40J", standard half-litre beer
-   * bottles in a drop tower (Bolliger et al., Are full or empty beer bottles
-   * sturdier and does their fracture-threshold suffice to break the human
-   * skull?, J. Forensic Leg. Med. 16(3):138-142, 2009, abstract,
-   * https://britglass.org.uk/knowledge-base/digital-library-and-information-services/are-full-or-empty-beer-bottles-sturdier-and).
-   * Supply a threshold only for the matching half-litre test specimen.
+   * The energy that broke a half-litre beer bottle in a drop tower, joules, by
+   * its fill, for the `fracture` of {@link IKindParams}. Only an empty bottle, 0,
+   * and a full one, 1, were tested: any other fill has no figure here. No vessel
+   * takes it by itself.
    */
-  export const BREAKING: Readonly<Record<number, number>> =
+  export const BREAKING: Readonly<Partial<Record<number, number>>> =
     DRINKWARE_BREAKING;
 
   /**
@@ -70,15 +68,15 @@ export namespace AutoMovieArchetypeDrinkware {
     | "wineBottle";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = [
-    "mug",
-    "cup",
-    "glass",
-    "wineGlass",
-    "beerBottle",
-    "waterBottle",
-    "wineBottle",
-  ];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    mug: true,
+    cup: true,
+    glass: true,
+    wineGlass: true,
+    beerBottle: true,
+    waterBottle: true,
+    wineBottle: true,
+  });
 
   /**
    * The affordance ids:

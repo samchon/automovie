@@ -1,11 +1,14 @@
 import type { AutoMovieCompilerFindingKind } from "../../compiler/AutoMovieCompilerFindingKind";
 
 /**
- * Why a service of the engine gives no result.
+ * What is wrong with a result of the engine, or why there is none.
  *
- * Beside the failures that every part of the compiler shares:
+ * Beside the faults that every part of the compiler shares:
  *
- * - `missing`: a rig or a staging does not state a value that this request needs.
+ * - `uncalculated`: the declaration is sound, and no part of the engine calculates this
+ *   piece of it yet. What is played does without it.
+ * - `missing`: a rig or a staging does not state a value that this request needs. When a
+ *   value was assumed in its place, the reason names it.
  * - `conflict`: conditions that cannot hold together, all of them named.
  * - `missed`: something that the author required was not reached.
  * - `ambiguous`: a name or a leader has several meanings here.
@@ -15,6 +18,7 @@ import type { AutoMovieCompilerFindingKind } from "../../compiler/AutoMovieCompi
  */
 export type AutoMovieStagingFindingKind =
   | AutoMovieCompilerFindingKind
+  | "uncalculated"
   | "missing"
   | "conflict"
   | "missed"

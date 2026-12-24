@@ -23,7 +23,11 @@ const PRECISION: number = 1e-7;
  *
  * The least forces are taken. At the border of what the contacts can give the search for
  * them may end without an answer by its rounding. Then those of the nearest wrench that the
- * contacts can give stand for them. The solve has shown that it is as near as its precision.
+ * contacts can give stand for them.
+ *
+ * A solve stays within what the contacts can give by its tolerance, and a movement that they
+ * cannot bear is drawn all the same. What they do not give is laid on all of them alike, as a
+ * force and a moment beside their own, so that the loads always sum to the balance.
  *
  * @param side The end of the piece at that second, or `null` between its ends.
  * @param cone What the contacts can give there.
@@ -44,30 +48,46 @@ export function shareHeldLoad(
   for (const { contact, corners } of limited) loads[contact] = gatherCornerLoad(contacts[contact]!, corners);
   const bearing: readonly number[] = contacts.flatMap((_, contact) =>
     ((!side || side.contacts.includes(contact)) && !limited.some((one) => one.contact === contact) ? [contact] : []));
-  if (!cone || !bearing.length || (V.length(force) <= PRECISION * unit && V.length(moment) <= PRECISION * unit * length)) return loads;
+  if (!cone || (V.length(force) <= PRECISION * unit && V.length(moment) <= PRECISION * unit * length)) return loads;
 
   const placed: readonly ILevelContact[] = bearing.map((contact) => contacts[contact]!);
-  const least: readonly IContactLoad[] | undefined = measureMassLoads(
+  // Where every contact has a known force, nothing is left to share, and what is missing is laid on them below.
+  const least: readonly IContactLoad[] | undefined = placed.length ? measureMassLoads(
     placed, readContactWrench({ mass: 0, gravity: NONE, acceleration: NONE, turning: moment, force: V.scale(force, -1), moment: NONE }), about, near,
-  );
-  if (least) {
-    for (const [index, contact] of bearing.entries()) loads[contact] = least[index]!;
-    return loads;
+  ) : [];
+  if (least) for (const [index, contact] of bearing.entries()) loads[contact] = least[index]!;
+  if (!least) {
+    const wrench: readonly number[] = writeWrench(V.scale(force, 1 / unit), V.scale(moment, 1 / (unit * length)));
+    const parts: readonly number[] = projectOnCone(cone.ways, wrench.map((one, row) => one - cone.rest[row]!))?.parts ?? cone.ways.map(() => 0);
+    let way: number = 0;
+    for (const [index, contact] of placed.entries()) {
+      const { normal, pull, corners }: ILevelContact = contact;
+      const pushes: number = listContactPushes(contact).length;
+      loads[bearing[index]!] = gatherCornerLoad(contact, corners.map(() => {
+        let sum: Vector = normal && pull && pull < Infinity ? V.scale(normal, -pull) : NONE;
+        for (let push: number = 0; push < pushes; ++push, ++way) {
+          const [x, y, z]: readonly number[] = cone.ways[way]!;
+          sum = V.addScaled(sum, { x: x!, y: y!, z: z! }, parts[way]! * unit);
+        }
+        return sum;
+      }));
+    }
   }
-  const wrench: readonly number[] = writeWrench(V.scale(force, 1 / unit), V.scale(moment, 1 / (unit * length)));
-  const parts: readonly number[] = projectOnCone(cone.ways, wrench.map((one, row) => one - cone.rest[row]!))?.parts ?? cone.ways.map(() => 0);
-  let way: number = 0;
-  for (const [index, contact] of placed.entries()) {
-    const { normal, pull, corners }: ILevelContact = contact;
-    const pushes: number = listContactPushes(contact).length;
-    loads[bearing[index]!] = gatherCornerLoad(contact, corners.map(() => {
-      let sum: Vector = normal && pull && pull < Infinity ? V.scale(normal, -pull) : NONE;
-      for (let push: number = 0; push < pushes; ++push, ++way) {
-        const [x, y, z]: readonly number[] = cone.ways[way]!;
-        sum = V.addScaled(sum, { x: x!, y: y!, z: z! }, parts[way]! * unit);
-      }
-      return sum;
-    }));
+
+  let [push, turn]: [Vector, Vector] = [force, moment];
+  for (const { force: own, point, moment: turned } of bearing.map((contact) => loads[contact]!)) {
+    push = V.subtract(push, own);
+    turn = V.subtract(turn, V.add(V.cross(V.subtract(point, about), own), turned));
+  }
+  // What nothing gives about the upright line is told as untested and laid on nobody.
+  if (cone.loose) turn = { ...turn, y: 0 };
+  if (V.length(push) <= PRECISION * unit && V.length(turn) <= PRECISION * unit * length) return loads;
+  const taking: readonly number[] = bearing.length ? bearing : side ? side.contacts : contacts.map((_, contact) => contact);
+  const part: Vector = V.scale(push, 1 / taking.length);
+  for (const contact of taking) turn = V.subtract(turn, V.cross(V.subtract(loads[contact]!.point, about), part));
+  for (const contact of taking) {
+    const { force: own, point, moment: turned }: IContactLoad = loads[contact]!;
+    loads[contact] = { force: V.add(own, part), point, moment: V.addScaled(turned, turn, 1 / taking.length) };
   }
   return loads;
 }

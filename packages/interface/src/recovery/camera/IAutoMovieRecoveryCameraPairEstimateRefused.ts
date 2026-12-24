@@ -1,5 +1,6 @@
 import type { IAutoMovieRecoveryCameraConsensus } from "../..";
 import type { IAutoMovieRecoveryCameraPairEstimate } from "./IAutoMovieRecoveryCameraPairEstimate";
+import type { IAutoMovieRecoveryCameraRelativePose } from "./IAutoMovieRecoveryCameraRelativePose";
 
 /** The observation retained its measurements but failed camera qualification. */
 export interface IAutoMovieRecoveryCameraPairEstimateRefused
@@ -13,6 +14,9 @@ export interface IAutoMovieRecoveryCameraPairEstimateRefused
   /** Attempted consensus, or `null` with fewer than five tentative matches. */
   consensus: IAutoMovieRecoveryCameraConsensus | null;
 
-  /** No pose passed all qualification checks. */
-  pose: null;
+  /**
+   * The best relative pose found, which missed the checks that `refusalReasons`
+   * names. `null` when no pose was found.
+   */
+  pose: IAutoMovieRecoveryCameraRelativePose | null;
 }

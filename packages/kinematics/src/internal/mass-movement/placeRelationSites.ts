@@ -82,14 +82,13 @@ export function placeRelationSites(
     return direction.type === "held" && typeof direction.value === "number" ? direction.value : NaN;
   });
   if (surfaces) for (const slip of [0, 1, 2, 4]) if (values[slip] === 0) values[slip] = NaN;
-  if (values.some((value) => value !== value)) {
+  if (values.some(Number.isNaN)) {
     const known: boolean = fixed || (findBodyPieces(pieces, moving.body, interval)?.place ?? null) !== null;
     const stated: boolean = DIRECTIONS.every((name) => (hold[name] ?? { type: "held" }).type === "held");
     if (!known && !stated && DIRECTIONS.some((name) => hold[name]?.type === "rested")) {
-      const chosen: IAutoMovieStagingResult<readonly AutoMovieKinematicsContactPlacing.IPlace[]> = AutoMovieKinematicsContactPlacing.place({ staging, schedule, pieces });
-      if (!chosen.success) return chosen;
-      const place: Float64Array | undefined = chosen.value.find((one) => one.statement === relation)?.values;
-      if (place) values.forEach((value, index) => { if (value !== value) values[index] = place[index]!; });
+      // What is not met by a place is told by the pass that places the contacts.
+      const place: Float64Array | undefined = AutoMovieKinematicsContactPlacing.place({ staging, schedule, pieces }).value.find((one) => one.statement === relation)?.values;
+      if (place) values.forEach((value, index) => { if (Number.isNaN(value)) values[index] = place[index]!; });
     }
     const begins: boolean = stated && start !== null && !(schedule.seconds[from]! > schedule.seconds[born]!);
     if (known || begins) {
@@ -99,9 +98,9 @@ export function placeRelationSites(
       const { position, rotation }: IAutoMovieRigidTransform = Rigid.prepareRelative(a!.value)(Rigid.prepareCompose(b!.value)(half));
       const read: Float64Array = Float64Array.of(position.x, position.y, position.z, 0, 0, 0);
       Turns.vectorOfTurn(rotation.x, rotation.y, rotation.z, rotation.w, read, 3);
-      values.forEach((value, index) => { if (value !== value) values[index] = index < 3 ? read[index]! : read[index]! * Rotation.RAD2DEG; });
+      values.forEach((value, index) => { if (Number.isNaN(value)) values[index] = index < 3 ? read[index]! : read[index]! * Rotation.RAD2DEG; });
     }
-    const unknown: number = values.findIndex((value, index) => value !== value && !(surfaces && index === 1));
+    const unknown: number = values.findIndex((value, index) => Number.isNaN(value) && !(surfaces && index === 1));
     if (unknown >= 0)
       return refuseMass(producer, "missing", relation, `A movement of ${id}`, `Relation ${relation} does not state where ${id} is along \`${DIRECTIONS[unknown]!}\`, and no movement of ${id} is known at that second.`, `Give the movement of ${id}, or hold \`${DIRECTIONS[unknown]!}\` at a number.`);
   }
@@ -109,7 +108,7 @@ export function placeRelationSites(
   const turn: Float64Array = new Float64Array(4);
   Turns.turnOfVector(values[3]! / Rotation.RAD2DEG, values[4]! / Rotation.RAD2DEG, values[5]! / Rotation.RAD2DEG, turn, 0);
   const between: IAutoMovieRigidTransform = {
-    position: { x: values[0]!, y: values[1] === values[1] ? values[1]! : 0, z: values[2]! },
+    position: { x: values[0]!, y: Number.isNaN(values[1]) ? 0 : values[1]!, z: values[2]! },
     rotation: { x: turn[0]!, y: turn[1]!, z: turn[2]!, w: turn[3]! },
   };
   const frame: IAutoMovieRigidTransform = borne === 1

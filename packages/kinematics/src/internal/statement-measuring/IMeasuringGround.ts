@@ -2,6 +2,7 @@ import type { AutoMovieCompilerSide, IAutoMovieResolvedStaging } from "@automovi
 
 import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoMovieKinematicsStatementMeasuring";
 import type { IFrameScene } from "../frame-reading/IFrameScene";
+import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { IMeasuringScene } from "./IMeasuringScene";
 import type { StatementAsk } from "./StatementAsk";
 
@@ -30,4 +31,7 @@ export interface IMeasuringGround {
 
   /** The solids that keep a distance, or `null`. */
   readonly solids: AutoMovieKinematicsStatementMeasuring.ISolids | null;
+
+  /** What was left out or assumed, which is the same at every pose. */
+  readonly findings: readonly StagedFinding[];
 }

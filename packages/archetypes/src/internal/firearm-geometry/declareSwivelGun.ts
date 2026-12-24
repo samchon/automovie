@@ -9,7 +9,8 @@ import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArc
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { CANNON_PIECES_SIZES } from "../stage-mechanisms/CANNON_PIECES_SIZES";
+import { touching } from "../contact-surfaces/touching";
+import { SWIVEL_GUN_BUILD } from "../stage-mechanisms/SWIVEL_GUN_BUILD";
 import { declareBoredTube } from "./declareBoredTube";
 
 type Dimension = AutoMovieArchetypeCannon.Dimension;
@@ -31,8 +32,8 @@ export function declareSwivelGun(
   draw: IAutoMovieModelDraw<Dimension>,
   own?: Partial<AutoMovieArchetypeCannon.ISwivelGunBuild>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeCannon.Affordance, Dimension> {
-  const { swivel, tube, bottom, vent } = { ...CANNON_PIECES_SIZES, ...own };
-  const iron: string = "#3f4246";
+  const build = { ...SWIVEL_GUN_BUILD, ...own };
+  const { swivel, tube, bottom, vent, ironColor: iron } = build;
   const length: Quantity = dim("length");
   const outer: Quantity = scaled(0.5 * tube, dim("bore"));
   const top = { part: "pin", align: { y: "max" } } as const;
@@ -82,7 +83,7 @@ export function declareSwivelGun(
       ),
       declareBoredTube(
         "tube",
-        "#8c6a3a",
+        build.tubeColor,
         outer,
         dim("bore"),
         scaled(bottom, dim("bore")),
@@ -90,7 +91,7 @@ export function declareSwivelGun(
       ),
       {
         id: "tiller",
-        color: "#6b5a3e",
+        color: build.woodColor,
         shape: {
           type: "strut",
           radius: scaled(1 / 3, outer),
@@ -142,7 +143,7 @@ export function declareSwivelGun(
         rides: "traverse",
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "muzzle",
         kind: "socket",
@@ -180,7 +181,7 @@ export function declareSwivelGun(
         aperture: scaled(2 / 3, outer),
         length: swivel.tiller,
       },
-    ],
+    ]),
     physics: { mass: dim("mass"), material: "composite", acoustic: "metal" },
   };
 }

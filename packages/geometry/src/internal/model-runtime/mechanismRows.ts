@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelCouplingStroke, IAutoMovieModelLine, IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { affordanceTravelRange } from "../affordance-admission/affordanceTravelRange";
 import { prepareCrankSliderTravel } from "../articulated-rig/prepareCrankSliderTravel";
 import { axis } from "../rigid-transforms/transform";
 import { prepareAxisAngle, rotateVector } from "../rotation/quaternion";
@@ -33,7 +34,7 @@ export function mechanismRows(
       // the axle centre and eliminate the division by tan at straight ahead.
       const { wheelbase, offset, ratio, step } = spec;
       if (leader.kind !== "wheel" || ratio <= 0 || wheelbase <= 0 || step <= 0 ||
-        leader.travel === undefined || leader.travel / ratio >= 90)
+        leader.travel === undefined || Math.max(leader.travel, leader.reverse ?? 0) / ratio >= 90)
         throw new RangeError("Invalid steering wheel range or axle geometry");
       return samples(leader, step * ratio).map((value) => {
         const a = value / ratio * (Math.PI / 180);
@@ -112,8 +113,8 @@ export function mechanismRows(
 
   function samples(joint: IAutoMovieAffordance, step: number): number[] {
     const end = joint.travel;
-    const reverse = joint.kind === "wheel" ? end : joint.reverse ?? 0;
-    if (end === undefined || reverse === undefined || step <= 0 ||
+    const reverse = 0 - (affordanceTravelRange(joint).minimum ?? 0);
+    if (end === undefined || step <= 0 ||
       Math.ceil(end / step) + Math.ceil(reverse / step) + 1 > 0xffffffff)
       throw new RangeError(`Missing or unrepresentable steps at ${joint.id}`);
     const values: number[] = [];

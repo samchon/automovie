@@ -8,6 +8,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
 
 type Dimension = AutoMovieArchetypeMicrophone.Dimension;
@@ -160,7 +161,7 @@ export function declareMicrophoneStand(
         rides: "height",
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "clip",
         kind: "socket",
@@ -179,7 +180,7 @@ export function declareMicrophoneStand(
         aperture: quantity("lower"),
         length: difference(sleeve, hub),
       },
-    ],
+    ]),
     physics: {
       mass: quantity("mass"),
       material: "composite",

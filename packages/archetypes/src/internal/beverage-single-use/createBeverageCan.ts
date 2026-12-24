@@ -9,6 +9,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { BEVERAGE_SINGLE_USE_BUILD } from "./BEVERAGE_SINGLE_USE_BUILD";
 import { BEVERAGE_SINGLE_USE_UNITS } from "./BEVERAGE_SINGLE_USE_UNITS";
 
@@ -66,7 +67,6 @@ export function createBeverageCan(
       id: "body",
       shape: {
         type: "tube",
-        segments: 48,
         stations: [
           { y: 0, outer: neckRadius, inner: lidRadius },
           { y: shoulder, outer: radius, inner: difference(radius, wall) },
@@ -129,7 +129,6 @@ export function createBeverageCan(
       id: "rivetPlate",
       shape: {
         type: "tube",
-        segments: 16,
         stations: [0, scaled(0.5, tabThickness)].map((y) => ({
           y,
           outer: scaled(0.16, tabWidth),
@@ -149,14 +148,12 @@ export function createBeverageCan(
             radii: { x: tabHalf, y: tabHalf },
             from: 0,
             to: 180,
-            segments: 12,
           },
           {
             center: { x: 0, y: 0 },
             radii: { x: tabHalf, y: tabHalf },
             from: 180,
             to: 360,
-            segments: 12,
           },
         ],
         holes: [
@@ -294,7 +291,7 @@ export function createBeverageCan(
         rides: null,
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "body",
         kind: "handle",
@@ -350,7 +347,7 @@ export function createBeverageCan(
         depth: scaled(2, neckRadius),
         rides: null,
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "aluminium",

@@ -1,5 +1,5 @@
 import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
-import type { IAutoMovieStagingResult, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMoviePhysicsImpact } from "../../services/AutoMoviePhysicsImpact";
 import { FRAME } from "../influence/FRAME";
@@ -19,11 +19,11 @@ import { writeRoot } from "./writeRoot";
  * @returns The state afterwards and the push of each touch, newton seconds.
  */
 export function bounceFlight(
-  { body, solids }: IFlightCase,
+  { report, body, mass, solids }: IFlightCase,
   state: Float64Array,
   touches: readonly IFlightTouch[],
   stick: boolean,
-): IAutoMovieStagingResult<{ readonly state: Float64Array; readonly impulses: readonly IAutoMovieVector3[] }> {
+): { readonly state: Float64Array; readonly impulses: readonly IAutoMovieVector3[] } {
   const [{ second }] = touches;
   const vector = (from: ArrayLike<number>, at: number, share: number = 1): IAutoMovieVector3 =>
     ({ x: share * from[at], y: share * from[at + 1], z: share * from[at + 2] });
@@ -41,11 +41,11 @@ export function bounceFlight(
   const flyer: AutoMoviePhysicsImpact.ISide = { body: 0, link: 0, answers: true };
   const point: IAutoMovieVector3 = vector(touches[0].point, 0);
   const rows: Float64Array = Float64Array.from({ length: 36 }, (_, k) => (k % 7 === 0 ? 1 : 0));
-  const met = AutoMoviePhysicsImpact.resolve({
+  const met: AutoMoviePhysicsImpact.IImpact = report.take(AutoMoviePhysicsImpact.resolve({
     bodies: [{
       body: 0, root: "answers", freedoms: [],
       links: [{
-        origin: vector(root, 0), centre: vector(state, 0), mass: body.mass, inertia: turnInertia(shape, 6, turn),
+        origin: vector(root, 0), centre: vector(state, 0), mass, inertia: turnInertia(shape, 6, turn),
         linear: vector(root, 7), angular: vector(root, 10, degrees),
       }],
     }, ...frames.map((frame, index): AutoMoviePhysicsImpact.IBody => ({
@@ -64,16 +64,12 @@ export function bounceFlight(
     }),
     joins: stick ? [{ statement: -1, a: { body: 1, link: 0, answers: false }, b: flyer, point, rows, speeds: new Float64Array(6) }] : [],
     pushes: [], wanted: null,
-  });
-  if (!met.success) return met;
-  const [{ linear, angular }] = met.value.bodies;
+  }));
+  const [{ linear, angular }] = met.bodies;
   const after: Float64Array = root.slice();
   after.set([linear.x, linear.y, linear.z, angular.x / degrees, angular.y / degrees, angular.z / degrees], 7);
   return {
-    success: true,
-    value: {
-      state: writeRoot(body, second, after, -1),
-      impulses: stick ? met.value.joins.map((row) => vector(row, 3)) : met.value.touches.map(({ impulse }) => impulse),
-    },
+    state: writeRoot(body, second, after, -1),
+    impulses: stick ? met.joins.map((row) => vector(row, 3)) : met.touches.map(({ impulse }) => impulse),
   };
 }

@@ -3,22 +3,23 @@ import { describe, test } from "vitest";
 
 import { GYM_INPUTS } from "../../executable/cases/internal/GYM_INPUTS";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
-import { assertArchetypeRefused } from "../../internal/test/archetypes/assertArchetypeRefused";
+import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeSpringboard } from "./AutoMovieArchetypeSpringboard";
 
 const location = { file: "src/models/gym/AutoMovieArchetypeSpringboard.test.ts", line: 12, column: 18 };
 const gym = GYM_INPUTS.springboard;
-/** An author's own short, low board on eight springs. */
+/** An author's own short, low board on three rows of four springs. */
 const junior = {
   length: 0.9, width: 0.5, height: 0.15, front: 0.04, crest: 0.6, arch: 0.02,
-  deck: 0.02, base: 0.01, spring: 0.05, mass: 14, springs: 4, press: 6,
+  deck: 0.02, base: 0.01, baseLength: 0.7, spring: 0.05, mass: 14,
+  springs: 4, rows: [0.6, 0.8, 1], press: 6,
 } as const;
 
 describe("AutoMovieArchetypeSpringboard", (): void => {
   test("rises from its run-up edge to a level crest where the feet land", (): void => {
-    for (const [params, seed, springs] of [[gym, 1, 6], [junior, undefined, 8]] as const) {
+    for (const [params, seed, springs] of [[gym, 1, 6], [junior, undefined, 12]] as const) {
       const { model, reader, site, affordance } = prepareArchetype(
         AutoMovieArchetypeSpringboard.create({ location, ...params }, seed),
       );
@@ -30,6 +31,7 @@ describe("AutoMovieArchetypeSpringboard", (): void => {
       assertNear(archetypeExtent(reader, "x", ["board"]).size, size.width!, "width");
       assertNear(archetypeExtent(reader, "y", ["base"]).low, 0, "the base on the floor");
       assertNear(archetypeExtent(reader, "z", ["base"]).high, size.length! / 2, "the base under the far end");
+      assertNear(archetypeExtent(reader, "z", ["base"]).size, size.baseLength!, "the base's length");
       assertNear(site("surface").y, size.height!, "landing height");
       assertNear(site("surface").z, size.crest! - size.length! / 2, "landing at the crest");
       assertNear(affordance("surface").depth!, 2 * (size.length! - size.crest!), "the level run");
@@ -47,11 +49,11 @@ describe("AutoMovieArchetypeSpringboard", (): void => {
     assert.ok(archetypeExtent(reader, "y", ["board"], { press: [6] }).low > rest.high, "over the base");
   });
 
-  test("refuses a deck thicker than its edge is high and a crest past the end", (): void => {
+  test("reports a deck thicker than its edge is high and a crest past the end", (): void => {
     const create = (params: Partial<AutoMovieArchetypeSpringboard.IParams>) =>
       AutoMovieArchetypeSpringboard.create({ location, ...junior, ...params });
-    assertArchetypeRefused(create({ deck: 0.05 }), /board reaches .* below/);
-    assertArchetypeRefused(create({ press: 11 }), /board \w+ .* with press at/);
-    assertArchetypeRefused(create({ crest: 1 }), /reaches its height within its length/);
+    assertArchetypeFault(create({ deck: 0.05 }), /board reaches .* below/);
+    assertArchetypeFault(create({ press: 11 }), /board \w+ .* with press at/);
+    assertArchetypeFault(create({ crest: 1 }), /reaches its height within its length/);
   });
 });

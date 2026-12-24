@@ -145,7 +145,7 @@ test("a generated skeleton shares its derived tapes and T stations with motion a
   assert.ok(geometry.success, geometry.success ? "" : JSON.stringify(geometry.errors));
   const properties = humanSegmentProperties(geometry.value);
   assert.ok(properties.success, properties.success ? "" : JSON.stringify(properties.errors));
-  const distributed = humanSegments(properties.value, M_AVERAGE.mass);
+  const distributed = humanSegments(properties.value, { total: M_AVERAGE.mass, parts: new Map() });
   assert.ok(distributed.success, distributed.success ? "" : JSON.stringify(distributed.errors));
   assert.match(distributed.value.provenance, /Estimated carrier masses/);
   // Readers of the segments leave out the solids that overlap by anatomy, and no others.

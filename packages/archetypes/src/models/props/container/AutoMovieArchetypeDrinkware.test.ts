@@ -20,6 +20,7 @@ import {
 } from "../../../internal/test/archetypes/prepareStationery";
 import { AutoMovieArchetypeBox } from "./AutoMovieArchetypeBox";
 import { AutoMovieArchetypeDrinkware } from "./AutoMovieArchetypeDrinkware";
+import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 const location: IAutoMovieCompilerLocation = {
   file: "src/models/props/container/AutoMovieArchetypeDrinkware.test.ts",
@@ -179,7 +180,7 @@ test("declares stemmed wine glasses, stock and specimen beer bottles, and mug ha
   close(handle.aperture!, MUG_INPUTS.handleDiameter, "mug handle aperture");
 });
 
-test("refuses cross-kind, missing, and geometrically impossible drinkware inputs", (): void => {
+test("reports cross-kind, missing, and geometrically impossible drinkware inputs", (): void => {
   const mugStem = archetypeFamilyCompiler.model.compile(
     AutoMovieArchetypeDrinkware.create({
       location,
@@ -187,10 +188,10 @@ test("refuses cross-kind, missing, and geometrically impossible drinkware inputs
       stemLength: 0.055,
     }),
   );
-  assert.ok(!mugStem.success, "mug refuses wineGlass stemLength");
+  const mugStemFaults = requireDrawnFaults(mugStem);
   assert.ok(
-    mugStem.errors.some(({ segments }) => segments.includes("stemLength")),
-    "mug refusal names stemLength",
+    mugStemFaults.some(({ segments }) => segments.includes("stemLength")),
+    "mug fault names stemLength",
   );
 
   const cupNeck = archetypeFamilyCompiler.model.compile(
@@ -200,10 +201,10 @@ test("refuses cross-kind, missing, and geometrically impossible drinkware inputs
       neckDiameter: 0.026,
     }),
   );
-  assert.ok(!cupNeck.success, "cup refuses bottle neckDiameter");
+  const cupNeckFaults = requireDrawnFaults(cupNeck);
   assert.ok(
-    cupNeck.errors.some(({ segments }) => segments.includes("neckDiameter")),
-    "cup refusal names neckDiameter",
+    cupNeckFaults.some(({ segments }) => segments.includes("neckDiameter")),
+    "cup fault names neckDiameter",
   );
 
   const missingCharge = archetypeFamilyCompiler.model.compile(
@@ -213,12 +214,12 @@ test("refuses cross-kind, missing, and geometrically impossible drinkware inputs
       fill: 0.5,
     }),
   );
-  assert.ok(!missingCharge.success, "filled mug requires fullContents");
+  const missingChargeFaults = requireDrawnFaults(missingCharge);
   assert.ok(
-    missingCharge.errors.some(({ segments }) =>
+    missingChargeFaults.some(({ segments }) =>
       segments.includes("fullContents"),
     ),
-    "filled mug refusal names fullContents",
+    "filled mug fault names fullContents",
   );
 
   const missingMass = archetypeFamilyCompiler.model.compile(
@@ -230,10 +231,10 @@ test("refuses cross-kind, missing, and geometrically impossible drinkware inputs
       diameter: 0.075,
     }),
   );
-  assert.ok(!missingMass.success, "glass requires mass");
+  const missingMassFaults = requireDrawnFaults(missingMass);
   assert.ok(
-    missingMass.errors.some(({ segments }) => segments.includes("mass")),
-    "glass refusal names mass",
+    missingMassFaults.some(({ segments }) => segments.includes("mass")),
+    "glass fault names mass",
   );
 
   assert.ok(

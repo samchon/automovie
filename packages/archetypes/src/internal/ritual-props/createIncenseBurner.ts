@@ -8,7 +8,7 @@ import type { AutoMovieArchetypeRitualProps } from "../../models/props/household
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-import { RITUAL_PROPS_BANDS } from "./RITUAL_PROPS_BANDS";
+import { touching } from "../contact-surfaces/touching";
 import { RITUAL_PROPS_OPTIONS } from "./RITUAL_PROPS_OPTIONS";
 import { RITUAL_PROPS_UNITS } from "./RITUAL_PROPS_UNITS";
 
@@ -97,7 +97,6 @@ export function createIncenseBurner(
       units: RITUAL_PROPS_UNITS,
       seed,
       fixed,
-      bands: RITUAL_PROPS_BANDS.incenseBurner,
       choices: {
         kind: { value: "incenseBurner", options: RITUAL_PROPS_OPTIONS },
       },
@@ -124,7 +123,6 @@ export function createIncenseBurner(
         id: "floor",
         shape: {
           type: "tube",
-          segments: 32,
           stations: [
             { y: footHeight, outer: scaled(FLOOR, radius) },
             { y: floorTop, outer: scaled(FLOOR, radius) },
@@ -136,7 +134,6 @@ export function createIncenseBurner(
         id: "wall",
         shape: {
           type: "tube",
-          segments: 32,
           stations: [
             ...ROUND_ASH.map(([up, out]) => ({
               y: inAsh(up),
@@ -156,7 +153,6 @@ export function createIncenseBurner(
         id: "ash",
         shape: {
           type: "tube",
-          segments: 32,
           stations: ROUND_ASH.map(([up, out]) => ({
             y: inAsh(up),
             outer: inner(out),
@@ -170,7 +166,7 @@ export function createIncenseBurner(
       foot("footC"),
     ],
     connections: [stand("footA", 0), stand("footB", 120), stand("footC", 240)],
-    sites: [
+    sites: touching([
       {
         id: "ashSocket",
         kind: "socket",
@@ -178,7 +174,7 @@ export function createIncenseBurner(
         at: { part: "ash", align: { y: "max" } },
         depth: ash,
       },
-    ],
+    ]),
     stands: true,
     physics: { mass, material: "composite", acoustic: "metal" },
   };

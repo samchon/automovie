@@ -36,7 +36,7 @@ export interface IAutoMovieCompiledModelReader<
   /**
    * Read one joint or site without the parts.
    *
-   * @param pose The pose whose joint or site a refused state answers with.
+   * @param pose The pose whose joint or site a state that cannot be read answers with.
    * @returns The reader, or undefined for a model with lines, which needs its
    *   whole pose.
    */

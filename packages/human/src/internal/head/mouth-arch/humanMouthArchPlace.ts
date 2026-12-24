@@ -1,5 +1,6 @@
 import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
+  IAutoMovieConstructionDiagnostic,
   IAutoMovieHumanMouthArch,
   IAutoMovieHumanMouthPrior,
   IAutoMovieHumanToothPlacement,
@@ -25,7 +26,9 @@ import { humanMouthArchWalk } from "./humanMouthArchWalk";
  * plane through their contact normal to the arch, and the crown's widths at
  * its contacts and its neck are the most that keep every section half the
  * closed film behind each such plane (`humanMouthArchCrownSpan`), so they
- * touch without crossing where the arch turns between them. Each crown leans labially by its kind's
+ * touch without crossing where the arch turns between them. A crown that no
+ * width keeps behind those planes takes its own widths and crosses its
+ * neighbours. Each crown leans labially by its kind's
  * inclination about that section, so its edge stands outward of the arch
  * and its narrower sections above and below the contacts part from its
  * neighbours'; the edge's height lies on the occlusal plane.
@@ -39,6 +42,7 @@ import { humanMouthArchWalk } from "./humanMouthArchWalk";
  * @param cant Slope of the occlusal plane, rise per millimetre backward.
  * @param overbite Vertical overlap of the incisors, mm. The upper jaw takes none.
  * @param jaw Which jaw.
+ * @param notes Takes an entry for each crown that crosses its neighbours.
  * @returns The jaw's teeth, the +Z (anatomical right) side first.
  */
 export function humanMouthArchPlace(
@@ -50,6 +54,7 @@ export function humanMouthArchPlace(
   cant: number,
   overbite: number,
   jaw: "upper" | "lower",
+  notes: IAutoMovieConstructionDiagnostic[] = [],
 ): IAutoMovieHumanToothPlacement[] {
   const front: number = humanMouthArchBeta(upper, 0);
   const lengths: number[] = [0];
@@ -92,13 +97,18 @@ export function humanMouthArchPlace(
       // its chord.
       const before: [number, number] = i === 0 ? [along[0], -along[1]] : alongs[i - 1]!;
       const after: [number, number] = alongs[i + 1] ?? along;
-      const crown: IAutoMovieHumanMouthPrior.ITooth = {
-        ...tooth,
-        ...humanMouthArchCrownSpan(tooth, [lateral, depth], along, [
-          { point: [mesial.lateral, mesial.depth], toward: unit2([-(before[0] + along[0]), -(before[1] + along[1])]) },
-          { point: [distal.lateral, distal.depth], toward: unit2([along[0] + after[0], along[1] + after[1]]) },
-        ]),
-      };
+      const span: ReturnType<typeof humanMouthArchCrownSpan> = humanMouthArchCrownSpan(tooth, [lateral, depth], along, [
+        { point: [mesial.lateral, mesial.depth], toward: unit2([-(before[0] + along[0]), -(before[1] + along[1])]) },
+        { point: [distal.lateral, distal.depth], toward: unit2([along[0] + after[0], along[1] + after[1]]) },
+      ]);
+      const crown: IAutoMovieHumanMouthPrior.ITooth = { ...tooth, ...span };
+      const name: string = `${jaw}.${side > 0 ? "right" : "left"}.${crown.name}`;
+      if (span === null)
+        notes.push({
+          node: `mouth.teeth.${jaw}`,
+          contract: "a crown fits between its neighbours",
+          detail: `The crown ${name}, ${tooth.width} mm wide and ${tooth.depth} mm deep, has no room between its neighbours on the arch. It is drawn with its own widths and crosses them.`,
+        });
       const x: number = start - (front - depth);
 
       // The crown leans labially toward its edge by its kind's inclination,
@@ -125,7 +135,7 @@ export function humanMouthArchPlace(
         cant * (edge[0] - (x + axis[0] * (crown.height - contact))) +
         overbite * overlap;
       out.push({
-        name: `${jaw}.${side > 0 ? "right" : "left"}.${crown.name}`,
+        name,
         crown,
         jaw,
         neck: [

@@ -4,7 +4,7 @@ import type { AutoMovieArchetypeEarbuds } from "../../models/props/instrument/Au
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { EARBUDS_UNITS } from "./EARBUDS_UNITS";
 
-/** The authored limits of each kind, which refuse the other's dimensions. */
+/** The authored limits of each kind, which report the other's dimensions. */
 export const EARBUDS_LIMITS: IAutoMovieModelChoice<
   AutoMovieArchetypeEarbuds.Dimension,
   AutoMovieArchetypeEarbuds.Kind

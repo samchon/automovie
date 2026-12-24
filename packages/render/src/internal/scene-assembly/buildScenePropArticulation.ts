@@ -8,6 +8,7 @@ import * as THREE from "three";
 import type { IAutoMovieRenderBuildPropArticulationProps } from "../../scene/animation/IAutoMovieRenderBuildPropArticulationProps";
 import type { IAutoMovieRenderBuiltPropArticulation } from "../../scene/animation/IAutoMovieRenderBuiltPropArticulation";
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
+import { setDrawFault } from "../draw-faults/setDrawFault";
 import { applySceneObjectTransform } from "../skeletal-pose/applySceneObjectTransform";
 import type { IJointRest } from "./IJointRest";
 import { nearestNames } from "./nearestNames";
@@ -32,10 +33,12 @@ import { nearestNames } from "./nearestNames";
  *
  * @param props The compiled scene, its prop registry and the objects the host
  *   built for each scene node.
+ * A joint whose parent the prop does not declare moves on the prop itself, one
+ * whose part the built model does not carry moves nothing, and a placed prop
+ * without an object has no joints. A fault names each, on the joint or on the
+ * scene the prop would stand in.
+ *
  * @returns The joint objects by name and a restore to their rest transforms.
- * @throws For a placed prop the host built no object for, a joint whose parent
- *   the prop does not declare and a joint whose part the built model does not
- *   carry, since a skipped part would stand frozen at its model's origin.
  */
 export function buildScenePropArticulation(
   props: IAutoMovieRenderBuildPropArticulationProps,
@@ -62,10 +65,16 @@ export function buildScenePropArticulation(
       props.nodeObjects.get(placement.id);
     const built: IAutoMovieRenderModelObject | undefined =
       props.modelObjects.get(placement.id);
-    if (group === undefined || built === undefined)
-      throw new Error(
-        `prop "${placement.model}" is placed at scene node "${placement.id}", which the host built no object for`,
-      );
+    if (group === undefined || built === undefined) {
+      const [any]: THREE.Object3D[] = [...props.nodeObjects.values()];
+      const holder: THREE.Object3D | undefined = group ?? any?.parent ?? any;
+      if (holder !== undefined) setDrawFault(holder, {
+        code: "prop-unbuilt",
+        about: placement.id,
+        message: `The joints of the prop "${placement.model}" at the scene node "${placement.id}" move nothing, because no object was built for it.`,
+      });
+      continue;
+    }
 
     // Every frame first, then the parenting: a joint may declare its parent
     // after itself, which `forgeProp` allows and a single pass would drop.
@@ -99,11 +108,11 @@ export function buildScenePropArticulation(
       }
       const parent: THREE.Object3D<THREE.Object3DEventMap> | undefined =
         local.get(joint.parent);
-      if (parent === undefined)
-        throw new Error(
-          `prop joint "${object.name}" declares parent "${joint.parent}", which this prop does not declare`,
-        );
-      parent.add(object);
+      if (parent === undefined) setDrawFault(object, {
+        code: "joint-parent-missing",
+        message: `The prop joint "${object.name}" moves on the prop itself, because the prop does not declare its parent "${joint.parent}".`,
+      });
+      (parent ?? group).add(object);
     }
     // World matrices before any part moves, because the move preserves them.
     group.updateMatrixWorld(true);
@@ -111,10 +120,14 @@ export function buildScenePropArticulation(
       if (joint.mesh === null) continue;
       const part: THREE.Object3D<THREE.Object3DEventMap> | undefined =
         built.parts.get(joint.mesh);
-      if (part === undefined)
-        throw new Error(
-          `prop joint "${local.get(joint.id)!.name}" drives part "${joint.mesh}", which its built model does not carry${built.parts.size === 0 ? "" : `. The nearest it carries: ${nearestNames(joint.mesh, built.parts.keys()).map((near: string): string => `"${near}"`).join(", ")}`}`,
-        );
+      if (part === undefined) {
+        const object: THREE.Object3D = local.get(joint.id)!;
+        setDrawFault(object, {
+          code: "joint-part-missing",
+          message: `The prop joint "${object.name}" moves nothing: its built model does not carry the part "${joint.mesh}"${built.parts.size === 0 ? "" : `. The nearest it carries: ${nearestNames(joint.mesh, built.parts.keys()).map((near: string): string => `"${near}"`).join(", ")}`}.`,
+        });
+        continue;
+      }
       // `attach`, not `add`: a part's authored transform is MODEL-local, which
       // is the frame `propOccupancyBounds` measures its volume in and every
       // containment, bearing and clearance judgment is made against. Reparenting

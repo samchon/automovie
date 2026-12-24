@@ -15,7 +15,7 @@ export function listJumps(
   source: AutoMoviePhysicsInfluencePreparing.IFrame | AutoMoviePhysicsInfluencePreparing.IMove | IAutoMovieStagedCurve | null,
 ): number[] {
   if (!source) return [];
-  if ("type" in source) return source.type === "moves" ? listJumps(source.move) : [];
+  if ("type" in source) return source.type === "moves" ? listJumps(source.move) : source.type === "made" ? source.members.flatMap(({ frame }) => listJumps(frame)) : [];
   if ("place" in source) return [...listJumps(source.place), ...listJumps(source.attitude)];
   const { width } = source;
   return listFrameSeconds(source).filter((second) => {

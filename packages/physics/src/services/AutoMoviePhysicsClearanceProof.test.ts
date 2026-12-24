@@ -409,7 +409,7 @@ describe("The distance of solids over time", (): void => {
 
   test("a closed loop leaves only the poses that it can have", (): void => {
     // A slider follows the x of a pin on a crank of 1 metre whose angle runs from 0.5 to 1.5.
-    const away = (closed: boolean, from: number = 0): AutoMoviePhysicsClearanceProof.IAnswer => one({
+    const away = (closed: boolean, from: number = 0, more: Partial<AutoMoviePhysicsClearanceProof.IProps> = {}): AutoMoviePhysicsClearanceProof.IAnswer => one({
       bodies: prepare([link([], -1, Z), link([sphere(0.05)]), link([sphere(0.05)])]), pairs: [{ type: "apart", a: 1, b: 2, gap: 0.3 }],
       domain: [{ from: 0.5, to: 1.5 }, { from, to: 1.2 }], slack: 0.001, resolution: Float64Array.of(0.0001, 0.0001), until: "whole", most: 200000,
       place: (q, out) => lay(out, [[0, 0, q[0] ?? 0], [q[1] ?? 0, 0, 0], [1.4, 0, 0]]),
@@ -417,29 +417,87 @@ describe("The distance of solids over time", (): void => {
       ...(closed ? { closed: [{
         type: "measured", a: 0, b: 1, gap: 0, ballA: { centre: { x: 1, y: 0, z: 0 }, radius: 0 }, ballB: { centre: { x: 0, y: 0, z: 0 }, radius: 0 },
         read: (places) => Math.abs((places[7] ?? 0) - Math.cos(2 * Math.atan2(places[5] ?? 0, places[6] ?? 1))),
-      }] } : {}),
+      }] } : {}), ...more,
     });
     // The pin comes to cos 0.5 = 0.878 at most, and there 0.422 are left.
     assert.equal(away(false).type, "below");
     assert.equal(away(true).type, "clear");
+    const asked: number[] = [];
+    const closing = away(true, 0, { close: (q, open) => {
+      asked.push(open);
+      return Float64Array.of(q[0] ?? 0, Math.cos(q[0] ?? 0));
+    } });
+    assert.deepEqual([closing.type, closing.reason], ["clear", null]);
+    // A loop counts as closed within a tenth of the slack, and who closes it hears that number.
+    assert.ok(asked.every((open) => Math.abs(open - 0.0001) < 1e-12));
+    const beyond = (more: number): AutoMoviePhysicsClearanceProof.IAnswer => away(true, Math.cos(0.5) + more, {
+      close: (q) => Float64Array.of(q[0] ?? 0, Math.max(Math.cos(0.5) + more, Math.cos(q[0] ?? 0))),
+    });
+    assert.deepEqual([beyond(0.00005).type, beyond(0.00005).reason], ["clear", null]);
+    // The last boxes are 2^-14 long. In the one at 0.5 the pin moves by sin 0.5 for each radian and is bounded by 1, so it
+    // rules out a slider only from (1 - sin 0.5) / 2^15 = 0.000016 beyond that tenth on. One at 0.000005 is left, and no pose closes the loop.
+    const missed = beyond(0.000105);
+    assert.equal(missed.type, "clear");
+    assert.match(missed.reason ?? "", /No admitted pose/);
     // A slider that begins at 1 never meets the pin. The first box is too large to show it, and no answer may call that clear.
     assert.equal(away(true, 1).type, "undecided");
     assert.deepEqual(away(true, 1).spans, []);
   });
 
-  test("what is no request is refused with its place", (): void => {
-    const refuse = (more: Partial<AutoMoviePhysicsClearanceProof.IProps>, segment: string): void => {
+  test("a pose that closes a loop within its tenth is a breach only beyond that tenth", (): void => {
+    // A slider is held at 1 by the loop, and its ball is 0.3 from the other one there.
+    const held = (gap: number): AutoMoviePhysicsClearanceProof.IAnswer => one({
+      bodies: prepare([link([], -1, Z), link([sphere(0.05)]), link([sphere(0.05)])]), pairs: [{ type: "apart", a: 1, b: 2, gap }],
+      domain: [{ from: 0.5, to: 1.5 }, { from: 0, to: 1 }], slack: 0.001, resolution: Float64Array.of(0.00001, 1), until: "whole", most: 200000,
+      place: (q, out) => lay(out, [[0, 0, 0], [q[0] ?? 0, 0, 0], [1.4, 0, 0]]),
+      vary: (from, to, out) => out.set([0, 0, 0, (to[0] ?? 0) - (from[0] ?? 0), 0, 0, 0, 0, 0]),
+      closed: [{
+        type: "measured", a: 0, b: 1, gap: 0, ballA: { centre: { x: 1, y: 0, z: 0 }, radius: 0 }, ballB: { centre: { x: 0, y: 0, z: 0 }, radius: 0 },
+        read: (places) => Math.abs((places[7] ?? 0) - 1),
+      }],
+    });
+    // Short by less than the slack in every pose that counts as closed.
+    assert.equal(held(0.3008).type, "clear");
+    // Short by 0.00098 with the loop closed, and by up to 0.00108 where it is open by its tenth. That is neither shown to be kept nor a breach.
+    assert.equal(held(0.30098).type, "undecided");
+    // Short by 0.002 with the loop closed.
+    assert.equal(held(0.302).type, "below");
+  });
+
+  test("what is no request is told with its place, and the nearest one is answered", (): void => {
+    const bodies = prepare([ball(0.1), ball(0.1)]);
+    const apart: AutoMoviePhysicsClearanceProof.IPair = { type: "apart", a: 0, b: 1, gap: 0 };
+    const tell = (more: Partial<AutoMoviePhysicsClearanceProof.IProps>, segment: string): readonly AutoMoviePhysicsClearanceProof.IAnswer[] => {
       const answer = AutoMoviePhysicsClearanceProof.prove({
-        bodies: prepare([ball(0.1), ball(0.1)]), pairs: [{ type: "apart", a: 0, b: 1, gap: 0 }], domain: [{ from: 0, to: 1 }], place: () => {}, vary: () => {},
+        bodies, pairs: [apart], domain: [{ from: 0, to: 1 }], place: (_, out) => out.set([0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 1]), vary: (_, __, out) => out.fill(0),
         slack: 0.001, resolution: Float64Array.of(0.001), until: "whole", most: 10, ...more,
       });
       assert.ok(!answer.success);
-      assert.equal(answer.errors[0]?.segments[0], segment);
+      assert.deepEqual(answer.errors.map(({ segments }) => segments[0]), [segment]);
+      return answer.value;
     };
-    refuse({ slack: 0 }, "slack");
-    refuse({ pairs: [{ type: "apart", a: 0, b: 7, gap: 0 }] }, "pairs");
-    refuse({ domain: [{ from: 1, to: 0 }] }, "domain");
-    refuse({ resolution: Float64Array.of(0) }, "resolution");
-    refuse({ domain: [{ from: 0, to: 1 }, { from: 0, to: 1 }], resolution: Float64Array.of(1, 1), until: "first" }, "until");
+    // The two balls stand 0.8 m apart all the time.
+    const two = { domain: [{ from: 0, to: 1 }, { from: 0, to: 1 }], resolution: Float64Array.of(1, 1) };
+    for (const [more, segment] of [
+      [{ slack: 0 }, "slack"], [{ domain: [{ from: 1, to: 0 }] }, "domain"], [{ resolution: Float64Array.of(0) }, "resolution"], [{ ...two, until: "first" }, "until"],
+    ] as const) assert.deepEqual(tell(more, segment).map(({ type }) => type), ["clear"]);
+    // A pair that names nothing is untested, and the one beside it is proven.
+    assert.deepEqual(tell({ pairs: [{ ...apart, b: 7 }, apart] }, "pairs").map(({ type }) => type), ["untested", "clear"]);
+    assert.deepEqual(tell({ domain: [{ from: Number.NaN, to: 1 }] }, "domain").map(({ type }) => type), ["untested"]);
+  });
+
+  test("a pair with a broken solid is untested, however far it stands", (): void => {
+    const torn: AutoMoviePhysicsClearancePreparing.ILink = { parent: -1, line: null, solids: [{
+      kind: "mesh", id: "torn", material: "stone", closed: true, transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      positions: Float64Array.of(0, 0, 0, 0.1, 0, 0, 0, 0.1, 0), indices: Uint32Array.of(0, 1, 2),
+    }] };
+    const { value: bodies } = AutoMoviePhysicsClearancePreparing.prepare({ links: [ball(0.1), torn, ball(0.1)] });
+    const answer = AutoMoviePhysicsClearanceProof.prove({
+      bodies, pairs: [{ type: "apart", a: 0, b: 1, gap: 0 }, { type: "apart", a: 0, b: 2, gap: 0 }], domain: [{ from: 0, to: 1 }],
+      place: (_, out) => out.set([0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 1, -1, 0, 0, 0, 0, 0, 1]), vary: (_, __, out) => out.fill(0),
+      slack: 0.001, resolution: Float64Array.of(0.001), until: "whole", most: 10,
+    });
+    assert.deepEqual(answer.value.map(({ type }) => type), ["untested", "clear"]);
+    assert.match(answer.value[0]?.reason ?? "", /torn/);
   });
 });

@@ -1,5 +1,17 @@
 /** Fine furrows and pits of skin at one point of a rest surface. */
 export interface IHumanMicroRelief {
+  /** The whole tile as a normal image that repeats without a seam. */
+  readonly tile: {
+    /** Edge of the image, pixels. */
+    readonly size: number;
+
+    /** Edge of the image on the skin, metres. */
+    readonly edge: number;
+
+    /** Draw the RGB bytes in row order, green along rising rows. */
+    draw(): Uint8Array;
+  };
+
   /** Height at a rest point, metres, given the unit normal there. */
   height(point: readonly number[], normal: readonly number[]): number;
 

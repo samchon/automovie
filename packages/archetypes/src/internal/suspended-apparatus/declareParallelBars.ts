@@ -10,6 +10,8 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import type { IParallelBarsForm } from "./IParallelBarsForm";
+import { touching } from "../contact-surfaces/touching";
 
 type Dimension = AutoMovieArchetypeParallelBars.Dimension;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
@@ -17,8 +19,8 @@ type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 /**
  * Two level bars side by side, each on two uprights that stand on a girder.
  *
- * Gymnastics' two girders are joined at both ends to one frame. A dip station's
- * have a foot outward under each upright, which leaves the way in open.
+ * The two girders are joined at both ends to one frame, or have a foot outward
+ * under each upright, which leaves the way in open.
  *
  * @todo The rails stay straight under a swing. The engine's elastic rod, which
  *   bends by its load and springs back, replaces the stiff rails.
@@ -26,6 +28,7 @@ type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 export function declareParallelBars(
   draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypeParallelBars.IParams,
+  form: IParallelBarsForm,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeParallelBars.Affordance, Dimension> {
   const height = quantity<Dimension>("height");
   const length = quantity<Dimension>("length");
@@ -33,7 +36,6 @@ export function declareParallelBars(
   const spacing = quantity<Dimension>("spacing");
   const posts = quantity<Dimension>("posts");
   const girder = quantity<Dimension>("girder");
-  const dips = params.kind === "dipStation";
   const frame = "#5a5f66";
   const sides = [
     { name: "left", bar: "barLeft", side: 1 },
@@ -45,7 +47,7 @@ export function declareParallelBars(
   const under = scaled(-0.5, quantity<Dimension>("rise"));
   return {
     type: "model", location: params.location, id: params.id ?? "parallelBars",
-    name: dips ? "dip station" : "parallel bars",
+    name: form.name,
     draw,
     parts: [
       ...sides.flatMap(({ name, side }): Node<IAutoMovieModelElement>[] => {
@@ -55,8 +57,8 @@ export function declareParallelBars(
             id: `bar-${name}`,
             color: "#c9a36b",
             shape: {
-              ...(dips ? { type: "strut" as const, radius: across } :
-                { type: "oval" as const, across, along, sides: 32, latitudes: 1 }),
+              ...(form.oval ? { type: "oval" as const, across, along } :
+                { type: "strut" as const, radius: across }),
               from: { part: null, offset: { x, y: height, z: scaled(-0.5, length) } },
               to: { part: null, offset: { x, y: height, z: scaled(0.5, length) } },
             },
@@ -80,7 +82,7 @@ export function declareParallelBars(
               },
             },
           })),
-          ...(dips
+          ...(form.feet
             ? ends.map(({ name: end }): Node<IAutoMovieModelElement> => ({
                 id: `foot-${name}-${end}`,
                 color: frame,
@@ -89,7 +91,7 @@ export function declareParallelBars(
             : []),
         ];
       }),
-      ...(dips
+      ...(form.feet
         ? []
         : ends.map(({ name }): Node<IAutoMovieModelElement> => ({
             id: `crossbar-${name}`,
@@ -103,7 +105,7 @@ export function declareParallelBars(
           parent: { part: null, offset: { x: scaled(side * 0.5, spacing) } },
           child: { part: `girder-${name}`, align: { y: "min" } },
         },
-        ...(dips
+        ...(form.feet
           ? ends.map(({ name: end, ahead }): Node<IAutoMovieModelConnection> => ({
               parent: {
                 part: `girder-${name}`,
@@ -114,17 +116,17 @@ export function declareParallelBars(
             }))
           : []),
       ]),
-      ...(dips
+      ...(form.feet
         ? []
         : ends.map(({ name, ahead }): Node<IAutoMovieModelConnection> => ({
             parent: { part: null, offset: { z: scaled(ahead * 0.5, sum(posts, girder)) } },
             child: { part: `crossbar-${name}`, align: { y: "min" } },
           }))),
     ],
-    sites: sides.map(({ name, bar }) => ({
+    sites: touching(sides.map(({ name, bar }) => ({
       id: bar,
       kind: "bar",
-      symmetry: dips ? "round" : "half",
+      symmetry: form.oval ? "half" : "round",
       at: {
         part: `bar-${name}`,
         axes: "model",
@@ -132,7 +134,7 @@ export function declareParallelBars(
       },
       length,
       aperture: diameter,
-    })),
+    }))),
     relations: [
       { type: "apart", things: ["bar-left"], from: ["bar-right"] },
       { type: "apart", things: ["girder-left"], from: ["girder-right"] },
@@ -145,7 +147,7 @@ export function declareParallelBars(
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",
-      acoustic: dips ? "metal" : "wood",
+      acoustic: form.acoustic,
     },
   };
 }

@@ -9,26 +9,31 @@ import type { IAutoMovieRenderFormationViewerObject } from "./IAutoMovieRenderFo
 
 /** Public operations for Auto Movie Render Formation. */
 export namespace AutoMovieRenderFormation {
-  /** Build one compact formation as chunked instance batches. */
+  /**
+   * Build one compact formation as chunked instance batches. A tier without its
+   * model takes the nearest one, and the formation's object carries a fault.
+   *
+   * @throws When no tier has a model to draw.
+   */
   export function buildInstancedFormation(
     input: IAutoMovieRenderBuildInstancedFormationProps,
   ): IAutoMovieRenderFormationViewerObject {
     const built: IAutoMovieResult<
       IAutoMovieRenderFormationViewerObject,
       IAutoMovieConstraintError,
-      null
+      IAutoMovieRenderFormationViewerObject | null
     > = buildInstancedFormationInternal(input);
-    if (built.success) return built.value;
-    throw new Error(built.errors[0]!.reason);
+    if (built.value !== null) return built.value;
+    throw new Error(built.success ? "" : built.errors[0]!.reason);
   }
 
-  /** Prepare all of a formation's required tiers or return their original findings. */
+  /** Prepare a formation with every finding about its tiers and cues. */
   export function prepareInstancedFormation(
     input: IAutoMovieRenderBuildInstancedFormationProps,
   ): IAutoMovieResult<
     IAutoMovieRenderFormationViewerObject,
     IAutoMovieConstraintError,
-    null
+    IAutoMovieRenderFormationViewerObject | null
   > {
     return buildInstancedFormationInternal(input);
   }

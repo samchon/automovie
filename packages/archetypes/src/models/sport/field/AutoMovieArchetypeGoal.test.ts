@@ -2,7 +2,7 @@ import { SPORT_INPUTS } from "../../../executable/cases/internal/SPORT_INPUTS";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { inspectArchetypeKindRefusals } from "../../../executable/cases/internal/inspectArchetypeKindRefusals";
+import { inspectArchetypeKindFaults } from "../../../executable/cases/internal/inspectArchetypeKindFaults";
 import { inspectArchetypeKindSelection } from "../../../executable/cases/internal/inspectArchetypeKindSelection";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { AutoMovieArchetypeBasketballHoop } from "../court/AutoMovieArchetypeBasketballHoop";
@@ -61,9 +61,9 @@ test("lists each kind's own family as its producer", (): void => {
   }
 });
 
-test("refuses every kind's banded dimension at twice its maximum, naming it", (): void => {
+test("reports every kind's banded dimension at twice its maximum, naming it", (): void => {
   assert.deepEqual(
-    inspectArchetypeKindRefusals(AutoMovieArchetypeGoal.BANDS, (kind, dimensions) =>
+    inspectArchetypeKindFaults(AutoMovieArchetypeGoal.BANDS, (kind, dimensions) =>
       AutoMovieArchetypeGoal.create({ ...inputs[kind], ...dimensions }, 1),
     ),
     [],

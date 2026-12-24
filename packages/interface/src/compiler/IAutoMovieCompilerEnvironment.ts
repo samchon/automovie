@@ -20,10 +20,12 @@ import type {
   IAutoMovieExplicitInstanceTransform,
   IAutoMovieModel,
   IAutoMovieModelPublication,
-  IAutoMovieMotionHumanObstacle,
+  IAutoMovieModelReader,
+  IAutoMoviePassageObstacle,
   IAutoMovieOpeningClearance,
   IAutoMoviePropSpec,
   IAutoMovieResult,
+  IAutoMovieRigSolid,
   IAutoMovieRigidTransform,
   IAutoMovieRouteError,
   IAutoMovieRoutePlan,
@@ -42,64 +44,106 @@ import type {
  *   here.
  */
 export interface IAutoMovieCompilerEnvironment {
-  /** First impassable footprint along a floor segment. Null means the entire segment is clear. */
+  /**
+   * First impassable footprint along a floor segment. Null means that nothing which could be read is in
+   * the way. A solid or an opening that cannot be read is named in the errors, and the others are measured.
+   */
   firstBlock(
     request: IAutoMovieCompilerEnvironment.IPassage,
   ): IAutoMovieResult<
-    IAutoMovieMotionHumanObstacle.IBlock | null,
+    IAutoMoviePassageObstacle.IBlock | null,
     IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">,
-    null
+    IAutoMoviePassageObstacle.IBlock | null
   >;
 
-  /** Check placements without requiring a performance or edit. */
+  /**
+   * First solid that a body touches on any way, while it and the others move and turn. Null means that it
+   * touches nothing that could be read. A solid or a stop that cannot be read is named in the errors, and
+   * the others are measured.
+   *
+   * It answers for shapes and ways that are given. {@link route} finds a way, and {@link firstBlock}
+   * measures a breadth and a height on one straight line through openings.
+   */
+  firstTouch(
+    request: IAutoMovieCompilerEnvironment.ITravel,
+  ): IAutoMovieResult<
+    IAutoMovieCompilerEnvironment.ITouch | null,
+    IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">,
+    IAutoMovieCompilerEnvironment.ITouch | null
+  >;
+
+  /**
+   * Lay out every entry without requiring a performance or edit.
+   *
+   * A failure still carries the environment. Things that overlap or do not fit
+   * stand as they are declared, only what has no size or place is left out, and
+   * each difference is an error at its place. The value is null only where there
+   * is no environment to lay out. Every other question here, asked by a name,
+   * repeats those errors beside its answer; asked by the compiled environment, it
+   * states only what the question met.
+   */
   compile(
     request: string | IAutoMovieEnvironmentDeclaration | IAutoMovieCompilerSelection<"environment">,
-  ): IAutoMovieResult<IAutoMovieCompiledEnvironment, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, null>;
+  ): IAutoMovieResult<IAutoMovieCompiledEnvironment, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, IAutoMovieCompiledEnvironment | null>;
 
   /** Named rest frame. SDFormat FrameSemantics.cc:1745–1783. */
   anchor(
     request: IAutoMovieCompilerEnvironment.INamed,
-  ): IAutoMovieResult<IAutoMovieEnvironmentAnchor, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, null>;
+  ): IAutoMovieResult<IAutoMovieEnvironmentAnchor, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, IAutoMovieEnvironmentAnchor | null>;
 
-  /** O3DE TerrainSystemTest.cpp:362–414. A valid uncovered point returns null. */
+  /**
+   * The ground under one point. O3DE TerrainSystemTest.cpp:362–414.
+   *
+   * A valid uncovered point returns null, also one with every surface above its
+   * `below`. Where several surfaces at one height
+   * differ in material or sound, the first declared one answers beside a finding.
+   */
   ground(
     request: IAutoMovieCompilerEnvironment.IGround,
-  ): IAutoMovieResult<IAutoMovieEnvironmentGround | null, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, null>;
+  ): IAutoMovieResult<IAutoMovieEnvironmentGround | null, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, IAutoMovieEnvironmentGround | null>;
 
   /** Supporting faces in declaration order. OSM2World AttachmentConnector.java:86–105. */
   supports(
     request: IAutoMovieCompilerEnvironment.ISupports,
-  ): IAutoMovieResult<readonly IAutoMovieEnvironmentSupport[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, null>;
+  ): IAutoMovieResult<readonly IAutoMovieEnvironmentSupport[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, readonly IAutoMovieEnvironmentSupport[] | null>;
 
-  /** One eroded layer and its clear portals. RecastFilter.cpp:176–201. */
+  /**
+   * One eroded layer and its clear portals. RecastFilter.cpp:176–201.
+   *
+   * A floor on which the way of the agent cannot be found is left out with a
+   * finding, and the other floors of the layer are given.
+   */
   walkable(
     request: IAutoMovieCompilerEnvironment.IWalkable,
-  ): IAutoMovieResult<IAutoMovieEnvironmentWalkable, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, null>;
+  ): IAutoMovieResult<IAutoMovieEnvironmentWalkable, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, IAutoMovieEnvironmentWalkable | null>;
 
   /** Directed topology, independent of agent size. libOpenDRIVE OpenDriveMap.cpp:1233–1259. */
   routeGraph(
     environment: IAutoMovieCompilerEnvironment.IKey,
-  ): IAutoMovieResult<IAutoMovieEnvironmentRouteGraph, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, null>;
+  ): IAutoMovieResult<IAutoMovieEnvironmentRouteGraph, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, IAutoMovieEnvironmentRouteGraph | null>;
 
   /**
-   * Plan a way for one body through everything that stands in the environment.
+   * Plan a way for one body through everything that stands in the environment at
+   * the second it leaves.
    *
-   * The scene is the environment's collision world at rest, movable shapes
-   * included, so a closed door is a wall. The body bears only on ground that is
-   * walkable. A refusal of the plan names the placement that fails.
+   * Mechanisms stand as declared unless a state says otherwise, so a door that
+   * nothing opens is a wall. The body bears only on ground that is walkable and
+   * available by then. A refusal of the plan names the placement that fails and
+   * holds the way to the reachable place nearest to the goal, for a preview. That
+   * is null where the body cannot stand at its start, or the request fails.
    */
   route(
     request: IAutoMovieCompilerEnvironment.IRoute,
   ): IAutoMovieResult<
     IAutoMovieRoutePlan.IRoute,
     IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale"> | IAutoMovieRouteError,
-    null
+    IAutoMovieRoutePlan.IRoute | null
   >;
 
   /** One shared rest index. Drake geometry_state.cc:435–468. */
   collisionWorld(
     environment: IAutoMovieCompilerEnvironment.IKey,
-  ): IAutoMovieResult<IAutoMovieEnvironmentCollisionWorld, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, null>;
+  ): IAutoMovieResult<IAutoMovieEnvironmentCollisionWorld, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, IAutoMovieEnvironmentCollisionWorld | null>;
 
   /**
    * Stable candidate order including touching bounds.
@@ -109,51 +153,55 @@ export interface IAutoMovieCompilerEnvironment {
    */
   collisionWithin(
     request: IAutoMovieCompilerEnvironment.IWithin,
-  ): IAutoMovieResult<readonly IAutoMovieEnvironmentCollisionShape[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, null>;
+  ): IAutoMovieResult<readonly IAutoMovieEnvironmentCollisionShape[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, readonly IAutoMovieEnvironmentCollisionShape[] | null>;
 
   /** Named rest mechanism. SDFormat FrameSemantics.cc:1745–1783. */
   fixture(
     request: IAutoMovieCompilerEnvironment.INamed,
-  ): IAutoMovieResult<IAutoMovieEnvironmentFixture, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, null>;
+  ): IAutoMovieResult<IAutoMovieEnvironmentFixture, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, IAutoMovieEnvironmentFixture | null>;
 
   /** Track and stop distances. Godot curve.cpp:1927–1962. */
   track(
     request: IAutoMovieCompilerEnvironment.INamed,
-  ): IAutoMovieResult<IAutoMovieEnvironmentTrack, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, null>;
+  ): IAutoMovieResult<IAutoMovieEnvironmentTrack, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, IAutoMovieEnvironmentTrack | null>;
 
-  /** All emitters and image lighting before filtering. Null when neither exists. */
+  /**
+   * All emitters and image lighting before filtering. Null when neither exists.
+   *
+   * Where the sets state different images, the first one lights beside a finding.
+   */
   lights(
     environment: IAutoMovieCompilerEnvironment.IKey,
   ): IAutoMovieResult<
     Omit<IAutoMovieEnvironmentLightSet, "id"> | null,
     IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">,
-    null
+    Omit<IAutoMovieEnvironmentLightSet, "id"> | null
   >;
 
   /** Named sets in declaration order. Blender sequencer render.cc:1429–1437. */
   lightSets(
     environment: IAutoMovieCompilerEnvironment.IKey,
-  ): IAutoMovieResult<readonly IAutoMovieEnvironmentLightSet[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, null>;
+  ): IAutoMovieResult<readonly IAutoMovieEnvironmentLightSet[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, readonly IAutoMovieEnvironmentLightSet[] | null>;
 
   /** Enumerate every resolved world frame in expansion order. */
   anchors(
     environment: IAutoMovieCompilerEnvironment.IKey,
-  ): IAutoMovieResult<readonly IAutoMovieEnvironmentAnchor[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, null>;
+  ): IAutoMovieResult<readonly IAutoMovieEnvironmentAnchor[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, readonly IAutoMovieEnvironmentAnchor[] | null>;
 
   /** Inspect detached building records, including stationary openings and connectors. */
   architecture(
     environment: IAutoMovieCompilerEnvironment.IKey,
-  ): IAutoMovieResult<readonly IAutoMovieBuiltEnvironment[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, null>;
+  ): IAutoMovieResult<readonly IAutoMovieBuiltEnvironment[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, readonly IAutoMovieBuiltEnvironment[] | null>;
 
   /** Resolve repeated placements and their appearance in declared set order. */
   instances(
     environment: IAutoMovieCompilerEnvironment.IKey,
-  ): IAutoMovieResult<readonly IAutoMovieCompilerEnvironment.IInstances[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, null>;
+  ): IAutoMovieResult<readonly IAutoMovieCompilerEnvironment.IInstances[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, readonly IAutoMovieCompilerEnvironment.IInstances[] | null>;
 
   /** Include generated terrain and construction in addition to placed models. */
   display(
     environment: IAutoMovieCompilerEnvironment.IKey,
-  ): IAutoMovieResult<readonly IAutoMovieCompilerEnvironment.IDraw[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, null>;
+  ): IAutoMovieResult<readonly IAutoMovieCompilerEnvironment.IDraw[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, readonly IAutoMovieCompilerEnvironment.IDraw[] | null>;
 
   /**
    * The faces that close one room of a building, each with its material and its
@@ -161,37 +209,37 @@ export interface IAutoMovieCompilerEnvironment {
    */
   roomFaces(
     request: IAutoMovieCompilerEnvironment.ISpace,
-  ): IAutoMovieResult<readonly IAutoMovieEnvironmentRoomFace[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, null>;
+  ): IAutoMovieResult<readonly IAutoMovieEnvironmentRoomFace[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, readonly IAutoMovieEnvironmentRoomFace[] | null>;
 
   /** Resolve inspection views against rest obstacles in the selected space. */
   stations(
     request: IAutoMovieCompilerEnvironment.ISpace,
-  ): IAutoMovieResult<readonly IAutoMovieSpaceObservationStation[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, null>;
+  ): IAutoMovieResult<readonly IAutoMovieSpaceObservationStation[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, readonly IAutoMovieSpaceObservationStation[] | null>;
 
   /** Checked prop occurrences in placement order. */
   props(
     environment: IAutoMovieCompilerEnvironment.IKey,
-  ): IAutoMovieResult<readonly IAutoMoviePropSpec[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, null>;
+  ): IAutoMovieResult<readonly IAutoMoviePropSpec[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, readonly IAutoMoviePropSpec[] | null>;
 
   /** Wall attachments. OSM2World AttachmentConnector.java:86–105. */
   mounts(
     environment: IAutoMovieCompilerEnvironment.IKey,
-  ): IAutoMovieResult<readonly IAutoMovieWallMount[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, null>;
+  ): IAutoMovieResult<readonly IAutoMovieWallMount[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, readonly IAutoMovieWallMount[] | null>;
 
   /** One bearing assessment per placement, including an intentional suspension. */
   supportReport(
     environment: IAutoMovieCompilerEnvironment.IKey,
-  ): IAutoMovieResult<readonly IAutoMovieSetPieceSupport[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, null>;
+  ): IAutoMovieResult<readonly IAutoMovieSetPieceSupport[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, readonly IAutoMovieSetPieceSupport[] | null>;
 
   /** Full opening sweeps against set pieces, ordered by opening then occurrence. */
   clearances(
     environment: IAutoMovieCompilerEnvironment.IKey,
-  ): IAutoMovieResult<readonly IAutoMovieOpeningClearance[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, null>;
+  ): IAutoMovieResult<readonly IAutoMovieOpeningClearance[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, readonly IAutoMovieOpeningClearance[] | null>;
 
   /** Bind only the requested layers and anchors to the current snapshot. */
   prepare(
     request: IAutoMovieCompilerEnvironment.IPrepare,
-  ): IAutoMovieResult<IAutoMovieEnvironmentReader, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, null>;
+  ): IAutoMovieResult<IAutoMovieEnvironmentReader, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, IAutoMovieEnvironmentReader | null>;
 }
 
 /** Structural keys retain occurrence identity independently of content. */
@@ -200,13 +248,88 @@ export declare namespace IAutoMovieCompilerEnvironment {
   export interface IPassage {
     readonly from: IAutoMovieVector3;
     readonly to: IAutoMovieVector3;
-    readonly need: IAutoMovieMotionHumanObstacle.INeed;
+    readonly need: IAutoMoviePassageObstacle.INeed;
     readonly obstacles: readonly IAutoMovieCompilerEnvironment.IObstacle[];
   }
 
-  /** A moving obstacle requires a resolved placement at the requested instant. */
-  export interface IObstacle extends Omit<IAutoMovieMotionHumanObstacle, "motion"> {
+  /**
+   * A moving obstacle requires a resolved placement at the requested instant. Its footprint may be any
+   * outline here: hollow, a wall without thickness between two corners, or one post.
+   */
+  export interface IObstacle extends Omit<IAutoMoviePassageObstacle, "motion"> {
     readonly motion?: never;
+  }
+
+  /**
+   * A body on its way and what it may touch. It is followed from its own first stop to the last stop of
+   * any of them.
+   */
+  export interface ITravel {
+    /** The body that is followed. */
+    readonly body: IAutoMovieCompilerEnvironment.ITraveller;
+
+    /**
+     * What it may touch. A ground on which it rests or rolls is touched from the beginning, so
+     * leave that one out.
+     */
+    readonly others: readonly IAutoMovieCompilerEnvironment.ITraveller[];
+
+    /**
+     * Metres between two solids below which they count as touching, 0.001 when absent. The second found
+     * is at most as early as this distance takes at the speed of the two.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly margin?: number;
+  }
+
+  /** Solids that move together. */
+  export interface ITraveller {
+    /** Its id, which a touch names. */
+    readonly id: string;
+
+    /** Its solids in its own axes. */
+    readonly solids: readonly IAutoMovieRigSolid[];
+
+    /**
+     * Where its axes are, each stop later than the one before it. One stop stands still. Between two its
+     * origin runs straight and it turns the shorter way, both evenly, so a bent way takes as many stops
+     * as it needs. Before the first and after the last it rests.
+     */
+    readonly stops: readonly IAutoMovieCompilerEnvironment.ITravelStop[];
+  }
+
+  /** A place on a way. */
+  export interface ITravelStop {
+    /** Seconds, on one clock for all. */
+    readonly time: number;
+
+    /** Its own axes to world, metres. */
+    readonly place: IAutoMovieRigidTransform;
+  }
+
+  /** The first touch on a way. */
+  export interface ITouch {
+    /** What is touched. */
+    readonly id: string;
+
+    /** The solid of the body. */
+    readonly own: string;
+
+    /** The solid that it touches. */
+    readonly solid: string;
+
+    /** Second of the touch. */
+    readonly time: number;
+
+    /** Metres between both then. Below 0 where they overlap already at the first stop. */
+    readonly gap: number;
+
+    /** The place on what is touched, world metres. */
+    readonly at: IAutoMovieVector3;
+
+    /** Unit direction from the body to it. */
+    readonly normal: IAutoMovieVector3;
   }
 
   /** A detached set of explicit transforms, with no further draws required. */
@@ -276,6 +399,25 @@ export declare namespace IAutoMovieCompilerEnvironment {
   /** A plan whose scene is the environment itself. */
   export interface IRoute extends Omit<IAutoMovieRoutePlan.IProps, "scene"> {
     readonly environment: IAutoMovieCompilerEnvironment.IKey;
+
+    /** Mechanisms that have moved by some second; none when absent. */
+    readonly states?: readonly IState[];
+  }
+
+  /** How the joints of one placement stand from a second on. */
+  export interface IState {
+    /** The placement's path, such as building, storey and opening of a door. */
+    readonly path: IAutoMovieEnvironmentAnchor["path"];
+
+    /** Values of its joints, as its model's `pose` query takes them. */
+    readonly state: IAutoMovieModelReader.IState;
+
+    /**
+     * Second on the scene's clock from which it holds; from the beginning when
+     * absent. Of several states of a placement, the one with the latest second
+     * that has come holds, and of equal ones the last.
+     */
+    readonly from?: number;
   }
 
   /** Jolt AABox.h:164–168 includes touching faces. */

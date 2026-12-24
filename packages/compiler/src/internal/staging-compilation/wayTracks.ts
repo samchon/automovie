@@ -111,7 +111,8 @@ function prepareStops({ passes, staging, reads, way, laid }: IWayRequest): (
     });
     if (!order.success) return order;
     const solved: IAutoMovieStagingResult<Omit<ISolvedKnot, "second">> = solveMoment({
-      passes,
+      // None of these poses is played, so nobody has to know what is wrong with one.
+      passes: { ...passes, tell: () => undefined },
       staging: opened.staging,
       reads,
       unit: `${unitOf(staging, way.statement)}/${at}`,
@@ -123,9 +124,15 @@ function prepareStops({ passes, staging, reads, way, laid }: IWayRequest): (
       guess: null,
       kept,
       ways: waysAt([played], at, side),
+      // No second is known yet, so nobody knows how far something has rolled.
+      rolled: [],
       masses: [],
+      // The bodies around it are placed at no second yet. What is played keeps clear of them.
+      solids: null,
       stated: () => true,
       bases: [],
+      // They hang on the seconds as well.
+      tracks: [],
     });
     if (!solved.success) return solved;
     const { pose } = solved.value;

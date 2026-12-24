@@ -12,6 +12,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { withReference } from "../authored-measures/withReference";
+import { touching } from "../contact-surfaces/touching";
 import { SUSPENSION_TRAINER_UNITS } from "./SUSPENSION_TRAINER_UNITS";
 import { declareSwivel } from "./declareSwivel";
 
@@ -165,7 +166,7 @@ export function createSuspensionTrainer(
         ]),
       ];
     }),
-    sites: [
+    sites: touching([
       { id: "hang", kind: "hook", at: { part: null, offset: { y: height } } },
       ...sides.flatMap(({ name, grip, foot }): Node<IAutoMovieModelSite<Affordance>>[] => [
         {
@@ -185,7 +186,7 @@ export function createSuspensionTrainer(
           width: handleLength, depth: webbing, length: cradle,
         },
       ]),
-    ],
+    ]),
     physics: { mass: quantity<Dimension>("mass"), material: "fabric" },
   };
 }

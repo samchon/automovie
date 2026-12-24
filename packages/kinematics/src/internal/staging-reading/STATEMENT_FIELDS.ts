@@ -53,8 +53,8 @@ const stiffness: StatementField = record({ place: value, turn: value });
 const bound: StatementField = { type: "bounds" };
 const attitude: StatementField = union({
   free: {},
-  along: { axis: axis("frame"), upright: axis("frame"), heading: { type: "scalar", bounds: {} }, bank: scalar() },
-  keyed: { keys: list(record({ at: moment, rotation: { type: "rotation", axes: "in", of: "frame" }, rate: spin("in") })) },
+  along: { axis: axis("frame"), upright: axis("frame"), heading: { type: "scalar", bounds: {} }, bank: scalar(), balanced: value },
+  keyed: { keys: list(record({ at: moment, rotation: { type: "rotation", axes: "in", of: "frame" }, rate: spin("in") })), balanced: value },
 });
 const keys: StatementField = list(record({ at: moment, values: { type: "values" } }));
 
@@ -73,7 +73,7 @@ export const STATEMENT_FIELDS: Readonly<Record<string, StatementFields>> = {
   base: {
     ...node, body, during: interval, keys,
     root: record({ in: frame, keys: list(record({ at: moment, place: { type: "transform", axes: "in" } })) }),
-    pace, symmetry: value, ramp: number(least0),
+    pace, symmetry: value, ramp: { type: "until", bounds: least0 },
     correction: record({
       by: list(coordinate), root: value, costs: list(record({ coordinate, cost: number(above0) })),
       fade: record({ before: number(least0), after: number(least0) }),

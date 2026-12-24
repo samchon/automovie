@@ -1,23 +1,18 @@
-import type {
-  IAutoMovieMotionInterval,
-  IAutoMovieResolvedPieces,
-  IAutoMovieResolvedStatement,
-  IAutoMovieStagingResult,
-} from "@automovie/interface";
+import type { IAutoMovieMotionInterval, IAutoMovieResolvedStatement } from "@automovie/interface";
 
-import { AutoMovieKinematicsMotionAddition } from "../../services/AutoMovieKinematicsMotionAddition";
+import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
+import type { AutoMovieKinematicsMotionAddition } from "../../services/AutoMovieKinematicsMotionAddition";
+import type { AutoMovieKinematicsStagingReporting } from "../../services/AutoMovieKinematicsStagingReporting";
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import { StatementWalk } from "../motion-measuring/StatementWalk";
 import { sameValue } from "../motion-measuring/sameValue";
-import { viewPieces } from "../motion-measuring/viewPieces";
-import type { IAddedCurve } from "./IAddedCurve";
 import type { IAddedFrame } from "./IAddedFrame";
 import type { ITaken } from "./ITaken";
 import { askedTime } from "./askedTime";
 import { takenFrames } from "./takenFrames";
 import { takenValues } from "./takenValues";
 
-type Added = AutoMovieKinematicsMotionAddition.IAdded;
+type IPart = AutoMovieKinematicsMotionAddition.IPart;
 
 /** What is known of the share of an addition that was taken away. */
 interface IRemoved {
@@ -31,57 +26,57 @@ interface IRemoved {
 /**
  * Find for every addition of a staging which part of it the corrections took away.
  *
- * Each addition is laid once more, alone, over the motion before the corrections, and what it
- * changes there is its curve. The most that was taken is divided by the greatest size and not by
- * the size at that second, so a small correction where a wave passes 0 is a small share.
+ * What each addition brought is handed on as it was laid. On a coordinate the corrections are
+ * read against it, and draws on the same coordinate bear their share of them. On a frame it is
+ * what the frame lacks of the place to which the additions led it. The most that was taken is
+ * divided by the greatest size and not by the size at that second, so a small correction where a
+ * wave passes 0 is a small share.
  *
  * @returns The answers by number of the statement.
  */
-export function reportRemoved(context: IMeasureContext): ReadonlyMap<number, IRemoved> {
-  const { laid, motion, schedule, staging } = context;
+export function reportRemoved(
+  context: IMeasureContext,
+  { added, wanted = [] }: Pick<AutoMovieKinematicsStagingReporting.IProps, "added" | "wanted">,
+): ReadonlyMap<number, IRemoved> {
+  const { laid, motion, staging } = context;
   const answers: Map<number, IRemoved> = new Map();
   const numbers: readonly number[] = staging.statements.flatMap(({ statement }, number) => (statement.type === "addition" ? [number] : []));
   const open = (number: number, missing: string): void => {
-    answers.set(number, { removed: null, missing });
+    if (!answers.has(number)) answers.set(number, { removed: null, missing });
   };
-  if (laid === null) {
-    for (const number of numbers) open(number, "motion before the corrections");
+  if (laid === null || added === undefined) {
+    for (const number of numbers) open(number, laid === null ? "motion before the corrections" : "what the additions brought");
     return answers;
   }
 
-  const pieces: readonly IAutoMovieResolvedPieces[] = viewPieces(staging, laid);
-  const curves: Map<string, IAddedCurve[]> = new Map();
-  const frames: IAddedFrame[][] = [];
-  for (const number of numbers) {
-    const added: IAutoMovieStagingResult<Added> = AutoMovieKinematicsMotionAddition.add({
-      staging, schedule, pieces, additions: Int32Array.of(number), follows: [], tolerance: staging.staging.tolerance,
-    });
-    if (!added.success) {
-      open(number, added.errors[0]?.expected ?? "AutoMovieKinematicsMotionAddition.add");
-      continue;
-    }
-    for (const one of listCurves(number, pieces, added.value)) {
-      const key: string = `${one.body} ${one.coordinate}`;
-      curves.set(key, [...(curves.get(key) ?? []), one]);
-    }
-    for (const one of listFrames(staging.statements[number]!, number, added.value)) {
-      const same: IAddedFrame[] | undefined = frames.find(([first]) => sameValue(first!.frame, one.frame) && sameValue(first!.seen, one.seen));
-      if (same) same.push(one);
-      else frames.push([one]);
-    }
-  }
-  // What one addition takes of a correction depends on every other one at the same place.
-  const unknown: readonly number[] = [...answers.keys()];
+  // One that lasts at no second of the motion has nothing that could be taken, and one that was left out has no curve.
   for (const number of numbers)
-    if (!answers.has(number) && unknown.some((other) => meet(staging.statements[number]!, staging.statements[other]!)))
-      open(number, "size of another addition on the same coordinate or frame");
+    if (
+      typeof askedTime(context, staging.statements[number]!) !== "string" &&
+      !added.parts.some(({ statement }) => statement === number) && !added.frames.some(({ addition }) => addition === number)
+    ) open(number, "curve of this addition");
 
+  const curves: Map<string, IPart[]> = new Map();
+  for (const part of added.parts) {
+    const key: string = `${part.body} ${part.coordinate}`;
+    curves.set(key, [...(curves.get(key) ?? []), part]);
+  }
   const taken: ITaken[] = [...curves.values()].flatMap((parts) => takenValues(motion, laid, parts));
-  for (const parts of frames) {
+
+  const groups: IAddedFrame[][] = [];
+  for (const one of added.frames.flatMap((frame) => nameFrame(staging.statements[frame.addition]!, frame))) {
+    const same: IAddedFrame[] | undefined = groups.find(([first]) => sameValue(first!.frame, one.frame));
+    if (same) same.push(one);
+    else groups.push([one]);
+  }
+  for (const parts of groups) {
     const during: IAutoMovieMotionInterval | null = joinIntervals(context, parts);
-    const found: readonly ITaken[] | string = during === null ? [] : takenFrames(context, laid, parts, during);
+    if (during === null) continue;
+    const place: AutoMovieKinematicsBaseChecking.IWanted | undefined = wanted.find(({ statement, target }) =>
+      parts.some((one) => one.addition === statement && one.target === target));
+    const found: readonly ITaken[] | string = place === undefined ? "place to which the additions led this frame" : takenFrames(context, place, parts, during);
     if (typeof found !== "string") taken.push(...found);
-    else for (const { addition } of parts) if (!answers.has(addition)) open(addition, found);
+    else for (const { addition } of parts) open(addition, found);
   }
   for (const number of numbers)
     if (!answers.has(number))
@@ -92,33 +87,16 @@ export function reportRemoved(context: IMeasureContext): ReadonlyMap<number, IRe
   return answers;
 }
 
-/** The coordinates that an addition changed. A coordinate that it leaves keeps the curve that was handed on. */
-function listCurves(addition: number, before: readonly IAutoMovieResolvedPieces[], { pieces }: Added): readonly IAddedCurve[] {
-  return pieces.flatMap(({ body, coordinates, interval }) => {
-    const own: IAutoMovieResolvedPieces = before.find((one) => one.body === body && one.interval === interval)!;
-    return coordinates.flatMap((curve, coordinate) =>
-      curve === null || curve === own.coordinates[coordinate] ? [] : [{ addition, body, coordinate, interval, curve }]);
-  });
-}
-
-function listFrames(resolved: IAutoMovieResolvedStatement, addition: number, { frames }: Added): readonly IAddedFrame[] {
+/** The frame that an addition moves and the one in whose axes it is stated. */
+function nameFrame(resolved: IAutoMovieResolvedStatement, { addition, target, move, turn }: AutoMovieKinematicsMotionAddition.IFrame): readonly IAddedFrame[] {
   if (resolved.statement.type !== "addition") return [];
   const walk: StatementWalk = new StatementWalk(resolved);
-  const found: IAddedFrame[] = [];
-  for (const [target, { type }] of resolved.statement.on.entries()) {
+  for (const [number, { type }] of resolved.statement.on.entries()) {
     if (type !== "frame") continue;
     const [frame, seen] = [walk.frame(), walk.frame()];
-    for (const { move, turn } of frames.filter((one) => one.target === target)) found.push({ addition, frame, seen, move, turn });
+    if (number === target) return [{ addition, target, frame, seen, move, turn }];
   }
-  return found;
-}
-
-/** Whether two additions name one coordinate or one frame. */
-function meet(a: IAutoMovieResolvedStatement, b: IAutoMovieResolvedStatement): boolean {
-  return (
-    a.coordinates.some((one) => b.coordinates.some((other) => one.body === other.body && one.coordinates.some((coordinate) => other.coordinates.includes(coordinate)))) ||
-    a.frames.some((one) => b.frames.some((other) => sameValue(one, other)))
-  );
+  return [];
 }
 
 /** From the first begin to the last end of some additions, or `null` when none of them happens. */

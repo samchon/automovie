@@ -69,7 +69,7 @@ describe("prepareHumanSelfContactSurface", (): void => {
         },
       };
       const [pair]: IHumanSelfContactMeasurement["pairs"] = query.measure(posed).pairs;
-      assert.ok(Math.abs(pair!.depth - depth) < 1e-12);
+      assert.ok(Math.abs(pair!.depth! - depth) < 1e-12);
       return count;
     }
     assert.equal(reads(0.024), reads(0.002));
@@ -92,7 +92,7 @@ describe("prepareHumanSelfContactSurface", (): void => {
       surface.positions,
     ).pairs;
     assert.ok(pair!.crossings > 0);
-    assert.ok(Math.abs(pair!.depth - 0.002) < 1e-12, String(pair!.depth));
+    assert.ok(Math.abs(pair!.depth! - 0.002) < 1e-12, String(pair!.depth));
   });
 
   it("recognizes an open fan even through an interior incident face", (): void => {
@@ -126,7 +126,7 @@ describe("prepareHumanSelfContactSurface", (): void => {
         surface.positions,
       ).pairs;
       assert.ok(pair!.crossings > 0);
-      assert.ok(Math.abs(pair!.depth - 0.002) < 1e-12, String(pair!.depth));
+      assert.ok(Math.abs(pair!.depth! - 0.002) < 1e-12, String(pair!.depth));
     }
   });
 
@@ -147,7 +147,7 @@ describe("prepareHumanSelfContactSurface", (): void => {
     assert.ok(pair!.crossingArea > 0);
     assert.ok(pair!.contactArea > 0);
     // The tip lies straight below the sheet's face, so its depth is exact.
-    assert.ok(Math.abs(pair!.depth - depth) < 1e-12, `${pair!.depth}`);
+    assert.ok(Math.abs(pair!.depth! - depth) < 1e-12, `${pair!.depth}`);
     assert.ok(
       pair!.triangles.every(
         (t: number): boolean =>
@@ -166,7 +166,7 @@ describe("prepareHumanSelfContactSurface", (): void => {
       surface,
     ).measure(surface.positions);
     assert.equal(measured.pairs.length, 1);
-    assert.ok(Math.abs(measured.pairs[0]!.depth - 0.009) < 1e-12);
+    assert.ok(Math.abs(measured.pairs[0]!.depth! - 0.009) < 1e-12);
   });
 
   it("keeps both deepest vertices in region order through a refit", (): void => {
@@ -231,7 +231,7 @@ describe("prepareHumanSelfContactSurface", (): void => {
     const measured: IHumanSelfContactMeasurement =
       prepareHumanSelfContactSurface(surface).measure(surface.positions);
     assert.ok(measured.pairs[0]!.crossings > 0);
-    assert.equal(measured.pairs[0]!.depth, 0);
+    assert.equal(measured.pairs[0]!.depth, null);
     assert.deepEqual(measured.pairs[0]!.pockets, [null, null]);
   });
 
@@ -243,7 +243,7 @@ describe("prepareHumanSelfContactSurface", (): void => {
     const [pair]: IHumanSelfContactMeasurement["pairs"] = prepareHumanSelfContactSurface(surface).measure(
       surface.positions,
     ).pairs;
-    assert.ok(Math.abs(pair!.depth - 0.06) < 1e-12, String(pair!.depth));
+    assert.ok(Math.abs(pair!.depth! - 0.06) < 1e-12, String(pair!.depth));
   });
 
   it("counts sheets facing within a millimetre as contact without crossing", (): void => {
@@ -286,7 +286,7 @@ describe("prepareHumanSelfContactSurface", (): void => {
     for (let v: number = 25; v < posed.length / 3; ++v)
       posed[3 * v + 2] = posed[3 * v + 2]! - 0.008;
     const [pair]: IHumanSelfContactMeasurement["pairs"] = query.measure(posed).pairs;
-    assert.ok(Math.abs(pair!.depth - 0.006) < 1e-12);
+    assert.ok(Math.abs(pair!.depth! - 0.006) < 1e-12);
   });
 
   it("reads a region crossing itself by its deepest crossing corner", (): void => {
@@ -300,7 +300,7 @@ describe("prepareHumanSelfContactSurface", (): void => {
     ).pairs;
     assert.deepEqual(pair!.regions, ["sheet", "sheet"]);
     assert.ok(pair!.crossings > 0);
-    assert.ok(Math.abs(pair!.depth - 0.003) < 1e-12);
+    assert.ok(Math.abs(pair!.depth! - 0.003) < 1e-12);
   });
 
   it("separates a welded fold from a true crossing and a winding conflict", (): void => {

@@ -133,7 +133,7 @@ export function drawHandTool(
     sheet: below("bowlDepth", "The bowl is deeper than its wall."),
     ...own({ bowlWidth: length, bowlDepth: length }),
   };
-  // A plain block has no peen, so it refuses the length of one.
+  // A plain block has no peen, so it reports the length of one.
   const peen: IAutoMovieModelOption<Dimension> = {
     limits: own({ peenLength: below("headSpan", "The striking block is a part of the head.") }),
   };

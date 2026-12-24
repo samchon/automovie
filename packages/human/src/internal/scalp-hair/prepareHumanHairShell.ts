@@ -5,18 +5,19 @@ import { easeHumanHair as ease } from "./easeHumanHair";
 /**
  * Tabulate the skin that hair lies on.
  *
- * Ported from `scalpField` and `fromScalp` in Humanoit's
- * src/hair-studio/scalp-field.js at ab8ca9cf (MIT). A table of 160 azimuths and
+ * A table of 160 azimuths and
  * 96 elevations holds the outermost skin, ears included. A spread of the
  * highest cells bridges the hollows around the ear's rim, so hair passes over
  * the ear. Below the jaw the skull's own lowest ring clears the neck to the
- * side, down to the base of this neck. The source ends it 0.135 m under the eyes,
- * the neck of its one head. A neck that is wider than that ring clears the hair
- * by its own girth.
+ * side, down to the base of this neck. A neck that is wider than that ring clears
+ * the hair by its own girth.
  *
- * The source fills the cells from triangles. Here each cell casts one ray at
- * the same surface, and one that leaves through the open neck takes the
- * distance of the cell above it.
+ * Each cell casts one ray at the surface, and one that leaves through the open
+ * neck takes the distance of the cell above it.
+ *
+ * @reference Humanoit src/hair-studio/scalp-field.js at ab8ca9cf (MIT), `scalpField` and
+ *   `fromScalp`, ported. It fills the cells from triangles and ends the table
+ *   0.135 m under the eyes, the neck of its one head.
  *
  * @param cranium Head the hair lies on.
  */

@@ -30,7 +30,8 @@ export namespace IAutoMovieRigSweep {
 
     /**
      * Enable joint volume settlement for bound two-bone stations. Girth
-     * multipliers are applied afterward.
+     * multipliers are applied afterward. Where no scale reaches the volume at
+     * rest, the nearest is kept and the miss is told.
      */
     preserveVolume: boolean;
   }

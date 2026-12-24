@@ -7,7 +7,27 @@ import { entityFromModel } from "./entityFromModel";
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };
 
 describe("entityFromModel", (): void => {
-  test("synthesizes a prop entity with crank-levelled pedal coupling, carried part bodies, and slots", (): void => {
+  test("a joint takes the range and axes that its bone states, and is free without a range", (): void => {
+    const rest = { translation: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } };
+    const constraint = { flexion: { min: 0, max: 10 }, abduction: null, twist: null };
+    const axes = { flexion: { x: 0, y: 1, z: 0 }, abduction: { x: 0, y: 0, z: 1 }, twist: { x: 1, y: 0, z: 0 } };
+    const entity = entityFromModel({
+      id: "rigged", name: null, origin: "generated", materials: [], parts: [], asset: null, body: null,
+      skeleton: { id: "rig", bones: [
+        { bone: "hips", parent: null, rest, constraint: null },
+        { bone: "leftUpperArm", parent: "hips", rest, constraint: null },
+        { bone: "leftLowerArm", parent: "leftUpperArm", rest, constraint, axes },
+      ] },
+    });
+    const basis = { flexion: { x: 1, y: 0, z: 0 }, abduction: { x: 0, y: 0, z: 1 }, twist: { x: 0, y: 1, z: 0 } };
+    assert.deepEqual(entity.rig.bones.map(({ joint }) => joint), [
+      { type: "spherical", axes: basis, limit: { type: "free" } },
+      { type: "spherical", axes: basis, limit: { type: "free" } },
+      { type: "spherical", axes, limit: { type: "clinical", constraint } },
+    ]);
+  });
+
+  test("synthesizes a prop entity with one link for each declared joint, carried part bodies, and slots", (): void => {
     const bicycle: IAutoMovieModel = {
       id: "bike",
       name: "Bike",
@@ -46,7 +66,7 @@ describe("entityFromModel", (): void => {
     assert.equal(entity.profile, null);
     assert.deepEqual(
       entity.rig.bones.map((b) => b.bone),
-      ["root", "crank", "pedal#level", "pedal"],
+      ["root", "crank", "pedal"],
     );
     // Root body keeps only uncarried root parts ("frame").
     assert.deepEqual(entity.bodies[0]!.parts, ["frame"]);

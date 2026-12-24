@@ -314,13 +314,21 @@ export function resolveHumanoidRingModules(
     }
     const crownAt: (ratio: number) => IAutoMovieVector3 =
       prepareLerp(headCentre, crown);
-    // FaceBase 3D Facial Norms, age 23, European Caucasian combined group:
-    // 148.12 mm maximum width over 191.36 mm maximum length, rounded to 0.77
-    // (Weinberg et al., doi:10.1597/15-199, CDC tables 39061/DS2 pp. 3, 19).
-    // The stylized vault takes that ratio at the brow. Both measurements are
-    // skull maxima; the selection of the brow as their section is authored.
-    // Preserve the brow's circumference and front edge.
-    const cranialBreadthRatio: number = 0.77;
+    // The vault's own calipers give the share of its breadth in its length. A
+    // head without them takes the mean of FaceBase 3D Facial Norms, age 23,
+    // European Caucasian combined group: 148.12 mm maximum width over 191.36 mm
+    // maximum length, rounded to 0.77 (Weinberg et al., doi:10.1597/15-199,
+    // CDC tables 39061/DS2 pp. 3, 19).
+    // Both measurements are skull maxima. That the brow is their section, that
+    // it stands at 0.35 of the way from the joint to the crown and the upper
+    // band at 0.75, and the 0.92 of the former breadth are ESTIMATES without a
+    // source. Preserve the brow's circumference and front edge.
+    const vault: IAutoMovieResolveHumanoidRingModules.ISection | undefined =
+      head.section;
+    if (vault !== undefined && (vault.breadth <= 0 || vault.depth <= 0))
+      throw new Error(`Invalid vault section on ${head.bone}`);
+    const cranialBreadthRatio: number =
+      vault === undefined ? 0.77 : vault.breadth / vault.depth;
     const depth: number =
       (2 * Math.PI * head.radius) /
       ellipsePerimeterRamanujan1(1, cranialBreadthRatio);

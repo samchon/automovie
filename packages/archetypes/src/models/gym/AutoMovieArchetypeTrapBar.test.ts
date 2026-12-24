@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 
 import { GYM_INPUTS } from "../../executable/cases/internal/GYM_INPUTS";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
-import { assertArchetypeRefused } from "../../internal/test/archetypes/assertArchetypeRefused";
+import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeTrapBar } from "./AutoMovieArchetypeTrapBar";
@@ -45,8 +45,8 @@ describe("AutoMovieArchetypeTrapBar", (): void => {
     assert.ok(raise > 0 && model.affordances.every(({ id }) => !id.endsWith("HighGrip")));
   });
 
-  test("refuses handles outside the slanted sides and a raised handle inside the low one", (): void => {
+  test("reports handles outside the slanted sides and a raised handle inside the low one", (): void => {
     for (const change of [{ spacing: bar.flat - 0.05 }, { spacing: bar.between }, { raise: 0.02 }])
-      assertArchetypeRefused(AutoMovieArchetypeTrapBar.create({ location, ...bar, ...change }), /./);
+      assertArchetypeFault(AutoMovieArchetypeTrapBar.create({ location, ...bar, ...change }), /./);
   });
 });

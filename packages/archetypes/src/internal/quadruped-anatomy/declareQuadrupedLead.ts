@@ -36,7 +36,6 @@ export function declareQuadrupedLead(
         color: LEATHER,
         shape: {
           type: "tube",
-          segments: 32,
           radii: "face",
           stations: [
             { y: behind, outer, inner: neckRadius },

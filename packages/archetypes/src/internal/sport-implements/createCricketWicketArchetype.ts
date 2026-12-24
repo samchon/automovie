@@ -42,26 +42,10 @@ export function createCricketWicketArchetype(
         },
         constraints: [
           {
-            terms: { width: 1, diameter: -3, barrelLength: -2 },
-            minimum: 0,
-            reason: "Each barrel hangs between two stumps.",
-          },
-          {
             // Half a barrel and its shorter spigot, past half the gap.
             terms: { barrelLength: 2, shortSpigot: 4, width: -1, diameter: 3 },
             minimum: 0,
             reason: "Each spigot reaches its stump.",
-          },
-          {
-            // The shorter spigots end before the middle stump's own middle.
-            terms: { width: 1, diameter: -1, barrelLength: -2, shortSpigot: -4 },
-            minimum: 0,
-            reason: "The two bails share the middle stump.",
-          },
-          {
-            terms: { diameter: 0.342, spigotDiameter: -1 },
-            minimum: 0,
-            reason: "The spigot lies in the stump's groove.",
           },
           ...(kind === "senior"
             ? [

@@ -13,6 +13,7 @@ import type {
   AutoMovieSkinHelperBone,
   AutoMovieSkinJoint,
   AutoMovieVector3Tuple,
+  IAutoMovieConstructionDiagnostic,
   IAutoMovieConstructionRealization,
   IAutoMovieBone,
   IAutoMovieExpressionJoint,
@@ -171,6 +172,24 @@ describe("deriveHumanLidRig", (): void => {
     project(samples, counted);
     assert.ok(probes > 2 * samples.size);
     assert.ok(nclose(tip[0], 1.1 * RADIUS, 1e-12));
+  });
+
+  test("a pinned edge inside the globe is named and leaves the lining where the pose puts it", (): void => {
+    const radius = (): number => RADIUS;
+    const points: Map<number, IHumanLidPoint> = new Map();
+    const samples: Map<number, IHumanLidSample> = new Map();
+    const posed: AutoMovieVector3Tuple[] = [[0.9 * RADIUS, 0, 0], [1.01 * RADIUS, 0.001, 0], [1.1 * RADIUS, 0, 0.001]];
+    posed.forEach((point, v) => {
+      const rest: AutoMovieVector3Tuple = [1.1 * RADIUS, v * 0.001, 0];
+      const gap: number = Math.hypot(...rest) - RADIUS;
+      points.set(v, { rest, latitude: 0, elevation: 0, gap, spread: 0, turn: 0, roll: 0, lift: 0 });
+      samples.set(v, { point: [...point], posed: [...point], gap, upper: 0, lower: 0, conform: 1 });
+    });
+    const pierced: Set<number> = new Set();
+    prepareHumanLidChords(points, [0, 1, 2], new Map([[0, 0], [2, 0]]), radius, pierced)(samples, radius);
+    assert.deepEqual([...pierced], [0]);
+    assert.deepEqual(samples.get(0)!.point, posed[0]);
+    assert.ok(Math.hypot(...samples.get(1)!.point) < 1.2 * RADIUS);
   });
 
   /** Project the free second vertex while the first and third stay pinned. */
@@ -1054,6 +1073,28 @@ describe("deriveHumanLidRig", (): void => {
     }
   });
 
+  test("edges beside the pupil leave the columns and edges that meet leave the lids at rest", (): void => {
+    const { input, lids, positions } = syntheticLids();
+    const [side, other] = lids.sides;
+    const at = (degrees: number): number => side!.vertices.find((v) =>
+      Math.abs(Math.asin(Math.min(1, Math.max(-1, (positions[3 * v + 2]! - side!.centre[2]) / (RADIUS + 0.0002)))) * 180 / Math.PI - degrees) < 1 &&
+      positions[3 * v + 1]! > side!.centre[1])!;
+    const derive = (path: number[]): { rig: IHumanLidRig | null; notes: IAutoMovieConstructionDiagnostic[] } => {
+      const notes: IAutoMovieConstructionDiagnostic[] = [];
+      const margins: Map<number, [number[], number[]]> = new Map([[Math.sign(side!.centre[2]), [path, path]]]);
+      return { rig: deriveHumanLidRig({ ...input, margins }, notes), notes };
+    };
+    const beside = derive([at(8), at(14)]);
+    assert.deepEqual(beside.rig!.sides.map(({ contact, margins }) => [contact, margins]),
+      lids.sides.map(({ contact }) => [contact, undefined]));
+    assert.deepEqual(beside.notes.map(({ node, contract }) => [node, contract]),
+      [[side!.eye, "the edges of the lids cross the pupil"]]);
+    const closed = derive([at(-8), at(8)]);
+    assert.deepEqual(closed.rig!.sides.map(({ eye }) => eye), [other!.eye]);
+    assert.deepEqual(closed.notes.map(({ node, contract }) => [node, contract]),
+      [[side!.eye, "the lids are apart at rest"]]);
+  });
+
   test("each lid helper turns about its globe centre, keeping every point's distance to it", (): void => {
     const { restBones, lids, positions } = syntheticLids();
     const head: IAutoMovieResolvedBone = restBones.find(
@@ -1446,6 +1487,24 @@ describe("deriveHumanLidRig", (): void => {
       .filter(([name]): boolean => /LowerLid_|_squintBlink$/.test(name));
     assert.ok(lower.length > 0);
     assert.deepEqual(lower.filter(([, weight]): boolean => weight !== 0), []);
+  });
+
+  test.each([
+    ["up", -HUMAN_EYE_TURN.up, 0],
+    ["down", HUMAN_EYE_TURN.down, 0],
+    ["to the left", 0, HUMAN_EYE_TURN.outer],
+    ["to the right", 0, -HUMAN_EYE_TURN.outer],
+  ] as const)("a gaze %s without a blink weighs none of the blink's keys on its way", (
+    _: string, flexion: number, twist: number,
+  ): void => {
+    const read: ReturnType<typeof bindLids> = bindLids(syntheticLids(), ["eyeBlink"]);
+    for (const share of [0.25, 0.5, 0.75, 1]) {
+      const blinks: [string, number][] = read({ flexion: share * flexion, twist: share * twist }, []).keys
+        .filter(([name]): boolean => name.endsWith("Blink"));
+      assert.ok(blinks.length > 0);
+      // At the whole gaze the lid stands where the key starts, but for rounding.
+      assert.deepEqual(blinks.filter(([, weight]): boolean => weight > 1e-12), [], `at ${share} of the gaze`);
+    }
   });
 
   test("a lowered inward gaze keeps the lids' clearance off a bulging cornea", (): void => {

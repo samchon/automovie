@@ -4,6 +4,7 @@ import { describe, test } from "vitest";
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeOverheadBin } from "./AutoMovieArchetypeOverheadBin";
+import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 const FILE = "src/models/architecture/interior/AutoMovieArchetypeOverheadBin.test.ts";
 const REFERENCE = AutoMovieArchetypeOverheadBin.REFERENCE;
@@ -48,7 +49,7 @@ describe("AutoMovieArchetypeOverheadBin", (): void => {
         wall: 0,
       }),
     );
-    assert.ok(!built.success);
-    assert.ok(built.errors.some(({ segments }) => segments.includes("wall")));
+    const faults = requireDrawnFaults(built);
+    assert.ok(faults.some(({ segments }) => segments.includes("wall")));
   });
 });

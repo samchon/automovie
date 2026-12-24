@@ -6,34 +6,24 @@ A citation check finds a subject no event uses, an event no scene plays and a sc
 
 ## The table of relations
 
-`evidence.config.ts` belongs to the production and passes its table to `AutoMovieEvidenceConfig.create` from `@automovie/evidence`. `layers` names each part of the story and the parts it must cite. `sources` does the same for code.
+`evidence.config.ts` belongs to the production. Its `layers` name each part of the story and the parts it must cite, and its `sources` do the same for code. Files are found at any depth of a layer's folder.
 
-- A layer lies in `docs/body/<name>/` unless `root` names another folder. Its files are found at any depth, so a scene is found below a film, a part and an episode alike.
-- A new subject folder under `docs/body/settings/` or `docs/body/brief/` needs no change.
-- Add an entry for a layer the starter does not know, such as a storyboard, and list the layers it must cite in `cites`.
+- Add an entry for a layer the starter does not know, such as a storyboard, and delete one whose relation the production does not keep.
 - Set `exclusion: false` on a citation when nothing of the cited layer may be left out.
-- Narrow `files` to check a pilot, for example the screenplay's to `["<film>/001-part/**/*.md"]`.
-- Set `stage: "disabled"` on a layer that is still a draft.
-- Delete an entry whose relation the production does not keep.
+- Narrow `files` to check a pilot, for example the screenplay's to `["<film>/001-part/**/*.md"]`, and set `stage: "disabled"` on a layer that is still a draft.
 - Add checklists the layers answer under `docs/contracts/story/principles/`, in `common.md` for all layers or in a file with the layer's name.
-
-A config written for the `long` or `short` route, or with native claims, stays valid. No update needs a rewrite of the config. On those two routes a newer `@automovie/evidence` can report [files an older one passed over](reorganization.md#new-citation-errors-after-an-update).
 
 A relation whose citing or cited files do not exist yet is inactive and reports nothing. After changing folders, compare the active claims the report counts with those you expect.
 
 ## Writing a citation
 
-Name the cited file from the production's folder, then the heading's anchor, then the reason.
-
-In Markdown, put it in a comment under the heading that depends on it.
+Name the cited file from the production's folder, then the heading's anchor, then the reason. In Markdown, put it in a comment under the heading that depends on it. In code, put it in the doc comment of the exported declaration.
 
 ```md
 ## The crane lifts Mira {#e010-lift}
 
-<!-- @evidence docs/body/settings/vehicles/crane.md#reach The lift stays within the crane's reach. -->
+<!-- @evidence docs/body/settings/props/crane.md#reach The lift stays within the crane's reach. -->
 ```
-
-In code, put it in the doc comment of the exported declaration.
 
 ```ts
 /**
@@ -43,10 +33,10 @@ In code, put it in the doc comment of the exported declaration.
  */
 ```
 
-- Citing a file covers every heading in it.
-- When a fact deliberately has no use, write `@evidenceExclude` with the reason instead, unless the table forbids it.
-- Give each anchor a text that no other heading of its file produces, or the citation is ambiguous.
+Citing a file covers every heading in it. When a fact deliberately has no use, write `@evidenceExclude` with the reason instead, unless the table forbids it. Give each anchor a text that no other heading of its file produces.
 
 ## Running the check
 
 Run `pnpm run evidence` when a layer is complete and before handoff. Repair the text or the code that an error names. Never add a citation or change the table only to silence one.
+
+After an update, a config on the `long` or `short` route can report files an older `@automovie/evidence` passed over. Cite or exclude a file that belongs to the story, and move a note or an old draft out of the layer's folder.

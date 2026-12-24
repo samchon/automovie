@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigRoomOperations as Room } from "@automovie/geometry";
 import type { IAutoMovieResolvedRig, IAutoMovieResolvedStaging, IAutoMovieRigRelation } from "@automovie/interface";
 
 import { coordinateUnknowns } from "../staging-reading/coordinateUnknowns";
@@ -17,10 +18,10 @@ export function rigTies(staging: IAutoMovieResolvedStaging, roots: Int32Array, b
   const ties: IRigTie[] = [];
   for (const coupling of rig.couplings) {
     if (coupling.type === "sum") add(coupling.coordinates, true);
-    else if (coupling.type === "table") add([coupling.leader, coupling.follower], true);
     // The one that frees may stay where it is, so nothing has to move with the locked one.
     else if (coupling.type === "latch") add([coupling.locked, coupling.by], false);
-    else ties.push({ unknowns: wayBetween([coupling.a.link, coupling.b.link]), moves: true });
+    else if (coupling.type === "loop") ties.push({ unknowns: wayBetween([coupling.a.link, coupling.b.link]), moves: true });
+    else add([...Room.leadersOf(coupling, coupling.follower), coupling.follower], true);
   }
   rig.coordinates.forEach(({ by }, coordinate: number): void => {
     if (by !== null) add([coordinate, by.coordinate], false);

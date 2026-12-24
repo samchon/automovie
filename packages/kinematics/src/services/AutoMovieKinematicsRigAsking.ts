@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieResolvedCoordinateUse,
   IAutoMovieResolvedRig,
   IAutoMovieRigRange,
   IAutoMovieRigRelation,
@@ -7,8 +8,9 @@ import type {
 } from "@automovie/interface";
 
 import { askRig } from "../internal/rig-asking/askRig";
+import { divideTotal } from "../internal/rig-asking/divideTotal";
 
-/** Prove what the parts of a rig keep to each other, without a motion. */
+/** Answer what follows from a rig alone, without a motion. */
 export namespace AutoMovieKinematicsRigAsking {
   /** What is asked. */
   export interface IProps {
@@ -97,11 +99,39 @@ export namespace AutoMovieKinematicsRigAsking {
    * poses than `most`, and the answer is then `undecided` with the worst place
    * that was seen, and not `met`.
    *
-   * It gives no pose. A pose is a staging of its own or a sweep of the rig. It
-   * refuses a slide without a range and names that the rig does not have. The cost
+   * Every relation has an answer, in the order in which they are asked. One that
+   * names what the rig does not have, may be missed by no length or moves on a slide
+   * without a range is `untested`, and an error tells why. The others are answered all
+   * the same. A number of poses or a range that cannot be taken gives way to the nearest
+   * one, which an error names.
+   *
+   * It gives no pose. A pose is a staging of its own or a sweep of the rig. The cost
    * doubles with each halving of each joint that counts.
    */
-  export function ask(props: IProps): IAutoMovieStagingResult<readonly IAnswer[]> {
+  export function ask(props: IProps): IAutoMovieStagingResult<readonly IAnswer[], readonly IAnswer[]> {
     return askRig(props);
+  }
+
+  /** A total that several coordinates of one rig share. */
+  export interface ITotal {
+    /** The rig. */
+    readonly rig: IAutoMovieResolvedRig;
+
+    /** The coordinates, with their stated parts. */
+    readonly use: Pick<IAutoMovieResolvedCoordinateUse, "coordinates" | "shares">;
+
+    /** The sum of their values, in their unit. */
+    readonly total: number;
+  }
+
+  /**
+   * Divide a total among the coordinates that share it, in their order.
+   *
+   * Stated parts divide it. Without them the parts are those with the least sum of the
+   * comfort that the rig states, within the ranges, and equal where none states any. The
+   * parts always sum to the total, so one that the ranges cannot take goes beyond them.
+   */
+  export function divide({ rig, use, total }: ITotal): readonly number[] {
+    return divideTotal(rig, use, total);
   }
 }

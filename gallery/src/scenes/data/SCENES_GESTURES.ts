@@ -1,13 +1,15 @@
 import type { IAutoMovieMotionFrameTargetSite, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieMotionHumanSocial } from "@automovie/motions";
 
-import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
+import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { IScene } from "../structures/IScene";
 import { HUSH } from "./HUSH";
 import { SceneBuild } from "./SceneBuild";
 import { SCENE_GESTURES } from "./SCENE_GESTURES";
+import { preparePlacedObject } from "./preparePlacedObject";
+import { prepareTabletop } from "./prepareTabletop";
 
-const { act, mutual, object, person, scene, seat, to, world }: typeof SceneBuild =
+const { act, counter, mutual, object, person, scene, seat, staged, to, world }: typeof SceneBuild =
   SceneBuild;
 
 /** The portrait's subject at both exposure cues. */
@@ -133,7 +135,7 @@ export const SCENES_GESTURES: readonly IScene[] = [
             type: "proportional",
             of: { type: "site", site: "mouth" },
             axes: "heading",
-            x: { metres: 0.03 },
+            x: { shares: { handBreadth: 0.35 } },
           },
         }),
         act("gesture", SCENE_GESTURES.touchFace),
@@ -156,13 +158,13 @@ export const SCENES_GESTURES: readonly IScene[] = [
             type: "proportional",
             of: { type: "site", site: "cheekLeft" },
             axes: "heading",
-            y: { metres: 0.03 },
+            y: { shares: { handBreadth: 0.35 } },
           },
           right: {
             type: "proportional",
             of: { type: "site", site: "cheekRight" },
             axes: "heading",
-            y: { metres: 0.03 },
+            y: { shares: { handBreadth: 0.35 } },
           },
         }),
         act("checkWatch", SCENE_GESTURES.watch),
@@ -208,7 +210,7 @@ export const SCENES_GESTURES: readonly IScene[] = [
                       type: "proportional",
                       of: { type: "site", site: "nape" },
                       axes: "heading",
-                      x: { metres: 0.025 },
+                      x: { shares: { handBreadth: 0.3 } },
                     },
                   },
                 },
@@ -228,7 +230,7 @@ export const SCENES_GESTURES: readonly IScene[] = [
       ]),
     ],
   ),
-  scene(
+  staged(
     {
       id: "snapshot",
       title: "Snapshot",
@@ -239,8 +241,9 @@ export const SCENES_GESTURES: readonly IScene[] = [
       needs: [],
     },
     "snapshot",
-    [
-      person("fay", "m2", 0, 0.12, 0, [
+    { fay: "m2", gil: "f1" },
+    ({ fay, gil }, compiler) => ({ performers: [
+      person("fay", fay.body, 0, 0.12, 0, [
         act("pickUp", {
           prop: "camera",
           handle: "grip",
@@ -293,7 +296,7 @@ export const SCENES_GESTURES: readonly IScene[] = [
           fall: 0.3,
         }),
       ]),
-      person("gil", "f1", 0, 2.5, 180, [
+      person("gil", gil.body, 0, 2.5, 180, [
         act("stand", { hold: 0.2 }),
         act("crossFingers", SCENE_GESTURES.crossFingers, { sync: { of: "sn-shot1", event: "atCamera", align: "stroke" } }),
         act("stand", { hold: 0.2 }),
@@ -312,23 +315,16 @@ export const SCENES_GESTURES: readonly IScene[] = [
           { sync: { of: "sn-come", event: "strokeEnd" } },
         ),
         act("look", {
-          target: {
-            type: "world",
-            transform: {
-              position: { x: 0, y: 1.35, z: 0.35 },
-              rotation: { x: 0, y: 0, z: 0, w: 1 },
-            },
-          },
+          target: { type: "site", entity: "camera", site: "screen" },
           rise: 0.2,
           hold: 0.2,
           fall: 0.2,
         }),
       ]),
     ],
-    [
-      object("counter", "createTable", "counter", 0, 0.65, 180, 0, { length: 1.8, mass: 65 }),
-      object("camera", "createCamera", undefined, -0.18, 0.42, 0, 0.914),
-    ],
+    objects: counter("counter", { x: 0, z: 0.12, yaw: 0, measure: fay.measure }, [
+      { subject: "camera", producer: "createCamera" },
+    ], compiler) }),
   ),
   scene(
     {
@@ -482,7 +478,7 @@ export const SCENES_GESTURES: readonly IScene[] = [
       }),
     ],
   ),
-  scene(
+  SceneBuild.lazyScene(
     {
       id: "wine-toast",
       title: "Wine toast",
@@ -492,68 +488,76 @@ export const SCENES_GESTURES: readonly IScene[] = [
       roles: { val: "host", wes: "guest", xio: "friend", yeo: "friend" },
       needs: [],
     },
-    "wine-toast",
-    [
-      // Each takes the glass by its bowl: a precision pinch on the thin stem
-      // closes the thumb inside it.
-      person("val", "f1", 0, -0.62, 0, [
-        act("pickUp", { prop: "g1", handle: "body", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
-      ]),
-      person("wes", "m1", 0, 0.62, 180, [
-        act("pickUp", { prop: "g2", handle: "body", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
-      ]),
-      person("xio", "m2", -0.62, 0, 90, [
-        act("pickUp", { prop: "g3", handle: "body", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
-      ]),
-      person("yeo", "f2", 0.62, 0, 270, [
-        act("pickUp", { prop: "g4", handle: "body", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
-      ]),
-    ],
-    [
-      // One place per side. Each bowl sits in front of its owner's right
-      // shoulder, with a shared destination over the centre of the table.
-      { ...object("table", "createTable", "dining", 0, 0, 0, 0, { length: 0.8, height: 0.736, mass: 34 }), fixed: true },
-      object("g1", "createDrinkware", "wineGlass", -0.15, -0.31, 0, 0.736, { mass: 0.18, wall: 0.002 }),
-      object("g2", "createDrinkware", "wineGlass", 0.15, 0.31, 180, 0.736, { mass: 0.18, wall: 0.002 }),
-      object("g3", "createDrinkware", "wineGlass", -0.31, 0.15, 90, 0.736, { mass: 0.18, wall: 0.002 }),
-      object("g4", "createDrinkware", "wineGlass", 0.31, -0.15, 270, 0.736, { mass: 0.18, wall: 0.002 }),
-    ],
-    [
-      mutual({
-        name: "toast",
-        cast: { host: "val", guest: "wes" },
-        params: {
-          approach: 0.45,
-          hold: 0.4,
-          withdraw: 0.4,
-          width: 0.07,
-          at: world(0, 1.15, 0),
-          sides: { host: "right", guest: "right" },
-          glasses: {
-            host: { prop: "g1", rim: "lip" },
-            guest: { prop: "g2", rim: "lip" },
-          },
-        },
-      }),
-      mutual({
-        name: "toastOfFour",
-        cast: { host: "val", guest: "wes", third: "xio", fourth: "yeo" },
-        params: {
-          approach: 0.45,
-          hold: 0.4,
-          withdraw: 0.4,
-          sides: { host: "right", guest: "right", third: "right", fourth: "right" },
-          glasses: {
-            host: { prop: "g1", rim: "lip" },
-            guest: { prop: "g2", rim: "lip" },
-            third: { prop: "g3", rim: "lip" },
-            fourth: { prop: "g4", rim: "lip" },
-          },
-          first: { width: 0.07, at: world(0, 1.15, 0) },
-          second: { width: 0.07, at: world(0, 1.15, 0) },
-        },
-      }),
-    ],
+    (compiler, about) => {
+      const table = { ...object("table", "createTable", "dining", 0, 0, 0, 0, { length: 0.8, height: 0.736, mass: 34 }), fixed: true };
+      const top = prepareTabletop(table, compiler);
+      const GLASS = { producer: "createDrinkware", kind: "wineGlass", params: { mass: 0.18, wall: 0.002 } } as const;
+      return scene(
+        about,
+        "wine-toast",
+        [
+          // Each takes the glass by its bowl: a precision pinch on the thin stem
+          // closes the thumb inside it.
+          person("val", "f1", 0, -0.62, 0, [
+            act("pickUp", { prop: "g1", handle: "body", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
+          ]),
+          person("wes", "m1", 0, 0.62, 180, [
+            act("pickUp", { prop: "g2", handle: "body", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
+          ]),
+          person("xio", "m2", -0.62, 0, 90, [
+            act("pickUp", { prop: "g3", handle: "body", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
+          ]),
+          person("yeo", "f2", 0.62, 0, 270, [
+            act("pickUp", { prop: "g4", handle: "body", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
+          ]),
+        ],
+        [
+          table,
+          // One place per side. Each bowl sits in front of its owner's right
+          // shoulder, with a shared destination over the centre of the table.
+          top.lay({ subject: "g1", ...GLASS, yaw: 180 }, 0.15, 0.71),
+          top.lay({ subject: "g2", ...GLASS, yaw: 0 }, -0.15, 0.09),
+          top.lay({ subject: "g3", ...GLASS, yaw: 270 }, 0.31, 0.25),
+          top.lay({ subject: "g4", ...GLASS, yaw: 90 }, -0.31, 0.55),
+        ],
+        [
+          mutual({
+            name: "toast",
+            cast: { host: "val", guest: "wes" },
+            params: {
+              approach: 0.45,
+              hold: 0.4,
+              withdraw: 0.4,
+              width: 0.07,
+              at: world(0, 1.15, 0),
+              sides: { host: "right", guest: "right" },
+              glasses: {
+                host: { prop: "g1", rim: "lip" },
+                guest: { prop: "g2", rim: "lip" },
+              },
+            },
+          }),
+          mutual({
+            name: "toastOfFour",
+            cast: { host: "val", guest: "wes", third: "xio", fourth: "yeo" },
+            params: {
+              approach: 0.45,
+              hold: 0.4,
+              withdraw: 0.4,
+              sides: { host: "right", guest: "right", third: "right", fourth: "right" },
+              glasses: {
+                host: { prop: "g1", rim: "lip" },
+                guest: { prop: "g2", rim: "lip" },
+                third: { prop: "g3", rim: "lip" },
+                fourth: { prop: "g4", rim: "lip" },
+              },
+              first: { width: 0.07, at: world(0, 1.15, 0) },
+              second: { width: 0.07, at: world(0, 1.15, 0) },
+            },
+          }),
+        ],
+      );
+    },
   ),
   SceneBuild.lazyScene(
     {
@@ -565,24 +569,15 @@ export const SCENES_GESTURES: readonly IScene[] = [
       roles: { tad: "challenger", uri: "champion" },
       needs: [],
     },
-    (compiler) => {
-      /** The actual receiving plane shared by both elbows. */
-      const armTable: IAutoMovieVector3 = ArchetypeRegistry.build(
-        "createTable",
-        { kind: "dining", mass: 34 },
-        1,
-        compiler,
-      ).affordance("top").frame.translation;
+    (compiler, about) => {
+      const table: IPlaygroundComposition.IObject = {
+        ...object("table", "createTable", "dining", 0, 0, 0, 0, { mass: 34 }),
+        fixed: true,
+      };
+      /** The receiving plane shared by both elbows. */
+      const armTable: IAutoMovieVector3 = preparePlacedObject(table, compiler).at()("top").position;
       return scene(
-        {
-          id: "arm-wrestle",
-          title: "Arm wrestle",
-          summary:
-            "A challenger and a champion size each other up, sit and arm-wrestle; the champion wins.",
-          setting: "everyday",
-          roles: { tad: "challenger", uri: "champion" },
-          needs: [],
-        },
+        about,
         "arm-wrestle",
         [
           person("tad", "m1", 0, -0.45, 0, [
@@ -611,7 +606,7 @@ export const SCENES_GESTURES: readonly IScene[] = [
           ]),
         ],
         [
-          { ...object("table", "createTable", "dining", 0, 0, 0, 0, { mass: 34 }), fixed: true },
+          table,
           { ...object("chairT", "createSeat", "dining", 0, -0.6, 0, 0, { mass: 5 }), fixed: true },
           { ...object("chairU", "createSeat", "dining", 0, 0.6, 180, 0, { mass: 5 }), fixed: true },
         ],

@@ -3,6 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeSpoon } from "../../models/props/household/AutoMovieArchetypeSpoon";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
+import { touching } from "../contact-surfaces/touching";
 import { declareCutleryBowl } from "./declareCutleryBowl";
 import { declareToolHandle } from "./declareToolHandle";
 import { drawHandTool } from "./drawHandTool";
@@ -28,7 +29,7 @@ export function createSpoonArchetype(
     draw: drawHandTool("spoon", params, seed),
     parts: [handle.part, bowl.part],
     connections: [bowl.connection],
-    sites: [handle.site, bowl.site],
+    sites: touching([handle.site, bowl.site]),
     physics: {
       mass: quantity("mass"),
       material: "composite",

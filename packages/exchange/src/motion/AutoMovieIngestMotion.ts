@@ -3,19 +3,21 @@ import type { IAutoMovieMotionImport } from "@automovie/interface";
 import { readBvhMotion } from "../internal/motion-import/bvh/readBvhMotion";
 import { readGltfMotion } from "../internal/motion-import/gltf/readGltfMotion";
 import { readVrmaMotion } from "../internal/motion-import/gltf/readVrmaMotion";
-import { prepareImportedMotion } from "../internal/motion-import/prepareImportedMotion";
+import { prepareClip } from "../internal/motion-import/prepareClip";
 
-/** Reads humanoid motion files and converts a confirmed take to clinical motion. */
+/** Reads motion files of any body and prepares a take for the fit to a rig. */
 export namespace AutoMovieIngestMotion {
   /**
    * Reads a BVH file at its own frame times.
    *
-   * A position channel replaces that axis of the joint's offset.
+   * A position channel replaces that axis of the joint's offset. The motion ends at the
+   * first row that cannot be read, and the findings say so.
    *
-   * @param bytes Complete UTF-8 file, borrowed for the read.
+   * @param bytes Complete file, borrowed for the read.
    * @param options Length unit, facing and size limit, which BVH cannot state.
-   * @returns Owned nodes, one take and proposed bones.
-   * @throws On malformed text, an invalid option or an exceeded limit.
+   * @returns Owned nodes and one take. No take if no row can be read.
+   * @throws On a hierarchy that cannot be read, a length unit or a limit that is not
+   *   positive, or an exceeded limit.
    */
   export function readBvh(
     bytes: Uint8Array,
@@ -27,12 +29,14 @@ export namespace AutoMovieIngestMotion {
   /**
    * Reads every animation of a glTF or GLB file, told apart by content.
    *
-   * No mesh or skin is required.
+   * No mesh or skin is required. A VRM 0.x model, which faces -Z, is turned to +Z
+   * with its clips. The findings say so and name every part that breaks the format, with
+   * how it was read instead.
    *
    * @param bytes Complete container, borrowed for the read.
    * @param options Access to external buffers.
-   * @returns Owned nodes, takes and proposed bones.
-   * @throws On a malformed container, node or animation, or without one.
+   * @returns Owned nodes and takes.
+   * @throws On bytes that are no glTF 2.0 container.
    */
   export function readGltf(
     bytes: Uint8Array,
@@ -46,9 +50,9 @@ export namespace AutoMovieIngestMotion {
    *
    * @param bytes Complete glTF or GLB container, borrowed for the read.
    * @param options Access to external buffers.
-   * @returns Owned nodes, takes, declared bones, expressions and gaze.
-   * @throws As {@link readGltf} does, and on a missing, unsupported or invalid
-   *   `VRMC_vrm_animation` extension.
+   * @returns Owned nodes, takes, declared bones, expressions and gaze. A file without
+   *   the `VRMC_vrm_animation` extension gives what {@link readGltf} does.
+   * @throws As {@link readGltf} does.
    */
   export function readVrma(
     bytes: Uint8Array,
@@ -58,22 +62,23 @@ export namespace AutoMovieIngestMotion {
   }
 
   /**
-   * Converts one confirmed take once, for any number of target figures.
+   * Prepares one take for any number of rigs.
    *
-   * Pass the result to Core retargeting with each target. Mapped source rests
-   * must hold the VRM T-pose, with any local axes. The returned skeleton keeps
-   * their joint positions and drops their rest rotations.
+   * Pass `clip` and `links` to `AutoMovieKinematicsClipFitting.fit` with each rig and the
+   * map that says which node stands for which link. `declared` proposes what the file
+   * itself says, and {@link AutoMovieIngestJoints} what names suggest. No joint is asked
+   * for, and several bodies may stand in one file.
    *
-   * @param selection Source, take, confirmed bones and identities.
-   * @returns The normalized skeleton, its motion, every track left out and a
-   *   receipt whose key names everything that decided them.
-   * @throws On a pinned file other than the one read, an unknown take, an invalid
-   *   mapping, mixed interpolation laws, or an animated node without a bone above
-   *   a mapped one.
+   * A pinned file other than the one read and a take that the file does not have are told
+   * in `findings`. The take is then that of the bytes at hand, or one that moves nothing.
+   *
+   * @param selection Source, take and pinned file.
+   * @returns The take and the tree as the file states them, with a receipt whose key
+   *   names their content.
    */
   export function prepare(
     selection: IAutoMovieMotionImport.ISelection,
   ): IAutoMovieMotionImport.IPrepared {
-    return prepareImportedMotion(selection);
+    return prepareClip(selection);
   }
 }

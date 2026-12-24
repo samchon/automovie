@@ -11,10 +11,9 @@ export namespace IAutoMovieSolveBoundedDisplacement {
    *
    * `solveBoundedDisplacement` admits the full quadratic problem before
    * selecting constraints. It adds each group's worst unsatisfied row in
-   * deterministic input order, checks every original row after each solve, and
-   * throws on numerical refusal, exhausted rounds or an unsatisfied
-   * already-selected system. Geometry, mass interpretation and numerical
-   * scaling belong to the caller.
+   * deterministic input order and checks every original row after each solve.
+   * When the rows cannot all be met, the best travel stands beside an error.
+   * Geometry, mass interpretation and numerical scaling belong to the caller.
    */
   export interface IInput {
     /**
@@ -40,25 +39,26 @@ export namespace IAutoMovieSolveBoundedDisplacement {
      */
     tolerance: number;
     /**
-     * Positive safe-integer limit on restricted solves; an unresolved problem
-     * at that count throws instead of returning partial travel.
+     * Positive safe-integer limit on restricted solves; a problem that is
+     * unresolved at that count gives its best travel beside an error.
      *
      * @exclusiveMinimum 0
      */
     maximumRounds: number;
   }
   /**
-   * Admitted displacement and the complete-row measurement that accepted it.
+   * Displacement and the measurement of every row on it.
    *
    * The returned travel has been clipped to each exact [0, upper] box and then
    * checked against every original row. Uninvolved coordinates retain the exact
-   * zero optimum. No result is returned for a failed numerical solve or an
-   * exhausted work budget.
+   * zero optimum. Beside an error it is the travel with the smallest violation
+   * of all rounds.
    */
   export interface IResult {
     /**
      * Caller-owned displacement vector in original coordinate order, with 0 <=
-     * travel[i] <= upper[i] and every row within tolerance.
+     * travel[i] <= upper[i], and with every row within tolerance unless an error
+     * stands beside it.
      */
     travel: number[];
     /**
@@ -74,8 +74,8 @@ export namespace IAutoMovieSolveBoundedDisplacement {
      */
     rounds: number;
     /**
-     * Last admitted quadratic status, 1 after numerical work, or null when the
-     * zero start was accepted without calling the numerical solver.
+     * Status of the last quadratic solve behind this travel, 1 after numerical
+     * work, or null when it is the zero start.
      */
     status: number | null;
   }

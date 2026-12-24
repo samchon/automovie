@@ -64,6 +64,10 @@ export function nameParts(reading: IReading, entry: IReadingEntry, statement: Pl
       case "statement": addStatement(segments, value as string, holder["type"]); break;
       case "moment": addMoment(value as IAutoMovieInstantReference, segments); break;
       case "interval": case "window": addWindow(value as IAutoMovieStagingWindow, segments); break;
+      // These fields hold plain values, or fields that the walk meets by themselves.
+      case "bounds": case "directions": case "duration": case "list": case "measure": case "number": case "predicate":
+      case "record": case "rotation": case "scalar": case "transform": case "union": case "until": case "value": case "vector":
+        break;
     }
     return value;
   });

@@ -3,6 +3,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWall } from "../../models/architecture/building/AutoMovieArchetypeWall";
+import { touching } from "../contact-surfaces/touching";
 import { WALL_UNITS } from "./WALL_UNITS";
 import { WALL_MASONRY_MODULE } from "./WALL_MASONRY_MODULE";
 
@@ -70,7 +71,7 @@ export function createWallArchetype(
     connections: [
       { parent: { part: null }, child: { part: "wall", align: { y: "min" } } },
     ],
-    sites: [
+    sites: touching([
       {
         id: "face",
         kind: "surface",
@@ -99,7 +100,7 @@ export function createWallArchetype(
             },
           ]
         : []),
-    ],
+    ]),
     ...(breach === undefined
       ? {}
       : { fragments: [{ id: "block", parts: ["wall"], each: "loose" }] }),

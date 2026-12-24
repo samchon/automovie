@@ -1,4 +1,7 @@
-import { AutoMovieGeometryRigOperations as Rig } from "@automovie/geometry";
+import {
+  AutoMovieGeometryExpressionChannelsOperations as Channels,
+  AutoMovieGeometryRigOperations as Rig,
+} from "@automovie/geometry";
 import { AutoMovieHumanPhysicalStandingPose } from "@automovie/human";
 import type {
   IAutoMovieCompilerMotion as Motion,
@@ -67,8 +70,8 @@ export namespace AutoMovieKinematicsMotion {
         pinStance,
         fitStanding: AutoMovieHumanPhysicalStandingPose.fit,
         expression: (input) => constraintResult("$input.expression",
-          () => Rig.prepareExpression(input)(input.expression, input.visemes, input.voiceEffort).weights),
-        visemes: (input) => constraintResult("$input.visemes", () => Rig.visemeChannels(input)),
+          () => Rig.prepareExpression(input, Channels.HUMAN_FACE_SHAPES)(input.expression, input.visemes, input.voiceEffort).weights),
+        visemes: (input) => constraintResult("$input.visemes", () => Rig.visemeChannels(input, Channels.HUMAN_FACE_SHAPES)),
       };
       const query: Motion["query"] = {
         ...read,

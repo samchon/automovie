@@ -130,6 +130,15 @@ test("rebuilds the active support when a stiff component outlasts its neighbour"
     if (i !== 3 && i !== 12) assert.equal(shift[i], 0);
 });
 
+test("tells that the limit does not hold where two fixed corners lie too far apart", (): void => {
+  const ids: Int32Array = new Int32Array([0, 1, 2]);
+  const limit: ReturnType<ReturnType<typeof prepareStretchLimit>> =
+    prepareStretchLimit(ids, new Float64Array([1, 0, 1]), new Float64Array([0.5]), new Int32Array([2]), new Float64Array([0, 0, 1]), ids, new Float64Array(3), 2)();
+  const shift: Float64Array = new Float64Array(9);
+  assert.deepEqual(limit(new Float64Array([0, 0, 0, 3, 0, 0, 0, 1, 0]), shift, new Float64Array(9)), { stretched: true, leaned: false });
+  assert.ok(shift.every(Number.isFinite));
+});
+
 test("restores the stretch limit when a fixed edge precludes the requested inclination", (): void => {
   // A fixed first column of (0.6, 0.6) cannot have unit projection
   // on the frame's first axis. Its length is still strictly below one.
@@ -148,10 +157,10 @@ test("restores the stretch limit when a fixed edge precludes the requested incli
   const positions: Float64Array = new Float64Array([0, 0, 0, 0.6, 0.6, 0, 1, 3, 0]);
   const shift: Float64Array = new Float64Array(9);
   const rhs: Float64Array = new Float64Array(9);
-  limit(positions, shift, rhs, new Float64Array([1, 0, 0, 0, 1, 0, 0, 0, 1]));
+  assert.deepEqual(limit(positions, shift, rhs, new Float64Array([1, 0, 0, 0, 1, 0, 0, 0, 1])), { stretched: false, leaned: true });
   assertFixedEdgeBound(shift, 1);
   const restored: Float64Array = shift.slice();
-  limit(positions, shift, rhs);
+  assert.deepEqual(limit(positions, shift, rhs), { stretched: false, leaned: false });
   assertIdenticalShift(shift, restored);
 });
 

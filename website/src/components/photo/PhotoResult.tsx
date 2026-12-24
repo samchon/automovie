@@ -287,7 +287,8 @@ function Parameters({ heads, measurement, photos }: IProps): ReactElement {
     </div>}
     {measurement && <PhotoComparison views={photos} preview={preview} stature={measurement.anatomy.stature} />}
     {preview && <>
-      <p role="status">Parameters accepted. Both files keep the edited values and omit survey predictions.
+      {preview.problem && <p role="alert">These entries were changed so that the parameters can be used. {preview.problem}</p>}
+      <p role="status">Parameters accepted. Both files keep the values shown above and omit survey predictions.
         Use the versioned record to check compatibility when reopening the file.</p>
       <label>Open portrait evidence for these parameters
         <input type="file" accept=".json,application/json" onChange={(event): void => {

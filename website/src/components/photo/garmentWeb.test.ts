@@ -22,9 +22,12 @@ test("parameter editing keeps absent and explicit clothing separate from public 
     const result = await resolvePhotoParameters(JSON.stringify({
       ...generated.parameters, appearance: { ...appearance, underwear },
     }));
-    if (bottom === "invalid") assert.equal(typeof result, "string");
-    else {
+    if (bottom === "invalid") {
+      assert.match(typeof result === "string" ? result : result.problem ?? "", /underwear/u);
+      if (typeof result !== "string") assert.notEqual(result.parameters.appearance?.underwear?.bottom, bottom);
+    } else {
       if (typeof result === "string") assert.fail(result);
+      assert.equal(result.problem, undefined);
       assert.deepEqual(result.parameters.appearance?.underwear, underwear);
     }
   }

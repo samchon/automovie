@@ -17,17 +17,17 @@ import { readRigidFrame } from "./readRigidFrame";
  *   coordinates.
  */
 export function readHinge(
-  { rigids, movers }: Pick<ILooseCase, "rigids" | "movers">,
+  one: Pick<ILooseCase, "rigids" | "movers" | "shifts">,
   joint: ILooseJoint,
   states: Float64Array,
   turns: Float64Array,
   second: number,
   side: "left" | "right",
 ): { readonly base: Float64Array; readonly link: Float64Array; readonly reading: IJointReading } {
-  const { child, parent, mover, frame, first, freedoms } = joint;
-  const carrier: Float64Array = parent < 0 ? readMover(movers[mover], null, second, side) : readRigidFrame(rigids, states, parent, second);
+  const { child, parent, mover, shift, frame, first, freedoms } = joint;
+  const carrier: Float64Array = parent < 0 ? readMover(one.movers[mover], null, second, side) : readRigidFrame(one, states, parent, second, shift, side);
   const base: Float64Array = new Float64Array(FRAME);
   carryFrame(carrier, 0, frame, 0, base, 0);
-  const link: Float64Array = readRigidFrame(rigids, states, child, second);
+  const link: Float64Array = readRigidFrame(one, states, child, second, -1, side);
   return { base, link, reading: readJoint(joint, base, link, [...turns.subarray(first, first + freedoms.length)]) };
 }

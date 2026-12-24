@@ -145,7 +145,54 @@ describe("reconstructMetaballs", () => {
     assert.equal(result.value[1]!.meshToSource, null);
   });
 
-  test("distinguishes exhausted work, cancellation and malformed coefficients", () => {
+  test("draws every readable field of a document with malformed parts", () => {
+    const artifact: Artifact = fit(pair());
+    const [first, second] = artifact.parts;
+    const field = first!.field!;
+    const ball = field.balls[0]!;
+    const sound: IAutoMovieMesh = read(JSON.stringify(artifact), 0.014).parts[1]!.mesh!;
+    function replay(...parts: unknown[]): Artifact.IReplay {
+      const result = Reconstruction.reconstructMetaballs(
+        JSON.stringify({ ...artifact, parts: [...parts, second] }), { spacing: 0.014 },
+      );
+      assert.ok(result.success && result.type === "partial");
+      assert.deepEqual(result.value.parts.at(-1)!.mesh, sound);
+      return result.value;
+    }
+    // A repeated or missing name gets a stand-in.
+    assert.deepEqual(replay(first, first).artifact.parts.map((p) => p.id), ["body", "part-1", "cap"]);
+    assert.equal(replay({ ...first, id: 3 }).parts[0]!.id, "part-0");
+    // A wrong fit record does not cost the shape.
+    for (const change of [
+      { coverage: -1 }, { coverage: "1" }, { residual: false }, { residual: "0" }, { diagnostics: [1] },
+      { iterations: 1.5 },
+    ]) {
+      const result: Artifact.IReplay = replay({ ...first, ...change });
+      const part: Artifact.IPart = result.artifact.parts[0]!;
+      assert.deepEqual([part.termination, part.residual, part.diagnostics], ["invalid", null, ["Malformed fit record."]]);
+      assert.ok(result.parts[0]!.mesh?.indices?.length, JSON.stringify(change));
+    }
+    // A wrong element is left out, and a field without any other has no surface.
+    const doubled: Artifact.IPart = replay({ ...first, field: { ...field, balls: [ball, ball] } }).artifact.parts[0]!;
+    assert.deepEqual(doubled.field!.balls, [ball]);
+    assert.deepEqual(doubled.diagnostics, ["Malformed or repeated elements left out: 1 of 2."]);
+    for (const saved of [
+      { ...field, version: 9 },
+      ...[
+        [{ ...ball, id: null }],
+        ...[[0, 0], [0, 0, 0, 0], [0, null, 0], [0, 0, "0"], null].map(center => [{ ...ball, center }]),
+        ...[null, "8", true, 0, -1].flatMap(value => [
+          [{ ...ball, radius: value }], [{ ...ball, strength: value }],
+        ]),
+      ].map(balls => ({ ...field, balls })),
+    ]) {
+      const result: Artifact.IReplay = replay({ ...first, field: saved });
+      assert.equal(result.artifact.parts[0]!.termination, "invalid");
+      assert.deepEqual([result.artifact.parts[0]!.field, result.parts[0]!.mesh], [null, null], JSON.stringify(saved));
+    }
+  });
+
+  test("distinguishes exhausted work, cancellation and an unreadable document", () => {
     const json: string = JSON.stringify(fit(pair()));
     const limited = Reconstruction.reconstructMetaballs(json, { spacing: 0.01, maxCells: 1 });
     assert.ok(limited.success && limited.type === "partial");
@@ -159,9 +206,6 @@ describe("reconstructMetaballs", () => {
     assert.equal(stop.type, "cancelled");
     assert.ok(stop.value?.parts[0]!.mesh && !stop.value.parts[1]!.mesh);
     const artifact: Artifact = JSON.parse(json);
-    const [first, second] = artifact.parts;
-    const field = first!.field!;
-    const ball = field.balls[0]!;
     const matrix: number[] = artifact.registration.sourceToRegistered;
     for (const bad of [
       null,
@@ -177,27 +221,11 @@ describe("reconstructMetaballs", () => {
         { toleranceMm: "4" }, { toleranceMm: Number.MIN_VALUE }, { sourceOrientationSign: 0 },
         { maxElements: 1.5 }, { maxSamples: 0 }, { maxIterations: null }, { exactCoordinateAliases: 1 },
       ].map(change => ({ ...artifact, policy: { ...artifact.policy, ...change } })),
-      { ...artifact, parts: [first, first] },
-      { ...artifact, parts: [{ ...first, field: { ...field, version: 9 } }] },
-      { ...artifact, parts: [{ ...second, coverage: -1 }] },
-      { ...artifact, parts: [{ ...second, coverage: "1" }] },
-      { ...artifact, parts: [{ ...second, residual: false }] },
-      { ...artifact, parts: [{ ...second, diagnostics: [1] }] },
-      ...[
-        [ball, ball], [{ ...ball, id: null }],
-        ...[[0, 0], [0, 0, 0, 0], [0, null, 0], [0, 0, "0"], null].map(center => [{ ...ball, center }]),
-        ...[null, "8", true, 0, -1].flatMap(value => [
-          [{ ...ball, radius: value }], [{ ...ball, strength: value }],
-        ]),
-      ].map(balls => ({
-        ...artifact, parts: [{ ...first, field: { ...field, balls } }],
-      })),
+      { ...artifact, parts: [] },
     ])
       assert.equal(Reconstruction.reconstructMetaballs(JSON.stringify(bad), { spacing: 0.01 }).type, "refused");
     // The entire document must be admitted before the first cancellation poll.
-    const malformed: string = JSON.stringify({
-      ...artifact, parts: [first, { ...second, residual: "0" }],
-    });
+    const malformed: string = JSON.stringify({ ...artifact, units: "mm" });
     assert.equal(Reconstruction.reconstructMetaballs(malformed, {
       spacing: 0.01, cancelled: () => true,
     }).type, "refused");
@@ -208,6 +236,9 @@ describe("reconstructMetaballs", () => {
     const first: Artifact.IReplay = read(JSON.stringify(artifact), 0.016);
     const balls = artifact.parts[0]!.field!.balls;
     const prototype = balls[0]!;
+    // A hardness of eight and a visible radius of 48 mm keep the waist concave.
+    prototype.strength = 8;
+    prototype.radius = 0.048 * Math.SQRT2;
     prototype.center[0] = -0.038;
     balls.push({ ...prototype, id: "lobe", center: [0.038, 0, 0] });
     const edited: Artifact.IReplay = read(JSON.stringify(artifact), 0.014);

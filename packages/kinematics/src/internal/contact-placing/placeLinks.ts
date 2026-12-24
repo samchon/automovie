@@ -7,13 +7,15 @@ import { refuseWay } from "../path-laying/refuseWay";
 import { findPieces } from "../pose-joining/findPieces";
 import { findPoseHolder } from "../pose-joining/findPoseHolder";
 import type { IPlacedLinks } from "./IPlacedLinks";
+import { placeSide } from "./placeSide";
 
 const PRODUCER = "AutoMovieKinematicsContactPlacing.place";
 const WORLD: IAutoMovieRigidTransform = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
 
 /**
  * Place links of a body at one second by its curves. A body without curves stands where it
- * begins, and so does what its curves say nothing of.
+ * begins, and so does what its curves say nothing of. Curves that are stated in a frame of no link
+ * count in the world, as the solves read them.
  *
  * @param body Number of the body, -1 for the world, whose links all are its frame.
  * @param within Bodies whose place already waits for this one.
@@ -60,30 +62,12 @@ export function placeLinks(
         reason: `Neither a curve nor a start tells where ${id} is at ${second} s.`,
         fix: "State its start, or a path of its root.",
       }, ["bodies", body]);
-    if (start.in.type !== "fixed")
-      return refuseWay(PRODUCER, {
-        kind: "unsupported",
-        value: start.in.type,
-        expected: "A start in a frame that is rigid in a link or in the world",
-        reason: `${id} begins in a frame that a rule makes from others, and a contact does not read those yet.`,
-        fix: "State the start in the frame of a link or a site.",
-      }, ["bodies", body]);
-    const under = placeLinks(props, start.in.body, [start.in.link], schedule.seconds[from]!, [...within, body]);
+    const under = placeSide(props, start.in, schedule.seconds[from]!, [...within, body]);
     if (!under.success) return under;
-    root = [start.in.transform, start.place].reduce(
-      (parent, local) => AutoMovieGeometryRigidTransform.prepareCompose(parent)(local), under.value.links[0]!,
-    );
+    root = AutoMovieGeometryRigidTransform.prepareCompose(under.value)(start.place);
   }
   if (entry && (entry.place || entry.attitude)) {
     const holder = findPoseHolder(staging, body, entry.holder);
-    if (holder === undefined)
-      return refuseWay(PRODUCER, {
-        kind: "unsupported",
-        value: entry.holder,
-        expected: "A root in the world or in a link of another body",
-        reason: `The curves of ${id} are stated in the frame of statement ${entry.holder}, which is not rigid in a link of another body.`,
-        fix: "State the root in the world.",
-      }, ["bodies", body]);
     const under = placeLinks(props, holder?.body ?? -1, [holder?.link ?? -1], second, [...within, body]);
     if (!under.success) return under;
     const local: IAutoMovieRigidTransform = root

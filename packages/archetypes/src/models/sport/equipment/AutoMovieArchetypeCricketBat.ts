@@ -12,8 +12,7 @@ export namespace AutoMovieArchetypeCricketBat {
    * blade's face toward +Z. The face bows back between its toe and its shoulders.
    * Without a stated size it is the longest and broadest bat the Laws allow.
    *
-   * @param params The optional identifier and dimensions fixed within their
-   *   recorded bands.
+   * @param params The measured weight and handle, and any size the author states.
    * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
    */

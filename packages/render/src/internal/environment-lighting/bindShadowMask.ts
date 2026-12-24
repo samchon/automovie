@@ -66,6 +66,8 @@ export function bindShadowMask(mesh: THREE.Mesh): void {
       renderer.state.useProgram(null as unknown as WebGLProgram);
       return;
     }
+    // Three casts a material that covers samples at one half, not at its cutoff.
+    if (source.alphaTest > 0) depth.alphaTest = source.alphaTest;
     const mask: IShadowMask = known ?? learn(depth);
     const layout: string = `${depth.map?.channel}:${depth.alphaMap?.channel}:${vertex}:${depth.alphaTest > 0}`;
     depth.opacity = source.opacity;

@@ -1,0 +1,30 @@
+import { placePoint } from "../clearance/placePoint";
+import type { ILooseCase } from "./ILooseCase";
+import { placeLooseLinks } from "./placeLooseLinks";
+
+/**
+ * Enclose every solid, point and piece in a box along the axes of the world, in the order of
+ * {@link ILooseCase.links}.
+ *
+ * What no ball encloses, such as a ground, and what no distance can be read of have a box without
+ * an end, so that a search over the boxes leaves none of them out.
+ *
+ * @param states Thirteen numbers for each rigid body.
+ */
+export function boundLooseLinks(one: ILooseCase, places: Float64Array, states: Float64Array, second: number): Float64Array {
+  const { links, solids, masses, lengths } = one;
+  if (!links) return new Float64Array(0);
+  const { balls, faults } = links;
+  const poses: Float64Array = placeLooseLinks(one, places, states, second);
+  const boxes: Float64Array = new Float64Array(6 * (solids.length + masses.length + lengths.length));
+  const middle: Float64Array = new Float64Array(3);
+  for (let link: number = 0; 6 * link < boxes.length; ++link) {
+    const radius: number = faults[link] === null ? balls[4 * link + 3] : Infinity;
+    placePoint(poses, 7 * link, balls, 4 * link, middle);
+    for (let axis: number = 0; axis < 3; ++axis) {
+      boxes[6 * link + axis] = radius < Infinity ? middle[axis] - radius : -Infinity;
+      boxes[6 * link + 3 + axis] = radius < Infinity ? middle[axis] + radius : Infinity;
+    }
+  }
+  return boxes;
+}

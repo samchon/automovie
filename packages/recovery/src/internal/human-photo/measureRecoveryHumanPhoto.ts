@@ -18,16 +18,14 @@ import { RECOVERY_HUMAN_PHOTO_ANATOMY_FIELDS } from "./RECOVERY_HUMAN_PHOTO_ANAT
 export function measureRecoveryHumanPhoto(
   views: readonly (IPhotoMarks | IAutoMovieRecoveryPhotoView)[],
   stature: number | undefined,
-): IAutoMovieResult<IAutoMovieRecoveryHumanPhotoMeasurement, IAutoMovieRecoveryError.IAdmission, null> {
+): IAutoMovieResult<IAutoMovieRecoveryHumanPhotoMeasurement, IAutoMovieRecoveryError.IAdmission> {
   const result: IAutoMovieResult<
     IAutoMovieRecoveryPhotoMeasurement<AutoMovieRecoveryHumanPhotoField>,
-    IAutoMovieRecoveryError.IAdmission,
-    null
+    IAutoMovieRecoveryError.IAdmission
   > = measurePhotoMarks(HUMAN_PHOTO_SUBJECT, views, readPhotoKnown(HUMAN_PHOTO_SUBJECT, stature), () => "$input.stature");
-  if (!result.success) return result;
   const anatomy: IAutoMovieHumanBodyAnatomy = result.value.values;
   return {
-    success: true,
+    ...result,
     value: {
       anatomy,
       fields: result.value.fields,

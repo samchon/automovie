@@ -1,15 +1,14 @@
 import type { IAutoMovieExternalMotionAdoptionReceipt } from "./IAutoMovieExternalMotionAdoptionReceipt";
 import type { IAutoMovieExternalMotionNativeHandoff } from "./IAutoMovieExternalMotionNativeHandoff";
 
-/** The selected take remains on the declared source rig. */
+/** The selected take plays on the model with which it came. */
 export interface IAutoMovieExternalMotionAdoptionReceiptNative
   extends IAutoMovieExternalMotionAdoptionReceipt.ISelection {
   /** Native mode discriminator. */
   mode: "native";
 
   /**
-   * Copied native binding; conversion to executable motion remains a later
-   * operation.
+   * The map for the rig of that model. The fit makes the motion.
    */
   handoff: IAutoMovieExternalMotionNativeHandoff;
 }

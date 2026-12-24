@@ -18,14 +18,14 @@ export function unsettledFinding(
       kind: "range",
       value: tolerance,
       expected: "A tolerance of time that the seconds of this staging can be told apart by",
-      reason: `Seconds as large as those of this staging have a rounding too close to the tolerance of ${saySeconds(tolerance)}.`,
+      reason: `Seconds as large as those of this staging have a rounding too close to the tolerance of ${saySeconds(tolerance)}. They are met as closely as they can be told apart.`,
       fix: "State a greater tolerance of time, or divide the staging.",
     });
   return timesFinding("AutoMovieKinematicsMomentTimes.solve", {
     kind: "undecided",
     value: tolerance,
     expected: "Times that come to rest around the moments that lie at a share of them",
-    reason: `The bounds between moments at a share still moved the times around them by more than a part of ${saySeconds(tolerance)} when the search ended.`,
+    reason: `The bounds between moments at a share still moved the times around them by more than a part of ${saySeconds(tolerance)} when the search ended. The last times are played.`,
     fix: "State the least seconds of the passes around these moments.",
   });
 }

@@ -3,9 +3,11 @@ import type { IAutoMovieResolvedPieces, IAutoMovieStagedCurve } from "@automovie
 
 import { STATE } from "../free-flight/STATE";
 import { writeRoot } from "../free-flight/writeRoot";
+import { listJumps } from "../influence/listJumps";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseFrame } from "./ILooseFrame";
 import type { ILooseSample } from "./ILooseSample";
+import { SAME } from "./SAME";
 import { fitRows } from "./fitRows";
 
 /** Share of the tolerance by which the stored cubics may miss the states between them. */
@@ -19,14 +21,19 @@ const SHARE: number = 1 / 10;
  *
  * @returns The curves of each body in the order of the request.
  */
-export function storeRigids({ props: { bodies, interval }, rigids, joints, groups, distance, angle }: ILooseCase, frames: readonly ILooseFrame[]): readonly IAutoMovieResolvedPieces[] {
+export function storeRigids({ props: { bodies, interval }, rigids, shifts, joints, groups, distance, angle }: ILooseCase, frames: readonly ILooseFrame[]): readonly IAutoMovieResolvedPieces[] {
+  const jumps: readonly number[] = shifts.flatMap(({ move }) => listJumps(move));
+  /** Whether something inside a body jumps there, so that its root has two speeds. */
+  function parts(second: number): boolean {
+    return jumps.some((jump) => Math.abs(jump - second) <= SAME);
+  }
   function repeats(one: ILooseSample, other: ILooseSample): boolean {
     return one.rigids.every((value, k) => value === other.rigids[k]) && one.swings.every((value, k) => value === other.swings[k]);
   }
   // The first state of a frame is the last one of the frame before, unless something that leads jumps there.
   const samples: readonly ILooseSample[] = frames.flatMap(({ states }, frame) => {
     const before: readonly ILooseSample[] = frame === 0 ? [] : frames[frame - 1].states;
-    return before.length > 0 && repeats(before[before.length - 1], states[0]) ? states.slice(1) : states;
+    return before.length > 0 && !parts(states[0].second) && repeats(before[before.length - 1], states[0]) ? states.slice(1) : states;
   });
   const seconds: readonly number[] = samples.map(({ second }) => second);
   function gather(kind: IAutoMovieStagedCurve["kind"], width: 1 | 3 | 4, times: Float64Array, pieces: readonly Float64Array[], from: number): IAutoMovieStagedCurve {
@@ -37,8 +44,8 @@ export function storeRigids({ props: { bodies, interval }, rigids, joints, group
 
   function storeRoot(rigid: number): Pick<IAutoMovieResolvedPieces, "place" | "attitude"> {
     const rows: Float64Array[] = [];
-    for (const { second, rigids: states } of samples) {
-      const root: Float64Array = writeRoot(rigids[rigid].shape, second, states.subarray(STATE * rigid, STATE * (rigid + 1)), 1);
+    for (const { second, side, rigids: states } of samples) {
+      const root: Float64Array = writeRoot(rigids[rigid].shape, side === "left" && parts(second) ? Math3.adjacentFloat64(second, false) : second, states.subarray(STATE * rigid, STATE * (rigid + 1)), 1);
       const before: Float64Array | undefined = rows[rows.length - 1];
       // Both signs of a quaternion are one attitude. The curve stays on one side.
       const sign: number = before && before[3] * root[3] + before[4] * root[4] + before[5] * root[5] + before[6] * root[6] < 0 ? -1 : 1;

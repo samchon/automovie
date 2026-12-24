@@ -2,7 +2,7 @@ import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
 import { AutoMovieArchetypeStartingGate } from "../../models/sport/field/AutoMovieArchetypeStartingGate";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { partReaches } from "./internal/partReaches";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 
 const PITCH: number = AutoMovieArchetypeStartingGate.REFERENCE.pitch!;
 
@@ -107,7 +107,7 @@ export const startingGateCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("rear-leaf1", "z", "min", -2.6 - 0.015 - 1.12),
     ],
   },
-  ...refusalCases(
+  ...faultyCases(
     (changes: Partial<AutoMovieArchetypeStartingGate.IParams>) =>
       AutoMovieArchetypeStartingGate.create({
         location: { file: "src/executable/cases/startingGateCases.ts", line: 114, column: 38 },
@@ -122,11 +122,18 @@ export const startingGateCases: Readonly<Record<string, IArchetypeCase>> = {
   ),
   "starting-gate-stalls-not-a-count": {
     create: () => AutoMovieArchetypeStartingGate.create({ location: { file: "src/executable/cases/startingGateCases.ts", line: 78, column: 19 },  ...SPORT_INPUTS.startingGate, stalls: 2.5 }, 1),
-    refused: "up to twenty stalls for racing gates",
+    faults: "A gate has stalls.",
   },
-  "starting-gate-too-many-stalls": {
+  "starting-gate-of-24-stalls": {
     create: () =>
-      AutoMovieArchetypeStartingGate.create({ location: { file: "src/executable/cases/startingGateCases.ts", line: 83, column: 7 },  ...SPORT_INPUTS.startingGate, stalls: AutoMovieArchetypeStartingGate.MOST_STALLS + 1, }, 1),
-    refused: "up to twenty stalls for racing gates",
+      AutoMovieArchetypeStartingGate.create({ location: { file: "src/executable/cases/startingGateCases.ts", line: 83, column: 7 },  ...SPORT_INPUTS.startingGate, stalls: 24 }, 1),
+    promises: [
+      {
+        name: "24 stalls stand a pitch apart",
+        read: { type: "distance", from: { site: "stall0" }, to: { site: "stall23" }, along: "x" },
+        equals: 23 * PITCH,
+        within: 1e-9,
+      },
+    ],
   },
 };

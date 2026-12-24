@@ -5,8 +5,8 @@ import type { IAutoMovieNumberLength } from "./IAutoMovieNumberLength";
  *
  * With the length `l` and the acceleration of free fall `g` it is `share` times
  * the square root of `l / g` in seconds, or of `l g` in metres per second. Bodies
- * of one shape and of different sizes move alike at equal shares. A staging
- * without weight is refused.
+ * of one shape and of different sizes move alike at equal shares. In a staging without
+ * weight it has no value, and what states it is left out, with a finding.
  */
 export interface IAutoMovieNumberPendulum {
   /** The variant. */

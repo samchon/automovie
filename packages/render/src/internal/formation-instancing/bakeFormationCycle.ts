@@ -18,6 +18,8 @@ import type { IOwnedResource } from "../scene-assembly/IOwnedResource";
 import { constructOwnedSceneResources } from "../scene-assembly/constructOwnedSceneResources";
 import { prepareApplyPose } from "../skeletal-pose/prepareApplyPose";
 import { FORMATION_CYCLE_SAMPLES } from "./FORMATION_CYCLE_SAMPLES";
+import type { IFormationCycleSource } from "./IFormationCycleSource";
+import { prepareFormationMotion } from "./prepareFormationMotion";
 
 /**
  * Bake one runtime model's whole repertoire into rigid part-matrix tables.
@@ -30,7 +32,7 @@ import { FORMATION_CYCLE_SAMPLES } from "./FORMATION_CYCLE_SAMPLES";
  *
  * The poses are the given pose takes
  * (`IAutoMovieRenderBakeFormationCycleProps.takes`, a performed member's
- * cycle) or, without them, come from {@link gaitMotion}, whose keyframe `i` of
+ * cycle) and the periods of compiled motions (`motions`) or, without either, come from {@link gaitMotion}, whose keyframe `i` of
  * `samples` sits exactly at cycle position `i / samples`. The loop-closing
  * duplicate is omitted because texture playback wraps the last column to the
  * first. This bake uses the pose writer from {@link prepareApplyPose}, as
@@ -39,16 +41,18 @@ import { FORMATION_CYCLE_SAMPLES } from "./FORMATION_CYCLE_SAMPLES";
  * obtain a different attitude at the same phase.
  *
  * The table is a sampled Float32 affine approximation, not an exact
- * continuous rigid rotation or a proof of no-slip foot contact. Its stride
- * uses the existing lowest-part trajectory heuristic. Returned take textures
+ * continuous rigid rotation or a proof of no-slip foot contact. The stride of
+ * a motion is the way of its root. That of poses without a declared one uses the
+ * existing lowest-part trajectory heuristic. Returned take textures
  * transfer to the representation owner; a later take's refusal retires
  * earlier textures.
  */
 export function bakeFormationCycle(
   input: IAutoMovieRenderBakeFormationCycleProps,
 ): IAutoMovieResult<IAutoMovieRenderFormationCycle | null, IAutoMovieConstraintError> {
-  const skeleton: IAutoMovieSkeleton | null = input.model.skeleton;
-  if (skeleton === null) return { success: true, value: null };
+  const { skeleton }: { readonly skeleton: IAutoMovieSkeleton | null } = input.model;
+  const { motions = [] }: IAutoMovieRenderBakeFormationCycleProps = input;
+  if (skeleton === null && motions.length === 0) return { success: true, value: null };
 
   // The cycles to bake: the given pose tables, or each gait of the model synthesised at even phases.
   const samples: number =
@@ -57,7 +61,7 @@ export function bakeFormationCycle(
     FORMATION_CYCLE_SAMPLES;
   const errors: IAutoMovieConstraintError[] = [];
   const generated: IAutoMovieFormationPoseTake[] = [];
-  if (input.takes === undefined) {
+  if (input.takes === undefined && motions.length === 0 && skeleton !== null) {
     const compiler: AutoMovieCompiler = new AutoMovieCompiler();
     try {
       for (const gait of AutoMovieGeometryProductionModelOperations.modelGaits(input.model)) {
@@ -75,10 +79,10 @@ export function bakeFormationCycle(
       compiler.close();
     }
   }
-  const candidates: readonly IAutoMovieFormationPoseTake[] = input.takes ?? generated;
+  const candidates: readonly IAutoMovieFormationPoseTake[] = skeleton === null ? [] : input.takes ?? generated;
   const names: Set<string> = new Set();
   const repeated: Set<string> = new Set();
-  const sources: IAutoMovieFormationPoseTake[] = [];
+  const sources: IFormationCycleSource[] = [];
   for (const [index, take] of candidates.entries()) {
     if (names.has(take.gait)) {
       repeated.add(take.gait);
@@ -123,26 +127,49 @@ export function bakeFormationCycle(
         fix: "Use zero for a stationary cycle or omit the stride to estimate it.",
       });
     if (samples > 0 && take.poses.length === samples && periodValid && strideValid)
-      sources.push(take);
+      sources.push({ ...take, place: (sample): void => void placePose!(take.poses[sample]!) });
   }
-  const admitted: IAutoMovieFormationPoseTake[] = repeated.size === 0
+  const placePose: ReturnType<typeof prepareApplyPose> | null = skeleton === null || candidates.length === 0
+    ? null
+    : prepareApplyPose(input.built, skeleton);
+  const rest: THREE.Matrix4[] = input.parts.map(({ matrixWorld }): THREE.Matrix4 => matrixWorld.clone().invert());
+  // Each motion is bound to the model at rest, so all of them before any is written.
+  const still: readonly Pick<THREE.Object3D, "position" | "quaternion">[] = motions.length === 0 ? [] : listNodes(input.built.object)
+    .map(({ position, quaternion }) => ({ position: position.clone(), quaternion: quaternion.clone() }));
+  for (const [index, motion] of motions.entries()) {
+    const path: string = `$input.motions[${index}]`;
+    if (names.has(motion.name)) {
+      repeated.add(motion.name);
+      errors.push({
+        domain: "constraint", kind: "type", severity: "error",
+        path: `${path}.name`, value: motion.name, expected: "A unique name",
+        reason: `The motion "${motion.name}" of a crowd is given more than once`,
+        fix: "Keep one motion for each name.",
+      });
+    }
+    names.add(motion.name);
+    if (motion.interval.end <= motion.interval.start || samples < 1) {
+      errors.push({
+        domain: "constraint", kind: "range", severity: "error",
+        path: `${path}.interval`, value: motion.interval, expected: "A period longer than zero seconds",
+        reason: `The motion "${motion.name}" of a crowd has no period to repeat`,
+        fix: "Give the interval of one whole repetition.",
+      });
+      continue;
+    }
+    sources.push(prepareFormationMotion(input.built, input.parts, motion, samples, `${path}.interval`, (error): void => void errors.push(error)));
+    for (const [i, node] of listNodes(input.built.object).entries()) {
+      node.position.copy(still[i]!.position);
+      node.quaternion.copy(still[i]!.quaternion);
+      if (!node.matrixAutoUpdate) node.updateMatrix();
+    }
+    input.built.object.updateMatrixWorld(true);
+  }
+  const admitted: IFormationCycleSource[] = repeated.size === 0
     ? sources
     : sources.filter(({ gait }): boolean => !repeated.has(gait));
   if (admitted.length === 0)
     return errors.length === 0 ? { success: true, value: null } : { success: false, value: null, errors };
-  const rest: THREE.Matrix4[] = input.parts.map(
-    (
-      part: THREE.Mesh<
-        THREE.BufferGeometry<
-          THREE.NormalBufferAttributes,
-          THREE.BufferGeometryEventMap
-        >,
-        | THREE.Material<THREE.MaterialEventMap>
-        | THREE.Material<THREE.MaterialEventMap>[],
-        THREE.Object3DEventMap
-      >,
-    ): THREE.Matrix4 => part.matrixWorld.clone().invert(),
-  );
   // The point of a part that can meet the ground: the bottom of its own box,
   // in its own space, so the bake follows the surface a foot stands on rather
   // than the pivot it swings about.
@@ -167,7 +194,6 @@ export function bakeFormationCycle(
       );
     },
   ) : [];
-  const placePose = prepareApplyPose(input.built, skeleton);
   const takes: IAutoMovieRenderFormationCycleTake[] = constructOwnedSceneResources(
     (
       own: <Resource extends IOwnedResource>(
@@ -182,7 +208,7 @@ export function bakeFormationCycle(
     }[] =>
       admitted.map(
         (
-          take: IAutoMovieFormationPoseTake,
+          take: IFormationCycleSource,
         ): {
           gait: string;
           strideMeters: number;
@@ -202,7 +228,7 @@ export function bakeFormationCycle(
           const rowStride: number = samples * 4;
           const partStride: number = 3 * rowStride;
           for (let sample: number = 0; sample < samples; ++sample) {
-            placePose(take.poses[sample]!);
+            take.place(sample);
             input.built.object.updateMatrixWorld(true);
             const sampleOffset: number = sample * 4;
             for (let index: number = 0; index < partCount; ++index) {
@@ -298,4 +324,11 @@ export function bakeFormationCycle(
   return errors.length === 0
     ? { success: true, value }
     : { success: false, value, errors };
+}
+
+/** Every node of a model, always in one order. */
+function listNodes(object: THREE.Object3D): readonly THREE.Object3D[] {
+  const nodes: THREE.Object3D[] = [];
+  object.traverse((node): void => void nodes.push(node));
+  return nodes;
 }

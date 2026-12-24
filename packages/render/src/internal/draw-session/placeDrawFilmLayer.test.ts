@@ -4,6 +4,7 @@ import { describe, test } from "vitest";
 import * as THREE from "three";
 
 import type { AutoMovieRenderDrawFilm } from "../../draw/AutoMovieRenderDrawFilm";
+import { readDrawFaults } from "../draw-faults/readDrawFaults";
 import { BEAUTY_PASS } from "../render-passes/BEAUTY_PASS";
 import { placeDrawFilmLayer } from "./placeDrawFilmLayer";
 
@@ -25,25 +26,21 @@ describe("placeDrawFilmLayer", (): void => {
     assert.deepEqual(draw.prepared, []);
   });
 
-  test("refuses a layer whose entry the subject's cut lacks before preparing", async (): Promise<void> => {
+  test("draws the second of the film for a layer whose entry the subject's cut lacks, and names it", async (): Promise<void> => {
     const draw: IPlaceWorld = world();
-    await assert.rejects(
-      placeDrawFilmLayer(
-        {
-          ...draw.props,
-          scene: {
-            ...draw.props.scene,
-            production: createTestProduction([{ shot: "door", duration: 1 }]),
-          },
-        },
-        { entry: 3, shot: "door" },
-      )(0.5),
+    await placeDrawFilmLayer(
       {
-        message:
-          'Subject "hero" has no sequence entry 3 to place the shot "door" as',
+        ...draw.props,
+        scene: {
+          ...draw.props.scene,
+          production: createTestProduction([{ shot: "door", duration: 1 }]),
+        },
       },
-    );
-    assert.deepEqual(draw.prepared, []);
+      { entry: 3, shot: "door" },
+    )(0.5);
+    assert.equal(draw.clock, 0.5);
+    assert.equal(draw.prepared.length, 1);
+    assert.match(readDrawFaults(draw.props.scene.scene)[0]!.message, /no entry 3 that plays the shot "door"/);
   });
 });
 

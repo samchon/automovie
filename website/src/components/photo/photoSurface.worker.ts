@@ -8,7 +8,13 @@ export interface IPhotoSurfaceRequest {
   stature?: number;
 }
 
-export type PhotoSurfaceResult = AutoMovieRecoveryPhoto.IPhotoComparison[] | string;
+export interface IPhotoSurfaceComparison {
+  rows: AutoMovieRecoveryPhoto.IPhotoComparison[];
+  /** Marks that were left out of the comparison. */
+  problem?: string;
+}
+
+export type PhotoSurfaceResult = IPhotoSurfaceComparison | string;
 
 const compiler = new AutoMovieCompilerModel();
 const LOCATION = {
@@ -24,10 +30,13 @@ function compare({ parameters, views, stature }: IPhotoSurfaceRequest): PhotoSur
     { type: "human", id: "photo-subject", location: LOCATION, parameters: clean },
     { type: "bodySections" },
   );
-  if (!body.success) return body.errors.map((error) => error.fix).join(" ");
+  const fixes: string[] = body.success ? [] : body.errors.map((error) => error.fix);
+  if (body.value === null) return fixes.join(" ");
   const result = AutoMovieRecoveryHumanPhoto.compareSurface(views, body.value, stature);
-  if (!result.success) return result.errors.map((error) => error.fix).join(" ");
-  return result.value.length ? result.value : "No marked rows intersect the regenerated surface.";
+  if (!result.success) fixes.push(...result.errors.map((error) => error.fix));
+  const problem: string | undefined = fixes.length ? fixes.join(" ") : undefined;
+  if (!result.value?.length) return problem ?? "No marked rows intersect the regenerated surface.";
+  return { rows: result.value, problem };
 }
 
 self.onmessage = (event: MessageEvent<IPhotoSurfaceRequest>): void => {

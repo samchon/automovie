@@ -1,4 +1,5 @@
 import type { IAutoMoviePoseKeypointFrame } from "../capture/IAutoMoviePoseKeypointFrame";
+import type { IAutoMoviePoseKeypointMiss } from "./IAutoMoviePoseKeypointMiss";
 
 /**
  * The per-frame pose-keypoint sidecar of one sequence render: each performing
@@ -28,4 +29,10 @@ export interface IAutoMoviePoseKeypointSidecar {
 
   /** One record per output frame, in play order, `frames[i].frame === i`. */
   frames: IAutoMoviePoseKeypointFrame[];
+
+  /**
+   * What the frames leave out, by its first frame. A performer without joints is
+   * missing from `actors` and stands here; the others are written all the same.
+   */
+  misses: IAutoMoviePoseKeypointMiss[];
 }

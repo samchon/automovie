@@ -1,3 +1,4 @@
+import { ANGLE_PAST_RANGE } from "../joint-rom/ANGLE_PAST_RANGE";
 import type {
   AutoMovieClinicalAxis,
   AutoMovieSkinHelperBone,
@@ -12,9 +13,9 @@ import type {
 /**
  * Prepare the admission of a pose's helper articulation against the
  * skeleton's helpers: each helper declared and articulated once, each angle
- * finite and inside its constraint (a closed axis null or zero), each slide
- * finite and inside the helper's slide range (none without one), and each
- * scale finite and above zero.
+ * inside its constraint (a closed axis null or zero) but for {@link ANGLE_PAST_RANGE},
+ * each slide inside the helper's slide range (none without one), and each
+ * scale above zero.
  *
  * @param skeleton The skeleton declaring the helpers.
  * @returns The check of one pose's helpers, reporting to `collector`.
@@ -109,7 +110,7 @@ function checkAngle(
   const angle: number | null = pose[axis];
   if (angle === null) return;
   if (range === null) {
-    if (angle !== 0)
+    if (Math.abs(angle) > ANGLE_PAST_RANGE)
       collector.push(
         "rom",
         `${at}.${axis}`,
@@ -119,7 +120,7 @@ function checkAngle(
       );
     return;
   }
-  if (angle < range.min || angle > range.max)
+  if (angle < range.min - ANGLE_PAST_RANGE || angle > range.max + ANGLE_PAST_RANGE)
     collector.push(
       "rom",
       `${at}.${axis}`,

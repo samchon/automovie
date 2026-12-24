@@ -11,6 +11,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { circleOutline } from "../device-parts/circleOutline";
 import { extrudedPart } from "../device-parts/extrudedPart";
 
@@ -49,9 +50,11 @@ export function declareTrafficCone(
       sum(
         scaled(0.5, tip),
         {
+          // The slope comes first: a collar's place is a bare number, and only a
+          // ratio leaves it a length.
           operator: "*",
-          left: scaled(0.5, difference(foot, tip)),
-          right: { operator: "/", left: below, right: taper },
+          left: below,
+          right: { operator: "/", left: scaled(0.5, difference(foot, tip)), right: taper },
         },
       ),
       inset,
@@ -115,7 +118,7 @@ export function declareTrafficCone(
       },
       ...pieces.map(({ id }) => ({ parent: { part: null }, child: { part: id } })),
     ],
-    sites: [
+    sites: touching([
       {
         id: "top",
         kind: "handle",
@@ -128,7 +131,7 @@ export function declareTrafficCone(
         grip: "power",
         aperture: tip,
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

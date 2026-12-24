@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDoor } from "../../models/architecture/building/AutoMovieArchetypeDoor";
+import { touching } from "../contact-surfaces/touching";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
 import type { DoorDrawDimension } from "./DoorDrawDimension";
 
@@ -476,7 +477,7 @@ export function declareDoor(
     draw,
     parts,
     connections,
-    sites,
+    sites: touching(sites),
     // The deadbolt's cylinder and rose lie on the leaf, clear of its hardware.
     ...(deadbolt === undefined
       ? {}

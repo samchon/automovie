@@ -26,7 +26,7 @@ test("counts the drawn segments and points of every shape", () => {
   ]);
 });
 
-test("refuses components off the triple grid and shapes without enough places", () => {
+test("names components off the triple grid and shapes without enough places", () => {
   const refusals: [IAutoMovieMark.IShape, string][] = [
     [{ type: "points", points: [0, 0] }, "holds 2 point components, not xyz triples"],
     [{ type: "points", points: [] }, "has no point"],
@@ -38,5 +38,5 @@ test("refuses components off the triple grid and shapes without enough places", 
     [{ type: "arrows", origins: [0], vectors: [0] }, "holds 1 origin components, not xyz triples"],
   ];
   for (const [shape, problem] of refusals)
-    assert.throws(() => admitInspectionMark(mark(shape)), { message: `Mark "check/1" of kind check ${problem}` });
+    assert.deepEqual(admitInspectionMark(mark(shape)), { segments: 0, points: 0, problem: `Mark "check/1" of kind check ${problem}` });
 });

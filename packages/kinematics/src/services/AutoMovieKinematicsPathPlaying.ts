@@ -28,6 +28,14 @@ export namespace AutoMovieKinematicsPathPlaying {
      */
     readonly bank: IAutoMovieStagedCurve | IBalanced | null;
 
+    /**
+     * Whether the frame also turns onto its support, by the least turn from up to the direction
+     * of its acceleration less gravity, or `null` when it does not. It counts in the axes in which
+     * the way is stated, whose Y is up, and comes before heading and bank. It holds a balanced
+     * bank, which is left out beside it. Without fall the frame points along its acceleration.
+     */
+    readonly balance: IBalanced | null;
+
     /** The parameter over the seconds since the begin. */
     readonly progress: IAutoMovieStagedCurve;
 
@@ -38,7 +46,7 @@ export namespace AutoMovieKinematicsPathPlaying {
     readonly tolerance: IAutoMovieTolerance;
   }
 
-  /** A lean at which weight and turning press straight into the support. */
+  /** A frame whose weight and movement press straight into its support. */
   export interface IBalanced {
     /** The variant. */
     readonly type: "balanced";
@@ -46,7 +54,7 @@ export namespace AutoMovieKinematicsPathPlaying {
     /**
      * Acceleration of free fall, metres per second squared.
      *
-     * @exclusiveMinimum 0
+     * @minimum 0
      */
     readonly fall: number;
   }
@@ -78,14 +86,26 @@ export namespace AutoMovieKinematicsPathPlaying {
    *
    * The forward axis is the one along which the frame first moves, and it stays that
    * of the frame when the way goes on backward. A balanced lean is about the direction
-   * of travel, whatever way the frame faces, and leaves out how the way bends up and down.
+   * of travel, whatever way the frame faces, and leaves out how the way bends up and down and how
+   * it gains speed. A `balance` counts both.
    *
-   * Playback then evaluates one curve and no second one behind it. It reads no rig. It
-   * refuses a tolerance of 0, a heading or a bank without an attitude or not over the
-   * whole time, and a balanced lean where the bend jumps or the way goes straight up.
+   * Playback then evaluates one curve and no second one behind it. It reads no rig.
+   *
+   * What cannot be played as it is asked is told beside the way:
+   *
+   * - A progress that passes an end of the way rests there.
+   * - A heading or a bank is left out where the way has no attitude or no level direction,
+   *   and stays as it is outside of its own seconds.
+   * - Where the bend jumps a balanced lean takes half of its jump before that second and
+   *   half behind it. Where the way goes straight up it goes over to the next known lean.
+   * - Where the acceleration jumps a balanced frame turns before that second and behind it. Where it
+   *   falls freely, or is pushed straight down, it goes over to the next turn that is known.
+   * - A tolerance of 0 becomes that of the engine. One that asks for too many pieces is
+   *   kept as nearly as a share of them allows, and `error` tells what is met.
+   *
    * The cost grows with the pieces.
    */
-  export function play(props: IProps): IAutoMovieStagingResult<IPlayed> {
+  export function play(props: IProps): IAutoMovieStagingResult<IPlayed, IPlayed> {
     return playWay(props);
   }
 }

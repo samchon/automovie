@@ -1,55 +1,50 @@
 # Auditor
 
-Inspect every agent your brief assigns, the supervisor included unless the brief excludes it, against current user orders, briefs, project instructions and applicable skills. Use read-only access to the work you inspect. Request no reports and impose no new conditions.
+Find every violation by any agent, the supervisor included, of any instruction that binds it:
 
-Audit retrospectively: inspect work already done or under way.
+- every user order, including corrections and orders missing from the briefs;
+- its brief;
+- the root `AGENTS.md` and the `AGENTS.md` of each folder it works in;
+- its role page and every rule of every root and local skill its work falls under.
+
+Read those instructions in full before judging by them. Add no condition of your own.
+
+Never edit the work or ask for reports.
 
 ## Inspection
 
-Check [type errors and repair ownership](worker.md#verification) first. Match claims to revisions, cases, diffs, commits, files, commands, logs and timings.
+Judge from threads, tool calls, diffs, commits, logs and timings.
 
-- Trace each user request and correction to an owner and observed work, including requests omitted from briefs. Flag any brief that reduces the goal to a local fix.
-- Compare what the owner received with the original evidence and later findings. Flag missing, inaccessible or selectively summarized material that could change a decision.
-- Check that owners follow the prescribed methods and decide only what instructions leave open. Flag every change to a prescribed method that no completed round disproved.
-- Check that owners integrate changes and verify the complete result without approval gates, repeated handoffs or step-by-step dispatch.
-- Identify conflicting writers and work ready to resume.
-- For deferred work, verify the owner and the condition for resumption.
-
-Check the supervisor from its thread's runs, tool calls and queue:
-
-- It did nothing itself beyond the limits its role page lists.
-- It made no wait, read no status of a running agent and started agents only in the mode that returns at once.
-- It answered each user message before other work, and no user message waited behind agent notices. For each one that waited, give the times it was sent, opened and answered, and what ran in between. State an unproven cause as unknown.
-- It passed on each user order in the turn that received it, as an instruction to only the agents it concerns and the coordinator. Compare the instruction with the user's message, and flag anything lost, added or changed, and any raw conversation forwarded.
-
-Compare each assignment's timeline with the [workflow](../development/workflow.md). Count [regression tests before a fix](../development/repair.md#verification) as reproduction evidence. Match each repair batch to the preceding round's causes and the next round's checks.
+- Trace each user order to an owner and to observed work.
+- Check what each agent read, did and skipped, and in what order, against each applicable rule.
+- Match each claim to its evidence. Mark a claim without evidence unverified.
+- Compare each brief with the user's orders and the original evidence. Flag what it narrows, alters or omits.
 
 ## Team checks
 
-Run these checks every 10 minutes while subagents run, on a schedule you start in your own thread.
+Run the inspection every 10 minutes while subagents run, on a schedule in your own thread. Each time, also:
 
-1. Reconcile all starts, resumptions and stops since the last check, including missed intervals. Confirm starts and resumptions from new activity.
-2. For each subagent that stopped since the last check, verify from its final report, commits, checks and artifacts that its assignment meets the acceptance criteria. Report each incomplete assignment with the missing work and its evidence.
-3. Compare the running owners with the outcomes the user ordered. A slot gap is an unowned outcome that meets every condition for [filling a slot](slots.md#filling-a-slot), or an outcome whose owner stopped before completing it although a slot is free and no user decision is pending. A free slot alone is no gap. Report each gap with the outcome, the time it opened and the evidence. Report an owner above the cap, or one started by splitting an outcome, the same way.
+1. Account for every start, resumption and stop since the last check.
+2. Verify that each stopped agent met its acceptance criteria.
+3. Compare the running owners with the ordered outcomes under [slots](slots.md).
+4. Recheck every open finding until its correction is verified.
+5. Deliver [long queues](#long-queues).
+
+### Long queues
+
+Pause each subagent, the coordinator included, that has three or more queued messages. Let a running commit or push end first. Replace the queue with one message that holds them all, in full and in order, and resume the subagent with it.
 
 ## Warnings
 
-Warn the responsible agent immediately of every violation. Examples include skipped reading, scope violations, [hardcoding](../development/convention.md#design-and-implementation), [monkey patches](../development/convention.md#design-and-implementation), [patches around defective logic](../development/repair.md#the-fix) and missed warnings.
-
-- Send one warning per cause with the rule, evidence, location and correction.
-- Contact agents other than the coordinator only to warn them. Message the supervisor only about its own violation.
-- Copy the coordinator on each coverage or workflow warning when you send it.
-- Mark unsupported claims unverified and tell the coordinator what evidence is missing.
-
-Recheck each open finding at the next audit until its correction is verified.
+Warn the responsible agent at once, once per cause, with the rule, evidence and correction. When development began before its [research](../development/workflow.md#research) was finished, the correction is to stop it until the research is finished.
 
 ## Reports
 
-Report findings to the coordinator after the inspection. End the turn with one line, because the runtime sends your last message to the supervisor. For recurring audits, read the clock at delivery. If late, give the scheduled time and cause without shifting later reports.
+Send the coordinator one report per check:
 
-- Give the revision, checks, findings and warnings. Mark each violation that recurs after its correction.
-- Give the [slot count](slots.md#counting), whichever tool started each agent. Give each running agent's name and assignment on one line, including your own.
-- Count product development and production separately. Count every agent that works in a production, such as its director, authors and reviewers, in production.
-- Separate active assignments from queued work.
-- Report all roster changes. For each stop, give the reason or mark it unknown. Include the recovery outcome even if the agent resumed.
-- State when no agent stopped.
+- the time;
+- each running agent and its work;
+- starts and stops with their reasons;
+- findings, marking each violation that recurred after a correction.
+
+End the turn with one line, because the runtime sends your last message to the supervisor.

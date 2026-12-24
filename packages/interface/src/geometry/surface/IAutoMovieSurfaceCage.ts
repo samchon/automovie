@@ -1,3 +1,4 @@
+import type { IAutoMovieGeometryError } from "../../errors/IAutoMovieGeometryError";
 import type { IAutoMovieSubdivisionCage } from "../mesh/IAutoMovieSubdivisionCage";
 import type { IAutoMovieSubdivisionCrease } from "../mesh/IAutoMovieSubdivisionCrease";
 import type { IAutoMovieSurfaceCoordinate } from "./IAutoMovieSurfaceCoordinate";
@@ -81,6 +82,12 @@ export interface IAutoMovieSurfaceCage {
    * metres.
    */
   residual: number;
+
+  /**
+   * What the cage at rest misses: a fit, a girth or the stated deviation. The cage
+   * is the nearest one. Absent when nothing is missed.
+   */
+  findings?: readonly IAutoMovieGeometryError[];
 }
 
 /** Data and callback contracts shared by the SurfaceCage operations. */

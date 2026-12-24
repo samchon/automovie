@@ -8,8 +8,8 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
 import { requireArchetypeFixture } from "../internal/seeded-parameters/requireArchetypeFixture";
-import { AutoMovieArchetypeStairs } from "../models/architecture/building/AutoMovieArchetypeStairs";
 import { AutoMovieArchetypeEnvironment } from "./AutoMovieArchetypeEnvironment";
+import { requireDrawnFaults } from "../executable/cases/internal/requireDrawnFaults";
 
 /** Two small blocks, `near` and `far`, with a passage between their origins. */
 function span(
@@ -42,7 +42,7 @@ const GROUND: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const AHEAD: IAutoMovieVector3 = { x: 0, y: 0, z: 4 };
 const RAISED: IAutoMovieVector3 = { x: 0, y: 1, z: 4 };
 
-describe("AutoMovieArchetypeEnvironment.passage refusals", (): void => {
+describe("AutoMovieArchetypeEnvironment.passage faults", (): void => {
   for (const [name, to, props, field] of [
     ["a bridge between unlevel landings", RAISED, { kind: "bridge", ...DECK }, "to"],
     [
@@ -59,14 +59,6 @@ describe("AutoMovieArchetypeEnvironment.passage refusals", (): void => {
     ],
     ["stairs between level landings", AHEAD, { kind: "stairs", steps: 3, ...ENDS }, "to"],
     ["stairs of no step", RAISED, { kind: "stairs", steps: 0, ...ENDS }, "form.steps.count"],
-    // A flight takes the 2 to 20 risers that the stairs family takes.
-    ["stairs of one step", RAISED, { kind: "stairs", steps: 1, ...ENDS }, "form.steps.count"],
-    [
-      "stairs of more steps than a flight takes",
-      RAISED,
-      { kind: "stairs", steps: AutoMovieArchetypeStairs.STEPS + 1, ...ENDS },
-      "form.steps.count",
-    ],
     ["a deck of no width", AHEAD, { kind: "bridge", ...DECK, width: 0 }, "width"],
     ["a deck of no thickness", AHEAD, { kind: "bridge", thickness: 0, ...ENDS }, "form.thickness"],
     ["a deck of no headroom", AHEAD, { kind: "bridge", clearHeight: 0, ...DECK }, "headroom"],
@@ -77,18 +69,18 @@ describe("AutoMovieArchetypeEnvironment.passage refusals", (): void => {
       "to",
     ],
   ] as const) {
-    test(`refuses ${name} at its ${field}`, (): void => {
+    test(`reports ${name} at its ${field}`, (): void => {
       const result = span(GROUND, to, props);
-      assert.ok(!result.success, "admitted");
+      const faults = requireDrawnFaults(result);
       assert.deepEqual(
-        result.errors.map(({ path }) => path),
+        faults.map(({ path }) => path),
         [`$.entries.span.content.${field}`],
-        result.errors.map(({ path, reason }) => `${path}: ${reason}`).join("\n"),
+        faults.map(({ path, reason }) => `${path}: ${reason}`).join("\n"),
       );
     });
   }
 
-  test("meets an opening square and refuses an oblique approach", (): void => {
+  test("meets an opening square and reports an oblique approach", (): void => {
     // The doorway stands at (2, 0, 0) in the wall that faces -Z.
     const hall = AutoMovieArchetypeEnvironment.building({ file: "src/environments/AutoMovieArchetypeEnvironment.passage.test.ts", line: 91, column: 18 }, {
         type: "levels",
@@ -154,12 +146,12 @@ describe("AutoMovieArchetypeEnvironment.passage refusals", (): void => {
     const square = bridge(2);
     assert.ok(square.success, square.success ? "" : JSON.stringify(square.errors));
     const oblique = bridge(6);
-    assert.ok(!oblique.success, "admitted");
+    const faults = requireDrawnFaults(oblique);
     assert.deepEqual(
-      oblique.errors.map(({ path }) => path),
+      faults.map(({ path }) => path),
       ["$.entries.span.content.from"],
     );
-    assert.match(oblique.errors[0]!.reason, /degrees off square/);
+    assert.match(faults[0]!.reason, /degrees off square/);
   });
 
   test("admits the same landings at a slope within the maximum", (): void => {
@@ -228,7 +220,7 @@ describe("AutoMovieArchetypeEnvironment.passage spans", (): void => {
       assert.ok(nclose(top, (step + 1) / 4, 1e-9), `${tops}`);
   });
 
-  test("takes one flight of 2 to AutoMovieArchetypeStairs.STEPS steps and refuses others with that range", (): void => {
+  test("takes one flight of as many steps as its author states", (): void => {
     const flight = (steps: number) =>
       compileEnvironment({ location: { file: "src/environments/AutoMovieArchetypeEnvironment.passage.test.ts", line: 229, column: 7 },
         id: "town",
@@ -266,7 +258,7 @@ describe("AutoMovieArchetypeEnvironment.passage spans", (): void => {
           },
         ],
       });
-    for (const steps of [2, AutoMovieArchetypeStairs.STEPS]) {
+    for (const steps of [1, 2, 26]) {
       const result = flight(steps);
       assert.ok(result.success, JSON.stringify(result));
       assert.equal(
@@ -274,22 +266,6 @@ describe("AutoMovieArchetypeEnvironment.passage spans", (): void => {
           .length,
         steps,
       );
-    }
-    for (const steps of [1, AutoMovieArchetypeStairs.STEPS + 1]) {
-      const result = flight(steps);
-      assert.ok(!result.success, `${steps} steps admitted`);
-      assert.deepEqual(
-        result.errors.map(({ path, value }) => [path, value]),
-        [["$.entries.span.content.form.steps.count", steps]],
-      );
-      const [error] = result.errors;
-      assert.deepEqual("feasible" in error! && error.feasible, {
-        kind: "range",
-        minimum: 2,
-        maximum: AutoMovieArchetypeStairs.STEPS,
-        unit: "",
-        whole: true,
-      });
     }
   });
 
@@ -359,9 +335,9 @@ describe("AutoMovieArchetypeEnvironment.passage spans", (): void => {
         ],
       });
     const fitted = bridge({ opening: ["house", "ground", "door"] }, 1.2);
-    assert.ok(!fitted.success, "a deck wider than the doorway was fitted");
+    const faults = requireDrawnFaults(fitted);
     assert.deepEqual(
-      fitted.errors.map(({ path }) => path),
+      faults.map(({ path }) => path),
       ["$.entries.span.content.width"],
     );
     for (const from of [
@@ -377,7 +353,7 @@ describe("AutoMovieArchetypeEnvironment.passage spans", (): void => {
     }
   });
 
-  test("refuses an opening end whose anchor is no opening", (): void => {
+  test("reports an opening end whose anchor is no opening", (): void => {
     const hall = AutoMovieArchetypeEnvironment.building({ file: "src/environments/AutoMovieArchetypeEnvironment.passage.test.ts", line: 362, column: 18 }, {
         type: "levels",
         color: "#c1b7a5",
@@ -423,9 +399,9 @@ describe("AutoMovieArchetypeEnvironment.passage spans", (): void => {
         },
       ],
     });
-    assert.ok(!result.success, "a room was taken for an opening");
+    const faults = requireDrawnFaults(result);
     assert.deepEqual(
-      result.errors.map(({ path, value }) => [path, value]),
+      faults.map(({ path, value }) => [path, value]),
       [["$.entries.span.content.from", ["house", "ground", "hall"]]],
     );
   });

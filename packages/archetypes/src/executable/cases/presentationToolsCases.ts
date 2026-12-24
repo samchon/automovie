@@ -46,13 +46,13 @@ const tool = (kind: Kind, changes: Changes = {}) =>
     ...changes,
   });
 
-const refusal = (
+const fault = (
   kind: Kind,
   changes: Changes,
   reason: string,
 ): IArchetypeCase => ({
   create: () => tool(kind, changes),
-  refused: reason,
+  faults: reason,
 });
 
 /** The case of a kind at its reference and the one at the author's own sizes. */
@@ -171,37 +171,37 @@ export const presentationToolsCases: Readonly<Record<string, IArchetypeCase>> =
         ),
       ],
     },
-    "presentationTools-short-marker": refusal(
+    "presentationTools-short-marker": fault(
       "whiteboardMarker",
       { length: 0.015 },
       "The barrel is longer than its plug.",
     ),
-    "presentationTools-short-cap": refusal(
+    "presentationTools-short-cap": fault(
       "whiteboardMarkerCap",
       { capLength: 0.009 },
       "The cap closes over the tip.",
     ),
-    "presentationTools-narrow-cap": refusal(
+    "presentationTools-narrow-cap": fault(
       "whiteboardMarkerCap",
       { build: { bore: 0.65 } },
       "The cap goes on over the marker's neck.",
     ),
-    "presentationTools-wide-ridge": refusal(
+    "presentationTools-wide-ridge": fault(
       "boardEraser",
       { build: { ridge: { length: 0.94, width: 1.3 } } },
       "ridge reaches",
     ),
-    "presentationTools-deep-button": refusal(
+    "presentationTools-deep-button": fault(
       "laserPointer",
       { buttonTravel: 0.004 },
       "The button's travel stays inside the body.",
     ),
-    "presentationTools-wide-button": refusal(
+    "presentationTools-wide-button": fault(
       "laserPointer",
       { buttonDiameter: 0.012 },
       "the y-min end of thumbKey reaches",
     ),
-    "presentationTools-felt-on-marker": refusal(
+    "presentationTools-felt-on-marker": fault(
       "whiteboardMarker",
       { feltThickness: 0.01 },
       OTHER_KIND_REASON,

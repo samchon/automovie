@@ -446,9 +446,9 @@ describe("PersistentCollisionWorld (FIXED_SET / DYNAMIC_SET)", (): void => {
       assert.ok(stock.findings.some((f) => f.paths.includes("prop")));
 
       const edits: readonly (readonly [Partial<THREE.MeshBasicMaterial>, Partial<THREE.MeshBasicMaterial>])[] = [
-        [{ transparent: true }, { transparent: false }],
+        [{ transparent: true, opacity: 0 }, { transparent: false, opacity: 1 }],
         [{ visible: false }, { visible: true }],
-        [{ alphaTest: 0.5 }, { alphaTest: 0 }],
+        [{ alphaTest: 0.5, opacity: 0.25 }, { alphaTest: 0, opacity: 1 }],
         [{ side: THREE.BackSide }, { side: THREE.FrontSide }],
       ];
       for (const [edit, restore] of edits) {
@@ -459,6 +459,12 @@ describe("PersistentCollisionWorld (FIXED_SET / DYNAMIC_SET)", (): void => {
         assert.equal(observed.findings.some((f) => f.paths.includes("prop")), false);
 
         Object.assign(propMaterial, restore);
+        assert.equal(syncPersistentCollisionWorld(world), true);
+        assert.deepEqual(observePersistentLayerCollisions(world, props, layer).result, stock);
+      }
+      // A surface that is seen through or tested for coverage it has is still one.
+      for (const edit of [{ transparent: true, opacity: 0.5 }, { transparent: false, opacity: 1, alphaTest: 0.5 }]) {
+        Object.assign(propMaterial, edit);
         assert.equal(syncPersistentCollisionWorld(world), true);
         assert.deepEqual(observePersistentLayerCollisions(world, props, layer).result, stock);
       }

@@ -11,13 +11,11 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 
 type Affordance = AutoMovieArchetypeRack.Affordance;
 type Dimension = AutoMovieArchetypeRack.Dimension;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
-/** Straight edges a hole is drawn with. */
-const HOLE_EDGES: number = 8;
 
 /**
  * Two bored uprights on feet, tied behind, each with a hook toward the lifter at
@@ -53,7 +51,7 @@ export function declareRack(
       ),
     },
     radii: { x: bore, y: bore },
-    from: 0, to: 360, segments: HOLE_EDGES,
+    from: 0, to: 360,
   }]);
 
   return {
@@ -139,7 +137,7 @@ export function declareRack(
         child: { part: "tie", align: { y: "min", z: "max" } },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "rest",
         kind: "ledge",
@@ -164,7 +162,7 @@ export function declareRack(
             width,
             depth: safetyReach,
           } satisfies Node<IAutoMovieModelSite<Affordance>>]),
-    ],
+    ]),
     physics: { mass: quantity<Dimension>("mass"), material: "steel" },
   };
 }

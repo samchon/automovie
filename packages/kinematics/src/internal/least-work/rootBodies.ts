@@ -35,10 +35,14 @@ export function rootBodies(
   return found;
 }
 
-/** Numbers of the bodies that a frame reads. A common mass counts all that a relation ever joins to it. */
+/**
+ * Numbers of the bodies that a frame reads. A common mass counts all that a relation ever joins to it.
+ * A frame of the movement without some statements is known before, so nothing has to be laid for it.
+ */
 function frameBodies(staging: IAutoMovieResolvedStaging, frame: IAutoMovieResolvedFrame | null): readonly number[] {
   if (frame === null) return [];
   if (frame.type !== "derived") return [frame.body];
   if (frame.rule.type === "mass") return massGroup(joinedRelations(staging), frame.bodies);
+  if (frame.rule.type === "base" && frame.rule.without !== undefined) return [];
   return frame.of.flatMap((one: IAutoMovieResolvedFrame): readonly number[] => frameBodies(staging, one));
 }

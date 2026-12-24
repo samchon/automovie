@@ -11,6 +11,7 @@ import type { AutoMovieArchetypeExerciseBike } from "../../models/gym/AutoMovieA
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 
 /**
  * A frame on a floor base with a saddle, a handlebar and a crank that carries
@@ -105,7 +106,7 @@ export function declareExerciseBike(
       {
         id: names[0], color: steel,
         shape: {
-          type: "tube", segments: 16,
+          type: "tube",
           stations: [{ y: 0, ...wall }, { y: { operator: "-", left: top, right: baseHeight }, ...wall }],
         },
       },
@@ -280,7 +281,7 @@ export function declareExerciseBike(
         },
       })),
     ],
-    joints: [
+    joints: touching([
       {
         id: "crank",
         kind: "crank",
@@ -332,8 +333,8 @@ export function declareExerciseBike(
           rides: `${side}Spindle`,
         }),
       ),
-    ],
-    sites: [
+    ]),
+    sites: touching([
       {
         id: "saddle",
         kind: "seat",
@@ -365,7 +366,7 @@ export function declareExerciseBike(
           length: hand,
         }),
       ),
-    ],
+    ]),
     relations: [
       { type: "on", things: ["seatPost", "stem"], of: "base" },
       // The saddle keeps the whole head of what carries it, wherever it is set.

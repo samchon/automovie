@@ -11,6 +11,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 
 type Dimension = AutoMovieArchetypePadelCourt.Dimension;
 type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dimension>;
@@ -142,8 +143,9 @@ export function declarePadelCourt(
   ];
 
   // The frame's posts stand behind the walls and the fence, one at every joint.
+  const behind = { operator: "max", left: sheet, right: scaled(2, wire) } as const;
   const posts = sides.flatMap(({ name, across, toward }) => {
-    const x = scaled(across, sum(side, sheet));
+    const x = scaled(across, sum(side, behind));
     return [
       { name: `${name}CornerPost`, across, x, z: scaled(toward, end), tall: endFence },
       { name: `${name}HighPost`, across, x, z: scaled(toward, difference(end, panel)), tall: endFence },
@@ -366,7 +368,14 @@ export function declarePadelCourt(
         ];
       }),
     ],
-    sites: [
+    relations: [
+      {
+        type: "apart",
+        things: posts.map(({ name }) => name),
+        from: [...posts, ...fences].map(({ name }) => name),
+      },
+    ],
+    sites: touching([
       { id: "net", kind: "socket", at: { part: null, offset: { y: net } } },
       {
         id: "end",
@@ -374,7 +383,7 @@ export function declarePadelCourt(
         at: { part: null, offset: { z: scaled(-1, end) } },
       },
       { id: "far", kind: "socket", at: { part: null, offset: { z: end } } },
-    ],
+    ]),
     physics: { mass: quantity<Dimension>("mass"), material: "glass" },
   };
 }

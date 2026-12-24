@@ -26,8 +26,29 @@ export interface IAutoMovieStagedSamplePresent {
   readonly loose: readonly Float32Array[];
 
   /**
+   * The velocity of each of these points in world axes, metres per second, or `null`
+   * when rates were not asked for. At a cut or a hit it is that of the asked side.
+   */
+  readonly looseSpeeds: readonly Float32Array[] | null;
+
+  /**
    * The point numbers of the triangles, tetrahedra or pieces of each loose part, or
    * `null` where those of the rig still hold because nothing cut or tore it before.
    */
   readonly cells: readonly (Uint32Array | null)[];
+
+  /**
+   * The rest shape that each loose part has reached, x, y, z of each point as the rig states
+   * its own, metres. `null` for a part that keeps that of the rig. Absent, every part does, or
+   * the sample stands where nobody can go on from. It is known where `memory` is.
+   */
+  readonly rest?: readonly (Float64Array | null)[];
+
+  /**
+   * What the simulation of each loose part keeps beside places, speeds and rest shape, such as
+   * its turn about itself and the holds that let go. `null` for a part without any. Only the simulation knows what the numbers mean, and whoever goes on from
+   * this sample hands them back unchanged. Absent, nothing was kept, and a run that begins
+   * here starts from the rest shape and the holds of the rig.
+   */
+  readonly memory?: readonly (Float64Array | null)[];
 }

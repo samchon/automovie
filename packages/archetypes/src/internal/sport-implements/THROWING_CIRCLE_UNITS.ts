@@ -25,7 +25,6 @@ export const THROWING_CIRCLE_UNITS: Readonly<
   arcWidth: "m",
   mass: "kg",
   halfSector: "degrees",
-  sectorStart: "m",
   stopEnd: "degrees",
   stopChord: "m",
   arcDiameter: "m",

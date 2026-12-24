@@ -3,6 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeHammock } from "../../models/props/household/AutoMovieArchetypeHammock";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
+import { touching } from "../contact-surfaces/touching";
 import { rodPart } from "../device-parts/rodPart";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -186,7 +187,7 @@ export function createHammockArchetype(
         ],
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "bed",
         kind: "surface",
@@ -203,7 +204,7 @@ export function createHammockArchetype(
         width: scaled<Dimension>(0.5, bedLength),
         depth: bedWidth,
       },
-    ],
+    ]),
     physics: {
       mass: { dimension: "mass" },
       material: "composite",

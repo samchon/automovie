@@ -59,7 +59,9 @@ export namespace AutoMovieArchetypeIceSkate {
    * - `foot`, `blade`: the boot's and the runner's length.
    * - `wall`: how thick the boot's walls and its toe cap are.
    * - `quarter`: how high the wall stands round the foot over the sole.
-   * - `cuffLength`, `cuffWidth`: the ankle shell, front to back and across.
+   * - `cuffLength`, `cuffWidth`: the ankle shell, front to back and across. The
+   *   boot's heel is rounded by half of `cuffWidth` too, so the shell stands
+   *   flush with it; a shell wider than the boot is reported.
    * - `toe`: how far the toe cap reaches back from the boot's front.
    * - `flex`: how far the ankle shell leans forward, degrees.
    * - `holderLength`, `holderWidth`, `holderSpacing`: each holder and the
@@ -85,7 +87,9 @@ export namespace AutoMovieArchetypeIceSkate {
   /**
    * The dimensions: a {@link Shape} and
    *
-   * - `width`, `sole`: the boot's width and its sole's height, metres.
+   * - `width`: the boot's width at the ball of the foot, metres; toward the heel
+   *   it narrows to `cuffWidth`.
+   * - `sole`: the height of the boot's sole, metres.
    * - `collar`: the ankle shell's height, metres.
    * - `holder`: a holder's height, metres.
    * - `steel`, `thickness`: the runner's height and thickness, metres.

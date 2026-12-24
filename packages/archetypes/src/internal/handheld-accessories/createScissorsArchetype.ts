@@ -6,6 +6,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { circleOutline } from "../device-parts/circleOutline";
 import { extrudedPart } from "../device-parts/extrudedPart";
 import { placeAt } from "../device-parts/placeAt";
@@ -134,7 +135,7 @@ export function createScissorsArchetype(
         carries: ["blade-upper", "ring-thumb"],
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "fingerRing",
         kind: "handle",
@@ -160,7 +161,7 @@ export function createScissorsArchetype(
         at: { part: null, offset: { x: lap, z: scaled(0.5, blade) } },
       },
       { id: "tip", kind: "socket", at: { part: null, offset: { z: blade } } },
-    ],
+    ]),
     physics: { mass: quantity<Dimension>("mass"), material: "steel" },
   };
 }

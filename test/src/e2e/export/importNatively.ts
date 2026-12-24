@@ -4,10 +4,11 @@ import { mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
+import type { IGodotScene } from "./IGodotScene";
 import type { INativeImport } from "./INativeImport";
+import type { IReaders } from "./IReaders";
 import { openInBlender } from "./openInBlender";
-import { openInGodot, type IGodotScene } from "./openInGodot";
-import type { IReaders } from "./openReaders";
+import { openInGodot } from "./openInGodot";
 
 /**
  * Write a delivery, move the whole folder away and let the readers import it

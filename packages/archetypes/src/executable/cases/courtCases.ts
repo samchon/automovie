@@ -12,7 +12,7 @@ import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { liesOn } from "./internal/liesOn";
 import { partReaches } from "./internal/partReaches";
 import { placedAt } from "./internal/placedAt";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 import { spanPromise } from "./internal/spanPromise";
 
 /** One inch, metres. */
@@ -206,15 +206,12 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
       MASS_PROMISE,
     ],
   },
-  ...refusalCases(bowlingLane, {
+  ...faultyCases(bowlingLane, {
     "court-bowling-pins-beyond-the-lane": [
       { spacing: 0.35 },
-      "The last row of pins stands on the lane.",
+      "m off lane at rest",
     ],
-    "court-bowling-spots-over-each-other": [
-      { spot: 0.13 },
-      "The pin spots stand beside each other.",
-    ],
+    "court-bowling-spots-over-each-other": [{ spot: 0.14 }, "into pin"],
     "court-bowling-gutter-under-the-lane": [
       { gutterDrop: 0.2 },
       "The lane's side closes a gutter down to its floor.",
@@ -285,10 +282,10 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(cueTable, {
+  ...faultyCases(cueTable, {
     "court-cue-table-pocket-through-the-cabinet": [
       { pocket: 0.16 },
-      "The pockets lie inside the cabinet, under the rails.",
+      "touch or cross",
     ],
     "court-cue-table-bag-too-narrow": [
       { pocket: 0.03 },
@@ -300,7 +297,7 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
     "court-cue-table-bag-in-the-floor": [
       { bagDepth: 0.75 },
-      "The bags hang off the floor.",
+      "out of cabinet",
     ],
   }),
   "court-table-tennis": {
@@ -377,7 +374,7 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
       liesOn("top", "leg-left-near"),
     ],
   },
-  ...refusalCases(tableTennisTable, {
+  ...faultyCases(tableTennisTable, {
     "court-table-tennis-legs-outside-the-top": [
       { inset: 0.01 },
       "over the edge of a face of",
@@ -517,7 +514,7 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
       ...placedAt("far", { x: 0, y: 0, z: 10 }),
     ],
   },
-  ...refusalCases(padelCourt, {
+  ...faultyCases(padelCourt, {
     "court-padel-band-deeper-than-the-net": [
       { netBand: 0.9 },
       "The net's band is part of its height.",
@@ -554,7 +551,18 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
       { openingHeight: 4.1 },
       "The fence closes over the opening.",
     ],
+    "court-padel-posts-in-one-another": [{ frame: 1.6 }, "into nearLeftHighPost"],
   }),
+  "court-padel-thick-wire": {
+    create: () => padelCourt({ wire: 0.02 }),
+    // Two crossed wires of 20 mm are thicker than the glass.
+    promises: [
+      RESTING_PROMISE,
+      partReaches("nearLeftFence", "x", "max", 3.04),
+      partReaches("nearLeftOpeningPost", "x", "min", 3.04),
+      partReaches("farRightCornerPost", "x", "max", -3.04),
+    ],
+  },
   "court-squash": {
     create: () => AutoMovieArchetypeSquashCourt.create({ ...SPORT_INPUTS.squashCourt, location: { file: "src/executable/cases/courtCases.ts", line: 210, column: 87 } }, 1),
     promises: [
@@ -626,7 +634,7 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
       ...placedAt("back", { z: -4 }),
     ],
   },
-  ...refusalCases(squashCourt, {
+  ...faultyCases(squashCourt, {
     "court-squash-short-line-behind-the-court": [
       { short: 8.2 },
       "The short line lies on the floor.",

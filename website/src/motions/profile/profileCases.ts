@@ -4,7 +4,7 @@ import {
   type IPlaygroundComposition,
   SCENES,
   SceneTake,
-  UNSTAGED_ENTITY_LAWS,
+  unstagedMotions,
 } from "@automovie/gallery";
 import { type checkSceneTakes, motionFixtures, sceneChecks } from "@automovie/gallery/checks";
 import { MotionInventory, PlaygroundChain } from "@automovie/gallery/compute";
@@ -54,11 +54,15 @@ function names(composition: IPlaygroundComposition, canonical: ReadonlyMap<strin
       for (const part of parts.value) include(part.act.name);
   }
   const entity: IPlaygroundComposition.IEntityMotion | undefined = composition.entityMotion;
-  for (const row of [...(entity?.laws ?? []), ...(entity?.groups ?? []), ...(entity?.water ?? [])])
+  for (const row of [...(entity?.movements ?? []), ...(entity?.fractures ?? []), ...(entity?.water ?? [])])
     found.add(row.name);
   if (entity?.cloth) found.add(entity.cloth.name);
   for (const object of composition.objects ?? []) {
-    if (object.trajectory) found.add(sceneTrajectoryBuilder(object));
+    if (object.trajectory) {
+      // The case itself reports an object that nothing can drive, when it is prepared.
+      const driver = sceneTrajectoryBuilder(object);
+      if (driver.success) found.add(driver.value);
+    }
     if (object.sheath) found.add("AutoMovieMotionProp.sheathe");
     if (object.worn && "hip" in object.worn && object.worn.hip !== undefined)
       found.add("AutoMovieMotionProp.hang");
@@ -161,18 +165,19 @@ function inventory(): IProfileJob[] {
   sdk("archive:walk", PROFILE_MOTION_TRACKS, profileMotionTracks);
   for (const { id, motions, prepare, actionCount } of profileCompilerFixtures)
     sdk(id, motions, prepare, actionCount);
+  const unstaged: ReadonlySet<string> = new Set(unstagedMotions(SCENES));
   for (const name of [
     ...MotionInventory.templates.keys(),
     ...Object.keys(MotionInventory.mutuals).map((key: string): string => "mutual:" + key),
-    ...Object.keys(UNSTAGED_ENTITY_LAWS),
+    ...unstaged,
   ])
     if (!covered.has(name))
       jobs.push({
         id: "missing:" + name,
         motions: [name],
-        gap: UNSTAGED_ENTITY_LAWS[name] ? "unstaged-law" : "fixture",
-        missing: UNSTAGED_ENTITY_LAWS[name] ??
-          "Needs an executable fixture for " + (MotionInventory.templates.get(name)?.source.expression ?? name),
+        gap: unstaged.has(name) ? "unstaged-law" : "fixture",
+        missing: "Needs an executable fixture for " +
+          (MotionInventory.templates.get(name)?.source.expression ?? name),
         composition: null,
       });
   return jobs;

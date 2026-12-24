@@ -46,7 +46,7 @@ export interface IAutoMovieRenderInspectionHandle {
    * Given `marks`, the supplied marks are replaced by them first, as a subject
    * whose marks change with time hands over those of the drawn second; the
    * request's patterns select among them as they did at apply, and a kind that
-   * matches no pattern is not drawn. The `outline` shells and the `pose`
+   * matches no pattern is not drawn. The `pose`
    * segments move with the scene, and so does every mark.
    *
    * It throws, and keeps the previous marks, when the new marks break the

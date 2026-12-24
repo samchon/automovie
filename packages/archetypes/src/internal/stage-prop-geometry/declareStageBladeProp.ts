@@ -12,6 +12,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { STAGE_BLADE_PROFILES } from "./STAGE_BLADE_PROFILES";
 
 type Affordance = AutoMovieArchetypeStageBladeProp.Affordance;
@@ -98,7 +99,6 @@ export function declareStageBladeProp(
                 },
                 { y: 0, outer: sum(grip, wall), inner: grip },
               ],
-              segments: 24,
             }
           : guard === "disc"
             ? {
@@ -107,7 +107,6 @@ export function declareStageBladeProp(
                   { y: 0, outer: scaled(0.5, guardWidth) },
                   { y: wall, outer: scaled(0.5, guardWidth) },
                 ],
-                segments: 24,
               }
             : { type: "box", width: wall, height: wall, depth: guardWidth },
     },
@@ -174,7 +173,6 @@ export function declareStageBladeProp(
           { y: scaled(-1, band), outer: scaled(0.56, width) },
           { y: 0, outer: scaled(0.56, width) },
         ],
-        segments: 24,
       },
     });
     connections.push({
@@ -230,7 +228,7 @@ export function declareStageBladeProp(
     draw,
     parts,
     connections,
-    sites,
+    sites: touching(sites),
     physics: { mass: quantity<Dimension>("mass"), material: "foam" },
   };
 }

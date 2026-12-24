@@ -10,6 +10,7 @@ import { inspectArchetypeModel } from "../../executable/cases/internal/inspectAr
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeArrow } from "./AutoMovieArchetypeArrow";
+import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
 
 const location: IAutoMovieCompilerLocation = {
   file: "src/models/archery/AutoMovieArchetypeArrow.test.ts",
@@ -99,10 +100,18 @@ test("weighs the read specimens and computes circular drag area only when dragCo
   assert.equal(az472.model.drag, null);
 });
 
-test("refuses out-of-band length, missing specimen measurements, invalid pinch or drag, and unknown specimen", (): void => {
+test("takes a stated length outside the read arrows' range", (): void => {
+  for (const length of [0.5, 1.2]) {
+    const { model } = build(
+      AutoMovieArchetypeArrow.create({ location, model: "westminster", length, pinch: 0.03 }, 1),
+    );
+    const tip = model.affordances.find(({ id }) => id === "tip")!;
+    assert.ok(Math.abs(tip.frame.translation.y - length) <= 1e-9, `${length}`);
+  }
+});
+
+test("reports missing specimen measurements, invalid pinch or drag, and unknown specimen", (): void => {
   const cases: readonly [string, AutoMovieArchetypeArrow.IParams][] = [
-    ["length below the band", { location, model: "westminster", length: 0.5, pinch: 0.03 }],
-    ["length above the band", { location, model: "westminster", length: 1.2, pinch: 0.03 }],
     ["missing az472 diameter", { location, model: "az472", length: 0.78, pinch: 0.03 }],
     ["missing pinch", { location, model: "westminster", length: 0.78 }],
     ["pinch past shaft", { location, model: "westminster", length: 0.78, pinch: 0.6 }],
@@ -111,6 +120,6 @@ test("refuses out-of-band length, missing specimen measurements, invalid pinch o
   ];
   for (const [label, params] of cases) {
     const result = compiler.model.compile(AutoMovieArchetypeArrow.create(params, 1));
-    assert.ok(!result.success, label);
+    requireDrawnFaults(result, label);
   }
 });

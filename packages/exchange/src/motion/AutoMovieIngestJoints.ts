@@ -16,8 +16,7 @@ export namespace AutoMovieIngestJoints {
    *
    * @param nodes Nodes of the file.
    * @param mapping Node name and joint of each pair.
-   * @returns The pairs, and every name or node that gave none.
-   * @throws When the mapping names a node or a joint twice.
+   * @returns The pairs, and every entry or node that gave none.
    */
   export function bind<Joint extends string>(
     nodes: readonly Pick<IAutoMovieExternalMotionNodeInspection, "id" | "name">[],

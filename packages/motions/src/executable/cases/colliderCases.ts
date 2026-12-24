@@ -6,6 +6,7 @@ import {
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
+  IAutoMovieError,
   IAutoMovieHumanBindBone,
   IAutoMovieHumanBonePlacement,
   IAutoMovieHumanInput,
@@ -24,7 +25,7 @@ import { captureBody } from "./captureBody";
 import { colliderCaseExterior } from "./internal/colliderCaseExterior";
 import { colliderCaseInside } from "./internal/colliderCaseInside";
 import { colliderCaseNearest } from "./internal/colliderCaseNearest";
-import { requireValue } from "./requireValue";
+import { takeValue } from "./takeValue";
 
 /*
  * Capture cases of the polygon man's colliders against its drawn surface
@@ -43,11 +44,12 @@ export function* colliderCases(
     const caseName = `colliders-${id}`;
     if (only !== undefined && !only(caseName)) continue;
     const compiler = new AutoMovieCompiler();
+    const found: IAutoMovieError[] = [];
     try {
       const subject = captureBody(input, location);
-      const bones = requireValue(compiler.model.product(subject, { type: "polygonBind" }));
-      const { segments } = requireValue(compiler.model.product(subject, { type: "humanSegments" }));
-      const humanoid = requireValue(compiler.model.product(subject, { type: "humanoid" }));
+      const bones = takeValue(compiler.model.product(subject, { type: "polygonBind" }), found);
+      const { segments } = takeValue(compiler.model.product(subject, { type: "humanSegments" }), found);
+      const humanoid = takeValue(compiler.model.product(subject, { type: "humanoid" }), found);
       const posed: IAutoMovieHumanBonePlacement[] = bones.map(
         (bone: IAutoMovieHumanBindBone): IAutoMovieHumanBonePlacement => ({
           bone: bone.bone,
@@ -116,12 +118,12 @@ export function* colliderCases(
 
       // The drawing against its colliders.
       for (const mesh of meshes) {
-        const found: IAutoMoviePhysicalSegment | undefined = left.find(
+        const carrier: IAutoMoviePhysicalSegment | undefined = left.find(
           (s: IAutoMoviePhysicalSegment): boolean => s.bone === mesh.carrier,
         );
-        if (found === undefined)
+        if (carrier === undefined)
           throw new Error(`The drawn ${mesh.joint} has no collider segment`);
-        const segment: IAutoMoviePhysicalSegment = found;
+        const segment: IAutoMoviePhysicalSegment = carrier;
         const distances: readonly AutoMovieGeometryPhysics.SegmentDistance[] =
           placed.get(segment.bone)!;
         function off(p: THREE.Vector3): number {
@@ -209,6 +211,7 @@ export function* colliderCases(
             pose: () => ({ posed }),
           },
         ],
+        diagnostics: found,
         verdicts: [
           verdict(
             "every drawn vertex of a hull segment lies on its collider within 0.010 mm",
@@ -238,7 +241,7 @@ export function* colliderCases(
         times: [],
         performers: [],
         verdicts: [{ name: "planned", passed: false, detail: String(error) }],
-        ...(error instanceof AggregateError ? { diagnostics: error.errors } : {}),
+        diagnostics: [...found, ...(error instanceof AggregateError ? error.errors : [])],
       };
     } finally {
       compiler.close();

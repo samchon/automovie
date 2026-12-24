@@ -1,6 +1,8 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEscalator } from "../../models/architecture/building/AutoMovieArchetypeEscalator";
+import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
+import { touching } from "../contact-surfaces/touching";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { ESCALATOR_BANDS } from "./ESCALATOR_BANDS";
 import { ESCALATOR_PITCH } from "./ESCALATOR_PITCH";
@@ -19,7 +21,7 @@ export function treadEscalatorArchetype(
     id: params.id ?? "escalatorTread",
     location: params.location,
     name: "escalator tread",
-    draw: {
+    draw: takeStatedSizes<AutoMovieArchetypeEscalator.TreadDimension>({
       family: "escalatorTread",
       units: { width: "m", depth: "m", mass: "kg", handrail: "m" },
       fixed: { width, mass, handrail },
@@ -29,7 +31,7 @@ export function treadEscalatorArchetype(
         depth: { minimum: ESCALATOR_PITCH, maximum: ESCALATOR_PITCH, unit: "m", source: "KONE 5.7 step pitch" },
       },
       limits: { mass: { unit: "kg", minimum: 0, open: "minimum", maximum: null, required: true, source: "Individual tread mass" } },
-    },
+    }),
     ...declareBoxes([
       {
         id: "tread",
@@ -39,7 +41,7 @@ export function treadEscalatorArchetype(
         color: "#3a3f46",
       },
     ]),
-    sites: [
+    sites: touching([
       {
         id: "tread",
         kind: "surface",
@@ -73,7 +75,7 @@ export function treadEscalatorArchetype(
             aperture: railDiameter,
           }) as const,
       ),
-    ],
+    ]),
     physics: { mass, material: "aluminium" },
   };
 }

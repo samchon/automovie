@@ -37,35 +37,39 @@ import { recoveredModel } from "./recoveredModel";
  * joined in their plane between the walls of both. Unmet fitting tolerances and
  * strip-quality failures remain visible and unqualified. An actual missing
  * incidence or unrepresentable primitive remains a local gap rather than a
- * quality warning. Optional work observation changes timing records only; saved
- * generating inputs are immutable.
+ * quality warning. A missing or misplaced quality report becomes a diagnostic
+ * of its height and leaves the geometry as it is. Optional work observation
+ * changes timing records only; saved generating inputs are immutable.
  */
 export function reconstructRecovery(
   bundle: IAutoMovieRecoveryTensorFamiliesInput,
   options: IAutoMovieReconstructRecovery.IOptions = {},
 ): IAutoMovieRecoveryReconstruction {
-  if (
-    bundle.reports.length !== bundle.loft.sections.length ||
-    !bundle.loft.intervals
-  )
+  if (!bundle.loft.intervals)
     throw new Error(
       "A generic cubic bundle with explicit curve continuation is required",
     );
   const diagnostics: string[] = [...bundle.diagnostics];
   for (let i: number = 0; i < bundle.loft.sections.length; i++) {
-    const report: IAutoMovieRecoveryMeshSections["reports"][number] =
-      bundle.reports[i]!;
+    const report: IAutoMovieRecoveryMeshSections["reports"][number] | undefined =
+      bundle.reports[i];
     const section: IAutoMovieContourLoft64.ISection = bundle.loft.sections[i]!;
     if (
-      report.coordinateMm !== section.coordinateMm ||
+      report?.coordinateMm !== section.coordinateMm ||
       report.fits.length !== section.loops.length
-    )
-      throw new Error(
-        "Recovery quality reports are not aligned with their curve authority",
+    ) {
+      diagnostics.push(
+        `${section.coordinateMm} mm: the quality report at this place does not belong to this section`,
       );
+      continue;
+    }
     for (const diagnostic of report.diagnostics)
       diagnostics.push(`${section.coordinateMm} mm: ${diagnostic}`);
   }
+  for (const report of bundle.reports.slice(bundle.loft.sections.length))
+    diagnostics.push(
+      `${report.coordinateMm} mm: the quality report belongs to no section`,
+    );
   const tensor: IAutoMovieRecoveryTensorRealization =
     realizeRecoveryTensorFamilies(bundle);
   const analytic: IAutoMovieRecoveryAnalyticRealization =

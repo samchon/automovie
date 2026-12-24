@@ -13,8 +13,7 @@ import type { IAutoMovieProductionAudioProcessing } from "./IAutoMovieProduction
  */
 export interface IAutoMovieDecodedProductionAudioAsset {
   /**
-   * Positive integer source rate in samples per second, admitted by the WAVE
-   * decoder before resampling.
+   * Positive integer source rate in samples per second, before resampling.
    *
    * @exclusiveMinimum 0
    */
@@ -24,10 +23,10 @@ export interface IAutoMovieDecodedProductionAudioAsset {
   sourceChannels: number;
 
   /**
-   * Positive number of complete sample frames in the source `data` chunk; empty
-   * data is refused by the decoder.
+   * Complete sample frames in the source `data` chunk. A file without sound has 0,
+   * with a finding.
    *
-   * @exclusiveMinimum 0
+   * @minimum 0
    */
   sourceFrames: number;
 
@@ -42,8 +41,7 @@ export interface IAutoMovieDecodedProductionAudioAsset {
 
   /**
    * Mono samples at processing.outputSampleRate in a new mutable buffer the
-   * caller owns. PCM values lie in [-1, 1); float input is only checked before
-   * conversion. Resampling rounds the output length and can yield an empty
+   * caller owns. PCM values lie in [-1, 1). Resampling rounds the output length and can yield an empty
    * buffer for a short source and low rate.
    */
   samples: Float32Array;
@@ -54,14 +52,14 @@ export namespace IAutoMovieDecodedProductionAudioAsset {
   /**
    * Complete resident source bytes and an explicit mono output rate.
    *
-   * The ingest decoder admits WAVE files of whole numbers up to 32 bits and of 32-bit
-   * or 64-bit floats, with any number of channels. Invalid fields throw an asset/field diagnostic; allocation errors
-   * may propagate because no product memory budget bounds the requested rate.
+   * The decoder reads whole numbers of up to 32 bits and floats of 32 or 64 bits, with
+   * any number of channels. A field of the header that contradicts the others is a
+   * finding, and what is present is read. It throws for a file that is no WAVE file or
+   * stores its samples in another way. No memory budget bounds the requested rate.
    */
   export interface IProps {
     /**
-     * Diagnostic label used verbatim in refusal messages; no file is opened and
-     * no path validation is performed.
+     * Name of the asset in messages. No file is opened by it.
      */
     path: string;
 
@@ -69,8 +67,8 @@ export namespace IAutoMovieDecodedProductionAudioAsset {
     bytes: Uint8Array;
 
     /**
-     * Positive safe-integer output samples per second, validated by the
-     * decoder; no default or upper product budget.
+     * Output samples per second. The rate of the file stands for one that is no
+     * positive whole number, with a finding.
      *
      * @exclusiveMinimum 0
      */
@@ -78,8 +76,8 @@ export namespace IAutoMovieDecodedProductionAudioAsset {
 
     /**
      * Weight of each source channel in the mono output, one row in channel order.
-     * Omit it for one channel, which is kept, and for the front left and right,
-     * which give their mean. Every other layout needs it.
+     * Without it one channel is kept and several give their mean. For any layout but
+     * the front left and right, a finding says that nobody chose the mean.
      */
     matrix?: readonly [readonly number[]];
   }

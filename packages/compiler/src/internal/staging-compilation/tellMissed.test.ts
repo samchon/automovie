@@ -1,0 +1,134 @@
+import type {
+  IAutoMovieResolvedStaging,
+  IAutoMovieStaging,
+  IAutoMovieStagingAnswer,
+  IAutoMovieStagingGoal,
+  IAutoMovieStagingOutcome,
+  IAutoMovieStagingReport,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { AutoMovieCompilerRecording } from "../../services/AutoMovieCompilerRecording";
+import { createDatabase } from "../records/createDatabase";
+import { read } from "../test/read";
+import { atMoment } from "../test/trial/atMoment";
+import { createBlockRig } from "../test/trial/createBlockRig";
+import { momentAt } from "../test/trial/momentAt";
+import { onBody } from "../test/trial/onBody";
+import { placeBody } from "../test/trial/placeBody";
+import { TRIAL_LOCATION } from "../test/trial/TRIAL_LOCATION";
+import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
+import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
+import { readDeclaration } from "./readDeclaration";
+import { registerPasses } from "./registerPasses";
+import { tellMissed } from "./tellMissed";
+
+/** Numbers of the two goals in the list of statements. */
+const WISH = 2;
+const DEMAND = 3;
+
+/** Two boxes. The first one shall be somewhere, once as a wish and once as a demand. */
+const resolved: IAutoMovieResolvedStaging = readStaging();
+
+describe("What the played motion does not reach", (): void => {
+  test("a wish that is missed is a warning and a demand an error, each at its place with its size", (): void => {
+    const found = tell({ statements: { [WISH]: [nearest(0.02, 1, 2, 1.5)], [DEMAND]: [nearest(0.6, 3, 4, 4)] } });
+    assert.deepEqual(found.map(({ severity, kind, segments, value }) => ({ severity, kind, segments, value })), [
+      { severity: "warning", kind: "missed", segments: ["statements", WISH], value: 0.02 },
+      { severity: "error", kind: "missed", segments: ["statements", DEMAND, "required"], value: 0.6 },
+    ]);
+    assert.match(found[0]!.reason, /missed by 0\.02 m\..* from 1 s to 2 s, most at 1\.5 s\./);
+  });
+
+  test("many misses of one place are told once for each unit, where each is greatest", (): void => {
+    const again: IAutoMovieResolvedStaging = { ...resolved, statements: [...resolved.statements, resolved.statements[WISH]!] };
+    const found = tell({
+      statements: {
+        [WISH]: [nearest(0.02, 0, 1, 0.5), nearest(-0.05, 1, 2, 1.25), nearest(3, 1, 2, 1, "deg"), met()],
+        [resolved.statements.length]: [nearest(0.03, 5, 6, 5.5), nearest(-4, 5, 6, 6, "deg")],
+      },
+    }, again);
+    assert.deepEqual(found.map(({ segments, value }) => [segments[1], value]), [[WISH, -0.05], [WISH, -4]]);
+    assert.match(found[0]!.reason, /most at 1\.25 s/);
+  });
+
+  test("what was met is not told, and what nobody tested is told for a demand alone", (): void => {
+    const untested: IAutoMovieStagingAnswer = { ...met(), outcome: { type: "untested", missing: "a mass" }, worst: null };
+    assert.deepEqual(tell({ statements: { [WISH]: [met()], [DEMAND]: [met()] } }), []);
+    const found = tell({ statements: { [WISH]: [untested], [DEMAND]: [untested] } });
+    assert.deepEqual(found.map(({ severity, kind, segments }) => [severity, kind, segments[1]]), [["error", "uncalculated", DEMAND]]);
+  });
+
+  test("a limit that is passed and a pair that goes into each other are told at the body, with what stands against them", (): void => {
+    const limit = { type: "limit", body: "second", part: "hinge", field: "speed", limit: { value: 90, unit: "deg/s" } } as const;
+    const wish = { type: "statement", statement: resolved.statements[WISH]!.address } as const;
+    const found = tell({
+      limits: [{ limit, answer: nearest(-12, 1, 2, 1, "deg/s", [wish]) }, { limit, answer: nearest(-30, 2, 3, 3, "deg/s") }],
+      pairs: [{ a: "first", b: "second", meeting: null, least: { value: -0.01, unit: "m" }, answer: nearest(0.03, 0, 1, 1) }],
+    });
+    assert.deepEqual(found.map(({ severity, segments, value }) => [severity, segments, value]), [
+      ["warning", ["bodies", 1], -30],
+      ["warning", ["bodies", 0], 0.03],
+    ]);
+    assert.match(found[0]!.reason, /`speed` of hinge, 90 deg\/s/);
+    assert.match(found[1]!.reason, /between first and second/);
+    assert.match(tell({ limits: [{ limit, answer: nearest(-12, 1, 2, 1, "deg/s", [wish]) }] })[0]!.reason, /Against it stands the statement wish\./);
+  });
+});
+
+function nearest(
+  value: number,
+  start: number,
+  end: number,
+  worst: number,
+  unit: Extract<IAutoMovieStagingOutcome, { readonly type: "nearest" }>["remains"]["unit"] = "m",
+  against: Extract<IAutoMovieStagingOutcome, { readonly type: "nearest" }>["against"] = [],
+): IAutoMovieStagingAnswer {
+  return { interval: { start, end }, part: null, outcome: { type: "nearest", remains: { value, unit }, against }, worst };
+}
+
+function met(): IAutoMovieStagingAnswer {
+  return { interval: { start: 0, end: 4 }, part: null, outcome: { type: "met", remains: { value: 0, unit: "m" }, by: "proof" }, worst: 0 };
+}
+
+/** What a report with these answers and nothing else has told of it. */
+function tell(
+  given: Partial<Pick<IAutoMovieStagingReport, "limits" | "pairs">> & {
+    readonly statements?: Readonly<Record<number, readonly IAutoMovieStagingAnswer[]>>;
+  },
+  staging: IAutoMovieResolvedStaging = resolved,
+): ReturnType<typeof tellMissed> {
+  return tellMissed({
+    staging,
+    report: {
+      type: "staging-report", staging: staging.staging.id, motion: "", corrections: [], comfort: [], rounds: [],
+      limits: given.limits ?? [],
+      pairs: given.pairs ?? [],
+      statements: staging.statements.map(({ address, location }, number) => ({
+        statement: address, location, answers: given.statements?.[number] ?? [], unread: [], assumed: [], removed: null,
+      })),
+    },
+  });
+}
+
+function readStaging(): IAutoMovieResolvedStaging {
+  const goal = (id: string, required: boolean): IAutoMovieStagingGoal => ({
+    type: "goal", id, location: TRIAL_LOCATION, when: { type: "moment", at: atMoment("end") }, required,
+    aim: { type: "frame", in: TRIAL_WORLD, frame: onBody("first") },
+  });
+  const block = (id: string): ReturnType<typeof placeBody> =>
+    placeBody(id, createBlockRig({ id, half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 2, sites: [] }), {}, true);
+  const staging: IAutoMovieStaging = {
+    ...TRIAL_SETTING, id: "missed", end: atMoment("end"),
+    bodies: [block("first"), block("second")],
+    statements: [momentAt("begin", 0), momentAt("end", 4), goal("wish", false), goal("demand", true)],
+  };
+  const db = createDatabase();
+  const register = registerPasses(AutoMovieCompilerRecording.create({ registry: db }));
+  const found = read(db, (context) =>
+    readDeclaration({ passes: register(context), staging, rig: () => { throw new Error("Every body states its rig in place."); } }));
+  db.close();
+  assert.ok(found.success, found.success ? "" : JSON.stringify(found.errors.map(({ reason }) => reason)));
+  return found.value.staging;
+}

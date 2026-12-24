@@ -1,6 +1,7 @@
 import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createOvalBallArchetype } from "../../../internal/ball-equipment/createOvalBallArchetype";
 import type { AutoMovieArchetypeBall } from "./AutoMovieArchetypeBall";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Canonical producer and authoring contract for Oval Ball. */
 export namespace AutoMovieArchetypeOvalBall {
@@ -8,7 +9,12 @@ export namespace AutoMovieArchetypeOvalBall {
    * The dimensions this producer draws or derives, in metres unless the draw
    * records kilograms.
    */
-  export type Dimension = "diameter" | "length" | "mass" | "wall";
+  export type Dimension =
+    | "diameter"
+    | "circumference"
+    | "length"
+    | "mass"
+    | "wall";
 
   /**
    * The affordance ids:
@@ -22,7 +28,7 @@ export namespace AutoMovieArchetypeOvalBall {
   export type Affordance = "grip" | "top";
 
   /** The sport profiles sharing this shape and its contacts. */
-  export const KINDS: readonly Kind[] = ["rugby", "americanFootball"];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({ rugby: true, americanFootball: true });
 
   /**
    * The sport profile:
@@ -35,7 +41,14 @@ export namespace AutoMovieArchetypeOvalBall {
   /** The identifier, dimensions and choices of this shape. */
   export interface IParams extends Pick<
     AutoMovieArchetypeBall.IParams,
-    "id" | "diameter" | "length" | "mass" | "wall" | "sizes" | "color"
+    | "id"
+    | "diameter"
+    | "circumference"
+    | "length"
+    | "mass"
+    | "wall"
+    | "sizes"
+    | "color"
   > {
     location: IAutoMovieCompilerLocation;
     /** How the performer holds the ball at its centre. */

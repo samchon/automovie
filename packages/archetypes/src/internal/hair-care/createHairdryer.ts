@@ -8,13 +8,12 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
+import { HAIRDRYER_BUILD } from "./HAIRDRYER_BUILD";
 import { HAIR_CARE_UNITS } from "./HAIR_CARE_UNITS";
 
 type Dimension = AutoMovieArchetypeHairCare.Dimension;
 type Affordance = AutoMovieArchetypeHairCare.Affordance;
-
-const SHELL: string = "#2f3742";
-const DARK: string = "#15181d";
 
 /**
  * A pistol-grip dryer standing on its handle, its nozzle toward `+Z`: an open
@@ -24,7 +23,8 @@ export function createHairdryer(
   params: AutoMovieArchetypeHairCare.IDryerParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, ...fixed } = params;
+  const { kind: _kind, location, id, build, ...fixed } = params;
+  const form = { ...HAIRDRYER_BUILD, ...build };
   const bodyRadius = scaled(0.5, quantity<Dimension>("bodyDiameter"));
   const bodyLength = quantity<Dimension>("bodyLength");
   const nozzleRadius = scaled(0.5, quantity<Dimension>("nozzleDiameter"));
@@ -35,15 +35,15 @@ export function createHairdryer(
   const axis = sum<Dimension>(handleLength, bodyRadius);
   const back = quantity<Dimension>("handleSetback");
   const front = sum<Dimension>(back, scaled(0.5, handleDepth));
-  const switchHeight = scaled(0.75, handleLength);
-  const grille = scaled(0.03, bodyLength);
+  const switchHeight = scaled(form.switchPlace, handleLength);
+  const grille = scaled(form.grilleBack, bodyLength);
   const section = (y: IAutoMovieModelDeclaration.IBind<number, Dimension>) =>
     chamferedSection<Dimension>(
       "xz",
       y,
       scaled(0.5, handleWidth),
       scaled(0.5, handleDepth),
-      scaled(0.15, handleWidth),
+      scaled(form.corner, handleWidth),
       { x: 0, other: back },
     );
   return {
@@ -92,12 +92,12 @@ export function createHairdryer(
           reason: "The nozzle narrows from the housing.",
         },
         {
-          terms: { handleSetback: 1, bodyLength: -0.15, handleDepth: -0.5 },
+          terms: { handleSetback: 1, bodyLength: -form.shoulder, handleDepth: -0.5 },
           minimum: 0,
           reason: "The handle stands under the full round of the housing.",
         },
         {
-          terms: { bodyLength: 0.8, handleSetback: -1, handleDepth: -0.5 },
+          terms: { bodyLength: form.narrowing, handleSetback: -1, handleDepth: -0.5 },
           minimum: 0,
           reason: "The handle stands behind the housing's narrowing.",
         },
@@ -114,87 +114,84 @@ export function createHairdryer(
         id: "housing",
         shape: {
           type: "tube",
-          segments: 32,
           stations: [
             {
               y: 0,
-              outer: scaled(0.8, bodyRadius),
-              inner: scaled(0.7, bodyRadius),
+              outer: scaled(form.intake, bodyRadius),
+              inner: scaled(form.intakeBore, bodyRadius),
             },
             {
-              y: scaled(0.15, bodyLength),
+              y: scaled(form.shoulder, bodyLength),
               outer: bodyRadius,
-              inner: scaled(0.9, bodyRadius),
+              inner: scaled(form.bore, bodyRadius),
             },
             {
-              y: scaled(0.8, bodyLength),
+              y: scaled(form.narrowing, bodyLength),
               outer: bodyRadius,
-              inner: scaled(0.9, bodyRadius),
+              inner: scaled(form.bore, bodyRadius),
             },
             {
               y: bodyLength,
               outer: nozzleRadius,
-              inner: scaled(0.85, nozzleRadius),
+              inner: scaled(form.nozzleBore, nozzleRadius),
             },
           ],
         },
-        color: SHELL,
+        color: form.color,
         surface: "plastic",
       },
       {
         id: "nozzle",
         shape: {
           type: "tube",
-          segments: 32,
           stations: [
-            { y: 0, outer: nozzleRadius, inner: scaled(0.85, nozzleRadius) },
+            { y: 0, outer: nozzleRadius, inner: scaled(form.nozzleBore, nozzleRadius) },
             {
               y: nozzleLength,
-              outer: scaled(0.85, nozzleRadius),
-              inner: scaled(0.7, nozzleRadius),
+              outer: scaled(form.tip, nozzleRadius),
+              inner: scaled(form.tipBore, nozzleRadius),
             },
           ],
         },
-        color: DARK,
+        color: form.dark,
         surface: "plastic",
       },
       {
         id: "motor",
         shape: {
           type: "strut",
-          radius: scaled(0.45, bodyRadius),
+          radius: scaled(form.motor, bodyRadius),
           from: { part: "housing", align: { y: "min" }, offset: { y: grille } },
           to: {
             part: "housing",
             align: { y: "min" },
-            offset: { y: scaled(0.6, bodyLength) },
+            offset: { y: scaled(form.motorEnd, bodyLength) },
           },
         },
 
-        color: DARK,
+        color: form.dark,
         surface: "steel",
       },
       {
         id: "grilleRing",
         shape: {
           type: "torus",
-          radius: scaled(0.6, bodyRadius),
-          tube: scaled(0.02, bodyRadius),
+          radius: scaled(form.grilleRing, bodyRadius),
+          tube: scaled(form.grilleWire, bodyRadius),
           sides: 6,
-          segments: 32,
         },
-        color: DARK,
+        color: form.dark,
         surface: "steel",
       },
       {
         id: "grilleSpoke",
         shape: {
           type: "strut",
-          radius: scaled(0.03, bodyRadius),
+          radius: scaled(form.spokeWire, bodyRadius),
           from: { part: null },
-          to: { part: null, offset: { x: scaled(0.75, bodyRadius) } },
+          to: { part: null, offset: { x: scaled(form.grilleReach, bodyRadius) } },
         },
-        color: DARK,
+        color: form.dark,
         surface: "steel",
       },
       {
@@ -203,21 +200,21 @@ export function createHairdryer(
           type: "loft",
           outer: [
             section(0),
-            section(sum<Dimension>(handleLength, scaled(0.1, bodyRadius))),
+            section(sum<Dimension>(handleLength, scaled(form.root, bodyRadius))),
           ],
         },
-        color: SHELL,
+        color: form.color,
         surface: "plastic",
       },
       {
         id: "powerSwitch",
         shape: {
           type: "box",
-          width: scaled(0.5, handleWidth),
-          height: scaled(0.15, handleLength),
-          depth: scaled(0.12, handleDepth),
+          width: scaled(form.switchWidth, handleWidth),
+          height: scaled(form.switchHeight, handleLength),
+          depth: scaled(form.switchDepth, handleDepth),
         },
-        color: "#d8d8da",
+        color: form.switchColor,
         surface: "plastic",
       },
     ],
@@ -226,7 +223,7 @@ export function createHairdryer(
         parts: ["grilleSpoke"],
         at: { part: "housing", align: { y: "min" }, offset: { y: grille } },
         course: { type: "circle" },
-        count: 12,
+        count: form.spokes,
       },
     ],
     connections: [
@@ -263,7 +260,7 @@ export function createHairdryer(
         rides: null,
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "powerSwitchPad",
         kind: "surface",
@@ -273,8 +270,8 @@ export function createHairdryer(
           axes: "model",
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        width: scaled(0.15, handleLength),
-        depth: scaled(0.5, handleWidth),
+        width: scaled(form.switchHeight, handleLength),
+        depth: scaled(form.switchWidth, handleWidth),
       },
       {
         id: "grip",
@@ -294,8 +291,8 @@ export function createHairdryer(
         kind: "surface",
         direction: "along",
         at: { part: "nozzle", align: { y: "max" } },
-        width: scaled(1.4, nozzleRadius),
-        depth: scaled(1.4, nozzleRadius),
+        width: scaled(2 * form.tipBore, nozzleRadius),
+        depth: scaled(2 * form.tipBore, nozzleRadius),
       },
       {
         id: "cordTail",
@@ -307,7 +304,7 @@ export function createHairdryer(
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       shares: [{ parts: ["motor"], mass: quantity<Dimension>("motorMass") }],

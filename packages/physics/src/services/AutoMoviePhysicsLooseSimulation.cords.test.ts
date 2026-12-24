@@ -42,7 +42,7 @@ describe("Cords that hang, swing, bend, slide and stick", (): void => {
   }
   function ask(props: Pick<IProps, "bodies"> & Partial<IProps>): ReturnType<typeof AutoMoviePhysicsLooseSimulation.simulate> {
     return AutoMoviePhysicsLooseSimulation.simulate({
-      led: [], holds: [], contacts: [], changes: [], outside: props.bodies.map(() => null), laws: [], gravity: { x: 0, y: -G, z: 0 },
+      led: [], holds: [], contacts: [], changes: [], laws: [], gravity: { x: 0, y: -G, z: 0 },
       tolerance: { distance: 0.001, angle: 0.1, time: 0.001 }, interval: { start: 0, end: 0.25 }, start: "settled", most: 1e12, ...props,
     });
   }
@@ -51,10 +51,13 @@ describe("Cords that hang, swing, bend, slide and stick", (): void => {
     assert.ok(read.success, read.success ? "" : read.errors[0].reason);
     return read.value;
   }
-  function refuse(props: Pick<IProps, "bodies"> & Partial<IProps>): AutoMovieStagingFindingKind {
+  /** What is played although something is wrong with it, which has to be of these kinds alone. */
+  function told(props: Pick<IProps, "bodies"> & Partial<IProps>, kinds: readonly AutoMovieStagingFindingKind[], what: string = kinds.join()): ISimulated {
     const read = ask(props);
-    assert.ok(!read.success);
-    return read.errors[0].kind;
+    const all = [...(read.success ? [] : read.errors), ...(read.warnings ?? [])];
+    assert.deepEqual([...new Set(all.map(({ kind }) => kind))].sort(), [...kinds].sort(), `${what}: ${all.map(({ reason }) => reason).join(" ")}`);
+    assert.equal(read.success, kinds.every((kind) => kind === "missing"), what);
+    return read.value;
   }
   /** The last stored places, three numbers for each point. */
   function last({ loose: [blocks] }: ISimulated): number[] {
@@ -131,6 +134,61 @@ describe("Cords that hang, swing, bend, slide and stick", (): void => {
     near(-found[found.length - 2], deep, 0.03 * deep, "depth of the end");
   });
 
+  test("thin cords that pass each other between two frames are seen", (): void => {
+    const thin: Partial<IAutoMovieRigLooseCord> = { radius: 0.0005, stretch: 1_000 };
+    /** One cord hangs between its ends. Another one crosses it from above, a tenth of a metre in each frame. */
+    function fall(beside: number, response: "passes" | null): ReturnType<typeof ask> {
+      const lines: readonly (readonly [number, number, number][])[] = [row(10, 1), row(10, 1, [0.52 + beside, 0.05, -0.5], [0, 0, 1])];
+      return ask({
+        bodies: lines.map((points, index) => {
+          const own = body(points, index === 0 ? [0, 10] : [], thin);
+          return { ...own, body: index, pieces: { ...own.pieces!, body: index } };
+        }),
+        start: lines.map((points, index) => ({
+          part: { body: index, link: null, loose: 0 }, places: Float64Array.from(points.flat()), rest: null, memory: new Float64Array(0),
+          speeds: Float64Array.from(points.flatMap(() => [0, -6 * index, 0])),
+        })),
+        contacts: response === null ? [] : [{ statement: 1, during: always, resists: null, breaks: null, response, a: [{ body: 0, link: null, loose: 0 }], b: [{ body: 1, link: null, loose: 0 }] }],
+        interval: { start: 0, end: 1 / 60 },
+      });
+    }
+    const met = fall(0, null);
+    assert.ok(met.success);
+    assert.equal(met.value.events.filter(({ kind }) => kind === "impact").length, 1);
+    /** How far the middle of the falling cord is above that of the other one. */
+    function above({ value: { end } }: ReturnType<typeof ask>): number {
+      return end[1].places[16] - end[0].places[16];
+    }
+    assert.ok(above(met) > 0, "one lies on the other");
+    assert.ok(fall(0, "passes").success && above(fall(0, "passes")) < -0.04, "stated to pass");
+    assert.ok(fall(0.6, null).success, "beside the end of the other");
+  });
+
+  test("a cord that is drawn too far between two frames parts", (): void => {
+    // A mass on a spring: it is farthest after a quarter of its period, and back at the end of the frame.
+    const [length, stretch, speed]: [number, number, number] = [0.5, 1_000, 2];
+    const turning: number = Math.sqrt(stretch / length / (0.1 * length / 2));
+    const strain: number = speed / turning / length;
+    assert.ok(Math.PI / 2 / turning < 1 / 60 && Math.sin(turning / 60) < 0);
+    function pull(breaks: number): ReturnType<typeof ask> {
+      return ask({
+        bodies: [body(row(1, length), [0], { stretch, breaks })], gravity: zero, interval: { start: 0, end: 1 / 60 },
+        start: [{ part: { body: 0, link: null, loose: 0 }, places: Float64Array.of(0, 0, 0, length, 0, 0), speeds: Float64Array.of(0, 0, 0, speed, 0, 0), rest: null, memory: new Float64Array(0) }],
+      });
+    }
+    const parts = pull(0.9 * strain);
+    assert.ok(parts.success, parts.success ? "" : parts.errors[0].reason);
+    const [torn] = parts.value.events;
+    assert.deepEqual([parts.value.events.length, torn.kind, torn.statement], [1, "parted", -1]);
+    near(torn.second, Math.asin(0.9) / turning, 0.002, "second of the tear");
+    const [block] = parts.value.loose[0];
+    assert.equal(block.points, 4);
+    assert.deepEqual([...block.from!.weights.slice(6)], [0.5, 0.5, 0, 0.5, 0.5, 0]);
+    const whole = pull(1.1 * strain);
+    assert.ok(whole.success);
+    assert.deepEqual([whole.value.events.length, whole.value.loose[0][0].points], [0, 2]);
+  });
+
   test("a cord that gives grows by its weight", (): void => {
     const [length, stretch]: [number, number] = [2, 50];
     const found = last(simulate({ bodies: [body(row(20, length), [0], { stretch })] }));
@@ -159,8 +217,84 @@ describe("Cords that hang, swing, bend, slide and stick", (): void => {
       return places[count][1] - found[3 * count + 1];
     }
     // Tails of 0.5 and 1.09 metres: 2.2 to one, and with the arc 2.4 at most.
-    assert.ok(slip(0.4) < 0.005, "exp(0.4 pi) = 3.5 holds");
-    assert.ok(slip(0.1) > 0.05, "exp(0.1 pi) = 1.4 does not");
+    const [held, slides]: readonly number[] = [slip(0.4), slip(0.1)];
+    assert.ok(held < 0.005, `exp(0.4 pi) = 3.5 holds, and it slid by ${held}`);
+    assert.ok(slides > 0.05, `exp(0.1 pi) = 1.4 does not, and it slid by ${slides}`);
+  });
+
+  test("a begin of other lengths is brought to them without a speed, and named when it is far", (): void => {
+    // Each piece is given too short, in an arc without a weight, so that nothing else could move it.
+    const [count, piece, radius]: [number, number, number] = [12, 0.02, 0.1];
+    function arc(short: number, turned: boolean): readonly (readonly number[])[] {
+      const angle: number = 2 * Math.asin((piece - short) / (2 * radius));
+      const points = Array.from({ length: count + 1 }, (_, k) => [radius * Math.sin(angle * (k - count / 2)), radius * Math.cos(angle * (k - count / 2)), 0]);
+      return turned ? points.reverse() : points;
+    }
+    const lies = (short: number, turned: boolean): ReturnType<typeof ask> => ask({ bodies: [body(row(count, count * piece), [])], gravity: zero, start: lay(arc(short, turned)) });
+    const near10 = lies(3e-5, false);
+    assert.ok(near10.success, near10.success ? "" : near10.errors[0].reason);
+    const places = last(near10.value);
+    const given = arc(3e-5, false).flat();
+    for (let k: number = 0; k < count; ++k)
+      near(Math.hypot(...[0, 1, 2].map((axis) => places[3 * k + 3 + axis] - places[3 * k + axis])), piece, 1e-6, `length of piece ${k}`);
+    for (const [k, value] of places.entries()) near(value, given[k], 0.001, `number ${k} stays near`);
+    for (const { speeds } of near10.value.loose[0]) assert.ok(speeds.every((speed) => Math.abs(speed) < 1e-4), "nothing moves");
+    // From the other end the same places come out.
+    const back = lies(3e-5, true);
+    assert.ok(back.success);
+    const other = last(back.value);
+    for (let k: number = 0; k <= count; ++k)
+      for (let axis: number = 0; axis < 3; ++axis) near(other[3 * (count - k) + axis], places[3 * k + axis], 1e-6, `point ${k} from the other end`);
+    const far = lies(0.002, false);
+    assert.ok(!far.success && far.value !== null);
+    assert.deepEqual(far.errors.map(({ kind }) => kind), ["conflict"]);
+    assert.match(far.errors[0].reason, /loose part 0 of body 0/);
+  });
+
+  test("a cord that lies evenly over a post rests only where friction holds it", (): void => {
+    const [count, length, radius]: [number, number, number] = [80, 1.6, 0.1];
+    const wide: number = radius + 0.004;
+    const over: readonly [number, number, number][] = Array.from({ length: count + 1 }, (_, k) => {
+      const way: number = (length * k) / count - length / 2;
+      const angle: number = way / wide;
+      if (Math.abs(angle) <= Math.PI / 2) return [wide * Math.sin(angle), wide * Math.cos(angle), 0];
+      return [Math.sign(way) * wide, (Math.PI / 2) * wide - Math.abs(way), 0];
+    });
+    const props = {
+      bodies: [body(over, [])], tolerance: { distance: 0.005, angle: 0.1, time: 0.001 }, interval: { start: 0, end: 0.1 },
+      led: [{
+        body: 1, link: 0, material: null, move: move([0, 0, 0]),
+        solid: { kind: "capsule", id: "post", material: "stone", radius, halfLength: 0.5, transform: { position: zero, rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 } } },
+      } satisfies AutoMoviePhysicsLooseSimulation.ILed],
+    };
+    told({ ...props, contacts: [rubs(0)] }, ["undecided"]);
+    simulate({ ...props, contacts: [rubs(0.5)] });
+  });
+
+  test("a cord begins with the speed of what holds it and not of its own root", (): void => {
+    const hold: AutoMoviePhysicsLooseSimulation.IHold = {
+      statement: 3, during: always, turns: false, breaks: null, directions: Float64Array.of(1, 0, 0, 0, 1, 0, 0, 0, 1),
+      a: { type: "points", body: 0, part: 0, points: Uint32Array.of(0), weights: Float64Array.of(1) },
+      b: { type: "link", body: 5, link: 0, at: { position: zero, rotation: still } },
+    };
+    const found = simulate({
+      bodies: [body(row(10, 0.5, [0, 0, 0], [0, -1, 0]), [])], holds: [hold], interval: { start: 0, end: 0.1 },
+      led: [{ body: 5, link: 0, material: null, move: move([0, 0, 0], [2, 0, 0]), solid: { kind: "sphere", id: "far", material: "stone", radius: 0.01, transform: { position: { x: 0, y: 50, z: 0 }, rotation: still } } }],
+    });
+    const [{ speeds, points }] = found.loose[0];
+    for (let point: number = 0; point < points; ++point) near(speeds[3 * point], 2, 1e-6, `speed of point ${point}`);
+    // It hangs under a holder that does not change its speed, so it goes on as it is.
+    const places = last(found);
+    for (let point: number = 0; point < points; ++point) near(places[3 * point], 0.2, 0.001, `way of point ${point}`);
+  });
+
+  test("a cord that creeps slowly is not taken for one at rest", (): void => {
+    const [length, stretch, retardation, second]: [number, number, number, number] = [1, 10, 500, 3];
+    const points = row(20, length, [0, 0, 0], [0, -1, 0]);
+    const whole: number = (0.1 * G * length * length) / 2 / stretch;
+    const found = last(simulate({ bodies: [body(points, [0], { stretch, retardation })], start: lay(points), interval: { start: 0, end: second } }));
+    const grown: number = whole * (1 - Math.exp(-second / retardation));
+    near(-found[found.length - 2] - length, grown, 0.1 * grown, "length");
   });
 
   test("a cord on a slope stands below the angle of friction and slides above it", (): void => {
@@ -175,6 +309,19 @@ describe("Cords that hang, swing, bend, slide and stick", (): void => {
     }
   });
 
+  test("a cord that slides has the friction in motion until it lies still", (): void => {
+    const [speed, sliding]: [number, number] = [1, 0.3];
+    const points = row(10, 0.4, [0, 0.004, 0]);
+    const [begin] = lay(points) as readonly AutoMoviePhysicsLooseSimulation.IState[];
+    const start = [{ ...begin, speeds: Float64Array.from(points.flatMap(() => [speed, 0, 0])) }];
+    const contacts = [{ ...rubs(0.5), response: { friction: 0.5, sliding, restitution: 0, stated: true, compliance: null } }];
+    const props = { bodies: [body(points, [])], led: [plate(material)], contacts, start };
+    const whole = simulate({ ...props, interval: { start: 0, end: 0.5 } });
+    near(last(whole)[0], (speed * speed) / (2 * sliding * G), 0.002, "way to rest");
+    const first = simulate({ ...props, interval: { start: 0, end: 0.25 } });
+    assert.deepEqual(simulate({ ...props, start: first.end, interval: { start: 0.25, end: 0.5 } }).end, whole.end);
+  });
+
   test("a cord at rest loads what bears it with its weight, and nothing moves on", (): void => {
     const points = row(10, 0.4, [0, 0.05, 0]);
     const found = simulate({ bodies: [body(points, [])], led: [plate(material)], contacts: [rubs(0.5)], start: lay(points), interval: { start: 0, end: 2 } });
@@ -182,8 +329,8 @@ describe("Cords that hang, swing, bend, slide and stick", (): void => {
     assert.ok(load);
     near(load.force.coefficients[load.force.coefficients.length - 8], -0.1 * 0.4 * G, 1e-4, "weight");
     const [blocks] = found.loose;
-    const { places, speeds, points: count, depth } = blocks[blocks.length - 1];
-    assert.deepEqual([...places.slice(-3 * count)], [...places.slice(-6 * count, -3 * count)]);
+    const { places, speeds, points: count, depth, interval: { end } } = blocks[blocks.length - 1];
+    assert.deepEqual([places.length, end], [3 * count, 2], "one state tells of the whole rest");
     assert.ok(speeds.slice(-3 * count).every((one) => one === 0));
     assert.ok(depth !== null && depth <= 1e-4);
     assert.deepEqual(found.events.map(({ kind, statement }) => [kind, statement]), [["impact", 7]]);
@@ -193,6 +340,36 @@ describe("Cords that hang, swing, bend, slide and stick", (): void => {
     let sum: number = 0;
     for (let piece: number = 0; piece + 1 < times.length; ++piece) sum += coefficients[12 * piece + 4] * (times[piece + 1] - times[piece]);
     near(sum, -0.04 * G * 2, 0.04 * G * 0.002, "momentum of two seconds");
+  });
+
+  test("a cord is stored with few states, in the axes of the link that carries it", (): void => {
+    const count: number = 10;
+    const hangs = body(row(count, 0.5, [0, 0, 0], [0, -1, 0]), [0]);
+    const [carried] = simulate({ bodies: [{ ...hangs, pieces: { ...hangs.pieces!, ...move([0, 0, 0], [2, 0, 0]) } }], interval: { start: 0, end: 0.1 } }).loose;
+    // It hangs still in the axes of the link that carries it, however fast that one goes.
+    assert.deepEqual(carried.map(({ link, places }) => [link, places.length]), [[0, 3 * (count + 1)]], "one state");
+    for (const [k, value] of carried[0].places.entries())
+      near(value, k % 3 === 1 ? -0.05 * (Math.floor(k / 3) % (count + 1)) : 0, 0.001, `number ${k} in the link`);
+
+    const points = row(count, 0.5);
+    const [falls] = simulate({ bodies: [body(points, [])], start: lay(points), interval: { start: 0, end: 0.5 } }).loose;
+    const states: number = falls.reduce((sum, { places }) => sum + places.length / 3 / (count + 1), 0);
+    assert.ok(states < 30, `a parabola over 30 frames takes ${states} states`);
+    assert.ok(falls.every(({ link, error }) => link === -1 && error <= 1e-4));
+  });
+
+  test("a cord that falls on something firm does not rise again", (): void => {
+    const points = row(10, 0.4, [0, 0.05, 0]);
+    // It meets the plate after 97 milliseconds with nearly one metre per second.
+    const { loose: [blocks] } = simulate({ bodies: [body(points, [])], led: [plate(material)], contacts: [rubs(0.5)], start: lay(points), interval: { start: 0, end: 0.4 } });
+    let [lowest, risen]: [number, number] = [Infinity, 0];
+    for (const { places } of blocks)
+      for (let k: number = 1; k < places.length; k += 3) {
+        lowest = Math.min(lowest, places[k]);
+        risen = Math.max(risen, places[k] - lowest);
+      }
+    near(lowest, 0.004, 1e-4, "where it lies");
+    assert.ok(risen < 2e-4, `it rises again by ${risen} metres`);
   });
 
   test("a pair does what is stated", (): void => {
@@ -230,6 +407,122 @@ describe("Cords that hang, swing, bend, slide and stick", (): void => {
     near(-end[0].speeds[1], low, 0.01 * low, "speed");
   });
 
+  test("a cord that is bent at rest keeps its shape and hangs from it as a bent beam", (): void => {
+    const [count, radius, bend, twist, density]: [number, number, number, number, number] = [24, 0.2, 0.01, 0.005, 0.01];
+    const angle: number = Math.PI / 2 / count;
+    // The first piece is clamped. The bend at its end stands for half a piece on both sides of it.
+    const ring: [number, number, number][] = Array.from({ length: count + 2 }, (_, k) => [radius * Math.sin(k * angle), 0, radius * (1 - Math.cos(k * angle))]);
+    const props = { bodies: [body(ring, [0, 1], { bend, twist, density })] };
+    const kept = last(simulate({ ...props, gravity: zero }));
+    for (const [k, value] of ring.flat().entries()) near(kept[k], value, 1e-6, `number ${k} without a weight`);
+    // Moment and twist at an angle from the free end, times those of a unit load there, after Castigliano.
+    let deep: number = 0;
+    const [whole, parts]: [number, number] = [angle * (count + 0.5), 1000];
+    for (let k: number = 0; k < parts; ++k) {
+      const at: number = (whole * (k + 0.5)) / parts;
+      deep += ((1 - Math.cos(at)) * Math.sin(at) / bend + ((at - Math.sin(at)) * (1 - Math.cos(at))) / twist) * (whole / parts);
+    }
+    deep *= density * G * radius ** 4;
+    const found = last(simulate(props));
+    near(-found[found.length - 2], deep, 0.03 * deep, "depth of the end");
+  });
+
+  test("a stiff line between two places that are nearer than it is long lies as an elastica", (): void => {
+    const [count, length, chord]: [number, number, number] = [40, 1, 0.8];
+    // The complete integrals of both kinds: chord / length = 2 E / K - 1, height / length = k / K.
+    function integrals(modulus: number): [number, number] {
+      let [first, second]: [number, number] = [0, 0];
+      for (let k: number = 0; k < 2000; ++k) {
+        const root: number = Math.sqrt(1 - (modulus * Math.sin(((k + 0.5) * Math.PI) / 4000)) ** 2);
+        first += Math.PI / 4000 / root;
+        second += (Math.PI / 4000) * root;
+      }
+      return [first, second];
+    }
+    let [low, high]: [number, number] = [0, 0.9];
+    for (let turn: number = 0; turn < 60; ++turn) {
+      const middle: number = (low + high) / 2;
+      const [first, second] = integrals(middle);
+      if ((2 * second) / first - 1 > chord / length) low = middle;
+      else high = middle;
+    }
+    const height: number = (low / integrals(low)[0]) * length;
+    // It could rest on any side as well, so the choice is told.
+    const found = last(told({
+      bodies: [body(row(count, length), [], { bend: 0.01, twist: 0.01, fixed: [{ link: "root", points: Uint32Array.of(0, count), at: Float64Array.of(0, 0, 0, chord, 0, 0) }] })], gravity: zero,
+    }, ["missing"]));
+    // A stored place has 32 bits.
+    near(found[3 * count], Math.fround(chord), 1e-9, "end");
+    near(Math.sqrt(found[3 * (count / 2) + 1] ** 2 + found[3 * (count / 2) + 2] ** 2), height, 0.01 * height, "height");
+  });
+
+  test("a cord whose stress runs ahead creeps to its length", (): void => {
+    const [length, stretch, retardation, density]: [number, number, number, number] = [1, 10, 1, 0.1];
+    const points = row(20, length, [0, 0, 0], [0, -1, 0]);
+    const whole: number = (density * G * length * length) / 2 / stretch;
+    for (const second of [0.5, 1]) {
+      const found = last(simulate({ bodies: [body(points, [0], { stretch, retardation, density })], start: lay(points), interval: { start: 0, end: second } }));
+      near(-found[found.length - 2] - length, whole * (1 - Math.exp(-second / retardation)), 0.03 * whole, `length after ${second} seconds`);
+    }
+  });
+
+  test("a cord grows by its weight under any gravity", (): void => {
+    for (const gravity of [0, 1.62, 24.8]) {
+      const found = last(simulate({ bodies: [body(row(20, 1, [0, 0, 0], [0, -1, 0]), [0], { stretch: 50 })], gravity: { x: 0, y: -gravity, z: 0 } }));
+      near(-found[found.length - 2], 1 + (0.1 * gravity) / 2 / 50, 0.001, `length at ${gravity}`);
+    }
+  });
+
+  test("a cord sinks into a layer as deep as the layer was pressed in a test", (): void => {
+    const radius: number = 0.004;
+    const points = row(10, 0.4, [0, radius, 0]);
+    // 100 pascals at one millimetre, and three times that at two.
+    const soft: IAutoMovieRigMaterial = { ...material, pressed: { area: 0.01, rows: [{ force: 1, depth: 0.001 }, { force: 3, depth: 0.002 }], greatest: 0.01 } };
+    const found = last(simulate({ bodies: [body(points, [])], led: [plate(soft)], contacts: [rubs(0.5)] }));
+    let [low, high]: [number, number] = [0, radius];
+    for (let turn: number = 0; turn < 60; ++turn) {
+      const depth: number = (low + high) / 2;
+      const segment: number = radius * radius * Math.acos((radius - depth) / radius) - (radius - depth) * Math.sqrt(depth * (2 * radius - depth));
+      const pressure: number = depth < 0.001 ? 1e5 * depth : 100 + 2e5 * (depth - 0.001);
+      if ((segment / depth) * pressure < 0.1 * G) low = depth;
+      else high = depth;
+    }
+    near(radius - found[3 * 5 + 1], low, 2e-4, "depth");
+  });
+
+  test("a cord goes to another rest shape, and a request goes on in the middle of it", (): void => {
+    const count: number = 12;
+    const line = row(count, 0.3);
+    const angle: number = Math.PI / 2 / count;
+    const wide: number = 0.3 / (Math.PI / 2);
+    const bent: number[] = Array.from({ length: count + 1 }, (_, k) => [wide * Math.sin(k * angle), wide * (1 - Math.cos(k * angle)), 0]).flat();
+    const props = {
+      bodies: [body(line, [0, 1], { bend: 0.01, twist: 0.01, damping: 0.9 })], gravity: zero,
+      changes: [{ type: "shape" as const, statement: 4, part: { body: 0, link: null, loose: 0 }, rest: Float64Array.from(bent), during: { start: 0.1, end: 0.4 } }],
+    };
+    const whole = simulate({ ...props, start: lay(line), interval: { start: 0, end: 0.5 } });
+    const first = simulate({ ...props, start: lay(line), interval: { start: 0, end: 0.25 } });
+    const { rest: half } = first.end[0], { rest: full } = whole.end[0];
+    assert.ok(half && full);
+    for (const [k, value] of bent.entries()) {
+      near(full[k], value, 1e-12, "rest shape at the end");
+      near(half[k], (line.flat()[k] + value) / 2, 1e-12, "rest shape in the middle");
+    }
+    assert.deepEqual(simulate({ ...props, start: first.end, interval: { start: 0.25, end: 0.5 } }).end, whole.end);
+    // What asks later finds it settled in the new shape, turned by the clamp at its first piece.
+    const later = last(simulate({ ...props, interval: { start: 1, end: 1.25 } }));
+    for (let point: number = 2; point <= count; ++point) {
+      const [now, then]: readonly number[] = [later, bent].map((all) => Math.sqrt(all[3 * point] ** 2 + all[3 * point + 1] ** 2 + all[3 * point + 2] ** 2));
+      near(now, then, 0.003, `distance of point ${point} from the clamp`);
+    }
+  });
+
+  test("a part whose own damping nobody stated is named", (): void => {
+    const points = row(4, 0.2);
+    assert.deepEqual(simulate({ bodies: [body(points, [0])] }).undamped, []);
+    assert.deepEqual(simulate({ bodies: [body(points, [0], { damping: undefined })], start: lay(points) }).undamped, [{ body: 0, link: null, loose: 0 }]);
+  });
+
   test("a request that goes on in a touch gives the bits of one long request", (): void => {
     const points = row(10, 0.4, [0, 0.05, 0]);
     const props = { bodies: [body(points, [], { damping: 0.3 })], led: [plate(material)], contacts: [rubs(0.5)] };
@@ -240,7 +533,7 @@ describe("Cords that hang, swing, bend, slide and stick", (): void => {
     assert.deepEqual(simulate({ ...props, start: lay(points), interval: { start: 0, end: 0.5 } }), whole);
   });
 
-  test("what cannot be solved is refused by its cause", (): void => {
+  test("what is wrong is told beside what is played", (): void => {
     const hung = body(row(10, 1), [0]);
     const hold: AutoMoviePhysicsLooseSimulation.IHold = {
       statement: 3, during: always, turns: false, breaks: null, directions: Float64Array.of(1, 0, 0, 0, 1, 0, 0, 0, 1),
@@ -248,14 +541,36 @@ describe("Cords that hang, swing, bend, slide and stick", (): void => {
       b: { type: "link", body: 1, link: 0, at: { position: { x: 1.1, y: 0, z: 0 }, rotation: still } },
     };
     const far = { ...plate(material), move: move([0, 0, 0]), solid: { ...plate(material).solid, transform: { position: { x: 0, y: -40, z: 0 }, rotation: still } } } as AutoMoviePhysicsLooseSimulation.ILed;
-    assert.equal(refuse({ bodies: [hung], led: [far], holds: [hold] }), "conflict");
-    assert.equal(refuse({ bodies: [hung], holds: [{ ...hold, b: { type: "link", body: 9, link: 0, at: { position: zero, rotation: still } } }] }), "missing");
+    const drawn = last(told({ bodies: [hung], led: [far], holds: [hold] }, ["conflict"], "ends farther apart than the cord is long"));
+    for (const [axis, wanted] of [1.1, 0, 0].entries()) near(drawn[30 + axis], wanted, 0.001, "the held end is where it is held");
+    const alone = last(told({ bodies: [hung], holds: [{ ...hold, b: { type: "link", body: 9, link: 0, at: { position: zero, rotation: still } } }] }, ["reference"], "a hold on nothing"));
+    near(alone[31], -1, 0.002, "without the hold it hangs down");
     const low = row(4, 0.2, [0, 0.01, 0]);
-    assert.equal(refuse({ bodies: [body(low, [])], led: [plate(null)], start: lay(low) }), "missing");
+    const strange = ask({ bodies: [body(low, [])], led: [plate(null)], start: lay(low) });
+    assert.ok(strange.success);
+    assert.match(strange.warnings?.[0].reason ?? "", /friction is not known. 0.5 is assumed/);
+    assert.deepEqual(strange.value.end, simulate({ bodies: [body(low, [])], led: [plate(material)], contacts: [rubs(0.5)], start: lay(low) }).end, "as with a stated friction of 0.5");
     const inside = row(4, 0.2, [0, -0.1, 0]);
-    assert.equal(refuse({ bodies: [body(inside, [])], led: [plate(material)], contacts: [rubs(0.5)], start: lay(inside) }), "conflict");
-    assert.equal(refuse({ bodies: [body(low, [], { damping: 1 })], start: lay(low) }), "range");
-    assert.equal(refuse({ bodies: [body(low, [])], start: lay(low), most: 10 }), "undecided");
-    assert.equal(refuse({ bodies: [body(low, [])] }), "undecided");
+    const deep = last(told({ bodies: [body(inside, [])], led: [plate(material)], contacts: [rubs(0.5)], start: lay(inside) }, ["conflict"], "an overlap at the begin"));
+    near(deep[1], -0.1, 0.002, "it stays where it was laid");
+    told({ bodies: [body(low, [], { damping: 1 })], start: lay(low) }, ["range"]);
+    assert.deepEqual(last(told({ bodies: [body(low, [])], start: lay(low), most: 10 }, ["undecided"], "too few operations")), last(simulate({ bodies: [body(low, [])], start: lay(low), gravity: zero })), "it stands");
+    // The first round is not begun, and the finding names how many operations it lacks.
+    const few = ask({ bodies: [body(low, [])], start: lay(low), most: 10 });
+    assert.ok(!few.success);
+    const lacks: number = Number(/lacks ([0-9.]+)/.exec(few.errors.find(({ kind }) => kind === "undecided")!.reason)![1]);
+    assert.ok(lacks > 0);
+    const less = ask({ bodies: [body(low, [])], start: lay(low), most: 9 });
+    assert.ok(!less.success);
+    assert.ok(less.errors.some(({ reason }) => reason.includes(`lacks ${lacks + 1}.`)));
+    const falls = last(told({ bodies: [body(low, [])] }, ["undecided"], "nothing on which it can rest"));
+    near(falls[1], 0.01 - (G * 0.25 * 0.25) / 2, 0.001, "it falls from where it was laid");
+
+    // Two points in one place have no mass between them, so the part keeps its shape.
+    const flat: readonly (readonly [number, number, number])[] = [[0, 0, 0], [0, 0, 0], [0.1, 0, 0]];
+    const { loose: [[block]] } = told({ bodies: [body(flat, [0])] }, ["range"], "a piece without a length");
+    assert.deepEqual([...block.places], [...Float32Array.from(flat.flat())]);
+    const stranger = lay(low) as readonly AutoMoviePhysicsLooseSimulation.IState[];
+    told({ bodies: [body(low, [])], start: [...stranger, { ...stranger[0], part: { body: 4, link: null, loose: 0 } }] }, ["reference"], "a state of nothing");
   });
 });

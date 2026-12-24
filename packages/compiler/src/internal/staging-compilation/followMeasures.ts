@@ -1,0 +1,100 @@
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedPieces,
+  IAutoMovieStagedMotion,
+  IAutoMovieStagingAddition,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
+import {
+  AutoMovieKinematicsMotionAddition,
+  AutoMovieKinematicsMotionMeasuring,
+  AutoMovieKinematicsMotionWriting,
+} from "@automovie/kinematics";
+
+import type { IMovement } from "./IMovement";
+import type { IPasses } from "./IPasses";
+import type { ITimed } from "./ITimed";
+import { carryRoots } from "./carryRoots";
+import { findingsOf } from "./findingsOf";
+import { locateStatement } from "./locateStatement";
+import { readsForce } from "./readsForce";
+import { stiffLoose } from "./stiffLoose";
+
+
+/** The measures over time, and what is wrong with them. */
+interface IFollows {
+  readonly follows: readonly AutoMovieKinematicsMotionAddition.IFollowed[];
+  readonly findings: readonly IPasses.IFinding[];
+}
+
+/**
+ * Read what additions follow from the movement below them, each over the time of its addition.
+ *
+ * Without such an addition nothing is written and nothing is measured. A measure of a force needs
+ * the masses. It is read from the first movement that has them and stays as it is from there on,
+ * because an addition that changes the forces which it follows would chase itself.
+ *
+ * Each is measured as exactly as the tolerance of the staging asks of what its addition moves.
+ *
+ * @param stated The stated movement, without any addition.
+ * @param numbers The additions and the manners that are laid.
+ * @param below What else moves the bodies, and what was read before.
+ */
+export function followMeasures(
+  timed: ITimed,
+  stated: readonly IAutoMovieResolvedPieces[],
+  numbers: readonly number[],
+  { led, masses, before }: Pick<IMovement, "led" | "masses"> & { readonly before: readonly AutoMovieKinematicsMotionAddition.IFollowed[] },
+): IFollows {
+  const { staging, schedule, tracks } = timed;
+  const findings: IPasses.IFinding[] = [];
+  const follows: AutoMovieKinematicsMotionAddition.IFollowed[] = [];
+  let written: IAutoMovieStagedMotion | null | undefined;
+  let tolerances: readonly AutoMovieKinematicsMotionAddition.IFactorTolerance[] | undefined;
+  for (const number of numbers) {
+    const { statement, address, from, to } = staging.statements[number]!;
+    if (statement.type !== "addition" || statement.follows === undefined) continue;
+    const { factors, measure } = statement.follows;
+    const known: AutoMovieKinematicsMotionAddition.IFollowed | undefined = readsForce(measure) ? before.find(({ addition }) => addition === number) : undefined;
+    if (known !== undefined) {
+      follows.push(known);
+      continue;
+    }
+    if (written === undefined) written = write();
+    if (written === null) break;
+    const interval: IAutoMovieMotionInterval = {
+      start: Math.max(schedule.seconds[from]!, written.interval.start), end: Math.min(schedule.seconds[to]!, written.interval.end),
+    };
+    // One that never lasts is not laid.
+    if (!(interval.start < interval.end)) continue;
+    tolerances ??= AutoMovieKinematicsMotionAddition.tolerate({
+      staging, schedule, pieces: stated, additions: Int32Array.from(numbers), tolerance: staging.staging.tolerance,
+    });
+    const allowed: number = tolerances.find(({ addition }) => addition === number)!.factor;
+    const traced: ReturnType<typeof AutoMovieKinematicsMotionMeasuring.trace> = AutoMovieKinematicsMotionMeasuring.trace({
+      staging, schedule, motion: written, tracks, statement: number, measure: 0, interval, tolerance: toleranceOf(factors, allowed),
+    });
+    findings.push(...findingsOf(traced).map((one) => ({ ...one, segments: [...locateStatement(staging.staging.statements, address), "follows"] })));
+    if (traced.value !== null) follows.push({ addition: number, values: traced.value.values });
+  }
+  return { follows, findings };
+
+  /** The movement below with a place for each root. */
+  function write(): IAutoMovieStagedMotion | null {
+    // What is wrong with these roots is told where they are laid to be played.
+    const carried: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = carryRoots({ ...timed, passes: { ...timed.passes, tell: () => undefined } }, stated, led);
+    if (!carried.success) {
+      findings.push(...findingsOf(carried));
+      return null;
+    }
+    return AutoMovieKinematicsMotionWriting.write({
+      staging, schedule, pieces: carried.value, masses, loose: stiffLoose(staging, schedule), events: [],
+    }).value;
+  }
+}
+
+/** How far the measured value may be wrong, in its own unit, so that no factor is wrong by more than is allowed. */
+function toleranceOf(factors: IAutoMovieStagingAddition.IFollow["factors"], allowed: number): number {
+  const steepest: number = Math.max(0, ...factors.slice(1).map(({ at, factor }, index) => Math.abs((factor - factors[index]!.factor) / (at - factors[index]!.at))));
+  return steepest === 0 ? Infinity : allowed / steepest;
+}

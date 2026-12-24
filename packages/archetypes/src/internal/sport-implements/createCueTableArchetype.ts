@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCueTable } from "../../models/sport/court/AutoMovieArchetypeCueTable";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
 import { withReference } from "../authored-measures/withReference";
 import { CUE_TABLE_BANDS } from "./CUE_TABLE_BANDS";
 import { CUE_TABLE_REFERENCE } from "./CUE_TABLE_REFERENCE";
@@ -20,7 +21,7 @@ export function createCueTableArchetype(
 > {
   return declareCueTable(
     withReference<Dimension>(
-      {
+      takeStatedSizes<Dimension>({
         family: "cueTable",
         units: CUE_TABLE_UNITS,
         seed,
@@ -33,11 +34,6 @@ export function createCueTableArchetype(
         laws: { cut: { type: "inscribed-side", diameter: "mouth", ratio: 1 } },
         constraints: [
           {
-            terms: { rail: 1, pocket: -1 },
-            minimum: 0,
-            reason: "The pockets lie inside the cabinet, under the rails.",
-          },
-          {
             terms: { pocket: 1, bagWall: -1, ballDiameter: -0.5 },
             minimum: 0,
             reason: "A ball falls into a pocket's bag.",
@@ -47,13 +43,8 @@ export function createCueTableArchetype(
             minimum: 0,
             reason: "A bag is deeper than its floor is thick.",
           },
-          {
-            terms: { height: 1, bedDepth: -1, bagDepth: -1 },
-            minimum: 0,
-            reason: "The bags hang off the floor.",
-          },
         ],
-      },
+      }),
       CUE_TABLE_REFERENCE,
     ),
     params,

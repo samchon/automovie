@@ -8,6 +8,9 @@ export interface ILooseJoint {
   /** Number of the rigid body that carries it, or -1. */
   readonly parent: number;
 
+  /** Number of the known movement of the link inside that body, or -1 where it stands in it. */
+  readonly shift: number;
+
   /** Number of the mover that carries it, or -1. */
   readonly mover: number;
 
@@ -46,11 +49,5 @@ export namespace ILooseJoint {
 
     /** Newton metres or newtons below which it does not start to move. */
     readonly friction: number;
-
-    /** Least value, or negative infinity. */
-    readonly least: number;
-
-    /** Greatest value, or infinity. */
-    readonly most: number;
   }
 }

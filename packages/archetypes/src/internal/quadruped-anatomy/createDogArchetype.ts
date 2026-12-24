@@ -5,8 +5,10 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDog } from "../../models/animals/domestic/AutoMovieArchetypeDog";
-import type { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
+import { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { touching } from "../contact-surfaces/touching";
+import { stateLeggedRig } from "../entity-rigs/stateLeggedRig";
 import { CANINE_JOINT_ANGLES } from "./CANINE_JOINT_ANGLES";
 import { DOG_BODY_MEASURES } from "./DOG_BODY_MEASURES";
 import { DOG_RECIPE_MODELS } from "./DOG_RECIPE_MODELS";
@@ -40,13 +42,13 @@ export function createDogArchetype(
   const variants = (["pet", "show", "sled"] as const).map((cohort) => {
     const body = changeDogBody(buildDogBody(cohort), build?.body);
     const own = DOG_RECIPE_MODELS[cohort];
-    const withers: number = build?.withers ?? own.withersHeight!;
-    const scale: number = withers / own.withersHeight!;
+    const withers: number = build?.withers ?? own.withersHeight;
+    const scale: number = withers / own.withersHeight;
     const plates = body.head.ears;
     const option: IAutoMovieModelOption = {
       figures: {
         ...(build?.withers === undefined ? { withersHeight: withers } : {}),
-        ...(build?.girth === undefined ? { girth: own.girth! * scale } : {}),
+        ...(build?.girth === undefined ? { girth: own.girth * scale } : {}),
         neckGirth: AutoMovieArchetypeUnits.CENTIMETRE * DOG_BODY_MEASURES[cohort].neck * scale,
         foreGirth: AutoMovieArchetypeUnits.CENTIMETRE * DOG_BODY_MEASURES[cohort].foreCircumference * scale,
         ...(plates ? { earWidth: plates.width * withers, earThickness: plates.plateThickness * withers } : {}),
@@ -158,8 +160,11 @@ export function createDogArchetype(
     parts: variants.flatMap(({ parts }) => parts),
     connections: variants.flatMap(({ connections }) => connections),
     joints: rig.joints,
-    entity: rig.entity,
-    sites: rig.sites,
+    entity: stateLeggedRig({
+      entity: rig.entity, joints: rig.joints, sites: rig.sites ?? [],
+      feet: AutoMovieArchetypeQuadrupedBody.LIMBS, hangs: true,
+    }),
+    sites: touching(rig.sites ?? []),
     physics: { mass: { dimension: "mass" }, material: "skin" },
   };
 }

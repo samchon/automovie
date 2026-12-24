@@ -1,4 +1,4 @@
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   AutoMovieStagingUnit,
   IAutoMovieMotionInterval,
@@ -96,10 +96,10 @@ export function writeMotionContent(content: IContent, view: IProblemView, { body
     for (let piece: number = 0; piece < times.length - 1; ++piece) {
       const length: number = times[piece + 1]! - times[piece]!;
       // What is shorter than a step of time would be one more piece on one of two equal ways.
-      if (length < (interval.end - interval.start) * 2 ** -24) continue;
+      if (length < (interval.end - interval.start) * AutoMovieGeometryMath.pow(2, -24)) continue;
       content.second(times[piece]!);
       for (let part: number = 0; part < width; ++part)
-        for (let power: number = 0; power < 4; ++power) content.values(unit, factor * coefficients[4 * (width * piece + part) + power]! * length ** power);
+        for (let power: number = 0; power < 4; ++power) content.values(unit, factor * coefficients[4 * (width * piece + part) + power]! * AutoMovieGeometryMath.pow(length, power));
     }
   }
 }

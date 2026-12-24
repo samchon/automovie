@@ -8,6 +8,7 @@ import type { AutoMovieArchetypeForestAxe } from "../../models/props/tool/AutoMo
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { sectionBar } from "../device-parts/sectionBar";
 import { FOREST_AXE_HICKORY } from "./FOREST_AXE_HICKORY";
 import { drawLongImplement } from "./drawLongImplement";
@@ -89,7 +90,7 @@ export function createForestAxeArchetype(
         child: { part: "head", align: { y: "min", z: "min" } },
       },
     ],
-    sites: [
+    sites: touching([
       ...(["face", "edge", "strike"] as const).map(
         (id): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeForestAxe.Affordance>, LongImplementDrawDimension> => ({
           id,
@@ -127,7 +128,7 @@ export function createForestAxeArchetype(
         grip: "power",
         aperture: { part: "shaft" },
       },
-    ],
+    ]),
     physics: { mass: quantity("mass"), material: "composite", acoustic: "wood" },
   };
 }

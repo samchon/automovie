@@ -1,0 +1,49 @@
+import type { ILooseCase } from "./ILooseCase";
+import type { ILooseEnd } from "./ILooseEnd";
+import type { ILooseEndReading } from "./ILooseEndReading";
+import type { ILooseHold } from "./ILooseHold";
+import { leavesOf } from "./leavesOf";
+import { readEnd } from "./readEnd";
+
+/** Both ends of a hold at a second. */
+interface IHoldReading {
+  readonly near: ILooseEndReading;
+  readonly far: ILooseEndReading;
+
+  /** Metres at whose end a turn between both gives way as a touch does. */
+  readonly lever: number;
+
+  /** Whether neither end is a rigid body, so that only points could turn. */
+  readonly bare: boolean;
+
+  /** Take out of a turn what no point there can follow: that about the line of a cord. */
+  readonly across: (turn: readonly number[]) => readonly number[];
+}
+
+/**
+ * Read both ends of a hold.
+ *
+ * A cord whose twist its points do not tell cannot be turned about its own line. When no rigid body takes part,
+ * nothing could answer that turn, so it is free.
+ */
+export function readHold(
+  one: Pick<ILooseCase, "movers" | "rigids" | "shifts" | "report" | "distance">,
+  { a, b }: Pick<ILooseHold, "a" | "b">,
+  places: Float64Array,
+  states: Float64Array,
+  second: number,
+): IHoldReading {
+  const [near, far]: readonly ILooseEndReading[] = [a, b].map((end) => readEnd(one, end, places, states, second));
+  const leaves: readonly ILooseEnd[] = [a, b].flatMap(leavesOf);
+  const bare: boolean = leaves.every(({ rigid }) => rigid < 0);
+  const line: ILooseEndReading["line"] = bare ? near.line ?? far.line : null;
+  return {
+    near, far, bare,
+    lever: Math.min(near.reach, far.reach, ...leaves.flatMap(({ rigid }) => (rigid < 0 ? [] : [one.rigids[rigid].reach]))),
+    across: (turn) => {
+      if (!line) return turn;
+      const along: number = turn[0] * line[0] + turn[1] * line[1] + turn[2] * line[2];
+      return turn.map((value, axis) => value - along * line[axis]);
+    },
+  };
+}

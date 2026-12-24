@@ -5,7 +5,7 @@ import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-import { WOODWORKING_TOOLS_BANDS } from "./WOODWORKING_TOOLS_BANDS";
+import { touching } from "../contact-surfaces/touching";
 import { WOODWORKING_TOOLS_OPTIONS } from "./WOODWORKING_TOOLS_OPTIONS";
 import { WOODWORKING_TOOLS_UNITS } from "./WOODWORKING_TOOLS_UNITS";
 
@@ -74,7 +74,6 @@ export function createChisel(
       units: WOODWORKING_TOOLS_UNITS,
       seed,
       fixed,
-      bands: WOODWORKING_TOOLS_BANDS.chisel,
       choices: {
         kind: { value: "chisel", options: WOODWORKING_TOOLS_OPTIONS },
       },
@@ -131,7 +130,6 @@ export function createChisel(
         id: "handle",
         shape: {
           type: "tube",
-          segments: 24,
           stations: [
             { y: 0, outer: scaled(0.5, buttDiameter) },
             { y: scaled(0.1, handleLength), outer: halfHandle },
@@ -146,7 +144,6 @@ export function createChisel(
         id: "ferrule",
         shape: {
           type: "tube",
-          segments: 24,
           stations: [
             { y: freeHandle, outer: halfFerrule, inner: halfHandle },
             { y: handleLength, outer: halfFerrule, inner: halfHandle },
@@ -159,7 +156,6 @@ export function createChisel(
         id: "neck",
         shape: {
           type: "tube",
-          segments: 24,
           stations: [
             { y: handleLength, outer: scaled(0.5, neckDiameter) },
             { y: shoulderStart, outer: halfThickness },
@@ -194,7 +190,7 @@ export function createChisel(
         surface: "steel",
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "handle",
         kind: "handle",
@@ -234,7 +230,7 @@ export function createChisel(
         },
         width: bladeWidth,
       },
-    ],
+    ]),
     physics: { mass, material: "composite", acoustic: "metal" },
   };
 }

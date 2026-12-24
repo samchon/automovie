@@ -5,9 +5,8 @@ import { declareLaptop } from "./declareLaptop";
 import { drawKeyboardHardware } from "./drawKeyboardHardware";
 
 /**
- * A laptop standing open, whose lid turns on the deck's rear edge until it lies
- * on the keys. A palm rest strip in front of the keys carries the trackpad and
- * the left palm rest.
+ * A shut laptop, whose lid turns up on the deck's rear edge. A palm rest strip in
+ * front of the keys carries the trackpad and the left palm rest.
  */
 export function createLaptopArchetype(
   params: AutoMovieArchetypeLaptop.IParams,

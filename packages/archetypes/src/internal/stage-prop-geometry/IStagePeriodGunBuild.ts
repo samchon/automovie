@@ -40,6 +40,13 @@ export interface IStagePeriodGunBuild {
   /** The hand's opening round the fore-stock. */
   foreHold: number;
 
-  /** The trigger's middle below the barrel's line. */
+  /** The trigger's middle below the barrel's line, and its size. */
   triggerDrop: number;
+  trigger: { width: number; height: number; depth: number };
+
+  /** Color of the stock, the wrist and the fore-stock, as `#rrggbb`. */
+  woodColor: string;
+
+  /** Color of the barrel and the trigger. */
+  steelColor: string;
 }

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 
+import type { IExportVehicle } from "./IExportVehicle";
+import type { IGodotScene } from "./IGodotScene";
 import type { INativeImport } from "./INativeImport";
-import type { IExportVehicle } from "./createExportVehicle";
-import type { IGodotScene } from "./openInGodot";
 import { readGltfJson } from "./readGltfJson";
 
 /**

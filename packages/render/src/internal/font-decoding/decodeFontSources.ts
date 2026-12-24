@@ -14,7 +14,8 @@ import { fontSourceFinding } from "./fontSourceFinding";
  *
  * Verify embedded SHA-256 digests with Web Crypto in a secure context.
  * Project assets require a host reader that verifies their ledger digest.
- * Retain independently decoded fonts when a later source refuses.
+ * Retain independently decoded fonts when a later source refuses. A font that
+ * was read around a broken part is kept, and each such part is named.
  */
 export async function decodeFontSources(
   props: IAutoMovieRenderTypographyDecodeFontSourcesProps,
@@ -106,7 +107,18 @@ export async function decodeFontSources(
     }
 
     try {
-      fonts.set(source.id, AutoMovieIngestFont.decode(bytes));
+      const font: IAutoMovieFont = AutoMovieIngestFont.decode(bytes);
+      fonts.set(source.id, font);
+      for (const finding of font.findings ?? [])
+        errors.push(
+          fontSourceFinding(
+            path,
+            finding.path,
+            "A font file that agrees with itself.",
+            `Font source "${source.id}", ${finding.path}: ${finding.reason}`,
+            "Use a font file that keeps to the format.",
+          ),
+        );
     } catch (error) {
       const cause: Error = new Error(
         `Font source "${source.id}" cannot be decoded: ${error instanceof Error ? error.message : String(error)}`,

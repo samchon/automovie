@@ -10,14 +10,17 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import type { IHumanPlacedSite } from "./IHumanPlacedSite";
+import type { IHumanSites } from "./IHumanSites";
 import { prepareResolveHumanoidSurfacePointNormal } from "../humanoid-surfaces/prepareResolveHumanoidSurfacePointNormal";
 import { humanFinding } from "./humanFinding";
 
+/** Measure sites of a body once, and read them on its placed bones afterwards. */
 export function prepareHumanSites(
   names: readonly Model.IHumanoidSite["site"][],
   measure: (name: Model.IHumanoidSite["site"]) =>
-    IAutoMovieResult<IAutoMovieModelProducts.IHumanoidSite, IAutoMovieCompilerFinding, null>,
-): ReturnType<Model["prepareSites"]> {
+    IAutoMovieResult<IAutoMovieModelProducts.IHumanoidSite, IAutoMovieCompilerFinding, IAutoMovieModelProducts.IHumanoidSite | null>,
+): IAutoMovieResult<IHumanSites, IAutoMovieCompilerFinding, null> {
   const sites: IAutoMovieModelProducts.IHumanoidSite[] = [];
   const errors: IAutoMovieCompilerFinding[] = [];
   for (const site of names) {
@@ -34,7 +37,7 @@ export function prepareHumanSites(
   return { success: true, value: {
     sites,
     read(bones) {
-      const value: Model.IPlacedSite[] = [];
+      const value: IHumanPlacedSite[] = [];
       const missing: IAutoMovieCompilerFinding[] = [];
       for (const { bone, index, place, rotation } of frames) {
         const carrier = bones[index];

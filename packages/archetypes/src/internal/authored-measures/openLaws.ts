@@ -3,7 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 /**
  * The laws of the dimensions an author left open.
  *
- * A dimension with a law refuses an author's own value. A family whose lesser
+ * A dimension with a law reports an author's own value. A family whose lesser
  * sizes follow its greater ones by an authored share therefore states those
  * laws only for the sizes its author did not give.
  *

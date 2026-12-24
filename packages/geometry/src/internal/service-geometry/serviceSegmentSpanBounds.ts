@@ -4,11 +4,24 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/** Enclose each service span with a radius-padded box in route order. */
+import type { IServiceRing } from "./IServiceRing";
+import { serviceRings } from "./serviceRings";
+
+/**
+ * Enclose each stretch of a run in route order: a round one with a box padded by its radius,
+ * another with the box of its outlines at both ends.
+ */
 export function serviceSegmentSpanBounds(
   segment: IAutoMovieServiceSegment,
 ): IAutoMoviePropBox[] {
   const spans: IAutoMoviePropBox[] = [];
+  if (!("radius" in segment)) {
+    const { route, profile } = segment;
+    const rings: IServiceRing[] = serviceRings(route, profile.outline, profile.up);
+    for (let index: number = 0; index + 1 < rings.length; ++index)
+      spans.push(enclose([...rings[index]!.points, ...rings[index + 1]!.points]));
+    return spans;
+  }
   const pad: number = segment.radius;
   for (let index: number = 0; index + 1 < segment.route.length; ++index) {
     const one: IAutoMovieVector3 = segment.route[index]!;
@@ -27,4 +40,14 @@ export function serviceSegmentSpanBounds(
     });
   }
   return spans;
+}
+
+function enclose(points: readonly IAutoMovieVector3[]): IAutoMoviePropBox {
+  const min: IAutoMovieVector3 = { x: Infinity, y: Infinity, z: Infinity };
+  const max: IAutoMovieVector3 = { x: -Infinity, y: -Infinity, z: -Infinity };
+  for (const point of points) for (const axis of ["x", "y", "z"] as const) {
+    min[axis] = Math.min(min[axis], point[axis]);
+    max[axis] = Math.max(max[axis], point[axis]);
+  }
+  return { min, max };
 }

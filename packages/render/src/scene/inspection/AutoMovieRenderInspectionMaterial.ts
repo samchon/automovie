@@ -36,7 +36,8 @@ export namespace AutoMovieRenderInspectionMaterial {
    * gives each mesh its own material back. The last matching entry wins. The
    * pass makes the material, which keeps skinning, morphing, formation cycles
    * and dual-quaternion skin. A pass whose colours encode a quantity makes none,
-   * so a colour match throws rather than hiding that data.
+   * so a mesh that would take a colour keeps that data and carries a fault until
+   * the returned call.
    */
   export function colorObjects(
     props: AutoMovieRenderInspectionMaterial.IColorObjectsProps,

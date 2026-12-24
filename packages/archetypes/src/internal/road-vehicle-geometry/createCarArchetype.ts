@@ -6,12 +6,17 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCar } from "../../models/vehicles/land/AutoMovieArchetypeCar";
+import { specimenLimits } from "../authored-measures/specimenLimits";
+import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
+import { touching } from "../contact-surfaces/touching";
 import { CAR_VEHICLE } from "./CAR_VEHICLE";
 import { CAR_BANDS } from "./CAR_BANDS";
 import { CAR_BODY_REASONS } from "./CAR_BODY_REASONS";
 import { CAR_BODY_REFERENCE } from "./CAR_BODY_REFERENCE";
 import { CAR_MODELS } from "./CAR_MODELS";
 import { CAR_RECIPE_UNITS } from "./CAR_RECIPE_UNITS";
+import { CAR_BUILD } from "./CAR_BUILD";
+import type { ICarBuild } from "./ICarBuild";
 import type { ICarGroup } from "./ICarGroup";
 import { declareCarArches } from "./declareCarArches";
 import { declareCarBelts } from "./declareCarBelts";
@@ -82,7 +87,9 @@ export function createCarArchetype(
   AutoMovieArchetypeCar.Dimension
 > {
   const { drive } = params;
-  const draw: IAutoMovieModelDraw<Dimension> = {
+  const build: ICarBuild = { ...CAR_BUILD, ...params.build };
+  const engine: boolean = params.engine ?? true;
+  const draw: IAutoMovieModelDraw<Dimension> = takeStatedSizes<Dimension>({
     family: "car",
     limits: {
       steeringDiameter: LENGTH,
@@ -99,7 +106,7 @@ export function createCarArchetype(
     units: CAR_RECIPE_UNITS,
     seed,
     fixed: params,
-    constraints: listCarConstraints(params.kind),
+    constraints: listCarConstraints(params.kind, build, engine),
     choices: {
       kind: {
         value: params.kind,
@@ -112,7 +119,7 @@ export function createCarArchetype(
       },
       drive: { value: drive, options: { left: {}, right: {} } },
     },
-  };
+  });
   const layout = layoutCar(params.kind, drive === "right" ? -1 : 1, {
     length: { dimension: "length" },
     width: { dimension: "width" },
@@ -174,9 +181,9 @@ export function createCarArchetype(
     bedFloor: { dimension: "bedFloor" },
     frontOverhang: { dimension: "frontOverhang" },
     mass: { dimension: "mass" },
-  });
+  }, build);
   const groups: readonly ICarGroup[] = [
-    declareCarShell(layout),
+    declareCarShell(layout, engine),
     declareCarRear(layout),
     declareCarWheels(layout),
     declareCarArches(layout),
@@ -200,7 +207,7 @@ export function createCarArchetype(
     parts: groups.flatMap((group) => group.parts),
     connections: groups.flatMap((group) => group.connections ?? []),
     joints: groups.flatMap((group) => group.joints ?? []),
-    sites: groups.flatMap((group) => group.sites ?? []),
+    sites: touching(groups.flatMap((group) => group.sites ?? [])),
     physics: {
       mass: layout.d.mass,
       material: "composite",
@@ -229,7 +236,10 @@ function bodyLimits(kind: AutoMovieArchetypeCar.Kind): Limits {
   );
 }
 
-/** Preserve the full catalogue and apply only measurements of the selected row. */
+/**
+ * The whole catalogue of a class, each model with its author's measurements, and
+ * a specimen whose author states what a read model would give.
+ */
 function classOf(
   kind: AutoMovieArchetypeCar.Kind,
   params: AutoMovieArchetypeCar.IParams,
@@ -239,6 +249,17 @@ function classOf(
   const ranges: Readonly<Record<string, IAutoMovieModelOption<Dimension>["bands"]>> = CAR_MODELS.ranges;
   const limits: Readonly<Record<string, Limits | undefined>> = MODEL_LIMITS;
   const tyres: Readonly<Record<string, Readonly<Record<string, Row>> | undefined>> = CAR_MODELS.tyres;
+  const specimen: Limits = specimenLimits<Dimension>(
+    Object.entries(models).flatMap(([model, figures]) => [
+      figures,
+      ranges[model] ?? {},
+      limits[model] ?? {},
+      ...Object.values(tyres[model] ?? {}),
+    ]),
+    CAR_RECIPE_UNITS,
+    [CLASS_LIMITS[kind], CAR_BODY_REFERENCE[kind], CAR_BANDS[kind]].flatMap((row) => Object.keys(row)),
+  );
+  const rows: Readonly<Record<string, Row | undefined>> = { ...models, specimen: undefined };
   return {
     bands: CAR_BANDS[kind],
     fixed: bodyOf(kind, params),
@@ -247,12 +268,12 @@ function classOf(
       model: {
         value: params.model,
         options: Object.fromEntries(
-          Object.entries(models).map(([model, figures]) => {
+          Object.entries(rows).map(([model, figures]) => {
             const wheels = tyres[model];
             return [model, {
               figures,
               fixed: fixed?.[model],
-              limits: limits[model],
+              limits: model === "specimen" ? specimen : limits[model],
               bands: ranges[model],
               ...(wheels === undefined && params.tyre === undefined ? {} : {
                 choices: {

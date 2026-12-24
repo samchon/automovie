@@ -7,6 +7,7 @@ import type { AutoMovieArchetypeCello } from "../../models/music/AutoMovieArchet
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
 import { rodPart } from "../device-parts/rodPart";
 import { roundPart } from "../device-parts/roundPart";
@@ -14,9 +15,6 @@ import { buildBowed } from "../stringed-instruments/buildBowed";
 import { CELLO_BUILD } from "./CELLO_BUILD";
 
 type Dimension = AutoMovieArchetypeCello.Dimension;
-
-const EBONY = "#17110d";
-const STEEL = "#b9bcc2";
 
 const STRINGS = ["string1", "string2", "string3", "string4"] as const;
 
@@ -64,15 +62,13 @@ export function declareCelloBody(
     spacing: stringSpacing,
     nutSpacing: scaled(build.strings.nut, stringSpacing),
     string: build.strings.thick,
-    pegboxLength: scaled(0.4, neckLength),
-    pegboxLean: 0.25,
+    pegboxLength: scaled(build.pegbox, neckLength),
     pegs: build.pegs.along.map((beyond) => scaled(beyond, neckLength)),
     turn: build.pegs.turn,
     high: 1,
     lay: (x, y, z) => ({ x, y: sum(endpinLength, y), z }),
   });
   const { face, bridgeTop, stringRadius } = body;
-  const bridgeY = sum(endpinLength, body.bridgeY);
   return {
     type: "model",
     location: params.location,
@@ -86,21 +82,21 @@ export function declareCelloBody(
         "endpin",
         scaled(build.endpin.thick / 2, stringSpacing),
         {},
-        { y: up(0.03) },
-        STEEL,
+        { y: up(build.endpinTuck) },
+        build.endpinColor,
         false,
       ),
       roundPart(
         "endButton",
-        stringSpacing,
-        share(0.03),
-        EBONY,
-        scaled(0.525 * build.endpin.thick, stringSpacing),
+        scaled(build.endButton[1], stringSpacing),
+        share(build.endButton[0]),
+        build.boardColor,
+        scaled((build.endButtonBore / 2) * build.endpin.thick, stringSpacing),
       ),
     ],
     connections: [
       ...body.connections,
-      placeAt("endButton", { y: up(-0.015) }),
+      placeAt("endButton", { y: up(-build.endButton[0] / 2) }),
     ],
     relations: [
       ...body.relations,
@@ -123,7 +119,7 @@ export function declareCelloBody(
         rides: null,
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "endpin",
         kind: "socket",
@@ -149,7 +145,7 @@ export function declareCelloBody(
           offset: { x: scaled(0.5 * side, upperBout), y: share(1 - outline.upper) },
           facing: { out: { x: side, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
-        width: share(0.15),
+        width: share(build.kneeContact),
         depth: bodyDepth,
       })),
       {
@@ -159,11 +155,11 @@ export function declareCelloBody(
         at: {
           part: "back",
           align: { z: "min" },
-          offset: { y: share(0.9) },
+          offset: { y: share(build.chestContact[1]) },
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 1, y: 0, z: 0 } },
         },
-        width: scaled(0.8, upperBout),
-        depth: share(0.15),
+        width: scaled(build.chestContact[0], upperBout),
+        depth: share(build.kneeContact),
       },
       {
         id: "neck",
@@ -175,8 +171,8 @@ export function declareCelloBody(
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
         grip: "precision",
-        aperture: scaled(0.8, neckWidth),
-        length: scaled(0.7, neckLength),
+        aperture: scaled(build.neckContact[0], neckWidth),
+        length: scaled(build.neckContact[1], neckLength),
       },
       {
         id: "fingerboard",
@@ -184,7 +180,10 @@ export function declareCelloBody(
         direction: "normal",
         at: {
           part: "fingerboard",
-          offset: { y: scaled(0.5, neckLength), z: face(scaled(0.5, neckLength)) },
+          offset: {
+            y: sum(bodyLength, scaled(0.5, neckLength)),
+            z: face(scaled(0.5, neckLength)),
+          },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
         width: neckWidth,
@@ -196,7 +195,7 @@ export function declareCelloBody(
         direction: "normal",
         at: {
           part: "bridge",
-          offset: { y: bridgeY, z: bridgeTop },
+          offset: { y: body.bridgeY, z: bridgeTop },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
         width: scaled(saddle.wide, stringSpacing),
@@ -216,7 +215,7 @@ export function declareCelloBody(
         aperture: scaled(2, stringRadius),
         length: { part: id },
       })),
-    ],
+    ]),
     physics: { mass: quantity<Dimension>("mass"), material: "wood" },
   };
 }

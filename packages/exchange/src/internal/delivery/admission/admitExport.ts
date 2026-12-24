@@ -13,16 +13,23 @@ import type {
 import type { AutoMovieExport } from "../../../export";
 import { createExportAdmission } from "../gltf/createExportAdmission";
 import type { IExportCatalog } from "./IExportCatalog";
-import { checkExportClock } from "./checkExportClock";
+import type { ISettledExport } from "./ISettledExport";
 import { compareExportOutcomes } from "./compareExportOutcomes";
 import { exportError } from "./exportError";
 import { inspectExportSubjects } from "./inspectExportSubjects";
+import { settleExportRequest } from "./settleExportRequest";
 
-/** Pin one generation and hand its lifetime to exactly one successful result. */
+/**
+ * Pin one generation and hand its lifetime to exactly one successful result.
+ *
+ * What the delivery goes on without is told in the warnings. It fails where no file
+ * can come of the request: a limit of the request, another revision, or nothing left
+ * to write.
+ */
 export function admitExport(
   props: AutoMovieExport.IProps,
-  errors: IAutoMovieExportError[] = [],
 ): IAutoMovieResult<IAutoMovieExportAdmission, IAutoMovieExportError, IAutoMovieExportReport> {
+  const errors: IAutoMovieExportError[] = [];
   const request: IAutoMovieExportRequest = structuredClone(props.request);
   let compiler: AutoMovieCompiler | undefined = new AutoMovieCompiler();
   const precheck = compiler.film.admitDelivery({
@@ -31,14 +38,15 @@ export function admitExport(
     resources: [],
     outcomes: [],
   });
-  if (!precheck.success) errors.push(...precheck.errors);
+  const told: Set<string> = new Set();
+  tell(precheck);
   const empty: IAutoMovieExportReport = {
     request,
     capture: null,
     resources: [],
     outcomes: [],
   };
-  if (errors.length > 0) {
+  if (!precheck.success) {
     compiler.close();
     return { success: false, value: empty, errors };
   }
@@ -50,12 +58,10 @@ export function admitExport(
   );
   if (generation === null) {
     compiler.close();
-    return {
-      success: false,
-      value: empty,
-      errors: errors.length ? errors : [exportError("revision", "revision", request.revision, "An available generation",
-        "The provider could not pin the requested data.", "Acquire an immutable source revision.")],
-    };
+    if (!errors.length)
+      errors.push(exportError("revision", "revision", request.revision, "An available generation",
+        "The provider could not pin the requested data.", "Acquire an immutable source revision."));
+    return { success: false, value: empty, errors };
   }
   let held: IAutoMovieExportSource.IGeneration | null = generation;
   let transferred: boolean = false;
@@ -67,7 +73,7 @@ export function admitExport(
       resources: [],
       outcomes: [],
     });
-    if (!header.success) errors.push(...header.errors);
+    tell(header);
     const outcomes: IAutoMovieExportOutcome[] = [];
     let resources: IAutoMovieExportResource[] = [];
     const catalog: IExportCatalog = {
@@ -78,14 +84,17 @@ export function admitExport(
       resources: new Map(),
       appearances: new Map(),
     };
-    const captured: boolean = errors.length === 0;
-    const clock: IAutoMovieExportSource.IProduction | null = captured
-      ? checkExportClock(request, generation, errors, catalog)
+    const settled: ISettledExport | null = header.success
+      ? settleExportRequest(request, generation, errors, catalog)
       : null;
-    if (captured) {
+    const clock: IAutoMovieExportSource.IProduction | null = settled && settled.clock;
+    let writable: boolean = settled !== null;
+    if (settled !== null) {
       for (const outcome of generation.outcomes) outcomes.push(outcome);
-      resources =
-        inspectExportSubjects(request, generation, outcomes, errors, catalog);
+      const inspected: ReturnType<typeof inspectExportSubjects> =
+        inspectExportSubjects(settled, generation, outcomes, errors, catalog);
+      resources = inspected.resources;
+      writable = inspected.writable;
       outcomes.sort(compareExportOutcomes);
       const admitted = compiler.film.admitDelivery({
         request,
@@ -93,26 +102,29 @@ export function admitExport(
         resources,
         outcomes,
       });
-      if (!admitted.success) errors.push(...admitted.errors);
+      tell(admitted);
     }
     const report: IAutoMovieExportReport = { request, ...structuredClone({
       capture: { revision, basis, metersPerUnit, captureBytes, production: clock },
       resources,
       outcomes,
     }) };
-    if (generation.revision !== revision)
+    const pinned: boolean = generation.revision === revision;
+    if (!pinned)
       errors.push(exportError("revision", "revision", revision, "An immutable generation",
         "The generation changed during capture.", "Pin the generation until release."));
-    if (errors.length > 0) return { success: false, value: report, errors };
+    if (settled === null || !writable || !pinned) return { success: false, value: report, errors };
     const value: IAutoMovieExportAdmission = createExportAdmission(
       report,
+      settled,
       generation,
       dispose,
       catalog,
       props.names ?? "source",
+      errors,
     );
     transferred = true;
-    return { success: true, value };
+    return { success: true, value, ...(errors.length ? { warnings: errors } : {}) };
   } catch (cause) {
     try {
       dispose();
@@ -141,6 +153,18 @@ export function admitExport(
           ),
         );
       }
+    }
+  }
+
+  /** The three checks judge the same request, so each finding is told by the first one. */
+  function tell(
+    result: IAutoMovieResult<unknown, IAutoMovieExportError, unknown>,
+  ): void {
+    for (const error of [...(result.success ? [] : result.errors), ...(result.warnings ?? [])]) {
+      const key: string = JSON.stringify(error);
+      if (told.has(key)) continue;
+      told.add(key);
+      errors.push(error);
     }
   }
 

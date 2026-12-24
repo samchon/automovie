@@ -54,7 +54,7 @@ function paths(
   const result: ReturnType<typeof AutoMovieHumanMeasurements.convert> =
     AutoMovieHumanMeasurements.convert(measurements, prior, head);
   assert.equal(result.success, false);
-  assert.equal(result.value, null);
+  assert.ok(result.value);
   return result.errors.map((error: IAutoMovieHumanError): string => error.path);
 }
 
@@ -178,7 +178,7 @@ test("keeps the baseline head as a detached copy", (): void => {
   assert.deepEqual(head, createHumanParameterExample().head);
 });
 
-test("refuses values beyond their bounds without clamping", (): void => {
+test("reports values beyond their bounds", (): void => {
   const head: IAutoMovieHumanHeadIdentity = createHumanParameterExample().head;
   assert.equal(convert({ sex: "male", stature: 2500 }).measures.stature, 2500);
   assert.equal(convert({ chestDepth: 30 }).measures.chestDepth, 30);
@@ -186,7 +186,7 @@ test("refuses values beyond their bounds without clamping", (): void => {
   assert.deepEqual(paths({ chestDepth: 29.5 }, PRIOR, head), ["$.body.anatomy.chestDepth"]);
 });
 
-test("refuses contradictory measurements at one level", (): void => {
+test("reports contradictory measurements at one level", (): void => {
   const head: IAutoMovieHumanHeadIdentity = createHumanParameterExample().head;
   // A 700 mm girth is below the 721 mm rhombus perimeter of 300 by 200 mm.
   assert.deepEqual(

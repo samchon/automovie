@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { IHumanHairShell } from "../scalp-hair/IHumanHairShell";
 import type { IHumanHairBody } from "./IHumanHairBody";
 import { roundHumanHair } from "./roundHumanHair";
@@ -39,13 +41,15 @@ export function dropHumanHair(
   const way: Float64Array = new Float64Array(3);
   let side: number = 0;
   let rests: boolean = false;
+  // Way along the body since the hair first met it, metres.
+  let rested: number = 0;
   for (let k: number = from; k <= last; ++k) {
     const at: number = 3 * k;
     const x: number = path[at - 3]!;
     const y: number = path[at - 2]!;
     const z: number = path[at - 1]!;
     const below: number = (last - k + 1) * step;
-    const share: number = k < stiff ? 0 : 1 - Math.exp(-step * below * below / (Math.PI * BENDING ** 3));
+    const share: number = k < stiff ? 0 : 1 - Math.exp(-step * below * below / (Math.PI * AutoMovieGeometryMath.pow(BENDING, 3)));
     heading[0]! *= 1 - share;
     heading[1] = (1 - share) * heading[1]! - share;
     heading[2]! *= 1 - share;
@@ -70,9 +74,11 @@ export function dropHumanHair(
     for (let pass: number = 0; pass < 3; ++pass) {
       shell.clear(path, at, margin);
       if (side !== 0 && body.clear(path, at, margin, side)) {
-        met = rests = true;
-        // On the shoulder the hair slides to its side.
-        path[at]! += 0.5 * step * side;
+        met = true;
+        rests = true;
+        // On the shoulder the hair slides to its side, ever less. At one pace long
+        // hair would open like a fan and bare the middle.
+        path[at]! += 0.5 * step * side * (CREEP + (1 - CREEP) * Math.max(0, 1 - rested / SLIDE));
       }
       for (let axis: number = 0; axis < 3; ++axis) way[axis] = path[at + axis]! - path[at - 3 + axis]!;
       unit(way);
@@ -81,6 +87,7 @@ export function dropHumanHair(
     // The body only holds the hair off. It gives it no way of its own. An ear
     // likewise, or a short end would stand out below it.
     if (met) {
+      rested += step;
       heading[0]! *= 0.5;
       heading[1] = 0.5 * heading[1]! - 0.5;
       heading[2]! *= 0.5;
@@ -120,6 +127,19 @@ function unit(v: Float64Array): void {
   v[1]! /= size;
   v[2]! /= size;
 }
+
+/** ESTIMATE: share of its slide that hair on a shoulder keeps, so that long hair still passes over the edge. */
+const CREEP: number = 0.35;
+
+/**
+ * Way over which hair on a shoulder slows down, metres.
+ *
+ * @reference Humanoit at ab8ca9cf (MIT), src/hair-studio/settle.js, `planDrape`:
+ *   the arc of 0.18 m over which it spreads the way round an obstacle. It turns
+ *   the hair before the contact, where this slows its slide after it;
+ *   https://github.com/azakhary/humanoit
+ */
+const SLIDE: number = 0.18;
 
 /** Length at which a hair bends under its own weight, metres. */
 const BENDING: number = 0.046;

@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
+import { setDrawFault } from "../draw-faults/setDrawFault";
 import { INSPECTION_IDENTITY_KEY } from "../inspection-identity/INSPECTION_IDENTITY_KEY";
 import { applySceneObjectTransform } from "../skeletal-pose/applySceneObjectTransform";
 
@@ -19,14 +20,20 @@ export function placeUndrawnModelPart(
   const parent: THREE.Group | THREE.Bone | undefined = part.attachedBone === null
     ? root
     : bones.get(part.attachedBone);
-  if (parent === undefined)
-    throw new Error(`part "${part.id}" attachedBone references missing bone "${part.attachedBone}"`, { cause: findings });
   const placement: THREE.Group = new THREE.Group();
+  setDrawFault(placement, {
+    code: "part-undrawn",
+    message: `The part "${part.id}" has no surface to draw. ${findings.map(({ reason }): string => reason).join(" ")}`.trimEnd(),
+  });
+  if (parent === undefined) setDrawFault(placement, {
+    code: "bone-missing",
+    message: `The part "${part.id}" stands on the root of the model, because the skeleton has no bone "${part.attachedBone}" to carry it.`,
+  });
   placement.name = part.name ?? part.id;
   if (placement.name !== part.id)
     placement.userData[INSPECTION_IDENTITY_KEY] = part.id;
   if (part.transform !== null)
     applySceneObjectTransform(placement, part.transform);
-  parent.add(placement);
+  (parent ?? root).add(placement);
   parts.set(part.id, placement);
 }

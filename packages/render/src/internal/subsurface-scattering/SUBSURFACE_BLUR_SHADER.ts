@@ -7,7 +7,8 @@
  * along each axis has `d = s / sqrt(7)`, for each colour on its own.
  *
  * 64 samples follow the profile of the widest colour by its exact inverse
- * distribution (Golubev), turned by a 4 x 4 pattern, and each colour weighs
+ * distribution (Golubev), turned by a 4 x 4 pattern and by another part of a turn
+ * in each sample of a frame, and each colour weighs
  * them by its own profile at the true distance through space. Texels without a
  * scattering surface are left out, and the weights are divided by their sum.
  * Against the profile's integral across a border of light the mean error is
@@ -28,6 +29,7 @@ uniform highp sampler2D tDepth;
 uniform mat4 uProjection;
 uniform mat4 uInverseProjection;
 uniform vec4 uView;
+uniform float automovieFilmSample[ 1 ];
 out vec4 outColor;
 float viewDepth( ivec2 at ) {
 	vec2 uv = ( vec2( at ) + 0.5 - uView.xy ) / uView.zw;
@@ -60,7 +62,7 @@ void main() {
 	if ( widest * 2.6457513 * pixels < 0.5 ) { outColor = vec4( light, z ); return; }
 	// A colour that does not spread keeps to its nearest samples.
 	d = max( d, vec3( widest * 1e-3 ) );
-	float turn = 6.283185307179586 * bayer( ivec2( gl_FragCoord.xy ) );
+	float turn = 6.283185307179586 * ( bayer( ivec2( gl_FragCoord.xy ) ) + fract( automovieFilmSample[ 0 ] * ${(Math.SQRT2 - 1).toFixed(8)} ) );
 	vec3 sum = vec3( 0.0 );
 	vec3 total = vec3( 0.0 );
 	for ( int i = 0; i < 64; ++ i ) {

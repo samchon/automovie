@@ -9,10 +9,12 @@ import { humanBrowTint } from "./humanBrowTint";
 /**
  * Surface of one brow's hairs.
  *
- * Source: the material of `createBrows` in Humanoit's src/portrait/brows.js at
- * ab8ca9cf (MIT), roughness 0.78 and lit from either side. The hairs carry
- * their shades, and in a mixture their dyes, in their vertex colours, which
- * only darken, so a mixture shows its white here.
+ * It is lit from either side. The hairs carry their shades, and in a mixture their
+ * dyes, in their vertex colours, which only darken, so a mixture shows its white
+ * here.
+ *
+ * @reference Humanoit src/portrait/brows.js at ab8ca9cf (MIT), the material of
+ *   `createBrows`: roughness 0.78, both sides.
  *
  * @param side The wearer's side.
  * @param color Authored colour.

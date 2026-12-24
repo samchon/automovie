@@ -7,7 +7,7 @@ import { SceneBuild } from "./SceneBuild";
 import { SceneExercise } from "./SceneExercise";
 import { SceneFight } from "./SceneFight";
 
-const { act, object, person, scene }: typeof SceneBuild = SceneBuild;
+const { act, arm, object, person, scene, staged }: typeof SceneBuild = SceneBuild;
 const { BOXING, ORTHODOX, hit }: typeof SceneFight = SceneFight;
 
 function overheadSideStretch(side: AutoMovieHumanSide, hold: number): SceneBuild.Action {
@@ -94,6 +94,22 @@ const MAT_EXIT: AutoMovieMotionHumanMat.IExit = {
   crouch: 0.4,
   stand: 0.5,
 };
+
+/** The members of the boxing class in their order around the coach, each with their usual body. */
+const BOXING_MEMBERS = { m1: "f1", m2: "m1", m3: "f2" } as const;
+
+/** Degrees between two neighbours on the arc around the coach. */
+const BOXING_SPREAD: number = 40;
+
+/**
+ * How far a member stands from the coach, in the length of the shorter arm that
+ * strikes between them: the fist of a straight arm goes through the face, and a
+ * bent one still reaches the jaw.
+ */
+const BOXING_DISTANCE: number = 1.25;
+
+/** The member whom the coach strikes. */
+const BOXING_PARTNER: keyof typeof BOXING_MEMBERS = "m2";
 
 /** The gym scenes composed from the workout rows and the gym archetypes of #3392. */
 export const SCENES_GYM: readonly IScene[] = [
@@ -392,7 +408,7 @@ export const SCENES_GYM: readonly IScene[] = [
       ]),
     ],
   ),
-  scene(
+  staged(
     {
       id: "boxing-class",
       title: "Boxing class",
@@ -404,26 +420,30 @@ export const SCENES_GYM: readonly IScene[] = [
       skill: "novice",
     },
     "boxing",
-    [
-      person("coa", "m2", 0, 1.0, 180, [
-        act("jab", { ...BOXING, ...hit("m2", "face") }),
-        act("cross", { ...BOXING, ...hit("m2", "face") }),
+    { coa: "m2", ...BOXING_MEMBERS },
+    (cast) => ({ performers: [
+      person("coa", cast.coa.body, 0, 1.0, 180, [
+        act("jab", { ...BOXING, ...hit(BOXING_PARTNER, "face") }),
+        act("cross", { ...BOXING, ...hit(BOXING_PARTNER, "face") }),
         act("fightingGuard", { ...BOXING, hold: 1 }),
-        act("kick", { technique: "push", leg: "lead", ...ORTHODOX, ...hit("m2", "abdomen") }),
+        act("kick", { technique: "push", leg: "lead", ...ORTHODOX, ...hit(BOXING_PARTNER, "abdomen") }),
         act("fightingGuard", { ...BOXING, hold: 0.6 }),
         SceneExercise.jumpingJacks(4),
         SceneExercise.legs("highKnees", 4, 0.6),
       ]),
-      ...[-40, 0, 40].map(
-        (angle: number, i: number): SceneBuild.Performer => {
-          const radius: number = i === 2 ? 0.72 : 0.74;
-          const yaw: number = i === 2 ? -46 : -angle;
+      ...(["m1", "m2", "m3"] as const satisfies readonly (keyof typeof BOXING_MEMBERS)[]).map(
+        (member, i, members): SceneBuild.Performer => {
+          const angle: number = BOXING_SPREAD * (i - (members.length - 1) / 2);
+          const reach: number = arm(cast[member].measure);
+          const radius: number =
+            BOXING_DISTANCE * (member === BOXING_PARTNER ? Math.min(reach, arm(cast.coa.measure)) : reach);
           return person(
-            `m${i + 1}`,
-            ["f1", "m1", "f2"][i]!,
+            member,
+            cast[member].body,
             radius * Math.sin((angle * Math.PI) / 180),
             1 - radius * Math.cos((angle * Math.PI) / 180),
-            yaw,
+            // Everyone on the arc faces its middle, where the coach stands.
+            -angle,
             [
               act("jab", { ...BOXING, ...hit("coa", "face") }),
               act("cross", { ...BOXING, ...hit("coa", "face") }),
@@ -436,6 +456,6 @@ export const SCENES_GYM: readonly IScene[] = [
           );
         },
       ),
-    ],
+    ] }),
   ),
 ];

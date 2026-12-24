@@ -42,7 +42,6 @@ export function measureDrawDepth(
               loaded.renderer,
               loaded.scene.scene,
               camera,
-              [],
               width,
               height,
             ),

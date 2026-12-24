@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import type { IAutoMovieHumanError, IAutoMovieHumanHairDesign } from "@automovie/interface";
+import type { IAutoMovieHumanError } from "@automovie/interface";
 import { test } from "vitest";
 
 import { AutoMovieHumanHairstyles } from "../../hair/AutoMovieHumanHairstyles";
@@ -28,12 +28,8 @@ test("the form of a field is named where it is wrong", (): void => {
   ]);
 });
 
-test("a style that cannot be grown says why", (): void => {
-  const broken = (edit: Partial<IAutoMovieHumanHairDesign>): number => read({ ...style, ...edit }).errors.length;
-  assert.equal(broken({ locks: [] }), 1);
-  assert.equal(broken({ ties: [] }), style.locks.length);
-  assert.equal(broken({ locks: [style.locks[0]!, style.locks[0]!] }), 1);
-  assert.equal(broken({ loose: 2, hem: { front: 0, back: 1 } }), 2);
-  assert.equal(broken({ locks: [{ ...style.locks[0]!, rope: { strands: 2.5, thickness: 8, pitch: NaN } }] }), 2);
-  assert.equal(broken({ parts: [{ name: "short", points: [{ bearing: 200, elevation: 0 }] }] }), 2);
+test("a style of the right form is read whatever its numbers are", (): void => {
+  const { value, errors } = read({ ...style, locks: [], loose: 2 });
+  assert.deepEqual(errors, []);
+  assert.deepEqual(value, { ...style, locks: [], loose: 2 });
 });

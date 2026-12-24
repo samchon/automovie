@@ -19,16 +19,20 @@ export async function test_sdk_export_vehicle(): Promise<void> {
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   const built: ReturnType<typeof compiler.model.compile> = compiler.model.compile(exportSedan());
   if (!built.success) assert.fail(JSON.stringify(built.errors));
-  const scene: IAutoMovieResult<IAutoMovieModel, IAutoMovieCompilerFinding, null> =
+  const scene: IAutoMovieResult<IAutoMovieModel, IAutoMovieCompilerFinding, IAutoMovieModel | null> =
     compiler.model.product(built.value, { type: "scene" });
-  const gear: IAutoMovieResult<IAutoMovieModelProducts["runningGear"], IAutoMovieCompilerFinding, null> =
+  const gear: IAutoMovieResult<
+    IAutoMovieModelProducts["runningGear"],
+    IAutoMovieCompilerFinding,
+    IAutoMovieModelProducts["runningGear"] | null
+  > =
     compiler.model.product(built.value, { type: "runningGear" });
   compiler.close();
   if (!scene.success) assert.fail(JSON.stringify(scene.errors));
   if (!gear.success) assert.fail(JSON.stringify(gear.errors));
   const model: IAutoMovieModel = scene.value;
   const chassis: IAutoMovieModelProducts["runningGear"] = gear.value;
-  assert.ok(chassis.type === "ackermann");
+  assert.ok(chassis !== null && chassis.type === "ackermann");
   let releases: number = 0;
   const { files, report } = await deliverExport(modelExport({
     model, format: "gltf", recipient: "glTF 2.0",

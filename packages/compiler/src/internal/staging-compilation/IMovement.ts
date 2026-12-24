@@ -4,11 +4,19 @@ import type {
   IAutoMovieResolvedPieces,
 } from "@automovie/interface";
 
+import type { IAddedLayer } from "./IAddedLayer";
+import type { IKeptGap } from "./IKeptGap";
+import type { ILaidRun } from "./ILaidRun";
+import type { IMovedFrame } from "./IMovedFrame";
+import type { IOutside } from "./IOutside";
+import type { IPasses } from "./IPasses";
+import type { IRest } from "./IRest";
+
 /** The movement of all bodies as far as it is worked out. */
 export interface IMovement {
   /**
-   * One entry for each body over its whole time: what its bases state and what was laid
-   * between its targets. A root has curves here when a base states it or its mass moves
+   * One entry for each body over its whole time: what its bases state, what runs at a rate and what
+   * was laid between its targets. A root has curves here when a base states it or its mass moves
    * it.
    */
   readonly stated: readonly IAutoMovieResolvedPieces[];
@@ -20,19 +28,62 @@ export interface IMovement {
   readonly led: readonly IMovement.ILed[];
 
   /**
-   * What was solved, as differences from the movement without it. No two of one body share
-   * a coordinate at one time. An entry has either a root or coordinates.
+   * Where a way between targets takes over a coordinate that rolling has moved until then. Its
+   * curve in `stated` begins at the value that is there. Of a root `led` tells it.
+   */
+  readonly taken: readonly IMovement.ITaken[];
+
+  /**
+   * What additions and the draws of manners lay over `stated`. They are never written into it, so
+   * none counts twice.
+   */
+  readonly added: IAddedLayer;
+
+  /**
+   * What was solved, as differences from the movement without it, additions included. They add up in
+   * their order. What lifts a frame over an edge comes before the spans of its step, and no two spans
+   * of one step share a coordinate at one time. An entry has either a root or coordinates.
    */
   readonly corrections: readonly IAutoMovieResolvedPieces[];
 
+  /**
+   * What was solved so that frames are where additions want them, as differences from everything
+   * above. The mass was moved without it.
+   */
+  readonly raised: readonly IAutoMovieResolvedPieces[];
+
+  /** The frames that additions move, with where they want them, as far as the steps have come. */
+  readonly moved: readonly IMovedFrame[];
+
   /** The movements of the common masses. */
   readonly masses: readonly IAutoMovieResolvedMass[];
+
+  /** What moved by itself so far, in the order in which it was run. Its roots and joints lie in `pieces`. */
+  readonly runs: readonly ILaidRun[];
+
+  /** What influences and loose things do to the bodies, as far as it is known. */
+  readonly outside: IOutside;
 
   /**
    * The movement as it is played, with a place for each root at every second. The entries
    * of one body follow each other, a new one where its holder changes.
    */
   readonly pieces: readonly IAutoMovieResolvedPieces[];
+
+  /**
+   * Pairs of links that came too near each other in a step, with the gaps that they are asked to keep.
+   * Ways around them lie among `corrections`. Absent, no step has looked yet.
+   */
+  readonly gaps?: readonly IKeptGap[];
+
+  /**
+   * Where contacts have come to rest and which turn their sites have taken, by the `addressKey` of their
+   * relation. Absent as long as the steps still work on it.
+   */
+  readonly rests?: ReadonlyMap<string, IRest>;
+
+  /** What is wrong with what rolls in `pieces`. It is told for the movement that is played. */
+  readonly slips: readonly IPasses.IFinding[];
 }
 export namespace IMovement {
   /** A time in which the root of one body follows its own curves. */
@@ -42,5 +93,17 @@ export namespace IMovement {
 
     /** Its seconds. */
     readonly interval: IAutoMovieMotionInterval;
+  }
+
+  /** A coordinate that something else leads from a second on. */
+  export interface ITaken {
+    /** Number of the body. */
+    readonly body: number;
+
+    /** Number of the coordinate. */
+    readonly coordinate: number;
+
+    /** The second. */
+    readonly second: number;
   }
 }

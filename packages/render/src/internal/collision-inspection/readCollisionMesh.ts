@@ -8,27 +8,20 @@ import * as THREE from "three";
 import type { IRigidGeometry } from "../displayed-geometry/IRigidGeometry";
 import { placeDisplayedBox } from "../displayed-geometry/placeDisplayedBox";
 import { readRigidDisplayedGeometry } from "../displayed-geometry/readRigidDisplayedGeometry";
-import { readSkinnedDisplayEnvelope } from "../displayed-geometry/readSkinnedDisplayEnvelope";
-import { supportsStockDisplayedMaterial } from "../displayed-geometry/supportsStockDisplayedMaterial";
-import { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
-import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
+import { explainUnreadMesh } from "../displayed-geometry/explainUnreadMesh";
 import type { AddCollisionPart } from "./AddCollisionPart";
-import { COLLISION_BOUND_BUDGET_REASON } from "./COLLISION_BOUND_BUDGET_REASON";
 import type { ICollectCollisionPartsBudget } from "./ICollectCollisionPartsBudget";
 import type { ICollisionGeometryReadings } from "./ICollisionGeometryReadings";
-import type { ICollisionTopology } from "./ICollisionTopology";
-import { spendCollisionWork } from "./spendCollisionWork";
-import { drawsMorphTargets } from "./drawsMorphTargets";
+import type { IPosedCollisionPart } from "./IPosedCollisionPart";
+import { isPosedMesh } from "./isPosedMesh";
 import { prepareRigidCollisionSurface } from "./prepareRigidCollisionSurface";
-import { readCollisionTopology } from "./readCollisionTopology";
 import { readCollisionWorldBox } from "./readCollisionWorldBox";
-import { readSkin } from "./readSkin";
+import { readPosedCollisionPart } from "./readPosedCollisionPart";
 
 /**
- * Read one ordinary drawn mesh: an exact box, a closed static surface or a
- * stock skin.
+ * Read one ordinary drawn mesh: an exact box, a static surface or a posed one.
  *
- * A box is an exact displayed solid. A closed static mesh and a stock skin are
+ * A box is an exact displayed solid. A static mesh, open or closed, and a skin are
  * conservative world envelopes whose drawn surface is posed only when a
  * candidate pair needs it. A rigid mesh's surface is posed from its world
  * matrix copied at collection (a snapshot); a skin's from the live pose. A
@@ -51,37 +44,16 @@ export function readCollisionMesh(
   function withoutGeometry(reason: string): void {
     return add({ ...identity, geometry: null }, undefined, reason);
   }
-  if (!supportsStockDisplayedMaterial(mesh, "collision"))
-    return withoutGeometry("custom-appearance");
-  if (drawsMorphTargets(mesh)) return withoutGeometry("morph-targets");
-  const skin: PosedSkinnedMesh | undefined =
-    isAutoMovieSkinnedMesh(mesh) ? mesh : undefined;
-  if (skin === undefined && mesh.constructor !== THREE.Mesh)
-    return withoutGeometry("custom-mesh");
-  if (skin !== undefined) {
-    const topology: ICollisionTopology | null =
-      readCollisionTopology(mesh.geometry);
-    if (topology === null) return withoutGeometry("no-displayed-geometry");
-    let admitted: boolean = false;
-    const bounds: IAutoMovieSubjectBox | "budget" | null =
-      readSkinnedDisplayEnvelope(skin, (): boolean => {
-        admitted = spendCollisionWork(
-          budget,
-          "posedVertices",
-          topology.positions.count,
+  const unread: string | undefined = explainUnreadMesh(mesh);
+  if (unread !== undefined) return withoutGeometry(unread);
+  if (isPosedMesh(mesh)) {
+    const posed: IPosedCollisionPart | string = readPosedCollisionPart(mesh, budget, readings);
+    return typeof posed === "string"
+      ? withoutGeometry(posed)
+      : add(
+          { ...identity, geometry: { kind: "envelope", bounds: posed.bounds } },
+          posed.surface,
         );
-        return admitted;
-      });
-    if (bounds === "budget")
-      return withoutGeometry(COLLISION_BOUND_BUDGET_REASON);
-    if (bounds === null) return withoutGeometry("no-displayed-geometry");
-    return add(
-      { ...identity, geometry: { kind: "envelope", bounds } },
-      {
-        vertices: topology.positions.count,
-        read: readSkin(skin, topology, budget, admitted),
-      },
-    );
   }
   let rigid: IRigidGeometry | undefined =
     readings.readRigid !== undefined
@@ -110,7 +82,6 @@ export function readCollisionMesh(
         : prepareRigidCollisionSurface(budget, topology, world),
     );
   if (topology === null) return withoutGeometry("no-displayed-geometry");
-  if (!topology.closed) return withoutGeometry("open-surface");
   const bounds: IAutoMovieSubjectBox | null = readCollisionWorldBox(
     topology.bounds,
     world,

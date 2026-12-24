@@ -97,11 +97,12 @@ export namespace checkFarewellScene {
       );
     assert(val);
     val.z += 0.7;
-    const refused = PlaygroundPerformance.prepare(distant);
-    assert(!refused.success);
+    const missed = PlaygroundPerformance.prepare(distant);
+    assert(!missed.success);
+    assert(missed.value !== null, "the pair is drawn without the kiss it cannot reach");
     // Only a solver's verdict carries a termination, so an action that no law
     // plays does not count as out of reach.
-    assert(refused.errors.some(
+    assert(missed.errors.some(
       (error) =>
         error.domain === "compiler" &&
         error.location?.subject === "tia" &&

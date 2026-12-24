@@ -3,6 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeFork } from "../../models/props/household/AutoMovieArchetypeFork";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
+import { touching } from "../contact-surfaces/touching";
 import { combOutline } from "../device-parts/combOutline";
 import { extrudedPart } from "../device-parts/extrudedPart";
 import { declareToolHandle } from "./declareToolHandle";
@@ -52,7 +53,7 @@ export function createForkArchetype(
         child: { part: "tines", align: { y: "min" } },
       },
     ],
-    sites: [
+    sites: touching([
       handle.site,
       {
         id: "face",
@@ -60,7 +61,7 @@ export function createForkArchetype(
         direction: "along",
         at: { part: "tines", align: { y: "max" } },
       },
-    ],
+    ]),
     physics: {
       mass: quantity("mass"),
       material: "composite",

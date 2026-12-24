@@ -10,6 +10,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { roundFace } from "../contact-surfaces/roundFace";
 
 type Dimension = AutoMovieArchetypeVessel.Dimension;
 type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
@@ -44,12 +45,11 @@ interface IVesselWell {
  * from the floor to the rim, and notches cut its rim into arcs.
  */
 export function declareVesselWell(
-  color: string,
-  build: AutoMovieArchetypeVessel.IWellBuild & {
+  build:AutoMovieArchetypeVessel.IWellBuild & {
     notches?: AutoMovieArchetypeVessel.INotches;
   },
 ): IVesselWell {
-  const { wall, floor, foot } = build;
+  const { wall, floor, foot, color } = build;
   const radius = scaled<Dimension>(0.5, quantity<Dimension>("diameter"));
   const height = quantity<Dimension>("height");
   const tall = difference<Dimension>(height, floor);
@@ -131,6 +131,9 @@ export function declareVesselWell(
         materialPart: "floor",
         // The rim's arcs stand on the wall, not on the floor.
         cover: { clear: ["wall"] },
+        surface: roundFace<Dimension>(
+          difference<Dimension>(scaled(foot, radius), wall),
+        ),
       },
     ],
     rests: rims.map(

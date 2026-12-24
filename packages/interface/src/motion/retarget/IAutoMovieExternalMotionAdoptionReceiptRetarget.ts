@@ -7,6 +7,6 @@ export interface IAutoMovieExternalMotionAdoptionReceiptRetarget
   /** Retarget mode discriminator. */
   mode: "retarget";
 
-  /** Copied source binding, validated scale and unresolved target identity. */
+  /** Copied map and unresolved target identity. */
   handoff: IAutoMovieExternalMotionRetargetHandoff;
 }

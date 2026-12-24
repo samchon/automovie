@@ -5,6 +5,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { JEWELRY_LIMITS } from "./JEWELRY_LIMITS";
 import { JEWELRY_UNITS } from "./JEWELRY_UNITS";
 
@@ -61,8 +62,6 @@ export function createEarring(
         shape: {
           type: "ellipsoid",
           radii: { x: stone, y: stone, z: stone },
-          latitudes: 6,
-          longitudes: 12,
         },
         color: "#9fd3e8",
         surface: "glass",
@@ -108,7 +107,7 @@ export function createEarring(
         rides: null,
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: params.side === "left" ? "wearLobeLeft" : "wearLobeRight",
         kind: "socket",
@@ -130,7 +129,7 @@ export function createEarring(
         grip: "precision",
         aperture: stoneDiameter,
       },
-    ],
+    ]),
     physics: {
       mass: quantity("mass"),
       material: "steel",

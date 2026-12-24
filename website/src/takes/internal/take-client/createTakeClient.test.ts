@@ -117,21 +117,23 @@ describe("createTakeClient", () => {
     assert.equal(loads, 0);
   });
 
-  test("keeps strict and preview refusals distinct across concurrent requests", async () => {
+  test("hands every caller what is drawn of a flawed take with what is wrong with it", async () => {
     const value = made(96);
     let calls = 0;
     const client = createTakeClient(async () => (request): ITakeResponse => {
       ++calls;
       assert(request.kind === "take");
-      return { kind: "refusal", refusal: REFUSAL, value: request.preview ? value : null };
+      return { kind: "refusal", refusal: REFUSAL, value: request.composition.seed === "blocked" ? value : null };
     });
     const input = composition("blocked");
-    const [strict, drawable] = await Promise.all([
+    const [first, second, empty] = await Promise.all([
       client.take("blocked", input, 24),
-      client.take("blocked", input, 24, undefined, true),
+      client.take("blocked", input, 24),
+      client.take("empty", composition("empty"), 24),
     ]);
-    assert.deepEqual(strict, { kind: "refusal", refusal: REFUSAL, value: null });
-    assert.deepEqual(drawable, { kind: "refusal", refusal: REFUSAL, value });
+    assert.deepEqual(first, { kind: "refusal", refusal: REFUSAL, value });
+    assert.equal(second, first);
+    assert.deepEqual(empty, { kind: "refusal", refusal: REFUSAL, value: null });
     assert.equal(calls, 2);
   });
 

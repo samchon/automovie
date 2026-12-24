@@ -27,7 +27,7 @@ export namespace AutoMovieArchetypeConsole {
    *
    * @param params The mass, a listed or an own width and any other size.
    * @param seed Numeric seed for an omitted `size`. Without it an omitted one is
-   *   refused.
+   *   reported.
    * @returns The admitted model or independent authored input findings.
    */
   export function create(

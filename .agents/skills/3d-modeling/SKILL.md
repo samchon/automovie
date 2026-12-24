@@ -1,21 +1,16 @@
 ---
 name: 3d-modeling
-description: Crafts, generates, conditions, rigs and inspects 3D assets.
+description: Models forms, rigs and places, finishes their surfaces and inspects them.
 ---
 
 # 3D modeling
 
-Read the asset's required appearance and controls. Use the source the commission names. Otherwise choose one that meets them.
-
-The scaffold ships every page here except this portal and `diffusion/SKILL.md` to productions. Edit a shipped page under [scaffold prompting](../scaffold-prompting/SKILL.md).
-
 | Read | For |
 | --- | --- |
-| [Environments](environments.md) | Build any place, indoors or outdoors |
-| [Crafting](crafting/SKILL.md) | Build a form in code, by lofting or from a fixed mesh |
-| [Diffusion](diffusion/SKILL.md) | Generate a form with a diffusion model |
-| [Sources](sources.md) | Find meshes, materials, environment maps or motion clips |
-| [Conditioning](conditioning.md) | Use a found or generated mesh, or vary it by parameter |
-| [Modularization](modularization.md) | Define parts, groups, placements or shared boundaries |
-| [Rigging](rigging.md) | Add or change skeletons, skin, attachments or deformation |
-| [Inspecting a form](inspection.md) | Check measures, coverage, construction or export |
+| [Parts and surfaces](parts.md) | Divide a form, choose its detail or finish its surface |
+| [Rigging](rigging.md) | Change a skeleton, skin or attachment |
+| [Environments](environments.md) | Build a place |
+| [Inspecting a form](inspection.md) | Check or export a form |
+| [Correction rounds](../visual-debugging/correction-rounds.md) | Inspect and correct every form you made or changed |
+| [Crafting](crafting/SKILL.md) | Build a form in code |
+| [Scaffold prompting](../scaffold-prompting/SKILL.md) | Edit any of these pages, which the scaffold ships to productions |

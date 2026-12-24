@@ -12,7 +12,7 @@ export function createResistanceBand(
   AutoMovieArchetypeResistanceBand.Affordance,
   AutoMovieArchetypeResistanceBand.Dimension
 > {
-  return params.kind === "loop"
-    ? createLoopBand(params, seed)
-    : createTubeBand(params, seed);
+  return "handleLength" in params
+    ? createTubeBand(params, seed)
+    : createLoopBand(params, seed);
 }

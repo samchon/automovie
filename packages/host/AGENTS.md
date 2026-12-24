@@ -1,22 +1,13 @@
 # Host
 
-`@automovie/host` is AutoMovie's Node operational boundary for productions. It runs production commands, publishes files atomically, manages browser and encoder processes and transfers artifacts. The compiler decides identity, planning, admission and reuse. `automovie` installs the scaffold and launches commands. `@automovie/render` owns drawing and plans, and `@automovie/viewer` owns the interactive display. Follow the [package boundaries](../../.agents/skills/project/SKILL.md#packages).
+`@automovie/host` runs production commands, publishes files, manages browser and encoder processes and transfers artifacts. The compiler decides identity, planning, admission and reuse, `@automovie/render` owns drawing, and `automovie` launches the commands.
 
 | Task | Skill |
 | --- | --- |
 | Publish files, handle interruption or drive a child process | [Production commands](.agents/skills/commands/SKILL.md) |
-| Supply identity or storage operations for a stored result, checkpoint, resume key or prepared archive, or transfer frames | [Reuse](.agents/skills/reuse/SKILL.md) |
+| Store or restore a result, resume a run or transfer frames | [Reuse](.agents/skills/reuse/SKILL.md) |
 
-## Production commands
-
-Expose Node operations through the package root. Keep the [executable](src/executable/run.ts) compatible with the launcher's original argument vector. Resolve production paths from the supplied root and respect [production configuration](../../.agents/skills/project/SKILL.md#what-a-production-owns).
-
-Declare each command once in the [command table](src/internal/command/HOST_COMMANDS.ts), with its options and defaults in the records that its parser and help read. Load a command's operation only when it runs. Declare each tool or sibling package a command uses as an optional peer, and require it only for commands that use it.
-
-Submit declarations in one batch to the [compiler SDK](../../.agents/skills/project/SKILL.md#compiler-ownership). Forward findings and failures unchanged, and retry only on a plan the compiler issues.
-
-Fix drawing in `render`, never by adapting a host.
-
-## Verify
-
-After changing the executable entry or its `./executable` export, also run the launcher's [loadProductionHost.test.ts](../cli/src/internal/command/loadProductionHost.test.ts).
+- Calculate no result here. Import the compiler SDK only from `@automovie/compiler`, and deliver what it returns with its findings, unchanged, also for a film no one has approved. When it lacks a calculation, add it there in general form or report it to its owner.
+- Declare each command once in the [command table](src/internal/command/HOST_COMMANDS.ts), and each tool or sibling package a command uses as an optional peer, required only when that command runs.
+- Keep the executable compatible with the launcher's original argument vector, and respect [production configuration](../cli/.agents/skills/scaffold/SKILL.md#what-a-production-owns).
+- After changing the executable entry or its `./executable` export, also run the launcher's [loadProductionHost.test.ts](../cli/src/internal/command/loadProductionHost.test.ts).

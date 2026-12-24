@@ -19,6 +19,15 @@ export function readDepthTexelBytes(
       return stencil ? 8 : 4;
     case THREE.UnsignedShortType:
       return stencil ? 4 : 2;
+    case THREE.UnsignedByteType:
+    case THREE.ByteType:
+    case THREE.ShortType:
+    case THREE.IntType:
+    case THREE.HalfFloatType:
+    case THREE.UnsignedShort4444Type:
+    case THREE.UnsignedShort5551Type:
+    case THREE.UnsignedInt5999Type:
+    case THREE.UnsignedInt101111Type:
     default:
       return null;
   }

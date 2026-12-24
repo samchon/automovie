@@ -3,9 +3,7 @@ import type { AutoMovieArchetypeBarbell } from "../../models/gym/AutoMovieArchet
 import { statedOrPublished } from "../authored-measures/statedOrPublished";
 import { withReference } from "../authored-measures/withReference";
 import { BARBELL_BANDS } from "./BARBELL_BANDS";
-import { BARBELL_BETWEEN } from "./BARBELL_BETWEEN";
-import { BARBELL_SHOULDER } from "./BARBELL_SHOULDER";
-import { BARBELL_SLEEVE } from "./BARBELL_SLEEVE";
+import { BARBELL_RULE } from "./BARBELL_RULE";
 import { BARBELL_UNITS } from "./BARBELL_UNITS";
 import { declareBarbell } from "./declareBarbell";
 
@@ -52,5 +50,5 @@ export function createBarbellArchetype(
       },
     },
   // Both kinds share these three, so the bounds above read a value and not a range.
-  }, { between: BARBELL_BETWEEN, shoulder: BARBELL_SHOULDER, sleeve: BARBELL_SLEEVE }), params);
+  }, { between: BARBELL_RULE.between, shoulder: BARBELL_RULE.shoulder, sleeve: BARBELL_RULE.sleeve }), params);
 }

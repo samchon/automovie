@@ -3,19 +3,9 @@ import type { IAutoMovieModelBand } from "@automovie/interface";
 import type { AutoMovieArchetypeLadder } from "../../models/architecture/structure/AutoMovieArchetypeLadder";
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { LADDER_OSHA } from "./LADDER_OSHA";
-import { LADDER_RUNGS } from "./LADDER_RUNGS";
 
-/** The bands both kinds share. */
-const SHARED: Readonly<Record<"spacing" | "rungs", IAutoMovieModelBand>> = {
-  rungs: {
-    ...AutoMovieArchetypeBand.of(
-      "",
-      2,
-      LADDER_RUNGS,
-      `a ladder has 2 to ${LADDER_RUNGS} rungs`,
-    ),
-    whole: true,
-  },
+/** The band both kinds share. */
+const SHARED: Readonly<Record<"spacing", IAutoMovieModelBand>> = {
   spacing: AutoMovieArchetypeBand.metres(
     0.25,
     0.36,
@@ -23,11 +13,11 @@ const SHARED: Readonly<Record<"spacing" | "rungs", IAutoMovieModelBand>> = {
   ),
 };
 
-/** Inclusive rung count and spacing bands by ladder kind. */
+/** The published rung spacing by ladder kind. */
 export const LADDER_BANDS: Readonly<
   Record<
     AutoMovieArchetypeLadder.Kind,
-    Readonly<Record<"spacing" | "rungs", IAutoMovieModelBand>>
+    Readonly<Record<"spacing", IAutoMovieModelBand>>
   >
 > = {
   fixed: SHARED,

@@ -6,6 +6,7 @@ import type {
   IAutoMovieFrameReference,
   IAutoMovieInstantReference,
   IAutoMovieStagingApproach,
+  IAutoMovieStagingCycle,
   IAutoMovieStagingGroup,
   IAutoMovieStagingInterval,
   IAutoMovieStagingMeetingClear,
@@ -18,15 +19,26 @@ import type { StatementDraft } from "../../internal/statement/StatementDraft";
 import { act } from "../../internal/statement/act";
 import { after } from "../../internal/statement/after";
 import { at } from "../../internal/statement/at";
+import { based } from "../../internal/statement/based";
 import { borne } from "../../internal/statement/borne";
 import { comes } from "../../internal/statement/comes";
 import { during } from "../../internal/statement/during";
+import { edge } from "../../internal/statement/edge";
+import { keeping } from "../../internal/statement/keeping";
+import { leading } from "../../internal/statement/leading";
 import { lasts } from "../../internal/statement/lasts";
+import { located } from "../../internal/statement/located";
 import { meets } from "../../internal/statement/meets";
+import { outward } from "../../internal/statement/outward";
 import { posed } from "../../internal/statement/posed";
+import { shareOf } from "../../internal/statement/shareOf";
 import { stated } from "../../internal/statement/stated";
+import { stood } from "../../internal/statement/stood";
+import { touchesOf } from "../../internal/statement/touchesOf";
 import { windowOf } from "../../internal/statement/windowOf";
 import type { AutoMovieMotionWhen } from "../act/AutoMovieMotionWhen";
+import type { IAutoMovieMotionJoin } from "../act/IAutoMovieMotionJoin";
+import type { IAutoMovieMotionPose } from "../act/IAutoMovieMotionPose";
 import type { IAutoMovieMotionStance } from "../act/IAutoMovieMotionStance";
 import type { IAutoMovieMotionStart } from "../act/IAutoMovieMotionStart";
 
@@ -68,8 +80,8 @@ export namespace AutoMovieMotionReach {
     /** How long it stays there and follows the target. Absent, it only comes there. `null`, to the end of the staging. */
     readonly stays?: AutoMovieMotionWhen | null;
 
-    /** How the body stands when it is there. `null`, further statements or nobody say it. */
-    readonly stance: IAutoMovieMotionStance | null;
+    /** How the body stands when it is there. */
+    readonly stance: IAutoMovieMotionStance;
   }
 
   /**
@@ -82,13 +94,14 @@ export namespace AutoMovieMotionReach {
    */
   export function bring(props: IBring): IAutoMovieStagingGroup {
     return act(props, ({ arrives, stays, stance, ...target }) => {
-      const { moments, end } = meets("arrival", arrives, stays === undefined ? 0 : stays);
+      const kept: AutoMovieMotionWhen | null = stays === undefined ? 0 : stays;
+      const { moments, end } = meets("arrival", arrives, kept);
       return {
-        moments: stays === undefined ? [comes("arrival", at("begin"), arrives), after("end", at("arrival"), 0)] : moments,
-        lasting: stance === null ? [] : borne(stance.bearings, end),
+        moments,
+        lasting: borne(stance, end),
         way: [
-          wish("arrives", stays === undefined ? at("arrival") : during(at("arrival"), end), target, at("begin")),
-          ...(stance === null ? [] : posed(at("arrival"), stance)),
+          wish("arrives", keeping("arrival", kept, end), target, at("begin")),
+          ...stood(leading("arrival", arrives, end), at("arrival"), stance),
         ],
       };
     });
@@ -104,13 +117,16 @@ export namespace AutoMovieMotionReach {
     readonly targets: readonly [IThrough.IPlace, ...IThrough.IPlace[]];
   }
   export namespace IThrough {
-    /** One target. */
+    /**
+     * One target. The first one sets out at the begin of the act. An end that comes later and
+     * that nothing led before states the begin of its `approach`, else it may set out earlier.
+     */
     export interface IPlace extends ITarget {
       /** When it is met, counted from the one before. */
       readonly arrives: AutoMovieMotionWhen;
 
-      /** How the body stands then. `null`, further statements or nobody say it. */
-      readonly stance: Omit<IAutoMovieMotionStance, "bearings"> | null;
+      /** How the body stands then. */
+      readonly stance: IAutoMovieMotionPose;
     }
   }
 
@@ -126,20 +142,131 @@ export namespace AutoMovieMotionReach {
   export function through(props: IThrough): IAutoMovieStagingGroup {
     return act(props, ({ targets }) => {
       const before = (index: number): IAutoMovieInstantReference => at(index === 0 ? "begin" : `arrival${index - 1}`);
+      const placed: number = targets.findIndex(({ stance: { root, named } }: IThrough.IPlace): boolean => root !== null || named.length > 0);
       return {
         moments: [
           ...targets.map(({ arrives }: IThrough.IPlace, index: number): StatementDraft => comes(`arrival${index}`, before(index), arrives)),
           after("end", at(`arrival${targets.length - 1}`), 0),
         ],
-        way: targets.flatMap(({ stance, ...target }: IThrough.IPlace, index: number): readonly StatementDraft[] => {
-          const moment: IAutoMovieInstantReference = at(`arrival${index}`);
-          // The wishes for the body are told apart by the target to which they belong.
-          const poses: readonly StatementDraft[] = stance === null ? [] : posed(moment, stance);
-          return [
-            wish(`arrives${index}`, moment, target, index === 0 ? at("begin") : undefined),
-            ...poses.map((pose: StatementDraft): StatementDraft => ({ ...pose, id: `${pose.id}at${index}` })),
-          ];
-        }),
+        way: targets.flatMap(({ stance, approach, ...target }: IThrough.IPlace, index: number): readonly StatementDraft[] => [
+          // A stated begin would end the overlap with the target before, so only the first ones have it.
+          wish(`arrives${index}`, at(`arrival${index}`), { ...target, approach: approach ?? {} }, index === 0 ? at("begin") : undefined),
+          ...based(during(before(index), at(`arrival${index}`)), at(`arrival${index}`), stance.joints, `at${index}`),
+          ...posed(at(`arrival${index}`), stance, `at${index}`, index === placed ? at("begin") : undefined),
+        ]),
+      };
+    });
+  }
+
+  /** Ends that go to the same places again and again. */
+  export interface IRepeat extends IAutoMovieMotionStart {
+    /**
+     * Where each end shall be in every pass. The first pass begins where the end then is, so
+     * the last place is the one that it left when each pass shall be like the one before.
+     *
+     * @minItems 1
+     */
+    readonly places: readonly [IRepeat.IPlace, ...IRepeat.IPlace[]];
+
+    /** What touches in every pass, such as the face of a hammer and a nail. */
+    readonly touches: readonly IRepeat.ITouch[];
+
+    /** Seconds of one pass. */
+    readonly period: IAutoMovieStagingCycle["period"];
+
+    /**
+     * Number of passes.
+     *
+     * @minimum 1
+     * @multipleOf 1
+     */
+    readonly count: number;
+  }
+  export namespace IRepeat {
+    /** When an end leaves for what it does in the pass. */
+    export interface ILeaves {
+      /**
+       * Share of the pass before at which the end sets out, not before what holds it there lets
+       * go. The first pass has none before it, so there the end sets out with the act. State it
+       * for the first thing that an end does in a pass. `null`, it sets out where a statement
+       * last decided it, and where none did before the act, it may set out before the act.
+       * What begins at share 0 states `null`, because the first pass leaves no time before it.
+       *
+       * @minimum 0
+       * @maximum 1
+       */
+      readonly sets: number | null;
+    }
+
+    /** One place in the pass. */
+    export interface IPlace extends ITarget, ILeaves {
+      /**
+       * Share of the pass at which the end is there.
+       *
+       * @minimum 0
+       * @maximum 1
+       */
+      readonly share: number;
+
+      /**
+       * Share until which it stays there. Absent, it only comes there.
+       *
+       * @minimum 0
+       * @maximum 1
+       */
+      readonly until?: number;
+    }
+
+    /** One contact in the pass. Both sites face each other. */
+    export interface ITouch extends IAutoMovieMotionJoin, ILeaves {
+      /**
+       * Share of the pass at which it begins.
+       *
+       * @minimum 0
+       * @maximum 1
+       */
+      readonly from: number;
+
+      /**
+       * Share at which it ends.
+       *
+       * @minimum 0
+       * @maximum 1
+       */
+      readonly to: number;
+    }
+  }
+
+  /**
+   * Lead ends through places in every pass of a rhythm: hammering, sawing, stirring,
+   * wiping, pecking, drumming, conducting, fanning.
+   *
+   * @returns The act with the moments `begin` and `end`. Its passes are the cycle `pass`.
+   */
+  export function repeat(props: IRepeat): IAutoMovieStagingGroup {
+    const { location } = props;
+    return act(props, ({ places, touches, period, count }) => {
+      // Every share lies in the present pass, so no moment behind it is asked for.
+      const share = (value: number): IAutoMovieInstantReference => shareOf("pass", value, "pass");
+      const sets = (id: string, value: number | null): readonly StatementDraft[] => (value === null ? [] : [after(id, share(value), 0)]);
+      // Where no pass was before, this moment is the begin of the act.
+      const before = (id: string): IAutoMovieInstantReference => ({ type: "instant", id, later: -1 });
+      return {
+        moments: [after("end", edge("way/pass", "end"), 0)],
+        way: [{
+          type: "cycle", id: "pass", from: at("begin"), until: { type: "passes", count }, period,
+          members: [{
+            phase: 0,
+            // A pass is a scope of its own, so what the author named lies one further out.
+            statements: located(location, [
+              ...outward(places).flatMap(({ share: from, until, sets: leaves, ...target }: IRepeat.IPlace, index: number): readonly StatementDraft[] => [
+                ...sets(`placeSets${index}`, leaves),
+                wish(`place${index}`, until === undefined ? share(from) : during(share(from), share(until)), target, leaves === null ? undefined : before(`placeSets${index}`)),
+              ]),
+              ...touchesOf("touch", outward(touches)),
+            ]),
+          }],
+        }],
       };
     });
   }
@@ -181,7 +308,8 @@ export namespace AutoMovieMotionReach {
   /**
    * Point an axis at a frame and follow it.
    *
-   * Eyes and head are two acts, each with its own time and spread.
+   * Eyes and head are two acts, each with its own time and spread. To look around, to look back
+   * and to glance at a clock are one or more such acts.
    *
    * @returns The act with the moments `begin`, `arrival` and `end`.
    */
@@ -191,7 +319,7 @@ export namespace AutoMovieMotionReach {
       return {
         moments,
         way: [stated({
-          type: "goal" as const, id: "points", when: during(at("arrival"), end), by, rank, approach: { from: at("begin"), ...approach },
+          type: "goal" as const, id: "points", when: windowOf(keeping("arrival", stays, end)), by, rank, approach: { from: at("begin"), ...approach },
           aim: {
             type: "measure" as const, within: { least: 0, most: within },
             measure: { type: "angle" as const, a: frame, axisA: axis, b: { type: "aimed" as const, from: frame, axis, toward }, axisB: axis },

@@ -61,11 +61,12 @@ export namespace AutoMoviePhysicsClearanceReading {
    * percent of its radius, and never too long. A ground is solid below its face and
    * within its boundary.
    *
-   * A pair whose link has no solid is refused as `missing`, and one without a distance as
-   * `unsupported`: two grounds, or a ground or an open surface around something. The cost
-   * grows with the pairs that are nearer than `near`.
+   * A pair whose link has no solid is told as `missing`, and one without a distance as
+   * `unsupported`: two grounds, or a ground or an open surface around something. Its place in
+   * the answer is `null` then, and all others have their reading. The cost grows with the
+   * pairs that are nearer than `near`.
    */
-  export function read(props: IProps): IAutoMovieStagingResult<readonly IReading[]> {
+  export function read(props: IProps): IAutoMovieStagingResult<readonly IReading[], readonly (IReading | null)[]> {
     return readClearances(props);
   }
 }

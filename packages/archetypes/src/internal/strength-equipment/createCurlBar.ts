@@ -10,6 +10,7 @@ import { authoredLimits } from "../authored-measures/authoredLimits";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { CURL_BAR_UNITS } from "./CURL_BAR_UNITS";
 import { declareBarSleeves } from "./declareBarSleeves";
 import { drawBarSleeves } from "./drawBarSleeves";
@@ -97,7 +98,7 @@ export function createCurlBar(
     parts: [...shaft, ...sleeves.parts],
     connections: sleeves.connections,
     joints: sleeves.joints,
-    sites: [
+    sites: touching([
       ...grips.map(({ id, part, from, to }): Node<IAutoMovieModelSite<Affordance>> => ({
         id, kind: "handle", symmetry: "round",
         // A bar's own origin is its middle. Every grip runs toward +X.
@@ -105,7 +106,7 @@ export function createCurlBar(
         grip: "power", aperture: diameter, length: { between: [from, to] },
       })),
       ...sleeves.sites,
-    ],
+    ]),
     physics: {
       shares: [
         { parts: [...shaft.map(({ id }) => id), "sleeve-left", "sleeve-right"], mass: quantity<Dimension>("mass") },

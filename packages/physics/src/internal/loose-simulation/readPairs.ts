@@ -1,9 +1,8 @@
-import type { IAutoMovieStagingResult } from "@automovie/interface";
-
-import { AutoMoviePhysicsClearanceReading } from "../../services/AutoMoviePhysicsClearanceReading";
+import type { AutoMoviePhysicsClearanceReading } from "../../services/AutoMoviePhysicsClearanceReading";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILoosePair } from "./ILoosePair";
 import { placeLooseLinks } from "./placeLooseLinks";
+import { readGaps } from "./readGaps";
 
 /**
  * Read how far points and pieces of cords are from solids.
@@ -18,10 +17,10 @@ export function readPairs(
   states: Float64Array,
   second: number,
   near?: number,
-): IAutoMovieStagingResult<readonly AutoMoviePhysicsClearanceReading.IReading[]> {
+): readonly AutoMoviePhysicsClearanceReading.IReading[] {
   const { links, solids } = one;
-  if (!links || pairs.length === 0) return { success: true, value: [] };
-  return AutoMoviePhysicsClearanceReading.read({
+  if (!links || pairs.length === 0) return [];
+  return readGaps(one, {
     bodies: links, places: placeLooseLinks(one, places, states, second), ...(near === undefined ? {} : { near }),
     pairs: pairs.map(({ item, solid }) => ({ type: "apart", a: solid, b: solids.length + item, gap: 0 })),
   });

@@ -12,7 +12,7 @@ export const READ_FIELDS: Readonly<Record<IAutoMovieResolvedStatement["statement
   base: ["body", "during", "keys", "root", "pace", "symmetry", "ramp", "correction"],
   relation: [
     "during", "a", "b", "meet", "hold", "lead", "load", "friction", "tolerance", "rank", "weight",
-    "begin.over", "begin.clear", "begin.speed", "begin.speedTolerance", "begin.approach", "end.over", "end.clear", "end.speed",
+    "begin.over", "begin.speed", "begin.speedTolerance", "begin.approach", "end.over", "end.speed",
   ],
   goal: [
     "when", "approach", "by", "roots", "required", "rank", "weight",

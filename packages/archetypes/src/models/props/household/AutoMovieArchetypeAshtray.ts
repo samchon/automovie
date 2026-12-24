@@ -14,7 +14,7 @@ export namespace AutoMovieArchetypeAshtray {
    * @param params Optional scene ID, a complete glass ashtray model or a
    *   specimen's own sizes, and build. The default ID is `ashtray`.
    * @param seed Numeric seed for an omitted model. Without it an omitted model
-   *   is refused.
+   *   is reported.
    * @returns The admitted model or independent authored input findings.
    */
   export function create(

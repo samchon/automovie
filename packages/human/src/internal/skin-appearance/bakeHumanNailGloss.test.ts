@@ -8,9 +8,11 @@ const LAYOUT: Parameters<typeof bakeHumanNailGloss>[0] = {
   size: 8, sources: Int32Array.of(0, 1, 2), indices: Uint32Array.of(0, 1, 2), uvs: Float32Array.of(0, 0, 2, 0, 0, 2),
 };
 
+const ROUGH: Float32Array = new Float32Array(3).fill(0.6);
+
 function bake(nail: number, hollow: number | null): readonly [number, number] {
   const gloss: ReturnType<typeof bakeHumanNailGloss> = bakeHumanNailGloss(
-    LAYOUT, new Int32Array(64), new Float32Array(3).fill(nail), 0.6, new Float32Array(3).fill(0.5), 0.4,
+    LAYOUT, new Int32Array(64), new Float32Array(3).fill(nail), ROUGH, new Float32Array(3).fill(0.5), 0.4,
     hollow === null ? null : (): number => hollow,
   );
   for (let i: number = 1; i < 64; ++i) {
@@ -31,9 +33,30 @@ test("a hollow of the skin loses oil and gains roughness by its depth, and a nai
   assert.deepEqual(bake(1, 0.5), [Math.round(255 * 0.32), 255]);
 });
 
+test("skin whose vertices are unevenly rough is so between them", (): void => {
+  const gloss: ReturnType<typeof bakeHumanNailGloss> = bakeHumanNailGloss(
+    LAYOUT, new Int32Array(64), new Float32Array(3), Float32Array.of(0.4, 0.8, 0.4), new Float32Array(3).fill(0.5), 0.4, null,
+  );
+  // The second corner weighs one thirty-second at the first texel of a row and fifteen at the last.
+  for (let i: number = 0; i < 64; ++i)
+    assert.ok(Math.abs(gloss.roughness[3 * i + 1]! - 255 * (0.4 + 0.4 * (i % 8 + 0.5) / 16)) < 0.51);
+});
+
+test("the moist lips are smoother and reflect more than the skin round them", (): void => {
+  const gloss: ReturnType<typeof bakeHumanNailGloss> = bakeHumanNailGloss(
+    LAYOUT, new Int32Array(64), new Float32Array(3), ROUGH, new Float32Array(3).fill(0.5), 0.4, null, null,
+    (_: number, weights): number => weights[1] < 0.25 ? 1 : 0,
+  );
+  for (let i: number = 0; i < 64; ++i) {
+    const inside: boolean = i % 8 < 4;
+    assert.equal(gloss.roughness[3 * i + 1], inside ? Math.round(255 * 0.42) : 153);
+    assert.equal(gloss.strength[2 * i + 1], inside ? 204 : 128);
+  }
+});
+
 test("a nail's gloss ends where its reader ends it and not at its vertices", (): void => {
   const gloss: ReturnType<typeof bakeHumanNailGloss> = bakeHumanNailGloss(
-    LAYOUT, new Int32Array(64), new Float32Array(3).fill(1), 0.6, new Float32Array(3).fill(0.5), 0.4, null,
+    LAYOUT, new Int32Array(64), new Float32Array(3).fill(1), ROUGH, new Float32Array(3).fill(0.5), 0.4, null,
     (triangle, weights): number => triangle === 0 && weights[1] < 0.25 ? 1 : 0,
   );
   for (let i: number = 0; i < 64; ++i) {

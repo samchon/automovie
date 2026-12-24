@@ -36,9 +36,10 @@ describe("Speeds after an impact", (): void => {
     assert.ok(result.success);
     return result.value;
   };
-  const refusal = (props: Partial<AutoMoviePhysicsImpact.IProps>): string | undefined => {
+  /** What is told first beside an answer, and the answer. */
+  const tell = (props: Partial<AutoMoviePhysicsImpact.IProps>): readonly [kind: string | undefined, value: AutoMoviePhysicsImpact.IImpact] => {
     const result = ask(props);
-    return result.success ? undefined : result.errors[0]?.kind;
+    return [(result.success ? result.warnings : result.errors)?.[0]?.kind, result.value];
   };
   const near = (actual: number | undefined, expected: number, error: number): void => {
     assert.ok(actual !== undefined && Math.abs(actual - expected) <= error, `${actual} is not ${expected}`);
@@ -130,6 +131,22 @@ describe("Speeds after an impact", (): void => {
       same(after?.linear, V.addScaled(V.create(linear.x, -share * linear.y, linear.z), V.normalize(slip), -lost), 1e-12);
       assert.equal(met?.kind, lost < (2 / 7) * V.length(slip) ? "slides" : "sticks");
     }
+  });
+
+  test("a slip at the arrival takes the friction in motion, and none takes that at rest", (): void => {
+    // The way from the touch to the centre leans, so the push that stops the body needs 0.493 of itself across.
+    const strike = (response: Partial<AutoMoviePhysicsImpact.IResponse>, across: number) => ({
+      bodies: [ball(1, V.create(across, -1), V.create(0.3, 0.4), Math.sqrt(1 / 4.8))], touches: [touch(side(-1), side(0), zero, { ...answer(0), ...response })],
+    });
+    const both = { friction: 0.6, sliding: 0.2 };
+    assert.deepEqual(resolve(strike(both, 0)), resolve(strike({ friction: 0.6 }, 0)));
+    assert.deepEqual(resolve(strike(both, 3)), resolve(strike({ friction: 0.2 }, 3)));
+    assert.equal(resolve(strike(both, 0)).touches[0].kind, "sticks");
+    assert.equal(resolve(strike({ friction: 0.2 }, 0)).touches[0].kind, "slides");
+    // One that is greater in motion than at rest contradicts itself.
+    const [kind, value] = tell(strike({ friction: 0.2, sliding: 0.6 }, 3));
+    assert.equal(kind, "conflict");
+    assert.deepEqual(value, resolve(strike({ friction: 0.2 }, 3)));
   });
 
   test("two balls keep momentum, and all energy at a full rebound", (): void => {
@@ -295,7 +312,7 @@ describe("Speeds after an impact", (): void => {
   });
 
   test("the arrival that a wish needs gives the wish, with a turning too", (): void => {
-    let asked: number = 0;
+    let [asked, parted]: [number, number] = [0, 0];
     for (let index: number = 0; index < 300; ++index) {
       const way = draws(3, index);
       const [radius, normal, centre] = [0.1, way.direction(), V.create(1)];
@@ -309,13 +326,33 @@ describe("Speeds after an impact", (): void => {
       const wanted: AutoMoviePhysicsImpact.IWanted = { touch: 0, linear: V.add(linear, change), angular: index % 3 ? null : V.add(angular, turn) };
       const result = ask({ bodies: [striker, target], touches, wanted });
       if (!result.success) {
-        // Only a push outside the friction is refused, by the angle that is missing.
-        const { friction } = touches[0].response!;
+        const { friction, restitution, stated } = touches[0].response!;
         const along: number = V.dot(change, normal);
         const lean: number = Math3.degrees(Math3.atan2(V.length(V.addScaled(change, normal, -along)), along) - Math3.atan2(friction, 1));
         assert.equal(result.errors[0]?.kind, "missed");
-        near(result.errors[0]?.value as number, lean, 1e-9);
-        assert.ok(lean > 0);
+        if (lean > 0) {
+          // A push outside the friction is told by the angle that is missing, and the nearest one is played.
+          const { needed, touches: [{ impulse }] } = result.value;
+          if (!needed) continue;
+          const held: number = V.dot(impulse, normal);
+          near(held, (mass ?? 0) * along, 1e-8);
+          near(V.length(V.addScaled(impulse, normal, -held)), friction * held, 1e-8);
+          near(result.errors[0]?.value as number, lean, 1e-9);
+          continue;
+        }
+        // Else friction drives the point of the striker away, so that they would part before they touch.
+        const push: Vector = V.scale(change, mass ?? 0);
+        const { bodies: [pushed] } = resolve({
+          bodies: [striker, target],
+          pushes: [{ on: side(0, striker.links.length - 1), point, impulse: V.scale(push, -1), moment: null }, { on: side(1), point, impulse: push, moment: null }],
+        });
+        const [old, now]: readonly Link[] = [striker.links[striker.links.length - 1], follow(striker, pushed)[striker.links.length - 1]];
+        const speedOf = ({ origin, linear: own, angular: turning }: Link): number => V.dot(V.add(own, V.cross(spin(turning), V.subtract(point, origin))), normal);
+        const gain: number = V.dot(V.add(change, V.cross(spin(turn), V.scale(normal, -radius))), normal) - speedOf(now) + speedOf(old);
+        assert.ok(gain <= 0 || !stated);
+        if (stated) near(result.errors[0]?.value as number, -gain / (1 + restitution), 1e-9);
+        assert.ok((result.errors[0]?.value as number) >= 0);
+        ++parted;
         continue;
       }
       ++asked;
@@ -326,22 +363,35 @@ describe("Speeds after an impact", (): void => {
       same(away?.linear, wanted.linear, 1e-10);
       if (wanted.angular) same(away?.angular, wanted.angular, 1e-7);
     }
-    assert.ok(asked > 100);
+    assert.ok(asked > 100 && parted < 10);
   });
 
-  test("a wish that nothing gives is refused by name", (): void => {
+  test("a wish that nothing gives is told, and the nearest one is played", (): void => {
     const bodies: readonly Body[] = [ball(3, zero), ball(1, zero, V.create(0, 0.2))];
     const touches = [touch(side(0), side(1), V.create(0, 0.1), answer(0.5, 0.3))];
     const wish = (linear: Vector, angular: Vector | null = null): Partial<AutoMoviePhysicsImpact.IProps> => ({ bodies, touches, wanted: { touch: 0, linear, angular } });
-    assert.equal(refusal(wish(V.create(0, 5))), undefined);
-    assert.equal(refusal(wish(V.create(5, 5))), "missed");
-    assert.equal(refusal(wish(V.create(0, 5), V.create(0, 90))), "missed");
+    assert.equal(tell(wish(V.create(0, 5)))[0], undefined);
+    // The push along the normal stays, and that across it is what friction gives.
+    const [steep, { bodies: [, slid] }] = tell(wish(V.create(5, 5)));
+    assert.equal(steep, "missed");
+    same(slid.linear, V.create(1.5, 5), 1e-9);
+    const [turned, { bodies: [, straight] }] = tell(wish(V.create(0, 5), V.create(0, 90)));
+    assert.equal(turned, "missed");
+    same(straight.linear, V.create(0, 5), 1e-9);
+    same(straight.angular, zero, 1e-9);
+    // A pull is no push of a touch, so the balls rest as they did.
+    const [pulled, { needed: none, bodies: [, rests] }] = tell(wish(V.create(0, -5)));
+    assert.deepEqual([pulled, none], ["missed", null]);
+    same(rests.linear, zero, 0);
     // The struck ball rests under a lid that it would be driven into.
     const lid = touch(side(1), side(-1), V.create(0, 0.3), answer(0));
-    assert.equal(refusal({ ...wish(V.create(0, 5)), touches: [...touches, lid] }), "missed");
+    assert.equal(tell({ ...wish(V.create(0, 5)), touches: [...touches, lid] })[0], "missed");
     // It is passed through, or led.
-    assert.equal(refusal({ ...wish(V.create(0, 5)), touches: [{ ...touches[0], response: null }] }), "unsupported");
-    assert.equal(refusal({ ...wish(V.create(0, 5)), bodies: [bodies[0], { ...bodies[1], root: "keeps" }] }), "unsupported");
+    for (const more of [{ touches: [{ ...touches[0], response: null }] }, { bodies: [bodies[0], { ...bodies[1], root: "keeps" as const }] }]) {
+      const [kind, { needed, bodies: [, kept] }] = tell({ ...wish(V.create(0, 5)), ...more });
+      assert.deepEqual([kind, needed], ["unsupported", null]);
+      same(kept.linear, zero, 0);
+    }
   });
 
   test("a pair that passes, parts, or does not answer keeps its speeds to the last bit", (): void => {
@@ -404,7 +454,9 @@ describe("Speeds after an impact", (): void => {
     near(resolve({ bodies: [left], joins: [pull(4, 2), pull(5, 2)] }).bodies[0]?.linear.x, 2, 1e-12);
     const result = ask({ bodies: [left], joins: [pull(4, 2), pull(5, 1)] });
     assert.ok(!result.success && result.errors[0].kind === "conflict");
-    assert.deepEqual([...(result.errors[0].value as readonly number[])].sort((a, b) => a - b), [4, 5]);
+    // The first of both holds.
+    assert.deepEqual(result.errors[0].value, [5, 4]);
+    near(result.value.bodies[0]?.linear.x, 2, 1e-12);
   });
 
   test("a declared push changes speed and turning by its mass", (): void => {
@@ -437,14 +489,23 @@ describe("Speeds after an impact", (): void => {
     near(met?.lasts ?? undefined, Math.PI * 4e-4, 1e-15);
   });
 
-  test("what is unknown or has no direction is refused by name", (): void => {
+  test("what is unknown or has no direction is told beside the answer", (): void => {
     const [link] = ball(1, V.create(0, -1)).links;
     const bodies = (more: Partial<Link>): readonly Body[] => [{ body: 0, root: "answers", freedoms: [], links: [{ ...link, ...more }] }];
     const touches = [touch(side(-1), side(0), V.create(0, -0.1), answer(0))];
-    assert.equal(refusal({ bodies: bodies({ mass: null }), touches }), "missing");
-    assert.equal(refusal({ bodies: bodies({ mass: 0, inertia: new Float64Array(6) }), touches }), "range");
-    assert.equal(refusal({ bodies: bodies({}), touches: [{ ...touches[0], normal: zero }] }), "range");
+    // Against the ground every mass stops alike, so an assumed one only warns.
+    const assumed = ask({ bodies: bodies({ mass: null }), touches });
+    assert.ok(assumed.success && assumed.warnings?.[0]?.kind === "missing");
+    near(assumed.value.bodies[0]?.linear.y, 0, 1e-12);
+    // Nothing resists there, so nothing can push it.
+    const [light, { bodies: [through] }] = tell({ bodies: bodies({ mass: 0, inertia: new Float64Array(6) }), touches });
+    assert.equal(light, "range");
+    near(through.linear.y, -1, 0);
+    // The line from the ground to the centre tells the direction.
+    const [blind, { bodies: [stopped] }] = tell({ bodies: bodies({}), touches: [{ ...touches[0], normal: zero }] });
+    assert.equal(blind, "range");
+    near(stopped.linear.y, 0, 1e-12);
     // A mass that nothing asks for may stay unknown.
-    assert.equal(refusal({ bodies: bodies({ mass: null }), touches: [{ ...touches[0], response: null }] }), undefined);
+    assert.equal(tell({ bodies: bodies({ mass: null }), touches: [{ ...touches[0], response: null }] })[0], undefined);
   });
 });

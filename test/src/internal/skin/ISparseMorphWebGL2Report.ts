@@ -1,4 +1,4 @@
-import type { IUploads } from "./countUploads";
+import type { IUploads } from "./IUploads";
 
 /**
  * WebGL2 verification report returned by `checkSparseMorphWebGL2` for

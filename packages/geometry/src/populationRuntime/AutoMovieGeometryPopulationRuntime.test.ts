@@ -98,23 +98,28 @@ describe("prepareCompiledFormationSlot", (): void => {
     const otherSeed: IAutoMovieFormationSlot = readHighWord(1);
     const otherSlot: IAutoMovieFormationSlot = read(0);
 
-    const phaseDomain: number = 0x70686173;
-    assert.equal(
-      hero.motionPhase,
-      AutoMovieGeometryMath.seededValue(seed, 1, phaseDomain),
-    );
-    assert.equal(
-      otherSeed.motionPhase,
-      AutoMovieGeometryMath.seededValue(highWordSeed, 1, phaseDomain),
-    );
-    assert.equal(
-      otherSlot.motionPhase,
-      AutoMovieGeometryMath.seededValue(seed, 0, phaseDomain),
-    );
     assert.notEqual(hero.motionPhase, otherSeed.motionPhase);
     assert.notEqual(hero.motionPhase, otherSlot.motionPhase);
     assert.deepEqual(hero.position, { x: 1, y: 0, z: 0 });
     assert.deepEqual(read(1), hero);
+  });
+
+  it("spreads the motion phases of a crowd evenly over one cycle", (): void => {
+    const count: number = 10_000;
+    const bins: number[] = new Array<number>(10).fill(0);
+    const read = AutoMovieGeometryPopulationRuntime.prepareCompiledFormationSlot(
+      { ...compiledFormation(23), count, anonymousCount: count - 1 },
+      (slot: number): IAutoMovieVector3 => ({ x: slot, y: 0, z: 0 }),
+    );
+    for (let slot: number = 0; slot < count; ++slot) {
+      const phase: number = read(slot).motionPhase;
+      assert.ok(phase >= 0 && phase < 1, `phase ${phase} of slot ${slot}`);
+      bins[Math.floor(10 * phase)]! += 1;
+    }
+    // A tenth of the members falls in each tenth, within five standard deviations.
+    const deviation: number = Math.sqrt(count * 0.1 * 0.9);
+    for (const [bin, found] of bins.entries())
+      assert.ok(Math.abs(found - count / 10) <= 5 * deviation, `${found} members in tenth ${bin}`);
   });
 
   it("refuses values on either side of the slot range without affecting valid reads", (): void => {

@@ -19,29 +19,47 @@ import { placeSurfaceSwitch } from "./placeSurfaceSwitch";
 import { sameRecord } from "./sameRecord";
 import { simplifySurfaceMotion } from "./simplifySurfaceMotion";
 
-/** Bind sampled surfaces without reading any of them until acquisition. */
-export function surfaceSource(
-  props: AutoMovieExport.ISurfaces,
-  errors: IAutoMovieExportError[] = [],
-): IAutoMovieExportSource {
-  const { model: id, revision, surfaces, second } = props;
-  if (!surfaces.length)
-    errors.push(exportError("interval", "surfaces", second, "One or more surfaces.",
-      "Nothing is selected.", "Select surfaces and a recorded second."));
-  const ids: Set<string> = new Set();
+/**
+ * Bind sampled surfaces without reading any of them until acquisition.
+ *
+ * Acquisition tells what is wrong with a surface through its callback and goes on with
+ * what it can write. It returns null for another subject or revision, for a spent budget
+ * and when no surface is left.
+ */
+export function surfaceSource(props: AutoMovieExport.ISurfaces): IAutoMovieExportSource {
+  const { model: id, revision, second } = props;
+  const faults: IAutoMovieExportError[] = [];
+  const ids: Set<string> = new Set(props.surfaces.map((surface: AutoMovieExport.ISurface): string => surface.id));
+  const used: Set<string> = new Set();
   const materials: Map<string, IAutoMovieMaterial> = new Map();
-  for (const { id: name, material, interval } of surfaces) {
-    const recorded: boolean = second >= interval.start && second <= interval.end;
-    if (!name.trim() || ids.has(name) || !recorded)
-      errors.push(exportError("binding", "surfaces", name, "Distinct surfaces recorded at the chosen second.",
-        "The identifier repeats or the second lies outside the recorded interval.",
-        "Name each surface once and choose a recorded second."));
-    ids.add(name);
+  const surfaces: AutoMovieExport.ISurface[] = [];
+  for (const surface of props.surfaces) {
+    const { interval } = surface;
+    if (!(interval.start <= interval.end && interval.end - interval.start < Infinity)) {
+      faults.push(exportError("interval", "surfaces", surface.id, "A first second and a later or equal last one.",
+        `The surface is recorded from ${interval.start} to ${interval.end}. The delivery goes without it.`,
+        "State the recorded interval of the surface."));
+      continue;
+    }
+    let name: string = surface.id;
+    if (!name.trim() || used.has(name)) {
+      name = distinct(name.trim() || "surface", ids);
+      faults.push(exportError("identity", "surfaces", surface.id, "A distinct name for each surface.",
+        `The identifier is blank or repeats. The surface is written as "${name}".`, "Name each surface once."));
+    }
+    used.add(name);
+    let material: IAutoMovieMaterial = structuredClone(surface.material);
     const prior: IAutoMovieMaterial | undefined = materials.get(material.id);
-    if (prior && !sameRecord(prior, material))
-      errors.push(exportError("identity", "material", material.id, "One definition per material.",
-        "Two surfaces give different materials the same identifier.", "Use distinct identifiers."));
-    materials.set(material.id, structuredClone(material));
+    if (prior && !sameRecord(prior, material)) {
+      const given: string = material.id;
+      material = { ...material, id: distinct(given, materials) };
+      faults.push(exportError("identity", "material", given, "One definition per material.",
+        `Two surfaces give different materials the same identifier. The one of "${name}" is written as "${material.id}".`,
+        "Use distinct identifiers."));
+    }
+    materials.set(material.id, material);
+    surfaces.push({ ...surface, id: name, material, sample: (time: number): AutoMovieExport.ISurfaceSample | null =>
+      surface.sample(time) });
   }
   const origin: number = surfaces.reduce(
     (first: number, { interval }: AutoMovieExport.ISurface): number =>
@@ -64,21 +82,27 @@ export function surfaceSource(
         input.type === "model" ? input.model : input.type, "The bound model.",
         "This source describes a different subject.", "Select the recorded surfaces as a model."));
     if (input.revision !== revision) return null;
-    if (errors.length) {
-      for (const error of errors) reject?.(structuredClone(error));
-      return null;
-    }
+    for (const fault of faults) tell(structuredClone(fault));
+    if (!surfaces.length)
+      return refuse(exportError("interval", "surfaces", second, "One or more surfaces.",
+        "Nothing is left to write.", "Select surfaces and a recorded second."));
     const { evaluation } = input;
+    // Admission tells another clip and a time past the end, and settles them the same way.
     const spans: readonly Omit<IAutoMovieExportClips.IClip, "name">[] =
       evaluation.type === "clips"
         ? evaluation.clips
-        : evaluation.type === "snapshot"
-          ? [{ id: evaluation.clip, start: evaluation.seconds, end: evaluation.seconds }]
+            .filter((span: IAutoMovieExportClips.IClip): boolean => span.id === props.clip)
+            .map((span: IAutoMovieExportClips.IClip): IAutoMovieExportClips.IClip => ({
+              ...span,
+              start: Math.max(0, span.start),
+              end: Math.min(span.end, duration),
+            }))
+            .filter(({ start, end }: IAutoMovieExportClips.IClip): boolean => start < end)
+        : evaluation.type === "snapshot" && evaluation.clip === props.clip
+          ? [Math.min(Math.max(0, evaluation.seconds), duration)].map(
+              (time: number): Omit<IAutoMovieExportClips.IClip, "name"> => ({ id: evaluation.clip, start: time, end: time }),
+            )
           : [];
-    for (const span of spans)
-      if (span.id !== props.clip)
-        return refuse(exportError("interval", "evaluation", span.id, "Rest evaluation or the clip of this source.",
-          "The source names no such clip.", "Choose rest evaluation or name the clip when binding the source."));
     // One mesh serves all clips, so it carries every second that one of them reads.
     const ends: number[] = spans.length
       ? spans.flatMap(({ start, end }): number[] => [start, end])
@@ -103,15 +127,18 @@ export function surfaceSource(
       side: "before" | "at" | "after",
     ) => readonly number[])[] = [];
     let captureBytes: number = 0;
-    const names: Set<string> = new Set(ids);
+    const names: Set<string> = new Set([...ids, ...used]);
     for (const surface of surfaces) {
       const { interval } = surface;
-      const inside: boolean =
-        first >= interval.start - origin && last <= interval.end - origin;
-      if (!inside)
-        return refuse(exportError("interval", "evaluation", surface.id,
+      const opening: number = interval.start - origin;
+      const closing: number = interval.end - origin;
+      if (!(first >= opening && last <= closing))
+        tell(exportError("interval", "evaluation", surface.id,
           `Seconds from ${interval.start} to ${interval.end} of the recorded surface.`,
-          "The clip reads the surface outside its recorded interval.", "Shorten the clip or record the surface longer."));
+          "The surface is read outside its recorded interval. It keeps its nearest recorded shape there.",
+          "Shorten the clip or record the surface longer."));
+      const own: number[] = ends.map((time: number): number =>
+        time >= opening ? Math.min(time, closing) : opening);
       // The recorded second itself is read, since the sum of a difference may round.
       const recorded: Map<number, number> = new Map(
         [interval.start, interval.end, second, ...surface.times].map(
@@ -120,9 +147,10 @@ export function surfaceSource(
       );
       const between: number[] = surface.times
         .map((time: number): number => time - origin)
-        .filter((time: number): boolean => time > first && time < last);
+        .filter((time: number): boolean =>
+          time > Math.max(first, opening) && time < Math.min(last, closing));
       const seconds: Map<number, number> = new Map(
-        [...ends, ...between]
+        [...own, ...between]
           .sort((a: number, b: number): number => a - b)
           .map((time: number): [number, number] => [
             time,
@@ -130,28 +158,28 @@ export function surfaceSource(
           ]),
       );
       const lost: IAutoMovieExportOutcome[] = [];
-      const captured: ISurfaceMoment[][] | IAutoMovieExportError =
-        captureSurface(surface, seconds, charge, lost);
-      if (!Array.isArray(captured)) return refuse(captured);
+      const captured: ISurfaceMoment[][] | null =
+        captureSurface(surface, seconds, charge, lost, tell);
+      if (captured === null) return null;
+      if (captured.length === 0) continue;
       let from: number = -Infinity;
       for (const [order, moments] of captured.entries()) {
         const following: ISurfaceMoment | undefined = captured[order + 1]?.[0];
         let until: number = Infinity;
         if (following) {
           const last: number = moments.at(-1)!.time;
-          const chosen: number | null = placeSurfaceSwitch(
-            last,
-            following.time,
-            spans
-              .filter(({ start, end }): boolean => start < following.time && end > last)
-              .map(({ start }): number => start),
-          );
-          if (chosen === null)
-            return refuse(exportError("interval", "surfaces", surface.id,
+          const starts: number[] = spans
+            .filter(({ start, end }): boolean => start < following.time && end > last)
+            .map(({ start }): number => start);
+          const chosen: number | null = placeSurfaceSwitch(last, following.time, starts);
+          if (chosen === null) {
+            const start: number = starts[0] ?? 0;
+            until = Math.max(from, start + Math.fround(following.time - start));
+            tell(exportError("interval", "surfaces", surface.id,
               `A 32-bit second of the clip between ${last} and ${following.time}.`,
-              "The connections of the surface change there, and the clip cannot store the jump.",
+              `The connections of the surface change there, and the clip cannot store the jump. It is written at ${until}.`,
               "Start the clip at a second with a short binary fraction, or record the change farther apart."));
-          until = chosen;
+          } else until = chosen;
         }
         const motion: ISurfaceMotion = simplifySurfaceMotion(moments, tolerance(input));
         let part: string = surface.id;
@@ -179,7 +207,7 @@ export function surfaceSource(
             source: path,
             path: "scale",
             interpolation: "STEP",
-            times: [start, end].filter((time: number): boolean => Math.abs(time) !== Infinity),
+            times: [...new Set([start, end])].filter((time: number): boolean => Math.abs(time) !== Infinity),
           });
           samplers.push((time: number, side: "before" | "at" | "after"): readonly number[] => {
             const shown: boolean = side === "before"
@@ -197,7 +225,7 @@ export function surfaceSource(
         from = until;
       }
       // The clip itself carries the motion that a single second leaves out.
-      const moving: boolean = evaluation.type === "clips";
+      const moving: boolean = evaluation.type === "clips" && spans.length > 0;
       outcomes.push(
         ...lost.filter(({ feature }): boolean => !moving || feature !== "animation"),
       );
@@ -207,6 +235,7 @@ export function surfaceSource(
           evidence: [{ type: "unknown", metric: null, reason: "One second omits the recorded motion of the surface." }],
         });
     }
+    if (model.parts.length === 0) return null;
     return {
       revision,
       basis: "right-handed-y-up",
@@ -229,19 +258,29 @@ export function surfaceSource(
       release(): void {},
     };
 
-    function refuse(error: IAutoMovieExportError): null {
+    function tell(error: IAutoMovieExportError): void {
       reject?.(error);
+    }
+
+    function refuse(error: IAutoMovieExportError): null {
+      tell(error);
       return null;
     }
 
-    function charge(bytes: number): IAutoMovieExportError | null {
+    function charge(bytes: number): boolean {
       captureBytes += bytes;
-      return captureBytes > input.limits.captureBytes
-        ? exportError("capacity", "captureBytes", captureBytes, "A bounded capture.",
-            "The arrays of the surfaces exceed the capture budget.",
-            "Reduce the selection or the interval, or increase the capture budget.")
-        : null;
+      if (captureBytes <= input.limits.captureBytes) return true;
+      tell(exportError("capacity", "captureBytes", captureBytes, "A bounded capture.",
+        "The arrays of the surfaces exceed the capture budget.",
+        "Reduce the selection or the interval, or increase the capture budget."));
+      return false;
     }
+  }
+
+  function distinct(wanted: string, taken: ReadonlySet<string> | ReadonlyMap<string, unknown>): string {
+    let name: string = wanted;
+    for (let n: number = 2; taken.has(name) || used.has(name); ++n) name = `${wanted}#${n}`;
+    return name;
   }
 }
 

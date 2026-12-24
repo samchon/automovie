@@ -4,4 +4,7 @@ import type { IArchetypeCaptureMember } from "./IArchetypeCaptureMember";
 export interface IArchetypeCaptureSubject {
   /** The models drawn, in their order along the diagonal. */
   members: readonly IArchetypeCaptureMember[];
+
+  /** What the compiler finds wrong with what is drawn; empty for a sound subject. */
+  faults: readonly string[];
 }

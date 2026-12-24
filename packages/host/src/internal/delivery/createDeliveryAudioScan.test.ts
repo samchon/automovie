@@ -1,5 +1,9 @@
 import type { IDeliveryAudioScan } from "./IDeliveryAudioScan";
-import type { IAutoMovieDeliveryContentAudit } from "@automovie/interface";
+import type { DeliveryLoudnessMeter } from "./DeliveryLoudnessMeter";
+import type {
+  IAutoMovieDeliveryContentAudit,
+  IAutoMovieLoudnessMeter,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -19,7 +23,7 @@ describe("createDeliveryAudioScan", () => {
     for (const [index, sample] of samples.entries())
       bytes.writeFloatLE(sample, index * 4);
     const scan: IDeliveryAudioScan = createDeliveryAudioScan(
-      { channels: 2, sampleRate: 8 },
+      { channels: 2, sampleRate: 8, layout: "stereo" },
       SILENCE,
       6,
     );
@@ -37,10 +41,48 @@ describe("createDeliveryAudioScan", () => {
     });
   });
 
+  test("gives the meter the loudspeakers and the rate of the decoded sound", () => {
+    const asked: Parameters<DeliveryLoudnessMeter>[] = [];
+    const heard: number[] = [];
+    const meter: DeliveryLoudnessMeter = (...props: Parameters<DeliveryLoudnessMeter>): IAutoMovieLoudnessMeter => {
+      asked.push(props);
+      return {
+        push: (samples: ArrayLike<number>): void => { heard.push(...Array.from(samples)); },
+        measure: (): IAutoMovieLoudnessMeter.IMeasurement => ({ integratedLufs: -20, truePeakDbtp: -3, sampleFrames: 1 }),
+      };
+    };
+    function finish(layout: string, channels: number): IDeliveryAudioScan.IMeasurement {
+      const scan: IDeliveryAudioScan = createDeliveryAudioScan({ channels, sampleRate: 44_100, layout }, SILENCE, 1, meter);
+      const bytes: Buffer = Buffer.alloc(channels * 8);
+      for (let index: number = 0; index < channels * 2; ++index) bytes.writeFloatLE(index / 32, index * 4);
+      scan.push(bytes);
+      return scan.finish();
+    }
+    // The second frame is padding, so the meter hears only the three samples of the first.
+    assert.deepEqual(finish("2.1", 3).loudness, { integratedLufs: -20, truePeakDbtp: -3 });
+    assert.deepEqual(heard, [0, 1 / 32, 2 / 32]);
+    assert.ok(finish("2 channels", 2).loudness);
+    assert.deepEqual(asked, [
+      [
+        [
+          { label: "FL", azimuthDegrees: 30 },
+          { label: "FR", azimuthDegrees: -30 },
+          { label: "LFE", azimuthDegrees: 0, lowFrequencyEffects: true },
+        ],
+        44_100,
+      ],
+      [2, 44_100],
+    ]);
+    const unknown: IDeliveryAudioScan.IMeasurement = finish("6 channels", 6);
+    assert.equal(unknown.loudness, undefined);
+    assert.match(unknown.unmeasured!, /"6 channels"/u);
+    assert.equal(asked.length, 2);
+  });
+
   test("flags a partial float or a partial interleaved frame", () => {
     for (const bytes of [11, 12]) {
       const scan: IDeliveryAudioScan = createDeliveryAudioScan(
-        { channels: 2, sampleRate: 8 },
+        { channels: 2, sampleRate: 8, layout: "stereo" },
         SILENCE,
         2,
       );

@@ -48,13 +48,14 @@ export async function reviewPublishedFile(
     if (sha256 !== previous.sha256) {
       const replacement: IReadPublishedReviewResult | null =
         await readPublishedReview(file, sha256).catch((): null => null);
-      throw new Error(
-        `Stale review file at ${file}. Expected SHA-256 ${previous.sha256}. ` +
+      process.stdout.write(
+        `Stale review file at ${file}. Expected SHA-256 ${previous.sha256}, found ${sha256}. ` +
           `${originalAddress(previous, replacement)}\n` +
-          "Supply the original with --file, or explicitly rebind using --file and --at or --from/--to.",
+          "The frames below are those of the present file at the marked frame numbers. " +
+          "Supply the original with --file, or explicitly rebind using --file and --at or --from/--to.\n",
       );
     }
-    await replay({ ...props, out, file, mark: previous });
+    await replay({ ...props, out, file, sha256, mark: previous });
     return previous;
   }
 
@@ -109,8 +110,9 @@ export async function reviewPublishedFile(
         ? relative(root, path.resolve(root, options.mark))
         : null,
   };
-  if (pick !== null)
-    mark.picks = await drawPicks({
+  let undrawn: string | null = null;
+  if (pick !== null) {
+    const picks: IAutoMovieHostReviewObservation.IPicks | AutoMovieHostReview.IPickCaptureMiss = await drawPicks({
       pick,
       root,
       subject: report.subject,
@@ -122,6 +124,9 @@ export async function reviewPublishedFile(
       out: path.join(out, "pick"),
       capture: props.capture ?? captureReviewPick(root, props.env),
     });
+    if ("reason" in picks) undrawn = picks.reason;
+    else mark.picks = picks;
+  }
   readReviewObservation(mark);
   await fs.mkdir(out, { recursive: true });
   const receipt: string = path.join(out, "review.json");
@@ -140,6 +145,9 @@ export async function reviewPublishedFile(
         ? `cut: entry ${mark.cut.entry} (${mark.cut.shot})\n`
         : `cut: ${mark.cut.reason}\n`) +
       (previous === null ? "" : `${originalAddress(previous, report)}\n`) +
+      (undrawn === null
+        ? ""
+        : `picks: none, the picked cell was not drawn: ${undrawn}\n`) +
       (mark.picks === undefined ? "" : describePicks(root, mark.picks)),
   );
   return mark;
@@ -191,13 +199,14 @@ function readPick(
 /**
  * Draw the one capture cell of a pick: the picked view of the subject at the
  * marked second, asking only the points, through `capture`; then take the
- * picks and the record's digest from the record it wrote.
+ * picks and the record's digest from the record it wrote. A cell that was not
+ * drawn gives its reason.
  */
 async function drawPicks(
   props: IDrawPicksProps,
-): Promise<IAutoMovieHostReviewObservation.IPicks> {
+): Promise<IAutoMovieHostReviewObservation.IPicks | AutoMovieHostReview.IPickCaptureMiss> {
   const { pick, root }: IDrawPicksProps = props;
-  const captured: AutoMovieHostReview.IPickCaptureRecord = await props.capture({
+  const captured: Awaited<ReturnType<AutoMovieHostReview.IPickCapture>> = await props.capture({
     module: pick.module,
     props: pick.props,
     out: props.out,
@@ -206,6 +215,7 @@ async function drawPicks(
     view: pick.view,
     points: pick.points,
   });
+  if ("reason" in captured) return captured;
   // The record keeps its request as text entries and each pick its own point.
   const written: unknown = JSON.parse(captured.text);
   const row: unknown =
@@ -563,11 +573,11 @@ function resolveCut(
 }
 
 /**
- * Extracts a few adjacent stills from the verified original, using the file
- * capture planner.
+ * Extracts a few adjacent stills from the file, using the file capture planner.
+ * A frame that a shorter file does not have is named.
  */
 async function replay(props: IReplayProps): Promise<void> {
-  const { mark, root, out, file }: IReplayProps = props;
+  const { mark, root, out, file, sha256 }: IReplayProps = props;
   process.stdout.write(
     `review source: ${file}\n${reviewFileImplementationAddress(mark)}\n`,
   );
@@ -604,7 +614,7 @@ async function replay(props: IReplayProps): Promise<void> {
         directory,
       });
     await runFfmpeg(ffmpeg, plan.arguments);
-    if ((await hashFile(file)) !== mark.sha256)
+    if ((await hashFile(file)) !== sha256)
       throw new Error("The reviewed file changed during capture");
     const stills: readonly (readonly [number, string])[] = [
       ...plan.files,
@@ -612,14 +622,15 @@ async function replay(props: IReplayProps): Promise<void> {
       frame,
       path.join(directory, name),
     ]);
-    for (const [, output] of stills)
-      if (!(await fs.stat(output)).isFile())
-        throw new Error(`The decoder did not write ${output}`);
+    const written: ReadonlySet<string> = new Set(await fs.readdir(directory));
+    if (written.size === 0)
+      throw new Error(`The decoder wrote none of the frames ${frames.join(", ")} of ${file}`);
     process.stdout.write(
       stills
-        .map(
-          ([frame, output]: readonly [number, string]): string =>
-            `frame ${frame}: ${output}\n`,
+        .map(([frame, output]: readonly [number, string]): string =>
+          written.has(path.basename(output))
+            ? `frame ${frame}: ${output}\n`
+            : `frame ${frame}: the file has no such frame\n`,
         )
         .join(""),
     );
@@ -724,6 +735,9 @@ interface IReplayProps {
   env: Readonly<Record<string, string | undefined>>;
   out: string;
   file: string;
+
+  /** Digest of the file as it is shown. */
+  sha256: string;
   mark: IAutoMovieHostReviewObservation;
 }
 

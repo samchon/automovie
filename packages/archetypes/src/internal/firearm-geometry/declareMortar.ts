@@ -8,6 +8,7 @@ import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArc
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { CANNON_PIECES_SIZES } from "../stage-mechanisms/CANNON_PIECES_SIZES";
 import { CANNON_PIECES_MORTAR_ELEVATION } from "../stage-mechanisms/CANNON_PIECES_MORTAR_ELEVATION";
 import { declareBoredTube } from "./declareBoredTube";
@@ -27,7 +28,10 @@ export function declareMortar(
   draw: IAutoMovieModelDraw<Dimension>,
   own?: Partial<AutoMovieArchetypeCannon.IMortarBuild>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeCannon.Affordance, Dimension> {
-  const { tube, bottom, vent, mortar, bed } = { ...CANNON_PIECES_SIZES, ...own };
+  const { tube, bottom, vent, mortar, bed, tubeColor, woodColor } = {
+    ...CANNON_PIECES_SIZES,
+    ...own,
+  };
   const length: Quantity = dim("length");
   const outer: Quantity = scaled(0.5 * tube, dim("bore"));
   const bedWidth: Quantity = dim("bedWidth");
@@ -46,7 +50,7 @@ export function declareMortar(
     parts: [
       {
         id: "bed",
-        color: "#6b5a3e",
+        color: woodColor,
         shape: {
           type: "box",
           width: bedWidth,
@@ -56,7 +60,7 @@ export function declareMortar(
       },
       declareBoredTube(
         "tube",
-        "#3f4246",
+        tubeColor,
         outer,
         dim("bore"),
         scaled(bottom, dim("bore")),
@@ -67,7 +71,7 @@ export function declareMortar(
       { parent: { part: null }, child: { part: "bed", align: { y: "min" } } },
       { parent: trunnions, child: { part: "tube", align: { y: "center" } } },
     ],
-    sites: [
+    sites: touching([
       {
         id: "muzzle",
         kind: "socket",
@@ -86,7 +90,7 @@ export function declareMortar(
           facing: { out: { x: 0, y: 0, z: -1 } },
         },
       },
-    ],
+    ]),
     physics: { mass: dim("mass"), material: "composite", acoustic: "metal" },
   };
 }

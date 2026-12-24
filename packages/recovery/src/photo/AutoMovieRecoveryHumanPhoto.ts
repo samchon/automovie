@@ -80,13 +80,15 @@ export namespace AutoMovieRecoveryHumanPhoto {
    * crossing are omitted. Endpoint shifts hold the selected section fixed.
    * Supply Human material charts to separate torso calipers from the arms.
    * Without charts, a torso row requires one unambiguous closed outline.
+   *
+   * A mark that cannot be used is left out and named. Null for a broken mesh.
    */
   export function compareSurface(
     views: readonly IPhotoMarks[],
     mesh: AutoMovieGeometryMeshExtract.IUpright | Pick<IAutoMovieConstructionRealization.IMesh, "positions" | "indices"> &
       Partial<Pick<IAutoMovieConstructionRealization.IMesh, "coordinates" | "owners">>,
     observedStature?: number,
-  ): IAutoMovieResult<IPhotoComparison[], IAutoMovieRecoveryError.IAdmission, null> {
+  ): IAutoMovieResult<IPhotoComparison[], IAutoMovieRecoveryError.IAdmission, IPhotoComparison[] | null> {
     return comparePhotoMarks(HUMAN_PHOTO_SUBJECT, views, { mesh }, readPhotoKnown(HUMAN_PHOTO_SUBJECT, observedStature),
       (): string => "$input.observedStature");
   }
@@ -113,7 +115,7 @@ export namespace AutoMovieRecoveryHumanPhoto {
 
   /** Regenerated geometry in this observation's posture. */
   export interface IProjectionCandidate {
-    /** Every confirmed site must remain visible and in front of the camera. */
+    /** A confirmed site that is not here or lies behind the camera is named and not scored. */
     visible: ReadonlyMap<string, Readonly<AutoMovieVector3Tuple>>;
     /** Binary silhouette rendered with the same pose, chart and crop. */
     mask?: Uint8Array;
@@ -199,11 +201,14 @@ export namespace AutoMovieRecoveryHumanPhoto {
    * Reproject one generated candidate without refitting its camera or
    * excluding inconvenient observations. Keep evaluation views out of
    * fitting. Compare the baseline and edited subject in the same view.
+   *
+   * A site or silhouette that cannot be scored is named, and the rest is scored.
+   * Null without a usable camera.
    */
   export function project(
     view: IProjectionView,
     candidate: IProjectionCandidate,
-  ): IAutoMovieResult<IProjection, IAutoMovieRecoveryError, null> {
+  ): IAutoMovieResult<IProjection, IAutoMovieRecoveryError, IProjection | null> {
     return projectHumanPhoto(view, candidate);
   }
 
@@ -223,23 +228,20 @@ export namespace AutoMovieRecoveryHumanPhoto {
    * silhouette's width does not determine them.
    *
    * @param input Marked photos and the stature when known.
-   * @returns The measurement, or `null` with admission errors. First come a
-   * stature that is not finite and positive, then each photo's refusals in
-   * photo order: a reference length or pixel count that is not finite and
-   * positive, a coordinate that is not finite, a level on or below its floor,
-   * a landmark on or above its vertex, a crotch on or below its outer ankle
-   * point, a width's right edge on or left of its left edge, or a measure
-   * marked twice; then a reference scale or pixel length the arithmetic
-   * cannot represent. Only when none occur are stature readings, stature
-   * scales, readings and ratios checked, in that order, for overflow to
-   * infinity or underflow to zero.
+   * @returns The measurement, with a finding for everything that was left out of
+   * it. First comes a stature that is not positive, then for each photo in
+   * order a reference length or pixel count that is not positive, a landmark
+   * marked twice, a level on or below its floor, a crotch on or below its outer
+   * ankle point, a width marked twice, a width's right edge on or left of its
+   * left edge, and a scale or pixel length the arithmetic cannot represent.
+   * Last come stature readings, stature scales, readings and ratios that
+   * overflow to infinity or underflow to zero.
    */
   export function measure(
     input: IAutoMovieRecoveryHumanPhotoInput,
   ): IAutoMovieResult<
     IAutoMovieRecoveryHumanPhotoMeasurement,
-    IAutoMovieRecoveryError.IAdmission,
-    null
+    IAutoMovieRecoveryError.IAdmission
   > {
     return measureRecoveryHumanPhoto(input.views, input.stature);
   }
@@ -287,16 +289,16 @@ export namespace AutoMovieRecoveryHumanPhoto {
     AutoMovieHumanParameters: {
       admit(
         input: IAutoMovieHumanParameters,
-      ): IAutoMovieResult<IAdmission, IAutoMovieHumanError, null>;
+      ): IAutoMovieResult<IAdmission, IAutoMovieHumanError, IAdmission | null>;
       decode(
         text: string,
         format?: "auto",
-      ): IAutoMovieResult<IAdmission, IAutoMovieHumanError, null>;
+      ): IAutoMovieResult<IAdmission, IAutoMovieHumanError, IAdmission | null>;
       /** Preserve author identity when resolving the full neutral record. */
       resolve(
         parameters: IAutoMovieHumanParameters,
         prior: IAutoMovieHumanSurveyPrior,
-      ): IAutoMovieResult<IPreview<Estimate>, IAutoMovieHumanError, null>;
+      ): IAutoMovieResult<IPreview<Estimate>, IAutoMovieHumanError, IPreview<Estimate> | null>;
     };
     AutoMovieHumanBodyAnatomy: {
       resolve(input: IAutoMovieHumanParameters): IAutoMovieHumanBodyMeasures;
@@ -314,12 +316,13 @@ export namespace AutoMovieRecoveryHumanPhoto {
   /**
    * Admit a proposal or decode a plain or versioned neutral document.
    * Save author.identity separately from the optional survey estimate.
-   * Human reports findings in admission order.
+   * Human reports findings in admission order, and what it still admits comes
+   * with them. The value is null only where Human admits nothing.
    */
   export function resolve<Estimate>(
     input: IResolution | string,
     human: IHuman<Estimate>,
-  ): IAutoMovieResult<IPreview<Estimate>, IAutoMovieHumanError, null> {
+  ): IAutoMovieResult<IPreview<Estimate>, IAutoMovieHumanError, IPreview<Estimate> | null> {
     return resolvePhotoParameters(input, human);
   }
 }

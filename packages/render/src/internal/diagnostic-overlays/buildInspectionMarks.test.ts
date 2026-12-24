@@ -6,10 +6,12 @@ import {
   type BufferAttribute,
   type BufferGeometry,
   type InterleavedBufferAttribute,
+  type Points,
 } from "three";
 
 import { isLineSegments2 } from "../three-kinds/isLineSegments2";
 import { isPoints } from "../three-kinds/isPoints";
+import { readDrawFaults } from "../draw-faults/readDrawFaults";
 import { buildInspectionMarks } from "./buildInspectionMarks";
 
 const STYLE = { stroke: 4, xray: false };
@@ -168,7 +170,7 @@ test("updates each anchor's own positions and bounds while keeping its palette a
   assert.deepEqual(disposed, ["geometry", "material", "geometry", "material", "geometry", "material"]);
 });
 
-test("refuses malformed glyph cardinalities with the originating path and kind", () => {
+test("draws the other marks beside malformed ones and names those by path and kind", () => {
   const invalid = [
     ["one-place", { type: "polyline", points: [0, 0, 0], closed: false }, /two or more/],
     ["odd-ends", { type: "segments", points: [0, 0, 0, 1, 0, 0, 2, 0, 0] }, /positive even/],
@@ -180,11 +182,16 @@ test("refuses malformed glyph cardinalities with the originating path and kind",
     ["empty-points", { type: "points", points: [] }, /no point/],
   ] satisfies [string, IAutoMovieMark.IShape, RegExp][];
 
-  for (const [key, shape, message] of invalid)
-    assert.throws(
-      () => buildInspectionMarks([{ anchor: null, marks: [painted("glyph/" + key, shape)] }], STYLE),
-      (error: unknown) => error instanceof Error &&
-        error.message.startsWith('Mark "glyph/' + key + '" of kind glyph ') &&
-        message.test(error.message),
-    );
+  const good: IAutoMovieMark.IShape = { type: "points", points: [1, 2, 3] };
+  for (const [key, shape, message] of invalid) {
+    const overlay = buildInspectionMarks([{ anchor: null, marks: [painted("glyph/" + key, shape), painted("glyph/good", good)] }], STYLE);
+    overlay.update();
+    const [fault, ...others] = readDrawFaults(overlay.object);
+    assert.ok(fault!.message.startsWith('Mark "glyph/' + key + '" of kind glyph ') && message.test(fault!.message));
+    assert.deepEqual(others, []);
+    assert.equal(overlay.object.children.length, 1);
+    const [dots] = overlay.object.children as Points[];
+    assert.deepEqual(rows(dots!.geometry.getAttribute("position")), [[1, 2, 3]]);
+    overlay.dispose();
+  }
 });

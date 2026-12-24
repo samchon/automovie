@@ -8,9 +8,8 @@
  * @param speed The whole speed.
  * @param weight Half the density times the coefficient times the area, kg / m.
  * @returns Newtons along the normal, against the way in which the face moves.
- * @reference Rayleigh, On the Resistance of Fluids, Philosophical Magazine 2, 1876, after
- *   Kirchhoff, as quoted by Fage and Johansen, Proceedings of the Royal Society A 116,
- *   1927.
+ * @reference Fage and Johansen, Proceedings of the Royal Society A 116, 1927, which quotes the
+ *   law of Kirchhoff and Rayleigh, 1876.
  */
 export function pushFace(across: number, speed: number, weight: number): number {
   if (speed === 0) return 0;

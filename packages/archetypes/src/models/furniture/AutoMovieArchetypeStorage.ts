@@ -10,6 +10,7 @@ import { createStorageArchetype } from "../../internal/storage-mechanisms/create
 import { AutoMovieArchetypeBookcase } from "./AutoMovieArchetypeBookcase";
 import { AutoMovieArchetypeDrawerUnit } from "./AutoMovieArchetypeDrawerUnit";
 import { AutoMovieArchetypeHingedCabinet } from "./AutoMovieArchetypeHingedCabinet";
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
 /** Replays saved storage selectors through the named furniture producers. */
 export namespace AutoMovieArchetypeStorage {
@@ -30,7 +31,7 @@ export namespace AutoMovieArchetypeStorage {
    * @param params Saved kind, optional scene ID and the applicable sizes, count
    *   and catalogue choice. Defaults to ID `storage`.
    * @param seed Numeric seed for the catalogue choice. Without it a choice left
-   *   free is refused.
+   *   free is reported.
    * @returns The admitted model or independent authored input findings.
    */
   export function create(
@@ -130,13 +131,13 @@ export namespace AutoMovieArchetypeStorage {
     | "bookcase";
 
   /** Lists the saved kind values accepted by `create`. */
-  export const KINDS: readonly Kind[] = [
-    "wardrobe",
-    "chest",
-    "filingCabinet",
-    "locker",
-    "bookcase",
-  ];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    wardrobe: true,
+    chest: true,
+    filingCabinet: true,
+    locker: true,
+    bookcase: true,
+  });
 
   /**
    * Contact names used across all saved storage kinds.
@@ -265,7 +266,7 @@ export namespace AutoMovieArchetypeStorage {
   /**
    * Saved storage recipe with the kind and what its author states.
    *
-   * A size another kind has is refused. Supply the model name for
+   * A size another kind has is reported. Supply the model name for
    * catalogue-owned figures such as drawer travel on a chest or locker width and
    * depth.
    */

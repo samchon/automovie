@@ -10,6 +10,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
+import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
 import { withReference } from "../authored-measures/withReference";
 import { STICK_BUILD_BANDS } from "./STICK_BUILD_BANDS";
 import { STICK_BUILD_UNITS } from "./STICK_BUILD_UNITS";
@@ -36,7 +37,7 @@ const SHARES: Readonly<
   },
   lacrosse: {},
   cricketBat: {
-    // The Laws let the handle take at most 52% of the bat's length.
+    // The Laws' longest handle takes 52% of the bat's length.
     head: scaled(0.48, quantity<Dimension>("length")),
     ridge: scaled(0.15, quantity<Dimension>("width")),
     crown: scaled(0.5, quantity<Dimension>("width")),
@@ -86,7 +87,7 @@ const LAWS: Readonly<
 /**
  * The dimensions of a sport stick.
  *
- * Every kind is offered, so a dimension only another kind has is refused.
+ * Every kind is offered, so a dimension only another kind has is reported.
  */
 export function drawStick(
   kind: AutoMovieArchetypeStick.Kind,
@@ -94,7 +95,7 @@ export function drawStick(
   seed: number | undefined,
 ): IAutoMovieModelDraw<Dimension> {
   return withReference<Dimension>(
-    {
+    takeStatedSizes<Dimension>({
       family: "stick",
       units: STICK_BUILD_UNITS,
       seed,
@@ -124,7 +125,7 @@ export function drawStick(
           },
         },
       },
-    },
+    }),
     STICK_REFERENCE[kind],
   );
 }

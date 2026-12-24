@@ -14,6 +14,7 @@ import { equalMassRow as equal } from "./equalMassRow";
 import { findMassKnot } from "./findMassKnot";
 import { jumpMassState } from "./jumpMassState";
 import { readPolynomial } from "./readPolynomial";
+import { stateWishRows } from "./stateWishRows";
 
 const AXES = [["x", 0], ["z", 1]] as const;
 
@@ -35,7 +36,7 @@ const GAUSS: readonly (readonly [at: number, weight: number])[] = [
  * @reference ihmc-open-robotics-software `4d2cfccb1e`, Apache-2.0,
  *   `dynamicPlanning/comPlanning/CoMTrajectoryPlanner.java:284-327, 658, 686, 817`: the
  *   arrangement of the rows, equal place and speed at each change and a flight as a phase
- *   with weight alone. Bounds, goal and jumps are added here.
+ *   with weight alone. The method alone, no code. Bounds, goal and jumps are added here.
  */
 export function statePressRows(
   group: ILevelGroup,
@@ -132,7 +133,10 @@ export function statePressRows(
 
   rows.push(...bindMassEnds(group, pieces, bounds, presses, size, tolerance));
   const spans = pieces.map(({ begin, length: long }) => ({ phase: 0, begin, end: begin + long, height: [] }));
-  const wishes: IMassWishRow[] = wanted.flatMap(({ second, place, rank, weight }) => AXES.flatMap(([axis, number]) =>
-    place[axis] === null ? [] : [{ unknown: 4 * findMassKnot(spans, second) + 2 * number, value: place[axis], rank, weight }]));
+  const last: IMassPiece = pieces[pieces.length - 1]!;
+  const wishes: IMassWishRow[] = wanted.flatMap((wish) => {
+    const knot: number = findMassKnot(spans, wish.second);
+    return stateWishRows(wish, 4 * knot, pieces[knot]?.height[0] ?? readPolynomial(last.height, last.length), length, tolerance);
+  });
   return { units, size: fall, rows, squares, wishes, presses, steps };
 }

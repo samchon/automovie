@@ -10,6 +10,7 @@ import {
 import { createMorphRegionTubeModel } from "../test/render/createMorphRegionTubeModel";
 import { createSkinnedTubeModel } from "../test/render/createSkinnedTubeModel";
 import { drawsMorphTargets } from "./drawsMorphTargets";
+import { readCollisionTopology } from "./readCollisionTopology";
 
 describe("drawsMorphTargets", (): void => {
   /**
@@ -21,9 +22,9 @@ describe("drawsMorphTargets", (): void => {
    * 1. The tube with two disjoint target regions draws morph targets though
    *    its own mesh holds only the static piece; the tube without targets
    *    draws none.
-   * 2. Collecting the placed tube gives one part, under the part's path, with
-   *    no geometry and the reason `morph-targets`; its region pieces are no
-   *    parts of their own.
+   * 2. Collecting the placed tube gives one part, under the part's path, whose
+   *    surface holds the triangles of all its pieces and is closed as the
+   *    unsplit tube is; its region pieces are no parts of their own.
    */
   test("reads a part's morph region pieces as the part", (): void => {
     const split: IAutoMovieRenderModelObject = AutoMovieRenderSceneLayout.buildModel(
@@ -46,9 +47,14 @@ describe("drawsMorphTargets", (): void => {
         { posedVertices: Number.MAX_SAFE_INTEGER },
       );
     assert.deepEqual(
-      collected.parts.map((collision) => [collision.id, collision.geometry]),
-      [["tube/tube", null]],
+      collected.parts.map((collision) => [collision.id, collision.geometry?.kind]),
+      [["tube/tube", "envelope"]],
     );
-    assert.equal(collected.reasons.get("tube/tube"), "morph-targets");
+    assert.equal(collected.reasons.get("tube/tube"), undefined);
+    const read = collected.surfaces.get("tube/tube")!.read();
+    assert.ok(read.success);
+    const whole = readCollisionTopology((plain.parts.get("tube") as THREE.Mesh).geometry)!;
+    assert.equal(read.surface.triangles.length, whole.triangles.length);
+    assert.equal(read.surface.closed, whole.closed);
   });
 });

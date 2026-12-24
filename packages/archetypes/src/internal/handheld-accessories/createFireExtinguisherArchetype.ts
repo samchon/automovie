@@ -9,6 +9,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { boxPart } from "../device-parts/boxPart";
 import { FIRE_EXTINGUISHER_HEAD } from "./FIRE_EXTINGUISHER_HEAD";
 import { FIRE_EXTINGUISHER_MODELS } from "./FIRE_EXTINGUISHER_MODELS";
@@ -292,7 +293,7 @@ export function createFireExtinguisherArchetype(
         carries: ["pin", "pinRing"],
       },
     ],
-    sites: [
+    sites: touching([
       {
         // The lever's free end, pressed with it.
         id: "leverTip",
@@ -355,7 +356,7 @@ export function createFireExtinguisherArchetype(
           facing: { out: { x: 0, y: 0, z: 1 } },
         },
       },
-    ],
+    ]),
     physics: { mass: quantity("mass"), material: "steel" },
   };
 }

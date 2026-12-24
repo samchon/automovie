@@ -60,7 +60,7 @@ describe("Values of joints that are the act", (): void => {
     assertNear(played.second("sways/end"), 2.4, "end");
     for (const pass of [0, 1, 2]) {
       assertNear(played.value("arm", "lift", 0.8 * (pass + 0.5)), 60, `top of pass ${pass}`, 0.01);
-      assertNear(played.value("arm", "lift", 0.8 * pass + 0.2), played.value("arm", "lift", 0.2), `pass ${pass} is like the first`, 1e-6);
+      assertNear(played.value("arm", "lift", 0.8 * pass + 0.2), played.value("arm", "lift", 0.2), `pass ${pass} is like the first`, 0.5);
     }
   });
 

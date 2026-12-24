@@ -9,6 +9,7 @@ import { authoredLimit } from "../authored-measures/authoredLimit";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { circleOutline } from "../device-parts/circleOutline";
 import { extrudedPart } from "../device-parts/extrudedPart";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
@@ -67,7 +68,7 @@ export function createPaletteArchetype(
         child: { part: "board" },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "hold",
         kind: "handle",
@@ -95,7 +96,7 @@ export function createPaletteArchetype(
         width: difference(width, held),
         depth,
       },
-    ],
+    ]),
     physics: {
       mass: quantity("mass"),
       material: kind === "palette" ? "wood" : "felt",

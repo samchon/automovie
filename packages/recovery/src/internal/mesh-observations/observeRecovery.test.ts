@@ -204,11 +204,13 @@ describe("observeRecovery", (): void => {
     assert.equal(failed.success, false);
     assert.equal(failed.value, null, "failed observer publishes no value");
     const during: AbortController = new AbortController();
+    let interruptedMm: number = NaN;
     const cancelled: ReturnType<typeof observeRecovery> =
       observeRecovery(input, {
         cancelled: (): boolean => during.signal.aborted,
-        onSourceLineage: (): void => {
+        onSourceLineage: ({ coordinateMm }: IAutoMovieRecoverySourceLineage): void => {
           delivered++;
+          interruptedMm = coordinateMm;
           during.abort();
         },
       });
@@ -219,7 +221,15 @@ describe("observeRecovery", (): void => {
     );
     assert.equal(delivered, 2, "abort stops further delivery");
     assert.equal(cancelled.success, false);
-    assert.equal(cancelled.value, null, "cancelled observation publishes no value");
+    // The sections before the interrupted one were complete and stay.
+    const whole: typeof baseline.value.loft.sections = baseline.value.loft.sections;
+    const kept: number = whole.findIndex(
+      ({ coordinateMm }): boolean => coordinateMm === interruptedMm,
+    );
+    assert.ok(cancelled.value !== null && kept >= 2);
+    assert.deepStrictEqual(cancelled.value.loft.sections, whole.slice(0, kept));
+    assert.equal(cancelled.value.coverage?.complete, false);
+    assert.equal(cancelled.value.coverage?.retainedSections, kept);
     const preaborted: ReturnType<
       typeof observeRecovery
     > = observeRecovery(input, {

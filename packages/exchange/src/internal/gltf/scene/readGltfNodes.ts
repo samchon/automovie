@@ -1,4 +1,5 @@
 import type { IAutoMovieGltfInspection } from "../../../model/IAutoMovieGltfInspection";
+import { takePart } from "../../fault/takePart";
 import { numericTuple } from "../properties/numericTuple";
 import { object } from "../properties/object";
 import { optionalName } from "../properties/optionalName";
@@ -15,9 +16,10 @@ const IDENTITY: readonly number[] = [
 /**
  * Reads every node's local rest in source order.
  *
- * Omitted parts take the glTF defaults. A scale keeps its sign and its zeros. A
- * matrix is split, and one that has no such parts is kept beside them with a
- * finding. A rotation is brought to unit length, with a finding if its length
+ * Omitted parts take the glTF defaults, and so does a malformed one, with a finding.
+ * A scale keeps its sign and its zeros. A matrix is split, and one that has no such
+ * parts is kept beside them with a finding. It comes before parts that the node
+ * declares too. A rotation is brought to unit length, with a finding if its length
  * misses one by more than storage explains.
  *
  * @reference Khronos glTF 2.0 specification, section 3.5.3 "Transformations".
@@ -38,23 +40,29 @@ export function readGltfNodes(
       > = {
         id: `node_${index}`,
         index,
-        name: optionalName(node.name, path),
+        name: optionalName(node.name, path, findings),
         parent: parent === undefined ? null : `node_${parent}`,
       };
-      if (node.matrix !== undefined) {
+      const matrix: number[] | null =
+        node.matrix === undefined
+          ? null
+          : takePart(
+              findings,
+              (): number[] => numericTuple(node.matrix, `${path}.matrix`, IDENTITY),
+              null,
+              "It was ignored.",
+            );
+      if (matrix !== null) {
         if (
           node.translation !== undefined ||
           node.rotation !== undefined ||
           node.scale !== undefined
         )
-          throw new Error(
-            `${path} declares both a matrix and translation, rotation or scale.`,
-          );
-        const matrix: number[] = numericTuple(
-          node.matrix,
-          `${path}.matrix`,
-          IDENTITY,
-        );
+          findings.push({
+            path,
+            reason:
+              "The node declares both a matrix and translation, rotation or scale. The matrix was read.",
+          });
         const { transform, exact }: ISplitNodeMatrix = splitNodeMatrix(matrix);
         if (!exact)
           findings.push({
@@ -64,19 +72,30 @@ export function readGltfNodes(
           });
         return { ...identity, transform, matrix: exact ? null : matrix };
       }
-      const translation: number[] = numericTuple(
-        node.translation,
-        `${path}.translation`,
-        [0, 0, 0],
-      );
-      const rotation: number[] = numericTuple(
-        node.rotation,
-        `${path}.rotation`,
-        [0, 0, 0, 1],
-      );
-      const scale: number[] = numericTuple(node.scale, `${path}.scale`, [1, 1, 1]);
-      const length: number = quaternionLength(rotation, 0, `${path}.rotation`);
-      if (Math.abs(length - 1) > QUATERNION_LENGTH_TOLERANCE)
+      function part(
+        name: "translation" | "rotation" | "scale",
+        fallback: readonly number[],
+      ): readonly number[] {
+        return takePart(
+          findings,
+          (): number[] => numericTuple(node[name], `${path}.${name}`, fallback),
+          fallback,
+          "The default was read.",
+        );
+      }
+      const translation: readonly number[] = part("translation", [0, 0, 0]);
+      const stored: readonly number[] = part("rotation", [0, 0, 0, 1]);
+      const scale: readonly number[] = part("scale", [1, 1, 1]);
+      const measured: number | null = quaternionLength(stored, 0);
+      const rotation: readonly number[] =
+        measured === null ? [0, 0, 0, 1] : stored;
+      const length: number = measured ?? 1;
+      if (measured === null)
+        findings.push({
+          path: `${path}.rotation`,
+          reason: "The quaternion names no rotation. The node was read unturned.",
+        });
+      else if (Math.abs(length - 1) > QUATERNION_LENGTH_TOLERANCE)
         findings.push({
           path: `${path}.rotation`,
           reason: `The quaternion has the length ${length} and was divided by it.`,

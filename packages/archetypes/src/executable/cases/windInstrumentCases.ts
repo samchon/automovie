@@ -29,13 +29,13 @@ const instrument = (kind: Kind, changes: Changes = {}) =>
     ...changes,
   });
 
-const refusal = (
+const fault = (
   kind: Kind,
   changes: Changes,
   reason: string,
 ): IArchetypeCase => ({
   create: () => instrument(kind, changes),
-  refused: reason,
+  faults: reason,
 });
 
 /** One key goes down onto its tone hole while the rest stay open. */
@@ -136,7 +136,7 @@ export const windInstrumentCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "windInstrument-saxophone-left-index": closed("saxophone", "leftKey1", [open("leftKey2")]),
   "windInstrument-saxophone-right-ring": closed("saxophone", "rightKey3", [open("rightKey2")]),
-  "windInstrument-flute-keys-gape": refusal(
+  "windInstrument-flute-keys-gape": fault(
     "flute",
     { keyTravel: 0.012 },
     "An open key still lies under the finger.",
@@ -193,72 +193,148 @@ export const windInstrumentCases: Readonly<Record<string, IArchetypeCase>> = {
   "windInstrument-trumpet-first-valve": pressed("valve1", "valve2"),
   "windInstrument-trumpet-valve": pressed("valve2", "valve3"),
   "windInstrument-trumpet-third-valve": pressed("valve3", "valve1"),
-  "windInstrument-flute-wide-keys": refusal(
+  "windInstrument-flute-wide-keys": fault(
     "flute",
     { keyDiameter: 0.02 },
     "Each key is no wider than the tube it covers.",
   ),
-  "windInstrument-flute-keys-overlap": refusal(
+  "windInstrument-flute-keys-overlap": fault(
     "flute",
     { length: 0.2 },
     "leftKey1 enters",
   ),
-  "windInstrument-saxophone-wide-neck": refusal(
+  "windInstrument-saxophone-wide-neck": fault(
     "saxophone",
     { neckDiameter: 0.1 },
     "The body widens from the neck.",
   ),
-  "windInstrument-saxophone-narrow-bell": refusal(
+  "windInstrument-saxophone-narrow-bell": fault(
     "saxophone",
     { bellDiameter: 0.08 },
     "The bell is wider than the body.",
   ),
-  "windInstrument-saxophone-tall-bell": refusal(
+  "windInstrument-saxophone-tall-bell": fault(
     "saxophone",
     { bellLength: 0.35 },
     "The keys lie above the bell.",
   ),
-  "windInstrument-saxophone-keys-overlap": refusal(
+  "windInstrument-saxophone-keys-overlap": fault(
     "saxophone",
     { keyDiameter: 0.045 },
     "leftKey1 enters",
   ),
-  "windInstrument-saxophone-tight-neck": refusal(
+  "windInstrument-saxophone-tight-neck": fault(
     "saxophone",
     { neckLength: 0.03 },
     "The neck bends wider than its own radius.",
   ),
-  "windInstrument-valves-overlap": refusal(
+  "windInstrument-valves-overlap": fault(
     "trumpet",
     { valveSpacing: 0.01 },
     "valve1TopCap enters",
   ),
-  "windInstrument-trumpet-long-bell": refusal(
+  "windInstrument-trumpet-long-bell": fault(
     "trumpet",
     { bellLength: 0.23 },
     "The valves fit behind the bell.",
   ),
-  "windInstrument-trumpet-deep-press": refusal(
+  "windInstrument-trumpet-deep-press": fault(
     "trumpet",
     { valveTravel: 0.05 },
     "A pressed piston stays guided in its casing.",
   ),
-  "windInstrument-trumpet-short-valves": refusal(
+  "windInstrument-trumpet-short-valves": fault(
     "trumpet",
     { valveHeight: 0.05 },
     "The tubes meet the valves between their caps.",
   ),
-  "windInstrument-trumpet-thick-tube": refusal(
+  "windInstrument-trumpet-thick-tube": fault(
     "trumpet",
     { tubeDiameter: 0.02 },
     "The bell's rear bend stays ahead of the mouthpiece.",
   ),
-  "windInstrument-trumpet-wide-bell": refusal(
+  "windInstrument-trumpet-wide-bell": fault(
     "trumpet",
-    { bellDiameter: 0.25 },
+    { bellDiameter: 0.35 },
     "tuningSlide",
   ),
-  "windInstrument-keys-on-trumpet": refusal(
+  "windInstrument-flute-of-its-author": {
+    create: () =>
+      AutoMovieArchetypeWindInstrument.create({
+        location: { file: "src/executable/cases/windInstrumentCases.ts", line: 306, column: 7 },
+        kind: "flute",
+        ...F,
+        build: {
+          flute: {
+            keys: { ...AutoMovieArchetypeWindInstrument.BUILD.flute.keys, leftKey1: 0.15 },
+          },
+        },
+      }),
+    promises: [
+      RESTING_PROMISE,
+      {
+        name: "the first key stands where its author puts it",
+        read: {
+          type: "distance",
+          from: { site: "leftKey2" },
+          to: { site: "leftKey1" },
+          along: "x",
+        },
+        equals: 0.09 * F.length,
+        within: 1e-6,
+      },
+    ],
+  },
+  "windInstrument-saxophone-of-its-author": {
+    create: () =>
+      AutoMovieArchetypeWindInstrument.create({
+        location: { file: "src/executable/cases/windInstrumentCases.ts", line: 331, column: 7 },
+        kind: "saxophone",
+        ...S,
+        build: {
+          saxophone: {
+            mouthpiece: { ...AutoMovieArchetypeWindInstrument.BUILD.saxophone.mouthpiece, length: 0.7 },
+          },
+        },
+      }),
+    promises: [
+      RESTING_PROMISE,
+      ...placedAt("mouthpiece", {
+        x: 0,
+        y: BODY_FOOT + S.bodyLength + 0.3 * S.neckLength,
+        z: -1.7 * S.neckLength,
+      }),
+    ],
+  },
+  "windInstrument-trumpet-of-its-author": {
+    create: () =>
+      AutoMovieArchetypeWindInstrument.create({
+        location: { file: "src/executable/cases/windInstrumentCases.ts", line: 354, column: 7 },
+        kind: "trumpet",
+        ...T,
+        build: { trumpet: { bend: 1.8 } },
+      }),
+    promises: [
+      RESTING_PROMISE,
+      {
+        name: "the runs of the lead pipe lie two bends apart",
+        read: { type: "extent", parts: ["leadPipe", "leadReturn"], along: "y" },
+        equals: (2 * 1.8 + 1) * T.tubeDiameter,
+        within: 1e-3,
+      },
+    ],
+  },
+  "windInstrument-bend-past-the-caps": {
+    create: () =>
+      AutoMovieArchetypeWindInstrument.create({
+        location: { file: "src/executable/cases/windInstrumentCases.ts", line: 373, column: 7 },
+        kind: "trumpet",
+        ...T,
+        build: { trumpet: { bend: 3.5 } },
+      }),
+    faults: "The tubes meet the valves between their caps.",
+  },
+  "windInstrument-keys-on-trumpet": fault(
     "trumpet",
     { keyDiameter: 0.017 },
     OTHER_KIND_REASON,

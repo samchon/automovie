@@ -5,9 +5,9 @@ import { readHumanLashFrame } from "./readHumanLashFrame";
 /**
  * Pose every lash of one side on the current skin.
  *
- * A shaft is rigid and turns with the triangle under its root, as `attach` in
- * HumanGenProc's crates/procedural/src/brows.rs at 63a1591e (MIT, Copyright (c)
- * 2026 SamG-Coder and contributors) places it.
+ * A shaft is rigid and turns with the triangle under its root.
+ *
+ * @reference HumanGenProc crates/procedural/src/brows.rs at 63a1591e (MIT), `attach`: the placing.
  *
  * @param rows The side's rows.
  * @param positions Current skin positions, metres.

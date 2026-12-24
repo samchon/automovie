@@ -3,7 +3,7 @@ import type { IAutoMovieModelReader } from "@automovie/interface";
 import { requireArchetypeFixture } from "../../seeded-parameters/requireArchetypeFixture";
 
 /**
- * Read collider support only. The compiler rejects a named part without
+ * Read collider support only. The compiler reports a named part without
  * collision geometry and skips drawing-only parts in a whole-body request.
  */
 export function archetypeExtent(

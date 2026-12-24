@@ -23,8 +23,9 @@ export interface IPersistentBodyProxy {
   readonly index: number;
   readonly mesh: THREE.Mesh;
   readonly id: string;
-  readonly isSkinned: boolean;
-  /** The joints and morph weights a skin was last placed with (`renewSkinPlacement`). */
+  /** Whether joints or morph targets move the vertices, so a pose is compared. */
+  isPosed: boolean;
+  /** The joints and morph weights a pose was last placed with (`renewSkinPlacement`). */
   readonly skinKey: number[];
   /** The batch or cord that gives this part, absent for a mesh of its own. */
   readonly batch: IPersistentCollisionBatch | undefined;
@@ -35,11 +36,11 @@ export interface IPersistentBodyProxy {
   geometry: THREE.BufferGeometry;
   material: THREE.Material | THREE.Material[];
   /**
-   * Whether `supportsStockDisplayedMaterial` admitted the mesh when it was
-   * last placed. Its inputs are material and mesh fields three.js does not
-   * version, so every synchronization reads it again.
+   * Why `explainUnreadMesh` left the mesh out when it was last placed. Its
+   * inputs are material and mesh fields three.js does not version, so every
+   * synchronization reads it again.
    */
-  stock: boolean;
+  unread: string | undefined;
   rigid: IRigidGeometry | undefined;
   readonly worldElements: Float64Array;
   part: IAutoMovieSceneCollision.IPart;

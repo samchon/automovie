@@ -4,28 +4,34 @@ import type { IAutoMovieGltfInspection } from "../../model/IAutoMovieGltfInspect
 import type { IGltfStructure } from "./IGltfStructure";
 import type { IMotionParts } from "./IMotionParts";
 import { readGltfTakes } from "./animation/readGltfTakes";
+import type { ITurnedModel } from "./scene/ITurnedModel";
 import { readGltfNodes } from "./scene/readGltfNodes";
+import { turnVrm0Model } from "./scene/turnVrm0Model";
 
 /**
  * Reads the nodes and animations of a file. Meshes and skins are not read.
  *
- * @param reported Receives the findings. Without it the first one is refused with
- *   its place, because the result could not report it.
+ * @param findings Receives what was mended or left out.
+ * @param facing `turned` brings a VRM 0.x model to the facing of glTF. `as stored`
+ *   leaves it, for clips that play on the file's own nodes, which nobody turned.
  */
 export function readMotionParts(
   structure: IGltfStructure,
-  reported?: IAutoMovieGltfInspection.IFinding[],
+  findings: IAutoMovieGltfInspection.IFinding[],
+  facing: "turned" | "as stored",
 ): IMotionParts {
-  const findings: IAutoMovieGltfInspection.IFinding[] = reported ?? [];
-  const nodes: IAutoMovieGltfInspection.INode[] = readGltfNodes(
-    structure.nodes,
-    structure.parentByIndex,
-    findings,
-  );
-  const takes: IMotionParts["takes"] = readGltfTakes(structure, findings);
-  const [finding]: IAutoMovieGltfInspection.IFinding[] = findings;
-  if (reported === undefined && finding !== undefined)
-    throw new Error(`${finding.path}: ${finding.reason}`);
+  const stored: ITurnedModel = {
+    nodes: readGltfNodes(
+      structure.nodes,
+      structure.parentByIndex,
+      findings,
+    ),
+    takes: readGltfTakes(structure, findings),
+  };
+  const { nodes, takes }: ITurnedModel =
+    facing === "turned"
+      ? turnVrm0Model(structure.document, stored, findings)
+      : stored;
   return {
     nodes: nodes.map(
       ({

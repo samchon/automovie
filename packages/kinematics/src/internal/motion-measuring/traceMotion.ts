@@ -1,0 +1,104 @@
+import type {
+  AutoMovieStagingFindingKind,
+  IAutoMovieCompilerRegistry,
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedStatement,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
+
+import type { AutoMovieKinematicsMotionMeasuring } from "../../services/AutoMovieKinematicsMotionMeasuring";
+import { judgeFinding } from "../condition-judging/judgeFinding";
+import { answerWith } from "../staged-answers/answerWith";
+import { clipInterval } from "../staged-answers/clipInterval";
+import type { IMeasureContext } from "./IMeasureContext";
+import type { IMeasureReader } from "./IMeasureReader";
+import type { IMeasureSource } from "./IMeasureSource";
+import { createContext } from "./createContext";
+import { nameStatement } from "./nameStatement";
+import { resolveDirection } from "./resolveDirection";
+import { resolveMeasures } from "./resolveMeasures";
+import { sourceMeasure } from "./sourceMeasure";
+import { traceSource } from "./traceSource";
+
+type Finding = IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>;
+
+const PRODUCER: string = "AutoMovieKinematicsMotionMeasuring.trace";
+
+/**
+ * Write one measure of a statement over an interval of a motion as one curve.
+ *
+ * What the measure lacks for a while is told, and the curve goes on there with the nearest value
+ * that is known.
+ */
+export function traceMotion(
+  props: AutoMovieKinematicsMotionMeasuring.ITraceProps,
+): IAutoMovieStagingResult<AutoMovieKinematicsMotionMeasuring.ITraced, AutoMovieKinematicsMotionMeasuring.ITraced | null> {
+  const { staging, schedule, motion, statement, measure, tolerance } = props;
+  const findings: Finding[] = [];
+  const tell = (finding: Parameters<typeof judgeFinding>[1], severity: Finding["severity"] = "error"): void => {
+    findings.push({ ...judgeFinding(PRODUCER, finding), severity });
+  };
+  const refuse = (finding: Parameters<typeof judgeFinding>[1]): IAutoMovieStagingResult<never, null> => ({
+    success: false, value: null, errors: [...findings, judgeFinding(PRODUCER, finding)],
+  });
+  const interval: IAutoMovieMotionInterval = clipInterval(props.interval, motion.interval);
+  const { start, end } = interval;
+  if (start === end)
+    return refuse({
+      kind: "range", segments: ["interval"], value: [props.interval.start, props.interval.end],
+      expected: `A time that lasts, from ${motion.interval.start} to ${motion.interval.end} s`,
+      reason: "Nothing of the motion lies in the interval, and one instant has no curve.", fix: "Ask for a part of the time that the motion covers, or measure the instant.",
+    });
+  if (interval !== props.interval)
+    tell({
+      kind: "range", segments: ["interval"], value: [props.interval.start, props.interval.end],
+      expected: `Seconds from ${motion.interval.start} to ${motion.interval.end}, the begin not after the end`,
+      reason: `The motion has no state outside of its own seconds. It is read from ${start} to ${end} s.`, fix: "Ask for a part of the time that the motion covers.",
+    });
+
+  const resolved: IAutoMovieResolvedStatement | undefined = typeof statement === "number" ? staging.statements[statement] : statement;
+  if (!resolved)
+    return refuse({
+      kind: "reference", segments: ["statement"], value: statement as number, expected: "The number of a statement of the staging",
+      reason: `The staging has ${staging.statements.length} statements.`, fix: "Name one of its statements, or resolve one against it.",
+    });
+  const reader: IMeasureReader | null = typeof measure === "number"
+    ? (resolveMeasures(resolved, schedule.seconds).readers[measure] ?? null)
+    : resolveDirection(resolved, measure);
+  if (!reader)
+    return refuse({
+      kind: "reference", segments: ["measure"], value: measure, expected: "A measure that the statement has",
+      reason: `The statement "${nameStatement(resolved.address)}" has no such measure.`,
+      fix: "Count the measures of the statement from 0 in the order of its declaration, or name a direction of a relation or of a goal of place.",
+    });
+  const context: IMeasureContext = createContext(props, null);
+  const read = (one: IMeasureReader): IMeasureSource | null => sourceMeasure(context, one, interval, null, tolerance);
+  const source: IMeasureSource | null = read(reader);
+  if (!source)
+    return refuse({
+      kind: "unsupported", segments: ["measure"], value: measure, expected: "A rate of metres or degrees, or a rate of such a rate",
+      reason: "The curves are cubics, so a third rate jumps at each of their knots, and no other measure has a rate.",
+      fix: "Ask for the measure itself or for its first or second rate.",
+    });
+
+  const { curve, error, open } = traceSource(source, hasRate(reader) ? read({ type: "rate", of: reader }) : null, interval, tolerance, staging.staging.tolerance.time);
+  if (curve === null)
+    return refuse({
+      kind: "missing", segments: ["measure"], value: measure, expected: "A measure with a value at one second at least",
+      reason: `It has none from ${start} to ${end} s: ${[...new Set(open.map(({ missing }) => missing))].join(", ")}.`, fix: "State what is missing, or follow another measure.",
+    });
+  for (const missing of new Set(open.map((one) => one.missing))) {
+    const spans: readonly IAutoMovieMotionInterval[] = open.filter((one) => one.missing === missing).map((one) => one.interval);
+    tell({
+      kind: "missing", segments: ["measure"], value: measure, expected: "A measure with a value at every second",
+      reason: `Between ${spans[0]!.start} and ${spans.at(-1)!.end} s it has none for a while: ${missing}. The nearest known value is kept there.`, fix: "State what is missing, or follow the measure while it exists.",
+    }, "warning");
+  }
+  return answerWith({ unit: source.unit, values: curve, error }, findings);
+}
+
+/** Whether the rate of a measure can be read at one second. One more rate of a rate cannot. */
+function hasRate(reader: IMeasureReader): boolean {
+  const { type } = reader.type === "rate" ? reader.of : reader;
+  return type === "distance" || type === "angle" || type === "direction" || type === "coordinate" || (type === "slip" && reader.type !== "rate");
+}

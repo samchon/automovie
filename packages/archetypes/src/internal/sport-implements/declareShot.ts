@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeShot } from "../../models/sport/equipment/AutoMovieArchetypeShot";
+import { touching } from "../contact-surfaces/touching";
 
 /** An iron ball resting on the floor. */
 export function declareShot(
@@ -32,7 +33,7 @@ export function declareShot(
     connections: [
       { parent: { part: null }, child: { part: "shot", align: { y: "min" } } },
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -41,7 +42,7 @@ export function declareShot(
         grip: "power",
         aperture: diameter,
       },
-    ],
+    ]),
     physics: { mass, material: "iron" },
   };
 }

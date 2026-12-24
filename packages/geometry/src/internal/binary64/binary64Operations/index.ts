@@ -1,9 +1,16 @@
+export { acosBinary64 } from "./acosBinary64";
 export { adjacentFloat64 } from "./adjacentFloat64";
+export { asinBinary64 } from "./asinBinary64";
 export { atan2Binary64 } from "./atan2Binary64";
 export { atanBinary64 } from "./atanBinary64";
 export { cosBinary64 } from "./cosBinary64";
+export { coshBinary64 } from "./coshBinary64";
 export { decomposeFiniteBinary64 } from "./decomposeFiniteBinary64";
 export { expBinary64 } from "./expBinary64";
 export { fitsBinary64Product } from "./fitsBinary64Product";
+export { hypotBinary64 } from "./hypotBinary64";
+export { logBinary64 } from "./logBinary64";
 export { powBinary64 } from "./powBinary64";
 export { sinBinary64 } from "./sinBinary64";
+export { sinhBinary64 } from "./sinhBinary64";
+export { tanBinary64 } from "./tanBinary64";

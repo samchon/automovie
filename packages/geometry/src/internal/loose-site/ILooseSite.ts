@@ -1,3 +1,5 @@
+import type { IAutoMovieQuaternion } from "@automovie/interface";
+
 /** Which points of a loose part tell where a site on it is, while no cut changes them. */
 export interface ILooseSite {
   /** Numbers of the points that are read: those that carry the site and their neighbours. */
@@ -14,4 +16,7 @@ export interface ILooseSite {
    * a sheet and a volume, whose matter has an attitude of its own.
    */
   readonly tangent: Float64Array | null;
+
+  /** Attitude of the site at rest, in the axes in which the part is stated. */
+  readonly rotation: IAutoMovieQuaternion;
 }

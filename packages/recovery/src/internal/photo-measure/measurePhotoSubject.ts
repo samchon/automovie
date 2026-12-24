@@ -9,9 +9,10 @@ import type {
 } from "@automovie/interface";
 
 import { refuseRecoveryHumanPhoto } from "../human-photo/refuseRecoveryHumanPhoto";
-import type { IPhotoFamily } from "./IPhotoFamily";
+import type { IPhotoPreparedSubject } from "./IPhotoPreparedSubject";
 import type { IPhotoPreparedView } from "./IPhotoPreparedView";
 import type { IPhotoRow } from "./IPhotoRow";
+import type { IPhotoFamily } from "./IPhotoFamily";
 import type { IPhotoSolution } from "./IPhotoSolution";
 import { isPhotoLength } from "./isPhotoLength";
 import { findPhotoLink } from "./findPhotoLink";
@@ -26,9 +27,10 @@ import { scalePhotoViews } from "./scalePhotoViews";
  * A measure takes its scaled readings when any exist, else its ratios to the
  * first scale measure of each photo that has no scale.
  *
- * Refusals come in stages, each run only when the previous one found none: the
- * subject, the known lengths and every photo, then lengths, scales, readings
- * and ratios that overflow or underflow.
+ * A mark, length or declaration that cannot be used is left out and named, and
+ * the rest is measured. The findings follow the subject, the known lengths and
+ * the photos, then the lengths, scales, readings and ratios that overflow or
+ * underflow.
  *
  * @param known Lengths known beforehand, millimetres.
  * @param locate Input path of a known length.
@@ -38,28 +40,23 @@ export function measurePhotoSubject<Field extends string>(
   views: readonly IAutoMovieRecoveryPhotoView[],
   known: Readonly<Partial<Record<Field, number>>> | undefined,
   locate: (field: string) => string,
-): IAutoMovieResult<IAutoMovieRecoveryPhotoMeasurement<Field>, IAutoMovieRecoveryError.IAdmission, null> {
+): IAutoMovieResult<IAutoMovieRecoveryPhotoMeasurement<Field>, IAutoMovieRecoveryError.IAdmission> {
   const errors: IAutoMovieRecoveryError.IAdmission[] = [];
-  const families: IPhotoFamily[] = preparePhotoFamilies(subject, errors);
-  if (errors.length > 0) return { success: false, value: null, errors };
-  const fields: Field[] = families.flatMap((family: IPhotoFamily): Field[] => family.fields as Field[]);
+  const prepared: IPhotoPreparedSubject = preparePhotoFamilies(subject, errors);
+  const fields: Field[] = prepared.families.flatMap((family: IPhotoFamily): Field[] => family.fields as Field[]);
   const lengths: Record<string, number> = {};
   for (const [field, value] of Object.entries(known ?? {}) as [string, number | undefined][]) {
     if (value === undefined) continue;
     if (!fields.includes(field as Field))
       errors.push(refuseRecoveryHumanPhoto(locate(field), value, "a measure of the subject", "Correct the name or declare the measure."));
-    else if (value <= 0)
+    else if (!isPhotoLength(value))
       errors.push(refuseRecoveryHumanPhoto(locate(field), value, "a finite positive length in millimetres", "Enter the length or omit it."));
-    lengths[field] = value;
+    else lengths[field] = value;
   }
-  const photos: IPhotoPreparedView[] = [];
-  for (const [index, view] of views.entries()) {
-    const photo: IPhotoPreparedView | null = preparePhotoView(view, subject, families, `$input.views[${index}]`, errors);
-    if (photo !== null) photos.push(photo);
-  }
-  if (errors.length > 0) return { success: false, value: null, errors };
+  const photos: IPhotoPreparedView[] = views.map((view: IAutoMovieRecoveryPhotoView, index: number): IPhotoPreparedView =>
+    preparePhotoView(view, prepared.subject, prepared.families, `$input.views[${index}]`, errors));
 
-  const { scales, links, order, solve } = scalePhotoViews(photos, subject, lengths, errors);
+  const { scales, links, order, solve } = scalePhotoViews(photos, prepared.subject, lengths, errors);
   const ratios: Map<string, IAutoMovieRecoveryPhotoEstimate.IRatio<Field>[]> = new Map();
   const unscaled: Set<string> = new Set();
   for (const [view, { rows }] of photos.entries()) {
@@ -111,9 +108,8 @@ export function measurePhotoSubject<Field extends string>(
       reason: typeof found === "string" ? found : unscaled.has(field) ? "unscaled" : "unobserved",
     };
   });
-  return errors.length > 0
-    ? { success: false, value: null, errors }
-    : { success: true, value: { values, fields: estimates } };
+  const value: IAutoMovieRecoveryPhotoMeasurement<Field> = { values, fields: estimates };
+  return errors.length > 0 ? { success: false, value, errors } : { success: true, value };
 }
 
 function centre(

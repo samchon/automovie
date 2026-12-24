@@ -20,15 +20,16 @@ import { SAMPLE_RATE } from "./SAMPLE_RATE";
 import { admitFilmDialogue } from "./admitFilmDialogue";
 import { encodeWave } from "./encodeWave";
 import { filmSoundFinding } from "./filmSoundFinding";
-import { findRepeatedFilmSoundId } from "./findRepeatedFilmSoundId";
+
 import { readFilmSoundAsset } from "./readFilmSoundAsset";
 
 /**
  * Mix and master dialogue, cues, room tone and the given sound events as
  * a 48 kHz WAVE file, with one channel for each loudspeaker of the list's layout.
  *
- * Use the host reader and default to EBU R 128 for dialogue. Refuse duplicate
- * ids within either list or a master that misses its loudness tolerance.
+ * Use the host reader and default to EBU R 128 for dialogue. A line, cue or event
+ * that repeats an id or lacks its recording is left out, and an error beside the
+ * mix names it.
  *
  * @param props The sound list, film clock, reader and optional loudness.
  * @returns The WAVE bytes and digest, plan, analysis, loudness and lines.
@@ -38,7 +39,7 @@ export async function mixFilmSound(
 ): Promise<IAutoMovieResult<
   IAutoMovieMixFilmSound.IResult,
   IAutoMovieVideoEncodingError | IAutoMovieConstraintError,
-  IAutoMovieMixFilmSound.IResult | Pick<IAutoMovieMixFilmSound.IResult, "lines"> | null
+  IAutoMovieMixFilmSound.IResult
 >> {
   const { sound }: IAutoMovieMixFilmSound.IProps = props;
   const prepared: IAutoMovieMixFilmSound.IEventPreparation | undefined = props.eventPreparation;
@@ -49,30 +50,21 @@ export async function mixFilmSound(
     prepared !== undefined && !prepared.success ? [...prepared.errors] : [];
   const warnings: (IAutoMovieConstraintError | IAutoMovieVideoEncodingError)[] =
     [...(prepared?.warnings ?? [])];
-  function refuse(
-    value: Pick<IAutoMovieMixFilmSound.IResult, "lines"> | null,
-    findings: readonly (IAutoMovieConstraintError | IAutoMovieVideoEncodingError)[],
-  ): IAutoMovieResult.IFailure<Pick<IAutoMovieMixFilmSound.IResult, "lines"> | null, IAutoMovieConstraintError | IAutoMovieVideoEncodingError> {
-    return {
-      success: false,
-      value,
-      errors: [...errors, ...findings],
-      ...(warnings.length === 0 ? {} : { warnings }),
-    };
-  }
-  const repeated: number | null = findRepeatedFilmSoundId(sound.cues);
-  if (repeated !== null) {
-    const id: string = sound.cues[repeated]!.id;
-    return refuse(null, [
-      filmSoundFinding(
-        `$input.sound.cues[${repeated}].id`,
-        id,
+  const known: Set<string> = new Set();
+  const single: { readonly cue: IAutoMovieFilmSound.ICue; readonly index: number }[] = [];
+  for (const [index, cue] of sound.cues.entries())
+    if (known.has(cue.id))
+      errors.push(filmSoundFinding(
+        `$input.sound.cues[${index}].id`,
+        cue.id,
         "A unique film sound cue ID.",
-        `Film sound declares cue id "${id}" more than once.`,
+        `Film sound declares cue id "${cue.id}" more than once.`,
         "Assign a distinct cue ID before rendering.",
-      ),
-    ]);
-  }
+      ));
+    else {
+      known.add(cue.id);
+      single.push({ cue, index });
+    }
 
   // Lines: admitted against their receipts, decoded at the mix rate and
   // placed over their speech spans.
@@ -80,16 +72,15 @@ export async function mixFilmSound(
     props,
   );
   warnings.push(...(admitted.warnings ?? []));
-  if (!admitted.success)
-    return refuse(admitted.value === null ? null : { lines: admitted.value }, admitted.errors);
+  if (!admitted.success) errors.push(...admitted.errors);
   const lines: IAutoMovieMixFilmSound.ILine[] = admitted.value;
 
   // Cues and events: each distinct asset read and decoded once, and digested for
   // the plan's identity.
   const assets: Map<string, Float32Array> = new Map();
   const assetDigests: Record<string, string> = {};
-  const recordings: { asset: string; path: string }[] = sound.cues.map(
-    ({ asset }: IAutoMovieFilmSound.ICue, index: number): { asset: string; path: string } =>
+  const recordings: { asset: string; path: string }[] = single.map(
+    ({ cue: { asset }, index }): { asset: string; path: string } =>
       ({ asset, path: `$input.sound.cues[${index}].asset` }));
   for (const [index, event] of (events?.events ?? []).entries())
     if (event.sound?.source?.type === "recording")
@@ -97,26 +88,37 @@ export async function mixFilmSound(
         asset: event.sound.source.asset,
         path: `$input.events.events[${index}].sound.source.asset`,
       });
+  const asked: Set<string> = new Set();
   for (const { asset, path } of recordings) {
-    if (assets.has(asset)) continue;
+    if (asked.has(asset)) continue;
+    asked.add(asset);
     const supplied: Awaited<ReturnType<typeof readFilmSoundAsset>> = await readFilmSoundAsset(
       props.read,
       asset,
       path,
     );
     warnings.push(...(supplied.warnings ?? []));
-    if (!supplied.success)
-      return refuse(lines.length === 0 ? null : { lines }, supplied.errors);
+    if (!supplied.success) {
+      errors.push(...supplied.errors);
+      continue;
+    }
     const bytes: Uint8Array = supplied.value;
     assetDigests[asset] =
       AutoMovieGeometryPicture.digestAutoMovieBytes(bytes);
     try {
-      assets.set(
-        asset,
-        AutoMovieIngestAudio.decodeAsset({ path: asset, bytes, sampleRate: SAMPLE_RATE }).samples,
-      );
+      const { samples, findings = [] }: AutoMovieIngestAudio.IAsset =
+        AutoMovieIngestAudio.decodeAsset({ path: asset, bytes, sampleRate: SAMPLE_RATE });
+      assets.set(asset, samples);
+      for (const finding of findings)
+        errors.push(filmSoundFinding(
+          path,
+          finding.path,
+          "A sound file that agrees with itself.",
+          `"${asset}", ${finding.path}: ${finding.reason}`,
+          "Write the sound file again with a tool that keeps to the format.",
+        ));
     } catch (cause: unknown) {
-      return refuse(lines.length === 0 ? null : { lines }, [
+      errors.push(
         filmSoundFinding(
           path,
           cause,
@@ -124,9 +126,13 @@ export async function mixFilmSound(
           cause instanceof Error ? cause.message : String(cause),
           "Replace the asset with a supported decoded recording.",
         ),
-      ]);
+      );
     }
   }
+  const cues: IAutoMovieFilmSound.ICue[] = single.flatMap(({ cue }): IAutoMovieFilmSound.ICue[] =>
+    assets.has(cue.asset) ? [cue] : []);
+  const heard: IAutoMovieMixFilmSound.IEvents["events"] = (events?.events ?? []).filter(({ sound: own }): boolean =>
+    own?.source?.type !== "recording" || assets.has(own.source.asset));
 
   const fingerprint: string = AutoMovieGeometryTextDigest.sha256(
     AutoMovieGeometryCanonicalJson.canonicalize({
@@ -167,8 +173,8 @@ export async function mixFilmSound(
       ? {}
       : { scoreDucking: { ...sound.scoreDucking } }),
     ...(sound.rooms === undefined ? {} : { rooms: structuredClone(sound.rooms) }),
-    events: [...(events?.events ?? [])],
-    cues: sound.cues.map(
+    events: [...heard],
+    cues: cues.map(
       (
         cue: IAutoMovieFilmSound.ICue,
       ): IAutoMovieProductionSoundPlan["cues"][number] => ({

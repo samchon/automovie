@@ -7,7 +7,7 @@ import type {
 import type { AutoMovieArchetypeTabletopSocialProps } from "../../models/props/household/AutoMovieArchetypeTabletopSocialProps";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
-import { TABLETOP_SOCIAL_PROPS_BANDS } from "./TABLETOP_SOCIAL_PROPS_BANDS";
+import { touching } from "../contact-surfaces/touching";
 import { TABLETOP_SOCIAL_PROPS_OPTIONS } from "./TABLETOP_SOCIAL_PROPS_OPTIONS";
 import { TABLETOP_SOCIAL_PROPS_REFERENCE } from "./TABLETOP_SOCIAL_PROPS_REFERENCE";
 import { TABLETOP_SOCIAL_PROPS_UNITS } from "./TABLETOP_SOCIAL_PROPS_UNITS";
@@ -93,7 +93,6 @@ export function createCardDeck(
       units: TABLETOP_SOCIAL_PROPS_UNITS,
       seed,
       fixed: { corner, margin, ...fixed },
-      bands: TABLETOP_SOCIAL_PROPS_BANDS.cardDeck,
       choices: {
         kind: { value: "cardDeck", options: TABLETOP_SOCIAL_PROPS_OPTIONS },
       },
@@ -132,7 +131,7 @@ export function createCardDeck(
       },
       ...fan,
     ],
-    sites: [
+    sites: touching([
       packet("leftHalf", 0, lower, null),
       packet("rightHalf", lower, cards - lower, "cut"),
       {
@@ -149,7 +148,7 @@ export function createCardDeck(
         width: cardWidth,
         depth: cardLength,
       },
-    ],
+    ]),
     stands: true,
     physics: { mass, material: "paper" },
   };

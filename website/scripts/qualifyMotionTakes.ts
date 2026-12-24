@@ -16,11 +16,11 @@ import { createHash } from "node:crypto";
 import { gunzipSync, gzipSync } from "node:zlib";
 
 import { BakedTake, SCENE_FPS, type ITake } from "@automovie/gallery";
-import { checkEntityTakeSurfaces, compareBakedTake } from "@automovie/gallery/checks";
+import { checkTakeChannels, compareBakedTake } from "@automovie/gallery/checks";
 import {
-  PlaygroundBodies,
   SceneStatus,
   TakeCompute,
+  performerModel,
 } from "@automovie/gallery/compute";
 import { BakeJobs } from "../src/baked/BakeJobs";
 import type { IBakeJob } from "../src/baked/IBakeJob";
@@ -204,7 +204,7 @@ function qualify(item: IBakeJob): void {
   let built: IAutoMoviePerformanceReader | undefined;
   const setupStart: number = performance.now();
   for (const performer of item.composition.performers)
-    PlaygroundBodies.source(performer.body, performer.subject);
+    performerModel(performer.body, performer.subject);
   const setupMs: number = performance.now() - setupStart;
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   try {
@@ -235,6 +235,7 @@ function qualify(item: IBakeJob): void {
     const decoded: ITake = BakedTake.decode(gunzipSync(compressed));
     assert(poster.startsWith("<svg"), "the take has no SVG poster");
     assert.equal(compareBakedTake(made, decoded), null);
+    assert.deepEqual(checkTakeChannels(item.composition, decoded), []);
     const endToEndMs: number = preparationMs + samplingMs + packingMs;
     const timing = {
       id,
@@ -249,7 +250,6 @@ function qualify(item: IBakeJob): void {
     };
     if (built === undefined) {
       assert(item.composition.entityMotion !== undefined);
-      checkEntityTakeSurfaces(item.composition.entityMotion, decoded);
       console.log(JSON.stringify({
         ...timing,
         encodedBytes: encoded.byteLength,

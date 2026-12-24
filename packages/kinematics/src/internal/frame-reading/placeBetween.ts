@@ -2,7 +2,7 @@ import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovi
 import type { IAutoMovieQuaternion, IAutoMovieStagingResult, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IFramePlace } from "./IFramePlace";
-import { refuseFrame } from "./refuseFrame";
+import { assumeFrame } from "./assumeFrame";
 import { relayFrames } from "./relayFrames";
 
 /**
@@ -11,12 +11,32 @@ import { relayFrames } from "./relayFrames";
  * With `B` the turn from the mean attitude to one member, the nearest rotation keeps
  * `sum(w B)` symmetric. Its change gives the turning speed of the mean:
  * `K(sum(w B)) spin = sum(w K(B) spin of the member)` with `K(B) = trace(B) 1 - B`.
+ *
+ * Where no single rotation is nearest, the attitude is that of the member with the greatest
+ * weight, the first one of several, and this is told.
  */
 export function placeBetween(members: readonly IFramePlace[], weights: readonly number[]): IAutoMovieStagingResult<IFramePlace> {
   const total: number = weights.reduce((sum: number, weight: number): number => sum + weight, 0);
   const rotation: IAutoMovieQuaternion | null = AutoMovieGeometryQuaternion.averageRotationsChordal(members.map(({ at }) => at.rotation), weights);
-  if (rotation === null)
-    return refuseFrame("missing", total, "Weights and attitudes with one nearest rotation", "The attitudes of a frame between others lie so far apart that no single rotation is nearest to all of them.", "Give one of them more weight, or name frames that are turned less against each other.");
+  const position: IAutoMovieVector3 = members.reduce(
+    (mean: IAutoMovieVector3, { at }: IFramePlace, member: number): IAutoMovieVector3 => AutoMovieGeometryVector3.addScaled(mean, at.position, weights[member]! / total),
+    { x: 0, y: 0, z: 0 },
+  );
+  if (rotation === null) {
+    const chosen: number = weights.indexOf(Math.max(...weights));
+    return assumeFrame(
+      relayFrames({ position, rotation: members[chosen]!.at.rotation }, members.map((of: IFramePlace, member: number) => ({
+        of,
+        rule: ({ linear, angular }: IFramePlace.ITwist): IFramePlace.ITwist => ({
+          linear: AutoMovieGeometryVector3.scale(linear, weights[member]! / total),
+          angular: member === chosen ? angular : { x: 0, y: 0, z: 0 },
+        }),
+      }))),
+      total, "Weights and attitudes with one nearest rotation",
+      "The attitudes of a frame between others lie so far apart that no single rotation is nearest to all of them, and that of the frame with the greatest weight is taken.",
+      "Give one of them more weight, or name frames that are turned less against each other.",
+    );
+  }
   const { x, y, z, w } = rotation;
   const back: IAutoMovieQuaternion = { x: -x, y: -y, z: -z, w };
   // K of each member's turn against the mean, by rows, with its weight.
@@ -39,10 +59,6 @@ export function placeBetween(members: readonly IFramePlace[], weights: readonly 
   const apply = (matrix: Float64Array, { x: a, y: b, z: c }: IAutoMovieVector3): IAutoMovieVector3 => ({
     x: matrix[0]! * a + matrix[1]! * b + matrix[2]! * c, y: matrix[3]! * a + matrix[4]! * b + matrix[5]! * c, z: matrix[6]! * a + matrix[7]! * b + matrix[8]! * c,
   });
-  const position: IAutoMovieVector3 = members.reduce(
-    (mean: IAutoMovieVector3, { at }: IFramePlace, member: number): IAutoMovieVector3 => AutoMovieGeometryVector3.addScaled(mean, at.position, weights[member]! / total),
-    { x: 0, y: 0, z: 0 },
-  );
   return {
     success: true,
     value: relayFrames({ position, rotation }, members.map((of: IFramePlace, member: number) => ({

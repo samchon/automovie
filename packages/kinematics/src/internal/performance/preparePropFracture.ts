@@ -13,6 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import { motionFailure } from "../motion/motionFailure";
+import { withoutValue } from "../query-answer/withoutValue";
 import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
 import type { IRetainedProps } from "./retainedProps";
 
@@ -61,7 +62,7 @@ export function preparePropFracture(
     if (!entry) return motionFailure("motion.fracture", "service", fractureReq.subject,
       "a retained breakable model", "The struck subject lacks a retained fracture projection.");
     const broken = entry.reader.read({ type: "broken", state: {}, hit: fractureReq.budget });
-    if (!broken.success) return broken;
+    if (!broken.success) return withoutValue(broken);
     const split = broken.value.split;
     if (!split) return { success: true, value: null };
     const baseFrame = entry.prop.frame;

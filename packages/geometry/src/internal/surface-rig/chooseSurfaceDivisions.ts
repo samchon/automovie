@@ -1,5 +1,6 @@
 import type { IAutoMovieSubdivisionParameter, IAutoMovieSurfaceCage } from "@automovie/interface";
 
+import type { ISurfaceDivisions } from "./ISurfaceDivisions";
 import { locateSurfaceCoordinate } from "./locateSurfaceCoordinate";
 
 /**
@@ -13,13 +14,15 @@ import { locateSurfaceCoordinate } from "./locateSurfaceCoordinate";
  * distance off themselves, since each is a mean over its own cell, so the whole
  * distance is four thirds of the measured one (Richardson 1911).
  *
+ * A network that comes no nearer with twice the divisions keeps the fewer.
+ *
  * @param deviation Largest permitted distance in metres.
  * @param sample The network's points at a number of divisions.
  */
 export function chooseSurfaceDivisions(
   deviation: number,
   sample: (divisions: number) => IAutoMovieSurfaceCage,
-): number {
+): ISurfaceDivisions {
   if (!(deviation > 0))
     throw new Error("a surface network needs a positive deviation");
   let divisions: number = 1;
@@ -31,14 +34,11 @@ export function chooseSurfaceDivisions(
     );
     const found: number = measure(sample(next), sample(2 * next));
     // A smooth part comes four times as near and a crease beside the grid twice.
-    if (next === 2 * divisions && found >= distance)
-      throw new Error(
-        `a surface network stays ${found} m from its surface at ${next} divisions`,
-      );
+    if (next === 2 * divisions && found >= distance) return { divisions, missed: distance };
     divisions = next;
     distance = found;
   }
-  return divisions;
+  return { divisions, missed: null };
 }
 
 /** Largest distance between the points of a finer cage and a coarser one's faces at the same coordinates. */

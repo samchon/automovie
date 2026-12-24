@@ -515,7 +515,9 @@ describe("AutoMovieFilmObservation.measure", (): void => {
    *    wide root; occlusion is reported as not measured. Of the bodies, boxes
    *    0.4 m wide and 0.2 m deep, one is wholly in the picture and three are
    *    wholly outside, the wide one's near edge 15.2 m across at 4.9 m.
-   * 2. Only absent subjects resolve no roots, report a margin of -1 and no body.
+   * 2. Only absent subjects resolve no roots, report a margin of -1 and no body. So
+   *    does a subject behind the camera on its axis report -1, though its mirrored
+   *    place is the centre of the picture.
    * 3. A camera query refuses an absent shot, an absent contract, a time outside the
    *    shot, an empty or repeated subject list, an absent camera, and a
    *    production without a frame format.
@@ -526,6 +528,9 @@ describe("AutoMovieFilmObservation.measure", (): void => {
     });
     const nothing: ReturnType<typeof measure> = measure({
       request: camera(["absent"]),
+    });
+    const behind: ReturnType<typeof measure> = measure({
+      request: camera(["behind"]),
     });
     assert.deepEqual(namedFacts([
         [
@@ -573,6 +578,12 @@ describe("AutoMovieFilmObservation.measure", (): void => {
             nothing.outsideFrameSubjects === 0 &&
             "minimumBodyMargin" in nothing === false,
         ],
+        [
+          "behindOnly",
+          (): boolean =>
+            behind.resolvedSubjectRootPoints === 1 &&
+            nclose(behind.minimumRootPointMargin as number, -1, 0),
+        ],
       ]), {
         requested: true,
         resolved: true,
@@ -583,6 +594,7 @@ describe("AutoMovieFilmObservation.measure", (): void => {
         occlusion: true,
         time: true,
         noRoots: true,
+        behindOnly: true,
       }, "a camera query counts projected subject roots by hand geometry");
 
     assert.deepEqual(namedFacts([

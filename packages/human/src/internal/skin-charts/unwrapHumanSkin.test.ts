@@ -144,7 +144,11 @@ test("a fine group keeps its texel while the rest shrinks to fit", (): void => {
   assert.ok(layout.density[1 - fine]! < 1000 && layout.density[1 - fine]! > 400);
   // Eleven boundary vertices serve both charts.
   assert.equal(layout.sources.length, plane.positions.length / 3 + 11);
-  assert.throws((): IHumanSkinUnwrap => unwrap(plane, 16, 0.001, groups), /too small/u);
+  // An image too small for the fine group doubles until it holds it.
+  const grown: IHumanSkinUnwrap = unwrap(plane, 16, 0.001, groups);
+  inspect(plane, grown);
+  assert.ok(grown.size > 16 && Number.isInteger(Math.log2(grown.size)), `${grown.size}`);
+  assert.ok(Math.abs(grown.density[grown.charts.chart[0]!]! - 1000) < 1e-9);
 });
 
 test("triangles without area join a neighbour and one input lays out one way", (): void => {

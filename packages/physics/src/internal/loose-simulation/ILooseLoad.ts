@@ -1,10 +1,13 @@
-/** A force that something led receives at one second. */
+/** A force that something led, or a rigid body that is moved here, receives at one second. */
 export interface ILooseLoad {
   /** Number of the statement, or -1. */
   readonly statement: number;
 
-  /** Number of the mover that receives it. */
+  /** Number of the mover that receives it, or -1. */
   readonly mover: number;
+
+  /** Number of the rigid body that receives it, or -1. */
+  readonly rigid: number;
 
   /** Newtons in world axes. */
   readonly force: readonly [number, number, number];

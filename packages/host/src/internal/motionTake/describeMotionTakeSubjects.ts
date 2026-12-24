@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieHostMotionTake } from "../../motionTake/AutoMovieHostMotionTake";
+import { describeStagedBodies } from "./describeStagedBodies";
 import type { IMotionTakeSubjects } from "./IMotionTakeSubjects";
 
 /**
@@ -19,7 +20,7 @@ export function describeMotionTakeSubjects(
   anchor: IAutoMovieMotionTakeAnchor,
   replay: AutoMovieHostMotionTake.IReplay,
 ): IMotionTakeSubjects {
-  const { production, sample }: AutoMovieHostMotionTake.IReplay = replay;
+  const { production, sample, staged }: AutoMovieHostMotionTake.IReplay = replay;
   const camera: ReturnType<IAutoMovieProductionReader["layerCamera"]> =
     production.layerCamera(
       production.layout.entries[anchor.entry]!.entryId,
@@ -32,6 +33,7 @@ export function describeMotionTakeSubjects(
         { root, pose: motion?.pose ?? null },
       ]),
     ),
+    bodies: staged === null ? {} : describeStagedBodies(staged),
     flights: Object.fromEntries(
       sample.flights.map(({ prop, state }) => [prop, state]),
     ),

@@ -5,6 +5,7 @@ import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/i
 import { publishedParts } from "../../../executable/cases/internal/publishedParts";
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypePillow } from "./AutoMovieArchetypePillow";
+import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 const FILE = "src/models/props/household/AutoMovieArchetypePillow.test.ts";
 
@@ -61,7 +62,7 @@ describe("AutoMovieArchetypePillow", (): void => {
       }
   });
 
-  test("refuses a seam taller than the stuffed middle", (): void => {
+  test("reports a seam taller than the stuffed middle", (): void => {
     const built = compiler.model.compile(
       AutoMovieArchetypePillow.create({
         location: { file: FILE, line: 25, column: 7 },
@@ -70,9 +71,9 @@ describe("AutoMovieArchetypePillow", (): void => {
         seam: 0.15,
       }),
     );
-    assert.ok(!built.success);
+    const faults = requireDrawnFaults(built);
     assert.ok(
-      built.errors.some(({ reason }) => /swell out from the seam/.test(reason)),
+      faults.some(({ reason }) => /swell out from the seam/.test(reason)),
       JSON.stringify(built),
     );
   });

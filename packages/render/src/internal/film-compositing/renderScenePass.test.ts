@@ -13,8 +13,8 @@ import {
   type IAutoMovieRenderScenePassRenderer,
   type IAutoMovieRenderShadowTextureHost,
 } from "../../index";
+import { listDrawFaults } from "../draw-faults/listDrawFaults";
 import { readShadowLightSource } from "../environment-lighting/readShadowLightSource";
-import { observeThrownValue as caughtFailure } from "../test/engine/observeThrownValue";
 import { createScenePassRendererDouble } from "../test/render/createScenePassRendererDouble";
 import { renderScenePass } from "./renderScenePass";
 
@@ -202,48 +202,42 @@ describe("overrides", (): void => {
 
 describe("shadow admission", (): void => {
   /**
-   * Scene-pass admission reaches the same point/VSM refusal as an authored scene
-   * before policy writes or the supplied draw callback is requested.
+   * A point light that casts under VSM is drawn without its shadow, and the
+   * light names it.
    *
    * Scenarios:
    *
-   * 1. Casting point VSM refuses, including hidden lights, while adjacent PCF,
-   *    disabled VSM and noncasting point VSM remain supported.
-   * 2. Directional, spot and non-shadow light populations retain supported VSM.
-   * 3. Scene-owned VSM refuses before changing host state; a beauty pass
-   *    without an environment and a structural guide draw no shadow map, so the
-   *    host's own VSM filter refuses neither, and both restore the original
-   *    policy.
+   * 1. A casting point light under VSM is named, while PCF, disabled VSM and a
+   *    light that casts nothing name nothing.
+   * 2. Directional, spot and other lights are drawn with VSM as asked for.
+   * 3. The beauty pass draws under the scene's VSM and names the light. A
+   *    structural guide draws no shadow map and leaves the name as it is. Every
+   *    pass restores the original policy.
    *
    */
-  test("refuses a point light under the scene's VSM before writing policy or asking for the draw", (): void => {
+  test("draws a point light under the scene's VSM without its shadow, and names it", (): void => {
     const scene: THREE.Scene<THREE.Object3DEventMap> = new THREE.Scene(),
       point: THREE.PointLight = new THREE.PointLight();
     point.name = "point-caster";
     point.castShadow = true;
-    point.visible = false;
     scene.add(point, new THREE.AmbientLight(), new THREE.Group());
-    let refused: unknown;
-    try {
-      AutoMovieRenderSceneShadow.assertProfile(scene, {
-        enabled: true,
-        type: "vsm",
-      });
-    } catch (error) {
-      refused = error;
-    }
-    assert.ok(refused instanceof Error &&
-        refused.message.includes("point-caster") &&
-        refused.message.includes("castShadow"),
-    );
+    const undrawn = (): readonly string[] =>
+      listDrawFaults(scene).findings.flatMap(({ paths }) => paths);
+    AutoMovieRenderSceneShadow.assertProfile(scene, {
+      enabled: true,
+      type: "vsm",
+    });
+    assert.deepEqual(undrawn(), ["point-caster"]);
     AutoMovieRenderSceneShadow.assertProfile(scene, {
       enabled: true,
       type: "pcf",
     });
+    assert.deepEqual(undrawn(), []);
     AutoMovieRenderSceneShadow.assertProfile(scene, {
       enabled: false,
       type: "vsm",
     });
+    assert.deepEqual(undrawn(), []);
     point.castShadow = false;
     AutoMovieRenderSceneShadow.assertProfile(scene, {
       enabled: true,
@@ -258,6 +252,7 @@ describe("shadow admission", (): void => {
       enabled: true,
       type: "vsm",
     });
+    assert.deepEqual(undrawn(), []);
     assert.deepEqual([
         readShadowLightSource("p", point),
         readShadowLightSource("d", directional),
@@ -273,12 +268,11 @@ describe("shadow admission", (): void => {
         null,
       ],
     );
-    point.name = "";
     point.castShadow = true;
-    let draws: number = 0;
+    const filters: THREE.ShadowMapType[] = [];
     const renderer: IAutoMovieRenderScenePassRenderer =
       createScenePassRendererDouble((): void => {
-        draws++;
+        filters.push(renderer.shadowMap.type);
       });
     const environment: {
       image: null;
@@ -297,41 +291,22 @@ describe("shadow admission", (): void => {
       toneMapping: "acesFilmic" as const,
       shadows: { enabled: true, type: "vsm" as const },
     };
-    let failed: boolean = false;
-    try {
-      AutoMovieRenderScenePass.render(
-        renderer,
-        scene,
-        new THREE.Camera(),
-        environment,
-        "beauty",
-      );
-    } catch {
-      failed = true;
-    }
-    assert.ok(failed &&
-        draws === 0 &&
-        renderer.toneMapping === THREE.NoToneMapping &&
+    const pass = (given: typeof environment | undefined, name: string): void =>
+      AutoMovieRenderScenePass.render(renderer, scene, new THREE.Camera(), given, name);
+    pass(environment, "beauty");
+    assert.deepEqual(filters, [THREE.VSMShadowMap]);
+    assert.deepEqual(undrawn(), ["point-caster"]);
+    assert.ok(renderer.toneMapping === THREE.NoToneMapping &&
         nclose(renderer.toneMappingExposure, 1, 0) &&
         renderer.shadowMap.type === THREE.PCFShadowMap,
     );
     renderer.shadowMap.type = THREE.VSMShadowMap;
-    AutoMovieRenderScenePass.render(
-      renderer,
-      scene,
-      new THREE.Camera(),
-      undefined,
-      "beauty",
-    );
-    AutoMovieRenderScenePass.render(
-      renderer,
-      scene,
-      new THREE.Camera(),
-      environment,
-      "normal",
-    );
-    assert.deepEqual([draws, renderer.shadowMap.enabled, renderer.shadowMap.type],
-      [2, true, THREE.VSMShadowMap],
+    pass(environment, "normal");
+    assert.deepEqual(undrawn(), ["point-caster"]);
+    pass(undefined, "beauty");
+    assert.deepEqual(undrawn(), []);
+    assert.deepEqual([filters.length, renderer.shadowMap.enabled, renderer.shadowMap.type],
+      [3, true, THREE.VSMShadowMap],
     );
   });
 });
@@ -350,8 +325,7 @@ describe("shadow targets", (): void => {
    * 3. A source pass changing filter retires both previous and newly produced
    *    attachments, leaving the restored renderer dirty for its next direct
    *    draw.
-   * 4. Failed retirement keeps its original outcome without another disposal
-   *    attempt; later scene passes, including another scene, request no draw.
+   * 4. A failed release is reported once, by the call that tried it.
    *
    */
   test("retires every retained per-light shadow target, hidden lights included, on a filter change", (): void => {
@@ -430,33 +404,8 @@ describe("shadow targets", (): void => {
     assert.deepEqual([readShadowSlots(directional.shadow).map, readShadowSlots(spot.shadow).map],
       [null, null],
     );
-    const repeated: ReturnType<typeof caughtFailure> = caughtFailure((): void =>
-      AutoMovieRenderSceneShadow.resetTargets(scene, renderer),
-    );
-    const refused: ReturnType<typeof caughtFailure> = caughtFailure((): void =>
-      AutoMovieRenderScenePass.render(
-        renderer,
-        scene,
-        new THREE.Camera(),
-        undefined,
-        "beauty",
-      ),
-    );
-    assert.ok(repeated.threw &&
-        refused.threw &&
-        repeated.error === caught &&
-        refused.error === caught,
-    );
-    const budget: ReturnType<typeof caughtFailure> = caughtFailure(
-      (): ReturnType<typeof AutoMovieRenderSceneShadow.readTextureTargets> =>
-        AutoMovieRenderSceneShadow.readTextureTargets(
-          "failed",
-          renderer,
-          new Map(),
-        ),
-    );
-    assert.ok(budget.threw && budget.error === caught,
-    );
+    // The slots are empty, so another call has nothing left to release.
+    AutoMovieRenderSceneShadow.resetTargets(scene, renderer);
     assert.deepEqual(draws,
       0,
     );
@@ -527,17 +476,6 @@ describe("shadow targets", (): void => {
         readShadowSlots(directional.shadow).map,
       ],
       [true, null],
-    );
-    const postRepeat: ReturnType<typeof caughtFailure> = caughtFailure((): void =>
-      AutoMovieRenderScenePass.render(
-        postRenderer,
-        empty,
-        new THREE.Camera(),
-        undefined,
-        "beauty",
-      ),
-    );
-    assert.ok(postRepeat.threw && postRepeat.error === first,
     );
     assert.deepEqual([draws, postAttempts],
       [2, 1],

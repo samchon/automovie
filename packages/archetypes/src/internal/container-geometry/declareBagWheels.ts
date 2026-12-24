@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBag } from "../../models/props/container/AutoMovieArchetypeBag";
+import { FREE_AXLE } from "../authored-measures/FREE_AXLE";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -31,12 +32,13 @@ const ARMS = [
  * the two arms of a fork that stands out of the case.
  */
 export function declareBagWheels(
-  fork: AutoMovieArchetypeBag.IFork,
+  build: AutoMovieArchetypeBag.IBuild,
 ): IBagFittings {
+  const { fork } = build;
   const radius = scaled<Dimension>(0.5, quantity("wheelDiameter"));
   const width = quantity<Dimension>("wheelWidth");
   const back = scaled<Dimension>(-0.5, quantity("depth"));
-  const z = difference<Dimension>(back, scaled(1.1, radius));
+  const z = difference<Dimension>(back, scaled(fork.stand, radius));
   const centre = (sign: number): Bind =>
     scaled(
       sign,
@@ -45,7 +47,7 @@ export function declareBagWheels(
   const station = (at: number, outer: number) => ({
     y: scaled(at, width),
     outer: scaled(outer, radius),
-    inner: scaled(0.2, radius),
+    inner: scaled(fork.bore, radius),
   });
   return {
     parts: WHEELS.flatMap((wheel): Node<IAutoMovieModelElement>[] => [
@@ -53,7 +55,6 @@ export function declareBagWheels(
         id: wheel.id,
         shape: {
           type: "tube",
-          segments: 32,
           stations: [
             station(0, 0.9),
             station(0.1, 1),
@@ -61,13 +62,13 @@ export function declareBagWheels(
             station(1, 0.9),
           ],
         },
-        color: "#22262b",
+        color: build.trimColor,
       },
       {
         id: `${wheel.id}-axle`,
         shape: {
           type: "strut",
-          radius: scaled(0.15, radius),
+          radius: scaled(fork.pin, radius),
           from: {
             part: null,
             offset: {
@@ -88,7 +89,7 @@ export function declareBagWheels(
             },
           },
         },
-        color: "#8a8d91",
+        color: build.metalColor,
       },
       ...ARMS.map(
         (arm): Node<IAutoMovieModelElement> => ({
@@ -96,10 +97,10 @@ export function declareBagWheels(
           shape: {
             type: "box",
             width: scaled(fork.arm, width),
-            height: scaled(0.7, radius),
-            depth: scaled(1.45, radius),
+            height: scaled(fork.height, radius),
+            depth: scaled(fork.length, radius),
           },
-          color: "#3d4a5c",
+          color: build.forkColor,
         }),
       ),
     ]),
@@ -141,6 +142,8 @@ export function declareBagWheels(
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         travel: 360,
+        rollingRadius: radius,
+        strength: FREE_AXLE,
         carries: [wheel.id],
         rides: null,
       }),

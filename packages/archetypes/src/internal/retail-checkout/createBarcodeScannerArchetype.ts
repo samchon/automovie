@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRetailCheckout } from "../../models/furniture/AutoMovieArchetypeRetailCheckout";
+import { touching } from "../contact-surfaces/touching";
 import { drawRetailCheckout } from "./drawRetailCheckout";
 
 type Dimension = AutoMovieArchetypeRetailCheckout.Dimension;
@@ -83,8 +84,6 @@ export function createBarcodeScannerArchetype(
           type: "oval",
           across: { operator: "/", left: handleWidth, right: 2 },
           along: { operator: "/", left: handleDepth, right: 2 },
-          sides: 16,
-          latitudes: 1,
           from: { part: null, offset: { y: footHeight, z: footZ } },
           to: { part: null, offset: { y: handleTopY } },
         },
@@ -174,7 +173,7 @@ export function createBarcodeScannerArchetype(
         rides: null,
       },
     ],
-    sites: [
+    sites: touching([
       // The finger rests in the lever's hollow front, between its two horns.
       {
         id: "triggerPad",
@@ -226,7 +225,7 @@ export function createBarcodeScannerArchetype(
         width: footDiameter,
         depth: footDiameter,
       },
-    ],
+    ]),
     physics: { mass: { dimension: "mass" }, material: "plastic" },
   };
 }

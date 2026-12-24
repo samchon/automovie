@@ -30,6 +30,8 @@ describe("prepareMeasuredShoulderRegion", (): void => {
         // Back by 24, the swing of a walk, is 91.8 from the pole of 96.1.
         [-5, 0], [-15, 0], [-24, 0], [-50, 0], [-60, 0],
         [8, 0], [48.9, 10.6], [90, 0], [0, 90],
+        // Straight up is 100.9 from the pole of 106.3.
+        [0, 180],
       ];
       for (const [flexion, abduction] of poses)
         assert.equal(past(bone, flexion, abduction), 0, `flexion ${flexion}, abduction ${abduction}`);

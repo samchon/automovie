@@ -9,8 +9,8 @@ import type { IAutoMovieNode } from "../core/IAutoMovieNode";
  * decimal index in its root list. Ids are stable for one document revision but
  * do not survive a re-export that reorders the lists.
  *
- * `AutoMovieIngestDocument.ingestDocument` owns sampler admission and allocates
- * every returned record; the caller may mutate them freely.
+ * `AutoMovieIngestDocument.ingestDocument` reads around a part that breaks the format
+ * and names it beside this result. Every record is new, so the caller may change it.
  */
 export interface IAutoMovieIngestResult {
   /**
@@ -21,7 +21,8 @@ export interface IAutoMovieIngestResult {
 
   /**
    * One non-looping clip per glTF animation in document order, its tracks in
-   * channel order and its duration the latest keyframe time in seconds.
+   * channel order and its duration the latest keyframe time in seconds. A channel
+   * that cannot be read is left out.
    */
   clips: IAutoMovieClip[];
 }

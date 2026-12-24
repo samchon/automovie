@@ -1,10 +1,14 @@
 import type {
-  AutoMovieCompilerSide, IAutoMovieCompilerFilm, IAutoMovieFilmLayer, IAutoMovieFilmView, IAutoMovieProductionFrameRate,
+  AutoMovieCompilerSide, IAutoMovieCompilerFilm, IAutoMovieFilmFiller, IAutoMovieFilmStack, IAutoMovieFilmView, IAutoMovieProductionFrameRate,
   IAutoMovieProductionReader, IAutoMovieMixFilmSound, IAutoMovieMotionInterval,
 } from "@automovie/interface";
 
 import type { IBoundEdit } from "../binding/IBoundEdit";
 import type { IFilmResult } from "../binding/IFilmResult";
+import type { IFindings } from "../diagnostics/IFindings";
+import { conclude } from "../diagnostics/conclude";
+import { gather } from "../diagnostics/gather";
+import { publish } from "../diagnostics/publish";
 import { refuse } from "../diagnostics/refuse";
 import type { ILayerSpan } from "../edit-clock/ILayerSpan";
 import type { IRatio } from "../edit-clock/IRatio";
@@ -17,6 +21,7 @@ import { frameTime } from "../edit-clock/frameTime";
 import { localTime } from "../edit-clock/localTime";
 import { pictureIdentity } from "../edit-clock/pictureIdentity";
 import { spanAt } from "../edit-clock/spanAt";
+import { spanSegments } from "../edit-clock/spanSegments";
 import type { IShotReader } from "./IShotReader";
 import { editInstant } from "./editInstant";
 import { publishView } from "./publishView";
@@ -84,6 +89,15 @@ export class ProductionReader implements IAutoMovieProductionReader {
     return { success: true, value: play.original };
   }
 
+  public staging(entryId: string): ReturnType<IAutoMovieProductionReader["staging"]> {
+    const play: IShotReader | undefined = this.plays.get(entryId);
+    if (!play?.staged) return refuse("film.staging", "edit", ["entryId"], entryId,
+      "A play whose scene names a staging", play ? "The scene of this play names a performance." : "The selected entry has no bound play.",
+      play ? "Read the performance of this play." : "Choose a play entry from this production.");
+    const { motion, report } = play.staged;
+    return { success: true, value: { motion, report } };
+  }
+
   public project(entryId: string, interval: IAutoMovieMotionInterval): ReturnType<IAutoMovieProductionReader["project"]> {
     const index: number | undefined = this.entryIndex(entryId);
     const span: ISpan | undefined = index === undefined ? undefined : spanAt(this.bound.edit, index);
@@ -112,17 +126,17 @@ export class ProductionReader implements IAutoMovieProductionReader {
     const at: IFilmResult<IShutter> = this.shutter(entryId, second);
     if (!at.success) return at;
     const { play, filmSecond, shotSecond, side } = at.value;
-    const view: IFilmResult<IAutoMovieFilmView> = play.read(filmSecond, side);
+    const view: IFilmResult<IAutoMovieFilmView> = publish(play.read(filmSecond, side));
     return view.success
-      ? { success: true, value: { type: "play", entryId, view: publishView(view.value, shotSecond) } } : view;
+      ? { ...view, value: { type: "play", entryId, view: publishView(view.value, shotSecond) } } : view;
   }
 
   public layerTime(entryId: string, second: number): ReturnType<IAutoMovieProductionReader["layerTime"]> {
     const at: IFilmResult<IShutter> = this.shutter(entryId, second);
     if (!at.success) return at;
     const { play, filmSecond, shotSecond, side } = at.value;
-    const view: IFilmResult<IAutoMovieFilmView> = play.read(filmSecond, side);
-    return view.success ? { success: true, value: shotSecond } : view;
+    const view: IFilmResult<IAutoMovieFilmView> = publish(play.read(filmSecond, side));
+    return view.success ? { ...view, value: shotSecond } : view;
   }
 
   public layerClock(entryId: string, second: number): ReturnType<IAutoMovieProductionReader["layerClock"]> {
@@ -135,8 +149,8 @@ export class ProductionReader implements IAutoMovieProductionReader {
   public layerCamera(entryId: string, second: number): ReturnType<IAutoMovieProductionReader["layerCamera"]> {
     const at: IFilmResult<IShutter> = this.shutter(entryId, second);
     if (!at.success) return at;
-    const placed: ReturnType<IShotReader["camera"]> = at.value.play.camera(at.value.filmSecond, at.value.side);
-    return placed.success ? { success: true, value: structuredClone(placed.value) } : placed;
+    const placed: ReturnType<IAutoMovieProductionReader["layerCamera"]> = publish(at.value.play.camera(at.value.filmSecond, at.value.side));
+    return placed.success ? { ...placed, value: structuredClone(placed.value) } : placed;
   }
 
   /** Where a shutter time falls in a play, held at the ends of its active span. */
@@ -146,12 +160,15 @@ export class ProductionReader implements IAutoMovieProductionReader {
     if (!span?.entry.play)
       return refuse("film.layer", "presentation", ["entryId"], entryId, "A known play and finite shutter time",
         "There is no picture for this request.", "Select a play and specify a finite time.");
+    const play: IShotReader | undefined = this.plays.get(entryId);
+    if (!play) return refuse("film.layer", "presentation", ["entryId"], entryId, "A play whose shot can be drawn",
+      "The shot of this play cannot be drawn, so its time is black.", "Correct what the preparation of the film found in this shot.");
     const before: boolean = second < span.entry.activeStart;
     const after: boolean = second >= span.entry.activeEnd;
     const time: IRatio = before ? span.activeStart : after ? span.activeEnd : editInstant(this.bound.edit, second);
     const local: IRatio = localTime(span, time);
     return { success: true, value: {
-      play: this.plays.get(entryId)!, filmSecond: displayTime(addTime(span.origin, local)), shotSecond: displayTime(local),
+      play, filmSecond: displayTime(addTime(span.origin, local)), shotSecond: displayTime(local),
       side: before ? "right" : after ? "left" : undefined,
     } };
   }
@@ -166,18 +183,24 @@ export class ProductionReader implements IAutoMovieProductionReader {
 
   private at<View>(
     second: number,
-    publish: (view: IAutoMovieFilmView, local: number) => View,
+    show: (view: IAutoMovieFilmView, local: number) => View,
     side?: AutoMovieCompilerSide,
   ): IFilmResult<IAutoMovieProductionReader.IFrame<View>> {
     if (side === "left" ? second <= 0 || second > this.duration : second < 0 || second >= this.duration)
       return refuse("film.read", "presentation", ["second"], second, "An available production instant or limit",
         "The requested side is outside the edit.", "Use the left limit at the closing boundary.");
-    return this.picture(editInstant(this.bound.edit, second), publish, side);
+    return this.picture(editInstant(this.bound.edit, second), show, side);
   }
 
+  /**
+   * Mix every picture that is active at a time.
+   *
+   * One that has no picture then leaves its part black. A time without any picture
+   * shows the colour of its gap, or black where a play stands.
+   */
   private picture<View>(
     time: IRatio,
-    publish: (view: IAutoMovieFilmView, local: number) => View,
+    show: (view: IAutoMovieFilmView, local: number) => View,
     side?: AutoMovieCompilerSide,
   ): IFilmResult<IAutoMovieProductionReader.IFrame<View>> {
     const active: ISpan[] = activeSpans(this.bound.edit, time, side === "left");
@@ -185,30 +208,32 @@ export class ProductionReader implements IAutoMovieProductionReader {
     const first: ISpan = active[0]!;
     const over: ILayerSpan[] = activeLayers(this.bound.edit, time, side === "left");
     const { live, shown, weights } = pictureIdentity(active, time, side === "left", over);
-    if (first.entry.type === "gap" && !over.length) return { success: true, value: {
-      productionSecond, live, shown, picture: { type: "gap", entryId: first.entry.entryId, filler: { ...first.entry.filler } },
-    } };
-    const layers: IAutoMovieFilmLayer<View>[] = [];
-    const gap: boolean = first.entry.type === "gap";
-    for (const span of [...(gap ? [] : active), ...over]) {
+    const found: IFindings = { errors: [], warnings: [] };
+    const shares: IAutoMovieFilmStack.IShare<View>[] = [];
+    for (const [i, span] of [...active, ...over].entries()) {
+      const { entryId, play } = span.entry;
+      if (!play) continue;
       const local: IRatio = localTime(span, time);
-      const entryId: string = span.entry.entryId;
-      const view: IFilmResult<IAutoMovieFilmView> =
-        this.plays.get(entryId)!.read(displayTime(addTime(span.origin, local)), side);
-      if (!view.success) return view;
-      layers.push({ type: "play", entryId, view: publish(view.value, displayTime(local)) });
+      const reader: IShotReader | undefined = this.plays.get(entryId);
+      const view: IAutoMovieFilmView | null = reader ?
+        gather(found, reader.read(displayTime(addTime(span.origin, local)), side), spanSegments(span)) : null;
+      if (view) shares.push({ layer: { type: "play", entryId, view: show(view, displayTime(local)) }, weight: weights[i]! });
     }
-    const outgoing: IAutoMovieFilmLayer<View> = layers[0]!;
-    if (layers.length > 2 || over.length) return { success: true, value: { productionSecond, live, shown, picture: {
-      type: "stack",
-      ...(first.entry.type === "gap" ? { filler: {
-        entryId: first.entry.entryId, filler: { ...first.entry.filler }, weight: weights[0]! } } : {}),
-      layers: layers.map((layer: IAutoMovieFilmLayer<View>, i: number) => ({ layer, weight: weights[gap ? i + 1 : i]! })),
-    } } };
-    if (layers.length === 1) return { success: true, value: { productionSecond, live, shown, picture: outgoing } };
-    return { success: true, value: { productionSecond, live, shown, picture: {
-      type: "blend", outgoing, incoming: layers[1]!, kind: first.entry.play!.transition!.kind,
-      weights: [weights[0]!, weights[1]!],
-    } } };
+    const { entry } = first;
+    const filler: IAutoMovieFilmFiller["filler"] = entry.type === "gap" ? { ...entry.filler } : { r: 0, g: 0, b: 0, a: 1, hex: null };
+    const [outgoing, incoming] = shares;
+    const whole: boolean = !over.length && shares.length === active.length;
+    const picture: IAutoMovieProductionReader.IFrame<View>["picture"] =
+      !outgoing ? { type: "gap", entryId: entry.entryId, filler } :
+        whole && !incoming ? outgoing.layer :
+          whole && incoming && shares.length === 2 ? { type: "blend", outgoing: outgoing.layer, incoming: incoming.layer,
+            kind: entry.play!.transition!.kind, weights: [outgoing.weight, incoming.weight] } :
+            { type: "stack", layers: shares,
+              ...(entry.type === "gap" ? { filler: { entryId: entry.entryId, filler, weight: weights[0]! } } : {}) };
+    // What has no picture is not shown, however much of the time it takes.
+    const seen: string | null = shares.some(({ layer }): boolean => layer.entryId === shown) ? shown :
+      shares.reduce<IAutoMovieFilmStack.IShare<View> | null>((most, share) =>
+        most && most.weight >= share.weight ? most : share, null)?.layer.entryId ?? null;
+    return publish(conclude({ productionSecond, live, shown: seen, picture }, found));
   }
 }

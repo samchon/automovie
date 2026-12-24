@@ -42,6 +42,18 @@ export interface IAutoMovieStagedLoose {
   /** x, y, z of the speed of each point of each step, metres per second. */
   readonly speeds: Float32Array;
 
+  /**
+   * x, y, z of each point of the rest shape that the part has at the end of the interval, as
+   * the rig states its own, metres. Absent, it is that of the rig, or a later block tells it.
+   */
+  readonly rest?: Float64Array;
+
+  /**
+   * What the simulation keeps beside places and speeds at the end of the interval, for whoever
+   * goes on from there. Only the simulation knows what the numbers mean. Absent, it keeps nothing.
+   */
+  readonly memory?: Float64Array;
+
   /** Greatest measured error of the cubic between two steps, metres. */
   readonly error: number;
 
@@ -54,14 +66,17 @@ export interface IAutoMovieStagedLoose {
 export namespace IAutoMovieStagedLoose {
   /**
    * What the points of a block are made of. A point that a cut makes on a side lies
-   * between two old ones, and one inside a triangle between three. Several points may
-   * come from the same one.
+   * between two old ones, one inside a triangle between three and one inside a tetrahedron
+   * between four. Several points may come from the same one.
+   *
+   * Each point has the same count of origins: four in a block where some point needs four,
+   * else three. The lists over the number of points of the block tell which.
    */
   export interface IOrigins {
-    /** Three numbers of points of the block before, for each point. */
+    /** Three or four numbers of points of the block before, for each point. */
     readonly points: Uint32Array;
 
-    /** The weight of each of them. The three of a point add up to 1. */
+    /** The weight of each of them. Those of a point add up to 1. */
     readonly weights: Float64Array;
   }
 }

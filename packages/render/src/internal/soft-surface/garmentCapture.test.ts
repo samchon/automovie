@@ -35,7 +35,10 @@ it("uploads two subjects on one clock and disposes their projections", () => {
   assert.ok(nclose(first.geometry.getAttribute("position").getZ(3),0.5,1e-6));
   assert.ok(nclose(first.geometry.getAttribute("uv").getX(3),2,1e-6));
   assert.ok(nclose(first.material.color.r,0.2,1e-6));
-  assert.throws(()=>read(2),/Missing garment pose/);
+  assert.deepEqual(read.faults, []);
+  assert.deepEqual(read(2), []);
+  assert.equal(read.faults.length, 2);
+  assert.match(read.faults[0]!, /"a" is not drawn, because it has no cloth at 2 s/u);
   mounted.dispose();
   assert.equal(scene.children.length,0);
 });
@@ -57,9 +60,13 @@ it("draws a garment in the whole material its finish states", () => {
   });
 });
 
-it("refuses duplicate subjects and a finish out of range before sampling", () => {
+it("draws the first of two garments of one name and a finish within its range, and names both", () => {
   const a = layer("same");
-  assert.throws(() => AutoMovieRenderGarment.prepare([a, layer("same")]), /Invalid garment binding/);
   a.finish.baseColor.a = 1.5;
-  assert.throws(() => AutoMovieRenderGarment.prepare([a]), /Invalid garment finish/);
+  a.finish.metallic = -1;
+  const read = AutoMovieRenderGarment.prepare([a, layer("same"), { ...layer("other"), finish: { ...layer("other").finish, id: "silk" } }]);
+  const frames = read(0);
+  assert.deepEqual(frames.map(({ subject }) => subject), ["same", "other"]);
+  assert.deepEqual([frames[0]!.material!.opacity, frames[0]!.material!.metallic], [1, 0]);
+  assert.equal(read.faults.length, 3);
 });

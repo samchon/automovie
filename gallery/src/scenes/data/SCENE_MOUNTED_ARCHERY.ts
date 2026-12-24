@@ -16,8 +16,11 @@ const AIM_LINE: IAutoMovieMotionFrameTargetAimed = {
   type: "aimed",
   at: { type: "link", link: "rightEye" },
   toward: {
-    type: "world",
-    transform: { position: { x: 24, y: 1.5, z: BUTT }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    type: "offset",
+    // Down the post from its upper end.
+    of: { type: "site", entity: "target", site: "top" },
+    axes: "world",
+    transform: { position: { x: 0, y: -0.33, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
   },
   // Aimed frames align +Z with the roll guide's +Z; rotate -90 deg about +X so +Z points world up (+Y).
   roll: {
@@ -124,10 +127,9 @@ export const SCENE_MOUNTED_ARCHERY: IScene = staged(
     ]),
   ], objects: [
     {
-      ...SceneBuild.horse("horse", 0, 0, 0, {
+      ...SceneBuild.stock("horse", "saddledHorse", 0, 0, 0, {
         seatSize: 0.4572,
-        // The leathers hang the irons below the seat by most of the rider's leg, so the knee stays bent.
-        stirrupDrop: 0.83 * (archer.measure.thigh + archer.measure.shank),
+        stirrupDrop: SceneBuild.stirrupDrop(archer.measure),
       }),
       gait: GALLERY_GAITS.equine,
       trajectory: CANTER_ROUTE,

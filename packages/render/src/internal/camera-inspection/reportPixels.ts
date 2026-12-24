@@ -7,8 +7,8 @@ import type {
 import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
 
 /**
- * Report an exact pixel count that breaks the authored limit or finds no
- * subject.
+ * Report a pixel count that breaks the authored limit or finds no subject, with
+ * the body that hides most of it.
  */
 export function reportPixels(
   findings: IAutoMovieInspectionDiagnostics.IFinding[],
@@ -26,6 +26,7 @@ export function reportPixels(
   if (result.status !== "above-limit" && result.status !== "no-target-pixels")
     return;
   const empty: boolean = result.status === "no-target-pixels";
+  const most: AutoMovieRenderInspectionCamera.IHidingBody | undefined = attempt.hiders[0];
   findings.push({
     check: "camera-occlusion",
     key: path,
@@ -35,7 +36,7 @@ export function reportPixels(
     confidence: "confirmed",
     message: empty
       ? `Required subject ${path} covers no pixels in the isolated delivery image.`
-      : `Required subject ${path} exceeds its maximum delivery pixel occlusion.`,
+      : `Required subject ${path} exceeds its maximum delivery pixel occlusion.${most === undefined ? "" : ` ${most.path} hides the most of it.`}`,
     witness: {
       rank: result.status === "above-limit" ? result.ratio : 0,
       measurements: [

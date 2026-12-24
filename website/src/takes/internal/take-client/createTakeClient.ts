@@ -23,19 +23,17 @@ export function createTakeClient(
   let running: boolean = false;
 
   function take(
-    identity: string,
+    key: string,
     composition: IPlaygroundComposition,
     fps: number,
     signal?: AbortSignal,
-    preview: boolean = false,
   ): Promise<ITakeResult> {
     if (signal?.aborted === true) return Promise.reject(aborted());
-    const key = takeKey(identity, preview);
 
     let entry: ITakePending | undefined = pending.get(key);
     if (entry === undefined) {
       const { job, response }: { job: ITakeJob; response: Promise<ITakeResponse> } =
-        enqueue({ kind: "take", composition, fps, ...(preview ? { preview } : {}) });
+        enqueue({ kind: "take", composition, fps });
       const made: ITakePending = {
         job,
         result: response
@@ -158,9 +156,4 @@ export function createTakeClient(
   }
 
   return { take, verdicts };
-}
-
-/** A preview can carry motion from a refusal, so it owns a distinct in-flight key. */
-function takeKey(identity: string, preview: boolean): string {
-  return `${preview ? "preview" : "take"}:${identity}`;
 }

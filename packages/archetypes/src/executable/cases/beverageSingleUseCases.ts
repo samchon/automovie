@@ -6,7 +6,7 @@ import { facingPromise } from "./internal/facingPromise";
 import { spanPromise } from "./internal/spanPromise";
 import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 const R = AutoMovieArchetypeBeverageSingleUse.REFERENCE;
 
 /** What a drinker needs of a takeaway cup and a can. */
@@ -87,21 +87,21 @@ export const beverageSingleUseCases: Readonly<Record<string, IArchetypeCase>> = 
   },
   "beverage-single-use-can-neck-wider-than-body": {
     create: () => AutoMovieArchetypeBeverageSingleUse.create({ location: { file: "src/executable/cases/beverageSingleUseCases.ts", line: 50, column: 19 }, kind: "beverageCan", ...R.beverageCan, neckDiameter: 0.066, diameter: 0.06 }, 1),
-    refused: "The neck is no wider than the can.",
+    faults: "The neck is no wider than the can.",
   },
   "beverage-single-use-straw-shorter-than-cup": {
     create: () => AutoMovieArchetypeBeverageSingleUse.create({ location: { file: "src/executable/cases/beverageSingleUseCases.ts", line: 54, column: 19 }, kind: "takeawayCup", ...R.takeawayCup, straw: { length: 0.1, diameter: 0.006 } }, 1),
-    refused: "Lips close round the straw above the lid.",
+    faults: "Lips close round the straw above the lid.",
   },
   "beverage-single-use-sleeve-over-lid": {
     create: () => AutoMovieArchetypeBeverageSingleUse.create({ location: { file: "src/executable/cases/beverageSingleUseCases.ts", line: 58, column: 19 }, kind: "takeawayCup", ...R.takeawayCup, sleeveHeight: 0.09 }, 1),
-    refused: "The sleeve ends below the lid's skirt.",
+    faults: "The sleeve ends below the lid's skirt.",
   },
   "beverage-single-use-straw-into-spout": {
     create: () => AutoMovieArchetypeBeverageSingleUse.create({ location: { file: "src/executable/cases/beverageSingleUseCases.ts", line: 62, column: 19 }, kind: "takeawayCup", ...R.takeawayCup, straw: { length: 0.2, diameter: 0.08 } }, 1),
-    refused: "The straw's hole lies clear of the spout.",
+    faults: "The straw's hole lies clear of the spout.",
   },
-  ...refusalCases((change: Partial<typeof R.takeawayCup>) =>
+  ...faultyCases((change: Partial<typeof R.takeawayCup>) =>
     AutoMovieArchetypeBeverageSingleUse.create({ location: { file: "src/executable/cases/beverageSingleUseCases.ts", line: 66, column: 5 }, kind: "takeawayCup", ...R.takeawayCup, ...change }, 1), {
     "beverage-single-use-cup-rim-inside-wall": [{ rimDiameter: 0.05 }, "The wall widens up to the rim."],
     "beverage-single-use-cup-narrow-above-sleeve": [{ upperDiameter: 0.04 }, "The wall widens through the sleeve."],
@@ -111,7 +111,7 @@ export const beverageSingleUseCases: Readonly<Record<string, IArchetypeCase>> = 
     "beverage-single-use-cup-lid-plate-in-rim": [{ wallThickness: 0.03 }, "The lid's plate lies above the rim."],
     "beverage-single-use-cup-spout-past-middle": [{ sipDiameter: 0.03 }, "The drinking spout stands on the lid ahead of its middle."],
   }),
-  ...refusalCases((change: Partial<typeof R.beverageCan>) =>
+  ...faultyCases((change: Partial<typeof R.beverageCan>) =>
     AutoMovieArchetypeBeverageSingleUse.create({ location: { file: "src/executable/cases/beverageSingleUseCases.ts", line: 76, column: 5 }, kind: "beverageCan", ...R.beverageCan, ...change }, 1), {
     "beverage-single-use-can-all-taper": [{ shoulderHeight: 0.1 }, "The can's two tapers and its recess fit in its height."],
     "beverage-single-use-can-tab-past-rim": [{ tabLength: 0.05 }, "The tab lies on the lid inside the rim."],

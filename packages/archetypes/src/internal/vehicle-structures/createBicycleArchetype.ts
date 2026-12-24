@@ -9,6 +9,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { AXLE } from "./AXLE";
 import { BICYCLE_STEM_RISE } from "./BICYCLE_STEM_RISE";
 import type { IBarRow } from "./IBarRow";
@@ -216,6 +217,9 @@ export function createBicycleArchetype(
         { spin: "frontSpin", radius: { along: "y", to: "frontSpin" } },
         { spin: "rearSpin", radius: { along: "y", to: "rearSpin" } },
       ],
+      // @todo Waits for a coupling whose ratio a staging chooses and that turns one
+      // way only. Then the rear wheel follows the crank in the chosen gear and rolls
+      // on when the rider stops, and this row goes.
       chain: { crank: "crank", driven: "rearSpin", gears: params.gears },
     },
     parts: [
@@ -307,7 +311,7 @@ export function createBicycleArchetype(
         child: { part: `pedal-${side}`, align: { x: inner, y: "max" as const } },
       })),
     ],
-    joints: [
+    joints: touching([
       {
         // The fork, in the frame's head tube.
         id: "steering",
@@ -325,6 +329,7 @@ export function createBicycleArchetype(
         kind: "knob",
         at: { part: "axle-front", ...AXLE },
         travel: 360,
+        rollingRadius: radius,
         carries: front.wheel.moving,
         rides: "steering",
       },
@@ -333,6 +338,7 @@ export function createBicycleArchetype(
         kind: "knob",
         at: { part: "axle-rear", ...AXLE },
         travel: 360,
+        rollingRadius: radius,
         carries: [...rear.wheel.moving, ...chain.driven],
         rides: null,
       },
@@ -365,8 +371,8 @@ export function createBicycleArchetype(
         carries: [`pedal-${side}`],
         rides: `${side}Spindle` as const,
       })),
-    ],
-    sites: [
+    ]),
+    sites: touching([
       {
         id: "saddle",
         kind: "seat",
@@ -396,7 +402,7 @@ export function createBicycleArchetype(
         aperture: gripDiameter,
         length: 0.12,
       })),
-    ],
+    ]),
     relations: [
       {
         type: "apart",

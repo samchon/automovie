@@ -89,8 +89,9 @@ describe("buildSurfaceGraphicKey", (): void => {
       owned,
     });
     assert.equal(result.success, false);
+    // The missing font falls back to the system's, which this host has no canvas for.
     assert.deepEqual(result.errors.map(({ path }) => path), [
-      "$input.graphic.layers[0].font", "$input.graphic.layers[1].width",
+      "$input.graphic.layers[0].font", "$input.graphic.layers[0].text", "$input.graphic.layers[1].width",
     ]);
     assert.deepEqual(result.value.children.map(({ renderOrder }) => renderOrder), [ORDER, ORDER + 3, ORDER + 4]);
     for (const resource of owned) resource.dispose();

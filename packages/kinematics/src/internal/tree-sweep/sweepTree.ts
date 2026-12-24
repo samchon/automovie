@@ -1,54 +1,46 @@
-import type { IAutoMovieRigMass, IAutoMovieStagingResult } from "@automovie/interface";
+import type { IAutoMovieResolvedPose, IAutoMovieStagingResult } from "@automovie/interface";
 
 import type { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
-import { refuseWay } from "../path-laying/refuseWay";
+import type { StagedFinding } from "../staged-answers/StagedFinding";
+import { stagedFinding } from "../staged-motion/stagedFinding";
 import type { ISweptLinks } from "./ISweptLinks";
 import { sweepFrames } from "./sweepFrames";
 import { sweepMass } from "./sweepMass";
+import { weighLinks } from "./weighLinks";
 import { writeDerivative } from "./writeDerivative";
 
 const PRODUCER: string = "AutoMovieKinematicsTreeSweep.sweep";
 const DEGREE: number = 180 / Math.PI;
 
-/** Answer one request of the sweep: what is missing for it, or the frames and what was wanted beside them. */
+/**
+ * Answer one request of the sweep: the frames and what was wanted beside them.
+ *
+ * What the pose or the rig does not state is assumed with a warning, so every body has an
+ * answer: a speed that is missing is 0, and a mass is that of `weighLinks`.
+ */
 export function sweepTree(
-  { rig, pose, want }: AutoMovieKinematicsTreeSweep.IProps,
+  { rig, pose: stated, want, masses: known }: AutoMovieKinematicsTreeSweep.IProps,
 ): IAutoMovieStagingResult<AutoMovieKinematicsTreeSweep.ISweep> {
-  if (want.velocities && !(pose.velocity && pose.rates))
-    return refuseWay(PRODUCER, {
-      kind: "missing",
-      value: null,
-      expected: `The velocity of the root and the rate of each coordinate of ${rig.rig.id}`,
-      reason: `The pose of ${rig.rig.id} states where it is and not how it moves, so its links have no velocity.`,
-      fix: "Ask with the rates of the pose, or without velocities.",
-    }, ["bodies", pose.body]);
-
-  const masses: IAutoMovieRigMass[] = [];
-  if (want.mass) {
-    const stated: ReadonlyMap<string, IAutoMovieRigMass | null> = new Map(
-      rig.rig.links.map(({ id, mass }) => [id, mass]),
-    );
-    for (const { id } of rig.links) {
-      const mass: IAutoMovieRigMass | null = stated.get(id) ?? null;
-      if (mass === null)
-        return refuseWay(PRODUCER, {
-          kind: "missing",
-          value: null,
-          expected: `The mass of the link ${id}`,
-          reason: `The rig ${rig.rig.id} does not state what ${id} weighs, so the body has no known centre of mass.`,
-          fix: `State the mass of ${id}, 0 kilograms when it has none.`,
-        }, ["links", rig.rig.links.findIndex((link) => link.id === id), "mass"]);
-      masses.push(mass);
-    }
-    if (masses.every(({ mass }) => mass === 0))
-      return refuseWay(PRODUCER, {
+  const warnings: StagedFinding[] = [];
+  if (want.velocities && !(stated.velocity && stated.rates))
+    warnings.push({
+      ...stagedFinding(PRODUCER, {
         kind: "missing",
-        value: 0,
-        expected: `A mass above 0 kilograms in ${rig.rig.id}`,
-        reason: `Every link of ${rig.rig.id} weighs 0 kilograms, and a body without mass has no centre of mass.`,
-        fix: "State the mass of at least one link.",
-      }, ["links"]);
-  }
+        segments: ["bodies", stated.body],
+        value: null,
+        expected: `The velocity of the root and the rate of each coordinate of ${rig.rig.id}`,
+        reason: `The pose of ${rig.rig.id} states where it is and not all of how it moves. What it does not state counts as resting.`,
+        fix: "Ask with the rates of the pose, or without velocities.",
+      }),
+      severity: "warning",
+    });
+  const pose: IAutoMovieResolvedPose.IBody = {
+    ...stated,
+    velocity: stated.velocity ?? { linear: { x: 0, y: 0, z: 0 }, angular: { x: 0, y: 0, z: 0 } },
+    rates: stated.rates ?? new Float64Array(rig.coordinates.length),
+  };
+  const weighed: ReturnType<typeof weighLinks> | null = want.mass ? (known ? { masses: known, findings: [] } : weighLinks(rig)) : null;
+  if (weighed) warnings.push(...weighed.findings);
 
   let skip: Uint8Array | null = null;
   if (want.links && !want.mass) {
@@ -70,7 +62,8 @@ export function sweepTree(
       frames,
       velocities,
       derivatives: want.derivatives ? Array.from(want.derivatives, (link: number): Float64Array => writeDerivative(rig, swept, link)) : null,
-      mass: want.mass ? sweepMass(rig, swept, masses) : null,
+      mass: weighed && sweepMass(rig, swept, weighed.masses),
     },
+    ...(warnings.length > 0 && { warnings }),
   };
 }

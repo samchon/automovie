@@ -12,6 +12,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 
 type Dimension = AutoMovieArchetypeHurdle.Dimension;
 type Affordance = AutoMovieArchetypeHurdle.Affordance;
@@ -156,13 +157,17 @@ export function declareHurdle(
         rides: null,
       }),
     ),
-    relations: sides.flatMap(
-      ({ name }): Node<IAutoMovieModelRelation<Affordance>>[] => [
-        { type: "on", things: [`${name}Weight`], of: `${name}Foot` },
-        { type: "apart", things: [`${name}Weight`], from: [`${name}Upright`] },
-      ],
-    ),
-    sites: [
+    relations: [
+      { type: "apart", things: ["crossRail"], from: ["bar"] },
+      { type: "above", things: ["crossRail"] },
+      ...sides.flatMap(
+        ({ name }): Node<IAutoMovieModelRelation<Affordance>>[] => [
+          { type: "on", things: [`${name}Weight`], of: `${name}Foot` },
+          { type: "apart", things: [`${name}Weight`], from: [`${name}Upright`] },
+        ],
+      ),
+    ],
+    sites: touching([
       {
         id: "top",
         kind: "ledge",
@@ -188,7 +193,7 @@ export function declareHurdle(
         aperture: barDepth,
         length: width,
       },
-    ],
+    ]),
     physics: { mass: quantity<Dimension>("mass"), material: "composite", acoustic: "metal" },
   };
 }

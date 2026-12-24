@@ -3,10 +3,11 @@ import type { IHumanHairRandom } from "./IHumanHairRandom";
 /**
  * Open one follicle's or one lock's own stream.
  *
- * Ported from `Random` in HumanGenProc's
- * crates/body-render/src/pages/head_hair.rs at 63a1591e (MIT): Marsaglia's
- * 32-bit xorshift, read by its top 24 bits. A stream of its own keeps every
+ * A 32-bit xorshift, read by its top 24 bits. A stream of its own keeps every
  * other hair in place when one changes.
+ *
+ * @reference HumanGenProc crates/body-render/src/pages/head_hair.rs at 63a1591e (MIT), `Random`: the
+ *   generator, ported.
  *
  * @param seed Nonzero 32-bit state.
  */

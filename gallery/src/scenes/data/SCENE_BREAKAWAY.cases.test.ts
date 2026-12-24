@@ -6,7 +6,8 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { BakedTake } from "../../baked/BakedTake";
-import { checkEntityTake } from "../../checks/checkEntityTake";
+import { checkEntityMotion } from "../../checks/checkEntityMotion";
+import { checkTakeChannels } from "../../checks/checkTakeChannels";
 import { compareBakedTake } from "../../checks/compareBakedTake";
 import { PlaygroundAddress } from "../../playground/PlaygroundAddress";
 import { TakeCompute } from "../../takes/package/TakeCompute";
@@ -23,7 +24,7 @@ test("the intact carton lands, separates and rests on the padded surface", (): v
   const surface = mat.affordance("surface").frame.translation.y;
   const width = mat.dimensions.width!;
   const length = mat.dimensions.length!;
-  assert.deepEqual(PlaygroundAddress.decode(PlaygroundAddress.encode(composition)), composition);
+  assert.deepEqual(PlaygroundAddress.decode(PlaygroundAddress.encode(composition)), { success: true, value: composition });
   const take = TakeCompute.take(composition, 24);
   assert("track" in take);
   const bytes = BakedTake.encode(take);
@@ -32,23 +33,26 @@ test("the intact carton lands, separates and rests on the padded surface", (): v
   assert.deepEqual(BakedTake.encode(repeated), bytes);
   const baked = BakedTake.decode(bytes);
   assert.equal(compareBakedTake(take, baked), null);
-  checkEntityTake(motion, baked);
+  assert.deepEqual(checkTakeChannels(composition, baked), []);
+  assert.deepEqual(baked.fractures?.map(({ subject }) => subject), motion.fractures!.map(({ subject }) => subject));
+  assert.deepEqual([...checkEntityMotion.stored(baked)], motion.fractures!.map(({ subject }) => `prop:${subject}`));
   const alternate = TakeCompute.take(SceneTake.apply(composition, SCENE_BREAKAWAY.takes[1]!), 24);
   assert("track" in alternate);
   assert.deepEqual(alternate.fractures, take.fractures);
   assert.notDeepEqual(alternate.track.values, take.track.values);
 
   const [fracture] = baked.fractures!;
-  assert(fracture && "impact" in fracture && fracture.parts.length === 4);
+  assert(fracture && "impact" in fracture);
+  assert.equal(fracture.parts.length, motion.fractures![0]!.params.geometry.sites.length);
   const track = baked.timeline.tracks.find(({ subject }) => subject === fracture.subject);
   const events = track?.spans[0]?.events ?? [];
   assert.equal(events.find(({ name }) => name === "fracture")?.seconds, fracture.impact);
   const release = events.find(({ name }) => name === "release")?.seconds;
   assert(release !== undefined && fracture.impact > release);
   const group = baked.props.indexOf(fracture.subject);
-  const start = SceneTrack.sample(baked.track, release)[group]!;
+  const start = SceneTrack.sample(baked.track, 0)[group]!;
   const stop = SceneTrack.sample(baked.track, baked.duration)[group]!;
-  assert(start[0]!.position.y - stop[0]!.position.y > 0.45);
+  assert(Math.abs(start[0]!.position.y - composition.objects![0]!.y!) <= Tolerance.FILM_SITE);
   assert(Math.abs(stop[0]!.position.y - surface) <= Tolerance.FILM_SITE);
   for (const [index, { id, geometry }] of fracture.parts.entries()) {
     assert(
@@ -72,21 +76,19 @@ test("the intact carton lands, separates and rests on the padded surface", (): v
 });
 
 /** A bad partition keeps its available intact frame and its original finding. */
-test("unusable fracture sites preserve the intact prop only in preview", (): void => {
+test("unusable fracture sites leave the prop intact and name the fault", (): void => {
   const composition = SCENE_BREAKAWAY.composition!;
   const motion = composition.entityMotion!;
-  const [law] = motion.laws;
-  assert(law?.name === "AutoMovieMotionProp.fracture");
+  const law = motion.fractures![0]!;
   const site = law.params.geometry.sites[0]!;
   const response = TakeCompute.answer({
     kind: "take",
     fps: 24,
-    preview: true,
     composition: {
       ...composition,
       entityMotion: {
         ...motion,
-        laws: [{ ...law, params: {
+        fractures: [{ ...law, params: {
           ...law.params,
           geometry: { ...law.params.geometry, sites: [site, site] },
         } }],

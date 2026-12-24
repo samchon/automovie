@@ -7,15 +7,21 @@ import type { IAutoMovieSurfaceGraphic } from "./IAutoMovieSurfaceGraphic";
  * affordance frame's +Y side. Its right is local +X and its top is local -Z.
  * The frame centres the surface's width and depth in metres.
  *
- * `engine` admission refuses a node that is not staged, a surface id that is
- * not a `surface` affordance of the node's registered model, a surface without
- * positive `width` and `depth`, two tracks for one node and surface, keys out
- * of order or not opening at zero, and malformed graphics.
+ * The picture lies on the triangles that the prop draws under the face, from
+ * the middle as far as they face the reader, so a label bends round a bottle.
+ * Where they do not carry the whole face, such as a sheet in an open frame, it
+ * lies in the plane of the frame.
+ *
+ * A track is left out and told when its node is not staged once, when its
+ * surface is no `surface` affordance of the node's model with positive `width`
+ * and `depth`, or when an earlier track has the same node and surface. A key out
+ * of order or with a malformed graphic is left out and told, and the first one
+ * that is left holds from the opening of the shot.
  *
  * A fixed surface follows the prop. A surface that declares `rides` follows
  * that articulation's single driven rigid part, or its explicitly named
- * `materialPart` among those driven parts. An unresolved or deforming carrier
- * is refused. The graphic keys still use the shot's clock when the surface
+ * `materialPart` among those driven parts. Without one such part the track is
+ * left out and told. The graphic keys still use the shot's clock when the surface
  * moves.
  */
 export interface IAutoMovieSurfaceGraphicTrack {

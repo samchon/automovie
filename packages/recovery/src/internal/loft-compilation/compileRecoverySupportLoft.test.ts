@@ -77,17 +77,40 @@ describe("compileRecoverySupportLoft", (): void => {
     assert.ok(Math.abs(Math.min(...widths) + 1000) <= 1e-9);
   });
 
-  test("refuses unnamed recipes, scales that are not positive, small plane budgets and non-unit normals", (): void => {
+  test("keeps the planes of an unnamed recipe and of normals of another length", (): void => {
+    const recipe: IAutoMovieRecoverySupportLoft = supportLoft();
+    const original = compileRecoverySupportLoft(recipe, budget);
+    assert.ok(original.success, recoveryReasons(original).join(" "));
+    const unnamed = compileRecoverySupportLoft({ ...recipe, objectId: " " }, budget);
+    assert.ok(!unnamed.success && unnamed.type === "partial");
+    assert.deepEqual(unnamed.errors.map(({ path }) => path), ["$input.recipe.objectId"]);
+    assert.equal(unnamed.value.model.id, "unnamed-object");
+    assert.deepEqual(unnamed.value.construction, original.value.construction);
+    // 2 x <= 4 is the same plane as x <= 2.
+    const [span] = recipe.loft.spans;
+    const doubled = compileRecoverySupportLoft({
+      ...recipe,
+      loft: {
+        planes: [{ id: "right", normal: [2, 0] }, ...recipe.loft.planes.slice(1)],
+        spans: [{ ...span!, offsets: [[4, 4, 4, 4], ...span!.offsets.slice(1)] }],
+      },
+    }, budget);
+    assert.ok(doubled.success, recoveryReasons(doubled).join(" "));
+    assert.deepEqual(doubled.value.construction, original.value.construction);
+  });
+
+  test("refuses scales that are not positive, small plane budgets and planes without a normal", (): void => {
     const recipe: IAutoMovieRecoverySupportLoft = supportLoft();
     const refusals: readonly [IAutoMovieRecoverySupportLoft, IAutoMovieRecoverySupportLoftBudget, RegExp][] = [
-      [{ ...recipe, objectId: " " }, budget, /invalid-support-recipe: named object/u],
+
+
       [{ ...recipe, dimensions: { ...recipe.dimensions, widthScale: 0 } }, budget, /independent scales/u],
       [recipe, { ...budget, maxPlanes: 2 }, /plane budget required/u],
       [recipe, { ...budget, maxPlanes: 3 }, /plane budget required/u],
       [
-        { ...recipe, loft: { ...recipe.loft, planes: [...recipe.loft.planes.slice(1), { id: "slant", normal: [1, 1] }] } },
+        { ...recipe, loft: { ...recipe.loft, planes: [...recipe.loft.planes.slice(1), { id: "none", normal: [0, 0] }] } },
         budget,
-        /plane normals must already be unit vectors/u,
+        /plane without a normal/u,
       ],
     ];
     for (const [invalid, limits, diagnostic] of refusals) {

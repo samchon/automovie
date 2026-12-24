@@ -3,6 +3,8 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeFloorCushion } from "../../models/furniture/AutoMovieArchetypeFloorCushion";
 import { difference as sub } from "../authored-measures/difference";
 import { scaled as mul } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
+import { FLOOR_CUSHION_COLORS } from "./FLOOR_CUSHION_COLORS";
 import { carryHandle } from "./carryHandle";
 import { drawFloorCushion } from "./drawFloorCushion";
 
@@ -21,7 +23,8 @@ export function createPoufArchetype(
   const radius = mul<Dimension>(0.5, { dimension: "diameter" });
   const flat = sub<Dimension>(radius, edgeRadius);
   const round = { radius: edgeRadius, segments: 6 } as const;
-  const handle = carryHandle("#8a5433");
+  const colors = { ...FLOOR_CUSHION_COLORS.pouf, ...params.colors };
+  const handle = carryHandle(colors.handle);
   return {
     type: "model",
     location: params.location,
@@ -33,19 +36,18 @@ export function createPoufArchetype(
         id: "body",
         shape: {
           type: "tube",
-          segments: 48,
           stations: [
             { y: 0, outer: radius, round },
             { y: height, outer: radius, round },
           ],
         },
-        color: "#b5764a",
+        color: colors.cover,
         ...(params.squeeze === undefined ? {} : { yields: params.squeeze }),
       },
       handle.part,
     ],
     stands: true,
-    sites: [
+    sites: touching([
       {
         id: "seat",
         kind: "seat",
@@ -59,7 +61,7 @@ export function createPoufArchetype(
         depth: mul(2, flat),
       },
       handle.site,
-    ],
+    ]),
     physics: { mass: { dimension: "mass" }, material: "fabric" },
   };
 }

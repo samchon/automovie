@@ -2,19 +2,26 @@ import type { AutoMovieMotionQuadrupedGait } from "@automovie/motions";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
+  IAutoMovieDressing,
+  IAutoMovieGarmentDeclaration,
+  IAutoMovieHumanInput,
   IAutoMovieIntent,
+  IAutoMovieMaterial,
+  IAutoMovieModelDeclaration,
   IAutoMovieMotionHumanChainCore,
   IAutoMovieMotionHumanCueTrack,
   IAutoMovieMotionHumanImpulse,
   IAutoMovieMotionHumanPlaying,
   IAutoMovieMotionHumanProp,
+  IAutoMovieMotionMovement,
+  IAutoMovieMotionMovementClothFollow,
   IAutoMovieMotionRowing,
   IAutoMovieMotionTrajectory,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import type { AutoMovieMotionHumanObject } from "@automovie/motions";
-import type { IPlaygroundEntityGroupLaw } from "./IPlaygroundEntityGroupLaw";
-import type { IPlaygroundEntityLaw } from "./IPlaygroundEntityLaw";
+import type { IPlaygroundFracture } from "./IPlaygroundFracture";
 import type { IPlaygroundOcean, IPlaygroundWaterLaw } from "./IPlaygroundWaterLaw";
 
 /**
@@ -22,9 +29,8 @@ import type { IPlaygroundOcean, IPlaygroundWaterLaw } from "./IPlaygroundWaterLa
  * the address carries and the adapter turns into a chain of
  * `@automovie/motions`.
  *
- * It names actions, parameters and authored impulses. Bodies are named by the
- * id of a body the adapter offers, so an address stays short and never carries
- * a skeleton.
+ * It names actions, parameters and authored impulses. A person of the stock is
+ * named by an id, so an address stays short; any other performer is declared.
  */
 export interface IPlaygroundComposition {
   /** The composition format version. */
@@ -46,12 +52,12 @@ export interface IPlaygroundComposition {
   objects?: IPlaygroundComposition.IObject[];
 
   /**
-   * The sewn garments the performers wear, each cut to its wearer's measures;
-   * none when absent.
+   * The garments the people and the objects wear, those of one wearer from the skin
+   * outward; none when absent.
    */
   garments?: IPlaygroundComposition.IGarment[];
 
-  /** Entity laws for a scene with no human chain. */
+  /** The motion of placed objects in a scene with no human chain. */
   entityMotion?: IPlaygroundComposition.IEntityMotion;
 
   /** Displayed ocean fields available to hull trajectories in a human scene. */
@@ -85,11 +91,11 @@ export namespace IPlaygroundComposition {
     /** The shot's end on the film clock, in seconds. */
     end: number;
 
-    /** The laws that move the placed objects. */
-    laws: IPlaygroundEntityLaw[];
+    /** The movements of the placed objects. */
+    movements: IMovement[];
 
-    /** Laws prepared once for a group of objects. */
-    groups?: IPlaygroundEntityGroupLaw[];
+    /** Objects that drop and break where they land. */
+    fractures?: IPlaygroundFracture[];
 
     /** Surface laws placed on compatible water archetypes. */
     water?: IPlaygroundWaterLaw[];
@@ -98,16 +104,46 @@ export namespace IPlaygroundComposition {
     cloth?: IClothExchange;
   }
 
-  /** One garment cut for a performer, worn from the film's start. */
+  /**
+   * A movement of one or more placed objects, as a builder of `@automovie/motions`
+   * declares it. Its rigs are the placed objects, referred to by their subject ids.
+   */
+  export interface IMovement {
+    /** The motion's name on the timeline, that of the builder that declared it. */
+    name: string;
+
+    /**
+     * The placed objects it moves, each once. Bodies that name no model of their own, as
+     * those of a flock, move the objects in this order.
+     */
+    subjects: string[];
+
+    /** The declaration. */
+    movement: IAutoMovieMotionMovement;
+
+    /**
+     * Where each object's model stands in the frame of a body that names no model, in the
+     * order of the subjects. The body's own frame when absent.
+     */
+    mounts?: IAutoMovieRigidTransform[];
+  }
+
+  /** One garment, worn from the film's start. */
   export interface IGarment {
     /** The garment's subject id, unique among the objects and performers. */
     subject: string;
 
-    /** What is cut. */
-    kind: "trousers";
-
-    /** The wearing performer's subject id. */
+    /** The subject id of the performer or the object that wears it. */
     wearer: string;
+
+    /** Its pattern, its cloth, and where and how close it lies on the wearer. */
+    layer: IGarmentLayer;
+
+    /** The wearer's joint it goes with, and how far down that joint holds it. */
+    band: IAutoMovieMotionMovementClothFollow.IBand;
+
+    /** How the cloth is drawn. */
+    material: IAutoMovieMaterial;
   }
 
   /** One named instant of a cue track. */
@@ -252,7 +288,7 @@ export namespace IPlaygroundComposition {
    * placed; every read of it before the instant therefore sees it stationary,
    * so the action it waits on is placed as it will play. An object waiting on
    * an action that waits, by its `sync` or its `until`, on that object's own
-   * cue tracks is refused, naming both.
+   * cue tracks keeps to its start, and a finding names both.
    */
   export type Seconds = number | readonly IInstant[];
 
@@ -318,8 +354,8 @@ export namespace IPlaygroundComposition {
    * another body in a take gets its own fit. Pieces on one bone are layers from
    * the body outward in the order the objects are listed, such as mail under a
    * cuirass, each built to the outside of the one before it. A piece split over
-   * several bones (a gauntlet's fingers) is refused, since one object places one
-   * model.
+   * several bones (a gauntlet's fingers) stays out of the take with a finding,
+   * since one object places one model.
    */
   export interface IWornFitted {
     /** The wearer's subject id. */
@@ -375,13 +411,20 @@ export namespace IPlaygroundComposition {
     mouth: IAutoMovieVector3;
   }
 
-  /** One person and what they do, in order. */
+  /**
+   * Who or what performs: the name of a person in `PLAYGROUND_BODIES`, or the
+   * declaration of any person or model, such as a dog. The engine says what the
+   * rig of a model cannot do.
+   */
+  export type Body = string | IAutoMovieHumanInput | IAutoMovieModelDeclaration;
+
+  /** One performer and what they do, in order. */
   export interface IPerformer {
     /** The subject id, unique in the composition. */
     subject: string;
 
-    /** The id of one of the adapter's bodies. */
-    body: string;
+    /** The model that performs. */
+    body: IPlaygroundComposition.Body;
 
     /** Starting floor point, world metres: x to the left of a person facing +Z. */
     x: number;
@@ -416,6 +459,13 @@ export namespace IPlaygroundComposition {
 
     /** Its parameters, as the action's own parameter type spells them. */
     params: Record<string, unknown>;
+
+    /**
+     * What an earlier address asked of the action that its present form has no
+     * input for, by the earlier input. The action plays without them, and the
+     * take names each. None when absent.
+     */
+    unstated?: Readonly<Record<string, unknown>>;
 
     /** A stable id other actions sync to or cut on; none when absent. */
     anchor?: string;
@@ -452,6 +502,10 @@ export namespace IPlaygroundComposition {
 
     /** The shared parameters. */
     params: Record<string, unknown>;
+  }
+
+  interface IGarmentLayer extends Omit<IAutoMovieDressing.ILayer, "id" | "location" | "garment" | "cutFor"> {
+    garment: IAutoMovieGarmentDeclaration;
   }
 
   interface IClothExchange {

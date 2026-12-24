@@ -6,6 +6,7 @@ import type { IAutoMovieBodyMeasure, IAutoMovieHumanInput, IAutoMovieModelPublic
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeArmour } from "./AutoMovieArchetypeArmour";
+import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
 
 const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());
@@ -115,8 +116,8 @@ describe("AutoMovieArchetypeArmour fit", (): void => {
     const result = compiler.model.compile(AutoMovieArchetypeArmour.create({ location: { file: "src/models/weapons/AutoMovieArchetypeArmour.fit.test.ts", line: 114, column: 43 },
       kind: "closedHelmet", model: "met23232", measure: BODY,
     }));
-    assert.ok(!result.success);
-    const fields = result.errors.map(({ segments }) => segments.at(-1));
+    const faults = requireDrawnFaults(result);
+    const fields = faults.map(({ segments }) => segments.at(-1));
     assert.ok(fields.includes("pad"));
     assert.ok(fields.includes("thickness"));
   });
@@ -131,7 +132,7 @@ describe("AutoMovieArchetypeArmour fit", (): void => {
     });
     assert.equal(declaration.attachment?.id, "rightLowerArm");
     assert.deepEqual(declaration.draw.wearer, { forearmRadius: "forearmRadius", forearm: "forearm" });
-    assert.ok(!compiler.model.compile(declaration).success);
+    requireDrawnFaults(compiler.model.compile(declaration));
   });
 
   test("missing forearm tape survives attachment and leaves independent measurements available", (): void => {
@@ -168,10 +169,10 @@ describe("AutoMovieArchetypeArmour fit", (): void => {
       requireArchetypeFixture(local.replace([human, ...guards]));
       for (const guard of guards) {
         const result = local.model.compile(guard.id);
-        assert.ok(!result.success);
-        assert.ok(result.errors.some(({ segments }) =>
+        const faults = requireDrawnFaults(result);
+        assert.ok(faults.some(({ segments }) =>
           segments.slice(-4).join(".") === "parameters.body.anatomy.forearmCircumference",
-        ), JSON.stringify(result.errors));
+        ), JSON.stringify(faults));
         near(requireArchetypeFixture(local.model.product(source, {
           type: "bodyMeasure", name: "shankRadius",
         })), 0.36 / (2 * Math.PI), "measured calf radius");

@@ -1,6 +1,4 @@
 import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
-import { FURNITURE_BOARD } from "../furniture-geometry/FURNITURE_BOARD";
-import { FURNITURE_LIP } from "../furniture-geometry/FURNITURE_LIP";
 
 /** A mattress is mostly foam: authored, against the other parts. */
 const FOAM: number = 0.3;
@@ -13,8 +11,9 @@ const PLATFORM: AutoMovieArchetypeBed.IPlatformBuild = {
   footRadius: 0.03,
   footInset: 0.07,
   gripInset: 0.17,
-  sideBoard: FURNITURE_BOARD,
-  sideBoardDrop: FURNITURE_LIP,
+  sideBoard: 0.03,
+  sideBoardDrop: 0.04,
+  handRoom: 0.05,
   leastBase: 0.05,
   baseDensity: FOAM,
   mattressDensity: FOAM,

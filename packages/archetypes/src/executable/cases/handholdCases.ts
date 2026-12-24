@@ -322,6 +322,6 @@ export const handholdCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         3,
       ),
-    refused: "Value outside Author-supplied climbing hold depth",
+    faults: "Value outside Author-supplied climbing hold depth",
   },
 };

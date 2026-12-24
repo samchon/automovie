@@ -141,7 +141,7 @@ describe("Laws over a chain of hinges", (): void => {
     return () => AutoMovieGeometryMath.seededValue(seed, count++);
   };
   const smooth = (u: number): number => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
-  const warned = (answer: IAutoMovieStagingResult<unknown>): readonly string[] => (answer.success ? (answer.warnings ?? []).map((one) => one.kind) : assert.fail());
+  const warned = (answer: IAutoMovieStagingResult<unknown, unknown>): readonly string[] => (answer.success ? (answer.warnings ?? []).map((one) => one.kind) : assert.fail());
 
   test("ten additions give equal bytes in every order", (): void => {
     const draw = prepareDraw(71);
@@ -292,7 +292,27 @@ describe("Laws over a chain of hinges", (): void => {
     const expected = (second: number): number => 3 * Math.sin((2 * Math.PI * second) / 0.9) * (1 + 2 * smooth(second / 4))
       * (0.5 + 0.75 * Math.min(2, Math.max(0, second - 1))) * smooth(second) * smooth(4 - second);
     assert.ok(miss(curve, expected, every(0, 4, 3000)) <= ERROR * (1 + 1e-6));
-    assert.equal(refuseStaged(layAdditions(asked).answer)[0]?.kind, "missing");
+    const unmeasured = layAdditions(asked);
+    assert.deepEqual(warned(unmeasured.answer), ["missing"]);
+    assert.deepEqual(unmeasured.curveOf(0), layAdditions({ ...asked, additions: [{ ...scaled, follows: undefined }] }).curveOf(0));
+  });
+
+  test("a factor may be wrong by the tolerance over the greatest movement that it scales", (): void => {
+    const follows = { measure: { type: "coordinate", coordinate: { body: "drawn", of: "j1", axis: "turn" } }, factors: [{ at: 0, factor: 0.5 }, { at: 1, factor: -2 }] } as const;
+    const shaken: Addition["on"][number] = { type: "frame", frame: { type: "world" }, in: { type: "world" }, move: { x: 0, y: 0.06, z: -0.08 } };
+    // One degree at a law of 1, then 5 degrees, then a tenth of a metre: the greatest one of its targets counts.
+    const laid = layAdditions({
+      rig: drawRig([-1, 0, 1]), end: 3,
+      additions: [
+        lay("one", sine(1, 3), [on(1)], { follows }), lay("without", sine(1, 3), [on(1)]),
+        lay("two", sine(1, 3), [on(1), on(2, 5)], { follows }), lay("frame", sine(1), [shaken], { follows }),
+        lay("nothing", sine(1, 0), [on(1)], { follows }),
+      ],
+    }).tolerate();
+    assert.deepEqual(laid.map(({ addition }) => addition), [0, 2, 3, 4]);
+    for (const [index, expected] of [ERROR / 3, ERROR / 15, 1e-4 / 0.1].entries())
+      assert.ok(Math.abs(laid[index]!.factor / expected - 1) < 0.01, `${laid[index]!.factor} of ${expected}`);
+    assert.equal(laid[3]!.factor, Infinity);
   });
 
   test("a frame gets its shift and its turn over time, and no coordinate changes", (): void => {
@@ -312,17 +332,70 @@ describe("Laws over a chain of hinges", (): void => {
     }
   });
 
-  test("what has no answer is refused by its kind", (): void => {
+  test("an addition that cannot be laid costs itself alone, and is told", (): void => {
     const lag = (id: string, own: number, ahead: number): Addition => lay(id, { type: "lag", of: { body: "drawn", of: `j${ahead}`, axis: "turn" }, delay: 0.1 }, [on(own)]);
-    const kinds = (additions: readonly Addition[], end: number = 2, rig: IAutoMovieRig = drawRig([-1, 0, 1, 2])): readonly string[] =>
-      refuseStaged(layAdditions({ rig, end, additions, instants: { stop: end, never: Number.NaN } }).answer).map(({ kind }) => kind);
-    assert.deepEqual(kinds([lag("a", 1, 2), lag("b", 2, 3), lag("c", 3, 1)]), ["cycle"]);
-    assert.deepEqual(kinds([lag("alone", 1, 1)]), ["cycle"]);
-    assert.deepEqual(kinds([lay("stops", { type: "wave", period: { keys: [{ at: at("start"), value: 1 }, { at: at("stop"), value: 0 }] }, sines: [{ amplitude: 1, phase: 0 }] }, [on(1)])]), ["range"]);
-    assert.deepEqual(kinds([lay("fast", sine(0.001, 100), [on(1)])], 1000), ["range"]);
-    assert.deepEqual(kinds([lay("silent", { type: "keys", curve: { keys: [{ at: at("never"), value: 1 }] } }, [on(1)])]), ["missing"]);
-    const open: IAutoMovieRig = { ...drawRig([-1, 0]), channels: [{ id: "glow", unit: "1", range: null, rest: 0 }] };
-    assert.deepEqual(kinds([lay("glow", sine(1), [{ type: "coordinate", coordinate: { body: "drawn", of: "glow" }, factor: 1 }])], 2, open), ["missing"]);
+    const stops: Addition["law"] = { type: "wave", period: { keys: [{ at: at("start"), value: 1 }, { at: at("stop"), value: 0 }] }, sines: [{ amplitude: 1, phase: 0 }] };
+    const silent: Addition["law"] = { type: "keys", curve: { keys: [{ at: at("never"), value: 1 }] } };
+    /** What stays, what is left out, the kind that tells it, and the seconds. */
+    const cases: readonly (readonly [kept: readonly Addition[], bad: Addition, kind: string, end: number])[] = [
+      [[lag("a", 1, 2), lag("b", 2, 3)], lag("c", 3, 1), "cycle", 2],
+      [[lay("wave", sine(0.7), [on(1), on(2)])], lag("alone", 1, 1), "cycle", 2],
+      [[lay("wave", sine(0.7), [on(1), on(2)])], lay("stops", stops, [on(1)]), "range", 2],
+      [[lay("wave", sine(0.7), [on(1), on(2)])], lay("silent", silent, [on(1)]), "missing", 2],
+      [[lay("wave", sine(300), [on(1), on(2)])], lay("fast", sine(0.001, 100), [on(1)]), "range", 1000],
+    ];
+    for (const [kept, bad, kind, end] of cases) {
+      const ask = (additions: readonly Addition[]): layAdditions.ILaid =>
+        layAdditions({ rig: drawRig([-1, 0, 1, 2]), end, additions, instants: { stop: end, never: Number.NaN }, below: { 2: drawCurve(prepareDraw(3), "scalar", [0, end]) } });
+      const [mixed, plain] = [ask([...kept, bad]), ask(kept)];
+      const told = refuseStaged(mixed.answer);
+      assert.deepEqual(told.map((one) => one.kind), [kind]);
+      assert.ok(told[0]!.reason.includes("left out"));
+      // What shows only while it is written has taken its share of the error before.
+      for (const joint of [0, 1])
+        if (kind !== "range") assert.deepEqual(mixed.curveOf(joint), plain.curveOf(joint));
+        else assert.ok(miss(mixed.curveOf(joint), (second) => read(plain.curveOf(joint), second), every(0, end, 500)) <= 2 * ERROR);
+    }
+  });
+
+  test("a wave that a curve cannot hold as finely as asked is laid as finely as it fits", (): void => {
+    const [frequency, end, amplitude] = [50, 1000, 100];
+    const { answer, curveOf } = layAdditions({ rig: drawRig([-1, 0]), end, additions: [lay("quick", sine(1 / frequency, amplitude), [on(1)])] });
+    assert.deepEqual(refuseStaged(answer).map((one) => one.kind), ["range"]);
+    const curve: IAutoMovieStagedCurve = curveOf(0);
+    assert.ok(curve.times.length - 1 <= 1e6);
+    assert.ok(miss(curve, (second) => amplitude * Math.sin(2 * Math.PI * ((frequency * second) % 1)), every(0, end, 3000)) <= 16 * ERROR * 1.001);
+  });
+
+  test("a channel that tells no tolerance takes a thousandth of the addition, at any size", (): void => {
+    const rig: IAutoMovieRig = { ...drawRig([-1, 0]), channels: [{ id: "glow", unit: "1", range: null, rest: 0 }] };
+    for (const factor of [1e-3, 1, 1e3]) {
+      const { answer, curveOf } = layAdditions({ rig, end: 2, additions: [lay("glow", sine(1), [{ type: "coordinate", coordinate: { body: "drawn", of: "glow" }, factor }])] });
+      assert.deepEqual(warned(answer), ["missing"]);
+      assert.ok(miss(curveOf(1), (second) => factor * Math.sin(2 * Math.PI * second), every(0, 2, 500)) <= 1e-3 * factor * 1.001);
+    }
+  });
+
+  test("what each addition adds by itself sums up to the movement", (): void => {
+    const below: IAutoMovieStagedCurve = drawCurve(prepareDraw(12), "scalar", [0, 1.4, 3]);
+    const additions: readonly Addition[] = [
+      lay("wave", sine(0.8, 4), [on(1), on(2, -0.5, 0.2)]),
+      lay("noise", { type: "noise", seed: 5, frequency: 2, parts: 2 }, [on(1, 2)], { ramp: 0.5 }),
+      lay("trail", { type: "lag", of: { body: "drawn", of: "j1", axis: "turn" }, delay: 0.15 }, [on(2)], { during: during("late") }),
+    ];
+    const { answer, curveOf } = layAdditions({ rig: drawRig([-1, 0, 1]), end: 3, additions, instants: { late: 1 }, below: { 0: below } });
+    const { parts } = acceptStaged(answer);
+    assert.deepEqual(parts.map(({ coordinate }) => coordinate).sort(), [0, 0, 1, 1]);
+    for (const [coordinate, base] of [[0, (second: number) => read(below, second)], [1, () => 0]] as const)
+      for (const second of every(0.01, 2.99, 300)) {
+        const own = parts.filter((one) => one.coordinate === coordinate && one.curve.times[0]! <= second && one.curve.times.at(-1)! >= second);
+        const sum: number = own.reduce((total, one) => total + read(one.curve, second), base(second));
+        assert.ok(Math.abs(sum - read(curveOf(coordinate), second)) < 1e-9);
+      }
+    const trail = parts.find(({ statement }) => statement === Math.max(...parts.map((one) => one.statement)))!;
+    assert.equal(trail.curve.times[0], 1);
+    for (const second of every(1.2, 2.9, 50))
+      assert.ok(Math.abs(read(trail.curve, second) - read(curveOf(0), second - 0.15) + read(curveOf(0), second)) < 1e-9);
   });
 
   test("an addition that begins with a jump within the movement is told", (): void => {

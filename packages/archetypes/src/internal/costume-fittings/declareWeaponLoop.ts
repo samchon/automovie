@@ -5,6 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWeaponLoop } from "../../models/weapons/AutoMovieArchetypeWeaponLoop";
+import { touching } from "../contact-surfaces/touching";
+import { WEAPON_LOOP_COLOR } from "./WEAPON_LOOP_COLOR";
 
 /**
  * A round ring or four walls about an upright opening, with a strap on the
@@ -18,6 +20,7 @@ export function declareWeaponLoop(
   AutoMovieArchetypeWeaponLoop.Affordance,
   AutoMovieArchetypeWeaponLoop.Dimension
 > {
+  const color = params.color ?? WEAPON_LOOP_COLOR;
   const aperture = { dimension: "aperture" } as const;
   const length = { dimension: "length" } as const;
   const wall = { dimension: "wall" } as const;
@@ -58,7 +61,7 @@ export function declareWeaponLoop(
           AutoMovieArchetypeWeaponLoop.Dimension
         > => ({
           id: side.id,
-          color: "#3a2a1e",
+          color,
           shape: { type: "box", height: length, ...side.size },
         }),
       ),
@@ -66,7 +69,7 @@ export function declareWeaponLoop(
         ? [
             {
               id: "ring",
-              color: "#3a2a1e",
+              color,
               shape: {
                 type: "tube" as const,
                 // An odd number turns the middle of a face to the strap.
@@ -86,7 +89,7 @@ export function declareWeaponLoop(
         ...(belt ? [{ id: "strapFoot", height: length }] : []),
       ].map(({ id, height }) => ({
         id,
-        color: "#3a2a1e",
+        color,
         shape: {
           type: "box" as const,
           width: wall,
@@ -125,7 +128,7 @@ export function declareWeaponLoop(
           ]
         : []),
     ],
-    sites: [
+    sites: touching([
       {
         id: "socket",
         kind: "socket",
@@ -143,7 +146,7 @@ export function declareWeaponLoop(
           },
         },
       },
-    ],
+    ]),
     physics: { mass, material: "leather" },
   };
 }

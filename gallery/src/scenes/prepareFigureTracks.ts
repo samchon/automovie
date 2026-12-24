@@ -6,9 +6,8 @@ import type { SceneTrack } from "./SceneTrack";
  * Bind every figure in a `SceneTrack` to the shared `@automovie/geometry`
  * articulated track playback evaluator.
  *
- * Explicit per-bone axes/constraints on `SceneTrack.IFigure.bones` take
- * precedence; bones that omit a constraint resolve canonical humanoid joint
- * constraints from `@automovie/geometry`.
+ * Each bone turns between two stored frames within the joint that its figure
+ * records. A bone without a recorded joint is free, whatever its name.
  */
 export function prepareFigureTracks(
   figures: readonly SceneTrack.IFigure[],
@@ -28,9 +27,8 @@ export function prepareFigureTracks(
   let offset: number = 0;
   for (const [group, figure] of figures.entries()) {
     const order: readonly string[] = orders[group]!;
-    const reflected: boolean = figure.reflected ?? true;
-    const boneMeta = new Map<string, SceneTrack.IFigure["bones"][number]>();
-    for (const entry of figure.bones) boneMeta.set(entry.bone, entry);
+    const recorded: Map<string, SceneTrack.IBone> = new Map();
+    for (const entry of figure.bones) recorded.set(entry.bone, entry);
     const rowByBone = new Map<string, number>();
     const plants: Map<string, Plants> = new Map();
     for (const { bone, start, end, carrier } of figure.plants ?? []) {
@@ -39,22 +37,16 @@ export function prepareFigureTracks(
       plants.set(bone, windows);
     }
     for (let i: number = 0; i < order.length; ++i) rowByBone.set(order[i]!, offset + i);
-    for (let i: number = 0; i < order.length; ++i) {
-      const bone: string = order[i]!;
-      const meta = boneMeta.get(bone);
-      const parentName: string | null = meta?.parent ?? null;
-      const parent: number = parentName !== null ? (rowByBone.get(parentName) ?? -1) : -1;
-      const fallback =
-        meta?.constraint === undefined
-          ? AutoMovieGeometryKinematicsOperations.canonicalHumanoidPlaybackJoint(bone)
-          : undefined;
+    for (const bone of order) {
+      const entry: SceneTrack.IBone | undefined = recorded.get(bone);
+      const parent: string | null = entry?.parent ?? null;
       specs.push({
-        parent,
+        parent: parent === null ? -1 : (rowByBone.get(parent) ?? -1),
         plants: plants.get(bone),
-        axes: meta?.axes ?? fallback?.axes,
-        constraint: meta?.constraint !== undefined ? meta.constraint : fallback?.constraint,
-        restRotation: meta?.restRotation,
-        reflected,
+        axes: entry?.axes,
+        constraint: entry?.constraint,
+        restRotation: entry?.restRotation,
+        reflected: figure.reflected,
       });
     }
     offset += order.length;

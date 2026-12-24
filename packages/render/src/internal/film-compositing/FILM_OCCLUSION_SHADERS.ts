@@ -83,8 +83,9 @@ void main() {
 		float seen = arc( h0, angleN ) + arc( h1, angleN );
 		for ( int step_ = 0; step_ < uSteps; ++ step_ ) {
 			float share = ( float( step_ ) + 0.5 ) / float( uSteps );
-			// Nearer than one pixel lies only the texel of the point itself.
-			vec2 offset = round( direction * max( pixels * share * share, 1.0 ) ) / uResolution;
+			// Equal factors of distance, so that a thing is met by its size over its
+			// distance. Nearer than one pixel lies only the texel of the point itself.
+			vec2 offset = round( direction * pow( max( pixels, 1.0 ), share ) ) / uResolution;
 			// postprocessing a1f1035 src/materials/glsl/ssao.frag:150-156.
 			// A clamped edge depth cannot locate a point on an off-screen ray.
 			vec3 d0 = viewAt( vUv + offset ) - p;

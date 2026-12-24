@@ -10,6 +10,7 @@ import { PILLOW_BUILD } from "../../../internal/pillow/PILLOW_BUILD";
 import { PILLOW_REFERENCE } from "../../../internal/pillow/PILLOW_REFERENCE";
 import { PILLOW_UNITS } from "../../../internal/pillow/PILLOW_UNITS";
 import { createPillowArchetype } from "../../../internal/pillow/createPillowArchetype";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Declares a bed pillow or a throw cushion. */
 export namespace AutoMovieArchetypePillow {
@@ -18,8 +19,8 @@ export namespace AutoMovieArchetypePillow {
    * along `Z`. The model's left corner stands toward `+X`, the corner grips at
    * the `+Z` side.
    *
-   * @param params Source location, required `kind`, optional scene ID and the
-   *   authored measurements.
+   * @param params Source location, required `kind`, optional scene ID and any
+   *   measurement other than the kind's own.
    * @param seed Optional seed recorded with the draw.
    * @returns A model declaration for the compiler.
    */
@@ -60,12 +61,15 @@ export namespace AutoMovieArchetypePillow {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     PILLOW_UNITS;
 
-  /** Source location, kind and the authored measurements. */
-  export interface IParams extends Record<Dimension, number> {
+  /**
+   * Source location, kind and the authored measurements; one left out is the
+   * kind's in {@link REFERENCE}.
+   */
+  export interface IParams extends Partial<Record<Dimension, number>> {
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
 
-    /** Which pillow is declared. */
+    /** Which pillow: it gives every size left out, the name and the colour. */
     kind: Kind;
 
     /** Scene object ID, defaulting to `pillow`. */
@@ -123,7 +127,7 @@ export namespace AutoMovieArchetypePillow {
   export type Kind = "bed" | "throwCushion";
 
   /** Lists the kind values accepted by `create`. */
-  export const KINDS: readonly Kind[] = ["bed", "throwCushion"];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({ bed: true, throwCushion: true });
 
   /** No kind has a sourced sampling range. */
   export const BANDS: Readonly<
@@ -131,9 +135,8 @@ export namespace AutoMovieArchetypePillow {
   > = { bed: {}, throwCushion: {} };
 
   /**
-   * One authored layout for each kind for display and for callers without a
-   * measured product. No product was measured for it. Pass it, or your own, to
-   * {@link create}.
+   * What each kind measures where its author says nothing. All of it is
+   * authored: no product was measured for it.
    */
   export const REFERENCE: Readonly<
     Record<Kind, Readonly<Record<Dimension, number>>>

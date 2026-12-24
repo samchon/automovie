@@ -1,5 +1,5 @@
 import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieRigFreedom, IAutoMovieRigJointBall } from "@automovie/interface";
+import type { IAutoMovieRigFreedom, IAutoMovieRigJointBall, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IReadingReport } from "./IReadingReport";
 import type { IRigLayout } from "./IRigLayout";
@@ -13,6 +13,8 @@ import { checkFreedom } from "./checkFreedom";
 import { checkNumber } from "./checkNumber";
 import { checkRange } from "./checkRange";
 import { checkRotation } from "./checkRotation";
+import { checkSwingBorder } from "./checkSwingBorder";
+import { squareTo } from "./squareTo";
 
 /** Half a turn, the greatest swing, degrees. */
 const HALF_TURN: number = 180;
@@ -36,7 +38,8 @@ export function checkRigJoints(layout: IRigLayout, report: IReadingReport): read
         checkOne(segments, axis, first < 0 ? -1 : first + number);
       });
   });
-  checkCoordinateRings(layout, report, narrowed, (coordinate: number): ReadingPath => [...places[coordinate]!, "rangeBy", "coordinate"], "their range");
+  const needs: readonly (readonly number[])[] = narrowed.map((one: number): readonly number[] => (one < 0 ? [] : [one]));
+  checkCoordinateRings(layout, report, needs, (coordinate: number): ReadingPath => [...places[coordinate]!, "rangeBy", "coordinate"], "their range");
   return narrowed;
 
   function checkOne(segments: ReadingPath, freedom: IAutoMovieRigFreedom, coordinate: number): void {
@@ -49,7 +52,8 @@ export function checkRigJoints(layout: IRigLayout, report: IReadingReport): read
   function checkBall(ball: IAutoMovieRigJointBall, segments: ReadingPath, first: number): void {
     const straight: boolean = [checkDirection(report, [...segments, "axis"], ball.axis), checkDirection(report, [...segments, "side"], ball.side)].every(Boolean);
     const lean: number = V.dot(ball.axis, ball.side);
-    if (straight && Math.abs(lean) > UNIT_TOLERANCE)
+    if (straight && Math.abs(lean) > UNIT_TOLERANCE) {
+      const square: IAutoMovieVector3 | null = squareTo(ball.side, ball.axis);
       addFinding(report, {
         kind: "range",
         segments: [...segments, "side"],
@@ -57,7 +61,9 @@ export function checkRigJoints(layout: IRigLayout, report: IReadingReport): read
         expected: `A direction square to axis within ${UNIT_TOLERANCE}`,
         reason: `The cosine between axis and side is ${lean}.`,
         fix: "Take away from side its part along axis.",
+        ...(square === null ? {} : { remedy: { at: [...segments, "side"], to: square } }),
       });
+    }
     (["x", "y", "twist"] as const).forEach((name, axis: number): void => checkOne([...segments, name], ball[name], first < 0 ? -1 : first + axis));
     const parts: number[] = (["x", "y"] as const).map((name): number => {
       const { range, rest } = ball[name];
@@ -68,7 +74,8 @@ export function checkRigJoints(layout: IRigLayout, report: IReadingReport): read
       return rest === 0 ? 0 : (rest / (rest < 0 ? range?.least ?? -HALF_TURN : range?.most ?? HALF_TURN)) ** 2;
     });
     const swing: number = parts[0]! + parts[1]!;
-    if (Math.max(...parts) <= 1 && swing > 1 + ROUNDING)
+    if (ball.border !== undefined) checkSwingBorder(report, [...segments, "border"], ball, ball.border);
+    else if (Math.max(...parts) <= 1 && swing > 1 + ROUNDING)
       addFinding(report, {
         kind: "range",
         segments: [...segments, "x", "rest"],
@@ -76,6 +83,11 @@ export function checkRigJoints(layout: IRigLayout, report: IReadingReport): read
         expected: "A swing at rest inside the ellipse through the bounds of x and y",
         reason: `Both rest values together reach ${Math.sqrt(swing)} times the border.`,
         fix: "State smaller rest values or wider bounds.",
+        remedy: {
+          at: segments,
+          to: { ...ball, x: { ...ball.x, rest: ball.x.rest / Math.sqrt(swing) }, y: { ...ball.y, rest: ball.y.rest / Math.sqrt(swing) } },
+          note: "Both rest values are read as smaller in one ratio, on the border.",
+        },
       });
     const seen: Map<string, number> = new Map<string, number>();
     ball.twistBySwing?.forEach(({ x, y, range }, row: number): void => {

@@ -16,6 +16,7 @@ import type { IFramePicks } from "../draw-session/IFramePicks";
 import { readFramePicks } from "../draw-session/readFramePicks";
 import { createModel } from "../test/engine/createModel";
 import { INSTANCE_PICK_SOURCES } from "./INSTANCE_PICK_SOURCES";
+import { readDrawFaults } from "../draw-faults/readDrawFaults";
 import { buildInstancedInstanceSet } from "./buildInstancedInstanceSet";
 import { flattenInstancedModel } from "./flattenInstancedModel";
 
@@ -133,7 +134,7 @@ describe("buildInstancedInstanceSet", (): void => {
       );
       assert.deepEqual(
         meshes.map((mesh: THREE.InstancedMesh): [string, number, boolean] => [mesh.name, mesh.count, mesh.visible]),
-        [["crates:0:default:near", 3, false]],
+        [["crates:0:default:full", 3, false]],
       );
       const [mesh] = meshes;
       const slotOf: (slot: number) => IAutoMovieInstanceSlot =
@@ -153,7 +154,7 @@ describe("buildInstancedInstanceSet", (): void => {
         assert.deepEqual(mesh!.getColorAt(index, new THREE.Color()).toArray(), [1, 0, 0]);
         assert.equal(traits.getX(index), Math.fround(slot.traits.sway!));
       }
-      assert.deepEqual(set.stats, { visible: { near: 0 }, culled: 0, hidden: 0 });
+      assert.deepEqual(set.stats, { visible: { full: 0 }, culled: 0, hidden: 0 });
     } finally {
       set.dispose();
     }
@@ -164,9 +165,9 @@ describe("buildInstancedInstanceSet", (): void => {
     try {
       const mesh: THREE.Object3D = set.object.children[0]!;
       set.update(camera(0), 720);
-      assert.deepEqual([set.stats.visible, set.stats.culled, mesh.visible], [{ near: 3 }, 0, true]);
+      assert.deepEqual([set.stats.visible, set.stats.culled, mesh.visible], [{ full: 3 }, 0, true]);
       set.update(camera(Math.PI), 720);
-      assert.deepEqual([set.stats.visible, set.stats.culled, mesh.visible], [{ near: 0 }, 3, false]);
+      assert.deepEqual([set.stats.visible, set.stats.culled, mesh.visible], [{ full: 0 }, 3, false]);
     } finally {
       set.dispose();
     }
@@ -272,7 +273,7 @@ describe("buildInstancedInstanceSet", (): void => {
       assert.equal(matrix.elements[0], -4);
       assert.equal(matrix.elements[5], -2);
       result.value.update(camera(0), 720);
-      assert.equal(result.value.stats.visible["near"], 4);
+      assert.equal(result.value.stats.visible["full"], 4);
       assert.equal(result.value.stats.hidden, 1);
       // Adding zero drops the sign of a zero.
       const unsigned = (value: number): number => value + 0;
@@ -299,10 +300,10 @@ describe("buildInstancedInstanceSet", (): void => {
     } finally {
       result.value?.dispose();
     }
-    assert.throws(
-      (): unknown => AutoMovieRenderInstanceSet.buildInstancedInstanceSet({ instanceSet, models }),
-      /slot 2 is flat/u,
-    );
+    const partial: IAutoMovieRenderInstanceSetViewerObject = AutoMovieRenderInstanceSet.buildInstancedInstanceSet({ instanceSet, models });
+    assert.deepEqual(readDrawFaults(partial.object).map(({ code, message }) => [code, /slot 2 is flat/u.test(message)]),
+      [["population-fault", true]]);
+    partial.dispose();
   });
 
   test("draws a mirroring scale from uniform and axis ranges", (): void => {
@@ -342,8 +343,46 @@ describe("buildInstancedInstanceSet", (): void => {
     assert.equal(built.value, null);
     assert.throws(
       (): unknown => AutoMovieRenderInstanceSet.buildInstancedInstanceSet({ instanceSet: compiled, models: new Map() }),
-      { message: `Instance set "crates" prototype "default" LOD "near" references missing runtime model "${runtimeModel}".` },
+      { message: `Instance set "crates" prototype "default" LOD "full" references missing runtime model "${runtimeModel}".` },
     );
+  });
+
+  test("draws the other prototypes of a set and names once a prototype without a level of detail", (): void => {
+    const twin: IAutoMovieCompiledInstanceSet = AutoMovieGeometryPopulationRuntime.materializeCompiledInstanceSet({
+      projectionRadii: new Map([["box", 0.5]]),
+      instanceSet: {
+        id: "crates",
+        model: "box",
+        count: 8,
+        layout: { kind: "grid", rows: 1, columns: 8, spacing: { x: 2, z: 2 } },
+        anchor: { x: 1, y: 0, z: -10 },
+        facingDeg: 0,
+        seed: 7,
+        variation: compiled.variation,
+        prototypes: [{ id: "twin", model: "box", weight: 1 }],
+      },
+      world: { routes: [] },
+    });
+    const bare: IAutoMovieCompiledInstanceSet = {
+      ...twin,
+      prototypes: [twin.prototypes[0]!, { ...twin.prototypes[1]!, lod: [] }],
+    };
+    const slotOf: (slot: number) => IAutoMovieInstanceSlot = AutoMovieGeometryPopulationRuntime.prepareInstanceSlot(bare);
+    const kept: number[] = Array.from({ length: 8 }, (_: unknown, slot: number): number => slot)
+      .filter((slot: number): boolean => slotOf(slot).prototype === "default");
+    assert.ok(kept.length > 0 && kept.length < 8);
+    const built: ReturnType<typeof buildInstancedInstanceSet> = buildInstancedInstanceSet({ instanceSet: bare, models });
+    assert.ok(!built.success && built.value !== null);
+    try {
+      assert.deepEqual(built.errors.map(({ path }) => path), ["$input.instanceSet.prototypes[1].lod"]);
+      assert.deepEqual(readDrawFaults(built.value.object).map(({ code, about }) => [code, about]),
+        [["population-fault", "$input.instanceSet.prototypes[1].lod"]]);
+      built.value.update(camera(0), 720);
+      assert.deepEqual(built.value.object.children.map(({ userData }) => userData.automovieSlots), [kept]);
+      assert.deepEqual(built.value.stats, { visible: { full: kept.length }, culled: 0, hidden: 8 - kept.length });
+    } finally {
+      built.value.dispose();
+    }
   });
 
   test("uploads one vertex set per source across chunks and prototypes, matching direct flattening", (): void => {
@@ -380,7 +419,7 @@ describe("buildInstancedInstanceSet", (): void => {
     try {
       const meshes: THREE.InstancedMesh[] = set.object.children as THREE.InstancedMesh[];
       const names: string[] = meshes.map((mesh: THREE.InstancedMesh): string => mesh.name).sort();
-      assert.deepEqual(names, ["crates:0:default:near", "crates:0:twin:near", "crates:1:default:near", "crates:1:twin:near"]);
+      assert.deepEqual(names, ["crates:0:default:full", "crates:0:twin:full", "crates:1:default:full", "crates:1:twin:full"]);
       const expected: THREE.BufferGeometry = reference.value.geometry;
       const vertexNames: string[] = Object.keys(expected.attributes).sort();
       // The renderer uploads each attribute object once: the direct path
@@ -474,7 +513,7 @@ describe("buildInstancedInstanceSet", (): void => {
     });
     try {
       const meshes: THREE.InstancedMesh[] = set.object.children as THREE.InstancedMesh[];
-      assert.deepEqual(meshes.map((mesh: THREE.InstancedMesh): string => mesh.name), ["crates:0:default:near", "crates:0:wide:near"]);
+      assert.deepEqual(meshes.map((mesh: THREE.InstancedMesh): string => mesh.name), ["crates:0:default:full", "crates:0:wide:full"]);
       const [box, broad] = meshes.map((mesh: THREE.InstancedMesh): THREE.BufferAttribute => mesh.geometry.getAttribute("position") as THREE.BufferAttribute);
       assert.notEqual(box, broad);
       assert.notDeepEqual([...box!.array], [...broad!.array]);

@@ -73,13 +73,21 @@ async function prepare(
     },
   });
   assert.ok(result.success);
-  return result.value.prepare();
+  const plan: Awaited<ReturnType<IAutoMovieExportAdmission["prepare"]>> = await result.value.prepare();
+  // The admission has told its own findings, which the preparation does not repeat.
+  return { ...plan, warnings: [...(result.warnings ?? []), ...(plan.warnings ?? [])] };
+}
+
+/** Kind, place and operand of each finding, in the order they were told. */
+function rows(findings: readonly IAutoMovieExportError[] | undefined): readonly unknown[][] {
+  return (findings ?? []).map(({ kind, path, value }: IAutoMovieExportError): unknown[] => [kind, path, value]);
 }
 
 describe("staged camera and light delivery", (): void => {
   test("reimports the off-origin frustum, clipping, aim and calibrated photometric parameters", async (): Promise<void> => {
     const plan: Awaited<ReturnType<typeof prepare>> = await prepare(stage(), request);
     assert.ok(plan.success);
+    assert.deepEqual(rows(plan.warnings), []);
     const written: ReturnType<typeof plan.value.write> = plan.value.write();
     assert.ok(written.success);
     const gltf: GLTF = await new GLTFLoader().parseAsync(written.value.files[0]!.bytes.buffer, "");
@@ -149,6 +157,7 @@ describe("staged camera and light delivery", (): void => {
       limits: { ...request.limits, samples: 4 },
     }, [bound.value]);
     assert.ok(plan.success, JSON.stringify(plan));
+    assert.deepEqual(rows(plan.warnings), []);
     const result: ReturnType<typeof plan.value.write> = plan.value.write();
     assert.ok(result.success);
     const gltf: GLTF = await new GLTFLoader().parseAsync(result.value.files[0]!.bytes.buffer, "");
@@ -345,16 +354,18 @@ describe("staged camera and light delivery", (): void => {
       source: source.value,
     });
     assert.ok(denied.success);
-    const refusal: Awaited<ReturnType<typeof denied.value.prepare>> = await denied.value.prepare();
-    assert.ok(!refusal.success);
-    assert.deepEqual(refusal.errors.map((error: IAutoMovieExportError): readonly unknown[] =>
-      [error.kind, error.path, error.value]), [
+    assert.deepEqual(rows(denied.warnings), []);
+    const ungranted: Awaited<ReturnType<typeof denied.value.prepare>> = await denied.value.prepare();
+    assert.ok(ungranted.success);
+    assert.deepEqual(rows(ungranted.warnings), [
       ["loss", JSON.stringify(["shot", "24", "scene", "second", "crop"]), "crop"],
     ]);
+    ungranted.value.dispose();
     const input: ReturnType<typeof AutoMovieExport.admit> = AutoMovieExport.admit({ request: options, source: source.value });
     assert.ok(input.success, JSON.stringify(input));
     const plan: Awaited<ReturnType<typeof input.value.prepare>> = await input.value.prepare();
     assert.ok(plan.success, JSON.stringify(plan));
+    assert.deepEqual([...rows(input.warnings), ...rows(plan.warnings)], []);
     const delivery: ReturnType<typeof plan.value.write> = plan.value.write();
     assert.ok(delivery.success);
     const losses: IAutoMovieExportOutcome[] = delivery.value.report.outcomes.filter(
@@ -390,21 +401,39 @@ describe("staged camera and light delivery", (): void => {
     }
   });
 
-  test("refuses an unapproved cone, a collapsed transition, an unknown aspect or an omitted panel", async (): Promise<void> => {
-    assert.ok(!(await prepare(stage(), { ...request, allow: [] })).success);
-    assert.ok(!(await prepare(stage(), { ...request, aspectRatio: undefined })).success);
+  test("delivers the stage and names an unapproved cone, a collapsed transition, an unknown aspect or an omitted panel", async (): Promise<void> => {
+    async function told(scene: IAutoMovieSceneDisplay, options: IAutoMovieExportScene): Promise<readonly unknown[][]> {
+      const plan: Awaited<ReturnType<typeof prepare>> = await prepare(scene, options);
+      assert.ok(plan.success, JSON.stringify(plan));
+      plan.value.dispose();
+      return rows(plan.warnings);
+    }
+    function light(id: string): string {
+      return JSON.stringify(["scene", "stage", "light", id]);
+    }
+    // The sun transfers exactly and needs no grant.
+    assert.deepEqual(await told(stage(), { ...request, allow: [] }), [
+      ["loss", light("fill"), "light"], ["loss", light("key"), "light"],
+    ]);
+    const unframed: Awaited<ReturnType<typeof prepare>> = await prepare(stage(), { ...request, aspectRatio: undefined });
+    assert.ok(unframed.success);
+    assert.deepEqual(rows(unframed.warnings), [["binding", "aspectRatio", null]]);
+    const framed: ReturnType<typeof unframed.value.write> = unframed.value.write();
+    assert.ok(framed.success);
+    const gltf: GLTF = await new GLTFLoader().parseAsync(framed.value.files[0]!.bytes.buffer, "");
+    const camera: THREE.Camera = gltf.cameras[0]!;
+    assert.ok(camera instanceof THREE.PerspectiveCamera);
+    assert.equal(camera.aspect, 16 / 9);
     const narrow: IAutoMovieSceneDisplay = stage();
     const spot: IAutoMovieLight = narrow.lights[0]!;
     assert.ok(spot.type === "spot");
     spot.coneAngle = 0.01;
-    assert.ok(!(await prepare(narrow, request)).success);
+    assert.deepEqual(await told(narrow, request), [["binding", "spot", "key"]]);
     const area: IAutoMovieSceneDisplay = stage();
     area.lights.push({ ...area.lights[0]!, type: "area", id: "panel", width: 2, height: 3 });
-    assert.ok(!(await prepare(area, request)).success);
-    const permitted: Awaited<ReturnType<typeof prepare>> = await prepare(area, {
+    assert.deepEqual(await told(area, request), [["loss", light("panel"), "area-light"]]);
+    assert.deepEqual(await told(area, {
       ...request, allow: [...request.allow, { source: null, feature: "area-light", loss: "unsupported" }],
-    });
-    assert.ok(permitted.success);
-    permitted.value.dispose();
+    }), []);
   });
 });

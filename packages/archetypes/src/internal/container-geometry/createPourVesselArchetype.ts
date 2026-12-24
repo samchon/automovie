@@ -10,6 +10,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { POUR_VESSEL_BUILDS } from "./POUR_VESSEL_BUILDS";
 import { POUR_VESSEL_MODELS } from "./POUR_VESSEL_MODELS";
 import { POUR_VESSEL_UNITS } from "./POUR_VESSEL_UNITS";
@@ -20,11 +21,9 @@ type Quantity =
   | IAutoMovieModelDeclaration.IQuantity<Dimension>
   | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
 
-const FORMS: Readonly<
-  Record<AutoMovieArchetypePourVessel.Kind, { name: string; color: string }>
-> = {
-  cup: { name: "serving cup", color: "#ece2c9" },
-  pitcher: { name: "pouring pitcher", color: "#7ca396" },
+const NAMES: Readonly<Record<AutoMovieArchetypePourVessel.Kind, string>> = {
+  cup: "serving cup",
+  pitcher: "pouring pitcher",
 };
 
 /** The wall's flat sides. */
@@ -51,10 +50,9 @@ export function createPourVesselArchetype(
   if (params.diameter !== undefined) fixed.diameter = params.diameter;
   if (params.mass !== undefined) fixed.mass = params.mass;
 
-  const form = FORMS[kind];
-  const { color } = form;
+  const name: string = NAMES[kind];
   const build = { ...POUR_VESSEL_BUILDS[kind], ...params.build };
-  const { wall, floor, bar, loop, opening } = build;
+  const { wall, floor, bar, loop, opening, color } = build;
   // The tip at `+Z` and a shoulder on either side of it, degrees from `+X`.
   const profile = [
     { angle: 67.5, share: build.spout.shoulder },
@@ -109,8 +107,8 @@ export function createPourVesselArchetype(
   return {
     type: "model",
     location: params.location,
-    id: params.id ?? form.name,
-    name: form.name,
+    id: params.id ?? name,
+    name,
     draw: {
       family: "pourVessel",
       units: POUR_VESSEL_UNITS,
@@ -196,7 +194,7 @@ export function createPourVesselArchetype(
     ],
     // The loop of a low vessel may not reach the table.
     relations: [{ type: "above", things: ["handle"] }],
-    sites: [
+    sites: touching([
       {
         id: "handle",
         kind: "handle",
@@ -228,7 +226,7 @@ export function createPourVesselArchetype(
           },
         },
       },
-    ],
+    ]),
     physics: { mass: dim("mass"), material: "ceramic" },
   };
 }

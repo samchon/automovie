@@ -17,6 +17,7 @@ import { BOW_UNITS } from "../../internal/stage-prop-geometry/BOW_UNITS";
 import { BOW_WEIGHTS } from "../../internal/stage-prop-geometry/BOW_WEIGHTS";
 import { AutoMovieArchetypeStageHandBowProp } from "./AutoMovieArchetypeStageHandBowProp";
 import { AutoMovieArchetypeStageStockBowProp } from "./AutoMovieArchetypeStageStockBowProp";
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
 /** Constructs the bow archetype from its recipe. */
 export namespace AutoMovieArchetypeBow {
@@ -33,7 +34,7 @@ export namespace AutoMovieArchetypeBow {
    * point drawn back along `+Z`, from brace to the kind's draw length from the
    * grip; `upperLimb` and `lowerLimb` follow it, each turned so its tip stays
    * the string's half length from the nocking point, so naming a limb in a
-   * state is refused with `string` as its leader. `nock` rides the string,
+   * state is reported with `string` as its leader. `nock` rides the string,
    * where an arrow's nock sits and the drawing hand takes it; `rest` is the
    * stave's side at the grip, the `nockHeight` below the nocking point
    * (Easton for a recurve, supplied for the others), where the arrow's shaft lies. Its draw force at its stated draw
@@ -48,7 +49,7 @@ export namespace AutoMovieArchetypeBow {
    * the origin, its bolt flying `+Z` along the stock's groove: its `string`
    * slides back toward the butt, following its `crank` by the cranequin's
    * thirty turns for the string's travel, so naming the string in a state is
-   * refused with `crank` as its leader; its bow's halves follow the string as a
+   * reported with `crank` as its leader; its bow's halves follow the string as a
    * bow's limbs do; `grip` and `foreEnd` mark separate hand contacts, `rail`
    * gives the presentation line, `rest` marks the groove, `butt` the stock's
    * end against the shoulder, `trigger` the trigger under the stock and
@@ -125,12 +126,12 @@ export namespace AutoMovieArchetypeBow {
   export type Kind = "longbow" | "recurve" | "horseBow" | "crossbow";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = [
-    "longbow",
-    "recurve",
-    "horseBow",
-    "crossbow",
-  ];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    longbow: true,
+    recurve: true,
+    horseBow: true,
+    crossbow: true,
+  });
 
   /**
    * A braced longbow's brace height, belly to string, as a share of its length

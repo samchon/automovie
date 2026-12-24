@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeCareItem } from "../../models/props/equipment/AutoMovieArchetypeCareItem";
 import type { AutoMovieArchetypeShavingRazor } from "../../models/props/tool/AutoMovieArchetypeShavingRazor";
+import { touching } from "../contact-surfaces/touching";
 import { GROOMING_PROP_DRAW_NAMES } from "./GROOMING_PROP_DRAW_NAMES";
 import { drawCareItem } from "./drawCareItem";
 
@@ -103,7 +104,7 @@ export function createShavingRazorArchetype(
         child: { part: "head", align: { y: "min", z: "max" } },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -126,7 +127,7 @@ export function createShavingRazorArchetype(
         width: headWidth,
         depth: headLength,
       },
-    ],
+    ]),
     physics: { mass, material: "composite", acoustic: "plastic" },
   };
 }

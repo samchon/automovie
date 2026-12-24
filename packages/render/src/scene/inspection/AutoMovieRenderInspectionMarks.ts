@@ -46,6 +46,8 @@ export namespace AutoMovieRenderInspectionMarks {
     marks: IAutoMovieMark[];
     /** The selected marks grouped by anchor, with null for world space. */
     sets: Map<THREE.Object3D | null, IAutoMovieMark[]>;
+    /** Asked and selected marks whose anchor no scene object is, which are not drawn. */
+    unplaced: IAutoMovieMark[];
   }
 
   /**
@@ -58,8 +60,8 @@ export namespace AutoMovieRenderInspectionMarks {
    * at each path, and `null` stands for world space. Marks keep their order
    * within each group.
    *
-   * It throws naming the mark and the anchor when a mark follows a path no
-   * scene object has.
+   * A mark that follows a path no scene object has is not drawn and is listed as
+   * unplaced.
    */
   export function choose(
     props: AutoMovieRenderInspectionMarks.IChooseProps,

@@ -112,7 +112,7 @@ describe("inspectExternalModelBytes", (): void => {
       message: 'Unsupported external-model ingest profile "fbx".',
     });
     assert.throws((): ReturnType<typeof inspect> => inspect(triangle({ asset: { version: "1.0" } })), {
-      message: 'External models must declare glTF asset.version "2.0".',
+      message: "The file is glTF 1.0, whose parts have other names and forms than those of glTF 2.0.",
     });
   });
 
@@ -148,30 +148,27 @@ describe("inspectExternalModelBytes", (): void => {
     assert.equal(motion.nodes.some((node: object): boolean => "matrix" in node), false);
     assert.equal(motion.takes[0]!.tracks.length, fixture.tracks.length);
     fixture.nodes[2]!.rotation = [0, 0, 0, 0.5];
-    assert.throws(
-      (): unknown => inspect({}, { bytes: encodeMotionFixture(fixture), profile: "gltf-motion-v1" }),
-      /^Error: nodes\[2\]\.rotation: The quaternion has the length 0\.5/u,
-    );
+    const turned: IAutoMovieExternalModelInspection = inspect({}, { bytes: encodeMotionFixture(fixture), profile: "gltf-motion-v1" });
+    assert.deepEqual(turned.motion!.nodes[2]!.transform.rotation, { x: 0, y: 0, z: 0, w: 1 });
+    assert.deepEqual(turned.findings!.map(({ path }): string => path), ["nodes[2].rotation"]);
   });
 
-  test("holds each profile to its own requirement", (): void => {
-    assert.throws((): ReturnType<typeof inspect> => inspect(triangle({ meshes: [], nodes: [{}] })), {
-      message: "External model has no mesh to render or review.",
-    });
-    assert.throws((): ReturnType<typeof inspect> => inspect(triangle(), { profile: "gltf-motion-v1" }), {
-      message: 'Profile "gltf-motion-v1" requires at least one animation.',
-    });
-    assert.throws((): ReturnType<typeof inspect> => inspect(triangle(), { profile: "gltf-humanoid-v1" }), {
-      message: 'Profile "gltf-humanoid-v1" requires a skin and a normalized hips/pelvis joint.',
-    });
-    // A humanoid profile checks the skin binding before the VRM container.
-    assert.throws((): ReturnType<typeof inspect> => inspect(triangle(), { profile: "vrm-humanoid-v1" }), {
-      message: "Humanoid profiles require at least one mesh node with a complete skin binding.",
-    });
-    // A complete VRM humanoid still needs a GLB or VRM container.
-    assert.throws((): ReturnType<typeof inspect> => inspect(humanoid(), { profile: "vrm-humanoid-v1" }), {
-      message: 'Profile "vrm-humanoid-v1" requires a GLB/VRM container with VRM or VRMC_vrm metadata.',
-    });
+  test("names what a file lacks for each profile and still returns its facts", (): void => {
+    const cases: readonly [Document, Props["profile"], string[]][] = [
+      [triangle({ meshes: [], nodes: [{}] }), "gltf-static-v1", ["meshes"]],
+      [triangle(), "gltf-motion-v1", ["animations"]],
+      [triangle(), "gltf-humanoid-v1", ["skins", "nodes"]],
+      [triangle(), "vrm-humanoid-v1", ["skins", "container", "extensions"]],
+      // The skin stands beside the mesh, but no node binds the two.
+      [{ ...humanoid(), nodes: [{ mesh: 0 }, { name: "Hips" }] }, "gltf-humanoid-v1", ["nodes"]],
+      // A VRM humanoid in glTF JSON lacks the container and the other bones.
+      [humanoid(), "vrm-humanoid-v1", ["extensions.VRMC_vrm.humanoid", "container"]],
+    ];
+    for (const [document, profile, paths] of cases) {
+      const inspection: IAutoMovieExternalModelInspection = inspect(document, { profile });
+      assert.equal(inspection.profile, profile);
+      assert.deepEqual(inspection.findings!.map(({ path }): string => path), paths);
+    }
   });
 
   test("maps a weighted hips joint by its name under the glTF humanoid profile", (): void => {
@@ -203,15 +200,14 @@ describe("inspectExternalModelBytes", (): void => {
     assert.equal("humanoidConflicts" in loose, false);
   });
 
-  test("admits a VRM humanoid only with its required bones", (): void => {
-    assert.throws(
-      (): unknown =>
-        inspectExternalModelBytes({
-          path: "assets/actor.vrm",
-          bytes: encodeGlbFixture(JSON.stringify(humanoid())),
-          profile: "vrm-humanoid-v1",
-        }),
-      /^Error: VRM humanoid is missing required humanoid bones: .*head/u,
-    );
+  test("reads the declared bones of a VRM humanoid and names the missing ones", (): void => {
+    const { humanoidBones, findings }: IAutoMovieExternalModelInspection = inspectExternalModelBytes({
+      path: "assets/actor.vrm",
+      bytes: encodeGlbFixture(JSON.stringify(humanoid())),
+      profile: "vrm-humanoid-v1",
+    });
+    assert.deepEqual(humanoidBones, [{ bone: "hips", node: 1, weighted: true }]);
+    assert.equal(findings!.length, 1);
+    assert.match(findings![0]!.reason, /missing: .*head/u);
   });
 });

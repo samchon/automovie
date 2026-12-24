@@ -13,10 +13,13 @@ import { writeRoot } from "./writeRoot";
  *
  * @param passed Numbers of the solids that it overlaps.
  */
-export function slowInfluence({ body, outside, solids }: IFlightCase, passed: readonly number[]): AutoMoviePhysicsInfluencePreparing.IReader {
+export function slowInfluence({ body, outside, solids }: Pick<IFlightCase, "body" | "outside" | "solids">, passed: readonly number[]): AutoMoviePhysicsInfluencePreparing.IReader {
   const own: readonly AutoMoviePhysicsFlight.ISolid[] = passed.map((number) => solids[number]);
   return {
     even: false,
+    pushes: outside?.pushes ?? [],
+    limits: outside?.limits ?? [],
+    release: (statement) => slowInfluence({ body, solids, outside: outside && outside.release(statement) }, passed),
     jumps: [...new Set([...(outside?.jumps ?? []), ...own.flatMap((solid) => listFrameSeconds(solid))])].sort((a, b) => a - b),
     read: (second, state, out): void => {
       if (outside) outside.read(second, state, out);

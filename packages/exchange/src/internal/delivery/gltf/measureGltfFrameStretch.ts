@@ -13,7 +13,8 @@ type Vector = [number, number, number];
  * `A^-T` and lie in the surface after their part along the normal is removed. A
  * stretched direction then has a flatter relief, which unit axes do not show.
  *
- * @param matrix Column-major 4 by 4 placement with a positive determinant
+ * @param matrix Column-major 4 by 4 placement that keeps a volume. In a mirrored one
+ *   a reader's `B` points against its gradient, so the angle is half a turn.
  * @returns The largest angle between an axis and its gradient, and the largest relative
  *   difference between the lengths of the two gradients
  * @reference glTF 2.0, section 3.7.2.1 "Meshes", https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#meshes-overview
@@ -26,9 +27,14 @@ export function measureGltfFrameStretch(
   const a: Vector = [matrix[0]!, matrix[1]!, matrix[2]!];
   const b: Vector = [matrix[4]!, matrix[5]!, matrix[6]!];
   const c: Vector = [matrix[8]!, matrix[9]!, matrix[10]!];
-  // The cofactor matrix is A^-T times the determinant. A common positive factor
-  // changes neither an angle nor a ratio of lengths.
-  const dual: [Vector, Vector, Vector] = [cross(b, c), cross(c, a), cross(a, b)];
+  // The cofactor matrix is A^-T times the determinant. With the sign taken out, the
+  // common factor changes neither an angle nor a ratio of lengths.
+  const hand: number = dot(a, cross(b, c)) < 0 ? -1 : 1;
+  const dual: [Vector, Vector, Vector] = [
+    scaled(cross(b, c), hand),
+    scaled(cross(c, a), hand),
+    scaled(cross(a, b), hand),
+  ];
   let angle: number = 0;
   let turned: number = 0;
   let ratio: number = 0;

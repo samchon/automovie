@@ -7,9 +7,10 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { ARTICULATED_ANGLE_ROUNDOFF } from "./ARTICULATED_ANGLE_ROUNDOFF";
+import { ANGLE_PAST_RANGE } from "../joint-rom/ANGLE_PAST_RANGE";
 import type { ArticulatedRotation } from "./ArticulatedRotation";
 import type { ISwingTwistAngles } from "./ISwingTwistAngles";
+import type { TellPose } from "./TellPose";
 import { prepareAdmitSwingTwist } from "./prepareAdmitSwingTwist";
 
 const swingConeAngle = AutoMovieGeometryJointRomOperations.swingConeAngle;
@@ -21,36 +22,37 @@ const swingConeAngle = AutoMovieGeometryJointRomOperations.swingConeAngle;
  * decomposition about the joint's twist axis (Dobrowolski 2015), the swing
  * angle within the cone or reach and the twist within its interval.
  *
- * Authored clinical coordinates are checked as given. Derived swing and
- * twist allow floating-point rounding from trigonometry on a full turn.
+ * Every angle may pass its limit by {@link ANGLE_PAST_RANGE}.
  *
  * Each refusal names the bone, the quantity, its value in degrees and the
  * declared interval it leaves, as `Articulated <bone>.<quantity> <value>
  * violates its declared range [<min>, <max>]`: an immobile axis declares
  * `[0, 0]` and a swing `[0, <cap or reach>]`.
+ *
+ * With `tell` each of them is told there and none is thrown.
  */
 export function prepareAdmitArticulatedRotation(
   bone: string,
   limit: IAutoMovieJointLimitRotation,
   axes: IAutoMovieJointAxes,
-): (angles: ArticulatedRotation, turn: IAutoMovieQuaternion) => void {
+): (angles: ArticulatedRotation, turn: IAutoMovieQuaternion, tell?: TellPose) => void {
   if (limit.type === "free") return (): void => {};
   if (limit.type === "clinical") {
     const c: IAutoMovieJointLimitClinical["constraint"] = limit.constraint;
-    return (angles: ArticulatedRotation): void => {
+    return (angles: ArticulatedRotation, _turn: IAutoMovieQuaternion, tell?: TellPose): void => {
       for (const axis of ["flexion", "abduction", "twist"] as const) {
         const value: number = angles[axis] ?? 0;
         const allowed: IAutoMovieAngleRange = c[axis] ?? IMMOBILE;
-        if (value < allowed.min || value > allowed.max)
-          refuse(bone, axis, value, allowed.min, allowed.max);
+        if (value < allowed.min - ANGLE_PAST_RANGE || value > allowed.max + ANGLE_PAST_RANGE)
+          refuse(bone, axis, value, allowed.min, allowed.max, tell);
       }
       if (c.swingDeg !== undefined && c.swingDeg !== null) {
         const swing: number = swingConeAngle(
           angles.flexion ?? 0,
           angles.abduction ?? 0,
         );
-        if (swing > c.swingDeg + ARTICULATED_ANGLE_ROUNDOFF)
-          refuse(bone, "swing", swing, 0, c.swingDeg);
+        if (swing > c.swingDeg + ANGLE_PAST_RANGE)
+          refuse(bone, "swing", swing, 0, c.swingDeg, tell);
       }
     };
   }
@@ -60,15 +62,15 @@ export function prepareAdmitArticulatedRotation(
     limit.type === "cone" ? limit.swing : (limit.limit.reach ?? 180);
   const interval: IAutoMovieAngleRange =
     limit.type === "cone" ? limit.twist : limit.limit.twist;
-  return (_angles: ArticulatedRotation, turn: IAutoMovieQuaternion): void => {
+  return (_angles: ArticulatedRotation, turn: IAutoMovieQuaternion, tell?: TellPose): void => {
     const { swing, twist }: ISwingTwistAngles = read(turn);
-    if (swing > reach + ARTICULATED_ANGLE_ROUNDOFF)
-      refuse(bone, "swing", swing, 0, reach);
+    if (swing > reach + ANGLE_PAST_RANGE)
+      refuse(bone, "swing", swing, 0, reach, tell);
     if (
-      twist < interval.min - ARTICULATED_ANGLE_ROUNDOFF ||
-      twist > interval.max + ARTICULATED_ANGLE_ROUNDOFF
+      twist < interval.min - ANGLE_PAST_RANGE ||
+      twist > interval.max + ANGLE_PAST_RANGE
     )
-      refuse(bone, "twist", twist, interval.min, interval.max);
+      refuse(bone, "twist", twist, interval.min, interval.max, tell);
   };
 }
 
@@ -81,8 +83,9 @@ function refuse(
   value: number,
   min: number,
   max: number,
-): never {
-  throw new RangeError(
-    `Articulated ${bone}.${quantity} ${value} violates its declared range [${min}, ${max}]`,
-  );
+  tell: TellPose | undefined,
+): void {
+  const reason: string = `Articulated ${bone}.${quantity} ${value} violates its declared range [${min}, ${max}]`;
+  if (tell === undefined) throw new RangeError(reason);
+  tell(["links", bone], reason, value);
 }

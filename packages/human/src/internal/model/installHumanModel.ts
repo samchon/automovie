@@ -1,8 +1,9 @@
-import { AutoMovieGeometryGarment, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryGarment, AutoMovieGeometryPoseResolutionOperations, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerContentKey,
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerModel,
+  IAutoMovieCompilerModelProvider,
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRegistry,
   IAutoMovieCompilerRequest,
@@ -17,34 +18,41 @@ import type {
   IAutoMovieHumanSharedSkeleton,
   IAutoMovieHumanSurveyPrior,
   IAutoMovieGarmentSolver,
+  IAutoMovieJointAxes,
   IAutoMovieModelProducts,
   IAutoMovieModelReader,
   IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IHumanRings } from "./IHumanRings";
 import { STATIONS } from "./STATIONS";
-import { prepareHumanSites } from "./prepareHumanSites";
 import { humanTailorMeasurements } from "./humanTailorMeasurements";
 import { AutoMovieHumanBodyAnatomy } from "../../generation/anatomy/AutoMovieHumanBodyAnatomy";
 import { TAPES } from "./TAPES";
 import { humanStandingPositions } from "./humanStandingPositions";
 import { bindDressingFit } from "./bindDressingFit";
+import { carryHuman } from "./carryHuman";
 import { dressingCuts } from "./dressingCuts";
 import { dressingScene } from "./dressingScene";
 import { humanAnthropometry } from "./humanAnthropometry";
-import { humanDriveFindings } from "./humanDriveFindings";
 import { measureGarmentWearer } from "../garment-wearer/measureGarmentWearer";
+import { figurePalms } from "../figure-rig/figurePalms";
+import { figureRig } from "../figure-rig/figureRig";
+import { figureWarnings } from "../figure-rig/figureWarnings";
+import { skinHuman } from "../figure-rig/skinHuman";
 import { humanFinding } from "./humanFinding";
 import { humanFootSite } from "./humanFootSite";
+import type { IHumanJawJoint } from "./IHumanJawJoint";
+import { humanJawJoint } from "./humanJawJoint";
 import { humanMaterialSite } from "./humanMaterialSite";
 import { chestSite } from "./chestSite";
 import { headSite } from "./headSite";
 import { thighSite } from "./thighSite";
 import { materialSiteInput } from "./materialSiteInput";
 import { materialSiteMesh } from "./materialSiteMesh";
+import { humanDigitAxes } from "./humanDigitAxes";
 import { humanHumanoid } from "./humanHumanoid";
-import { humanPolygonContacts } from "./humanPolygonContacts";
 import { humanPolygonModules } from "./humanPolygonModules";
 import { humanJointTable } from "./humanJointTable";
 import { humanKinematics } from "./humanKinematics";
@@ -54,6 +62,7 @@ import { humanMeasureInput } from "./humanMeasureInput";
 import { humanMotionMeasure } from "./humanMotionMeasure";
 import { humanObservedPaths } from "./humanObservedPaths";
 import { humanObservedSkeleton } from "./humanObservedSkeleton";
+import { humanPhysicalProfile } from "./humanPhysicalProfile";
 import { humanPosePaths } from "./humanPosePaths";
 import { humanPolygon } from "./humanPolygon";
 import { humanPolygonBind } from "./humanPolygonBind";
@@ -62,7 +71,6 @@ import { humanRings } from "./humanRings";
 import { humanRigObservations } from "./humanRigObservations";
 import { humanSegmentGeometry } from "./humanSegmentGeometry";
 import { humanSegmentLayout } from "./humanSegmentLayout";
-import { humanCarrierTotal } from "./humanCarrierTotal";
 import { humanSegmentMasses } from "./humanSegmentMasses";
 import { humanSegmentProperties } from "./humanSegmentProperties";
 import { humanSegments } from "./humanSegments";
@@ -76,12 +84,13 @@ import { prepareModelSkin } from "./prepareModelSkin";
 import { readHumanScope } from "./readHumanScope";
 import { suppliedSection } from "./suppliedSection";
 import { suppliedWearer } from "./suppliedWearer";
+import { withHumanWarnings } from "./withHumanWarnings";
 
 /** Register independent, content-keyed reads. Only the enclosing request sees the source. */
 export function installHumanModel(
   registry: IAutoMovieCompilerRegistry,
   solver?: IAutoMovieGarmentSolver,
-): (request: IAutoMovieCompilerRequest) => Pick<IAutoMovieCompilerModel, "product" | "encodeSkin" | "rings" | "polygonContacts" | "prepareSites"> {
+): (request: IAutoMovieCompilerRequest) => IAutoMovieCompilerModelProvider.IView {
   const cut: ReturnType<typeof AutoMovieGeometryGarment.install> = AutoMovieGeometryGarment.install(registry);
   const registered: ReturnType<typeof installModelSkin> = installModelSkin(registry);
   const body: IQuery<IBody, "anthropometry"> = registry.register<IBody, IAutoMovieModelProducts.IAnthropometry, IAutoMovieModelReader.Finding, "content">({
@@ -103,7 +112,7 @@ export function installHumanModel(
       humanResult("human.posePaths", humanObservedPaths(key.input.observations, key.input.joints)),
   });
   const rings = registry.register<
-    Parameters<typeof humanRings>[0], IAutoMovieCompilerModel.IRings, IAutoMovieModelReader.Finding, "content"
+    Parameters<typeof humanRings>[0], IHumanRings, IAutoMovieModelReader.Finding, "content"
   >({
     name: "human.rings", keying: "content",
     execute: (_context: IAutoMovieCompilerQueryContext, key: IAutoMovieCompilerContentKey<Parameters<typeof humanRings>[0]>): ReturnType<typeof humanRings> =>
@@ -128,12 +137,6 @@ export function installHumanModel(
   >({
     name: "human.humanoidSite", keying: "content",
     execute: (context, key) => humanMaterialSite(key.input.site, siteMesh(context, { type: "content", input: key.input.surface })),
-  });
-  const contacts = registry.register<
-    humanPolygonContacts.IInput, IAutoMovieCompilerModel.IPolygonContacts, IAutoMovieModelReader.Finding, "content"
-  >({
-    name: "human.polygonContacts", keying: "content",
-    execute: (_context, key) => humanPolygonContacts(key.input),
   });
   const bind: IQuery<IPolygon, "polygonBind"> = registry.register<
     IPolygon, IAutoMovieModelProducts["polygonBind"], IAutoMovieModelReader.Finding, "content"
@@ -181,17 +184,75 @@ export function installHumanModel(
   >({
     name: "human.humanSegments", keying: "content",
     execute: (context, key) => {
-      const { rig, bones, observations, massKg, prior } = key.input;
+      const { rig, bones, observations, massKg, prior, stature } = key.input;
       const person = humanoid(context, { type: "content", input: rig });
       if (!person.success) return person;
       const layout = humanSegmentLayout(person.value);
-      const measured = observations === undefined
-        ? humanCarrierTotal(massKg, prior)
-        : humanSegmentMasses(layout.map(({ bone }) => bone), observations, massKg, prior);
+      const measured = humanSegmentMasses(layout.map(({ bone }) => bone), observations ?? [], massKg, prior,
+        stature === undefined ? undefined : stature / 1000);
       if (!measured.success) return measured;
       const geometry = properties(context, { type: "content", input: { layout, joints: person.value.joints, bones } });
+      if (!geometry.success) return withHumanWarnings(measured.warnings, geometry);
+      return withHumanWarnings(measured.warnings, humanSegments(geometry.value, measured.value));
+    },
+  });
+  const jaw = registry.register<
+    Parameters<typeof humanJawJoint>[0], IHumanJawJoint, IAutoMovieModelReader.Finding, "content"
+  >({
+    name: "human.jaw", keying: "content",
+    execute: (_context, key) => humanJawJoint(key.input, "human.rig"),
+  });
+  const figure: IQuery<IFigure, "rig"> = registry.register<
+    IFigure, IAutoMovieModelProducts["rig"], IAutoMovieModelReader.Finding, "content"
+  >({
+    name: "human.rig", keying: "content",
+    execute: (context, key) => {
+      const { rig, bones, weights, sex, stature, jaw: hinge } = key.input;
+      const person = humanoid(context, { type: "content", input: rig });
+      if (!person.success) return person;
+      const { joints } = person.value;
+      const geometry = solids(context, { type: "content", input: { layout: humanSegmentLayout(person.value), joints, bones } });
       if (!geometry.success) return geometry;
-      return humanSegments(geometry.value, measured.value);
+      const masses = segments(context, { type: "content", input: { rig, bones, stature, ...weights } });
+      // Without a weight the masses are unknown, and the figure moves without them.
+      const unweighed = [
+        ...(masses.warnings ?? []),
+        ...(masses.success ? [] : masses.errors.map((error) => ({ ...error, severity: "warning" as const }))),
+      ];
+      const palms = figurePalms(person.value.skeleton, geometry.value);
+      try {
+        const made = figureRig("human", {
+          joints, solids: geometry.value, palms: palms.regions, jaw: hinge, segments: masses.value?.segments ?? null,
+          axes: new Map(person.value.skeleton.bones.flatMap(({ bone, axes }): [string, IAutoMovieJointAxes][] =>
+            axes ? [[bone, axes]] : [])),
+          follows: AutoMovieGeometryPoseResolutionOperations.settleJointFollows(person.value.skeleton),
+          person: masses.success && sex && stature ? { male: sex === "male", height: stature / 1000, mass: masses.value.mass } : null,
+        });
+        return { success: true, value: made, warnings: [...unweighed, ...palms.warnings, ...figureWarnings(made)] };
+      } catch (error) {
+        return {
+          success: false, value: null,
+          errors: [humanFinding("human.rig", "unsupported", [], "a figure whose parts, tips and faces are measured",
+            error instanceof Error ? error.message : "Invalid figure.")],
+        };
+      }
+    },
+  });
+  const profile: IQuery<IDriven, "profile"> = registry.register<
+    IDriven, IAutoMovieModelProducts["profile"], IAutoMovieModelReader.Finding, "content"
+  >({
+    name: "human.profile", keying: "content",
+    execute: (context, key) => {
+      const { sex, ...weights } = key.input;
+      const { rig, bones, stature } = weights;
+      const person = humanoid(context, { type: "content", input: rig });
+      if (!person.success) return person;
+      const weighed = segments(context, { type: "content", input: weights });
+      if (!weighed.success) return weighed;
+      return withHumanWarnings(weighed.warnings, humanPhysicalProfile({
+        joints: person.value.joints, bones, segments: weighed.value, sex,
+        stature: stature === undefined ? undefined : stature / 1000,
+      }));
     },
   });
   const modules: IQuery<IModules, "polygonModules"> = registry.register<
@@ -213,10 +274,15 @@ export function installHumanModel(
     execute: (_context: IAutoMovieCompilerQueryContext, key: IAutoMovieCompilerContentKey<IControls>): IProjection<"jointTable"> =>
       ({ success: true, value: humanJointTable(key.input) }),
   });
-  // Clinical axes follow the ordered controls. Changing a segment's length
-  // moves its pivot but keeps those controls and their ranges.
+  // Clinical axes follow the ordered controls, and those of a digit the way its
+  // bone points. Changing the length of another segment moves its pivot but keeps
+  // the controls and their ranges.
   function controls(context: IAutoMovieCompilerQueryContext, rig: IAutoMovieHumanSharedSkeleton): IProjection<"jointTable"> {
-    return table(context, { type: "content", input: { bones: rig.bones.map(({ bone }) => ({ bone })) } });
+    const digits = humanDigitAxes(rig.bones);
+    return table(context, { type: "content", input: { bones: rig.bones.map(({ bone }) => {
+      const axes = digits.get(bone);
+      return axes ? { bone, axes } : { bone };
+    }) } });
   }
   type IMeasureInput = ReturnType<typeof humanMeasureInput>;
   const dimension: IQuery<IMeasureInput, "bodyMeasure"> = registry.register<
@@ -284,7 +350,7 @@ export function installHumanModel(
       return humanResult("human.kinematics", humanKinematics(rig, joints, demand));
     },
   });
-  return (request: IAutoMovieCompilerRequest): Pick<IAutoMovieCompilerModel, "product" | "encodeSkin" | "rings" | "polygonContacts" | "prepareSites"> => {
+  return (request: IAutoMovieCompilerRequest): IAutoMovieCompilerModelProvider.IView => {
     function product<const Request extends IAutoMovieCompilerModel.IProduct>(
       ...args: Request
     ): IAutoMovieResult<IAutoMovieModelProducts[Request[1]["type"]], IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">, null> {
@@ -318,7 +384,7 @@ export function installHumanModel(
             }
             const prepared = prepareWearer();
             if (!prepared.success) return prepared;
-            const binding = registered.wearer(context, prepared.value, stance);
+            const binding = hear(registered.wearer(context, prepared.value, stance));
             if (!binding.success) return binding;
             vertices = binding.value.vertices;
             return { success: true, value: binding.value.neutral };
@@ -338,16 +404,16 @@ export function installHumanModel(
             if (type === "human") {
               const human = readHumanScope(local, scope, (owners) => context.member("human", target.id, owners));
               if (!human) return unavailable("wearer", "a registered Human");
-              return prepareHumanSurface(context, human, {
+              return hear(prepareHumanSurface(context, human, {
                 piecesChord: HUMAN_REFERENCE_SAMPLING.piecesChord,
                 detail: "coordinates",
-              }, calibration, skeleton);
+              }, calibration, skeleton));
             }
             if (type !== "skin") return unavailable("wearer", "an indexed neutral surface");
             const owners = readHumanScope(local, scope, (path) =>
               context.member("skin", target.id, path) ? path : undefined);
             if (!owners) return unavailable("wearer", "a registered skin");
-            return prepareModelSkin(context, { target: "skin", id: target.id, scope: owners }, calibration, skeleton);
+            return hear(prepareModelSkin(context, { target: "skin", id: target.id, scope: owners }, calibration, skeleton));
           }
           function readSection(
             name: string, target?: IAutoMovieCompilerQueryContext.IData<IAutoMovieDressing["wearer"]>,
@@ -384,22 +450,36 @@ export function installHumanModel(
               } };
             });
           }
+          // What the preparations of this read tell of the person, whichever product carries it out.
+          const told: IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>[] = [];
+          function hear<Result extends { readonly warnings?: readonly (typeof told)[number][] }>(result: Result): Result {
+            told.push(...result.warnings ?? []);
+            return result;
+          }
           let cached: ReturnType<typeof calibration.generate> | undefined;
           function generated(member: Member): ReturnType<typeof calibration.generate> {
             if (cached) return cached;
-            // A measured carrier identifies a registered subject. Never
-            // attach its mass to a generated replacement for missing joints.
+            // The parts were weighed on a subject whose joints nobody measured.
             if (member.child("segmentMasses")?.child(0))
-              return {
-                success: false, value: null,
-                errors: [humanFinding("human.skeleton", "unsupported", ["observations"],
+              told.push({
+                ...humanFinding("human.skeleton", "unsupported", ["observations"],
                   "T landmarks for the measured carriers",
-                  "Carrier mass observations require the same subject's joint landmarks.")],
-              };
-            const admitted = calibration.admit(context, member);
+                  "The masses of the parts come without the joints of their subject. They are laid on the predicted body."),
+                severity: "warning",
+              });
+            const admitted = hear(calibration.admit(context, member));
             if (!admitted.success) return admitted;
             cached = calibration.generate(context, admitted.value);
             return cached;
+          }
+          function resolveSkeleton(member: Member): IProjection<"skeleton"> {
+            if (member.child("bones") || member.child("observations")?.child(0)) {
+              const result = stations(member);
+              if (!result.success) return result;
+              return skeleton(context, { type: "content", input: humanRigObservations(result.value, "T") });
+            }
+            const result = generated(member);
+            return result.success ? { success: true, value: result.value.skeleton } : result;
           }
           function drawing(member: Member, rig: IAutoMovieHumanSharedSkeleton): IPolygon {
             // A successful generated skeleton and its sections share a single calibration.
@@ -416,23 +496,24 @@ export function installHumanModel(
               const anatomy = results.anthropometry!();
               if (!anatomy.success) return anatomy;
               const direct = humanTailorMeasurements(anatomy.value, feet.left.ankleHeight, feet.right.ankleHeight);
-              if (direct.success || member.child("prior") || !direct.errors.every((e) => e.kind === "unsupported"))
-                return direct;
-              // A fully parameterized Human without a survey prior resolves omitted
-              // tapes through the same body-anatomy law as the skeleton.
+              if (direct.success) return direct;
+              // Omitted tapes resolve through the same body-anatomy law as the
+              // skeleton. A tape that the survey prior should have given is named.
               const admitted = calibration.admit(context, member);
               if (!admitted.success) return direct;
-              return humanTailorMeasurements(anatomy.value, feet.left.ankleHeight, feet.right.ankleHeight,
-                AutoMovieHumanBodyAnatomy.resolve(admitted.value));
+              return withHumanWarnings(
+                member.child("prior") ? direct.errors.map((error) => ({ ...error, severity: "warning" as const })) : undefined,
+                humanTailorMeasurements(anatomy.value, feet.left.ankleHeight, feet.right.ankleHeight,
+                  AutoMovieHumanBodyAnatomy.resolve(admitted.value)));
             },
             bodySections: () => {
               const member = find(context, source);
               if (!member) return unavailable("bodySections", "a registered Human");
               // The same demand as a dressed Human's, so both read one surface.
-              const prepared = prepareHumanSurface(context, member, {
+              const prepared = hear(prepareHumanSurface(context, member, {
                 piecesChord: HUMAN_REFERENCE_SAMPLING.piecesChord,
                 detail: "coordinates",
-              }, calibration, skeleton);
+              }, calibration, skeleton));
               return prepared.success ? registered.sections(context, prepared.value) : prepared;
             },
             skinPreparation: (): IProjection<"skinPreparation"> =>
@@ -452,12 +533,12 @@ export function installHumanModel(
                 };
               });
               if (!prepared.success) return prepared;
-              return registered.appearance(context, prepared.value, author, demand.size);
+              return withHumanWarnings(prepared.warnings, registered.appearance(context, prepared.value, author, demand.size));
             },
             skin: (): IProjection<"skin"> => {
               const prepared: IProjection<"skinPreparation"> = results.skinPreparation!();
               if (!prepared.success) return prepared;
-              return registered.skin(context, prepared.value);
+              return withHumanWarnings(prepared.warnings, registered.skin(context, prepared.value));
             },
             wearer: (): IProjection<"wearer"> => {
               neutralWearer ??= resolveWearer();
@@ -465,7 +546,7 @@ export function installHumanModel(
             },
             wearerSkin: (): IProjection<"wearerSkin"> => {
               const prepared = prepareWearer();
-              return prepared.success ? registered.wearerSkin(context, prepared.value) : prepared;
+              return prepared.success ? withHumanWarnings(prepared.warnings, registered.wearerSkin(context, prepared.value)) : prepared;
             },
             garmentMeasurements: (): IProjection<"garmentMeasurements"> => {
               const neutral: IProjection<"wearer"> = results.wearer!();
@@ -515,7 +596,7 @@ export function installHumanModel(
                 ("type" in source && source.type === "skin") || ("target" in source && source.target === "skin")
               )) {
                 const skin: IProjection<"skin"> = results.skin!();
-                return skin.success ? { success: true, value: skin.value.model } : skin;
+                return skin.success ? { ...skin, value: skin.value.model } : skin;
               }
               if (typeof source === "string" || ("type" in source && source.type === "human") ||
                   ("target" in source && source.target === "human"))
@@ -653,21 +734,14 @@ export function installHumanModel(
               const member: IAutoMovieCompilerQueryContext.IMember<IAutoMovieHumanInput> | undefined = find(context, source);
               if (!member) return unavailable("anthropometry", "a registered Human");
               if (!member.child("parameters")) return unavailable("anthropometry", "body measurements");
-              return body(context, { type: "content", input: {
+              return hear(body(context, { type: "content", input: {
                 anatomy: member.child("parameters")!.child("body")!.child("anatomy")!.value,
                 prior: member.field("prior")?.value,
-              } });
+              } }));
             },
             skeleton: (): IProjection<"skeleton"> => {
               const member: IAutoMovieCompilerQueryContext.IMember<IAutoMovieHumanInput> | undefined = find(context, source);
-              if (!member) return unavailable("skeleton", "a registered Human");
-              if (member.child("bones") || member.child("observations")?.child(0)) {
-                const result = stations(member);
-                if (!result.success) return result;
-                return skeleton(context, { type: "content", input: humanRigObservations(result.value, "T") });
-              }
-              const result = generated(member);
-              return result.success ? { success: true, value: result.value.skeleton } : result;
+              return member ? resolveSkeleton(member) : unavailable("skeleton", "a registered Human");
             },
             bodyMeasure: (): IProjection<"bodyMeasure"> => {
               const member = find(context, source);
@@ -753,14 +827,43 @@ export function installHumanModel(
                 geometry.value.map(({ carrier, shapes }) => [carrier.bone, shapes]),
               ) };
             },
-            // @todo Make the rig of the figure from its joint table, carriers and solids.
-            rig: (): IProjection<"rig"> => unavailable("rig", "a rig that the figure makes"),
+            rig: (): IProjection<"rig"> => {
+              const member = find(context, source) ?? skinHuman(context, source);
+              if (!member) return unavailable("rig", "a registered Human or skin");
+              const rig = resolveSkeleton(member);
+              if (!rig.success) return rig;
+              const bones = bind(context, { type: "content", input: drawing(member, rig.value) });
+              if (!bones.success) return bones;
+              const observations = member.field("segmentMasses")?.value;
+              const anatomy = member.child("parameters")?.child("body")?.child("anatomy");
+              // The jaw turns about the hinge of the skin that this person would have.
+              const face = member.child("parameters") ? prepareHumanSurface(context, member, {
+                piecesChord: HUMAN_REFERENCE_SAMPLING.piecesChord, detail: "coordinates",
+              }, calibration, skeleton) : null;
+              const hinge = face?.success && face.value.bind ? jaw(context, { type: "content", input: {
+                parameters: face.value.parameters, bind: face.value.bind, ...(face.value.jaw ? { jaw: face.value.jaw } : {}),
+              } }) : null;
+              // Without a hinge the figure keeps the weights of its face, and the reason stands beside it.
+              const reasons = [...unweighedParts(member), ...[face, hinge].flatMap((result) => result === null ? [] :
+                [...(result.success ? [] : result.errors), ...(result.warnings ?? [])]
+                  .map((error) => ({ ...error, severity: "warning" as const })))];
+              const made = figure(context, { type: "content", input: {
+                jaw: hinge?.success ? hinge.value : null,
+                rig: rig.value, bones: bones.value,
+                weights: {
+                  observations: observations?.length ? observations : undefined,
+                  massKg: member.field("massKg")?.value, prior: member.field("prior")?.value,
+                },
+                sex: anatomy?.child("sex")?.value, stature: anatomy?.child("stature")?.value,
+              } });
+              return made.success
+                ? { ...made, value: { ...made.value, id: member.id }, warnings: [...reasons, ...(made.warnings ?? [])] } : made;
+            },
             humanSegments: (): IProjection<"humanSegments"> => {
               const member = find(context, source);
               if (!member) return unavailable("humanSegments", "a registered Human");
               const observations = member.field("segmentMasses")?.value;
-              if (!observations?.length && (member.child("bones") || member.child("observations")?.child(0)))
-                return unavailable("humanSegments", "measured masses for every physical carrier, including the fingers");
+              told.push(...unweighedParts(member));
               const rig = results.skeleton!();
               if (!rig.success) return rig;
               const bones = bind(context, { type: "content", input: drawing(member, rig.value) });
@@ -768,15 +871,25 @@ export function installHumanModel(
               const result = segments(context, { type: "content", input: {
                 rig: rig.value, bones: bones.value, observations,
                 massKg: member.field("massKg")?.value, prior: member.field("prior")?.value,
+                stature: member.child("parameters")?.child("body")?.child("anatomy")?.child("stature")?.value,
               } });
-              return result.success ? { success: true, value: { ...result.value, id: member.id } } : result;
+              return result.success ? { ...result, value: { ...result.value, id: member.id } } : result;
             },
             profile: (): IProjection<"profile"> => {
-              const joints: IProjection<"jointTable"> = results.jointTable!();
-              if (!joints.success) return joints;
-              const errors: ReturnType<typeof humanDriveFindings> = humanDriveFindings(joints.value);
-              if (errors.length) return { success: false, value: null, errors };
-              return unavailable("profile", "sourced joint controller gains and skin contact material responses");
+              const member = find(context, source);
+              if (!member) return unavailable("profile", "a registered Human");
+              const rig = results.skeleton!();
+              if (!rig.success) return rig;
+              const bones = bind(context, { type: "content", input: drawing(member, rig.value) });
+              if (!bones.success) return bones;
+              const observations = member.field("segmentMasses")?.value;
+              const anatomy = member.child("parameters")?.child("body")?.child("anatomy");
+              const made = profile(context, { type: "content", input: {
+                rig: rig.value, bones: bones.value, sex: anatomy?.child("sex")?.value, stature: anatomy?.child("stature")?.value,
+                observations: observations?.length ? observations : undefined,
+                massKg: member.field("massKg")?.value, prior: member.field("prior")?.value,
+              } });
+              return made.success ? { ...made, value: { ...made.value, id: member.id } } : made;
             },
             control: (): IProjection<"control"> => {
               if (demand.type !== "control") return unavailable("control", "a channel");
@@ -807,7 +920,14 @@ export function installHumanModel(
           };
           function read<Name extends keyof IAutoMovieModelProducts>(name: Name): IProjection<Name> {
             const operation: (() => IProjection<Name>) | undefined = results[name];
-            return operation ? operation() : unavailable(name, `supported Human ${name} inputs`);
+            if (!operation) return unavailable(name, `supported Human ${name} inputs`);
+            const result: IProjection<Name> = operation();
+            // A product that hands the same finding on itself keeps its own.
+            const known: Set<string> = new Set((result.warnings ?? []).map(({ segments, reason }) => [...segments, reason].join(".")));
+            return withHumanWarnings(told.filter(({ segments, reason }) => {
+              const key: string = [...segments, reason].join(".");
+              return !known.has(key) && known.add(key);
+            }), result);
           }
           return read<Request[1]["type"]>(demand.type);
         },
@@ -815,20 +935,8 @@ export function installHumanModel(
     }
     return {
       product,
-      prepareSites: (source, names) => {
-        const bound = "type" in source ? request.with(source).model.product : product;
-        const selection = "type" in source ? { target: "human" as const, id: source.id } : source;
-        return prepareHumanSites(names, (site) => bound(selection, { type: "humanoidSite", site }));
-      },
-      polygonContacts: (profile, partIds) =>
-        request.run<IAutoMovieCompilerModel.IPolygonContacts, IAutoMovieModelReader.Finding>(
-          {}, (context) => contacts(context, { type: "content", input: humanPolygonContacts.input(profile, partIds) }),
-        ),
-      rings: (bones: Parameters<typeof humanRings>[0]) =>
-        request.run<IAutoMovieCompilerModel.IRings, IAutoMovieModelReader.Finding>(
-          {}, (context: IAutoMovieCompilerQueryContext) => rings(context, { type: "content", input: bones }),
-        ),
-      encodeSkin: (preparation: IAutoMovieModelProducts.ISkinPreparation) =>
+      carry: (carrier, asked) => carryHuman(request, product, carrier, asked),
+      archive: (_kind, preparation) =>
         request.run<IAutoMovieModelProducts.ISkinArchive, IAutoMovieModelReader.Finding>(
           {}, (context: IAutoMovieCompilerQueryContext) => registered.encode(context, preparation),
         ),
@@ -868,7 +976,20 @@ interface ISegments {
   readonly observations: readonly IAutoMovieHumanInput.ISegmentMass[] | undefined;
   readonly massKg: number | undefined;
   readonly prior: IAutoMovieHumanSurveyPrior | undefined;
+  /** Millimetres. */
+  readonly stature: number | undefined;
 }
+
+interface IFigure extends Pick<ISegments, "rig" | "bones"> {
+  /** What is known of the person's weight. */
+  readonly weights: Pick<ISegments, "observations" | "massKg" | "prior">;
+  readonly sex: IAutoMovieHumanBodyAnatomy["sex"];
+  readonly stature: number | undefined;
+  /** The hinge of the jaw, or `null` where it cannot be placed. */
+  readonly jaw: IHumanJawJoint | null;
+}
+
+interface IDriven extends ISegments, Pick<IFigure, "sex"> {}
 
 interface IPose {
   readonly rig: IAutoMovieHumanSharedSkeleton;
@@ -927,6 +1048,19 @@ function unavailable(
     success: false, value: null,
     errors: [humanFinding("human." + name, "unsupported", [], expected, `Cannot resolve ${name} without ${expected}.`)],
   };
+}
+
+/** Tell that the masses of a person whose joints were measured come from a prior, where no part was weighed. */
+function unweighedParts(
+  member: IAutoMovieCompilerQueryContext.IMember<IAutoMovieHumanInput>,
+): readonly IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>[] {
+  if (member.field("segmentMasses")?.value?.length || !(member.child("bones") || member.child("observations")?.child(0))) return [];
+  return [{
+    ...humanFinding("human.humanSegments", "unsupported", ["segmentMasses"],
+      "measured masses for every physical carrier, including the fingers",
+      "The joints of this person were measured, but no part was weighed. A prior gives the masses."),
+    severity: "warning",
+  }];
 }
 
 function site(source: IAutoMovieCompilerModel.IProduct[0]): IAutoMovieCompilerRequest.ISite {

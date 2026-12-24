@@ -10,12 +10,13 @@ import { readLinkDistance } from "./readLinkDistance";
  * Read one pair at one place of the domain.
  *
  * @param enough Metres above the gap beyond which a lower bound will do.
+ * @param short Metres below the gap beyond which it is a breach.
  */
 export function readClearanceEnd(
   { type, a, b, gap, read, balls }: IClearancePair,
   { at, places, counts }: IClearancePose,
   enough: number,
-  slack: number,
+  short: number,
   work: IClearanceWorkspace,
 ): IClearanceEnd {
   const { best, trial } = work;
@@ -36,7 +37,7 @@ export function readClearanceEnd(
     near: near - gap,
     far: far - gap,
     normal,
-    breach: counts && far - gap < -slack
+    breach: counts && far - gap < -short
       ? { at, distance: far, pointA: { ...pointA }, pointB: { ...pointB }, normal: { ...best.normal } }
       : null,
   };

@@ -13,8 +13,7 @@ export namespace AutoMovieArchetypeFieldHockeyStick {
    * the Rules let only the side to the player's left be flat, with the toe pointing
    * away from the player.
    *
-   * @param params The optional identifier and dimensions fixed within their
-   *   recorded bands.
+   * @param params The measured weight and head, and any size the author states.
    * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
    */

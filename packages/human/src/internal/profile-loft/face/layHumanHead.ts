@@ -1,6 +1,7 @@
 import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
+  IAutoMovieConstructionDiagnostic,
   IAutoMovieHumanBodyMeasures,
   IAutoMovieHumanHeadIdentity,
 } from "@automovie/interface";
@@ -11,6 +12,7 @@ import { HUMAN_HEAD_SITES } from "../limb/HUMAN_HEAD_SITES";
 import type { IHumanLimbTube } from "../limb/IHumanLimbTube";
 import { placeHumanNeckMiddle } from "../limb/placeHumanNeckMiddle";
 import { prepareHumanLimbTube } from "../limb/prepareHumanLimbTube";
+import { noteHumanGirths } from "../noteHumanGirths";
 import type { IHumanHead } from "./IHumanHead";
 import { measureHumanHead } from "./measureHumanHead";
 
@@ -34,6 +36,9 @@ interface INet {
   readonly turn: number;
 }
 const ROUNDS: number = 12;
+/** Half the way over which the slope of the face is read, in millimetres, and the steepest one that counts: the side of the nose. */
+const SPAN: number = 0.5;
+const STEEPEST: number = 4;
 
 /**
  * Lay the head of one person on the neck's joints and the eyes.
@@ -43,9 +48,11 @@ const ROUNDS: number = 12;
  * lengths and breadths give them.
  *
  * @param joints Joints of the person, in millimetres: left, up and forward.
+ * @param notes Takes what the head does not reach.
  */
 export function layHumanHead(
   joints: Readonly<Record<string, AutoMovieVector3Tuple>>, measures: IAutoMovieHumanBodyMeasures, head: IAutoMovieHumanHeadIdentity,
+  notes: IAutoMovieConstructionDiagnostic[],
 ): IHumanHead {
   const joint = (name: string): AutoMovieVector3Tuple => {
     const place: AutoMovieVector3Tuple | undefined = joints[name];
@@ -57,7 +64,7 @@ export function layHumanHead(
     [0, eye[1] + up * head.height, eye[2] + ahead * head.length];
   const tube: IHumanLimbTube = prepareHumanLimbTube(HUMAN_HEAD_FORM,
     [joint("neck"), placeHumanNeckMiddle(joint("neck"), joint("atlas")), inside(HUMAN_HEAD_SITES.sella), inside(HUMAN_HEAD_SITES.crown)], [0, 0, 1],
-    { ...measures, headCircumference: head.circumference });
+    { ...measures, headCircumference: head.circumference }, noteHumanGirths(notes, "head"));
   const own: ISites = Object.fromEntries(Object.entries(HUMAN_HEAD_SITES.landmarks)
     .map(([name, { place, direction }]) => [name, tube.at(place, direction)])) as ISites;
   const { goals, stomion, tragion } = measureHumanHead(own, eye[1], measures, head);
@@ -70,8 +77,13 @@ export function layHumanHead(
     pairs.push([held, held]);
   }
   const carry: IHumanHead["carry"] = prepareCarry(pairs);
+  const front: IHumanHead["front"] = prepareLook(tube, carry, NET, [0, 1, 2]);
   return {
-    tube, carry, stomion, tragion, front: prepareLook(tube, carry, NET, [0, 1, 2]), side: prepareLook(tube, carry, BESIDE, [1, 2, 0]),
+    tube, carry, stomion, tragion, front,
+    steep: (left, height) => Math.min(STEEPEST, Math.hypot(1,
+      (front(left + SPAN, height) - front(Math.max(0, left - SPAN), height)) / (2 * SPAN),
+      (front(left, height + SPAN) - front(left, height - SPAN)) / (2 * SPAN))),
+    side: prepareLook(tube, carry, BESIDE, [1, 2, 0]),
     landmarks: Object.fromEntries(Object.entries(own).map(([name, place]) => [name, carry(place)])) as ISites,
   };
 }

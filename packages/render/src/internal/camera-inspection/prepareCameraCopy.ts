@@ -1,5 +1,6 @@
 import * as THREE from "three";
 
+import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
 import { fitCameraAspect } from "./fitCameraAspect";
 
 /**
@@ -20,7 +21,7 @@ export function prepareCameraCopy(): (
 ) => THREE.Camera {
   let held: THREE.Camera | undefined;
   return (source: THREE.Camera, aspect: number): THREE.Camera => {
-    source.updateWorldMatrix(true, false);
+    updateWorldPlacement(source);
     if (held === undefined || held.constructor !== source.constructor) {
       held = source.clone();
       // What hangs on the source is drawn where the source is.

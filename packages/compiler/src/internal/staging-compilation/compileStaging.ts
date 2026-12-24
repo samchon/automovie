@@ -1,130 +1,121 @@
 import type {
   IAutoMovieCompilerReference,
   IAutoMovieDeclaration,
+  IAutoMovieResolvedDecision,
+  IAutoMovieResolvedReads,
+  IAutoMovieResolvedStaging,
   IAutoMovieRig,
-  IAutoMovieStagedMotion,
+  IAutoMovieStagedState,
   IAutoMovieStaging,
   IAutoMovieStagingCompilation,
-  IAutoMovieStagingContinuation,
-  IAutoMovieStagingReport,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
+import { AutoMovieKinematicsStagingReading } from "@automovie/kinematics";
 
-import type { IMovement } from "./IMovement";
-import type { IPassState } from "./IPassState";
+import type { IDrawn } from "./IDrawn";
+import type { ILegRead } from "./ILegRead";
 import type { IPasses } from "./IPasses";
-import type { IPlayed } from "./IPlayed";
-import type { ITimed } from "./ITimed";
-import type { IWay } from "./IWay";
-import { failMissed } from "./failMissed";
-import { layWays } from "./layWays";
-import { playMovement } from "./playMovement";
-import { playSteps } from "./playSteps";
+import { addressKey } from "./addressKey";
+import { continueStaging } from "./continueStaging";
+import { distinctFindings } from "./distinctFindings";
+import { failedStatements } from "./failedStatements";
+import { findingsOf } from "./findingsOf";
+import { locateFindings } from "./locateFindings";
+import { muteStatement } from "./muteStatement";
+import { playStaging } from "./playStaging";
 import { readDeclaration } from "./readDeclaration";
-import { refuseMissing } from "./refuseMissing";
-import { setTimes } from "./setTimes";
-import { stagingFinding } from "./stagingFinding";
-import { stretchTimes } from "./stretchTimes";
+import { silenceStatements } from "./silenceStatements";
+import { standStaging } from "./standStaging";
 
 /**
- * Compile one staging: read it, set its times, work out its movement, write and judge it.
+ * Compile one staging: read it, and play as much of it as can be played.
  *
- * The movement is worked out again only where a limit of a rig needs more time, a counted
- * number of times. Nothing changes a curve behind that, so the report speaks of what is
- * played.
+ * When it cannot be played whole, the statements that stand in the way are left out, and it is
+ * tried again. Each time one goes at least, so the work ends, at the latest with bodies that stand
+ * where they begin. So whatever is declared, a staging that can be read has a motion. Everything
+ * that was left out or went otherwise than declared is told at its place beside it.
+ *
+ * What is decided while it is played is read into it, so each reading has numbers of its own. What
+ * was left out once is left out of each of them.
  */
 export function compileStaging(props: {
   readonly passes: IPasses;
   readonly staging: IAutoMovieStaging;
-  readonly continues: IAutoMovieStagingContinuation | null;
+  readonly continues: IAutoMovieStagedState | null;
   readonly rig: (
     reference: IAutoMovieCompilerReference<IAutoMovieDeclaration["type"]>,
-  ) => IAutoMovieStagingResult<IAutoMovieRig>;
-}): IAutoMovieStagingResult<IAutoMovieStagingCompilation> {
-  const { passes } = props;
-  const read: ReturnType<typeof readDeclaration> = readDeclaration(props);
-  if (!read.success) return read;
-  const { staging, reads } = read.value;
-  const missing: ReturnType<typeof refuseMissing> = [
-    ...(props.continues === null
-      ? []
-      : [
-          stagingFinding({
-            kind: "unsupported",
-            segments: [],
-            value: props.continues.second,
-            expected: "A staging that begins at stated places",
-            reason: "The state of an earlier motion cannot be taken over yet.",
-            fix: "Give every body a start.",
-          }),
-        ]),
-    ...refuseMissing(staging),
-  ];
-  if (missing.length > 0) return { success: false, value: null, errors: missing };
+  ) => IAutoMovieStagingResult<IAutoMovieRig, IAutoMovieRig | null>;
+}): IAutoMovieStagingResult<IAutoMovieStagingCompilation, IAutoMovieStagingCompilation | null> {
+  const { passes, continues } = props;
+  const declared: ReturnType<typeof readDeclaration> = readDeclaration(props);
+  if (declared.value === null) return answer(findingsOf(declared), null);
+  const { reads: all, rigs } = declared.value;
+  const whole: IAutoMovieResolvedStaging = continueStaging(declared.value.staging, continues);
+  const { id } = whole.staging;
+  const told: IPasses.IFinding[] = [...findingsOf(declared)];
 
-  const ways: IAutoMovieStagingResult<readonly IWay[]> = layWays({ passes, staging, reads });
-  if (!ways.success) return ways;
-  const solve = (state: IPassState): IAutoMovieStagingResult<ITimed> =>
-    setTimes({ passes, staging, reads, ways: ways.value, state });
-  let state: IPassState = { durations: [], wanted: [], refused: new Set(), counts: new Map() };
-  const first: IAutoMovieStagingResult<ITimed> = solve(state);
-  if (!first.success) return first;
-  let timed: ITimed = first.value;
-  let played: IPlayed;
+  /** Statements that are left out because the staging could not be played with them, by `addressKey`. */
+  const failed: Set<string> = new Set();
+  /** Those without which a reading that failed can be made. */
+  let unread: readonly string[] = [];
   for (;;) {
-    const one: IAutoMovieStagingResult<IPlayed> = playSteps(timed);
-    if (!one.success) return one;
-    played = one.value;
-    const stretched: ReturnType<typeof stretchTimes> = stretchTimes(timed, state, played.checked.violations, solve);
-    if (stretched.next === null) {
-      played = { ...played, rounds: [...played.rounds, ...stretched.rounds] };
-      break;
-    }
-    ({ timed, state } = stretched.next);
+    const played: ReturnType<typeof playStaging> = playStaging(passes, readLeg);
+    if (played.success) return answer([...told, ...played.value.findings], played.value.compilation);
+    const staging: IAutoMovieResolvedStaging = played.value?.staging ?? playable(whole);
+    // A reading leads its findings to the declaration itself.
+    told.push(...(played.value === null ? findingsOf(played) : declare(staging, findingsOf(played))));
+    const more: readonly string[] = played.value === null ? unread : failedStatements(staging, played.errors);
+    more.forEach((name) => failed.add(name));
+    if (more.length > 0) continue;
+    const drawn: IDrawn = standStaging(passes, staging);
+    return answer([...told, ...declare(staging, drawn.findings)], drawn.compilation);
   }
 
-  const motion: IAutoMovieStagingResult<IAutoMovieStagedMotion> = writeMovement(timed, played.movement, "");
-  if (!motion.success) return motion;
-  const laid: IAutoMovieStagingResult<IAutoMovieStagedMotion | null> = writeLaid(timed, played.movement);
-  if (!laid.success) return laid;
-  const report: IAutoMovieStagingResult<IAutoMovieStagingReport> = passes.reportStaging(staging.staging.id, {
-    staging,
-    schedule: timed.schedule,
-    motion: motion.value,
-    masses: played.movement.masses,
-    laid: laid.value,
-    held: played.held,
-    rounds: played.rounds,
-    untested: played.checked.untested,
-    assumed: [
-      ...timed.hurried.map((statement) => ({ statement, what: { type: "duration" as const } })),
-      ...played.assumed,
-    ],
-  });
-  if (!report.success) return report;
-  const errors: ReturnType<typeof failMissed> = failMissed({ staging, report: report.value });
-  if (errors.length > 0) return { success: false, value: null, errors };
-  return {
-    success: true,
-    value: { motion: motion.value, report: report.value },
-    ...(read.warnings === undefined ? {} : { warnings: read.warnings }),
-  };
+  /** Read the staging with what is decided, without what is left out. */
+  function readLeg(decided: readonly IAutoMovieResolvedDecision[]): IAutoMovieStagingResult<ILegRead, ILegRead | null> {
+    const again: IAutoMovieStagingResult<IAutoMovieResolvedStaging, IAutoMovieResolvedStaging | null> =
+      decided.length === 0 ? { success: true, value: whole } : passes.readStaging(`${id}/${decided.length}`, { staging: props.staging, rigs, decided });
+    if (again.value === null) {
+      unread = failedStatements(playable(whole), []);
+      return { success: false, value: null, errors: findingsOf(again) };
+    }
+    const staging: IAutoMovieResolvedStaging = playable(continueStaging(again.value, continues));
+    const reads: IAutoMovieStagingResult<IAutoMovieResolvedReads> =
+      staging === declared.value!.staging
+        ? { success: true, value: all }
+        : locateFindings(staging, staging.statements, passes.findReads(`${id}/${decided.length}/played`, { staging }));
+    const errors: readonly IPasses.IFinding[] = [...findingsOf(again), ...declare(staging, findingsOf(reads))];
+    if (!reads.success) {
+      unread = failedStatements(staging, reads.errors);
+      return { success: false, value: null, errors };
+    }
+    const value: ILegRead = { staging, reads: reads.value };
+    return errors.length === 0 ? { success: true, value } : { success: false, value, errors };
+  }
+
+  function playable(staging: IAutoMovieResolvedStaging): IAutoMovieResolvedStaging {
+    // A frame that leaves out no statement is one of the movement that is played.
+    const plain: IAutoMovieResolvedStaging = silenceStatements(staging, new Set());
+    if (failed.size === 0) return plain;
+    return { ...plain, statements: plain.statements.map((one) => (failed.has(addressKey(one.address)) ? muteStatement(one) : one)) };
+  }
 }
 
-/** The motion before anything was corrected, or `null` where nothing states one. */
-function writeLaid(timed: ITimed, movement: IMovement): IAutoMovieStagingResult<IAutoMovieStagedMotion | null> {
-  const isStated: boolean = timed.staging.statements.some(
-    ({ statement }) => statement.type === "base" || statement.type === "path",
-  );
-  if (!isStated) return { success: true, value: null };
-  const bare: IAutoMovieStagingResult<IMovement> = playMovement(timed, { ...movement, corrections: [] });
-  return bare.success ? writeMovement(timed, bare.value, "/laid") : bare;
+/** Lead findings from their places in a text that was read to those in the declaration. */
+function declare(staging: IAutoMovieResolvedStaging, findings: readonly IPasses.IFinding[]): readonly IPasses.IFinding[] {
+  return findings.map((finding) => ({ ...finding, segments: AutoMovieKinematicsStagingReading.locate({ staging, segments: finding.segments }) }));
 }
 
-function writeMovement(
-  { passes, staging, schedule }: ITimed,
-  { pieces, masses }: IMovement,
-  part: string,
-): IAutoMovieStagingResult<IAutoMovieStagedMotion> {
-  return passes.writeMotion(`${staging.staging.id}${part}`, { staging, schedule, pieces, masses, loose: [], events: [] });
+/** The motion, if there is one, with everything that is to be said about it. */
+function answer(
+  all: readonly IPasses.IFinding[],
+  value: IAutoMovieStagingCompilation | null,
+): IAutoMovieStagingResult<IAutoMovieStagingCompilation, IAutoMovieStagingCompilation | null> {
+  const findings: readonly IPasses.IFinding[] = distinctFindings(all);
+  const errors: readonly IPasses.IFinding[] = findings.filter(({ severity }) => severity === "error");
+  const warnings: readonly IPasses.IFinding[] = findings.filter(({ severity }) => severity !== "error");
+  const beside = warnings.length === 0 ? {} : { warnings };
+  return errors.length === 0 && value !== null
+    ? { success: true, value, ...beside }
+    : { success: false, value, errors, ...beside };
 }

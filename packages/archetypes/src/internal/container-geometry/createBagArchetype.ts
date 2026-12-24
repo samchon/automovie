@@ -17,6 +17,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { BAG_BANDS } from "../handheld-accessories/BAG_BANDS";
 import { sheetOf } from "../yielding-parts/sheetOf";
 import { specimenChoice } from "../authored-measures/specimenChoice";
@@ -34,26 +35,22 @@ import { declareTotePocket } from "./declareTotePocket";
 type Dimension = AutoMovieArchetypeBag.Dimension;
 type Quantity = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
-const WEBBING: string = "#5a4630";
 const SIDES = [
   { id: "left", out: 1 },
   { id: "right", out: -1 },
 ] as const;
 
-/** What each kind of bag looks and sounds like. */
-const COVERS: Readonly<
-  Record<
-    AutoMovieArchetypeBag.Kind,
-    { color: string; acoustic: AutoMovieAcousticMaterial }
-  >
+/** What each kind of bag sounds like. */
+const ACOUSTICS: Readonly<
+  Record<AutoMovieArchetypeBag.Kind, AutoMovieAcousticMaterial>
 > = {
-  tote: { color: "#b08d57", acoustic: "soft" },
-  backpack: { color: "#b08d57", acoustic: "soft" },
-  suitcase: { color: "#3d4a5c", acoustic: "plastic" },
-  briefcase: { color: "#3d4a5c", acoustic: "soft" },
-  toolbox: { color: "#c8a020", acoustic: "metal" },
-  handbag: { color: "#b08d57", acoustic: "soft" },
-  duffel: { color: "#b08d57", acoustic: "soft" },
+  tote: "soft",
+  backpack: "soft",
+  suitcase: "plastic",
+  briefcase: "soft",
+  toolbox: "metal",
+  handbag: "soft",
+  duffel: "soft",
 };
 
 /**
@@ -84,18 +81,15 @@ export function createBagArchetype(
   const { kind } = params;
   const { zip } = params;
   const build = { ...BAG_BUILDS[kind], ...params.build };
-  const shell =
-    kind === "tote"
-      ? undefined
-      : declareBagShell(kind, build, COVERS[kind].color);
+  const shell = kind === "tote" ? undefined : declareBagShell(kind, build);
   const fittings: IBagFittings = join(
     ...(shell === undefined ? [] : [shell]),
     declareFittings(params, build),
     ...(params.kind === "suitcase" && params.hoist === true
-      ? [declareBagHoist()]
+      ? [declareBagHoist(build.webbingColor)]
       : []),
     ...(params.kind === "suitcase" && params.wheels !== undefined
-      ? [declareBagWheels(build.fork)]
+      ? [declareBagWheels(build)]
       : []),
     ...(zip === undefined
       ? []
@@ -124,7 +118,7 @@ export function createBagArchetype(
     draw: drawBag(params, build, seed),
     parts: [
       ...(shell === undefined
-        ? [{ id: "body", shape: bottom, color: COVERS[kind].color }]
+        ? [{ id: "body", shape: bottom, color: build.coverColor }]
         : []),
       // What the bag holds fills a closed bag and lies on a tote's bottom.
       ...(loaded
@@ -159,11 +153,11 @@ export function createBagArchetype(
       ...fittings.connections,
     ],
     joints: fittings.joints,
-    sites: fittings.sites,
+    sites: touching(fittings.sites),
     physics: {
       mass: loaded ? sum(dim("mass"), dim("load")) : dim("mass"),
       material: "composite",
-      acoustic: COVERS[kind].acoustic,
+      acoustic: ACOUSTICS[kind],
     },
   };
 }
@@ -422,19 +416,38 @@ function declareFittings(
     sum(dim("handleClearance"), bar),
     dim("handleLength"),
     bar,
+    build.webbingColor,
   );
   switch (params.kind) {
     case "tote":
       return join(
-        declareToteWalls(params.sheet, build.wall),
-        declareCarry("handle", dim("handleDrop"), scaled(build.loops.handle, dim("width")), bar),
-        declareCarry("strap", dim("strapDrop"), scaled(build.loops.strap, dim("width")), bar),
+        declareToteWalls(params.sheet, build),
+        declareCarry(
+          "handle",
+          dim("handleDrop"),
+          scaled(build.loops.handle, dim("width")),
+          bar,
+          build.webbingColor,
+        ),
+        declareCarry(
+          "strap",
+          dim("strapDrop"),
+          scaled(build.loops.strap, dim("width")),
+          bar,
+          build.webbingColor,
+        ),
       );
     case "backpack":
       return join(
-        declareCarry("handle", dim("handleClearance"), dim("handleLength"), bar),
+        declareCarry(
+          "handle",
+          dim("handleClearance"),
+          dim("handleLength"),
+          bar,
+          build.webbingColor,
+        ),
         declareShoulderStraps(
-          build.straps,
+          build,
           bar,
           params.wear === undefined ? undefined : dim("strapClearance"),
         ),
@@ -445,9 +458,10 @@ function declareFittings(
         difference(dim("handleDrop"), bar),
         dim("handleLength"),
         bar,
+        build.webbingColor,
       );
     case "suitcase":
-      return join(grip, declarePull(build.pull, bar));
+      return join(grip, declarePull(build, bar));
     case "briefcase":
     case "duffel":
     case "toolbox":
@@ -459,7 +473,7 @@ function declareFittings(
  * A suitcase's second handle, a bar standing off the left (`+X`) face, by which
  * and the top one two hands hoist it.
  */
-function declareBagHoist(): IBagFittings {
+function declareBagHoist(webbing: string): IBagFittings {
   const radius: Quantity = scaled(0.5, dim("handleDiameter"));
   const stand: Quantity = sum(
     scaled(0.5, dim("width")),
@@ -478,7 +492,7 @@ function declareBagHoist(): IBagFittings {
           from: { part: null, offset: { x: stand, y: low } },
           to: { part: null, offset: { x: stand, y: high } },
         },
-        color: WEBBING,
+        color: webbing,
       },
       ...[
         { id: "low", y: low },
@@ -500,7 +514,7 @@ function declareBagHoist(): IBagFittings {
             },
             to: { part: null, offset: { x: stand, y: end.y } },
           },
-          color: WEBBING,
+          color: webbing,
         }),
       ),
     ],
@@ -638,6 +652,7 @@ function declareCarry(
   rise: Quantity,
   span: Quantity,
   radius: Quantity,
+  webbing: string,
 ): IBagFittings {
   const top: Quantity = sum(dim("height"), rise);
   const half: Quantity = scaled(0.5, span);
@@ -651,7 +666,7 @@ function declareCarry(
           from: { part: null, offset: { x: scaled(-1, half), y: top } },
           to: { part: null, offset: { x: half, y: top } },
         },
-        color: WEBBING,
+        color: webbing,
       },
       ...SIDES.map(
         (
@@ -673,7 +688,7 @@ function declareCarry(
               offset: { x: scaled(side.out, half), y: top },
             },
           },
-          color: WEBBING,
+          color: webbing,
         }),
       ),
     ],
@@ -705,7 +720,7 @@ function declareCarry(
  */
 function declareToteWalls(
   sheet: AutoMovieArchetypeBag.IToteParams["sheet"],
-  wall: number,
+  { wall, coverColor }: AutoMovieArchetypeBag.IBuild,
 ): IBagFittings {
   const walls = [
     { id: "wall-front", edge: { z: "max" } },
@@ -731,7 +746,7 @@ function declareToteWalls(
           height: tall,
           depth: "z" in side.edge ? wall : reach,
         },
-        color: COVERS.tote.color,
+        color: coverColor,
         ...sheetOf(sheet, "y", ["handle", "strap", "inside"]),
       }),
     ),
@@ -779,7 +794,7 @@ function declareToteWalls(
  *   stiff bar until one does.
  */
 function declareShoulderStraps(
-  shares: AutoMovieArchetypeBag.IStraps,
+  { straps: shares, webbingColor: webbing }: AutoMovieArchetypeBag.IBuild,
   radius: Quantity,
   clearance: Quantity | undefined,
 ): IBagFittings {
@@ -815,7 +830,7 @@ function declareShoulderStraps(
             from: { ...back, offset: { x: strap.x, y: low, z: behind } },
             to: { ...back, offset: { x: strap.x, y: high, z: behind } },
           },
-          color: WEBBING,
+          color: webbing,
         },
         ...(clearance === undefined ? [] : ends).map(
           (
@@ -831,7 +846,7 @@ function declareShoulderStraps(
               from: { ...back, offset: { x: strap.x, y: end.y, z: face } },
               to: { ...back, offset: { x: strap.x, y: end.y, z: behind } },
             },
-            color: WEBBING,
+            color: webbing,
           }),
         ),
       ],
@@ -863,7 +878,7 @@ function declareShoulderStraps(
 
 /** A suitcase's pull bar on two posts that slide up out of its back. */
 function declarePull(
-  pull: AutoMovieArchetypeBag.IPull,
+  { pull, trimColor, metalColor }: AutoMovieArchetypeBag.IBuild,
   radius: Quantity,
 ): IBagFittings {
   const back = { part: null } as const;
@@ -883,7 +898,7 @@ function declarePull(
           from: { ...back, offset: { ...offset, x: scaled(-1, half) } },
           to: { ...back, offset: { ...offset, x: half } },
         },
-        color: "#22262b",
+        color: trimColor,
       },
       ...SIDES.map(
         (
@@ -909,7 +924,7 @@ function declarePull(
               offset: { ...offset, x: scaled(side.out, half) },
             },
           },
-          color: "#8a8d91",
+          color: metalColor,
         }),
       ),
     ],

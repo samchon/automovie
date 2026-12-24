@@ -6,6 +6,8 @@ import type { IMassSize } from "./IMassSize";
 import type { IMassSpan } from "./IMassSpan";
 import type { IMassSquare } from "./IMassSquare";
 import type { IMassWishRow } from "./IMassWishRow";
+import { boundPhaseLift } from "./boundPhaseLift";
+import { controlPolynomial } from "./controlPolynomial";
 import { cutLevelCurve } from "./cutLevelCurve";
 import { derivePolynomial } from "./derivePolynomial";
 import { fallMass } from "./fallMass";
@@ -14,6 +16,7 @@ import { flyMass } from "./flyMass";
 import { jumpMassState } from "./jumpMassState";
 import { readPolynomial } from "./readPolynomial";
 import { sumMassForces } from "./sumMassForces";
+import { turnsToSlide } from "./turnsToSlide";
 
 /** Places in a span at which a square of straight lines is summed exactly, each with half its length. */
 const GAUSS: readonly number[] = [0.5 - Math.sqrt(1 / 12), 0.5 + Math.sqrt(1 / 12)];
@@ -25,7 +28,8 @@ const GAUSS: readonly number[] = [0.5 - Math.sqrt(1 / 12), 0.5 + Math.sqrt(1 / 1
  * each span with contacts, straight between them. So a span is a cubic, and a flight is
  * decided by its begin. Where contacts begin or end with a flight they give no force, so
  * the load grows from 0 and fades to 0. The goal is the least integral of the squared
- * acceleration, or of its difference from that of a base.
+ * acceleration, or of its difference from that of a base. Where a contact begins or ends to slide
+ * its friction jumps, and the acceleration may too.
  *
  * Height `k` is unknown `2 k` and its speed `2 k + 1`.
  *
@@ -40,7 +44,7 @@ export function stateMassHeight(group: ILevelGroup, spans: readonly IMassSpan[],
   const pushes: (readonly [number, number] | null)[] = [];
 
   for (const [index, span] of spans.entries()) {
-    const { source, bears, lift: [weakest, strongest], resists } = phases[span.phase]!;
+    const { source, bears, resists } = phases[span.phase]!;
     const h: number = span.end - span.begin;
     const next: IMassSpan | undefined = spans[index + 1];
     const last: IMassSpan | undefined = spans[index - 1];
@@ -52,22 +56,35 @@ export function stateMassHeight(group: ILevelGroup, spans: readonly IMassSpan[],
       const before: readonly [number, number] | null | undefined = pushes[index - 1];
       const entered: IMassJump | undefined = last && last.phase !== span.phase ? jumpMassState(phases[span.phase]!, "y") : undefined;
       const joined: boolean = phases[span.phase]!.joins.length === 0;
-      const a0: number = before && (joined || !entered) ? before[1] : units.push(fall) - 1;
+      const slips: boolean = !!last && turnsToSlide(phases[last.phase]!, phases[span.phase]!, span.begin);
+      const a0: number = before && !slips && (joined || !entered) ? before[1] : units.push(fall) - 1;
       const a1: number = units.push(fall) - 1;
       accelerations = [a0, a1];
-      if (before && entered && a0 !== before[1])
+      if (before && entered && !slips && a0 !== before[1])
         rows.push({ on: [[a0, 1], [before[1], -entered.kept]], lower: entered.acceleration, upper: entered.acceleration, unit: fall });
       rows.push({ on: [[y0, kept], [s0, kept * h], [a0, (kept * h * h) / 3], [a1, (kept * h * h) / 6], [y1, -1]], lower: -place, upper: -place, unit: length });
       rows.push({ on: [[s0, kept], [a0, (kept * h) / 2], [a1, (kept * h) / 2], [s1, -1]], lower: -gained, upper: -gained, unit: speed });
       // What moves along resists the level motion too, which is not known yet. The level program counts that part.
-      const whole: number = source.mass + (resists?.[1]![1]! ?? 0);
+      const whole: number = source.mass + (resists ? resists[1]![1]! : 0);
       const lift: readonly number[] = sumMassForces(group, span).all.y;
+      const bounds = boundPhaseLift(phases[span.phase]!, span, turn);
       const free: readonly [boolean, boolean] = [!!last && !phases[last.phase]!.bears, !!next && !phases[next.phase]!.bears];
       for (const [side, unknown] of accelerations.entries()) {
         const fallen: number = (readPolynomial(lift, side * h) - source.mass * gravity) / whole;
+        const [weakest, strongest] = bounds[side ? bounds.length - 1 : 0]!;
         if (free[side] && (side === 1 || joined)) rows.push({ on: [[unknown, 1]], lower: fallen, upper: fallen, unit: fall });
         else if (weakest > -Infinity || strongest < Infinity)
           rows.push({ on: [[unknown, 1]], lower: fallen + weakest / whole, upper: fallen + strongest / whole, unit: fall, states: "load", piece: index });
+      }
+      // A bound that changes is asked between the ends too, at the control numbers of its curve.
+      if (bounds.length > 1) {
+        const controls: readonly number[] = controlPolynomial(lift, h, bounds.length - 1);
+        for (const [control, [weakest, strongest]] of bounds.entries()) {
+          const part: number = control / (bounds.length - 1);
+          if (part === 0 || part === 1 || (weakest === -Infinity && strongest === Infinity)) continue;
+          const fallen: number = (controls[control]! - source.mass * gravity) / whole;
+          rows.push({ on: [[a0, 1 - part], [a1, part]], lower: fallen + weakest / whole, upper: fallen + strongest / whole, unit: fall, states: "load", piece: index });
+        }
       }
       if (source.heights)
         for (const knot of [y0, y1]) rows.push({ on: [[knot, 1]], lower: source.heights[0], upper: source.heights[1], unit: length, states: "height", piece: index });
@@ -108,7 +125,9 @@ export function stateMassHeight(group: ILevelGroup, spans: readonly IMassSpan[],
       if (final && calmed !== undefined) rows.push({ on: [[final[1], 1]], lower: calmed, upper: calmed, unit: fall });
     }
   }
-  const wishes: IMassWishRow[] = wanted.flatMap(({ second, place: { y }, rank, weight }) =>
-    y === null ? [] : [{ unknown: 2 * findMassKnot(spans, second), value: y, rank, weight }]);
+  const wishes: IMassWishRow[] = wanted.flatMap(({ second, height: told, lead, rank, weight }) => {
+    const value: number | null = told ?? lead;
+    return value === null ? [] : [{ on: [[2 * findMassKnot(spans, second), 1]], value, slack: 0, unit: length, rank, weight }];
+  });
   return { units, size: fall, rows, squares, wishes, pushes };
 }

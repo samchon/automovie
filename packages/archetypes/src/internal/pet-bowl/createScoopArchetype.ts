@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypePetBowl } from "../../models/props/household/AutoMovieArchetypePetBowl";
-import { PET_BOWL_BANDS } from "./PET_BOWL_BANDS";
+import { touching } from "../contact-surfaces/touching";
 import { PET_BOWL_OPTIONS } from "./PET_BOWL_OPTIONS";
 import { PET_BOWL_UNITS } from "./PET_BOWL_UNITS";
 
@@ -116,7 +116,6 @@ export function createScoopArchetype(
       id: "wall",
       shape: {
         type: "tube",
-        segments: 48,
         stations: [
           { y: 0, outer: floorOuter, inner: baseRadius },
           { y: wallHeight, outer: cupRadius, inner: wallInner },
@@ -131,8 +130,6 @@ export function createScoopArchetype(
         type: "oval",
         across: handleHalfWidth,
         along: handleHalfThickness,
-        sides: 12,
-        latitudes: 3,
         from: root,
         to: tip,
       },
@@ -184,7 +181,6 @@ export function createScoopArchetype(
       units: PET_BOWL_UNITS,
       seed,
       fixed,
-      bands: PET_BOWL_BANDS.foodScoop,
       choices: {
         kind: {
           value: "foodScoop",
@@ -206,7 +202,7 @@ export function createScoopArchetype(
     },
     parts,
     connections,
-    sites,
+    sites: touching(sites),
     physics: {
       mass: { dimension: "mass" },
       material: "plastic",

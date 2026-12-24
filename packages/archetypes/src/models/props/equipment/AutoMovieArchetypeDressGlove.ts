@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { DRESS_GLOVE_BUILD } from "../../../internal/dress-glove/DRESS_GLOVE_BUILD";
+import { DRESS_GLOVE_COLORS } from "../../../internal/dress-glove/DRESS_GLOVE_COLORS";
 import { DRESS_GLOVE_UNITS } from "../../../internal/dress-glove/DRESS_GLOVE_UNITS";
 import { createDressGloveArchetype } from "../../../internal/dress-glove/createDressGloveArchetype";
 
@@ -80,9 +81,15 @@ export namespace AutoMovieArchetypeDressGlove {
     /** Scene object ID, defaulting to `dressGlove`. */
     id?: string;
 
+    /** The glove's color, as `#rrggbb`; that of {@link COLORS} when absent. */
+    color?: string;
+
     /** What the glove is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
   }
+
+  /** The authored color of each kind. */
+  export const COLORS: Readonly<Record<Kind, string>> = DRESS_GLOVE_COLORS;
 
   /** The hand a glove is cut for. Each finger is a quarter of the palm wide. */
   export interface IBuild {

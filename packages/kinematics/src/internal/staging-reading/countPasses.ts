@@ -22,6 +22,7 @@ export function countPasses(reading: IReading, entry: IReadingEntry, { from, per
     addFinding(report, {
       kind: "missing", segments: [...segments, "period", "least"], value: node.id, expected: "The least length of a pass",
       reason: `"${node.id}" runs until a moment, and nothing bounds how many passes that takes.`, fix: "State the least seconds of a pass.",
+      remedy: { at: [...segments, "until"], to: { type: "passes", count: 1 } },
     });
     return null;
   }

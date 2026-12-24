@@ -1,3 +1,4 @@
+import { cosBinary64, sinBinary64 } from "../binary64/binary64Operations";
 import type { IRoutePiece } from "./IRoutePiece";
 import type { IRoutePose } from "./IRoutePose";
 
@@ -7,12 +8,12 @@ export function moveRoutePose({ x, z, heading }: IRoutePose, piece: IRoutePiece,
   const from: number = heading + piece.course;
   if (turn === 0) {
     const length: number = piece.length * share;
-    return { x: x + length * Math.sin(from), z: z + length * Math.cos(from), heading };
+    return { x: x + length * sinBinary64(from), z: z + length * cosBinary64(from), heading };
   }
   const radius: number = piece.length / piece.turn;
   return {
-    x: x + radius * (Math.cos(from) - Math.cos(from + turn)),
-    z: z + radius * (Math.sin(from + turn) - Math.sin(from)),
+    x: x + radius * (cosBinary64(from) - cosBinary64(from + turn)),
+    z: z + radius * (sinBinary64(from + turn) - sinBinary64(from)),
     heading: heading + turn,
   };
 }

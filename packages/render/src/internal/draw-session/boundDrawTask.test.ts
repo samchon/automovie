@@ -52,6 +52,7 @@ describe("boundDrawTask", (): void => {
       boundDrawTask(20, "Preparing", new Promise<never>((): void => {}), progress),
       { message: "Preparing did not finish, and the page reported nothing for 0.02 s" },
     );
+    assert.equal(listener, undefined);
   });
 
   test("keeps the task's value when the task settles before a later timer would", async (): Promise<void> => {

@@ -14,6 +14,9 @@ export interface IMomentNetwork {
   /** Second before which no moment to be found may lie. */
   readonly floor: number;
 
+  /** Moments that stated seconds put before the floor. It asks nothing of them. */
+  readonly early: ReadonlySet<number>;
+
   /** Whether an earlier solve has proved that the decided seconds lie in the staging. */
   readonly proved: boolean;
 

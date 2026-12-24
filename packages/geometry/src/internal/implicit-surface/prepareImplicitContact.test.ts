@@ -909,13 +909,28 @@ describe("prepareImplicitContact", () => {
     };
     const surface = prepareRegionSurface(positions, members, vr, 0, restFieldGrad, indices, normals)!();
     surface.refit(positions);
-    // Deep inside near open cut end (y = 0.01, radial 0): must sign strictly negative
-    // (-0.01 m to cap) without flipping positive at the open rim.
-    const deepInside: number = surface.signedDistance(0, 0.01, 0, positions);
-    assert.ok(deepInside < -0.008 && deepInside > -0.012, `expected ~-0.01 m inside open cylinder, got ${deepInside}`);
-    // Outside past the open cut end looking into the tube (y = -0.02): must sign strictly positive.
-    const outsideEnd: number = surface.signedDistance(0, -0.02, 0, positions);
-    assert.ok(outsideEnd > 0.018 && outsideEnd < 0.022, `expected ~+0.02 m outside cut end, got ${outsideEnd}`);
+    // The tube is a prism. On its axis an opening at a distance spans a solid angle of
+    // closed form, by the right spherical triangles of its half sides, and the winding
+    // number is what the openings leave of the full sphere.
+    const apothem: number = r * Math.cos(Math.PI / segs);
+    const opening = (far: number): number =>
+      2 * Math.PI - 2 * segs * Math.asin(Math.sin(Math.PI / segs) * far / Math.hypot(far, apothem));
+    const expected = (winding: number, nearest: number): number => (1 - 2 * winding) * nearest;
+    // The winding number is read to 1.3e-3, and the distance is scaled by twice of it.
+    const near = (actual: number, exact: number, nearest: number): void =>
+      assert.ok(Math.abs(actual - exact) <= 2 * 1.3e-3 * nearest, `expected ${exact} m, got ${actual}`);
+    // Inside near the open end, 0.01 m from it: negative, though the rim is close.
+    near(
+      surface.signedDistance(0, 0.01, 0, positions),
+      expected(1 - (opening(0.01) + opening(h - 0.01)) / (4 * Math.PI), apothem),
+      apothem,
+    );
+    // Outside, 0.02 m past the open end and looking into the tube: positive.
+    near(
+      surface.signedDistance(0, -0.02, 0, positions),
+      expected((opening(0.02) - opening(h + 0.02)) / (4 * Math.PI), Math.hypot(0.02, apothem)),
+      Math.hypot(0.02, apothem),
+    );
     // Radially outside near the rim (x = 0.07, y = 0.005): strictly positive.
     const outsideSide: number = surface.signedDistance(0.07, 0.005, 0, positions);
     assert.ok(outsideSide > 0.018, `expected > +0.018 m radially outside, got ${outsideSide}`);

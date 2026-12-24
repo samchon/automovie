@@ -39,10 +39,11 @@ export interface IPoseRow {
   readonly change: Float64Array;
 
   /**
-   * The change where one unknown grows, when it differs from the one where it falls, or
-   * `null`. A value that follows another one by rows has two slopes at a row.
+   * The change along a step of all unknowns, or `null` where it is `change`. A value that
+   * follows others has two slopes at a corner of its law, and at some places none without a
+   * direction. `null` for a row whose change never depends on the step.
    */
-  readonly growing: { readonly unknown: number; readonly change: Float64Array } | null;
+  readonly along: ((step: Float64Array) => Float64Array | null) | null;
 
   /** Change of the asked value per second, in tolerances. */
   readonly rate: number;

@@ -22,9 +22,11 @@ const FACES = ["front", "back"] as const;
  *   far that is from the narrowest one's, and its two eased arcs together with
  *   what the front laps past its centre.
  *
- * The hem is never narrower than the waist, as `designs/simon/src/front.mjs`
- * 64-69 of freesewing/freesewing `8a8de5a271` (MIT, Joost De Cock) keeps it.
- * The figures read `underarm`, which `declareShirt` states before them.
+ * The hem is never narrower than the waist. The figures read `underarm`, which
+ * `declareShirt` states before them.
+ *
+ * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/simon/src/front.mjs`
+ *   64-69: the hem no narrower than the waist.
  */
 export function shirtWidths(
   params: Shirt.IParams,

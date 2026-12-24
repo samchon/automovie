@@ -2,7 +2,7 @@ import type { AutoMovieVector3Tuple, IAutoMovieRecoveryPhotoView } from "@automo
 
 import type { IPhotoRow } from "./IPhotoRow";
 
-/** One admitted photo with its marked lengths. */
+/** The usable marks of one photo. */
 export interface IPhotoPreparedView {
   readonly rows: readonly IPhotoRow[];
   readonly levels: ReadonlyMap<string, IAutoMovieRecoveryPhotoView.ILevel>;

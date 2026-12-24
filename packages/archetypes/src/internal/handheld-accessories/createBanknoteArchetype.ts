@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBanknote } from "../../models/props/equipment/AutoMovieArchetypeBanknote";
 import { quantity } from "../authored-measures/quantity";
+import { touching } from "../contact-surfaces/touching";
 import { authoredDraw } from "../device-parts/authoredDraw";
 import { sheetOf } from "../yielding-parts/sheetOf";
 import { BANKNOTE } from "./BANKNOTE";
@@ -44,7 +45,7 @@ export function createBanknoteArchetype(
         child: { part: "note", align: { y: "min" } },
       },
     ],
-    sites: declareTabletopSites<Dimension>("note", thickness),
+    sites: touching(declareTabletopSites<Dimension>("note", thickness)),
     physics: { mass: quantity("mass"), material: "paper" },
   };
 }

@@ -1,9 +1,10 @@
+import { ImportFault } from "../fault/ImportFault";
 import { formatCount } from "../text/formatCount";
 import type { ITrueTypeBytes } from "./ITrueTypeBytes";
 
 /**
- * Refuse unless `[offset, offset + size)` lies inside the bytes; the message
- * names `what` and the bytes.
+ * Throws an {@link ImportFault} at the name of the bytes unless
+ * `[offset, offset + size)` lies inside them.
  */
 export function requireTrueTypeSpan(
   source: ITrueTypeBytes,
@@ -18,7 +19,8 @@ export function requireTrueTypeSpan(
     size < 0 ||
     offset + size > source.bytes.byteLength
   )
-    throw new Error(
-      `TrueType ${what} at byte ${offset} with length ${size} lies outside the ${formatCount(source.bytes.byteLength, `${source.name} byte`)}`,
+    throw new ImportFault(
+      source.name,
+      `The ${what} at byte ${offset} with length ${size} lies outside the ${formatCount(source.bytes.byteLength, "byte")}.`,
     );
 }

@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 
 import { GYM_INPUTS } from "../../executable/cases/internal/GYM_INPUTS";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
-import { assertArchetypeRefused } from "../../internal/test/archetypes/assertArchetypeRefused";
+import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeStillRings } from "./AutoMovieArchetypeStillRings";
@@ -70,14 +70,14 @@ describe("AutoMovieArchetypeStillRings", (): void => {
         const joint = joints!.find((one) => one.id === `${side}${id}`)!;
         assert.deepEqual("travel" in joint && joint.travel, { dimension }, joint.id);
       }
-    assertArchetypeRefused(
+    assertArchetypeFault(
       AutoMovieArchetypeStillRings.create({ location, ...low, swing: 120 }),
       /stays below the beam/,
     );
   });
 
-  test("refuses a ring without a weight", (): void => {
-    assertArchetypeRefused(
+  test("reports a ring without a weight", (): void => {
+    assertArchetypeFault(
       AutoMovieArchetypeStillRings.create({ location, ...low, ringMass: 0 }),
       /One wooden ring/,
     );

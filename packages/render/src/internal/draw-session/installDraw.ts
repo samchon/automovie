@@ -26,6 +26,7 @@ import { drawBeautyLayer } from "../film-compositing/drawBeautyLayer";
 import { drawBeautyPlate } from "../film-compositing/drawBeautyPlate";
 import { holdBeautyLayer } from "../film-compositing/holdBeautyLayer";
 import { sampleDrawBeauty } from "../film-compositing/sampleDrawBeauty";
+import { disposeFlowState } from "../optical-flow/disposeFlowState";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import { DRAW_GLOBALS } from "./DRAW_GLOBALS";
 import type { IDrawPlacement } from "./IDrawPlacement";
@@ -268,7 +269,7 @@ export function installDraw<Props = unknown>(
               loaded.shadeDraw?.dispose();
             },
             (): void => {
-              loaded.flow?.target?.dispose();
+              if (loaded.flow !== undefined) disposeFlowState(loaded.flow.state);
             },
             (): void => {
               loaded.depth?.target?.dispose();

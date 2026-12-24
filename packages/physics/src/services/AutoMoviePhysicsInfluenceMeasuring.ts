@@ -56,6 +56,27 @@ export namespace AutoMoviePhysicsInfluenceMeasuring {
      * published, with their error as a share.
      */
     readonly assumed: readonly IAssumed[];
+
+    /** What a fluid can bear of each body that it surrounds, one for each statement and body. */
+    readonly borne: readonly IBorne[];
+  }
+
+  /** The volume of a body in a fluid. */
+  export interface IBorne {
+    /** Number of the statement. */
+    readonly statement: number;
+
+    /** Number of the body. */
+    readonly body: number;
+
+    /**
+     * Cubic metres of all its solids together. Where two of them overlap it counts twice, so a body
+     * that floats too high shows its cause here.
+     */
+    readonly volume: number;
+
+    /** Its mass over that volume, kg/m³, or `null` without a volume. */
+    readonly density: number | null;
   }
 
   /** The force of one statement on one link. */
@@ -134,8 +155,11 @@ export namespace AutoMoviePhysicsInfluenceMeasuring {
    * Between the seconds that were computed the curves stay within the tolerance. A
    * tie that is pulled beyond its limit parts and does nothing afterwards. The cost
    * grows with the faces, with the pieces of the movements and with the tolerance.
+   *
+   * There are curves for every request. Findings tell beside them what was assumed or
+   * left out, and where a curve misses its force by more than the tolerance.
    */
-  export function measure(props: IProps): IAutoMovieStagingResult<IMeasured> {
+  export function measure(props: IProps): IAutoMovieStagingResult<IMeasured, IMeasured> {
     return measureInfluence(props);
   }
 }

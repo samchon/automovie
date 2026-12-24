@@ -75,11 +75,16 @@ export function subjects(): Readonly<
   };
 }
 
-/** Release the selected model session once the scene and pose are detached. */
+/**
+ * Release the selected model session once the scene and pose are detached. What is
+ * wrong with a model is told on the console, and the model is drawn all the same.
+ */
 function capture(create: ArchetypeCaptureSubjectFactory): IArchetypeCaptureSubject {
   const compiler: AutoMovieCompilerModel = new AutoMovieCompilerModel();
   try {
-    return create(compiler);
+    const subject: IArchetypeCaptureSubject = create(compiler);
+    for (const fault of subject.faults) console.warn(fault);
+    return subject;
   } finally {
     compiler.close();
   }

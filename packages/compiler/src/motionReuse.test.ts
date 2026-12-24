@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieCompiler } from "./index";
-import type { IBinding } from "./internal/database";
+import type { IBinding } from "./internal/records/IBinding";
 import { productionServices } from "./internal/session/productionServices";
 import { box } from "./internal/test/box";
 import { guard } from "./internal/test/guard";
@@ -232,8 +232,7 @@ test("work-count guard covers motion solve across performer edits", () => {
     snapshots,
     (database) => {
       const registry = { register: database.register };
-      const bindHuman = productionServices.human(registry);
-      const bindModel = productionServices.model(registry, (req) => bindHuman(req));
+      const bindModel = productionServices.model(registry);
       const bindEnvironment = productionServices.environment(registry);
       const bindMotion = productionServices.motion(registry);
       function wrap(run: IBinding): IAutoMovieCompilerRequest {

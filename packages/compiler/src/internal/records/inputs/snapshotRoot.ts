@@ -9,14 +9,15 @@ import type {
 
 import { compareKeys, decode, digest, encode, type IEncoding } from "../../content";
 import { finding } from "../../diagnostics/finding";
+import type { DeclarationKinds } from "./DeclarationKinds";
 import type { ICollection } from "./ICollection";
 import type { IMember } from "./IMember";
 import type { IRoot } from "./IRoot";
 import { collectionKey } from "./collectionKey";
-import { declarationType } from "./declarationType";
 import { inlineOwner } from "./inlineOwner";
 import { reviseFields } from "./reviseFields";
 import { rootKey } from "./rootKey";
+import { rowsOf } from "./rowsOf";
 
 /**
  * Copy one declaration, take its source positions apart from its content, and find
@@ -27,6 +28,7 @@ import { rootKey } from "./rootKey";
  *   equal without regard to where they were written.
  */
 export function snapshotRoot(
+  kinds: DeclarationKinds,
   previous: ReadonlyMap<string, ICollection>,
   node: IAutoMovieDeclaration,
   segments: readonly (string | number)[],
@@ -94,7 +96,9 @@ export function snapshotRoot(
     value: readonly unknown[], field: string, siblings: Map<string, IAutoMovieCompilerLocation> | undefined,
   ): unknown[] {
     let ids: Map<string, IAutoMovieCompilerLocation> | undefined = siblings;
-    // Only one option of a model axis can contribute a given part.
+    const holder: string | undefined = scope.at(-1)?.type;
+    const choice: string | undefined = holder === undefined ? undefined : rowsOf(kinds, holder, field)?.choice;
+    // Only one option of an axis can contribute a given row.
     let variants: Map<string, { axis: string; options: Map<string, IAutoMovieCompilerLocation> }> | undefined;
     const result: unknown[] = new Array(value.length);
     for (let index: number = 0; index < value.length; ++index) {
@@ -102,16 +106,17 @@ export function snapshotRoot(
       path.push(index);
       const copy: unknown = visit(value[index], field);
       if (copy && typeof copy === "object" && "id" in copy && typeof copy.id === "string"
-          && scopes.has(copy) && !("type" in copy && declarationType(copy.type))) {
+          && scopes.has(copy) && !("type" in copy && kinds.has(copy.type as string))) {
         ids ??= new Map();
-        const location: IAutoMovieCompilerLocation = locations.get(copy) ?? sources[sources.length - 1]!;
+        const location: IAutoMovieCompilerLocation = locations.has(copy) ? locations.get(copy)! : sources[sources.length - 1]!;
         const known: IAutoMovieCompilerLocation | undefined = ids.get(copy.id);
         let first: IAutoMovieCompilerLocation | undefined = known;
-        if (field === "parts" && scope.at(-1)?.type === "model" && "when" in copy
-            && copy.when && typeof copy.when === "object"
-            && "axis" in copy.when && typeof copy.when.axis === "string"
-            && "option" in copy.when && typeof copy.when.option === "string") {
-          const { axis, option } = copy.when;
+        const chosen: unknown = choice !== undefined && Object.hasOwn(copy, choice)
+          ? (copy as Readonly<Record<string, unknown>>)[choice] : undefined;
+        if (chosen && typeof chosen === "object"
+            && "axis" in chosen && typeof chosen.axis === "string"
+            && "option" in chosen && typeof chosen.option === "string") {
+          const { axis, option } = chosen;
           if (!first) {
             variants ??= new Map();
             variants.set(copy.id, { axis, options: new Map([[option, location]]) });
@@ -172,7 +177,7 @@ export function snapshotRoot(
       && "file" in source && "line" in source && "column" in source;
     const data: Record<string, unknown> = Object.create(null);
     const owner: IAutoMovieCompilerOwner | undefined = path.length
-      ? inlineOwner(record, field, located) : { type: node.type, id: node.id };
+      ? inlineOwner(kinds, record, { scope, field, located }) : { type: node.type, id: node.id };
     if (!path.length && !located)
       errors.push(finding("range", [...segments, "location"], [], null,
         "An authored file, line and column", "The root has no source position.", "Supply the declaration location."));
@@ -194,18 +199,25 @@ export function snapshotRoot(
       scope.push(owner);
       scopes.set(data, [...scope]);
     }
-    // Props and performers address the same subjects within one performance.
-    const subjects: Map<string, IAutoMovieCompilerLocation> | undefined =
-      owner?.type === "performance" ? new Map() : undefined;
+    // Rows of several fields of one declaration that may not share an id.
+    let shared: Map<string, Map<string, IAutoMovieCompilerLocation>> | undefined;
     for (const name of Object.keys(record).sort(compareKeys)) {
       if (name === "location" && (located || source === undefined)) continue;
       path.push(name);
-      data[name] = visit(record[name], name, name === "performers" || name === "props" ? subjects : undefined);
+      const ids: string | undefined = owner && rowsOf(kinds, owner.type, name)?.ids;
+      let siblings: Map<string, IAutoMovieCompilerLocation> | undefined;
+      if (ids !== undefined) {
+        shared ??= new Map();
+        const known: Map<string, IAutoMovieCompilerLocation> = shared.get(ids) ?? new Map();
+        shared.set(ids, known);
+        siblings = known;
+      }
+      data[name] = visit(record[name], name, siblings);
       path.pop();
     }
     if (owner !== undefined) {
       scope.pop();
-      if (declarationType(owner.type)) publish(owner as Pick<IMember, "type" | "id">, data);
+      if (kinds.has(owner.type)) publish(owner as Pick<IMember, "type" | "id">, data);
     }
     if (locations.has(data)) sources.pop();
     return data;
@@ -213,7 +225,7 @@ export function snapshotRoot(
 
   function publish(owner: Pick<IMember, "type" | "id">, data: Readonly<Record<string, unknown>>): void {
     const collection: string = collectionKey(owner.type, scope);
-    const address: string = JSON.stringify([scope, rootKey(owner)]);
+    const address: string = JSON.stringify([scope, rootKey(kinds, owner)]);
     const here: IAutoMovieCompilerLocation = sources[sources.length - 1]!;
     const first: IAutoMovieCompilerLocation | undefined = seen.get(address);
     if (first !== undefined)
@@ -241,7 +253,7 @@ export function snapshotRoot(
   const metadata: IEncoding = encode(positions);
   const written: string = AutoMovieGeometryPicture.digestAutoMovieBytes(metadata.bytes);
   return {
-    node: root!, children, locations, scopes, bytes: bytes + metadata.bytes.length, positions: written,
+    key: rootKey(kinds, node), node: root!, children, locations, scopes, bytes: bytes + metadata.bytes.length, positions: written,
     content: digest([node.type, node.id, written, [...root!.fields].map(([name, field]) => [name, field.digest])]),
   };
 }

@@ -2,7 +2,7 @@ import { AutoMovieArchetypeWoodStock } from "../../models/props/tool/AutoMovieAr
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 
 const FILE = "src/executable/cases/woodStockCases.ts";
 const REFERENCE = AutoMovieArchetypeWoodStock.REFERENCE;
@@ -103,7 +103,21 @@ export const woodStockCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(board, {
+  "wood-stock-board-without-places": {
+    create: () => {
+      const { length, width, thickness, mass } = REFERENCE.board;
+      return AutoMovieArchetypeWoodStock.create({
+        location: { file: FILE, line: 95, column: 14 },
+        kind: "board",
+        length,
+        width,
+        thickness,
+        mass,
+      });
+    },
+    promises: [MASS_PROMISE, facingPromise("measureEnd", "x", 0)],
+  },
+  ...faultyCases(board, {
     "wood-stock-board-cut-beyond": [
       { cut: 1.3 },
       "The line lies on the board.",
@@ -170,7 +184,7 @@ export const woodStockCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(sawhorse, {
+  ...faultyCases(sawhorse, {
     "wood-stock-sawhorse-narrow": [
       { spread: 0.08 },
       "The legs lean out from under the beam.",

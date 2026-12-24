@@ -38,16 +38,18 @@ const subtract = AutoMovieGeometryVector3.subtract;
  * Bend a root, mid and tip chain analytically so its tip reaches the goal.
  *
  * The law of cosines places the mid joint in the plane of the pole node, or of
- * the current bend without one. The reach is clamped 1e-5 m inside the
- * annulus of the two bone lengths. Positions and shortest-arc rotations blend
- * by influence, the root keeps its place, and the tip subtree recomposes.
+ * the current bend without one. A goal out of reach gives the pose nearest to
+ * it, straight or folded. Positions and shortest-arc rotations blend by
+ * influence, the root keeps its place, and the tip subtree recomposes.
+ *
+ * @returns Metres from the solved tip to the goal, before the influence blends.
  */
 export function applyTwoBoneIK(
   d: IAutoMovieIKDriver,
   world: Map<string, number[]>,
   localById: Map<string, IAutoMovieTransform>,
   childrenById: Map<string, string[]>,
-): void {
+): number {
   validateInfluence("two-bone IK", d.influence);
   const rootId: string = d.chain[0]!;
   const midId: string = d.chain[1]!;
@@ -79,8 +81,8 @@ export function applyTwoBoneIK(
   const goalLen: number = length(toGoal);
   const reach: number = clamp(
     goalLen,
-    Math.abs(l1 - l2) + 1e-5,
-    l1 + l2 - 1e-5,
+    Math.abs(l1 - l2),
+    l1 + l2,
   );
   const dir: IAutoMovieVector3 =
     goalLen < 1e-8 ? normalize(upper) : scale(toGoal, 1 / goalLen);
@@ -156,6 +158,7 @@ export function applyTwoBoneIK(
     compose(blendVector(tipP, newTip, t), tipDec.rotation, tipDec.scale),
   );
   recompose(tipId, world, localById, childrenById);
+  return length(subtract(goalP, newTip));
 }
 
 function clamp(x: number, lo: number, hi: number): number {

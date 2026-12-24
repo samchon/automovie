@@ -128,7 +128,7 @@ const MEETING: SceneBuild.Composition = {
             amplitude: 0.04,
           },
           anchor: "mt-shake-ben",
-          sync: { of: "mt-shake", event: "clasp", align: "clasp" },
+          sync: { of: "mt-shake", event: "start" },
         },
         { name: "nod", params: SCENE_GESTURES.nod },
         {
@@ -181,7 +181,7 @@ const MEETING: SceneBuild.Composition = {
               of: { type: "link", link: "chest" },
               axes: "heading",
               x: { shares: { shoulderHalfWidth: -0.5 } },
-              y: { metres: -0.05 },
+              y: { shares: { upperArm: -0.15 } },
               z: { shares: { forearm: 0.9 } },
               facing: {
                 y: { x: 0, y: 0, z: -1 },
@@ -313,9 +313,9 @@ const FALL: SceneBuild.Composition = {
               type: "proportional",
               of: { type: "root" },
               axes: "heading",
-              x: { metres: -0.15 },
-              y: { metres: 0.85 },
-              z: { metres: 0.3 },
+              x: { shares: { shoulderHalfWidth: -0.9 } },
+              y: { shares: { shoulderHeight: 0.6 } },
+              z: { shares: { forearm: 1.2 } },
             },
             hand: "right",
             count: 2,
@@ -391,7 +391,7 @@ export const SCENES_EVERYDAY: readonly IScene[] = [
     cast: LINEUP.performers.map(
       (performer: SceneBuild.Performer): IScene.ICast => ({
         subject: performer.subject,
-        role: performer.body,
+        role: performer.subject,
       }),
     ),
     composition: LINEUP,

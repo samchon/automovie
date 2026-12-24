@@ -2,31 +2,41 @@ import type {
   IAutoMovieModelAnchor, IAutoMovieModelShapeStrap, IAutoMovieQuaternion, IAutoMovieTransform, IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
 import type { IModelForm } from "../model-form/IModelForm";
 import { primitiveForm } from "../model-form/primitiveForm";
 import type { IModelPlacement } from "../model-runtime/IModelPlacement";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { prepareShortestArcTurn } from "../rotation/prepareShortestArcTurn";
-import { addScaled, dot, equals, subtract } from "../vectors/vector3";
+import { rotateVector } from "../rotation/quaternion";
+import { add, addScaled, dot, equals, normalize, subtract } from "../vectors/vector3";
 import type { IWrapEnd } from "./IWrapEnd";
 import type { IWrapSection } from "./IWrapSection";
+import type { TellWrap } from "./TellWrap";
+import { countBars } from "./countBars";
 import { externalRun } from "./externalRun";
 import { sampleRun } from "./sampleRun";
+import { strapBar } from "./strapBar";
+import { strapSize } from "./strapSize";
 import { wrapEnd } from "./wrapEnd";
 import { wrapSection } from "./wrapSection";
 
+/** Draw a strap round one part in a plane. */
 export function strapForms(
-  shape: IAutoMovieModelShapeStrap,
+  shape: IAutoMovieModelShapeStrap & IAutoMovieModelShapeStrap.IInPlane,
   part: (id: string) => IModelPlacement,
   anchor: (at: IAutoMovieModelAnchor) => IAutoMovieTransform,
+  tell: TellWrap,
 ): readonly IModelForm[] {
-  if (shape.radius <= 0 || (shape.gap ?? 0) < 0)
-    throw new RangeError("Specify a positive strap radius and a nonnegative gap");
-  const cut: IWrapSection = wrapSection(shape, part, anchor);
-  const { plane, ring, center, toward } = cut;
+  const { half, gap } = strapSize(shape, tell);
+  const count: number = countBars(shape.segments, tell);
+  const cut: IWrapSection = wrapSection(shape, part, anchor,
+    { margin: half + gap, half: "width" in shape ? shape.width / 2 : half, flat: "width" in shape });
+  const { plane, ring, center } = cut;
   const from: IWrapEnd = wrapEnd(cut, cut.project(anchor(shape.from).translation));
   const to: IWrapEnd = wrapEnd(cut, cut.project(anchor(shape.to).translation));
-  if (equals(from.point, to.point)) throw new RangeError("Specify distinct strap anchors in the cut");
+  const circuit: boolean = equals(from.point, to.point);
+  const toward: IAutoMovieVector3 = cut.direction(shape.toward) ?? shorterSide();
   // MuJoCo da8449a12f4c src/engine/engine_util_misc.c:85-179,
   // test/engine/engine_util_misc_test.cc:349-410. Use the winding of
   // start -> side -> end to distinguish a long arc from its complement.
@@ -35,7 +45,8 @@ export function strapForms(
   const angle: number = turn(a, toward) + turn(toward, b);
   const sign: number = angle > 0 ? 1 : -1;
   const path: IAutoMovieVector3[] = [from.point];
-  const direct: IAutoMovieVector3 | null = Math.abs(angle - turn(a, b)) < Math.PI ? straightEnd() : null;
+  const direct: IAutoMovieVector3 | null =
+    !circuit && Math.abs(angle - turn(a, b)) < Math.PI ? straightEnd() : null;
   if (direct) path.push(direct);
   else {
     // OpenSim 7e60ab548bd7 OpenSim/Simulation/Wrap/WrapEllipsoid.cpp:535-550,
@@ -43,7 +54,7 @@ export function strapForms(
     // within one plane. Here its boundary consists of straight hull edges.
     const start: number = sign > 0 ? from.entry : from.exit;
     let end: number = sign > 0 ? to.exit : to.entry;
-    if (sign * (end - start) < 0) end += sign * ring.length;
+    if (sign * (end - start) < 0 || (circuit && end === start)) end += sign * ring.length;
     if (from.exterior) path.push(vertex(start));
     for (let i: number = sign > 0 ? Math.floor(start) + 1 : Math.ceil(start) - 1;
       sign * (end - i) > 0; i += sign)
@@ -51,12 +62,20 @@ export function strapForms(
     if (to.exterior && end !== start) path.push(vertex(end));
     if (!to.exterior || !shape.loose) path.push(to.point);
   }
-  const points: IAutoMovieVector3[] = sampleRun(path, shape.segments);
-  if (!direct) externalRun(points, path, ring, sign, !!shape.loose);
+  const points: IAutoMovieVector3[] = sampleRun(path, count);
+  if (!direct) externalRun(points, path, ring, sign, !!shape.loose, (reason) => tell("missed", "segments", reason, count));
   const model: (p: IAutoMovieVector3) => IAutoMovieVector3 =
     preparePoint({ position: plane.translation, rotation: plane.rotation });
   const segmentCount: number = points.length - 1;
   const forms: IModelForm[] = new Array<IModelForm>(segmentCount);
+  if (!("radius" in shape)) {
+    for (let i: number = 0; i < segmentCount; ++i) {
+      const way: IAutoMovieVector3 = subtract(points[i + 1]!, points[i]!);
+      forms[i] = strapBar(shape, model(points[i]!), model(points[i + 1]!),
+        rotateVector(plane.rotation, { x: sign * way.z, y: 0, z: -sign * way.x }));
+    }
+    return forms;
+  }
   const turnUp: (to: IAutoMovieVector3) => IAutoMovieQuaternion =
     prepareShortestArcTurn({ x: 0, y: 1, z: 0 });
   let prevUx: number = Infinity;
@@ -102,7 +121,16 @@ export function strapForms(
   return forms;
 
   function turn(p: IAutoMovieVector3, q: IAutoMovieVector3): number {
-    return Math.atan2(p.x * q.z - p.z * q.x, dot(p, q));
+    return atan2Binary64(p.x * q.z - p.z * q.x, dot(p, q));
+  }
+
+  /** Between the two ends as seen from the middle of the part, or square to them where they are opposite. */
+  function shorterSide(): IAutoMovieVector3 {
+    tell("undecided", "toward", "A strap in a plane needs a direction in it to say on which side it passes. It takes the shorter way.");
+    const p: IAutoMovieVector3 = normalize(subtract(from.point, center));
+    const q: IAutoMovieVector3 = normalize(subtract(to.point, center));
+    const middle: IAutoMovieVector3 = add(p, q);
+    return dot(middle, middle) > 1e-12 ? normalize(middle) : { x: p.z, y: 0, z: -p.x };
   }
 
   function vertex(i: number): IAutoMovieVector3 {
@@ -131,8 +159,10 @@ export function strapForms(
     }
     if (low < high && !along) return null;
     if (!shape.loose || !to.exterior) return to.point;
-    if (low > high || high <= 0)
-      throw new RangeError("A free strap needs a last contact on the requested side");
+    if (low > high || high <= 0) {
+      tell("missed", "loose", "The strap touches the part nowhere on this side, so it has no last contact to end at. It is drawn to `to`.");
+      return to.point;
+    }
     return addScaled(from.point, subtract(to.point, from.point), high);
   }
 }

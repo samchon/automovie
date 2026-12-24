@@ -1,0 +1,121 @@
+import { AutoMovieArchetypeHammerThrow } from "@automovie/archetypes";
+import type { AutoMovieHumanSide, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
+
+import { after } from "../../../internal/statement/after";
+import { at } from "../../../internal/statement/at";
+import { facing } from "../../../internal/statement/facing";
+import { held } from "../../../internal/statement/held";
+import { here } from "../../../internal/test/here";
+import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { onPart } from "../../../internal/test/staging/onPart";
+import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
+import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import { AutoMovieMotionThrowing } from "../../../templates/activity/sport/AutoMovieMotionThrowing";
+import { FINGERS } from "./FINGERS";
+import type { IStagedCase } from "./IStagedCase";
+import { barGrip } from "./barGrip";
+import { beat } from "./beat";
+import { bodySeen as seen } from "./bodySeen";
+import { bodyWish } from "./bodyWish";
+import { companyCase } from "./companyCase";
+import { digitBends } from "./digitBends";
+import { inHand } from "./inHand";
+import { propAct } from "./propAct";
+import { stanceWay } from "./stanceWay";
+
+/**
+ * Turns of a hammer thrower toward the pivot foot, which turns on its heel and then on its ball
+ * while the other foot is in the air. With a hammer, both hands let it go after the last turn.
+ *
+ * All degrees, metres and seconds are chosen.
+ */
+export function hammerCases(): readonly IStagedCase[] {
+  return [turns("sport-hammer-turn", "left", 2), turns("sport-hammer-turn-right", "right", 1), turns("sport-hammer-throw", "left", 3, true)];
+}
+
+function turns(name: string, pivot: AutoMovieHumanSide, count: number, throws: boolean = false): IStagedCase {
+  const free: AutoMovieHumanSide = pivot === "left" ? "right" : "left";
+  const way: number = pivot === "left" ? 1 : -1;
+  const each: readonly number[] = Array.from({ length: count }, (_, index) => index + 1);
+  /** Metres that the feet have gone after some turns: what the heel and then the ball leave behind. */
+  const gone = (turned: number) => ({ x: 0.08 * way * turned, z: -0.38 * turned });
+  const begins = (n: number): string => (n === 1 ? "heel1" : `turn${n - 1}`);
+  const hips = (turned: number, degrees: number, over: number): IAutoMovieMotionPlacing => {
+    const { x, z } = gone(turned);
+    return { frame: onPart("a"), in: held(onPart("a"), STAGE_START), place: { x: x + over * way, y: SINKS, z }, facing: halved(degrees * way), spread: { distance: 0.06, angle: 15 } };
+  };
+  // Long arms before the breastbone, unless the hammer draws them.
+  const arms: readonly IAutoMovieMotionPlacing[] = throws ? [] : SIDES.map((side) => ({
+    frame: onPart("a", `${side}Palm`), in: onPart("a", "chest"), place: { x: side === "left" ? 0.04 : -0.04, y: 0.08, z: 0.52 }, spread: { distance: 0.04, angle: 60 },
+  }));
+  const passing: IAutoMovieMotionPlacing = { frame: onPart("a", `${free}Sole`), in: onPart("a"), place: { x: -0.1 * way, y: -0.6, z: -0.05 }, spread: { distance: 0.08, angle: 50 } };
+  const rounds = each.flatMap((n) => {
+    const quicker: number = 0.88 ** (n - 1);
+    const step = (id: string, seconds: number, share: number, degrees: number, up: boolean) =>
+      beat(`${id}${n}`, seconds * quicker, { root: hips(n - 1 + share, degrees, up ? 0.06 : 0), named: up ? [passing, ...arms] : arms });
+    return [step("round", 0.2, 0.1, 95, true), step("ball", 0.18, 0.3, 190, true), step("passes", 0.19, 0.65, 275, true), step("plant", 0.19, 0.95, 340, false), step("turn", 0.16, 1, 360, false)];
+  });
+  const after3 = throws
+    ? [beat("release", 0.12, { root: hips(count, 430, 0) }), beat("followed", 0.4, { root: hips(count, 400, 0) }), beat("recovers", 0.7, { root: { ...hips(count, 360, 0), place: { ...gone(count), y: -0.03 } } })]
+    : [beat("recovers", 0.68, { root: { ...hips(count, 360, 0), place: { ...gone(count), y: -0.03 } } })];
+  const finish: string = `set/turn${count}`;
+  const seconds: number = 0.3 + 0.62 + each.reduce((sum, n) => sum + 0.92 * 0.88 ** (n - 1), 0) + (throws ? 1.22 : 0.68) + 0.3;
+  return companyCase(name, {
+    seconds, persons: [{ id: "a", moves: true, ...(throws ? { values: SIDES.map((side) => ({ of: `${side}UpperArm`, axis: "flexion", value: 75 })) } : {}) }],
+    things: () => (throws ? [inHand.loose(AutoMovieArchetypeHammerThrow.create({ location: here(), kind: "men", id: "hammer", handleDiameter: 2 * HANDLE, handleWidth: 0.11, wireDiameter: 0.003 }, 1))] : []),
+    does: () => [
+      AutoMovieMotionPassage.course({
+        id: "set", location: here(), from: STAGE_START,
+        // The trunk winds against the way first.
+        beats: [beat("still", 0.3), beat("heel1", 0.62, { root: hips(0, -20, 0.02), named: arms, sets: "still" }), ...rounds, ...after3],
+        contacts: [
+          ...SIDES.map((side) => stanceWay.placed(side, {}, { from: "begin", to: "heel1", sets: null })),
+          ...each.flatMap((n) => [
+            stanceWay.stays(`${pivot}Heel`, { from: begins(n), to: `ball${n}`, sets: null }, true), stanceWay.stays(`${pivot}ToePads`, { from: `ball${n}`, to: `plant${n}`, sets: null }, true),
+            ...SIDES.map((side) => stanceWay.placed(side, gone(n), { from: `plant${n}`, to: n === count ? null : `turn${n}`, sets: null })),
+          ]),
+        ],
+        balanced: [{ bodies: ["a"], from: "begin", to: "still" }, { bodies: ["a"], from: "recovers", to: null }],
+      }),
+      ...(throws ? released(count) : []),
+      seen.moved(`${pivot}Heel`, "set/heel1", "set/ball1", { most: 0.03 }), seen.moved(`${pivot}ToePads`, "set/ball1", "set/plant1", { most: 0.03 }),
+      // A quarter turn in, the left shoulder is where the way takes it.
+      seen.past("leftUpperArm", "rightUpperArm", seen.AHEAD, "set/round1", way === 1 ? { most: -0.25 } : { least: 0.25 }), seen.past(`${free}Sole`, onPart("ground", "top"), seen.UP, "set/round1", { least: 0.05 }),
+      ...each.map((n) => seen.past("leftSole", "rightSole", seen.LEFT, `set/turn${n}`, { least: 0.12, most: 0.3 })),
+      // The thrower crosses the circle backward.
+      seen.moved(`${pivot}Heel`, "set/heel1", finish, { least: -0.5 * count, most: -0.25 * count }, seen.AHEAD),
+    ],
+  });
+}
+
+/** Both hands have the hammer until they let it go behind the thrower, whose left side then looks there. */
+function released(count: number): readonly IAutoMovieStagingStatement[] {
+  const [head, handle] = [onPart("hammer", "head"), onPart("hammer", "handle")];
+  const release: IAutoMovieVector3 = { x: 0.24 + REACH, y: 1.6, z: -0.38 * count };
+  const [begins, gone] = [at(`set/ball${count}`), at("set/release")];
+  const [bend, ...bends] = SIDES.flatMap((side) => digitBends("a", side, "eased"));
+  return [
+    inHand.round("left", "hammer", "handle", HANDLE, {}, begins),
+    propAct.joins("right over left", STAGE_START, { a: onPart("a", "leftHandBack"), b: facing(onPart("a", "rightPalm")), hold: propAct.nearly(40) }, gone), ...SIDES.map((side) => propAct.shapes(`${side} closes`, STAGE_START, side, FINGERS.gripped, 0.2, gone)),
+    AutoMovieMotionThrowing.throwObject({
+      id: "throw", location: here(), from: begins, thrown: head, grips: [barGrip.join("left", { on: handle, radius: HANDLE })],
+      windup: { type: "place", release: bodyWish.spot("a", release), turn: { x: -1.34 * REACH, y: -0.9, z: 0.94 * REACH } },
+      leaves: { type: "speed", in: bodyWish.spot("a", release), velocity: { linear: { x: 0, y: 9, z: -11 } }, speedTolerance: 1 },
+      preparation: at(`set/passes${count}`), delivery: gone, finish: 0.35, bearings: [], balanced: [], root: null, named: [], free: [], goes: null, guides: [], opens: { bends: [bend!, ...bends], arrives: 0.1 }, returns: [],
+    }),
+    { ...after("soon", at("throw/release"), 0.1), location: here() },
+    seen.moved(head, "throw/release", "soon", { least: 0.4 }), seen.moved(head, "throw/release", "soon", { least: 0 }, seen.UP),
+  ];
+}
+
+/** The same direction between minus and plus half a turn. */
+function halved(degrees: number): number {
+  return degrees - 360 * Math.round(degrees / 360);
+}
+
+const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
+const SINKS: number = -0.16;
+
+/** Metres from the middle line of the handle to its surface, and from the thrower to the head of the hammer. */
+const HANDLE: number = 0.006;
+const REACH: number = 1.6;

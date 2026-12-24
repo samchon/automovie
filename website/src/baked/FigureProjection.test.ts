@@ -53,7 +53,7 @@ describe("FigureProjection", () => {
         values: encoded.value.values,
       },
       reflection,
-      figures: [{ subject: "a", body: "m1", bones: [] }],
+      figures: [{ subject: "a", body: "m1", reflected: true, bones: [] }],
       props: ["box"],
       water: [
         {

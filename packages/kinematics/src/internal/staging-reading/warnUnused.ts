@@ -1,4 +1,4 @@
-import type { IAutoMovieResolvedBody, IAutoMovieResolvedMoment, IAutoMovieResolvedStatement } from "@automovie/interface";
+import type { IAutoMovieResolvedBody, IAutoMovieResolvedDuration, IAutoMovieResolvedMoment, IAutoMovieResolvedStatement } from "@automovie/interface";
 
 import type { IReading } from "./IReading";
 import type { IReadingChoice } from "./IReadingChoice";
@@ -27,7 +27,8 @@ export function warnUnused(
       .flatMap((one): readonly number[] => Array.from(one.moments)),
     ...entries.flatMap((entry): readonly number[] => (entry.number < 0 ? [findStop(reading, entry)] : [])),
     ...known.flatMap((one) => one.moments).flatMap(({ between }: IAutoMovieResolvedMoment): readonly number[] => (between === null ? [] : [between.from, between.to])),
-    ...known.flatMap((one) => one.durations).flatMap(({ from, to }): readonly number[] => [from, to]),
+    ...known.flatMap((one) => one.durations).flatMap(({ from, to, prefers }: IAutoMovieResolvedDuration): readonly number[] =>
+      prefers !== null && typeof prefers !== "number" && prefers.type === "curve" ? [from, to, ...prefers.keys.map(({ moment }): number => moment)] : [from, to]),
   ]);
   for (const { node, moment, segments } of entries) {
     if (node.type === "instant" && node.at === undefined && read.has(moment) === false)

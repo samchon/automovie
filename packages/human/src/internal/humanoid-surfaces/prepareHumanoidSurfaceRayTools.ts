@@ -12,8 +12,6 @@ import type {
   IAutoMovieHumanoidSurfaceRegions,
   IAutoMovieHumanoidSurfaces,
   IAutoMoviePhysicalHullFaces,
-  IAutoMoviePhysicalProfile,
-  IAutoMoviePhysicalSegment,
   IAutoMoviePhysicalShape,
   IAutoMoviePhysicalShapeBounds,
   IAutoMoviePhysicalShapeHull,
@@ -28,10 +26,12 @@ import type { IHumanoidNeutralBounds } from "../humanoid-body-measure/IHumanoidN
 
 import { prepareHumanoidNeutralBounds } from "../kinematics/rest-geometry/prepareHumanoidNeutralBounds";
 
+import type { IHumanoidSurfaceProfile } from "./IHumanoidSurfaceProfile";
 import type { IHumanoidSurfaceRayBounds } from "./IHumanoidSurfaceRayBounds";
 import type { IHumanoidSurfaceRayNormal } from "./IHumanoidSurfaceRayNormal";
 import type { IHumanoidSurfaceRayTools } from "./IHumanoidSurfaceRayTools";
 import type { IHumanoidSurfaceRayTrace } from "./IHumanoidSurfaceRayTrace";
+import type { IHumanoidSurfaceSegment } from "./IHumanoidSurfaceSegment";
 import type { IHumanoidSurfaceShapeReading } from "./IHumanoidSurfaceShapeReading";
 import { prepareHumanoidSurfaceRayExit } from "./prepareHumanoidSurfaceRayExit";
 
@@ -50,7 +50,7 @@ const subtract = AutoMovieGeometryVector3.subtract;
 
 export function prepareHumanoidSurfaceRayTools(
   skeleton: IAutoMovieSkeleton,
-  profile: IAutoMoviePhysicalProfile,
+  profile: IHumanoidSurfaceProfile,
   neutral?: readonly IHumanoidNeutralBounds[],
   callHulls?: Map<IAutoMoviePhysicalShapeHull, IAutoMoviePhysicalHullFaces.IHull>,
 ): IHumanoidSurfaceRayTools {
@@ -95,7 +95,7 @@ export function prepareHumanoidSurfaceRayTools(
     entry: ILazySegmentReading,
   ): IHumanoidSurfaceShapeReading[] {
     if (entry.shapes !== undefined) return entry.shapes;
-    const part: IAutoMoviePhysicalSegment = entry.segment;
+    const part: IHumanoidSurfaceSegment = entry.segment;
     const built: IHumanoidSurfaceShapeReading[] = part.shapes.map(
       (shape: IAutoMoviePhysicalShape): IHumanoidSurfaceShapeReading => {
         let hull: IAutoMoviePhysicalHullFaces.IHull | undefined;
@@ -237,7 +237,7 @@ export function prepareHumanoidSurfaceRayTools(
 }
 
 interface ILazySegmentReading {
-  readonly segment: IAutoMoviePhysicalSegment;
+  readonly segment: IHumanoidSurfaceSegment;
   readonly bounds: IAutoMoviePhysicalShapeBounds.IResult;
   shapes: IHumanoidSurfaceShapeReading[] | undefined;
 }

@@ -11,6 +11,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 
 type Dimension = AutoMovieArchetypeMagazine.Dimension;
 type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;
@@ -151,7 +152,6 @@ export function declareMagazine(
           { y: difference(roundLength, scaled(0.4, nose)), outer: scaled(0.75, round) },
           { y: roundLength, outer: scaled(0.2, round) },
         ],
-        segments: 16,
       },
     });
     connections.push({
@@ -175,7 +175,7 @@ export function declareMagazine(
     draw,
     parts,
     connections,
-    sites: [
+    sites: touching([
       {
         id: "feed",
         kind: "socket",
@@ -208,7 +208,7 @@ export function declareMagazine(
         width,
         depth: deep,
       },
-    ],
+    ]),
     relations: loaded
       ? [{ type: "apart", things: ["round"], from: ["leftLip", "rightLip", "follower", "body"] }]
       : [],

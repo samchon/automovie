@@ -15,9 +15,10 @@ const SETTLED: number = 1 / 281_474_976_710_656;
  * @param values Own values `λ` of the mobility across the normal, none below 0.
  * @param speeds Speeds `b` along the own directions without friction.
  * @param radius Greatest push.
- * @reference https://github.com/google-deepmind/mujoco/blob/da8449a12f4c/src/engine/engine_util_solve.c
- *   `mju_QCQP2`: the same small problem, method only. Its fixed bound and count of steps
- *   are not taken. Moré and Sorensen, Computing a Trust Region Step, SIAM Journal on
+ * @reference MuJoCo da8449a12f4c (Apache-2.0), src/engine/engine_util_solve.c, `mju_QCQP2`: the
+ *   same small problem, method only. Its fixed bound and count of steps are not taken;
+ *   https://github.com/google-deepmind/mujoco
+ * @reference Moré and Sorensen, Computing a Trust Region Step, SIAM Journal on
  *   Scientific and Statistical Computing 4(3), 1983: the equation in `1 / |p|`.
  */
 export function solveDiskFriction(

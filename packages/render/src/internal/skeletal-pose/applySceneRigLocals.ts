@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
+import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
 import { invalidateSkinnedPose } from "./invalidateSkinnedPose";
 import { validateRigLocal } from "./validateRigLocal";
 import { writeRigLocal } from "./writeRigLocal";
@@ -46,9 +47,6 @@ export function applySceneRigLocals(
   for (const [bone, local] of locals)
     writeRigLocal(target.bones.get(bone)!, local);
 
-  // SkinnedMesh.updateMatrixWorld also refreshes bindMatrixInverse; the
-  // similarly named Object3D.updateWorldMatrix does not invoke that override.
-  target.object.parent?.updateWorldMatrix(true, false);
-  target.object.updateMatrixWorld(true);
+  updateWorldPlacement(target.object, true);
   invalidateSkinnedPose(target.object);
 }

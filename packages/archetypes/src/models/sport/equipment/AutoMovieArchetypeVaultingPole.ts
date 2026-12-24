@@ -135,12 +135,10 @@ export namespace AutoMovieArchetypeVaultingPole {
   > = VAULTING_POLE_SERIES;
 
   /**
-   * The parameters: the series, and any free dimension fixed to a value inside
-   * its band.
+   * The parameters: the series, and any free dimension the author states, inside
+   * the maker's range or not.
    */
-  export interface IParams extends Partial<
-    Record<Exclude<Dimension, "length">, number>
-  > {
+  export interface IParams extends Partial<Record<Dimension, number>> {
     location: IAutoMovieCompilerLocation;
     hold: number;
     spacing: number;
@@ -153,7 +151,7 @@ export namespace AutoMovieArchetypeVaultingPole {
      * `TOLERANCE` or `STAGES`.
      */
     bend?: Partial<Pick<IAutoMovieModelBend, "shortest" | "longest" | "halvings">>;
-    /** UCS Spirit's series; drawn from the seed when absent. */
+    /** UCS Spirit's series, which fixes the length; drawn from the seed when neither it nor a `length` is stated. */
     series?: Series;
 
     /** The model's id, unique in a scene; `vaultingPole` when absent. */

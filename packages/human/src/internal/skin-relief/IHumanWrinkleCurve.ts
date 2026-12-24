@@ -1,6 +1,6 @@
 /**
- * One wrinkle: a polyline on the unwrapped face and its cross-section, as UMA's
- * `Curve`. Lengths are millimetres.
+ * One wrinkle: a polyline on the unwrapped face and its cross-section. Lengths are
+ * millimetres.
  */
 export interface IHumanWrinkleCurve {
   /** Flat `[across, up]` per point. A single point is a dimple. */

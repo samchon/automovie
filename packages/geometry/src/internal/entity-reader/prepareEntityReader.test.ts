@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieEntity, IAutoMovieMotionEntityPlan } from "@automovie/interface";
+import type { IAutoMovieEntity, IAutoMovieMotionEntityPlan, IAutoMoviePhysicalShape } from "@automovie/interface";
 
 import { prepareEntityReader } from "./prepareEntityReader";
 
@@ -111,6 +111,38 @@ describe("prepareEntityReader", (): void => {
     assert.throws((): unknown => reader.link("missing"), /no link missing/);
     assert.throws((): unknown => reader.site("missing"), /no site missing/);
     assert.throws((): unknown => reader.segment("lower", 0.5, undefined), /0 children/);
+  });
+
+  test("reads a side beside a shape without a surface, and names it where nothing is read", (): void => {
+    const [body] = entity.bodies;
+    const burred = (own: readonly IAutoMoviePhysicalShape[]) => prepareEntityReader({
+      ...plan,
+      entity: {
+        ...entity,
+        bodies: [{
+          ...body!,
+          shapes: [
+            ...own,
+            {
+              kind: "sphere",
+              id: "burr",
+              material: "steel",
+              radius: -1,
+              transform: { position: { x: 0, y: 0, z: 0 }, rotation: IDENTITY },
+            },
+          ],
+        }],
+      },
+    });
+    const reader = burred(body!.shapes);
+    assert.deepEqual(reader.segment("upper", 0.5, undefined)(2).position, { x: 2, y: 0, z: 1 });
+    assert.ok(Math.abs(reader.segment("upper", 0.5, "left")(2).position.x - 2.2) <= 1e-9);
+    // Five lengths along the axis no shape lies beside it.
+    assert.throws((): unknown => reader.segment("upper", 5, "left")(2), /burr/);
+    // The axis stays readable where the only shape has no surface.
+    const bare = burred([]);
+    assert.deepEqual(bare.segment("upper", 0.5, undefined)(2).position, { x: 2, y: 0, z: 1 });
+    assert.throws((): unknown => bare.segment("upper", 0.5, "left")(2), /burr/);
   });
 
   test("uses plan.root directly for root, fixed links, fixed sites, and fixed segments without calling plan.pose", (): void => {

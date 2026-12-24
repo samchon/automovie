@@ -61,6 +61,9 @@ export namespace AutoMovieArchetypeMoldedCrate {
 
     /** The openings of the side walls, which {@link IParams.handHolds} makes. */
     hold: IHold;
+
+    /** Color of the crate, as `#rrggbb`. */
+    color: string;
   }
 
   /** An opening under a side rim for two hands, metres. */
@@ -73,6 +76,9 @@ export namespace AutoMovieArchetypeMoldedCrate {
 
     /** Distance of the middle of a hand from the end of the side rim. */
     fromEnd: number;
+
+    /** How much of the rim each hand has; as far as the rim's end when absent. */
+    breadth?: number;
   }
 
   /** The build of a crate whose author states none; all of it is authored. */

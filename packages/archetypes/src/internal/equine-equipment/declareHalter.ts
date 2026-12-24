@@ -4,6 +4,7 @@ import type {
 
 import type { AutoMovieArchetypeHalter } from "../../models/animals/equine/AutoMovieArchetypeHalter";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
+import { touching } from "../contact-surfaces/touching";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { EQUINE_HALTER_BUILD } from "./EQUINE_HALTER_BUILD";
 import { EQUINE_TACK_METAL } from "./EQUINE_TACK_METAL";
@@ -121,7 +122,7 @@ export function declareHalter(
         travel: open,
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -135,7 +136,7 @@ export function declareHalter(
         aperture: thickness,
       },
       { id: "seat", kind: "socket", at: { part: null } },
-    ],
+    ]),
     physics: { mass, material: "leather" },
   };
 }

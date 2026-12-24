@@ -10,7 +10,7 @@ import type { IPoseProblem } from "./IPoseProblem";
  *   without such a bound.
  * @param offsets From where the program counts each unknown.
  */
-export function roomRank(freedoms: readonly IPoseProblem.IFreedom[], { least, most, lines }: IPoseBox, radius: number | null, offsets: Float64Array): AutoMovieKinematicsRankedProgram.IRank {
+export function roomRank(freedoms: readonly IPoseProblem.IFreedom[], { least, most, lines }: Pick<IPoseBox, "least" | "most" | "lines">, radius: number | null, offsets: Float64Array): AutoMovieKinematicsRankedProgram.IRank {
   const size: number = freedoms.length;
   const count: number = size + lines.length;
   const matrix: Float64Array = new Float64Array(size * count);

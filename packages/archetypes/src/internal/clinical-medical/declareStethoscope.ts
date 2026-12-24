@@ -7,6 +7,7 @@ import type { AutoMovieArchetypeClinicalMedical } from "../../models/props/equip
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { bevelledBlock } from "../device-parts/bevelledBlock";
 import { placeAt } from "../device-parts/placeAt";
 import { rodPart } from "../device-parts/rodPart";
@@ -65,7 +66,6 @@ export function declareStethoscope(
         id: "chest",
         shape: {
           type: "tube",
-          segments: 32,
           stations: [
             { y: 0, outer: scaled(0.5, chestDiameter) },
             { y: scaled(0.25, chestThickness), outer: scaled(0.5, chestDiameter) },
@@ -165,7 +165,7 @@ export function declareStethoscope(
         }),
       ),
     ],
-    sites: [
+    sites: touching([
       {
         id: "chestpiece",
         kind: "surface",
@@ -216,7 +216,7 @@ export function declareStethoscope(
         aperture: tubeDiameter,
         length: scaled(0.8, stemLength),
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

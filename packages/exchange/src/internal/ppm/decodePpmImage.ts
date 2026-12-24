@@ -1,32 +1,45 @@
-import type {
-  IAutoMoviePpmImageDecodeOptions,
-  IAutoMovieRgb8Image,
-} from "@automovie/interface";
+import type { IAutoMoviePpmImageDecodeOptions } from "@automovie/interface";
 
+import type { AutoMovieIngestPpmImage } from "../../image/AutoMovieIngestPpmImage";
+import type { IPpmReading } from "./IPpmReading";
 import { readPpmImage } from "./readPpmImage";
 
 /**
- * Decode a file of one raw P6 image with maxval 255 to its bytes. Another depth is
- * an `IAutoMovieRgbImage` of `decodePpmImages`.
+ * Decode the first image of a raw P6 file to bytes. Another maxval than 255 is
+ * scaled to it, with a finding, and so are bytes behind the image named.
  *
- * @throws As `readPpmImage` does, and on another maxval or bytes after the
- *   image.
+ * @throws As `readPpmImage` does.
  */
 export function decodePpmImage(
   bytes: Uint8Array,
   options: IAutoMoviePpmImageDecodeOptions,
-): IAutoMovieRgb8Image {
+): AutoMovieIngestPpmImage.IRgb8Image {
   const {
     image: { width, height, maximum, samples, transfer },
     end,
-  }: ReturnType<typeof readPpmImage> = readPpmImage(bytes, options, 0);
-  if (maximum !== 255 || !(samples instanceof Uint8Array))
-    throw new Error(
-      `The PPM image has maxval ${maximum}; decode returns the bytes of maxval 255, and decodeAll the samples of any`,
+    findings,
+  }: IPpmReading = readPpmImage(bytes, options, 0);
+  let rgb8: Uint8Array;
+  if (maximum === 255 && samples instanceof Uint8Array) rgb8 = samples;
+  else {
+    rgb8 = Uint8Array.from(samples, (sample: number): number =>
+      Math.round((sample * 255) / maximum),
     );
+    findings.push({
+      path: "maxval",
+      reason: `The file has maxval ${maximum}. Its samples were scaled to 255; decodeAll keeps them as stored.`,
+    });
+  }
   if (end !== bytes.length)
-    throw new Error(
-      "The PPM file has trailing bytes after its image; decodeAll reads a sequence",
-    );
-  return { width, height, rgb8: samples, transfer };
+    findings.push({
+      path: `byte ${end}`,
+      reason: `${bytes.length - end} bytes follow the first image and were not read; decodeAll reads a sequence.`,
+    });
+  return {
+    width,
+    height,
+    rgb8,
+    transfer,
+    ...(findings.length === 0 ? {} : { findings }),
+  };
 }

@@ -2,7 +2,7 @@ import { archetypeFamilyCompiler as compiler } from "./archetypeFamilyCompiler";
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
 import type { IArchetypeFamily } from "./IArchetypeFamily";
-import { explainArchetypeRefusal } from "./explainArchetypeRefusal";
+import { explainArchetypeFaults } from "./explainArchetypeFaults";
 import { inspectArchetypeModel } from "./inspectArchetypeModel";
 import { measureArchetypeBody } from "./measureArchetypeBody";
 
@@ -37,16 +37,16 @@ export function inspectArchetypeFamilyBands(
           const where: string = `${dimension} at ${value}${form === "" ? "" : ` (${form})`}`;
           const built = compiler.model.compile(create({ [dimension]: value }, 1));
           if (!built.success) {
-            // A read model fixes some dimensions: the family refuses a value
+            // A read model fixes some dimensions: the family reports a value
             // for one with the model's own figure as the reason, and that
-            // refusal is its promise, not a finding. The dimension is checked
+            // fault is its promise, not a finding. The dimension is checked
             // in each form whose model leaves it free.
             if (fixedByModel(built, dimension)) {
               fixed = true;
               continue;
             }
             findings.push(
-              `${where} is refused: ${explainArchetypeRefusal(built)}`,
+              `${where} is faulty: ${explainArchetypeFaults(built)}`,
             );
             continue;
           }
@@ -66,7 +66,7 @@ export function inspectArchetypeFamilyBands(
         !moves &&
         !fixed &&
         forms.length > 0 &&
-        findings.every(notRefusal)
+        findings.every(notFault)
       )
         findings.push(
           `${dimension} from ${band.minimum} to ${band.maximum} changes no extent, mass, joint, site, part or consumer`,
@@ -76,9 +76,9 @@ export function inspectArchetypeFamilyBands(
   );
 }
 
-/** Whether every draw refusal states that a read model fixes `dimension`. */
+/** Whether every fault of the draw states that a read model fixes `dimension`. */
 function fixedByModel(
-  refused: {
+  faults: {
     readonly errors: readonly {
       readonly producer?: string;
       readonly segments?: readonly (string | number)[];
@@ -87,7 +87,7 @@ function fixedByModel(
   },
   dimension: string,
 ): boolean {
-  const drawErrors = refused.errors.filter(
+  const drawErrors = faults.errors.filter(
     (error) => error.producer === "model.draw",
   );
   if (drawErrors.length === 0) return false;
@@ -107,6 +107,6 @@ function fixedByModel(
   });
 }
 
-function notRefusal(finding: string): boolean {
-  return !finding.includes(" is refused: ");
+function notFault(finding: string): boolean {
+  return !finding.includes(" is faulty: ");
 }

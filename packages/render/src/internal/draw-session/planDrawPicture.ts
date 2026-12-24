@@ -3,24 +3,26 @@ import type { IAutoMovieFilmStack, IAutoMoviePlaybackLayer } from "@automovie/in
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import type { IPlanDrawPictureResult } from "./IPlanDrawPictureResult";
 import { drawLayer } from "./drawLayer";
+import { nameUnplacedShot } from "./nameUnplacedShot";
 import { pictureLayers } from "./pictureLayers";
 import { readProductionPicture } from "./readProductionPicture";
 
 /**
  * Choose the shown layer by weight, taking live on a tie.
  *
- * Use the live entry outside a transition. A required outgoing placement
- * refuses a subject without `seekShot`. The colour of a gap under clips that
- * are not opaque is the picture's backdrop.
+ * Use the live entry outside a transition, and also inside one for a subject
+ * without `seekShot`, which cannot place the other shot. {@link nameUnplacedShot}
+ * names what is left out. The colour of a gap under clips that are not opaque is
+ * the picture's backdrop.
  */
 export function planDrawPicture(
   name: string,
-  scene: Pick<IAutoMovieRenderDrawScene, "production" | "cut" | "seekShot">,
+  scene: Pick<IAutoMovieRenderDrawScene, "production" | "cut" | "seekShot"> & Partial<Pick<IAutoMovieRenderDrawScene, "scene">>,
   seconds: number,
 ): IPlanDrawPictureResult {
   const { production } = scene;
   if (!production) {
-    if (scene.cut) throw new Error(`Subject "${name}" supplied a cut without a production reader`);
+    if (scene.cut) nameUnplacedShot(scene, "cut", `"${name}" is drawn on the clock of the film alone, because its cut came without the production that it cuts.`);
     return { layers: null, shown: null, placed: null };
   }
   const { picture, live, shown }: ReturnType<typeof readProductionPicture> =
@@ -40,10 +42,11 @@ export function planDrawPicture(
     layers[pictureLayers(picture).findIndex(({ entryId }): boolean => entryId === shown)]!;
   const other: IAutoMoviePlaybackLayer | undefined = layers.find((layer): boolean =>
     !layer.live && (layer.weight > 0 || layer === placed));
-  if (!scene.seekShot && other)
-    throw new Error(
-      `Subject "${name}" draws a ${picture.type === "blend" ? picture.kind : "mix of several pictures"} into sequence entry ${layers.at(-1)!.entry} at ${seconds} s, but supplies no seekShot to place the outgoing shot "${other.shot}"`,
-    );
+  if (!scene.seekShot && other) {
+    nameUnplacedShot(scene, other.shot, `"${name}" supplies no seekShot, so the shot "${other.shot}" is left out of every transition and mix, which show the live shot alone.`);
+    const alone: IAutoMoviePlaybackLayer | undefined = layers.find(({ live: at }): boolean => at);
+    return { layers: null, shown: null, placed: alone ? { ...alone, weight: 1 } : null };
+  }
   // What the clips leave of a black gap is the black of a fade. Any other colour
   // is a source of its own, with exactly the rest of the weight.
   const coloured: boolean = !!filler && filler.weight > 0 && (filler.filler.r > 0 || filler.filler.g > 0 || filler.filler.b > 0);

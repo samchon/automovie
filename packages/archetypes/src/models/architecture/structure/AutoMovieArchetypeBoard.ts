@@ -9,6 +9,7 @@ import { BOARD_BANDS } from "../../../internal/mounted-fixtures/BOARD_BANDS";
 import { BOARD_SIZES } from "../../../internal/mounted-fixtures/BOARD_SIZES";
 import { BOARD_UNITS } from "../../../internal/mounted-fixtures/BOARD_UNITS";
 import { createBoardArchetype } from "../../../internal/mounted-fixtures/createBoardArchetype";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /**
  * Creates a deterministic board fixture and exposes its construction
@@ -29,7 +30,7 @@ export namespace AutoMovieArchetypeBoard {
    * @param params The kind, its size and any dimension the author fixes.
    * @param seed The seed that draws the size when it is not given and every
    *   dimension left free inside its band. Without a seed, a size or dimension
-   *   left free is refused.
+   *   left free is reported.
    * @returns The admitted model or independent authored input findings.
    */
   export function create(
@@ -53,11 +54,11 @@ export namespace AutoMovieArchetypeBoard {
   export type Kind = "whiteboard" | "blackboard" | "noticeBoard";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = [
-    "whiteboard",
-    "blackboard",
-    "noticeBoard",
-  ];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    whiteboard: true,
+    blackboard: true,
+    noticeBoard: true,
+  });
 
   /**
    * The affordance ids:
@@ -161,7 +162,7 @@ export namespace AutoMovieArchetypeBoard {
 
   /**
    * One kind's parameters. A published board takes its width and height from its
-   * `size` and refuses other ones; a specimen states every dimension and takes
+   * `size` and reports other ones; a specimen states every dimension and takes
    * no `size`.
    */
   export interface IKindParams<K extends Kind>

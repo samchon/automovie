@@ -27,7 +27,7 @@ import type { IInspectionClock } from "./IInspectionClock";
 import { SETTLED_COLLISION_LIMITS } from "./SETTLED_COLLISION_LIMITS";
 import { SETTLED_MOTION_LIMITS } from "./SETTLED_MOTION_LIMITS";
 import { VIEWER_INSPECTION_MILLISECONDS } from "./VIEWER_INSPECTION_MILLISECONDS";
-import { collectHumanCustodyAllowances } from "./collectHumanCustodyAllowances";
+import { collectCustodyAllowances } from "./collectCustodyAllowances";
 import { createInspectionClock } from "./createInspectionClock";
 import { isSnapshottedInstant } from "./isSnapshottedInstant";
 import { observeFilmCamera } from "./observeFilmCamera";
@@ -110,7 +110,7 @@ export function inspectFilmProduction(
         ? placedRoles
         : selectPlacedContactRoles({ scene: sample.scene, ...contactRoles }, seconds);
     const resolved: AutoMovieRenderInspection.IPlacedSceneCollisionProps["layers"] =
-      roles.length === 0 && custody === undefined ? layers : layers.map((
+      roles.length === 0 && custody === undefined && props.bodyAllowances === undefined ? layers : layers.map((
         layer,
       ) => {
         const frontiers: NonNullable<Parameters<typeof readRenderInspectionEntityPath>[0]["frontiers"]> = new Map();
@@ -123,7 +123,9 @@ export function inspectFilmProduction(
               second: readRenderInspectionEntityPath({ root: layer.root, object: second, frontiers }),
             });
         if (custody !== undefined)
-          roleWindows.push(...collectHumanCustodyAllowances(layer.root, custody));
+          roleWindows.push(...collectCustodyAllowances(layer.root, custody));
+        if (props.bodyAllowances !== undefined)
+          roleWindows.push(...props.bodyAllowances(layer.root));
         return roleWindows.length === 0
           ? layer
           : { ...layer, filmContactAllowances: [...(layer.filmContactAllowances ?? []), ...roleWindows] };
@@ -332,6 +334,9 @@ export function inspectFilmProduction(
           sample.witnessWindow,
           sample.mode === "capture" && sample.time.outputFrame === undefined,
         );
+  // The motion checks placed the drawn second again, so these are of the picture.
+  const bodies: ReturnType<NonNullable<IInspectFilmProductionProps["bodyDiagnostics"]>> | undefined =
+    props.bodyDiagnostics?.();
   const shot: IAutoMovieInspectionDiagnostics.IShotTime | undefined =
     layers.length === 1 && layers[0]!.shotPath !== undefined
       ? { path: layers[0]!.shotPath, time: layers[0]!.localSeconds }
@@ -354,6 +359,7 @@ export function inspectFilmProduction(
       ...camera.findings,
       ...human.findings,
       ...(props.playbackDiagnostics?.findings ?? []),
+      ...(bodies?.findings ?? []),
       ...(preparedMotion?.findings ?? []),
       ...(attention?.findings ?? []),
       ...(authored?.findings ?? []),
@@ -365,6 +371,7 @@ export function inspectFilmProduction(
       ...camera.coverage,
       ...human.coverage,
       ...(props.playbackDiagnostics?.coverage ?? []),
+      ...(bodies?.coverage ?? []),
       ...(preparedMotion?.coverage ?? []),
       ...(attention?.coverage ?? []),
       ...(authored?.coverage ?? []),

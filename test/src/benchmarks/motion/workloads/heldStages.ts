@@ -1,55 +1,34 @@
 import type { AutoMovieCompiler } from "@automovie/compiler";
 import type * as Compiler from "@automovie/compiler";
+import type * as Kinematics from "@automovie/kinematics";
 
 import type { IMotionWorkload } from "../IMotionWorkload.ts";
 import { PERFORMANCE_FIELDS } from "../internal/PERFORMANCE_FIELDS.ts";
-import { digest } from "../internal/digest.ts";
-import { measurePerformance } from "../internal/measurePerformance.ts";
-import { withCompiler } from "../internal/withCompiler.ts";
+import { measureStaging } from "../internal/measureStaging.ts";
 import type { IMotionStage } from "../stages/IMotionStage.ts";
 
-/** A stage that declares its performance and judges it. */
-interface IHeldStage {
-  stage(compiler: AutoMovieCompiler): IMotionStage;
-  judge(compiler: AutoMovieCompiler): void;
-}
+type Stage = (compiler: AutoMovieCompiler) => IMotionStage;
 
-interface ISource {
-  readonly compiler: typeof Compiler;
-  read(stage: string): IHeldStage;
+interface ISource extends measureStaging.ISource {
+  read(stage: string): Stage;
 }
 
 /**
- * Performances whose holds overlap: supports that take turns, and two things
- * in one hand. Preparing and reading are timed apart from the judgment, and a
- * stage whose judgment fails is refused.
+ * Stagings whose holds overlap: supports that take turns, and two things in one hand. Each
+ * demands what it promises, so a promise that is not kept stands among the findings.
+ *
+ * @todo The stages gain a quadruped on stepping stones and a gripper of three fingers.
  */
 export const heldStages: IMotionWorkload<ISource> = {
   name: "held-stages",
   inputs: [{ stage: ["ropeTraverse", "selectiveSetDown"] }],
   load: (read: IMotionWorkload.IRead): ISource => ({
     compiler: read<typeof Compiler>("@automovie/compiler"),
-    read: (stage: string): IHeldStage => read<Readonly<Record<string, IHeldStage>>>(`./stages/${stage}.ts`)[stage]!,
+    kinematics: read<typeof Kinematics>("@automovie/kinematics"),
+    read: (stage: string): Stage => read<Readonly<Record<string, Stage>>>(`./stages/${stage}.ts`)[stage]!,
   }),
-  run(source: ISource, { input, seed, report }: IMotionWorkload.ITrial): void {
-    const held: IHeldStage = source.read(input.stage!);
-    withCompiler(source.compiler, (compiler: AutoMovieCompiler): void => {
-      const { declaration, request, props }: IMotionStage = held.stage(compiler);
-      const row: IMotionWorkload.IReport = measurePerformance({
-        inputHash: digest(declaration),
-        seed,
-        props,
-        prepare: () => compiler.motion.author.prepare(declaration, request),
-      });
-      if (row.outcome === "measured")
-        try {
-          held.judge(compiler);
-        } catch (error: unknown) {
-          report({ ...row, outcome: "refused", errors: [error instanceof Error ? error.message : String(error)] });
-          return;
-        }
-      report(row);
-    });
+  async run(source: ISource, { input, seed, report }: IMotionWorkload.ITrial): Promise<void> {
+    report(measureStaging({ source, seed, stage: (compiler) => source.read(input.stage!)(compiler) }));
   },
   required: () => PERFORMANCE_FIELDS,
 };

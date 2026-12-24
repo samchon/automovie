@@ -37,14 +37,14 @@ export function createDeliveryAudioLog(): IDeliveryAudioLog {
         )?.[1];
       if (output === undefined) return;
       const row: RegExpExecArray | null =
-        /^n:(\d+)\s+pts:(-?\d+)\s+pts_time:\S+\s+fmt:flt\s+channels:(\d+)\s+chlayout:.*?\s+rate:(\d+)\s+nb_samples:(\d+)\s/u.exec(
+        /^n:(\d+)\s+pts:(-?\d+)\s+pts_time:\S+\s+fmt:flt\s+channels:(\d+)\s+chlayout:(.*?)\s+rate:(\d+)\s+nb_samples:(\d+)\s/u.exec(
           output,
         );
       const index: number = Number(row?.[1]);
       const pts: number = Number(row?.[2]);
       const channels: number = Number(row?.[3]);
-      const sampleRate: number = Number(row?.[4]);
-      const samples: number = Number(row?.[5]);
+      const sampleRate: number = Number(row?.[5]);
+      const samples: number = Number(row?.[6]);
       if (
         ![
           index,
@@ -63,7 +63,7 @@ export function createDeliveryAudioLog(): IDeliveryAudioLog {
         return;
       }
       if (format === undefined) {
-        format = { channels, sampleRate };
+        format = { channels, sampleRate, layout: row?.[4] ?? "" };
         firstPts = pts;
         nextPts = pts;
       } else if (
@@ -124,6 +124,9 @@ export function createDeliveryAudioLog(): IDeliveryAudioLog {
         continuous,
         ...(padding === 0 ? {} : { trailingPadding: padding }),
         ...(pcm.loudness === undefined ? {} : { loudness: pcm.loudness }),
+        ...(pcm.unmeasured === undefined
+          ? {}
+          : { loudnessUnmeasured: pcm.unmeasured }),
         observations:
           continuous && overrun < lastSamples
             ? pcm.silent.map(

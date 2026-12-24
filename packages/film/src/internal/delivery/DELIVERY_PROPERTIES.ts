@@ -11,14 +11,14 @@ import type { IDeliveryProperty } from "./IDeliveryProperty";
  * KHR_animation_pointer for the others.
  */
 export const DELIVERY_PROPERTIES: Readonly<Record<IAutoMovieExportSource.IChannel["path"], IDeliveryProperty>> = {
-  translation: { metrics: ["position-m"], components: 3, measure: "distance", positive: false, streams: ["translation"] },
-  rotation: { metrics: ["angle-rad"], components: 4, measure: "turn", positive: false, streams: ["rotation"] },
-  scale: { metrics: ["scale"], components: 3, measure: "component", positive: true, streams: ["scale"] },
-  weights: { metrics: ["weight"], components: null, measure: "component", positive: false, streams: ["weights"] },
-  yfov: { metrics: ["angle-rad"], components: 1, measure: "component", positive: true, streams: ["perspective/yfov"] },
-  color: { metrics: ["linear-rgb"], components: 3, measure: "component", positive: false, streams: ["color"] },
-  intensity: { metrics: ["intensity-cd", "illuminance-lux"], components: 1, measure: "component", positive: false, streams: ["intensity"] },
-  range: { metrics: ["position-m"], components: 1, measure: "component", positive: true, streams: ["range"] },
-  coneAngle: { metrics: ["angle-rad"], components: 1, measure: "component", positive: true,
+  translation: { metrics: ["position-m"], components: 3, measure: "distance", positive: false, tolerance: 0.001, streams: ["translation"] },
+  rotation: { metrics: ["angle-rad"], components: 4, measure: "turn", positive: false, tolerance: 0.001, streams: ["rotation"] },
+  scale: { metrics: ["scale"], components: 3, measure: "component", positive: true, tolerance: 0.001, streams: ["scale"] },
+  weights: { metrics: ["weight"], components: null, measure: "component", positive: false, tolerance: 0.001, streams: ["weights"] },
+  yfov: { metrics: ["angle-rad"], components: 1, measure: "component", positive: true, tolerance: 0.001, streams: ["perspective/yfov"] },
+  color: { metrics: ["linear-rgb"], components: 3, measure: "component", positive: false, tolerance: 1 / 255, streams: ["color"] },
+  intensity: { metrics: ["intensity-cd", "illuminance-lux"], components: 1, measure: "component", positive: false, tolerance: 1, streams: ["intensity"] },
+  range: { metrics: ["position-m"], components: 1, measure: "component", positive: true, tolerance: 0.001, streams: ["range"] },
+  coneAngle: { metrics: ["angle-rad"], components: 1, measure: "component", positive: true, tolerance: 0.001,
     streams: ["spot/outerConeAngle", "spot/innerConeAngle"] },
 };

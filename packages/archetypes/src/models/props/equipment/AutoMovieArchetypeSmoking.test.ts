@@ -8,6 +8,7 @@ import { inspectArchetypeKindSelection } from "../../../executable/cases/interna
 import { AutoMovieArchetypeLighter } from "../household/AutoMovieArchetypeLighter";
 import { AutoMovieArchetypeCigarette } from "./AutoMovieArchetypeCigarette";
 import { AutoMovieArchetypeSmoking } from "./AutoMovieArchetypeSmoking";
+import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 const LOCATION = {
   file: "src/models/props/equipment/AutoMovieArchetypeSmoking.test.ts",
@@ -52,8 +53,8 @@ test("builds each kind as that kind's own family builds it from the same seed", 
   );
 });
 
-test("refuses a cigarette whose filter equals or exceeds its length", (): void => {
-  const refused = compiler.model.compile(
+test("reports a cigarette whose filter equals or exceeds its length", (): void => {
+  const faulty = compiler.model.compile(
     AutoMovieArchetypeSmoking.create({
       location: LOCATION,
       kind: "cigarette",
@@ -61,6 +62,6 @@ test("refuses a cigarette whose filter equals or exceeds its length", (): void =
       filter: ACCESSORY_INPUTS.smoking.cigarette.length,
     }),
   );
-  assert.equal(refused.success, false);
-  assert.ok(refused.errors.some(({ segments }) => segments.includes("filter")));
+  const faults = requireDrawnFaults(faulty);
+  assert.ok(faults.some(({ segments }) => segments.includes("filter")));
 });

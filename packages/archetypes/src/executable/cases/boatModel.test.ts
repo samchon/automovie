@@ -2,9 +2,12 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { readRunningGear } from "../../internal/test/archetypes/readRunningGear";
 import { AutoMovieArchetypeBoat } from "../../models/vehicles/water/AutoMovieArchetypeBoat";
 import { archetypeFamilyCompiler as compiler } from "./internal/archetypeFamilyCompiler";
 import { WATERCRAFT_INPUTS } from "./internal/WATERCRAFT_INPUTS";
+import { requireDrawnFaults } from "./internal/requireDrawnFaults";
+import { requireStatedFaults } from "./internal/requireStatedFaults";
 
 const location = {
   file: "src/executable/cases/boatModel.test.ts",
@@ -22,12 +25,12 @@ describe("a boat's catalogue hulls", (): void => {
     ["rowboat", "prospector16"],
     ["canoe", "whitehall17"],
   ] as const) {
-    test(`refuses a ${kind} of the ${model} hull, listing its own`, (): void => {
+    test(`reports a ${kind} of the ${model} hull, listing its own`, (): void => {
       const result = compiler.model.compile(
         AutoMovieArchetypeBoat.create({ location, kind, model }, 1),
       );
-      assert.ok(!result.success, "admitted");
-      const [finding, ...rest] = result.errors;
+      const faults = requireStatedFaults(result);
+      const [finding, ...rest] = faults;
       assert.equal(rest.length, 0);
       assert.ok(finding!.segments.includes("model"));
       assert.equal(finding!.value, model);
@@ -49,9 +52,9 @@ describe("a boat's catalogue hulls", (): void => {
         beam: 0,
       }),
     );
-    assert.ok(!result.success, "admitted");
+    const faults = requireStatedFaults(result);
     assert.deepEqual(
-      result.errors
+      faults
         .map(({ segments }) => segments[segments.length - 1])
         .sort(),
       ["beam", "length"],
@@ -63,7 +66,7 @@ describe("a boat's catalogue hulls", (): void => {
     ["canoe", 4 * 0.0254],
     ["launch", 18 * 0.0254],
   ] as const)
-    test(`stands a ${kind} at its cited draft and refuses to sink it`, (): void => {
+    test(`stands a ${kind} at its cited draft and reports one that sinks deeper`, (): void => {
       // A canoe's seat height is drawn; any value of its band leaves the draft alone.
       const params = {
         location,
@@ -90,7 +93,7 @@ describe("a boat's catalogue hulls", (): void => {
       const sunk = compiler.model.compile(
         AutoMovieArchetypeBoat.create({ ...params, draft: 2 }),
       );
-      assert.ok(!sunk.success, "admitted");
+      requireDrawnFaults(sunk);
       // The skiff's draft is its designer's. The other two are reference
       // waterlines, so an author states the loaded boat's.
       const loaded = compiler.model.compile(
@@ -101,7 +104,7 @@ describe("a boat's catalogue hulls", (): void => {
       else assert.ok(loaded.errors.every(({ segments }) => segments.includes("draft")));
     });
 
-  test("builds the author's own hull and refuses one with a size left out", (): void => {
+  test("builds the author's own hull and reports one with a size left out", (): void => {
     const own = {
       location,
       model: "specimen",
@@ -125,22 +128,22 @@ describe("a boat's catalogue hulls", (): void => {
     );
     assert.ok(canoe.success, JSON.stringify(canoe));
     const { mass: _mass, ...unweighed } = own;
-    const refused = compiler.model.compile(
+    const faulty = compiler.model.compile(
       AutoMovieArchetypeBoat.create({ ...unweighed, kind: "rowboat" }),
     );
-    assert.ok(!refused.success, "admitted");
-    assert.ok(refused.errors.every(({ segments }) => segments.includes("mass")));
+    const faults = requireStatedFaults(faulty);
+    assert.ok(faults.every(({ segments }) => segments.includes("mass")));
   });
 
-  test("refuses the choices a kind does not have", (): void => {
+  test("reports the choices a kind does not have", (): void => {
     for (const params of [
       { kind: "launch", model: "thamesSkiff" },
       { kind: "rowboat", model: "thamesSkiff", layup: "blueSteel" },
       { kind: "rowboat", model: "thamesSkiff", thwarts: 5 },
       { kind: "canoe", model: "spiritII", layup: "flexCore", oars: "fitted" },
     ] as const)
-      assert.ok(
-        !compiler.model.compile(AutoMovieArchetypeBoat.create({ location, ...params }, 1)).success,
+      requireDrawnFaults(
+        compiler.model.compile(AutoMovieArchetypeBoat.create({ location, ...params }, 1)),
         JSON.stringify(params),
       );
   });
@@ -160,9 +163,7 @@ describe("a boat's catalogue hulls", (): void => {
         publication.model.affordances.filter(({ id }) => id.startsWith("thwart")).length,
         thwarts,
       );
-      const gear = requireArchetypeFixture(
-        compiler.model.product(publication, { type: "runningGear" }),
-      );
+      const gear = readRunningGear(compiler, publication);
       assert.equal(gear.type, "hull");
       assert.equal(gear.rowers?.length, rowers);
       assert.ok(gear.rowers?.every((row) => row.oars.length === 1) ?? true);
@@ -256,9 +257,7 @@ describe("a boat's catalogue hulls", (): void => {
           ),
         ),
       );
-      return requireArchetypeFixture(
-        compiler.model.product(publication, { type: "runningGear" }),
-      );
+      return readRunningGear(compiler, publication);
     };
     const rowboat = sheet("rowboat");
     assert.equal(rowboat.type, "hull");

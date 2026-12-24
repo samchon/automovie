@@ -13,7 +13,7 @@ export interface ITimingLaw {
   /** Whether another duration is the same course at another scale of time. */
   readonly scales: boolean;
 
-  /** Its course for a duration between both. */
+  /** Its course for any duration above 0. Outside of both it is the nearest one that goes only forward. */
   readonly draw: (duration: number) => Pick<ITimingPieces, "times" | "coefficients">;
 
   /** The refusal of a duration above `most`. */

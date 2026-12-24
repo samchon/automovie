@@ -5,7 +5,6 @@ import {
 } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
-  IAutoMovieCompilerModel,
   IAutoMovieCompilerRegistry,
   IAutoMovieModelProducts,
   IAutoMovieModelReader,
@@ -16,6 +15,7 @@ import type {
 
 import { HUMAN_CANONICAL_SOLIDS_DIGIT } from "../canonical-body/canonical-solids/HUMAN_CANONICAL_SOLIDS_DIGIT";
 import { humanPhalanxCapsule } from "../canonical-body/canonical-solids/humanPhalanxCapsule";
+import type { IHumanRings } from "./IHumanRings";
 import { humanFinding } from "./humanFinding";
 import type { humanSegmentLayout } from "./humanSegmentLayout";
 
@@ -27,7 +27,7 @@ interface IGeometry {
   readonly layout: Layout;
   readonly joints: IAutoMovieModelProducts.IHumanoid["joints"];
   readonly bones: IAutoMovieModelProducts["polygonBind"];
-  readonly modules: IAutoMovieCompilerModel.IRings["modules"];
+  readonly modules: IHumanRings["modules"];
 }
 
 interface ISolid {

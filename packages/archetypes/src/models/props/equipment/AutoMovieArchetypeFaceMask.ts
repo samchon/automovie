@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { FACE_MASK_BUILD } from "../../../internal/face-mask/FACE_MASK_BUILD";
+import { FACE_MASK_COLORS } from "../../../internal/face-mask/FACE_MASK_COLORS";
 import { FACE_MASK_UNITS } from "../../../internal/face-mask/FACE_MASK_UNITS";
 import { createFaceMaskArchetype } from "../../../internal/face-mask/createFaceMaskArchetype";
 
@@ -82,9 +83,15 @@ export namespace AutoMovieArchetypeFaceMask {
      */
     sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
 
-    /** Sizes in place of those of `BUILD`. */
+    /** The shell's color, as `#rrggbb`; that of {@link COLORS} when absent. */
+    color?: string;
+
+    /** What differs from {@link BUILD}. */
     build?: Partial<IBuild>;
   }
+
+  /** The authored color of each kind's shell. */
+  export const COLORS: Readonly<Record<Kind, string>> = FACE_MASK_COLORS;
 
   /** A mask's cords, wire and pleats. */
   export interface IBuild {
@@ -108,6 +115,15 @@ export namespace AutoMovieArchetypeFaceMask {
      * leans from straight up toward the front, and how far it runs to each side.
      */
     wire: { lean: number; spread: number };
+
+    /** Color of the ear loops, as `#rrggbb`. */
+    loopColor: string;
+
+    /** Color of a surgical mask's pleats. */
+    pleatColor: string;
+
+    /** Color of the nose wire. */
+    wireColor: string;
   }
 
   /** The stock cords, wire and pleats: all of it is authored. */

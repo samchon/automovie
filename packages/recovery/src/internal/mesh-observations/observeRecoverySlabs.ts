@@ -22,6 +22,8 @@ import { createRecoveryPlaneFrame } from "../mesh-measurement/createRecoveryPlan
 import { measureRecoveryHeights } from "../mesh-measurement/measureRecoveryHeights";
 import { completeRecovery } from "../operation-results/completeRecovery";
 import { interruptedRecovery } from "../operation-results/interruptedRecovery";
+import { recoveryAdmissionFinding } from "../operation-results/recoveryAdmissionFinding";
+import { relocateRecoveryPath } from "../operation-results/relocateRecoveryPath";
 import { terminateRecovery } from "../operation-results/terminateRecovery";
 import { createRecoveryScalarIndex } from "../scalar-intervals/createRecoveryScalarIndex";
 import { isRecoverySavedFrame } from "../section-connectivity/isRecoverySavedFrame";
@@ -29,6 +31,8 @@ import {
   observeRecoverySourceSlabs,
 } from "../section-connectivity/observeRecoverySourceSlabs";
 import { prepareRecoverySavedCuts } from "../section-connectivity/prepareRecoverySavedCuts";
+import type { IRecoveryTriangleSelection } from "./IRecoveryTriangleSelection";
+import { selectRecoveryTriangles } from "./selectRecoveryTriangles";
 
 /**
  * Observe exact source slabs without reading, converting or fitting
@@ -39,7 +43,8 @@ import { prepareRecoverySavedCuts } from "../section-connectivity/prepareRecover
  * caller. Matching strings, frames, raw addresses and admitted closure do not
  * verify a curve's geometry, physical phase, direction, approximation error or
  * transverse jets. All source components and unsupported contacts survive.
- * Failed curve resume is absent.
+ * Failed curve resume is absent. A saved section that does not belong to the
+ * source and a pair without its sections are left out with a finding.
  *
  * Source arrays and saved records must remain unchanged during this synchronous
  * call. Progress and slab observers are cooperative checkpoints; throwing fails
@@ -103,20 +108,8 @@ export function observeRecoverySlabs(
       u: [...frame.u],
       v: [...frame.v],
     };
-    for (const saved of input.savedSections)
-      if (
-        saved.sourceIdentity !== input.sourceIdentity ||
-        saved.sourceSelectionIdentity !== input.sourceSelectionIdentity ||
-        saved.exactCoordinateAliases !== input.exactCoordinateAliases ||
-        !isRecoverySavedFrame(saved.frame, frame)
-      )
-        return terminateRecovery(
-          operator,
-          "refused",
-          [
-            `Saved section ${saved.coordinateMm} has a different caller source, selection, exact-alias policy or physical frame`,
-          ],
-        );
+    const selection: IRecoveryTriangleSelection = selectRecoveryTriangles(input);
+    const found: IAutoMovieRecoveryError[] = [...selection.findings];
     let stopped: ReturnType<typeof progress> = progress(
       "source-slab-cuts",
       0,
@@ -125,10 +118,13 @@ export function observeRecoverySlabs(
     if (stopped?.success === false)
       return interruptedRecovery(operator, stopped);
     const prepared: IAutoMovieRecoveryMeshIncidencePreparation.IResult =
-      prepareRecoveryMeshIncidence(input, input.verticesMm);
+      prepareRecoveryMeshIncidence(
+        { triangles: selection.triangles, exactCoordinateAliases: input.exactCoordinateAliases },
+        input.verticesMm,
+      );
     const heights: number[] = measureRecoveryHeights(input.verticesMm, frame.n);
     const index: IAutoMovieRecoveryScalarIndex.ICreateResult =
-      createRecoveryScalarIndex(input.triangles, heights);
+      createRecoveryScalarIndex(selection.triangles, heights);
     const cut: ReturnType<typeof prepareRecoverySavedCuts> = prepareRecoverySavedCuts(prepared, heights, frame);
     const sections: IAutoMovieRecoverySlabs["sections"] = [];
     function observation(
@@ -143,8 +139,11 @@ export function observeRecoverySlabs(
         axis: [...input.axis],
         reference: [...input.reference],
         frame: physicalFrame,
-        sections,
-        slabs,
+        sections: sections.map((section: IAutoMovieRecoverySlabs["sections"][number]): typeof section => ({
+          ...section,
+          sourceLineage: section.sourceLineage.map(selection.restoreLineage),
+        })),
+        slabs: slabs.map(selection.restoreSlab),
       };
       return completeRecovery(
         operator,
@@ -155,7 +154,7 @@ export function observeRecoverySlabs(
           "Raw contour ordinals, source face sets and admitted closure were verified; symbolic curve names do not verify coefficients, degree, phase, direction, fit error or transverse jets",
           "No coefficient was read or fitted; failed coefficient resume and generated-surface authorization remain unsupported",
         ],
-        findings,
+        [...found, ...findings],
       );
     }
     function interrupted(
@@ -163,7 +162,7 @@ export function observeRecoverySlabs(
       slabs: IAutoMovieRecoverySlabObservation[] = [],
     ): IAutoMovieRecoveryResult<IAutoMovieRecoverySlabs> {
       return sections.length === 0 && slabs.length === 0
-        ? interruptedRecovery(operator, { ...failure, value: null })
+        ? interruptedRecovery(operator, { ...failure, value: null, errors: [...found, ...failure.errors] })
         : observation(slabs, "partial", [
             ...(failure.warnings ?? []),
             ...failure.errors,
@@ -172,11 +171,36 @@ export function observeRecoverySlabs(
     for (const [sectionIndex, saved] of input.savedSections.entries()) {
       stopped = checkpoint();
       if (stopped?.success === false) return interrupted(stopped);
-      const { bound }: ReturnType<typeof cut> = cut(saved, checkpoint);
-      if (!bound.success) return interrupted(bound);
-      if (bound.value === null)
-        throw new Error("Saved section binding produced no section.");
-      sections.push(bound.value);
+      if (
+        saved.sourceIdentity !== input.sourceIdentity ||
+        saved.sourceSelectionIdentity !== input.sourceSelectionIdentity ||
+        saved.exactCoordinateAliases !== input.exactCoordinateAliases ||
+        !isRecoverySavedFrame(saved.frame, frame)
+      )
+        found.push(recoveryAdmissionFinding(
+          `$input.savedSections[${sectionIndex}]`,
+          saved.coordinateMm,
+          "A section saved from this source, selection, alias policy and frame.",
+          `Saved section ${saved.coordinateMm} has a different caller source, selection, exact-alias policy or physical frame`,
+          "Observe the section with the source that it was saved from.",
+        ));
+      else {
+        const { bound }: ReturnType<typeof cut> = cut(
+          { ...saved, sourceLineage: saved.sourceLineage.map(selection.locateLineage) },
+          checkpoint,
+        );
+        if (bound.success) {
+          if (bound.value === null)
+            throw new Error("Saved section binding produced no section.");
+          sections.push(bound.value);
+        } else if (bound.errors.some(({ kind }): boolean => kind === "cancelled"))
+          return interrupted(bound);
+        else
+          found.push(...bound.errors.map((finding): IAutoMovieRecoveryError => ({
+            ...finding,
+            path: relocateRecoveryPath(finding.path, { saved: `$input.savedSections[${sectionIndex}]` }),
+          })));
+      }
       stopped = progress(
         "source-slab-cuts",
         sectionIndex + 1,
@@ -184,6 +208,8 @@ export function observeRecoverySlabs(
       );
       if (stopped?.success === false) return interrupted(stopped);
     }
+    if (sections.length === 0 && found.length > 0)
+      return interruptedRecovery(operator, { success: false, value: null, errors: found });
     let partial: boolean = sections.some(
       (section: IAutoMovieRecoverySlabs["sections"][number]): boolean =>
         section.sourceLineage.some(
@@ -232,13 +258,23 @@ export function observeRecoverySlabs(
                 !component.topology.manifold ||
                 component.topology.orientable !== true,
             );
-          options.onSourceSlab?.(structuredClone(record));
+          options.onSourceSlab?.(structuredClone(selection.restoreSlab(record)));
           const after: ReturnType<typeof checkpoint> = checkpoint("source-slabs");
           if (after?.success === false) return after;
           return progress("source-slabs", ++completed, input.slabPairs.length);
         },
       });
-    if (!observed.success) return interrupted(observed, observed.value ?? []);
+    if (!observed.success)
+      return interrupted(
+        {
+          ...observed,
+          errors: observed.errors.map((finding): IAutoMovieRecoveryError => ({
+            ...finding,
+            path: relocateRecoveryPath(finding.path, { "$input.pairs": "$input.slabPairs" }),
+          })),
+        },
+        observed.value ?? [],
+      );
     stopped = checkpoint("source-slab-publication");
     if (stopped?.success === false) return interrupted(stopped, observed.value);
     return observation(

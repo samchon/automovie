@@ -4,22 +4,9 @@ import type {
   IAutoMovieModelJoint,
 } from "@automovie/interface";
 
+import type { IStandingFittings } from "./IStandingFittings";
+import { STANDING_BUILD } from "./STANDING_BUILD";
 import type { StandingRailAffordance } from "./StandingRailAffordance";
-
-/** The housing's height, its width across the pole and its depth, metres. */
-const HOUSING = { height: 0.09, width: 0.07, depth: 0.022 } as const;
-
-/** The button's middle below the pole's, clear of a hand there, metres. */
-const BELOW: number = 0.15;
-
-/** The bezel's outer and inner radius and its height on the housing, metres. */
-const BEZEL = { outer: 0.029, inner: 0.0215, height: 0.01 } as const;
-
-/** The cap's radius and how far its two ends stand off the housing, metres. */
-const CAP = { radius: 0.02, back: 0.006, face: 0.015 } as const;
-
-/** How far the cap goes in, metres; its back stays off the housing. */
-const PRESS: number = 0.004;
 
 /**
  * A stop-request button in a housing clamped on an upright pole. Its cap runs
@@ -34,18 +21,26 @@ export function declareStopButton(pole: {
 
   /** Which way along the model's `X` the button faces. */
   out: -1 | 1;
+
+  /** What the button is made to. */
+  fittings: IStandingFittings;
 }): {
   parts: IAutoMovieModelElement[];
   connections: IAutoMovieModelConnection[];
   joints: IAutoMovieModelJoint<StandingRailAffordance>[];
 } {
   const { part, radius, out } = pole;
-  const face: number = radius + HOUSING.depth;
+  const build: IStandingFittings.IBuild = {
+    ...STANDING_BUILD,
+    ...pole.fittings.build,
+  };
+  const { housing, below, bezel, cap, press } = build.button;
+  const face: number = radius + housing.depth;
   const place = (x: number) =>
     ({
       part,
       axes: "model",
-      offset: { x: out * x, y: -BELOW },
+      offset: { x: out * x, y: -below },
     }) as const;
   return {
     parts: [
@@ -55,34 +50,33 @@ export function declareStopButton(pole: {
         shape: {
           type: "box",
           width: face,
-          height: HOUSING.height,
-          depth: HOUSING.width,
+          height: housing.height,
+          depth: housing.width,
         },
-        color: "#e5b229",
+        color: build.housingColor,
       },
       {
         id: "stop-bezel",
         shape: {
           type: "tube",
-          segments: 32,
           radii: "face",
-          stations: [0, BEZEL.height].map((y) => ({
+          stations: [0, bezel.height].map((y) => ({
             y,
-            outer: BEZEL.outer,
-            inner: BEZEL.inner,
+            outer: bezel.outer,
+            inner: bezel.inner,
           })),
         },
-        color: "#2d343a",
+        color: build.bezelColor,
       },
       {
         id: "stop-button",
         shape: {
           type: "strut",
-          radius: CAP.radius,
-          from: place(face + CAP.back),
-          to: place(face + CAP.face),
+          radius: cap.radius,
+          from: place(face + cap.back),
+          to: place(face + cap.face),
         },
-        color: "#c23b30",
+        color: build.buttonColor,
       },
     ],
     connections: [
@@ -111,7 +105,7 @@ export function declareStopButton(pole: {
         },
         carries: ["stop-button"],
         rides: null,
-        travel: PRESS,
+        travel: press,
       },
     ],
   };

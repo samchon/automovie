@@ -4,6 +4,7 @@ import type { IAutoMovieHelperDriver } from "./IAutoMovieHelperDriver";
 import type { IAutoMovieHelperFloor } from "./IAutoMovieHelperFloor";
 import type { IAutoMovieJointFollow } from "./IAutoMovieJointFollow";
 import type { IAutoMovieJointSumLimit } from "./IAutoMovieJointSumLimit";
+import type { IAutoMovieJointTurn } from "./IAutoMovieJointTurn";
 
 /**
  * A normalized humanoid skeleton: the rig a pose or motion targets.
@@ -34,17 +35,23 @@ export interface IAutoMovieSkeleton {
   bones: IAutoMovieBone[];
 
   /**
-   * Limits that several joints share. Omitted, the humanoid defaults hold, as
-   * for a bone without a constraint of its own; an empty list sets none.
+   * Limits that several joints share. Omitted, none. The figures of a person
+   * state theirs.
    */
   sumLimits?: IAutoMovieJointSumLimit[];
 
   /**
-   * Joints that turn along when the segment they carry is raised. Omitted, the
-   * humanoid defaults hold; an empty list sets none. A pose is completed with
-   * them where a caller asks for it, before it is clamped or judged.
+   * Joints that turn along when the segment they carry is raised. Omitted, none.
+   * The figures of a person state theirs. A pose is completed with them where a
+   * caller asks for it, before it is clamped or judged.
    */
   follows?: IAutoMovieJointFollow[];
+
+  /**
+   * Angles of a joint that come with another angle of the same joint. Omitted,
+   * none. A pose is completed with them as with `follows`.
+   */
+  turns?: IAutoMovieJointTurn[];
 
   /**
    * Helper joints a pose moves beyond the humanoid bones, such as tongue

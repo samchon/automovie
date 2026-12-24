@@ -7,21 +7,15 @@ import type { IFirearmMechanism } from "./IFirearmMechanism";
  * receiver's top. The handle lifts about the bore's axis, and the bolt then
  * draws back by its stroke.
  */
-export function declareBoltAction({
-  reach,
-  stroke,
-  lift,
-  radius,
-  handle,
-  body,
-  knob,
-  well,
-  floor,
-}: ILongGunLockSizesBolt): IFirearmMechanism<
+export function declareBoltAction(
+  bolt: ILongGunLockSizesBolt,
+  build: AutoMovieArchetypeLongGun.IBuild,
+): IFirearmMechanism<
   AutoMovieArchetypeLongGun.Affordance,
   AutoMovieArchetypeLongGun.Dimension
 > {
-  const color: string = "#2c2f33";
+  const { reach, stroke, lift, radius, handle, body, knob, well, floor } = bolt;
+  const color: string = build.steelColor;
   const breech = { part: "receiver", align: { z: "max" } } as const;
   const root: number = knob - stroke - body;
   return {

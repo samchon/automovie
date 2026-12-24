@@ -11,6 +11,7 @@ import type {
   IAutoMovieSoftBodySurface,
 } from "@automovie/interface";
 
+import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { IPlaygroundTimeline } from "../../playground/structures/IPlaygroundTimeline";
 import type { SceneTrack } from "../../scenes/SceneTrack";
 
@@ -60,6 +61,12 @@ export interface ITake {
 
   /** Each performer's placed actions and their named instants on the film clock. */
   timeline: IPlaygroundTimeline;
+
+  /**
+   * What the take does not show as its composition declares it, retained
+   * through playback and baking. Absent when it plays as declared.
+   */
+  errors?: readonly IAutoMovieError[];
 
   /** Non-blocking findings retained through playback and baking. */
   warnings?: readonly IAutoMovieError[];
@@ -135,11 +142,17 @@ export namespace ITake {
     /** The performer's subject id. */
     subject: string;
 
-    /** Its body id, a key of `PLAYGROUND_BODIES`. */
-    body: string;
+    /** Its body, as the composition gives it. */
+    body: IPlaygroundComposition.Body;
 
-    /** The body's rest bones, which the polygon man is built from. */
-    bones: IAutoMovieHumanBindBone[];
+    /**
+     * The body's rest bones, which the polygon man is built from, each with the
+     * joint of the played rig that turns it.
+     */
+    bones: (IAutoMovieHumanBindBone & SceneTrack.IJoint)[];
+
+    /** Whether its placements are stored with X and Z exchanged. */
+    reflected: SceneTrack.IFigure["reflected"];
 
     /**
      * The body's measure, which each costume piece fitted to this figure is

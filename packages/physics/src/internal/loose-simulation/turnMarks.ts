@@ -1,17 +1,34 @@
-import type { IAutoMovieStagingResult } from "@automovie/interface";
-
-import { refuseInfluence } from "../influence/refuseInfluence";
+import type { AutoMoviePhysicsClearanceReading } from "../../services/AutoMoviePhysicsClearanceReading";
+import { turnInto } from "../influence/turnInto";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseEnd } from "./ILooseEnd";
+import type { ILooseGlue } from "./ILooseGlue";
+import type { ILoosePair } from "./ILoosePair";
+import type { ILooseRule } from "./ILooseRule";
 import type { ILooseSpan } from "./ILooseSpan";
+import type { ILooseSpot } from "./ILooseSpot";
 import type { ILooseState } from "./ILooseState";
-import { LOOSE } from "./LOOSE";
+import { isPoint } from "./isPoint";
+import { leavesOf } from "./leavesOf";
 import { multiplyTurns } from "./multiplyTurns";
 import { namePart } from "./namePart";
 import { readEnd } from "./readEnd";
 import { readFrameTurn } from "./readFrameTurn";
 import { readMeets } from "./readMeets";
+import { readMover } from "./readMover";
 import { readPairs } from "./readPairs";
+import { readRigidFrame } from "./readRigidFrame";
+import { thinMeshes } from "./thinMeshes";
+
+/** What becomes of a pair that lies in each other too deep at the begin. */
+type ILies = "keeps" | "passes" | "sticks";
+
+/** How a finding says it. */
+const SAID: Readonly<Record<ILies, string>> = {
+  keeps: "They begin so. This overlap pushes nothing, and only what goes deeper is pushed back",
+  passes: "They begin so, and pass each other until they were once apart",
+  sticks: "They begin so, and stick to each other where they are",
+};
 
 /**
  * Bring what is kept of touches and holds in line with what holds from a known second on.
@@ -19,30 +36,44 @@ import { readPairs } from "./readPairs";
  * What holds a thing lies in touch with it, so both do not push each other until they were
  * once apart. The same goes for a pair that passed until now and overlaps.
  *
- * @param begins Whether the request begins here without a state before. Then an overlap that
- *   nobody explained is refused, because nobody knows its side.
+ * @param begins Whether the request begins here without a state before. An overlap then stays and
+ *   pushes nothing, because a push would throw both apart, and one of more than the tolerance is
+ *   told. In a measured layer the overlap is what bears the load, so it pushes from the begin,
+ *   down to the depth that no force passes.
  */
 export function turnMarks(
   one: ILooseCase,
-  { pairs, meets, system }: ILooseSpan,
+  { pairs: strings, meets, system, meshes }: ILooseSpan,
   state: ILooseState,
   second: number,
   begins: boolean,
-): IAutoMovieStagingResult<Pick<ILooseState, "marks" | "spots" | "loosed" | "bonds">> {
-  const { ties, holds, cords, distance, solids, carriers } = one;
-  function overlap(gap: number, names: readonly [string, string]): ReturnType<typeof refuseInfluence> {
-    return refuseInfluence(LOOSE, "conflict", [second, gap], "parts that are apart at the begin", `${names[0]} and ${names[1]} overlap by ${-gap} metres at second ${second}.`, "Lay them apart, or state that they pass each other.");
+): Pick<ILooseState, "marks" | "anchors" | "spots" | "loosed" | "bonds" | "sunk" | "swept"> {
+  const { ties, holds, matters, strung, distance, solids, carriers, movers, report } = one;
+  const pairs: readonly ILoosePair[] = [...strings, ...(meshes?.pairs ?? [])];
+  /** Holds that the small steps meet. */
+  const swung: ReadonlySet<number> = new Set([...(meshes?.holds ?? []), ...(meshes?.pins ?? []).map(({ hold }) => hold)]);
+  /** What sticks where it begins, of sheets and volumes. */
+  const glues: ILooseGlue[] = [];
+  /** The deepest overlap that is told of each two parts. */
+  const deep: Map<string, { readonly depth: number; readonly lies: ILies }> = new Map();
+  function overlap(depth: number, lies: ILies, names: string): void {
+    if (!(depth <= (deep.get(names)?.depth ?? 0))) deep.set(names, { depth, lies });
+  }
+  /** Metres by which a pair may overlap at the begin. */
+  function bears({ layers }: ILooseRule): number {
+    return layers.reduce((sum, { pressed: { greatest } }) => sum + greatest, distance);
   }
   /** What carries an end or a solid. Movers and rigid bodies share one count. */
   function keyOf(rigid: number, mover: number): number {
     return rigid >= 0 ? -1 - rigid : mover;
   }
-  function keysOf({ rigid, mover, points }: ILooseEnd): readonly number[] {
-    return points.length > 0 ? [] : [keyOf(rigid, mover)];
+  function keysOf(end: ILooseEnd): readonly number[] {
+    return leavesOf(end).flatMap(({ rigid, mover, points }) => (points.length > 0 ? [] : [keyOf(rigid, mover)]));
   }
   const keys: readonly number[] = solids.map(({ rigid }, solid) => keyOf(rigid, carriers[solid]));
 
   const marks: Uint8Array = state.marks.slice();
+  const anchors: Float64Array = state.anchors.slice();
   const holders: Map<number, Set<number>> = new Map();
   function add(point: number, key: number): void {
     holders.set(point, (holders.get(point) ?? new Set<number>()).add(key));
@@ -50,46 +81,84 @@ export function turnMarks(
   for (const { point, mover } of ties) add(point, mover);
   const held: [number, number][] = [];
   const bonds: Float64Array = state.bonds.slice();
-  for (const [hold, { a, b, turns }] of holds.entries()) {
-    if (system.holds[hold] < 0) {
+  for (const [hold, { a, b, over, directions, turns, rows }] of holds.entries()) {
+    if (system.holds[hold] < 0 && !swung.has(hold)) {
       bonds.fill(0, 4 * hold, 4 * hold + 4);
       continue;
     }
-    for (const point of [...a.points, ...b.points]) for (const key of [...keysOf(a), ...keysOf(b)]) add(point, key);
-    for (const first of keysOf(a)) for (const other of keysOf(b)) held.push([first, other]);
+    // What holds an attitude alone lies nowhere, and the ends of a way lie apart.
+    if (!over && (directions.length > 0 || rows.some(({ axis }) => axis < 3))) {
+      for (const { points } of [a, b].flatMap(leavesOf)) for (const point of points) for (const key of [...keysOf(a), ...keysOf(b)]) add(point, key);
+      for (const first of keysOf(a)) for (const other of keysOf(b)) held.push([first, other]);
+    }
     if (!turns || bonds.subarray(4 * hold, 4 * hold + 4).some((value) => value !== 0)) continue;
     const [near, far] = [a, b].map((end) => readFrameTurn(readEnd(one, end, state.places, state.rigids, second).frame!));
     bonds.set(multiplyTurns([-far[0], -far[1], -far[2], far[3]], near), 4 * hold);
   }
 
-  const read = readPairs(one, pairs, state.places, state.rigids, second);
-  if (!read.success) return read;
+  const read: readonly AutoMoviePhysicsClearanceReading.IReading[] = readPairs(one, pairs, state.places, state.rigids, second);
+  const sunk: Float64Array = state.sunk.slice();
+  const depths: Map<string, number> = new Map();
+  for (const [index, { points, solid }] of pairs.entries()) if (points.length === 1) depths.set(`${points[0]}/${solid}`, -read[index].distance);
   for (const [index, { slot, points, solid, cord, rule }] of pairs.entries()) {
-    const gap: number = read.value[index].distance;
+    const gap: number = read[index].distance;
     if (points.some((point) => holders.get(point)?.has(keys[solid]))) marks[slot] = gap > 0 ? 0 : 2;
-    else if (marks[slot] === 1 && rule.kind !== "meets") marks[slot] = 0;
+    else if ((marks[slot] === 1 || marks[slot] === 5) && rule.kind !== "meets") marks[slot] = 0;
     else if (marks[slot] === 3 && rule.kind !== "sticks") marks[slot] = 2;
-    if (marks[slot] !== 0 || gap >= -distance || rule.kind === "passes") continue;
-    if (begins) return overlap(gap, [namePart(cords[cord].part), namePart(solids[solid].part)]);
+    /** By how much this piece or point would push, beyond what its ends do. */
+    const own: number = -gap - (points.length > 1 ? Math.max(0, ...points.map((point) => depths.get(`${point}/${solid}`) ?? 0)) : 0);
+    const deeper: boolean = gap < -bears(rule);
+    if (marks[slot] === 2 || rule.kind !== "meets") sunk[slot] = 0;
+    // A measured layer bears by its depth, as long as it can be so deep.
+    else if (begins) sunk[slot] = rule.layers.length === 0 || deeper ? Math.max(0, own) : 0;
+    if (marks[slot] !== 0 || rule.kind === "passes") continue;
+    if (begins) {
+      if (!deeper) continue;
+      overlap(-gap, rule.kind === "sticks" ? "sticks" : "keeps", `${namePart(matters[cord].part)} and ${namePart(solids[solid].part)}`);
+      if (rule.kind !== "sticks") continue;
+      const { rigid, shift } = solids[solid];
+      const frame: Float64Array = rigid < 0 ? readMover(movers[carriers[solid]], null, second, "right") : readRigidFrame(one, state.rigids, rigid, second, shift);
+      const at: number = 3 * points[0];
+      const anchor: readonly [number, number, number] = turnInto(frame, 0, state.places[at] - frame[0], state.places[at + 1] - frame[1], state.places[at + 2] - frame[2]);
+      if (points[0] >= strung) {
+        glues.push({ statement: rule.statement, point: points[0], solid, points: [], weights: [], anchor, bears: Number.MAX_VALUE });
+        continue;
+      }
+      marks[slot] = 3;
+      anchors.set(anchor, 3 * slot);
+      continue;
+    }
+    // What lay in the solid from the begin on is no new overlap.
+    const lay: boolean = sunk[slot] > 0 || points.some((point) => sunk[point * solids.length + solid] > 0);
+    if ((lay ? own - sunk[slot] : -gap) <= distance) continue;
     marks[slot] = 2;
+    sunk[slot] = 0;
   }
 
-  const met = readMeets(one, meets, state.places, state.rigids, second, distance);
-  if (!met.success) return met;
   const loosed: Set<number> = new Set();
-  for (const { meet: { a, b, rule }, gap } of met.value) {
+  const laid: ILooseSpot[] = [];
+  for (const { meet: { a, b, rule }, gap, contacts, side } of readMeets(one, meets, state.places, state.rigids, second, state.spots, distance)) {
+    if (side && !state.spots.some((spot) => spot.a === a && spot.b === b && spot.kind === "side")) laid.push(side);
     const pair: number = a * solids.length + b;
-    const own: readonly string[] = state.spots.filter((spot) => spot.a === a && spot.b === b).map(({ kind }) => kind);
+    const own: readonly string[] = state.spots.filter((spot) => spot.a === a && spot.b === b && isPoint(spot)).map(({ kind }) => kind);
     const keeps: boolean = held.some(([first, other]) => (first === keys[a] && other === keys[b]) || (first === keys[b] && other === keys[a]));
     if (gap > 0 || rule.kind === "passes") continue;
+    const fresh: boolean = own.every((kind) => kind === "passes");
+    const firm: boolean = rule.kind === "meets" && rule.layers.length === 0;
     if (keeps || state.loosed.has(pair) || (own.includes("sticks") && rule.kind !== "sticks")) loosed.add(pair);
-    else if (own.length === 0 && gap < -distance) {
-      if (begins) return overlap(gap, [namePart(solids[a].part), namePart(solids[b].part)]);
-      loosed.add(pair);
-    }
+    else if (begins) {
+      const deeper: boolean = fresh && gap < -bears(rule);
+      if (deeper) overlap(-gap, firm ? "keeps" : "passes", `${namePart(solids[a].part)} and ${namePart(solids[b].part)}`);
+      if (firm) laid.push(...contacts.filter(({ depth }) => depth > 0).map(({ id, depth }): ILooseSpot => ({ a, b, id, kind: "lies", slip: [0, 0, 0], foot: [0, 0, 0], sunk: depth, slides: false })));
+      else if (deeper) loosed.add(pair);
+    } else if (fresh && gap < -distance) loosed.add(pair);
   }
+  for (const [names, { depth, lies }] of deep)
+    report.tell("conflict", [second, depth], "parts that are apart at the begin", `${names} overlap by ${depth} metres at second ${second}. ${SAID[lies]}.`, "Lay them apart, or state that they pass each other.");
   const kinds: Record<string, string> = { meets: "touches", sticks: "sticks", passes: "passes" };
-  const spots = state.spots.filter(({ a, b, kind }) =>
-    !loosed.has(a * solids.length + b) && meets.some((meet) => meet.a === a && meet.b === b && kinds[meet.rule.kind] === kind));
-  return { success: true, value: { marks, spots, loosed, bonds } };
+  const spots = [...state.spots, ...laid].filter(({ a, b, kind }) => kind === "side" ||
+    !loosed.has(a * solids.length + b) && meets.some((meet) => meet.a === a && meet.b === b && kinds[meet.rule.kind] === (kind === "lies" || kind === "rolls" ? "touches" : kind)));
+  const { swept } = state;
+  const thinned: ILooseState["swept"] = swept && begins && meshes ? thinMeshes(one, meshes, state, swept, second) : swept;
+  return { marks, anchors, spots, loosed, bonds, sunk, swept: thinned && glues.length > 0 ? { ...thinned, glues: [...thinned.glues, ...glues] } : thinned };
 }

@@ -36,19 +36,19 @@ const FACE = { front: "Front", back: "Back" } as const;
  * Trousers of four quarters with a cut-on waistband, the fork along `Y = 0` and
  * each quarter measured outward from its centre line.
  *
- * Each quarter follows FreeSewing's trouser block, `designs/titan` of
- * freesewing/freesewing `8a8de5a271` (MIT, Joost De Cock), whose lines the steps
- * name. The forks go round the wearer's thigh, the waist turns until the centre seam is as
+ * The forks go round the wearer's thigh, the waist turns until the centre seam is as
  * long as the wearer's, and the front leg then meets the back's.
  *
- * The waist stays the top of the cloth, as the block draws it without a separate
- * waistband (`back.mjs` 237-240), so the band only states how deep the wearer's
- * waist holds it.
+ * The waist stays the top of the cloth, without a separate waistband, so the band
+ * only states how deep the wearer's waist holds it. For a dart, a straight waist is
+ * cut wider toward the side by the intake, and the dart opens it at its distance
+ * from the centre seam.
  *
- * A dart follows `PantPanel` in `assets/garment_programs/pants.py` of
- * maria-korosteleva/GarmentCode `d449629979` (MIT, Maria Korosteleva): a straight
- * waist is cut wider toward the side by the intake (69-72), and the dart opens it
- * at its distance from the centre seam (124-129 and 157-174).
+ * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/titan`: each
+ *   quarter, by the lines that the steps name, and the waist without a waistband
+ *   (`src/back.mjs` 237-240).
+ * @reference maria-korosteleva/GarmentCode `d449629979` (MIT), `assets/garment_programs/pants.py`
+ *   69-72, 124-129 and 157-174, `PantPanel`: the darts.
  */
 export function declareTrousers(
   location: IAutoMovieCompilerLocation,

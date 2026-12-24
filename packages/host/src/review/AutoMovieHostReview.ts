@@ -98,8 +98,9 @@ export namespace AutoMovieHostReview {
   /**
    * Admitted replay of an earlier mark.
    *
-   * A non-null `file` replaces the receipt's file, such as an archived copy,
-   * and must still have the recorded SHA-256.
+   * A non-null `file` replaces the receipt's file, such as an archived copy.
+   * Where its SHA-256 is not the recorded one, its frames are shown with a line
+   * that says so.
    */
   export interface IReplayMark extends IFileOptions {
     /** Discriminates a replay. */
@@ -157,10 +158,19 @@ export namespace AutoMovieHostReview {
     points: string;
   }
 
-  /** Capture one picked cell, rejecting if it was not drawn. */
+  /**
+   * Capture one picked cell, or tell why it was not drawn. It rejects points or
+   * a view that it cannot read.
+   */
   export type IPickCapture = (
     input: IPickCaptureInput,
-  ) => Promise<IPickCaptureRecord>;
+  ) => Promise<IPickCaptureRecord | IPickCaptureMiss>;
+
+  /** A picked cell that was not drawn. */
+  export interface IPickCaptureMiss {
+    /** Why there is no picture under the points. */
+    reason: string;
+  }
 
   /** The capture record a pick capture wrote. */
   export interface IPickCaptureRecord {
@@ -222,7 +232,8 @@ export namespace AutoMovieHostReview {
    *
    * Point picks draw a single current-source frame. The receipt records the
    * capture path and digest. A pick needs an instant, a subject module and
-   * valid points before any receipt is written.
+   * valid points before any receipt is written. A cell that cannot be drawn is
+   * told, and the mark is written without picks.
    *
    * @param props The operation, the production root, the environment and an
    *   optional pick capture.

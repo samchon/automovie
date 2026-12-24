@@ -14,10 +14,14 @@ import { createRecoveryEventRegion } from "../event-regions/createRecoveryEventR
 import {
   findRecoveryCriticalVertices,
 } from "../mesh-measurement/findRecoveryCriticalVertices";
-import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
+import { recoveryAdmissionFinding } from "../operation-results/recoveryAdmissionFinding";
 import { prepareRecoveryCriticalBrackets } from "./prepareRecoveryCriticalBrackets";
 
-/** Attach measured source components to observed section port identities. */
+/**
+ * Attach measured source components to observed section port identities. A pair
+ * whose bounds were not observed is skipped with a finding, and the others are
+ * observed.
+ */
 export function observeRecoverySourceSlabs(
   input: IAutoMovieRecoverySourceSlabsObservation.IInput,
 ): IAutoMovieResult<IAutoMovieRecoverySlabObservation[], IAutoMovieRecoveryError.ICancelled | IAutoMovieRecoveryError.IAdmission, IAutoMovieRecoverySlabObservation[] | null> {
@@ -63,31 +67,50 @@ export function observeRecoverySourceSlabs(
     group.push(record);
   }
   const records: IAutoMovieRecoverySlabObservation[] = [];
+  const findings: IAutoMovieRecoveryError.IAdmission[] = [];
+  function publish(): IAutoMovieRecoverySlabObservation[] | null {
+    return records.length === 0 ? null : records;
+  }
+  /** Say what keeps a pair from being observed. */
+  function findFault(
+    pair: (typeof input.pairs)[number],
+    pairIndex: number,
+  ): IAutoMovieRecoveryError.IAdmission | null {
+    if (!(pair.beforeMm < pair.afterMm))
+      return recoveryAdmissionFinding(`$input.pairs[${pairIndex}].afterMm`, pair,
+        "A strictly increasing pair of observed section coordinates.", "Source slab bounds must be increasing",
+        "Name the lower and upper observations in physical order.");
+    for (const side of ["beforeMm", "afterMm"] as const) {
+      const coordinateMm: number = pair[side];
+      if (!sectionByCoordinateMm.has(coordinateMm))
+        return recoveryAdmissionFinding(`$input.pairs[${pairIndex}].${side}`, coordinateMm,
+          "The exact coordinate of an observed source section.", "Source slab bound has no observed section",
+          "Observe this section first or use an existing section coordinate.");
+      for (const record of publicationsByCoordinateMm.get(coordinateMm) ?? [])
+        if (record.exactSourceTriangleIds === undefined)
+          return recoveryAdmissionFinding(`$input.publications[${input.publications.indexOf(record)}].exactSourceTriangleIds`,
+            { coordinateMm, contourIndex: record.contourIndex },
+            "Original source face addresses that emitted this cut contour.", "Source slab ports require actual cut-emitting faces",
+            "Supply the exact face lineage acquired with the section observation.");
+    }
+    return null;
+  }
   for (const [pairIndex, pair] of input.pairs.entries()) {
     const polled: AutoMovieRecoveryBudgetCallback.ICheckpointStatus = input.checkpoint?.();
     if (polled?.success === false)
-      return { ...polled, value: records.length === 0 ? null : records };
-    if (pair.beforeMm >= pair.afterMm)
-      return retain(refuseRecoveryAdmission(`$input.pairs[${pairIndex}].afterMm`, pair,
-        "A strictly increasing pair of observed section coordinates.", "Source slab bounds must be increasing",
-        "Name the lower and upper observations in physical order."));
+      return { ...polled, value: publish(), errors: [...findings, ...polled.errors] };
+    const fault: IAutoMovieRecoveryError.IAdmission | null = findFault(pair, pairIndex);
+    if (fault !== null) {
+      findings.push(fault);
+      continue;
+    }
     const ports: Array<IObserveRecoverySourceSlabsPort> = [];
     const portById: Map<string, IObserveRecoverySourceSlabsPort> = new Map();
     for (const side of ["before", "after"] as const) {
       const coordinateMm: number =
         side === "before" ? pair.beforeMm : pair.afterMm;
-      const section: number | undefined =
-        sectionByCoordinateMm.get(coordinateMm);
-      if (section === undefined)
-        return retain(refuseRecoveryAdmission(`$input.pairs[${pairIndex}].${side}Mm`, coordinateMm,
-          "The exact coordinate of an observed source section.", "Source slab bound has no observed section",
-          "Observe this section first or use an existing section coordinate."));
+      const section: number = sectionByCoordinateMm.get(coordinateMm)!;
       for (const record of publicationsByCoordinateMm.get(coordinateMm) ?? []) {
-        if (record.exactSourceTriangleIds === undefined)
-          return retain(refuseRecoveryAdmission(`$input.publications[${input.publications.indexOf(record)}].exactSourceTriangleIds`,
-            { coordinateMm, contourIndex: record.contourIndex },
-            "Original source face addresses that emitted this cut contour.", "Source slab ports require actual cut-emitting faces",
-            "Supply the exact face lineage acquired with the section observation."));
         const publication: IAutoMovieRecoverySourceLineage["publication"] =
           record.publication;
         const id: string = `${side}.section.${section}.contour.${record.contourIndex}`;
@@ -321,14 +344,12 @@ export function observeRecoverySourceSlabs(
     const reported: AutoMovieRecoveryBudgetCallback.ICheckpointStatus = input.observe?.(
       record,
     );
-    if (reported?.success === false) return { ...reported, value: records };
+    if (reported?.success === false)
+      return { ...reported, value: records, errors: [...findings, ...reported.errors] };
   }
-  return { success: true, value: records };
-  function retain(
-    refusal: IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission>,
-  ): IAutoMovieResult.IFailure<IAutoMovieRecoverySlabObservation[] | null, IAutoMovieRecoveryError.IAdmission> {
-    return { ...refusal, value: records.length === 0 ? null : records };
-  }
+  return findings.length === 0
+    ? { success: true, value: records }
+    : { success: false, value: publish(), errors: findings };
 }
 
 interface IObserveRecoverySourceSlabsPort {

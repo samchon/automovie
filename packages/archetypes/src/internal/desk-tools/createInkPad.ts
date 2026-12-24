@@ -9,14 +9,13 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { DESK_TOOLS_BUILDS } from "./DESK_TOOLS_BUILDS";
 import { DESK_TOOLS_UNITS } from "./DESK_TOOLS_UNITS";
 
 type Dimension = AutoMovieArchetypeDeskTools.Dimension;
 type Affordance = AutoMovieArchetypeDeskTools.Affordance;
 type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
-const CASE: string = "#2f3742";
 
 /**
  * A shut ink pad: a felt block in an open tray, standing proud of its rim,
@@ -64,7 +63,7 @@ export function createInkPad(
       ],
       depth: height,
     },
-    color: CASE,
+    color: build.caseColor,
     surface: "plastic",
   });
   return {
@@ -120,7 +119,7 @@ export function createInkPad(
       {
         id: "trayFloor",
         shape: { type: "box", width, height: floor, depth },
-        color: CASE,
+        color: build.caseColor,
         surface: "plastic",
       },
       rim("trayRim", difference(tray, floor)),
@@ -132,14 +131,14 @@ export function createInkPad(
           height: difference(face, floor),
           depth: reach,
         },
-        color: "#3a3f8f",
+        color: build.padColor,
         surface: "felt",
       },
       rim("lidRim", lip),
       {
         id: "lidTop",
         shape: { type: "box", width, height: difference(lid, lip), depth },
-        color: CASE,
+        color: build.caseColor,
         surface: "plastic",
       },
     ],
@@ -179,7 +178,7 @@ export function createInkPad(
         rides: null,
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "padFace",
         kind: "surface",
@@ -202,7 +201,7 @@ export function createInkPad(
         length: scaled(0.6, width),
         rides: "lid",
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "plastic",

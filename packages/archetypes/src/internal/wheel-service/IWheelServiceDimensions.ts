@@ -14,6 +14,8 @@ export interface IWheelServiceDimensions {
   readonly seatRadius: number;
   /** Thickness of the flat seat, which the fastener clamps to the flange. */
   readonly seatThickness: number;
+  /** Length of the tyre's shoulder that each hand may take. */
+  readonly wheelGripLength: number;
   /** Radius of the wheel's bore. */
   readonly boreRadius: number;
   /** Radius of the hub's pilot in the bore. */
@@ -60,6 +62,8 @@ export interface IWheelServiceDimensions {
   readonly gripLength: number;
   /** Rise of the jack's saddle in one turn: the pinion's pitch circumference. */
   readonly jackRise: number;
+  /** Rise of the jack's saddle from its lowest place to its highest. */
+  readonly jackLift: number;
   /** Width of the jack's base along the crank's sweep. */
   readonly baseWidth: number;
   /** Thickness of the jack's base. */

@@ -11,7 +11,7 @@ import { publishedParts } from "../../../executable/cases/internal/publishedPart
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { crossedFaces } from "../../../internal/test/archetypes/crossedFaces";
-import { refusedReason } from "../../../internal/test/archetypes/refusedReason";
+import { assertArchetypeFault } from "../../../internal/test/archetypes/assertArchetypeFault";
 import { AutoMovieArchetypeFoldingKnife } from "./AutoMovieArchetypeFoldingKnife";
 
 const location = {
@@ -203,13 +203,13 @@ describe("AutoMovieArchetypeFoldingKnife", (): void => {
     }
   });
 
-  test("refuses a blade longer than its handle, too thick for it, and a stud that would strike it", (): void => {
+  test("reports a blade longer than its handle, too thick for it, and a stud that would strike it", (): void => {
     for (const [change, reason] of [
       [{ blade: 0.112 }, "The folded blade lies within the handle."],
       [{ bladeThickness: 0.012 }, "Two scales close round the blade."],
       [{ stud: 0.011 }, "The open blade's stud stands before the handle."],
       [{ studRadius: 0.0035 }, "The scales hold the pivot below the stud."],
     ] as const)
-      refusedReason(AutoMovieArchetypeFoldingKnife.create({ ...OWN, ...change }), reason);
+      assertArchetypeFault(AutoMovieArchetypeFoldingKnife.create({ ...OWN, ...change }), reason);
   });
 });

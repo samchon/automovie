@@ -101,7 +101,6 @@ export function createSquidArchetype(
         color: made.color,
         shape: {
           type: "tube",
-          segments: 20,
           stations: made.mantle.map(([place, radius]) => ({
             y: along(place),
             outer: share(0.5 * radius),

@@ -12,14 +12,14 @@ import { giveRows } from "./giveRows";
  * @param giving Seconds by which the bounds gave way there.
  */
 export function shareWays(
-  { rows, seconds, never, floor, slack }: IMomentNetwork,
+  { rows, seconds, never, floor, early, slack }: IMomentNetwork,
   known: readonly (number | null)[],
   giving: number,
 ): readonly IShareWay[] {
   const leaving: IMomentEdge[][] = known.map((): IMomentEdge[] => []);
   const edges: readonly IMomentEdge[] = boundEdges(
     giveRows(rows, giving),
-    [...seconds.keys()].filter((moment: number): boolean => seconds[moment] === null && !never[moment]),
+    [...seconds.keys()].filter((moment: number): boolean => seconds[moment] === null && !never[moment] && !early.has(moment)),
     floor,
     {
       set: Int32Array.from(known, (_, moment: number): number => moment),

@@ -7,6 +7,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { MAKEUP_ITEM_UNITS } from "./MAKEUP_ITEM_UNITS";
 
 type Dimension = AutoMovieArchetypeMakeupItem.Dimension;
@@ -115,7 +116,6 @@ export function createMakeupBrush(
         id: "handle",
         shape: {
           type: "tube",
-          segments: 24,
           stations: [
             { y: 0, outer: buttRadius },
             { y: scaled(0.6, handleLength), outer: handleRadius },
@@ -129,7 +129,6 @@ export function createMakeupBrush(
         id: "ferrule",
         shape: {
           type: "tube",
-          segments: 24,
           stations: [
             { y: 0, outer: ferruleRadius },
             { y: ferruleLength, outer: ferruleRadius },
@@ -142,7 +141,6 @@ export function createMakeupBrush(
         id: "bristles",
         shape: {
           type: "tube",
-          segments: 24,
           stations: [
             { y: 0, outer: ferruleRadius },
             { y: belly, outer: bristleRadius },
@@ -191,7 +189,7 @@ export function createMakeupBrush(
         child: { part: "bristles", align: { y: "min" } },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -211,7 +209,7 @@ export function createMakeupBrush(
         direction: "along",
         at: { part: "bristles", align: { y: "max" } },
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

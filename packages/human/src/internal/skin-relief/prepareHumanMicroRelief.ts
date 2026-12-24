@@ -4,18 +4,18 @@ import type { IHumanMicroRelief } from "./IHumanMicroRelief";
  * Lay the fine furrows and grain of skin over a rest surface as a height
  * and the depth of its hollows.
  *
- * Port of `scripts/skin/micro.mjs` and of `skinNormals` in src/skin/micro.js of
- * Humanoit at ab8ca9cf (MIT). The first draws a seamless tile without any scan or
- * photograph: two nets of broken furrows between irregular islands, four fields
- * of noise and pits with a raised lip, over a square of 51.2 mm at 0.05 mm a
- * pixel. The second projects it along the three axes and blends by the fourth
- * power of the normal, so no seam shows and the relief stays on the skin. Every
- * value and the order of the random draws are the source's.
- *
- * The source stores slopes, cavity and variance and filters them in the
- * renderer. Here the height is kept, since the skin bakes one normal image. Both
- * fields are averaged over `texel` so that a coarse image takes nothing it cannot
+ * A seamless tile is drawn without any scan or photograph: two nets of broken furrows
+ * between irregular islands, four fields of noise and pits with a raised lip, over a
+ * square of 51.2 mm at 0.05 mm a pixel. It is projected along the three axes and blended
+ * by the fourth power of the normal, so no seam shows and the relief stays on the skin.
+ * Both fields are averaged over `texel` so that a coarse image takes nothing it cannot
  * hold.
+ *
+ * @reference Humanoit scripts/skin/micro.mjs and src/skin/micro.js, `skinNormals`, at
+ *   ab8ca9cf (MIT), ported: the tile and its projection with every value and the order of
+ *   the random draws. It stores slopes, cavity and variance and filters them in the
+ *   renderer, and here the height is kept, since the skin bakes one normal image;
+ *   https://github.com/azakhary/humanoit
  *
  * @param texel Texel of the image it is baked into, metres.
  */
@@ -30,11 +30,27 @@ export function prepareHumanMicroRelief(
     tile.cavity.map((value: number): number => Math.min(1, Math.max(0, value))), width,
   );
   return {
+    tile: { size: N, edge: EDGE, draw: (): Uint8Array => drawNormals(tile.height) },
     height: (point: readonly number[], normal: readonly number[]): number =>
       PIXEL * project(height, point, normal),
     cavity: (point: readonly number[], normal: readonly number[]): number =>
       project(cavity, point, normal) - HOLLOW,
   };
+}
+
+/** Slopes of the tile's height as unit normals in bytes. Height and place share the unit of a pixel. */
+function drawNormals(height: Float32Array): Uint8Array {
+  const pixels: Uint8Array = new Uint8Array(3 * height.length);
+  for (let y: number = 0, i: number = 0; y < N; ++y)
+    for (let x: number = 0; x < N; ++x, i += 3) {
+      const along: number = (height[at(x + 1, y)]! - height[at(x - 1, y)]!) / 2;
+      const down: number = (height[at(x, y + 1)]! - height[at(x, y - 1)]!) / 2;
+      const length: number = Math.sqrt(along * along + down * down + 1);
+      pixels[i] = Math.round((1 - along / length) * 127.5);
+      pixels[i + 1] = Math.round((1 - down / length) * 127.5);
+      pixels[i + 2] = Math.round((1 + 1 / length) * 127.5);
+    }
+  return pixels;
 }
 
 /** Read a field of the tile along the three axes at a rest point. */

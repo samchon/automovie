@@ -1,5 +1,7 @@
 import type { IAutoMovieTransform } from "@automovie/interface";
 
+import type { IAutoMovieGltfInspection } from "../model/IAutoMovieGltfInspection";
+
 /** The joints of one glTF skin as the file states them, for any body. */
 export interface IAutoMovieDocumentSkeleton {
   /** Place of the skin in the file. */
@@ -10,6 +12,9 @@ export interface IAutoMovieDocumentSkeleton {
 
   /** Every joint in the skin's order. */
   joints: IAutoMovieDocumentSkeleton.IJoint[];
+
+  /** What breaks the format and how it was read. Absent if nothing does. */
+  findings?: IAutoMovieGltfInspection.IFinding[];
 }
 
 /** Parts of a document skeleton. */

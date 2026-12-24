@@ -102,6 +102,24 @@ export namespace AutoMovieArchetypeDeskMonitor {
 
     /** The power inlet's place below the middle, of the panel's height. */
     inlet: number;
+
+    /** Color of the base and the tilt head, as `#rrggbb`. */
+    standColor: string;
+
+    /** Color of the sleeve. */
+    sleeveColor: string;
+
+    /** Color of the column and the crossbar. */
+    columnColor: string;
+
+    /** Color of the panel and its bezel. */
+    panelColor: string;
+
+    /** Color of the screen. */
+    screenColor: string;
+
+    /** Color of the power button. */
+    buttonColor: string;
   }
 
   /** The tilt head behind the panel. */

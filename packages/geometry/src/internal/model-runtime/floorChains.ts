@@ -5,14 +5,29 @@ import type {
 import { rotateVector, prepareFromEuler } from "../rotation/quaternion";
 import { shortestArcBetween } from "../rotation/shortestArcBetween";
 import { add, length, scale } from "../vectors/vector3";
+import type { ModelIssues } from "./ModelIssues";
 import { modelPartName } from "./modelPartName";
 
-/** Solve the common scale or the hanging height before resolving the bars' dependent anchors. */
-export function floorChains(elements: Map<string, IAutoMovieModelElement>): void {
+/**
+ * Solve the common scale or the hanging height before resolving the bars' dependent
+ * anchors. A chain without a solution is told, and its bars are drawn at their stated
+ * lengths from the stated point.
+ */
+export function floorChains(
+  elements: Map<string, IAutoMovieModelElement>, issues: ModelIssues,
+  path: (id: string) => readonly (string | number)[],
+): void {
   const resolved: Set<string> = new Set();
   for (const [id, element] of elements) {
     const first = element.shape;
     if (first.type !== "strut" || (!first.scale && !first.from.stands)) continue;
+    if (issues.attempt("model.assembly", [...path(id), "shape"], () => { solve(id, first); return true; })) continue;
+    const { scale: _scale, ...shape } = first;
+    const { stands: _stands, ...from } = first.from;
+    elements.set(id, { ...element, shape: { ...shape, from } });
+  }
+
+  function solve(id: string, first: IAutoMovieModelShapeStrut): void {
     const stand = first.from.stands;
     if ((stand && first.scale) || first.from.part !== null || first.from.contact || first.from.cast)
       throw new RangeError(`Ambiguous hanging point on ${id}`);

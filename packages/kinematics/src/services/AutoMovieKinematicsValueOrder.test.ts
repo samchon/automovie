@@ -1,7 +1,6 @@
 import type {
   IAutoMovieResolvedStaging,
   IAutoMovieStaging,
-  IAutoMovieStagingResult,
   IAutoMovieStagingStatement,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -11,13 +10,14 @@ import { EXCAVATOR_DIGS_STAGING } from "../internal/test/EXCAVATOR_DIGS_STAGING"
 import { PERSON_LIFTS_STAGING } from "../internal/test/PERSON_LIFTS_STAGING";
 import { acceptStaged } from "../internal/test/acceptStaged";
 import { cutStaged } from "../internal/test/cutStaged";
+import { missStaged } from "../internal/test/missStaged";
 import { readStaged } from "../internal/test/readStaged";
 import { refuseStaged } from "../internal/test/refuseStaged";
 import { AutoMovieKinematicsStatementReads } from "./AutoMovieKinematicsStatementReads";
 import { AutoMovieKinematicsValueOrder } from "./AutoMovieKinematicsValueOrder";
 
 describe("Order of kept values", (): void => {
-  const order = (declared: IAutoMovieStaging): IAutoMovieStagingResult<readonly AutoMovieKinematicsValueOrder.IStep[]> => {
+  const order = (declared: IAutoMovieStaging): ReturnType<typeof AutoMovieKinematicsValueOrder.order> => {
     const staging: IAutoMovieResolvedStaging = acceptStaged(readStaged(declared));
     return AutoMovieKinematicsValueOrder.order({
       staging, schedule: cutStaged(staging, 6), reads: acceptStaged(AutoMovieKinematicsStatementReads.find({ staging })),
@@ -71,15 +71,25 @@ describe("Order of kept values", (): void => {
     assert.deepEqual(steps.map((step) => step.for.map(({ statement }) => staging.statements[statement]?.address.path.at(-1))), [["again"], ["returns"]]);
   });
 
-  test("two frames that wait for each other are a conflict", (): void => {
+  test("two frames that wait for each other are a conflict, and the later one does not count for the first", (): void => {
     const at = { type: "instant" as const, id: "taken" };
     const goal = (id: string, body: string, frame: string, to: string, target: string): IAutoMovieStagingStatement => ({
       type: "goal", id, location: PERSON_LIFTS_STAGING.location, when: { type: "moment", at },
       aim: { type: "frame", in: { type: "held", frame: { type: "body", body: to, frame: target }, at }, frame: { type: "body", body, frame }, hold: {} },
     });
     const statements = [...PERSON_LIFTS_STAGING.statements, goal("one", "person", "palm", "crate", "handle"), goal("two", "crate", "handle", "person", "palm")];
-    const errors = refuseStaged(order({ ...PERSON_LIFTS_STAGING, statements }));
-    assert.equal(errors[0]?.kind, "conflict");
+    const declared: IAutoMovieStaging = { ...PERSON_LIFTS_STAGING, statements };
+    const answer = order(declared);
+    const errors = refuseStaged(answer);
+    assert.deepEqual(errors.map(({ kind }) => kind), ["conflict"]);
     for (const name of ["one", "two"]) assert.ok(errors[0]?.reason.includes(name));
+    const staging: IAutoMovieResolvedStaging = acceptStaged(readStaged(declared));
+    const nameOf = (number: number): string | undefined => staging.statements[number]?.address.path.at(-1);
+    const steps = missStaged(answer).value.map((step) => ({
+      keeps: step.for.map(({ statement }) => nameOf(statement)), counts: Array.from(step.statements, nameOf),
+    }));
+    const [first, second] = ["one", "two"].map((name) => steps.findIndex(({ keeps }) => keeps.includes(name)));
+    assert.ok(first !== undefined && second !== undefined && first >= 0 && first < second);
+    assert.ok(steps[first]?.counts.includes("two") === false && steps[second]?.counts.includes("one"));
   });
 });

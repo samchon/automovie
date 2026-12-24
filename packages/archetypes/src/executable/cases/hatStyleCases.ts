@@ -3,11 +3,12 @@ import { AutoMovieArchetypeWearable } from "../../models/props/equipment/AutoMov
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
+import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
 import { partReaches } from "./internal/partReaches";
 import { placedAt } from "./internal/placedAt";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 import { spanPromise } from "./internal/spanPromise";
 
 const FILE = "src/executable/cases/hatStyleCases.ts";
@@ -104,6 +105,24 @@ export const hatStyleCases: Readonly<Record<string, IArchetypeCase>> = {
       ...placedAt("wear", { x: 0, y: 0.086, z: 0 }),
     ],
   },
+  "hat-brimHat-by-its-head-and-its-brim": {
+    create: () =>
+      AutoMovieArchetypeHat.create({
+        location: { file: FILE, line: 110, column: 7 },
+        style: "brimHat",
+        headRound: 0.2 * Math.PI,
+        brim: 0.07,
+        height: 0.11,
+        thickness: 0.003,
+        mass: 0.14,
+      }),
+    promises: [
+      RESTING_PROMISE,
+      MASS_PROMISE,
+      partReaches("crown", "x", "max", 0.1),
+      partReaches("brim", "x", "max", 0.17),
+    ],
+  },
   "hat-baseballCap-of-an-own-cut": {
     create: () => childCap(),
     promises: [
@@ -139,17 +158,21 @@ export const hatStyleCases: Readonly<Record<string, IArchetypeCase>> = {
       facingPromise("frontBrim", "y", 180),
     ],
   },
-  ...refusalCases(sunHat, {
+  ...faultyCases(sunHat, {
     "hat-brimHat-of-an-own-size-called-published": [
       { sizes: "published" },
-      AutoMovieArchetypeWearable.BANDS.hat.width!.source,
+      AutoMovieArchetypeWearable.BANDS.hat.brim!.source,
+    ],
+    "hat-brimHat-for-a-smaller-head-called-published": [
+      { sizes: "published", width: 0.3, depth: 0.16, height: 0.1 },
+      AutoMovieArchetypeWearable.BANDS.hat.headRound!.source,
     ],
     "hat-brimHat-brim-narrower-than-its-pinch": [
       { width: 0.25 },
       "Leave a pinch on each side of the brim.",
     ],
   }),
-  ...refusalCases(childCap, {
+  ...faultyCases(childCap, {
     "hat-baseballCap-arched-over-its-side": [
       { arch: 0.8 },
       "The crown rises above the visor.",
@@ -218,14 +241,18 @@ export const hatStyleCases: Readonly<Record<string, IArchetypeCase>> = {
       facingPromise("frontBrim", "y", 180),
     ],
   },
-  ...refusalCases(brimHat, {
+  ...faultyCases(brimHat, {
     "hat-brimHat-crown-all-top": [{ thickness: 0.06 }, "The crown wall lies between brim and top."],
+    "hat-brimHat-with-a-cap's-visor": [
+      { visorLength: 0.07 } as object,
+      OTHER_KIND_REASON,
+    ],
   }),
-  ...refusalCases(cap, {
+  ...faultyCases(cap, {
     "hat-baseballCap-without-head-room": [{ depth: 0.011 }, "The crown wall leaves room for a head."],
     "hat-baseballCap-lower-than-its-visor": [{ height: 0.015 }, "The crown rises above the visor."],
   }),
-  ...refusalCases(beanie, {
+  ...faultyCases(beanie, {
     "hat-beanie-without-head-room": [{ depth: 0.02 }, "The cuff leaves room for a head."],
     "hat-beanie-cuff-as-tall-as-the-hat": [{ height: 0.05 }, "The dome stands above the cuff."],
   }),

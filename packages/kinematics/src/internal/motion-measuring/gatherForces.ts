@@ -51,7 +51,7 @@ export function gatherForces(
   const contacts: IForceContact[] = [];
   const seen: Set<number> = new Set();
   for (const [member, number] of numbers.entries()) {
-    const found = AutoMovieKinematicsContactReading.read({ staging, schedule, pieces, bodies: Int32Array.of(number), phase, second });
+    const found = AutoMovieKinematicsContactReading.read({ staging, schedule, pieces, bodies: Int32Array.of(number), phase, second, slips: false });
     if (!found.success) return openMeasure(found);
     for (const { at: contact } of found.value) {
       if (seen.has(contact.relation)) continue;

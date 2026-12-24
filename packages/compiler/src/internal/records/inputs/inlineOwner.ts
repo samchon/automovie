@@ -1,30 +1,23 @@
 import type { IAutoMovieCompilerOwner } from "@automovie/interface";
 
-import { declarationType } from "./declarationType";
+import type { DeclarationKinds } from "./DeclarationKinds";
+import type { IDeclarationRows } from "./IDeclarationRows";
+import { rowsOf } from "./rowsOf";
 
-/**
- * Tell which owner a nested record is, by the field that holds it.
- *
- * @todo The names of the fields belong to the kinds of declaration. They have to
- *   be handed to the session by those who own the kinds.
- */
+/** Tell which owner a nested record is, by what the declaration around it states of the field that holds it. */
 export function inlineOwner(
+  kinds: DeclarationKinds,
   data: Readonly<Record<string, unknown>>,
-  field: string,
-  located: boolean,
+  { scope, field, located }: {
+    readonly scope: readonly IAutoMovieCompilerOwner[];
+    readonly field: string;
+    readonly located: boolean;
+  },
 ): IAutoMovieCompilerOwner | undefined {
   if (!Object.hasOwn(data, "id") || data.type === "reference") return;
   const id: string = data.id as string;
-  if (located && declarationType(data.type)) return { type: data.type, id };
-  switch (field) {
-    case "performers": return { type: "performer", id };
-    case "props": return { type: "prop", id };
-    case "actions": return { type: "action", id };
-    case "layers": return { type: "layer", id };
-    case "parts": return { type: "part", id };
-    case "entries":
-    case "commands":
-      return { type: data.type as string, id };
-    default: return;
-  }
+  if (located && kinds.has(data.type as string)) return { type: data.type as string, id };
+  const around: IAutoMovieCompilerOwner | undefined = [...scope].reverse().find(({ type }) => kinds.has(type));
+  const rows: IDeclarationRows | undefined = around && rowsOf(kinds, around.type, field);
+  return rows && { type: rows.type ?? data.type as string, id };
 }

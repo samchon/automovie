@@ -1,34 +1,20 @@
 # Write a template
 
-A template expresses one action as [primitive declarations](primitives.md) on a clock. Apply [Combine movements](composition.md) to layered movements, held props, partners, shared clocks and garments.
+A template expresses one action as [primitive declarations](primitives.md) on a clock. Describe success in terms an observer can check, and declare an intended miss as a valid outcome.
 
-## Define success
+1. Return the action as one named group of statements, whose moments another action reads by their path.
+2. Name the phases in order, each after the instant it starts at. State where a windup and a hold begin, because the compiler cannot guess either.
+3. Give a length as a movement to time, or in seconds where the action's data or the author fixes it.
+4. State what supports the body and when the support passes.
+5. State the decisive event and the permitted cuts, with the contacts and held props that continue.
 
-Describe success in terms an observer can check. Declare an intended miss as a valid outcome.
+Vary only freedoms the action leaves open, through declared draws. Never make a required event depend on a draw or on the displayed level of detail.
 
-Identify the additional promise made by the combination. If a single primitive already meets the whole promise, reuse it directly. Keep the order, contacts, control changes and timing relationships that distinguish this composition.
+## Combine movements
 
-## Declare the action
-
-Use the motion authoring types in `@automovie/interface` for every entity.
-
-1. Accept the choices an author makes as parameters. Accept each target in the form its primitive accepts.
-2. Name the phases in order, each after the instant it starts at. Give a length as a movement to time, or in seconds where the action's data or the author fixes it.
-3. When a role stands, sits or hangs on a support, name the operation that supports the body. Declare the channels each role controls and the instants at which control passes.
-4. Express dependencies by slot. Distinguish a read of an earlier pose from a requirement that an earlier operation succeed. Name each result used by a repeat or choice.
-5. State the decisive event, permitted cuts and channels another action may take.
-6. Return the composition as data.
-
-## Vary the performance
-
-Separate stable character traits from variation between repetitions. Declare the stream, seed inputs, repeat identity and quantity for the compiler to draw. An unrelated branch must leave that draw unchanged.
-
-Vary only freedoms the action leaves open. Vary the declared values, so the compiler's checks cover the varied motion.
-
-## Place the files
-
-Place the files [as for a primitive](primitives.md#place-the-files), with the public function under `src/templates/` grouped by activity.
-
-## Check the template
-
-Check that the template [exposes its work](../verification/declarations.md#expose-the-work). Then check its [displayed performance](../verification/performance.md).
+- State requirements that must hold together side by side over the same interval. The compiler solves them together and reports what it had to give up.
+- Lay an incidental movement over the action as an addition. It gives way to every contact and goal.
+- Declare a held prop by its grip, interval and path. Never declare a separate path for the hand.
+- Declare one meeting that names every role, its contacts and its instants, and mark a role that cannot move as fixed. When one participant's motion is already known, refer to it instead.
+- In a handover, declare one trajectory for the prop throughout, when control passes and when the first participant can withdraw.
+- Name the same material points of a garment from hanger to grip to wearer. On removal, require the next support before releasing the last one unless the item should fall.

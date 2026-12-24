@@ -21,10 +21,6 @@ import { AutoMovieArchetypeStageWeaponProp } from "../../models/props/equipment/
 import { AutoMovieArchetypeSword } from "../../models/weapons/AutoMovieArchetypeSword";
 import { AutoMovieArchetypeWeaponRack } from "../../models/weapons/AutoMovieArchetypeWeaponRack";
 import { CRICKET_WICKET_SOURCE } from "../../internal/sport-implements/CRICKET_WICKET_SOURCE";
-import { GOLF_CLUB_RANDA_SOURCE } from "../../internal/sport-implements/GOLF_CLUB_RANDA_SOURCE";
-import { STICK_FIH_SOURCE } from "../../internal/sport-implements/STICK_FIH_SOURCE";
-import { STICK_IIHF_SOURCE } from "../../internal/sport-implements/STICK_IIHF_SOURCE";
-import { STICK_MCC_SOURCE } from "../../internal/sport-implements/STICK_MCC_SOURCE";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
@@ -33,7 +29,7 @@ import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
 import { partReaches } from "./internal/partReaches";
 import { placedAt } from "./internal/placedAt";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
 
@@ -106,6 +102,38 @@ const paddedSabre = (
     edgeStart: 0.3,
     bowReach: 0.055,
     ...changes,
+  });
+
+/** A broad curved sword with a bow and a flat cap, every figure its author's. */
+const ownSword = (
+  build: Partial<AutoMovieArchetypeSword.IShape> = {},
+  changes: Partial<AutoMovieArchetypeSword.IKindParams<"katana">> = {},
+) =>
+  AutoMovieArchetypeSword.create({
+    location: { file: FILE, line: 112, column: 3 },
+    kind: "katana",
+    bladeLength: 0.6,
+    bladeWidth: 0.05,
+    hiltLength: 0.16,
+    balance: 0.1,
+    mass: 1.1,
+    ...changes,
+    build: {
+      curve: 0.05,
+      thickness: 0.008,
+      narrowing: 0.8,
+      pointLength: 0.2,
+      guardForm: "cross",
+      guard: 0.12,
+      guardHeight: 0.01,
+      guardWidth: 0.02,
+      bow: { reach: 0.055, radius: 0.003, knee: 0.5, share: 0.1 },
+      hilt: [0.4, 0.3, 0.2],
+      grip: 0.028,
+      pommel: 0.02,
+      cap: 0.015,
+      ...build,
+    },
   });
 
 /** A padded long prop of its kind's own shares with changes laid over it. */
@@ -186,7 +214,7 @@ const wicket = (changes: Partial<AutoMovieArchetypeCricketWicket.IParams>) =>
     4,
   );
 
-/** A youth's bat, narrower than the Laws allow. */
+/** A youth's bat, smaller than the Laws' largest. */
 const youthBat = (changes: Partial<AutoMovieArchetypeCricketBat.IParams> = {}) =>
   AutoMovieArchetypeCricketBat.create({
     location: { file: FILE, line: 34, column: 3 },
@@ -373,15 +401,19 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("blade", "z", "min", 0.015 - 0.01 - 0.055),
     ],
   },
-  ...refusalCases(youthBat, {
-    "sport-cricket-bat-too-long": [
-      { length: 0.97 },
-      `Value outside ${STICK_MCC_SOURCE}`,
+  "sport-cricket-bat-longer-than-the-laws": {
+    create: () => youthBat({ length: 0.97 }),
+    promises: [RESTING_PROMISE, partReaches("handle", "y", "max", 0.97)],
+  },
+  "sport-cricket-bat-long-handle": {
+    create: () => youthBat({ head: 0.35 }),
+    promises: [
+      RESTING_PROMISE,
+      partReaches("handle", "y", "min", 0.35),
+      partReaches("handle", "y", "max", 0.8),
     ],
-    "sport-cricket-bat-handle-too-long": [
-      { head: 0.35 },
-      "MCC Law 5, a handle at most 52% of the bat's length",
-    ],
+  },
+  ...faultyCases(youthBat, {
     "sport-cricket-bat-without-spine": [
       { edge: 0.04, depth: 0.035 },
       "The spine stands behind the edges.",
@@ -465,7 +497,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(wicket, {
+  ...faultyCases(wicket, {
     "sport-cricket-wicket-too-thick": [
       { diameter: 0.04 },
       `Value outside ${CRICKET_WICKET_SOURCE}`,
@@ -479,12 +511,16 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       `${CRICKET_WICKET_SOURCE}, a bail at most 1.27 cm above the stumps`,
     ],
     "sport-cricket-wicket-spigot-too-thick": [
-      { spigotDiameter: 0.014 },
-      "The spigot lies in the stump's groove.",
+      { spigotDiameter: 0.016 },
+      "into leftStumpFront",
     ],
     "sport-cricket-wicket-barrel-too-long": [
       { kind: "specimen", height: 0.7, width: 0.2, barrelLength: 0.06, longSpigot: 0.03, shortSpigot: 0.015 },
-      "Each barrel hangs between two stumps.",
+      "into leftStump",
+    ],
+    "sport-cricket-wicket-bails-in-each-other": [
+      { kind: "specimen", height: 0.7, width: 0.2286, barrelLength: 0.054, longSpigot: 0.035, shortSpigot: 0.05 },
+      "into rightBailSpigot",
     ],
   }),
   "sport-cue": {
@@ -550,7 +586,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(shortCue, {
+  ...faultyCases(shortCue, {
     "sport-cue-shaft-all-taper": [
       { taper: 0.7 },
       "The shaft tapers between its collar and its tip.",
@@ -615,15 +651,24 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       ...placedAt("blade", { x: 0.0225 - 0.06, y: 0.0225, z: 0 }),
     ],
   },
-  ...refusalCases(hookedStick, {
-    "sport-field-hockey-stick-too-broad": [
-      { width: 0.052 },
-      `Value outside ${STICK_FIH_SOURCE}`,
+  "sport-field-hockey-stick-broader-than-the-ring": {
+    create: () => hookedStick({ width: 0.052 }),
+    promises: [RESTING_PROMISE, partReaches("head", "x", "max", 0.026)],
+  },
+  "sport-field-hockey-stick-square-back": {
+    create: () => hookedStick({ width: 0.05, ridge: 0.05, depth: 0.02 }),
+    promises: [
+      RESTING_PROMISE,
+      partReaches("head", "x", "max", 0.025),
+      {
+        name: "the way across is the diagonal of the breadth and the depth",
+        read: { type: "dimension", id: "gauge" },
+        equals: Math.hypot(0.05, 0.02),
+        within: 1e-9,
+      },
     ],
-    "sport-field-hockey-stick-misses-ring": [
-      { width: 0.05, ridge: 0.05, depth: 0.02 },
-      `The head passes through the ring of ${STICK_FIH_SOURCE}`,
-    ],
+  },
+  ...faultyCases(hookedStick, {
     "sport-field-hockey-stick-without-hook": [
       { toeLength: 0.08 },
       "The head turns up round an opening.",
@@ -697,11 +742,11 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(leftIron, {
-    "sport-golf-club-too-long": [
-      { length: 1.3 },
-      `Value outside ${GOLF_CLUB_RANDA_SOURCE}, 2.1c: at least 18 in and at most 48 in long`,
-    ],
+  "sport-golf-club-longer-than-the-rules": {
+    create: () => leftIron({ length: 1.3 }),
+    promises: [RESTING_PROMISE, partReaches("grip", "y", "max", 1.3)],
+  },
+  ...faultyCases(leftIron, {
     "sport-golf-club-face-flat": [
       { loft: 90 },
       "Value outside A face stands upright or leans back.",
@@ -712,11 +757,11 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
     "sport-golf-club-hosel-in-the-shaft": [
       { hoselDiameter: 0.008 },
-      "The hosel takes the shaft.",
+      "over the edge of a face of hosel",
     ],
     "sport-golf-club-all-grip": [
       { gripLength: 0.9 },
-      "The shaft shows between the hosel and the grip.",
+      "into hosel",
     ],
     "sport-golf-driver-face-through-its-back": [
       { kind: "driver", length: 45.5 * INCH, loft: 60 },
@@ -767,7 +812,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(tallTee, {
+  ...faultyCases(tallTee, {
     "sport-golf-tee-all-flare": [
       { height: 0.007 },
       "Value outside The tee neck must stand above the ground.",
@@ -816,6 +861,55 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-6,
       },
     ],
+  },
+  "weapon-sword-of-an-author": {
+    create: () => ownSword(),
+    promises: [
+      MASS_PROMISE,
+      partReaches("guard", "z", "max", 0.06),
+      partReaches("guard", "x", "max", 0.01),
+      partReaches("guard", "y", "min", -0.01),
+      partReaches("grip", "y", "min", -0.145),
+      partReaches("pommel", "y", "min", -0.16),
+      partReaches("pommel", "x", "max", 0.02),
+      partReaches("bow", "z", "max", 0.058),
+      partReaches("blade", "x", "max", 0.004),
+      facingPromise("edge", "z", 0),
+      {
+        name: "the point lies back by the curve",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "point" },
+          along: "z",
+        },
+        equals: -0.05,
+        within: 1e-9,
+      },
+    ],
+  },
+  "weapon-sword-with-a-cup": {
+    create: () =>
+      ownSword({ guardForm: "cup", guard: 0.1, guardHeight: 0.002, cupDepth: 0.05, bow: null }),
+    promises: [
+      MASS_PROMISE,
+      partReaches("guard", "y", "min", -0.05),
+      partReaches("guard", "y", "max", 0),
+      partReaches("guard", "x", "max", 0.05),
+      partReaches("grip", "y", "max", -0.002),
+    ],
+  },
+  "weapon-sword-hilt-without-a-grip": {
+    create: () => ownSword({}, { hiltLength: 0.02 }),
+    faults: "The hilt is longer than its guard and pommel.",
+  },
+  "weapon-sword-thicker-than-wide": {
+    create: () => ownSword({}, { bladeWidth: 0.006 }),
+    faults: "A blade is at least as wide as it is thick.",
+  },
+  "weapon-sword-shorter-than-its-bend": {
+    create: () => ownSword({}, { bladeLength: 0.04 }),
+    faults: "The point lies farther from the guard than the blade bends.",
   },
   "stage-blade-sabre-of-an-author": {
     create: () => paddedSabre(),
@@ -869,7 +963,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       facingPromise("edge", "z", 0),
     ],
   },
-  ...refusalCases(paddedSabre, {
+  ...faultyCases(paddedSabre, {
     "stage-blade-bow-in-its-handle": [
       { bowReach: 0.015 },
       "The knuckle bow stands off the handle.",
@@ -931,7 +1025,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("ornament", "z", "center", 0.25),
     ],
   },
-  ...refusalCases(padded, {
+  ...faultyCases(padded, {
     "stage-weapon-mace-with-an-axe": [
       { kind: "mace", axeReach: 0.2 },
       OTHER_KIND_REASON,
@@ -961,7 +1055,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       facingPromise("belt", "x", 180),
     ],
   },
-  ...refusalCases(swordCarrier, {
+  ...faultyCases(swordCarrier, {
     "stage-carrier-deeper-than-its-blade": [
       { length: 1 },
       "The seated sword's guard stays above the mouth.",
@@ -1005,7 +1099,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("head", "x", "max", 0.006),
     ],
   },
-  ...refusalCases(boarSpear, {
+  ...faultyCases(boarSpear, {
     "weapon-polearm-head-heavier-than-the-whole": [
       { headMass: 2.2 },
       "Value outside The head is lighter than the whole.",
@@ -1019,7 +1113,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       OTHER_KIND_REASON,
     ],
   }),
-  ...refusalCases(lance, {
+  ...faultyCases(lance, {
     "weapon-polearm-lance-of-another-length": [
       { length: 3 },
       OTHER_KIND_REASON,
@@ -1125,7 +1219,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       MASS_PROMISE,
     ],
   },
-  ...refusalCases(pellOf, {
+  ...faultyCases(pellOf, {
     "weapon-pell-braced-over-its-top": [
       { braceHeight: 1.82 },
       "The braces meet the post below its top.",
@@ -1256,7 +1350,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       ...placedAt("supportGrip", { x: 0, y: 0.068, z: 0 }),
     ],
   },
-  ...refusalCases(shortBaton, {
+  ...faultyCases(shortBaton, {
     "weapon-practice-baton-strikes-hand": [
       { sweet: 0.36 },
       "The baton strikes above the hand.",
@@ -1266,7 +1360,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       "The whole hand is on the baton.",
     ],
   }),
-  ...refusalCases(shortBat, {
+  ...faultyCases(shortBat, {
     "sport-baseball-bat-without-taper": [
       { handleLength: 0.56 },
       "The bat widens between its handle and its barrel.",
@@ -1476,7 +1570,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("throatFlap", "x", "max", 0.06),
     ],
   },
-  ...refusalCases((change) => kendo("men", change), {
+  ...faultyCases((change) => kendo("men", change), {
     "sport-kendo-armour-men-filled": [
       { padThickness: 0.121 },
       "The padding leaves room for the head's breadth.",
@@ -1570,7 +1664,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       ...placedAt("migiDo", { y: -0.1 }),
     ],
   },
-  ...refusalCases((change) => kendo("do", change), {
+  ...faultyCases((change) => kendo("do", change), {
     "sport-kendo-armour-do-without-front": [
       { wrap: 0.019 },
       "The padding leaves room for the trunk's front.",
@@ -1647,7 +1741,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases((change) => kendo("kote", change), {
+  ...faultyCases((change) => kendo("kote", change), {
     "sport-kendo-armour-kote-narrow-cuff": [
       { cuffDiameter: 0.029 },
       "The padding leaves room for the forearm.",
@@ -1733,7 +1827,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases((change) => kendo("tare", change), {
+  ...faultyCases((change) => kendo("tare", change), {
     "sport-kendo-armour-tare-wide-flaps": [
       { flapWidth: 0.134 },
       "The three front flaps hang side by side along the belt.",
@@ -1761,11 +1855,11 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       ...placedAt("blade", { x: -0.145, y: 0.03, z: 0.006 }),
     ],
   },
-  ...refusalCases(uprightStick, {
-    "sport-ice-hockey-stick-too-long": [
-      { length: 1.7 },
-      `Value outside ${STICK_IIHF_SOURCE}`,
-    ],
+  "sport-ice-hockey-stick-longer-than-the-rules": {
+    create: () => uprightStick({ length: 1.7 }),
+    promises: [RESTING_PROMISE, partReaches("shaft", "y", "max", 1.7)],
+  },
+  ...faultyCases(uprightStick, {
     "sport-ice-hockey-stick-leans-over-its-blade": [
       { lie: 80 },
       "Value outside A shaft stands on the blade's heel or leans away from the toe.",

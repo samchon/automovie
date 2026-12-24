@@ -72,6 +72,15 @@ describe("validateMaterialLobes", (): void => {
     );
   });
 
+  test("fibres need a direction, also without a stretched highlight, and a spread above zero", (): void => {
+    const fibre = { spreadAlongDeg: 8, tiltDeg: -2 };
+    const anisotropy = { strength: 0, rotation: 0 };
+    assert.deepEqual(paths({ fibre, anisotropy }, [meshPart([0, 0])]), []);
+    assert.deepEqual(paths({ fibre, anisotropy }, [meshPart(null)]), ["$p[0].geometry.mesh.uvs"]);
+    assert.deepEqual(paths({ fibre }), ["$m.anisotropy"]);
+    assert.deepEqual(paths({ anisotropy, fibre: { ...fibre, spreadAlongDeg: 0 } }), ["$m.fibre.spreadAlongDeg"]);
+  });
+
   test("zero anisotropy draws no highlight, so it asks for no tangent frame", (): void => {
     assert.deepEqual(paths({ anisotropy: { strength: 0, rotation: 0 } }, [meshPart(null)]), []);
   });

@@ -5,15 +5,29 @@ import type {
 import { canonicalize } from "../canonical-json/canonicalize";
 import type { IGroundSlope } from "../graded-ground/IGroundSlope";
 import { prepareGradedGround } from "../graded-ground/prepareGradedGround";
+import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
+import { weldDistance } from "../mesh-topology/weldDistance";
 import { prepareGroundRule } from "../surface-ground/prepareGroundRule";
 import { prepareSurfaceContainsPoint } from "../world-surface-height/prepareSurfaceContainsPoint";
+import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentState } from "./IEnvironmentState";
 
-// O3DE TerrainSystem.cpp:583-613. Select the supporting patch before
-// reporting its finish. A lattice seam has a derivative on each side.
+/**
+ * Prepare the ground under a point of the given layers.
+ *
+ * A point that states its height is answered by the topmost patch at or below it, so what
+ * stands under a deck is not lifted onto it.
+ *
+ * Select the supporting patch before reporting its finish. A lattice seam has a
+ * derivative on each side. Where several patches at one height state different
+ * finishes, the first declared one is answered and `tell` hears of it, or it throws
+ * where nobody listens.
+ *
+ * @reference O3DE `TerrainSystem.cpp:583-613`.
+ */
 export function environmentGround(
   patches: readonly IEnvironmentState.IPatch[], spaces: ReadonlySet<string>,
-): (point: IAutoMovieEnvironmentGround.IPoint) => IAutoMovieEnvironmentGround | null {
+): (point: IAutoMovieEnvironmentGround.IPoint, tell?: (fault: EnvironmentFault) => void) => IAutoMovieEnvironmentGround | null {
   const grades = new Map<IAutoMovieHeightRule.IGraded, ReturnType<typeof prepareGradedGround>>();
   const readers = patches.filter((patch) => spaces.has(patch.support.spaceId)).map((patch) => {
     if (patch.rule.kind === "graded" && !grades.has(patch.rule))
@@ -24,13 +38,13 @@ export function environmentGround(
       ground: patch.rule.kind === "graded" ? undefined : prepareGroundRule(patch.rule),
     };
   });
-  return (point: IAutoMovieEnvironmentGround.IPoint): IAutoMovieEnvironmentGround | null => {
-    const { spaceId, surfaceId, x, z } = point;
+  return (point, tell = (fault) => { throw fault; }): IAutoMovieEnvironmentGround | null => {
+    const { spaceId, surfaceId, x, z, below } = point;
     if (!spaces.has(spaceId))
       throw new RangeError("Select a prepared space and a finite world point");
     let known: boolean = surfaceId === undefined;
     let highest: number = -Infinity;
-    const hits: typeof readers = [];
+    const under: { row: (typeof readers)[number]; height: number }[] = [];
     // Grading yields height and slope together. Ground and finish patches
     // over the same parcel use one sample, local to this read.
     let samples: Map<IAutoMovieHeightRule.IGraded, IGroundSlope> | undefined;
@@ -48,21 +62,22 @@ export function environmentGround(
       } else height = row.ground!.height(x, z);
       // Ground height rule evaluation can overflow to Infinity.
       if (Math.abs(height) === Infinity) throw new RangeError("Ground height is not representable");
-      if (height < highest) continue;
-      if (height > highest) {
-        hits.length = 0;
-        highest = height;
-      }
-      hits.push(row);
+      // What stands on a patch may state its height with another rounding.
+      if (below !== undefined && height > below + placeWeldDistance([{ x, y: height, z }])) continue;
+      highest = Math.max(highest, height);
+      under.push({ row, height });
     }
     if (!known) throw new RangeError(`Unknown surface ${surfaceId}`);
-    if (!hits.length) return null;
+    if (!under.length) return null;
+    // Two frames give one height with different rounding, so the surfaces that share it are level.
+    const level: number = placeWeldDistance([{ x, y: highest, z }]);
+    const hits = under.filter(({ height }) => highest - height <= level).map(({ row }) => row);
     const finished = hits.filter((r) => r.finish);
     const owners = finished.length ? finished : hits;
     const differs = (key: "material" | "acoustic"): boolean => owners.some(({ support }) =>
       support[key] !== owners[0]!.support[key] && canonicalize(support[key]) !== canonicalize(owners[0]!.support[key]));
     if (differs("material") || differs("acoustic"))
-      throw new RangeError("Ambiguous ground finish");
+      tell(new EnvironmentFault([], `Ambiguous ground finish of ${owners.map(({ support }) => support.surfaceId).join(", ")}, so the first one is taken`));
     const { support } = owners[0]!;
     const facets: IAutoMovieEnvironmentGround.IFacet[] = [];
     for (const hit of owners) {
@@ -93,9 +108,11 @@ export function environmentGround(
     }
     const first = facets[0];
     if (!first) throw new RangeError("Point outside the heightfield samples");
+    const shared = (key: "risePerX" | "risePerZ"): number | null =>
+      facets.every((f) => Math.abs(f[key] - first[key]) <= weldDistance(Math.max(Math.abs(f[key]), Math.abs(first[key]))))
+        ? first[key] : null;
     return { spaceId, surfaceId: support.surfaceId, height: highest, material: support.material,
       acoustic: support.acoustic, availableStart: support.availableStart, facets,
-      risePerX: facets.every((f) => f.risePerX === first.risePerX) ? first.risePerX : null,
-      risePerZ: facets.every((f) => f.risePerZ === first.risePerZ) ? first.risePerZ : null };
+      risePerX: shared("risePerX"), risePerZ: shared("risePerZ") };
   };
 }

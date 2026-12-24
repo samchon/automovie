@@ -13,27 +13,28 @@ import { checkPhotoRotation } from "../photo-recovery/checkPhotoRotation";
 import { preparePhotoChart } from "../photo-recovery/preparePhotoChart";
 import { sampleRecoveryPhotoLens } from "../photo-recovery/sampleRecoveryPhotoLens";
 
-/** Score the observation's visible set, never the intersection of the two site sets. */
+/**
+ * Score the observation's visible set. A site that the candidate does not show
+ * is named, so a score over fewer sites is never taken for a whole one.
+ */
 export function projectHumanPhoto(
   view: Photo.IProjectionView,
   candidate: Photo.IProjectionCandidate,
-): IAutoMovieResult<Photo.IProjection, IAutoMovieRecoveryError, null> {
-  function refuse(
-    path: string,
-    reason: string,
-  ): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IDiagnostic> {
-    return {
-      success: false,
-      value: null,
-      errors: [recoveryFinding(path, "refused", reason)],
-    };
+): IAutoMovieResult<Photo.IProjection, IAutoMovieRecoveryError, Photo.IProjection | null> {
+  const errors: IAutoMovieRecoveryError[] = [];
+  function tell(path: string, reason: string): void {
+    errors.push(recoveryFinding(path, "refused", reason));
   }
   const { width, height, pose, mask } = view;
   const size: number = width * height;
   const chart: ReturnType<typeof preparePhotoChart> = preparePhotoChart(view);
-  if (!chart.success) return chart;
+  if (!chart.success) errors.push(...chart.errors);
+  if (chart.value === null) return { success: false, value: null, errors };
   const problem: string | null = checkPhotoRotation(pose.rotation);
-  if (problem) return refuse("$input.view.pose.rotation", problem);
+  if (problem) {
+    tell("$input.view.pose.rotation", problem);
+    return { success: false, value: null, errors };
+  }
   const lens: IRecoveryPhotoLens = {
     matrix: chart.value.matrix,
     distortion: null,
@@ -48,11 +49,15 @@ export function projectHumanPhoto(
       x >= width - 0.5 ||
       y < -0.5 ||
       y >= height - 0.5 ||
-      (confidence !== null && (confidence < 0 || confidence > 1)))
-      return refuse("$input.view.visible", "Check the site name, corrected pixel and optional detector score.");
+      (confidence !== null && (confidence < 0 || confidence > 1))) {
+      tell("$input.view.visible", `Check the name, corrected pixel and optional detector score of the site "${id}".`);
+      continue;
+    }
     const point = candidate.visible.get(id);
-    if (!point)
-      return refuse("$input.candidate.visible", "Every observed site requires a visible finite counterpart.");
+    if (!point) {
+      tell("$input.candidate.visible", `The candidate does not show the observed site "${id}".`);
+      continue;
+    }
     const position: AutoMovieVector3Tuple = transformRecoveryMapPoint(
       pose,
       point,
@@ -61,8 +66,10 @@ export function projectHumanPhoto(
     if (
       position[2] <= 0 ||
       position.some((v: number): boolean => Math.abs(v) === Infinity)
-    )
-      return refuse("$input.candidate.visible", "A required site has no finite positive camera depth.");
+    ) {
+      tell("$input.candidate.visible", `The site "${id}" has no finite positive camera depth.`);
+      continue;
+    }
     const pixel: AutoMovieVector2Tuple = sampleRecoveryPhotoLens(
       position[0] / position[2],
       position[1] / position[2],
@@ -74,7 +81,7 @@ export function projectHumanPhoto(
       pixel[1] < -0.5 ||
       pixel[1] >= height - 0.5
     )
-      return refuse("$input.candidate.visible", "A required projection left the image.");
+      tell("$input.candidate.visible", `The projection of the site "${id}" left the image.`);
     const errorPx: number = Math.hypot(pixel[0] - x, pixel[1] - y);
     squared += errorPx * errorPx;
     sites.set(id, { pixel, errorPx, confidence });
@@ -85,27 +92,26 @@ export function projectHumanPhoto(
   if (mask) {
     const projected: Uint8Array | undefined = candidate.mask;
     if (mask.length !== size || projected?.length !== size)
-      return refuse("$input.mask", "Use two complete silhouettes on the same pixel grid.");
-    for (let i: number = 0; i < size; ++i) {
-      const seen: number = mask[i]!;
-      const predicted: number = projected[i]!;
-      if ((seen > 1 && seen !== 255) || predicted > 1)
-        return refuse("$input.mask", "Only the observed silhouette can exclude pixels.");
-      if (seen === 255) continue;
-      ++validPixels;
-      if (seen || predicted) ++union;
-      if (seen && predicted) ++intersection;
-    }
+      tell("$input.mask", "Use two complete silhouettes on the same pixel grid.");
+    else if (mask.some((seen: number): boolean => seen > 1 && seen !== 255) || projected.some((label: number): boolean => label > 1))
+      tell("$input.mask", "Only the observed silhouette can exclude pixels.");
+    else
+      for (let i: number = 0; i < size; ++i) {
+        const seen: number = mask[i]!;
+        const predicted: number = projected[i]!;
+        if (seen === 255) continue;
+        ++validPixels;
+        if (seen || predicted) ++union;
+        if (seen && predicted) ++intersection;
+      }
   }
-  return {
-    success: true,
-    value: {
-      sites,
-      rmsPx: sites.size ? Math.sqrt(squared / sites.size) : null,
-      validPixels,
-      union,
-      intersection,
-      iou: union ? intersection / union : null,
-    },
+  const value: Photo.IProjection = {
+    sites,
+    rmsPx: sites.size ? Math.sqrt(squared / sites.size) : null,
+    validPixels,
+    union,
+    intersection,
+    iou: union ? intersection / union : null,
   };
+  return errors.length === 0 ? { success: true, value } : { success: false, value, errors };
 }

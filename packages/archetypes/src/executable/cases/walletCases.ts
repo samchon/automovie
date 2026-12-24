@@ -5,7 +5,7 @@ import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
 import { partReaches } from "./internal/partReaches";
 import { placedAt } from "./internal/placedAt";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 import { travelEndState } from "./internal/travelEndState";
 
 const W = AutoMovieArchetypeWallet.REFERENCE;
@@ -129,13 +129,15 @@ export const walletCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "wallet-laid-open": {
-    create: () => wallet({ openAngle: 90 }),
+    create: () => wallet(),
+    // Spine and leaf turn by half of the opening each.
+    state: { foldHinge: 45 },
     promises: openedTo(90),
   },
-  "wallet-laid-open-shut-again": {
-    create: () => wallet({ openAngle: 90 }),
-    state: travelEndState("foldHinge", "reverse"),
-    promises: openedTo(0),
+  "wallet-open-past-its-fold": {
+    create: () => wallet(),
+    state: { foldHinge: 89 },
+    faults: "Coordinate outside travel on foldHinge",
   },
   "wallet-of-an-own-size": {
     create: () => wallet(OWN),
@@ -156,7 +158,7 @@ export const walletCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches(part, "y", "max", OWN.leather),
     ]),
   },
-  ...refusalCases<Changes>(wallet, {
+  ...faultyCases<Changes>(wallet, {
     "wallet-narrower-than-a-card": [{ width: 0.1 }, "A bank card lies across the card pocket."],
     "wallet-pocket-too-tight": [{ thickness: 0.012 }, "A bank card slides into the card pocket."],
     "wallet-of-too-thick-a-leather": [
@@ -172,10 +174,7 @@ export const walletCases: Readonly<Record<string, IArchetypeCase>> = {
       "The card pocket ends on the liner.",
     ],
     "wallet-round": [{ corner: 0.05 }, "The leaf keeps a straight edge between its corners."],
-    "wallet-open-past-its-fold": [
-      { openAngle: 178 },
-      "The wallet lies open no wider than its fold allows.",
-    ],
+
     "wallet-folding-over-backwards": [
       { foldTravel: 200 },
       "The wallet opens flat and no further.",

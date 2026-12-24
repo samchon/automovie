@@ -282,7 +282,7 @@ test("collects placed collision parts and observes them in place and in motion",
           key: layerKey,
           required: true,
           ...(omitted
-            ? { success: false, type: "deferred", reason: "part-limit" }
+            ? { success: false, type: "deferred", code: "part-limit", reason: "part-limit" }
             : { success: true }),
         },
       );
@@ -311,6 +311,7 @@ test("collects placed collision parts and observes them in place and in motion",
             ? {
                 success: false,
                 type: "deferred",
+                code: "motion-subdivision-limit",
                 reason: "motion-subdivision-limit",
               }
             : { success: true, basis: "swept" }),

@@ -1,0 +1,172 @@
+import type {
+  IAutoMovieModelConnection,
+  IAutoMovieModelElement,
+  IAutoMovieModelJoint,
+  IAutoMovieModelSite,
+} from "@automovie/interface";
+
+import type { AutoMovieArchetypeTransitBus } from "../../models/vehicles/land/AutoMovieArchetypeTransitBus";
+import { touching } from "../contact-surfaces/touching";
+import { declareBars } from "../vehicle-structures/declareBars";
+import { declareBoxes } from "../vehicle-structures/declareBoxes";
+import type { ITransitBusPlan } from "./ITransitBusPlan";
+
+type Affordance = AutoMovieArchetypeTransitBus.Affordance;
+
+/**
+ * The driver's raised floor behind the street side's front corner, the seat on
+ * it and the steering wheel on its column, whose face looks back along the
+ * column at the driver.
+ *
+ * @param bus The bus it stands in.
+ * @param cab The author's place of the driver.
+ */
+export function declareTransitBusCab(
+  bus: ITransitBusPlan,
+  cab: AutoMovieArchetypeTransitBus.ICab,
+): Readonly<{
+  parts: readonly IAutoMovieModelElement[];
+  connections: readonly IAutoMovieModelConnection[];
+  joints: readonly IAutoMovieModelJoint<Affordance>[];
+  sites: readonly IAutoMovieModelSite<Affordance>[];
+}> {
+  const { platform, wheel, seat, across } = cab;
+  const { dark } = bus;
+  const look = { color: cab.seatColor };
+  const top: number = bus.floor + platform.height;
+  const behind: number = bus.axle.front + bus.arch.front;
+  const centre: number = bus.axle.front + wheel.ahead;
+  const radius: number = 0.5 * wheel.diameter;
+  const rim = { part: "steering-rim" } as const;
+  const { parts, connections } = declareBoxes([
+    {
+      id: "cab-platform",
+      size: [platform.width, platform.height, bus.end - bus.endWall - behind],
+      on: {
+        part: null,
+        offset: { x: bus.half - bus.wall, y: bus.floor, z: behind },
+      },
+      by: { x: "max", y: "min", z: "min" },
+      ...dark,
+    },
+    {
+      id: "driver-pedestal",
+      size: [
+        seat.pedestal.width,
+        seat.height - seat.cushion,
+        seat.pedestal.depth,
+      ],
+      on: {
+        part: null,
+        offset: { x: across, y: top, z: centre - seat.behind },
+      },
+      by: { y: "min" },
+      ...dark,
+    },
+    {
+      id: "driver-cushion",
+      size: [seat.width, seat.cushion, seat.depth],
+      on: { part: "driver-pedestal", align: { y: "max" } },
+      by: { y: "min" },
+      ...look,
+    },
+    {
+      id: "driver-back",
+      size: [seat.width, seat.back, seat.backThickness],
+      on: { part: "driver-cushion", align: { y: "max", z: "min" } },
+      by: { y: "min", z: "max" },
+      ...look,
+    },
+  ]);
+  const grip = (
+    id: "leftSteeringGrip" | "rightSteeringGrip",
+    side: -1 | 1,
+  ): IAutoMovieModelSite<Affordance> => ({
+    id,
+    kind: "handle",
+    symmetry: "round",
+    at: {
+      ...rim,
+      offset: { x: side * (radius - 0.5 * wheel.rim) },
+      facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+    },
+    grip: "power",
+    aperture: wheel.rim,
+  });
+  return {
+    parts: [
+      ...parts,
+      {
+        id: "steering-rim",
+        shape: {
+          type: "tube",
+          stations: [-0.5, 0.5].map((end) => ({
+            y: end * wheel.rim,
+            outer: radius,
+            inner: radius - wheel.rim,
+          })),
+        },
+        ...dark,
+      },
+      ...declareBars([
+        {
+          id: "steering-column",
+          radius: 0.5 * wheel.column,
+          from: {
+            part: null,
+            offset: { x: across, y: top, z: centre + wheel.foot },
+          },
+          to: rim,
+          ...dark,
+        },
+        {
+          id: "steering-spoke",
+          radius: 0.5 * wheel.spoke,
+          from: { ...rim, offset: { x: 0.5 * wheel.rim - radius } },
+          to: { ...rim, offset: { x: radius - 0.5 * wheel.rim } },
+          ...dark,
+        },
+      ]),
+    ],
+    connections: [
+      ...connections,
+      {
+        parent: {
+          part: null,
+          offset: { x: across, y: top + wheel.height, z: centre },
+          // Straight up the column from its foot.
+          facing: {
+            out: { x: 0, y: wheel.height, z: -wheel.foot },
+            along: { x: 1, y: 0, z: 0 },
+          },
+        },
+        child: rim,
+      },
+    ],
+    joints: touching([
+      {
+        id: "wheel",
+        kind: "wheel",
+        at: rim,
+        carries: ["steering-rim", "steering-spoke"],
+        rides: null,
+        grip: "power",
+        aperture: wheel.rim,
+        radius,
+        travel: cab.lock * cab.ratio,
+      },
+    ]),
+    sites: [
+      grip("leftSteeringGrip", 1),
+      grip("rightSteeringGrip", -1),
+      {
+        id: "driverSeat",
+        kind: "seat",
+        at: { part: "driver-cushion", align: { y: "max", z: "max" } },
+        width: seat.width,
+        depth: seat.depth,
+        back: seat.back,
+      },
+    ],
+  };
+}

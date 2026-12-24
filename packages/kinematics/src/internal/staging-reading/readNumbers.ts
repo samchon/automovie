@@ -34,11 +34,30 @@ export function readNumbers(reading: IReading, entry: IReadingEntry): PlainState
           ...rest, value: readNumber(reading, entry, [...segments, index, "value"], number, {}),
           ...(rate === undefined ? {} : { rate: readNumber(reading, entry, [...segments, index, "rate"], rate, {}) }),
         }));
-      default:
+      case "body":
+      case "bounds":
+      case "coordinate":
+      case "directions":
+      case "duration":
+      case "interval":
+      case "list":
+      case "measure":
+      case "moment":
+      case "part":
+      case "predicate":
+      case "record":
+      case "scalar":
+      case "set":
+      case "statement":
+      case "union":
+      case "until":
+      case "value":
+      case "window":
         return value;
     }
   }, (segments: ReadingPath): void => addFinding(report, {
     kind: "unsupported", segments, value: `${segments[segments.length - 1]}`, expected: `A field of a ${entry.node.type}`,
     reason: `Nothing reads the field "${segments[segments.length - 1]}" here.`, fix: "Remove it, or correct its name.",
+    remedy: { at: segments },
   })) as PlainStatement;
 }

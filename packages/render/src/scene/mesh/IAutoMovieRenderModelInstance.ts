@@ -114,8 +114,9 @@ export interface IAutoMovieRenderModelInstance {
    * Bind this instance to the body of a staging that it shows.
    *
    * The instance comes to rest first. After it, only the returned binding moves its
-   * nodes. A new shape has a rig of its own, so an earlier binding refuses to draw
-   * once `applyShape` has changed the shape, and the instance is bound again.
+   * nodes. A new shape has a rig of its own, so bind the instance again once
+   * `applyShape` has changed the shape. Until then the earlier binding draws by the
+   * older rig, and the object of the model carries the fault `rig-stale`.
    *
    * @param body The rig and the joints from the declaration of this model, in the
    *   shape that is drawn now.

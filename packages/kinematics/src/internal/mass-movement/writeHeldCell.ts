@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type { IAutoMovieResolvedMass, IAutoMovieVector3 as Vector } from "@automovie/interface";
 
 import type { HeldCones } from "./HeldCones";
@@ -6,6 +6,7 @@ import type { IContactLoad } from "./IContactLoad";
 import type { IHeldForces } from "./IHeldForces";
 import type { IHeldModel } from "./IHeldModel";
 import type { IHeldPiece } from "./IHeldPiece";
+import type { ILevelContact } from "./ILevelContact";
 import type { ILevelFrame } from "./ILevelFrame";
 import type { ILevelNumbers } from "./ILevelNumbers";
 import type { ILevelPolynomials } from "./ILevelPolynomials";
@@ -19,7 +20,10 @@ import { shiftPolynomial } from "./shiftPolynomial";
 const NONE: Vector = { x: 0, y: 0, z: 0 };
 
 /** Part of a cell below which it is halved no further. */
-const SHORTEST: number = 2 ** -10;
+const SHORTEST: number = AutoMovieGeometryMath.pow(2, -10);
+
+/** Part of its miss that a halving may leave at most. A smooth one leaves a quarter. */
+const FALLS: number = 1 / 2;
 
 /** A load at one second. */
 interface ILoad extends IContactLoad {
@@ -27,6 +31,20 @@ interface ILoad extends IContactLoad {
 
   /** Whether it gives a moment beside its force. */
   readonly turns: boolean;
+
+  /** Its force where a curve bounds that, before anything is laid on it that nothing gives. */
+  readonly given: Vector | null;
+}
+
+/** A part of the cell that is still to be written, with the loads of each group at both of its ends. */
+interface ISpan {
+  readonly from: number;
+  readonly to: number;
+  readonly begin: readonly (readonly ILoad[])[];
+  readonly end: readonly (readonly ILoad[])[];
+
+  /** What the part of which this is a half misses, metres for each group. */
+  readonly missed: readonly number[];
 }
 
 /**
@@ -34,13 +52,17 @@ interface ILoad extends IContactLoad {
  *
  * The centre is the solved cubic itself. The loads are straight between both ends of a
  * record, and records are halved until force and moment of all loads together fit the
- * balance at the middle: the moment by what moves the place of the load by the tolerance.
+ * balance at the middle: the moment by what moves the place of the load by the tolerance. So does
+ * the force of each contact that a curve bounds, such as a stated load that changes.
  * All groups are halved together, so a hold has the same force on both of its sides at every
  * second.
  *
  * How contacts share a load can change at once, for example where they begin to push against
- * each other. In the shortest record a load then stays at its first point, with the rest of
- * its moment beside it, so force and moment stay right.
+ * each other. The half with that second then misses as much as the whole did, however often it
+ * is halved, because a load that goes straight to another place while its force changes gives
+ * another moment on the way. A load then stays at its first point, with the rest of its moment
+ * beside it. Force and moment are straight that way and balance like the whole does. They stay
+ * within what a contact at rest can give, because that is convex.
  *
  * @returns The records of each group, empty where nothing bears it.
  */
@@ -65,46 +87,63 @@ export function writeHeldCell(
   function load({ group, index, piece }: (typeof own)[number], forces: IHeldForces, at: number): readonly ILoad[] {
     const side: IHeldPiece.ISide | null = at === 0 ? piece.sides[0] : at === h ? piece.sides[1] : null;
     const unit: number = groups[group]!.force;
+    const give = (contact: number): Vector | null => {
+      const { load: stated, slid, passed }: ILevelContact = forces.contacts[contact]!;
+      const own = stated || slid.length || passed ? forces.limited.find((one) => one.contact === contact) : undefined;
+      return own ? own.corners.reduce((sum, corner) => V.add(sum, corner), NONE) : null;
+    };
     return [
       ...shareHeldLoad(forces, side, side?.free ? null : cones(group, index, side, at, false), unit, length, tolerance / 100)
-        .map((one, contact) => ({ ...one, relation: forces.contacts[contact]!.relation, turns: V.length(one.moment) > 0 })),
-      ...forces.holds.map(({ hold, place, force, moment }) => ({ relation: hold.relation, force, point: place, moment: moment ?? NONE, turns: moment !== null })),
+        .map((one, contact) => ({ ...one, relation: forces.contacts[contact]!.relation, turns: V.length(one.moment) > 0, given: give(contact) })),
+      ...forces.holds.map(({ hold, place, force, moment }) => ({ relation: hold.relation, force, point: place, moment: moment ?? NONE, turns: moment !== null, given: null })),
     ];
   }
 
-  const spans: [from: number, to: number][] = [[0, h]];
+  /** Metres by which straight loads miss the balance at the middle between them, as the place of a load of one unit. */
+  function miss({ group }: (typeof own)[number], whole: IHeldForces, begin: readonly ILoad[], end: readonly ILoad[]): number {
+    // Everything that bears the group, about the point of the piece.
+    let [force, moment]: [Vector, Vector] = [whole.force, whole.moment];
+    for (const { place, force: pushed, moment: turned } of whole.holds) {
+      force = V.add(force, pushed);
+      moment = V.add(moment, V.add(V.cross(V.subtract(place, whole.about), pushed), turned ?? NONE));
+    }
+    for (const [index, first] of begin.entries()) {
+      const last: ILoad = end[index]!;
+      const mean: Vector = V.scale(V.add(first.force, last.force), 1 / 2);
+      const arm: Vector = V.subtract(V.scale(V.add(first.point, last.point), 1 / 2), whole.about);
+      force = V.subtract(force, mean);
+      moment = V.subtract(moment, V.add(V.cross(arm, mean), V.scale(V.add(first.moment, last.moment), 1 / 2)));
+    }
+    const bent: readonly number[] = begin.flatMap(({ given }, contact) => {
+      const other: Vector | null = end[contact]!.given;
+      const now = whole.limited.find((one) => one.contact === contact);
+      return given && other && now ? [V.distance(now.corners.reduce((sum, corner) => V.add(sum, corner), NONE), V.scale(V.add(given, other), 1 / 2))] : [];
+    });
+    return Math.max(V.length(force) * length, V.length(moment), ...bent.map((one) => one * length)) / groups[group]!.force;
+  }
+
+  const loadsAt = (at: number): readonly (readonly ILoad[])[] => own.map((one) => load(one, one.read(at), at));
+  const spans: ISpan[] = [{ from: 0, to: h, begin: loadsAt(0), end: loadsAt(h), missed: own.map(() => Infinity) }];
   while (spans.length) {
-    const [from, to]: readonly [number, number] = spans.pop()!;
+    const { from, to, begin: begins, end: ends, missed }: ISpan = spans.pop()!;
     const long: number = to - from;
     const middle: number = (from + to) / 2;
     const short: boolean = long <= SHORTEST * h;
-    const told = own.map((one) => {
-      const begin: readonly ILoad[] = load(one, one.read(from), from);
+    const told = own.map((one, order) => {
+      const [begin, end]: readonly [readonly ILoad[], readonly ILoad[]] = [begins[order]!, ends[order]!];
       const whole: IHeldForces = one.read(middle);
-      let end: readonly ILoad[] = load(one, one.read(to), to);
-      if (short)
-        end = end.map((last, index): ILoad => {
-          const { point }: ILoad = begin[index]!;
-          return { ...last, point, turns: true, moment: V.add(last.moment, V.cross(V.subtract(last.point, point), last.force)) };
-        });
-      // Everything that bears the group, about the point of the piece.
-      let [force, moment]: [Vector, Vector] = [whole.force, whole.moment];
-      for (const { place, force: pushed, moment: turned } of whole.holds) {
-        force = V.add(force, pushed);
-        moment = V.add(moment, V.add(V.cross(V.subtract(place, whole.about), pushed), turned ?? NONE));
-      }
-      for (const [index, first] of begin.entries()) {
-        const last: ILoad = end[index]!;
-        const mean: Vector = V.scale(V.add(first.force, last.force), 1 / 2);
-        const arm: Vector = V.subtract(V.scale(V.add(first.point, last.point), 1 / 2), whole.about);
-        force = V.subtract(force, mean);
-        moment = V.subtract(moment, V.add(V.cross(arm, mean), V.scale(V.add(first.moment, last.moment), 1 / 2)));
-      }
-      const unit: number = groups[one.group]!.force;
-      return { one, begin, end, fits: V.length(force) * length <= tolerance * unit && V.length(moment) <= tolerance * unit };
+      const left: number = miss(one, whole, begin, end);
+      const fits: boolean = left <= tolerance;
+      if (fits || !(short || left > FALLS * missed[order]!)) return { one, begin, end, left, fits };
+      const resting: readonly ILoad[] = end.map((last, index): ILoad => {
+        const { point }: ILoad = begin[index]!;
+        return { ...last, point, turns: true, moment: V.add(last.moment, V.cross(V.subtract(last.point, point), last.force)) };
+      });
+      return { one, begin, end: resting, left, fits: miss(one, whole, begin, resting) <= tolerance };
     });
     if (!short && told.some(({ fits }) => !fits)) {
-      spans.push([middle, to], [from, middle]);
+      const [half, lefts] = [loadsAt(middle), told.map(({ left }) => left)];
+      spans.push({ from: middle, to, begin: half, end: ends, missed: lefts }, { from, to: middle, begin: begins, end: half, missed: lefts });
       continue;
     }
 

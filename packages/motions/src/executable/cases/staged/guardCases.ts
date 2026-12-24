@@ -1,0 +1,90 @@
+import type { AutoMovieHumanSide } from "@automovie/interface";
+
+import { at } from "../../../internal/statement/at";
+import { here } from "../../../internal/test/here";
+import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import type { IStagedCase } from "./IStagedCase";
+import { beat } from "./beat";
+import { bodySeen as seen } from "./bodySeen";
+import { companyCase } from "./companyCase";
+import { fightAct } from "./fightAct";
+import { footRaised } from "./footRaised";
+import { footing } from "./footing";
+import { setCase } from "./setCase";
+import { stanceWay } from "./stanceWay";
+
+/** A fighting stance with both fists before the jaw, and steps that keep it. */
+export function guardCases(): readonly IStagedCase[] {
+  return [
+    going("strike-guard", { steps: 0, along: "forward", metres: 0 }),
+    going("strike-step-one", { steps: 1, along: "forward", metres: 0.3 }), going("strike-step-two", { steps: 2, along: "forward", metres: 0.3 }),
+    ...SIDES.flatMap((lead) => WAYS.map((along) => going(`strike-fighting-step-${lead}-${along}`, { lead, steps: 1, along, metres: 0.24 }))),
+    // The feet of a fencer, whose hands are not up.
+    going("strike-stage-blade-footwork", { steps: 1, along: "forward", metres: 0.3, hands: false }), ...WAYS.map((along) => going(`blade-footwork-${along}`, { steps: 1, along, metres: 0.24, hands: false })),
+  ];
+}
+
+interface ISteps {
+  /** The foot ahead. The left one when absent. */
+  readonly lead?: AutoMovieHumanSide;
+
+  /** How often both feet go so many metres one way. */
+  readonly steps: number;
+  readonly along: (typeof WAYS)[number];
+  readonly metres: number;
+
+  /** Whether both fists are up. They are when absent. */
+  readonly hands?: boolean;
+}
+
+function going(name: string, { lead = "left", steps, along, metres, hands = true }: ISteps): IStagedCase {
+  const rear: AutoMovieHumanSide = lead === "left" ? "right" : "left";
+  const way = { forward: { x: 0, z: 1 }, back: { x: 0, z: -1 }, left: { x: 1, z: 0 }, right: { x: -1, z: 0 } }[along];
+  // The foot on the side of the way goes first, so the feet never cross.
+  const first: AutoMovieHumanSide = along === "forward" ? lead : along === "back" ? rear : along;
+  const second: AutoMovieHumanSide = first === "left" ? "right" : "left";
+  const placed = (side: AutoMovieHumanSide, times: number): stanceWay.IFoot => ({ x: way.x * metres * times, z: way.z * metres * times + (side === lead ? STANCE : 0) });
+  const between = (side: AutoMovieHumanSide, times: number) => {
+    const { x = 0, z = 0 } = placed(side, times - 0.5);
+    return footRaised(side, { x, y: 0.04, z });
+  };
+  const root = (times: number, y: number = -0.06) => setCase.hipsAt({ x: way.x * metres * times, y, z: way.z * metres * times + STANCE / 2 });
+  const each: readonly number[] = Array.from({ length: steps }, (_, index) => index + 1);
+  const out: number = rear === "left" ? 1 : -1;
+  const leaves = (side: AutoMovieHumanSide, after: number): string | null => (after >= steps ? null : `${side === first ? "leaves" : "follows"}${after + 1}`);
+  return companyCase(name, {
+    seconds: 1.8 + 1.2 * steps, persons: [{ id: "a", moves: true }],
+    does: () => [
+      AutoMovieMotionPassage.course({
+        id: "goes", location: here(), from: STAGE_START, balanced: [{ bodies: ["a"], from: "begin", to: "loads" }, { bodies: ["a"], from: steps === 0 ? "guard" : `lands${steps}`, to: null }],
+        beats: [
+          beat("still", 0.3), beat("loads", 0.3, { root: setCase.hipsAt({ x: 0.06 * out, y: -0.02 }), sets: "still" }), beat("passes", 0.12, { named: [footRaised(lead, { y: 0.05, z: STANCE / 2 })] }), beat("guard", 0.18, { root: root(0) }),
+          ...each.flatMap((n) => [
+            beat(`leaves${n}`, n === 1 ? 0.25 : 0.12, { root: root(n - 0.95) }), beat(`over${n}`, 0.12, { named: [between(first, n)] }), beat(`sets${n}`, 0.14, { root: root(n - 0.5) }),
+            beat(`follows${n}`, 0.1, { root: root(n - 0.3) }), beat(`closes${n}`, 0.12, { named: [between(second, n)] }), beat(`lands${n}`, 0.14, { root: root(n) }),
+          ]),
+        ],
+        contacts: [
+          ...["Heel", "ToePads"].map((part) => footing(`${lead}${part}`, {}, { from: "begin", to: "loads", sets: null })),
+          stanceWay.placed(lead, placed(lead, 0), { from: "guard", to: leaves(lead, 0), sets: null }), stanceWay.placed(rear, {}, { from: "begin", to: leaves(rear, 0), sets: null }),
+          ...each.flatMap((n) => [
+            stanceWay.placed(first, placed(first, n), { from: `sets${n}`, to: leaves(first, n), sets: null }), stanceWay.placed(second, placed(second, n), { from: `lands${n}`, to: leaves(second, n), sets: null }),
+          ]),
+        ],
+      }),
+      ...(hands ? fightAct.guards({ arrives: at("goes/guard") }) : []),
+      seen.past(`${lead}Sole`, `${rear}Sole`, seen.AHEAD, "goes/guard", { least: STANCE - 0.04, most: STANCE + 0.04 }),
+      ...(steps === 0 ? [] : SIDES.map((side) => seen.moved(`${side}Sole`, "goes/guard", `goes/lands${steps}`, { least: steps * metres - 0.03, most: steps * metres + 0.03 }, { x: way.x, y: 0, z: way.z }))),
+      ...(hands ? SIDES.flatMap((side) => [
+        seen.past(`${side}Palm`, `${side}Jaw`, seen.AHEAD, "goes/guard", { least: 0.02 }), seen.past(`${side}Palm`, `${side}UpperArm`, seen.UP, steps === 0 ? "goes/guard" : ["goes/guard", `goes/lands${steps}`], { least: 0.05 }),
+      ]) : []),
+    ],
+  });
+}
+
+const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
+const WAYS = ["forward", "back", "left", "right"] as const;
+
+/** Metres from one foot to the other one ahead. */
+const STANCE: number = 0.32;

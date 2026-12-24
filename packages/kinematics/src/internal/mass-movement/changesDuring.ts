@@ -1,11 +1,11 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations as Cubic, AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieStagedCurve,
 } from "@automovie/interface";
 
 /** Share of its size by which a value that does not change may differ through rounding. */
-const ROUNDING: number = 2 ** -40;
+const ROUNDING: number = AutoMovieGeometryMath.pow(2, -40);
 
 /** Whether any component of a curve changes within an interval. */
 export function changesDuring(

@@ -1,4 +1,5 @@
 import type {
+  AutoMovieHumanoidBone,
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerInspection,
   IAutoMovieCompilerTrackClearance,
@@ -12,6 +13,7 @@ import type {
   IAutoMoviePerformanceReader,
   IAutoMoviePose,
   IAutoMovieProductionFrameRate,
+  IAutoMovieRestFrame,
   IAutoMovieResult,
   IAutoMovieSkeleton,
 } from "..";
@@ -51,10 +53,17 @@ export interface IAutoMovieCompilerMotionAudit extends IAutoMovieCompilerTrackCl
     condition: IAutoMovieMotionCondition,
   ): IAutoMovieResult<IAutoMovieMotionConditionVerdict, IAutoMovieCompilerMotion.IFinding, null>;
 
-  /** Check authored pose channels and ranges against the supplied skeleton. */
+  /**
+   * Check authored pose channels and ranges against the supplied skeleton. A
+   * turned joint without a stated range is free, and one warning names all such.
+   *
+   * @param restFrames Clinical angles at rest, with which an unposed joint counts
+   *   in a limit that several share. A joint without one rests at zero.
+   */
   validatePose(
     pose: IAutoMoviePose,
     skeleton: IAutoMovieSkeleton,
+    restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>,
   ): IAutoMovieConstraintValidation;
 
   /**

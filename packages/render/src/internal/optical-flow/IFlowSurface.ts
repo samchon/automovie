@@ -1,27 +1,31 @@
-/**
- * One drawn surface of a flow frame: its identity and the clip-space corners
- * of its drawn triangles, read on the CPU in double precision.
- */
+import type * as THREE from "three";
+
+/** One mesh of a flow frame and where its vertices are kept. */
 export interface IFlowSurface {
-  /** The inspection path, unique among the frame's surfaces or unmatched. */
-  readonly path: string;
+  /** The drawn mesh itself, by which two seconds are told to show the same. */
+  readonly mesh: THREE.Mesh;
 
   /**
-   * The surface's connectivity and drawn ranges: two frames' surfaces whose
-   * paths and keys agree list the same triangles in the same corner order.
+   * What the vertices of the mesh are joined to. Two seconds with the same text
+   * have the same vertices under the same numbers.
    */
-  readonly key: string;
+  readonly topology: string;
+
+  /** Vertices of one copy. */
+  readonly vertices: number;
+
+  /** Copies of an instanced or a batched mesh; one for any other. */
+  readonly copies: number;
 
   /**
-   * Five numbers per triangle corner, three corners per triangle: clip `x`,
-   * `y`, `z` and `w`, then the camera-space depth along the view axis.
+   * The member each copy of an instanced mesh stands for, or undefined where a
+   * copy keeps its number.
    */
-  readonly corners: Float64Array;
+  readonly members: readonly number[] | undefined;
 
-  /**
-   * Per triangle, the clip-space winding three draws: `1` counter-clockwise
-   * only, `-1` clockwise only, `0` both. The material's side and a mirroring
-   * placement are already folded in.
-   */
-  readonly windings: Int8Array;
+  /** The number of the first copy in the picture of bodies. */
+  readonly body: number;
+
+  /** The texel of the first vertex, or -1 where they found no room. */
+  readonly offset: number;
 }

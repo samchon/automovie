@@ -8,12 +8,16 @@
  * watch strap circles, and `crownDiameter` a watch's winding crown. `minuteLength`
  * and `hourLength` are a watch's hands, `templeBend` how far behind the front a
  * temple bends, and `browHeight` and `domeHeight` the rings of a helmet's shell.
- * A share is a ring's outline over the shell's rim.
+ * A share is a ring's outline over the shell's rim. `headRound` is once round a
+ * brimmed hat's crown and `brim` how far its brim stands out of the crown. They
+ * give the hat's depth and width, or follow from them.
  */
 export type WornPropDrawDimension =
   | "width"
   | "depth"
   | "height"
+  | "headRound"
+  | "brim"
   | "mass"
   | "thickness"
   | "holdShare"

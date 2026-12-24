@@ -86,7 +86,7 @@ test("refuses incomplete and inconsistent boundary registration before fitting",
   const cases: readonly [Partial<Input>, RegExp][] = [
     [{ sides: [[0], square.sides[1], square.sides[2], square.sides[3]] }, /Four nonempty/],
     [{ sides: [[0, 5], square.sides[1], square.sides[2], square.sides[3]] }, /Four nonempty/],
-    [{ sides: [[0, 0, 1], square.sides[1], square.sides[2], square.sides[3]] }, /collapsed observation edge/],
+    [{ sides: [[0, 0, 1], square.sides[1], square.sides[2], square.sides[3]] }, /boundary observation edge is collapsed/],
     [{ sides: [square.sides[0], square.sides[1], [2, 3], square.sides[3]] }, /disagree at a private chart corner/],
     [{ boundaries: [] }, /supply all four chart boundaries/],
     [{ maxPatches: 3 }, /Boundary collar exceeds maxLeaves/],

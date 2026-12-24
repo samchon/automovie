@@ -18,6 +18,12 @@ export type AutoMovieViolationKind =
   /** Tier 2: joint angle outside its anatomical range of motion. */
   | "rom"
 
+  /**
+   * Tier 2: something the check needs is stated nowhere, such as the range of a
+   * turned joint. The check goes on without it.
+   */
+  | "missing"
+
   /** Tier 3: physical-plausibility warning (collision, penetration, balance). */
   | "physics"
 

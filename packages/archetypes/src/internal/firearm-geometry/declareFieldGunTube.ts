@@ -25,7 +25,7 @@ export function declareFieldGunTube(
   const across: number =
     0.5 * FIELD_GUN_TUBE.rimbases + FIELD_GUN_TUBE.trunnionLength;
   const breech: number = 0.5 * FIELD_GUN_TUBE.breech;
-  const color: string = "#8c6a3a";
+  const color: string = shares.tubeColor;
   const forward = {
     facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
   } as const;

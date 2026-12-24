@@ -33,7 +33,7 @@ export function footfallContacts(
     const { x, y, z } = step.point;
     const surfaces: IAutoMovieEnvironmentGround[] = [];
     if (stage) for (const space of stage.spaces) {
-      const ground = request.environment.ground({ environment: stage, spaceId: space.id, x, z });
+      const ground = request.environment.ground({ environment: stage, spaceId: space.id, x, z, below: y });
       if (ground.success && ground.value?.height === y) surfaces.push(ground.value);
     }
     if (surfaces.length > 1) continue;

@@ -2,6 +2,10 @@
  * Prepare one sparse reconstruction per model. The order of active rows sets
  * the numbering of the compact system. All three coordinates use the same
  * operator. The caller supplies the source indices for gathering and scattering.
+ *
+ * @returns A solver for each instance. It answers the share of the load that is
+ *   left over, 0 where the solution has settled to a thousandth of it. A system
+ *   without a definite answer keeps the last step that lowered its energy.
  */
 export function prepareSkinPoisson(
   active: Int32Array,
@@ -14,7 +18,7 @@ export function prepareSkinPoisson(
 ): () => (
   rhs: Float64Array,
   solution: Float64Array,
-) => void {
+) => number {
   /**
    * A screened cotangent operator and its piecewise constant Galerkin hierarchy.
    * The diagonal includes the screened area and boundary edges.
@@ -39,7 +43,7 @@ export function prepareSkinPoisson(
   type Solve = (
     rhs: Float64Array,
     solution: Float64Array,
-  ) => void;
+  ) => number;
   const n: number = active.length;
   const row: Int32Array = new Int32Array(diagonal.length).fill(-1);
   for (let i: number = 0; i < n; ++i) row[active[i]!] = i;
@@ -79,7 +83,7 @@ export function prepareSkinPoisson(
     return (
       rhs: Float64Array,
       solution: Float64Array,
-    ): void => {
+    ): number => {
       const residual: Float64Array = cycle.rhs;
       const correction: Float64Array = cycle.x;
       let norm: number = 0;
@@ -89,7 +93,8 @@ export function prepareSkinPoisson(
           residual[3 * i + d] = value;
           norm += value * value;
         }
-      if (!norm) return;
+      if (norm === 0) return 0;
+      let left: number = norm;
       let previous: number = 0;
       const threshold: number = norm * 1e-6;
       for (let pass: number = 0; pass < iterations; ++pass) {
@@ -123,8 +128,9 @@ export function prepareSkinPoisson(
           energy +=
             x * direction[a]! + y * direction[a + 1]! + z * direction[a + 2]!;
         }
-        if (energy <= 0)
-          throw new Error("Screened skin operator lost positive definiteness.");
+        // Without a positive energy, or with a load that is no number, no step
+        // along this direction comes nearer.
+        if (!(energy > 0)) break;
         const alpha: number = projection / energy;
         let error: number = 0;
         for (let i: number = 0; i < n; ++i)
@@ -136,9 +142,10 @@ export function prepareSkinPoisson(
             residual[k] = value;
             error += value * value;
           }
-        if (error <= threshold) return;
+        if (error <= threshold) return 0;
+        left = error;
       }
-      throw new Error("Screened skin reconstruction did not converge.");
+      return Math.min(1, Math.sqrt(left / norm)) || 1;
     };
   };
 

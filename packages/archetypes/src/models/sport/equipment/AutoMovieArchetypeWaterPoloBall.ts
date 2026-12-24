@@ -44,10 +44,13 @@ export namespace AutoMovieArchetypeWaterPoloBall {
    *   frame with `+Y` up.
    */
   export type Affordance = "grip" | "top";
-  /** The ball's circumference, its weight and how thick its wall is. */
-  export type Dimension = "circumference" | "mass" | "wall";
+  /**
+   * The ball's circumference, its weight and how thick its wall is, and its
+   * diameter, which the compiler finds from the circumference.
+   */
+  export type Dimension = "circumference" | "diameter" | "mass" | "wall";
   /** Scene identity, whose sizes the ball has and any of them fixed. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams extends Partial<Record<Exclude<Dimension, "diameter">, number>> {
     location: IAutoMovieCompilerLocation;
     /** Scene subject id. */
     id?: string;

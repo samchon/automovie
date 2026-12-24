@@ -42,6 +42,15 @@ export interface IAutoMovieModelLine {
   color?: string;
 
   /**
+   * Microfacet roughness, from 0 for a mirror to 1 for a matte line; 0.8 with a
+   * warning when absent.
+   *
+   * @minimum 0
+   * @maximum 1
+   */
+  roughness?: number;
+
+  /**
    * Density relative to the parts; 1 when absent.
    *
    * @exclusiveMinimum 0
@@ -61,6 +70,16 @@ export interface IAutoMovieModelLine {
    * the line is drawn between its ends and no more.
    */
   matter?: IAutoMovieModelLine.IMatter;
+
+  /**
+   * Greatest distance in metres by which the pieces of a line with `matter` and a
+   * `length` may leave the curve in which it hangs. A smaller one makes more pieces.
+   * Absent, the pieces follow from its stiffness, and a warning tells how far they can
+   * miss.
+   *
+   * @exclusiveMinimum 0
+   */
+  deviation?: number;
 }
 
 /** Where a line is made fast, and how a flat one lies. */

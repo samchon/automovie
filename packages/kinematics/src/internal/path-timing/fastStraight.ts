@@ -4,10 +4,14 @@ import type { AutoMovieKinematicsPathTiming } from "../../services/AutoMovieKine
 import type { IStraightLimits } from "./IStraightLimits";
 import type { ITimingProfile } from "./ITimingProfile";
 import type { ITimingStretch } from "./ITimingStretch";
-import { SPEED_ROUNDING } from "./SPEED_ROUNDING";
+import type { PathLimitKind } from "./PathLimitKind";
+import { DURATION_CLOSENESS } from "./DURATION_CLOSENESS";
+import { changeWay } from "./changeWay";
 import { refuseEndSpeed } from "./refuseEndSpeed";
 import { refusePath } from "./refusePath";
 import { refuseShortWay } from "./refuseShortWay";
+import { refuseStill } from "./refuseStill";
+import { sayLimit } from "./sayLimit";
 import { straightProfile } from "./straightProfile";
 
 /**
@@ -34,24 +38,30 @@ export function fastStraight(
       fix: "State the greatest acceleration in the pace or in the rig, or state another pace.",
     });
   const greatest: number = Math.max(start, end);
-  if (greatest > speed * (1 + SPEED_ROUNDING)) return refuseEndSpeed(along, limits, { from, to, start, end });
+  if (greatest > speed * (1 + DURATION_CLOSENESS)) return refuseEndSpeed(along, limits, { from, to, start, end });
   const length: number = to - from;
-  const peak: number = Math.min(
-    speed ** 2,
-    (2 * gain * braking * length + braking * start ** 2 + gain * end ** 2) / (gain + braking),
-  );
-  if (peak < (greatest * (1 - SPEED_ROUNDING)) ** 2) {
+  // Without a gain and a loss of speed only the speed that is there goes on.
+  const meets: number = gain + braking > 0
+    ? (2 * gain * braking * length + braking * start ** 2 + gain * end ** 2) / (gain + braking)
+    : Math.min(start, end) ** 2;
+  const peak: number = Math.min(speed ** 2, meets);
+  if (peak < (greatest * (1 - DURATION_CLOSENESS)) ** 2) {
     const slows: boolean = start > end;
     const needed: number = Math.abs(start ** 2 - end ** 2) / (2 * (slows ? braking : gain));
     return refuseShortWay(
       along, slows ? { track: brakingTrack, by: "braking" } : { track: gainTrack, by: "acceleration" }, needed / length,
     );
   }
+  if (peak === 0) {
+    const [track, by]: readonly [number, PathLimitKind] =
+      speed === 0 ? [speedTrack, "speed"] : gain === 0 ? [gainTrack, "acceleration"] : [brakingTrack, "braking"];
+    return refuseStill(`${sayLimit(along, track, by)} is 0 and holds the way where it is.`);
+  }
   const top: number = Math.max(peak, greatest ** 2);
   return {
     success: true,
     value: straightProfile(
-      [from, from + (top - start ** 2) / (2 * gain), to - (top - end ** 2) / (2 * braking), to],
+      [from, from + changeWay(start ** 2, top, gain), to - changeWay(end ** 2, top, braking), to],
       [start ** 2, top, top, end ** 2],
       [
         { track: gainTrack, by: "acceleration" },

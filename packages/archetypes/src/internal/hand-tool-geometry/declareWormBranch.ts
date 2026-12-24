@@ -67,7 +67,6 @@ export function declareWormBranch(
         id: `${id}Point`,
         shape: {
           type: "tube",
-          segments: 16,
           stations: [
             { y: 0, outer: scaled(0.05, thick) },
             { y: tip, outer: radius(0) },

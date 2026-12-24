@@ -1,10 +1,8 @@
-import type {
-  IAutoMovieDeliveryContentAudit,
-  IAutoMovieLoudnessMeter,
-} from "@automovie/interface";
+import type { IAutoMovieDeliveryContentAudit } from "@automovie/interface";
 
 import { MEMORY_BUDGET_BYTES } from "../budget/MEMORY_BUDGET_BYTES";
 import { runFfmpeg } from "../ffmpeg/runFfmpeg";
+import type { DeliveryLoudnessMeter } from "./DeliveryLoudnessMeter";
 import type { IDeliveryAudioLog } from "./IDeliveryAudioLog";
 import type { IDeliveryAudioScan } from "./IDeliveryAudioScan";
 import type { IDeliveryAudioTiming } from "./IDeliveryAudioTiming";
@@ -38,7 +36,7 @@ export async function decodeDeliveryAudio(
   thresholds: IAutoMovieDeliveryContentAudit.IThresholdsSilence,
   run: typeof runFfmpeg,
   presented: IDeliveryAudioTiming | undefined,
-  meter?: (channels: 1 | 2) => IAutoMovieLoudnessMeter,
+  meter?: DeliveryLoudnessMeter,
   memoryBytes: number = MEMORY_BUDGET_BYTES,
 ): Promise<IAutoMovieDeliveryContentAudit.IStream> {
   const audioLog: IDeliveryAudioLog =

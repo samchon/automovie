@@ -9,6 +9,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 
 type Dimension = AutoMovieArchetypeLandingMat.Dimension;
 type Measure = IAutoMovieModelDeclaration.IBind<number, Dimension>;
@@ -85,7 +86,7 @@ export function declareLandingMat(
         child: { part: id, align: { y: "min" as const } },
       })),
     ],
-    sites: [
+    sites: touching([
       {
         id: "surface",
         kind: "surface",
@@ -93,7 +94,7 @@ export function declareLandingMat(
         width,
         depth,
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

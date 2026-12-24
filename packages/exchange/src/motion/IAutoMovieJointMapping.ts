@@ -3,7 +3,7 @@ export interface IAutoMovieJointMapping<Joint extends string = string> {
   /** Name of the naming scheme, used in messages. */
   name: string;
 
-  /** Node and joint names, each used once. */
+  /** Node and joint names. Of several entries for one node or joint the first counts. */
   entries: readonly IAutoMovieJointMapping.IEntry<Joint>[];
 }
 
@@ -28,6 +28,9 @@ export namespace IAutoMovieJointMapping {
 
     /** Entries whose name several nodes have. */
     ambiguous: IAmbiguous<Joint>[];
+
+    /** Entries whose node or joint an earlier entry already has. They bind nothing. */
+    repeated: IEntry<Joint>[];
 
     /** IDs of the nodes that no entry names. */
     unmapped: string[];

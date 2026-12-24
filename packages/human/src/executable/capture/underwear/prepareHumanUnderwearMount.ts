@@ -15,9 +15,10 @@ import { fitHumanUnderwear } from "./fitHumanUnderwear";
 
 /**
  * Bind fitted layers to posed skin, including corrective morphs. Test the
- * actual float32 draw buffers against that pose before revealing either
- * layer. A rejected pose leaves both hidden, names its failed evidence in
- * the message and attaches its measurements to the error as the cause.
+ * actual float32 draw buffers against that pose. A pose that leaves skin bare
+ * or strains the cloth is drawn as it is, and its report names the faults. Only
+ * where a layer has no place on the pose both stay hidden: the message then
+ * names the reason, and the report is the cause of the error.
  *
  * The garments are cut and fitted once, to the rest shape the instance has
  * when they are mounted. A later change of that shape leaves them hidden.
@@ -80,7 +81,7 @@ export function prepareHumanUnderwearMount(
   for (const { mesh } of draws) instance.model.object.add(mesh);
   const point: THREE.Vector3 = new THREE.Vector3();
   return {
-    update(): void {
+    update(): IAutoMovieGarmentStretchFit.IReport {
       for (const { mesh } of draws) mesh.visible = false;
       if (instance.shapeRevision !== revision)
         throw new Error("Changed garment rest shape.");
@@ -126,14 +127,19 @@ export function prepareHumanUnderwearMount(
             throw new Error("Changed garment triangle.");
       }
       const report: IAutoMovieGarmentStretchFit.IReport = fit.update(posed, layers);
-      if (!report.success)
-        throw new Error(`Garment coverage failed: ${describeHumanGarmentCoverage(report)}.`, { cause: report });
+      if (!report.success) {
+        const faults: string = `Garment coverage failed: ${describeHumanGarmentCoverage(report)}.`;
+        // Without regions the pass ended early, and the layers still lie as in another pose.
+        if (!report.regions.length) throw new Error(faults, { cause: report });
+        console.error(faults);
+      }
       for (const { mesh, attribute } of draws) {
         attribute.needsUpdate = true;
         mesh.geometry.computeVertexNormals();
         mesh.geometry.computeBoundingSphere();
       }
       for (const { mesh } of draws) mesh.visible = true;
+      return report;
     },
     dispose(): void {
       for (const { mesh } of draws) {

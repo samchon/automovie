@@ -19,44 +19,47 @@ import type {
  * Keep the authored model for staging and the compiler's detached scene for
  * display. Motion must receive the declaration, including its dimensions and
  * running gear, even when a posed frame is already available for display.
+ *
+ * @returns The model, or the best of it that the compiler could make beside what is wrong
+ *   with it. The value is null when nothing of it can be drawn.
  */
 export function prepareGalleryModel(
   declaration: IAutoMovieModelDeclaration,
   compiler?: AutoMovieCompiler,
-): IAutoMovieResult<prepareGalleryModel.IModel, IAutoMovieError, null> {
+): IAutoMovieResult<prepareGalleryModel.IModel, IAutoMovieError, prepareGalleryModel.IModel | null> {
   const owned = compiler === undefined;
   const session = compiler ?? new AutoMovieCompiler();
+  const errors: IAutoMovieError[] = [];
+  const warnings: IAutoMovieError[] = [];
+  function read<Value, Fallback>(result: IAutoMovieResult<Value, IAutoMovieError, Fallback>): Value | Fallback {
+    warnings.push(...(result.warnings ?? []));
+    if (!result.success) errors.push(...result.errors);
+    return result.value;
+  }
   try {
-    const publication = session.model.compile(declaration);
-    if (!publication.success) return publication;
-    const warnings: IAutoMovieError[] = [...(publication.warnings ?? [])];
-    const scene = session.model.product(publication.value, { type: "scene" });
-    warnings.push(...(scene.warnings ?? []));
-    if (!scene.success) return { ...scene, warnings };
-    const model = publication.value.model;
-    const pose = session.model.prepare(publication.value, { tables: ["pose"], sites: [] });
-    warnings.push(...(pose.warnings ?? []));
-    if (!pose.success) return { ...pose, warnings };
+    const publication = read(session.model.compile(declaration));
+    if (publication === null) return { success: false, value: null, errors, warnings };
+    const { model } = publication;
+    const scene = read(session.model.product(publication, { type: "scene" }));
+    if (scene === null) return { success: false, value: null, errors, warnings };
+    const reader = read(session.model.prepare(publication, { tables: ["pose"], sites: [] }));
+    if (reader === null) return { success: false, value: null, errors, warnings };
     const gear = declaration.runningGear === undefined
-      ? undefined
-      : session.model.product(publication.value, { type: "runningGear" });
-    if (gear !== undefined) {
-      warnings.push(...(gear.warnings ?? []));
-      if (!gear.success) return { ...gear, warnings };
-    }
+      ? null
+      : read(session.model.product(publication, { type: "runningGear" }));
     const value: prepareGalleryModel.IModel = {
-      ...scene.value,
+      ...scene,
       declaration,
-      reader: pose.value,
+      reader,
       archetype: model.archetype,
       dimensions: model.dimensions,
       properties: model.properties,
       provenance: model.provenance,
       affordances: model.affordances,
       affordance: lookup(model.affordances, model.archetype),
-      ...(gear === undefined ? {} : { runningGear: gear.value }),
+      ...(gear === null ? {} : { runningGear: gear }),
     };
-    return { success: true, value, warnings };
+    return errors.length === 0 ? { success: true, value, warnings } : { success: false, value, errors, warnings };
   } finally {
     if (owned) session.close();
   }
@@ -70,19 +73,23 @@ export namespace prepareGalleryModel {
     readonly dimensions: IAutoMovieCompiledModel["dimensions"];
     readonly properties: IAutoMovieCompiledModel["properties"];
     readonly provenance: IAutoMovieCompiledModel["provenance"];
-    readonly runningGear?: IAutoMovieModelProducts["runningGear"];
+    readonly runningGear?: NonNullable<IAutoMovieModelProducts["runningGear"]>;
     affordances: IAutoMovieAffordance[];
     affordance(id: string): IAutoMovieAffordance;
   }
 
-  /** Read the physical projection only for a scene check that uses colliders. */
+  /**
+   * Read the physical projection only for a scene check that uses colliders. What is wrong
+   * with the model is told by the take that places it.
+   */
   export function solids(model: IModel, compiler?: AutoMovieCompiler): IAutoMoviePhysicalShape[] {
     const owned = compiler === undefined;
     const session = compiler ?? new AutoMovieCompiler();
     try {
       const result = session.model.product(model.declaration, { type: "solids" });
-      if (!result.success) throw new Error(result.errors.map((error) => error.reason).join("\n"));
-      return Object.values(result.value).flat();
+      if (!result.success && result.value === null)
+        throw new Error(result.errors.map((error) => error.reason).join("\n"));
+      return Object.values(result.value ?? {}).flat();
     } finally {
       if (owned) session.close();
     }
@@ -99,8 +106,9 @@ export namespace prepareGalleryModel {
       ): IAutoMovieResult<
         Pick<IAutoMovieModelPoseSample, "parts" | "affordances">,
         IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding>,
-        null
+        Pick<IAutoMovieModelPoseSample, "parts" | "affordances"> | null
       >;
+      readonly joints?: readonly Pick<IAutoMovieModelProducts.IJoint, "id" | "axes">[];
     };
     affordance(id: string): IAutoMovieAffordance;
   }
@@ -108,17 +116,36 @@ export namespace prepareGalleryModel {
   /**
    * Pose named joints in their authored units: one number for a joint with one
    * axis, or every coordinate in the order of the joint's axes.
+   *
+   * @returns The posed model. A failure still shows it: a coordinate past the
+   *   range of its joint stands at the nearest end of it, and a joint that the
+   *   reader does not accept beside the ones before it rests.
    */
   export function pose<Model extends IPoseable>(
     model: Model,
     state: Readonly<Partial<Record<string, number | readonly number[]>>>,
-  ): IAutoMovieResult<Model, IAutoMovieError, null> {
+  ): IAutoMovieResult<Model, IAutoMovieError> {
     const coordinates: Record<string, readonly number[]> = Object.create(null);
     for (const [name, value] of Object.entries(state))
       if (value !== undefined) coordinates[name] = typeof value === "number" ? [value] : value;
-    const result = model.reader.read({ type: "pose", state: coordinates });
-    if (!result.success) return result;
-    return { ...result, value: frame(model, [...result.value.parts], [...result.value.affordances]) };
+    type Pose = Record<string, readonly number[]>;
+    const read = (joints: Pose): ReturnType<IPoseable["reader"]["read"]> =>
+      model.reader.read({ type: "pose", state: joints });
+    const framed = ({ parts, affordances }: Pick<IAutoMovieModelPoseSample, "parts" | "affordances">): Model =>
+      frame(model, [...parts], [...affordances]);
+    const result = read(coordinates);
+    if (result.success) return { ...result, value: framed(result.value) };
+    const accepted: Pose = Object.create(null);
+    for (const [name, value] of Object.entries(coordinates)) {
+      const axes = model.reader.joints?.find(({ id }) => id === name)?.axes;
+      const nearest: readonly number[] = value.map((coordinate, index) => {
+        const range = axes?.[index]?.range;
+        return range ? Math.min(range[1], Math.max(range[0], coordinate)) : coordinate;
+      });
+      if (read({ ...accepted, [name]: nearest }).success) accepted[name] = nearest;
+    }
+    const shown = read(accepted);
+    return { ...result, value: shown.success ? framed(shown.value) : model };
   }
 
   /** Keep the parts and contacts of an articulated frame together. */

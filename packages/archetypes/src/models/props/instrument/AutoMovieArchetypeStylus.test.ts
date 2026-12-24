@@ -5,6 +5,7 @@ import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/i
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { prepareStationery, stationerySite } from "../../../internal/test/archetypes/prepareStationery";
 import { AutoMovieArchetypeStylus } from "./AutoMovieArchetypeStylus";
+import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 const FILE = "src/models/props/instrument/AutoMovieArchetypeStylus.test.ts";
 
@@ -41,8 +42,8 @@ describe("AutoMovieArchetypeStylus", (): void => {
       const built = compiler.model.compile(
         AutoMovieArchetypeStylus.create({ location: { file: FILE, line: 36, column: 9 }, ...AutoMovieArchetypeStylus.REFERENCE, [field]: undefined }, 1),
       );
-      assert.ok(!built.success, field);
-      assert.ok(built.errors.some(({ segments }) => segments.includes(field)), field);
+      const faults = requireDrawnFaults(built, field);
+      assert.ok(faults.some(({ segments }) => segments.includes(field)), field);
     }
   });
 });

@@ -1,60 +1,38 @@
 ---
 name: verification
-description: Verifies universal anatomical invariants in unit tests and realistic skin through visual capture.
+description: Verifies anatomical invariants in unit tests and realistic skin through visual capture.
 ---
 
 # Verification
 
-This skill adds anatomical test and skin inspection rules for `packages/human` to [visual debugging](../../../../../.agents/skills/visual-debugging/SKILL.md).
-
 ## Automated tests
 
-Use synthetic or analytic bodies and inputs for [unit tests](../../../../../.agents/skills/development/testing/unit.md) and E2E tests.
+- Use synthetic or analytic bodies, and require bilateral symmetry only under symmetric inputs.
+- Require that a polygon-only request leaves skin preparation unused.
+- For body, skeleton, placement or contact changes, also run the affected motion compiler and declaration suites under the [local run rules](../../../../../.agents/skills/development/testing/running.md#local-runs).
+- The `capture`, `capture:polygon`, `inspect` and `inspect:polygon` scripts skip the type check, so check a changed tool under [type checking](../../../../../.agents/skills/development/testing/running.md#type-checking) before trusting its output.
 
-Check continuity, monotonicity, clearance, frame maps, inverse round trips and refusals. Require bilateral symmetry only under symmetric inputs.
+## Capture
 
-Verify the polygon man and realistic skin against the same joint table. A polygon-only request must leave realistic skin preparation unused.
+Inspect and correct the figure in [correction rounds](../../../../../.agents/skills/visual-debugging/correction-rounds.md), and judge every form and pose by human anatomy.
 
-For body, skeleton, placement or contact changes, also run the affected motion compiler and declaration suites under the [local run rules](../../../../../.agents/skills/development/testing/running.md#local-runs).
+- **Whole figure:** draw it from the front, the back and both sides. Then draw close up the eyes, nose, mouth, ears, hands, feet, joints and skin folds, each from every side that shows it. Include the nostrils and the soles from below.
+- **A part:** draw that part with both sides of each changed connection, and the assembled figure.
+- **Range:** capture at nominal inputs and near each boundary of the supported range, and the full affected pose or expression matrix before merge.
 
-## Compare construction stages
+To locate a defect, measure the same sections on the profiles, lofted parts, combined surface, bound neutral and posed mesh, and find the first stage that changes them. For a trial of a cause, capture only the affected region with `--at` selectors.
 
-Measure the same anatomical sections on the sketch profiles, lofted parts, combined surface, bound neutral and posed mesh. Locate the first stage that changes the detail. At each delivered resolution, check unused vertices, winding, boundary incidence and self-intersections on the complete assembly. Report the vertex and archive budgets separately for each resolution.
+## Cost
 
-## Verify independence
+Profile construction, realization and skin preparation with the environment variable `AUTOMOVIE_HUMAN_CONSTRUCTION_PROFILE` set to `1`. Only the host's preparation child reports the phases, on standard error. The page's last stage of `human.skin` must read `prepared: host`, because a reused archive measures no preparation.
 
-Generate and edit a person from body parameters alone. Inspect both the public import graph and the packed source, declarations and compiled files. Check that every table the builders read holds for every person and records its [basis](../research/SKILL.md#principled-formulas-and-provenance). As a negative control, exclude a file that the public entry imports through an intermediate module. Require the package check to report that broken import.
+## Accept a change
 
-## Visual debugging and capture
+Accept a pushed revision only when its affected unit suites, [CI workflows](../../../../../.agents/skills/development/testing/running.md#ci) and matched captures of the changed regions and their neighbours pass on that exact revision. The accepting agent opens those captures itself, and checks on the actual diff that:
 
-With the package's `inspect` and `capture` scripts, open clay, curve overlays and close views of the part, its neighbours and the assembled figure for realistic skin. Verify the polygon man separately with `inspect:polygon` and `capture:polygon`.
+- each dimension, equation and coefficient follows from [body parameters](../construction/parameters.md) and has its [basis](../research/SKILL.md#basis) recorded;
+- [no value or branch of the rig](../construction/rig.md#joint-frames) serves one motion;
+- unrelated regions are unchanged and failed trials are gone;
+- no stage takes longer than before at fixed detail and accuracy.
 
-Locate defects using anatomical readings and capture diagnostics, and correct them in [correction rounds](../../../../../.agents/skills/visual-debugging/correction-rounds.md). Group coupled defects at a join and on its neighbouring surfaces by a shared fault in a profile, path, blend or orientation. When a round returns a cause to research, reopen the anatomy, parameterization and geometry ownership across the full failure set.
-
-Compare before and after captures in [matched cells](../../../../../.agents/skills/visual-debugging/comparison.md#matched-cells). Capture neutral separately when a change affects a joint or placement.
-
-For intermediate iterations, capture only the affected regions and unaffected neighbouring controls with `--at` selectors. Run the full affected pose or expression matrix before marking a change ready for merge.
-
-Record the public reference's asset revision, frame, pose and scale with each comparison.
-
-Keep inspection logic in tracked package tools under `src/executable/`.
-
-## Shared connections
-
-Before full-figure captures, inspect profiles, blends, clearances and compiler findings on both sides of the [connection](../construction/connections.md).
-
-Compare matched views at nominal inputs and at perturbations near each boundary of the supported range.
-
-## Profile skin preparation
-
-Set the environment variable `AUTOMOVIE_HUMAN_CONSTRUCTION_PROFILE` to `1` before a capture or inspection to profile construction, realization and skin preparation. To profile one part, set `AUTOMOVIE_HUMAN_REALIZATION_PROFILE` or `AUTOMOVIE_HUMAN_SKIN_PROFILE` instead.
-
-Read the `construction.profile`, `realization.profile` and `skin.profile` phases of `human.skin.stage` on standard error. Only the host's preparation child reports them. Check that the page's last stage of `human.skin` for the shape reads `prepared: host`. A reused archive gives no measurement of preparation cost.
-
-Measure construction, realization, binding, posing, archive size and cold-versus-restored load costs separately under [measurement](../../../../../.agents/skills/optimization/measurement.md) with detail and accuracy held fixed, and pair structural optimizations with [work-count guards](../../../../../.agents/skills/development/testing/unit.md#work-count-guards).
-
-## Choose a replacement
-
-Inspect [form](../../../../../.agents/skills/3d-modeling/inspection.md), anatomy, fold flow, clearance and joins. Treat differences from a public reference as diagnostic evidence.
-
-A relation that replaces [hardcoded](../construction/SKILL.md#parameterization-and-formulas) values must keep the accepted form of the reference body in matched views. Require of any other replacement a measured, visible improvement without regression in adjacent regions. For equivalent results, prefer fewer profiles and points.
+A relation that replaces hardcoded values must keep the accepted form of the reference body in matched views. Any other replacement needs a measured, visible improvement without regression beside it. For equivalent results, prefer fewer profiles and points.

@@ -6,6 +6,9 @@ import type { ISweptLinks } from "./ISweptLinks";
 
 const RADIAN: number = Math.PI / 180;
 
+/** One kilogram at the origin of a link. */
+const POINT: IAutoMovieRigMass = { mass: 1, centre: { x: 0, y: 0, z: 0 }, moments: { x: 0, y: 0, z: 0 }, products: { x: 0, y: 0, z: 0 } };
+
 /**
  * Weigh a body from its last links to the root.
  *
@@ -18,6 +21,9 @@ const RADIAN: number = Math.PI / 180;
  * `JacobianCenterOfMassBackwardStep`, and `centroidal.hxx`, `CcrbaBackwardStep`: the
  * inward sums and one column of momentum for each freedom.
  *
+ * Where nothing weighs anything the links count alike, as points at their origins, so that the
+ * centre has a place. The mass and the momentum are 0 then.
+ *
  * @param masses The mass of each link, by its number.
  */
 export function sweepMass(
@@ -25,6 +31,10 @@ export function sweepMass(
   { frames, turns, shifts }: ISweptLinks,
   masses: readonly IAutoMovieRigMass[],
 ): AutoMovieKinematicsTreeSweep.IMass {
+  if (masses.every(({ mass }) => mass === 0)) {
+    const even: AutoMovieKinematicsTreeSweep.IMass = sweepMass(rig, { frames, turns, shifts, velocities: null }, masses.map(() => POINT));
+    return { ...even, mass: 0, turning: new Float64Array(even.turning.length) };
+  }
   const width: number = 6 + rig.coordinates.length;
   // Mass, first moment x y z, and inertia xx yy zz yz zx xy of what hangs on each link.
   const hung: Float64Array = new Float64Array(10 * masses.length);

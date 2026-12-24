@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerFinding, IAutoMovieCompilerRequest, IAutoMovieCompilerSelection,
   IAutoMovieEntity, IAutoMovieResult,
 } from "@automovie/interface";
+import { withoutValue } from "../query-answer/withoutValue";
 
 /** Prefer the physical rig. A scalar-joint model only needs its admitted link and site tables. */
 export function movementEntity(
@@ -10,12 +11,12 @@ export function movementEntity(
   ref: IAutoMovieCompilerSelection<"model" | "supplied-model">,
 ): IAutoMovieResult<IAutoMovieEntity, IAutoMovieCompilerFinding, null> {
   const entity = request.model.product(ref, { type: "entity" });
-  if (!entity.success) return entity;
+  if (!entity.success) return withoutValue(entity);
   if (entity.value) return { success: true, value: entity.value };
   const joints = request.model.product(ref, { type: "joints" });
-  if (!joints.success) return joints;
+  if (!joints.success) return withoutValue(joints);
   const sites = request.model.product(ref, { type: "sites" });
-  if (!sites.success) return sites;
+  if (!sites.success) return withoutValue(sites);
   const rig = AutoMovieGeometryModel.movementRig(ref.id, joints.value, sites.value);
   if (!rig.success || rig.value.bodies.length > 0 || joints.value.length > 0) return rig;
   const solids = request.model.product(ref, { type: "solids" });

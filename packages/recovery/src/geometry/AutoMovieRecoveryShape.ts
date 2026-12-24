@@ -208,8 +208,8 @@ export namespace AutoMovieRecoveryShape {
   /**
    * Attach measured source components to observed section port identities. Use
    * complete retained cuts and requested registered millimetre bounds. Actual
-   * segment and contact provenance establishes port support. Missing sections
-   * or missing required exact evidence throw.
+   * segment and contact provenance establishes port support. A pair whose bounds
+   * were not observed is left out with a finding.
    */
   export function observeSourceSlabs(
     input: IAutoMovieRecoverySourceSlabsObservation.IInput,
@@ -290,13 +290,19 @@ export namespace AutoMovieRecoveryShape {
    * Prepare a common row domain for admitted calibrated silhouette supports.
    * Keep each supplied measured row inside the common millimetre interval. A
    * view's missing stations interpolate only within its measured domain. A
-   * height whose edge the picture cuts is left out. Reject invalid views, rows
-   * with several runs, a missing shared interval or an exceeded row budget.
+   * height whose edge the picture cuts is left out. A row with several runs is
+   * read by its outer edges. Views and rows that cannot be used are left out and
+   * named, and the result covers the others. Fewer than two usable views, a
+   * missing shared interval or an exceeded budget give no result.
    */
   export function prepareImageSupports(
     observation: IAutoMovieRecoveryImageObservation,
     limits: IAutoMovieRecoveryImageSupportsPreparation.ILimits,
-  ): IAutoMovieResult<IAutoMovieRecoveryImageSupportsPreparation.IResult, IAutoMovieRecoveryError.IAdmission, null> {
+  ): IAutoMovieResult<
+    IAutoMovieRecoveryImageSupportsPreparation.IResult,
+    IAutoMovieRecoveryError.IAdmission,
+    IAutoMovieRecoveryImageSupportsPreparation.IResult | null
+  > {
     return prepareRecoveryImageSupports(observation, limits);
   }
 

@@ -49,9 +49,9 @@ export function prepareSeparationSet(props: ISeparationSet.IProps): ISeparationS
       const centre: Float64Array = new Float64Array(3);
       for (const core of cores) for (let k: number = 0; k < 3; ++k) centre[k]! += core.centre[k]! / cores.length;
       let reach: number = planes.length ? Infinity : 0;
-      for (const { vertices, radius } of cores)
+      for (const { vertices, radius, disc } of cores)
         for (let o: number = 0; o < vertices.length; o += 3)
-          reach = Math.max(reach, Math.hypot(vertices[o]!, vertices[o + 1]!, vertices[o + 2]!) + radius);
+          reach = Math.max(reach, Math.hypot(vertices[o]!, vertices[o + 1]!, vertices[o + 2]!) + (disc === null ? 0 : disc.radius) + radius);
       return {
         name: { body, bone, index, reach }, body, at: 7 * index, cores, planes, centre,
         around: planes.length ? Infinity : cores.reduce((most, core) => Math.max(most, core.reach +
@@ -116,6 +116,7 @@ export function prepareSeparationSet(props: ISeparationSet.IProps): ISeparationS
         if (!separateFromHalfSpace(b, two, second.at, plane, least, work, spare)) continue;
         least = spare.distance;
         out.distance = least;
+        out.only = spare.only;
         const { normal, pointA, pointB } = spare;
         Object.assign(out.normal, { x: -normal.x, y: -normal.y, z: -normal.z });
         Object.assign(out.pointA, pointB);

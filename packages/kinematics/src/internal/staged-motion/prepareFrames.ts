@@ -1,5 +1,6 @@
 import type {
   IAutoMovieCompilerReader,
+  IAutoMovieCoordinateReference,
   IAutoMovieFrameReference,
   IAutoMovieResolvedFrame,
   IAutoMovieStagedMotion,
@@ -8,31 +9,39 @@ import type {
 
 import type { AutoMovieKinematicsFramePlaying } from "../../services/AutoMovieKinematicsFramePlaying";
 import { AutoMovieKinematicsMotionChecking } from "../../services/AutoMovieKinematicsMotionChecking";
+import type { StagedFinding } from "../staged-answers/StagedFinding";
+import { answerWith } from "../staged-answers/answerWith";
 import type { IFrameNames } from "../staging-reading/IFrameNames";
 import type { IReadingReport } from "../staging-reading/IReadingReport";
 import type { IRigLayout } from "../staging-reading/IRigLayout";
+import type { ReadingPath } from "../staging-reading/ReadingPath";
 import { addFinding } from "../staging-reading/addFinding";
-import { closeReport } from "../staging-reading/closeReport";
+import { findRigCoordinate } from "../staging-reading/findRigCoordinate";
 import { layoutRig } from "../staging-reading/layoutRig";
+import { openReport } from "../staging-reading/openReport";
+import { refuseName } from "../staging-reading/refuseName";
 import { resolveFrame } from "../staging-reading/resolveFrame";
 import type { FramePlacer } from "./FramePlacer";
 import { StagedMoments } from "./StagedMoments";
-import { admitPlainFrame } from "./admitPlainFrame";
 import { followFrames } from "./followFrames";
+import { settleFrame } from "./settleFrame";
 
 const PRODUCER: string = "AutoMovieKinematicsFramePlaying.prepare";
 
+type Reader = IAutoMovieCompilerReader<AutoMovieKinematicsFramePlaying.IRead, readonly (AutoMovieKinematicsFramePlaying.IFrame | null)[]>;
+
 /**
  * Test a motion, find what the names in the asked frames mean in it and prepare their
- * placing. Frames that are stated alike are resolved once and share their place.
+ * placing. Frames that are stated alike are resolved once and share their place. One that
+ * means nothing in the motion has no place at any second.
  */
 export function prepareFrames(
   props: AutoMovieKinematicsFramePlaying.IProps,
-): IAutoMovieStagingResult<IAutoMovieCompilerReader<AutoMovieKinematicsFramePlaying.IRead, readonly (AutoMovieKinematicsFramePlaying.IFrame | null)[]>> {
+): IAutoMovieStagingResult<Reader, Reader | null> {
   const checked: IAutoMovieStagingResult<IAutoMovieStagedMotion> = AutoMovieKinematicsMotionChecking.check({ motion: props.motion });
   if (!checked.success) return checked;
   const motion: IAutoMovieStagedMotion = checked.value;
-  const report: IReadingReport = { producer: PRODUCER, errors: [], warnings: [] };
+  const report: IReadingReport = openReport(PRODUCER);
   const moments: StagedMoments = new StagedMoments(motion, report);
   const layouts: Map<number, IRigLayout> = new Map();
   const names: IFrameNames = {
@@ -44,13 +53,25 @@ export function prepareFrames(
       return layout;
     },
     momentOf: (moment, segments) => moments.number(moment, segments),
-    statementsOf: (_, segments) => {
-      addFinding(report, {
-        kind: "unsupported", segments: segments.slice(0, -1), expected: "A frame of the finished motion",
-        reason: "A frame asks where the base alone would put a body, and a motion does not keep its bases.", fix: "Ask a staging for it, or name the frame itself.",
-      });
-      return [];
-    },
+    // Only a frame of the base alone names statements, and those are settled before.
+    statementsOf: () => [],
+  };
+  const rangeOf = (coordinate: IAutoMovieCoordinateReference, segments: ReadingPath): readonly [number, number] | null => {
+    const body: number | undefined = names.bodies.get(coordinate.body);
+    if (body === undefined) {
+      refuseName(report, [...segments, "body"], coordinate.body, "a body of the motion", new Set(names.bodies.keys()));
+      return null;
+    }
+    const layout: IRigLayout | null = names.layoutOf(body);
+    const number: number | null = layout && findRigCoordinate(layout, report, segments, coordinate);
+    if (number === null) return null;
+    const { least, most } = motion.bodies[body]!.rig.coordinates[number]!;
+    if (Number.isFinite(least) && Number.isFinite(most)) return [least, most];
+    addFinding(report, {
+      kind: "missing", segments, value: coordinate.of, expected: "A coordinate with a least and a greatest value",
+      reason: `"${coordinate.of}" has no whole range, so no place in it has a value. The frame is read without it.`, fix: "State the number itself.",
+    });
+    return null;
   };
 
   const known: Map<string, IAutoMovieResolvedFrame | null> = new Map();
@@ -59,15 +80,12 @@ export function prepareFrames(
     const before: IAutoMovieResolvedFrame | null | undefined = known.get(text);
     if (before !== undefined) return before;
     const segments: readonly (string | number)[] = ["frames", index];
-    const found: IAutoMovieResolvedFrame | null = admitPlainFrame(report, segments, reference) ? resolveFrame(names, report, segments, reference) : null;
+    const found: IAutoMovieResolvedFrame | null = resolveFrame(names, report, segments, settleFrame(report, segments, reference, rangeOf));
     known.set(text, found);
     return found;
   });
-  const resolved = closeReport(report, frames.flatMap((one) => (one ? [one] : [])));
-  if (!resolved.success) return resolved;
-
-  const placer: IAutoMovieStagingResult<FramePlacer> = followFrames(PRODUCER, motion, resolved.value, moments.seconds, props.frames.map((_, index) => ["frames", index]));
-  if (!placer.success) return placer;
-  const read = ({ second, side }: AutoMovieKinematicsFramePlaying.IRead) => placer.value(second, side ?? "right");
-  return { success: true, value: { read, batch: (requests) => requests.map(read) } };
+  const told: StagedFinding[] = [...report.errors, ...report.told, ...report.warnings];
+  const placer: FramePlacer = followFrames(PRODUCER, motion, frames, moments.seconds, props.frames.map((_, index) => ["frames", index]), props.tolerance, told);
+  const read = ({ second, side }: AutoMovieKinematicsFramePlaying.IRead) => placer(second, side ?? "right");
+  return answerWith({ read, batch: (requests) => requests.map(read) }, told);
 }

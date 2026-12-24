@@ -5,7 +5,9 @@ import type {
   IAutoMovieResult,
   IAutoMovieMotionHumanCloseStrike,
   IAutoMovieMotionHumanFootStrike,
+  IAutoMovieMotionHumanKick,
   IAutoMovieMotionHumanPlay,
+  IAutoMovieMotionHumanPunch,
   IAutoMovieMotionHumanSocial,
   IAutoMovieMotionHumanStageProp,
 } from "@automovie/interface";
@@ -107,27 +109,20 @@ export namespace MotionInventory {
     field: "target", accepts: frameTarget, when: (input) => "target" in input,
   };
 
-  function target(value: unknown): boolean {
-    if (!record(value)) return false;
-    switch (value.kind) {
-      case "person":
-        return isString(value.subject) && isString(value.region);
-      case "self":
-        return isString(value.region);
-      case "prop":
-        return isString(value.subject) && isString(value.point);
-      case "point":
-        return (
-          vector(value.at) &&
-          (value.frame === "world" ||
-            value.frame === "performer" ||
-            value.frame === "stature")
-        );
-      case "none":
-        return true;
-      default:
-        return false;
-    }
+  /** What every blow owes: the place it goes for, and how it ends there. */
+  const BLOW: readonly IRequiredParameter[] = [
+    { field: "target", accepts: frameTarget },
+    { field: "outcome", accepts: (value): boolean => record(value) && isString(value.type) },
+  ];
+
+  /** Register a blow under its own name with the inputs it owes beside {@link BLOW}. */
+  function blow<const N extends string>(name: N, ...own: IRequiredParameter[]): IRegistration & { readonly name: N } {
+    return { name, required: [...BLOW, ...own] };
+  }
+
+  /** Which limb of the stance strikes. */
+  function limb(field: "arm" | "hand" | "leg"): IRequiredParameter {
+    return { field, accepts: oneOf<IAutoMovieMotionHumanPunch.Hand>("lead", "rear") };
   }
 
   function seat(value: unknown): boolean {
@@ -799,75 +794,60 @@ export namespace MotionInventory {
       guard: "strikeGuard",
       fightingGuard: "fightingGuard",
       fightingStep: "fightingStep",
-      knee: "knee",
-      punch: "punch",
-      closeStrike: {
-        name: "closeStrike",
-        required: [
-          declaredTarget,
-          { field: "at", accepts: target, when: (input) => !("target" in input) || "at" in input },
-          { field: "technique", accepts: oneOf<IAutoMovieMotionHumanCloseStrike.Technique>(
-              "horizontalElbow",
-              "risingElbow",
-              "descendingElbow",
-              "spinningElbow",
-              "spinningBackfist",
-              "headbutt",
-            ) },
-        ],
-      },
-      footStrike: {
-        name: "footStrike",
-        required: [
-          declaredTarget,
-          { field: "at", accepts: target, when: (input) => !("target" in input) || "at" in input },
-          { field: "technique", accepts: oneOf<IAutoMovieMotionHumanFootStrike.Technique>(
-              "side",
-              "back",
-              "hook",
-              "crescent",
-              "axe",
-              "stomp",
-              "sweep",
-            ) },
-        ],
-      },
-      kick: "kick",
+      knee: blow("knee", limb("leg")),
+      punch: blow("punch", limb("hand"), {
+        field: "technique", accepts: oneOf<IAutoMovieMotionHumanPunch.Technique>(
+          "straight", "hook", "uppercut", "palmHeel", "backfist", "hammerfist", "verticalFist",
+        ),
+      }),
+      closeStrike: blow("closeStrike", limb("arm"), {
+        field: "technique", accepts: oneOf<IAutoMovieMotionHumanCloseStrike.Technique>(
+          "horizontalElbow", "risingElbow", "descendingElbow", "spinningElbow", "spinningBackfist", "headbutt",
+        ),
+      }),
+      footStrike: blow("footStrike", limb("leg"), {
+        field: "technique", accepts: oneOf<IAutoMovieMotionHumanFootStrike.Technique>(
+          "side", "back", "hook", "crescent", "axe", "stomp", "sweep",
+        ),
+      }),
+      kick: blow("kick", limb("leg"), {
+        field: "technique", accepts: oneOf<IAutoMovieMotionHumanKick.Technique>("round", "push"),
+      }),
       defend: "defend",
-      jab: "jab",
-      cross: "cross",
-      leadHook: "leadHook",
-      rearHook: "rearHook",
-      leadUppercut: "leadUppercut",
-      rearUppercut: "rearUppercut",
-      chainPunch: "chainPunch",
-      rearChainPunch: "rearChainPunch",
-      backfist: "backfist",
-      hammerfist: "hammerfist",
-      palmHeel: "palmHeel",
-      horizontalElbow: "horizontalElbow",
-      risingElbow: "risingElbow",
-      descendingElbow: "descendingElbow",
-      spinningElbow: "spinningElbow",
-      spinningBackfist: "spinningBackfist",
-      headbutt: "headbutt",
-      sideKick: "sideKick",
-      backKick: "backKick",
-      hookKick: "hookKick",
-      crescentKick: "crescentKick",
-      meiaLuaDeFrente: "meiaLuaDeFrente",
-      armada: "armada",
-      axeKick: "axeKick",
-      stomp: "stomp",
-      legSweep: "legSweep",
-      spinningHookKick: "spinningHookKick",
-      jumpingSideKick: "jumpingSideKick",
-      roundKick: "roundKick",
-      switchKick: "switchKick",
-      pushKick: "pushKick",
-      teep: "teep",
-      leadKnee: "leadKnee",
-      rearKnee: "rearKnee",
+      jab: blow("jab"),
+      cross: blow("cross"),
+      leadHook: blow("leadHook"),
+      rearHook: blow("rearHook"),
+      leadUppercut: blow("leadUppercut"),
+      rearUppercut: blow("rearUppercut"),
+      chainPunch: blow("chainPunch"),
+      rearChainPunch: blow("rearChainPunch"),
+      backfist: blow("backfist"),
+      hammerfist: blow("hammerfist"),
+      palmHeel: blow("palmHeel"),
+      horizontalElbow: blow("horizontalElbow"),
+      risingElbow: blow("risingElbow"),
+      descendingElbow: blow("descendingElbow"),
+      spinningElbow: blow("spinningElbow"),
+      spinningBackfist: blow("spinningBackfist"),
+      headbutt: blow("headbutt"),
+      sideKick: blow("sideKick"),
+      backKick: blow("backKick"),
+      hookKick: blow("hookKick"),
+      crescentKick: blow("crescentKick"),
+      meiaLuaDeFrente: blow("meiaLuaDeFrente"),
+      armada: blow("armada"),
+      axeKick: blow("axeKick"),
+      stomp: blow("stomp"),
+      legSweep: blow("legSweep"),
+      spinningHookKick: blow("spinningHookKick"),
+      jumpingSideKick: blow("jumpingSideKick"),
+      roundKick: blow("roundKick"),
+      switchKick: blow("switchKick"),
+      pushKick: blow("pushKick"),
+      teep: blow("teep"),
+      leadKnee: blow("leadKnee"),
+      rearKnee: blow("rearKnee"),
     },
     AutoMovieMotionHumanSurfaceTasks: {
       wipe: "wipe",

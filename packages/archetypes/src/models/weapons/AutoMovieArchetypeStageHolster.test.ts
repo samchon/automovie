@@ -57,7 +57,7 @@ test("holds the pistol's butt at the chosen ride above the belt, the mouth below
   }
 });
 
-test("refuses missing authored holster pouch, loop or mass dimensions", (): void => {
+test("reports missing authored holster pouch, loop or mass dimensions", (): void => {
   assert.ok(
     !compiler.model.compile(
       AutoMovieArchetypeStageHolster.create({ location, model: "midRide" }),

@@ -13,6 +13,7 @@ import { POLEARM_MODELS } from "../../internal/stage-prop-geometry/POLEARM_MODEL
 import { POLEARM_REFERENCE } from "../../internal/stage-prop-geometry/POLEARM_REFERENCE";
 import { POLEARM_UNITS } from "../../internal/stage-prop-geometry/POLEARM_UNITS";
 import { createPolearmArchetype } from "../../internal/stage-prop-geometry/createPolearmArchetype";
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
 /** Constructs the polearm archetype from its recipe. */
 export namespace AutoMovieArchetypePolearm {
@@ -38,7 +39,7 @@ export namespace AutoMovieArchetypePolearm {
    * @param params The kind, a spear's head and any dimension the author fixes.
    * @param seed The seed that picks the head left free and draws every
    *   dimension left free inside its band. Without a seed, a head or dimension
-   *   left free is refused.
+   *   left free is reported.
    * @returns The admitted model or independent authored input findings.
    */
   export function create(
@@ -58,7 +59,7 @@ export namespace AutoMovieArchetypePolearm {
   export type Kind = "staff" | "spear" | "lance";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = ["staff", "spear", "lance"];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({ staff: true, spear: true, lance: true });
 
   /**
    * Authored thickness of a head as a share of its width, where the author

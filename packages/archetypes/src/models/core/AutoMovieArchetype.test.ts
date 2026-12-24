@@ -9,6 +9,7 @@ import { requireArchetypeFixture } from "../../internal/seeded-parameters/requir
 import { AutoMovieArchetypeHobble } from "../animals/equine/AutoMovieArchetypeHobble";
 import { AutoMovieArchetypeDoor } from "../architecture/building/AutoMovieArchetypeDoor";
 import { AutoMovieArchetypeLiddedCase } from "../props/container/AutoMovieArchetypeLiddedCase";
+import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
 
 const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());
@@ -25,7 +26,7 @@ function door() {
   ));
 }
 
-test("publishes a visual declaration and refuses a degenerate dimension", () => {
+test("publishes a visual declaration and reports a degenerate dimension", () => {
   const declaration: IAutoMovieModelDeclaration = {
     type: "model", id: "bar", name: "bar",
     location: { file, line: 27, column: 51 },
@@ -37,27 +38,27 @@ test("publishes a visual declaration and refuses a degenerate dimension", () => 
   assert.equal(model.id, "bar");
   assert.equal(model.parts.length, 1);
   assert.equal(model.properties, null);
-  const refused = compiler.model.compile({
+  const faulty = compiler.model.compile({
     ...declaration,
     parts: [{ id: "body", shape: { type: "box", width: 0, height: 2, depth: 3 } }],
   });
-  assert.ok(!refused.success && refused.errors.length > 0);
+  assert.ok(requireDrawnFaults(faulty).length > 0);
 });
 
 test("names available contacts and preserves the valid reader after unknown site input", () => {
   const model = door();
   const request = (id: string) => compiler.model.prepare(model, { tables: ["site"], sites: [id] });
   const reader = requireArchetypeFixture(request("pull"));
-  const refused = request("missing");
-  assert.ok(!refused.success);
-  assert.match(JSON.stringify(refused.errors), /pull/);
+  const faulty = request("missing");
+  assert.ok(!faulty.success);
+  assert.match(JSON.stringify(faulty.errors), /pull/);
   const missing = reader.read({ type: "site", state: {}, id: "missing", placement: identity });
   assert.ok(!missing.success);
   assert.throws(() => requireArchetypeFixture(missing));
   assert.ok(reader.read({ type: "site", state: {}, id: "pull", placement: identity }).success);
 });
 
-test("maps handle endpoints and refuses shares outside its length", () => {
+test("maps handle endpoints and reports shares outside its length", () => {
   const model = door();
   const reader = requireArchetypeFixture(compiler.model.prepare(model, {
     tables: ["site", "distance"], sites: ["pull"],
@@ -100,13 +101,13 @@ test("remembers absolute travel and preserves the rest state across an invalid p
   assert.deepEqual(posed.state.hinge, [30]);
   assert.deepEqual(requireArchetypeFixture(reader.read({ type: "state", state })).state.hinge, [30]);
   assert.deepEqual(rest.state.hinge, [0]);
-  const refused = reader.read({ type: "pose", state: { hinge: [179] } });
-  assert.ok(!refused.success);
-  assert.match(JSON.stringify(refused.errors), /hinge/);
+  const faulty = reader.read({ type: "pose", state: { hinge: [179] } });
+  const faults = requireDrawnFaults(faulty);
+  assert.match(JSON.stringify(faults), /hinge/);
   assert.deepEqual(requireArchetypeFixture(reader.read({ type: "pose", state: {} })), rest);
 });
 
-test("lays a strap between the two moving ends and refuses an unknown line", () => {
+test("lays a strap between the two moving ends and reports an unknown line", () => {
   const model = requireArchetypeFixture(compiler.model.compile(
     AutoMovieArchetypeHobble.create({ location: { file, line: 109, column: 5 }, cannon: 0.05, strap: 0.3 }),
   ));
@@ -173,11 +174,11 @@ test("publishes carried inertia and pull resistance about the hinge axis", () =>
     type: "jointResistance", ...axis, force: model.model.dimensions.force!, site: "pull",
   }));
   assert.ok(resistance.inertia > 0 && resistance.frictionTorque >= 0);
-  const refused = compiler.model.product(model, { type: "jointMoment", ...axis, joint: "pull" });
-  assert.ok(!refused.success && refused.errors.length > 0);
+  const faulty = compiler.model.product(model, { type: "jointMoment", ...axis, joint: "pull" });
+  assert.ok(!faulty.success && faulty.errors.length > 0);
 });
 
-test("admits a small load and checks hinge travel, rejecting unknown ids", () => {
+test("admits a small load and checks hinge travel, reporting unknown ids", () => {
   const model = requireArchetypeFixture(compiler.model.compile(
     AutoMovieArchetypeLiddedCase.create({ location: { file, line: 180, column: 5 }, model: "thon60" }, 4),
   ));
@@ -203,15 +204,15 @@ test("admits a small load and checks hinge travel, rejecting unknown ids", () =>
   assert.ok(!sweep("missing").success);
 });
 
-test("reads a declared surface and refuses absent material and friction records", () => {
+test("reads a declared surface and reports absent material and friction records", () => {
   const model = door();
   const part = model.model.parts[0]!.id;
   const surface = compiler.model.product(model, { type: "surface", part });
   if (model.model.surfaces[part] === undefined) assert.ok(!surface.success);
   else assert.equal(requireArchetypeFixture(surface), model.model.surfaces[part]);
   assert.ok(!compiler.model.product(model, { type: "surface", part: "missing" }).success);
-  const refused = compiler.model.product(model, { type: "friction", part: "missing", against: "wood" });
-  assert.ok(!refused.success && refused.errors.length > 0);
+  const faulty = compiler.model.product(model, { type: "friction", part: "missing", against: "wood" });
+  assert.ok(!faulty.success && faulty.errors.length > 0);
 });
 
 test("breaks the leaf above its calibrated energy and leaves it intact below", () => {

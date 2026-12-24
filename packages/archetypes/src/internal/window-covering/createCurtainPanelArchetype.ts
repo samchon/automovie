@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWindowCovering } from "../../models/architecture/interior/AutoMovieArchetypeWindowCovering";
+import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
 import { drawWindowCovering } from "./drawWindowCovering";
 
@@ -39,7 +40,7 @@ export function createCurtainPanelArchetype(
       },
     ],
     connections: [placeAt("panel", {}, { z: "min" }, { x: 90 })],
-    sites: [
+    sites: touching([
       {
         id: "heading",
         kind: "handle",
@@ -68,7 +69,7 @@ export function createCurtainPanelArchetype(
         aperture: thickness,
         length: width,
       },
-    ],
+    ]),
     physics: {
       massPer: {
         squareMetre: { dimension: "arealMass" },

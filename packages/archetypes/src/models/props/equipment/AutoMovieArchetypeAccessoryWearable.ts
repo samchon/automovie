@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { ACCESSORY_UNITS } from "../../../internal/accessory-wearable/ACCESSORY_UNITS";
+import { BELT_COLORS } from "../../../internal/accessory-wearable/BELT_COLORS";
 import { BELT_KEEPER } from "../../../internal/accessory-wearable/BELT_KEEPER";
 import { createBelt } from "../../../internal/accessory-wearable/createBelt";
 import { createFastenedBelt } from "../../../internal/accessory-wearable/createFastenedBelt";
@@ -77,12 +78,21 @@ export namespace AutoMovieArchetypeAccessoryWearable {
     | "breadth"
     | "depth";
 
+  /** The strap with its tongue and keeper, and the buckle with its pin. */
+  export type Colored = "leather" | "metal";
+
+  /** A belt's authored colors. */
+  export const COLORS: Readonly<Record<Colored, string>> = BELT_COLORS;
+
   interface IBase extends Record<StrapDimension, number> {
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `belt`. */
     id?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** The open belt's parameters. */

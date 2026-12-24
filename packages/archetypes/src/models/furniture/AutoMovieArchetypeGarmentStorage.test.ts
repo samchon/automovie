@@ -3,6 +3,7 @@ import { describe, test } from "vitest";
 
 import { archetypeFamilyCompiler as compiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
 import { AutoMovieArchetypeGarmentStorage } from "./AutoMovieArchetypeGarmentStorage";
+import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
 
 const FILE = "src/models/furniture/AutoMovieArchetypeGarmentStorage.test.ts";
 const REFERENCE = AutoMovieArchetypeGarmentStorage.REFERENCE;
@@ -30,7 +31,7 @@ describe("AutoMovieArchetypeGarmentStorage", (): void => {
     assert.ok(built.success);
   });
 
-  test("refuses a negative width, naming it", (): void => {
+  test("reports a negative width, naming it", (): void => {
     const built = compiler.model.compile(
       AutoMovieArchetypeGarmentStorage.create({
         location: { file: FILE, line: 35, column: 7 },
@@ -39,7 +40,7 @@ describe("AutoMovieArchetypeGarmentStorage", (): void => {
         width: -0.1,
       }),
     );
-    assert.ok(!built.success);
-    assert.ok(built.errors.some(({ segments }) => segments.includes("width")));
+    const faults = requireDrawnFaults(built);
+    assert.ok(faults.some(({ segments }) => segments.includes("width")));
   });
 });

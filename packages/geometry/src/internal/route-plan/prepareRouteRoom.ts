@@ -1,5 +1,6 @@
 import type { IAutoMovieEnvironmentCollisionShape, IAutoMovieRoutePlan, IAutoMovieVector3 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations";
 import { collisionIndex } from "../environment-runtime/collisionIndex";
 import type { ISeparation } from "../shape-separation/ISeparation";
 import type { ISeparationWorkspace } from "../shape-separation/ISeparationWorkspace";
@@ -28,10 +29,14 @@ export function prepareRouteRoom(
   const centre: Float64Array = new Float64Array(3);
   const out: ISeparation = createSeparation();
   /** Least rise of the normal of a slope that the body can stand on. */
-  const upright: number = 1 / Math.hypot(1, slope);
+  const upright: number = 1 / hypotBinary64(1, slope);
 
-  /** Read every pair of the body and a solid in its way that is closer than a distance. */
-  function each(stand: IRouteStand, least: () => number, found: (solid: string) => void): void {
+  /**
+   * Read every pair of the body and a solid in its way that is closer than a distance.
+   *
+   * @param under Hears of a slope that the body stands on.
+   */
+  function each(stand: IRouteStand, least: () => number, found: (solid: string) => void, under?: () => void): void {
     const { placed, up, pose, y } = stand;
     for (const core of body.cores) {
       placeSeparationPart(placed, 0, core.centre, centre, 0);
@@ -45,7 +50,15 @@ export function prepareRouteRoom(
         // Heights of the point and of the solid's top over the plane of the contacts.
         const plane: number = y - ((pointB.x - pose.x) * up.x + (pointB.z - pose.z) * up.z) / up.y;
         const down: number = -(normal.x * up.x + normal.y * up.y + normal.z * up.z);
-        if (bounds.max.y - plane <= step || down >= upright && pointB.y - plane <= step) continue;
+        if (bounds.max.y - plane <= step) {
+          // Only on a level plane does it stay low.
+          if (up.y < 1) under?.();
+          continue;
+        }
+        if (down >= upright && pointB.y - plane <= step) {
+          under?.();
+          continue;
+        }
         found(id);
       }
     }
@@ -53,9 +66,9 @@ export function prepareRouteRoom(
 
   return {
     read(stand, limit) {
-      let least: number = limit;
-      each(stand, () => least, () => { least = out.distance; });
-      return least;
+      let room: number = limit, free: number = limit;
+      each(stand, () => room, () => { room = out.distance; }, () => { free = Math.min(free, out.distance); });
+      return { room, free: Math.min(free, room) };
     },
     miss(stand, clearance) {
       const nearest: { distance: number; solid: string | null } = { distance: clearance, solid: null };

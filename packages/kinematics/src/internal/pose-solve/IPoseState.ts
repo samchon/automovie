@@ -1,5 +1,6 @@
 import type { IAutoMovieResolvedPose } from "@automovie/interface";
 
+import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { IPoseBox } from "./IPoseBox";
 import type { IPoseEase } from "./IPoseEase";
 import type { IPoseMiss } from "./IPoseMiss";
@@ -24,4 +25,7 @@ export interface IPoseState {
 
   /** The room of each unknown. */
   readonly box: IPoseBox;
+
+  /** What cannot be read on this pose and has no row. */
+  readonly findings: readonly StagedFinding[];
 }

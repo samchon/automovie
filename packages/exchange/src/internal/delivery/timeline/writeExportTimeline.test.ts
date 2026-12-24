@@ -158,6 +158,7 @@ function write(
   const result: ReturnType<typeof AutoMovieExport.timeline> =
     AutoMovieExport.timeline(props, options);
   if (!result.success) assert.fail(JSON.stringify(result.errors));
+  assert.equal(result.warnings, undefined);
   const timeline: any = JSON.parse(
     new TextDecoder().decode(result.value.file.bytes),
   );
@@ -532,15 +533,19 @@ describe("AutoMovieExport.timeline", (): void => {
     assert.equal("active_media_reference_key" in clip, false);
     const newest = write(props, { schemas: { Clip: 2 } });
     assert.deepEqual(newest.timeline, write(props).timeline);
-    const refused: readonly Record<string, number>[] = [
+    const unknown: readonly Record<string, number>[] = [
       { Clip: 7 }, { Clip: 1.5 }, { Title: 1 }, { toString: 1 },
     ];
-    for (const schemas of refused) {
+    for (const schemas of unknown) {
       const result = AutoMovieExport.timeline(props, { schemas });
-      if (result.success) assert.fail();
+      if (!result.success) assert.fail(JSON.stringify(result.errors));
       assert.deepEqual(
-        result.errors.map(({ path }): string => path),
-        [`schemas["${Object.keys(schemas)[0]}"]`],
+        result.warnings?.map(({ kind, path }): string[] => [kind, path]),
+        [["policy", `schemas["${Object.keys(schemas)[0]}"]`]],
+      );
+      assert.deepEqual(
+        JSON.parse(new TextDecoder().decode(result.value.file.bytes)),
+        newest.timeline,
       );
     }
   });
@@ -582,24 +587,29 @@ describe("AutoMovieExport.timeline", (): void => {
     assert.deepEqual([own[0].color, own[0].comment], ["CYAN", "Cut"]);
   });
 
-  test("refuses a foreign sequence, rows that miss a frame and a path that escapes", (): void => {
+  test("tells a foreign sequence, rows that miss a frame and a path that escapes, and follows the rows", (): void => {
     const good = propsOf([{ shot: "a", frames: 24 }, { shot: "b", frames: 24 }], {
       type: "delivered",
       path: "film.mp4",
     });
-    function refuse(change: object): string[] {
+    const expected = write(good).timeline;
+    function told(change: object): { paths: string[] | undefined; timeline: any } {
       const result = AutoMovieExport.timeline({ ...good, ...change });
-      assert.equal(result.success, false);
-      return result.success ? [] : result.errors.map(({ path }) => path);
+      if (!result.success) assert.fail(JSON.stringify(result.errors));
+      return {
+        paths: result.warnings?.map(({ path }): string => path),
+        timeline: JSON.parse(new TextDecoder().decode(result.value.file.bytes)),
+      };
     }
+    // The second row starts where the first one ends, at frame 24 and not 25.
     assert.deepEqual(
-      refuse({ cut: [good.cut[0]!, { ...good.cut[1]!, liveFrames: [25, 48] }] }),
-      ["cut[1].liveFrames"],
+      told({ cut: [good.cut[0]!, { ...good.cut[1]!, liveFrames: [25, 48] }] }),
+      { paths: ["cut[1].liveFrames"], timeline: expected },
     );
     const first = good.sequence.entries[0]!;
     assert.equal(first.type, "play");
     assert.deepEqual(
-      refuse({
+      told({
         sequence: {
           ...good.sequence,
           entries: [
@@ -614,10 +624,23 @@ describe("AutoMovieExport.timeline", (): void => {
           ],
         },
       }),
-      ["cut[0]"],
+      { paths: ["cut[0]"], timeline: expected },
     );
-    assert.deepEqual(refuse({ cut: [], sequence: { ...good.sequence, entries: [] } }), ["cut"]);
-    for (const path of ["/film.mp4", "C:/film.mp4", "../film.mp4", "a\\film.mp4", ""])
-      assert.deepEqual(refuse({ media: { type: "delivered", path } }), ["media.path"], path);
+    for (const [path, url] of [
+      ["/film.mp4", "/film.mp4"], ["C:/film.mp4", "C:/film.mp4"], ["../film.mp4", "../film.mp4"],
+      ["a\\film.mp4", "a/film.mp4"], ["", undefined],
+    ]) {
+      const { paths, timeline } = told({ media: { type: "delivered", path } });
+      assert.deepEqual(paths, ["media.path"], path);
+      const media: any = timeline.tracks.children[0].children[0].media_references.DEFAULT_MEDIA;
+      assert.deepEqual(
+        [media.OTIO_SCHEMA, media.target_url],
+        [url === undefined ? "MissingReference.1" : "ExternalReference.1", url],
+      );
+    }
+    // Without a row there is nothing to write.
+    const empty = AutoMovieExport.timeline({ ...good, cut: [], sequence: { ...good.sequence, entries: [] } });
+    assert.ok(!empty.success);
+    assert.deepEqual(empty.errors.map(({ path }): string => path), ["cut"]);
   });
 });

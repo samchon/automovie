@@ -5,6 +5,7 @@ import { prepareStationery, stationerySite } from "../../../internal/test/archet
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeFeedingBottle } from "./AutoMovieArchetypeFeedingBottle";
+import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 const fixture = { height: 0.18, diameter: 0.06, teatLength: 0.03, teatDiameter: 0.016, mass: 0.22, teatMass: 0.012 } as const;
 
@@ -32,12 +33,12 @@ test("tops the barrel with the teat, holds the barrel's whole length round its m
   }
 });
 
-test("refuses a missing barrel and a teat too wide for its support", () => {
+test("reports a missing barrel and a teat too wide for its support", () => {
   const declaration = AutoMovieArchetypeFeedingBottle.create({ location: { file: "src/models/props/container/AutoMovieArchetypeFeedingBottle.test.ts", line: 33, column: 23 },
     ...fixture, teatLength: fixture.height, teatDiameter: fixture.diameter * 2,
   });
   const result = compiler.model.compile(declaration);
-  assert.ok(!result.success);
+  const faults = requireDrawnFaults(result);
   for (const name of ["teatLength", "teatDiameter"])
-    assert.ok(result.errors.some(({ segments }) => segments.includes(name)), name);
+    assert.ok(faults.some(({ segments }) => segments.includes(name)), name);
 });

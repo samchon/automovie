@@ -14,7 +14,7 @@ export function torusPlan(shape: IAutoMovieModelShapeTorus): {
     (sides !== undefined && (round || !Number.isSafeInteger(sides) || sides < 3)))
     throw new RangeError("A coil takes whole circles and a round or polygonal bar");
   const angle = degrees * (Math.PI / 180);
-  const count = shape.segments ?? roundSegments(radius, degrees, { touch: shape.radii });
+  const count = shape.segments ?? roundSegments(radius, degrees, { from: arc?.from ?? 0, touch: shape.radii });
   if (count <= 0 || !Number.isSafeInteger(count) || turns < 1 || !Number.isSafeInteger(turns) ||
     count * turns > 0xffffffff || degrees / count >= 180) throw new RangeError("Invalid ring resolution or turns");
   // Two n-gon caps and n quadrilaterals emit 4n - 4 flat triangles with three XYZ corners each.

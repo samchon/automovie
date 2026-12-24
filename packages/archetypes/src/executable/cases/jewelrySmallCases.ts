@@ -4,7 +4,7 @@ import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
 import { placedAt } from "./internal/placedAt";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
 import { spanPromise }from "./internal/spanPromise";
@@ -136,15 +136,15 @@ export const jewelrySmallCases: Readonly<Record<string, IArchetypeCase>> = {
       facingPromise("wearHair", "z", 0),
     ],
   },
-  ...refusalCases(earring, {
+  ...faultyCases(earring, {
     "jewelrySmall-earring-hoop-all-wire": [{ hoopDiameter: 0.0025 }, "A hoop has an opening inside its wire."],
     "jewelrySmall-earring-stone-thinner-than-wire": [{ stoneDiameter: 0.0005 }, "The stone is thicker than the wire that holds it."],
     "jewelrySmall-earring-swung-over": [{ swing: 95 }, "The drop hangs below its hoop all the way."],
   }),
-  ...refusalCases(bracelet, {
+  ...faultyCases(bracelet, {
     "jewelrySmall-bracelet-all-wire": [{ diameter: 0.01 }, "A bangle has an opening inside its wire."],
   }),
-  ...refusalCases(hairpin, {
+  ...faultyCases(hairpin, {
     "jewelrySmall-decorativeHairpin-prongs-that-meet": [{ prongSpacing: 0.001 }, "leftProng enters"],
     "jewelrySmall-decorativeHairpin-prongs-beside-the-ornament": [{ prongSpacing: 0.018 }, "Both prongs start inside the ornament."],
     "jewelrySmall-decorativeHairpin-shorter-than-its-ornament": [{ ornamentDiameter: 0.1 }, "The prongs reach out of the ornament."],

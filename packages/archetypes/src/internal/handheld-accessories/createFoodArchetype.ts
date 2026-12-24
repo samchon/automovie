@@ -8,6 +8,7 @@ import type {
 
 import type { AutoMovieArchetypeFood } from "../../models/props/household/AutoMovieArchetypeFood";
 import { authoredLimit } from "../authored-measures/authoredLimit";
+import { touching } from "../contact-surfaces/touching";
 import { FOOD_BANDS } from "./FOOD_BANDS";
 import { FOOD_KNUCKLE } from "./FOOD_KNUCKLE";
 import { FOOD_MODELS } from "./FOOD_MODELS";
@@ -222,7 +223,7 @@ function declareBread(): Form {
         rides: null,
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -240,7 +241,7 @@ function declareBread(): Form {
         aperture: height,
       },
       declareBite("half", { x: "min" }),
-    ],
+    ]),
   };
 }
 
@@ -289,7 +290,7 @@ function declareDrumstick(): Form {
         color: "#ece3d0",
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -304,7 +305,7 @@ function declareDrumstick(): Form {
         length: { dimension: "knuckleLength" },
       },
       declareBite("meat", { y: "min" }),
-    ],
+    ]),
   };
 }
 
@@ -342,7 +343,7 @@ function declareApple(): Form {
     connections: [
       { parent: { part: null }, child: { part: "flesh", align: { y: "min" } } },
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -364,7 +365,7 @@ function declareApple(): Form {
           facing: { out: { x: 0, y: 0, z: 1 } },
         },
       },
-    ],
+    ]),
   };
 }
 

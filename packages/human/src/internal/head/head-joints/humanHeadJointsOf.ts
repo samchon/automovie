@@ -28,12 +28,6 @@ const NECK_SHARE: number = 0.55;
 const NECK_RISE: number = 8 * DEGREE;
 
 /**
- * The rise of the line from cervicale to tragion in natural standing (Raine and
- * Twomey 1997, Arch. Phys. Med. Rehabil. 78:1215-1223).
- */
-const TRAGION_RISE: number = 48.9 * DEGREE;
-
-/**
  * The skull's joint from tragion: a share of the distance to infraorbitale,
  * turned down from it (Reed et al. 1999).
  */
@@ -104,7 +98,7 @@ export function humanHeadJointsOf(
 
   const ear: number = measures.stature - humanHeadArcsTragionDrop(head, measures.sex);
   const tragion: AutoMovieVector3Tuple = [
-    cervicale + (ear - measures.cervicaleHeight) / Math.tan(TRAGION_RISE),
+    cervicale + (ear - measures.cervicaleHeight) / Math.tan(measures.craniovertebralAngle * DEGREE),
     ear,
     0,
   ];

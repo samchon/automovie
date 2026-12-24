@@ -5,9 +5,11 @@ import type { IAutoMovieEnvironmentWallReference } from "./IAutoMovieEnvironment
 /**
  * A hole through one wall, with or without something in it.
  *
- * It lies wholly inside its wall and apart from the wall's other openings, and is
- * refused with the missing length otherwise. Where its sill is 0 and nothing
- * stands in the clear passage, its threshold joins the two floors.
+ * It lies wholly inside its wall and apart from the wall's other openings.
+ * Otherwise only the part inside the wall is cut, and a finding gives the length
+ * that is missing. Where its sill is 0, its threshold
+ * joins the two floors over the widest way that whatever fills it leaves open as it
+ * stands. A shut leaf leaves none.
  */
 export interface IAutoMovieEnvironmentOpening {
   /** Id, unique among the storey's rooms and openings. */

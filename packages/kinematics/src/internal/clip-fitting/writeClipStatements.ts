@@ -80,10 +80,10 @@ export function writeClipStatements(
     },
   };
 
-  const ends: readonly IAutoMovieStagingPath[] = ways.map(({ end, site, from: link, keys }) => ({
+  const ends: readonly IAutoMovieStagingPath[] = ways.map(({ end, frame, from: link, keys }) => ({
     type: "path", location, id: `${clip.id}-${end}`, during, tolerance, pace: { type: "keyed" },
     course: {
-      type: "points", frame: { type: "body", body, frame: site }, in: { type: "body", body, frame: link },
+      type: "points", frame, in: { type: "body", body, frame: link },
       points: keys.map(({ time, place, velocity }) => ({ at: instant(time), place, velocity: V.scale(velocity, 1 / pace) })),
       attitude: { type: "free" },
     },

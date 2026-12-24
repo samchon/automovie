@@ -7,6 +7,7 @@ import type {
 import { BIN_UNITS } from "../../../internal/mounted-fixtures/BIN_UNITS";
 import { createBinArchetype } from "../../../internal/mounted-fixtures/createBinArchetype";
 import { BIN_MODELS } from "../../../internal/street-fixtures/BIN_MODELS";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Constructs the bin archetype from its recipe. */
 export namespace AutoMovieArchetypeBin {
@@ -31,7 +32,7 @@ export namespace AutoMovieArchetypeBin {
    * @param params The kind, the model if the author fixes it, and the
    *   construction sizes that no sheet gives, authored when absent.
    * @param seed The seed that draws the model when it is not given. Without a
-   *   seed, an omitted model is refused.
+   *   seed, an omitted model is reported.
    * @returns The container.
    */
   export function create(
@@ -54,7 +55,7 @@ export namespace AutoMovieArchetypeBin {
   export type Kind = "wheelieBin" | "dumpster";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = ["wheelieBin", "dumpster"];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({ wheelieBin: true, dumpster: true });
 
   /**
    * The affordance ids:

@@ -17,8 +17,8 @@ describe("export destination transaction", (): void => {
   test("before touching the destination rejects ambiguous modes, sizes and nonportable names", (): void => {
     for (const args of [
       ["--out", "new", "--preview"], ["--preview", "--preview"], ["--preview", "--report", "name.json"],
-      ["--out", "new", "--report", "Timeline.JSON"], ["--out", "new", "--report", "../other.json"],
-      ["--out", "new", "--format", "gltB"], ["--preview", "--maximum-bytes", "9007199254740992"],
+      ["--out", "new", "--report", "../other.json"],
+      ["--preview", "--maximum-bytes", "9007199254740992"],
       ["--preview", "--maximum-bytes", "1e2"], ["--preview", "--strict", "--strict"],
       ...["", "../outside", ".", "name.", "a//b", "AUX.txt", "com1", "c:drive", "a%2fb", "a#b",
         "c/../d", "foo/bar. ", "dir\\nul"].map((name: string): string[] => ["--out", name]),
@@ -104,7 +104,7 @@ describe("export destination transaction", (): void => {
       try {
         const signal: AbortSignal = new AbortController().signal;
         await assert.rejects(publishExport(root, "redirect/new", [file("scene.glb", 0)], signal), /linked/u);
-        for (const names of [["a", "A"], ["e\u0301", "\u00e9"], ["a/b", "a"], ["a", "a/b"], ["../a"]])
+        for (const names of [["a", "A"], ["timeline.json", "Timeline.JSON"], ["e\u0301", "\u00e9"], ["a/b", "a"], ["a", "a/b"], ["../a"]])
           await assert.rejects(publishExport(root, "destination/new", names.map(file), signal));
         await assert.rejects(publishExport(root, "destination/new", [file("scene.glb", 1)], AbortSignal.abort()));
         assert.deepEqual(await fs.readdir(parent), []);

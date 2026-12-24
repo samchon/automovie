@@ -5,6 +5,7 @@ import { authoredLimits } from "../authored-measures/authoredLimits";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { DESK_TOOLS_BUILDS } from "./DESK_TOOLS_BUILDS";
 import { DESK_TOOLS_UNITS } from "./DESK_TOOLS_UNITS";
 
@@ -69,7 +70,7 @@ export function createRubberStamp(
       {
         id: "die",
         shape: { type: "box", width, height: scaled(build.die, base), depth },
-        color: "#a34a3c",
+        color: build.dieColor,
         surface: "rubber",
       },
       {
@@ -80,20 +81,19 @@ export function createRubberStamp(
           height: scaled(1 - build.die, base),
           depth,
         },
-        color: "#8a5a33",
+        color: build.mountColor,
         surface: "wood",
       },
       {
         id: "handle",
         shape: {
           type: "tube",
-          segments: 32,
           stations: build.handle.map((row) => ({
             y: scaled(row.at, handle),
             outer: scaled(row.radius, radius),
           })),
         },
-        color: "#24272c",
+        color: build.handleColor,
         surface: "wood",
       },
     ],
@@ -108,7 +108,7 @@ export function createRubberStamp(
         child: { part: "handle", align: { y: "min" } },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "handle",
         kind: "handle",
@@ -132,7 +132,7 @@ export function createRubberStamp(
         width,
         depth,
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "wood",

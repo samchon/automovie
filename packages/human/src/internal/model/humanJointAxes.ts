@@ -16,8 +16,15 @@ import { AutoMovieHumanoidRestFrame } from "../../rom/AutoMovieHumanoidRestFrame
 import { HUMAN_POSE_FINGER_CHANNELS } from "../joint/pose-channels-data/HUMAN_POSE_FINGER_CHANNELS";
 import { humanRigControlsBounds } from "../kinematics/rig-controls/humanRigControlsBounds";
 
-/** Axis owners also determine which paths a sparse pose reads. */
-export function humanJointAxes(): Map<AutoMovieHumanJointName, IAutoMovieHumanJointTable.IAxis[]> {
+/**
+ * List the clinical axes of every joint that a pose can turn. Axis owners also
+ * determine which paths a sparse pose reads.
+ *
+ * @param own Axes that a body's own bones have in place of the shared ones.
+ */
+export function humanJointAxes(
+  own: ReadonlyMap<string, IAutoMovieJointAxes> = new Map(),
+): Map<AutoMovieHumanJointName, IAutoMovieHumanJointTable.IAxis[]> {
   const byBone: Map<AutoMovieHumanJointName, IAutoMovieHumanJointTable.IAxis[]> = new Map();
   const measured: string = "Soucie et al. 2011, CDC reference table, ages 20–44, sex means averaged";
   const handbook: string = "Hendriks et al. 2020, AAOS reference arcs";
@@ -27,15 +34,18 @@ export function humanJointAxes(): Map<AutoMovieHumanJointName, IAutoMovieHumanJo
     path: AutoMovieHumanPoseDegreeChannel,
     source: string,
   ): void {
+    const measuredAxes: IAutoMovieJointAxes | undefined = own.get(bone);
     const axes: IAutoMovieJointAxes =
-      AutoMovieGeometryHumanoidJointAxes[bone] ?? AutoMovieGeometryDefaultJointAxes;
+      measuredAxes ?? AutoMovieGeometryHumanoidJointAxes[bone] ?? AutoMovieGeometryDefaultJointAxes;
     const frame: IAutoMovieAxisFrame | undefined = AutoMovieHumanoidRestFrame[bone]?.[channel];
     const limits: ReturnType<typeof humanRigControlsBounds> = humanRigControlsBounds(path);
     const row: IAutoMovieHumanJointTable.IAxis = {
       path, channel, unit: "deg",
       neutral: frame?.neutral ?? 0,
       direction: AutoMovieGeometryVector3.scale(axes[channel], frame?.sign ?? 1),
-      source: "VRM 1.0 T-pose, AutoMovieGeometryHumanoidJointAxes and AutoMovieHumanoidRestFrame",
+      source: measuredAxes
+        ? "The body's own bone in the VRM 1.0 T-pose, and AutoMovieHumanoidRestFrame"
+        : "VRM 1.0 T-pose, AutoMovieGeometryHumanoidJointAxes and AutoMovieHumanoidRestFrame",
       range: { min: limits.minimum, max: limits.maximum, source },
     };
     const entries: IAutoMovieHumanJointTable.IAxis[] = byBone.get(bone) ?? [];

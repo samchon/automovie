@@ -1,6 +1,6 @@
 import { AutoMovieArchetypeBox } from "@automovie/archetypes";
 import { AutoMovieCompiler, type IAutoMovieCompilerExecution } from "@automovie/compiler";
-import { PlaygroundBodies } from "@automovie/gallery/compute";
+import { performerModel } from "@automovie/gallery/compute";
 import type { IAutoMovieMotionError } from "@automovie/interface";
 import { AutoMovieMotionHumanChain, AutoMovieMotionHumanEveryday } from "@automovie/motions";
 import assert from "node:assert/strict";
@@ -393,7 +393,7 @@ test("real scheduler progress events (C6 request-scoped observer) integrate with
         seed: "stand",
         source: {
           type: "spawn",
-          subject: PlaygroundBodies.source("m1", "actor"),
+          subject: performerModel.person("m1", "actor"),
           frame: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
         },
         profile: { proficiency: { type: "level", level: "trained" } },

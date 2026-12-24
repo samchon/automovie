@@ -12,4 +12,5 @@ export const WEAPON_RACK_UNITS: Readonly<
   base: "m",
   post: "m",
   mass: "kg",
+  slots: "",
 };

@@ -2,6 +2,8 @@ import { AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from 
 import type { IAutoMovieQuaternion, IAutoMovieRigRange, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsClipFitting } from "../../services/AutoMovieKinematicsClipFitting";
+import type { ILedCoordinate } from "../rig-asking/ILedCoordinate";
+import { listLedCoordinates } from "../rig-asking/listLedCoordinates";
 import { CLIP_DEGENERATE } from "./CLIP_DEGENERATE";
 import type { IClipFrame } from "./IClipFrame";
 import type { IClipJoint } from "./IClipJoint";
@@ -63,14 +65,15 @@ export function transferAttitudes(
   const note = (coordinate: number, most: number, at: number): void => {
     if (most > (cut.get(coordinate)?.most ?? 0)) cut.set(coordinate, { most, at });
   };
-  const followers: ReadonlySet<number> = new Set(rig.couplings.flatMap((coupling) => (coupling.type === "table" ? [coupling.follower] : [])));
+  const all: readonly ILedCoordinate[] = listLedCoordinates(rig);
+  const followers: ReadonlySet<number> = new Set(all.map(({ follower }) => follower));
   const moved: number[] = [];
 
   for (let link: number = 1; link < rig.links.length; ++link) {
     const motion: IClipMotion = readClipMotion(rig, link);
     const slide = map.slides.find(({ to }) => to === rig.rig.joints![rig.links[link]!.joint]!.id);
-    const led = (coordinate: number): boolean => rig.couplings.some((coupling) =>
-      coupling.type === "table" && coupling.follower === coordinate && rig.coordinates[coupling.leader]!.link < link);
+    const led = (coordinate: number): boolean => all.some(({ follower, leaders }) =>
+      follower === coordinate && leaders.every((leader) => rig.coordinates[leader]!.link < link));
     const held: readonly boolean[] = motion.turns.map(({ coordinate }) => led(coordinate));
     for (const { values: at } of poses) followClipLeaders(rig, at, link);
     const read = (second: number): readonly number[] => motion.turns.map(({ coordinate }) => poses[second]!.values[coordinate]!);

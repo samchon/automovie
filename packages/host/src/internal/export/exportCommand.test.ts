@@ -16,7 +16,7 @@ import type {
 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
-import { run } from "../../executable/run";
+import { run } from "../../commandLine/run";
 import { exportRequest, exportSource } from "../test/export";
 import type { IExportCommandOutput } from "./IExportCommandOutput";
 import { runExportCommand } from "./runExportCommand";
@@ -53,8 +53,40 @@ describe("export through the production executable", (): void => {
     }
   });
 
+  test("publishes a file with a missing required feature and names it, which strict mode refuses", async (): Promise<void> => {
+    const root: string = await fs.mkdtemp(path.join(os.tmpdir(), "automovie-finding-"));
+    try {
+      await fs.cp(path.join(process.cwd(), "src/internal/test/export"), root, { recursive: true });
+      // A box has no skin to write.
+      await fs.writeFile(path.join(root, "finding.mjs"), [
+        'export { exportSource } from "./exportSource";',
+        'import { exportRequest as base } from "./exportRequest";',
+        'export const exportRequest = { ...base, required: [...base.required, "skin"] };',
+      ].join("\n"));
+      const args: string[] = ["--module", "finding.mjs", "--report", "audit.json", "--out"];
+      const output: IExportCommandOutput = await runExportCommand(root, [...args, "delivery"]);
+      assert.equal(output.exitCode, 0, output.line);
+      const told: IAutoMovieExportError[] = JSON.parse(output.line).findings;
+      assert.deepEqual(told.map(({ kind, path: at, value }: IAutoMovieExportError): unknown[] => [kind, at, value]), [["loss", "required", "skin"]]);
+      assert.equal(await fs.readFile(path.join(root, "delivery", "audit.json"), "utf8"), output.line);
+      const clean: IExportCommandOutput = await runExportCommand(root, ["--module", "index.ts", "--out", "clean"]);
+      assert.equal(clean.exitCode, 0);
+      assert.equal(JSON.parse(clean.line).findings, undefined);
+      assert.deepEqual(
+        await fs.readFile(path.join(root, "delivery", "scene.glb")),
+        await fs.readFile(path.join(root, "clean", "scene.glb")),
+      );
+      const strict: IExportCommandOutput = await runExportCommand(root, [...args, "refused", "--strict"]);
+      assert.equal(strict.exitCode, 1);
+      assert.deepEqual(JSON.parse(strict.line).errors, told);
+      await assert.rejects(fs.stat(path.join(root, "refused")), { code: "ENOENT" });
+    } finally {
+      await fs.rm(root, { recursive: true });
+    }
+  });
+
   test.each(["preview", "sidecar", "aggregate", "write"] as const)(
-    "reports one refusal including cleanup for %s",
+    "reports one failure including cleanup for %s and keeps files that were written whole",
     async (phase: "preview" | "sidecar" | "aggregate" | "write"): Promise<void> => {
       const root: string = await fs.mkdtemp(path.join(os.tmpdir(), "automovie-cleanup-"));
       try {
@@ -89,7 +121,15 @@ describe("export through the production executable", (): void => {
         if (phase === "sidecar") assert.match(line, /audit report exceed.*release refused/u);
         if (phase === "write") assert.match(line, /source\.release/u);
         if (phase === "preview") assert.match(line, /release refused/u);
-        await assert.rejects(fs.stat(path.join(root, "delivery")), { code: "ENOENT" });
+        if (phase === "write") {
+          // The bytes are those of the same export with a source that is released.
+          const clean: IExportCommandOutput = await runExportCommand(root, ["--module", "index.ts", "--out", "clean"]);
+          assert.equal(clean.exitCode, 0);
+          assert.deepEqual(
+            await fs.readFile(path.join(root, "delivery", "scene.glb")),
+            await fs.readFile(path.join(root, "clean", "scene.glb")),
+          );
+        } else await assert.rejects(fs.stat(path.join(root, "delivery")), { code: "ENOENT" });
       } finally {
         await fs.rm(root, { recursive: true });
       }
@@ -195,11 +235,59 @@ describe("export through the production executable", (): void => {
       assert.equal((await runExportCommand(root, [...args, "--out", "fit", "--maximum-bytes", String(exact)])).exitCode, 0);
       for (const refused of [
         [...args, "--out", "short", "--maximum-bytes", String(exact - 1)],
-        [...args, "--out", "short", "--format", "glb"],
         ["--module", "both.mjs", "--preview"],
       ])
         assert.equal((await runExportCommand(root, refused)).exitCode, 1);
+      const foreign: IExportCommandOutput = await runExportCommand(root, [...args, "--out", "short", "--format", "glb"]);
+      assert.equal(foreign.exitCode, 1);
+      assert.match(JSON.parse(foreign.line).errors[0].reason, /"glb".*: otio \(\.otio\)\./u);
       assert.deepEqual((await fs.readdir(root)).sort(), ["both.mjs", "cut", "cut.mjs", "fit", "lost.mjs"]);
+    } finally {
+      await fs.rm(root, { recursive: true });
+    }
+  });
+
+  test("writes a format of the production's own beside the common ones", async (): Promise<void> => {
+    const root: string = await fs.mkdtemp(path.join(os.tmpdir(), "automovie-writer-"));
+    try {
+      await fs.cp(path.join(process.cwd(), "src/internal/test/export"), root, { recursive: true });
+      await fs.writeFile(path.join(root, "own.mjs"), [
+        'export { exportSource } from "./exportSource";',
+        'export { exportRequest } from "./exportRequest";',
+        'export const exportWriter = { format: "points", suffixes: [".json"], admit(module, options) {',
+        '  const generation = module.exportSource.acquire(module.exportRequest);',
+        '  const bytes = new TextEncoder().encode(JSON.stringify(generation.models.map((model) => model.id)));',
+        '  const plan = {',
+        '    report: { strict: options.strict }, bytes: bytes.length, dispose() {},',
+        '    write: () => ({ success: true, value: { files: [{ name: "points.json", mimeType: "application/json", bytes }] } }),',
+        '  };',
+        '  return { success: true, value: { prepare: async () => ({ success: true, value: plan }), dispose: generation.release } };',
+        '} };',
+      ].join("\n"));
+      const args: string[] = ["--module", "own.mjs", "--out"];
+      for (const [out, format] of [["chosen", []], ["named", ["--format", "points"]]] as const) {
+        const output: IExportCommandOutput = await runExportCommand(root, [...args, out, "--strict", "--report", "audit.json", ...format]);
+        assert.equal(output.exitCode, 0, output.line);
+        assert.deepEqual(JSON.parse(output.line), { strict: true });
+        assert.deepEqual((await fs.readdir(path.join(root, out))).sort(), ["audit.json", "points.json"]);
+        assert.equal(await fs.readFile(path.join(root, out, "points.json"), "utf8"), '["box"]');
+      }
+      assert.equal((await runExportCommand(root, [...args, "common", "--format", "glb"])).exitCode, 0);
+      assert.deepEqual(await fs.readdir(path.join(root, "common")), ["scene.glb"]);
+      // The seven bytes of ["box"] exceed a limit of six without any report beside them.
+      for (const [options, reason] of [
+        [["--report", "Points.JSON"], /named "Points\.JSON"/u],
+        [["--maximum-bytes", "6"], /exceed the delivery limit/u],
+        [["--format", "other"], /points.*glb.*gltf/u],
+      ] as const) {
+        const refused: IExportCommandOutput = await runExportCommand(root, [...args, "refused", ...options]);
+        assert.equal(refused.exitCode, 1);
+        assert.match(JSON.parse(refused.line).errors[0].reason, reason);
+        await assert.rejects(fs.stat(path.join(root, "refused")), { code: "ENOENT" });
+      }
+      const empty: IExportCommandOutput = await runExportCommand(root, ["--module", "exportRequest.ts", "--preview"]);
+      assert.equal(empty.exitCode, 1);
+      assert.match(JSON.parse(empty.line).errors[0].reason, /exportSource/u);
     } finally {
       await fs.rm(root, { recursive: true });
     }

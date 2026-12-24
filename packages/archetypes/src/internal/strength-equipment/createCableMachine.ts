@@ -7,10 +7,15 @@ import type { AutoMovieArchetypeCableMachine } from "../../models/gym/AutoMovieA
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
+import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { statedLimits } from "../authored-measures/statedLimits";
+import { withReference } from "../authored-measures/withReference";
+import { touching } from "../contact-surfaces/touching";
 import { CABLE_MACHINE_UNITS } from "./CABLE_MACHINE_UNITS";
 import type { ICableMachineForm } from "./ICableMachineForm";
+import { STACK_GUIDE } from "./STACK_GUIDE";
 import { declareCableColumn } from "./declareCableColumn";
 import { declareCableSeat } from "./declareCableSeat";
 
@@ -44,12 +49,19 @@ export function createCableMachine(
       ];
   const names = spacing === undefined ? [""] : ["-left", "-right"];
   const forms = seat === undefined ? columns : [...columns, declareCableSeat(seat)];
+  /** The lesser sizes, which follow the frame where the author states none. */
+  const lesser = {
+    rodSpacing: params.rodSpacing, pulleyArm: params.pulleyArm,
+    carriageHeight: params.carriageHeight, carriageDepth: params.carriageDepth, padPost: knees?.post,
+  };
   const constraints: IAutoMovieModelConstraint<Dimension>[] = [
     { terms: { stackDepth: 1, tube: 2, depth: -1 }, maximum: 0, reason: "The stack stands between the two posts." },
     { terms: { stackHeight: 1, lift: 1, tube: 2, height: -1 }, maximum: 0, reason: "The stack stays under the top beam at the full draw." },
-    { terms: { high: 1, tube: 2, height: -1 }, maximum: 0, reason: "The carriage stays under the top beam." },
-    { terms: { tube: 2, low: -1 }, maximum: 0, reason: "The carriage stays over the base." },
-    { terms: { tube: 1, pulley: 0.5, reach: -1 }, maximum: 0, reason: "The pulley turns clear of its carriage." },
+    { terms: { high: 1, carriageHeight: 0.5, tube: 1, height: -1 }, maximum: 0, reason: "The carriage stays under the top beam." },
+    { terms: { carriageHeight: 0.5, tube: 1, low: -1 }, maximum: 0, reason: "The carriage stays over the base." },
+    { terms: { tube: 0.5, carriageDepth: 1, pulley: 0.5, reach: -1 }, maximum: 0, reason: "The pulley turns clear of its carriage." },
+    { terms: { rodSpacing: 1, rod: 1, stackWidth: -1 }, maximum: 0, reason: "The guide rods run through the plates." },
+    { terms: { rod: 1, rodSpacing: -1 }, maximum: 0, reason: "The two guide rods stand apart." },
     { terms: { hang: 1, handleDiameter: 0.5, low: -1 }, maximum: 0, reason: "The handle hangs clear of the floor." },
     { terms: { stackMass: names.length, mass: -1 }, maximum: 0, reason: "The machine weighs more than its stacks." },
     ...(spacing === undefined
@@ -68,7 +80,7 @@ export function createCableMachine(
     location: params.location,
     id: params.id ?? "cableMachine",
     name: "cable machine",
-    draw: {
+    draw: withReference<Dimension>({
       family: "cableMachine",
       units: CABLE_MACHINE_UNITS,
       seed,
@@ -78,6 +90,7 @@ export function createCableMachine(
         stackWidth: params.stackWidth, stackDepth: params.stackDepth, stackHeight: params.stackHeight,
         ratio: params.ratio, low: params.low, high: params.high, reach: params.reach,
         pulley: params.pulley, cable: params.cable, hang: params.hang, draw: params.draw,
+        rod: params.rod, pulleyWidth: params.pulleyWidth, ...lesser,
         handleLength: params.handleLength, handleDiameter: params.handleDiameter,
         yoke: params.yoke, hands: params.hands, hand: params.hand,
         seatHeight: seat?.height, seatWidth: seat?.width, seatDepth: seat?.depth,
@@ -139,6 +152,13 @@ export function createCableMachine(
                 plateGap: "The cable passes between the plates.",
               }),
         }),
+        ...statedLimits<Dimension>(lesser, CABLE_MACHINE_UNITS, {
+          rodSpacing: "The two guide rods stand apart.",
+          pulleyArm: "The pulley's arm is a round bar.",
+          carriageHeight: "The carriage has a height.",
+          carriageDepth: "The carriage has a depth.",
+          padPost: "The roller's post is a round bar.",
+        }),
         selected: {
           ...authoredLimit<Dimension>("kg", "The pin stands in one of the stack's plates."),
           maximum: "stackMass",
@@ -165,9 +185,16 @@ export function createCableMachine(
           right: { operator: "/", left: q("selected"), right: q("stackMass") },
         },
         resting: difference(q("stackHeight"), q("lifted")),
+        ...openLaws<Dimension>(lesser, {
+          rodSpacing: scaled(0.5, q("stackWidth")),
+          pulleyArm: scaled(1, q("rod")),
+          carriageHeight: scaled(2, q("tube")),
+          carriageDepth: scaled(0.5, q("tube")),
+          ...(knees === undefined ? {} : { padPost: scaled(0.5, q("tube")) }),
+        }),
       },
       constraints,
-    },
+    }, { rod: STACK_GUIDE.rod, pulleyWidth: STACK_GUIDE.pulleyWidth }),
     parts: [
       ...forms.flatMap(({ parts }) => parts),
       ...(spacing === undefined
@@ -191,7 +218,7 @@ export function createCableMachine(
     ],
     joints: forms.flatMap(({ joints }) => joints),
     lines: forms.flatMap(({ lines }) => lines),
-    sites: forms.flatMap(({ sites }) => sites),
+    sites: touching(forms.flatMap(({ sites }) => sites)),
     physics: {
       mass: q("mass"),
       shares: names.flatMap((name) => [

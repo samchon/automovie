@@ -13,15 +13,24 @@ const AT_BOUND: number = 0.1;
 /** Room of a limit of several unknowns below which it is reached. */
 const REACHED: number = 1e-6;
 
+/** The directions of a frame whose rate a wanted speed states, by the name of the speed. */
+const DIRECTIONS: Readonly<Record<string, readonly string[]>> = {
+  "velocity.linear": ["x", "y", "z"],
+  "velocity.angular": ["turnX", "turnY", "turnZ"],
+};
+
 /**
  * State what the rates have to keep at a finished pose, by the ranks.
  *
- * An unknown or a wish at its bound may go inward, and one that presses there stays. A wanted
- * speed counts at the rank of its statement, after all places of that rank. The bounds that
- * the caller has for the rates come after every wish.
+ * An unknown or a wish at its bound may go inward, and one that presses there stays. So does a
+ * limit of several coordinates that is reached by a body that passes with one rate. A wanted
+ * speed counts at the rank of its statement, after all places of that rank. Where a goal wants
+ * a speed, that speed says how its frame goes on and not the rate of its held place, so the
+ * same directions of the same goal ask nothing beside it. The bounds that the caller has for
+ * the rates come after every wish.
  */
 export function rateRows(
-  { props, ranks, freedoms }: IPoseProblem,
+  { props, ranks, freedoms, bodies }: IPoseProblem,
   { rows, box }: IPoseState,
   { rows: held, pressed, atLeast, atMost }: IPoseHold,
   speeds: readonly ISpeedRow[],
@@ -31,6 +40,9 @@ export function rateRows(
   const unit = (unknown: number): Float64Array => Float64Array.from(freedoms, (_: IPoseProblem.IFreedom, index: number): number => (index === unknown ? 1 : 0));
   const nameOf = ({ statement, limit }: IPoseRow): IAutoMovieStagingOpponent | null =>
     (statement < 0 ? limit : { type: "statement", statement: staging.statements[statement]!.address });
+  /** Whether a speed of the same goal says already how this value goes on. */
+  const spoken = ({ statement, part }: IPoseRow): boolean =>
+    statement >= 0 && part !== null && speeds.some(({ speed }) => speed.statement === statement && speed.part !== null && DIRECTIONS[speed.part]?.includes(part) === true);
   const pressing: ReadonlySet<IPoseRow | null> = new Set(held.filter(({ presses }) => presses).map(({ row }) => row));
   const asked: (readonly IRateRow[])[] = [[
     ...freedoms.map((_: IPoseProblem.IFreedom, unknown: number): IRateRow => {
@@ -42,15 +54,16 @@ export function rateRows(
       };
     }),
     ...box.lines.filter(({ room }) => room <= REACHED).map(({ terms, limit }): IRateRow => {
+      const passes: boolean = limit?.field !== "speed" && terms.every(([unknown]) => props.passing?.includes(bodies[freedoms[unknown]!.body]!.body) === true);
       const change: Float64Array = new Float64Array(count);
       for (const [unknown, share] of terms) change[unknown] = change[unknown]! + share;
-      return { change, least: -Infinity, most: 0, weight: 1, speed: null, behind: [null, limit] };
+      return { change, least: passes ? 0 : -Infinity, most: 0, weight: 1, speed: null, behind: [null, limit] };
     }),
   ]];
   for (const [index, { phase, rank }] of ranks.entries()) {
     asked.push(rows[index]!.flatMap((row: IPoseRow): readonly IRateRow[] => {
       const { change, rate, drift, lower, upper, weight } = row;
-      if (drift === null) return [];
+      if (drift === null || spoken(row)) return [];
       const wanted: number = rate - drift;
       const name: IAutoMovieStagingOpponent | null = nameOf(row);
       const own: Omit<IRateRow, "least" | "most"> = { change, weight, speed: null, behind: [name, name] };

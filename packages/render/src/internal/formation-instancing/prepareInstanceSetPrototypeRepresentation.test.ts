@@ -37,7 +37,7 @@ describe("prepareInstanceSetPrototypeRepresentation", (): void => {
   const model: IAutoMovieModel = { ...createModel(null), id: runtimeModel };
   const models: ReadonlyMap<string, IAutoMovieModel> = new Map([[runtimeModel, model]]);
 
-  test("equal rigid sources share only the matched buffers and a refused tier cannot retire them", (): void => {
+  test("equal rigid sources share only the matched buffers, also beside a tier without a model", (): void => {
     const adjacent: { current?: IRigidPrototype } = {};
     const prepared: Map<IAutoMovieModel | IAutoMovieRenderModelObject, IInstanceRepresentation> = new Map();
     function prepare(source: IAutoMovieModel, missing: boolean = false) {
@@ -51,17 +51,20 @@ describe("prepareInstanceSetPrototypeRepresentation", (): void => {
     const source: IAutoMovieModel = vertexColourModel([vertexColourMesh()]);
     const initial: ReturnType<typeof prepare> = prepare(source);
     assert.ok(initial.success);
-    const first: IInstanceRepresentation = initial.value.get("near")!;
+    const first: IInstanceRepresentation = initial.value.get("full")!;
     let released: number = 0;
     first.geometry.addEventListener("dispose", () => { ++released; });
     try {
-      assert.ok(!prepare(vertexColourModel([vertexColourMesh()]), true).success);
+      const partial: ReturnType<typeof prepare> = prepare(vertexColourModel([vertexColourMesh()]), true);
+      assert.ok(!partial.success);
+      assert.equal(partial.value!.get("far"), partial.value!.get("full"));
+      assert.equal(partial.value!.get("full")!.geometry, first.geometry);
       assert.equal(released, 0);
-      assert.equal(prepared.size, 1);
+      assert.equal(prepared.size, 2);
       const twin: ReturnType<typeof prepare> = prepare(vertexColourModel([vertexColourMesh()]));
       assert.ok(twin.success);
-      assert.equal(twin.value.get("near")!.geometry, first.geometry);
-      assert.notEqual(twin.value.get("near")!.materials[0], first.materials[0]);
+      assert.equal(twin.value.get("full")!.geometry, first.geometry);
+      assert.notEqual(twin.value.get("full")!.materials[0], first.materials[0]);
       for (const edit of ["indices", "color", "opacity", "mirror", "getter", "label"] as const) {
         const control: ReturnType<typeof prepare> = prepare(vertexColourModel([vertexColourMesh()]));
         assert.ok(control.success);
@@ -80,11 +83,11 @@ describe("prepareInstanceSetPrototypeRepresentation", (): void => {
         }
         const changed: ReturnType<typeof prepare> = prepare(next);
         assert.ok(changed.success);
-        assert.notEqual(changed.value.get("near")!.geometry, control.value.get("near")!.geometry, edit);
+        assert.notEqual(changed.value.get("full")!.geometry, control.value.get("full")!.geometry, edit);
         if (edit === "label") assert.ok(reads > 0);
         const restored: ReturnType<typeof prepare> = prepare(vertexColourModel([vertexColourMesh()]));
         assert.ok(restored.success);
-        assert.notEqual(restored.value.get("near")!.geometry, changed.value.get("near")!.geometry, edit);
+        assert.notEqual(restored.value.get("full")!.geometry, changed.value.get("full")!.geometry, edit);
       }
     } finally {
       for (const geometry of new Set([...prepared.values()].map((tier) => tier.geometry))) geometry.dispose();
@@ -102,7 +105,7 @@ describe("prepareInstanceSetPrototypeRepresentation", (): void => {
       const built: ReturnType<typeof prepareInstanceSetPrototypeRepresentation> =
         prepareInstanceSetPrototypeRepresentation({ instanceSet: set, models }, base, 0, new Map());
       if (!built.success) throw new Error(built.errors[0]!.reason);
-      const { geometry, materials } = built.value.get("near")!;
+      const { geometry, materials } = built.value.get("full")!;
       try {
         const [material] = materials;
         assert.ok(material instanceof THREE.MeshStandardMaterial);
@@ -142,7 +145,7 @@ describe("prepareInstanceSetPrototypeRepresentation", (): void => {
     }
   });
 
-  test("leaves a representation another prototype draws intact when a later tier refuses", (): void => {
+  test("draws a tier without a model by the nearest one, which another prototype draws too", (): void => {
     const geometry: THREE.BufferGeometry = new THREE.BufferGeometry();
     const material: THREE.Material = new THREE.MeshStandardMaterial();
     const shared: IInstanceRepresentation = { geometry, materials: [material] };
@@ -159,7 +162,8 @@ describe("prepareInstanceSetPrototypeRepresentation", (): void => {
     };
     const built: ReturnType<typeof prepareInstanceSetPrototypeRepresentation> =
       prepareInstanceSetPrototypeRepresentation({ instanceSet, models }, prototype, 1, prepared);
-    if (built.success) throw new Error("A missing far tier must refuse the prototype.");
+    assert.ok(!built.success);
+    assert.deepEqual([...(built.value ?? [])], [["near", shared], ["far", shared]]);
     assert.deepEqual(built.errors.map((error): string => error.path), ["$input.instanceSet.prototypes[1].lod[1].runtimeModel"]);
     assert.equal(disposals, 0);
     assert.deepEqual([...prepared.entries()], [[model, shared]]);

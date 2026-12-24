@@ -24,4 +24,11 @@ export interface IAutoMovieStagingAttitudeAlong {
    * the support. Absent, 0.
    */
   readonly bank?: IAutoMovieStagingScalar | "balanced";
+
+  /**
+   * Whether the frame also turns, by the least turn, from up to the direction in which its
+   * support pushes: along its acceleration less gravity. Speeding up, braking, turning and
+   * bending up or down then all press straight into the support. Absent, it does not.
+   */
+  readonly balanced?: true;
 }

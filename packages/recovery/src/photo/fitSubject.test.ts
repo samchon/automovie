@@ -183,16 +183,35 @@ test("a joint prior moves a measure that no photo shows", (): void => {
   assert.ok(!result.success && result.errors[0]!.path === "$input.model.priorCovariance");
 });
 
-test("requests that cannot be compared are refused by their place", (): void => {
-  const view: IPhotoSubjectView = see(camera(30));
-  function path(model: IPhotoSubjectModel, views: IPhotoSubjectView[]): string | null {
-    const result = fitSubject(model, views);
-    return result.success ? null : result.errors[0]!.path;
+test("what cannot be compared is named by its place and the rest is fitted", (): void => {
+  const views: IPhotoSubjectView[] = [see(camera(30)), see(camera(-50))];
+  const start: number[] = [0.6, 0.6, 0.6, 0.6];
+  function check(path: string, model: IPhotoSubjectModel, seen: IPhotoSubjectView[], options?: Parameters<typeof fitSubject>[2]): void {
+    const result = fitSubject(model, seen, options);
+    assert.ok(!result.success && result.value !== null, path);
+    assert.deepEqual(result.errors.map((error) => error.path), [path]);
+    near(result.value, TRUTH, 1e-6);
   }
-  assert.equal(path(chair(TRUTH), []), "$input.views");
-  assert.equal(path(chair([3, 0.4, 0.4, 0.4]), [view]), "$input.model.parameters[0].start");
-  assert.equal(path(chair(TRUTH), [{ ...view, landmarks: [{ name: "arm", pixel: [0, 0], deviationPx: 1 }] }]), "$input.views[0].landmarks[0].name");
-  assert.equal(path(chair(TRUTH), [{ ...view, landmarks: [{ name: "back1", pixel: [0, NaN], deviationPx: 1 }] }]), "$input.views[0].landmarks[0].pixel");
-  const { pose } = camera(30);
-  assert.equal(path(chair(TRUTH), [{ ...view, camera: { ...camera(30), pose: { ...pose, translation: [0, 0, -3] } } }]), "$input.views");
+  const [first, second] = views as [IPhotoSubjectView, IPhotoSubjectView];
+  check("$input.model.parameters[0].start", chair([3, 0.6, 0.6, 0.6]), views);
+  check("$input.model.parameters[3].prior.deviation", chair(start, { mean: 5, deviation: 0 }), views);
+  const flat: IPhotoSubjectModel = chair(start);
+  check("$input.model.parameters[1].step", {
+    ...flat, parameters: flat.parameters.map((item, j) => (j === 1 ? { ...item, step: 0 } : item)),
+  }, views);
+  check("$input.views[0].landmarks[0].name", chair(start),
+    [{ ...first, landmarks: [{ name: "arm", pixel: [0, 0], deviationPx: 1 }, ...first.landmarks!] }, second]);
+  check("$input.views[0].landmarks[0].pixel", chair(start),
+    [{ ...first, landmarks: [{ name: "back1", pixel: [0, NaN], deviationPx: 1 }, ...first.landmarks!] }, second]);
+  check("$input.options.lengths[0].length", chair(start), views, { lengths: [{ from: "foot-11", to: "foot11", length: -1, deviation: 1 }] });
+  // The third camera looks away from the chair and keeps its place.
+  const away: IPhotoSubjectView = { ...first, camera: { ...camera(30), pose: { ...camera(30).pose, translation: [0, 0, -3] } } };
+  check("$input.views[2].camera", chair(start), [...views, away]);
+
+  const none = fitSubject(chair(TRUTH), []);
+  assert.ok(!none.success && none.value === null && none.errors[0]!.path === "$input.views");
+  // Alone, such a photo leaves the parameters where they start.
+  const alone = fitSubject(chair(start), [away]);
+  assert.ok(!alone.success && alone.errors[0]!.path === "$input.views[0].camera");
+  assert.deepEqual(alone.value?.values, start);
 });

@@ -140,9 +140,10 @@ describe("joint hierarchy and inverse binds", (): void => {
     });
     assert.ok(admitted.success);
     const result: Awaited<ReturnType<typeof admitted.value.prepare>> = await admitted.value.prepare();
-    if (result.success) result.value.dispose();
-    assert.ok(!result.success && result.errors[0]!.kind === "loss");
-    const spatial: IAutoMovieExportOutcome["evidence"][number] | undefined = result.value.outcomes.find(
+    assert.ok(result.success, JSON.stringify(result));
+    result.value.dispose();
+    assert.ok(result.warnings?.some((error: IAutoMovieExportError): boolean => error.kind === "loss"));
+    const spatial: IAutoMovieExportOutcome["evidence"][number] | undefined = result.value.report.outcomes.find(
       (item: IAutoMovieExportOutcome): boolean => item.feature === "influences",
     )!.evidence.find((item: IAutoMovieExportOutcome["evidence"][number]): boolean => item.metric === "position-m");
     if (kind === "rest") {
@@ -175,7 +176,7 @@ describe("joint hierarchy and inverse binds", (): void => {
       }],
       sample: (t: number): number[][] => [[t, 0, 0]],
     };
-    for (const [maximum, coverage, expected, samples, nonlinear, step] of [
+    for (const [maximum, coverage, clean, samples, nonlinear, step] of [
       [0.125, "sampled", true, 5, false], [0.124, "sampled", false, 5, false], [0.125, "continuous", false, 5, false],
       [0.125, "sampled", false, 4, false],
       [0.125, "sampled", false, 5, true],
@@ -211,9 +212,10 @@ describe("joint hierarchy and inverse binds", (): void => {
       const plan: Awaited<ReturnType<IAutoMovieExportAdmission["prepare"]>> = await admitted.value.prepare();
       const report: IAutoMovieExportReport = plan.success ? plan.value.report : plan.value;
       if (plan.success) plan.value.dispose();
-      assert.equal(plan.success, expected);
+      assert.equal(plan.success, samples !== 4);
+      assert.equal(plan.success && !plan.warnings?.length, clean);
       if (nonlinear) {
-        assert.ok(!plan.success && plan.errors[0]!.kind === "binding" && plan.errors[0]!.value === 0.5);
+        assert.ok(plan.warnings?.some((error: IAutoMovieExportError): boolean => error.kind === "binding" && error.value === 0.5));
         const movement: IAutoMovieExportOutcome["evidence"][number] = report.outcomes.find(
           (item: IAutoMovieExportOutcome): boolean => item.feature === "animation")!.evidence[0]!;
         assert.ok(movement.type === "measured" && movement.maximum === 0.25);
@@ -282,8 +284,11 @@ describe("joint hierarchy and inverse binds", (): void => {
       assert.ok(admission.success);
       const plan: Awaited<ReturnType<IAutoMovieExportAdmission["prepare"]>> = await admission.value.prepare();
       if (scope === "joint") {
-        if (plan.success) plan.value.dispose();
-        assert.ok(!plan.success && plan.errors[0]!.kind === "binding");
+        assert.ok(plan.success, JSON.stringify(plan));
+        plan.value.dispose();
+        // A rigid joint has no scale to write, so the channel is left out.
+        assert.ok(plan.warnings?.some((error: IAutoMovieExportError): boolean => error.kind === "binding" && error.value === "scale"));
+        assert.ok(plan.warnings?.some((error: IAutoMovieExportError): boolean => error.path === "required" && error.value === "animation"));
         continue;
       }
       assert.ok(plan.success);
@@ -341,7 +346,7 @@ describe("joint hierarchy and inverse binds", (): void => {
     const errors: IAutoMovieExportError[] = [];
     prepareGltfRig(
       { nodes: [{ name: "m" }], movable: new Map(), name: createGltfNames("source") } as unknown as IGltfAsset,
-      model, 0, ["model", "m"], "m.glb", outcomes, errors, "",
+      model.skeleton, 0, ["model", "m"], "m.glb", outcomes, errors, "",
     );
     assert.deepEqual(errors, []);
     assert.deepEqual(
@@ -351,7 +356,7 @@ describe("joint hierarchy and inverse binds", (): void => {
     );
   });
 
-  test("rejects duplicate and cyclic joints before attempting attachment FK", async (): Promise<void> => {
+  test("keeps the first of two joints and opens a cycle before attachment FK", async (): Promise<void> => {
     const model: IAutoMovieModel = createExportModel();
     triangle(model);
     model.skeleton = { id: "rig", bones: [
@@ -361,15 +366,22 @@ describe("joint hierarchy and inverse binds", (): void => {
     ] };
     model.parts[0]!.attachedBone = "spine";
     const duplicate: Awaited<ReturnType<typeof prepare>> = await prepare(model, "glb", 8, true);
-    assert.ok(!duplicate.success && duplicate.errors[0]!.kind === "binding");
+    assert.deepEqual(changed(duplicate), [JSON.stringify(["model", model.id, "joint", "spine"])]);
     model.skeleton.bones[2]!.bone = "chest";
     model.skeleton.bones[2]!.parent = "spine";
     model.skeleton.bones[1]!.parent = "chest";
     const cycle: Awaited<ReturnType<typeof prepare>> = await prepare(model, "glb", 8, true);
-    assert.ok(!cycle.success && cycle.errors[0]!.kind === "binding");
+    assert.deepEqual(changed(cycle), [JSON.stringify(["model", model.id, "joint", "chest"])]);
+
+    function changed(plan: Awaited<ReturnType<typeof prepare>>): string[] {
+      assert.ok(plan.success, JSON.stringify(plan));
+      plan.value.dispose();
+      return (plan.warnings ?? []).filter((error: IAutoMovieExportError): boolean => error.kind === "binding")
+        .map((error: IAutoMovieExportError): string => error.path);
+    }
   });
 
-  test("matches a CPU bend dominated by slot five and refuses unlicensed reduction", async (): Promise<void> => {
+  test("matches a CPU bend dominated by slot five and reports unlicensed reduction", async (): Promise<void> => {
     const model: IAutoMovieModel = createExportModel();
     const mesh: IAutoMovieMesh = triangle(model);
     const names: AutoMovieHumanoidBone[] = ["hips", "spine", "chest", "neck", "head", "leftEye", "rightEye", "jaw"];
@@ -426,14 +438,16 @@ describe("joint hierarchy and inverse binds", (): void => {
       }
     }
     const reduced: Awaited<ReturnType<typeof prepare>> = await prepare(model, "glb", 4);
-    assert.ok(!reduced.success);
-    const outcome: IAutoMovieExportOutcome = reduced.value.outcomes.find((item: IAutoMovieExportOutcome): boolean => item.feature === "influences")!;
+    assert.ok(reduced.success, JSON.stringify(reduced));
+    reduced.value.dispose();
+    assert.ok(reduced.warnings?.some((error: IAutoMovieExportError): boolean => error.kind === "loss" && error.value === "influences"));
+    const outcome: IAutoMovieExportOutcome = reduced.value.report.outcomes.find((item: IAutoMovieExportOutcome): boolean => item.feature === "influences")!;
     assert.equal(outcome.status, "approximated");
     const mass: IAutoMovieExportOutcome["evidence"][number] | undefined = outcome.evidence.find((item: IAutoMovieExportOutcome["evidence"][number]): boolean => item.metric === "discarded-weight");
     assert.ok(mass?.type === "measured" && mass.maximum === 0.25);
   });
 
-  test.each(["glb", "gltf"] as const)("omits a corrective network only by a grant in %s", async (format: "glb" | "gltf"): Promise<void> => {
+  test.each(["glb", "gltf"] as const)("reports a corrective network that is omitted without a grant in %s", async (format: "glb" | "gltf"): Promise<void> => {
     const model: IAutoMovieModel = createExportModel();
     const mesh: IAutoMovieMesh = triangle(model);
     model.skeleton = { id: "rig", bones: [
@@ -472,37 +486,42 @@ describe("joint hierarchy and inverse binds", (): void => {
         release(): void { ++releases; },
       }) },
     });
-    const refuse = async (changes: Partial<IAutoMovieExportModel>): Promise<readonly IAutoMovieExportError[]> => {
+    const lose = async (changes: Partial<IAutoMovieExportModel>): Promise<readonly IAutoMovieExportError[]> => {
       releases = 0;
       const admitted: ReturnType<typeof admit> = admit(changes);
       assert.ok(admitted.success);
       const prepared: Awaited<ReturnType<typeof prepare>> = await admitted.value.prepare();
-      assert.ok(!prepared.success);
+      assert.ok(prepared.success, JSON.stringify(prepared));
+      assert.equal(releases, 0);
+      prepared.value.dispose();
       assert.equal(releases, 1);
-      // The size limit can refuse the geometry before its skin is reached.
-      if (changes.limits === undefined) {
-        const lost: IAutoMovieExportOutcome | undefined = prepared.value.outcomes.find(
-          (item: IAutoMovieExportOutcome): boolean => item.feature === "correctives",
-        );
-        assert.ok(lost !== undefined && lost.status === "unsupported" && lost.destination === null);
-      }
-      return prepared.errors;
+      const lost: IAutoMovieExportOutcome | undefined = prepared.value.report.outcomes.find(
+        (item: IAutoMovieExportOutcome): boolean => item.feature === "correctives",
+      );
+      assert.ok(lost !== undefined && lost.status === "unsupported" && lost.destination === null);
+      return prepared.warnings ?? [];
     };
     const source: string[] = ["model", model.id, "part", model.parts[0]!.id];
     const omit: IAutoMovieExportModel["allow"][number] = { feature: "correctives", loss: "unsupported", source };
-    const ungranted: readonly IAutoMovieExportError[] = await refuse({});
+    const ungranted: readonly IAutoMovieExportError[] = await lose({});
     assert.deepEqual(ungranted.map(({ kind, value }: IAutoMovieExportError): unknown[] => [kind, value]), [["loss", "correctives"]]);
     // Neither another loss of the feature nor another source grants this one.
     for (const grant of [{ ...omit, loss: "approximated" as const }, { ...omit, source: ["model", "other"] }])
-      assert.equal((await refuse({ allow: [grant] }))[0]!.kind, "loss");
+      assert.equal((await lose({ allow: [grant] }))[0]!.kind, "loss");
     // A grant waives neither a requirement, a numeric budget nor a limit.
     const required: ReturnType<typeof admit> = admit({ allow: [omit], required: ["skin", "correctives"] });
-    assert.ok(!required.success && required.errors[0]!.kind === "policy");
-    assert.ok((await refuse({ required: ["skin", "correctives"] })).some(({ path }: IAutoMovieExportError): boolean => path === "required"));
-    assert.equal((await refuse({
+    assert.ok(required.success && required.warnings?.some(({ kind }: IAutoMovieExportError): boolean => kind === "policy"));
+    required.value.dispose();
+    assert.ok((await lose({ required: ["skin", "correctives"] })).some(({ path }: IAutoMovieExportError): boolean => path === "required"));
+    assert.equal((await lose({
       allow: [omit], budgets: [{ feature: "correctives", metric: "position-m", maximum: 1, coverage: "sampled" }],
     }))[0]!.kind, "loss");
-    assert.equal((await refuse({ allow: [omit], limits: { outputBytes: 64, captureBytes: 4096, samples: 10 } }))[0]!.kind, "capacity");
+    releases = 0;
+    const small: ReturnType<typeof admit> = admit({ allow: [omit], limits: { outputBytes: 64, captureBytes: 4096, samples: 10 } });
+    assert.ok(small.success);
+    const full: Awaited<ReturnType<typeof prepare>> = await small.value.prepare();
+    assert.ok(!full.success && full.errors[0]!.kind === "capacity");
+    assert.equal(releases, 1);
 
     releases = 0;
     const granted: ReturnType<typeof admit> = admit({ allow: [omit] });
@@ -555,7 +574,7 @@ describe("joint hierarchy and inverse binds", (): void => {
     assert.equal(Math.hypot(...skinned.getWorldTranslation()), 0);
   });
 
-  test("ignores skeletal rest scale, keeps palette order and refuses unlicensed DQ", async (): Promise<void> => {
+  test("ignores skeletal rest scale, keeps palette order and reports unlicensed DQ", async (): Promise<void> => {
     const model: IAutoMovieModel = createExportModel();
     const mesh: IAutoMovieMesh = triangle(model);
     model.skeleton = { id: "rig", bones: [
@@ -575,8 +594,9 @@ describe("joint hierarchy and inverse binds", (): void => {
     const bind: TypedArray = skin.getInverseBindMatrices()!.getArray()!;
     assert.deepEqual([bind[0], bind[12], bind[16], bind[28]], [1, 0, 1, 2]);
     mesh.skin.method = "dual-quaternion";
-    const refusal: Awaited<ReturnType<typeof prepare>> = await prepare(model, "glb");
-    assert.ok(!refusal.success);
-    assert.ok(refusal.errors.some((error: IAutoMovieExportError): boolean => error.kind === "loss"));
+    const blended: Awaited<ReturnType<typeof prepare>> = await prepare(model, "glb");
+    assert.ok(blended.success, JSON.stringify(blended));
+    blended.value.dispose();
+    assert.ok(blended.warnings?.some((error: IAutoMovieExportError): boolean => error.kind === "loss"));
   });
 });

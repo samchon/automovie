@@ -30,7 +30,7 @@ export namespace AutoMovieArchetypeShowcase {
    * @param params The model, and optionally the object's ID, any size and the
    *   count of shelves. A size left out is that of `REFERENCE`.
    * @param seed Numeric seed for an omitted model. Without it an omitted model
-   *   is refused.
+   *   is reported.
    * @returns The admitted model or independent authored input findings.
    */
   export function create(

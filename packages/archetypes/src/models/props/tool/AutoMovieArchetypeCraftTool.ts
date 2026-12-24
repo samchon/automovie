@@ -105,7 +105,7 @@ export namespace AutoMovieArchetypeCraftTool {
 
   /**
    * Source location, kind, optional scene id and the author's own sizes. A size
-   * left out is the kind's authored one, and a size another kind has is refused.
+   * left out is the kind's authored one, and a size another kind has is reported.
    * A baton is a plain stick unless `knob` gives it a bulb, as long as the grip
    * where `knobLength` is absent.
    */

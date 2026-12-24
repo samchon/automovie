@@ -19,5 +19,5 @@ export function straightRun(
 ): IAutoMovieStagingResult<ITimingRun> {
   const fast: IAutoMovieStagingResult<ITimingProfile> = fastStraight(along, limits, stretch);
   if (!fast.success) return fast;
-  return { success: true, value: profileRun(fast.value, slowStraight(limits, stretch), paint) };
+  return { success: true, value: profileRun(fast.value, slowStraight(limits, stretch), true, paint) };
 }

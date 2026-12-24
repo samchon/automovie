@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import { FREE_AXLE } from "../authored-measures/FREE_AXLE";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { CART_COLORS } from "./CART_COLORS";
 import type { AutoMovieArchetypeChariot } from "../../models/vehicles/land/AutoMovieArchetypeChariot";
@@ -130,6 +131,7 @@ function declareChariot(spokes: number): ICartForm[] {
       z: 0,
       prefix: "",
       spins: ["leftSpin", "rightSpin"],
+      strength: FREE_AXLE,
     }),
   ];
 }

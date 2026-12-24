@@ -70,13 +70,12 @@ export namespace AutoMovieArchetypeThrowingCircle {
     | "sectorLength";
 
   /**
-   * What follows from the stated figures: half the sector and how far along the
-   * throw a circle's sector begins, the angle at which the stop board's arc ends
-   * and its chord, and the javelin arc's diameter, end angle, chord and depth.
+   * What follows from the stated figures: half the sector, the angle at which the
+   * stop board's arc ends and its chord, and the javelin arc's diameter, end
+   * angle, chord and depth.
    */
   export type Derived =
     | "halfSector"
-    | "sectorStart"
     | "stopEnd"
     | "stopChord"
     | "arcDiameter"

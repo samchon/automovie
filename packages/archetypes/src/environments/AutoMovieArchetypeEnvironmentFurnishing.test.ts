@@ -17,6 +17,7 @@ import { describe, test } from "vitest";
 
 import { AutoMovieArchetypeMoldedCrate } from "../models/props/container/AutoMovieArchetypeMoldedCrate";
 import { AutoMovieArchetypeEnvironmentFurnishing } from "./AutoMovieArchetypeEnvironmentFurnishing";
+import { requireDrawnFaults } from "../executable/cases/internal/requireDrawnFaults";
 
 const LAYOUT: AutoMovieArchetypeEnvironmentFurnishing.ILayoutWithAisle = { room: { type: "size", width: 8, depth: 6 }, aisle: 0.915 };
 type Kit = ReturnType<
@@ -98,7 +99,7 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
     }
   });
 
-  test("the compiler refuses negative spacing, invalid rooms and undersized aisles", (): void => {
+  test("the compiler reports negative spacing, invalid rooms and undersized aisles", (): void => {
     const paths = (kit: Kit): string[] => {
       const result = compileEnvironment({
         location: { file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.test.ts", line: 106, column: 22 },
@@ -111,8 +112,7 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
           content: kit,
         }],
       });
-      assert.ok(!result.success);
-      return result.errors.map(({ path }) => path);
+      return requireDrawnFaults(result).map(({ path }) => path);
     };
     const living = paths(AutoMovieArchetypeEnvironmentFurnishing.livingRoomKit({ file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.test.ts", line: 115, column: 26 }, { ...ROOM_INPUTS.living,
       room: { type: "size", width: 0, depth: 6 },
@@ -120,11 +120,14 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
     }));
     assert.ok(living.some((path) => path.endsWith(".room.width")));
     assert.ok(living.some((path) => path.endsWith(".coffee.relation.gap")));
-    assert.deepEqual(paths(AutoMovieArchetypeEnvironmentFurnishing.bedroomKit({ file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.test.ts", line: 121, column: 28 }, {
+    const bedroom = paths(AutoMovieArchetypeEnvironmentFurnishing.bedroomKit({ file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.test.ts", line: 121, column: 28 }, {
       ...LAYOUT,
       ...ROOM_INPUTS.bedroom,
       chestGap: -0.1,
-    })), ["$.entries.room.content.pieces.chest.relation.gap"]);
+    }));
+    assert.ok(bedroom.includes("$.entries.room.content.pieces.chest.relation.gap"));
+    // The chest that stands in another piece is named beside its gap, and nothing else.
+    assert.ok(bedroom.every((path) => path.startsWith("$.entries.room.content.pieces.chest")), bedroom.join());
     // A gym lays its stations in a row that uses the aisle.
     const gym = (layout: AutoMovieArchetypeEnvironmentFurnishing.ILayoutWithAisle): string[] => {
       const placed = compileEnvironment({ location: { file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.test.ts", line: 137, column: 22 },
@@ -136,8 +139,7 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
           },
         ],
       });
-      assert.ok(!placed.success, "admitted");
-      return placed.errors.map(({ path }) => path);
+      return requireDrawnFaults(placed).map(({ path }) => path);
     };
     assert.deepEqual(gym({ room: { type: "size", width: 0, depth: 6 }, aisle: 0.915 }), [
       "$.entries.room.content.room.width",
@@ -183,7 +185,7 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
     );
   });
 
-  test("a furnished room keeps its relations, clearances and refusals", (): void => {
+  test("a furnished room keeps its relations, clearances and faults", (): void => {
     const box = (
       id: string,
       width: number,
@@ -283,8 +285,8 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
       });
     assert.ok(near(-0.85).success);
     const entered = near(-3.2);
-    assert.ok(!entered.success);
-    assert.match(entered.errors[0]!.reason, /"plant" enters the free space "left" of "sofa"/);
+    const enteredFaults = requireDrawnFaults(entered);
+    assert.match(enteredFaults[0]!.reason, /"plant" enters the free space "left" of "sofa"/);
 
     const early: IAutoMovieEnvironmentPiece = {
       id: "early",
@@ -296,7 +298,7 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
       model: table,
       relation: { type: "wall", wall: "-z", along: { align: "start", offset } },
     });
-    const refused = compile({
+    const faulty = compile({
       pieces: [
         early,
         late(0),
@@ -304,16 +306,15 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
         { id: "none", model: table, relation: { type: "next", piece: "gone", elevation: -1 } },
       ],
     });
-    assert.ok(!refused.success);
+    const faults = requireDrawnFaults(faulty);
     assert.deepEqual(
-      refused.errors.map(({ path }) => path),
+      faults.map(({ path }) => path),
       ["early.relation.gap", "none.relation.elevation", "none.relation.piece", "other.relation.gap"].map(
         (path) => `$.entries.room.content.pieces.${path}`,
       ),
     );
     const beyond = compile({ pieces: [late(-1)] });
-    assert.ok(!beyond.success);
-    assert.match(beyond.errors[0]!.reason, /"late" lies outside the room/);
+    assert.match(requireDrawnFaults(beyond)[0]!.reason, /"late" lies outside the room/);
 
     // An override stands in for the relation, whatever that says.
     const free = compile({
@@ -353,13 +354,13 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
         ),
         role.join("/"),
       );
-    const refused = cafe({ "table-3": { type: "at", at: { x: 0, z: 0 }, heading: 0 } });
-    assert.ok(!refused.success, "admitted");
+    const faulty = cafe({ "table-3": { type: "at", at: { x: 0, z: 0 }, heading: 0 } });
+    const faults = requireDrawnFaults(faulty);
     assert.deepEqual(
-      refused.errors.map(({ path }) => path),
+      faults.map(({ path }) => path),
       ['$.entries.room.content.overrides["table-3"]'],
     );
-    const [error] = refused.errors;
+    const [error] = faults;
     assert.ok(error !== undefined && error.domain === "compiler");
     assert.match(error.reason, /no piece is named "table-3"/);
     assert.deepEqual(error.feasible, {
@@ -376,7 +377,7 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
     });
   });
 
-  test("a crate stood in a kept-clear swing, beyond a wall or in a floor kept clear is refused", (): void => {
+  test("a crate stood in a kept-clear swing, beyond a wall or in a floor kept clear is drawn there and named", (): void => {
     const made = AutoMovieArchetypeMoldedCrate.create({ location: { file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.test.ts", line: 363, column: 18 } }, 1021);
     const crate = (layout: Partial<AutoMovieArchetypeEnvironmentFurnishing.ILayout>, at: { x: number; z: number }) => {
       const kit = AutoMovieArchetypeEnvironmentFurnishing.furnishedRoom({
@@ -385,33 +386,29 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
         overrides: { crate: { type: "at", at, heading: 0 } },
         pieces: [{ id: "crate", model: made, relation: { type: "at", at: { x: 2, z: 2 } } }],
       });
-      const placed = compileEnvironment({ location: { file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.test.ts", line: 410, column: 22 },
+      return compileEnvironment({ location: { file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.test.ts", line: 410, column: 22 },
         id: "home",
         entries: [{ id: "room", type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.test.ts", line: 412, column: 33 }, content: kit }],
       });
-      return placed.success
-        ? { stage: "placed" }
-        : { stage: "compile", errors: placed.errors.map(({ reason }) => reason) };
     };
     const swing: IAutoMovieEnvironmentArea[] = [{ id: "swing", outline: { type: "rectangle", x: -0.5, z: -0.5, width: 1, depth: 1 } }];
     // Clear of the swing, the crate stands.
-    assert.deepEqual(crate({ keepClear: swing }, { x: 2, z: 2 }), {
-      stage: "placed",
-    });
-    const refused = (
+    const clear = crate({ keepClear: swing }, { x: 2, z: 2 });
+    assert.ok(clear.success, JSON.stringify(clear));
+    const faulty = (
       result: ReturnType<typeof crate>,
       pattern: RegExp,
     ): void => {
-      assert.equal(result.stage, "compile");
-      assert.equal(result.errors?.length, 1);
-      assert.match(String(result.errors![0]), pattern);
+      const faults = requireDrawnFaults(result);
+      assert.equal(faults.length, 1);
+      assert.match(faults[0]!.reason, pattern);
     };
-    refused(
+    faulty(
       crate({ keepClear: swing }, { x: 0.1, z: 0.2 }),
       /"crate" enters the area "swing", which stays free, by [\d.]+ m/,
     );
-    refused(crate({}, { x: 5, z: 0 }), /"crate" lies outside the room/);
-    refused(
+    faulty(crate({}, { x: 5, z: 0 }), /"crate" lies outside the room/);
+    faulty(
       crate(
         {
           room: { type: "size", width: 1.5, depth: 1.5 },
@@ -421,7 +418,7 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
       ),
       /"crate" enters the area "floor", which stays free, by [\d.]+ m/,
     );
-    refused(
+    faulty(
       crate({ keepClear: [{ id: "bad", outline: { type: "rectangle", x: 2.5, z: 0, width: 1, depth: 1 } }] }, { x: 2, z: 2 }),
       /the area "bad" reaches out of the room/,
     );
@@ -443,9 +440,9 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
         ],
       });
     const crowded = compile(50);
-    assert.ok(!crowded.success);
-    assert.equal(crowded.errors.length, 1);
-    const error = crowded.errors[0];
+    const crowdedFaults = requireDrawnFaults(crowded);
+    assert.equal(crowdedFaults.length, 1);
+    const error = crowdedFaults[0];
     assert.ok(error?.domain === "compiler");
     assert.ok(error.path.endsWith("rows.table.count"));
     assert.equal(error.value, 50);
@@ -454,7 +451,7 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
     assert.ok(fits >= 1);
     assert.equal(error.feasible.minimum, 1);
     const over = compile(fits + 1);
-    assert.ok(!over.success);
+    requireDrawnFaults(over);
     const placed = compile(fits);
     assert.ok(placed.success, JSON.stringify(placed));
     assert.ok(environmentAnchor(placed.value, "cafe", `table-${fits}`));
@@ -521,10 +518,8 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
           },
         ],
       });
-    const archetype = (result: ReturnType<typeof compile>) => {
-      assert.ok(!result.success);
-      return result.errors;
-    };
+    const archetype = (result: ReturnType<typeof compile>) =>
+      requireDrawnFaults(result);
     // The coffee table stood in the swing the room keeps clear.
     const swing: IAutoMovieEnvironmentArea[] = [{ id: "swing", outline: { type: "rectangle", x: 1, z: 1, width: 1.5, depth: 1.5 } }];
     const blocked = archetype(
@@ -573,7 +568,7 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
     );
   });
 
-  test("an override names a piece the kit furnishes, and any other name is refused with the roles that may be named", (): void => {
+  test("an override names a piece the kit furnishes, and any other name is reported with the roles that may be named", (): void => {
     const at: IAutoMovieEnvironmentRelationAt = { type: "at", at: { x: 0, z: 0 }, heading: 0 };
     const kits: [string, (overrides: Record<string, typeof at>) => Kit, string[]][] = [
       [
@@ -599,16 +594,16 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
         seed: 1,
         entries: [{ id: "room", type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.test.ts", line: 627, column: 33 }, content: kit({ "no-such-piece": at }) }],
       });
-      assert.ok(!placed.success, `${name} admitted`);
+      const faults = requireDrawnFaults(placed, `${name}`);
       assert.deepEqual(
-        placed.errors.map(({ path }) => path),
+        faults.map(({ path }) => path),
         ['$.entries.room.content.overrides["no-such-piece"]'],
         name,
       );
-      const [refused] = placed.errors;
-      assert.ok(refused !== undefined && refused.domain === "compiler", name);
+      const [fault] = faults;
+      assert.ok(fault !== undefined && fault.domain === "compiler", name);
       assert.deepEqual(
-        refused.feasible,
+        fault.feasible,
         { kind: "alternatives", values: expected },
         name,
       );

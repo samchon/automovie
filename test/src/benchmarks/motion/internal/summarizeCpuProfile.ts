@@ -55,18 +55,29 @@ export function summarizeCpuProfile(
   };
 }
 
+/** The result of {@link summarizeCpuProfile}. */
 export declare namespace summarizeCpuProfile {
+  /** One function with its own time. */
   export interface ISpot {
+    /** The function's name, or `(anonymous)`. */
     readonly name: string;
 
     /** Path from the checkout, or the address of a source outside it. */
     readonly file: string;
+
+    /** Line of the function in its file, counted from one. Zero when the profile gives none. */
     readonly line: number;
+
+    /** Milliseconds in the function itself, without those it calls. */
     readonly selfMs: number;
   }
 
+  /** Where the time of one profile went. */
   export interface ISummary {
+    /** Milliseconds in which some function ran. */
     readonly activeMs: number;
+
+    /** Milliseconds in which none did. */
     readonly idleMs: number;
 
     /** Self milliseconds by workspace member, the largest first. */

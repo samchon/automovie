@@ -12,6 +12,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { drawLaceUpShoe } from "./drawLaceUpShoe";
 
 type Affordance = AutoMovieArchetypeLaceUpShoe.Affordance;
@@ -305,7 +306,7 @@ export function createLaceUpShoeArchetype(
         }),
       ),
     ],
-    sites: [
+    sites: touching([
       ...SIDES.map(
         ({ side, lace }): Node<IAutoMovieModelSite<Affordance>> => ({
           id: lace,
@@ -335,7 +336,7 @@ export function createLaceUpShoeArchetype(
         width: scaled<Dimension>(2, difference<Dimension>(halfHeel, wall)),
         height: difference<Dimension>(throat, heelInside),
       },
-    ],
+    ]),
     relations: [
       ...eyelets.map(
         ({ id: name }): Node<IAutoMovieModelRelation<Affordance>> => ({

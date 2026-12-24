@@ -8,14 +8,12 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 
 type Dimension = AutoMovieArchetypeJavelin.Dimension;
 
 /** How far from either end the rule gauges the taper, metres. */
 const GAUGE: number = 0.15;
-
-/** Flat sides of the shaft. */
-const SIDES: number = 16;
 
 /**
  * A shaft standing on its point, with a cord grip about its centre of gravity.
@@ -60,7 +58,6 @@ export function declareJavelin(
         surface: "steel",
         shape: {
           type: "tube",
-          segments: SIDES,
           stations: [
             { y: 0, outer: scaled(0.5, quantity<Dimension>("tip")) },
             { y: GAUGE, outer: share("nose") },
@@ -73,7 +70,6 @@ export function declareJavelin(
         color: "#c9ccd1",
         shape: {
           type: "tube",
-          segments: SIDES,
           stations: [
             { y: head, outer: share("headEnd") },
             { y: scaled(0.5, balance), outer: share("front") },
@@ -86,7 +82,6 @@ export function declareJavelin(
         color: "#c9ccd1",
         shape: {
           type: "tube",
-          segments: SIDES,
           stations: [
             { y: 0, outer: thickest },
             { y: scaled(0.5, behind), outer: share("rear") },
@@ -118,7 +113,7 @@ export function declareJavelin(
         child: { part: "tail" },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -138,7 +133,7 @@ export function declareJavelin(
         direction: "along",
         at: { part: null, facing: { out: { x: 0, y: -1, z: 0 } } },
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       balance: {

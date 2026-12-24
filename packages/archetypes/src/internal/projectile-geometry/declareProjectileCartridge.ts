@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeProjectile } from "../../models/weapons/AutoMovieArchetypeProjectile";
+import { touching } from "../contact-surfaces/touching";
 import { STAGE_TOKEN_NAMES } from "../stage-prop-geometry/STAGE_TOKEN_NAMES";
 
 /** A paper cartridge upright on its ball end, its powder end on top. */
@@ -38,7 +39,7 @@ export function declareProjectileCartridge(
     connections: [
       { parent: { part: null }, child: { part: "paper", align: { y: "min" } } },
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -59,7 +60,7 @@ export function declareProjectileCartridge(
         direction: "along",
         at: { part: "paper", align: { y: "max" } },
       },
-    ],
+    ]),
     physics: params.material === undefined
       ? { mass, material: "composite", acoustic: "metal" }
       : { mass, material: params.material },

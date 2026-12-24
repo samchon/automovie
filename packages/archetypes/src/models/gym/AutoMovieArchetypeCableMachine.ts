@@ -78,9 +78,10 @@ export namespace AutoMovieArchetypeCableMachine {
     | "height" | "width" | "depth" | "tube" | "mass" | "spacing"
     | "stackMass" | "selected" | "stackWidth" | "stackDepth" | "stackHeight" | "ratio"
     | "low" | "high" | "reach" | "pulley" | "cable" | "hang" | "draw"
+    | "rod" | "rodSpacing" | "carriageHeight" | "carriageDepth" | "pulleyWidth" | "pulleyArm"
     | "handleLength" | "handleDiameter" | "yoke" | "hands" | "hand"
     | "seatHeight" | "seatWidth" | "seatDepth" | "seatThickness" | "seatAhead"
-    | "padRise" | "padAhead" | "padDiameter"
+    | "padRise" | "padAhead" | "padDiameter" | "padPost"
     | "plateAhead" | "plateRise" | "plateWidth" | "plateLength" | "plateThickness"
     | "plateGap" | "plateTilt"
     | "shift" | "lift" | "lifted" | "resting";
@@ -151,6 +152,24 @@ export namespace AutoMovieArchetypeCableMachine {
     /** Diameter of the pulley. */
     pulley: number;
 
+    /** Breadth of the pulley; 0.65 inch when absent. */
+    pulleyWidth?: number;
+
+    /** Diameter of the bar that holds the pulley's axle; a guide rod's when absent. */
+    pulleyArm?: number;
+
+    /** Height of the carriage on the front post; twice the tube when absent. */
+    carriageHeight?: number;
+
+    /** Depth of that carriage; half the tube when absent. */
+    carriageDepth?: number;
+
+    /** Diameter of the two rods that guide a stack; 3/4 inch when absent. */
+    rod?: number;
+
+    /** Between the axes of those rods; half the stack's width when absent. */
+    rodSpacing?: number;
+
     /** Diameter of the cable. */
     cable: number;
 
@@ -213,6 +232,9 @@ export namespace AutoMovieArchetypeCableMachine {
 
     /** Diameter of the roller. */
     diameter: number;
+
+    /** Diameter of the post under it; half the tube when absent. */
+    post?: number;
   }
 
   /** The two plates the feet press on. */

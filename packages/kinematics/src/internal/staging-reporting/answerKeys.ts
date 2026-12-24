@@ -11,7 +11,7 @@ import { boundNumber } from "../motion-measuring/boundNumber";
 import type { IReportBasis } from "./IReportBasis";
 import { askMeasures } from "./askMeasures";
 import { askedTime } from "./askedTime";
-import { coordinateTolerance } from "./coordinateTolerance";
+import { coordinateTolerance } from "../least-work/coordinateTolerance";
 import { momentSide } from "./momentSide";
 import { nameMoment } from "./nameMoment";
 import { untestedAnswer } from "./untestedAnswer";

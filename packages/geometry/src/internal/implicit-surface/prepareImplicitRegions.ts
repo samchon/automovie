@@ -52,8 +52,10 @@ export function prepareImplicitRegions(
   input: AutoMovieGeometryImplicitSkinning.IContactInput,
   shared?: IImplicitRegionIndex,
 ): IPreparedImplicitContact {
-  /** Newton's cap bounds a stall. A sub-micrometre step ends the march. */
-  const ITERATIONS: number = 24;
+  /**
+   * A step below a micrometre ends the march. Every longer one is taken off the
+   * vertex's budget, so the march ends by itself.
+   */
   const CONVERGED: number = 1e-6;
   const { regions, carriers, restBones, pairs, clearance } = input;
   if (clearance < 0)
@@ -920,7 +922,7 @@ export function prepareImplicitRegions(
           let remaining: number = entry.budget;
           for (
             let step: number = 0;
-            step < ITERATIONS && remaining > CONVERGED;
+            remaining > CONVERGED;
             ++step
           ) {
             // The rim pass can add partners. Reuse only an unchanged

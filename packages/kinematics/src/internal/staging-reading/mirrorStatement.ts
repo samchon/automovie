@@ -26,6 +26,7 @@ import { mirrorDirections } from "./mirrorDirections";
 import { mirrorFrame } from "./mirrorFrame";
 import { mirrorTransform } from "./mirrorTransform";
 import { mirrorVector } from "./mirrorVector";
+import { openReport } from "./openReport";
 import { scaleScalar } from "./scaleScalar";
 
 /** A record around a field, whose own fields are only known by name here. */
@@ -93,7 +94,19 @@ export function mirrorStatement(reading: IReading, mirror: IMirror, segments: Re
         if (field.sided && mirror.hand < 0 && ("on" in owners[1]! ? (owners[1]!["on"] as IAutoMovieFrameBody).body === mirror.id : turns("in", owners)))
           refuse(atom.segments, "The way turns to one side, and its image is not written yet.", "State the way of each side.");
         return value;
-      default:
+      case "body":
+      case "duration":
+      case "interval":
+      case "list":
+      case "measure":
+      case "moment":
+      case "predicate":
+      case "record":
+      case "scalar":
+      case "statement":
+      case "union":
+      case "until":
+      case "window":
         return value;
     }
   });
@@ -121,7 +134,7 @@ export function mirrorStatement(reading: IReading, mirror: IMirror, segments: Re
     const owner: Owner | undefined = [...owners].reverse().find((one: Owner): boolean => one[axes] !== undefined);
     // Without a frame of its own the root of a base is stated in that of its way.
     if (owner === undefined) return owners[0]!["body"] === mirror.id;
-    return mirrorFrame({ ...reading, report: { producer: "", errors: [], warnings: [] } }, mirror, [], owner[axes] as PlainFrame).turned;
+    return mirrorFrame({ ...reading, report: openReport() }, mirror, [], owner[axes] as PlainFrame).turned;
   }
 
   function measured(measure: IAutoMovieStagingMeasure): Factors {

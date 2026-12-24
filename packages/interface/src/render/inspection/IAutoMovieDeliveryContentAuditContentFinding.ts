@@ -8,7 +8,7 @@ export interface IAutoMovieDeliveryContentAuditContentFinding {
   /** How the interval relates to authorship. */
   outcome: IAutoMovieDeliveryContentAudit.Outcome;
 
-  /** Whether the finding blocks delivery. */
+  /** Whether the file misses what was commissioned here. It is delivered either way. */
   blocking: boolean;
 
   /** The medium the interval was measured in. */

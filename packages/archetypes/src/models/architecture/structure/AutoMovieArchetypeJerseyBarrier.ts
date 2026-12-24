@@ -13,8 +13,8 @@ export namespace AutoMovieArchetypeJerseyBarrier {
    * barrier keeps the curb and both convex sloped sections.
    * The object stands on Y = 0 and is approached from +Z.
    *
-   * @param params The scene identifier and any dimensions to fix inside their
-   *   bands.
+   * @param params The scene identifier and any dimensions the author states in
+   *   place of the published ones.
    * @param seed Resolves unspecified values.
    * @returns The model declaration with its physical inputs.
 
@@ -41,7 +41,7 @@ export namespace AutoMovieArchetypeJerseyBarrier {
    */
   export type Affordance = "edge" | "top";
 
-  /** The dimensions the author may fix inside the producer's bands. */
+  /** The dimensions the author may state, inside the published range or not. */
   export type Dimension =
     | "curb"
     | "height"

@@ -98,9 +98,7 @@ describe("estimateRecoveryCameraScene", (): void => {
       ["extra view beyond cap", (value) => (value.budget.maxViews = 4)],
       ["aggregate pixel exhaustion", (value) => (value.budget.maxPixels = 4)],
       ["seed pixel exhaustion", (value) => (value.seedBudget.maxPixels = 1)],
-      ["duplicate fourth view ID", (value) => (value.views[3].id = value.views[1].id)],
-      ["fourth view missing bytes", (value) => (value.views[3].rgb8 = new Uint8Array(2))],
-      ["fourth view invalid chart", (value) => (value.views[3].camera.focalPx[0] = 0)],
+      ["one usable view", (value) => value.views.slice(1).forEach((view) => (view.rgb8 = new Uint8Array(2)))],
       ["zero view cap", (value) => (value.budget.maxViews = 0)],
       ["zero seed pairs", (value) => (value.budget.maxSeedPairs = 0)],
       ["invalid inherited policy", (value) => (value.policy.maximumDltNullRatio = 1)],
@@ -118,6 +116,35 @@ describe("estimateRecoveryCameraScene", (): void => {
       assert.ok(!outcome.success, label);
       assert.equal(outcome.errors[0]!.kind, "admission", label);
     }
+  });
+
+  test("estimates from the usable views and returns the others at their places", (): void => {
+    const input: IAutoMovieRecoveryCameraSceneInput = createInput();
+    input.views[3]!.rgb8 = new Uint8Array(2);
+    input.views[4]!.id = input.views[1]!.id;
+    input.seedViews = [1, 3];
+    const outcome: IAutoMovieRecoveryResult<IAutoMovieRecoveryCameraSceneEstimate> = estimateRecoveryCameraScene(input);
+    assert.ok(!outcome.success && outcome.type === "partial" && outcome.value !== null);
+    assert.deepEqual(
+      outcome.errors.map(({ path }) => path),
+      ["$input.views[3].rgb8", "$input.views[4].id", "$input.seedViews"],
+    );
+    const estimate: IAutoMovieRecoveryCameraSceneEstimate = outcome.value;
+    assert.deepEqual(
+      estimate.sources.map(({ id }) => id),
+      ["scene-view-0", "scene-view-1", "scene-view-2", "scene-view-3", "view-4"],
+    );
+    assert.deepEqual(
+      [estimate.poses, estimate.featureCounts, estimate.unregisteredViews],
+      [[null, null, null, null, null], [0, 0, 0, 0, 0], [0, 1, 2, 3, 4]],
+    );
+    assert.deepEqual(estimate.registration[3], {
+      viewIndex: 3,
+      status: "not-attempted",
+      candidates: 0,
+      lastAttempt: null,
+      reasons: [outcome.errors[0]!.reason],
+    });
   });
 
   test("keeps a seed refusal for three images under the smallest positive scene limits", (): void => {

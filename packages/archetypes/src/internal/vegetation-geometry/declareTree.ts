@@ -6,6 +6,7 @@ import type {
 
 import type { AutoMovieArchetypeTree } from "../../models/nature/AutoMovieArchetypeTree";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { TREE_BREAST_HEIGHT } from "./TREE_BREAST_HEIGHT";
 import { TREE_FORMS } from "./TREE_FORMS";
 
@@ -197,7 +198,7 @@ export function declareTree(
         child: { part: "wood" },
       },
     ],
-    sites: [
+    sites: touching([
       ...(limb === undefined
         ? []
         : [
@@ -227,7 +228,7 @@ export function declareTree(
           facing: { out: { x: 0, y: 0, z: 1 } },
         },
       },
-    ],
+    ]),
     physics: {
       mass: total,
       material: "wood",

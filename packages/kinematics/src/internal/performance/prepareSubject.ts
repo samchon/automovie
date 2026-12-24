@@ -54,6 +54,7 @@ import { standingArms } from "../human-action/standingArms";
 import { motionFailure } from "../motion/motionFailure";
 import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
 import { type IRig, rigSite } from "./retainedRigs";
+import { withoutValue } from "../query-answer/withoutValue";
 
 const terminal = /^(?:thumb|index|middle|ring|little)(?:Tip|Pad)(?:Left|Right)$/;
 
@@ -104,10 +105,10 @@ export function prepareSubject(
   } else if (pose) {
     if (typeof model === "string" || !("target" in model) || model.target !== "human")
       return motionFailure("motion.entry", "parameter", id, "a human model", "Clinical coordinates require a human.");
-    const measured: IAutoMovieResult<IAutoMovieModelProducts["kinematics"], IAutoMovieCompilerFinding, null> =
+    const measured: IAutoMovieResult<IAutoMovieModelProducts["kinematics"], IAutoMovieCompilerFinding, IAutoMovieModelProducts["kinematics"] | null> =
       request.model.product({ target: "human", id: model.id, scope: model.scope },
       { type: "kinematics", pose: pose.pose });
-    if (!measured.success) return measured;
+    if (!measured.success) return withoutValue(measured);
     const { arms, legs } = pose.pose;
     clinical = {
       pose: {
@@ -251,11 +252,11 @@ export function prepareSubject(
     let skeleton: IAutoMovieSkeleton | null | undefined;
     if (human) {
       const rig = request.model.product(human, { type: "humanoid" });
-      if (!rig.success) return rig;
+      if (!rig.success) return withoutValue(rig);
       skeleton = rig.value.skeleton;
       if (polygon) {
         const bind = request.model.product(human, { type: "polygonBind" });
-        if (!bind.success) return bind;
+        if (!bind.success) return withoutValue(bind);
         display = AutoMovieHumanModel.prepareDisplay(rig.value, bind.value);
       }
       const soles = (mass && shaped) || snapshot.timing.humans?.some((a) => a.row.performer === id && (a.travel || a.intercept ||
@@ -268,13 +269,13 @@ export function prepareSubject(
         if (!result.success) {
           // A missing optional observation withholds the sole verdict only.
           if (!names.has(site)) continue;
-          return result;
+          return withoutValue(result);
         }
         sites.set(site, humanSocket(result.value));
       }
     } else {
       const scene = request.model.product(model, { type: "scene" });
-      if (!scene.success) return scene;
+      if (!scene.success) return withoutValue(scene);
       skeleton = scene.value.skeleton;
     }
     if (skeleton) {
@@ -284,13 +285,13 @@ export function prepareSubject(
       if (human && resting) {
         const weighed = mass || physical || walks ? request.model.product(human, { type: "humanSegments" }) : undefined;
         // A walk weighs its legs where it can. A body without a mass walks on published shares.
-        if (weighed && !weighed.success && (mass || physical)) return weighed;
+        if (weighed && !weighed.success && (mass || physical)) return withoutValue(weighed);
         if (weighed?.success) {
           standingBody = weighed.value;
           standingGeometry = standingBody;
         } else {
           const solids = request.model.product(human, { type: "solids" });
-          if (!solids.success) return solids;
+          if (!solids.success) return withoutValue(solids);
           const geometry = carrierGeometry(declared, solids.value);
           if (!geometry) return motionFailure("motion.stand", "reference", id,
             "posed carriers for all solids", "A standing collider has no matching physical bone.");
@@ -352,7 +353,7 @@ export function prepareSubject(
   }
   if (!human && (seatPoints.size || transfer)) {
     const stations = request.model.product(model, { type: "affordances" });
-    if (!stations.success) return stations;
+    if (!stations.success) return withoutValue(stations);
     const saddleDepths = new Map<string, number>();
     const roundHandles = new Set<string>();
     for (const site of stations.value) {
@@ -385,7 +386,7 @@ export function prepareSubject(
       const prepared: ReturnType<Model["prepare"]> = request.model.prepare(model, {
         tables: modelSites.length ? ["site"] : [], sites: modelSites,
       });
-      if (!prepared.success) return prepared;
+      if (!prepared.success) return withoutValue(prepared);
       reader = prepared.value;
       for (const joint of reader.joints) {
         const parent: IAutoMovieTransform | undefined = joint.parent === null ? placement : joints.get(joint.parent);
@@ -402,16 +403,16 @@ export function prepareSubject(
         const local = retained && bones && rigSite(retained, bones, name);
         if (local) world = Transform.compose(placement, Transform.of(local.position, local.rotation));
       } else if (frame.type === "part") {
-        const features: IAutoMovieResult<IAutoMovieModelProducts["features"], IAutoMovieCompilerFinding, null> =
+        const features: IAutoMovieResult<IAutoMovieModelProducts["features"], IAutoMovieCompilerFinding, IAutoMovieModelProducts["features"] | null> =
           request.model.product(model, { type: "features" });
-        if (!features.success) return features;
+        if (!features.success) return withoutValue(features);
         const matches: IAutoMovieModelProducts.IFeature[] = features.value.filter((f) => f.source.feature === frame.feature &&
           f.source.path.length === frame.path.length && f.source.path.every((key, i) => key === frame.path[i]));
         if (matches.length === 1) world = Transform.compose(placement, matches[0]!.frame);
       } else {
-        const result: IAutoMovieResult<IAutoMovieModelSiteSample, IAutoMovieCompilerFinding, null> =
+        const result: IAutoMovieResult<IAutoMovieModelSiteSample, IAutoMovieCompilerFinding, IAutoMovieModelSiteSample | null> =
           reader!.read({ type: "site", id: name, state: {}, placement });
-        if (!result.success) return result;
+        if (!result.success) return withoutValue(result);
         world = result.value.frame;
       }
       if (!world) return motionFailure("motion.frame", "reference", name, "a unique requested frame",
@@ -440,7 +441,7 @@ export function prepareSubject(
     for (const name of names) {
       const measurement = request.model.product(human, { type: "bodyMeasure", name });
       if (measurement.success) measures.set(name, measurement.value);
-      else if (row.measures?.includes(name) || transfer && name === "thighRadius") return measurement;
+      else if (row.measures?.includes(name) || transfer && name === "thighRadius") return withoutValue(measurement);
     }
     retained = { ...retained, attributes: row.profile?.attributes, measures,
       hipHeight: measures.get("hipHeight"), stature: measures.get("stature") };
@@ -455,19 +456,19 @@ export function prepareSubject(
     const weight = walks && !standingGeometry && !physical && !mass ? request.model.product(human, { type: "humanSegments" }) : undefined;
     if (physical) {
       const profile = request.model.product(human, { type: "profile" });
-      if (!profile.success) return profile;
+      if (!profile.success) return withoutValue(profile);
       retained = { ...retained, profile: profile.value, segments: profile.value };
     } else if (standingGeometry) {
       retained = standingBody ? { ...retained, segments: standingBody } : { ...retained, geometry: standingGeometry };
     } else if (mass) {
       const body = request.model.product(human, { type: "humanSegments" });
-      if (!body.success) return body;
+      if (!body.success) return withoutValue(body);
       retained = { ...retained, segments: body.value };
     } else if (weight?.success) {
       retained = { ...retained, segments: weight.value };
     } else if (!marker || hip || floor || ladder || goals.skin || row.clothed) {
       const solids = request.model.product(human, { type: "solids" });
-      if (!solids.success) return solids;
+      if (!solids.success) return withoutValue(solids);
       const geometry = carrierGeometry(retained.parents, solids.value);
       if (!geometry) return motionFailure("motion.frame", "reference", id,
         "posed carriers for all solids", "A query collider has no matching physical bone.");
@@ -495,9 +496,9 @@ export function prepareSubject(
       }
     }
   } else if (shaped) {
-    const result: IAutoMovieResult<IAutoMovieModelProducts["solids"], IAutoMovieCompilerFinding, null> =
+    const result: IAutoMovieResult<IAutoMovieModelProducts["solids"], IAutoMovieCompilerFinding, IAutoMovieModelProducts["solids"] | null> =
       request.model.product(model, { type: "solids" });
-    if (!result.success) return result;
+    if (!result.success) return withoutValue(result);
     const toWorld: ReturnType<typeof Rigid.prepareCompose> = Rigid.prepareCompose(root);
     for (const [partId, solids] of Object.entries(result.value))
       for (const shape of solids) {
@@ -515,7 +516,7 @@ export function prepareSubject(
   if (demand.display?.includes(id)) {
     const publication: ReturnType<Model["compile"]> = "model" in model
       ? { success: true, value: model } : request.model.compile(model);
-    if (!publication.success) return publication;
+    if (!publication.success) return withoutValue(publication);
     for (let p = 0; p < publication.value.model.parts.length; ++p) {
       const part = publication.value.model.parts[p]!;
       if (part.geometry.type !== "mesh") continue;

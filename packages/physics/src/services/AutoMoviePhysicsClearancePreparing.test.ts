@@ -7,7 +7,7 @@ import { AutoMoviePhysicsClearancePreparing } from "./AutoMoviePhysicsClearanceP
 describe("Solids that are asked for distances", (): void => {
   const still = { x: 0, y: 0, z: 0, w: 1 };
   const at = (x: number, y: number, z: number): IAutoMovieRigidTransform => ({ position: { x, y, z }, rotation: still });
-  const prepare = (links: readonly AutoMoviePhysicsClearancePreparing.ILink[]): IAutoMovieStagingResult<AutoMoviePhysicsClearancePreparing.IPrepared> =>
+  const prepare = (links: readonly AutoMoviePhysicsClearancePreparing.ILink[]): IAutoMovieStagingResult<AutoMoviePhysicsClearancePreparing.IPrepared, AutoMoviePhysicsClearancePreparing.IPrepared> =>
     AutoMoviePhysicsClearancePreparing.prepare({ links });
   const surface = (positions: readonly number[], indices: readonly number[], closed: boolean): IAutoMovieRigSolidMesh => ({
     kind: "mesh", id: "surface", material: "stone", transform: at(0, 0, 0), positions: Float64Array.from(positions), indices: Uint32Array.from(indices), closed,
@@ -52,7 +52,7 @@ describe("Solids that are asked for distances", (): void => {
     assert.ok(cores?.[0] && cores[1] === null && trees?.[0] === null && trees[1]);
   });
 
-  test("a ground that is no plane becomes triangles, and one that its rule does not cover is refused", (): void => {
+  test("a ground that is no plane becomes triangles, and one that its rule covers in part has that part", (): void => {
     const graded = (width: number): readonly AutoMoviePhysicsClearancePreparing.ILink[] => [{ parent: -1, line: null, solids: [{
       kind: "terrain", id: "field", material: "earth", ground: {
         kind: "ground", spaceId: "field", surfaceId: "field", key: "field", holes: [], boundary: [{ x: 0, z: 0 }, { x: 2, z: 0 }, { x: 2, z: 2 }, { x: 0, z: 2 }],
@@ -66,19 +66,26 @@ describe("Solids that are asked for distances", (): void => {
     const half = prepare(graded(1));
     assert.ok(!half.success);
     assert.match(half.errors[0]?.reason ?? "", /field/);
+    assert.equal(half.value.faults[0], half.errors[0]?.reason);
+    assert.ok(half.value.trees[0]?.[0]);
   });
 
-  test("a carrier behind what it carries is refused", (): void => {
-    assert.equal(prepare([{ parent: 1, line: null, solids: [] }, { parent: -1, line: null, solids: [] }]).success, false);
+  test("a carrier behind what it carries is none, and the link says so", (): void => {
+    const { success, value } = prepare([{ parent: 1, line: null, solids: [] }, { parent: -1, line: null, solids: [] }]);
+    assert.equal(success, false);
+    assert.equal(value.links[0]?.parent, -1);
+    assert.deepEqual(value.faults.map((fault) => fault !== null), [true, false]);
   });
 
-  test("a closed surface with a missing side is refused, and as an open one it is taken", (): void => {
+  test("a closed surface with a missing side is told and taken as an open one", (): void => {
     assert.equal(prepare(alone(surface(CORNERS, SIDES, true))).success, true);
     const open = prepare(alone(surface(CORNERS, SIDES.slice(0, 9), true)));
     assert.ok(!open.success);
     assert.deepEqual(open.errors[0]?.segments, ["links", 0, "solids", 0]);
     assert.match(open.errors[0]?.reason ?? "", /surface/);
-    assert.equal(prepare(alone(surface(CORNERS, SIDES.slice(0, 9), false))).success, true);
+    const stated = prepare(alone(surface(CORNERS, SIDES.slice(0, 9), false)));
+    assert.equal(stated.success, true);
+    assert.deepEqual([open.value.links, open.value.trees, open.value.balls], [stated.value.links, stated.value.trees, stated.value.balls]);
     // A side that is wound the other way round does not close it either.
     assert.equal(prepare(alone(surface(CORNERS, [...SIDES.slice(0, 9), 1, 3, 2], true))).success, false);
   });
@@ -89,10 +96,16 @@ describe("Solids that are asked for distances", (): void => {
     assert.equal(prepare(alone(surface(own, SIDES.map((_, index) => index), true))).success, true);
   });
 
-  test("what is no surface is refused, all of it at once", (): void => {
+  test("what is no surface is told, all of it at once, and the solids beside it stay", (): void => {
     const wrong = [surface(CORNERS, [], false), surface(CORNERS, [0, 1], false), surface(CORNERS, [0, 1, 7], false), surface([0, 0, 0, 1, 0, 0, 2, 0, 0], [0, 1, 2], false)];
-    const answer = prepare([{ parent: -1, line: null, solids: wrong }]);
+    const good: IAutoMovieRigSolidMesh = surface(CORNERS, SIDES, true);
+    const answer = prepare([{ parent: -1, line: null, solids: [...wrong, good] }]);
     assert.ok(!answer.success);
     assert.equal(answer.errors.length, wrong.length);
+    const { value } = prepare(alone(good));
+    assert.deepEqual([answer.value.links, answer.value.trees, answer.value.balls], [value.links, value.trees, value.balls]);
+    // One triangle with a wrong corner does not take the others away.
+    const { value: part } = prepare(alone(surface(CORNERS, [...SIDES.slice(0, 9), 1, 2, 9], false)));
+    assert.deepEqual(part.trees, prepare(alone(surface(CORNERS, SIDES.slice(0, 9), false))).value.trees);
   });
 });

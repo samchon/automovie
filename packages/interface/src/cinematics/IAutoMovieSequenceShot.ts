@@ -52,6 +52,11 @@ export namespace IAutoMovieSequenceShot {
     readonly node: string;
     readonly component: IAutoMovieNodeChannel["path"];
     /**
+     * The one link of a body of a staging that has to continue. Absent, the whole
+     * body. A performance measures no link, so there it is refused.
+     */
+    readonly link?: string;
+    /**
      * Inclusive maximum change in metres for translation, radians along the
      * shortest arc for rotation, or maximum absolute component difference
      * for dimensionless scale and weights.

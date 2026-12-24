@@ -1,32 +1,26 @@
 # Generation
 
-Respect the authorized budget, media rights and submission permissions.
+Stay within the authorized budget, take limit, media rights and submission permissions.
 
-## Requests
+## First path
 
-### First path
+For a required cue the endpoint has yet to demonstrate, try the planned inputs on one representative [request](requests.md). Decode the take and compare cue, identity and action, and [listen](../../audio/listening.md) to native sound with picture. Correct source, input or model failures before preparing further requests. Adopt a trial take only through the checks below.
 
-For a required cue the endpoint has yet to demonstrate, try the planned inputs on one representative [request](requests.md). Decode the take and compare cue, identity and action. For native sound, [listen](../../audio/listening.md#listening-and-acceptance) with picture.
+## Submission
 
-Correct source, input or model failures before preparing further requests. Reuse a trial take only after checking it against the accepted screenplay and reviewed hint and passing [adoption checks](#inspection-and-choice).
+Run the [pre-submission check](prompts.md#pre-submission-check), and record exact input bytes and source revision. Check content policy, refusal billing and account limits. Describe scripted movement and impact, and refer refused beats to the user for an allowed alternative.
 
-### Submission
+Check the existing job before retrying. Keep downloaded originals separate.
 
-Check the [request record](requests.md#record) and [prompt](prompts.md#pre-submission-check). Supply missing cues at the source or through a supported input. Record exact input bytes and source revision under [media records](../../production/media-records.md).
-
-Check content policy, refusal billing and account limits. Describe scripted movement and impact. Refer refused beats to the user for an allowed alternative.
-
-Submit through the adopted connector, CLI or API within cost and quality limits. Check the existing job before retrying. Keep downloaded originals separate.
-
-## Takes
-
-### Inspection and choice
+## Inspection and choice
 
 <!-- @reference [fal's clay-render case study](https://blog.fal.ai/from-clay-3d-render-to-a-real-action-short-a-3d-to-ai-pipeline-with-total-control/) describes correcting the framing in the source camera. -->
 
-Stay within the recorded take limit. Stop a batch on repeated failure from a shared input or setting. Inspect promoted drafts before adoption.
+Stop a batch on repeated failure from a shared input or setting.
 
-Compare matched hint and take frames for contacts, outcomes, identity, placement, camera and motion. Before adoption, decode the intended interval under [capture timing](../../visual-debugging/capture.md#times) and watch continuously. Obtain missing [listening](../../audio/listening.md#listening-and-acceptance) or playback observations from the designated reviewer.
+Compare matched hint and take frames for contacts, outcomes, identity, placement, camera and motion, including crops, zooms and recentering. Before adoption, decode the intended interval under [capture timing](../../visual-debugging/capture.md#times), watch it continuously and obtain missing listening or playback observations from the designated reviewer.
+
+[Prove the cause](../../visual-debugging/correction-rounds.md#proving-causes) of a repeated flaw with the same seed. When the endpoint accepts no seed, repeat the pair within the budget.
 
 | Flaw | Repair |
 | --- | --- |
@@ -35,16 +29,8 @@ Compare matched hint and take frames for contacts, outcomes, identity, placement
 | Repeated framing loss | Compare hint, request and take. Correct the [source camera](../../motion/shot.md#frame-the-action) if the hint loses framing |
 | Motion or camera drift in the take | Revise inputs, shorten the interval or adjust a supported control for that cue |
 
-### Placement in time
+## Placement in time
 
 <!-- @reference The [FFmpeg filter guide](https://ffmpeg.org/ffmpeg-filters.html) covers trim, setpts and fps. -->
 
-Place takes by decoded timestamps and time base. Distinguish trims, retimes and rebases. Check that aligned picture and sound retain required material.
-
-If an extension returns its input joined to new footage, place only the new footage. Measure every edit. Recheck new takes, trims and speed changes against their neighbors.
-
-Choose in and out frames from consecutive frames and [record](../../production/media-records.md#records) them within the available range.
-
-## Handoff
-
-[Finish](finishing.md) the takes and recheck altered intervals and joins. Hand timing, source relationships and limits to assembly.
+Place takes by decoded timestamps and time base, and distinguish trims, retimes and rebases. If an extension returns its input joined to new footage, place only the new footage. Choose in and out frames from consecutive frames and record them. Recheck new takes, trims and speed changes against their neighbors, with picture and sound aligned.

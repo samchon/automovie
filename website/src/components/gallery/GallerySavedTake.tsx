@@ -3,7 +3,7 @@
 import { type ReactElement, useEffect, useState } from "react";
 
 import { SITE_BASE } from "../../SITE_BASE";
-import type { IPlaygroundComposition, IPlaygroundRefusal, IScene } from "@automovie/gallery";
+import type { IPlaygroundComposition, IScene } from "@automovie/gallery";
 import type { IAutoMovieError } from "@automovie/interface";
 import type { SceneClock } from "../../scenes/SceneClock";
 import type { IScenePlayer } from "../../scenes/structures/IScenePlayer";
@@ -12,12 +12,17 @@ import { useSceneClock } from "../scenes/useSceneClock";
 import { Transport } from "../stage/Transport";
 import { TransportKeys } from "../stage/TransportKeys";
 
-/** A legacy fragment that carries either a saved composition or a reading error. */
-type Saved = { composition: IPlaygroundComposition } | { error: string };
+/** What a legacy fragment carries: a composition, or none that can be read. */
+interface ISaved {
+  composition: IPlaygroundComposition | null;
+
+  /** The parts of the address that cannot be read. */
+  lost: readonly IAutoMovieError[];
+}
 
 /** Keep saved composition links and the old archetype queries readable. */
 export function GallerySavedTake(): ReactElement | null {
-  const [saved, setSaved] = useState<Saved | null>(null);
+  const [saved, setSaved] = useState<ISaved | null>(null);
   const [open, setOpen] = useState<boolean>(false);
   useEffect((): (() => void) => {
     let alive: boolean = true;
@@ -25,25 +30,17 @@ export function GallerySavedTake(): ReactElement | null {
       const { hash, search }: Location = window.location;
       setOpen(false);
       setSaved(null);
-      if (hash.length > 1)
-        try {
-          // The reader of an address knows the bodies and motions of old
-          // versions, so only a page with a fragment loads it.
-          const { PlaygroundAddress } = await import("@automovie/gallery");
-          const composition: IPlaygroundComposition | null =
-            PlaygroundAddress.decode(hash);
-          if (!alive || window.location.hash !== hash) return;
-          if (composition !== null) {
-            setSaved({ composition });
-            return;
-          }
-        } catch (error: unknown) {
-          if (alive && window.location.hash === hash)
-            setSaved({
-              error: error instanceof Error ? error.message : String(error),
-            });
+      if (hash.length > 1) {
+        // The reader of an address knows the bodies and motions of old
+        // versions, so only a page with a fragment loads it.
+        const { PlaygroundAddress } = await import("@automovie/gallery");
+        const read = PlaygroundAddress.decode(hash);
+        if (!alive || window.location.hash !== hash) return;
+        if (!read.success || read.value !== null) {
+          setSaved({ composition: read.value, lost: read.success ? [] : read.errors });
           return;
         }
+      }
       const fields: URLSearchParams = new URLSearchParams(search);
       const archetype: boolean = [...fields.keys()].some(
         (key: string): boolean =>
@@ -67,11 +64,14 @@ export function GallerySavedTake(): ReactElement | null {
   return (
     <section className="am-gallery-saved" aria-labelledby="am-saved-title">
       <h2 id="am-saved-title">Saved take</h2>
-      {"error" in saved ? (
-        <p className="am-danger-text" role="alert">
-          {saved.error}
-        </p>
-      ) : open ? (
+      {saved.lost.length === 0 ? null : (
+        <ul className="am-danger-text" role="alert">
+          {saved.lost.map((error, index) => (
+            <li key={index}>{error.reason} {error.fix}</li>
+          ))}
+        </ul>
+      )}
+      {saved.composition === null ? null : open ? (
         <SavedPlayer composition={saved.composition} />
       ) : (
         <button
@@ -92,7 +92,7 @@ function SavedPlayer(props: {
 }): ReactElement {
   const clock: SceneClock = useSceneClock();
   const [ready, setReady] = useState<boolean>(false);
-  const [refusal, setRefusal] = useState<IPlaygroundRefusal | undefined>();
+  // The view itself lists the findings of a take that does not play as declared.
   const [warnings, setWarnings] = useState<readonly IAutoMovieError[]>([]);
   const [scene] = useState<IScene>(
     (): IScene => ({
@@ -110,7 +110,6 @@ function SavedPlayer(props: {
       needs: [],
     }),
   );
-  const findings: IAutoMovieError[] = [...(refusal?.errors ?? []), ...warnings];
   return (
     <TransportKeys clock={clock} label="Saved take player">
       <SceneView
@@ -118,31 +117,24 @@ function SavedPlayer(props: {
         take={0}
         clock={clock}
         orbit
-        preview
         onLoad={(player: IScenePlayer): void => {
           clock.load(player);
           setReady(true);
-          setRefusal(player.refusal);
-          setWarnings(player.warnings ?? []);
+          setWarnings(player.refusal === undefined ? player.warnings ?? [] : []);
         }}
       />
       {ready ? <Transport clock={clock} /> : null}
-      {refusal === undefined && findings.length === 0 ? null : (
+      {warnings.length === 0 ? null : (
         <div role="status">
-          {refusal === undefined ? <p>Motion warnings</p> : (
-            <p className="am-danger-text">Preview with motion errors</p>
-          )}
-          {findings.length > 0 ? (
-            <ul>
-              {findings.map((error, index) => (
-                <li key={index}>
-                  {error.severity === "warning" ? "Warning. " : ""}
-                  {error.location?.subject ? `${error.location.subject} ` : ""}
-                  {error.path} {error.reason}. {error.fix}
-                </li>
-              ))}
-            </ul>
-          ) : <p>{refusal?.message}</p>}
+          <p>Motion warnings</p>
+          <ul>
+            {warnings.map((error, index) => (
+              <li key={index}>
+                {error.location?.subject ? `${error.location.subject} ` : ""}
+                {error.path} {error.reason}. {error.fix}
+              </li>
+            ))}
+          </ul>
         </div>
       )}
     </TransportKeys>

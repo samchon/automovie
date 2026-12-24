@@ -12,7 +12,7 @@ test("zero completed years stays unsupported and round-trips exactly", (): void 
     { type: "mass", massKg: 64, ageYears: -0 },
   );
   assert.ok(result.success);
-  assert.equal(result.value.prior.ageYears, 0);
+  assert.equal(result.value.prior?.ageYears, 0);
   assert.equal(result.value.inferred.length, 0);
   const restored: ReturnType<typeof AutoMovieHumanParameters.restoreBodyEstimate> =
     AutoMovieHumanParameters.restoreBodyEstimate(result.value.identity);

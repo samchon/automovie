@@ -99,7 +99,8 @@ test("a limb that jumps over a cut is found although the root stays", (): void =
   assert.equal(turned.number, 1);
   assert.ok(Math.abs(turned.change - Math.PI / 6) < 1e-7);
   assert.deepEqual(compareBodies(before, after, "translation"), { number: 1, change: 0.2 });
-  assert.deepEqual(compareBodies(before, after, "translation", 0), { number: 0, change: 0 });
+  assert.deepEqual(compareBodies(before, after, "translation", [0]), { number: 0, change: 0 });
+  assert.deepEqual(compareBodies(before, after, "values", [1]), { number: 1, change: 0.5 });
   assert.deepEqual(compareBodies(before, after, "values"), { number: 0, change: 30 });
   assert.deepEqual(compareBodies({ values: new Float64Array(), frames: before.frames }, { values: new Float64Array(), frames: after.frames }, "values"),
     { number: -1, change: 0 });

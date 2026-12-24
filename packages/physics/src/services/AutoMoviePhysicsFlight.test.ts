@@ -31,11 +31,13 @@ describe("A free body", (): void => {
     assert.ok(flight.success, flight.success ? "" : flight.errors[0].reason);
     return flight.value;
   };
-  const refuse = (props: Partial<AutoMoviePhysicsFlight.IProps>): { readonly kind: string; readonly value: unknown } => {
+  /** The flight that is given with something wrong, and all that is told of it. */
+  const tell = (props: Partial<AutoMoviePhysicsFlight.IProps>): { readonly flight: AutoMoviePhysicsFlight.IFlight; readonly kinds: readonly string[]; readonly value: readonly number[] } => {
     const flight = ask(props);
-    assert.ok(!flight.success);
-    const [{ kind, value }] = flight.errors;
-    return { kind, value };
+    const told = [...(flight.success ? [] : flight.errors), ...(flight.warnings ?? [])];
+    // What is assumed only warns, and everything else says that the flight is another one.
+    assert.equal(flight.success, told.every(({ kind }) => kind === "missing"));
+    return { flight: flight.value, kinds: told.map(({ kind }) => kind), value: told[0].value as readonly number[] };
   };
   const near = (actual: number, expected: number, error: number): void => assert.ok(Math.abs(actual - expected) <= error, `${actual} is not ${expected}`);
   /** Numbers that look drawn and are the same in every run. */
@@ -193,13 +195,21 @@ describe("A free body", (): void => {
     });
     const target = Quaternion.fromAxisAngleVector(vector(0.3, 0.4, -0.5));
     const curve = line("attitude", [target.x, target.y, target.z, target.w], []);
-    for (const turns of [null, { axis: vector(0, 0, 1), count: 1 }, { axis: vector(0, 0, 1), count: -2 }]) {
+    for (const turns of [null, { axis: vector(0, 0, 1), count: 1 }, { axis: vector(0, 0, 1), count: -1 }, { axis: vector(0, 0, 1), count: -2 }]) {
       const flight = fly({ body: { ...slab, shape }, interval: { start: 0, end: 1 }, start: { ...open(), velocity: zero, turning: null }, wishes: [{ type: "attitude", statement: 1, second: 1, at: curve, turns }] });
       near(apart(read(flight, 1).attitude, target), 0, Math3.radians(0.1));
-      // The turns about the axis, summed over the stored curve.
+      // The turns about the axis, summed over the stored curve. The body sways, so they miss a whole number.
       let angle: number = 0;
-      for (let second: number = 0.0005; second < 1; second += 0.001) angle += 0.001 * read(flight, second).turning.z;
-      near(angle, -0.5 + 2 * Math.PI * (turns?.count ?? 0), 1.5);
+      // The curve of the quaternion has no jump, so its sign at the end tells an odd number from an even one.
+      let side: number = 1;
+      for (let second: number = 0.0005; second < 1; second += 0.001) {
+        const [now, next] = [read(flight, second), read(flight, Math.min(1, second + 0.001))];
+        angle += 0.001 * now.turning.z;
+        side *= Math.sign(now.attitude.x * next.attitude.x + now.attitude.y * next.attitude.y + now.attitude.z * next.attitude.z + now.attitude.w * next.attitude.w);
+      }
+      const { x, y, z, w } = read(flight, 1).attitude;
+      near(angle, -0.5 + 2 * Math.PI * (turns?.count ?? 0), Math.PI);
+      assert.equal(side * Math.sign(x * target.x + y * target.y + z * target.z + w * target.w), (turns?.count ?? 0) % 2 === 0 ? 1 : -1);
     }
   });
 
@@ -233,6 +243,37 @@ describe("A free body", (): void => {
     const press = 5 * 9.81;
     const brake = ((2 / 3) * 0.5 * press * Math.sqrt(2 * radius * press * compliance)) / (0.4 * 5 * radius * radius);
     const { stretches } = fly({ body: ball(radius, 5, 0.4), start, solids: [floor({ response: { friction: 0.5, restitution: 0, stated: true, compliance } })] });
+    assert.deepEqual(stretches.map(({ kind }) => kind), ["spins", "rests"]);
+    near(stretches[0].interval.end, turning / brake, 1e-3);
+  });
+
+  test("a ball slides with the friction in motion and rolls as long as that at rest bears it", (): void => {
+    const [speed, radius, friction, sliding] = [3, 0.1, 0.5, 0.2];
+    const response = { friction, sliding, restitution: 0, stated: true, compliance: null };
+    const level = fly({ body: ball(radius, 5, 0.4), interval: { start: 0, end: 4 }, start: closed(vector(0, radius), vector(speed)), solids: [floor({ response })] });
+    assert.deepEqual(level.stretches.map(({ kind }) => kind), ["slides", "rolls"]);
+    near(level.stretches[0].interval.end, speed / (sliding * 9.81 * 3.5), 1e-9);
+    // At 45 degrees a roll asks for 2 / 7 of the push.
+    const angle = Math3.radians(45);
+    const slope = floor({ response, attitude: line("attitude", [0, 0, Math3.sin(angle / 2), Math3.cos(angle / 2)], []) });
+    const flight = fly({ body: ball(radius, 5, 0.4), interval: { start: 0, end: 1 }, start: closed(vector(-radius * Math3.sin(angle), radius * Math3.cos(angle)), zero), solids: [slope] });
+    assert.deepEqual(flight.stretches.map(({ kind }) => kind), ["rolls"]);
+    const strange = tell({ body: ball(radius, 5, 0.4), interval: { start: 0, end: 4 }, start: closed(vector(0, radius), vector(speed)), solids: [floor({ response: { ...response, friction: sliding, sliding: friction } })] });
+    assert.deepEqual(strange.kinds, ["conflict"]);
+    near(strange.flight.stretches[0].interval.end, speed / (sliding * 9.81 * 3.5), 1e-9);
+  });
+
+  test("a spin is braked by the patch on which a ball lies in a measured layer", (): void => {
+    const [radius, mass, turning, depth, friction] = [0.1, 5, 4, 0.002, 0.5];
+    const press = mass * 9.81;
+    // The layer gives evenly, so the ball rests where it has pushed away this much of it.
+    const steep = press / ((Math.PI * depth * depth * (3 * radius - depth)) / 3);
+    const pressed = { area: 0.01, rows: [{ force: steep * 0.01 * 0.001, depth: 0.001 }], greatest: 0.02 };
+    const brake = ((2 / 3) * friction * press * Math.sqrt(2 * radius * depth)) / (0.4 * mass * radius * radius);
+    const { stretches } = fly({
+      body: ball(radius, mass, 0.4), start: closed(vector(0, radius), zero, vector(0, Math3.degrees(turning))),
+      solids: [floor({ response: { friction, restitution: 0, stated: true, compliance: null, pressed } })],
+    });
     assert.deepEqual(stretches.map(({ kind }) => kind), ["spins", "rests"]);
     near(stretches[0].interval.end, turning / brake, 1e-3);
   });
@@ -301,6 +342,13 @@ describe("A free body", (): void => {
     near(read(passed, 0.1).speed.x, behind, 0.05);
     const time = (1 - radius) / speed + ((speed - behind) * mass) / force;
     near(read(passed, 0.1).place.x, thick + radius + behind * (0.1 - time), 5e-3);
+    // Both the way in and the way out are told.
+    assert.deepEqual([passed.touches.length, passed.exits.map(({ solid }) => solid), stuck.exits], [1, [0], []]);
+    near(passed.exits[0].second, time, 1e-4);
+    // One that begins in the middle of the wall has the rest of it before itself.
+    const inner = fly({ body: ball(radius, mass, 0.4), gravity: zero, interval: { start: 0, end: 0.1 }, start: closed(vector(0.05), vector(speed)), solids: [wall(thick)] });
+    near(read(inner, 0.1).speed.x, Math.sqrt(speed * speed - (2 * force * (0.05 + radius)) / mass), 0.05);
+    assert.equal(inner.exits.length, 1);
   });
 
   test("the same dart sticks, passes, goes in or bounces as the pair states", (): void => {
@@ -325,6 +373,26 @@ describe("A free body", (): void => {
     near(read(inside, 1).speed.z, 0.5, 1e-6);
   });
 
+  test("a ball meets a side at the root of its way, an edge behind it, and another ball at their radii", (): void => {
+    const [radius, end] = [0.1, 2];
+    // Against a plate that is turned about Z and slides along X, the way across it is a parabola.
+    for (const [degrees, slide] of [[0, 0], [20, 0], [-35, 1.5]]) {
+      const [sine, cosine] = [Math3.sin(Math3.radians(degrees)), Math3.cos(Math3.radians(degrees))];
+      const plate = floor({ keeps: false, place: line("place", [0, 0, 0], [slide, 0, 0]), attitude: line("attitude", [0, 0, Math3.sin(Math3.radians(degrees / 2)), Math3.cos(Math3.radians(degrees / 2))], []) });
+      const { stopped } = fly({ body: ball(radius, 1, 0.4), interval: { start: 0, end }, start: closed(vector(0, 3), vector(0.5)), solids: [plate] });
+      const [a, b, c] = [-4.905 * cosine, -(0.5 - slide) * sine, 3 * cosine - radius];
+      near(stopped!.second, (-b - Math.sqrt(b * b - 4 * a * c)) / (2 * a), 1e-9);
+    }
+    // Beside the plate the plane of its top is passed first, and the edge is met later or never.
+    const table = floor({ keeps: false, solid: block(vector(1, 0.5, 1), vector(0, -0.5)) });
+    const beside = (x: number): AutoMoviePhysicsFlight.IFlight => fly({ body: ball(radius, 1, 0.4), interval: { start: 0, end }, start: closed(vector(x, 1), zero), solids: [table] });
+    assert.equal(beside(1.1001).stopped, null);
+    // Its centre is 0.06 m beside the edge, so it lies 0.08 m above it at the touch.
+    near(beside(1.06).stopped!.second, Math.sqrt((2 * 0.92) / 9.81), 1e-6);
+    const other = floor({ keeps: false, solid: { kind: "sphere", id: "other", material: "stone", radius: 0.4, transform: { position: vector(0.3), rotation: still } } });
+    near(fly({ body: ball(radius, 1, 0.4), interval: { start: 0, end }, start: closed(vector(0, 3), zero), solids: [other] }).stopped!.second, Math.sqrt((2 * 2.6) / 9.81), 1e-9);
+  });
+
   test("a body that is no ball, and a ball on an edge, are handed on at the touch", (): void => {
     const body: AutoMoviePhysicsFlight.IBody = { ...slab, solids: [block(vector(0.1, 0.1, 0.2), zero)] };
     const box = fly({ body, start: closed(vector(0, 1.32625), zero), solids: [floor()] });
@@ -344,7 +412,7 @@ describe("A free body", (): void => {
 
   /** What acts on a body of one link in still or streaming space. */
   const prepare = (law: AutoMoviePhysicsInfluencePreparing.ILaw, solids: readonly IAutoMovieRigSolid[], mass: number, gravity: IAutoMovieVector3, flow: IAutoMovieRigFlow | null = null): AutoMoviePhysicsInfluencePreparing.IReader => {
-    const reader = AutoMoviePhysicsInfluencePreparing.prepare({ laws: [law], gravity, interval: { start: 0, end: 20 }, body: { body: 0, links: [{ mass, centre: zero, solids, flow, moves: null }] } });
+    const reader = AutoMoviePhysicsInfluencePreparing.prepare({ laws: [law], gravity, interval: { start: 0, end: 20 }, tolerance: 0.001, body: { body: 0, links: [{ mass, centre: zero, solids, flow, moves: null }] } });
     assert.ok(reader.success);
     return reader.value;
   };
@@ -389,11 +457,32 @@ describe("A free body", (): void => {
     }
   });
 
-  test("an even field is one more weight, and needs the mass", (): void => {
+  test("an even field is one more weight, and assumes a mass that nobody states", (): void => {
     const outside = prepare({ ...base, type: "field", in: world, even: vector(2), central: 0 }, [], 5, vector(0, -9.81));
     const flight = fly({ start: closed(zero, zero), outside });
     near(Vector.distance(read(flight, 2).place, vector(4, -19.62)), 0, 1e-9);
-    assert.equal(refuse({ body: { ...slab, mass: null }, start: closed(zero, zero), outside }).kind, "missing");
+    // It pulls with 10 newtons. Of a body without a solid one kilogram is assumed.
+    const light = tell({ body: { ...slab, mass: null }, start: closed(zero, zero), outside });
+    assert.deepEqual([light.kinds, light.value], [["missing"], [0, 1]]);
+    near(Vector.distance(read(light.flight, 2).place, vector(20, -19.62)), 0, 1e-9);
+    // Under its weight alone nothing asks for the mass.
+    fly({ body: { ...slab, mass: null }, start: closed(zero, zero, vector(0, 0, 30)) });
+  });
+
+  test("a tie that is pulled too hard lets go on the way", (): void => {
+    // Two metres long, it pulls 250 newtons for each metre more, and lets go at 40: 0.16 metres deeper.
+    const outside = prepare({
+      ...base, type: "tie", a: { type: "moves", move: { place: line("place", [0, 3, 0], []), attitude: line("attitude", [0, 0, 0, 1], []) } }, over: [],
+      b: { type: "link", body: 0, link: 0, at: { position: zero, rotation: still } },
+      length: { kind: "scalar", width: 1, times: Float64Array.of(0, 20), coefficients: Float64Array.of(2, 0, 0, 0) }, stretch: 500, damping: 0, breaks: 40,
+    }, [], 5, vector(0, -9.81));
+    const flight = fly({ start: closed(vector(0, 1), zero), outside });
+    assert.deepEqual(flight.parted.map(({ statement }) => statement), [9]);
+    const [{ second }] = flight.parted;
+    near(read(flight, second).place.y, 1 - 0.16, 1e-3);
+    // What the weight did less what the tie took is its speed there, and from there on it falls.
+    const speed = Math.sqrt(2 * 9.81 * 0.16 - (250 * 0.16 * 0.16) / 5);
+    near(read(flight, 1).place.y, 1 - 0.16 - speed * (1 - second) - 4.905 * (1 - second) ** 2, 3e-3);
   });
 
   test("a perfect fluid takes no energy from a tumbling body", (): void => {
@@ -412,23 +501,154 @@ describe("A free body", (): void => {
     for (const second of [1, 2.5, 4]) near(energy(second) / energy(0.001), 1, 0.01);
   });
 
-  test("what cannot be is refused with the number that would do", (): void => {
+  test("what cannot be is told with the number that would do, beside the nearest flight", (): void => {
     const goal = (statement: number, second: number | null, place: readonly number[]): AutoMoviePhysicsFlight.IWish => ({ type: "place", statement, second, at: line("place", place, []) });
     // Over 10 m on one level at least the root of 10 g is needed.
     const least = Math.sqrt(98.1);
-    const refused = refuse({ start: open(zero), wishes: [{ type: "speed", statement: 1, least: 0, most: 9.8 }, goal(2, null, [10, 0, 0])] });
-    assert.equal(refused.kind, "conflict");
-    near((refused.value as readonly number[])[2], least, 1e-6);
+    const slow = tell({ start: open(zero), wishes: [{ type: "speed", statement: 1, least: 0, most: 9.8 }, goal(2, null, [10, 0, 0])] });
+    assert.deepEqual(slow.kinds, ["conflict"]);
+    near(slow.value[2], least, 1e-6);
+    near(Vector.length(slow.flight.start.linear), least, 1e-6);
+    near(Vector.distance(read(slow.flight, Math.sqrt(20 / 9.81)).place, vector(10)), 0, 1e-3);
     const { linear } = fly({ start: open(zero), wishes: [{ type: "speed", statement: 1, least: 0, most: least + 1e-3 }, goal(2, null, [10, 0, 0])] }).start;
     near(Vector.length(linear), least, 1e-3);
-    assert.equal(refuse({ start: closed(zero, vector(1)), wishes: [goal(2, 1, [10, 0, 0])] }).kind, "conflict");
-    assert.equal(refuse({ wishes: [goal(1, 1, [3, 1, 0]), goal(2, 1.5, [3, 9, 0])] }).kind, "conflict");
-    assert.equal(refuse({ wishes: [goal(1, 5, [3, 1, 0])] }).kind, "range");
-    assert.equal(refuse({ wishes: [{ type: "speed", statement: 1, least: 3, most: 3 }] }).kind, "missing");
-    assert.equal(refuse({ wishes: [goal(1, 1, [3, 1, 0]), { type: "touch", statement: 2, solid: 0 }], solids: [floor()] }).kind, "unsupported");
-    assert.equal(refuse({ interval: { start: 1, end: 1 } }).kind, "range");
+    // With a given begin nobody else decides it, so the place is missed.
+    const past = tell({ start: closed(zero, vector(1)), wishes: [goal(2, 1, [10, 0, 0])] });
+    assert.deepEqual(past.kinds, ["missed"]);
+    near(past.value[1], Math.hypot(9, 4.905), 1e-9);
+    const both = tell({ wishes: [goal(1, 1, [3, 1, 0]), goal(2, 1.5, [3, 9, 0])] });
+    assert.deepEqual(both.kinds, ["conflict"]);
+    near(Vector.distance(read(both.flight, 1).place, vector(3, 1)), 0, 1e-9);
+    assert.deepEqual(tell({ wishes: [goal(1, 5, [3, 1, 0])] }).kinds, ["range"]);
+    // A speed alone goes against the weight.
+    const up = tell({ wishes: [{ type: "speed", statement: 1, least: 3, most: 3 }] });
+    assert.deepEqual(up.kinds, ["missing"]);
+    near(Vector.distance(up.flight.start.linear, vector(0, 3)), 0, 1e-12);
+    // Without a shape it meets nothing, so it goes straight to its place.
+    const bare = tell({ wishes: [goal(1, 1, [3, 1, 0]), { type: "touch", statement: 2, solid: 0 }], solids: [floor()] });
+    assert.deepEqual([bare.kinds, bare.value], [["missed"], [2, 0]]);
+    near(Vector.distance(read(bare.flight, 1).place, vector(3, 1)), 0, 1e-9);
+    // A solid of which no triangle has an area is told, and nothing is met there.
+    const thin: IAutoMovieRigSolid = { kind: "mesh", id: "thin", material: "stone", closed: false, positions: Float64Array.of(-1, 0, 0, 0, 0, 0, 1, 0, 0), indices: Uint32Array.of(0, 1, 2), transform: { position: zero, rotation: still } };
+    const falling = tell({ body: ball(0.1, 1, 0.4), start: closed(vector(0, 1), zero), solids: [floor({ solid: thin })] });
+    assert.deepEqual([falling.kinds, falling.flight.touches], [["range", "missing"], []]);
+    const none = tell({ interval: { start: 1, end: 1 } });
+    assert.deepEqual([none.kinds, none.flight.pieces.interval], [["range"], { start: 1, end: 1 }]);
     const light = { ...ball(0.1, 1, 0.4), mass: null };
-    assert.equal(refuse({ body: light, start: closed(vector(0, 1), zero), solids: [floor()] }).kind, "missing");
+    const falls = tell({ body: light, start: closed(vector(0, 1), zero), solids: [floor()] });
+    assert.deepEqual(falls.kinds, ["missing"]);
+    assert.ok(falls.flight.touches.length > 0);
+  });
+
+  test("a body whose flight ends at a wanted touch is sent there as a ball as wide would be", (): void => {
+    const [half, height, length] = [0.1, 1, 4];
+    const place: AutoMoviePhysicsFlight.IWish = { type: "place", statement: 1, second: 1, at: line("place", [length, height + half, 0], []) };
+    const touch: AutoMoviePhysicsFlight.IWish = { type: "touch", statement: 2, solid: 0 };
+    const start = open(vector(0, height + half));
+    const cube: AutoMoviePhysicsFlight.IBody = { ...slab, solids: [block(vector(half, half, half), zero)] };
+    const ways = [
+      { body: cube, solids: [floor()] }, { body: ball(half, 5, 0.4), solids: [floor({ keeps: false })] },
+    ].map((given) => tell({ ...given, start, interval: { start: 0, end: 1 }, wishes: [place, touch] }));
+    for (const { kinds, value, flight: { stopped, start: { linear } } } of ways) {
+      assert.deepEqual([kinds, value], [["undecided"], [2, 1, 0]]);
+      // Down to the floor, and with half of the speed up again to its height in what is left of the second.
+      const { second } = stopped!;
+      near(height + linear.y * second - 4.905 * second * second, 0, 1e-3);
+      near(-0.5 * (linear.y - 9.81 * second) * (1 - second) - 4.905 * (1 - second) ** 2, height, 5e-3);
+      near(linear.x, length, 1e-9);
+    }
+    // What it sticks to is met or passed by, as the text states first.
+    const board = floor({ response: "sticks" });
+    const stays = tell({ body: ball(half, 5, 0.4), start, solids: [board], interval: { start: 0, end: 1 }, wishes: [touch, place] });
+    assert.deepEqual([stays.kinds, stays.flight.touches.length], [["conflict"], 1]);
+    near(read(stays.flight, 1).place.x, length / 2, 0.01);
+    const passes = tell({ body: ball(half, 5, 0.4), start, solids: [board], interval: { start: 0, end: 1 }, wishes: [place, touch] });
+    assert.deepEqual([passes.kinds, passes.flight.touches.length], [["conflict"], 0]);
+    near(Vector.distance(read(passes.flight, 1).place, vector(length, height + half)), 0, 1e-9);
+  });
+
+  test("a flight passes one place on the way to another one, also where both move", (): void => {
+    // It leaves with (4, 6) metres per second. The first place is on its way at 0.4 seconds alone, the second one at 1.1.
+    const speed = vector(4, 6);
+    const way = (second: number): IAutoMovieVector3 => Vector.addScaled(Vector.addScaled(vector(0, 1), speed, second), vector(0, -9.81), (second * second) / 2);
+    const goal = (statement: number, { x, y, z }: IAutoMovieVector3, rate: readonly number[] = []): AutoMoviePhysicsFlight.IWish => ({ type: "place", statement, second: null, at: line("place", [x, y, z], rate) });
+    const [first, second] = [way(0.4), way(1.1)];
+    const moved = fly({ wishes: [goal(1, vector(first.x, first.y, -0.8), [0, 0, 2]), goal(2, vector(second.x - 1.1, second.y), [1])] });
+    near(Vector.distance(moved.start.linear, speed), 0, 5e-3);
+    near(Vector.distance(fly({ wishes: [goal(1, first), goal(2, second)] }).start.linear, speed), 0, 1e-9);
+    // Its height beside both is one wish too many, unless it is that of the way.
+    const height = (above: number): AutoMoviePhysicsFlight.IWish => ({ type: "height", statement: 3, above });
+    fly({ wishes: [goal(1, first), goal(2, second), height(36 / 19.62)] });
+    const flat = tell({ wishes: [goal(1, first), goal(2, second), height(3)] });
+    assert.deepEqual(flat.kinds, ["conflict"]);
+    near(Vector.distance(flat.flight.start.linear, speed), 0, 1e-9);
+    const high = tell({ wishes: [height(3), goal(1, first), goal(2, second)] });
+    assert.deepEqual(high.kinds, ["conflict"]);
+    near(high.flight.start.linear.y, Math.sqrt(6 * 9.81), 1e-9);
+    // Straight up over a place and back to the begin.
+    near(Vector.distance(fly({ wishes: [goal(1, vector(0, 2.2)), goal(2, vector(0, 1))] }).start.linear, vector(0, Math.sqrt(2.4 * 9.81))), 0, 1e-9);
+    // No way there leads so far aside.
+    const aside = tell({ wishes: [goal(1, vector(first.x, first.y, 2), [0.5]), goal(2, second)] });
+    assert.deepEqual(aside.kinds, ["conflict"]);
+    near(Vector.distance(read(aside.flight, Math.sqrt((2 * Vector.distance(second, vector(0, 1))) / 9.81)).place, second), 0, 1e-3);
+    // Through air both are still met.
+    const own = ball(0.12, 0.6, 2 / 3);
+    fly({ body: own, start: open(), outside: prepare(air, own.solids, 0.6, vector(0, -9.81)), wishes: [goal(1, first), goal(2, second)] });
+  });
+
+  test("of statements that contradict each other the first in the text counts", (): void => {
+    const speed = (statement: number, least: number, most: number): AutoMoviePhysicsFlight.IWish => ({ type: "speed", statement, least, most });
+    const along: AutoMoviePhysicsFlight.IWish = { type: "direction", statement: 3, direction: vector(1) };
+    const fast = tell({ wishes: [speed(1, 3, 4), speed(2, 6, 7), along] });
+    assert.deepEqual([fast.kinds, fast.value], [["conflict"], [2, 3, 4]]);
+    near(Vector.distance(fast.flight.start.linear, vector(3)), 0, 1e-12);
+    // A level direction has no highest place above the begin.
+    const height: AutoMoviePhysicsFlight.IWish = { type: "height", statement: 4, above: 1 };
+    const rises = tell({ wishes: [height, along] });
+    assert.deepEqual([rises.kinds, rises.value], [["conflict"], [4, 3]]);
+    near(Vector.distance(rises.flight.start.linear, vector(0, Math.sqrt(2 * 9.81))), 0, 1e-9);
+    near(tell({ wishes: [along, speed(1, 3, 3), height] }).flight.start.linear.x, 3, 1e-12);
+    assert.deepEqual(tell({ gravity: zero, wishes: [height] }).kinds, ["conflict"]);
+    // What lies before the begin is left out, and the rest is done.
+    const late = tell({ interval: { start: 1, end: 2 }, wishes: [{ type: "place", statement: 1, second: 0.5, at: line("place", [9, 9, 9], []) }, { type: "place", statement: 2, second: 2, at: line("place", [4, 1, 0], []) }] });
+    assert.deepEqual([late.kinds, late.value], [["range"], [1, 0.5, 1]]);
+    near(Vector.distance(read(late.flight, 2).place, vector(4, 1)), 0, 1e-9);
+  });
+
+  test("a place at which the body already is asks for a way back to it", (): void => {
+    const back: AutoMoviePhysicsFlight.IWish = { type: "place", statement: 1, second: null, at: line("place", [0, 0, 0], []) };
+    // Thrown up it is there again when it has fallen as far as it rose.
+    fly({ start: closed(zero, vector(0, 5)), wishes: [back] });
+    fly({ start: open(zero), wishes: [back, { type: "speed", statement: 2, least: 5, most: 5 }] });
+    for (const props of [
+      { start: closed(zero, vector(1, 5)) }, { start: open(zero) }, { start: open(zero), gravity: zero },
+    ]) assert.deepEqual(tell({ ...props, wishes: [back] }).kinds, ["range"]);
+  });
+
+  test("what nobody stated is told as chosen", (): void => {
+    const goal = (second: number | null): AutoMoviePhysicsFlight.IWish => ({ type: "place", statement: 1, second, at: line("place", [4, 1, 0], []) });
+    assert.deepEqual(fly({ interval: { start: 0, end: 1 }, wishes: [goal(1)] }).chosen, []);
+    assert.deepEqual(fly({ wishes: [goal(null)] }).chosen, ["speed"]);
+    assert.deepEqual(fly({ start: { ...open(), turning: null }, wishes: [goal(null), { type: "height", statement: 2, above: 1 }] }).chosen, ["turning"]);
+    // Faster than the slowest one there is a flat way and a high one.
+    assert.ok(fly({ wishes: [goal(null), { type: "speed", statement: 2, least: 7, most: 8 }] }).chosen.includes("time"));
+  });
+
+  test("a finding names the statement that is missed and the one that decided the begin", (): void => {
+    const goal = (statement: number, second: number, place: readonly number[]): AutoMoviePhysicsFlight.IWish => ({ type: "place", statement, second, at: line("place", place, []) });
+    const { value } = tell({ wishes: [goal(1, 1, [3, 1, 0]), goal(2, 1.5, [3, 9, 0]), { type: "speed", statement: 3, least: 0, most: 100 }] });
+    assert.deepEqual(value.slice(0, -1), [2, 1]);
+  });
+
+  test("a turn tells how steady it is", (): void => {
+    const turn = (axis: IAutoMovieVector3): number | null => fly({
+      interval: { start: 0, end: 1 }, start: { ...open(), velocity: zero, turning: null },
+      wishes: [{ type: "attitude", statement: 1, second: 1, at: line("attitude", [0, 0, 0, 1], []), turns: { axis, count: 1 } }],
+    }).sensitivity;
+    // About the greatest of the three moments nothing grows. About the middle one an error grows by e in each 1 / 4.9 of the turn.
+    near(turn(vector(0, 0, 1))!, 1, 0.05);
+    assert.ok(turn(vector(0, 1, 0))! > 5);
+    assert.equal(fly({ start: closed(zero, zero) }).sensitivity, null);
   });
 
   test("a flight of another size is the same flight", (): void => {

@@ -14,6 +14,7 @@ import { digestHumanSkinSpec } from "../internal/skin-rig/archive/digestHumanSki
 import { encodeHumanSkin } from "../internal/skin-rig/archive/encodeHumanSkin";
 import { viewPreparedMesh } from "../internal/skin-rig/archive/viewPreparedMesh";
 import { measureHumanWeightSteps } from "./measureHumanWeightSteps";
+import { takeHumanProduct } from "./takeHumanProduct";
 
 /**
  * Prepare the realistic skin of one captured person for the local cache host.
@@ -50,15 +51,13 @@ export function prepareHumanSkinArchive(
     : {};
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   try {
-    const preparation = compiler.model.product({
+    const preparation = takeHumanProduct("the skin's preparation", compiler.model.product({
       type: "skin", id: revision, location, piecesChord, detail: contact ? "contact" : "coordinates",
       human: { type: "human", id: revision, location, parameters },
-    }, { type: "skinPreparation" });
-    if (!preparation.success)
-      throw new Error(JSON.stringify(preparation.errors), { cause: preparation.errors });
+    }, { type: "skinPreparation" }));
     const resolved: number = performance.now();
     if (profiled) report("bind.shape", { elapsed: resolved - start });
-    const input: Parameters<typeof prepareHumanSkinSurface>[0] = { ...preparation.value, ...(jaw && { jaw }) };
+    const input: Parameters<typeof prepareHumanSkinSurface>[0] = { ...preparation, ...(jaw && { jaw }) };
     const surface = host?.keep
       ? host.keep("surface", prepareHumanSkinSurface, input)
       : prepareHumanSkinSurface(input);

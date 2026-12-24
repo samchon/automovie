@@ -3,7 +3,10 @@ export interface IAutoMovieInstantNamed {
   /** The variant. */
   readonly type: "instant";
 
-  /** Id of an instant statement. */
+  /**
+   * Id of an instant statement, found as `IAutoMovieStagingGroup` tells. A leading
+   * `../` looks for it outside of the nearest scope around the reference.
+   */
   readonly id: string;
 
   /** Seconds after it, negative for before. Absent, 0. */
@@ -12,7 +15,7 @@ export interface IAutoMovieInstantNamed {
   /**
    * Pass of the cycle that owns the instant, from 0. A negative number counts
    * back from the last pass. Absent inside that cycle, it is the same pass.
-   * Absent outside it, the reference is refused.
+   * Absent outside it, the reference names nothing.
    *
    * @multipleOf 1
    */

@@ -34,6 +34,10 @@ export function listAtoms({ statement, frames, sets, coordinates, bodies, statem
         addMoment(single ? "at" : "to");
         break;
       }
+      // These fields hold plain values, or fields that the walk meets by themselves.
+      case "bounds": case "directions": case "duration": case "list": case "measure": case "number": case "predicate":
+      case "record": case "rotation": case "scalar": case "transform": case "union": case "until": case "value": case "vector":
+        break;
     }
     return value;
   });

@@ -46,12 +46,13 @@ export function meshForm(
     if (!Number.isInteger(index) || index < 0 || index >= n) throw new RangeError("Triangle index outside mesh");
   const welded = weldMeshCorners(mesh, "model form");
   const topology: IAutoMovieMeshTopology = inspectMeshTopology(mesh, welded);
-  if (!topology.triangles || topology.degenerate || topology.nonManifoldEdges)
-    throw new RangeError("A surface needs nondegenerate manifold triangles");
+  if (!topology.triangles || topology.degenerate)
+    throw new RangeError("A surface needs triangles with an area");
   const frame = identity();
   if (!physical || shape.type !== "mesh")
     return { geometry: { type: "mesh", mesh }, frame, volume: 0, centroid: frame.translation,
       unit: { x: 0, y: 0, z: 0 }, inertiaRotation: frame.rotation };
+  // Only a volume needs a manifold, which watertight says too. Closed pieces of a drawn surface may touch along an edge or a face.
   if (!topology.watertight || topology.volume <= 0)
     throw new RangeError("A physical mesh needs a closed outward shell");
   // A closed two-manifold has exactly one incidence of each directed edge.

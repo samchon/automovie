@@ -84,18 +84,6 @@ export function createHighJumpArchetype(
           }),
           ...(specimen ? own(kind) : RULE[kind]),
         },
-        constraints: [
-          {
-            terms: { height: 1, diameter: -0.5, baseHeight: -1 },
-            minimum: 0,
-            reason: "The bar lies above the standards' feet.",
-          },
-          {
-            terms: { length: 0.5, endLength: -1 },
-            minimum: 0,
-            reason: "The bar's round part lies between its end pieces.",
-          },
-        ],
         choices: {
           kind: {
             value: kind,

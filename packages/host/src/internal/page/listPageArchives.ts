@@ -14,11 +14,13 @@ import { hasPageArchiveForm } from "./hasPageArchiveForm";
 import { resolvePageArchiveProducer } from "./resolvePageArchiveProducer";
 
 /**
- * List the archives of every producer in a production's cache.
+ * List the archives of every producer and the results of the compiler in a
+ * production's cache.
  *
- * A file counts only when its folder, its name and its content have the form the
- * host gives them. Every other file, folder and link is passed over, so whoever
- * deletes by this list never touches a file of someone else.
+ * A file counts only when it has the form the host gives it: its folder and name,
+ * and for an archive also its content. The compiler alone reads its results, so
+ * the host knows them by their place. Every other file, folder and link is passed
+ * over, so whoever deletes by this list never touches a file of someone else.
  *
  * @param now The present time, in milliseconds since 1970.
  */
@@ -39,6 +41,18 @@ export async function listPageArchives(
 
   const archives: IStoredPageArchive[] = [];
   const leftovers: { file: string; bytes: number }[] = [];
+  /** Look at one entry. Another process may replace or drop it meanwhile. */
+  async function visit(
+    file: string,
+    add: (status: Stats) => Promise<void>,
+  ): Promise<void> {
+    try {
+      await add(await lstat(file));
+    } catch (error) {
+      if (readErrorCode(error) !== "ENOENT") throw error;
+    }
+  }
+
   for (const producer of producers) {
     const folder: string = path.join(
       cache(producer.folder[0]),
@@ -52,25 +66,48 @@ export async function listPageArchives(
         (entry: Dirent): boolean => entry.isFile(),
       )) {
         const file: string = path.join(folder, version, name);
-        try {
-          const { size: bytes, mtimeMs }: Stats = await lstat(file);
+        await visit(file, async ({ size, mtimeMs }: Stats): Promise<void> => {
           if (/^[0-9a-f]{64}$/u.test(name)) {
-            if (await hasPageArchiveForm(file, bytes, producer, version))
+            if (await hasPageArchiveForm(file, size, producer, version))
               archives.push({
                 file,
                 producer: producer.name,
                 version,
-                bytes,
+                bytes: size,
                 usedAt: mtimeMs,
               });
           } else if (isLeftover(name, now - mtimeMs))
-            leftovers.push({ file, bytes });
-        } catch (error) {
-          // Another process may have replaced or dropped it meanwhile.
-          if (readErrorCode(error) !== "ENOENT") throw error;
-        }
+            leftovers.push({ file, bytes: size });
+        });
       }
   }
+
+  const compiler: string = cache("compiler");
+  for (const entry of await list(compiler)) {
+    const file: string = path.join(compiler, entry.name);
+    if (entry.isFile() && /^[0-9a-f]{64}\.bin$/u.test(entry.name))
+      await visit(file, async ({ size, mtimeMs }: Stats): Promise<void> => {
+        archives.push({
+          file,
+          producer: "compiler",
+          version: null,
+          bytes: size,
+          usedAt: mtimeMs,
+        });
+      });
+    // The folder in which a write that never ended staged its bytes.
+    else if (entry.isDirectory() && /^\.render-[A-Za-z0-9]{6}$/u.test(entry.name))
+      await visit(file, async ({ mtimeMs }: Stats): Promise<void> => {
+        if (now - mtimeMs <= STAGED_MS) return;
+        let bytes: number = 0;
+        for (const { name } of (await list(file)).filter(
+          (staged: Dirent): boolean => staged.isFile(),
+        ))
+          bytes += (await lstat(path.join(file, name))).size;
+        leftovers.push({ file, bytes });
+      });
+  }
+
   archives.sort(
     (a: IStoredPageArchive, b: IStoredPageArchive): number =>
       a.usedAt - b.usedAt,

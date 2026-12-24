@@ -3,6 +3,7 @@ import { describe, test } from "vitest";
 
 import { archetypeFamilyCompiler as compiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
 import { AutoMovieArchetypeRetailCheckout } from "./AutoMovieArchetypeRetailCheckout";
+import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
 
 const FILE = "src/models/furniture/AutoMovieArchetypeRetailCheckout.test.ts";
 const REFERENCE = AutoMovieArchetypeRetailCheckout.REFERENCE;
@@ -30,7 +31,7 @@ describe("AutoMovieArchetypeRetailCheckout", (): void => {
     assert.ok(built.success, JSON.stringify(built));
   });
 
-  test("refuses a negative head width, naming it", (): void => {
+  test("reports a negative head width, naming it", (): void => {
     const built = compiler.model.compile(
       AutoMovieArchetypeRetailCheckout.create({
         location: { file: FILE, line: 35, column: 7 },
@@ -39,13 +40,13 @@ describe("AutoMovieArchetypeRetailCheckout", (): void => {
         headWidth: -0.1,
       }),
     );
-    assert.ok(!built.success);
+    const faults = requireDrawnFaults(built);
     assert.ok(
-      built.errors.some(({ segments }) => segments.includes("headWidth")),
+      faults.some(({ segments }) => segments.includes("headWidth")),
     );
   });
 
-  test("refuses a packing area that leaves the counter", (): void => {
+  test("reports a packing area that leaves the counter", (): void => {
     const built = compiler.model.compile(
       AutoMovieArchetypeRetailCheckout.create({
         location: { file: FILE, line: 50, column: 7 },
@@ -54,9 +55,9 @@ describe("AutoMovieArchetypeRetailCheckout", (): void => {
         packingLength: 3,
       }),
     );
-    assert.ok(!built.success);
+    const faults = requireDrawnFaults(built);
     assert.ok(
-      built.errors.some(
+      faults.some(
         ({ reason, fix }) =>
           /packing area fit along the counter/.test(reason) &&
           fix.includes("packingLength"),

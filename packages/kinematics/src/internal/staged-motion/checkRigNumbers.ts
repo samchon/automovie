@@ -1,3 +1,4 @@
+import type { AutoMovieGeometryRigRoomOperations } from "@automovie/geometry";
 import type { IAutoMovieResolvedRig } from "@automovie/interface";
 
 import type { ReportDamage } from "./ReportDamage";
@@ -41,26 +42,41 @@ export function checkRigNumbers(
   rig.sites.forEach((site, number) => {
     point(["sites", number, "link"], site.link, links, true);
     point(["sites", number, "loose"], site.loose, rig.rig.loose?.length ?? 0, true);
+    if (site.carried) point(["sites", number, "carried", "link"], site.carried.link, links);
   });
   rig.shares.forEach((share, number) => {
     points(["shares", number, "coordinates"], share.coordinates, coordinates);
     if (share.shares) equal(["shares", number, "shares"], share.shares.length, share.coordinates.length);
   });
-  rig.couplings.forEach((coupling, number) => {
+  rig.couplings.forEach((coupling: AutoMovieGeometryRigRoomOperations.RigCoupling, number) => {
     const path: readonly (string | number)[] = ["couplings", number];
-    if (coupling.type === "sum") {
-      points([...path, "coordinates"], coupling.coordinates, coordinates);
-      equal([...path, "factors"], coupling.factors.length, coupling.coordinates.length);
-    } else if (coupling.type === "table") {
-      point([...path, "leader"], coupling.leader, coordinates);
-      point([...path, "follower"], coupling.follower, coordinates);
-      equal([...path, "rows"], coupling.rows.length, 2 * Math.ceil(coupling.rows.length / 2));
-    } else if (coupling.type === "loop") {
-      point([...path, "a", "link"], coupling.a.link, links);
-      point([...path, "b", "link"], coupling.b.link, links);
-    } else {
-      point([...path, "locked"], coupling.locked, coordinates);
-      point([...path, "by"], coupling.by, coordinates);
+    switch (coupling.type) {
+      case "sum":
+        points([...path, "coordinates"], coupling.coordinates, coordinates);
+        equal([...path, "factors"], coupling.factors.length, coupling.coordinates.length);
+        return;
+      case "table":
+        point([...path, "leader"], coupling.leader, coordinates);
+        point([...path, "follower"], coupling.follower, coordinates);
+        equal([...path, "rows"], coupling.rows.length, 2 * Math.ceil(coupling.rows.length / 2));
+        return;
+      case "rod":
+        point([...path, "leader"], coupling.leader, coordinates);
+        point([...path, "follower"], coupling.follower, coordinates);
+        return;
+      case "swing":
+        // The second value of the swing is the coordinate behind the first one.
+        point([...path, "ball"], coupling.ball, coordinates - 1);
+        point([...path, "follower"], coupling.follower, coordinates);
+        equal([...path, "rows"], coupling.rows.length, 2 * Math.ceil(coupling.rows.length / 2));
+        return;
+      case "loop":
+        point([...path, "a", "link"], coupling.a.link, links);
+        point([...path, "b", "link"], coupling.b.link, links);
+        return;
+      case "latch":
+        point([...path, "locked"], coupling.locked, coordinates);
+        point([...path, "by"], coupling.by, coordinates);
     }
   });
   rig.ends.forEach((end, number) => {

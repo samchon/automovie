@@ -33,16 +33,20 @@ import {
 } from "../mesh-measurement/findRecoverySourceOrientation";
 import { completeRecovery } from "../operation-results/completeRecovery";
 import { interruptedRecovery } from "../operation-results/interruptedRecovery";
+import { recoveryAdmissionFinding } from "../operation-results/recoveryAdmissionFinding";
 import { relocateRecoveryPath } from "../operation-results/relocateRecoveryPath";
 import { terminateRecovery } from "../operation-results/terminateRecovery";
 import { isRecoverySavedFrame } from "../section-connectivity/isRecoverySavedFrame";
 import { observeRecoverySection } from "../section-connectivity/observeRecoverySection";
 import { prepareRecoverySavedCuts } from "../section-connectivity/prepareRecoverySavedCuts";
+import type { IRecoveryTriangleSelection } from "./IRecoveryTriangleSelection";
+import { selectRecoveryTriangles } from "./selectRecoveryTriangles";
 
 /**
  * Refit selected failed raw contours against their saved section addresses,
  * using the original registered millimetre source and explicitly selected
- * patch budgets.
+ * patch budgets. A saved section that does not belong to the source, a target
+ * that did not fail and an unused policy are left out with a finding.
  */
 export function resumeRecoveryContours<
   Format extends AutoMovieRecoveryCurveFormat,
@@ -101,20 +105,8 @@ export function resumeRecoveryContours<
       u: [...frame.u],
       v: [...frame.v],
     };
-    for (const saved of input.savedSections)
-      if (
-        saved.sourceIdentity !== input.sourceIdentity ||
-        saved.sourceSelectionIdentity !== input.sourceSelectionIdentity ||
-        saved.exactCoordinateAliases !== input.exactCoordinateAliases ||
-        !isRecoverySavedFrame(saved.frame, frame)
-      )
-        return terminateRecovery(
-          operator,
-          "refused",
-          [
-            `Saved section ${saved.coordinateMm} has a different caller source, selection, exact-alias policy or physical frame`,
-          ],
-        );
+    const selection: IRecoveryTriangleSelection = selectRecoveryTriangles(input);
+    const findings: IAutoMovieRecoveryError[] = [...selection.findings];
     let stopped: ReturnType<typeof progress> = progress(
       "contour-resume-cuts",
       0,
@@ -123,11 +115,13 @@ export function resumeRecoveryContours<
     if (stopped?.success === false)
       return interruptedRecovery(operator, stopped);
     const prepared: IAutoMovieRecoveryMeshIncidencePreparation.IResult =
-      prepareRecoveryMeshIncidence(input, input.verticesMm);
+      prepareRecoveryMeshIncidence(
+        { triangles: selection.triangles, exactCoordinateAliases: input.exactCoordinateAliases },
+        input.verticesMm,
+      );
     const heights: number[] = measureRecoveryHeights(input.verticesMm, frame.n);
     const cut: ReturnType<typeof prepareRecoverySavedCuts> = prepareRecoverySavedCuts(prepared, heights, frame);
     const cuts: Map<number, IAutoMovieMeshPlaneContour[]> = new Map();
-    const findings: IAutoMovieRecoveryError[] = [];
     const value: IAutoMovieRecoveryContourResume<Format> = {
       name: input.name,
       sourceIdentity: input.sourceIdentity,
@@ -161,7 +155,11 @@ export function resumeRecoveryContours<
       failure: IAutoMovieResult.IFailure<unknown, IAutoMovieRecoveryError>,
     ): IAutoMovieRecoveryResult<IAutoMovieRecoveryContourResume<Format>> {
       if (sections.length === 0)
-        return interruptedRecovery(operator, { ...failure, value: null });
+        return interruptedRecovery(operator, {
+          ...failure,
+          value: null,
+          errors: [...findings, ...failure.errors],
+        });
       findings.push(...(failure.warnings ?? []), ...failure.errors);
       return publish("partial");
     }
@@ -173,12 +171,40 @@ export function resumeRecoveryContours<
       const saved = input.savedSections[sectionIndex]!;
       stopped = checkpoint();
       if (stopped?.success === false) return interrupted(stopped);
-      const { bound, contours }: ReturnType<typeof cut> = cut(saved, checkpoint);
-      if (!bound.success) return interrupted(bound);
-      if (bound.value === null)
-        throw new Error("Saved section binding produced no section.");
-      cuts.set(saved.coordinateMm, contours);
-      sections.push(bound.value);
+      if (
+        saved.sourceIdentity !== input.sourceIdentity ||
+        saved.sourceSelectionIdentity !== input.sourceSelectionIdentity ||
+        saved.exactCoordinateAliases !== input.exactCoordinateAliases ||
+        !isRecoverySavedFrame(saved.frame, frame)
+      )
+        findings.push(recoveryAdmissionFinding(
+          `$input.savedSections[${sectionIndex}]`,
+          saved.coordinateMm,
+          "A section saved from this source, selection, alias policy and frame.",
+          `Saved section ${saved.coordinateMm} has a different caller source, selection, exact-alias policy or physical frame`,
+          "Resume the section with the source that it was saved from.",
+        ));
+      else {
+        const { bound, contours }: ReturnType<typeof cut> = cut(
+          { ...saved, sourceLineage: saved.sourceLineage.map(selection.locateLineage) },
+          checkpoint,
+        );
+        if (bound.success) {
+          if (bound.value === null)
+            throw new Error("Saved section binding produced no section.");
+          cuts.set(saved.coordinateMm, contours);
+          sections.push({
+            ...bound.value,
+            sourceLineage: bound.value.sourceLineage.map(selection.restoreLineage),
+          });
+        } else if (bound.errors.some(({ kind }): boolean => kind === "cancelled"))
+          return interrupted(bound);
+        else
+          findings.push(...bound.errors.map((finding): IAutoMovieRecoveryError => ({
+            ...finding,
+            path: relocateRecoveryPath(finding.path, { saved: `$input.savedSections[${sectionIndex}]` }),
+          })));
+      }
       stopped = progress(
         "contour-resume-cuts",
         sectionIndex + 1,
@@ -186,6 +212,8 @@ export function resumeRecoveryContours<
       );
       if (stopped?.success === false) return interrupted(stopped);
     }
+    if (sections.length === 0 && findings.length > 0)
+      return interruptedRecovery(operator, { success: false, value: null, errors: findings });
     const sectionMap: Map<number, (typeof sections)[number]> = new Map();
     for (let i: number = 0; i < sections.length; ++i) {
       const section = sections[i]!;
@@ -199,8 +227,8 @@ export function resumeRecoveryContours<
     }
     const targets: IAutoMovieRecoveryContourResume["targets"] = [];
     const selected: Set<string> = new Set();
-    const usedPolicies: Set<string> = new Set();
-    for (const request of input.targets) {
+    const requests: number[] = [];
+    for (const [requestIndex, request] of input.targets.entries()) {
       const section: (typeof sections)[number] | undefined = sectionMap.get(
         request.coordinateMm,
       );
@@ -212,24 +240,28 @@ export function resumeRecoveryContours<
         !lineage ||
         lineage.publication.success ||
         lineage.publication.type !== "failed"
-      )
-        return terminateRecovery(
-          operator,
-          "refused",
-          [
-            `Target ${request.coordinateMm}/${request.contourIndex} is not an original failed raw contour`,
-          ],
-        );
+      ) {
+        findings.push(recoveryAdmissionFinding(
+          `$input.targets[${requestIndex}]`,
+          request,
+          "The address of a contour whose fit failed.",
+          `Target ${request.coordinateMm}/${request.contourIndex} is not an original failed raw contour`,
+          "Name a failed contour of a saved section.",
+        ));
+        continue;
+      }
       const policy: IAutoMovieRecoveryContourResumePolicy | undefined =
         policies.get(section.observationIdentity);
-      if (!policy)
-        return terminateRecovery(
-          operator,
-          "refused",
-          [
-            `Target artifact ${section.observationIdentity} has no caller-bound actual original policy`,
-          ],
-        );
+      if (!policy) {
+        findings.push(recoveryAdmissionFinding(
+          `$input.targets[${requestIndex}]`,
+          request,
+          "A target whose section has its original fit policy.",
+          `Target artifact ${section.observationIdentity} has no caller-bound actual original policy`,
+          "Supply the policy that the section was fitted with.",
+        ));
+        continue;
+      }
       const raw: IAutoMovieMeshPlaneContour = cuts.get(request.coordinateMm)![
         request.contourIndex
       ]!;
@@ -261,14 +293,24 @@ export function resumeRecoveryContours<
         },
       });
       selected.add(address(request.coordinateMm, request.contourIndex));
-      usedPolicies.add(policy.observationIdentity);
+      requests.push(requestIndex);
     }
-    if (usedPolicies.size !== policies.size)
-      return terminateRecovery(
-        operator,
-        "refused",
-        ["Unused original artifact policies are not admitted"],
-      );
+    // A policy whose target or section was left out is not unused.
+    const asked: ReadonlySet<string> = new Set(
+      input.savedSections
+        .filter(({ coordinateMm }): boolean =>
+          input.targets.some((request): boolean => request.coordinateMm === coordinateMm))
+        .map(({ observationIdentity }): string => observationIdentity),
+    );
+    for (const [i, { observationIdentity }] of input.fitPolicies.entries())
+      if (!asked.has(observationIdentity))
+        findings.push(recoveryAdmissionFinding(
+          `$input.fitPolicies[${i}]`,
+          observationIdentity,
+          "The policy of a section with a target.",
+          `The original policy of ${observationIdentity} belongs to no target`,
+          "Leave out the policy or name its target.",
+        ));
     const preservedOriginals: IAutoMovieRecoveryContourResume["preservedOriginals"] = [];
     for (let s: number = 0; s < sections.length; ++s) {
       const section = sections[s]!;
@@ -343,7 +385,7 @@ export function resumeRecoveryContours<
           finding,
         ): IAutoMovieRecoveryError => ({
           ...finding,
-          path: relocateRecoveryPath(finding.path, { $input: `$input.targets[${targetIndex}]` }),
+          path: relocateRecoveryPath(finding.path, { $input: `$input.targets[${requests[targetIndex]!}]` }),
         })));
         stopped = checkpoint("contour-resume-fit");
         if (stopped?.success === false) return interrupted(stopped);

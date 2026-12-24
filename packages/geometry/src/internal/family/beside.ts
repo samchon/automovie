@@ -1,0 +1,12 @@
+import type { IAutoMovieError, IAutoMovieResult } from "@automovie/interface";
+
+/** An answer about a thing, with what is wrong in that thing before what the question met. */
+export function beside<Value, Finding extends IAutoMovieError>(
+  thing: IAutoMovieResult<unknown, Finding, unknown>,
+  answer: IAutoMovieResult<Value, Finding, Value | null>,
+): IAutoMovieResult<Value, Finding, Value | null> {
+  if (thing.success) return answer;
+  const warnings: Finding[] = [...(thing.warnings ?? []), ...(answer.warnings ?? [])];
+  return { success: false, value: answer.value,
+    errors: [...thing.errors, ...(answer.success ? [] : answer.errors)], ...(warnings.length ? { warnings } : {}) };
+}

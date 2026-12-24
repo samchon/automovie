@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 
 import { AutoMovieArchetypeDensity } from "../core/AutoMovieArchetypeDensity";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
-import { assertArchetypeRefused } from "../../internal/test/archetypes/assertArchetypeRefused";
+import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeDumbbell } from "./AutoMovieArchetypeDumbbell";
@@ -21,7 +21,7 @@ describe("AutoMovieArchetypeDumbbell", (): void => {
     const radii: number[] = [];
     for (const params of SETS) {
       const { model, reader, affordance } = prepareArchetype(
-        AutoMovieArchetypeDumbbell.create({ location, kind: "fixed", ...params }),
+        AutoMovieArchetypeDumbbell.create({ location, ...params }),
       );
       const left = archetypeExtent(reader, "x", ["head-left"]);
       const right = archetypeExtent(reader, "x", ["head-right"]);
@@ -47,10 +47,10 @@ describe("AutoMovieArchetypeDumbbell", (): void => {
     assert.ok(radii[0]! < radii[1]! && radii[1]! < radii[2]!, "a heavier one is larger");
   });
 
-  test("refuses a dumbbell without a handle or a weight", (): void => {
+  test("reports a dumbbell without a handle or a weight", (): void => {
     const create = (params: Partial<AutoMovieArchetypeDumbbell.IParams>) =>
       AutoMovieArchetypeDumbbell.create({ location, kind: "fixed", ...SETS[1], ...params });
-    assertArchetypeRefused(create({ handle: 0 }), /Measured handle dimensions/);
-    assertArchetypeRefused(create({ mass: 0 }), /Complete dumbbell mass/);
+    assertArchetypeFault(create({ handle: 0 }), /Measured handle dimensions/);
+    assertArchetypeFault(create({ mass: 0 }), /Complete dumbbell mass/);
   });
 });

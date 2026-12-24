@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieCompilerModel,
   IAutoMovieGarmentLevel,
   IAutoMovieHumanBindBone,
   IAutoMovieHumanInput,
@@ -8,6 +7,7 @@ import type {
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 
+import type { AutoMovieHumanModel } from "../../model/AutoMovieHumanModel";
 import type { IHumanFilmDeclaration } from "./IHumanFilmDeclaration";
 
 /** Everything that the film reads while it plays. */
@@ -29,5 +29,5 @@ export interface IHumanFilmPreparation {
   readonly bones: readonly IAutoMovieHumanBindBone[];
 
   /** Which of the polygon man's segments can collide. */
-  readonly contacts: IAutoMovieCompilerModel.IPolygonContactProfile;
+  readonly contacts: AutoMovieHumanModel.IPolygonContactProfile;
 }

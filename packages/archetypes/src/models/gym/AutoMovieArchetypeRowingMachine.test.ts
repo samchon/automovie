@@ -3,13 +3,15 @@ import { describe, test } from "vitest";
 
 import { GYM_INPUTS } from "../../executable/cases/internal/GYM_INPUTS";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
-import { assertArchetypeRefused } from "../../internal/test/archetypes/assertArchetypeRefused";
+import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeRowingMachine } from "./AutoMovieArchetypeRowingMachine";
 
 const location = { file: "src/models/gym/AutoMovieArchetypeRowingMachine.test.ts", line: 11, column: 18 };
 const gym = { ...GYM_INPUTS.rower, legs: "standard" } as const;
+/** The maker's machine on its standard legs: a seat 14 in high, 57 lb in all. */
+const STANDARD = { seatHeight: 14 * 0.0254, mass: 57 * 0.45359237 } as const;
 /** An author's own short machine for a child, low and closed, on no maker's legs. */
 const short = {
   length: 1.7, width: 0.5, seatHeight: 0.28, mass: 18, chain: 0.004,
@@ -23,7 +25,7 @@ const short = {
 describe("AutoMovieArchetypeRowingMachine", (): void => {
   test("stands at the size of the maker's machine or at every size its author states", (): void => {
     for (const [params, length, width, seat, mass] of [
-      [gym, 2.4384, 0.6096, AutoMovieArchetypeRowingMachine.LEGS.standard.seatHeight!, AutoMovieArchetypeRowingMachine.LEGS.standard.mass!],
+      [gym, 2.4384, 0.6096, STANDARD.seatHeight, STANDARD.mass],
       [short, 1.7, 0.5, 0.28, 18],
     ] as const) {
       const { model, reader, site, affordance } = prepareArchetype(
@@ -89,19 +91,19 @@ describe("AutoMovieArchetypeRowingMachine", (): void => {
     assert.ok(!closed.affordances.some(({ id }) => id === "fan"));
   });
 
-  test("takes a seat height or a mass over the legs, and refuses what cannot meet", (): void => {
+  test("takes a seat height or a mass over the legs, and reports what cannot meet", (): void => {
     const create = (params: Partial<AutoMovieArchetypeRowingMachine.IParams>) =>
       AutoMovieArchetypeRowingMachine.create({ location, ...gym, ...params });
     const raised = prepareArchetype(create({ seatHeight: 0.45 }));
     assertNear(raised.site("seat").y, 0.45, "stated seat");
-    assertNear(raised.model.properties!.mass, AutoMovieArchetypeRowingMachine.LEGS.standard.mass!, "the legs' mass");
-    assertArchetypeRefused(create({ length: 1.5 }), /full seat on the rail/);
-    assertArchetypeRefused(create({ width: 0.25 }), /stretchers fit within the machine width/);
+    assertNear(raised.model.properties!.mass, STANDARD.mass, "the legs' mass");
+    assertArchetypeFault(create({ length: 1.5 }), /full seat on the rail/);
+    assertArchetypeFault(create({ width: 0.25 }), /stretchers fit within the machine width/);
     // A closed housing stops the handle; an open one lets it through as far as the fan.
-    assertArchetypeRefused(create({ handleInset: 0.4, fan: undefined }), /handle enters .* into flywheel/);
-    assertArchetypeRefused(create({ handleInset: 0.4 }), /handle enters .* into fan/);
-    assertArchetypeRefused(create({ plateInset: 0.95 }), /seat enters .* into \w+FootPlate/);
-    assertArchetypeRefused(create({ fan: { diameter: 0.48, thickness: 0.1 } }), /inside the length of its housing/);
-    assertArchetypeRefused(create({ fan: { diameter: 0.3, thickness: 0.4 } }), /inside the width of its housing/);
+    assertArchetypeFault(create({ handleInset: 0.4, fan: undefined }), /handle enters .* into flywheel/);
+    assertArchetypeFault(create({ handleInset: 0.4 }), /handle enters .* into fan/);
+    assertArchetypeFault(create({ plateInset: 0.95 }), /seat enters .* into \w+FootPlate/);
+    assertArchetypeFault(create({ fan: { diameter: 0.48, thickness: 0.1 } }), /inside the length of its housing/);
+    assertArchetypeFault(create({ fan: { diameter: 0.3, thickness: 0.4 } }), /inside the width of its housing/);
   });
 });

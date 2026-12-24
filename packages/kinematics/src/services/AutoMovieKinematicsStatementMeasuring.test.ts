@@ -26,6 +26,9 @@ import { HORSE_TROTS_STAGING } from "../internal/test/HORSE_TROTS_STAGING";
 import { PERSON_LIFTS_STAGING } from "../internal/test/PERSON_LIFTS_STAGING";
 import { acceptStaged } from "../internal/test/acceptStaged";
 import { drawChain } from "../internal/test/drawChain";
+import { drawRig } from "../internal/test/drawRig";
+import { drawWheel } from "../internal/test/drawWheel";
+import { movingTrack } from "../internal/test/movingTrack";
 import { nudgePose } from "../internal/test/nudgePose";
 import { prepareSolids } from "../internal/test/prepareSolids";
 import { readStaged } from "../internal/test/readStaged";
@@ -119,8 +122,8 @@ describe("A statement on a pose", (): void => {
   /** The frame `of` shall stand in the frame `around` as `hold` says. */
   const wish = (around: IAutoMovieFrameReference, of: IAutoMovieFrameReference, hold: NonNullable<Extract<IAutoMovieStagingGoal["aim"], { type: "frame" }>["hold"]> = {}, id: string = "asked"): IAutoMovieStagingStatement =>
     ({ type: "goal", id, location, when: { type: "moment", at: at("start") }, aim: { type: "frame", in: around, frame: of, hold } });
-  const wishFor = (measured: IAutoMovieStagingMeasure, within: { readonly least?: number; readonly most?: number } = { least: 0, most: 0 }): IAutoMovieStagingStatement =>
-    ({ type: "goal", id: "asked", location, when: { type: "moment", at: at("start") }, aim: { type: "measure", measure: measured, within } });
+  const wishFor = (measured: IAutoMovieStagingMeasure, within: { readonly least?: number; readonly most?: number } = { least: 0, most: 0 }, tolerance?: number): IAutoMovieStagingStatement =>
+    ({ type: "goal", id: "asked", location, when: { type: "moment", at: at("start") }, aim: { type: "measure", measure: measured, within, ...(tolerance === undefined ? {} : { tolerance }) } });
   const relate = (a: IAutoMovieFrameReference, b: IAutoMovieFrameReference, more: Partial<IAutoMovieStagingRelation> = {}): IAutoMovieStagingStatement =>
     ({ type: "relation", id: "asked", location, during: from, a, b, meet: "frames", hold: {}, ...more });
 
@@ -146,6 +149,12 @@ describe("A statement on a pose", (): void => {
     links: [{ id: "ball", mass: null, solids: [{ kind: "sphere", id: "round", material: "steel", radius: 0.15, transform: place(0, 0, 0) }] }],
     sites: [{ id: "skin", on: { type: "link", id: "ball", frame: place(0, 0, 0) }, material: "steel", surface: { type: "solid", solid: "round" } }],
   };
+  /** A drum of 0.4 metres along its axis with a radius of 0.1. */
+  const DRUM: IAutoMovieRig = {
+    type: "rig", id: "drum", location, materials: [{ id: "steel", friction: 0.4 }],
+    links: [{ id: "drum", mass: null, solids: [{ kind: "cylinder", id: "round", material: "steel", radius: 0.1, halfLength: 0.2, transform: place(0.05, 0, 0, degrees(0, 0, 90)) }] }],
+    sites: [{ id: "tread", on: { type: "link", id: "drum", frame: place(0, 0, 0) }, material: "steel", surface: { type: "solid", solid: "round" } }],
+  };
   const ARM: IAutoMovieRig = drawChain("arm", [
     { length: 0.5 }, { length: 0.4, direction: { x: 0, y: 0, z: 1 } },
     { length: 0.3, direction: { x: 0, y: 1, z: 0 }, solids: [{ kind: "box", id: "plate", material: "steel", halfExtents: { x: 0.05, y: 0.15, z: 0.08 }, transform: place(0, 0.15, 0) }] },
@@ -164,6 +173,7 @@ describe("A statement on a pose", (): void => {
       },
       { rig: ARM, place: place(0.9, 0.5, 0.3, degrees(-20, 5, 12)), values: [{ of: "joint-1", value: 30 }, { of: "joint-2", value: -40 }, { of: "joint-3", value: 20 }] },
       { rig: BLOCK, place: place(-1, 0.4, 0, degrees(12, 30, -7)) }, { rig: BALL, place: place(1.4, 1.1, 0.5) },
+      { rig: DRUM, place: place(-0.4, 0.9, 1.2, degrees(5, 40, 25)) },
     ],
   });
   const shade: IAutoMovieFrameReference = frame("lamp", "shade");
@@ -180,14 +190,21 @@ describe("A statement on a pose", (): void => {
     angle: wishFor({ type: "angle", a: shade, axisA: Z, b: tip, axisB: { x: 0, y: 1, z: 0 } }),
     signed: wishFor({ type: "angle", a: shade, axisA: Z, b: tip, axisB: { x: 0, y: 1, z: 0 }, about: { x: 1, y: 0, z: 0 } }),
     coordinate: wishFor({ type: "coordinate", coordinate: { body: "arm", of: "joint-2" } }),
+    cover: wishFor({ type: "cover", of: { type: "body", body: "block", frame: "under" }, on: { type: "body", body: "ground", frame: "top" } }, {}, 0.01),
+    volume: wishFor({ type: "volume", of: { body: "block", part: "box" }, plane: { type: "offset", from: WORLD, by: place(0, 0.42, 0, degrees(5, 0, 3)) } }, {}, 1e-4),
     surfaces: relate(frame("ground", "top"), frame("block", "under"), { meet: "surfaces" }),
     round: relate(frame("ball", "skin"), frame("block", "above"), { meet: "surfaces", hold: { x: { type: "open" }, z: { type: "open" } } }),
+    drum: relate(frame("block", "above"), frame("drum", "tread"), { meet: "surfaces", hold: { x: { type: "open" }, z: { type: "open" } } }),
+    rollingBall: relate(frame("ball", "skin"), frame("block", "above"), { meet: "surfaces" }),
+    rollingDrum: relate(frame("block", "above"), frame("drum", "tread"), { meet: "surfaces" }),
+    bothRound: relate(frame("ball", "skin"), frame("drum", "tread"), { meet: "surfaces" }),
     keys: { type: "keys", id: "asked", location, body: "arm", pace: { type: "keyed" }, keys: [{ at: at("start"), values: [{ of: "joint-1", value: 0 }, { of: "joint-3", value: 0 }] }, { at: at("last"), values: [{ of: "joint-1", value: 5 }, { of: "joint-3", value: 0 }] }] },
     solids: { type: "meeting", id: "asked", location, during: from, a: { bodies: ["arm"] }, b: { bodies: ["ball"] }, law: { type: "clear" } },
   };
   /** Surfaces count their slip from another pose, and solids need their shapes. */
   const inputs = (stated: stateBodies.IStated): Partial<AutoMovieKinematicsStatementMeasuring.IProps> => ({
     second: 0.5, unknowns: stated.unknowns, kept: [{ moment: stated.staging.statements[stated.numbers.get("asked")!]!.from, pose: stated.pose }],
+    rolled: [{ statement: stated.numbers.get("asked")!, at: place(0.4, 0.3, 0.2, degrees(10, 20, 30)), slip: [0.01, -0.02] }],
     solids: prepareSolids(stated.staging, [{ a: ["arm", "link-3"], b: ["ball", "ball"], gap: 0.02, statement: stated.numbers.get("asked")! }]),
   });
 
@@ -325,6 +342,42 @@ describe("A statement on a pose", (): void => {
     }
   });
 
+  test("a drum stands over a plane with the rim of its lower end", (): void => {
+    const hold: IAutoMovieStagingRelation["hold"] = { x: { type: "open" }, z: { type: "open" }, turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } };
+    for (const tilt of [0, 1e-7, 20, 60, 90]) {
+      const { rows } = acceptStaged(ask(stateBodies({
+        bodies: [{ rig: GROUND_RIG, fixed: true }, { rig: DRUM, place: place(0.7, 0.5, -0.2, degrees(0, 0, tilt)) }],
+        statements: [relate(frame("ground", "top"), frame("drum", "tread"), { meet: "surfaces", hold })],
+      })));
+      // Its middle lies 0.05 along its axis from the frame, and it reaches 0.2 along the axis and 0.1 across it.
+      const angle: number = (tilt * Math.PI) / 180;
+      near(rows[0]!.value, 0.5 + 0.05 * Math.sin(angle) - 0.2 * Math.sin(angle) - 0.1 * Math.cos(angle), 1e-12);
+    }
+  });
+
+  test("a round surface slips by its way without the way of its turn, on from a known place", (): void => {
+    const radius: number = 0.25;
+    // The axle goes 0.3 m and 0.05 m, and its turn alone would give 0.2 m along +X.
+    const cart = { rig: drawWheel({ kind: "cylinder", radius }), place: place(0.3, radius, 0.05), values: [{ of: "hub", value: ((-0.2 / radius) * 180) / Math.PI }] };
+    for (const [first, x, z] of [[false, 0.1, 0.05], [true, -0.05, -0.1]] as const) {
+      const [ground, tread] = [frame("ground", "top"), frame("cart", "tread")];
+      const stated: stateBodies.IStated = stateBodies({
+        bodies: [{ rig: GROUND_RIG, fixed: true }, cart],
+        statements: [relate(first ? tread : ground, first ? ground : tread, { meet: "surfaces", hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } } })],
+      });
+      const rolled = [{ statement: stated.numbers.get("asked")!, at: place(0, radius, 0, degrees(0, -90, 0)), slip: [0.01, -0.02] as const }];
+      const measured = acceptStaged(ask(stated, { second: 0.5, rolled }));
+      // Seen from the wheel, x runs along its own axis and the ground passes along z.
+      near(valueOf(measured, "x"), x + 0.01, 1e-12);
+      near(valueOf(measured, "z"), z - 0.02, 1e-12);
+      near(valueOf(measured, "y"), 0, 1e-12);
+      // Without a known place the slip alone is left out. Where the contact begins, there is none.
+      const without = ask(stated, { second: 0.5 });
+      assert.deepEqual([refuseStaged(without).map(({ kind }) => kind), without.value.rows.map(({ part }) => part)], [["missing"], ["y"]]);
+      assert.deepEqual(acceptStaged(ask(stated)).rows.map(({ part }) => part), ["y"]);
+    }
+  });
+
   test("a slip counts from the pose in which the contact began", (): void => {
     const stated: stateBodies.IStated = stateBodies({
       bodies: [{ rig: GROUND_RIG, fixed: true }, { rig: BLOCK, place: place(0.7, 0.1, -0.2) }],
@@ -335,8 +388,33 @@ describe("A statement on a pose", (): void => {
     const measured = acceptStaged(ask(stated, { pose, second: 0.4, kept: [{ moment, pose: stated.pose }] }));
     near(valueOf(measured, "x"), 0.02, 1e-12);
     near(valueOf(measured, "z"), -0.03, 1e-12);
-    const [finding] = refuseStaged(ask(stated, { pose, second: 0.4 }));
-    assert.equal(finding?.kind, "missing");
+    // Without that pose only the slip is left out, and everything else is read as before.
+    const without = ask(stated, { pose, second: 0.4 });
+    assert.deepEqual(refuseStaged(without).map(({ kind }) => kind), ["missing"]);
+    assert.deepEqual(without.value.rows, measured.rows.filter(({ part }) => part !== "x" && part !== "z"));
+  });
+
+  test("a frame of another movement is read where that has it, at each second that counts", (): void => {
+    const alone: IAutoMovieFrameReference = { type: "base", frame: { type: "body", body: "block" } };
+    const stated: stateBodies.IStated = stateBodies({
+      instants: { start: 0, touch: 0.2, last: 1 }, bodies: [{ rig: BLOCK }, { rig: BALL, place: place(0.5, 0, 0) }],
+      statements: [wish(alone, frame("ball")), relate(alone, frame("ball"), { id: "stays", hold: { x: { type: "kept", at: at("touch") } } })],
+    });
+    const read = stated.staging.statements[stated.numbers.get("asked")!]!.frames[0]!;
+    const tracks = [movingTrack(read, { x: 1, y: 0, z: 0 }, { start: 0, end: 1 })];
+    const none = { x: 0, y: 0, z: 0 };
+    const pose: IAutoMovieResolvedPose = {
+      bodies: stated.pose.bodies.map((one) => ({ ...one, velocity: { linear: none, angular: none }, rates: new Float64Array(one.values.length) })),
+    };
+    const measured = acceptStaged(ask(stated, { pose, second: 0.3, tracks }));
+    near(valueOf(measured, "x"), 0.2, 1e-12);
+    near(measured.drift![0]!, -1, 1e-12);
+
+    // It went on by half a metre since the moment from which the place is kept.
+    const { rows } = acceptStaged(ask(stated, { pose, second: 0.7, tracks, kept: [{ moment: stated.seconds.indexOf(0.2), pose: stated.pose }] }, "stays"));
+    const kept = rows.find(({ part }) => part === "x")!;
+    near(kept.value - kept.least, -0.5, 1e-12);
+    assert.deepEqual(refuseStaged(ask(stated, { pose, second: 0.3 })).map(({ kind }) => kind), ["missing"]);
   });
 
   test("what is kept stays 0 off while both sides move as one", (): void => {
@@ -362,7 +440,8 @@ describe("A statement on a pose", (): void => {
     }
     // At its own moment it is whatever it is, so it asks for nothing.
     assert.equal(acceptStaged(ask(stated, { second: 0.2 })).rows.length, 0);
-    assert.equal(refuseStaged(ask(stated, { second: 0.7 }))[0]?.kind, "missing");
+    const without = ask(stated, { second: 0.7 });
+    assert.deepEqual([refuseStaged(without).map(({ kind }) => kind), without.value.rows], [["missing"], []]);
   });
 
   test("a side closes in before a relation begins and parts after it has ended, each with its stated speed", (): void => {
@@ -392,7 +471,8 @@ describe("A statement on a pose", (): void => {
     const { rows } = acceptStaged(ask(stated, { ways: [way] }));
     [-0.1, 0, 0, 0, 0, 0].forEach((wanted, index) => near(rows[index]!.value - rows[index]!.least, wanted, index < 3 ? 1e-12 : 1e-9));
     assert.deepEqual(rows.map((row) => row.rate), [1, 2, 3, 4, 5, 6]);
-    assert.equal(refuseStaged(ask(stated))[0]?.kind, "missing");
+    const without = ask(stated);
+    assert.deepEqual([refuseStaged(without).map(({ kind }) => kind), without.value.rows], [["missing"], []]);
   });
 
   test("keys ask at their moments, and between them only where they are joined", (): void => {
@@ -430,7 +510,8 @@ describe("A statement on a pose", (): void => {
     // The hinge turns the nearest point of the post, 0.25 m above it, away from the ball.
     near(derivative[6]!, (0.25 * Math.PI) / 180, 1e-9);
     near(derivative[7]!, 1, 1e-9);
-    assert.equal(refuseStaged(ask(stated))[0]?.kind, "unsupported");
+    const without = ask(stated);
+    assert.deepEqual([refuseStaged(without).map(({ kind }) => kind), without.value.rows], [["missing"], []]);
   });
 
   test("ids say nothing, and a scene of another size has the same turns", (): void => {
@@ -448,7 +529,157 @@ describe("A statement on a pose", (): void => {
 
   test("an axis along the one that an angle is measured about has no angle", (): void => {
     const stated: stateBodies.IStated = mixed(wishFor({ type: "angle", a: shade, axisA: Z, b: tip, axisB: Z, about: Z }));
-    assert.equal(refuseStaged(ask(stated))[0]?.kind, "missing");
+    const none = ask(stated);
+    assert.deepEqual([refuseStaged(none).map(({ kind }) => kind), none.value.rows], [["undecided"], []]);
+  });
+
+  test("a direction that rests at no known value is left open and told", (): void => {
+    const free = { type: "open" } as const;
+    const hold = { x: free, z: free, turnX: free, turnY: free, turnZ: free };
+    const stated: stateBodies.IStated = mixed(relate(frame("ground", "top"), frame("block", "under"), { meet: "surfaces", hold: { ...hold, turnY: { type: "rested" } } }));
+    const answer = ask(stated);
+    assert.ok(answer.success);
+    assert.deepEqual(answer.value.rows.map(({ part }) => part), ["y"]);
+    assert.deepEqual(answer.warnings?.map(({ kind, severity }) => [kind, severity]), [["missing", "warning"]]);
+  });
+
+  const TURNS_FREE = { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } } as const;
+
+  test("two balls are as far apart as their middles without both radii, however they are turned", (): void => {
+    for (const [x, y, z] of [[0.6, 0.3, -0.2], [0, 0.3, 0], [0.1, 0.1, 0.1]] as const) for (const exchanged of [false, true]) {
+      const [one, other] = [frame("ball", "skin"), frame("other", "skin")];
+      const { rows } = acceptStaged(ask(stateBodies({
+        bodies: [{ rig: BALL, place: place(1, 2, 3, degrees(30, 40, 50)) }, { id: "other", rig: BALL, place: place(1 + x, 2 + y, 3 + z, degrees(-10, 70, 5)) }],
+        statements: [relate(exchanged ? other : one, exchanged ? one : other, { meet: "surfaces", hold: TURNS_FREE })],
+      })));
+      assert.deepEqual(rows.map(({ part }) => part), ["y"]);
+      near(rows[0]!.value, Math.sqrt(x * x + y * y + z * z) - 0.3, 1e-9);
+    }
+  });
+
+  test("a ball that turns on another one slips by the way of its own point there", (): void => {
+    // It stands on the top, and a turn about +Z carries its lowest point along +X.
+    const turn: number = 0.02;
+    const stated: stateBodies.IStated = stateBodies({
+      bodies: [{ rig: BALL, fixed: true }, { id: "other", rig: BALL, place: place(0.001, 0.3, 0.002, degrees(0, 0, (turn * 180) / Math.PI)) }],
+      statements: [relate(frame("ball", "skin"), frame("other", "skin"), { meet: "surfaces", hold: { ...TURNS_FREE, z: { type: "kept", at: at("touch") } } })],
+      instants: { start: 0, touch: 0.25, last: 1 },
+    });
+    const statement: number = stated.numbers.get("asked")!;
+    const rolled: AutoMovieKinematicsStatementMeasuring.IRolled = { statement, at: place(0, 0.3, 0), slip: [0.01, -0.02] };
+    const moment: number = stated.staging.statements[stated.numbers.get("touch")!]!.from;
+    const measured = acceptStaged(ask(stated, { second: 0.5, rolled: [{ ...rolled, kept: [{ moment, slip: [3, 0.004] }] }] }));
+    near(valueOf(measured, "x"), 0.001 + 0.15 * turn + 0.01, 1e-9);
+    near(valueOf(measured, "z"), 0.002 - 0.02, 1e-9);
+    const kept = measured.rows.find(({ part }) => part === "z")!;
+    assert.deepEqual([kept.least, kept.most], [0.004, 0.004]);
+    // What is kept needs the slip of its moment, and everything else goes on without it.
+    const without = ask(stated, { second: 0.5, rolled: [rolled] });
+    assert.deepEqual([refuseStaged(without).map(({ kind }) => kind), without.value.rows.map(({ part }) => part)], [["missing"], ["x", "y"]]);
+  });
+
+  test("a ball stands over a slope that a rule gives in the world, wherever the body of the ground is", (): void => {
+    const HILL: IAutoMovieRig = {
+      type: "rig", id: "hill", location, materials: [{ id: "steel", friction: 0.4 }],
+      links: [{
+        id: "hill", mass: null,
+        solids: [{
+          kind: "terrain", id: "slope", material: "steel",
+          ground: {
+            kind: "ground", spaceId: "field", surfaceId: "floor", key: "floor", holes: [],
+            rule: { kind: "plane", originHeight: 0.2, slopeX: 0.75, slopeZ: 0 }, boundary: [{ x: -5, z: -5 }, { x: 5, z: -5 }, { x: 5, z: 5 }, { x: -5, z: 5 }],
+          },
+        }],
+      }],
+      sites: [{ id: "slope", on: { type: "link", id: "hill", frame: place(0, 0, 0) }, material: "steel", surface: { type: "solid", solid: "slope" } }],
+    };
+    for (const ground of [place(0, 0, 0), place(3, 1, -2, degrees(0, 40, 0))]) for (const first of [false, true]) {
+      const [slope, skin] = [frame("hill", "slope"), frame("ball", "skin")];
+      const { rows } = acceptStaged(ask(stateBodies({
+        bodies: [{ rig: HILL, place: ground, fixed: true }, { rig: BALL, place: place(1, 1.95, 0.5, degrees(30, 40, 50)) }],
+        statements: [relate(first ? skin : slope, first ? slope : skin, { meet: "surfaces", hold: TURNS_FREE })],
+      })));
+      // Its middle is 1 m above the slope, whose normal leans by 3 in 5.
+      near(rows[0]!.value, 0.8 - 0.15, 1e-9);
+    }
+  });
+
+  test("a frame without a surface stands for it", (): void => {
+    // A reader admits only sites here, so the statement is changed after it was read.
+    const stated: stateBodies.IStated = mixed(relate(frame("ground", "top"), frame("block")));
+    const statements = stated.staging.statements.map((one) =>
+      (one.statement.type === "relation" ? { ...one, statement: { ...one.statement, meet: "surfaces" as const } } : one));
+    const answer = ask({ ...stated, staging: { ...stated.staging, statements } });
+    assert.deepEqual(refuseStaged(answer).map(({ kind }) => kind), ["unsupported"]);
+    near(valueOf(answer.value, "y"), 0.4, 1e-12);
+  });
+
+  test("a covered area, a volume below a plane and a comfort change as they do by hand", (): void => {
+    const column = ({ rows, derivative }: AutoMovieKinematicsStatementMeasuring.IMeasured, index: number): readonly [value: number, change: number] => {
+      assert.equal(rows.length, 1);
+      return [rows[0]!.value, derivative[index]!];
+    };
+    // The upper block of 0.6 m stands out by 0.15 m along x, and a shift of its own root is the first column.
+    const blocks: stateBodies.IStated = stateBodies({
+      bodies: [{ rig: BLOCK, id: "low", fixed: true }, { rig: BLOCK, id: "high", place: place(0.15, 0.2, 0) }],
+      statements: [wishFor({ type: "cover", of: { type: "body", body: "high", frame: "under" }, on: { type: "body", body: "low", frame: "above" } }, { least: 1 }, 0.01)],
+    });
+    const [share, out] = column(acceptStaged(ask(blocks, { unknowns: blocks.unknowns })), 0);
+    near(share, 0.75, 1e-9);
+    near(out, -1 / 0.6, 1e-6);
+    // Half of a ball lies below a plane through its centre, and the plane cuts it in a full circle.
+    const sunk: stateBodies.IStated = stateBodies({
+      bodies: [{ rig: BALL, place: place(3, 1, 2) }],
+      statements: [wishFor({ type: "volume", of: { body: "ball", part: "round" }, plane: { type: "offset", from: WORLD, by: place(0, 1, 0) } }, { most: 0 }, 1e-4)],
+    });
+    const [below, rise] = column(acceptStaged(ask(sunk, { unknowns: sunk.unknowns })), 1);
+    near(below, (2 * Math.PI * 0.15 ** 3) / 3, 1e-12);
+    near(rise, -Math.PI * 0.15 ** 2, 1e-8);
+    // A square costs its factor times the square of the radians beyond rest, on either side its own.
+    const rig: IAutoMovieRig = drawRig([-1, 0, 1], () => ({ comfort: { type: "square", below: 5, above: 2 } }));
+    const bent: stateBodies.IStated = stateBodies({
+      bodies: [{ rig, values: [{ of: "j1", value: 20 }, { of: "j2", value: -30 }] }],
+      statements: [wishFor({ type: "comfort", body: rig.id }, { most: 0.5 }, 0.01)],
+    });
+    const measured = acceptStaged(ask(bent, { unknowns: bent.unknowns }));
+    const degree: number = Math.PI / 180;
+    const [cost, first] = column(measured, 6);
+    near(cost, 2 * (20 * degree) ** 2 + 5 * (30 * degree) ** 2, 1e-12);
+    near(first, 4 * 20 * degree ** 2, 1e-12);
+    near(measured.derivative[7]!, -10 * 30 * degree ** 2, 1e-12);
+  });
+
+  test("a wish for a power asks nothing of a pose, and a comfort that no rig states is told", (): void => {
+    const power = ask(mixed(wishFor({ type: "power", body: "arm" }, { most: 10 }, 1)));
+    assert.ok(power.success);
+    assert.deepEqual([power.value.rows, power.warnings ?? []], [[], []]);
+    const comfort = ask(mixed(wishFor({ type: "comfort", body: "ball" }, { most: 1 }, 0.1)));
+    assert.deepEqual([refuseStaged(comfort).map(({ kind }) => kind), comfort.value.rows], [["missing"], []]);
+  });
+
+  test("a wish for balance leaves the pose free and is no fault of it", (): void => {
+    const answer = ask(mixed(wishFor({ type: "support", bodies: ["arm"] }, { least: 0.01 })));
+    assert.ok(answer.success);
+    assert.deepEqual([answer.value.rows, answer.warnings ?? []], [[], []]);
+  });
+
+  test("a mass that a rig does not state leaves out only what reads it", (): void => {
+    const stated: stateBodies.IStated = mixed(wish(WORLD, { type: "mass", bodies: ["ball"] }));
+    const answer = ask(stated);
+    assert.deepEqual([refuseStaged(answer).map(({ kind }) => kind), answer.value.rows], [["missing"], []]);
+  });
+
+  test("bounds that cross on their way count as the least one", (): void => {
+    const keys = (first: number, last: number) => ({ keys: [{ at: at("start"), value: first }, { at: at("last"), value: last }] });
+    const stated: stateBodies.IStated = mixed({
+      type: "relation", id: "asked", location, during: { type: "interval", from: at("start"), to: at("last") }, a: shade, b: tip, meet: "frames",
+      hold: { x: { type: "bounded", least: keys(0, 1), most: keys(0.5, 0.5) } },
+    });
+    const [before, behind] = [0.1, 0.9].map((second) => ask(stated, { second }));
+    assert.ok(before!.success);
+    assert.deepEqual(refuseStaged(behind!).map(({ kind }) => kind), ["conflict"]);
+    const [row] = behind!.value.rows;
+    assert.ok(row!.least === row!.most && row!.least > 0.5);
   });
 
   test("a pose of a motion has the values that the judge of the motion reads", (): void => {
@@ -476,7 +707,7 @@ describe("A statement on a pose", (): void => {
         const now: IAutoMovieResolvedPose = { bodies: pose.bodies.map((one) => ({ ...one, values: one.values.map((value, coordinate) => value + second * rates[one.body]![coordinate]!) })) };
         for (const { part, value, unit } of acceptStaged(ask({ staging, pose, seconds, numbers, unknowns: [] }, { pose: now, second: 0 })).rows) {
           const { spans: [span] } = acceptStaged(AutoMovieKinematicsMotionMeasuring.measure({
-            staging, schedule, motion, statement, measure: (part ?? 0) as AutoMovieKinematicsMotionMeasuring.IProps["measure"], interval: { start: second, end: second }, side: "right", question: null, resolution: 1,
+            staging, schedule, motion, statement, measure: (part ?? 0) as AutoMovieKinematicsMotionMeasuring.IProps["measure"], interval: { start: second, end: second }, side: index < 100 ? "right" : "left", question: null, resolution: 1,
           }));
           assert.ok(span?.type === "known");
           near(value, span.first, unit === "m" ? 1e-9 : 1e-7, `${name} ${part} at ${second}`);

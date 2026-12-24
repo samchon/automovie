@@ -1,13 +1,11 @@
 import { AutoMovieGeometryPhysics, AutoMovieGeometryRotationOperations, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
-  IAutoMovieRigCoupling,
   IAutoMovieRigLink,
   IAutoMovieRigSite,
   IAutoMovieRigSolidCylinder,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
-  IAutoMovieVehicle,
 } from "@automovie/interface";
 
 import type { IModelSource } from "./IModelSource";
@@ -19,32 +17,27 @@ import { rigFinding } from "./rigFinding";
 interface IWheels {
   readonly links: readonly IAutoMovieRigLink[];
   readonly sites: readonly IAutoMovieRigSite[];
-  readonly couplings: readonly IAutoMovieRigCoupling[];
 }
 
 /**
- * Give each wheel its round tread and couple the wheels that one belt turns.
+ * Give each joint that rolls its round tread.
  *
- * The tread is a cylinder about the wheel's axis with the rolling radius that the model
- * states. The solids of the wheel give its width. The site `<wheel>#tread` rolls about
- * that axis.
+ * The tread is a cylinder about the axis of the joint with the rolling radius that the
+ * joint states. The solids that the joint carries give its width. The site
+ * `<wheel>#tread` rolls about that axis.
  *
- * All wheels in one belt pass equal lengths, so `r₁ · turn₁ − rₙ · turnₙ = 0`. A wheel
- * belongs to the belt whose plane lies nearest to it.
+ * Wheels that one belt or chain turns state what they follow at their joints.
  */
 export function modelWheels(
-  source: Pick<IModelSource, "gear">,
+  source: Pick<IModelSource, "affordances">,
   tree: IModelTree,
   links: readonly IAutoMovieRigLink[],
   report: IRigFinding[],
 ): IWheels {
-  const { gear } = source;
-  const wheels: readonly IAutoMovieVehicle.IWheel[] = gear === null || gear.type === "hull"
-    ? []
-    : gear.type === "towed" ? [...gear.wheels, ...(gear.front?.wheels ?? [])] : gear.wheels;
   const treads: Map<string, IAutoMovieRigSolidCylinder> = new Map();
   const sites: IAutoMovieRigSite[] = [];
-  for (const [index, { spin, radius }] of wheels.entries()) {
+  for (const { id: spin, rollingRadius: radius } of source.affordances) {
+    if (radius === undefined) continue;
     const joint = tree.joints.find((one) => one.child === spin);
     const axis = joint?.motion.type === "axes" ? joint.motion.axes[0]?.direction : undefined;
     const own: IAutoMovieRigLink | undefined = links.find((link) => link.id === spin);
@@ -52,7 +45,7 @@ export function modelWheels(
       report.push(rigFinding({
         kind: "missing",
         severity: "warning",
-        segments: ["runningGear", "wheels", index],
+        segments: [],
         value: spin,
         expected: "A wheel that turns and has a solid",
         reason: `"${spin}" has ${axis === undefined ? "no axis" : "no solid that gives its width"}, so it has no tread.`,
@@ -88,27 +81,7 @@ export function modelWheels(
       return tread === undefined ? link : { ...link, solids: [...link.solids, tread] };
     }),
     sites,
-    couplings: gear?.type === "tracked" ? beltsOf(gear.belts.map((belt) => belt.path[0]!)) : [],
   };
-
-  function beltsOf(paths: readonly IAutoMovieVector3[]): readonly IAutoMovieRigCoupling[] {
-    const sides: IAutoMovieVehicle.IWheel[][] = paths.map(() => []);
-    for (const wheel of wheels) {
-      const place: IAutoMovieVector3 | undefined = tree.frames.get(wheel.spin)?.position;
-      if (place === undefined) continue;
-      const far: readonly number[] = paths.map((path) => Math.abs(path.x - place.x));
-      sides[far.indexOf(Math.min(...far))]!.push(wheel);
-    }
-    return sides.flatMap(([first, ...others]): readonly IAutoMovieRigCoupling[] => others.map((wheel) => ({
-      type: "sum",
-      id: `${wheel.spin}#belt`,
-      terms: [
-        { coordinate: { of: wheel.spin }, factor: wheel.radius },
-        { coordinate: { of: first!.spin }, factor: 0 - first!.radius },
-      ],
-      range: { least: 0, most: 0 },
-    })));
-  }
 }
 
 /** Least and greatest place of the solids of a link along an axis through its origin. */

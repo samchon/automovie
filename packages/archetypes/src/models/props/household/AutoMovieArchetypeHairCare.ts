@@ -9,6 +9,9 @@ import { HAIR_CARE_REFERENCE } from "../../../internal/hair-care/HAIR_CARE_REFER
 import { HAIR_CARE_UNITS } from "../../../internal/hair-care/HAIR_CARE_UNITS";
 import { createHairbrush } from "../../../internal/hair-care/createHairbrush";
 import { createHairdryer } from "../../../internal/hair-care/createHairdryer";
+import { HAIRDRYER_BUILD } from "../../../internal/hair-care/HAIRDRYER_BUILD";
+import { HAIRBRUSH_PADDLE_BUILD } from "../../../internal/hair-care/HAIRBRUSH_PADDLE_BUILD";
+import { HAIRBRUSH_ROUND_BUILD } from "../../../internal/hair-care/HAIRBRUSH_ROUND_BUILD";
 
 /** Declares a paddle or round hairbrush and a pistol-grip hairdryer. */
 export namespace AutoMovieArchetypeHairCare {
@@ -164,6 +167,9 @@ export namespace AutoMovieArchetypeHairCare {
   export interface IPaddleParams
     extends IShared,
       Record<PaddleDimension, number> {
+    /** How it is made, over {@link PADDLE_BUILD}. */
+    build?: Partial<IPaddleBuild>;
+
     /** Selects the brush. */
     kind: "hairbrush";
 
@@ -178,7 +184,6 @@ export namespace AutoMovieArchetypeHairCare {
      * columns of 5, 7, 9, 9, 9, 7 and 5 when left out.
      *
      * @minItems 1
-     * @maxItems 26
      */
     bristleField?: readonly number[];
   }
@@ -187,6 +192,9 @@ export namespace AutoMovieArchetypeHairCare {
   export interface IRoundParams
     extends IShared,
       Record<RoundBrushDimension, number> {
+    /** How it is made, over {@link ROUND_BUILD}. */
+    build?: Partial<IRoundBuild>;
+
     /** Selects the brush. */
     kind: "hairbrush";
 
@@ -199,7 +207,6 @@ export namespace AutoMovieArchetypeHairCare {
      *
      * @type uint32
      * @minimum 2
-     * @maximum 26
      */
     rings?: number;
     /**
@@ -216,6 +223,9 @@ export namespace AutoMovieArchetypeHairCare {
 
   /** The dryer's parameters. */
   export interface IDryerParams extends IShared, Record<DryerDimension, number> {
+    /** How it is made, over {@link DRYER_BUILD}. */
+    build?: Partial<IDryerBuild>;
+
     /** Selects the dryer. */
     kind: "hairdryer";
     /** From the intake to the middle of the handle, metres. */
@@ -226,4 +236,130 @@ export namespace AutoMovieArchetypeHairCare {
 
   /** Any kind's parameters. */
   export type IParams = IBrushParams | IDryerParams;
+
+  /** How a dryer is made: shares of the named size, and colours. */
+  export interface IDryerBuild {
+
+    /** Diameter of the housing at its intake, of its greatest. */
+    intake: number;
+
+    /** Bore of the intake, of the housing's greatest diameter. */
+    intakeBore: number;
+
+    /** Bore of the housing, of its greatest diameter. */
+    bore: number;
+
+    /** Where the housing reaches its greatest diameter, of its length from the intake. */
+    shoulder: number;
+
+    /** Where it begins to narrow toward the nozzle, of its length. */
+    narrowing: number;
+
+    /** Bore of the nozzle at its root, of its diameter there. */
+    nozzleBore: number;
+
+    /** Diameter of the nozzle's tip, of its root's. */
+    tip: number;
+
+    /** Bore of its tip, of its root's diameter. */
+    tipBore: number;
+
+    /** Diameter of the motor, of the housing's. */
+    motor: number;
+
+    /** Where the motor ends, of the housing's length. */
+    motorEnd: number;
+
+    /** Where grille and motor begin, of the housing's length. */
+    grilleBack: number;
+
+    /** Diameter of the grille's ring, of the housing's. */
+    grilleRing: number;
+
+    /** How far its spokes reach, of the way to the housing's side. */
+    grilleReach: number;
+
+    /** Radius of the ring's wire, of the housing's. */
+    grilleWire: number;
+
+    /** Radius of a spoke, of the housing's. */
+    spokeWire: number;
+
+    /** How many spokes the grille has. */
+    spokes: number;
+
+    /** The cut of the handle's edges, of its width. */
+    corner: number;
+
+    /** How far the handle goes up into the housing, of the housing's radius. */
+    root: number;
+
+    /** Height of the switch's middle, of the handle's length. */
+    switchPlace: number;
+
+    /** Width of the switch, of the handle's. */
+    switchWidth: number;
+
+    /** Height of the switch, of the handle's length. */
+    switchHeight: number;
+
+    /** How far the switch stands out, of the handle's depth. */
+    switchDepth: number;
+
+    /** Colour of the housing and the handle. */
+    color: string;
+
+    /** Colour of the nozzle, the motor and the grille. */
+    dark: string;
+
+    /** Colour of the switch. */
+    switchColor: string;
+  }
+
+  /** The making of a dryer whose author states none. All of it is authored: none was measured. */
+  export const DRYER_BUILD: Readonly<IDryerBuild> = HAIRDRYER_BUILD;
+
+  /** How a paddle brush is made: shares of the named size, and colours. */
+  export interface IPaddleBuild {
+
+    /** How far the handle goes into the head, of the head's length. */
+    neck: number;
+
+    /** The cushion's width and length, of the head's. */
+    cushion: number;
+
+    /** Distance between the outer columns of bristles, of the head's width. */
+    field: number;
+
+    /** Length of the working face, of the head's. */
+    face: number;
+
+    /** Colour of the head. */
+    headColor: string;
+
+    /** Colour of the cushion. */
+    cushionColor: string;
+  }
+
+  /** The making of a paddle brush whose author states none. All of it is authored: none was measured. */
+  export const PADDLE_BUILD: Readonly<IPaddleBuild> = HAIRBRUSH_PADDLE_BUILD;
+
+  /** How a round brush is made: shares of the named size, and colours. */
+  export interface IRoundBuild {
+
+    /** Where the first ring of bristles stands along the barrel, of its length. */
+    first: number;
+
+    /** Where the last ring stands, of its length. */
+    last: number;
+
+    /** Where a bristle begins inside the barrel, of its radius. */
+    root: number;
+
+    /** Colour of the barrel. */
+    barrelColor: string;
+  }
+
+  /** The making of a round brush whose author states none. All of it is authored: none was measured. */
+  export const ROUND_BUILD: Readonly<IRoundBuild> = HAIRBRUSH_ROUND_BUILD;
 }

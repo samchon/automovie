@@ -20,12 +20,20 @@ export namespace AutoMovieKinematicsMomentTimes {
      */
     readonly durations: readonly IAutoMovieResolvedDuration[];
 
+    /**
+     * How many of the durations are declared. Those behind them were found while the movement
+     * was worked out, the earliest first, and give way before every declared one. Absent, all
+     * are declared.
+     */
+    readonly declared?: number;
+
     /** Seconds within which two times are one. */
     readonly tolerance: number;
 
     /**
-     * Every event. One that is still open is handed over as one that never comes,
-     * because the plan up to it is the same.
+     * Every event, and the own moment of every choice that waits for its condition. One
+     * that is still open is handed over as one that never comes, because the plan up to
+     * it is the same. A choice that was decided comes at the planned second.
      */
     readonly events: readonly IEvent[];
 
@@ -38,6 +46,24 @@ export namespace AutoMovieKinematicsMomentTimes {
 
     /** Statements that a moment calls off, so that they press on nothing after it. */
     readonly cuts: readonly ICut[];
+
+    /** What has passed in an earlier plan. Absent or `null`, nothing has. */
+    readonly past?: IPast | null;
+  }
+
+  /** Seconds that are played already, so that nothing plans them again. */
+  export interface IPast {
+    /** The second up to which everything has passed. */
+    readonly second: number;
+
+    /**
+     * The second of each moment. One behind `second`, and one that is not a number, has
+     * not passed and is planned.
+     */
+    readonly seconds: Float64Array;
+
+    /** What the earlier answer lists as `curved`, for durations that have begun. */
+    readonly curved: readonly IWanted[];
   }
 
   /** One statement that may be called off. */
@@ -71,7 +97,22 @@ export namespace AutoMovieKinematicsMomentTimes {
   }
 
   /** The seconds that were found. */
-  export interface ITimes {
+  export interface ITimes extends IPlan {
+    /**
+     * The plan that holds until something that has begun is called off, or `null` when nothing
+     * is. A movement that knows nothing of its end goes on by these seconds up to then.
+     */
+    readonly before: IBefore | null;
+  }
+
+  /** A plan with the moment that ends it. */
+  export interface IBefore extends IPlan {
+    /** Number of the moment that calls off the first statement in force. */
+    readonly moment: number;
+  }
+
+  /** The seconds of one plan. */
+  export interface IPlan {
     /** The second of each moment. Not a number for one that never comes. */
     readonly seconds: Float64Array;
 
@@ -83,12 +124,22 @@ export namespace AutoMovieKinematicsMomentTimes {
      * any. The movement is then the hardest effort, which is worth a warning.
      */
     readonly hurried: Int32Array;
+
+    /**
+     * Numbers of the durations that are not met, rising: those that were left out because
+     * the others exclude them, and those that an event left no time for. Every other bound
+     * holds within the tolerance.
+     */
+    readonly unmet: Int32Array;
+
+    /** The seconds that curves wanted, each read where its duration begins. */
+    readonly curved: readonly IWanted[];
   }
 
   /**
    * Find seconds that meet every bound and come nearest to every preference.
    *
-   * Bounds never give way. They come first, then what is preferred, and then what only
+   * Bounds give way to nothing but each other. They come first, then what is preferred, and then what only
    * a limit bounds becomes as short as it may. A later one never costs an earlier one
    * anything. Among the times that the bounds allow, the greatest change of a preferred
    * duration in proportion to it is least, then the next greatest, and so on. So one
@@ -99,18 +150,32 @@ export namespace AutoMovieKinematicsMomentTimes {
    * again. A moment that is counted back from an event cannot come before it. It comes
    * with the event, and its duration is listed as missed.
    *
-   * Bounds that contradict each other are refused as `conflict`. The finding
-   * names every statement and limit of one ring and the seconds that are missing
-   * in it. Each bound is met within the tolerance, so a ring that misses less is no
-   * contradiction. A moment that waits for one that never comes never comes either.
-   * What it would have ended lasts to the end of the staging.
+   * Seconds are always found. Of bounds that contradict each other one is left out and missed
+   * by as little as can be: first the limit of a body and what was found, then that something ends
+   * within the staging, then what is stated last. The answer is then a failure with these seconds, and
+   * its `conflict` names every statement and limit of the ring, the seconds that are missing in
+   * it and the bound that is not met. Each bound is met within the tolerance, so a ring that
+   * misses less is no contradiction. A search that finds no rest is told as `undecided`,
+   * with its nearest seconds.
+   *
+   * A moment that waits for one that never comes never comes either. What it would have ended
+   * lasts to the end of the staging.
+   *
+   * What lasts when it is called off was not planned to end there. `before` holds the plan in
+   * which it does not, for the first such call that has not passed. Every second up to that
+   * call is the same in both.
+   *
+   * What has passed stands to the last bit, whatever a bound asks of it. A duration that lies
+   * in it is only measured: it is listed as missed or unmet when it is, and has no finding,
+   * since the plan that gave these seconds has told it. An event and a moment that calls
+   * something off count as taken when their moments have passed.
    *
    * What the poses decide is read once for each call, so the caller asks again when
    * it has changed.
    *
    * The cost grows with the moments times the durations.
    */
-  export function solve(props: IProps): IAutoMovieStagingResult<ITimes> {
+  export function solve(props: IProps): IAutoMovieStagingResult<ITimes, ITimes> {
     return solveMoments(props);
   }
 }

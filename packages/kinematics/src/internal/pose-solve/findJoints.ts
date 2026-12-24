@@ -5,7 +5,6 @@ import type {
   IAutoMovieRigRelationCovered,
   IAutoMovieRigSite,
   IAutoMovieRigidTransform,
-  IAutoMovieStagingResult,
   IAutoMovieTolerance,
 } from "@automovie/interface";
 
@@ -13,6 +12,7 @@ import { refuseWay } from "../path-laying/refuseWay";
 import { measureCover } from "../rig-asking/measureCover";
 import { placeInLink } from "../rig-asking/placeInLink";
 import { walkBetweenLinks } from "../rig-asking/walkBetweenLinks";
+import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { DIRECTION_NAMES } from "../staging-reading/DIRECTION_NAMES";
 import type { AskedDirection } from "../statement-measuring/AskedDirection";
 import type { IPoseProblem } from "./IPoseProblem";
@@ -32,7 +32,8 @@ export function findJoints(
   bodies: readonly IPoseProblem.IBody[],
   tolerance: IAutoMovieTolerance,
   begin: number,
-): IAutoMovieStagingResult<readonly IPoseProblem.IKeptFrames[]> {
+  findings: StagedFinding[],
+): readonly IPoseProblem.IKeptFrames[] {
   const found: IPoseProblem.IKeptFrames[] = [];
   const held = (value: number): AskedDirection => ({ type: "range", least: value, most: value, leastRate: 0, mostRate: 0 });
   for (const [place, { body, rig, columns }] of bodies.entries()) {
@@ -58,16 +59,18 @@ export function findJoints(
     for (const [index, relation] of (rig.rig.relations ?? []).entries()) {
       if (relation.type !== "covered") continue;
       const missing = measureCover(rig, relation);
-      if (typeof missing === "string")
-        return refuseWay("AutoMovieKinematicsPoseSolve.solve", {
+      if (typeof missing === "string") {
+        findings.push(...refuseWay("AutoMovieKinematicsPoseSolve.solve", {
           kind: "missing", value: relation.id, expected: missing,
-          reason: `The rig ${rig.rig.id} states that ${relation.of} lies on ${relation.on}, and that cannot be measured on a pose.`,
+          reason: `The rig ${rig.rig.id} states that ${relation.of} lies on ${relation.on}, and that cannot be measured on a pose, so no pose keeps it.`,
           fix: "Name two sites on links whose surfaces are a patch or a line, on a patch.",
-        }, ["bodies", body, "rig", "relations", index]);
+        }, ["bodies", body, "rig", "relations", index]).errors);
+        continue;
+      }
       if (moves(missing.a, missing.b)) found.push(...coverFrames(rig, relation, place, begin - found.length, fixed, held));
     }
   }
-  return { success: true, value: found };
+  return found;
 }
 
 /** What one direction of a loop asks. A rig has no clock, so every value is a number. */

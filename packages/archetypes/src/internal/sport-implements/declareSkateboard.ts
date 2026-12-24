@@ -5,15 +5,14 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSkateboard } from "../../models/sport/equipment/AutoMovieArchetypeSkateboard";
+import { FREE_AXLE } from "../authored-measures/FREE_AXLE";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 
 type Dimension = AutoMovieArchetypeSkateboard.Dimension;
 type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dimension>;
-
-/** Straight edges each rounded corner of an end is drawn with. */
-const CORNER_EDGES: number = 6;
 
 /** An axle's axis toward the board's left; a positive turn rolls it forward. */
 const AXIS = {
@@ -77,14 +76,12 @@ export function declareSkateboard(
           radii: { x: corner, y: corner },
           from: 0,
           to: 90,
-          segments: CORNER_EDGES,
         },
         {
           center: { x: scaled(-1, inset), y: difference(run, corner) },
           radii: { x: corner, y: corner },
           from: 90,
           to: 180,
-          segments: CORNER_EDGES,
         },
       ],
       depth: thickness,
@@ -189,11 +186,13 @@ export function declareSkateboard(
         kind: "knob" as const,
         at: { part: `wheel-${end}-${side}`, ...AXIS },
         travel: 360,
+        rollingRadius: scaled(0.5, wheel),
+        strength: FREE_AXLE,
         carries: [`wheel-${end}-${side}`],
         rides: `${end}Lean` as const,
       })),
     ],
-    sites: [
+    sites: touching([
       ...wheels.map(({ end, side }) => ({
         id: `wheel-${end}-${side}` as const,
         kind: "ledge" as const,
@@ -266,7 +265,7 @@ export function declareSkateboard(
         width: tip,
         depth: scaled(2, quantity<Dimension>("pop")),
       },
-    ],
+    ]),
     relations: [
       // Each stance lies right over its truck, so both keep to the flat deck.
       { type: "on", things: trucks.map(({ stance }) => ({ site: stance })), of: "deck" },

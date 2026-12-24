@@ -27,7 +27,10 @@ export function readFrame(reading: IReading, entry: IReadingEntry, segments: Rea
       return { ...frame, from: inner("from", frame.from) };
     case "held":
       return { ...frame, frame: inner("frame", frame.frame) };
-    default:
+    case "base":
+    case "body":
+    case "mass":
+    case "world":
       return frame;
   }
 

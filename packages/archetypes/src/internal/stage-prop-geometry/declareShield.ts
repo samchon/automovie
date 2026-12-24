@@ -12,6 +12,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 
 type Affordance = AutoMovieArchetypeShield.Affordance;
 type Dimension = AutoMovieArchetypeShield.Dimension;
@@ -20,9 +21,6 @@ type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
 
 const { foamRubber, leather, pine, steel, ash } = MATERIAL_DENSITIES;
 const LEATHER = "#645579";
-
-/** Flats round the board, so that corners lie on its level and upright axes. */
-const SIDES = 32;
 
 /** What each board is of. */
 const BOARDS = {
@@ -75,7 +73,6 @@ export function declareShield(
         outer: wall,
         ...(inner === undefined ? {} : { inner }),
       })),
-      segments: SIDES,
     }) as const;
   const front = { part: "board", align: { y: "max" } } as const;
   /** The board lies turned, so a part on its back turns to the model's axes. */
@@ -316,7 +313,7 @@ export function declareShield(
     draw,
     parts,
     connections,
-    sites,
+    sites: touching(sites),
     relations: [
       {
         type: "on",

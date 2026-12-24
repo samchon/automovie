@@ -7,6 +7,7 @@ import type {
 import type { AutoMovieArchetypeJumpRope } from "../../models/gym/AutoMovieArchetypeJumpRope";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 
 /**
  * Two handles along X joined by a cord.
@@ -136,7 +137,7 @@ export function declareJumpRope(
               carries: [...legs.map(({ id }) => id), "cordArc"],
             },
           ],
-    sites: [
+    sites: touching([
       ...sides.map(({ grip, part }) => ({
         id: grip,
         kind: "handle" as const,
@@ -165,7 +166,7 @@ export function declareJumpRope(
               rides: "ropeTurn" as const,
             },
           ]),
-    ],
+    ]),
     physics: { mass, material: "composite", acoustic: "plastic" },
   };
 }

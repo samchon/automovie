@@ -91,6 +91,123 @@ export namespace AutoMovieArchetypeDjDeck {
 
     /** The caps of the faders, in button sizes. */
     cap: ICap;
+
+    /** Color of the feet, as `#rrggbb`. */
+    footColor: string;
+
+    /** Color of the housing under the deck plate. */
+    consoleColor: string;
+
+    /** Color of the deck plate. */
+    deckColor: string;
+
+    /** Color of the shafts under the platters and the knobs. */
+    spindleColor: string;
+
+    /** Color of the platters. */
+    platterColor: string;
+
+    /** Color of the platters' rims. */
+    rimColor: string;
+
+    /** Color of the marks on the platters and the knobs. */
+    markColor: string;
+
+    /** Color of the knobs. */
+    knobColor: string;
+
+    /** Color of the faders' stems. */
+    stemColor: string;
+
+    /** Color of the faders' caps. */
+    faderColor: string;
+
+    /** Color of the lines on those caps. */
+    faderMarkColor: string;
+
+    /** Color of the cue buttons. */
+    cueColor: string;
+
+    /** Height of a foot, of the height. */
+    footHeight: number;
+
+    /** Radius of a foot, of the width. */
+    footRadius: number;
+
+    /** Where a foot stands from the middle: of the width, and of the depth. */
+    footPlace: readonly [number, number];
+
+    /** Bevel of the housing, of the height. */
+    consoleBevel: number;
+
+    /** Size of the deck plate, of the width and of the depth. */
+    plate: readonly [number, number];
+
+    /** Radius of its corners, of the width. */
+    plateCorner: number;
+
+    /** Height of a spindle over the deck, of a platter's height. */
+    spindleHeight: number;
+
+    /** Radius of a spindle, of a platter's diameter. */
+    spindleRadius: number;
+
+    /** Height of a platter's rim, of the platter's. */
+    rimHeight: number;
+
+    /** The mark on a platter: its width of the platter's diameter, its height of the platter's and its length of the diameter. */
+    platterMark: readonly [number, number, number];
+
+    /** How far the middle of that mark lies away from the operator, of the platter's diameter. */
+    platterMarkBehind: number;
+
+    /** Room between the deck and a knob, of the knob's diameter. */
+    knobGap: number;
+
+    /** Height of a knob, of its diameter. */
+    knobHeight: number;
+
+    /** Height up to which a knob is a cylinder, of its diameter. */
+    knobSkirt: number;
+
+    /** Radius of its top, of its diameter. */
+    knobTop: number;
+
+    /** Radius of its shaft, of its diameter. */
+    knobShaft: number;
+
+    /** Width, height and length of the mark on it, of its diameter. */
+    knobMark: readonly [number, number, number];
+
+    /** How far the middle of that mark lies from the knob's, of its diameter. */
+    knobMarkBehind: number;
+
+    /** Room between the deck and a fader's cap, in button sizes. */
+    capGap: number;
+
+    /** Bevel of a fader's cap, in button sizes. */
+    capBevel: number;
+
+    /** A fader's stem across and along its way, in button sizes. */
+    stem: readonly [number, number];
+
+    /** The slot of a fader: its width, and how much longer than the way it is, in button sizes. */
+    slot: readonly [number, number];
+
+    /** Radius of the corners of the openings in the deck plate, in button sizes. */
+    slotCorner: number;
+
+    /** The line on a fader's cap across the way, in height and along the way, in button sizes. */
+    faderMark: readonly [number, number, number];
+
+    /** How far a cue button stands over the deck, in its own travels. */
+    cueRise: number;
+
+    /** Side of the opening round a cue button, in button sizes. */
+    cueOpening: number;
+
+    /** Bevel of a cue button, in its own travels. */
+    cueBevel: number;
   }
 
   /**

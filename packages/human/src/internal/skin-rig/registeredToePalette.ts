@@ -1,6 +1,7 @@
 import type {
   AutoMovieHumanJointName,
   AutoMovieSkinJoint,
+  IAutoMovieConstructionDiagnostic,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieMesh,
   IAutoMovieMeshSkin,
@@ -12,13 +13,17 @@ import { humanFootToeSourcesNames } from "../digit/foot-toe-sources/humanFootToe
  * Divide the donor ToeBase share between the web and the exposed digit.
  * A nail turns with its digit entirely. Call once at binding. The normalized
  * drawing keeps both slots on the same carrier and shares its weights with
- * the anatomical palette.
+ * the anatomical palette. A vertex whose influences are all taken cannot hold
+ * both, so it follows the one with the greater share.
+ *
+ * @param notes Takes an entry for the vertices that follow one of the two only.
  */
 export function registeredToePalette(
   skin: IAutoMovieMeshSkin,
   chart: Pick<IAutoMovieHumanPreparedSkin, "owners" | "coordinates"> & {
     readonly bodyMesh?: Partial<Pick<IAutoMovieMesh, "physicalVertices" | "indices">>;
   },
+  notes: IAutoMovieConstructionDiagnostic[] = [],
 ): IAutoMovieMeshSkin {
   const { owners, coordinates } = chart;
   const stride: number = skin.influences ?? 4;
@@ -82,6 +87,7 @@ export function registeredToePalette(
     }
   }
   const splits: number[] = [];
+  const crowded: number[] = [];
   for (let v: number = 0; v < coordinates.length / 3; ++v) {
     const id = physical?.vertices[v];
     const row = typeof id === "number" ? (seams.get(id) ?? v) : v;
@@ -107,14 +113,23 @@ export function registeredToePalette(
       if (share < total) {
         let spare = v * stride;
         while (spare < end && skin.weights[spare]) ++spare;
-        if (spare === end) throw new RangeError("No free influence for the toe web.");
-        boneIndices[spare] = from;
-        splits.push(k, spare, share);
+        if (spare < end) {
+          boneIndices[spare] = from;
+          splits.push(k, spare, share);
+        } else {
+          crowded.push(v);
+          if (2 * share < total) continue;
+        }
       }
       boneIndices[k] = target[owner]!;
     }
   }
-  // Commit only after every row has capacity. Both slots reference the
+  if (crowded.length) notes.push({
+    node: "toes",
+    contract: "the web of the toes moves with the foot and the toe",
+    detail: `${crowded.length} vertices between the web and a toe, the first of them vertex ${crowded[0]}, already follow ${stride} joints. Each follows either the web or its toe alone, so the skin folds sharply there when the toe bends.`,
+  });
+  // Commit after every row is read. Both slots reference the
   // same carrier on the normalized drawing, preserving its packed share
   // exactly. The anatomical palette alone separates the two pivots.
   for (let i = 0; i < splits.length; i += 3) {

@@ -94,12 +94,12 @@ export const frogCases: Readonly<Record<string, IArchetypeCase>> = {
   "frog-knee-sideways": {
     create: () => frog(),
     state: { leftHindJoint2: [0, 1, 0] },
-    refused: true,
+    faults: true,
   },
   "frog-ankle-twisted": {
     create: () => frog(),
     state: { rightHindJoint3: [0, 0, 1] },
-    refused: true,
+    faults: true,
   },
   "frog-of-another-build": {
     create: () =>
@@ -126,6 +126,6 @@ export const frogCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "frog-without-mass": {
     create: () => frog({ mass: 0 }),
-    refused: "The frog weighs something.",
+    faults: "The frog weighs something.",
   },
 };

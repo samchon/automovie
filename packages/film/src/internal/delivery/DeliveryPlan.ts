@@ -1,5 +1,6 @@
 import type {
-  IAutoMovieCompilerFilm, IAutoMovieExportOptions, IAutoMovieExportOutcome, IAutoMovieFilmDeliveryPlan,
+  IAutoMovieCompilerFilm, IAutoMovieCompilerLocated, IAutoMovieExportError, IAutoMovieExportOptions, IAutoMovieExportOutcome,
+  IAutoMovieFilmDeliveryPlan,
 } from "@automovie/interface";
 
 import { refuse } from "../diagnostics/refuse";
@@ -27,6 +28,8 @@ export class DeliveryPlan implements IAutoMovieFilmDeliveryPlan {
     digest: (content: IAutoMovieFilmDeliveryPlan.IContent) => string,
     projected: readonly IAutoMovieExportOutcome[] = [],
     influences: IAutoMovieFilmDeliveryPlan["influences"] = [],
+    /** Findings that came with the plan. The assessment tells only new ones. */
+    private readonly told: readonly IAutoMovieCompilerLocated<IAutoMovieExportError>[] = [],
   ) {
     this.outcomes = structuredClone(projected);
     this.influences = structuredClone(influences);
@@ -64,7 +67,10 @@ export class DeliveryPlan implements IAutoMovieFilmDeliveryPlan {
     this.release();
     if (digest(this.expected) !== this.fingerprint || this.expected === decoded)
       return deliveryFailure("The source reference changed or was passed back as decoded evidence.", ["decoded"], "identity");
-    return measureDelivery(this.expected, decoded, captures, this.policy, this.prior);
+    const { warnings, ...measured } = measureDelivery(this.expected, decoded, captures, this.policy, this.prior);
+    const known: Set<string> = new Set(this.told.map((item): string => JSON.stringify(item)));
+    const fresh = (warnings ?? []).filter((item): boolean => !known.has(JSON.stringify(item)));
+    return fresh.length ? { ...measured, warnings: fresh } : measured;
   }
 
   public release(): void {

@@ -53,7 +53,7 @@ export function readStatement(reading: IReading, entry: IReadingEntry): IAutoMov
   const moved: INamedParts = { ...parts, frames: shiftPasses(reading, entry, parts.frames) };
   checkStatement(reading, entry, statement, moved);
   if (errors.length > before) return null;
-  statement = fillDefaults(reading, statement, moved);
+  statement = fillDefaults(reading, segments, statement, moved);
   if (reading.closed === false) boundStatement(reading, entry, statement, from, to, moved);
   return {
     address, location: node.location, statement, from, to, cuts: Int32Array.from(new Set(stops)), ...moved, rank: rankStatement(reading, entry, statement),

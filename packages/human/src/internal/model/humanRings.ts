@@ -1,18 +1,18 @@
 import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryHumanoidRings } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerModel,
   IAutoMovieCompilerRegistry,
   IAutoMovieModelReader,
   IAutoMovieResolveHumanoidRingModules,
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import type { IHumanRings } from "./IHumanRings";
 import { humanFinding } from "./humanFinding";
 
 /** Resolve the drawing sections and their contact allowance from one bind. */
 export function humanRings(
   bones: readonly IAutoMovieResolveHumanoidRingModules.IBone[],
-): IAutoMovieResult<IAutoMovieCompilerModel.IRings, IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null> {
+): IAutoMovieResult<IHumanRings, IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null> {
   const names: Set<string> = new Set();
   for (const [i, bone] of bones.entries()) {
     if (!bone.bone.trim() || names.has(bone.bone) || !Number.isFinite(bone.radius) || bone.radius <= 0 ||

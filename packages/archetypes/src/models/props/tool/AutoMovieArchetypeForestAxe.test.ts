@@ -10,7 +10,7 @@ import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExte
 import { crossedFaces } from "../../../internal/test/archetypes/crossedFaces";
 import { partMass } from "../../../internal/test/archetypes/partMass";
 import { prepareStationery } from "../../../internal/test/archetypes/prepareStationery";
-import { refusedReason } from "../../../internal/test/archetypes/refusedReason";
+import { assertArchetypeFault } from "../../../internal/test/archetypes/assertArchetypeFault";
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeForestAxe } from "./AutoMovieArchetypeForestAxe";
@@ -122,8 +122,8 @@ describe("AutoMovieArchetypeForestAxe", (): void => {
     );
   });
 
-  test("refuses a bit thicker than the poll", (): void => {
-    refusedReason(
+  test("reports a bit thicker than the poll", (): void => {
+    assertArchetypeFault(
       AutoMovieArchetypeForestAxe.create({ ...OWN_LONG_TOOL_INPUTS.forestAxe, bitThickness: 0.04 }),
       "The bit is ground thinner than the poll.",
     );

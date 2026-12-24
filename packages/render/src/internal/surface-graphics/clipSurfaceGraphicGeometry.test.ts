@@ -4,6 +4,7 @@ import * as THREE from "three";
 
 import { clipSurfaceGraphicGeometry } from "./clipSurfaceGraphicGeometry";
 import { createSurfaceGraphicQuad } from "./createSurfaceGraphicQuad";
+import { cutSurfaceOutline } from "./cutSurfaceOutline";
 
 type ITriangle = [THREE.Vector3, THREE.Vector3, THREE.Vector3];
 
@@ -23,12 +24,12 @@ describe("clipSurfaceGraphicGeometry", (): void => {
     quad.addEventListener("dispose", (): void => {
       disposed = true;
     });
-    const clipped: THREE.BufferGeometry = clipSurfaceGraphicGeometry(quad, [
+    const clipped: THREE.BufferGeometry = clipSurfaceGraphicGeometry(quad, cutSurfaceOutline([
       { x: 0, z: -0.5 },
       { x: 0.5, z: 0 },
       { x: 0, z: 0.5 },
       { x: -0.5, z: 0 },
-    ]);
+    ]));
     assert.equal(disposed, true);
     assert.equal(clipped.getIndex(), null);
     let area: number = 0;
@@ -56,7 +57,7 @@ describe("clipSurfaceGraphicGeometry", (): void => {
       { x: -0.25, z: 0.25 },
     ];
     for (const contour of [outline, [...outline].reverse()]) {
-      const clipped: THREE.BufferGeometry = clipSurfaceGraphicGeometry(createSurfaceGraphicQuad(1, 1, { x: 0, y: 0, width: 1, height: 1 }), contour);
+      const clipped: THREE.BufferGeometry = clipSurfaceGraphicGeometry(createSurfaceGraphicQuad(1, 1, { x: 0, y: 0, width: 1, height: 1 }), cutSurfaceOutline(contour));
       const pieces: ITriangle[] = triangles(clipped);
       assert.ok(pieces.length > 0);
       let area: number = 0;
@@ -71,11 +72,11 @@ describe("clipSurfaceGraphicGeometry", (): void => {
   });
 
   test("leaves nothing of geometry wholly outside the outline", (): void => {
-    const clipped: THREE.BufferGeometry = clipSurfaceGraphicGeometry(createSurfaceGraphicQuad(1, 1, { x: 0, y: 0, width: 0.25, height: 0.25 }), [
+    const clipped: THREE.BufferGeometry = clipSurfaceGraphicGeometry(createSurfaceGraphicQuad(1, 1, { x: 0, y: 0, width: 0.25, height: 0.25 }), cutSurfaceOutline([
       { x: 0.25, z: 0.25 },
       { x: 0.5, z: 0.25 },
       { x: 0.5, z: 0.5 },
-    ]);
+    ]));
     assert.equal(clipped.getAttribute("position").count, 0);
   });
 });

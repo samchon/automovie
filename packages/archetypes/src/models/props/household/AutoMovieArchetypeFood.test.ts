@@ -13,6 +13,7 @@ import { archetypeBandSweep } from "../../../internal/test/archetypes/archetypeB
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeFood } from "./AutoMovieArchetypeFood";
+import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 const LOCATION = {
   file: "src/models/props/household/AutoMovieArchetypeFood.test.ts",
@@ -176,7 +177,7 @@ describe("AutoMovieArchetypeFood", (): void => {
     near(grip.length!, 0.05, "the hand holds the whole knuckle");
   });
 
-  test("refuses an apple's size beside its portion and a knuckle that fills the drumstick", (): void => {
+  test("reports an apple's size beside its portion and a knuckle that fills the drumstick", (): void => {
     for (const [params, field] of [
       [{ kind: "apple", model: "medium", diameter: 0.09 }, "diameter"],
       [{ ...ACCESSORY_INPUTS.food.drumstick, knuckleLength: 0.12 }, "length"],
@@ -185,10 +186,10 @@ describe("AutoMovieArchetypeFood", (): void => {
       const result = compiler.model.compile(
         AutoMovieArchetypeFood.create({ location: LOCATION, ...params }, 1),
       );
-      assert.ok(!result.success, field);
+      const faults = requireDrawnFaults(result, field);
       assert.ok(
-        result.errors.some(({ segments }) => segments.includes(field)),
-        `${field}: ${JSON.stringify(result.errors)}`,
+        faults.some(({ segments }) => segments.includes(field)),
+        `${field}: ${JSON.stringify(faults)}`,
       );
     }
   });

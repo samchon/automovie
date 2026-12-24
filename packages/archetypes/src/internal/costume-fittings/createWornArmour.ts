@@ -6,6 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetypeArmour";
+import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
+import { touching } from "../contact-surfaces/touching";
 import { ARMOUR_BANDS } from "./ARMOUR_BANDS";
 import { ARMOUR_BUILD } from "./ARMOUR_BUILD";
 import { ARMOUR_MODELS } from "./ARMOUR_MODELS";
@@ -73,7 +75,7 @@ export function createWornArmour(
     location,
     id: id ?? "armour",
     name: kind,
-    draw: {
+    draw: takeStatedSizes<Dimension>({
       family: "armour",
       units: ARMOUR_UNITS,
       seed,
@@ -94,7 +96,7 @@ export function createWornArmour(
         ...(measure === undefined ? {} : Object.fromEntries(names.map((key) => [key, LENGTH]))),
       },
       laws: dimensions(kind, fitted, build),
-    },
+    }),
     ...(wearer === undefined ? {} : {
       attachment: {
         wearer,
@@ -112,7 +114,7 @@ export function createWornArmour(
       },
     }),
     ...shell(kind, fitted, build, side === "right"),
-    sites: [{ id: "wear", kind: "socket", at: { part: null } }],
+    sites: touching([{ id: "wear", kind: "socket", at: { part: null } }]),
     physics: {
       mass: { dimension: "mass" }, material: "steel", rests: "steel",
       ...(glance === undefined ? {} : { outcome: { glance } }),
@@ -211,14 +213,14 @@ function shell(
     case "closedHelmet":
       return declareHelmet(fitted, kind === "closedHelmet", build);
     case "brimmedHelmet":
-      return declareBrimmedHelmet(fitted, build.crown, build.lining);
+      return declareBrimmedHelmet(fitted, build);
     case "cuirass":
     case "mail":
       return declareTorsoArmour(kind === "mail", fitted, build);
     case "gauntlet":
-      return declareGauntlet(fitted, right, build.hand);
+      return declareGauntlet(fitted, right, build);
     case "vambrace":
     case "greave":
-      return declareLimbGuard(fitted, right, build.opening.limb);
+      return declareLimbGuard(fitted, right, build);
   }
 }

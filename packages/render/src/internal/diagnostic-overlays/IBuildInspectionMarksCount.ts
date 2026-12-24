@@ -2,4 +2,7 @@
 export interface IBuildInspectionMarksCount {
   segments: number;
   points: number;
+
+  /** Why the mark draws nothing. Absent for one that is drawn. */
+  problem?: string;
 }

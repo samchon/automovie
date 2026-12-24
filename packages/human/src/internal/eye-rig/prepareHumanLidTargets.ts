@@ -833,7 +833,9 @@ export function prepareHumanLidTargets(
 
     // At a paired stop, summing the isolated keys would rotate the
     // lining off the cornea. Product drivers activate the joint residual
-    // only beyond the motion of each channel in isolation.
+    // only beyond the motion of each channel in isolation. An upward gaze lifts
+    // the lid, and at half of it the lid stands lower than at the whole, so a
+    // blink counts from the lid at rest and not from the lifted one.
     for (const { name, full, driver, field, upper } of gazes) {
       const placed: IAutoMoviePose = poseAt([blink], 1, [full]);
       store(
@@ -845,7 +847,7 @@ export function prepareHumanLidTargets(
             ...turned(
               side.upper,
               "flexion",
-              hat([angle(placed, side.upper)], 0, upper),
+              hat([angle(placed, side.upper)], 0, Math.max(0, upper)),
             ).factors,
           ],
         },

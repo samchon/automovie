@@ -8,6 +8,7 @@ import type { AutoMovieArchetypeBoxingGlove } from "../../models/gym/AutoMovieAr
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 
 type Dimension = AutoMovieArchetypeBoxingGlove.Dimension;
 type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;
@@ -98,7 +99,7 @@ export function declareBoxingGlove(
         child: { part: "cuff" },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "wear",
         kind: "socket",
@@ -116,7 +117,7 @@ export function declareBoxingGlove(
         width: { operator: "*", left: knuckles, right: width },
         depth: { operator: "*", left: knuckles, right: height },
       },
-    ],
+    ]),
     relations: [{ type: "above", things: ["fist", "cuff", "thumb"] }],
     physics: { mass: quantity<Dimension>("mass"), material: "composite", acoustic: "soft" },
   };

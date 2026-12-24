@@ -1,3 +1,5 @@
+import type { IAutoMovieHumanBodyAnatomy } from "../body/IAutoMovieHumanBodyAnatomy";
+
 /**
  * The standing sagittal posture: the radiographic angles and distances that
  * shape the spine's curves in the side view, and the head's carriage.
@@ -6,7 +8,7 @@
  * clinical surveys measure it. Pelvic incidence, a fixed shape of the pelvis,
  * is the sum of pelvic tilt and sacral slope.
  */
-export interface IAutoMovieHumanPosture {
+export interface IAutoMovieHumanPosture extends Required<Pick<IAutoMovieHumanBodyAnatomy, "craniovertebralAngle">> {
   /**
    * Pelvic tilt: the angle from the vertical of the line from the axis of the
    * femoral heads to the midpoint of the sacral plate, degrees, positive when
@@ -51,15 +53,4 @@ export interface IAutoMovieHumanPosture {
    * @maximum 400
    */
   sagittalVerticalAxis: number;
-
-  /**
-   * Craniovertebral angle: the angle above the horizontal of the line from the
-   * seventh cervical spinous process to the tragus, degrees; smaller is a head
-   * carried further forward. About 48 to 50 in adults, falling 1.6 degrees a
-   * decade (Zárate-Tejero et al. 2024, Appl Sci 14:8639).
-   *
-   * @minimum 10
-   * @maximum 90
-   */
-  craniovertebralAngle: number;
 }

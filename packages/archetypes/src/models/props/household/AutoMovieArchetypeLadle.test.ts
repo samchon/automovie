@@ -12,6 +12,7 @@ import { requireArchetypeFixture } from "../../../internal/seeded-parameters/req
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { crossedFaces } from "../../../internal/test/archetypes/crossedFaces";
 import { AutoMovieArchetypeLadle } from "./AutoMovieArchetypeLadle";
+import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 const LOCATION = {
   file: "src/models/props/household/AutoMovieArchetypeLadle.test.ts",
@@ -169,7 +170,7 @@ describe("AutoMovieArchetypeLadle", (): void => {
       [{ sheet: 0.05 }, "deeper than its wall"],
       [{ hook: 0.24 }, "leave a handle"],
     ] as const) {
-      const refused = compiler.model.compile(
+      const faulty = compiler.model.compile(
         AutoMovieArchetypeLadle.create({
           location: LOCATION,
           gripDiameter: TOOL_INPUTS.ladle.gripDiameter,
@@ -177,8 +178,8 @@ describe("AutoMovieArchetypeLadle", (): void => {
         }),
       );
       assert.ok(
-        !refused.success &&
-          refused.errors.some((error) => error.reason.includes(reason)),
+        requireDrawnFaults(faulty).some((error) => error.reason.includes(reason)),
+
         reason,
       );
     }

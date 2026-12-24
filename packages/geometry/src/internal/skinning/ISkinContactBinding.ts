@@ -3,6 +3,8 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
+import type { ISkinMiss } from "./ISkinMiss";
+
 /** Pure-geometry skin contact & corrective displacement binding. */
 export interface ISkinContactBinding {
   readonly restBones: readonly IAutoMovieResolvedBone[];
@@ -15,5 +17,10 @@ export interface ISkinContactBinding {
     readonly helpers?: readonly IAutoMovieHelperPose[];
     readonly outPositions: Float32Array;
     readonly outNormals?: Float32Array;
-  }): { readonly regions: number; readonly displacedCount: number };
+  }): {
+    readonly regions: number;
+    readonly displacedCount: number;
+    /** What the surface does not meet of its strain. Absent where it meets all. */
+    readonly missed?: ISkinMiss;
+  };
 }

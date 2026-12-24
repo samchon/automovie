@@ -44,4 +44,21 @@ describe("bracketedMinimum", () => {
     assert.ok(read.length <= 5 && read.every((x: number): boolean => x > 0 && x < 1));
     assert.throws(() => bracketedMinimum((x: number): number => x, 0, 1, 0));
   });
+
+  test("goes on to its tolerance when no limit is stated", () => {
+    // Toward an end, one read takes the place to 0.618 of the one before it at
+    // most. From 0.382 to a width of 1e-20 needs about 90 of them.
+    let reads: number = 0;
+    const found: AutoMovieGeometryMath.IBracketedMinimumResult = bracketedMinimum(
+      (x: number): number => (++reads, Math.log(x)),
+      0,
+      1,
+      1e-20,
+    );
+    assert.ok(found.at < 1e-19 && reads > 64, `${found.at} after ${reads}`);
+  });
+
+  test("ends on a bracket without a number", () => {
+    assert.ok(Number.isNaN(bracketedMinimum((x: number): number => x, 0, NaN, 1e-9).at));
+  });
 });

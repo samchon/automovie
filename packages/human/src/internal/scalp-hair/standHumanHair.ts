@@ -121,7 +121,7 @@ export function standHumanHair(
     const mz: number = middles[3 * tuft + 2]! / members[tuft]! - z;
     tones[i] = 0.72 + 0.56 * own.next();
     // Fewer hairs than the scalp's are as much wider, which keeps the cover.
-    // HumanGenProc gives a hair at the line two thirds of the width of one farther in.
+    // A hair at the line has two thirds of the width of one farther in.
     const radius: number = rangeHumanHair(own, 34e-6, 46e-6) * scalp / count * (0.67 + 0.33 * ease(0, 0.01, roots.edges[i]!));
     for (let k: number = 0; k < points; ++k) {
       const t: number = k / (points - 1);

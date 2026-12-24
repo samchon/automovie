@@ -7,33 +7,35 @@ import type { AutoMovieRecoveryHumanPhoto as Photo } from "../../photo/AutoMovie
 import type { AutoMovieRecoveryPhotoCalibration as Calibration } from "../../photo/AutoMovieRecoveryPhotoCalibration";
 import { recoveryFinding } from "../operation-results/recoveryFinding";
 
+/** Correct every site and the silhouette. What cannot be corrected is left out and named. */
 export function preparePhotoObservation(
   prepared: Calibration.IPrepared,
   input: Calibration.IObservation,
-): IAutoMovieResult<Photo.IProjectionView, IAutoMovieRecoveryError, null> {
+): IAutoMovieResult<Photo.IProjectionView, IAutoMovieRecoveryError, Photo.IProjectionView | null> {
   if (!input.visible.size && !input.mask)
     return {
       success: false, value: null,
       errors: [recoveryFinding("$input", "refused", "Supply a confirmed site or labelled silhouette.")],
     };
+  const errors: IAutoMovieRecoveryError[] = [];
   const visible = new Map<string, Photo.IVisibleSite>();
   for (const [id, { pixel, confidence }] of input.visible) {
+    const path: string = `$input.visible[${JSON.stringify(id)}]`;
     if (
       !id.trim() ||
       !(confidence === null ||
       (confidence >= 0 &&
       confidence <= 1))
-    )
-      return {
-        success: false, value: null,
-        errors: [recoveryFinding("$input.visible", "refused", "Check the site name and optional detector score.")],
-      };
+    ) {
+      errors.push(recoveryFinding(path, "refused", "Check the site name and optional detector score."));
+      continue;
+    }
     const corrected: ReturnType<Calibration.IPrepared["correct"]> = prepared.correct(
       input.capture,
       pixel,
     );
-    if (!corrected.success) return corrected;
-    visible.set(id, { pixel: corrected.value, confidence });
+    if (corrected.success) visible.set(id, { pixel: corrected.value, confidence });
+    else errors.push(...corrected.errors.map((error: IAutoMovieRecoveryError): IAutoMovieRecoveryError => ({ ...error, path })));
   }
   const view: Photo.IProjectionView = {
     width: prepared.width,
@@ -47,8 +49,8 @@ export function preparePhotoObservation(
       input.capture,
       input.mask,
     );
-    if (!mask.success) return mask;
-    view.mask = mask.value;
+    if (mask.value !== null) view.mask = mask.value;
+    if (!mask.success) errors.push(...mask.errors);
   }
-  return { success: true, value: view };
+  return errors.length === 0 ? { success: true, value: view } : { success: false, value: view, errors };
 }

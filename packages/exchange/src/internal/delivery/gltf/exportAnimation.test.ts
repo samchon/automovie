@@ -61,9 +61,26 @@ async function prepare(
     }) },
   });
   assert.ok(result.success);
-  return result.value.prepare();
+  const plan: Awaited<ReturnType<IAutoMovieExportAdmission["prepare"]>> = await result.value.prepare();
+  const warnings: IAutoMovieExportError[] = [...(result.warnings ?? []), ...(plan.warnings ?? [])];
+  return warnings.length ? { ...plan, warnings } : plan;
 }
 
+/** What the admission and the preparation tell beside the delivery. */
+function told(plan: Awaited<ReturnType<typeof prepare>>): [string, string | number | null][] {
+  return (plan.warnings ?? []).map(({ kind, value }: IAutoMovieExportError): [string, string | number | null] => [kind, value]);
+}
+
+/** Write a delivery that can have findings, and reopen its file. */
+async function written(plan: Awaited<ReturnType<typeof prepare>>): Promise<Document> {
+  assert.ok(plan.success, JSON.stringify(plan));
+  const delivery: ReturnType<typeof plan.value.write> = plan.value.write();
+  assert.ok(delivery.success);
+  await checkGltfFiles(delivery.value.files);
+  return new WebIO().readBinary(delivery.value.files[0]!.bytes);
+}
+
+/** Write a delivery that has no finding. */
 async function read(
   binding: IAutoMovieExportSource.IClip,
   options: IAutoMovieExportModel = request,
@@ -71,8 +88,10 @@ async function read(
 ): Promise<Document> {
   const result: Awaited<ReturnType<typeof prepare>> = await prepare(binding, options, model);
   assert.ok(result.success, JSON.stringify(result));
+  assert.deepEqual(told(result), []);
   const delivery: ReturnType<typeof result.value.write> = result.value.write();
   assert.ok(delivery.success);
+  assert.equal(delivery.warnings, undefined);
   const files: readonly IAutoMovieExportFile[] = delivery.value.files;
   await checkGltfFiles(files);
   if (options.evaluation.type === "clips") {
@@ -124,16 +143,15 @@ describe("local glTF animation channels", (): void => {
       ...request, allow: [...request.allow, { feature: "timing", loss: "approximated", source: null }],
       budgets: [{ feature: "animation", metric: "position-m", maximum, coverage: "sampled" }],
     });
-    if (plan.success) plan.value.dispose();
-    const outcome: IAutoMovieExportOutcome = (plan.success ? plan.value.report : plan.value).outcomes.find(
+    assert.ok(plan.success, JSON.stringify(plan));
+    plan.value.dispose();
+    const outcome: IAutoMovieExportOutcome = plan.value.report.outcomes.find(
       (item: IAutoMovieExportOutcome): boolean => item.feature === "animation" && item.source.at(-1) === "translation")!;
     assert.equal(outcome.status, "preserved");
     const evidence: IAutoMovieExportOutcome["evidence"][number] = outcome.evidence[0]!;
     assert.ok(evidence.type === "measured" && evidence.bound === null);
     assert.equal(evidence.maximum, Number.EPSILON);
-    assert.equal(plan.success, maximum !== 0);
-    if (!plan.success) assert.deepEqual(plan.errors.map((error: IAutoMovieExportError): unknown[] =>
-      [error.kind, error.value]), [["loss", Number.EPSILON]]);
+    assert.deepEqual(told(plan), maximum === 0 ? [["loss", Number.EPSILON]] : []);
   });
 
   test.each(["dispose", "revision", "derivative", "abort"])("stops provider reads immediately after %s", async (cause: string): Promise<void> => {
@@ -211,12 +229,11 @@ describe("local glTF animation channels", (): void => {
       budgets: [{ feature: "animation", metric: "position-m", maximum: 1, coverage: "sampled" },
         { feature: "animation", metric: "angle-rad", maximum: 0, coverage: "sampled" }],
     });
-    if (plan.success) plan.value.dispose();
-    assert.ok(!plan.success);
-    assert.equal(plan.errors[0]!.kind, "binding");
-    assert.equal(plan.errors[0]!.value, 0.5);
+    assert.ok(plan.success, JSON.stringify(plan));
+    plan.value.dispose();
+    assert.deepEqual(told(plan), [["binding", 0.5]]);
     assert.equal(seen.size, 7);
-    const observation: IAutoMovieExportOutcome["evidence"][number] = plan.value.outcomes.find(
+    const observation: IAutoMovieExportOutcome["evidence"][number] = plan.value.report.outcomes.find(
       (item: IAutoMovieExportOutcome): boolean => item.feature === "animation" && item.source.at(-1) === "translation")!.evidence[0]!;
     assert.ok(observation.type === "measured" && observation.bound === null);
     assert.equal(observation.maximum, direct ? 0.25 : 1);
@@ -409,15 +426,18 @@ describe("local glTF animation channels", (): void => {
       if (short.success) short.value.dispose();
       assert.ok(!short.success && short.errors[0]!.kind === "capacity");
       // At the encoded peak the player must return one. The source
-      // has already begun descending. No extra key can change a knot.
+      // has already begun descending. No extra key can change a knot, so the
+      // twelfth evaluation cannot help and its limit ends the capture. The
+      // loss was found with the eleventh.
       const exact: Awaited<ReturnType<typeof prepare>> = await prepare(clip, {
         ...options, limits: { ...options.limits, samples: 11 },
         budgets: options.budgets.map((budget) => budget.metric === "position-m" ? { ...budget, maximum: 0 } : budget),
       });
       if (exact.success) exact.value.dispose();
-      assert.ok(!exact.success && exact.errors[0]!.kind === "loss");
+      assert.ok(!exact.success);
+      assert.deepEqual(exact.errors.map((error: IAutoMovieExportError): string => error.kind), ["capacity", "loss"]);
       const expected: number = (Math.fround(turn) - turn) / (1 - turn);
-      assert.ok(Math.abs(Number(exact.errors[0]!.value) - expected) <= Number.EPSILON);
+      assert.ok(Math.abs(Number(exact.errors[1]!.value) - expected) <= Number.EPSILON);
     }
   });
 
@@ -434,8 +454,8 @@ describe("local glTF animation channels", (): void => {
         { feature: "animation", metric: "scale", maximum: 1 / 64, coverage: "sampled" }],
     });
     if (plan.success) plan.value.dispose();
-    assert.ok(!plan.success && plan.errors[0]!.kind === "loss");
-    assert.equal(plan.errors[0]!.value, 0.5);
+    assert.ok(plan.success, JSON.stringify(plan));
+    assert.deepEqual(told(plan), [["loss", 0.5]]);
   });
 
   test("charges an additional opaque observation against its own sampled curve", async (): Promise<void> => {
@@ -456,13 +476,12 @@ describe("local glTF animation channels", (): void => {
         { feature: "animation", metric: "scale", maximum: 0, coverage: "sampled" }],
     });
     if (plan.success) plan.value.dispose();
-    assert.ok(!plan.success);
-    assert.equal(plan.errors[0]!.kind, "loss");
-    assert.equal(plan.errors[0]!.value, 0.5);
+    assert.ok(plan.success, JSON.stringify(plan));
+    assert.deepEqual(told(plan), [["loss", 0.5]]);
     assert.equal(calls.size, 13);
   });
 
-  test("refuses cancellation that reverses the shortest arc after binary32 encoding", async (): Promise<void> => {
+  test("tells a cancellation that reverses the shortest arc after binary32 encoding", async (): Promise<void> => {
     // (1,4,1) and (1,1,-5) are orthogonal. Add 2^-40 of the
     // first unit vector to the second to select one of the arcs.
     const a: number[] = [1, 4, 1, 0].map((x: number): number => x / Math.sqrt(18));
@@ -474,28 +493,32 @@ describe("local glTF animation channels", (): void => {
       id: "move", duration: 1, channels: [{ ...root, path: "rotation", times: [0, 1] }],
       sample(t: number): number[][] { return [t === 0 ? a : b]; },
     }, { ...request, allow: [...request.allow, { feature: "animation", loss: "approximated", source: null }] });
-    assert.ok(!plan.success && plan.errors[0]!.kind === "interval" && plan.errors[0]!.value === 1);
+    if (plan.success) plan.value.dispose();
+    assert.ok(plan.success, JSON.stringify(plan));
+    assert.deepEqual(told(plan), [["interval", 1]]);
   });
   test("a declared affine law alone cannot certify the evaluator between its keys", async (): Promise<void> => {
     const result: Awaited<ReturnType<typeof prepare>> = await prepare({
       id: "move", duration: 1, channels: [{ ...root, times: [0, 1] }],
       sample: (time: number): number[][] => [[time * time, 0, 0]],
     }, { ...request, budgets: [{ feature: "animation", metric: "position-m", maximum: 0, coverage: "continuous" }] });
-    if (result.success) result.value.dispose();
-    assert.ok(!result.success && result.errors[0]!.kind === "loss");
-    const evidence: IAutoMovieExportOutcome["evidence"][number] = result.value.outcomes.find(
+    assert.ok(result.success, JSON.stringify(result));
+    result.value.dispose();
+    assert.deepEqual(told(result), [["loss", null]]);
+    const evidence: IAutoMovieExportOutcome["evidence"][number] = result.value.report.outcomes.find(
       (item: IAutoMovieExportOutcome): boolean => item.feature === "animation")!.evidence[0]!;
     assert.ok(evidence.type === "measured" && evidence.bound === null);
     assert.deepEqual(evidence.witness.slice(0, 2), ["declared-curve", "LINEAR"]);
   });
 
-  test.each([0, 1e-50] as const)("refuses a rotation with an unresolved half-turn at dot %s", async (dot: number): Promise<void> => {
+  test.each([0, 1e-50] as const)("tells a rotation with an unresolved half-turn at dot %s", async (dot: number): Promise<void> => {
     const plan: Awaited<ReturnType<typeof prepare>> = await prepare({
       id: "move", duration: 1, channels: [{ ...root, path: "rotation", times: [0, 1] }],
       sample: (t: number): number[][] => [t ? [1, 0, 0, dot] : [0, 0, 0, 1]],
     }, { ...request, allow: [...request.allow, { feature: "animation", loss: "approximated", source: null }] });
     if (plan.success) plan.value.dispose();
-    assert.ok(!plan.success && plan.errors[0]!.kind === "interval");
+    assert.ok(plan.success, JSON.stringify(plan));
+    assert.deepEqual(told(plan), [["interval", 1]]);
   });
 
   test("a depleted refinement budget cannot diagnose an undeclared discontinuity", async (): Promise<void> => {
@@ -532,51 +555,61 @@ describe("local glTF animation channels", (): void => {
     // Each rounded unit quaternion component has relative error at most
     // 2^-24. Chord-to-angle amplification over this small perturbation is < 3.
     assert.ok(Math.abs(angle - (Math.PI - 0.0002)) < 3 / 16777216);
-    const rejection: Awaited<ReturnType<typeof prepare>> = await prepare(binding, {
+    const unproved: Awaited<ReturnType<typeof prepare>> = await prepare(binding, {
       ...options,
       budgets: [{ ...options.budgets[0]!, coverage: "continuous" }],
     });
-    assert.ok(!rejection.success && rejection.errors[0]!.kind === "loss");
+    if (unproved.success) unproved.value.dispose();
+    assert.ok(unproved.success, JSON.stringify(unproved));
+    assert.deepEqual(told(unproved), [["loss", null]]);
   });
 
-  test("refuses invalid targets and collapsed key intervals without unsupported writes", async (): Promise<void> => {
-    let calls: number = 0;
-    for (const channels of [
-      [root, root],
-      [{ ...root, times: [0, 0.5, 0.5] }],
-      [{ ...root, source: ["model", "absent"] }],
-      [{ ...root, interpolation: "CUBICSPLINE" as const }],
-    ]) {
-      const failure: Awaited<ReturnType<typeof prepare>> = await prepare({
-        id: "move", duration: 1, channels, sample: (): number[][] => { ++calls; return []; },
+  test("tells invalid targets and keys, and writes the channels and keys that remain", async (): Promise<void> => {
+    const still: string = '["move","model","model-1","translation"]';
+    const cases: [readonly IAutoMovieExportSource.IChannel[], number[] | null, [string, string | number | null][]][] = [
+      [[root, root], [0, 0.25, 1], [["binding", still]]],
+      [[{ ...root, times: [0, 0.5, 0.5] }], [0, 0.5, 1], [["interval", 0.5]]],
+      [[{ ...root, times: [0.5, 0.5 + Number.EPSILON] }], [0, 0.5, 1], [["interval", 0.5 + Number.EPSILON]]],
+      // The request requires an animation, and no channel of it is left.
+      [[{ ...root, source: ["model", "absent"] }], null,
+        [["binding", '["move","model","absent","translation"]'], ["loss", "animation"]]],
+      // Sampled in place of a cubic, without a budget or a grant to bake it.
+      [[{ ...root, interpolation: "CUBICSPLINE" }], [0, 0.25, 1],
+        [["binding", still], ["loss", "position-m"], ["loss", "animation"]]],
+    ];
+    for (const [channels, keys, findings] of cases) {
+      const plan: Awaited<ReturnType<typeof prepare>> = await prepare({
+        id: "move", duration: 1, channels, sample: (): number[][] => channels.map((): number[] => [0, 0, 0]),
       });
-      assert.ok(!failure.success && failure.errors[0]!.kind === "binding");
+      assert.deepEqual(told(plan), findings);
+      const animations: Animation[] = (await written(plan)).getRoot().listAnimations();
+      assert.equal(animations.length, keys ? 1 : 0);
+      if (!keys) continue;
+      const samplers: AnimationSampler[] = animations[0]!.listSamplers();
+      assert.equal(samplers.length, 1);
+      assert.equal(samplers[0]!.getInterpolation(), "LINEAR");
+      assert.deepEqual(samplers[0]!.getInput()!.getArray(), Float32Array.from(keys));
     }
-    assert.equal(calls, 0);
-    const collapsed: Awaited<ReturnType<typeof prepare>> = await prepare({
-      id: "move", duration: 1,
-      channels: [{ ...root, times: [0.5, 0.5 + Number.EPSILON] }],
-      sample: (): number[][] => [[0, 0, 0]],
-    });
-    assert.ok(!collapsed.success && collapsed.errors[0]!.kind === "interval");
   });
 
-  test("keeps mixed static failures ordered across channels without touching a live sampler", async (): Promise<void> => {
-    const failure: Awaited<ReturnType<typeof prepare>> = await prepare({
+  test("keeps mixed findings ordered across channels and writes the two that have a place", async (): Promise<void> => {
+    const plan: Awaited<ReturnType<typeof prepare>> = await prepare({
       id: "move", duration: 1, channels: [
         { ...root, times: [0.5, 0.5 + Number.EPSILON] },
         { ...root, path: "rotation", interpolation: "sampled" },
         { ...root, source: ["model", "missing"] },
       ],
-      sample(): never { throw new Error("unexpected live sample"); },
+      sample: (): number[][] => [[0, 0, 0], [0, 0, 0, 1], [0, 0, 0]],
     });
-    assert.ok(!failure.success);
-    assert.deepEqual(failure.errors.slice(0, 3).map((error: IAutoMovieExportError): [string, string, string | number | null] =>
-      [error.kind, error.path, error.value]), [
-      ["interval", "clips", 0.5 + Number.EPSILON],
-      ["loss", "animation", "angle-rad"],
-      ["binding", "clips", '["model","missing"]'],
+    assert.deepEqual(told(plan), [
+      ["binding", '["move","model","missing","translation"]'],
+      ["loss", "angle-rad"],
+      ["interval", 0.5 + Number.EPSILON],
+      ["loss", "animation"],
     ]);
+    const paths: (string | null)[] = (await written(plan)).getRoot().listAnimations()[0]!.listChannels()
+      .map((channel: AnimationChannel): string | null => channel.getTargetPath());
+    assert.deepEqual(paths, ["translation", "rotation"]);
   });
 
   test("carries cubic rates per second through an offset nonuniform clip", async (): Promise<void> => {
@@ -605,7 +638,7 @@ describe("local glTF animation channels", (): void => {
     assert.equal(midpoint, 125 / 64);
   });
 
-  test("writes a cubic rotation with its rates and refuses one without them", async (): Promise<void> => {
+  test("writes a cubic rotation with its rates and samples one without them", async (): Promise<void> => {
     const half: number = Math.SQRT1_2;
     const turn: IAutoMovieExportSource.IChannel = {
       ...root, path: "rotation", interpolation: "CUBICSPLINE", times: [0, 1],
@@ -628,8 +661,18 @@ describe("local glTF animation channels", (): void => {
       ...[0, 0, 0, 0], ...[0, 0, 0, 1], ...[0, 0, 0, 0],
       ...[0, 0, 0, 0], ...[0, 0, Math.fround(half), Math.fround(half)], ...[0, 0, 0, 0],
     ]);
-    const bare: Awaited<ReturnType<typeof prepare>> = await prepare({ ...binding, channels: [turn] });
-    assert.ok(!bare.success && bare.errors[0]!.kind === "binding");
+    const bare: Awaited<ReturnType<typeof prepare>> = await prepare({ ...binding, channels: [turn] },
+      { ...request, limits: { ...request.limits, samples: 1024 } });
+    assert.deepEqual(told(bare), [
+      ["binding", '["move","model","model-1","rotation"]'], ["loss", "angle-rad"], ["loss", "animation"],
+    ]);
+    const sampled: AnimationSampler = (await written(bare)).getRoot().listAnimations()[0]!.listSamplers()[0]!;
+    assert.equal(sampled.getInterpolation(), "LINEAR");
+    // The halfway turn of the symmetric curve is an eighth of a full one.
+    const middle: number = Array.from(sampled.getInput()!.getArray()!).indexOf(0.5);
+    assert.ok(middle > 0);
+    const [, , z, w]: number[] = Array.from(sampled.getOutput()!.getArray()!.slice(4 * middle, 4 * middle + 4));
+    assert.ok(Math.abs(2 * Math.atan2(z!, w!) - Math.PI / 4) <= 2 ** -22);
   });
 
   test("charges timing displacement to the actual local position error", async (): Promise<void> => {
@@ -643,8 +686,10 @@ describe("local glTF animation channels", (): void => {
         { feature: "animation", loss: "approximated", source: null }],
       budgets: [{ feature: "animation", metric: "position-m", maximum: 0, coverage: "continuous" }],
     });
-    assert.ok(!result.success);
-    const item: IAutoMovieExportOutcome = result.value.outcomes.find((row: IAutoMovieExportOutcome): boolean => row.feature === "animation")!;
+    assert.ok(result.success, JSON.stringify(result));
+    result.value.dispose();
+    assert.deepEqual(told(result), [["loss", null]]);
+    const item: IAutoMovieExportOutcome = result.value.report.outcomes.find((row: IAutoMovieExportOutcome): boolean => row.feature === "animation")!;
     const evidence: IAutoMovieExportOutcome["evidence"][number] = item.evidence[0]!;
     assert.ok(evidence.type === "measured");
     const expected: number = 1 - 0.1 / (13421773 / 134217728);
@@ -675,9 +720,10 @@ describe("local glTF animation channels", (): void => {
         { feature: "animation", metric: "weight", maximum: 0, coverage: "continuous" },
       ],
     };
-    const unsupported: Awaited<ReturnType<typeof prepare>> = await prepare(binding, options, model);
-    assert.ok(!unsupported.success);
-    assert.deepEqual(unsupported.errors.map((error: IAutoMovieExportError): string => error.kind), ["loss", "loss", "loss", "loss"]);
+    const unproved: Awaited<ReturnType<typeof prepare>> = await prepare(binding, options, model);
+    if (unproved.success) unproved.value.dispose();
+    assert.ok(unproved.success, JSON.stringify(unproved));
+    assert.deepEqual(told(unproved), [["loss", null], ["loss", null], ["loss", null], ["loss", null]]);
     const doc: Document = await read(binding, {
       ...options, budgets: options.budgets.map((budget: IAutoMovieExportOptions.IBudget): IAutoMovieExportOptions.IBudget =>
         ({ ...budget, coverage: "sampled" })),
@@ -714,7 +760,7 @@ describe("local glTF animation channels", (): void => {
     for (const i of [3, 7, 11]) assert.equal(rotations[i], 1);
   });
 
-  test.each(["LINEAR", "CUBICSPLINE", "sampled"] as const)("rejects a jump before %s encoding or refinement", async (interpolation: "LINEAR" | "CUBICSPLINE" | "sampled"): Promise<void> => {
+  test.each(["LINEAR", "CUBICSPLINE", "sampled"] as const)("tells a jump that a %s channel cannot hold", async (interpolation: "LINEAR" | "CUBICSPLINE" | "sampled"): Promise<void> => {
     const calls: string[] = [];
     const binding: IAutoMovieExportSource.IClip = {
       id: "move", duration: 2, channels: [{
@@ -728,17 +774,20 @@ describe("local glTF animation channels", (): void => {
     };
     const plan: Awaited<ReturnType<typeof prepare>> = await prepare(binding, {
       ...request, evaluation: { type: "clips", clips: [{ id: "move", start: 0, end: 2 }] },
+      // Refinement halves the interval at the jump until its ends are one
+      // binary32 instant, at most 25 times with four reads each.
+      limits: { ...request.limits, samples: 256 },
       allow: [...request.allow, { feature: "animation", loss: "baked", source: null }],
       budgets: [{ feature: "animation", metric: "position-m", coverage: "sampled", maximum: 0.125 }],
     });
     if (plan.success) plan.value.dispose();
-    assert.ok(!plan.success);
-    assert.equal(plan.errors[0]!.kind, "interval");
-    assert.equal(plan.errors[0]!.value, 1);
-    assert.ok(calls.includes("1before") && calls.length <= 5);
+    assert.ok(plan.success, JSON.stringify(plan));
+    assert.deepEqual(told(plan)[0], ["interval", 1]);
+    if (interpolation !== "sampled") assert.equal(told(plan).length, 1);
+    assert.ok(calls.includes("1before"));
   });
 
-  test("retains the terminal step and refuses a fractional-frame shift or a left-owned jump", async (): Promise<void> => {
+  test("retains the terminal step and tells a fractional-frame shift or a left-owned jump", async (): Promise<void> => {
     function step(cut: number, left: boolean): IAutoMovieExportSource.IClip {
       return {
         id: "move", duration: 1,
@@ -753,13 +802,20 @@ describe("local glTF animation channels", (): void => {
     const sampler: AnimationSampler = doc.getRoot().listAnimations()[0]!.listSamplers()[0]!;
     assert.equal(sampler.getInterpolation(), "STEP");
     assert.deepEqual(sampler.getOutput()!.getArray(), Float32Array.of(0, 0, 0, 1, 0, 0, 2, 0, 0));
-    for (const binding of [step(3 * 1001 / 24000, false), step(0.5, true)]) {
-      const failure: Awaited<ReturnType<typeof prepare>> = await prepare(binding);
-      assert.ok(!failure.success && failure.errors[0]!.kind === "interval");
-    }
+    const frame: number = 3 * 1001 / 24000;
+    const shifted: Awaited<ReturnType<typeof prepare>> = await prepare(step(frame, false));
+    // The request grants no approximated timing.
+    assert.deepEqual(told(shifted), [["interval", frame], ["loss", "timing"]]);
+    const moved: AnimationSampler = (await written(shifted)).getRoot().listAnimations()[0]!.listSamplers()[0]!;
+    assert.deepEqual(moved.getInput()!.getArray(), Float32Array.of(0, frame, 1));
+    assert.deepEqual(moved.getOutput()!.getArray(), Float32Array.of(0, 0, 0, 1, 0, 0, 2, 0, 0));
+    const left: Awaited<ReturnType<typeof prepare>> = await prepare(step(0.5, true));
+    if (left.success) left.value.dispose();
+    assert.ok(left.success, JSON.stringify(left));
+    assert.deepEqual(told(left), [["interval", 0.5]]);
   });
 
-  test("accepts antipodal STEP limits but refuses a changed orientation", async (): Promise<void> => {
+  test("accepts antipodal STEP limits but tells a changed orientation", async (): Promise<void> => {
     const options: IAutoMovieExportModel = {
       ...request,
       allow: [...request.allow, { feature: "animation", loss: "approximated", source: null }],
@@ -789,13 +845,15 @@ describe("local glTF animation channels", (): void => {
       for (let i: number = 0; i < values.length; ++i)
         assert.equal(values[i], Math.fround(input[i % 4]! / length));
     }
-    const rejection: Awaited<ReturnType<typeof prepare>> = await prepare({
+    const changed: Awaited<ReturnType<typeof prepare>> = await prepare({
       ...binding,
       sample(_time: number, side: "before" | "at" | "after"): number[][] {
         return [side === "before" ? [-1, -2, -3, -3] : [1, 2, 3, 4]];
       },
     }, options);
-    assert.ok(!rejection.success && rejection.errors[0]!.kind === "interval");
+    if (changed.success) changed.value.dispose();
+    assert.ok(changed.success, JSON.stringify(changed));
+    assert.deepEqual(told(changed), [["interval", 0.25]]);
   });
 
   test("holds a sampled state without leaving an animation on the node", async (): Promise<void> => {
@@ -963,6 +1021,7 @@ async function reimport(
 ): Promise<{ doc: Document; report: IAutoMovieExportReport }> {
   const prepared: Awaited<ReturnType<typeof plan>> = await plan(request, source);
   assert.ok(prepared.success, JSON.stringify(prepared.success ? null : prepared.errors));
+  assert.deepEqual(told(prepared), []);
   const report: IAutoMovieExportReport = prepared.value.report;
   const delivery: ReturnType<typeof prepared.value.write> = prepared.value.write();
   assert.ok(delivery.success);
@@ -1393,12 +1452,12 @@ describe("reimported performance tracks", (): void => {
     checkMeasured(report, request.budgets, 3);
   });
 
-  test("refuses morph weights addressed to a part without targets before sampling", async (): Promise<void> => {
+  test("leaves out morph weights addressed to a part without targets and plays the rest", async (): Promise<void> => {
     const calls: number[] = [];
     const result: Awaited<ReturnType<typeof plan>> = await plan(open("glb"), lease(chest(), opening(calls, latchPath), room));
-    if (result.success) result.value.dispose();
-    assert.ok(!result.success);
-    assert.equal(result.errors[0]!.kind, "binding");
-    assert.deepEqual(calls, []);
+    assert.deepEqual(told(result), [["binding", JSON.stringify(["open", ...latchPath, "weights"])]]);
+    const paths: (string | null)[] = (await written(result)).getRoot().listAnimations()[0]!.listChannels()
+      .map((channel: AnimationChannel): string | null => channel.getTargetPath());
+    assert.deepEqual(paths, ["rotation", "translation"]);
   });
 });

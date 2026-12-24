@@ -10,7 +10,7 @@ import {
   prepareStationery,
   stationerySite,
 } from "../../../internal/test/archetypes/prepareStationery";
-import { refusedReason } from "../../../internal/test/archetypes/refusedReason";
+import { assertArchetypeFault } from "../../../internal/test/archetypes/assertArchetypeFault";
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeStageWorm } from "./AutoMovieArchetypeStageWorm";
 
@@ -66,13 +66,13 @@ describe("AutoMovieArchetypeStageWorm", (): void => {
     }
   });
 
-  test("refuses an iron as heavy as the whole, branches without room and a closed middle", (): void => {
+  test("reports an iron as heavy as the whole, branches without room and a closed middle", (): void => {
     for (const [change, reason] of [
       [{ ironMass: 1.4 }, "The staff has a weight of its own."],
       [{ socketLength: 0.19 }, "The branches stand below the socket."],
       [{ coilDiameter: 0.02 }, "The two branches wind round an open middle."],
     ] as const)
-      refusedReason(
+      assertArchetypeFault(
         AutoMovieArchetypeStageWorm.create({ ...OWN_LONG_TOOL_INPUTS.worm, ...change }),
         reason,
       );

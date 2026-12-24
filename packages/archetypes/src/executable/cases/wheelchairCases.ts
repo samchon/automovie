@@ -162,6 +162,6 @@ export const wheelchairCases: Readonly<Record<string, IArchetypeCase>> = {
   "wheelchair-handrim-larger-than-its-wheel": {
     create: () =>
       AutoMovieArchetypeWheelchair.create({ location: { file: "src/executable/cases/wheelchairCases.ts", line: 172, column: 7 }, kind: "selfPropelled", model: "ergo3-410-7", rimDiameter: 0.65 }, 1),
-    refused: true,
+    faults: true,
   },
 };

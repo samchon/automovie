@@ -49,13 +49,15 @@ export namespace AutoMovieKinematicsValueOrder {
    * needs the pose of its moment first. A step stands behind every step whose
    * values it needs, and among free ones the earlier moment comes first.
    *
-   * Values that need each other in a ring have no answer. They are refused as
-   * `conflict` with every statement of the ring. This is the only ring that is a
-   * failure: bodies that wait for each other at one moment are solved together.
+   * Of values that need each other in a ring none can be found first. The ring is
+   * opened at the statement that stands last in the text: it does not count while the
+   * value that asked for it is found. The steps stand beside a finding `conflict`
+   * that names every statement of the ring and what was left out. Bodies that wait for
+   * each other at one moment are no such ring, because they are solved together.
    *
    * It needs no pose. The cost grows with the kept values.
    */
-  export function order(props: IProps): IAutoMovieStagingResult<readonly IStep[]> {
+  export function order(props: IProps): IAutoMovieStagingResult<readonly IStep[], readonly IStep[]> {
     return orderValues(props);
   }
 }

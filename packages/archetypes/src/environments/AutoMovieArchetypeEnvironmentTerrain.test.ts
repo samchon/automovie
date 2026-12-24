@@ -21,6 +21,7 @@ import { requireArchetypeFixture } from "../internal/seeded-parameters/requireAr
 import { TREE_BANDS } from "../internal/vegetation-geometry/TREE_BANDS";
 import type { AutoMovieArchetypeTree } from "../models/nature/AutoMovieArchetypeTree";
 import { AutoMovieArchetypeEnvironment } from "./AutoMovieArchetypeEnvironment";
+import { requireDrawnFaults } from "../executable/cases/internal/requireDrawnFaults";
 
 function box(
   x: number,
@@ -113,13 +114,12 @@ function compile(input: Input, seed: number = 5): IAutoMovieCompiledEnvironment 
   return result.value;
 }
 
-function refuse(input: Input): readonly IAutoMovieError[] {
+function faultsOf(input: Input): readonly IAutoMovieError[] {
   const result = compileEnvironment({ location: { file: "src/environments/AutoMovieArchetypeEnvironmentTerrain.test.ts", line: 95, column: 18 },
     id: "yard", seed: 5,
     entries: [{ id: "land", type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironmentTerrain.test.ts", line: 97, column: 29 }, content: AutoMovieArchetypeEnvironment.terrain(input) }],
   });
-  assert.ok(!result.success, "the parcel refuses");
-  return result.errors;
+  return requireDrawnFaults(result);
 }
 
 describe("a terrain parcel declared by the public call", (): void => {
@@ -161,8 +161,8 @@ describe("a terrain parcel declared by the public call", (): void => {
     assert.ok(nclose(bench.y, heightAt(20, 5)!));
   });
 
-  test("refuses a point on water by naming it", (): void => {
-    const errors = refuse(parcel({ amenities: [{ id: "dock", at: { x: 32, z: 22 } }] }));
+  test("reports a point on water by naming it", (): void => {
+    const errors = faultsOf(parcel({ amenities: [{ id: "dock", at: { x: 32, z: 22 } }] }));
     assert.ok(
       errors.some(({ path, reason }) => `${path} ${reason}`.includes("dock")),
       JSON.stringify(errors),
@@ -253,11 +253,11 @@ describe("a disk of trees on a terrain parcel", (): void => {
     }
   });
 
-  test("refuses more trees than the disk holds with the number that fits, and that number stands", (): void => {
-    const errors = refuse(disk(100000));
+  test("reports more trees than the disk holds with the number that fits, and that number stands", (): void => {
+    const errors = faultsOf(disk(100000));
     assert.deepEqual(
       errors.map(({ path }) => path),
-      ['$.entries.land.content.plantings["grove"].count'],
+      ["$.entries.land.content.plantings.grove.count"],
     );
     const [error] = errors;
     assert.ok(error !== undefined && "feasible" in error, JSON.stringify(error));
@@ -270,19 +270,19 @@ describe("a disk of trees on a terrain parcel", (): void => {
 });
 
 describe("a sloping terrain parcel", (): void => {
-  test("refuses a lane and a pond that ask for different heights, naming both", (): void => {
-    const errors = refuse(
+  test("reports a lane and a pond that ask for different heights, naming both", (): void => {
+    const errors = faultsOf(
       parcel({
         relief: { type: "plane", risePerX: 0.05 },
       }),
     );
     const text: string = errors.map(({ path, reason }) => `${path} ${reason}`).join("\n");
-    assert.ok(errors.length > 0, "it refuses");
+    assert.ok(errors.length > 0, "it reports");
     assert.ok(/lane/.test(text) && /pond/.test(text), text);
   });
 
-  test("refuses a way steeper than its own limit, naming it", (): void => {
-    const errors = refuse(
+  test("reports a way steeper than its own limit, naming it", (): void => {
+    const errors = faultsOf(
       parcel({
         water: [],
         relief: { type: "plane", risePerX: 0.4 },
@@ -355,10 +355,10 @@ describe("a wood of real trees on a terrain parcel", (): void => {
     assert.deepEqual(plants(compile(content())), plants(compile(content())));
   });
 
-  test("keeps the first of a smaller count and refuses one that does not fit by the number that does", (): void => {
+  test("keeps the first of a smaller count and reports one that does not fit by the number that does", (): void => {
     const all = plants(compile(content()));
     assert.deepEqual(plants(compile(content(3))), all.slice(0, 3));
-    const [error] = refuse(content(all.length + 1));
+    const [error] = faultsOf(content(all.length + 1));
     assert.ok(error !== undefined && "feasible" in error);
     assert.deepEqual(error.feasible, { kind: "range", minimum: 1, maximum: all.length, whole: true, unit: "" });
   });

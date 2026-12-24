@@ -27,10 +27,14 @@ import { resolveMotionTakeCut } from "./resolveMotionTakeCut";
  * rebuild and measure each trusted source, check the lineage and the cut
  * placement, and admit the current artifact against the saved one.
  *
+ * A saved take whose inputs changed is still opened. It is played as the source
+ * builds it today, and a warning names each difference. A new take is refused
+ * where its record would state what is not so.
+ *
  * @param props The production root, source, artifact and optional creation.
  * @returns The resolved root, the admitted take, its source and cut, and for a
  *   branch the original's source and cut.
- * @throws {Error} When provenance, lineage, mode or anchor checks refuse.
+ * @throws {Error} When a source or an artifact cannot be read or built.
  */
 export async function prepareMotionTake(
   props: AutoMovieHostMotionTake.IOpenInput,
@@ -59,25 +63,34 @@ async function prepare(
     ? await readMotionTakeArtifact(root, props.artifact, current.film)
     : undefined;
   const saved: IAutoMovieMotionTake | undefined = artifact?.take;
-  const { source, recipe, provenance }: IMotionTakeSourceRecord =
+  const { source, recipe, provenance, changes }: IMotionTakeSourceRecord =
     await readMotionTakeSource(root, props.source, saved);
-  const warnings: (IAutoMovieConstraintError | IAutoMovieCompilerMotion.IFinding)[] = [];
-  if (
-    props.create &&
-    (props.create.mode === "branch") !== (recipe.branch !== undefined)
-  )
+  const warnings: (IAutoMovieConstraintError | IAutoMovieCompilerMotion.IFinding)[] = [...changes];
+  if (props.create?.mode === "branch" && recipe.branch === undefined)
     return refuse(
       "$input.create.mode",
-      { mode: props.create.mode, isBranchSource: recipe.branch !== undefined },
-      "The creation mode matches the selected source module.",
-      "take-provenance: select the matching original or branch source module",
-      "Use a source module authored for this creation mode.",
+      props.create.mode,
+      "A source module that names the original it continues.",
+      "take-provenance: the selected source module names no original to branch",
+      "Select the branch source module, or save this one as an original.",
+    );
+  if (props.create?.mode === "save" && recipe.branch !== undefined)
+    warnings.push(
+      motionTakeConstraint(
+        "$input.create.mode",
+        props.create.mode,
+        "The mode branch for a source module that names its original.",
+        "take-provenance: the source module names an original, so the take is a branch at the anchor of that original",
+        "Create it with the mode branch, or select the original source module.",
+      ),
     );
 
   let parent: IAutoMovieHostMotionTakeSource | undefined;
   let parentCut: IResolvedMotionTakeCut | undefined;
   let originalRequest: IAutoMovieCompilerFilm.ITake | undefined;
   let previous: AutoMovieCompiler | undefined;
+  // Whether a warning already tells what makes the take another one than the saved.
+  let isExplained: boolean = changes.length !== 0;
   if (recipe.branch) {
     previous = compiler.open(recipe.branch.source);
     const original: IMotionTakeArtifact =
@@ -86,6 +99,15 @@ async function prepare(
       root,
       recipe.branch.source,
       original.take,
+    );
+    isExplained ||= originalInputs.changes.length !== 0;
+    warnings.push(
+      ...originalInputs.changes.map(
+        (change: IAutoMovieConstraintError): IAutoMovieConstraintError => ({
+          ...change,
+          path: change.path.replace("$artifact", "$parent"),
+        }),
+      ),
     );
     parent = originalInputs.recipe;
     const originalCut: IAutoMovieResult<
@@ -97,6 +119,7 @@ async function prepare(
       return {
         ...originalCut,
         value: originalCut.value === null ? null : { cut: originalCut.value },
+        warnings: [...warnings, ...(originalCut.warnings ?? [])],
       };
     warnings.push(...(originalCut.warnings ?? []));
     parentCut = originalCut.value;
@@ -125,11 +148,23 @@ async function prepare(
       "take-anchor: missing selected output time",
       "Select an output second or reopen an existing take.",
     );
-  const resolved: IAutoMovieResult<
+  let resolved: IAutoMovieResult<
     IResolvedMotionTakeCut,
     IAutoMovieCompilerFinding,
     AutoMovieHostMotionTake.ICutTimeline | null
   > = resolveMotionTakeCut(current, recipe, selection);
+  if (!resolved.success && resolved.value !== null && artifact !== undefined) {
+    // The edit no longer has the saved occurrence. What it shows then is opened.
+    const { duration }: AutoMovieHostMotionTake.ICutTimeline["production"] =
+      resolved.value.production;
+    const isInside: boolean = selection.outputSeconds < duration;
+    warnings.push(...resolved.errors);
+    isExplained = true;
+    resolved = resolveMotionTakeCut(current, recipe, {
+      outputSeconds: isInside ? selection.outputSeconds : duration,
+      side: isInside ? "after" : "before",
+    });
+  }
   warnings.push(...(resolved.warnings ?? []));
   if (!resolved.success) {
     const admitted: AutoMovieHostMotionTake.ICutTimeline | undefined =
@@ -164,26 +199,27 @@ async function prepare(
             file: { path: props.artifact, sha256: artifact.sha256 },
           });
   warnings.push(...(admitted.warnings ?? []));
-  if (!admitted.success) return { ...admitted, value: { cut }, warnings };
+  if (!admitted.success) {
+    if (artifact === undefined) return { ...admitted, value: { cut }, warnings };
+    if (!isExplained) warnings.push(...admitted.errors);
+  }
   let continuation: IAutoMovieCompilerMotion.IBranch | undefined;
   if (recipe.branch?.edit && parentCut && previous) {
     const performed = parentCut.production.performance(parentCut.occurrence.entryId);
     warnings.push(...(performed.warnings ?? []));
-    if (!performed.success) return { ...performed, value: { cut: parentCut }, warnings };
-    const joined = previous.motion.author.branch(performed.value, {
-      ...recipe.branch.edit,
-      savedSecond: parentCut.occurrence.filmSecond,
-    });
-    warnings.push(...(joined.warnings ?? []));
-    if (!joined.success)
-      return {
-        ...joined,
-        value: { cut: parentCut, ...(joined.value ? { original: joined.value } : {}) },
-        warnings,
-      };
-    continuation = joined.value;
+    // Without a continuation the take still plays. Only its editable copy is missing.
+    if (!performed.success) warnings.push(...performed.errors);
+    else {
+      const joined = previous.motion.author.branch(performed.value, {
+        ...recipe.branch.edit,
+        savedSecond: parentCut.occurrence.filmSecond,
+      });
+      warnings.push(...(joined.warnings ?? []));
+      if (joined.success) continuation = joined.value;
+      else warnings.push(...joined.errors);
+    }
   }
-  const take: IAutoMovieMotionTake = admitted.value;
+  const take: IAutoMovieMotionTake = admitted.success ? admitted.value : artifact!.take;
   return {
     success: true,
     value: {

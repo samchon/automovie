@@ -38,7 +38,6 @@ export type * from "./IAutoMovieMotionHumanLadder";
 export type * from "./IAutoMovieMotionHumanLineWalk";
 export type * from "./IAutoMovieMotionHumanLogRollByHalfTurns";
 export type * from "./IAutoMovieMotionHumanMeetingKindSite";
-export type * from "./IAutoMovieMotionHumanObstacle";
 export type * from "./IAutoMovieMotionHumanPropFlight";
 export type * from "./IAutoMovieMotionHumanPropFlightStruckGround";
 export type * from "./IAutoMovieMotionHumanPropFlightStruckPerson";

@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeKettlebell } from "../../models/gym/AutoMovieArchetypeKettlebell";
+import { touching } from "../contact-surfaces/touching";
 
 /**
  * A round body with a level handle on two horns over its top.
@@ -108,7 +109,7 @@ export function declareKettlebell(
         child: { part: "body", align: { y: "min" } },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -161,8 +162,11 @@ export function declareKettlebell(
           },
         ];
       }),
+    ]),
+    relations: [
+      { type: "apart", things: ["handle"], from: ["body"] },
+      { type: "inside", things: hands.map(({ name }) => ({ part: `horn-${name}`, end: "y-max" } as const)), of: "body" },
     ],
-    relations: [{ type: "apart", things: ["handle"], from: ["body"] }],
     physics: { mass, material: "steel" },
   };
 }

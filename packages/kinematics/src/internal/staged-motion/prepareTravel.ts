@@ -1,7 +1,5 @@
 import type {
   AutoMovieCompilerSide,
-  AutoMovieStagingFindingKind,
-  IAutoMovieCompilerRegistry,
   IAutoMovieMotionInterval,
   IAutoMovieResolvedRig,
   IAutoMovieStagingResult,
@@ -9,6 +7,8 @@ import type {
 
 import type { AutoMovieKinematicsLinkTravel } from "../../services/AutoMovieKinematicsLinkTravel";
 import type { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
+import type { StagedFinding } from "../staged-answers/StagedFinding";
+import { answerWith } from "../staged-answers/answerWith";
 import type { IBodyCurves } from "./IBodyCurves";
 import type { ICurveTrack } from "./ICurveTrack";
 import type { ITravelBody } from "./ITravelBody";
@@ -26,51 +26,62 @@ import { varyLinks } from "./varyLinks";
 
 const PRODUCER: string = "AutoMovieKinematicsLinkTravel.prepare";
 
-/** Number the links of bodies and of what holds them, and prepare their places and bounds. */
-export function prepareTravel({ movement, bodies: asked, interval }: AutoMovieKinematicsLinkTravel.IProps): IAutoMovieStagingResult<AutoMovieKinematicsLinkTravel.ITravel> {
-  const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [];
+/**
+ * Number the links of bodies and of what holds them, and prepare their places and bounds.
+ *
+ * A body whose way is not known over the interval is left out, and so is what it holds.
+ */
+export function prepareTravel(
+  { movement, bodies: named, interval: stated }: AutoMovieKinematicsLinkTravel.IProps,
+): IAutoMovieStagingResult<AutoMovieKinematicsLinkTravel.ITravel, AutoMovieKinematicsLinkTravel.ITravel> {
+  const errors: StagedFinding[] = [];
   const report: ReportFinding = (finding) => {
     errors.push(stagedFinding(PRODUCER, finding));
   };
+  const interval: IAutoMovieMotionInterval = orderInterval(stated);
   const { start, end } = interval;
-  if ((start <= end) === false)
+  if (interval !== stated)
     report({
-      kind: "range", segments: ["interval"], value: [start, end], expected: "A second and a later or equal one",
-      reason: `The interval ends at ${end} s and begins at ${start} s.`, fix: "Let the interval end behind its begin.",
+      kind: "range", segments: ["interval"], value: [stated.start, stated.end], expected: "A second and a later or equal one",
+      reason: `The interval ends at ${stated.end} s and begins at ${stated.start} s. It is read from ${start} to ${end} s.`, fix: "Let the interval end behind its begin.",
     });
   const rigs: readonly IAutoMovieResolvedRig[] = movement.type === "motion"
     ? movement.motion.bodies.map(({ rig }) => rig)
     : movement.staging.bodies.map(({ rig }) => rig);
-  asked.forEach((body, index) => {
+  const asked: Int32Array = named.filter((body) => pointsAt(body, rigs.length));
+  named.forEach((body, index) => {
     if (!pointsAt(body, rigs.length))
       report({
         kind: "reference", segments: ["bodies", index], value: body, expected: `The number of one of ${rigs.length} bodies`,
         reason: `The movement has no body with the number ${body}.`, fix: "Name a body that the movement has.",
       });
   });
-  if (errors.length) return { success: false, value: null, errors };
 
   // Each body is entered behind what holds it, however long that chain is.
   const found: Map<number, IBodyCurves | null> = new Map();
   const order: number[] = [];
   for (const body of asked) {
     const chain: number[] = [];
-    for (let next: number = body; next >= 0 && !found.has(next); ) {
+    let isKnown: boolean = true;
+    let next: number = body;
+    while (next >= 0 && !found.has(next)) {
       const curves: IBodyCurves | null = curvesOf(movement, next, interval, report);
       found.set(next, curves);
       chain.push(next);
+      isKnown = curves !== null;
       next = curves ? curves.carrier : -1;
       if (chain.includes(next)) {
         report({
           kind: "cycle", segments: ["bodies"], value: chain.slice(chain.indexOf(next)), expected: "A holder that is not held by what it holds",
           reason: `The body ${next} is held by a body that it holds.`, fix: "Let one of these bodies stand in the world.",
         });
+        isKnown = false;
         next = -1;
       }
     }
-    order.push(...chain.reverse());
+    if (isKnown && (next < 0 || found.get(next))) order.push(...chain.reverse());
+    else for (const one of chain) found.set(one, null);
   }
-  if (errors.length) return { success: false, value: null, errors };
 
   const first: Int32Array = new Int32Array(rigs.length).fill(-1);
   let count: number = 0;
@@ -85,17 +96,21 @@ export function prepareTravel({ movement, bodies: asked, interval }: AutoMovieKi
     };
   });
   const tracks: readonly ICurveTrack[] = bodies.flatMap(({ place, attitude, coordinates }) => [place, attitude, ...coordinates.filter((track) => track !== null)]);
-  return {
-    success: true,
-    value: {
-      links: numberLinks(bodies, first), first,
-      knots: rising(start < end ? [start, end, ...tracks.flatMap((track) => [...track.knots])] : [start]),
-      jumps: rising(tracks.flatMap(trackJumps)),
-      place: (at, out) => placeLinks(bodies, at[0]!, start < end && at[0]! >= end ? "left" : "right", out),
-      vary: (from, to, out) => varyLinks(bodies, from[0]!, to[0]!, out),
-      bend: (from, to, out) => bendLinks(bodies, from, to, out),
-    },
-  };
+  return answerWith<AutoMovieKinematicsLinkTravel.ITravel>({
+    links: numberLinks(bodies, first), first,
+    knots: rising(start < end ? [start, end, ...tracks.flatMap((track) => [...track.knots])] : [start]),
+    jumps: rising(tracks.flatMap(trackJumps)),
+    place: (at, out) => placeLinks(bodies, at[0]!, start < end && at[0]! >= end ? "left" : "right", out),
+    vary: (from, to, out) => varyLinks(bodies, from[0]!, to[0]!, out),
+    bend: (from, to, out) => bendLinks(bodies, from, to, out),
+  }, errors);
+}
+
+/** An interval that ends behind its begin. An end that is no number is the other one. */
+function orderInterval(stated: IAutoMovieMotionInterval): IAutoMovieMotionInterval {
+  if (stated.start <= stated.end) return stated;
+  const ends: readonly number[] = [stated.start, stated.end].filter((second) => !Number.isNaN(second));
+  return ends.length > 0 ? { start: Math.min(...ends), end: Math.max(...ends) } : { start: 0, end: 0 };
 }
 
 function curvesOf(

@@ -83,6 +83,19 @@ function admit(
   return result.value;
 }
 
+/** The files of an export that goes on with faults, and what it told of them. */
+async function warned(
+  input: IAutoMovieExportSource.IGeneration,
+  selection: IAutoMovieExportRequest = request,
+): Promise<{ files: readonly IAutoMovieExportFile[]; warnings: readonly IAutoMovieExportError[] }> {
+  const prepared: Awaited<ReturnType<IAutoMovieExportAdmission["prepare"]>> = await admit(input, selection).prepare();
+  if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
+  const written: ReturnType<typeof prepared.value.write> = prepared.value.write();
+  if (!written.success) assert.fail(JSON.stringify(written.errors));
+  await checkGltfFiles(written.value.files);
+  return { files: written.value.files, warnings: prepared.warnings ?? [] };
+}
+
 async function deliver(
   input: IAutoMovieExportSource.IGeneration,
   selection: IAutoMovieExportRequest = request,
@@ -165,7 +178,7 @@ describe("rest geometry delivery", (): void => {
     }
   });
 
-  test.each(["placement", "part", "world"] as const)("refuses a collapsed %s frame before delivery", async (scope: "placement" | "part" | "world"): Promise<void> => {
+  test.each(["placement", "part", "world"] as const)("delivers a collapsed %s frame and names its record", async (scope: "placement" | "part" | "world"): Promise<void> => {
     const input: IAutoMovieExportSource.IGeneration = generation();
     const placement: IAutoMovieTransform = input.scenes[0]!.nodes[0]!.transform;
     const part: IAutoMovieTransform = input.models[0]!.parts[0]!.transform!;
@@ -177,13 +190,15 @@ describe("rest geometry delivery", (): void => {
       // A quaternion of length zero has no direction. Any other length is divided out.
       (scope === "placement" ? placement : part).rotation = { x: 0, y: 0, z: 0, w: 0 };
     }
-    const result: Awaited<ReturnType<IAutoMovieExportAdmission["prepare"]>> = await admit(input).prepare();
-    assert.ok(!result.success);
-    const paths: string[] = result.errors.filter((error: IAutoMovieExportError): boolean => error.kind === "binding")
+    const { files, warnings } = await warned(input);
+    const paths: string[] = warnings.filter((error: IAutoMovieExportError): boolean => error.kind === "binding")
       .map((error: IAutoMovieExportError): string => error.path);
-    assert.deepEqual(paths, scope === "placement" ? ['["scene","street","placement","left"]']
-      : (scope === "world" ? ["left"] : ["left", "right"]).map((id: string): string =>
-          JSON.stringify(["scene", "street", "placement", id, "part", "part-1"])));
+    // The part is one record of the model, which both placements show.
+    assert.deepEqual(paths, [JSON.stringify(scope === "placement" ? ["scene", "street", "placement", "left"]
+      : scope === "part" ? ["model", input.models[0]!.id, "part", "part-1"]
+        : ["scene", "street", "placement", "left", "part", "part-1"])]);
+    const document: Document = await new WebIO().readBinary(files[0]!.bytes);
+    assert.equal(document.getRoot().listNodes().filter((node: Node): boolean => node.getMesh() !== null).length, 2);
   });
 
   test("keeps sparse, normal-only and empty channels editable across two placements", async (): Promise<void> => {
@@ -226,11 +241,15 @@ describe("rest geometry delivery", (): void => {
     assert.deepEqual(targets[0]!.getAttribute("NORMAL")!.getArray(), new Float32Array(18));
     assert.equal(targets[1]!.getAttribute("NORMAL")!.getArray()![3], 0.125);
     assert.deepEqual(targets[2]!.getAttribute("POSITION")!.getArray(), new Float32Array(18));
-    const invalid: Awaited<ReturnType<IAutoMovieExportAdmission["prepare"]>> = await admit({ ...input, morphWeights: (): number[] => [0, 1] }).prepare();
-    assert.ok(!invalid.success && invalid.errors[0]!.kind === "binding");
+    // A default that the source does not state rests at zero.
+    const short: Awaited<ReturnType<typeof warned>> = await warned({ ...input, morphWeights: (): number[] => [0, 1] });
+    assert.equal(short.warnings[0]!.kind, "binding");
+    const rest: Document = await new WebIO().readBinary(short.files[0]!.bytes);
+    assert.deepEqual(rest.getRoot().listNodes().filter((node: Node): boolean => node.getMesh() !== null)
+      .map((node: Node): number[] => node.getWeights()), [[0, 1, 0], [0, 1, 0]]);
   });
 
-  test("admits one oriented glass shell and refuses invalid encoded boundaries", async (): Promise<void> => {
+  test("gives one oriented glass shell its volume and an invalid encoded boundary none", async (): Promise<void> => {
     const input: IAutoMovieExportSource.IGeneration = generation();
     const model: IAutoMovieModel = input.models[0]!;
     const part: IAutoMovieModelPart = model.parts[0]!;
@@ -255,6 +274,7 @@ describe("rest geometry delivery", (): void => {
     const written: ReturnType<typeof valid.value.write> = valid.value.write();
     assert.ok(written.success);
     await checkGltfFiles(written.value.files);
+    assert.equal(volume(written.value.files), true);
     const crack: number[] = soup.slice();
     crack[0] = 1e-11;
     const collapsed: number[] = soup.slice();
@@ -265,8 +285,15 @@ describe("rest geometry delivery", (): void => {
     for (const invalid of [inward, crack, collapsed, [...soup, ...soup], [...soup, ...soup.slice(0, 9)],
       [...soup, ...soup.map((v: number, i: number): number => i % 3 === 0 ? v + 2 : v)]]) {
       part.geometry.mesh.positions = invalid;
-      const failure: Awaited<ReturnType<IAutoMovieExportAdmission["prepare"]>> = await admit(input, options).prepare();
-      assert.ok(!failure.success && failure.errors.some((entry: IAutoMovieExportError): boolean => entry.kind === "binding"));
+      const thin: Awaited<ReturnType<typeof warned>> = await warned(input, options);
+      assert.ok(thin.warnings.some((entry: IAutoMovieExportError): boolean => entry.kind === "binding"));
+      assert.equal(volume(thin.files), false);
+    }
+
+    function volume(files: readonly IAutoMovieExportFile[]): boolean {
+      const text: string = new TextDecoder().decode(files[0]!.bytes);
+      assert.ok(text.includes("KHR_materials_transmission"));
+      return text.includes("KHR_materials_volume");
     }
   });
 
@@ -310,7 +337,8 @@ describe("rest geometry delivery", (): void => {
       }
     }
     input.scenes[0]!.nodes[1]!.transform.scale.x = 2;
-    assert.ok(!(await admit(input).prepare()).success);
+    assert.ok((await warned(input)).warnings.some((entry: IAutoMovieExportError): boolean =>
+      entry.kind === "loss" && entry.value === "material"));
   });
 
   test("reads shade and relief of a wall from its further coordinate sets", async (): Promise<void> => {
@@ -349,7 +377,11 @@ describe("rest geometry delivery", (): void => {
     for (let i: number = 0; i < 4; ++i)
       assert.ok(nclose(tangents[4 * i + 1]!, 1, 1e-6));
     part.geometry.mesh.moreUvs = [shade];
-    assert.ok(!(await admit(input).prepare()).success);
+    const lacking: Awaited<ReturnType<typeof warned>> = await warned(input);
+    assert.ok(lacking.warnings.some((entry: IAutoMovieExportError): boolean => /UV set 2/u.test(entry.reason)));
+    const plain: Material = (await new WebIO().readBinary(lacking.files[0]!.bytes)).getRoot().listMaterials()[0]!;
+    assert.equal(plain.getNormalTexture(), null);
+    assert.notEqual(plain.getOcclusionTexture(), null);
   });
 
   test("normalizes authored directions and distinguishes unused vertices from collapsed faces", async (): Promise<void> => {
@@ -365,8 +397,8 @@ describe("rest geometry delivery", (): void => {
     assert.equal(normals.getCount(), 4);
     assert.equal(normals.getArray()![2], 1);
     part.geometry.mesh.indices = [0, 1, 3];
-    const failure: Awaited<ReturnType<IAutoMovieExportAdmission["prepare"]>> = await admit(input).prepare();
-    assert.ok(!failure.success && failure.errors.some((entry: IAutoMovieExportError): boolean => entry.reason.includes("normal")));
+    const collapsed: Awaited<ReturnType<typeof warned>> = await warned(input);
+    assert.ok(collapsed.warnings.some((entry: IAutoMovieExportError): boolean => entry.reason.includes("normal")));
     part.geometry.mesh.indices = [0, 1, 2];
     part.geometry.mesh.normals = [0.7071, 0.7071, 0, 0, 0, 1, 0, 0, 1, 0, 0, 1];
     const normalized: IAutoMovieExportDelivery = await deliver(input);
@@ -405,30 +437,30 @@ describe("rest geometry delivery", (): void => {
     assert.equal(doc.getRoot().listScenes()[0]!.listChildren()[0]!.getTranslation()[0], -4);
   });
 
-  test("requires a represented feature at the final approval boundary", async (): Promise<void> => {
-    const result: Awaited<ReturnType<IAutoMovieExportAdmission["prepare"]>> = await admit(generation(), { ...request, required: ["animation"] }).prepare();
-    assert.ok(!result.success);
-    assert.ok(result.errors.some((error: IAutoMovieExportError): boolean => error.kind === "loss" && error.value === "animation"));
+  test("reports a required feature that the delivery does not hold", async (): Promise<void> => {
+    const { warnings } = await warned(generation(), { ...request, required: ["animation"] });
+    assert.ok(warnings.some((error: IAutoMovieExportError): boolean => error.kind === "loss" && error.value === "animation"));
   });
 
-  test("preserves the refusal or completed files when source cleanup throws", async (): Promise<void> => {
+  test("keeps the capacity error or the completed files when source cleanup throws", async (): Promise<void> => {
     let releases: number = 0;
     const input: IAutoMovieExportSource.IGeneration = {
       ...generation(), release(): void { ++releases; throw new Error("release"); },
     };
-    const rejected: Awaited<ReturnType<IAutoMovieExportAdmission["prepare"]>> = await admit(input, { ...request, required: ["animation"] }).prepare();
+    const rejected: Awaited<ReturnType<IAutoMovieExportAdmission["prepare"]>> = await admit(input, { ...request, limits: { ...request.limits, outputBytes: 1 } }).prepare();
     assert.ok(!rejected.success);
-    assert.deepEqual(rejected.errors.map((entry: IAutoMovieExportError): string => entry.path), ["required", "source.release"]);
+    assert.equal(rejected.errors[0]!.kind, "capacity");
+    assert.equal(rejected.errors.at(-1)!.path, "source.release");
     const delivered: IAutoMovieExportDelivery = await deliver(input);
     assert.equal(delivered.cleanupError?.path, "source.release");
     assert.equal(releases, 2);
   });
 
-  test("rejects a stage without a deliverable root before writing", async (): Promise<void> => {
+  test("has nothing to write for a stage without a node", async (): Promise<void> => {
     const input: IAutoMovieExportSource.IGeneration = generation();
     input.scenes[0]!.nodes.length = 0;
     const result: Awaited<ReturnType<IAutoMovieExportAdmission["prepare"]>> = await admit(input, { ...request, type: "scene", required: [] }).prepare();
-    assert.ok(!result.success && result.errors.some((entry: IAutoMovieExportError): boolean => entry.path === "scene"));
+    assert.ok(!result.success && result.errors.some((entry: IAutoMovieExportError): boolean => entry.path === "request"));
   });
 
   test("reconstructs an indexed fold and measures each local attribute separately", async (): Promise<void> => {
@@ -505,12 +537,16 @@ describe("rest geometry delivery", (): void => {
       { uri: "image-0.png", kind: "image", byteLength: null },
       { uri: "scene.bin", kind: "buffer", byteLength: files[1]!.bytes.length },
     ]);
-    if (format === "gltf")
-      assert.throws((): IAutoMovieExternalModelInspection => AutoMovieIngestExternalModel.inspectBytes({
+    assert.equal(inspection.findings, undefined);
+    if (format === "gltf") {
+      const lacking: IAutoMovieExternalModelInspection = AutoMovieIngestExternalModel.inspectBytes({
         ...capture,
         resolveResource: (uri: string): Uint8Array | null =>
           uri === "scene.bin" ? files[1]!.bytes : null,
-      }), /image-0\.png/u);
+      });
+      assert.equal(lacking.counts.meshes, 2);
+      assert.deepEqual(lacking.findings!.map(({ path }): string => path), ["images[0].uri"]);
+    }
     const io: WebIO = new WebIO();
     const doc: Document = format === "glb"
       ? await io.readBinary(files[0]!.bytes)
@@ -563,12 +599,11 @@ describe("rest geometry delivery", (): void => {
     }).prepare();
     assert.ok(continuous.success);
     continuous.value.dispose();
-    const blocked: Awaited<ReturnType<IAutoMovieExportAdmission["prepare"]>> = await admit(input, {
+    const { warnings } = await warned(input, {
       ...request, budgets: [{ ...request.budgets[0]!, maximum: left.maximum }],
-    }).prepare();
-    assert.ok(!blocked.success);
-    assert.equal(blocked.errors.length, 1);
-    assert.ok(blocked.errors[0]!.path.includes("right"));
+    });
+    assert.equal(warnings.length, 1);
+    assert.ok(warnings[0]!.path.includes("right"));
   });
 
   test("releases exactly once on transfer, cancellation and stale generation", async (): Promise<void> => {
@@ -601,10 +636,10 @@ describe("rest geometry delivery", (): void => {
     assert.equal(releases, 3);
   });
 
-  test("refuses a collapsed axis and preserves distinct UV seam vertices", async (): Promise<void> => {
+  test("reports a collapsed axis and preserves distinct UV seam vertices", async (): Promise<void> => {
     const input: IAutoMovieExportSource.IGeneration = generation();
     input.scenes[0]!.nodes[0]!.transform.scale.x = 0;
-    assert.ok(!(await admit(input).prepare()).success);
+    assert.equal((await warned(input)).warnings[0]!.path, '["scene","street","placement","left"]');
     input.scenes[0]!.nodes[0]!.transform.scale.x = 1;
     input.models[0]!.parts[0]!.geometry = {
       type: "mesh",

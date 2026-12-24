@@ -12,9 +12,10 @@ describe("applyIterativeIK", () => {
       [["a", "b", "c", "d"], [[0, 0, 0], [1, 0, 0], [2, 0, 0], [3, 0, 0]], [1.5, 1.5, 0]],
     ] as [string[], number[][], number[]][]) {
       const world = scene(chain, places, goal);
-      applyIterativeIK(driver({ solver: "fabrik", chain }), world, new Map(), new Map());
+      const missed = applyIterativeIK(driver({ solver: "fabrik", chain }), world, new Map(), new Map());
       assert.deepEqual(position(world, chain[0]!), [0, 0, 0]);
-      assert.ok(distance(position(world, chain.at(-1)!), goal) <= 1e-6);
+      assert.ok(missed <= 1e-4);
+      assert.ok(Math.abs(distance(position(world, chain.at(-1)!), goal) - missed) < 1e-12);
       for (let i = 1; i < chain.length; ++i)
         assert.ok(
           Math.abs(distance(position(world, chain[i - 1]!), position(world, chain[i]!)) - 1) < 1e-12,
@@ -27,12 +28,13 @@ describe("applyIterativeIK", () => {
     for (const goal of [[0, 2, 0], [0, 5, 0]]) {
       const world = scene(["r", "m", "t"], [[0, 0, 0], [1, 0, 0], [2, 0, 0]], goal);
       world.set("hand", translationMatrix(2.5, 0, 0));
-      applyIterativeIK(
+      const missed = applyIterativeIK(
         driver({ solver: "fabrik", iterations: 1 }),
         world,
         new Map([["hand", local(0.5, 0, 0)]]),
         new Map([["t", ["hand"]]]),
       );
+      assert.equal(missed, goal[1]! - 2);
       assert.deepEqual(position(world, "m"), [0, 1, 0]);
       assert.deepEqual(position(world, "t"), [0, 2, 0]);
       // The root's +X turns onto +Y; the tip keeps its rotation and carries its subtree.
@@ -60,8 +62,10 @@ describe("applyIterativeIK", () => {
     assert.ok(Math.abs(distance(position(world, "m"), position(world, "t")) - 1) < 1e-9);
 
     const stretched = bent([0, 5, 0]);
-    applyIterativeIK(driver({ solver: "ccd" }), stretched, new Map(), new Map());
+    const missed = applyIterativeIK(driver({ solver: "ccd" }), stretched, new Map(), new Map());
     assert.ok(distance(position(stretched, "t"), [0, 2, 0]) <= 1e-2);
+    // What the sweeps leave is told, whether the goal is out of reach or their number was too small.
+    assert.ok(Math.abs(distance(position(stretched, "t"), [0, 5, 0]) - missed) < 1e-12);
   });
 
   test("CCD flips a single link toward a goal straight behind it on both perpendicular branches", () => {

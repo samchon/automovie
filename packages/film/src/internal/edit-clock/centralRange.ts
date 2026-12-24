@@ -1,0 +1,46 @@
+import type { IAutoMovieCompilerQueryContext, IAutoMovieSequenceShot } from "@automovie/interface";
+
+import type { IRatio } from "./IRatio";
+import type { ISourceEvent } from "./ISourceEvent";
+import type { ISourceRange } from "./ISourceRange";
+import { addTime } from "./addTime";
+import { exactSeconds } from "./exactSeconds";
+import { subtractTime } from "./subtractTime";
+
+/**
+ * The part of a shot that a trim selects, on the shot clock.
+ *
+ * What a trim asks beyond the shot is left out. A trim that selects nothing gives
+ * the whole shot, and an event that is not there gives the end of the shot on its
+ * side. `reason` then says what is wrong with the trim, and is null otherwise.
+ */
+export function centralRange(
+  trim: IAutoMovieCompilerQueryContext.IData<IAutoMovieSequenceShot>["trim"],
+  { start, end, events }: ISourceRange,
+): { readonly offset: IRatio; readonly limit: IRatio; readonly reason: string | null } {
+  const zero: IRatio = exactSeconds(0);
+  const length: IRatio = subtractTime(end, start);
+  if (!trim) return { offset: zero, limit: length, reason: null };
+  let offset: IRatio = zero;
+  let limit: IRatio = length;
+  let reason: string | null = null;
+  if (trim.type === "seconds") {
+    offset = exactSeconds(trim.start);
+    limit = addTime(offset, exactSeconds(trim.duration));
+  } else {
+    const [first, ...sameStart]: ISourceEvent[] = events.filter(({ id }): boolean => id === trim.start);
+    const [last, ...sameEnd]: ISourceEvent[] = events.filter(({ id }): boolean => id === trim.end);
+    if (first) offset = first.second;
+    if (last) limit = last.second;
+    if (!first || !last || sameStart.length || sameEnd.length)
+      reason = "Each boundary must name one event of the shot. The shot is taken from its begin, or to its end, where it does not.";
+  }
+  const early: boolean = offset.n < 0n;
+  const late: boolean = subtractTime(length, limit).n < 0n;
+  if (early) offset = zero;
+  if (late) limit = length;
+  if (subtractTime(limit, offset).n <= 0n) return { offset: zero, limit: length,
+    reason: "The trim reverses time or selects nothing of the shot. The whole shot is taken." };
+  if (early || late) reason = "The trim leaves the source. The part inside the shot is taken.";
+  return { offset, limit, reason };
+}

@@ -64,19 +64,19 @@ void test("keeps neighboring instants distinct from an exact output frame", () =
   const plan = requireVideoValue(planCaptureFrames({ ...clip, sampling: { kind: "at", seconds } }));
   assert.deepEqual(plan.times.map((item) => item.frame), [null, 2, null]);
   assert.deepEqual(plan.times.map((item) => item.seconds), seconds);
+});
 
-  test("draws more frames of the same time at a higher rate", (): void => {
-    for (const [fps, frames] of [[24, 3], [120, 13]] as const) {
-      const planned = planCaptureFrames({
-        durationSeconds: 4,
-        fps,
-        sampling: { kind: "at", seconds: [] },
-        events: [2],
-        cuts: [],
-        window: { seconds: 0.1 },
-      });
-      assert.ok(planned.success);
-      assert.equal(planned.value.times.length, frames);
-    }
-  });
+void test("draws more frames of the same time at a higher rate", (): void => {
+  for (const [fps, frames] of [[24, 3], [120, 13]] as const) {
+    const planned = planCaptureFrames({
+      durationSeconds: 4,
+      fps,
+      sampling: { kind: "at", seconds: [] },
+      events: [2],
+      cuts: [],
+      window: { seconds: 0.1 },
+    });
+    assert.ok(planned.success);
+    assert.equal(planned.value.times.length, frames);
+  }
 });

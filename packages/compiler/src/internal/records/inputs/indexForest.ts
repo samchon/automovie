@@ -24,5 +24,8 @@ export function indexForest(previous: IForest, roots: ReadonlyMap<string, IRoot>
   }
   const collections: Map<string, ICollection> = new Map();
   for (const [key, members] of groups) collections.set(key, { members });
-  return { stamp, revision: previous.revision + 1, roots, collections, bytes, overlays: new Map(), used: 0 };
+  return {
+    kinds: previous.kinds, stamp, revision: previous.revision + 1, roots, collections, bytes,
+    overlays: new Map(), used: 0,
+  };
 }

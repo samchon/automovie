@@ -4,6 +4,7 @@ import type {
   IAutoMovieHumanSurveyPrior,
 } from "@automovie/interface";
 
+import { HUMAN_LEG_STRENGTH } from "../joint/read-human-joint-strength/HUMAN_LEG_STRENGTH";
 import { humanBodyMeasure } from "./humanBodyMeasure";
 
 /**
@@ -13,6 +14,9 @@ import { humanBodyMeasure } from "./humanBodyMeasure";
  * extension for plantar flexion. The clinical direction already includes
  * the frame sign, so positive here always follows the published unit axis.
  * See tests/testMillard2016TorqueMuscle.cc:183–204,235–251.
+ *
+ * For the plantar flexion of women over 65 the paper prints 0.130 and RBDL holds
+ * 0.125. The paper is the measurement, so its number stands here.
  */
 export function humanLegEfforts(
   table: IAutoMovieHumanJointTable,
@@ -36,7 +40,7 @@ export function humanLegEfforts(
     return {
       magnitude: scale * coefficient, unit: "N m",
       protocol: `Maximum active isometric ${joint} ${motion}, active ${sex} adults ${population}, population estimate`,
-      source: `Anderson et al. 2007, Table 3, c1 = ${coefficient}, RBDL 7dfbd4b1e8ce`,
+      source: `Anderson et al. 2007, Table 3, c1 = ${coefficient}`,
     };
   }
   return {
@@ -57,21 +61,27 @@ export function humanLegEfforts(
   };
 }
 
+/** Shares of people of 18 to 25 years, which the table over angle and speed owns. */
+function young(motion: keyof typeof HUMAN_LEG_STRENGTH): readonly [number, number] {
+  const { male, female } = HUMAN_LEG_STRENGTH[motion];
+  return [male.share, female.share];
+}
+
 // Male, female within each successive age group, in RBDL table order.
 const PEAKS = [
   {
     bone: "UpperLeg", name: "hip",
-    extension: [0.161, 0.181, 0.171, 0.140, 0.144, 0.138],
-    flexion: [0.113, 0.127, 0.107, 0.091, 0.101, 0.081],
+    extension: [...young("hipExtension"), 0.171, 0.140, 0.144, 0.138],
+    flexion: [...young("hipFlexion"), 0.107, 0.091, 0.101, 0.081],
   },
   {
     bone: "LowerLeg", name: "knee",
-    extension: [0.163, 0.159, 0.156, 0.128, 0.137, 0.124],
-    flexion: [0.087, 0.080, 0.081, 0.060, 0.069, 0.060],
+    extension: [...young("kneeExtension"), 0.156, 0.128, 0.137, 0.124],
+    flexion: [...young("kneeFlexion"), 0.081, 0.060, 0.069, 0.060],
   },
   {
     bone: "Foot", name: "ankle",
-    extension: [0.095, 0.104, 0.114, 0.093, 0.106, 0.125],
-    flexion: [0.033, 0.027, 0.028, 0.024, 0.029, 0.022],
+    extension: [...young("anklePlantarflexion"), 0.114, 0.093, 0.106, 0.130],
+    flexion: [...young("ankleDorsiflexion"), 0.028, 0.024, 0.029, 0.022],
   },
 ] as const;

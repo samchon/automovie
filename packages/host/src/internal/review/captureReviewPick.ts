@@ -1,5 +1,6 @@
 import type {
   IAutoMovieCaptureAdmissionError,
+  IAutoMovieCaptureCellRecord,
   IAutoMovieConstraintError,
   IAutoMovieInspectionViewError,
   IAutoMovieResult,
@@ -17,8 +18,8 @@ import { loadProductionDependency } from "../production/imports/loadProductionDe
  * none: the production's own `automovie capture`, run in `root` with the given
  * tokens through the Chromium capture host, its printed summary kept.
  *
- * It resolves to the record the capture wrote, and rejects with that summary
- * when a cell was not drawn, since a mark must not cite an undrawn cell.
+ * It resolves to the record the capture wrote, or to the reason when a cell was
+ * not drawn, since a mark must not cite an undrawn cell.
  */
 export function captureReviewPick(
   root: string,
@@ -26,7 +27,7 @@ export function captureReviewPick(
 ): AutoMovieHostReview.IPickCapture {
   return async (
     input: AutoMovieHostReview.IPickCaptureInput,
-  ): Promise<AutoMovieHostReview.IPickCaptureRecord> => {
+  ): Promise<AutoMovieHostReview.IPickCaptureRecord | AutoMovieHostReview.IPickCaptureMiss> => {
     const render: typeof Render = loadProductionDependency(
       root,
       "@automovie/render",
@@ -61,12 +62,16 @@ export function captureReviewPick(
         written = { file, text };
       },
     });
-    if (
-      !result.success ||
-      !result.value.record.rows.every((row) => row.success) ||
-      written === undefined
-    )
-      throw new Error(`The picked cell was not drawn.`);
-    return written;
+    if (!result.success)
+      return {
+        reason: result.errors
+          .map((error: (typeof result.errors)[number]): string => JSON.stringify(error))
+          .join("\n"),
+      };
+    const causes: string[] = result.value.record.rows.flatMap(
+      (row: IAutoMovieCaptureCellRecord): string[] => (row.success ? [] : [row.cause]),
+    );
+    if (causes.length !== 0) return { reason: causes.join("\n") };
+    return written ?? { reason: "The capture wrote no record." };
   };
 }

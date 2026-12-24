@@ -14,13 +14,14 @@ import { isObjectVisibleInHierarchy } from "../displayed-geometry/isObjectVisibl
  * at each path, and `null` stands for world space. Marks keep their order
  * within each group.
  *
- * It throws naming the mark and the anchor when a mark follows a path no
- * scene object has.
+ * A mark that follows a path no scene object has is not drawn and is listed as
+ * unplaced.
  */
 export function chooseInspectionMarks(
   props: AutoMovieRenderInspectionMarks.IChooseProps,
 ): AutoMovieRenderInspectionMarks.IChooseResult {
   const marks: IAutoMovieMark[] = [];
+  const unplaced: IAutoMovieMark[] = [];
   const sets: Map<THREE.Object3D | null, IAutoMovieMark[]> = new Map<
     THREE.Object3D | null,
     IAutoMovieMark[]
@@ -30,10 +31,10 @@ export function chooseInspectionMarks(
     let anchor: THREE.Object3D | null = null;
     if (mark.anchor !== null) {
       anchor = props.anchors.get(mark.anchor) ?? null;
-      if (anchor === null)
-        throw new Error(
-          `Mark "${mark.path}" follows "${mark.anchor}", which no object of the scene is`,
-        );
+      if (anchor === null) {
+        unplaced.push(mark);
+        continue;
+      }
       if (!isObjectVisibleInHierarchy(anchor) || props.hidden(mark.anchor))
         continue;
     }
@@ -42,5 +43,5 @@ export function chooseInspectionMarks(
     set.push(mark);
     sets.set(anchor, set);
   }
-  return { marks, sets };
+  return { marks, sets, unplaced };
 }

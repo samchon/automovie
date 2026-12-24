@@ -5,6 +5,7 @@ import {
 
 import type { IForceFit } from "./IForceFit";
 import { findCrossing } from "./findCrossing";
+import { findTurn } from "./findTurn";
 
 /** Seconds between two readings for a rate: about the cube root of rounding. */
 const STEP: number = 1 / 8192;
@@ -20,7 +21,11 @@ const MOST: number = 65_536;
  *
  * A cubic has the values and the rates of its two ends. It is compared at a quarter, the
  * middle and three quarters, and halved while it misses. Where one of the signs changes, a
- * force bends, and the piece is split exactly there.
+ * force bends, and the piece is split exactly there, also when the sign changes back before
+ * the next reading.
+ *
+ * A piece that is as short as one may be, or for which there are already too many, stays as
+ * it is, and the worst of them is told.
  *
  * @param read Write the forces at a second, `width` numbers in groups of three.
  * @param knots Rising seconds at which something may jump, with both ends.
@@ -32,9 +37,10 @@ export function fitForces(
   knots: readonly number[],
   signs: readonly ((second: number) => number)[],
   limits: readonly number[],
-): IForceFit | IForceFit.IFault {
+): IForceFit {
   const times: number[] = [knots[0]];
   const coefficients: Float64Array[] = [];
+  let miss: IForceFit.IMiss | null = null;
   const at = (second: number): Float64Array => {
     const out: Float64Array = new Float64Array(width);
     read(second, out);
@@ -46,24 +52,33 @@ export function fitForces(
     const [one, two]: [Float64Array, Float64Array] = [at(second + near), at(second + far)];
     return value.map((own, k) => (((one[k] - own) * far) / near - ((two[k] - own) * near) / far) / (far - near));
   };
+  /** Where a value first passes 0 behind the first mark. */
+  const cross = (sign: (second: number) => number, marks: readonly number[]): number | null => {
+    const above: boolean = sign(marks[0]) > 0;
+    const left = (second: number): boolean => sign(second) > 0 !== above;
+    for (const [k, to] of marks.entries()) {
+      if (k === 0) continue;
+      const turn: number | null = left(to) ? to : findTurn(sign, marks[k - 1], to);
+      if (turn !== null) return findCrossing(left, marks[k - 1], turn);
+    }
+    return null;
+  };
 
   const open: [number, number][] = knots.slice(1).map((end, piece): [number, number] => [knots[piece], end]).reverse();
   for (;;) {
     const piece: [number, number] | undefined = open.pop();
-    if (!piece) return { times, coefficients };
+    if (!piece) return { times, coefficients, miss };
     const [start, end] = piece;
     const last: number = Math3.adjacentFloat64(end, false);
     const length: number = end - start;
     const marks: readonly number[] = [start, start + length / 4, start + length / 2, start + (3 * length) / 4, last];
+    const divides: boolean = length >= 2 * SHORTEST && coefficients.length + open.length < MOST;
 
     let split: number | null = null;
-    if (length > 2 * SHORTEST)
+    if (divides)
       for (const sign of signs) {
-        const values: readonly boolean[] = marks.map((second) => sign(second) > 0);
-        const change: number = values.findIndex((value, k) => k > 0 && value !== values[0]);
-        if (change < 0) continue;
-        const cross: number = findCrossing((second) => sign(second) > 0 === values[change], marks[change - 1], marks[change]);
-        if (cross - start > SHORTEST && end - cross > SHORTEST) split = split === null ? cross : Math.min(split, cross);
+        const second: number | null = cross(sign, marks);
+        if (second !== null && second - start > SHORTEST && end - second > SHORTEST) split = split === null ? second : Math.min(split, second);
       }
     if (split !== null) {
       open.push([split, end], [start, split]);
@@ -84,11 +99,12 @@ export function fitForces(
         if (sum > 0) error = Math.max(error, Math.sqrt(sum) / limits[group]);
       }
     }
-    if (error <= 1) {
-      times.push(end);
-      coefficients.push(written);
-      if (coefficients.length > MOST) return { kind: "budget", second: end, error };
-    } else if (length < 2 * SHORTEST) return { kind: "undecided", second: start, error };
-    else open.push([start + length / 2, end], [start, start + length / 2]);
+    if (error > 1 && divides) {
+      open.push([start + length / 2, end], [start, start + length / 2]);
+      continue;
+    }
+    if (error > 1 && error > (miss?.error ?? 0)) miss = { second: start, error };
+    times.push(end);
+    coefficients.push(written);
   }
 }

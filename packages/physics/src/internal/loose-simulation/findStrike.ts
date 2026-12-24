@@ -1,5 +1,3 @@
-import type { IAutoMovieStagingResult } from "@automovie/interface";
-
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseSpan } from "./ILooseSpan";
 import type { ILooseState } from "./ILooseState";
@@ -17,6 +15,7 @@ const KNOWN: number = 1 / 1_048_576;
  *
  * @param end A second at which they overlap.
  * @param budget Operations that are left. They are counted down.
+ * @param lasts As that of {@link stepLoose}.
  * @returns The step, or the greatest change in metres of one that did not settle.
  */
 export function findStrike(
@@ -26,16 +25,15 @@ export function findStrike(
   second: number,
   end: number,
   budget: { left: number },
-): IAutoMovieStagingResult<ILooseStep | number> {
+  lasts: number | null,
+): ILooseStep | number {
   let [low, high]: [number, number] = [second, end];
-  let found = stepLoose(one, span, from, second, end, true);
-  while (found.success && typeof found.value !== "number") {
-    budget.left -= found.value.work;
-    if (high - low <= KNOWN || budget.left < 0) return found;
+  let found: ILooseStep | number = stepLoose(one, span, from, second, end, true, budget, lasts);
+  while (typeof found !== "number") {
+    if (high - low <= KNOWN) return found;
     const middle: number = (low + high) / 2;
-    const read = stepLoose(one, span, from, second, middle, true);
-    if (read.success && typeof read.value !== "number" && !read.value.hits.some(({ strikes }) => strikes)) {
-      budget.left -= read.value.work;
+    const read: ILooseStep | number = stepLoose(one, span, from, second, middle, true, budget, lasts);
+    if (typeof read !== "number" && !read.hits.some(({ strikes }) => strikes)) {
       low = middle;
       continue;
     }

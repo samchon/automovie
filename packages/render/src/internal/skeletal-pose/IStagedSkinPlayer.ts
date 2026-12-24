@@ -3,8 +3,8 @@ import type { AutoMovieCompilerSide } from "@automovie/interface";
 /** Draws the skins of a body from keys that are solved before the motion plays. */
 export interface IStagedSkinPlayer {
   /**
-   * Draw the skins at a second of the prepared interval. No surface is solved for it
-   * once `ready` has resolved for that second. Any other second is refused.
+   * Draw the skins at a second. No surface is solved for one of the prepared interval
+   * once `ready` has resolved for it. Any other second is solved in the frame.
    *
    * @param values The values of all coordinates at that second.
    * @param side The side that is read where a value jumps. Absent, the right one.

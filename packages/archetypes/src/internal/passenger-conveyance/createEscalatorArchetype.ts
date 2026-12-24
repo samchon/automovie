@@ -6,6 +6,10 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEscalator } from "../../models/architecture/building/AutoMovieArchetypeEscalator";
+import { authoredLimit } from "../authored-measures/authoredLimit";
+import { countLimit } from "../authored-measures/countLimit";
+import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
+import { touching } from "../contact-surfaces/touching";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { ESCALATOR_BANDS } from "./ESCALATOR_BANDS";
@@ -23,7 +27,8 @@ export function createEscalatorArchetype(
   params: AutoMovieArchetypeEscalator.IParams,
   seed: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeEscalator.Affordance, Dimension> {
-  const { incline, speed, plate, landing, railOffset, railDiameter } = params;
+  const { incline, transition, plate, landing, railOffset, railDiameter } = params;
+  const slope: number = (incline * Math.PI) / 180;
   const flat = { dimension: "flat" } as const;
   const width = { dimension: "width" } as const;
   const upper = { dimension: "upperRadius" } as const;
@@ -32,9 +37,10 @@ export function createEscalatorArchetype(
   const otherSide: Value = { operator: "*", left: -0.5, right: width };
   const rail: Value = { operator: "+", left: side, right: railOffset };
   const across: Value = { operator: "*", left: 2, right: rail };
-  // Below a level step: its plate, and half its depth, which outdoes the rise of the
-  // steepest incline over the half of the step that lies downhill of its middle.
-  const drop: number = params.moving === true ? plate + ESCALATOR_PITCH / 2 : 0;
+  // Below a level step: its plate, and half its depth, which outdoes the rise of an
+  // incline up to 45 degrees over the half of the step that lies downhill of its middle.
+  const drop: number =
+    params.moving === true ? plate + (ESCALATOR_PITCH / 2) * Math.max(1, Math.tan(slope)) : 0;
 
   // The ray tangent to both transitions meets the upper centre's height.
   const centre: Anchor = {
@@ -87,15 +93,48 @@ export function createEscalatorArchetype(
     location: params.location,
     id: params.id ?? "escalator",
     name: "escalator",
-    draw: {
+    draw: takeStatedSizes<Dimension>({
       family: "escalator",
       units: ESCALATOR_UNITS,
       seed,
-      fixed: { rise: params.rise, width: params.width, handrail: params.handrail, mass: params.mass },
+      fixed: {
+        rise: params.rise,
+        width: params.width,
+        handrail: params.handrail,
+        mass: params.mass,
+        ...(transition === undefined ? {} : {
+          incline,
+          ...transition,
+          flat: transition.level * ESCALATOR_PITCH,
+        }),
+      },
       bands: { width: ESCALATOR_BANDS.width, handrail: ESCALATOR_BANDS.handrail },
-      limits: { mass: { unit: "kg", minimum: 0, open: "minimum", maximum: null, required: true, source: "Installed mass" } },
-      choices: { incline: { value: String(incline), options: inclinesEscalator(speed) } },
-    },
+      limits: { mass: { unit: "kg", minimum: 0, open: "minimum", maximum: null, required: true, source: "Installed mass" },
+        ...(transition === undefined ? {} : {
+          rise: authoredLimit<Dimension>("m", "The upper floor lies above the lower one."),
+          incline: {
+            ...authoredLimit<Dimension>("degrees", "The steps rise from level to less than upright."),
+            maximum: 90, open: "both",
+          },
+          level: countLimit<Dimension>(1, "A level step lies before each comb."),
+          flat: authoredLimit<Dimension>("m", "The level steps have a run."),
+          upperRadius: authoredLimit<Dimension>("m", "The upper transition is a curve."),
+          lowerRadius: authoredLimit<Dimension>("m", "The lower transition is a curve."),
+        }),
+      },
+      constraints: [
+        {
+          terms: { rise: 1, upperRadius: Math.cos(slope) - 1, lowerRadius: Math.cos(slope) - 1 },
+          minimum: 0,
+          reason: "The two transitions leave an incline between them.",
+        },
+      ],
+      ...(params.transition === undefined ? {
+        choices: {
+          incline: { value: String(params.incline), options: inclinesEscalator(params.speed) },
+        },
+      } : {}),
+    }),
     parts: [
       ...landings.parts,
       ...runs.map(
@@ -138,7 +177,7 @@ export function createEscalatorArchetype(
         }),
       ),
     ],
-    sites: [
+    sites: touching([
       ...(["lowerLanding", "upperLanding"] as const).map(
         (id) =>
           ({
@@ -168,7 +207,7 @@ export function createEscalatorArchetype(
             aperture: railDiameter,
           }) as const,
       ),
-    ],
+    ]),
     physics: { mass: { dimension: "mass" }, material: "steel" },
   };
 }

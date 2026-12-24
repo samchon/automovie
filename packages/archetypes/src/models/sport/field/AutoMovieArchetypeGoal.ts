@@ -14,6 +14,7 @@ import { AutoMovieArchetypeBasketballHoop } from "../court/AutoMovieArchetypeBas
 import { AutoMovieArchetypeTennisNet } from "../court/AutoMovieArchetypeTennisNet";
 import { AutoMovieArchetypeVolleyballNet } from "../court/AutoMovieArchetypeVolleyballNet";
 import { AutoMovieArchetypeFieldGoal } from "./AutoMovieArchetypeFieldGoal";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Constructs the goal archetype from its recipe. */
 export namespace AutoMovieArchetypeGoal {
@@ -55,16 +56,16 @@ export namespace AutoMovieArchetypeGoal {
     | "tennisNet";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = [
-    "footballGoal",
-    "fieldHockeyGoal",
-    "iceHockeyGoal",
-    "lacrosseGoal",
-    "handballGoal",
-    "basketballHoop",
-    "volleyballNet",
-    "tennisNet",
-  ];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    footballGoal: true,
+    fieldHockeyGoal: true,
+    iceHockeyGoal: true,
+    lacrosseGoal: true,
+    handballGoal: true,
+    basketballHoop: true,
+    volleyballNet: true,
+    tennisNet: true,
+  });
 
   /** The readable name of each kind. */
   export const NAMES: Readonly<Record<Kind, string>> = GOAL_BUILD_NAMES;

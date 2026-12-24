@@ -4,11 +4,12 @@ import * as path from "node:path";
 import { test } from "vitest";
 
 import type { IMotionModule } from "./IMotionModule";
+import { readMotionModule } from "./readMotionModule";
 import { runMotionBundle } from "./runMotionBundle";
 
 test("motion bundles resolve their CommonJS paths from the production entry", async (): Promise<void> => {
   const filename: string = path.resolve("src", "motion-tracks", "track.ts");
-  const source: IMotionModule = await runMotionBundle(
+  const source: IMotionModule = readMotionModule(await runMotionBundle(
     filename,
     `module.exports.default = { performance: "take", rates: [], declarations: [
        __filename,
@@ -17,7 +18,8 @@ test("motion bundles resolve their CommonJS paths from the production entry", as
        require("node:path").resolve(__dirname, "sibling.ts")
      ] }`,
     (line: string): never => assert.fail(line),
-  );
+  ));
+  assert.ok(source.type === "performance");
   assert.deepEqual(source.declarations, [
     filename,
     path.dirname(filename),
@@ -31,7 +33,7 @@ test("motion findings arrive on the caller's stack and stay local across async e
   const previous: IAutoMoviePreparationHost["__automovieMotionProgress"] =
     host.__automovieMotionProgress;
   const lines: string[] = [];
-  const track: Promise<IMotionModule> = runMotionBundle(
+  const track: Promise<unknown> = runMotionBundle(
     path.resolve("first.ts"),
     `const report = () => globalThis.__automovieMotionProgress({
        type: "findings", errors: [{
@@ -52,28 +54,23 @@ test("motion findings arrive on the caller's stack and stay local across async e
   ];
   assert.deepEqual(lines, first);
   assert.equal(host.__automovieMotionProgress, previous);
-  const second: Promise<IMotionModule> = runMotionBundle(
+  const second: Promise<unknown> = runMotionBundle(
     path.resolve("second.ts"),
     "exports.default = { performance: 'other', rates: [], declarations: [] }",
     (line: string): never => assert.fail(line),
   );
-  assert.deepEqual((await track).declarations, ["take"]);
+  assert.deepEqual(await track, { performance: "take", rates: [], declarations: ["take"] });
   assert.deepEqual(lines, [...first, ...first]);
-  assert.deepEqual((await second).declarations, []);
+  assert.deepEqual(await second, { performance: "other", rates: [], declarations: [] });
   assert.equal(host.__automovieMotionProgress, previous);
 });
 
-test("motion preparation rejects missing data, invalid envelopes and failed modules", async (): Promise<void> => {
-  function run(source: string): Promise<IMotionModule> {
+test("a bundle gives any default export, and a failed module fails", async (): Promise<void> => {
+  function run(source: string): Promise<unknown> {
     return runMotionBundle(path.resolve("track.ts"), source, (line: string): never => assert.fail(line));
   }
-  const source: IMotionModule = await run(
-    "exports.default = { performance: 'take', rates: [], declarations: [-0, Infinity, new Uint8Array([17])] }",
-  );
-  assert.deepEqual(source.declarations, [-0, Infinity, new Uint8Array([17])]);
-  await assert.rejects(run(""), /must default-export declarations/u);
-  for (const value of ["new Map()", "new Set()", "new Uint8Array(2)", "Symbol()", "() => 0"])
-    await assert.rejects(run(`exports.default = { samples: [${value}] }`), /must default-export declarations/u);
+  assert.deepEqual(await run("exports.default = [-0, Infinity, new Uint8Array([17])]"), [-0, Infinity, new Uint8Array([17])]);
+  assert.equal(await run(""), undefined);
   await assert.rejects(run('throw new Error("bad input")'), /bad input/u);
   await assert.rejects(run('exports.default = Promise.reject(new Error("bad pose"))'), /bad pose/u);
 });

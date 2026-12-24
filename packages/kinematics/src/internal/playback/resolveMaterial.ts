@@ -15,6 +15,7 @@ import { motionFailure } from "../motion/motionFailure";
 import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
 import type { IReplayInput } from "./IReplayInput";
 import { prepareGarmentDomain } from "./prepareGarmentDomain";
+import { withoutValue } from "../query-answer/withoutValue";
 
 type Prop = IPerformanceSnapshot["props"][number];
 
@@ -58,17 +59,17 @@ export function resolveMaterial(
   let span: { length: number; last: number; sites: Map<number, string> } | undefined;
   if (soft.type === "textile") {
     const dimensions = model.product(ref, { type: "dimensions" });
-    if (!dimensions.success) return dimensions;
+    if (!dimensions.success) return withoutValue(dimensions);
     if (soft.columns === 1) {
       const sites = model.product(ref, { type: "affordances" });
-      if (!sites.success) return sites;
+      if (!sites.success) return withoutValue(sites);
       const firstEnd = sites.value.find((site) => site.id === "firstEnd")?.frame.translation;
       const secondEnd = sites.value.find((site) => site.id === "secondEnd")?.frame.translation;
       if (!firstEnd || !secondEnd) return missing("Both cord terminals must be measured.");
       result = Soft.textile({ id, textile: soft, root: prop.frame, dimensions: dimensions.value, firstEnd, secondEnd });
     } else {
       const features = model.product(ref, { type: "features" });
-      if (!features.success) return features;
+      if (!features.success) return withoutValue(features);
       const panel = features.value.find((row) => row.partId === "panel")?.frame;
       if (!panel) return missing("The cloth model has no panel frame.");
       let root = prop.frame;
@@ -90,19 +91,19 @@ export function resolveMaterial(
     }
   } else {
     const lines = model.product(ref, { type: "lines" });
-    if (!lines.success) return lines;
+    if (!lines.success) return withoutValue(lines);
     const line = lines.value.find((row) => row.id === soft.span);
     if (!line || line.length === null) return missing("The selected span has no rest length.");
     const sites = new Map<number, string>();
     const ends = [line.from, line.to];
     const features = ends.some((end) => end.type === "part" && end.part !== null)
       ? model.product(ref, { type: "features" }) : undefined;
-    if (features && !features.success) return features;
+    if (features && !features.success) return withoutValue(features);
     const fixed = features ? model.product(ref, { type: "fixedParts" }) : undefined;
-    if (fixed && !fixed.success) return fixed;
+    if (fixed && !fixed.success) return withoutValue(fixed);
     const sockets = ends.some((end) => end.type === "affordance")
       ? model.product(ref, { type: "affordances" }) : undefined;
-    if (sockets && !sockets.success) return sockets;
+    if (sockets && !sockets.success) return withoutValue(sockets);
     function point(end: IAutoMovieCompiledModel.ILineEnd, particle: number): IAutoMovieVector3 | undefined {
       if (end.type === "affordance") {
         if (end.overhang) return undefined;

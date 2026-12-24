@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieExport } from "../../../export";
+import type { ISettledShapeFrame } from "./ISettledShapeFrame";
 import type { IShapePiece } from "./IShapePiece";
 import type { IShapeSupport } from "./IShapeSupport";
 import { detachShapeMesh } from "./detachShapeMesh";
@@ -13,7 +14,7 @@ import { visitShapeRows } from "./visitShapeRows";
 /** Scatter to local vertex order. Repeated master indices represent actual seam copies. */
 export function copyShapePiece(
   piece: IShapePiece,
-  frame: AutoMovieExport.IShapeFrame,
+  frame: ISettledShapeFrame,
   buffers:
     | AutoMovieGeometryRenderInventoryOperations.IPreparedMeshBuffers
     | undefined,
@@ -23,43 +24,26 @@ export function copyShapePiece(
   const length: number = vertices
     ? vertices.length * 3
     : frame.positions.length;
-  const positions: number[] = new Array<number>(length);
-  const normals: number[] = new Array<number>(length);
-  const srcPositions: Float64Array | Float32Array = frame.positions;
-  const srcNormals: Float64Array | Float32Array = frame.normals;
-  if (vertices !== null) {
-    for (let local: number = 0; local < vertices.length; ++local) {
-      const dst: number = 3 * local;
-      const src: number = 3 * vertices[local]!;
-      positions[dst] = srcPositions[src]!;
-      positions[dst + 1] = srcPositions[src + 1]!;
-      positions[dst + 2] = srcPositions[src + 2]!;
-      normals[dst] = srcNormals[src]!;
-      normals[dst + 1] = srcNormals[src + 1]!;
-      normals[dst + 2] = srcNormals[src + 2]!;
-    }
-  } else {
-    for (let i: number = 0; i < length; ++i) {
-      positions[i] = srcPositions[i]!;
-      normals[i] = srcNormals[i]!;
-    }
-  }
-  const targets: IAutoMovieMeshMorphTarget[] | undefined = mesh.targets?.map(
+  const positions: number[] = gather(frame.positions);
+  const normals: number[] | null = frame.normals && gather(frame.normals);
+  const deltas: readonly AutoMovieExport.IShapeDelta[] = frame.morphDeltas;
+  const targets: IAutoMovieMeshMorphTarget[] | undefined = !mesh.targets && !deltas.length ? undefined : deltas.map(
     (
-      target: IAutoMovieMeshMorphTarget,
+      delta: AutoMovieExport.IShapeDelta,
       slot: number,
     ): IAutoMovieMeshMorphTarget => {
-      const delta: AutoMovieExport.IShapeDelta = frame.morphDeltas![slot]!;
+      const target: IAutoMovieMeshMorphTarget | undefined = piece.targets[slot];
       if (!vertices)
         return {
           ...target,
+          name: delta.name,
           indices: delta.indices ? new Uint32Array(delta.indices) : null,
           positions: new Float32Array(delta.positions),
           normals: delta.normals ? new Float32Array(delta.normals) : null,
         };
       const count: number = rows[slot]!;
       const result: IAutoMovieMeshMorphTarget = {
-        ...target, indices: delta.indices ? new Uint32Array(count) : null,
+        ...target, name: delta.name, indices: delta.indices ? new Uint32Array(count) : null,
         positions: new Float32Array(3 * count),
         normals: delta.normals ? new Float32Array(3 * count) : null,
       };
@@ -74,13 +58,13 @@ export function copyShapePiece(
     rows.fill(0);
     visitShapeRows(
       vertices,
-      frame.morphDeltas!,
+      deltas,
       support,
       (slot: number, local: number, row: number): void => {
         const target: IAutoMovieMeshMorphTarget = targets[slot]!;
         const next: number = rows[slot]!++;
         target.indices![next] = local;
-        write(target, frame.morphDeltas![slot]!, next, row);
+        write(target, deltas[slot]!, next, row);
       },
     );
   }
@@ -89,6 +73,21 @@ export function copyShapePiece(
     normals,
     ...(targets ? { targets } : {}),
   });
+
+  /** The triples of the master in the order of the part. */
+  function gather(source: Float64Array): number[] {
+    const result: number[] = new Array<number>(length);
+    if (vertices === null) for (let i: number = 0; i < length; ++i) result[i] = source[i]!;
+    else
+      for (let local: number = 0; local < vertices.length; ++local) {
+        const dst: number = 3 * local;
+        const src: number = 3 * vertices[local]!;
+        result[dst] = source[src]!;
+        result[dst + 1] = source[src + 1]!;
+        result[dst + 2] = source[src + 2]!;
+      }
+    return result;
+  }
 
   function write(
     target: IAutoMovieMeshMorphTarget,

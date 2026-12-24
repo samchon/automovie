@@ -3,6 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeCompactMirror } from "../../models/props/household/AutoMovieArchetypeCompactMirror";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { quantity } from "../authored-measures/quantity";
+import { touching } from "../contact-surfaces/touching";
 import { COMPACT_MIRROR_UNITS } from "./COMPACT_MIRROR_UNITS";
 import { declareClamshell } from "./declareClamshell";
 
@@ -49,7 +50,7 @@ export function createClamshellCompact(
     parts: shell.parts,
     connections: shell.connections,
     joints: shell.joints,
-    sites: shell.sites,
+    sites: touching(shell.sites),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

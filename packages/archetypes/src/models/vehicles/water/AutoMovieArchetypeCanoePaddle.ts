@@ -36,10 +36,11 @@ export namespace AutoMovieArchetypeCanoePaddle {
   }
 
   /**
-   * `shaftGrip` is the lower grip, `topGrip` the T-grip, and `bladeTip` the wet
-   * end.
+   * `shaft` is the whole shaft from the blade to the T-grip, for a hand anywhere
+   * along it, `shaftGrip` one place on it, `topGrip` the T-grip, and `bladeTip`
+   * the wet end.
    */
-  export type Affordance = "shaftGrip" | "topGrip" | "bladeTip";
+  export type Affordance = "shaft" | "shaftGrip" | "topGrip" | "bladeTip";
   /**
    * The dimensions, metres unless stated:
    *

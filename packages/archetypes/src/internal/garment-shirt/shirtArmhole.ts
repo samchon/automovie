@@ -4,13 +4,13 @@ import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
  * The armhole of one face, from the underarm over its hollow and its pitch to
  * the shoulder's `tip`, which `shirtNeck` states with the `neck`.
  *
- * The steps follow `designs/brian/src/base.mjs` of freesewing/freesewing
- * `8a8de5a271` (MIT, Joost De Cock).
- *
  * The points read the figures `underarm`, `pitchLevel`, `upperLevel`,
  * `tipLength`, `<side>.pitch` and `<side>.chest.<face>`, which `declareShirt`
  * states. A front reads `deeper` besides, what its pitch is cut deeper than the
  * block's.
+ *
+ * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/brian/src/base.mjs`:
+ *   the steps.
  */
 export function shirtArmhole(props: {
   side: "left" | "right";

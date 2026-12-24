@@ -73,6 +73,19 @@ describe("humanoidDigitSurfaces", () => {
     assert.deepEqual(pad.normal, { x: 0, y: -1, z: 0 });
   });
 
+  test("faces a pad to the side its last joint closes to", () => {
+    // A left digit's flexion turns against its axis: about +y it carries +x to -z.
+    const out = humanoidDigitSurfaces(rays([]), PROFILE, [{
+      bone: "leftThumbDistal",
+      axes: { flexion: { x: 0, y: -1, z: 0 }, abduction: { x: 0, y: 0, z: 1 }, twist: { x: 1, y: 0, z: 0 } },
+    }]);
+    const thumb = out.thumbPadLeft!;
+    assert.ok(Math.hypot(thumb.normal.x, thumb.normal.y, thumb.normal.z + 1) <= 1e-12);
+    assert.ok(Math.hypot(thumb.point.x - 1.01, thumb.point.y, thumb.point.z + 0.02) <= 1e-12);
+    assert.deepEqual(out.thumbPadRight!.normal, { x: 0, y: -1, z: 0 });
+    assert.deepEqual(out.indexPadLeft!.normal, { x: 0, y: -1, z: 0 });
+  });
+
   test("rays a digit through its distal collider when the profile has one and through the hand otherwise", () => {
     const hits: [AutoMovieHumanoidBone, IAutoMovieVector3, IAutoMovieVector3][] = [];
     humanoidDigitSurfaces(rays(hits), PROFILE);

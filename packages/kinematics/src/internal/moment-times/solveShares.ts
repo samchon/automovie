@@ -15,7 +15,7 @@ import { solveNetwork } from "./solveNetwork";
 /** Share of the tolerance by which a way between shares may be short. */
 const ROOM_SHARE = 1 / 256;
 
-/** Rounds after which moments at a share count as unsettled. */
+/** Rounds after which moments at a share stay where they are, unsettled. */
 const ROUNDS = 50;
 
 /**
@@ -24,7 +24,8 @@ const ROUNDS = 50;
  * The moments around the shares are placed first, because a pass decides where its
  * shares lie and not the reverse. What the bounds ask between shares then lengthens or
  * shortens the times around them, until every such way holds. The shares stand still in
- * the last solve, which finds all other moments.
+ * the last solve, which finds all other moments. When the times do not come to rest, the last
+ * ones count, and what the bounds still ask between them is left out.
  */
 export function solveShares(
   network: IMomentNetwork,
@@ -41,7 +42,7 @@ export function solveShares(
   const apart: readonly boolean[] = never.map((gone: boolean, moment: number): boolean => gone || shares.has(moment));
   const room: number = tolerance * ROOM_SHARE;
   const needs: IShareNeed[] = [];
-  for (let round: number = 0; round < ROUNDS; ++round) {
+  for (let round: number = 0; ; ++round) {
     const asked: readonly IMomentRow[] = needs.map(({ row }: IShareNeed, index: number): IMomentRow => ({ ...row, duration: -2 - index }));
     const base: MomentAnswer = solveNetwork({ ...network, rows: [...beside, ...asked], never: apart });
     if (base.type === "ring") {
@@ -67,16 +68,19 @@ export function solveShares(
       for (const [moment, weight] of weightsOf(way.from)) weights.set(moment, (weights.get(moment) ?? 0) - weight);
       return shareNeeds(way, weights, known, room, giving);
     });
-    if (more.length === 0) {
+    const settled: boolean = more.length === 0;
+    if (settled || round === ROUNDS) {
       const wide: number = 2 * room + giving;
-      return solveNetwork({
+      const open: readonly IMomentRow[] = settled ? rows
+        : rows.filter(({ from, to }: IMomentRow): boolean => known[from] === null || known[to] === null);
+      const last: MomentAnswer = solveNetwork({
         ...network,
-        rows: rows.map((row: IMomentRow): IMomentRow => row.own ? row : { ...row, least: row.least - wide, most: row.most + wide }),
+        rows: open.map((row: IMomentRow): IMomentRow => row.own ? row : { ...row, least: row.least - wide, most: row.most + wide }),
         seconds: known,
         proved: true,
       });
+      return last.type === "found" ? { ...last, settled } : last.type === "ring" ? { ...last, split: !settled } : last;
     }
     needs.push(...more);
   }
-  return { type: "open" };
 }

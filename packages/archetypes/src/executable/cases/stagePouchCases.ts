@@ -13,6 +13,18 @@ const LOCATION = {
   column: 19,
 } as const;
 
+/** An author's tins: two of six rows, end to end. */
+const LONGER_TINS = {
+  tins: [
+    { start: -0.084, length: 0.084, rows: 6 },
+    { start: 0, length: 0.084, rows: 6 },
+  ],
+  column: 0.0085,
+  across: 0.0342,
+  along: 0.168,
+  deep: 0.068,
+} as const;
+
 /** The named place lies on the floor of the tins' upper parts, 2.7 in deep. */
 function inTin(site: string): IArchetypePromise {
   return {
@@ -102,7 +114,7 @@ export const stagePouchCases: Readonly<Record<string, IArchetypeCase>> = {
         ...COSTUME_INPUTS.pouch,
         slots: 0,
       }),
-    refused: "Value outside the 1841 Ordnance Manual, the infantry cartridge box",
+    faults: "Each cartridge stands in a place of the tins.",
   },
   "stage-pouch-too-many-places": {
     create: () =>
@@ -111,7 +123,24 @@ export const stagePouchCases: Readonly<Record<string, IArchetypeCase>> = {
         ...COSTUME_INPUTS.pouch,
         slots: 21,
       }),
-    refused: "Value outside the 1841 Ordnance Manual, the infantry cartridge box",
+    faults: "Each cartridge stands in a place of the tins.",
+  },
+  "stage-pouch-longer-tins": {
+    create: () =>
+      AutoMovieArchetypeStagePouch.create({
+        location: LOCATION,
+        ...COSTUME_INPUTS.pouch,
+        build: { tins: LONGER_TINS },
+        slots: 24,
+      }),
+    promises: [
+      {
+        name: "the last of 24 cartridges stands in the front tin's last row",
+        read: { type: "distance", from: { at: {} }, to: { site: "slot24" }, along: "z" },
+        equals: 0.077,
+        within: 1e-9,
+      },
+    ],
   },
   "stage-pouch-walls-over-its-tins": {
     create: () =>
@@ -120,7 +149,7 @@ export const stagePouchCases: Readonly<Record<string, IArchetypeCase>> = {
         ...COSTUME_INPUTS.pouch,
         wall: 0.004,
       }),
-    refused: true,
+    faults: true,
   },
   "stage-pouch-part-of-a-place": {
     create: () =>
@@ -129,6 +158,6 @@ export const stagePouchCases: Readonly<Record<string, IArchetypeCase>> = {
         ...COSTUME_INPUTS.pouch,
         slots: 2.5,
       }),
-    refused: "Value outside the 1841 Ordnance Manual, the infantry cartridge box",
+    faults: "Each cartridge stands in a place of the tins.",
   },
 };

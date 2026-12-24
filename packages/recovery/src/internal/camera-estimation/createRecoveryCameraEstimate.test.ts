@@ -138,15 +138,17 @@ describe("createRecoveryCameraEstimate", (): void => {
     const result: IAutoMovieRecoveryCameraPairEstimate = observe(fixture.points, { rotation: truth.rotation, translation: [0, 0, 0] });
     assert.equal(result.success, false);
     assert.ok(result.refusalReasons.includes("pure-rotation"), result.refusalReasons.join());
+    assert.equal(result.pose, null, "no baseline is measured");
     result.consensus!.homography!.rotation!.forEach((value: number, at: number): void =>
       assert.ok(Math.abs(value - truth.rotation[at]!) <= 1e-9),
     );
   });
 
-  test("refuses support below the inlier minimum", (): void => {
+  test("returns the pose of a support below the inlier minimum with the missed check", (): void => {
     // Twelve exact pairs fix the motion but miss the sixteen-inlier minimum.
     const result: IAutoMovieRecoveryCameraPairEstimate = estimate(12);
     assert.equal(result.success, false);
     assert.ok(result.refusalReasons.includes("inlier-count"), result.refusalReasons.join());
+    assert.ok(result.pose !== null && isTruth(result.pose), JSON.stringify(result.pose));
   });
 });

@@ -27,7 +27,6 @@ export function declareOpenBarrel<D extends string>(
     color,
     shape: {
       type: "tube",
-      segments: 24,
       stations: [
         { y: 0, outer, inner },
         { y: length, outer, inner },

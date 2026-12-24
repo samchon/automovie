@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
   IAutoMovieModelLimit,
   IAutoMovieModelOption,
@@ -9,8 +10,9 @@ import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovi
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedOrPublished } from "../authored-measures/statedOrPublished";
+import { specimenLimits } from "../authored-measures/specimenLimits";
 import { sum } from "../authored-measures/sum";
+import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
 import { withReference } from "../authored-measures/withReference";
 import { CART_CONSTRAINTS } from "./CART_CONSTRAINTS";
 import { CART_KINDS } from "./CART_KINDS";
@@ -23,6 +25,8 @@ import type { ICartFigures } from "./ICartFigures";
 type Dimension = AutoMovieArchetypeCart.Dimension;
 type Params = Omit<AutoMovieArchetypeCart.IParams, "kind">;
 type Option = IAutoMovieModelOption<Dimension>;
+type Laws = NonNullable<IAutoMovieModelDraw<Dimension>["laws"]>;
+type Law = IAutoMovieModelDeclaration.IArithmetic<Dimension>;
 
 const LENGTH: IAutoMovieModelLimit<Dimension> = {
   required: true,
@@ -69,7 +73,7 @@ const LIMITS = {
  * How far a carriage's front wheel reaches from the pivot it turns about: over
  * its rim's outer face and along to its tread. The width runs over the hubs.
  */
-const TURN: NonNullable<IAutoMovieModelDraw<Dimension>["laws"]> = {
+const TURN: Laws = {
   turnAcross: scaled(
     0.5,
     sum(
@@ -81,20 +85,74 @@ const TURN: NonNullable<IAutoMovieModelDraw<Dimension>["laws"]> = {
   turnReach: { type: "distance", offsets: ["turnAcross", "turnAlong"] },
 };
 
+/**
+ * How far a front corner of the body over a four-wheeler's pole lies from the
+ * hinge of that pole, across, along, up and straight.
+ *
+ * @param across Half the width of the body's lower front edge.
+ * @param ahead That edge ahead of the front axle.
+ * @param under That edge above the ground.
+ */
+function noseOf(across: Law, ahead: Law, under: Law): Laws {
+  return {
+    noseAcross: across,
+    noseAlong: difference(ahead, quantity<Dimension>("poleHitch")),
+    noseRise: difference(under, scaled(0.5, quantity<Dimension>("frontWheelDiameter"))),
+    noseReach: { type: "distance", offsets: ["noseAcross", "noseAlong", "noseRise"] },
+  };
+}
+
+/** What follows from a kind's other dimensions. */
+const LAWS: Readonly<Partial<Record<AutoMovieArchetypeCart.Kind, Laws>>> = {
+  // The bed's floor and its front board.
+  wagon: noseOf(
+    sum(scaled(0.5, quantity<Dimension>("width")), quantity<Dimension>("board")),
+    sum(
+      scaled(0.5, difference(quantity<Dimension>("length"), quantity<Dimension>("wheelbase"))),
+      quantity<Dimension>("board"),
+    ),
+    difference(
+      sum(scaled(0.5, quantity<Dimension>("wheelDiameter")), quantity<Dimension>("bedRise")),
+      quantity<Dimension>("floorBoard"),
+    ),
+  ),
+  // The driver's footboard, whose front end closes the carriage's length.
+  carriage: {
+    ...TURN,
+    ...noseOf(
+      difference(
+        scaled(0.5, quantity<Dimension>("width")),
+        sum(
+          sum(quantity<Dimension>("hubLength"), quantity<Dimension>("hubGap")),
+          quantity<Dimension>("benchGap"),
+        ),
+      ),
+      difference(
+        difference(quantity<Dimension>("length"), quantity<Dimension>("wheelbase")),
+        scaled(0.5, quantity<Dimension>("wheelDiameter")),
+      ),
+      difference(
+        difference(quantity<Dimension>("boxHeight"), quantity<Dimension>("footDrop")),
+        quantity<Dimension>("footboard"),
+      ),
+    ),
+  },
+};
+
 /** One kind's authored inputs and catalogue, including every candidate row. */
 export function drawCart(
   kind: AutoMovieArchetypeCart.Kind,
   params: Params,
   seed: number | undefined,
 ): IAutoMovieModelDraw<Dimension> {
-  return withReference<Dimension>({
+  return withReference<Dimension>(takeStatedSizes<Dimension>({
     family: "cart",
     units: CART_UNITS,
     seed,
     fixed: params,
     limits: LIMITS[kind],
     constraints: CART_CONSTRAINTS[kind] ?? [],
-    ...(kind === "carriage" ? { laws: TURN } : {}),
+    ...(LAWS[kind] === undefined ? {} : { laws: LAWS[kind] }),
     choices: {
       kind: {
         value: kind,
@@ -103,12 +161,12 @@ export function drawCart(
         ),
       },
     },
-  }, CART_REFERENCE[kind]);
+  }), CART_REFERENCE[kind]);
 }
 
 /**
- * One kind's published sizes and catalogue. A kind without read models lets its
- * author state any of its sizes in place of the published one.
+ * One kind's published sizes and catalogue. A kind with read models also takes a
+ * specimen, whose author states what a read model would give.
  */
 function kindOf(kind: AutoMovieArchetypeCart.Kind, params: Params): Option {
   const { figures, castors } = CART_MODELS;
@@ -116,17 +174,20 @@ function kindOf(kind: AutoMovieArchetypeCart.Kind, params: Params): Option {
   const wheels = castors[kind];
   const { clearance, ...bands } = CART_BANDS[kind];
   return {
-    ...(models === undefined ? statedOrPublished<Dimension>(bands, CART_UNITS, params) : { bands }),
+    ...(models === undefined ? { bands } : {}),
     choices: {
       ...(models === undefined && params.model === undefined ? {} : {
         model: {
           value: params.model,
-          options: Object.fromEntries(
-            Object.entries(models ?? {}).map(([name, row]) => [
-              name,
-              modelOf(name, row, params, clearance),
-            ]),
-          ),
+          options: models === undefined ? {} : {
+            ...Object.fromEntries(
+              Object.entries(models).map(([name, row]) => [
+                name,
+                modelOf(name, { figures: row, bands }, params, clearance),
+              ]),
+            ),
+            specimen: specimenOf(kind, Object.values(models), params),
+          },
         },
       }),
       ...(kind !== "cart" && params.shaft !== undefined
@@ -139,9 +200,37 @@ function kindOf(kind: AutoMovieArchetypeCart.Kind, params: Params): Option {
   };
 }
 
+/**
+ * A carrier of no read model. A cart's shafts are stated by their length or by
+ * the room they leave behind the horse, and the other of the two follows.
+ */
+function specimenOf(
+  kind: AutoMovieArchetypeCart.Kind,
+  models: readonly ICartFigures[],
+  params: Params,
+): Option {
+  const limits = specimenLimits<Dimension>(
+    [...models, CART_BANDS[kind]],
+    CART_UNITS,
+    [...Object.keys(LIMITS[kind]), "clearance"],
+  );
+  if (kind !== "cart") return { limits };
+  const buttock = quantity<Dimension>("buttockLength");
+  const byShafts: boolean = params.shaftLength !== undefined;
+  return {
+    limits: { ...limits, withersHeight: LENGTH, [byShafts ? "shaftLength" : "clearance"]: LENGTH },
+    laws: byShafts
+      ? { clearance: difference(quantity<Dimension>("shaftLength"), buttock) }
+      : { shaftLength: sum(buttock, quantity<Dimension>("clearance")) },
+    ...(params.shaft === undefined ? {} : {
+      choices: { shaft: { value: params.shaft, options: {} } },
+    }),
+  };
+}
+
 function modelOf(
   name: string,
-  figures: ICartFigures,
+  read: Pick<Option, "figures" | "bands">,
   params: Params,
   clearance: NonNullable<Option["bands"]>["clearance"],
 ): Option {
@@ -150,7 +239,7 @@ function modelOf(
   switch (name) {
     case "multiUse":
       return {
-        figures,
+        ...read,
         limits: { withersHeight: { ...ranges.multiUse!.withersHeight!, required: true } },
         choices: {
           shaft: { value: params.shaft, options: optionsOf(shafts.multiUse!) },
@@ -161,8 +250,8 @@ function modelOf(
       };
     case "dennettGig":
       return {
-        figures,
-        bands: { clearance },
+        ...read,
+        bands: { ...read.bands, clearance },
         fixed: params.measurements?.dennettGig,
         limits: { withersHeight: LENGTH, track: { ...LENGTH, maximum: 6 * AutoMovieArchetypeUnits.FOOT,
           source: "Wheel centres inside the 6 ft overall width, https://www.thecarriagefoundation.org.uk/item/dennett-gig" } },
@@ -176,18 +265,18 @@ function modelOf(
     case "edo90360001":
     case "powerhouse245268":
       return {
-        figures,
+        ...read,
         fixed: params.measurements?.[name],
         limits: { wheelDiameter: LENGTH },
       };
     case "peters":
       return {
-        figures,
+        ...read,
         fixed: params.measurements?.peters,
         limits: { wheelbase: { ...LENGTH, maximum: "length" } },
       };
     default:
-      return { figures };
+      return read;
   }
 }
 

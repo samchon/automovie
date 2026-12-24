@@ -15,6 +15,7 @@ import type {
 } from "@automovie/physics";
 
 import { measureStatement } from "../internal/statement-measuring/measureStatement";
+import type { AutoMovieKinematicsFrameReading } from "./AutoMovieKinematicsFrameReading";
 
 /** Tell how far a pose is from what a statement asks. */
 export namespace AutoMovieKinematicsStatementMeasuring {
@@ -48,10 +49,25 @@ export namespace AutoMovieKinematicsStatementMeasuring {
     readonly moved: readonly IMoved[];
 
     /**
-     * The solids whose distance counts, or `null` when none does. A clearance is then
-     * answered as unsupported. Only the pairs that name the statement are read.
+     * Where the round surfaces of relations are at a known slip, at this second. A surface on a
+     * ground that is given by a rule counts among them. Without its entry a relation that asks
+     * for `x` or `z` of a round surface gives no row for them, and that is told as missing. At
+     * the second at which it begins it needs none. Absent, nobody gives one.
+     */
+    readonly rolled?: readonly IRolled[];
+
+    /**
+     * The solids whose distance counts, or `null` when none does. A clearance then has no
+     * row and is told as missing. Only the pairs that name the statement are read.
      */
     readonly solids: ISolids | null;
+
+    /**
+     * Frames that belong to another movement than this one, read at this second with their
+     * value and rate. A frame with the rule `base` is found here by what it says. One that is
+     * missing leaves what reads it untested. Absent, no such frame is known.
+     */
+    readonly tracks?: readonly AutoMovieKinematicsFrameReading.ITrack[];
 
     /**
      * The bodies where only their bases place them, or `null` when no frame asks for
@@ -114,6 +130,39 @@ export namespace AutoMovieKinematicsStatementMeasuring {
 
     /** Whether its attitude is asked. */
     readonly turn: boolean;
+  }
+
+  /** Where a round surface is after its way over the other one. Of two round ones that is the one that moves, that rolls or else the second. */
+  export interface IRolled {
+    /** Number of the relation. */
+    readonly statement: number;
+
+    /**
+     * Place and attitude of the frame of the round side in the frame of the other one, near
+     * the pose that is asked. From there the slip is counted on.
+     */
+    readonly at: IAutoMovieRigidTransform;
+
+    /**
+     * How far both surfaces have slipped there since they began to touch, metres along `x`
+     * and `z` of the relation.
+     */
+    readonly slip: readonly [x: number, z: number];
+
+    /**
+     * How far they had slipped at the moments from which the relation keeps `x` or `z`, counted
+     * as `slip` is. Absent, none is known, and what is kept is told as missing.
+     */
+    readonly kept?: readonly ISlipped[];
+  }
+
+  /** The slip of a relation at a moment. */
+  export interface ISlipped {
+    /** Number of the moment. */
+    readonly moment: number;
+
+    /** Metres along `x` and `z` of the relation. */
+    readonly slip: readonly [x: number, z: number];
   }
 
   /** Solids of the bodies and the distances that they keep. */
@@ -210,11 +259,15 @@ export namespace AutoMovieKinematicsStatementMeasuring {
    * solids is read at its two nearest points, and its row changes with their distance
    * along the line between them. Solids whose distance is only bounded give no row.
    *
-   * A frame that has no place, such as a line that meets no surface, is refused
-   * with its name. It changes nothing and keeps nothing. The cost is one pass
-   * over the links above the frames, and one step for each unknown.
+   * There is always an answer. What cannot be read has no row, such as a direction to a
+   * frame that has no place, and an error names it. All other rows count as they are. A
+   * direction that rests at a value which nobody has chosen has none either, and is
+   * told as a warning. Bounds that have crossed at this second count as the least one.
+   *
+   * It changes nothing and keeps nothing. The cost is one pass over the links above the
+   * frames, and one step for each unknown.
    */
-  export function measure(props: IProps): IAutoMovieStagingResult<IMeasured> {
+  export function measure(props: IProps): IAutoMovieStagingResult<IMeasured, IMeasured> {
     return measureStatement(props);
   }
 }

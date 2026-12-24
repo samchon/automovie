@@ -1,33 +1,14 @@
 # Skin appearance
 
-## Optical controls
+- Follow an established open pipeline for skin or hair in every stage that lies in our scope, under the [licence rules](../../../../../.agents/skills/development/foreign-source.md#licenses), and name the stages left out. A missing stage shows as a defect that no tuning of the others removes.
+- Control pigment, blood, roughness and microstructure independently. Compute the shade of a hollow for each pose, never as colour.
+- Locate marks and masks relative to named landmarks, so that they follow a shape edit.
+- A fault of skin or hair often comes from the renderer or the form beneath. Draw the bare form, the cards and the single hairs alone before changing one of them.
 
-Control pigment absorption, blood contribution, surface roughness and microstructure independently. Keep artistic tint and finish separate from physiology.
+## Hair
 
-Vary one contribution at a time under fixed light. At zero melanin, changing its mixture must leave the result unchanged.
-
-Prepare skin appearance separately from geometry and binding. On a colour edit, verify that the visible colour changes.
-
-## Surface features
-
-Locate marks and masks in stable skin coordinates relative to named landmarks. After a shape edit, relocate the landmarks and measure feature position and extent. Compare filtered colour and detail across UV seams.
-
-## Hair roots
-
-Anchor scalp hair, brows and lashes to their respective surfaces. Place lashes on the lid margins. Carry scalp hair as a [rigid attachment](../../../../../.agents/skills/3d-modeling/rigging.md#attachments) of the head. Transport brow and lash growth with the deformed frame.
-
-Test scalp and brow roots on every head chart.
-
-Register scalp hair with the head's inverse bind and the body's bind matrix. Mount it on a turned head and check that the roots stay on the skinned scalp after another turn.
-
-Test head turns, one-sided brow raises, blinks and return to neutral.
-
-## Scalp cuts
-
-Drape long guides over the rest head's own skin, including the ears. Solve each step for its length and its clearance together. Pushing the end out and then restoring the length can draw it back under the skin.
-
-End every guide above the neck's base joint. Refuse a longer cut, because the shoulders move apart from the head that carries the hair.
-
-Reuse the guides when only the dye, the card representation or the camera distance changes. Cut again after an edit to the hairline, style, length or curl.
-
-Where distance reduces the number of guides, shuffle them once with a fixed seed and draw a leading share. Roots are laid out in order across the scalp, so an unshuffled share leaves a region bare. Check that each smaller share is contained in every larger one and that the widened guides keep their centre lines.
+- Stand the lash rows on the edges that the chart of the lid ring gives, never on a contour found afterwards, and none beside the caruncle.
+- Carry scalp hair as a [rigid attachment](../../../../../.agents/skills/3d-modeling/rigging.md#attachments) of the head. Brows and lashes follow the deformed skin. Check them through head turns, one-sided brow raises and blinks.
+- Drape long guides over the rest head's own skin, including the ears. Solve each step for its length and its clearance together, because restoring the length afterwards can draw the hair back under the skin.
+- Grow every length. Hair longer than the neck rests on the shoulders and the body. When a cut passes through the shoulders, name it in a finding.
+- Reuse the guides when only the dye, the cards or the camera distance changes. Order the roots so that every leading share is spread evenly over the scalp, and draw a leading share from afar.

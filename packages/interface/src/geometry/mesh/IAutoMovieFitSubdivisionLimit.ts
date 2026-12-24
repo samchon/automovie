@@ -19,7 +19,8 @@ export namespace IAutoMovieFitSubdivisionLimit {
    *   B) / 6`along its two boundary neighbours, the cubic B-spline
    *   limit`subdivideSurface`gives boundaries. Interpolation is the linear
    *   system`L P = T`, solved until the largest residual falls below 1e-10 of
-   *   the targets' extent. Targets that no controls meet are refused.
+   *   the targets' extent. Where no controls meet the targets, the nearest found
+   *   are returned with their residual.
    *
    * Pinned vertices keep their target as their control position and are not
    * solved, which is how a cage meets a fixed junction ring exactly: their
@@ -56,10 +57,7 @@ export namespace IAutoMovieFitSubdivisionLimit {
     creases?: readonly IAutoMovieSubdivisionCrease[];
   }
 
-  /**
-   * Controls and the measured free-vertex residual from a one-shot fit. The
-   * fitter throws when the targets cannot be met.
-   */
+  /** Controls and the measured free-vertex residual from a one-shot fit. */
   export interface IResult {
     /**
      * Newly allocated mutable packed XYZ controls, in targets' frame and unit.
@@ -70,8 +68,8 @@ export namespace IAutoMovieFitSubdivisionLimit {
 
     /**
      * Largest Euclidean free-vertex residual of the returned controls, in the
-     * target length unit, at most 1e-10 of the targets' extent; zero if no
-     * vertex is free.
+     * target length unit. Above 1e-10 of the targets' extent the targets are not
+     * met; zero if no vertex is free.
      */
     residual: number;
   }

@@ -17,7 +17,7 @@ import { readPolynomial } from "./readPolynomial";
  *
  * One that swings on a point or a line cannot be stopped by what bears it, so nothing is
  * asked of it. A hold bears on behind the end only between two groups that both come to
- * rest.
+ * rest. Contacts hold there, also those that slid up to it.
  */
 export function listHeldRests(groups: readonly ILevelGroup[], { length }: IMassSize): readonly boolean[] {
   const rests: boolean[] = groups.map(({ phases, end, repeats }) => !end && !repeats && phases[phases.length - 1]!.bears);
@@ -30,8 +30,7 @@ export function listHeldRests(groups: readonly ILevelGroup[], { length }: IMassS
       if (!rests[index]) continue;
       const phase: number = group.phases.length - 1;
       const { interval } = group.phases[phase]!.source;
-      const time: number = interval.end - interval.start;
-      const contacts: readonly ILevelContact[] = placeMassContacts(group, { phase, begin: interval.start, length: time }, time, false);
+      const contacts: readonly ILevelContact[] = placeMassContacts(group, { phase, begin: interval.end, length: 0 }, 0, false).map(({ slides: _, ...contact }) => contact);
       const places: readonly (readonly [place: Vector, turns: boolean])[] = last(index).filter(shares).map(({ at, turns }) => {
         const { x, y, z } = cutLevelCurve(at, { begin: interval.end, end: interval.end }, group.turn, group.set);
         return [{ x: readPolynomial(x, 0), y: readPolynomial(y, 0), z: readPolynomial(z, 0) }, turns];

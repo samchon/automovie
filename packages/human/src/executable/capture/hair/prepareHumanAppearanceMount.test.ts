@@ -400,46 +400,21 @@ test("brows appear once posed and follow a turned head", (): void => {
   }
 });
 
-test("an appearance edit is refused or applied whole, by one mount per live instance", (): void => {
+test("an appearance outside its ranges is drawn and named, by one mount per live instance", (): void => {
   let revision: string = "figure";
   const { skin, template, instance, head }: IFigure = figure((): string => revision);
   try {
     const mount: IHumanAppearanceMount = prepareHumanAppearanceMount(skin, instance);
     assert.throws((): IHumanAppearanceMount => prepareHumanAppearanceMount(skin, instance), /already carries/u);
-    assert.throws((): void => mount.apply({
-      hair: { style: "bob", length: 1600, curl: "VI", hairline: "triangular", color: "red" },
-      browPair: { left: { color: "red", thickness: 3 }, right: { color: "red", density: NaN } },
-    }), (error: unknown): boolean => {
-      assert.ok(error instanceof AggregateError);
-      assert.deepEqual(error.errors.map((item: Error): string => item.message), [
-        "hair.length 1600 mm is outside the 0 to 1500 mm contract.",
-        "hair.hairline triangular has no measured boundary.",
-        "browPair.left.thickness 3 is outside 0.3 to 2.",
-        "browPair.right.density NaN is outside 0 to 1.",
-      ]);
-      return true;
-    });
-    assert.equal(mount.profile.hair.cuts, 0);
-    assert.deepEqual({ ...mount.profile.brow }, { margins: 0, lines: 0, hairs: 0 });
-    assert.equal(head.children.length, 0);
-
-    // Hair reads the first frame of an eye, but a brow refuses an eye with two.
-    // The new cut is staged but neither it nor any brow is shown.
+    assert.deepEqual(mount.findings, []);
     mount.apply({ hair: crop });
     const shown: THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalMaterial> = drawn(head);
     const geometry: THREE.BufferGeometry = shown.geometry;
-    const bones: IAutoMovieResolvedBone[] = skin.restBones as IAutoMovieResolvedBone[];
-    bones.push(bones[2]!);
     const look: IHumanAppearanceChoice = HUMAN_APPEARANCE_LOOKS.find(
       (entry: (typeof HUMAN_APPEARANCE_LOOKS)[number]): boolean => entry.name === "black short",
     )!.choice;
-    assert.throws((): void => mount.apply(look), /eye frame/u);
-    assert.equal(drawn(head), shown);
-    assert.equal(shown.geometry, geometry);
-    assert.equal(brows(instance).length, 0);
-    assert.equal(mount.profile.hair.cuts, 2);
-    bones.pop();
     mount.apply(look);
+    assert.deepEqual(mount.findings, []);
     assert.equal(mount.profile.hair.cuts, 2);
     assert.notEqual(shown.geometry, geometry);
     assert.equal(brows(instance).length, 2);
@@ -559,7 +534,7 @@ test("distance thins nested guides and widens them without a new cut, and full d
   }
 });
 
-test("draped cuts and shaped hairlines replace the shown crop, and one past the shoulders leaves it", (): void => {
+test("draped cuts and shaped hairlines replace the shown crop, and one past the shoulders is named", (): void => {
   const { skin, template, instance, head }: IFigure = figure();
   const mount: IHumanAppearanceMount = prepareHumanAppearanceMount(skin, instance);
   try {
@@ -568,10 +543,18 @@ test("draped cuts and shaped hairlines replace the shown crop, and one past the 
     const original: number[] = Array.from(shown.getAttribute("position").array);
     const guides: number = countHairs(shown);
     // The vertex stands 125 mm over the eyes and the neck joint 250 mm below.
-    assert.throws((): void => mount.apply({ hair: { ...crop, style: "bob", length: 376 } }), /shoulders/u);
-    assert.equal(drawn(head).geometry, shown);
+    mount.apply({
+      hair: { ...crop, style: "bob", length: 376, hairline: "triangular" },
+      browPair: { left: { color: "red", thickness: 3 }, right: { color: "red", density: NaN } },
+    });
+    assert.notEqual(drawn(head).geometry, shown);
+    assert.deepEqual(mount.findings.map(({ path }): string => path), [
+      "hair.hairline", "hair.length", "browPair.left.thickness", "browPair.right.density",
+    ]);
+    assert.match(mount.findings[1]!.reason, /shoulders/u);
 
     mount.apply({ hair: { ...crop, style: "bob", length: 250 } });
+    assert.deepEqual(mount.findings, []);
     const bob: ArrayLike<number> = drawn(head).geometry.getAttribute("position").array;
     const box: THREE.Box3 = new THREE.Box3().setFromArray(Array.from(bob));
     // The hem hangs 250 mm under the vertex, uneven by the 4 mm of its cut.

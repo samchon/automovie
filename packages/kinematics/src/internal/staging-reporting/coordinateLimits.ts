@@ -8,7 +8,7 @@ import { sourceCoordinate } from "../motion-measuring/sourceCoordinate";
 import type { IAskedLimit } from "./IAskedLimit";
 import { askLimit } from "./askLimit";
 import { askWithin } from "./askWithin";
-import { coordinateTolerance } from "./coordinateTolerance";
+import { coordinateAllowance } from "../least-work/coordinateAllowance";
 import { sourceRows } from "./sourceRows";
 
 /**
@@ -22,7 +22,7 @@ export function coordinateLimits(context: IMeasureContext, number: number): read
   const { rig } = staging.bodies[number]!;
   return rig.coordinates.flatMap(({ by, least, link, most, of, unit }, coordinate) => {
     const part: string = nameCoordinate(rig, coordinate);
-    const near: number = coordinateTolerance(rig, coordinate, staging.staging.tolerance);
+    const near: number = coordinateAllowance(rig, coordinate, staging.staging.tolerance);
     const use: IAutoMovieResolvedCoordinateUse = { body: number, coordinates: Int32Array.of(coordinate), shares: null };
     const asked: IAskedLimit[] = [];
     if (least > -Infinity)

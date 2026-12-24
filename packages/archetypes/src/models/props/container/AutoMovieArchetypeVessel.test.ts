@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { CONTAINER_INPUTS } from "../../../executable/cases/internal/CONTAINER_INPUTS";
-import { inspectArchetypeKindRefusals } from "../../../executable/cases/internal/inspectArchetypeKindRefusals";
+import { inspectArchetypeKindFaults } from "../../../executable/cases/internal/inspectArchetypeKindFaults";
 import { inspectArchetypeKindSelection } from "../../../executable/cases/internal/inspectArchetypeKindSelection";
 import { AutoMovieArchetypeAshtray } from "../household/AutoMovieArchetypeAshtray";
 import { AutoMovieArchetypeCookingPot } from "../household/AutoMovieArchetypeCookingPot";
@@ -105,9 +105,9 @@ test("every listed producer builds what that kind's own family builds", (): void
   );
 });
 
-test("refuses every kind's banded dimension at twice its maximum, naming it", (): void => {
+test("reports every kind's banded dimension at twice its maximum, naming it", (): void => {
   assert.deepEqual(
-    inspectArchetypeKindRefusals(
+    inspectArchetypeKindFaults(
       AutoMovieArchetypeVessel.BANDS,
       (kind, dimensions) =>
         AutoMovieArchetypeVessel.create(

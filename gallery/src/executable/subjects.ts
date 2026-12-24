@@ -4,6 +4,7 @@ import { AutoMovieHumanCanonicalBody } from "@automovie/human";
 import type {
   IAutoMovieCompiledInstancePrototype,
   IAutoMovieCompiledInstanceSet,
+  IAutoMovieError,
   IAutoMovieHumanBindBone,
   IAutoMovieHumanBonePlacement,
   IAutoMovieInstanceSetDesign,
@@ -23,6 +24,7 @@ import {
 } from "@automovie/render";
 import * as THREE from "three";
 
+import { describePlaygroundFinding } from "../playground/package/describePlaygroundFinding";
 import { PlaygroundPerformance } from "../playground/package/PlaygroundPerformance";
 import { SceneBuild } from "../scenes/data/SceneBuild";
 import { WOOD_STUDY } from "../scenes/data/WOOD_STUDY";
@@ -53,6 +55,7 @@ export function subjects(): Readonly<Record<string, IAutoMovieRenderDrawSubject>
 /** Build the drawable scene of one wood study. */
 function buildWood(study: IWoodStudy): IAutoMovieRenderDrawScene {
   const placed: prepareWoodStudy.IPlaced = prepareWoodStudy(study);
+  tell(placed.errors);
   const scene: THREE.Scene = new THREE.Scene();
   scene.background = new THREE.Color(0xc9dcea);
 
@@ -83,7 +86,7 @@ function buildWood(study: IWoodStudy): IAutoMovieRenderDrawScene {
 
   addLights(scene, study);
   AutoMovieRenderSceneShadow.applyParticipation(scene);
-  const whole: IWoodStudy.IView = study.views["wood/whole"]!;
+  const whole: IWoodStudy.IView = placed.views["wood/whole"]!;
   const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(FOV, WIDTH / HEIGHT, NEAR, FAR);
   camera.position.set(whole.position.x, whole.position.y, whole.position.z);
   camera.lookAt(whole.target.x, whole.target.y, whole.target.z);
@@ -96,7 +99,7 @@ function buildWood(study: IWoodStudy): IAutoMovieRenderDrawScene {
     width: WIDTH,
     height: HEIGHT,
     views: Object.fromEntries(
-      Object.entries(study.views).map(
+      Object.entries(placed.views).map(
         ([name, view]: [string, IWoodStudy.IView]): [string, () => IAutoMovieRenderDrawView] => [
           name,
           (): IAutoMovieRenderDrawView => view,
@@ -143,6 +146,16 @@ function buildTrees(
       ),
     ),
   });
+}
+
+/**
+ * Name on the page's console what is wrong with a study that is drawn all the same.
+ *
+ * @todo Waits for `IAutoMovieRenderDrawScene` to take the findings of its subject. Then a
+ *   capture shows them beside the picture.
+ */
+function tell(errors: readonly IAutoMovieError[]): void {
+  for (const error of errors) console.warn(describePlaygroundFinding(error));
 }
 
 /** Draw placed models under one named group. */
@@ -207,10 +220,14 @@ function buildFigure(
     ],
     mutuals: [],
   }, undefined, undefined, true, undefined, compiler);
-  if (!prepared.success) throw new Error(JSON.stringify(prepared.errors));
-  const figure = prepared.value.figures[0]!;
-  if (!figure.bones) throw new Error(`Missing polygon bind for ${body}.`);
-  const sample = prepared.value.performance.read({ filmSecond: 0 });
+  if (!prepared.success) {
+    if (prepared.value === null) throw new Error(JSON.stringify(prepared.errors));
+    tell(prepared.errors);
+  }
+  const { figures, performance } = prepared.value!;
+  const figure = figures[0]!;
+  if (!figure.bones) throw new Error(`Missing polygon bind for ${figure.subject}.`);
+  const sample = performance.read({ filmSecond: 0 });
   if (!sample.success) throw new Error(JSON.stringify(sample.errors));
   const performer = sample.value.performers.find(({ id }) => id === "figure");
   if (!performer?.polygon) throw new Error("Missing polygon placements for figure.");

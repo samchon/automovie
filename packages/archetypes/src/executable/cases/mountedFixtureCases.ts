@@ -15,15 +15,18 @@ import { AutoMovieArchetypeSwing } from "../../models/architecture/structure/Aut
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { placedAt } from "./internal/placedAt";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
 
 /** An inch, metres. */
 const INCH: number = 0.0254;
 
-/** A millimetre, the tolerance for a placed contact. */
-const MM: number = 1e-3;
+/** What rounding leaves of a stated size or a placed part, metres. */
+const PLACED: number = 1e-6;
+
+/** How far the default facets of a round leave it at most, metres. */
+const FACET: number = 1e-3;
 
 /** The seesaw's beam, taken from a 3 m seesaw. */
 function beam() {
@@ -618,7 +621,7 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "a post is as thick as its author says",
         read: { type: "extent", parts: ["support-left"], along: "z" },
         equals: 0.08,
-        within: MM,
+        within: PLACED,
       },
       {
         name: "the posts stand on the floor",
@@ -650,23 +653,23 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
           along: "z",
         },
         equals: 0.06,
-        within: MM,
+        within: PLACED,
       },
     ],
   },
-  ...refusalCases(ownBar, {
+  ...faultyCases(ownBar, {
     "bar-high-with-posts-that-meet": [{ post: 1.3 }, "enters"],
     "bar-high-on-a-wall": [{ wall: "rear" }, "Unknown option on wall"],
   }),
-  ...refusalCases(ownGrab, {
+  ...faultyCases(ownGrab, {
     "bar-grab-measured-and-on-a-wall": [{ wall: "rear" }, "Unknown option on wall"],
   }),
-  "bar-high-with-a-gap": { create: () => ownBar({ gap: 0.04 }), refused: true },
+  "bar-high-with-a-gap": { create: () => ownBar({ gap: 0.04 }), faults: true },
   "bar-high-published-of-another-height": {
     create: () => ownBar({ source: "published" }),
-    refused: true,
+    faults: true,
   },
-  "bar-grab-in-its-wall": { create: () => ownGrab({ gap: 0 }), refused: true },
+  "bar-grab-in-its-wall": { create: () => ownGrab({ gap: 0 }), faults: true },
   "bin-wheelie-240": {
     // SULO 240 litre: bin depth 660 mm, total depth 730 mm, bin height 990 mm,
     // handle 400 mm, 12.5 kg; the lid hinges at the back edge of its 1060 mm top.
@@ -688,13 +691,13 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the bin is its catalogue depth from its front to its handle",
         read: { type: "extent", along: "z" },
         equals: 0.73,
-        within: MM,
+        within: FACET,
       },
       {
         name: "the handle hangs on the body",
         read: { type: "gap", from: ["handle"], to: ["arm-left"] },
         equals: 0,
-        within: MM,
+        within: FACET,
       },
       {
         name: "a wheel stands on the ground beside the body",
@@ -705,7 +708,7 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
           along: "y",
         },
         equals: 0,
-        within: MM,
+        within: FACET,
       },
       {
         name: "a wheel turns clear of the body",
@@ -787,7 +790,7 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
         model: "240L",
         lidTravel: 270,
       }),
-    refused: "lid enters",
+    faults: "lid enters",
   },
   "bin-wheelie-of-an-own-size-open": {
     create: () => ownBin({}),
@@ -838,7 +841,7 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(ownBin, {
+  ...faultyCases(ownBin, {
     "bin-wheelie-with-its-handle-in-its-body": [{ bar: 0.08 }, "handle enters"],
     "bin-wheelie-with-a-handle-wider-than-its-body": [{ handle: 0.52 }, "arm-left reaches"],
     "bin-wheelie-with-a-handle-of-one-arm": [{ handle: 0.04 }, "arm-left enters"],
@@ -847,7 +850,7 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
     "bin-wheelie-with-its-lid-in-its-body": [{ top: 0.8 }, "The lid lies over the body's upper edge."],
     "bin-wheelie-measured-and-catalogued": [{ model: "240L" }, "Unknown option on model"],
   }),
-  ...refusalCases(ownDumpster, {
+  ...faultyCases(ownDumpster, {
     "bin-dumpster-of-pockets-alone": [{ pocketWidth: 0.75 }, "The body stands between its two fork pockets."],
     "bin-dumpster-with-pockets-over-its-edge": [{ pocketHeight: 0.6 }, "pocket-left reaches"],
     "bin-dumpster-wider-at-its-base": [{ baseDepth: 1.1 }, "The body is no deeper at its base than at its lid."],
@@ -915,7 +918,7 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
           along: "y",
         },
         equals: 0.915,
-        within: MM,
+        within: PLACED,
       },
       {
         name: "its tray stands 3 1/8 in out",
@@ -926,7 +929,7 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
           along: "z",
         },
         equals: (3 + 1 / 8) * INCH,
-        within: MM,
+        within: PLACED,
       },
     ],
   },
@@ -953,7 +956,7 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
           along: "y",
         },
         equals: MOUNTED_FIXTURE_INPUTS.board.blackboard.mount,
-        within: MM,
+        within: PLACED,
       },
     ],
   },
@@ -964,29 +967,29 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "a measured board is as wide as its author says",
         read: { type: "extent", parts: ["board"], along: "x" },
         equals: 1.1,
-        within: MM,
+        within: PLACED,
       },
       {
         name: "a measured board's tray has its author's front",
         read: { type: "extent", parts: ["tray"], along: "y" },
         equals: 0.035,
-        within: MM,
+        within: PLACED,
       },
       {
         name: "a measured board hangs where its author says",
         read: { type: "distance", from: { at: {} }, to: { site: "face" }, along: "y" },
         equals: 0.7 + 0.9 / 2,
-        within: MM,
+        within: PLACED,
       },
     ],
   },
   "board-specimen-of-a-catalogue-size": {
     create: () => specimenBoard({ size: "48-15/32x72-1/2" }),
-    refused: "Unknown option on size",
+    faults: "Unknown option on size",
   },
   "board-specimen-without-its-width": {
     create: () => specimenBoard({ width: undefined }),
-    refused: true,
+    faults: true,
   },
   "board-published-of-another-width": {
     create: () =>
@@ -996,7 +999,7 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
         size: "48-15/32x72-1/2",
         width: 1.1,
       }),
-    refused: true,
+    faults: true,
   },
   "control-lever-80": {
     // DIN 6337 80 mm lever: hub b 14.5 mm along the bore, ball d5 20 mm, 53 g,
@@ -1062,7 +1065,7 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "its bar stays within the head",
         read: { type: "extent", along: "y" },
         equals: 0.0285,
-        within: MM,
+        within: PLACED,
       },
     ],
   },
@@ -1104,14 +1107,14 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(lever, {
+  ...faultyCases(lever, {
     "control-lever-thicker-than-its-hub": [{ arm: 0.05 }, "The arm is no thicker than the hub it stands in."],
     "control-lever-shorter-than-its-hub": [{ length: 0.03 }, "The knob lies beyond the hub."],
     "control-lever-measured-and-catalogued": [{ lever: "80" }, "Unknown option on lever"],
   }),
   "control-dial-published-of-another-head": {
     create: () => dial({ source: "published" }),
-    refused: true,
+    faults: true,
   },
   "mirror-wall": {
     create: () => AutoMovieArchetypeMirror.create(MIRROR_INPUTS.wall, 3),
@@ -1131,31 +1134,31 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
           times: 0.5,
           plus: (40 - 0.75) * INCH,
         },
-        within: MM,
+        within: PLACED,
       },
       {
         name: "the frame spans the catalogue width",
         read: { type: "extent", along: "x" },
         equals: { read: { type: "dimension", id: "width" } },
-        within: MM,
+        within: PLACED,
       },
       {
         name: "the frame spans the catalogue height",
         read: { type: "extent", along: "y" },
         equals: { read: { type: "dimension", id: "height" } },
-        within: MM,
+        within: PLACED,
       },
       {
         name: "the reflecting surface excludes both side rails",
         read: { type: "size", site: "face", of: "width" },
         equals: { read: { type: "dimension", id: "width" }, plus: -1.5 * INCH },
-        within: MM,
+        within: PLACED,
       },
       {
         name: "the reflecting surface excludes both end rails",
         read: { type: "size", site: "face", of: "depth" },
         equals: { read: { type: "dimension", id: "height" }, plus: -1.5 * INCH },
-        within: MM,
+        within: PLACED,
       },
       {
         name: "its face stands 3/4 in off the wall",
@@ -1166,7 +1169,7 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
           along: "z",
         },
         equals: 0.75 * INCH,
-        within: MM,
+        within: PLACED,
       },
     ],
   },
@@ -1185,13 +1188,13 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "a measured mirror's glass lies inside its frame",
         read: { type: "size", site: "face", of: "width" },
         equals: 0.42,
-        within: MM,
+        within: PLACED,
       },
       {
         name: "a measured mirror stands off the wall by its author's depth",
         read: { type: "extent", along: "z" },
         equals: 0.03,
-        within: MM,
+        within: PLACED,
       },
     ],
   },
@@ -1205,7 +1208,7 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
         frame: 0.25,
         offset: 0.03,
       }),
-    refused: "The frame leaves a glass to look into.",
+    faults: "The frame leaves a glass to look into.",
   },
   "mirror-wall-glass": {
     create: () => AutoMovieArchetypeMirror.create(MIRROR_INPUTS.wall, 3),
@@ -1274,7 +1277,7 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(standingMirror, {
+  ...faultyCases(standingMirror, {
     "mirror-cheval-all-post": [{ post: 0.26 }, "The two posts leave room for a glass between them."],
     "mirror-cheval-pinned-over-its-top": [{ pivot: 1.7 }, "The panel hangs on pins under its upper edge."],
     "mirror-cheval-all-glass": [{ glass: 0.03 }, "The glass has a board behind it."],
@@ -1293,7 +1296,7 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "a measured cheval mirror stands as high as its author says",
         read: { type: "extent", along: "y" },
         equals: 1.5,
-        within: MM,
+        within: PLACED,
       },
     ],
   },
@@ -1305,7 +1308,7 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
         name: `the cheval mirror is ${[0.52, 1.67, 0.52][k]} m along ${axis}`,
         read: { type: "extent", along: axis },
         equals: [0.52, 1.67, 0.52][k],
-        within: MM,
+        within: PLACED,
       }),
     ),
   },
@@ -1491,13 +1494,13 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the bell's waist is as wide as its author says",
         read: { type: "extent", parts: ["bell-shoulder"], along: "x" },
         equals: 0.7 * MOUNTED_FIXTURE_INPUTS.bellFrame.bellDiameter,
-        within: 2 * MM,
+        within: 2 * FACET,
       },
       {
         name: "the clapper's ball is as thick as its author says",
         read: { type: "extent", parts: ["clapper"], along: "x" },
         equals: 0.1 * MOUNTED_FIXTURE_INPUTS.bellFrame.bellDiameter,
-        within: 2 * MM,
+        within: 2 * FACET,
       },
       {
         name: "the swung bell clears its hangers",
@@ -1506,7 +1509,7 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases<
+  ...faultyCases<
     Partial<Record<AutoMovieArchetypeBellFrame.AuthoredDimension, number>> & {
       bell?: Partial<AutoMovieArchetypeBellFrame.IBellForm>;
     }
@@ -1671,7 +1674,7 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
           along: "z",
         },
         equals: 1.4,
-        within: MM,
+        within: PLACED,
       },
       {
         name: "a turned wheel stays on the ground",
@@ -1682,7 +1685,7 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
           along: "y",
         },
         equals: 0,
-        within: 2 * MM,
+        within: 2 * FACET,
       },
       {
         name: "a turned wheel stays beside its wall",
@@ -1692,7 +1695,7 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases<
+  ...faultyCases<
     Partial<Record<AutoMovieArchetypeLoadingTower.Dimension, number>>
   >(tower, {
     "loading-tower-hub-wider-than-its-wheel": [

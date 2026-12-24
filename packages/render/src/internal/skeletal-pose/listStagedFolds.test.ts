@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { listStagedFolds } from "./listStagedFolds";
+import { measureSkinReaches } from "./measureSkinReaches";
 
 function bone(id: AutoMovieHumanoidBone, y: number): IAutoMovieResolvedBone {
   const none = { x: 0, y: 0, z: 0, w: 1 };
@@ -16,7 +17,8 @@ const LINKS: Readonly<Record<string, number>> = { hips: 0, spine: 1, neck: 1 };
 const POSITIONS: readonly number[] = [0.25, 0, 0, 0, 1.5, 0, 0, 2, 0.75];
 
 function folds(mesh: object): ReturnType<typeof listStagedFolds> {
-  return listStagedFolds({ positions: POSITIONS, skin: null, ...mesh } as unknown as IAutoMovieMesh, REST, (id): number => LINKS[id]!, (link): number => link - 1);
+  const whole = { positions: POSITIONS, skin: null, ...mesh } as unknown as IAutoMovieMesh;
+  return listStagedFolds(whole, measureSkinReaches(whole, REST), (id): number => LINKS[id]!, (link): number => link - 1);
 }
 
 describe("listStagedFolds", (): void => {

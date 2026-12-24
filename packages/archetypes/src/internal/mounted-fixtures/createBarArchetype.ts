@@ -69,7 +69,7 @@ export function createBarArchetype(
   });
 }
 
-/** The walls a bar of this kind hangs on; one named for a kind without any is refused. */
+/** The walls a bar of this kind hangs on; one named for a kind without any is reported. */
 function walls(
   kind: AutoMovieArchetypeBar.Kind,
   value: AutoMovieArchetypeBar.Wall | undefined,

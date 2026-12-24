@@ -15,7 +15,9 @@ const NOTHING: number = 1e-6;
  * Tell what stands against a missed wish at a finished pose.
  *
  * The wish is asked alone, while all that is stronger and all others of its own rank keep what
- * they have reached. What then presses is what holds it back.
+ * they have reached. What then presses is what holds it back. The rows are straight only near
+ * the pose, so it is asked within one step of the solve. Without that bound a turn by several
+ * whole turns could seem to serve the wish, and nothing would be named.
  *
  * @param rank Place of the rank of the wish.
  * @param wish All rows of the wish in that rank.
@@ -35,9 +37,10 @@ export function opposeWish({ props, freedoms }: IPoseProblem, { rows, ease, box 
       upper: Float64Array.from(asked, ({ upper }): number => (keeps ? Math.max(upper, 0) : upper)),
     };
   };
+  const room: AutoMovieKinematicsRankedProgram.IRank = roomRank(freedoms, box, 1, new Float64Array(size));
   const program = AutoMovieKinematicsRankedProgram.solve({
     size, weights: ease.bends, start: null, rounds: Math.max(200, 10 * (size + rows.flat().length)),
-    ranks: [roomRank(freedoms, box, null, new Float64Array(size)), ...stronger.map((asked) => ask(asked, true)), ask(wish, false)],
+    ranks: [room, ...stronger.map((asked) => ask(asked, true)), ask(wish, false)],
   });
   if (!program.success) return program;
   if (program.value.missed.at(-1)!.every((miss: number): boolean => Math.abs(miss) <= NOTHING)) return { success: true, value: [] };
@@ -51,7 +54,9 @@ export function opposeWish({ props, freedoms }: IPoseProblem, { rows, ease, box 
         ...freedoms.map((_: IPoseProblem.IFreedom, unknown: number) => {
           const change: Float64Array = new Float64Array(size);
           change[unknown] = 1;
-          return { change, behind: [box.limits[unknown]!, box.limits[size + unknown]!] as const };
+          // Where the step ends before the range does, no limit stands there.
+          const [least, most] = [room.lower[unknown] === box.least[unknown], room.upper[unknown] === box.most[unknown]];
+          return { change, behind: [least ? box.limits[unknown]! : null, most ? box.limits[size + unknown]! : null] as const };
         }),
         ...box.lines.map(({ terms, limit }: IPoseBox.ILine) => {
           const change: Float64Array = new Float64Array(size);

@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRetailCheckout } from "../../models/furniture/AutoMovieArchetypeRetailCheckout";
+import { touching } from "../contact-surfaces/touching";
 import { drawRetailCheckout } from "./drawRetailCheckout";
 
 /** A retail checkout counter with belt, scanner glass, customer ledge and bagging hook. */
@@ -99,14 +100,12 @@ export function createCheckoutCounterArchetype(
               radii: { x: beltRadius, y: beltRadius },
               from: -90,
               to: 90,
-              segments: 8,
             },
             {
               center: { x: { operator: "*", left: -1, right: beltRun }, y: 0 },
               radii: { x: beltRadius, y: beltRadius },
               from: 90,
               to: 270,
-              segments: 8,
             },
           ],
           depth: beltWidth,
@@ -149,7 +148,6 @@ export function createCheckoutCounterArchetype(
               radii: { x: baggingRadius, y: baggingRadius },
               from: -90,
               to: 0,
-              segments: 16,
             },
           ],
         },
@@ -189,7 +187,7 @@ export function createCheckoutCounterArchetype(
       },
     ],
     stands: true,
-    sites: [
+    sites: touching([
       {
         id: "belt",
         kind: "surface",
@@ -236,7 +234,7 @@ export function createCheckoutCounterArchetype(
         width: length,
         depth: ledgeDepth,
       },
-    ],
+    ]),
     physics: { mass: { dimension: "mass" }, material: "wood" },
   };
 }

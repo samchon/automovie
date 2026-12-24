@@ -3,6 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeRoundabout } from "../../models/architecture/structure/AutoMovieArchetypeRoundabout";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
+import { touching } from "../contact-surfaces/touching";
 import { authoredDraw } from "../device-parts/authoredDraw";
 import { ROUNDABOUT_UNITS } from "./ROUNDABOUT_UNITS";
 
@@ -59,13 +60,13 @@ export function declareRoundabout(
         },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "bearing",
         kind: "socket",
         at: { part: "spindle", align: { y: "max" } },
       },
-    ],
+    ]),
     physics: { mass: quantity<Dimension>("mass"), material: "steel" },
   };
 }

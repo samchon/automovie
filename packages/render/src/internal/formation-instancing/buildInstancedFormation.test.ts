@@ -12,6 +12,7 @@ import { Group, PerspectiveCamera } from "three";
 import { AutoMovieRenderFormation, AutoMovieRenderInspection } from "../../index";
 
 import { createFormationShadowInputs } from "../test/render/createFormationShadowInputs";
+import { readDrawFaults } from "../draw-faults/readDrawFaults";
 import { bindCollisionInstances } from "../collision-inspection/bindCollisionInstances";
 import { readBoundCollisionInstances } from "../collision-inspection/readBoundCollisionInstances";
 import type { IAutoMovieRenderBuildInstancedFormationProps } from "../../scene/formation/IAutoMovieRenderBuildInstancedFormationProps";
@@ -79,7 +80,7 @@ describe("buildInstancedFormation sparse matrices", (): void => {
       const pick: ReturnType<typeof AutoMovieRenderInspection.pick> =
         AutoMovieRenderInspection.pick({ scene, camera, point: { u: 0.5, v: 0.5 } });
       assert.deepEqual(pick.hits, []);
-      assert.deepEqual(pick.skipped, ["formation:shadow-unit/shadow-unit:0:near"]);
+      assert.deepEqual(pick.skipped, ["formation:shadow-unit/shadow-unit:0:full"]);
     } finally {
       runtime.dispose();
     }
@@ -581,6 +582,51 @@ function readSlot(
     Math.hypot(matrix.elements[0]!, matrix.elements[1]!, matrix.elements[2]!),
   ];
 }
+
+describe("formation without a level of detail", (): void => {
+  test("still places and shows its hero, draws no member and names the empty list once", (): void => {
+    const input = createFormationShadowInputs(2, false);
+    input.formation = {
+      ...AutoMovieGeometryPopulationRuntime.materializeCompiledFormation({
+        formation: {
+          id: "bare",
+          model: "box",
+          count: 2,
+          layout: { kind: "line", files: 2, ranks: 1, spacing: { lateral: 4, depth: 1 } },
+          anchor: { x: 0, y: 0, z: 0 },
+          facingDeg: 0,
+          seed: 7,
+          capabilities: [],
+          heroOverrides: [{ slot: 1, actor: "right" }],
+        },
+        projectionRadii: new Map([["box", 0.1]]),
+      }),
+      lod: [],
+    };
+    const right: Group = new Group();
+    right.position.set(2, 0, 0);
+    input.heroObjects = new Map([["right", right]]);
+    const built: ReturnType<typeof buildInstancedFormation> = buildInstancedFormation(input);
+    assert.ok(!built.success && built.value !== null);
+    assert.deepEqual(built.errors.map(({ path }) => path), ["$input.formation.lod"]);
+    const { object, stats } = built.value;
+    const camera: PerspectiveCamera = new PerspectiveCamera(60, 1, 0.1, 20);
+    camera.position.z = 10;
+    try {
+      for (const [target, hero, culled] of [[0, true, 0], [20, false, 1], [0, true, 0]] as const) {
+        camera.lookAt(0, 0, target);
+        built.value.update(camera, 720, 0);
+        assert.deepEqual([right.visible, stats.visibleHeroes, stats.culled], [hero, hero ? 1 : 0, culled]);
+        assert.deepEqual(stats.visible, {});
+      }
+      assert.equal(object.children.length, 0);
+      assert.deepEqual(readDrawFaults(object).map(({ code, about }) => [code, about]),
+        [["population-fault", "$input.formation.lod"]]);
+    } finally {
+      built.value.dispose();
+    }
+  });
+});
 
 describe("hero frustum", (): void => {
   /**

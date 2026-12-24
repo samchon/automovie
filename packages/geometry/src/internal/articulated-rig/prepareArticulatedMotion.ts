@@ -10,6 +10,7 @@ import type { IArticulatedMotion } from "./IArticulatedMotion";
 import type { IArticulatedMove } from "./IArticulatedMove";
 import type { IPreparedArticulation } from "./IPreparedArticulation";
 import { STILL_JOINT } from "./STILL_JOINT";
+import type { TellPose } from "./TellPose";
 import { prepareAdmitArticulatedRotation } from "./prepareAdmitArticulatedRotation";
 
 import type { IJointComposer } from "../kinematics/joint-rotation/IJointComposer";
@@ -32,12 +33,13 @@ export function prepareArticulatedMotion<Bone extends string>(
     const admit: (
       angles: ArticulatedRotation,
       turn: IAutoMovieQuaternion,
+      tell?: TellPose,
     ) => void = prepareAdmitArticulatedRotation(
       node.bone,
       joint.limit,
       joint.axes,
     );
-    return (rotation: ArticulatedRotation | undefined): IArticulatedMotion => {
+    return (rotation: ArticulatedRotation | undefined, _travel: number | undefined, tell?: TellPose): IArticulatedMotion => {
       const angles: ArticulatedRotation =
         rotation === undefined
           ? { flexion: null, abduction: null, twist: null }
@@ -47,10 +49,13 @@ export function prepareArticulatedMotion<Bone extends string>(
               twist: rotation.twist,
             };
       for (const axis of joint.locked)
-        if ((angles[axis] ?? 0) !== 0)
-          throw new RangeError(`Articulated ${node.bone}.${axis} is locked`);
+        if ((angles[axis] ?? 0) !== 0) {
+          const reason: string = `Articulated ${node.bone}.${axis} is locked`;
+          if (tell === undefined) throw new RangeError(reason);
+          tell(["links", node.bone], reason, angles[axis] ?? 0);
+        }
       const turn: IAutoMovieQuaternion = compose(angles);
-      admit(angles, turn);
+      admit(angles, turn, tell);
       return { translation: STILL_JOINT.translation, rotation: turn };
     };
   }

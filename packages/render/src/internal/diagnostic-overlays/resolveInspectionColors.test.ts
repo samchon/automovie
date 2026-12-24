@@ -38,32 +38,19 @@ test("uses the final matching recolour and keeps first appearance order without 
   assert.deepEqual(marks, before);
 });
 
-test("refuses inconsistent producer colours or labels even when a recolour matches", () => {
+test("keeps the first legend entry of a kind and lists the others in its text", () => {
   const first = mark("curve", 0x00ff00, "Curve");
-  for (const other of [mark("curve", 0xff0000, "Curve"), mark("curve", 0x00ff00, "Guide")])
-    assert.throws(
-      () => resolveInspectionColors({
-        marks: [first, other], reserved: [], recolor: [{ pattern: "curve", color: 0xff0000 }],
-      }),
-      /Mark kind curve is given two legend entries/,
-    );
+  const red = mark("curve", 0xff0000, "Curve");
+  assert.deepEqual([...resolveInspectionColors({
+    marks: [first, red, mark("curve", 0x00ff00, "Guide"), red], reserved: [], recolor: [],
+  })], [["curve", { label: 'Curve (also asked as "Curve" #ff0000, "Guide" #00ff00)', color: 0x00ff00 }]]);
 });
 
-test("checks collisions between final kind colours and reserved uses with both owners named", () => {
-  assert.throws(
-    () => resolveInspectionColors({
-      marks: [mark("joint", 0x0000ff), mark("contact", 0x00ff00)],
-      reserved: [],
-      recolor: [{ pattern: "contact", color: 0x0000ff }],
-    }),
-    /Mark kind contact and mark kind joint share the colour #0000ff/,
-  );
-  assert.throws(
-    () => resolveInspectionColors({
-      marks: [mark("joint", 0x00ff00)],
-      reserved: [{ use: "the flag", color: 0xff00ff }],
-      recolor: [{ pattern: "joint", color: 0xff00ff }],
-    }),
-    /Mark kind joint and the flag share the colour #ff00ff/,
-  );
+test("names whose colour a kind shares, of another kind or of a reserved use", () => {
+  assert.deepEqual([...resolveInspectionColors({
+    marks: [mark("joint", 0x0000ff), mark("contact", 0x00ff00), mark("path", 0xffffff)],
+    reserved: [{ use: "the flag", color: 0xff00ff }],
+    recolor: [{ pattern: "contact", color: 0x0000ff }, { pattern: "path", color: 0xff00ff }],
+  }).values()].map(({ label }) => label),
+  ["joint", 'contact (same colour as "joint")', "path (same colour as the flag)"]);
 });

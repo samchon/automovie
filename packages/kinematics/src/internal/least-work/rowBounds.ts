@@ -33,22 +33,24 @@ const NONE: IRowBound = { first: Infinity, second: Infinity, fourth: Infinity, a
  * of the frame and those of the place after each other, so the product rule bounds it.
  *
  * The height of a surface over another one is that of its lowest point, which passes from
- * corner to corner, so only its speed is bounded.
+ * corner to corner, so only its speed is bounded. A round surface slips by the speed of that
+ * point along the plane, and the same bound holds for it. Over a ground only the points of the
+ * other surface move, so they alone bound both.
  *
  * @param relations The relations that hold over the interval.
  */
 export function rowBounds(
   props: AutoMovieKinematicsBaseChecking.IProps,
-  { number, wanted }: IStatementLook,
+  { number, wanted, rolled }: IStatementLook,
   relations: readonly AutoMovieKinematicsFrameReading.IRelation[],
   [first, last]: readonly [ISampled, ISampled],
 ): readonly IRowBound[] | string {
-  const { staging, pieces } = props;
+  const { staging, pieces, tracks = [] } = props;
   const one: IAutoMovieResolvedStatement = staging.statements[number]!;
   const { statement } = one;
   const interval: IAutoMovieMotionInterval = { start: first.second, end: last.second };
   const [a, b] = comparedFrames(one, wanted);
-  const seen = AutoMovieKinematicsFrameVariation.bound({ staging, pieces, frame: b, in: a, interval, relations });
+  const seen = AutoMovieKinematicsFrameVariation.bound({ staging, pieces, tracks, frame: b, in: a, interval, relations });
   if (!seen.success) return seen.errors[0]!.reason;
   if (statement.type === "goal" && statement.aim.type === "measure") {
     const bound: IRowBound | string = measureBound(props, number, seen.value, [first, last]);
@@ -83,19 +85,22 @@ export function rowBounds(
 
   let height: IRowBound | null = null;
   if (statement.type === "relation" && statement.meet === "surfaces") {
-    const reaches: readonly (number | null)[] = [surfaceReach(staging, a), surfaceReach(staging, b)];
+    const reaches: readonly (number | "ground" | null)[] = [surfaceReach(staging, a), surfaceReach(staging, b)];
     if (reaches.includes(null)) return "How far the surface of a site reaches is not known.";
-    const other = AutoMovieKinematicsFrameVariation.bound({ staging, pieces, frame: a, in: b, interval, relations });
+    const other = AutoMovieKinematicsFrameVariation.bound({ staging, pieces, tracks, frame: a, in: b, interval, relations });
     if (!other.success) return other.errors[0]!.reason;
-    const reach: number = Math.max(...reaches.map(Number));
+    const reach: number = Math.max(0, ...reaches.filter((one): one is number => typeof one === "number"));
     height = {
       ...NONE,
-      first: Math.max(place[0]! + axes[0]! * reach, other.value.place[0]! + other.value.axes[0]! * reach),
+      first: Math.max(
+        reaches[1] === "ground" ? 0 : place[0]! + axes[0]! * reach,
+        reaches[0] === "ground" ? 0 : other.value.place[0]! + other.value.axes[0]! * reach,
+      ),
     };
   }
   return first.rows.map(({ part, least, most }: ISampledRow): IRowBound => {
     if (isTurn(part)) return least !== most && !below ? NONE : turn;
-    return part === "y" && height !== null ? height : shift;
+    return height !== null && (part === "y" || rolled !== null) ? height : shift;
   });
 }
 

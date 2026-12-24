@@ -12,12 +12,14 @@ import * as path from "node:path";
 import type { IRenderReport } from "../../render/IRenderReport";
 import type { IRenderReportReading } from "../../render/IRenderReportReading";
 import { readRenderReport } from "../../render/readRenderReport";
+import { formatCount } from "../../text/formatCount";
 import { PRODUCTION_FILES } from "../layout/PRODUCTION_FILES";
 
 /**
  * Verify the promoted movie beside its report using the digest of the staged
  * bytes audited before publication. Required controls carry the same digest. A
- * blocked or failed attempt reports any previous movie separately.
+ * movie that was published with findings fails the criterion, and so does a
+ * failed attempt, which reports any previous movie separately.
  *
  * @param check The production's delivery criterion.
  * @param root The directory holding the production and its outputs.
@@ -102,6 +104,12 @@ export async function inspectProductionCheckDelivery(
       evidence,
     };
 
+  if (report.findings !== undefined && report.findings.length !== 0)
+    return {
+      state: "failed",
+      message: `${path.relative(root, file)} is published with ${formatCount(report.findings.length, "finding")}: ${report.findings.join(" | ")}`,
+      evidence,
+    };
   const match: string = `Published bytes match ${path.relative(root, file)}.`;
   if (check.controls === undefined || check.controls.length === 0)
     return { state: "passed", message: match, evidence };

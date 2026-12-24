@@ -1,14 +1,12 @@
-/** A share that goes smoothly from one side to the other between two moments. */
-export interface IRelationShareChange {
-  /** Number of the moment at which the change begins. */
-  readonly from: number;
+import type { ILeadPart } from "./ILeadPart";
 
-  /** Number of the moment at which it is over. */
-  readonly to: number;
-
-  /**
-   * Whether the share grows from 0 to 1, by `3u^2 - 2u^3` of the time between both.
-   * Else it falls from 1 to 0 by the rest.
-   */
-  readonly rises: boolean;
+/**
+ * A share that goes over smoothly between leaders that follow each other.
+ *
+ * Each change is a step from 0 to 1, by `3u^2 - 2u^3` of its time. The leading side has its
+ * `part` of the step of `gains`, or of 1 without one, less that of `yields`.
+ */
+export interface IRelationShareChange extends ILeadPart {
+  /** The side that leads, 0 for `a` and 1 for `b`. */
+  readonly side: 0 | 1;
 }

@@ -3,13 +3,12 @@ import type { AutoMovieArchetypeTree } from "../../models/nature/AutoMovieArchet
 const DEGREE: number = 180 / Math.PI;
 
 /**
- * The wood of a medium oak: the levels of ez-tree's `oak_medium.json` at commit
- * `dcf309bd86` (https://github.com/dgreenheck/ez-tree), its radians in degrees
- * and its thicker twigs brought to a radius share of 1. The tree's own height,
- * radius and width replace the preset's.
+ * The wood of a medium oak, at the tree's own height, radius and width.
  *
- * The preset is a drawn oak, not a measured one, and its levels have its own
- * unit.
+ * @reference dgreenheck/ez-tree `dcf309bd86` (MIT), `src/lib/presets/oak_medium.json`:
+ *   the levels, its radians in degrees and its thicker twigs brought to a radius
+ *   share of 1. The preset is a drawn oak, not a measured one, and its levels have
+ *   its own unit.
  */
 export const TREE_OAK_WOOD: Readonly<AutoMovieArchetypeTree.IWood> = {
   seed: 35729,

@@ -12,6 +12,7 @@ import { AutoMovieArchetypeShavingRazor } from "../tool/AutoMovieArchetypeShavin
 import { AutoMovieArchetypeCareItem } from "./AutoMovieArchetypeCareItem";
 import { AutoMovieArchetypeLipstick } from "./AutoMovieArchetypeLipstick";
 import { AutoMovieArchetypeToothbrush } from "./AutoMovieArchetypeToothbrush";
+import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 /** The family that builds each kind on its own. */
 const OWN: Readonly<
@@ -39,7 +40,7 @@ test("builds each kind as that kind's own family builds it from the same seed", 
   );
 });
 
-test("rejects each missing or nonpositive measured span independently", () => {
+test("reports each missing or nonpositive measured span independently", () => {
   for (const kind of AutoMovieArchetypeCareItem.KINDS) {
     const declaration = OWN[kind](1);
     for (const field of Object.keys(CARE_INPUTS[kind])) {
@@ -49,13 +50,13 @@ test("rejects each missing or nonpositive measured span independently", () => {
           ...declaration,
           draw: { ...declaration.draw, fixed: { ...declaration.draw.fixed, [field]: value } },
         });
-        assert.ok(!invalid.success && invalid.errors.some(({ segments }) => segments.includes(field)), kind + "." + field);
+        assert.ok(requireDrawnFaults(invalid).some(({ segments }) => segments.includes(field)), kind + "." + field);
       }
     }
   }
 });
 
-test("rejects a case twice the recorded lipstick maximum", () => {
+test("reports a case twice the recorded lipstick maximum", () => {
   for (const field of ["width", "caseLength"] as const) {
     const declaration = OWN.lipstick(1);
     const maximum = AutoMovieArchetypeCareItem.BANDS.lipstick[field]!.maximum;
@@ -63,6 +64,6 @@ test("rejects a case twice the recorded lipstick maximum", () => {
       ...declaration,
       draw: { ...declaration.draw, fixed: { ...declaration.draw.fixed, [field]: maximum * 2 } },
     });
-    assert.ok(!invalid.success && invalid.errors.some(({ segments }) => segments.includes(field)), field);
+    assert.ok(requireDrawnFaults(invalid).some(({ segments }) => segments.includes(field)), field);
   }
 });

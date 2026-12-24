@@ -3,19 +3,22 @@ import type {
   IAutoMovieVehicle, IAutoMovieVehicleOar,
 } from "@automovie/interface";
 
+import { affordanceTravelRange } from "../affordance-admission/affordanceTravelRange";
 import { familyFinding } from "../family/familyFinding";
 import { modelLaw } from "../model-draw/modelLaw";
 import { add, scale } from "../vectors/vector3";
-import type { IModelRecord } from "./IModelRecord";
+import type { IModelContents } from "./IModelContents";
 import { ModelIssues } from "./ModelIssues";
 
-/** Measure only a requested vehicle sheet, in the same rest coordinates as its contact frames. */
-export function modelGear(record: IModelRecord): IAutoMovieModelProducts["runningGear"] {
+/**
+ * Measure only a requested vehicle sheet, in the same rest coordinates as its contact
+ * frames. A model that declares no running gear has none, which is no fault.
+ */
+export function modelGear(record: IModelContents["runningGear"]): IAutoMovieModelProducts["runningGear"] {
   if (record.runningGear) return record.runningGear;
   const spec = record.vehicle;
-  if (!spec) throw new RangeError("No measured running gear");
-  const { model } = record;
-  const sites = new Map(model.affordances.map((site) => [site.id, site]));
+  if (!spec) return null;
+  const sites = new Map(record.affordances.map((site) => [site.id, site]));
   const issues: ModelIssues = new ModelIssues();
   if (spec.type !== "towed" && spec.type !== "hull") {
     const joints = new Set(record.joints.map(({ id }) => id));
@@ -67,7 +70,10 @@ export function modelGear(record: IModelRecord): IAutoMovieModelProducts["runnin
       if (front && turn) {
         const pivot: IAutoMovieVector3 = turn.frame.translation;
         if (pivot.z <= back.center.z || pivot.y <= 0) throw new RangeError("Invalid steering pivot");
-        base.front = { pivot, turn: steered.turn, lock: positive(turn.travel), wheels: front.wheels,
+        const { minimum } = affordanceTravelRange(turn);
+        const travel: number = positive(turn.travel);
+        // The lock holds to either side, so the shorter one states it.
+        base.front = { pivot, turn: steered.turn, lock: minimum ? Math.min(travel, -minimum) : travel, wheels: front.wheels,
           ...(sites.has(steered.pitch) ? { pitch: steered.pitch } : {}) };
       }
       return base;
@@ -88,8 +94,8 @@ export function modelGear(record: IModelRecord): IAutoMovieModelProducts["runnin
   function read(value: IAutoMovieModelVehicle.IMeasure<string, string>): number {
     if (typeof value === "number") return value;
     if ("law" in value) return modelLaw(value.law, (name) => {
-      if (!Object.hasOwn(model.dimensions, name)) throw new RangeError(`Unknown gear measurement ${name}`);
-      return { value: model.dimensions[name]!, unit: model.provenance.units[name]! };
+      if (!Object.hasOwn(record.dimensions, name)) throw new RangeError(`Unknown gear measurement ${name}`);
+      return { value: record.dimensions[name]!, unit: record.units[name]! };
     }).value;
     const coordinate = (id?: string): number => id === undefined ? 0 : site(id).frame.translation[value.along];
     const length: number = coordinate(value.to) - coordinate(value.from);

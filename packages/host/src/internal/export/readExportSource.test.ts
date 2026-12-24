@@ -15,7 +15,7 @@ test("a pre-aborted load never touches an unresolved entry or starts a resource"
     (failure: unknown): boolean => failure === reason);
   const module: Awaited<ReturnType<typeof readExportSource>> =
     await readExportSource(process.cwd(), "src/internal/test/export/index.ts");
-  assert.ok("exportSource" in module && module.resolveExportResource);
+  assert.ok(module.resolveExportResource);
   let reads: number = 0;
   await assert.rejects(module.resolveExportResource({
     get id(): string { ++reads; return "box"; },
@@ -28,9 +28,8 @@ test("a pre-aborted load never touches an unresolved entry or starts a resource"
 test("loads named production bindings and defers project-local resource imports", async (): Promise<void> => {
   const source: Awaited<ReturnType<typeof readExportSource>> =
     await readExportSource(process.cwd(), "src/internal/test/export/index.ts");
-  assert.ok("exportSource" in source);
   const {exportRequest, exportSource, resolveExportResource }: typeof source = source;
-  assert.ok(exportRequest && resolveExportResource);
+  assert.ok(exportRequest && exportSource && resolveExportResource);
   assert.equal(exportSource.acquire({ ...exportRequest, revision: "other" }), null);
   const first: IAutoMovieExportSource.IGeneration | null = exportSource.acquire(exportRequest);
   const second: IAutoMovieExportSource.IGeneration | null = exportSource.acquire(exportRequest);
@@ -57,8 +56,4 @@ test("refuses escaped and ambiguous entry paths before trying to import them", a
     "source.json", path.resolve("entry.ts"),
   ])
     await assert.rejects(readExportSource(process.cwd(), entry), /production-relative/u);
-  await assert.rejects(
-    readExportSource(process.cwd(), "src/internal/test/export/exportRequest.ts"),
-    /exportSource/u,
-  );
 });

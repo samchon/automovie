@@ -1,33 +1,37 @@
 # Film sound
 
-Source additional beds, effects and score through [acquisition](acquisition.md).
+## Sound from the video model
 
-## Sound across cuts
+<!-- @reference [Seedance task creation](https://docs.byteplus.com/en/docs/ModelArk/create-video-generation-task-api) and [Veo 3.1 capabilities](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/veo/3-1-generate) distinguish native sound output from the ability to take audio as an input. -->
 
-<!-- @reference [Vimeo's guide to film cuts](https://vimeo.com/blog/post/guide-to-film-cuts) on J-cuts and L-cuts. -->
+For a generated film, request the commissioned lines, effects and ambience the endpoint can supply under [video prompts](../video/diffusion/prompts.md#sound). Native sound output and audio input are separate abilities. If sound is outside scope, use the endpoint's mute option.
 
-When sound drives a reveal or response, track when the character hears it, when the audience hears it and when its source appears. Check that order in the delivered cut with picture and sound together.
+When the model generates speech, leave time for the words, pauses and reaction. A description and seed can yield different voices across requests, so define each voice once in the [shared description](../video/diffusion/prompts.md#shared-description), supply the user's accepted reference where speaker binding is supported, and listen for drift across cuts.
+
+Keep usable native sound. For a failed cue, record whether to retake, repair locally or [source](acquisition.md) separate audio, and [sync any repair](../video/diffusion/finishing.md#partial-repair).
+
+## Effects
+
+Look for a recorded sound first. Where the required material or movement is missing, record Foley or generate it with an [effects model](models.md#effects-and-ambience), and audition a short result before expanding. Use dry takes when the mix builds the acoustic space. Keep close effects, ambience, dialogue and music on separate tracks, and lower what masks a required cue.
+
+## Across cuts
+
+When sound drives a reveal or response, check in the delivered cut the order in which the character hears it, the audience hears it and its source appears. For a continuous space, carry its ambience across cuts.
 
 ## Separation
 
 <!-- @reference [Sound Demixing Challenge 2023](https://arxiv.org/html/2308.06981v4) evaluates film stems. [AudioShake](https://www.audioshake.ai/products/dialogue-music-effects-separation) is a commercial implementation. -->
 
-Keep dialogue, music and effects on separate tracks for independent editing or stem delivery. If a mixed take needs separate tracks or a replacement line or bed, isolate the material before remixing. Choose a separator that meets all these conditions.
+If a mixed take needs separate tracks or a replacement line, choose a separator that:
 
-- It preserves dialogue, music and effects as separate stems. Voice-only extraction loses the bed.
-- It handles effects reliably on real film mixes, beyond tests on synthetic mixes.
-- Its stems sum to the original mix at the original level.
-- Its code and weights permit commercial use.
-- It supports the film’s sample rate and channels.
+- preserves dialogue, music and effects as separate stems, because voice-only extraction loses the bed
+- handles effects reliably on real film mixes, beyond tests on synthetic ones
+- gives stems that sum to the original mix at the original level
+- has code and weights that permit commercial use
+- supports the film's sample rate and channels
 
-Test it on the affected take. [Listen](listening.md#listening-and-acceptance) for lost expression, residual sound and damage to the bed in the repaired mix.
-
-## Ambience and score
-
-For a continuous space, carry its ambience across cuts. Keep usable take audio and replace or bridge a discontinuity only where the edit calls for it. When adding a score, keep it on its own track.
+Test it on the affected take, and listen for lost expression, residual sound and damage to the bed.
 
 ## Loudness
 
-Use the agreed release specification, such as [EBU R 128](https://tech.ebu.ch/publications/r128). Ask the user if it is unsettled. Record the integrated loudness target, tolerance, measurement scope and true-peak limit in the [delivery profile](../production/project-context.md#the-delivery-profile).
-
-Measure loudness and true peak on the decoded mix under [ITU-R BS.1770](https://www.itu.int/rec/R-REC-BS.1770). Gate on dialogue when required. [Listen](listening.md#listening-and-acceptance) for the intelligibility and masking the beat requires.
+Use the agreed release specification, such as [EBU R 128](https://tech.ebu.ch/publications/r128), ask the user if it is unsettled, and record it in the [delivery profile](../production/project-context.md#the-delivery-profile). Measure loudness and true peak on the decoded mix under [ITU-R BS.1770](https://www.itu.int/rec/R-REC-BS.1770), gated on dialogue when required.

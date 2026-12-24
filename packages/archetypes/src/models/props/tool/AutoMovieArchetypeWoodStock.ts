@@ -16,8 +16,9 @@ export namespace AutoMovieArchetypeWoodStock {
    * origin with its length along X.
    *
    * The board is measured from its `+X` end: the tape's hook catches there, the
-   * line to cut lies `cut` in from it, and the holding hand `hold` in from it. The
-   * line is a place, not a drawn mark, and a saw parts nothing.
+   * line to cut lies `cut` in from it, and the holding hand `hold` in from it.
+   * Either place is absent where its distance is left out. The line is a place,
+   * not a drawn mark, and a saw parts nothing.
    *
    * @param params The required kind, source location, optional scene ID and
    *   that kind's measurements, metres and kilograms.
@@ -105,7 +106,9 @@ export namespace AutoMovieArchetypeWoodStock {
   export type Dimension = BoardDimension | SawhorseDimension;
 
   /** Source location, optional scene ID and board measurements. */
-  export interface IBoardParams extends Record<BoardDimension, number> {
+  export interface IBoardParams
+    extends Record<Exclude<BoardDimension, "cut" | "hold">, number>,
+      Partial<Record<"cut" | "hold", number>> {
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
 

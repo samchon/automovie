@@ -44,6 +44,25 @@ test("the grain stays within tens of microns and repeats after 51.2 mm", (): voi
     ));
 });
 
+test("the tile's image holds the slopes of its height and repeats", (): void => {
+  const { size, edge, draw } = prepareHumanMicroRelief(0.00005).tile;
+  assert.equal(size, 1024);
+  assert.ok(nclose(edge, 0.0512, 1e-12));
+  const pixels: Uint8Array = draw();
+  assert.equal(pixels.length, 3 * size * size);
+  const mean: [number, number] = [0, 0];
+  let square: number = 0;
+  for (let i: number = 0; i < pixels.length; i += 3) {
+    const [x, y, z]: number[] = [pixels[i]!, pixels[i + 1]!, pixels[i + 2]!].map((value: number): number => value / 127.5 - 1);
+    mean[0] += x! / z!;
+    mean[1] += y! / z!;
+    square += (x! * x! + y! * y!) / (z! * z!);
+  }
+  // A field that repeats rises as much as it falls. The source states the mean square slope.
+  for (const value of mean) assert.ok(Math.abs(value) / (size * size) < 0.004, String(value));
+  assert.ok(square / (size * size) > 0.004 && square / (size * size) < 0.03, String(square / (size * size)));
+});
+
 test("a coarser image takes a gentler slope", (): void => {
   // The source's tile holds a mean square slope of about 0.0087 in two axes.
   assert.ok(slope(fine) > 0.02 && slope(fine) < 0.2, String(slope(fine)));

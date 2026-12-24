@@ -1,7 +1,7 @@
 import { AutoMovieArchetypeDinghy } from "../../models/vehicles/water/AutoMovieArchetypeDinghy";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { WATERCRAFT_INPUTS } from "./internal/WATERCRAFT_INPUTS";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 
 const BOAT: AutoMovieArchetypeDinghy.IParams = {
   location: { file: "src/executable/cases/dinghyCases.ts", line: 6, column: 50 },
@@ -80,7 +80,24 @@ export const dinghyCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases((change) => AutoMovieArchetypeDinghy.create({ ...BOAT, ...change }), {
+  "dinghy-own-build": {
+    create: () => AutoMovieArchetypeDinghy.create({ ...BOAT, build: { slide: 0.008, boardHead: 0.09 } }),
+    promises: [
+      {
+        name: "the board lies in its case with its author's room",
+        read: { type: "gap", from: ["daggerboard"], to: ["trunk-left"] },
+        equals: 0.008,
+        within: 1e-9,
+      },
+      {
+        name: "the lowered board stands over its case by its author's head",
+        read: { type: "distance", from: { parts: ["trunk-left"], align: { y: "max" } }, to: { parts: ["daggerboard"], align: { y: "max" } }, along: "y" },
+        equals: 0.09,
+        within: 1e-9,
+      },
+    ],
+  },
+  ...faultyCases((change) => AutoMovieArchetypeDinghy.create({ ...BOAT, ...change }), {
     "dinghy-board-behind-the-flat-bottom": [
       { boardAhead: 0.7 },
       "The daggerboard's slot lies in the flat of the bottom.",

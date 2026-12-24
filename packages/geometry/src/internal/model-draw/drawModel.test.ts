@@ -56,14 +56,67 @@ test("unseeded axes skip incompatible options and preserve explicit choices", ()
   const explicit = drawModel({ ...input, choices: { rack: { options, value: "wide" } } });
   assert.ok(explicit.success);
   assert.equal(explicit.value.dimensions.slots, 6);
-  for (const result of [
-    drawModel({ ...input, choices: { rack: { options, value: "absent" } } }),
-    drawModel({ ...input, unseeded: undefined, choices: { rack: { options } } }),
-  ]) {
+  // What is stated is drawn as stated, and an open axis takes the first option that fits.
+  for (const [result, rack, slots] of [
+    [drawModel({ ...input, choices: { rack: { options, value: "absent" } } }), "absent", 9],
+    [drawModel({ ...input, unseeded: undefined, choices: { rack: { options } } }), "medium", 5],
+  ] as const) {
     assert.ok(!result.success);
-    assert.equal(result.value, null);
     assert.ok(result.errors.length);
+    assert.equal(result.value?.provenance.models.rack, rack);
+    assert.equal(result.value.dimensions.slots, slots);
   }
+});
+
+test("a size is drawn as stated and each premise that it breaks is named", (): void => {
+  const result = drawModel({ ...box, fixed: { width: 7, height: 0.5 },
+    constraints: [{ terms: { width: 1, height: 1 }, maximum: 4, reason: "perimeter" }] });
+  assert.ok(!result.success);
+  assert.deepEqual(result.value?.dimensions, { height: 0.5, width: 7, sum: 7.5 });
+  assert.deepEqual(result.errors.map(({ segments }) => segments),
+    [["fixed", "height"], ["fixed", "width"], ["constraints", 0]]);
+  assert.deepEqual(result.errors[1]!.feasible, { kind: "range", minimum: 1, maximum: 3, unit: "m" });
+});
+
+test("a size without a seed takes the middle of its band, and one that nothing supplies is left out", (): void => {
+  const open = drawModel(box);
+  assert.ok(!open.success);
+  assert.deepEqual(open.value?.dimensions, { height: 2, width: 2, sum: 4 });
+  const weighed = drawModel({ family: "scales", units: { mass: "kg", width: "m", load: "kg" }, fixed: { width: 1 },
+    limits: { mass: { unit: "kg", minimum: 0, maximum: null, required: true, source: "weighing" } },
+    laws: { load: { operator: "*", left: 2, right: { dimension: "mass" } } } });
+  assert.ok(!weighed.success);
+  assert.deepEqual(weighed.value?.dimensions, { width: 1 });
+  // The load that reads the missing mass has no fault of its own.
+  assert.deepEqual(weighed.errors.map(({ segments }) => segments), [["fixed", "mass"]]);
+});
+
+test("an unknown option gives way to the first that fits the other choices", (): void => {
+  const band = (minimum: number, maximum: number) =>
+    ({ bands: { width: { unit: "m", minimum, maximum, source: "maker" } } }) as const;
+  const result = drawModel({ family: "catalogue", units: { width: "m" }, fixed: { width: 5 },
+    choices: { model: { value: "none", options: { big: band(4, 6), small: band(1, 3), vast: band(4, 9) } } } });
+  assert.ok(!result.success);
+  assert.equal(result.value?.provenance.models.model, "big");
+  assert.equal(result.value.dimensions.width, 5);
+  assert.deepEqual(result.errors.map(({ segments }) => segments), [["choices", "model", "value"]]);
+  assert.deepEqual(result.errors[0]!.feasible, { kind: "alternatives", values: ["big", "small", "vast"] });
+});
+
+test("rounding alone breaks neither a row nor a dependent limit, and a real miss does", (): void => {
+  // The parts add up to the whole in decimals. In binary their sum lies above it.
+  assert.ok(0.1 + 0.2 > 0.3);
+  const trial = (whole: number) => drawModel({
+    family: "hull", units: { keel: "m", plank: "m", depth: "m", spare: "m", whole: "m" },
+    fixed: { keel: 0.1, plank: 0.2, spare: whole, whole },
+    laws: { depth: { operator: "+", left: { dimension: "keel" }, right: { dimension: "plank" } } },
+    limits: { spare: { unit: "m", minimum: "depth", maximum: null, source: "fit" } },
+    constraints: [{ terms: { whole: 1, depth: -1 }, minimum: 0, reason: "draught" }],
+  });
+  assert.ok(trial(0.3).success);
+  const short = trial(0.3 - 1e-14);
+  assert.ok(!short.success);
+  assert.deepEqual(short.errors.map(({ segments }) => segments), [["fixed", "spare"], ["constraints", 0]]);
 });
 
 test("each dimension owns a stream and fixed siblings restrict a coupled band", (): void => {
@@ -256,6 +309,30 @@ test("Jenkins Tables 4 and 6 convert metres to centimetres and preserve dry mass
   assert.ok(Math.abs(result.value.dimensions.stem! / total - fraction) < 1e-14);
   for (const diameter of [0.024, 2.11])
     assert.ok(!drawModel({ ...trial, fixed: { diameter } }).success);
+});
+
+test("a stated count is drawn whole, and the sizes that follow from it read the drawn one", (): void => {
+  const count = { unit: "", minimum: 2, maximum: null, whole: true, source: "ladder" } as const;
+  const ladder = (rungs: number) => drawModel({ family: "ladder", units: { rungs: "", rise: "m" }, fixed: { rungs },
+    limits: { rungs: count }, laws: { rise: { operator: "*", left: { dimension: "rungs" }, right: 0.3 } } });
+  const whole = ladder(7);
+  assert.ok(whole.success);
+  assert.equal(whole.value.dimensions.rungs, 7);
+  const broken = ladder(6.6);
+  assert.ok(!broken.success);
+  assert.deepEqual(broken.errors.map(({ segments, value }) => [segments, value]), [[["fixed", "rungs"], 6.6]]);
+  assert.deepEqual(broken.value?.dimensions, whole.value.dimensions);
+  // 1.4 is no count, and the one rung that is drawn is one too few.
+  const few = ladder(1.4);
+  assert.ok(!few.success);
+  assert.deepEqual(few.errors.map(({ segments, value }) => [segments, value]),
+    [[["fixed", "rungs"], 1.4], [["fixed", "rungs"], 1]]);
+  // An option that asks for a count gives way where the stated value is none.
+  const chosen = drawModel({ family: "ladder", units: { rungs: "" }, fixed: { rungs: 6.5 }, choices: { kind: { options: {
+    counted: { limits: { rungs: count } }, measured: { limits: { rungs: { ...count, whole: undefined } } },
+  } } } });
+  assert.ok(chosen.success);
+  assert.deepEqual(chosen.value.provenance.models, { kind: "measured" });
 });
 
 test("wearer dimensions remain measured through laws, options and unit checks", (): void => {

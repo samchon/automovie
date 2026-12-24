@@ -1,5 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeGamingChip } from "../../models/props/equipment/AutoMovieArchetypeGamingChip";
+import { touching } from "../contact-surfaces/touching";
 import { declareTabletopSites } from "./declareTabletopSites";
 
 /** One plastic chip lying flat on its underside. */
@@ -41,7 +42,7 @@ export function createGamingChipArchetype(
         child: { part: "chip", align: { y: "min" } },
       },
     ],
-    sites: declareTabletopSites("chip", { dimension: "diameter" }),
+    sites: touching(declareTabletopSites("chip", { dimension: "diameter" })),
     physics: { mass: { dimension: "mass" }, material: "plastic" },
   };
 }

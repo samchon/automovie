@@ -124,6 +124,16 @@ describe("The form of a motion", (): void => {
     assert.deepEqual(orders(1, 0, 2, 3), ["damaged orders.0.bodies.0"]);
     assert.deepEqual(orders(0, 1, 2), ["damaged orders.0.bodies"]);
     assert.deepEqual(orders(0, 1, 2, 2), ["damaged orders.0.bodies.3"]);
+    // A body that comes later or goes earlier needs an order of its own for that time.
+    const brief = (start: number, end: number, cuts: readonly number[]): IAutoMovieStagedMotion => ({
+      ...change(motion, 3, { exists: [{ start, end }], placements: motion.bodies[3]!.placements.map((one) => ({ ...one, interval: { start, end } })) }),
+      orders: cuts.slice(1).map((until, index) => ({ interval: { start: cuts[index]!, end: until }, bodies: cuts[index]! >= start && until <= end ? Int32Array.of(0, 1, 2, 3) : Int32Array.of(0, 1, 2) })),
+    });
+    for (const [start, end, cuts] of [[1, 2, [0, 1, 2, 3]], [0, 2, [0, 2, 3]], [1, 3, [0, 1, 1.5, 3]]] as const) {
+      assert.ok(check(brief(start, end, cuts)).success);
+      const whole: IAutoMovieStagedMotion = { ...brief(start, end, cuts), orders: motion.orders };
+      assert.deepEqual(faults(whole), ["damaged orders.0.interval"]);
+    }
     assert.deepEqual(faults(change(motion, 3, { id: "body-0" })), ["damaged bodies.3.id"]);
     assert.deepEqual(faults({ ...motion, instants: [{ ...motion.instants[0]!, second: 3.1 }] }), ["damaged instants.0.second"]);
     assert.deepEqual(faults({ ...motion, events: [1, 0.5].map((at) => ({ ...motion.events[0]!, second: at })) }), ["damaged events.1.second"]);
@@ -192,6 +202,17 @@ describe("The form of a motion", (): void => {
     assert.deepEqual(origins(points, weights.slice(1)), at(1, "from", "weights"));
     assert.deepEqual(origins([...same(5), 5, 1, 1], weights), at(1, "from", "points", 15));
     for (const weight of [0.6, NaN, -0.5]) assert.deepEqual(origins(points, [...own(5), weight, 0.5, 0]), at(1, "from", "weights", 15));
+
+    // A block may name four origins for each point, as one inside a tetrahedron needs.
+    const four: readonly number[] = Array.from({ length: 5 }, (_, point) => [point, point, point, point]).flat();
+    const whole: readonly number[] = Array.from({ length: 5 }, () => [1, 0, 0, 0]).flat();
+    const inside = (last: readonly number[], shares: readonly number[]): IAutoMovieStagedMotion =>
+      put(first, { ...second, from: { points: Uint32Array.from([...four, ...last]), weights: Float64Array.from([...whole, ...shares]) } }, third, rope);
+    assert.ok(check(inside([0, 1, 2, 3], [0.1, 0.2, 0.3, 0.4])).success);
+    assert.deepEqual(faults(inside([0, 1, 2, 5], [0.1, 0.2, 0.3, 0.4])), at(1, "from", "points", 23));
+    assert.deepEqual(faults(inside([0, 1, 2, 3], [0.1, 0.2, 0.3, 0.5])), at(1, "from", "weights", 20));
+    assert.deepEqual(faults(inside([0, 1, 2, 3], [0.3, 0.3, 0.4])), at(1, "from", "weights"));
+
     // A block that takes the cells of a cut before it can name only points that it has.
     assert.deepEqual(faults(put(first, second, cut(5, 2, 3, same(5), own(5), null), rope)), at(2, "points"));
   });

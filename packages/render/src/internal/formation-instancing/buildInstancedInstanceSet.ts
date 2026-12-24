@@ -23,6 +23,7 @@ import type { IOwnedResource } from "../scene-assembly/IOwnedResource";
 import { constructOwnedSceneResources } from "../scene-assembly/constructOwnedSceneResources";
 import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
 import { toThreeVector } from "../scene-assembly/toThreeVector";
+import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
 import type { IInstanceChunkObject } from "./IInstanceChunkObject";
 import type { IInstancePrototypeChunkObject } from "./IInstancePrototypeChunkObject";
 import type { IInstanceRepresentation } from "./IInstanceRepresentation";
@@ -31,6 +32,7 @@ import { INSTANCE_SET_PREFIX } from "./INSTANCE_SET_PREFIX";
 import { MIRROR_X } from "./MIRROR_X";
 import { boundsRadius } from "./boundsRadius";
 import { prepareInstanceSetPrototypeRepresentation } from "./prepareInstanceSetPrototypeRepresentation";
+import { tellPopulationFaults } from "./tellPopulationFaults";
 import { noneVisible } from "./noneVisible";
 import { preparePopulationView } from "./preparePopulationView";
 import { shareInstancedGeometry } from "./shareInstancedGeometry";
@@ -48,8 +50,8 @@ import { shareInstancedGeometry } from "./shareInstancedGeometry";
  *
  * A prototype is a portable model the builder flattens or a host-loaded object
  * from `prototypeObjects`, such as a registered static glTF, flattened by the
- * same rigid path. A skinned, morphed or multi-material source mesh is refused
- * by name. Generated prototype materials are owned and reused as white
+ * same rigid path. A skinned or morphed source mesh is drawn at rest and named by
+ * an error. Generated prototype materials are owned and reused as white
  * instance-only variants; loaded prototype materials are borrowed and cloned
  * before whitening.
  *
@@ -89,10 +91,8 @@ export function buildInstancedInstanceSet(
       for (const [index, prototype] of input.instanceSet.prototypes.entries()) {
         const built: ReturnType<typeof prepareInstanceSetPrototypeRepresentation> =
           prepareInstanceSetPrototypeRepresentation(input, prototype, index, prepared, adjacent);
-        if (!built.success) {
-          errors.push(...built.errors);
-          continue;
-        }
+        if (!built.success) errors.push(...built.errors);
+        if (built.value === null) continue;
         for (const representation of built.value.values()) {
           own(representation.geometry);
           for (const material of representation.materials) own(material);
@@ -440,7 +440,8 @@ export function buildInstancedInstanceSet(
             );
           for (const tier of Object.keys(stats.visible)) stats.visible[tier] = 0;
           stats.culled = 0;
-          root.updateWorldMatrix(true, true);
+          updateWorldPlacement(root, true);
+          updateWorldPlacement(camera);
           const view: ReturnType<typeof preparePopulationView> =
             preparePopulationView(camera, viewportHeight);
           camera.updateProjectionMatrix();
@@ -471,7 +472,9 @@ export function buildInstancedInstanceSet(
           }
         },
       };
-      return errors.length === 0 ? { success: true, value } : { success: false, value, errors };
+      if (errors.length === 0) return { success: true, value };
+      tellPopulationFaults(root, errors);
+      return { success: false, value, errors };
     },
   );
 }

@@ -41,7 +41,7 @@ test("preserves supplied zero and detaches shared bilateral inputs", (): void =>
   assert.notEqual(head.earPair.left, head.earPair.right);
 });
 
-test("lists invalid measurements in declaration order without clamping", (): void => {
+test("lists invalid measurements in declaration order and leaves the input alone", (): void => {
   const input: IAutoMovieHumanParameters = createHumanParameterExample();
   input.head.face.intercanthalWidth = 0;
   input.body.anatomy.stature = 0;
@@ -53,6 +53,9 @@ test("lists invalid measurements in declaration order without clamping", (): voi
     "$.head.face.intercanthalWidth",
   ]);
   assert.equal(input.body.anatomy.stature, 0);
+  // The mended record takes the nearest admitted numbers.
+  assert.equal(result.value?.parameters.body.anatomy.stature, 400);
+  assert.equal(result.value?.parameters.head.face.intercanthalWidth, 10);
 });
 
 test("requires a shared tape to enclose its calipers and a proper subarc", (): void => {
@@ -157,4 +160,32 @@ test("closes both taut tape endpoints and excludes zero depth for a lone caliper
   assert.equal(AutoMovieHumanParameters.admit(input).success, false);
   input.body.anatomy.wristCircumference = 91;
   assert.ok(AutoMovieHumanParameters.admit(input).success);
+});
+
+test("a faulty person is admitted mended and decodes again without a finding", (): void => {
+  const input: IAutoMovieHumanParameters = createHumanParameterExample();
+  // The box of 300 by 200 mm holds no tape of 700 mm.
+  input.body.anatomy = {
+    sex: "male", stature: Number.NaN, waistCircumference: 700, waistBreadth: 300, waistDepth: 200,
+    crotchLength: 400, posteriorCrotchLength: 430,
+  };
+  input.head.faceHeight = Number.POSITIVE_INFINITY;
+  input.head.nasalBridgeLength = 29;
+  input.head.upperFacialHeight = 90;
+  input.head.upperLipHeight = 20;
+  const result: ReturnType<typeof AutoMovieHumanParameters.admit> = AutoMovieHumanParameters.admit(input);
+  assert.equal(result.success, false);
+  assert.ok(result.value);
+  const { body: { anatomy }, head }: Readonly<IAutoMovieHumanParameters> = result.value.parameters;
+  // The tape comes first and stays. It holds the breadth alone, so only the depth goes.
+  assert.deepEqual(anatomy, { sex: "male", waistCircumference: 700, waistBreadth: 300, crotchLength: 400 });
+  // Infinity is no measure. The average man of the survey stands in.
+  assert.equal(head.faceHeight, 127.19);
+  assert.equal(head.nasalBridgeLength, undefined);
+  assert.equal(head.upperFacialHeight, 90);
+  assert.equal(head.upperLipHeight, undefined);
+  const again: ReturnType<typeof AutoMovieHumanParameters.decode> =
+    AutoMovieHumanParameters.decode(result.value.identity, "auto");
+  assert.ok(again.success);
+  assert.equal(again.value.identity, result.value.identity);
 });

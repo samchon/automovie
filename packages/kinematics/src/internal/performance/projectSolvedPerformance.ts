@@ -40,6 +40,7 @@ import { retainedMotion } from "./retainedMotion";
 import { type IRig, projectPolygon, rigSite } from "./retainedRigs";
 import { selectWindow } from "./selectWindow";
 import { validateDemand } from "./validateDemand";
+import { withoutValue } from "../query-answer/withoutValue";
 
 const TERMINAL_SITE = /^(?:thumb|index|middle|ring|little)(?:Tip|Pad)(?:Left|Right)$/;
 const HUMAN_SOCKETS: ReadonlySet<string> = new Set([
@@ -149,7 +150,7 @@ export function projectSolvedPerformance(
           || massSet.has(id) || polygonSet.has(id)
           || demand.frames?.some((f) => f.performer === id && (f.type === "joint" || f.type === "site" || f.type === "display-site")))) {
         const humanoid = scope.model.product(human, { type: "humanoid" });
-        if (!humanoid.success) return humanoid;
+        if (!humanoid.success) return withoutValue(humanoid);
         const { skeleton } = humanoid.value;
         const resolve = K.prepareResolvePose(skeleton, AutoMovieGeometryHumanoidJointAxes, AutoMovieHumanoidRestFrame);
         const base = subject.motion?.pose ?? { skeleton: skeleton.id, root: null, joints: [] };
@@ -170,9 +171,9 @@ export function projectSolvedPerformance(
       // Additive polygon bind projection.
       if (polygonSet.has(id) && human && !rig?.display) {
         const humanoid = scope.model.product(human, { type: "humanoid" });
-        if (!humanoid.success) return humanoid;
+        if (!humanoid.success) return withoutValue(humanoid);
         const bind = scope.model.product(human, { type: "polygonBind" });
-        if (!bind.success) return bind;
+        if (!bind.success) return withoutValue(bind);
         const display = AutoMovieHumanModel.prepareDisplay(humanoid.value, bind.value);
         rig = rig ? { ...rig, display } : { parents: new Map(), sites: new Map(), human: true, display };
         rigs.set(id, rig);
@@ -190,7 +191,7 @@ export function projectSolvedPerformance(
           if (current.has(name)) continue;
           const measurement = scope.model.product(human, { type: "bodyMeasure", name });
           if (measurement.success) current.set(name, measurement.value);
-          else if (measuresBySubject.get(id)?.has(name)) return measurement;
+          else if (measuresBySubject.get(id)?.has(name)) return withoutValue(measurement);
         }
         rig = {
           ...(rig ?? { parents: new Map(), sites: new Map(), human: true }),
@@ -202,7 +203,7 @@ export function projectSolvedPerformance(
       }
       if (massSet.has(id) && human && !rig?.segments) {
         const body = scope.model.product(human, { type: "humanSegments" });
-        if (!body.success) return body;
+        if (!body.success) return withoutValue(body);
         rig = { ...(rig ?? { parents: new Map(), sites: new Map(), human: true }), segments: body.value };
         rigs.set(id, rig);
       }
@@ -227,7 +228,7 @@ export function projectSolvedPerformance(
           let geometry = rig.geometry ?? rig.segments;
           if (!geometry) {
             const solids = scope.model.product(human, { type: "solids" });
-            if (!solids.success) return solids;
+            if (!solids.success) return withoutValue(solids);
             const built = carrierGeometry(rig.parents, solids.value);
             if (!built) return motionFailure("motion.frame", "reference", id,
               "posed carriers for all solids", "A query collider has no matching physical bone.");
@@ -252,9 +253,9 @@ export function projectSolvedPerformance(
             }
           }
         } else if (!human) {
-          const solids: IAutoMovieResult<IAutoMovieModelProducts["solids"], IAutoMovieCompilerFinding, null> =
+          const solids: IAutoMovieResult<IAutoMovieModelProducts["solids"], IAutoMovieCompilerFinding, IAutoMovieModelProducts["solids"] | null> =
             scope.model.product(model, { type: "solids" });
-          if (!solids.success) return solids;
+          if (!solids.success) return withoutValue(solids);
           const toWorld = Rigid.prepareCompose(subject.root);
           for (const [partId, list] of Object.entries(solids.value)) {
             for (const shape of list) {
@@ -290,7 +291,7 @@ export function projectSolvedPerformance(
       if (displaySet.has(id) && !subject.surfaces.length) {
         const publication: ReturnType<Model["compile"]> = typeof model !== "string" && "model" in model
           ? { success: true, value: model } : scope.model.compile(model);
-        if (!publication.success) return publication;
+        if (!publication.success) return withoutValue(publication);
         const surfaces: IAutoMovieMesh[] = [];
         const bindings: Reader.ISurface[] = [];
         for (const part of publication.value.model.parts) {
@@ -341,7 +342,7 @@ export function projectSolvedPerformance(
             const prepared = scope.model.prepare(model, {
               tables: modelSites.length ? ["site"] : [], sites: modelSites,
             });
-            if (!prepared.success) return prepared;
+            if (!prepared.success) return withoutValue(prepared);
             reader = prepared.value;
             for (const joint of reader.joints) {
               const parent = joint.parent === null ? placement : joints.get(joint.parent);
@@ -363,7 +364,7 @@ export function projectSolvedPerformance(
                     "a measured socket or region", "The Human site name is unknown.");
                 }
                 const loaded = scope.model.product(human, { type: "humanoidSite", site: name });
-                if (!loaded.success) return loaded;
+                if (!loaded.success) return withoutValue(loaded);
                 const sites = new Map(rig.sites);
                 sites.set(name, humanSocket(loaded.value));
                 rig = { ...rig, sites };
@@ -373,15 +374,15 @@ export function projectSolvedPerformance(
               if (local) world = Transform.compose(placement, Transform.of(local.position, local.rotation));
             } else if (frame.type === "part") {
               const features = scope.model.product(model, { type: "features" });
-              if (!features.success) return features;
+              if (!features.success) return withoutValue(features);
               const matches = features.value.filter((f) => f.source.feature === frame.feature
                 && f.source.path.length === frame.path.length
                 && f.source.path.every((key, i) => key === frame.path[i]));
               if (matches.length === 1) world = Transform.compose(placement, matches[0]!.frame);
             } else {
-              const res: IAutoMovieResult<IAutoMovieModelSiteSample, IAutoMovieCompilerFinding, null> =
+              const res: IAutoMovieResult<IAutoMovieModelSiteSample, IAutoMovieCompilerFinding, IAutoMovieModelSiteSample | null> =
                 reader!.read({ type: "site", id: name, state: {}, placement });
-              if (!res.success) return res;
+              if (!res.success) return withoutValue(res);
               world = res.value.frame;
             }
             if (!world) return motionFailure("motion.frame", "reference", name, "a unique requested frame",

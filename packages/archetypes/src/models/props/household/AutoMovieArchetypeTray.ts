@@ -12,6 +12,7 @@ import { TRAY_UNITS } from "../../../internal/tableware-geometry/TRAY_UNITS";
 import { createTrayArchetype } from "../../../internal/tableware-geometry/createTrayArchetype";
 import { AutoMovieArchetypeCarryBasket } from "../container/AutoMovieArchetypeCarryBasket";
 import { AutoMovieArchetypeServingTray } from "./AutoMovieArchetypeServingTray";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Replays saved serving trays and carry baskets. */
 export namespace AutoMovieArchetypeTray {
@@ -73,7 +74,7 @@ export namespace AutoMovieArchetypeTray {
   export type Kind = "tray" | "basket";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = ["tray", "basket"];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({ tray: true, basket: true });
 
   /**
    * The affordance ids:

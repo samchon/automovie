@@ -12,13 +12,12 @@ import type { AutoMovieArchetypeAtm } from "../../models/architecture/structure/
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
 import { ATM_BUILD } from "./ATM_BUILD";
-import {
-  declareServiceCabinet,
-  declareServiceSides,
-} from "./declareServiceCabinet";
+import { declareServiceCabinet } from "./declareServiceCabinet";
+import { declareServiceSides } from "./declareServiceSides";
 import { drawMachine } from "./drawMachine";
 
 type Dimension = AutoMovieArchetypeMachine.Dimension;
@@ -212,7 +211,7 @@ export function createAtmArchetype(
         rides: null,
       }),
     ),
-    sites: [
+    sites: touching([
       ...declareServiceSides(),
       ...slots.map(
         ({ id }): Node<IAutoMovieModelSite<AutoMovieArchetypeAtm.Affordance>> => ({
@@ -236,7 +235,7 @@ export function createAtmArchetype(
         width: screen.width,
         depth: screen.height,
       },
-    ],
+    ]),
     physics: {
       mass: quantity("mass"),
       material: "composite",

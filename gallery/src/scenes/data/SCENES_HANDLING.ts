@@ -2,12 +2,18 @@ import type { AutoMovieHumanSide } from "@automovie/interface";
 import { AutoMovieMotionHumanFrame, AutoMovieMotionHumanPace } from "@automovie/motions";
 
 import type { IScene } from "../structures/IScene";
+import { prepareTabletop } from "./prepareTabletop";
 import { SceneBuild } from "./SceneBuild";
 import { TAKE_OFF } from "./TAKE_OFF";
 import { SCENE_GESTURES } from "./SCENE_GESTURES";
 
-const { act, counter, object, person, scene, to, world }: typeof SceneBuild =
+const { act, counter, object, person, scene, staged, to, world }: typeof SceneBuild =
   SceneBuild;
+
+/** The bottles that are sorted, metres and kilograms. */
+const BOTTLE = {
+  diameter: 0.07, height: 0.22, neckDiameter: 0.03, neckHeight: 0.035, wall: 0.002, mass: 0.04,
+} as const;
 
 function lookAt(x: number, y: number, z: number, hold = 0.4) {
   return { target: world(x, y, z), rise: 0.3, hold, fall: 0.3 };
@@ -28,21 +34,43 @@ function pressButton(entity: string, side: AutoMovieHumanSide = "right") {
 /** The lower end of the call button's travel band, in metres. */
 const BUTTON_TRAVEL: number = 0.001;
 
-/** Mount the wall controls at the lower end of the switch mounting band. */
-const CONTROL_HEIGHT: number = 1.065;
+/** A round call button on its wall plate, in metres and kilograms. */
+const CONTROL = {
+  // The lower end of the mounting band.
+  height: 1.065,
+  // The button stays where a press leaves it, so one that is pressed twice by
+  // `BUTTON_TRAVEL` needs room for both presses.
+  travel: 0.003,
+  size: 0.025, width: 0.025,
+  // Neither the face nor the plate is pressed through.
+  faceDepth: 0.006, plateDepth: 0.004, margin: 0.015,
+  mass: 0.075,
+} as const;
+
+/** How far the post of a button rises past the button's middle, metres: past its plate. */
+const POST_RISE: number = 0.05;
 
 /**
- * A control's own travel, metres: the upper end of the call button's band. The
- * button stays where a press leaves it, so a control pressed twice by
- * `BUTTON_TRAVEL` needs room for both presses.
+ * The square concrete post that carries a call button, its front face at the
+ * back of the button's plate.
+ *
+ * @param z The plane of the plate's back; the button faces -Z.
+ * @param side The post's width and depth, metres.
+ * @param y The height of what the post stands on, metres.
+ * @returns The post.
  */
-const CONTROL_TRAVEL: number = 0.003;
+function buttonPost(z: number, side: number, y: number = 0) {
+  const height: number = CONTROL.height + POST_RISE - y;
+  return {
+    ...object("post", "createWall", "low", 0, z + side / 2, 180, y, {
+      height, length: side, thickness: side, mass: CONCRETE * side * side * height,
+    }),
+    fixed: true,
+  };
+}
 
-/**
- * A standing reception desk's top, metres: the bar counter's 42 in, which
- * brings a standing typist's home row to the elbows (ANSI/HFES 100-2007).
- */
-const RECEPTION_TOP: number = 1.067;
+/** The density of the material that the wall declares, kilograms per cubic metre. */
+const CONCRETE: number = 2400;
 
 /**
  * A world point, as a look's or a touch's target.
@@ -60,9 +88,12 @@ function point(x: number, y: number, z: number): SceneBuild.PointTarget {
   };
 }
 
+/** Where the athlete's run to the low table ends, metres along the way. */
+const TABLE_RUN_UP: number = 0.04;
+
 /** Everyday handling with reachable supports, controls, grips and receptacles. */
 export const SCENES_HANDLING: readonly IScene[] = [
-  scene(
+  staged(
     {
       id: "low-table-scramble",
       title: "Low table scramble",
@@ -74,10 +105,11 @@ export const SCENES_HANDLING: readonly IScene[] = [
       view: "side",
     },
     "low-table-scramble",
-    [
-      person("ath", "m1", 0, -3, 0, [
+    { ath: "m1" },
+    ({ ath }, compiler) => ({ performers: [
+      person("ath", ath.body, 0, -3, 0, [
         act("casualStretch", SCENE_GESTURES.shoulderRoll),
-        act("run", { to: to(0, 0.04), pace: AutoMovieMotionHumanPace.JOG, face: 0 }),
+        act("run", { to: to(0, TABLE_RUN_UP), pace: AutoMovieMotionHumanPace.JOG, face: 0 }),
         act("scramble", {
           knee: "right",
           on: { kind: "prop", subject: "table", point: "front" },
@@ -103,9 +135,14 @@ export const SCENES_HANDLING: readonly IScene[] = [
         act("cheer", SCENE_GESTURES.cheer),
       ]),
     ],
-    [{ ...object("table", "createTable", "coffee", 0, 0.65, 180, 0, { height: 0.425, mass: 14 }), fixed: true }],
+    // The front edge lies a little over half an arm ahead of where the run ends.
+    objects: [{
+      ...SceneBuild.before(object("table", "createTable", "coffee", 0, 0, 0, 0, { height: 0.425, mass: 14 }),
+        { x: 0, z: TABLE_RUN_UP, yaw: 0, measure: ath.measure }, { distance: 0.56 * SceneBuild.arm(ath.measure) }, compiler),
+      fixed: true,
+    }] }),
   ),
-  scene(
+  staged(
     {
       id: "typing-at-the-counter",
       title: "Typing at the counter",
@@ -116,39 +153,38 @@ export const SCENES_HANDLING: readonly IScene[] = [
       needs: [],
     },
     "typing-at-the-counter",
-    [
-      person("rec", "f1", 0, 0, 0, [
-        act("typeText", { keyboard: "keyboard", text: "good morning" }),
-        act("look", lookAt(0.3, 1.6, 1.6, 0.4)),
-        act("nod", { ...SCENE_GESTURES.nod, count: 1 }),
-        act("typeText", { keyboard: "keyboard", text: "checking in mr lee" }),
-        act("look", lookAt(0.3, 1.6, 1.6, 0.25)),
-        act("nod", { ...SCENE_GESTURES.nod, count: 1 }),
-        act("typeText", { keyboard: "keyboard", text: "room twelve" }),
-        act("gestureOkSign", SCENE_GESTURES.sign),
-      ]),
-    ],
-    [
-      // A bar counter's top is about 0.3 m deeper than a kitchen counter's, so
-      // its centre stands half that further off to keep its front edge
-      // where it was before the receptionist.
-      object("counter", "createTable", "bar", 0, 0.68, 180, 0, { length: 1.8, mass: 79 }),
+    { rec: "f1" },
+    ({ rec }, compiler) => {
+      // The top of a bar counter, 42 in high, brings a standing typist's home row
+      // to the elbows (ANSI/HFES 100-2007).
+      const counter = SceneBuild.before(object("counter", "createTable", "bar", 0, 0, 0, 0, { length: 1.8, mass: 79 }),
+        { x: 0, z: 0, yaw: 0, measure: rec.measure }, {}, compiler);
+      return {
+        performers: [
+          person("rec", rec.body, 0, 0, 0, [
+            act("typeText", { keyboard: "keyboard", text: "good morning" }),
+            act("look", lookAt(0.3, 1.6, 1.6, 0.4)),
+            act("nod", { ...SCENE_GESTURES.nod, count: 1 }),
+            act("typeText", { keyboard: "keyboard", text: "checking in mr lee" }),
+            act("look", lookAt(0.3, 1.6, 1.6, 0.25)),
+            act("nod", { ...SCENE_GESTURES.nod, count: 1 }),
+            act("typeText", { keyboard: "keyboard", text: "room twelve" }),
+            act("gestureOkSign", SCENE_GESTURES.sign),
+          ]),
+        ],
+        objects: [
+          counter,
 
-      // The keyboard's front faces local +Z; turning it toward the
-      // receptionist makes its home-row layout face the approaching hands.
-      object(
-        "keyboard",
-        "createDesktopKeyboard",
-        undefined,
-        0,
-        0.36,
-        180,
-        RECEPTION_TOP,
-        { margin: 0.01 },
-      ),
-    ],
+          // The keyboard's front faces local +Z; turning it toward the
+          // receptionist makes its home-row layout face the approaching hands.
+          prepareTabletop(counter, compiler).lay({
+            subject: "keyboard", producer: "createDesktopKeyboard", yaw: 180, params: { margin: 0.01 },
+          }, 0, 0.15),
+        ],
+      };
+    },
   ),
-  scene(
+  staged(
     {
       id: "changing-a-mug-grip",
       title: "Changing a mug's grip",
@@ -159,8 +195,9 @@ export const SCENES_HANDLING: readonly IScene[] = [
       needs: [],
     },
     "changing-a-mug-grip",
-    [
-      person("gst", "f1", 0, 0, 0, [
+    { gst: "f1" },
+    ({ gst }, compiler) => ({ performers: [
+      person("gst", gst.body, 0, 0, 0, [
         act("pickUp", { prop: "mug", handle: "handle", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
 
         // Both grips belong to the real mug. The shift takes the body's
@@ -193,9 +230,10 @@ export const SCENES_HANDLING: readonly IScene[] = [
         act("wave", { ...SCENE_GESTURES.wave, sides: ["left"], repeat: { ...SCENE_GESTURES.wave.repeat, count: 1 } }),
       ]),
     ],
-    counter("counter", "mug", "createDrinkware", "mug", 0, 0, {
-      wall: 0.004, handleLoop: 0.052, handleOpening: 0.03, handleDiameter: 0.012, mass: 0.31,
-    }),
+    objects: counter("counter", { x: 0, z: 0, yaw: 0, measure: gst.measure }, [{
+      subject: "mug", producer: "createDrinkware", kind: "mug",
+      params: { wall: 0.004, handleLoop: 0.052, handleOpening: 0.03, handleDiameter: 0.012, mass: 0.31 },
+    }], compiler) }),
   ),
   scene(
     {
@@ -225,33 +263,33 @@ export const SCENES_HANDLING: readonly IScene[] = [
       ]),
     ],
     [
-      object("control", "createSwitch", "button", 0, 0.35, 180, 0, {
-        height: CONTROL_HEIGHT,
-        travel: CONTROL_TRAVEL,
-        size: 0.025,
-        width: 0.025,
-        mass: 0.075,
-      }),
+      object("control", "createSwitch", "button", 0, 0.35, 180, 0, CONTROL),
+      buttonPost(0.35, 0.12),
       object("turnstile", "createGate", "turnstile", 1, 0.35, 0, 0, { mass: 60 }),
     ],
   ),
-  scene(
+  staged(
     {
       id: "drop-test",
       title: "Photographing a drop test",
       summary:
         "One student counts down and drops a remote; the other fires the shutter as it falls.",
       setting: "everyday",
-      roles: { photographer: "photographer", partner: "partner" },
+      roles: { partner: "partner", photographer: "photographer" },
       needs: [],
     },
     "drop-test",
-    [
+    { partner: "f1", photographer: "m1" },
+    ({ partner, photographer }, compiler) => {
+      const [bench, camera] = counter("camera-counter", { x: 0, z: 0, yaw: 0, measure: photographer.measure }, [
+        { subject: "camera", producer: "createCamera" },
+      ], compiler);
+      return { performers: [
       // The partner leads: the shutter press is synced onto her hand
       // opening, so the remote is falling as the shutter fires. It is
       // dropped late in the take, since a fallen prop is swept against the
       // cast until the film ends.
-      person("partner", "f1", 0, 2, 0, [
+      person("partner", partner.body, 0, 2, 0, [
         act("look", lookAt(-0.18, 1.05, 2.3, 0.4)),
         act("nod", { ...SCENE_GESTURES.nod, count: 1 }),
         act("pickUp", { prop: "sample", handle: "grip", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
@@ -277,7 +315,7 @@ export const SCENES_HANDLING: readonly IScene[] = [
         act("look", lookAt(-0.11, 0.91, 2.3, 0.4)),
         act("nod", { ...SCENE_GESTURES.nod, count: 1 }),
       ]),
-      person("photographer", "m1", 0, 0, 0, [
+      person("photographer", photographer.body, 0, 0, 0, [
         act("look", lookAt(0, 1.1, 2.3, 0.6)),
         act("gestureThumbsUp", SCENE_GESTURES.sign),
 
@@ -306,19 +344,19 @@ export const SCENES_HANDLING: readonly IScene[] = [
         act("gestureVictorySign", SCENE_GESTURES.victorySign),
       ]),
     ],
-    [
-      ...counter("camera-counter", "camera", "createCamera", undefined, 0, 0),
-      object("shutter", "createSwitch", "button", 0, 0.35, 180, 0, {
-        height: CONTROL_HEIGHT,
-        travel: CONTROL_TRAVEL,
-        size: 0.025,
-        width: 0.025,
-        mass: 0.075,
-      }),
-      ...counter("sample-counter", "sample", "createRemote", undefined, 0, 2),
-    ],
+    objects: [
+      bench!,
+      camera!,
+      object("shutter", "createSwitch", "button", 0, 0.35, 180, 0, CONTROL),
+      // It stands on the counter, as the camera does.
+      buttonPost(0.35, 0.08, camera!.y),
+      ...counter("sample-counter", { x: 0, z: 2, yaw: 0, measure: partner.measure }, [
+        { subject: "sample", producer: "createRemote" },
+      ], compiler),
+    ] };
+    },
   ),
-  scene(
+  staged(
     {
       id: "sorting-recycling",
       title: "Sorting recycling",
@@ -329,8 +367,9 @@ export const SCENES_HANDLING: readonly IScene[] = [
       needs: [],
     },
     "sorting-recycling",
-    [
-      person("volunteer", "f1", 0, 0, 0, [
+    { volunteer: "f1" },
+    ({ volunteer }, compiler) => ({ performers: [
+      person("volunteer", volunteer.body, 0, 0, 0, [
         act("pickUp", { prop: "bottle", handle: "body", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
         act("throwObject", {
           prop: "bottle",
@@ -356,26 +395,17 @@ export const SCENES_HANDLING: readonly IScene[] = [
         act("fistPump", { ...SCENE_GESTURES.fistPump, repeat: { ...SCENE_GESTURES.fistPump.repeat, count: 1 } }),
       ]),
     ],
-    [
-      ...counter("counter", "bottle", "createDrinkware", "waterBottle", 0, 0, {
-        diameter: 0.07, height: 0.22, neckDiameter: 0.03, neckHeight: 0.035, wall: 0.002, mass: 0.04,
-      }),
-      object(
-        "bottle2",
-        "createDrinkware",
-        "waterBottle",
-        0.18,
-        0.3,
-        0,
-        SceneBuild.COUNTER_TOP,
-        { diameter: 0.07, height: 0.22, neckDiameter: 0.03, neckHeight: 0.035, wall: 0.002, mass: 0.04 },
-      ),
+    objects: [
+      ...counter("counter", { x: 0, z: 0, yaw: 0, measure: volunteer.measure }, [
+        { subject: "bottle", producer: "createDrinkware", kind: "waterBottle", params: BOTTLE },
+        { subject: "bottle2", producer: "createDrinkware", kind: "waterBottle", side: "left", params: BOTTLE },
+      ], compiler),
       object("basket", "createCarryBasket", undefined, 0, 1, 0, 0, {
         mass: 0.8,
         wall: 0.006,
         grip: 0.02,
         clearance: 0.06,
       }),
-    ],
+    ] }),
   ),
 ];

@@ -1,3 +1,5 @@
+import { ImportFault } from "../fault/ImportFault";
+import { takePart } from "../fault/takePart";
 import { formatCount } from "../text/formatCount";
 import type { IGlyphComponent } from "./IGlyphComponent";
 import type { IGlyphOutline } from "./IGlyphOutline";
@@ -5,6 +7,7 @@ import type {
   IReadTrueTypeGlyphOutlineProps,
 } from "./IReadTrueTypeGlyphOutlineProps";
 import type { ISpan } from "./ISpan";
+import { MAX_GLYPH_POINTS } from "./MAX_GLYPH_POINTS";
 import { at } from "./at";
 import { components } from "./components";
 import { place } from "./place";
@@ -13,12 +16,15 @@ import { simple } from "./simple";
 /**
  * Read the points of a glyph and of all glyphs that it is composed of. A list of open
  * glyphs stands in place of recursion, so any depth of nesting without a loop is read.
+ *
+ * A glyph whose data cannot be read has no points. A component that contains its own
+ * composite is left out, and so are those past the points that a glyph can number.
  */
 export function read(
   props: IReadTrueTypeGlyphOutlineProps,
   root: number,
 ): IGlyphOutline {
-  const open: Map<number, IOpenGlyph> = new Map();
+  const open: Set<number> = new Set();
   const stack: IOpenGlyph[] = [];
   enter(root);
   while (stack.length > 0) {
@@ -33,44 +39,81 @@ export function read(
     const source: IGlyphOutline | undefined = props.outlines.get(
       component.glyph,
     );
-    if (source === undefined) enter(component.glyph);
-    else {
-      place(top.glyph, top.outline, component, source, props.maxCompositePoints);
+    if (source === undefined && open.has(component.glyph)) {
+      tell(
+        top.glyph,
+        `Component ${top.next} is glyph ${component.glyph}, which contains this one. It was left out.`,
+      );
+      ++top.next;
+    } else if (source === undefined) enter(component.glyph);
+    else if (
+      top.outline.points.length + source.points.length >
+      MAX_GLYPH_POINTS
+    ) {
+      tell(
+        top.glyph,
+        `Component ${top.next} takes the glyph past the ${MAX_GLYPH_POINTS} points that the format can number. It and the components after it were left out.`,
+      );
+      top.next = top.components.length;
+    } else {
+      place(top.glyph, top.outline, component, source, props.findings);
       ++top.next;
     }
   }
   return props.outlines.get(root)!;
 
+  function tell(glyph: number, reason: string): void {
+    props.findings.push({ path: `glyf[${glyph}]`, reason });
+  }
+
+  /** Reads a glyph that is not composed, or opens one that is. */
   function enter(glyph: number): void {
     if (props.outlines.has(glyph)) return;
-    if (open.has(glyph))
-      throw new Error(
-        `TrueType composite glyph ${root} contains itself through glyph ${glyph}`,
+    const outline: IGlyphOutline | null = takePart(
+      props.findings,
+      (): IGlyphOutline | null => start(glyph),
+      { points: [], ends: [], depth: 0 },
+      "The glyph was read as empty.",
+    );
+    if (outline !== null) props.outlines.set(glyph, outline);
+  }
+
+  /** Points of a glyph, or null for a composite one, which it opens. */
+  function start(glyph: number): IGlyphOutline | null {
+    const from: number | undefined = props.loca[glyph];
+    const to: number | undefined = props.loca[glyph + 1];
+    if (from === undefined || to === undefined)
+      throw new ImportFault(
+        `glyf[${glyph}]`,
+        `The loca table locates ${formatCount(Math.max(0, props.loca.length - 1), "glyph")}.`,
       );
-    if (glyph < 0 || glyph + 1 >= props.loca.length)
-      throw new Error(
-        `TrueType glyph ${glyph} is past the font's ${formatCount(props.loca.length - 1, "glyph")}`,
+    if (to < from || (from < to && from >= props.glyf.length))
+      throw new ImportFault(
+        `glyf[${glyph}]`,
+        `The loca table places the glyph from byte ${from} to ${to} of the ${formatCount(props.glyf.length, "byte")} of outlines.`,
       );
-    const start: number = props.glyf + props.loca[glyph]!;
-    const end: number = props.glyf + props.loca[glyph + 1]!;
-    if (end === start) {
-      props.outlines.set(glyph, { points: [], ends: [], depth: 0 });
-      return;
-    }
-    const span: ISpan = { reader: props.reader, end, glyph };
-    const count: number = at(span, start, 2, "i16");
-    if (count >= 0) {
-      props.outlines.set(glyph, simple(span, start + 10, count));
-      return;
-    }
-    const entry: IOpenGlyph = {
+    if (to === from) return { points: [], ends: [], depth: 0 };
+    if (to > props.glyf.length)
+      tell(
+        glyph,
+        `The loca table ends the glyph at byte ${to} of the ${formatCount(props.glyf.length, "byte")} of outlines. It was read up to their end.`,
+      );
+    const offset: number = props.glyf.offset + from;
+    const span: ISpan = {
+      reader: props.reader,
+      end: props.glyf.offset + Math.min(to, props.glyf.length),
       glyph,
-      components: components(span, start + 10),
+    };
+    const count: number = at(span, offset, 2, "i16");
+    if (count >= 0) return simple(span, offset + 10, count);
+    stack.push({
+      glyph,
+      components: components(span, offset + 10),
       next: 0,
       outline: { points: [], ends: [], depth: 0 },
-    };
-    open.set(glyph, entry);
-    stack.push(entry);
+    });
+    open.add(glyph);
+    return null;
   }
 }
 

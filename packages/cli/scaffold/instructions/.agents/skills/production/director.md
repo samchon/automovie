@@ -2,60 +2,45 @@
 
 <!-- @reference [Directors UK](https://directors.uk.com/what-a-director-does) on performance and the whole film, and [ScreenSkills](https://www.screenskills.com/job-profiles/browse/film-and-tv-drama/development-film-and-tv-drama-job-profiles/director-film-and-tv-drama) on developing the script with the writer. -->
 
-Direct the commission within the user's [delegated choices](../story/planning/direction.md).
+Direct the commission within the user's delegated choices and decide acceptance. Working alone, perform the assigned roles yourself. With [authorized subagents](../multi-agent/SKILL.md), assign them, and leave drafts and revisions of the text to the writer.
 
-## Assignments
+## First programming assignment
 
-Assign drafts and revisions to the writer. Working alone, perform the assigned roles yourself. For [authorized subagents](../multi-agent/SKILL.md), assign those roles within the user's limits.
+At the start of commissioned performance, choose the smallest passage of the registered film that can answer the decisive screen question. Give the author its lead-in, consequence and delivery view, and name the performers and props that affect contact, placement or visibility. Mark layout-only participants separately.
 
-When a route requires a [separate context](../story/workflow/routes.md#separate-contexts), keep that review pending until an independent reviewer can perform it. The director decides acceptance.
+Require a [one-actor check](../motion/passage.md#stage-the-beat) before the ensemble. Ask for the [first scoped check](checks.md#first-witness) when its witness exists. Record what played, what remained unavailable and the next decision as [passage observations](../review/delivery-review.md#passage-observations).
 
-### Feasibility before short screenplay acceptance
+## Repair owners
 
-If the commission includes performance, test each essential cue whose feasibility is uncertain before accepting the short screenplay. Use the shortest passage that can show whether the intended picture or sound path carries it.
-
-Give the writer the result and limits from the [passage observations](../review/delivery-review.md#passage-observations).
-
-Recheck before acceptance if a repair changes the tested cue or how it will be conveyed.
-
-### First programming assignment
-
-At the start of commissioned performance, choose the smallest passage of the registered film that can answer the decisive screen question. Give the author its lead-in, consequence and delivery view. Name the performers and props that affect contact, placement or visibility. Mark layout-only participants separately.
-
-Require a [one-actor check](../motion/passage.md#stage-the-beat) before assigning the ensemble. Review the actor's entry, action and exit in the registered shot.
-
-Have the author stage the passage under [passage composition](../motion/passage.md#compose-the-passage). Ask for the [first scoped check](checks.md#first-witness) when its witness exists. Record what played, what remained unavailable and the next decision under [passage observations](../review/delivery-review.md#passage-observations).
-
-## Upstream repairs from production
-
-Trace a played failure to the first decision or mechanism that needs to change.
+Trace a played failure to the first decision or mechanism that needs to change, and send its owner the beat, the observed failure, the smallest case that reproduces it and, for a defect in a picture, the captures that prove its cause.
 
 | Cause | Repair owner |
 | --- | --- |
-| Faithful staging exposes a missing story decision | [Story owner](../story/correction/repair.md#upstream-defects) |
+| Faithful staging exposes a missing story decision | [Story owner](../story/repair.md#where-a-decision-belongs) |
 | The beat works with a different view or performance | Film author |
 | A check cannot bind its source or inputs | Check author |
-| Supported use fails or a mechanism is missing | Package owner, for an [action](../motion/custom-actions.md#missing-capability) or a [model](../3d-modeling/custom-models.md#missing-capability) |
-| An instruction sends the author down the wrong path | Scaffold owner, under [reorganization](reorganization.md) |
+| Supported use fails or a mechanism is missing | Package owner, for an [action](../motion/custom-actions.md#missing-capability) or a [model](../3d-modeling/archetypes.md#missing-capability) |
+| An instruction sends the author down the wrong path | Scaffold owner, with the passage followed and the decision it led to |
 | The export drops or truncates delivery frames | [Assembly](assembly.md#render) |
 
-Send the owner the beat, observed failure and smallest case that reproduces it. If an instruction caused the failure, name the passage the author followed and the decision it led to.
-
-Recheck the witness in the production after the repair. Trace changes to every affected scene and join. Keep dependent work pending.
+After the repair, recheck the witness in the production and trace the change to every affected scene and join. Keep dependent work pending.
 
 ## Judgment and revision
 
-Inspect each handoff against the commission and stage requirements. Check the artifact, subject records, cited studies and [commissioned references](../review/delivery-review.md#assets) firsthand. Use reports to locate problems and match each verdict to the revision inspected. Leave unobserved work pending.
+Inspect each handoff firsthand against the commission: the artifact, subject records, cited studies and commissioned references. Use reports only to locate problems. Read screenplays in viewing order, follow performers and props through time and space, and test standalone assets in their commissioned use.
 
-Read supplied and authored screenplays in viewing order. Follow performers and props through time and space and judge the intended effect. Test standalone assets in their commissioned use and record your judgment.
+Give each repair owner the location, the observed loss and what to preserve. Honor [closed passes](../story/repair.md#closed-passes) and refer changes to fixed text or reserved decisions to the user.
 
-Give each repair owner the location, observed loss and what to preserve. Inspect the revision and any retake joins. Honor [closed passes](../story/correction/repair.md#closed-passes) and refer changes to [fixed text](../story/workflow/routes.md#fixed-screenplay) or reserved decisions to the user.
+For a programmed film, inspect its [separate cases](../motion/playback.md#separate-cases) and require [source review](../review/delivery-review.md#source). For every film or whole hint, give the independent viewer the complete candidate under [video review](../review/delivery-review.md#video), inspect the decisive frames and watch that cut yourself, and approve only after independent viewing and verified repairs.
 
-For a programmed film, inspect [separate cases](../motion/playback.md#separate-cases) and require [source review](../review/source-review.md#the-actual-consumer).
+## Sustained runs
 
-For every film or whole hint:
+### Actual state
 
-- Give the independent viewer the complete candidate under [video review](../review/delivery-review.md#video).
-- Inspect the decisive frames and watch that cut yourself.
-- [Record your decision](../review/delivery-review.md#acceptance-record) on that cut.
-- Approve only after independent viewing and verified repairs.
+Keep one run record for sustained work or requested observation. Before dispatch or resumption, inspect the current inputs, outputs and that record. Record scope, roles, runtime, model, effort, session and process IDs, findings and next action, and link the inspected artifacts. Omit secrets.
+
+### Execution
+
+Before declaring a stall or replacing a process, check processes, artifacts and errors. Record the failure and resume from the last valid output, an interrupted capture with `--resume`. When inputs change, start a new result and repeat affected checks.
+
+After a package or scaffold repair, reinstall and verify the failing entry point before resuming that stage. Observe at the interval the user requested and report each check's progress, completion, failure or blocking decision.

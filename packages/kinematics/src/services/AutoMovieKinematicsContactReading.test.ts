@@ -13,6 +13,7 @@ import type {
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedStaging,
   IAutoMovieRig,
+  IAutoMovieRigFreedom,
   IAutoMovieRigidTransform,
   IAutoMovieRigMaterial,
   IAutoMovieRigSite,
@@ -24,9 +25,13 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { viewPieces } from "../internal/motion-measuring/viewPieces";
 import { EXCAVATOR_DIGS_STAGING } from "../internal/test/EXCAVATOR_DIGS_STAGING";
+import { GROUND_RIG } from "../internal/test/GROUND_RIG";
 import { acceptStaged } from "../internal/test/acceptStaged";
 import { cutStaged } from "../internal/test/cutStaged";
+import { drawWheel } from "../internal/test/drawWheel";
+import { playStated } from "../internal/test/playStated";
 import { readStaged } from "../internal/test/readStaged";
 import { refuseStaged } from "../internal/test/refuseStaged";
 import { relateBodies } from "../internal/test/relateBodies";
@@ -172,13 +177,14 @@ describe("Contacts of a phase", (): void => {
     assert.equal(read(0.65), null);
   });
 
-  test("friction comes from the relation, then from the pair, then from both, and is never assumed", (): void => {
+  test("friction comes from the relation, then from the pair, then from both, then from the one side that states it", (): void => {
     const read = (a: IAutoMovieRigMaterial, b: IAutoMovieRigMaterial, more: object = {}): number | null =>
       acceptStaged(AutoMovieKinematicsContactReading.read(lay(slab("table", square(1), a), slab("box", square(1), b), {}, undefined, more)))[0]!.at.friction;
     assert.equal(read({ id: "oak", friction: 0.4 }, { id: "wool", friction: 0.8 }, { friction: 0.1 }), 0.1);
     assert.equal(read({ id: "oak", friction: 0.4 }, { id: "wool", friction: 0.8, pairs: [{ with: "oak", friction: 0.3 }] }), 0.3);
     assert.ok(Math.abs(read({ id: "oak", friction: 0.4 }, { id: "wool", friction: 0.8 })! - 0.6) < 1e-12);
-    assert.equal(read({ id: "oak", friction: 0.4 }, { id: "wool" }), null);
+    assert.equal(read({ id: "oak", friction: 0.4 }, { id: "wool" }), 0.4);
+    assert.equal(read({ id: "oak" }, { id: "wool" }), null);
   });
 
   test("the lesser limit of both sides counts, and a load as it is stated", (): void => {
@@ -207,6 +213,91 @@ describe("Contacts of a phase", (): void => {
     assert.deepEqual(Array.from(place!.coefficients), [-0.5, 0.5, 0, 0, 0.25, -0.25, 0, 0, -1, 1, 0, 0]);
     assert.equal(attitude, null);
     assert.deepEqual(refuseStaged(AutoMovieKinematicsContactReading.read(lay(table, box, {}, []))).map(({ kind }) => kind), ["missing"]);
+  });
+
+  /** A box that lies face down on a table at the origin and goes along X by the pieces of a cubic, each one a second long. */
+  const slideBox = (rows: readonly (readonly number[])[], half: number = 1, more: object = {}): AutoMovieKinematicsMassMovement.IContact => {
+    const stuff = (id: string): IAutoMovieRigMaterial => ({ id, friction: 0.6, sliding: 0.4 });
+    const over: IAutoMovieResolvedPieces = curves(1, { position: ORIGIN.position, rotation: { x: 1, y: 0, z: 0, w: 0 } });
+    const place: IAutoMovieStagedCurve = {
+      kind: "place", width: 3, times: Float64Array.from({ length: rows.length + 1 }, (_, second) => (2 * second) / rows.length),
+      coefficients: Float64Array.from(rows.flatMap((row) => [...[0, 1, 2, 3].map((order) => row[order] ?? 0), 0, 0, 0, 0, 0, 0, 0, 0])),
+    };
+    const asked = lay(slab("table", square(half), stuff("oak")), slab("box", square(0.2), stuff("wool")), { x: { type: "open" } }, [curves(0, ORIGIN), { ...over, place }]);
+    const [contact] = acceptStaged(AutoMovieKinematicsContactReading.read({ ...asked, ...more }));
+    return contact!;
+  };
+
+  test("a box slides until it comes to rest, its contact goes with it, and behind that it holds", (): void => {
+    const { at, moves, slides } = slideBox([[0, 1, -0.5], [0.5]], 5);
+    assert.ok(Math.abs(at.friction! - 0.6) < 1e-12);
+    assert.deepEqual(slides?.map(({ interval }) => interval), [{ start: 0, end: 1 }]);
+    const [{ against, friction }] = slides as readonly [AutoMovieKinematicsMassMovement.ISlide];
+    assert.ok(Math.abs(friction - 0.4) < 1e-12);
+    const [way, shift]: readonly [Float64Array, Float64Array] = [new Float64Array(3), new Float64Array(3)];
+    for (const second of [0, 0.3, 1]) {
+      AutoMovieGeometryCubicPieceOperations.readStagedCurve(against, second, "left", way);
+      assert.ok(Math.hypot(way[0]! + 1, way[1]!, way[2]!) < 1e-9);
+    }
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(moves!.place!, 2, "left", shift);
+    assert.ok(Math.hypot(shift[0]! - 0.5, shift[1]!, shift[2]!) < 1e-9);
+  });
+
+  test("a way within twice the tolerance is no slip, nobody tells one who does not ask, and a direction that is open says nothing", (): void => {
+    assert.equal(slideBox([[0, 0.0045]]).slides, undefined);
+    assert.equal(slideBox([[0, 0.0055]]).slides?.length, 1);
+    assert.equal(slideBox([[0, 0.5]], 5, { slips: false }).slides, undefined);
+    assert.equal(slideBox([[0]]).slides, undefined);
+  });
+
+  test("a box that slides over the edge leaves its contact where the table bears it", (): void => {
+    const { moves, slides } = slideBox([[0.4, 0.2]], 0.5);
+    assert.equal(slides?.length, 1);
+    assert.ok(!moves?.place || moves.place.coefficients.every((value) => value === 0));
+  });
+
+  /** A wheel of 0.3 m that goes along X at 0.6 m/s for 2 seconds. */
+  const roll = (turning: number, strength?: NonNullable<IAutoMovieRigFreedom["strength"]>): AutoMovieKinematicsMassMovement.IContact => {
+    const drawn: IAutoMovieRig = drawWheel({ kind: "cylinder", radius: 0.3 });
+    const rig: IAutoMovieRig = !strength ? drawn : {
+      ...drawn, joints: drawn.joints!.map((joint) => (joint.motion.type !== "axes" ? joint : { ...joint, motion: { ...joint.motion, axes: joint.motion.axes.map((axis) => ({ ...axis, strength })) } })),
+    };
+    const { staging, schedule, motion } = playStated({
+      end: 2, bodies: [{ id: "ground", rig: GROUND_RIG, fixed: true }, { id: "cart", rig, place: [[0, 0.6], 0.3, 0], values: { hub: [0, turning] } }],
+      statements: [{
+        type: "relation", id: "tread", location: { file: "wheels.ts", line: 2, column: 1 }, meet: "surfaces", during: { type: "interval", from: { type: "instant", id: "start" }, to: null },
+        a: { type: "body", body: "ground", frame: "top" }, b: { type: "body", body: "cart", frame: "tread" },
+        hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } },
+      }],
+    });
+    const [contact] = acceptStaged(AutoMovieKinematicsContactReading.read({ staging, schedule, pieces: viewPieces(staging, motion), bodies: Int32Array.of(1), phase: 0 }));
+    return contact!;
+  };
+  const ROLLS: number = (-2 * 180) / Math.PI;
+
+  test("the contact of a wheel goes with the point below its middle, and slides where the wheel does not turn", (): void => {
+    const rolls = roll(ROLLS);
+    assert.equal(rolls.slides, undefined);
+    const shift: Float64Array = new Float64Array(3);
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(rolls.moves!.place!, 2, "left", shift);
+    assert.ok(Math.hypot(shift[0]! - 1.2, shift[1]!, shift[2]!) < 1e-6);
+    assert.equal(rolls.moves!.attitude, null);
+    const [skid] = roll(0).slides ?? [];
+    assert.deepEqual(skid?.interval, { start: 0, end: 2 });
+    // Rubber states 0.8 and the ground 0.9, and neither a number for motion.
+    assert.ok(Math.abs(skid!.friction - 0.85) < 1e-12 && Math.abs(skid!.against.coefficients[0]! + 1) < 1e-9);
+  });
+
+  test("an axle passes on its strength over the radius, nothing when it is free, and an unknown one has no bound", (): void => {
+    const read = (curve: IAutoMovieStagedCurve | null): number => curve!.coefficients[0]!;
+    const driven = roll(ROLLS, { raising: { most: 30 }, lowering: { most: 60 } }).passes!;
+    // A force along -X raises the turn about +Z, for the ground lies below.
+    assert.ok(Math.abs(read(driven.along) + 1) < 1e-9);
+    assert.ok(Math.abs(read(driven.most) - 100) < 1e-6 && Math.abs(read(driven.least) + 200) < 1e-6);
+    const free = roll(ROLLS, { raising: { most: 0 }, lowering: { most: 0 } }).passes!;
+    assert.ok(Math.abs(read(free.most)) < 1e-6 && Math.abs(read(free.least)) < 1e-6);
+    const unknown = roll(ROLLS).passes!;
+    assert.deepEqual([unknown.least, unknown.most], [null, null]);
   });
 
   /** The greatest distance of a corner from where the bearer has it, over the whole phase. */
@@ -334,8 +425,9 @@ describe("Contacts of a phase", (): void => {
     assert.deepEqual(refuseStaged(read(between(FACE(0), FACE(1)))).map(({ kind }) => kind), ["conflict"]);
   });
 
-  test("a face beside the other one bears nothing and is refused", (): void => {
-    const [error] = refuseStaged(AutoMovieKinematicsContactReading.read(lay(slab("table", square(0.5)), slab("box", square(0.2)), { x: { type: "held", value: 0.8 } })));
-    assert.equal(error!.kind, "unsupported");
+  test("a face beside the other one is told, and presses at its own place", (): void => {
+    const read = AutoMovieKinematicsContactReading.read(lay(slab("table", square(0.5)), slab("box", square(0.2)), { x: { type: "held", value: 0.8 } }));
+    assert.deepEqual(refuseStaged(read).map(({ kind }) => kind), ["conflict"]);
+    same(read.value[0]!.at.corners, [[0.8, 0]], 1);
   });
 });

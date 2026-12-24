@@ -129,6 +129,38 @@ describe("Versions of one identity", (): void => {
     assert.equal(read(db, (context) => sum(context, "")), 36);
   });
 
+  test("all that the last run asked for are found again when it runs anew, and no older one stays", (): void => {
+    const db: IDatabase = createDatabase();
+    const runs: string[] = [];
+    // It reads no declaration, so no edge names its answers.
+    const square = db.register<number, number, never, "content">({
+      name: "square", keying: "content", identity: () => "one",
+      execute(_context, { input }) {
+        runs.push(`square ${input}`);
+        return { success: true, value: input * input };
+      },
+    });
+    const sum: ReturnType<typeof query<number>> = query(db, "sum", (context) => {
+      runs.push("sum");
+      let total: number = numberOf(context, "x");
+      for (const input of total % 2 === 0 ? [3, 4, 5] : [5, 4, 3]) total += square(context, { type: "content", input }).value!;
+      return total;
+    });
+    for (const x of [1, 2, 3]) {
+      assert.ok(db.submit("", [program("x", String(x))]).success);
+      assert.equal(read(db, (context) => sum(context, "")), 50 + x);
+    }
+    assert.deepEqual(runs.splice(0), ["sum", "square 5", "square 4", "square 3", "sum", "sum"]);
+
+    // A request for another version alone leaves room for that one only.
+    assert.equal(read(db, (context) => square(context, { type: "content", input: 6 }).value), 36);
+    assert.equal(db.store.beside.size, 0);
+    assert.equal(db.store.records.size, 2);
+    assert.equal(read(db, (context) => square(context, { type: "content", input: 4 }).value), 16);
+    assert.deepEqual(runs, ["square 6", "square 4"]);
+    db.close();
+  });
+
   test("going back to the first input gives the first answer", (): void => {
     const db: IDatabase = createDatabase();
     const width: ReturnType<typeof query<number>> = query(db, "width", (context) => widthOf(context));

@@ -112,7 +112,8 @@ export namespace IAutoMovieRigSurfaceNetwork {
     rest?: readonly IAutoMovieResolvedBone[];
     /**
      * Whether bound sweep joint stations compensate scale to retain rest
-     * volume. Omitted means false; forwarded to sweep rig preparation.
+     * volume. Omitted means false; forwarded to sweep rig preparation. Where no
+     * scale reaches that volume, the nearest is kept and the miss is told.
      */
     preserveVolume?: boolean;
     /**

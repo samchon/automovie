@@ -1,4 +1,3 @@
-import { JUMP_ROPE_CORD } from "./JUMP_ROPE_CORD";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeJumpRope } from "../../models/gym/AutoMovieArchetypeJumpRope";
 import { authoredLimits } from "../authored-measures/authoredLimits";
@@ -7,6 +6,7 @@ import { withReference } from "../authored-measures/withReference";
 import { JUMP_ROPE_BANDS } from "./JUMP_ROPE_BANDS";
 import { JUMP_ROPE_CABLES } from "./JUMP_ROPE_CABLES";
 import { JUMP_ROPE_HANDLES } from "./JUMP_ROPE_HANDLES";
+import { JUMP_ROPE_ROGUE } from "./JUMP_ROPE_ROGUE";
 import { JUMP_ROPE_UNITS } from "./JUMP_ROPE_UNITS";
 import { declareJumpRope } from "./declareJumpRope";
 
@@ -84,5 +84,5 @@ export function createJumpRopeArchetype(
       terms: { length: 1, stock: -1 }, maximum: 0,
       reason: "The loop is cut from the available cable.",
     }],
-  }, { cord: JUMP_ROPE_CORD }), params);
+  }, { cord: JUMP_ROPE_ROGUE.cord }), params);
 }

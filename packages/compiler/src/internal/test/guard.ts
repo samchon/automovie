@@ -2,7 +2,8 @@ import type { IAutoMovieDeclaration } from "@automovie/interface";
 import assert from "node:assert/strict";
 
 import type { IAutoMovieCompilerExecution } from "../../session";
-import { createDatabase, type IDatabase } from "../database";
+import type { IDatabase } from "../records/IDatabase";
+import { createDatabase } from "../records/createDatabase";
 
 // Drake a09e1934c7ef systems/framework/test/cache_test.cc:251–292,
 // MoveIt Task Constructor 8762faeab116 core/test/test_serial.cpp:74–85.
@@ -22,8 +23,7 @@ export function guard<Value>(
   try {
     for (const forest of snapshots) {
       const fresh: IDatabase = createDatabase();
-      const uncached: IDatabase = createDatabase();
-      uncached.store.enabled = false;
+      const uncached: IDatabase = createDatabase({ capacity: 0 });
       try {
         for (const database of [incremental, fresh, uncached]) assert.ok(database.submit("", forest).success);
         const plain: ReturnType<typeof bind> = bind(uncached);

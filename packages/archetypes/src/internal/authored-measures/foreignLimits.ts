@@ -8,7 +8,7 @@ import { authoredLimit } from "./authoredLimit";
 /**
  * Limits by which a kind the author did not choose names the sizes that it alone
  * has. A size nothing names is taken in silence, and one that only an option
- * not chosen names is refused.
+ * not chosen names is reported.
  *
  * @param units The unit of every dimension of the family.
  * @param own The sizes of the chosen kind.

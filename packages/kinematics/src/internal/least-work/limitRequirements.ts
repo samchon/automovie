@@ -8,14 +8,17 @@ import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKi
 import type { IFault } from "./IFault";
 import type { IJointStretch } from "./IJointStretch";
 import type { IRequirement } from "./IRequirement";
+import { coordinateAllowance } from "./coordinateAllowance";
 import { coordinateFreedom } from "./coordinateFreedom";
 import { coordinateName } from "./coordinateName";
 import { coordinateTolerance } from "./coordinateTolerance";
 import { cubicDerivative } from "./cubicDerivative";
 import { cubicFaults } from "./cubicFaults";
 import { joinFaults } from "./joinFaults";
+import { certainExcess } from "./certainExcess";
 import { jointStretches } from "./jointStretches";
 import { limitOf } from "./limitOf";
+import { rateAllowance } from "./rateAllowance";
 import { tableFaults } from "./tableFaults";
 
 /**
@@ -23,17 +26,19 @@ import { tableFaults } from "./tableFaults";
  * coordinate.
  *
  * They hold over all the time of the body, with the growth and the fading of every
- * correction. A bound that is stated is exact, so no tolerance widens it.
+ * correction. A range has the allowance of its coordinate. A speed or an acceleration may
+ * pass its limit by what the tolerance of time takes away. Beside such a miss stands what every
+ * way through the same poses passes, which tells whether more time or another knot mends it.
  */
 export function limitRequirements(
-  { staging, pieces }: AutoMovieKinematicsBaseChecking.IProps,
+  { staging, schedule, pieces }: AutoMovieKinematicsBaseChecking.IProps,
   body: number,
   interval: IAutoMovieMotionInterval,
 ): IRequirement[] {
   const { id, rig } = staging.bodies[body]!;
   return rig.coordinates.flatMap(({ least, most, unit, of, link, by }, number): IRequirement[] => {
     const tolerance: number = coordinateTolerance(rig, number, staging.staging.tolerance);
-    const scale: number = tolerance > 0 ? tolerance : 1;
+    const past: number = coordinateAllowance(rig, number, staging.staging.tolerance);
     const freedom: IAutoMovieRigFreedom | null = coordinateFreedom(rig, number);
     const speed: number | undefined = freedom?.speed ?? (link < 0 ? rig.rig.channels?.find((one) => one.id === of)?.speed : undefined);
     const list: IRequirement[] = [];
@@ -54,9 +59,15 @@ export function limitRequirements(
         test: (asked) => ({
           missing: null,
           faults: joinFaults(
-            jointStretches(pieces, body, [number], asked).flatMap(({ start, seconds, curves }: IJointStretch): IFault[] =>
-              cubicFaults(cubicDerivative(curves[0]!, order), start, seconds, { least: low, most: high, tolerance: 0, scale, unit: per }),
-            ),
+            jointStretches(pieces, body, [number], asked).flatMap(({ start, seconds, curves }: IJointStretch): IFault[] => {
+              const own: Float64Array = cubicDerivative(curves[0]!, order);
+              const allowed: number = order === 0 ? past
+                : rateAllowance(schedule.phases, { start, end: start + seconds }, high, order, staging.staging.tolerance.time);
+              const faults: IFault[] = cubicFaults(own, start, seconds, { least: low, most: high, tolerance: allowed, scale: (order ? tolerance : past) || 1, unit: per });
+              if (order === 0) return faults;
+              const certain: number = certainExcess(own, seconds, order, high);
+              return faults.map((fault: IFault): IFault => ({ ...fault, certain: certain > allowed ? certain : 0 }));
+            }),
           ),
         }),
       });
@@ -83,8 +94,8 @@ export function limitRequirements(
               tableFaults(stretch, by.rows, 3, side, {
                 least: side === 1 ? 0 : -Infinity,
                 most: side === 1 ? Infinity : 0,
-                tolerance: 0,
-                scale,
+                tolerance: past,
+                scale: past || 1,
                 unit,
               }),
             ),

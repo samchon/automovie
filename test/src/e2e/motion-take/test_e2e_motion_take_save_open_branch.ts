@@ -27,8 +27,13 @@ import { M_AVERAGE } from "../../internal/people/M_AVERAGE";
  * 2. `open` reopens the saved take with the performer's pose.
  * 3. `branch` keeps the first stand and its timing and replaces the tail from
  *    1 s.
- * 4. A second `save` to the same destination, and `open` after an
- *    installed package or an authored file changed, are refused.
+ * 4. A second `save` to the same destination is refused. `open` after an
+ *    installed package or an authored file changed still plays the take and
+ *    names the change.
+ *
+ * @todo Waits for `AutoMovieHostMotionTake` to branch a scene that names a staging: a
+ *   branch names a performer, its action and further actions. Then the source declares
+ *   a staging whose tail differs, and the performance goes.
  */
 export async function test_e2e_motion_take_save_open_branch(): Promise<void> {
   const ORIGINAL: string = "authoring/source.ts";
@@ -178,6 +183,19 @@ export async function test_e2e_motion_take_save_open_branch(): Promise<void> {
   const root: string = await fs.mkdtemp(
     path.join(os.tmpdir(), "automovie-take-"),
   );
+
+  /** Reopen the take after one input changed: it plays, and one warning names that input. */
+  async function reopenChanged(input: string): Promise<void> {
+    const changed: Awaited<ReturnType<typeof AutoMovieHostMotionTake.open>> =
+      await AutoMovieHostMotionTake.open({ root, ...REOPEN });
+    assert(changed.success);
+    assert.deepEqual(changed.value.replay.sample.performers.map(({ id }) => id), ["actor"]);
+    const reasons: string[] = (changed.warnings ?? []).map(({ reason }) => reason)
+      .filter((reason) => reason.startsWith("take-provenance: "));
+    assert.equal(reasons.length, 1, JSON.stringify(reasons));
+    assert.ok(reasons[0]!.startsWith(`take-provenance: ${input} changed since save from `), reasons[0]);
+  }
+
   try {
     await writeProduction(root);
     const savedResult: Awaited<
@@ -251,7 +269,7 @@ export async function test_e2e_motion_take_save_open_branch(): Promise<void> {
     const joined: ReturnType<typeof continuation.branch.read> = continuation.branch.read({ filmSecond: 1 });
     assert.ok(joined.success);
 
-    // Refuses a duplicate destination and a changed install or source when reopened.
+    // Refuses a duplicate destination, and names a changed install or source when reopened.
     const installed: string = path.join(
       root, "node_modules", "@automovie", "motions", "index.cjs",
     );
@@ -264,16 +282,10 @@ export async function test_e2e_motion_take_save_open_branch(): Promise<void> {
     );
     try {
       await fs.appendFile(installed, "\n// changed install\n");
-      await assert.rejects(
-        AutoMovieHostMotionTake.open({ root, ...REOPEN }),
-        /take-provenance: npm:@automovie\/motions changed since save/u,
-      );
+      await reopenChanged("provenance.providers[npm:@automovie/motions].version");
       await fs.writeFile(installed, motions);
       await fs.appendFile(identity, "\n// changed\n");
-      await assert.rejects(
-        AutoMovieHostMotionTake.open({ root, ...REOPEN }),
-        /take-provenance: files\[authoring\/identity\.ts\]\.sha256 changed since save/u,
-      );
+      await reopenChanged("provenance.files[authoring/identity.ts].sha256");
     } finally {
       await fs.writeFile(installed, motions);
       await fs.writeFile(identity, authored);

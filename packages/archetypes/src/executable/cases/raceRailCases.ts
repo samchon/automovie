@@ -64,10 +64,11 @@ export const raceRailCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       {
         // Two straights of half the lap less one half circle, and a turn at either end.
-        name: "the oval is as long as its lap leaves it",
+        // The nearest post stands at most half a spacing beside a turn's far point.
+        name: "the oval is as long as its lap leaves it, over its posts",
         read: { type: "extent", along: "z" },
-        equals: 804.672 / 2 - 70 * Math.PI + 140,
-        within: 0.2,
+        least: 804.672 / 2 - 70 * Math.PI + 140 * Math.cos(3 / 70) + 0.09,
+        most: 804.672 / 2 - 70 * Math.PI + 140 + 0.09 + 1e-6,
       },
     ],
   },
@@ -77,6 +78,6 @@ export const raceRailCases: Readonly<Record<string, IArchetypeCase>> = {
         location: { file: "src/executable/cases/raceRailCases.ts", line: 77, column: 7 },
         lap: 900, radius: 150, height: 1.05, post: 0.045, spacing: 8, mass: 20,
       }),
-    refused: "lap",
+    faults: "lap",
   },
 };

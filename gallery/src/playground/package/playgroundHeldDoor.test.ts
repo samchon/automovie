@@ -1,5 +1,5 @@
 import { prepareGalleryModel } from "../../archetypes/prepareGalleryModel";
-import { GALLERY_CARS } from "../../scenes/data/GALLERY_CARS";
+import { GALLERY_STOCK } from "../../scenes/data/GALLERY_STOCK";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import { AutoMovieArchetypeCar } from "@automovie/archetypes";
@@ -64,7 +64,7 @@ function door(hinge: IAutoMovieVector3): IAutoMovieMotionDefinition {
 
 test("boarding holds the sedan at its cue while the driver door carries the handle", ({ onTestFinished }): void => {
   const declaration = AutoMovieArchetypeCar.create({
-    ...GALLERY_CARS.sedan, kind: "sedan", id: "car", location: playMovement.location,
+    ...GALLERY_STOCK.sedan.params, kind: GALLERY_STOCK.sedan.kind, id: "car", location: playMovement.location,
   }, 42);
   const built = prepareGalleryModel(declaration);
   if (!built.success) assert.fail(built.errors[0]!.reason);

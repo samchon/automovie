@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { BOXING_GLOVE_BANDS } from "../../internal/training-apparatus/BOXING_GLOVE_BANDS";
-import { BOXING_GLOVE_CUFF } from "../../internal/training-apparatus/BOXING_GLOVE_CUFF";
+import { BOXING_GLOVE_FORM } from "../../internal/training-apparatus/BOXING_GLOVE_FORM";
 import { BOXING_GLOVE_UNITS } from "../../internal/training-apparatus/BOXING_GLOVE_UNITS";
 import { BOXING_GLOVE_WEIGHTS } from "../../internal/training-apparatus/BOXING_GLOVE_WEIGHTS";
 import { createBoxingGloveArchetype } from "../../internal/training-apparatus/createBoxingGloveArchetype";
@@ -44,7 +44,7 @@ export namespace AutoMovieArchetypeBoxingGlove {
    * the figure, which places no contact. It holds until the author states a
    * `cuffShare`.
    */
-  export const CUFF: number = BOXING_GLOVE_CUFF;
+  export const CUFF: number = BOXING_GLOVE_FORM.cuffShare;
 
   /**
    * The affordance ids:
@@ -89,12 +89,10 @@ export namespace AutoMovieArchetypeBoxingGlove {
   > = BOXING_GLOVE_WEIGHTS;
 
   /**
-   * The parameters: the weight, and any free dimension fixed to a value inside
-   * its band.
+   * The parameters: the weight, and any free dimension the author states, inside
+   * its published range or not.
    */
-  export interface IParams extends Partial<
-    Record<Exclude<Dimension, "mass">, number>
-  > {
+  export interface IParams extends Partial<Record<Dimension, number>> {
     location: IAutoMovieCompilerLocation;
     width: number;
 
@@ -104,7 +102,7 @@ export namespace AutoMovieArchetypeBoxingGlove {
     /** How deep the padding gives under a measured load; rigid when absent. */
     squeeze?: IAutoMovieModelYieldSqueeze;
 
-    /** The glove's weight; drawn from the seed when absent. */
+    /** The glove's weight by the rules; drawn from the seed when neither it nor a `mass` is stated. */
     weight?: Weight;
 
     /** The model's id, unique in a scene; `boxingGlove` when absent. */

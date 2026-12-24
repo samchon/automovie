@@ -3,6 +3,7 @@ import type { IAutoMovieResolvedPieces, IAutoMovieStagedCurve } from "@automovie
 import type { ICurvePart } from "./ICurvePart";
 import type { ReportFinding } from "./ReportFinding";
 import { curveEnd } from "./curveEnd";
+import { cutCurve } from "./cutCurve";
 import { equalCurves } from "./equalCurves";
 
 /**
@@ -10,7 +11,7 @@ import { equalCurves } from "./equalCurves";
  *
  * Neighbours that state the same curve are one part, so a movement that runs on through a
  * change of the holder is written as it is. Otherwise a curve that reaches into the entry
- * of a neighbour states a second movement there, which is refused.
+ * of a neighbour states a second movement there. That is told, and the curve is cut.
  *
  * @param name What the curves say, for a finding.
  */
@@ -27,15 +28,17 @@ export function gatherParts(
     if (before && equalCurves(before.curve, curve)) parts[parts.length - 1] = { curve, interval: { start: before.interval.start, end: entry.interval.end } };
     else parts.push({ curve, interval: entry.interval });
   }
-  parts.forEach(({ interval: { start, end }, curve }, index) => {
+  return parts.map((part, index) => {
+    const { interval: { start, end }, curve } = part;
     const [first, last] = [curve.times[0]!, curveEnd(curve)];
-    if ((index === 0 || first >= start) && (index === parts.length - 1 || last <= end)) return;
+    const [begins, ends] = [index === 0 || first >= start, index === parts.length - 1 || last <= end];
+    if (begins && ends) return part;
     report({
       kind: "conflict", segments: ["bodies", entries[0]!.body], value: [first, last],
       expected: `A curve of ${name} inside ${start} to ${end} s`,
-      reason: `The curve of ${name} from ${start} to ${end} s covers ${first} to ${last} s, where another curve is stated.`,
+      reason: `The curve of ${name} from ${start} to ${end} s covers ${first} to ${last} s, where another curve is stated, so it is cut there.`,
       fix: "Cut the curve where the next one begins.",
     });
+    return { interval: part.interval, curve: cutCurve(curve, { start: begins ? -Infinity : start, end: ends ? Infinity : end }) };
   });
-  return parts;
 }

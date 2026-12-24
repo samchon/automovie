@@ -9,9 +9,10 @@ import type { IPageArchiveProducer } from "./IPageArchiveProducer";
 export const HUMAN_SKIN_PRODUCER: IPageArchiveProducer = {
   name: "human-skin",
   prepares: "prepareHumanSkinArchive",
+  entry: "prepareHumanSkinArchive",
   signed: false,
   fields: ["skin"],
   folder: ["human-skin"],
   address: (identity: string, sdkIdentity: string): string =>
-    AutoMovieCompiler.skinAddress(identity, sdkIdentity),
+    AutoMovieCompiler.jobAddress("human-skin", identity, sdkIdentity),
 };

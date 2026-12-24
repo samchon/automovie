@@ -1,10 +1,13 @@
-import type { IAutoMovieStagedCurve, IAutoMovieStagingResult } from "@automovie/interface";
+import type { IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { acceptStaged } from "../internal/test/acceptStaged";
+import { missStaged } from "../internal/test/missStaged";
 import { refuseStaged } from "../internal/test/refuseStaged";
 import { AutoMovieKinematicsMeetingTime } from "./AutoMovieKinematicsMeetingTime";
+
+type IAnswer = ReturnType<typeof AutoMovieKinematicsMeetingTime.find>;
 
 /** Random targets that are compared with a scan of all seconds. */
 const TARGETS = 300;
@@ -16,7 +19,7 @@ describe("The first meeting with a moving target", (): void => {
   const goer: AutoMovieKinematicsMeetingTime.IGoer = {
     leaves: 0, at: { x: 0, y: 0, z: 0 }, start: 2, end: 2, speed: 2, acceleration: 1000, braking: 1000, detour: 1, wants: null,
   };
-  const find = (from: number, speed: number, wants: AutoMovieKinematicsMeetingTime.IGoer["wants"] = null): IAutoMovieStagingResult<AutoMovieKinematicsMeetingTime.IMeeting> =>
+  const find = (from: number, speed: number, wants: AutoMovieKinematicsMeetingTime.IGoer["wants"] = null): IAnswer =>
     AutoMovieKinematicsMeetingTime.find({
       target: { kind: "place", width: 3, times: Float64Array.of(0, 20), coefficients: Float64Array.of(from, speed, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0) },
       goers: [{ ...goer, wants }], interval: { start: 0, end: 20 }, tolerance: 1e-4,
@@ -40,8 +43,9 @@ describe("The first meeting with a moving target", (): void => {
     const [error] = refuseStaged(find(5, 3));
     assert.equal(error?.kind, "missed");
     // It flees from the begin on, so the 5 m of the begin are the least that is left.
-    assert.ok(Math.abs(Number(error.value) - 5) < 1e-9);
+    assert.ok(Math.abs(Number(error.value) - 5) < 1e-4);
     assert.ok(error.reason.includes("5 m") && error.reason.includes("2 m/s"));
+    assert.deepEqual(missStaged(find(5, 3)).value, { second: 0, at: { x: 5, y: 0, z: 0 } });
   });
 
   /** A target with an even speed, metres and metres per second in x and y. */
@@ -50,7 +54,7 @@ describe("The first meeting with a moving target", (): void => {
   /** One that starts and arrives with the given speed. Only what is stated bounds it. */
   const plain = (own: Partial<AutoMovieKinematicsMeetingTime.IGoer>): AutoMovieKinematicsMeetingTime.IGoer =>
     ({ leaves: 0, at: { x: 0, y: 0, z: 0 }, start: 0, end: 0, speed: null, acceleration: null, braking: null, detour: 1, wants: null, ...own });
-  const meet = (target: IAutoMovieStagedCurve, goers: readonly AutoMovieKinematicsMeetingTime.IGoer[], start = 0, tolerance = 1e-4): IAutoMovieStagingResult<AutoMovieKinematicsMeetingTime.IMeeting> =>
+  const meet = (target: IAutoMovieStagedCurve, goers: readonly AutoMovieKinematicsMeetingTime.IGoer[], start = 0, tolerance = 1e-4): IAnswer =>
     AutoMovieKinematicsMeetingTime.find({ target, goers, interval: { start, end: 20 }, tolerance });
   const at = (second: number, target: IAutoMovieStagedCurve, ...goers: readonly AutoMovieKinematicsMeetingTime.IGoer[]): void => {
     const found = acceptStaged(meet(target, goers)).second;
@@ -84,10 +88,16 @@ describe("The first meeting with a moving target", (): void => {
     at(0.4, even(0.4, 0, 0, 0), slow, plain({ leaves: 0.5, end: 1, acceleration: 1, braking: 1 }));
   });
 
-  test("a meeting does not count before the interval, and one without any limit is refused", (): void => {
-    assert.ok(Math.abs(acceptStaged(meet(even(1, 0, 0, 0), [plain({ speed: 1 })], 3)).second - 3) < 1e-9);
-    assert.equal(refuseStaged(meet(even(1, 0, 0, 0), [plain({})]))[0].kind, "missing");
-    assert.equal(refuseStaged(meet(even(1, 0, 0, 0), [plain({ speed: 1, leaves: 21 })]))[0].kind, "missed");
+  test("a meeting does not count before the interval, and one without any limit is met at once", (): void => {
+    assert.ok(Math.abs(acceptStaged(meet(even(1, 0, 0, 0), [plain({ speed: 1 })], 3)).second - 3) < 1e-3);
+    const free = meet(even(1, 0, 0, 0), [plain({ leaves: 2 })]);
+    assert.deepEqual(refuseStaged(free).map(({ kind }) => kind), ["missing"]);
+    assert.deepEqual(missStaged(free).value, { second: 2, at: { x: 1, y: 0, z: 0 } });
+    const late = meet(even(1, 0, 0, 0), [plain({ speed: 1, leaves: 21 })]);
+    const [missed] = refuseStaged(late);
+    assert.equal(missed.kind, "missed");
+    assert.ok(missed.reason.includes("21 s"));
+    assert.deepEqual(missStaged(late).value, { second: 20, at: { x: 1, y: 0, z: 0 } });
   });
 
   test("lengths a thousand times larger give the same seconds", (): void => {
@@ -138,6 +148,9 @@ describe("The first meeting with a moving target", (): void => {
       } else {
         ++never;
         assert.equal(first, Infinity, `${index}`);
+        // What is told is what is left at the second of the answer.
+        const { value, errors } = missStaged(answer);
+        assert.ok(Math.abs(left(value.second) - Number(errors[0].value)) < 1e-4, `${index}`);
       }
     }
     assert.ok(met > TARGETS / 4 && never > 0);

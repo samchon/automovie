@@ -64,6 +64,13 @@ describe("truncateAndNormalizeWeights", (): void => {
     assert.equal(lone.joints[3], "leftTongueBladeMargin");
   });
 
+  test("gives a row without weight to the named joint", (): void => {
+    for (const row of [[], [["tongueTip", 0]]] as const) {
+      const { joints, weights } = truncateAndNormalizeWeights(row, "jaw");
+      assert.deepEqual([joints[0], weights], ["jaw", [1, 0, 0, 0]]);
+    }
+  });
+
   test("keeps unused padding slots strictly zero under IEEE-754 rounding residue", (): void => {
     // 0.5 + (0.5 - 2^-54) rounds to 1.0 in binary64, so 1 - w0 - w1 = 2^-54 > 0.
     // Slot 2 and slot 3 are inactive padding and must remain exact 0.

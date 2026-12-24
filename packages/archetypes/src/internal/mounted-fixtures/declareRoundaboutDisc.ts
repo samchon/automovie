@@ -4,6 +4,7 @@ import type { AutoMovieArchetypeRoundabout } from "../../models/architecture/str
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { authoredDraw } from "../device-parts/authoredDraw";
 import { ROUNDABOUT_DISC_UNITS } from "./ROUNDABOUT_DISC_UNITS";
 
@@ -115,7 +116,7 @@ export function declareRoundaboutDisc(
         at: { part: "platform", align: { y: "max" } },
         course: { type: "circle" },
         count: params.bars ?? BARS,
-        sites: [
+        sites: touching([
           {
             id: "bar",
             kind: "handle",
@@ -134,7 +135,7 @@ export function declareRoundaboutDisc(
             length: grip,
             aperture: quantity<Dimension>("barDiameter"),
           },
-        ],
+        ]),
       },
     ],
     connections: [
@@ -143,7 +144,7 @@ export function declareRoundaboutDisc(
         child: { part: "platform", align: { y: "max" } },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "platform",
         kind: "surface",
@@ -151,7 +152,7 @@ export function declareRoundaboutDisc(
         width: across,
         depth: across,
       },
-    ],
+    ]),
     physics: { mass: quantity<Dimension>("mass"), material: "steel" },
   };
 }

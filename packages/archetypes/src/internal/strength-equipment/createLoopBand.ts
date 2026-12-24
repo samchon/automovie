@@ -11,6 +11,7 @@ import { authoredLimits } from "../authored-measures/authoredLimits";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { RESISTANCE_BAND_UNITS } from "./RESISTANCE_BAND_UNITS";
 import { declareSwivel } from "./declareSwivel";
 
@@ -87,7 +88,6 @@ export function createLoopBand(
       surface: "rubber",
       shape: {
         type: "tube",
-        segments: 12,
         arc,
         stations: [
           { y: scaled(-0.5, width), inner: inside, outer: outside },
@@ -132,7 +132,7 @@ export function createLoopBand(
       from: { part: "bend-near", axes: "model", offset: { y: scaled(side, run) } },
       to: { part: "bend-far", axes: "model", offset: { y: scaled(side, run) } },
     })),
-    sites: ends.flatMap(({ part, grip, hole, side }): Node<IAutoMovieModelSite<Affordance>>[] => [
+    sites: touching(ends.flatMap(({ part, grip, hole, side }): Node<IAutoMovieModelSite<Affordance>>[] => [
       {
         id: grip,
         kind: "handle",
@@ -172,7 +172,7 @@ export function createLoopBand(
             } satisfies Node<IAutoMovieModelSite<Affordance>>,
           ]
         : []),
-    ]),
+    ])),
     physics: { mass: quantity<Dimension>("mass"), material: "rubber" },
   };
 }

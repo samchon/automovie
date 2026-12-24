@@ -1,11 +1,12 @@
 import { AutoMovieArchetypeDog } from "@automovie/archetypes";
 import type { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
-import { AutoMovieMotionLegged, AutoMovieMotionQuadrupedGait } from "@automovie/motions";
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieExportFile,
   IAutoMovieModel,
+  IAutoMovieStaging,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieRenderPreparedModel } from "@automovie/render";
 import assert from "node:assert/strict";
@@ -13,12 +14,21 @@ import * as THREE from "three";
 
 import { deliverExport } from "../../fixtures/e2e-template-sdk/internal/deliverExport";
 import { modelExport } from "../../fixtures/e2e-template-sdk/internal/modelExport";
+import { sdkCruise } from "../../fixtures/e2e-template-sdk/internal/sdkCruise";
+import { sdkFrames } from "../../fixtures/e2e-template-sdk/internal/sdkFrames";
+import { sdkPlay } from "../../fixtures/e2e-template-sdk/internal/sdkPlay";
+import { sdkStage } from "../../fixtures/e2e-template-sdk/internal/sdkStage";
+import { sdkTrot } from "../../fixtures/e2e-template-sdk/internal/sdkTrot";
 import type { IPlayedModel } from "../../internal/export/IPlayedModel";
-import { playEntity } from "../../internal/export/playEntity";
+import { drawnModel } from "../../internal/export/drawnModel";
+import { playStaged } from "../../internal/export/playStaged";
 import type { IExportPlay } from "./IExportPlay";
 import { prepareExportPlay } from "./prepareExportPlay";
 
 const location: IAutoMovieCompilerLocation = { file: "createExportCoat.ts", line: 28, column: 3 };
+
+/** Longer than the stride shown, so the trot goes on beyond the clip. */
+const STRIDES: number = 2;
 
 /**
  * Trot a dog through one stride, with its opening pose at rest as the control of
@@ -27,35 +37,25 @@ const location: IAutoMovieCompilerLocation = { file: "createExportCoat.ts", line
  */
 export function createExportCoat(compiler: AutoMovieCompiler, recipient: string): IExportCoat {
   const dog = AutoMovieArchetypeDog.create({ ...AutoMovieArchetypeDog.REFERENCE, id: "dog", location }, 1);
-  const table: AutoMovieMotionQuadrupedGait.ITable = AutoMovieMotionQuadrupedGait.dogTrot({
-    reference: 0.55, scaling: "absolute", follow: { fore: 0.3, hind: 0.3 },
-    bob: 0, nod: { range: 0, timing: "bob" },
-    lift: { fore: 0.04, hind: 0.04 }, fold: { fore: 45, hind: 30 },
-  });
-  const { trot } = table.gaits;
-  assert.ok(trot);
-  const { speed, stride } = trot.rows[0]!;
-  const played: playEntity.IPlayed = playEntity(compiler, dog, AutoMovieMotionLegged.move({
-    table,
-    model: { type: "reference", target: dog.type, id: dog.id, location },
-    ground: { type: "plane", height: 0 },
-    trajectory: {
-      start: { x: 0, z: 0, heading: 0 },
-      // Longer than the stride shown, so the trot goes on beyond the clip.
-      legs: [{ kind: "straight", length: 2 * speed * stride }],
-      cruise: speed, startSpeed: speed, endSpeed: speed,
-    },
-  }), stride);
-  const heights: number[] = [];
+  const { SPEED: speed, STRIDE: stride } = sdkTrot;
+  const staging: IAutoMovieStaging = sdkCruise(sdkStage(compiler, {
+    id: "export-coat", location, end: sdkFrames.moment("start", STRIDES * stride),
+    things: [{ model: dog, at: { x: 0, y: 0, z: 0 } }],
+    statements: [sdkTrot.steps({ id: "trots", dog: dog.id, location, strides: STRIDES })],
+  }), [{ body: dog.id, speed, seconds: STRIDES * stride }]);
+  const take: sdkPlay.IPlayed = sdkPlay("a dog trots", compiler, staging);
+  const played: playStaged.IPlayed = playStaged({ ...drawnModel(compiler, dog), played: take, body: dog.id, duration: stride });
+  const { position: begun } = take.place(dog.id, null, 0);
   const play: IExportPlay = prepareExportPlay("trotting dog", played, recipient, (
     seconds: number,
     { root, parts }: IPlayedModel.IFrame,
   ): number[] => {
     const { x, y, z } = root.translation;
-    // Constant speed along +Z is a reference for the way that no package gives.
-    assert.ok(Math.hypot(x, z - speed * seconds) <= 1e-6, `The dog strays from its way at ${seconds} s.`);
-    heights.push(y);
-    assert.ok(checkFeet(played, seconds) > 0, "The gait moves no foot.");
+    // Constant speed along +Z at one height is a reference for the way that no package gives.
+    const at: IAutoMovieVector3 = take.place(dog.id, null, seconds).position;
+    const stray: number = Math.hypot(at.x - begun.x, at.y - begun.y, at.z - begun.z - speed * seconds);
+    assert.ok(stray <= staging.tolerance.distance, `The dog strays ${stray} m from its way at ${seconds} s.`);
+    checkFeet(take, dog.id, seconds);
     const vertices: number[] = measure({ ...played.model, parts: [...parts!] }, new THREE.Matrix4().compose(
       new THREE.Vector3(x, y, z), new THREE.Quaternion().copy(root.rotation), new THREE.Vector3(1, 1, 1),
     ));
@@ -63,8 +63,7 @@ export function createExportCoat(compiler: AutoMovieCompiler, recipient: string)
       assert.ok(vertices[i]! >= -SUNK, `The dog is ${-vertices[i]!} m under the ground at ${seconds} s.`);
     return vertices;
   });
-  const range: number = Math.max(...heights) - Math.min(...heights);
-  assert.ok(range <= trot.bob + 1e-6, `The body rises and falls ${range} m and its gait declares ${trot.bob} m.`);
+  assert.deepEqual(plantedFeet(take, dog.id), ["leftFore", "leftHind", "rightFore", "rightHind"], "The trot plants every foot.");
   const opening: IAutoMovieModel = { ...played.model, parts: [...played.read(0).parts!] };
   return {
     play,
@@ -89,33 +88,21 @@ interface IExportCoat {
 /** Metres that a part of the coat may lie under the ground, as hair and a pad give way. */
 const SUNK: number = 0.002;
 
-/**
- * Every foot between its touchdown and its lift-off is on the ground.
- *
- * @returns How many feet the gait plants.
- */
-function checkFeet({ body }: playEntity.IPlayed, seconds: number): number {
-  const time: number = body.start + seconds;
-  assert.ok(body.entity);
-  let feet: number = 0;
-  for (const { id } of body.entity.effectors) {
-    const changes = body.instants.flatMap(({ name, time: at }): { readonly on: boolean; readonly at: number }[] => {
-      const [, foot, change] = /^(.+)(On|Off)\d+$/u.exec(name) ?? [];
-      return foot === id ? [{ on: change === "On", at }] : [];
-    });
-    if (!changes.length) continue;
-    ++feet;
-    const last = changes.filter(({ at }): boolean => at <= time).at(-1);
-    const next = changes.find(({ at }): boolean => at > time);
-    if (last === undefined ? next!.on : !last.on) continue;
-    const contact = body.frame("effector", id, time);
-    assert.ok(contact, id);
-    assert.ok(
-      Math.abs(contact.position.y) <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
-      `${id} stands ${contact.position.y} m above the ground at ${seconds} s.`,
-    );
+/** Every foot between its touchdown and its lift-off is on the ground. */
+function checkFeet(take: sdkPlay.IPlayed, dog: string, second: number): void {
+  for (const foot of plantedFeet(take, dog, second)) {
+    const { y } = take.place(dog, foot, second).position;
+    assert.ok(Math.abs(y) <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE, `${foot} stands ${y} m above the ground at ${second} s.`);
   }
-  return feet;
+}
+
+/** Name the sites of a body that the motion holds on something at a second, or at any one. */
+function plantedFeet({ motion }: sdkPlay.IPlayed, body: string, second?: number): readonly string[] {
+  const number: number = motion.bodies.findIndex(({ id }): boolean => id === body);
+  const { rig } = motion.bodies[number]!;
+  return [...new Set(motion.relations.flatMap(({ interval, b }): readonly string[] =>
+    b.type === "fixed" && b.body === number && b.site >= 0 && (second === undefined || (interval.start <= second && second <= interval.end))
+      ? [rig.rig.sites![b.site]!.id] : []))].sort();
 }
 
 /** Draw the one skin of a posed model and place its vertices. */

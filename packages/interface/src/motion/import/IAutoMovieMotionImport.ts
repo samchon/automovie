@@ -1,19 +1,12 @@
 import type { IAutoMovieClip } from "../../core/IAutoMovieClip";
 import type { AutoMovieExternalModelResourceResolver } from "../../model/AutoMovieExternalModelResourceResolver";
 import type { IAutoMovieQuaternion } from "../../geometry/primitive/IAutoMovieQuaternion";
+import type { IAutoMovieTransform } from "../../geometry/primitive/IAutoMovieTransform";
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
-import type { IAutoMovieHumanoidRetargetProps } from "../entity/prop/IAutoMovieHumanoidRetargetProps";
-import type { IAutoMovieImportedNodeMotionProps } from "../entity/prop/IAutoMovieImportedNodeMotionProps";
 import type { IAutoMovieExternalMotionNodeInspection } from "../retarget/IAutoMovieExternalMotionNodeInspection";
 import type { IAutoMovieExternalMotionSource } from "../retarget/IAutoMovieExternalMotionSource";
-import type { IAutoMovieImportedNodeBoneMapping } from "../retarget/IAutoMovieImportedNodeBoneMapping";
 
-/**
- * Resident source motion in metres, right-handed Y-up space and local seconds.
- *
- * @todo Waits for the engine to map one joint tree to another by data. Then any
- *   joint tree, and that mapping, replace this type.
- */
+/** Resident source motion of any body in metres, right-handed Y-up space and local seconds. */
 export interface IAutoMovieMotionImport {
   /** The bytes read and how they were interpreted. */
   reading: IAutoMovieMotionImport.IReading;
@@ -21,20 +14,14 @@ export interface IAutoMovieMotionImport {
   /** Source-local rests and parent links. IDs identify nodes even when names repeat. */
   nodes: IAutoMovieExternalMotionNodeInspection[];
 
-  /** Node clips in file order. Each take owns its sample storage. */
+  /** Node clips in file order, empty for a file without one. Each owns its samples. */
   takes: IAutoMovieClip[];
 
-  /** Declared VRMA slots or unambiguous proposals from source names. Confirm before use. */
-  mapping: IAutoMovieImportedNodeBoneMapping[];
-
-  /** Nodes that carry expression weights. Present only when a VRMA declares one. */
-  expressions?: IAutoMovieMotionImport.IExpression[];
-
-  /** Declared VRMA gaze. */
-  lookAt?: IAutoMovieMotionImport.ILookAt;
+  /** What the file itself says about its nodes. */
+  declared: IAutoMovieMotionImport.IDeclared;
 }
 
-/** File interpretation and explicit clinical transfer. */
+/** File interpretation and the record from which a rig is fitted. */
 export namespace IAutoMovieMotionImport {
   /** BVH does not declare a universal length unit or facing. */
   export interface IBvh {
@@ -89,11 +76,11 @@ export namespace IAutoMovieMotionImport {
     /** What the caller declared because the file could not. `null` when nothing. */
     options: Pick<IBvh, "metersPerUnit" | "basis"> | null;
 
-    /** What was read otherwise than written, in file order. Empty for none. */
+    /** What was mended, left out or read otherwise than written. Empty for none. */
     findings: IFinding[];
   }
 
-  /** One observation about a legal file. */
+  /** One observation about the file. */
   export interface IFinding {
     /** Place in the file. */
     path: string;
@@ -115,20 +102,51 @@ export namespace IAutoMovieMotionImport {
     digest: string;
   }
 
-  /** One VRM expression. The X translation of its node is the weight, clamped to [0, 1]. */
-  export interface IExpression {
-    /** Expression name, unique across both kinds. */
+  /**
+   * What a file declares of its nodes, as proposals for the map of a fit. All is empty
+   * where the format or the file declares nothing. No name of a node is guessed at.
+   */
+  export interface IDeclared {
+    /** Nodes with the name of the joint that they stand for, such as a bone of VRM. */
+    pairs: IDeclaredPair[];
+
+    /** Numbers of a track that have a meaning of their own, such as a VRM expression. */
+    channels: IDeclaredChannel[];
+
+    /** The gaze, or `null` when none is declared. */
+    gaze: IGaze | null;
+  }
+
+  /** One node and the joint that the file says it is. */
+  export interface IDeclaredPair {
+    /** Node ID. */
+    from: string;
+
+    /** Name of the joint in the words of the format. */
     name: string;
+  }
 
-    /** Whether VRM defines the name or the file does. */
-    kind: "preset" | "custom";
-
-    /** Node whose X translation holds the weight. */
+  /** One number of a track with its name. */
+  export interface IDeclaredChannel {
+    /** Node ID. */
     node: string;
+
+    /** Which track of it. */
+    path: "translation" | "weights";
+
+    /**
+     * Which number of it, from 0.
+     *
+     * @type uint
+     */
+    component: number;
+
+    /** Name that the file gives it, unique in the file. */
+    name: string;
   }
 
   /** VRM gaze. The local rotation of its node is the gaze direction, +Z ahead. */
-  export interface ILookAt {
+  export interface IGaze {
     /** Node whose rotation holds the direction, or `null` when undeclared. */
     node: string | null;
 
@@ -136,24 +154,13 @@ export namespace IAutoMovieMotionImport {
     offsetFromHeadBone: IAutoMovieVector3 | null;
   }
 
-  /** An inspected source with an explicitly confirmed node map and take. */
-  export interface ISelection extends Pick<
-    IAutoMovieImportedNodeMotionProps,
-    "motionId" | "tolerance" | "sampleRate"
-  > {
-    /**
-     * Borrow the unmodified result of inspection while converting the take.
-     *
-     * The rest of every mapped node must hold the VRM T-pose. Its local axes may
-     * turn freely.
-     */
-    source: Pick<
-      IAutoMovieMotionImport,
-      "reading" | "nodes" | "takes" | "expressions" | "lookAt"
-    >;
+  /** One take of an inspected source. */
+  export interface ISelection {
+    /** Borrow the result of inspection for the call. */
+    source: IAutoMovieMotionImport;
 
     /**
-     * The pinned file the bytes must match, with the conversion that produced it
+     * The pinned file the bytes should match, with the conversion that produced it
      * when the performance arrived in another format. Absent when the production
      * pins none.
      */
@@ -161,33 +168,48 @@ export namespace IAutoMovieMotionImport {
 
     /** Take ID from this source. */
     take: string;
-
-    /** Confirmed one-to-one node-to-bone mapping that includes hips. */
-    mapping: readonly IAutoMovieImportedNodeBoneMapping[];
-
-    /** ID of the returned source skeleton. */
-    skeleton: string;
   }
 
-  /** Reusable source arguments for Core retargeting. Supply each target and its contact policy separately. */
-  export interface IPrepared extends Pick<
-    IAutoMovieHumanoidRetargetProps,
-    "source" | "motion"
-  > {
-    /** Source tracks the motion does not carry, in take order. */
-    omitted: IOmitted[];
+  /**
+   * One take of a file, ready to be fitted to any number of rigs.
+   *
+   * `clip` and `links` are arguments of the fit as they stand. The author states the
+   * map, for which `declared` holds proposals.
+   */
+  export interface IPrepared {
+    /** The take with its tracks as the file states them. */
+    readonly clip: IAutoMovieClip;
 
-    /** What the motion was converted from. */
-    receipt: IReceipt;
+    /** Every node of the file, those above the moving ones and static helpers too. */
+    readonly links: readonly ILink[];
+
+    /** What the file declares of them. */
+    readonly declared: IDeclared;
+
+    /** What the record was made from. */
+    readonly receipt: IReceipt;
+
+    /** What does not agree with the selection, and what was taken instead. Empty for none. */
+    readonly findings: readonly IFinding[];
   }
 
-  /** The inputs that decide a converted motion. */
+  /** One node of the file as a link of the recorded body. */
+  export interface ILink {
+    /** Node ID, by which the tracks name it. */
+    readonly id: string;
+
+    /** ID of the node that carries it, or `null` for a topmost one. */
+    readonly parent: string | null;
+
+    /** Its rest in its parent, metres. */
+    readonly rest: IAutoMovieTransform;
+  }
+
+  /** The inputs of a prepared take. */
   export interface IReceipt {
     /**
-     * `sha256:` digest of what was read, what was chosen and what came out: the
-     * nodes, the take, the expressions and gaze, the mapping, the tolerance, the
-     * sample rate, and the converted skeleton and motion. Equal keys give equal
-     * motion. The bytes and the path are not in it.
+     * `sha256:` digest of the links and tracks. Equal keys give equal motion on any
+     * rig. The bytes, the path and the names are not in it.
      *
      * @pattern ^sha256:[0-9a-f]{64}$
      */
@@ -199,36 +221,7 @@ export namespace IAutoMovieMotionImport {
     /** Copy of the pinned file, or `null` when the selection named none. */
     file: IAutoMovieExternalMotionSource | null;
 
-    /** Converted take. */
+    /** ID of the take. */
     take: string;
-
-    /** Copy of the confirmed mapping. */
-    mapping: IAutoMovieImportedNodeBoneMapping[];
-  }
-
-  /** One source track a clinical motion cannot carry. */
-  export interface IOmitted {
-    /** Animated source node. */
-    node: string;
-
-    /** Animated property. */
-    path: "translation" | "rotation" | "scale" | "weights";
-
-    /**
-     * Why it is left out:
-     *
-     * - `expression`: the node holds an expression weight.
-     * - `lookAt`: the node holds the gaze direction.
-     * - `scale`, `weights`: a clinical pose has no such channel.
-     * - `translation`: only hips may translate.
-     * - `unmapped`: no bone is mapped to the node.
-     */
-    reason:
-      | "expression"
-      | "lookAt"
-      | "scale"
-      | "weights"
-      | "translation"
-      | "unmapped";
   }
 }

@@ -1,5 +1,7 @@
 import type { IAutoMovieModel } from "@automovie/interface";
 
+import type { IHumanAppearanceFinding } from "../appearance-model/IHumanAppearanceFinding";
+
 /** A prepared skin's model with its authored appearance carried inside it. */
 export interface IHumanTexturedSkin {
   /**
@@ -20,4 +22,7 @@ export interface IHumanTexturedSkin {
    * @minimum 0
    */
   readonly clipped: number;
+
+  /** Where the drawn skin departs from the authored one. */
+  readonly findings: readonly IHumanAppearanceFinding[];
 }

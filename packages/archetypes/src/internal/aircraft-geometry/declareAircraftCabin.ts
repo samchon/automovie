@@ -9,7 +9,8 @@ import type { AutoMovieArchetypeAircraft } from "../../models/vehicles/air/AutoM
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-import type { AircraftLength, IAircraftPieces } from "./IAircraftPieces";
+import type { AircraftLength } from "./AircraftLength";
+import type { IAircraftPieces } from "./IAircraftPieces";
 
 type Dimension = AutoMovieArchetypeAircraft.Dimension;
 type Outline = IAutoMovieModelDeclaration.IBind<
@@ -17,13 +18,6 @@ type Outline = IAutoMovieModelDeclaration.IBind<
   Dimension
 >[];
 
-const GLASS: string = "#a9c4d6";
-const TRIM: string = "#55595f";
-const CLOTH: string = "#7d7468";
-const DARK: string = "#26282b";
-
-/** Free room round a door in its frame and the width of the frame's rail, metres. */
-const LEAF = { play: 0.005, rail: 0.06 } as const;
 
 /** The two sides, left at +X, with the edge of a part that meets the skin. */
 const SIDES = [
@@ -44,7 +38,6 @@ const SIDEWAYS = { y: -90 } as const;
  */
 export function declareAircraftCabin(props: {
   build: AutoMovieArchetypeAircraft.IBuild;
-  color: string;
   firewall: AircraftLength;
   lead: AircraftLength;
   trail: AircraftLength;
@@ -54,9 +47,12 @@ export function declareAircraftCabin(props: {
   cowl: AircraftLength;
   half: AircraftLength;
 }): IAircraftPieces {
-  const { build, color, firewall, lead, trail, bottom, roof, cowl, half } =
-    props;
-  const { skin, door, seat, panel, yoke, pedals } = build;
+  const { build, firewall, lead, trail, bottom, roof, cowl, half } = props;
+  const { skin, door, seat, panel, yoke, pedals, fittings } = build;
+  const { bodyColor: color, glassColor: glass } = build;
+  const trim = { color: build.trimColor };
+  const dark = { color: build.controlColor };
+  const cloth = { color: build.seatColor, surface: "fabric" } as const;
   const parts: IAircraftPieces["parts"] = [];
   const connections: IAircraftPieces["connections"] = [];
   const joints: IAircraftPieces["joints"] = [];
@@ -84,7 +80,7 @@ export function declareAircraftCabin(props: {
   ): void => {
     parts.push({
       id,
-      color: DARK,
+      ...dark,
       shape: {
         type: "strut",
         radius,
@@ -119,10 +115,10 @@ export function declareAircraftCabin(props: {
   );
   parts.push({
     id: "windshield",
-    color: GLASS,
+    color: glass,
     shape: {
       type: "strut",
-      section: { width: scaled(2, inside), depth: 0.006 },
+      section: { width: breadth, depth: fittings.glass.windshield },
       from: { part: null, offset: { y: cowl, z: firewall } },
       to: { part: null, offset: { y: roof, z: lead } },
     },
@@ -191,26 +187,35 @@ export function declareAircraftCabin(props: {
       low,
       scaled(1 - door.window, difference<Dimension>(high, low)),
     );
-    const pane = frame(rear, front, waist, high, LEAF.rail);
+    const { leaf, handle } = fittings;
+    const pane = frame(rear, front, waist, high, leaf.rail);
     plate(
       `${side}-door`,
-      frame(rear, front, low, high, LEAF.play),
+      frame(rear, front, low, high, leaf.play),
       pane,
       skin,
       color,
     );
-    plate(`${side}-door-window`, pane, [], 0.004, GLASS);
+    plate(`${side}-door-window`, pane, [], fittings.glass.window, glass);
     const grasp = {
-      y: difference<Dimension>(waist, 0.04),
-      z: sum<Dimension>(rear, 0.14),
+      y: difference<Dimension>(waist, handle.below),
+      z: sum<Dimension>(rear, handle.ahead),
     };
-    const lever = [0.03, 0.025, 0.12] as const;
-    box(`${side}-door-handle`, lever, { x, ...grasp }, { x: outer }, {
-      color: TRIM,
-    });
-    box(`${side}-door-pull`, lever, { x: lining, ...grasp }, { x: inner }, {
-      color: TRIM,
-    });
+    const lever = [handle.proud, handle.height, handle.length] as const;
+    box(
+      `${side}-door-handle`,
+      lever,
+      { x, ...grasp },
+      { x: outer },
+      trim,
+    );
+    box(
+      `${side}-door-pull`,
+      lever,
+      { x: lining, ...grasp },
+      { x: inner },
+      trim,
+    );
     joints.push({
       id: `${side}Door`,
       kind: "hinge",
@@ -219,7 +224,7 @@ export function declareAircraftCabin(props: {
         offset: {
           x,
           y: scaled(0.5, sum<Dimension>(low, high)),
-          z: difference<Dimension>(front, LEAF.play),
+          z: difference<Dimension>(front, leaf.play),
         },
         facing: {
           out: { x: 0, y: -sign, z: 0 },
@@ -249,8 +254,8 @@ export function declareAircraftCabin(props: {
           facing: { out: { x: out, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         grip: "hook",
-        aperture: lever[1],
-        length: lever[2],
+        aperture: handle.height,
+        length: handle.length,
       });
     sites.push({
       id: `${side}Sill`,
@@ -271,31 +276,31 @@ export function declareAircraftCabin(props: {
     const place = sign * seat.across;
     const brow = difference<Dimension>(front, seat.behind);
     const top = sum<Dimension>(floor, seat.height);
-    const cushion = 0.4 * seat.height;
+    const { cushion, back, base } = fittings.seat;
     box(
       `${side}-seat`,
       [seat.width, cushion, seat.depth],
       { x: place, y: top, z: brow },
       { y: "max", z: "max" },
-      { color: CLOTH, surface: "fabric" },
+      cloth,
     );
     box(
       `${side}-seat-base`,
-      [0.7 * seat.width, seat.height - cushion, 0.7 * seat.depth],
+      [base.width, seat.height - cushion, base.depth],
       { x: place, y: floor, z: difference<Dimension>(brow, 0.5 * seat.depth) },
       { y: "min" },
-      { color: TRIM },
+      trim,
     );
     box(
       `${side}-seat-back`,
-      [seat.width, seat.back + cushion, 0.08],
+      [seat.width, seat.back + cushion, back],
       {
         x: place,
         y: difference<Dimension>(top, cushion),
         z: difference<Dimension>(brow, seat.depth),
       },
       { y: "min", z: "max" },
-      { color: CLOTH, surface: "fabric" },
+      cloth,
     );
     sites.push({
       id: `${side}Seat`,
@@ -310,18 +315,23 @@ export function declareAircraftCabin(props: {
     const face = sum<Dimension>(front, panel.ahead);
     const wheel = {
       y: sum<Dimension>(floor, yoke.height),
-      z: difference<Dimension>(face, yoke.push + 0.06),
+      z: difference<Dimension>(face, yoke.push + fittings.yoke.clear),
     };
+    const { grip } = fittings.yoke;
     // The column reaches through the panel as far as it is ever drawn out.
     bar(
       `${side}-column`,
-      0.012,
+      0.5 * fittings.yoke.column,
       { x: place, ...wheel },
-      { x: place, y: wheel.y, z: sum<Dimension>(face, yoke.pull + 0.05) },
+      {
+        x: place,
+        y: wheel.y,
+        z: sum<Dimension>(face, yoke.pull + fittings.yoke.spare),
+      },
     );
     bar(
       `${side}-yoke`,
-      0.015,
+      0.5 * fittings.yoke.bar,
       { x: place - yoke.width / 2, ...wheel },
       { x: place + yoke.width / 2, ...wheel },
     );
@@ -332,9 +342,9 @@ export function declareAircraftCabin(props: {
     for (const { horn, x: end } of horns) {
       bar(
         `${side}-yoke-${horn}-grip`,
-        0.014,
-        { x: end, y: difference<Dimension>(wheel.y, 0.04), z: wheel.z },
-        { x: end, y: sum<Dimension>(wheel.y, 0.1), z: wheel.z },
+        0.5 * grip.diameter,
+        { x: end, y: difference<Dimension>(wheel.y, grip.below), z: wheel.z },
+        { x: end, y: sum<Dimension>(wheel.y, grip.above), z: wheel.z },
       );
       sites.push({
         id: `${side}Yoke${horn === "left" ? "Left" : "Right"}Grip`,
@@ -346,8 +356,8 @@ export function declareAircraftCabin(props: {
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
         grip: "power",
-        aperture: 0.028,
-        length: 0.14,
+        aperture: grip.diameter,
+        length: grip.below + grip.above,
       });
     }
     const wheelParts = [
@@ -389,6 +399,7 @@ export function declareAircraftCabin(props: {
     );
 
     // ---- the pedals
+    const { pedal } = fittings;
     for (const [foot, across] of [
       ["left", pedals.apart / 2],
       ["right", -pedals.apart / 2],
@@ -396,14 +407,14 @@ export function declareAircraftCabin(props: {
       const id = `${side}-seat-${foot}-pedal`;
       box(
         id,
-        [0.09, 0.2, 0.02],
+        [pedal.width, pedal.height, pedal.thickness],
         {
           x: place + across,
           y: floor,
           z: sum<Dimension>(front, pedals.ahead),
         },
         { y: "min", z: "min" },
-        { color: DARK },
+        dark,
       );
       sites.push({
         id: `${side}Seat${foot === "left" ? "Left" : "Right"}Pedal`,
@@ -413,8 +424,8 @@ export function declareAircraftCabin(props: {
           align: { z: "min" },
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: -1, y: 0, z: 0 } },
         },
-        width: 0.09,
-        depth: 0.2,
+        width: pedal.width,
+        depth: pedal.height,
       });
     }
   }
@@ -443,29 +454,34 @@ export function declareAircraftCabin(props: {
   const face = sum<Dimension>(front, panel.ahead);
   box(
     "panel",
-    [scaled(2, inside), panel.height, 0.03],
+    [breadth, panel.height, fittings.panel.thickness],
     { y: cowl, z: face },
     { y: "max", z: "min" },
-    { color: DARK },
+    dark,
   );
   box(
     "glare-shield",
-    [scaled(2, inside), 0.015, difference<Dimension>(firewall, face)],
+    [breadth, fittings.panel.shield, difference<Dimension>(firewall, face)],
     { y: cowl, z: face },
     { y: "max", z: "min" },
-    { color: DARK },
+    dark,
   );
-  const shelf = difference<Dimension>(cowl, 0.7 * panel.height);
+  const { knob } = fittings;
+  const shelf = difference<Dimension>(cowl, knob.below);
   for (const [id, across] of [
-    ["throttle", 0.04],
-    ["flap-lever", -0.04],
+    ["throttle", knob.across],
+    ["flap-lever", -knob.across],
   ] as const) {
-    const tip = { x: across, y: shelf, z: difference<Dimension>(face, 0.09) };
-    bar(id, 0.006, { x: across, y: shelf, z: face }, tip);
+    const tip = {
+      x: across,
+      y: shelf,
+      z: difference<Dimension>(face, knob.reach),
+    };
+    bar(id, 0.5 * knob.stem, { x: across, y: shelf, z: face }, tip);
     parts.push({
       id: `${id}-knob`,
-      color: DARK,
-      shape: { type: "sphere", radius: 0.016 },
+      ...dark,
+      shape: { type: "sphere", radius: 0.5 * knob.diameter },
     });
     connections.push({
       parent: { part: null, offset: tip },
@@ -481,7 +497,7 @@ export function declareAircraftCabin(props: {
         facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 1, y: 0, z: 0 } },
       },
       grip: "precision",
-      aperture: 0.032,
+      aperture: knob.diameter,
     });
   }
   joints.push(
@@ -493,7 +509,7 @@ export function declareAircraftCabin(props: {
         axes: "model",
         facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
       },
-      travel: 0.07,
+      travel: knob.push,
       carries: ["throttle", "throttle-knob"],
       rides: null,
     },
@@ -502,10 +518,10 @@ export function declareAircraftCabin(props: {
       kind: "hinge",
       at: {
         part: null,
-        offset: { x: -0.04, y: shelf, z: face },
+        offset: { x: -knob.across, y: shelf, z: face },
         facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: -1 } },
       },
-      travel: 45,
+      travel: knob.turn,
       carries: ["flap-lever", "flap-lever-knob"],
       rides: null,
     },

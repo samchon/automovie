@@ -1,36 +1,53 @@
 import type { IHumanSkinNode } from "./IHumanSkinNode";
+import { HUMAN_FINGER_FORMS } from "./limb/HUMAN_FINGER_FORMS";
+import { HUMAN_TOE_FORMS } from "./limb/HUMAN_TOE_FORMS";
 
-const pair = (child: IHumanSkinNode, radius: number = 0): IHumanSkinNode => ({ type: "pair", radius, child });
-const union = (radius: number, ...children: IHumanSkinNode[]): IHumanSkinNode => ({ type: "union", radius, children });
-const cut = (radius: number, ...children: IHumanSkinNode[]): IHumanSkinNode => ({ type: "difference", radius, children });
+type IRadius = IHumanSkinNode.IBlend["radius"];
+
+const pair = (child: IHumanSkinNode, radius: IRadius = 0): IHumanSkinNode => ({ type: "pair", radius, child });
+const union = (radius: IRadius, ...children: IHumanSkinNode[]): IHumanSkinNode => ({ type: "union", radius, children });
+const cut = (radius: IRadius, ...children: IHumanSkinNode[]): IHumanSkinNode => ({ type: "difference", radius, children });
+const share = (part: number, ...of: string[]): IRadius => ({ share: part, of });
 /** A digit with its nail. */
-const digit = (name: string): IHumanSkinNode => union(1, name, `${name}Nail`);
+const digit = (name: string): IHumanSkinNode => union(share(0.5, `${name}Nail`), name, `${name}Nail`);
+
+const [THUMB, ...FINGERS]: string[] = Object.keys(HUMAN_FINGER_FORMS);
+const TOES: readonly string[] = Object.keys(HUMAN_TOE_FORMS);
+
+/** The seam of a part that lies on the skin of the head, and of a cut with a sharp rim. Millimetres. */
+const SEAM = { lay: 1, cut: 0.4 } as const;
 
 /**
  * How the parts of every person's skin join. Parts with a reflection are the
  * left ones.
  *
- * Own: two skins pass into each other as widely as the fold between them does:
- * the armpit and the groin 20 mm, the foot under the ankle 18 mm, the fingers
- * and the toes at their webs 10 mm and the thumb 16 mm. A digit hardly passes
- * into the one beside it. The lids and the lips lie on the skin of the head, so
- * their join only closes the seam. A join narrower than the finest cell of the coarser
- * part would break into specks.
+ * ESTIMATE: two skins pass into each other as widely as the fold between them
+ * does. Each width is a share of the half breadth of the smaller part: of the
+ * arm at the armpit, the thigh at the groin, the neck, the ankle, the smallest
+ * finger or toe at the webs, the thumb, half the ear and half the nose. The
+ * shares were read on one woman. The fingers join the hand one by one, since an
+ * edge between two of them would run on into the web. The toes lie so close that
+ * they would pass into each other by that width, so they join by a small one
+ * first. The ear rises steeply from the head, and its root is a groove. The lids
+ * and the lips lie on the skin of the head, so their join only closes the seam. A
+ * steep join narrower than the cells of the coarser part would break into teeth.
  */
-export const HUMAN_SKIN_ASSEMBLY: IHumanSkinNode = union(20,
-  cut(0.4,
-    // The neck of the trunk ends inside the head, so the mouth opens both.
-    union(20, "trunk",
-      // The rims of the nostril and the concha are round. The other cuts are sharp.
-      cut(1.8,
-        cut(1,
-          union(2.8, union(1, "head", "lips", pair("lids")), pair(union(1, union(2.5, "ear", "conchaBack"), "helix"))),
-          pair("nostril")),
-        pair("concha"))),
-    pair("globe"),
-    "lipSlit",
-    // Drawn from the size of the mouth where the surface is built.
-    "mouth.sac"),
-  pair(union(10, union(16, "arm", digit("thumb")), union(3, ...["index", "middle", "ring", "pinky"].map(digit)))),
-  pair(union(10, union(18, "leg", "foot"), union(3, ...["bigtoe", "indextoe", "middletoe", "ringtoe", "littletoe"].map(digit))), 5.6),
+export const HUMAN_SKIN_ASSEMBLY: IHumanSkinNode = union(share(0.1836, "leg"),
+  union(share(0.2298, "arm"),
+    cut(SEAM.cut,
+      // The neck of the trunk ends inside the head, so the mouth opens both.
+      union(share(0.3569, "head"), "trunk",
+        // The rim of the nostril is round. The other cuts are sharp.
+        cut(share(0.3209, "nostril"),
+          // The ear covers the walls of its hollow in the head.
+          union(share(0.5091, "ear"),
+            cut(SEAM.cut, union(SEAM.lay, "head", "lips", pair("lids")), pair("earHollow")), pair("ear")),
+          pair("nostril"))),
+      pair("globe"),
+      "lipSlit",
+      // Drawn from the size of the mouth where the surface is built.
+      "mouth.sac"),
+    pair(union(share(1.269, ...FINGERS), union(share(0.9804, THUMB!), "arm", digit(THUMB!)), ...FINGERS.map(digit)))),
+  pair(union(share(1.1377, ...TOES), union(share(1.2117, "foot"), "leg", "foot"), union(share(0.3413, ...TOES), ...TOES.map(digit))),
+    share(0.0514, "leg")),
 );

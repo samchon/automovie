@@ -54,7 +54,7 @@ export namespace AutoMovieArchetypeDeer {
     /**
      * Whether the deer bears antlers. Absent, it bears what its sex bears: a
      * male has them and a female none. True with an explicit female cohort is
-     * refused.
+     * reported.
      */
     antlers?: boolean;
 

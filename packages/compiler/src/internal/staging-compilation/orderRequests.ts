@@ -1,0 +1,37 @@
+import type { IAutoMovieStagingResult } from "@automovie/interface";
+import type { AutoMovieKinematicsStretchOrder } from "@automovie/kinematics";
+
+import type { ILooseRequest } from "./ILooseRequest";
+import type { IMovement } from "./IMovement";
+import type { IPassState } from "./IPassState";
+import type { ITimed } from "./ITimed";
+import { findingsOf } from "./findingsOf";
+import { groupLoose } from "./groupLoose";
+import { leadsOfRolling } from "./leadsOfRolling";
+
+/**
+ * Tell which loose things run together, and give each run its place in the order of the steps.
+ *
+ * Which things can meet follows from the ways that are stated, so it is asked as soon as these are laid
+ * and before the first step.
+ */
+export function orderRequests(
+  timed: ITimed,
+  movement: Pick<IMovement, "pieces">,
+  { durations }: Pick<IPassState, "durations">,
+): IAutoMovieStagingResult<ITimed> {
+  const { passes, staging, schedule, reads, begin, open } = timed;
+  const grouped: ReturnType<typeof groupLoose> = groupLoose(timed, movement);
+  findingsOf(grouped).forEach((finding) => passes.tell(finding));
+  const requests: readonly ILooseRequest[] = grouped.value;
+  if (requests.length === 0) return { success: true, value: timed };
+  const steps: IAutoMovieStagingResult<readonly AutoMovieKinematicsStretchOrder.IStep[]> = passes.orderStretches({
+    staging, schedule, reads, requests,
+    // A contact whose second a round has found waits for nobody any more.
+    open: open.filter(({ statement, open: { moment } }) => !durations.some((one) => one.statement === statement && one.bound.to === moment)).map((one) => one.open),
+    ...(begin === 0 ? {} : { begin }),
+  });
+  if (!steps.success) return steps;
+  const ordered: ITimed = { ...timed, steps: steps.value, requests };
+  return { success: true, value: { ...ordered, rolling: leadsOfRolling(ordered) } };
+}

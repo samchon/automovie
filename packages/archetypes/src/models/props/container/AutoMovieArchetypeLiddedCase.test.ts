@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 import { afterAll, describe, it } from "vitest";
 
 import { AutoMovieArchetypeLiddedCase } from "./AutoMovieArchetypeLiddedCase";
+import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;
 
@@ -101,7 +102,7 @@ describe("AutoMovieArchetypeLiddedCase", () => {
         opened.value.affordances.find((site) => site.id === id)!.frame,
         model.affordances.find((site) => site.id === id)!.frame,
       );
-    assert.ok(!model.reader.read({ type: "pose", state: { hinge: [120] } }).success);
+    requireDrawnFaults(model.reader.read({ type: "pose", state: { hinge: [120] } }));
   });
 
   it("gives up its load only with the lid up, and shuts over what fits", () => {
@@ -142,14 +143,14 @@ describe("AutoMovieArchetypeLiddedCase", () => {
     assert.ok(nclose(model.properties!.mass, 25.6, 1e-12));
   });
 
-  it("takes a case of an author's own size and refuses boards that leave no room", () => {
+  it("takes a case of an author's own size and reports boards that leave no room", () => {
     const own = { model: "specimen", width: 0.4, height: 0.25, depth: 0.3, mass: 4 } as const;
     const cavity = create({ ...own, wall: 0.012 }).affordances.find(({ id }) => id === "inside")!;
     assert.ok(nclose(cavity.width!, 0.376, 1e-12));
     assert.ok(nclose(cavity.height!, 0.226, 1e-12));
     assert.ok(nclose(cavity.depth!, 0.276, 1e-12));
-    assert.ok(!compile({ ...own, wall: 0.13 }).success);
-    assert.ok(!compile({ ...own, wall: 0 }).success);
+    requireDrawnFaults(compile({ ...own, wall: 0.13 }));
+    requireDrawnFaults(compile({ ...own, wall: 0 }));
   });
 
   it("turns each latch down off its keeper", () => {

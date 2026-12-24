@@ -5,11 +5,24 @@ description: Compiles motion declarations for any rig, from binding and scheduli
 
 # Motion compiler
 
-Bind the declared goals to the actual participants and their entry state. Keep motion independent of the sampling rate.
+To test a pass for generality, add an operation or bind a declaration, read [Declarations](declarations.md).
 
-| Task | Read |
-| --- | --- |
-| Test a pass for generality, add an operation, bind a nested call, validate a declaration or track what is fixed or live | [Declarations](declarations.md) |
-| Select and order work, decide what to prepare at each input, or handle a miss or refusal | [Execution](execution.md) |
-| Place an action, agree on a shared clock, transform rates or join moving actions | [Clocks](clocks.md) |
-| Share a value or settle a placement after an edit | [Reuse](reuse.md) |
+## Order the work
+
+- Record the keys on both sides of a window and the ancestors of its joints among its reads, because a changed key outside can change a sample inside.
+- Count entry states, contacts, cuts, subscribed events and mandatory checks among the demands on a movement. A trimmed movement can still supply a successor's entry.
+- A [valid miss](../../../../interface/.agents/skills/findings/SKILL.md#verdicts) skips the reads that only a hit needs. An action fails with another only through a declared hard dependency.
+- Keep planned events distinct from performed ones, and dispatch none when seeking a pose.
+
+## Agree on a clock
+
+- Project each shared instant once from its owning clock, and use `[start, end)` for adjacent spans with one-sided values at a cut. Frame rounding or an epsilon can transfer control to the wrong action.
+- Select an interval in film seconds before mapping it to local ones, because a rounded inverse can fall on either side of the cut.
+- Derive each role's feasible durations from its own entry and path, before the group's clock, and intersect the whole sets. The largest minimum of one role can lie in another role's gap. Keep a role that is not yet measured distinct from one that needs no time.
+- Publish one agreement to all roles. If none is feasible, publish the nearest and name which role misses it and by how much.
+
+## Join moving actions
+
+- Start from the displayed state at the cut, never from a pose at rest, and carry its rates, active supports and held objects. Match cycles at corresponding support phases.
+- Preserve constraints first, then decay residual offsets with continuous value and velocity, componentwise on a moving cut. Projecting angular velocity onto the offset axis loses transverse motion.
+- When an action is cut short, drop each of its events at or after the cut.

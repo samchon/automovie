@@ -2,7 +2,7 @@ import { AutoMovieArchetypeSculptingStand } from "../../models/props/household/A
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 
 const REFERENCE = AutoMovieArchetypeSculptingStand.REFERENCE;
 const stand = (
@@ -92,7 +92,7 @@ export const sculptingStandCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(stand, {
+  ...faultyCases(stand, {
     "sculpting-stand-narrow-disc": [
       { discDiameter: 0.04 },
       "The disc's edge lies clear of the column.",

@@ -4,9 +4,9 @@ import { describe, test } from "vitest";
 
 import { applyGuideCoverage } from "../material-textures/applyGuideCoverage";
 import { readMaterialShaderPatches } from "../material-textures/readMaterialShaderPatches";
-import { makeEdgeShellMaterial } from "../render-modes/makeEdgeShellMaterial";
 import { makeInverseDepthMaterial } from "../render-modes/makeInverseDepthMaterial";
 import { makeNormalizedDepthMaterial } from "../render-modes/makeNormalizedDepthMaterial";
+import { makeOutlineBodyMaterial } from "../render-modes/makeOutlineBodyMaterial";
 import { overrideRenderModeMaterials } from "../render-modes/overrideRenderModeMaterials";
 import { prepareGuideSlots } from "../render-modes/prepareGuideSlots";
 import { compileMaterialShaderSource } from "../test/render/compileMaterialShaderSource";
@@ -53,7 +53,7 @@ describe("vertex deformations", (): void => {
       (): THREE.ShaderMaterial =>
         makeNormalizedDepthMaterial({ law: "linear", near: 0, far: 10 }),
       makeInverseDepthMaterial,
-      (): THREE.ShaderMaterial => makeEdgeShellMaterial(0.01),
+      makeOutlineBodyMaterial,
     ])
       programs.push([
         prepareGuideSlots(made, make)(mesh, 1) as THREE.Material,

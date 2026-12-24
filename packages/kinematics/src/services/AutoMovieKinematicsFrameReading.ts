@@ -1,8 +1,11 @@
 import type {
+  IAutoMovieMotionInterval,
   IAutoMovieResolvedFrame,
+  IAutoMovieResolvedFrameDerived,
   IAutoMovieResolvedFrameLoose,
   IAutoMovieResolvedRig,
   IAutoMovieRigidTransform,
+  IAutoMovieStagedCurve,
   IAutoMovieStagingResult,
   IAutoMovieStagingVelocity,
 } from "@automovie/interface";
@@ -35,8 +38,14 @@ export namespace AutoMovieKinematicsFrameReading {
      */
     readonly bases: readonly (AutoMovieKinematicsTreeSweep.ISweep | null)[] | null;
 
-    /** Frames that stay where they were, by the number of their moment. */
+    /** Frames that stay where they were, by the number of their moment, and those that have a track of their own. */
     readonly kept: readonly IKept[];
+
+    /**
+     * Greatest error of a length, metres, as the staging of the frames states it. What lies in a
+     * surface by no more than this still stands on it, so a line that starts there meets it.
+     */
+    readonly tolerance: number;
   }
 
   /** What is read of a body. */
@@ -84,6 +93,26 @@ export namespace AutoMovieKinematicsFrameReading {
     readonly velocity?: Required<IAutoMovieStagingVelocity>;
   }
 
+  /**
+   * Where a frame is over time that no curve of a body leads: one that belongs to another
+   * movement than the one that is asked about, that of the bases, the ways and the additions
+   * alone or the one without some statements, and one that follows the points of a loose
+   * part. At one second it is an entry of `kept`.
+   */
+  export interface ITrack {
+    /** The frame. It is found again by what it says, since each statement has one of its own. */
+    readonly frame: IAutoMovieResolvedFrameDerived | IAutoMovieResolvedFrameLoose;
+
+    /** Seconds in which it is known. */
+    readonly interval: IAutoMovieMotionInterval;
+
+    /** Its place in the world, metres. */
+    readonly place: IAutoMovieStagedCurve;
+
+    /** Its attitude in the world, a quaternion. */
+    readonly attitude: IAutoMovieStagedCurve;
+  }
+
   /** One frame in the world. */
   export interface IPlaced {
     /** Its place and attitude. */
@@ -106,9 +135,14 @@ export namespace AutoMovieKinematicsFrameReading {
    * surface, kept from another moment, or where a base alone would have it. The
    * solve, the measures, the player and the judge all read it here.
    *
-   * A frame without a place is refused with its reason: a line that meets no
-   * surface, or an aim at its own origin. It changes nothing. The cost is a few
-   * steps for each frame, and one search for each frame on a surface.
+   * Where a rule names no single attitude, one is assumed and a warning tells
+   * which: an aim at its own origin keeps the attitude from which it is aimed, one
+   * straight backwards turns about the frame's own `+Y`, one along its upright
+   * direction takes the least turn, and a mean without a nearest rotation takes that
+   * of the greatest weight. A line that meets no surface leaves its frame where it
+   * starts, and a frame whose `+Z` stands on the surface is laid by its `+Y`. A frame
+   * without a place, such as one on a body that is absent, is told with its reason. The cost is a few steps for each frame, and one
+   * search for each frame on a surface.
    */
   export function place(props: IProps): IAutoMovieStagingResult<readonly IPlaced[]> {
     return placeFrames(props);

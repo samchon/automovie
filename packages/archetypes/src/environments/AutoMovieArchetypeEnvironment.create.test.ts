@@ -13,6 +13,7 @@ import { describe, test } from "vitest";
 
 import { requireArchetypeFixture } from "../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeEnvironment } from "./AutoMovieArchetypeEnvironment";
+import { requireDrawnFaults } from "../executable/cases/internal/requireDrawnFaults";
 
 /** A crate a hand's width across and as high as a shin. */
 const CRATE: IAutoMovieModelDeclaration = {
@@ -80,7 +81,7 @@ describe("AutoMovieArchetypeEnvironment.create references", (): void => {
     );
   });
 
-  test("refuses an anchor no entry has, naming the anchors there are", (): void => {
+  test("reports an anchor no entry has, naming the anchors there are", (): void => {
     const result = compileEnvironment({ location: { file: "src/environments/AutoMovieArchetypeEnvironment.create.test.ts", line: 84, column: 20 },
       id: "site",
       entries: [
@@ -88,21 +89,21 @@ describe("AutoMovieArchetypeEnvironment.create references", (): void => {
         { id: "cup", type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.create.test.ts", line: 88, column: 22 }, content: cup(), place: { on: ["table", "side"] } },
       ],
     });
-    assert.ok(!result.success);
-    const refused = result.errors.find(
+    const faults = requireDrawnFaults(result);
+    const fault = faults.find(
       ({ path }) => path === "$.entries.cup.place.on",
     );
-    assert.ok(refused !== undefined, JSON.stringify(result.errors));
-    assert.deepEqual(refused.value, ["table", "side"]);
+    assert.ok(fault !== undefined, JSON.stringify(faults));
+    assert.deepEqual(fault.value, ["table", "side"]);
     assert.ok(
-      "feasible" in refused &&
-        refused.feasible?.kind === "alternatives" &&
-        refused.feasible.values.includes("table/top"),
-      JSON.stringify(refused),
+      "feasible" in fault &&
+        fault.feasible?.kind === "alternatives" &&
+        fault.feasible.values.includes("table/top"),
+      JSON.stringify(fault),
     );
   });
 
-  test("refuses entries that stand on each other, naming the circle once", (): void => {
+  test("reports entries that stand on each other, naming the circle once", (): void => {
     const result = compileEnvironment({ location: { file: "src/environments/AutoMovieArchetypeEnvironment.create.test.ts", line: 106, column: 20 },
       id: "site",
       entries: [
@@ -111,9 +112,9 @@ describe("AutoMovieArchetypeEnvironment.create references", (): void => {
         { id: "c", type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.create.test.ts", line: 111, column: 20 }, content: cup() },
       ],
     });
-    assert.ok(!result.success);
-    assert.equal(result.errors.length, 1, JSON.stringify(result.errors));
-    assert.match(result.errors[0]!.path, /^\$\.entries\.(a|b)\.place\.on$/);
-    assert.match(result.errors[0]!.reason, /wait for each other/);
+    const faults = requireDrawnFaults(result);
+    assert.equal(faults.length, 1, JSON.stringify(faults));
+    assert.match(faults[0]!.path, /^\$\.entries\.(a|b)\.place\.on$/);
+    assert.match(faults[0]!.reason, /wait for each other/);
   });
 });

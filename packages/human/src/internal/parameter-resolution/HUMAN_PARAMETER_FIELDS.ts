@@ -86,6 +86,7 @@ export const HUMAN_PARAMETER_FIELDS: IHumanParameterLayout<
           posteriorCrotchLength: { type: "range", min: 120, max: 800, optional: true },
           kyphoticAngle: { type: "range", min: 10, max: 100, optional: true },
           lordoticAngle: { type: "range", min: 5, max: 90, optional: true },
+          craniovertebralAngle: { type: "range", min: 10, max: 90, optional: true },
           thumbBreadth: { type: "range", min: 10, max: 40, optional: true },
           bodyFatPercentage: { type: "range", min: 3, max: 70, optional: true },
         },
@@ -122,6 +123,7 @@ export const HUMAN_PARAMETER_FIELDS: IHumanParameterLayout<
       nasalBridgeLength: { type: "range", min: 20, max: 80, optional: true },
       exocanthionBelowNasion: { type: "range", min: -10, max: 30, optional: true },
       interpupillaryDistance: { type: "range", min: 40, max: 90, optional: true },
+      corneaBehindNasion: { type: "range", min: -5, max: 30, optional: true },
       tragionTopOfHead: { type: "range", min: 80, max: 180, optional: true },
       upperFacialHeight: { type: "range", min: 40, max: 120, optional: true },
       upperLipHeight: { type: "range", min: 8, max: 40, optional: true },
@@ -133,6 +135,9 @@ export const HUMAN_PARAMETER_FIELDS: IHumanParameterLayout<
           eyePair: humanParameterPair({
             palpebralFissureLength: { type: "range", min: 10, max: 50 },
             palpebralFissureHeight: { type: "range", min: 3, max: 20 },
+            canthalTilt: { type: "range", min: -20, max: 30, optional: true },
+            creaseHeight: { type: "range", min: 0, max: 15, optional: true },
+            creaseDepth: { type: "range", min: 0, max: 5, optional: true },
           }),
           eyeGlobe: {
             type: "group", optional: true, fields: {
@@ -149,6 +154,9 @@ export const HUMAN_PARAMETER_FIELDS: IHumanParameterLayout<
               width: { type: "range", min: 10, max: 70 },
               height: { type: "range", min: 15, max: 90 },
               protrusion: { type: "range", min: 4, max: 45 },
+              nostrilLength: { type: "range", min: 2, max: 30, optional: true },
+              nostrilBreadth: { type: "range", min: 1, max: 20, optional: true },
+              nostrilAngle: { type: "range", min: -10, max: 90, optional: true },
             },
           },
           mouth: {
@@ -156,6 +164,9 @@ export const HUMAN_PARAMETER_FIELDS: IHumanParameterLayout<
               width: { type: "range", min: 15, max: 90 },
               upperVermilionHeight: { type: "range", min: 1, max: 25 },
               lowerVermilionHeight: { type: "range", min: 1, max: 25 },
+              cupidsBowHeight: { type: "range", min: 0, max: 8, optional: true },
+              commissureDrop: { type: "range", min: -10, max: 15, optional: true },
+              tubercleHeight: { type: "range", min: 0, max: 5, optional: true },
               dentition: { type: "group", optional: true, fields: HUMAN_PARAMETER_DENTITION },
             },
           },

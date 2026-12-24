@@ -33,7 +33,10 @@ function hinge(least: number, most: number): IAutoMovieRigJoint["motion"] {
     axes: [{
       id: "bend", motion: "turn", direction: { x: 1, y: 0, z: 0 },
       range: { least, most }, rest: 0, stiffness: 15, speed: 600,
-      strength: { raising: 180, lowering: 120, bySpeed: [{ at: 0, factor: 1 }, { at: 700, factor: 0 }] },
+      strength: {
+        raising: { most: 180, bySpeed: [{ at: 0, factor: 1 }, { at: 700, factor: 0 }] },
+        lowering: { most: 120, bySpeed: [{ at: 0, factor: 1 }, { at: 700, factor: 0 }] },
+      },
     }],
   };
 }

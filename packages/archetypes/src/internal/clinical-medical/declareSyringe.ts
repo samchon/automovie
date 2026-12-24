@@ -8,6 +8,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { boxPart } from "../device-parts/boxPart";
 import { placeAt } from "../device-parts/placeAt";
 import { roundPart } from "../device-parts/roundPart";
@@ -74,7 +75,6 @@ export function declareSyringe(
         id: "shoulder",
         shape: {
           type: "tube",
-          segments: 24,
           stations: [
             { y: 0, outer: radius },
             { y: scaled(0.1, radius), outer: radius },
@@ -140,7 +140,7 @@ export function declareSyringe(
         rides: null,
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "plungerPad",
         kind: "surface",
@@ -201,7 +201,7 @@ export function declareSyringe(
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
       },
-    ],
+    ]),
     physics: { mass: quantity<Dimension>("mass"), material: "plastic" },
   };
 }

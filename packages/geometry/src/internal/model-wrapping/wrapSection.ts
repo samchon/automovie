@@ -14,59 +14,48 @@ import { rotateVector } from "../rotation/quaternion";
 import { addScaled, dot, normalize, subtract } from "../vectors/vector3";
 import type { IWrapPlane } from "./IWrapPlane";
 import type { IWrapSection } from "./IWrapSection";
+import { sectionSlab } from "./sectionSlab";
 
+/** A plane that bounds the cut: the points with `normal . p <= offset`. */
+interface IFlank {
+  readonly normal: IAutoMovieVector3;
+  readonly offset: number;
+}
+
+/**
+ * Cut a part by the plane of a shape that lies round it.
+ *
+ * One convex solid is cut as it is. Several solids, and a solid with hollows, give the
+ * outline of all their corners within `half` of the plane, across whose hollows the shape is spanned.
+ * So does a flat strap, which needs its room over its whole width.
+ *
+ * @param size The room that the shape keeps from the part, half of what it covers across the plane,
+ *   and whether it is flat there.
+ */
 export function wrapSection(
-  shape: IAutoMovieModelShapeStrap | IAutoMovieModelShapeDrape,
+  shape: (IAutoMovieModelShapeStrap & IAutoMovieModelShapeStrap.IInPlane) | IAutoMovieModelShapeDrape,
   part: (id: string) => IModelPlacement,
   anchor: (at: IAutoMovieModelAnchor) => IAutoMovieTransform,
+  { margin, half, flat }: { readonly margin: number; readonly half: number; readonly flat: boolean },
 ): IWrapSection {
-  // N chords require N + 1 entries in the station array.
-  if (!(Number.isInteger(shape.segments) && shape.segments >= 1 && shape.segments + 1 <= 0xffffffff))
-    throw new RangeError("The wrapping stations must fit in one array");
   const plane: IAutoMovieTransform = anchor(shape.plane);
   const placed: IModelPlacement = part(shape.round);
-  const form: IModelForm | undefined = placed.forms[0];
-  if (placed.forms.length !== 1 || !form || form.solid?.kind !== "hull" || !form.solid.hull)
-    throw new RangeError(`Wrap ${shape.round} around one resolved convex polyhedron`);
-  const hull: IAutoMoviePhysicalHullFaces.IHull = form.solid.hull;
   const local: IAutoMovieTransform = invertFrame(plane);
-  const frame: IAutoMovieTransform = compose(local, compose(placed.frame, form.frame));
-  const point: (v: IAutoMovieVector3) => IAutoMovieVector3 =
-    preparePoint({ position: frame.translation, rotation: frame.rotation });
-  const projected: Map<IAutoMovieVector3, IAutoMovieVector3> | undefined =
-    shape.type === "drape" ? new Map() : undefined;
-  const pole: IAutoMovieVector3 = point(hull.centre);
-  const slab: IAutoMovieVector3[] = [];
-  let low: IAutoMovieVector3 = pole;
-  let high: IAutoMovieVector3 = pole;
-  for (const vertex of hull.vertices) {
-    const v: IAutoMovieVector3 = point(vertex);
-    projected?.set(vertex, v);
-    if (v.y < low.y) low = v;
-    if (v.y > high.y) high = v;
-    if (shape.type === "drape" && Math.abs(v.y) <= shape.width / 2) slab.push(v);
-  }
-  if (low.y >= 0 || high.y <= 0)
-    throw new RangeError(`Move the wrapping plane through the interior of ${shape.round}`);
-
-  // A convex combination of the interior pole and the opposite extreme
-  // gives a strict interior origin on the cut. Work in its XZ plane.
-  const end: IAutoMovieVector3 = pole.y > 0 ? low : high;
-  const origin: IAutoMovieVector3 = addScaled(pole, subtract(end, pole), pole.y / (pole.y - end.y));
-  origin.y = 0;
-  // Bullet d3afe76132fc src/BulletCollision/CollisionShapes/btPolyhedralConvexShape.cpp:74-89.
-  // Offset the 3D supporting planes before cutting so a tilted flank
-  // clears the full radius. This is a mitered envelope, including at corners.
-  const margin: number = shape.type === "strap" ? shape.radius + (shape.gap ?? 0) : 0;
+  const frames: readonly IAutoMovieTransform[] =
+    placed.forms.map((form) => compose(local, compose(placed.frame, form.frame)));
+  const only: IModelForm | undefined = placed.forms.length === 1 ? placed.forms[0] : undefined;
+  const hull = !flat && only?.solid?.kind === "hull" ? only.solid.hull : undefined;
+  // Support across a whole width also needs the edges cut by its two side planes.
+  const slab: IAutoMovieVector3[] = hull && shape.type === "strap" ? []
+    : placed.forms.flatMap((form, i) => sectionSlab(form, frames[i]!, half));
+  const { origin, flanks } = hull ? cutHull(hull, frames[0]!) : cutOutline();
   // Planar dual of CGAL 172aae39f218 Convex_hull_3/include/CGAL/Convex_hull_3/dual/
   // halfspace_intersection_with_constructions_3.h:113-132 and
   // Convex_hull_3/test/Convex_hull_3/test_halfspace_intersections.cpp:31-71.
   // Each translated face n.p <= h contributes the dual point n/h.
   const dual: IWrapPlane[] = [];
-  const offset: IAutoMovieVector3 = subtract(origin, frame.translation);
-  for (const face of hull.faces) {
-    const n: IAutoMovieVector3 = rotateVector(frame.rotation, face.normal);
-    const h: number = face.offset + margin - dot(n, offset);
+  for (const { normal: n, offset } of flanks) {
+    const h: number = offset + margin - dot(n, origin);
     if (h <= 0) throw new RangeError("The wrapping cut has no resolved interior");
     dual.push({ x: n.x / h, z: n.z / h, normal: n, height: h });
   }
@@ -87,31 +76,56 @@ export function wrapSection(
   const [x, z, area] = planarCentroid(ring, "x", "z");
   // Planar polygon centroid area sum can overflow binary64 to Infinity.
   if (area <= 0 || area === Infinity) throw new RangeError("The wrapping section has no usable area");
+  return { plane, ring, normals, center: { x, y: 0, z }, slab, direction, project };
 
-  if (shape.type === "drape" && projected) {
-    // Support across the whole pad width also needs the hull edges cut by
-    // its two side planes. trimesh b185452cfbb1 trimesh/intersections.py:292-340,
-    // tests/test_section.py:8-50,263-290.
-    if (!hull.edges) throw new RangeError("A pad needs the support hull's edges");
-    for (const edge of hull.edges) {
-      const a: IAutoMovieVector3 = projected.get(edge[0]) ?? point(edge[0]);
-      const b: IAutoMovieVector3 = projected.get(edge[1]) ?? point(edge[1]);
-      for (const y of [-shape.width / 2, shape.width / 2])
-        if ((a.y < y && y < b.y) || (b.y < y && y < a.y))
-          slab.push(addScaled(a, subtract(b, a), (y - a.y) / (b.y - a.y)));
+  // Bullet d3afe76132fc src/BulletCollision/CollisionShapes/btPolyhedralConvexShape.cpp:74-89.
+  // The 3D supporting planes are offset before they are cut, so a tilted flank
+  // clears the full radius. This is a mitered envelope, including at corners.
+  function cutHull(
+    { faces, vertices, centre }: IAutoMoviePhysicalHullFaces.IHull, frame: IAutoMovieTransform,
+  ): { origin: IAutoMovieVector3; flanks: IFlank[] } {
+    const point: (v: IAutoMovieVector3) => IAutoMovieVector3 =
+      preparePoint({ position: frame.translation, rotation: frame.rotation });
+    const pole: IAutoMovieVector3 = point(centre);
+    let low: IAutoMovieVector3 = pole;
+    let high: IAutoMovieVector3 = pole;
+    for (const vertex of vertices) {
+      const v: IAutoMovieVector3 = point(vertex);
+      if (v.y < low.y) low = v;
+      if (v.y > high.y) high = v;
     }
-    if (!slab.length) throw new RangeError("The pad's width misses the support hull");
+    if (low.y >= 0 || high.y <= 0)
+      throw new RangeError(`Move the wrapping plane through the interior of ${shape.round}`);
+    // A convex combination of the interior pole and the opposite extreme
+    // gives a strict interior origin on the cut. Work in its XZ plane.
+    const end: IAutoMovieVector3 = pole.y > 0 ? low : high;
+    const inside: IAutoMovieVector3 = addScaled(pole, subtract(end, pole), pole.y / (pole.y - end.y));
+    inside.y = 0;
+    return { origin: inside, flanks: faces.map(({ normal, offset }): IFlank => {
+      const n: IAutoMovieVector3 = rotateVector(frame.rotation, normal);
+      return { normal: n, offset: offset + dot(n, frame.translation) };
+    }) };
   }
-  return { plane, ring, normals, center: { x, y: 0, z }, slab, toward: direction(shape.toward), direction, project };
+
+  function cutOutline(): { origin: IAutoMovieVector3; flanks: IFlank[] } {
+    const outline: IAutoMovieVector3[] = prepareVertices("x", "z")(slab);
+    if (outline.length < 3)
+      throw new RangeError(`Move the wrapping plane through ${shape.round}, which has no cut there`);
+    const [middleX, middleZ] = planarCentroid(outline, "x", "z");
+    return { origin: { x: middleX, y: 0, z: middleZ }, flanks: outline.map((a, i): IFlank => {
+      const b: IAutoMovieVector3 = outline[(i + 1) % outline.length]!;
+      const normal: IAutoMovieVector3 = normalize({ x: b.z - a.z, y: 0, z: a.x - b.x });
+      return { normal, offset: normal.x * a.x + normal.z * a.z };
+    }) };
+  }
 
   function project(p: IAutoMovieVector3): IAutoMovieVector3 {
     const v: IAutoMovieVector3 = rotateVector(local.rotation, subtract(p, plane.translation));
     return { x: v.x, y: 0, z: v.z };
   }
 
-  function direction(axis: IAutoMovieVector3): IAutoMovieVector3 {
+  function direction(axis: IAutoMovieVector3): IAutoMovieVector3 | null {
     const v: IAutoMovieVector3 = rotateVector(local.rotation, axis);
-    if (!(Math.hypot(v.x, v.z) > 0)) throw new RangeError("Specify a direction in the wrapping plane");
-    return normalize({ x: v.x, y: 0, z: v.z });
+    return v.x === 0 && v.z === 0 ? null : normalize({ x: v.x, y: 0, z: v.z });
   }
 }

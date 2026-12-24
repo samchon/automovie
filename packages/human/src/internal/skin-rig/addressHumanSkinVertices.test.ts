@@ -78,8 +78,16 @@ describe("addresses of vertices that changed their part", (): void => {
     assert.equal(new Set(changed.map((v) => `${next[3 * v + 1]} ${next[3 * v + 2]}`)).size, SIZE);
   });
 
-  test("a surface without a whole settled triangle is refused", (): void => {
-    const every: number[] = Array.from({ length: SIZE * SIZE }, (_, v) => v);
-    assert.throws(() => address(chart, every), /all its vertices/u);
+  test("without a whole settled triangle a vertex takes the row beside it or keeps its own", (): void => {
+    const labels: Int32Array = new Int32Array(SIZE * SIZE);
+    const every: number[] = Array.from(labels.keys());
+    const own: Float64Array = chart.slice();
+    assert.deepEqual(addressHumanSkinVertices({ positions, indices }, labels, new Set(every), own), every);
+    assert.deepEqual(own, chart);
+    const kept: number = at(9, 9);
+    const others: number[] = every.filter((v) => v !== kept);
+    const shared: Float64Array = chart.slice();
+    assert.deepEqual(addressHumanSkinVertices({ positions, indices }, labels, new Set(others), shared), others);
+    for (const v of every) assert.deepEqual([...shared.slice(3 * v, 3 * v + 3)], [...chart.slice(3 * kept, 3 * kept + 3)]);
   });
 });

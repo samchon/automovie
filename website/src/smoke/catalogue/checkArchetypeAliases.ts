@@ -184,10 +184,10 @@ function checkAlias(
 
 /** Read a scene's address back, and run the statements of its source that make its things. */
 function checkScene(composition: IPlaygroundComposition): void {
-  const restored: IPlaygroundComposition | null = PlaygroundAddress.decode(PlaygroundAddress.encode(composition));
+  const restored: IPlaygroundComposition | null = PlaygroundAddress.decode(PlaygroundAddress.encode(composition)).value;
   assert(restored !== null, "its address reads back");
   assert.deepEqual(
-    PlaygroundAddress.decode(PlaygroundAddress.encode(restored)),
+    PlaygroundAddress.decode(PlaygroundAddress.encode(restored)).value,
     restored,
     "its address reads back to itself",
   );

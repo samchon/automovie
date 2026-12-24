@@ -1,3 +1,4 @@
+import type { DeclarationKinds } from "./DeclarationKinds";
 import type { ICollection } from "./ICollection";
 import type { IRoot } from "./IRoot";
 
@@ -8,6 +9,9 @@ import type { IRoot } from "./IRoot";
  * were laid over it.
  */
 export interface IForest {
+  /** The kinds that the session takes. */
+  readonly kinds: DeclarationKinds;
+
   /** A number that no other forest of the session has. */
   readonly stamp: number;
 

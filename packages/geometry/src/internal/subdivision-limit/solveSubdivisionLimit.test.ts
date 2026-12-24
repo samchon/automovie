@@ -33,19 +33,20 @@ describe("solveSubdivisionLimit", () => {
     assert.deepEqual([...targets], authored);
   });
 
-  test("refuses targets that no controls can meet", () => {
-    // Both limits are the mean of the two controls, so they cannot differ.
-    assert.throws(
-      () =>
-        solveSubdivisionLimit({
-          stencil: { ...stencil, weights: new Float64Array([0.5, 0.5, 0.5, 0.5]) },
-          targets: Float64Array.from(authored),
-          positions: new Float64Array(6),
-          free: new Uint8Array([1, 1]),
-          scratch: new Float64Array(6),
-        }),
-      /control [01] still misses its target/,
-    );
+  test("returns the least miss where no controls can meet the targets", () => {
+    // Both limits are the mean of the two controls. The targets are opposite, so the
+    // nearest mean is 0, and each target is missed by its own length, sqrt(14).
+    const positions: Float64Array = new Float64Array(6);
+    const residual: number = solveSubdivisionLimit({
+      stencil: { ...stencil, weights: new Float64Array([0.5, 0.5, 0.5, 0.5]) },
+      targets: Float64Array.from(authored),
+      positions,
+      free: new Uint8Array([1, 1]),
+      scratch: new Float64Array(6),
+    });
+    assert.ok(Math.abs(residual - Math.sqrt(14)) <= 1e-9, `${residual}`);
+    for (let axis: number = 0; axis < 3; ++axis)
+      assert.ok(Math.abs(positions[axis]! + positions[3 + axis]!) <= 1e-9, `${positions[axis]}`);
   });
 
   test("keeps identity and pinned controls with zero free residual", () => {

@@ -1,4 +1,4 @@
-import type { IAutoMovieResolvedMass, IAutoMovieStagingResult, IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type { IAutoMovieResolvedMass, IAutoMovieVector3 as Vector } from "@automovie/interface";
 
 import type { IHeldModel } from "./IHeldModel";
 import type { IHeldPiece } from "./IHeldPiece";
@@ -28,7 +28,7 @@ export function writeHeldGroup(
   cells: readonly (readonly IAutoMovieResolvedMass[])[],
   bodies: Int32Array,
   tolerance: number,
-): IAutoMovieStagingResult<{ readonly masses: readonly IAutoMovieResolvedMass[]; readonly turning: Vector | null }> {
+): { readonly masses: readonly IAutoMovieResolvedMass[]; readonly turning: Vector | null } {
   const { level, pieces, knots, pushes }: IHeldModel.IGroup = groups[number]!;
   const masses: IAutoMovieResolvedMass[] = [];
   let turning: Vector | null = null;
@@ -55,13 +55,12 @@ export function writeHeldGroup(
     if (!piece.sides[0].inside)
       turning = enterMassFlight(level, last && { ...last, length: last.end - last.begin }, flight, turning, before, { x: x!, y: rise(0)[0], z: z! });
     const step: IMassLevel = { pieces: [flight], steps: [stepMassPiece(flight, tolerance)], bounds: [null], presses: [null], states: [] };
-    const written: IAutoMovieStagingResult<IWrittenPiece> = writeMassPiece(level, bodies, step, 0, [x!, vx!, z!, vz!], turning, size.length, tolerance);
-    if (!written.success) return written;
-    masses.push(...written.value.records);
-    turning = written.value.turning;
+    const written: IWrittenPiece = writeMassPiece(level, bodies, step, 0, [x!, vx!, z!, vz!], turning, size.length, tolerance)!;
+    masses.push(...written.records);
+    turning = written.turning;
     const [y, vy] = rise(h);
-    const [xe, vxe, ze, vze]: readonly number[] = written.value.state;
+    const [xe, vxe, ze, vze]: readonly number[] = written.state;
     before = { centre: { x: xe!, y, z: ze! }, velocity: { x: vxe!, y: vy, z: vze! } };
   }
-  return { success: true, value: { masses, turning } };
+  return { masses, turning };
 }

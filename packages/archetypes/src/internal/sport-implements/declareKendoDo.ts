@@ -9,6 +9,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import type { IKendoPiece } from "./IKendoPiece";
+import { touching } from "../contact-surfaces/touching";
 import { KENDO_ARMOUR_DENSITIES } from "./KENDO_ARMOUR_DENSITIES";
 import { kendoPad } from "./kendoPad";
 
@@ -95,7 +96,7 @@ export function declareKendoDo(
         child: { part: "chest" },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "wear",
         kind: "socket",
@@ -124,6 +125,6 @@ export function declareKendoDo(
           },
         },
       })),
-    ],
+    ]),
   };
 }

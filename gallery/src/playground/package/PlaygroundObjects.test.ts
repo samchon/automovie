@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import { playMovement } from "./playMovement";
-import { playgroundEntityLaw } from "./playgroundEntityLaw";
+import { playgroundEntityPlan } from "./playgroundEntityPlan";
 import { describe, test } from "vitest";
 
 import { MotionInventory } from "../../motions/package/MotionInventory";
@@ -12,7 +12,7 @@ import { formatSceneChain } from "../../scenes/formatSceneChain";
 import { SceneArchetype } from "../../scenes/package/SceneArchetype";
 import { TakeCompute } from "../../takes/package/TakeCompute";
 import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
-import { PlaygroundBodies } from "./PlaygroundBodies";
+import { performerModel } from "./performerModel";
 import { PlaygroundObjects } from "./PlaygroundObjects";
 
 describe("PlaygroundObjects", (): void => {
@@ -107,8 +107,8 @@ describe("PlaygroundObjects", (): void => {
         id: person.subject, location: playMovement.location, actions: [],
         source: {
           type: "spawn" as const,
-          frame: playgroundEntityLaw.placement(person),
-          subject: PlaygroundBodies.source(person.body, person.subject),
+          frame: playgroundEntityPlan.placement(person),
+          subject: performerModel.person(person.body, person.subject),
         },
       }));
       const prepared = compiler.motion.author.prepare({
@@ -176,7 +176,7 @@ describe("PlaygroundObjects", (): void => {
       try {
         return ["m2", "f1"].map((body) => {
           const measured = compiler.model.product(
-            PlaygroundBodies.source(body, "ser"),
+            performerModel.person(body, "ser"),
             { type: "measure" },
           );
           assert.ok(measured.success, JSON.stringify(measured));
@@ -195,7 +195,19 @@ describe("PlaygroundObjects", (): void => {
     );
   });
 
-  test("keeps fitted costume refusals and independently admitted pieces", (): void => {
+  /**
+   * What is wrong with one thing takes nothing else out of the take.
+   *
+   * Scenarios:
+   *
+   * 1. A cuirass whose model has errors is drawn beside its wearer. It stands where it is
+   *    placed, and a finding says so after the errors of its model.
+   * 2. A cuirass of a kind that nobody makes has no model. Its wearer is drawn alone.
+   * 3. Every other piece is prepared beside a piece without a model.
+   * 4. What is mounted on a thing with a faulty model stands still with it, and what stands
+   *    beside the two is played.
+   */
+  test("draws the wearer and every piece that has a model, and names what is wrong", (): void => {
     const cuirass: IPlaygroundComposition.IObject = SceneBuild.fitted(
       "cuirass",
       "cuirass",
@@ -218,19 +230,26 @@ describe("PlaygroundObjects", (): void => {
         objects: [{ ...cuirass, params: { mass: 2, thickness: 0.1, pad: 0.02 } }],
       },
     }));
-    assert.ok(response.kind === "refusal", "a refused fitted piece cannot enter the take");
-    assert.deepEqual(response.refusal.errors?.map((error) => [error.domain, error.path]), [
+    assert.ok(response.kind === "refusal" && response.value !== null);
+    assert.deepEqual(response.value.figures.map(({ subject }) => subject), ["ser"]);
+    assert.deepEqual(response.value.props, ["cuirass"], "a piece with a faulty model is drawn");
+    const errors = response.refusal.errors ?? [];
+    assert.deepEqual(errors.slice(0, 2).map((error) => [error.domain, error.path]), [
       ["compiler", "$.draw.fixed.mass"],
       ["compiler", "$.draw.fixed.thickness"],
     ]);
-    assert.match(response.refusal.errors?.[0]?.reason ?? "", /derived mass/);
+    assert.match(errors[0]?.reason ?? "", /derived mass/);
+    assert.equal(errors.filter(({ location, reason }) =>
+      location?.subject === "cuirass" && reason.includes("stands where it is placed")).length, 1);
 
     const unknown = structuredClone(TakeCompute.answer({
       kind: "take",
       fps: 24,
       composition: { ...composition, objects: [{ ...cuirass, kind: "retiredCuirass" }] },
     }));
-    assert.ok(unknown.kind === "refusal");
+    assert.ok(unknown.kind === "refusal" && unknown.value !== null);
+    assert.deepEqual(unknown.value.figures.map(({ subject }) => subject), ["ser"]);
+    assert.deepEqual(unknown.value.props, []);
     assert.equal(unknown.refusal.axis, "kind");
     assert.equal(unknown.refusal.value, "retiredCuirass");
     assert.ok(unknown.refusal.alternatives.includes("cuirass"));
@@ -247,6 +266,18 @@ describe("PlaygroundObjects", (): void => {
     assert.deepEqual([...partial.value.models.keys()], ["helmet"]);
     assert.deepEqual(partial.value.props?.map(({ id }) => id), ["helmet"]);
     assert.equal(partial.errors[0]?.location?.subject, "cuirass");
+
+    const table = SceneBuild.object("table", "createTable", "desk", 0, 0, 0, 0, { length: 1.4, mass: -1 });
+    const carried = PlaygroundObjects.props([
+      { ...SceneBuild.object("lamp", "createLight", "tableLamp", 0, 0, 0, 0, { mass: 0.81 }),
+        mounted: { prop: "table", point: "top", offset: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } } },
+      table,
+      SceneBuild.object("chair", "createSeat", "dining", 2, 0, 0, 0, { mass: 5 }),
+    ], []);
+    assert(!carried.success);
+    assert.deepEqual([...carried.value.still].sort((a, b) => a.localeCompare(b)), ["lamp", "table"]);
+    assert.deepEqual([...carried.value.models.keys()], ["lamp", "table", "chair"]);
+    assert.deepEqual(carried.value.props?.map(({ id }) => id), ["chair"]);
   });
 
   test("generated seats and chains share collision-free source bindings", (): void => {
@@ -282,7 +313,7 @@ describe("PlaygroundObjects", (): void => {
       performers: [],
       mutuals: [],
       objects: [{
-        ...SceneBuild.car("car", "sedan", 0, 0),
+        ...SceneBuild.stock("car", "sedan", 0, 0),
         trajectory: { cruise: 1, legs: [{ kind: "straight", length: 4 }] },
         joints: { driverDoor: [
           { seconds: 0, value: 0 },
@@ -323,8 +354,8 @@ describe("PlaygroundObjects", (): void => {
         performers: composition.performers.map((person) => ({
           id: person.subject, location: playMovement.location, actions: [],
           source: {
-            type: "spawn", subject: PlaygroundBodies.source(person.body, person.subject),
-            frame: playgroundEntityLaw.placement(person),
+            type: "spawn", subject: performerModel.person(person.body, person.subject),
+            frame: playgroundEntityPlan.placement(person),
           },
         })),
         props: result.value.props,

@@ -91,7 +91,6 @@ export function craftToolEnds(
     id: brush ? "hairs" : "point",
     shape: {
       type: "tube",
-      segments: 24,
       stations: [
         { y: 0, outer: radius },
         ...(brush
@@ -141,7 +140,6 @@ export function craftToolEnds(
       id: "knob",
       shape: {
         type: "tube",
-        segments: 24,
         stations: [
           { y: 0, outer: ends, inner: radius },
           { y: scaled(0.25, run), outer: full, inner: radius },

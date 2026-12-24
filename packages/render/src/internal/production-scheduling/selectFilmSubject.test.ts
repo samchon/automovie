@@ -27,6 +27,8 @@ import { requireVideoValue } from "../test/requireVideoValue";
 import { stockDrawInspectors } from "../draw-session/stockDrawInspectors";
 import { filmEffectWorld } from "../test/engine/filmEffectWorld";
 import { createTestProduction } from "../test/engine/createTestProduction";
+import { stageTestProduction } from "../test/engine/stageTestProduction";
+import { readDrawFaults } from "../draw-faults/readDrawFaults";
 import { selectFilmSubject } from "./selectFilmSubject";
 
 interface IRecord {
@@ -221,8 +223,34 @@ describe("selectFilmSubject", (): void => {
     mounted.dispose();
 
     const bare: ReturnType<typeof film> = film({ garments });
-    await assert.rejects(selectFilmSubject("f", bare.film).create(), /retained playback/u);
-    assert.equal(bare.record.disposed, 1);
+    const undressed: IAutoMovieRenderDrawScene = await selectFilmSubject("f", bare.film).create();
+    assert.deepEqual(readDrawFaults(undressed.scene).map(({ code }) => code), ["garment-undrawn"]);
+    undressed.dispose();
+  });
+
+  test("writes the bodies of a staged play after each placement and names one without a model", async (): Promise<void> => {
+    const written: (readonly [string, number])[] = [];
+    const production: IAutoMovieProductionReader = stageTestProduction(
+      createTestProduction([{ shot: "yard", start: 1, duration: 3 }]), { "play-0": { bodies: ["cart", "horse"] } });
+    const { film: source, record } = film({ playback: { production, bodies: () => ({
+      cart: { write: (sample): void => {
+        if (sample.type === "present") written.push([`after ${record.seeks.length + record.shotSeeks.length}`, sample.frames[0]!]);
+      } },
+    }) } });
+    const mounted: IAutoMovieRenderDrawScene = await selectFilmSubject("f", source).create();
+    try {
+      await mounted.seek(0.5);
+      mounted.place?.(1);
+      await mounted.seekShot?.("yard", 2.5, 1.5);
+      assert.deepEqual(written, [["after 1", 1.5], ["after 2", 2], ["after 3", 2.5]]);
+      const report = mounted.inspectPlaced?.({
+        time: { filmTime: 1.5 }, scene: mounted.scene, camera: mounted.camera, width: 320, height: 180, mode: "viewer",
+      });
+      assert.deepEqual(report?.findings.filter(({ check }) => check === "staged-body").map(({ code, paths }) => [code, paths]),
+        [["body-undrawn", ["horse"]]]);
+    } finally {
+      mounted.dispose();
+    }
   });
 
   test("gives each mount its own production and forwards dispose", async (): Promise<void> => {
@@ -505,10 +533,11 @@ describe("selectFilmSubject", (): void => {
     assert.equal(mounted.scene.getObjectByName("shot-effects"), undefined);
   });
 
-  test("disposes a film requesting event sound without playback", async (): Promise<void> => {
-    const source = film({ eventSound: true });
-    await assert.rejects(selectFilmSubject("film", source.film).create(), /retained playback/);
-    assert.equal(source.record.disposed, 1);
+  test("draws a film whose event sound lacks its playback and names that", async (): Promise<void> => {
+    const mounted: IAutoMovieRenderDrawScene = await selectFilmSubject("film", film({ eventSound: true }).film).create();
+    assert.equal(mounted.prepareSoundEvents, undefined);
+    assert.deepEqual(readDrawFaults(mounted.scene).map(({ code }) => code), ["event-sound-missing"]);
+    mounted.dispose();
   });
 
   test("lowers the contact its played shot realizes onto the film's frames, and the mix plays it with no cue", async (): Promise<void> => {

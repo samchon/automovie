@@ -52,7 +52,8 @@ export const SCENE_BREAKAWAY: IScene = SceneBuild.lazy(
         objects: [box, MAT],
         entityMotion: {
           end: 2.2,
-          laws: [{
+          movements: [],
+          fractures: [{
             name: "AutoMovieMotionProp.fracture",
             subject: box.subject,
             params: {

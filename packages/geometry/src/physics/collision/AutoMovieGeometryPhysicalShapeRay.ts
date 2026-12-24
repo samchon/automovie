@@ -7,6 +7,7 @@ import type {
 import { castPhysicalShapeRay } from "../../internal/physical-shape/ray/castPhysicalShapeRay";
 import { prepareCylinderCast } from "../../internal/physical-shape/ray/prepareCylinderCast";
 import { preparePhysicalShapeCast } from "../../internal/physical-shape/ray/preparePhysicalShapeCast";
+import { preparePhysicalShapeSurface } from "../../internal/physical-shape/ray/preparePhysicalShapeSurface";
 
 /**
  * Bounded rays against one collider or a cylinder, by its own planes and curves, or
@@ -67,6 +68,66 @@ export namespace AutoMovieGeometryPhysicalShapeRay {
     shape: IAutoMoviePhysicalShape,
   ): (pose: IAutoMovieRigidTransform) => Cast {
     return preparePhysicalShapeCast(shape);
+  }
+
+  /** The outermost point of a body in one direction. */
+  export interface ISurfacePoint {
+    /** The id of the shape it lies on. */
+    shape: string;
+
+    /** Metres from the asked point. */
+    distance: number;
+
+    /** The point, in the body's frame, metres. */
+    point: IAutoMovieVector3;
+
+    /** The outward unit normal of the surface there, in the body's frame. */
+    normal: IAutoMovieVector3;
+  }
+
+  /** The outer surface of the shapes one body carries. */
+  export interface ISurface {
+    /** The shapes that have no surface. {@link read} answers as if they were absent. */
+    readonly without: readonly IWithoutSurface[];
+
+    /**
+     * Read the outermost surface point in a direction.
+     *
+     * @param from Any point in the body's frame, metres, inside a shape or not.
+     * @param direction The nonzero direction to look in, of any length.
+     * @returns The point, or undefined where no shape lies in this direction.
+     */
+    readonly read: (
+      from: IAutoMovieVector3,
+      direction: IAutoMovieVector3,
+    ) => ISurfacePoint | undefined;
+  }
+
+  /** A shape that has no surface to read. */
+  export interface IWithoutSurface {
+    /** Its id. */
+    readonly shape: string;
+
+    /** Why, such as that it encloses no volume. */
+    readonly reason: string;
+  }
+
+  /**
+   * Prepare to read the outer surface of a body in any direction, such as the side
+   * of a hull, the sole of a foot or the roof of a car. How many other bodies are
+   * joined to this one makes no difference.
+   *
+   * A shape without a surface does not keep the others from being read. The answer
+   * names it.
+   *
+   * @param shapes All shapes the body carries, in its frame, read once here.
+   * @throws {RangeError} When none of the shapes has a surface, naming each. A body
+   *   without shapes is no error, and nothing is read on it.
+   */
+  export function prepareSurface(
+    shapes: readonly IAutoMoviePhysicalShape[],
+  ): ISurface {
+    return preparePhysicalShapeSurface(shapes);
   }
 
   /** A cylinder between two points, with flat ends square to its axis. */

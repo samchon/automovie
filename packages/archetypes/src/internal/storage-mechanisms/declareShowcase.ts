@@ -13,6 +13,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 
 type Dimension = AutoMovieArchetypeShowcase.Dimension;
 type Id = AutoMovieArchetypeShowcase.Affordance;
@@ -157,13 +158,13 @@ export function declareShowcase(
         },
         count: shelves,
         first: 1,
-        sites: [
+        sites: touching([
           {
             id: "shelf",
             kind: "stack-top",
             at: { part: "shelf", align: { y: "max" } },
           },
-        ],
+        ]),
       },
     ],
     connections: [
@@ -229,7 +230,7 @@ export function declareShowcase(
         rides: null,
       }),
     ),
-    sites: [
+    sites: touching([
       {
         id: "top",
         kind: "surface",
@@ -266,7 +267,7 @@ export function declareShowcase(
           length: slotHeight,
         }),
       ),
-    ],
+    ]),
     relations: [
       {
         type: "apart",

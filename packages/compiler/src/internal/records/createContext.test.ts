@@ -2,6 +2,7 @@ import type { IAutoMovieCompilerQueryContext } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { DECLARATION_KINDS } from "../session/DECLARATION_KINDS";
 import { box } from "../test/box";
 import type { IFrame } from "./IFrame";
 import type { IPlace } from "./IPlace";
@@ -13,12 +14,12 @@ import { emptyForest } from "./inputs/emptyForest";
 import { stage } from "./inputs/stage";
 
 test("only a computation that is kept writes down what it reads", (): void => {
-  const staged: ReturnType<typeof stage> = stage(emptyForest(1), [box()], 2);
+  const staged: ReturnType<typeof stage> = stage(emptyForest(DECLARATION_KINDS, 1), [box()], 2);
   assert.ok(staged.success);
   const forest: IForest = staged.value;
   const request: IRequest = {
     store: createStore({}), number: 1, base: forest, bases: new Set([forest]), running: new Map(),
-    aside: new Map(), admitted: new Set(), loose: new Set(),
+    aside: new Map(), units: new Set(), admitted: new Set(), loose: new Set(),
   };
   const place: IPlace = { entry: "", view: "0::", base: forest, forest, chain: [], owner: undefined };
   function project(edges: IFrame["edges"]): void {

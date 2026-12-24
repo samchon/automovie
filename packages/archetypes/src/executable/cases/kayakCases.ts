@@ -1,6 +1,6 @@
 import { AutoMovieArchetypeKayak } from "../../models/vehicles/water/AutoMovieArchetypeKayak";
 import type { IArchetypeCase } from "./IArchetypeCase";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 
 const KAYAK: AutoMovieArchetypeKayak.IParams = {
   location: { file: "src/executable/cases/kayakCases.ts", line: 5, column: 48 },
@@ -15,13 +15,13 @@ export const kayakCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the hull is 3.66 m long",
         read: { type: "extent", along: "z" },
         equals: 3.66,
-        within: 0.02,
+        within: 1e-9,
       },
       {
         name: "the hull is 0.74 m across the beam",
         read: { type: "extent", along: "x" },
         equals: 0.74,
-        within: 0.02,
+        within: 1e-9,
       },
       {
         name: "the seat contact lies on the seat pan's front edge",
@@ -113,13 +113,24 @@ export const kayakCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases((change) => AutoMovieArchetypeKayak.create({ ...KAYAK, ...change }), {
+  "kayak-own-build": {
+    create: () => AutoMovieArchetypeKayak.create({ ...KAYAK, build: { stern: { half: 0.02, high: 0.12 }, brace: { thick: 0.03, rail: 0.016, spare: 0.02 } } }),
+    promises: [
+      {
+        name: "a rail runs the plate's way and its author's spare at both ends",
+        read: { type: "extent", parts: ["leftFoot-rail"], along: "z" },
+        least: 0.44 - 1e-9,
+        most: 0.46,
+      },
+    ],
+  },
+  ...faultyCases((change) => AutoMovieArchetypeKayak.create({ ...KAYAK, ...change }), {
     "kayak-seat-wider-than-its-cockpit": [
       { cockpitWidth: 0.3 },
       "The paddler reaches the seat through the cockpit.",
     ],
     "kayak-footbraces-sliding-into-the-seat": [
-      { footTravel: 0.5 },
+      { footTravel: 0.6 },
       "The footbraces stay ahead of the seat.",
     ],
   }),

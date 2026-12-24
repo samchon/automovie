@@ -10,24 +10,26 @@ import type { IAutoMovieServiceNetwork } from "./IAutoMovieServiceNetwork";
  * geometry.
  */
 export namespace IAutoMovieLowerServiceNetwork {
-  /** The staged runs, or null when the service network cannot be staged. */
+  /**
+   * The staged runs, and beside them what is wrong in the network. A run that
+   * cannot be drawn is missing among them, and the finding names it.
+   */
   export type IResult = IAutoMovieResult<
     IAutoMovieSubjectContribution,
     IAutoMovieConstraintError | IAutoMovieGeometryError,
-    null
+    IAutoMovieSubjectContribution
   >;
 
   /**
    * Service graph, served building and polygon resolution for generated run
    * geometry.
    *
-   * A run is authored as a centre line and a radius, which is the description a
-   * clash and a sleeve are measured against; drawing it is the deterministic
-   * derivation of that description and nothing more. Sweeping a regular polygon
-   * section along the authored line with `meshSweep`, one
-   * smooth-shaded ring per route point and both ends capped, is therefore the
-   * whole of it: no fitting library, no elbow catalogue, no per-discipline
-   * appearance. A production that wants a modelled valve body authors that prop
+   * A run is authored as a centre line and a radius or an outline, which is the
+   * description a clash and a sleeve are measured against; drawing it is the
+   * deterministic derivation of that description and nothing more. The section
+   * runs along the authored line with one mitred ring per route point and both
+   * ends capped, and that is the whole of it: no fitting library, no elbow
+   * catalogue, no per-discipline appearance. A production that wants a modelled valve body authors that prop
    * and places it on the node, exactly as it would author any other asset.
    *
    * The geometry is baked in world coordinates, matching how a connector's
@@ -35,17 +37,14 @@ export namespace IAutoMovieLowerServiceNetwork {
    * carries no rotation and no scale of its own and a run cannot drift from the
    * line the validator measured.
    *
-   * Refuses to draw an invalid network. Lowering a graph with a dangling port,
-   * a clash or a route that cannot be swept would put a picture of a working
-   * installation in front of the reason it does not work, which this record exists to
-   * prevent. No current production consumer calls this lowering; service render
-   * tests exercise the emitted contribution. Sides are unbounded apart from
-   * integer admission, so caller-selected resolution controls allocation size.
+   * An invalid network is drawn too. A dangling port, a clash or a missing drain
+   * takes no part in the shape of a run, so the runs stand in the picture and
+   * the findings beside them say why the installation does not work.
    */
   export interface IProps {
     /**
-     * Borrowed service graph validated with validateServiceNetwork and
-     * validateWetZones before any run geometry is emitted.
+     * Borrowed service graph, which validateServiceNetwork and validateWetZones
+     * check beside the drawing.
      */
     network: IAutoMovieServiceNetwork;
 
@@ -56,12 +55,14 @@ export namespace IAutoMovieLowerServiceNetwork {
     environment: IAutoMovieBuiltEnvironment;
 
     /**
-     * Regular polygon vertex count per ring, a safe integer of at least 3.
+     * Straight sides of a round run, a safe integer of at least 3. When absent,
+     * each run has as many as its radius needs for the film. A count that cannot
+     * be drawn is told, and that number is taken.
      *
      * @minimum 3
      * @type int64
      * @maximum 9007199254740991
      */
-    sides: number;
+    sides?: number;
   }
 }

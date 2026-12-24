@@ -13,7 +13,7 @@ export interface IAutoMovieModelBand {
 
   /**
    * True for a count: only whole numbers are drawn, each as likely as another,
-   * and any other fixed value is refused.
+   * and any other fixed value is rounded, with a finding.
    */
   whole?: true;
 

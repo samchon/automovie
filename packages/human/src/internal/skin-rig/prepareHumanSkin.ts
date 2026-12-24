@@ -9,6 +9,7 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieBone,
   IAutoMovieColor,
+  IAutoMovieConstructionDiagnostic,
   IAutoMovieConstructionRealization,
   IAutoMovieHelperBone,
   IAutoMovieHumanPreparedSkin,
@@ -56,10 +57,9 @@ import { viewPreparedMesh } from "./archive/viewPreparedMesh";
 import { compactHumanSkin } from "./compactHumanSkin";
 import { compactHumanSkinTargets } from "./compactHumanSkinTargets";
 import { copyHumanSkinSurface } from "./copyHumanSkinSurface";
-import { deriveHumanJawRig } from "./deriveHumanJawRig";
 import { deriveHumanSkinSkeleton } from "./deriveHumanSkinSkeleton";
 import { deriveHumanTongueRig } from "./deriveHumanTongueRig";
-import { deriveRegisteredHumanJaw } from "./deriveRegisteredHumanJaw";
+import { placeHumanJaw } from "./placeHumanJaw";
 import { prepareHumanFaceSkin } from "./prepareHumanFaceSkin";
 import { prepareHumanNasalVisibility } from "./prepareHumanNasalVisibility";
 import { prepareHumanSkinWelds } from "./prepareHumanSkinWelds";
@@ -128,20 +128,8 @@ export function prepareHumanSkin(
     throw new Error('prepareHumanSkin: missing left segment frame "eye".');
   const pivot: AutoMovieVector3Tuple | undefined = registered?.jointPositions.get("jaw");
   if (registered && !pivot) throw new Error("Missing native jaw pivot.");
-  const jaw: IHumanJawRig = options.jaw === undefined
-    ? deriveHumanJawRig(
-        leftEye === undefined
-          ? eye.origin
-          : [
-              (eye.origin[0] + leftEye.origin[0]) / 2,
-              (eye.origin[1] + leftEye.origin[1]) / 2,
-              0,
-            ],
-        options.mouth,
-        undefined,
-        pivot,
-      )
-    : deriveRegisteredHumanJaw(options.mouth, options.jaw, pivot);
+  const jawNotes: IAutoMovieConstructionDiagnostic[] = [];
+  const jaw: IHumanJawRig = placeHumanJaw(options.mouth, eye.origin, leftEye?.origin, options.jaw, pivot, jawNotes);
   let mouth: IPrepareHumanSkinOptions["mouth"] = options.mouth;
   if (jaw.registration) {
     // Only the sagittal anatomy carries a 2D pivot. Intersect the
@@ -277,7 +265,7 @@ export function prepareHumanSkin(
 
   const keep: IHumanStageKeeper = options.keep ?? (<I, O>(_: string, run: (input: I) => O, input: I): O => run(input));
   const observer: IHumanSkinStageObserver = { lap, onSubStage: emitSubStage };
-  const { boneIndices: bodySlots, weights: bodyWeights, correctives }: IHumanBodySkin = keep(
+  const { boneIndices: bodySlots, weights: bodyWeights, borrowed, unbound, correctives }: IHumanBodySkin = keep(
     "body",
     (input: IHumanBodySkinInput): IHumanBodySkin => bindHumanBodySkin(input, observer),
     {
@@ -332,7 +320,7 @@ export function prepareHumanSkin(
 
   const {
     palette: joints, boneIndices, weights, skeleton, physicalVertices, targets: faceTargets,
-    expressionJoints, visemeJoints, visemeJaws,
+    expressionJoints, visemeJoints, visemeJaws, notes: faceNotes,
   }: IHumanFaceSkin = keep(
     "face",
     (input: IHumanFaceSkinInput): IHumanFaceSkin => prepareHumanFaceSkin(input, observer),
@@ -635,6 +623,22 @@ export function prepareHumanSkin(
     );
   }
 
+  // The contacts of the tongue add to the notes after `data` holds them.
+  const notes: IAutoMovieConstructionDiagnostic[] = [
+    ...options.diagnostics ?? [],
+    ...jawNotes,
+    ...faceNotes,
+    ...borrowed.length === 0 ? [] : [{
+      node: "skin",
+      contract: "a weight reaches a vertex along the skin",
+      detail: `${borrowed.length} vertices of the body, the first of them vertex ${borrowed[0]}, lie on a piece of skin that takes no weight from the body. Each is drawn with the joints of the nearest vertex that has some.`,
+    }],
+    ...unbound.map((vertex: number): IAutoMovieConstructionDiagnostic => ({
+      node: "skin",
+      contract: "a vertex follows a joint",
+      detail: `Vertex ${vertex} of the body has no weight of any joint. It is drawn with the hips, so the skin tears where a limb moves away from it.`,
+    })),
+  ];
   const data: Omit<
     IAutoMovieHumanPreparedSkin,
     "coordinate" | "locate" | "instantiate"
@@ -662,7 +666,7 @@ export function prepareHumanSkin(
     },
     tongueMotions: tongue.motions,
     mouth,
-    constructionDiagnostics: options.diagnostics ?? [],
+    constructionDiagnostics: notes,
     pieceDiagnostics: options.pieceDiagnostics ?? {},
   };
   // Quantize base mesh attributes before baking consonant tongue contacts so
@@ -719,6 +723,7 @@ export function prepareHumanSkin(
       tongueMesh,
       tongueStrain.instantiatePositions(),
       tongueRest.thickness,
+      notes,
     );
     compactHumanSkinTargets(tongueMesh.targets);
     if (emitSubStage !== undefined) {

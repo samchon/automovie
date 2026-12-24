@@ -10,6 +10,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { SPRINGBOARD_SHARES } from "./SPRINGBOARD_SHARES";
 
 type Dimension = AutoMovieArchetypeSpringboard.Dimension;
@@ -31,7 +32,7 @@ const ARCH: number = 12;
  */
 export function declareSpringboard(
   draw: IAutoMovieModelDraw<Dimension>,
-  params: Pick<AutoMovieArchetypeSpringboard.IParams, "location" | "id" | "springs" | "press">,
+  params: Pick<AutoMovieArchetypeSpringboard.IParams, "location" | "id" | "springs" | "rows" | "press">,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeSpringboard.Affordance, Dimension> {
   const length = quantity<Dimension>("length");
   const width = quantity<Dimension>("width");
@@ -52,7 +53,7 @@ export function declareSpringboard(
   ];
   const back = scaled(-0.5, length);
   const count = params.springs ?? SPRINGBOARD_SHARES.springs;
-  const springs = SPRINGBOARD_SHARES.rows.flatMap((share, row) =>
+  const springs = (params.rows ?? SPRINGBOARD_SHARES.rows).flatMap((share, row) =>
     Array.from({ length: count }, (_, index): IAutoMovieModelDeclaration.INode<IAutoMovieModelLine, Dimension> => {
       const x = scaled((index + 0.5) / count - 0.5, width);
       const z = sum(back, scaled(share, crest));
@@ -77,7 +78,7 @@ export function declareSpringboard(
       {
         id: "base",
         color: "#8a6f45",
-        shape: { type: "box", width, height: base, depth: difference(length, scaled(SPRINGBOARD_SHARES.base, crest)) },
+        shape: { type: "box", width, height: base, depth: quantity<Dimension>("baseLength") },
       },
     ],
     connections: [
@@ -105,7 +106,7 @@ export function declareSpringboard(
         carries: ["board"],
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "surface",
         kind: "surface",
@@ -119,7 +120,7 @@ export function declareSpringboard(
         width,
         depth: scaled(2, difference(length, crest)),
       },
-    ],
+    ]),
     // Read at rest and with the springs pressed down.
     relations: [
       { type: "above", things: ["board"] },

@@ -5,14 +5,15 @@ import type { AutoMovieVector3Tuple, IAutoMovieRecoveryResectionDesign } from "@
 import { solveRecoveryPointPose } from "./solveRecoveryPointPose";
 
 describe("solveRecoveryPointPose", (): void => {
-  const budget = { maxSingularSweeps: 64 };
+  const budget = { maxSingularSweeps: 64, maxRefinementIterations: 64 };
   function aim(point: Readonly<AutoMovieVector3Tuple>): AutoMovieVector3Tuple {
     const length: number = Math.hypot(...point);
     return [point[0] / length, point[1] / length, point[2] / length];
   }
   /** World points are the camera coordinates, so the true pose is the identity. */
   function solve(points: AutoMovieVector3Tuple[]): IAutoMovieRecoveryResectionDesign.IMinimum[] {
-    return solveRecoveryPointPose(points.map(aim), points, 1e-8, budget);
+    const design: IAutoMovieRecoveryResectionDesign = solveRecoveryPointPose(points.map(aim), points, 1e-8, budget);
+    return [design, ...design.alternatives];
   }
   function identity({ pose }: IAutoMovieRecoveryResectionDesign.IMinimum): boolean {
     return (
@@ -51,5 +52,27 @@ describe("solveRecoveryPointPose", (): void => {
       () => solveRecoveryPointPose([[0, 0, 1], [0, 0, 1], [0, 0, 1]], [[0, 0, 5], [0, 1, 5], [1, 0, 5]], 1e-8, budget),
       /parallel rays/u,
     );
+  });
+
+  test("counts the starts that ended without a minimum", (): void => {
+    const points: AutoMovieVector3Tuple[] = spread(12, (_x, _y, at): number => 7 + (at % 5));
+    // Exact rays make the pose of a triangle a minimum without a step. The other starts need steps.
+    const idle: IAutoMovieRecoveryResectionDesign =
+      solveRecoveryPointPose(points.map(aim), points, 1e-8, { ...budget, maxRefinementIterations: 0 });
+    assert.ok(identity(idle));
+    assert.ok(idle.unfinishedSearches > 0);
+    assert.equal(solveRecoveryPointPose(points.map(aim), points, 1e-8, budget).unfinishedSearches, 0);
+  });
+
+  test("names a spent budget and not a pose behind the camera", (): void => {
+    const points: AutoMovieVector3Tuple[] = spread(12, (_x, _y, at): number => 7 + (at % 5));
+    // Rays that are off by about 0.01 agree with no start, so each one needs a step.
+    const rays: AutoMovieVector3Tuple[] = points.map(([x, y, z], at): AutoMovieVector3Tuple =>
+      aim([x + (at % 2 === 0 ? 0.07 : -0.07), y + (at % 3 === 0 ? 0.07 : -0.035), z]));
+    assert.throws(
+      () => solveRecoveryPointPose(rays, points, 1e-8, { ...budget, maxRefinementIterations: 0 }),
+      /did not end within its budget/u,
+    );
+    assert.ok(solveRecoveryPointPose(rays, points, 1e-8, budget).rayError > 0);
   });
 });

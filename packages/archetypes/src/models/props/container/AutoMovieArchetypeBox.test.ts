@@ -4,6 +4,8 @@ import { afterAll, test } from "vitest";
 
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeBox } from "./AutoMovieArchetypeBox";
+import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
+import { requireStatedFaults } from "../../../executable/cases/internal/requireStatedFaults";
 
 function near(got: number, wanted: number, label: string): void {
   assert.ok(Math.abs(got - wanted) <= 1e-12, `${label}: ${got}, ${wanted} expected`);
@@ -38,22 +40,22 @@ function archetypeExtent(box: ReturnType<typeof build>, axis: string, parts: str
   return { low: min, high: max, size: max - min };
 }
 
-test("adds the payload to the carton mass and refuses loads outside its maker's rating", (): void => {
+test("adds the payload to the carton mass and reports loads outside its maker's rating", (): void => {
   const empty = requireArchetypeFixture(carton({})).model.properties!.mass;
   for (const load of [0, 25, 40])
     near(requireArchetypeFixture(carton({ load })).model.properties!.mass, empty + load, `${load} kg`);
   const rating = AutoMovieArchetypeBox.LOAD;
   requireArchetypeFixture(carton({ load: rating, rating }));
-  assert.equal(carton({ load: rating + 0.5, rating }).success, false);
+  requireDrawnFaults(carton({ load: rating + 0.5, rating }));
   const negative = carton({ load: -1 });
-  assert.ok(!negative.success);
-  assert.deepEqual(negative.errors.map(({ segments, value }) => [segments.at(-1), value]), [["load", -1]]);
+  const faults = requireStatedFaults(negative);
+  assert.deepEqual(faults.map(({ segments, value }) => [segments.at(-1), value]), [["load", -1]]);
 });
 
-test("refuses a carton that leaves either mount off the side wall", (): void => {
+test("reports a carton that leaves either mount off the side wall", (): void => {
   const result = carton({ depth: 0.22, sideHandles: true });
-  assert.ok(!result.success);
-  assert.ok(result.errors.some(({ segments }) => segments.at(-1) === "depth"));
+  const faults = requireDrawnFaults(result);
+  assert.ok(faults.some(({ segments }) => segments.at(-1) === "depth"));
 });
 test("takes a plain carton two-handed at the middle of each side wall, palms facing in", (): void => {
   const box = build({ width: 0.44, height: 0.4, depth: 0.4 });

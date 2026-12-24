@@ -9,6 +9,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { DRINKWARE_COLORS } from "./DRINKWARE_COLORS";
 import { DRINKWARE_NAMES } from "./DRINKWARE_NAMES";
 import type { IDrinkwareStation } from "./IDrinkwareStation";
@@ -26,9 +27,6 @@ type IFittings = Pick<Declaration, "parts"> &
   Required<Pick<Declaration, "connections" | "sites" | "relations">>;
 
 const dim = quantity<Dimension>;
-
-/** Flat sides of every round wall. */
-const SIDES: number = 32;
 
 const NOTHING: IFittings = {
   parts: [],
@@ -156,7 +154,6 @@ export function declareDrinkware(
         ...coat,
         shape: {
           type: "tube",
-          segments: SIDES,
           stations: outline.map((station) => ({
             y: scaled(station.at, body),
             outer: outerAt(station),
@@ -173,7 +170,6 @@ export function declareDrinkware(
               mass: charge,
               shape: {
                 type: "tube" as const,
-                segments: SIDES,
                 stations: drink.map((station) => ({
                   y: scaled(station.at, body),
                   outer: difference(outerAt(station), wall),
@@ -203,7 +199,7 @@ export function declareDrinkware(
       ...fittings.connections,
     ],
     relations: fittings.relations,
-    sites: [
+    sites: touching([
       {
         id: "body",
         kind: "handle",
@@ -230,7 +226,7 @@ export function declareDrinkware(
           offset: { z: end },
         },
       },
-    ],
+    ]),
     ...(fracture === undefined
       ? {}
       : {
@@ -381,7 +377,6 @@ function declareNeck(coat: ICoat, outer: Length, wall: Length): IFittings {
         ...coat,
         shape: {
           type: "tube",
-          segments: SIDES,
           stations: [
             { y: 0, outer, inner },
             { y: neck, outer, inner },

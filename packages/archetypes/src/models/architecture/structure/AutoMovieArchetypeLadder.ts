@@ -6,9 +6,9 @@ import type {
 } from "@automovie/interface";
 
 import { LADDER_BANDS } from "../../../internal/building-access/LADDER_BANDS";
-import { LADDER_RUNGS } from "../../../internal/building-access/LADDER_RUNGS";
 import { LADDER_UNITS } from "../../../internal/building-access/LADDER_UNITS";
 import { createLadderArchetype } from "../../../internal/building-access/createLadderArchetype";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Creates upright or leaning ladders with numbered rung and rail grips. */
 export namespace AutoMovieArchetypeLadder {
@@ -41,10 +41,7 @@ export namespace AutoMovieArchetypeLadder {
   export type Kind = "fixed" | "leaning";
 
   /** Accepted ladder kinds in the order `fixed`, `leaning`. */
-  export const KINDS: readonly Kind[] = ["fixed", "leaning"];
-
-  /** Maximum number of rungs per ladder, 30. The minimum is 2. */
-  export const RUNGS: number = LADDER_RUNGS;
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({ fixed: true, leaning: true });
 
   /**
    * Names round power-grip contacts for climbing.
@@ -61,6 +58,9 @@ export namespace AutoMovieArchetypeLadder {
    * `spacing` is rung separation along the ladder, `width` the clear distance
    * between the rails, and `rungDiameter` the diameter shared by rungs and
    * rails, all in metres. `mass` is kilograms per rung and `rungs` counts them.
+   *
+   * OSHA 1910.23(b)(4) asks for a clear width of 16 in (0.41 m) on a fixed ladder
+   * and 11.5 in (0.29 m) on a portable one. An author may state another.
    */
   export type Dimension =
     | "rungs"
@@ -91,10 +91,9 @@ export namespace AutoMovieArchetypeLadder {
     kind: Kind;
 
     /**
-     * Integer rung count from 2 through 30.
+     * Number of rungs.
      *
-     * @minimum 2
-     * @maximum 30
+     * @minimum 1
      * @multipleOf 1
      */
     rungs: number;
@@ -107,11 +106,11 @@ export namespace AutoMovieArchetypeLadder {
   }
 
   /**
-   * Inclusive bands for each ladder kind.
+   * The published rung spacing of each ladder kind.
    *
-   * Supply the clear width, rung diameter and mass per rung.
+   * Supply the rung count, clear width, rung diameter and mass per rung.
    */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Record<"spacing" | "rungs", IAutoMovieModelBand>>>
+    Record<Kind, Readonly<Record<"spacing", IAutoMovieModelBand>>>
   > = LADDER_BANDS;
 }

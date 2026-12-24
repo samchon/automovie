@@ -9,7 +9,8 @@ import type { IAutoMovieStagingInterval } from "./term/IAutoMovieStagingInterval
 export interface IAutoMovieStagingBody extends IAutoMovieCompilerNode {
   /**
    * Its rig, or another declaration of the module. The package that owns such a
-   * declaration makes the rig from it, and one without a rig is refused.
+   * declaration makes the rig from it. A body for which there is no rig is left out
+   * with the statements that need it, and a finding names it.
    */
   readonly rig:
     | IAutoMovieRig
@@ -17,7 +18,8 @@ export interface IAutoMovieStagingBody extends IAutoMovieCompilerNode {
 
   /**
    * Where it is when it begins to exist. Absent, its first relation or path
-   * places it, and a body that nothing places is refused.
+   * places it. A body that nothing places stands at the origin of the world, with a
+   * finding.
    */
   readonly start?: IAutoMovieStagingBodyStart;
 

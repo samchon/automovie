@@ -8,8 +8,8 @@ export const FINGER_RING_BANDS: Readonly<
   Record<"circumference", IAutoMovieModelBand>
 > = {
   circumference: AutoMovieArchetypeBand.metres(
-    0.049,
-    0.072,
+    0.041,
+    0.076,
     FINGER_RING_SIZE_SOURCE,
   ),
 };

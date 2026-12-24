@@ -4,11 +4,13 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { readRunningGear } from "../../internal/test/archetypes/readRunningGear";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeTransitBus } from "../../models/vehicles/land/AutoMovieArchetypeTransitBus";
 import { AutoMovieArchetypeRailCarriage } from "../../models/vehicles/rail/AutoMovieArchetypeRailCarriage";
 import { archetypeFamilyCompiler as compiler } from "./internal/archetypeFamilyCompiler";
+import { requireDrawnFaults } from "./internal/requireDrawnFaults";
 
 const INCH: number = AutoMovieArchetypeUnits.INCH;
 const location = {
@@ -33,7 +35,7 @@ function build(declaration: IAutoMovieModelDeclaration) {
   const { model } = publication;
   const reader = requireArchetypeFixture(
     compiler.model.prepare(publication, {
-      tables: ["extent", "pose"],
+      tables: ["extent", "pose", "state"],
       sites: model.affordances.map(({ id }) => id),
     }),
   );
@@ -67,12 +69,12 @@ describe("a transit bus", (): void => {
     near(aisle.frame.translation.y, FLOOR, "height");
   });
 
-  test("refuses an aisle left without a width or a seed", (): void => {
-    const refused = compiler.model.compile(
+  test("reports an aisle left without a width or a seed", (): void => {
+    const faulty = compiler.model.compile(
       AutoMovieArchetypeTransitBus.create({ location }),
     );
-    assert.ok(!refused.success);
-    assert.ok(refused.errors.some(({ segments }) => segments.includes("aisleWidth")));
+    const faults = requireDrawnFaults(faulty);
+    assert.ok(faults.some(({ segments }) => segments.includes("aisleWidth")));
   });
 
   test("draws the aisle within the brochure's 559 to 610 mm and keeps the doors", (): void => {
@@ -165,6 +167,38 @@ describe("a transit bus", (): void => {
     near(AutoMovieGeometryTransform.axis(seat.frame, "z").z, 1, "forward");
   });
 
+  test("steers both front wheels about one centre and turns within the maker's 44 ft", (): void => {
+    const sheet = readRunningGear(compiler, bus.publication);
+    assert.ok(sheet.type === "ackermann");
+    near(sheet.wheelbase, 283.75 * INCH, "wheelbase");
+    assert.deepEqual(
+      sheet.wheels.map(({ spin, steer }) => [spin, steer]),
+      [
+        ["frontLeftSpin", "frontLeftWheel"],
+        ["frontRightSpin", "frontRightWheel"],
+        ["rearLeftSpin", undefined],
+        ["rearRightSpin", undefined],
+      ],
+    );
+    const { state } = requireArchetypeFixture(
+      bus.reader.read({ type: "state", state: { wheel: [sheet.lock] } }),
+    );
+    // Where each front wheel's axle meets the rear axle's line, left of the middle.
+    const centre = (id: "frontLeftWheel" | "frontRightWheel"): number =>
+      bus.affordance(id).frame.translation.x +
+      sheet.wheelbase / Math.tan((state[id]![0]! * Math.PI) / 180);
+    // The table between two rows is straight.
+    near(centre("frontLeftWheel"), centre("frontRightWheel"), "one centre", 0.01);
+    // The body with its 5 in bumper, from the rear axle to its front corner.
+    const ahead: number = sheet.rear + 246 * INCH;
+    const corner: number = Math.hypot(
+      centre("frontLeftWheel") + HALF_WIDTH,
+      ahead,
+    );
+    // The brochure rounds to a foot.
+    near(corner, 44 * 12 * INCH, "turning radius", 6 * INCH);
+  });
+
   test("keeps every outer deck strip clear of the tyres under a deck laid end to end", (): void => {
     const strips = bus.model.parts.filter(({ id }) =>
       id.startsWith("deck-edge-"),
@@ -206,12 +240,12 @@ describe("a rail carriage", (): void => {
     }
     assert.ok(heights.size > 1, "no seed varies the seat");
     for (const seatHeight of [undefined, 16 * INCH, 0.5]) {
-      const refused = compiler.model.compile(
+      const faulty = compiler.model.compile(
         AutoMovieArchetypeRailCarriage.create({ location, seatHeight }),
       );
-      assert.ok(!refused.success, `${seatHeight} admitted`);
+      const faults = requireDrawnFaults(faulty, `${seatHeight}`);
       assert.ok(
-        refused.errors.some(({ segments }) => segments.includes("seatHeight")),
+        faults.some(({ segments }) => segments.includes("seatHeight")),
         `${seatHeight} names seatHeight`,
       );
     }

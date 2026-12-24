@@ -6,6 +6,7 @@ import {
 } from "@automovie/geometry";
 import type {
   AutoMovieViseme,
+  IAutoMovieConstructionDiagnostic,
   IAutoMovieHumanOralAnatomy,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanPreparedSkinMouthPart,
@@ -45,6 +46,7 @@ import { prepareHumanTongueLiningQuery } from "./prepareHumanTongueLiningQuery";
  * @param tongue Bound tongue mesh receiving the speech targets.
  * @param project Reconstruction shared with the posed surface.
  * @param radius Contact support in metres, one rest thickness of the tongue.
+ * @param notes Takes the faults of the gestures, which are baked all the same.
  */
 export function prepareHumanTongueContacts(
   prepared: Omit<
@@ -55,6 +57,7 @@ export function prepareHumanTongueContacts(
   tongue: IAutoMovieMesh,
   project: AutoMovieGeometryImplicitSkinning.IMeshPlacement,
   radius: number,
+  notes: IAutoMovieConstructionDiagnostic[],
 ): void {
   const lining: IAutoMovieMesh = humanSpeechLining(prepared);
   const {
@@ -197,7 +200,7 @@ export function prepareHumanTongueContacts(
       radius,
       query: liningQuery.query,
       isAdmissible: liningQuery.isAdmissible,
-    });
+    }, notes);
     if (index < 0) targets.push(fitted);
     else targets[index] = fitted;
   }

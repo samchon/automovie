@@ -2,11 +2,13 @@ import { AutoMovieGeometryMeshCrossingQuery } from "@automovie/geometry";
 import type {
   IAutoMovieRecoveryMetaball as Artifact,
   IAutoMovieMesh,
+  IAutoMovieRecoveryRegistration,
   IAutoMovieRecoveryResult,
 } from "@automovie/interface";
 
 import { completeRecovery } from "../operation-results/completeRecovery";
 import { terminateRecovery } from "../operation-results/terminateRecovery";
+import type { IMetaballRegistration } from "./IMetaballRegistration";
 import type { IMetaballSurface } from "./IMetaballSurface";
 import { admitMetaballRegistration } from "./admitMetaballRegistration";
 import { measureMetaballDeviation } from "./measureMetaballDeviation";
@@ -24,27 +26,31 @@ export function compareMetaballs(
   const diagnostics: string[] = [];
   const { artifact } = replay;
   const { exactCoordinateAliases, sourceOrientationSign } = artifact.policy;
-  const components: Map<string, Artifact.IComponent> =
-    new Map(source.components.map((c) => [c.id, c]));
+
   const outputs: Map<string, Artifact.ISurface> = new Map(
     replay.parts.map((p) => [p.id, p]),
   );
   try {
-    const registration: ReturnType<typeof admitMetaballRegistration> =
+    const registration: IMetaballRegistration =
       admitMetaballRegistration(
         source.source,
         source.registration,
         source.components.map((c) => c.id),
       );
-    const expected: ReturnType<typeof admitMetaballRegistration> =
+    const expected: IMetaballRegistration =
       admitMetaballRegistration(
         artifact.source,
         artifact.registration,
         artifact.parts.map((p) => p.id),
       );
-    if (source.source !== artifact.source || !sameRegistration(registration, expected) ||
+    if (registration.source !== expected.source ||
+        !sameRegistration(registration.registration, expected.registration) ||
         toleranceMm <= 0 || outputs.size !== replay.parts.length)
       return terminateRecovery(operator, "refused", ["Registration, tolerance or output IDs disagree."]);
+    diagnostics.push(...registration.diagnostics, ...expected.diagnostics);
+    const components: Map<string, Artifact.IComponent> = new Map(
+      source.components.map((c, index) => [registration.ids[index]!, c]),
+    );
     interface IGeometry {
       row: Artifact.IComparison;
       mesh: IAutoMovieMesh;
@@ -60,7 +66,7 @@ export function compareMetaballs(
     }
     const geometries: IGeometry[] = [];
     const saved: Map<string, Artifact.IPart> = new Map();
-    for (const part of artifact.parts) saved.set(part.id, part);
+    for (const [index, part] of artifact.parts.entries()) saved.set(expected.ids[index]!, part);
     const ids: Set<string> = new Set([
       ...components.keys(),
       ...outputs.keys(),
@@ -144,8 +150,8 @@ export function compareMetaballs(
 }
 
 function sameRegistration(
-  a: ReturnType<typeof admitMetaballRegistration>,
-  b: ReturnType<typeof admitMetaballRegistration>,
+  a: IAutoMovieRecoveryRegistration,
+  b: IAutoMovieRecoveryRegistration,
 ): boolean {
   if (
     a.units !== b.units ||

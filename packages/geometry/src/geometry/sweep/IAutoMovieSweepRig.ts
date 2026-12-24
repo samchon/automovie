@@ -93,6 +93,12 @@ export interface IAutoMovieSweepRig {
   scales: Float64Array;
 
   /**
+   * Volume of the current pose over the volume at rest before girth, where the
+   * joints were to keep it and no scale of theirs does; 1 otherwise.
+   */
+  volume: number;
+
+  /**
    * Six scalars per probe, first unit normal XYZ and then the derivative along
    * the normalized spine parameter.
    */

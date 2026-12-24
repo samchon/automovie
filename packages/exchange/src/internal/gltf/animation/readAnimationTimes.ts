@@ -1,4 +1,6 @@
+import { ImportFault } from "../../fault/ImportFault";
 import type { IAccessorSource } from "../accessor/IAccessorSource";
+import { accessorAt } from "../accessor/accessorAt";
 import { readAccessor } from "../accessor/readAccessor";
 import { object } from "../properties/object";
 import { findUnorderedGltfKeyframe } from "./findUnorderedGltfKeyframe";
@@ -6,15 +8,16 @@ import { findUnorderedGltfKeyframe } from "./findUnorderedGltfKeyframe";
 /** Reads one sampler's key times, a strictly increasing clock from zero on. */
 export function readAnimationTimes(
   source: IAccessorSource,
-  index: number,
+  index: unknown,
   path: string,
 ): number[] {
-  const accessor: Record<string, unknown> = object(
-    source.accessors[index],
-    `accessors[${index}]`,
+  const accessor: Record<string, unknown> = accessorAt(
+    source.accessors,
+    index,
+    path,
   );
   if (accessor.type !== "SCALAR" || accessor.componentType !== 5126)
-    throw new Error(`${path} must be a float SCALAR accessor.`);
+    throw new ImportFault(path, "Key times must be a float SCALAR accessor.");
   // Without a buffer view every key that sparse storage leaves out is zero, and
   // a clock holds one zero at most. The count is checked before it is allocated.
   const stored: number =
@@ -22,14 +25,15 @@ export function readAnimationTimes(
       ? Infinity
       : accessor.sparse === undefined
         ? 0
-        : (object(accessor.sparse, `accessors[${index}].sparse`).count as number);
+        : (object(accessor.sparse, path).count as number);
   const times: number[] | null =
     (accessor.count as number) > stored + 1
       ? null
-      : Array.from(readAccessor(source, index));
+      : Array.from(readAccessor(source, index as number));
   if (times === null || findUnorderedGltfKeyframe(times) !== -1)
-    throw new Error(
-      `${path} keyframe times must be non-negative and strictly increasing.`,
+    throw new ImportFault(
+      path,
+      "The key times are not all at or after zero and each later than the one before.",
     );
   return times;
 }

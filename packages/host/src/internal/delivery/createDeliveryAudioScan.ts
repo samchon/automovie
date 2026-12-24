@@ -1,9 +1,13 @@
 import type {
   IAutoMovieDeliveryContentAudit,
   IAutoMovieLoudnessMeter,
+  IAutoMovieSoundLayout,
 } from "@automovie/interface";
 
+import type { DeliveryLoudnessMeter } from "./DeliveryLoudnessMeter";
+import type { IDeliveryAudioLog } from "./IDeliveryAudioLog";
 import type { IDeliveryAudioScan } from "./IDeliveryAudioScan";
+import { readDeliverySpeakers } from "./readDeliverySpeakers";
 
 /**
  * Measures silence at exact sample frame boundaries in f32le PCM. Every channel
@@ -14,27 +18,23 @@ import type { IDeliveryAudioScan } from "./IDeliveryAudioScan";
  *
  * When a loudness meter is supplied, the presented samples also feed it, so the
  * decoded delivery's loudness and true peak exclude codec padding. The meter
- * measures 48 kHz mono or stereo; other formats are not measured.
+ * weighs each channel by the place of its loudspeaker. One or two channels count
+ * alike without a known layout. More of them without one are not measured, and the
+ * reason says so.
  *
- * @todo Waits for a loudness meter in `film` that takes any rate and channel
- *   layout, and for a stream in `interface` that states why its loudness is
- *   missing. Then every format is measured or has a reason, and the condition
- *   on 48 kHz and two channels goes.
- *
- * @param format Decoded sample rate and interleaved channel count.
+ * @param format Decoded sample rate, interleaved channel count and layout.
  * @param settings Maximum normalized amplitude and minimum qualifying duration.
  * @param presented Sample frames the container presents, after which decoded
  *   samples are padding.
- * @param meter Creates the render's BS.1770-5 meter for the channel count, when
- *   loudness is measured.
+ * @param meter Creates the render's BS.1770-5 meter, when loudness is measured.
  * @returns A byte stream consumer and its complete sample, interval and
  *   loudness evidence.
  */
 export function createDeliveryAudioScan(
-  format: ICreateDeliveryAudioScanFormat,
+  format: IDeliveryAudioLog.IFormat,
   settings: IAutoMovieDeliveryContentAudit.IThresholdsSilence,
   presented: number,
-  meter?: (channels: 1 | 2) => IAutoMovieLoudnessMeter,
+  meter?: DeliveryLoudnessMeter,
 ): IDeliveryAudioScan {
   const floatBytes: number = 4;
   const carry: Buffer = Buffer.alloc(floatBytes);
@@ -72,12 +72,11 @@ export function createDeliveryAudioScan(
   );
 
   // Presented samples reach the meter in batches of whole frames.
+  const speakers: number | readonly IAutoMovieSoundLayout.ISpeaker[] | null =
+    readDeliverySpeakers(format.layout, format.channels) ??
+    (format.channels <= 2 ? format.channels : null);
   const loudness: IAutoMovieLoudnessMeter | undefined =
-    meter !== undefined &&
-    format.sampleRate === 48_000 &&
-    (format.channels === 1 || format.channels === 2)
-      ? meter(format.channels)
-      : undefined;
+    speakers === null ? undefined : meter?.(speakers, format.sampleRate);
   const batch: Float32Array = new Float32Array(4096 * format.channels);
   let batched: number = 0;
 
@@ -143,6 +142,11 @@ export function createDeliveryAudioScan(
                 truePeakDbtp: measured.truePeakDbtp,
               },
             }),
+        ...(meter === undefined || speakers !== null
+          ? {}
+          : {
+              unmeasured: `The loudness needs the place of each loudspeaker, and the ${format.channels} channels have the layout "${format.layout}".`,
+            }),
       };
     },
   };
@@ -156,7 +160,3 @@ interface ISampleRange {
   end: number | null;
 }
 
-interface ICreateDeliveryAudioScanFormat {
-  sampleRate: number;
-  channels: number;
-}

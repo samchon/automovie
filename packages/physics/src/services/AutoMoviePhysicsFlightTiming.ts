@@ -41,11 +41,16 @@ export namespace AutoMoviePhysicsFlightTiming {
    * the slowest begin is then preferred. Times of other moments are fitted to this
    * answer, because a flight cannot be hurried afterwards.
    *
-   * It reads the wishes without a second. It refuses a place that no admitted speed
-   * reaches, with the speed that is missing. The cost is that of a formula for
+   * A speed that is given beside forces that depend on the state is flown, and the body arrives
+   * where that flight gets to the place, or where it is nearest to it.
+   *
+   * It reads the wishes without a second. When all places have one, the last of these
+   * seconds is the time. A place that no admitted speed reaches gets the time of the
+   * nearest speed that does, and is told with that speed. When nothing tells where the
+   * flight ends, a time is assumed and told. The cost is that of a formula for
    * each wish, or of a few flights when forces depend on speed.
    */
-  export function time(props: IProps): IAutoMovieStagingResult<ITime> {
+  export function time(props: IProps): IAutoMovieStagingResult<ITime, ITime> {
     return timeFlight(props);
   }
 }

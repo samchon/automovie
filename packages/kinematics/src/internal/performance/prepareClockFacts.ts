@@ -13,6 +13,7 @@ import type { IClockFacts } from "./IClockFacts";
 import { stageSheath } from "./stageSheath";
 import type { clockSources } from "./clockSources";
 import { motionFailure } from "../motion/motionFailure";
+import { withoutValue } from "../query-answer/withoutValue";
 
 export function prepareClockFacts(
   request: IAutoMovieCompilerRequest,
@@ -22,7 +23,7 @@ export function prepareClockFacts(
   const withers: Record<string, number> = {};
   for (const [key, model] of sources.animals) {
     const dimensions = request.model.product(model, { type: "dimensions" });
-    if (!dimensions.success) return dimensions;
+    if (!dimensions.success) return withoutValue(dimensions);
     const height = dimensions.value.withersHeight;
     if (height === undefined || height <= 0)
       return motionFailure("motion.gait", "parameter", model.id, "a positive withers height",
@@ -37,7 +38,7 @@ export function prepareClockFacts(
     let body: IAutoMovieModelProducts.IHumanSegments | undefined;
     if (response) {
       const profile = request.model.product(source, { type: "humanSegments" });
-      if (!profile.success) return profile;
+      if (!profile.success) return withoutValue(profile);
       body = profile.value;
       // Pinocchio b4a22836 center-of-mass.hxx:146-199, unittest/com.cpp:34-66.
       // The physical segments already carry the neutral standing transforms.
@@ -55,19 +56,19 @@ export function prepareClockFacts(
     }
     if (!bar && !sockets.length && !tumble && !posed) continue;
     const humanoid = request.model.product(source, { type: "humanoid" });
-    if (!humanoid.success) return humanoid;
+    if (!humanoid.success) return withoutValue(humanoid);
     const sites = [];
     const needed = new Set(sockets);
     if (bar) needed.add("gripLeft").add("gripRight");
     for (const site of needed) {
       const socket = request.model.product(source, { type: "humanoidSite", site });
-      if (!socket.success) return socket;
+      if (!socket.success) return withoutValue(socket);
       sites.push({ name: site, ...humanSocket(socket.value) });
     }
     const { skeleton } = humanoid.value;
     if (tumble) {
       const solids = request.model.product(source, { type: "solids" });
-      if (!solids.success) return solids;
+      if (!solids.success) return withoutValue(solids);
       const geometry = carrierGeometry(new Map(skeleton.bones.map(({ bone, parent }) => [bone, parent])), solids.value);
       if (!geometry) return motionFailure("motion.tumble", "reference", actor,
         "solids bound to the rolling skeleton", "The floor envelope has an unknown carrier.");
@@ -77,7 +78,7 @@ export function prepareClockFacts(
   const stations: IClockFacts["stations"][number][] = [];
   for (const { actor, id, scope, dimensions } of sources.people) for (const name of dimensions) {
     const value = request.model.product({ target: "human", id, scope }, { type: "bodyMeasure", name });
-    if (!value.success) return value;
+    if (!value.success) return withoutValue(value);
     measures.push({ actor, name, value: value.value });
   }
   const hinges: NonNullable<IClockFacts["hinges"]>[number][] = [];
@@ -94,11 +95,11 @@ export function prepareClockFacts(
       continue;
     }
     const sites = request.model.product(model, { type: "affordances" });
-    if (!sites.success) return sites;
+    if (!sites.success) return withoutValue(sites);
     let affordances: readonly IAutoMovieAffordance[] = sites.value;
     if (sheath) {
       const blade = request.model.product(sheath.blade, { type: "affordances" });
-      if (!blade.success) return blade;
+      if (!blade.success) return withoutValue(blade);
       const staged = stageSheath({ subject: id, frame, points: {}, affordances: sites.value },
         { subject: sheath.seat.blade, frame, points: {}, affordances: blade.value }, sheath.seat);
       if (staged) affordances = staged.carrier.affordances!.map((site) => site.id === staged.sheath.slide
@@ -107,7 +108,7 @@ export function prepareClockFacts(
     const loaded = sources.hinges.find((item) => item.id === id);
     if (loaded) {
       const joints = request.model.product(model, { type: "joints" });
-      if (!joints.success) return joints;
+      if (!joints.success) return withoutValue(joints);
       for (const site of sites.value) if (loaded.sites.includes(site.id)) {
         const arm = hingeArm(joints.value, site);
         if (arm) hinges.push({ id, site: site.id, radius: arm.radius });

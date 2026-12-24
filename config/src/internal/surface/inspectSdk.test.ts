@@ -148,6 +148,36 @@ describe("SDK boundaries", () => {
     });
   });
 
+  it("lets a published program stand for what it declares itself, and for nothing else", () => {
+    fixture({
+      "src/index.ts": "export const shown = 1;",
+      "src/commandLine/run.ts": [
+        "export function run(): void {}",
+        'export { hidden } from "../internal/hidden";',
+      ].join("\n"),
+      "src/commandLine/other.ts": "export function other(): void {}",
+      "src/photo/index.ts": "export const photo = 1;",
+      "src/internal/hidden.ts": "export const hidden = 1;",
+    }, (project: Project, root: string): void => {
+      function inspect(entries: string[]): string[] {
+        return inspectSdk(project, root + "/src", entries, [], []).errors
+          .sort((a: string, b: string): number => a < b ? -1 : a > b ? 1 : 0);
+      }
+      const errors: string[] = [
+        "commandLine/other.ts exports other outside the root",
+        "internal/hidden.ts exports hidden outside the root",
+        "photo/index.ts exports photo outside the root",
+      ];
+      assert.deepEqual(inspect(["commandLine/run.ts", "photo/index.ts"]), errors);
+      // The same file without its entry is no program.
+      assert.deepEqual(inspect(["photo/index.ts"]), [
+        errors[0],
+        "commandLine/run.ts exports run outside the root",
+        ...errors.slice(1),
+      ]);
+    });
+  });
+
   it("rejects published test, bin and executable declarations while preserving explicit entries", () => {
     fixture({
       "lib/index.d.ts": 'export * from "./demo.test";',

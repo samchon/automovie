@@ -20,7 +20,7 @@ export const HUMAN_CURLY_HAIR = {
     }),
   },
   curlyBob: {
-    length: 340, curl: "III", hairline: "round",
+    length: 290, curl: "III", hairline: "round",
     style: designHumanHair({
       parts: {
         middle: [[0, 30], [0, 60], [180, 80]],
@@ -34,7 +34,7 @@ export const HUMAN_CURLY_HAIR = {
         ["temple", [62, 22], [[84, 10, 10], [92, -10, 13]], { length: 0.8 }],
         ["side", [105, 25], [[109, -8, 14]], { length: 0.8 }],
         ["crown", [178, 72], [[165, 35, 16], [160, -5, 18]]],
-        ["nape", [155, -15], [[158, -35, 12]], { length: 0.6 }],
+        ["nape", [155, -15], [[158, -35, 12]], { length: 0.35 }],
       ],
     }),
   },
@@ -65,8 +65,8 @@ export const HUMAN_CURLY_HAIR = {
       locks: [
         ["front", [0, 36], [[0, 58, 30]], { side: "one" }],
         ["front side", [42, 34], [[54, 46, 30]]],
-        ["top", [0, 80], [[0, 78, 30]], { side: "one" }],
-        ["top side", [70, 55], [[72, 54, 30]]],
+        ["top", [0, 80], [[0, 70, 24]], { side: "one", rise: 60 }],
+        ["top side", [70, 55], [[72, 50, 26]], { rise: 70 }],
         ["temple", [72, 18], [[80, 20, 30]]],
         ["sides", [98, 10], [[99, 4, 30]]],
         ["sideburn", [80, -8], [[82, -14, 30]], { length: 0.3 }],

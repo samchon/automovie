@@ -9,6 +9,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { declareKitchenDraw } from "./declareKitchenDraw";
 
 type Dimension = AutoMovieArchetypeKitchenUtensil.Dimension;
@@ -58,8 +59,6 @@ export function createTongs(
     shape: {
       type: "ellipsoid",
       radii: { x: tipRadius, y, z: tipHalf },
-      latitudes: 8,
-      longitudes: 16,
     },
     color: STEEL,
     surface: "steel",
@@ -131,7 +130,6 @@ export function createTongs(
         id: "spring",
         shape: {
           type: "tube",
-          segments: 16,
           arc: { from: 180, to: 360 },
           stations: [
             { y: 0, outer: bend, inner: difference(bend, thickness) },
@@ -193,7 +191,7 @@ export function createTongs(
         rides: null,
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -219,7 +217,7 @@ export function createTongs(
       },
       tipFace(1),
       tipFace(-1),
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "steel",

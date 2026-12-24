@@ -11,6 +11,7 @@ import { MAGAZINE_ROUND } from "../../internal/stage-prop-geometry/MAGAZINE_ROUN
 import { MAGAZINE_ROUNDS } from "../../internal/stage-prop-geometry/MAGAZINE_ROUNDS";
 import { MAGAZINE_UNITS } from "../../internal/stage-prop-geometry/MAGAZINE_UNITS";
 import { createMagazineArchetype } from "../../internal/stage-prop-geometry/createMagazineArchetype";
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
 /** Constructs the magazine archetype from its recipe. */
 export namespace AutoMovieArchetypeMagazine {
@@ -32,7 +33,7 @@ export namespace AutoMovieArchetypeMagazine {
    * @param params The kind, whether it is loaded and any dimension the author
    *   fixes.
    * @param seed Draws each dimension left free inside its band. Without a seed
-   *   a free dimension is refused.
+   *   a free dimension is reported.
    * @returns The admitted model or independent authored input findings.
    */
   export function create(
@@ -54,12 +55,11 @@ export namespace AutoMovieArchetypeMagazine {
   export type Kind = "pistol" | "rifle";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = ["pistol", "rifle"];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({ pistol: true, rifle: true });
 
   /**
    * What a full magazine's rounds add, kilograms: the G17 Gen5's 945 less 708 g
-   * with its 17 rounds (https://eu.glock.com/en/products/pistols/g17-gen5), and
-   * the PMAG 30's 503 less 146 g.
+   * with its 17 rounds, and the PMAG 30's 503 less 146 g.
    */
   export const ROUNDS: Readonly<Record<Kind, number>> = MAGAZINE_ROUNDS;
 

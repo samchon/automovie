@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { ICornerTurn } from "./ICornerTurn";
 import type { IWayShape } from "./IWayShape";
 
@@ -28,7 +30,7 @@ export function openCorners(shape: IWayShape, corners: readonly ICornerTurn[]): 
       place.coefficients.push(...cubics.map((value, index) => (index % 4 === 0 ? value : 0)));
       place.times.push(move(times[piece]!, true));
     }
-    place.coefficients.push(...cubics.map((value, index) => value * whole ** (index % 4)));
+    place.coefficients.push(...cubics.map((value, index) => value * AutoMovieGeometryMath.pow(whole, index % 4)));
     place.times.push(move(times[piece + 1]!, false));
   }
   return {

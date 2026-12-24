@@ -1,21 +1,30 @@
-import type { IAutoMovieStagingResult } from "@automovie/interface";
-
+import { STATE } from "../free-flight/STATE";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseFrame } from "./ILooseFrame";
+import type { ILooseSevered } from "./ILooseSevered";
 import type { ILooseSpan } from "./ILooseSpan";
 import type { ILooseState } from "./ILooseState";
-import { checkCords } from "./checkCords";
-import { checkReach } from "./checkReach";
+import { checkBalance } from "./checkBalance";
+import { endBase } from "./endBase";
+import { fitReach } from "./fitReach";
+import { flyFrame } from "./flyFrame";
 import { isKnownSecond } from "./isKnownSecond";
 import { isQuiet } from "./isQuiet";
+import { joinGrowth } from "./joinGrowth";
+import { keepTurning } from "./keepTurning";
+import { layLengths } from "./layLengths";
 import { listFrames } from "./listFrames";
 import { listKnownSeconds } from "./listKnownSeconds";
+import { openLines } from "./openLines";
 import { prepareSpan } from "./prepareSpan";
 import { readMomenta } from "./readMomenta";
-import { readTies } from "./readTies";
+import { restoreLengths } from "./restoreLengths";
 import { sampleState } from "./sampleState";
+import { standFrame } from "./standFrame";
 import { stepFrame } from "./stepFrame";
 import { stopState } from "./stopState";
+import { tellFaults } from "./tellFaults";
+import { turnLaps } from "./turnLaps";
 import { turnMarks } from "./turnMarks";
 import { watchRest } from "./watchRest";
 
@@ -23,66 +32,99 @@ import { watchRest } from "./watchRest";
  * Step everything that is loose from the begin of the request to its end.
  *
  * What rests is not stepped on. It stands exactly until something that leads moves or
- * something that is known changes.
+ * something that is known changes. It rests when it has stayed for a while and its forces
+ * balance there, so what only begins to move is stepped on.
  *
- * @param begins Whether the state comes without a memory.
- * @returns The frames between each two known seconds.
+ * Bodies that are alone in the air are not stepped either. They go by their flight until something is near.
+ *
+ * When the operations are used up, everything stands from there on.
+ *
+ * @param moving The request with all known lines of cuts laid in.
+ * @param begins Whether the state comes without a memory. Then its places are brought to the
+ *   lengths of what is firm before anything moves.
+ * @returns The frames between each two known seconds, and the request and the state at the end.
  */
 export function runLoose(
-  one: ILooseCase,
+  moving: ILooseCase,
   given: ILooseState,
   begins: boolean,
   budget: { left: number },
-): IAutoMovieStagingResult<readonly (readonly ILooseFrame[])[]> {
-  const seconds: readonly number[] = listKnownSeconds(one);
+): { readonly one: ILooseCase; readonly spans: readonly (readonly ILooseFrame[])[]; readonly state: ILooseState } {
+  const seconds: readonly number[] = listKnownSeconds(moving);
   const spans: ILooseFrame[][] = [];
+  let one: ILooseCase = moving;
   let state: ILooseState = given;
+  let ended: boolean = false;
   for (let number: number = 0; number + 1 < seconds.length; ++number) {
     const [start, end]: [number, number] = [seconds[number], seconds[number + 1]];
-    const prepared = prepareSpan(one, start, end, state);
-    if (!prepared.success) return prepared;
-    let span: ILooseSpan = prepared.value;
+    const opened: ILooseSevered | null = ended ? null : openLines(one, state, start);
+    if (opened) ({ one, state } = opened);
+    let span: ILooseSpan = prepareSpan(one, start, end, state);
     // A request that goes on where nothing changes keeps everything, as one request would.
-    if (number > 0 || begins || isKnownSecond(one, start)) {
+    if (!ended && (number > 0 || begins || opened || isKnownSecond(one, start))) {
+      if (begins && number === 0)
+        // The holds have to know which turn they keep. What touches is read where everything then lies.
+        state = layLengths(one, { ...state, bonds: turnMarks({ ...one, report: one.report.open() }, span, state, start, true).bonds }, start, budget);
       const marks = turnMarks(one, span, state, start, begins && number === 0);
-      if (!marks.success) return marks;
       // A law or a hold that begins makes the forces jump, so nothing before counts. A fluid
       // that begins to move along gets its momentum here and takes none from the body.
-      const momenta: Float64Array = readMomenta(one.rigids, state.rigids, start);
-      state = { ...state, ...marks.value, momenta, momentaBefore: momenta, step: 0, rest: state.places, rigidsRest: state.rigids, since: start };
+      const rigids: Float64Array = begins && number === 0 ? state.rigids : keepTurning(one, state, start);
+      const momenta: Float64Array = readMomenta(one.rigids, rigids, start);
+      state = { ...state, ...marks, laps: turnLaps(one, span, state, start, begins && number === 0), rigids, momenta, momentaBefore: momenta, step: 0, rest: state.places, rigidsRest: rigids, since: start };
     }
 
     const frames: ILooseFrame[] = [];
     let kept: ILooseFrame | null = null;
     for (const [from, to] of listFrames(start, end)) {
-      const spots: Float64Array = state.places.slice();
-      readTies(one, to, "left", spots, null);
-      const reached = checkReach(one, span, spots, state.rigids, state.lengths, to);
-      if (!reached.success) return reached;
-      const rests: boolean = watchRest(one, state, from).rests && span.shape === null && isQuiet(one, from, to);
-      if (rests && kept) {
-        const [still] = kept.states;
-        frames.push({ ...kept, start: from, end: to, states: [{ ...still, second: from }, { ...still, second: to }] });
+      if (ended) {
+        frames.push(standFrame(one, span, state, from, to));
         continue;
       }
-      const read = stepFrame(one, span, state, from, to, false, budget);
-      if (!read.success) return read;
-      if (rests) {
+      let rests: boolean = watchRest(one, state, from).rests && span.shape === null && isQuiet(one, from, to);
+      if (rests && !kept && !isStopped(state)) {
+        rests = checkBalance(one, state, from, budget);
+        if (!rests) state = { ...state, rest: state.places, rigidsRest: state.rigids, since: from };
+      }
+      if (rests && kept) {
+        const [still] = kept.states;
+        frames.push({ ...kept, start: from, end: to, states: [{ ...still, second: from }, { ...still, second: to }], fault: null });
+        continue;
+      }
+      const own: Float64Array = state.lengths;
+      const wide: Float64Array = fitReach(one, span, state, [from, to]);
+      const laid: ILooseState = { ...state, lengths: wide };
+      const read: ILooseFrame | null = (rests ? null : flyFrame(one, span, laid, from, to, budget)) ?? stepFrame(one, span, laid, from, to, false, budget);
+      if (!read) {
+        ended = true;
+        one.report.tell("undecided", from, `at most ${one.props.most} operations`, `The operations were used up at second ${from}, and the next round alone lacks ${-budget.left}. Everything that is loose stands from there on.`, "Allow more of them, or ask for a shorter time.");
+        state = stopState(one, state, from);
+        frames.push(standFrame(one, span, state, from, to));
+        continue;
+      }
+      if (rests && read.growth === null) {
         // The step only tells what is borne. The places stay as they are.
         state = stopState(one, state, from);
         const still = { ...sampleState(one, state, from, "right"), swings: new Float64Array(state.turns.length) };
-        kept = { ...read.value, start: from, end: to, count: 1, states: [still, { ...still, second: to }], state };
+        kept = { ...read, start: from, end: to, count: 1, states: [still, { ...still, second: to }], state };
         frames.push(kept);
         continue;
       }
       kept = null;
-      frames.push(read.value);
-      ({ span } = read.value);
-      ({ state } = watchRest(one, read.value.state, to));
-      const met = checkCords(one, state, to);
-      if (!met.success) return met;
+      frames.push(read);
+      ({ one, span } = read);
+      const { growth } = read;
+      const [had, made]: readonly Float64Array[] = growth ? [own, wide].map((all) => Float64Array.from(growth.pieces, (piece) => all[piece])) : [own, wide];
+      ({ state } = watchRest(one, { ...read.state, lengths: restoreLengths(read.state.lengths, had, made) }, to));
     }
+    if (opened) frames[0] = { ...frames[0], growth: joinGrowth(opened.growth, frames[0].growth), cuts: [...opened.cuts, ...frames[0].cuts] };
     spans.push(frames);
+    state = { ...state, bases: endBase(one, state.bases, end) };
   }
-  return { success: true, value: spans };
+  tellFaults(one, spans.flat(), "");
+  return { one, spans, state };
+}
+
+/** Whether a request goes on with what was found at rest before. */
+function isStopped({ step, speeds, rigids }: ILooseState): boolean {
+  return step === 0 && speeds.every((value) => value === 0) && rigids.every((value, k) => k % STATE < 7 || value === 0);
 }

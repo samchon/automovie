@@ -18,6 +18,7 @@ export interface IModelRecord {
   readonly contacts: IAutoMovieModelProducts["contacts"];
   readonly links: Readonly<Record<string, string>>;
   readonly moments: Readonly<Record<string, IAutoMovieCombinePhysicalMassProperties.IPart>>;
+  readonly unweighed: readonly string[];
   readonly runningGear?: IAutoMovieModelProducts["runningGear"];
   readonly rests?: AutoMovieModelMaterial;
   readonly statedRig?: IAutoMovieModelProducts.IStatedRig;

@@ -1,0 +1,66 @@
+import type { IAutoMovieModelProducts, IAutoMovieRigChannel, IAutoMovieRigJoint, IAutoMovieRigLink, IAutoMovieRigSite } from "@automovie/interface";
+
+import { AutoMovieHumanRigIds } from "../../skeleton/rig/AutoMovieHumanRigIds";
+import { FIGURE_SIDES } from "./FIGURE_SIDES";
+import type { IFigureGirdle } from "./IFigureGirdle";
+import type { IHumanFigure } from "./IHumanFigure";
+import { eyeSite } from "./eyeSite";
+import { figureChannels } from "./figureChannels";
+import { figureCouplings } from "./figureCouplings";
+import { figureEnds } from "./figureEnds";
+import { figureEyes } from "./figureEyes";
+import { figureGirdle } from "./figureGirdle";
+import { figureJaw } from "./figureJaw";
+import { figureJoints } from "./figureJoints";
+import { figureLandmarks } from "./figureLandmarks";
+import { figureLinks } from "./figureLinks";
+import { figureMirror } from "./figureMirror";
+import { figureShares } from "./figureShares";
+import { footSites } from "./footSites";
+import { handSites } from "./handSites";
+import { regionSites } from "./regionSites";
+
+/**
+ * Write the rig of a person: the rigid parts of the polygon figure, the clinical ranges
+ * of their joints, the shoulder girdles, the eyes, the jaw, the weights of the drawn face
+ * and the surfaces that touch.
+ *
+ * Nobody measured a comfort, a speed or a stiffness of these joints, so none is stated.
+ */
+export function figureRig(id: string, figure: IHumanFigure): IAutoMovieModelProducts["rig"] {
+  const { ENDS, SKIN } = AutoMovieHumanRigIds;
+  const eyes = figureEyes(figure);
+  const jaw = figureJaw(figure);
+  const girdles: readonly IFigureGirdle[] = FIGURE_SIDES.flatMap((side) => figureGirdle(figure, side) ?? []);
+  const links: readonly IAutoMovieRigLink[] = [...figureLinks(figure), ...girdles.map(({ link }) => link), ...eyes.links, ...jaw.links];
+  const joints: readonly IAutoMovieRigJoint[] = [...figureJoints(figure, girdles), ...eyes.joints, ...jaw.joints];
+  const own: readonly IAutoMovieRigSite[] = [
+    ...FIGURE_SIDES.flatMap((side) => [...handSites(figure, side), ...footSites(figure.solids, side)]),
+    ...eyeSite(figure),
+  ];
+  const sites: readonly IAutoMovieRigSite[] = [...own, ...regionSites(figure, new Set(own.map((site) => site.id)))];
+  const ends = figureEnds(joints, sites);
+  const channels: readonly IAutoMovieRigChannel[] = figureChannels(eyes.joints.length > 0);
+  return {
+    type: "rig", id, links, joints, sites, ends, channels,
+    couplings: [...figureCouplings(links), ...girdles.map(({ coupling }) => coupling), ...jaw.couplings],
+    shares: figureShares(),
+    carriers: [{ link: "hips", ends: [ENDS.leftHeel, ENDS.leftToes, ENDS.rightHeel, ENDS.rightToes] }],
+    symmetries: [figureMirror([links, joints, sites, ends].flatMap((parts) => parts.map((part) => part.id)), channels.map((channel) => channel.id))],
+    materials: [{ id: SKIN, friction: SKIN_FRICTION }],
+    landmarks: figureLandmarks(figure),
+  };
+}
+
+/**
+ * Coefficient of friction of the ridged skin of palms and soles on another matter.
+ *
+ * It is the mean of the palm over aluminium, nylon, silicone, a cotton sock and Pelite, with
+ * a deviation of 0.22 and single values from 0.24 to 1.26 over all sites. Ten adults had a
+ * ring turned on their clean, untreated skin, so it holds for a surface that slides. The
+ * study measured no sole, which is assumed to be like the palm.
+ *
+ * @reference Zhang and Mak, "In vivo friction properties of human skin", Prosthetics and
+ *   Orthotics International 23(2), 1999, 135-141.
+ */
+const SKIN_FRICTION: number = 0.62;

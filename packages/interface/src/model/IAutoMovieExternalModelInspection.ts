@@ -6,29 +6,27 @@ import type { IAutoMovieExternalModelResource } from "./IAutoMovieExternalModelR
 import type { IAutoMovieImportedHumanoidBone } from "./IAutoMovieImportedHumanoidBone";
 
 /**
- * Byte-level facts the external-model builder accepts before materializing a
- * source.
+ * What the bytes of an external model hold, read for one use.
  *
- * `AutoMovieIngestExternalModel.inspectBytes` admits resident bytes against the
- * selected profile and allocates this mutable result without retaining
- * container or sidecar storage. These facts do not certify complete glTF
- * validity or image decoding.
+ * `AutoMovieIngestExternalModel.inspectBytes` reads a file around the parts that
+ * break its format and names each one in `findings`, with whatever the file lacks
+ * for the profile. The result is new and keeps no reference to the bytes. It does
+ * not certify complete glTF validity or image decoding.
  *
  * @todo Waits for the engine to map one joint tree to another by data. Then any
  *   joint tree, and that mapping, replace this type.
  */
 export interface IAutoMovieExternalModelInspection {
-  /** Profile the caller selected and the inspection enforced. */
+  /** The use that the caller read the file for. */
   profile: AutoMovieExternalModelIngestProfile;
 
   /**
-   * Container family: `vrm` for a `.vrm` suffix or an extension union
-   * containing `VRM` or `VRMC_vrm`, otherwise `gltf` or `glb` by suffix. The
-   * label alone does not prove VRM metadata.
+   * `vrm` for a file that names the extension `VRM` or `VRMC_vrm`, otherwise the
+   * container that its bytes show. The label alone does not prove VRM metadata.
    */
   format: "gltf" | "glb" | "vrm";
 
-  /** GlTF asset version; only 2.0 is accepted. */
+  /** Version of glTF by whose rules the file was read. */
   version: "2.0";
 
   /** Lengths of the declared top-level arrays; an absent array counts zero. */
@@ -47,12 +45,11 @@ export interface IAutoMovieExternalModelInspection {
   resources: IAutoMovieExternalModelResource[];
 
   /**
-   * Humanoid slots the profile proved; empty for the static and motion
+   * Humanoid slots found under the profile; empty for the static and motion
    * profiles. `gltf-humanoid-v1` reads joint names under the naming convention
    * that fits the rig best and lists skin joints in node order, first node per
    * slot. `vrm-humanoid-v1` lists the VRM declaration, with VRM 0.x thumb names
-   * migrated to VRM 1.0 slots. Its required bones are present and follow the VRM
-   * bone hierarchy.
+   * migrated to VRM 1.0 slots. A required bone that is missing is a finding.
    */
   humanoidBones: IAutoMovieImportedHumanoidBone[];
 
@@ -69,22 +66,27 @@ export interface IAutoMovieExternalModelInspection {
    */
   unmappedJoints?: number[];
 
+  /**
+   * What was mended or left out, what the file lacks for the profile and what may not
+   * serve a use. Present only when there is one.
+   */
+  findings?: IAutoMovieExternalModelInspection.IFinding[];
+
   /** Normalized takes; present only under `gltf-motion-v1`. */
   motion?: IAutoMovieExternalMotionInspection;
 }
 
-/** Parameters of the synchronous resident-byte inspection gate. */
+/** Parameters and parts of reading an external model. */
 export namespace IAutoMovieExternalModelInspection {
   /**
-   * Borrowed container and sidecar access for one explicit admission profile.
+   * A file, the files beside it and the use it is read for, all borrowed.
    *
-   * The inspector throws on its first container, structural, resource or
-   * profile violation; it repairs no data.
+   * Reading throws only for a file with nothing to read, such as another format.
    */
   export interface IProps {
     /**
-     * Source identity whose case-insensitive `.gltf`, `.glb` or `.vrm` suffix
-     * selects decoding; no file is opened or path normalized.
+     * Name of the source, repeated in `motion.path`. No file is opened by it, and the
+     * bytes tell the format.
      */
     path: string;
 
@@ -95,8 +97,7 @@ export namespace IAutoMovieExternalModelInspection {
     bytes: Uint8Array;
 
     /**
-     * Required profile spelling; values outside
-     * `AutoMovieExternalModelIngestProfile` are rejected.
+     * One of `AutoMovieExternalModelIngestProfile`. Any other text throws.
      */
     profile: string;
 
@@ -108,6 +109,15 @@ export namespace IAutoMovieExternalModelInspection {
      * performs no fetch or URI caching.
      */
     resolveResource?: AutoMovieExternalModelResourceResolver;
+  }
+
+  /** One observation about the file. */
+  export interface IFinding {
+    /** JSON path in the file. */
+    path: string;
+
+    /** What was found and how it was read. */
+    reason: string;
   }
 
   /** Skin joints whose names claim one humanoid slot. */

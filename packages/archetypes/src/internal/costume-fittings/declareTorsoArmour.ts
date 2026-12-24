@@ -1,5 +1,4 @@
 import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetypeArmour";
-import { ARMOUR_PLATE } from "./ARMOUR_PLATE";
 import type { IArmourShell } from "./IArmourShell";
 
 /**
@@ -31,9 +30,10 @@ export function declareTorsoArmour(
     height: share(height, 1 - arm),
     depth: { operator: "-", left: depth, right: share(wall, 2) },
   } as const;
-  const look = mail
-    ? ({ color: "#6f757b", surface: "steel" } as const)
-    : ARMOUR_PLATE;
+  const look = {
+    color: mail ? build.mailColor : build.plateColor,
+    surface: "steel",
+  } as const;
   const reach = {
     x: share(width, 0.5),
     y: share(height, -0.5),

@@ -32,9 +32,14 @@ describe("The place of a statement in the source", (): void => {
     assert.equal(before.statements[0]?.location.file, "old.ts");
   });
 
-  test("a statement that is gone is refused with its name", (): void => {
-    const [error] = refuseStaged(AutoMovieKinematicsReportLocating.locate({ report: report(["gone"]), staging: EXCAVATOR_DIGS_STAGING }));
-    assert.match(error?.reason ?? "", /gone/);
+  test("a statement that is gone is named, and its entry keeps its place", (): void => {
+    const kept: string = statements[0]!.id;
+    const answer = AutoMovieKinematicsReportLocating.locate({ report: report(["gone", kept]), staging: EXCAVATOR_DIGS_STAGING });
+    const errors = refuseStaged(answer);
+    assert.equal(errors.length, 1);
+    assert.match(errors[0]?.reason ?? "", /gone/);
+    assert.deepEqual(answer.value.statements[0], report(["gone"]).statements[0]);
+    assert.deepEqual(answer.value.statements[1]?.location, statements[0]!.location);
   });
 
   test("ids lead through groups, cycles and choices, and passes change nothing", (): void => {
@@ -85,10 +90,12 @@ describe("The place of a statement in the source", (): void => {
       );
   });
 
-  test("a report of another staging is refused", (): void => {
-    const [error] = refuseStaged(AutoMovieKinematicsReportLocating.locate({
-      report: { ...report([]), staging: "another" }, staging: EXCAVATOR_DIGS_STAGING,
-    }));
-    assert.match(error?.reason ?? "", /another/);
+  test("a report of another staging is told, and its equal names get their places", (): void => {
+    const answer = AutoMovieKinematicsReportLocating.locate({
+      report: { ...report([statements[0]!.id]), staging: "another" }, staging: EXCAVATOR_DIGS_STAGING,
+    });
+    assert.match(refuseStaged(answer)[0]?.reason ?? "", /another/);
+    assert.equal(answer.value.staging, "another");
+    assert.deepEqual(answer.value.statements[0]?.location, statements[0]!.location);
   });
 });

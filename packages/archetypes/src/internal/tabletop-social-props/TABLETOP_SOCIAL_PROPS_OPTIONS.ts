@@ -5,7 +5,7 @@ import { authoredLimits } from "../authored-measures/authoredLimits";
 import { TABLETOP_SOCIAL_PROPS_UNITS } from "./TABLETOP_SOCIAL_PROPS_UNITS";
 
 /**
- * The limits of each prop's measurements. A prop refuses a measurement that
+ * The limits of each prop's measurements. A prop reports a measurement that
  * only another prop has.
  */
 export const TABLETOP_SOCIAL_PROPS_OPTIONS: Readonly<

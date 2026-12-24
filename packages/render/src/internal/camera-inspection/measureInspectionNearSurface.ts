@@ -16,6 +16,7 @@ import { snapshotInspectionSurfaces } from "../collision-inspection/snapshotInsp
 import type { IInspectionFrameRay } from "../diagnostic-overlays/IInspectionFrameRay";
 import type { IPreparedFrameInspectionRay } from "../diagnostic-overlays/IPreparedFrameInspectionRay";
 import { prepareFrameInspectionRay } from "../diagnostic-overlays/prepareFrameInspectionRay";
+import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
 import type { ICameraRaySurface } from "./ICameraRaySurface";
 import type { INearSurfaceTally } from "./INearSurfaceTally";
 import { NEAR_SURFACE_GRID } from "./NEAR_SURFACE_GRID";
@@ -41,7 +42,7 @@ export function measureInspectionNearSurface(
   const corner: THREE.Vector3 = new THREE.Vector3();
   const view: THREE.Matrix4 = camera.matrixWorldInverse;
   scene.updateMatrixWorld();
-  camera.updateMatrixWorld();
+  updateWorldPlacement(camera);
 
   // Which snapshotted surfaces a subject root holds.
   const held: Set<THREE.Object3D> = new Set<THREE.Object3D>();

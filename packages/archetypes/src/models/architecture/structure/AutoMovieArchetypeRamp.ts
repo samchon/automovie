@@ -110,7 +110,9 @@ export namespace AutoMovieArchetypeRamp {
   /**
    * Sets optional fixed ramp dimensions and the scene ID.
    *
-   * Supply width and mass. The compiler resolves run and inclined length.
+   * Supply width and mass. The compiler resolves run and inclined length. The ADA
+   * Standards ask for a slope of at most 1:12 (405.2) and a clear width of 36 in,
+   * 0.915 m (405.5). An author may state others.
    */
   export interface IParams extends Partial<Record<Exclude<Dimension, "run" | "length">, number>> {
     readonly location: IAutoMovieCompilerLocation;

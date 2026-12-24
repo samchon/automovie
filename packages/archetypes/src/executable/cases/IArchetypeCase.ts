@@ -4,10 +4,11 @@ import type { IArchetypePromise } from "./IArchetypePromise";
 /**
  * One model the common checker compiles.
  *
- * Closed surfaces, mass, joint limits and sites are checked on every model, so a
- * case states only the one or two facts that make its own model right.
+ * Closed surfaces, mass, joint limits and sites are checked on every sound
+ * model, so a case states only the one or two facts that make its own model
+ * right.
  */
-export type IArchetypeCase = IArchetypeCase.IBuilt | IArchetypeCase.IRefused;
+export type IArchetypeCase = IArchetypeCase.IBuilt | IArchetypeCase.IFaulty;
 
 /** The two outcomes a case can state. */
 export namespace IArchetypeCase {
@@ -29,20 +30,32 @@ export namespace IArchetypeCase {
     /** What an observer can measure on the model. */
     promises: readonly IArchetypePromise[];
 
-    /** A model that stands is not refused. */
-    refused?: never;
+    /** A sound model names no fault. */
+    faults?: never;
   }
 
-  /** Inputs, or joint values, that the model must refuse. */
-  export interface IRefused extends IBase {
-    /** A refused model has nothing to measure. */
-    promises?: never;
+  /**
+   * Inputs, or joint values, that do not fit together: the model is drawn all
+   * the same, and says what is wrong with it.
+   */
+  export interface IFaulty extends IBase {
+    /** What the drawn model still measures in spite of its fault. */
+    promises?: readonly IArchetypePromise[];
 
     /**
-     * Marks the case; the model or its `state` must return a finding. A string is
-     * the reason one of the findings must state, so that a refusal for another
-     * reason does not pass; `true` takes any finding.
+     * What the model or its `state` must say. A string is the reason that one of
+     * the findings must state, so that another fault does not pass for it;
+     * `true` takes any finding.
      */
-    refused: true | string;
+    faults: true | string | IFault;
+  }
+
+  /** A reason that several statements of one model can give, and the one that must give it. */
+  export interface IFault {
+    /** The reason one of the findings must state. */
+    reason: string;
+
+    /** Id of the declared part, joint or site the same finding must point at. */
+    at: string;
   }
 }

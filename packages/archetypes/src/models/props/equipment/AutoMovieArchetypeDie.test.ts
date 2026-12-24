@@ -5,6 +5,7 @@ import { afterAll, test } from "vitest";
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import { markCentre } from "../../../internal/test/archetypes/markCentre";
 import { AutoMovieArchetypeDie } from "./AutoMovieArchetypeDie";
+import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());
@@ -63,5 +64,5 @@ test("centres a 16 mm die on its lower face with matching pinch and stack socket
   assert.ok(Math.abs(site("grip").aperture! - (max.x - min.x)) <= 1e-12);
   assert.equal(cube.model.properties!.mass, 0.005);
   const invalid = die(0);
-  assert.ok(!invalid.success && invalid.errors.some(({ segments }) => segments.includes("mass")));
+  assert.ok(requireDrawnFaults(invalid).some(({ segments }) => segments.includes("mass")));
 });

@@ -6,6 +6,7 @@ import type {
 
 import { RESISTANCE_BAND_UNITS } from "../../internal/strength-equipment/RESISTANCE_BAND_UNITS";
 import { createResistanceBand } from "../../internal/strength-equipment/createResistanceBand";
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
 /** An elastic band that a body draws out: a flat loop, or a tube with handles. */
 export namespace AutoMovieArchetypeResistanceBand {
@@ -41,7 +42,7 @@ export namespace AutoMovieArchetypeResistanceBand {
   export type Kind = "loop" | "tube";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = ["loop", "tube"];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({ loop: true, tube: true });
 
   /**
    * The affordance ids. Of either kind:
@@ -77,7 +78,7 @@ export namespace AutoMovieArchetypeResistanceBand {
   export type Dimension =
     | "length" | "stretch" | "mass" | "pull"
     | "width" | "thickness" | "opening"
-    | "diameter" | "handleLength" | "handleDiameter" | "strap";
+    | "diameter" | "handleLength" | "handleDiameter" | "strap" | "strapDiameter";
 
   /** Each dimension's unit. */
   export const UNITS: Readonly<
@@ -153,5 +154,8 @@ export namespace AutoMovieArchetypeResistanceBand {
 
     /** From the end of the tube to the handle's axis. */
     strap: number;
+
+    /** Thickness of the two straps a handle hangs on; half the handle's when absent. */
+    strapDiameter?: number;
   }
 }

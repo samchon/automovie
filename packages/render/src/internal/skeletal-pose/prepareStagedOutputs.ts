@@ -24,7 +24,8 @@ type Read = (values: Float64Array, angles: readonly IAutoMovieResolvedJointAngle
  * Bind the channels of a rig and the shapes that follow its joints to the outputs
  * of a model, and return what writes one sample.
  *
- * A channel drives every morph target and every sink that has its id. A target
+ * A channel drives every morph target and every sink that has its id. A sink that
+ * does not list its names gets every channel, and none counts as shown by it. A target
  * has it when the names are equal, or else when they differ in the case of their
  * letters alone. An output that several channels drive gets their sum. A target
  * without a channel is written once, as 0.
@@ -112,7 +113,10 @@ export function prepareStagedOutputs(
     }
   });
   for (const sink of expressionTargets) for (const [id, number] of channels) {
-    shown.add(number);
+    if (sink.names) {
+      if (!sink.names.has(id)) continue;
+      shown.add(number);
+    }
     outputs.push({ write: (value): void => sink.setExpressionValue(id, value), read: (values): number => values[number]! });
   }
   return {

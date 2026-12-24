@@ -14,6 +14,7 @@ import type {
 } from "@automovie/interface";
 import { test } from "vitest";
 
+import { humanCarrierTotal } from "./humanCarrierTotal";
 import { humanSegmentGeometry } from "./humanSegmentGeometry";
 import { humanSegmentLayout } from "./humanSegmentLayout";
 import { humanSegmentMasses } from "./humanSegmentMasses";
@@ -66,7 +67,7 @@ test("measured masses scale compound hull inertia and preserve wrist centres", (
   const masses = humanSegmentMasses(bones, [
     { bone: "leftHand", massKg: 1, source: "fixture palm" },
     { bone: "leftLowerArm", massKg: 3, source: "fixture forearm" },
-  ], 4, undefined);
+  ], 4, undefined, undefined);
   assert.ok(masses.success);
   const result = humanSegments(properties.value, masses.value);
   assert.ok(result.success);
@@ -125,7 +126,7 @@ test("finger joints share cap centres and the distal cap reaches the measured fi
       { bone: base, massKg: 0.01, source: "fixture digit" },
       { bone: middle, massKg: 0.01, source: "fixture digit" },
       { bone: last, massKg: 0.01, source: "fixture digit" },
-    ], 0.28, undefined);
+    ], 0.28, undefined, undefined);
     assert.ok(masses.success);
     const result: ReturnType<typeof humanSegments> = humanSegments(properties.value, masses.value);
     assert.ok(result.success);
@@ -163,18 +164,85 @@ test("finger joints share cap centres and the distal cap reaches the measured fi
   }
 });
 
-test("unknown, duplicated or missing segments cannot be hidden in a total", (): void => {
+test("a mass that cannot be used is left out and named", (): void => {
   const carriers: AutoMovieHumanoidBone[] = ["rightHand", "rightThumbDistal"];
   const hand: Mass = { bone: "rightHand", massKg: 0.5, source: "fixture palm" };
   const digit: Mass = { bone: "rightThumbDistal", massKg: 0.02, source: "fixture digit" };
-  const readings: Mass[] = [hand, digit];
-  const measured = humanSegmentMasses(carriers, readings, undefined, { type: "mass", ageYears: 25, massKg: 0.52 });
-  assert.ok(measured.success);
-  for (const rows of [[hand], [hand, hand], [hand, { ...digit, source: " " }],
-    [hand, { ...digit, massKg: -0.02 }], [hand, { ...digit, bone: "leftHand" as const }]])
-    assert.ok(!humanSegmentMasses(carriers, rows, 0.52, undefined).success);
-  assert.ok(!humanSegmentMasses(carriers, readings, 0.5, undefined).success);
-  assert.ok(!humanSegmentMasses(carriers, readings, undefined, undefined).success);
-  assert.ok(!humanSegmentMasses(carriers, readings, 0.52, { type: "bmi", ageYears: 25, bmi: 21 }).success);
-  assert.ok(!humanSegmentMasses(carriers, readings, 0.52, { type: "mass", ageYears: 25, massKg: 0.53 }).success);
+  const read = (rows: readonly Mass[]): { masses: Record<string, number>; told: string[] } => {
+    const result = humanSegmentMasses(carriers, rows, 0.52, undefined, undefined);
+    assert.ok(result.success);
+    assert.ok((result.warnings ?? []).every(({ severity }) => severity === "warning"));
+    return {
+      masses: Object.fromEntries([...result.value.parts].map(([bone, { massKg }]) => [bone, massKg])),
+      told: (result.warnings ?? []).map(({ segments }) => segments.join(".")),
+    };
+  };
+  const both: Record<string, number> = { rightHand: 0.5, rightThumbDistal: 0.02 };
+  assert.deepEqual(read([hand, digit]), { masses: both, told: [] });
+  assert.deepEqual(read([{ ...hand, massKg: 0.4 }, hand]), { masses: { rightHand: 0.5 }, told: ["segmentMasses.1.bone"] });
+  assert.deepEqual(read([hand, { ...digit, source: " " }]), { masses: both, told: ["segmentMasses.1.source"] });
+  for (const massKg of [-0.02, 0, Infinity, Number.NaN])
+    assert.deepEqual(read([hand, { ...digit, massKg }]), { masses: { rightHand: 0.5 }, told: ["segmentMasses.1.massKg"] });
+  assert.deepEqual(read([hand, { ...digit, bone: "leftHand" }]), { masses: { rightHand: 0.5 }, told: ["segmentMasses.1.bone"] });
+});
+
+test("a stated weight counts before a prior, and without any weight the masses are unknown", (): void => {
+  const read = (...weight: Parameters<typeof humanCarrierTotal>): [number | null, number] => {
+    const { total, warnings } = humanCarrierTotal(...weight);
+    return [total, warnings.length];
+  };
+  const mass = { type: "mass", ageYears: 25, massKg: 53 } as const;
+  const index = { type: "bmi", ageYears: 25, bmi: 20 } as const;
+  assert.deepEqual(read(52, undefined, undefined), [52, 0]);
+  assert.deepEqual(read(53, mass, undefined), [53, 0]);
+  assert.deepEqual(read(52, mass, undefined), [52, 1]);
+  assert.deepEqual(read(undefined, mass, undefined), [53, 0]);
+  assert.deepEqual(read(undefined, index, 2), [80, 0]);
+  assert.deepEqual(read(undefined, index, undefined), [null, 0]);
+  assert.deepEqual(read(-1, mass, undefined), [53, 1]);
+  assert.deepEqual(read(Number.NaN, undefined, undefined), [null, 1]);
+  const unknown = humanSegmentMasses(["hips"], [], undefined, undefined, undefined);
+  assert.ok(!unknown.success);
+  assert.equal(unknown.value, null);
+  assert.deepEqual(unknown.errors.map(({ segments }) => segments), [["massKg"]]);
+});
+
+test("weighed parts keep their masses, and the others share the rest by the prior", (): void => {
+  const carriers = ["hips", "spine", "head"] as const;
+  const body: IAutoMovieModelProducts.IHumanoid["joints"] = carriers.map((bone, i) => ({
+    bone, parent: i ? carriers[i - 1]! : null, carrier: bone, position: [0, i, 0], tip: null,
+  }));
+  const layout: ReturnType<typeof humanSegmentLayout> = carriers.map((bone, i) => ({
+    bone, parent: i ? carriers[i - 1]! : null, origin: { x: 0, y: i, z: 0 },
+  }));
+  const geometry = humanSegmentGeometry({ layout, joints: body, bones: [], modules: carriers.map((bone) => cube(bone, 0)) });
+  assert.ok(geometry.success);
+  const properties = humanSegmentProperties(geometry.value);
+  assert.ok(properties.success);
+  const divide = (total: number | null, weighed: Partial<Record<(typeof carriers)[number], number>>): { masses: number[]; total: number; told: string[] } => {
+    const parts: Map<AutoMovieHumanoidBone, Mass> = new Map(Object.entries(weighed).map(([bone, massKg]) =>
+      [bone as AutoMovieHumanoidBone, { bone: bone as AutoMovieHumanoidBone, massKg, source: "a scale" }]));
+    const result = humanSegments(properties.value, { total, parts });
+    assert.ok(result.success);
+    const masses: number[] = result.value.segments.map(({ mass }) => mass);
+    assert.ok(nclose(masses.reduce((sum, mass) => sum + mass, 0), result.value.mass, 1e-12));
+    return { masses, total: result.value.mass, told: (result.warnings ?? []).map(({ segments }) => segments.join(".")) };
+  };
+  const near = (actual: readonly number[], expected: readonly number[]): void =>
+    assert.ok(actual.length === expected.length && actual.every((mass, i) => nclose(mass, expected[i]!, 1e-12)), JSON.stringify(actual));
+  // Dempster gives the three parts 0.142, 0.139 and 0.0694 of the whole body.
+  const rest: number = 0.139 + 0.0694;
+  const kept = divide(30, { hips: 10 });
+  near(kept.masses, [10, 20 * 0.139 / rest, 20 * 0.0694 / rest]);
+  assert.deepEqual([kept.total, kept.told], [30, ["segmentMasses"]]);
+  // Without a weight, or with one that leaves nothing, the weighed part decides.
+  for (const [total, told] of [[null, ["segmentMasses"]], [8, ["segmentMasses", "massKg"]]] as const) {
+    const led = divide(total, { hips: 14.2 });
+    near(led.masses, [14.2, 13.9, 6.94]);
+    assert.deepEqual(led.told, told);
+  }
+  assert.deepEqual(divide(17, { hips: 10, spine: 5, head: 2 }), { masses: [10, 5, 2], total: 17, told: [] });
+  assert.deepEqual(divide(20, { hips: 10, spine: 5, head: 2 }), { masses: [10, 5, 2], total: 17, told: ["massKg"] });
+  // A sum that differs by rounding only is the stated weight.
+  assert.deepEqual(divide(0.6, { hips: 0.1, spine: 0.2, head: 0.3 }), { masses: [0.1, 0.2, 0.3], total: 0.6, told: [] });
 });

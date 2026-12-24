@@ -13,11 +13,10 @@ import type {
   IAutoMovieRecoverySections,
   IAutoMovieRecoverySectionsInput,
   IAutoMovieRecoverySlabObservation,
-  IAutoMovieRecoverySlabPair,
   IAutoMovieRecoverySourceLineage,
   IAutoMovieRecoverySourceTerminal,
   IAutoMovieRecoverySourceTerminalsObservation,
-  IAutoMovieRecoveryTerminalSeed,
+
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -38,7 +37,9 @@ import {
 } from "../mesh-measurement/findRecoverySourceOrientation";
 import { completeRecovery } from "../operation-results/completeRecovery";
 import { interruptedRecovery } from "../operation-results/interruptedRecovery";
+import { recoveryAdmissionFinding } from "../operation-results/recoveryAdmissionFinding";
 import { recoverySectionFindings } from "../operation-results/recoverySectionFindings";
+import { relocateRecoveryPath } from "../operation-results/relocateRecoveryPath";
 import { terminateRecovery } from "../operation-results/terminateRecovery";
 import { createRecoveryScalarIndex } from "../scalar-intervals/createRecoveryScalarIndex";
 import { observeRecoverySection } from "../section-connectivity/observeRecoverySection";
@@ -48,15 +49,18 @@ import {
 import {
   observeRecoverySourceTerminals,
 } from "../section-connectivity/observeRecoverySourceTerminals";
+import type { IRecoveryTriangleSelection } from "./IRecoveryTriangleSelection";
 import { prepareCutExact } from "./prepareCutExact";
+import { selectRecoveryTriangles } from "./selectRecoveryTriangles";
 
 /**
  * Cuts registered millimetre triangles at distinct physical planes.
  *
  * Keeps requested order and appends explicit probe cuts. Open contacts, local
- * failures or unsupported terminal or slab evidence produce `partial` .
- * Admission, execution and cancellation failures return diagnostics without
- * sections.
+ * failures or unsupported terminal or slab evidence produce `partial` . A
+ * repeated plane, a triangle with a missing vertex, a seed without a loop and a
+ * pair without its sections are left out with a finding. Without any plane,
+ * triangle or valid fit policy there are no sections.
  */
 export function observeRecoverySections<
   Format extends AutoMovieRecoveryCurveFormat,
@@ -85,39 +89,37 @@ export function observeRecoverySections<
       return interruptedRecovery(operator, recoveryCancellation("section-admission"));
     if (
       input.coordinatesMm.length === 0 ||
-      new Set(input.coordinatesMm).size !== input.coordinatesMm.length ||
       input.verticesMm.length === 0 ||
       input.triangles.length === 0 ||
-      !Array.from(input.triangles).every((t: number[]): boolean =>
-        [0, 1, 2].every(
-          (i: number): boolean => t[i]! >= 0 && t[i]! < input.verticesMm.length,
-        ),
-      ) ||
       input.toleranceMm <= 0 ||
       input.maxSpans < 1 ||
       input.cornerDegrees <= 0 ||
-      input.cornerDegrees >= 180 ||
-      (input.terminalSeeds !== undefined &&
-        !Array.from(input.terminalSeeds).every(
-          (seed: IAutoMovieRecoveryTerminalSeed): boolean =>
-            input.coordinatesMm.includes(seed.coordinateMm) &&
-            seed.loopIndex >= 0,
-        )) ||
-      (input.slabPairs !== undefined &&
-        !Array.from(input.slabPairs).every(
-          (pair: IAutoMovieRecoverySlabPair): boolean =>
-            pair.beforeMm < pair.afterMm &&
-            input.coordinatesMm.includes(pair.beforeMm) &&
-            input.coordinatesMm.includes(pair.afterMm),
-        ))
+      input.cornerDegrees >= 180
     )
       return terminateRecovery(
         operator,
         "refused",
         [
-          "Named distinct plane coordinates, registered triangles, physical frame, supported basis and valid fit policy are required",
+          "Plane coordinates, registered triangles and a valid fit policy are required",
         ],
       );
+    const selection: IRecoveryTriangleSelection = selectRecoveryTriangles(input);
+    if (selection.triangles.length === 0)
+      return interruptedRecovery(operator, { success: false, value: null, errors: selection.findings });
+    const findings: IAutoMovieRecoveryError[] = [...selection.findings];
+    const requested: number[] = [...new Set(input.coordinatesMm)];
+    for (const [i, coordinateMm] of input.coordinatesMm.entries())
+      if (input.coordinatesMm.indexOf(coordinateMm) < i)
+        findings.push(recoveryAdmissionFinding(
+          `$input.coordinatesMm[${i}]`, coordinateMm, "Distinct plane coordinates.",
+          "The plane is named twice and cut once", "Name each plane once.",
+        ));
+    for (const [i, seed] of (input.terminalSeeds ?? []).entries())
+      if (!requested.includes(seed.coordinateMm))
+        findings.push(recoveryAdmissionFinding(
+          `$input.terminalSeeds[${i}].coordinateMm`, seed.coordinateMm, "The coordinate of a requested plane.",
+          "Terminal seed lies in no requested plane and is left out", "Request the plane of the seed too.",
+        ));
 
     const registered: ReturnType<typeof createRecoveryPlaneFrame> = createRecoveryPlaneFrame(
       [0, 0, 0],
@@ -133,14 +135,17 @@ export function observeRecoverySections<
       )
     )
       throw new Error("Section frame has no nonzero axis");
-    options.onProgress?.("fixed-sections", 0, input.coordinatesMm.length);
+    options.onProgress?.("fixed-sections", 0, requested.length);
     if (pollRecoveryCancellation(cancellation))
       return interruptedRecovery(operator, recoveryCancellation("fixed-sections"));
     const prepared: IAutoMovieRecoveryMeshIncidencePreparation.IResult =
-      prepareRecoveryMeshIncidence(input, input.verticesMm);
+      prepareRecoveryMeshIncidence(
+        { triangles: selection.triangles, exactCoordinateAliases: input.exactCoordinateAliases },
+        input.verticesMm,
+      );
     const heights: number[] = measureRecoveryHeights(input.verticesMm, frame.n);
     const index: IAutoMovieRecoveryScalarIndex.ICreateResult =
-      createRecoveryScalarIndex(input.triangles, heights);
+      createRecoveryScalarIndex(selection.triangles, heights);
     const slice: (
       plane: IAutoMoviePlaneFrame,
       level: number,
@@ -166,7 +171,7 @@ export function observeRecoverySections<
     const publications: IAutoMovieRecoverySourceLineage[] = [];
     let observations: number = 0,
       spans: number = 0;
-    const coordinates: number[] = [...input.coordinatesMm];
+    const coordinates: number[] = [...requested];
     let terminals: IAutoMovieRecoverySourceTerminal[] | undefined;
     function observation(
       coverage: IAutoMovieRecoveryResult.Coverage,
@@ -210,6 +215,7 @@ export function observeRecoverySections<
           ) ?? []),
         ],
         [
+          ...findings,
           ...recoverySectionFindings(reports, "sections"),
           ...(failure?.warnings ?? []),
           ...(failure?.errors ?? []),
@@ -264,7 +270,7 @@ export function observeRecoverySections<
                           }),
                       publication: { ...record.publication },
                     });
-                  options.onSourceLineage?.(record);
+                  options.onSourceLineage?.(selection.restoreLineage(record));
                   return pollRecoveryCancellation(cancellation)
                     ? recoveryCancellation("source-lineage")
                     : undefined;
@@ -276,14 +282,19 @@ export function observeRecoverySections<
       reports.push(observed.report);
       observations += observed.observations;
       spans += observed.spans;
-      for (const seed of input.terminalSeeds ?? [])
+      for (const [i, seed] of (input.terminalSeeds ?? []).entries())
         if (seed.coordinateMm === coordinateMm) {
           const loop: (typeof observed.section.loops)[number] | undefined =
             observed.section.loops[seed.loopIndex];
-          if (!loop)
-            throw new Error(
+          if (!loop) {
+            findings.push(recoveryAdmissionFinding(
+              `$input.terminalSeeds[${i}].loopIndex`, seed.loopIndex,
+              `The index of one of the ${observed.section.loops.length} closed loops of the plane.`,
               "Terminal seed refers to no published closed source loop",
-            );
+              "Name a loop that the plane has.",
+            ));
+            continue;
+          }
           seedObservations.push({
             coordinateMm,
             loopIndex: seed.loopIndex,
@@ -299,7 +310,7 @@ export function observeRecoverySections<
       );
       if (
         input.terminalSeeds !== undefined &&
-        planeIndex === input.coordinatesMm.length - 1
+        planeIndex === requested.length - 1
       ) {
         const observedTerminals: ReturnType<typeof observeRecoverySourceTerminals> = observeRecoverySourceTerminals(
           {
@@ -363,11 +374,18 @@ export function observeRecoverySections<
                 !component.topology.manifold ||
                 component.topology.orientable !== true,
             );
-          options.onSourceSlab?.(slab);
+          options.onSourceSlab?.(selection.restoreSlab(slab));
           return pollRecoveryCancellation(cancellation) ? recoveryCancellation("source-slabs") : undefined;
         },
       });
-      if (!observedSlabs.success) return interrupted(observedSlabs);
+      if (!observedSlabs.success)
+        return interrupted({
+          ...observedSlabs,
+          errors: observedSlabs.errors.map((finding): IAutoMovieRecoveryError => ({
+            ...finding,
+            path: relocateRecoveryPath(finding.path, { "$input.pairs": "$input.slabPairs" }),
+          })),
+        });
     }
     if (pollRecoveryCancellation(cancellation))
       return interrupted(recoveryCancellation("section-publication"));

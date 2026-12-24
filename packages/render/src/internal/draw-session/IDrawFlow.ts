@@ -1,11 +1,15 @@
-import type { IFlowDepthTarget } from "../optical-flow/IFlowDepthTarget";
 import type { IFlowFrame } from "../optical-flow/IFlowFrame";
+import type { IFlowState } from "../optical-flow/IFlowState";
 
 /**
- * A draw page's forward-flow state: the depth target and the last second it
- * read, which the next flow call starts from when it asks for that second.
+ * A draw page's forward-flow state: what it holds on the GPU and the last
+ * second it read, which the next flow call starts from when it asks for that
+ * second.
  */
-export interface IDrawFlow extends IFlowDepthTarget {
+export interface IDrawFlow {
+  /** What the seconds are drawn into. */
+  readonly state: IFlowState;
+
   /** The last second read at its raster, or undefined. */
   kept: IDrawFlow.IKept | undefined;
 }

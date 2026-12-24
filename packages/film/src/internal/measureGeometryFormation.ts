@@ -40,7 +40,10 @@ import { prepareGeometryGround } from "./prepareGeometryGround";
  * both are left out when no member stands over any ground.
  *
  * `visible:<name>` counts the anonymous members in view at each declared level
- * of detail.
+ * of detail. Without a declared level there is no such count, which a warning
+ * tells, and everything else is measured. `minimumProjectedPixels` and `maximumProjectedPixels` are the least and
+ * the greatest size of a member over the chunks that are in view or have their
+ * centre in front of the camera, and are left out when there is no such chunk.
  *
  * `routeClearance` is what the narrowest route leaves beside the members,
  * measured across their heading from member origin to member origin. Without a
@@ -310,7 +313,7 @@ export function measureGeometryFormation(
     runtime.chunks.map(
       (
         chunk: (typeof runtime.chunks)[number],
-      ): { distance: number; projectedPixels: number; visible: boolean } => {
+      ): IMeasureGeometryFormationChunkMeasurement => {
         const center: IAutoMovieVector3 = transformPoint(chunk.centroid);
         const transformedBounds: IAutoMovieFormationBounds =
           AutoMovieGeometryPopulationFormation.prepareTransformFormationBounds(
@@ -353,6 +356,7 @@ export function measureGeometryFormation(
         return {
           distance,
           projectedPixels,
+          inFront: projection.depth >= camera.near,
           visible: sphereVisible(center, radius),
         };
       },
@@ -373,18 +377,21 @@ export function measureGeometryFormation(
         chunkMeasurements[index]!;
       nearestDistance = Math.min(nearestDistance, measurement.distance);
       farthestDistance = Math.max(farthestDistance, measurement.distance);
-      minimumProjectedPixels = Math.min(
-        minimumProjectedPixels,
-        measurement.projectedPixels,
-      );
-      maximumProjectedPixels = Math.max(
-        maximumProjectedPixels,
-        measurement.projectedPixels,
-      );
+      if (measurement.visible || measurement.inFront) {
+        minimumProjectedPixels = Math.min(
+          minimumProjectedPixels,
+          measurement.projectedPixels,
+        );
+        maximumProjectedPixels = Math.max(
+          maximumProjectedPixels,
+          measurement.projectedPixels,
+        );
+      }
       if (measurement.visible === false) {
         culled += chunk.anonymousCount;
         return;
       }
+      if (runtime.lod.length === 0) return;
       const lod: IAutoMovieFormationLodSelection["lod"] =
         AutoMovieGeometryPopulationFormation.selectFormationLod({
           lod: runtime.lod,
@@ -432,8 +439,21 @@ export function measureGeometryFormation(
     if (sphereVisible(point, projectionRadius)) heroVisible++;
   }
 
+  const warnings: readonly IAutoMovieGeometryError[] = runtime.lod.length !== 0
+    ? []
+    : AutoMovieGeometryResultOperations.refuseGeometry("measurement",
+        `Formation "${request.formation}" has no level of detail, so its members in view belong to none.`,
+        {
+          path: `$input.compiled[${JSON.stringify(selectedShot)}].formations[${JSON.stringify(formation.id)}].lod`,
+          value: runtime.lod,
+          expected: "At least one level of detail",
+          fix: "Give the model of the formation a level of detail and compile again.",
+        },
+      ).errors.map((finding: IAutoMovieGeometryError): IAutoMovieGeometryError => ({ ...finding, severity: "warning" }));
+
   return {
     success: true,
+    ...(warnings.length === 0 ? {} : { warnings }),
     value: {
       kind: "measurement",
       values: {
@@ -465,8 +485,9 @@ export function measureGeometryFormation(
           : { largestGroundGap, largestGroundGapSlot }),
         nearestDistance,
         farthestDistance,
-        minimumProjectedPixels,
-        maximumProjectedPixels,
+        ...(minimumProjectedPixels === Number.POSITIVE_INFINITY
+          ? {}
+          : { minimumProjectedPixels, maximumProjectedPixels }),
         heroVisible,
         ...Object.fromEntries(
           [...visible].map(([tier, count]): [string, number] => [`visible:${tier}`, count]),
@@ -482,5 +503,7 @@ export function measureGeometryFormation(
 interface IMeasureGeometryFormationChunkMeasurement {
   distance: number;
   projectedPixels: number;
+  /** Whether the centre of the chunk lies at or beyond the near limit. */
+  inFront: boolean;
   visible: boolean;
 }

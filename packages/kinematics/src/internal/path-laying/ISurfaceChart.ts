@@ -1,4 +1,4 @@
-import type { IAutoMovieStagingResult, IAutoMovieSurfacePlace, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieSurfacePlace, IAutoMovieVector3 } from "@automovie/interface";
 
 /**
  * A surface with coordinates in which the shortest way between two places is straight.
@@ -8,8 +8,11 @@ import type { IAutoMovieStagingResult, IAutoMovieSurfacePlace, IAutoMovieVector3
  * metres of the frame that runs along it.
  */
 export interface ISurfaceChart {
-  /** The coordinates of a declared place, or the finding against it. */
-  readonly locate: (place: IAutoMovieSurfacePlace) => IAutoMovieStagingResult<readonly number[]>;
+  /**
+   * The coordinates of a declared place, with the metres by which it lies outside of the surface.
+   * A plane and a side go on past their border. On a line the nearest place counts.
+   */
+  readonly locate: (place: IAutoMovieSurfacePlace) => { readonly at: readonly number[]; readonly out: number };
 
   /** The coordinates nearest to a place in space, with its metres from the surface. */
   readonly enter: (place: IAutoMovieVector3) => { readonly at: readonly number[]; readonly miss: number };

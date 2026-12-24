@@ -31,7 +31,10 @@ export function measureUnit(staging: IAutoMovieResolvedStaging, reader: IMeasure
       const unit: AutoMovieStagingUnit | null = measureUnit(staging, inner);
       return unit && rateUnit(unit, order);
     }
-    default:
+    case "distance":
+    case "slip":
+    case "solids":
+    case "support":
       return "m";
   }
 }

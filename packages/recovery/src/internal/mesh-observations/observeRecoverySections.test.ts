@@ -304,21 +304,52 @@ describe("observeRecoverySections", (): void => {
       "failed",
       "exhausted fit retains source lineage",
     );
-    for (const coordinatesMm of [[], [0.5, 0.5]]) {
-      const refused: ReturnType<
-        typeof observeRecoverySections<"hermite">
-      > = observeRecoverySections(
-        { ...input, coordinatesMm },
-        { curveFormat: "hermite" },
-      );
-      assert.equal(
-        refused.type,
-        "refused",
-        "invalid coordinates refused",
-      );
-      assert.equal(refused.success, false);
-      assert.equal(refused.value, null, "refusal publishes no coefficients");
-    }
+    const unplanned: ReturnType<
+      typeof observeRecoverySections<"hermite">
+    > = observeRecoverySections(
+      { ...input, coordinatesMm: [] },
+      { curveFormat: "hermite" },
+    );
+    assert.deepEqual(
+      [unplanned.success, unplanned.type, unplanned.value],
+      [false, "refused", null],
+      "without a plane there are no sections",
+    );
+    const imperfect: ReturnType<
+      typeof observeRecoverySections<"hermite">
+    > = observeRecoverySections(
+      {
+        ...singlePlane,
+        coordinatesMm: [0.5, 0.5],
+        triangles: [[0, 1, 99], ...input.triangles],
+        terminalSeeds: [{ coordinateMm: 1, loopIndex: 0 }, { coordinateMm: 0.5, loopIndex: 7 }],
+      },
+      {
+        curveFormat: "hermite",
+        onSourceLineage: (record: IAutoMovieRecoverySourceLineage): void => {
+          lineage.push(record);
+        },
+      },
+    );
+    assert.ok(!imperfect.success);
+    assert.equal(imperfect.type, "partial");
+    assert.deepEqual(
+      imperfect.errors.map(({ path }) => path),
+      [
+        "$input.triangles[0][2]",
+        "$input.coordinatesMm[1]",
+        "$input.terminalSeeds[0].coordinateMm",
+        "$input.terminalSeeds[1].loopIndex",
+      ],
+    );
+    assert.deepEqual(imperfect.value?.sections, curveOnly.value.sections);
+    assert.deepEqual(
+      [...lineage.at(-1)!.sourceTriangleIds].sort(
+        (a: number, b: number): number => a - b,
+      ),
+      [5, 6, 8],
+      "faces keep their numbers in the source",
+    );
     const failed: ReturnType<
       typeof observeRecoverySections<"hermite">
     > = observeRecoverySections(input, {
@@ -767,16 +798,19 @@ describe("observeRecoverySections", (): void => {
       [{ beforeMm: 1.5, afterMm: 0.5 }],
       [{ beforeMm: 0.5, afterMm: 1 }],
     ]) {
-      const refused: ReturnType<
+      const skipped: ReturnType<
         typeof observeRecoverySections<"hermite">
       > = observeRecoverySections(
         { ...input, slabPairs },
         { curveFormat: "hermite" },
       );
-      assert.equal(
-        refused.type,
-        "refused",
-        "invalid slab selection refused",
+      assert.ok(!skipped.success);
+      assert.equal(skipped.type, "partial");
+      assert.deepEqual(skipped.errors.map(({ path }) => path), ["$input.slabPairs[0].afterMm"]);
+      assert.deepEqual(
+        skipped.value?.sections,
+        baseline.value.sections,
+        "a wrong pair costs no section",
       );
     }
   });

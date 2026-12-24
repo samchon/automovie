@@ -5,30 +5,67 @@ import { turnInto } from "../influence/turnInto";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseGrip } from "./ILooseGrip";
 import type { ILoosePair } from "./ILoosePair";
+import type { ILooseRule } from "./ILooseRule";
 import type { ILooseState } from "./ILooseState";
 import type { ILooseSystem } from "./ILooseSystem";
 import type { ILooseTouch } from "./ILooseTouch";
+import { RISES } from "./RISES";
 import { addBlock } from "./addBlock";
 import { addForce } from "./addForce";
+import { addGripBlocks } from "./addGripBlocks";
 import { addGrips } from "./addGrips";
+import { areaOfContact } from "./areaOfContact";
+import { countsSliding } from "./countsSliding";
+import { easePress } from "./easePress";
+import { isSoft } from "./isSoft";
+import { listAnswering } from "./listAnswering";
+import { pressMatter } from "./pressMatter";
 import { pushSpring } from "./pushSpring";
+import { readDampingRatio } from "./readDampingRatio";
+import { readRunOut } from "./readRunOut";
+import { readSpeed } from "./readSpeed";
+import { staysSliding } from "./staysSliding";
+import { yieldOfRigid } from "./yieldOfRigid";
+
+/** A cord does not rebound from what is firm, so nothing of its speed is left there. */
+const FIRM: Pick<ILooseRule, "sides" | "ratio"> = { sides: null, ratio: readDampingRatio(0) };
 
 /**
  * Write what solids do to the points and pieces of cords, and these to rigid bodies.
  *
  * Each point is a ball. A piece pushes only by how much deeper it lies than both of its
  * points, so a piece that lies flat adds nothing and one over an edge is held there. The
- * push has no jump between the two cases.
+ * push has no jump between the two cases. It falls where the deeper of these points goes in, which
+ * the system has to know: the point is held as firmly as the piece, so without it the rounds would
+ * swing about the answer. What overlapped at the begin of the request pushes
+ * nothing, because it would throw both apart. What gives way takes something of the energy with
+ * which a cord goes in, and what is firm takes all of it.
+ *
+ * Friction counts by how far the matter of the cord has gone over the solid. A point is always the
+ * same matter. A piece is met where it lies nearest, and a cord that runs along itself over a round
+ * solid leaves that place where it is while its matter goes through it. So of a piece the way of its
+ * matter in each step is added up, and not the way of the place.
+ *
+ * What the touch did before tells which friction is its limit in the whole step. So the force jumps
+ * from the one to the other between two steps alone.
+ *
+ * A side that does not answer moves the place of the touch as the other one does, and gets no force. What
+ * answers then stops the blow with its own mass.
  *
  * @param states Thirteen numbers for each rigid body at the present places.
  * @param from The state at the begin of the step.
  * @param frames The link of each solid at the begin and at the end of the step.
  * @param readings Distance of each pair at the present places.
+ * @param length Seconds of the step.
+ * @param old Places that a point would have at the end if it came to rest at once.
+ * @param reach Seconds that turn a way from `old` into a speed.
  * @param held Places where something that sticks came in touch in this step, by slot. They
  *   are kept over the rounds.
+ * @param sunk What still overlaps without a push, by slot. It is written.
+ * @param second The end of the step. Absent, how a rigid body stands inside is that of the end of all.
  */
 export function writeTouches(
-  { pieces, masses, carriers, cords, solids }: ILooseCase,
+  { props: { gravity }, pieces, masses, lengths, carriers, cords, solids, rigids, distance: tolerance }: ILooseCase,
   system: ILooseSystem,
   pairs: readonly ILoosePair[],
   places: Float64Array,
@@ -36,14 +73,23 @@ export function writeTouches(
   from: ILooseState,
   frames: readonly (readonly [Float64Array, Float64Array])[],
   readings: readonly AutoMoviePhysicsClearanceReading.IReading[],
+  length: number,
+  old: Float64Array,
+  reach: number,
   held: Map<number, [number, number, number]>,
+  sunk: Map<number, number>,
+  second: number = Infinity,
 ): readonly ILooseTouch[] {
+  const weight: number = Math.sqrt(gravity.x ** 2 + gravity.y ** 2 + gravity.z ** 2);
   const depths: Map<number, number> = new Map();
+  /** Place of each point with a solid in the list of pairs. */
+  const listed: Map<number, number> = new Map();
   const inside: Map<number, number> = new Map();
   for (const [index, { item, solid, points, cord }] of pairs.entries()) {
     if (points.length > 1) continue;
     const depth: number = -readings[index].distance;
     depths.set(item * carriers.length + solid, depth);
+    listed.set(item * carriers.length + solid, index);
     const key: number = cord * carriers.length + solid;
     if (depth > 0) inside.set(key, (inside.get(key) ?? 0) + masses[item]);
   }
@@ -63,10 +109,14 @@ export function writeTouches(
       ? [places[3 * points[0]], places[3 * points[0] + 1], places[3 * points[0] + 2]] : [pointB.x, pointB.y, pointB.z];
     let depth: number = -distance;
     let shares: readonly number[] = [1];
+    /** The deeper end of a piece, where it lies in the solid too. */
+    let deeper: number = -1;
     if (points.length > 1) {
       if (rule.kind !== "meets") continue;
       const [a, b]: [number, number] = [pieces[2 * (item - masses.length)], pieces[2 * (item - masses.length) + 1]];
-      depth -= Math.max(0, ...[a, b].map((point) => depths.get(point * carriers.length + solid) ?? 0));
+      const [first, other]: readonly number[] = [a, b].map((point) => depths.get(point * carriers.length + solid) ?? 0);
+      if (Math.max(first, other) > 0) deeper = first >= other ? a : b;
+      depth -= Math.max(0, first, other);
       let [along, whole]: [number, number] = [0, 0];
       for (let axis: number = 0; axis < 3; ++axis) {
         const way: number = places[3 * b + axis] - places[3 * a + axis];
@@ -76,36 +126,72 @@ export function writeTouches(
       const share: number = Math.min(1, Math.max(0, along / whole));
       shares = [1 - share, share];
     }
+    const free: number = Math.max(0, Math.min(from.sunk[slot], depth));
+    if (from.sunk[slot] > 0) sunk.set(slot, free);
+    depth -= free;
     const sticks: boolean = mark === 3 || (rule.kind === "sticks" && depth > 0);
     if (depth <= 0 && !sticks) continue;
+
+    // With which speed both meet, where the step begins. Of what sticks every direction counts.
+    const [u, v]: readonly (readonly number[])[] = [
+      [0, 1, 2].map((axis) => points.reduce((sum, point, k) => sum + shares[k] * from.speeds[3 * point + axis], 0)), readSpeed(before, at),
+    ];
+    const meets: number = weight * length + (sticks
+      ? Math.sqrt((u[0] - v[0]) ** 2 + (u[1] - v[1]) ** 2 + (u[2] - v[2]) ** 2)
+      : up.reduce((sum, value, axis) => sum + value * (v[axis] - u[axis]), 0));
+    const strikes: boolean = mark === 0 && !middle && !isSoft(rule) && meets > 0 && meets * meets > 2 * weight * RISES * tolerance;
 
     const give: number = rule.give ?? from.give;
     const force: [number, number, number] = [0, 0, 0];
     const stiffness: number[] = [0, 0, 0, 0, 0, 0, 0, 0, 0];
     let anchor: readonly [number, number, number];
+    /** Whether it slides at the begin and at the end of the step. */
+    let [slides, stays]: [boolean, boolean] = [false, false];
+    /** Metres below the surface of the cord at which both push each other. */
+    let below: number = 0;
+    /** Newtons for each metre by which the deeper end goes in, against the push of the piece. */
+    let eased: readonly number[] = [0, 0, 0];
     if (sticks) {
       // The place of the touch turns with the solid, and the point with nothing.
-      const old: [number, number, number] | undefined = mark === 3
+      const stuck: [number, number, number] | undefined = mark === 3
         ? [from.anchors[3 * slot], from.anchors[3 * slot + 1], from.anchors[3 * slot + 2]] : held.get(slot);
       const spot: [number, number, number] = [places[3 * item], places[3 * item + 1], places[3 * item + 2]];
-      const kept: [number, number, number] = old ?? turnInto(after, 0, spot[0] - after[0], spot[1] - after[1], spot[2] - after[2]);
+      // It is caught on the surface, however far the step had gone on behind it.
+      const [ox, oy, oz]: readonly number[] = spot.map((value, axis) => value + Math.max(0, depth) * up[axis] - after[axis]);
+      const kept: [number, number, number] = stuck ?? turnInto(after, 0, ox, oy, oz);
       held.set(slot, kept);
       const [x, y, z] = readPoint(after, 0, { x: kept[0], y: kept[1], z: kept[2] });
       const spring = pushSpring([spot[0] - x, spot[1] - y, spot[2] - z], give, Infinity);
       for (let axis: number = 0; axis < 3; ++axis) force[axis] = spring.force[axis];
       for (let k: number = 0; k < 9; ++k) stiffness[k] = spring.stiffness[k];
+      depth = Math.sqrt((spot[0] - x) ** 2 + (spot[1] - y) ** 2 + (spot[2] - z) ** 2);
       anchor = kept;
     } else {
-      const push: number = middle ? 0 : depth / give;
+      // A cord lies on the solid as a cylinder does, a point for half of both pieces beside it.
+      const long: number = points.length > 1 ? lengths[item - masses.length] : masses[item] / cords[cord].cord.density;
+      const lies = rule.layers.length > 0 && !middle ? areaOfContact({ edge: 2 * long, round: 0, radius }, depth) : { area: 0, growth: 0 };
+      const pressed = middle ? { force: 0, give, first: 0 } : pressMatter(rule, from.give, { area: lies.area, part: 1 }, depth);
+      const speed: readonly number[] = readSpeed(after, at);
+      const goes: readonly number[] = [0, 1, 2].map((axis) =>
+        points.reduce((own, point, k) => own + (shares[k] * (places[3 * point + axis] - old[3 * point + axis])) / reach, 0) - speed[axis]);
+      const rate: number = [0, 1, 2].reduce((sum, axis) => sum - up[axis] * goes[axis], 0);
+      const slip: readonly number[] = u.map((value, axis) => value - v[axis]);
+      slides = !middle && countsSliding(rule, mark === 0 ? null : mark === 5, slip, up, 2 * weight * RISES * tolerance);
+      const friction: number = slides ? rule.sliding : rule.friction;
+      const { rigid: own } = solids[solid];
+      const mass: number = rule.still === 0 ? 1 / yieldOfRigid(rigids[own], states.subarray(STATE * own, STATE * (own + 1)), second, at, up)
+        : points.reduce((sum, point, k) => sum + shares[k] * masses[point], 0);
+      const late: number = middle ? 0 : readRunOut(isSoft(rule) ? rule : FIRM, pressed.first, depth, mass, pressed.force / depth);
+      const { press: push, climb, deepen } = easePress(pressed.force, 1 / pressed.give + (lies.area > 0 ? (lies.growth * pressed.force) / lies.area : 0), depth, rate, late, reach);
+      below = pressed.first;
+      if (rule.layers.length > 0) depth = from.give * push;
       const most: number = middle
-        ? (rule.resists * masses[item]) / inside.get(cord * carriers.length + solid)! : (rule.friction ?? 0) * push;
-      const kept: [number, number, number] = mark === 1
-        ? [from.anchors[3 * slot], from.anchors[3 * slot + 1], from.anchors[3 * slot + 2]]
-        : ((): [number, number, number] => {
-          // Where this place of the cord was at the begin of the step.
-          const start: readonly number[] = [0, 1, 2].map((axis) => points.reduce((sum, point, k) => sum + shares[k] * from.places[3 * point + axis], -radius * up[axis]) - before[axis]);
-          return turnInto(before, 0, start[0], start[1], start[2]);
-        })();
+        ? (rule.resists * masses[item]) / inside.get(cord * carriers.length + solid)! : friction * push;
+      // Where this place of the cord was at the begin of the step.
+      const start: readonly number[] = [0, 1, 2].map((axis) => points.reduce((sum, point, k) => sum + shares[k] * from.places[3 * point + axis], -radius * up[axis]) - before[axis]);
+      const begun: [number, number, number] = turnInto(before, 0, start[0], start[1], start[2]);
+      const drawn: [number, number, number] = [from.anchors[3 * slot], from.anchors[3 * slot + 1], from.anchors[3 * slot + 2]];
+      const kept: [number, number, number] = mark !== 1 && mark !== 5 ? begun : points.length > 1 ? [begun[0] - drawn[0], begun[1] - drawn[1], begun[2] - drawn[2]] : drawn;
       const [x, y, z] = readPoint(after, 0, { x: kept[0], y: kept[1], z: kept[2] });
       const way: [number, number, number] = [at[0] - x, at[1] - y, at[2] - z];
       const rise: number = middle ? 0 : way[0] * up[0] + way[1] * up[1] + way[2] * up[2];
@@ -117,31 +203,42 @@ export function writeTouches(
           const own: number = spring.stiffness[3 * row] * up[0] + spring.stiffness[3 * row + 1] * up[1] + spring.stiffness[3 * row + 2] * up[2];
           stiffness[3 * row + column] = spring.stiffness[3 * row + column];
           if (middle) continue;
-          stiffness[3 * row + column] += (up[row] * up[column]) / give - own * up[column];
-          if (spring.slips) stiffness[3 * row + column] -= ((rule.friction ?? 0) * spring.along[row] * up[column]) / give;
+          stiffness[3 * row + column] += up[row] * up[column] * climb - own * up[column];
+          if (spring.slips) stiffness[3 * row + column] -= friction * spring.along[row] * up[column] * climb;
         }
       }
-      const moved: readonly number[] = spring.slips
-        ? [0, 1, 2].map((axis) => at[axis] + give * spring.force[axis] - after[axis]) : [];
-      anchor = spring.slips ? turnInto(after, 0, moved[0], moved[1], moved[2]) : kept;
+      eased = up.map((value, axis) => deepen * (value - (spring.slips ? friction * spring.along[axis] : 0)));
+      stays = !middle && staysSliding(rule, slides, spring.slips, slip, goes, up);
+      const [p, q, r]: readonly number[] = points.length > 1 ? spring.force.map((value) => -give * value)
+        : [0, 1, 2].map((axis) => at[axis] + give * spring.force[axis] - after[axis]);
+      anchor = points.length > 1 || spring.slips ? turnInto(after, 0, p, q, r) : kept;
     }
 
     const { rigid } = solids[solid];
+    /** How a place moves with some points and with the body behind the solid. */
+    function gripsAt(own: readonly number[], parts: readonly number[], place: readonly number[]): readonly ILooseGrip[] {
+      const loose: readonly ILooseGrip[] = own.map((point, k) => ({ node: system.points[point], point, share: parts[k], arm: null }));
+      return rigid < 0 ? loose : [...loose, { node: system.rigids[rigid], point: -1, share: -1, arm: [place[0] - states[STATE * rigid], place[1] - states[STATE * rigid + 1], place[2] - states[STATE * rigid + 2]] }];
+    }
+    const grips: readonly ILooseGrip[] = gripsAt(points, shares, [0, 1, 2].map((axis) => at[axis] + below * up[axis]));
+    const pushed: readonly ILooseGrip[] = listAnswering(grips, rule.still);
     if (rigid >= 0)
       // The body behind the solid takes the opposite force and moves the place of the touch.
-      addGrips(system, [
-        ...points.map((point, k): ILooseGrip => ({ node: system.points[point], point, share: shares[k], arm: null })),
-        { node: system.rigids[rigid], point: -1, share: -1, arm: [at[0] - states[STATE * rigid], at[1] - states[STATE * rigid + 1], at[2] - states[STATE * rigid + 2]] },
-      ], force, stiffness);
+      addGrips(system, grips, force, stiffness, pushed);
     else
       for (const [k, point] of points.entries()) {
         addForce(system.forces, point, force, shares[k]);
         for (const [other, column] of points.entries())
           addBlock(system, system.points[point], system.points[column], stiffness, shares[k] * shares[other]);
       }
+    if (deeper >= 0) {
+      const { normal: out, pointB: spot } = readings[listed.get(deeper * carriers.length + solid)!];
+      addGripBlocks(system, pushed, gripsAt([deeper], [1], [spot.x, spot.y, spot.z]), eased.flatMap((value) => [-value * out.x, -value * out.y, -value * out.z]));
+    }
     touches.push({
-      pair, depth, anchor,
-      load: { statement: rule.statement, mover: carriers[solid], force: [-force[0], -force[1], -force[2]], point: at },
+      pair, depth, anchor, strikes, slides: stays, turns: stays !== slides,
+      normal: [-up[0], -up[1], -up[2]], approach: [u[0] - v[0], u[1] - v[1], u[2] - v[2]],
+      load: { statement: rule.statement, mover: rule.still === 1 ? -1 : carriers[solid], rigid: rule.still === 1 ? -1 : rigid, force: [-force[0], -force[1], -force[2]], point: at },
     });
   }
   return touches;

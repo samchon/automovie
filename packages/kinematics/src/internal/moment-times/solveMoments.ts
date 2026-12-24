@@ -1,8 +1,4 @@
-import type {
-  AutoMovieStagingFindingKind,
-  IAutoMovieCompilerRegistry,
-  IAutoMovieStagingResult,
-} from "@automovie/interface";
+import type { AutoMovieStagingFindingKind, IAutoMovieCompilerRegistry, IAutoMovieStagingResult } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMomentTimes } from "../../services/AutoMovieKinematicsMomentTimes";
 import type { IMomentPlan } from "./IMomentPlan";
@@ -10,10 +6,11 @@ import type { IMomentSolution } from "./IMomentSolution";
 import { answerTimes } from "./answerTimes";
 import { beginPlan } from "./beginPlan";
 import { callOff } from "./callOff";
+import { endsAny } from "./endsAny";
+import { hasPassed } from "./hasPassed";
 import { nextCut } from "./nextCut";
-import { openForms } from "./openForms";
 import { passEvent } from "./passEvent";
-import { solvePlan } from "./solvePlan";
+import { solveCurves } from "./solveCurves";
 
 /**
  * Seconds for all moments, from one plan to the next.
@@ -23,27 +20,32 @@ import { solvePlan } from "./solvePlan";
  * something off at the same second, and of two alike the one with the smaller number.
  * Each change keeps all seconds before it and plans the rest again, and each is taken
  * once, so the plans end.
+ *
+ * What the last plan had to leave out is told with its seconds. The plan before the first call
+ * that ends something in force stands beside it.
  */
 export function solveMoments(
   props: AutoMovieKinematicsMomentTimes.IProps,
-): IAutoMovieStagingResult<AutoMovieKinematicsMomentTimes.ITimes> {
-  const unsolved: readonly IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = openForms(props);
-  if (unsolved.length > 0) return { success: false, value: null, errors: unsolved };
-
+): IAutoMovieStagingResult<AutoMovieKinematicsMomentTimes.ITimes, AutoMovieKinematicsMomentTimes.ITimes> {
   const events: { readonly moment: number; readonly second: number }[] = props.events
-    .flatMap(({ moment, second }) => second === null ? [] : [{ moment, second }])
+    .flatMap(({ moment, second }) => second === null || hasPassed(props.past, moment) ? [] : [{ moment, second }])
     .sort((a, b): number => a.second === b.second ? a.moment - b.moment : a.second - b.second);
   let plan: IMomentPlan = beginPlan(props);
   let come: number = 0;
+  let before: AutoMovieKinematicsMomentTimes.IBefore | null = null;
   for (;;) {
-    const solved: IAutoMovieStagingResult<IMomentSolution> = solvePlan(props, plan);
-    if (!solved.success) return solved;
-    const solution: IMomentSolution = solved.value;
+    const solution: IMomentSolution = solveCurves(props, plan);
     const cut: number | null = nextCut(plan.cuts, solution.seconds);
     if (come < events.length && (cut === null || events[come].second <= solution.seconds[cut] + props.tolerance)) {
       const { moment, second } = events[come++];
       plan = passEvent(plan, solution, moment, second);
-    } else if (cut !== null) plan = callOff(props, plan, solution, cut);
-    else return { success: true, value: answerTimes(props, plan, solution) };
+    } else if (cut !== null) {
+      if (before === null && endsAny(plan.cuts, solution.seconds, cut, props.tolerance)) before = { ...answerTimes(props, plan, solution), moment: cut };
+      plan = callOff(props, plan, solution, cut);
+    } else {
+      const errors: readonly IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [...solution.given.map(({ finding }) => finding), ...solution.told];
+      const value: AutoMovieKinematicsMomentTimes.ITimes = { ...answerTimes(props, plan, solution), before };
+      return errors.length === 0 ? { success: true, value } : { success: false, value, errors };
+    }
   }
 }

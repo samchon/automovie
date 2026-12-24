@@ -1,6 +1,8 @@
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieGeometryError,
   IAutoMoviePoseSurfaceNetwork,
+  IAutoMovieResult,
   IAutoMovieSurfaceNetwork,
   IAutoMovieSweep,
   IAutoMovieSweepBinding,
@@ -12,11 +14,16 @@ import { createBoneMotion } from "../mesh-sweep/createBoneMotion";
 import { poseBoundSweep } from "../mesh-sweep/poseBoundSweep";
 import { rotateVector } from "../rotation/quaternion";
 
-/** Pose bound sweeps and move free geometry with its assigned bones. */
+/**
+ * Pose bound sweeps and move free geometry with its assigned bones.
+ *
+ * Each sweep whose joints cannot keep its volume is an error beside the posed network.
+ */
 export function poseSurfaceNetwork(
   props: IAutoMoviePoseSurfaceNetwork.IProps,
-): IAutoMovieSurfaceNetwork {
+): IAutoMovieResult<IAutoMovieSurfaceNetwork, IAutoMovieGeometryError> {
   const { network, bindings } = props;
+  const errors: IAutoMovieGeometryError[] = [];
   const motion = createBoneMotion({
     rest: props.rest,
     posed: props.posed,
@@ -43,21 +50,20 @@ export function poseSurfaceNetwork(
       ] => {
         const binding: IAutoMovieSweepBinding | undefined =
           bindings.sweeps?.[name];
-        return [
-          name,
-          binding === undefined
-            ? sweep
-            : poseBoundSweep(
-                {
-                  sweep,
-                  binding,
-                  rest: props.rest,
-                  posed: props.posed,
-                  preserveVolume: props.preserveVolume,
-                },
-                motion,
-              ),
-        ];
+        if (binding === undefined) return [name, sweep];
+        const made: IAutoMovieResult<IAutoMovieSweep, IAutoMovieGeometryError> = poseBoundSweep(
+          {
+            sweep,
+            binding,
+            rest: props.rest,
+            posed: props.posed,
+            preserveVolume: props.preserveVolume,
+          },
+          motion,
+        );
+        if (!made.success)
+          errors.push(...made.errors.map((error) => ({ ...error, path: `network.sweeps.${name}` })));
+        return [name, made.value];
       },
     ),
   );
@@ -138,11 +144,12 @@ export function poseSurfaceNetwork(
         };
       },
     );
-  return {
+  const value: IAutoMovieSurfaceNetwork = {
     ...network,
     sweeps,
     ...(nodes === undefined ? {} : { nodes }),
     ...(curves === undefined ? {} : { curves }),
     ...(rings === undefined ? {} : { rings }),
   };
+  return errors.length === 0 ? { success: true, value } : { success: false, value, errors };
 }

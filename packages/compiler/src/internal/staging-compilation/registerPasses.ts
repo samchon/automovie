@@ -8,6 +8,7 @@ import {
   AutoMovieKinematicsApproachLaying,
   AutoMovieKinematicsBaseChecking,
   AutoMovieKinematicsBaseLaying,
+  AutoMovieKinematicsClearanceMeasuring,
   AutoMovieKinematicsContactPlacing,
   AutoMovieKinematicsContactReading,
   AutoMovieKinematicsEasedStep,
@@ -25,6 +26,7 @@ import {
   AutoMovieKinematicsPhaseCut,
   AutoMovieKinematicsPoseJoining,
   AutoMovieKinematicsPoseSolve,
+  AutoMovieKinematicsReach,
   AutoMovieKinematicsRigAdmission,
   AutoMovieKinematicsSolveOrder,
   AutoMovieKinematicsStagingReading,
@@ -33,34 +35,38 @@ import {
   AutoMovieKinematicsStretchOrder,
   AutoMovieKinematicsTreeSweep,
 } from "@automovie/kinematics";
+import { AutoMoviePhysicsFlight, AutoMoviePhysicsLooseSimulation, AutoMoviePhysicsWaySearch } from "@automovie/physics";
 
 import type { IPasses } from "./IPasses";
 
 /** A service with its answers in the session. */
-type Kept<Props, Value> = (
+type Kept<Props, Value, Fallback> = (
   context: IAutoMovieCompilerQueryContext,
-) => (unit: string, props: Props) => IAutoMovieStagingResult<Value>;
+) => (unit: string, props: Props) => IAutoMovieStagingResult<Value, Fallback>;
 
 /**
  * Give each costly service a record in the session, once for all stagings.
  *
- * A record is found by the whole input and never by its unit alone, so a unit that two
- * calls share costs time and changes no answer.
+ * The unit is the identity of an answer, so an edit replaces the old one. An answer is used
+ * again only for an equal input, so a unit that two calls share costs time and changes none.
+ *
+ * What the passes tell goes nowhere until a compilation says where it wants it.
  */
 export function registerPasses(
   records: IAutoMovieCompilerRecords,
 ): (context: IAutoMovieCompilerQueryContext) => IPasses {
-  const keep = <Props, Value>(
+  const keep = <Props, Value, Fallback>(
     name: string,
-    service: (props: Props) => IAutoMovieStagingResult<Value>,
-  ): Kept<Props, Value> => {
+    service: (props: Props) => IAutoMovieStagingResult<Value, Fallback>,
+  ): Kept<Props, Value, Fallback> => {
     const run: (
       context: IAutoMovieCompilerQueryContext,
       input: { readonly unit: string; readonly props: Props },
-    ) => IAutoMovieStagingResult<Value> = records.record<
+    ) => IAutoMovieStagingResult<Value, Fallback> = records.record<
       { readonly unit: string; readonly props: Props },
       Value,
-      AutoMovieStagingFindingKind
+      AutoMovieStagingFindingKind,
+      Fallback
     >({
       name: `stagingCompilation.${name}`,
       identity: (input) => input.unit,
@@ -81,7 +87,11 @@ export function registerPasses(
   const solvePose = keep("pose", AutoMovieKinematicsPoseSolve.solve);
   const layApproach = keep("approach", AutoMovieKinematicsApproachLaying.lay);
   const moveMass = keep("mass", AutoMovieKinematicsMassMovement.move);
+  const fly = keep("flight", AutoMoviePhysicsFlight.fly);
+  const simulateLoose = keep("loose", AutoMoviePhysicsLooseSimulation.simulate);
   const proveMass = keep("massProof", AutoMovieKinematicsMassProof.prove);
+  const prepareClearance = keep("solids", AutoMovieKinematicsClearanceMeasuring.prepare);
+  const measureClearances = keep("clearances", AutoMovieKinematicsClearanceMeasuring.measure);
   const checkBase = keep("check", AutoMovieKinematicsBaseChecking.check);
   const writeMotion = keep("motion", AutoMovieKinematicsMotionWriting.write);
   const reportStaging = keep("report", AutoMovieKinematicsStagingReporting.report);
@@ -99,7 +109,11 @@ export function registerPasses(
     solvePose: solvePose(context),
     layApproach: layApproach(context),
     moveMass: moveMass(context),
+    fly: fly(context),
+    simulateLoose: simulateLoose(context),
     proveMass: proveMass(context),
+    prepareClearance: prepareClearance(context),
+    measureClearances: measureClearances(context),
     checkBase: checkBase(context),
     writeMotion: writeMotion(context),
     reportStaging: reportStaging(context),
@@ -109,10 +123,14 @@ export function registerPasses(
     orderSolve: AutoMovieKinematicsSolveOrder.order,
     readContacts: AutoMovieKinematicsContactReading.read,
     measureSupport: AutoMovieKinematicsMassSupport.measure,
+    boundReach: AutoMovieKinematicsReach.bound,
     shapeStep: AutoMovieKinematicsEasedStep.shape,
     joinPoses: AutoMovieKinematicsPoseJoining.join,
+    readClearances: AutoMovieKinematicsClearanceMeasuring.read,
+    findWay: AutoMoviePhysicsWaySearch.find,
     foldMotion: AutoMovieKinematicsMotionFolding.fold,
     sweepTree: AutoMovieKinematicsTreeSweep.sweep,
     placeFrames: AutoMovieKinematicsFrameReading.place,
+    tell: () => undefined,
   });
 }

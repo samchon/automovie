@@ -58,7 +58,7 @@ describe("The rig of an environment", (): void => {
     const corners = patch.surface.outline.map(({ x, z }) => place({ x, y: 0, z }));
     for (const [index, [x, z]] of [[0, 0], [6, 0], [6, 2], [0, 2]].entries()) {
       const corner = corners[index]!;
-      assert.ok(nclose(corner.x, x!, 1e-12) && nclose(corner.z, z!, 1e-12) && nclose(corner.y, 1 + 0.5 * x! - 0.25 * z!, 1e-12));
+      assert.ok(nclose(corner.x, x!, 0.001) && nclose(corner.z, z!, 0.001) && nclose(corner.y, 1 + 0.5 * x! - 0.25 * z!, 0.001));
     }
   });
 

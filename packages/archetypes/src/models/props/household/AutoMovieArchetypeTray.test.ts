@@ -11,6 +11,7 @@ import { TABLETOP_INPUTS } from "../../../executable/cases/internal/TABLETOP_INP
 import { AutoMovieArchetypeCarryBasket } from "../container/AutoMovieArchetypeCarryBasket";
 import { AutoMovieArchetypeServingTray } from "./AutoMovieArchetypeServingTray";
 import { AutoMovieArchetypeTray } from "./AutoMovieArchetypeTray";
+import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 const location: IAutoMovieCompilerLocation = {
   file: "src/models/props/household/AutoMovieArchetypeTray.test.ts",
@@ -69,7 +70,7 @@ test("gives each kind's own function under its key", (): void => {
   );
 });
 
-test("refuses missing or impossible tray and basket measurements", (): void => {
+test("reports missing or impossible tray and basket measurements", (): void => {
   assert.ok(
     !compiler.model.compile(
       AutoMovieArchetypeServingTray.create(
@@ -141,9 +142,9 @@ test("refuses missing or impossible tray and basket measurements", (): void => {
       1,
     ),
   );
-  assert.ok(!crossKind.success, "tray rejects basket-only grip");
+  const faults = requireDrawnFaults(crossKind);
   assert.ok(
-    crossKind.errors.some(({ segments }) => segments.includes("grip")),
-    "tray cross-kind refusal names grip",
+    faults.some(({ segments }) => segments.includes("grip")),
+    "tray cross-kind fault names grip",
   );
 });

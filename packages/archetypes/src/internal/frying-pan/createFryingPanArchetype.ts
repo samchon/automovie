@@ -12,7 +12,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-import { FRYING_PAN_BANDS } from "./FRYING_PAN_BANDS";
+import { touching } from "../contact-surfaces/touching";
 import { FRYING_PAN_BUILD } from "./FRYING_PAN_BUILD";
 import { FRYING_PAN_UNITS } from "./FRYING_PAN_UNITS";
 
@@ -25,10 +25,6 @@ type Anchor = IAutoMovieModelDeclaration.IBind<
 >;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
-const ALUMINIUM: string = "#8a9096";
-const HANDLE: string = "#3a2a1e";
-const HELPER: string = "#5b5f63";
-
 /**
  * A sloped skillet. Its long handle stands on a tang behind a bracket on the
  * wall; both ends of the optional helper loop run into the wall opposite.
@@ -38,7 +34,10 @@ export function createFryingPanArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
   const { location, id, helperHandle, build, ...dimensions } = params;
-  const { tang, root, bracket, helper, hold } = { ...FRYING_PAN_BUILD, ...build };
+  const { tang, root, bracket, helper, hold, ...paint } = {
+    ...FRYING_PAN_BUILD,
+    ...build,
+  };
   const diameter = quantity<Dimension>("diameter");
   const depth = quantity<Dimension>("depth");
   const floorDiameter = quantity<Dimension>("floorDiameter");
@@ -95,20 +94,19 @@ export function createFryingPanArchetype(
     {
       id: "floor",
       shape: { type: "cylinder", radius: floorOuter, height: wall },
-      color: ALUMINIUM,
+      color: paint.panColor,
       surface: "aluminium",
     },
     {
       id: "wall",
       shape: {
         type: "tube",
-        segments: 48,
         stations: [
           { y: 0, outer: floorOuter, inner: floorRadius },
           { y: difference(depth, wall), outer: rimRadius, inner: rootPlace },
         ],
       },
-      color: ALUMINIUM,
+      color: paint.panColor,
       surface: "aluminium",
     },
     {
@@ -117,12 +115,10 @@ export function createFryingPanArchetype(
         type: "oval",
         across: scaled(0.5, handleWidth),
         along: scaled(0.8, wall),
-        sides: 12,
-        latitudes: 2,
         from: onWall(0, scaled(bracket.from, depth), 1, 0),
         to: onWall(0, scaled(bracket.to, depth), 1, 0),
       },
-      color: HELPER,
+      color: paint.fittingColor,
       surface: "steel",
     },
     {
@@ -131,12 +127,10 @@ export function createFryingPanArchetype(
         type: "oval",
         across: scaled(0.3, handleWidth),
         along: scaled(0.22, handleThickness),
-        sides: 12,
-        latitudes: 2,
         from: onWall(0, rootHeight, 1, 0.3),
         to: alongHandle(tang),
       },
-      color: HELPER,
+      color: paint.fittingColor,
       surface: "steel",
     },
     {
@@ -145,14 +139,12 @@ export function createFryingPanArchetype(
         type: "oval",
         across: scaled(0.5, handleWidth),
         along: scaled(0.5, handleThickness),
-        sides: 16,
-        latitudes: 4,
         start: scaled(0.3, handleThickness),
         end: scaled(0.5, handleThickness),
         from: alongHandle(tang),
         to: alongHandle(1),
       },
-      color: HANDLE,
+      color: paint.handleColor,
       surface: "wood",
     },
     ...(helperHandle !== undefined
@@ -170,12 +162,11 @@ export function createFryingPanArchetype(
                   radii: { x: helperHalf, y: helperHalf },
                   from: 180,
                   to: 0,
-                  segments: 12,
                 },
                 { x: helperHalf, y: scaled(-1, helperLength), z: 0 },
               ],
             },
-            color: HELPER,
+            color: paint.fittingColor,
             surface: "steel",
           } satisfies Node<IAutoMovieModelElement>,
           ...helperEnds.map(
@@ -194,7 +185,7 @@ export function createFryingPanArchetype(
                 },
                 to: onWall(x, helperHeight, -1, 0.5),
               },
-              color: HELPER,
+              color: paint.fittingColor,
               surface: "steel",
             }),
           ),
@@ -286,7 +277,6 @@ export function createFryingPanArchetype(
       units: FRYING_PAN_UNITS,
       seed,
       fixed,
-      bands: FRYING_PAN_BANDS,
       limits: authoredLimits(FRYING_PAN_UNITS, {
         diameter: "The round rim is the widest part of the bowl.",
         depth: "The wall rises from the floor to the rim.",
@@ -336,7 +326,7 @@ export function createFryingPanArchetype(
     },
     parts,
     connections,
-    sites,
+    sites: touching(sites),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "aluminium",

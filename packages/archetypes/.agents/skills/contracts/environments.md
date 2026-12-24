@@ -2,7 +2,7 @@
 
 ## Environment compiler boundary
 
-Check that each option changes an intended layout choice and that every required relation can be expressed. The [owners table](../construction/principle.md#owners) divides the work between the declaration and the compiler.
+Each option changes an intended layout choice, and every required relation can be expressed. The compiler owns [the rest](../construction/principle.md).
 
 ## No hidden calculation
 

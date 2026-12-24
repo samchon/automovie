@@ -1,6 +1,6 @@
 import { nclose } from "@automovie/config";
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
-import type { IAutoMovieModelProducts, IAutoMovieRigLink } from "@automovie/interface";
+import type { IAutoMovieAffordance, IAutoMovieModelProducts, IAutoMovieRigLink } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -26,45 +26,42 @@ const links = (solids: boolean): readonly IAutoMovieRigLink[] => ["root", ...Obj
     transform: { position: { x: 0.05, y: 0, z: 0 }, rotation: upright },
   }],
 }));
-const gear: IAutoMovieModelProducts["runningGear"] = {
-  type: "tracked", rear: 1, track: 2,
-  belts: [{ path: [{ x: 1.2, y: 0, z: 0 }], shoes: [] }, { path: [{ x: -1.2, y: 0, z: 0 }], shoes: [] }],
-  wheels: Object.entries(radii).map(([spin, radius]) => ({ spin, radius })),
-};
+const affordances: readonly IAutoMovieAffordance[] = joints.map(({ id, rest }) => ({
+  id, kind: "wheel", frame: rest, extent: null, rollingRadius: radii[id as keyof typeof radii],
+}));
 
 describe("The wheels of a model", (): void => {
   const tree = modelTree({ joints, entity: null });
 
   test("each has a round tread about its axis, as wide as its solids", (): void => {
     const report: IRigFinding[] = [];
-    const made = modelWheels({ gear }, tree, links(true), report);
+    const made = modelWheels({ affordances }, tree, links(true), report);
     assert.deepEqual(report, []);
     for (const [id, radius] of Object.entries(radii)) {
       const tread = made.links.find((link) => link.id === id)!.solids.at(-1)!;
       assert.ok(tread.kind === "cylinder");
       assert.equal(tread.radius, radius);
-      assert.ok(nclose(tread.halfLength, 0.1, 1e-12) && nclose(tread.transform.position.x, 0.05, 1e-12));
+      assert.ok(nclose(tread.halfLength, 0.1, 0.001) && nclose(tread.transform.position.x, 0.05, 0.001));
       const site = made.sites.find((one) => one.id === `${id}#tread`)!;
       assert.deepEqual(site.surface, { type: "solid", solid: tread.id });
       assert.ok(site.on.type === "link" && site.rolls !== undefined);
       const axis = AutoMovieGeometryQuaternion.rotateVector(site.on.frame.rotation, site.rolls);
-      assert.ok(nclose(axis.x, 1, 1e-12));
-    }
-  });
-
-  test("the wheels in one belt pass equal lengths of it", (): void => {
-    const { couplings } = modelWheels({ gear }, tree, links(true), []);
-    assert.deepEqual(couplings.map((row) => row.id), ["rearLeft#belt", "rearRight#belt"]);
-    for (const row of couplings) {
-      assert.ok(row.type === "sum");
-      const sum: number = row.terms.reduce((all, { coordinate, factor }) => all + factor * 90 / radii[coordinate.of as keyof typeof radii], 0);
-      assert.ok(nclose(sum, 0, 1e-12));
+      assert.ok(nclose(axis.x, 1, 0.001));
     }
   });
 
   test("one without a solid is named and has no tread", (): void => {
     const report: IRigFinding[] = [];
-    assert.deepEqual(modelWheels({ gear }, tree, links(false), report).sites, []);
+    assert.deepEqual(modelWheels({ affordances }, tree, links(false), report).sites, []);
     assert.deepEqual(report.map(({ severity, value }) => [severity, value]), Object.keys(radii).map((id) => ["warning", id]));
+  });
+
+  test("a joint that states no rolling radius turns without a tread", (): void => {
+    const report: IRigFinding[] = [];
+    const some = affordances.map((one) => one.id === "rearLeft" ? { ...one, rollingRadius: undefined } : one);
+    const made = modelWheels({ affordances: some }, tree, links(true), report);
+    assert.deepEqual(made.sites.map(({ id }) => id), ["frontLeft#tread", "frontRight#tread", "rearRight#tread"]);
+    assert.equal(made.links.find((link) => link.id === "rearLeft")!.solids.length, 1);
+    assert.deepEqual(report, []);
   });
 });

@@ -36,7 +36,7 @@ export namespace AutoMovieArchetypeHandgun {
    *   loaded and any dimension the author fixes.
    * @param seed The seed that picks the model and the sights left free and
    *   draws every dimension left free inside its band. Without a seed, a model,
-   *   sights or dimension left free is refused.
+   *   sights or dimension left free is reported.
    * @returns The model, or every finding about the parameters.
    */
   export function create(
@@ -163,6 +163,28 @@ export namespace AutoMovieArchetypeHandgun {
 
     /** A flintlock's lock. */
     lock: Readonly<IFirearmFlintlock>;
+
+    /**
+     * Color of a pistol's frame and slide, of a revolver but its grip, and of a
+     * flintlock's barrel and lock, as `#rrggbb`.
+     */
+    steelColor: string;
+
+    /** Color of a pistol's or a revolver's grip. */
+    gripColor: string;
+
+    /** Color of a flintlock's stock and grip. */
+    woodColor: string;
+
+    /** Color of the trigger and of a pistol's barrel. */
+    fittingColor: string;
+
+    /** Color of a pistol's magazine. */
+    magazineColor: string;
+
+    /** Color of the cartridges, and of a flintlock's ball. */
+    roundColor: string;
+    ballColor: string;
   }
 
   /** Authored distance the slide is drawn back, metres. */

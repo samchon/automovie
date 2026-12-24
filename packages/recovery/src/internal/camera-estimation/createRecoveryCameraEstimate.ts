@@ -40,8 +40,9 @@ import { measureRecoveryCameraMotion } from "./measureRecoveryCameraMotion";
  *
  * Pairs on one plane allow two motions, which are both followed. The one that
  * explains the pairs best is the pose, and the other is an alternative if it
- * qualifies too. Pairs that a rotation alone explains are refused, because
- * nothing in them measures a baseline.
+ * qualifies too. A pose that misses a check is returned with the names of the
+ * checks. Pairs that a rotation alone explains have no pose, because nothing in
+ * them measures a baseline.
  */
 export function createRecoveryCameraEstimate(
   input: IAutoMovieRecoveryCameraPairInput,
@@ -277,7 +278,8 @@ export function createRecoveryCameraEstimate(
   main = measure(main, epipolar.matrix);
   refusalReasons.splice(common, Infinity, ...main.reasons);
   adopt(main);
-  let alternatives: IReading[] = [];
+  let alternatives: IReading[] = [],
+    still: boolean = false;
   const indices: number[] = main.score.indices;
   if (indices.length >= 4) {
     const inlierFirst: [number, number][] = pick(first, indices),
@@ -303,7 +305,7 @@ export function createRecoveryCameraEstimate(
       p.maximumHomographyTransferPx,
       b.maxSingularSweeps,
     );
-    const still: boolean = turned !== null && turned.count >= homography.forbiddenSupport;
+    still = turned !== null && turned.count >= homography.forbiddenSupport;
     consensus.homography = {
       population: homography.population,
       support: homography.score.indices.length,
@@ -391,7 +393,7 @@ export function createRecoveryCameraEstimate(
       ],
       ...observations,
       consensus,
-      pose: null,
+      pose: still || !main.measured?.pose ? null : publish(main),
     };
   const finished: ReturnType<typeof checkpoint> = checkpoint(
     "camera-qualification",

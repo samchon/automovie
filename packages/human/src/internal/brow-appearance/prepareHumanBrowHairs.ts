@@ -15,14 +15,18 @@ import { placeHumanBrowHairs } from "./placeHumanBrowHairs";
 /**
  * Grow the hairs of one brow on the rest skin.
  *
- * The brow of Humanoit's src/portrait/brows.js at ab8ca9cf (MIT): lay every hair
- * out from the front and bind each of its points to the skin behind it.
+ * Every hair is laid out from the front, and each of its points is bound to the
+ * skin behind it.
+ *
+ * @reference Humanoit src/portrait/brows.js at ab8ca9cf (MIT), `browWarp`: these two
+ *   steps.
  *
  * @param surface Rest skin.
  * @param line Middle line of the side.
  * @param side The wearer's side.
  * @param thickness Authored factor on the brow's height.
  * @param density Authored density.
+ * @returns The hairs, or null on a surface that backs none of them.
  */
 export function prepareHumanBrowHairs(
   surface: Pick<IHumanBrowSurface, "indices" | "positions">,
@@ -30,13 +34,14 @@ export function prepareHumanBrowHairs(
   side: "left" | "right",
   thickness: number,
   density: number,
-): IHumanBrowHairs {
+): IHumanBrowHairs | null {
   const { segments }: typeof HUMAN_BROW_HAIRS = HUMAN_BROW_HAIRS;
   const rows: number = segments + 1;
   const { places, shades }: IHumanBrowLayout = layoutHumanBrowHairs(line, side, thickness, density);
   const count: number = places.length / 3;
   const sign: number = side === "right" ? 1 : -1;
   const support: IHumanBrowSupport = bindHumanBrowHairs(surface, places, sign, line.front);
+  if (support.missing === count) return null;
   const uvs: Float32Array = new Float32Array(2 * count);
   const indices: Uint32Array = new Uint32Array(6 * shades.length * segments);
   let entry: number = 0;
@@ -60,6 +65,7 @@ export function prepareHumanBrowHairs(
     vertices: Uint32Array.from(new Set(support.corners)).sort(),
     corners: support.corners,
     weights: support.weights,
+    missing: support.missing,
     shades,
     uvs,
     indices,

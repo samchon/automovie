@@ -1,7 +1,7 @@
 import type {
   IAutoMovieIntent,
+  IAutoMovieMotionHumanPartKeepClear,
   IAutoMovieMotionHumanSeated,
-  IAutoMovieMotionObstacleAperture,
 } from "@automovie/interface";
 import type { MotionInventory } from "../../motions/package/MotionInventory";
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
@@ -54,26 +54,33 @@ export namespace SceneBuildTypes {
     : never;
 
   /**
-   * Law inputs whose `seat` and `through` also accept the site's object
-   * references.
+   * Law inputs in which a placed object may stand for each seat and each
+   * opening that it carries, at any depth and under any name.
    */
-  type ObjectReferences<P> = P extends object
-    ? {
-        [K in keyof P]: K extends "seat"
-          ?
-              | P[K]
-              | (IAutoMovieMotionHumanSeated.ISeat extends P[K]
-                  ? ISeatReference
-                  : never)
-          : K extends "through"
-            ?
-                | P[K]
-                | (IAutoMovieMotionObstacleAperture extends P[K]
-                    ? IApertureReference
-                    : never)
-            : P[K];
-      }
+  export type ObjectReferences<P> = P extends (...args: never[]) => unknown
+    ? P
+    : P extends object
+      ? { [K in keyof P]: ObjectReferences<P[K]> | Referred<P[K]> }
+      : P;
+
+  /** The reference that the site resolves to each member of the type. */
+  type Referred<P> = P extends object
+    ? Same<P, IAutoMovieMotionHumanSeated.ISeat> extends true
+      ? ISeatReference
+      : Same<P, IAutoMovieMotionHumanPartKeepClear.IAperture> extends true
+        ? IApertureReference
+        : never
     : never;
+
+  /**
+   * Whether two types are one. Every field of a seat is optional, so a type
+   * that merely accepts a seat is told apart by its fields.
+   */
+  type Same<A, B> = [keyof A, keyof B] extends [keyof B, keyof A]
+    ? [A, B] extends [B, A]
+      ? true
+      : false
+    : false;
 
   /** An action's law inputs with the object references resolved by the site. */
   export type ActionParams<N extends ActionName> = ObjectReferences<
@@ -122,7 +129,7 @@ export namespace SceneBuildTypes {
   /** Common inputs given by a mutual law. */
   type MutualParams<N extends MutualName> =
     MutualLaws[N] extends MotionInventory.IMutualBinding<string, infer Params>
-      ? PlainParams<Params>
+      ? ObjectReferences<PlainParams<Params>>
       : never;
 
   interface IBoundMutual<Name extends MutualName> {

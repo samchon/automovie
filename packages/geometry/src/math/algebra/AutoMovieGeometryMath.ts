@@ -8,6 +8,7 @@ import {
   type IAutoMovieCreateQuadraticFactor,
   type IAutoMovieError,
   type IAutoMovieFitRigidMeshTransform,
+  type IAutoMovieGeometryError,
   type IAutoMovieHullEdge,
   type IAutoMovieJacobianCofactor,
   type IAutoMovieQrDesignBudget,
@@ -32,14 +33,19 @@ import {
 } from "@automovie/interface";
 
 import {
+  acosBinary64 as acosBinary64Implementation,
   adjacentFloat64 as adjacentFloat64Implementation,
+  asinBinary64 as asinBinary64Implementation,
   atan2Binary64 as atan2Binary64Implementation,
   cosBinary64 as cosBinary64Implementation,
   decomposeFiniteBinary64 as decomposeFiniteBinary64Implementation,
   expBinary64 as expBinary64Implementation,
   fitsBinary64Product as fitsBinary64ProductImplementation,
+  hypotBinary64 as hypotBinary64Implementation,
+  logBinary64 as logBinary64Implementation,
   powBinary64 as powBinary64Implementation,
   sinBinary64 as sinBinary64Implementation,
+  tanBinary64 as tanBinary64Implementation,
 } from "../../internal/binary64/binary64Operations";
 import { overflowsBinary64 as isBinary64Overflow } from "../../internal/binary64/overflowsBinary64";
 import {
@@ -60,6 +66,7 @@ import {
   reduceQrDesign as reduceQrDesignImplementation,
 } from "../../internal/dense-linear-algebra/matrixReduction";
 import { prepareDenseSolver } from "../../internal/dense-linear-algebra/prepareDenseSolver";
+import { prepareDenseSolverPair } from "../../internal/dense-linear-algebra/prepareDenseSolverPair";
 import { solveDenseSystem } from "../../internal/dense-linear-algebra/solveDenseSystem";
 import * as AutoMovieCoreMathPinnedElastica from "../../internal/elastic-curves/pinnedElastica";
 import { polynomialUnitRoots as polynomialUnitRootsImplementation } from "../../internal/exact-polynomials/polynomialUnitRoots";
@@ -254,9 +261,9 @@ export namespace AutoMovieGeometryMath {
    * Check explicit diagonal-program admission rules without building its sparse
    * matrix.
    *
-   * The bounded displacement and underwear-surface working-set callers admit
-   * the whole program before restricting it; assembly and original-coordinate
-   * refinement share this admission. Inactive malformed rows cannot evade the
+   * A solver that works on a subset of the rows admits the whole program
+   * before restricting it; assembly and original-coordinate refinement share
+   * this admission. Inactive malformed rows cannot evade the
    * check. This does not solve the program or prove its feasibility,
    * convergence, conditioning or post-transform geometry.
    *
@@ -433,7 +440,8 @@ export namespace AutoMovieGeometryMath {
    * @param high The other end.
    * @param tolerance The absolute width, in the argument's unit, the low is
    *   located to; positive.
-   * @param limit The most evaluations.
+   * @param limit The most evaluations. Left out, the search goes on to its
+   *   tolerance.
    * @returns The argument of the least value found and that value.
    * @throws If the tolerance is not positive.
    */
@@ -442,7 +450,7 @@ export namespace AutoMovieGeometryMath {
     low: number,
     high: number,
     tolerance: number,
-    limit: number = 64,
+    limit: number = Infinity,
   ): IBracketedMinimumResult {
     return bracketedMinimumImplementation(f, low, high, tolerance, limit);
   }
@@ -571,7 +579,7 @@ export namespace AutoMovieGeometryMath {
   }
 
   /**
-   * Evaluate one finite orientation-preserving 3횞3 deformation Jacobian. Input
+   * Evaluate one finite orientation-preserving 3 x 3 deformation Jacobian. Input
    * and returned matrix use row-major order and dimensionless entries. The
    * cofactor matrix is det(J) times inverse(J)-transpose, so it transports
    * oriented area vectors and positive determinant leaves normal direction
@@ -826,9 +834,8 @@ export namespace AutoMovieGeometryMath {
    * Prepare the fit of a proper rotation and translation from the vertices of a
    * reference mesh to the corresponding ones of a target, which the reader
    * takes.
-   * The facial basis builder uses this to perform a shape-edited rigid
-   * component without allowing expression targets to scale, shear or reflect
-   * its geometry. Inputs are flat XYZ buffers in the same units, and a
+   * The fit never scales, shears or reflects, so a component that moves as one
+   * piece keeps its shape. Inputs are flat XYZ buffers in the same units, and a
    * nonempty, unique selection indexes both. Selected coordinates must exist
    * and be finite. The inputs are read without modification. Unrepresentable
    * centring throws. Apply the returned rotation to a point minus
@@ -1293,7 +1300,7 @@ export namespace AutoMovieGeometryMath {
    * https://cse.lab.imtlucca.it/~bemporad/publications/papers/osqp-paper.pdf
    * Float64, finite numerical factors and the existing work budget do not imply
    * uniform accuracy or convergence. Original KKT admission remains independent
-   * of downstream geometric, anatomical, Float32 and rendered acceptance.
+   * of what a caller asks of the shape that it makes from the solution.
    */
   export function refineQuadraticProgram(
     input: IAutoMovieSolveQuadraticProgram.IInput,
@@ -1481,18 +1488,23 @@ export namespace AutoMovieGeometryMath {
    * solve.
    *
    * Inputs must be scaled by the caller into suitable numerical units.
-   * Tolerance is a positive absolute row-value error in those units, not
-   * anatomical slack. Maximum rounds is a positive integer work budget. An
-   * unsatisfied restricted problem with no participating variable refuses
-   * before numerical iteration. Native failure, an exhausted budget or a
-   * residual that fails on already selected rows throws with native status,
-   * residual and round count. This owner admits displacement before any
-   * geometry consumer can apply it; no relaxed bound or objective is
-   * substituted.
+   * Tolerance is a positive absolute row-value error in those units, not a
+   * distance that the rows may give way. Maximum rounds is a positive integer work budget. An
+   * unsatisfied row in which no variable takes part stays as it is. Rows that
+   * the caps or other rows forbid are met as nearly as they can be, by the
+   * least sum of squared shortfalls; the caps always hold.
+   *
+   * @returns The travel. When a row is missed by more than the tolerance, the
+   *   best travel found stands beside an error with its violation. `null` only
+   *   for an input that states no problem.
    */
   export function solveBoundedDisplacement(
     input: IAutoMovieSolveBoundedDisplacement.IInput,
-  ): IAutoMovieSolveBoundedDisplacement.IResult {
+  ): IAutoMovieResult<
+    IAutoMovieSolveBoundedDisplacement.IResult,
+    IAutoMovieGeometryError,
+    IAutoMovieSolveBoundedDisplacement.IResult | null
+  > {
     return solveBoundedDisplacementImplementation(input);
   }
 
@@ -1945,6 +1957,19 @@ export namespace AutoMovieGeometryMath {
   }
 
   /**
+   * Factor an unchanged square matrix once for repeated right-hand sides of it and of
+   * its transpose. The premises, the pivot rule and the arithmetic of `solve` are those
+   * of {@link prepareLinearSystem}, and null means the same. `solveTransposed` solves
+   * with the same factors, so it costs no second elimination.
+   */
+  export function prepareLinearSystemPair(rows: readonly (readonly number[])[]): {
+    solve: (right: readonly number[]) => number[];
+    solveTransposed: (right: readonly number[]) => number[];
+  } | null {
+    return prepareDenseSolverPair(rows);
+  }
+
+  /**
    * Solve one square system without allocating retained factors or a solver
    * closure. The same premises and strict pivot refusal apply. The
    * right-hand side participates in each original row update before descending
@@ -2049,6 +2074,71 @@ export namespace AutoMovieGeometryMath {
    */
   export function exp(exponent: number): number {
     return expBinary64Implementation(exponent);
+  }
+
+  /**
+   * Evaluate the tangent of an angle identically on every IEEE 754 binary64 host, as
+   * accurately as {@link sin}.
+   *
+   * @param angle Angle in radians.
+   * @returns The tangent, or NaN for an infinite angle.
+   */
+  export function tan(angle: number): number {
+    return tanBinary64Implementation(angle);
+  }
+
+  /**
+   * Evaluate the arc sine of a number identically on every IEEE 754 binary64 host.
+   *
+   * `Math.asin` can differ in its last bit between hosts. The error is below one unit in
+   * the last place.
+   *
+   * @returns The angle in radians, from minus to plus half of pi, or NaN where the number
+   *   lies beyond one.
+   */
+  export function asin(value: number): number {
+    return asinBinary64Implementation(value);
+  }
+
+  /**
+   * Evaluate the arc cosine of a number identically on every IEEE 754 binary64 host.
+   *
+   * `Math.acos` can differ in its last bit between hosts. The error is below one unit in
+   * the last place.
+   *
+   * @returns The angle in radians, from zero to pi, or NaN where the number lies beyond
+   *   one.
+   */
+  export function acos(value: number): number {
+    return acosBinary64Implementation(value);
+  }
+
+  /**
+   * Evaluate the natural logarithm of a number identically on every IEEE 754 binary64
+   * host.
+   *
+   * `Math.log` can differ in its last bit between hosts. The error is below one unit in
+   * the last place.
+   *
+   * @returns The logarithm, `-Infinity` at zero and NaN below it.
+   */
+  export function log(value: number): number {
+    return logBinary64Implementation(value);
+  }
+
+  /**
+   * Measure the length of two to four components identically on every IEEE 754 binary64
+   * host.
+   *
+   * `Math.hypot` can differ in its last bits between hosts. The error is below three
+   * units in the last place, and only a length beyond the binary64 range is
+   * `Infinity`.
+   *
+   * @returns The length, `Infinity` where any component is infinite, else NaN where any
+   *   is NaN.
+   */
+  export function hypot(x: number, y: number, z?: number, w?: number): number {
+    return hypotBinary64Implementation(x, y, z, w);
   }
 
   /**

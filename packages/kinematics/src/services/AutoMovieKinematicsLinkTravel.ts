@@ -52,7 +52,7 @@ export namespace AutoMovieKinematicsLinkTravel {
     /** All links in one list, a carrier before what it carries. */
     readonly links: readonly AutoMoviePhysicsClearancePreparing.ILink[];
 
-    /** Number of the first link of each body, by the body's number, or -1. */
+    /** Number of the first link of each body, by the body's number, or -1 for one that is not here. */
     readonly first: Int32Array;
 
     /** Seconds at which a curve has a knot, rising. */
@@ -81,10 +81,12 @@ export namespace AutoMovieKinematicsLinkTravel {
    * order of calls. The bound is that of the way which a joint covers and not of the
    * straight distance between two seconds, so a turn there and back is counted.
    *
-   * It refuses an interval in which a body changes its holder. A reading costs one
-   * step for each link.
+   * A body that changes its holder in the interval, or whose way is not known over all of
+   * it, is left out with an error, and so is what it holds: its number in `first` is -1.
+   * All others are there. An interval that runs backwards is read from its earlier end. A
+   * reading costs one step for each link.
    */
-  export function prepare(props: IProps): IAutoMovieStagingResult<ITravel> {
+  export function prepare(props: IProps): IAutoMovieStagingResult<ITravel, ITravel> {
     return prepareTravel(props);
   }
 }

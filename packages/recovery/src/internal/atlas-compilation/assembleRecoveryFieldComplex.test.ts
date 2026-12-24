@@ -24,14 +24,15 @@ test("binds a planar native chart's named endpoints to actual patch corners", ()
   assert.equal(result.complete, true);
   if (!result.complete) throw new Error("Expected the planar chart to compile");
   const patch = result.recipe.patches[0]!;
+  assert.equal(result.endpointControlOwners.length, 4);
   assert.deepStrictEqual(
-    result.endpointControlOwners,
-    [
-      { id: "endpoint:0:0", controlId: patch.controlIds[0] },
-      { id: "endpoint:3:0", controlId: patch.controlIds[3] },
-      { id: "endpoint:0:3", controlId: patch.controlIds[12] },
-      { id: "endpoint:3:3", controlId: patch.controlIds[15] },
-    ],
+    Object.fromEntries(result.endpointControlOwners.map(({ id, controlId }) => [id, controlId])),
+    {
+      "endpoint:0:0": patch.controlIds[0],
+      "endpoint:3:0": patch.controlIds[3],
+      "endpoint:0:3": patch.controlIds[12],
+      "endpoint:3:3": patch.controlIds[15],
+    },
   );
   assert.deepStrictEqual(result.recipe.controls[patch.controlIds[15]!], {
     x: 0.003,

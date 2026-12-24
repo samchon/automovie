@@ -8,11 +8,12 @@ import {
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieDressing,
+  IAutoMovieHumanInput,
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import type { PlaygroundBodies } from "../playground/package/PlaygroundBodies";
+import { ArchetypeRegistry } from "../archetypes/ArchetypeRegistry";
 import type { readPerformance } from "../takes/package/readPerformance";
 
 /**
@@ -28,20 +29,18 @@ import type { readPerformance } from "../takes/package/readPerformance";
  */
 export function prepareDrawnWearer(
   dressing: IAutoMovieDressing,
-  wearer: ReturnType<typeof PlaygroundBodies.source>,
+  wearer: IAutoMovieHumanInput,
   compiler: AutoMovieCompiler,
 ): (
   bones: ReturnType<ReturnType<typeof readPerformance.bones>>,
   positions: ArrayLike<number>,
   indices: readonly number[],
 ) => number {
-  const drawn = compiler.model.product(dressing, { type: "wearerSkin" });
-  if (!drawn.success) throw new Error(drawn.errors.map(({ reason }) => reason).join("\n"));
-  const rig = compiler.model.product(wearer, { type: "humanoid" });
-  if (!rig.success) throw new Error(rig.errors.map(({ reason }) => reason).join("\n"));
-  const { mesh, rest, helpers, frames, vertices, indices: faces, deviation } = drawn.value;
+  const { mesh, rest, helpers, frames, vertices, indices: faces, deviation } =
+    ArchetypeRegistry.drawable(compiler.model.product(dressing, { type: "wearerSkin" }));
+  const { skeleton } = ArchetypeRegistry.drawable(compiler.model.product(wearer, { type: "humanoid" }));
   const parents: ReadonlyMap<AutoMovieHumanoidBone, AutoMovieHumanoidBone | null> =
-    new Map(rig.value.skeleton.bones.map(({ bone, parent }) => [bone, parent]));
+    new Map(skeleton.bones.map(({ bone, parent }) => [bone, parent]));
   const pose = Skinning.prepareSkinMeshInto(mesh, rest, helpers);
   const offsets = mesh.skin?.correctives && Skinning.prepareSkinOffsets(mesh, rest, helpers);
   const subset: Int32Array = Int32Array.from(vertices);

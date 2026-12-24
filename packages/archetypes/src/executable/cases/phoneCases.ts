@@ -87,6 +87,6 @@ export const phoneCases: Readonly<Record<string, IArchetypeCase>> = {
     state: (model) => ({
       sideButton: model.affordances.find(({ id }) => id === "sideButton")!.travel! * 2,
     }),
-    refused: true,
+    faults: true,
   },
 };

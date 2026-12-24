@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBench } from "../../models/gym/AutoMovieArchetypeBench";
+import { touching } from "../contact-surfaces/touching";
 
 /** A padded top on four legs. */
 export function declareBench(
@@ -83,7 +84,7 @@ export function declareBench(
       { type: "on", things: legs, of: "pad" },
       { type: "apart", things: legs, from: legs },
     ],
-    sites: [
+    sites: touching([
       {
         id: "surface",
         kind: "surface",
@@ -108,7 +109,7 @@ export function declareBench(
         at: { part: "pad", align: { x: "max", y: "max" } },
         depth: length,
       },
-    ],
+    ]),
     physics: { mass, material: "composite", acoustic: "soft" },
   };
 }

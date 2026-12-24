@@ -13,7 +13,7 @@ import { adoptExternalModelMotion } from "../internal/gltf/rig/adoptExternalMode
 import { humanoidBoneOfName } from "../internal/gltf/rig/humanoidBoneOfName";
 import { resolveJointName } from "../internal/joint-names/resolveJointName";
 
-/** Admits external glTF, GLB and VRM bytes and validates authored motion use. */
+/** Reads external glTF, GLB and VRM bytes and validates authored motion use. */
 export namespace AutoMovieIngestExternalModel {
   /**
    * Matches loaded node names when the source has no inspected joint indices.
@@ -55,16 +55,16 @@ export namespace AutoMovieIngestExternalModel {
   }
 
   /**
-   * Checks resident model bytes against a caller-selected ingest profile.
+   * Reads resident model bytes for the use that a caller-selected profile names.
    *
    * The bytes tell glTF JSON from GLB, whatever the path ends in. Supply a resolver
-   * when external buffers or images are referenced. This validates the structure and
-   * byte ranges consumed by the selected profile. A host still owns full material,
-   * texture and image decoding.
+   * when external buffers or images are referenced. A part that breaks the format is
+   * mended or left out. The findings name it, and whatever the file lacks for the use. A
+   * host still owns full material, texture and image decoding.
    *
    * @param props Inspection options and resident bytes.
    * @returns Detached structural, resource and applicable motion facts.
-   * @throws On the first unsupported container, profile or malformed field.
+   * @throws On an unknown profile or bytes that are no glTF 2.0 container.
    */
   export function inspectBytes(
     props: IAutoMovieExternalModelInspection.IProps,
@@ -73,23 +73,19 @@ export namespace AutoMovieIngestExternalModel {
   }
 
   /**
-   * Validates an authored motion handoff and returns a detached receipt.
+   * Binds one inspected take to the rig that shall move so and returns a detached receipt.
    *
-   * Use an unmodified `gltf-motion-v1` inspection and the identity of those
-   * same bytes. The caller binds the SHA-256 digest to the bytes. Adoption
-   * checks its spelling, path and byte length. Supply the source rig and
-   * explicit mapping for each animated node. Mapped parents and rests must
-   * match the inspected hierarchy by exact comparison. The rig may be of any body
-   * and have several roots. The take keeps every translation, rotation, scale and
-   * weight channel of a mapped node.
+   * Use an inspection of the profile `gltf-motion-v1` and the identity of those same
+   * bytes. The caller binds the SHA-256 digest to the bytes, and adoption reads its
+   * spelling, the path and the byte length. The rig may be of any body.
    *
-   * Native use omits target identity and translation scale. Retarget use
-   * supplies a non-blank target and finite positive dimensionless scale.
+   * Native use plays the take on the model with which it came and gets a map with a pair
+   * for each node. Retarget use states the target and the map. Pass `take`, `links` and
+   * the map of the handoff to `AutoMovieKinematicsClipFitting.fit`.
    *
    * @param props Inspection, source identity, and adoption decision.
-   * @returns An owned copy of the source identity, take and admitted handoff.
-   * @throws On inconsistent provenance, an invalid map or rest, an unsupported
-   *   track, or options outside the selected mode.
+   * @returns An owned copy of the source identity, take, tree and map, with a finding for
+   *   whatever does not agree.
    */
   export function adoptMotion(
     props: IAutoMovieExternalMotionAdoptionReceipt.IProps,

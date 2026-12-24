@@ -10,6 +10,9 @@ import type {
 import type { IRecoveryCancellation } from "../cancellation/IRecoveryCancellation";
 import { pollRecoveryCancellation } from "../cancellation/pollRecoveryCancellation";
 import { completeRecovery } from "../operation-results/completeRecovery";
+import type { IRecoveryCaptureName } from "../operation-results/IRecoveryCaptureName";
+import { nameRecoveryCapture } from "../operation-results/nameRecoveryCapture";
+import { nameRecoveryMembers } from "../operation-results/nameRecoveryMembers";
 import { recoveryFinding } from "../operation-results/recoveryFinding";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 import { prepareRecoveryImageChart } from "./prepareRecoveryImageChart";
@@ -22,7 +25,9 @@ import { traceRecoveryCoverage } from "./traceRecoveryCoverage";
  * captures; shadows, reflections and foreground colours close to the background
  * remain acquisition limitations. No morphology, hole filling or component
  * deletion changes the measured mask. Any number of parts and holes is
- * observed, also where the picture cuts them. Quantization reports assume
+ * observed, also where the picture cuts them. A missing or repeated name gets a
+ * stand-in and a missing provenance stays empty; both are named, and the view is
+ * measured all the same. Quantization reports assume
  * correctly classified pixels and do not certify segmentation, rigidity or
  * calibration.
  */
@@ -37,12 +42,17 @@ export function observeRecoveryImages(
     requested: false,
     callback: false,
   };
+  const capture: IRecoveryCaptureName = nameRecoveryCapture(
+    input.objectId,
+    input.frame,
+    "$input",
+  );
   const errors: IAutoMovieRecoveryError[] = [];
   const views: IAutoMovieRecoveryImageObservation["views"] = [];
   function observation(): IAutoMovieRecoveryImageObservation {
     return {
-      objectId: input.objectId,
-      frame: input.frame,
+      objectId: capture.objectId,
+      frame: capture.frame,
       method: "fixed-background-channel-distance-v1",
       views,
     };
@@ -80,12 +90,7 @@ export function observeRecoveryImages(
     if (pollRecoveryCancellation(cancellation))
       return stop("cancelled", "Cancelled before image admission");
 
-    if (!input.objectId.trim() || !input.frame.trim())
-      return refuse(
-        !input.objectId.trim() ? "$input.objectId" : "$input.frame",
-        !input.objectId.trim() ? input.objectId : input.frame,
-        "invalid-capture: named object and metric frame required",
-      );
+    errors.push(...capture.findings);
     const { rgb, threshold }: IAutoMovieRecoveryImageInput["background"] =
       input.background;
     if (
@@ -113,9 +118,10 @@ export function observeRecoveryImages(
       );
     if (input.views.length === 0 || input.views.length > input.budget.maxViews)
       return refuse("$input.views", input.views.length, "invalid-capture: view count is outside the view budget");
-    const names: Map<string, number> = new Map();
-    for (const view of input.views)
-      names.set(view.id, (names.get(view.id) ?? 0) + 1);
+    const names: string[] = nameRecoveryMembers(
+      input.views.map(({ id }): string => id),
+      "view",
+    );
     const charts: (IAutoMovieRecoveryImageChartPreparation.IResult | undefined)[] = [];
     let pixels: number = 0;
     for (let index: number = 0; index < input.views.length; index++) {
@@ -137,18 +143,12 @@ export function observeRecoveryImages(
           "$input.budget.maxPixels", { pixels, limit: input.budget.maxPixels },
           "budget-exhausted: total image pixels exceed maxPixels",
         );
-      if (
-        !view.id.trim() ||
-        names.get(view.id)! > 1 ||
-        !view.pixelProvenance.trim()
-      ) {
+      if (names[index] !== view.id || !view.pixelProvenance.trim())
         record(
           path,
           { id: view.id, pixelProvenance: view.pixelProvenance },
-          "invalid-capture: distinct view identities and declared byte provenance required",
+          `invalid-capture: distinct view identities and declared byte provenance required; the view is measured as "${names[index]!}"`,
         );
-        continue;
-      }
       if (view.rgb8.length !== 3 * count) {
         record(
           `${path}.rgb8`,
@@ -236,14 +236,14 @@ export function observeRecoveryImages(
         record(
           path,
           { occupiedRows: rows.length },
-          `no-silhouette: ${view.id} shows no edge between foreground and background`,
+          `no-silhouette: ${names[index]!} shows no edge between foreground and background`,
         );
         continue;
       }
       retained += rows.length;
       rows.reverse();
       views.push({
-        id: view.id,
+        id: names[index]!,
         sourceSha256: view.sourceSha256,
         pixelProvenance: view.pixelProvenance,
         width: view.width,

@@ -10,10 +10,11 @@ import { easeHumanHair as ease } from "./easeHumanHair";
 /**
  * Shade every point of every hair, over the colour of the cut's lightest hair.
  *
- * The shades are those of `shadeFiber` in Humanoit's
- * src/hair-studio/strand-detail.js at ab8ca9cf (MIT): a hair has a brightness
- * of its own, its first 34 mm are darker and its tip lighter, and `environment`
- * dims what lies under other hair.
+ * A hair has a brightness of its own, its first 34 mm are darker and its tip
+ * lighter, and what lies under other hair is dimmed.
+ *
+ * @reference Humanoit src/hair-studio/strand-detail.js at ab8ca9cf (MIT), `shadeFiber`:
+ *   the shades of root, tip and `environment`.
  *
  * @param strands Hair of the cut.
  * @param sky Share of the sky's light at every point.

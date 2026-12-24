@@ -7,17 +7,26 @@ import type { IPathTree } from "../path-tree/IPathTree";
 import { pathNode } from "../path-tree/pathNode";
 import { pathValue } from "../path-tree/pathValue";
 import { of } from "../rigid-transforms/transform/of";
+import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
 import type { IEnvironmentState } from "./IEnvironmentState";
 
-export function environmentLights(source: IEnvironmentInput["source"], state: IEnvironmentState): void {
+/** Collect the lights that stand, and the sets of them. */
+export function environmentLights(
+  source: IEnvironmentInput["source"], state: IEnvironmentState, report: (fault: EnvironmentFault) => void,
+): void {
   const entries: Map<string, IAutoMovieEnvironmentLightSet.IEmitter> = new Map();
   const anchors: IPathTree<string, IAutoMovieEnvironmentAnchor["frame"]> = { next: new Map() };
   for (const { path, frame } of state.anchors) pathNode(anchors, path).value = frame;
+  const seen = new Set<string>();
   for (const entry of source.entries) {
     const content = entry.content;
+    // Of several entries of one name the first stands.
+    if (seen.has(entry.id)) continue;
+    seen.add(entry.id);
     if (content.type !== "light") continue;
-    const frame = pathValue(anchors, [entry.id])!;
+    const frame = pathValue(anchors, [entry.id]);
+    if (!frame) continue;
     const light: IAutoMovieLight = { ...content.light, id: entry.id, transform: of(frame.position, frame.rotation) };
     const channels: IAutoMovieEnvironmentLightSet.IChannel[] = [];
     const properties: readonly AutoMovieLightProperty[] = [
@@ -34,20 +43,24 @@ export function environmentLights(source: IEnvironmentInput["source"], state: IE
       const part = placed?.model?.model.parts.find((p) => p.id === socket.partId);
       const mount = pathValue(anchors, [socket.entryId, socket.affordanceId]);
       if (!placed || !part || !mount || part.material !== socket.materialId || !placed.anchoredParts.includes(part.id))
-        throw new RangeError(`Unresolved practical light ${entry.id}`);
-      practical = { ...socket, entryId: placed.id, frame: mount };
+        report(new EnvironmentFault(["entries", entry.id, "content", "practical"], `Unresolved practical light ${entry.id}`));
+      else practical = { ...socket, entryId: placed.id, frame: mount };
     }
     const emitter: IAutoMovieEnvironmentLightSet.IEmitter = { light, channels, practical };
     entries.set(entry.id, emitter);
     state.lights.push(emitter);
   }
-  for (const set of source.lightSets ?? []) {
-    if (new Set(set.entries).size !== set.entries.length || state.sets.some((s) => s.id === set.id))
-      throw new RangeError(`Repeated light selection ${set.id}`);
-    state.sets.push({ id: set.id, image: set.image, lights: set.entries.map((id: string) => {
+  for (const [index, set] of (source.lightSets ?? []).entries()) {
+    const at = ["lightSets", index];
+    const members = new Set(set.entries);
+    const repeated: boolean = state.sets.some((s) => s.id === set.id);
+    if (repeated || members.size !== set.entries.length)
+      report(new EnvironmentFault(at, `Repeated light selection ${set.id}`));
+    if (repeated) continue;
+    state.sets.push({ id: set.id, image: set.image, lights: [...members].flatMap((id: string) => {
       const light = entries.get(id);
-      if (!light) throw new RangeError(`Missing emitter ${id}`);
-      return light;
+      if (!light) report(new EnvironmentFault([...at, "entries"], `Missing emitter ${id}`));
+      return light ? [light] : [];
     }) });
   }
 }

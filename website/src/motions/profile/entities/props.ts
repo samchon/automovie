@@ -1,7 +1,7 @@
 import type { AutoMovieCompiler } from "@automovie/compiler";
 import { createProfileCompiler } from "../profileCompiler";
 import { AutoMovieArchetypeArrow, AutoMovieArchetypeSphericalBall } from "@automovie/archetypes";
-import { PlaygroundBodies } from "@automovie/gallery/compute";
+import { performerModel } from "@automovie/gallery/compute";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieMotionMovementEntity,
@@ -128,7 +128,7 @@ function goals() {
         location: profileEntityLocation,
         source: {
           type: "spawn",
-          subject: PlaygroundBodies.source("m1", "passer"),
+          subject: performerModel.person("m1", "passer"),
           frame: origin,
         },
         profile: { proficiency: { type: "level", level: "trained" } },
@@ -388,7 +388,7 @@ export const propFixtures: Record<string, ProfileEntityFactory> = {
           location: profileEntityLocation,
           source: {
             type: "spawn",
-            subject: PlaygroundBodies.source("m1", "walker"),
+            subject: performerModel.person("m1", "walker"),
             frame: origin,
           },
           profile: { proficiency: { type: "level", level: "trained" } },

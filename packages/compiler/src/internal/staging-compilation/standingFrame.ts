@@ -1,29 +1,38 @@
 import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type {
+  IAutoMovieMotionInterval,
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedPose,
-  IAutoMovieResolvedStaging,
   IAutoMovieRigidTransform,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
-import type { IPasses } from "./IPasses";
+import type { IRootSection } from "./IRootSection";
+import type { ITimed } from "./ITimed";
+import { isStanding } from "./isStanding";
 import { placeStarts } from "./placeStarts";
 
 /**
- * Place a frame that never moves in the world: one of the world, or one on the root of a
- * fixed body. `null` stands for any other frame.
+ * Place a frame that has not moved in the world before the end of an interval: one of the
+ * world, or one on the root of a fixed body that nothing has led away from its start. `null`
+ * stands for any other frame.
+ *
+ * @param props.sections What gives each root its place, with the bases.
  */
 export function standingFrame(props: {
-  readonly passes: Pick<IPasses, "sweepTree" | "placeFrames">;
-  readonly staging: IAutoMovieResolvedStaging;
+  readonly timed: Pick<ITimed, "passes" | "staging" | "schedule">;
+  readonly sections: readonly IRootSection[];
   readonly frame: IAutoMovieResolvedFrame;
+  readonly interval: IAutoMovieMotionInterval;
 }): IAutoMovieStagingResult<IAutoMovieRigidTransform | null> {
-  const { staging, frame } = props;
+  const { sections, frame, interval } = props;
+  const { staging, schedule } = props.timed;
   if (frame.type !== "fixed") return { success: true, value: null };
   if (frame.body === -1) return { success: true, value: frame.transform };
-  if (!staging.bodies[frame.body]!.fixed || frame.link !== 0) return { success: true, value: null };
-  const starts: IAutoMovieStagingResult<IAutoMovieResolvedPose> = placeStarts(props);
+  const begin: number = schedule.seconds[staging.bodies[frame.body]!.from]!;
+  if (frame.link !== 0 || !isStanding(staging, sections, frame.body, { start: begin, end: interval.end }))
+    return { success: true, value: null };
+  const starts: IAutoMovieStagingResult<IAutoMovieResolvedPose> = placeStarts(props.timed);
   if (!starts.success) return starts;
   const own: IAutoMovieResolvedPose.IBody | undefined = starts.value.bodies.find((one) => one.body === frame.body);
   return {

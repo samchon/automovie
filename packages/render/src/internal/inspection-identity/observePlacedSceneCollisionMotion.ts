@@ -207,6 +207,9 @@ function readPlacedSceneCollisionMotion(
   const unboundedBudget: boolean = budget.comparisons === null;
   const span: { held?: IHeldMotionStart } = {};
   function begin(end: ICollisionMotionInstant): ICollisionMotionInstant | "budget" {
+    // The frame drawn before may be the start itself.
+    if (reuse?.previousInstant?.seconds === from)
+      instants.set(from, reuse.previousInstant);
     if (!unboundedBudget) return at(from);
     const kept: IHeldMotionStart | null =
       reuse?.heldStart === undefined ? null : admitHeldMotionStart(reuse.heldStart, from, end);
@@ -362,14 +365,7 @@ function readPlacedSceneCollisionMotion(
     ));
     instants.set(to, end);
     reuse?.onEndInstant?.(end);
-    const start: ICollisionMotionInstant | "budget" =
-      reuse?.previousInstant !== undefined &&
-      reuse.previousInstant.seconds === from
-        ? (() => {
-            instants.set(from, reuse.previousInstant!);
-            return reuse.previousInstant!;
-          })()
-        : begin(end);
+    const start: ICollisionMotionInstant | "budget" = begin(end);
     if (start === "budget") {
       layerRow("deferred", timedOut ? "time-limit" : "motion-placement-limit");
       return { findings, coverage };

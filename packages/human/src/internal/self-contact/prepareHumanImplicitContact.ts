@@ -27,6 +27,7 @@ import type { IHumanContactSampleRequest } from "./IHumanContactSampleRequest";
 import type { IHumanContactSampleResult } from "./IHumanContactSampleResult";
 import type { IHumanImplicitContact } from "./IHumanImplicitContact";
 import type { IHumanWorkDivision } from "./IHumanWorkDivision";
+import { skinShapeSteps } from "../skin-rig/archive/skinShapeSteps";
 import { HUMAN_CONTACT_WORK } from "./HUMAN_CONTACT_WORK";
 import { prepareHumanContactMirror } from "./prepareHumanContactMirror";
 import { readHumanSelfContactRegions } from "./readHumanSelfContactRegions";
@@ -335,6 +336,9 @@ export function prepareHumanImplicitContact(input: {
     }),
   );
 
+  // A shift counts by the whole steps in which the skin stores it.
+  const steps: number = skinShapeSteps("positions");
+  const stored = (shift: number): number => Math.round(shift * steps) / steps;
   for (const job of jobs) {
     const kept: IBakedSample[] = keptByJoint[job.joint]!;
     kept.forEach((sample, k: number): void => {
@@ -347,7 +351,7 @@ export function prepareHumanImplicitContact(input: {
         const x: number = sample.shifts[3 * i]!;
         const y: number = sample.shifts[3 * i + 1]!;
         const z: number = sample.shifts[3 * i + 2]!;
-        if (Math.hypot(x, y, z) <= 1e-5) continue;
+        if (Math.hypot(stored(x), stored(y), stored(z)) <= 1e-5) continue;
         indices.push(sample.vertices[i]!);
         positions.push(x, y, z);
       }

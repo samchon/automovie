@@ -38,7 +38,12 @@ export function humanCanonicalBodyDimensions(
   // A single observed caliper also constrains the inferred companion
   // dimension. The registered polygon requires both axes for a section.
   // Stock drawings without observations use the original girth rings.
-  const sections: Record<string, IAutoMovieResolveHumanoidRingModules.ISection> = {};
+  const sections: Record<string, IAutoMovieResolveHumanoidRingModules.ISection> = {
+    head: {
+      breadth: params.head.length * params.head.cephalicIndex / 1e5,
+      depth: params.head.length / 1000,
+    },
+  };
   if (calipers === "resolved" || definition.sections.chest)
     sections.chest = {
       breadth: measures.chestBreadth / 1000,

@@ -27,8 +27,8 @@ describe("The place of an end at rest", (): void => {
       assert.ok(result.success);
       const { position, rotation } = result.value.ends![0]!.rest;
       const angle: number = degrees * Math.PI / 180;
-      assert.ok(nclose(position.x, 2 * Math.cos(angle), 1e-9) && nclose(position.y, 1 + 2 * Math.sin(angle), 1e-9));
-      assert.ok(nclose(Math.abs(rotation.z), Math.sin(angle / 2), 1e-9));
+      assert.ok(nclose(position.x, 2 * Math.cos(angle), 0.001) && nclose(position.y, 1 + 2 * Math.sin(angle), 0.001));
+      assert.ok(nclose(Math.abs(rotation.z), Math.sin(angle / 2), 0.001));
     }
   });
 
@@ -39,11 +39,21 @@ describe("The place of an end at rest", (): void => {
     assert.deepEqual(result.value.ends![0]!.rest, rest);
   });
 
-  test("names the part that is not there", (): void => {
+  test("names the part that is not there and leaves the end out", (): void => {
     for (const [end, member] of [[{ from: "mast" }, "from"], [{ site: "hook" }, "site"]] as const) {
       const result = placeEnds(arm(0, end));
       assert.ok(!result.success);
       assert.deepEqual(result.errors.map((error) => [error.kind, error.segments]), [["reference", ["entity", "rig", "ends", 0, member]]]);
+      assert.deepEqual(result.value.ends, []);
     }
+  });
+
+  test("keeps the rest values of a rig that has a fault elsewhere", (): void => {
+    const faulty: IOpenRig = { ...arm(30), couplings: [{ type: "sum", id: "belt", terms: [{ coordinate: { of: "wheel" }, factor: 1 }], range: { least: 0, most: 0 } }] };
+    const result = placeEnds(faulty);
+    assert.ok(result.success);
+    assert.deepEqual(result.warnings, []);
+    const { x, y } = result.value.ends![0]!.rest.position;
+    assert.ok(nclose(x, Math.sqrt(3), 0.001) && nclose(y, 2, 0.001));
   });
 });

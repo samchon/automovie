@@ -12,6 +12,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { BOWLING_LANE_PINS } from "./BOWLING_LANE_PINS";
 
 type Dimension = AutoMovieArchetypeBowlingLane.Dimension;
@@ -150,7 +151,11 @@ export function declareBowlingLane(
         }),
       ),
     ],
-    sites: [
+    relations: [
+      { type: "on", things: BOWLING_LANE_PINS, of: "lane" },
+      { type: "apart", things: BOWLING_LANE_PINS, from: BOWLING_LANE_PINS },
+    ],
+    sites: touching([
       ...gutters.map(
         ({
           name,
@@ -200,7 +205,7 @@ export function declareBowlingLane(
           at: { part: name, align: { y: "max" } },
         }),
       ),
-    ],
+    ]),
     physics: { mass: quantity<Dimension>("mass"), material: "wood" },
   };
 }

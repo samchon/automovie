@@ -23,7 +23,7 @@ export function drawElevator(
 ): IAutoMovieModelDraw<Dimension> {
   const published = statedOrPublished<Dimension>(ELEVATOR_BANDS, ELEVATOR_UNITS, params);
   const { heights, car, doorway } = params;
-  // A maker's car named beside the author's own heights is refused for its figures.
+  // A maker's car named beside the author's own heights is reported for its figures.
   const own = heights !== undefined && car === undefined && doorway === undefined;
   return withReference<Dimension>(
     {

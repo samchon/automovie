@@ -7,6 +7,7 @@ import type { AutoMovieArchetypeExerciseBall } from "../../models/gym/AutoMovieA
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { EXERCISE_BALL_UNITS } from "./EXERCISE_BALL_UNITS";
 
 type Affordance = AutoMovieArchetypeExerciseBall.Affordance;
@@ -50,7 +51,7 @@ export function createExerciseBall(
     connections: [
       { parent: { part: null }, child: { part: "ball", align: { y: "min" } } },
     ],
-    sites: [
+    sites: touching([
       { id: "grip", kind: "handle", symmetry: "round", at: { part: "ball" }, aperture: diameter },
       // Both hands close on the whole ball, each from its own side.
       ...hands.map(({ id, side }): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<Affordance>, Dimension> => ({
@@ -73,7 +74,7 @@ export function createExerciseBall(
         width: patch,
         depth: patch,
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: params.material,

@@ -119,14 +119,16 @@ test("derives one branching structure that every lobby member instances", () => 
   assert.deepEqual([frame.plant?.branches.length, frame.arrangement?.placements.length], [7, 6]);
 });
 
-test("grows nothing for foliage that outgrows its leaf cap instead of throwing", () => {
+test("grows foliage that outgrows its leaf cap up to that cap and tells it", () => {
   const frame: IAutoMoviePlantingFrame = lowerPlantingInstallation({
     installation: plantingInstallation(),
     cluster: plantingCluster(),
     domain: plantingRecipe({ foliage: { density: 4, minLevel: 1, size: { x: 0.05, y: 0.1, z: 0.05 }, scaleJitter: 0, rollJitter: 0 }, budget: { maxBranches: 64, maxLeaves: 2 } }),
   });
-  assert.deepEqual([frame.analysis.status, frame.plant], ["not-run", null]);
-  assert.notEqual(frame.analysis.reason, null);
+  assert.equal(frame.analysis.status, "derived");
+  assert.equal(frame.plant?.branches.length, 7);
+  assert.equal(frame.plant?.leaves.length, 2);
+  assert.deepEqual(frame.plant?.findings?.map(({ path }) => path), ["$input.budget.maxLeaves"]);
 });
 
 test("runs nothing for a cluster of another recipe or an installation of another cluster", () => {

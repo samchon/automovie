@@ -9,6 +9,7 @@ import type { IFrame } from "./IFrame";
 import type { IRequest } from "./IRequest";
 import { digestIds } from "./digestIds";
 import type { ICollection } from "./inputs/ICollection";
+import type { IForest } from "./inputs/IForest";
 import type { IMember } from "./inputs/IMember";
 import { collectionKey } from "./inputs/collectionKey";
 import { rootKey } from "./inputs/rootKey";
@@ -18,6 +19,7 @@ import { projectMember } from "./projectMember";
 /** Give a computation its access to the declarations. It is valid as long as its frame is the running one. */
 export function createContext(request: IRequest, frame: IFrame): IAutoMovieCompilerQueryContext {
   const { store }: IRequest = request;
+  const { kinds }: IForest = frame.forest;
   function check(): void {
     if (request.context !== context) throw new Error("Expired compiler context");
   }
@@ -26,7 +28,7 @@ export function createContext(request: IRequest, frame: IFrame): IAutoMovieCompi
   ): IAutoMovieCompilerQueryContext.IMember<Extract<IAutoMovieDeclaration, Record<"type", Type>>> | undefined {
     check();
     const collection: string = collectionKey(type, scope);
-    const root: string = rootKey(scope?.[0] ?? { type, id });
+    const root: string = rootKey(kinds, scope?.[0] ?? { type, id });
     const node: IMember | undefined = frame.forest.collections.get(collection)?.members.get(id);
     frame.edges?.push({
       type: "input", collection, id, path: [], mode: "presence", digest: node && "present",
@@ -43,10 +45,10 @@ export function createContext(request: IRequest, frame: IFrame): IAutoMovieCompi
     const group: ICollection | undefined = frame.forest.collections.get(collection);
     frame.edges?.push({
       type: "input", collection, id: undefined, path: [], mode: "index", digest: digestIds(group),
-      root: scope?.[0] && rootKey(scope[0]), inner: frame.inner, field: undefined,
+      root: scope?.[0] && rootKey(kinds, scope[0]), inner: frame.inner, field: undefined,
     });
     return [...group?.members.values() ?? []].map((node) => projectMember(request, frame, check, {
-      collection, root: rootKey(node.scope[0] ?? node), node,
+      collection, root: rootKey(kinds, node.scope[0] ?? node), node,
     })) as object[] as IAutoMovieCompilerQueryContext.IMember<Extract<IAutoMovieDeclaration, Record<"type", Type>>>[];
   }
   function observe<T>(name: string, operation: () => T): T {

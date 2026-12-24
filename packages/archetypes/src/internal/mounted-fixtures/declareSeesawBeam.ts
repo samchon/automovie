@@ -8,6 +8,7 @@ import type { AutoMovieArchetypeSeesaw } from "../../models/architecture/structu
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { authoredDraw } from "../device-parts/authoredDraw";
 import { SEESAW_BEAM_UNITS } from "./SEESAW_BEAM_UNITS";
 
@@ -162,7 +163,7 @@ export function declareSeesawBeam(
         };
       }),
     ],
-    sites: ENDS.flatMap(
+    sites: touching(ENDS.flatMap(
       ({ seat, bar, left, right, end, tip }): Site[] => [
         {
           id: seat,
@@ -202,7 +203,7 @@ export function declareSeesawBeam(
           }),
         ),
       ],
-    ),
+    )),
     physics: { mass: dim("mass"), material: "steel" },
   };
 }

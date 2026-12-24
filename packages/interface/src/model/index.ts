@@ -74,6 +74,7 @@ export type * from "./IAutoMovieModelMeshRequest";
 export type * from "./IAutoMovieModelMeshSample";
 export type * from "./IAutoMovieModelMissingMeasure";
 export type * from "./IAutoMovieModelObservation";
+export type * from "./IAutoMovieModelArchives";
 export type * from "./IAutoMovieModelPart";
 export type * from "./IAutoMovieModelPoseRequest";
 export type * from "./IAutoMovieModelPoseSample";
