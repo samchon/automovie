@@ -1,11 +1,14 @@
 import type { IAutoMovieCompilerFinding } from "../errors/IAutoMovieCompilerFinding";
 import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
+import type { IAutoMovieSkinTrack } from "../model/IAutoMovieSkinTrack";
+import type { IAutoMovieMotionInterval } from "../motion/schedule/IAutoMovieMotionInterval";
 import type { IAutoMovieStaging } from "../staging/IAutoMovieStaging";
 import type { IAutoMovieStagedLoad } from "../staging/compiled/IAutoMovieStagedLoad";
 import type { IAutoMovieStagingContinuation } from "../staging/compiled/IAutoMovieStagingContinuation";
 import type { AutoMovieStagingFindingKind } from "../staging/report/AutoMovieStagingFindingKind";
 import type { IAutoMovieStagingCompilation } from "../staging/report/IAutoMovieStagingCompilation";
 import type { AutoMovieCompilerSide } from "./AutoMovieCompilerSide";
+import type { IAutoMovieCompilerModel } from "./IAutoMovieCompilerModel";
 import type { IAutoMovieCompilerSelection } from "./IAutoMovieCompilerSelection";
 import type { IAutoMovieCompilerStorage } from "./IAutoMovieCompilerStorage";
 
@@ -75,6 +78,29 @@ export interface IAutoMovieCompilerStaging {
     IAutoMovieCompilerFinding<AutoMovieStagingFindingKind | "stale">,
     null
   >;
+
+  /**
+   * Solve the skins of one body over an interval of its motion: their contacts, their correctives
+   * and their strain, as keys between which a drawing blends.
+   *
+   * Ask in short intervals that share their ends, in the order in which they are played. Each is
+   * an answer of its own, and an edit solves only those anew in which the body moves otherwise.
+   * Both ends of an interval are keys, solved from that second alone, so the intervals can be
+   * asked in any order and by several sessions. Kept by the session, they come back from an
+   * earlier process.
+   *
+   * A skin that nothing of this changes has no track. A skin that cannot be solved has none
+   * either, is drawn as its joints place it, and is named by a finding. What is wrong with the
+   * staging or the model is told by their own `compile`. The value is `null` only when there is
+   * no motion, no such body or no model.
+   */
+  skins(
+    request: IAutoMovieCompilerStaging.ISkinRequest,
+  ): IAutoMovieResult<
+    readonly IAutoMovieSkinTrack[],
+    IAutoMovieCompilerFinding<AutoMovieStagingFindingKind | "stale">,
+    readonly IAutoMovieSkinTrack[] | null
+  >;
 }
 export namespace IAutoMovieCompilerStaging {
   /** What is asked. */
@@ -97,6 +123,18 @@ export namespace IAutoMovieCompilerStaging {
 
     /** From which side a change at this second is read. */
     readonly side: AutoMovieCompilerSide;
+  }
+
+  /** The body and the interval whose skins are asked. */
+  export interface ISkinRequest extends IRequest {
+    /** Id of the body in the staging. */
+    readonly body: string;
+
+    /** The model that draws the body. */
+    readonly model: IAutoMovieCompilerModel.ISource;
+
+    /** The seconds that are solved, on the clock of the staging. */
+    readonly interval: IAutoMovieMotionInterval;
   }
 
   /** A compilation that now stands in the storage. */

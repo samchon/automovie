@@ -16,6 +16,8 @@ import { readJoin } from "../motion-archive/readJoin";
 import { recordCompilation } from "../motion-archive/recordCompilation";
 import { tellBeside } from "../motion-archive/tellBeside";
 import type { IServiceHost } from "../session/IServiceHost";
+import type { ISkinInput } from "../staging-skins/ISkinInput";
+import { recordSkins } from "../staging-skins/recordSkins";
 
 /**
  * Register the compilation of stagings and bind it to the requests of a session. The
@@ -31,6 +33,7 @@ export function installStaging(
     rig: AutoMovieCompilerRigReading.install({ records }),
   });
   const ask = recordCompilation(records, compile);
+  const solve = recordSkins(records, ask);
   return (request) => {
     const open = ({ staging, continues }: IAutoMovieCompilerStaging.IRequest): {
       readonly request: IAutoMovieCompilerRequest;
@@ -90,8 +93,30 @@ export function installStaging(
             : found;
         });
       },
+      skins(props) {
+        const { request: laid, input: staging } = open(props);
+        const { body, model, interval } = props;
+        const local = typeof model === "object" && "type" in model
+          ? model
+          : undefined;
+        return (local ? laid.with(local) : laid).run(
+          { selection: select(props.staging) },
+          (context) => solve(context, { staging, body, model: nameModel(model), interval }),
+        );
+      },
     };
   };
+}
+
+/** Name a model without the places and the content of its declaration. */
+function nameModel(
+  model: IAutoMovieCompilerStaging.ISkinRequest["model"],
+): ISkinInput.IModel {
+  if (typeof model === "string") return model;
+  if (!("target" in model))
+    return { target: model.type, id: model.id } as ISkinInput.IModel;
+  const { target, id, scope } = model;
+  return { target, id, ...(scope && { scope }) } as ISkinInput.IModel;
 }
 
 function select(
