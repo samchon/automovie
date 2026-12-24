@@ -9,7 +9,7 @@ A surface reaches the screen through several paths: an unsplit mesh, morph regio
 
 ## Derive each value once
 
-Request the same prepared attributes from the [compiler](../../../../../.agents/skills/project/SKILL.md#compiler-ownership) for drawing, live edits and export. Changing topology or rest positions is a new compiler input.
+Request the same prepared attributes from the compiler for drawing, live edits and export. Changing topology or rest positions is a new compiler input.
 
 - For omitted normals, check compatibility with the installed Three release's `BufferGeometry.computeVertexNormals` over the binary32 positions the upload holds. Its binary32 partial sums can absorb a small face that a binary64 sum keeps.
 - Shade a mesh before splitting it into pieces, so every copy of a seam vertex receives one value.

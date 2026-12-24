@@ -5,7 +5,7 @@ description: Draws compiler frame samples consistently during playback, seeking 
 
 # Frame placement
 
-Request the same [compiler](../../../../../.agents/skills/project/SKILL.md#compiler-ownership) sample for playback, seeking, capture and encoding. Only the compiler maps output time to shots and evaluates motion.
+Request the same compiler sample for playback, seeking, capture and encoding. Only the compiler maps output time to shots and evaluates motion.
 
 ## Choose the frame grid
 
@@ -19,7 +19,7 @@ Take the frame count and seconds from the same published grid. Test a shortened 
 
 ## Place one second
 
-Placing a second writes the compiler's sample to the scene. Like the [general engine](../../../../../.agents/skills/project/SKILL.md#general-engine), read only the rig and the sample, and never branch on an action, a kind of body or a body part. Only a guide pass whose output format names body parts, such as OpenPose, may read those names.
+Placing a second writes the compiler's sample to the scene. Read only the rig and the sample, and never branch on an action, a kind of body or a body part. Only a guide pass whose output format names body parts, such as OpenPose, may read those names.
 
 When a placed pose is wrong, correct the declaration or the compiler service that produced it. Never offset, smooth or solve a pose while placing it.
 
