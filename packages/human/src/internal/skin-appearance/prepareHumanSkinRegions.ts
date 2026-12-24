@@ -13,6 +13,7 @@ import type { IHumanLipWeight } from "./IHumanLipWeight";
 import type { IHumanSkinAppearanceSkin } from "./IHumanSkinAppearanceSkin";
 import type { IHumanSkinMask } from "./IHumanSkinMask";
 import type { IHumanSkinRegions } from "./IHumanSkinRegions";
+import { mottleHumanSkin } from "./mottleHumanSkin";
 import { placeHumanNails } from "./placeHumanNails";
 import { prepareHumanLipWeight } from "./prepareHumanLipWeight";
 import { weighHumanEars } from "./weighHumanEars";
@@ -41,7 +42,7 @@ import { weighHumanNailBed } from "./weighHumanNailBed";
  *
  * Absent rims, skin weights, normals or hand joints leave that region empty.
  *
- * @param seed Pattern of the face's mottling, an unsigned 32-bit integer.
+ * @param seed Pattern of the uneven colour, an unsigned 32-bit integer.
  */
 export function prepareHumanSkinRegions(
   skin: IHumanSkinAppearanceSkin,
@@ -80,7 +81,13 @@ export function prepareHumanSkinRegions(
   };
 }
 
-/** Flush and shade of the face and the flush of the ears. */
+/**
+ * Blood and melanin over the ordinary skin and the shade under the eyes.
+ *
+ * The blood gathers in the face, the ears and over the joints of the fingers.
+ * Both pigments vary over the whole skin by patterns of their own
+ * (`mottleHumanSkin`), the blood more where there is more of it.
+ */
 function complexion(
   skin: IHumanSkinAppearanceSkin,
   positions: ArrayLike<number>,
@@ -88,7 +95,7 @@ function complexion(
   normals: ArrayLike<number> | null,
   inLining: Uint8Array,
   seed: number,
-): Pick<IHumanSkinRegions, "flush" | "shade"> {
+): Pick<IHumanSkinRegions, "flush" | "shade" | "tan"> {
   const { stomion, width, upper, lower, subnasale, menton }: typeof skin.mouth = skin.mouth;
   const face: IHumanFaceLandmarks | null =
     normals === null || normals.length !== positions.length ||
@@ -103,7 +110,9 @@ function complexion(
           mouth: { stomion, width, upper, lower, subnasale, menton },
         });
   if (face === null || normals === null)
-    return { flush: mask([], []), shade: mask([], []) };
+    return { flush: mask([], []), tan: mask([], []), shade: mask([], []) };
+  const joints: readonly IAutoMovieResolvedBone[] = skin.restBones.filter((bone: IAutoMovieResolvedBone): boolean =>
+    /(Thumb|Index|Middle|Ring|Little)(Metacarpal|Proximal|Intermediate|Distal)$/u.test(bone.bone));
   const ears: Uint8Array = Uint8Array.from(
     skin.owners,
     (name: string): number => Number(HUMAN_EAR_OWNERS.has(name)),
@@ -113,6 +122,7 @@ function complexion(
     Uint8Array.from({ length: positions.length / 3 }, (_: unknown, v: number): number => ears[skin.coordinates[3 * v]!]!),
   );
   const flush: [number[], number[]] = [[], []];
+  const tan: [number[], number[]] = [[], []];
   const shade: [number[], number[]] = [[], []];
   const weights: [number, number] = [0, 0];
   for (let v: number = 0; v < positions.length / 3; ++v) {
@@ -120,19 +130,28 @@ function complexion(
     const owner: number = skin.coordinates[v3]!;
     if (inLining[owner] === 1) continue;
     weighHumanFaceTone(
-      face, positions[v3]!, positions[v3 + 1]!, positions[v3 + 2]!, normals[v3]!, weights, seed,
+      face, positions[v3]!, positions[v3 + 1]!, positions[v3 + 2]!, normals[v3]!, weights,
     );
-    const red: number = weights[0] + free[v]! * (EAR - weights[0]);
-    if (red !== 0) {
-      flush[0].push(v);
-      flush[1].push(red);
-    }
+    const at: [number, number, number] = [positions[v3]!, positions[v3 + 1]!, positions[v3 + 2]!];
+    const red: number = Math.max(weights[0] + free[v]! * (EAR - weights[0]), JOINT * nearJoint(joints, at));
+    flush[0].push(v);
+    flush[1].push(Math.min(1, red + BLOOD * (0.5 + red) * mottleHumanSkin(...at, seed)));
+    tan[0].push(v);
+    tan[1].push(MELANIN * mottleHumanSkin(...at, seed + STREAM));
     if (weights[1] !== 0) {
       shade[0].push(v);
       shade[1].push(weights[1]);
     }
   }
-  return { flush: mask(...flush), shade: mask(...shade) };
+  return { flush: mask(...flush), tan: mask(...tan), shade: mask(...shade) };
+}
+
+/** How near a rest point lies to a joint of a finger, from zero to one. */
+function nearJoint(joints: readonly IAutoMovieResolvedBone[], [x, y, z]: readonly [number, number, number]): number {
+  let square: number = Infinity;
+  for (const { worldPosition } of joints)
+    square = Math.min(square, (x - worldPosition.x) ** 2 + (y - worldPosition.y) ** 2 + (z - worldPosition.z) ** 2);
+  return Math.exp(-square / (KNUCKLE * KNUCKLE));
 }
 
 /** Bed and free edge of every nail, whose stations rise from its root to its edge. */
@@ -162,7 +181,22 @@ function nails(
 }
 
 /** ESTIMATE: share of the full flush that an ear takes. */
-const EAR: number = 0.6;
+const EAR: number = 0.9;
+
+/** ESTIMATE: share of the full flush over the joint of a finger. */
+const JOINT: number = 0.55;
+
+/** ESTIMATE: reach of the flush from the middle of a finger's joint, metres. */
+const KNUCKLE: number = 0.0125;
+
+/** ESTIMATE: spread of the blood between its patches, over the full flush. */
+const BLOOD: number = 0.5;
+
+/** ESTIMATE: spread of the melanin between its patches, over the full tan. */
+const MELANIN: number = 0.8;
+
+/** Own: step from the pattern of the blood to that of the melanin. */
+const STREAM: number = 15485863;
 
 /** Hermite smoothstep from `a` to `b`. */
 function smoothstep(a: number, b: number, x: number): number {

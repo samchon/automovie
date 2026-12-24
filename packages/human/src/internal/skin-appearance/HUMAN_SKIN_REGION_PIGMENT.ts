@@ -8,7 +8,10 @@ import type { IHumanSkinRegionPigment } from "./IHumanSkinRegionPigment";
  *   ESTIMATE from the roughly fivefold lower melanocyte density of
  *   palmoplantar skin (Yamaguchi et al. 2004, J. Cell Biol.
  *   165(2):275-285), assuming melanin scales with that density.
- * - `flush`, the cheeks, nose and ears at their reddest. ESTIMATE.
+ * - `flush`, the cheeks, nose and ears at their reddest. ESTIMATE, so that the
+ *   face stands above the arm by about the measured redness of
+ *   `weighHumanFaceTone`.
+ * - `tan`, a patch of the uneven skin with the most melanin. ESTIMATE.
  * - `nail`, the bed seen through the plate, without a pigmented epidermis.
  *   ESTIMATE.
  * - `edge`, the free edge of a nail. It has no bed behind it, and the blood of
@@ -20,10 +23,11 @@ import type { IHumanSkinRegionPigment } from "./IHumanSkinRegionPigment";
  * darken the skin as measured would redden it several times too much.
  */
 export const HUMAN_SKIN_REGION_PIGMENT: Readonly<
-  Record<"edge" | "flush" | "nail" | "palm", IHumanSkinRegionPigment>
+  Record<"edge" | "flush" | "nail" | "palm" | "tan", IHumanSkinRegionPigment>
 > = {
   palm: { melanin: 0.2, haemoglobin: 1 },
   flush: { melanin: 1, haemoglobin: 1.8 },
+  tan: { melanin: 1.4, haemoglobin: 1 },
   nail: { melanin: 0.15, haemoglobin: 1.5 },
   edge: { melanin: 0.1, haemoglobin: 0.3 },
 };

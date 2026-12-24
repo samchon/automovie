@@ -36,7 +36,7 @@ function head(depth: number, height: number, breadth: number, wall: string = "tr
   return {
     bodyMesh: { positions, indices, normals: null, uvs: null, skin: null },
     coordinates: Float64Array.from(coordinates),
-    owners: [wall, "ear"],
+    owners: [wall, "auricle.left"],
     restBones: [
       bone("neck", 0, -0.3, 0), bone("head", 0.01, -0.05, 0),
       bone("leftEye", 0.09, 0, -0.03), bone("rightEye", 0.09, 0, 0.03),

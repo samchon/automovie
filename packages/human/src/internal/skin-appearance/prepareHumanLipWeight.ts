@@ -53,10 +53,10 @@ export function prepareHumanLipWeight(
 }
 
 /**
- * ESTIMATE: half-width of the vermilion border's blend, metres. The skin of the
- * lip passes into that of the face over a millimetre or two and not at a line.
+ * ESTIMATE: half-width of the vermilion border's blend, metres. The border is a
+ * line to the eye, and the spread of light beneath the skin softens it further.
  */
-const EDGE: number = 0.0007;
+const EDGE: number = 0.00025;
 
 /** Hermite smoothstep from `a` to `b`. */
 function smoothstep(a: number, b: number, x: number): number {

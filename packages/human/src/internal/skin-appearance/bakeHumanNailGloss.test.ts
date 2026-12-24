@@ -31,6 +31,18 @@ test("a hollow of the skin loses oil and gains roughness by its depth, and a nai
   assert.deepEqual(bake(1, 0.5), [Math.round(255 * 0.32), 255]);
 });
 
+test("the moist lips are smoother and reflect more than the skin round them", (): void => {
+  const gloss: ReturnType<typeof bakeHumanNailGloss> = bakeHumanNailGloss(
+    LAYOUT, new Int32Array(64), new Float32Array(3), 0.6, new Float32Array(3).fill(0.5), 0.4, null, null,
+    (_: number, weights): number => weights[1] < 0.25 ? 1 : 0,
+  );
+  for (let i: number = 0; i < 64; ++i) {
+    const inside: boolean = i % 8 < 4;
+    assert.equal(gloss.roughness[3 * i + 1], inside ? Math.round(255 * 0.42) : 153);
+    assert.equal(gloss.strength[2 * i + 1], inside ? 204 : 128);
+  }
+});
+
 test("a nail's gloss ends where its reader ends it and not at its vertices", (): void => {
   const gloss: ReturnType<typeof bakeHumanNailGloss> = bakeHumanNailGloss(
     LAYOUT, new Int32Array(64), new Float32Array(3).fill(1), 0.6, new Float32Array(3).fill(0.5), 0.4, null,

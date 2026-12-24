@@ -206,8 +206,10 @@ test("pigment alone recolours skin and irises without splitting the body", (): v
     const base: IAutoMovieMaterial["baseColor"] = material(drawn).baseColor;
     const colors: ArrayLike<number> = readPreparedMeshBuffers(mesh(drawn))?.colors ?? mesh(drawn).colors!;
     assert.equal(colors.length, skin.coordinates.length);
-    [base.r, base.g, base.b].forEach((value: number, c: number): void =>
-      assert.ok(nclose(value * colors[c]!, paint.base![c]!, 1e-6)));
+    // Every vertex shows the paint's colour, which varies over the skin.
+    paint.vertices.forEach((vertex: number, row: number): void =>
+      [base.r, base.g, base.b].forEach((value: number, c: number): void =>
+        assert.ok(nclose(value * colors[3 * vertex + c]!, paint.base![c]! * paint.factors[3 * row + c]!, 1e-6))));
     // Only the globes bind images, and the iris replaces their own colours.
     assert.equal(material(drawn).metallicRoughnessTexture, undefined);
     assert.equal(drawn.model.images!.length, 2);
@@ -370,6 +372,19 @@ test("each finish control changes only its own output", (): void => {
   assert.ok(nclose(material(plain).roughness ** 2, 0.35, 1e-12));
   assert.equal(material(plain).ior, 1.4);
   assert.equal(material(plain).specularIntensity, 0.4);
+  // The grain is one tile of 51.2 mm at the texel of the body.
+  const grain: IAutoMovieMaterial["detailNormalTexture"] = material(plain).detailNormalTexture;
+  assert.ok(typeof grain === "object" && grain !== null);
+  assert.equal(grain.sampler!.wrapS, "repeat");
+  const { positions: places, indices: corners, uvs: laid }: IAutoMovieMesh = mesh(plain);
+  let widest: number = 0;
+  for (let i: number = 0; i < corners!.length; i += 3) {
+    const [a, b]: number[] = [corners![i]!, corners![i + 1]!];
+    const along: number = Math.hypot(...[0, 1, 2].map((c: number): number => places[3 * a! + c]! - places[3 * b! + c]!));
+    const drawn: number = Math.hypot(laid![2 * a!]! - laid![2 * b!]!, laid![2 * a! + 1]! - laid![2 * b! + 1]!);
+    widest = Math.max(widest, along / (drawn * grain.transform!.scale.x));
+  }
+  assert.ok(widest > 0.0511, `${widest}`);
   assert.ok(material(plain).subsurfaceRadius!.r > material(plain).subsurfaceRadius!.g);
   const oily: IHumanTexturedSkin = prepareHumanTexturedSkin(skin, finish({ oiliness: 1 }), SIZE);
   assert.equal(material(oily).specularIntensity, 1);
@@ -408,11 +423,11 @@ test("each finish control changes only its own output", (): void => {
   assert.notDeepEqual(read(moved, material(moved).baseColorTexture), spots);
   assert.equal(
     new Set([...marked.model.images!, ...moved.model.images!].map((image: IAutoMovieImage): string => image.id)).size,
-    6, "both share the two images of the eye alone",
+    7, "both share the two images of the eye and the grain of the skin alone",
   );
   // An id is a kind and a digest, so a published file shows no authored value.
   for (const image of moved.model.images!)
-    assert.match(image.id, /^human\.(film|iris|relief|marks)\.[0-9a-f]{16}$/u);
+    assert.match(image.id, /^human\.(film|grain|iris|relief|marks)\.[0-9a-f]{16}$/u);
 });
 
 test("omitted groups keep the prepared look and impossible layouts are refused", (): void => {

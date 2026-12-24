@@ -14,6 +14,9 @@ export interface IHumanSkinTone {
   /** Cheeks, nose and ears at their reddest. */
   readonly flush: IHumanSkinReflectance;
 
+  /** Skin where melanin gathers most between its patches. */
+  readonly tan: IHumanSkinReflectance;
+
   /** Skin under the eye at its darkest. */
   readonly shade: IHumanSkinReflectance;
 

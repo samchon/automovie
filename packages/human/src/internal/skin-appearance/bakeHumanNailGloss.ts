@@ -27,6 +27,8 @@ import { HUMAN_SKIN_HOLLOW_GLOSS } from "./HUMAN_SKIN_HOLLOW_GLOSS";
  *   the skin's mean height, or null for smooth skin.
  * @param ends Share of nail at a place on a triangle that touches one, 0 to 1, or
  *   null to take it from the vertices.
+ * @param lip Share of vermilion at a place on a triangle, 0 to 1, or null for none.
+ *   It is moist, so it reflects by `LIP` of a nail's strength at least.
  * @returns RGB bytes of the roughness and grey-alpha bytes of the strength, in
  *   row order.
  */
@@ -39,6 +41,7 @@ export function bakeHumanNailGloss(
   oiliness: number,
   hollow: ((triangle: number, weights: readonly [number, number, number]) => number) | null,
   ends: ((triangle: number, weights: readonly [number, number, number]) => number) | null = null,
+  lip: ((triangle: number, weights: readonly [number, number, number]) => number) | null = null,
 ): { readonly roughness: Uint8Array; readonly strength: Uint8Array } {
   const { size, sources, indices, uvs }: typeof unwrap = unwrap;
   const roughness: Uint8Array = new Uint8Array(3 * owners.length).fill(255);
@@ -60,7 +63,7 @@ export function bakeHumanNailGloss(
     const ob: number = oil[sb]!;
     const oc: number = oil[sc]!;
     const bare: boolean = na === 0 && nb === 0 && nc === 0;
-    if (hollow === null && bare && oa === ob && ob === oc) {
+    if (hollow === null && lip === null && bare && oa === ob && ob === oc) {
       strength[2 * i + 1] = Math.round(255 * oa);
       continue;
     }
@@ -76,10 +79,13 @@ export function bakeHumanNailGloss(
     const w1: number = (px * vy - py * vx) / area;
     const w2: number = (ux * py - uy * px) / area;
     const deep: number = hollow === null ? 0 : hollow(t, [1 - w1 - w2, w1, w2]);
-    const own: number = AutoMovieGeometryMath.clamp(
+    const moist: number = lip === null ? 0 : lip(t, [1 - w1 - w2, w1, w2]);
+    const dry: number = AutoMovieGeometryMath.clamp(
       (1 - w1 - w2) * oa + w1 * ob + w2 * oc - deep * oiliness * HUMAN_SKIN_HOLLOW_GLOSS.oil, 0, 1,
     );
-    const rough: number = AutoMovieGeometryMath.clamp(bareRoughness + deep * HUMAN_SKIN_HOLLOW_GLOSS.roughness, 0, 1);
+    const own: number = dry + moist * (Math.max(dry, LIP) - dry);
+    const grain: number = AutoMovieGeometryMath.clamp(bareRoughness + deep * HUMAN_SKIN_HOLLOW_GLOSS.roughness, 0, 1);
+    const rough: number = grain + moist * (HUMAN_GLOSS_ROUGHNESS.lip - grain);
     if (bare) {
       roughness[3 * i + 1] = Math.round(255 * rough);
       strength[2 * i + 1] = Math.round(255 * own);
@@ -94,3 +100,6 @@ export function bakeHumanNailGloss(
   }
   return { roughness, strength };
 }
+
+/** ESTIMATE: strength of the moist vermilion's reflection over a nail's. */
+const LIP: number = 0.8;

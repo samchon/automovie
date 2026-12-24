@@ -19,10 +19,14 @@ export interface IHumanSkinRegions {
   readonly palm: IHumanSkinMask;
 
   /**
-   * Redness of the cheeks, nose and ears with the mottling of the face, which
-   * can fall below zero. Empty without facial landmarks.
+   * Blood over the ordinary skin: the face, the ears and the joints of the
+   * fingers, with the unevenness of the whole skin, which can fall below zero.
+   * Empty without facial landmarks.
    */
   readonly flush: IHumanSkinMask;
+
+  /** Unevenness of the melanin on both sides of zero. Empty without facial landmarks. */
+  readonly tan: IHumanSkinMask;
 
   /** Darkness under the eyes. Empty without facial landmarks. */
   readonly shade: IHumanSkinMask;

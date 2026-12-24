@@ -30,11 +30,27 @@ export function prepareHumanMicroRelief(
     tile.cavity.map((value: number): number => Math.min(1, Math.max(0, value))), width,
   );
   return {
+    tile: { size: N, edge: EDGE, draw: (): Uint8Array => drawNormals(tile.height) },
     height: (point: readonly number[], normal: readonly number[]): number =>
       PIXEL * project(height, point, normal),
     cavity: (point: readonly number[], normal: readonly number[]): number =>
       project(cavity, point, normal) - HOLLOW,
   };
+}
+
+/** Slopes of the tile's height as unit normals in bytes. Height and place share the unit of a pixel. */
+function drawNormals(height: Float32Array): Uint8Array {
+  const pixels: Uint8Array = new Uint8Array(3 * height.length);
+  for (let y: number = 0, i: number = 0; y < N; ++y)
+    for (let x: number = 0; x < N; ++x, i += 3) {
+      const along: number = (height[at(x + 1, y)]! - height[at(x - 1, y)]!) / 2;
+      const down: number = (height[at(x, y + 1)]! - height[at(x, y - 1)]!) / 2;
+      const length: number = Math.sqrt(along * along + down * down + 1);
+      pixels[i] = Math.round((1 - along / length) * 127.5);
+      pixels[i + 1] = Math.round((1 - down / length) * 127.5);
+      pixels[i + 2] = Math.round((1 + 1 / length) * 127.5);
+    }
+  return pixels;
 }
 
 /** Read a field of the tile along the three axes at a rest point. */

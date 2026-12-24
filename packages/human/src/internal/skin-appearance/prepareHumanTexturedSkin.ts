@@ -32,9 +32,11 @@ import type { IHumanSkinMarks } from "../skin-marks/IHumanSkinMarks";
 import { listHumanSkinMarkLayers } from "../skin-marks/listHumanSkinMarkLayers";
 import { prepareHumanSkinMarks } from "../skin-marks/prepareHumanSkinMarks";
 import type { IHumanFaceLandmarks } from "../skin-relief/IHumanFaceLandmarks";
+import type { IHumanMicroRelief } from "../skin-relief/IHumanMicroRelief";
 import { locateHumanFaceLandmarks } from "../skin-relief/locateHumanFaceLandmarks";
 import { prepareHumanMicroRelief } from "../skin-relief/prepareHumanMicroRelief";
 import { prepareHumanSkinRelief } from "../skin-relief/prepareHumanSkinRelief";
+import { unwrapHumanFacePoint } from "../skin-relief/unwrapHumanFacePoint";
 import { weighHumanFaceSkin } from "../skin-relief/weighHumanFaceSkin";
 import type { IPreparedMeshBuffers } from "../skin-rig/archive/IPreparedMeshBuffers";
 import { copyPreparedMesh } from "../skin-rig/archive/copyPreparedMesh";
@@ -57,6 +59,7 @@ import { bakeHumanNailGloss } from "./bakeHumanNailGloss";
 import { bakeHumanSkinMarks } from "./bakeHumanSkinMarks";
 import { bakeHumanSkinRelief } from "./bakeHumanSkinRelief";
 import { findHumanConjunctiva } from "./findHumanConjunctiva";
+import { furrowHumanLips } from "./furrowHumanLips";
 import { liftHumanSkinTone } from "./liftHumanSkinTone";
 import { prepareHumanLipTexels } from "./prepareHumanLipTexels";
 import { prepareHumanNailTexels } from "./prepareHumanNailTexels";
@@ -77,7 +80,8 @@ import { weighHumanSkinSites } from "./weighHumanSkinSites";
  * read them there. Images carry only what is finer than a vertex: the relief of
  * pores and wrinkles as a normal map, marks and the shade of the pores as a
  * multiplier over the tone, and
- * the gloss of nails, pores and corneas. Those of
+ * the gloss of lips, nails, pores and corneas. The grain of the body is a repeating tile, whose
+ * detail an image over the whole skin cannot hold. The images of
  * the skin are laid out by one unwrapping of the rest surface, where the face, the
  * lips and the nails take the finer texel. They follow the skin through every pose and under every
  * light. The wall behind the lids has charts of its own and continues the corners
@@ -214,6 +218,7 @@ export function prepareHumanTexturedSkin(
           return {
             ...entry,
             baseColor: { r: 1, g: 1, b: 1, a: entry.baseColor.a, hex: null },
+            ior: AQUEOUS,
             baseColorTexture: iris,
             roughness: HUMAN_GLOSS_ROUGHNESS.sclera,
             metallicRoughnessTexture: film,
@@ -235,6 +240,8 @@ interface IDrawn {
   readonly skin: Partial<Pick<
     IAutoMovieMaterial,
     | "baseColorTexture"
+    | "detailNormalScale"
+    | "detailNormalTexture"
     | "metallicRoughnessTexture"
     | "normalScale"
     | "normalTexture"
@@ -263,6 +270,15 @@ const REFERENCE_SIZE: number = 4096;
  * its cheeks take.
  */
 const MICRO_SCALE: number = 0.688;
+
+/**
+ * Strength of the grain off the face over that of the cheek: the 0.71 that the
+ * same source gives a neck and an arm over its 0.79.
+ */
+const BODY_GRAIN: number = 0.9;
+
+/** Index of refraction of the tear film and the aqueous humour (Atchison and Smith 2000, "Optics of the Human Eye"). */
+const AQUEOUS: number = 1.336;
 
 /**
  * Iris image edge, pixels. The iris spans about 225 of them, so each of UMA's
@@ -372,7 +388,7 @@ function drawSkin(
     throw new Error("Textured skin needs an indexed surface with normals.");
   const seed: number = finish.seed ?? 0;
   const face: IHumanFaceLandmarks | null = locateHumanFaceLandmarks(prepared);
-  const regions: IHumanSkinRegions = prepareHumanSkinRegions(prepared);
+  const regions: IHumanSkinRegions = prepareHumanSkinRegions(prepared, seed);
   const sites: IHumanSkinSites = weighHumanSkinSites(prepared, regions, face);
   const lips: IHumanLipTexels | null = regions.vermilion &&
     prepareHumanLipTexels(regions.vermilion, positions, corners, prepared.coordinates);
@@ -386,6 +402,9 @@ function drawSkin(
   const active: Uint8Array = new Uint8Array(corners.length / 3);
   for (let i: number = 0; i < corners.length; ++i)
     if (sites.face[corners[i]!]! > 0 && wall[(i / 3) | 0] === 0) active[(i / 3) | 0] = 1;
+  // The furrows of the lips are drawn beside the lines and the grain of the face.
+  const shaped: Uint8Array = active.map((fine: number, t: number): number =>
+    wall[t] === 1 ? 0 : fine | (lips?.triangles[t] ?? 0));
   const texel: number = (REFERENCE_TEXEL * REFERENCE_SIZE) / size;
   const unwrap: IHumanSkinUnwrap = unwrapHumanSkin(
     positions,
@@ -402,6 +421,8 @@ function drawSkin(
   const owners: Int32Array = rasterizeHumanSkinTexels(unwrap);
   const skin: {
     baseColorTexture?: IAutoMovieTextureReference;
+    detailNormalScale?: number;
+    detailNormalTexture?: IAutoMovieTextureReference;
     metallicRoughnessTexture?: IAutoMovieTextureReference;
     normalScale?: number;
     normalTexture?: IAutoMovieTextureReference;
@@ -451,8 +472,17 @@ function drawSkin(
   if (face !== null) {
     const height: ReturnType<typeof prepareHumanSkinRelief> =
       prepareHumanSkinRelief(face, finish.wrinkles, seed, scale);
-    const micro: ReturnType<typeof prepareHumanMicroRelief> =
-      prepareHumanMicroRelief(texel);
+    const micro: IHumanMicroRelief = prepareHumanMicroRelief(texel);
+    // The charts of the body share one density. The finer ones of the face hold
+    // the grain themselves, and the tile shrinks below what is seen there.
+    const coarse: number = unwrap.density.reduce((least: number, value: number): number => Math.min(least, value), Infinity);
+    const turns: number = size / (coarse * micro.tile.edge);
+    skin.detailNormalTexture = {
+      ...carry("grain", micro.tile.draw(), micro.tile.size, "linear", []),
+      transform: { offset: { x: 0, y: 0 }, scale: { x: turns, y: turns }, rotationDeg: 0 },
+      sampler: { wrapS: "repeat", wrapT: "repeat", minFilter: "linearMipmapLinear", magFilter: "linear" },
+    };
+    skin.detailNormalScale = grown * MICRO_SCALE * BODY_GRAIN;
     const grain: number = (grown * MICRO_SCALE) / scale;
     pores = {
       triangles: active,
@@ -475,7 +505,10 @@ function drawSkin(
     };
     facial = (point, normal, triangle, weights): number => {
       const vermilion: number = lips?.triangles[triangle] === 1 ? lips.weigh(triangle, weights) : 0;
-      return height(point[0]!, point[1]!, point[2]!, normal[0]!, vermilion) +
+      const furrow: number = vermilion === 0
+        ? 0
+        : vermilion * furrowHumanLips(unwrapHumanFacePoint(face, point[0]!, point[2]!), 1000 * point[1]!, seed);
+      return furrow / scale + height(point[0]!, point[1]!, point[2]!, normal[0]!, vermilion) +
         grain * (1 - vermilion) *
           weighHumanFaceSkin(face, 1000 * point[1]!, normal[0]!) * micro.height(point, normal);
     };
@@ -486,9 +519,9 @@ function drawSkin(
     const cover: Float64Array = new Float64Array(layers.length);
     skin.normalTexture = carry("relief", bakeHumanSkinRelief(
       unwrap, owners, positions, normals,
-      raised === null ? active : active.map((fine: number, t: number): number => fine | raised[t]!),
+      raised === null ? shaped : shaped.map((fine: number, t: number): number => fine | raised[t]!),
       (point, normal, triangle, weights): number => {
-        let height: number = lines !== null && active[triangle] === 1
+        let height: number = lines !== null && shaped[triangle] === 1
           ? lines(point, normal, triangle, weights)
           : 0;
         if (raised !== null && raised[triangle] === 1) {
@@ -511,10 +544,13 @@ function drawSkin(
     for (const { vertices, weights } of [regions.nail, regions.edge])
       for (let i: number = 0; i < vertices.length; ++i)
         plate[vertices[i]!] = plate[vertices[i]!]! + weights[i]!;
+    // No light reaches the inside of a nostril to be thrown back.
+    const dark: Uint8Array = Uint8Array.from(prepared.owners, (name: string): number =>
+      Number(name.startsWith("nose.nostril")));
     const gloss: ReturnType<typeof bakeHumanNailGloss> =
       bakeHumanNailGloss(unwrap, owners, plate, roughness, Float32Array.from(
         plate,
-        (_: number, v: number): number => Math.min(1, finish.oiliness * (face === null
+        (_: number, v: number): number => dark[prepared.coordinates[3 * v]!] === 1 ? 0 : Math.min(1, finish.oiliness * (face === null
           ? 1
           : weighHumanFaceOil(
               face, positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!, normals[3 * v]!,
@@ -524,7 +560,8 @@ function drawSkin(
         : (triangle, weights): number => active[triangle] === 0
             ? 0
             : pores.depth(triangle, weights, lips?.triangles[triangle] === 1 ? lips.weigh(triangle, weights) : 0),
-      nails?.weigh ?? null);
+      nails?.weigh ?? null,
+      lips && ((triangle, weights): number => lips.triangles[triangle] === 1 ? lips.weigh(triangle, weights) : 0));
     // An image can only lower a value, so it holds the whole one over a material of one.
     skin.roughness = 1;
     skin.metallicRoughnessTexture = carry("nail", gloss.roughness, size, "linear", [

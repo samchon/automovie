@@ -45,6 +45,7 @@ export function prepareHumanSkinTone(
     lip: tint(HUMAN_LIP_REFLECTANCE),
     palm: region(HUMAN_SKIN_REGION_PIGMENT.palm),
     flush: region(HUMAN_SKIN_REGION_PIGMENT.flush),
+    tan: region(HUMAN_SKIN_REGION_PIGMENT.tan),
     shade: tint(HUMAN_SHADE_REFLECTANCE),
     nail: region(HUMAN_SKIN_REGION_PIGMENT.nail),
     edge: region(HUMAN_SKIN_REGION_PIGMENT.edge),
