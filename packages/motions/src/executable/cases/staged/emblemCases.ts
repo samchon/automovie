@@ -11,19 +11,18 @@ import { onPart } from "../../../internal/statement/onPart";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
+import { AutoMovieMotionSign } from "../../../templates/expression/expressive/AutoMovieMotionSign";
 import { AutoMovieMotionGesture } from "../../../templates/expression/expressive/AutoMovieMotionGesture";
 import { FACES } from "../../../internal/expression/FACES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
 import { fingerBends } from "./fingerBends";
-import type { handAt } from "./handAt";
 import { handCase } from "./handCase";
-import { pair } from "../../../internal/expression/pair";
+import { limbs } from "./limbs";
 import { playRows } from "./playRows";
 import { promised } from "./promised";
 import { signCase } from "./signCase";
 import { standingCase } from "./standingCase";
-import { tilted } from "../../../internal/whole-body/tilted";
 import { touchCase } from "./touchCase";
 
 /**
@@ -57,77 +56,30 @@ function pulses(): readonly IStagedCase[] {
 
 /** Signs that two hands make together: one is formed and the other one comes to it. */
 function joined(): readonly IStagedCase[] {
-  const heart = (name: string, arrives: number, place: handAt.IPlace, wears: playRows.IShown): IStagedCase => handCase(`gesture-heart-${name}`, {
-    wears, strokes: [{
-      arrives, lasts: 1.4, meets: ["ThumbTip", "IndexTip", "MiddleTip"].map((tip) => [`right${tip}`, onPart("a", `left${tip}`)] as const),
-      hands: { left: { at: place, fingers: { ...ARCHED, Thumb: [10, 0, 0], Index: [35, 40, 20], Middle: [38, 42, 20] } }, right: { at: place, fingers: ARCHED } },
-    }],
-    // The heart is open between the palms.
-    also: [promised("it is open", here(), at("gesture/stroke0"), { type: "distance", from: onPart("a", "leftPalm"), to: onPart("a", "rightPalm") }, { least: 0.05 })],
-  });
-  return [
-    heart("twoHandHeart", 0.6, { out: 0.06, up: 0.03, ahead: 0.27, fingers: { x: -0.75, y: 1, z: 0 }, palm: { x: -1, y: -0.75, z: 0 } }, SMILE),
-    heart("overheadHeart", 0.8, { from: "head", out: 0.07, up: 0.34, ahead: 0, fingers: { x: -1, y: -0.6, z: 0 }, palm: { x: 0.6, y: -1, z: 0 } }, GRIN),
-    // The fingers of one upright hand meet the level palm of the other one.
-    handCase("gesture-time-out", {
-      back: 0.4, strokes: [{
-        arrives: 0.4, lasts: 1, meets: [["rightMiddleTip", facing(onPart("a", "leftPalm")), { turnX: TWENTY, turnZ: TWENTY }]],
-        hands: { left: { fingers: FINGERS.flat, at: { out: 0.01, up: 0.09, ahead: 0.26, fingers: { x: -1, y: 0, z: 0.2 }, palm: { x: 0, y: -1, z: 0 } } }, right: { fingers: FINGERS.flat } },
-      }],
-    }),
-  ];
+  // The heart is open between the palms.
+  const open = promised("it is open", here(), at("gesture/shown"), { type: "distance", from: onPart("a", "leftPalm"), to: onPart("a", "rightPalm") }, { least: 0.05 });
+  return [signCase("gesture-heart-twoHandHeart", "heart", { also: [open] }), signCase("gesture-heart-overheadHeart", "heartHigh", { also: [open] }), signCase("gesture-time-out", "timeOut")];
 }
 
 /** Signs in which a digit lies on another one of its hand: a small heart, crossed fingers, and money. */
 function pads(): readonly IStagedCase[] {
-  const { Thumb, Middle, Ring, Little } = FINGERS.one;
-  const crossing: fingerBends.IFingers = { Thumb, Index: [0, 0, 0, -6], Ring, Little };
+  const { Thumb, Ring, Little } = FINGERS.one;
   // The pad of the middle finger lies on the back of the index, so both look the same way.
-  const behind = (side: AutoMovieHumanSide) => shifted(onPart("a", `${side}IndexPad`), { y: -0.014 });
+  const behind = (side: AutoMovieHumanSide) => shifted(onPart("a", `${side}IndexPad`), { y: limbs.arm(-0.024) });
   const hidden = (name: string, side: AutoMovieHumanSide, on: string): IStagedCase => touchCase(`gesture-cross-fingers-${name}`, {
-    touches: [{ arrives: 0.6, lasts: 1.5, ends: [[`${side}HandBack`, on, 45], [`${side}MiddlePad`, facing(behind(side)), 40]], fingers: { [side]: crossing } }], wears: SMILE,
+    touches: [{ arrives: 0.6, lasts: 1.5, ends: [[`${side}HandBack`, on, 45], [`${side}MiddlePad`, facing(behind(side)), 40]], fingers: { [side]: { Thumb, Index: [0, 0, 0, -6], Ring, Little } } }], wears: SMILE,
   });
-  const rubs = Array.from({ length: 8 }, (_, index): handCase.IStroke => ({
-    arrives: index === 0 ? 0.4 : 0.14, meets: [["rightThumbPad", facing(onPart("a", index % 2 === 0 ? "rightIndexPad" : "rightMiddlePad")), tilted(60)]],
-    hands: { right: {
-      fingers: { Index: [45, 50, 30], Middle: [47, 52, 30], Ring: [70, 80, 50], Little: [70, 80, 50] },
-      at: { out: 0.16, up: -0.01, ahead: 0.25, fingers: { x: -0.2, y: 0.6, z: 1 }, palm: { x: -0.3, y: 1, z: 0 } },
-    } },
-  }));
   return [
-    handCase("gesture-heart-fingerHeart", {
-      wears: { ...SMILE, "head.abduction": 6 }, strokes: [{
-        arrives: 0.4, lasts: 1.4, meets: [["rightThumbPad", facing(onPart("a", "rightIndexPad")), tilted(60)]],
-        hands: { right: { fingers: { Index: [30, 45, 30], Middle, Ring, Little }, at: { from: "head", out: 0.14, up: 0, ahead: 0.17, fingers: { x: -0.2, y: 1, z: 0.1 }, palm: { x: -0.1, y: 0, z: 1 } } } },
-      }],
-    }),
-    handCase("gesture-cross-fingers-hopeful", {
-      wears: FACES.hopeful, strokes: [{
-        arrives: 0.4, lasts: 1.5, meets: [["rightMiddlePad", behind("right"), tilted(40)]],
-        hands: { right: { fingers: crossing, at: { out: 0.2, up: 0.12, ahead: 0.22, fingers: { x: 0, y: 1, z: 0.1 }, palm: { x: -0.2, y: 0, z: 1 } } } },
-      }],
-    }),
+    signCase("gesture-heart-fingerHeart", "heartOfFingers"), signCase("gesture-cross-fingers-hopeful", "crossFingers"),
     // Out of sight, on the loins or higher up at the side.
     hidden("behindBack", "left", "lowerBack"), hidden("kidney", "right", "rightKidney"),
-    // The thumb goes from one finger to the next and back, four times.
-    handCase("gesture-money-rub", { strokes: [rubs[0]!, ...rubs.slice(1)], wears: FACES.sly }),
+    signCase("gesture-money-rub", "money"),
   ];
 }
 
 /** A tip is drawn past the throat from the other side to the own one, and does not touch it. */
 function cuts(): readonly IStagedCase[] {
-  const place = (surface: "IndexTip" | "MiddleTip", out: number): handAt.IPlace => ({ from: "neck", surface, out, up: 0.04, ahead: 0.11, fingers: { x: -1, y: 0, z: -0.15 }, palm: { x: 0, y: -1, z: 0 } });
-  const cut = (name: string, side: AutoMovieHumanSide, surface: "IndexTip" | "MiddleTip", fingers: fingerBends.IFingers, count: number, slash: number, hold: number, wears: playRows.IShown): IStagedCase => {
-    const [first, ...others] = Array.from({ length: count }, (_, index): readonly handCase.IStroke[] => [
-      { arrives: index === 0 ? 0.4 : slash, hands: { [side]: { fingers, at: place(surface, -0.06) } } },
-      { arrives: slash, lasts: index === count - 1 ? hold : 0, hands: { [side]: { at: place(surface, 0.08) } } },
-    ]).flat();
-    return handCase(`gesture-cut-throat-${name}`, { strokes: [first!, ...others], wears });
-  };
-  return [
-    cut("threat", "right", "IndexTip", FINGERS.one, 1, 0.3, 0.25, pair({ browDown: 0.72, eyeSquint: 0.4, mouthPress: 0.5 })),
-    cut("offAir", "left", "MiddleTip", FINGERS.flat, 3, 0.27, 0, pair({ browDown: 0.35, mouthPress: 0.45, nostrilDilate: 0.3 })),
-  ];
+  return [signCase("gesture-cut-throat-threat", "cutThroat"), signCase("gesture-cut-throat-offAir", "cutTake", { side: "left" })];
 }
 
 /**
@@ -175,11 +127,14 @@ function fingerGun(shots: 1 | 2): IStagedCase {
 
 /** The fingers take one shape after another while the hand stays where it is. */
 function spelling(): IStagedCase {
-  const place: handAt.IPlace = { out: 0.15, up: 0.1, ahead: 0.24, fingers: UP, palm: AHEAD };
-  const letter = (index: number, middle: number, arrives: number): handCase.IStroke => ({
-    arrives, lasts: 0.15, hands: { right: { at: place, fingers: { Index: [index, index, index / 2], Middle: [middle, middle, middle / 2] } } },
+  const letter = (index: number, middle: number, arrives: number): AutoMovieMotionSign.IPhrase.ISaid => ({
+    sign: {
+      near: { lead: { at: { out: 0.26, up: 0.17, ahead: 0.41, fingers: UP, palm: AHEAD }, fingers: { Index: [index, index, index / 2], Middle: [middle, middle, middle / 2] } } }, times: { arrives, lasts: 0.15, back: 0.6 },
+    },
   });
-  return handCase("expressive-fingerspell", { back: 0.6, strokes: [letter(0, 80, 0.6), letter(0, 0, 0.2), letter(80, 0, 0.2)] });
+  return standingCase("expressive-fingerspell", 2.65, () => [
+    AutoMovieMotionSign.phrase({ id: "gesture", location: here(), from: at(STAGE_START.id, 0.3), body: "a", stood: STAGE_START, signs: [letter(0, 80, 0.6), letter(0, 0, 0.2), letter(80, 0, 0.2)] }),
+  ]);
 }
 
 /** A palm comes to a wall that is not there, stays on it and goes away. */
@@ -204,9 +159,4 @@ function spread(side: AutoMovieHumanSide): IAutoMovieStagingCondition {
 const UP = { x: 0, y: 1, z: 0 };
 const AHEAD = { x: 0, y: 0, z: 1 };
 
-/** Fingers that meet a palm stand square to it within twenty degrees. */
-const TWENTY = { type: "bounded", least: -20, most: 20 } as const;
-
-/** The two fingers of a heart that touch nothing. */
-const ARCHED: fingerBends.IFingers = { Ring: [40, 42, 20], Little: [40, 42, 20] };
-const { smile: SMILE, grin: GRIN } = FACES;
+const { smile: SMILE } = FACES;

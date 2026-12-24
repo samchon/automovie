@@ -18,6 +18,9 @@ import { footRaised } from "./footRaised";
 import { footing } from "./footing";
 import type { handAt } from "./handAt";
 import { handCase } from "./handCase";
+import { signCase } from "./signCase";
+import { SIGNS } from "../../../internal/sign/SIGNS";
+import { AutoMovieMotionStance } from "../../../templates/locomotion/walking/AutoMovieMotionStance";
 import { hopping } from "./hopping";
 import { limbs } from "./limbs";
 import { onSides } from "./onSides";
@@ -26,9 +29,6 @@ import { promised } from "./promised";
 import { still } from "../../../internal/expression/still";
 import { swung } from "./swung";
 import { shoulders } from "../../../internal/expression/shoulders";
-import { facing } from "../../../internal/statement/facing";
-import { tilted } from "../../../internal/whole-body/tilted";
-import { touchCase } from "./touchCase";
 
 /**
  * Triumph, joy, rage, shyness, shame and welcome of the whole body.
@@ -36,25 +36,19 @@ import { touchCase } from "./touchCase";
  * All places, degrees and seconds are chosen.
  */
 export function emoteCases(): readonly IStagedCase[] {
-  return [...triumphs(), ...joys(), ...rages(), shy(), ashamed(), ...welcomes()];
+  return [...triumphs(), ...joys(), ...rages(), signCase("emote-shy", "shy"), signCase("emote-ashamed", "hideFace"), ...welcomes()];
 }
 
 /** Both fists shake over the head and stay up. */
 function triumphs(): readonly IStagedCase[] {
-  const shaken = (name: string, near: Pick<handAt.IPlace, "out" | "up" | "ahead">, far: Pick<handAt.IPlace, "out" | "up" | "ahead">, [first, second]: readonly [handAt.IPlace["fingers"], handAt.IPlace["fingers"]]): IStagedCase => {
-    const [count, palm] = [4, { x: -0.3, y: 0, z: 1 }];
-    return handCase(`emote-victory-${name}`, {
-      strokes: swung({ hands: onSides({ fingers: FINGERS.fist, at: { ...near, fingers: first, palm } }) }, { hands: onSides({ at: { ...far, fingers: second, palm } }) }, { arrives: 0.35, count, cycle: 0.28, rests: 0.8 }),
-      wears: { ...FACES.grin, "chest.flexion": -8, "head.flexion": -12 }, back: 0.6,
-      also: ["stroke0", `stroke${2 * count}`].flatMap((stroke) => over(stroke, 0.15)),
-    });
-  };
+  const straight = { out: 0.31, palm: { x: -0.3, y: 0, z: 1 } } as const;
+  const up = ["shown", "leaves"].flatMap((moment) => over(moment, 0.15));
   return [
-    // The arms make a V.
-    shaken("standing", { out: 0.44, up: 0.7, ahead: 0.07 }, { out: 0.47, up: 0.61, ahead: 0.11 }, [{ x: 0.35, y: 1, z: 0 }, { x: 0.25, y: 1, z: 0.2 }]),
-    // They go straight up.
-    spun(),
-    shaken("overhead", { out: 0.18, up: 0.77, ahead: 0.03 }, { out: 0.18, up: 0.7, ahead: 0.1 }, [UP, { x: 0, y: 1, z: 0.2 }]),
+    // The arms make a V, or go straight up.
+    signCase("emote-victory-standing", "triumph", { also: up }), spun(),
+    signCase("emote-victory-overhead", {
+      ...SIGNS.triumph, near: { ...SIGNS.triumph.near, lead: { fingers: FINGERS.fist, at: { ...straight, up: 1.33, ahead: 0.05, fingers: UP } } }, far: { lead: { at: { ...straight, up: 1.21, ahead: 0.17, fingers: { x: 0, y: 1, z: 0.2 } } } },
+    }, { also: up }),
   ];
 }
 
@@ -64,7 +58,7 @@ function spun(): IStagedCase {
   const flies: number = hopping.airtime(apex);
   const wears: playRows.IShown = { ...FACES.grin, "head.flexion": -6 };
   return handCase("emote-victory-spinning", {
-    stands: () => hopping({ crouches: [BEGIN, crouch], sinks: limbs.leg(0.2), pushes: push, apex, settles: recover, turns: 1 }), back: recover,
+    stands: () => hopping({ still: BEGIN, sinks: crouch, dips: 0.2, pushes: push, apex, turns: 1 }), back: recover,
     strokes: [
       { arrives: crouch, hands: onSides({ fingers: FINGERS.fist, at: { out: limbs.arm(0.35), up: limbs.arm(-0.3), ahead: limbs.arm(0.35), fingers: { x: 0, y: 0.4, z: 1 }, palm: { x: -1, y: 0, z: 0 } } }) },
       { arrives: push, lasts: flies, hands: onSides({ at: { out: limbs.arm(0.35), up: limbs.arm(1.25), ahead: limbs.arm(0.05), fingers: UP, palm: { x: -0.3, y: 0, z: 1 } } }) },
@@ -73,34 +67,15 @@ function spun(): IStagedCase {
   });
 }
 
-/** Hands clasped low before the body, raised shoulders, and a head that is lowered and turned away. */
-function shy(): IStagedCase {
-  return handCase("emote-shy", {
-    back: 0.7, wears: { ...FACES.sheepish, "head.flexion": 12, "head.twist": -14, "head.abduction": 6, "chest.flexion": 4, "spine.twist": -4, ...shoulders({ up: 12, ahead: 6 }) },
-    strokes: [{
-      arrives: 0.6, lasts: 1.6, meets: [["rightPalm", facing(onPart("a", "leftHandBack")), tilted(50)]],
-      hands: { left: { fingers: FINGERS.clasped, at: { out: 0, up: limbs.arm(-0.7), ahead: limbs.arm(0.3), fingers: { x: -0.6, y: -0.8, z: 0.1 }, palm: { x: 0, y: 0, z: -1 } } }, right: { fingers: FINGERS.clasped } },
-    }],
-  });
-}
-
-/** Both palms hide the face, and the back and the shoulders close over them. */
-function ashamed(): IStagedCase {
-  return touchCase("emote-ashamed", {
-    touches: [{ arrives: 0.7, lasts: 1.6, ends: [["leftPalm", "leftCheek", 50], ["rightPalm", "rightCheek", 50]], fingers: { left: FINGERS.flat, right: FINGERS.flat } }], back: 0.8,
-    wears: { ...FACES.aching, "head.flexion": 20, "neck.flexion": 8, "chest.flexion": 10, ...shoulders({ up: 6, ahead: 12 }) },
-  });
-}
-
 /** The hands swing from behind the hips to over the head, and both feet leave the ground. */
 function joys(): readonly IStagedCase[] {
   return ([
-    ["glad", { crouch: 0.35, sinks: limbs.leg(0.13), push: 0.22, apex: 0.18, recover: 0.6 }, { ...FACES.smile, "chest.flexion": -6, "head.flexion": -8 }],
-    ["ecstatic", { crouch: 0.4, sinks: limbs.leg(0.2), push: 0.24, apex: 0.35, recover: 0.7 }, { ...FACES.grin, "chest.flexion": -10, "head.flexion": -14 }],
-  ] as const).map(([manner, { crouch, sinks, push, apex, recover }, wears]) => {
+    ["glad", { crouch: 0.35, dips: 0.13, push: 0.22, apex: 0.18, recover: 0.6 }, { ...FACES.smile, "chest.flexion": -6, "head.flexion": -8 }],
+    ["ecstatic", { crouch: 0.4, dips: 0.2, push: 0.24, apex: 0.35, recover: 0.7 }, { ...FACES.grin, "chest.flexion": -10, "head.flexion": -14 }],
+  ] as const).map(([manner, { crouch, dips, push, apex, recover }, wears]) => {
     const flies: number = hopping.airtime(apex);
     return handCase(`emote-jump-for-joy-${manner}`, {
-      stands: () => hopping({ crouches: [BEGIN, crouch], sinks, pushes: push, apex, settles: recover }), back: recover,
+      stands: () => hopping({ still: BEGIN, sinks: crouch, dips, pushes: push, apex }), back: recover,
       strokes: [
         { arrives: crouch, hands: onSides({ fingers: FINGERS.eased, at: { out: 0.28, up: -0.3, ahead: -0.27, fingers: { x: 0.1, y: -0.8, z: -0.6 }, palm: { x: -1, y: 0, z: 0 } } }) },
         { arrives: push, lasts: flies, hands: onSides({ fingers: FINGERS.five, at: { out: 0.4, up: 0.72, ahead: 0.08, fingers: { x: 0.3, y: 1, z: 0 }, palm: { x: -0.2, y: 0, z: 1 } } }) },
@@ -122,12 +97,6 @@ function rages(): readonly IStagedCase[] {
   const raged = (manner: string, side: AutoMovieHumanSide, { near, far, shakes, arrives, stamps, lift, load, stamp, rest, thrust, leans, hold, back }: IRage): IStagedCase => {
     const [count, cycle] = shakes;
     const each: readonly number[] = Array.from({ length: stamps }, (_, index) => index);
-    const root = held(onPart("a"), STAGE_START);
-    // The standing foot is on the other side.
-    const hips = (x: number): IAutoMovieMotionPlacing => ({ frame: onPart("a"), in: root, place: { x: side === "right" ? x : -x }, spread: { distance: 0.02, angle: 5 } });
-    const foot = (part: string) => [`${side}Heel`, `${side}ToePads`].map((end) => ({ a: onPart("ground", "top"), b: onPart("a", end), hold: keptFrom(STAGE_START), ...spans(part), sets: null }));
-    const spans = (index: string) => index === "first" ? { from: "begin", to: "loaded" } : { from: `stamp${index}`, to: Number(index) === stamps - 1 ? null : `rested${index}` };
-    const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
     // The head leans back as far as the trunk leans forward, so the face looks ahead.
     const [chest, spine] = leans;
     const level: playRows.IShown = { ...FACES.stern, ...shoulders({ up: 10 }), "chest.flexion": chest, "spine.flexion": spine, "neck.flexion": 0, "head.flexion": -chest - spine };
@@ -136,23 +105,11 @@ function rages(): readonly IStagedCase[] {
       back, strokes: swung({ hands: onSides({ fingers: FINGERS.fist, at: near }) }, { hands: onSides({ at: far }) }, { arrives, count, cycle, rests: load + stamps * (stamp + rest) + hold }),
       also: [
         playRows("rages", BEGIN, [[0, still(level)], [arrives, level], [count * cycle + load, level], ...each.flatMap((): readonly playRows.IRow[] => [[stamp, thrown], [rest, level]]), [hold, level], [back, still(level)]]),
-        ...each.map((index) => promised(`the head is thrown ahead at stamp ${index}`, here(), at(`stamps/stamp${index}`),
-          { type: "distance", from: held(onPart("a", "head"), at(index === 0 ? "stamps/loaded" : `stamps/rested${index - 1}`)), to: onPart("a", "head"), along: AHEAD }, { least: 0.005 })),
+        ...each.map((index) => promised(`the head is thrown ahead at stamp ${index}`, here(), at(`stamps/tap${index}`),
+          { type: "distance", from: held(onPart("a", "head"), at(index === 0 ? "stamps/over" : `stamps/rested${index - 1}`)), to: onPart("a", "head"), along: AHEAD }, { least: 0.005 })),
       ],
-      stands: () => [AutoMovieMotionPassage.course({
-        id: "stamps", location: here(), from: STAGE_START, balanced: [{ bodies: ["a"], from: "begin", to: null }],
-        beats: [
-          beat("shaken", BEGIN + arrives + count * cycle), beat("loaded", load, { root: hips(0.09), sets: "shaken" }),
-          ...each.flatMap((index) => [
-            beat(`lifted${index}`, stamp / 2, { named: [footRaised(side, { x: 0, y: lift, z: 0 })], sets: index === 0 ? "loaded" : `rested${index - 1}` }),
-            beat(`stamp${index}`, stamp / 2), beat(`rested${index}`, rest, { root: hips(0.09) }),
-          ]),
-          beat("vented", hold, { root: hips(0) }),
-        ],
-        contacts: [
-          ...["Heel", "ToePads"].map((part) => ({ a: onPart("ground", "top"), b: onPart("a", `${other}${part}`), hold: keptFrom(STAGE_START), from: "begin", to: null, sets: null })),
-          ...foot("first"), ...each.flatMap((index) => foot(String(index))),
-        ],
+      stands: () => [AutoMovieMotionStance.tap({
+        id: "stamps", location: here(), from: STAGE_START, body: "a", side, with: "sole", count: stamps, cycle: stamp, rests: rest, still: BEGIN + arrives + count * cycle, loads: load, settles: hold, lifts: lift,
       })],
     });
   };
@@ -162,12 +119,12 @@ function rages(): readonly IStagedCase[] {
     // Beside oneself.
     raged("stamping", "right", {
       near: { ...raised, out: 0.24, up: 0.09, fingers: { x: 0, y: 1, z: 0.1 } }, far: { ...raised, out: 0.24, up: 0.05, ahead: 0.22, fingers: { x: 0, y: 1, z: 0.35 } },
-      shakes: [4, 0.22], arrives: 0.3, stamps: 3, lift: 0.18, load: 0.22, stamp: 0.32, rest: 0.12, thrust: 14, leans: [6, 10], hold: 0.6, back: 0.7,
+      shakes: [4, 0.22], arrives: 0.3, stamps: 3, lift: 0.19, load: 0.22, stamp: 0.32, rest: 0.12, thrust: 14, leans: [6, 10], hold: 0.6, back: 0.7,
     }),
     // Held in, with the fists at the sides.
     raged("seething", "left", {
       near: { ...low, out: 0.29, up: -0.35, fingers: { x: 0.1, y: -1, z: 0.1 } }, far: { ...low, out: 0.31, up: -0.34, fingers: { x: 0.15, y: -1, z: 0.1 } },
-      shakes: [6, 0.16], arrives: 0.35, stamps: 1, lift: 0.12, load: 0.25, stamp: 0.34, rest: 0.2, thrust: 10, leans: [0, 6], hold: 0.8, back: 0.8,
+      shakes: [6, 0.16], arrives: 0.35, stamps: 1, lift: 0.13, load: 0.25, stamp: 0.34, rest: 0.2, thrust: 10, leans: [0, 6], hold: 0.8, back: 0.8,
     }),
   ];
 }
@@ -184,7 +141,7 @@ interface IRage {
   /** Seconds until the fists are clenched. */
   readonly arrives: number;
 
-  /** How often the foot stamps, and the metres by which it is lifted. */
+  /** How often the foot stamps, and the legs by which it is lifted. */
   readonly stamps: number;
   readonly lift: number;
 

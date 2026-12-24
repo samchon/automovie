@@ -1,6 +1,8 @@
 import type { AutoMovieHumanSide, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import { bodyOf } from "../../../internal/statement/bodyOf";
+import { bounded } from "../../../internal/statement/bounded";
+import { onPart } from "../../../internal/statement/onPart";
 import { beat } from "../../../internal/whole-body/beat";
 import { foothold } from "../../../internal/whole-body/foothold";
 import { limbsOf } from "../../../internal/whole-body/limbsOf";
@@ -28,6 +30,9 @@ export namespace AutoMovieMotionJump {
     readonly flight: number;
     readonly ahead?: number;
 
+    /** Whole turns in the air to the left, negative to the right. None when absent. */
+    readonly turns?: number;
+
     /** A step of the other foot, off which it jumps, and the legs of it. Off both feet when absent. */
     readonly step?: { readonly free: AutoMovieHumanSide; readonly z: number };
 
@@ -41,7 +46,7 @@ export namespace AutoMovieMotionJump {
    * @returns The act with the moments `begin`, `still`, `low`, `takeoff`, `air`, half way through the
    *   flight, `land`, `absorbed`, `stood` and `end`. A step has `loads`, `passes` and `plants` before `low`.
    */
-  export function jump({ body, id, location, from, until, stood = from, still = STILL, dips = 0.215, sinks = SINKS, pushes = PUSHES, flight, ahead = 0, step, kicks }: IJump): IAutoMovieStagingGroup {
+  export function jump({ body, id, location, from, until, stood = from, still = STILL, dips = 0.215, sinks = SINKS, pushes = PUSHES, flight, ahead = 0, turns, step, kicks }: IJump): IAutoMovieStagingGroup {
     const { legs } = limbsOf(body);
     const { hipsAt, chestAt, footRaised, footing } = standsOn({ body, stood });
     const half: number = flight / 2;
@@ -57,7 +62,7 @@ export namespace AutoMovieMotionJump {
       beat("low", step === undefined ? sinks : 0.14, { root: hipsAt(legs({ y: -dips, z: start - (step === undefined ? 0.8 * dips : 0.054) })), named: [chestAt(legs({ z: start + 0.11 - 0.3 * dips }))], sets: step === undefined ? "still" : null }),
       beat("takeoff", pushes),
       // The knee of the free leg goes up with the body.
-      beat("air", half, step === undefined ? {} : { named: [footRaised(step.free, legs({ y: 0.67, z: start + ahead / 2 + 0.16 }))] }), beat("land", half),
+      beat("air", half, step === undefined ? {} : { named: [footRaised(step.free, legs({ y: 0.67, z: start + ahead / 2 + 0.16 }))] }), beat("land", half, turns === undefined ? {} : { turns: { from: "takeoff", frame: onPart(body), in: { type: "world" }, axis: { x: 0, y: 1, z: 0 }, count: turns, hold: { turnX: bounded(12), turnY: bounded(12), turnZ: bounded(12) } } }),
       beat("absorbed", 0.3, { root: hipsAt(legs({ y: -0.215, z: lands - 0.15 })), named: [chestAt(legs({ z: lands + 0.032 }))], sets: "land" }), beat("stood", 0.5, { root: hipsAt(legs({ z: lands })) }),
     ];
     const who = bodyOf.id(body);

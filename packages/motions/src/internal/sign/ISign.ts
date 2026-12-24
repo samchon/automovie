@@ -35,7 +35,7 @@ export namespace ISign {
     /** Until it stands. */
     readonly arrives: AutoMovieMotionWhen;
 
-    /** How often it goes to the far pose and comes back. 0 when absent. */
+    /** How often it goes to the far pose and comes back. After a half one it stands there at last, such as a hand that sweeps something away. 0 when absent. */
     readonly count?: number;
 
     /** Seconds there and back. Half a second when absent. */
@@ -75,8 +75,14 @@ export namespace ISign {
 
   /** A place in lengths of the arm, out to the own side of the hand, up and ahead. */
   export interface IPlace {
-    /** The link in whose axes it is counted. The chest when absent. */
+    /** The link in whose axes it is counted, or a temple as `leadTemple`, from which it goes out, up and ahead too. The chest when absent. */
     readonly from?: string;
+
+    /** Surface of the hand that is there, and that points where the fingers do. The palm when absent. */
+    readonly surface?: "Palm" | "IndexTip" | "MiddleTip";
+
+    /** Whether the hand may turn about its fingers, so that the palm looks where it is easy. It looks as stated when absent. */
+    readonly rolls?: boolean;
     readonly out: number;
     readonly up: number;
     readonly ahead: number;
@@ -92,13 +98,19 @@ export namespace ISign {
     readonly z: number;
   }
 
-  /** A site of a hand on another site, whose outward normals oppose each other. */
+  /** A site of a hand on another site, whose outward normals oppose each other unless it lies behind. */
   export interface IMeet {
     readonly end: string;
     readonly on: string;
 
     /** Lengths of the arm by which it stays off the skin, such as a palm behind a closed fist. It lies on it when absent. */
     readonly clear?: number;
+
+    /** Lengths of the arm by which it lies up from there, along `+Z` of the site: up on the head and the trunk, and to the fingers on a hand. */
+    readonly up?: number;
+
+    /** Whether both look the same way, such as the pad of a finger on the back of the next one. They look at each other when absent. */
+    readonly alike?: boolean;
 
     /** Which turns it holds. All are open when absent. */
     readonly hold?: IAutoMovieDirections;

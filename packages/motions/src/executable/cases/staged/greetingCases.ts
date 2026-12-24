@@ -1,32 +1,19 @@
 import { SIGNS } from "../../../internal/sign/SIGNS";
-import { AutoMovieGeometryRotationOperations, AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { AutoMovieHumanSide, IAutoMovieFrameOffset, IAutoMovieStagingGroup } from "@automovie/interface";
+import type { AutoMovieHumanSide } from "@automovie/interface";
 
-import { ZERO } from "../../../internal/statement/ZERO";
-import { bounded } from "../../../internal/statement/bounded";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
-import { held } from "../../../internal/statement/held";
-import { keptFrom } from "../../../internal/statement/keptFrom";
-import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
-import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
-import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
-import { FACES } from "../../../internal/expression/FACES";
+import { AutoMovieMotionBow } from "../../../templates/expression/expressive/AutoMovieMotionBow";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
-import { beat } from "../../../internal/whole-body/beat";
-import type { fingerBends } from "./fingerBends";
-import { footing } from "./footing";
-import type { handAt } from "./handAt";
 import { handCase } from "./handCase";
+import { limbs } from "./limbs";
 import { onSides } from "./onSides";
 import { playRows } from "./playRows";
 import { promised } from "./promised";
-import { setCase } from "./setCase";
-import { sized } from "../../../internal/whole-body/sized";
 import { signCase } from "./signCase";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { touchCase } from "./touchCase";
@@ -48,104 +35,48 @@ export function greetingCases(): readonly IStagedCase[] {
 function bows(): readonly IStagedCase[] {
   /** The palms are on the seams after a quarter of the way down. */
   const slid = (name: string, to: string, bow: IBow): IStagedCase => {
-    const { arrives, lasts, back } = bow;
+    const { lowers, stays, rises } = bow;
     const palms = (site: string): touchCase.ITouch["ends"] => [["leftPalm", `left${site}`], ["rightPalm", `right${site}`]];
     return touchCase(`gesture-bow-${name}`, {
-      ...bowed(bow), back,
-      touches: [{ arrives: arrives / 4, lasts: 0.03, ends: palms("ThighOuter"), fingers: { left: FINGERS.flat, right: FINGERS.flat } }, { arrives: (3 * arrives) / 4 - 0.03, lasts, ends: palms(to) }],
+      ...bowed(bow), back: rises,
+      touches: [{ arrives: lowers / 4, lasts: 0.03, ends: palms("ThighOuter"), fingers: { left: FINGERS.flat, right: FINGERS.flat } }, { arrives: (3 * lowers) / 4 - 0.03, lasts: stays, ends: palms(to) }],
     });
   };
-  const [polite, formal] = [{ degrees: 30, behind: 0.05, arrives: 0.7, lasts: 0.6, back: 0.9 }, { degrees: 45, behind: 0.085, arrives: 0.9, lasts: 1, back: 1.2 }];
+  const [polite, formal] = [{ degrees: 30, lowers: 0.7, stays: 0.6, rises: 0.9 }, { degrees: 45, lowers: 0.9, stays: 1, rises: 1.2 }];
   return [
-    slid("casual", "ThighFront", { degrees: 15, behind: 0.02, arrives: 0.45, lasts: 0.3, back: 0.6 }),
+    slid("casual", "ThighFront", { degrees: 15, lowers: 0.45, stays: 0.3, rises: 0.6 }),
     handCase("gesture-bow-polite", {
-      ...bowed(polite), back: polite.back,
+      ...bowed(polite), back: polite.rises,
       strokes: [{
-        arrives: polite.arrives, lasts: polite.lasts, meets: [["rightPalm", facing(onPart("a", "leftHandBack")), tilted(20)]],
-        hands: { left: { fingers: FINGERS.flat, at: { out: 0.04, up: -0.33, ahead: 0.17, fingers: { x: -0.8, y: -0.6, z: 0 }, palm: { x: 0, y: 0, z: -1 } } }, right: { fingers: FINGERS.flat } },
+        arrives: polite.lowers, lasts: polite.stays, meets: [["rightPalm", facing(onPart("a", "leftHandBack")), tilted(20)]],
+        hands: { left: { fingers: FINGERS.flat, at: { out: limbs.arm(0.07), up: limbs.arm(-0.57), ahead: limbs.arm(0.29), fingers: { x: -0.8, y: -0.6, z: 0 }, palm: { x: 0, y: 0, z: -1 } } }, right: { fingers: FINGERS.flat } },
       }],
     }),
     touchCase("gesture-bow-formal", {
-      ...bowed(formal), back: formal.back, touches: [{ arrives: formal.arrives, lasts: formal.lasts, ends: [["rightPalm", "leftChest"]], fingers: { right: FINGERS.flat } }],
+      ...bowed(formal), back: formal.rises, touches: [{ arrives: formal.lowers, lasts: formal.stays, ends: [["rightPalm", "leftChest"]], fingers: { right: FINGERS.flat } }],
     }),
-    slid("deepApology", "Knee", { degrees: 70, behind: 0.13, arrives: 1.1, lasts: 1.8, back: 1.45 }),
+    slid("deepApology", "Knee", { degrees: 70, lowers: 1.1, stays: 1.8, rises: 1.45 }),
   ];
 }
 
 /** How deep a bow is, and when. */
-interface IBow {
-  /** Degrees by which the trunk leans. */
-  readonly degrees: number;
-
-  /** Metres by which the hips go back. */
-  readonly behind: number;
-
-  /** Seconds down, there and up. */
-  readonly arrives: number;
-  readonly lasts: number;
-  readonly back: number;
-}
+type IBow = Pick<AutoMovieMotionBow.IBow, "degrees" | "lowers" | "stays" | "rises">;
 
 /** The act `bow`, whose trunk is down from `low` to `left`. */
-function bowed({ degrees, behind, arrives, lasts, back }: IBow): Required<Pick<handCase.IShown, "stands" | "also">> {
-  // The chest is about 0.28 m over the hips.
-  const down = { root: setCase.hipsAt({ y: -0.01, z: -behind }), named: [setCase.chestAt({ z: 0.28 * Math.sin((degrees * Math.PI) / 180) - behind })] };
+function bowed(bow: IBow): Required<Pick<handCase.IShown, "stands" | "also">> {
   return {
-    stands: () => [AutoMovieMotionPassage.course({
-      id: "bow", location: here(), from: STAGE_START, balanced: [{ bodies: ["a"], from: "begin", to: null }],
-      beats: [
-        beat("still", 0.3), beat("low", arrives, { ...down, sets: "still" }), beat("left", lasts, down),
-        beat("risen", back, { root: setCase.hipsAt({}), named: [setCase.chestAt({})] }),
-      ],
-      contacts: ["leftHeel", "leftToePads", "rightHeel", "rightToePads"].map((part) => footing(part, {}, { from: "begin", to: null, sets: null })),
-    })],
+    stands: () => [AutoMovieMotionBow.bow({ ...bow, id: "bow", location: here(), from: STAGE_START, body: "a" })],
     also: ["low", "left"].map((moment) => promised(`the trunk is down at ${moment}`, here(), at(`bow/${moment}`), {
       type: "angle", a: { type: "world" }, axisA: UP, b: { type: "aimed", from: onPart("a"), axis: UP, toward: onPart("a", "neck") }, axisB: UP,
-    }, { least: degrees - 10, most: degrees + 10 })),
+    }, { least: bow.degrees - 10, most: bow.degrees + 10 })),
   };
 }
 
 /** The tip of the index is at the temple, or at the brim of a hat, with the palm as the service has it. */
 function salutes(): readonly IStagedCase[] {
-  const flat: fingerBends.IFingers = { ...FINGERS.flat, Thumb: FINGERS.one.Thumb };
-  const stroke = (side: AutoMovieHumanSide, arrives: number, lasts: number, fingers: fingerBends.IFingers, place: Parameters<typeof besideTemple>[1]): handCase.IStroke =>
-    ({ arrives, lasts, hands: { [side]: { fingers } }, meets: [[`${side}IndexTip`, besideTemple(side, place), SLANTED]] });
-  const us = { fingers: { x: -0.75, y: 0.65, z: 0.15 }, palm: { x: -0.2, y: -0.7, z: 0.6 } };
   return [
-    handCase("gesture-salute-militaryUS", { strokes: [stroke("right", 0.32, 1.2, flat, us)], back: 0.25 }),
-    handCase("gesture-salute-militaryBritish", { strokes: [stroke("right", 0.34, 1.2, flat, { fingers: { x: -0.75, y: 0.65, z: 0 }, palm: AHEAD })], back: 0.25 }),
-    // Two fingers flick off the temple.
-    handCase("gesture-salute-casualTwoFinger", {
-      strokes: [
-        stroke("left", 0.3, 0, FINGERS.paired, { fingers: { x: -0.6, y: 0.8, z: 0 }, palm: { x: 0, y: -0.2, z: 1 } }),
-        stroke("left", 0.2, 0.15, FINGERS.paired, { out: 0.1, up: 0.05, ahead: 0.13, fingers: { x: 0.2, y: 0.8, z: 0.6 }, palm: { x: -0.3, y: -0.4, z: 1 } }),
-      ],
-      wears: { "head.abduction": 5, ...FACES.sly }, back: 0.35,
-    }),
-    handCase("gesture-salute-brim", { strokes: [stroke("right", 0.32, 1.2, flat, { ...us, up: 0.06, ahead: 0.05 })], back: 0.25 }),
+    signCase("gesture-salute-militaryUS", "salute"), signCase("gesture-salute-militaryBritish", "salutePalmOut"), signCase("gesture-salute-casualTwoFinger", "saluteLightly", { side: "left" }), signCase("gesture-salute-brim", "saluteAtBrim"),
   ];
-}
-
-/**
- * A place for a fingertip at the temple of a side, or a length beside it, which goes with the head.
- *
- * The directions are those of a hand of that side, as in `handAt`. The normal of a temple looks out
- * and its `+Z` up, so its `+X` goes ahead on the left and back on the right.
- */
-function besideTemple(
-  side: AutoMovieHumanSide,
-  { out = 0, up = 0, ahead = 0, fingers, palm }: Pick<handAt.IPlace, "fingers" | "palm"> & Partial<Pick<handAt.IPlace, "out" | "up" | "ahead">>,
-): IAutoMovieFrameOffset {
-  const { normalize, scale } = AutoMovieGeometryVector3;
-  const inside = ({ x, y, z }: handAt.IPlace["fingers"]) => ({ x: side === "left" ? z : -z, y: x, z: y });
-  return {
-    type: "offset", from: onPart("a", `${side}Temple`),
-    by: {
-      position: { x: 0, y: 0, z: 0 },
-      rotation: AutoMovieGeometryRotationOperations.aimPlane(UP, AHEAD, normalize(inside(fingers)), scale(normalize(inside(palm)), -1), 0),
-    },
-    shift: { x: sized.times(ahead, side === "left" ? 1 : -1), y: out, z: up },
-  };
 }
 
 function waves(): readonly IStagedCase[] {
@@ -184,49 +115,17 @@ function calls(): readonly IStagedCase[] {
   ];
 }
 
-/**
- * One foot goes behind the other onto its toes, the hips sink and rise, and the foot comes back.
- * The hands spread beside a skirt.
- */
-function curtsy(depth: "light" | "formal", back: AutoMovieHumanSide): IStagedCase {
-  const { behind, across, sinks, nods, step, lower, holds, rise } = depth === "light"
-    ? { behind: 0.26, across: 0.13, sinks: 0.08, nods: 8, step: 0.4, lower: 0.5, holds: 0.3, rise: 0.6 }
-    : { behind: 0.31, across: 0.16, sinks: 0.2, nods: 16, step: 0.5, lower: 0.9, holds: 0.8, rise: 1.1 };
-  const front: AutoMovieHumanSide = back === "left" ? "right" : "left";
-  const root = held(onPart("a"), STAGE_START);
-  const low = (y: number): IAutoMovieMotionPlacing => ({ frame: onPart("a"), in: root, place: { y }, spread: { distance: 0.02, angle: 5 } });
-  const stands = (part: string, from: string, to: string | null) => ({ a: onPart("ground", "top"), b: onPart("a", part), hold: keptFrom(STAGE_START), from, to, sets: null });
-  // The outward normal of a sole looks down, so its +X goes to the right of the person.
-  const stood = (part: string) => held(onPart("a", part), STAGE_START);
-  const crosses = (): IAutoMovieStagingGroup => AutoMovieMotionPassage.course({
-    id: "curtsy", location: here(), from: STAGE_START, balanced: [{ bodies: ["a"], from: "begin", to: null }],
-    beats: [
-      beat("loaded", 0.3), beat("placed", step), beat("stroke", lower, { root: low(-sinks), sets: "placed" }), beat("left", holds, { root: low(-sinks) }),
-      beat("risen", rise, { root: low(0) }), beat("home", step), beat("settled", 0.3, { root: low(0) }),
-    ],
-    contacts: [
-      stands(`${front}Heel`, "begin", null), stands(`${front}ToePads`, "begin", null), stands(`${back}Heel`, "begin", "loaded"), stands(`${back}ToePads`, "begin", "loaded"),
-      // Behind it stands on its toes alone, and its heel may rise.
-      {
-        a: facing(shifted(stood(`${back}ToePads`), { x: back === "right" ? -across : across, z: -behind })), b: onPart("a", `${back}ToePads`),
-        hold: { x: ZERO, y: ZERO, z: ZERO, turnX: { type: "open" }, turnY: bounded(15), turnZ: bounded(15) },
-        from: "placed", to: "risen", sets: "loaded",
-      },
-      ...["Heel", "ToePads"].map((part) => ({ a: facing(stood(`${back}${part}`)), b: onPart("a", `${back}${part}`), from: "home", to: null, sets: "risen" })),
-    ],
-  });
+/** One foot goes behind the other, and the hands spread beside a skirt. */
+function curtsy(depth: "light" | "formal", behind: AutoMovieHumanSide): IStagedCase {
+  const { nods, ...sinks } = depth === "light" ? { sinks: 0.09, nods: 8, steps: 0.4, lowers: 0.5, stays: 0.3, rises: 0.6 } : { sinks: 0.215, nods: 16, steps: 0.5, lowers: 0.9, stays: 0.8, rises: 1.1 };
   return handCase(`gesture-curtsy-${depth}`, {
-    stands: () => [crosses()],
-    strokes: [{ arrives: step + lower, lasts: holds, hands: onSides({ fingers: FINGERS.eased, at: { out: 0.34, up: -0.22, ahead: 0.09, fingers: { x: 0.6, y: -1, z: 0.3 }, palm: { x: -0.4, y: -0.2, z: -1 } } }) }],
-    wears: { "head.flexion": nods }, back: rise + step + 0.3,
-    also: [promised("the swinging foot leaves the ground", here(), { type: "between", from: at("curtsy/loaded"), to: at("curtsy/placed"), share: 0.5 },
-      { type: "distance", from: onPart("ground", "top"), to: onPart("a", `${back}Heel`), along: UP }, { least: 0.005 })],
+    stands: () => [AutoMovieMotionBow.curtsy({ ...sinks, id: "curtsy", location: here(), from: STAGE_START, body: "a", behind })],
+    strokes: [{ arrives: sinks.steps + sinks.lowers, lasts: sinks.stays, hands: onSides({ fingers: FINGERS.eased, at: { out: limbs.arm(0.59), up: limbs.arm(-0.38), ahead: limbs.arm(0.16), fingers: { x: 0.6, y: -1, z: 0.3 }, palm: { x: -0.4, y: -0.2, z: -1 } } }) }],
+    wears: { "head.flexion": nods }, back: sinks.rises + sinks.steps + 0.3,
+    also: [promised("the swinging foot leaves the ground", here(), { type: "between", from: at("curtsy/still"), to: at("curtsy/placed"), share: 0.5 },
+      { type: "distance", from: onPart("ground", "top"), to: onPart("a", `${behind}Heel`), along: UP }, { least: 0.005 })],
   });
 }
 
 const UP = { x: 0, y: 1, z: 0 };
 const AHEAD = { x: 0, y: 0, z: 1 };
-
-/** A saluting hand has its slant within ten degrees. */
-const TEN = bounded(10);
-const SLANTED = { turnX: TEN, turnY: TEN, turnZ: TEN };

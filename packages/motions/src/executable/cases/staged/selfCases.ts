@@ -3,6 +3,7 @@ import type { AutoMovieHumanSide, IAutoMovieFrameOffset } from "@automovie/inter
 import { at } from "../../../internal/statement/at";
 import { during } from "../../../internal/statement/during";
 import { facing } from "../../../internal/statement/facing";
+import { signCase } from "./signCase";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import { onPart } from "../../../internal/statement/onPart";
@@ -38,7 +39,7 @@ function strokes(): readonly IStagedCase[] {
     handCase(`self-${name}`, { strokes: swung(first, second, { arrives: 0.5, count, cycle }) });
   return [
     // The palm comes down once on arrival and once at the end of each cycle.
-    stroke("pat-belly", on("rightPalm", beside("abdomen"), FINGERS.flat), on("rightPalm", beside("abdomen", { y: 0.06 }), FINGERS.flat), 2, 0.45),
+    signCase("self-pat-belly", "patBelly"),
     stroke("rub-nape", on("rightPalm", beside("nape"), FINGERS.eased), on("rightPalm", beside("nape", { z: -0.03 }), FINGERS.eased), 3, 0.6),
     // The finger draws from the middle of the forearm to the wrist and back.
     stroke("scratch-forearm", on("rightIndexTip", beside("leftForearm"), FINGERS.one), on("rightIndexTip", beside("leftWrist"), FINGERS.one), 4, 0.4),
@@ -52,15 +53,12 @@ function strokes(): readonly IStagedCase[] {
 
 /** Both hands lie where they were laid. */
 function holds(): readonly IStagedCase[] {
-  const both = (name: string, on: (side: AutoMovieHumanSide) => string, also: touchCase.IShown["also"] = []): IStagedCase => touchCase(`self-${name}`, {
-    touches: [{ arrives: 0.6, lasts: 1, ends: [["leftPalm", on("left"), 50], ["rightPalm", on("right"), 50]], fingers: { left: FINGERS.eased, right: FINGERS.eased } }], back: 0.6, also,
-  });
   return [
     // Each palm lies on the other arm, so the forearms cross over the chest.
-    both("hug", (side) => (side === "left" ? "rightUpperArmOuter" : "leftUpperArmOuter"), [
-      promised("the forearm is before the chest", here(), during(at("touch0/contact"), at("touch0/leaves")), { type: "distance", from: onPart("a", "sternum"), to: onPart("a", "leftForearm"), along: AHEAD }, { least: 0 }),
-    ]),
-    both("cover-ears", (side) => `${side}Ear`),
+    signCase("self-hug", "hugSelf", {
+      also: [promised("the forearm is before the chest", here(), during(at("gesture/shown"), at("gesture/leaves")), { type: "distance", from: onPart("a", "sternum"), to: onPart("a", "leftForearm"), along: AHEAD }, { least: 0 })],
+    }),
+    signCase("self-cover-ears", "coverEars"),
   ];
 }
 

@@ -1,7 +1,9 @@
 import { bounded } from "../statement/bounded";
 import { FACES } from "../expression/FACES";
 import { pair } from "../expression/pair";
+import { shoulders } from "../expression/shoulders";
 import { FINGERS } from "../whole-body/FINGERS";
+import type { IFingers } from "../whole-body/IFingers";
 import { tilted } from "../whole-body/tilted";
 import type { ISign } from "./ISign";
 
@@ -43,6 +45,70 @@ function called(open: ISign.IHand & { readonly at: ISign.IPlace }, curled: ISign
   return { near: { lead: open }, far: { lead: { fingers: curled, at: { ...open.at, fingers: pointing } } }, times: { arrives: 0.4, count, cycle, lasts: 0 } };
 }
 
+/** One hand is at a place and the other one lies flat on it, finger along finger. */
+function joined(fingers: IFingers, at: ISign.IPlace, bends: ISign.IPose["bends"] & object): ISign.IPose {
+  return { lead: { fingers }, other: { fingers, at }, meets: [{ end: "leadPalm", on: "otherPalm", hold: FLAT }], bends };
+}
+
+/** A site of the hand rests at a place of the body, or goes to another one and back. */
+function rubbed(end: string, fingers: IFingers, near: Omit<ISign.IMeet, "end" | "hold">, far: Omit<ISign.IMeet, "end" | "hold">, times: ISign.ITimes, more: Partial<Omit<ISign, "near" | "far" | "times">> & Pick<ISign.IPose, "bends"> = {}): ISign {
+  const { bends, ...others } = more;
+  const on = (meet: Omit<ISign.IMeet, "end" | "hold">): readonly ISign.IMeet[] => [{ end, hold: tilted(50), ...meet }];
+  return { near: { lead: { fingers }, meets: on(near), ...(bends === undefined ? {} : { bends }) }, far: { meets: on(far) }, times, ...others };
+}
+
+/** Both hands on the own body, each at the site of its side. */
+function laid(on: string, tilt: number, times: ISign.ITimes, more: Partial<Omit<ISign, "near" | "far" | "times">> & Pick<ISign.IPose, "bends"> = {}): ISign {
+  const { bends, ...others } = more;
+  const hold = tilted(tilt);
+  return {
+    near: { lead: { fingers: FINGERS.eased }, meets: [{ end: "leadPalm", on: `lead${on}`, hold }, { end: "otherPalm", on: `other${on}`, hold }], ...(bends === undefined ? {} : { bends }) },
+    both: true, times, ...others,
+  };
+}
+
+/** A back that rounds and a head that hangs. */
+function slumped(chest: number, head: number, times: ISign.ITimes): ISign {
+  return { near: { bends: { "chest.flexion": chest, "head.flexion": head, ...shoulders({ up: -chest / 4, ahead: chest / 2 }) } }, times, face: FACES.defeated };
+}
+
+/** The tip of the index at the temple, or beside it. */
+function saluted(fingers: ISign.IDirection, palm: ISign.IDirection, { up = 0, ahead = 0 }: Partial<Pick<ISign.IPlace, "up" | "ahead">> = {}): ISign {
+  return { near: { lead: { fingers: { ...FINGERS.flat, Thumb: FINGERS.one.Thumb }, at: { from: "leadTemple", surface: "IndexTip", out: 0, up, ahead, fingers, palm } } }, times: { arrives: 0.32, lasts: 1.2, back: 0.25 } };
+}
+
+/** The palms are on each other within ten degrees. */
+const FLAT = { turnX: bounded(10), turnY: bounded(10), turnZ: bounded(10) };
+
+/** To the other hand. */
+const INWARD = { x: -1, y: 0, z: 0 } as const;
+const UPRIGHT = { fingers: { x: 0, y: 1, z: 0.25 }, palm: INWARD } as const;
+
+/** A beat: raised, struck, raised and struck. */
+const BEATEN: ISign.ITimes = { arrives: 0.4, count: 1.5, cycle: 0.45, lasts: 0.2 };
+const RINGED = [{ end: "leadIndexTip", on: "leadThumbTip" }] as const;
+
+/** Laced fingers with the palms to the body. */
+const LACED: ISign.IHand = { fingers: FINGERS.clasped, at: { out: 0.07, up: 0, ahead: 0.4, fingers: { x: -1, y: 0.2, z: 0 }, palm: BACK } };
+
+/** The tips of the index, the middle finger and the thumb of both hands meet, and the palms stay apart. */
+const HEART = { meets: ["ThumbTip", "IndexTip", "MiddleTip"].map((tip) => ({ end: `lead${tip}`, on: `other${tip}` })) };
+const ARCHED: IFingers = { Ring: [40, 42, 20], Little: [40, 42, 20] };
+const ARCHES: IFingers = { ...ARCHED, Thumb: [10, 0, 0], Index: [35, 40, 20], Middle: [38, 42, 20] };
+
+/** The thumb runs over the index and the middle finger. */
+const PAID: ISign.IHand & { readonly at: ISign.IPlace } = { fingers: { Index: [45, 50, 30], Middle: [47, 52, 30], Ring: [70, 80, 50], Little: [70, 80, 50] }, at: { out: 0.28, up: -0.02, ahead: 0.43, fingers: { x: -0.2, y: 0.6, z: 1 }, palm: { x: -0.3, y: 1, z: 0 } } };
+
+/** Curved, the fingers together. */
+const CUPPED: IFingers = { Thumb: [10, 10, 10], Index: [20, 20, 10], Middle: [22, 22, 10], Ring: [24, 24, 10], Little: [26, 26, 10] };
+
+/** The index bent under the chin with the thumb beside it. */
+const CRADLING: IFingers = { Thumb: [15, 15, 10], Index: [35, 55, 25], Middle: [65, 75, 40], Ring: [70, 80, 45], Little: [70, 80, 45] };
+
+/** The middle finger pressed on the thumb, and struck into the palm. */
+const PRESSED: IFingers = { Thumb: [25, 25, 15], Index: [20, 30, 15], Ring: [80, 90, 60], Little: [80, 90, 60] };
+const SNAPPED = { out: 0.33, up: 0.16, ahead: 0.4, palm: { x: -1, y: 0.1, z: 0.2 } } as const;
+
 const THUMB: ISign.IPlace = { out: 0.24, up: 0.02, ahead: 0.47, fingers: { x: -0.5, y: 0, z: 1 }, palm: { x: -1, y: 0, z: -0.5 } };
 const COUNTED: ISign.IPlace = { out: 0.26, up: 0.17, ahead: 0.41, fingers: UP, palm: AHEAD };
 const UPWARD = { x: -0.2, y: 1, z: 0 } as const;
@@ -61,6 +127,25 @@ const CLAP: Readonly<Record<"waits" | "struck" | "opens", ISign.IPlace>> = {
   opens: { out: 0.14, up: 0.05, ahead: 0.43, fingers: { x: -0.4, y: 1, z: 0.7 }, palm: { x: -1, y: -0.3, z: 0 } },
 };
 const HIGH = { fingers: { x: -0.3, y: 1, z: 0.7 } } as const;
+const WEIGHED: readonly [ISign.IPlace, ISign.IPlace] = [
+  { out: 0.38, up: -0.21, ahead: 0.45, fingers: { x: 0.2, y: 0.1, z: 1 }, palm: UP }, { out: 0.38, up: 0.05, ahead: 0.45, fingers: { x: 0.2, y: 0.1, z: 1 }, palm: UP },
+];
+const QUOTED: ISign.IPlace = { out: 0.34, up: 0.34, ahead: 0.31, fingers: UP, palm: AHEAD };
+const HEARTED: Readonly<Record<"near" | "high", ISign.IPlace>> = {
+  near: { out: 0.1, up: 0.05, ahead: 0.47, fingers: { x: -0.75, y: 1, z: 0 }, palm: { x: -1, y: -0.75, z: 0 } },
+  high: { from: "head", out: 0.12, up: 0.59, ahead: 0, fingers: { x: -1, y: -0.6, z: 0 }, palm: { x: 0.6, y: -1, z: 0 } },
+};
+const CUT = { from: "neck", rolls: true, up: 0.07, ahead: 0.19, fingers: { x: -1, y: 0, z: -0.15 }, palm: DOWN } as const;
+const PLEADING = { "spine.flexion": 6, "head.flexion": -6, ...shoulders({ up: 6, ahead: 5 }) };
+const WATCHED: ISign.IPlace = { out: -0.09, up: 0.24, ahead: 0.47, fingers: { x: -1, y: 0.1, z: 0.1 }, palm: { x: 0, y: -1, z: 0.25 } };
+
+/** The index and the middle finger side by side, the others folded. */
+const TWO_PADS: IFingers = { Thumb: [10, 20, 20], Index: [20, 20, 10], Middle: [20, 20, 10], Ring: [65, 75, 45], Little: [70, 80, 45] };
+
+/** One palm slides along the other one. */
+function rubbedPalms(up: number): ISign.IPose {
+  return { lead: { fingers: FINGERS.flat }, other: { fingers: FINGERS.flat, at: { out: 0.01, up: 0, ahead: 0.38, fingers: { x: -0.25, y: 0.5, z: 1 }, palm: INWARD } }, meets: [{ end: "leadPalm", on: "otherPalm", up, hold: FLAT }] };
+}
 const LEANS = { bends: { "head.abduction": -6 } } as const;
 const NODS = { bends: { "head.flexion": 6 }, face: FACES.smile } as const;
 
@@ -172,4 +257,164 @@ export const SIGNS = {
     near: { lead: { fingers: FINGERS.eased, at: { out: 0.07, up: 0.02, ahead: 0.47, fingers: { x: -0.9, y: 0.1, z: 0.35 }, palm: { x: 0, y: -0.8, z: 0.6 } } }, bends: { "head.flexion": 18 } },
     times: { arrives: 0.5, lasts: 0.8 }, looks: "leadWrist",
   },
+
+  // Beside speech: beats on a stress by a flick, a tap, a hand that opens and a ring of thumb and index, and the edge of a hand.
+  beat: swayed("eased", { out: 0.22, up: -0.14, ahead: 0.47, fingers: { x: -0.3, y: 0.5, z: 1 }, palm: { x: -1, y: 0.4, z: 0 } }, { out: 0.24, up: -0.21, ahead: 0.5, fingers: { x: -0.2, y: -0.3, z: 1 }, palm: { x: -1, y: 0.4, z: 0 } }, BEATEN),
+  beatDown: swayed("eased", { out: 0.22, up: -0.1, ahead: 0.47, fingers: { x: -0.3, y: 0, z: 1 }, palm: { x: -1, y: -0.6, z: 0 } }, { out: 0.22, up: -0.24, ahead: 0.47, fingers: { x: -0.3, y: 0, z: 1 }, palm: { x: -1, y: -0.6, z: 0 } }, BEATEN),
+  beatOpen: {
+    near: { lead: { fingers: FINGERS.rounded, at: { out: 0.22, up: -0.14, ahead: 0.45, fingers: { x: -0.4, y: 0.2, z: 1 }, palm: { x: -0.5, y: 1, z: 0 } } } },
+    far: { lead: { fingers: FINGERS.five, at: { out: 0.28, up: -0.21, ahead: 0.5, fingers: { x: 0, y: 0.1, z: 1 }, palm: UPWARD } } }, times: BEATEN,
+  },
+  beatPinched: {
+    near: { lead: { fingers: FINGERS.ring, at: { out: 0.19, up: -0.07, ahead: 0.47, fingers: { x: -0.3, y: 0.6, z: 1 }, palm: { x: -0.4, y: -0.3, z: 1 } } }, meets: RINGED },
+    far: { lead: { at: { out: 0.19, up: -0.17, ahead: 0.52, fingers: { x: -0.3, y: 0.2, z: 1 }, palm: { x: -0.4, y: -0.8, z: 1 } } }, meets: RINGED }, times: BEATEN,
+  },
+  chop: swayed("flat", { out: 0.16, up: 0.07, ahead: 0.43, fingers: { x: 0, y: 0.7, z: 1 }, palm: INWARD }, { out: 0.16, up: -0.21, ahead: 0.5, fingers: AHEAD, palm: INWARD }, BEATEN, { bends: { "head.flexion": 5 } }),
+  chopPinched: {
+    near: { lead: { fingers: FINGERS.ring, at: { out: 0.16, up: 0.12, ahead: 0.43, fingers: { x: -0.2, y: 0.8, z: 1 }, palm: { x: -0.6, y: 0, z: 1 } } }, meets: RINGED, bends: { "head.flexion": 5 } },
+    far: { lead: { at: { out: 0.16, up: -0.12, ahead: 0.52, fingers: { x: -0.2, y: 0.2, z: 1 }, palm: { x: -0.6, y: -1, z: 0.6 } } }, meets: RINGED }, times: BEATEN,
+  },
+
+  // Oneself, somebody behind, a thing that is offered or that is tiny.
+  pointAtSelf: { near: { lead: { fingers: FINGERS.eased }, meets: [{ end: "leadPalm", on: "sternum", hold: tilted(35) }] }, times: { arrives: 0.5, lasts: 0.5 } },
+  pointBehind: shown("thumbUp", { out: 0.41, up: 0.34, ahead: 0.26, fingers: UP, palm: INWARD }, { times: { arrives: 0.5, lasts: 0.5 } }),
+  present: shown("five", { out: 0.28, up: -0.16, ahead: 0.52, fingers: { x: 0.1, y: 0.1, z: 1 }, palm: UPWARD }, { times: { arrives: 0.5, lasts: 0.5 } }),
+  tiny: shown("pinched", { out: 0.19, up: 0.16, ahead: 0.5, fingers: { x: -0.3, y: 1, z: 0.4 }, palm: { x: -1, y: 0, z: 0.4 } }, { times: { arrives: 0.5, lasts: 0.5 } }),
+
+  // Thoughts that are weighed, swept aside, gathered, laid before somebody and thrown away, marks of quotation, and a moment that is asked for.
+  weigh: {
+    near: { lead: { fingers: FINGERS.five, at: WEIGHED[0] }, other: { fingers: FINGERS.five, at: WEIGHED[1] }, bends: { "head.abduction": -5 } },
+    far: { lead: { at: WEIGHED[1] }, other: { at: WEIGHED[0] }, bends: { "head.abduction": 5 } }, times: { arrives: 0.5, count: 2, cycle: 0.9, lasts: 0.5 },
+  },
+  sweepAside: swayed("flat", { out: 0.03, up: -0.09, ahead: 0.45, fingers: { x: -0.5, y: 0.2, z: 1 }, palm: { x: 1, y: 0, z: 0.4 } }, { out: 0.53, up: -0.12, ahead: 0.4, fingers: { x: 0.6, y: 0, z: 1 }, palm: { x: 1, y: -0.3, z: 0 } },
+    { arrives: 0.5, count: 0.5, cycle: 0.8, lasts: 0.5 }),
+  gather: {
+    near: { lead: { fingers: FINGERS.five, at: { out: 0.53, up: -0.05, ahead: 0.43, fingers: { x: 0.3, y: 0.2, z: 1 }, palm: { x: -1, y: 0.2, z: 0.2 } } } },
+    far: { lead: { fingers: FINGERS.cupped, at: { out: 0.12, up: -0.09, ahead: 0.47, fingers: { x: 0, y: 0.2, z: 1 }, palm: { x: -1, y: 0.2, z: 0 } } } }, both: true, times: { arrives: 0.5, count: 0.5, cycle: 1, lasts: 0.5 },
+  },
+  appeal: shown("five", { out: 0.38, up: -0.16, ahead: 0.52, fingers: { x: 0.15, y: 0.1, z: 1 }, palm: { x: -0.15, y: 1, z: 0 } }, { both: true, times: { arrives: 0.5, lasts: 0.8 }, bends: { "chest.flexion": 8 }, face: { browInnerUp: 0.4 } }),
+  dismiss: swayed("eased", { out: 0.24, up: 0.16, ahead: 0.36, fingers: { x: -0.2, y: 0.9, z: 0.6 }, palm: { x: -0.3, y: -0.4, z: -1 } }, { out: 0.4, up: 0, ahead: 0.52, fingers: { x: 0.3, y: -0.7, z: 1 }, palm: { x: 0, y: -1, z: -0.7 } },
+    { arrives: 0.35, count: 1, cycle: 0.45, lasts: 0 }, { bends: { "head.twist": -10 } }),
+  quote: { ...shown("two", QUOTED), far: { lead: { fingers: { ...FINGERS.two, Index: [40, 75, 40, 6], Middle: [40, 75, 40, -6] }, at: QUOTED } }, both: true, times: { arrives: 0.4, count: 2, cycle: 0.36, lasts: 0.15 } },
+  askMoment: shown("eased", { out: 0.24, up: 0, ahead: 0.52, fingers: { x: -0.1, y: 1, z: 0.4 }, palm: { x: 0, y: -0.3, z: 1 } }, { times: { arrives: 0.5, lasts: 0.5 } }),
+  askMomentFinger: shown("one", { out: 0.28, up: 0.22, ahead: 0.4, fingers: { x: 0, y: 1, z: 0.1 }, palm: { x: -0.4, y: 0, z: 1 } }, { times: { arrives: 0.5, lasts: 0.5 } }),
+
+  // Signs that two hands make together, or a digit on another one.
+  heart: {
+    near: { lead: { fingers: ARCHED, at: HEARTED.near }, other: { fingers: ARCHES, at: HEARTED.near }, ...HEART }, times: { arrives: 0.6, lasts: 1.4 }, face: FACES.smile,
+  },
+  heartHigh: {
+    near: { lead: { fingers: ARCHED, at: HEARTED.high }, other: { fingers: ARCHES, at: HEARTED.high }, ...HEART }, times: { arrives: 0.8, lasts: 1.4 }, face: FACES.grin,
+  },
+  heartOfFingers: {
+    near: {
+      lead: { fingers: { Index: [30, 45, 30], Middle: FINGERS.one.Middle, Ring: FINGERS.one.Ring, Little: FINGERS.one.Little }, at: { from: "head", out: 0.24, up: 0, ahead: 0.29, fingers: { x: -0.2, y: 1, z: 0.1 }, palm: { x: -0.1, y: 0, z: 1 } } },
+      meets: [{ end: "leadThumbPad", on: "leadIndexPad", hold: tilted(60) }], bends: LEANS.bends,
+    },
+    times: { arrives: 0.4, lasts: 1.4 }, face: FACES.smile,
+  },
+  timeOut: {
+    near: {
+      lead: { fingers: FINGERS.flat }, other: { fingers: FINGERS.flat, at: { out: 0.02, up: 0.16, ahead: 0.45, fingers: { x: -1, y: 0, z: 0.2 }, palm: DOWN } },
+      meets: [{ end: "leadMiddleTip", on: "otherPalm", hold: { turnX: bounded(20), turnZ: bounded(20) } }],
+    },
+    times: { arrives: 0.4, lasts: 1, back: 0.4 },
+  },
+  // The pad of the middle finger lies on the back of the index, so both look the same way.
+  crossFingers: {
+    near: {
+      lead: { fingers: { Thumb: FINGERS.one.Thumb, Index: [0, 0, 0, -6], Ring: FINGERS.one.Ring, Little: FINGERS.one.Little }, at: { out: 0.34, up: 0.21, ahead: 0.38, fingers: { x: 0, y: 1, z: 0.1 }, palm: { x: -0.2, y: 0, z: 1 } } },
+      meets: [{ end: "leadMiddlePad", on: "leadIndexPad", clear: -0.024, alike: true, hold: tilted(40) }],
+    },
+    times: { arrives: 0.4, lasts: 1.5 }, face: FACES.hopeful,
+  },
+  money: {
+    near: { lead: PAID, meets: [{ end: "leadThumbPad", on: "leadIndexPad", hold: tilted(60) }] }, far: { lead: { at: PAID.at }, meets: [{ end: "leadThumbPad", on: "leadMiddlePad", hold: tilted(60) }] },
+    times: { arrives: 0.4, count: 3.5, cycle: 0.28, lasts: 0 }, face: FACES.sly,
+  },
+  // A tip is drawn past the throat to the own side, once as a threat, and thrice to end a take.
+  cutThroat: swayed("one", { ...CUT, surface: "IndexTip", out: -0.1 }, { ...CUT, surface: "IndexTip", out: 0.14 }, { arrives: 0.4, count: 0.5, cycle: 0.6, lasts: 0.25 }, { face: pair({ browDown: 0.72, eyeSquint: 0.4, mouthPress: 0.5 }) }),
+  cutTake: swayed("flat", { ...CUT, surface: "MiddleTip", out: -0.1 }, { ...CUT, surface: "MiddleTip", out: 0.14 }, { arrives: 0.4, count: 2.5, cycle: 0.54, lasts: 0 }, { face: FACES.determined }),
+
+  // A tip at the temple or the brim: with the palm down, with the palm ahead, and two fingers that flick off.
+  salute: saluted({ x: -0.75, y: 0.65, z: 0.15 }, { x: -0.2, y: -0.7, z: 0.6 }),
+  salutePalmOut: saluted({ x: -0.75, y: 0.65, z: 0 }, AHEAD),
+  saluteAtBrim: saluted({ x: -0.75, y: 0.65, z: 0.15 }, { x: -0.2, y: -0.7, z: 0.6 }, { up: 0.1, ahead: 0.09 }),
+  saluteLightly: {
+    near: { lead: { fingers: FINGERS.paired, at: { from: "leadTemple", surface: "IndexTip", out: 0, up: 0, ahead: 0, fingers: { x: -0.6, y: 0.8, z: 0 }, palm: { x: 0, y: -0.2, z: 1 } } }, bends: { "head.abduction": 5 } },
+    far: { lead: { at: { from: "leadTemple", surface: "IndexTip", out: 0.17, up: 0.09, ahead: 0.22, fingers: { x: 0.2, y: 0.8, z: 0.6 }, palm: { x: -0.3, y: -0.4, z: 1 } } } }, times: { arrives: 0.3, count: 0.5, cycle: 0.4, lasts: 0.15, back: 0.35 }, face: FACES.sly,
+  },
+
+  // Palms joined in greeting, the higher and the lower the bow the higher the other one stands, and hands clasped in prayer and in a plea.
+  joinPalms: { near: joined(FINGERS.flat, { ...UPRIGHT, out: 0, up: 0.05, ahead: 0.36 }, { "spine.flexion": 8, "head.flexion": 6 }), times: { arrives: 0.6, lasts: 1.4 }, face: FACES.smile },
+  joinPalmsAtNose: { near: joined(FINGERS.flat, { ...UPRIGHT, from: "head", out: 0, up: 0, ahead: 0.31 }, { "spine.flexion": 10, "head.flexion": 14 }), times: { arrives: 0.6, lasts: 1.4 } },
+  joinPalmsAtBrow: { near: joined(FINGERS.flat, { ...UPRIGHT, from: "head", out: 0, up: 0.09, ahead: 0.29 }, { "spine.flexion": 20, "head.flexion": 20 }), times: { arrives: 0.6, lasts: 1.4 } },
+  pray: { near: joined(FINGERS.clasped, { ...UPRIGHT, out: 0, up: 0.09, ahead: 0.43 }, { "head.flexion": 18 }), times: { arrives: 0.6, lasts: 1.4 }, face: FACES.serene },
+  plead: {
+    near: joined(FINGERS.clasped, { ...UPRIGHT, out: 0, up: 0.26, ahead: 0.57 }, PLEADING), far: joined(FINGERS.clasped, { ...UPRIGHT, out: 0, up: 0.16, ahead: 0.59 }, { ...PLEADING, "chest.flexion": 3 }),
+    times: { arrives: 0.4, count: 3, cycle: 0.45, lasts: 0.4 }, face: FACES.imploring,
+  },
+
+  // Attitudes: a back that gives way, one that opens with fists at the sides, a shy one, a face that is hidden and a head that is held.
+  slump: slumped(18, 14, { arrives: 0.7, lasts: 1.2, back: 0.8 }),
+  slumpDeep: slumped(28, 24, { arrives: 1.7, lasts: 2, back: 1 }),
+  squareShoulders: {
+    near: { lead: { fingers: FINGERS.fist }, bends: { "chest.flexion": -8, "head.flexion": -4, ...shoulders({ up: -3, ahead: -10 }) } }, both: true, times: { arrives: 0.45, lasts: 1.2, back: 0.6 }, face: FACES.determined,
+  },
+  shy: {
+    near: {
+      lead: { fingers: FINGERS.clasped }, other: { fingers: FINGERS.clasped, at: { out: 0, up: -0.7, ahead: 0.3, fingers: { x: -0.6, y: -0.8, z: 0.1 }, palm: BACK } }, meets: [{ end: "leadPalm", on: "otherHandBack", hold: tilted(50) }],
+      bends: { "head.flexion": 12, "head.twist": 14, "head.abduction": -6, "chest.flexion": 4, "spine.twist": 4, ...shoulders({ up: 12, ahead: 6 }) },
+    },
+    times: { arrives: 0.6, lasts: 1.6, back: 0.7 }, face: FACES.sheepish,
+  },
+  hideFace: laid("Cheek", 50, { arrives: 0.7, lasts: 1.6, back: 0.8 }, { face: FACES.aching, bends: { "head.flexion": 20, "neck.flexion": 8, "chest.flexion": 10, ...shoulders({ up: 6, ahead: 12 }) } }),
+  headInHands: laid("Temple", 35, { arrives: 0.8, lasts: 1.2 }, { face: FACES.aching, bends: { "spine.flexion": 6, "chest.flexion": 12, "head.flexion": 18 } }),
+  coverEars: laid("Ear", 50, { arrives: 0.6, lasts: 1, back: 0.6 }),
+  hugSelf: {
+    near: { lead: { fingers: FINGERS.eased }, meets: [{ end: "leadPalm", on: "otherUpperArmOuter", hold: tilted(50) }, { end: "otherPalm", on: "leadUpperArmOuter", hold: tilted(50) }] }, both: true, times: { arrives: 0.6, lasts: 1, back: 0.6 },
+  },
+
+  // Joy that shakes both fists, arms that open to a guest or for an embrace, and rage.
+  triumph: swayed("fist", { out: 0.76, up: 1.21, ahead: 0.12, fingers: { x: 0.35, y: 1, z: 0 }, palm: { x: -0.3, y: 0, z: 1 } }, { out: 0.81, up: 1.05, ahead: 0.19, fingers: { x: 0.25, y: 1, z: 0.2 }, palm: { x: -0.3, y: 0, z: 1 } },
+    { arrives: 0.35, count: 4, cycle: 0.28, lasts: 0.8, back: 0.6 }, { both: true, bends: { "chest.flexion": -8, "head.flexion": -12 }, face: FACES.grin }),
+  welcome: shown("eased", { out: 0.66, up: -0.05, ahead: 0.4, fingers: { x: 0.4, y: 0.1, z: 1 }, palm: { x: -0.3, y: 1, z: 0.4 } }, { both: true, times: { arrives: 0.6, lasts: 1.2, back: 0.7 }, bends: { "spine.flexion": 4, "head.flexion": -3 }, face: FACES.smile }),
+  openArms: shown("eased", { out: 0.93, up: 0.14, ahead: 0.36, fingers: { x: 0.9, y: 0.2, z: 0.6 }, palm: { x: -0.5, y: 0.4, z: 0.9 } }, { both: true, times: { arrives: 0.7, lasts: 1, back: 0.7 }, bends: { "spine.flexion": 6, "chest.flexion": -6, "head.flexion": -4 }, face: FACES.grin }),
+  rage: swayed("fist", { out: 0.41, up: 0.16, ahead: 0.34, fingers: { x: 0, y: 1, z: 0.1 }, palm: { x: -0.8, y: 0, z: -0.4 } }, { out: 0.41, up: 0.09, ahead: 0.38, fingers: { x: 0, y: 1, z: 0.35 }, palm: { x: -0.8, y: 0, z: -0.4 } },
+    { arrives: 0.3, count: 4, cycle: 0.22, lasts: 0.6, back: 0.7 }, { both: true, bends: { "chest.flexion": 6, "spine.flexion": 10, "head.flexion": -16, ...shoulders({ up: 10 }) }, face: FACES.stern }),
+
+  // Restlessness: laced hands that go over the head or push out until the knuckles crack, and a finger that snaps.
+  stretch: {
+    near: { lead: LACED }, far: { lead: { at: { from: "head", out: 0.07, up: 0.69, ahead: 0, fingers: INWARD, palm: UP } }, bends: { "chest.flexion": -12, "spine.flexion": -6, "head.flexion": -8 } }, both: true,
+    times: { arrives: 0.6, count: 0.5, cycle: 1.8, lasts: 1.6, back: 0.9 },
+  },
+  crackKnuckles: { near: { lead: LACED }, far: { lead: { at: { out: 0.07, up: 0.05, ahead: 0.79, fingers: INWARD, palm: AHEAD } } }, both: true, times: { arrives: 0.5, count: 0.5, cycle: 0.8, lasts: 0.8, back: 0.6 }, face: FACES.determined },
+  snap: {
+    near: { lead: { fingers: PRESSED, at: { ...SNAPPED, fingers: { x: -0.4, y: 0.9, z: 0.5 } } }, meets: [{ end: "leadMiddleTip", on: "leadThumbTip" }] },
+    far: { lead: { fingers: { ...PRESSED, Thumb: [10, 10, 5], Middle: [85, 85, 50] }, at: { ...SNAPPED, fingers: { x: -0.73, y: 0.76, z: 0.48 } } } }, times: { arrives: 0.5, count: 0.5, cycle: 0.1, lasts: 0.4 }, face: FACES.eureka,
+  },
+
+  // A hand at the own head, neck, trunk or wrist. A finger on the lips is upright, as the site of the mouth has its `+Z` up.
+  hush: {
+    near: { lead: { fingers: FINGERS.one }, meets: [{ end: "leadIndexPad", on: "mouth", hold: { turnX: bounded(35), turnY: bounded(25), turnZ: bounded(35) } }], bends: { "spine.flexion": 5 } }, times: { arrives: 0.4, lasts: 1.2 }, face: FACES.hush,
+  },
+  cupEar: {
+    near: { lead: { fingers: CUPPED, at: { from: "head", out: 0.19, up: 0, ahead: -0.05, fingers: { x: 0.1, y: 1, z: 0.1 }, palm: { x: -0.35, y: 0, z: 1 } } }, bends: { "spine.flexion": 8, "head.twist": -28 } }, times: { arrives: 0.5, lasts: 1.5 }, face: FACES.listening,
+  },
+  tapWatch: {
+    near: { lead: { fingers: FINGERS.one }, other: { fingers: FINGERS.eased, at: WATCHED }, meets: [{ end: "leadIndexTip", on: "otherWrist", clear: 0.05, hold: tilted(50) }] },
+    far: { other: { at: WATCHED }, meets: [{ end: "leadIndexTip", on: "otherWrist", hold: tilted(50) }] }, times: { arrives: 0.5, count: 2, cycle: 0.22, lasts: 0.4 }, face: FACES.impatient,
+  },
+  strokeChin: rubbed("leadIndexPad", CRADLING, { on: "leadJaw" }, { on: "chin" }, { arrives: 0.5, count: 3, cycle: 0.9, lasts: 0 }, { bends: { "head.flexion": -3, "head.abduction": 4, "leftEye.flexion": -11, "rightEye.flexion": -11 }, face: FACES.thoughtful }),
+  rubTemples: {
+    near: { lead: { fingers: TWO_PADS }, meets: ["lead", "other"].map((role) => ({ end: `${role}MiddlePad`, on: `${role}Temple`, up: 0.02, hold: tilted(45) })), bends: { "head.flexion": 8 } },
+    far: { lead: {}, meets: ["lead", "other"].map((role) => ({ end: `${role}MiddlePad`, on: `${role}Temple`, up: -0.02, hold: tilted(45) })) }, both: true, times: { arrives: 0.5, count: 4, cycle: 0.6, lasts: 0 }, face: FACES.aching,
+  },
+  rubNeck: rubbed("leadPalm", FINGERS.eased, { on: "nape" }, { on: "leadNeck" }, { arrives: 0.6, count: 2, cycle: 0.7, lasts: 0 }, { bends: { "head.flexion": 8, "head.abduction": -6, ...shoulders({ up: 8 }) }, face: FACES.sheepish }),
+  rubHands: {
+    near: rubbedPalms(0.06), far: rubbedPalms(-0.06), times: { arrives: 0.4, count: 4, cycle: 0.45, lasts: 0 }, face: FACES.grin,
+  },
+  scratchHead: rubbed("leadIndexTip", FINGERS.one, { on: "leadTemple" }, { on: "leadTemple", up: -0.05 }, { arrives: 0.35, count: 2, cycle: 0.45, lasts: 0.35, back: 0.35 }),
+  pushGlasses: rubbed("leadIndexTip", FINGERS.one, { on: "noseBridge", up: -0.02 }, { on: "noseBridge" }, { arrives: 0.35, count: 0.5, cycle: 0.45, lasts: 0.35, back: 0.35 }),
+  patBelly: rubbed("leadPalm", FINGERS.flat, { on: "abdomen" }, { on: "abdomen", clear: 0.1 }, { arrives: 0.5, count: 2, cycle: 0.45, lasts: 0 }),
 } as const satisfies Record<string, ISign>;

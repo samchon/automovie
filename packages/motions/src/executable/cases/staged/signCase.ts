@@ -12,9 +12,11 @@ import { promised } from "./promised";
 import { standingCase } from "./standingCase";
 
 /** The person `a` stands and gives a sign in the act `gesture`. A hand that takes no part is promised to stay where it hangs. */
-export function signCase(name: string, sign: AutoMovieMotionSign.Name, { side = "right", both, times, face, also = [] }: signCase.IGiven = {}): IStagedCase {
-  const { near, both: paired = false }: AutoMovieMotionSign.ISign = SIGNS[sign];
-  const moves = (one: AutoMovieHumanSide): boolean => (one === side ? near.lead !== undefined : (both ?? paired) || near.other !== undefined);
+export function signCase(name: string, sign: AutoMovieMotionSign.Name | AutoMovieMotionSign.ISign, { side = "right", both, times, face, also = [] }: signCase.IGiven = {}): IStagedCase {
+  const { near, both: paired = false }: AutoMovieMotionSign.ISign = typeof sign === "string" ? SIGNS[sign] : sign;
+  // Without a wish of their own both hands go along with a back that bends.
+  const rides: boolean = near.lead === undefined && near.other === undefined && Object.keys(near.bends ?? {}).some((key) => /^(chest|spine)|Shoulder/.test(key));
+  const moves = (one: AutoMovieHumanSide): boolean => rides || (one === side ? near.lead !== undefined : (both ?? paired) || near.other !== undefined);
   return standingCase(name, BEGIN + AutoMovieMotionSign.lasts(sign, times) + 0.3, () => [
     AutoMovieMotionSign.give({
       id: "gesture", location: here(), from: at(STAGE_START.id, BEGIN), body: "a", sign, side, stood: STAGE_START, ...(both === undefined ? {} : { both }), ...(times === undefined ? {} : { times }), ...(face === undefined ? {} : { face }),
