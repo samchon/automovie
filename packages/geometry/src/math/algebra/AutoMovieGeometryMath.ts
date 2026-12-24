@@ -32,14 +32,19 @@ import {
 } from "@automovie/interface";
 
 import {
+  acosBinary64 as acosBinary64Implementation,
   adjacentFloat64 as adjacentFloat64Implementation,
+  asinBinary64 as asinBinary64Implementation,
   atan2Binary64 as atan2Binary64Implementation,
   cosBinary64 as cosBinary64Implementation,
   decomposeFiniteBinary64 as decomposeFiniteBinary64Implementation,
   expBinary64 as expBinary64Implementation,
   fitsBinary64Product as fitsBinary64ProductImplementation,
+  hypotBinary64 as hypotBinary64Implementation,
+  logBinary64 as logBinary64Implementation,
   powBinary64 as powBinary64Implementation,
   sinBinary64 as sinBinary64Implementation,
+  tanBinary64 as tanBinary64Implementation,
 } from "../../internal/binary64/binary64Operations";
 import { overflowsBinary64 as isBinary64Overflow } from "../../internal/binary64/overflowsBinary64";
 import {
@@ -2049,6 +2054,71 @@ export namespace AutoMovieGeometryMath {
    */
   export function exp(exponent: number): number {
     return expBinary64Implementation(exponent);
+  }
+
+  /**
+   * Evaluate the tangent of an angle identically on every IEEE 754 binary64 host, as
+   * accurately as {@link sin}.
+   *
+   * @param angle Angle in radians.
+   * @returns The tangent, or NaN for an infinite angle.
+   */
+  export function tan(angle: number): number {
+    return tanBinary64Implementation(angle);
+  }
+
+  /**
+   * Evaluate the arc sine of a number identically on every IEEE 754 binary64 host.
+   *
+   * `Math.asin` can differ in its last bit between hosts. The error is below one unit in
+   * the last place.
+   *
+   * @returns The angle in radians, from minus to plus half of pi, or NaN where the number
+   *   lies beyond one.
+   */
+  export function asin(value: number): number {
+    return asinBinary64Implementation(value);
+  }
+
+  /**
+   * Evaluate the arc cosine of a number identically on every IEEE 754 binary64 host.
+   *
+   * `Math.acos` can differ in its last bit between hosts. The error is below one unit in
+   * the last place.
+   *
+   * @returns The angle in radians, from zero to pi, or NaN where the number lies beyond
+   *   one.
+   */
+  export function acos(value: number): number {
+    return acosBinary64Implementation(value);
+  }
+
+  /**
+   * Evaluate the natural logarithm of a number identically on every IEEE 754 binary64
+   * host.
+   *
+   * `Math.log` can differ in its last bit between hosts. The error is below one unit in
+   * the last place.
+   *
+   * @returns The logarithm, `-Infinity` at zero and NaN below it.
+   */
+  export function log(value: number): number {
+    return logBinary64Implementation(value);
+  }
+
+  /**
+   * Measure the length of two to four components identically on every IEEE 754 binary64
+   * host.
+   *
+   * `Math.hypot` can differ in its last bits between hosts. The error is below three
+   * units in the last place, and only a length beyond the binary64 range is
+   * `Infinity`.
+   *
+   * @returns The length, `Infinity` where any component is infinite, else NaN where any
+   *   is NaN.
+   */
+  export function hypot(x: number, y: number, z?: number, w?: number): number {
+    return hypotBinary64Implementation(x, y, z, w);
   }
 
   /**
