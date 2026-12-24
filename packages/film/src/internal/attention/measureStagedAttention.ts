@@ -97,7 +97,7 @@ export function measureStagedAttention(
     let failed: string | null = null;
     function volume(second: number): IAutoMovieStagedBound | undefined {
       const found: ReturnType<typeof AutoMovieKinematicsMotionBounding.bound> = AutoMovieKinematicsMotionBounding.bound(
-        { motion, interval: { start: second, end: second }, bodies: Int32Array.of(number) },
+        { motion, interval: { start: second, end: second }, bodies: Int32Array.of(number), links: false },
       );
       if (found.success) return found.value.find(({ link }): boolean => link === -1);
       failed = found.errors[0]!.reason;

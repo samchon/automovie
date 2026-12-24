@@ -20,16 +20,15 @@ export function stillSpans(
   const { start, end } = interval;
   const spans: IAutoMovieMotionInterval[] = [];
   const count: number = Math.max(1, Math.ceil((end - start) / period - 1e-6));
-  let open: IAutoMovieMotionInterval | null = null;
-  function close(): void {
-    if (open && open.end - open.start >= shortest) spans.push(open);
-    open = null;
+  function at(sample: number): number {
+    return sample === count ? end : start + (end - start) * sample / count;
   }
-  for (let i: number = 0; i <= count; ++i) {
-    const second: number = i === count ? end : start + (end - start) * i / count;
-    if (speed(second) <= limit) open = { start: open?.start ?? second, end: second };
-    else close();
+  let first: number = 0;
+  for (let i: number = 0; i <= count + 1; ++i) {
+    if (i <= count && speed(at(i)) <= limit) continue;
+    if (i > first && at(i - 1) - at(first) >= shortest)
+      spans.push({ start: at(first), end: at(i - 1) });
+    first = i + 1;
   }
-  close();
   return spans;
 }
