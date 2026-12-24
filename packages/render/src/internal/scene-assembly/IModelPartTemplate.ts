@@ -11,7 +11,10 @@ import type { ISkinPoseTemplate } from "../skeletal-pose/ISkinPoseTemplate";
 import type { IMorphRegionTemplate } from "./IMorphRegionTemplate";
 import type { IPartSkinBinding } from "./IPartSkinBinding";
 
-/** One drawn part of a model, shared by every copy of the model. */
+/**
+ * One drawn part of a model, shared by every copy of the model. Parts that repeat one
+ * another share all but `part`.
+ */
 export interface IModelPartTemplate {
   readonly joints: ISkinPoseTemplate | undefined;
 

@@ -449,6 +449,7 @@ export const PUBLIC_OPERATIONS: Readonly<Record<string, readonly string[]>> = {
   AutoMovieGeometryRenderInventoryOperations: [
     "MESH_MEMBERS",
     "MESH_STREAM_NAMES",
+    "listRepeatedParts",
     "measureRenderModel",
     "memoizeRenderModelCost",
     "readTextureFormatBytes",

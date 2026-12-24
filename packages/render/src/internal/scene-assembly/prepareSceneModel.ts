@@ -77,11 +77,18 @@ export function prepareSceneModel(
     },
     get morphUploadStats(): IAutoMovieRenderMorphUploadStats {
       return measureMorphUploadStats(
-        template.parts.flatMap((part): THREE.BufferGeometry[] =>
-          part.geometry === null
-            ? []
-            : [part.geometry, ...part.regions.map((region) => region.geometry)],
-        ),
+        [
+          ...new Set(
+            template.parts.flatMap((part): THREE.BufferGeometry[] =>
+              part.geometry === null
+                ? []
+                : [
+                    part.geometry,
+                    ...part.regions.map((region) => region.geometry),
+                  ],
+            ),
+          ),
+        ],
       );
     },
     instantiate(): IAutoMovieRenderModelInstance {

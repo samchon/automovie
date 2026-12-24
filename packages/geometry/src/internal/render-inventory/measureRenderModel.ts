@@ -13,6 +13,7 @@ import { AutoMovieGeometryPositionBytes } from "../../render/AutoMovieGeometryPo
 import { AutoMovieGeometrySkinBytes } from "../../render/AutoMovieGeometrySkinBytes";
 import { AutoMovieGeometryUvBytes } from "../../render/AutoMovieGeometryUvBytes";
 import { AutoMovieGeometryText } from "../../text/AutoMovieGeometryText";
+import { listRepeatedParts } from "./listRepeatedParts";
 import { measureSkinRestBytes } from "./measureSkinRestBytes";
 import { measureSkinSlopeBytes } from "./measureSkinSlopeBytes";
 
@@ -37,7 +38,9 @@ const compareCodeUnits = AutoMovieGeometryText.compareCodeUnits;
  * `Uint16Array` and small `<= 65535`-vertex index arrays upload 16-bit indices
  * (`2 B/index`, matching Three's `BufferGeometry.setIndex` `arrayNeedsUint32`
  * threshold), and worn materials expand indexed meshes to non-indexed corners
- * with a `vec2` `wearList` attribute (`8 B/corner`) and zero index bytes.
+ * with a `vec2` `wearList` attribute (`8 B/corner`) and zero index bytes. Parts that
+ * repeat one another are drawn from one set of buffers, which counts once, while
+ * each of them is drawn with all its vertices and triangles.
  */
 export function measureRenderModel(
   model: IAutoMovieModel,
@@ -58,7 +61,8 @@ export function measureRenderModel(
       ],
     ),
   );
-  for (const part of model.parts) {
+  const repeats: Int32Array = listRepeatedParts(model);
+  for (const [at, part] of model.parts.entries()) {
     if (part.material !== null) materials.add(part.material);
     const realized: IAutoMovieRealizeGeometry.IResult =
       realizeGeometry(part.geometry);
@@ -106,7 +110,7 @@ export function measureRenderModel(
       worn || indices === null ? 0 : indices.length * indexElementBytes;
     vertices += count;
     triangles += indices === null ? count / 3 : indices.length / 3;
-    geometryBytes +=
+    if (repeats[at] === at) geometryBytes +=
       bufferVertices *
         (AutoMovieGeometryPositionBytes +
           (normals === null ? 0 : AutoMovieGeometryNormalBytes) +

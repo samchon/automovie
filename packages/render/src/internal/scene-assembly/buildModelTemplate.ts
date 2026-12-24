@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryRenderInventoryOperations,
   AutoMovieGeometrySkinKeys,
   AutoMovieGeometrySkinning,
 } from "@automovie/geometry";
@@ -53,7 +54,8 @@ import { splitMeshMorphRegions } from "./splitMeshMorphRegions";
  * `three.js` packs one morph texture for each region. A part whose material
  * declares `wear` gets its own material and is drawn non-indexed with its
  * bind-pose feature edges; every other part shares the material of its
- * declaration with the parts of the same vertex attributes and blend.
+ * declaration with the parts of the same vertex attributes and blend. A part that
+ * repeats an earlier one takes everything drawn from it.
  *
  * Every geometry and material is given to `own` as soon as it exists, so the
  * caller releases them if a later part fails.
@@ -74,7 +76,28 @@ export function buildModelTemplate(
   const geometryFindings: Map<string, readonly IAutoMovieGeometryError[]> =
     new Map();
   let morphBytes: number = 0;
-  for (const declared of model.parts) {
+  const repeats: Int32Array =
+    AutoMovieGeometryRenderInventoryOperations.listRepeatedParts(model);
+  for (const [at, declared] of model.parts.entries()) {
+    if (repeats[at] !== at) {
+      const first: IModelPartTemplate | IUndrawnPartTemplate =
+        parts[repeats[at]!]!;
+      parts.push({ ...first, part: declared });
+      const known: readonly IAutoMovieGeometryError[] | undefined =
+        geometryFindings.get(first.part.id);
+      if (known !== undefined)
+        geometryFindings.set(
+          declared.id,
+          known.map((finding): IAutoMovieGeometryError => ({
+            ...finding,
+            path: finding.path.replace(
+              `parts.${first.part.id}.`,
+              (): string => `parts.${declared.id}.`,
+            ),
+          })),
+        );
+      continue;
+    }
     const part: IAutoMovieModelPart = AutoMovieGeometrySkinKeys.addScaleTargets(
       declared,
       model.outputs ?? [],
