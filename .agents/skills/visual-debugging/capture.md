@@ -32,9 +32,9 @@ Mark measured defect locations in a reserved color and name each finding in the 
 
 ### Times
 
-Choose the cadence from the fastest movement in question, so that consecutive frames show each of its phases. In diagnosis and final review, inspect every native frame through decisive moves, contacts, cuts and joins.
+Choose the cadence from the fastest movement in question. In diagnosis and final review, inspect every native frame through decisive moves, contacts, cuts and joins.
 
-Diagnose on chronological sheets across the scene.
+Diagnose on chronological sheets across the scene. Start at 5 frames per second and raise the rate until consecutive frames show each phase of the fastest movement.
 
 For final review, review the exact cut in contiguous windows short enough to keep each cell [readable](#stills-and-sheets). Include the first and last frames and decode rendered files.
 
