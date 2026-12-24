@@ -1,5 +1,6 @@
+import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+
 import type { IHumanFaceLandmarks } from "./IHumanFaceLandmarks";
-import { smoothHumanRelief } from "./smoothHumanRelief";
 
 /**
  * How much of a rest surface point belongs to the bare face, in `[0, 1]`.
@@ -21,8 +22,8 @@ export function weighHumanFaceSkin(
   facing: number,
 ): number {
   return (
-    smoothHumanRelief(-0.25, 0.1, facing) *
-    smoothHumanRelief(face.foreheadTop + 2, face.foreheadTop - 7, up) *
-    smoothHumanRelief(face.menton - 2, face.menton + 7, up)
+    U.smoothstepBetween(-0.25, 0.1, facing) *
+    U.smoothstepBetween(face.foreheadTop + 2, face.foreheadTop - 7, up) *
+    U.smoothstepBetween(face.menton - 2, face.menton + 7, up)
   );
 }

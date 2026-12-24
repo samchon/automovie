@@ -1,4 +1,5 @@
-import { smoothHumanShare } from "../limb/smoothHumanShare";
+import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+
 import type { IHumanMouth } from "./IHumanMouth";
 
 /**
@@ -27,8 +28,8 @@ export function sealHumanLips(mouth: IHumanMouth, positions: Float64Array): void
     const off: number = 1000 * positions[i + 1]! - up;
     const behind: number = (ahead - 1000 * positions[i]!) / mouth.slit.behind(side);
     if (Math.abs(off) >= spread || behind >= open.to) continue;
-    const share: number = smoothHumanShare((spread - Math.abs(off)) / (spread - cut)) * smoothHumanShare((1 - side) / FADE)
-      * smoothHumanShare((open.to - behind) / (open.to - open.from));
+    const share: number = U.smoothstepBetween(0, 1, (spread - Math.abs(off)) / (spread - cut)) * U.smoothstepBetween(0, 1, (1 - side) / FADE)
+      * U.smoothstepBetween(0, 1, (open.to - behind) / (open.to - open.from));
     positions[i + 1]! -= Math.sign(off) * Math.min(Math.max(0, Math.abs(off) - APART / 2), share * (cut - APART / 2)) / 1000;
   }
 }

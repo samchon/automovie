@@ -1,4 +1,8 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometryUnitStepOperations,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionDiagnostic,
@@ -51,7 +55,7 @@ export function moveHumanFaceSkin({ region, positions, stations, mobility }: {
     [1]: sideHumanFaceStations(stations, 1),
     [-1]: sideHumanFaceStations(stations, -1),
   };
-  const unit: number = distance(sides[1].globe, mirror(sides[-1].globe));
+  const unit: number = V.distance(sides[1].globe, mirror(sides[-1].globe));
   const reach: number = REACH * unit;
   const { vertices, lips }: IHumanFaceRegion = region;
   const points: Float64Array = new Float64Array(4 * vertices.length);
@@ -188,10 +192,6 @@ function state(shifts: IHumanFaceMotion.IShifts, side: 1 | -1): IStated[] {
 
 function mirror([x, y, z]: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
   return [x, y, -z];
-}
-
-function distance(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number {
-  return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 }
 
 /**

@@ -1,5 +1,6 @@
+import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+
 import { HUMAN_PORE } from "./HUMAN_PORE";
-import { smoothHumanRelief } from "./smoothHumanRelief";
 
 /**
  * Height of the facial pores at one rest point, millimetres, zero between them
@@ -59,13 +60,13 @@ export function sampleHumanPores(
         const squared: number = dxy2 + dz * dz;
         if (squared >= best) continue;
         best = squared;
-        depth = smoothHumanRelief(0, 1, mixHash(hxyz + seedD));
+        depth = U.smoothstepBetween(0, 1, mixHash(hxyz + seedD));
       }
     }
   }
   return depth === 0
     ? 0
-    : -HUMAN_PORE.depthMm * depth * (1 - smoothHumanRelief(FLOOR, RADIUS, Math.sqrt(best)));
+    : -HUMAN_PORE.depthMm * depth * (1 - U.smoothstepBetween(FLOOR, RADIUS, Math.sqrt(best)));
 }
 
 /** Pore sphere radius `sqrt(3 A / (2 pi))` for the mean section area, millimetres. */

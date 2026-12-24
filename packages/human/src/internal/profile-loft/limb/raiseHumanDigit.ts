@@ -1,8 +1,10 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometryUnitStepOperations as U,
+} from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanLimbTube } from "./IHumanLimbTube";
-import { smoothHumanShare } from "./smoothHumanShare";
 
 /**
  * Let a digit rise out of the skin of its hand or foot. Where its band begins
@@ -30,7 +32,7 @@ export function raiseHumanDigit(
     const first: ReturnType<IHumanLimbTube["frame"]> = base.frame(from);
     const beside: number = base.placeOf(point) ?? (V.dot(first.along, V.sub(point, first.origin)) < 0 ? from : last);
     const level: number = Math.min(last, beside);
-    const under: number = 1 - smoothHumanShare((place - band.from) / (band.to - band.from));
+    const under: number = 1 - U.smoothstepBetween(0, 1, (place - band.from) / (band.to - band.from));
     // What lies deeper already stays: near the axis of the base the ways in meet, and the digit would run through itself.
     const sink: number = Math.max(0, base.over(point, level) + depth * digit.girdle);
     return V.sub(point, V.scale(base.bearing(point, level).out, under * sink));

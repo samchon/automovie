@@ -1,4 +1,9 @@
-import { type AutoMovieGeometryLoftAssembly, AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometryUnitStepOperations as U,
+  type AutoMovieGeometryLoftAssembly,
+} from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanSkinPoint } from "../IHumanSkinPoint";
@@ -7,7 +12,6 @@ import { HUMAN_DIGIT_DETAIL } from "./HUMAN_DIGIT_DETAIL";
 import { HUMAN_NAIL_BLUNT } from "./HUMAN_NAIL_BLUNT";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import type { IHumanNail } from "./IHumanNail";
-import { smoothHumanShare } from "./smoothHumanShare";
 
 /**
  * Heights over the bare skin as shares of half the plate's breadth: the plate,
@@ -57,7 +61,7 @@ export function drawHumanNail(nail: IHumanNail, tube: IHumanLimbTube): AutoMovie
   /** Point of the outer side. */
   const put = (share: number, x: number): IHumanSkinPoint => {
     const start: number = FALL.bank + free(share) * (FALL.edge - FALL.bank);
-    const fall: number = smoothHumanShare((distance(share, x) - start) / (FALL.end - start));
+    const fall: number = U.smoothstepBetween(0, 1, (distance(share, x) - start) / (FALL.end - start));
     const bare: AutoMovieVector3Tuple = skin(share, x);
     const normal: AutoMovieVector3Tuple = out(placeAt(share), 90 - x * span);
     const lift: AutoMovieVector3Tuple = V.sub(V.add(skin(middle, x), V.scale(way, share - middle)), bare);

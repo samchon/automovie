@@ -1,7 +1,6 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
 
 import type { IHumanSkinUnwrap } from "../skin-charts/IHumanSkinUnwrap";
-import { smoothHumanRelief } from "../skin-relief/smoothHumanRelief";
 import { HUMAN_GLOSS_ROUGHNESS } from "./HUMAN_GLOSS_ROUGHNESS";
 import { HUMAN_SKIN_HOLLOW_GLOSS } from "./HUMAN_SKIN_HOLLOW_GLOSS";
 
@@ -118,7 +117,7 @@ export function bakeHumanNailGloss(
     }
     // The smoothstep clamps a texel of the gutter, outside the triangle.
     const cover: number = ends === null
-      ? smoothHumanRelief(0.24, 0.88, (1 - w1 - w2) * na + w1 * nb + w2 * nc)
+      ? U.smoothstepBetween(0.24, 0.88, (1 - w1 - w2) * na + w1 * nb + w2 * nc)
       : ends(t, [1 - w1 - w2, w1, w2]);
     roughness[3 * i +
       1] =

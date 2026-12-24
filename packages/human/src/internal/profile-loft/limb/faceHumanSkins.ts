@@ -1,4 +1,4 @@
-import { smoothHumanShare } from "./smoothHumanShare";
+import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
 
 /**
  * How far two skins are one by their directions alone. Skins that face each
@@ -7,7 +7,7 @@ import { smoothHumanShare } from "./smoothHumanShare";
  * @param facing Cosine between the ways out of the two.
  */
 export function faceHumanSkins(facing: number): number {
-  return smoothHumanShare((facing - APART) / (ALIKE - APART));
+  return U.smoothstepBetween(0, 1, (facing - APART) / (ALIKE - APART));
 }
 /** Cosines between the ways out of two tubes below which their skins face each other, and above which they run together. */
 const APART: number = 0.05;

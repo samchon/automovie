@@ -1,6 +1,7 @@
 import {
   AutoMovieGeometryMath,
   AutoMovieGeometryQuaternion,
+  AutoMovieGeometrySolidVector as V,
 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
@@ -118,24 +119,13 @@ function alignSpan(span: AutoMovieVector3Tuple): IAutoMovieQuaternion {
       ? off
       : [-x[2] * x[0], -x[2] * x[1], 1 - x[2] * x[2]],
   );
-  const z: AutoMovieVector3Tuple = unit(cross(x, y0));
-  const y: AutoMovieVector3Tuple = unit(cross(z, x));
+  const z: AutoMovieVector3Tuple = unit(V.cross(x, y0));
+  const y: AutoMovieVector3Tuple = unit(V.cross(z, x));
   return AutoMovieGeometryMath.quaternionFromBasis(
     { x: x[0], y: x[1], z: x[2] },
     { x: y[0], y: y[1], z: y[2] },
     { x: z[0], y: z[1], z: z[2] },
   );
-}
-
-function cross(
-  a: AutoMovieVector3Tuple,
-  b: AutoMovieVector3Tuple,
-): AutoMovieVector3Tuple {
-  return [
-    a[1] * b[2] - a[2] * b[1],
-    a[2] * b[0] - a[0] * b[2],
-    a[0] * b[1] - a[1] * b[0],
-  ];
 }
 
 function unit(a: AutoMovieVector3Tuple): AutoMovieVector3Tuple {

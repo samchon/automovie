@@ -1,4 +1,8 @@
-import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometryUnitStepOperations as U,
+} from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanRigFrame } from "../IHumanRigFrame";
@@ -6,7 +10,6 @@ import { HUMAN_NAIL_BLUNT } from "./HUMAN_NAIL_BLUNT";
 import type { IHumanDigitForm } from "./IHumanDigitForm";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import type { IHumanNail } from "./IHumanNail";
-import { smoothHumanShare } from "./smoothHumanShare";
 
 /** From this share of its length on the plate leaves the banks, which are gone after the second share. */
 const FREE = { from: 0.62, over: 0.22 } as const;
@@ -54,7 +57,7 @@ export function layHumanNail({ nail: { from, to, breadth }, joints, skin: { stat
       const power: number = share < 0.5 ? HUMAN_NAIL_BLUNT.root : HUMAN_NAIL_BLUNT.edge;
       return AutoMovieGeometryMath.pow(AutoMovieGeometryMath.pow(far(share), power) + AutoMovieGeometryMath.pow(Math.abs(x), power), 1 / power);
     },
-    free: (share) => smoothHumanShare((share - FREE.from) / FREE.over),
+    free: (share) => U.smoothstepBetween(0, 1, (share - FREE.from) / FREE.over),
     out,
   };
 }

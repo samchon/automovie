@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 
 type Vector = readonly [number, number, number];
 
@@ -32,17 +32,17 @@ export function readRigidMotion(
   const second: number = farthest((point) => squared(less(point, origin)));
   const line: Vector = less(at(rest, second), origin);
   const third: number = farthest((point) =>
-    squared(cross(less(point, origin), line)),
+    squared(V.cross(less(point, origin), line)),
   );
   const frame = (
     points: ArrayLike<number>,
   ): readonly [Vector, Vector, Vector] | null => {
     const start: Vector = at(points, 0);
     const along: Vector = less(at(points, second), start);
-    const off: Vector = cross(along, less(at(points, third), start));
+    const off: Vector = V.cross(along, less(at(points, third), start));
     if (!(squared(along) > 0 && squared(off) > 0)) return null;
     const [first, last] = [unit(along), unit(off)];
-    return [first, last, cross(last, first)];
+    return [first, last, V.cross(last, first)];
   };
   const [from, to] = [frame(rest), frame(posed)];
   if (!from || !to) return null;
@@ -89,12 +89,4 @@ function squared([x, y, z]: Vector): number {
 function unit(way: Vector): Vector {
   const length: number = Math.sqrt(squared(way));
   return [way[0] / length, way[1] / length, way[2] / length];
-}
-
-function cross(a: Vector, b: Vector): Vector {
-  return [
-    a[1] * b[2] - a[2] * b[1],
-    a[2] * b[0] - a[0] * b[2],
-    a[0] * b[1] - a[1] * b[0],
-  ];
 }

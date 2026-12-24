@@ -1,4 +1,5 @@
-import { smoothHumanRelief } from "../skin-relief/smoothHumanRelief";
+import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+
 import type { IHumanNailTexels } from "./IHumanNailTexels";
 import type { IHumanSkinRegions } from "./IHumanSkinRegions";
 import type { IHumanSkinTone } from "./IHumanSkinTone";
@@ -71,10 +72,10 @@ export function prepareHumanNailTexels(
       root += weight / whole * nailRoots[vertex]!;
     }
     // No colour of a nail reaches a vertex of the skin, where the next triangle has none.
-    const touched: number = smoothHumanRelief(0, REACH, own / whole);
+    const touched: number = U.smoothstepBetween(0, REACH, own / whole);
     return {
-      share: touched * (1 - smoothHumanRelief(1, 1 + BLEND, place)) *
-        (1 - smoothHumanRelief(1, 1 + FLANK, side)) * smoothHumanRelief(-BLEND, 0, root),
+      share: touched * (1 - U.smoothstepBetween(1, 1 + BLEND, place)) *
+        (1 - U.smoothstepBetween(1, 1 + FLANK, side)) * U.smoothstepBetween(-BLEND, 0, root),
       bed: weighHumanNailBed(place, side) * (1 - PALE * weighHumanNailMoon(place, side)),
       whole,
     };

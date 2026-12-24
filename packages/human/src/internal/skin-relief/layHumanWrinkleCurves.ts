@@ -1,6 +1,7 @@
 import {
   AutoMovieGeometryCurveMath64,
   AutoMovieGeometryRandom,
+  AutoMovieGeometryUnitStepOperations as U,
 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
@@ -11,7 +12,6 @@ import { HUMAN_WRINKLE_ZONE } from "./HUMAN_WRINKLE_ZONE";
 import type { IHumanFaceLandmarks } from "./IHumanFaceLandmarks";
 import type { IHumanWrinkleCurve } from "./IHumanWrinkleCurve";
 import { noiseHumanWrinkle } from "./noiseHumanWrinkle";
-import { smoothHumanRelief } from "./smoothHumanRelief";
 
 /**
  * Lay out every wrinkle of one face from its landmarks and a seed.
@@ -100,7 +100,7 @@ export function layHumanWrinkleCurves(
           const g: number = Math.exp(-(((s - face.browPeak[0]) / 19) ** 2));
           half.push([
             s * side,
-            y + middle + (offset - middle) * smoothHumanRelief(3, 16, s) + arch * g -
+            y + middle + (offset - middle) * U.smoothstepBetween(3, 16, s) + arch * g -
               0.0006 * s * s * k * 0.5,
           ]);
         }

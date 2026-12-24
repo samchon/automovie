@@ -1,4 +1,4 @@
-import { smoothHumanRelief } from "../skin-relief/smoothHumanRelief";
+import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
 
 /**
  * Grow the vessels of the white of an eye over an image centred on its iris.
@@ -36,11 +36,11 @@ export function growHumanVessels(
     for (let d: number = 0; d < length; d += STEP) {
       const square: number = x * x + y * y;
       if (square < 23 || square > 18 * 18) break;
-      const taper: number = smoothHumanRelief(0, 0.55, 1 - d / length);
+      const taper: number = U.smoothstepBetween(0, 0.55, 1 - d / length);
       const radius: number = (FINEST + width * (0.24 + 0.58 * taper)) / pixel;
       const gain: number = taper *
         Math.min(1, 25 * width) *
-        (level === 2 ? smoothHumanRelief(0, 2.5, d) : 1);
+        (level === 2 ? U.smoothstepBetween(0, 2.5, d) : 1);
       const u: number = x / pixel + size / 2;
       const v: number = y / pixel + size / 2;
       const span: number = Math.ceil(1.65 * radius);

@@ -1,8 +1,11 @@
-import { type AutoMovieGeometryLoftAssembly, AutoMovieGeometryMath } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryUnitStepOperations as U,
+  type AutoMovieGeometryLoftAssembly,
+} from "@automovie/geometry";
 import type { AutoMovieVector2Tuple, AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { lapHumanSkin } from "../limb/lapHumanSkin";
-import { smoothHumanShare } from "../limb/smoothHumanShare";
 import type { IHumanHead } from "./IHumanHead";
 import type { IHumanMouth } from "./IHumanMouth";
 
@@ -69,7 +72,7 @@ function contactAt(head: IHumanHead, mouth: IHumanMouth, x: number): readonly [n
 function skinAt(head: IHumanHead, { beside, breadth, lap, half, contact }: IHumanMouth, x: number, up: number): number {
   const under: number = lapHumanSkin((beside(x, up) - lap) / (breadth - lap));
   const [corner, ahead] = contact(1);
-  const dimple: number = (head.front(half, corner) - ahead) * (1 - smoothHumanShare(Math.hypot(x - half, up - corner) / lap));
+  const dimple: number = (head.front(half, corner) - ahead) * (1 - U.smoothstepBetween(0, 1, Math.hypot(x - half, up - corner) / lap));
   return head.front(x, up) - dimple - (under > 0 ? under * head.steep(x, up) : 0);
 }
 

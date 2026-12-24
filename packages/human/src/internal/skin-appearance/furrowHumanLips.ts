@@ -1,4 +1,5 @@
-import { smoothHumanRelief } from "../skin-relief/smoothHumanRelief";
+import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+
 import type { IHumanLipRelief } from "./IHumanLipRelief";
 import { noiseHumanIris } from "./noiseHumanIris";
 
@@ -27,7 +28,7 @@ export function furrowHumanLips(seed: number): IHumanLipRelief {
     const rate: number = 4 + 6 * rand();
     for (let y: number = Math.ceil(begin); y < end; ++y) {
       const t: number = (y - begin) / (end - begin);
-      const envelope: number = smoothHumanRelief(0, 0.24, t) * (1 - smoothHumanRelief(0.58, 1, t));
+      const envelope: number = U.smoothstepBetween(0, 0.24, t) * (1 - U.smoothstepBetween(0.58, 1, t));
       const drift: number = Math.sin(phase + t * rate);
       const centre: number = x + bend * t + 0.85 * drift + 0.22 * Math.sin(phase + 15 * t);
       const radius: number = span * (0.71 + 0.29 * envelope + 0.11 * drift);
@@ -64,7 +65,7 @@ export function furrowHumanLips(seed: number): IHumanLipRelief {
     const x: number = across * WIDTH;
     const h: number = Math.abs(place) * HALF;
     // The seam, the border and the corners stay level.
-    const fade: number = smoothHumanRelief(0, 12, Math.min(h, HALF - h)) * smoothHumanRelief(0, 52, Math.min(x, WIDTH - x));
+    const fade: number = U.smoothstepBetween(0, 12, Math.min(h, HALF - h)) * U.smoothstepBetween(0, 52, Math.min(x, WIDTH - x));
     if (fade === 0) return LEVEL;
     const y: number = place > 0 ? HALF - h : HALF + h;
     const wave = (sx: number, sy: number, stage: number): number => 2 * noiseHumanIris(x / sx, y / sy, seed + stage) - 1;
@@ -79,8 +80,8 @@ export function furrowHumanLips(seed: number): IHumanLipRelief {
     const roll: number = Math.max(-1, Math.min(1, line(near) + (row - near) * (line(near + 1) - line(near))));
     const group: number = wave(10, 8, 4);
     const fine: number = wave(3, 4, 5);
-    const flake: number = smoothHumanRelief(0.47, 0.94, 0.48 * group + 0.63 * fine + 0.23 * wave(7, 39, 6)) *
-      smoothHumanRelief(21, 60, h);
+    const flake: number = U.smoothstepBetween(0.47, 0.94, 0.48 * group + 0.63 * fine + 0.23 * wave(7, 39, 6)) *
+      U.smoothstepBetween(21, 60, h);
     return [
       fade * DEPTH * Math.max(-1, Math.min(1, roll + (0.048 * fine + 0.058 * group + 0.22 * flake) / 1.34)),
       fade * (0.14 * wave(32, 24, 3) + 0.12 * group + 0.075 * fine - 0.28 * roll + 0.31 * Math.max(0, -roll) - 0.24 * flake),

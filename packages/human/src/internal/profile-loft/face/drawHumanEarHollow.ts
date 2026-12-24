@@ -1,7 +1,10 @@
-import { type AutoMovieGeometryLoftAssembly, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometryUnitStepOperations as U,
+  type AutoMovieGeometryLoftAssembly,
+} from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
-import { smoothHumanShare } from "../limb/smoothHumanShare";
 import type { IHumanEar } from "./IHumanEar";
 import { rootHumanEar } from "./rootHumanEar";
 
@@ -50,7 +53,7 @@ export function drawHumanEarHollow(ear: IHumanEar): AutoMovieGeometryLoftAssembl
       return half + root * (Math.min(far(point) + aside, kept) - half);
     };
     const at = (reach: number, out: number): AutoMovieVector3Tuple => [middle[0] + reach * outward[0], middle[1] + reach * outward[1], out];
-    const over: number = smoothHumanShare((ear.head(foot[0], foot[1]) - foot[2]) / (CLEAR * wide) + 1);
+    const over: number = U.smoothstepBetween(0, 1, (ear.head(foot[0], foot[1]) - foot[2]) / (CLEAR * wide) + 1);
     const low: number = Math.min(middle[2], foot[2]) - over * UNDER * wide;
     return [
       at(0.5 * wall(foot), low), at(0.85 * wall(foot), low), at(wall(foot), foot[2]), at(wall(rim), rim[2]),

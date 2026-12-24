@@ -1,4 +1,7 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometryUnitStepOperations as U,
+} from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
@@ -10,7 +13,6 @@ import { drawHumanNail } from "./drawHumanNail";
 import { drawHumanTube } from "./drawHumanTube";
 import { layHumanNail } from "./layHumanNail";
 import { sinkHumanLimb } from "./sinkHumanLimb";
-import { smoothHumanShare } from "./smoothHumanShare";
 
 /**
  * Points of a sketch and the distance of the sketches, close enough for the fold
@@ -46,8 +48,8 @@ export function drawHumanDigit(
     const share: number = (place - root) / (edge - root);
     const off: number = nail.distance(share, (((90 - turn) % 360 + 540) % 360 - 180) / nail.span);
     if (off >= BANK.from) return V.add(bare, sunk);
-    const bank: number = BANK.height * (1 - nail.free(share)) * smoothHumanShare((BANK.from - off) / (BANK.from - BANK.crest));
-    const bed: number = BED.depth * smoothHumanShare((BANK.crest - off) / (BANK.crest - BED.from));
+    const bank: number = BANK.height * (1 - nail.free(share)) * U.smoothstepBetween(0, 1, (BANK.from - off) / (BANK.from - BANK.crest));
+    const bed: number = BED.depth * U.smoothstepBetween(0, 1, (BANK.crest - off) / (BANK.crest - BED.from));
     return V.add(bare, V.add(sunk, V.scale(nail.out(place, turn), nail.wide * (bank - bed))));
   };
   const turns: number[] = Array.from({ length: POINTS }, (_, i) => 360 * i / POINTS);

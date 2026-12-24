@@ -1,8 +1,7 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanHeadIdentity } from "@automovie/interface";
 
 import { resolveHumanEyeGlobe } from "../../head/eye-globe/resolveHumanEyeGlobe";
-import { smoothHumanShare } from "../limb/smoothHumanShare";
 import type { IHumanLidOpening } from "./IHumanLidOpening";
 
 /** Height of the middle between the corners against the middle of the eye, as a share of the fissure's length. */
@@ -67,7 +66,7 @@ export function openHumanLids(eye: AutoMovieVector3Tuple, { face }: IAutoMovieHu
     const off: number = Math.hypot(left, up);
     const bend: number = TANGENT * radius;
     const deep: number = Math.sqrt(radius * radius - Math.min(off, bend) ** 2);
-    const medial: number = CARUNCLE * length * smoothHumanShare((middle[0] - left - length / 4) / (length / 4));
+    const medial: number = CARUNCLE * length * U.smoothstepBetween(0, 1, (middle[0] - left - length / 4) / (length / 4));
     return deep - Math.max(0, off - bend) * bend / Math.sqrt(radius * radius - bend * bend) + medial;
   };
   const { radial } = resolveHumanEyeGlobe(face.eyeGlobe);

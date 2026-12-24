@@ -1,4 +1,5 @@
-import { smoothHumanRelief } from "../skin-relief/smoothHumanRelief";
+import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+
 import { HUMAN_GLOBE_FRONT } from "./HUMAN_GLOBE_FRONT";
 import { HUMAN_GLOSS_ROUGHNESS } from "./HUMAN_GLOSS_ROUGHNESS";
 import type { IHumanEyeGlobe } from "./IHumanEyeGlobe";
@@ -28,7 +29,7 @@ export function bakeHumanEyeGloss(
     for (let x: number = 0; x < size; ++x, p += 3) {
       const r: number = scale * Math.hypot(x + 0.5 - half, y + 0.5 - half);
       pixels[p] =
-        Math.round(255 * (film + (1 - film) * smoothHumanRelief(1, 1.12, r)));
+        Math.round(255 * (film + (1 - film) * U.smoothstepBetween(1, 1.12, r)));
     }
   return pixels;
 }

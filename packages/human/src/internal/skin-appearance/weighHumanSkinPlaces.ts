@@ -1,10 +1,10 @@
+import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
 import type {
   IAutoMovieHumanSkinSites,
   IAutoMovieMeshSkin,
 } from "@automovie/interface";
 
 import type { IHumanFaceLandmarks } from "../skin-relief/IHumanFaceLandmarks";
-import { smoothHumanRelief } from "../skin-relief/smoothHumanRelief";
 import { unwrapHumanFacePoint } from "../skin-relief/unwrapHumanFacePoint";
 import type { IHumanSkinAppearanceSkin } from "./IHumanSkinAppearanceSkin";
 import type { IHumanSkinSites } from "./IHumanSkinSites";
@@ -54,7 +54,7 @@ export function weighHumanSkinPlaces(
     const v3: number = 3 * v;
     const x: number = positions[v3]!;
     const up: number = 1000 * positions[v3 + 1]!;
-    const front: number = smoothHumanRelief(-0.2, 0.2, normals[v3]!);
+    const front: number = U.smoothstepBetween(-0.2, 0.2, normals[v3]!);
     const facial: number = face === null ? 0 : sites.face[v]!;
     let forehead: number = 0;
     let nose: number = 0;
@@ -65,7 +65,7 @@ export function weighHumanSkinPlaces(
         unwrapHumanFacePoint(face, x, positions[v3 + 2]!),
       );
       forehead =
-        smoothHumanRelief(face.browPeak[1] - 4, face.browPeak[1] + 4, up);
+        U.smoothstepBetween(face.browPeak[1] - 4, face.browPeak[1] + 4, up);
       const wing: number = face.noseWing[0];
       const slope: number = Math.max(
         0,
@@ -74,13 +74,13 @@ export function weighHumanSkinPlaces(
       // The nose narrows from its wings to its root.
       const half: number = wing * (1.15 - 0.55 * slope);
       nose = (1 - forehead) *
-        smoothHumanRelief(half + 2, half - 2, across) *
-        smoothHumanRelief(face.noseBase - 2, face.noseBase + 2, up);
+        U.smoothstepBetween(half + 2, half - 2, across) *
+        U.smoothstepBetween(face.noseBase - 2, face.noseBase + 2, up);
       const mouth: number = face.mouthCorner[0] + 6;
       perioral = (1 - forehead - nose) *
-        smoothHumanRelief(mouth + 4, mouth - 4, across) *
-        smoothHumanRelief(face.noseBase + 3, face.noseBase - 3, up);
-      throat = smoothHumanRelief(face.mouthLine, face.menton, up);
+        U.smoothstepBetween(mouth + 4, mouth - 4, across) *
+        U.smoothstepBetween(face.noseBase + 3, face.noseBase - 3, up);
+      throat = U.smoothstepBetween(face.mouthLine, face.menton, up);
     }
     const [other, head, neck, chest, waist, arm, hand, leg, foot]: Float64Array = held;
     // The face takes the head's skin first and then the neck's under the chin.

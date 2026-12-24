@@ -1,8 +1,8 @@
-import { smoothHumanShare } from "./smoothHumanShare";
+import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
 
 /** How far a skin lies under the common one after a share of the lap, in millimetres. */
 export function lapHumanSkin(share: number): number {
-  return DEPTH * smoothHumanShare(2 * share - 1);
+  return DEPTH * U.smoothstepBetween(0, 1, 2 * share - 1);
 }
 
 /**

@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMeshInspectionOperations,
+  AutoMovieGeometrySolidVector as V,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieMeshMorphTarget,
@@ -60,13 +63,13 @@ function legOf(
   const [ankle, knee, toes]: AutoMovieVector3Tuple[] = (
     ["Foot", "LowerLeg", "Toes"] as const
   ).map((part): AutoMovieVector3Tuple => jointPositions.get(`${side}${part}`)!);
-  const length: number = Math.hypot(...minus(knee!, ankle!));
-  const up: AutoMovieVector3Tuple = scale(minus(knee!, ankle!), 1 / length);
-  const toe: AutoMovieVector3Tuple = minus(toes!, ankle!);
-  const ahead: AutoMovieVector3Tuple = minus(toe, scale(up, dot(toe, up)));
-  const front: AutoMovieVector3Tuple = scale(ahead, 1 / Math.hypot(...ahead));
+  const length: number = Math.hypot(...V.sub(knee!, ankle!));
+  const up: AutoMovieVector3Tuple = V.scale(V.sub(knee!, ankle!), 1 / length);
+  const toe: AutoMovieVector3Tuple = V.sub(toes!, ankle!);
+  const ahead: AutoMovieVector3Tuple = V.sub(toe, V.scale(up, V.dot(toe, up)));
+  const front: AutoMovieVector3Tuple = V.scale(ahead, 1 / Math.hypot(...ahead));
   // +X forward crossed with +Y up is +Z, the right side's outside.
-  const out: AutoMovieVector3Tuple = scale(cross(front, up), sign);
+  const out: AutoMovieVector3Tuple = V.scale(V.cross(front, up), sign);
 
   const samples: ISample[] = [];
   for (let v: number = 0; v < positions.length / 3; ++v) {
@@ -76,10 +79,10 @@ function legOf(
       positions[3 * v + 2]!,
     ];
     if (sign * point[2] <= 0) continue;
-    const from: AutoMovieVector3Tuple = minus(point, ankle!);
-    const at: number = dot(from, up) / length;
-    const x: number = dot(from, out);
-    const z: number = dot(from, front);
+    const from: AutoMovieVector3Tuple = V.sub(point, ankle!);
+    const at: number = V.dot(from, up) / length;
+    const x: number = V.dot(from, out);
+    const z: number = V.dot(from, front);
     if (at < 0.015 || at > 1 || Math.hypot(x, z) > 0.31 * length) continue;
     samples.push({ v, at, x, z });
   }
@@ -162,12 +165,12 @@ function legOf(
         positions[3 * v + 2]!,
       ],
     );
-    const normal: AutoMovieVector3Tuple = cross(minus(q!, p!), minus(r!, p!));
+    const normal: AutoMovieVector3Tuple = V.cross(V.sub(q!, p!), V.sub(r!, p!));
     for (const v of corners) {
       const point: IPoint | undefined = points.get(v);
       if (point === undefined) continue;
-      const share: number = dot(normal, out) * point.a +
-        dot(normal, front) * point.b;
+      const share: number = V.dot(normal, out) * point.a +
+        V.dot(normal, front) * point.b;
       point.flux += share;
       whole += share * point.balance;
     }
@@ -224,32 +227,6 @@ function transfer(belly: IHumanMuscleBelly, point: IPoint): number {
     Math.exp(-0.77 * (x * x + z * z)) *
     liftHumanMuscleBelly(belly, point.extent, point.at)
   );
-}
-
-function minus(
-  a: AutoMovieVector3Tuple,
-  b: AutoMovieVector3Tuple,
-): AutoMovieVector3Tuple {
-  return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-}
-
-function scale(a: AutoMovieVector3Tuple, by: number): AutoMovieVector3Tuple {
-  return [by * a[0], by * a[1], by * a[2]];
-}
-
-function dot(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number {
-  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-}
-
-function cross(
-  a: AutoMovieVector3Tuple,
-  b: AutoMovieVector3Tuple,
-): AutoMovieVector3Tuple {
-  return [
-    a[1] * b[2] - a[2] * b[1],
-    a[2] * b[0] - a[0] * b[2],
-    a[0] * b[1] - a[1] * b[0],
-  ];
 }
 
 /** A skin vertex beside the shin: its place along it, outward and forward. */

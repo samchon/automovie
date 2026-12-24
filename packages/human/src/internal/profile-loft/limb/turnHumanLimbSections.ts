@@ -1,9 +1,11 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometryUnitStepOperations as U,
+} from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanRigFrame } from "../IHumanRigFrame";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
-import { smoothHumanShare } from "./smoothHumanShare";
 
 /**
  * Turn the sections of a limb about their front axis onto a line across it. The
@@ -23,7 +25,7 @@ export function turnHumanLimbSections(
   return (place) => {
     const { origin, side, front, along } = frame(place);
     const angle: number = whole *
-      smoothHumanShare((place - from) / (to - from));
+      U.smoothstepBetween(0, 1, (place - from) / (to - from));
     const [c, s]: [number, number] = [Math.cos(angle), Math.sin(angle)];
     return {
       origin,

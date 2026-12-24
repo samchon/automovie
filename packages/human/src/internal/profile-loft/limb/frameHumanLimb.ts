@@ -39,7 +39,7 @@ export function frameHumanLimb(
     // A straight joint turns about any axis by nothing.
     const axis: AutoMovieVector3Tuple = V.unit(cross) ?? before;
     bends.push({ axis, angle });
-    fronts.push(rotate(before, axis, angle));
+    fronts.push(V.rotate(before, axis, angle));
   }
   return (place) => {
     const bone: number = Math.min(
@@ -63,8 +63,8 @@ export function frameHumanLimb(
     ]);
     return frame(
       middle,
-      rotate(bones[joint - 1]!, bend.axis, angle),
-      rotate(fronts[joint - 1]!, bend.axis, angle),
+      V.rotate(bones[joint - 1]!, bend.axis, angle),
+      V.rotate(fronts[joint - 1]!, bend.axis, angle),
     );
   };
 }
@@ -81,18 +81,4 @@ function direct(v: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
   const unit: AutoMovieVector3Tuple | null = V.unit(v);
   if (!unit) throw new RangeError("Two joints of a limb coincide.");
   return unit;
-}
-
-/** Rodrigues' rotation about a unit axis. */
-function rotate(
-  v: AutoMovieVector3Tuple,
-  axis: AutoMovieVector3Tuple,
-  angle: number,
-): AutoMovieVector3Tuple {
-  const c: number = Math.cos(angle);
-  return V.combine([
-    [c, v],
-    [Math.sin(angle), V.cross(axis, v)],
-    [(1 - c) * V.dot(axis, v), axis],
-  ]);
 }

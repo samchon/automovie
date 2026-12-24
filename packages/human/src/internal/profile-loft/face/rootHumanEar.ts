@@ -1,4 +1,4 @@
-import { smoothHumanShare } from "../limb/smoothHumanShare";
+import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
 
 /**
  * How far one side of the auricle has gone over into the skin of the head, from
@@ -13,8 +13,8 @@ export function rootHumanEar(
   rooted: number,
   side: "seen" | "head",
 ): number {
-  if (turn > FRONT) return smoothHumanShare(rooted);
-  return smoothHumanShare(side === "seen" ? 2 * rooted - 1 : 2 * rooted);
+  if (turn > FRONT) return U.smoothstepBetween(0, 1, rooted);
+  return U.smoothstepBetween(0, 1, side === "seen" ? 2 * rooted - 1 : 2 * rooted);
 }
 
 /** The front of the helix lies before this turn, and the lobule behind it. */

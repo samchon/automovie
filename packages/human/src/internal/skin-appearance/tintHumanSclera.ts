@@ -1,4 +1,5 @@
-import { smoothHumanRelief } from "../skin-relief/smoothHumanRelief";
+import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+
 import type { IHumanEyePattern } from "./IHumanEyePattern";
 import { decodeHumanSrgb } from "./decodeHumanSrgb";
 import { growHumanVessels } from "./growHumanVessels";
@@ -61,12 +62,12 @@ export function tintHumanSclera(
       const shade: number = tissue(u, v);
       const capillary: number = web(u, v) + fine(4 * u, 4 * v);
       const d: number = radius + 1.25 * shade;
-      const depth: number = redness * (0.36 * smoothHumanRelief(5.7, 13, d) +
-        0.64 * smoothHumanRelief(10.4, 14.7, d));
+      const depth: number = redness * (0.36 * U.smoothstepBetween(5.7, 13, d) +
+        0.64 * U.smoothstepBetween(10.4, 14.7, d));
       const network: number = 1 -
-        smoothHumanRelief(0, 0.32, Math.abs(capillary));
+        U.smoothstepBetween(0, 0.32, Math.abs(capillary));
       const variation: number = 6 * shade + 4 * capillary;
-      const vessel: number = redness * smoothHumanRelief(4.8, 7.2, radius) * vessels[at]! *
+      const vessel: number = redness * U.smoothstepBetween(4.8, 7.2, radius) * vessels[at]! *
         Math.max(0, 0.88 + 0.66 * shade + 0.55 * capillary);
       const blush: number = 8 * redness * network + 33 * vessel + 12 * shade;
       const bytes: readonly [number, number, number] =
@@ -109,8 +110,8 @@ function weave(
         Math.min(cells - 1, Math.floor(x)),
         Math.min(cells - 1, Math.floor(y)),
       ];
-      const s: number = smoothHumanRelief(0, 1, x - i);
-      const t: number = smoothHumanRelief(0, 1, y - j);
+      const s: number = U.smoothstepBetween(0, 1, x - i);
+      const t: number = U.smoothstepBetween(0, 1, y - j);
       const [low, high]: readonly [number, number] = [
         cells * j,
         cells * ((j + 1) % cells),

@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMeshInspectionOperations,
+  AutoMovieGeometrySolidVector as V,
+} from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieMesh, IAutoMovieSignedMeshQueryHit } from "@automovie/interface";
 
 /**
@@ -37,11 +40,11 @@ export function prepareHumanRigidClearance(
     return best;
   }
   const from: AutoMovieVector3Tuple = at(piece.positions, 0);
-  const a: number = farthest((v): number => Math.hypot(...minus(at(piece.positions, v), from)));
+  const a: number = farthest((v): number => Math.hypot(...V.sub(at(piece.positions, v), from)));
   const first: AutoMovieVector3Tuple = at(piece.positions, a);
-  const b: number = farthest((v): number => Math.hypot(...minus(at(piece.positions, v), first)));
-  const along: AutoMovieVector3Tuple = minus(at(piece.positions, b), first);
-  const c: number = farthest((v): number => Math.hypot(...cross(minus(at(piece.positions, v), first), along)));
+  const b: number = farthest((v): number => Math.hypot(...V.sub(at(piece.positions, v), first)));
+  const along: AutoMovieVector3Tuple = V.sub(at(piece.positions, b), first);
+  const c: number = farthest((v): number => Math.hypot(...V.cross(V.sub(at(piece.positions, v), first), along)));
   const home: IFrame = frame(piece.positions, a, b, c);
   const outside: number[] = [];
   for (let v: number = 0; v < moved.length; ++v) {
@@ -59,7 +62,7 @@ export function prepareHumanRigidClearance(
     const now: IFrame = frame(placed, a, b, c);
     let least: number = end;
     for (const v of outside) {
-      const [x, y, z]: AutoMovieVector3Tuple = minus(at(posed, v), now.origin);
+      const [x, y, z]: AutoMovieVector3Tuple = V.sub(at(posed, v), now.origin);
       const [p, q, r]: number[] = now.axes.map(([i, j, k]): number => i * x + j * y + k * z);
       const point: AutoMovieVector3Tuple = [0, 1, 2].map((axis: number): number =>
         home.origin[axis]! + p! * home.axes[0][axis]! + q! * home.axes[1][axis]! + r! * home.axes[2][axis]!,
@@ -81,21 +84,13 @@ interface IFrame {
 
 function frame(positions: ArrayLike<number>, a: number, b: number, c: number): IFrame {
   const origin: AutoMovieVector3Tuple = at(positions, a);
-  const x: AutoMovieVector3Tuple = unit(minus(at(positions, b), origin));
-  const z: AutoMovieVector3Tuple = unit(cross(x, minus(at(positions, c), origin)));
-  return { origin, axes: [x, cross(z, x), z] };
+  const x: AutoMovieVector3Tuple = unit(V.sub(at(positions, b), origin));
+  const z: AutoMovieVector3Tuple = unit(V.cross(x, V.sub(at(positions, c), origin)));
+  return { origin, axes: [x, V.cross(z, x), z] };
 }
 
 function at(positions: ArrayLike<number>, v: number): AutoMovieVector3Tuple {
   return [positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!];
-}
-
-function minus(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
-  return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-}
-
-function cross(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
-  return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 }
 
 function unit(a: AutoMovieVector3Tuple): AutoMovieVector3Tuple {

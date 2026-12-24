@@ -1,7 +1,10 @@
-import { type AutoMovieGeometryLoftAssembly, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometryUnitStepOperations as U,
+  type AutoMovieGeometryLoftAssembly,
+} from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
-import { smoothHumanShare } from "../limb/smoothHumanShare";
 import { limitHumanOffset } from "../limitHumanOffset";
 import type { IHumanEar } from "./IHumanEar";
 import { betweenHumanPoints } from "./betweenHumanPoints";
@@ -98,7 +101,7 @@ function trace(ear: IHumanEar, turn: number): AutoMovieVector3Tuple[] {
   /** The floor with the crus over it. Where that reaches the rim, the wall is gone. */
   const floor = ([back, up]: readonly [number, number, number], height: number): AutoMovieVector3Tuple =>
     [back, up, keepUnderRim(ear, height + crus(back, up), rim![2])];
-  const lost: number = smoothHumanShare((floor(base!, base![2])[2] - rim![2]) / (WALL.height * wide) + 1);
+  const lost: number = U.smoothstepBetween(0, 1, (floor(base!, base![2])[2] - rim![2]) / (WALL.height * wide) + 1);
   const beside: AutoMovieVector3Tuple = betweenHumanPoints(middle, rim!, WALL.foot);
   const start: AutoMovieVector3Tuple = betweenHumanPoints(base!, [beside[0], beside[1], base![2]], lost);
   const foot: AutoMovieVector3Tuple = floor(start, base![2]);

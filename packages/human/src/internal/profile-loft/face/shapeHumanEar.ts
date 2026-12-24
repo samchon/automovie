@@ -1,7 +1,11 @@
-import { AutoMovieGeometryPeriodicCubic, AutoMovieGeometrySolidVector as V, type IAutoMoviePeriodicCubic } from "@automovie/geometry";
+import {
+  AutoMovieGeometryPeriodicCubic,
+  AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometryUnitStepOperations as U,
+  type IAutoMoviePeriodicCubic,
+} from "@automovie/geometry";
 import type { IAutoMovieHumanEar } from "@automovie/interface";
 
-import { smoothHumanShare } from "../limb/smoothHumanShare";
 import { HUMAN_EAR_FORM } from "./HUMAN_EAR_FORM";
 import type { IHumanEar } from "./IHumanEar";
 import type { IHumanHead } from "./IHumanHead";
@@ -92,7 +96,7 @@ export function shapeHumanEar(
   /** Height of the furrow. The tail of the helix runs out over the lobule, which has no furrow before its edge. */
   const lowest = (turn: number): number => {
     const [edge, bottom]: readonly [number, number] = [round(form.edge.height, turn), round(form.furrow.height, turn)];
-    const share: number = smoothHumanShare((turn - form.tail.turn) / form.tail.ease + 0.5) * smoothHumanShare((form.root.lobule - turn) / form.root.ease + 0.5);
+    const share: number = U.smoothstepBetween(0, 1, (turn - form.tail.turn) / form.tail.ease + 0.5) * U.smoothstepBetween(0, 1, (form.root.lobule - turn) / form.root.ease + 0.5);
     return wide * (edge + share * (Math.min(edge, bottom) - edge));
   };
 
@@ -112,7 +116,7 @@ export function shapeHumanEar(
     const share: number = Math.min(1, Math.max(0, ((back - fromBack) * x + (up - fromUp) * y) / (x * x + y * y)));
     const off: number = Math.hypot(back - fromBack - share * x, up - fromUp - share * y) / (form.crus.breadth * wide);
     // It sinks into the floor on its way, so it has no end there.
-    return deep * form.crus.height * wide * (1 - smoothHumanShare(share)) * Math.exp(-(off * off));
+    return deep * form.crus.height * wide * (1 - U.smoothstepBetween(0, 1, share)) * Math.exp(-(off * off));
   };
   /** The front edge comes free where the measured attachment ends. */
   const free: number = attachmentDrop === undefined ? form.root.helix
@@ -134,7 +138,7 @@ export function shapeHumanEar(
     },
     edge: (turn) => [...outer(turn), wide * round(form.edge.height, turn)],
     behind: (turn) => [...between(turn, round(form.behind.reach, turn)), wide * round(form.furrow.height, turn) - thickness * round(form.behind.depth, turn)],
-    rooted: (turn) => smoothHumanShare((turn - free) / form.root.ease + 0.5) * smoothHumanShare((form.root.lobule - turn) / form.root.ease + 0.5),
+    rooted: (turn) => U.smoothstepBetween(0, 1, (turn - free) / form.root.ease + 0.5) * U.smoothstepBetween(0, 1, (form.root.lobule - turn) / form.root.ease + 0.5),
     wide, helix: tube,
     narrow: form.narrow,
     head, place,

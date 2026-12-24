@@ -1,9 +1,9 @@
+import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
 import type { AutoMovieGeometryLoftAssembly } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { lapHumanSkin } from "../limb/lapHumanSkin";
 import { placeHumanSketches } from "../limb/placeHumanSketches";
-import { smoothHumanShare } from "../limb/smoothHumanShare";
 import type { IHumanHead } from "./IHumanHead";
 import type { IHumanLidOpening } from "./IHumanLidOpening";
 import type { IHumanMouth } from "./IHumanMouth";
@@ -66,7 +66,7 @@ function sinkUnderLids(
   const share: number = beside(left, up);
   if (share >= 1) return [x, y, z];
   const floor: number = eye[2] + shell(radius - FLOOR, left, up);
-  return [x, y, z - lapHumanSkin((1 - share) / (1 - lap)) * steep(x, y) - (1 - smoothHumanShare(share / lap)) * Math.max(0, z - floor)];
+  return [x, y, z - lapHumanSkin((1 - share) / (1 - lap)) * steep(x, y) - (1 - U.smoothstepBetween(0, 1, share / lap)) * Math.max(0, z - floor)];
 }
 
 function sinkUnderLips(
@@ -77,5 +77,5 @@ function sinkUnderLips(
   if (x > half + breadth || Math.abs(y - line) > half || z < ahead - half) return [x, y, z];
   const off: number = beside(x, y);
   if (off >= breadth) return [x, y, z];
-  return [x, y, z - lapHumanSkin((breadth - off) / (breadth - lap)) * steep(x, y) - (1 - smoothHumanShare(off / lap)) * Math.max(0, z - ahead + BEHIND)];
+  return [x, y, z - lapHumanSkin((breadth - off) / (breadth - lap)) * steep(x, y) - (1 - U.smoothstepBetween(0, 1, off / lap)) * Math.max(0, z - ahead + BEHIND)];
 }
