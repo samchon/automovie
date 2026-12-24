@@ -74,7 +74,7 @@ export function correctSpans(
     const { checked } = look;
     const found: AutoMovieKinematicsBaseChecking.IChecked =
       settled === undefined ? checked : { ...checked, spans: spansOfRaised(checked, settled.checked.answers, moved, works) };
-    const spans: readonly IAutoMovieResolvedSpan[] = cutSpans(timed, step, found, holdLocks(timed, movement.pieces, new Map()), moved);
+    const spans: readonly IAutoMovieResolvedSpan[] = cutSpans(timed, step, found, holdLocks(timed, movement.pieces), moved);
     const plan: ReturnType<typeof planSpans> = planSpans(works, spans, checked, grown < growths, ids, known);
     const end = (): IAutoMovieStagingResult<ICorrected> => {
       works.forEach(({ findings }) => findings.forEach(timed.passes.tell));

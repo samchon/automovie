@@ -91,7 +91,7 @@ export function solveSecond(
   const there: IAutoMovieStagingResult<IAutoMovieResolvedPose> =
     props.near === undefined ? read(second, side) : { success: true, value: props.near };
   if (!there.success) return there;
-  const locked: readonly ILocked[] = holdLocks(timed, pieces, new Map()).filter(
+  const locked: readonly ILocked[] = holdLocks(timed, pieces).filter(
     ({ interval: { start, end } }) => start < second && second <= end,
   );
   const near: IAutoMovieResolvedPose = standLocked({ bodies: there.value.bodies.filter(({ body }) => bodies.includes(body)) }, locked);

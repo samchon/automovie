@@ -66,7 +66,7 @@ describe("A lock", (): void => {
 
   test("keeps the value that is there, and goes on from it until the next reading", (): void => {
     const timed: ITimed = time([lock("first", "1", "2", ["h0"]), lock("second", "3", "4", ["h0"])]);
-    const locked: readonly ILocked[] = holdLocks(timed, PIECES, new Map());
+    const locked: readonly ILocked[] = holdLocks(timed, PIECES);
     assert.deepEqual(locked.map(({ coordinate, interval }) => [coordinate, interval]), [[0, { start: 1, end: 2 }], [0, { start: 3, end: 4 }]]);
     locked.forEach(({ value, rate }, index) => {
       near(value, SPEED * (1 + 2 * index), angle, "the value just before");
@@ -89,7 +89,7 @@ describe("A lock", (): void => {
 
   test("on what would not have moved changes nothing", (): void => {
     const timed: ITimed = time([lock("still", "1", "2", ["h1"])]);
-    const locked: readonly ILocked[] = holdLocks(timed, PIECES, new Map());
+    const locked: readonly ILocked[] = holdLocks(timed, PIECES);
     assert.deepEqual(locked.map(({ coordinate, value, rate }) => [coordinate, value, rate]), [[1, 0, 0]]);
     assert.deepEqual(lay(timed, locked), PIECES);
     const stops = stopsOfLocks(timed, PIECES, locked);
@@ -98,7 +98,7 @@ describe("A lock", (): void => {
 
   test("within another one keeps the value of that one", (): void => {
     const timed: ITimed = time([lock("outer", "1", "3", ["h0"]), lock("inner", "2", "4", ["h0"])]);
-    const locked: readonly ILocked[] = holdLocks(timed, PIECES, new Map());
+    const locked: readonly ILocked[] = holdLocks(timed, PIECES);
     assert.deepEqual(locked.map(({ rate }) => rate > 0), [true, false]);
     assert.equal(locked[0]!.value, locked[1]!.value);
     const pieces: readonly IAutoMovieResolvedPieces[] = lay(timed, locked);
@@ -110,14 +110,14 @@ describe("A lock", (): void => {
       while: { type: "within", measure: { type: "coordinate", coordinate: { body: "crane", of: "h1", axis: "turn" } }, within: { most: 1 } },
     })]);
     const statement: number = timed.staging.statements.findIndex((one) => one.statement.type === "lock");
-    assert.deepEqual(holdLocks(timed, PIECES, new Map()), []);
-    const locked: readonly ILocked[] = holdLocks(timed, PIECES, new Map([[statement, [{ start: 0, end: 1.5 }, { start: 2, end: 2.5 }]]]));
+    assert.deepEqual(holdLocks(timed, PIECES), []);
+    const locked: readonly ILocked[] = holdLocks({ ...timed, opened: new Map([[statement, [{ start: 0, end: 1.5 }, { start: 2, end: 2.5 }]]]) }, PIECES);
     assert.deepEqual(locked.map(({ interval }) => interval), [{ start: 1, end: 1.5 }, { start: 2, end: 2.5 }]);
   });
 
   test("on a moving part takes its momentum away", (): void => {
     const timed: ITimed = time([lock("first", "1", "2", ["h0"])]);
-    const stops = stopsOfLocks(timed, PIECES, holdLocks(timed, PIECES, new Map()));
+    const stops = stopsOfLocks(timed, PIECES, holdLocks(timed, PIECES));
     assert.ok(stops.success);
     const [stop, ...rest] = stops.value;
     assert.ok(stop);

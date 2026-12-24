@@ -137,7 +137,7 @@ export function solveSpan(
 
   /** Solve the seconds that are asked first, those outside of every lock before the others. */
   function solveFirst(): IAutoMovieStagingResult<readonly ISolvedKnot[]> {
-    const locked: readonly ILocked[] = holdLocks(timed, below.pieces, new Map()).filter((one) =>
+    const locked: readonly ILocked[] = holdLocks(timed, below.pieces).filter((one) =>
       span.unknowns.some(({ body, coordinates }) => body === one.body && coordinates.includes(one.coordinate)),
     );
     /** The last begin of the locks in which a second lies. */

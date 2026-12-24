@@ -66,7 +66,7 @@ describe("A lock in a movement", (): void => {
   test("a pose that is solved within it leaves the coordinate where it stands", (): void => {
     withTimed(stage([LOCK]), (timed) => {
       const { pieces } = begin(timed);
-      const { value } = holdLocks(timed, pieces, new Map())[0]!;
+      const { value } = holdLocks(timed, pieces)[0]!;
       const solve = (second: number): ISolvedKnot => valueOf(solveSecond(timed, {
         unit: `test/${second}`, second, pieces, open: [{ body: 0, root: false, coordinates: Int32Array.of(0, 1) }], stated: () => true, solved: [],
         // A pose from which another value of the hinge would be nearer.
@@ -79,7 +79,7 @@ describe("A lock in a movement", (): void => {
 
   test("a span solves the second at which it begins, and one inside of it does not move the coordinate", (): void => {
     withTimed(stage([LOCK]), (timed) => {
-      const locked = holdLocks(timed, begin(timed).pieces, new Map());
+      const locked = holdLocks(timed, begin(timed).pieces);
       const cut = (start: number, end: number) => cutSpans({ ...timed, steps: [{ ...timed.steps[0]!, stretches: [{ ...timed.steps[0]!.stretches[0]!, body: 0, from: 0, to: 1 }] }] }, 0, {
         spans: [{
           interval: { start, end }, violated: { start, end }, violations: Int32Array.of(0), seconds: Float64Array.of(end), statements: new Int32Array(0),

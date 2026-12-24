@@ -17,7 +17,6 @@ export function keepLocks(
   timed: ITimed,
   pieces: readonly IAutoMovieResolvedPieces[],
 ): IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> {
-  // @todo Hand over when each predicate of a lock holds, once a leg of the staging decides it.
-  const locked: readonly ILocked[] = holdLocks(timed, pieces, new Map());
+  const locked: readonly ILocked[] = holdLocks(timed, pieces);
   return locked.length === 0 ? { success: true, value: pieces } : releaseLocks(timed, pieces, locked);
 }

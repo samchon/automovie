@@ -18,17 +18,16 @@ import { tiedToLocked } from "./tiedToLocked";
  * range. Everything that a coupling ties to it stands with it. While one lock holds, another one
  * on the same coordinate keeps the value that is there.
  *
+ * A lock with a predicate holds only in the seconds in which that is known to be true.
+ *
  * It lays nothing. The answer names what nothing else may move in these seconds.
  *
  * @param settled The movement that is played, settled up to the begin of every lock that is asked
  *   for. Never one of which a single pose is known, since a later knot would move the value.
- * @param opened For each lock with a predicate the seconds in which that is true, as far as they
- *   are decided. Such a lock without an entry holds nowhere yet.
  */
 export function holdLocks(
-  { staging, schedule }: Pick<ITimed, "staging" | "schedule">,
+  { staging, schedule, opened }: Pick<ITimed, "staging" | "schedule" | "opened">,
   settled: readonly IAutoMovieResolvedPieces[],
-  opened: ReadonlyMap<number, readonly IAutoMovieMotionInterval[]>,
 ): readonly ILocked[] {
   const asked = staging.statements.flatMap((resolved, statement) => {
     if (resolved.statement.type !== "lock") return [];

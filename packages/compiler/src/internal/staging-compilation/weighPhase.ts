@@ -85,7 +85,7 @@ export function weighPhase(
       : stopsOfLocks(
           timed,
           pieces,
-          holdLocks(timed, pieces, new Map()).filter((one) => one.interval.start === interval.start && bodies.includes(one.body)),
+          holdLocks(timed, pieces).filter((one) => one.interval.start === interval.start && bodies.includes(one.body)),
         );
   if (!stops.success) return stops;
   const pushes: readonly AutoMovieKinematicsMassMovement.IPush[] = stops.value.flatMap(pushesOfStop);
