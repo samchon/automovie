@@ -1,6 +1,7 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelLine,
 } from "@automovie/interface";
 
 import { createHoseLineArchetype } from "../../../internal/handheld-accessories/createHoseLineArchetype";
@@ -19,6 +20,9 @@ export namespace AutoMovieArchetypeHoseLine {
    * `spacing` behind the nozzle, riding `flex`, the line's bend behind the
    * nozzle's coupling, which turns the run behind it about the vertical to
    * either side; `tip` is the outlet, its `+Y` the stream's direction along `+Z`.
+   *
+   * With the `matter` of its hose the run is limp, and `backup` and `run` move with
+   * it. It then has neither `flex` nor `flexPitch`.
    *
    * @param params Source location, the author's own sizes and optional scene id.
    * @returns The hose line declaration and its contacts, metres.
@@ -50,6 +54,8 @@ export namespace AutoMovieArchetypeHoseLine {
    *   `outer` diameter, riding `flexPitch`.
    * - `run`: the whole hose behind its bend, a round handle for any number of
    *   hands anywhere along it, riding `flexPitch`.
+   * - `coupling`: the rear of the coupling, a socket along `-Z` where the hose
+   *   begins.
    * - `tip`: the nozzle's outlet, a socket whose `+Y` is the stream's direction
    *   along `+Z`.
    * - `flex`: the line's bend behind the nozzle's coupling, an articulation that
@@ -64,6 +70,7 @@ export namespace AutoMovieArchetypeHoseLine {
     | "bailTip"
     | "backup"
     | "run"
+    | "coupling"
     | "tip"
     | "flex"
     | "flexPitch";
@@ -81,6 +88,9 @@ export namespace AutoMovieArchetypeHoseLine {
 
     /** Sizes in place of those of the authored attack line. */
     fixed?: Readonly<Partial<ISize>>;
+
+    /** What was measured of the hose's whole cross section; stiff when absent. */
+    matter?: IAutoMovieModelLine.IMatter;
   }
 
   /** The line's size. */

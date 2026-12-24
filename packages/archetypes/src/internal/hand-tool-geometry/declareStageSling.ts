@@ -6,6 +6,7 @@ import type {
 
 import type { AutoMovieArchetypeStageSling } from "../../models/props/equipment/AutoMovieArchetypeStageSling";
 import { touching } from "../contact-surfaces/touching";
+import { cordOf } from "../yielding-parts/cordOf";
 import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
 
 /**
@@ -13,7 +14,9 @@ import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
  * ends of the pouch up to the hand, where the finger loop and the release knot
  * sit side by side.
  *
- * The cords are straight and stiff, folded as the hand holds them.
+ * Cord whose matter was measured is limp and one piece from the loop through the
+ * pouch to the knot, fast at the loop alone. Its two halves then hang side by side,
+ * and the knot is let go by letting go of its hold.
  */
 export function declareStageSling(
   params: AutoMovieArchetypeStageSling.IParams,
@@ -39,6 +42,15 @@ export function declareStageSling(
     { id: "cord-loop", from: { part: "pouch", align: { z: "max" } } },
     { id: "cord-release", from: { part: "pouch", align: { z: "min" } } },
   ] as const;
+  const limp: boolean = params.matter !== undefined;
+  // Half of the cord the pouch does not take, for each side.
+  const reach = {
+    operator: "*",
+    left: 0.5,
+    right: { operator: "-", left: length, right: pouchLength },
+  } as const;
+  const front = { operator: "*", left: 0.5, right: pouchLength } as const;
+  const back = { operator: "*", left: -0.5, right: pouchLength } as const;
   const hand: IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, LongImplementDrawDimension> = {
     part: "pouch",
     // Both cords end the same distance from their pouch ends, so the hand is
@@ -47,8 +59,7 @@ export function declareStageSling(
       from: { part: "pouch", offset: { y: length } },
       toward: { x: 0, y: -1, z: 0 },
       stop: {
-        // Half of the cord the pouch does not take, for each side.
-        distance: { operator: "*", left: 0.5, right: { operator: "-", left: length, right: pouchLength } },
+        distance: reach,
         from: cords[0].from,
       },
     },
@@ -70,14 +81,33 @@ export function declareStageSling(
           depth: pouchLength,
         },
       },
-      ...cords.map(
-        ({ id: cord, from }) =>
-          ({
-            id: cord,
-            color: wool,
-            shape: { type: "strut", radius: cordRadius, from, to: hand },
-          }) as const,
-      ),
+      ...(limp
+        ? [
+            {
+              id: "cord",
+              color: wool,
+              shape: {
+                type: "path",
+                points: [
+                  { x: 0, y: reach, z: front },
+                  { x: 0, y: 0, z: front },
+                  { x: 0, y: 0, z: back },
+                  { x: 0, y: reach, z: back },
+                ],
+                radius: cordRadius,
+                round: true,
+              },
+              ...cordOf(params.matter, ["grip"], ["pouch", "knot"]),
+            } as const,
+          ]
+        : cords.map(
+            ({ id: cord, from }) =>
+              ({
+                id: cord,
+                color: wool,
+                shape: { type: "strut", radius: cordRadius, from, to: hand },
+              }) as const,
+          )),
       {
         id: "loop",
         color: wool,
@@ -91,8 +121,22 @@ export function declareStageSling(
     ],
     connections: [
       { parent: { part: null }, child: { part: "pouch" } },
-      { parent: { ...hand, turn: { x: 90 } }, child: { part: "loop", align: { x: "min" } } },
-      { parent: hand, child: { part: "knot", align: { x: "max" } } },
+      ...(limp
+        ? [
+            { parent: { part: null }, child: { part: "cord" } },
+            {
+              parent: { part: null, offset: { y: reach, z: front }, turn: { x: 90 } },
+              child: { part: "loop", align: { x: "center", z: "max" } },
+            },
+            {
+              parent: { part: null, offset: { y: reach, z: back } },
+              child: { part: "knot" },
+            },
+          ] as const
+        : [
+            { parent: { ...hand, turn: { x: 90 } }, child: { part: "loop", align: { x: "min" } } },
+            { parent: hand, child: { part: "knot", align: { x: "max" } } },
+          ] as const),
     ],
     sites: touching([
       {

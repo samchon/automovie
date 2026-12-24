@@ -5,13 +5,14 @@ import type {
 
 import type { AutoMovieArchetypeCord } from "../../models/props/equipment/AutoMovieArchetypeCord";
 import { touching } from "../contact-surfaces/touching";
+import { cordOf } from "../yielding-parts/cordOf";
 import { CORD_UNITS } from "./CORD_UNITS";
 
 /**
- * A rope or a lace straight on the floor along X, held at either end: its form at
- * rest, which a textile motion bends.
+ * A rope or a lace straight on the floor along X, held at either end.
  *
- * The line is a stiff bar wherever no motion lays it.
+ * A line whose matter was measured is limp and nothing holds it, so it follows the
+ * hands that take its ends and lies on what is below it.
  */
 export function createCord(
   params: AutoMovieArchetypeCord.IParams,
@@ -86,6 +87,7 @@ export function createCord(
           to: { part: null, offset: first },
         },
         color: rope ? "#c9a96e" : "#f1f1ee",
+        ...cordOf(params.matter, []),
       },
     ],
     sites: touching([
@@ -93,7 +95,12 @@ export function createCord(
         id: "firstEnd",
         kind: "handle",
         symmetry: "round",
-        at: { part: null, offset: first },
+        at: {
+          part: "line",
+          align: { y: "max" },
+          axes: "model",
+          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
+        },
         grip: rope ? "power" : "precision",
         aperture: diameter,
       },
@@ -102,8 +109,9 @@ export function createCord(
         kind: "handle",
         symmetry: "round",
         at: {
-          part: null,
-          offset: second,
+          part: "line",
+          align: { y: "min" },
+          axes: "model",
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: -1, y: 0, z: 0 } },
         },
         grip: rope ? "power" : "precision",

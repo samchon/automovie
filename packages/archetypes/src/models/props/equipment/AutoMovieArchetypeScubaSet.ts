@@ -2,6 +2,7 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelLine,
 } from "@automovie/interface";
 
 import { SCUBA_SET_REFERENCE } from "../../../internal/wearable-geometry/SCUBA_SET_REFERENCE";
@@ -15,7 +16,8 @@ export namespace AutoMovieArchetypeScubaSet {
    * over the right shoulder to the second stage. Its origin is the jacket's back
    * plate centre, `+Z` out of the diver's back and `+Y` toward the head. `wear` is
    * the jacket's inside, `+Y` toward the diver's back; `regulator` is the second
-   * stage the mouth takes. No strap of the jacket goes round the diver.
+   * stage the mouth takes, which hangs on the hose where that states its matter. No
+   * strap of the jacket goes round the diver.
    *
    * @param params The cylinder's authored size, the set's mass and any size of its
    *   other parts.
@@ -43,8 +45,10 @@ export namespace AutoMovieArchetypeScubaSet {
    * - `regulator`: the second stage the mouth takes, an unrotated socket
    *   `mouthSide` to `+X`, `mouthRise` above half the cylinder's `length` and
    *   `mouthReach` from the plate along `-Z`, toward the diver.
+   * - `hosePort`: the first stage's middle, a socket along `+X` where the hose
+   *   begins.
    */
-  export type Affordance = "wear" | "regulator";
+  export type Affordance = "wear" | "regulator" | "hosePort";
 
   /** The cylinder's length and diameter, and the set's mass. */
   export type CylinderDimension = "length" | "diameter" | "mass";
@@ -98,6 +102,9 @@ export namespace AutoMovieArchetypeScubaSet {
 
     /** Scene subject id. */
     id?: string;
+
+    /** What was measured of the hose's whole cross section; stiff when absent. */
+    hose?: IAutoMovieModelLine.IMatter;
   }
 
   /** Units of each dimension. */

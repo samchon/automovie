@@ -1,8 +1,4 @@
-import type {
-  IAutoMovieModelAnchor,
-  IAutoMovieModelDeclaration,
-  IAutoMovieModelElement,
-} from "@automovie/interface";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeScubaSet } from "../../models/props/equipment/AutoMovieArchetypeScubaSet";
 import { authoredLimit } from "../authored-measures/authoredLimit";
@@ -11,6 +7,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { withReference } from "../authored-measures/withReference";
 import { touching } from "../contact-surfaces/touching";
+import { cordOf } from "../yielding-parts/cordOf";
 import { SCUBA_SET_REFERENCE } from "./SCUBA_SET_REFERENCE";
 import { SCUBA_SET_UNITS } from "./SCUBA_SET_UNITS";
 
@@ -18,8 +15,8 @@ import { SCUBA_SET_UNITS } from "./SCUBA_SET_UNITS";
  * A scuba cylinder strapped to a buoyancy jacket, with a valve and a first stage
  * on it and a hose over the diver's right shoulder to the second stage.
  *
- * The hose is three stiff bars, which keep their places when the diver takes
- * the second stage in hand.
+ * A hose whose matter was measured is limp from the first stage on and carries the
+ * second stage, which the diver takes in hand. Without it both keep their places.
  */
 export function createScubaSetArchetype(
   params: AutoMovieArchetypeScubaSet.IParams,
@@ -28,7 +25,7 @@ export function createScubaSetArchetype(
   AutoMovieArchetypeScubaSet.Affordance,
   Dimension
 > {
-  const { location, id, ...fixed } = params;
+  const { location, id, hose, ...fixed } = params;
   const length = quantity<Dimension>("length");
   const diameter = quantity<Dimension>("diameter");
   const plateDepth = quantity<Dimension>("plateDepth");
@@ -39,19 +36,11 @@ export function createScubaSetArchetype(
     y: sum<Dimension>(halfLength, quantity<Dimension>("mouthRise")),
     z: scaled<Dimension>(-1, quantity<Dimension>("mouthReach")),
   };
-  const hose: readonly Bind<IAutoMovieModelAnchor>[] = [
-    { part: "first-stage" },
-    {
-      part: null,
-      offset: {
-        x: hoseSide,
-        y: sum<Dimension>(halfLength, quantity<Dimension>("valveHeight")),
-        z: sum<Dimension>(plateDepth, scaled<Dimension>(0.5, diameter)),
-      },
-    },
-    { part: null, offset: { x: hoseSide, y: mouth.y, z: mouth.z } },
-    { part: "second-stage" },
-  ];
+  // The middle of the first stage, on the valve's top.
+  const first = {
+    y: sum<Dimension>(halfLength, quantity<Dimension>("valveHeight")),
+    z: sum<Dimension>(plateDepth, scaled<Dimension>(0.5, diameter)),
+  };
   return {
     type: "model",
     location,
@@ -128,19 +117,30 @@ export function createScubaSetArchetype(
         },
         color: DARK,
       },
-      ...hose.slice(1).map(
-        (to, index): Bind<IAutoMovieModelElement> => ({
-          id: `hose-${index + 1}`,
-          shape: {
-            type: "strut",
-            radius: scaled<Dimension>(0.5, quantity<Dimension>("hoseDiameter")),
-            round: true,
-            from: hose[index]!,
-            to,
-          },
-          color: DARK,
-        }),
-      ),
+      {
+        // Out to the side, over the shoulder and in to the mouth.
+        id: "hose",
+        shape: {
+          type: "path",
+          points: [
+            { x: 0, ...first },
+            { x: hoseSide, ...first },
+            { x: hoseSide, y: mouth.y, z: mouth.z },
+            {
+              x: mouth.x,
+              y: mouth.y,
+              z: sum<Dimension>(
+                mouth.z,
+                scaled<Dimension>(-0.5, quantity<Dimension>("secondDepth")),
+              ),
+            },
+          ],
+          radius: scaled<Dimension>(0.5, quantity<Dimension>("hoseDiameter")),
+          round: true,
+        },
+        color: DARK,
+        ...cordOf(hose, ["hosePort"], ["second-stage"]),
+      },
     ],
     connections: [
       {
@@ -172,12 +172,13 @@ export function createScubaSetArchetype(
         parent: { part: null, offset: mouth, turn: { x: 90 } },
         child: { part: "second-stage", align: { y: "max" } },
       },
+      { parent: { part: null }, child: { part: "hose" } },
     ],
     relations: [
       { type: "on", things: ["valve"], of: "cylinder" },
       {
         type: "apart",
-        things: ["hose-1", "hose-2", "hose-3", "second-stage"],
+        things: ["hose", "second-stage"],
         from: ["cylinder", "jacket"],
       },
     ],
@@ -194,7 +195,16 @@ export function createScubaSetArchetype(
       {
         id: "regulator",
         kind: "socket",
-        at: { part: null, offset: mouth },
+        at: { part: "second-stage", align: { y: "max" }, axes: "model", facing: UP },
+      },
+      {
+        id: "hosePort",
+        kind: "socket",
+        at: {
+          part: "first-stage",
+          axes: "model",
+          facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
+        },
       },
     ]),
     physics: { mass: { dimension: "mass" }, material: "steel" },
@@ -202,7 +212,11 @@ export function createScubaSetArchetype(
 }
 type Dimension = AutoMovieArchetypeScubaSet.Dimension;
 
-type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dimension>;
+/** Upright, as the model stands. */
+const UP = {
+  out: { x: 0, y: 1, z: 0 },
+  along: { x: 1, y: 0, z: 0 },
+} as const;
 const DARK = "#1f2a36";
 
 const METAL = "#6b7177";

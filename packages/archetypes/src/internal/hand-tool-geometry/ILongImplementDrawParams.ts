@@ -1,5 +1,6 @@
 import type {
   IAutoMovieModelBend,
+  IAutoMovieModelLine,
   IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
@@ -39,7 +40,10 @@ interface Options {
   };
   mop: object;
   shovel: object;
-  sling: object;
+  sling: {
+    /** What was measured of the cord's whole cross section; stiff when absent. */
+    matter?: IAutoMovieModelLine.IMatter;
+  };
   atlatl: object;
   worm: object;
   spongeRammer: object;

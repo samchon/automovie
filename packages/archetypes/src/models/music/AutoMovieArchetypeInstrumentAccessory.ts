@@ -2,6 +2,7 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelLine,
 } from "@automovie/interface";
 
 import { INSTRUMENT_ACCESSORY_REFERENCE } from "../../internal/instrument-accessory/INSTRUMENT_ACCESSORY_REFERENCE";
@@ -13,11 +14,11 @@ export namespace AutoMovieArchetypeInstrumentAccessory {
   /**
    * Declare one accessory chosen by `kind`.
    *
-   * Both straps are rigid in the shape they take when worn and loaded: a guitar
-   * strap arches over a shoulder in the XY plane with its ends level at the
-   * origin's height, and a saxophone strap hangs in the XY plane from the nape at
-   * the origin. Neither bends or changes its length. A plectrum lies flat on the
-   * floor with its tip toward `+Z`.
+   * Both straps stand in the shape they take when worn and loaded: a guitar strap
+   * arches over a shoulder in the XY plane with its ends level at the origin's
+   * height, and a saxophone strap hangs in the XY plane from the nape at the
+   * origin. A saxophone strap with its `matter` is limp on both sides of its
+   * adjuster. A plectrum lies flat on the floor with its tip toward `+Z`.
    *
    * @param params The required kind, source location, optional scene ID and
    *   that kind's measurements, metres and kilograms.
@@ -46,6 +47,8 @@ export namespace AutoMovieArchetypeInstrumentAccessory {
    * - `neck`: the inside of a saxophone strap's loop at the nape, facing `-Y`.
    * - `hook`: the middle of a saxophone strap's hook, which takes the
    *   instrument's `neckStrapRing`.
+   * - `adjuster`: the piece on a saxophone strap that its loop runs through, pinched
+   *   front and back.
    * - `pick`: a plectrum's wide end, pinched between thumb and forefinger.
    * - `pickTip`: a plectrum's tip, facing `+Z`.
    */
@@ -55,6 +58,7 @@ export namespace AutoMovieArchetypeInstrumentAccessory {
     | "heelEnd"
     | "neck"
     | "hook"
+    | "adjuster"
     | "pick"
     | "pickTip";
 
@@ -125,6 +129,9 @@ export namespace AutoMovieArchetypeInstrumentAccessory {
      * authored 90 when absent.
      */
     hookMouth?: number;
+
+    /** What was measured of the cord's whole cross section; stiff when absent. */
+    matter?: IAutoMovieModelLine.IMatter;
   }
 
   /** Source location, optional scene ID and plectrum measurements. */

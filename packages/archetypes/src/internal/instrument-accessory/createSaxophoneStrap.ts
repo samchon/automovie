@@ -4,14 +4,16 @@ import type { AutoMovieArchetypeInstrumentAccessory } from "../../models/music/A
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { cordOf } from "../yielding-parts/cordOf";
 import { INSTRUMENT_ACCESSORY_OPTIONS } from "./INSTRUMENT_ACCESSORY_OPTIONS";
 import { INSTRUMENT_ACCESSORY_UNITS } from "./INSTRUMENT_ACCESSORY_UNITS";
 
 /**
- * A neck loop with a cord down to an open hook, hanging in the XY plane.
+ * A neck loop through an adjuster, with a cord from there down to an open hook,
+ * hanging in the XY plane.
  *
- * The loop and its lead are stiff, drawn straight as a saxophone's weight holds
- * them.
+ * Cord whose matter was measured is limp and fast to the adjuster, so the loop lies
+ * round the neck and the hook swings on its lead.
  */
 export function createSaxophoneStrap(
   params: AutoMovieArchetypeInstrumentAccessory.ISaxophoneStrapParams,
@@ -20,7 +22,7 @@ export function createSaxophoneStrap(
   AutoMovieArchetypeInstrumentAccessory.Affordance,
   Dimension
 > {
-  const { kind: _kind, location, id, hookMouth = MOUTH, ...fixed } = params;
+  const { kind: _kind, location, id, hookMouth = MOUTH, matter, ...fixed } = params;
   const cord = scaled<Dimension>(0.5, { dimension: "cordDiameter" });
   const down = scaled<Dimension>(0.5, { dimension: "neckDrop" });
   const hook = { dimension: "hookRadius" } as const;
@@ -74,12 +76,24 @@ export function createSaxophoneStrap(
         },
         color: "#1d1f22",
         surface: "fabric",
+        ...cordOf(matter, ["adjuster"]),
       },
       {
         id: "lead",
         shape: { type: "strut", radius: cord, from: low, to: end },
         color: "#1d1f22",
         surface: "fabric",
+        ...cordOf(matter, ["adjuster"], ["hook"]),
+      },
+      {
+        id: "adjuster",
+        shape: {
+          type: "box",
+          width: scaled(ADJUSTER.width, cord),
+          height: scaled(ADJUSTER.height, cord),
+          depth: scaled(ADJUSTER.depth, cord),
+        },
+        color: "#2b2d31",
       },
       {
         id: "hook",
@@ -100,6 +114,7 @@ export function createSaxophoneStrap(
         parent: { part: null },
         child: { part: "loop", align: { y: "max" } },
       },
+      { parent: low, child: { part: "adjuster" } },
       {
         // The torus lies about its own Y; stood up, its arc starts at the top and
         // leaves the mouth between there and one side.
@@ -127,6 +142,19 @@ export function createSaxophoneStrap(
         at: { part: "hook", axes: "model", facing: { out: { x: 0, y: 1, z: 0 } } },
         radius: hook,
       },
+      {
+        id: "adjuster",
+        kind: "handle",
+        symmetry: "half",
+        at: {
+          part: "adjuster",
+          axes: "model",
+          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
+        },
+        grip: "precision",
+        aperture: scaled(ADJUSTER.depth, cord),
+        length: scaled(ADJUSTER.height, cord),
+      },
     ]),
     physics: {
       mass: { dimension: "mass" },
@@ -140,3 +168,6 @@ type Dimension = AutoMovieArchetypeInstrumentAccessory.Dimension;
 
 /** Mouth of a hook whose author states none, degrees of its circle; authored. */
 const MOUTH: number = 90;
+
+/** Authored sizes of the adjuster the loop runs through, in radii of the cord. */
+const ADJUSTER = { width: 6, height: 5, depth: 3 } as const;

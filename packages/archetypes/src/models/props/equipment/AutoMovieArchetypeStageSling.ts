@@ -7,7 +7,9 @@ import { createStageSlingArchetype } from "../../../internal/hand-tool-geometry/
 /** An inert hand sling after a measured one. */
 export namespace AutoMovieArchetypeStageSling {
   /**
-   * A sling hung folded from the hand, with a pouch on two taut cords.
+   * A sling hung folded from the hand, with a pouch on two taut cords. With the
+   * `matter` of its cord it is limp: it swings from `grip`, and `release` and the
+   * pouch go along with it.
    *
    * @param params Location and measured inputs for the selected implement.
    * @param seed Select any omitted catalogue values.
