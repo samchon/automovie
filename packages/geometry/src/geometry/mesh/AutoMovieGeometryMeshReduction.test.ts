@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { closestPointOnTriangle } from "../../internal/triangle-geometry/closestPointOnTriangle";
 import { AutoMovieGeometryMeshReduction } from "./AutoMovieGeometryMeshReduction";
 
 /** A closed ball of rings and spokes with a pole at each end. */
@@ -62,6 +63,23 @@ test("a ball keeps some of its own vertices, stays closed and stays within the e
   const whole: number = volume(positions, indices);
   const left: number = volume(positions, faces.map((v) => vertices[v]!));
   assert.ok(left < whole && left > whole * (1 - 3 * 4 * error / 100), String(left / whole));
+});
+
+test("no source vertex lies farther from the reduced surface than the error", () => {
+  const { positions, indices } = ball(100, 40, 80);
+  // Dents of one vertex, which the mean of the planes around them hides.
+  for (let v: number = 7; v < positions.length / 3; v += 53) for (let k: number = 0; k < 3; ++k) positions[3 * v + k]! *= 1.02;
+  const error: number = 1;
+  const { vertices, indices: faces } = AutoMovieGeometryMeshReduction.reduce(positions, indices, error);
+  assert.ok(vertices.length < positions.length / 3 / 2, String(vertices.length));
+  const weights: Float64Array = new Float64Array(3);
+  const at = (v: number): [number, number, number] => [positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!];
+  for (let v: number = 0; v < positions.length / 3; ++v) {
+    let least: number = Infinity;
+    for (let i: number = 0; i < faces.length; i += 3)
+      least = Math.min(least, closestPointOnTriangle(...at(v), ...at(vertices[faces[i]!]!), ...at(vertices[faces[i + 1]!]!), ...at(vertices[faces[i + 2]!]!), weights));
+    assert.ok(Math.sqrt(least) <= error, v + " " + Math.sqrt(least));
+  }
 });
 
 test("a finer error keeps more vertices", () => {

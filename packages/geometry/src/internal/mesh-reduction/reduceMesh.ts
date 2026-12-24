@@ -22,19 +22,21 @@ const BINS: number = 2048 + 512;
  *
  * @param positions Coordinate triples.
  * @param indices Vertex triples of the faces.
- * @param error Largest distance from the source's planes, in the unit of the positions.
+ * @param error Largest mean distance from the source's planes, in the unit of the positions.
+ * @param kept Vertices that stay.
  * @returns Kept faces, in the source's vertices.
  * @reference meshoptimizer 67a14bf (MIT), `src/simplifier.cpp`, `meshopt_simplify` with
  *   `meshopt_SimplifyErrorAbsolute` and `meshopt_SimplifyLockBorder`.
  * @reference libigl fef4d6da, `include/igl/edge_collapse_is_valid.cpp`: the link
  *   condition, read for its method alone.
  */
-export function reduceMesh(positions: ArrayLike<number>, indices: ArrayLike<number>, error: number): number[] {
+export function reduceMesh(positions: ArrayLike<number>, indices: ArrayLike<number>, error: number, kept: readonly number[] = []): number[] {
   const count: number = positions.length / 3;
   let faces: number[] = Array.from(indices);
   const { xyz, extent } = rescale(positions);
   const limit: number = (error / extent) ** 2;
   const locked: Uint8Array = findOpenVertices(faces, count);
+  for (const v of kept) locked[v] = 1;
   const quadrics: Float64Array = fillQuadrics(xyz, faces, count);
 
   const offsets: Uint32Array = new Uint32Array(count + 1);
