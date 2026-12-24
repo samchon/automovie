@@ -54,22 +54,29 @@ export function partSurfaces(a: ISurfaceGapBody, b: ISurfaceGapBody, work: ISurf
 
   move(least);
   gatherNearestSurfaces(a, b, findNearestSurfaces(a, b, Infinity, work), work);
-  const { normal, pointA } = best;
+  const { normal: { x: nx, y: ny, z: nz }, pointA } = best;
   let [x, y, z]: [number, number, number] = [-least[0]! / shortest, -least[1]! / shortest, -least[2]! / shortest];
-  const lean: number = normal.x * x + normal.y * y + normal.z * z;
+  const lean: number = nx * x + ny * y + nz * z;
   out.distance = Math.min(0, best.distance / Math.max(lean, 0.5) - shortest);
-  // Where one place alone holds the shift back, its normal is the direction, and freer of rounding.
-  if (lean >= 1 - Math.sqrt(STILL)) [x, y, z] = [normal.x, normal.y, normal.z];
-  out.normal.x = x;
-  out.normal.y = y;
-  out.normal.z = z;
+  out.only = best.only && !several;
   out.pointA.x = pointA.x - least[0]!;
   out.pointA.y = pointA.y - least[1]!;
   out.pointA.z = pointA.z - least[2]!;
+  // Where one place alone holds the shift back, its normal is the direction, and freer of rounding.
+  // Another place can hold it back as well, so the way along that normal is tried like every other.
+  if (lean >= 1 - Math.sqrt(STILL)) {
+    const way: number = out.distance - rest;
+    trial[0] = way * nx;
+    trial[1] = way * ny;
+    trial[2] = way * nz;
+    if (isFree(trial)) [x, y, z] = [nx, ny, nz];
+  }
+  out.normal.x = x;
+  out.normal.y = y;
+  out.normal.z = z;
   out.pointB.x = out.pointA.x + out.distance * x;
   out.pointB.y = out.pointA.y + out.distance * y;
   out.pointB.z = out.pointA.z + out.distance * z;
-  out.only = best.only && !several;
   out.least = false;
   placed.set(asked);
 
