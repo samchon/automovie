@@ -393,12 +393,13 @@ describe("skinned wear", (): void => {
     const wear: IAutoMovieMaterialWear = {
       seed: 9,
       angle: 30,
-      edge: {
+      layers: [{
+        at: "convex",
         color: { r: 0.5, g: 0.45, b: 0.4, a: 1, hex: null },
         roughness: 0.9,
         width: 0.02,
         amount: 0.8,
-      },
+      }],
     };
     const model: IAutoMovieModel = createSkinnedTubeModel();
     model.materials = model.materials.map(

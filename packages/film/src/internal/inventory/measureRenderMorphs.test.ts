@@ -300,12 +300,13 @@ describe("measureRenderMorphs", (): void => {
           wear: {
             seed: 1,
             angle: 30,
-            edge: {
+            layers: [{
+              at: "convex",
               color: { r: 0.9, g: 0.9, b: 0.9, a: null, hex: null },
               roughness: 0.8,
               width: 0.05,
               amount: 0.4,
-            },
+            }],
           },
         },
       ],

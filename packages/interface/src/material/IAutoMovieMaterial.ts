@@ -265,9 +265,9 @@ export interface IAutoMovieMaterial {
   procedural?: IAutoMovieProceduralSurface;
 
   /**
-   * Edge wear and crease grime placed per fragment by the distance to the
-   * mesh's feature edges, measured at bind pose. Omitted, the surface is
-   * uniform from edge to cavity.
+   * Layers of wear, dirt, dust or growth, each placed per fragment by the
+   * feature edges, the normal or a noise at bind pose. Omitted, the surface is
+   * uniform.
    */
   wear?: IAutoMovieMaterialWear;
 }

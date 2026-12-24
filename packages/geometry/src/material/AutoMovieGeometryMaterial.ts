@@ -148,24 +148,27 @@ export namespace AutoMovieGeometryMaterial {
     return proceduralPieceOffsetInternal(seed, id, scale);
   }
 
-  /** The noise `wearWeight` breaks up a layer's band with. */
+  /** The noise `wearWeight` breaks up a layer with. */
   export const wearNoise: IAutoMovieProceduralPattern.IFractal = WEAR_NOISE;
 
   /**
    * Weight an admitted wear layer at a bind-pose object-space point.
    *
-   * Use metres for the distance to the layer's matching edge and for the point.
-   * The layer width sets the band and the noise scale. The weight is zero at
-   * and beyond the width when the amount and width give representable band
-   * arithmetic.
+   * The layer width sets the noise scale, and for a layer on edges its band: the
+   * weight is zero at and beyond the width.
+   *
+   * @param measure For a layer on edges the metres to the nearest one of its
+   *   sign, and for a facing one the cosine between the normal and its direction.
+   *   A layer everywhere does not read it.
+   * @param point Point of the surface at rest, metres.
    */
   export function wearWeight(
     layer: IAutoMovieMaterialWear.ILayer,
-    distance: number,
+    measure: number,
     seed: number,
     point: IAutoMovieVector3,
   ): number {
-    return wearWeightInternal(layer, distance, seed, point);
+    return wearWeightInternal(layer, measure, seed, point);
   }
 
   /**

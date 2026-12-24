@@ -12,33 +12,39 @@ const paths = (wear: object | undefined): string[] => {
 };
 
 const layer = { color: { r: 0.4, g: 0.3, b: 0.2, a: null, hex: null }, roughness: 0.8, width: 0.01, amount: 1 };
+const convex = [{ ...layer, at: "convex" }];
 
 describe("validateMaterialWear", (): void => {
-  test("absent wear, or wear with an edge, a grime or both layers, is admitted", (): void => {
+  test("absent wear, or wear of any layers in any order, is admitted", (): void => {
     assert.deepEqual(paths(undefined), []);
-    assert.deepEqual(paths({ seed: 0, edge: layer }), []);
-    assert.deepEqual(paths({ seed: 4294967295, grime: layer }), []);
-    assert.deepEqual(paths({ seed: 7, edge: layer, grime: layer }), []);
+    assert.deepEqual(paths({ seed: 0, layers: convex }), []);
+    assert.deepEqual(paths({
+      seed: 4294967295,
+      layers: [
+        ...["concave", "facing", "everywhere", "concave"].map((at) => ({ ...layer, at })),
+        { ...layer, at: "facing", toward: { x: 1, y: 0, z: 0 } },
+      ],
+    }), []);
   });
 
   test("the seed is a 32-bit unsigned value", (): void => {
-    assert.deepEqual(paths({ seed: -1, edge: layer }), ["$w.seed"]);
-    assert.deepEqual(paths({ seed: 4294967296, edge: layer }), ["$w.seed"]);
+    assert.deepEqual(paths({ seed: -1, layers: convex }), ["$w.seed"]);
+    assert.deepEqual(paths({ seed: 4294967296, layers: convex }), ["$w.seed"]);
   });
 
   test("the angle of a worn edge lies between a flat and a folded surface", (): void => {
-    assert.deepEqual([0, 0.5, 179, 180].map((angle) => paths({ seed: 0, angle, edge: layer })), [["$w.angle"], [], [], ["$w.angle"]]);
+    assert.deepEqual([0, 0.5, 179, 180].map((angle) => paths({ seed: 0, angle, layers: convex })), [["$w.angle"], [], [], ["$w.angle"]]);
   });
 
   test("wear needs at least one layer", (): void => {
-    assert.deepEqual(paths({ seed: 0 }), ["$w"]);
+    assert.deepEqual(paths({ seed: 0, layers: [] }), ["$w.layers"]);
   });
 
-  test("each layer's roughness, width and amount are bounded", (): void => {
+  test("each layer's direction, roughness, width and amount are bounded", (): void => {
     assert.deepEqual(
-      paths({ seed: 0, grime: { ...layer, roughness: 1.5, width: 0, amount: 0 } }),
-      ["$w.grime.roughness", "$w.grime.width", "$w.grime.amount"],
+      paths({ seed: 0, layers: [...convex, { ...layer, at: "facing", toward: { x: 0, y: 0, z: 0 }, roughness: 1.5, width: 0, amount: 0 }] }),
+      ["$w.layers[1].toward", "$w.layers[1].roughness", "$w.layers[1].width", "$w.layers[1].amount"],
     );
-    assert.deepEqual(paths({ seed: 0, edge: { ...layer, amount: 1.01 } }), ["$w.edge.amount"]);
+    assert.deepEqual(paths({ seed: 0, layers: [{ ...layer, at: "convex", amount: 1.01 }] }), ["$w.layers[0].amount"]);
   });
 });

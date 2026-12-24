@@ -1,27 +1,31 @@
 import type { IAutoMovieColor } from "../color/IAutoMovieColor";
+import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 
 /**
- * How a used object's surface has worn: paint chipped off its convex edges and
- * grime gathered in its concave creases, placed per fragment by the distance to
- * the mesh's feature edges (`measureFeatureEdges`), so a face
- * subdivided into many triangles wears like one quad.
+ * How use, weather and growth have changed an object's surface: layers laid
+ * over it one after another, each where its rule places it. Paint chips off
+ * convex edges, dirt gathers in concave creases, dust and snow lie on what looks
+ * up, and burns, damp or moss stand in patches anywhere.
  *
- * Each layer's weight at a fragment is `smoothstep(1 − amount, 1, clamp(1 − d /
- * width, 0, 1)) × n`, with `d` the distance to the nearest feature edge of the
- * layer's sign and `n` the procedural surfaces' four-octave noise mapped to [0,
- * 1], at the bind-pose point over `width` under `seed`, so wear breaks up
- * instead of tracing every edge evenly. The layer then mixes the base colour
- * and roughness toward its own, edge first and grime second. A skinned mesh
- * measures and samples its bind pose, so wear stays on the same surface points
- * as it bends. Contact darkening between separate objects belongs to ambient
- * occlusion, not here.
+ * Each layer mixes the base colour and roughness toward its own by a weight at
+ * each fragment. With `n` the four-octave noise of procedural surfaces, mapped
+ * to [0, 1] and read at the bind-pose point over `width` under `seed`:
  *
- * Engine model admission refuses a record without either layer and every range
- * stated below.
+ * - `convex` and `concave`: `smoothstep(1 − amount, 1, 1 − d / width) × n`, with
+ *   `d` the distance to the nearest feature edge of that sign
+ *   (`measureFeatureEdges`), so that a face of many triangles wears like one
+ *   quad.
+ * - `facing`: `smoothstep(1 − amount, 1, m · toward) × n`, with `m` the normal.
+ * - `everywhere`: `smoothstep(1 − amount, 1, n)`, so that the noise alone draws
+ *   the patches.
+ *
+ * A skinned mesh is measured and sampled in its bind pose, so that a layer stays
+ * on the same surface points as it bends. Contact darkening between separate
+ * objects belongs to ambient occlusion, not here.
  */
 export interface IAutoMovieMaterialWear {
   /**
-   * Seed of the breakup noise, a safe integer within [0, 2³² − 1].
+   * Seed of the noise, a safe integer within [0, 2³² − 1].
    *
    * @type uint32
    */
@@ -37,17 +41,26 @@ export interface IAutoMovieMaterialWear {
    */
   angle: number;
 
-  /** Wear along convex feature edges. */
-  edge?: IAutoMovieMaterialWear.ILayer;
-
-  /** Grime in concave feature creases. */
-  grime?: IAutoMovieMaterialWear.ILayer;
+  /**
+   * Layers from the lowest to the uppermost.
+   *
+   * @minItems 1
+   */
+  layers: readonly IAutoMovieMaterialWear.ILayer[];
 }
 
-/** The layer both wear kinds state. */
 export namespace IAutoMovieMaterialWear {
-  /** One wear layer's look and extent. */
+  /** One layer's place, look and extent. */
   export interface ILayer {
+    /** Where the layer lies. */
+    at: "convex" | "concave" | "facing" | "everywhere";
+
+    /**
+     * Unit direction that a `facing` layer looks to, in the frame of the mesh at
+     * rest. Omitted is up, +Y. No other layer reads it.
+     */
+    toward?: IAutoMovieVector3;
+
     /** Linear colour the layer shows at full weight. */
     color: IAutoMovieColor;
 
@@ -60,16 +73,17 @@ export namespace IAutoMovieMaterialWear {
     roughness: number;
 
     /**
-     * Distance from the feature edge in metres at which the layer fades out,
-     * finite and above zero.
+     * Size of the layer's patches in metres, finite and above zero. A layer on
+     * edges fades out at this distance from them.
      *
      * @exclusiveMinimum 0
      */
     width: number;
 
     /**
-     * How much of the band the layer covers, within (0, 1]: one reaches the
-     * band's outer limit, smaller values keep it near the edge.
+     * How much of its place the layer covers, within (0, 1]: one reaches its
+     * outer limit, smaller values keep it to the very edge, to what looks straight
+     * along `toward`, or to the peaks of the noise.
      *
      * @exclusiveMinimum 0
      * @maximum 1

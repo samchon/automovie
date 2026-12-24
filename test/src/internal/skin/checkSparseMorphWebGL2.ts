@@ -554,12 +554,15 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
           wear: {
             seed: 5,
             angle: 30,
-            edge: {
-              color: { r: 0.9, g: 0.9, b: 0.9, a: null, hex: null },
-              roughness: 0.8,
-              width: 0.05,
-              amount: 0.5,
-            },
+            layers: [
+              {
+                at: "convex",
+                color: { r: 0.9, g: 0.9, b: 0.9, a: null, hex: null },
+                roughness: 0.8,
+                width: 0.05,
+                amount: 0.5,
+              },
+            ],
           },
         },
       ],

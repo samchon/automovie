@@ -7,8 +7,8 @@ import { validateColor } from "../validation-diagnostics/validateColor";
 
 /**
  * Admit one material's wear record: a safe-integer seed within [0, 2³² − 1],
- * an angle between 0 and 180 degrees, at least one of `edge` and `grime`, and in
- * each present layer a linear colour, a roughness within [0, 1], a width above
+ * an angle between 0 and 180 degrees, at least one layer, and in each layer a
+ * direction with a length for one that states it, a linear colour, a roughness within [0, 1], a width above
  * zero and an amount within (0, 1]. An absent record is left alone; findings are
  * reported at each field's own path.
  *
@@ -36,17 +36,23 @@ export function validateMaterialWear(
       "wear angle must lie between 0 and 180 degrees",
       wear.angle,
     );
-  if (wear.edge === undefined && wear.grime === undefined)
+  if (wear.layers.length === 0)
     collector.push(
       "type",
-      path,
-      "wear needs an edge layer, a grime layer or both",
-      wear,
+      `${path}.layers`,
+      "wear needs at least one layer",
+      wear.layers,
     );
-  for (const name of ["edge", "grime"] as const) {
-    const layer: IAutoMovieMaterialWear["edge"] = wear[name];
-    if (layer === undefined) continue;
-    const at: string = `${path}.${name}`;
+  for (const [index, layer] of wear.layers.entries()) {
+    const at: string = `${path}.layers[${index}]`;
+    const { toward } = layer;
+    if (toward && !(Math.hypot(toward.x, toward.y, toward.z) > 0))
+      collector.push(
+        "range",
+        `${at}.toward`,
+        "wear direction must have a length",
+        toward,
+      );
     validateColor(layer.color, `${at}.color`, collector);
     collector.range(`${at}.roughness`, layer.roughness, 0, 1, "wear roughness");
     collector.positive(`${at}.width`, layer.width, "wear width");

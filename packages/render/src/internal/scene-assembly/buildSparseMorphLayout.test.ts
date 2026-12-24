@@ -494,12 +494,13 @@ describe("buildSparseMorphLayout", (): void => {
           wear: {
             seed: 7,
             angle: 30,
-            edge: {
+            layers: [{
+              at: "convex",
               color: { r: 0.9, g: 0.9, b: 0.9, a: null, hex: null },
               roughness: 0.85,
               width: 0.05,
               amount: 0.5,
-            },
+            }],
           },
         },
       ],
