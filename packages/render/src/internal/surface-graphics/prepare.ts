@@ -2,6 +2,7 @@ import { AutoMovieFilmRenderNode } from "@automovie/film";
 import {
   AutoMovieGeometryAffordanceArticulation,
   AutoMovieGeometryRenderTexture,
+  AutoMovieGeometryTypography,
 } from "@automovie/geometry";
 import type {
   IAutoMovieAffordance,
@@ -28,6 +29,7 @@ import { createFilmResponseStage } from "../film-compositing/createFilmResponseS
 import { disposeFilmResponseStage } from "../film-compositing/disposeFilmResponseStage";
 import { drawFilmResponseStage } from "../film-compositing/drawFilmResponseStage";
 import { decodeFontSources } from "../font-decoding/decodeFontSources";
+import { loadBrowserFonts } from "../font-decoding/loadBrowserFonts";
 import { addReadableVertexPatch } from "../material-textures/addReadableVertexPatch";
 import { assignTextureColorSpace } from "../material-textures/assignTextureColorSpace";
 import { isPerspectiveCamera } from "../three-kinds/isPerspectiveCamera";
@@ -61,8 +63,10 @@ import { surfaceGraphicImageKey } from "./surfaceGraphicImageKey";
  * returned `apply` to select the key at a shot-local second. Each placed prop
  * keeps its own key state.
  *
- * Listed fonts decode before graphics are built. Text with no font uses the
- * system UI font, with a warning that another host may draw other letters. Images carried by the model decode from their PNG bytes.
+ * Listed fonts decode before graphics are built. The browser holds those of a
+ * text whose letters it has to shape until the shot retires. Text with no font
+ * uses the system UI font, with a warning that another host may draw other
+ * letters. Images carried by the model decode from their PNG bytes.
  * Other images use the supplied loader. Textures use sRGB and start with the
  * image's top row at the face's top.
  *
@@ -118,14 +122,33 @@ export async function prepare(
   }
 
   try {
+    const files: Map<string, Uint8Array> = new Map();
     const decoded: Awaited<ReturnType<typeof decodeFontSources>> = await decodeFontSources(
       {
         sources: props.shot.fonts ?? [],
         ...(props.readFontAsset === undefined ? {} : { readAsset: props.readFontAsset }),
       },
+      files,
     );
     if (!decoded.success) errors.push(...decoded.errors);
     const fonts: Map<string, IAutoMovieFont> = decoded.value ?? new Map();
+    const shaped: Set<string> = new Set();
+    for (const { graphic } of tracks.flatMap(({ keys }) => keys))
+      for (const layer of graphic.layers)
+        if (
+          layer.kind === "text" &&
+          layer.font !== undefined &&
+          AutoMovieGeometryTypography.needsShaping(layer.text)
+        )
+          for (const id of [layer.font, ...(layer.fallbacks ?? [])]) shaped.add(id);
+    const { families, errors: untaken }: Awaited<ReturnType<typeof loadBrowserFonts>> =
+      await loadBrowserFonts({
+        ids: shaped,
+        files,
+        sources: props.shot.fonts ?? [],
+        owned,
+      });
+    errors.push(...untaken);
     for (const [trackIndex, track] of tracks.entries()) {
       const path: string = `$input.shot.surfaceGraphics[${trackIndex}]`;
       function tell(
@@ -344,6 +367,7 @@ export async function prepare(
             image: (asset: string): THREE.Texture | undefined =>
               textures.get(surfaceGraphicImageKey(model, asset)),
             font: (id: string): IAutoMovieFont | undefined => fonts.get(id),
+            families,
             owned,
           });
           if (!built.success) errors.push(...built.errors);

@@ -16,9 +16,12 @@ import { fontSourceFinding } from "./fontSourceFinding";
  * Project assets require a host reader that verifies their ledger digest.
  * Retain independently decoded fonts when a later source refuses. A font that
  * was read around a broken part is kept, and each such part is named.
+ *
+ * @param files Receives the bytes of each decoded font by source id.
  */
 export async function decodeFontSources(
   props: IAutoMovieRenderTypographyDecodeFontSourcesProps,
+  files?: Map<string, Uint8Array>,
 ): Promise<IAutoMovieResult<Map<string, IAutoMovieFont>, IAutoMovieConstraintError, Map<string, IAutoMovieFont> | null>> {
   const fonts: Map<string, IAutoMovieFont> = new Map();
   const seen: Set<string> = new Set();
@@ -109,6 +112,7 @@ export async function decodeFontSources(
     try {
       const font: IAutoMovieFont = AutoMovieIngestFont.decode(bytes);
       fonts.set(source.id, font);
+      files?.set(source.id, bytes);
       for (const finding of font.findings ?? [])
         errors.push(
           fontSourceFinding(

@@ -69,7 +69,7 @@ export function layoutText(
     errors.push(finding("type", "text", props.text,
       "A writing that needs no shaping",
       "The text has letters that join, run from right to left or carry separate marks; each is set as its own glyph from left to right",
-      "Draw this text in the system font, which is shaped, or write it in another script.",
+      "Draw this text as a layer of a surface graphic, where the browser shapes it in the same font, or write it in another script.",
     ));
   const faces: IFontFace[] = fontFaces(props);
   const lines: ISetLine[] = breakTextLines(

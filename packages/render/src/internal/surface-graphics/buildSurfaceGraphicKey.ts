@@ -51,7 +51,8 @@ import { surfaceGraphicTextMesh } from "./surfaceGraphicTextMesh";
  * fit keeps the box and narrows the texture window to crop, centred; `stretch`
  * maps the whole image onto the box. Aspects are taken in metres on the face,
  * from the image's pixel width and height. A text layer draws triangulated
- * glyphs from its explicit font or a quad with a system-font coverage texture.
+ * glyphs from its explicit font, or a quad with the picture of a text that the
+ * browser set.
  * A feed layer shows the texture `feed` returns, the camera's picture with its
  * first row at the bottom, under the emission.
  *
@@ -61,7 +62,7 @@ import { surfaceGraphicTextMesh } from "./surfaceGraphicTextMesh";
  * `relief`, every mesh is laid on the triangles of the drawn surface, so it
  * bends as the surface does and keeps no distance from it.
  *
- * Every geometry, material and system-font texture is pushed to `owned` as it
+ * Every geometry, material and text picture is pushed to `owned` as it
  * is made, so the caller releases them even when a later layer throws.
  */
 export function buildSurfaceGraphicKey(

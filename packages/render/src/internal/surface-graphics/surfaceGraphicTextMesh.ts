@@ -9,6 +9,7 @@ import type {
 import * as THREE from "three";
 
 import { fontSourceFinding } from "../font-decoding/fontSourceFinding";
+import { keepCoveredLetters } from "../font-decoding/keepCoveredLetters";
 import type { IBuildSurfaceGraphicKeyProps } from "./IBuildSurfaceGraphicKeyProps";
 import type { ISurfaceGraphicMesh } from "./ISurfaceGraphicMesh";
 import { createSurfaceGraphicMaterial } from "./createSurfaceGraphicMaterial";
@@ -19,11 +20,14 @@ import { readTextRasterEdge } from "./readTextRasterEdge";
 import { surfaceGraphicMesh } from "./surfaceGraphicMesh";
 
 /**
- * Build the text mesh with the explicit font or a picture in the system font, which
- * also stands in, with an error, for a font that the shot does not have and for any
- * font under a text whose letters have to be shaped, as the browser does it. The
- * system's font differs between hosts, so text without a font has a warning. Before
- * each draw the picture is taken that is sharp at the size the view shows.
+ * Build the text mesh from the outlines of the layer's font. A text whose letters
+ * have to be shaped is a picture that the browser sets in the same font; a letter
+ * that neither the font nor a fallback has is left out with an error.
+ *
+ * A picture in the system's font stands for a text without a font, and with an error
+ * for a font that the shot or the browser does not have. That font differs between
+ * hosts, so text without a font has a warning. Before each draw the picture is taken
+ * that is sharp at the size the view shows.
  */
 export function surfaceGraphicTextMesh(
   layer: IAutoMovieSurfaceGraphicLayerText,
@@ -53,24 +57,33 @@ export function surfaceGraphicTextMesh(
     ));
   const shaped: boolean =
     font !== undefined && AutoMovieGeometryTypography.needsShaping(layer.text);
-  if (shaped)
-    errors.push(fontSourceFinding(`${path}.font`, layer.font,
-      "A writing whose letters stand side by side in reading order.",
-      `Surface graphic text has letters that join, run from right to left or carry separate marks, and is drawn in the font of the system instead of "${layer.font}"`,
-      "Omit the authored font for this text.",
-    ));
-  if (font !== undefined && !shaped) {
-    const fallbacks: IAutoMovieFont[] = [];
+  const fallbacks: IAutoMovieFont[] = [];
+  const held: { family: string; font: IAutoMovieFont }[] = [];
+  function hold(id: string, face: IAutoMovieFont, field: string): void {
+    const family: string | undefined = props.families?.get(id);
+    if (family !== undefined) held.push({ family, font: face });
+    else
+      errors.push(fontSourceFinding(`${path}.${field}`, id,
+        "A font that the browser holds, for letters that it has to shape.",
+        `Surface graphic text has letters that join, run from right to left or carry separate marks, and the browser that shapes them does not hold the font "${id}"`,
+        "Draw in a browser, with a font file that it takes.",
+      ));
+  }
+  if (font !== undefined) {
+    if (shaped) hold(layer.font!, font, "font");
     for (const [index, id] of (layer.fallbacks ?? []).entries()) {
       const fallback: IAutoMovieFont | undefined = props.font(id);
-      if (fallback !== undefined) fallbacks.push(fallback);
-      else
+      if (fallback === undefined)
         errors.push(fontSourceFinding(`${path}.fallbacks[${index}]`, id,
           "A decoded font in the shot's font list.",
           `Surface graphic text has no decoded fallback font "${id}" and is drawn without it`,
           "Name a valid shot font or remove this fallback.",
         ));
+      else if (shaped) hold(id, fallback, `fallbacks[${index}]`);
+      else fallbacks.push(fallback);
     }
+  }
+  if (font !== undefined && !shaped) {
     const lettering: ReturnType<typeof createSurfaceGraphicText> =
       createSurfaceGraphicText(width, depth, layer, font, path, fallbacks);
     if (!lettering.success) errors.push(...lettering.errors);
@@ -86,11 +99,22 @@ export function surfaceGraphicTextMesh(
       : { success: false, value: mesh, errors };
   }
 
+  // Another font of the system would stand in for a missing letter in silence.
+  const covered: ReturnType<typeof keepCoveredLetters> = held.length === 0
+    ? { text: layer.text, missing: [] }
+    : keepCoveredLetters(layer.text, held.map((face): IAutoMovieFont => face.font));
+  for (const letter of covered.missing)
+    errors.push(fontSourceFinding(`${path}.text`, letter,
+      "A glyph for each authored letter.",
+      `No font of the text has the letter "${letter}" (U+${letter.codePointAt(0)!.toString(16).toUpperCase().padStart(4, "0")}), so it is left out`,
+      "Add a fallback font that has this letter, or replace it.",
+    ));
   const text: ReturnType<typeof createSystemText> = createSystemText(
     width,
     depth,
-    layer,
+    { ...layer, text: covered.text },
     path,
+    held.map(({ family }): string => family),
   );
   if (!text.success) errors.push(...text.errors);
   if (text.value === null) return { success: false, value: null, errors, warnings };

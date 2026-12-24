@@ -53,6 +53,12 @@ export interface IBuildSurfaceGraphicKeyProps {
   font: (id: string) => IAutoMovieFont | undefined;
 
   /**
+   * Family name by font id of each shot font that the browser holds, for a text
+   * whose letters it has to shape. Absent, it holds none.
+   */
+  families?: ReadonlyMap<string, string>;
+
+  /**
    * The colour texture of a feed layer's own render target.
    */
   feed: (layer: IAutoMovieSurfaceGraphicLayerFeed) => THREE.Texture;
@@ -63,7 +69,7 @@ export interface IBuildSurfaceGraphicKeyProps {
   feeds?: THREE.Mesh<THREE.BufferGeometry, THREE.Material>[];
 
   /**
-   * Receives every geometry, material and system-font texture made.
+   * Receives every geometry, material and text picture made.
    */
   owned: ISurfaceGraphicResource[];
 }

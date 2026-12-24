@@ -8,12 +8,15 @@ import type { IAutoMovieSurfaceGraphicLayer } from "./IAutoMovieSurfaceGraphicLa
  *
  * A newline breaks a line, and a line wider than the box breaks where its
  * writing allows, by Unicode Standard Annex #14: between ideographs and kana, at
- * the words of Thai, Lao, Khmer and Burmese, and at the spaces of Korean. In the
- * system UI font each paragraph runs in the direction of its first letter,
- * coloured glyphs keep their own colours, and a text that does not fit its box is
- * drawn smaller. A shot font sets it past the box. A text in a font that the shot
- * does not have is drawn in that of the system, and so is one whose letters join,
- * run from right to left or carry separate marks. Each is told by a finding.
+ * the words of Thai, Lao, Khmer and Burmese, and at the spaces of Korean.
+ *
+ * A shot font draws the outlines of its glyphs, and sets a text that does not fit
+ * its box past it. The browser sets a text in the system UI font, and in the shot's
+ * own font one whose letters join, run from right to left or carry separate marks.
+ * There each paragraph runs in the direction of its first letter, coloured glyphs
+ * keep their own colours, and a text that does not fit its box is drawn smaller. A
+ * text in a font that the shot does not have is drawn in that of the system. Each
+ * departure is told by a finding.
  */
 export interface IAutoMovieSurfaceGraphicLayerText
   extends IAutoMovieSurfaceGraphicLayer.IBox {
@@ -35,8 +38,8 @@ export interface IAutoMovieSurfaceGraphicLayerText
 
   /**
    * Largest distance in metres between a glyph's outline and the chords drawn
-   * for it. A layer with a `font` states it and is refused without it; the
-   * system UI font has no outline here and ignores it.
+   * for it. A layer with a `font` states it and is refused without it; a text
+   * that the browser sets has no outline here and ignores it.
    *
    * @exclusiveMinimum 0
    */
