@@ -124,6 +124,22 @@ describe("AutoMovieArchetypeWeaponLoop", (): void => {
     assert.deepEqual(inspectArchetypeModel(compiler, built.publication), []);
   });
 
+  test("leads the strap of a back sleeve up to the belt when its author says so", (): void => {
+    const built = build(
+      AutoMovieArchetypeWeaponLoop.create({
+        location,
+        kind: "back",
+        strapAt: "above",
+        ...COSTUME_INPUTS.backLoop,
+        // Above the opening the strap may be longer than the sleeve.
+        strap: COSTUME_INPUTS.backLoop.length + 0.02,
+      }),
+    );
+    const walls = archetypeExtent(built.reader, "y", WALLS);
+    near(archetypeExtent(built.reader, "y", ["strap"]).low, walls.high, "strap rises from the walls' top");
+    assert.deepEqual(inspectArchetypeModel(compiler, built.publication), []);
+  });
+
   test("straps a back sleeve along its middle inside its length and lets through what it carries", (): void => {
     // Official Baseball Rules 2024, 3.02(a): a bat is at most 2.61 in across.
     const maxBatBarrel: number = 2.61 * AutoMovieArchetypeUnits.INCH;

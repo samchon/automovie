@@ -6,11 +6,8 @@ import type { AutoMovieArchetypeProjectile } from "./AutoMovieArchetypeProjectil
 /** Public operations for Auto Movie Archetype Stage Stone Prop. */
 export namespace AutoMovieArchetypeStageStoneProp {
   /**
-   * Stage stone silhouette.
-   *
-   * A granite sphere whose diameter follows from its mass and specific gravity,
-   * with one-hand
-   * contact at its centre above the support plane.
+   * A throwing stone: a granite sphere on the ground, held in one hand, whose
+   * diameter follows from its mass and specific gravity.
    *
    * @param params Source location, scene id and optional mass or gravity overrides.
    * @param seed Resolves omitted banded dimensions.
@@ -58,6 +55,7 @@ export namespace AutoMovieArchetypeStageStoneProp {
     AutoMovieArchetypeProjectile.IKindParams<"stone">,
     | "location"
     | "id"
+    | "form"
     | "sizes"
     | "material"
     | "grip"

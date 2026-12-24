@@ -6,10 +6,8 @@ import type { AutoMovieArchetypeProjectile } from "./AutoMovieArchetypeProjectil
 /** Public operations for Auto Movie Archetype Stage Cartridge Prop. */
 export namespace AutoMovieArchetypeStageCartridgeProp {
   /**
-   * Paper cylinder stage silhouette.
-   *
-   * A display cylinder with a precision hand contact at mid-height and an end
-   * mark along +Y.
+   * A musket's paper cartridge, upright on its ball end and pinched at its
+   * middle; its powder end is torn open with the teeth.
    *
    * @param params Source location, scene id and measured cartridge dimensions.
    * @param seed Resolves omitted settings.

@@ -1,4 +1,5 @@
 import type {
+  AutoMovieAcousticMaterial,
   AutoMovieModelMaterial,
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
@@ -7,7 +8,9 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
+import { PROJECTILE_BALLS } from "../../internal/projectile-geometry/PROJECTILE_BALLS";
 import { PROJECTILE_BANDS } from "../../internal/projectile-geometry/PROJECTILE_BANDS";
+import { PROJECTILE_SHAFTS } from "../../internal/projectile-geometry/PROJECTILE_SHAFTS";
 import { createProjectileArchetype } from "../../internal/projectile-geometry/createProjectileArchetype";
 import { PROJECTILE_ASH } from "../../internal/stage-prop-geometry/PROJECTILE_ASH";
 import { PROJECTILE_FLIGHT } from "../../internal/stage-prop-geometry/PROJECTILE_FLIGHT";
@@ -136,6 +139,56 @@ export namespace AutoMovieArchetypeProjectile {
     | "cartridge"
     | "stone";
 
+  /** The kinds that are a ball, and those that are a shaft. */
+  export type BallKind = "ball" | "roundShot" | "grenade" | "stone";
+  export type ShaftKind = "arrow" | "bolt";
+
+  /** What a ball is made of, how a hand takes it and how it flies and lands. */
+  export interface IBall {
+    /** What the model is called. */
+    name: string;
+
+    /** What it is made of, and what it sounds as where that is something else. */
+    material: AutoMovieModelMaterial;
+    acoustic: AutoMovieAcousticMaterial | null;
+
+    /** What it shows and rests on the ground with, if known. */
+    surface: AutoMovieModelMaterial | null;
+
+    /** Its colour, as `#rrggbb`. */
+    color: string;
+
+    /** How a hand takes it. */
+    grip: "precision" | "power" | "two-hand";
+
+    /** Whether a fuze stands on it, which asks for `fuzeRadius` and `length`. */
+    fuzed: boolean;
+
+    /** Its drag coefficient on its cross-section, if it has one read. */
+    drag: number | null;
+
+    /** Its normal restitution against the ground, if it has one read. */
+    restitution: number | null;
+  }
+
+  /** What stands on a shaft. */
+  export interface IShaft {
+    /** What the model is called. */
+    name: string;
+
+    /** Whether it has a head, which asks for `head` and `headWidth`. */
+    headed: boolean;
+
+    /** How many feathers `fletching` has where it states no count. */
+    vanes: number;
+  }
+
+  /** What each kind is made of where its author says nothing. */
+  export const BALLS: Readonly<Record<BallKind, Readonly<IBall>>> =
+    PROJECTILE_BALLS;
+  export const SHAFTS: Readonly<Record<ShaftKind, Readonly<IShaft>>> =
+    PROJECTILE_SHAFTS;
+
   /** Every kind, for a caller that reads one at run time. */
   export const KINDS: readonly Kind[] = kindsOf<Kind>({
     ball: true,
@@ -239,7 +292,7 @@ export namespace AutoMovieArchetypeProjectile {
    * - `featherLength`, `featherHeight`, `featherPlace`, `featherThickness`,
    *   `featherMass`: the sizes of `fletching`.
    * - `pinch`: nocking pinch distance ahead of the nock on arrows and bolts.
-   * - `fuzeRadius`: grenade fuze cylinder radius.
+   * - `fuzeRadius`: radius of the fuze, a cylinder on the ball.
    * - `gravity`: stone specific gravity relative to water.
    * - `mass`: mass in kilograms.
    * - `dragCoefficient`: optional drag coefficient on the circular section.
@@ -342,8 +395,18 @@ export namespace AutoMovieArchetypeProjectile {
      */
     sizes?: K extends "ball" ? never : "published" | "specimen";
 
+    /**
+     * What a ball is made of or what stands on a shaft, where it differs from its
+     * kind's in `BALLS` and `SHAFTS`.
+     */
+    form?: K extends BallKind
+      ? Partial<IBall>
+      : K extends ShaftKind
+        ? Partial<IShaft>
+        : never;
+
     /** An arrow's or a bolt's feathers; none when absent. */
-    fletching?: K extends "arrow" | "bolt" ? IFletching : never;
+    fletching?: K extends ShaftKind ? IFletching : never;
 
     /**
      * What a sphere's body, a shaft or a cartridge is made of; the kind's own
@@ -355,9 +418,7 @@ export namespace AutoMovieArchetypeProjectile {
      * How a hand takes a ball, a shot, a grenade or a stone; the kind's own when
      * absent, `two-hand` for a round shot.
      */
-    grip?: K extends "ball" | "roundShot" | "grenade" | "stone"
-      ? "precision" | "power" | "two-hand"
-      : never;
+    grip?: K extends BallKind ? IBall["grip"] : never;
 
     /**
      * Which of an arrow's, a bolt's or a round shot's read objects; picked from

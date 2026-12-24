@@ -20,11 +20,10 @@ export namespace AutoMovieArchetypeWeaponLoop {
    *
    * It stands on its lower end at the origin, its opening straight up along
    * `+Y`: a belt loop is a short round ring on a strap up to the belt, a back
-   * sleeve a long square channel with the strap at its middle; `section` draws
-   * either of them the other way. `mount` is
-   * the opening's top, facing up: the club stands grip up through it, drawn out
-   * upward by its grip. `belt` is where the strap meets the wearer, facing the
-   * body on `-X`.
+   * sleeve a long square channel with the strap at its middle; `section` and
+   * `strapAt` draw either of them the other way. `mount` is the opening's top,
+   * facing up: the club stands grip up through it, drawn out upward by its grip.
+   * `belt` is where the strap meets the wearer, facing the body on `-X`.
    *
    * @param params Source location, kind, a belt loop's ring and authored
    *   dimensions.
@@ -67,7 +66,8 @@ export namespace AutoMovieArchetypeWeaponLoop {
    *   on `belt`.
    * - `length`: the walls' height, the ring's or the sleeve's.
    * - `wall`: the leather wall thickness round the opening and of the strap.
-   * - `strap`: the strap's height along `+Y` (at most `length` on `back`).
+   * - `strap`: the strap's height along `+Y`, at most `length` where the strap
+   *   lies along the middle.
    * - `strapWidth`: the strap's breadth along `Z`.
    * - `mass`: kilograms.
    * - `passes`: the thickest place of what the loop carries, which its opening
@@ -146,6 +146,12 @@ export namespace AutoMovieArchetypeWeaponLoop {
 
     /** The opening's shape: a belt loop is `round` and a back sleeve `square`. */
     section?: "round" | "square";
+
+    /**
+     * Where the strap leads: up from the opening's top, as on a belt loop, or
+     * along the opening's middle, as on a back sleeve.
+     */
+    strapAt?: "above" | "middle";
 
     /**
      * `published` is one of the read rings. A `specimen` belt loop states its own

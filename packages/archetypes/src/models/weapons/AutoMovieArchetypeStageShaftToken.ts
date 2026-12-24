@@ -7,10 +7,8 @@ import type { AutoMovieArchetypeProjectile } from "./AutoMovieArchetypeProjectil
 /** Public operations for Auto Movie Archetype Stage Shaft Token. */
 export namespace AutoMovieArchetypeStageShaftToken {
   /**
-   * Slender shaft stage token.
-   *
-   * The arrow and bolt silhouettes share a model-space handle, seat and tip
-   * mark along the shaft.
+   * An arrow or a crossbow bolt: a shaft upright on its nock, with a head and
+   * feathers where it has them.
    *
    * @param params Source location, scene id, kind, catalogue choice and dimensions.
    * @param seed Resolves omitted settings.
@@ -72,6 +70,7 @@ export namespace AutoMovieArchetypeStageShaftToken {
     | Pick<
         AutoMovieArchetypeProjectile.IKindParams<"arrow">,
         | "location"
+        | "form"
         | "id"
         | "kind"
         | "sizes"
@@ -91,6 +90,7 @@ export namespace AutoMovieArchetypeStageShaftToken {
     | Pick<
         AutoMovieArchetypeProjectile.IKindParams<"bolt">,
         | "location"
+        | "form"
         | "id"
         | "kind"
         | "sizes"

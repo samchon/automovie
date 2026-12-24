@@ -9,23 +9,17 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { PROJECTILE_STEEL_OVER_ASH } from "../stage-prop-geometry/PROJECTILE_STEEL_OVER_ASH";
-import { STAGE_TOKEN_NAMES } from "../stage-prop-geometry/STAGE_TOKEN_NAMES";
 
 type Dimension = AutoMovieArchetypeProjectile.Dimension;
 
-/** The feathers of an arrow and of a bolt whose author states no count. */
-const VANES: Readonly<Record<"arrow" | "bolt", number>> = { arrow: 3, bolt: 2 };
-
 /**
- * An arrow or a crossbow bolt upright on its nock: a shaft, the four-sided steel
- * head of a bolt or of an arrow whose author gives one, and the feathers whose
- * sizes the author gives.
+ * A shaft upright on its nock, with a four-sided steel head where it has one and
+ * the feathers whose sizes the author gives.
  */
 export function declareProjectileShaft(
-  kind: "arrow" | "bolt",
+  { name, headed, vanes: feathers }: Readonly<AutoMovieArchetypeProjectile.IShaft>,
   draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypeProjectile.IParams,
-  headed: boolean,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeProjectile.Affordance,
   AutoMovieArchetypeProjectile.Dimension
@@ -39,7 +33,7 @@ export function declareProjectileShaft(
   const radius = scaled(0.5, diameter);
   const material = params.material ?? "wood";
   const { fletching } = params;
-  const count: number = fletching?.count ?? VANES[kind];
+  const count: number = fletching?.count ?? feathers;
   const vanes: readonly number[] =
     fletching === undefined ? [] : Array.from({ length: count }, (_, i) => i);
   const pinched = {
@@ -50,7 +44,7 @@ export function declareProjectileShaft(
     type: "model",
     location: params.location,
     id: params.id ?? "projectile",
-    name: STAGE_TOKEN_NAMES[kind],
+    name,
     draw,
     parts: [
       {

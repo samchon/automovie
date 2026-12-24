@@ -6,10 +6,7 @@ import type { AutoMovieArchetypeProjectile } from "./AutoMovieArchetypeProjectil
 /** Public operations for Auto Movie Archetype Stage Grenade Prop. */
 export namespace AutoMovieArchetypeStageGrenadeProp {
   /**
-   * Rounded period stage silhouette.
-   *
-   * The ornamental top and round body are an inert digital model with a single
-   * actor grip at the body's centre.
+   * A hand grenade: a steel ball with its fuze on top, held in one hand.
    *
    * @param params Source location, scene id and grenade dimensions.
    * @param seed Resolves omitted settings.
@@ -55,6 +52,7 @@ export namespace AutoMovieArchetypeStageGrenadeProp {
     AutoMovieArchetypeProjectile.IKindParams<"grenade">,
     | "location"
     | "id"
+    | "form"
     | "sizes"
     | "material"
     | "grip"

@@ -6,10 +6,7 @@ import type { AutoMovieArchetypeProjectile } from "./AutoMovieArchetypeProjectil
 /** Public operations for Auto Movie Archetype Stage Round Prop. */
 export namespace AutoMovieArchetypeStageRoundProp {
   /**
-   * Heavy round display silhouette.
-   *
-   * A round, floor-supported stage form with its model-space two-hand contact
-   * at the centre.
+   * A field gun's round shot: an iron ball on the floor, taken in two hands.
    *
    * @param params Source location, scene id and catalogue choice.
    * @param seed Resolves omitted settings.
@@ -59,6 +56,7 @@ export namespace AutoMovieArchetypeStageRoundProp {
     AutoMovieArchetypeProjectile.IKindParams<"roundShot">,
     | "location"
     | "id"
+    | "form"
     | "sizes"
     | "model"
     | "diameter"

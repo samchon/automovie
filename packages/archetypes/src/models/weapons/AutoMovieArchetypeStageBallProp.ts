@@ -6,10 +6,7 @@ import type { AutoMovieArchetypeProjectile } from "./AutoMovieArchetypeProjectil
 /** Public operations for Auto Movie Archetype Stage Ball Prop. */
 export namespace AutoMovieArchetypeStageBallProp {
   /**
-   * Small round display token.
-   *
-   * A sphere resting on the floor below a single precision handle at its
-   * centre.
+   * A musket ball: a lead sphere on the floor, taken between the fingertips.
    *
    * @param params Source location, scene id and measured ball dimensions.
    * @param seed Resolves omitted settings.
@@ -53,6 +50,7 @@ export namespace AutoMovieArchetypeStageBallProp {
     AutoMovieArchetypeProjectile.IKindParams<"ball">,
     | "location"
     | "id"
+    | "form"
     | "material"
     | "grip"
     | "diameter"
