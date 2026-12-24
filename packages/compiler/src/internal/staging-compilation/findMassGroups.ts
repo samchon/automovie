@@ -10,11 +10,16 @@ import type { AutoMovieKinematicsMassMovement } from "@automovie/kinematics";
 import type { IMassAsked } from "./IMassAsked";
 import type { IMassGroup } from "./IMassGroup";
 import type { IMovement } from "./IMovement";
+import type { IOutside } from "./IOutside";
 import type { ITimed } from "./ITimed";
+import { EMPTY_OUTSIDE } from "./EMPTY_OUTSIDE";
 import { activeAt } from "./activeAt";
+import { assumedMasses } from "./assumedMasses";
 import { canBear } from "./canBear";
 import { findLed } from "./findLed";
+import { isWeighed } from "./isWeighed";
 import { ownersOfFrame } from "./ownersOfFrame";
+import { simulatedIn } from "./simulatedIn";
 import { stagingFinding } from "./stagingFinding";
 import { tellAt } from "./tellAt";
 
@@ -68,9 +73,10 @@ interface ILink {
  * is a force on that group. Otherwise it becomes a group whose way is given, so that all share
  * its weight.
  *
- * One whose weight nobody states bears like the ground does, and one that no contact can push up
- * counts as borne. Both are told.
+ * One that weighs nothing bears like the ground does, and one that no contact can push up counts as
+ * borne. Both are told, and so is each mass that nobody states and that is assumed.
  *
+ * @param outside What pushes the bodies. A phase is divided where one of them gets a push.
  * @param asked The bodies whose mass is moved, or whose balance is asked on a known way.
  * @param pieces The movement with the first ways of this step. Contacts are read from it.
  */
@@ -79,13 +85,18 @@ export function findMassGroups(
   pieces: readonly IAutoMovieResolvedPieces[],
   step: number,
   asked: readonly IMassAsked[],
+  { influences }: IOutside = EMPTY_OUTSIDE,
 ): IAutoMovieStagingResult<{ readonly groups: readonly IMassGroup[]; readonly holds: readonly IMassGroup.IHold[] }> {
   const { passes, staging, reads, schedule, steps } = timed;
+  const weighed: Set<number> = new Set();
   const all: readonly IMovement.ILed[] = findLed(timed);
+  const simulated: ReturnType<typeof simulatedIn> = simulatedIn(timed);
   const groups: IOpenGroup[] = asked.map(({ body, isLed }) => ({ body, isLed, isAhead: false, phases: [] }));
   const holds: IMassGroup.IHold[] = [];
 
-  for (const { phase, relations, interval } of cutPhases(schedule, asked)) {
+  for (const { phase, relations, interval } of cutPhases(schedule, asked, influences.pushes)) {
+    const loose = simulated.find((one) => one.phase === phase);
+    const isLoose = (relation: number): boolean => loose?.relations.includes(relation) ?? false;
     const middle: number = (interval.start + interval.end) / 2;
     const now: readonly number[] = [...asked.keys()].filter(
       (index) => asked[index]!.interval.start < middle && middle < asked[index]!.interval.end,
@@ -95,11 +106,15 @@ export function findMassGroups(
       staging, reads, active: activeAt(staging, schedule.seconds, middle), open: null, rows: new Int32Array(0),
     });
     if (!order.success) return order;
-    const bodiesOf = (body: number): readonly number[] => [...(order.value.masses.find((group) => group.includes(body)) ?? [body])];
+    const isApart = (body: number): boolean => loose?.bodies.includes(body) ?? false;
+    const bodiesOf = (body: number): readonly number[] =>
+      Array.from(order.value.masses.find((group) => group.includes(body)) ?? [body]).filter((one) => one === body || !isApart(one));
     const isLed = (body: number): boolean =>
       all.some((one) => one.body === body && one.interval.start < middle && middle < one.interval.end);
     const bondsOf = (bodies: readonly number[]): readonly IBond[] =>
       Array.from(relations).flatMap((relation): readonly IBond[] => {
+        // What a run holds comes back as its load.
+        if (isLoose(relation)) return [];
         const sides: readonly (readonly number[])[] = staging.statements[relation]!.frames.slice(0, 2).map(ownersOfFrame);
         const own: readonly boolean[] = sides.map((side) => side.some((body) => bodies.includes(body)));
         if (own[0] === own[1]) return [];
@@ -118,7 +133,7 @@ export function findMassGroups(
 
     const nodes: INode[] = now.map((index) => {
       const { body, isLed: moves } = asked[index]!;
-      return { body, asked: index, isAhead: false, bodies: moves ? bodiesOf(body) : withLoad(timed, [body], phase), bearing: [], burdens: [] };
+      return { body, asked: index, isAhead: false, bodies: moves ? bodiesOf(body) : withLoad(timed, [body], phase).filter((one) => !isApart(one)), bearing: [], burdens: [] };
     });
     let links: readonly ILink[] = [];
     // The list grows by what lies on its members, so each of them is looked at once.
@@ -128,13 +143,13 @@ export function findMassGroups(
         const beside: INode | undefined = other === undefined ? undefined : nodes.find(({ bodies }) => bodies.includes(other));
         if (other === undefined || (beside === undefined && isLed(other) && stepOf(other, middle) < step)) node.bearing.push(bond);
         else if (beside === undefined) {
-          if (staging.bodies[other]!.rig.mass === null) {
+          if (!isWeighed(staging.bodies[other]!.rig)) {
             tellWeight(other);
             node.bearing.push(bond);
             continue;
           }
           const next: INode = {
-            body: other, asked: null, isAhead: isLed(other), bodies: withLoad(timed, bodiesOf(other), phase), bearing: [], burdens: [],
+            body: other, asked: null, isAhead: isLed(other), bodies: withLoad(timed, bodiesOf(other), phase).filter((one) => !isApart(one)), bearing: [], burdens: [],
           };
           nodes.push(next);
           links = [...links, { relation: bond.relation, a: node, b: next }];
@@ -167,6 +182,7 @@ export function findMassGroups(
       links = links.filter((link) => !own.includes(link));
     }
 
+    for (const { bodies, burdens } of nodes) for (const body of [...bodies, ...burdens.flatMap((one) => one.bodies)]) weighed.add(body);
     const numbers: Map<INode, number> = new Map();
     for (const node of nodes) {
       const { body, bodies, isAhead, bearing, burdens } = node;
@@ -187,6 +203,8 @@ export function findMassGroups(
       hold(relation, Math.min(...both), Math.max(...both), interval);
     }
   }
+  for (const body of weighed)
+    assumedMasses(passes, staging.bodies[body]!.rig).forEach((finding) => passes.tell({ ...finding, segments: ["bodies", body] }));
   return { success: true, value: { groups, holds } };
 
   /** Which step moves a body at a second. */
@@ -213,8 +231,8 @@ export function findMassGroups(
         severity: "warning",
         segments: ["bodies", body],
         value: id,
-        expected: "A body whose links all state a mass, or one that is fixed",
-        reason: `Other bodies bear ${id}, and nobody says how heavy it is. It is taken to be held from outside.`,
+        expected: "A body that weighs something, or one that is fixed",
+        reason: `Other bodies touch ${id}, and none of its links has a mass or a solid that tells one. It is taken to be held from outside.`,
         fix: "State the masses of its links, or state `fixed: true` when it is held from outside.",
       }),
     );
@@ -236,16 +254,17 @@ export function findMassGroups(
   }
 }
 
-/** The phases with a length, divided where an asked time begins or ends inside of one. */
+/** The phases with a length, divided where an asked time begins or ends inside of one, and at each push. */
 function cutPhases(
   { phases }: IAutoMovieResolvedSchedule,
   asked: readonly IMassAsked[],
+  pushes: IOutside.IActing["pushes"],
 ): readonly {
   readonly phase: number;
   readonly relations: Int32Array;
   readonly interval: IAutoMovieMotionInterval;
 }[] {
-  const cuts: readonly number[] = asked.flatMap(({ interval }) => [interval.start, interval.end]);
+  const cuts: readonly number[] = [...asked.flatMap(({ interval }) => [interval.start, interval.end]), ...pushes.map(({ second }) => second)];
   return phases.flatMap(({ interval: { start, end }, relations }, phase) => {
     const borders: readonly number[] = [
       ...new Set([start, ...cuts.filter((second) => start < second && second < end), end]),

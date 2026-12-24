@@ -1,6 +1,6 @@
 import type { IAutoMovieResolvedSpan, IAutoMovieStagingReportRound } from "@automovie/interface";
-import type { AutoMovieKinematicsBaseChecking } from "@automovie/kinematics";
 
+import type { ILook } from "./ILook";
 import type { IMovement } from "./IMovement";
 import type { ISpanWork } from "./ISpanWork";
 
@@ -13,7 +13,7 @@ export interface ICorrected {
   readonly works: readonly ISpanWork[];
 
   /** The last check of this movement, with what it was asked of. */
-  readonly look: AutoMovieKinematicsBaseChecking.ILast;
+  readonly look: ILook;
 
   /** How often its spans have grown after they were chosen first. */
   readonly grown: number;

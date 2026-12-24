@@ -5,6 +5,7 @@ import type { IMassGroup } from "./IMassGroup";
 import type { IMassState } from "./IMassState";
 import type { ITimed } from "./ITimed";
 import { massOver } from "./massOver";
+import { simulatedIn } from "./simulatedIn";
 
 const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
@@ -28,7 +29,8 @@ export function joinsBetween(
     const state: IAutoMovieStagingResult<IMassState> = massOver(timed, pieces, [body])(start, "left");
     if (!state.success) return state;
     const { mass, centre, velocity, turning } = state.value;
-    const isBorne: boolean = holders.some(
+    // What moves by itself follows its weight, whatever loose thing holds it.
+    const isBorne: boolean = !simulatedIn(timed).some((one) => one.phase === phase && one.bodies.includes(body)) && holders.some(
       (held) => held.body === body && held.phase === phase && held.relations.length > 0,
     );
     if (mass > 0)

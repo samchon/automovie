@@ -18,6 +18,7 @@ import type { IPlayedLegs } from "./IPlayedLegs";
 import type { ITimed } from "./ITimed";
 import { bodiesOfRequest } from "./bodiesOfRequest";
 import { carryState } from "./carryState";
+import { coursesOfLegs } from "./coursesOfLegs";
 import { decideAt } from "./decideAt";
 import { distinctFindings } from "./distinctFindings";
 import { earlierWorld } from "./earlierWorld";
@@ -26,7 +27,6 @@ import { findingsOf } from "./findingsOf";
 import { finishedSeconds } from "./finishedSeconds";
 import { joinBehind } from "./joinBehind";
 import { layRuns } from "./layRuns";
-import { looseKey } from "./looseKey";
 import { markLocks } from "./markLocks";
 import { momentKeys } from "./momentKeys";
 import { nextDecision } from "./nextDecision";
@@ -105,7 +105,7 @@ export function playLegs(props: {
 
     const opened: Map<string | null, IBegunLeg> = new Map();
     const open: ILegAsked["open"] = ({ world, timed, requests, before: played }) => {
-      const ended: IEndedLeg | null | undefined = last === null ? null : played !== undefined ? endWorld(played, null, leg.second, -Infinity, write) : endedOf(world, last);
+      const ended: IEndedLeg | null | undefined = last === null ? null : played !== undefined ? endWorld(played, null, leg.second, -Infinity, earlier.at(-1)!.leg.by, write) : endedOf(world, last);
       const one: IBegunLeg | null = ended === undefined ? null : openLeg({ before: ended, timed, requests, leg });
       if (one === null) opened.delete(world);
       else opened.set(world, one);
@@ -125,9 +125,7 @@ export function playLegs(props: {
     const timed: ITimed = { ...answer.value.timed, tracks: played.tracks };
     const whole: IFinished = joinBehind(opened.get(null) ?? null, timed, leg.second, {
       movement: played.movement,
-      loose: loose.map(({ request, before: from, runs }) => ({
-        bodies: bodiesOfRequest(request), members: looseKey(timed.staging, request), before: from, runs, stopped: [],
-      })),
+      loose: coursesOfLegs(timed, loose),
       held: played.held,
       rounds: played.rounds,
       assumed: played.assumed,
@@ -192,7 +190,7 @@ export function playLegs(props: {
         staging,
         state: answer.value.state,
         declared: { timed, finished, open: left, state: () => there.value },
-        worlds: new Map([...worlds].map(([name, world]) => [name, endWorld(world, opened.get(name) ?? null, second, leg.second, write)])),
+        worlds: new Map([...worlds].map(([name, world]) => [name, endWorld(world, opened.get(name) ?? null, second, leg.second, leg.by, write)])),
       },
     };
 

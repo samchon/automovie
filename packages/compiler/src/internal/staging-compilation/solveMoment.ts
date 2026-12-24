@@ -9,6 +9,7 @@ import type {
 import type { AutoMovieKinematicsPoseSolve } from "@automovie/kinematics";
 
 import type { IPasses } from "./IPasses";
+import type { IPoseSolids } from "./IPoseSolids";
 import type { IRateBound } from "./IRateBound";
 import type { ISolvedKnot } from "./ISolvedKnot";
 import type { IStated } from "./IStated";
@@ -18,6 +19,7 @@ import { findingsOf } from "./findingsOf";
 import { locateFindings } from "./locateFindings";
 import { narrowPose } from "./narrowPose";
 import { placeCarried } from "./placeCarried";
+import { solidsOf } from "./solidsOf";
 import { weighUnknowns } from "./weighUnknowns";
 
 /** Rounds after which a solve gives up. Then its answer counts as undecided. */
@@ -45,6 +47,8 @@ interface IMomentRequest {
   readonly masses: readonly AutoMovieKinematicsPoseSolve.IMassPlace[];
   /** Where additions want frames, for each addition that is among the statements of a part. */
   readonly moved?: AutoMovieKinematicsPoseSolve.IProps["moved"];
+  /** What has to be kept apart there, or `null` for nothing. */
+  readonly solids: IPoseSolids | null;
   /** Bounds of the rates, where some are asked. */
   readonly rates?: IRateBound;
   /** Which freedoms have a value from a base there, and the numbers of these bases. */
@@ -89,7 +93,7 @@ export function solveMoment(props: IMomentRequest): IAutoMovieStagingResult<Omit
       rolled: props.rolled.filter(({ statement }) => part.statements.includes(statement)),
       tracks: props.tracks,
       moved: (props.moved ?? []).filter(({ statement }) => part.statements.includes(statement)),
-      solids: null,
+      solids: props.solids === null ? null : solidsOf(props.solids.solids, props.solids.first, new Set(bodies)),
       bases: null,
       masses: props.masses.filter((mass) => mass.bodies.some((body) => bodies.includes(body))),
       reach: null,
@@ -103,7 +107,7 @@ export function solveMoment(props: IMomentRequest): IAutoMovieStagingResult<Omit
     );
     const found: AutoMovieKinematicsPoseSolve.ISolved | null = solved.value;
     if (found === null) return { success: false, value: null, errors: findingsOf(solved) };
-    findingsOf(solved).forEach(passes.tell);
+    findingsOf(solved).forEach((finding) => passes.tell(finding));
     parts.push(widen(found));
     unsteady.push(...findUnsteady(asked, found, part.statements));
     const answer: IAutoMovieResolvedPose = found.pose;

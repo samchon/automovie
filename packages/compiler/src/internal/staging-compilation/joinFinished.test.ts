@@ -12,6 +12,7 @@ import type { ILooseRequest } from "./ILooseRequest";
 import type { ILooseRun } from "./ILooseRun";
 import type { ITimed } from "./ITimed";
 import { EMPTY_LAYER } from "./EMPTY_LAYER";
+import { EMPTY_OUTSIDE } from "./EMPTY_OUTSIDE";
 import { continueRuns } from "./continueRuns";
 import { cutFinished } from "./cutFinished";
 import { finishedSeconds } from "./finishedSeconds";
@@ -36,7 +37,7 @@ const pieces = (body: number, start: number, end: number, value: number, rate: n
 
 /** A movement that states nothing but some curves. */
 const finishedOf = (entries: readonly IAutoMovieResolvedPieces[], rest: Partial<IFinished> = {}): IFinished => ({
-  movement: { stated: [], led: [], taken: [], added: EMPTY_LAYER, corrections: [], raised: [], moved: [], masses: [], pieces: entries, slips: [] },
+  movement: { stated: [], led: [], taken: [], added: EMPTY_LAYER, corrections: [], raised: [], moved: [], masses: [], pieces: entries, slips: [], runs: [], outside: EMPTY_OUTSIDE },
   loose: [], held: [], rounds: [], assumed: [], untested: [], told: [], ...rest,
 });
 

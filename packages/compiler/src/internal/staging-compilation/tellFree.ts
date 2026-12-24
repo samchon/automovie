@@ -12,12 +12,28 @@ import { stagingFinding } from "./stagingFinding";
  * and a target that hangs on the same body, come at the earliest second that the bounds allow, so
  * another meeting is played than the declared one.
  *
+ * A contact on which no step has worked is left to the leg that works on it.
+ *
  * @param met Numbers of the contacts that a step has found.
+ * @param worked Numbers of the steps that were worked on.
  */
-export function tellFree({ staging, schedule, open }: ITimed, met: Pick<ReadonlySet<number>, "has">): readonly IPasses.IFinding[] {
+export function tellFree(
+  { staging, reads, schedule, steps, open }: ITimed,
+  met: ReadonlySet<number>,
+  worked: ReadonlySet<number>,
+): readonly IPasses.IFinding[] {
+  const isWorked = (number: number): boolean => {
+    const second: number = schedule.seconds[staging.statements[number]!.from]!;
+    return Array.from(worked).some((step) =>
+      steps[step]!.stretches.some(
+        ({ body, from, to }) =>
+          reads.statements[number]!.changes.includes(body) && schedule.seconds[from]! <= second && second <= schedule.seconds[to]!,
+      ),
+    );
+  };
   // @todo Find the second of a distance and of a target on the same body, and tell nothing here.
   return open.flatMap(({ statement: number }): readonly IPasses.IFinding[] => {
-    if (met.has(number)) return [];
+    if (met.has(number) || !isWorked(number)) return [];
     const { statement, address, from }: IAutoMovieResolvedStatement = staging.statements[number]!;
     return [
       stagingFinding({

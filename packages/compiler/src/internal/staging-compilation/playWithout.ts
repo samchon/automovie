@@ -3,6 +3,7 @@ import type { IAutoMovieStagingResult } from "@automovie/interface";
 import type { ITimed } from "./ITimed";
 import type { IWorld } from "./IWorld";
 import type { IWorlds } from "./IWorlds";
+import { coursesOfLegs } from "./coursesOfLegs";
 import { passesAside } from "./passesAside";
 import { restageTimed } from "./restageTimed";
 import { silenceStatements } from "./silenceStatements";
@@ -36,7 +37,12 @@ export function playWithout(declared: ITimed, without: Iterable<number>, worlds:
     if (!timed.success) return timed;
     const played: ReturnType<IWorlds["play"]> = worlds.play(timed.value, { ...worlds, silent });
     if (!played.success) return played;
-    const { movement, tracks } = played.value;
-    return { success: true, value: { timed: { ...timed.value, tracks }, movement } };
+    const { movement, tracks, loose } = played.value;
+    return {
+      success: true,
+      value: {
+        timed: { ...timed.value, tracks }, movement, loose: coursesOfLegs(timed.value, loose), requests: loose.map(({ request }) => request),
+      },
+    };
   }
 }

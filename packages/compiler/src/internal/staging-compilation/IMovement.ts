@@ -6,7 +6,9 @@ import type {
 
 import type { IAddedLayer } from "./IAddedLayer";
 import type { IKeptGap } from "./IKeptGap";
+import type { ILaidRun } from "./ILaidRun";
 import type { IMovedFrame } from "./IMovedFrame";
+import type { IOutside } from "./IOutside";
 import type { IPasses } from "./IPasses";
 
 /** The movement of all bodies as far as it is worked out. */
@@ -54,6 +56,12 @@ export interface IMovement {
 
   /** The movements of the common masses. */
   readonly masses: readonly IAutoMovieResolvedMass[];
+
+  /** What moved by itself so far, in the order in which it was run. Its roots and joints lie in `pieces`. */
+  readonly runs: readonly ILaidRun[];
+
+  /** What influences and loose things do to the bodies, as far as it is known. */
+  readonly outside: IOutside;
 
   /**
    * The movement as it is played, with a place for each root at every second. The entries

@@ -42,7 +42,7 @@ export function restageTimed(timed: ITimed, staging: IAutoMovieResolvedStaging):
   const still: ITimed = {
     passes, staging, reads: reads.value, schedule, ways, begin: timed.begin, cut: timed.cut, curved: timed.curved, opened: timed.opened,
     rates: timed.rates.filter(({ statement }) => staging.statements[statement]!.statement.type === "path"),
-    holders: holders.value, steps: steps.value,
+    holders: holders.value, steps: steps.value, requests: [],
     // Every second is known here, so no contact is looked for.
     open: [], rolling: { layers: [], written: [], led: [] }, tracks: timed.tracks, hurried: [], told: [],
   };

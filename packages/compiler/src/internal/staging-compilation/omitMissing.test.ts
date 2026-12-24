@@ -32,8 +32,6 @@ const BLOCK: IAutoMovieRig = createBlockRig({
   sites: [{ id: "under", frame: { position: { x: 0, y: -0.1, z: 0 }, rotation: turnBy("z", 180) }, patch: { x: 0.1, z: 0.1 } }],
 });
 const ROLLER: IAutoMovieRig = { ...BLOCK, sites: BLOCK.sites!.map((site) => ({ ...site, rolls: { x: 1, y: 0, z: 0 } })) };
-/** Number of the first statement that a case adds. */
-const NEXT = 4;
 
 /** A block that rests on a stand from 1 s on and lies on it before, with one thing more. */
 const stage = (props: {
@@ -76,12 +74,12 @@ describe("What no written part of the engine calculates", (): void => {
     assert.deepEqual(uncalculated(stage({})), []);
   });
 
-  test("a distance that pairs shall keep asks for a way around", (): void => {
-    assert.deepEqual(uncalculated(stage({ clearance: { margin: 0.01 } })), ["clearance"]);
+  test("a distance that pairs shall keep is calculated and not told", (): void => {
+    assert.deepEqual(uncalculated(stage({ clearance: { margin: 0.01 } })), []);
     const meeting = (law: "clear" | "pass"): IAutoMovieStagingStatement => ({
       type: "meeting", id: "pair", location: TRIAL_LOCATION, during: whole, a: { bodies: ["stand"] }, b: { bodies: ["block"] }, law: { type: law },
     });
-    assert.deepEqual(uncalculated(stage({ more: [meeting("clear")] })), [`statements.${NEXT}`]);
+    assert.deepEqual(uncalculated(stage({ more: [meeting("clear")] })), []);
     assert.deepEqual(uncalculated(stage({ more: [meeting("pass")] })), []);
   });
 

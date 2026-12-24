@@ -5,6 +5,7 @@ import type { ILooseRun } from "./ILooseRun";
 import type { IMovedFrame } from "./IMovedFrame";
 import type { IReadingNumbers } from "./IReadingNumbers";
 import { EMPTY_LAYER } from "./EMPTY_LAYER";
+import { EMPTY_OUTSIDE } from "./EMPTY_OUTSIDE";
 
 /**
  * Write a finished movement in the numbers of another reading and plan.
@@ -71,8 +72,12 @@ export function renumberFinished(
           return relation === -1 ? [] : [{ ...load, relation }];
         }),
       })),
+      // The next leg lays the runs that go on, and measures anew what pushes from outside.
+      runs: [],
+      outside: EMPTY_OUTSIDE,
       pieces: movePieces(movement.pieces),
       slips: [],
+      ...(movement.rests === undefined ? {} : { rests: movement.rests }),
     },
     loose: finished.loose.map((course) => ({
       ...course,

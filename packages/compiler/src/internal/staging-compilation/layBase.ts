@@ -3,6 +3,7 @@ import type { IAutoMovieResolvedPieces, IAutoMovieStagingResult } from "@automov
 import type { ICarriedBases } from "./ICarriedBases";
 import type { IMovement } from "./IMovement";
 import type { ITimed } from "./ITimed";
+import { EMPTY_OUTSIDE } from "./EMPTY_OUTSIDE";
 import { carryBases } from "./carryBases";
 import { carryRoots } from "./carryRoots";
 import { findingsOf } from "./findingsOf";
@@ -14,7 +15,7 @@ import { locateFindings } from "./locateFindings";
 import { overlayAdded } from "./overlayAdded";
 
 /** The movement before anything is led to a target or solved. */
-type ILaidBase = Pick<IMovement, "stated" | "added" | "raised" | "moved" | "taken" | "pieces" | "slips">;
+type ILaidBase = Pick<IMovement, "stated" | "added" | "raised" | "moved" | "taken" | "runs" | "outside" | "pieces" | "slips">;
 
 /** What is stated for each body, and what is added to it. */
 type IStatedLayer = Pick<IMovement, "stated" | "added">;
@@ -51,7 +52,7 @@ export function layBase(timed: ITimed): IAutoMovieStagingResult<ILaidBase> {
   if (!rolled.success) return rolled;
   return {
     success: true,
-    value: { stated, added, raised: [], moved: [], taken: [], pieces: rolled.value.pieces, slips: rolled.value.findings },
+    value: { stated, added, raised: [], moved: [], taken: [], runs: [], outside: EMPTY_OUTSIDE, pieces: rolled.value.pieces, slips: rolled.value.findings },
   };
 }
 

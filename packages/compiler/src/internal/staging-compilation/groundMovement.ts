@@ -47,5 +47,5 @@ export function groundMovement(declared: ITimed): IAutoMovieStagingResult<IWorld
     timed = rested.value;
     played = playMovement(timed, played.value);
   }
-  return played.success ? { success: true, value: { timed, movement: played.value } } : played;
+  return played.success ? { success: true, value: { timed, movement: played.value, loose: [], requests: [] } } : played;
 }

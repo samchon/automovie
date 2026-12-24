@@ -1,14 +1,21 @@
 import type { IAutoMovieStagingResult } from "@automovie/interface";
 import type { AutoMovieKinematicsBaseChecking } from "@automovie/kinematics";
 
+import type { ILook } from "./ILook";
 import type { IMovedFrame } from "./IMovedFrame";
 import type { IMovement } from "./IMovement";
 import type { ITimed } from "./ITimed";
+import { findingsOf } from "./findingsOf";
+import { forcesOfPhases } from "./forcesOfPhases";
+import { measureClearance } from "./measureClearance";
+import { simulatedIn } from "./simulatedIn";
 import { wantedWays } from "./wantedWays";
 
 /**
- * Test the movement as it would be played, over all its time.
+ * Test the movement as it would be played, from the begin of its steps on. What lies before that was
+ * tested when it was finished.
  *
+ * @param step Number of the step whose bodies are asked for their distances, or `null` for all bodies.
  * @param last The last look with the same staging, times and reads, or `null`. What reads
  *   nothing that moved since then keeps its answer.
  * @param moved Frames that are tested against where additions want them. While they are left out,
@@ -17,28 +24,32 @@ import { wantedWays } from "./wantedWays";
  */
 export function checkMovement(
   timed: ITimed,
-  { pieces, masses }: IMovement,
-  last: AutoMovieKinematicsBaseChecking.ILast | null,
+  { pieces, masses, outside }: IMovement,
+  step: number | null,
+  last: ILook | null,
   moved: readonly IMovedFrame[] = [],
-): IAutoMovieStagingResult<AutoMovieKinematicsBaseChecking.ILast> {
+): IAutoMovieStagingResult<ILook> {
   const { passes, staging, reads, schedule, tracks } = timed;
   const ways: IAutoMovieStagingResult<readonly AutoMovieKinematicsBaseChecking.IWanted[]> = wantedWays(timed, pieces);
   if (!ways.success) return ways;
   const wanted: readonly AutoMovieKinematicsBaseChecking.IWanted[] = [...ways.value, ...moved.flatMap((one) => one.wanted)];
-  // @todo Hand over the distances of the pairs once a proof of them is called. Until then
-  // each pair is untested, and the report names it.
+  const forces: readonly AutoMovieKinematicsBaseChecking.IForces[] = forcesOfPhases(timed, outside);
+  const distances: ReturnType<typeof measureClearance> = measureClearance(timed, { pieces }, step, last?.distances ?? null);
+  findingsOf(distances).forEach((finding) => passes.tell(finding));
   const checked: IAutoMovieStagingResult<AutoMovieKinematicsBaseChecking.IChecked> = passes.checkBase(staging.staging.id, {
     staging,
     schedule,
     reads,
     pieces,
     masses,
-    clearances: [],
+    clearances: distances.value!.measured.map(({ clearance }) => clearance),
     wanted,
     tracks,
-    interval: { start: schedule.seconds[0]!, end: schedule.seconds[1]! },
+    forces,
+    loose: simulatedIn(timed),
+    interval: { start: schedule.seconds[timed.begin]!, end: schedule.seconds[1]! },
     last,
   });
   if (!checked.success) return checked;
-  return { success: true, value: { pieces, masses, wanted, tracks, checked: checked.value } };
+  return { success: true, value: { pieces, masses, wanted, tracks, forces, checked: checked.value, distances: distances.value! } };
 }

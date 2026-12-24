@@ -12,6 +12,7 @@ import type {
 } from "@automovie/kinematics";
 
 import type { IFreeContact } from "./IFreeContact";
+import type { ILooseRequest } from "./ILooseRequest";
 import type { IPasses } from "./IPasses";
 import type { IPlayedWay } from "./IPlayedWay";
 import type { IRateRun } from "./IRateRun";
@@ -66,6 +67,9 @@ export interface ITimed {
 
   /** Contacts with something that moves whose second nobody states. Their steps find it. */
   readonly open: readonly IFreeContact[];
+
+  /** Loose things that are run together. `steps` name them by their number. Empty until the bases are laid. */
+  readonly requests: readonly ILooseRequest[];
 
   /** What follows from rolling, and what rolling follows from. */
   readonly rolling: IRollingPlan;

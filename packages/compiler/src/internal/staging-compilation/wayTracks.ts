@@ -127,6 +127,8 @@ function prepareStops({ passes, staging, reads, way, laid }: IWayRequest): (
       // No second is known yet, so nobody knows how far something has rolled.
       rolled: [],
       masses: [],
+      // The bodies around it are placed at no second yet. What is played keeps clear of them.
+      solids: null,
       stated: () => true,
       bases: [],
       // They hang on the seconds as well.

@@ -25,10 +25,10 @@ const GAP: number = 0.02;
 
 /** A pad that slides along Z and across it below a beam without a solid. */
 const GANTRY: IAutoMovieRig = {
-  type: "rig", id: "gantry", location: TRIAL_LOCATION,
+  type: "rig", id: "gantry", location: TRIAL_LOCATION, materials: [{ id: "surface", friction: 0.6, restitution: 0, compliance: 0, damping: 0 }],
   links: [
     { id: "beam", mass: null, solids: [] },
-    { id: "pad", mass: null, solids: [{ kind: "box", id: "padSolid", halfExtents: HALF, transform: TRIAL_ORIGIN }] },
+    { id: "pad", mass: null, solids: [{ kind: "box", id: "padSolid", material: "surface", halfExtents: HALF, transform: TRIAL_ORIGIN }] },
   ],
   joints: [{
     id: "slide", parent: "beam", child: "pad", frame: TRIAL_ORIGIN,

@@ -12,9 +12,9 @@ import { overlapInTime } from "./overlapInTime";
  */
 export function flightsOf(timed: ITimed): readonly IFlightAsked[] {
   const { staging, reads, schedule: { phases, seconds }, holders } = timed;
-  /** The moment at a second, first one that belongs to a statement that moves the body. */
+  /** The moment at a second, first one that belongs to a statement that moves the body. An addition leads nobody. */
   const momentAt = (second: number, body: number): number => {
-    const own: readonly number[] = staging.statements.flatMap(({ from, to }, number) => (reads.statements[number]!.may.some((one) => one.body === body) ? [from, to] : []));
+    const own: readonly number[] = staging.statements.flatMap(({ statement, from, to }, number) => (statement.type !== "addition" && reads.statements[number]!.may.some((one) => one.body === body) ? [from, to] : []));
     return [...own, staging.bodies[body]!.from, staging.bodies[body]!.to, ...seconds.keys()].find((moment) => seconds[moment] === second)!;
   };
   return findLed(timed).flatMap(({ body, interval: led }): readonly IFlightAsked[] => {

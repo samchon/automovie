@@ -2,21 +2,22 @@ import type { IAutoMovieStagingResult } from "@automovie/interface";
 
 import type { ILegAsked } from "./ILegAsked";
 import type { ILegPlayed } from "./ILegPlayed";
-import type { IOpenedLeg } from "./IOpenedLeg";
 import type { IPassState } from "./IPassState";
 import type { IPasses } from "./IPasses";
 import type { ITimed } from "./ITimed";
 import type { IWay } from "./IWay";
+import type { IWorlds } from "./IWorlds";
+import { beginLeg } from "./beginLeg";
 import { layWays } from "./layWays";
 import { playSteps } from "./playSteps";
 import { setTimes } from "./setTimes";
-import { stagingFinding } from "./stagingFinding";
 
 /**
  * Play a staging from the begin of a leg to its end, as if nothing undecided came.
  *
- * The movement is worked out again only where a distance or a limit of a rig asks for other
- * times, a counted number of times. What a round that was done again has told is gone with it.
+ * Each body that begins in the leg goes on from the place and the speed to which the finished movement
+ * has led it. The movement is worked out again only where a distance or a limit of a rig asks for
+ * other times, a counted number of times. What a round that was done again has told is gone with it.
  */
 export function playLeg(asked: ILegAsked): IAutoMovieStagingResult<ILegPlayed> {
   const { staging, reads, leg } = asked;
@@ -41,35 +42,26 @@ export function playLeg(asked: ILegAsked): IAutoMovieStagingResult<ILegPlayed> {
   let timed: ITimed = first.value;
   for (;;) {
     told = [];
-    const one: ReturnType<typeof playSteps> = playSteps(timed, state, solve);
+    // Other seconds need other movements beside this one.
+    const worlds: IWorlds["played"] = new Map();
+    const one: ReturnType<typeof playSteps> = playSteps(timed, state, solve, {
+      passes: timed.passes, silent: new Set(), played: worlds, begin: beginLeg(asked),
+    });
     if (!one.success) return one;
     if (one.value.type !== "played") {
       ({ timed, state } = one.value);
       continue;
     }
     const played = one.value;
-    const opened: IOpenedLeg | null = asked.open({ world: null, timed: { ...played.timed, tracks: played.tracks }, requests: [] });
-    // @todo Set each body off from its state at this second, in place of telling that it may jump.
-    if (leg.by !== null && opened !== null && opened.bodies.size > 0) {
-      const ids: string = [...opened.bodies].map((body) => played.timed.staging.bodies[body]!.id).join(", ");
-      tell(stagingFinding({
-        kind: "uncalculated",
-        segments: [],
-        value: leg.second,
-        expected: "A movement that goes on from the place and the speed that it has when something is decided",
-        reason: `From ${leg.second} s on the movement of ${ids} is laid as if the decision had been known from the begin of the staging. So its place and its speed can jump at that second.`,
-        fix: "Look at that second. Nothing in the statement is wrong.",
-      }), leg.second);
-    }
     return {
       success: true,
       value: {
         timed: played.timed,
         state,
         played,
-        loose: [],
-        done: new Set(played.timed.steps.keys()),
-        worlds: new Map(),
+        loose: played.loose,
+        done: played.done,
+        worlds: new Map([...worlds].flatMap(([name, world]) => (world.success ? [[name, world.value]] : []))),
         told: [...laid, ...told, ...played.timed.told.map((finding) => ({ finding, second: null }))],
       },
     };

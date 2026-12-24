@@ -1,3 +1,5 @@
+import type { ILooseCourse } from "./ILooseCourse";
+import type { ILooseRequest } from "./ILooseRequest";
 import type { IMovement } from "./IMovement";
 import type { ITimed } from "./ITimed";
 
@@ -8,4 +10,10 @@ export interface IWorld {
 
   /** The movement. */
   readonly movement: IMovement;
+
+  /** What moved by itself in it. */
+  readonly loose: readonly ILooseCourse[];
+
+  /** The requests of its plan, by which a run is ended at a second. */
+  readonly requests: readonly ILooseRequest[];
 }

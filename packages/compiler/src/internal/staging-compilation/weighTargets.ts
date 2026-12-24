@@ -41,7 +41,7 @@ export function weighTargets(
   const asked: readonly IMassAsked[] = askLed(timed, step);
   if (asked.length === 0) return { success: true, value: places };
   const { timed: silent } = holdFindings(timed);
-  const found: ReturnType<typeof findMassGroups> = findMassGroups(silent, movement.pieces, step, asked);
+  const found: ReturnType<typeof findMassGroups> = findMassGroups(silent, movement.pieces, step, asked, movement.outside);
   if (!found.success) return found;
   const { groups, holds } = found.value;
 

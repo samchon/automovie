@@ -14,8 +14,7 @@ import { stagingFinding } from "./stagingFinding";
  * None of them needs a change of the staging, because nothing that solves reads them.
  */
 export function omitMissing(staging: IAutoMovieResolvedStaging): readonly IPasses.IFinding[] {
-  // @todo Every row leaves this list when its part is called: loose parts, influences,
-  // changes, and the search of a way around.
+  // @todo The last row leaves this list when what two bodies do as they touch is called.
   const findings: IPasses.IFinding[] = [];
   const tell = (segments: readonly (string | number)[], value: string, what: string): void => {
     findings.push(
@@ -30,11 +29,6 @@ export function omitMissing(staging: IAutoMovieResolvedStaging): readonly IPasse
     );
   };
 
-  staging.bodies.forEach((body, index): void => {
-    if ((body.rig.rig.loose ?? []).length > 0) tell(["bodies", index, "rig"], body.id, "A part that moves by itself");
-  });
-  if (staging.staging.clearance !== null && countSolidLinks(staging) > 1)
-    tell(["clearance"], staging.staging.id, "A way around what comes too near");
   for (const { statement, address } of staging.statements) {
     const what: string | null = missingOf(statement);
     if (what !== null) tell(locateStatement(staging.staging.statements, address), statement.type, what);
@@ -45,14 +39,8 @@ export function omitMissing(staging: IAutoMovieResolvedStaging): readonly IPasse
 /** What of a statement has no computation yet, or `null`. */
 function missingOf(statement: IAutoMovieResolvedStatement["statement"]): string | null {
   switch (statement.type) {
-    case "influence":
-      return "A force or a field from outside";
-    case "cut":
-    case "shape":
-      return "A change of a body";
     case "meeting":
-      if (statement.law.type === "pass") return null;
-      return statement.law.type === "clear" ? "A way around what comes too near" : "What two bodies do when they touch";
+      return statement.law.type === "pass" || statement.law.type === "clear" ? null : "What two bodies do when they touch";
     // The values of a manner, its seed and its shifts in place and time stand in the numbers that
     // were read, and its draw is laid with the additions.
     case "manner":
@@ -62,18 +50,16 @@ function missingOf(statement: IAutoMovieResolvedStatement["statement"]): string 
       return null;
     case "addition":
     case "base":
+    case "cut":
     case "goal":
+    case "influence":
     case "instant":
     case "keys":
     case "lock":
     case "path":
     case "relation":
     case "replace":
+    case "shape":
       return null;
   }
-}
-
-/** How many links have a solid, over all bodies. */
-function countSolidLinks(staging: IAutoMovieResolvedStaging): number {
-  return staging.bodies.flatMap(({ rig }) => rig.rig.links.filter(({ solids }) => solids.length > 0)).length;
 }

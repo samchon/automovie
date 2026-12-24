@@ -85,7 +85,7 @@ describe("Frames that are read from a movement without some statements", (): voi
         spoke.push(speaking(own.staging));
         const { tracks } = valueOf(trackWorlds(own, inside));
         const { movement } = valueOf(groundMovement({ ...own, tracks }));
-        return { success: true, value: { movement, tracks } };
+        return { success: true, value: { movement, tracks, loose: [] } };
       });
       valueOf(trackWorlds(timed, worlds));
       assert.deepEqual(spoke, [["drives", "strikes", "leaves", "again"], ["drives", "strikes", "evades", "again"], ["drives", "strikes", "again"]]);

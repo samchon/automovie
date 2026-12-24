@@ -6,6 +6,7 @@ import type {
 import type { AutoMovieKinematicsBaseChecking } from "@automovie/kinematics";
 
 import type { ICorrected } from "./ICorrected";
+import type { ILook } from "./ILook";
 import type { IMovement } from "./IMovement";
 import type { IPosedTarget } from "./IPosedTarget";
 import type { ISpanWork } from "./ISpanWork";
@@ -33,7 +34,7 @@ interface IFrom {
    * Then the differences go to `raised`, and only what is worse than there asks for a solve. Absent,
    * they are the corrections of the step, and no addition on a frame is asked for.
    */
-  readonly settled?: AutoMovieKinematicsBaseChecking.ILast;
+  readonly settled?: ILook;
 }
 
 /**
@@ -65,11 +66,11 @@ export function correctSpans(
   const larger: IAutoMovieResolvedSpan[] = [];
   let works: readonly ISpanWork[] = [];
   let movement: IMovement = start;
-  let last: AutoMovieKinematicsBaseChecking.ILast | null = settled ?? null;
+  let last: ILook | null = settled ?? null;
   for (let grown: number = 0; ; ) {
-    const looked: ReturnType<typeof checkMovement> = checkMovement(timed, movement, last, moved);
+    const looked: ReturnType<typeof checkMovement> = checkMovement(timed, movement, step, last, moved);
     if (!looked.success) return looked;
-    const look: AutoMovieKinematicsBaseChecking.ILast = looked.value;
+    const look: ILook = looked.value;
     last = look;
     const { checked } = look;
     const found: AutoMovieKinematicsBaseChecking.IChecked =
@@ -77,7 +78,7 @@ export function correctSpans(
     const spans: readonly IAutoMovieResolvedSpan[] = cutSpans(timed, step, found, holdLocks(timed, movement.pieces), moved);
     const plan: ReturnType<typeof planSpans> = planSpans(works, spans, checked, grown < growths, ids, known);
     const end = (): IAutoMovieStagingResult<ICorrected> => {
-      works.forEach(({ findings }) => findings.forEach(timed.passes.tell));
+      works.forEach(({ findings }) => findings.forEach((finding) => timed.passes.tell(finding)));
       return { success: true, value: { movement, works, look, grown, larger, rounds: plan.ended } };
     };
     if (plan.works === null) return end();

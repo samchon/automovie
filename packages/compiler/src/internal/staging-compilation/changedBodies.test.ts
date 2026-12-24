@@ -10,6 +10,7 @@ import { onBody } from "../test/trial/onBody";
 import { timeStaging } from "../test/trial/timeStaging";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import type { IMovement } from "./IMovement";
+import { EMPTY_OUTSIDE } from "./EMPTY_OUTSIDE";
 import type { ITimed } from "./ITimed";
 import { changedBodies } from "./changedBodies";
 import { finishMovement } from "./finishMovement";
@@ -89,7 +90,7 @@ describe("The movement that is finished at a second", (): void => {
     stated: all, corrections: all, raised: all, moved: [], pieces: all, led: [{ body: 0, interval: { start: 0, end: 4 } }, { body: 1, interval: { start: 0, end: 4 } }],
     masses: [{ ...mass, bodies: Int32Array.of(0, 1), interval: { start: 1, end: 4 } }, { ...mass, bodies: Int32Array.of(1), interval: { start: 0, end: 4 } }],
     added: { statements: [], seconds: new Float64Array(0), below: [], follows: [], pieces: [], parts: [], tolerances: [], frames: [], findings: [] },
-    taken: [{ body: 0, coordinate: 0, second: 1 }, { body: 0, coordinate: 0, second: 3 }, { body: 1, coordinate: 0, second: 3 }], slips: [],
+    taken: [{ body: 0, coordinate: 0, second: 1 }, { body: 0, coordinate: 0, second: 3 }, { body: 1, coordinate: 0, second: 3 }], slips: [], runs: [], outside: EMPTY_OUTSIDE,
   };
 
   test("each layer of the bodies ends there without another value, and the others go on", (): void => {

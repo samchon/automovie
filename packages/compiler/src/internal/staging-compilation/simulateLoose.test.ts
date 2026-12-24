@@ -14,7 +14,7 @@ import { withTimed } from "../test/trial/withTimed";
 import type { ILooseRequest } from "./ILooseRequest";
 import type { ILooseRun } from "./ILooseRun";
 import type { ITimed } from "./ITimed";
-import { freeLoose } from "./freeLoose";
+import { beginStates } from "./beginStates";
 import { simulateLoose } from "./simulateLoose";
 import { standCurve } from "./standCurve";
 
@@ -84,19 +84,14 @@ describe("Loose things over a time", (): void => {
     });
   });
 
-  test("a body leaves with its place, its speeds and its share of the mass", (): void => {
+  test("a body leaves with its place and its speeds, and without a place it has no state", (): void => {
     const velocity = { linear: { x: 3, y: 0, z: 0 }, angular: { x: 0, y: 90, z: 0 } };
-    run(placeBody("stone", BLOCK, { velocity }), (timed, pieces) => {
-      const freed = freeLoose(timed, { pieces }, 0, 0);
-      assert.ok(freed.success);
-      const { state: { places, speeds }, taken } = freed.value;
+    run(placeBody("stone", BLOCK, { velocity }), (timed, pieces, { members }) => {
+      const props = { pieces, members, second: 0, known: [], tell: () => undefined };
+      const { places, speeds } = beginStates({ ...props, timed })[0]!;
       assert.deepEqual([Array.from(places), Array.from(speeds)], [[0, 0, 0, 0, 0, 0, 1], [3, 0, 0, 0, 90, 0]]);
-      near(taken.mass, 2, 1e-9, "kilograms");
-      near(taken.momentum.x, 6, 1e-9, "momentum");
-      // An even cube with sides of 0.1 m, a quarter turn in a second.
-      near(taken.angular.y, ((2 * 0.01) / 6) * (Math.PI / 2), 1e-9, "angular momentum");
-      const nowhere = freeLoose({ ...timed, staging: { ...timed.staging, bodies: timed.staging.bodies.map((one) => ({ ...one, start: null })) } }, { pieces }, 0, 0);
-      assert.deepEqual([nowhere.success, nowhere.value], [false, null]);
+      const lost: ITimed = { ...timed, staging: { ...timed.staging, bodies: timed.staging.bodies.map((one) => ({ ...one, start: null })) } };
+      assert.deepEqual(beginStates({ ...props, timed: lost }), []);
     });
   });
 });

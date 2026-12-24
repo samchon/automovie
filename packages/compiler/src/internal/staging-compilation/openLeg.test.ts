@@ -5,6 +5,7 @@ import { describe, test } from "vitest";
 import { createDrive } from "../test/trial/createDrive";
 import { timeStaging } from "../test/trial/timeStaging";
 import { EMPTY_LAYER } from "./EMPTY_LAYER";
+import { EMPTY_OUTSIDE } from "./EMPTY_OUTSIDE";
 import type { IBegunLeg } from "./IBegunLeg";
 import type { IEndedLeg } from "./IEndedLeg";
 import type { ILeg } from "./ILeg";
@@ -44,7 +45,7 @@ const STATE = {} as IAutoMovieStagedState;
 const endedOf = (loose: readonly ILooseCourse[], rest: Partial<IEndedLeg> = {}): IEndedLeg => ({
   timed: TIMED, open: new Set(), state: () => STATE,
   finished: {
-    movement: { stated: [], led: [], taken: [], added: EMPTY_LAYER, corrections: [], raised: [], moved: [], masses: [], pieces: [], slips: [] },
+    movement: { stated: [], led: [], taken: [], added: EMPTY_LAYER, corrections: [], raised: [], moved: [], masses: [], pieces: [], slips: [], runs: [], outside: EMPTY_OUTSIDE },
     loose, held: [], rounds: [], assumed: [], untested: [], told: [],
   },
   ...rest,

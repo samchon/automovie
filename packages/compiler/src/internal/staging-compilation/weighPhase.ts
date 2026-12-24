@@ -10,11 +10,14 @@ import type { AutoMovieKinematicsMassMovement } from "@automovie/kinematics";
 
 import type { IMassGroup } from "./IMassGroup";
 import type { IMassState } from "./IMassState";
+import type { IOutside } from "./IOutside";
 import type { IStop } from "./IStop";
 import type { ITimed } from "./ITimed";
+import { EMPTY_OUTSIDE } from "./EMPTY_OUTSIDE";
 import { bendsOf } from "./bendsOf";
 import { fitTurning } from "./fitTurning";
 import { forceOfBurden } from "./forceOfBurden";
+import { forcesDuring } from "./forcesDuring";
 import { holdLocks } from "./holdLocks";
 import { joinsBetween } from "./joinsBetween";
 import { massOver } from "./massOver";
@@ -34,12 +37,14 @@ import { stopsOfLocks } from "./stopsOfLocks";
  *
  * @param pieces The movement with the first ways, or the corrected one when it is asked again.
  * @param index Number of the phase in the group.
+ * @param outside What influences and loose things do to the bodies.
  */
 export function weighPhase(
   timed: ITimed,
   pieces: readonly IAutoMovieResolvedPieces[],
   group: IMassGroup,
   index: number,
+  outside: IOutside = EMPTY_OUTSIDE,
 ): IAutoMovieStagingResult<AutoMovieKinematicsMassMovement.IPhase> {
   const { staging } = timed;
   const { gravity, tolerance } = staging.staging;
@@ -73,6 +78,9 @@ export function weighPhase(
     if (!force.success) return force;
     applied.push(force.value);
   }
+  // What pushes a burden comes to what bears it, because its way is given.
+  const all: readonly number[] = [...bodies, ...burdens.flatMap((burden) => burden.bodies)];
+  applied.push(...forcesDuring(outside, all, interval));
   const heights: IAutoMovieStagingResult<readonly [number, number] | null> = reachHeights(timed, pieces, group, own, up);
   if (!heights.success) return heights;
   const joins: ReturnType<typeof joinsBetween> =
@@ -88,7 +96,10 @@ export function weighPhase(
           holdLocks(timed, pieces).filter((one) => one.interval.start === interval.start && bodies.includes(one.body)),
         );
   if (!stops.success) return stops;
-  const pushes: readonly AutoMovieKinematicsMassMovement.IPush[] = stops.value.flatMap(pushesOfStop);
+  const pushes: readonly AutoMovieKinematicsMassMovement.IPush[] = [
+    ...stops.value.flatMap(pushesOfStop),
+    ...outside.influences.pushes.filter(({ body, second }) => second === interval.start && all.includes(body)).map(({ statement, impulse, at }) => ({ statement, impulse, at })),
+  ];
   return {
     success: true,
     value: {

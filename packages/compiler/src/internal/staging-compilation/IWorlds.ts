@@ -1,5 +1,6 @@
 import type { IAutoMovieStagingResult } from "@automovie/interface";
 
+import type { ILooseLeg } from "./ILooseLeg";
 import type { IPasses } from "./IPasses";
 import type { IPlayed } from "./IPlayed";
 import type { IStepsBegin } from "./IStepsBegin";
@@ -28,5 +29,5 @@ export interface IWorlds {
    * Plays a staging at the seconds that it has, whatever its movement asks for. What is handed
    * over with it is for the frames that it reads from others of these movements.
    */
-  readonly play: (timed: ITimed, worlds: IWorlds) => IAutoMovieStagingResult<Pick<IPlayed, "movement" | "tracks">>;
+  readonly play: (timed: ITimed, worlds: IWorlds) => IAutoMovieStagingResult<Pick<IPlayed, "movement" | "tracks"> & { readonly loose: readonly ILooseLeg[] }>;
 }

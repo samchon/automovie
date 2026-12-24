@@ -155,6 +155,7 @@ export function setTimes(props: {
     rates: listRates(passes, settled, schedule.seconds),
     holders: holders.value,
     steps: [],
+    requests: [],
     open: [],
     rolling: { layers: [], written: [], led: [] },
     tracks: [],

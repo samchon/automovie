@@ -84,7 +84,7 @@ export function moveMasses(
     ...tipped.filter(({ interval: { start, end } }) => start < end),
   ];
   if (asked.length === 0) return { success: true, value: { movement, held: [] } };
-  const found: ReturnType<typeof findMassGroups> = findMassGroups(timed, pieces, step, asked);
+  const found: ReturnType<typeof findMassGroups> = findMassGroups(timed, pieces, step, asked, movement.outside);
   if (!found.success) return found;
   const { groups, holds } = found.value;
 
@@ -179,7 +179,7 @@ export function moveMasses(
   function prepare(told: ITimed, group: IMassGroup, isHeldAt: (second: number) => boolean): IAutoMovieStagingResult<IGroup> {
     const phases: AutoMovieKinematicsMassMovement.IPhase[] = [];
     for (const index of group.phases.keys()) {
-      const phase: IAutoMovieStagingResult<AutoMovieKinematicsMassMovement.IPhase> = weighPhase(told, pieces, group, index);
+      const phase: IAutoMovieStagingResult<AutoMovieKinematicsMassMovement.IPhase> = weighPhase(told, pieces, group, index, movement.outside);
       if (!phase.success) return phase;
       phases.push(phase.value);
     }

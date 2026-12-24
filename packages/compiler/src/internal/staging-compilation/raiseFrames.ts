@@ -98,7 +98,7 @@ export function raiseFrames(declared: ITimed, settled: Pick<ICorrected, "movemen
     const next: IAutoMovieStagingResult<IMovement> = playMovement(timed, {
       ...start, raised: [...start.raised, ...works.flatMap(({ corrections }) => corrections)],
     });
-    const looked: ReturnType<typeof checkMovement> = next.success ? checkMovement(timed, next.value, look, next.value.moved) : next;
+    const looked: ReturnType<typeof checkMovement> = next.success ? checkMovement(timed, next.value, step, look, next.value.moved) : next;
     if (!next.success || !looked.success) {
       tell(looked);
       tellDropped([...dropped, ...works]);
