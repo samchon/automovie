@@ -1,5 +1,6 @@
 import type {
   AutoMovieModelUnit,
+  IAutoMovieModelBand,
   IAutoMovieModelDraw,
   IAutoMovieModelLimit,
 } from "@automovie/interface";
@@ -18,13 +19,15 @@ export function drawHandheldDevice<D extends string>(
   seed: number | undefined,
   limits?: Readonly<Partial<Record<D, IAutoMovieModelLimit<D>>>>,
 ): IAutoMovieModelDraw<D> {
+  // The makers' figures belong to their models, so none is a band.
+  const bands: Partial<Record<D, IAutoMovieModelBand>> = {};
   return {
     family,
     units,
     seed,
     fixed: params,
     choices: {
-      sizes: specimenChoice<D>(params.sizes, {}, units, limits, {
+      sizes: specimenChoice<D>(params.sizes, bands, units, limits, {
         choices: {
           model: {
             value: params.model,
