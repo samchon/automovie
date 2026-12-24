@@ -34,6 +34,7 @@
     "!lib/internal/test",
     "package.json",
     "LICENSE",
+    "NOTICE",
     "README.md"
   ],
   "publishConfig": {
