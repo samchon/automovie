@@ -13,6 +13,7 @@ import type {
   IAutoMovieStagedMotion,
   IAutoMovieStagingMeetingSolid,
   IAutoMovieStagingMeetingStick,
+  IAutoMovieStagingReportRound,
   IAutoMovieStagingResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -25,7 +26,9 @@ import type { ITimed } from "./ITimed";
 import { WORLD } from "./WORLD";
 import { addressKey } from "./addressKey";
 import { arrivesAt } from "./arrivesAt";
+import { countTouches } from "./countTouches";
 import { findFirstTouch } from "./findFirstTouch";
+import { findingsOf } from "./findingsOf";
 import { frameMotion } from "./frameMotion";
 import { isRunAt } from "./isRunAt";
 import { meetingsOf } from "./meetingsOf";
@@ -36,14 +39,19 @@ import { relativeTo } from "./relativeTo";
 import { rigidFrame } from "./rigidFrame";
 import { statementInterval } from "./statementInterval";
 import { strikesOf } from "./strikesOf";
+import { touchKey } from "./touchKey";
 
 /**
  * Find the touches of bodies that a played movement shows and that nothing foresaw.
  *
  * Two bodies that a law lets touch meet where their ways cross, or where a goal brings one to the
  * other. What they do from then on changes everything behind it, so the movement is played again with
- * the touch. For the same reason each body gets one new touch in a round, the earliest. A touch that a
- * later movement does not reach any more goes again.
+ * the touch. For the same reason each body gets one new touch in a round, the earliest, and what its
+ * bodies touch behind that is found anew.
+ *
+ * Each touch gets one round. When the movement of that round does not come to it any more, or comes to
+ * it elsewhere, it stays where it was laid and is told. Whatever lies behind it is played with it, so
+ * that is still found.
  *
  * Solid bodies touch only with a speed. Without one they lie on each other, and who bears whom is a
  * matter of relations. Two that stick need no speed, also when they touch from the begin on.
@@ -55,6 +63,7 @@ import { strikesOf } from "./strikesOf";
  * @param props.pieces Its movement.
  * @param props.measured The distances that were measured in it.
  * @param props.touches The touches with which it was played.
+ * @param props.counts The rounds that were done, by `touchKey` for those of touches.
  * @param props.begin The second at which its leg begins. What lies before that is finished.
  * @param props.ends Tells for each body the second up to which its movement is played.
  * @param props.write Writes the movement, or gives `null` when that fails.
@@ -63,40 +72,29 @@ export function findTouches(timed: ITimed, props: {
   readonly pieces: readonly IAutoMovieResolvedPieces[];
   readonly measured: readonly AutoMovieKinematicsClearanceMeasuring.IMeasured[];
   readonly touches: readonly IFoundTouch[];
+  readonly counts: ReadonlyMap<string, number>;
   readonly begin: number;
   readonly ends: () => Float64Array;
   readonly write: () => IAutoMovieStagedMotion | null;
 }): IFound {
   const { staging, schedule: { seconds } } = timed;
-  const { pieces, measured, touches, begin } = props;
+  const { pieces, measured, touches, counts, begin } = props;
   const { tolerance } = staging.staging;
   if (!staging.statements.some(({ statement }) => lawOf(statement) !== null))
-    return { touches: null, changed: [] };
+    return { next: null, open: [], fresh: [] };
   const keys: readonly string[] = momentKeys(staging);
-  const numbers: ReadonlyMap<string, number> = new Map(
-    staging.statements.map(({ address }, number) => [
-      addressKey(address),
-      number,
-    ]),
-  );
-
-  const kept: readonly IFoundTouch[] = touches.filter(isStill);
+  const missed: readonly IOpenTouch[] = touches.flatMap(listMissed);
   const known: readonly IFoundTouch[] = partTouches(
     timed,
-    kept,
+    touches,
     begin,
     props.write,
   );
-  const changed: IMet[] = [...touches.filter((touch) => !kept.includes(touch)), ...known.filter((
-    touch,
-    index,
-  ) => touch !== kept[index])].map(
-    (touch) => ({ touch, speed: 0 }),
+  const parted: readonly IFoundTouch[] = known.filter(
+    (touch, index) => touch !== touches[index],
   );
   // Behind a pair that parts just now nothing is known yet, so whatever else is met waits for that movement.
-  const until: number = Math.min(
-    ...changed.map(({ touch }) => touch.until ?? touch.second),
-  );
+  const until: number = Math.min(...parted.map((touch) => touch.until!));
   const read: ReturnType<typeof prepareGapReader> = prepareGapReader(
     timed,
     pieces,
@@ -106,39 +104,88 @@ export function findTouches(timed: ITimed, props: {
     .sort((one, other) => one.touch.second - other.touch.second || compareText(one.touch.meeting, other.touch.meeting));
   const busy: Set<number> = new Set();
   let ends: Float64Array | null = null;
-  const fresh: IFoundTouch[] = [];
+  const fresh: IMet[] = [];
+  const moved: IMet[] = [];
   for (const one of met) {
     const { second, a, b } = one.touch;
     const bodies: readonly number[] = [a.body, b.body];
     ends ??= props.ends();
-    if (!bodies.some((body) => busy.has(body) || second > ends![body]!)) {
-      fresh.push(one.touch);
-      changed.push(one);
+    const isPlayed: boolean = bodies.every((body) => second <= ends![body]!);
+    if (isPlayed && isTried(one.touch)) {
+      moved.push(one);
+      continue;
     }
+    if (isPlayed && !bodies.some((body) => busy.has(body))) fresh.push(one);
     // What a body does behind its first touch is not known, whether or not that one counts already.
     bodies.forEach((body) => busy.add(body));
   }
-  if (changed.length === 0) return { touches: null, changed };
+  const openOf = ({ touch, speed }: IMet): IOpenTouch => ({
+    touch,
+    remains: { value: speed, unit: "m/s" },
+  });
   return {
-    touches: [...known, ...fresh].sort(
-      (one, other) => one.second - other.second || compareText(one.meeting, other.meeting),
-    ),
-    changed,
+    next: fresh.length === 0 && parted.length === 0 ? null : layFresh(),
+    open: [...missed, ...moved.map(openOf)],
+    fresh: fresh.map(openOf),
   };
 
-  /** Whether a movement still comes to a touch. One before the leg has happened. */
-  function isStill({ meeting, moment, second, a, b }: IFoundTouch): boolean {
-    if (second <= begin) return true;
-    const number: number | undefined = numbers.get(meeting);
-    if (
-      number === undefined ||
-      lawOf(staging.statements[number]!.statement) === null
-    )
-      return false;
-    const at: number | undefined = moment === null
+  /**
+   * Lay the new touches. From the first change of a body on, its movement is another one. So whatever
+   * it touches behind that is found anew, and that changes the other body as well.
+   */
+  function layFresh(): NonNullable<IFound["next"]> {
+    const changes: Map<number, number> = new Map();
+    const change = ({ a, b }: IFoundTouch, second: number): void =>
+      [a.body, b.body].forEach((body) =>
+        changes.set(body, Math.min(second, changes.get(body) ?? Infinity)));
+    const added: ReadonlySet<IFoundTouch> = new Set(
+      fresh.map(({ touch }) => touch),
+    );
+    added.forEach((touch) => change(touch, touch.second));
+    parted.forEach((touch) => change(touch, touch.until!));
+    const laid: IFoundTouch[] = [];
+    const gone: IFoundTouch[] = [];
+    [...known, ...added].sort(
+      (one, other) => one.second - other.second || compareText(one.meeting, other.meeting),
+    ).forEach((touch) => {
+      const { second, a, b } = touch;
+      const isKept: boolean = [a.body, b.body].every(
+        (body) => second <= (changes.get(body) ?? Infinity),
+      );
+      if (isKept) laid.push(touch);
+      else {
+        change(touch, second);
+        if (!added.has(touch)) gone.push(touch);
+      }
+    });
+    return {
+      touches: laid,
+      counts: countTouches(
+        countTouches(counts, gone, -1),
+        laid.filter((touch) => added.has(touch)),
+        1,
+      ),
+    };
+  }
+
+  /**
+   * Whether a touch had its round already. A pair may touch several times, so each round that it had
+   * stands for one touch that is laid. When no movement comes to that one, the new one takes its place.
+   */
+  function isTried(touch: IFoundTouch): boolean {
+    const key: string = touchKey(touch);
+    return (counts.get(key) ?? 0) > touches.filter((one) =>
+      one.second > begin && touchKey(one) === key &&
+      !missed.some((other) => other.touch === one)).length;
+  }
+
+  /** Tell a touch to which the movement does not come any more. One before the leg has happened. */
+  function listMissed(touch: IFoundTouch): readonly IOpenTouch[] {
+    const { moment, second, a, b } = touch;
+    if (second <= begin) return [];
+    const at: number = moment === null
       ? second
-      : seconds[keys.indexOf(moment)];
-    if (at === undefined) return false;
+      : (seconds[keys.indexOf(moment)] ?? second);
     const both: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(
       timed,
       pieces,
@@ -146,8 +193,17 @@ export function findTouches(timed: ITimed, props: {
       at,
       sideAt([a, b], at),
     );
-    return both.success &&
-      AutoMovieGeometryVector3.distance(both.value[0]!.at.position, both.value[1]!.at.position) <= tolerance.distance;
+    if (!both.success) {
+      findingsOf(both).forEach((finding) => timed.passes.tell(finding, at));
+      return [];
+    }
+    const apart: number = AutoMovieGeometryVector3.distance(
+      both.value[0]!.at.position,
+      both.value[1]!.at.position,
+    );
+    return apart <= tolerance.distance
+      ? []
+      : [{ touch, remains: { value: apart, unit: "m" } }];
   }
 
   /** The goals that bring two together which stick then. */
@@ -334,13 +390,27 @@ interface IMet {
   readonly speed: number;
 }
 
+/** A touch that differs from the movement, with what is left between both. */
+interface IOpenTouch extends Pick<IAutoMovieStagingReportRound, "remains"> {
+  readonly touch: IFoundTouch;
+}
+
 /** What a movement shows of the touches of its bodies. */
 interface IFound {
-  /** Every touch, in order of time, or `null` when the movement was played with just these. */
-  readonly touches: readonly IFoundTouch[] | null;
+  /** What the next round is played with, or `null` when no touch asks for one. */
+  readonly next: {
+    /** Every touch, in order of time. */
+    readonly touches: readonly IFoundTouch[];
 
-  /** What is new or no longer so. */
-  readonly changed: readonly IMet[];
+    /** The rounds with those of the new touches. */
+    readonly counts: ReadonlyMap<string, number>;
+  } | null;
+
+  /** Those that had their round and are not where it laid them. */
+  readonly open: readonly IOpenTouch[];
+
+  /** The new ones. They are open too when no further round is played. */
+  readonly fresh: readonly IOpenTouch[];
 }
 
 /** The law of a statement under which both sides can touch and something follows from it, or `null`. */

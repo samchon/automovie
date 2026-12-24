@@ -14,6 +14,7 @@ import type { IRetimed } from "./IRetimed";
 import type { ITimed } from "./ITimed";
 import type { IWay } from "./IWay";
 import { TOUCHES_OF_BODY } from "./TOUCHES_OF_BODY";
+import { countTouches } from "./countTouches";
 import { findTouches } from "./findTouches";
 import { findingsOf } from "./findingsOf";
 import { finishedSeconds } from "./finishedSeconds";
@@ -35,7 +36,8 @@ import { writeMovement } from "./writeMovement";
  * path of which no way could be laid is told and left out, and everything else is played.
  *
  * Bodies can meet in it without a statement of when. That is known only from the finished movement, so
- * the leg is played again with the touches that it has shown, until it shows no other ones.
+ * the leg is played again with the touches that it has shown, one round for each. A touch that its round
+ * has moved is told and not chased.
  */
 export function playLeg(asked: ILegAsked): IAutoMovieStagingResult<ILegPlayed> {
   const { leg } = asked;
@@ -115,7 +117,18 @@ export function playLeg(asked: ILegAsked): IAutoMovieStagingResult<ILegPlayed> {
       });
       if (touches === known)
         return { success: true, value: { timed: timed.value, state } };
-      state = { ...withoutTouches(state, staging), touches };
+      const left: ReadonlySet<IFoundTouch["a"]> = new Set(
+        touches.map(({ a }) => a),
+      );
+      state = {
+        ...withoutTouches(state, staging),
+        touches,
+        counts: countTouches(
+          state.counts,
+          known.filter(({ a }) => !left.has(a)),
+          -1,
+        ),
+      };
     }
   };
 
@@ -153,6 +166,7 @@ export function playLeg(asked: ILegAsked): IAutoMovieStagingResult<ILegPlayed> {
       pieces: played.movement.pieces,
       measured: distances.measured,
       touches: state.touches ?? [],
+      counts: state.counts,
       begin: leg.second,
       ends: () => {
         const end: number = asked.ends(played);
@@ -163,26 +177,28 @@ export function playLeg(asked: ILegAsked): IAutoMovieStagingResult<ILegPlayed> {
       write: () => writeMovement(played.timed, played.movement, { part: "/touches", loose: runs }).value,
     });
     const rounds: number = state.counts.get(TOUCHES) ?? 0;
-    if (
-      met.touches !== null &&
-      rounds < TOUCHES_OF_BODY * staging.bodies.length
-    ) {
+    const isEnded: boolean = rounds >=
+      TOUCHES_OF_BODY * staging.bodies.length;
+    if (met.next !== null && !isEnded) {
       const next: ReturnType<typeof renew> = renew(timed, {
         ...withoutTouches(state, staging),
-        touches: met.touches,
-        counts: new Map([...state.counts, [TOUCHES, rounds + 1]]),
+        touches: met.next.touches,
+        counts: new Map([...met.next.counts, [TOUCHES, rounds + 1]]),
       });
       if (!next.success) return next;
       ({ timed, state } = next.value);
       continue;
     }
-    const open: readonly IAutoMovieStagingReportRound[] = met.changed.map(
-      ({ touch: { a, b, second }, speed }) => ({
+    const open: readonly IAutoMovieStagingReportRound[] = [
+      ...met.open,
+      ...met.fresh,
+    ].map(
+      ({ touch: { a, b, second }, remains }) => ({
         work: "meeting",
         bodies: [...new Set([a, b].map(({ body }) => staging.bodies[body]!.id))],
         interval: { start: second, end: second },
         rounds,
-        remains: { value: speed, unit: "m/s" },
+        remains,
       }),
     );
     return {
