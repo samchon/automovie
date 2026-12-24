@@ -16,5 +16,6 @@ export * from "./playground/package/slowestPace";
 export * from "./scenes/data/PLAYGROUND_BODIES";
 export * from "./scenes/package/SceneStatus";
 export * from "./playground/package/stageCase";
+export * from "./playground/package/stagedCases";
 export * from "./takes/package/TakeCompute";
 export * from "./takes/package/computeStagedTake";
