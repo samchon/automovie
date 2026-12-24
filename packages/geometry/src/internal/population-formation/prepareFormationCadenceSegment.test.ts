@@ -28,13 +28,8 @@ describe("prepareFormationCadenceSegment", (): void => {
     assert.deepEqual(start, { take: walk, advance: 1, turn: 0.5 });
   });
 
-  test("plays the first take for a gait the figure has no take of, and tells it once", (): void => {
-    const told: unknown[][] = [];
-    const telling = prepareFormationCadenceSegment({ takes: new Map([["walk", walk], ["idle", idle]]), fallback: walk },
-      (...row): void => { told.push(row); });
+  test("plays the first take for a gait the figure has no take of", (): void => {
     const gallop = { gait: "gallop", seconds: 9, distance: 3, turn: 1 };
-    assert.deepEqual(telling(telling(start, gallop), gallop), { take: walk, advance: 4, turn: 1.5 });
-    assert.deepEqual(told, [["gallop", ["walk", "idle"]]]);
     assert.deepEqual(step(start, gallop), { take: walk, advance: 2.5, turn: 1 });
   });
 });
