@@ -14,6 +14,7 @@ export function checkPanels(
   const count: number = Math.floor(triangles.length / 3);
   panels.forEach((panel, index: number): void => {
     const place: ReadingPath = [...segments, "panels", index];
+    checkNumber(report, [...place, "retardation"], panel.retardation, { least: 0, unit: "s" });
     checkNumber(report, [...place, "thickness"], panel.thickness, { above: 0, unit: "m" });
     checkNumber(report, [...place, "density"], panel.density, { above: 0 });
     checkNumber(report, [...place, "stretch"], panel.stretch ?? undefined, { above: 0 });
