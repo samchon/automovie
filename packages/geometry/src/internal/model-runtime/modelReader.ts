@@ -17,12 +17,13 @@ import { compose } from "../rigid-transforms/transform/compose";
 import { identity } from "../rigid-transforms/transform/identity";
 import { dot, length, subtract } from "../vectors/vector3";
 import type { IModelRecord } from "./IModelRecord";
+import type { ModelIssues } from "./ModelIssues";
 import { invertFrame } from "./invertFrame";
-import { modelAttempt } from "./modelAttempt";
 import { modelCavity } from "./modelCavity";
 import { modelCrossings } from "./modelCrossings";
 import { modelDirection } from "./modelDirection";
 import { modelGap } from "./modelGap";
+import { modelResult } from "./modelResult";
 import { modelSpan } from "./modelSpan";
 import { modelState } from "./modelState";
 import { partSpan } from "./partSpan";
@@ -35,22 +36,34 @@ import { prepareEntityPose } from "./prepareEntityPose";
 import { siteFrame } from "./siteFrame";
 import { splitModel } from "./splitModel";
 
+/**
+ * Prepare the questions on a posed model.
+ *
+ * @param issues Hears of a site or a table that cannot be prepared, which is then left
+ *   out. Without it the first one throws.
+ */
 export function modelReader(
-  record: IModelRecord, preparation: IAutoMovieModelReader.IPreparation,
+  record: IModelRecord, preparation: IAutoMovieModelReader.IPreparation, issues?: ModelIssues,
 ): IAutoMovieModelReader {
   type Request = IAutoMovieModelReader.IRequest;
   type Sample = IAutoMovieModelReader.ISample;
-  type Result<T> = IAutoMovieResult<T, IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding>, null>;
+  type Result<T> = IAutoMovieResult<T, IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding>, T | null>;
   const tables: Set<Request["type"]> = new Set(preparation.tables);
   const sites: Set<string> = new Set(preparation.sites);
   if (tables.size !== preparation.tables.length || sites.size !== preparation.sites.length)
-    throw new RangeError("Duplicate table or site in model preparation");
-  for (const id of sites)
-    if (!record.model.affordances.some((a) => a.id === id))
-      throw new RangeError(`Missing site ${id}. Available sites include ${record.model.affordances.map((a) => a.id).join(", ") || "none"}.`);
+    miss(["sites"], "Duplicate table or site in model preparation", null);
+  for (const id of sites) if (!record.model.affordances.some((a) => a.id === id)) {
+    miss(["sites", preparation.sites.indexOf(id)],
+      `Missing site ${id}. Available sites include ${record.model.affordances.map((a) => a.id).join(", ") || "none"}.`, id);
+    sites.delete(id);
+  }
   const state: ReturnType<typeof modelState> = modelState(record);
   const pose: ReturnType<typeof poseModel> = poseModel(record);
-  const entity = tables.has("entityPose") ? prepareEntityPose(record) : undefined;
+  let entity: ReturnType<typeof prepareEntityPose> | undefined;
+  if (tables.has("entityPose")) {
+    entity = issues ? issues.attempt("model.prepare", ["tables"], () => prepareEntityPose(record)) : prepareEntityPose(record);
+    if (!entity) tables.delete("entityPose");
+  }
   const meshes: WeakMap<IAutoMovieModelPart["geometry"], IAutoMovieMesh> = new WeakMap();
   function mesh(part: IAutoMovieModelPart): IAutoMovieMesh {
     const known = meshes.get(part.geometry);
@@ -69,6 +82,11 @@ export function modelReader(
   const joints: IAutoMovieModelProducts["joints"] = structuredClone(record.joints);
   freeze(joints);
   return { read, batch, joints };
+
+  function miss(segments: readonly (string | number)[], reason: string, value: string | null): void {
+    if (!issues) throw new RangeError(reason);
+    issues.tell("model.prepare", "reference", segments, reason, value);
+  }
 
   function freeze(value: unknown): void {
     if (!value || typeof value !== "object" || Object.isFrozen(value)) return;
@@ -91,36 +109,43 @@ export function modelReader(
       if (!tables.has(request.type)) return { success: false, value: null,
         errors: [familyFinding("model.reader", "reference", ["type"], request.type,
           "Unprepared table.", "Include this table in the preparation.")] };
-      return modelAttempt("model.reader", (): Sample => {
-        const value = sample(request);
+      return modelResult("model.reader", (told): Sample => {
+        const value = sample(request, told);
         return value.type === "mesh" ? value : structuredClone(value);
       });
     });
 
-    function sample(request: Request): Sample {
+    /** Read one question, telling what of it cannot be read and going on without that. */
+    function sample(request: Request, told: ModelIssues): Sample {
+      const tell = (segments: readonly (string | number)[], reason: string, value: string | number | null): void =>
+        told.tell("model.reader", "range", segments, reason, value);
       if (request.type === "entityPose") return entity!(request.pose);
-      if (request.type === "sweep") return modelSweep(record, request, state, pose);
+      if (request.type === "sweep") return modelSweep(record, request, state, pose, told);
       if (request.type === "repose") {
         const contacts = new Map(Object.entries(request.contacts));
         const affordances = record.model.affordances.map((a) => {
           const frame = contacts.get(a.id);
           contacts.delete(a.id);
-          return frame ? { ...a, frame: admitRigidTransform(frame) } : a;
+          return frame ? { ...a, frame: moved(["contacts", a.id], frame) ?? a.frame } : a;
         });
-        if (contacts.size) throw new RangeError("Unknown contact frame");
+        for (const id of contacts.keys()) tell(["contacts", id], "Unknown contact frame", id);
         const replacements = new Map(Object.entries(request.transforms ?? {}));
         for (const line of record.model.spans)
-          if (replacements.has(line.id)) throw new RangeError(`Move the endpoints of line ${line.id}`);
+          if (replacements.delete(line.id)) tell(["transforms", line.id], `Move the endpoints of line ${line.id}`, line.id);
         const parts = record.model.parts.map((part) => {
           const transform = replacements.get(part.id);
           replacements.delete(part.id);
-          return transform ? { ...part, transform: admitRigidTransform(transform) } : part;
+          return transform ? { ...part, transform: moved(["transforms", part.id], transform) ?? part.transform } : part;
         });
-        if (replacements.size) throw new RangeError("Unknown replacement part");
+        for (const id of replacements.keys()) tell(["transforms", id], "Unknown replacement part", id);
         const adjusted = poseLines(record.model.spans, parts, affordances);
         return { type: "repose", model: { ...record.model, parts: adjusted.parts, affordances: adjusted.affordances } };
+
+        function moved(segments: readonly string[], frame: IAutoMovieTransform): IAutoMovieTransform | undefined {
+          return told.attempt("model.reader", segments, () => admitRigidTransform(frame));
+        }
       }
-      const resolved = state(request.state);
+      const resolved = state(request.state, (segments, reason, value) => tell(["state", ...segments], reason, value));
       if (request.type === "state") return { type: "state", state: resolved };
       const posed = pathNode(poses, Object.values(resolved).flat()).value ??= pose(resolved);
       switch (request.type) {

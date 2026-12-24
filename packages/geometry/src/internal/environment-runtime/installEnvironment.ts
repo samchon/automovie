@@ -294,13 +294,15 @@ export function installEnvironment(
       if (reader.value === null) return dependent(reader.success ? [] : reader.errors);
       const { surfaces, material } = model.model;
       const shapes: IAutoMovieEnvironmentCollisionShape[] = [];
+      // Every part is asked at one state, so what is wrong with the state comes with each.
+      const errors: Map<string, IAutoMovieCompilerFinding> = new Map();
       for (const part of Object.keys(rest.value)) {
         const read = reader.value.read({ type: "solids", state, parts: [part] });
-        if (!read.success) return dependent(read.errors);
-        for (const [index, shape] of read.value.solids.entries())
+        if (!read.success) for (const error of read.errors) errors.set(JSON.stringify([error.segments, error.reason]), error);
+        for (const [index, shape] of read.value?.solids.entries() ?? [])
           shapes.push(environmentShape(id, part, index, frame, shape, anchoredParts.includes(part), surfaces[part] ?? material));
       }
-      return { success: true, value: shapes };
+      return errors.size ? { ...dependent([...errors.values()]), value: shapes } : { success: true, value: shapes };
     }
 
     function dependent(errors: readonly IAutoMovieCompilerFinding[]): IAutoMovieResult.IFailure<null, Told> {

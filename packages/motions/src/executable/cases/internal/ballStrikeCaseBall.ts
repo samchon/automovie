@@ -37,11 +37,12 @@ export function ballStrikeCaseBall(
   const compiler = new AutoMovieCompiler();
   try {
     const reader = compiler.model.prepare(subject, { tables: ["solids"], sites: [] });
-    const errors: readonly IAutoMovieError[] = reader.success ? [] : reader.errors;
+    const errors: IAutoMovieError[] = reader.success ? [] : [...reader.errors];
     if (reader.value === null) return { success: false, value: null, errors, warnings: reader.warnings ?? [] };
     const result = reader.value.read({ type: "solids", state: {} });
     const warnings = [...(reader.warnings ?? []), ...(result.warnings ?? [])];
-    if (!result.success) return { ...result, errors: [...errors, ...result.errors], warnings };
+    if (!result.success) errors.push(...result.errors);
+    if (result.value === null) return { success: false, value: null, errors, warnings };
     const [shape] = result.value.solids;
     if (shape?.kind !== "sphere" || result.value.solids.length !== 1)
       throw new Error(`Expected one ${kind} sphere.`);

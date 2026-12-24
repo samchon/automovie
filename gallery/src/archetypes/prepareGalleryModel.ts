@@ -106,7 +106,7 @@ export namespace prepareGalleryModel {
       ): IAutoMovieResult<
         Pick<IAutoMovieModelPoseSample, "parts" | "affordances">,
         IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding>,
-        null
+        Pick<IAutoMovieModelPoseSample, "parts" | "affordances"> | null
       >;
       readonly joints?: readonly Pick<IAutoMovieModelProducts.IJoint, "id" | "axes">[];
     };

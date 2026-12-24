@@ -39,15 +39,19 @@ import type { IAutoMovieModelProducts } from "./IAutoMovieModelProducts";
 /**
  * Read one retained model independently of time.
  *
- * The compiler owns the workspace. Refuse nonfinite, unprepared or
- * out-of-range coordinates. Earlier readers survive failed preparations.
+ * The compiler owns the workspace. A coordinate past the stop of its joint is told and
+ * read as asked. A joint that is unknown, or that another one drives, is told and left
+ * out, and the others stand as asked. The value is null only where nothing can be read:
+ * at a nonfinite number, or of a table, site or part that was not prepared.
+ * Earlier readers survive failed preparations.
  * Each batch element has the result of the corresponding single read.
  */
 export interface IAutoMovieModelReader {
   /** Return exactly the projection requested for this pose. */
   read<Request extends IAutoMovieModelReader.IRequest>(
     request: Request,
-  ): IAutoMovieResult<IAutoMovieModelReader.ISampleOf<Request>, IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding>, null>;
+  ): IAutoMovieResult<IAutoMovieModelReader.ISampleOf<Request>, IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding>,
+    IAutoMovieModelReader.ISampleOf<Request> | null>;
 
   /** Share transforms for equal states. Preserve request order and failures. */
   batch<const Requests extends readonly IAutoMovieModelReader.IRequest[]>(
@@ -66,7 +70,7 @@ export namespace IAutoMovieModelReader {
     readonly [Index in keyof Requests]: IAutoMovieResult<
       IAutoMovieModelReader.ISampleOf<Requests[Index]>,
       IAutoMovieCompilerFinding<Finding>,
-      null
+      IAutoMovieModelReader.ISampleOf<Requests[Index]> | null
     >;
   };
 

@@ -5,7 +5,7 @@ import type {
 
 import { familyFinding } from "../family/familyFinding";
 import type { IModelRecord } from "../model-runtime/IModelRecord";
-import { ModelIssues } from "../model-runtime/ModelIssues";
+import type { ModelIssues } from "../model-runtime/ModelIssues";
 import { admitModelSolid } from "../model-runtime/admitModelSolid";
 import type { modelState } from "../model-runtime/modelState";
 import type { poseModel } from "../model-runtime/poseModel";
@@ -18,25 +18,26 @@ import { sweepEnclosure } from "./sweepEnclosure";
 import { sweepFraction } from "./sweepFraction";
 import { sweepSeparated } from "./sweepSeparated";
 
+/**
+ * Find the first contact on the way between two states. An end past its stop is told
+ * and swept as asked, and an obstacle that cannot be read is told and left out. A
+ * contact that cannot be certified has no answer.
+ */
 export function modelSweep(
   record: IModelRecord, request: IAutoMovieModelSweepRequest,
-  state: ReturnType<typeof modelState>, pose: ReturnType<typeof poseModel>,
+  state: ReturnType<typeof modelState>, pose: ReturnType<typeof poseModel>, issues: ModelIssues,
 ): IAutoMovieModelSweepSample {
   type State = IAutoMovieModelReader.IState;
   type Sweep = ReturnType<typeof prepareBoxSweep>;
   const producer: string = "model.sweep";
-  const issues: ModelIssues = new ModelIssues();
   const start: State = resolve("start");
   const end: State = resolve("end");
-  const obstacles: IAutoMoviePhysicalShapeBox[] = [];
-  for (const [i, obstacle] of request.obstacles.entries()) {
-    try {
-      obstacles.push(sweepEnclosure(admitModelSolid(obstacle)));
-    } catch (error) {
-      issues.collect(error, producer, ["obstacles", i]);
-    }
-  }
-  if (issues.errors.length) throw issues;
+  /** The box around each readable obstacle, with its place in the request. */
+  const obstacles: (readonly [number, IAutoMoviePhysicalShapeBox])[] = [];
+  for (const [i, obstacle] of request.obstacles.entries())
+    issues.attempt(producer, ["obstacles", i], () =>
+      obstacles.push([i, sweepEnclosure(admitModelSolid(obstacle))]));
+  const told: number = issues.errors.length;
   const clear: IAutoMovieModelSweepSample = { type: "sweep", phase: null, part: null };
   if (!obstacles.length) return clear;
 
@@ -118,7 +119,7 @@ export function modelSweep(
       return issues.fail(producer, "uncertain", ["parts", index], "Missing moving collider.", part.id);
     for (const shape of shapes) {
       const box: IAutoMoviePhysicalShapeBox = sweepEnclosure(shape);
-      for (const [i, obstacle] of obstacles.entries()) {
+      for (const [i, obstacle] of obstacles) {
         try {
           const entry: ISweepRoot | null = sweeps.get(carrier)!(box, obstacle);
           if (!entry) continue;
@@ -152,7 +153,7 @@ export function modelSweep(
       uncertain(part, i, error.message);
     }
   }
-  if (issues.errors.length) throw issues;
+  if (issues.errors.length > told) throw issues;
   if (!first || winner === null) return clear;
   try {
     return { type: "sweep", phase: sweepFraction(first), part: winner };
@@ -163,17 +164,13 @@ export function modelSweep(
   }
 
   function resolve(key: "start" | "end"): State {
-    try {
-      return state(request[key]);
-    } catch (error) {
-      issues.collect(error, producer, [key]);
-      return {};
-    }
+    return state(request[key], (segments, reason, value) =>
+      issues.tell(producer, "range", [key, ...segments], reason, value));
   }
 
   function uncertain(part: string, index: number, reason: string): void {
     issues.errors.push(familyFinding(producer, "uncertain", ["obstacles", index], part,
-      `Cannot certify ${part} against ${obstacles[index]!.id}. ${reason}`,
+      `Cannot certify ${part} against ${request.obstacles[index]!.id}. ${reason}`,
       "Use box colliders with a single fixed hinge or slide."));
   }
 }

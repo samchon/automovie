@@ -80,8 +80,11 @@ test("both hinge stops and independent obstacle faults are reported in request o
   const invalid = block(0, 1, 1, 0);
   const [bad, empty, good] = lid().batch([run(96, -1, invalid, invalid), run(96, 0), run(95, 0)]);
   assert.ok(!bad.success && !empty.success && good.success);
-  assert.deepEqual(bad.errors.map((e) => e.segments), [["start"], ["end"], ["obstacles", 0], ["obstacles", 1]]);
-  assert.deepEqual(empty.errors.map((e) => e.segments), [["start"]]);
+  assert.deepEqual(bad.errors.map((e) => e.segments),
+    [["start", "drive", 0], ["end", "drive", 0], ["obstacles", 0], ["obstacles", 1]]);
+  assert.deepEqual(empty.errors.map((e) => e.segments), [["start", "drive", 0]]);
+  // Without a readable obstacle nothing is met on the way as asked.
+  for (const { value } of [bad, empty]) assert.deepEqual(value, { type: "sweep", phase: null, part: null });
   assert.equal(good.value.phase, null);
 });
 

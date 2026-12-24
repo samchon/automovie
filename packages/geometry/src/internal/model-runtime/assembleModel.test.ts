@@ -105,7 +105,9 @@ test("an elastic strut binds its tip, hand, line and child joint to the measured
   const reader = modelReader(record, { tables: ["pose"], sites: [] });
   const [min, max] = reader.joints[0]!.axes[0]!.range!;
   assert.ok(max > 0 && min === -max);
-  assert.ok(!reader.read({ type: "pose", state: { bend1: [max + 1] } }).success);
+  const past = reader.read({ type: "pose", state: { bend1: [max + 1] } });
+  assert.ok(!past.success && past.value !== null);
+  assert.deepEqual(past.value.state.bend1, [max + 1]);
   const result = reader.read({ type: "pose", state: { bend1: [max / 2] } });
   assert.ok(result.success);
   const tip = result.value.affordances.find((a) => a.id === "tip")!;
@@ -680,6 +682,12 @@ test("batch support uses a tilted panel axis and isolates refused and mutable re
     { type: "site", state, id: "pull", placement: identity() },
   ]);
   assert.ok(pose.success && !bad.success && span.success && site.success);
+  // One degree past its stop the leaf is drawn as asked, and the stop is told.
+  assert.deepEqual(bad.errors.map(({ segments, reason, value }) => ({ segments, reason, value })),
+    [{ segments: ["state", "hinge", 0], reason: "Coordinate outside travel on hinge.travel", value: 91 }]);
+  const leaf = bad.value!.parts[0]!.transform!.translation;
+  const angle: number = 91 * Math.PI / 180;
+  assert.ok(Math.abs(leaf.x - Math.cos(angle)) < 1e-14 && Math.abs(leaf.z + Math.sin(angle)) < 1e-14);
   assert.ok(Math.abs(span.value.min) < 1e-14 && Math.abs(span.value.max - 2) < 1e-14);
   assert.ok(Math.abs(site.value.frame.translation.z + Math.SQRT2) < 1e-14);
   pose.value.parts[0]!.transform!.translation.x = 100;
@@ -687,6 +695,25 @@ test("batch support uses a tilted panel axis and isolates refused and mutable re
   assert.ok(next.success && Math.abs(next.value.parts[0]!.transform!.translation.x - Math.SQRT1_2) < 1e-14);
   assert.ok(!reader.read({ type: "state", state }).success);
   assert.ok(!reader.read({ type: "pose", state: { hinge: [NaN] } }).success);
+  // A joint that nobody declared is told and left out, and the others stand as asked.
+  const stray = reader.read({ type: "pose", state: { ...state, nobody: [1] } });
+  assert.ok(!stray.success);
+  assert.deepEqual(stray.errors.map(({ segments }) => segments), [["state", "nobody"]]);
+  assert.deepEqual(stray.value, next.value);
+});
+
+test("a preparation goes on without a site or a table that the model does not have", (): void => {
+  const prepared = modelResult("model.prepare", (issues) =>
+    modelReader(compile(panel), { tables: ["pose", "site"], sites: ["nobody", "pull"] }, issues));
+  assert.ok(!prepared.success);
+  assert.deepEqual(prepared.errors.map(({ segments, value }) => ({ segments, value })),
+    [{ segments: ["sites", 0], value: "nobody" }]);
+  const [found, lost] = prepared.value!.batch([
+    { type: "site", state: {}, id: "pull", placement: identity() },
+    { type: "site", state: {}, id: "nobody", placement: identity() },
+  ]);
+  assert.ok(found.success && !lost.success);
+  assert.equal(lost.value, null);
 });
 
 test("a posed seat uses its front edge, local offset and moving mass centre", (): void => {
@@ -1237,8 +1264,15 @@ test("road wheels steer about one centre and a reversible wheel uses the same pr
   assert.ok(inner && outer);
   const centre = (angle: number): number => 3 / Math.tan(angle * Math.PI / 180);
   assert.ok(Math.abs(centre(outer[0]!) - centre(inner[0]!) - 2) < 1e-12);
-  assert.ok(!reader.read({ type: "state", state: { wheel: [300], inner } }).success);
-  assert.ok(!reader.read({ type: "state", state: { outer } }).success);
+  // The first of two drives of one wheel holds, and one that cannot drive is left out.
+  const twice = reader.read({ type: "state", state: { wheel: [300], inner } });
+  assert.ok(!twice.success);
+  assert.deepEqual(twice.value, result.value);
+  assert.deepEqual(twice.errors.map(({ segments }) => segments), [["state", "inner"]]);
+  const led = reader.read({ type: "state", state: { outer } });
+  assert.ok(!led.success);
+  assert.deepEqual(led.value!.state.wheel, [0]);
+  assert.deepEqual(led.errors.map(({ reason }) => reason), ["Drive wheel instead of outer"]);
   assert.deepEqual(reader.read({ type: "state", state: { inner } }), result);
 });
 

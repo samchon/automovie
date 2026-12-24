@@ -294,7 +294,8 @@ export function installModel(
         const result = resolve(source);
         if (result.value === null) return unanswered(result);
         const record: IModelRecord = result.value;
-        return beside<IAutoMovieModelReader, Told>(result, modelAttempt("model.prepare", () => modelReader(record, preparation)));
+        return beside<IAutoMovieModelReader, Told>(result, modelResult("model.prepare",
+          (issues) => modelReader(record, preparation, issues)));
       },
       product,
       checkForm(source, expectation) {

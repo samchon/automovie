@@ -410,7 +410,7 @@ export function prepareSubject(
           f.source.path.length === frame.path.length && f.source.path.every((key, i) => key === frame.path[i]));
         if (matches.length === 1) world = Transform.compose(placement, matches[0]!.frame);
       } else {
-        const result: IAutoMovieResult<IAutoMovieModelSiteSample, IAutoMovieCompilerFinding, null> =
+        const result: IAutoMovieResult<IAutoMovieModelSiteSample, IAutoMovieCompilerFinding, IAutoMovieModelSiteSample | null> =
           reader!.read({ type: "site", id: name, state: {}, placement });
         if (!result.success) return withoutValue(result);
         world = result.value.frame;

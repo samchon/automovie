@@ -380,9 +380,9 @@ export function projectSolvedPerformance(
                 && f.source.path.every((key, i) => key === frame.path[i]));
               if (matches.length === 1) world = Transform.compose(placement, matches[0]!.frame);
             } else {
-              const res: IAutoMovieResult<IAutoMovieModelSiteSample, IAutoMovieCompilerFinding, null> =
+              const res: IAutoMovieResult<IAutoMovieModelSiteSample, IAutoMovieCompilerFinding, IAutoMovieModelSiteSample | null> =
                 reader!.read({ type: "site", id: name, state: {}, placement });
-              if (!res.success) return res;
+              if (!res.success) return withoutValue(res);
               world = res.value.frame;
             }
             if (!world) return motionFailure("motion.frame", "reference", name, "a unique requested frame",
