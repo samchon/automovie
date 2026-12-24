@@ -9,6 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
 import { sameContent } from "../frame-reading/sameContent";
 import type { IMovingPlace } from "./IMovingPlace";
 import type { IPlaceState } from "./IPlaceState";
@@ -25,6 +26,9 @@ interface IGround {
 
   /** Curves of the bodies for which it has to wait. */
   readonly pieces: readonly IAutoMovieResolvedPieces[];
+
+  /** Where the frames of the movements without some statements are. */
+  readonly tracks: readonly AutoMovieKinematicsFrameReading.ITrack[];
 }
 
 const NOTHING: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };

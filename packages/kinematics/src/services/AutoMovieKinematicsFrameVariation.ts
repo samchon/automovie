@@ -33,6 +33,12 @@ export namespace AutoMovieKinematicsFrameVariation {
      * carry. Absent, a frame on a common mass is refused.
      */
     readonly relations?: readonly AutoMovieKinematicsFrameReading.IRelation[];
+
+    /**
+     * Frames that belong to another movement than this one. Absent, a frame with the rule
+     * `base` is refused.
+     */
+    readonly tracks?: readonly AutoMovieKinematicsFrameReading.ITrack[];
   }
 
   /** What the frame cannot exceed. Each has four numbers, for the first to the fourth rate. */
@@ -59,7 +65,8 @@ export namespace AutoMovieKinematicsFrameVariation {
    * frame that a target or the mean of attitudes turns has only the first bound of its
    * axes, and the others are infinite. So is the first one where the frame can lose its
    * direction inside the interval, and a shorter interval may have one. A frame that stays
-   * where it was does not move. The cost is one step for each link above the frames.
+   * where it was does not move, and one of another movement moves as its own curves do. The
+   * cost is one step for each link above the frames.
    */
   export function bound(props: IProps): IAutoMovieStagingResult<IVariation> {
     // @todo Bound the first rate of the frames that nearest points on a surface decide and

@@ -35,7 +35,7 @@ import { untestedAnswer } from "./untestedAnswer";
  * before could not test where nothing here tests it either.
  */
 export function reportStaging(props: AutoMovieKinematicsStagingReporting.IProps): IAutoMovieStagingResult<IAutoMovieStagingReport> {
-  const { assumed, held, laid, masses, motion, rounds, schedule, staging, untested } = props;
+  const { assumed, held, laid, masses, motion, rounds, schedule, staging, tracks = [], untested } = props;
   const { id } = staging.staging;
   if (motion.staging !== id)
     return {
@@ -53,7 +53,7 @@ export function reportStaging(props: AutoMovieKinematicsStagingReporting.IProps)
   const read: IAutoMovieStagingResult<IAutoMovieResolvedReads> = AutoMovieKinematicsStatementReads.find({ staging });
   if (!read.success) return read;
   const reads: IAutoMovieResolvedReads = read.value;
-  const context: IMeasureContext = createContext({ staging, schedule, motion }, laid);
+  const context: IMeasureContext = createContext({ staging, schedule, motion, tracks }, laid);
   const basis: IReportBasis = { context, masses, held };
   const corrections: readonly IAutoMovieStagingReportCorrection[] = reportCorrections(basis, reads);
   const removed: ReturnType<typeof reportRemoved> = reportRemoved(context);

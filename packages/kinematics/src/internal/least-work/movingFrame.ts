@@ -10,6 +10,8 @@ import type {
 
 import { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
 import { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
+import { readTracks } from "../frame-reading/readTracks";
+import { trackKnots } from "../frame-reading/trackKnots";
 import { holdingRelations } from "../statement-measuring/holdingRelations";
 import type { IMovingPlace } from "./IMovingPlace";
 import type { IPlaceState } from "./IPlaceState";
@@ -26,6 +28,9 @@ interface IGround {
 
   /** Curves of every body that the frame reads. */
   readonly pieces: readonly IAutoMovieResolvedPieces[];
+
+  /** Where the frames of the movements without some statements are. */
+  readonly tracks: readonly AutoMovieKinematicsFrameReading.ITrack[];
 }
 
 /**
@@ -33,21 +38,24 @@ interface IGround {
  *
  * It is read in the world with its velocity, by the service that says what a frame means.
  * What stays from another moment is read there. This movement is the one of the bases, so a
- * frame that asks for the bases alone is the frame that it names.
+ * frame that asks for the bases alone is the frame that it names. One of a movement without
+ * some statements follows its own curves.
  */
 export function movingFrame(ground: IGround, named: IAutoMovieResolvedFrame): IMovingPlace {
-  const { staging, schedule, pieces } = ground;
-  const frame: IAutoMovieResolvedFrame | string = withoutBases(named);
-  if (typeof frame === "string") return { read: (): string => frame, knots: [] };
+  const { staging, schedule, pieces, tracks } = ground;
+  const frame: IAutoMovieResolvedFrame = withoutBases(named);
   const kept: AutoMovieKinematicsFrameReading.IKept[] | string = keepFrames(ground, frame);
   if (typeof kept === "string") return { read: (): string => kept, knots: [] };
 
   const bodies: ReadonlySet<number> = new Set(frameLeaves(staging, joinedRelations(staging), frame).map(({ body }): number => body));
   return {
-    knots: pieces
-      .filter(({ body }: IAutoMovieResolvedPieces): boolean => bodies.has(body))
-      .flatMap(({ place, attitude, coordinates }: IAutoMovieResolvedPieces): number[] =>
-        [place, attitude, ...coordinates].flatMap((curve): number[] => (curve === null ? [] : curveKnots(curve)))),
+    knots: [
+      ...pieces
+        .filter(({ body }: IAutoMovieResolvedPieces): boolean => bodies.has(body))
+        .flatMap(({ place, attitude, coordinates }: IAutoMovieResolvedPieces): number[] =>
+          [place, attitude, ...coordinates].flatMap((curve): number[] => (curve === null ? [] : curveKnots(curve)))),
+      ...trackKnots(tracks, [frame]),
+    ],
     read: (second: number, side: AutoMovieCompilerSide): IPlaceState | string => {
       const mass: boolean = readsMass(frame);
       const relations = mass ? holdingRelations(staging, schedule.seconds, second, side) : [];
@@ -61,7 +69,9 @@ export function movingFrame(ground: IGround, named: IAutoMovieResolvedFrame): IM
         if (!swept.success) return swept.errors[0]!.reason;
         links[body] = swept.value;
       }
-      const placed = AutoMovieKinematicsFrameReading.place({ bodies: staging.bodies, relations, loose: [], frames: [frame], links, bases: null, kept });
+      const placed = AutoMovieKinematicsFrameReading.place({
+        bodies: staging.bodies, relations, loose: [], frames: [frame], links, bases: null, kept: [...kept, ...readTracks(tracks, [frame], second, side)],
+      });
       if (!placed.success) return placed.errors[0]!.reason;
       const { at, velocity }: AutoMovieKinematicsFrameReading.IPlaced = placed.value[0]!;
       return velocity === null ? "How fast the frame moves is not known." : { at, velocity };
@@ -69,18 +79,11 @@ export function movingFrame(ground: IGround, named: IAutoMovieResolvedFrame): IM
   };
 }
 
-/** Name the frame that a base alone gives by itself, or say why it has none here. */
-function withoutBases(frame: IAutoMovieResolvedFrame): IAutoMovieResolvedFrame | string {
+/** Name the frame that a base alone gives by itself. One of a movement without some statements stays. */
+function withoutBases(frame: IAutoMovieResolvedFrame): IAutoMovieResolvedFrame {
   if (frame.type !== "derived") return frame;
-  if (frame.rule.type === "base")
-    return frame.rule.without === undefined ? withoutBases(frame.of[0]!) : `The frame is read from the movement without ${frame.rule.without.join(", ")}, which is known only behind the bases.`;
-  const of: IAutoMovieResolvedFrame[] = [];
-  for (const one of frame.of) {
-    const plain: IAutoMovieResolvedFrame | string = withoutBases(one);
-    if (typeof plain === "string") return plain;
-    of.push(plain);
-  }
-  return { ...frame, of };
+  if (frame.rule.type === "base") return frame.rule.without === undefined ? withoutBases(frame.of[0]!) : frame;
+  return { ...frame, of: frame.of.map(withoutBases) };
 }
 
 /** Read each frame that stays where it was, at its own moment. */

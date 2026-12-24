@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { layBases } from "../internal/least-work/layBases";
+import type { AutoMovieKinematicsFrameReading } from "./AutoMovieKinematicsFrameReading";
 
 /** Turn the declared base movements into curves. */
 export namespace AutoMovieKinematicsBaseLaying {
@@ -22,6 +23,12 @@ export namespace AutoMovieKinematicsBaseLaying {
      * base states its root's places in it.
      */
     readonly carried: readonly IAutoMovieResolvedPieces[];
+
+    /**
+     * Frames of the movements without some statements, in which a base may state its root.
+     * Absent, none is known, and a base that names one is refused.
+     */
+    readonly tracks?: readonly AutoMovieKinematicsFrameReading.ITrack[];
   }
 
   /**

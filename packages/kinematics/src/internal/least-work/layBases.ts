@@ -11,7 +11,7 @@ import { rootBodies } from "./rootBodies";
  * A body whose root is stated in a frame of another one is laid behind that one. What
  * follows a body that was refused is left out without a finding of its own.
  */
-export function layBases({ staging, schedule, carried }: AutoMovieKinematicsBaseLaying.IProps): IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> {
+export function layBases({ staging, schedule, carried, tracks = [] }: AutoMovieKinematicsBaseLaying.IProps): IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> {
   const laid: Map<number, IAutoMovieResolvedPieces> = new Map();
   const errors: (IAutoMovieStagingResult<never> & { success: false })["errors"][number][] = [];
   const left: Map<number, ReadonlySet<number>> = new Map(
@@ -34,7 +34,7 @@ export function layBases({ staging, schedule, carried }: AutoMovieKinematicsBase
     left.delete(body);
     if ([...waits].some((one: number): boolean => !laid.has(one))) continue;
     const own = layBody(
-      { staging, schedule, pieces: [...laid.values()] },
+      { staging, schedule, pieces: [...laid.values()], tracks },
       body,
       carried.find((one: IAutoMovieResolvedPieces): boolean => one.body === body) ?? null,
     );

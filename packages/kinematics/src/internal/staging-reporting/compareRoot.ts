@@ -9,12 +9,12 @@ import type {
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import type { IMeasureSource } from "../motion-measuring/IMeasureSource";
 import type { ITrack } from "../motion-measuring/ITrack";
+import { laidFrame } from "../motion-measuring/laidFrame";
 import { sourceTrack } from "../motion-measuring/sourceTrack";
 import type { IDifference } from "./IDifference";
 import { answerSources } from "./answerSources";
 import { askWithin } from "./askWithin";
 import { joinTimes } from "./joinTimes";
-import { laidFrame } from "./laidFrame";
 import { leastValue } from "./leastValue";
 import { linkFrame } from "./linkFrame";
 import { sourceAttitude } from "./sourceAttitude";
@@ -44,7 +44,7 @@ export function compareRoot(
   if (isSameRoot(context.motion, laid, number)) return [];
   const { angle, distance, time } = context.staging.staging.tolerance;
   const root: IAutoMovieResolvedFrameFixed = linkFrame(number, 0);
-  const from: IAutoMovieResolvedFrameDerived = laidFrame(root, context.staging.bodies[number]!.id);
+  const from: IAutoMovieResolvedFrameDerived = laidFrame(root);
   const track: ITrack = trackApart(context, laid, root, interval);
   const shift: IMeasureSource = sourceTrack(track, { type: "distance", from, to: root, along: null }, 0, "m", null, time);
   const turn: IMeasureSource = sourceAttitude(track);

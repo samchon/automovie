@@ -52,7 +52,7 @@ export function turnCountFaults(
   };
   const turnDuring = (interval: IAutoMovieMotionInterval): number | string => {
     const found = AutoMovieKinematicsFrameVariation.bound({
-      staging, pieces, frame: frames[1], in: frames[0], interval, relations: carriedRelations(props, frames, (interval.start + interval.end) / 2),
+      staging, pieces, tracks: props.tracks ?? [], frame: frames[1], in: frames[0], interval, relations: carriedRelations(props, frames, (interval.start + interval.end) / 2),
     });
     if (!found.success) return found.errors[0]!.reason;
     const { axes } = found.value;

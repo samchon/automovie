@@ -6,6 +6,7 @@ import type {
 
 import { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
 import { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
+import { readTracks } from "../frame-reading/readTracks";
 import type { IRateGround } from "./IRateGround";
 import { frameLeaves } from "./frameLeaves";
 import { massCentres } from "./massCentres";
@@ -14,7 +15,7 @@ import { readsMass } from "./readsMass";
 
 /** Place frames in the world half way through an interval, or say what is missing. */
 export function placeMiddle(
-  { staging, pieces, relations, interval }: IRateGround,
+  { staging, pieces, tracks, relations, interval }: IRateGround,
   frames: readonly IAutoMovieResolvedFrame[],
 ): readonly IAutoMovieRigidTransform[] | string {
   const second: number = (interval.start + interval.end) / 2;
@@ -32,7 +33,7 @@ export function placeMiddle(
     links[body] = swept.value;
   }
   const placed = AutoMovieKinematicsFrameReading.place({
-    bodies: staging.bodies, relations: relations ?? [], loose: [], frames, links, bases: null, kept: [],
+    bodies: staging.bodies, relations: relations ?? [], loose: [], frames, links, bases: null, kept: readTracks(tracks, frames, second, "right"),
   });
   return placed.success ? placed.value.map(({ at }): IAutoMovieRigidTransform => at) : placed.errors[0]!.reason;
 }

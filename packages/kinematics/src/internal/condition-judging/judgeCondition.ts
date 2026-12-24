@@ -51,7 +51,7 @@ export function judgeCondition(props: AutoMovieKinematicsConditionJudging.IProps
     }, errors);
   }
 
-  const context: IMeasureContext = createContext({ staging, schedule, motion }, null);
+  const context: IMeasureContext = createContext(props, null);
   const isLeft: boolean = interval.start === interval.end && side === "left";
   const judged: IAutoMovieJudgement = judgePredicate({
     context, interval, first,

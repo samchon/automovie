@@ -15,14 +15,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { trackKnots } from "../frame-reading/trackKnots";
 import type { IFramePlayer } from "../motion-measuring/IFramePlayer";
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import { curveKnots } from "../motion-measuring/curveKnots";
 import { cutFrames } from "../motion-measuring/cutFrames";
+import { laidFrame } from "../motion-measuring/laidFrame";
 import { prepareFramePlayer } from "../motion-measuring/prepareFramePlayer";
 import type { IAddedFrame } from "./IAddedFrame";
 import type { ITaken } from "./ITaken";
-import { laidFrame } from "./laidFrame";
 
 /**
  * Find what the played motion lacks of the additions on one frame, or name what is missing.
@@ -42,12 +43,13 @@ export function takenFrames(
   interval: IAutoMovieMotionInterval,
 ): readonly ITaken[] | string {
   const { frame, seen } = parts[0]!;
-  const asked: readonly IAutoMovieResolvedFrame[] = [seen, frame, laidFrame(frame, "")];
+  const asked: readonly IAutoMovieResolvedFrame[] = [seen, frame, laidFrame(frame)];
   const player: IFramePlayer = prepareFramePlayer(context, asked);
   const { start, end } = interval;
   const knots: readonly number[] = [
     ...cutFrames(context.motion, seen, frame, interval),
     ...cutFrames(laid, seen, frame, interval),
+    ...trackKnots(context.tracks, [seen, frame]),
     ...parts.flatMap(({ move, turn }) => [...curveKnots(move, interval), ...curveKnots(turn, interval)]),
   ].filter((one) => one > start && one < end);
   const cuts: readonly number[] = [start, ...[...new Set(knots)].sort((a, b) => a - b), end];

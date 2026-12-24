@@ -12,6 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { measureMotion } from "../internal/motion-measuring/measureMotion";
+import type { AutoMovieKinematicsFrameReading } from "./AutoMovieKinematicsFrameReading";
 
 /** Read one measure from a motion, with what lies between two looks. */
 export namespace AutoMovieKinematicsMotionMeasuring {
@@ -25,6 +26,13 @@ export namespace AutoMovieKinematicsMotionMeasuring {
 
     /** The motion. */
     readonly motion: IAutoMovieStagedMotion;
+
+    /**
+     * Frames that belong to another movement than this one. A frame with the rule `base` is
+     * found here by what it says. One that is missing leaves what reads it unknown. Absent,
+     * no such frame is known.
+     */
+    readonly tracks?: readonly AutoMovieKinematicsFrameReading.ITrack[];
 
     /**
      * The statement whose measure is read: its number in the staging, or one that

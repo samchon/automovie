@@ -35,6 +35,7 @@ export function sampleStatement(
   const measured = AutoMovieKinematicsStatementMeasuring.measure({
     staging, statement: number, ...stood, second, side, seconds: schedule.seconds,
     ways: asked?.ways ?? [], moved: asked?.moved ?? [], rolled: round === null ? [] : [round], solids: null, bases: null, unknowns: [],
+    tracks: props.tracks ?? [],
   });
   // Nothing is proven to hold of a statement of which a part was left out.
   const [stands] = measured.success ? measured.warnings ?? [] : measured.errors;

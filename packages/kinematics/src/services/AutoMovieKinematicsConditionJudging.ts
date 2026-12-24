@@ -11,7 +11,7 @@ import type { AutoMovieKinematicsMotionMeasuring } from "./AutoMovieKinematicsMo
 /** Tell when a predicate is true in a motion. */
 export namespace AutoMovieKinematicsConditionJudging {
   /** What is asked. */
-  export interface IProps extends Pick<AutoMovieKinematicsMotionMeasuring.IProps, "staging" | "schedule" | "motion" | "side"> {
+  export interface IProps extends Pick<AutoMovieKinematicsMotionMeasuring.IProps, "staging" | "schedule" | "motion" | "tracks" | "side"> {
     /**
      * A condition, or an instant that is the first moment of a predicate: its number
      * in the staging, or one that was resolved against it afterwards.

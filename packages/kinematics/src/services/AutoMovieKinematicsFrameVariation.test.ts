@@ -17,6 +17,7 @@ import { EXCAVATOR_RIG } from "../internal/test/EXCAVATOR_RIG";
 import { FOUR_LEGGED_RIG } from "../internal/test/FOUR_LEGGED_RIG";
 import { TWO_LEGGED_RIG } from "../internal/test/TWO_LEGGED_RIG";
 import { acceptStaged } from "../internal/test/acceptStaged";
+import { movingTrack } from "../internal/test/movingTrack";
 import { raiseBoom } from "../internal/test/raiseBoom";
 import { refuseStaged } from "../internal/test/refuseStaged";
 import { AutoMovieKinematicsFrameVariation } from "./AutoMovieKinematicsFrameVariation";
@@ -191,6 +192,18 @@ describe("The bounds of one moving coordinate", (): void => {
     near(axes, [0, 0, 0, 0]);
     near(acceptStaged(ask("rail", 0.3, held, "block")).place, [0.3, 0, 0, 0]);
     assert.equal(refuseStaged(ask("hinge", 90, held, "bar")).length, 1);
+  });
+
+  test("a frame of another movement moves as its own curves do, while they are known", (): void => {
+    const { staging, pieces } = stand([pair], 0);
+    const alone: IAutoMovieResolvedFrame = derived({ type: "base", frame: { type: "body", body: "body-0" } }, [fixed(0, 0)]);
+    const ask = (start: number, end: number): IAutoMovieStagingResult<AutoMovieKinematicsFrameVariation.IVariation> =>
+      AutoMovieKinematicsFrameVariation.bound({ staging, pieces, interval, frame: alone, in: fixed(0, 0), tracks: [movingTrack(alone, { x: 0.3, y: 0.4, z: 0 }, { start, end })] });
+    const { place, axes } = acceptStaged(ask(0, 4));
+    near(place, [0.5, 0, 0, 0]);
+    near(axes, [0, 0, 0, 0]);
+    assert.equal(refuseStaged(ask(0, 1.5)).length, 1);
+    assert.equal(refuseStaged(AutoMovieKinematicsFrameVariation.bound({ staging, pieces, interval, frame: alone, in: null })).length, 1);
   });
 
   test("a knot inside the interval and a body without a place are refused", (): void => {

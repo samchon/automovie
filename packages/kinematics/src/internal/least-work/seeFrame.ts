@@ -43,7 +43,7 @@ export function seeFrame(
   };
   const measured = AutoMovieKinematicsStatementMeasuring.measure({
     staging: { ...staging, statements: [...staging.statements, asked] }, statement: staging.statements.length, ...stood, second, side,
-    seconds: schedule.seconds, ways: [], moved: [], solids: null, bases: null, unknowns: [],
+    seconds: schedule.seconds, ways: [], moved: [], solids: null, bases: null, unknowns: [], tracks: props.tracks ?? [],
   });
   const [stands] = measured.success ? measured.warnings ?? [] : measured.errors;
   if (stands !== undefined) return stands.reason;

@@ -44,12 +44,12 @@ export function rowBounds(
   relations: readonly AutoMovieKinematicsFrameReading.IRelation[],
   [first, last]: readonly [ISampled, ISampled],
 ): readonly IRowBound[] | string {
-  const { staging, pieces } = props;
+  const { staging, pieces, tracks = [] } = props;
   const one: IAutoMovieResolvedStatement = staging.statements[number]!;
   const { statement } = one;
   const interval: IAutoMovieMotionInterval = { start: first.second, end: last.second };
   const [a, b] = comparedFrames(one, wanted);
-  const seen = AutoMovieKinematicsFrameVariation.bound({ staging, pieces, frame: b, in: a, interval, relations });
+  const seen = AutoMovieKinematicsFrameVariation.bound({ staging, pieces, tracks, frame: b, in: a, interval, relations });
   if (!seen.success) return seen.errors[0]!.reason;
   if (statement.type === "goal" && statement.aim.type === "measure") {
     const bound: IRowBound | string = measureBound(props, number, seen.value, [first, last]);
@@ -86,7 +86,7 @@ export function rowBounds(
   if (statement.type === "relation" && statement.meet === "surfaces") {
     const reaches: readonly (number | null)[] = [surfaceReach(staging, a), surfaceReach(staging, b)];
     if (reaches.includes(null)) return "How far the surface of a site reaches is not known.";
-    const other = AutoMovieKinematicsFrameVariation.bound({ staging, pieces, frame: a, in: b, interval, relations });
+    const other = AutoMovieKinematicsFrameVariation.bound({ staging, pieces, tracks, frame: a, in: b, interval, relations });
     if (!other.success) return other.errors[0]!.reason;
     const reach: number = Math.max(...reaches.map(Number));
     height = {

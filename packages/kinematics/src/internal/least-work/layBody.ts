@@ -8,6 +8,7 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
+import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
 import type { IBaseUse } from "./IBaseUse";
 import type { IBodyBases } from "./IBodyBases";
 import type { IRootAxes } from "./IRootAxes";
@@ -26,7 +27,8 @@ type IErrors = (IAutoMovieStagingResult<never> & { success: false })["errors"][n
 /**
  * Lay the bases of one body, with all that is refused of any of them.
  *
- * @param ground What was laid before, with every body that its root follows.
+ * @param ground What was laid before, with every body that its root follows, and the frames of
+ *   the movements without some statements.
  * @param way What a path or its mass gives its root, or `null`.
  */
 export function layBody(
@@ -34,6 +36,7 @@ export function layBody(
     readonly staging: IAutoMovieResolvedStaging;
     readonly schedule: IAutoMovieResolvedSchedule;
     readonly pieces: readonly IAutoMovieResolvedPieces[];
+    readonly tracks: readonly AutoMovieKinematicsFrameReading.ITrack[];
   },
   body: number,
   way: IAutoMovieResolvedPieces | null,

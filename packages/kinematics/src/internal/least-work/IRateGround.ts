@@ -15,6 +15,9 @@ export interface IRateGround {
   /** The movement. */
   readonly pieces: readonly IAutoMovieResolvedPieces[];
 
+  /** Where the frames of another movement are. */
+  readonly tracks: readonly AutoMovieKinematicsFrameReading.ITrack[];
+
   /** Seconds within one piece of every curve above the frames. */
   readonly interval: IAutoMovieMotionInterval;
 

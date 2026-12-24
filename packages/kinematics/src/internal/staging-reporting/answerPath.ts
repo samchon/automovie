@@ -13,6 +13,7 @@ import type { IMeasureBound } from "../motion-measuring/IMeasureBound";
 import { boundNumber } from "../motion-measuring/boundNumber";
 import { coordinateCubic } from "../motion-measuring/coordinateCubic";
 import { coordinateKnots } from "../motion-measuring/coordinateKnots";
+import { laidFrame } from "../motion-measuring/laidFrame";
 import type { IReportBasis } from "./IReportBasis";
 import { askMeasures } from "./askMeasures";
 import { askedTime } from "./askedTime";
@@ -48,11 +49,7 @@ export function answerPath({ context }: IReportBasis, number: number): readonly 
   const turns: boolean = attitude !== undefined && attitude.type !== "free";
   if (!laid) return ["place", ...(turns ? ["heading"] : [])].map((part) => untestedAnswer(interval, part, "motion before the corrections"));
   const frame: IAutoMovieResolvedFrame = resolved.frames[0]!;
-  // The rule asks for the frame as the motion before the corrections has it, whichever it is.
-  const way: IAutoMovieResolvedFrame = {
-    type: "derived", rule: { type: "base", frame: { type: "body", body: "" } }, of: [frame],
-    bodies: new Int32Array(0), statements: new Int32Array(0), moment: -1,
-  };
+  const way: IAutoMovieResolvedFrame = laidFrame(frame);
   const none = { least: null, most: boundNumber(0) };
   const place: readonly IAutoMovieStagingAnswer[] =
     askMeasures(context, "place", [{ reader: { type: "distance", from: way, to: frame, along: null }, bounds: none, tolerance: tolerance?.distance ?? null }], interval, side);

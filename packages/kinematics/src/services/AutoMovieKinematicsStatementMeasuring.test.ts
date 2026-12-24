@@ -27,6 +27,7 @@ import { PERSON_LIFTS_STAGING } from "../internal/test/PERSON_LIFTS_STAGING";
 import { acceptStaged } from "../internal/test/acceptStaged";
 import { drawChain } from "../internal/test/drawChain";
 import { drawWheel } from "../internal/test/drawWheel";
+import { movingTrack } from "../internal/test/movingTrack";
 import { nudgePose } from "../internal/test/nudgePose";
 import { prepareSolids } from "../internal/test/prepareSolids";
 import { readStaged } from "../internal/test/readStaged";
@@ -387,6 +388,29 @@ describe("A statement on a pose", (): void => {
     const without = ask(stated, { pose, second: 0.4 });
     assert.deepEqual(refuseStaged(without).map(({ kind }) => kind), ["missing"]);
     assert.deepEqual(without.value.rows, measured.rows.filter(({ part }) => part !== "x" && part !== "z"));
+  });
+
+  test("a frame of another movement is read where that has it, at each second that counts", (): void => {
+    const alone: IAutoMovieFrameReference = { type: "base", frame: { type: "body", body: "block" } };
+    const stated: stateBodies.IStated = stateBodies({
+      instants: { start: 0, touch: 0.2, last: 1 }, bodies: [{ rig: BLOCK }, { rig: BALL, place: place(0.5, 0, 0) }],
+      statements: [wish(alone, frame("ball")), relate(alone, frame("ball"), { id: "stays", hold: { x: { type: "kept", at: at("touch") } } })],
+    });
+    const read = stated.staging.statements[stated.numbers.get("asked")!]!.frames[0]!;
+    const tracks = [movingTrack(read, { x: 1, y: 0, z: 0 }, { start: 0, end: 1 })];
+    const none = { x: 0, y: 0, z: 0 };
+    const pose: IAutoMovieResolvedPose = {
+      bodies: stated.pose.bodies.map((one) => ({ ...one, velocity: { linear: none, angular: none }, rates: new Float64Array(one.values.length) })),
+    };
+    const measured = acceptStaged(ask(stated, { pose, second: 0.3, tracks }));
+    near(valueOf(measured, "x"), 0.2, 1e-12);
+    near(measured.drift![0]!, -1, 1e-12);
+
+    // It went on by half a metre since the moment from which the place is kept.
+    const { rows } = acceptStaged(ask(stated, { pose, second: 0.7, tracks, kept: [{ moment: stated.seconds.indexOf(0.2), pose: stated.pose }] }, "stays"));
+    const kept = rows.find(({ part }) => part === "x")!;
+    near(kept.value - kept.least, -0.5, 1e-12);
+    assert.deepEqual(refuseStaged(ask(stated, { pose, second: 0.3 })).map(({ kind }) => kind), ["missing"]);
   });
 
   test("what is kept stays 0 off while both sides move as one", (): void => {

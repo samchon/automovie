@@ -1,11 +1,14 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieResolvedFrame, IAutoMovieVector3 } from "@automovie/interface";
 
+import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
+import { findTrack } from "../frame-reading/findTrack";
 import type { IFrameRates } from "./IFrameRates";
 import type { IFrameWay } from "./IFrameWay";
 import type { IRateGround } from "./IRateGround";
 import { aimedRates } from "./aimedRates";
 import { betweenRates } from "./betweenRates";
+import { curveRates } from "./curveRates";
 import { frameWay } from "./frameWay";
 import { massRates } from "./massRates";
 import { shiftRates } from "./shiftRates";
@@ -15,10 +18,10 @@ import { wayRates } from "./wayRates";
  * Bound any frame over an interval, or say what is missing.
  *
  * Frames that it is made of are bounded first. One that stays where it was does not move,
- * and how far away it is has no bound here.
+ * and how far away it is has no bound here. One of another movement follows its own curves.
  */
 export function frameRates(ground: IRateGround, frame: IAutoMovieResolvedFrame): IFrameRates | string {
-  const { staging, pieces, interval, common, from } = ground;
+  const { staging, pieces, tracks, interval, common, from } = ground;
   if (frame.type === "loose") return `The frame follows a loose part of ${staging.bodies[frame.body]!.id}, whose movement is not bounded.`;
   if (frame.type === "fixed") {
     const way: IFrameWay | string = frameWay(staging, pieces, frame, interval);
@@ -28,7 +31,12 @@ export function frameRates(ground: IRateGround, frame: IAutoMovieResolvedFrame):
   const { rule } = frame;
   if (rule.type === "mass") return massRates(ground, frame.bodies);
   if (rule.type === "held") return { place: Float64Array.of(Infinity, 0, 0, 0, 0), turn: Float64Array.of(1, 0, 0, 0, 0) };
-  if (rule.type === "base" || rule.type === "projected" || (rule.type === "offset" && rule.scatter !== undefined))
+  if (rule.type === "base") {
+    const track: AutoMovieKinematicsFrameReading.ITrack | undefined = findTrack(tracks, frame, interval);
+    if (track === undefined) return "The frame belongs to another movement, and where it is there is not given.";
+    return curveRates(track.place, track.attitude, from, interval) ?? "The frame of another movement passes from one piece of its curve into the next one inside the interval.";
+  }
+  if (rule.type === "projected" || (rule.type === "offset" && rule.scatter !== undefined))
     return `The frame is found by the rule "${rule.type}", whose rates have no bound here.`;
   const inner: IFrameRates[] = [];
   for (const one of frame.of) {

@@ -2,6 +2,7 @@ import type { IAutoMovieResolvedMass } from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import { sameContent } from "../frame-reading/sameContent";
+import { tracksAlike } from "../frame-reading/tracksAlike";
 import type { IBodyChanges } from "./IBodyChanges";
 import type { IFindings } from "./IFindings";
 import type { IRequirement } from "./IRequirement";
@@ -40,6 +41,7 @@ export function keepAnswers(
   return (list, number, { statement, reads, interval, anchors, target, flights: flies }) => {
     const known: IFindings | undefined = last.checked.answers[list][number];
     if (known === undefined || (flies === true && !flown) || readsChange(changes, reads, [interval, ...anchors])) return null;
+    if (statement >= 0 && !tracksAlike(staging.statements[statement]!.frames, last.tracks ?? [], props.tracks ?? [])) return null;
     return target === undefined || wantedAlike(statement, target) ? known : null;
   };
 }

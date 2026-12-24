@@ -71,8 +71,8 @@ export function placeFrame(scene: IFrameScene, frame: IAutoMovieResolvedFrame): 
   if (rule.type === "held") return recall(`A frame stays where it was at moment ${frame.moment}, and that place is not given.`);
   if (rule.type === "base") {
     if (rule.without) return recall(`A frame is read from the movement without ${rule.without.join(", ")}, and that place is not given.`);
-    if (scene.bases === null)
-      return refuseFrame("missing", null, "The bodies where only their bases place them", "A frame asks where its body would be without any correction, and that movement is not given.", "Lay the bases first.");
+    if (scene.bases === null || scene.kept.some((one) => sameContent(one.frame, frame)))
+      return recall("A frame asks where its body would be without any correction, and that place is not given.");
     const based: IAutoMovieStagingResult<IFramePlace> = placeFrame({ ...scene, links: scene.bases }, frame.of[0]!);
     if (!based.success) return based;
     return { ...based, value: { at: based.value.at, sources: [], given: give(moveFrame(scene.bodies, scene.bases, based.value)) } };
