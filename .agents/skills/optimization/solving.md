@@ -2,17 +2,21 @@
 
 ## Search
 
-- Remove from the unknowns every value the request prescribes, and describe the remaining freedom with the fewest parameters.
-- Compute the range each limit allows for a parameter and intersect the ranges. Search only where you cannot compute a range. An empty intersection proves infeasibility only if no range leaves out a feasible value.
-- Choose a branch, such as the side an elbow bends to, over all the keys it must serve, never key by key.
-- Skip a candidate untested only if a bound proves that it fails, or that it loses under the tie rule. Compare the search with exhaustive small cases, including ties.
-- Order the tests of a candidate by the candidates each rejects per unit of time. Run an exact calculation only where a faster one's error bound does not settle the answer.
-- Start from a closed-form estimate, or during preparation from the previous key's solution, never from the last call's result.
-- Put limits inside the solve. Never clamp a solution to meet a limit the solve left out.
-- Take each tolerance from the consumer or from an established engine, and use it in the solver and in the verdict. Stop when the result meets it. Never require a zero error. Use the iteration budget that the owning compiler service documents.
+- Fix every value the request prescribes, and search only the freedom that remains.
+- Compute the ranges the limits allow before you search. An empty range proves a request infeasible only if each limit's range holds every value that limit allows.
+- Choose a branch, such as the side an elbow bends to, once for all the keys it serves.
+- Skip a candidate untested only if a bound proves that it fails or loses.
+- Start from a closed-form estimate, or during preparation from the previous key. Never start from the last call's result, because equal inputs would then give different results.
+- Put limits inside the solve. Never clamp a solution afterwards.
+
+## Tolerance
+
+- Take the tolerance from the consumer or from an established engine. The solver, the check and the splitting of time all read that one value. Where a later stage adds error, such as resampling, give each stage a share of it, and check the end result against the whole.
+- A miss within the tolerance splits nothing, starts no round and is no finding.
+- A loop of corrections must bring its largest miss down. When new misses of the same size keep appearing, the method is at fault. Repair it, and never answer with a smaller limit on the rounds.
+- Keep an iteration budget as a guard against a hang. When it runs out, return the best solution with the error that remains.
 
 ## Accept
 
-- Measure the error and every original limit on the values to publish. The solver's own success report, a small last step, a linearized limit or a change of sign proves nothing.
-- When a target or limit is missed, return the best solution found with the miss as a finding under [results](../development/convention.md#results-and-errors).
-- Call a request infeasible only after a proof or a residual that converged above the tolerance. When a start failed or a budget ran out, call it undecided and give its residual or bound.
+- Measure the error and every original limit on the values you publish. The solver's own success report proves nothing.
+- Call a request infeasible only after a proof. When a start failed or a budget ran out, call it undecided.
