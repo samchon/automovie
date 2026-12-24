@@ -2,25 +2,27 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createHingedCabinetArchetype } from "../../internal/storage-mechanisms/createHingedCabinetArchetype";
 import { type AutoMovieArchetypeStorage } from "./AutoMovieArchetypeStorage";
 
-/** Constructs wardrobes with movable leaves and lockers with resting hinges. */
+/** Constructs wardrobes and lockers whose doors swing and carry pulls. */
 export namespace AutoMovieArchetypeHingedCabinet {
   /**
    * Build a wardrobe or a single-tier locker.
    *
-   * A wardrobe carries a grip on each hinged leaf. A locker exposes a resting
-   * hinge and an interior hat shelf. Its door has no authored opening range.
+   * Every door carries a pull near its free edge. A locker stands on legs and
+   * has a hat shelf inside.
    *
    * @example
    *   const wardrobe = AutoMovieArchetypeHingedCabinet.create({
+   *     location,
    *     kind: "wardrobe",
    *     model: "CLIP top 110",
+   *     height: 2,
+   *     mass: 70,
    *   });
-   *   const open = wardrobe.articulate({ leftDoor: 90 }).value;
    *
-   * @param params Cabinet kind, optional scene ID, fixed dimensions and
-   *   optional hinge or body-size choice. Defaults to ID `storage`.
-   * @param seed Numeric seed for free dimensions and the model choice.
-   *   Without it a dimension or model left free is refused.
+   * @param params Cabinet kind, optional scene ID, sizes and hinge or body-size
+   *   choice. Defaults to ID `storage`.
+   * @param seed Numeric seed for the model choice. Without it a model left free
+   *   is refused.
    * @returns The admitted model or independent authored input findings.
    */
   export function create(
@@ -33,18 +35,25 @@ export namespace AutoMovieArchetypeHingedCabinet {
     return createHingedCabinetArchetype(params, seed);
   }
 
-  /**
-   * Cabinet size, locker leg length and wardrobe pull height in metres, empty
-   * mass in kilograms and wardrobe swing in degrees.
-   */
-  export type Dimension =
+  /** The storage family's sizes that a hinged cabinet has. */
+  export type Dimension = SharedDimension | "legs" | "legWidth" | "shelfHeight";
+
+  /** The sizes both kinds have. */
+  export type SharedDimension = Extract<
+    AutoMovieArchetypeStorage.Dimension,
     | "depth"
     | "height"
-    | "legs"
+    | "leaf"
     | "mass"
+    | "panel"
+    | "pullClearance"
+    | "pullDiameter"
     | "pullHeight"
+    | "pullInset"
+    | "pullLength"
     | "swing"
-    | "width";
+    | "width"
+  >;
 
   /**
    * The affordance ids. The cabinet faces `+Z`:
@@ -59,20 +68,22 @@ export namespace AutoMovieArchetypeHingedCabinet {
    *   vertical axis and its `+X` runs along the leaf toward the middle; each
    *   door swings out toward `+Z` up to the drawn `swing` and carries its
    *   pull.
-   * - `leftPull`, `rightPull`: a wardrobe's two pulls, 4 cm either side of the
-   *   middle where the doors meet, at `pullHeight` and standing 12 mm off the
-   *   doors. Each is a 0.12 m upright handle a hand pulls in a power grip, with
+   * - `leftPull`, `rightPull`: a wardrobe's two pulls, `pullInset` either side of
+   *   the middle where the doors meet, at `pullHeight` and `pullClearance` off
+   *   the doors. Each is an upright handle a hand pulls in a power grip, with
    *   `+X` up and `+Y` along `+Z`, and rides its door; the grasp exists at one
    *   turn only.
-   * - `door`: a locker's door hinge on the front's `-X` edge, halfway up the
-   *   body, its `+Y` the vertical axis and its `+X` along the door toward `+X`.
-   *   It states no travel, so the door stays shut.
-   * - `shelf1`: a locker's hat shelf, 48 in above the locker's bottom, an
+   * - `door`: a locker's door hinge on the front's `-X` edge at `pullHeight`, its
+   *   `+Y` the vertical axis down and its `+X` along the door toward `+X`. The
+   *   door opens toward `+Z` up to `swing`.
+   * - `doorPull`: a locker's pull, as a wardrobe's, near the door's free edge.
+   * - `shelf1`: a locker's hat shelf, `shelfHeight` above the locker's bottom, an
    *   unrotated stack-top with `+Y` up whose footprint is the inside width by
    *   the inside depth, where things are set.
    */
   export type Affordance =
     | "door"
+    | "doorPull"
     | "leftDoor"
     | "leftPull"
     | "push"
@@ -84,35 +95,36 @@ export namespace AutoMovieArchetypeHingedCabinet {
   /** Selects wardrobe hinge geometry or locker body size. */
   export type IParams = IWardrobeParams | ILockerParams;
 
-  /** Blum CLIP top models with 95 or 110 degrees of wardrobe door travel. */
-  export type Hinge = "CLIP top 95" | "CLIP top 110";
+  /**
+   * Blum CLIP top models with 95 or 110 degrees of wardrobe door travel, or
+   * `specimen` with the author's own `swing`.
+   */
+  export type Hinge = "CLIP top 95" | "CLIP top 110" | "specimen";
 
-  /** Paired width and depth of a Lyon single-tier locker body in inches. */
+  /**
+   * Paired width and depth of a Lyon single-tier locker body in inches, or
+   * `specimen` with the author's own `width` and `depth`.
+   */
   export type LockerSize =
     | "12x12"
     | "12x15"
     | "12x18"
     | "15x18"
     | "18x18"
-    | "18x21";
+    | "18x21"
+    | "specimen";
 
-  /** Optional scene ID, body height in metres and empty mass in kilograms. */
+  /** Optional scene ID and the sizes both kinds have. */
   export type IBaseParams = Pick<
     AutoMovieArchetypeStorage.IParams,
-    "location" | "id" | "height" | "mass"
+    "location" | "id" | SharedDimension
   >;
 
   /**
    * Wardrobe options including dimensions and a catalogue hinge controlling
    * both door travels.
    */
-  export interface IWardrobeParams
-    extends
-      IBaseParams,
-      Pick<
-        AutoMovieArchetypeStorage.IParams,
-        "width" | "depth" | "pullHeight"
-      > {
+  export interface IWardrobeParams extends IBaseParams {
     /** Selects the two-leaf wardrobe. */
     kind: "wardrobe";
 
@@ -128,7 +140,12 @@ export namespace AutoMovieArchetypeHingedCabinet {
    * the catalogue size.
    */
   export interface ILockerParams
-    extends IBaseParams, Pick<AutoMovieArchetypeStorage.IParams, "legs"> {
+    extends
+      IBaseParams,
+      Pick<
+        AutoMovieArchetypeStorage.IParams,
+        "legs" | "legWidth" | "shelfHeight"
+      > {
     /** Selects the single-tier locker. */
     kind: "locker";
 

@@ -10,8 +10,8 @@ import type { AutoMovieArchetypeShowcase } from "../../models/furniture/AutoMovi
  */
 export const SHOWCASE_MODELS: Readonly<
   Record<
-    AutoMovieArchetypeShowcase.Model,
-    Readonly<Record<AutoMovieArchetypeShowcase.Dimension, number>>
+    Exclude<AutoMovieArchetypeShowcase.Model, "specimen">,
+    Readonly<Record<"length" | "mass", number>>
   >
 > = {
   "PW/SC482": {

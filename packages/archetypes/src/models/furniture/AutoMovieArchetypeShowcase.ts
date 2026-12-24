@@ -5,22 +5,33 @@ import type {
 } from "@automovie/interface";
 
 import { SHOWCASE_MODELS } from "../../internal/storage-mechanisms/SHOWCASE_MODELS";
+import { SHOWCASE_REFERENCE } from "../../internal/storage-mechanisms/SHOWCASE_REFERENCE";
 import { SHOWCASE_UNITS } from "../../internal/storage-mechanisms/SHOWCASE_UNITS";
 import { createShowcaseArchetype } from "../../internal/storage-mechanisms/createShowcaseArchetype";
 
-/** Constructs a display counter with catalogue size and mass. */
+/** Constructs a glass display counter that the clerk opens from behind. */
 export namespace AutoMovieArchetypeShowcase {
   /**
-   * Build a closed display-case model from a Full Vision catalogue entry.
+   * Build a glass display case with shelves and two sliding panes.
    *
-   * The case spans X, with the customer on `+Z` and the clerk on `-Z`. Both
-   * entries stand 38 inches high and 20 inches deep. The chosen entry supplies
-   * the body length and mass together.
+   * The case spans X, with the customer on `+Z` and the clerk on `-Z`. A
+   * catalogue entry supplies the length and the mass together, and a
+   * `specimen` takes both from its author.
    *
-   * @param params Optional catalogue model and scene object ID.
+   * @example
+   *   const counter = AutoMovieArchetypeShowcase.create({
+   *     location,
+   *     model: "specimen",
+   *     length: 1.5,
+   *     mass: 82,
+   *     shelves: 3,
+   *   });
+   *
+   * @param params The model, and optionally the object's ID, any size and the
+   *   count of shelves. A size left out is that of `REFERENCE`.
    * @param seed Numeric seed for an omitted model. Without it an omitted model
    *   is refused.
-   * @returns The case with its upper `top` surface and customer-side `edge`.
+   * @returns The admitted model or independent authored input findings.
    */
   export function create(
     params: AutoMovieArchetypeShowcase.IParams,
@@ -33,17 +44,44 @@ export namespace AutoMovieArchetypeShowcase {
   }
 
   /**
-   * Econoco Full Vision display cases by catalogue id:
+   * Econoco Full Vision display cases by catalogue id, or the author's own:
    *
    * - `PW/SC482`: the 48 in case.
    * - `PW/SC702`: the 70 in case.
+   * - `specimen`: a case whose `length` and `mass` its author measured.
    */
-  export type Model = "PW/SC482" | "PW/SC702";
+  export type Model = "PW/SC482" | "PW/SC702" | "specimen";
 
-  /** Catalogue-owned length along X in metres and empty case mass in kilograms. */
-  export type Dimension = "length" | "mass";
+  /**
+   * The sizes of a case, metres unless stated otherwise:
+   *
+   * - `length`, `height`, `depth`: the outside.
+   * - `base`: the closed base's height.
+   * - `post`: each side of a corner post.
+   * - `glass`: the thickness of every pane and shelf.
+   * - `shelfDepth`: the shelves from front to back.
+   * - `overlap`: how far the two shut panes lap.
+   * - `trackGap`: the room between the panes.
+   * - `slotWidth`, `slotHeight`, `slotInset`: each pane's finger slot and its
+   *   distance from the pane's outer edge.
+   * - `mass`: the empty case, kilograms.
+   */
+  export type Dimension =
+    | "length"
+    | "height"
+    | "depth"
+    | "base"
+    | "post"
+    | "glass"
+    | "shelfDepth"
+    | "overlap"
+    | "trackGap"
+    | "slotWidth"
+    | "slotHeight"
+    | "slotInset"
+    | "mass";
 
-  /** Uses metres for catalogue length and kilograms for catalogue mass. */
+  /** The unit of each dimension. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     SHOWCASE_UNITS;
 
@@ -54,38 +92,61 @@ export namespace AutoMovieArchetypeShowcase {
    * @see https://www.econoco.com/media/contentmanager/content/brochure/Showcases_and_Counters_-_2025_1.pdf
    */
   export const MODELS: Readonly<
-    Record<Model, Readonly<Partial<Record<Dimension, number>>>>
+    Record<
+      Exclude<Model, "specimen">,
+      Readonly<Record<"length" | "mass", number>>
+    >
   > = SHOWCASE_MODELS;
 
-  /** The upward `top` surface and its customer-side `edge` along model X. */
-  export type Affordance = "top" | "edge";
+  /**
+   * The sizes that no model fixes, until an author states others: the depth and
+   * height of both Econoco cases, and authored sizes for the rest.
+   */
+  export const REFERENCE: Readonly<
+    Record<Exclude<Dimension, "length" | "mass">, number>
+  > = SHOWCASE_REFERENCE;
 
   /**
-   * Clerk-side door dimensions in metres when recorded. The current catalogue
-   * stores `null` and generates a closed case.
+   * The affordance ids:
+   *
+   * - `top`: the counter's upper face.
+   * - `edge`: its customer-side edge along model X.
+   * - `deck`: the base's upper face inside, where goods lie.
+   * - `shelf1` onward: the shelves from the lowest.
+   * - `leftDoor`, `rightDoor`: the panes on `+X` and `-X`, each of which slides
+   *   toward the other's side until they lap.
+   * - `leftPull`, `rightPull`: the finger slot of each pane, on the clerk's
+   *   side.
    */
-  export const DOORS: Readonly<IDoors> | null = null;
+  export type Affordance =
+    | "top"
+    | "edge"
+    | "deck"
+    | `shelf${number}`
+    | "leftDoor"
+    | "rightDoor"
+    | "leftPull"
+    | "rightPull";
 
-  /** Source location, optional catalogue model and scene object ID for a display case. */
-  export interface IParams {
+  /** Source location, the model and what the author states otherwise. */
+  export interface IParams extends Partial<Record<Dimension, number>> {
     /** Where the production declares this model. */
     readonly location: IAutoMovieCompilerLocation;
 
     /**
-     * Selects either recorded size and mass pair. Required without a seed.
+     * Selects a recorded size and mass pair, or `specimen` for the author's.
+     * Required without a seed.
      */
     model?: Model;
 
+    /**
+     * Shelves over the base, which share its height evenly.
+     *
+     * @default 2
+     */
+    shelves?: number;
+
     /** Scene object ID, defaulting to `showcase`. */
     id?: string;
-  }
-
-  /** A recorded clerk-side door's size, the shape of `DOORS`. */
-  export interface IDoors {
-    /** Clerk-side door width, metres. */
-    width: number;
-
-    /** Clerk-side door height, metres. */
-    height: number;
   }
 }

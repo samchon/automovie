@@ -82,6 +82,7 @@ import { divingCases } from "./divingCases";
 import { personalCases } from "./personalCases";
 import { carrierCases } from "./carrierCases";
 import { furnishingCases } from "./furnishingCases";
+import { storageCases } from "./storageCases";
 import { pocketCases } from "./pocketCases";
 import { workshopCases } from "./workshopCases";
 import { dishCases } from "./dishCases";
@@ -197,6 +198,7 @@ export function listArchetypeCases(): Readonly<Record<string, IArchetypeCase>> {
     personalCases,
     carrierCases,
     furnishingCases,
+    storageCases,
     pocketCases,
     workshopCases,
     dishCases,

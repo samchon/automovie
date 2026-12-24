@@ -21,7 +21,7 @@ export function declareHollowCase<D extends string>(
     width: Value<D>;
     height: Value<D>;
     depth: Value<D>;
-    panel: number;
+    panel: Value<D>;
   }>,
   at: Readonly<{ y: Value<D>; z: Value<D> }>,
   look: Readonly<Pick<IAutoMovieModelElement, "color" | "surface">>,
@@ -30,7 +30,11 @@ export function declareHollowCase<D extends string>(
   connections: IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, D>[];
 } {
   const { height, depth, panel } = size;
-  const inner = { operator: "-", left: size.width, right: 2 * panel } as const;
+  const inner = {
+    operator: "-",
+    left: size.width,
+    right: { operator: "*", left: 2, right: panel },
+  } as const;
   const inside = { operator: "-", left: depth, right: panel } as const;
   const board = (
     id: string,

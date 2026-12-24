@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { FURNITURE_INPUTS } from "../../executable/cases/internal/FURNITURE_INPUTS";
-import { inspectArchetypeKindRefusals } from "../../executable/cases/internal/inspectArchetypeKindRefusals";
+import { archetypeFamilyCompiler as compiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
+import { explainArchetypeRefusal } from "../../executable/cases/internal/explainArchetypeRefusal";
 import { inspectArchetypeKindSelection } from "../../executable/cases/internal/inspectArchetypeKindSelection";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { AutoMovieArchetypeBookcase } from "./AutoMovieArchetypeBookcase";
@@ -36,10 +37,22 @@ test("builds each kind as that kind's own family builds it from the same seed", 
   );
 });
 
-test("refuses every kind's banded dimension at twice its maximum, naming it", (): void => {
+/** One size stated in place of its reference. */
+const sized = (size: string, value: number): Readonly<Record<string, number>> => ({
+  [size]: value,
+});
+
+test("builds each kind with any one of its reference sizes a twentieth smaller or larger", (): void => {
   assert.deepEqual(
-    inspectArchetypeKindRefusals(AutoMovieArchetypeStorage.BANDS, (kind, dimensions) =>
-      AutoMovieArchetypeStorage.create({ location: { file: "src/models/furniture/AutoMovieArchetypeStorage.test.ts", line: 41, column: 7 },  kind, ...FURNITURE_INPUTS.storage[kind], ...dimensions }, 1),
+    AutoMovieArchetypeStorage.KINDS.flatMap((kind) =>
+      Object.entries(AutoMovieArchetypeStorage.REFERENCE[kind]).flatMap(([size, value]) =>
+        [0.95, 1.05].flatMap((share): string[] => {
+          const built = compiler.model.compile(
+            AutoMovieArchetypeStorage.create({ location: { file: "src/models/furniture/AutoMovieArchetypeStorage.test.ts", line: 45, column: 13 }, kind, ...FURNITURE_INPUTS.storage[kind], ...sized(size, share * value) }, 1),
+          );
+          return built.success ? [] : [`${kind} ${size} times ${share}: ${explainArchetypeRefusal(built)}`];
+        }),
+      ),
     ),
     [],
   );

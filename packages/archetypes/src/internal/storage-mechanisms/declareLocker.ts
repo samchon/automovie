@@ -5,24 +5,13 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeHingedCabinet } from "../../models/furniture/AutoMovieArchetypeHingedCabinet";
 import type { AutoMovieArchetypeStorage } from "../../models/furniture/AutoMovieArchetypeStorage";
+import { declareCabinetDoor } from "./declareCabinetDoor";
 import { declareHollowCase } from "./declareHollowCase";
 import { declareStorageFaces } from "./declareStorageFaces";
 
 const STEEL: string = "#8f979e";
-
-/** Authored thickness of a panel and a leg, metres. */
-const PANEL: number = 0.02;
-const LEG: number = 0.03;
-
-/**
- * A single-tier locker's hat shelf above the locker's bottom, metres: Penco
- * Vanguard specification, "Hat shelf 48 inches from locker bottom"
- * (https://www.pencoproducts.com/media/3677/vanguard-snapshot-specs_jan2019.pdf).
- */
-const SHELF: number = 48 * AutoMovieArchetypeUnits.INCH;
 
 /** Each leg's corner of the footprint. */
 const LEGS = [
@@ -33,8 +22,8 @@ const LEGS = [
 ] as const;
 
 /**
- * A hollow body on four legs with a hat shelf, closed by a door hung on its
- * `-X` edge. The hinge states no travel, and no handle is declared.
+ * A hollow body on four legs with a hat shelf, closed by one door that hangs on
+ * its `-X` edge and carries a pull near the other.
  */
 export function declareLocker(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeStorage.Dimension>,
@@ -47,27 +36,38 @@ export function declareLocker(
   const width = { dimension: "width" } as const;
   const height = { dimension: "height" } as const;
   const depth = { dimension: "depth" } as const;
-  const mass = { dimension: "mass" } as const;
   const legs = { dimension: "legs" } as const;
-  type Value = IAutoMovieModelDeclaration.IBind<number, AutoMovieArchetypeStorage.Dimension>;
-  const panel = (
-    part: string,
-    size: readonly [Value, Value, Value],
-  ): Node<IAutoMovieModelElement> => ({
-    id: part,
-    shape: { type: "box", width: size[0], height: size[1], depth: size[2] },
-    color: STEEL,
-    surface: "steel",
-  });
-  const inner = { operator: "-", left: width, right: 2 * PANEL } as const;
-  const inside = { operator: "-", left: depth, right: 2 * PANEL } as const;
-  const side = { operator: "-", left: depth, right: PANEL } as const;
-  const stature = { operator: "+", left: legs, right: height } as const;
-  const rear = { operator: "*", left: depth, right: -0.5 } as const;
+  const legWidth = { dimension: "legWidth" } as const;
+  const panel = { dimension: "panel" } as const;
+  const side = {
+    operator: "-",
+    left: depth,
+    right: { dimension: "leaf" },
+  } as const;
   const shell = declareHollowCase<AutoMovieArchetypeStorage.Dimension>(
-    { width, height, depth: side, panel: PANEL },
-    { y: legs, z: rear },
+    { width, height, depth: side, panel },
+    { y: legs, z: { operator: "*", left: depth, right: -0.5 } },
     { color: STEEL, surface: "steel" },
+  );
+  const door = declareCabinetDoor(
+    {
+      part: "door",
+      hinge: "door",
+      pull: "pull",
+      grasp: "doorPull",
+      side: "side-right",
+      sign: -1,
+    },
+    {
+      width,
+      height,
+      pullHeight: {
+        operator: "-",
+        left: { dimension: "pullHeight" },
+        right: legs,
+      },
+    },
+    { color: "#a3acb4", surface: "steel" },
   );
   return {
     type: "model",
@@ -76,10 +76,31 @@ export function declareLocker(
     name: "locker",
     draw,
     parts: [
-      ...LEGS.map(([leg]) => panel(leg, [LEG, legs, LEG])),
+      ...LEGS.map(
+        ([leg]): Node<IAutoMovieModelElement> => ({
+          id: leg,
+          shape: { type: "box", width: legWidth, height: legs, depth: legWidth },
+          color: STEEL,
+          surface: "steel",
+        }),
+      ),
       ...shell.parts,
-      panel("shelf", [inner, PANEL, inside]),
-      { ...panel("door", [width, height, PANEL]), color: "#a3acb4" },
+      {
+        id: "shelf",
+        shape: {
+          type: "box",
+          width: {
+            operator: "-",
+            left: width,
+            right: { operator: "*", left: 2, right: panel },
+          },
+          height: panel,
+          depth: { operator: "-", left: side, right: panel },
+        },
+        color: STEEL,
+        surface: "steel",
+      },
+      ...door.parts,
     ],
     connections: [
       ...LEGS.map(
@@ -99,38 +120,36 @@ export function declareLocker(
         parent: {
           part: "back",
           align: { y: "min", z: "max" },
-          offset: { y: SHELF },
+          offset: { y: { dimension: "shelfHeight" } },
         },
         child: { part: "shelf", align: { y: "max", z: "min" } },
       },
-      {
-        parent: { part: "side-right", align: { x: "min", z: "max" } },
-        child: { part: "door", align: { x: "min", z: "min" } },
-      },
+      door.connection,
     ],
-    joints: [
-      {
-        id: "door",
-        kind: "hinge",
-        at: {
-          part: "side-right",
-          align: { x: "min", z: "max" },
-          offset: { z: PANEL },
-          facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
-        },
-        carries: ["door"],
-      },
-    ],
+    joints: [door.joint],
     sites: [
       {
         id: "shelf1",
         kind: "stack-top",
         at: { part: "shelf", align: { y: "max" } },
       },
-      ...declareStorageFaces(width, stature, depth),
+      ...declareStorageFaces(
+        width,
+        { operator: "+", left: legs, right: height },
+        depth,
+      ),
+      door.site,
+    ],
+    relations: [
+      door.relation,
+      {
+        type: "apart",
+        things: LEGS.map(([leg]) => leg),
+        from: LEGS.map(([leg]) => leg),
+      },
     ],
     physics: {
-      mass,
+      mass: { dimension: "mass" },
       material: "composite",
       acoustic: "metal",
       rests: "steel",

@@ -356,19 +356,19 @@ export const furnitureCases: Readonly<Record<string, IArchetypeCase>> = {
         promises: [
           {
             name: `the ${model} case is ${inches} in wide`,
-            read: { type: "extent", parts: ["case"], along: "x" },
+            read: { type: "extent", along: "x" },
             equals: inches * INCH,
             within: 1e-9,
           },
           {
             name: `the ${model} case is 38 in tall`,
-            read: { type: "extent", parts: ["case"], along: "y" },
+            read: { type: "extent", along: "y" },
             equals: 38 * INCH,
             within: 1e-9,
           },
           {
             name: `the ${model} case is 20 in deep`,
-            read: { type: "extent", parts: ["case"], along: "z" },
+            read: { type: "extent", along: "z" },
             equals: 20 * INCH,
             within: 1e-9,
           },
@@ -376,7 +376,7 @@ export const furnitureCases: Readonly<Record<string, IArchetypeCase>> = {
             name: `the ${model} counter edge runs along the top front`,
             read: {
               type: "distance",
-              from: { parts: ["case"], align: { x: "center", y: "max", z: "max" } },
+              from: { parts: ["top"], align: { x: "center", y: "max", z: "max" } },
               to: { site: "edge" },
             },
             equals: 0,
@@ -521,7 +521,7 @@ export const furnitureCases: Readonly<Record<string, IArchetypeCase>> = {
             },
             {
               name: `a ${model} locker is ${depth} in deep (Lyon 5042)`,
-              read: { type: "extent", along: "z" },
+              read: { type: "extent", parts: ["back", "door"], along: "z" },
               equals: depth * INCH,
               within: 1e-9,
             },

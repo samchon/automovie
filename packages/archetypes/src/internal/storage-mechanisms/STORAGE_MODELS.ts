@@ -23,7 +23,7 @@ const INCH: number = AutoMovieArchetypeUnits.INCH;
 export const STORAGE_MODELS: Readonly<{
   [K in AutoMovieArchetypeStorage.Kind]: Readonly<
     Record<
-      AutoMovieArchetypeStorage.IKindModels[K],
+      Exclude<AutoMovieArchetypeStorage.IKindModels[K], "specimen">,
       IAutoMovieModelOption<AutoMovieArchetypeStorage.Dimension>
     >
   >;

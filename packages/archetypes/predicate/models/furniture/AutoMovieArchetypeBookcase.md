@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-Two sides, a back, a plinth, a roof and one shelf are declared, and the shelf is repeated five times from the plinth's top up. Each copy brings its own place to stand books on.
+Two sides, a back, a plinth, a roof and one shelf are declared, and the shelf is repeated from the plinth's top up as often as the author asks. Each copy brings its own place to stand books on. The compiler spaces, places and weighs them.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The five levels are an even course between the plinth and the roof, so the compiler spaces them. Board widths are the case's less its two panels, whose thickness, like the plinth's height and the count of shelves, is an authored constant of this one product.
+The levels are an even course between the plinth and the roof. Board widths are the case's less its two panels. Every board, the plinth and the count are the author's, and one bookcase's sizes stand in for those not stated.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The furniture cases find the lowest shelf on the plinth, equal bays up to the roof, and every shelf between the two sides.
+The furniture cases find the lowest shelf on the plinth, equal bays up to the roof, and every shelf between the two sides. The storage cases build a lower case of three shelves at an author's own sizes and refuse 120 shelves and a door's swing. These have not run since the source changed.
 
-- satisfied: true
+- satisfied: false

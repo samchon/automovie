@@ -158,7 +158,6 @@ const VARIANTS: Readonly<
     lacrosse: { kind: "lacrosse", ...SPORT_INPUTS.lacrosse },
     cricketBat: { kind: "cricketBat", ...SPORT_INPUTS.cricketBat },
   },
-  AutoMovieArchetypeStorage: byKind(FURNITURE_INPUTS.storage),
   AutoMovieArchetypeTable: {
     dining: { kind: "dining", mass: 34 },
     desk: { kind: "desk", mass: 25, length: 1.4 },

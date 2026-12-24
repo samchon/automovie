@@ -81,7 +81,8 @@ export const furnishingCases: Readonly<Record<string, IArchetypeCase>> = {
       STANDING,
       spans("x", "width"),
       spans("y", "height"),
-      spans("z", "depth"),
+      // The pulls stand out of it.
+      spans("z", "depth", ["side-left", "front-1"]),
     ],
   },
   "furnishing-filing-cabinet-open": {
@@ -92,7 +93,7 @@ export const furnishingCases: Readonly<Record<string, IArchetypeCase>> = {
       ),
     state: { drawer1: 0.15 },
     // A drawer drawn out adds its travel to the cabinet's depth.
-    promises: [spans("z", "depth", undefined, 0.15)],
+    promises: [spans("z", "depth", ["side-left", "front-1"], 0.15)],
   },
   "furnishing-chest-of-drawers": {
     create: () =>
