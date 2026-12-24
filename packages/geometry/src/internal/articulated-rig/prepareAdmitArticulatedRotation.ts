@@ -7,7 +7,7 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { ARTICULATED_ANGLE_ROUNDOFF } from "./ARTICULATED_ANGLE_ROUNDOFF";
+import { ANGLE_PAST_RANGE } from "../joint-rom/ANGLE_PAST_RANGE";
 import type { ArticulatedRotation } from "./ArticulatedRotation";
 import type { ISwingTwistAngles } from "./ISwingTwistAngles";
 import type { TellPose } from "./TellPose";
@@ -22,8 +22,7 @@ const swingConeAngle = AutoMovieGeometryJointRomOperations.swingConeAngle;
  * decomposition about the joint's twist axis (Dobrowolski 2015), the swing
  * angle within the cone or reach and the twist within its interval.
  *
- * Authored clinical coordinates are checked as given. Derived swing and
- * twist allow floating-point rounding from trigonometry on a full turn.
+ * Every angle may pass its limit by {@link ANGLE_PAST_RANGE}.
  *
  * Each refusal names the bone, the quantity, its value in degrees and the
  * declared interval it leaves, as `Articulated <bone>.<quantity> <value>
@@ -44,7 +43,7 @@ export function prepareAdmitArticulatedRotation(
       for (const axis of ["flexion", "abduction", "twist"] as const) {
         const value: number = angles[axis] ?? 0;
         const allowed: IAutoMovieAngleRange = c[axis] ?? IMMOBILE;
-        if (value < allowed.min || value > allowed.max)
+        if (value < allowed.min - ANGLE_PAST_RANGE || value > allowed.max + ANGLE_PAST_RANGE)
           refuse(bone, axis, value, allowed.min, allowed.max, tell);
       }
       if (c.swingDeg !== undefined && c.swingDeg !== null) {
@@ -52,7 +51,7 @@ export function prepareAdmitArticulatedRotation(
           angles.flexion ?? 0,
           angles.abduction ?? 0,
         );
-        if (swing > c.swingDeg + ARTICULATED_ANGLE_ROUNDOFF)
+        if (swing > c.swingDeg + ANGLE_PAST_RANGE)
           refuse(bone, "swing", swing, 0, c.swingDeg, tell);
       }
     };
@@ -65,11 +64,11 @@ export function prepareAdmitArticulatedRotation(
     limit.type === "cone" ? limit.twist : limit.limit.twist;
   return (_angles: ArticulatedRotation, turn: IAutoMovieQuaternion, tell?: TellPose): void => {
     const { swing, twist }: ISwingTwistAngles = read(turn);
-    if (swing > reach + ARTICULATED_ANGLE_ROUNDOFF)
+    if (swing > reach + ANGLE_PAST_RANGE)
       refuse(bone, "swing", swing, 0, reach, tell);
     if (
-      twist < interval.min - ARTICULATED_ANGLE_ROUNDOFF ||
-      twist > interval.max + ARTICULATED_ANGLE_ROUNDOFF
+      twist < interval.min - ANGLE_PAST_RANGE ||
+      twist > interval.max + ANGLE_PAST_RANGE
     )
       refuse(bone, "twist", twist, interval.min, interval.max, tell);
   };

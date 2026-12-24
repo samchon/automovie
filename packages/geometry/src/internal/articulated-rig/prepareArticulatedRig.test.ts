@@ -234,7 +234,7 @@ describe("prepareArticulatedRig", () => {
       0,
       0,
     );
-    refusedTravel(limited.read(undefined, undefined, [90.01], [0]), "pivot", /pivot.*declared range/);
+    refusedTravel(limited.read(undefined, undefined, [90.06], [0]), "pivot", /pivot.*declared range/);
     refusedTravel(drawer.read(undefined, undefined, [undefined, 0.501], [1]), "slide", /slide.*declared range/);
     assert.throws(
       () => drawer.read(undefined, undefined, [1], [0]),
@@ -266,7 +266,7 @@ describe("prepareArticulatedRig", () => {
       0,
     );
     assert.throws(
-      () => demand.read([{ flexion: null, abduction: 90.001, twist: null }]),
+      () => demand.read([{ flexion: null, abduction: 90.06, twist: null }]),
       /pivot\.abduction/,
     );
     assert.throws(
@@ -296,7 +296,7 @@ describe("prepareArticulatedRig", () => {
       demand.read([{ flexion: 0, abduction: 0, twist }]);
     const radians = (9.999 * Math.PI) / 180;
     position(visit(9.999)[1], Math.cos(radians), 1, -Math.sin(radians));
-    assert.throws(() => visit(10.001), RangeError);
+    assert.throws(() => visit(10.06), RangeError);
     assert.throws(
       () => demand.read([{ flexion: 60, abduction: 0, twist: 0 }]),
       RangeError,

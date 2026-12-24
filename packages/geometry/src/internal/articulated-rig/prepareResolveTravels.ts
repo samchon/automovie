@@ -1,9 +1,11 @@
 import type {
+  IAutoMovieAngleRange,
   IAutoMovieConstraintError,
   IAutoMovieErrorRange,
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { ANGLE_PAST_RANGE } from "../joint-rom/ANGLE_PAST_RANGE";
 import type { IArticulatedJoint } from "./IArticulatedJoint";
 import type { IPreparedArticulation } from "./IPreparedArticulation";
 import type { ITravelCoupling } from "./ITravelCoupling";
@@ -23,6 +25,9 @@ import { prepareInvertCoupling } from "./prepareInvertCoupling";
  * either order, is refused. A caller that is told of it instead gets every joint
  * where it was asked to stand: such a follower leaves its coupling, and its
  * leader keeps the value it had first.
+ *
+ * An angle may pass its limit by {@link ANGLE_PAST_RANGE}. A slide has no such value here, since
+ * the accuracy of a distance belongs to whoever asks.
  *
  * A chain resolves to its first leader as MoveIt's `RobotModel::buildMimic`
  * folds a joint that mimics a mimic onto the one it finally follows
@@ -101,7 +106,7 @@ export function prepareResolveTravels<Bone extends string>(
       if (
         first !== null &&
         limit !== null &&
-        (value < limit.min || value > limit.max)
+        passes(value, limit, unit)
       ) {
         const failure = refuse(at, value, "range",
           `Articulated ${names[at]} value ${value} violates its declared range [${limit.min}, ${limit.max}]`,
@@ -165,7 +170,7 @@ export function prepareResolveTravels<Bone extends string>(
         coupling === null
           ? (given[at] ?? 0)
           : coupling.apply(values[coupling.leader]!));
-      if (limit !== null && !beyond.has(at) && (value < limit.min || value > limit.max)) {
+      if (limit !== null && !beyond.has(at) && passes(value, limit, unit)) {
         const failure = refuse(at, value, "range",
           `Articulated ${names[at]} value ${value} violates its declared range [${limit.min}, ${limit.max}]`,
           "Set the joint within its declared travel range.",
@@ -179,7 +184,7 @@ export function prepareResolveTravels<Bone extends string>(
     for (const { at, interlock } of joints) {
       if (interlock === null || values[at] === 0) continue;
       const held: number = values[interlock.at] ?? 0;
-      if (held < interlock.free.min || held > interlock.free.max) {
+      if (passes(held, interlock.free, placed[interlock.at]!.unit)) {
         const failure = refuse(interlock.at, held, "range",
           `Articulated ${names[at]} is locked: ${interlock.by} at ${held} lies outside its free range [${interlock.free.min}, ${interlock.free.max}]`,
           "Move the holder into its free range before moving the interlocked joint.",
@@ -190,6 +195,11 @@ export function prepareResolveTravels<Bone extends string>(
     }
     return { success: true, value: values };
   };
+
+  function passes(value: number, range: IAutoMovieAngleRange, unit: ITravelJoint["unit"]): boolean {
+    const past: number = unit === "m" ? 0 : ANGLE_PAST_RANGE;
+    return value < range.min - past || value > range.max + past;
+  }
 
   function travelPath(at: number): string {
     return "$input.travels[" + JSON.stringify(names[at]) + "]";

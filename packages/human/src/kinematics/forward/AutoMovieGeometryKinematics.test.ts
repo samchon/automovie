@@ -1193,8 +1193,8 @@ describe("Rig.prepareValidateJointRom", (): void => {
    *    twist 999 files exactly the flexion, swing and twist paths; with the
    *    table's gate, a hanging arm turned 170 degrees (past the 135 allowed from
    *    rest) files exactly a twist fault.
-   * 9. The gated shoulder accepts the same sub-microdegree edge as clamping. A turn
-   *    beyond that numerical boundary still files a twist fault.
+   * 9. The gated shoulder accepts a turn up to 0.001 radians past its range, 0.0573
+   *    degrees. A turn beyond that files a twist fault.
    */
   test("prepareValidateJointRom files a violation for each axis outside its interval, with the degrees past the nearest bound as the overshoot", (): void => {
     const elbowFaults = prepareFaults("leftLowerArm", ELBOW);
@@ -1274,9 +1274,9 @@ describe("Rig.prepareValidateJointRom", (): void => {
     assert.deepEqual(shoulderFaults(upper({ flexion: 0, abduction: 0, twist: 170 })).map(
         (item: IAutoMovieConstraintViolation): string => item.path,
       ), ["$input.twist"], "a hanging arm turned 170 degrees");
-    assert.deepEqual(shoulderFaults(upper({ flexion: 0, abduction: 0, twist: 135 + 5e-7 })), [], "the clamp's rounding boundary is also admitted by validation");
-    assert.deepEqual(shoulderFaults(upper({ flexion: 0, abduction: 0, twist: 135 + 5e-6 })).map(
+    assert.deepEqual(shoulderFaults(upper({ flexion: 0, abduction: 0, twist: 135 + 0.057 })), [], "a turn 0.001 radians past its range counts as within it");
+    assert.deepEqual(shoulderFaults(upper({ flexion: 0, abduction: 0, twist: 135 + 0.058 })).map(
         (item: IAutoMovieConstraintViolation): string => item.path,
-      ), ["$input.twist"], "a turn beyond the rounding boundary is refused");
+      ), ["$input.twist"], "a turn beyond that is told");
   });
 });

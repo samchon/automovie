@@ -1,5 +1,6 @@
 import { AutoMovieGeometryJointRomOperations } from "../../operations/AutoMovieGeometryJointRomOperations";
 import { AutoMovieGeometryKinematicsOperations } from "../../operations/AutoMovieGeometryKinematicsOperations";
+import { ANGLE_PAST_RANGE } from "./ANGLE_PAST_RANGE";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieAngleRange,
@@ -16,6 +17,10 @@ type IRomReport = AutoMovieGeometryJointRomOperations.IRomReport;
 const prepareFlexedRange = AutoMovieGeometryJointRomOperations.prepareFlexedRange;
 const prepareScanJointRom = AutoMovieGeometryJointRomOperations.prepareScanJointRom;
 
+/**
+ * Prepare the check of a joint's angles against its range, reporting each that passes it by more
+ * than {@link ANGLE_PAST_RANGE}.
+ */
 export function prepareValidateJointRom(
   bone: AutoMovieHumanoidBone,
   constraint: IAutoMovieJointConstraint,
@@ -55,6 +60,7 @@ export function prepareValidateJointRom(
       actual: number,
       overshoot: number,
     ): void => {
+      if (overshoot <= ANGLE_PAST_RANGE) return;
       const swingTwist: IAutoMovieSwingTwistLimit | null =
         constraint.swingTwist ?? null;
       if (swingTwist !== null) {

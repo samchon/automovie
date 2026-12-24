@@ -4,6 +4,7 @@ import type {
   IAutoMovieJointCoupling,
 } from "@automovie/interface";
 
+import { asinBinary64 } from "../binary64/binary64Operations/asinBinary64";
 import { prepareApplyCoupling } from "./prepareApplyCoupling";
 
 const DEG2RAD = AutoMovieGeometryQuaternion.DEG2RAD;
@@ -45,7 +46,7 @@ export function prepareCouplingRange(
   const centres: readonly number[] = [
     dead,
     dead +
-      (Math.PI + Math.asin(offset / (rod - crank)) - Math.asin(offset / (rod + crank))) /
+      (Math.PI + asinBinary64(offset / (rod - crank)) - asinBinary64(offset / (rod + crank))) /
         DEG2RAD,
   ];
   const stroke: IAutoMovieAngleRange = hull(centres.map(apply));

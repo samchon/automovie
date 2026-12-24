@@ -40,7 +40,7 @@ export function prepareReadPlacedJointRotation(
   };
 }
 
-/** Snap only rounding outside a quaternion-decoded endpoint. */
+/** Snap only rounding outside a quaternion-decoded endpoint. Whether an angle passes its range is judged elsewhere. */
 function settle(
   range: IAutoMovieAngleRange | null | undefined,
 ): (angle: number) => number {
