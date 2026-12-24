@@ -22,7 +22,7 @@ Movements to several targets are added as Henis and Flash describe (NIPS 4, 1991
 | 2^-40, second term that counts as none | rounding of the system | share of the size | every size |
 | 90, turn between two attitudes | the even turn is missed by at most 0.92 there | degree | every root |
 
-The bisections end at their width. Where the least pivot is not reached the request is refused as `undecided`. The smaller of both tolerances is taken for a coordinate, because the request does not say whether it turns or slides.
+The bisections end at their width. Where the least pivot is not reached the request is refused as `undecided`. Each coordinate comes with the tolerance of its own unit.
 
 - satisfied: true
 
@@ -30,6 +30,6 @@ The bisections end at their width. Where the least pivot is not reached the requ
 
 The function reads no rig, so `AutoMovieKinematicsApproachLaying.test.ts` varies numbers. It lays 300 random chains of up to eight targets with speeds of either sign and expects each value and speed at its second and no jump of value, speed or acceleration at any knot. It lays 200 chains without speeds, with early and late peaks, and expects no turning point to be passed and no way back. It scales a way from 5 mm to 500 m, turns a place into other axes, compares a turning root with the even turn, takes over a running movement, and compares the rest behind a target with the way that follows from the speed. All 26 cases passed in a plain Node process on 2026-12-24. The suite itself runs in CI.
 
-Refused as impossible are seconds that do not rise, a begin outside of its movement, a stop before another target, and two seconds for one half way. A speed of three times the mean one and more is refused by the stated bound. Four requests are possible and refused all the same: a root that turns by more than 90 degrees between two targets, a running curve with passes, one with several spans, and one in the frame of a holder. The repair is the addition for large turns and the cut of such curves at the begin. A root that is led past a target is not told in `beyond`, whose entries name a coordinate only.
+Refused as impossible are seconds that do not rise, a begin outside of its movement, a stop before another target, and two seconds for one half way. A speed of three times the mean one and more is refused by the stated bound. Four requests are possible and refused all the same: a root that turns by more than 90 degrees between two targets, a running curve with passes, one with several spans, and one in the frame of a holder. The repair is the addition for large turns and the cut of such curves at the begin. A root that is led past a target is corrected and not yet told in `beyond`, whose entries can name its place and its attitude.
 
 - satisfied: false

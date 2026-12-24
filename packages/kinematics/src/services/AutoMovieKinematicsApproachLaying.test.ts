@@ -23,7 +23,7 @@ describe("The way to a target", (): void => {
     targets: readonly (Pick<AutoMovieKinematicsApproachLaying.ITarget, "second" | "pose"> & Partial<AutoMovieKinematicsApproachLaying.ITarget>)[],
   ): IAutoMovieStagingResult<AutoMovieKinematicsApproachLaying.ILaid> =>
     AutoMovieKinematicsApproachLaying.lay({
-      from: pose(-20, null), over: null, start: 1, tolerance: { distance: 1e-3, angle: 0.01, time: 1e-3 }, unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(0) }],
+      from: pose(-20, null), over: null, start: 1, tolerance: { distance: 1e-3, angle: 0.01, time: 1e-3 }, unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(0), tolerances: Float64Array.of(1e-3) }],
       targets: targets.map((target) => ({ half: null, own: [], beside: [], time: { begin: 1, peak: 0.5, share: 1, stop: null }, ...target })),
     });
   const read = (laid: AutoMovieKinematicsApproachLaying.ILaid, second: number, order: 0 | 1 | 2): number =>
@@ -86,7 +86,7 @@ describe("The way to a target", (): void => {
       bodies: pose(0, null).bodies.map((body) => ({ ...body, values: Float64Array.of(rate === null ? -20 : 30, rate === null ? -20 : 30), rates: rate === null ? null : Float64Array.of(rate, rate) })),
     });
     const [free, short] = [null, 0.05].map((stop) => acceptStaged(AutoMovieKinematicsApproachLaying.lay({
-      from: both(null), over: null, start: 1, tolerance: { distance: 1e-3, angle: 0.01, time: 1e-3 }, unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(0, 1) }],
+      from: both(null), over: null, start: 1, tolerance: { distance: 1e-3, angle: 0.01, time: 1e-3 }, unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(0, 1), tolerances: Float64Array.of(1e-3, 1e-3) }],
       targets: [{
         second: 3, pose: both(60), half: null, beside: [], time: { begin: 1, peak: 0.5, share: null, stop: null },
         own: [{ body: 0, coordinate: 1, begin: 1, peak: 0.5, share: null, stop }],
@@ -139,11 +139,15 @@ describe("Ways through many targets", (): void => {
   const target = (second: number, met: IAutoMovieResolvedPose, begin: number, more: Partial<Target["time"]> = {}): Target => ({
     second, pose: met, half: null, own: [], beside: [], time: { begin, peak: 0.5, share: 1, stop: null, ...more },
   });
+  const moving = (from: IAutoMovieResolvedPose, tolerances: readonly number[] = []): Pick<AutoMovieKinematicsApproachLaying.IProps, "unknowns"> => {
+    const coordinates = Int32Array.from(from.bodies[0]?.values.keys() ?? []);
+    return { unknowns: [{ body: 0, root: false, coordinates, tolerances: Float64Array.from(coordinates, (one) => tolerances[one] ?? TOLERANCE.distance) }] };
+  };
   const ask = (
     from: IAutoMovieResolvedPose, targets: readonly Target[], more: Partial<AutoMovieKinematicsApproachLaying.IProps> = {},
   ): AutoMovieKinematicsApproachLaying.IProps => ({
     from, over: null, start: 0, targets, tolerance: TOLERANCE,
-    unknowns: [{ body: 0, root: false, coordinates: Int32Array.from(from.bodies[0]?.values.keys() ?? []) }], ...more,
+    ...moving(from), ...more,
   });
   const lay = (...props: Parameters<typeof ask>): AutoMovieKinematicsApproachLaying.ILaid =>
     acceptStaged(AutoMovieKinematicsApproachLaying.lay(ask(...props)));
@@ -283,9 +287,18 @@ describe("Ways through many targets", (): void => {
     assert.ok(beyond?.target === 0 && beyond.amount > 0.01);
   });
 
+  test("each coordinate is named by the tolerance of its own unit", (): void => {
+    const [from, to] = [pose([0, 0, 0], [3, 3, 3]), pose([1, 1, 1])];
+    const all = lay(from, [target(1, to, 0)]).beyond;
+    assert.deepEqual(all.map((one) => one.coordinate), [0, 1, 2]);
+    const amount = all[0]?.amount ?? 0;
+    const some = lay(from, [target(1, to, 0)], moving(from, [amount / 2, 2 * amount, amount / 2])).beyond;
+    assert.deepEqual(some.map((one) => one.coordinate), [0, 2]);
+  });
+
   test("a way of 5 millimetres and one of 500 metres are the same curve", (): void => {
     const shape = (size: number): IAutoMovieStagedCurve =>
-      curveOf(lay(pose([0]), [target(1, pose([size]), 0), target(1.7, pose([-size], [-2 * size]), 0.9, { share: null })], { tolerance: { distance: 1e-3 * size, angle: 1e-3 * size, time: 1e-3 } }));
+      curveOf(lay(pose([0]), [target(1, pose([size]), 0), target(1.7, pose([-size], [-2 * size]), 0.9, { share: null })], moving(pose([0]), [1e-3 * size])));
     const [small, great] = [shape(0.005), shape(500)];
     for (let index = 0; index <= 34; index += 1)
       near((evaluateStagedCurve(small, index / 20, 0)[0] ?? 0) * 1e5, evaluateStagedCurve(great, index / 20, 0)[0] ?? 1, 1e-8);
@@ -318,7 +331,7 @@ describe("Ways through many targets", (): void => {
   const root = (position: IAutoMovieVector3, rotation: IAutoMovieQuaternion, linear: IAutoMovieVector3 | null = null): IAutoMovieResolvedPose => ({
     bodies: [{ body: 0, root: { position, rotation }, values: new Float64Array(0), velocity: linear && { linear, angular: PLACE }, rates: null }],
   });
-  const free = { unknowns: [{ body: 0, root: true, coordinates: new Int32Array(0) }] };
+  const free = { unknowns: [{ body: 0, root: true, coordinates: new Int32Array(0), tolerances: new Float64Array(0) }] };
 
   test("a place takes the same way in any axes", (): void => {
     const places = [{ x: 0, y: 0, z: 0 }, { x: 2, y: 0.5, z: 0 }, { x: -1, y: 1, z: 3 }];

@@ -54,7 +54,8 @@ export function layApproach(
   }
 
   const pieces: IAutoMovieResolvedPieces[] = [];
-  const beyond: AutoMovieKinematicsApproachLaying.IBeyond[] = [];
+  // @todo A root that is led past a target is corrected and not told here yet.
+  const beyond: (AutoMovieKinematicsApproachLaying.IBeyond & { readonly coordinate: number })[] = [];
   for (const unknown of unknowns) {
     const under: IAutoMovieResolvedPieces | null = over && findPieces(over, unknown.body, start, "right");
     const curves = under ? [under.place, under.attitude, ...under.coordinates] : [];

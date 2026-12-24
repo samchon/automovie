@@ -1,6 +1,5 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
-  IAutoMovieResolvedPart,
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedPose,
   IAutoMovieStagedCurve,
@@ -36,7 +35,7 @@ const MOST_TURN = 90;
  */
 export function listTracks(
   { from, start, targets, tolerance }: AutoMovieKinematicsApproachLaying.IProps,
-  unknown: IAutoMovieResolvedPart.IUnknown,
+  unknown: AutoMovieKinematicsApproachLaying.IUnknown,
   under: IAutoMovieResolvedPieces | null,
   steps: ReadonlyMap<number, IUnitStep>,
 ): IAutoMovieStagingResult<readonly ITrack[]> {
@@ -142,7 +141,7 @@ export function listTracks(
       if (!track.success) return track;
       tracks.push(track.value);
     }
-  for (const coordinate of unknown.coordinates) {
+  for (const [index, coordinate] of unknown.coordinates.entries()) {
     const mine = (one: { readonly body: number; readonly coordinate: number }): boolean =>
       one.body === unknown.body && one.coordinate === coordinate;
     const track = build(
@@ -151,7 +150,7 @@ export function listTracks(
       (target) => target.own.find(mine) ?? target.time,
       (target) => target.beside.filter(mine).map((one) =>
         placeStep(steps.get(one.peak)!, one.begin, one.end - one.begin, 1, Float64Array.of(one.change))),
-      Math.min(tolerance.distance, tolerance.angle),
+      unknown.tolerances[index]!,
     );
     if (!track.success) return track;
     tracks.push(track.value);

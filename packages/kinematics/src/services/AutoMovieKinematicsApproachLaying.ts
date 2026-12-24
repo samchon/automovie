@@ -34,10 +34,19 @@ export namespace AutoMovieKinematicsApproachLaying {
     readonly targets: readonly ITarget[];
 
     /** The roots and coordinates that move. All others keep their value. */
-    readonly unknowns: readonly IAutoMovieResolvedPart.IUnknown[];
+    readonly unknowns: readonly IUnknown[];
 
-    /** By how much a coordinate may pass a turning point without being named. */
+    /** By how much the place and the attitude of a root may pass a turning point without being named. */
     readonly tolerance: IAutoMovieTolerance;
+  }
+
+  /** What moves of one body. */
+  export interface IUnknown extends IAutoMovieResolvedPart.IUnknown {
+    /**
+     * By how much each of `coordinates` may pass a turning point without being named,
+     * in their order and each in its own unit.
+     */
+    readonly tolerances: Float64Array;
   }
 
   /** One pose that is met. */
@@ -128,17 +137,20 @@ export namespace AutoMovieKinematicsApproachLaying {
     /** The curves of the unknowns. */
     readonly pieces: readonly IAutoMovieResolvedPieces[];
 
-    /** Every coordinate that goes past a target or its begin, in rising order. */
+    /**
+     * Every root and coordinate that goes past a target or its begin, in rising order:
+     * of each body the place, the attitude and then the coordinates.
+     */
     readonly beyond: readonly IBeyond[];
   }
 
-  /** A coordinate that goes further than it was asked. */
+  /** A root or a coordinate that goes further than it was asked. */
   export interface IBeyond {
     /** Number of the body. */
     readonly body: number;
 
-    /** Number of the coordinate. */
-    readonly coordinate: number;
+    /** Number of the coordinate, or which part of the root. */
+    readonly coordinate: number | "place" | "attitude";
 
     /** Number of the target in `targets`, or -1 for the begin. */
     readonly target: number;
@@ -146,7 +158,7 @@ export namespace AutoMovieKinematicsApproachLaying {
     /** The second at which it is furthest. */
     readonly second: number;
 
-    /** How far past it, degrees or metres. */
+    /** How far past it, in the unit of the coordinate, metres for a place and degrees for an attitude. */
     readonly amount: number;
   }
 
