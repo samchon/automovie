@@ -1,6 +1,6 @@
 ---
 name: geometry
-description: Builds and queries curves, surfaces, solids, garment cuts and model layouts from admitted definitions and solves joint chains.
+description: Builds and queries curves, surfaces, solids, garment cuts and model layouts from admitted definitions, and reads joint ranges.
 ---
 
 # Geometry
@@ -17,7 +17,7 @@ description: Builds and queries curves, surfaces, solids, garment cuts and model
 
 ## Queries
 
-- Measure separation to the tolerance of the consumer, with a witness point on each surface. When the search does not converge, return the best separation it reached and say so.
+- Measure separation to the tolerance of the consumer, with a witness point on each surface.
 - When only coordinates change, refit the hierarchy of a mesh and keep its original triangle ordinals, so that a witness still names its face.
 
 ## Layouts
@@ -30,9 +30,7 @@ description: Builds and queries curves, surfaces, solids, garment cuts and model
 - Key a measurement by whether it was supplied or drawn, because equal numbers can carry different limits.
 - The `affected` query returns an upper bound, so the caller verifies actual reads.
 
-## Chains
+## Joint ranges
 
-- Return the original reach error with the clamped pose, which alone cannot certify contact.
-- If the target coincides with the root, resolve the free direction from the reference pose or report it as undetermined.
 - Give each joint constraint one reader that every clamp, projection, score and validation calls, also where a range depends on another angle.
 - Evaluate a model at the requested angle, also past a stop, and name the passed limit beside the pose.
