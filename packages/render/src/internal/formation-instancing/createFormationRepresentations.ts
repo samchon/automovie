@@ -15,7 +15,6 @@ import { disposeFormationRepresentations } from "./disposeFormationRepresentatio
 import { fillMissingTiers } from "./fillMissingTiers";
 import { flattenInstancedModel } from "./flattenInstancedModel";
 
-
 /**
  * Construct the tier resources and bind their declared repertoire once.
  *
@@ -87,7 +86,6 @@ export function createFormationRepresentations(
       if (!flattened.success) errors.push(...flattened.errors);
       if (flattened.value === null) continue;
       const representation: IInstancedModelRepresentation<IAutoMovieRenderFormationCycle | null> = flattened.value;
-
       const tier: IFormationTierRepresentation = {
         ...representation,
         shadows: null,
