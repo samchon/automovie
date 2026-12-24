@@ -142,7 +142,7 @@ export function prepareHumanHeadHair(
     strands,
     shade,
     create: (blend: IHumanHairBlend | null = null): IHumanHairCover =>
-      coverHumanHair(strands, shade, centre, blend),
+      coverHumanHair(strands, shade, centre, shell, blend),
   };
 }
 

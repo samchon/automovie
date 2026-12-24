@@ -45,6 +45,8 @@ export function prepareHumanHairMaterials(): IHumanHairMaterials {
         humanHairCardMaterial(color, { shade: "shade", flow: "flow", cutoff }),
         ({ asset }: IAutoMovieTextureReference): THREE.Texture | undefined => pictures[asset],
       );
+      // The cards carry the shade of their place, and the picture that of each hair.
+      material.vertexColors = true;
       return {
         material,
         dispose(): void {

@@ -22,13 +22,15 @@ import { humanHairTint } from "./humanHairTint";
  * One shaft cannot hold a mixture and takes the swatch.
  *
  * @reference Humanoit at 7c9c898 (MIT), src/portrait/hair.js, the combed
- *   material of `hair`: roughness 0.669, a lobe stretched by 0.39 across the
+ *   material of `hair`: roughness 0.669 for a shaft, a lobe stretched by 0.39 across the
  *   strands, and a sheen at roughness 0.54 of 0.12 of the hair's own colour, without
  *   its index of 1.39; https://github.com/azakhary/humanoit
  * @reference Humanoit at ab8ca9cf (MIT), src/hair-studio/strand-detail.js,
  *   `shadeFiber`: a shaft reflects `0.28 + 0.72 f` of its gloss of 0.45. The
  *   share `f` of light from the front averages one half around a fibre, which
  *   gives 0.288; https://github.com/azakhary/humanoit
+ * @reference any-hair at 9279ff13 (Apache-2.0), addon/any_hair/core/card_setup.py,
+ *   `CardConfig`: roughness 0.38 of combed hair, without its thin coat.
  * @reference Marschner et al. 2003, "Light Scattering from Human Hair Fibers",
  *   doi:10.1145/882262.882345: the index 1.55 of keratin.
  *
@@ -53,7 +55,7 @@ export function humanHairMaterial(
       hex: null,
     },
     metallic: 0,
-    roughness: 0.669,
+    roughness: strands ? 0.38 : 0.669,
     ior: 1.55,
     // U runs across a strand, the way its round side spreads the light.
     ...(strands

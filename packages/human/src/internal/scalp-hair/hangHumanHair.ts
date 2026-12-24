@@ -1,4 +1,5 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanHairCranium } from "../hair-surface/IHumanHairCranium";
 import { HUMAN_HAIRLINE_SOFTNESS as SOFT } from "./HUMAN_HAIRLINE_SOFTNESS";
@@ -44,11 +45,9 @@ import { windHumanHair } from "./windHumanHair";
  * turn it back on itself.
  * A curl winds the contract's helix about the hair with its lock's phase.
  *
- * Cards of many hairs give the cover, and their cut edges read as blades where
- * they lie on top. So one hair in ten lies alone over its lock, and along the
- * face every hair of the soft hairline does. Beside the part a larger share does,
- * so that the scalp ends in hairs and not in the heads of cards. A hair alone is as wide as one real
- * hair. A root before the ear and under its top grows a sideburn, no longer than
+ * Cards of many hairs give the cover. Along the face every hair of the soft hairline
+ * lies alone, and beside the part a share does, so that the scalp ends in hairs and
+ * not in the heads of cards. A hair alone is as wide as one real hair. A root before the ear and under its top grows a sideburn, no longer than
  * the shortest baby hair.
  *
  * @reference charbaby src/charbaby/hair/qc_artist_grooms.py at 047e164d (MIT),
@@ -173,7 +172,7 @@ export function hangHumanHair(
     tones[i] = (0.58 + 0.9 * own.next()) * (loose ? 1.23 : 1);
     // How far the follicle lies from bare skin: the hairline, or the part over the crown.
     const beside: number = sides[i] === 0 ? Infinity : Math.abs(measureHumanHairPart(x, y, z));
-    const over: boolean = !baby && !loose && own.next() < OVER + (PARTED - OVER) * (1 - ease(0.002, 0.012, beside));
+    const over: boolean = !baby && !loose && own.next() < PARTED * (1 - ease(0.002, 0.012, beside));
     const bare: boolean = roots.edges[i]! < SOFT && x > -0.01;
     singles[i] = baby || loose || over || bare ? 1 : 0;
     // A baby hair is too short to reach the surface of the style.
@@ -225,7 +224,13 @@ export function hangHumanHair(
       for (let axis: number = 0; axis < 3; ++axis) positions[at + axis]! += centre[axis]!;
     }
   }
-  return { count, points, positions, radii, tones, keys, locks: { of: strandOf, sides, singles } };
+  return {
+    count, points, positions, radii, tones, keys,
+    locks: {
+      of: strandOf, sides, singles, tied: new Uint8Array(count), edges: roots.edges,
+      side: ([x, y, z]: AutoMovieVector3Tuple): number => sideOf(x, y, z),
+    },
+  };
 }
 
 /**
@@ -251,10 +256,7 @@ const GATHER: number = 0.3;
 /** Longest hair of a sideburn, the source's shortest baby hair, metres. */
 const SIDEBURN: number = 0.018;
 
-/** Share of the hairs that lie alone over their locks. */
-const OVER: number = 0.1;
-
-/** ESTIMATE: share of them that does so right beside the part. */
+/** ESTIMATE: share of the hairs right beside the part that lie alone over their locks. */
 const PARTED: number = 0.45;
 
 /** ESTIMATE: steps between the ends of the strands of a level cut, metres. */

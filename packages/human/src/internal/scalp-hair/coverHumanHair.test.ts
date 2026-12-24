@@ -5,7 +5,6 @@ import { test } from "vitest";
 import type { IHumanHairAtlas } from "./IHumanHairAtlas";
 import type { IHumanHairCard } from "./IHumanHairCard";
 import type { IHumanHairCover } from "./IHumanHairCover";
-import type { IHumanHairGroup } from "./IHumanHairGroup";
 import type { IHumanHairLocks } from "./IHumanHairLocks";
 import type { IHumanHairRandom } from "./IHumanHairRandom";
 import type { IHumanHairShade } from "./IHumanHairShade";
@@ -15,8 +14,6 @@ import { bakeHumanHairAtlas } from "./bakeHumanHairAtlas";
 import { colourHumanHair } from "./colourHumanHair";
 import { coverHumanHair } from "./coverHumanHair";
 import { createHumanHairRandom } from "./createHumanHairRandom";
-import { groupHumanHair } from "./groupHumanHair";
-import { layHumanHairCards } from "./layHumanHairCards";
 import { packHumanHairTiles } from "./packHumanHairTiles";
 
 const CENTRE: AutoMovieVector3Tuple = [0, 1.6, 0];
@@ -49,6 +46,9 @@ function hang(count: number): IHumanHairStrands & { readonly locks: IHumanHairLo
       of: Uint32Array.from({ length: count }, (_: unknown, i: number): number => Math.floor(i / 40)),
       sides: Int8Array.from({ length: count }, (_: unknown, i: number): number => i % 2 === 0 ? 1 : -1),
       singles: Uint8Array.from({ length: count }, (_: unknown, i: number): number => i % 10 === 0 ? 1 : 0),
+      tied: new Uint8Array(count),
+      edges: new Float64Array(count).fill(0.05),
+      side: ([, , z]: AutoMovieVector3Tuple): number => z > 0 ? 1 : -1,
     },
   };
 }
@@ -64,46 +64,18 @@ function order(count: number): number[] {
   return Array.from({ length: count }, (_: unknown, i: number): number => i);
 }
 
-test("groups hold every hair once, on one side of the part", (): void => {
-  const strands: ReturnType<typeof hang> = hang(300);
-  const groups: IHumanHairGroup[] = groupHumanHair(strands, strands.locks, order(300), 20);
-  assert.equal(groups.length, 20);
-  assert.deepEqual(groups.flatMap(({ members }) => members).sort((a: number, b: number): number => a - b), order(300));
-  for (const { members, leader } of groups) {
-    assert.ok(members.includes(leader));
-    assert.equal(new Set(members.map((hair: number): number => strands.locks.sides[hair]!)).size, 1);
-  }
-  // Hairs that lie on one another cannot be told apart, so they stay together.
-  const same: IHumanHairStrands = { ...strands, positions: strands.positions.map(
-    (_: number, at: number): number => strands.positions[at % (3 * POINTS)]!,
-  ) };
-  const alike: IHumanHairLocks = { ...strands.locks, sides: new Int8Array(300) };
-  assert.equal(groupHumanHair(same, alike, order(300), 20).length, 1);
-  assert.deepEqual(groupHumanHair(strands, strands.locks, [], 20), []);
-});
-
-test("strips lie over their hairs within the vertices they are given", (): void => {
-  const strands: ReturnType<typeof hang> = hang(300);
-  const cards: IHumanHairCard[] = layHumanHairCards(
-    strands, groupHumanHair(strands, strands.locks, order(300), 20), CENTRE, 200,
-  );
-  assert.ok(cards.reduce((sum: number, { rows, columns }) => sum + columns * rows.length, 0) <= 200);
-  for (const { rows, along, paths, group, length } of cards) {
-    assert.equal(rows[0], 0);
-    assert.equal(rows[rows.length - 1], POINTS - 1);
-    assert.ok(Math.abs(length - 0.2) < 1e-6);
-    for (let j: number = 1; j < POINTS; ++j) assert.ok(along[j]! > along[j - 1]!);
-    let beside: number = 0;
-    for (let m: number = 0; m < group.members.length; ++m)
-      for (let j: number = 0; j < POINTS; ++j) {
-        const at: number = 3 * (POINTS * m + j);
-        if (Math.abs(paths[at]!) > 1) ++beside;
-        if (j > 0) assert.ok(paths[at + 1]! > paths[at - 2]!, "a hair turns back on its strip");
-      }
-    // A strip is as wide as 95 of 100 hairs.
-    assert.ok(beside <= 0.05 * POINTS * group.members.length);
-  }
-});
+/** A flat upright strip of 20 cm that shows hairs side by side. */
+function lay(members: readonly number[], width: number): IHumanHairCard {
+  const stations: number[] = order(POINTS).map((k: number): number => k / (POINTS - 1));
+  return {
+    group: { members, leader: members[0]! }, columns: 2, rows: [0, POINTS - 1], length: 0.2, width,
+    rails: Float64Array.from(stations.flatMap((t: number): number[] =>
+      [-width / 2, -0.2 * t, 0.1, width / 2, -0.2 * t, 0.1])),
+    along: Float64Array.from(stations),
+    paths: Float64Array.from(members.flatMap((_: number, m: number): number[] =>
+      stations.flatMap((t: number): number[] => [1.8 * (m + 0.5) / members.length - 0.9, t, 0]))),
+  };
+}
 
 test("pictures share one texel size and never meet", (): void => {
   const strips: { width: number; length: number }[] = Array.from({ length: 40 }, (_: unknown, i: number) =>
@@ -127,11 +99,11 @@ test("a picture covers what its hairs cover, whatever the size of a texel", (): 
   const strands: ReturnType<typeof hang> = hang(2);
   const colours: Float32Array = new Float32Array(6 * POINTS).fill(0.5);
   const sky: Float32Array = new Float32Array(2 * POINTS).fill(1);
-  const [card]: IHumanHairCard[] = layHumanHairCards(strands, [{ members: [0], leader: 0 }], CENTRE, 100);
+  const card: IHumanHairCard = lay([0], 0.001);
   // One upright hair of 67 micrometres, which is drawn as a single thin one.
   const radii: Float32Array = new Float32Array(2 * POINTS).fill(0.0000335);
   for (const size of [64, 256]) {
-    const { tiles, shade, flow }: IHumanHairAtlas = bakeHumanHairAtlas({ ...strands, radii }, colours, sky, [card!], size);
+    const { tiles, shade, flow }: IHumanHairAtlas = bakeHumanHairAtlas({ ...strands, radii }, colours, sky, [card], size);
     const { x, y, width, height }: IHumanHairTile = tiles[0]!;
     let cover: number = 0;
     for (let row: number = y; row < y + height; ++row)
@@ -144,16 +116,15 @@ test("a picture covers what its hairs cover, whatever the size of a texel", (): 
         assert.equal(flow[at + 3], 255);
       }
     // Coverage is rounded to a byte in each texel.
-    assert.ok(Math.abs(cover - 0.000067 / card!.width) < 0.5 / 255, `${cover} at ${size}`);
+    assert.ok(Math.abs(cover - 0.000067 / card.width) < 0.5 / 255, `${cover} at ${size}`);
   }
 });
 
 test("a cut keeps as many texels as its hairs cover", (): void => {
   const strands: ReturnType<typeof hang> = hang(300);
   const { sky }: ReturnType<typeof light> = light(strands);
-  const cards: IHumanHairCard[] = layHumanHairCards(
-    strands, groupHumanHair(strands, strands.locks, order(300), 20), CENTRE, 400,
-  );
+  const cards: IHumanHairCard[] = Array.from({ length: 20 }, (_: unknown, i: number): IHumanHairCard =>
+    lay(order(15).map((hair: number): number => 15 * i + hair), 0.02));
   const { shade, cutoff }: IHumanHairAtlas = bakeHumanHairAtlas(strands, colourHumanHair(strands, sky, null), sky, cards, 256);
   let covered: number = 0;
   let kept: number = 0;
@@ -171,11 +142,13 @@ test("a cut keeps as many texels as its hairs cover", (): void => {
 test("hair in locks is covered by cards that face out, and single hairs stay", (): void => {
   const strands: ReturnType<typeof hang> = hang(300);
   const shade: IHumanHairShade = light(strands) as IHumanHairShade;
-  const { cards, ribbons }: IHumanHairCover = coverHumanHair(strands, shade, CENTRE, null);
+  const { cards, ribbons }: IHumanHairCover = coverHumanHair(strands, shade, CENTRE, null, null);
   assert.equal(ribbons.positions.length, 30 * 6 * POINTS);
-  const { positions, indices, normals, uvs }: IAutoMovieMesh = cards!.mesh;
+  const { positions, indices, normals, uvs, colors }: IAutoMovieMesh = cards!.mesh;
   assert.equal(normals!.length, positions.length);
   assert.ok(uvs!.every((value: number): boolean => value >= 0 && value <= 1));
+  assert.ok(colors!.every((value: number): boolean => value >= 0 && value <= 1));
+  assert.ok(indices!.length > 0 && indices!.length / 3 <= 60_000);
   for (let i: number = 0; i < indices!.length; i += 3) {
     const [a, b, c]: AutoMovieVector3Tuple[] = [0, 1, 2].map((k: number): AutoMovieVector3Tuple => {
       const at: number = 3 * indices![i + k]!;
@@ -186,10 +159,12 @@ test("hair in locks is covered by cards that face out, and single hairs stay", (
     const x: number = u[1]! * v[2]! - u[2]! * v[1]!;
     const z: number = u[0]! * v[1]! - u[1]! * v[0]!;
     assert.ok(x * a![0] + z * a![2] > 0, "a card faces the head");
+    // The locks hang on either side of a part, and no card goes from one to the other.
+    assert.ok(a![2] * b![2] > 0 && a![2] * c![2] > 0, "a card crosses the part");
   }
   // Hair without locks stays hair by hair.
   const { locks: _, ...loose }: ReturnType<typeof hang> = strands;
-  const single: IHumanHairCover = coverHumanHair(loose, shade, CENTRE, null);
+  const single: IHumanHairCover = coverHumanHair(loose, shade, CENTRE, null, null);
   assert.equal(single.cards, null);
   assert.equal(single.ribbons.positions.length, 300 * 6 * POINTS);
 });
