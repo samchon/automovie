@@ -11,8 +11,6 @@ The inspector and capture share one request. Use the capture and dev commands. R
 
 | Read | To |
 | --- | --- |
-| [Capture](capture.md) | Restore it or plan subjects, views, times and stills |
-| [Passes](passes.md) | Choose what to draw and mark measured findings |
+| [Capture](capture.md) | Restore it, plan subjects, views, times, passes and stills, or mark measured findings |
 | [Comparison](comparison.md) | Set two captures against each other |
 | [Correction rounds](correction-rounds.md) | Correct what a capture shows |
-| [Rendering cost](rendering-cost.md) | Measure what drawing costs |
