@@ -49,6 +49,7 @@ const config = {
         "services/AutoMovieKinematicsReportLocating.ts",
         "services/AutoMovieKinematicsRigAdmission.ts",
         "services/AutoMovieKinematicsRigAsking.ts",
+        "services/AutoMovieKinematicsSkinKeys.ts",
         "services/AutoMovieKinematicsSolveOrder.ts",
         "services/AutoMovieKinematicsStagingReading.ts",
         "services/AutoMovieKinematicsStagingReporting.ts",

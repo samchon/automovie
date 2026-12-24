@@ -40,6 +40,7 @@ export * from "./AutoMovieKinematicsReach";
 export * from "./AutoMovieKinematicsReportLocating";
 export * from "./AutoMovieKinematicsRigAdmission";
 export * from "./AutoMovieKinematicsRigAsking";
+export * from "./AutoMovieKinematicsSkinKeys";
 export * from "./AutoMovieKinematicsSolveOrder";
 export * from "./AutoMovieKinematicsStagingReading";
 export * from "./AutoMovieKinematicsStagingReporting";
