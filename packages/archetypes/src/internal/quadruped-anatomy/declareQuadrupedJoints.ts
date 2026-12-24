@@ -18,8 +18,9 @@ export function declareQuadrupedJoints({
   carried,
   ears,
 }: IDeclareQuadrupedBodyProps): readonly IAutoMovieModelJoint<AutoMovieArchetypeQuadrupedBody.Bone>[] {
+  // An ear that points level or down hangs, however it is stated.
   const ranges: ReturnType<typeof rangesQuadrupedJoints> =
-    rangesQuadrupedJoints(angles, body.head.ears !== undefined);
+    rangesQuadrupedJoints(angles, (body.head.ears?.direction.y ?? 0) > 0);
   const eared: boolean = ears === true || body.head.ears !== undefined;
   const face: Readonly<Partial<
     Record<AutoMovieArchetypeQuadrupedBody.Bone, boolean>>
