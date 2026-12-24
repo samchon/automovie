@@ -27,6 +27,6 @@ For what is not reached the answer is the reading with the least distance left, 
 
 ## @evidence .agents/skills/engine-contracts/clauses.md#promise-on-unrelated-rigs
 
-`AutoMovieKinematicsMeetingTime.test.ts` reads no rig. It has targets that rest, come closer, flee and cross, one and two that go, limits of speed and of its change, a speed at the contact, wanted times and a detour, each with a second by hand, and 300 targets of random cubics against a scan of all seconds with a law of the distance of its own. The cases with an answer beside a finding were added on 2026-12-24 and have not run yet.
+`AutoMovieKinematicsMeetingTime.test.ts` reads no rig. It has targets that rest, come closer, flee and cross, one and two that go, limits of speed and of its change, a speed at the contact, wanted times and a detour, each with a second by hand, and 300 targets of random cubics against a scan of all seconds with a law of the distance of its own. Targets that are never met are given with the nearest second that stands beside their finding.
 
 - satisfied: true

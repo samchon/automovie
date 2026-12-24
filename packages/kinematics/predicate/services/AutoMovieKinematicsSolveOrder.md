@@ -21,6 +21,6 @@ It has no constant, tolerance or limit.
 
 `AutoMovieKinematicsSolveOrder.test.ts` counts parts by hand on a body with two carriers, a driven chain, a load that two hold, bodies that carry each other, and a rig whose couplings tie its joints. It gives the bodies other names, lists the statements in 100 other orders and leaves roots known. For 200 random sets of statements a search of its own decides which unknowns reach each other, and must find the same parts. For the same sets it moves unknowns of one part and measures that the statements of the other parts do not change. The function has no refusal, because a ring is one part.
 
-The tests are written and were not run, so the promise is not confirmed. Repair: run the file, and correct what fails.
+The tests passed in a run of this file alone. The promise is confirmed when they have passed in CI.
 
 - satisfied: false
