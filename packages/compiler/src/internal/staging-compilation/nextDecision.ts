@@ -1,0 +1,155 @@
+import type {
+  IAutoMovieJudgement,
+  IAutoMovieResolvedStaging,
+  IAutoMovieResolvedStatement,
+  IAutoMovieStagedMotion,
+  IAutoMovieStagingCycleEnd,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
+import { AutoMovieKinematicsConditionJudging } from "@automovie/kinematics";
+
+import type { IDecision } from "./IDecision";
+import type { ILeg } from "./ILeg";
+import type { IPasses } from "./IPasses";
+import type { ITimed } from "./ITimed";
+import { bodiesOfStatement } from "./bodiesOfStatement";
+import { declaredCycle } from "./declaredCycle";
+import { locateStatement } from "./locateStatement";
+import { momentKeys } from "./momentKeys";
+import { stagingFinding } from "./stagingFinding";
+
+/** The order in which moments of one second are taken. */
+const ORDER: readonly IDecision.Kind[] = ["event", "cut", "choice", "run"];
+
+/** A moment at which something is decided, with its second. */
+interface IComing extends IDecision.IMoment {
+  readonly second: number;
+}
+
+/** An event that was judged as far as its bodies are finished. */
+interface IJudged {
+  readonly event: IAutoMovieResolvedStatement;
+  readonly judgement: IAutoMovieJudgement;
+  readonly errors: readonly IPasses.IFinding[];
+}
+
+/**
+ * Find the next second at which something is decided, or `null` when nothing is up to the end.
+ *
+ * An event is looked for in the finished movement alone. So one that is found is certain when
+ * every step that begins before it has ended, and until then an earlier one may still come. The
+ * moments of the plan are known without a movement: the first call-off of something in force,
+ * the moments of choices and the ends of cycles that finish their pass.
+ *
+ * Events within the tolerance of time come at one second, the first of them. One that lies
+ * within it beside a moment of the plan comes with that moment.
+ *
+ * Where nobody can tell whether an event has come before, that is told beside the answer.
+ *
+ * @param props.staging The staging as it was read, in the numbers of `timed`. The one that is
+ *   played does not hold the events that have not come.
+ * @param props.cut Number of the moment that calls off the first statement in force, or `null`.
+ * @param props.motion The movement as far as it is worked out.
+ * @param props.finished The second up to which each body is finished.
+ */
+export function nextDecision(props: {
+  readonly staging: IAutoMovieResolvedStaging;
+  readonly timed: Pick<ITimed, "staging" | "schedule">;
+  readonly cut: number | null;
+  readonly motion: IAutoMovieStagedMotion;
+  readonly leg: Pick<ILeg, "second" | "passed">;
+  readonly finished: Float64Array;
+}): IAutoMovieStagingResult<IDecision | null, IDecision | null> {
+  const { staging, timed, cut, motion, leg, finished } = props;
+  const { seconds } = timed.schedule;
+  const tolerance: number = staging.staging.tolerance.time;
+  const keys: readonly string[] = momentKeys(staging);
+  const planned: readonly IComing[] = listPlanned();
+  const judged: readonly IJudged[] = staging.statements.flatMap(judge);
+  const events: readonly IComing[] = judged.flatMap(({ event: { from }, judgement: { first } }): readonly IComing[] =>
+    first === null ? [] : [{ type: "event", moment: from, second: first }],
+  );
+
+  const second: number = Math.min(...planned.map((one) => one.second), ...events.map(settledSecond));
+  const moments: readonly IDecision.IMoment[] = [
+    ...events.filter((one) => one.second <= second + tolerance),
+    ...planned.filter((one) => one.second === second),
+  ]
+    .sort((a, b) => ORDER.indexOf(a.type) - ORDER.indexOf(b.type) || a.moment - b.moment)
+    .map(({ type, moment }) => ({ type, moment }));
+  const value: IDecision | null = second === Infinity ? null : { second, moments };
+  const errors: readonly IPasses.IFinding[] = judged.flatMap(tellOpen);
+  return errors.length === 0 ? { success: true, value } : { success: false, value, errors };
+
+  /** The second of an event, or that of a moment of the plan which nobody can tell from it. */
+  function settledSecond(event: IComing): number {
+    const near: readonly number[] = planned.map((one) => one.second).filter((one) => Math.abs(one - event.second) <= tolerance);
+    return near.length === 0 ? event.second : Math.min(...near);
+  }
+
+  function listPlanned(): readonly IComing[] {
+    const all: IDecision.IMoment[] = [];
+    const at: number[] = [];
+    const add = (type: IDecision.Kind, moment: number, known: number): void => {
+      // One that waits for something that has not come is decided in a later leg.
+      if (Number.isNaN(seconds[known]!)) return;
+      all.push({ type, moment });
+      at.push(Math.max(leg.second, seconds[known]!));
+    };
+    if (cut !== null) add("cut", cut, cut);
+    for (const { moment } of staging.choices) {
+      // It never comes while it is open, but the moment that the author names does.
+      const named: number | undefined = staging.durations.find(({ to, least, most }) => to === moment && least === 0 && most === 0)?.from;
+      if (named !== undefined) add("choice", moment, named);
+    }
+    for (const { address, until } of staging.cycles) {
+      const end: IAutoMovieStagingCycleEnd | undefined = declaredCycle(staging.staging.statements, address)?.until;
+      if (end?.type === "moment" && end.pass === "finished") add("run", until, until);
+    }
+    return all.map((one, index) => ({ ...one, second: at[index]! }));
+  }
+
+  /** Judge a statement when it is an event that has not come yet and may come now. */
+  function judge(event: IAutoMovieResolvedStatement): readonly IJudged[] {
+    const { statement, from } = event;
+    if (statement.type !== "instant" || statement.at?.type !== "event" || leg.passed.has(keys[from]!)) return [];
+    const start: number = Math.max(
+      leg.second,
+      ...staging.durations.filter(({ to, least }) => to === from && least !== -Infinity).map((one) => seconds[one.from]! + one.least),
+    );
+    const end: number = Math.min(motion.interval.end, ...bodiesOfStatement(staging.statements, event).map((body) => finished[body]!));
+    // The second of what it waits for is no number while that has not come, and then this is false too.
+    if (!(start <= end)) return [];
+    const answer: IAutoMovieStagingResult<IAutoMovieJudgement, IAutoMovieJudgement> = AutoMovieKinematicsConditionJudging.judge({
+      staging: timed.staging,
+      schedule: timed.schedule,
+      motion,
+      statement: event,
+      interval: { start, end },
+      side: "right",
+      first: true,
+    });
+    return [{ event, judgement: answer.value, errors: answer.success ? [] : answer.errors }];
+  }
+
+  /** Tell the time before the end of the leg in which an event may have come unseen. */
+  function tellOpen({ event, judgement, errors: found }: IJudged): readonly IPasses.IFinding[] {
+    const segments: readonly (string | number)[] = locateStatement(staging.staging.statements, event.address);
+    if (moments.some(({ type, moment }) => type === "event" && moment === event.from)) return found.map((one) => ({ ...one, segments }));
+    const open: IAutoMovieJudgement.IWindow | undefined = judgement.windows.find(
+      ({ interval, outcome }) => interval.start < second && (outcome.type === "undecided" || outcome.type === "untested"),
+    );
+    if (open === undefined) return [];
+    const { start, end } = open.interval;
+    return [
+      stagingFinding({
+        kind: "undecided",
+        segments,
+        value: [start, end],
+        expected: "An event of which it can be told whether it comes",
+        reason: `From ${start} to ${end} s nobody can tell whether "${event.address.path.join("/")}" comes true. It is played as if it does not.`,
+        fix: "State what the measure lacks there, or let the event wait from a later moment.",
+      }),
+    ];
+  }
+}
