@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
+import { finishOf } from "./finishOf";
 
 /**
  * A bridge, ramp or flight of stairs, as a declaration for the environment
@@ -29,7 +30,7 @@ export function declareEnvironmentPassage(
     form: declareForm(props),
     width: props.width,
     ...(props.clearHeight === undefined ? {} : { headroom: props.clearHeight }),
-    finish: { color: props.color, metallic: 0, roughness: 1 },
+    finish: finishOf(props.color, props.finish),
   };
 }
 

@@ -33,15 +33,18 @@ const ENDS = ["Front", "Back"] as const;
  * outer doors.
  *
  * @param cloth What was measured of the canvas, for limp flaps.
+ * @param build What holds the tent up and out.
+ * @param colors The color of each part.
  */
 export function declareTent(
   draw: IAutoMovieModelDraw<Dimension>,
   location: IAutoMovieCompilerLocation | undefined,
   id: string | undefined,
   cloth: AutoMovieArchetypeTent.IParams["cloth"],
+  build: Readonly<AutoMovieArchetypeTent.IBuild>,
+  colors: Readonly<Record<AutoMovieArchetypeTent.Colored, string>>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeTent.Affordance, Dimension> {
-  const outer: string = "#c9c2a8";
-  const inner: string = "#e6e1d2";
+  const { outer, inner } = colors;
   const doors = declareTentDoors(cloth, outer);
   const canvas: Bind = quantity("canvas");
   const centre: Bind = quantity("centre");
@@ -76,7 +79,7 @@ export function declareTent(
     },
   });
 
-  const parts: Part[] = [...declareTentFrame(), ...doors.parts];
+  const parts: Part[] = [...declareTentFrame(build, colors), ...doors.parts];
   const connections: Connection[] = [...doors.connections];
   for (const [side, x] of [
     ["Left", 1],
@@ -192,7 +195,7 @@ export function declareTent(
       difference(cabinWidth, scaled(2, canvas)),
       canvas,
       cabinDepth,
-      "#6d7468",
+      colors.groundsheet,
     ),
   );
   connections.push(placeAt("groundsheet", {}, { y: "min" }));

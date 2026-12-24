@@ -7,6 +7,7 @@ import type {
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { FIRE_RING_BANDS } from "../../internal/outdoor-structures/FIRE_RING_BANDS";
+import { FIRE_RING_COLORS } from "../../internal/outdoor-structures/FIRE_RING_COLORS";
 import { FIRE_RING_SEGMENTS } from "../../internal/outdoor-structures/FIRE_RING_SEGMENTS";
 import { FIRE_RING_UNITS } from "../../internal/outdoor-structures/FIRE_RING_UNITS";
 import { createFireRingArchetype } from "../../internal/outdoor-structures/createFireRingArchetype";
@@ -64,6 +65,12 @@ export namespace AutoMovieArchetypeFireRing {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     FIRE_RING_UNITS;
 
+  /** The part that has a color of its own: `wall`, the plates. */
+  export type Colored = "wall";
+
+  /** The authored colors of a ring whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = FIRE_RING_COLORS;
+
   /**
    * Source location, kind, source and any free dimension, inside its band where
    * the source is published.
@@ -86,6 +93,9 @@ export namespace AutoMovieArchetypeFireRing {
      * @minimum 3
      */
     plates?: number;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** The model's id, unique in a scene; `fireRing` when absent. */
     id?: string;

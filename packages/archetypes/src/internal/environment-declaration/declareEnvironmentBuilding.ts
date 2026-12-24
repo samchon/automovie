@@ -1,7 +1,6 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieEnvironmentBuilding,
-  IAutoMovieEnvironmentFinish,
   IAutoMovieEnvironmentLevel,
   IAutoMovieEnvironmentMass,
   IAutoMovieEnvironmentOpening,
@@ -16,6 +15,7 @@ import type { IAutoMovieArchetypeEnvironmentBuildingFootprint } from "../../envi
 import { BUILDING_FLOOR } from "./BUILDING_FLOOR";
 import { declareBuildingDoor } from "./declareBuildingDoor";
 import { declareBuildingWindow } from "./declareBuildingWindow";
+import { finishOf } from "./finishOf";
 
 /**
  * A building of levels or an exterior mass, as a declaration for the environment
@@ -30,12 +30,7 @@ export function declareEnvironmentBuilding(
   props: AutoMovieArchetypeEnvironment.IBuildingProps,
   seed?: number,
 ): IAutoMovieEnvironmentBuilding | IAutoMovieEnvironmentMass {
-  const finish: IAutoMovieEnvironmentFinish = {
-    color: props.color,
-    metallic: 0,
-    roughness: 1,
-    ...props.finish,
-  };
+  const finish = finishOf(props.color, props.finish);
   if (props.type === "exterior")
     return {
       type: "mass",

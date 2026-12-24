@@ -19,6 +19,7 @@ export function declareFireRing(
   location: IAutoMovieCompilerLocation | undefined,
   id: string | undefined,
   plates: number,
+  colors: Readonly<Record<AutoMovieArchetypeFireRing.Colored, string>>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeFireRing.Affordance,
   Dimension
@@ -37,7 +38,7 @@ export function declareFireRing(
     parts: [
       {
         id: "plate",
-        color: "#3a3a3a",
+        color: colors.wall,
         surface: "steel",
         shape: {
           type: "tube",

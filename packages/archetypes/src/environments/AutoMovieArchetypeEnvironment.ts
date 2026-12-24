@@ -314,7 +314,10 @@ export namespace AutoMovieArchetypeEnvironment {
     /** SRGB exterior and partition swatch. */
     readonly color: string;
 
-    /** What else the walls look like and are made of; dull and no metal when absent. */
+    /**
+     * What else the walls look like and are made of. Without a material they are
+     * dull and no metal where this states nothing.
+     */
     readonly finish?: Omit<IAutoMovieEnvironmentFinish, "color">;
   }
 
@@ -499,6 +502,11 @@ export namespace AutoMovieArchetypeEnvironment {
     readonly clearHeight?: number;
     /** SRGB finish swatch. */
     readonly color: string;
+    /**
+     * What else the span looks like and is made of. Without a material it is dull
+     * and no metal where this states nothing.
+     */
+    readonly finish?: Omit<IAutoMovieEnvironmentFinish, "color">;
   }
 
   /** A level bridge span. */

@@ -8,6 +8,8 @@ import type {
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { TENT_BANDS } from "../../internal/outdoor-structures/TENT_BANDS";
+import { TENT_BUILD } from "../../internal/outdoor-structures/TENT_BUILD";
+import { TENT_COLORS } from "../../internal/outdoor-structures/TENT_COLORS";
 import { TENT_UNITS } from "../../internal/outdoor-structures/TENT_UNITS";
 import { createTentArchetype } from "../../internal/outdoor-structures/createTentArchetype";
 
@@ -19,7 +21,7 @@ export namespace AutoMovieArchetypeTent {
    *
    * A performer walks in through an outer door and an inner one, past the pole in
    * the middle of the cabin. Two flaps shut each outer door. Guy lines run from the
-   * eaves to pegs as far out as the walls are high. The mass is the packed tent's. A
+   * eaves to pegs. The mass is the packed tent's. A
    * `specimen` is a tent of the same form in its author's sizes.
    *
    * @param params Source location, kind and any dimension the author fixes.
@@ -99,6 +101,50 @@ export namespace AutoMovieArchetypeTent {
    */
   export type Source = "published" | "specimen";
 
+  /** What holds a tent up and out. */
+  export interface IBuild {
+    /** Radius of every pole, metres. */
+    pole: number;
+
+    /** Radius of a guy line, metres. */
+    line: number;
+
+    /** How far out of the side walls the pegs stand, in heights of the wall. */
+    reach: number;
+
+    /** The pegs of the guy lines. */
+    peg: IPeg;
+  }
+
+  /** A driven peg, metres. */
+  export interface IPeg {
+    radius: number;
+
+    /** What it shows over the ground, where its line is tied. */
+    stands: number;
+  }
+
+  /** The build of a tent whose author states none; all of it is authored. */
+  export const BUILD: Readonly<IBuild> = TENT_BUILD;
+
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `outer`: the cloth of the outer tent, with the flaps of its doors.
+   * - `inner`: the cloth of the inner tent.
+   * - `groundsheet`, `poles`, `lines`, `pegs`: each its own.
+   */
+  export type Colored =
+    | "outer"
+    | "inner"
+    | "groundsheet"
+    | "poles"
+    | "lines"
+    | "pegs";
+
+  /** The authored colors of a tent whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = TENT_COLORS;
+
   /**
    * Source location, kind, source and any free dimension, inside its band where
    * the source is published.
@@ -118,6 +164,12 @@ export namespace AutoMovieArchetypeTent {
      * doors are limp and hang from their seams; without it they turn as one piece.
      */
     cloth?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
+
+    /** What holds the tent up and out, over {@link BUILD}. */
+    build?: Readonly<Partial<IBuild>>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** The model's id, unique in a scene; `tent` when absent. */
     id?: string;

@@ -3,6 +3,8 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeTent } from "../../models/nature/AutoMovieArchetypeTent";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { TENT_BANDS } from "./TENT_BANDS";
+import { TENT_BUILD } from "./TENT_BUILD";
+import { TENT_COLORS } from "./TENT_COLORS";
 import { TENT_UNITS } from "./TENT_UNITS";
 import { declareTent } from "./declareTent";
 
@@ -11,7 +13,7 @@ export function createTentArchetype(
   params: AutoMovieArchetypeTent.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeTent.Affordance, Dimension> {
-  const { kind, id, location, source, cloth, ...fixed } = params;
+  const { kind, id, location, source, cloth, build, colors, ...fixed } = params;
   return declareTent(
     {
       family: "tent",
@@ -77,6 +79,8 @@ export function createTentArchetype(
     location,
     id,
     cloth,
+    { ...TENT_BUILD, ...build },
+    { ...TENT_COLORS, ...colors },
   );
 }
 

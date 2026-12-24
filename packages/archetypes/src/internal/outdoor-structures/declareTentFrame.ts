@@ -13,9 +13,15 @@ type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
 /**
  * What holds a tent up and out: a ridge pole on an upright in the middle of the
  * cabin, a pole at each corner of the frame, and three guy lines on each side
- * that run from the eaves to a peg as far out as the wall is high.
+ * that run from the eaves to a peg.
+ *
+ * @param build How thick they are and where the pegs stand.
+ * @param colors The color of each.
  */
-export function declareTentFrame(): readonly Part[] {
+export function declareTentFrame(
+  { pole, line, reach, peg }: Readonly<AutoMovieArchetypeTent.IBuild>,
+  colors: Readonly<Record<"poles" | "lines" | "pegs", string>>,
+): readonly Part[] {
   const ridge = quantity<Dimension>("ridge");
   const centre = quantity<Dimension>("centre");
   const wall = quantity<Dimension>("wall");
@@ -29,13 +35,13 @@ export function declareTentFrame(): readonly Part[] {
   // The ridge pole touches both slopes of the roof from below.
   const bearer: Bind = difference<Dimension>(
     centre,
-    scaled<Dimension>(POLE, {
+    scaled<Dimension>(pole, {
       function: "sqrt",
       of: sum<Dimension>(1, { operator: "*", left: slope, right: slope }),
     }),
   );
-  const corner = difference<Dimension>(halfWidth, sum<Dimension>(canvas, POLE));
-  const end = difference<Dimension>(scaled<Dimension>(0.5, ridge), POLE);
+  const corner = difference<Dimension>(halfWidth, sum<Dimension>(canvas, pole));
+  const end = difference<Dimension>(scaled<Dimension>(0.5, ridge), pole);
   const bar = (id: string, color: string, radius: number, from: IPlace, to: IPlace): Part => ({
     id,
     color,
@@ -47,20 +53,20 @@ export function declareTentFrame(): readonly Part[] {
     },
   });
   return [
-    bar("poleRidge", STEEL, POLE, { y: bearer, z: scaled<Dimension>(-0.5, ridge) }, { y: bearer, z: scaled<Dimension>(0.5, ridge) }),
-    bar("poleMiddle", STEEL, POLE, { y: canvas }, { y: difference<Dimension>(bearer, POLE) }),
+    bar("poleRidge", colors.poles, pole, { y: bearer, z: scaled<Dimension>(-0.5, ridge) }, { y: bearer, z: scaled<Dimension>(0.5, ridge) }),
+    bar("poleMiddle", colors.poles, pole, { y: canvas }, { y: difference<Dimension>(bearer, pole) }),
     ...SIDES.flatMap(([side, x]) => [
       ...ENDS.map(([name, z]) => {
         const at = { x: scaled<Dimension>(x, corner), z: scaled<Dimension>(z, end) };
-        return bar(`pole${name}${side}`, STEEL, POLE, at, { ...at, y: wall });
+        return bar(`pole${name}${side}`, colors.poles, pole, at, { ...at, y: wall });
       }),
       ...ROWS.flatMap(([row, z]) => {
         const along: Bind = scaled<Dimension>(0.5 * z, ridge);
-        const out: Bind = scaled<Dimension>(x, sum<Dimension>(halfWidth, wall));
-        const top: IPlace = { x: out, y: PEG.stands, z: along };
+        const out: Bind = scaled<Dimension>(x, sum<Dimension>(halfWidth, scaled<Dimension>(reach, wall)));
+        const top: IPlace = { x: out, y: peg.stands, z: along };
         return [
-          bar(`line${row}${side}`, ROPE, LINE, { x: scaled<Dimension>(x, halfWidth), y: wall, z: along }, top),
-          bar(`peg${row}${side}`, STEEL, PEG.radius, { x: out, z: along }, top),
+          bar(`line${row}${side}`, colors.lines, line, { x: scaled<Dimension>(x, halfWidth), y: wall, z: along }, top),
+          bar(`peg${row}${side}`, colors.pegs, peg.radius, { x: out, z: along }, top),
         ];
       }),
     ]),
@@ -72,11 +78,3 @@ type IPlace = { x?: Bind; y?: Bind; z?: Bind };
 const SIDES = [["Left", 1], ["Right", -1]] as const;
 const ENDS = [["Front", 1], ["Back", -1]] as const;
 const ROWS = [["Front", 1], ["Middle", 0], ["Back", -1]] as const;
-
-/** Authored radii of a pole and of a guy line, and what a driven peg shows over the ground, metres. */
-const POLE: number = 0.0125;
-const LINE: number = 0.003;
-const PEG = { radius: 0.005, stands: 0.04 } as const;
-
-const STEEL: string = "#9aa0a4";
-const ROPE: string = "#d9d5c6";

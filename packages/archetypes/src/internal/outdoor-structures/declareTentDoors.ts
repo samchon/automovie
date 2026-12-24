@@ -19,6 +19,7 @@ type Declaration = IAutoMovieModelDeclaration<AutoMovieArchetypeTent.Affordance,
  * measures it turns about its seam as one piece.
  *
  * @param cloth What was measured of the canvas.
+ * @param color The color of the outer tent.
  */
 export function declareTentDoors(
   cloth: AutoMovieArchetypeTent.IParams["cloth"],
