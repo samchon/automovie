@@ -10,6 +10,7 @@ import { humanCaptureChinToChest } from "./humanCaptureChinToChest";
 import { humanCaptureDialoguePoses } from "./humanCaptureDialoguePoses";
 import { prepareHumanCaptureLimit } from "./prepareHumanCaptureLimit";
 import { prepareHumanCapturePalmReach } from "./prepareHumanCapturePalmReach";
+import { prepareHumanCapturePose } from "./prepareHumanCapturePose";
 import type { IHumanCapturePhrase } from "./viseme/IHumanCapturePhrase";
 
 /**
@@ -30,10 +31,11 @@ export function listHumanCaptureCombinedActions(
     prepareHumanCaptureLimit(skeleton);
   const poses: ReturnType<typeof humanCaptureDialoguePoses> =
     humanCaptureDialoguePoses(limit);
+  const poseOf: ReturnType<typeof prepareHumanCapturePose> = prepareHumanCapturePose(prepared);
   function pose(
     entry: IHumanCapturePoseEntry,
   ): IHumanCaptureAction["sample"]["pose"] {
-    return { skeleton: skeleton.id, root: null, joints: [...entry.joints] };
+    return poseOf(entry.joints);
   }
   const actions: IHumanCaptureAction[] = [
     {

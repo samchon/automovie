@@ -2,6 +2,7 @@ import type { IAutoMovieBone } from "./IAutoMovieBone";
 import type { IAutoMovieHelperBone } from "./IAutoMovieHelperBone";
 import type { IAutoMovieHelperDriver } from "./IAutoMovieHelperDriver";
 import type { IAutoMovieHelperFloor } from "./IAutoMovieHelperFloor";
+import type { IAutoMovieJointFollow } from "./IAutoMovieJointFollow";
 import type { IAutoMovieJointSumLimit } from "./IAutoMovieJointSumLimit";
 
 /**
@@ -37,6 +38,13 @@ export interface IAutoMovieSkeleton {
    * for a bone without a constraint of its own; an empty list sets none.
    */
   sumLimits?: IAutoMovieJointSumLimit[];
+
+  /**
+   * Joints that turn along when the segment they carry is raised. Omitted, the
+   * humanoid defaults hold; an empty list sets none. A pose is completed with
+   * them where a caller asks for it, before it is clamped or judged.
+   */
+  follows?: IAutoMovieJointFollow[];
 
   /**
    * Helper joints a pose moves beyond the humanoid bones, such as tongue

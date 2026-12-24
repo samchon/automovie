@@ -27,6 +27,7 @@ import { validateAffordanceArticulation } from "./validateAffordanceArticulation
 import { validateExpressionJoints } from "./validateExpressionJoints";
 import { validateExtents } from "./validateExtents";
 import { validateJointConstraint } from "./validateJointConstraint";
+import { validateJointFollows } from "./validateJointFollows";
 import { validateJointSumLimits } from "./validateJointSumLimits";
 import { validateLookAt } from "./validateLookAt";
 import { validateMaterialLobes } from "./validateMaterialLobes";
@@ -216,6 +217,7 @@ export function validateModel(
   });
 
   if (model.skeleton !== null) {
+    validateJointFollows(model.skeleton, `${path}.skeleton`, collector);
     validateJointSumLimits(model.skeleton, `${path}.skeleton`, collector);
     validateSkeletonHelpers(model.skeleton, `${path}.skeleton`, collector);
   }

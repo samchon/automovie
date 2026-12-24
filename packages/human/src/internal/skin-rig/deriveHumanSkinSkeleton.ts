@@ -1,4 +1,7 @@
-import { AutoMovieGeometryHumanoidRomOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryHumanoidRomOperations,
+  AutoMovieGeometryPoseResolutionOperations,
+} from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieSkinJoint,
@@ -438,7 +441,12 @@ export function deriveHumanSkinSkeleton(
       [entry.bone, [...entry.frame.origin]]));
 
   return {
-    skeleton: { id: skeletonId, bones },
+    skeleton: {
+      id: skeletonId,
+      bones,
+      // The skin is bound with its arms a little raised, and rests as bound.
+      follows: AutoMovieGeometryPoseResolutionOperations.settleJointFollows({ id: skeletonId, bones }),
+    },
     jointAxes,
     restFrames,
     jointPositions,

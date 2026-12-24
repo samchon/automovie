@@ -26,6 +26,7 @@ export type * from "./IAutoMovieHelperSegmentTwist";
 export type * from "./IAutoMovieHelperSlide";
 export type * from "./IAutoMovieJointAxes";
 export type * from "./IAutoMovieJointConstraint";
+export type * from "./IAutoMovieJointFollow";
 export type * from "./IAutoMovieJointSumLimit";
 export type * from "./IAutoMovieRigLocalTransform";
 export type * from "./IAutoMovieSkeleton";

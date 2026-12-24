@@ -20,6 +20,7 @@ import { listHumanCaptureBodyFrames } from "./listHumanCaptureBodyFrames";
 import { listHumanHipFlexionFrames } from "./listHumanHipFlexionFrames";
 import { listHumanLegCloseups } from "./listHumanLegCloseups";
 import { prepareHumanCaptureCamera } from "./prepareHumanCaptureCamera";
+import { prepareHumanCapturePose } from "./prepareHumanCapturePose";
 import { prepareHumanCapturePalmReach } from "./prepareHumanCapturePalmReach";
 import { prepareHumanCaptureRegion } from "./prepareHumanCaptureRegion";
 import type { IHumanVisemeScene } from "./viseme/IHumanVisemeScene";
@@ -56,6 +57,7 @@ export function buildHumanCaptureBodyMatrix(
     ),
     kind,
   );
+  const poseOf: ReturnType<typeof prepareHumanCapturePose> = prepareHumanCapturePose(prepared);
   const byEntry: Map<number, IHumanCaptureAction> = new Map();
   const samples: Map<IHumanCaptureAction, IAutoMovieMotionSample> = new Map();
   const frames: Pick<IHumanCaptureActionFrame, "action" | "view">[] = [];
@@ -65,7 +67,7 @@ export function buildHumanCaptureBodyMatrix(
       action = {
         name: entry.name,
         sample: {
-          pose: { skeleton: prepared.skeleton.id, root: null, joints: [...entry.joints] },
+          pose: poseOf(entry.joints),
           expression: null,
         },
       };

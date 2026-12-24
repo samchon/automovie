@@ -14,6 +14,7 @@ import { test } from "vitest";
 import { prepareHumanSkinTube } from "../../internal/test/skin-rig/prepareHumanSkinTube";
 import type { IHumanCapturePoseEntry } from "./IHumanCapturePoseEntry";
 import { listHumanCaptureBodyEntries } from "./listHumanCaptureBodyEntries";
+import { prepareHumanCapturePose } from "./prepareHumanCapturePose";
 
 function prepareTube(): IAutoMovieHumanPreparedSkin {
   return prepareHumanSkinTube(false).skin;
@@ -43,14 +44,11 @@ test("combined limit poses use each side's own clinical endpoint", (): void => {
   const hand: IHumanCapturePoseEntry = entries.find(
     (entry: IHumanCapturePoseEntry): boolean => entry.name === "hand-spread",
   )!;
-  // The clinical endpoint includes the girdle's share of the elevation.
-  const elevation = (side: "left" | "right"): number =>
-    raised.joints
-      .filter(
-        (joint: IAutoMovieJointPose): boolean =>
-          joint.bone === `${side}Shoulder` || joint.bone === `${side}UpperArm`,
-      )
-      .reduce((sum: number, joint: IAutoMovieJointPose): number => sum + (joint.abduction ?? 0), 0);
+  // The clinical endpoint includes the girdle's share, which stays open here.
+  const elevation = (side: "left" | "right"): number | null => {
+    assert.ok(raised.joints.every((joint): boolean => joint.bone !== `${side}Shoulder`));
+    return raised.joints.find((joint): boolean => joint.bone === `${side}UpperArm`)!.abduction;
+  };
   assert.equal(elevation("left"), 156);
   assert.equal(elevation("right"), 162);
   assert.equal(
@@ -71,6 +69,7 @@ test("combined limit poses use each side's own clinical endpoint", (): void => {
 test("no capture pose raises a humerus past its clinical shoulder limit", (): void => {
   const prepared: IAutoMovieHumanPreparedSkin = prepareTube();
   const instance: IAutoMovieHumanSkinInstance = prepared.instantiate();
+  const poseOf: ReturnType<typeof prepareHumanCapturePose> = prepareHumanCapturePose(prepared);
   const limits: Record<"abduction" | "flexion", number> = {
     abduction: Math.max(
       ...prepared.skeleton.bones
@@ -94,7 +93,7 @@ test("no capture pose raises a humerus past its clinical shoulder limit", (): vo
     const exceeded: string[] = [];
     for (const entry of listHumanCaptureBodyEntries(prepared.skeleton)) {
       if (!entry.joints.some((joint: IAutoMovieJointPose): boolean => /UpperArm$/.test(joint.bone))) continue;
-      instance.applyPose({ skeleton: prepared.skeleton.id, root: null, joints: [...entry.joints] });
+      instance.applyPose(poseOf(entry.joints));
       const lateral: THREE.Vector3 = point("leftUpperLeg").sub(point("rightUpperLeg")).normalize();
       const rough: THREE.Vector3 = point("hips").sub(point("upperChest")).normalize();
       const forward: THREE.Vector3 = new THREE.Vector3().crossVectors(lateral, rough).normalize();
@@ -127,15 +126,12 @@ test("no capture pose raises a humerus past its clinical shoulder limit", (): vo
 test("the prepared skin admits every whole-body pose, including the spread thumb", (): void => {
   const prepared: IAutoMovieHumanPreparedSkin = prepareTube();
   const instance: IAutoMovieHumanSkinInstance = prepared.instantiate();
+  const poseOf: ReturnType<typeof prepareHumanCapturePose> = prepareHumanCapturePose(prepared);
   try {
     const refused: string[] = [];
     for (const entry of listHumanCaptureBodyEntries(prepared.skeleton)) {
       const result: IAutoMovieHumanSkinInstanceUpdateResult =
-        instance.applyPose({
-          skeleton: prepared.skeleton.id,
-          root: null,
-          joints: [...entry.joints],
-        });
+        instance.applyPose(poseOf(entry.joints));
       if (!result.success) refused.push(`${entry.name} - ${result.errors.map((e) => e.reason).join("; ")}`);
     }
     assert.deepEqual(refused, []);

@@ -1,0 +1,214 @@
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieJointFollow,
+  IAutoMovieJointPose,
+  IAutoMoviePose,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieRestFrame,
+  IAutoMovieSkeleton,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { AutoMovieGeometryQuaternion as Q } from "../../math/algebra/AutoMovieGeometryQuaternion";
+import { AutoMovieGeometryVector3 as V } from "../../math/algebra/AutoMovieGeometryVector3";
+import { DEFAULT_HUMANOID_FOLLOWS } from "../humanoid-rom/DEFAULT_HUMANOID_FOLLOWS";
+import { HUMANOID_REST_FRAMES } from "../humanoid-rom/HUMANOID_REST_FRAMES";
+import { prepareClampJointToSkeleton } from "../joint-rom/prepareClampJointToSkeleton";
+import { HUMANOID_JOINT_AXES } from "../kinematics/joint-axes/HUMANOID_JOINT_AXES";
+import { jointFollowTurn } from "./jointFollowTurn";
+import { prepareFollowPose } from "./prepareFollowPose";
+import { prepareResolvePose } from "./prepareResolvePose";
+import { settleJointFollows } from "./settleJointFollows";
+
+/** Turn about the forward axis Z. */
+function roll(degrees: number): IAutoMovieQuaternion {
+  const half: number = (degrees * Math.PI) / 360;
+  return { x: 0, y: 0, z: Math.sin(half), w: Math.cos(half) };
+}
+
+/**
+ * A left arm that hangs `raised` degrees from the plumb line at rest. Its joints
+ * turn about Z to raise it, and `lean` tilts the shoulder's own frame.
+ */
+function rig(raised: number, lean: number = 0): IAutoMovieSkeleton {
+  function bone(
+    name: AutoMovieHumanoidBone,
+    parent: AutoMovieHumanoidBone | null,
+    translation: IAutoMovieVector3,
+    rotation: IAutoMovieQuaternion = roll(0),
+  ): IAutoMovieSkeleton["bones"][number] {
+    return {
+      bone: name,
+      parent,
+      rest: { translation, rotation, scale: { x: 1, y: 1, z: 1 } },
+      constraint: null,
+    };
+  }
+  return {
+    id: "rig",
+    bones: [
+      bone("upperChest", null, { x: 0, y: 1, z: 0 }),
+      bone("leftShoulder", "upperChest", { x: 0, y: 0.1, z: 0 }, roll(lean)),
+      bone("leftUpperArm", "leftShoulder", { x: 0.2, y: 0, z: 0 }, roll(raised - lean)),
+      bone("leftLowerArm", "leftUpperArm", { x: 0, y: -0.3, z: 0 }),
+    ],
+  };
+}
+
+function joint(
+  bone: AutoMovieHumanoidBone,
+  flexion: number | null,
+  abduction: number | null,
+  twist: number | null,
+): IAutoMovieJointPose {
+  return { bone, flexion, abduction, twist };
+}
+function pose(...joints: IAutoMovieJointPose[]): IAutoMoviePose {
+  return { skeleton: "rig", root: null, joints };
+}
+function angle(
+  { joints }: IAutoMoviePose,
+  bone: AutoMovieHumanoidBone = "leftShoulder",
+): number {
+  return joints.find((entry): boolean => entry.bone === bone)!.abduction!;
+}
+function near(actual: number, expected: number): void {
+  assert.ok(Math.abs(actual - expected) < 1e-6, `${actual} is not ${expected}`);
+}
+const LAW: IAutoMovieJointFollow = DEFAULT_HUMANOID_FOLLOWS[0]!;
+
+describe("prepareFollowPose", (): void => {
+  test("turns the carrying joint by the share of the raise", (): void => {
+    const follow = prepareFollowPose(rig(0));
+    for (const raise of [60, 90, 150]) {
+      const output: IAutoMoviePose = follow(pose(joint("leftUpperArm", 0, raise, 0)));
+      const turn: number = jointFollowTurn(LAW, raise);
+      near(angle(output), turn);
+      near(angle(output, "leftUpperArm"), raise - turn);
+    }
+    near(jointFollowTurn(LAW, 90), 72 / 7);
+  });
+
+  test("keeps the place of the segment in the world, in a turned trunk too", (): void => {
+    const skeleton: IAutoMovieSkeleton = rig(35, 20);
+    const resolve = prepareResolvePose(skeleton);
+    function read(input: IAutoMoviePose): IAutoMovieResolvedBone {
+      return resolve(input).find(({ bone }): boolean => bone === "leftUpperArm")!;
+    }
+    const arm: IAutoMovieJointPose = joint("leftUpperArm", 40, 70, 30);
+    const upright: IAutoMoviePose = prepareFollowPose(skeleton)(pose(arm));
+    const input: IAutoMoviePose = pose(joint("upperChest", 25, 40, -30), arm);
+    const output: IAutoMoviePose = prepareFollowPose(skeleton)(input);
+    const before: IAutoMovieQuaternion = read(input).worldRotation;
+    const after: IAutoMovieQuaternion = read(output).worldRotation;
+    // A quaternion and its negative are the same turn.
+    near(
+      Math.abs(
+        before.x * after.x + before.y * after.y + before.z * after.z + before.w * after.w,
+      ),
+      1,
+    );
+    assert.ok(read(output).worldPosition.y !== read(input).worldPosition.y);
+    // The raise is read against the trunk, wherever the trunk stands.
+    near(angle(output), angle(upright));
+  });
+
+  test("gives way to a pose that states the angle", (): void => {
+    const input: IAutoMoviePose = pose(
+      joint("leftShoulder", null, 0, null),
+      joint("leftUpperArm", 0, 120, 0),
+    );
+    assert.equal(prepareFollowPose(rig(0))(input), input);
+  });
+
+  test("keeps the other angles of the carrying joint", (): void => {
+    const output: IAutoMoviePose = prepareFollowPose(rig(0))(
+      pose(joint("leftShoulder", 12, null, 5), joint("leftUpperArm", 0, 120, 0)),
+    );
+    const shoulder: IAutoMovieJointPose = output.joints.find(
+      ({ bone }): boolean => bone === "leftShoulder",
+    )!;
+    assert.deepEqual([shoulder.flexion, shoulder.twist], [12, 5]);
+    assert.ok(shoulder.abduction! > 0);
+  });
+
+  test("starts from the clinical angle at rest", (): void => {
+    const frames: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>> = {
+      leftShoulder: { abduction: { sign: 1, neutral: 4 } },
+      leftUpperArm: { abduction: { sign: 1, neutral: 90 } },
+    };
+    // A rig whose rest already holds the arm level.
+    const output: IAutoMoviePose = prepareFollowPose(rig(90), undefined, frames)(pose());
+    near(angle(output), 4 + jointFollowTurn(LAW, 90));
+    near(angle(output, "leftUpperArm"), 90 - jointFollowTurn(LAW, 90));
+  });
+
+  test("turns a segment less about itself where its joint ends, and keeps its direction", (): void => {
+    // The canonical humanoid, whose arm points aside at rest.
+    const level: IAutoMovieSkeleton = rig(0);
+    const skeleton: IAutoMovieSkeleton = {
+      ...level,
+      bones: level.bones.map((entry) =>
+        entry.bone === "leftLowerArm"
+          ? { ...entry, rest: { ...entry.rest, translation: { x: 0.3, y: 0, z: 0 } } }
+          : entry,
+      ),
+    };
+    const frames = [HUMANOID_JOINT_AXES, HUMANOID_REST_FRAMES] as const;
+    const resolve = prepareResolvePose(skeleton, ...frames);
+    const clamp = prepareClampJointToSkeleton(skeleton);
+    function read(input: IAutoMoviePose): {
+      along: IAutoMovieVector3;
+      turn: IAutoMovieQuaternion;
+    } {
+      const [a, b] = (["leftUpperArm", "leftLowerArm"] as const).map(
+        (name): IAutoMovieResolvedBone =>
+          resolve(input).find(({ bone }): boolean => bone === name)!,
+      );
+      return {
+        along: V.subtract(b!.worldPosition, a!.worldPosition),
+        turn: a!.worldRotation,
+      };
+    }
+    // Raised to the front alone, an arm stands at the end of its turn. Turned back
+    // it has room.
+    const [end, free]: number[] = [0, -45].map((twist): number => {
+      const input: IAutoMoviePose = pose(joint("leftUpperArm", 135, 0, twist));
+      const output: IAutoMoviePose = prepareFollowPose(skeleton, ...frames)(input);
+      const arm: IAutoMovieJointPose = output.joints[1]!;
+      const held: IAutoMovieJointPose = clamp(arm);
+      for (const axis of ["flexion", "abduction", "twist"] as const)
+        near(held[axis]!, arm[axis]!);
+      const [before, after] = [read(input), read(output)];
+      assert.ok(V.distance(before.along, after.along) < 1e-6);
+      return Q.angle(before.turn, after.turn);
+    });
+    assert.ok(end! > 0.01 && free! < 1e-6, `${end} ${free}`);
+  });
+
+  test("leaves a pose alone where nothing follows", (): void => {
+    const low: IAutoMoviePose = pose(joint("leftUpperArm", 0, 25, 0));
+    assert.equal(prepareFollowPose(rig(0))(low), low);
+    const high: IAutoMoviePose = pose(joint("leftUpperArm", 0, 120, 0));
+    assert.equal(prepareFollowPose({ ...rig(0), follows: [] })(high), high);
+    const { bones }: IAutoMovieSkeleton = rig(0);
+    assert.equal(prepareFollowPose({ id: "rig", bones: bones.slice(0, 3) })(high), high);
+  });
+});
+
+describe("settleJointFollows", (): void => {
+  test("starts no turn below the raise a skeleton was bound with", (): void => {
+    const skeleton: IAutoMovieSkeleton = rig(50, 10);
+    const settled: IAutoMovieJointFollow = settleJointFollows(skeleton)[0]!;
+    near(settled.after, 50);
+    const bound: IAutoMovieSkeleton = { ...skeleton, follows: [settled] };
+    near(
+      angle(prepareFollowPose(bound)(pose(joint("leftUpperArm", 0, 40, 0)))),
+      jointFollowTurn(settled, 90),
+    );
+    near(settleJointFollows(rig(10))[0]!.after, LAW.after);
+  });
+});

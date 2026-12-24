@@ -3,7 +3,6 @@ import type {
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 
-import { HUMAN_CAPTURE_GIRDLE_ELEVATION } from "./HUMAN_CAPTURE_GIRDLE_ELEVATION";
 import { HUMAN_CAPTURE_RIGHT_FINGERS } from "./HUMAN_CAPTURE_RIGHT_FINGERS";
 import { HUMAN_CAPTURE_RIGHT_THUMB_CURL } from "./HUMAN_CAPTURE_RIGHT_THUMB_CURL";
 import type { IHumanCapturePoseEntry } from "./IHumanCapturePoseEntry";
@@ -25,7 +24,9 @@ import { prepareHumanCaptureLimit } from "./prepareHumanCaptureLimit";
  * and neck in every direction; the hips flexed to the limit on one leg and on
  * both, abducted, rotated, in a deep squat and crossed; the knee at full
  * flexion, the ankle and the toes. Read full excursions from each side's
- * own limits. The accompanying joint angles stage the combined action.
+ * own limits. The accompanying joint angles stage the combined action. An arm
+ * states where it points, and the girdle's open abduction follows it
+ * (`prepareHumanCapturePose`).
  *
  * @param skeleton The prepared rig with clinical ranges in degrees.
  */
@@ -41,10 +42,8 @@ export function listHumanCaptureBodyCombinations(
     dialogue.overhead,
     {
       name: "arm-overhead-flexion",
-      // The girdle's abduction turns about an axis across the flexion
-      // plane, so on a vertical arm it leans the humerus over the head.
       joints: [
-        captureJointPose("rightShoulder", 10, 0, 0),
+        captureJointPose("rightShoulder", 10, null, 0),
         captureJointPose(
           "rightUpperArm",
           limit("rightUpperArm", "flexion", "max"),
@@ -59,7 +58,7 @@ export function listHumanCaptureBodyCombinations(
     {
       name: "arm-forward",
       joints: [
-        captureJointPose("rightShoulder", 10, 5, 0),
+        captureJointPose("rightShoulder", 10, null, 0),
         captureJointPose("rightUpperArm", 90, 0, 0),
       ],
     },
@@ -76,7 +75,7 @@ export function listHumanCaptureBodyCombinations(
     {
       name: "arm-forward-adducted",
       joints: [
-        captureJointPose("rightShoulder", 20, 5, 0),
+        captureJointPose("rightShoulder", 20, null, 0),
         captureJointPose("rightUpperArm", 90, limit("rightUpperArm", "abduction", "min"), 0),
         captureJointPose("rightLowerArm", 30),
       ],
@@ -84,31 +83,15 @@ export function listHumanCaptureBodyCombinations(
     {
       name: "arms-overhead-twisted",
       joints: [
-        captureJointPose("leftShoulder", 0, HUMAN_CAPTURE_GIRDLE_ELEVATION, 0),
-        captureJointPose("rightShoulder", 0, HUMAN_CAPTURE_GIRDLE_ELEVATION, 0),
-        captureJointPose(
-          "leftUpperArm",
-          0,
-          limit("leftUpperArm", "abduction", "max") -
-            HUMAN_CAPTURE_GIRDLE_ELEVATION,
-          60,
-        ),
-        captureJointPose(
-          "rightUpperArm",
-          0,
-          limit("rightUpperArm", "abduction", "max") -
-            HUMAN_CAPTURE_GIRDLE_ELEVATION,
-          -60,
-        ),
+        captureJointPose("leftUpperArm", 0, limit("leftUpperArm", "abduction", "max"), 60),
+        captureJointPose("rightUpperArm", 0, limit("rightUpperArm", "abduction", "max"), -60),
       ],
     },
     {
       name: "arm-abducted-twisted",
       joints: [
-        captureJointPose("rightShoulder", 0, 10, 0),
-        captureJointPose("rightUpperArm", 0, 90, 80),
-        captureJointPose("leftShoulder", 0, 10, 0),
-        captureJointPose("leftUpperArm", 0, 90, -80),
+        captureJointPose("rightUpperArm", 0, 100, 80),
+        captureJointPose("leftUpperArm", 0, 100, -80),
       ],
     },
     {

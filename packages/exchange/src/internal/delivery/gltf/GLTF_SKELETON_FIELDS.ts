@@ -16,6 +16,7 @@ export const GLTF_SKELETON_FIELDS: {
   id: "carried",
   bones: "carried",
   sumLimits: "applied",
+  follows: "applied",
   helpers: "carried",
   drivers: "driver",
   floors: "driver",

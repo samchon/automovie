@@ -265,7 +265,7 @@ export function buildPreparedPoseMatrix(
         isCloseups ? HUMAN_CAPTURE_CLOSEUPS[index]! : undefined;
       const poseIndex: number = shot?.poseIndex ?? index;
       if (placed !== poseIndex) {
-        instance.applyPose(poseFromCaptureMatrix(prepared.skeleton.id, poseIndex));
+        instance.applyPose(poseFromCaptureMatrix(prepared, poseIndex));
         rootGroup.updateMatrixWorld(true);
         placed = poseIndex;
       }
