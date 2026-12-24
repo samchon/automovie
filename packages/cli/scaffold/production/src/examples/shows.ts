@@ -113,6 +113,9 @@ export function looks(
 /**
  * What goes on beneath every act: the chest breathes, and the eyes blink.
  *
+ * A breath of four seconds is that of a person at rest. The seconds of a blink are
+ * chosen: the lids shut faster than they open.
+ *
  * @param blinks Seconds of the staging at which the lids are shut. People blink
  *   about 15 times a minute, unevenly, and not while the lids do something else.
  */

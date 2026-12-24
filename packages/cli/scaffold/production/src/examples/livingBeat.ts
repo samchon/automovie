@@ -14,8 +14,19 @@ import { stage, START, UNSTATED } from "./stage";
 import type { IStaged } from "./stage";
 import { stands } from "./walks";
 
-/** Seconds in which the phone comes up, stays to be read and goes down. */
-const READS = { rise: 0.45, stay: 2, sink: 0.45 } as const;
+/**
+ * Seconds in which the phone comes up, stays to be read and goes down.
+ *
+ * Chosen for this scene: an easy move of the arm, and long enough for a message of one line.
+ * The eyes are on the screen before the hand has stopped.
+ */
+const READS = { rise: 0.45, stay: 2, sink: 0.45, looks: 0.3 } as const;
+
+/** Seconds in which the surprise comes, stays and goes. Chosen: it comes fastest and leaves slower. */
+const STARTS = [0.15, 0.45, 0.35] as const;
+
+/** Seconds of the sigh. Chosen: the breath goes out twice as long as it comes in. */
+const SIGHS = { inhales: 0.8, holds: 0.15, exhales: 1.6, recovers: 0.6 } as const;
 
 /** Mild surprise, a little less than a face can show. */
 const SURPRISED: IWears = {
@@ -136,14 +147,14 @@ export function livingBeat(): IStaged {
         person: "ana",
         from: moment("reads/begin"),
         toward: frame("phone", "face"),
-        arrives: 0.3,
+        arrives: READS.looks,
         lasts: moment("reads/end"),
       }),
       shows({
         id: "starts",
         person: "ana",
         from: moment("sinks/end"),
-        rows: passing(SURPRISED, [0.15, 0.45, 0.35]),
+        rows: passing(SURPRISED, STARTS),
       }),
       shows({
         id: "sighs",
@@ -151,10 +162,10 @@ export function livingBeat(): IStaged {
         from: moment("starts/end"),
         rows: [
           { after: 0, wears: {} },
-          { after: 0.8, wears: inhaled },
-          { after: 0.15, wears: inhaled },
-          { after: 1.6, wears: WEARY },
-          { after: 0.6, wears: {} },
+          { after: SIGHS.inhales, wears: inhaled },
+          { after: SIGHS.holds, wears: inhaled },
+          { after: SIGHS.exhales, wears: WEARY },
+          { after: SIGHS.recovers, wears: {} },
         ],
       }),
     ],

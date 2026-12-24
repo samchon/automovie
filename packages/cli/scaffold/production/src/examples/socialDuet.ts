@@ -27,6 +27,16 @@ const LEAVE: number = 4.6;
 const STROLL: number = 0.9;
 const STEPS: number = 5;
 
+/** Seconds of each step with which Ana comes. Chosen: she walks up to him faster than both stroll on. */
+const COMES: number = 0.55;
+
+/**
+ * Seconds in which the arms close, take hold and stay round each other.
+ *
+ * Chosen for two old friends: nobody hurries, and the embrace lasts for one breath.
+ */
+const EMBRACE = { arrives: 0.7, loads: 0.2, lasts: 2.2 } as const;
+
 /** Ben goes round on small steps until he stands at Ana's right hand. */
 const ROUND: readonly [ISpot, ISpot, ...ISpot[]] = [
   { x: 0, z: WAIT, facing: 180 },
@@ -42,7 +52,8 @@ const ROUND: readonly [ISpot, ISpot, ...ISpot[]] = [
  * walk on hand in hand.
  *
  * What both do together is one act that names a place on each of them. The next
- * act begins at a moment of the one before, so nobody computes a second.
+ * act begins at a moment of the one before, so nobody computes a second. How
+ * long each act takes is chosen for this scene.
  */
 export function socialDuet(): IStaged {
   const strolls = (person: string, x: number): readonly IStatement[] =>
@@ -71,7 +82,7 @@ export function socialDuet(): IStaged {
         from: START,
         until: moment("anaStrolls/begin"),
         places: ahead({ x: 0, z: 0, facing: 0 }, MEET, 4),
-        seconds: 0.55,
+        seconds: COMES,
         first: "left",
         arms: 18,
       }),
@@ -86,9 +97,7 @@ export function socialDuet(): IStaged {
           palmOn("ben", "right", "ana", "leftBack", 0.06),
           palmOn("ben", "left", "ana", "rightBack", -0.06),
         ],
-        arrives: 0.7,
-        loads: 0.2,
-        lasts: 2.2,
+        ...EMBRACE,
         stance: {
           ...UNSTATED,
           // Four centimetres stay between both chests.
