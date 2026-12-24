@@ -173,8 +173,6 @@ type Dimension = AutoMovieArchetypeWheelService.Dimension;
  * Flat sides of the wheel's rings, a multiple of four, so that a corner lies on
  * the floor and one under each grip.
  *
- * @todo The wheel touches the floor at one corner of a flat-sided ring, because
- *   the engine has no exact round surface. A ring whose collider is the round
- *   surface itself replaces this count's part in the contact.
+ * The wheel touches the floor at one such corner and rolls by its stated radius.
  */
 const SEGMENTS: number = 24;

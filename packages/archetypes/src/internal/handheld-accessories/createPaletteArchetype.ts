@@ -51,8 +51,7 @@ export function createPaletteArchetype(
             ],
           )
         : {
-            // @todo Waits for the engine to part a sheet along a cut and to
-            //   pierce it. Then a needle and scissors open this part.
+            // One flat sheet, which a staging can cut.
             id: "board",
             shape: { type: "box", width, height: thickness, depth },
             color: "#d9d2c3",

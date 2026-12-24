@@ -54,9 +54,7 @@ const STRANDS = [
 /**
  * An elastic loop lying flat, drawn apart along X into a long loop.
  *
- * @todo Waits for a joint of the engine that states the force of a spring along
- *   its travel. Then `stretch` states the band's measured pull, which closes the
- *   loop and holds the hair.
+ * A staging draws it out and lets it close by `stretch`. The band states no pull.
  */
 export function createHairTieArchetype(
   params: AutoMovieArchetypeHairTie.IParams,

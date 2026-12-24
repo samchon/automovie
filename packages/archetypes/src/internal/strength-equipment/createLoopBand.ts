@@ -132,9 +132,9 @@ export function createLoopBand(
         rides: turns.twist,
       },
     ],
-    // @todo Nothing pulls the two ends together, so `pull` has no effect. The
-    // engine's elastic line, which answers each elongation with its measured
-    // force, takes these lines and reads `pull`.
+    // The two ends stand where they are posed and the band is drawn between them.
+    // Nothing pulls them together: `pull` is a figure of the band that moves
+    // nothing.
     lines: runs.map(({ name, side }): Node<IAutoMovieModelLine> => ({
       id: `run-${name}`,
       color,

@@ -14,9 +14,7 @@ import { declareEquineTrick } from "./declareEquineTrick";
 /**
  * Equipment adds its measured parts to the declared total.
  *
- * @todo Waits for a strap that bends and slides on a body as it moves. It
- *   replaces the bands here, each of which is laid on the horse at rest and then
- *   keeps that form.
+ * Each band is laid on the horse at rest and keeps that form as it moves.
  */
 export function declareEquineTack(
   d: IEquineTackProps,

@@ -14,8 +14,8 @@ const NAMES = { puddle: "puddle", wetFloorPatch: "wet floor patch" } as const;
 /**
  * A level sheet of water on the floor inside the stated outline.
  *
- * @todo The sheet is solid and its friction one coefficient. The compiler has no
- *   liquid film that a sole presses out and slides on at speed; one replaces both.
+ * The sheet is solid and has one friction, that of a wet floor. A slip on it is
+ * staged.
  */
 export function declareFloorWater(
   params: AutoMovieArchetypeFloorHazardPatch.IWaterParams,

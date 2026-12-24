@@ -198,9 +198,7 @@ export function declareIceSkate(
       })),
     ],
     joints: [
-      // @todo A boot's leather bends between the foot and the shin. The engine
-      // has no wall that yields, so the shell leans as one piece about its
-      // front and lifts off the heel. It becomes one bending wall then.
+      // The shell leans as one piece about its front and lifts off the heel.
       {
         id: "ankle",
         kind: "hinge",

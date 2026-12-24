@@ -80,9 +80,8 @@ export function declareBasketballHoop(
   const turn = (start: number, rods: number): number =>
     start + 360 * rods / BASKETBALL_HOOP_RING_RODS;
   /*
-   * @todo A hand can take the ring anywhere, and these three bars are places on
-   * it. The compiler has no contact that runs along a circle; one on the whole
-   * ring replaces them, and the movement then says where the hands go.
+   * Three bars of the ring are named for hands. The author turns them to where the
+   * ring is taken.
    */
   const hold: number = params.hold ?? BASKETBALL_HOOP_HOLD;
   const basket =

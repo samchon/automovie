@@ -10,8 +10,7 @@ import type { IWirePanel } from "./IWirePanel";
 /**
  * Wire mesh over the panels of a basket, each named `<panel>-wires`.
  *
- * @todo The compiler's `net` has no collider and no mass. One that has both
- *   replaces the undrawn panel behind each mesh.
+ * The undrawn panel behind each mesh is what things touch and what has its mass.
  */
 export function declareWirePanels<D extends string>(mesh: {
   panels: readonly IWirePanel<D>[];

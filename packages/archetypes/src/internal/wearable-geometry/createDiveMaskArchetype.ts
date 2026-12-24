@@ -17,9 +17,8 @@ import { DIVE_MASK_UNITS } from "./DIVE_MASK_UNITS";
  * A diving mask over the eyes and nose, its lens on the origin: a hollow skirt
  * behind the lens and a strap from one side of it round the head to the other.
  *
- * @todo The strap is stiff and keeps its stated reach. The compiler has no
- *   elastic band that stretches round a head and pulls; one replaces it with its
- *   measured stiffness and slack length.
+ * The strap is stiff and keeps its stated reach, which the author sets to the
+ * head.
  */
 export function createDiveMaskArchetype(
   params: AutoMovieArchetypeDiveMask.IParams,

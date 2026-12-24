@@ -123,8 +123,8 @@ export function createEspressoMachine(
           minimum: made.gripRoom,
           reason: "A whole hand fits on the handle in front of the group.",
         },
-        // @todo A relation that rests a thing on a face reports a button as soon as
-        // it is pressed in. One that reads the thing at rest replaces this row.
+        // This row keeps the buttons on their panel, read from the sizes, since a
+        // pressed button no longer rests on the face.
         {
           terms: { headHeight: 1, buttonDiameter: -1 },
           minimum: 0,
@@ -476,10 +476,9 @@ export function createEspressoMachine(
       ...(tamped
         ? [
             {
-              // @todo The tamper lies loose on the machine and a hand takes it
-              // away. The compiler has no part that leaves its model; one
-              // replaces this slider, which only lifts the tamper off. The kind
-              // `tamper` is a loose one, which no machine carries.
+              // Lifts the tamper off its place. A tamper that a hand carries away
+              // is the kind `tamper`, a model of its own, which no machine
+              // carries.
               id: "tamperLift",
               kind: "slider",
               at: {

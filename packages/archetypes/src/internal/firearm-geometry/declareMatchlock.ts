@@ -51,8 +51,8 @@ export function declareMatchlock(
         },
       },
       {
-        // @todo The cord keeps this bend while the serpentine turns. The
-        // compiler has no cord that yields; one hangs from the jaw in its place.
+        // The match is a stiff cord that keeps this bend and turns with the
+        // serpentine.
         id: "cord",
         color: sizes.cordColor,
         shape: {

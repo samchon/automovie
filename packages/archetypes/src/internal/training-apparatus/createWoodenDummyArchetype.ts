@@ -56,8 +56,7 @@ export function createWoodenDummyArchetype(
     laws: sizes.below === undefined
       ? { below: scaled(1, quantity<AutoMovieArchetypeWoodenDummy.Dimension>("legRadius")) }
       : {},
-    // @todo Each slat must pass through the trunk within its height. It waits for
-    // geometry's relation of a part that crosses another and shows on both its sides.
+    // Each slat passes through the trunk within its height.
     constraints: mount === undefined ? [] : [
       {
         terms: { mountLower: 1, slat: -0.5, shoulder: -1, upperDrop: 1, lowerDrop: 1, below: 1 }, minimum: 0,

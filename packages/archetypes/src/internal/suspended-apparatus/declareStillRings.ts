@@ -17,9 +17,8 @@ import { touching } from "../contact-surfaces/touching";
  * Two wooden rings on straps and cables, each swinging every way from a frame's
  * beam, which four cables hold to the floor.
  *
- * @todo Strap and cable stay taut and straight, so a ring cannot be lifted. The
- *   engine's loose cord, which goes slack, replaces the stiff strap and cable and
- *   their three hinges.
+ * Strap and cable are straight, as a gymnast's weight holds them, so a ring
+ * swings and is not lifted.
  */
 export function declareStillRings(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeStillRings.Dimension>,

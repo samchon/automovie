@@ -6,9 +6,9 @@ import { armourSleeve } from "./armourSleeve";
  * An open-ended forearm or shin plate centred on the selected segment, in a
  * front and a back half. The back one swings from the limb's outer side.
  *
+ * No strap is drawn on the inner side, where the halves meet when shut.
+ *
  * @param right Whether it is a right limb's, whose outer side is `-X`.
- * @todo No band bends closed. Once a joint can be held by a strap, straps on the
- *   inner side close the halves.
  */
 export function declareLimbGuard(
   fitted: boolean,

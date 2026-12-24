@@ -21,9 +21,7 @@ const LYING = { z: -90 } as const;
  * A boom pole lying along `+X` with two hand sleeves, its inner tube and
  * microphone drawing out toward `+X` through a locking collar.
  *
- * @todo The compiler has no pose that lays a model down on two of its parts. The
- *   pole then lies on its microphone and its lower sleeve; until then it lies
- *   level on the thicker of the two.
+ * It lies level on the thicker of its microphone and its lower sleeve.
  */
 export function declareBoomPole(
   params: AutoMovieArchetypeProductionGear.IParams,

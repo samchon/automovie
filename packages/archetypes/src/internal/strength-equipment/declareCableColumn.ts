@@ -247,10 +247,8 @@ export function declareCableColumn(
         rides: null,
       },
     ],
-    // @todo The cable starts at each pulley's axle and is straight between its
-    // ends, and the stack does not pull the handle back. A line that runs over
-    // round parts and carries one tension along its way replaces these three
-    // pieces, and with it the stack's travel follows without the ratio joint.
+    // The cable starts at each pulley's axle and is straight between its ends. The
+    // stack follows the handle by a ratio and does not pull it back.
     lines: [
       {
         id: id("cable-stack"), color: BRIGHT, radius: cable,

@@ -106,8 +106,7 @@ export function declareCelloBow(
     ],
     joints: [
       {
-        // @todo No engine function tightens hair. Once one can, the screw draws the
-        // frog back and the hair straight.
+        // The screw turns alone. The hair is drawn tight, as it is played.
         id: "screwTurn",
         kind: "knob",
         at: {

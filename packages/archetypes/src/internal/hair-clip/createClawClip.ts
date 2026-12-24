@@ -59,9 +59,7 @@ const JAWS = [
  * teeth below it on the same side, so squeezing the wings together opens the
  * teeth.
  *
- * @todo Waits for a joint of the engine that states the turning force of a
- *   spring. Then `jawAngle` states the spring that shuts the jaws and the force
- *   a hand needs.
+ * A staging opens and shuts the jaws. The clip states no spring force.
  */
 export function createClawClip(
   params: AutoMovieArchetypeHairClip.IClawParams,

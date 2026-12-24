@@ -194,8 +194,8 @@ export function createBeverageCan(
           },
         },
       },
-      // @todo A relation names parts and sites, not a hole. One that names the
-      // tab's finger hole and the lid's opening replaces the last two rows.
+      // The last two rows keep the tab's finger hole and the lid's opening within
+      // their parts.
       constraints: [
         {
           terms: { diameter: 1, neckDiameter: -1 },

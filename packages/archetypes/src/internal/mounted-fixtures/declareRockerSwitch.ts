@@ -23,9 +23,7 @@ const HALVES = [
  * so that one end goes into the wall plate while the other comes out. It is
  * declared level, midway between its two positions.
  *
- * @todo The rocker stops wherever a finger leaves it. The compiler has no joint
- *   whose spring snaps it to the nearer end of its travel; one replaces the free
- *   hinge.
+ * A staging turns it to one of the two ends of its travel.
  */
 export function declareRockerSwitch(
   location: IAutoMovieCompilerLocation,

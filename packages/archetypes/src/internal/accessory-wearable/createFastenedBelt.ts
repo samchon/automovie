@@ -82,8 +82,7 @@ export function createFastenedBelt(
       seed,
       fixed: authored,
       choices: { kind: { value: "fastenedBelt", options: ACCESSORY_LIMITS } },
-      // @todo A relation names parts and sites, not a hole. One that names the
-      // buckle's opening replaces the first row.
+      // The first row keeps the strap within the buckle's opening.
       constraints: [
         {
           terms: { buckleWidth: 1, width: -1, thickness: -2 },

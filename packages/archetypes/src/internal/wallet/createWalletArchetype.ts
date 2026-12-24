@@ -66,9 +66,7 @@ const MOUTH = {
  * inner edge and the upper leaf about its upper inner edge, each by half of the
  * opening, so that both hides and the spine end in one plane at 180 degrees.
  *
- * @todo Hide, spine and liners are stiff plates. When the engine has a shell that
- *   creases along a line, one hide runs through both leaves and bends at the
- *   spine.
+ * Hide, spine and liners are stiff plates.
  */
 export function createWalletArchetype(
   { location, id, ...stated }: AutoMovieArchetypeWallet.IParams,

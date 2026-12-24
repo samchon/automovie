@@ -14,9 +14,7 @@ import { touching } from "../contact-surfaces/touching";
  * short run of that rail: a clamp round the rail, a tape, and a loop whose two
  * sides spread to the ends of the grip.
  *
- * @todo The tape turns stiffly about the rail. Webbing that bends along its
- *   length needs the engine's cord or cloth, which then replaces the one hinge of
- *   the strap by the tape's own bending.
+ * The tape is stiff and swings as one piece about the rail.
  */
 export function declareHandhold(
   params: AutoMovieArchetypeHandhold.IParams,

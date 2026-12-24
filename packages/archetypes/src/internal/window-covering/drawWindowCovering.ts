@@ -106,10 +106,8 @@ export function drawWindowCovering(
 /**
  * The order in which a curtain's parts lie along and before its rod.
  *
- * @todo The compiler's relations read distances at the ends of a joint's travel
- *   between parts of the model. None states that things keep their order along a
- *   line, which rings drawn past one another would break while apart, or that they
- *   keep before the wall, a plane of the room. Such relations replace these sums.
+ * They are sums of sizes, since rings that were drawn past one another would be
+ * apart again and the wall is a plane of the room, not a part.
  */
 function curtainConstraints(
   params: AutoMovieArchetypeWindowCovering.ICurtainParams,
@@ -159,9 +157,7 @@ function curtainConstraints(
 /**
  * The order in which the parts of a blind of this many slats lie.
  *
- * @todo The compiler's relations read every combination of the joints' ends, and
- *   a blind is raised only with its slats level. A relation that names the pose it
- *   holds in replaces these sums, except the cord's fit in its tassel.
+ * They hold with the slats level, as a blind is raised.
  */
 function blindsConstraints(
   slatCount: number,

@@ -16,9 +16,8 @@ import { declareKitchenDraw } from "./declareKitchenDraw";
  * Spring tongs lying on their long edges along `+Z`: one bent steel strip whose
  * two arms face each other and close together about the ends of its bend.
  *
- * @todo Waits for a joint of the engine that states the turning force of a
- *   spring. Then `leftArm` states the bend that opens the arms again and the
- *   force a hand needs to close them.
+ * A staging closes the arms and lets them open again. The tongs state no spring
+ * force.
  */
 export function createTongs(
   params: AutoMovieArchetypeKitchenUtensil.ITongsParams,

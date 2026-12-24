@@ -152,8 +152,7 @@ export function declareTakeawayLid(props: {
         depth: scaled(2, lidRadius),
       },
     ],
-    // @todo A relation names parts and sites, not a hole. One that keeps the spout
-    // clear of the straw's hole replaces the last row.
+    // The last row keeps the spout clear of the straw's hole.
     constraints: [
       {
         terms: { lidHeight: 1, wallThickness: -2 },

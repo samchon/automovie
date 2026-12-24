@@ -16,8 +16,7 @@ import { touching } from "../contact-surfaces/touching";
  * corners to the posts, which stand farther out; they vanish where a post stands at
  * the corner itself.
  *
- * @todo The ropes stay straight when a body leans on them. The engine's elastic
- *   line, which gives by its load and springs back, replaces the stiff ropes.
+ * The ropes stay straight when a body leans on them.
  */
 export function declareRing(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeRing.Dimension>,

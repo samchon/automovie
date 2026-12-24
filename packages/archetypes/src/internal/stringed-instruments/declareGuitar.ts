@@ -353,8 +353,7 @@ export function declareGuitar(
       { type: "above", things: ["headstock", ...STRINGS.map(({ id }) => `${id}PegHead`)] },
     ],
     joints: STRINGS.map(({ id }) => ({
-      // @todo No engine function winds a cord onto a part. Once one can, a turned
-      // peg turns its post, draws its string and tunes it.
+      // A peg turns alone. Its post stands still and its string stays drawn tight.
       id: `${id}Peg` as const,
       kind: "knob" as const,
       at: {

@@ -51,9 +51,8 @@ export function createSwingArchetype(
         minimum: 0.001,
         reason: "The posts carry the beam.",
       },
-      // @todo Waits for a relation between the parts of two models. The seat and
-      // its chains are a model of their own that hangs in this frame; that
-      // relation then replaces the three rows below.
+      // The seat and its chains are a model of their own that hangs in this frame,
+      // so the three rows below read the room it needs from the sizes.
       {
         terms: { pivot: 1, clearance: -1, grip: -1, gripLength: -0.5 },
         minimum: 0,

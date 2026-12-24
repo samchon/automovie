@@ -29,9 +29,8 @@ const ROOT = { y: "min" } as const;
  * `open` chooses the angle at which the ribs stand at rest, and with it the
  * runner's place, since a stretcher keeps its length.
  *
- * @todo The cloth follows its ribs in flat panels. The compiler has no cloth that
- *   is stretched between moving bars, sags as they close and has a weight; it
- *   replaces the skin `canopy`.
+ * The canopy is a skin over the ribs, a flat panel between each two of them. It
+ * follows them without a sag, and its weight is theirs.
  */
 export function createUmbrellaArchetype(
   params: AutoMovieArchetypeUmbrella.IParams,

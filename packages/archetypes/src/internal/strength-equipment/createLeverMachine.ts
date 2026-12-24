@@ -318,9 +318,8 @@ export function createLeverMachine(
         rides: null,
       },
     ],
-    // @todo The stack does not pull the lever back, and its cable is drawn
-    // straight. The engine's line that runs over round parts with one tension
-    // along its way replaces both pieces and the coupling of `stack`.
+    // The cable is straight between its ends, and `stack` follows the lever by its
+    // coupling. The stack does not pull the lever back.
     lines: [
       {
         id: "cable-stack", color: BRIGHT, radius: scaled(0.5, q("cable")),

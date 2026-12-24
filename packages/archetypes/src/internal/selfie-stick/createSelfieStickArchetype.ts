@@ -31,8 +31,7 @@ const UPRIGHT = {
  * tube stands fast in the grip, and each other one slides in the one before it,
  * all by equal shares of the whole draw.
  *
- * @todo The upper jaw stays where it is drawn to. When the engine has a joint
- *   with a spring of its own, the jaw presses on the phone.
+ * The upper jaw stays where it is drawn to, as it stands on a phone.
  */
 export function createSelfieStickArchetype(
   { location, id, tubes = 7, sheet, ...stated }: AutoMovieArchetypeSelfieStick.IParams,

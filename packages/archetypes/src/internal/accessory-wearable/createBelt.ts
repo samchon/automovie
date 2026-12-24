@@ -58,8 +58,8 @@ export function createBelt(
       seed,
       fixed: authored,
       choices: { kind: { value: "belt", options: ACCESSORY_LIMITS } },
-      // @todo The strap is sewn round the buckle's bar, so it meets the frame it
-      // passes. A relation that names the frame's hole replaces the middle row.
+      // The strap is sewn round the buckle's bar, so it meets the frame it passes.
+      // The middle row keeps it within the frame's hole.
       constraints: [
         {
           terms: { length: 1, width: -1, buckleWidth: -3 },

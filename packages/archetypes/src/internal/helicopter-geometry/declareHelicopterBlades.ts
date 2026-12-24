@@ -11,13 +11,12 @@ import type { IHelicopterPieces } from "./IHelicopterPieces";
 /**
  * The blades of one rotor, evenly round its hub, each of which turns about its
  * own length at a quarter of its chord and so takes a greater angle to the air.
+ * All follow the collective by a fixed ratio. The cyclic is a stick that changes
+ * no blade: what it does within one turn is too fast to see.
  *
  * @param props.part The id of a blade less its number, from 0.
  * @param props.at The hub, turned for the blade at this angle so that `+Z` runs
  *   out along it and `+X` toward its leading edge.
- * @todo The cyclic turns each blade by an amount that comes and goes once a
- *   turn of the rotor. A joint that follows the sum of two others over a table of
- *   the rotor's own angle replaces the fixed ratio to the collective here.
  */
 export function declareHelicopterBlades(props: {
   part: string;

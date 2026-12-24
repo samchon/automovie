@@ -16,9 +16,7 @@ import { touching } from "../contact-surfaces/touching";
  * legs and a half circle rise over the handles' common axis, about which they
  * turn.
  *
- * @todo The cord keeps its arch and never lags, whips or touches down. The
- *   engine's loose cord replaces the stiff pieces and their crank, and with them
- *   the loop's length law and the row that holds it within the cable.
+ * The cord keeps its arch as it turns, without a lag or a whip.
  */
 export function declareJumpRope(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeJumpRope.Dimension>,

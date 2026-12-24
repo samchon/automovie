@@ -49,9 +49,8 @@ export function createAccessHardwareArchetype(
     params.kind,
     params,
     seed,
-    // @todo A relation that rests a thing on a face reports a key as soon as it is
-    // pressed in. One that reads the thing at rest replaces the two rows that keep
-    // the keys on the plate.
+    // Two rows keep the keys on the plate, read from the sizes. A relation would
+    // be asked again with a key pressed in, where it no longer rests on the face.
     [
       {
         terms: { bowSize: 0.7, bladeWidth: -1 },

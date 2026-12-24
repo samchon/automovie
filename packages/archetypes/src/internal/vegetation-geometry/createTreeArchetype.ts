@@ -90,12 +90,8 @@ export function createTreeArchetype(
         },
       },
     },
-    /**
-     * @todo A law of the compiler with its coefficients as data, such as `ln m = a
-     *   + b ln d` and a share `exp(a + b / d)`, each with its unit and range. It
-     *   replaces these two names, and any species then states its own equation
-     *   in place of its two dry masses.
-     */
+    // A species with an equation of its own gives its two dry masses by it. For
+    // another one the author states them.
     ...(species === undefined
       ? {
           laws: {

@@ -301,8 +301,7 @@ export function buildBowed<D extends string>(input: IBowed<D>): IBowedBody<D> {
       })),
     ],
     joints: strings.map(({ id }) => ({
-      // @todo No engine function winds a cord onto a part. Once one can, a turned
-      // peg draws its string and tunes it.
+      // A peg turns alone. Its string stays drawn tight.
       id: `${id}Peg` as const,
       kind: "knob" as const,
       at: {

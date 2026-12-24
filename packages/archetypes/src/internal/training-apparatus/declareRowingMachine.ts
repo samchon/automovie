@@ -262,9 +262,8 @@ export function declareRowingMachine(
       },
     ],
     joints: touching([
-      // @todo The handle does not drive the fan and the pull has no resistance. It
-      // waits for the engine's one-way clutch and resistance of a joint: then the
-      // fan follows the handle on the pull, runs on in the return, and slows the pull.
+      // A staging turns the fan: faster on the pull, running on in the return. The
+      // handle does not drive it.
       ...(fan === undefined ? [] : [{
         id: "fan", kind: "crank",
         at: { ...axle, facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } } },

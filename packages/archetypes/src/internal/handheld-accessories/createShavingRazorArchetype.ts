@@ -79,8 +79,7 @@ export function createShavingRazorArchetype(
     ],
     joints: [
       {
-        // @todo Waits for the engine to drive a joint by a spring. Then the
-        //   cartridge returns by itself when the skin leaves it.
+        // A staging turns the cartridge back when it leaves the skin.
         id: "pivot",
         kind: "hinge",
         at: {

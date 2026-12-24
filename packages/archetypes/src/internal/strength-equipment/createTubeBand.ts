@@ -125,9 +125,8 @@ export function createTubeBand(
         rides: twist,
       },
     ]),
-    // @todo A half draws out as a cord that keeps its thickness, and nothing
-    // pulls its handle back. An elastic line, with the force measured at each
-    // elongation, replaces `tube-left` and `tube-right` and reads `pull`.
+    // A half draws out as a cord that keeps its thickness. Nothing pulls its handle
+    // back: `pull` is a figure of the band that moves nothing.
     lines: halves.flatMap(({ name, side }): Node<IAutoMovieModelLine>[] => [
       {
         id: `tube-${name}`,

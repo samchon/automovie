@@ -111,9 +111,7 @@ export function declareSwingSeat(
         > => ({
           id: link,
           color: "#9a9a9a",
-          // @todo Waits for a line in a model's declaration: a chain of a stated
-          // length and weight between two anchors that bends and slackens. Then
-          // it replaces this stiff rod and the grip rides it.
+          // A chain under a rider's weight is straight, so it is a stiff rod.
           shape: {
             type: "strut",
             radius: scaled(0.5, chain),

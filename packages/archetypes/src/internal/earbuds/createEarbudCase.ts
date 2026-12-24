@@ -154,8 +154,7 @@ export function createEarbudCase(
     ],
     joints: [
       {
-        // @todo No joint can hold another or itself. Once one can, a magnet's
-        // pull keeps the shut lid at rest until a thumb lifts it.
+        // The lid stands where a staging poses it. No magnet pulls it shut.
         id: "lid",
         kind: "hinge",
         at: {

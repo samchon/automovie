@@ -271,9 +271,8 @@ export function declareCardTerminal(
         },
       },
       {
-        // @todo The compiler has no strip that lengthens off a roll. One then
-        //   comes up here; until then the receipt is a sheet of its own that a
-        //   scene stands in the slot.
+        // The receipt is a sheet of its own, which a staging slides up out of the
+        // slot.
         id: "receiptSlot",
         kind: "socket",
         direction: "along",

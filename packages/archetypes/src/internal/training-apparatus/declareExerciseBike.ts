@@ -308,9 +308,8 @@ export function declareExerciseBike(
         radius: crank,
         carries: ["axle", "crank-left", "crank-right"],
       },
-      // @todo The pedals turn without effort and the flywheel does not run on by
-      // itself. It waits for the engine's resistance of a joint, a brake and what the
-      // joint carries keeps turning, which this ratio then takes beside it.
+      // The flywheel turns with the pedals by this ratio. A staging lets both run
+      // down together; the wheel does not turn on under still pedals.
       ...(flywheel === undefined ? [] : [{
         id: "flywheel", kind: "crank",
         at: {

@@ -13,8 +13,7 @@ import { EQUINE_TACK_METAL } from "./EQUINE_TACK_METAL";
  * Two square strap loops round the head and a cheek strap down each side. The
  * crown's top strap unbuckles on the left and turns back about its right end.
  *
- * @todo The straps are stiff. The compiler has no strap that bends where it lies
- *   on another body; such a strap replaces the boxes and the crown's hinge.
+ * The straps are stiff, as they lie on a head.
  */
 export function declareHalter(
   { length, radius }: AutoMovieArchetypeHalter.IHead,

@@ -84,8 +84,8 @@ export function createDeskBoomMicArchetype(
   /**
    * A spring beside an arm, between two shares of the arm's own length.
    *
-   * @todo No joint has a spring. Once one has, these balance the arm; until then
-   *   they are drawn and the joints hold what the author poses.
+   * It is drawn alone: the joints stand where a staging poses them, as a balanced
+   * arm does.
    */
   const spring = (
     id: string,

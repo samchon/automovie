@@ -85,8 +85,7 @@ export function createSurfboardArchetype(
             minimum: 0,
             reason: "A rail is rounded within half the thickness.",
           },
-          // @todo Geometry's relation `apart` finds no depth between two sites that
-          // overlap in one plane. One that measures such an overlap replaces this row.
+          // The two hands lie in one plane, so this row keeps them beside each other.
           ...(palms
             ? [
                 {

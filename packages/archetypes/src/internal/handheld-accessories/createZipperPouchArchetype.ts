@@ -43,9 +43,7 @@ const SEAMS = [
  * hang limp between the mouth and a stiffened base where their cloth was
  * measured.
  *
- * @todo Waits for the engine to part a limp sheet's edge from another along a
- *   line as a slider passes. Then the edges of the two walls open behind the tab
- *   in place of the eight stiff lips.
+ * Eight stiff lips open one after the other behind the tab.
  */
 export function createZipperPouchArchetype(
   params: AutoMovieArchetypeZipperPouch.IParams,

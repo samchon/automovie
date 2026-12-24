@@ -66,8 +66,6 @@ import { QUADRUPED_CAUDAL_LIMIT } from "./QUADRUPED_CAUDAL_LIMIT";
  *   and hangs down by 20 degrees. It sweeps 20 degrees to either side and does not
  *   twist.
  *
- * @todo Waits for a joint limit measured from any declared zero direction. It
- *   replaces the limits of type `included` and `rig` here.
  * @param angles The species' measured limb angles.
  * @param standing True where the ears stand up from the poll at rest.
  */

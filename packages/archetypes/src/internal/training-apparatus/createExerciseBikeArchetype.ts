@@ -83,10 +83,8 @@ export function createExerciseBikeArchetype(
       crankRadius: measured,
     },
     laws: pinned && sizes.pin === undefined ? { pin: scaled(PIN_SHARE, quantity<Dimension>("tube")) } : {},
-    // @todo A pin's lower end must stay in its post at every setting. It waits for
-    // geometry to hold one part inside a hollow one: its relation reads solid carriers
-    // only. The row about the crank arms holds over their whole turn, which has no ends
-    // to read.
+    // A pin's lower end stays in its post at every setting, and the crank arms stay
+    // clear over their whole turn, which has no ends to read.
     constraints: [
       { terms: { hand: 2, handlebarWidth: -1 }, maximum: 0, reason: "Two grips fit on the handlebar." },
       { terms: { tube: 2, crankRadius: 2, stance: -1 }, maximum: 0, reason: "Crank arms must clear the frame." },

@@ -20,8 +20,7 @@ import { SPRINGBOARD_SHARES } from "./SPRINGBOARD_SHARES";
  * The deck rises from its run-up edge to its crest and runs on level. It turns
  * down about that edge as its springs are pressed.
  *
- * @todo The deck gives no push back. The engine's springs that yield, laid where
- *   the lines under the deck are, press it up again after a landing.
+ * A staging presses the deck down at the landing and lets it come up again.
  */
 export function declareSpringboard(
   draw: IAutoMovieModelDraw<Dimension>,

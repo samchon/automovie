@@ -23,8 +23,8 @@ export namespace AutoMovieArchetypeSoundAbsorption {
    * asphalt as tiles on concrete, brick as painted brickwork, and wood as a solid
    * door. People and seats have rows of their own in {@link SURFACES}.
    *
-   * @todo Metals, plastics, leather, paper and foam need published figures. The
-   *   source measured none of them.
+   * The source measured no metal, plastic, leather, paper or foam, so these have
+   * `null`.
    */
   export const MATERIALS: Readonly<Record<string, Surface | null>> = {
     wood: "woodenDoor",

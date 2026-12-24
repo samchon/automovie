@@ -89,9 +89,7 @@ export function declareClipboardClip(): Required<
     ],
     joints: [
       {
-        // @todo Waits for the engine to drive a joint by a spring. Then the clip
-        //   closes on the paper by itself and holds it; until then the scene
-        //   closes it.
+        // A staging opens the clip and closes it on the paper.
         id: "clip",
         kind: "hinge",
         at: {

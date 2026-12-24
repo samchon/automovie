@@ -126,8 +126,8 @@ export function createChopsticksArchetype(
           },
         ]
       : [],
-    // @todo Waits for the engine to hold two props in one hand. Then a hand
-    //   takes two single sticks, and the thumb's hold is this hinge.
+    // A pair is one thing in the hand, whose upper stick turns where the thumb
+    // holds it.
     joints: pair
       ? [
           {
