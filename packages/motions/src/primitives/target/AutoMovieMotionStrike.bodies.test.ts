@@ -184,7 +184,7 @@ describe("One blow on bodies of every kind", (): void => {
       return x * along.x + y * along.y + z * along.z;
     };
     const punch = (value: number): IPlayedActs => playActs({
-      ...scene,
+      ...scene, report: ["corrections"],
       statements: [AutoMovieMotionStrike.strike({
         id: "blow", location, from: STAGE_START, end: onPart("person", "rightPalm"), target: worldAt(target), speed: { along, value, tolerance: 0.3 },
         windup: { type: "joints", joints: ways.map(({ of, axis, ...way }) => ({ coordinate: { body: "person", of, axis }, ...way })) as unknown as IAutoMovieMotionWindupJoints["joints"] },
@@ -212,7 +212,7 @@ describe("One blow on bodies of every kind", (): void => {
       assertNear(Math.abs(told.remains.value), missing, "metres per second that are told", 0.05);
     }
     if (Math.abs(speedOf(quick) - natural) > 0.31) {
-      assert.ok(quick.report.corrections.some(({ body, coordinate }) => body === "person" && coordinate !== null), "how far the joints left their movement is not told");
+      assert.ok(quick.report.corrections?.some(({ body, coordinate }) => body === "person" && coordinate !== null), "how far the joints left their movement is not told");
     }
   });
 

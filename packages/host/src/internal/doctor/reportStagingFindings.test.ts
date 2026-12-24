@@ -22,7 +22,7 @@ function statement(id: string, answers: readonly IAutoMovieStagingAnswer[],
 function report(parts: Partial<IAutoMovieStagingReport>): IAutoMovieStagingReport {
   return {
     type: "staging-report", staging: "yard", motion: "digest",
-    statements: [], corrections: [], limits: [], pairs: [], comfort: [], rounds: [], ...parts,
+    asked: [], statements: [], corrections: null, limits: [], pairs: [], comfort: null, rounds: [], ...parts,
   };
 }
 

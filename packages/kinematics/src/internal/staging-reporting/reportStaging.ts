@@ -1,4 +1,5 @@
 import type {
+  AutoMovieStagingReportPart,
   IAutoMovieResolvedReads,
   IAutoMovieStagingAnswer,
   IAutoMovieStagingReport,
@@ -32,13 +33,17 @@ import { untestedAnswer } from "./untestedAnswer";
  * correction what it shows.
  *
  * Nothing that is handed on changes a number. It names causes and decisions, and what the work
- * before could not test where nothing here tests it either.
+ * before could not test where nothing here tests it either. A part that the staging does not
+ * ask for is not worked out.
  */
 export function reportStaging(
   props: AutoMovieKinematicsStagingReporting.IProps,
 ): IAutoMovieStagingResult<IAutoMovieStagingReport> {
   const { assumed, held, laid, masses, motion, rounds, schedule, staging, tracks = [], untested } = props;
-  const { id } = staging.staging;
+  const { id, report: asked = [] } = staging.staging;
+  const isAsked = (part: AutoMovieStagingReportPart): boolean => asked.includes(
+    part,
+  );
   if (motion.staging !== id)
     return {
       success: false,
@@ -62,14 +67,12 @@ export function reportStaging(
     laid,
   );
   const basis: IReportBasis = { context, masses, held };
-  const corrections: readonly IAutoMovieStagingReportCorrection[] = reportCorrections(
-    basis,
-    reads,
-  );
-  const removed: ReturnType<typeof reportRemoved> = reportRemoved(
-    context,
-    props,
-  );
+  const corrections: readonly IAutoMovieStagingReportCorrection[] | null = isAsked("corrections")
+    ? reportCorrections(basis, reads)
+    : null;
+  const removed: ReturnType<typeof reportRemoved> = isAsked("removed")
+    ? reportRemoved(context, props)
+    : new Map();
   const statements: readonly IAutoMovieStagingReportStatement[] = staging.statements.map(
     ({ address, location }, number) => {
       const found: readonly IAutoMovieStagingAnswer[] = reportHeld(
@@ -101,7 +104,7 @@ export function reportStaging(
           context,
           number,
           reads,
-          corrections,
+          corrections ?? [],
           assumed.filter(({ statement }) => statement === number).map(
             ({ what }) => what,
           ),
@@ -116,11 +119,12 @@ export function reportStaging(
       type: "staging-report",
       staging: id,
       motion: motion.digest,
+      asked,
       statements,
       corrections,
       limits: reportLimits(basis, untested),
       pairs: reportPairs(context),
-      comfort: reportComfort(context),
+      comfort: isAsked("comfort") ? reportComfort(context) : null,
       rounds: [...rounds].sort((a, b) => a.interval.start - b.interval.start),
     },
   };

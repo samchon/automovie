@@ -48,7 +48,7 @@ function reported(
 /** A motion of nothing and its empty report. */
 const judged: IAutoMovieStagingCompilation = {
   motion: { type: "staged-motion", staging: "test", digest: "", interval, curves: [], bodies: [], orders: [], relations: [], events: [], instants: [] },
-  report: { type: "staging-report", staging: "test", motion: "", statements: [], corrections: [], limits: [], pairs: [], comfort: [], rounds: [] },
+  report: { type: "staging-report", staging: "test", motion: "", asked: [], statements: [], corrections: null, limits: [], pairs: [], comfort: null, rounds: [] },
 };
 
 function judge(

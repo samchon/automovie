@@ -146,6 +146,7 @@ function untestedReport(
     type: "staging-report",
     staging: staging.staging.id,
     motion: motion.digest,
+    asked: staging.staging.report ?? [],
     statements: staging.statements.map(({ address, location }) => ({
       statement: address,
       location,
@@ -161,10 +162,10 @@ function untestedReport(
       assumed: [],
       removed: null,
     })),
-    corrections: [],
+    corrections: staging.staging.report?.includes("corrections") ? [] : null,
     limits: [],
     pairs: [],
-    comfort: [],
+    comfort: staging.staging.report?.includes("comfort") ? [] : null,
     rounds: [],
   };
 }

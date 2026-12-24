@@ -1,4 +1,5 @@
 export type * from "./AutoMovieStagingFindingKind";
+export type * from "./AutoMovieStagingReportPart";
 export type * from "./IAutoMovieJudgement";
 export type * from "./IAutoMovieMeasured";
 export type * from "./IAutoMovieMeasuredKnown";

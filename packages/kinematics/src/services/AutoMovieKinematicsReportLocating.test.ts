@@ -17,7 +17,7 @@ describe("The place of a statement in the source", (): void => {
   const report = (ids: readonly string[]): IAutoMovieStagingReport => ({
     type: "staging-report", staging: EXCAVATOR_DIGS_STAGING.id, motion: "motion",
     statements: ids.map((id) => ({ statement: { path: [id], passes: [] }, location: { file: "old.ts", line: 1, column: 1 }, answers: [], unread: [], assumed: [], removed: null })),
-    corrections: [], limits: [], pairs: [], comfort: [], rounds: [],
+    asked: [], corrections: null, limits: [], pairs: [], comfort: null, rounds: [],
   });
 
   test("a moved line reaches the report and changes nothing else", (): void => {

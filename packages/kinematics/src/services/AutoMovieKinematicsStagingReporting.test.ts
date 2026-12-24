@@ -15,7 +15,8 @@ describe("What a motion shows of its staging", (): void => {
     highest: number, laid: IAutoMovieStagedMotion | null = null, assumed: readonly AutoMovieKinematicsStagingReporting.IAssumed[] = [],
   ): IAutoMovieStagingReport => {
     const { staging, schedule, motion } = writeBoom(highest);
-    return acceptStaged(AutoMovieKinematicsStagingReporting.report({ staging, schedule, motion, laid, masses: [], held: [], rounds: [], untested: [], assumed }));
+    const asking: typeof staging = { ...staging, staging: { ...staging.staging, report: ["corrections", "comfort", "removed"] } };
+    return acceptStaged(AutoMovieKinematicsStagingReporting.report({ staging: asking, schedule, motion, laid, masses: [], held: [], rounds: [], untested: [], assumed }));
   };
 
   test("a range that is left between two knots stands in it", (): void => {
@@ -74,10 +75,18 @@ describe("What a motion shows of its staging", (): void => {
 
   test("the difference to the motion before is measured at its greatest", (): void => {
     const { corrections } = report(33, writeBoom(30).motion);
-    assert.equal(corrections.length, 1);
+    assert.ok(corrections?.length === 1);
     const [only] = corrections;
     assert.equal(only?.coordinate?.of, "boom");
     assert.ok(only && Math.abs(Math.abs(only.most.value) - 3) < 0.01 && Math.abs(only.worst - 3) < 0.1);
-    assert.equal(report(30, writeBoom(30).motion).corrections.length, 0);
+    assert.deepEqual(report(30, writeBoom(30).motion).corrections, []);
+  });
+
+  test("a part that nobody asked for is named as such and not as empty", (): void => {
+    const { staging, schedule, motion } = writeBoom(33);
+    const told = acceptStaged(AutoMovieKinematicsStagingReporting.report({ staging, schedule, motion, laid: writeBoom(30).motion, masses: [], held: [], rounds: [], untested: [], assumed: [] }));
+    assert.deepEqual([told.asked, told.corrections, told.comfort], [[], null, null]);
+    assert.ok(told.statements.every(({ removed }) => removed === null));
+    assert.deepEqual(report(33, writeBoom(30).motion).asked, ["corrections", "comfort", "removed"]);
   });
 });

@@ -102,7 +102,7 @@ function tell(
   return tellMissed({
     staging,
     report: {
-      type: "staging-report", staging: staging.staging.id, motion: "", corrections: [], comfort: [], rounds: [],
+      type: "staging-report", staging: staging.staging.id, motion: "", asked: [], corrections: null, comfort: null, rounds: [],
       limits: given.limits ?? [],
       pairs: given.pairs ?? [],
       statements: staging.statements.map(({ address, location }, number) => ({

@@ -29,6 +29,9 @@ export interface IAutoMovieStagingReportStatement {
    */
   readonly assumed: readonly IAutoMovieStagingAssumed[];
 
-  /** Greatest share of an addition that was taken away, or `null` for others. */
+  /**
+   * Greatest share of an addition that was taken away, or `null` for others and when `removed`
+   * was not asked.
+   */
   readonly removed: number | null;
 }

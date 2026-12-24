@@ -21,5 +21,5 @@ export const SLIDING_COMPILATION: IAutoMovieStagingCompilation = {
     }],
     orders: [{ interval, bodies: Int32Array.of(0) }], relations: [], events: [], instants: [],
   },
-  report: { type: "staging-report", staging: "slide", motion: "motion", statements: [], corrections: [], limits: [], pairs: [], comfort: [], rounds: [] },
+  report: { type: "staging-report", staging: "slide", motion: "motion", asked: [], statements: [], corrections: null, limits: [], pairs: [], comfort: null, rounds: [] },
 };

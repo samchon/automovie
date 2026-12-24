@@ -14,6 +14,7 @@ import { assure } from "./assure";
  * @param props.declarations Models that bodies name by a reference.
  * @param props.seconds Its length.
  * @param props.gravity Metres per second squared downward. Absent, 9.81.
+ * @param props.report What the report shall tell beside its answers.
  */
 export function compileActs(props: {
   readonly bodies: readonly IAutoMovieStagingBody[];
@@ -21,12 +22,13 @@ export function compileActs(props: {
   readonly statements: readonly IAutoMovieStagingStatement[];
   readonly seconds: number;
   readonly gravity?: number;
+  readonly report?: NonNullable<IAutoMovieStaging["report"]>;
 }): ReturnType<AutoMovieCompilerStaging["compile"]> {
-  const { bodies, declarations = [], statements, seconds, gravity = 9.81 } = props;
+  const { bodies, declarations = [], statements, seconds, gravity = 9.81, report = [] } = props;
   assure(isPlain(statements), "a builder returned something that is no plain data");
   const staging: IAutoMovieStaging = {
     type: "staging", id: "acts", location: STAGE_LOCATION, tolerance: { distance: 0.001, angle: 0.5, time: 0.001 },
-    gravity: { x: 0, y: -gravity, z: 0 }, clearance: null, end: { type: "instant", id: "close" }, bodies,
+    gravity: { x: 0, y: -gravity, z: 0 }, clearance: null, end: { type: "instant", id: "close" }, report, bodies,
     statements: [
       { type: "instant", id: STAGE_START.id, location: STAGE_LOCATION, at: { type: "second", second: 0 } },
       { type: "instant", id: "close", location: STAGE_LOCATION, at: { type: "second", second: seconds } },
