@@ -13,6 +13,7 @@ import { MODEL_GROWTH_FIELD } from "./MODEL_GROWTH_FIELD";
 import { MODEL_LENGTH_FIELD } from "./MODEL_LENGTH_FIELD";
 import { MODEL_OUTLINE_POINT_FIELD } from "./MODEL_OUTLINE_POINT_FIELD";
 import { MODEL_OVAL_SECTION_FIELD } from "./MODEL_OVAL_SECTION_FIELD";
+import { MODEL_PATTERN_RULE_FIELD } from "./MODEL_PATTERN_RULE_FIELD";
 import { MODEL_PLACE } from "./MODEL_PLACE";
 import { MODEL_POINT_FIELD } from "./MODEL_POINT_FIELD";
 import { MODEL_ROUND_SECTION_FIELD } from "./MODEL_ROUND_SECTION_FIELD";
@@ -257,6 +258,11 @@ export const MODEL_SHAPE_FIELD: ModelField.IUnion<IAutoMovieModelShape> = {
     },
     growth: MODEL_GROWTH_FIELD.fields,
     foliage: MODEL_FOLIAGE_FIELD.fields,
+    pattern: {
+      type: MODEL_PLACE.fixed,
+      element: (): ModelField.IUnion<IAutoMovieModelShape> => MODEL_SHAPE_FIELD,
+      rule: MODEL_PATTERN_RULE_FIELD,
+    },
     skin: MODEL_SKIN_FIELD.fields,
     assembly: { type: MODEL_PLACE.fixed, model: { record: "whole" } },
   },

@@ -75,6 +75,26 @@ test("takes a direction of any length and a rate over a ratio", (): void => {
 });
 
 /**
+ * 1. The element of a pattern is read by the table of shapes, and its rule by its
+ *    own.
+ * 2. Both refuse a wrong unit at its place.
+ */
+test("reads the element and the rule of a pattern", (): void => {
+  const pattern = (width: object, step: object): object => ({ parts: [{ id: "wall", shape: {
+    type: "pattern", element: { type: "box", width, height: 0.1, depth: 0.1 },
+    rule: { type: "lattice", step: { x: step, y: 0, z: 0 }, row: { x: 0, y: 0.1, z: 0 },
+      shifts: [0, half], fill: { columns: 4, rows: 2 } } } }] });
+  const { input, issues } = bind(pattern(rise, rise));
+  assert.deepEqual(issues.errors, []);
+  assert.deepEqual(input.parts[0]!.shape, {
+    type: "pattern", element: { type: "box", width: 0.2, height: 0.1, depth: 0.1 },
+    rule: { type: "lattice", step: { x: 0.2, y: 0, z: 0 }, row: { x: 0, y: 0.1, z: 0 },
+      shifts: [0, 0.5], fill: { columns: 4, rows: 2 } } });
+  assert.equal(refusal(pattern(weight, rise)).at, "parts.0.shape.element.width");
+  assert.equal(refusal(pattern(rise, weight)).at, "parts.0.shape.rule.step.x");
+});
+
+/**
  * 1. A field no table names is refused at its own place.
  * 2. A shape no table names is refused.
  * 3. A nested declaration is handed on untouched, with its own expressions.

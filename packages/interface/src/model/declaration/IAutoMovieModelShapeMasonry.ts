@@ -7,9 +7,9 @@
  * loose block is a solid of its own. The rest of its course is one solid on each
  * side, and courses without a loose block are one solid together.
  *
- * @todo Waits for `geometry` to lay copies of any element in shifted rows, cut
- *   at an outline, within one part. Then that rule of repetition replaces this
- *   type.
+ * It is the lattice of a `pattern` with a box for its element and `[0, -0.5]` for its
+ * shifts, whose blocks that hold together are joined into as few solids as they
+ * fill. Another bond, another element or another outline is a `pattern`.
  */
 export interface IAutoMovieModelShapeMasonry {
   /** Discriminator. */

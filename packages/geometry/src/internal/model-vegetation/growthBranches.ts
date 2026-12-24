@@ -1,15 +1,16 @@
-import type { IAutoMovieModelShapeGrowth, IAutoMovieTransform } from "@automovie/interface";
+import type { IAutoMovieTransform } from "@automovie/interface";
 
 import { createRandom } from "../counter-random/createRandom";
 import { deriveSeed } from "../counter-random/deriveSeed";
 import { identity, of } from "../rigid-transforms/transform";
 import { multiply, normalize as unit, prepareAxisAngle, prepareFromEuler, prepareSlerp, rotateVector } from "../rotation/quaternion";
 import { add, cross, dot, length, normalize, scale, subtract } from "../vectors/vector3";
+import type { IGrowthRule } from "./IGrowthRule";
 
 // ez-tree dcf309bd86 src/lib/tree.js:297-421,435-505 (section frames, taper, pull and
 // stratified branch bearings). Use independent branch streams as in ProcThreeTree
 // 68fe2ed src/grow.js. Each authored level owns its sections and its length.
-export function growthBranches({ seed, levels, habit, pull }: IAutoMovieModelShapeGrowth): {
+export function growthBranches({ seed, levels, habit, pull }: IGrowthRule): {
   level: number; rows: (IAutoMovieTransform & { radius: number })[];
 }[] {
   const up = { x: 0, y: 1, z: 0 };

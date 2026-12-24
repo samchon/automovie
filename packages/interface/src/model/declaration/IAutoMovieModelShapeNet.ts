@@ -5,8 +5,9 @@ import type { IAutoMovieModelOutlinePoint } from "./IAutoMovieModelOutlinePoint"
  * A drawn net of crossing strings in the plane of local X and Y: a tennis net, a
  * racket's string bed. It has no mass and no collider.
  *
- * @todo Waits for `geometry` to lay copies of any element in rows and columns
- *   within one part. Then that rule of repetition replaces this type.
+ * Every string is one straight thread from edge to edge, square at its ends. A net
+ * whose meshes have another form, such as hexagons, is a `pattern` that repeats one
+ * mesh in rows.
  */
 export type IAutoMovieModelShapeNet =
   | IAutoMovieModelShapeNet.IMesh

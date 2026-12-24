@@ -80,6 +80,7 @@ export type * from "./IAutoMovieModelShapeMasonry";
 export type * from "./IAutoMovieModelShapeNet";
 export type * from "./IAutoMovieModelShapeOval";
 export type * from "./IAutoMovieModelShapePath";
+export type * from "./IAutoMovieModelShapePattern";
 export type * from "./IAutoMovieModelShapePlate";
 export type * from "./IAutoMovieModelShapeRevolution";
 export type * from "./IAutoMovieModelShapeRing";

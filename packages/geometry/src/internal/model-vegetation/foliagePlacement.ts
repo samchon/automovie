@@ -1,4 +1,6 @@
-import type { IAutoMovieModelAnchor, IAutoMovieModelShapeFoliage, IAutoMovieTransform } from "@automovie/interface";
+import type {
+  IAutoMovieModelAnchor, IAutoMovieModelShapeFoliage, IAutoMovieModelShapePattern, IAutoMovieTransform,
+} from "@automovie/interface";
 
 import type { IModelPlacement } from "../model-runtime/IModelPlacement";
 import { identity, of } from "../rigid-transforms/transform";
@@ -23,7 +25,7 @@ export function foliagePlacement(
     const frame = identity();
     return { frame: anchor(place.at), count, unit: 1, read(i) {
       const t = count === 1 ? 0 : i / (count - 1);
-      const value = ({ inner, outer }: IAutoMovieModelShapeFoliage.ISpread): number => inner + (outer - inner) * t;
+      const value = ({ inner, outer }: IAutoMovieModelShapePattern.ISpread): number => inner + (outer - inner) * t;
       return { frame, pitch: value(pitch), turn: divergence * i, radius: value(radius), size: size ? value(size) : 1 };
     } };
   }

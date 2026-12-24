@@ -18,6 +18,7 @@ import type { IAutoMovieModelShapeMasonry } from "./IAutoMovieModelShapeMasonry"
 import type { IAutoMovieModelShapeNet } from "./IAutoMovieModelShapeNet";
 import type { IAutoMovieModelShapeOval } from "./IAutoMovieModelShapeOval";
 import type { IAutoMovieModelShapePath } from "./IAutoMovieModelShapePath";
+import type { IAutoMovieModelShapePattern } from "./IAutoMovieModelShapePattern";
 import type { IAutoMovieModelShapePlate } from "./IAutoMovieModelShapePlate";
 import type { IAutoMovieModelShapeRevolution } from "./IAutoMovieModelShapeRevolution";
 import type { IAutoMovieModelShapeRing } from "./IAutoMovieModelShapeRing";
@@ -34,9 +35,10 @@ import type { IAutoMovieModelShapeTube } from "./IAutoMovieModelShapeTube";
 /**
  * The shape of a declared part, in the part's own frame and in metres.
  *
- * `strut`, `plate`, `oval`, `strap`, `drape`, `foliage` and `skin` are laid by
- * what they name, so no connection places them. `sweep`, `revolution`, `net`,
- * `track`, `sheet`, `growth`, `foliage` and `skin` are drawn surfaces without
+ * `strut`, `plate`, `oval`, `strap`, `drape`, `foliage`, `skin` and a scattered
+ * `pattern` are laid by what they name, so no connection places them. `sweep`,
+ * `revolution`, `net`, `track`, `sheet`, `growth`, `foliage`, `skin` and a
+ * `pattern` that is scattered or copies one of these are drawn surfaces without
  * mass or collider. `assembly` places a whole declared model as one part. Every
  * other shape is a solid unless its element explicitly requests drawing only.
  * Never infer volume or collision geometry from an open drawing.
@@ -72,5 +74,6 @@ export type IAutoMovieModelShape =
   | IAutoMovieModelShapeSheet
   | IAutoMovieModelShapeGrowth
   | IAutoMovieModelShapeFoliage
+  | IAutoMovieModelShapePattern
   | IAutoMovieModelShapeSkin
   | IAutoMovieModelShapeAssembly;

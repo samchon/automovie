@@ -1,0 +1,69 @@
+import type { IAutoMovieModelShape, IAutoMovieModelShapePattern } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { convexForm } from "../model-form/convexForm";
+import { modelForms } from "../model-form/modelForms";
+import { identity } from "../rigid-transforms/transform/identity";
+import { oneSidedArea } from "./oneSidedArea";
+import { scatteredForm } from "./scatteredForm";
+
+const soil = [{ x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }];
+
+function forms(shape: IAutoMovieModelShape) {
+  const result: ReturnType<typeof modelForms> = modelForms({ shape, physical: false });
+  assert.ok(result.success);
+  return result.value;
+}
+
+function scatter(shape: IAutoMovieModelShape, rule: IAutoMovieModelShapePattern.IScatter, id: string = "pebbles") {
+  const form = scatteredForm(id, rule, forms(shape), () => ({
+    element: { id: "soil", shape: { type: "convex", points: soil } }, frame: identity(), forms: [convexForm(soil)],
+  }), identity);
+  assert.ok(form.geometry.type === "mesh");
+  return form.geometry.mesh;
+}
+
+const petal: IAutoMovieModelShape = { type: "sheet", outline: [{ x: -0.1, y: 0 }, { x: 0.1, y: 0 }, { x: 0, y: 0.5 }] };
+
+test("any element stands round an axis at the divergence, distance and pitch of the rosette", (): void => {
+  const { positions } = scatter(petal, { type: "scatter", seed: 3, place: { type: "rosette", at: { part: null }, count: 4,
+    divergence: 90, radius: { inner: 1, outer: 1 }, pitch: { inner: 90, outer: 90 } } });
+  assert.equal(positions.length, 4 * 9);
+  // A flat petal points away from the axis with its tip half a metre out of the circle of its bases.
+  for (let i: number = 0; i < 4; ++i) {
+    const tip: number[] = positions.slice(9 * i, 9 * i + 9);
+    const reach: number = Math.max(...[0, 3, 6].map((k) => Math.hypot(tip[k]!, tip[k + 2]!)));
+    assert.ok(Math.abs(reach - 1.5) < 1e-14);
+    assert.ok([1, 4, 7].every((k) => Math.abs(tip[k]!) < 1e-14));
+  }
+});
+
+test("a cover divides the area it bears by the element's one-sided area", (): void => {
+  // A closed cube of side 0.1 counts half its six faces, an open petal its own area.
+  assert.ok(Math.abs(oneSidedArea(forms({ type: "box", width: 0.1, height: 0.1, depth: 0.1 })) - 0.03) < 1e-16);
+  assert.ok(Math.abs(oneSidedArea(forms(petal)) - 0.05) < 1e-16);
+  // The cells of one L-shaped board hide the faces between them. Its outline is 0.8 m round and
+  // 0.5 m deep, and each of its two sides holds 0.03 m².
+  const board: IAutoMovieModelShape = { type: "extrusion", depth: 0.5, outer: [
+    { x: 0, y: 0 }, { x: 0.2, y: 0 }, { x: 0.2, y: 0.1 }, { x: 0.1, y: 0.1 }, { x: 0.1, y: 0.2 }, { x: 0, y: 0.2 },
+  ] };
+  assert.ok(Math.abs(oneSidedArea(forms(board)) - (0.8 * 0.5 + 2 * 0.03) / 2) < 1e-15);
+  // Only the slope of the tetrahedron, of area sqrt(3) / 2, bears copies.
+  const mesh = scatter(petal, { type: "scatter", seed: 3, place: { type: "cover", part: "soil", index: 1, pitch: 0 } });
+  assert.equal(mesh.positions.length, 9 * Math.ceil(Math.sqrt(3) / 2 / 0.05));
+});
+
+test("a tone darkens whole copies, and a variation belongs to the part", (): void => {
+  const rule: IAutoMovieModelShapePattern.IScatter = { type: "scatter", seed: 3, vary: { tone: 0.5, size: 0.2 },
+    place: { type: "rosette", at: { part: null }, count: 5, divergence: 137.5,
+      radius: { inner: 0, outer: 1 }, pitch: { inner: 0, outer: 80 } } };
+  const mesh = scatter(petal, rule);
+  for (let i: number = 0; i < 5; ++i) {
+    const own: number[] = mesh.colors!.slice(9 * i, 9 * i + 9);
+    assert.ok(own[0]! > 0.5 && own[0]! <= 1 && own.every((c) => c === own[0]));
+  }
+  assert.deepEqual(scatter(petal, rule), mesh);
+  assert.notDeepEqual(scatter(petal, rule, "shells"), mesh);
+  assert.throws(() => scatter(petal, { ...rule, vary: { tone: 1.5 } }), /variation/);
+});

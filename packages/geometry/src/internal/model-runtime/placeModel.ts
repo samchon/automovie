@@ -1,6 +1,7 @@
 import type {
   IAutoMovieModelAnchor, IAutoMovieModelBend, IAutoMovieModelConnection, IAutoMovieModelElement, IAutoMovieModelJoint,
-  IAutoMovieModelPoint, IAutoMovieModelShape, IAutoMovieModelSite, IAutoMovieTransform, IAutoMovieVector3,
+  IAutoMovieModelOutlinePoint, IAutoMovieModelPoint, IAutoMovieModelShape, IAutoMovieModelSite, IAutoMovieTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { familyFinding } from "../family/familyFinding";
@@ -8,6 +9,7 @@ import { modelClearance } from "../model-clearance/modelClearance";
 import type { IModelForm } from "../model-form/IModelForm";
 import { extrusionRings } from "../model-form/extrusionRings";
 import { torusPlan } from "../model-form/torusPlan";
+import { scatteredForm } from "../model-pattern/scatteredForm";
 import { foliageForm } from "../model-vegetation/foliageForm";
 import { drapeForms } from "../model-wrapping/drapeForms";
 import { strapForms } from "../model-wrapping/strapForms";
@@ -189,11 +191,12 @@ export function placeModel(
       shape = { ...shape, radius: { ...shape.radius, mass } };
       element = { ...element, mass };
     }
-    if (shape.type === "foliage") {
+    const draw: (() => IModelForm) | undefined = scattered(name, shape, index);
+    if (draw) {
       if (link || (input.physics && !element.drawn) || element.mass !== undefined || element.massPer ||
         element.density !== undefined || element.share !== undefined)
-        throw new RangeError("Foliage is a drawing placed by its own bearing, without independent mass");
-      const { frame, ...drawing } = foliageForm(name, shape, place, anchor);
+        throw new RangeError("Scattered copies are a drawing placed by its own bearing, without independent mass");
+      const { frame, ...drawing } = draw();
       const item: IModelPlacement = { element, forms: [{ ...drawing, frame: identity() }], frame };
       placed.set(name, item);
       return item;
@@ -273,10 +276,30 @@ export function placeModel(
     return item;
   }
 
+  /** What draws a shape whose copies another part or an axis bears. */
+  function scattered(name: string, shape: IAutoMovieModelShape, index: number): (() => IModelForm) | undefined {
+    if (shape.type === "foliage") return () => foliageForm(name, shape, place, anchor);
+    if (shape.type !== "pattern") return undefined;
+    const { element, rule } = shape;
+    return rule.type === "scatter"
+      ? () => scatteredForm(name, rule, build(element, false, index), place, anchor) : undefined;
+  }
+
   function resolve(shape: IAutoMovieModelShape): IAutoMovieModelShape {
     const point = (p: IAutoMovieModelPoint): IAutoMovieVector3 => "part" in p ? anchor(p).translation : p;
     const end = (p: IAutoMovieModelAnchor): IAutoMovieModelAnchor => ({ part: null, offset: anchor(p).translation });
+    const ring = (items: readonly IAutoMovieModelOutlinePoint[]): IAutoMovieModelOutlinePoint[] =>
+      items.map((p) => "part" in p ? point(p) : p);
     switch (shape.type) {
+      case "pattern": {
+        const element: IAutoMovieModelShape = resolve(shape.element);
+        if (shape.rule.type !== "lattice") return { ...shape, element };
+        const { fill, loose } = shape.rule;
+        return { ...shape, element, rule: { ...shape.rule,
+          fill: "outline" in fill
+            ? { ...fill, outline: ring(fill.outline), ...(fill.holes && { holes: fill.holes.map(ring) }) } : fill,
+          ...(loose && { loose: ring(loose) }) } };
+      }
       case "torus": {
         const winds = shape.winds;
         if (!winds?.after?.length) return shape;
@@ -298,11 +321,9 @@ export function placeModel(
       case "convex": return { ...shape, points: shape.points.map(point) };
       case "path": return { ...shape, points: shape.points.map((p) => "center" in p ? p : point(p)) };
       case "net": return "corners" in shape ? shape
-        : { ...shape, outline: shape.outline.map((p) => "part" in p ? point(p) : p) };
+        : { ...shape, outline: ring(shape.outline) };
       case "extrusion":
       case "sheet": {
-        const ring = (items: readonly import("@automovie/interface").IAutoMovieModelOutlinePoint[]) =>
-          items.map((p) => "part" in p ? point(p) : p);
         const holes = shape.holes ? { holes: shape.holes.map(ring) } : {};
         return shape.type === "sheet" ? { ...shape, outline: ring(shape.outline), ...holes }
           : extrusionRings({ ...shape, outer: ring(shape.outer), ...holes });

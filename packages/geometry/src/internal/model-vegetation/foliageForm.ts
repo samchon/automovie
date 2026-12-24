@@ -2,28 +2,25 @@ import type {
   IAutoMovieModelAnchor, IAutoMovieModelShapeFoliage, IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { createRandom } from "../counter-random/createRandom";
-import { deriveSeed } from "../counter-random/deriveSeed";
 import { formCapacityFailure } from "../form-geometry/formCapacityFailure";
 import { meshOf } from "../mesh-building/meshOf";
 import { FormFailure } from "../model-form/FormFailure";
 import type { IModelForm } from "../model-form/IModelForm";
 import type { IModelPlacement } from "../model-runtime/IModelPlacement";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
-import { multiply, prepareAxisAngle, rotateVector } from "../rotation/quaternion";
-import { add } from "../vectors/vector3/add";
+import { multiply, prepareAxisAngle } from "../rotation/quaternion";
 import { foliageBlade } from "./foliageBlade";
-import { foliagePlacement } from "./foliagePlacement";
 import { plantForm } from "./plantForm";
+import { scatterCopies } from "./scatterCopies";
 
 /** A part owns one indexed mesh. Each logical blade has a stable counter block, even when crossed. */
 export function foliageForm(
   id: string, shape: IAutoMovieModelShapeFoliage, part: (name: string) => IModelPlacement,
   anchor: (a: IAutoMovieModelAnchor) => IAutoMovieTransform,
 ): IModelForm {
-  const { seed, blade, place, vary, shade, stem } = shape;
+  const { blade, vary, shade, stem } = shape;
   const { area, stations, profile: buildProfile } = foliageBlade(blade);
-  const { frame, count, unit, read } = foliagePlacement(place, area, part, anchor);
+  const { frame, count, unit, read } = scatterCopies(id, shape, area, part, anchor);
   const copies: number = blade.crossed ? 2 : 1;
   const columns: number = blade.cup ? 3 : 2;
   const pointed = Number(!blade.widths[0]!.width) + Number(!blade.widths.at(-1)!.width);
@@ -33,18 +30,13 @@ export function foliageForm(
     { vertices: 0xffffffff, indices: 0xffffffff });
   if (failure) throw new FormFailure("model.foliage", failure.errors);
   // Own shade cell squaring `shade.cell ** 2` can overflow binary64.
-  if (!Number.isInteger(count) || !Number.isInteger(seed) || seed < 0 || seed > 0xffffffff ||
-    (vary?.tone ?? 0) < 0 || (vary?.tone ?? 0) > 1 || (vary?.size ?? 0) < 0 || (vary?.size ?? 0) >= 1 ||
-    (vary?.bend ?? 0) < 0 || (vary?.turn ?? 0) < 0 || (vary?.pitch ?? 0) < 0 ||
-    (shade !== undefined && (shade.cell <= 0 || shade.cell ** 2 <= 0 || shade.cell ** 2 === Infinity)))
-    throw new RangeError("Invalid foliage count, seed, variation or shade cell");
+  if (shade !== undefined && (shade.cell <= 0 || shade.cell ** 2 <= 0 || shade.cell ** 2 === Infinity))
+    throw new RangeError("Invalid foliage shade cell");
   if (stem && (stem.length <= 0 || stem.radius <= 0 || (stem.tip ?? stem.radius) <= 0 || stem.stiffness <= 0 ||
     stem.density <= 0 || stem.damping <= 0 || stem.damping >= 1))
     throw new RangeError("Invalid blade stem");
   const profile = buildProfile();
-  const random = createRandom(deriveSeed(String(seed), "foliage", id));
   const yaw = prepareAxisAngle({ x: 0, y: 1, z: 0 });
-  const tilt = prepareAxisAngle({ x: 1, y: 0, z: 0 });
   const positions: number[] = [];
   const indices: number[] = [];
   const uvs: number[] = [];
@@ -52,16 +44,9 @@ export function foliageForm(
   const cells = new Map<string, { i: number; height: number; projected: number }[]>();
   const world = preparePoint({ position: frame.translation, rotation: frame.rotation });
   for (let i: number = 0; i < count; ++i) {
-    const base: number = 7 * i;
-    const sample = read(i, random.float(base), random.float(base + 1));
-    const signed = (k: number, amount: number = 0): number => amount ? (2 * random.float(base + k) - 1) * amount : 0;
-    const size = unit * sample.size * (1 + signed(2, vary?.size));
-    const arc = (blade.bend + signed(3, vary?.bend)) * (Math.PI / 180);
-    const pitch = tilt(sample.pitch + signed(4, vary?.pitch));
-    const direction = multiply(sample.frame.rotation, yaw(sample.turn + signed(5, vary?.turn)));
-    const origin = add(sample.frame.translation, rotateVector(direction, { x: 0, y: 0, z: sample.radius }));
-    const rotation = multiply(direction, pitch);
-    if (shade || vary?.tone) tones.push(1 - (vary?.tone ?? 0) * random.float(base + 6));
+    const { origin, rotation, size, bend, tone } = read(i);
+    const arc = (blade.bend + bend) * (Math.PI / 180);
+    if (shade || vary?.tone) tones.push(tone);
     const length = blade.length * size;
     for (let copy = 0; copy < copies; ++copy) {
       const point = preparePoint({ position: origin, rotation: copy ? multiply(rotation, yaw(90)) : rotation });
