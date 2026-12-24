@@ -67,8 +67,11 @@ export function prepareAdmitHumanSkinPose(
     }
     if (joints.size !== pose.joints.length) drawn.joints = [...joints.values()];
     for (const joint of drawn.joints)
-      scans.get(joint.bone)?.(joint, (part, actual, overshoot): void =>
-        warn(`The ${part} ${actual} of "${joint.bone}" is ${overshoot} degrees past its limit. It is drawn as asked.`, actual, "an angle within the limit of the joint"));
+      scans.get(joint.bone)?.(joint, (part, actual, overshoot): void => {
+        // A solved pose is only as exact as this.
+        if (overshoot <= JointRom.ANGLE_PAST_RANGE) return;
+        warn(`The ${part} ${actual} of "${joint.bone}" is ${overshoot} degrees past its limit. It is drawn as asked.`, actual, "an angle within the limit of the joint");
+      });
 
     if (!pose.helpers?.length) return { drawn, warnings };
     const posed: Map<AutoMovieSkinHelperBone, IAutoMovieHelperPose> = new Map();

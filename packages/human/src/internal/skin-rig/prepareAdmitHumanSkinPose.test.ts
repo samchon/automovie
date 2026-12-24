@@ -42,6 +42,14 @@ test("a joint past its limit keeps its angle, and the warning tells joint and di
   assert.match(warnings[0]!.reason, /leftLowerLeg.* 30 degrees/u);
 });
 
+test("a joint past its limit by less than a pose is solved to brings no warning", (): void => {
+  const warningsAt = (flexion: number): number =>
+    admit({ skeleton: "leg", root: null, joints: [turn("leftLowerLeg", flexion)] }).warnings.length;
+  // The tolerance is 0.001 radians, which is 0.0573 degrees.
+  assert.equal(warningsAt(90.057), 0);
+  assert.equal(warningsAt(90.058), 1);
+});
+
 test("what the skin does not have is left out, and the last of a repeated entry counts", (): void => {
   const { drawn, warnings } = admit({
     skeleton: "leg", root: null,
