@@ -677,12 +677,13 @@ export function prepareHumanLidTargets(
     for (const motion of motions) {
       if (!("axis" in motion)) continue;
       const angles: number[] = HUMAN_LID_KEYS.gaze.map((share: number): number => share * motion.angle);
-      HUMAN_LID_KEYS.gaze.forEach((share: number, n: number): void =>
+      HUMAN_LID_KEYS.gaze.forEach((share: number, n: number): void => {
         store(
           `${side.eye}_${motion.axis}_${motion.angle > 0 ? "plus" : "minus"}_${n + 1}`,
           together([motion], share),
           [turned(side.eye, motion.axis, hat(angles, n))],
-        ));
+        );
+      });
     }
 
     /**

@@ -42,7 +42,7 @@ export function divideHumanTongue(
       const own: readonly IHumanTongueLaw.IJoint[] | undefined = parts.get(joint.helper);
       const carrier: IHumanTongueLaw.IJoint | undefined = own
         ? carriers.at(-1)
-        : carriers.findLast(({ station }) => station >= joint.station) ?? carriers[0];
+        : [...carriers].reverse().find(({ station }) => station >= joint.station) ?? carriers[0];
       const [first, ...further]: readonly IHumanTongueLaw.IJoint[] = own ?? [joint];
       return [{ ...first!, parent: carrier?.helper ?? joint.parent }, ...further];
     }),

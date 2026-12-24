@@ -64,7 +64,7 @@ test("what the skin does not have and the earlier of two values are told", (): v
 function eyesOf(outer: number): ReturnType<typeof prepareAdmitHumanSkinPose> {
   const { skeleton, jointAxes, restFrames } = deriveHumanTubeRig(createHumanTubeConstruction(1, { eyeTurn: { outer } }));
   return prepareAdmitHumanSkinPose(RigPose.prepareRigPoser(stateHumanSkinRig({
-    skeleton, jointAxes, restFrames,
+    skeleton: { ...skeleton, helpers: [], floors: [] }, jointAxes, restFrames,
     expressionJoints: [{ channel: "eyeLookOutLeft", joint: "leftEye", flexion: 0, abduction: 0, twist: 40 }],
   })).rig);
 }
