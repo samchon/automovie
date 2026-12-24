@@ -9,8 +9,6 @@ import type {
 import {
   AutoMovieMotionAnimalDraft,
   AutoMovieMotionBird,
-  AutoMovieMotionFlock,
-  AutoMovieMotionInvertebrate,
   AutoMovieMotionLegged,
   AutoMovieMotionProp,
   AutoMovieMotionQuadruped,
@@ -70,7 +68,6 @@ const FLUTTER = {
 const WIND = { mean: { x: 0, y: 0, z: 3 } };
 const GUSTS = { ...WIND, gusts: { seed: "garden", intensity: 0.28, length: 1.8 } };
 const STEM = { length: 0.36, radius: 0.003, tip: 0.003, stiffness: 1e7, density: 600, leaves: 0, damping: 0.2 };
-const MU: number = 160;
 const DOG = { mass: 22 };
 /** The dog on the floor, with the feet and proportions its gait table names. */
 const STANDING = { model: MODEL, table: GALLERY_GAITS.dog, ground: FLOOR };
@@ -87,23 +84,6 @@ type ModelChoice = Pick<IPlaygroundComposition.IObject, "kind" | "params">;
 /** A named movement, or one that needs the measures of the placed model. */
 type Moving = Omit<IPlaygroundComposition.IMovement, "subjects">;
 type Measured = (model: SceneArchetype.Model, compiler: AutoMovieCompiler) => Moving;
-
-const FLOCK = {
-  agents: [
-    { at: { x: 0, y: 1.5, z: 0 }, velocity: { x: 0.5, y: 0, z: 0.5 } },
-    { at: { x: 0.3, y: 1.65, z: 0.05 }, velocity: { x: -0.5, y: 0.1, z: 0.5 } },
-    { at: { x: -0.18, y: 1.45, z: 0.1 }, velocity: { x: 0, y: -0.1, z: 0.5 } },
-  ],
-  repulsion: 0.14, orientation: 0.4, attraction: 0.9,
-  vision: 300, speed: 1, turn: 180, noise: 5, seed: "entity-study",
-};
-
-const FISH = {
-  length: 0.3175, peduncle: 0.269875,
-  widths: [0.012, 0.025, 0.038, 0.034, 0.027, 0.019, 0.014],
-  depths: [0.022, 0.046, 0.07, 0.062, 0.049, 0.037, 0.025],
-  caudalSpread: 0.076, dorsalHeight: 0.025, pectoralLength: 0.025, finThickness: 0.002,
-} as const;
 
 /** A model centred on its own length, placed by its front. */
 function fromFront(length: number): IAutoMovieRigidTransform {
@@ -414,27 +394,6 @@ export const SCENES_ENTITY: readonly IScene[] = [
     name: "AutoMovieMotionBird.flight",
     movement: AutoMovieMotionBird.flight({ model: MODEL, course: BIRD_COURSE, wings: WING }),
   }, 2),
-  groupStudy("guided-flock", "Birds follow a guide", "Three birds follow the course of a moving guide.", "createBird", {
-    name: "AutoMovieMotionFlock.birds", subjects: ["lead", "left", "right"],
-    movement: AutoMovieMotionFlock.birds({ ...FLOCK, guide: { type: "flight", ...BIRD_COURSE } }),
-  }, 2),
-  groupStudy("fish-school", "Fish school between two depths", "The moving school stays between the riverbed and its surface.", "createFish", {
-    name: "AutoMovieMotionFlock.school", subjects: ["lead", "left", "right"],
-    movement: AutoMovieMotionFlock.school({ ...FLOCK, bottom: 1, surface: 2, start: 0, end: 4 }),
-  }, 4, { params: FISH }),
-  groupStudy("insect-swarm", "Bees in a swarm", "Bees attract and avoid one another without aligning their headings.", "createInsect", {
-    name: "AutoMovieMotionFlock.swarm", subjects: ["lead", "left", "right"],
-    movement: AutoMovieMotionFlock.swarm({ ...FLOCK, start: 0, end: 4 }),
-  }, 4),
-  study("insect-wings", "Insect wing sweep", "The bee's coupled wing pairs sweep forward and back on their root hinges.", "createInsect", {
-    name: "AutoMovieMotionInvertebrate.insectWings", movement: {
-      ...AutoMovieMotionInvertebrate.insectWings({
-        mode: "hover", mass: 0.0001, span: 0.025, area: 0.00012, amplitude: 70, frequency: 4,
-        shoulders: { left: "leftWing", right: "rightWing" },
-      }),
-      model: MODEL, course: { type: "placement", placement: GROUND }, start: 0, end: 1,
-    },
-  }, 1),
   study("flower-wind", "Flower bending in wind", "The flower's stem bends downwind at its own hinge.", "createFlower", {
     name: "AutoMovieMotionProp.vegetationPose",
     movement: AutoMovieMotionProp.vegetationPose({
@@ -470,12 +429,6 @@ export const SCENES_ENTITY: readonly IScene[] = [
       run: { from: 47, to: 88, start: 0, rate: 8, acceleration: 3, jerk: 8 },
     }),
   }, 9),
-  study("spacecraft-orbit-state", "Orbit from an entry state", "The same circular arc is authored with position and velocity.", "createSpacecraft", {
-    name: "AutoMovieMotionSpacecraft.orbitFromState", movement: AutoMovieMotionSpacecraft.orbitFromState({
-      model: MODEL, epoch: 0, mu: MU,
-      state: { position: { x: 0, y: 0, z: 20 }, velocity: { x: Math.sqrt(MU / 20), y: 0, z: 0 } },
-    }),
-  }, 7),
   study("spacecraft-land", "Spacecraft powered landing", "The craft brakes its descent and settles onto the pad.", "createSpacecraft", {
     name: "AutoMovieMotionSpacecraft.land", movement: AutoMovieMotionSpacecraft.land({ model: MODEL, course: {
       from: { position: { x: 0, y: 3, z: 0 }, velocity: { x: 0, y: -2, z: 0 } },

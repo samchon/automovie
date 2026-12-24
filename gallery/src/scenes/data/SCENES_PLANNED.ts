@@ -1,28 +1,14 @@
 import { GALLERY_GAITS } from "../../playground/data/GALLERY_GAITS";
 import { slowestPace } from "../../playground/package/slowestPace";
-import {
-  AutoMovieArchetypeDoor,
-  type AutoMovieArchetypeDoubleScull,
-} from "@automovie/archetypes";
+import { type AutoMovieArchetypeDoubleScull } from "@automovie/archetypes";
 
-import type {
-  IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionHumanBearing,
-  IAutoMovieMotionHumanRun,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-import {
-  AutoMovieMotionHumanPace as Pace, AutoMovieMotionHumanPropActs, AutoMovieMotionHumanSocial,
-} from "@automovie/motions";
+import type { IAutoMovieMotionFrameTarget, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import { AutoMovieMotionHumanPace as Pace } from "@automovie/motions";
 
 import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { IScene } from "../structures/IScene";
-import { ROLLING_RESISTANCE } from "./ROLLING_RESISTANCE";
 import { SceneBuild } from "./SceneBuild";
-import { SceneFight } from "./SceneFight";
-import { ScenePistol } from "./ScenePistol";
 import { SCENE_BREAKAWAY } from "./SCENE_BREAKAWAY";
 import { SCENE_GESTURES } from "./SCENE_GESTURES";
 import { SCENE_CANNON_CREW } from "./SCENE_CANNON_CREW";
@@ -46,7 +32,6 @@ const {
   arm,
   at,
   fitted,
-  mutual,
   object,
   person,
   scene,
@@ -54,7 +39,6 @@ const {
   sheathed,
   staged,
   to,
-  world,
   site,
 }: typeof SceneBuild = SceneBuild;
 
@@ -62,85 +46,7 @@ const {
 const OX_WALK: number = slowestPace(GALLERY_GAITS.ox);
 const DOG_WALK: number = slowestPace(GALLERY_GAITS.dog);
 
-/** The film second the shot rings out in the square. */
-const SHOT: number = 4;
-
 const SIT_TIMING = { descent: 0.55, forward: 0.35, settle: 0.4 } as const;
-const CART_STEPS = { lead: "right", length: 0.55, period: 0.55, swing: 0.4, lift: 0.06 } as const;
-
-const WAIST_LIFT_KEY: IAutoMovieMotionHumanBearing.ICoupleKey = {
-  rests: "abdomen",
-  on: "sternum",
-  turn: 180,
-  pitch: 0,
-  legs: [20, 35, 10],
-  clings: ["shoulderRight", "shoulderLeft"],
-  holds: [
-    { grips: { type: "borne", region: "hipRight" } },
-    { grips: { type: "borne", region: "hipLeft" } },
-  ],
-};
-
-const OVER_SHOULDER_KEY: IAutoMovieMotionHumanBearing.ICoupleKey = {
-  rests: "abdomen",
-  on: "shoulderRight",
-  turn: 90,
-  pitch: 80,
-  legs: [35, 50, 10],
-  arms: [[80, 20, 15], [80, 20, 15]],
-  clings: [null, null],
-  holds: [
-    null,
-    { grips: { type: "borne", region: "thighFrontRight" } },
-  ],
-};
-
-/** Where the shot rings out: a window across the square, world metres. */
-const REPORT: IAutoMovieMotionFrameTarget = world(-7, 3.5, 6);
-
-/** The film second the rabble sees the threat at the street's end. */
-const THREAT: number = 1.5;
-
-/** The threat the rabble flees: at the street's end behind them. */
-const THREAT_POINT: IAutoMovieMotionFrameTarget = world(0, 1.6, -6);
-
-/**
- * One of the rabble: facing the threat, they turn and run from it at their
- * own pace after their own reaction time, glancing back at it as they go.
- *
- * @param subject The performer.
- * @param body Their body.
- * @param x Starting floor point, metres.
- * @param z Starting floor point, metres.
- * @param pace Their running pace.
- * @param via The floor points they scatter through.
- * @param end Where they stop.
- * @returns The performer.
- */
-function fleeing(
-  subject: string,
-  body: string,
-  x: number,
-  z: number,
-  pace: IAutoMovieMotionHumanRun.IParams["pace"],
-  via: IAutoMovieVector3[],
-  end: IAutoMovieVector3,
-): SceneBuild.Performer {
-  return person(subject, body, x, z, 180, [
-    act("stand", { hold: 1 }),
-    act(
-      "run",
-      { to: end, via, pace },
-      {
-        sync: { of: "street", event: "threat", latency: "reaction" },
-        over: [
-          act("look", { target: THREAT_POINT, rise: 0.2, hold: 0.15, fall: 0.2 }),
-        ],
-      },
-    ),
-  ]);
-}
-
 /**
  * The carriage's route up the middle of the street, its horses' alike: a
  * trot from a standstill along +Z.
@@ -320,19 +226,6 @@ const TOOLBOX_CARRY: number = 1.2;
 const BONNET_STANCE: number = 0.4;
 
 /**
- * Turn to the report, after the performer's own drawn reaction time.
- *
- * @returns The look, synced to the square's `shot` cue.
- */
-function heard(): SceneBuild.Action {
-  return act(
-    "look",
-    { target: REPORT, cue: "signal", rise: 0.35, hold: 1.3, fall: 0.35 },
-    { sync: { of: "square", event: "shot", latency: "reaction" } },
-  );
-}
-
-/**
  * The scenes the follow-up programme (#3503) composed or plans. A planned
  * record waits on the open issues that file the commands it needs, which
  * #4752 removed and no shipped template or composition covers (campaign
@@ -341,37 +234,23 @@ function heard(): SceneBuild.Action {
 export const SCENES_PLANNED: readonly IScene[] = [
   SCENE_LINE_VOLLEY,
   SCENE_COLUMN_TO_SQUARE,
-  scene(
+  StageBuild.scene(
     {
       id: "mob",
       title: "A mob running ragged",
-      summary:
-        "A rabble scatters from a threat through a street, each at their own speed and start, glancing back.",
+      summary: "A rabble scatters from a threat through a street, each at their own start and way, glancing back.",
       setting: "troops",
-      roles: {
-        ari: "rioter",
-        bo: "rioter",
-        cy: "rioter",
-        di: "rioter",
-        ed: "rioter",
-        flo: "rioter",
-      },
-      needs: [],
+      roles: { ari: "rioter", bo: "rioter", cy: "rioter", di: "rioter", ed: "rioter", flo: "rioter" },
       view: "top",
     },
-    "mob",
-    [
-      fleeing("ari", "m1", -1.2, -1, Pace.SPRINT, [to(-2.6, 3), to(-3, 6)], to(-3.2, 10)),
-      fleeing("bo", "f1", 0, -1.4, Pace.RUN, [to(0.8, 3.4), to(0.4, 6.5)], to(1.2, 9.6)),
-      fleeing("cy", "m2", 1.1, -0.8, Pace.JOG, [to(2.4, 2.6), to(2.8, 5.4)], to(3.2, 8.4)),
-      fleeing("di", "f2", -0.4, -0.2, Pace.RUN, [to(-1.4, 3.8), to(-0.6, 7)], to(-1.6, 10.4)),
-      fleeing("ed", "m1", 0.6, 0.4, Pace.SPRINT, [to(1.6, 4.4), to(1.4, 7.6)], to(2.4, 11)),
-      fleeing("flo", "f1", -1.8, 0.2, Pace.JOG, [to(-3, 3.2), to(-3.4, 5.8)], to(-2.8, 8.6)),
-    ],
-    [],
-    [],
-    [],
-    { street: [{ name: "threat", seconds: THREAT }] },
+    ([
+      ["ari", "m-tall", -1.2, -1, -18, 1.7], ["bo", "f-average", 0, -1.4, 6, 1.9], ["cy", "m-heavy", 1.1, -0.8, 14, 2.3],
+      ["di", "f-tall", -0.4, -0.2, -7, 1.8], ["ed", "m-average", 0.6, 0.4, 10, 1.6], ["flo", "f-short", -1.8, 0.2, -10, 2.1],
+    ] as const).flatMap(([player, person, x, z, away, late]) => [
+      // Each faces the threat, starts back from it and runs the other way.
+      ...StageBuild.shows(player, person, { x, z, yaw: 180 }, ["reaction-flinch-ahead"], late),
+      ...StageBuild.shows(player, person, { x, z, yaw: away }, ["scene-look-back-run"]),
+    ]),
   ),
   scene(
     {
@@ -417,122 +296,54 @@ export const SCENES_PLANNED: readonly IScene[] = [
       { ...SceneBuild.stock("off-horse", "harnessedHorse", -0.6, -12.6), gait: GALLERY_GAITS.equine, trajectory: CARRIAGE_ROUTE },
     ],
   ),
-  scene(
+  StageBuild.scene(
     {
       id: "shot-in-square",
       title: "A shot in a square",
-      summary:
-        "A shot rings out in a crowded square and every member turns to it after their own reaction time.",
+      summary: "A shot rings out in a crowded square and every member turns to it after their own reaction time.",
       setting: "street",
-      roles: {
-        ada: "passer-by",
-        ben: "passer-by",
-        cal: "passer-by",
-        dee: "passer-by",
-        eli: "passer-by",
-        fay: "passer-by",
-        gus: "passer-by",
-        hal: "passer-by",
-      },
-      needs: [],
+      roles: { ada: "passer-by", ben: "passer-by", cal: "passer-by", dee: "passer-by", eli: "passer-by", fay: "passer-by", gus: "passer-by", hal: "passer-by" },
       view: "top",
     },
-    "shot-in-square",
     [
-      person("ada", "f1", -2, -1, 0, [
-        act("walk", { to: to(-2, 1.4) }),
-        act("stand", { hold: 0.5 }),
-        heard(),
-      ]),
-      person("ben", "m1", 0.4, -0.6, 300, [act("stand", { hold: 1 }), heard()]),
-      person("cal", "m2", -0.5, 0.4, 120, [act("stand", { hold: 1 }), heard()]),
-      person("dee", "f2", 1.6, 1.4, 200, [
-        act("checkWatch", SCENE_GESTURES.watch),
-        act("stand", { hold: 0.5 }),
-        heard(),
-      ]),
-      person("eli", "m1", 2.6, -1.8, 0, [
-        act("walk", { to: to(2.6, 0.6), pace: Pace.SLOW }),
-        heard(),
-      ]),
-      person("fay", "f1", -1.2, 2.6, 160, [act("stand", { hold: 1 }), heard()]),
-      person("gus", "m2", 1.2, -2.4, 30, [act("stand", { hold: 1 }), heard()]),
-      person("hal", "f2", -2.8, -2.6, 70, [
-        act("walk", { to: to(-0.8, -2.2), pace: Pace.SLOW }),
-        heard(),
-      ]),
+      ...([
+        ["ada", "f-average", { x: -2, z: -1 }, [{ x: -2, z: 1.4, yaw: 193 }]], ["eli", "m-average", { x: 2.6, z: -1.8 }, [{ x: 2.6, z: 0.6, yaw: 180 }]],
+        ["hal", "f-tall", { x: -2.8, z: -2.6 }, [{ x: -0.8, z: -2.2, yaw: 203 }]],
+      ] as const).map(([player, person, from, to]) => StageBuild.walks(player, { [player]: { person, from, to, pace: "stroll" } })),
+      ...StageBuild.shows("dee", "f-short", { x: 1.6, z: 1.4, yaw: 218 }, ["face-check-watch"]),
+      // The shot rings in the fourth second from a window ahead on the left of the square.
+      ...([
+        ["ada", "f-average", -2, 1.4, 193, "cued-signal", 0.1], ["ben", "m-average", 0.4, -0.6, 192, "cued-signal", 0], ["cal", "m-tall", -0.5, 0.4, 231, "head-80", 0.2],
+        ["dee", "f-short", 1.6, 1.4, 218, "head-80", 0.05], ["eli", "m-average", 2.6, 0.6, 180, "cued-signal", 0.15], ["fay", "f-heavy", -1.2, 2.6, 180, "cued-signal", 0.25],
+        ["gus", "m-heavy", 1.2, -2.4, 236, "head-80", 0.12], ["hal", "f-tall", -0.8, -2.2, 203, "cued-signal", 0.3],
+      ] as const).flatMap(([player, person, x, z, yaw, look, late]) => StageBuild.shows(player, person, { x, z, yaw }, [`gaze-look-${look}`], 4 + late)),
     ],
-    [],
-    [],
-    [],
-    { square: [{ name: "shot", seconds: SHOT }] },
   ),
   SCENE_MOUNTED_ARCHERY,
   SCENE_CANNON_CREW,
-  staged(
+  StageBuild.scene(
     {
       id: "saloon-gunfight",
       title: "Saloon gunfight",
-      summary:
-        "A gunman takes a revolver off a table, brings it up and fires once; the man at the bar, hit, goes down away from the shot.",
+      summary: "A gunman draws, brings the gun up and fires once; the man at the bar goes down away from the shot.",
       setting: "combat",
       roles: { cly: "gunman", dex: "drinker" },
-      needs: [],
       view: "side",
     },
-    "saloon-gunfight",
-    { cly: "m1", dex: "m2" },
-    ({ cly, dex }, compiler) => ({ performers: [
-      // The revolver fires double-action: cocking its hammer first waits on
-      // #4953, and a stray shot breaking a bottle on #4956.
-      person("cly", cly.body, 0, 0, 0, [
-        act("draw", { prop: "revolver", hand: "right", lift: 0.15, reach: 0.4, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
-        act("present", {
-          gun: "revolver",
-          hand: "right",
-          goal: ScenePistol.sight("aim", site("dex", "sternum")),
-          raise: 0.4,
-          hold: 0.35,
-        }),
-        act("present", {
-          gun: "revolver",
-          hand: "right",
-          goal: ScenePistol.sight("aim", site("dex", "sternum")),
-          raise: 0.3,
-          hold: 0.35,
-        }),
-        act(
-          "fire",
-          {
-            gun: "revolver",
-            hand: "right",
-            goal: ScenePistol.sight("aim", site("dex", "sternum")),
-            recoil: ScenePistol.sight("recoil", site("dex", "sternum")),
-            press: 0.12,
-            rise: 0.08,
-            recover: 0.3,
+    [
+      ...StageBuild.shows("cly", "m-average", {}, ["firearm-draw", "firearm-present-lowReady", "firearm-present-aim", "firearm-fire-round"]),
+      ...StageBuild.shows("dex", "m-tall", { z: 5, yaw: 180 }, ["reaction-knockdown"], 9),
+      {
+        id: "bar",
+        plays: {
+          type: "composition", expects: [],
+          composition: {
+            performers: [], acts: [], seconds: 1,
+            objects: [{ subject: "bar", producer: "createTable", kind: "counter", x: -1.1, z: 5, yaw: 90, fixed: true, params: { length: 1.8, mass: 65 } }],
           },
-          { anchor: "sg-shot" },
-        ),
-      ]),
-      // He goes down at the shot's break, his back falling away from it.
-      person("dex", dex.body, 0, 5, 180, [
-        act("stand", { hold: 1 }),
-        act(
-          "knockdown",
-          { seated: 0.55, roll: 0.45, hold: 1.5 },
-          { sync: { of: "sg-shot", event: "break" } },
-        ),
-      ]),
+        },
+      },
     ],
-    objects: [
-      ...SceneBuild.counter("table", { x: 0, z: 0, yaw: 0, measure: cly.measure }, [{
-        subject: "revolver", producer: "createHandgun", kind: "revolver",
-        params: { triggerTravel: 0.0125, gripDepth: 0.05 },
-      }], compiler),
-      // The bar runs along his left, clear of the floor he falls back onto.
-      object("bar", "createTable", "counter", -1.1, 5, 90, 0, { length: 1.8, mass: 65 }),
-    ] }),
   ),
   SCENE_SIEGE,
   SCENE_CHARIOT_DRIVE,
@@ -873,7 +684,19 @@ export const SCENES_PLANNED: readonly IScene[] = [
       ...StageBuild.shows("wes", "m-tall", { x: 2.4, z: -4.5 }, ["swim-frontCrawl", "swim-immersed-breaststroke"]),
     ],
   ),
-  heavyHaul(),
+  StageBuild.scene(
+    {
+      id: "heavy-push",
+      title: "Moving a loaded cart",
+      summary: "One worker pushes a heavy crate and drags another behind; a second one steers a loaded trolley round a bend and opens a door by its lever.",
+      setting: "work",
+      roles: { ivy: "worker", mel: "worker" },
+    },
+    [
+      ...StageBuild.shows("ivy", "f-average", { x: 1.5 }, ["push-pull-heavy", "push-pull-drag"]),
+      ...StageBuild.shows("mel", "m-average", { x: -1.5 }, ["pushed-trolley-bend", "affordance-door-lever"]),
+    ],
+  ),
   StageBuild.scene(
     {
       id: "diving",
@@ -901,256 +724,36 @@ export const SCENES_PLANNED: readonly IScene[] = [
       ...StageBuild.shows("sol", "f-lean-muscular", { x: 2.5 }, ["floor-get-up", "climb-ladder-up"]),
     ],
   ),
-  scene(
+  StageBuild.scene(
     {
       id: "lifts-and-carries",
       title: "Lifts and carries",
-      summary:
-        "A dance lift, a fireman's carry lifted in, a hand to help someone up, a support walk.",
+      summary: "A lift before the chest, a fireman's carry, a hand to help someone up from the floor, and a support walk.",
       setting: "partner",
-      roles: {
-        ama: "dancer",
-        ben: "dancer",
-        cid: "firefighter",
-        dot: "casualty",
-        eve: "helper",
-        fox: "fallen walker",
-        gia: "helper",
-        hux: "helper",
-        ivo: "injured walker",
-      },
-      needs: [],
+      roles: { ben: "dancer", cid: "firefighter", fox: "fallen walker", ivo: "injured walker" },
     },
-    "lifts-and-carries",
     [
-      person("ama", "f1", -4.5, 0.55, 180, [act("stand", { hold: 0.5 })]),
-      person("ben", "m2", -4.5, 0, 0, [act("stand", { hold: 0.5 })]),
-      person("cid", "m2", -1.5, 0, 0, [act("stand", { hold: 0.5 })]),
-      person("dot", "f2", -1.5, 0.55, 180, [act("stand", { hold: 0.5 })]),
-      person("eve", "f1", 1.5, -0.2, 0, [act("stand", { hold: 0.5 })]),
-      // Facing the helper, so that he sits up toward her hand.
-      person("fox", "m1", 1.5, 0.6, 180, [
-        act("lieDown", { kind: "supine", lead: "right", side: "right", kneel: 0.6, stage: 0.6, hold: 0.5, from: "standing" }),
-      ]),
-      // The helper's right ribs meet the walker's left, the second helper's
-      // left ribs his right: facing +Z, the helper stands on his +X side.
-      person("gia", "f2", 5, 0, 0, [act("stand", { hold: 0.5 })]),
-      person("hux", "m1", 4, 0, 0, [act("stand", { hold: 0.5 })]),
-      person("ivo", "m2", 4.5, 0, 0, [act("stand", { hold: 0.5 })]),
-    ],
-    [],
-    [
-      mutual({
-        name: "carry",
-        cast: { bearer: "ben", borne: "ama" },
-        params: { key: WAIST_LIFT_KEY, hold: 4, lift: 1, setDown: 1 },
-      }),
-      mutual({
-        name: "carry",
-        cast: { bearer: "cid", borne: "dot" },
-        params: { key: OVER_SHOULDER_KEY, hold: 5, lift: 1.5, setDown: 1 },
-      }),
-      mutual({
-        name: "helpUp",
-        cast: { helper: "eve", helped: "fox" },
-        params: {
-          approach: 0.45,
-          hold: 1.2,
-          withdraw: 0.45,
-          side: "right",
-          from: {
-            type: "floor", lead: "right", gatherSeconds: 0.7,
-            postures: AutoMovieMotionHumanSocial.HELP_POSTURES,
-          },
-          counter: AutoMovieMotionHumanSocial.HELP_COUNTER,
-        },
-      }),
-      mutual({
-        name: "supportWalk",
-        cast: { helper: "gia", second: "hux", helped: "ivo" },
-        params: {
-          approach: 0.45,
-          hold: 4,
-          withdraw: 0.45,
-          route: { target: world(4.5, 0, 3) },
-          sites: {
-            helper: { shoulder: "shoulderRight", wrist: "wristLeft", back: "backLeft" },
-            second: { shoulder: "shoulderLeft", wrist: "wristRight", back: "backRight" },
-          },
-        },
-      }),
+      ...StageBuild.shows("ben", "m-tall", { x: -4.5 }, ["social-act-lift-child"]),
+      ...StageBuild.shows("cid", "m-muscular", { x: -1.5 }, ["social-rescue-over-shoulder"]),
+      ...StageBuild.shows("fox", "m-average", { x: 1.5 }, ["social-act-help-up-floor"]),
+      ...StageBuild.shows("ivo", "m-average", { x: 4.5 }, ["social-support-walk"]),
     ],
   ),
-  scene(
+  StageBuild.scene(
     {
       id: "grappling",
       title: "Grappling rehearsal",
-      summary:
-        "One actor steps in and holds the other behind the neck with both hands. Back on their marks, they rehearse the turn and the dip that answer the hold.",
+      summary: "One actor holds the other behind the neck with both hands. Then they rehearse the turn and the dip that answer a hold, and one that is refused.",
       setting: "partner",
-      roles: { ari: "actor", bez: "actor" },
-      needs: [4942],
+      roles: { ari: "actor" },
     },
-    "grappling-rehearsal",
-    [
-      person("ari", "m1", -1.45, 0, 20, [
-        act("walk", { to: to(0, -0.25), face: 0 }),
-        // Both hands behind the neck, the elbows before the collarbones.
-        act("clinch", SceneFight.clinch("bez", 1.2), { anchor: "gr-tie", sync: { of: "gr-set", event: "end" } }),
-        act("walk", { to: to(-1.45, 0), face: 20 }),
-        act("stand", { hold: 0.4, sway: 0 }),
-      ]),
-      person("bez", "m2", 1.45, 0, -20, [
-        act("walk", { to: to(0, 0.25), face: 180 }),
-        act("stand", { hold: 0.5, sway: 0 }, { anchor: "gr-set" }),
-        // Held until the hands come away.
-        act("stand", { hold: 4, sway: 0 }, { until: { type: "anchor-event", of: "gr-tie", event: "end" } }),
-        act("walk", { to: to(1.45, 0), face: -20 }),
-        act("stand", { hold: 0.4, sway: 0 }),
-      ]),
-    ],
-    [],
-    [
-      mutual({
-        name: "grappling",
-        cast: { initiator: "ari", receiver: "bez" },
-        params: {
-          approach: 0.4,
-          hold: 0.8,
-          withdraw: 0.4,
-          blocking: {
-            initiator: { blocking: { type: "denied" } },
-            responder: { blocking: { type: "turn", degrees: 25 } },
-          },
-        },
-      }),
-      mutual({
-        name: "grappling",
-        cast: { initiator: "ari", receiver: "bez" },
-        params: {
-          approach: 0.4,
-          hold: 0.8,
-          withdraw: 0.4,
-          blocking: {
-            initiator: { blocking: { type: "dip", depth: 0.15, pitch: 20 } },
-            responder: { blocking: { type: "turn", degrees: 30 } },
-          },
-        },
-      }),
-    ],
+    StageBuild.shows("ari", "m-average", {}, ["grappling-clinch-plum", "clinch-stage-side", "clinch-stage-turned-under", "clinch-stage-denied"]),
   ),
   SCENE_TUG_OF_WAR,
   SCENE_FINGERS,
   SCENE_CLOTH_AND_ROPE,
 ];
 
-/** Two workers hand off a loaded cart and use the crate skid and door. */
-function heavyHaul(): IScene {
-  const about: SceneBuild.IAbout = {
-    id: "heavy-push",
-    title: "Moving a loaded cart",
-    summary: "Two workers take turns at a loaded trolley. One drags a crated load on a skid while the other pulls open a hinged door.",
-    setting: "work",
-    roles: { ivy: "worker", mel: "worker" },
-    needs: [],
-  };
-  return SceneBuild.lazyScene(about, (compiler) => {
-    const load = 12;
-    const crate = { width: 0.4375, height: 0.375, depth: 0.375, mass: 0.4 };
-    const cargo = ArchetypeRegistry.build("createBox", { ...crate, load }, undefined, compiler);
-    const trolleyParams = { handleHeight: 1, length: 1.15, width: 0.61, handleSpacing: 0.61, gripDiameter: 0.03, mass: 23 };
-    // Use the upper end of the door model's mass and opening force bands.
-    const doorParams = { hinge: "right", hardware: "lever", mass: 45, force: 22.2 } as const;
-    const declaration = AutoMovieArchetypeDoor.create({
-      kind: "hinged", ...doorParams, id: "door",
-      location: { file: "gallery/src/scenes/data/SCENES_PLANNED.ts", line: 1141, column: 27 },
-    });
-    const publication = ArchetypeRegistry.drawable(compiler.model.compile({
-      ...declaration, draw: { ...declaration.draw, unseeded: "midpoint" },
-    }));
-    const joints = ArchetypeRegistry.drawable(compiler.model.product(publication, { type: "joints" }));
-    const hinge = joints.find(({ id }) => id === "hinge");
-    if (!hinge?.axes[0]) throw new Error("The heavy-push door needs a hinge.");
-    const resistance = ArchetypeRegistry.drawable(compiler.model.product(publication, {
-      type: "jointResistance", joint: hinge.id, channel: hinge.axes[0].channel,
-      force: doorParams.force, site: "pull",
-    }));
-    const handle = publication.model.affordances.find(({ id }) => id === "pull")!.frame.translation;
-    const doorX = -2.65;
-    const doorZ = 2.9;
-    const rotation = { x: 0, y: 0, z: 0, w: 1 };
-    const handles = [
-      { side: "left", site: "leftHandle" },
-      { side: "right", site: "rightHandle" },
-    ] as const;
-    function push(z: number) {
-      return {
-        carrier: "cart",
-        handles,
-        steps: CART_STEPS,
-        resistance: { type: "weight", coefficient: ROLLING_RESISTANCE, load: cargo.dimensions.mass! + load } as const,
-        arrival: { position: to(0, z), rotation },
-      };
-    }
-    const mount = (prop: string, point: string) => ({
-      prop, point, offset: { position: to(0, 0), rotation },
-    });
-    return scene(
-      about,
-      "cart-and-cargo",
-      [
-        person("ivy", "f1", 0, -0.92, 0, [
-          act("approachCart", { cart: "cart", station: world(0, 0, -0.92), steps: CART_STEPS, reach: 0.45 }),
-          act("pushCart", push(0.82), { anchor: "cart-first" }),
-          act("walk", { to: to(2.05, 0), face: 0 }),
-          act("stand", { hold: 0.2, sway: 0 }, { anchor: "cart-clear" }),
-          act("pushPull", {
-            prop: "skid",
-            way: "drag",
-            left: "right",
-            right: "left",
-            force: AutoMovieMotionHumanPropActs.FORCES.LIGHT,
-            set: 0.45,
-            recover: 0.45,
-            steps: CART_STEPS,
-            to: to(2.05, 1.3),
-          }, { anchor: "crate-drag" }),
-        ]),
-        person("mel", "m1", -1.25, 0.05, 90, [
-          act("stand", { hold: 0.4, sway: 0 }),
-          act("walk", { to: to(0, 0), face: 0 }, { sync: { of: "cart-clear", event: "start" } }),
-          act("approachCart", { cart: "cart", station: world(0, 0, 0), steps: CART_STEPS, reach: 0.45 }),
-          act("pushCart", push(1.62), { anchor: "cart-second" }),
-          act("walk", { to: to(doorX + handle.x - 0.17, doorZ + handle.z + 0.37), face: 180 }),
-          act("operate", {
-            type: "drive",
-            target: { type: "site", entity: "door", site: "pull" },
-            effector: { type: "hand", side: "right", surface: "grip" },
-            mechanism: {
-              type: "swing",
-              angle: 20,
-              // Mel's authored pull budget in newtons.
-              load: { ...resistance, maxForce: 35 },
-            },
-            reach: 0.35,
-            gripClosed: 0.14,
-            stroke: 0.55,
-            relax: 0.35,
-          }, { anchor: "door-hinge" }),
-        ]),
-      ],
-      [
-        object("cart", "createCart", "trolley", 0, 0, 0, 0, trolleyParams),
-        { ...object("cart-crate", "createBox", undefined, 0, 0, 0, 0, { ...crate, load }), mounted: mount("cart", "load") },
-        object("skid", "createSled", undefined, 2.05, -0.25, 180, 0, {
-          model: "Slice", spacing: 0.45, base: 0.1, hand: 0.12, pole: 0.04, poleMass: 2.3,
-        }),
-        { ...object("skid-crate", "createBox", undefined, 2.05, -0.25, 0, 0, crate), mounted: mount("skid", "deck") },
-        { ...object("door", "createDoor", "hinged", doorX, doorZ, 0, 0, doorParams), fixed: true },
-      ],
-    );
-  });
-}
 
 /** Two separately supported rowers ride the same hull and stroke. */
 function rowing(): IScene {

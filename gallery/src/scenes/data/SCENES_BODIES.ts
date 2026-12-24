@@ -26,6 +26,11 @@ export const SCENES_BODIES: readonly IScene[] = [
   shown("spacecraft-orbit", "Orbit from elements", "The spacecraft follows a part of a circular orbit and points along it.", "air-spacecraft-orbit"),
   shown("spacecraft-launch", "Spacecraft launch", "The craft lifts vertically and pitches over during its first burn.", "air-spacecraft-launch"),
   shown("spacecraft-dock", "Spacecraft docking approach", "The spacecraft aligns with the port and closes along its approach axis.", "air-spacecraft-dock"),
+  shown("spacecraft-orbit-state", "Orbit from an entry state", "The spacecraft enters a circular arc and follows it.", "air-spacecraft-orbit"),
+  shown("insect-wings", "Insect wing sweep", "The bee hovers while its wings sweep on their root hinges.", "air-hover"),
+  shown("guided-flock", "Birds follow a guide", "Four birds keep their places beside and behind one that leads.", "air-flock"),
+  school("fish-school", "Fish school between two depths", "Each fish of the school swims its own beat at one depth.", "water-fish-cruise", [[0, 0, 0], [0.3, -0.25, 0.3], [-0.3, -0.35, 0.5], [0.15, -0.7, 0.8], [-0.2, -0.85, 1.1]]),
+  school("insect-swarm", "Bees in a swarm", "Bees hover close to one another, each on its own way and with its own heading.", "air-hover", [[0, 0, 0], [0.05, 0.02, 0.4], [-0.04, 0.05, 0.9], [0.02, -0.05, 1.3], [-0.06, -0.03, 0.6]], 137),
   shown("quadruped-pose", "Quadruped posture keys", "The dog raises its head, looks and lowers it again.", "beast-look-up-dog"),
   shown("quadruped-sit", "Dog sits", "The dog settles onto its haunches.", "beast-sit-dog"),
   shown("quadruped-attend", "Dog turns toward a cue", "The dog holds its stance and turns its head when the cue arrives.", "beast-look-aside-dog"),
@@ -36,4 +41,11 @@ function shown(id: string, title: string, summary: string, name: string): IScene
   // Nobody is in these cases, so whoever is named plays nothing.
   const plays = { type: "case", name, person: "f-average" } as const;
   return StageBuild.scene({ id: `entity-${id}`, title, summary, setting: "entity", roles: {} }, [{ id, plays }]);
+}
+
+/** Several of one kind at a time, each at its own place and with its own begin. */
+function school(id: string, title: string, summary: string, name: string, places: readonly (readonly [x: number, z: number, late: number])[], turned: number = 0): IScene {
+  return StageBuild.scene({ id: `entity-${id}`, title, summary, setting: "entity", roles: {} }, places.map(([x, z, from], index) => ({
+    id: `${id} ${index + 1}`, at: { x, z, yaw: turned * index }, from, plays: { type: "case", name, person: "f-average" },
+  })));
 }

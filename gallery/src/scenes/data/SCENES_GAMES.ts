@@ -1,453 +1,47 @@
-import type { AutoMovieCompiler } from "@automovie/compiler";
-import { AutoMovieMotionHumanPace as Pace } from "@automovie/motions";
-
-import type {
-  IAutoMovieBodyMeasure,
-  IAutoMovieMotionFrameTarget,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-import type { AutoMovieMotionHumanSport, AutoMovieMotionHumanWorkout } from "@automovie/motions";
-
-import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
 import type { IScene } from "../structures/IScene";
-import { ballRadius } from "./ballRadius";
-import { catcherGlove } from "./catcherGlove";
-import { chestCatch } from "./chestCatch";
-import { INSTEP_KICK } from "./INSTEP_KICK";
-import { READY_BOUNCE } from "./READY_BOUNCE";
-import { SceneBuild } from "./SceneBuild";
-import { SceneFloor } from "./SceneFloor";
-import { SceneExercise } from "./SceneExercise";
-import { sceneFrame } from "./sceneFrame";
-import type { SceneBuildTypes } from "./SceneBuildTypes";
-import { TAKE_OFF } from "./TAKE_OFF";
-import { battingAddress, racketReady, racketSplit } from "./sportAddress";
-import { GROUND_CATCH_TIME, prepareBaseballImpact } from "./sportImpact";
-import { SCENE_GESTURES } from "./SCENE_GESTURES";
 import { StageBuild } from "./StageBuild";
-
-const { act, object, person, scene, to }: typeof SceneBuild = SceneBuild;
-
-/** The tennis court's two marks over the net: who returns the feed and who feeds. */
-const RETURNER: sceneFrame.IMark = { x: 0, z: 0, yaw: 0 };
-const FEEDER: sceneFrame.IMark = { x: 0, z: 6, yaw: 180 };
-
-/** The keeper's mark on the goal line of the penalty. */
-const KEEPER: sceneFrame.IMark = { x: 0, z: 11, yaw: 180 };
-
-/** The ball yard's marks of the two who catch. */
-const CATCHER: sceneFrame.IMark = { x: 0, z: 5, yaw: 180 };
-const KICKER: sceneFrame.IMark = { x: 2, z: 2, yaw: 270 };
-
-const FIST_BUMP_PARTICIPANTS = [
-  { performer: "w1", action: "vl-bump-w1", side: "right", role: "initiator" },
-  { performer: "w2", action: "vl-bump-w2", side: "right", role: "responder" },
-] as const;
-
-/**
- * A player's one shuffled step from a ready stand.
- *
- * @param yaw The player's heading, degrees about +Y.
- * @param left Metres to the player's own left, to the right when negative.
- * @param ahead Metres ahead, back when negative.
- * @returns The step.
- */
-function shuffle(yaw: number, left: number, ahead: number = 0): SceneBuild.Action {
-  return act("sideShuffle", {
-    travel: sceneFrame.before({ x: 0, z: 0, yaw }, ahead, 0, left),
-    leadSeconds: 0.2,
-    followSeconds: 0.2,
-  });
-}
-
-function bounceBeats(
-  count: number,
-): SceneBuild.Action {
-  const first: AutoMovieMotionHumanWorkout.IBeat = {
-    leave: "leave1",
-    time: "beat1",
-    side: "left",
-  };
-  const rest: AutoMovieMotionHumanWorkout.IBeat[] = [];
-  for (let i = 1; i < count; i++) {
-    rest.push({
-      leave: `leave${i + 1}`,
-      time: `beat${i + 1}`,
-      side: i % 2 === 0 ? "left" : "right",
-    });
-  }
-  return act("dance", {
-    kind: "bounce",
-    bpm: 120,
-    lead: 0.4,
-    beats: [first, ...rest],
-    excursion: READY_BOUNCE,
-  });
-}
-
-function readyRacket(
-  hold: number,
-  implement?: string,
-): AutoMovieMotionHumanSport.IRacket {
-  const params = racketReady(hold, implement);
-  if (!("address" in params)) {
-    throw new Error("racketReady did not return an address position");
-  }
-  return { ...params, first: "right", hand: "right", lift: 0.05 };
-}
-
-function batterAddress(bat: string): AutoMovieMotionHumanSport.IBaseball {
-  const params = battingAddress(bat);
-  if (params.kind !== "battingStance") {
-    throw new Error("battingAddress did not return a batting stance");
-  }
-  return { ...params, first: "right", hand: "right", lift: 0.05 };
-}
-
-/** Seat the real glove's wrist opening on the left hand, with its pocket on the palm side. */
-function fielderGlove(compiler?: AutoMovieCompiler): ReturnType<typeof object> {
-  const gloveParams = { mass: 0.6, thickness: 0.07 } as const;
-  const glove = ArchetypeRegistry.build("createGlove", { kind: "fielder", ...gloveParams }, 21, compiler);
-  const opening = glove.affordance("hand").frame.translation;
-  const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  // The canonical left hand has its fingers along +X and its palm toward -Y.
-  const { rotation } = sceneFrame.facing(zero, { x: 0, y: -1, z: 0 }, { x: 0, y: 0, z: 1 });
-  return {
-    ...object("fielder-glove", "createGlove", "fielder", 0, 0, 0, 0, gloveParams),
-    worn: {
-      subject: "fie",
-      bone: "leftHand",
-      offset: {
-        position: sceneFrame.scale(sceneFrame.rotateVector(rotation, opening), -1),
-        rotation,
-      },
-    },
-  };
-}
-
-/**
- * Metres per second each ball-yard kick launches its ball, level: the scene's
- * choice, below the 18 to 35 m/s of a maximal instep kick (Kellis and Katis
- * 2007, J Sports Sci Med 6:154), as kicks about a yard rather than shots.
- */
-const YARD_KICK_SPEED: number = 12;
-// Each receiver meets the same timed flight that the sender prepares.
-const YARD_THROW_SECONDS: number = 0.5;
-const YARD_PASS_SECONDS: number = 0.6;
-
-/**
- * Where the relay's outgoing runner holds the open palm for the upsweep, from
- * the pelvis along the runner's root frame (`+X` left, `+Y` up, `+Z` ahead,
- * metres): beside and behind the hip on that side, with the elbow bent.
- *
- * No study places it; it is the scene's choice, in shares of the runner's arm.
- *
- * @param side The receiving hand.
- * @param runner The runner's measures.
- * @returns The palm's place.
- */
-function relayPalm(side: "left" | "right", runner: IAutoMovieBodyMeasure): IAutoMovieVector3 {
-  const reach: number = SceneBuild.arm(runner);
-  return { x: (side === "left" ? 0.35 : -0.35) * reach, y: 0.18 * reach, z: -0.52 * reach };
-}
-
-/**
- * A two-foot leap to a floor spot, then the landing.
- *
- * The crouch, push and landing take `TAKE_OFF`'s timing, and the 0.3 m apex
- * is these scenes' choice.
- *
- * @param x The landing spot, world metres.
- * @param z The landing spot, world metres.
- * @param yaw The leaper's heading, degrees about +Y.
- * @param more The jump's timing, such as its sync to a partner's stroke.
- * @returns The jump and the landing.
- */
-function leap(
-  x: number,
-  z: number,
-  yaw: number,
-  more: SceneBuildTypes.IActionOptions = {},
-): ReturnType<typeof SceneBuild.act>[] {
-  return [
-    act(
-      "aerialJump",
-      { apex: 0.3, push: TAKE_OFF.push, to: spot(x, z, yaw) },
-      more,
-    ),
-    act("land", { recover: TAKE_OFF.recover }),
-  ];
-}
-
-/**
- * A floor spot a jump comes down on, facing a heading, as a world frame.
- *
- * @param x World metres.
- * @param z World metres.
- * @param yaw The heading, degrees about +Y.
- * @returns The frame target.
- */
-function spot(
-  x: number,
-  z: number,
-  yaw: number,
-): IAutoMovieMotionFrameTarget {
-  const half: number = (yaw * Math.PI) / 360;
-  return {
-    type: "world",
-    transform: {
-      position: { x, y: 0, z },
-      rotation: { x: 0, y: Math.sin(half), z: 0, w: Math.cos(half) },
-    },
-  };
-}
 
 /** The sport scenes of #3392: games, athletics, gymnastics and forms. */
 export const SCENES_GAMES: readonly IScene[] = [
-  scene(
+  StageBuild.scene(
     {
       id: "tennis-rally",
       title: "Tennis feed",
-      summary:
-        "A feeder hand-feeds a ball over the net and the receiver drives it back with a forehand.",
+      summary: "A feeder hand-feeds a ball over the net and the receiver drives it back with a forehand.",
       setting: "sport",
       roles: { ana: "receiver", bea: "feeder" },
-      needs: [],
-      view: "three-quarter",
       distance: 13.7,
     },
-    "tennis",
     [
-      person("bea", "f2", FEEDER.x, FEEDER.z, FEEDER.yaw, [
-        act("pickUp", {
-          prop: "tennis-ball",
-          hand: "left",
-          handle: "grip",
-          lift: 0.14,
-          reach: 0.45,
-          gripClosed: 0.12,
-          liftOff: 0.2,
-          lifted: 0.35,
-          carry: SceneBuild.carryTarget("left"),
-        }),
-        act("pickUp", {
-          prop: "bea-racket",
-          hand: "right",
-          handle: "grip",
-          lift: 0.1,
-          reach: 0.45,
-          gripClosed: 0.12,
-          liftOff: 0.2,
-          lifted: 0.35,
-          carry: SceneBuild.carryTarget("right"),
-          use: { tip: "sweetSpot", line: "oblique" },
-        }),
-        act("stand", { hold: 1.5 }),
-        act(
-          "ballSport",
-          {
-            kind: "handballThrow",
-            hand: "left",
-            prop: "tennis-ball",
-            // To the returner's right, where her forehand meets it.
-            at: sceneFrame.before(RETURNER, 0.55, 1.28, -0.81),
-            flightDuration: 0.85,
+      ...StageBuild.shows("bea", "f-tall", { z: 6, yaw: 180 }, ["throw-object-underarm", "sport-racket-readyPosition"]),
+      ...StageBuild.shows("ana", "f-average", {}, ["sport-racket-readyPosition", "sport-racket-splitStep", "sport-racket-tennisForehand", "sport-racket-splitStep"]),
+      {
+        id: "court-net",
+        plays: {
+          type: "composition", expects: [],
+          composition: {
+            performers: [], acts: [], seconds: 1,
+            objects: [{ subject: "net", producer: "createTennisNet", x: 0, z: 3, yaw: 0, fixed: true, params: { netDensity: 0.05, mass: 30 } }],
           },
-          { anchor: "tennis-feed" },
-        ),
-        act("racket", readyRacket(0.4, "bea-racket")),
-        shuffle(180, 0.14),
-        shuffle(180, -0.14),
-        act("racket", readyRacket(0.4, "bea-racket")),
-        shuffle(180, -0.14),
-        shuffle(180, 0.14),
-        act("racket", readyRacket(0.4, "bea-racket")),
-      ]),
-      person("ana", "f1", RETURNER.x, RETURNER.z, RETURNER.yaw, [
-        act("pickUp", {
-          prop: "ana-racket",
-          hand: "right",
-          handle: "grip",
-          lift: 0.11,
-          reach: 0.45,
-          gripClosed: 0.12,
-          liftOff: 0.2,
-          lifted: 0.35,
-          carry: SceneBuild.carryTarget("right"),
-          use: { tip: "sweetSpot", line: "oblique" },
-        }),
-        act("racket", readyRacket(0.25, "ana-racket")),
-        shuffle(0, -0.14),
-        shuffle(0, 0.14),
-        act("splitStep", { split: racketSplit(), hand: "right", implement: "ana-racket" }),
-        act(
-          "forehand",
-          {
-            tool: "ana-racket",
-            ball: "tennis-ball",
-            hand: "right",
-            target: {
-              kind: "point",
-              frame: "world",
-              // Before the feeder, on her right.
-              at: sceneFrame.before(FEEDER, 0.4, 0, -0.8),
-            },
-            impact: 0.55,
-            recovery: 0.4,
-            speed: 8.9,
-            contactSpeed: 21,
-            follow: 0.45,
-          },
-          {
-            anchor: "tennis-return",
-            sync: { of: "tennis-feed", event: "stroke", offset: 0.85 - 0.55 },
-          },
-        ),
-        shuffle(0, -0.14),
-        shuffle(0, 0.14),
-        act("racket", readyRacket(0.4, "ana-racket")),
-        act("splitStep", { split: racketSplit(), hand: "right", implement: "ana-racket" }),
-        shuffle(0, 0.14),
-        shuffle(0, -0.14),
-      ]),
-    ],
-    [
-      // A bench beside each player, its seat 0.44 m up, holds the racket
-      // lying along it, its grip toward the player; the feeder's also holds the
-      // ball beside the grip.
-      {
-        ...object("ana-bench", "createBench", "flat", -0.36, 0.75, 0, 0, {
-          height: 0.44, length: 1.25, mass: 30, pad: 0.05, leg: 0.03, inset: 0.15, seat: 0.3,
-        }),
-        fixed: true,
-      },
-      {
-        ...object("bea-bench", "createBench", "flat", 0.35, 5.2, 0, 0, {
-          height: 0.44, length: 1.25, mass: 30, pad: 0.05, leg: 0.03, inset: 0.15, seat: 0.3,
-        }),
-        fixed: true,
-      },
-      {
-        ...object(
-          "ana-racket",
-          "createRacket",
-          "tennis",
-          -0.36,
-          0.19,
-          0,
-          0.452,
-          { thickness: 0.024, handleLength: 0.185, neckRadius: 0.009, rimWidth: 0.011 },
-        ),
-        rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
-      },
-      {
-        ...object("bea-racket", "createRacket", "tennis", 0.35, 5.76, 0, 0.452, {
-          thickness: 0.024, handleLength: 0.185, neckRadius: 0.009, rimWidth: 0.011,
-        }),
-        rotation: { x: -Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
-      },
-      object(
-        "tennis-ball",
-        "createSphericalBall",
-        "tennis",
-        0.25,
-        5.76,
-        0,
-        0.474,
-      ),
-      {
-        ...object("court-net", "createTennisNet", undefined, 0, 3, 0, 0, { netDensity: 0.05, mass: 30 }),
-        fixed: true,
+        },
       },
     ],
   ),
-  SceneBuild.staged(
+  StageBuild.scene(
     {
       id: "at-bat",
       title: "At bat",
-      summary:
-        "A pitcher winds up and throws overarm to the plate; the batter, set in his stance, swings and drives it into the field, where the shortstop charges the ground ball; the catcher holds her crouch behind the plate.",
+      summary: "A pitcher throws overarm to the plate, the batter, set in his stance, swings and drives the ball into the field, the shortstop takes a ground ball, and the catcher holds her crouch behind the plate.",
       setting: "sport",
       roles: { pit: "pitcher", batter: "batter", cat: "catcher", fie: "fielder" },
-      needs: [],
       view: "side",
     },
-    "baseball",
-    { pit: "m2", batter: "m1", cat: "f2", fie: "f1" },
-    (cast, compiler) => {
-      // The staged turf gives the batted ball a low hop for the fielder.
-      const ball = object("baseball", "createSphericalBall", "baseball", 0.22, 5.8, 0, 0, { restitution: 0.34 });
-      const baseball = prepareBaseballImpact(ball, compiler);
-      return {
-        performers: [
-          person("pit", cast.pit.body, 0, 6, 180, [
-            act("pickUp", { prop: "baseball", hand: "right", handle: "grip", lift: 0.1, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
-            act("stand", { hold: 2.8 }),
-            act("pass", baseball.pitch, { anchor: "pit" }),
-          ]),
-          // A right-handed batter faces the plate from its first-base side, the
-          // bat taken up from beside his back foot.
-          person("batter", cast.batter.body, 1.08, 0.7, 270, [
-            act("pickUp", {
-              prop: "bat",
-              hand: "right",
-              handle: "primaryGrip",
-              lift: 0.05,
-              reach: 0.45,
-              gripClosed: 0.12,
-              liftOff: 0.2,
-              lifted: 0.35,
-              carry: SceneBuild.carryTarget("right"),
-              use: { tip: "strike", line: "square" },
-            }),
-            act("baseball", batterAddress("bat")),
-            act(
-              "baseballHit",
-              baseball.hit,
-              {
-                anchor: "hit",
-                sync: { of: "pit", event: "release", align: "impact", offset: baseball.pitchAirTime },
-              },
-            ),
-          ]),
-          person("cat", cast.cat.body, 0, 0, 0, [
-            act("catcherCrouch", {
-              throwing: "right",
-              set: 0.45,
-              hold: 4,
-              glove: catcherGlove(cast.cat.measure),
-            }),
-          ]),
-          // Face back along the drive. Leave the glove ahead of the crouch
-          // and to the fielder's left on the first hop.
-          person("fie", cast.fie.body, baseball.groundCatch.x + 0.06, baseball.groundCatch.z + 0.42, 164, [
-            act("stand", { hold: 1 }),
-            act(
-              "fieldGrounder",
-              {
-                set: 0.5, hold: 1.8, relax: 0.5, side: "left", knee: 90, pitch: 35,
-                grounder: {
-                  ball: "baseball",
-                  partner: { performer: "batter", action: "hit" },
-                  glove: "fielder-glove",
-                  after: GROUND_CATCH_TIME,
-                },
-              },
-              {
-                sync: { of: "hit", event: "impact", align: "ready", offset: GROUND_CATCH_TIME },
-              },
-            ),
-          ]),
-        ],
-        objects: [
-          ball,
-          object("bat", "createBaseballBat", undefined, 0.78, 0.45, 0, 0, {
-            diameter: 0.065, handleDiameter: 0.024,
-          }),
-          fielderGlove(compiler),
-        ],
-      };
-    },
+    [
+      ...StageBuild.shows("pit", "m-tall", { z: 6, yaw: 180 }, ["throw-own-swing"], 1),
+      ...StageBuild.shows("batter", "m-average", { x: 1.1, z: 0.7, yaw: 270 }, ["sport-baseball-battingStance", "sport-baseball-hit"]),
+      ...StageBuild.shows("cat", "f-average", { z: -0.6 }, ["sport-baseball-catcherCrouch"]),
+      ...StageBuild.shows("fie", "f-short", { x: -3, z: 8, yaw: 160 }, ["throw-field-grounder"], 3),
+    ],
   ),
   StageBuild.scene(
     {
@@ -464,90 +58,19 @@ export const SCENES_GAMES: readonly IScene[] = [
       ...StageBuild.shows("v4", "m-long-armed", { x: 3.6 }, ["court-ready", "sport-ball-volleyballBlock", "sport-ball-volleyballBlock", "rest-hands-on-hips-assertive"]),
     ],
   ),
-  scene(
+  StageBuild.scene(
     {
       id: "penalty",
       title: "Penalty",
-      summary:
-        "A kicker scores high past a keeper diving the wrong way; a defender slides in late.",
+      summary: "A kicker scores past a keeper who dives the wrong way; a defender slides in late.",
       setting: "sport",
       roles: { kic: "kicker", kee: "goalkeeper", def: "defender" },
-      needs: [],
     },
-    "penalty",
     [
-      person("kic", "m1", 0, 0, 0, [
-        act("walk", { to: to(0, -1), face: 0 }),
-        act("rest", { left: "hip", right: "hip", hold: 1.8, approach: 0.35 }),
-        act("look", {
-          target: { type: "site", entity: "kee", site: "face" },
-          rise: 0.3,
-          hold: 0.6,
-          fall: 0.3,
-        }),
-        bounceBeats(4),
-        act("stand", { hold: 0.9 }),
-        act("run", { to: to(0, 1), pace: Pace.SPRINT }),
-        act(
-          "kickRight",
-          {
-            ball: "ball",
-            target: {
-              kind: "point",
-              frame: "world",
-              // Into the goal behind the keeper, on his right.
-              at: sceneFrame.before(KEEPER, -0.4, 0.9, -1.7),
-            },
-            speed: 22,
-            lift: 4,
-            contactSpeed: 22,
-            follow: 0.3,
-            ...INSTEP_KICK,
-          },
-          { anchor: "pen-kick" },
-        ),
-        act("fistPump", { ...SCENE_GESTURES.fistPump, repeat: { ...SCENE_GESTURES.fistPump.repeat, count: 1 } }),
-      ]),
-      person("kee", "m2", KEEPER.x, KEEPER.z, KEEPER.yaw, [
-        bounceBeats(3),
-        shuffle(180, 0.22),
-        shuffle(180, -0.22),
-        bounceBeats(3),
-        shuffle(180, -0.22),
-        shuffle(180, 0.22),
-        act("crouch", {
-          depth: { type: "knee", degrees: 70 },
-          pitch: 18,
-          descend: 0.35,
-          hold: 0.3,
-          ascend: 0.35,
-        }),
-        act("stand", { hold: 4.5, sway: 0 }),
-        /** @todo Waits for `goalkeeperDive` to take the place the hands reach. Then the ball's way into the goal replaces this launch. */
-        act(
-          "goalkeeperDiveLeft",
-          { feet: "both", push: 0.2, velocity: { x: -2.35, y: 1.2, z: -0.14 }, friction: 0.55, settle: 0.62 },
-          { sync: { of: "pen-kick", event: "stroke", offset: 0.1 } },
-        ),
-      ]),
-      person("def", "f1", 3, 3, 349, [
-        bounceBeats(4),
-        act("rest", { left: "hip", right: "hip", hold: 1.2, approach: 0.35 }),
-        bounceBeats(4),
-        act("stand", { hold: 4.5 }),
-        act(
-          "run",
-          { to: to(2.2, 7), pace: Pace.SPRINT },
-          { sync: { of: "pen-kick", event: "start" }, until: { type: "event", event: "leftHeelStrike2" } },
-        ),
-        act("slidingTackle", {
-          feet: "left", side: "right", lean: 0.12, push: 0.14,
-          velocity: { x: -0.35, y: 0.4, z: 3.5 }, friction: 0.56, settle: 0.95,
-        }),
-      ]),
+      ...StageBuild.shows("kic", "m-average", { z: 1 }, ["rest-hands-on-hips-assertive", "sport-kick-ball", "gesture-fist-pump"]),
+      ...StageBuild.shows("kee", "m-tall", { z: 11, yaw: 180 }, ["court-ready", "sport-keeper-dive-left"]),
+      ...StageBuild.shows("def", "f-average", { x: 3, z: 3 }, ["rest-hands-on-hips-assertive", "sport-sliding-tackle"]),
     ],
-    // The ball on the spot, ahead of where the kicker's run ends.
-    [object("ball", "createSphericalBall", "football", 0, 1.3)],
   ),
   StageBuild.scene(
     {
@@ -590,339 +113,49 @@ export const SCENES_GAMES: readonly IScene[] = [
       ...StageBuild.shows("pv", "m-muscular", { x: 2.5, z: -4 }, ["exercise-row-armCircles", "sport-sprint-start", "gait-run-sprint", "gesture-fist-pump"]),
     ],
   ),
-  SceneBuild.staged(
+  StageBuild.scene(
     {
       id: "relay",
       title: "Relay",
-      summary:
-        "Four runners pass a mimed baton down the track, and the anchor runs it in and celebrates.",
+      summary: "Runners pass a baton down the track in three exchanges, one after the other, and the anchor celebrates at its end.",
       setting: "sport",
-      roles: {
-        r1: "first leg",
-        r2: "second leg",
-        r3: "third leg",
-        r4: "anchor",
-      },
-      needs: [],
+      roles: { first: "first exchange", second: "second exchange", third: "third exchange", anchor: "anchor" },
       view: "side",
     },
-    "relay",
-    { r1: "m1", r2: "f1", r3: "m2", r4: "f2" },
-    ({ r1, r2, r3, r4 }) => ({ performers: [
-      // Each pass is run as both runners sprint off together over a 10 m leg
-      // in adjacent lanes, timed so the outgoing palm lies squarely inside the
-      // incoming runner's reach across all body and proficiency takes.
-      person("r1", r1.body, -7, 0, 90, [
-        act("athletics", { ...SceneFloor.SPRINT_START, hold: 1.3 }),
-        act(
-          "sprint",
-          { to: to(3, 0) },
-          {
-            anchor: "rl-leg1",
-            over: [
-              act("relayIncoming", {
-                partner: "r2",
-                time: 3.9,
-                hand: "right",
-                partnerHand: "left",
-                approach: 0.35,
-                back: 0.35,
-                hold: 0.3,
-              }),
-            ],
-          },
-        ),
-        act("jog", { to: to(4.5, -1.4), face: 90 }),
-        act("rest", { left: "hip", right: "hip", hold: 1.8, approach: 0.35 }),
-        act("walk", { to: to(8, -1.4), face: 90 }),
-        act("fistPump", { ...SCENE_GESTURES.fistPump, repeat: { ...SCENE_GESTURES.fistPump.repeat, count: 2 } }),
-      ]),
-      person("r2", r2.body, -6.96, 0.42, 90, [
-        // The receiver is on their feet before the first runner starts.
-        act("stand", { hold: 0.5 }),
-        act(
-          "sprint",
-          { to: to(3.04, 0.42) },
-          {
-            sync: { of: "rl-leg1", event: "start" },
-            over: [
-              act("relayOutgoing", {
-                partner: "r1",
-                time: 3.9,
-                hand: "left",
-                palm: relayPalm("left", r2.measure),
-                approach: 0.35,
-                back: 0.35,
-                hold: 0.3,
-              }),
-            ],
-          },
-        ),
-        act(
-          "sprint",
-          { to: to(13.04, 0.42) },
-          {
-            anchor: "rl-leg2",
-            over: [
-              act("relayIncoming", {
-                partner: "r3",
-                time: 6.25,
-                hand: "left",
-                partnerHand: "right",
-                approach: 0.35,
-                back: 0.35,
-                hold: 0.3,
-              }),
-            ],
-          },
-        ),
-        act("jog", { to: to(14.54, 2), face: 90 }),
-        act("rest", { left: "hip", right: "hip", hold: 1.8, approach: 0.35 }),
-        act("walk", { to: to(18.34, 2), face: 90 }),
-      ]),
-      person("r3", r3.body, 3.39, 0, 90, [
-        SceneExercise.row("armCircles", 1, [0.7, 0, 0.7]),
-        act("stand", { hold: 0.5 }),
-        act(
-          "sprint",
-          { to: to(13.39, 0) },
-          {
-            sync: { of: "rl-leg2", event: "start" },
-            over: [
-              act("relayOutgoing", {
-                partner: "r2",
-                time: 6.25,
-                hand: "right",
-                palm: relayPalm("right", r3.measure),
-                approach: 0.35,
-                back: 0.35,
-                hold: 0.3,
-              }),
-            ],
-          },
-        ),
-        act(
-          "sprint",
-          { to: to(23.39, 0) },
-          {
-            anchor: "rl-leg3",
-            over: [
-              act("relayIncoming", {
-                partner: "r4",
-                time: 8.15,
-                hand: "right",
-                partnerHand: "left",
-                approach: 0.35,
-                back: 0.35,
-                hold: 0.3,
-              }),
-            ],
-          },
-        ),
-        act("jog", { to: to(24.89, -1.4), face: 90 }),
-        act("rest", { left: "hip", right: "hip", hold: 1.8, approach: 0.35 }),
-        act("walk", { to: to(26.19, -1.4), face: 90 }),
-      ]),
-      person("r4", r4.body, 13.88, 0.42, 90, [
-        SceneExercise.row("armCircles", 1, [0.7, 0, 0.7]),
-        SceneExercise.row("legSwings", 1, [0.4, 0, 0.5], "right"),
-        act("stand", { hold: 0.5 }),
-        act(
-          "sprint",
-          { to: to(27.88, 0.42) },
-          {
-            sync: { of: "rl-leg3", event: "start" },
-            over: [
-              act("relayOutgoing", {
-                partner: "r3",
-                time: 8.15,
-                hand: "left",
-                palm: relayPalm("left", r4.measure),
-                approach: 0.35,
-                back: 0.35,
-                hold: 0.3,
-              }),
-            ],
-          },
-        ),
-        act("fistPump", { ...SCENE_GESTURES.fistPump, repeat: { ...SCENE_GESTURES.fistPump.repeat, count: 2 } }),
-        act("cheer", SCENE_GESTURES.cheer),
-      ]),
-    ] }),
+    [
+      ...StageBuild.shows("first", "m-average", { x: -20, yaw: 90 }, ["sport-relay-pass-baton"]),
+      ...StageBuild.shows("second", "f-average", { x: 0, yaw: 90 }, ["sport-relay-pass-baton"], 3),
+      ...StageBuild.shows("third", "m-lean-muscular", { x: 20, yaw: 90 }, ["sport-relay-pass-baton"], 6),
+      ...StageBuild.shows("anchor", "f-lean-muscular", { x: 40, z: 1, yaw: 90 }, ["gesture-fist-pump", "gesture-cheer-bouncing"], 9),
+    ],
   ),
-  scene(
+  StageBuild.scene(
     {
       id: "victory-lap",
       title: "Victory lap",
-      summary:
-        "The winner celebrates and bumps fists with the runner-up; the third grips his shoulder.",
+      summary: "The winner celebrates and bumps fists with the runner-up, and a friend lays a hand on his shoulder; the third applauds.",
       setting: "sport",
-      roles: { w1: "winner", w2: "runner-up", w3: "third" },
-      needs: [],
+      roles: { w1: "winner", w3: "third" },
     },
-    "victory",
     [
-      person("w1", "m1", 0, -5, 0, [
-        act("jog", { to: to(0, 0), face: 0 }),
-        act("fistPump", { ...SCENE_GESTURES.fistPump, repeat: { ...SCENE_GESTURES.fistPump.repeat, count: 3 } }),
-        act("cheer", SCENE_GESTURES.cheer),
-        act(
-          "fistBump",
-          {
-            approach: 0.35,
-            hold: 0.25,
-            withdraw: 0.35,
-            width: 0.08,
-            role: "initiator",
-            participants: FIST_BUMP_PARTICIPANTS,
-          },
-          { anchor: "vl-bump-w1" },
-        ),
-        act("wave", { ...SCENE_GESTURES.wave, repeat: { ...SCENE_GESTURES.wave.repeat, count: 3 } }),
-        act("fistPump", { ...SCENE_GESTURES.fistPump, repeat: { ...SCENE_GESTURES.fistPump.repeat, count: 2 } }),
-      ]),
-      // The third keeps his distance until he comes in for the hand on the
-      // shoulder.
-      person("w2", "f1", 0.8, 0.3, 300, [
-        act("rest", { left: "hip", right: "hip", hold: 1.6, approach: 0.35 }),
-        act("clap", SCENE_GESTURES.clap),
-        act("rest", { left: "hip", right: "hip", hold: 1.6, approach: 0.35 }),
-        act("clap", SCENE_GESTURES.clap),
-        act("rest", { left: "hip", right: "hip", hold: 1.2, approach: 0.35 }),
-        act(
-          "fistBump",
-          {
-            approach: 0.35,
-            hold: 0.25,
-            withdraw: 0.35,
-            width: 0.08,
-            role: "responder",
-            participants: FIST_BUMP_PARTICIPANTS,
-          },
-          { anchor: "vl-bump-w2" },
-        ),
-        act("gestureThumbsUp", SCENE_GESTURES.sign),
-        act("rest", { left: "hip", right: "hip", hold: 1.6, approach: 0.35 }),
-        act("clap", SCENE_GESTURES.clap),
-      ]),
-      person("w3", "m2", -1.6, 0.05, 90, [
-        act("rest", { left: "behindHead", right: "behindHead", hold: 0.8, approach: 0.35 }),
-        act("walk", { to: to(-0.56, 0.05), face: 90 }),
-        act("firmPress", {
-          side: "right",
-          approach: 0.35,
-          hold: 0.6,
-          withdraw: 0.35,
-          target: { type: "site", entity: "w1", site: "shoulderRight" },
-        }),
-        shuffle(90, 0, -0.22), shuffle(90, 0, -0.22),
-        act("clap", SCENE_GESTURES.clap),
-        act("rest", { left: "hip", right: "hip", hold: 1.2, approach: 0.35 }),
-        act("gestureThumbsUp", SCENE_GESTURES.sign),
-        act("clap", SCENE_GESTURES.clap),
-      ]),
+      StageBuild.walks("w1", { w1: { person: "m-average", from: { z: -4 }, to: [{ z: 0 }], pace: "hurry" } }),
+      ...StageBuild.shows("w1", "m-average", {}, ["gesture-fist-pump", "gesture-cheer-bouncing", "social-fistBump", "social-firmPress", "gesture-wave-friendly"]),
+      ...StageBuild.shows("w3", "m-tall", { x: -1.6, z: 0.4, yaw: 90 }, ["rest-behind-head", "gesture-clap-enthusiastic", "rest-hands-on-hips-assertive", "gesture-thumbs-up", "gesture-clap-enthusiastic"]),
     ],
   ),
-  SceneBuild.lazyScene(
+  StageBuild.scene(
     {
       id: "ball-yard",
       title: "Ball yard",
-      summary:
-        "A catcher takes a throw and passes it to a kicker, who lets it down and cheers his second kick.",
+      summary: "One pair throws a ball overarm and catches it, another passes from the chest and catches, and a kicker cheers his second kick.",
       setting: "sport",
-      roles: { th: "thrower", ca: "catcher", ki: "kicker" },
-      needs: [],
+      roles: { th: "thrower", ca: "passer", ki: "kicker" },
     },
-    (compiler, about) => {
-      const handball = object("handball", "createSphericalBall", "handball", 0, 0.3);
-      return scene(
-        about,
-        "ball-yard",
-        [
-          person("th", "m1", 0, 0, 0, [
-            act("pickUp", { prop: "handball", handle: "grip", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
-            act(
-              "ballSport",
-              {
-                kind: "handballThrow",
-                hand: "right",
-                prop: "handball",
-                at: chestCatch(CATCHER),
-                flightDuration: YARD_THROW_SECONDS,
-              },
-              { anchor: "th" },
-            ),
-            act("run", { to: to(0, 1.6), pace: Pace.JOG }),
-            act("beckon", SCENE_GESTURES.beckon),
-            ...leap(0, 1.8, 0),
-            act("jog", { to: to(-1.5, 2.6), face: 45 }),
-            act("fistPump", { ...SCENE_GESTURES.fistPump, repeat: { ...SCENE_GESTURES.fistPump.repeat, count: 3 } }),
-            act("walk", { to: to(-0.4, 1.8), face: 0 }),
-          ]),
-          person("ca", "f1", CATCHER.x, CATCHER.z, CATCHER.yaw, [
-            act(
-              "catchObject",
-              { partner: { performer: "th", action: "th" }, give: 1.15, ball: "handball", intercept: YARD_THROW_SECONDS },
-            ),
-            act(
-              "chestPass",
-              {
-                hold: 0.85,
-                prop: "handball",
-                at: chestCatch(KICKER),
-                flightDuration: YARD_PASS_SECONDS,
-              },
-              { anchor: "by-pass" },
-            ),
-            act("clap", SCENE_GESTURES.clap),
-            ...leap(0, 4.6, 180),
-            act("jog", { to: to(-0.8, 5.4), face: 180 }),
-            act("fistPump", { ...SCENE_GESTURES.fistPump, repeat: { ...SCENE_GESTURES.fistPump.repeat, count: 3 } }),
-            act("rest", { left: "hip", right: "hip", hold: 1.6, approach: 0.35 }),
-          ]),
-          person("ki", "m2", KICKER.x, KICKER.z, KICKER.yaw, [
-            act("kickBall", {
-              ball: "football",
-              foot: "right",
-              speed: YARD_KICK_SPEED,
-              contactSpeed: 14,
-              follow: 0.3,
-              ...INSTEP_KICK,
-            }),
-            act("beckon", SCENE_GESTURES.beckon),
-            act(
-              "catchObject",
-              { partner: { performer: "ca", action: "by-pass" }, give: 1.15, ball: "handball", intercept: YARD_PASS_SECONDS },
-            ),
-            // He lets the caught ball down to the ground beside his way, so his
-            // hands are free to cheer. The aim is the ball's centre as it lands.
-            act("chestPass", {
-              hold: 0.85,
-              prop: "handball",
-              at: sceneFrame.before(KICKER, 0.9, ballRadius(handball, compiler), 0.3),
-              flightDuration: 0.5,
-            }),
-            act("walk", { to: to(2, 1.3), face: 270 }),
-            act("kickLeft", {
-              ball: "football2",
-              speed: YARD_KICK_SPEED,
-              contactSpeed: 14,
-              follow: 0.3,
-              ...INSTEP_KICK,
-            }),
-            act("cheer", SCENE_GESTURES.cheer),
-            act("jog", { to: to(0.8, 1.6), face: 270 }),
-          ]),
-        ],
-        // The thrower picks the handball up from his feet; the footballs kicked
-        // lie ahead of the kicker, the second where he steps to.
-        [
-          handball,
-          object("football", "createSphericalBall", "football", 1.7, 2),
-          object("football2", "createSphericalBall", "football", 1.7, 1.3),
-        ],
-      );
-    },
+    [
+      ...StageBuild.shows("th", "m-average", { x: -2.4 }, ["throw-overarm", "gesture-beckon-headJerk", "aerial-jump-up", "gesture-fist-pump"]),
+      ...StageBuild.shows("ca", "f-average", {}, ["throw-catch-paired", "gesture-clap-enthusiastic", "aerial-jump-up", "rest-hands-on-hips-assertive"]),
+      ...StageBuild.shows("ki", "m-tall", { x: 2.4 }, ["sport-kick-ball", "gesture-beckon-headJerk", "sport-kick-ball", "gesture-cheer-bouncing"]),
+    ],
   ),
   StageBuild.scene(
     {
