@@ -3,13 +3,11 @@ import type { AutoMovieGltfMotionInterpretationProfile } from "../profile/AutoMo
 import type { IAutoMovieExternalMotionNodeInspection } from "./IAutoMovieExternalMotionNodeInspection";
 
 /**
- * Animation facts normalized from one exact glTF, GLB or VRM byte revision. The
- * ingest motion profile owns admission and returns detached mutable arrays.
- * Adoption requires the unmodified result; editing it invalidates that
- * premise.
+ * Animations read from one exact glTF, GLB or VRM byte revision, in new mutable
+ * arrays. Adoption requires the unmodified result.
  */
 export interface IAutoMovieExternalMotionInspection {
-  /** Path whose suffix selected the decoder, repeated for adoption checks. */
+  /** Name of the source, as given, repeated for adoption checks. */
   path: string;
 
   /** Length of the inspected container bytes, excluding sidecars. */
@@ -25,13 +23,10 @@ export interface IAutoMovieExternalMotionInspection {
   nodeIds: string[];
 
   /**
-   * Nonempty list: one clip clip_{index} per animation in source order, tracks
-   * in channel order, FLOAT keyframes copied exactly, duration the latest
-   * keyframe time in seconds, and loop false. The motion profile refuses empty
-   * takes/channels, nonincreasing or negative times, unsupported interpolation
-   * and duplicate target paths.
-   *
-   * @minItems 1
+   * One clip clip_{index} per animation in source order, tracks in channel
+   * order, FLOAT keyframes copied exactly, duration the latest keyframe time in
+   * seconds, and loop false. Empty for a file without an animation. A channel that
+   * breaks the format is mended or left out, which a finding of the reading tells.
    */
   takes: IAutoMovieClip[];
 }

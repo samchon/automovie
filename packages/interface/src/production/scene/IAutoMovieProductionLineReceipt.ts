@@ -4,7 +4,8 @@ import type { IAutoMovieProductionPhonemeChunk } from "./IAutoMovieProductionPho
  * Receipt of one spoken line, whether a person or a program spoke it.
  *
  * It states what a mix and a mouth need of the sound and binds them to its file.
- * `AutoMovieIngestAudio.admitRecording` checks it against the line and the bytes.
+ * `AutoMovieIngestAudio.admitRecording` holds it to the line and the bytes and names
+ * every difference.
  * The receipt of a generator with its request and revision is
  * `IAutoMovieProductionTtsReceipt`.
  */
@@ -25,10 +26,10 @@ export interface IAutoMovieProductionLineReceipt {
   readonly sourceSampleRate: number;
 
   /**
-   * Samples of each channel in the sound file.
+   * Samples of each channel in the sound file, 0 for a file without sound.
    *
    * @type int64
-   * @minimum 1
+   * @minimum 0
    * @maximum 9007199254740991
    */
   readonly sourceSamples: number;

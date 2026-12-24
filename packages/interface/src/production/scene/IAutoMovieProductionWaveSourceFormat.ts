@@ -134,8 +134,7 @@ export namespace IAutoMovieProductionWaveSourceFormat {
     kind: "wave";
 
     /**
-     * Positive unsigned 32-bit source samples per second, admitted by the
-     * ingest WAVE decoder before resampling.
+     * Positive unsigned 32-bit source samples per second, before resampling.
      *
      * @exclusiveMinimum 0
      */
@@ -163,7 +162,7 @@ export namespace IAutoMovieProductionWaveSourceFormat {
     encoding: "pcm-s16le";
     /** Bits each encoded channel sample occupies. */
     containerBits: 16;
-    /** Meaningful bits within the container. Partial precision is refused. */
+    /** Meaningful bits, which are all of the container. */
     validBits: 16;
   }
 
@@ -173,7 +172,7 @@ export namespace IAutoMovieProductionWaveSourceFormat {
     encoding: "float-f32le";
     /** Bits each encoded channel sample occupies. */
     containerBits: 32;
-    /** Meaningful bits within the container. Partial precision is refused. */
+    /** Meaningful bits, which are all of the container. */
     validBits: 32;
   }
 

@@ -41,9 +41,9 @@ export namespace IAutoMovieScore {
   /** What the file does not decide. */
   export interface IOptions {
     /**
-     * Choose how a meter beats. `compound` gives one beat for three counts and
-     * needs a numerator that is a multiple of three. `simple` gives one beat
-     * per count. Null leaves the choice to the reader: compound for a multiple
+     * Choose how a meter beats. `compound` gives one beat for three counts. A
+     * numerator that is no multiple of three is read as simple, with a finding.
+     * `simple` gives one beat per count. Null leaves the choice to the reader: compound for a multiple
      * of three over an eighth or shorter, else simple. A meter that writes its
      * own groups is not asked about.
      */

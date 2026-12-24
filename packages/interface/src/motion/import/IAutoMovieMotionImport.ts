@@ -21,7 +21,7 @@ export interface IAutoMovieMotionImport {
   /** Source-local rests and parent links. IDs identify nodes even when names repeat. */
   nodes: IAutoMovieExternalMotionNodeInspection[];
 
-  /** Node clips in file order. Each take owns its sample storage. */
+  /** Node clips in file order, empty for a file without one. Each owns its samples. */
   takes: IAutoMovieClip[];
 
   /** Declared VRMA slots or unambiguous proposals from source names. Confirm before use. */
@@ -89,11 +89,11 @@ export namespace IAutoMovieMotionImport {
     /** What the caller declared because the file could not. `null` when nothing. */
     options: Pick<IBvh, "metersPerUnit" | "basis"> | null;
 
-    /** What was read otherwise than written, in file order. Empty for none. */
+    /** What was mended, left out or read otherwise than written. Empty for none. */
     findings: IFinding[];
   }
 
-  /** One observation about a legal file. */
+  /** One observation about the file. */
   export interface IFinding {
     /** Place in the file. */
     path: string;

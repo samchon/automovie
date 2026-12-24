@@ -15,9 +15,10 @@ export interface IAutoMovieExportSource {
    *
    * Finish any exclusive copies within the request's capture budget before
    * returning. Never bind a live editor buffer or reuse another lease.
-   * On refusal, report any located findings synchronously before returning
-   * null. Otherwise the caller reports the revision as unavailable.
-   * Wrappers must forward the rejection callback to the underlying source.
+   * Report every located finding through `reject` before returning. Beside a
+   * generation it tells what the delivery goes on without or takes instead, and
+   * beside null why there is none. Null without a finding is reported as an
+   * unavailable revision. Wrappers must forward `reject` to the underlying source.
    */
   acquire(
     request: IAutoMovieExportRequest,

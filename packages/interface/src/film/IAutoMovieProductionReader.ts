@@ -40,9 +40,10 @@ export interface IAutoMovieProductionReader extends IAutoMovieCompilerReader<
   readonly rate: IAutoMovieProductionFrameRate;
   readonly duration: number;
   /**
-   * Every continuity requirement of the edit, with what was compared for it.
+   * Every continuity requirement that the edit meets, with what was compared for it.
    *
-   * An edit with a requirement that fails or cannot be measured has no reader.
+   * One that fails or cannot be measured is absent here and is a finding of the edit,
+   * which plays on.
    */
   readonly continuity: readonly IAutoMovieProductionReader.IContinuity[];
   /**

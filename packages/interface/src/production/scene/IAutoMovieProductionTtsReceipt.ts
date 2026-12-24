@@ -10,10 +10,10 @@ import type { IAutoMovieProductionTtsReceiptConditioningVoice } from "./IAutoMov
  *
  * The product writes no speech: a production generates its line with a speech
  * model of its choice, stores the mono 32-bit float WAVE file, and records this
- * receipt beside it. Ingest's `AutoMovieIngestAudio.admitReceipt` admits the
- * receipt against its line and those bytes before any mix reads them. Version 6
- * receipts cannot be converted, because they lack `text` and
- * `inferenceArguments`; record such a line again.
+ * receipt beside it. `AutoMovieIngestAudio.admitReceipt` holds the receipt to its
+ * line and those bytes and names every difference. Another version is read as this
+ * one, with a finding. Version 6 lacks `text` and `inferenceArguments`, so record
+ * such a line again.
  *
  * @todo Waits for the engine to drive the scalar channels that a model
  *   declares. Then those channels, and a table from sound to their weights,
@@ -34,8 +34,7 @@ export interface IAutoMovieProductionTtsReceipt {
    * UTF-8 bytes of
    * `[text, model, modelRevision, conditioning, inferenceArguments]` encoded as
    * automovie.canonical-json.v2 (object keys sorted by code unit, no
-   * whitespace). Admission recomputes it and refuses a receipt whose stored key
-   * differs.
+   * whitespace). Admission recomputes it and names a stored key that differs.
    *
    * @pattern ^sha256:[0-9a-f]{64}$
    */
@@ -83,11 +82,11 @@ export interface IAutoMovieProductionTtsReceipt {
   sourceSampleRate: number;
 
   /**
-   * Exact mono sample count of the WAVE file at `sourceSampleRate`, a positive
-   * safe integer.
+   * Exact mono sample count of the WAVE file at `sourceSampleRate`, 0 for a file
+   * without sound.
    *
    * @type int64
-   * @minimum 1
+   * @minimum 0
    * @maximum 9007199254740991
    */
   sourceSamples: number;

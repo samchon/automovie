@@ -273,9 +273,8 @@ export namespace IAutoMovieDeliveryContentAudit {
     /** The exact file the streams were decoded from. */
     source: ISource;
     /**
-     * The commissioned clock and approval policy: frame count and rate, whether
-     * sound is required, whether drawn intervals need an allowance, and the
-     * authored allowances.
+     * What was commissioned: frame count and rate, whether sound is required,
+     * whether drawn intervals need an allowance, and the authored allowances.
      */
     expected: IPropsExpected;
     /**
@@ -308,8 +307,8 @@ export namespace IAutoMovieDeliveryContentAudit {
 
     /**
      * Whether an interval the drawn source also shows still needs an authored
-     * allowance before delivery. Defaults to true; a production without
-     * declared delivery intent passes false.
+     * allowance. Defaults to true; a production without declared delivery intent
+     * passes false.
      */
     contentRequired?: boolean;
 
@@ -318,8 +317,8 @@ export namespace IAutoMovieDeliveryContentAudit {
 
     /**
      * Loudness targets the decoded audio must meet; absent, loudness and true
-     * peak are reported with the stream but not checked. A decoded audio stream
-     * without a `loudness` measurement then blocks.
+     * peak are reported with the stream but not checked. With them, a decoded audio
+     * stream without a `loudness` measurement is a finding.
      */
     loudness?: Pick<
       IAutoMovieLoudnessIntent,
@@ -345,13 +344,13 @@ export namespace IAutoMovieDeliveryContentAudit {
     | IAutoMovieDeliveryContentAuditTruePeakFinding;
 
   /**
-   * Audit decision with the original evidence, effective thresholds and all
-   * findings retained.
+   * Findings of the audit with the original evidence and effective thresholds. The
+   * film is delivered with them.
    */
   export interface IResult {
     /** The audited file, as supplied. */
     source: ISource;
-    /** The commissioned clock and approval policy, as supplied. */
+    /** What was commissioned, as supplied. */
     expected: IProps["expected"];
     /** The detector settings the evidence was measured with. */
     thresholds: IThresholds;
@@ -361,7 +360,7 @@ export namespace IAutoMovieDeliveryContentAudit {
     reference?: IProps["reference"];
     /** Every coverage and content finding, in stream and time order. */
     findings: IFinding[];
-    /** Whether no finding blocks delivery. */
+    /** Whether the file shows all that was commissioned. It is delivered either way. */
     passed: boolean;
   }
 

@@ -5,9 +5,9 @@ import type { IAutoMovieFontSourceEmbedded } from "./IAutoMovieFontSourceEmbedde
  * Where a shot's font bytes come from: built by the production's code or a
  * licensed font asset.
  *
- * `engine` admission checks the record's own fields. `render`, or a host
- * calling `engine`, decodes the bytes with the `ingest` TrueType decoder before
- * drawing and refuses on the decoder's diagnostic.
+ * The renderer decodes the bytes before it draws. A font that was read around a broken
+ * part is used, with a finding. A source without a readable font leaves the other
+ * fonts usable.
  */
 export type IAutoMovieFontSource =
   | IAutoMovieFontSourceEmbedded

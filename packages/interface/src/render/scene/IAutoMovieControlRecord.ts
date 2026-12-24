@@ -28,8 +28,8 @@ import type { IAutoMovieControlRecordTrack } from "./IAutoMovieControlRecordTrac
  * listed here, so a request conditioned on hundreds of frames lists one file.
  * The record describes the frames beside it only when the render report beside
  * the film has `status` `published` and its `source.sha256` equals both the
- * film's SHA-256 and this record's `film.sha256`: a blocked or failed attempt
- * installs its own report but keeps the previous film and `controls/`.
+ * film's SHA-256 and this record's `filmSha256`: a failed attempt installs its own
+ * report but keeps the previous film and `controls/`.
  *
  * Every digest is 64 lowercase hexadecimal characters with no prefix, the form
  * the report's `source.sha256` takes. The pair (`pass`, `index`) is unique
