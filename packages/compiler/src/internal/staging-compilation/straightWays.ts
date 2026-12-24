@@ -1,10 +1,12 @@
-import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieResolvedPart,
   IAutoMovieResolvedPose,
   IAutoMovieResolvedStatement,
   IAutoMovieStagingResult,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IApproachPlan } from "./IApproachPlan";
@@ -29,14 +31,15 @@ import { straightLine } from "./straightLine";
 /**
  * Draw every way whose approach asks for a straighter one in space to its line.
  *
- * A way passes more poses the farther it leaves the line between them. The first gap is the whole
- * way. A gap in which the way misses the line by more than what both its ends miss gets a pose at its
- * middle, until no gap does so by more than the tolerance of distance. All gaps of a round are posed
- * together, and then the ways are laid once.
+ * The way without this shows once how far it leaves the line. It is then posed at even times,
+ * and all ways are laid once through these poses. A smooth way through poses misses the way that it
+ * stands for by the fourth power of the time between two of them, so the fourth root of how many
+ * tolerances it leaves the line by tells into how many parts it is cut. A way that is straight
+ * already gets no pose.
  *
  * All that holds at a second goes on holding there. Behind every wish the frame keeps the attitude that
- * it has on the way without this. A way that is straight already gets no pose. What no pose or no cut
- * draws nearer is told, with the greatest distance from the line and its second.
+ * it has on the way without this. What is left beside the line is told, with the greatest distance from
+ * it and its second.
  *
  * @param movement The movement with the ways to all targets as they are without this.
  * @param targets In order of time.
@@ -51,10 +54,8 @@ export function straightWays(
 ): IAutoMovieStagingResult<IMovement> {
   const { passes, staging } = timed;
   const { tolerance } = staging.staging;
-  const { add, length, scale, subtract } = AutoMovieGeometryVector3;
-  let drawn: IMovement = movement;
-  let passed: readonly IPassedPose[] = [];
-  let ways: readonly IDrawn[] = runsOf(timed, targets, plans).flatMap(
+  const passed: IPassedPose[] = [];
+  const ways: readonly IDrawn[] = runsOf(timed, targets, plans).flatMap(
     (run): readonly IDrawn[] => {
       const { second } = targets[run.target]!;
       const line: ReturnType<typeof straightLine> = straightLine(
@@ -67,23 +68,20 @@ export function straightWays(
         tell(run, line);
         return [];
       }
-      return [
-        {
-          run,
-          ...line.value,
-          gaps: [{ start: line.value.start, end: second, missed: Infinity }],
-        },
-      ];
+      const { start, at } = line.value;
+      const parts: number = partsOf(run, line.value, second);
+      const inner: readonly number[] = evenly(start, second, parts);
+      for (const one of inner) {
+        const pose: IAutoMovieResolvedPose | null = poseAt(run, at, one);
+        if (pose !== null)
+          passed.push({ target: run.target, statement: run.statement, second: one, pose });
+      }
+      return [{ run, at, seconds: [...evenly(start, second, 4 * parts), second] }];
     },
   );
-
-  for (;;) {
-    const posed: IPassedPose[] = [];
-    ways =
-      ways.map((way): IDrawn => ({ ...way, gaps: way.gaps.flatMap((gap) => cutGap(way, gap, posed)) }));
-    if (posed.length === 0) break;
-    passed = [...passed, ...posed].sort((a, b) => a.second - b.second);
-    const laid: IAutoMovieStagingResult<IMovement> = lay(passed);
+  let drawn: IMovement = movement;
+  if (passed.length > 0) {
+    const laid: IAutoMovieStagingResult<IMovement> = lay(passed.sort((a, b) => a.second - b.second));
     if (!laid.success) return laid;
     drawn = laid.value;
   }
@@ -99,64 +97,29 @@ export function straightWays(
     );
   }
 
-  /** Cut a gap at a new pose, or leave it as it is. */
-  function cutGap(
-    way: IDrawn,
-    gap: IGap,
-    posed: IPassedPose[],
-  ): readonly IGap[] {
-    const { start, end } = gap;
-    if (!(end - start > 2 * tolerance.time) || gap.missed === 0) return [gap];
-    const missed: number = missedIn(way, gap);
-    if (!(missed > tolerance.distance && missed < gap.missed)) return [gap];
-    const middle: number = (start + end) / 2;
-    const pose: IAutoMovieResolvedPose | null = poseAt(way, middle);
-    if (pose === null) return [{ ...gap, missed: 0 }];
-    posed.push({
-      target: way.run.target,
-      statement: way.run.statement,
-      second: middle,
-      pose,
-    });
-    return [
-      { start, end: middle, missed },
-      { start: middle, end, missed },
-    ];
-  }
-
-  /** The farthest that the way is from where it is wanted in a gap, less what both ends of the gap miss. */
-  function missedIn(way: IDrawn, { start, end }: IGap): number {
-    const from: IAutoMovieVector3 | null = missAt(way, start);
-    const to: IAutoMovieVector3 | null = missAt(way, end);
-    if (from === null || to === null) return 0;
-    return Math.max(...secondsIn({ start, end }).map((second, index, all) => {
-      const miss: IAutoMovieVector3 | null = missAt(way, second);
-      const part: number = (index + 1) / (all.length + 1);
-      return miss === null ? 0 : length(subtract(miss, add(scale(from, 1 - part), scale(to, part))));
+  /** Into how many parts a way is cut, one where it keeps its line already. */
+  function partsOf(
+    { statement }: IStraightRun,
+    { start, at }: Pick<IStraightLine, "start" | "at">,
+    end: number,
+  ): number {
+    const missed: number = Math.max(...evenly(start, end, SEEN).map((second) => {
+      const wanted: ReturnType<typeof at> = at(second);
+      const seen: ReturnType<typeof seeFrame> = seeFrame(timed, movement.pieces, statement, second, "left");
+      return wanted.success && seen.success
+        ? AutoMovieGeometryVector3.distance(seen.value.place, wanted.value.place)
+        : 0;
     }));
-  }
-
-  /** From where the frame is wanted to where the way has it, or `null` where nobody can tell. */
-  function missAt(
-    { run, start, at }: IDrawn,
-    second: number,
-  ): IAutoMovieVector3 | null {
-    const wanted: ReturnType<typeof at> = at(second);
-    // At its first second a body has a movement on the right side alone.
-    const seen: ReturnType<typeof seeFrame> = seeFrame(
-      timed,
-      drawn.pieces,
-      run.statement,
-      second,
-      second <= start ? "right" : "left",
-    );
-    return wanted.success && seen.success
-      ? subtract(seen.value.place, wanted.value.place)
-      : null;
+    if (missed <= tolerance.distance) return 1;
+    return Math.max(1, Math.min(
+      Math.floor((end - start) / (2 * tolerance.time)),
+      Math.max(2, Math.ceil(AutoMovieGeometryMath.pow(missed / tolerance.distance, 1 / 4))),
+    ));
   }
 
   function poseAt(
-    { run, at }: IDrawn,
+    run: IStraightRun,
+    at: IStraightLine["at"],
     second: number,
   ): IAutoMovieResolvedPose | null {
     const { statement, target, movers } = run;
@@ -217,7 +180,7 @@ export function straightWays(
     const near: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({
       passes,
       staging,
-      pieces: drawn.pieces,
+      pieces: movement.pieces,
       bodies: staging.bodies.keys(),
       second,
       side: "left",
@@ -231,7 +194,7 @@ export function straightWays(
       {
         unit: `${staging.staging.id}/${nameSecond(timed, second)}/${part}`,
         second,
-        pieces: drawn.pieces,
+        pieces: movement.pieces,
         open: openAt(movers, second),
         stated: () => true,
         solved: targets.map(({ knot }) => knot),
@@ -245,10 +208,10 @@ export function straightWays(
   }
 
   /** Tell the greatest distance from the line that is left. */
-  function tellBeside({ run, at, gaps }: IDrawn): void {
+  function tellBeside({ run, at, seconds }: IDrawn): void {
     const { statement, straight } = run;
-    let [most, worst]: [number, number] = [0, gaps[0]!.start];
-    for (const second of gaps.flatMap((gap) => [...secondsIn(gap), gap.end])) {
+    let [most, worst]: [number, number] = [0, seconds[0]!];
+    for (const second of seconds) {
       const wanted: ReturnType<typeof at> = at(second);
       if (!wanted.success) return tell(run, wanted);
       const seen: ReturnType<typeof seeFrame> = seeFrame(
@@ -274,33 +237,23 @@ export function straightWays(
   }
 }
 
-/** A time between two neighbouring poses of a way. */
-interface IGap {
-  readonly start: number;
-  readonly end: number;
+type IStraightLine = Extract<ReturnType<typeof straightLine>, { readonly success: true }>["value"];
 
-  /**
-   * What the gap from which it was cut has missed between its ends. Where a cut does not lessen that,
-   * another one does not either.
-   */
-  readonly missed: number;
-}
-
-/** A way that is being drawn. */
+/** A way that is drawn to its line. */
 interface IDrawn {
   readonly run: IStraightRun;
+  readonly at: IStraightLine["at"];
 
-  /** The second from which on the frame is led to the target. */
-  readonly start: number;
-  readonly at: Extract<ReturnType<typeof straightLine>, { readonly success: true }>["value"]["at"];
-  readonly gaps: readonly IGap[];
+  /** Seconds at which it is compared with its line. */
+  readonly seconds: readonly number[];
 }
 
-/** Seconds inside a gap at which a way is compared with its line. Three tell a bow to one side and one to both. */
-function secondsIn(
-  { start, end }: Pick<IGap, "start" | "end">,
-): readonly number[] {
-  return [1, 2, 3].map((quarter) => start + (quarter * (end - start)) / 4);
+/** Parts of a way between which it is first compared with its line. */
+const SEEN: number = 8;
+
+/** The seconds that cut a time into equal parts. */
+function evenly(start: number, end: number, parts: number): readonly number[] {
+  return Array.from({ length: parts - 1 }, (_, index) => start + ((index + 1) * (end - start)) / parts);
 }
 
 /** What goes to each target together, for the approaches that ask for a straighter way. */
