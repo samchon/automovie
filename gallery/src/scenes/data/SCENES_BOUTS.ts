@@ -40,6 +40,13 @@ const COVER_BOUND: number = 6;
 const DUCK_SECONDS: number = 0.2;
 
 /**
+ * How deep a fighter ducks: the knees past a right angle and the trunk leant
+ * forward over them, degrees. Both are chosen for these bouts and not computed
+ * from the height of the strike that passes.
+ */
+const DUCK = { depth: { type: "knee", degrees: 100 }, pitch: 35 } as const;
+
+/**
  * The long combat bouts: two performers trading strikes, defences and
  * footwork in one exchange after another.
  *
@@ -254,8 +261,7 @@ export const SCENES_BOUTS: readonly IScene[] = [
         act("fightingStep", { ...ORTHODOX, direction: "left", length: 1.25 }),
         act("fightingStep", { ...ORTHODOX, direction: "right", length: 1.25 }),
         act("crouch", {
-          depth: { type: "knee", degrees: 100 },
-          pitch: 34.7,
+          ...DUCK,
           descend: 1.0,
           hold: 0.8,
           ascend: 1.0,
@@ -275,8 +281,7 @@ export const SCENES_BOUTS: readonly IScene[] = [
         act("fightingStep", { ...ORTHODOX, direction: "right", length: 1.25 }),
         act("fightingStep", { ...ORTHODOX, direction: "left", length: 1.25 }),
         act("crouch", {
-          depth: { type: "knee", degrees: 100 },
-          pitch: 34.7,
+          ...DUCK,
           descend: 1.0,
           hold: 0.8,
           ascend: 1.0,
@@ -592,8 +597,7 @@ export const SCENES_BOUTS: readonly IScene[] = [
         act(
           "crouch",
           {
-            depth: { type: "knee", degrees: 100 },
-            pitch: 34.7,
+            ...DUCK,
             descend: 0.4,
             hold: DUCK_SECONDS,
             ascend: 0.4,

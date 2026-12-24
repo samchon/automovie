@@ -10,6 +10,8 @@ const { act, object, person, scene, seat } = SceneBuild;
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;
 
 const BAR_PARAMS = { mass: 79, length: 1.8 } as const;
+/** A pedal's lever ahead of its pivot and the thickness of its plate, metres. */
+const PEDAL = { projection: 0.095, thickness: 0.012 } as const;
 const PIANO_PARAMS = {
   width: 1.53, height: 1.21, depth: 0.61, mass: 228,
   keyHeight: 28 * 0.0254, octave: 0.165, keyLength: 0.15,
@@ -17,8 +19,9 @@ const PIANO_PARAMS = {
   white: 0.02, blackWidth: 0.0137, gap: 0.001, cheek: 0.06,
   fallboard: 0.015, bedThickness: 0.04,
   pedal: {
-    right: 0.09, restHeight: 0.067, projection: 0.095,
-    width: 0.047, depth: 0.115, thickness: 0.012, travel: 7.256747307537,
+    ...PEDAL, right: 0.09, restHeight: 0.067, width: 0.047, depth: 0.115,
+    // Degrees at which the tip of the pedal is pressed down by its own thickness.
+    travel: (Math.asin(PEDAL.thickness / PEDAL.projection) * 180) / Math.PI,
   },
 } as const;
 

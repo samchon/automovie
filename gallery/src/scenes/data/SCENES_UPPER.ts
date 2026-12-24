@@ -9,6 +9,12 @@ const { act, object, person, scene, world }: typeof SceneBuild = SceneBuild;
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;
 
+/** Degrees the hammer is lifted for a tap that only sets the nail: its head clears the nail by a few centimetres. */
+const TAP_SWING: number = 10;
+
+/** Degrees the hammer is lifted for a blow that drives the nail, higher than for a tap. */
+const DRIVE_SWING: number = 17;
+
 /** The nail the carpenter drives, on the bench top ahead of the right hand. */
 const NAIL: IAutoMovieMotionFrameTarget = world(-0.1, SceneBuild.COUNTER_TOP, 0.4);
 
@@ -214,7 +220,7 @@ export const SCENES_UPPER: readonly IScene[] = [
           cycleSeconds: 0.45,
           approach: 0.45,
           recover: 0.45,
-          stroke: { type: "pivot", angle: 0.16 },
+          stroke: { type: "pivot", angle: TAP_SWING },
         }),
         act("look", { target: NAIL, rise: 0.25, hold: 0.3, fall: 0.25 }),
         act("useTool", {
@@ -225,7 +231,7 @@ export const SCENES_UPPER: readonly IScene[] = [
           cycleSeconds: 0.4,
           approach: 0.45,
           recover: 0.45,
-          stroke: { type: "pivot", angle: 0.22 },
+          stroke: { type: "pivot", angle: DRIVE_SWING },
         }),
         act("touch", {
           approach: 0.35,
@@ -247,7 +253,7 @@ export const SCENES_UPPER: readonly IScene[] = [
           cycleSeconds: 0.45,
           approach: 0.45,
           recover: 0.45,
-          stroke: { type: "pivot", angle: 0.16 },
+          stroke: { type: "pivot", angle: TAP_SWING },
         }),
         act("putDown", {
           type: "world",
