@@ -2,7 +2,7 @@
 
 ## Shared operations
 
-Declare dimensions, curves, parts, joints and densities through the modeling SDK, and leave their algorithms, physical calculations, optimization and checks to the compiler's shared operations. If the SDK cannot express a requirement, report the missing operation to the owner of its SDK service.
+Declare dimensions, curves, parts, joints and densities through the modeling SDK, and leave algorithms, physical calculations, optimization and checks to the compiler. If the SDK cannot express a requirement, report the missing operation to its owner.
 
 ## Representation
 
@@ -26,26 +26,24 @@ Give each part one generating definition. Evaluate placements, attachments, weig
 
 ## Dimensions
 
-Derive positions from named dimensions and ratios. Keep independently measured dimensions independent, cite their source, and construct and check each at its defined site. Prefer labelled dimensions to pixel distances, and calibrate each axis by its own scale bar.
+Keep independently measured dimensions independent and cite their source. Prefer labelled dimensions to pixel distances, and calibrate each axis by its own scale bar.
 
 Size a feature on a surface in physical units, never in chart parameters.
 
 ### Level of detail
 
-Plan each part by the closest distance a camera sees it from. Drop only relief that leaves the overall shape intact and whose period of feature and gap spans less than two pixels.
+Plan each part by the closest distance a camera sees it from. Drop only relief that leaves the overall shape intact and whose period of feature and gap spans less than two pixels. Carry dropped relief in a normal map or the roughness, or the surface turns glossy.
 
 Keep independently moving parts, pivots, supports, contact surfaces and required clearances at any projected size.
 
 ### Segment budget
 
-Omit the segment count of a round form, so that the compiler chooses it. State a count only when it is part of the design, an action addresses a numbered segment, the closest view or a contact tolerance needs less than a millimetre of error, or many distant copies would exceed the consumer's limits. Before generating geometry, bound its triangle count within those limits.
+Omit the segment count of a round form, so that the compiler chooses it. State a count only when the real form has that many sides, an action addresses a numbered segment, the closest view or a contact tolerance needs less than a millimetre of error, or many distant copies would exceed the consumer's limits. Before generating geometry, bound its triangle count within those limits.
 
 ## Tests
 
-Test the finished form, not the construction's formulas: closed and continuous surfaces, the declared continuity of each join, and each input measured at its own site.
+Test the finished form, not the construction's formulas: the declared continuity of each join, and each input measured at its own site.
 
-A band is the range a seeded form draws one free dimension from. Accept every banded dimension as a parameter that sets it exactly. Test the centre and both ends of each band, one dimension at a time, and verify that each control changes its intended feature.
+A band is the range a seeded form draws one free dimension from, and never limits a stated value. Accept every banded dimension as a parameter that sets it exactly. Test the centre and both ends of each band, one dimension at a time, and verify that each control changes its intended feature.
 
 Check that supported objects still rest on their surfaces with detail off and on.
-
-Then inspect and correct the form in [correction rounds](../../visual-debugging/correction-rounds.md).

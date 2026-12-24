@@ -20,7 +20,7 @@ Stop a batch on repeated failure from a shared input or setting.
 
 Compare matched hint and take frames for contacts, outcomes, identity, placement, camera and motion, including crops, zooms and recentering. Before adoption, decode the intended interval under [capture timing](../../visual-debugging/capture.md#times), watch it continuously and obtain missing listening or playback observations from the designated reviewer.
 
-[Prove the cause](../../visual-debugging/correction-rounds.md#proving-causes) of a repeated flaw by changing one input of the request at a time. Keep the seed, or repeat the pair within the budget when the endpoint accepts none.
+[Prove the cause](../../visual-debugging/correction-rounds.md#proving-causes) of a repeated flaw with the same seed. When the endpoint accepts no seed, repeat the pair within the budget.
 
 | Flaw | Repair |
 | --- | --- |

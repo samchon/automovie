@@ -15,13 +15,13 @@ Research is finished when a source, a measurement or an experiment has establish
 - the established methods for the work, each read at its source and never recalled from memory, and why the chosen one fits, unless it is [prescribed](#prescribed-methods);
 - everything that uses or conflicts with what will change, and what has already been tried.
 
-Never develop on a guess. Research it until it is confirmed or disproved.
+Never develop on a guess.
 
 ## Rounds
 
 A round is one finished pass of checks: a type check with the tests, renders and logs, a review or an inspection. Collect all its findings before fixing any.
 
-Research the cause of every finding. Then fix the findings by cause, with their side effects across the scope, in one batch and never one symptom at a time. The next round checks the batch.
+When every cause is confirmed, fix the findings by cause, with their side effects across the scope, in one batch and never one symptom at a time. The next round checks the batch.
 
 When the next round finds a failure the batch caused, or a cause the batch claimed to fix, research that cause again.
 

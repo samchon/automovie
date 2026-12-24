@@ -21,7 +21,7 @@ Narrow the factors that take part down to the value or logic to correct.
 
 ## Correcting
 
-Correct all causes in one batch, and add a [regression check](../development/repair.md#verification) at the defect's owner when none covers it.
+When you correct a cause, add a [regression check](../development/repair.md#verification) at its owner when none covers it.
 
 ## Comparing again
 

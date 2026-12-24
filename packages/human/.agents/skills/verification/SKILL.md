@@ -19,11 +19,11 @@ Inspect and correct the figure in [correction rounds](../../../../../.agents/ski
 
 When the work covers the whole figure, draw it from the front, the back and both sides. Then draw close up the eyes, nose, mouth, ears, hands, feet, joints and skin folds, each from every side that shows it. Include the nostrils and the soles from below.
 
-When the work covers a part, inspect that part, its neighbours, both sides of each changed connection and the assembled figure.
+When the work covers a part, the subject is that part with both sides of each changed connection, and the assembled figure.
 
 Capture at nominal inputs and near each boundary of the supported range, and the full affected pose or expression matrix before merge. At each delivered resolution, check the assembled skin for unused vertices, reversed winding, open edges and self-intersections.
 
-To locate a defect, measure the same sections on the profiles, lofted parts, combined surface, bound neutral and posed mesh, and find the first stage that changes them. Then narrow its cause in three trials: the skin with half the cell size, the part drawn alone, and the law without the suspected term. For a trial, capture only the affected region with `--at` selectors.
+To locate a defect, measure the same sections on the profiles, lofted parts, combined surface, bound neutral and posed mesh, and find the first stage that changes them. For a trial of a cause, such as the skin with half the cell size, capture only the affected region with `--at` selectors.
 
 ## Cost
 

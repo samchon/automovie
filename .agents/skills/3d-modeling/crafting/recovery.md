@@ -6,12 +6,11 @@ Call the recovery package's public API from the project's own code. Use a frozen
 
 ## Sketch profiles
 
-Recover the smallest set of 2D profiles that a [loft](lofting.md) needs to rebuild the form:
+Recover the 2D profiles that a [loft](lofting.md) needs to rebuild the form:
 
 1. Split the source into parts and lay a path through each. In a jointed body, run the path along the lines between its joints.
 2. Cut the source at planes across each path. Where a cut also crosses a neighbouring part, keep only the run on this part and close the profile inside the neighbour.
-3. Draw each cut as a sketch with a few points at the features that shape it.
-4. Solve all profiles together against the source, so that the joined parts pass through its visible surface and [fair](lofting.md#fitting-and-verification) curves replace its noise and facets. Never tune single points by hand.
+3. Solve all profiles together against the source, so that the joined parts pass through its visible surface and [fair](lofting.md#fitting-and-verification) curves replace its noise and facets.
 
 When the source is a reference for a new form, judge the result by its flow and likeness in matched views. Use distances to the source only to find gross misses, because a closer fit also copies its defects.
 
@@ -19,4 +18,4 @@ Recovered coefficients reproduce one shape. To vary it, derive shared [dimension
 
 ## Comparison and correction
 
-Compare the reconstruction with the fixed source in both directions under matching conditions, because source samples reveal a lost branch and replay samples a bridge across a gap. Check component topology and uncovered area as well as distance. Limit claims to observed shapes and views.
+Compare the reconstruction with the fixed source in both directions, because source samples reveal a lost branch and replay samples a bridge across a gap. Check component topology and uncovered area as well as distance. Limit claims to observed shapes and views.
