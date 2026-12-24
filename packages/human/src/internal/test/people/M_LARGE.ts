@@ -1,10 +1,15 @@
 import type { IMotionHumanPerson } from "./IMotionHumanPerson";
 
 /**
- * `m-large`, the tallest and heaviest man (1.91 m, 118 kg), of the ANSUR 1988
- * boundary population: the Human parameters (millimetres, rounded to a
- * hundredth) and the surveyed mass (kilograms) of `HumanPopulation.subject(end)`
- * of the motions package's capture harness for this end of its sweep.
+ * The tallest and heaviest man (1.91 m, 118 kg) of the ANSUR 1988 boundary
+ * population: Human parameters in millimetres, rounded to a hundredth, and mass in
+ * kilograms.
+ *
+ * The numbers were calculated once. Body, hands, feet, head length, breadth and
+ * girth and the ears are the means of the survey for the given stature and mass
+ * under a joint normal distribution of its measures. Other measures of the face are
+ * published means, scaled by the breadth or the height of the face. The fat share
+ * follows from the body mass index (Deurenberg et al. 1991).
  */
 export const M_LARGE: IMotionHumanPerson = {
   mass: 118.34129140566047,

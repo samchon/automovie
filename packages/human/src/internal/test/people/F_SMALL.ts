@@ -1,10 +1,15 @@
 import type { IMotionHumanPerson } from "./IMotionHumanPerson";
 
 /**
- * `f-small`, the shortest and lightest woman (1.48 m, 38 kg), of the ANSUR 1988
- * boundary population: the Human parameters (millimetres, rounded to a
- * hundredth) and the surveyed mass (kilograms) of `HumanPopulation.subject(end)`
- * of the motions package's capture harness for this end of its sweep.
+ * The shortest and lightest woman (1.48 m, 38 kg) of the ANSUR 1988 boundary
+ * population: Human parameters in millimetres, rounded to a hundredth, and mass in
+ * kilograms.
+ *
+ * The numbers were calculated once. Body, hands, feet, head length, breadth and
+ * girth and the ears are the means of the survey for the given stature and mass
+ * under a joint normal distribution of its measures. Other measures of the face are
+ * published means, scaled by the breadth or the height of the face. The fat share
+ * follows from the body mass index (Deurenberg et al. 1991).
  */
 export const F_SMALL: IMotionHumanPerson = {
   mass: 37.69078758176998,

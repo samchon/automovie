@@ -1,9 +1,14 @@
 import type { IAutoMovieHumanParameters } from "@automovie/interface";
 
 /**
- * The average woman and the average man of the ANSUR 1988 boundary population:
- * `HumanPopulation.params(end)` of the motions package's capture harness,
- * rounded to a hundredth. They stand in for a required measure that cannot be read.
+ * The average woman and the average man of the ANSUR 1988 survey, rounded to a
+ * hundredth. They stand in for a required measure that cannot be read.
+ *
+ * The numbers were calculated once. Body, hands, feet, head length, breadth and
+ * girth and the ears are the means of the survey for the given stature and mass
+ * under a joint normal distribution of its measures. Other measures of the face are
+ * published means, scaled by the breadth or the height of the face. The fat share
+ * follows from the body mass index (Deurenberg et al. 1991).
  */
 export const HUMAN_AVERAGE_PARAMETERS: Readonly<Record<"female" | "male", IAutoMovieHumanParameters>> = {
   female: {
