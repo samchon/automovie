@@ -27,7 +27,7 @@ const couplingTerms = AutoMovieGeometryAffordanceAdmissionOperations.couplingTer
  * single value. A coupling that a rig cannot hold is left out with an error, and its joints
  * move freely.
  *
- * @reference MuJoCo da8449a12f, joint equality with a linear polynomial.
+ * @reference [MuJoCo](https://github.com/google-deepmind/mujoco): two joints held by a linear polynomial.
  */
 export function modelCouplings(
   source: Pick<IModelSource, "affordances">,

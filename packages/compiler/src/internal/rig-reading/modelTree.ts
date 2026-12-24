@@ -25,8 +25,8 @@ import { rigidFrame } from "./rigidFrame";
  * What keeps its attitude while an arm carries it round is stated by the model: a joint
  * between both that follows the arm at the ratio -1.
  *
- * @reference MuJoCo da8449a12f, src/engine/engine_core_smooth.c, mj_kinematics1: a
- *   body hangs in the frame of the body that encloses it.
+ * @reference [MuJoCo](https://github.com/google-deepmind/mujoco): a body hangs in the frame of the
+ *   body that encloses it.
  * @param coupled Joints that a coupling names. They keep their coordinate where they are
  *   held at 0. Nobody who reads the frames alone needs them.
  */

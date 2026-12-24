@@ -12,8 +12,8 @@ import type { IModelSource } from "./IModelSource";
  *
  * One id means one matter in all rigs, so what a part measured cannot stand under the
  * name of its material. Its pairs come before those of the material, which it keeps for
- * every other opponent. A pair that only the opponent states for the common material does
- * not reach it, and a solve that needs that pair refuses.
+ * every other opponent, whichever of the two states them. A pair that only a matter outside
+ * this model states for the common material does not reach it.
  *
  * A line has no solid. Its cord names the material of the line.
  */
@@ -22,6 +22,8 @@ export function ownSurface(source: IModelSource): IModelSource {
     ...source.substances,
   };
   const names: Map<string, string> = new Map();
+  /** The material that each surface of a part is of, by the id of the surface. */
+  const matters: Map<string, string> = new Map();
   const lines: ReadonlySet<string> = new Set(
     source.lines.map((line) => line.id),
   );
@@ -48,7 +50,19 @@ export function ownSurface(source: IModelSource): IModelSource {
     );
     const id: string = `${part}#surface`;
     substances[id] = { ...common, id, friction: [...rows, ...others] };
+    if (common !== undefined) matters.set(id, common.id);
     for (const shape of shapes) names.set(shape.id, id);
+  }
+  // What another matter states against the material holds against each surface of it too.
+  const stated: readonly (readonly [of: string, IAutoMovieModelFriction])[] = Object.values(substances)
+    .flatMap(({ id, friction = [] }) => friction.map((row) => [id, row] as const));
+  for (const [id, matter] of matters) {
+    const known: Map<string, IAutoMovieModelFriction> = new Map(
+      (substances[id]!.friction ?? []).map((row) => [row.against, row]),
+    );
+    for (const [of, row] of stated)
+      if (row.against === matter && !known.has(of)) known.set(of, { ...row, against: of });
+    substances[id] = { ...substances[id]!, friction: [...known.values()] };
   }
   const { entity } = source;
   return {

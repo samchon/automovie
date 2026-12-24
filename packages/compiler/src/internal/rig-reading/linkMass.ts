@@ -14,7 +14,7 @@ import type {
  * The centre is the mean of the centres by mass. Each inertia is turned into the
  * common axes and moved to that centre. No parts, or parts without mass, give 0.
  *
- * @reference MuJoCo da8449a12f, src/user/user_objects.cc, mjCBody::InertiaFromGeom.
+ * @reference [MuJoCo](https://github.com/google-deepmind/mujoco): the mass of a body from its shapes.
  */
 export function linkMass(
   parts: readonly IAutoMovieCombinePhysicalMassProperties.IPart[],

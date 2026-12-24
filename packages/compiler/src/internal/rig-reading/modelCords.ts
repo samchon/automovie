@@ -28,6 +28,7 @@ import { looseId } from "./looseId";
 import { rigFinding } from "./rigFinding";
 import { rigLosses } from "./rigLosses";
 import { rigidFrame } from "./rigidFrame";
+import { siteId } from "./siteId";
 
 /** The share of a length that counts as rounding. */
 const ROUNDING: number = 1e-9;
@@ -224,9 +225,7 @@ export function modelCords(
         (one) => one.id === end.affordance,
       );
       if (contact === undefined) return null;
-      const id: string = tree.frames.has(contact.id)
-        ? `${contact.id}#contact`
-        : contact.id;
+      const id: string = siteId(tree, contact.id);
       if (sites.some((site) => site.id === id && site.on.type === "loose"))
         return null;
       return {

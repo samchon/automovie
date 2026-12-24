@@ -14,6 +14,7 @@ import { contactLink } from "./contactLink";
 import { faceAt } from "./faceAt";
 import { rigFinding } from "./rigFinding";
 import { rigidFrame } from "./rigidFrame";
+import { siteId } from "./siteId";
 import { siteSurface } from "./siteSurface";
 import { siteTurns } from "./siteTurns";
 
@@ -57,7 +58,7 @@ export function modelSites(
     const solids: readonly IAutoMovieRigSolid[] = part === undefined ? [] : (source.solids[part] ?? []);
     const turns: IAutoMovieRigSite.ITurns | null = siteTurns(contact);
     return [{
-      id: tree.frames.has(contact.id) ? `${contact.id}#contact` : contact.id,
+      id: siteId(tree, contact.id),
       on: {
         type: "link",
         id: link,

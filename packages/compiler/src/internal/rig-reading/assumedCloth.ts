@@ -6,7 +6,7 @@ import { ASSUMED_BENDING_LENGTH } from "./ASSUMED_BENDING_LENGTH";
 /**
  * A plain woven cloth of a stated weight, for a garment that states nothing else of its cloth.
  *
- * It is not stretched and not sheared, and it bends by Peirce's law `B = ? g c³`, in which `c` is
+ * It is not stretched and not sheared, and it bends by Peirce's law `B = ρ g c³`, in which `c` is
  * the length at which a strip bends under its own weight. So a heavy cloth is stiff and
  * thick, and a light one limp and thin.
  *
