@@ -8,9 +8,12 @@ const IS_LITTLE_ENDIAN: boolean =
  *
  * Uses a direct `Int16Array` view when the host is little-endian and the write
  * offset is 2-byte aligned, falling back to `DataView.setInt16` otherwise.
- * Implements the exact octahedral mapping and folded-border canonicalization
- * of `skinOctahedralNormalEncode` (Cigolle et al. 2014, JCGT 3(2), listing 1)
- * so archive encoding matches scalar encoding bit for bit.
+ * Implements the octahedral normal mapping of Cigolle et al. (2014), "A Survey
+ * of Efficient Representations for Independent Unit Vectors", JCGT 3(2),
+ * listing 1. Where the fold of the lower hemisphere brings one axis to zero,
+ * and at the four corners of the south pole, opposite signs stand for the same
+ * vector. The positive one is stored there, so encode -> decode -> encode is an
+ * exact bijection for every quantized normal on the sphere.
  */
 export function encodeOctahedralNormalsInto(
   normals: ArrayLike<number | null>,

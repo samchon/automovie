@@ -2,9 +2,8 @@
  * Decode packed signed 16-bit octahedral pairs directly into a `Float32Array`
  * of unit vertex normals without intermediate tuple or `number[]` boxing.
  *
- * Uses the same exact integer-unit inverse octahedral mapping as
- * `skinOctahedralNormalDecode` (Cigolle et al. 2014, JCGT 3(2), listing 2) so
- * equivalent folded borders and south-pole corners decode identically; storing
+ * Inverts the octahedral mapping of Cigolle et al. (2014), JCGT 3(2), listing 2,
+ * in exact integer units, so equivalent folded borders and south-pole corners decode identically; storing
  * into `Float32Array` applies IEEE-754 binary32 rounding identical to
  * `Math.fround`.
  */

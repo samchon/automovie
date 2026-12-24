@@ -1,3 +1,4 @@
+import { AutoMovieGeometryNaturalSpline } from "@automovie/geometry";
 import { nclose } from "@automovie/config";
 import type {
   AutoMovieHumanSex,
@@ -12,7 +13,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { humanHeadMedianProfileProfileAt } from "../head-median-profile/humanHeadMedianProfileProfileAt";
+import { humanHeadMathCrownShare } from "../head-math/humanHeadMathCrownShare";
 import { humanHeadLandmarksOf } from "./humanHeadLandmarksOf";
 
 const STATURE: number = 1700;
@@ -82,6 +83,13 @@ function near(actual: number, expected: number, label: string): void {
   assert.ok(nclose(actual, expected, TOLERANCE), `${label}: ${actual} vs ${expected}`);
 }
 
+/** The midline's forward place at a height: the ellipse of the vault with the spline of the landmarks. */
+function profileAt(plan: IAutoMovieHumanHeadLayout, y: number): number {
+  const glabella: number = plan.landmarks.glabella[1];
+  return plan.centre + plan.length / 2 * humanHeadMathCrownShare(y, glabella, plan.vertex - glabella)
+    + AutoMovieGeometryNaturalSpline.evaluate(plan.profile, y);
+}
+
 describe("humanHeadLandmarksOf", () => {
   test("keeps the measured nasion to tragion distance across height changes", () => {
     for (const scale of [0.75, 1.2])
@@ -148,7 +156,7 @@ describe("humanHeadLandmarksOf", () => {
       m.menton, m.gnathion, m.pogonion, m.labraleInferius, m.stomion,
       m.labraleSuperius, m.subnasale, m.nasion, m.glabella,
     ])
-      near(humanHeadMedianProfileProfileAt(plan, y), x, "profile");
+      near(profileAt(plan, y), x, "profile");
   });
 
   test("keeps an unmeasured lip contact on the chord through the supplied borders", () => {
