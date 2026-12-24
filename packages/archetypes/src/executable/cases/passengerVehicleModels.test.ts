@@ -3,6 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { TRANSIT_BUS } from "../../internal/road-vehicle-geometry/TRANSIT_BUS";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
@@ -57,8 +58,8 @@ describe("a transit bus", (): void => {
     );
     const aisle = bus.affordance("aisle");
     near(aisle.width!, 0.59, "width");
-    // The floor between the two 70 mm end walls.
-    near(aisle.depth!, 2 * 241 * INCH - 0.14, "depth");
+    // The floor between the two end walls.
+    near(aisle.depth!, 2 * 241 * INCH - 2 * TRANSIT_BUS.endWall, "depth");
     near(aisle.frame.translation.y, FLOOR, "height");
   });
 
@@ -101,43 +102,41 @@ describe("a transit bus", (): void => {
   });
 
   test("opens both curbside doorways with a leading leaf and a follower one to one", (): void => {
-    for (const [door, z] of [
-      ["front", 5.05],
-      ["rear", -1.35],
-    ] as const) {
+    const { leaf, height } = TRANSIT_BUS.door;
+    for (const door of ["front", "rear"] as const) {
+      const z: number = TRANSIT_BUS.door[door];
       const doorway = bus.affordance(`${door}Doorway`);
-      near(doorway.width!, 0.9, `${door} width`);
-      near(doorway.height!, 2.06, `${door} height`);
+      near(doorway.width!, 2 * leaf, `${door} width`);
+      near(doorway.height!, height, `${door} height`);
       near(doorway.frame.translation.x, -HALF_WIDTH, `${door} side`);
       near(doorway.frame.translation.y, FLOOR, `${door} sill`);
       near(doorway.frame.translation.z, z, `${door} station`);
       const leader = bus.affordance(`${door}Door`);
-      assert.equal(leader.travel, 0.45);
+      assert.equal(leader.travel, leaf);
       assert.equal(leader.follows, undefined);
       const follower = bus.affordance(`${door}DoorFollower`);
-      assert.equal(follower.travel, 0.45);
+      assert.equal(follower.travel, leaf);
       assert.deepEqual(follower.follows, {
         type: "ratio",
         id: `${door}Door`,
         ratio: 1,
       });
       const threshold = bus.affordance(`${door}Threshold`);
-      assert.ok(threshold.width! >= 0.32, `${door} threshold width`);
-      near(threshold.depth!, 0.9, `${door} threshold depth`);
+      near(threshold.width!, TRANSIT_BUS.threshold, `${door} threshold width`);
+      near(threshold.depth!, 2 * leaf, `${door} threshold depth`);
       near(threshold.frame.translation.y, FLOOR, `${door} threshold height`);
       near(threshold.frame.translation.z, z, `${door} threshold station`);
     }
   });
 
   test("stands an upright 1 3/8 in pole beyond each doorway, clear of the aisle and the route", (): void => {
-    for (const [door, z] of [
-      ["front", 5.05 - 0.63],
-      ["rear", -1.35 + 0.63],
-    ] as const) {
+    const { across, beyondDoor } = TRANSIT_BUS.pole;
+    for (const [door, sign] of [["front", -1], ["rear", 1]] as const) {
+      const z: number = TRANSIT_BUS.door[door] + sign * (TRANSIT_BUS.door.leaf + beyondDoor);
       const rail = bus.affordance(`${door}GrabRail`);
       near(rail.aperture!, 1.375 * INCH, `${door} diameter`);
       near(rail.length!, 95 * INCH, `${door} length`);
-      near(rail.frame.translation.x, -0.63, `${door} x`);
+      near(rail.frame.translation.x, -across, `${door} x`);
       near(rail.frame.translation.y, FLOOR + (95 * INCH) / 2, `${door} y`);
       near(rail.frame.translation.z, z, `${door} z`);
       near(
@@ -148,14 +147,14 @@ describe("a transit bus", (): void => {
     }
   });
 
-  test("faces its seat forward 0.46 m over the floor, outside the aisle", (): void => {
+  test("faces its seat forward at its height over the floor, outside the aisle", (): void => {
     const seat = bus.affordance("seat");
     assert.ok(
       seat.frame.translation.x - seat.width! / 2 >=
         bus.affordance("aisle").width! / 2 - 1e-6,
       "in the aisle",
     );
-    near(seat.frame.translation.y, FLOOR + 0.46, "height");
+    near(seat.frame.translation.y, FLOOR + TRANSIT_BUS.seat.height, "height");
     near(AutoMovieGeometryTransform.axis(seat.frame, "z").z, 1, "forward");
   });
 

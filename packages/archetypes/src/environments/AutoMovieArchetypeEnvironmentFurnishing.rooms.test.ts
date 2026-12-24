@@ -20,6 +20,7 @@ import type {
 import { describe, test } from "vitest";
 
 import { AutoMovieArchetypeTable } from "../models/furniture/AutoMovieArchetypeTable";
+import { ROOM_CLEARANCES } from "../internal/room-furnishing/ROOM_CLEARANCES";
 import { AutoMovieArchetypeEnvironmentFurnishing } from "./AutoMovieArchetypeEnvironmentFurnishing";
 import { requireDrawnFaults } from "../executable/cases/internal/requireDrawnFaults";
 
@@ -154,7 +155,7 @@ describe("AutoMovieArchetypeEnvironmentFurnishing room kits", (): void => {
       }),
     );
     const bed: IAutoMoviePropBox = restOf(roomy, "bed");
-    const bound: number = bed.max.x - bed.min.x + 2 * 0.76;
+    const bound: number = bed.max.x - bed.min.x + 2 * ROOM_CLEARANCES.bedSide.depth;
     const wide: IAutoMovieEnvironmentRoomSpaceSize = { type: "size", width: bound + 0.1, depth: 4.2 };
     assertFits(
       build(AutoMovieArchetypeEnvironmentFurnishing.bedroomKit(undefined, { ...ROOM_INPUTS.bedroom, room: wide })),
@@ -233,8 +234,8 @@ describe("AutoMovieArchetypeEnvironmentFurnishing room kits", (): void => {
     const filing: IBox = box(office, "filing");
     const centre: number = (filing.min.z + filing.max.z) / 2;
     const clear: IBox = {
-      min: { x: filing.max.x, y: 0, z: centre - 0.38 },
-      max: { x: filing.max.x + 1.22, y: 0, z: centre + 0.38 },
+      min: { x: filing.max.x, y: 0, z: centre - ROOM_CLEARANCES.clearFloor.width / 2 },
+      max: { x: filing.max.x + ROOM_CLEARANCES.clearFloor.depth, y: 0, z: centre + ROOM_CLEARANCES.clearFloor.width / 2 },
     };
     for (const index of [1, 2, 3]) {
       const chair: IBox = box(office, `desk-${index}/chair`);

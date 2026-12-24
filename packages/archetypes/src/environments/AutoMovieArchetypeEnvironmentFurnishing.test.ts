@@ -16,6 +16,7 @@ import type {
 import { describe, test } from "vitest";
 
 import { AutoMovieArchetypeMoldedCrate } from "../models/props/container/AutoMovieArchetypeMoldedCrate";
+import { ROOM_CLEARANCES } from "../internal/room-furnishing/ROOM_CLEARANCES";
 import { AutoMovieArchetypeEnvironmentFurnishing } from "./AutoMovieArchetypeEnvironmentFurnishing";
 import { requireDrawnFaults } from "../executable/cases/internal/requireDrawnFaults";
 
@@ -176,9 +177,9 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
         1,
       ),
     );
-    // The clear floor of 0.76 m starts at the corner, with the cabinet in its middle.
+    // The clear floor starts at the corner, with the cabinet in its middle.
     assert.ok(
-      nclose(environmentAnchor(office, "room", "filing").position.z, 3 - 0.38, 1e-9),
+      nclose(environmentAnchor(office, "room", "filing").position.z, 3 - ROOM_CLEARANCES.clearFloor.width / 2, 1e-9),
       `${environmentAnchor(office, "room", "filing").position.z}`,
     );
   });
