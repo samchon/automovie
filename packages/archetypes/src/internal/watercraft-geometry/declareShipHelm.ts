@@ -29,7 +29,7 @@ const IRON = { color: "#3b3f45", surface: "steel" } as const;
 
 /**
  * What turns a ship: a wheel on a pedestal whose turn the rudder astern follows,
- * or on an oared ship a steering oar over the starboard quarter, turned by its
+ * or a steering oar over the starboard quarter, turned by its
  * tiller.
  */
 export function declareShipHelm(oared: boolean): ShipFittings {

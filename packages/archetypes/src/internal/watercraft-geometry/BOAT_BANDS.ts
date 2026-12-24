@@ -3,6 +3,7 @@ import type { IAutoMovieModelBand } from "@automovie/interface";
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeBoat } from "../../models/vehicles/water/AutoMovieArchetypeBoat";
+import { BOAT_BLADE_BANDS } from "./BOAT_BLADE_BANDS";
 
 /**
  * A Navy pulling boat for a landing party.
@@ -13,7 +14,8 @@ const LAUNCH: string =
 /**
  * The band of each free dimension of a boat, by kind, with the source it was
  * read at; `AutoMovieArchetypeBoat.BANDS` is this table. A rowboat's and a
- * canoe's hull and mass are their read model's (`BOAT_MODELS`), not bands.
+ * canoe's hull and mass are their read model's (`BOAT_MODELS`), not bands; a
+ * rowboat's blades are bands for a hull that no model gives them.
  */
 export const BOAT_BANDS: Readonly<
   Record<
@@ -23,7 +25,7 @@ export const BOAT_BANDS: Readonly<
     >
   >
 > = {
-  rowboat: {},
+  rowboat: BOAT_BLADE_BANDS,
   canoe: {
     draft: AutoMovieArchetypeBand.metres(
       4 * AutoMovieArchetypeUnits.INCH,

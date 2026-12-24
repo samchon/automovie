@@ -5,6 +5,8 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
+import type { IShipForm } from "./IShipForm";
+import { SCENIC_SHIP_FORMS } from "./SCENIC_SHIP_FORMS";
 import type { ShipFittings } from "./ShipFittings";
 import { declareShipHelm } from "./declareShipHelm";
 import { declareShipHouse } from "./declareShipHouse";
@@ -17,31 +19,28 @@ type Affordance = AutoMovieArchetypeScenicShip.Affordance;
 type Dimension = AutoMovieArchetypeScenicShip.Dimension;
 type Expr = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
-const NAMES: Readonly<Record<AutoMovieArchetypeScenicShip.Kind, string>> = {
-  oared: "oared ship",
-  squareSail: "square-rigged ship",
-  wheelhouse: "wheelhouse vessel",
-};
+/** What a hull of each material looks like. */
+const PAINT: Readonly<Record<IShipForm["built"], string>> = { wood: "#634b37", steel: "#344d62" };
 
 /** A fictional ship for people on deck, rowed, sailed or powered. */
 export function createScenicShipArchetype(
   params: AutoMovieArchetypeScenicShip.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind } = params;
+  const { name, form } =
+    params.kind === "own"
+      ? { name: params.name ?? "ship", form: params.form }
+      : SCENIC_SHIP_FORMS[params.kind];
   const own = (dimension: Dimension): Expr => quantity<Dimension>(dimension);
   const benches: number = params.benches ?? 4;
-  const oars = kind === "oared" ? declareShipOars(benches) : undefined;
+  const oars = form.oars ? declareShipOars(benches) : undefined;
   const fittings: readonly ShipFittings[] = [
     ...(oars === undefined ? [] : [oars]),
-    ...(kind === "squareSail" ? [declareShipSails(params)] : []),
-    ...(kind === "wheelhouse" ? [declareShipHouse()] : []),
-    declareShipHelm(kind === "oared"),
+    ...(form.sails ? [declareShipSails(params)] : []),
+    ...(form.helm === "house" ? [declareShipHouse()] : []),
+    declareShipHelm(form.helm === "oar"),
   ];
-  const hull = declareShipHull(
-    kind === "wheelhouse" ? "#344d62" : "#634b37",
-    oars?.posts,
-  );
+  const hull = declareShipHull(PAINT[form.built], oars?.posts);
   const deck: Expr = own("freeboard");
   // Inboard of the port rail; a rowed ship's passage runs down its middle.
   const beside: Expr = difference<Dimension>(
@@ -52,9 +51,9 @@ export function createScenicShipArchetype(
     type: "model",
     location: params.location,
     id: params.id ?? "scenicShip",
-    name: NAMES[kind],
-    draw: drawScenicShip(params, benches, seed),
-    // Afloat along its waterline; only the oared ship has rowers.
+    name,
+    draw: drawScenicShip(params, form, benches, seed),
+    // Afloat along its waterline, with its rowers if it has any.
     runningGear: {
       type: "hull",
       samples: [
@@ -79,7 +78,7 @@ export function createScenicShipArchetype(
     sites: touching([
       {
         id: "top",
-        at: { part: null, offset: { x: kind === "oared" ? 0 : beside, y: deck } },
+        at: { part: null, offset: { x: form.oars ? 0 : beside, y: deck } },
         width: own("walkway"),
         depth: own("straight"),
       },
@@ -101,6 +100,6 @@ export function createScenicShipArchetype(
       },
       ...fittings.flatMap(({ sites }) => sites ?? []),
     ]),
-    physics: { mass: own("mass"), material: kind === "wheelhouse" ? "steel" : "wood" },
+    physics: { mass: own("mass"), material: form.built },
   };
 }

@@ -36,7 +36,7 @@ describe("a boat's catalogue hulls", (): void => {
       assert.equal(finding!.value, model);
       assert.deepEqual(finding!.feasible, {
         kind: "alternatives",
-        values: [...HULLS[kind]].sort(),
+        values: [...HULLS[kind], "specimen"].sort(),
       });
     });
   }
@@ -53,10 +53,13 @@ describe("a boat's catalogue hulls", (): void => {
       }),
     );
     const faults = requireStatedFaults(result);
+    // What follows from them is told at its own rows.
     assert.deepEqual(
-      faults
-        .map(({ segments }) => segments[segments.length - 1])
-        .sort(),
+      [...new Set(
+        faults
+          .filter(({ segments }) => segments.includes("fixed"))
+          .map(({ segments }) => segments[segments.length - 1]),
+      )].sort(),
       ["beam", "length"],
     );
   });
@@ -135,6 +138,25 @@ describe("a boat's catalogue hulls", (): void => {
     assert.ok(faults.every(({ segments }) => segments.includes("mass")));
   });
 
+  test("builds a boat that has no name from what it has", (): void => {
+    const own = { location, kind: "own", length: 6, beam: 1.6, depth: 0.6, draft: 0.2, mass: 180 } as const;
+    for (const [params, seats, rowers] of [
+      [{ ...own, name: "faering", form: { stern: "sharp", rowing: "sculls" }, endHeight: 0.8 }, 3, 1],
+      [{ ...own, name: "square canoe", form: { stern: "transom", rowing: "paddles" }, seatHeight: 0.25 }, 2, undefined],
+      [{ ...own, name: "whaleboat", form: { stern: "sharp", rowing: "sweeps" }, length: 9, beam: 2.2, depth: 0.9, endHeight: 1.2, thwarts: 3 }, 3, 6],
+    ] as const) {
+      const boat = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeBoat.create(params)));
+      assert.equal(
+        boat.model.affordances.filter(({ id }) => /^(thwart|sternSeat)/.test(id)).length,
+        seats,
+        params.name,
+      );
+      const gear = readRunningGear(compiler, boat);
+      assert.equal(gear.type, "hull");
+      assert.equal(gear.rowers?.length, rowers, params.name);
+    }
+  });
+
   test("reports the choices a kind does not have", (): void => {
     for (const params of [
       { kind: "launch", model: "thamesSkiff" },
@@ -171,7 +193,7 @@ describe("a boat's catalogue hulls", (): void => {
   });
 
   test("records the named hull", (): void => {
-    const hull = (params: Omit<AutoMovieArchetypeBoat.IParams, "location">) =>
+    const hull = (params: Omit<AutoMovieArchetypeBoat.INamedParams, "location">) =>
       requireArchetypeFixture(
         compiler.model.compile(
           AutoMovieArchetypeBoat.create(

@@ -6,11 +6,12 @@ import type {
 
 import type { AutoMovieArchetypeScenicShip } from "../../models/vehicles/water/AutoMovieArchetypeScenicShip";
 import { authoredLimit } from "../authored-measures/authoredLimit";
-import { openLaws } from "../authored-measures/openLaws";
-import { SCENIC_SHIP_REFERENCE } from "./SCENIC_SHIP_REFERENCE";
+import type { IShipForm } from "./IShipForm";
+import { SCENIC_SHIP_FORMS } from "./SCENIC_SHIP_FORMS";
 import { SCENIC_SHIP_UNITS } from "./SCENIC_SHIP_UNITS";
 import { listShipConstraints } from "./listShipConstraints";
 import { listShipLaws } from "./listShipLaws";
+import { referShip } from "./referShip";
 
 type Dimension = AutoMovieArchetypeScenicShip.Dimension;
 type Limits = Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>>;
@@ -24,11 +25,12 @@ const CHIEF: readonly AutoMovieArchetypeScenicShip.ChiefDimension[] = [
 ];
 
 /**
- * A ship's sizes: its author's, and for the others the kind's authored ones,
- * most of which follow the hull.
+ * A ship's sizes: its author's, and for the others the authored ones of its form, most
+ * of which follow the hull.
  */
 export function drawScenicShip(
   params: AutoMovieArchetypeScenicShip.IParams,
+  form: IShipForm,
   benches: number,
   seed?: number,
 ): IAutoMovieModelDraw<Dimension> {
@@ -37,34 +39,35 @@ export function drawScenicShip(
     units: SCENIC_SHIP_UNITS,
     seed,
     fixed: params,
-    constraints: listShipConstraints(params.kind, benches),
+    constraints: listShipConstraints(form, benches),
     choices: {
       kind: {
         value: params.kind,
         options: {
-          oared: form("oared", params),
-          squareSail: form("squareSail", params),
-          wheelhouse: form("wheelhouse", params),
+          oared: optionOf(SCENIC_SHIP_FORMS.oared.form, params),
+          squareSail: optionOf(SCENIC_SHIP_FORMS.squareSail.form, params),
+          wheelhouse: optionOf(SCENIC_SHIP_FORMS.wheelhouse.form, params),
+          ...(params.kind === "own" ? { own: optionOf(form, params) } : {}),
         },
       },
     },
   };
 }
 
-/** A kind's authored sizes and the laws of those that its hull gives. */
-function form(
-  kind: AutoMovieArchetypeScenicShip.Kind,
+/** A form's authored sizes and the laws of those that its hull gives. */
+function optionOf(
+  form: IShipForm,
   params: AutoMovieArchetypeScenicShip.IParams,
 ): IAutoMovieModelOption<Dimension> {
   const stated: Readonly<Partial<Record<Dimension, number>>> = params;
-  const laws = listShipLaws(kind, stated.mass !== undefined);
+  const laws = listShipLaws(form, stated.mass !== undefined);
   const limits: Limits = Object.fromEntries(
     CHIEF.map((key) => [key, positive(key)]),
   );
   const fixed: Partial<Record<Dimension, number>> = {};
   for (
     const [key, size] of
-    Object.entries(SCENIC_SHIP_REFERENCE[kind]) as [Dimension, number][]
+    Object.entries(referShip(form)) as [Dimension, number][]
   ) {
     // A sail hangs flat where no wind fills it.
     limits[key] =
@@ -80,7 +83,7 @@ function form(
         key === "helmAt"
           ? { minimum: null, maximum: null, unit: "m", source: "The helm stands anywhere along the ship." }
           : positive(key);
-  return { limits, fixed, laws: openLaws<Dimension>(stated, laws) };
+  return { limits, fixed, laws };
 }
 
 function positive(key: Dimension): IAutoMovieModelLimit<Dimension> {

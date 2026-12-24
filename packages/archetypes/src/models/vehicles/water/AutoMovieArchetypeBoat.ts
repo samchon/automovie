@@ -17,6 +17,7 @@ import { BOAT_RECIPE_THWART } from "../../../internal/watercraft-geometry/BOAT_R
 import { BOAT_RECIPE_TRANSOM } from "../../../internal/watercraft-geometry/BOAT_RECIPE_TRANSOM";
 import { BOAT_RECIPE_UNITS } from "../../../internal/watercraft-geometry/BOAT_RECIPE_UNITS";
 import { BOAT_REFERENCE } from "../../../internal/watercraft-geometry/BOAT_REFERENCE";
+import type { IBoatForm } from "../../../internal/watercraft-geometry/IBoatForm";
 import { createBoatArchetype } from "../../../internal/watercraft-geometry/createBoatArchetype";
 import { AutoMovieArchetypeCanoe } from "./AutoMovieArchetypeCanoe";
 import { AutoMovieArchetypePullingBoat } from "./AutoMovieArchetypePullingBoat";
@@ -320,11 +321,41 @@ export namespace AutoMovieArchetypeBoat {
     | "intek";
 
   /**
-   * The parameters: source location, the kind, its read hull and a canoe's
-   * layup, and any free dimension the kind has. A size its catalogue hull
-   * publishes is that hull's and reports another.
+   * What a boat has: its stern and how its crew moves it. Each kind is one of them, and
+   * the parts, seats and sizes of a boat follow from it.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export type IForm = IBoatForm;
+
+  /** The parameters of a boat of a named kind, or of the author's own form. */
+  export type IParams = INamedParams | IOwnParams;
+
+  /** A boat of a named kind. */
+  export interface INamedParams extends ISharedParams {
+    /** Which kind. */
+    kind: Kind;
+  }
+
+  /**
+   * A boat of no named kind, such as a double-ended rowing boat, a whaleboat or a
+   * canoe with a transom. Its author states each size that no reference gives.
+   */
+  export interface IOwnParams extends ISharedParams {
+    /** Selects the author's own form. */
+    kind: "own";
+
+    /** What the boat has. */
+    form: IForm;
+
+    /** What it is called; `boat` when absent. */
+    name?: string;
+  }
+
+  /**
+   * What every boat takes: source location, a kind's read hull and a canoe's layup, and
+   * any free dimension the boat has. A size that differs from the catalogue hull's is
+   * taken with a finding.
+   */
+  export interface ISharedParams extends Partial<Record<Dimension, number>> {
     /** Where the production declares this model. */
     readonly location?: IAutoMovieCompilerLocation;
 
@@ -361,9 +392,6 @@ export namespace AutoMovieArchetypeBoat {
      * neither and reports a choice.
      */
     oars?: "fitted" | "none";
-
-    /** Saved kind used to select the factory and applicable dimensions. */
-    kind: Kind;
 
     /** The model's id, unique in a scene; `boat` when absent. */
     id?: string;

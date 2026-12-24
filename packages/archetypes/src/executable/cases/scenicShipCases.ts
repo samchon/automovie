@@ -23,7 +23,7 @@ function stands(
 /** One of the reference ships with its author's changes. */
 const ship =
   (kind: AutoMovieArchetypeScenicShip.Kind) =>
-  (change: Partial<AutoMovieArchetypeScenicShip.IParams> = {}) =>
+  (change: Partial<AutoMovieArchetypeScenicShip.ISharedParams> = {}) =>
     AutoMovieArchetypeScenicShip.create({
       location: { file: "src/executable/cases/scenicShipCases.ts", line: 28, column: 5 },
       ...WATERCRAFT_INPUTS.scenicShip[kind],
@@ -212,6 +212,29 @@ export const scenicShipCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "its third yard crosses it",
         read: { type: "gap", from: ["yard-0-2"], to: ["mast-0"] },
         most: 1e-3,
+      },
+    ],
+  },
+  "scenic-ship-longship": {
+    create: () =>
+      AutoMovieArchetypeScenicShip.create({
+        location: { file: "src/executable/cases/scenicShipCases.ts", line: 217, column: 7 },
+        kind: "own",
+        name: "longship",
+        form: { lines: "fine", built: "wood", helm: "oar", oars: true, sails: true },
+        length: 20, beam: 4.4, draft: 0.8, freeboard: 0.65,
+        masts: [{ at: 0, height: 9, yards: 1 }],
+      }),
+    promises: [
+      {
+        name: "a ship of oars and a sail has its mast between the benches of both sides",
+        read: { type: "gap", from: ["mast-0"], to: ["bench-port-1", "bench-starboard-1"] },
+        least: 0.3,
+      },
+      {
+        name: "its sail hangs over the rowers' rail",
+        read: { type: "gap", from: ["sail-0-0"], to: ["rail-starboard"] },
+        least: 0.1,
       },
     ],
   },

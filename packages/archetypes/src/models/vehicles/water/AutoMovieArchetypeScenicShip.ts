@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
+import type { IShipForm } from "../../../internal/watercraft-geometry/IShipForm";
 import { SCENIC_SHIP_KINDS } from "../../../internal/watercraft-geometry/SCENIC_SHIP_KINDS";
 import { SCENIC_SHIP_REFERENCE } from "../../../internal/watercraft-geometry/SCENIC_SHIP_REFERENCE";
 import { createScenicShipArchetype } from "../../../internal/watercraft-geometry/createScenicShipArchetype";
@@ -236,16 +237,43 @@ export namespace AutoMovieArchetypeScenicShip {
   /** The sizes that every author states. */
   export type ChiefDimension = "length" | "beam" | "draft" | "freeboard";
 
-  /** The hull's four chief sizes, and any other in place of the kind's own. */
-  export interface IParams
+  /**
+   * What a ship has: the lines and the matter of its hull, its helm, its oars and its
+   * sails. Each kind is one of them, and the parts and sizes of a ship follow from it.
+   */
+  export type IForm = IShipForm;
+
+  /** The parameters of a ship of a named kind, or of the author's own form. */
+  export type IParams = INamedParams | IOwnParams;
+
+  /** A ship of a named kind. */
+  export interface INamedParams extends ISharedParams {
+    /** Which kind. */
+    kind: Kind;
+  }
+
+  /**
+   * A ship of no named kind, such as a longship with oars, a sail and a steering oar, or
+   * a workboat whose house stands under a mast.
+   */
+  export interface IOwnParams extends ISharedParams {
+    /** Selects the author's own form. */
+    kind: "own";
+
+    /** What the ship has. */
+    form: IForm;
+
+    /** What it is called; `ship` when absent. */
+    name?: string;
+  }
+
+  /** The hull's four chief sizes, and any other in place of the ship's own. */
+  export interface ISharedParams
     extends
       Partial<Record<Exclude<Dimension, ChiefDimension | "keelWidth">, number>>,
       Record<ChiefDimension, number> {
     /** Where the production declares this model. */
     readonly location?: IAutoMovieCompilerLocation;
-
-    /** Selects the hull and scenery silhouette. */
-    kind: Kind;
 
     /**
      * How many benches an `oared` ship has along each side, the aft half of them

@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeBoat } from "../../models/vehicles/water/AutoMovieArchetypeBoat";
+import type { IBoatForm } from "./IBoatForm";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -17,10 +18,11 @@ const HALF: IAutoMovieModelDeclaration.IArithmetic<Dimension> = scaled(
 );
 
 /**
- * The sizes that follow the hull's own until their author states them, by kind.
+ * The sizes that follow the hull's own until their author states them, by the way a
+ * boat is moved.
  *
  * The run of full beam is an authored share of the length: a quarter, and a half
- * on the fuller launch, whose crew sits along it.
+ * for a crew that sits along it.
  *
  * A sculled oar is Shaw and Tenney's rule: half the span plus 2 in inboard, and
  * the whole oar 25/7 of that (WoodenBoat,
@@ -29,22 +31,22 @@ const HALF: IAutoMovieModelDeclaration.IArithmetic<Dimension> = scaled(
  * span ahead of the locks and its top 0.17 below them
  * (https://www.woodenboat.com/sites/default/files/bonus-content/oar-geometry-calculation-table.pdf).
  *
- * On a launch two rowers share a thwart, each with one oar, so the handles end
+ * With sweeps two rowers share a thwart, each with one oar, so the handles end
  * short of the middle by an authored 0.06 m each. The same ratio gives the oars'
  * length.
  */
 export const BOAT_LAWS: Readonly<
-  Record<AutoMovieArchetypeBoat.Kind, Readonly<Laws>>
+  Record<IBoatForm["rowing"], Readonly<Laws>>
 > = {
-  rowboat: {
+  sculls: {
     parallel: scaled(0.25, quantity<Dimension>("length")),
     lockAft: scaled(0.22, quantity<Dimension>("beam")),
     lockOverSeat: scaled(0.17, quantity<Dimension>("beam")),
     oarInboard: sum(HALF, 2 * AutoMovieArchetypeUnits.INCH),
     oarLength: scaled(25 / 7, quantity<Dimension>("oarInboard")),
   },
-  canoe: { parallel: scaled(0.25, quantity<Dimension>("length")) },
-  launch: {
+  paddles: { parallel: scaled(0.25, quantity<Dimension>("length")) },
+  sweeps: {
     parallel: scaled(0.5, quantity<Dimension>("length")),
     oarInboard: difference(HALF, 0.06),
     oarLength: scaled(25 / 7, quantity<Dimension>("oarInboard")),
