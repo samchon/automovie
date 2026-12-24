@@ -1,3 +1,5 @@
+import type { IAutoMovieConstructionDiagnostic } from "../../construction/assembly/IAutoMovieConstructionDiagnostic";
+
 /**
  * What a jaw pose asks of a prepared realistic Human: the jaw joint's
  * flexion and the weights of the ARKit jaw channels that move it aside and
@@ -30,4 +32,10 @@ export interface IAutoMovieHumanJawArticulation {
    * @maximum 1
    */
   jawRight: number;
+
+  /**
+   * Each part of the pose that the jaw does not reach. The values then hold the
+   * nearest reached place. Absent when the jaw reaches all of it.
+   */
+  readonly diagnostics?: readonly IAutoMovieConstructionDiagnostic[];
 }
