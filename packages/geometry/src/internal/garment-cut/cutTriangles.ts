@@ -38,7 +38,10 @@ export function cutTriangles(
   );
   if (failure) throw new RangeError(failure);
   if (!spacing && !lines.length && rings.length === 1) {
-    for (const index of earClip(flat, ring)) indices.push(index);
+    const triangles: number[] | null = earClip(flat, ring);
+    if (!triangles)
+      throw new RangeError(`The outline of ${panels[ring[0]!]!} crosses itself.`);
+    for (const index of triangles) indices.push(index);
     return { edges: [], places: [] };
   }
   const base: number[] = rings.flat();

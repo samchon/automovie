@@ -22,7 +22,7 @@ describe("earClip", () => {
       { x: 2, y: 1 },
       { x: 0, y: 1 },
     ];
-    const triangles: number[] = earClip(strip, [0, 1, 2, 3, 4]);
+    const triangles: number[] = earClip(strip, [0, 1, 2, 3, 4])!;
     assert.equal(triangles.length, 9);
     assert.ok(triangles.includes(1));
   });
@@ -34,13 +34,13 @@ describe("earClip", () => {
     assert.deepEqual(earClip(sliver, [0, 1, 2, 3]), [3, 0, 1, 1, 2, 3]);
   });
 
-  test("refuses a ring with no ear", () => {
+  test("gives no triangles of a ring with no ear", () => {
     const line = [
       { x: 0, y: 0 },
       { x: 1, y: 0 },
       { x: 2, y: 0 },
       { x: 3, y: 0 },
     ];
-    assert.throws(() => earClip(line, [0, 1, 2, 3]), /could not find a valid ear/);
+    assert.equal(earClip(line, [0, 1, 2, 3]), null);
   });
 });

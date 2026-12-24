@@ -76,9 +76,9 @@ function convexParts(outline: readonly IAutoMovieVector2[]): number[][] {
   const region = canonicalRegion(outline, [], "service profile");
   if (!region.success || hull.length === outline.length) return [hull];
   const { points, rings, sourceIndices } = region.value;
-  const corners: number[] = trianglesOf(points, rings).map(
-    (corner) => sourceIndices[corner]!,
-  );
+  const triangles: number[] | null = trianglesOf(points, rings);
+  if (!triangles) return [hull];
+  const corners: number[] = triangles.map((corner) => sourceIndices[corner]!);
   return Array.from({ length: corners.length / 3 }, (_, i) =>
     corners.slice(3 * i, 3 * i + 3),
   );

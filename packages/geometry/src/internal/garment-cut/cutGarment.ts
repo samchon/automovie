@@ -304,8 +304,7 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
       },
     };
   } catch (error) {
-    if (!(error instanceof RangeError) && !(error instanceof Error &&
-      error.message === "polygon triangulation could not find a valid ear")) throw error;
+    if (!(error instanceof RangeError)) throw error;
     errors.push(
       familyFinding(
         "garment.cut",

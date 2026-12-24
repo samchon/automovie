@@ -11,12 +11,13 @@ import { isEar } from "./isEar";
  * first. Where none does, the exact sides decide: by them every ring that does
  * not cross itself and encloses an area has an ear.
  *
- * @throws {Error} When the ring crosses itself or encloses no area.
+ * @returns The corners of the triangles, or `null` when the ring crosses itself or encloses
+ *   no area.
  */
 export function earClip(
   points: readonly IAutoMovieVector2[],
   ring: readonly number[],
-): number[] {
+): number[] | null {
   const working: number[] = [...ring];
   const triangles: number[] = [];
   for (let remaining: number = working.length; remaining > 3; --remaining) {
@@ -29,8 +30,7 @@ export function earClip(
       at = working.findIndex((_corner: number, index: number): boolean =>
         isEar(points, working, index, exactPlanarSide),
       );
-    if (at === -1)
-      throw new Error("polygon triangulation could not find a valid ear");
+    if (at === -1) return null;
     triangles.push(
       working[(at + size - 1) % size]!,
       working[at]!,

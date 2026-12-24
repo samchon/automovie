@@ -13,11 +13,13 @@ import { earClip } from "./earClip";
  * canonicalRegion, with the outer ring counter-clockwise and holes clockwise.
  * Hole bridges are traversed in both directions and ears retain collinear
  * boundary subdivisions. The result is a flat counter-clockwise triangle index
- * array into points. Every region that canonicalRegion admits has one.
+ * array into points, or `null` where a ring crosses itself or another one by less than
+ * canonicalRegion sees.
  */
 export function trianglesOf(
   points: readonly IAutoMovieVector2[],
   rings: readonly IAutoMovieRegionRing[],
-): number[] {
-  return earClip(points, bridgeHoles(points, rings));
+): number[] | null {
+  const ring: number[] | null = bridgeHoles(points, rings);
+  return ring && earClip(points, ring);
 }

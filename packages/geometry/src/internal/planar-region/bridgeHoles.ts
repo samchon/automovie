@@ -20,12 +20,12 @@ import { bridgeIsOpen } from "./bridgeIsOpen";
  * sides decide, and a corner may carry more than one: by them every region
  * whose rings neither cross nor touch has a bridge.
  *
- * @throws {Error} When two rings cross or touch.
+ * @returns The one ring, or `null` when two rings cross or touch.
  */
 export function bridgeHoles(
   points: readonly IAutoMovieVector2[],
   rings: readonly IAutoMovieRegionRing[],
-): number[] {
+): number[] | null {
   const loops: number[][] = rings.map((span: IAutoMovieRegionRing): number[] =>
     Array.from(
       { length: span.count },
@@ -51,10 +51,7 @@ export function bridgeHoles(
       find((hole: number, at: number, from: number): boolean =>
         bridgeIsOpen(points, ring, loops, pending, hole, at, from),
       );
-    if (bridge === undefined)
-      throw new Error(
-        "polygon triangulation could not find a visible hole bridge",
-      );
+    if (bridge === undefined) return null;
     const hole: number = bridge.hole;
     const rotated: number[] = [
       ...loops[hole]!.slice(bridge.from),

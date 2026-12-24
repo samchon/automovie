@@ -20,7 +20,7 @@ describe("trianglesOf", () => {
     const admitted = canonicalRegion([p(0, 0), p(4, 0), p(4, 1), p(1, 1), p(1, 3), p(0, 3)], [], "ell");
     assert.ok(admitted.success);
     const region = admitted.value;
-    const triangles = trianglesOf(region.points, region.rings);
+    const triangles = trianglesOf(region.points, region.rings)!;
     const twice = areas(region.points, triangles);
     assert.equal(twice.length, 4);
     assert.ok(twice.every((a: number): boolean => a > 0));
@@ -31,7 +31,7 @@ describe("trianglesOf", () => {
     const admitted = canonicalRegion([p(0, 0), p(4, 0), p(4, 4), p(0, 4)], [[p(1, 1), p(1, 3), p(3, 3), p(3, 1)]], "frame");
     assert.ok(admitted.success);
     const region = admitted.value;
-    const triangles = trianglesOf(region.points, region.rings);
+    const triangles = trianglesOf(region.points, region.rings)!;
     const twice = areas(region.points, triangles);
     // Eight corners plus a two-corner bridge: 8 + 2 - 2 triangles.
     assert.equal(twice.length, 8);

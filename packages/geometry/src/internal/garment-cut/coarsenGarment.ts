@@ -46,8 +46,7 @@ export function coarsenGarment(
     const sites = cut.sites.map((site) => cutPlace(site, sewn, panels, near));
     topology = { ...sewn, ...(sites.length && { sites }) };
   } catch (error) {
-    if (!(error instanceof RangeError) && !(error instanceof Error &&
-      error.message === "polygon triangulation could not find a valid ear")) throw error;
+    if (!(error instanceof RangeError)) throw error;
     return refuseGeometry("mesh", error.message, {
       path: "spacing",
       value: spacing,

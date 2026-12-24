@@ -127,10 +127,17 @@ export function lowerServiceNetwork(
     if (rings.length === 0) return null;
     const drawn: ISweepMeshRing[] = rings.map(({ frame, along, points }) =>
       ({ frame, along, winding: [1], plan, points: [...points] }));
-    const triangles: number[] = trianglesOf(plan.points, plan.rings);
-    return emitSweepMesh(drawn, round ? "smooth" : "flat", [
-      { outward: -1, ring: drawn[0]!, triangles },
-      { outward: 1, ring: drawn.at(-1)!, triangles },
-    ]);
+    const triangles: number[] | null = trianglesOf(plan.points, plan.rings);
+    if (!triangles)
+      errors.push(missGeometry("mesh", `The profile of run "${segment.id}" crosses itself. The run is drawn with open ends.`, {
+        path: `$input.segments[${index}].profile`, value: outline.map(({ x, y }) => [x, y]),
+        expected: "An outline whose sides do not cross", fix: "Move the corners so that no two sides cross.",
+      }));
+    return emitSweepMesh(drawn, round ? "smooth" : "flat", triangles
+      ? [
+          { outward: -1, ring: drawn[0]!, triangles },
+          { outward: 1, ring: drawn.at(-1)!, triangles },
+        ]
+      : []);
   }
 }
