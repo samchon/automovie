@@ -15,7 +15,7 @@ Run complete rounds over the declared scope under the [review rules](../review/S
 
 Repeat full rounds on one baseline until one yields no accepted finding. That round freezes the accepted set. A target-branch change restarts discovery.
 
-With publication authority, publish each accepted issue under the [published text](../pull-request/SKILL.md#published-text) rules, written so a fresh agent can start from it alone: the reproduction and root cause, the affected and required behavior, acceptance cases with commands, and dependencies.
+With publication authority, publish each accepted issue under the [published text](../pull-request/published-text.md) rules, written so a fresh agent can start from it alone: the reproduction and root cause, the affected and required behavior, acceptance cases with commands, and dependencies.
 
 Drop an issue only as a duplicate, invalid, out of scope or externally blocked, and say so on the issue.
 
@@ -25,8 +25,8 @@ Drop an issue only as a duplicate, invalid, out of scope or externally blocked, 
 2. With the first pushed commit, open a draft pull request whose body lists every cycle issue without closing keywords.
 3. After each pushed commit, run an [individual self-review](../review/SKILL.md#individual-self-review). On the integrated head, run an [overall self-review](../review/SKILL.md#overall-self-review) while CI runs.
 4. Fix the failed checks and review findings under the [workflow](../development/workflow.md#rounds), pre-existing failures included. Repeat on the new head.
-5. [Close](../pull-request/SKILL.md#closing-issues) each resolved issue.
-6. Once one head is green and review-clean, [merge](../pull-request/SKILL.md#merging), delete the topic branch and start the next cycle.
+5. [Close](../pull-request/published-text.md#closing-issues) each resolved issue.
+6. Once one head is green and review-clean, [merge](../pull-request/pull-requests.md#merging), delete the topic branch and start the next cycle.
 
 ## Handoff
 

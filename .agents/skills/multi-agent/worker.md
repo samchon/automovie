@@ -18,7 +18,7 @@ Own the assignment through integration, documentation and repairs. An investigat
 
 All agents work in one checkout, so it holds other agents' unfinished changes.
 
-- When authorized, commit each change as soon as it is finished, under the [commit rules](../pull-request/SKILL.md#commits).
+- When authorized, commit each change as soon as it is finished, under the [commit rules](../pull-request/commits.md).
 - Never revert, stage or commit another agent's changes.
 - Never push. The coordinator pushes all commits together.
 

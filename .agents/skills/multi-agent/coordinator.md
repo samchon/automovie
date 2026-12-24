@@ -37,7 +37,7 @@ Only the coordinator pushes, with the user's authorization. Push once per CI cyc
 
 1. While CI runs on the last push, read each new commit.
 2. When the cycle ends, return its failures to their owners by cause.
-3. Push the gathered commits together as soon as the [push rule](../pull-request/SKILL.md#updating-a-pull-request) holds. Read any commit added since your last reading first.
+3. Push the gathered commits together as soon as the [push rule](../pull-request/pull-requests.md#updating) holds. Read any commit added since your last reading first.
 
 ## Stops
 
