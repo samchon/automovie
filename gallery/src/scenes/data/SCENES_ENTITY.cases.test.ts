@@ -8,9 +8,6 @@ import { qclose, vclose } from "@automovie/config";
 import type { IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import * as motions from "@automovie/motions";
-import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
-import { sceneTrajectoryBuilder } from "../sceneTrajectoryBuilder";
 import { BakedTake } from "../../baked/BakedTake";
 import { checkEntityMotion } from "../../checks/checkEntityMotion";
 import { checkTakeChannels } from "../../checks/checkTakeChannels";
@@ -26,45 +23,27 @@ import { SCENES } from "../SCENES";
 import { SceneArchetype } from "../package/SceneArchetype";
 import { SceneTrack } from "../SceneTrack";
 import { SCENES_ENTITY } from "./SCENES_ENTITY";
-import { UNSTAGED_ENTITY_LAWS } from "./UNSTAGED_ENTITY_LAWS";
+import { unstagedMotions } from "../unstagedMotions";
 
-/** The scene catalog covers each public law with a playable composition or a reason. */
-test("each public entity and legged law has a composition or a reason", (): void => {
-  const staged: Set<string> = new Set();
-  for (const scene of SCENES) {
-    const motion = scene.composition?.entityMotion;
-    for (const { name } of [...(motion?.movements ?? []), ...(motion?.fractures ?? []), ...(motion?.water ?? [])])
-      staged.add(name);
-    if (motion?.cloth !== undefined) staged.add(motion.cloth.name);
-    if (scene.composition?.garments !== undefined) staged.add("AutoMovieMotionGarmentPose.follow");
-    for (const object of scene.composition?.objects ?? []) {
-      if (object.trajectory !== undefined)
-        staged.add(ArchetypeRegistry.requireValue(sceneTrajectoryBuilder(object)));
-      if (object.sheath !== undefined) staged.add("AutoMovieMotionProp.sheathe");
-      if (object.worn !== undefined && "hip" in object.worn && object.worn.hip !== undefined)
-        staged.add("AutoMovieMotionProp.hang");
-      if (object.worn !== undefined && !("bone" in object.worn) && !("hip" in object.worn))
-        staged.add("AutoMovieMotionProp.wear");
+/** A name in a scene that the package does not export would leave its motion among the unstaged ones. */
+test("each motion a scene names is one the package exports", (): void => {
+  const exported: Set<string> = new Set(unstagedMotions([]));
+  assert.ok(exported.size > 0, "the package exports no motion of a thing");
+  const unstaged: Set<string> = new Set(unstagedMotions(SCENES));
+  assert.ok(unstaged.size < exported.size, "no scene plays a motion of a thing");
+  let named: number = 0;
+  for (const { composition } of SCENES) {
+    const motion = composition?.entityMotion;
+    for (const { name } of [
+      ...(motion?.movements ?? []), ...(motion?.fractures ?? []), ...(motion?.water ?? []),
+      ...(motion?.cloth === undefined ? [] : [motion.cloth]),
+    ]) {
+      assert.ok(exported.has(name), `${name} is not a motion of the package`);
+      assert.ok(!unstaged.has(name), `${name} plays and is listed as unstaged`);
+      ++named;
     }
   }
-  const entityOwners = Object.entries(motions).filter(([name]) =>
-    name.startsWith("AutoMovieMotion") &&
-    !name.startsWith("AutoMovieMotionHuman") &&
-    name !== "AutoMovieMotionEntityVerdicts",
-  );
-  const publicLaws: Set<string> = new Set(entityOwners.flatMap(
-    ([owner, namespace]) => Object.entries(namespace).flatMap(([member, value]) =>
-      typeof value === "function" ? [`${owner}.${member}`] : [],
-    ),
-  ));
-  assert.ok(publicLaws.size > 0, "the SDK exported no entity law");
-  const declared: Set<string> = new Set([...staged].filter((name) => name.startsWith("AutoMovieMotion")));
-  for (const [name, reason] of Object.entries(UNSTAGED_ENTITY_LAWS)) {
-    assert.ok(reason.trim().length > 0, name);
-    assert.ok(!declared.has(name), `${name} both plays and has an omission`);
-    declared.add(name);
-  }
-  assert.deepEqual([...declared].sort(), [...publicLaws].sort());
+  assert.ok(named > 0, "no scene names a motion of a thing");
 });
 
 /** The compositions survive the share-link format without losing a declared value. */

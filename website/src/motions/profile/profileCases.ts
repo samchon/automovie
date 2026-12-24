@@ -4,7 +4,7 @@ import {
   type IPlaygroundComposition,
   SCENES,
   SceneTake,
-  UNSTAGED_ENTITY_LAWS,
+  unstagedMotions,
 } from "@automovie/gallery";
 import { type checkSceneTakes, motionFixtures, sceneChecks } from "@automovie/gallery/checks";
 import { MotionInventory, PlaygroundChain } from "@automovie/gallery/compute";
@@ -165,18 +165,19 @@ function inventory(): IProfileJob[] {
   sdk("archive:walk", PROFILE_MOTION_TRACKS, profileMotionTracks);
   for (const { id, motions, prepare, actionCount } of profileCompilerFixtures)
     sdk(id, motions, prepare, actionCount);
+  const unstaged: ReadonlySet<string> = new Set(unstagedMotions(SCENES));
   for (const name of [
     ...MotionInventory.templates.keys(),
     ...Object.keys(MotionInventory.mutuals).map((key: string): string => "mutual:" + key),
-    ...Object.keys(UNSTAGED_ENTITY_LAWS),
+    ...unstaged,
   ])
     if (!covered.has(name))
       jobs.push({
         id: "missing:" + name,
         motions: [name],
-        gap: UNSTAGED_ENTITY_LAWS[name] ? "unstaged-law" : "fixture",
-        missing: UNSTAGED_ENTITY_LAWS[name] ??
-          "Needs an executable fixture for " + (MotionInventory.templates.get(name)?.source.expression ?? name),
+        gap: unstaged.has(name) ? "unstaged-law" : "fixture",
+        missing: "Needs an executable fixture for " +
+          (MotionInventory.templates.get(name)?.source.expression ?? name),
         composition: null,
       });
   return jobs;

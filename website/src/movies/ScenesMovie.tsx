@@ -57,13 +57,13 @@ const ORDER: readonly IScene.Setting[] = [...IScene.SETTINGS].sort(
  * the same selection.
  *
  * @param props The cards of the listed scenes, the ids of those that play, and
- *   why each motion of a thing without a scene has none.
+ *   the motions of things that no scene plays.
  * @returns The page.
  */
 export default function ScenesMovie(props: {
   scenes: ISceneCard[];
   playing: string[];
-  unstaged: Readonly<Record<string, string>>;
+  unstaged: readonly string[];
 }): ReactElement {
   const [filter, setFilter]: [IFilter, Dispatch<SetStateAction<IFilter>>] =
     useState<IFilter>({ setting: null, query: "" });
@@ -193,12 +193,11 @@ export default function ScenesMovie(props: {
 
       {filter.setting === "entity" ? (
         <details className="am-roadmap">
-          <summary>Entity laws without a scene</summary>
+          <summary>Motions of things that no scene plays yet</summary>
           <ul className="am-roadmap-list">
-            {Object.entries(props.unstaged).map(([name, reason]) => (
+            {props.unstaged.map((name) => (
               <li key={name}>
                 <code>{name}</code>
-                <span>{reason}</span>
               </li>
             ))}
           </ul>
