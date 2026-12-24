@@ -16,12 +16,13 @@ import { reachCases } from "./reachCases";
 import { restlessCases } from "./restlessCases";
 import { signalCases } from "./signalCases";
 import { voiceCases } from "./voiceCases";
+import { walkingStyleCases } from "./walkingStyleCases";
 
 /** Every use of the acts, family after family. */
 export function listStagedCases(): readonly IStagedCase[] {
   return [
     ...reachCases(), ...lineWalkCases(), ...jumpCases(), ...gazeCases(), ...oculomotorCases(), ...headGestureCases(), ...facialCases(), ...oralHabitCases(),
     ...voiceCases(), ...coSpeechCases(), ...emblemCases(), ...greetingCases(), ...feelingCases(), ...applauseCases(), ...signalCases(),
-    ...restlessCases(), ...emoteCases(),
+    ...restlessCases(), ...emoteCases(), ...walkingStyleCases(),
   ];
 }

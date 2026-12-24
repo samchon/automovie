@@ -14,6 +14,16 @@ export const FACES = {
   defeated: { ...pair({ browInnerUp: 0.51, mouthFrown: 0.55, eyeDroop: 0.47 }), mouthShrugLower: 0.38 },
   determined: pair({ browDown: 0.35, mouthPress: 0.45, nostrilDilate: 0.3 }),
 
+  /** Faces that somebody carries along. */
+  content: pair({ mouthSmile: 0.2, cheekSquint: 0.1 }),
+  smirk: { mouthSmileLeft: 0.1, mouthSmileRight: 0.4, mouthDimpleRight: 0.25, ...pair({ eyeSquint: 0.25 }) },
+  worried: pair({ browInnerUp: 0.55, mouthPress: 0.35, eyeWide: 0.15 }),
+  alert: { ...pair({ eyeWide: 0.3, browOuterUp: 0.15 }), mouthClose: 0.15 },
+  scowling: pair({ browDown: 0.8, eyeSquint: 0.35, noseSneer: 0.3, mouthPress: 0.6, nostrilDilate: 0.4 }),
+  panting: { ...pair({ eyeDroop: 0.4, browInnerUp: 0.35, mouthStretch: 0.15 }), jawOpen: 0.35 },
+  bleary: { ...pair({ eyeDroop: 0.55, browOuterUp: 0.2 }), jawOpen: 0.12 },
+  strained: { ...pair({ browDown: 0.3, mouthPress: 0.3 }), browInnerUp: 0.2 },
+
   /** An idea. */
   eureka: { ...pair({ browOuterUp: 0.7, eyeWide: 0.4, mouthSmile: 0.3 }), browInnerUp: 0.7, jawOpen: 0.15 },
   impatient: { ...pair({ browOuterUp: 0.55, mouthPress: 0.3 }), browInnerUp: 0.3, mouthPucker: 0.3 },

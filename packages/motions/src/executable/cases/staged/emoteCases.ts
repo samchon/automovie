@@ -1,10 +1,8 @@
 import type { AutoMovieHumanSide, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
-import { facing } from "../../../internal/statement/facing";
 import { held } from "../../../internal/statement/held";
 import { keptFrom } from "../../../internal/statement/keptFrom";
-import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/test/staging/onPart";
@@ -16,6 +14,8 @@ import { FINGERS } from "./FINGERS";
 import type { IStagedCase } from "./IStagedCase";
 import { beat } from "./beat";
 import { eyesOn } from "./eyesOn";
+import { footRaised } from "./footRaised";
+import { footing } from "./footing";
 import type { handAt } from "./handAt";
 import { handCase } from "./handCase";
 import { hopping } from "./hopping";
@@ -107,7 +107,7 @@ function rages(): readonly IStagedCase[] {
         beats: [
           beat("shaken", BEGIN + arrives + count * cycle), beat("loaded", load, { root: hips(0.09), sets: "shaken" }),
           ...each.flatMap((index) => [
-            beat(`lifted${index}`, stamp / 2, { named: [lifted(side, lift, 0)], sets: index === 0 ? "loaded" : `rested${index - 1}` }),
+            beat(`lifted${index}`, stamp / 2, { named: [footRaised(side, { x: 0, y: lift, z: 0 })], sets: index === 0 ? "loaded" : `rested${index - 1}` }),
             beat(`stamp${index}`, stamp / 2), beat(`rested${index}`, rest, { root: hips(0.09) }),
           ]),
           beat("vented", hold, { root: hips(0) }),
@@ -192,7 +192,6 @@ function welcomes(): readonly IStagedCase[] {
 function stepping({ arrives, holds, back, step, share }: { readonly arrives: number; readonly holds: number; readonly back: number | null; readonly step: number; readonly share: number }): IAutoMovieStagingStatement {
   const root = held(onPart("a"), STAGE_START);
   const hips = (x: number, z: number): IAutoMovieMotionPlacing => ({ frame: onPart("a"), in: root, place: { x, z }, facing: 0, spread: { distance: 0.03, angle: 5 } });
-  const stood = (part: string) => held(onPart("a", part), STAGE_START);
   const swing: number = (arrives - LOAD) / 2;
   const parts = ["leftHeel", "leftToePads"];
   return AutoMovieMotionPassage.course({
@@ -201,24 +200,19 @@ function stepping({ arrives, holds, back, step, share }: { readonly arrives: num
     balanced: [{ bodies: ["a"], from: "begin", to: "loaded" }, { bodies: ["a"], from: "landed", to: back === null ? null : "left" }, ...(back === null ? [] : [{ bodies: ["a"] as const, from: "home", to: null }])],
     beats: [
       beat("still", BEGIN), beat("loaded", LOAD, { root: hips(-0.05, 0), sets: "still" }),
-      beat("lifted", swing, { named: [lifted("left", 0.05, step / 2)], sets: "loaded" }), beat("landed", swing, { root: hips(0, share * step), sets: "loaded" }),
+      beat("lifted", swing, { named: [footRaised("left", { x: 0, y: 0.05, z: step / 2 })], sets: "loaded" }), beat("landed", swing, { root: hips(0, share * step), sets: "loaded" }),
       beat("left", holds, { root: hips(0, share * step) }),
       ...(back === null ? [] : [
-        beat("raised", back / 2, { named: [lifted("left", 0.05, step / 2)], sets: "left" }), beat("home", back / 2, { root: hips(0, 0), sets: "left" }),
+        beat("raised", back / 2, { named: [footRaised("left", { x: 0, y: 0.05, z: step / 2 })], sets: "left" }), beat("home", back / 2, { root: hips(0, 0), sets: "left" }),
       ]),
     ],
     contacts: [
       ...["rightHeel", "rightToePads"].map((part) => ({ a: onPart("ground", "top"), b: onPart("a", part), hold: keptFrom(STAGE_START), from: "begin", to: null, sets: null })),
       ...parts.map((part) => ({ a: onPart("ground", "top"), b: onPart("a", part), hold: keptFrom(STAGE_START), from: "begin", to: "loaded", sets: null })),
-      ...parts.map((part) => ({ a: facing(shifted(stood(part), { z: step })), b: onPart("a", part), from: "landed", to: back === null ? null : "left", sets: null })),
-      ...(back === null ? [] : parts.map((part) => ({ a: facing(stood(part)), b: onPart("a", part), from: "home", to: null, sets: null }))),
+      ...parts.map((part) => footing(part, { z: step }, { from: "landed", to: back === null ? null : "left", sets: null })),
+      ...(back === null ? [] : parts.map((part) => footing(part, {}, { from: "home", to: null, sets: null }))),
     ],
   });
-}
-
-/** A foot in the air over the place where it stood at the begin, or some metres ahead of it. */
-function lifted(side: AutoMovieHumanSide, y: number, z: number): IAutoMovieMotionPlacing {
-  return { frame: onPart("a", `${side}Sole`), in: facing(held(onPart("a", `${side}Sole`), STAGE_START)), place: { x: 0, y, z }, spread: { distance: 0.02, angle: 10 } };
 }
 
 /** Both palms are over the head at a moment of the gesture. */
