@@ -5,6 +5,7 @@ import { describe, test } from "vitest";
 import { AutoMovieGeometryVector3 as V } from "../../math/algebra/AutoMovieGeometryVector3";
 import type { ISwingBounds } from "./ISwingBounds";
 import type { ISwingShare } from "./ISwingShare";
+import { borderAround } from "./borderAround";
 import { holdSwing } from "./holdSwing";
 import { swingAxis } from "./swingAxis";
 import { swingOf } from "./swingOf";
@@ -95,6 +96,31 @@ describe("The way of a swing to its border", (): void => {
       near(share.slopes[0]!.y, -share.slopes[1]!.y);
       assert.ok(Math.abs(share.slopes[0]!.y) > 1e-4);
     }
+  });
+});
+
+describe("What a border allows around a swing", (): void => {
+  test("no swing in reach lies outside of the bounds, at the pole, beside it and opposite to it", (): void => {
+    for (const [x, y] of [[0, 0], [12, 0], [-12, 0], [30, 40], [-70, 20], [100, -110], [165, 0]] as const)
+      for (const reach of [0, 3, 25, 80]) {
+        const room = borderAround(lamp, x, y, reach);
+        assert.ok(room !== null);
+        for (let degree: number = 0; degree < 360; degree += 10)
+          for (const part of [0.3, 1]) {
+            const [dx, dy] = [part * reach * Math.cos((degree * Math.PI) / 180), part * reach * Math.sin((degree * Math.PI) / 180)];
+            const { share, angle } = swingOf(lamp, wide, x + dx, y + dy);
+            assert.ok(angle >= room.angle.least - 1e-6 && angle <= room.angle.most + 1e-6, `${x} ${y} ${reach} ${degree}`);
+            if (angle > 1e-6) assert.ok(angle / share >= room.most.least - 1e-6 && angle / share <= room.most.most + 1e-6, `${x} ${y} ${reach} ${degree}`);
+          }
+      }
+  });
+
+  test("around one swing alone both bounds are its own, and only a measured border has them", (): void => {
+    const { share, angle } = swingOf(lamp, wide, 30, 40);
+    const room = borderAround(lamp, 30, 40, 0)!;
+    for (const bound of [room.angle.least, room.angle.most]) near(bound, angle);
+    for (const bound of [room.most.least, room.most.most]) near(bound, angle / share);
+    assert.equal(borderAround(hitch, 30, 40, 0), null);
   });
 });
 

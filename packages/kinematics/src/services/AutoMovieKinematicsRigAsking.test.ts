@@ -1,3 +1,4 @@
+import type { AutoMovieGeometryRigRoomOperations } from "@automovie/geometry";
 import type {
   IAutoMovieDirection,
   IAutoMovieDirections,
@@ -5,6 +6,7 @@ import type {
   IAutoMovieRig,
   IAutoMovieRigCoupling,
   IAutoMovieRigJoint,
+  IAutoMovieRigJointBall,
   IAutoMovieRigLink,
   IAutoMovieRigRange,
   IAutoMovieRigRelation,
@@ -148,6 +150,19 @@ function platformRig(turnZ: IAutoMovieDirection | null): IAutoMovieResolvedRig {
     turnZ === null ? [] : [{ type: "loop", id: "level", a: "foot", b: "top", hold: { x: open, y: open, z: open, turnZ } }],
     [siteOn("foot", "base", at(0, 0, 0), { type: "point" }), siteOn("top", "platform", at(0, 0, 0), { type: "point" })],
   ));
+}
+
+/** The same rig with couplings that stand beside those that a rig can state, until every reader knows them. */
+function coupled(rig: IAutoMovieResolvedRig, couplings: readonly AutoMovieGeometryRigRoomOperations.RigCoupling[]): IAutoMovieResolvedRig {
+  return { ...rig, couplings: couplings as readonly IAutoMovieResolvedRig.ICoupling[] };
+}
+/** An arm of 50 cm along `x` on a ball that swings by `most` degrees to each side, with a ball at its end. */
+function hitch(most: number, border?: IAutoMovieRigJointBall.IBorder): IAutoMovieRigJoint {
+  const freedom = { range: { least: -most, most }, rest: 0 };
+  return {
+    id: "arm-joint", parent: "base", child: "arm", frame: { position: at(0, 0, 0), rotation: still },
+    motion: { type: "ball", axis: at(1, 0, 0), side: at(0, 1, 0), x: freedom, y: freedom, twist: { range: { least: 0, most: 0 }, rest: 0 }, ...(border === undefined ? {} : { border }) },
+  };
 }
 
 describe("What parts of a rig keep to each other", (): void => {
@@ -350,6 +365,49 @@ describe("What parts of a rig keep to each other", (): void => {
     assert.equal(one(joined, relation, [{ coordinate: numberOf(joined, "crank"), range: { least: 150, most: 210 } }]).outcome.type, "met");
     // Without the loop the slide alone decides, and it reaches further in.
     near(missing(one(admit(crankRig(false, slide)), relation)), 0.02, 0.004);
+  });
+
+  test("a slide on a crank comes as near to its axle as the rod is longer than the crank", (): void => {
+    // The slide counts from its farthest place, 20 cm from the axle, and comes back to 10 cm.
+    const plain: IAutoMovieResolvedRig = admit(rigOf(
+      [link("bed", [ball("axle", 0.01, at(0, 0, 0))]), link("crank", []), link("slider", [ball("head", 0.01, at(0, 0, 0))])],
+      [joint("crank", "bed", at(0, 0, 0), "turn", null), joint("slider", "bed", at(0.2, 0, 0), "slide", null)],
+    ));
+    const rig: IAutoMovieResolvedRig = coupled(plain, [{ type: "rod", leader: numberOf(plain, "crank"), follower: numberOf(plain, "slider"), crank: 0.05, rod: 0.15, offset: 0, dead: 0 }]);
+    assert.equal(one(rig, apart("bed", "slider", 0.078)).outcome.type, "met");
+    const answer: Answer = one(rig, apart("bed", "slider", 0.085));
+    near(missing(answer), 0.005, 0.001);
+    near(sliderAt(worstAt(rig, answer, "crank")), 0.2 + worstAt(rig, answer, "slider"), 1e-9);
+  });
+
+  test("a slide that follows how far a ball swings goes as far as the border of the ball lets it", (): void => {
+    const plain: IAutoMovieResolvedRig = admit(rigOf(
+      [link("base", [ball("post", 0.01, at(0, 0, 0))]), link("arm", []), link("foot", [ball("toe", 0.01, at(0, 0, 0))])],
+      [hitch(45), joint("foot", "base", at(0.3, 0, 0), "slide", null)],
+    ));
+    // Both parts of the swing at their bounds would be more than 45 degrees.
+    const rig: IAutoMovieResolvedRig = coupled(plain, [{ type: "swing", ball: numberOf(plain, "arm"), from: at(1, 0, 0), follower: numberOf(plain, "foot"), rows: Float64Array.of(0, 0, 90, -0.09) }]);
+    assert.equal(one(rig, apart("base", "foot", 0.233)).outcome.type, "met");
+    near(missing(one(rig, apart("base", "foot", 0.24))), 0.005, 0.001);
+  });
+
+  test("an arm on a ball with a measured border reaches no place beyond it", (): void => {
+    const [radius, turn] = [0.5, (degrees: number) => at(Math.cos(degrees * RADIAN), Math.sin(degrees * RADIAN), 0)] as const;
+    // The border is a cone of 30 degrees about a direction 20 degrees beside the rest, and the post lies 50 degrees from that direction.
+    const { x, y, z } = turn(-30);
+    const bordered = (border?: IAutoMovieRigJointBall.IBorder): IAutoMovieResolvedRig => {
+      const plain: IAutoMovieResolvedRig = admit(rigOf(
+        [link("base", [ball("post", 0.02, at(radius * x, radius * y, radius * z))]), link("arm", [ball("tip", 0.02, at(radius, 0, 0))])],
+        [hitch(60)],
+      ));
+      return { ...plain, rig: { ...plain.rig, joints: [hitch(60, border)] } };
+    };
+    const rig: IAutoMovieResolvedRig = bordered({ pole: turn(20), from: at(0, 0, 1), rows: [{ at: 0, most: 30 }, { at: 200, most: 30 }] });
+    const room: number = 2 * radius * Math.sin(10 * RADIAN) - 0.04;
+    assert.equal(one(rig, apart("base", "arm", room - 0.004, 0.002)).outcome.type, "met");
+    near(missing(one(rig, apart("base", "arm", room + 0.006, 0.002))), 0.006, 0.002);
+    // By its ellipse alone the arm would reach the post.
+    assert.notEqual(one(bordered(), apart("base", "arm", room - 0.004, 0.002)).outcome.type, "met");
   });
 
   test("a loop that no value closes is impossible and never met", (): void => {

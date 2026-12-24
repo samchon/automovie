@@ -14,4 +14,6 @@ export interface IRigBox {
   readonly ranges: readonly IAutoMovieRigRange[];
   /** The value of each coordinate that is no parameter and follows none. */
   readonly still: Float64Array;
+  /** For each rule and each of its leaders the size of the steepest slope anywhere in the box. */
+  readonly steepest: readonly (readonly number[])[];
 }

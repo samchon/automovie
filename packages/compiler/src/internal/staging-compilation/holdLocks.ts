@@ -70,7 +70,7 @@ export function holdLocks(
       rates[coordinate] = 0;
     });
     const held: readonly number[] = [...earlier.values()].filter((one) => start < one.interval.end).map(({ coordinate }) => coordinate);
-    for (const coordinate of [...tiedToLocked(rig, [...coordinates, ...held], values)].sort((a, b) => a - b)) {
+    for (const coordinate of [...tiedToLocked(rig, [...coordinates, ...held], values, staging.staging.tolerance)].sort((a, b) => a - b)) {
       if (held.includes(coordinate) && !coordinates.includes(coordinate)) continue;
       locked.push({ statement, body, coordinate, interval, value: values[coordinate]!, rate: rates[coordinate]! });
     }

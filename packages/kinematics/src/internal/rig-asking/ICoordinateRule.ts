@@ -1,12 +1,12 @@
+import type { AutoMovieGeometryRigRoomOperations } from "@automovie/geometry";
+
 /** How the value of one coordinate follows from others. */
 export interface ICoordinateRule {
   readonly coordinate: number;
-  /** The coordinates that it follows, one for a table. */
+  /** The coordinates that it follows. */
   readonly leaders: readonly number[];
-  /** Factor of each leader, for a sum. */
-  readonly factors: readonly number[];
-  /** What is added to the sum. */
-  readonly constant: number;
-  /** Rows of a table, the leader's value first, or `null` for a sum. */
-  readonly rows: Float64Array | null;
+  /** What gives it its value. */
+  readonly coupling: AutoMovieGeometryRigRoomOperations.RigCoupling;
+  /** Whether it follows one coordinate alone, and that one no other. */
+  readonly alone: boolean;
 }

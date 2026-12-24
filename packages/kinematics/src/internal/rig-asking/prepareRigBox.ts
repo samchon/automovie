@@ -1,11 +1,13 @@
+import { AutoMovieGeometryRigRoomOperations } from "@automovie/geometry";
 import type { IAutoMovieResolvedCoordinate, IAutoMovieResolvedRig, IAutoMovieRigRange } from "@automovie/interface";
 
 import type { StagedFinding } from "../staged-answers/StagedFinding";
+import type { ICoordinateRule } from "./ICoordinateRule";
 import type { IRelationCoordinates } from "./IRelationCoordinates";
 import type { IRelationLack } from "./IRelationLack";
 import type { IRigBox } from "./IRigBox";
+import { boundCoordinates } from "./boundCoordinates";
 import { refuseAsking } from "./refuseAsking";
-import { setCoordinates } from "./setCoordinates";
 
 /** Greatest number of full turns of one coordinate over which its followers may come back. */
 const TURNS: number = 64;
@@ -65,26 +67,45 @@ export function prepareRigBox(
       : { from: rest - around / 2, to: rest + around / 2 });
   }
   if (endless.length > 0) return { untested: true, missing: `The least and the greatest value of ${endless.map((name) => `"${name}"`).join(", ")}.` };
-  return { rig, coordinates, parameters, domain, ranges, still };
+  const [low, high]: readonly [Float64Array, Float64Array] = [still.slice(), still.slice()];
+  for (const [index, coordinate] of parameters.entries()) {
+    low[coordinate] = domain[index]!.from;
+    high[coordinate] = domain[index]!.to;
+  }
+  const steepest: readonly (readonly number[])[] = boundCoordinates(rig, coordinates.rules, low, high).map(({ leaders }) => leaders.map((one) => one.steepest));
+  return { rig, coordinates, parameters, domain, ranges, still, steepest };
 
-  /** The least number of full turns after which every follower has turned fully as well. */
+  /** The least number of full turns after which every follower is back, or has turned fully as well. */
   function turnsBack(leader: number): number | null {
-    const before: Float64Array = still.slice(), after: Float64Array = still.slice();
-    before[leader] = 0;
-    after[leader] = 1;
-    setCoordinates(coordinates.rules, before);
-    setCoordinates(coordinates.rules, after);
-    const ratios: number[] = [];
-    for (const { coordinate, leaders, rows } of coordinates.rules) {
+    /** How far each coordinate that moves goes on for one unit of the leader, 0 when it only goes to and fro. */
+    const ratios: Map<number, number> = new Map([[leader, 1]]);
+    /** Those that have to turn fully. */
+    const whole: number[] = [];
+    for (const rule of coordinates.rules) {
+      const { coordinate, leaders, coupling } = rule;
+      if (!leaders.some((one) => ratios.has(one))) continue;
+      const ratio: number = goesOn(rule, ratios);
+      ratios.set(coordinate, ratio);
+      // A crank brings its slide back with every full turn of its own.
+      if (coupling.type === "rod") whole.push(ratios.get(coupling.leader)!);
       const { unit, link } = rig.coordinates[coordinate]!;
-      const ratio: number = after[coordinate]! - before[coordinate]!;
-      // A channel moves nothing. A slide never comes back, and a table has no one ratio.
+      // A channel moves nothing, and a slide that goes on never comes back.
       if (link === -1) continue;
-      if (rows !== null ? before[leaders[0]!] !== after[leaders[0]!] : unit !== "deg" && ratio !== 0) return null;
-      ratios.push(ratio);
+      if (unit !== "deg" && ratio !== 0) return null;
+      whole.push(ratio);
     }
     for (let turns: number = 1; turns <= TURNS; ++turns)
-      if (ratios.every((ratio) => Math.abs(ratio * turns - Math.round(ratio * turns)) <= BACK)) return turns;
+      if (whole.every((ratio) => Math.abs(ratio * turns - Math.round(ratio * turns)) <= BACK)) return turns;
     return null;
+  }
+
+  /** How far a follower goes on for one unit of the coordinate that turns without an end, `NaN` when it stops on the way. */
+  function goesOn({ coordinate, leaders, coupling }: ICoordinateRule, ratios: ReadonlyMap<number, number>): number {
+    if (coupling.type === "rod") return 0;
+    if (coupling.type === "sum")
+      return AutoMovieGeometryRigRoomOperations.followerOf(rig, coupling, coordinate, still)!.slopes
+        .reduce((sum, { leader, growing }) => sum + growing * (ratios.get(leader) ?? 0), 0);
+    // Rows end, so what goes on leaves them for good.
+    return leaders.every((one) => (ratios.get(one) ?? 0) === 0) ? 0 : Number.NaN;
   }
 }

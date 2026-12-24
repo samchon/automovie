@@ -1,9 +1,11 @@
+import type { IBorderRoom as internalIBorderRoom } from "../internal/rig-room/IBorderRoom";
 import type { IRigFollow as internalIRigFollow } from "../internal/rig-room/IRigFollow";
 import type { IRigFollowBounds as internalIRigFollowBounds } from "../internal/rig-room/IRigFollowBounds";
 import type { IRigRoom as internalIRigRoom } from "../internal/rig-room/IRigRoom";
 import type { ISwingBounds as internalISwingBounds } from "../internal/rig-room/ISwingBounds";
 import type { ISwingShare as internalISwingShare } from "../internal/rig-room/ISwingShare";
 import type { RigCoupling as internalRigCoupling } from "../internal/rig-room/RigCoupling";
+import { borderAround as internalBorderAround } from "../internal/rig-room/borderAround";
 import { boundsOf as internalBoundsOf } from "../internal/rig-room/boundsOf";
 import { followerOf as internalFollowerOf } from "../internal/rig-room/followerOf";
 import { followersOf as internalFollowersOf } from "../internal/rig-room/followersOf";
@@ -21,6 +23,7 @@ import { widestSwing as internalWidestSwing } from "../internal/rig-room/widestS
  * has the infinite bounds that it states.
  */
 export namespace AutoMovieGeometryRigRoomOperations {
+  export type IBorderRoom = internalIBorderRoom;
   export type IRigFollow = internalIRigFollow;
   export type IRigFollowBounds = internalIRigFollowBounds;
   export type IRigRoom = internalIRigRoom;
@@ -31,6 +34,8 @@ export namespace AutoMovieGeometryRigRoomOperations {
   export const roomOf = internalRoomOf;
   /** How far a swing lies on the way to the border of its ball. */
   export const swingOf = internalSwingOf;
+  /** Bound what a measured border allows to all swings near one. */
+  export const borderAround = internalBorderAround;
   /** Bring a swing back onto the border of its ball. */
   export const holdSwing = internalHoldSwing;
   /** An angle that no swing of a ball exceeds. */
