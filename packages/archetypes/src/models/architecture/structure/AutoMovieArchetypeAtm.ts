@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { ATM_BUILD } from "../../../internal/cabinet-and-appliance/ATM_BUILD";
+import { ATM_COLORS } from "../../../internal/cabinet-and-appliance/ATM_COLORS";
 import { createAtmArchetype } from "../../../internal/cabinet-and-appliance/createAtmArchetype";
 
 /** A cash machine that stands on its own, with its screen, keys and slots. */
@@ -93,6 +94,9 @@ export namespace AutoMovieArchetypeAtm {
 
     /** What it is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** What a cash machine is made to, metres unless stated. */
@@ -129,21 +133,6 @@ export namespace AutoMovieArchetypeAtm {
       width: number;
       height: number;
     };
-
-    /** Colour of the cabinet, as `#rrggbb`. */
-    cabinetColor: string;
-
-    /** Colour of the screen, as `#rrggbb`. */
-    screenColor: string;
-
-    /** Colour of the shelf and the keypad, as `#rrggbb`. */
-    fittingColor: string;
-
-    /** Colour of a key that has none of its own, as `#rrggbb`. */
-    keyColor: string;
-
-    /** Colour of the slots' bezels, as `#rrggbb`. */
-    bezelColor: string;
   }
 
   /** A keypad, whose keys stand round the No. 5 key on the centre line. */
@@ -184,8 +173,8 @@ export namespace AutoMovieArchetypeAtm {
     /** Rows from the No. 5 key toward the user, `+Z`. */
     row: number;
 
-    /** Its colour; grey when absent. */
-    color?: string;
+    /** Which color it has, or one of its own; that of `key` when absent. */
+    color?: Colored | `#${string}`;
   }
 
   /** One slot, placed as an installation drawing places it. */
@@ -211,4 +200,27 @@ export namespace AutoMovieArchetypeAtm {
 
   /** The build a cash machine takes where the author states none. */
   export const BUILD: Readonly<IBuild> = ATM_BUILD;
+
+  /**
+   * What of a cash machine has a color of its own:
+   *
+   * - `cabinet`: the cabinet.
+   * - `screen`: the screen.
+   * - `fitting`: the shelf and the keypad.
+   * - `key`: the keys that state no color.
+   * - `cancel`, `clear`, `enter`: the three keys beside the figures.
+   * - `bezel`: the slots' bezels.
+   */
+  export type Colored =
+    | "cabinet"
+    | "screen"
+    | "fitting"
+    | "key"
+    | "cancel"
+    | "clear"
+    | "enter"
+    | "bezel";
+
+  /** The colors where the author states none; all of them are authored. */
+  export const COLORS: Readonly<Record<Colored, string>> = ATM_COLORS;
 }

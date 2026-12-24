@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { ACCESS_BUILD } from "../../../internal/access-hardware/ACCESS_BUILD";
+import { ACCESS_COLORS } from "../../../internal/access-hardware/ACCESS_COLORS";
 import { ACCESS_UNITS } from "../../../internal/access-hardware/ACCESS_UNITS";
 import { createAccessHardwareArchetype } from "../../../internal/access-hardware/createAccessHardwareArchetype";
 
@@ -84,6 +85,9 @@ export namespace AutoMovieArchetypeAccessHardware {
 
     /** What differs from {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** Proportions of the parts, each a share of a size of its kind. */
@@ -124,42 +128,41 @@ export namespace AutoMovieArchetypeAccessHardware {
     /** Height of the collar, a share of the button's. */
     collarHeight: number;
 
-    /** Colour of a key's bow, as `#rrggbb`. */
-    bowColor: string;
-
-    /** Colour of a key's blade, as `#rrggbb`. */
-    bladeColor: string;
-
     /** The radius of a keycard's corners, of its short side. */
     cardCorner: number;
-
-    /** Colour of a keycard, as `#rrggbb`. */
-    cardColor: string;
-
-    /** Colour of a keypad's housing, as `#rrggbb`. */
-    housingColor: string;
-
-    /** Colour of a keypad's card reader, as `#rrggbb`. */
-    readerColor: string;
-
-    /** Colour of a keypad's keys, as `#rrggbb`. */
-    keyColor: string;
-
-    /** Colour of its enter key, as `#rrggbb`. */
-    enterColor: string;
-
-    /** Colour of a doorbell's plate, as `#rrggbb`. */
-    plateColor: string;
-
-    /** Colour of the collar round its button, as `#rrggbb`. */
-    collarColor: string;
-
-    /** Colour of its button, as `#rrggbb`. */
-    buttonColor: string;
   }
 
-  /** The authored proportions and colours of hardware whose author states none. */
+  /** The authored proportions of hardware whose author states none. */
   export const BUILD: Readonly<IBuild> = ACCESS_BUILD;
+
+  /**
+   * What of the hardware has a color of its own:
+   *
+   * - `bow`: a key's bow.
+   * - `blade`: a key's blade.
+   * - `card`: a keycard.
+   * - `housing`: a keypad's housing.
+   * - `reader`: a keypad's card reader.
+   * - `key`: a keypad's keys.
+   * - `enter`: a keypad's enter key.
+   * - `plate`: a doorbell's plate.
+   * - `collar`: the collar round a doorbell's button.
+   * - `button`: a doorbell's button.
+   */
+  export type Colored =
+    | "bow"
+    | "blade"
+    | "card"
+    | "housing"
+    | "reader"
+    | "key"
+    | "enter"
+    | "plate"
+    | "collar"
+    | "button";
+
+  /** The colors where the author states none; all of them are authored. */
+  export const COLORS: Readonly<Record<Colored, string>> = ACCESS_COLORS;
 
   /** Units of every dimension. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =

@@ -8,7 +8,4 @@ export const SECTIONAL_DOOR_BUILD: Readonly<AutoMovieArchetypeSectionalDoor.IBui
   track: 0.05,
   side: 0.01,
   handle: { above: 0.12, width: 0.16, height: 0.03, depth: 0.035 },
-  panelColor: "#e2e0da",
-  trackColor: "#a9aeb4",
-  handleColor: "#2b2d30",
 };

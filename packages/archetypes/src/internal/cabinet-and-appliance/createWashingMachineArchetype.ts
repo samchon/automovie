@@ -7,6 +7,7 @@ import type { AutoMovieArchetypeAppliance } from "../../models/architecture/inte
 import type { AutoMovieArchetypeWashingMachine } from "../../models/architecture/interior/AutoMovieArchetypeWashingMachine";
 import { touching } from "../contact-surfaces/touching";
 import { WASHER_BUILD } from "./WASHER_BUILD";
+import { WASHER_COLORS } from "./WASHER_COLORS";
 import { drawAppliance } from "./drawAppliance";
 
 /** The flat sides of the drum; one lies underneath and carries a bundle. */
@@ -40,14 +41,11 @@ export function createWashingMachineArchetype(
     shaft,
     handle,
     dial,
-    bodyColor: white,
-    darkColor: dark,
-    metalColor: metal,
-    ringColor,
   } = {
     ...WASHER_BUILD,
     ...params.build,
   };
+  const colors = { ...WASHER_COLORS, ...params.colors };
   const diameter = { dimension: "door" } as const;
   const half = (dimension: "height" | "width" | "depth", side: number) =>
     ({ operator: "*", left: 0.5 * side, right: { dimension } } as const);
@@ -136,7 +134,7 @@ export function createWashingMachineArchetype(
       {
         id: "body-back",
         shape: { type: "box", width, height, depth: back },
-        color: white,
+        color: colors.body,
       },
       {
         id: "tub",
@@ -155,7 +153,7 @@ export function createWashingMachineArchetype(
           ],
           depth: well,
         },
-        color: white,
+        color: colors.body,
       },
       {
         id: "drum",
@@ -165,7 +163,7 @@ export function createWashingMachineArchetype(
           holes: [octagon(inside)],
           depth: drumDepth,
         },
-        color: metal,
+        color: colors.metal,
       },
       {
         id: "drum-back",
@@ -174,7 +172,7 @@ export function createWashingMachineArchetype(
           outer: octagon(shell),
           depth: sheet,
         },
-        color: metal,
+        color: colors.metal,
       },
       {
         id: "drum-shaft",
@@ -188,7 +186,7 @@ export function createWashingMachineArchetype(
             offset: { z: -gap },
           },
         },
-        color: metal,
+        color: colors.metal,
       },
       {
         id: "lip",
@@ -207,7 +205,7 @@ export function createWashingMachineArchetype(
           ],
           depth: lip,
         },
-        color: white,
+        color: colors.body,
       },
       {
         id: "door-ring",
@@ -217,7 +215,7 @@ export function createWashingMachineArchetype(
           from: mouth,
           to: { ...mouth, offset: { y: hole, z: door } },
         },
-        color: ringColor,
+        color: colors.ring,
       },
       {
         id: "door-handle",
@@ -234,7 +232,7 @@ export function createWashingMachineArchetype(
             offset: { x: free, y: grip, z: handle.radius },
           },
         },
-        color: dark,
+        color: colors.dark,
       },
       {
         id: "dial",
@@ -247,7 +245,7 @@ export function createWashingMachineArchetype(
             offset: { x: -dial.inset, y: -panel / 2, z: dial.length },
           },
         },
-        color: metal,
+        color: colors.metal,
       },
       {
         // The pointer on the dial's face, up at rest.
@@ -258,7 +256,7 @@ export function createWashingMachineArchetype(
           height: dial.radius,
           depth: 0.001,
         },
-        color: dark,
+        color: colors.dark,
       },
     ],
     connections: [

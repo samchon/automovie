@@ -11,6 +11,7 @@ import { FLOOR_HAZARD_REFERENCE } from "../../../internal/floor-hazard-patch/FLO
 import { FLOOR_HAZARD_UNITS } from "../../../internal/floor-hazard-patch/FLOOR_HAZARD_UNITS";
 import { FLOOR_WATER_LOOKS } from "../../../internal/floor-hazard-patch/FLOOR_WATER_LOOKS";
 import { WET_FLOOR_SIGN_BUILD } from "../../../internal/floor-hazard-patch/WET_FLOOR_SIGN_BUILD";
+import { WET_FLOOR_SIGN_COLORS } from "../../../internal/floor-hazard-patch/WET_FLOOR_SIGN_COLORS";
 import { createFloorHazardPatchArchetype } from "../../../internal/floor-hazard-patch/createFloorHazardPatchArchetype";
 
 /** Declares a puddle, a wet floor patch or the sign that warns of one. */
@@ -155,6 +156,9 @@ export namespace AutoMovieArchetypeFloorHazardPatch {
 
       /** What differs from {@link SIGN_BUILD}. */
       build?: Partial<ISignBuild>;
+
+      /** What differs from {@link SIGN_COLORS}, as `#rrggbb`. */
+      colors?: Readonly<Partial<Record<SignColored, string>>>;
     };
 
   /** A sign's cap and carrying bar, in metres unless stated, and its warning. */
@@ -176,12 +180,6 @@ export namespace AutoMovieArchetypeFloorHazardPatch {
 
     /** The outline of the warning on each panel and the hole in it. */
     warning: { outline: readonly IMark[]; hole: readonly IMark[] };
-
-    /** Color of the panels, the cap and the bar, as `#rrggbb`. */
-    signColor: string;
-
-    /** Color of the warning. */
-    warningColor: string;
   }
 
   /** A point of the warning from the panel's middle, in widths of the panel. */
@@ -190,8 +188,20 @@ export namespace AutoMovieArchetypeFloorHazardPatch {
     y: number;
   }
 
-  /** The stock cap, bar, warning and colors: all of it is authored. */
+  /** The stock cap, bar and warning: all of it is authored. */
   export const SIGN_BUILD: Readonly<ISignBuild> = WET_FLOOR_SIGN_BUILD;
+
+  /**
+   * What of a sign has a color of its own:
+   *
+   * - `sign`: the panels, the cap and the bar.
+   * - `warning`: the warning.
+   */
+  export type SignColored = "sign" | "warning";
+
+  /** The colors where the author states none; all of them are authored. */
+  export const SIGN_COLORS: Readonly<Record<SignColored, string>> =
+    WET_FLOOR_SIGN_COLORS;
 
   /** Water or a sign. */
   export type IParams = IWaterParams | ISignParams;

@@ -15,6 +15,7 @@ import { touching } from "../contact-surfaces/touching";
 import { releaseChannel } from "../rig-ties/releaseChannel";
 import { shutUntilAny } from "../rig-ties/shutUntilAny";
 import { tieTripodArms } from "../turnstile/tieTripodArms";
+import { GATE_COLORS } from "./GATE_COLORS";
 
 type Dimension = AutoMovieArchetypeGate.Dimension;
 type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
@@ -54,8 +55,9 @@ const ARMS = [
 export function declareGate(
   params: AutoMovieArchetypeGate.IParams,
   draw: IAutoMovieModelDraw<Dimension>,
-  { hub, wing, cabinetColor, metalColor, wingColor }: AutoMovieArchetypeGate.IBuild,
+  { hub, wing }: AutoMovieArchetypeGate.IBuild,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeGate.Affordance, Dimension> {
+  const colors = { ...GATE_COLORS, ...params.colors };
   const { kind, lane, id = "gate", location } = params;
   const passage = quantity<Dimension>("passage");
   const width = quantity<Dimension>("width");
@@ -88,7 +90,7 @@ export function declareGate(
       ...sides.map(
         ({ name }): Node<IAutoMovieModelElement> => ({
           id: `cabinet-${name}`,
-          color: cabinetColor,
+          color: colors.cabinet,
           shape: { type: "box", width, height, depth: length },
         }),
       ),
@@ -96,7 +98,7 @@ export function declareGate(
         ? [
             {
               id: "hub",
-              color: metalColor,
+              color: colors.metal,
               shape: {
                 type: "strut" as const,
                 radius: hub.radius,
@@ -117,13 +119,13 @@ export function declareGate(
             },
             {
               id: "hub-head",
-              color: metalColor,
+              color: colors.metal,
               shape: { type: "sphere" as const, radius: hub.radius },
             },
             ...ARMS.map(
               ({ id: arm, turn }): Node<IAutoMovieModelElement> => ({
                 id: arm,
-                color: metalColor,
+                color: colors.metal,
                 shape: {
                   type: "strut",
                   radius: scaled(0.5, quantity("arm")),
@@ -140,12 +142,12 @@ export function declareGate(
         : sides.flatMap(({ name }): Node<IAutoMovieModelElement>[] => [
             {
               id: `post-${name}`,
-              color: metalColor,
+              color: colors.metal,
               shape: { type: "cylinder", radius: wing.post / 2, height: tall },
             },
             {
               id: `wing-${name}`,
-              color: wingColor,
+              color: colors.wing,
               shape: {
                 type: "box",
                 width: leaf,

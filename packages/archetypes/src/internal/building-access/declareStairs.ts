@@ -9,6 +9,7 @@ import type {
 
 import type { AutoMovieArchetypeStairs } from "../../models/architecture/building/AutoMovieArchetypeStairs";
 import { touching } from "../contact-surfaces/touching";
+import { STAIRS_COLORS } from "./STAIRS_COLORS";
 
 /**
  * A step for each riser but the last, which rises onto the landing: a block from
@@ -52,7 +53,8 @@ export function declareStairs(
   const fall: Length = { operator: "*", left: -1, right: riser };
   const back: Length = { operator: "*", left: -1, right: tread };
 
-  const color: string = build.color;
+  const colors = { ...STAIRS_COLORS, ...params.colors };
+  const color: string = colors.steps;
   const nosing = {
     out: { x: 0, y: 1, z: 0 },
     along: { x: -1, y: 0, z: 0 },
@@ -204,7 +206,7 @@ export function declareStairs(
     ] as const)
       parts.push({
         id: `${name}-${side}`,
-        color: build.railColor,
+        color: colors.rail,
         shape: { type: "strut", radius, from, to },
       });
     sites.push({

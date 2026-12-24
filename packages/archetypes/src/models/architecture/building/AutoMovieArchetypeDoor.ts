@@ -11,6 +11,7 @@ import { CREATE_DOOR_MEASURES_PLATE } from "../../../internal/building-openings/
 import { CREATE_DOOR_MEASURES_PLATE_HEIGHT } from "../../../internal/building-openings/CREATE_DOOR_MEASURES_PLATE_HEIGHT";
 import { CREATE_DOOR_MEASURES_PULL } from "../../../internal/building-openings/CREATE_DOOR_MEASURES_PULL";
 import { CREATE_DOOR_MEASURES_PULL_HEIGHT } from "../../../internal/building-openings/CREATE_DOOR_MEASURES_PULL_HEIGHT";
+import { DOOR_COLORS } from "../../../internal/building-openings/DOOR_COLORS";
 import type { CreateDoorMeasuresHardware } from "../../../internal/building-openings/CreateDoorMeasuresHardware";
 import type { CreateDoorMeasuresKind } from "../../../internal/building-openings/CreateDoorMeasuresKind";
 import { DOOR_BANDS } from "../../../internal/building-openings/DOOR_BANDS";
@@ -242,21 +243,6 @@ export namespace AutoMovieArchetypeDoor {
 
     /** The energy of a blow that breaks a hinged leaf out, joules. */
     breaking: number;
-
-    /** Colour of the leaf, as `#rrggbb`. */
-    leafColor: string;
-
-    /** Colour of the frame, as `#rrggbb`. */
-    frameColor: string;
-
-    /** Colour of the handles, hinges and plates, as `#rrggbb`. */
-    metalColor: string;
-
-    /** Colour of the deadbolt, as `#rrggbb`. */
-    boltColor: string;
-
-    /** Colour of its keyway, as `#rrggbb`. */
-    keywayColor: string;
   }
 
   /** The make of a deadbolt, metres unless stated. */
@@ -294,6 +280,20 @@ export namespace AutoMovieArchetypeDoor {
 
   /** The build a door takes where the author states none. */
   export const BUILD: Readonly<IBuild> = DOOR_BUILD;
+
+  /**
+   * What of a door has a color of its own:
+   *
+   * - `leaf`: the leaf.
+   * - `frame`: the frame.
+   * - `metal`: the handles, hinges and plates.
+   * - `bolt`: the deadbolt.
+   * - `keyway`: the deadbolt's keyway.
+   */
+  export type Colored = "leaf" | "frame" | "metal" | "bolt" | "keyway";
+
+  /** The colors where the author states none; all of them are authored. */
+  export const COLORS: Readonly<Record<Colored, string>> = DOOR_COLORS;
 
   /** An optional deadbolt lock: its cylinder, thumbturn, rise and turn. */
   export interface IDeadbolt {
@@ -407,6 +407,9 @@ export namespace AutoMovieArchetypeDoor {
   interface ISharedParams extends Partial<Record<Dimension, number>> {
     /** What the door is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /**
      * The leaf's nominal width, which sets its width; drawn from the seed when

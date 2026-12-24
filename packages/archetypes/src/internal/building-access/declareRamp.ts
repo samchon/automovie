@@ -12,6 +12,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { RAMP_COLORS } from "./RAMP_COLORS";
 
 type Dimension = AutoMovieArchetypeRamp.Dimension;
 type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
@@ -44,7 +45,8 @@ export function declareRamp(
   const length = quantity<Dimension>("length");
   const diameter = quantity<Dimension>("railDiameter");
   const radius = scaled<Dimension>(0.5, diameter);
-  const color: string = build.color;
+  const colors = { ...RAMP_COLORS, ...params.colors };
+  const color: string = colors.ramp;
   /** The wedge cut along the run at one of its sides. */
   const section = (side: 1 | -1) => {
     const x = scaled(0.5 * side, width);
@@ -110,12 +112,12 @@ export function declareRamp(
     ] as const)
       parts.push({
         id: `${name}-${side}`,
-        color: build.railColor,
+        color: colors.rail,
         shape: { type: "strut", radius, from, to },
       });
     parts.push({
       id: `post-${side}`,
-      color: build.railColor,
+      color: colors.rail,
       shape: {
         type: "strut",
         radius,

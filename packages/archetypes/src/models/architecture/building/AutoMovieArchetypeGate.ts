@@ -9,6 +9,7 @@ import type {
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { GATE_BANDS } from "../../../internal/building-openings/GATE_BANDS";
 import { GATE_BUILD } from "../../../internal/building-openings/GATE_BUILD";
+import { GATE_COLORS } from "../../../internal/building-openings/GATE_COLORS";
 import { GATE_PASSAGES } from "../../../internal/building-openings/GATE_PASSAGES";
 import { GATE_UNITS } from "../../../internal/building-openings/GATE_UNITS";
 import { createGateArchetype } from "../../../internal/building-openings/createGateArchetype";
@@ -128,6 +129,9 @@ export namespace AutoMovieArchetypeGate {
 
     /** What the gate is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** What a gate is made to, metres unless stated. */
@@ -153,19 +157,22 @@ export namespace AutoMovieArchetypeGate {
       gap: number;
       swing: number;
     };
-
-    /** Colour of the cabinets, as `#rrggbb`. */
-    cabinetColor: string;
-
-    /** Colour of the arms, the hub and the posts, as `#rrggbb`. */
-    metalColor: string;
-
-    /** Colour of a speed gate's wings, as `#rrggbb`. */
-    wingColor: string;
   }
 
   /** The build a gate takes where the author states none. */
   export const BUILD: Readonly<IBuild> = GATE_BUILD;
+
+  /**
+   * What of a gate has a color of its own:
+   *
+   * - `cabinet`: the cabinets.
+   * - `metal`: the arms, the hub and the posts.
+   * - `wing`: a speed gate's wings.
+   */
+  export type Colored = "cabinet" | "metal" | "wing";
+
+  /** The colors where the author states none; all of them are authored. */
+  export const COLORS: Readonly<Record<Colored, string>> = GATE_COLORS;
 
   /**
    * Free dimensions by gate kind. The lane width comes from the catalogue

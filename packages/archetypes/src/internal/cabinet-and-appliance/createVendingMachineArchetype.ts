@@ -16,7 +16,9 @@ import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
+import { PACKET_COLORS } from "./PACKET_COLORS";
 import { VENDING_MACHINE_BUILD } from "./VENDING_MACHINE_BUILD";
+import { VENDING_MACHINE_COLORS } from "./VENDING_MACHINE_COLORS";
 import { declareServiceSides } from "./declareServiceSides";
 import { drawMachine } from "./drawMachine";
 import { ofDensity } from "./ofDensity";
@@ -55,6 +57,8 @@ export function createVendingMachineArchetype(
     display,
     ...build
   } = { ...VENDING_MACHINE_BUILD, ...params.build };
+  const colors = { ...VENDING_MACHINE_COLORS, ...params.colors };
+  const { packetColors = PACKET_COLORS } = params;
   const slots = SLOTS.map((id) => ({ id, ...build.slots[id] }));
   const width = quantity<Dimension>("width");
   const height = quantity<Dimension>("height");
@@ -93,7 +97,7 @@ export function createVendingMachineArchetype(
       id: `packet-${of}-${at}`,
       of,
       at,
-      color: build.packetColors[(of + at) % build.packetColors.length]!,
+      color: packetColors[(of + at) % packetColors.length]!,
     })),
   );
   // The keys count up from the upper left, as a telephone's do.
@@ -125,12 +129,12 @@ export function createVendingMachineArchetype(
       {
         id: "side-left",
         shape: { type: "box", width: wall, height, depth: shell },
-        color: build.cabinetColor,
+        color: colors.cabinet,
       },
       {
         id: "side-right",
         shape: { type: "box", width: wall, height, depth: shell },
-        color: build.cabinetColor,
+        color: colors.cabinet,
       },
       {
         id: "floor",
@@ -140,7 +144,7 @@ export function createVendingMachineArchetype(
           height: wall,
           depth: shell,
         },
-        color: build.cabinetColor,
+        color: colors.cabinet,
       },
       {
         id: "roof",
@@ -150,7 +154,7 @@ export function createVendingMachineArchetype(
           height: wall,
           depth: shell,
         },
-        color: build.cabinetColor,
+        color: colors.cabinet,
       },
       {
         id: "back",
@@ -160,7 +164,7 @@ export function createVendingMachineArchetype(
           height: difference(height, 2 * wall),
           depth: wall,
         },
-        color: build.cabinetColor,
+        color: colors.cabinet,
       },
       {
         id: "partition",
@@ -170,7 +174,7 @@ export function createVendingMachineArchetype(
           height: difference(height, 2 * wall),
           depth: difference(shell, wall),
         },
-        color: build.trimColor,
+        color: colors.trim,
       },
       {
         id: "cabinet-front",
@@ -202,7 +206,7 @@ export function createVendingMachineArchetype(
           ],
           depth: door,
         },
-        color: build.cabinetColor,
+        color: colors.cabinet,
       },
       {
         id: "window",
@@ -212,7 +216,7 @@ export function createVendingMachineArchetype(
           height: paneHeight,
           depth: window.glass,
         },
-        color: build.glassColor,
+        color: colors.glass,
         opacity: 0.2,
       },
       {
@@ -223,12 +227,12 @@ export function createVendingMachineArchetype(
           height: display.height,
           depth: door - display.recess,
         },
-        color: build.displayColor,
+        color: colors.display,
       },
       {
         id: "keypad",
         shape: { type: "box", ...board, depth: door - keypad.depth },
-        color: build.trimColor,
+        color: colors.trim,
       },
       ...keys.map(
         ({ id }): Node<IAutoMovieModelElement> => ({
@@ -239,7 +243,7 @@ export function createVendingMachineArchetype(
             height: keypad.cap,
             depth: keypad.depth,
           },
-          color: build.keyColor,
+          color: colors.key,
         }),
       ),
       ...counted(trays.count).map(
@@ -251,7 +255,7 @@ export function createVendingMachineArchetype(
             height: trays.thickness,
             depth: tray,
           },
-          color: build.trayColor,
+          color: colors.tray,
         }),
       ),
       ...packets.map(
@@ -270,7 +274,7 @@ export function createVendingMachineArchetype(
       {
         id: "bin-floor",
         shape: { type: "box", width: bay, height: wall, depth: bin.depth },
-        color: build.trimColor,
+        color: colors.trim,
       },
       {
         id: "bin-back",
@@ -280,7 +284,7 @@ export function createVendingMachineArchetype(
           height: window.bottom - bin.bottom,
           depth: wall,
         },
-        color: build.trimColor,
+        color: colors.trim,
       },
       {
         id: "flap",
@@ -290,7 +294,7 @@ export function createVendingMachineArchetype(
           height: bin.height - flap.gap,
           depth: flap.thickness,
         },
-        color: build.trimColor,
+        color: colors.trim,
       },
     ]),
     connections: [

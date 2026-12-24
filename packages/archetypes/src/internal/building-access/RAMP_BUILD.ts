@@ -7,8 +7,6 @@ import { RAMP_LANDING } from "./RAMP_LANDING";
  * spacing is authored.
  */
 export const RAMP_BUILD: AutoMovieArchetypeRamp.IBuild = {
-  color: "#b9b4a8",
-  railColor: "#55595f",
   landing: RAMP_LANDING,
   extension: 0.305,
   posts: 1.8,

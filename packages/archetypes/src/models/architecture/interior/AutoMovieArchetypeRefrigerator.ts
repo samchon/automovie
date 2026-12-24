@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { REFRIGERATOR_BUILD } from "../../../internal/cabinet-and-appliance/REFRIGERATOR_BUILD";
+import { REFRIGERATOR_COLORS } from "../../../internal/cabinet-and-appliance/REFRIGERATOR_COLORS";
 import { createRefrigeratorArchetype } from "../../../internal/cabinet-and-appliance/createRefrigeratorArchetype";
 import type { AutoMovieArchetypeAppliance } from "./AutoMovieArchetypeAppliance";
 
@@ -76,6 +77,9 @@ export namespace AutoMovieArchetypeRefrigerator {
 
     /** What it is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** What a fridge-freezer is made to, metres unless stated. */
@@ -112,15 +116,6 @@ export namespace AutoMovieArchetypeRefrigerator {
 
     /** The bar on each door. */
     handle: IHandle;
-
-    /** Colour of the cabinet and its doors, as `#rrggbb`. */
-    bodyColor: string;
-
-    /** Colour of the handles and their mounts, as `#rrggbb`. */
-    metalColor: string;
-
-    /** Colour of the shelves, as `#rrggbb`. */
-    shelfColor: string;
   }
 
   /** A door's bar, metres. */
@@ -140,4 +135,16 @@ export namespace AutoMovieArchetypeRefrigerator {
 
   /** The build a fridge-freezer takes where the author states none. */
   export const BUILD: Readonly<IBuild> = REFRIGERATOR_BUILD;
+
+  /**
+   * What of a fridge-freezer has a color of its own:
+   *
+   * - `body`: the cabinet and its doors.
+   * - `metal`: the handles and their mounts.
+   * - `shelf`: the shelves.
+   */
+  export type Colored = "body" | "metal" | "shelf";
+
+  /** The colors where the author states none; all of them are authored. */
+  export const COLORS: Readonly<Record<Colored, string>> = REFRIGERATOR_COLORS;
 }

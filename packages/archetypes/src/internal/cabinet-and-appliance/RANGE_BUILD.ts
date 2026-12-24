@@ -1,5 +1,4 @@
 import type { AutoMovieArchetypeRange } from "../../models/architecture/interior/AutoMovieArchetypeRange";
-import { APPLIANCE_LOOK } from "./APPLIANCE_LOOK";
 
 /**
  * The build of a range. Everything but the zones' diameters is authored.
@@ -9,10 +8,6 @@ import { APPLIANCE_LOOK } from "./APPLIANCE_LOOK";
  *   Where each stands and its knob are authored.
  */
 export const RANGE_BUILD: AutoMovieArchetypeRange.IBuild = {
-  bodyColor: APPLIANCE_LOOK.white,
-  darkColor: APPLIANCE_LOOK.dark,
-  metalColor: APPLIANCE_LOOK.metal,
-  knobColor: "#55595f",
   plinth: 0.1,
   fascia: 0.1,
   door: 0.05,

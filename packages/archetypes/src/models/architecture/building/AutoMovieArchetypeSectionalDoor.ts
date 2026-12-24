@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { SECTIONAL_DOOR_BUILD } from "../../../internal/building-openings/SECTIONAL_DOOR_BUILD";
+import { SECTIONAL_DOOR_COLORS } from "../../../internal/building-openings/SECTIONAL_DOOR_COLORS";
 import { SECTIONAL_DOOR_REFERENCE } from "../../../internal/building-openings/SECTIONAL_DOOR_REFERENCE";
 import { SECTIONAL_DOOR_UNITS } from "../../../internal/building-openings/SECTIONAL_DOOR_UNITS";
 import { createSectionalDoorArchetype } from "../../../internal/building-openings/createSectionalDoorArchetype";
@@ -62,6 +63,9 @@ export namespace AutoMovieArchetypeSectionalDoor {
 
     /** What differs from {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** What a sectional door is made to, metres unless stated. */
@@ -97,19 +101,23 @@ export namespace AutoMovieArchetypeSectionalDoor {
       height: number;
       depth: number;
     };
-
-    /** Colour of the panels, as `#rrggbb`. */
-    panelColor: string;
-
-    /** Colour of the tracks, as `#rrggbb`. */
-    trackColor: string;
-
-    /** Colour of the handle, as `#rrggbb`. */
-    handleColor: string;
   }
 
   /** The authored build of a door whose author states none. */
   export const BUILD: Readonly<IBuild> = SECTIONAL_DOOR_BUILD;
+
+  /**
+   * What of a sectional door has a color of its own:
+   *
+   * - `panel`: the panels.
+   * - `track`: the tracks.
+   * - `handle`: the handle.
+   */
+  export type Colored = "panel" | "track" | "handle";
+
+  /** The colors where the author states none; all of them are authored. */
+  export const COLORS: Readonly<Record<Colored, string>> =
+    SECTIONAL_DOOR_COLORS;
 
   /** Metres for lengths, kilograms for the mass. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =

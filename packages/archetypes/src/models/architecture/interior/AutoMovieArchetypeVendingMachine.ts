@@ -3,7 +3,9 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { PACKET_COLORS } from "../../../internal/cabinet-and-appliance/PACKET_COLORS";
 import { VENDING_MACHINE_BUILD } from "../../../internal/cabinet-and-appliance/VENDING_MACHINE_BUILD";
+import { VENDING_MACHINE_COLORS } from "../../../internal/cabinet-and-appliance/VENDING_MACHINE_COLORS";
 import { createVendingMachineArchetype } from "../../../internal/cabinet-and-appliance/createVendingMachineArchetype";
 import { type AutoMovieArchetypeMachine } from "./AutoMovieArchetypeMachine";
 
@@ -111,6 +113,15 @@ export namespace AutoMovieArchetypeVendingMachine {
 
     /** What it is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /**
+     * Colors of the packets, each as `#rrggbb`, taken in turn; {@link PACKETS}
+     * when absent.
+     */
+    packetColors?: readonly [string, ...string[]];
   }
 
   /** An opening in the column of controls, metres. */
@@ -218,29 +229,33 @@ export namespace AutoMovieArchetypeVendingMachine {
 
     /** The slots. */
     slots: Readonly<Record<SlotId, IOpening>>;
-
-    /** Colour of the cabinet and its front, as `#rrggbb`. */
-    cabinetColor: string;
-
-    /** Colour of the bin, its flap and the keypad's plate, as `#rrggbb`. */
-    trimColor: string;
-
-    /** Colour of the window, as `#rrggbb`. */
-    glassColor: string;
-
-    /** Colour of the display, as `#rrggbb`. */
-    displayColor: string;
-
-    /** Colour of the keys, as `#rrggbb`. */
-    keyColor: string;
-
-    /** Colour of the trays, as `#rrggbb`. */
-    trayColor: string;
-
-    /** Colours of the packets, each as `#rrggbb`, taken in turn. */
-    packetColors: readonly [string, ...string[]];
   }
 
   /** The build a vending machine takes where the author states none. */
   export const BUILD: Readonly<IBuild> = VENDING_MACHINE_BUILD;
+
+  /**
+   * What of a vending machine has a color of its own:
+   *
+   * - `cabinet`: the cabinet and its front.
+   * - `trim`: the bin, its flap and the keypad's plate.
+   * - `glass`: the window.
+   * - `display`: the display.
+   * - `key`: the keys.
+   * - `tray`: the trays.
+   */
+  export type Colored =
+    | "cabinet"
+    | "trim"
+    | "glass"
+    | "display"
+    | "key"
+    | "tray";
+
+  /** The colors where the author states none; all of them are authored. */
+  export const COLORS: Readonly<Record<Colored, string>> =
+    VENDING_MACHINE_COLORS;
+
+  /** The colors of the packets where the author states none; all are authored. */
+  export const PACKETS: readonly [string, ...string[]] = PACKET_COLORS;
 }

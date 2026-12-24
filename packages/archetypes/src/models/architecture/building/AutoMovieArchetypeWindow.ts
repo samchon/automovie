@@ -8,6 +8,7 @@ import type {
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { WINDOW_BANDS } from "../../../internal/building-openings/WINDOW_BANDS";
 import { WINDOW_BUILD } from "../../../internal/building-openings/WINDOW_BUILD";
+import { WINDOW_COLORS } from "../../../internal/building-openings/WINDOW_COLORS";
 import { WINDOW_UNITS } from "../../../internal/building-openings/WINDOW_UNITS";
 import { createWindowArchetype } from "../../../internal/building-openings/createWindowArchetype";
 
@@ -74,6 +75,9 @@ export namespace AutoMovieArchetypeWindow {
     /** What the window is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
 
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     /**
      * Optional finite positive scene-specific parameter for simulated pane
      * fracture, in joules.
@@ -102,15 +106,6 @@ export namespace AutoMovieArchetypeWindow {
 
     /** The bar a hand opens the sash by. */
     handle: IHandle;
-
-    /** Colour of the frame and the sashes, as `#rrggbb`. */
-    frameColor: string;
-
-    /** Colour of the glass, as `#rrggbb`. */
-    glassColor: string;
-
-    /** Colour of the handle, as `#rrggbb`. */
-    handleColor: string;
   }
 
   /** A sash's bar, metres. */
@@ -136,6 +131,18 @@ export namespace AutoMovieArchetypeWindow {
 
   /** The build a window takes where the author states none. */
   export const BUILD: Readonly<IBuild> = WINDOW_BUILD;
+
+  /**
+   * What of a window has a color of its own:
+   *
+   * - `frame`: the frame and the sashes.
+   * - `glass`: the glass.
+   * - `handle`: the handle.
+   */
+  export type Colored = "frame" | "glass" | "handle";
+
+  /** The colors where the author states none; all of them are authored. */
+  export const COLORS: Readonly<Record<Colored, string>> = WINDOW_COLORS;
 
   /**
    * Build a casement, hung or sliding window above its floor-level base, or in the

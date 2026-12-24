@@ -3,6 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeAccessHardware } from "../../models/architecture/interior/AutoMovieArchetypeAccessHardware";
 import { authoredKindDraw } from "../device-parts/authoredKindDraw";
 import { ACCESS_BUILD } from "./ACCESS_BUILD";
+import { ACCESS_COLORS } from "./ACCESS_COLORS";
 import { ACCESS_UNITS } from "./ACCESS_UNITS";
 import { declareDoorbell } from "./declareDoorbell";
 import { declareKey } from "./declareKey";
@@ -18,6 +19,7 @@ export function createAccessHardwareArchetype(
   Dimension
 > {
   const build = { ...ACCESS_BUILD, ...params.build };
+  const colors = { ...ACCESS_COLORS, ...params.colors };
   const draw = authoredKindDraw<
     Dimension,
     AutoMovieArchetypeAccessHardware.Kind
@@ -79,10 +81,12 @@ export function createAccessHardwareArchetype(
       },
     ],
   );
-  if (params.kind === "key") return declareKey(params, build, draw);
-  if (params.kind === "keycard") return declareKeycard(params, build, draw);
-  if (params.kind === "accessKeypad") return declareKeypad(params, build, draw);
-  return declareDoorbell(params, build, draw);
+  if (params.kind === "key") return declareKey(params, build, colors, draw);
+  if (params.kind === "keycard")
+    return declareKeycard(params, build, colors, draw);
+  if (params.kind === "accessKeypad")
+    return declareKeypad(params, build, colors, draw);
+  return declareDoorbell(params, build, colors, draw);
 }
 
 type Dimension = AutoMovieArchetypeAccessHardware.Dimension;

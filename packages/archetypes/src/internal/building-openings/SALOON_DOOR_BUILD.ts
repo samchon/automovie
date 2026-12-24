@@ -8,7 +8,6 @@ import type { AutoMovieArchetypeSaloonDoor } from "../../models/architecture/bui
  *   standard gravity hinge locks open in either direction.
  */
 export const SALOON_DOOR_BUILD: AutoMovieArchetypeSaloonDoor.IBuild = {
-  color: "#8a5a2b",
   swing: 125,
   jamb: 0.005,
   meeting: 0.003,

@@ -223,6 +223,9 @@ export namespace AutoMovieArchetypeDrinkware {
     | "fill"
     | "level";
 
+  /** What has a color of its own: the `vessel` and the `drink` in it. */
+  export type Colored = "vessel" | "drink";
+
   /** Each dimension's unit, which its reference and any model's figure for it share. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     DRINKWARE_UNITS;
@@ -244,6 +247,9 @@ export namespace AutoMovieArchetypeDrinkware {
 
     /** The parts the vessel has. */
     form: IForm;
+
+    /** What differs from the colors of its form, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** Where the production declares this model. */
     location?: IAutoMovieCompilerLocation;
@@ -270,6 +276,9 @@ export namespace AutoMovieArchetypeDrinkware {
 
     /** Never present: the kind states the parts. */
     form?: never;
+
+    /** What differs from the colors of its form, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** Where the production declares this model. */
     location?: IAutoMovieCompilerLocation;

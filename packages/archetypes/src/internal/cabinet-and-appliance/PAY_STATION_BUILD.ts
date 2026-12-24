@@ -10,9 +10,6 @@ import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
  *   the 90 mm spacer and the 475 x 226 x 379 mm top.
  */
 export const PAY_STATION_BUILD: AutoMovieArchetypePayStation.IBuild = {
-  cabinetColor: "#2b5797",
-  displayColor: "#26332c",
-  buttonColor: "#c9ccd0",
   density: 400,
   fittingDensity: MATERIAL_DENSITIES.abs,
   spacer: 0.09,

@@ -14,6 +14,7 @@ import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
 import { PAY_STATION_BUILD } from "./PAY_STATION_BUILD";
+import { PAY_STATION_COLORS } from "./PAY_STATION_COLORS";
 import { declareServiceCabinet } from "./declareServiceCabinet";
 import { declareServiceSides } from "./declareServiceSides";
 import { drawMachine } from "./drawMachine";
@@ -49,7 +50,8 @@ export function createPayStationArchetype(
     ...PAY_STATION_BUILD,
     ...params.build,
   };
-  const cabinet = declareServiceCabinet(build.cabinetColor, density);
+  const colors = { ...PAY_STATION_COLORS, ...params.colors };
+  const cabinet = declareServiceCabinet(colors.cabinet, density);
   const buttons = BUTTONS.map((id) => ({ id, ...build.buttons[id] }));
   const slots = SLOTS.map((id) => ({ id, ...build.slots[id] }));
   const face: number = head.depth / 2;
@@ -73,7 +75,7 @@ export function createPayStationArchetype(
             height: spacer,
             depth: quantity("depth"),
           },
-          color: build.cabinetColor,
+          color: colors.cabinet,
         },
         {
           id: "head",
@@ -83,7 +85,7 @@ export function createPayStationArchetype(
             height: head.height,
             depth: head.depth - pocket,
           },
-          color: build.cabinetColor,
+          color: colors.cabinet,
         },
         {
           id: "head-front",
@@ -95,7 +97,7 @@ export function createPayStationArchetype(
             ),
             depth: pocket,
           },
-          color: build.cabinetColor,
+          color: colors.cabinet,
         },
         {
           id: "display",
@@ -105,7 +107,7 @@ export function createPayStationArchetype(
             height: display.height,
             depth: pocket - display.recess,
           },
-          color: build.displayColor,
+          color: colors.display,
         },
         ...buttons.map(
           ({ id, x, y }): Node<IAutoMovieModelElement> => ({
@@ -119,7 +121,7 @@ export function createPayStationArchetype(
                 offset: { x, y: middle(y), z: face + button.proud },
               },
             },
-            color: build.buttonColor,
+            color: colors.button,
           }),
         ),
       ]),

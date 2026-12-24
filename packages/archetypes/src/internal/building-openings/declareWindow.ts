@@ -12,6 +12,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { WINDOW_COLORS } from "./WINDOW_COLORS";
 
 /**
  * Two jambs and a head round the opening and its sashes, each of four rails round
@@ -33,6 +34,7 @@ export function declareWindow(
   build: AutoMovieArchetypeWindow.IBuild,
   shared: "width" | "height" | null,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeWindow.Affordance, Dimension> {
+  const colors = { ...WINDOW_COLORS, ...params.colors };
   const { kind, id = "window", location, fractureEnergy } = params;
   const { rail, depth, pane, wall, frame, handle } = build;
   const width = quantity<Dimension>("width");
@@ -55,7 +57,7 @@ export function declareWindow(
     x: Length,
     y: Length,
     z: Length,
-    color: string = build.frameColor,
+    color: string = colors.frame,
   ): Node<IAutoMovieModelElement> => ({
     id: name,
     color,
@@ -76,7 +78,7 @@ export function declareWindow(
         clear,
         difference(sashHeight, 2 * rail),
         pane,
-        build.glassColor,
+        colors.glass,
       ),
     ];
   };
@@ -165,7 +167,7 @@ export function declareWindow(
       ...(paired ? sash("fixed-sash", "fixed-pane") : []),
       {
         id: "handle",
-        color: build.handleColor,
+        color: colors.handle,
         shape: {
           type: "strut",
           radius: handle.radius,
@@ -176,7 +178,7 @@ export function declareWindow(
       ...mounts.map(
         ({ id: mount, x }): Node<IAutoMovieModelElement> => ({
           id: mount,
-          color: build.handleColor,
+          color: colors.handle,
           shape: {
             type: "strut",
             radius: handle.mount,

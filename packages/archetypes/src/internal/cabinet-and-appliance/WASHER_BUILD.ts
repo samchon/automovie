@@ -1,5 +1,4 @@
 import type { AutoMovieArchetypeWashingMachine } from "../../models/architecture/interior/AutoMovieArchetypeWashingMachine";
-import { APPLIANCE_LOOK } from "./APPLIANCE_LOOK";
 
 /**
  * The build of a washing machine, authored but for the door's opening. A real
@@ -10,10 +9,6 @@ import { APPLIANCE_LOOK } from "./APPLIANCE_LOOK";
  *   door's 160 degrees.
  */
 export const WASHER_BUILD: AutoMovieArchetypeWashingMachine.IBuild = {
-  bodyColor: APPLIANCE_LOOK.white,
-  darkColor: APPLIANCE_LOOK.dark,
-  metalColor: APPLIANCE_LOOK.metal,
-  ringColor: "#c9ccd1",
   panel: 0.15,
   door: 0.05,
   swing: 160,

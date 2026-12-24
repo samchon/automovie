@@ -42,6 +42,7 @@ export function createTablewareArchetype(
 > {
   const { location, id } = params;
   const form = params.form ?? TABLEWARE_FORMS[params.kind];
+  const { color = form.color } = params;
   const rectangular: boolean = form.outline === "rectangular";
   const height = dim("height");
   const thickness = dim("thickness");
@@ -104,7 +105,7 @@ export function createTablewareArchetype(
             }),
           ],
         },
-        color: form.color,
+        color,
       },
       {
         id: "plate",
@@ -114,7 +115,7 @@ export function createTablewareArchetype(
           outer: [section(0, foot), section(height, rim)],
           inner: [section(0, inside), section(height, within(rim))],
         },
-        color: form.color,
+        color,
       },
     ],
     connections: [

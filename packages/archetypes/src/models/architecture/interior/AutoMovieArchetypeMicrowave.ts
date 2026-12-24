@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { MICROWAVE_BUILD } from "../../../internal/cabinet-and-appliance/MICROWAVE_BUILD";
+import { MICROWAVE_COLORS } from "../../../internal/cabinet-and-appliance/MICROWAVE_COLORS";
 import { createMicrowaveArchetype } from "../../../internal/cabinet-and-appliance/createMicrowaveArchetype";
 import type { AutoMovieArchetypeAppliance } from "./AutoMovieArchetypeAppliance";
 
@@ -75,6 +76,9 @@ export namespace AutoMovieArchetypeMicrowave {
 
     /** What it is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** What a microwave is made to, metres unless stated. */
@@ -103,18 +107,6 @@ export namespace AutoMovieArchetypeMicrowave {
 
     /** The keys on the control panel, their field in its middle. */
     keys: IKeys;
-
-    /** Colour of the cabinet, as `#rrggbb`. */
-    bodyColor: string;
-
-    /** Colour of the door and the control panel, as `#rrggbb`. */
-    darkColor: string;
-
-    /** Colour of the bar on the door, as `#rrggbb`. */
-    metalColor: string;
-
-    /** Colour of the keys, as `#rrggbb`. */
-    keyColor: string;
   }
 
   /** The bar that a hand pulls the door by, metres. */
@@ -155,4 +147,17 @@ export namespace AutoMovieArchetypeMicrowave {
 
   /** The build a microwave takes where the author states none. */
   export const BUILD: Readonly<IBuild> = MICROWAVE_BUILD;
+
+  /**
+   * What of a microwave has a color of its own:
+   *
+   * - `body`: the cabinet.
+   * - `dark`: the door and the control panel.
+   * - `metal`: the bar on the door.
+   * - `key`: the keys.
+   */
+  export type Colored = "body" | "dark" | "metal" | "key";
+
+  /** The colors where the author states none; all of them are authored. */
+  export const COLORS: Readonly<Record<Colored, string>> = MICROWAVE_COLORS;
 }

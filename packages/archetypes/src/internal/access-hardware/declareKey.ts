@@ -17,6 +17,7 @@ import { roundedOutline } from "../device-parts/roundedOutline";
 export function declareKey(
   params: AutoMovieArchetypeAccessHardware.IParams,
   build: AutoMovieArchetypeAccessHardware.IBuild,
+  colors: typeof AutoMovieArchetypeAccessHardware.COLORS,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeAccessHardware.Affordance,
@@ -39,7 +40,7 @@ export function declareKey(
         "bow",
         roundedOutline(bowSize, bowSize, scaled(build.bowCorner, bowSize)),
         keyThickness,
-        build.bowColor,
+        colors.bow,
         [
           circleOutline(scaled(build.bowHole, bowSize), {
             x: scaled(-build.bowHolePlace, bowSize),
@@ -55,7 +56,7 @@ export function declareKey(
           build.blade,
         ),
         keyThickness,
-        build.bladeColor,
+        colors.blade,
       ),
     ],
     connections: [

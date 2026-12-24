@@ -49,10 +49,13 @@ export function declareDrinkware(
   belly: number,
   level: number | null,
 ): Declaration {
-  const { fracture } = params;
+  const { fracture, colors } = params;
   const { stem: stemmed, handle: handled } = form;
   const necked: boolean = form.outline === "shoulder";
-  const coat = { color: form.color, opacity: form.opacity };
+  const coat = {
+    color: colors?.vessel ?? form.color,
+    opacity: form.opacity,
+  };
   const wall = dim("wall");
   const radius = scaled(0.5, dim("diameter"));
   const floor = necked ? radius : scaled(0.5, dim("floorDiameter"));
@@ -93,7 +96,7 @@ export function declareDrinkware(
       : contentsOf<Dimension>({
           id: "drinkRoom",
           shape: { type: "tube", stations: room },
-          color: form.drinkColor,
+          color: colors?.drink ?? form.drinkColor,
           on: { part: "bottom", align: { y: "max" } },
           share: { operator: "/", left: roundRoom(drink), right: roundRoom(room) },
           // The stated mass over the volume that it takes up at its level.

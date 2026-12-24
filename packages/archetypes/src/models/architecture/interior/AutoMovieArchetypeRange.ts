@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { RANGE_BUILD } from "../../../internal/cabinet-and-appliance/RANGE_BUILD";
+import { RANGE_COLORS } from "../../../internal/cabinet-and-appliance/RANGE_COLORS";
 import { createRangeArchetype } from "../../../internal/cabinet-and-appliance/createRangeArchetype";
 import type { AutoMovieArchetypeAppliance } from "./AutoMovieArchetypeAppliance";
 
@@ -79,6 +80,9 @@ export namespace AutoMovieArchetypeRange {
 
     /** What it is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** One cooking zone and its knob. */
@@ -159,20 +163,21 @@ export namespace AutoMovieArchetypeRange {
 
     /** The cooking zones, the first of them `zone1` with `knob1`. */
     zones: readonly IZone[];
-
-    /** Colour of the cabinet, the hob and the knobs' marks, as `#rrggbb`. */
-    bodyColor: string;
-
-    /** Colour of the oven's back and door, the plinth and the zones' marks, as `#rrggbb`. */
-    darkColor: string;
-
-    /** Colour of the rack, the handle and its mounts, as `#rrggbb`. */
-    metalColor: string;
-
-    /** Colour of the knobs, as `#rrggbb`. */
-    knobColor: string;
   }
 
   /** The build a range takes where the author states none. */
   export const BUILD: Readonly<IBuild> = RANGE_BUILD;
+
+  /**
+   * What of a range has a color of its own:
+   *
+   * - `body`: the cabinet, the hob and the knobs' marks.
+   * - `dark`: the oven's back and door, the plinth and the zones' marks.
+   * - `metal`: the rack, the handle and its mounts.
+   * - `knob`: the knobs.
+   */
+  export type Colored = "body" | "dark" | "metal" | "knob";
+
+  /** The colors where the author states none; all of them are authored. */
+  export const COLORS: Readonly<Record<Colored, string>> = RANGE_COLORS;
 }

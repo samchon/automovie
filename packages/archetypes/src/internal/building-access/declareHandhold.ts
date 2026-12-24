@@ -8,6 +8,7 @@ import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { HANDHOLD_COLORS } from "./HANDHOLD_COLORS";
 
 /**
  * A pole from the floor to the overhead rail's height, or a strap hanging from a
@@ -24,6 +25,7 @@ export function declareHandhold(
   AutoMovieArchetypeHandhold.Affordance,
   AutoMovieArchetypeHandhold.Dimension
 > {
+  const colors = { ...HANDHOLD_COLORS, ...params.colors };
   const { kind, strap, id = "handhold", location } = params;
   const height = { dimension: "height" } as const;
   const diameter = { dimension: "diameter" } as const;
@@ -43,7 +45,7 @@ export function declareHandhold(
       parts: [
         {
           id: "pole",
-          color: build.poleColor,
+          color: colors.pole,
           surface: "steel",
           shape: {
             type: "strut",
@@ -92,7 +94,7 @@ export function declareHandhold(
     parts: [
       {
         id: "rail",
-        color: build.railColor,
+        color: colors.rail,
         surface: "steel",
         shape: {
           type: "strut",
@@ -104,7 +106,7 @@ export function declareHandhold(
       {
         // Half again as wide as the tape it holds.
         id: "clamp",
-        color: build.strapColor,
+        color: colors.strap,
         shape: {
           type: "strut",
           radius: sum(radius, build.clamp),
@@ -114,7 +116,7 @@ export function declareHandhold(
       },
       {
         id: "strap",
-        color: build.strapColor,
+        color: colors.strap,
         shape: {
           type: "box",
           width: tape,
@@ -124,7 +126,7 @@ export function declareHandhold(
       },
       ...sides.map(({ part, x }) => ({
         id: part,
-        color: build.strapColor,
+        color: colors.strap,
         shape: {
           type: "strut" as const,
           section: { width: tape, depth: tape },
@@ -134,7 +136,7 @@ export function declareHandhold(
       })),
       {
         id: "grip",
-        color: build.strapColor,
+        color: colors.strap,
         shape: {
           type: "strut",
           radius: scaled(0.5, tape),

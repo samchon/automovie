@@ -163,6 +163,9 @@ export namespace AutoMovieArchetypeTableware {
     /** The piece's outline, matter and look. */
     form: IForm;
 
+    /** Its color in place of its form's, as `#rrggbb`. */
+    color?: string;
+
     /** Where the production declares this model. */
     location?: IAutoMovieCompilerLocation;
 
@@ -185,6 +188,9 @@ export namespace AutoMovieArchetypeTableware {
 
     /** Never present: the kind states the form. */
     form?: never;
+
+    /** Its color in place of its form's, as `#rrggbb`. */
+    color?: string;
 
     /**
      * A round plate's or a platter's read model, or `specimen` for the author's

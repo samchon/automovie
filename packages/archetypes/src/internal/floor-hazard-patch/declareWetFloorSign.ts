@@ -14,6 +14,7 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { FLOOR_HAZARD_UNITS } from "./FLOOR_HAZARD_UNITS";
 import { WET_FLOOR_SIGN_BUILD } from "./WET_FLOOR_SIGN_BUILD";
+import { WET_FLOOR_SIGN_COLORS } from "./WET_FLOOR_SIGN_COLORS";
 
 type Dimension = AutoMovieArchetypeFloorHazardPatch.Dimension;
 type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
@@ -37,11 +38,19 @@ export function declareWetFloorSign(
   AutoMovieArchetypeFloorHazardPatch.Affordance,
   Dimension
 > {
-  const { build, location: _location, id: _id, kind: _kind, ...fixed } = params;
-  const { bar, rod, rise, cap, capDepth, warning, ...paint } = {
+  const {
+    build,
+    colors: chosen,
+    location: _location,
+    id: _id,
+    kind: _kind,
+    ...fixed
+  } = params;
+  const { bar, rod, rise, cap, capDepth, warning } = {
     ...WET_FLOOR_SIGN_BUILD,
     ...build,
   };
+  const colors = { ...WET_FLOOR_SIGN_COLORS, ...chosen };
   const width = quantity<Dimension>("width");
   const height = quantity<Dimension>("height");
   const panel = quantity<Dimension>("panel");
@@ -110,7 +119,7 @@ export function declareWetFloorSign(
         const out = { x: 0, y: 0, z: side };
         return [{
           id: `panel-${name}`,
-          color: paint.signColor,
+          color: colors.sign,
           surface: "plastic",
           shape: {
             type: "strut",
@@ -129,7 +138,7 @@ export function declareWetFloorSign(
         },
         {
           id: `warning-${name}`,
-          color: paint.warningColor,
+          color: colors.warning,
           shape: {
             type: "sheet",
             outline: drawn(warning.outline),
@@ -139,7 +148,7 @@ export function declareWetFloorSign(
       }),
       {
         id: "cap",
-        color: paint.signColor,
+        color: colors.sign,
         surface: "plastic",
         shape: {
           type: "box",
@@ -151,7 +160,7 @@ export function declareWetFloorSign(
       ...([-1, 1] as const).map(
         (side): Node<IAutoMovieModelElement> => ({
           id: side < 0 ? "handle-post-right" : "handle-post-left",
-          color: paint.signColor,
+          color: colors.sign,
           surface: "plastic",
           shape: {
             type: "strut",
@@ -167,7 +176,7 @@ export function declareWetFloorSign(
       ),
       {
         id: "handle",
-        color: paint.signColor,
+        color: colors.sign,
         surface: "plastic",
         shape: {
           type: "strut",

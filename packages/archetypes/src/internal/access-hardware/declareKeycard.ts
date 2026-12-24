@@ -14,6 +14,7 @@ import { placeAt } from "../device-parts/placeAt";
 export function declareKeycard(
   params: AutoMovieArchetypeAccessHardware.IParams,
   build: AutoMovieArchetypeAccessHardware.IBuild,
+  colors: typeof AutoMovieArchetypeAccessHardware.COLORS,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeAccessHardware.Affordance,
@@ -36,7 +37,7 @@ export function declareKeycard(
         cardHeight,
         cardThickness,
         build.cardCorner,
-        build.cardColor,
+        colors.card,
       ),
     ],
     connections: [

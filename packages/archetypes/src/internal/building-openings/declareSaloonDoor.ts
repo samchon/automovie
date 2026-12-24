@@ -7,6 +7,7 @@ import type { AutoMovieArchetypeSaloonDoor } from "../../models/architecture/bui
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
+import { SALOON_DOOR_COLOR } from "./SALOON_DOOR_COLOR";
 
 /**
  * Two leaves that meet mid-opening, each on its own double-acting hinge in the
@@ -57,7 +58,7 @@ export function declareSaloonDoor(
     draw,
     parts: leaves.map(({ part }) => ({
       id: part,
-      color: build.color,
+      color: params.color ?? SALOON_DOOR_COLOR,
       shape: { type: "box", width: half, height, depth: thickness },
     })),
     connections: leaves.map(({ part, sign, jamb }) => ({

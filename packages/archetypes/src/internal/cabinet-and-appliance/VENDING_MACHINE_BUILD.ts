@@ -5,13 +5,6 @@ import type { AutoMovieArchetypeVendingMachine } from "../../models/architecture
  * outer sizes alone.
  */
 export const VENDING_MACHINE_BUILD: AutoMovieArchetypeVendingMachine.IBuild = {
-  cabinetColor: "#b3202a",
-  trimColor: "#2c2f33",
-  glassColor: "#cfe3e8",
-  displayColor: "#26332c",
-  keyColor: "#c9ccd0",
-  trayColor: "#8d9196",
-  packetColors: ["#c8452f", "#e0a83a", "#3f7f4c", "#38659a"],
   density: 1000,
   wall: 0.03,
   door: 0.05,

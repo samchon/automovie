@@ -13,6 +13,7 @@ import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
 import { shutUntil } from "../rig-ties/shutUntil";
+import { DOOR_COLORS } from "./DOOR_COLORS";
 import type { DoorDrawDimension } from "./DoorDrawDimension";
 
 /**
@@ -38,6 +39,7 @@ export function declareDoor(
 > {
   type Node<T> = IAutoMovieModelDeclaration.INode<T, DoorDrawDimension>;
   type Length = IAutoMovieModelDeclaration.IBind<number, DoorDrawDimension>;
+  const colors = { ...DOOR_COLORS, ...params.colors };
   const { id = "door", location, kind, hinge } = params;
   const hardware = kind === "sliding" ? undefined : params.hardware;
   const deadbolt = kind === "sliding" ? undefined : params.deadbolt;
@@ -131,7 +133,7 @@ export function declareDoor(
     ...jambs.map(
       (jamb): Node<IAutoMovieModelElement> => ({
         id: jamb.id,
-        color: build.frameColor,
+        color: colors.frame,
         shape: isStruck(jamb.of)
           ? {
               type: "extrusion",
@@ -154,7 +156,7 @@ export function declareDoor(
     ...(sliding ? halves : []).map(
       (half): Node<IAutoMovieModelElement> => ({
         id: half.id,
-        color: build.frameColor,
+        color: colors.frame,
         shape: {
           type: "box",
           width: JAMB,
@@ -169,12 +171,12 @@ export function declareDoor(
     ),
     {
       id: "head",
-      color: build.frameColor,
+      color: colors.frame,
       shape: { type: "box", width, height: JAMB, depth: build.frame },
     },
     {
       id: "leaf",
-      color: build.leafColor,
+      color: colors.leaf,
       shape: { type: "box", width, height, depth: thickness },
     },
   ];
@@ -241,7 +243,7 @@ export function declareDoor(
       latched.push(`${face}-stem`, `${face}-grip`);
       parts.push({
         id: `${face}-stem`,
-        color: build.metalColor,
+        color: colors.metal,
         shape: {
           type: "strut",
           radius: BAR,
@@ -252,7 +254,7 @@ export function declareDoor(
       if (hardware === "lever")
         parts.push({
           id: `${face}-grip`,
-          color: build.metalColor,
+          color: colors.metal,
           shape: {
             type: "strut",
             radius: BAR,
@@ -264,7 +266,7 @@ export function declareDoor(
       else {
         parts.push({
           id: `${face}-grip`,
-          color: build.metalColor,
+          color: colors.metal,
           shape: {
             type: "sphere",
             radius: { operator: "/", left: grip, right: 2 },
@@ -297,7 +299,7 @@ export function declareDoor(
       fixed.push("push-plate");
       parts.push({
         id: "push-plate",
-        color: build.metalColor,
+        color: colors.metal,
         shape: {
           type: "box",
           width: plate.width,
@@ -323,7 +325,7 @@ export function declareDoor(
       fixed.push(`${face}-bar`);
       parts.push({
         id: `${face}-bar`,
-        color: build.metalColor,
+        color: colors.metal,
         shape: {
           type: "strut",
           radius: BAR,
@@ -363,7 +365,7 @@ export function declareDoor(
   if (turns) {
     parts.push({
       id: "latch-bolt",
-      color: build.boltColor,
+      color: colors.bolt,
       shape: {
         type: "box",
         width: latchBolt.throw,
@@ -379,7 +381,7 @@ export function declareDoor(
   if (deadbolt !== undefined) {
     parts.push({
       id: "deadbolt-bolt",
-      color: build.boltColor,
+      color: colors.bolt,
       shape: {
         type: "strut",
         radius: bolt.diameter / 2,
@@ -391,7 +393,7 @@ export function declareDoor(
     deadbolted.push("deadbolt-thumbturn");
     parts.push({
       id: "deadbolt-cylinder",
-      color: build.boltColor,
+      color: colors.bolt,
       shape: {
         type: "strut",
         radius: {
@@ -408,7 +410,7 @@ export function declareDoor(
     });
     parts.push({
       id: "deadbolt-keyway",
-      color: build.keywayColor,
+      color: colors.keyway,
       shape: {
         type: "box",
         width: {
@@ -434,7 +436,7 @@ export function declareDoor(
     });
     parts.push({
       id: "deadbolt-rose",
-      color: build.boltColor,
+      color: colors.bolt,
       shape: {
         type: "strut",
         radius: {
@@ -448,7 +450,7 @@ export function declareDoor(
     });
     parts.push({
       id: "deadbolt-thumbturn",
-      color: build.boltColor,
+      color: colors.bolt,
       shape: {
         type: "box",
         width: { dimension: "deadboltThumbturnLength" },

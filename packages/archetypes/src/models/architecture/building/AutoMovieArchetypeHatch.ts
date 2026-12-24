@@ -69,9 +69,6 @@ export namespace AutoMovieArchetypeHatch {
 
     /** Degrees the cover opens. */
     swing: number;
-
-    /** Colour of the curb and the cover, as `#rrggbb`. */
-    color: string;
   }
 
   /** The maker's hatch, which is built where the author states no size. */
@@ -89,6 +86,9 @@ export namespace AutoMovieArchetypeHatch {
      * then not this hatch's, so its `mass` is required.
      */
     build?: Partial<IBuild>;
+
+    /** Color of the curb and the cover, as `#rrggbb`; an authored one when absent. */
+    color?: string;
   }
 
   /** The admitted 50 to 83 kilogram range for the maker's hatch. */

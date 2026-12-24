@@ -2,9 +2,6 @@ import type { AutoMovieArchetypeWindow } from "../../models/architecture/buildin
 
 /** The build of a window, authored; no maker's window was measured. */
 export const WINDOW_BUILD: AutoMovieArchetypeWindow.IBuild = {
-  frameColor: "#d8d2c4",
-  glassColor: "#a9c8d8",
-  handleColor: "#55595f",
   rail: 0.08,
   depth: 0.03,
   pane: 0.003175,

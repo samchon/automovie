@@ -35,6 +35,7 @@ const KEYS = [
 export function declareKeypad(
   params: AutoMovieArchetypeAccessHardware.IParams,
   build: AutoMovieArchetypeAccessHardware.IBuild,
+  colors: typeof AutoMovieArchetypeAccessHardware.COLORS,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeAccessHardware.Affordance,
@@ -62,20 +63,20 @@ export function declareKeypad(
         "plate",
         { x: plateWidth, y: plateHeight, z: plateDepth },
         scaled(build.housingBevel, plateDepth),
-        build.housingColor,
+        colors.housing,
       ),
       bevelledBlock(
         "cardReader",
         { x: readerWidth, y: keySize, z: scaled(0.1, keySize) },
         scaled(0.02, keySize),
-        build.readerColor,
+        colors.reader,
       ),
       ...KEYS.map(({ id }) =>
         bevelledBlock<Dimension>(
           `${id}Cap`,
           { x: keySize, y: keySize, z: scaled(build.keyHeight, keySize) },
           scaled(0.04, keySize),
-          id === "enterKey" ? build.enterColor : build.keyColor,
+          id === "enterKey" ? colors.enter : colors.key,
         ),
       ),
     ],

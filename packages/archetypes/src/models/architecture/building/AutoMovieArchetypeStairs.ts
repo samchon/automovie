@@ -9,6 +9,7 @@ import type {
 import { STAIRS_BANDS } from "../../../internal/building-access/STAIRS_BANDS";
 import { STAIRS_BUILD } from "../../../internal/building-access/STAIRS_BUILD";
 import { STAIRS_CLEARANCE } from "../../../internal/building-access/STAIRS_CLEARANCE";
+import { STAIRS_COLORS } from "../../../internal/building-access/STAIRS_COLORS";
 import { STAIRS_EXTENSION } from "../../../internal/building-access/STAIRS_EXTENSION";
 import { STAIRS_LANDING } from "../../../internal/building-access/STAIRS_LANDING";
 import { STAIRS_OCCUPANCIES } from "../../../internal/building-access/STAIRS_OCCUPANCIES";
@@ -64,16 +65,21 @@ export namespace AutoMovieArchetypeStairs {
 
     /** The rail's level run past the last nosing. */
     extension: number;
-
-    /** Colour of the steps and landings, as `#rrggbb`. */
-    color: string;
-
-    /** Colour of their rails and posts, as `#rrggbb`. */
-    railColor: string;
   }
 
   /** The build a flight takes where the author states none. */
   export const BUILD: Readonly<IBuild> = STAIRS_BUILD;
+
+  /**
+   * What of a flight of stairs has a color of its own:
+   *
+   * - `steps`: the steps and landings.
+   * - `rail`: the rails and posts.
+   */
+  export type Colored = "steps" | "rail";
+
+  /** The colors where the author states none; all of them are authored. */
+  export const COLORS: Readonly<Record<Colored, string>> = STAIRS_COLORS;
 
   /**
    * The deepest landing a flight has where the author states no depth, 48 in
@@ -174,6 +180,9 @@ export namespace AutoMovieArchetypeStairs {
 
     /** What the flight leaves its rails, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /**

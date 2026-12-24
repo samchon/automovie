@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { PAY_STATION_BUILD } from "../../../internal/cabinet-and-appliance/PAY_STATION_BUILD";
+import { PAY_STATION_COLORS } from "../../../internal/cabinet-and-appliance/PAY_STATION_COLORS";
 import { createPayStationArchetype } from "../../../internal/cabinet-and-appliance/createPayStationArchetype";
 
 /** A parking pay station with its screen, buttons and slots. */
@@ -80,6 +81,9 @@ export namespace AutoMovieArchetypePayStation {
 
     /** What it is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** A place on the head's front, metres from its middle. */
@@ -136,17 +140,20 @@ export namespace AutoMovieArchetypePayStation {
 
     /** The slots. */
     slots: Readonly<Record<SlotId, IOpening>>;
-
-    /** Colour of the cabinet and the head, as `#rrggbb`. */
-    cabinetColor: string;
-
-    /** Colour of the display, as `#rrggbb`. */
-    displayColor: string;
-
-    /** Colour of the buttons, as `#rrggbb`. */
-    buttonColor: string;
   }
 
   /** The build a pay station takes where the author states none. */
   export const BUILD: Readonly<IBuild> = PAY_STATION_BUILD;
+
+  /**
+   * What of a pay station has a color of its own:
+   *
+   * - `cabinet`: the cabinet and the head.
+   * - `display`: the display.
+   * - `button`: the buttons.
+   */
+  export type Colored = "cabinet" | "display" | "button";
+
+  /** The colors where the author states none; all of them are authored. */
+  export const COLORS: Readonly<Record<Colored, string>> = PAY_STATION_COLORS;
 }

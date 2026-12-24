@@ -1,6 +1,5 @@
 import type { AutoMovieArchetypeRefrigerator } from "../../models/architecture/interior/AutoMovieArchetypeRefrigerator";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
-import { APPLIANCE_LOOK } from "./APPLIANCE_LOOK";
 
 /** The thickness of an authored wall, metres. */
 const WALL: number = 0.04;
@@ -21,9 +20,6 @@ const WALL: number = 0.04;
  *   90 degrees its door opens 55 mm from a wall.
  */
 export const REFRIGERATOR_BUILD: AutoMovieArchetypeRefrigerator.IBuild = {
-  bodyColor: APPLIANCE_LOOK.white,
-  metalColor: APPLIANCE_LOOK.metal,
-  shelfColor: "#cfe3e8",
   freezer: 87 / 302,
   shelves: 4,
   swing: 90,

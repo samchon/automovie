@@ -106,6 +106,9 @@ export namespace AutoMovieArchetypeSaloonDoor {
 
     /** What the doors are made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** Color of the leaves, as `#rrggbb`; an authored one when absent. */
+    color?: string;
   }
 
   /** What a pair of saloon doors is made to, metres unless stated. */
@@ -121,9 +124,6 @@ export namespace AutoMovieArchetypeSaloonDoor {
 
     /** What brings a leaf that is let go back to the middle. */
     spring: ISpring;
-
-    /** Colour of the leaves, as `#rrggbb`. */
-    color: string;
   }
 
   /** A leaf's spring hinge. */

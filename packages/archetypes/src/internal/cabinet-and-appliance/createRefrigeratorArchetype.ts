@@ -10,6 +10,7 @@ import type { AutoMovieArchetypeAppliance } from "../../models/architecture/inte
 import type { AutoMovieArchetypeRefrigerator } from "../../models/architecture/interior/AutoMovieArchetypeRefrigerator";
 import { touching } from "../contact-surfaces/touching";
 import { REFRIGERATOR_BUILD } from "./REFRIGERATOR_BUILD";
+import { REFRIGERATOR_COLORS } from "./REFRIGERATOR_COLORS";
 import { drawAppliance } from "./drawAppliance";
 import { ofDensity } from "./ofDensity";
 
@@ -46,13 +47,11 @@ export function createRefrigeratorArchetype(
     glassDensity,
     handleDensity,
     handle,
-    bodyColor: white,
-    metalColor: metal,
-    shelfColor,
   } = {
     ...REFRIGERATOR_BUILD,
     ...params.build,
   };
+  const colors = { ...REFRIGERATOR_COLORS, ...params.colors };
   const { radius: bar, length: grip, reach, mount } = handle;
   const carcass = { operator: "-", left: depth, right: door + reach } as const;
   const shelf = { operator: "-", left: carcass, right: wall } as const;
@@ -97,27 +96,27 @@ export function createRefrigeratorArchetype(
       {
         id: "side-left",
         shape: { type: "box", width: wall, height, depth: carcass },
-        color: white,
+        color: colors.body,
       },
       {
         id: "side-right",
         shape: { type: "box", width: wall, height, depth: carcass },
-        color: white,
+        color: colors.body,
       },
       {
         id: "bottom",
         shape: { type: "box", width: inner, height: wall, depth: carcass },
-        color: white,
+        color: colors.body,
       },
       {
         id: "divider",
         shape: { type: "box", width: inner, height: wall, depth: shelf },
-        color: white,
+        color: colors.body,
       },
       {
         id: "roof",
         shape: { type: "box", width: inner, height: wall, depth: carcass },
-        color: white,
+        color: colors.body,
       },
       {
         id: "back",
@@ -127,7 +126,7 @@ export function createRefrigeratorArchetype(
           height: { operator: "-", left: height, right: 2 * wall },
           depth: wall,
         },
-        color: white,
+        color: colors.body,
       },
       {
         id: "shelf",
@@ -137,7 +136,7 @@ export function createRefrigeratorArchetype(
           height: glass,
           depth: shelf,
         },
-        color: shelfColor,
+        color: colors.shelf,
         density: glassDensity,
       },
       ...doors.map(
@@ -146,7 +145,7 @@ export function createRefrigeratorArchetype(
         ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeAppliance.Dimension> => ({
           id: `${leaf.id}-leaf`,
           shape: { type: "box", width, height: leaf.height, depth: door },
-          color: white,
+          color: colors.body,
         }),
       ),
       ...doors.map(
@@ -160,7 +159,7 @@ export function createRefrigeratorArchetype(
             from: { part: null, offset: { x, y: leaf.low, z } },
             to: { part: null, offset: { x, y: leaf.high, z } },
           },
-          color: metal,
+          color: colors.metal,
           density: handleDensity,
         }),
       ),
@@ -187,7 +186,7 @@ export function createRefrigeratorArchetype(
                   cast: { from: root, toward: { x: 0, y: 0, z: -1 } },
                 },
               },
-              color: metal,
+              color: colors.metal,
               density: handleDensity,
             };
           },

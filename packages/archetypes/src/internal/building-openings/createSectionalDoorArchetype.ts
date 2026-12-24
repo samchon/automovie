@@ -8,6 +8,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { SECTIONAL_DOOR_BUILD } from "./SECTIONAL_DOOR_BUILD";
+import { SECTIONAL_DOOR_COLORS } from "./SECTIONAL_DOOR_COLORS";
 import { SECTIONAL_DOOR_UNITS } from "./SECTIONAL_DOOR_UNITS";
 
 type Dimension = AutoMovieArchetypeSectionalDoor.Dimension;
@@ -24,8 +25,9 @@ export function createSectionalDoorArchetype(
   params: AutoMovieArchetypeSectionalDoor.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeSectionalDoor.Affordance, Dimension> {
-  const { location, id, build: made, ...fixed } = params;
+  const { location, id, build: made, colors: chosen, ...fixed } = params;
   const build = { ...SECTIONAL_DOOR_BUILD, ...made };
+  const colors = { ...SECTIONAL_DOOR_COLORS, ...chosen };
   const { panels, radius, track, side, handle } = build;
   const width = quantity<Dimension>("width");
   const height = quantity<Dimension>("height");
@@ -98,7 +100,7 @@ export function createSectionalDoorArchetype(
     parts: [
       {
         id: "panel",
-        color: build.panelColor,
+        color: colors.panel,
         shape: {
           type: "box",
           width: thickness,
@@ -108,7 +110,7 @@ export function createSectionalDoorArchetype(
       },
       {
         id: "handle",
-        color: build.handleColor,
+        color: colors.handle,
         shape: {
           type: "box",
           width: handle.depth,
@@ -118,7 +120,7 @@ export function createSectionalDoorArchetype(
       },
       ...tracks.map(({ name }) => ({
         id: `track-${name}`,
-        color: build.trackColor,
+        color: colors.track,
         shape: {
           type: "extrusion" as const,
           outer: [

@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { WASHER_BUILD } from "../../../internal/cabinet-and-appliance/WASHER_BUILD";
+import { WASHER_COLORS } from "../../../internal/cabinet-and-appliance/WASHER_COLORS";
 import { createWashingMachineArchetype } from "../../../internal/cabinet-and-appliance/createWashingMachineArchetype";
 import type { AutoMovieArchetypeAppliance } from "./AutoMovieArchetypeAppliance";
 
@@ -101,6 +102,9 @@ export namespace AutoMovieArchetypeWashingMachine {
 
     /** What it is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** What a washing machine is made to, metres unless stated. */
@@ -143,20 +147,21 @@ export namespace AutoMovieArchetypeWashingMachine {
       inset: number;
       turn: number;
     };
-
-    /** Colour of the cabinet, the tub and the lip, as `#rrggbb`. */
-    bodyColor: string;
-
-    /** Colour of the door's handle and the dial's mark, as `#rrggbb`. */
-    darkColor: string;
-
-    /** Colour of the drum and the dial, as `#rrggbb`. */
-    metalColor: string;
-
-    /** Colour of the door's ring, as `#rrggbb`. */
-    ringColor: string;
   }
 
   /** The build a washing machine takes where the author states none. */
   export const BUILD: Readonly<IBuild> = WASHER_BUILD;
+
+  /**
+   * What of a washing machine has a color of its own:
+   *
+   * - `body`: the cabinet, the tub and the lip.
+   * - `dark`: the door's handle and the dial's mark.
+   * - `metal`: the drum and the dial.
+   * - `ring`: the door's ring.
+   */
+  export type Colored = "body" | "dark" | "metal" | "ring";
+
+  /** The colors where the author states none; all of them are authored. */
+  export const COLORS: Readonly<Record<Colored, string>> = WASHER_COLORS;
 }

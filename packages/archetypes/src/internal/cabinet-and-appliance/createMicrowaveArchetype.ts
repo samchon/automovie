@@ -13,6 +13,7 @@ import { sum } from "../authored-measures/sum";
 import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { MICROWAVE_BUILD } from "./MICROWAVE_BUILD";
+import { MICROWAVE_COLORS } from "./MICROWAVE_COLORS";
 import { drawAppliance } from "./drawAppliance";
 
 /**
@@ -34,11 +35,8 @@ export function createMicrowaveArchetype(
     swing,
     handle,
     keys: board,
-    bodyColor: white,
-    darkColor: dark,
-    metalColor: metal,
-    keyColor,
   } = { ...MICROWAVE_BUILD, ...params.build };
+  const colors = { ...MICROWAVE_COLORS, ...params.colors };
   const height = quantity<Dimension>("height");
   const width = quantity<Dimension>("width");
   const depth = quantity<Dimension>("depth");
@@ -83,17 +81,17 @@ export function createMicrowaveArchetype(
       {
         id: "bottom",
         shape: { type: "box", width: oven, height: floor, depth: shell },
-        color: white,
+        color: colors.body,
       },
       {
         id: "roof",
         shape: { type: "box", width: oven, height: roof, depth: shell },
-        color: white,
+        color: colors.body,
       },
       {
         id: "side",
         shape: { type: "box", width: side, height: cavityHeight, depth: shell },
-        color: white,
+        color: colors.body,
       },
       {
         id: "back",
@@ -103,18 +101,18 @@ export function createMicrowaveArchetype(
           height: cavityHeight,
           depth: difference(shell, cavityDepth),
         },
-        color: white,
+        color: colors.body,
       },
       {
         id: "panel",
         shape: { type: "box", width: difference(width, oven), height, depth },
-        color: dark,
+        color: colors.dark,
       },
       {
         id: "door-leaf",
         // Its far edge swings past the panel's side.
         shape: { type: "box", width: difference(oven, gap), height, depth: door },
-        color: dark,
+        color: colors.dark,
       },
       {
         id: "handle",
@@ -124,7 +122,7 @@ export function createMicrowaveArchetype(
           from: bar(-grip, handle.stand),
           to: bar(grip, handle.stand),
         },
-        color: metal,
+        color: colors.metal,
       },
       ...posts.map(({ id, y }): Node<IAutoMovieModelElement> => ({
         id,
@@ -134,7 +132,7 @@ export function createMicrowaveArchetype(
           from: bar(y, 0),
           to: bar(y, handle.stand),
         },
-        color: metal,
+        color: colors.metal,
       })),
       ...keys.map(({ id }): Node<IAutoMovieModelElement> => ({
         id: `${id}-cap`,
@@ -144,7 +142,7 @@ export function createMicrowaveArchetype(
           height: board.size,
           depth: board.depth,
         },
-        color: keyColor,
+        color: colors.key,
       })),
     ],
     connections: [

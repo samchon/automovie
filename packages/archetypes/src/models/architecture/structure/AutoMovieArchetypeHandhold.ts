@@ -9,6 +9,7 @@ import type {
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { HANDHOLD_BANDS } from "../../../internal/building-access/HANDHOLD_BANDS";
 import { HANDHOLD_BUILD } from "../../../internal/building-access/HANDHOLD_BUILD";
+import { HANDHOLD_COLORS } from "../../../internal/building-access/HANDHOLD_COLORS";
 import { HANDHOLD_STRAPS } from "../../../internal/building-access/HANDHOLD_STRAPS";
 import { HANDHOLD_UNITS } from "../../../internal/building-access/HANDHOLD_UNITS";
 import { createHandholdArchetype } from "../../../internal/building-access/createHandholdArchetype";
@@ -91,6 +92,9 @@ export namespace AutoMovieArchetypeHandhold {
 
     /** What a strap is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** What a hanging strap is made to, metres unless stated. */
@@ -113,19 +117,22 @@ export namespace AutoMovieArchetypeHandhold {
      * @exclusiveMinimum 0
      */
     give: number;
-
-    /** Colour of a pole, as `#rrggbb`. */
-    poleColor: string;
-
-    /** Colour of the rail a strap hangs on, as `#rrggbb`. */
-    railColor: string;
-
-    /** Colour of a strap, its clamp and its grip, as `#rrggbb`. */
-    strapColor: string;
   }
 
   /** The build a strap takes where the author states none. */
   export const BUILD: Readonly<IBuild> = HANDHOLD_BUILD;
+
+  /**
+   * What of a handhold has a color of its own:
+   *
+   * - `pole`: a pole.
+   * - `rail`: the rail a strap hangs on.
+   * - `strap`: a strap, its clamp and its grip.
+   */
+  export type Colored = "pole" | "rail" | "strap";
+
+  /** The colors where the author states none; all of them are authored. */
+  export const COLORS: Readonly<Record<Colored, string>> = HANDHOLD_COLORS;
 
   /**
    * A handhold a standing passenger holds in a bus or a train: an upright pole,

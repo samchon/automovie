@@ -16,6 +16,7 @@ import { roundPart } from "../device-parts/roundPart";
 export function declareDoorbell(
   params: AutoMovieArchetypeAccessHardware.IParams,
   build: AutoMovieArchetypeAccessHardware.IBuild,
+  colors: typeof AutoMovieArchetypeAccessHardware.COLORS,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeAccessHardware.Affordance,
@@ -37,20 +38,20 @@ export function declareDoorbell(
         "plate",
         { x: plateWidth, y: plateHeight, z: plateDepth },
         scaled(build.plateBevel, plateDepth),
-        build.plateColor,
+        colors.plate,
       ),
       roundPart(
         "collar",
         scaled(0.5 * build.collarOuter, buttonDiameter),
         scaled(build.collarHeight, buttonDepth),
-        build.collarColor,
+        colors.collar,
         scaled(0.5 * build.collarInner, buttonDiameter),
       ),
       roundPart(
         "buttonCap",
         scaled(0.5, buttonDiameter),
         buttonDepth,
-        build.buttonColor,
+        colors.button,
       ),
     ],
     connections: [

@@ -12,7 +12,6 @@ import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUni
  * open.
  */
 export const HATCH_DATA_HATCH: Readonly<AutoMovieArchetypeHatch.IBuild> = {
-  color: "#8c3b22",
   width: 36 * AutoMovieArchetypeUnits.INCH,
   length: 30 * AutoMovieArchetypeUnits.INCH,
   curb: 12 * AutoMovieArchetypeUnits.INCH,

@@ -6,6 +6,7 @@ import type {
 
 import type { AutoMovieArchetypeHatch } from "../../models/architecture/building/AutoMovieArchetypeHatch";
 import { touching } from "../contact-surfaces/touching";
+import { HATCH_COLOR } from "./HATCH_COLOR";
 
 /**
  * A curb of four walls round the roof opening and a cover that rests on their
@@ -31,7 +32,7 @@ export function declareHatch(
     z: number,
   ): IAutoMovieModelElement => ({
     id: name,
-    color: build.color,
+    color: params.color ?? HATCH_COLOR,
     shape: { type: "box", width: x, height: y, depth: z },
   });
   return {
