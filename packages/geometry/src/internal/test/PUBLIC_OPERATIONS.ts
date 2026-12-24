@@ -153,15 +153,6 @@ export const PUBLIC_OPERATIONS: Readonly<Record<string, readonly string[]>> = {
     "cubicHermiteValue",
     "quinticHermiteBasis",
   ],
-  AutoMovieGeometryJointRomOperations: [
-    "ANGLE_PAST_RANGE",
-    "prepareJointRomOvershoot",
-    "prepareScanBoneRom",
-    "prepareScanJointRom",
-    "prepareToRigAngle",
-    "swingConeAngle",
-    "tellFreeJoints",
-  ],
   AutoMovieGeometryKeyframesOperations: [
     "ClipPlaybackInputError",
     "prepareClipSequence",
@@ -172,17 +163,6 @@ export const PUBLIC_OPERATIONS: Readonly<Record<string, readonly string[]>> = {
     "preparePlaybackTime",
     "prepareSampleClip",
     "prepareSampleClipSequence",
-  ],
-  AutoMovieGeometryKinematicsOperations: [
-    "DEFAULT_JOINT_AXES",
-    "SWING_TWIST_RAYS",
-    "indexResolvedBones",
-    "indexSkeletonTopology",
-    "prepareDecomposeJointRotation",
-    "prepareResolvePose",
-    "prepareSwingTwistRay",
-    "swingTwistBasisOf",
-    "validateClinicalJointAxesBasis",
   ],
   AutoMovieGeometryLoftCapSourceOperations: [
     "at",
@@ -428,11 +408,6 @@ export const PUBLIC_OPERATIONS: Readonly<Record<string, readonly string[]>> = {
   AutoMovieGeometryPopulationFormationOperations: [
     "assertFormationSlot",
   ],
-  AutoMovieGeometryPoseResolutionOperations: [
-    "alternateRigJointAngles",
-    "listJointFollows",
-    "prepareJointToQuaternion",
-  ],
   AutoMovieGeometryPrimitiveMeshingOperations: [
     "circleDirections",
     "deriveAreaWeightedNormals32",
@@ -488,9 +463,6 @@ export const PUBLIC_OPERATIONS: Readonly<Record<string, readonly string[]>> = {
     "mapGeometryFailureReason",
     "readGeometryFailureReason",
     "refuseGeometry",
-  ],
-  AutoMovieGeometryRigOperations: [
-    "prepareClampJointToSkeleton",
   ],
   AutoMovieGeometryRigPoseOperations: [
     "checkRigPose",
@@ -585,12 +557,6 @@ export const PUBLIC_OPERATIONS: Readonly<Record<string, readonly string[]>> = {
   ],
   AutoMovieGeometryShortestPathOperations: [
     "searchShortestPaths",
-  ],
-  AutoMovieGeometrySkeletonBonesOperations: [
-    "BONE_COUNT",
-    "BONE_INDEX",
-    "BONE_NAMES",
-    "HIPS_BONE_INDEX",
   ],
   AutoMovieGeometrySolidChartMeshOperations: [
     "orientSolidChart",

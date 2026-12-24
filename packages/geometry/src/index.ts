@@ -3,7 +3,6 @@ export * from "./composition";
 export * from "./constants";
 export * from "./environment";
 export * from "./geometry";
-export * from "./kinematics";
 export * from "./material";
 export * from "./math";
 export * from "./model";

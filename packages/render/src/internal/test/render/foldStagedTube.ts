@@ -1,4 +1,4 @@
-import { AutoMovieGeometryDefaultJointAxes, AutoMovieGeometryImplicitSkinning } from "@automovie/geometry";
+import { AutoMovieGeometryImplicitSkinning } from "@automovie/geometry";
 import type { IAutoMovieImplicitRegion, IAutoMovieMesh, IAutoMovieModel, IAutoMovieStagedMotion, IAutoMovieStagedSampleBody } from "@automovie/interface";
 import { AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
 import assert from "node:assert/strict";
@@ -33,11 +33,10 @@ export function foldStagedTube(strained: boolean = false): { readonly model: IAu
   };
   if (strained) mesh.skin!.strain = { maximum: 2, radii: [0.2, 0.2] };
 
-  const { flexion } = AutoMovieGeometryDefaultJointAxes;
   const motion: IAutoMovieStagedMotion = stageOne({
     links: ["hips", "spine"],
     joints: [{ id: "spine", parent: "hips", child: "spine", frame: { position: { x: 0, y: 1, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
-      motion: { type: "axes", axes: [{ id: "flexion", motion: "turn", direction: flexion, range: null, rest: 0 }] } }],
+      motion: { type: "axes", axes: [{ id: "flexion", motion: "turn", direction: { x: 1, y: 0, z: 0 }, range: null, rest: 0 }] } }],
   }, [{ times: [0, 1, 2], coefficients: [0, 140, 0, 0, 140, -140, 0, 0] }]);
   const player: ReturnType<typeof AutoMovieKinematicsMotionPlaying.prepare> = AutoMovieKinematicsMotionPlaying.prepare({ motion });
   assert.ok(player.success);

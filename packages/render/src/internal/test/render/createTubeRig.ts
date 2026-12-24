@@ -1,4 +1,3 @@
-import { AutoMovieGeometryDefaultJointAxes } from "@automovie/geometry";
 import type { IAutoMovieQuaternion, IAutoMovieSkinRig, IAutoMovieVector3 } from "@automovie/interface";
 
 /**
@@ -12,14 +11,18 @@ export function createTubeRig(
   place: IAutoMovieVector3 = { x: 0, y: 1, z: 0 },
   rotation: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 },
 ): IAutoMovieSkinRig {
-  const { flexion, abduction, twist } = AutoMovieGeometryDefaultJointAxes;
+  const directions = {
+    flexion: { x: 1, y: 0, z: 0 },
+    abduction: { x: 0, y: 0, z: 1 },
+    twist: { x: 0, y: 1, z: 0 },
+  };
   return {
     rig: {
       type: "rig", id: "tube-rig", location: { file: "rigs.ts", line: 1, column: 1 },
       links: ["hips", "spine"].map((id) => ({ id, mass: null, solids: [] })),
       joints: [{
         id: "spine", parent: "hips", child: "spine", frame: { position: place, rotation },
-        motion: { type: "axes", axes: Object.entries({ flexion, abduction, twist }).map(([id, direction]) =>
+        motion: { type: "axes", axes: Object.entries(directions).map(([id, direction]) =>
           ({ id, motion: "turn", direction, range: null, rest: 0 }) as const) },
       }],
     },

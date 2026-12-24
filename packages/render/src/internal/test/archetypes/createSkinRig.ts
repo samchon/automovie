@@ -1,4 +1,3 @@
-import { AutoMovieGeometryDefaultJointAxes } from "@automovie/geometry";
 import type { IAutoMovieRigJoint, IAutoMovieSkinRig } from "@automovie/interface";
 
 /**
@@ -28,11 +27,16 @@ export function createSkinRig(): IAutoMovieSkinRig {
   };
 }
 
+const DIRECTIONS = {
+  flexion: { x: 1, y: 0, z: 0 },
+  abduction: { x: 0, y: 0, z: 1 },
+  twist: { x: 0, y: 1, z: 0 },
+} as const;
+
 function joint(child: string, parent: string, x: number, y: number): IAutoMovieRigJoint {
-  const { flexion, abduction, twist } = AutoMovieGeometryDefaultJointAxes;
   return {
     id: child, parent, child, frame: { position: { x, y, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
-    motion: { type: "axes", axes: Object.entries({ flexion, abduction, twist }).map(([id, direction]) =>
+    motion: { type: "axes", axes: Object.entries(DIRECTIONS).map(([id, direction]) =>
       ({ id, motion: "turn", direction, range: null, rest: 0 }) as const) },
   };
 }
