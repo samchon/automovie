@@ -16,8 +16,19 @@ import { addFinding } from "./addFinding";
  * where the other is. Only a closed sheet has an inside, and the pressure there pushes to the
  * side from which its triangles run left around.
  */
-export function checkSheetMatter(report: IReadingReport, segments: ReadingPath, { id, stretch, across, shear, thread, pressure, triangles, rest }: IAutoMovieRigLooseSheet): void {
-  if (thread === undefined) checkEven();
+export function checkSheetMatter(report: IReadingReport, segments: ReadingPath, sheet: IAutoMovieRigLooseSheet): void {
+  const { id, thread, pressure, triangles, rest } = sheet;
+  if (thread === undefined) {
+    checkEven([], sheet);
+    sheet.panels?.forEach((panel, index: number): void => {
+      if (panel.stretch === undefined && panel.across === undefined && panel.shear === undefined) return;
+      checkEven(["panels", index], {
+        stretch: panel.stretch === undefined ? sheet.stretch : panel.stretch,
+        across: panel.across,
+        shear: panel.shear === undefined ? sheet.shear : panel.shear,
+      });
+    });
+  }
   if (pressure === undefined || pressure === 0) return;
   const edges: Map<string, number> = new Map<string, number>();
   let volume: number = 0;
@@ -31,25 +42,25 @@ export function checkSheetMatter(report: IReadingReport, segments: ReadingPath, 
     return edges.get(edge) !== 1 || edges.get(`${to} ${from}`) !== 1;
   });
   if (open !== undefined)
-    refuse("pressure", pressure, "No pressure, because the sheet is open", `The edge ${open.replace(" ", " to ")} of "${id}" does not lie between two triangles that run around alike, so nothing holds the pressure.`, "Close the sheet, or leave the pressure out.");
+    refuse(["pressure"], pressure, "No pressure, because the sheet is open", `The edge ${open.replace(" ", " to ")} of "${id}" does not lie between two triangles that run around alike, so nothing holds the pressure.`, "Close the sheet, or leave the pressure out.");
   else if (volume <= 0)
-    refuse("pressure", pressure, "Triangles that run left around as seen from outside", `The triangles of "${id}" enclose a volume of ${volume} m³, so its pressure would push inwards.`, "Turn every triangle around.");
+    refuse(["pressure"], pressure, "Triangles that run left around as seen from outside", `The triangles of "${id}" enclose a volume of ${volume} m³, so its pressure would push inwards.`, "Turn every triangle around.");
 
-  function checkEven(): void {
+  function checkEven(place: ReadingPath, { stretch, across, shear }: Pick<IAutoMovieRigLooseSheet, "stretch" | "across" | "shear">): void {
     if (across !== undefined)
-      refuse("across", across, `No "across", because no thread is stated`, `"${id}" is alike in all directions, so nothing tells which of them lies across.`, "State the direction of the thread of each triangle, or leave it out.");
+      refuse([...place, "across"], across, `No "across", because no thread is stated`, `"${id}" is alike in all directions, so nothing tells which of them lies across.`, "State the direction of the thread of each triangle, or leave it out.");
     const [least, most] = stretch === null ? [Infinity, Infinity] : [stretch / 3, stretch / 2];
     const own: number = shear ?? Infinity;
     if (own < least * (1 - UNIT_TOLERANCE) || own > most * (1 + UNIT_TOLERANCE))
-      refuse("shear", shear, stretch === null ? "null, as \"stretch\" is" : `A number from ${least} to ${most}, between a third and a half of "stretch"`, `"${id}" states no thread, so it is alike in all directions, and no such matter shears like this.`, "State the direction of the thread of each triangle, or another resistance to shearing.",
-        { at: [...segments, "shear"], to: stretch === null ? null : own < least ? least : most });
+      refuse([...place, "shear"], shear, stretch === null ? "null, as \"stretch\" is" : `A number from ${least} to ${most}, between a third and a half of "stretch"`, `"${id}" states no thread, so it is alike in all directions, and no such matter shears like this.`, "State the direction of the thread of each triangle, or another resistance to shearing.",
+        { at: [...segments, ...place, "shear"], to: stretch === null ? null : own < least ? least : most });
   }
 
   function pointAt(point: number): IAutoMovieVector3 {
     return { x: rest[3 * point]!, y: rest[3 * point + 1]!, z: rest[3 * point + 2]! };
   }
 
-  function refuse(field: string, value: number | null, expected: string, reason: string, fix: string, remedy?: IReadingRemedy): void {
-    addFinding(report, { kind: "conflict", segments: [...segments, field], value, expected, reason, fix, ...(remedy === undefined ? {} : { remedy }) });
+  function refuse(place: ReadingPath, value: number | null, expected: string, reason: string, fix: string, remedy?: IReadingRemedy): void {
+    addFinding(report, { kind: "conflict", segments: [...segments, ...place], value, expected, reason, fix, ...(remedy === undefined ? {} : { remedy }) });
   }
 }

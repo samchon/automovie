@@ -91,4 +91,72 @@ export interface IAutoMovieRigLooseSheet extends IAutoMovieRigLooseMatter {
    * @minimum 0
    */
   readonly face?: number;
+
+  /**
+   * Runs of triangles of other matter, such as a lined front or a cuff. A triangle in none
+   * of them has the numbers of the sheet. Between two runs each triangle counts with its own.
+   */
+  readonly panels?: readonly IAutoMovieRigLooseSheet.IPanel[];
+}
+export namespace IAutoMovieRigLooseSheet {
+  /** A run of triangles whose matter differs. Each number that is absent is that of the sheet. */
+  export interface IPanel {
+    /**
+     * Number of its first triangle.
+     *
+     * @type uint32
+     */
+    readonly from: number;
+
+    /**
+     * How many triangles it has. No triangle belongs to two runs.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    readonly count: number;
+
+    /**
+     * Thickness, metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly thickness?: number;
+
+    /**
+     * Mass, kilograms per square metre.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly density?: number;
+
+    /**
+     * Resistance to stretching, as `stretch` of the sheet states it.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly stretch?: number | null;
+
+    /**
+     * The same across the first thread. Where the sheet states none either, it equals
+     * `stretch` of the run.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly across?: number | null;
+
+    /**
+     * Resistance to shearing, newtons per metre of width.
+     *
+     * @minimum 0
+     */
+    readonly shear?: number | null;
+
+    /**
+     * Resistance to bending, newton metres.
+     *
+     * @minimum 0
+     */
+    readonly bend?: number;
+  }
 }

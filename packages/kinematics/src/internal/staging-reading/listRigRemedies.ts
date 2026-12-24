@@ -14,7 +14,7 @@ const OPTIONAL: Readonly<Record<string, ReadonlySet<string>>> = {
   ends: new Set(["bend", "cadence", "push", "hangs"]),
   carriers: new Set(["speed", "acceleration", "braking", "turn", "turnAcceleration", "roll", "power"]),
   symmetries: new Set(["preferred"]),
-  loose: new Set(["damping", "retardation", "yields", "breaks", "face", "pressure", "thread", "flat", "across", "over", "at"]),
+  loose: new Set(["damping", "retardation", "yields", "breaks", "face", "pressure", "thread", "flat", "across", "over", "at", "panels"]),
   materials: new Set(["friction", "restitution", "compliance", "maximumCompression", "pressed", "damping", "rolling", "scraping", "pairs"]),
   landmarks: new Set(["cover", "height"]),
 };
@@ -28,7 +28,7 @@ const LISTS: Readonly<Record<string, ReadonlySet<string>>> = {
   ends: new Set(["rows"]),
   carriers: new Set(["ends"]),
   symmetries: new Set(["preferred"]),
-  loose: new Set(["fixed", "over"]),
+  loose: new Set(["fixed", "over", "panels"]),
   materials: new Set(["pairs"]),
   relations: new Set(["a", "b", "group", "volume"]),
   landmarks: new Set(["points"]),

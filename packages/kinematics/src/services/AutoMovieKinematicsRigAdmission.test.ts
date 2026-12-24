@@ -453,6 +453,21 @@ describe("Admission of a rig", (): void => {
     assert.deepEqual(faults({ ...sheet, flat, thread: Float64Array.of(1, 0, 0, 0, 0.6, 0.8) }), [["range", "thread.5"]]);
     assert.ok(admit([{ ...cord, retardation: 0 }]).success);
     assert.deepEqual(faults({ ...cord, retardation: -0.1 }), [["range", "retardation"]]);
+    // A run of other matter weighs by its own density, and has to be sound by itself.
+    const panel = (...panels: NonNullable<Extract<IAutoMovieRigLoose, { type: "sheet" }>["panels"]>[number][]): IAutoMovieRigLoose => ({ ...sheet, panels });
+    assert.ok(Math.abs(massOf(panel({ from: 1, count: 1, density: 0.9, thickness: 0.003, bend: 1 })) - 2 - 0.3 * 3 - 0.9 * 3) < 1e-12);
+    assert.ok(admit([panel({ from: 0, count: 1, stretch: 300, shear: 120 }, { from: 1, count: 1 })]).success);
+    assert.deepEqual(faults(panel({ from: 0, count: 2 }, { from: 1, count: 1 })), [["duplicate", "panels.1.from"]]);
+    assert.deepEqual(faults(panel({ from: 2, count: 1 })), [["range", "panels.0.from"]]);
+    for (const count of [0, 1.5, 2]) assert.deepEqual(faults(panel({ from: 1, count })), [["range", "panels.0.count"]]);
+    assert.deepEqual(faults(panel({ from: 0, count: 1, density: 0 })), [["range", "panels.0.density"]]);
+    assert.deepEqual(faults(panel({ from: 0, count: 1, stretch: 300 })), [["conflict", "panels.0.shear"]]);
+    // A flat cord names the way out of its flat side for each piece, and never along the piece.
+    const ribbon = (...out: number[]): IAutoMovieRigLoose => ({ ...cord, flat: { out: Float64Array.from(out), bend: 0.2 } });
+    assert.ok(admit([ribbon(0, 0, 1, 1, 0, 0)]).success);
+    assert.deepEqual(faults(ribbon(0, 0, 1)), [["range", "flat.out"]]);
+    assert.deepEqual(faults(ribbon(0, 0, 1, 2, 0, 0)), [["range", "flat.out.3"]]);
+    assert.deepEqual(faults(ribbon(0, 0, 1, 0, 0, -1)), [["range", "flat.out.3"]]);
     // Only what is closed, and whose outside is outside, holds a pressure.
     const closed: IAutoMovieRigLoose = { ...sheet, pressure: 200, rest: volume.rest, triangles: Uint32Array.of(0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3) };
     assert.ok(admit([closed]).success);

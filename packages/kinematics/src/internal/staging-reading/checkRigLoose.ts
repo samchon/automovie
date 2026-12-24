@@ -7,6 +7,7 @@ import type { IRigLayout } from "./IRigLayout";
 import type { ReadingPath } from "./ReadingPath";
 import { addFinding } from "./addFinding";
 import { checkNumber } from "./checkNumber";
+import { checkPanels } from "./checkPanels";
 import { checkSheetMatter } from "./checkSheetMatter";
 import { measureLoose } from "./measureLoose";
 import { refuseMaterial } from "./refuseMaterial";
@@ -108,12 +109,14 @@ export function checkRigLoose(layout: IRigLayout, report: IReadingReport): numbe
     if (part.type === "cord") {
       checkNumber(report, [...segments, "radius"], part.radius, { above: 0, unit: "m" });
       checkNumber(report, [...segments, "twist"], part.twist, { least: 0 });
+      checkNumber(report, [...segments, "flat", "bend"], part.flat?.bend, { least: 0 });
       return;
     }
     checkNumber(report, [...segments, "thickness"], part.thickness, { above: 0, unit: "m" });
     checkNumber(report, [...segments, "across"], part.across ?? undefined, { above: 0 });
     checkNumber(report, [...segments, "shear"], part.shear ?? undefined, { least: 0 });
     checkNumber(report, [...segments, "face"], part.face, { least: 0 });
+    checkPanels(report, segments, part);
     part.over?.forEach((id: string, index: number): void => {
       const found = names.frames.get(id);
       if (found?.kind !== "loose" || loose[found.index]!.type !== "sheet")
