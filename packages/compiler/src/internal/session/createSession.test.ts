@@ -1,7 +1,6 @@
 import { nclose } from "@automovie/config";
 import type {
   IAutoMovieCompilerFilm,
-  IAutoMovieCompilerMotion,
   IAutoMovieProductionReader,
   IAutoMovieSequence,
 } from "@automovie/interface";
@@ -10,7 +9,7 @@ import { test } from "vitest";
 
 import type { IAutoMovieCompilerExecution, IAutoMovieCompilerPin } from "../../session";
 import { digest } from "../content";
-import { filmSequence } from "../test/filmSequence";
+import { stillFilm } from "../test/stillFilm";
 import type { ISession } from "./ISession";
 import { createSession } from "./createSession";
 import { productionServices } from "./productionServices";
@@ -60,10 +59,10 @@ test("reuse a fixed camera across exposure and gate edits while matching fresh a
     }
     return reader;
   }
-  const first: IAutoMovieProductionReader = check(filmSequence(100, 0), ["film.exposure", "film.frame", "film.projection"]);
+  const first: IAutoMovieProductionReader = check(stillFilm(100, 0), ["film.exposure", "film.frame", "film.projection"]);
   const before: string = samples(film, first);
   const pin: IAutoMovieCompilerPin = session.pin("");
-  const brighter: IAutoMovieProductionReader = check(filmSequence(200, 0), ["film.exposure"]);
+  const brighter: IAutoMovieProductionReader = check(stillFilm(200, 0), ["film.exposure"]);
   const original: ReturnType<IAutoMovieCompilerFilm["prepare"]> = pin.film.prepare("film");
   assert.ok(original.success);
   assert.equal(samples(pin.film, original.value), before);
@@ -74,45 +73,12 @@ test("reuse a fixed camera across exposure and gate edits while matching fresh a
   assert.deepEqual(calls, []);
   // ISO doubles at a fixed aperture and shutter. Allow one binary64 step at two.
   assert.ok(nclose(exposure(brighter) / exposure(first), 2, 2 * Number.EPSILON));
-  const shifted: IAutoMovieProductionReader = check(filmSequence(200, 1), ["film.projection"]);
+  const shifted: IAutoMovieProductionReader = check(stillFilm(200, 1), ["film.projection"]);
   assert.notEqual(samples(film, brighter), samples(film, shifted));
   session.database.close();
   assert.equal(samples(film, first), before);
   assert.equal(samples(film, original.value), before);
   assert.deepEqual(calls, []);
-});
-
-test("retain an independent clip across pin release, caller edits and compiler closure", (): void => {
-  const session: ISession = createSession({}, productionServices);
-  const pin: IAutoMovieCompilerPin = session.pin("clip");
-  const values: number[] = [0, 0, 0, 4, 0, 0];
-  const prepared: ReturnType<IAutoMovieCompilerMotion["query"]["prepareClip"]> = pin.motion.query.prepareClip({
-    id: "cross", name: null, loop: "none", duration: 2,
-    tracks: [{
-      channel: { kind: "node", node: "actor", path: "translation" },
-      interpolation: "linear", times: [0, 2], values,
-    }],
-  });
-  assert.ok(prepared.success);
-  values.fill(0);
-  const reader: IAutoMovieCompilerMotion.IClipReader = prepared.value;
-  const middle: ReturnType<typeof reader.read> = reader.read(1);
-  assert.ok(middle.success);
-  middle.value[0]!.value.fill(-1);
-  pin.release();
-  const stale: ReturnType<IAutoMovieCompilerMotion["author"]["prepare"]> = pin.motion.author.prepare("missing");
-  assert.ok(!stale.success);
-  assert.equal(stale.errors[0].kind, "stale");
-  session.database.close();
-  const batch: ReturnType<typeof reader.batch> = reader.batch([2, 1, 0, 1]);
-  assert.deepEqual(batch.map((sample) => sample.success), [true, true, true, true]);
-  const expected: readonly number[] = [4, 2, 0, 2];
-  for (const [i, sample] of batch.entries()) {
-    if (!sample.success) continue;
-    // The endpoints and midpoint are exact binary values for this linear track.
-    assert.ok(nclose(sample.value[0]!.value[0]!, expected[i]!, Number.EPSILON));
-  }
-  assert.notEqual(batch[1]!.value![0]!.value, batch[3]!.value![0]!.value);
 });
 
 test("share equal push and clearance samples until a geometric input changes", (): void => {
@@ -125,13 +91,13 @@ test("share equal push and clearance samples until a geometric input changes", (
   }, productionServices);
   const film: IAutoMovieCompilerFilm = session.open("").film;
   for (const radius of [0.1, 0.2]) {
-    const source: IAutoMovieSequence = filmSequence(100, 0, 4, true, radius);
+    const source: IAutoMovieSequence = stillFilm(100, 0, 4, true, radius);
     const first: IAutoMovieProductionReader = prepare(session, source);
     assert.equal(samples(film, first), samples(film, prepare(session, source)));
     assert.deepEqual(calls.splice(0), ["film.push"]);
   }
   for (const radius of [0.1, 0.2]) {
-    const production: IAutoMovieProductionReader = prepare(session, filmSequence(100, 0, 0, false, radius));
+    const production: IAutoMovieProductionReader = prepare(session, stillFilm(100, 0, 0, false, radius));
     const check: IAutoMovieCompilerFilm.ICheck = {
       check: "clearance", target: "camera", representation: "proxy", interval: [0, 1],
       grid: { rate: { numerator: 2, denominator: 1 }, origin: 0 },

@@ -5,6 +5,7 @@ import { test } from "vitest";
 import { DECLARATION_KINDS } from "../../session/DECLARATION_KINDS";
 import { box } from "../../test/box";
 import { program } from "../../test/program";
+import { stillBall } from "../../test/stillFilm";
 import type { ICollection } from "./ICollection";
 import type { IForest } from "./IForest";
 import type { IRoot } from "./IRoot";
@@ -25,8 +26,7 @@ function supplied(id: string): IAutoMovieSuppliedModel {
 
 function scene(id: string, act: string): IAutoMovieScene {
   return {
-    type: "scene", id, name: null, location: program("s").location,
-    performance: { type: "performance", id: act, performers: [], location: program("p").location },
+    type: "scene", id, name: null, location: program("s").location, environment: null, staging: stillBall(act),
   };
 }
 

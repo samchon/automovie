@@ -1,9 +1,10 @@
-import type { IAutoMovieMotionDefinition, IAutoMovieScene, IAutoMovieSuppliedModel } from "@automovie/interface";
+import type { IAutoMovieCompilerLocation, IAutoMovieMotionDefinition, IAutoMovieScene, IAutoMovieSuppliedModel } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { DECLARATION_KINDS } from "../../session/DECLARATION_KINDS";
 import { box } from "../../test/box";
+import { stillBall } from "../../test/stillFilm";
 import type { IForest } from "./IForest";
 import type { IMember } from "./IMember";
 import type { IRoot } from "./IRoot";
@@ -11,8 +12,9 @@ import { collectionKey } from "./collectionKey";
 import { emptyForest } from "./emptyForest";
 import { stage } from "./stage";
 
+const location: IAutoMovieCompilerLocation = { file: "a", line: 1, column: 1 };
 const program: IAutoMovieMotionDefinition = {
-  type: "program", id: "one", location: { file: "a", line: 1, column: 1 },
+  type: "program", id: "one", location,
   parameters: [], commands: [], outputs: [],
 };
 
@@ -76,7 +78,7 @@ test("what is wrong with one declaration is told and takes nothing from the othe
   assert.ok(first.success);
   const original: IForest = first.value;
   const rejected: ReturnType<typeof stage> = stage(original, {
-    add: [{ ...program, location: { ...program.location, line: 2 } }],
+    add: [{ ...program, location: { ...location, line: 2 } }],
     update: [{ ...program, id: "unknown" }],
     remove: [program],
   }, 3);
@@ -109,18 +111,17 @@ test("what is wrong with one declaration is told and takes nothing from the othe
 
 test("a declaration without a source position is kept with all that is declared in it, and what is wrong names it by its path", (): void => {
   const inner: IAutoMovieScene = {
-    type: "scene", id: "yard", name: null,
-    performance: { type: "performance", id: "act", performers: [] },
+    type: "scene", id: "yard", name: null, environment: null, staging: stillBall("act"),
   };
   const user: IAutoMovieScene = {
-    type: "scene", id: "copy", name: null,
-    performance: { type: "reference", id: "act", target: "performance", scope: [{ type: "scene", id: "yard" }] },
+    type: "scene", id: "copy", name: null, environment: null,
+    staging: { type: "reference", id: "act", target: "staging", scope: [{ type: "scene", id: "yard" }] },
   };
   const taken: ReturnType<typeof stage> = stage(emptyForest(DECLARATION_KINDS, 1), [inner, user], 2);
   assert.ok(taken.success);
   const [yard, copy]: readonly IRoot[] = [...taken.value.roots.values()];
   assert.deepEqual(yard!.node.sources, []);
-  assert.deepEqual(yard!.children.map(({ type, id }) => [type, id]), [["performance", "act"]]);
+  assert.deepEqual(yard!.children.map(({ type, id }) => [type, id]), [["rig", "ball"], ["staging", "act"]]);
   // The owners that a reference names are no declarations.
   assert.deepEqual(copy!.children, []);
 
@@ -132,7 +133,7 @@ test("a declaration without a source position is kept with all that is declared 
 test("a moved line is an edit, and the fields keep their objects", (): void => {
   const first: ReturnType<typeof stage> = stage(emptyForest(DECLARATION_KINDS, 1), [program], 2);
   assert.ok(first.success);
-  const moved: ReturnType<typeof stage> = stage(first.value, [{ ...program, location: { ...program.location, line: 8 } }], 3);
+  const moved: ReturnType<typeof stage> = stage(first.value, [{ ...program, location: { ...location, line: 8 } }], 3);
   assert.ok(moved.success);
   assert.notEqual(moved.value, first.value);
   const [before, after]: readonly IMember[] = [first.value, moved.value].map((forest) => [...forest.roots.values()][0]!.node);
@@ -143,8 +144,7 @@ test("a moved line is an edit, and the fields keep their objects", (): void => {
 test("edits and a replacement of everything give the same order of roots and children", (): void => {
   function scene(id: string): IAutoMovieScene {
     return {
-      type: "scene", id, name: null, location: program.location,
-      performance: { type: "performance", id: "act", performers: [], location: program.location },
+      type: "scene", id, name: null, location, environment: null, staging: { ...stillBall("act"), location },
     };
   }
   const east: IAutoMovieScene = scene("east/1");
@@ -157,7 +157,7 @@ test("edits and a replacement of everything give the same order of roots and chi
   assert.ok(edited.success);
   assert.equal(stage(edited.value, [next, west, last], 4).value, edited.value);
   const [before, after]: readonly (IMember | undefined)[] = [start.value, edited.value]
-    .map((forest) => forest.collections.get(collectionKey("performance", [east]))?.members.get("act"));
-  assert.equal(after?.fields.get("performers"), before?.fields.get("performers"));
-  assert.equal(edited.value.collections.get(collectionKey("performance", [west]))?.members.size, 1);
+    .map((forest) => forest.collections.get(collectionKey("staging", [east]))?.members.get("act"));
+  assert.equal(after?.fields.get("bodies"), before?.fields.get("bodies"));
+  assert.equal(edited.value.collections.get(collectionKey("staging", [west]))?.members.size, 1);
 });

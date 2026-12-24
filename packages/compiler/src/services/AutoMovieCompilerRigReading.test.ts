@@ -16,7 +16,7 @@ import { describe, test } from "vitest";
 import { createSession } from "../internal/session/createSession";
 import { productionServices } from "../internal/session/productionServices";
 import { createAdult } from "../internal/test/createAdult";
-import { filmSequence } from "../internal/test/filmSequence";
+import { stillFilm } from "../internal/test/stillFilm";
 import { AutoMovieCompilerRecording } from "./AutoMovieCompilerRecording";
 import { AutoMovieCompilerRigReading } from "./AutoMovieCompilerRigReading";
 
