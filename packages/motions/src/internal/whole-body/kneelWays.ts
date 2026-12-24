@@ -2,6 +2,7 @@ import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference 
 
 import type { AutoMovieMotionPassage } from "../../primitives/passage/AutoMovieMotionPassage";
 import { bodyOf } from "../statement/bodyOf";
+import { bounded } from "../statement/bounded";
 import { facing } from "../statement/facing";
 import { onPart } from "../statement/onPart";
 import { shifted } from "../statement/shifted";
@@ -76,7 +77,7 @@ export function kneelWays({ body, stood, ground }: kneelWays.IWho) {
     const { step, lower, settle, hold } = seconds;
     const ends: string = hold === 0 ? "settled" : "kept";
     const knelt = (one: AutoMovieBodySide, from: string, sets: string, toes: string): readonly IContact[] => [
-      { ...footing(`${one}ToePads`, legs({ z: -BACK }), { from: toes, to: rises ? "up" : null, sets: null }), hold: foothold.TUCKED },
+      { ...footing(`${one}ToePads`, legs({ z: -BACK }), { from: toes, to: rises ? "up" : null, sets: null }), hold: KNELT },
       { a: shifted(ground, legs({ x: 0.1 * outOf(one), z: KNEE })), b: onPart(body, `${one}Knee`), hold: tilted(35), from, to: rises ? ends : null, sets },
     ];
     return {
@@ -181,3 +182,6 @@ const FOLLOWS: number = 0.2;
 /** Legs by which a foot steps back, and where the knees come to the ground. */
 const BACK: number = 0.95;
 const KNEE: number = -0.4;
+
+/** What the toe pads of somebody who kneels hold. They roll less than those of a support or a curtsy, `foothold.TUCKED`. */
+const KNELT: IAutoMovieDirections = { ...foothold.TUCKED, turnZ: bounded(10) };
