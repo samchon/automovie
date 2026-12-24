@@ -15,8 +15,7 @@ export interface IAutoMovieHumanBodyAnthropometry {
 
 /**
  * Closed vocabularies mapping body tape controls to their resolved anatomical
- * fields. Runtime construction and admission remain with
- * AutoMovieHumanBodyAnatomy in Human.
+ * fields.
  */
 export namespace IAutoMovieHumanBodyAnthropometry {
   /** A body control whose unknown value takes its survey line on stature. */

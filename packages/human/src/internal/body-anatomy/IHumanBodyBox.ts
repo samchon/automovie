@@ -1,7 +1,4 @@
-/**
- * Type contracts exchanged by AutoMovieHumanBodyBox; runtime evaluation remains
- * in Human.
- */
+/** Breadth, depth and girth of one level of the trunk, and what each leaves to the others. */
 export namespace IHumanBodyBox {
   /** A trunk level whose breadth, depth and girth are all published. */
   export type Level = "chest" | "waist" | "hip";

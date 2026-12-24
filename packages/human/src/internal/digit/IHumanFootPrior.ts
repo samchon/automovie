@@ -1,7 +1,4 @@
-/**
- * Type contracts exchanged by AutoMovieHumanFootPrior; runtime evaluation
- * remains in Human.
- */
+/** Proportions of an adult foot, in shares of its length `a` and breadth `u`. */
 export namespace IHumanFootPrior {
   /** One toe. */
   export interface IToe {
@@ -51,7 +48,7 @@ export namespace IHumanFootPrior {
     first: number;
 
     /**
-     * Maestro's cascade, in mm of a foot of {@link CASCADE_FOOT} mm (0, 3.3,
+     * Maestro's cascade, in mm of his reference foot (0, 3.3,
      * 6.5, 12). The first value is the second head's lead over the first. The
      * rest are each head's lag behind the one before, from the third to the
      * fifth.

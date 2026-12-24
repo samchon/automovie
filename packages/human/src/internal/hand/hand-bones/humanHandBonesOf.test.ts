@@ -14,7 +14,7 @@ const GIVEN: IHumanHandMeasures = { length: 190, palm: 108, breadth: 95, thumb: 
 const FINGERS: readonly IHumanHandBones.Finger[] = ["Index", "Middle", "Ring", "Little"];
 
 describe("humanHandBonesOf", () => {
-  test("straightening two differently proportioned hands recovers independent palm and finger lengths", (): void => {
+  test("straightening two differently proportioned hands recovers independent lengths", (): void => {
     const wrist: AutoMovieVector3Tuple = [4, -3, 2];
     const measures: readonly IHumanHandMeasures[] = [
       { length: 164, palm: 97, breadth: 90, thumb: 55 },
@@ -29,7 +29,6 @@ describe("humanHandBonesOf", () => {
       const measured: number = toKnuckle + distance(knuckle, pip) +
         distance(pip, dip) + distance(dip, tip);
       assert.ok(nclose(measured, given.length, TOLERANCE));
-      assert.ok(nclose(toKnuckle + distance(knuckle, hand.crease), given.palm, TOLERANCE));
     }
   });
 
@@ -49,7 +48,6 @@ describe("humanHandBonesOf", () => {
       centres.flatMap((p: AutoMovieVector3Tuple): number[] => add(p, shift));
     for (const name of FINGERS) near(moved.fingers[name].centres.flat(), shifted(at.fingers[name].centres));
     near(moved.thumb.centres.flat(), shifted(at.thumb.centres));
-    near(moved.crease, add(at.crease, shift));
   });
 
   test("a longer thumb leaves the wrist, palm frame and four other rays unchanged", (): void => {

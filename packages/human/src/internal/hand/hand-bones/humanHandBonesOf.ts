@@ -12,7 +12,6 @@ import type { IHumanHandFrame } from "../IHumanHandFrame";
 import { humanHandJointsToward } from "../hand-joints/humanHandJointsToward";
 import { HUMAN_HAND_KNUCKLES } from "../hand-proportions/HUMAN_HAND_KNUCKLES";
 import { HUMAN_HAND_PROPORTIONS } from "../hand-proportions/HUMAN_HAND_PROPORTIONS";
-import { humanHandBonesCrease } from "./humanHandBonesCrease";
 
 /**
  * Place a hand without constructing or measuring a palm, digit or mesh.
@@ -36,10 +35,6 @@ export function humanHandBonesOf(
       "A hand needs positive dimensions with hand length beyond its palm",
     );
   const { along, across }: IHumanHandFrame = frame;
-  const dorsal: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(
-    frame.palmar,
-    -1,
-  );
   const terminal: number =
     given.length - HUMAN_ARM_BONES_STYLION_WRIST;
   const reach: number = MET3[sex === "female" ? 0 : 1]! * terminal;
@@ -125,10 +120,7 @@ export function humanHandBonesOf(
       dip,
       AutoMovieGeometrySolidVector.scale(distal, web + length - second),
     );
-    fingers[NAMES[index]!] = {
-      centres: [mcp, pip, dip, tip],
-      dorsal: [...dorsal],
-    };
+    fingers[NAMES[index]!] = { centres: [mcp, pip, dip, tip] };
   }
 
   // The thumb's CMC stands from the index finger's knuckle where SOMA-X's
@@ -180,16 +172,9 @@ export function humanHandBonesOf(
   );
   return {
     frame,
-    radialCenter: -centres[1]!,
     fingers,
-    thumb: { centres: [cmc, mcp, ip, tip], dorsal: [...dorsal] },
+    thumb: { centres: [cmc, mcp, ip, tip] },
     knuckle: mcps[1]!,
-    crease: humanHandBonesCrease(
-      wrist,
-      mcps[1]!,
-      fingers.Middle.centres[1]!,
-      given.palm,
-    ),
   };
 }
 

@@ -162,16 +162,14 @@ function leg(side: AutoMovieBodySide): IHumanLimbRest.ILeg {
 /** Shoulder, elbow and wrist down the side, a hand whose digits are distinct straight rows. */
 function arm(side: AutoMovieBodySide): IHumanLimbRest.IArm {
   const s: number = side === "left" ? 1 : -1;
-  const row = (x: number, z: number): IHumanHandBones.IDigit => ({ centres: digit(x, z).map(sided(s)), dorsal: [0, 0, s] });
+  const row = (x: number, z: number): IHumanHandBones.IDigit => ({ centres: digit(x, z).map(sided(s)) });
   return {
     bones: { shoulder: [0, 1380, s * 170], elbow: [0, 1100, s * 200], wrist: [0, 860, s * 250] },
     hand: {
       frame: { along: [0, -1, 0], across: [0, 0, s], palmar: [-1, 0, 0] },
-      radialCenter: 0,
       fingers: { Index: row(2, 10), Middle: row(1, 0), Ring: row(0, -10), Little: row(-1, -20) },
       thumb: row(10, 20),
       knuckle: [0, 830, s * 260],
-      crease: [0, 840, s * 260],
     },
     projection: 0,
   };

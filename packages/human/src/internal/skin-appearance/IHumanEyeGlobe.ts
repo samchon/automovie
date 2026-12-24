@@ -1,7 +1,4 @@
-/**
- * Type contracts exchanged by AutoMovieHumanEyeGlobe; runtime evaluation
- * remains in Human.
- */
+/** The form of an eyeball. */
 export namespace IHumanEyeGlobe {
   /**
    * Quantities derived from {@link dimensions}, millimetres along the gaze axis

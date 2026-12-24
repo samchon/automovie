@@ -6,6 +6,8 @@ import { describe, test } from "vitest";
 import { humanBodyLawPrepareSources } from "../../body-anatomy/body-law/humanBodyLawPrepareSources";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import type { IHumanArmBones } from "../IHumanArmBones";
+import { HUMAN_ARM_BONES_RADIALE } from "./HUMAN_ARM_BONES_RADIALE";
+import { HUMAN_ARM_BONES_STYLION_WRIST } from "./HUMAN_ARM_BONES_STYLION_WRIST";
 import { humanArmBonesPlace } from "./humanArmBonesPlace";
 
 const UPPER: AutoMovieVector3Tuple = [0, -0.8, 0.6];
@@ -19,23 +21,19 @@ describe.each(Object.entries(HUMAN_TEST_PEOPLE))("humanArmBonesPlace of the %s",
 
   test("a straightened arm has the lengths that were taken on it", (): void => {
     // From the acromion down to the joint, along the upper arm, and on past the elbow to radiale.
-    const upper: number = projection + distance(glenohumeral, bones.elbow) + distance(bones.elbow, bones.radiale);
+    const radiale: number = HUMAN_ARM_BONES_RADIALE * arms.upper;
+    const upper: number = projection + distance(glenohumeral, bones.elbow) + radiale;
     assert.ok(nclose(upper, arms.upper, 1e-9));
-    assert.ok(nclose(distance(bones.radiale, bones.stylion), arms.lower, 1e-9));
+    const lower: number = distance(bones.elbow, bones.wrist) - radiale - HUMAN_ARM_BONES_STYLION_WRIST;
+    assert.ok(nclose(lower, arms.lower, 1e-9));
   });
 
-  test("reports the distances between its own joints", (): void => {
-    assert.ok(nclose(distance(glenohumeral, bones.elbow), bones.humerus, 1e-9));
-    assert.ok(nclose(distance(bones.elbow, bones.wrist), bones.forearm, 1e-9));
-  });
-
-  test("stands the landmarks of the forearm in order on its line", (): void => {
-    const along: number[] = [bones.elbow, bones.radiale, bones.stylion, bones.wrist].map((p): number => {
-      for (const axis of [0, 1, 2] as const)
-        assert.ok(nclose(p[axis] - bones.elbow[axis], distance(p, bones.elbow) * LOWER[axis], 1e-9));
-      return distance(p, bones.elbow);
-    });
-    assert.deepEqual(along, [...along].sort((a, b): number => a - b));
+  test("lays both bones in the given directions", (): void => {
+    assert.deepEqual(bones.shoulder, glenohumeral);
+    for (const [from, to, direction] of [
+      [bones.shoulder, bones.elbow, UPPER], [bones.elbow, bones.wrist, LOWER],
+    ] as const) for (const axis of [0, 1, 2] as const)
+      assert.ok(nclose(to[axis] - from[axis], distance(from, to) * direction[axis], 1e-9));
   });
 
   test("refuses lengths of nothing and a joint that hangs lower than the arm is long", (): void => {

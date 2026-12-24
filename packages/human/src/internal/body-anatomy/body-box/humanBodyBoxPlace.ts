@@ -18,7 +18,7 @@ import { humanBodyBoxRange } from "./humanBodyBoxRange";
  *   depth from `G / 2 - W` (the box's perimeter reaches G) to
  *   `sqrt(G^2 / 4 - W^2)` (the rhombus's does), an interval that is empty
  *   only when `W > G / 2`, which no depth can mend;
- * - with all three supplied, nothing moves, and {@link diagnose} reports a
+ * - with all three supplied, nothing moves, and `humanBodyBoxDiagnose` reports a
  *   contradiction.
  *
  * @param supplied The person's own values, each undefined when omitted, mm.

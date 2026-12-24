@@ -7,10 +7,10 @@ import { humanBodyBoxOf } from "./humanBodyBoxOf";
 /**
  * One diagnostic per level whose girth lies outside its box's range.
  *
- * `AutoMovieHumanBodyAnatomy.resolve` places every default inside the range
- * the supplied measures leave ({@link place}), so a level outside it is a
+ * `humanBodyBoxPlace` puts every default inside the range the supplied
+ * measures leave, so a level outside it is a
  * contradiction among the person's own measures, reported at the input; the
- * figure is still made, with the section at the nearest end ({@link IBox.tape}).
+ * figure is still made, with the section at the nearest end ({@link IHumanBodyBox.IBox.tape}).
  *
  * @param measures A person's resolved measures.
  * @returns The contradictions, producer `human.inputs`, level 1.

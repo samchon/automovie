@@ -30,6 +30,6 @@ export function humanShoulderDatumCreate(
       shoulder,
       [neck[0], neck[1], measures.neckCircumference / (2 * Math.PI)],
       measures.biacromialBreadth / HUMAN_MEASURE_TABLE[measures.sex].biacromialBreadth[0]!,
-    ).centre,
+    ),
   };
 }

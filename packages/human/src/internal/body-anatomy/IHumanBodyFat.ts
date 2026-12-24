@@ -1,9 +1,6 @@
 /**
  * The affine natural-waist regression coefficients used to relate men's
  * omphalion and buttock circumferences.
- *
- * The interface package owns these declarations; AutoMovieHumanBodyFat in Human
- * supplies their runtime values.
  */
 export namespace IHumanBodyFat {
   /**

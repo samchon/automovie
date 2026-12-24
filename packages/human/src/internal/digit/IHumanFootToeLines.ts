@@ -1,11 +1,6 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
-/**
- * Metatarsal-head and toe-apex points in the left calibration frame.
- *
- * The interface package owns these declarations; AutoMovieHumanFootToeLines in
- * Human supplies their runtime values.
- */
+/** Metatarsal-head and toe-apex points in the left calibration frame. */
 export namespace IHumanFootToeLines {
   /** A toe's line. */
   export interface ILine {
