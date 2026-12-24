@@ -1,18 +1,30 @@
 # Write a family
 
-Define a family by what its members let the cast do. Every size and variant must keep each contact site usable, on the coarse staging model and on the detailed form.
+Define a family by what its members let the cast do, and state first what every variant must fit, bear or let turn. Keep a distinct family or variant only for a requirement that no existing composition expresses.
 
-State first what every variant must fit, bear or let turn. Then declare [dimensions](dimensions.md), parts, connections, joints with their limits and couplings, contact sites, the total mass with each part's share, and the friction, restitution, damping and stiffness of each material with a source. Leave unknown what no source states.
+Declare its [dimensions](#dimensions), parts, connections, joints with their limits and couplings, [contact sites](#contact-sites), the total mass with each part's share, and the friction, restitution, damping and stiffness of each material with a source. Leave unknown what no source states.
 
-State a facet count only where the thing has that many sides or pieces. Leave the facets of a round shape to the compiler.
+- Declare each connection once, by part occurrence, authored edge and oriented span, in the frame of the part that carries it. A turn written in the frame of the model goes wrong as soon as the part is turned.
+- When a variant lacks an optional part, remove or redeclare its mass, constraints and usable sites together.
+- State a facet count only where the thing has that many sides or pieces. Leave the facets of a round shape to the compiler.
 
-Declare each connection once, by part occurrence, authored edge and oriented span. When a variant lacks an optional part, remove or redeclare its mass, constraints and usable sites together.
+## Dimensions
+
+Define each measure by its landmarks, path, units and reference pose. An angle of use is a pose, never a dimension.
+
+- **Published range:** the values a seed draws from when the author states nothing. It never limits an author, whose stated size takes any positive value, whatever a norm or a maker allows.
+- **Limit of the form:** what the shape itself needs, such as a bore that stays inside its wall. Declare it as a constraint. It also makes a seed draw coupled dimensions together.
+- **Dependent dimension:** declare it by reference to its inputs and a relation that evidence supports for every member of the family. Until then, expose the ratio as a parameter and keep the specimen's value in a preset. A named constant leaves the ratio hardcoded.
 
 ## Contact sites
 
-Declare the visible surface, collider and usable region from the same feature dimensions, in the frame of the part that carries them. The compiler finds the free space around the region, so name neither an approach nor a use.
+Every size and variant keeps each contact site usable, on the coarse staging model and on the detailed form. Declare the visible surface, collider and usable region from the same dimensions, in the frame of their part. The compiler finds the free space around the region, so name neither an approach nor a use.
 
 A place that only a body decides, such as where one kneels or grips, is optional. Offer it beside a site over the whole surface.
+
+## Spaces
+
+Start with what must happen in the space. A doorway may need to admit a person carrying a tray while another opens the door, which the clear width of the frame alone cannot express. Name the supports, openings and destinations that an action depends on, and the state in which each passage must remain usable.
 
 ## Place the files
 

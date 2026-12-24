@@ -11,6 +11,6 @@ After changing one piece, recheck the whole garment, because moving one panel ca
 
 ## Supports
 
-Declare where the item rests on a hanger, where it can be gripped and which regions support it when worn, and for each closure state the joined edges, free opening and fastener load limits. Grip, release and fastening belong to the motion SDK.
+Declare where the item rests on a hanger, where it can be gripped and which regions support it when worn, and for each closure the joined edges, free opening and fastener load limits. Grip, release and fastening belong to the motion SDK.
 
 Verify that the grip bears the item without the hanger, and that the wearer and engaged closures bear it without the grip. An opening with enough perimeter, such as a waistband pulled over the hips, must still clear the section's shape and the intervening layers.
