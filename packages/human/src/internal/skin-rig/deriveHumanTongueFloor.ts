@@ -75,7 +75,7 @@ export function deriveHumanTongueFloor(input: {
       ];
       resting.push(point);
       const { joints, weights }: IHumanSkinWeightBinding =
-        truncateAndNormalizeWeights(weigh(point), "tongueBase");
+        truncateAndNormalizeWeights(weigh(point));
       const held: number[] = weights.flatMap((weight, k) => (weight === 0
         ? []
         : [k]));

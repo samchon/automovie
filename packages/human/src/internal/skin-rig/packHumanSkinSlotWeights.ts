@@ -8,8 +8,7 @@
  * `accumulated` before returning. The projection takes the first weight beyond
  * the slots from all of them, so joints that tie across the cut leave together.
  * Equal weights stand in the order of the palette.
- *
- * @returns Whether the vertex has weight. Without any, nothing is written.
+ * Without any weight, nothing is written.
  */
 export function packHumanSkinSlotWeights(
   accumulated: Float64Array,
@@ -22,7 +21,7 @@ export function packHumanSkinSlotWeights(
   outBoneIndices: number[],
   outWeights: number[],
   outOff: number,
-): boolean {
+): void {
   // Compact strictly positive active slots and apply sparsemax when > slots.
   let activeCount: number = 0;
   for (let i: number = 0; i < usedCount; ++i) {
@@ -75,7 +74,7 @@ export function packHumanSkinSlotWeights(
       ++entryCount;
     }
   }
-  if (entryCount === 0 || totalAll <= 1e-12) return false;
+  if (entryCount === 0 || totalAll <= 1e-12) return;
 
   // Insertion sort by weight descending, then slot ascending.
   for (let i: number = 1; i < entryCount; ++i) {
@@ -114,5 +113,4 @@ export function packHumanSkinSlotWeights(
       outWeights[outOff + k] = 0;
     }
   }
-  return true;
 }

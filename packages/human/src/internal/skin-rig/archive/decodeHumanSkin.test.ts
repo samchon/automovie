@@ -109,6 +109,23 @@ describe("decodeHumanSkin", (): void => {
     assert.ok(decoded.bodyMesh.skin!.weights instanceof Float32Array);
   });
 
+  test("refuses a stored point without weight by its part", (): void => {
+    const { skin } = prepared.bodyMesh;
+    const weights: Float32Array = Float32Array.from(skin!.weights);
+    const stride: number = weights.length / (prepared.bodyMesh.positions.length / 3);
+    weights.fill(0, 5 * stride, 6 * stride);
+    const torn: Uint8Array<ArrayBuffer> = Skin.encode(
+      { ...prepared, bodyMesh: { ...prepared.bodyMesh, skin: { ...skin!, weights } } },
+      identity,
+      maximumBytes,
+    );
+    assert.throws(
+      (): unknown => Skin.decode(torn, identity, maximumBytes),
+      (error: Error): boolean =>
+        error.message.includes(`point 5 of ${prepared.coordinate(5).owner} at`),
+    );
+  });
+
   test("gives back few and many colours as they were", (): void => {
     const { length } = prepared.bodyMesh.positions;
     const sparseColors: Float32Array = Float32Array.from({ length }, (_, i): number =>

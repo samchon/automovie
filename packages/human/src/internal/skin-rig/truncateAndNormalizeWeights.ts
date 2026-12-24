@@ -11,12 +11,10 @@ import type { IHumanSkinWeightBinding } from "./IHumanSkinWeightBinding";
  * unless nothing would be left. One of them kept alone would pull the point
  * toward it for no reason but its name, as at the middle of a tongue.
  *
- * @param fallback The joint that holds a row without weight. The caller names it, because a
- *   guessed one tears the skin when that joint moves.
+ * @throws {Error} If no joint has weight.
  */
 export function truncateAndNormalizeWeights(
   accumulated: Iterable<readonly [string, number]>,
-  fallback: string,
 ): IHumanSkinWeightBinding {
   const entries: [string, number][] = [];
   let totalAll: number = 0;
@@ -26,13 +24,7 @@ export function truncateAndNormalizeWeights(
       totalAll += w;
     }
   }
-  if (entries.length === 0 || totalAll <= 1e-12) {
-    return {
-      joints: [fallback, fallback, fallback, fallback],
-      weights: [1, 0, 0, 0],
-      discardedMass: 0,
-    };
-  }
+  if (entries.length === 0) throw new Error("A point of the skin follows no joint.");
   entries.sort(
     (
       a: [string, number],

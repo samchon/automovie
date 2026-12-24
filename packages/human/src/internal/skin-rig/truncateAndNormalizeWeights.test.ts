@@ -15,7 +15,6 @@ describe("truncateAndNormalizeWeights", (): void => {
   test("keeps the four heaviest and normalizes them", (): void => {
     const binding = truncateAndNormalizeWeights(
       [...tied.slice(0, 4), ["rightTongueBladeMargin", 0.04]],
-      "jaw",
     );
     assert.deepEqual(binding.joints, [
       "tongueTip",
@@ -27,7 +26,7 @@ describe("truncateAndNormalizeWeights", (): void => {
   });
 
   test("drops joints that tie across the cut together", (): void => {
-    const binding = truncateAndNormalizeWeights(tied, "jaw");
+    const binding = truncateAndNormalizeWeights(tied);
     assert.deepEqual(binding.joints, [
       "tongueTip",
       "tongueBlade",
@@ -48,7 +47,6 @@ describe("truncateAndNormalizeWeights", (): void => {
         ["rightTongueBladeMargin", 0.2],
         ["tongueBlade", 0.1],
       ],
-      "jaw",
     );
     assert.deepEqual([...inside.joints].sort(), [
       "leftTongueBladeMargin",
@@ -58,21 +56,17 @@ describe("truncateAndNormalizeWeights", (): void => {
     ]);
     const lone = truncateAndNormalizeWeights(
       [...tied.slice(0, 4), ["rightTongueBladeMargin", 0.01]],
-      "jaw",
     );
     assert.equal(lone.joints[3], "leftTongueBladeMargin");
     const even = truncateAndNormalizeWeights(
       tied.map(([joint]): [string, number] => [joint, 0.2]),
-      "jaw",
     );
     assert.equal(new Set(even.joints).size, 4);
   });
 
-  test("gives a row without weight to the named joint", (): void => {
-    for (const row of [[], [["tongueTip", 0]]] as const) {
-      const { joints, weights } = truncateAndNormalizeWeights(row, "jaw");
-      assert.deepEqual([joints[0], weights], ["jaw", [1, 0, 0, 0]]);
-    }
+  test("refuses a row without weight", (): void => {
+    for (const row of [[], [["tongueTip", 0]]] as const)
+      assert.throws((): unknown => truncateAndNormalizeWeights(row), /follows no joint/u);
   });
 
   test("keeps unused padding slots strictly zero under IEEE-754 rounding residue", (): void => {
@@ -83,7 +77,7 @@ describe("truncateAndNormalizeWeights", (): void => {
       ["rightIndexIntermediate", 0.5 - 5.551115123125783e-17],
     ];
     const truncTwo: ReturnType<typeof truncateAndNormalizeWeights> =
-      truncateAndNormalizeWeights(twoRows, "hips");
+      truncateAndNormalizeWeights(twoRows);
     assert.equal(truncTwo.weights[2], 0);
     assert.equal(truncTwo.weights[3], 0);
     assert.ok(truncTwo.weights[0] >= truncTwo.weights[1]);
@@ -96,7 +90,7 @@ describe("truncateAndNormalizeWeights", (): void => {
       ["rightIndexDistal", 1 / 3],
     ];
     const truncThree: ReturnType<typeof truncateAndNormalizeWeights> =
-      truncateAndNormalizeWeights(threeRows, "hips");
+      truncateAndNormalizeWeights(threeRows);
     assert.equal(truncThree.weights[3], 0);
     assert.ok(
       Math.abs(truncThree.weights[0] + truncThree.weights[1] + truncThree.weights[2] - 1) <= 1e-15,

@@ -5,13 +5,10 @@ import type { IHumanBodyWeightDenseRows } from "./IHumanBodyWeightDenseRows";
  * Pack each vertex's row into up to `slots` influences with one sparsemax projection.
  *
  * Each seam copy takes the binding of the first vertex at its position, so copies move
- * together.
- *
- * @throws {Error} If a first vertex has no row, or a row without weight.
+ * together. A vertex without a row, or with a row without weight, keeps a row of zeros, which
+ * `admitHumanSkinRows` refuses by its part.
  */
-export function packHumanBodySkinWeights({ positions, coincident, palette, rows, slots }: {
-  /** Rest xyz triples in body metres, which place a refused vertex. */
-  readonly positions: ArrayLike<number>;
+export function packHumanBodySkinWeights({ coincident, palette, rows, slots }: {
   readonly coincident: Int32Array;
   readonly palette: readonly string[];
   readonly rows: IHumanBodyWeightDenseRows;
@@ -41,23 +38,18 @@ export function packHumanBodySkinWeights({ positions, coincident, palette, rows,
       used[k] = slot;
       accumulated[slot] = rows.weights[start + k]!;
     }
-    if (
-      !packHumanSkinSlotWeights(
-        accumulated,
-        used,
-        listed,
-        slots,
-        largest,
-        entrySlots,
-        entryWeights,
-        boneIndices,
-        weights,
-        slots * v,
-      )
-    )
-      throw new Error(
-        `Vertex ${v} of the skin at (${positions[3 * v]}, ${positions[3 * v + 1]}, ${positions[3 * v + 2]}) m follows no joint.`,
-      );
+    packHumanSkinSlotWeights(
+      accumulated,
+      used,
+      listed,
+      slots,
+      largest,
+      entrySlots,
+      entryWeights,
+      boneIndices,
+      weights,
+      slots * v,
+    );
   }
   return { boneIndices, weights };
 }

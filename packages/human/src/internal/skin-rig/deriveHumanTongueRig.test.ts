@@ -163,7 +163,7 @@ describe("deriveHumanTongueRig", (): void => {
         for (const sign of [-1, 1]) {
           const y: number = section.centre + (sign === 1 ? section.up : -section.down);
           const binding: ReturnType<typeof truncateAndNormalizeWeights> = truncateAndNormalizeWeights(
-            rig.weigh([x / 1000, y / 1000, 0]), "tongueBase",
+            rig.weigh([x / 1000, y / 1000, 0]),
           );
           binding.joints.forEach((joint: string, i: number): void => {
             scores.set(joint, (scores.get(joint) ?? 0) + sign * binding.weights[i]!);
@@ -226,7 +226,7 @@ describe("deriveHumanTongueRig", (): void => {
   test("a symmetric slide has no crease at the dorsal midline", (): void => {
     const dorsal = (z: number): number => {
       const binding = truncateAndNormalizeWeights(
-        rig.weigh([0.04, 0.021, z]), "tongueBase",
+        rig.weigh([0.04, 0.021, z]),
       );
       return binding.weights[binding.joints.indexOf("tongueBody")]!;
     };
@@ -242,7 +242,7 @@ describe("deriveHumanTongueRig", (): void => {
       let jump: number = 0;
       for (let i: number = 0; i <= 3000; ++i) {
         const binding = truncateAndNormalizeWeights(
-          rig.weigh([x / 1000, 0.021, i / 1e6]), "tongueBase",
+          rig.weigh([x / 1000, 0.021, i / 1e6]),
         );
         const next: Map<string, number> = new Map();
         binding.joints.forEach((joint: string, k: number): void => {

@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 import { inflateSync } from "fflate/browser";
 
+import { admitHumanSkinRows } from "../admitHumanSkinRows";
 import { restoreHumanSkin } from "../restoreHumanSkin";
 import type { IHumanSkinDecodeOptions } from "./IHumanSkinDecodeOptions";
 import type { IHumanStoredSkin } from "./IHumanStoredSkin";
@@ -14,7 +15,7 @@ import { restoreHumanMesh } from "./restoreHumanMesh";
 import { skinArchiveMetadata } from "./skinArchiveMetadata";
 
 /**
- * Read a trusted local preparation, whose integrity, version and identity are
+ * Read a trusted local preparation, whose integrity and identity are
  * compared before any array is unpacked. The skin owns its arrays.
  */
 export function decodeHumanSkin(
@@ -41,6 +42,12 @@ export function decodeHumanSkin(
     throw new Error("Prepared skin chart does not match the body");
   admitStoredHumanJaw(stored.jaw);
   const bodyMesh: IAutoMovieMesh = restoreHumanMesh(stored.bodyMesh);
+  const { skin, positions }: IAutoMovieMesh = bodyMesh;
+  if (skin === null) throw new Error("Prepared skin has no weights.");
+  admitHumanSkinRows({
+    positions, joints: skin.joints.length, boneIndices: skin.boneIndices, weights: skin.weights,
+    owners: stored.owners, coordinates: stored.coordinates,
+  });
   const eyeMeshes = stored.eyeMeshes.map((eye) => ({
     ...eye,
     mesh: restoreHumanMesh(eye.mesh),

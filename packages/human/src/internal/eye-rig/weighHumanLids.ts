@@ -83,7 +83,7 @@ export function weighHumanLids(
       );
       if (stride === 4) {
         const shared: IHumanSkinWeightBinding =
-          truncateAndNormalizeWeights(positive, "head");
+          truncateAndNormalizeWeights(positive);
         for (let s: number = 0; s < 4; ++s) {
           boneIndices[4 * v + s] = index.get(shared.joints[s]!)!;
           weights[4 * v + s] = shared.weights[s]!;

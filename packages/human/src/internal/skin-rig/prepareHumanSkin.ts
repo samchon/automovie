@@ -36,6 +36,7 @@ import { paintHumanIris } from "../skin-appearance/paintHumanIris";
 import { resolveHumanEye } from "../skin-appearance/resolveHumanEye";
 import type { IHumanSkinWeightBinding } from "./IHumanSkinWeightBinding";
 import type { IRegisteredHumanConstruction } from "./IRegisteredHumanConstruction";
+import { admitHumanSkinRows } from "./admitHumanSkinRows";
 import { alignHumanSkinJoints } from "./alignHumanSkinJoints";
 import { HUMAN_LEAST_SHIFT } from "./HUMAN_LEAST_SHIFT";
 import { HUMAN_MOUTH_LINING_OWNERS } from "./HUMAN_MOUTH_LINING_OWNERS";
@@ -249,6 +250,10 @@ export function prepareHumanSkin(
       plates,
     },
   );
+  admitHumanSkinRows({
+    positions, joints: palette.length, boneIndices: bodySlots, weights: bodyWeights,
+    owners: mesh.owners, coordinates: mesh.coordinates,
+  });
   splitHumanMouthLining({
     positions,
     coordinates: mesh.coordinates,
@@ -693,7 +698,7 @@ function skinnedMesh(
     point[1] = positions[3 * v + 1]!;
     point[2] = positions[3 * v + 2]!;
     const binding: IHumanSkinWeightBinding =
-      truncateAndNormalizeWeights(tongue.weigh(point), seat);
+      truncateAndNormalizeWeights(tongue.weigh(point));
     for (let k: number = 0; k < 4; ++k) {
       const joint: string = binding.joints[k];
       let index: number | undefined = jointIndex.get(joint);
