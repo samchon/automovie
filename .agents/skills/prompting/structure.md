@@ -4,13 +4,9 @@
 
 Give each section one purpose. Give each rule one owner, the page for the work it governs. Resolve overlap and conflicts at the owner.
 
-When an existing rule covers a failure, fix the work that broke the rule. When a rule is missing or conflicts, the correction belongs at its owner and in its inbound links.
+When an existing rule covers a failure, fix the work that broke the rule. When a rule is missing or conflicts, correct it at its owner and in its inbound links. Keep no separate list of lessons.
 
-Place each lesson from finished work at the owner of the rule it adds or changes. Keep no separate list of lessons.
-
-When shortening instructions, keep every rule. Delete a sentence only after its rule lives at its owner or in an executable check.
-
-A repeat of a rule outside its owner is not a rule. Delete it, and content that [omission](documentation.md#omission) excludes, without moving it first. The exceptions are a restatement in an [entry file](#entry-files) and one on a page whose readers cannot open the owner.
+When shortening instructions, keep every rule. Delete a sentence only when its rule lives at its owner or in an executable check, or when [omission](documentation.md#omission) excludes it. Repeat a rule outside its owner only in an [entry file](#entry-files) or on a page whose readers cannot open the owner.
 
 ## Entry files
 
@@ -18,11 +14,9 @@ A repeat of a rule outside its owner is not a rule. Delete it, and content that 
 
 Use `AGENTS.md` as the sole entry file for agent instructions. Keep the root file under 200 lines. Include there the rules a reader needs across sessions or to start, and give each top-level skill a verb-led trigger.
 
-Write each `AGENTS.md` as a briefing, with the most consequential points first. It may restate a consequential rule in one line with a link to its owner. A restatement matches its owner exactly, never narrower or wider. A folder's `AGENTS.md` restates only rules that are consequential in that folder.
+Write each `AGENTS.md` as a briefing under the [writing rules](documentation.md): the most consequential points first, one point per line and a lead sentence for each group. It may restate a consequential rule in one line with a link to its owner. A restatement matches its owner exactly, never narrower or wider.
 
-Hold the briefing to the [writing rules](documentation.md): one point per line, a lead sentence for each group and no stale, trivial or vague line.
-
-Open a folder's `AGENTS.md` with a brief definition of its module: what it is, what it owns and what belongs elsewhere. Follow it with the points to note when working there, the rules and pitfalls the code cannot show.
+Open a folder's `AGENTS.md` with a brief definition of its module: what it is, what it owns and what belongs elsewhere. Follow it with the rules and pitfalls the code cannot show. Restate there only rules that are consequential in that folder.
 
 Put a rule that holds only inside one folder, such as a package, in that folder's `AGENTS.md`. When the folder's practice outgrows its `AGENTS.md`, put it in the folder's own `.agents/skills/`, routed from that `AGENTS.md`. Keep root skills for practice that holds across folders.
 
@@ -52,8 +46,6 @@ Give each resource one task and a name that describes it. Name a nested portal's
 
 ## Link direction
 
-Link from a portal to its children and from a consumer to the rule it uses. A child never links to an ancestor, and a rule never links to its consumers.
+Link from a portal to its children and from a consumer to the rule it uses. A folder's `AGENTS.md` links to the skills it applies, and a skill never links to a folder's `AGENTS.md`.
 
 Keep the link graph acyclic: no page links, directly or through other pages, back to a page that leads to it. Keep every skill page reachable from its entry `AGENTS.md`.
-
-A folder's `AGENTS.md` links to the skills it applies. A skill never links to a folder's `AGENTS.md`.
