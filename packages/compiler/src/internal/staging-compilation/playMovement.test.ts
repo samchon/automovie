@@ -83,7 +83,7 @@ describe("The movement as it is played", (): void => {
     withTimed(stage([wish]), (timed) => {
       const start: IMovement = begin(timed);
       const step: number = timed.steps.findIndex(({ stretches }) => stretches.some(({ body }) => body === CART));
-      const { movement } = valueOf(leadTargets(timed, start, step));
+      const { movement } = leadTargets(timed, start, step);
       const [, way] = cartAt(timed, movement, 2);
       near(cartAt(timed, movement, 1)[0], cartAt(timed, start, 1)[0], slack, "the turn while it touches");
       near(cartAt(timed, movement, 2)[0], degrees(way), slack, "the turn at the last touch");

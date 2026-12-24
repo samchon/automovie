@@ -31,6 +31,7 @@ import { raiseFrames } from "./raiseFrames";
 import { runRounds } from "./runRounds";
 import { scoreMovement } from "./scoreMovement";
 import { uniteSpans } from "./uniteSpans";
+import { valueOrBefore } from "./valueOrBefore";
 
 /**
  * Move the masses of one step and correct its joints until both fit, and keep the best movement.
@@ -66,10 +67,7 @@ export function settleStep(
   stretch: (
     violations: readonly AutoMovieKinematicsBaseChecking.IViolation[],
   ) => IRetiming,
-  renew: (movement: IMovement) => IAutoMovieStagingResult<ITimed> = () => ({
-    success: true,
-    value: declared,
-  }),
+  renew: (movement: IMovement) => ITimed = () => declared,
 ): IAutoMovieStagingResult<ISettled | IRetimed> {
   let played: number = 0;
   const settled: IAutoMovieStagingResult<
@@ -112,11 +110,8 @@ export function settleStep(
     lists: ILists,
   ): IAutoMovieStagingResult<IStepRound | IRetimed> {
     const read: IMovement = best?.corrected.movement ?? led;
-    const own: IAutoMovieStagingResult<ITimed> = best === null
-      ? { success: true, value: declared }
-      : renew(read);
-    if (!own.success) return own;
-    const { timed, release } = holdFindings(own.value);
+    const own: ITimed = best === null ? declared : renew(read);
+    const { timed, release } = holdFindings(own);
     // An influence is measured along the way that the bodies have now, so each round measures it again.
     const outside: IMovement["outside"] = measureOutside(
       timed,
@@ -127,23 +122,34 @@ export function settleStep(
     const begin: IMovement = outside === start.outside
       ? start
       : { ...start, outside };
-    const moved: ReturnType<typeof moveMasses> = moveMasses(
-      timed,
-      begin,
-      read.pieces,
-      step,
-      targets,
-      lists.masses,
-      `/${played++}`,
+    const place = ["bodies", bodiesOfStep(timed, step)[0]!] as const;
+    // Without masses their roots stay on the first way, and without a detour the bodies on their own.
+    const moved = valueOrBefore(
+      timed.passes,
+      place,
+      moveMasses(
+        timed,
+        begin,
+        read.pieces,
+        step,
+        targets,
+        lists.masses,
+        `/${played++}`,
+      ),
+      { movement: begin, held: [] },
     );
-    if (!moved.success) return moved;
-    const around: IAutoMovieStagingResult<IMovement> = best === null && moved.value.movement === begin
-      ? { success: true, value: { ...led, outside } }
-      : leadAround(timed, moved.value.movement, step, lists.gaps);
-    if (!around.success) return around;
+    const around: IMovement =
+      best === null && moved.movement === begin
+        ? { ...led, outside }
+        : valueOrBefore(
+            timed.passes,
+            place,
+            leadAround(timed, moved.movement, step, lists.gaps),
+            moved.movement,
+          );
     const corrected: IAutoMovieStagingResult<ICorrected> = correctSpans(
       timed,
-      around.value,
+      around,
       step,
       targets,
       {
@@ -181,7 +187,7 @@ export function settleStep(
     const pairs: ReturnType<typeof listPairs> = listPairs(
       timed,
       step,
-      around.value.gaps ?? lists.gaps,
+      around.gaps ?? lists.gaps,
       distances.measured,
       true,
     );
@@ -200,9 +206,9 @@ export function settleStep(
         },
         grown: [...(isAsked ? ["momentum" as const] : []), ...nearer],
         open: [...(isMoved || isAsked ? ["momentum" as const] : []), ...nearer],
-        timed: own.value,
+        timed: own,
         corrected: corrected.value,
-        held: moved.value.held,
+        held: moved.held,
         tipped: tipped.violations,
         rounds: stretched.rounds,
         release,

@@ -44,13 +44,14 @@ import { unitOf } from "./unitOf";
  * from above without any limit too.
  *
  * A course that cannot be followed as it is stated has the nearest way beside its finding, and that
- * one is laid.
+ * one is laid. One that leaves no way at all costs its own statement alone: every other way stands beside
+ * its finding.
  */
 export function layWays(props: {
   readonly passes: IPasses;
   readonly staging: IAutoMovieResolvedStaging;
   readonly reads: IAutoMovieResolvedReads;
-}): IAutoMovieStagingResult<readonly IWay[]> {
+}): IAutoMovieStagingResult<readonly IWay[], readonly IWay[]> {
   const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [];
   const ways: IWay[] = [];
   props.staging.statements.forEach(
@@ -81,7 +82,7 @@ export function layWays(props: {
     },
   );
   return errors.length > 0
-    ? { success: false, value: null, errors }
+    ? { success: false, value: ways, errors }
     : { success: true, value: ways };
 }
 

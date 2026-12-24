@@ -37,6 +37,7 @@ import { passedTimes } from "./passedTimes";
 import { placeFinding } from "./placeFinding";
 import { playWay } from "./playWay";
 import { settleMoments } from "./settleMoments";
+import { silenceReading } from "./silenceReading";
 
 /**
  * Give every moment its second, and every way its time.
@@ -61,6 +62,9 @@ import { settleMoments } from "./settleMoments";
  *
  * A contact with something that moves gets the earliest second that its bounds allow. Who goes there
  * waits for its target until a round has found where both meet.
+ *
+ * A path that cannot be played at its seconds is told and left out, and the times are set once more
+ * without it, because it asks for none any more.
  *
  * An event and a choice that no leg has decided never come. What waits for one does not happen, and
  * the answer holds the staging as it is played without it. What has passed keeps its second to the
@@ -151,7 +155,7 @@ export function setTimes(props: {
     : passes.findReads(`${unit}/settled`, { staging: settled });
   if (!reads.success) return reads;
 
-  const errors: IPasses.IFinding[] = [];
+  const failed: Map<number, readonly IPasses.IFinding[]> = new Map();
   const played: IPlayedWay[] = [];
   for (const way of ways) {
     if (settled.statements[way.statement]!.statement.type !== "path") continue;
@@ -168,9 +172,21 @@ export function setTimes(props: {
       seconds: schedule.seconds,
     });
     if (one.success) played.push(one.value);
-    else errors.push(...one.errors.map((error) => placeFinding(settled, way.statement, error)));
+    else failed.set(way.statement, one.errors);
   }
-  if (errors.length > 0) return { success: false, value: null, errors };
+  if (failed.size > 0) {
+    // Each turn leaves out one path at least, so there are no more turns than paths.
+    const rest: IAutoMovieStagingResult<ITimed> = setTimes({
+      ...props,
+      ...silenceReading(props.passes, props, new Set(failed.keys())),
+      ways: ways.filter(({ statement }) => !failed.has(statement)),
+    });
+    if (rest.success)
+      for (const [statement, errors] of failed)
+        for (const error of errors)
+          rest.value.passes.tell(placeFinding(staging, statement, error));
+    return rest;
+  }
 
   const holders: IAutoMovieStagingResult<readonly AutoMovieKinematicsHolderReading.IHeld[]> = passes.readHolders(
     {

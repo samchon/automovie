@@ -42,7 +42,7 @@ const turnAt = (statements: readonly IAutoMovieStagingStatement[], seconds: read
   return withTimed({ ...drive, bodies: [...drive.bodies, arm] }, (timed: ITimed): readonly number[] => {
     const body: number = timed.staging.bodies.findIndex(({ id }) => id === "arm");
     let movement: IMovement = { ...valueOf(layBase(timed)), led: [], corrections: [], masses: [] };
-    for (const step of timed.steps.keys()) ({ movement } = valueOf(leadTargets(timed, movement, step)));
+    for (const step of timed.steps.keys()) ({ movement } = leadTargets(timed, movement, step));
     const curve = movement.pieces.find((one) => one.body === body)!.coordinates[0]!;
     return seconds.map((second) => {
       const value: Float64Array = new Float64Array(1);

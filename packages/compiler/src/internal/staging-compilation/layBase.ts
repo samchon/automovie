@@ -18,6 +18,7 @@ import { layRates } from "./layRates";
 import { layRolling } from "./layRolling";
 import { locateFindings } from "./locateFindings";
 import { overlayAdded } from "./overlayAdded";
+import { valueOrBefore } from "./valueOrBefore";
 
 /**
  * Lay what is stated: bases, ways, and the places of what rests or is held.
@@ -27,6 +28,9 @@ import { overlayAdded } from "./overlayAdded";
  * are laid again with better ways, as often as such bodies lead one another. What runs at a rate goes
  * over the bases, because it begins where they have led. What is locked stands before anything hangs
  * on it.
+ *
+ * A rate, a lock or a rolling part that cannot be laid is told and left out, and everything else is laid
+ * without it. Only roots without any place leave no movement.
  */
 export function layBase(timed: ITimed): IAutoMovieStagingResult<ILaidBase> {
   const { id } = timed.staging.staging;
@@ -36,43 +40,40 @@ export function layBase(timed: ITimed): IAutoMovieStagingResult<ILaidBase> {
   // The ways to come hang on the seconds alone, so their number is known from the first answer on.
   const { rounds } = ways.value;
   for (let round: number = 0; round < rounds; ++round) {
-    const below: IAutoMovieStagingResult<IStatedLayer> = layStated(
+    const below: IStatedLayer = layStated(
       timed,
       `${id}/carried/${round}`,
       ways.value.carried,
       null,
     );
-    if (!below.success) return below;
-    ways =
-      carryBases(timed, overlayAdded(below.value.stated, below.value.added));
+    ways = carryBases(timed, overlayAdded(below.stated, below.added));
   }
   // What an earlier answer has missed may be there in the last one.
   findingsOf(ways).forEach((finding) => timed.passes.tell(finding));
-  const laid: IAutoMovieStagingResult<IStatedLayer> = layStated(
+  const { stated, added }: IStatedLayer = layStated(
     timed,
     id,
     ways.value.carried,
     (finding) => timed.passes.tell(finding),
   );
-  if (!laid.success) return laid;
-  const { stated, added } = laid.value;
-  const stood: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = keepLocks(
-    timed,
-    overlayAdded(stated, added),
+  const whole: readonly IAutoMovieResolvedPieces[] = overlayAdded(
+    stated,
+    added,
   );
-  if (!stood.success) return stood;
   const carried: IAutoMovieStagingResult<IMadeMovement.ICarried> = carryRoots(
     timed,
-    stood.value,
+    valueOrBefore(timed.passes, [], keepLocks(timed, whole), whole),
     [],
   );
   if (!carried.success) return carried;
-  const rolled: ReturnType<typeof layRolling> = layRolling(
-    timed,
-    carried.value.pieces,
-    timed.rolling,
+  const rolled = valueOrBefore<
+    Pick<IMadeMovement.IRolled, "pieces" | "findings">
+  >(
+    timed.passes,
+    [],
+    layRolling(timed, carried.value.pieces, timed.rolling),
+    { pieces: carried.value.pieces, findings: [] },
   );
-  if (!rolled.success) return rolled;
   return {
     success: true,
     value: {
@@ -83,8 +84,8 @@ export function layBase(timed: ITimed): IAutoMovieStagingResult<ILaidBase> {
       taken: [],
       runs: [],
       outside: EMPTY_OUTSIDE,
-      pieces: rolled.value.pieces,
-      slips: rolled.value.findings,
+      pieces: rolled.pieces,
+      slips: rolled.findings,
     },
   };
 }
@@ -105,7 +106,7 @@ function layStated(
   unit: string,
   carried: readonly IAutoMovieResolvedPieces[],
   tell: ((finding: IPasses.IFinding) => void) | null,
-): IAutoMovieStagingResult<IStatedLayer> {
+): IStatedLayer {
   const { passes, staging, schedule, tracks } = timed;
   const based = passes.layBase(unit, { staging, schedule, carried, tracks });
   if (tell)
@@ -120,20 +121,14 @@ function layStated(
           (one) => one.coordinate,
         ),
       )
-    ) {
-      const laid: IAutoMovieStagingResult<IAutoMovieResolvedPieces> = layRates(
-        timed,
+    )
+      own = valueOrBefore(
+        { tell: tell ?? (() => undefined) },
+        ["bodies", entry.body],
+        layRates(timed, own, coordinate, -Infinity),
         own,
-        coordinate,
-        -Infinity,
       );
-      if (!laid.success) return laid;
-      own = laid.value;
-    }
     stated.push(own);
   }
-  return {
-    success: true,
-    value: { stated, added: layAdded(timed, stated, null) },
-  };
+  return { stated, added: layAdded(timed, stated, null) };
 }

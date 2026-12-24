@@ -61,7 +61,7 @@ const placeOf = (timed: ITimed, pieces: readonly IAutoMovieResolvedPieces[], bod
 
 const play = (staging: IAutoMovieStaging, work: (timed: ITimed, movement: IMovement) => void): void =>
   withTimed(staging, (declared) => {
-    const played = valueOf(playSteps(declared, { durations: [], limits: new Map(), wanted: [], counts: new Map() }, null));
+    const played = playSteps(declared, { durations: [], limits: new Map(), wanted: [], counts: new Map() }, null);
     assert.ok(played.type === "played", "the seconds stand");
     work(played.timed, played.movement);
   });

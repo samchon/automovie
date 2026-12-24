@@ -6,6 +6,7 @@ import type { ILooseRun } from "./ILooseRun";
 import type { IMovement } from "./IMovement";
 import type { IOpenedLeg } from "./IOpenedLeg";
 import type { ITimed } from "./ITimed";
+import { bodiesOfRequest } from "./bodiesOfRequest";
 import { continueRuns } from "./continueRuns";
 import { findingsOf } from "./findingsOf";
 import { loadRuns } from "./loadRuns";
@@ -13,13 +14,14 @@ import { looseKey } from "./looseKey";
 import { momentKeys } from "./momentKeys";
 import { playMovement } from "./playMovement";
 import { simulateLoose } from "./simulateLoose";
+import { tellAt } from "./tellAt";
 
 /**
  * Run the loose things of one step behind the movement of the bodies that lead them, and lay each run into
  * the movement before the next one reads it.
  *
  * A run goes on from the one that ends where it begins. At the begin of a leg that is what the legs before
- * have finished.
+ * have finished. One that cannot be laid into the movement is told, and the next one goes on without it.
  *
  * @param movement The movement in which the bodies of the step are settled.
  * @param leg Where the leg begins, or `null` for a movement that goes on from nothing.
@@ -29,7 +31,7 @@ export function playRuns(
   movement: IMovement,
   step: number,
   leg: Pick<IOpenedLeg, "loose"> | null,
-): IAutoMovieStagingResult<IMovement> {
+): IMovement {
   const { passes, staging, schedule: { seconds }, steps, requests, begin } = timed;
   let played: IMovement = movement;
   for (const { request: number, from, to } of steps[step]!.runs) {
@@ -55,8 +57,13 @@ export function playRuns(
       ...played,
       runs: [...played.runs, laid],
     });
-    if (!next.success) return next;
+    if (!next.success) {
+      next.errors.forEach(
+        tellAt(passes, ["bodies", bodiesOfRequest(request)[0]!]),
+      );
+      continue;
+    }
     played = { ...next.value, outside: loadRuns(timed, next.value, [laid]) };
   }
-  return { success: true, value: played };
+  return played;
 }

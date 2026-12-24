@@ -14,12 +14,14 @@ import { findTargets } from "./findTargets";
 import { fitRates } from "./fitRates";
 import { holdFindings } from "./holdFindings";
 import { layApproaches } from "./layApproaches";
+import { placeFinding } from "./placeFinding";
 import { planApproaches } from "./planApproaches";
 import { poseTarget } from "./poseTarget";
 import { rankTargets } from "./rankTargets";
 import { readPose } from "./readPose";
 import { straightWays } from "./straightWays";
 import { turnStrikes } from "./turnStrikes";
+import { valueOrBefore } from "./valueOrBefore";
 import { weighTargets } from "./weighTargets";
 
 /**
@@ -36,7 +38,8 @@ import { weighTargets } from "./weighTargets";
  * A strike whose struck body leaves as it is stated is turned along the push that this needs before its
  * pose is solved, and that pose tells the speed with which it has to arrive.
  *
- * Without such a target the movement stays as it is.
+ * Without such a target the movement stays as it is. A target that finds no pose is told at its statement
+ * and left out, and each further part that finds nothing leaves what was there before it.
  *
  * @param start The movement with everything that earlier steps have finished.
  */
@@ -44,26 +47,48 @@ export function leadTargets(
   declared: ITimed,
   start: IMovement,
   step: number,
-): IAutoMovieStagingResult<ILed> {
+): ILed {
   const found: readonly ITarget[] = findTargets(declared, step);
   if (found.length === 0)
-    return { success: true, value: { timed: declared, renew: () => ({ success: true, value: declared }), movement: start, targets: [], plans: [], assumed: [] } };
-  const turned: ReturnType<typeof turnStrikes> = turnStrikes(
-    declared,
-    start,
-    found.flatMap(({ statements }) => statements),
+    return {
+      timed: declared,
+      renew: () => declared,
+      movement: start,
+      targets: [],
+      plans: [],
+      assumed: [],
+    };
+  const { passes, staging } = declared;
+  /** What a part of this pass has made, or what was there before it. */
+  const madeOr = <Value>(
+    answer: IAutoMovieStagingResult<Value, unknown>,
+    before: Value,
+  ): Value =>
+    valueOrBefore(
+      passes,
+      ["bodies", declared.steps[step]!.stretches[0]!.body],
+      answer,
+      before,
+    );
+  const { timed: facing, strikes } = madeOr(
+    turnStrikes(
+      declared,
+      start,
+      found.flatMap(({ statements }) => statements),
+    ),
+    { timed: declared, strikes: [] },
   );
-  if (!turned.success) return turned;
-  const { timed: facing, strikes } = turned.value;
   let timed: ITimed = facing;
   const ranks: readonly number[] = rankTargets(timed.reads, found);
-  const weighed: ReturnType<typeof weighTargets> = weighTargets(
-    timed,
-    start,
-    step,
-    found.map(({ second }) => second),
+  const weighed = madeOr(
+    weighTargets(
+      timed,
+      start,
+      step,
+      found.map(({ second }) => second),
+    ),
+    new Map(),
   );
-  if (!weighed.success) return weighed;
   let movement: IMovement = start;
   let targets: readonly IPosedTarget[] = [];
   let plans: readonly IApproachPlan[] = [];
@@ -97,67 +122,57 @@ export function leadTargets(
         target,
         targets,
         solved,
-        weighed.value.get(target.second) ?? [],
+        weighed.get(target.second) ?? [],
       );
-      if (!one.success) return one;
-      if (one.value === null) continue;
+      if (!one.success)
+        one.errors.forEach((finding) =>
+          passes.tell(placeFinding(staging, target.statements[0]!, finding)),
+        );
+      if (!one.success || one.value === null) continue;
       posed.push(one.value);
       solved.push(one.value.knot);
     }
     targets = posed.sort((a, b) => a.second - b.second);
     plans = planApproaches(timed, step, targets);
-    const laid: IAutoMovieStagingResult<null> = lay();
-    if (!laid.success) return laid;
+    madeOr(lay(), null);
   }
 
-  const struck: IAutoMovieStagingResult<ITimed> = askStrikes(
+  timed = madeOr(
+    askStrikes(facing, movement, strikes, (second) =>
+      poseAt(movement, second),
+    ),
     facing,
-    movement,
-    strikes,
-    (second) => poseAt(movement, second),
   );
-  if (!struck.success) return struck;
-  timed = struck.value;
   const fitted: IPosedTarget[] = [...targets];
   for (const index of targets.keys()) {
-    const one: ReturnType<typeof fitRates> = fitRates(
-      timed,
-      movement,
-      targets,
+    const one = madeOr(fitRates(timed, movement, targets, plans, index), {
+      target: targets[index]!,
       plans,
-      index,
-    );
-    if (!one.success) return one;
-    fitted[index] = one.value.target;
-    plans = one.value.plans;
+    });
+    fitted[index] = one.target;
+    ({ plans } = one);
   }
   if (fitted.some((one, index) => one !== targets[index])) {
     targets = fitted;
-    const laid: IAutoMovieStagingResult<null> = lay();
-    if (!laid.success) return laid;
+    madeOr(lay(), null);
   }
-  const straight: ReturnType<typeof straightWays> = straightWays(
-    timed,
-    movement,
-    targets,
-    plans,
-    (poses) => {
+  // Each laying writes the movement itself, so the answer here is the one that is there already.
+  madeOr(
+    straightWays(timed, movement, targets, plans, (poses) => {
       passed = poses;
       const laid: IAutoMovieStagingResult<null> = lay();
       return laid.success ? { success: true, value: movement } : laid;
-    },
-  );
-  if (!straight.success) return straight;
-  const assumed: ReturnType<typeof assumeApproaches> = assumeApproaches(
-    timed,
+    }),
     movement,
-    targets,
-    plans,
   );
-  if (!assumed.success) return assumed;
+  const assumed = madeOr(
+    assumeApproaches(timed, movement, targets, plans),
+    [],
+  );
   release();
+  const asked: ITimed = timed;
   const renew: ILed["renew"] = (other) => {
-    if (strikes.length === 0) return { success: true, value: facing };
+    if (strikes.length === 0) return facing;
     // What stands against a strike was told with its first pose.
     const again: ReturnType<typeof askStrikes> = askStrikes(
       { ...facing, passes: { ...facing.passes, tell: () => undefined } },
@@ -165,20 +180,15 @@ export function leadTargets(
       strikes,
       (second) => poseAt(other, second),
     );
-    return again.success
-      ? { success: true, value: { ...again.value, passes: facing.passes } }
-      : again;
+    return again.success ? { ...again.value, passes: facing.passes } : asked;
   };
   return {
-    success: true,
-    value: {
-      timed,
-      renew,
-      movement,
-      targets,
-      plans,
-      assumed: [...assumed.value, ...beyond],
-    },
+    timed,
+    renew,
+    movement,
+    targets,
+    plans,
+    assumed: [...assumed, ...beyond],
   };
 
   /** All bodies as they come to a second. */
@@ -186,12 +196,12 @@ export function leadTargets(
     { pieces }: IMovement,
     second: number,
   ): ReturnType<typeof readPose> {
-    const { passes, staging, schedule: { seconds } } = facing;
+    const { schedule: { seconds } } = facing;
     return readPose({
       passes,
-      staging,
+      staging: facing.staging,
       pieces,
-      bodies: staging.bodies.keys(),
+      bodies: facing.staging.bodies.keys(),
       second,
       side: second === seconds[0] ? "right" : "left",
     });
@@ -203,8 +213,8 @@ interface ILed {
   /** The staging in which each strike is asked for what its struck body needs. */
   readonly timed: ITimed;
 
-  /** The same for the poses of another movement. */
-  readonly renew: (movement: IMovement) => IAutoMovieStagingResult<ITimed>;
+  /** The same for the poses of another movement. Where it finds no speed there, that of the first poses stays. */
+  readonly renew: (movement: IMovement) => ITimed;
 
   readonly movement: IMovement;
 

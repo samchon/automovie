@@ -6,6 +6,7 @@ import type {
 import type { IFoundTouch } from "./IFoundTouch";
 import type { ILegAsked } from "./ILegAsked";
 import type { ILegPlayed } from "./ILegPlayed";
+import type { ILegRead } from "./ILegRead";
 import type { ILooseRun } from "./ILooseRun";
 import type { IPassState } from "./IPassState";
 import type { IPasses } from "./IPasses";
@@ -14,12 +15,14 @@ import type { ITimed } from "./ITimed";
 import type { IWay } from "./IWay";
 import { TOUCHES_OF_BODY } from "./TOUCHES_OF_BODY";
 import { findTouches } from "./findTouches";
+import { findingsOf } from "./findingsOf";
 import { finishedSeconds } from "./finishedSeconds";
 import { keepTouches } from "./keepTouches";
 import { layTouches } from "./layTouches";
 import { layWays } from "./layWays";
 import { playSteps } from "./playSteps";
 import { setTimes } from "./setTimes";
+import { silenceReading } from "./silenceReading";
 import { withoutTouches } from "./withoutTouches";
 import { writeMovement } from "./writeMovement";
 
@@ -28,24 +31,39 @@ import { writeMovement } from "./writeMovement";
  *
  * Each body that begins in the leg goes on from the place and the speed to which the finished movement
  * has led it. The movement is worked out again only where a distance or a limit of a rig asks for
- * other times, a counted number of times. What a round that was done again has told is gone with it.
+ * other times, a counted number of times. What a round that was done again has told is gone with it. A
+ * path of which no way could be laid is told and left out, and everything else is played.
  *
  * Bodies can meet in it without a statement of when. That is known only from the finished movement, so
  * the leg is played again with the touches that it has shown, until it shows no other ones.
  */
 export function playLeg(asked: ILegAsked): IAutoMovieStagingResult<ILegPlayed> {
-  const { staging, reads, leg } = asked;
+  const { leg } = asked;
   let told: ILegPlayed.IRemark[] = [];
   const tell: IPasses["tell"] = (finding, second) => {
     told.push({ finding, second: second ?? null });
   };
   const passes: IPasses = { ...asked.passes, tell };
-  const ways: IAutoMovieStagingResult<readonly IWay[]> = layWays({
+  const found: ReturnType<typeof layWays> = layWays({
     passes,
-    staging,
-    reads,
+    staging: asked.staging,
+    reads: asked.reads,
   });
-  if (!ways.success) return ways;
+  findingsOf(found).forEach((finding) => passes.tell(finding));
+  const ways: readonly IWay[] = found.value;
+  const { staging, reads }: ILegRead = silenceReading(
+    passes,
+    asked,
+    new Set(
+      asked.staging.statements.flatMap(({ statement }, number) =>
+        statement.type === "path" &&
+        statement.course.type !== "rate" &&
+        !ways.some((way) => way.statement === number)
+          ? [number]
+          : [],
+      ),
+    ),
+  );
   const laid: readonly ILegPlayed.IRemark[] = told;
 
   /** Set the times. What the steps tell afterwards is kept with its second, beside what the plan has told. */
@@ -62,7 +80,7 @@ export function playLeg(asked: ILegAsked): IAutoMovieStagingResult<ILegPlayed> {
     const timed: IAutoMovieStagingResult<ITimed> = setTimes({
       passes,
       ...rest,
-      ways: ways.value,
+      ways,
       state,
     });
     return timed.success
@@ -113,10 +131,9 @@ export function playLeg(asked: ILegAsked): IAutoMovieStagingResult<ILegPlayed> {
       solve,
       asked,
     );
-    if (!one.success) return one;
-    if (one.value.type !== "played") {
-      const next: IPassState = one.value.state;
-      if ((next.touches ?? []).length === 0) ({ timed, state } = one.value);
+    if (one.type !== "played") {
+      const next: IPassState = one.state;
+      if ((next.touches ?? []).length === 0) ({ timed, state } = one);
       else {
         // Other seconds are another movement, whose touches count anew. Such rounds are counted themselves.
         const renewed: ReturnType<typeof renew> = renew(timed, {
@@ -128,11 +145,11 @@ export function playLeg(asked: ILegAsked): IAutoMovieStagingResult<ILegPlayed> {
       }
       continue;
     }
-    const { distances, ...played } = one.value;
+    const { distances, ...played } = one;
     const runs: readonly ILooseRun[] = played.loose.flatMap(
       (course) => course.runs,
     );
-    const found: ReturnType<typeof findTouches> = findTouches(played.timed, {
+    const met: ReturnType<typeof findTouches> = findTouches(played.timed, {
       pieces: played.movement.pieces,
       measured: distances.measured,
       touches: state.touches ?? [],
@@ -147,19 +164,19 @@ export function playLeg(asked: ILegAsked): IAutoMovieStagingResult<ILegPlayed> {
     });
     const rounds: number = state.counts.get(TOUCHES) ?? 0;
     if (
-      found.touches !== null &&
+      met.touches !== null &&
       rounds < TOUCHES_OF_BODY * staging.bodies.length
     ) {
       const next: ReturnType<typeof renew> = renew(timed, {
         ...withoutTouches(state, staging),
-        touches: found.touches,
+        touches: met.touches,
         counts: new Map([...state.counts, [TOUCHES, rounds + 1]]),
       });
       if (!next.success) return next;
       ({ timed, state } = next.value);
       continue;
     }
-    const open: readonly IAutoMovieStagingReportRound[] = found.changed.map(
+    const open: readonly IAutoMovieStagingReportRound[] = met.changed.map(
       ({ touch: { a, b, second }, speed }) => ({
         work: "meeting",
         bodies: [...new Set([a, b].map(({ body }) => staging.bodies[body]!.id))],

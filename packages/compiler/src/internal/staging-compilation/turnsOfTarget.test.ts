@@ -61,7 +61,7 @@ const spin = (ranges: readonly [number, number], count: number, up?: number): Re
   };
   return withTimed(staging, (timed: ITimed) => {
     const start: IMovement = { ...valueOf(layBase(timed)), led: [], corrections: [], masses: [] };
-    const { targets: [target] } = valueOf(leadTargets(timed, start, 0));
+    const { targets: [target] } = leadTargets(timed, start, 0);
     const from: IAutoMovieResolvedPose = valueOf(
       readPose({ passes: timed.passes, staging: timed.staging, pieces: start.pieces, bodies: [0], second: 0, side: "right" }),
     );

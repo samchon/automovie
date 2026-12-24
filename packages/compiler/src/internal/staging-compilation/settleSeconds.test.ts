@@ -125,7 +125,7 @@ const settle = (staging: IAutoMovieStaging, more: (timed: ITimed) => readonly IA
     for (let asked: number = 0; ; ++asked) {
       const base = { ...valueOf(layBase(timed)), led: [], corrections: [], masses: [] };
       const all = [...timed.steps.keys()].map((step) => {
-        const { movement, targets, plans } = valueOf(leadTargets(timed, base, step));
+        const { movement, targets, plans } = leadTargets(timed, base, step);
         return valueOf(settleSeconds(timed, state, step, movement.pieces, [...valueOf(boundApproaches(timed, movement, targets, plans)), ...more(timed)], solve));
       });
       const next: IRetimed | undefined = all.flatMap((one) => one.next ?? [])[0];

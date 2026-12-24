@@ -11,6 +11,7 @@ import type { AutoMovieKinematicsFrameReading } from "@automovie/kinematics";
 
 import { DIRECTIONS } from "./DIRECTIONS";
 import type { IMovement } from "./IMovement";
+import type { IPasses } from "./IPasses";
 import type { ISolvedKnot } from "./ISolvedKnot";
 import type { IStated } from "./IStated";
 import type { ITimed } from "./ITimed";
@@ -23,6 +24,7 @@ import { locateStatement } from "./locateStatement";
 import { nameSecond } from "./nameSecond";
 import { nearTarget } from "./nearTarget";
 import { orderKept } from "./orderKept";
+import { placeFinding } from "./placeFinding";
 import { placeFramesIn } from "./placeFramesIn";
 import { readPose } from "./readPose";
 import { rootGiver } from "./rootGiver";
@@ -43,6 +45,8 @@ import { statedUntil } from "./statedUntil";
  * A moment that never comes gives no value. Then the one at the begin of the statement counts, and a
  * finding says so.
  *
+ * A value that cannot be found is told at its statement and stays open, and all others are found.
+ *
  * The answer is for solves alone. The report compares the movement with what was declared.
  *
  * @param pieces The movement, with what was finished before `begin`.
@@ -52,9 +56,16 @@ export function settleKept(
   timed: ITimed,
   { pieces }: Pick<IMovement, "pieces">,
   begin: number,
-): IAutoMovieStagingResult<ITimed> {
+): ITimed {
   const { passes, staging, reads, schedule } = timed;
   const { seconds } = schedule;
+  const tellFor = (
+    statement: number,
+    errors: readonly IPasses.IFinding[],
+  ): void =>
+    errors.forEach((finding) =>
+      passes.tell(placeFinding(staging, statement, finding)),
+    );
   const startOf = (statement: number): number => {
     const { from } = staging.statements[statement]!;
     return from === -1 ? Number.NaN : seconds[from]!;
@@ -80,7 +91,7 @@ export function settleKept(
       },
     ),
   );
-  if (open.size === 0) return { success: true, value: timed };
+  if (open.size === 0) return timed;
 
   const solved: ISolvedKnot[] = [];
   const poseAt = (
@@ -116,7 +127,10 @@ export function settleKept(
       missing,
       settled,
     );
-    if (!found.success) return found;
+    if (!found.success) {
+      tellFor(statement, found.errors);
+      continue;
+    }
     never.set(statement, found.value);
     passes.tell(stagingFinding({
       kind: "undecided",
@@ -157,7 +171,10 @@ export function settleKept(
             : [],
         ),
       );
-      if (!knot.success) return knot;
+      if (!knot.success) {
+        tellFor(step.for[0]!.statement, knot.errors);
+        continue;
+      }
       solved.push(knot.value);
     }
     for (const { statement, value } of step.for) {
@@ -168,7 +185,10 @@ export function settleKept(
         [own],
         seconds,
       );
-      if (!found.success) return found;
+      if (!found.success) {
+        tellFor(statement, found.errors);
+        continue;
+      }
       const before: IFound | undefined = laid.get(statement);
       laid.set(
         statement,
@@ -182,7 +202,7 @@ export function settleKept(
       );
     }
   }
-  return { success: true, value: withValues(timed, laid) };
+  return withValues(timed, laid);
 
   function isLater(statement: number, { moment }: Value): boolean {
     return isSolved(staging.statements[statement]!) &&

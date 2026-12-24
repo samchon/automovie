@@ -30,7 +30,7 @@ function settle(added: readonly IAutoMovieStagingStatement[], begin: number = -I
   return withTimed(createDrive(added), (timed) => {
     const told: IPasses.IFinding[] = [];
     const heard: ITimed = { ...timed, passes: { ...timed.passes, tell: (finding) => told.push(finding) } };
-    const settled: ITimed = valueOf(settleKept(heard, valueOf(layBase(heard)), begin));
+    const settled: ITimed = settleKept(heard, valueOf(layBase(heard)), begin);
     const frame = settled.staging.statements[FIRST]!.frames[0]!;
     return {
       isSame: settled === heard,

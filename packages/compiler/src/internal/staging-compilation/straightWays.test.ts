@@ -43,7 +43,7 @@ const draw = (straight: number | undefined, to: IAutoMovieVector3): IDrawn => {
   return withTimed(staging, (timed: ITimed): IDrawn => {
     const told: IPasses.IFinding[] = [];
     const start: IMovement = { ...valueOf(layBase(timed)), led: [], corrections: [], masses: [] };
-    const { movement } = valueOf(leadTargets({ ...timed, passes: { ...timed.passes, tell: (finding) => void told.push(finding) } }, start, 0));
+    const { movement } = leadTargets({ ...timed, passes: { ...timed.passes, tell: (finding) => void told.push(finding) } }, start, 0);
     const tip = timed.staging.statements.at(-1)!.frames[1]!;
     return {
       told: told.filter(({ segments }) => segments.includes("straight")),

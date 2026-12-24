@@ -13,11 +13,13 @@ import { bodiesOfFrame } from "./bodiesOfFrame";
 import { chainCurves } from "./chainCurves";
 import { ledInStep } from "./ledInStep";
 import { lineCurve } from "./lineCurve";
+import { locateStatement } from "./locateStatement";
 import { meetByRoot } from "./meetByRoot";
 import { overwriteCurve } from "./overwriteCurve";
 import { playMovement } from "./playMovement";
 import { readPose } from "./readPose";
 import { statementInterval } from "./statementInterval";
+import { tellAt } from "./tellAt";
 
 /**
  * Lead each root that only its mass will carry straight from one wished place to the next.
@@ -85,8 +87,15 @@ export function firstWay(
         wish,
         body,
       );
-      if (!met.success) return met;
-      places.push({ second, root: rootOf(met.value, body) });
+      // A wish that the root cannot meet costs its own place alone.
+      if (!met.success)
+        met.errors.forEach(
+          tellAt(
+            passes,
+            locateStatement(staging.staging.statements, wish.address),
+          ),
+        );
+      else places.push({ second, root: rootOf(met.value, body) });
     }
     if (interval.end < life.end && places.at(-1)!.second < interval.end) {
       const next: IAutoMovieStagingResult<IAutoMovieResolvedPose> = read(
