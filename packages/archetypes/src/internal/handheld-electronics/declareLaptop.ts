@@ -10,7 +10,7 @@ import { touching } from "../contact-surfaces/touching";
 import { paintedMark } from "../device-parts/paintedMark";
 import { placeAt } from "../device-parts/placeAt";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
-import { KEYBOARD_HARDWARE_PITCH } from "./KEYBOARD_HARDWARE_PITCH";
+import { KEYBOARD_HARDWARE_BLOCK } from "./KEYBOARD_HARDWARE_BLOCK";
 import { KEYBOARD_HARDWARE_ROWS } from "./KEYBOARD_HARDWARE_ROWS";
 import { declareKeyboard } from "./declareKeyboard";
 
@@ -72,7 +72,7 @@ export function declareLaptop(
   const strip =
     palmRest &&
       // A cap stands half a gap behind the strip, and the trackpad keeps to it.
-      declarePalmRest(palmRest, (build.gap / 2) * KEYBOARD_HARDWARE_PITCH, colors.trackpad);
+      declarePalmRest(palmRest, (build.gap / 2) * KEYBOARD_HARDWARE_BLOCK.pitch, colors.trackpad);
   const picture = paintedMark<Dimension>(
     "display",
     "lid",

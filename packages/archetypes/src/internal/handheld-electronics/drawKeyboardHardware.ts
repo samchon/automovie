@@ -5,7 +5,6 @@ import { specimenChoice } from "../authored-measures/specimenChoice";
 import { DESKTOP_KEYBOARD_MODELS } from "./DESKTOP_KEYBOARD_MODELS";
 import type { IKeyboardHardwareInputs } from "./IKeyboardHardwareInputs";
 import { KEYBOARD_HARDWARE_BLOCK } from "./KEYBOARD_HARDWARE_BLOCK";
-import { KEYBOARD_HARDWARE_PITCH } from "./KEYBOARD_HARDWARE_PITCH";
 import { KEYBOARD_HARDWARE_UNITS } from "./KEYBOARD_HARDWARE_UNITS";
 import { LAPTOP_MODELS } from "./LAPTOP_MODELS";
 
@@ -55,8 +54,8 @@ export function drawKeyboardHardware(
       height: { operator: "-", left: { dimension: "closedHeight" }, right: { dimension: "lidThickness" } },
     } : {},
     constraints: [
-      { terms: { depth: 1, margin: -1 }, minimum: KEYBOARD_HARDWARE_BLOCK.depth * KEYBOARD_HARDWARE_PITCH, reason: "All five key rows fit behind the typing edge." },
-      { terms: { width: 1, margin: -2 }, minimum: KEYBOARD_HARDWARE_BLOCK.width * KEYBOARD_HARDWARE_PITCH, reason: "The ANSI block spans fifteen key pitches." },
+      { terms: { depth: 1, margin: -1 }, minimum: KEYBOARD_HARDWARE_BLOCK.depth * KEYBOARD_HARDWARE_BLOCK.pitch, reason: "All five key rows fit behind the typing edge." },
+      { terms: { width: 1, margin: -2 }, minimum: KEYBOARD_HARDWARE_BLOCK.width * KEYBOARD_HARDWARE_BLOCK.pitch, reason: "The ANSI block spans fifteen key pitches." },
     ],
     choices: {
       sizes: specimenChoice<Dimension>(

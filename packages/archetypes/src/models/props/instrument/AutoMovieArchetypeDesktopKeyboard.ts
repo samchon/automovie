@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { DESKTOP_KEYBOARD_BUILD } from "../../../internal/handheld-electronics/DESKTOP_KEYBOARD_BUILD";
-import { KEYBOARD_HARDWARE_PITCH } from "../../../internal/handheld-electronics/KEYBOARD_HARDWARE_PITCH";
+import { KEYBOARD_HARDWARE_BLOCK } from "../../../internal/handheld-electronics/KEYBOARD_HARDWARE_BLOCK";
 import { KEYBOARD_HARDWARE_UNITS } from "../../../internal/handheld-electronics/KEYBOARD_HARDWARE_UNITS";
 import { DESKTOP_KEYBOARD_MODELS } from "../../../internal/handheld-electronics/DESKTOP_KEYBOARD_MODELS";
 import { createDesktopKeyboardArchetype } from "../../../internal/handheld-electronics/createDesktopKeyboardArchetype";
@@ -259,7 +259,7 @@ export namespace AutoMovieArchetypeDesktopKeyboard {
   > = DESKTOP_KEYBOARD_MODELS;
 
   /** Distance between the centres of two neighbouring keys, metres. */
-  export const PITCH: number = KEYBOARD_HARDWARE_PITCH;
+  export const PITCH: number = KEYBOARD_HARDWARE_BLOCK.pitch;
 
   /** No dimension has a sampling range; every figure is a model's or the author's. */
   export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> = {};

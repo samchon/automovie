@@ -14,7 +14,6 @@ import { extrudedPart } from "../device-parts/extrudedPart";
 import { placeAt } from "../device-parts/placeAt";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
 import { KEYBOARD_HARDWARE_BLOCK } from "./KEYBOARD_HARDWARE_BLOCK";
-import { KEYBOARD_HARDWARE_PITCH } from "./KEYBOARD_HARDWARE_PITCH";
 import { KEYBOARD_HARDWARE_ROWS } from "./KEYBOARD_HARDWARE_ROWS";
 
 type Dimension = AutoMovieArchetypeDesktopKeyboard.Dimension;
@@ -62,7 +61,7 @@ export function declareKeyboard(
     Dimension
   >[])[] = [],
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeDesktopKeyboard.Affordance, Dimension> {
-  const pitch = KEYBOARD_HARDWARE_PITCH;
+  const { pitch } = KEYBOARD_HARDWARE_BLOCK;
   const width = quantity<Dimension>("width");
   const depth = quantity<Dimension>("depth");
   const height = quantity<Dimension>("height");
