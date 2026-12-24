@@ -672,9 +672,10 @@ export function installHumanModel(
                 { type: "dressing", id: member.id },
               ], layers, cut, readSection));
               const neutral: IProjection<"wearer"> = results.wearer!();
-              if (!cuts.success || !neutral.success) return {
+              const untold = cuts.success ? [] : cuts.errors;
+              if (!cuts.value?.length || !neutral.success) return {
                 success: false, value: null,
-                errors: [...(cuts.success ? [] : cuts.errors), ...(neutral.success ? [] : neutral.errors)],
+                errors: [...untold, ...(neutral.success ? [] : neutral.errors)],
               };
               const centers: Record<string, IAutoMovieVector3> = {};
               const sections: ISurface["sections"] = surface()?.sections;
@@ -683,15 +684,18 @@ export function installHumanModel(
                   "type" in at && at.type === "section" && sections && Object.hasOwn(sections, at.name)
                 )
                   Object.defineProperty(centers, at.name, { value: sections[at.name], enumerable: true });
-              return placement(context, { input: {
+              const placed: IProjection<"layers"> = placement(context, { input: {
                 neutral: neutral.value, cuts: cuts.value, centers, vertices,
                 stance: (surfaceOfLender || surface() ? undefined : member.field("stance")?.value) ?? [],
-                supports: layers.map((
+                supports: layers.slice(0, cuts.value.length).map((
                   layer: IAutoMovieCompilerQueryContext.IData<IAutoMovieDressing.ILayer>,
                 ): IPlacement["supports"][number] =>
                   ({ id: layer.id, at: layer.at, clearance: layer.clearance, fabric: layer.fabric, stretch: layer.stretch,
                     ...(layer.fastened && { fastened: layer.fastened }) })),
               } });
+              return untold.length
+                ? passHumanFindings<IAutoMovieModelProducts["layers"]>({ success: false, value: null, errors: untold }, placed.value, placed)
+                : placed;
             },
             fit: (): IProjection<"fit"> => {
               const placed: IProjection<"layers"> = results.layers!();

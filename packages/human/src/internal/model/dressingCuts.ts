@@ -15,7 +15,12 @@ import { admitDressingLayers } from "./admitDressingLayers";
 import { humanFinding } from "./humanFinding";
 import { readLayerGarment } from "./readLayerGarment";
 
-/** Cut only the sections read by each garment. Retain errors in dressing order. */
+/**
+ * Cut only the sections read by each garment. Retain errors in dressing order.
+ *
+ * @returns The cuts of the layers up to the first that has none, or null where a layer
+ *   states a support or a cloth that nothing can hang on.
+ */
 export function dressingCuts(
   context: IAutoMovieCompilerQueryContext,
   owners: readonly IAutoMovieCompilerOwner[],
@@ -25,10 +30,15 @@ export function dressingCuts(
     name: string,
     target: IAutoMovieCompilerQueryContext.IData<IAutoMovieDressing["wearer"]> | undefined,
   ) => IAutoMovieResult<IAutoMovieGarmentSection, IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null>,
-): IAutoMovieResult<IAutoMovieGarmentCut[], IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null> {
+): IAutoMovieResult<
+  IAutoMovieGarmentCut[],
+  IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>,
+  IAutoMovieGarmentCut[] | null
+> {
   const errors: ReturnType<typeof admitDressingLayers> = admitDressingLayers(
     layers,
   );
+  const admitted: boolean = errors.length === 0;
   const warnings: typeof errors = [];
   const cuts: IAutoMovieGarmentCut[] = [];
   for (const [index, layer] of layers.entries()) {
@@ -90,20 +100,18 @@ export function dressingCuts(
     );
     for (const warning of result.warnings ?? [])
       warnings.push({ ...warning, segments: [...path, ...warning.segments] });
-    if (!result.success) {
-      for (const error of result.errors)
-        errors.push({ ...error, segments: [...path, ...error.segments] });
-      continue;
-    }
+    if (!result.success) for (const error of result.errors)
+      errors.push({ ...error, segments: [...path, ...error.segments] });
+    if (!result.value) continue;
     if (result.value.density !== layer.fabric.density)
       errors.push(humanFinding("human.layers", "range", [...path, "density"],
         "the support fabric density", "The cut and the fabric assign different masses."));
     if (result.value.topology === null)
       errors.push(humanFinding("human.layers", "closure", path, "a sewn topology", "A flat pattern cannot be worn."));
-    cuts.push(result.value);
+    if (cuts.length === index) cuts.push(result.value);
   }
   const told = warnings.length ? { warnings } : {};
   return errors.length
-    ? { success: false, value: null, errors, ...told }
+    ? { success: false, value: admitted ? cuts : null, errors, ...told }
     : { success: true, value: cuts, ...told };
 }
