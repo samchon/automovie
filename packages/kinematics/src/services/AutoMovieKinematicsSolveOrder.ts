@@ -1,4 +1,3 @@
-import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedOrder,
   IAutoMovieResolvedPart,
@@ -6,6 +5,8 @@ import type {
   IAutoMovieResolvedStaging,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
+
+import { orderSolve } from "../internal/solve-order/orderSolve";
 
 /** Decide what is solved together and what comes first. */
 export namespace AutoMovieKinematicsSolveOrder {
@@ -62,9 +63,6 @@ export namespace AutoMovieKinematicsSolveOrder {
    * times what they read.
    */
   export function order(props: IProps): IAutoMovieStagingResult<IAutoMovieResolvedOrder> {
-    // @todo Find who leads, take out what is carried, build the graph of who reads
-    // what, join each ring into one part and order the rest. The solve of a pose
-    // needs it, and a record of one part stays valid when another part changes.
-    return AutoMovieGeometryRefusalOperations.unwritten("AutoMovieKinematicsSolveOrder.order", props);
+    return { success: true, value: orderSolve(props) };
   }
 }

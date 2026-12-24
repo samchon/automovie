@@ -1,10 +1,11 @@
-import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedReads,
   IAutoMovieResolvedSchedule,
   IAutoMovieResolvedStaging,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
+
+import { orderStretches } from "../internal/solve-order/orderStretches";
 
 /** Decide whose movement is settled first where bodies read each other. */
 export namespace AutoMovieKinematicsStretchOrder {
@@ -52,7 +53,7 @@ export namespace AutoMovieKinematicsStretchOrder {
 
   /** Stretches that are worked on together. */
   export interface IStep {
-    /** The stretches. Several bodies are here when they read each other at one moment. */
+    /** The stretches. Several bodies are here when they read each other at the same time. */
     readonly stretches: readonly IStretch[];
 
     /** Numbers of the steps that are finished before. All are smaller than its own. */
@@ -60,21 +61,23 @@ export namespace AutoMovieKinematicsStretchOrder {
   }
 
   /**
-   * Cut the time of the bodies where one reads another, and order the pieces.
+   * Cut the time of the bodies where they wait for each other, and order the pieces.
    *
    * Three cases cover all:
    *
    * - A body that goes to a target which does not depend on it comes second. The
-   *   target's movement up to that moment is finished first.
-   * - Bodies that depend on each other at one moment are one step. Their poses
-   *   there are one solve, and nobody is first.
+   *   target's whole movement is finished first, and neither of them is cut.
+   * - Bodies that read each other only while each reads the other are one step.
+   *   Their poses there are one solve, nobody is first, and they stay whole.
    * - Bodies that depend on each other at different moments follow the time. What
    *   is read becomes a fixed place and speed of the body that was read, and
-   *   nothing later moves it.
+   *   nothing later moves it. No stretch waits for one that ends later than itself.
    *
    * So nothing is repeated until two bodies agree. What a contact does to a body
    * begins behind its moment, and only that stretch waits for the other body.
-   * What is not finished when it is read is read from its base.
+   * What is not finished when it is read is read from its base. A value that is
+   * kept from a later moment is no reading here, because it is found before all
+   * movements.
    *
    * A body that goes to a contact in `open` waits for its target up to `to`, because
    * the second is found from the whole movement of the target until then. What hangs on
@@ -86,9 +89,6 @@ export namespace AutoMovieKinematicsStretchOrder {
    * refusal. The cost grows with the readings between bodies.
    */
   export function order(props: IProps): IAutoMovieStagingResult<readonly IStep[]> {
-    // @todo Cut each body at the moments at which another one reads it, repeat
-    // until no cut is added, join what waits for each other and order the rest. A
-    // target that moves is then finished before the one that goes to it.
-    return AutoMovieGeometryRefusalOperations.unwritten("AutoMovieKinematicsStretchOrder.order", props);
+    return orderStretches(props);
   }
 }

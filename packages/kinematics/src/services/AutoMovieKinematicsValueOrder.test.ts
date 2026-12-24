@@ -34,6 +34,43 @@ describe("Order of kept values", (): void => {
     assert.deepEqual(acceptStaged(order(EXCAVATOR_DIGS_STAGING)), []);
   });
 
+  /** The lift with the turn of the hold kept from another moment, and with more statements. */
+  const keeping = (moment: string, ...more: readonly IAutoMovieStagingStatement[]): IAutoMovieStaging => ({
+    ...PERSON_LIFTS_STAGING,
+    statements: [
+      ...PERSON_LIFTS_STAGING.statements.map((statement): IAutoMovieStagingStatement =>
+        (statement.type === "relation" && statement.id === "holds"
+          ? { ...statement, hold: { turnX: { type: "open" }, turnY: { type: "kept", at: { type: "instant", id: moment } } } } : statement)),
+      ...more,
+    ],
+  });
+
+  test("a value of a later moment is one step, with what holds at that moment", (): void => {
+    const staging: IAutoMovieResolvedStaging = acceptStaged(readStaged(keeping("raised")));
+    const [step, ...others] = acceptStaged(order(keeping("raised")));
+    assert.equal(others.length, 0);
+    const names: readonly (string | undefined)[] = Array.from(step?.statements ?? [], (one) => staging.statements[one]?.address.path.at(-1));
+    // The crate has left the ground by then, and the wish for its height counts.
+    assert.ok(names.includes("high") && names.includes("holds") && names.includes("crate-rests") === false);
+  });
+
+  test("a frame that stays where another kept value puts it comes behind that value", (): void => {
+    const held = (id: string, moment: string, when: string): IAutoMovieStagingStatement => ({
+      type: "goal", id, location: PERSON_LIFTS_STAGING.location, when: { type: "moment", at: { type: "instant", id: when } },
+      aim: {
+        type: "frame", frame: { type: "body", body: "person", frame: "palm" }, hold: {},
+        in: { type: "held", frame: { type: "body", body: "person", frame: "palm" }, at: { type: "instant", id: moment } },
+      },
+    });
+    const declared: IAutoMovieStaging = {
+      ...PERSON_LIFTS_STAGING,
+      statements: [...PERSON_LIFTS_STAGING.statements.filter(({ id }) => id !== "holds" && id !== "high"), held("again", "taken", "lifted"), held("returns", "lifted", "raised")],
+    };
+    const steps = acceptStaged(order(declared));
+    const staging: IAutoMovieResolvedStaging = acceptStaged(readStaged(declared));
+    assert.deepEqual(steps.map((step) => step.for.map(({ statement }) => staging.statements[statement]?.address.path.at(-1))), [["again"], ["returns"]]);
+  });
+
   test("two frames that wait for each other are a conflict", (): void => {
     const at = { type: "instant" as const, id: "taken" };
     const goal = (id: string, body: string, frame: string, to: string, target: string): IAutoMovieStagingStatement => ({

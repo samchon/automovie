@@ -1,10 +1,11 @@
-import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedReads,
   IAutoMovieResolvedSchedule,
   IAutoMovieResolvedStaging,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
+
+import { orderValues } from "../internal/solve-order/orderValues";
 
 /** Order the values that one moment keeps for another. */
 export namespace AutoMovieKinematicsValueOrder {
@@ -55,9 +56,6 @@ export namespace AutoMovieKinematicsValueOrder {
    * It needs no pose. The cost grows with the kept values.
    */
   export function order(props: IProps): IAutoMovieStagingResult<readonly IStep[]> {
-    // @todo Build the graph of kept values and their moments, refuse its rings
-    // with their members and order the rest. A place that is taken over from
-    // another moment then stands before the solve that reads it.
-    return AutoMovieGeometryRefusalOperations.unwritten("AutoMovieKinematicsValueOrder.order", props);
+    return orderValues(props);
   }
 }
