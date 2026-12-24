@@ -3,6 +3,7 @@ import { describe, test } from "vitest";
 
 import { UNLIKE_PEOPLE } from "../../../internal/test/people/UNLIKE_PEOPLE";
 import { playActs } from "../../../internal/test/staging/playActs";
+import { statesOutcome } from "../../../internal/test/staging/statesOutcome";
 import type { IStagedCase } from "./IStagedCase";
 import { listStagedCases } from "./listStagedCases";
 
@@ -19,6 +20,10 @@ describe("Uses of the acts", async (): Promise<void> => {
 
   test("the shard names a share of them", (): void => {
     assert.ok(Number.isInteger(SHARD) && Number.isInteger(SHARDS) && SHARD >= 1 && SHARD <= SHARDS, process.env.MOTION_CASE_SHARD);
+  });
+
+  test("none is unfinished, without a contact, a goal, a way or a condition", (): void => {
+    assert.deepEqual(played.filter((one) => !statesOutcome(one.stage(UNLIKE_PEOPLE[0]!).statements)).map(({ name }) => name), []);
   });
 
   test.each(played.map((one) => [one.name, one] as const))("%s reaches what it states with unlike people", (_, one): void => {
