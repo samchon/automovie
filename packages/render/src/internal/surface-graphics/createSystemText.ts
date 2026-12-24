@@ -1,14 +1,14 @@
+import { AutoMovieGeometryTypography } from "@automovie/geometry";
 import type {
   IAutoMovieConstraintError,
+  IAutoMovieLayoutText,
   IAutoMovieResult,
   IAutoMovieSurfaceGraphicLayerText,
 } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { ISystemText } from "./ISystemText";
-import type { ITextLine } from "./ITextLine";
 import { SYSTEM_TEXT_EM } from "./SYSTEM_TEXT_EM";
-import { breakTextLines } from "./breakTextLines";
 
 /**
  * Set a text in the current browser's system UI font and script fallback, in
@@ -119,7 +119,7 @@ export function createSystemText(
         ? width
         : width / 2;
     context.fillStyle = ink;
-    lines.forEach(({ text, direction }: ITextLine, index: number): void => {
+    lines.forEach(({ text, direction }: IAutoMovieLayoutText.ITextLine, index: number): void => {
       context.direction = direction;
       context.fillText(text, x, ascent + index * pitch);
     });
@@ -157,7 +157,7 @@ const SHRINK_STEP: number = 1.05;
 
 /** Text broken into lines, in pixels of the measuring em. */
 interface ISystemTextLines {
-  readonly lines: readonly ITextLine[];
+  readonly lines: readonly IAutoMovieLayoutText.ITextLine[];
   readonly ascent: number;
   readonly pitch: number;
   /** Width of the widest line, which only a single long word takes past the box. */
@@ -185,14 +185,16 @@ function layLines(
   lineHeight: number,
   context: OffscreenCanvasRenderingContext2D,
 ): ISystemTextLines {
-  function measure({ text: line, direction }: ITextLine): TextMetrics {
+  function measure({ text: line, direction }: IAutoMovieLayoutText.ITextLine): TextMetrics {
     context.direction = direction;
     return context.measureText(line);
   }
-  const lines: readonly ITextLine[] = breakTextLines(
-    text,
-    (line: ITextLine): boolean => measure(line).width <= width,
-  );
+  const lines: readonly IAutoMovieLayoutText.ITextLine[] =
+    AutoMovieGeometryTypography.breakTextLines(
+      text,
+      (line: IAutoMovieLayoutText.ITextLine): boolean =>
+        measure(line).width <= width,
+    );
   const primary: TextMetrics = measure({ text: "M", direction: "ltr" });
   let ascent: number = primary.fontBoundingBoxAscent;
   let descent: number = primary.fontBoundingBoxDescent;

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryTypography } from "@automovie/geometry";
 import type {
   IAutoMovieConstraintError,
   IAutoMovieFont,
@@ -19,7 +20,8 @@ import { surfaceGraphicMesh } from "./surfaceGraphicMesh";
 
 /**
  * Build the text mesh with the explicit font or a picture in the system font, which
- * also stands in, with an error, for a font that the shot does not have. The
+ * also stands in, with an error, for a font that the shot does not have and for any
+ * font under a text whose letters have to be shaped, as the browser does it. The
  * system's font differs between hosts, so text without a font has a warning. Before
  * each draw the picture is taken that is sharp at the size the view shows.
  */
@@ -49,9 +51,29 @@ export function surfaceGraphicTextMesh(
       `Surface graphic text has no decoded font "${layer.font}" and is drawn in the font of the system`,
       "Name a valid shot font or omit the authored font override.",
     ));
-  if (font !== undefined) {
+  const shaped: boolean =
+    font !== undefined && AutoMovieGeometryTypography.needsShaping(layer.text);
+  if (shaped)
+    errors.push(fontSourceFinding(`${path}.font`, layer.font,
+      "A writing whose letters stand side by side in reading order.",
+      `Surface graphic text has letters that join, run from right to left or carry separate marks, and is drawn in the font of the system instead of "${layer.font}"`,
+      "Omit the authored font for this text.",
+    ));
+  if (font !== undefined && !shaped) {
+    const fallbacks: IAutoMovieFont[] = [];
+    for (const [index, id] of (layer.fallbacks ?? []).entries()) {
+      const fallback: IAutoMovieFont | undefined = props.font(id);
+      if (fallback !== undefined) fallbacks.push(fallback);
+      else
+        errors.push(fontSourceFinding(`${path}.fallbacks[${index}]`, id,
+          "A decoded font in the shot's font list.",
+          `Surface graphic text has no decoded fallback font "${id}" and is drawn without it`,
+          "Name a valid shot font or remove this fallback.",
+        ));
+    }
     const lettering: ReturnType<typeof createSurfaceGraphicText> =
-      createSurfaceGraphicText(width, depth, layer, font, path);
+      createSurfaceGraphicText(width, depth, layer, font, path, fallbacks);
+    if (!lettering.success) errors.push(...lettering.errors);
     const mesh: ISurfaceGraphicMesh | null = lettering.value === null
       ? null
       : surfaceGraphicMesh(
@@ -59,9 +81,9 @@ export function surfaceGraphicTextMesh(
           createSurfaceGraphicMaterial(graphic.emission, layer.color),
           owned,
         );
-    return lettering.success
-      ? { ...lettering, value: mesh! }
-      : { ...lettering, value: mesh };
+    return errors.length === 0
+      ? { success: true, value: mesh! }
+      : { success: false, value: mesh, errors };
   }
 
   const text: ReturnType<typeof createSystemText> = createSystemText(

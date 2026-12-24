@@ -80,6 +80,7 @@ export function surfaceGraphics(
         layer.x + layer.width > 1 || layer.y + layer.height > 1) return "Layer outside the face.";
       if (layer.kind === "text" && (!layer.text || layer.size <= 0 ||
         (layer.font !== undefined && !fonts.has(layer.font)) ||
+        layer.fallbacks?.some((id: string): boolean => !fonts.has(id)) ||
         (layer.lineHeight !== undefined &&
           layer.lineHeight <= 0))) return "Invalid text size, contents or font.";
       if (layer.kind === "image" && !layer.asset.trim())

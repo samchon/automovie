@@ -15,9 +15,11 @@ import type {
 } from "@automovie/interface";
 
 import { buildRaisedLettering as buildRaisedLetteringInternal } from "../internal/typography-layout/buildRaisedLettering";
+import { breakTextLines as breakTextLinesInternal } from "../internal/typography-layout/breakTextLines";
 import { buildTextGeometry as buildTextGeometryInternal } from "../internal/typography-layout/buildTextGeometry";
 import { flattenQuadratic as flattenQuadraticInternal } from "../internal/typography-layout/flattenQuadratic";
 import { layoutText as layoutTextInternal } from "../internal/typography-layout/layoutText";
+import { needsShaping as needsShapingInternal } from "../internal/typography-layout/needsShaping";
 import { regionsOfGlyph as regionsOfGlyphInternal } from "../internal/typography-layout/regionsOfGlyph";
 import { validateFontSources as validateFontSourcesInternal } from "../internal/typography-layout/validateFontSources";
 
@@ -52,7 +54,7 @@ export namespace AutoMovieGeometryTypography {
     throw new Error(prepared.errors[0]!.reason);
   }
 
-  /** Lay out and triangulate authored text or locate the refused fields. */
+  /** Lay out and triangulate authored text, with a finding for each part left out or past the box. */
   export function prepareTextGeometry(
     props: IAutoMovieBuildTextGeometry.IProps,
   ): IAutoMovieResult<
@@ -73,6 +75,26 @@ export namespace AutoMovieGeometryTypography {
     return flattenQuadraticInternal(start, control, end, tolerance);
   }
 
+  /**
+   * Breaks a text at each forced break, and where a line would not fit at the
+   * last place its writing allows, by Unicode Standard Annex #14.
+   */
+  export function breakTextLines(
+    text: string,
+    fits: (line: IAutoMovieLayoutText.ITextLine) => boolean,
+  ): IAutoMovieLayoutText.ITextLine[] {
+    return breakTextLinesInternal(text, fits);
+  }
+
+  /**
+   * Whether a text has letters that join, run from right to left or carry marks
+   * without a code point of their own. {@link layoutText} sets it wrong, and the
+   * text engine of a browser or system sets it right.
+   */
+  export function needsShaping(text: string): boolean {
+    return needsShapingInternal(text);
+  }
+
   /** Lays out text in a decoded font and a metre-sized box. */
   export function layoutText(
     props: IAutoMovieLayoutText.IProps,
@@ -80,13 +102,13 @@ export namespace AutoMovieGeometryTypography {
     const prepared: IAutoMovieResult<
       IAutoMovieLayoutText.IResult,
       IAutoMovieConstraintError,
-      null
+      IAutoMovieLayoutText.IResult | null
     > = layoutTextInternal(props);
     if (prepared.success) return prepared.value;
     throw new Error(prepared.errors[0]!.reason);
   }
 
-  /** Flattens and groups one glyph's contours into ink regions. */
+  /** Flattens one glyph's contours and bounds the ink they wind around. */
   export function regionsOfGlyph(
     glyph: IAutoMovieFontGlyph,
     scale: number,

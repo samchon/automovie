@@ -1,7 +1,6 @@
 import type {
   IAutoMovieBuildTextGeometry,
   IAutoMovieConstraintError,
-  IAutoMovieFontGlyph,
   IAutoMovieGeometryError,
   IAutoMovieLayoutText,
   IAutoMovieRegionTriangulation,
@@ -10,6 +9,8 @@ import type {
 } from "@automovie/interface";
 
 import { triangulateRegion } from "../planar-region/triangulateRegion";
+import type { IFontFace } from "./IFontFace";
+import { fontFaces } from "./fontFaces";
 import { layoutText } from "./layoutText";
 import { regionsOfGlyph } from "./regionsOfGlyph";
 
@@ -25,37 +26,32 @@ export function buildTextGeometry(
       fix: "Supply the positive permitted distance from the glyph outline.",
     }] };
   const checked: ReturnType<typeof layoutText> = layoutText(props);
-  if (!checked.success) return checked;
-  const layout: IAutoMovieLayoutText.IResult = checked.value;
-  const glyphs: Map<number, IAutoMovieFontGlyph> = new Map(
-    props.font.glyphs.map(
-      (glyph: IAutoMovieFontGlyph): [number, IAutoMovieFontGlyph] => [
-        glyph.codePoint,
-        glyph,
-      ],
-    ),
-  );
-  const shapes: Map<number, IAutoMovieRegionTriangulation[] | null> = new Map();
-  const errors: (IAutoMovieConstraintError | IAutoMovieGeometryError)[] = [];
+  const errors: (IAutoMovieConstraintError | IAutoMovieGeometryError)[] =
+    checked.success ? [] : [...checked.errors];
+  const layout: IAutoMovieLayoutText.IResult | null = checked.value;
+  if (layout === null) return { success: false, value: null, errors };
+  const faces: IFontFace[] = fontFaces(props);
+  const shapes: Map<string, IAutoMovieRegionTriangulation[] | null> = new Map();
   const out: IAutoMovieTessellation = {
     positions: [],
     normals: [],
     indices: [],
   };
   for (const placed of layout.glyphs) {
-    let shape: IAutoMovieRegionTriangulation[] | null | undefined = shapes.get(
-      placed.codePoint,
-    );
+    const key: string = `${placed.font},${placed.codePoint}`;
+    let shape: IAutoMovieRegionTriangulation[] | null | undefined =
+      shapes.get(key);
     if (shape === undefined) {
-      const glyph: IAutoMovieFontGlyph = glyphs.get(placed.codePoint)!;
+      const face: IFontFace = faces[placed.font]!;
+      const { glyph, index } = face.glyphs.get(placed.codePoint)!;
+      const path: string = `${face.path}.glyphs[${index}].contours`;
       const regions: ReturnType<typeof regionsOfGlyph> =
-        regionsOfGlyph(glyph, layout.scale, tolerance);
+        regionsOfGlyph(glyph, face.scale, tolerance);
       if (!regions.success) {
-        const path: string = `$input.font.glyphs[${props.font.glyphs.indexOf(glyph)}]`;
-        errors.push(...regions.errors.map((error): IAutoMovieConstraintError => ({
-          ...error, path: `${path}${error.path.slice("$input".length)}`,
-        })));
-        shapes.set(placed.codePoint, null);
+        errors.push(...regions.errors.map(
+          (error): IAutoMovieConstraintError => ({ ...error, path }),
+        ));
+        shapes.set(key, null);
         continue;
       }
       const firstError: number = errors.length;
@@ -64,18 +60,16 @@ export function buildTextGeometry(
         const triangulated: ReturnType<typeof triangulateRegion> =
           triangulateRegion(region.outer, region.holes ?? [], "polygon");
         if (triangulated.success) shape.push(triangulated.value);
-        else {
-          const path: string = `$input.font.glyphs[${props.font.glyphs.indexOf(glyph)}].contours`;
+        else
           errors.push(...triangulated.errors.map((
             error,
           ): IAutoMovieGeometryError => ({
             ...error, path,
             value: { glyph: glyph.codePoint, outline: error.value },
           })));
-        }
       }
       if (errors.length !== firstError) shape = null;
-      shapes.set(placed.codePoint, shape);
+      shapes.set(key, shape);
     }
     if (shape === null) continue;
     for (const triangulation of shape) {

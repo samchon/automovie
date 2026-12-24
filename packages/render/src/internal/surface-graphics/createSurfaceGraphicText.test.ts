@@ -90,4 +90,16 @@ describe("createSurfaceGraphicText", (): void => {
     assert.equal(prepared.errors[0]?.path, "$input.layer.text");
     assert.match(prepared.errors[0]!.reason, /maps no glyph to U\+004A/u);
   });
+
+  test("draws a letter that the font does not have from a fallback of the layer", (): void => {
+    const second: IAutoMovieFont = { ...font, glyphs: [{ ...font.glyphs[0]!, codePoint: 0x4a }] };
+    const alone: ReturnType<typeof createSurfaceGraphicText> =
+      createSurfaceGraphicText(2, 1, { ...layer, text: "IJ" }, font, "$input.layer");
+    assert.equal(alone.success, false);
+    assert.equal(alone.value?.getAttribute("position").count, 4);
+    const both: ReturnType<typeof createSurfaceGraphicText> =
+      createSurfaceGraphicText(2, 1, { ...layer, text: "IJ" }, font, "$input.layer", [second]);
+    assert.ok(both.success);
+    assert.equal(both.value.getAttribute("position").count, 8);
+  });
 });

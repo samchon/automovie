@@ -6,13 +6,14 @@ import type { IAutoMovieSurfaceGraphicLayer } from "./IAutoMovieSurfaceGraphicLa
  * and laid on the surface with it. The system font and script fallback depend
  * on the host's fonts.
  *
- * A newline breaks a line. In the system UI font a line wider than the box
- * breaks where its writing allows, by Unicode Standard Annex #14: between
- * ideographs and kana, at the words of Thai, Lao, Khmer and Burmese, and at
- * the spaces of Korean. Each paragraph runs in the direction of its first
- * letter, and coloured glyphs keep their own colours. A text that does not fit
- * its box is drawn smaller, and one in a font that the shot does not have is
- * drawn in that of the system. Each is told by a finding.
+ * A newline breaks a line, and a line wider than the box breaks where its
+ * writing allows, by Unicode Standard Annex #14: between ideographs and kana, at
+ * the words of Thai, Lao, Khmer and Burmese, and at the spaces of Korean. In the
+ * system UI font each paragraph runs in the direction of its first letter,
+ * coloured glyphs keep their own colours, and a text that does not fit its box is
+ * drawn smaller. A shot font sets it past the box. A text in a font that the shot
+ * does not have is drawn in that of the system, and so is one whose letters join,
+ * run from right to left or carry separate marks. Each is told by a finding.
  */
 export interface IAutoMovieSurfaceGraphicLayerText
   extends IAutoMovieSurfaceGraphicLayer.IBox {
@@ -24,6 +25,13 @@ export interface IAutoMovieSurfaceGraphicLayerText
    * used, with a warning, since another host may draw other letters.
    */
   font?: string;
+
+  /**
+   * Ids in the shot's `fonts` list asked in this order for a letter that `font`
+   * does not have; default none. A letter that none of them has is left out with a
+   * finding. The system UI font has fallbacks of its own and ignores them.
+   */
+  fallbacks?: readonly string[];
 
   /**
    * Largest distance in metres between a glyph's outline and the chords drawn

@@ -11,14 +11,15 @@ import { regionTurn } from "./regionTurn";
 /**
  * Keep the split edges that bound the wanted part, with that part on the left.
  *
- * A ray from the middle of an edge counts the boundaries that each region has
- * beyond it, which says whether the region covers the side that the ray leaves
- * to. A region that the edge itself bounds covers only one of the two sides.
+ * A ray from the middle of an edge adds up the boundaries beyond it, one for
+ * each that runs counter-clockwise around the start of the ray and minus one for
+ * each that runs clockwise. That is how often each region winds around the side
+ * that the ray leaves to. The edge itself is the difference to the other side.
  */
 export function selectRegionEdges(
   edges: readonly IRegionEdge[],
   regions: number,
-  covered: (inside: readonly boolean[]) => boolean,
+  covered: (windings: readonly number[]) => boolean,
 ): IRegionEdge[] {
   const groups: Map<string, IRegionEdge[]> = new Map();
   for (const edge of edges) {
@@ -39,22 +40,20 @@ export function selectRegionEdges(
     // The ray runs towards positive x, or towards positive y from a level edge.
     const level: boolean = compareMotionKeyFractions(from.y, to.y) === 0;
     const across: "x" | "y" = level ? "x" : "y";
-    const near: boolean[] = new Array<boolean>(regions).fill(false);
+    const isAbove = (point: IRegionPoint): boolean =>
+      compareMotionKeyFractions(point[across], middle[across]) > 0;
+    const near: number[] = new Array<number>(regions).fill(0);
     for (const edge of edges) {
-      const above: boolean =
-        compareMotionKeyFractions(edge.from[across], middle[across]) > 0;
-      if (
-        above ===
-        compareMotionKeyFractions(edge.to[across], middle[across]) > 0
-      )
-        continue;
+      const above: boolean = isAbove(edge.from);
+      if (above === isAbove(edge.to)) continue;
       // An edge that rises across the ray has the start of the ray on its left.
       const turn: number = regionTurn(edge.from, edge.to, middle);
       if (turn !== 0 && turn > 0 === (above === level))
-        near[edge.region] = !near[edge.region];
+        near[edge.region]! += above === level ? 1 : -1;
     }
-    const far: boolean[] = near.slice();
-    for (const edge of group) far[edge.region] = !far[edge.region];
+    const far: number[] = near.slice();
+    for (const edge of group)
+      far[edge.region]! += isAbove(edge.from) === level ? 1 : -1;
     const nearSide: boolean = covered(near);
     if (nearSide === covered(far)) continue;
     // The near side is on the left of an edge that falls in y, or that runs
