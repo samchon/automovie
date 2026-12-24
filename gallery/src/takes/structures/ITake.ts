@@ -138,8 +138,14 @@ export namespace ITake {
     /** Its body id, a key of `PLAYGROUND_BODIES`. */
     body: string;
 
-    /** The body's rest bones, which the polygon man is built from. */
-    bones: IAutoMovieHumanBindBone[];
+    /**
+     * The body's rest bones, which the polygon man is built from, each with the
+     * joint of the played rig that turns it.
+     */
+    bones: (IAutoMovieHumanBindBone & SceneTrack.IJoint)[];
+
+    /** Whether its placements are stored with X and Z exchanged. */
+    reflected: SceneTrack.IFigure["reflected"];
 
     /**
      * The body's measure, which each costume piece fitted to this figure is

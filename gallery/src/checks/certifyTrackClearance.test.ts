@@ -20,7 +20,7 @@ const TRACK: SceneTrack.ITrack = {
   fps: 1,
   frames: 2,
   orders: [["hips", "leftFoot"]],
-  figures: [{ bones: [{ bone: "hips", parent: null }, { bone: "leftFoot", parent: "hips" }] }],
+  figures: [{ reflected: true, bones: [{ bone: "hips", parent: null }, { bone: "leftFoot", parent: "hips" }] }],
   values: new Int16Array([
     0, 0, 0, 0, 0, 0, 32767, 1000, 0, 0, 0, 0, 0, 32767,
     0, 0, 0, 0, 32767, 0, 0, -1000, 0, 0, 0, 32767, 0, 0,
@@ -120,6 +120,7 @@ describe("certifyTrackClearance", () => {
       ...TRACK,
       orders: [["hips", "leftHalluxProximal"]],
       figures: [{
+        reflected: true,
         bones: [{ bone: "hips", parent: null }, { bone: "leftHalluxProximal", parent: "hips" }],
       }],
     };

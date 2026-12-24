@@ -456,6 +456,8 @@ export namespace TakeCompute {
               ...(plants.has(figure.subject) ? { plants: plants.get(figure.subject)! } : {}),
               // Clone bind bones so callers mutating one figure never mutate its twin or cached bind.
               bones: structuredClone([...figure.bones!]),
+              // The polygon placements come in the frame that `reflection` turns back.
+              reflected: true,
               ...(fitted.has(figure.subject) && figure.measure !== undefined
                 ? { measure: figure.measure }
                 : {}),

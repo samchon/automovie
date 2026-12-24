@@ -31,7 +31,7 @@ export function checkSceneTracks(): void {
     const bytes: Uint8Array = BakedTake.encode(take);
     assert.equal(
       String.fromCharCode(...bytes.subarray(0, 4)),
-      y > 32 ? "AMT2" : "AMT1",
+      BakedTake.MAGIC[y > 32 ? 4 : 2],
     );
     const read: ITake = BakedTake.decode(bytes);
     assert.deepEqual(read.track.values, track.values);

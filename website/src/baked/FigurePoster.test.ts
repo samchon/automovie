@@ -51,6 +51,7 @@ describe("FigurePoster.draw", () => {
       figures: [{
         subject: "a",
         body: "m1",
+        reflected: true,
         bones: figureBones.map((bone, index) => ({
           bone,
           parent: index === 0 ? null : figureBones[index - 1]!,

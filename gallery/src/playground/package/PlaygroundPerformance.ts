@@ -2,13 +2,13 @@ import type {
   IAutoMovieError,
   IAutoMovieMotionPerformance,
   IAutoMoviePerformanceReader,
-  IAutoMovieHumanBindBone,
   IAutoMovieBodyMeasure,
   IAutoMovieResult,
 } from "@automovie/interface";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { playMovement } from "./playMovement";
 import { playgroundEntityLaw } from "./playgroundEntityLaw";
+import { playgroundFigureBones } from "./playgroundFigureBones";
 
 import type { SceneArchetype } from "../../scenes/package/SceneArchetype";
 import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
@@ -32,8 +32,8 @@ export namespace PlaygroundPerformance {
     /** The id of the performer's body among the site's bodies. */
     body: string;
 
-    /** The admitted bind when a recording requests polygon placements. */
-    bones?: readonly IAutoMovieHumanBindBone[];
+    /** The admitted bind and its joints when a recording requests polygon placements. */
+    bones?: ReturnType<typeof playgroundFigureBones>;
     measure?: IAutoMovieBodyMeasure;
   }
 
@@ -244,9 +244,11 @@ export namespace PlaygroundPerformance {
       for (const figure of figures) {
         const human = PlaygroundBodies.source(figure.body, figure.subject);
         const bind = compiler.model.product(human, { type: "polygonBind" });
-        warnings.push(...(bind.warnings ?? []));
+        const rig = compiler.model.product(human, { type: "humanoid" });
+        warnings.push(...(bind.warnings ?? []), ...(rig.warnings ?? []));
         if (!bind.success) errors.push(...bind.errors);
-        else figure.bones = bind.value;
+        if (!rig.success) errors.push(...rig.errors);
+        if (bind.success && rig.success) figure.bones = playgroundFigureBones(bind.value, rig.value);
         if (fitted.has(figure.subject)) {
           const measure = compiler.model.product(human, { type: "measure" });
           warnings.push(...(measure.warnings ?? []));

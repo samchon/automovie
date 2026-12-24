@@ -57,7 +57,22 @@ export namespace SceneTrack {
   /** One entry's placement, the shape `buildHumanPolygon`'s `setPose` takes. */
   export type IPlacement = IAutoMovieHumanBonePlacement;
 
-  /** A figure supplies parent links and optional joint specs by name, independently of packed order. */
+  /** The joint that the played rig turns a bone about, as the rig states it. */
+  export interface IJoint {
+    /** The axes of its three angles in the bone's rest frame. */
+    readonly axes?: IAutoMovieJointAxes;
+
+    /** The range of each angle, null for an angle it does not have. Omit for a free joint. */
+    readonly constraint?: IAutoMovieJointConstraint | null;
+
+    /** The bone's rest orientation in its parent's frame. Omit for none. */
+    readonly restRotation?: IAutoMovieQuaternion;
+  }
+
+  /** A bone's name, its parent and its joint. */
+  export type IBone = Pick<IAutoMovieHumanBindBone, "bone" | "parent"> & IJoint;
+
+  /** A figure supplies parent links and joints by name, independently of packed order. */
   export interface IFigure {
     /** Parts that stay in one place between two film seconds. */
     readonly plants?: readonly {
@@ -67,13 +82,9 @@ export namespace SceneTrack {
       /** The entry in whose frame it stays, by its group and name. Omit for the world. */
       readonly carrier?: { readonly group: number; readonly bone: string };
     }[];
-    bones: readonly (Pick<IAutoMovieHumanBindBone, "bone" | "parent"> & {
-      readonly axes?: IAutoMovieJointAxes;
-      readonly constraint?: IAutoMovieJointConstraint | null;
-      readonly restRotation?: IAutoMovieQuaternion;
-    })[];
-    /** True (default) when figure bone rotations are stored in Human's X/Z-reflected display frame. */
-    readonly reflected?: boolean;
+    bones: readonly IBone[];
+    /** Whether the figure is stored with X and Z exchanged, as a Human is displayed. */
+    readonly reflected: boolean;
   }
 
   /** One prop root in a figure's bone frame, between exact custody changes. */
