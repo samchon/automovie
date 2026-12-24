@@ -256,12 +256,14 @@ export namespace IAutoMovieModelProducts {
     /**
      * Cut at millimetres above the floor. Select trunk triangles only when requested.
      * The farthest crossings are read along the unit `directions`, each along `+Z` and
-     * `+X`; none when omitted.
+     * `+X`; none when omitted. The outer boundaries close gaps up to `bridge`
+     * millimetres, only meeting ends when omitted.
      */
     cut(
       height: number,
       selected: boolean,
       directions?: readonly (readonly [number, number])[],
+      bridge?: number,
     ): IAutoMovieMeshSectionCut;
   }
 
