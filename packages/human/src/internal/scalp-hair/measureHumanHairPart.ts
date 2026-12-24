@@ -2,8 +2,9 @@
  * Signed distance from a central part that wavers by a millimetre and a half,
  * metres, positive on the right.
  *
- * @reference HumanGenProc crates/body-render/src/pages/head_hair.rs at 63a1591e
- *   (MIT), `split` and `curl` in `grow`.
+ * @reference HumanGenProc at 63a1591e (MIT),
+ *   crates/body-render/src/pages/head_hair.rs, `split` and `curl` in `grow`: the
+ *   line of the part wavers by 1.5 mm; https://github.com/SamG-Coder/HumanGenProc
  *
  * @param x Follicle forward of the centre of the head, metres.
  * @param y Follicle over it.

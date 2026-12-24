@@ -131,7 +131,14 @@ function unit(v: Float64Array): void {
 /** ESTIMATE: share of its slide that hair on a shoulder keeps, so that long hair still passes over the edge. */
 const CREEP: number = 0.35;
 
-/** Way over which hair on a shoulder slows down, that of Humanoit's src/hair-studio at ab8ca9cf (MIT), metres. */
+/**
+ * Way over which hair on a shoulder slows down, metres.
+ *
+ * @reference Humanoit at ab8ca9cf (MIT), src/hair-studio/settle.js, `planDrape`:
+ *   the arc of 0.18 m over which it spreads the way round an obstacle. It turns
+ *   the hair before the contact, where this slows its slide after it;
+ *   https://github.com/azakhary/humanoit
+ */
 const SLIDE: number = 0.18;
 
 /** Length at which a hair bends under its own weight, metres. */

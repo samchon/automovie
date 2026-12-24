@@ -9,12 +9,16 @@ import { createHumanHairRandom } from "./createHumanHairRandom";
 /**
  * Draw hairs as one narrow ribbon each.
  *
- * Both sources turn a ribbon to the camera in a shader. A mesh cannot, so each
- * ribbon lies along the head, turned about its hair by a random angle. As in
- * the source, the light falls on the outward direction of the head and not on
- * the side of each hair. The two edges lean it to either side, which lights the
- * ribbon as the round shaft it stands for. It is wound both ways, so its normals face out of the head from
- * either side.
+ * A mesh cannot turn to the camera, so each ribbon lies along the head, turned
+ * about its hair by a random angle. The light falls on the outward direction of
+ * the head and not on the side of each hair. The two edges lean it to either
+ * side, which lights the ribbon as the round shaft it stands for. It is wound
+ * both ways, so its normals face out of the head from either side.
+ *
+ * @reference Humanoit at ab8ca9cf (MIT), src/hair-studio/render.js, the vertex
+ *   shader of its strands: one strip for each hair, lit by the way out of the
+ *   head. It turns each strip to the camera, which this does not;
+ *   https://github.com/azakhary/humanoit
  *
  * @param strands Hair of the cut.
  * @param shade Light that reaches it.

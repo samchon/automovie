@@ -8,12 +8,14 @@ import { weighHumanFaceSkin } from "../skin-relief/weighHumanFaceSkin";
  *
  * The forehead and the strip down the nose to the chin carry more oil than the
  * cheeks. The strip is as wide as the wearer's nose, and the forehead's field
- * lies between their brows and the top of the forehead. The share comes from
- * `sampleSkin` of Humanoit's src/skin/material.js at ab8ca9cf (MIT): at its
- * defaults the body reflects 0.28 of 0.61 and the middle of the face 0.42 of
- * 0.42 more.
+ * lies between their brows and the top of the forehead.
  *
  * ESTIMATE: the widths of the passages.
+ *
+ * @reference Humanoit at ab8ca9cf (MIT), src/skin/material.js, `sampleSkin`, with
+ *   the defaults of src/skin/parameters.js: the body reflects 0.28 of 0.61 and
+ *   the middle of the face 0.42 of 0.42 more. The places are the wearer's own;
+ *   https://github.com/azakhary/humanoit
  *
  * @param face Wearer's landmarks.
  * @param x Forward rest place, metres.
