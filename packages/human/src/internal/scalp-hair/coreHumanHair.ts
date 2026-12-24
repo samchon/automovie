@@ -1,3 +1,4 @@
+import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieMesh } from "@automovie/interface";
 
 import { HUMAN_HAIR_BRIGHTEST } from "../hair-material/HUMAN_HAIR_BRIGHTEST";
@@ -8,7 +9,6 @@ import type { IHumanHairShade } from "./IHumanHairShade";
 import type { IHumanHairStrands } from "./IHumanHairStrands";
 import { chartHumanHairCore } from "./chartHumanHairCore";
 import { dyeHumanHair } from "./dyeHumanHair";
-import { easeHumanHair as ease } from "./easeHumanHair";
 import { faceHumanHair } from "./faceHumanHair";
 import { netHumanHairCore } from "./netHumanHairCore";
 import { streakHumanHair } from "./streakHumanHair";
@@ -143,7 +143,7 @@ export function coreHumanHair(
     places.push(place);
     const face: AutoMovieVector3Tuple = faceHumanHair(...place);
     const facing: number = normals[3 * i]! * face[0] + normals[3 * i + 1]! * face[1] + normals[3 * i + 2]! * face[2];
-    const outward: number = ease(-0.35, 0.25, facing);
+    const outward: number = U.smoothstepBetween(-0.35, 0.25, facing);
     lights.push(open(positions[3 * i]!, positions[3 * i + 1]!, positions[3 * i + 2]!));
     const at: number = net.cells[i]!;
     const full: number = mass[at]! || 1;
@@ -151,7 +151,7 @@ export function coreHumanHair(
     const light: number = 1.18 * 1.14 * (0.8 + 0.2 * outward) *
       (1 - 0.1 * Math.min(1, net.peaks[i]! / (5 * threshold))) / HUMAN_HAIR_BRIGHTEST;
     for (let c: number = 0; c < 3; ++c) colors.push(Math.min(1, light * fields[1 + c]![at]! / full));
-    const shrink: number = 0.003 * ease(0.01, 0.15, -place[1]) * outward;
+    const shrink: number = 0.003 * U.smoothstepBetween(0.01, 0.15, -place[1]) * outward;
     let norm: number = 0;
     for (let axis: number = 0; axis < 3; ++axis) {
       positions[3 * i + axis]! -= shrink * face[axis]!;
@@ -161,7 +161,7 @@ export function coreHumanHair(
     for (let axis: number = 0; axis < 3; ++axis) normals[3 * i + axis]! /= Math.sqrt(norm) || 1;
     const [u, v]: readonly [number, number] = chartHumanHairCore(...place);
     uvs.push(u, v / height);
-    plains.push(ease(0, POLE, v) * ease(0, 0.5, facing));
+    plains.push(U.smoothstepBetween(0, POLE, v) * U.smoothstepBetween(0, 0.5, facing));
   }
 
   const kept: number[] = [];
@@ -183,7 +183,7 @@ export function coreHumanHair(
     });
   }
   const shown: number[] = places.map((_: unknown, i: number): number => 
-    hem(places, i, tips[i]!, reach) * ease(0, ENTRY, runs[i]!));
+    hem(places, i, tips[i]!, reach) * U.smoothstepBetween(0, ENTRY, runs[i]!));
   const double = (values: readonly number[]): number[] => [...values, ...sources.map((i: number): number => values[i]!)];
   const charted: number[] = [...uvs, ...sources.flatMap((i: number): number[] => [uvs[2 * i]! + 1, uvs[2 * i + 1]!])];
   const join = (values: ArrayLike<number>): number[] => [
@@ -231,7 +231,7 @@ export function coreHumanHair(
             norm += weight;
           }
       if (norm === 0) continue;
-      const step: number = Math.min(0, Math.max(-2 * cell, sum / norm)) - GAP * ease(0, 0.12, runs[i]!);
+      const step: number = Math.min(0, Math.max(-2 * cell, sum / norm)) - GAP * U.smoothstepBetween(0, 0.12, runs[i]!);
       for (let axis: number = 0; axis < 3; ++axis) positions[3 * i + axis]! += step * face[axis]!;
     }
   }
@@ -323,9 +323,9 @@ function hem(places: readonly AutoMovieVector3Tuple[], i: number, tip: number, r
     const gap: number = (ox - x) ** 2 + (oz - z) ** 2;
     if (gap < 0.055 ** 2) level = Math.min(level, oy + 0.4 * Math.sqrt(gap));
   }
-  const back: number = 1 - ease(-0.07, 0, x);
+  const back: number = 1 - U.smoothstepBetween(-0.07, 0, x);
   const fade: number = length * (0.14 - 0.035 * back);
-  return 1 - (0.98 - 0.02 * back) * (1 - ease(fade, 2 * fade, tip)) * (1 - ease(0, fade, y - level));
+  return 1 - (0.98 - 0.02 * back) * (1 - U.smoothstepBetween(fade, 2 * fade, tip)) * (1 - U.smoothstepBetween(0, fade, y - level));
 }
 
 /** Leave out the vertices that no triangle uses, those whose twins took all of theirs. */

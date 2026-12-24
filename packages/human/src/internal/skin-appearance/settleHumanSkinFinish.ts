@@ -11,6 +11,7 @@ import type {
 import type { IHumanAppearanceFinding } from "../appearance-model/IHumanAppearanceFinding";
 import { settleHumanFields } from "../appearance-model/settleHumanFields";
 import { HUMAN_IRIS_PALETTE } from "./HUMAN_IRIS_PALETTE";
+import { HUMAN_PIGMENT_RANGES } from "./HUMAN_PIGMENT_RANGES";
 
 /**
  * Bring an authored skin into the ranges that can be drawn, and name what was changed.
@@ -43,9 +44,9 @@ export function settleHumanSkinFinish(
       "pigmentation",
       input,
       {
-        melanin: [0, 0.5],
-        eumelaninShare: [0, 1],
-        haemoglobin: [0.001, 0.32],
+        melanin: HUMAN_PIGMENT_RANGES.melanin,
+        eumelaninShare: SHARE,
+        haemoglobin: HUMAN_PIGMENT_RANGES.haemoglobin,
         epidermisMm: [0.01, 1],
         oxygenation: SHARE,
       },
@@ -182,8 +183,8 @@ const SIZE: readonly [number, number] = [0.5, 200];
 /** Ranges of what a kind of its own states beside the fields of every kind. */
 const OWN: Readonly<Record<string, readonly [number, number]>> = {
   perSquareCm: [0, 40],
-  melanin: [-0.5, 0.5],
-  blood: [-0.32, 0.32],
+  melanin: [-HUMAN_PIGMENT_RANGES.melanin[1], HUMAN_PIGMENT_RANGES.melanin[1]],
+  blood: [-HUMAN_PIGMENT_RANGES.haemoglobin[1], HUMAN_PIGMENT_RANGES.haemoglobin[1]],
   edge: SHARE,
   uneven: [0, 0.9],
   heightMm: [-5, 5],

@@ -1,8 +1,8 @@
+import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieMesh } from "@automovie/interface";
 
 import type { IHumanHairLockCard } from "./IHumanHairLockCard";
 import type { IHumanHairStrands } from "./IHumanHairStrands";
-import { easeHumanHair as ease } from "./easeHumanHair";
 import { enterHumanHair } from "./enterHumanHair";
 import { faceHumanHair } from "./faceHumanHair";
 
@@ -172,7 +172,7 @@ export function strokeHumanHair(
         unit(way[b!]! - way[a!]!, way[b! + 1]! - way[a! + 1]!, way[b! + 2]! - way[a! + 2]!) ?? [0, -1, 0];
       const face: AutoMovieVector3Tuple = faceHumanHair(way[at]! - centre[0], way[at + 1]! - centre[1], way[at + 2]! - centre[2]);
       // Strips that all lie flat on the head would vanish together at its outline.
-      const nx: number = face[0] + roll * 0.46 * (1 - ease(0, 0.55, Math.abs(face[0])));
+      const nx: number = face[0] + roll * 0.46 * (1 - U.smoothstepBetween(0, 0.55, Math.abs(face[0])));
       const [, ny, nz]: AutoMovieVector3Tuple = face;
       let across: AutoMovieVector3Tuple = square([ty * nz - tz * ny, tz * nx - tx * nz, tx * ny - ty * nx]) ??
         square(Math.abs(ty) < 0.8 ? [0, 1, 0] : [1, 0, 0])!;
@@ -196,9 +196,9 @@ export function strokeHumanHair(
       const share: number = (arc[j]! - start) / length;
       const fade: number =
         (start === 0
-          ? (0.56 + 0.44 * ease(0, 0.08, along)) * enterHumanHair(arc[j]!, arc[end]!, chance(hair + 877))
-          : ease(0, 0.21, share)) *
-        (last === end ? 1 - ease(0.73, 1, along) : 1 - ease(0.74, 1, share));
+          ? (0.56 + 0.44 * U.smoothstepBetween(0, 0.08, along)) * enterHumanHair(arc[j]!, arc[end]!, chance(hair + 877))
+          : U.smoothstepBetween(0, 0.21, share)) *
+        (last === end ? 1 - U.smoothstepBetween(0.73, 1, along) : 1 - U.smoothstepBetween(0.74, 1, share));
       const half: number = radius * (0.055 + 0.945 * fade);
       const row: number = positions.length / 3;
       for (const sign of [-1, 1]) {

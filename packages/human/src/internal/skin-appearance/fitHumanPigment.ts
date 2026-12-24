@@ -1,3 +1,4 @@
+import { HUMAN_PIGMENT_RANGES } from "./HUMAN_PIGMENT_RANGES";
 import type { IHumanPigmentFit } from "./IHumanPigmentFit";
 import { humanSkinReflectance } from "./humanSkinReflectance";
 import { measureHumanSkinLab } from "./measureHumanSkinLab";
@@ -61,7 +62,6 @@ function clip(value: number): number {
 
 const ROUNDS: number = 14;
 
-/** Bounds of the pigmentation contract. */
-const MOST_MELANIN: number = 0.5;
-const LEAST: number = 0.001;
-const MOST: number = 0.32;
+const MOST_MELANIN: number = HUMAN_PIGMENT_RANGES.melanin[1];
+
+const [LEAST, MOST]: readonly [number, number] = HUMAN_PIGMENT_RANGES.haemoglobin;

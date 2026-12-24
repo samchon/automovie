@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanHairHelix } from "../scalp-hair/IHumanHairHelix";
+import { HUMAN_HAIR_WAVE } from "./HUMAN_HAIR_WAVE";
 
 /**
  * Points that every hair of a style needs.
@@ -31,7 +32,7 @@ export function countHumanHairDesignPoints(
   );
   if (helix !== null)
     count =
-      Math.max(count, (helix.pitch > WAVE ? 9 : 7) * longest / Math.hypot(helix.pitch, 2 * Math.PI * helix.radius));
+      Math.max(count, (helix.pitch > HUMAN_HAIR_WAVE ? 9 : 7) * longest / Math.hypot(helix.pitch, 2 * Math.PI * helix.radius));
   for (
     const { rope } of
     [...design.locks, ...design.ties] as (IAutoMovieHumanHairLock | IAutoMovieHumanHairTie)[]
@@ -45,6 +46,3 @@ export function countHumanHairDesignPoints(
 }
 
 const MOST: number = 80;
-
-/** Pitch over which curls are waves, whose bends are seen one by one, metres. */
-const WAVE: number = 0.03;

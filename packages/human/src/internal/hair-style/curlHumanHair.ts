@@ -1,6 +1,9 @@
+import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+
 import type { IHumanHairHelix } from "../scalp-hair/IHumanHairHelix";
 import type { IHumanHairShell } from "../scalp-hair/IHumanHairShell";
-import { easeHumanHair as ease } from "../scalp-hair/easeHumanHair";
+import { HUMAN_HAIR_SHELL_FLOOR } from "./HUMAN_HAIR_SHELL_FLOOR";
+import { HUMAN_HAIR_WAVE } from "./HUMAN_HAIR_WAVE";
 import { frameHumanHair } from "./frameHumanHair";
 
 /**
@@ -48,12 +51,12 @@ export function curlHumanHair(
       line[3 * k + 2]!,
     ];
     const turn: number = 2 * Math.PI * arcs[k]! / helix.pitch + phase;
-    const wide: number = helix.radius * ease(0, open, arcs[k]!);
-    const room: number = y! > NECK
+    const wide: number = helix.radius * U.smoothstepBetween(0, open, arcs[k]!);
+    const room: number = y! > HUMAN_HAIR_SHELL_FLOOR
       ? Math.max(0, Math.hypot(x!, y!, z!) - shell.radius(x!, y!, z!) - 0.001)
       : wide;
     const a: number = wide * Math.cos(turn);
-    const b: number = Math.min(helix.pitch > WAVE ? 0.4 * wide : wide, room) *
+    const b: number = Math.min(helix.pitch > HUMAN_HAIR_WAVE ? 0.4 * wide : wide, room) *
       Math.sin(turn);
     for (let axis: number = 0; axis < 3; ++axis)
       path[3 * (from +
@@ -65,9 +68,3 @@ export function curlHumanHair(
         3]!;
   }
 }
-
-/** Pitch over which curls are waves, metres. */
-const WAVE: number = 0.03;
-
-/** Lowest height at which the shell stands for the skin, metres. */
-const NECK: number = -0.13;

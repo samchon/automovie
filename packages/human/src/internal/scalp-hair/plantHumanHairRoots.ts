@@ -1,3 +1,4 @@
+import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanPreparedSkin,
@@ -9,7 +10,6 @@ import { HUMAN_HAIRLINE_SOFTNESS as SOFT } from "./HUMAN_HAIRLINE_SOFTNESS";
 import type { IHumanHairRandom } from "./IHumanHairRandom";
 import type { IHumanHairRoots } from "./IHumanHairRoots";
 import { createHumanHairRandom } from "./createHumanHairRandom";
-import { easeHumanHair } from "./easeHumanHair";
 
 /**
  * Plant follicles over the scalp at an even density.
@@ -111,7 +111,7 @@ export function plantHumanHairRoots(
             axis]! + s * positions[3 * c +
             axis]!;
       const edge: number = hairline(place);
-      if (keep >= easeHumanHair(-REACH, SOFT, edge)) continue;
+      if (keep >= U.smoothstepBetween(-REACH, SOFT, edge)) continue;
       places.push(...place);
       const n: number[] = [0, 0, 0];
       for (let axis: number = 0; axis < 3; ++axis) {

@@ -121,6 +121,7 @@ export function unwrapHumanSkin(
       throw new RangeError(`No image holds the skin's charts at a texel of ${texel} m.`);
   }
 
+  // Pixel of the origin of each chart's frame, across and down.
   const origins: Float64Array = new Float64Array(2 * count);
   for (let i: number = 0; i < origins.length; ++i)
     origins[i] = places[i]! + GUTTER - low[i]! * density[i >> 1]!;
@@ -188,7 +189,6 @@ export function unwrapHumanSkin(
     indices,
     uvs: Float32Array.from(uvs),
     density,
-    origins,
   };
 }
 

@@ -1,3 +1,4 @@
+import { streamHumanPattern } from "../skin-appearance/streamHumanPattern";
 import type { IHumanMicroRelief } from "./IHumanMicroRelief";
 
 /**
@@ -97,7 +98,7 @@ interface ITile {
 }
 
 function drawTile(seed: number): ITile {
-  const random: () => number = createRandom(seed);
+  const random: () => number = streamHumanPattern(seed);
   const height: Float32Array = new Float32Array(N * N);
   const cavity: Float32Array = new Float32Array(N * N);
   const tile: ITile = { height, cavity };
@@ -151,15 +152,6 @@ const PIXEL: number = 0.00005;
 
 /** Edge of the tile on the skin, metres. */
 const EDGE: number = N * PIXEL;
-
-/** The source's linear congruential generator, from zero up to one. */
-function createRandom(seed: number): () => number {
-  let state: number = seed;
-  return (): number => {
-    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-    return state / 4294967296;
-  };
-}
 
 /** Pixel of a place wrapped around the tile. */
 function at(x: number, y: number): number {

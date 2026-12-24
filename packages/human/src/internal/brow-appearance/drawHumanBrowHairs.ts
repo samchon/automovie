@@ -1,5 +1,5 @@
 import type { IHumanHairPicture } from "../scalp-hair/IHumanHairPicture";
-import { encodeHumanHairShade } from "../scalp-hair/encodeHumanHairShade";
+import { encodeHumanSrgb } from "../skin-appearance/encodeHumanSrgb";
 
 /**
  * Draw flat ribbons one over the other, whichever way they run.
@@ -79,7 +79,7 @@ export function drawHumanBrowHairs(
     for (let c: number = 0; c < 3; ++c)
       shade[at +
         c] =
-        encodeHumanHairShade(cover > 0.02 ? cells[at + c]! / cover : mean[c]! / (mean[3]! || 1));
+        encodeHumanSrgb(cover > 0.02 ? cells[at + c]! / cover : mean[c]! / (mean[3]! || 1));
     shade[at + 3] = Math.round(255 * cover);
   }
   return { width, height, shade };

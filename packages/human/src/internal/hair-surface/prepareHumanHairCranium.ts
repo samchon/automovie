@@ -112,7 +112,7 @@ export function prepareHumanHairCranium(
     middle[2],
   ];
   return {
-    centre, neck, surface,
+    centre, neck,
     breadth: (reach(centre, [0, 0, 1]) + reach(centre, [0, 0, -1])) / 2,
     depth: (front + rear) / 2,
     height: crown - centre[1],

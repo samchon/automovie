@@ -1,3 +1,5 @@
+import { AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
+
 /**
  * Weigh how far every vertex of an ear's surface belongs to the free ear.
  *
@@ -44,7 +46,6 @@ export function weighHumanEars(
     if (ear[v] !== 1) return 0;
     // An ear without a border is free as a whole.
     if (longest === Infinity) return 1;
-    const t: number = longest === 0 ? 0 : Math.min(1, Math.max(0, 3 * distance / longest - 1));
-    return t * t * (3 - 2 * t);
+    return longest === 0 ? 0 : AutoMovieGeometryUnitStepOperations.smoothstepBetween(1, 2, 3 * distance / longest);
   });
 }

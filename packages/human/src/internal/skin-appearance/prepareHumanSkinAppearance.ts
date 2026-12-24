@@ -9,7 +9,9 @@ import type {
 
 import type { IHumanSkinPigmentChange } from "../skin-marks/IHumanSkinPigmentChange";
 import { HUMAN_FACE_GLOSS } from "./HUMAN_FACE_GLOSS";
+import { HUMAN_PIGMENT_RANGES } from "./HUMAN_PIGMENT_RANGES";
 import { HUMAN_SKIN_REGIONS } from "./HUMAN_SKIN_REGIONS";
+import { HUMAN_SKIN_SURFACE } from "./HUMAN_SKIN_SURFACE";
 import type { HumanSkinPigments } from "./HumanSkinPigments";
 import type { IHumanEyeGlobe } from "./IHumanEyeGlobe";
 import type { IHumanEyeLook } from "./IHumanEyeLook";
@@ -116,13 +118,11 @@ export function prepareHumanSkinAppearance(
     const {
       melanin, eumelaninShare, haemoglobin, epidermisMm, oxygenation,
     }: IAutoMovieHumanPigmentation = pigmentation;
-    if (melanin < 0 || melanin > 0.5)
+    if (!admits("melanin", melanin))
       throw new RangeError("Melanin outside the pigmentation contract");
     if (eumelaninShare < 0 || eumelaninShare > 1)
       throw new RangeError("Eumelanin share outside the pigmentation contract");
-    const validHaemoglobin: boolean = haemoglobin >= 0.001 &&
-      haemoglobin <= 0.32;
-    if (!validHaemoglobin)
+    if (!admits("haemoglobin", haemoglobin))
       throw new RangeError("Haemoglobin outside the pigmentation contract");
     const input: HumanSkinPigments = {
       melanin,
@@ -213,6 +213,12 @@ export function prepareHumanSkinAppearance(
   };
 }
 
+/** Whether the contract admits an amount of a pigment. */
+function admits(pigment: "haemoglobin" | "melanin", value: number): boolean {
+  const [least, most]: readonly [number, number] = HUMAN_PIGMENT_RANGES[pigment];
+  return value >= least && value <= most;
+}
+
 /** Largest gamut clip of any region. */
 function clip(tone: IHumanSkinTone): number {
   return Math.max(
@@ -248,16 +254,13 @@ interface IRows {
 /** Perceptual roughness of the skin of the cheek. */
 const ROUGHNESS: number = Math.sqrt(HUMAN_FACE_GLOSS.cheek.width);
 
-/** Donner and Jensen's index of refraction of the skin surface. */
-const IOR: number = 1.4;
-
 /** Surface response of one oiliness, or the prepared one. */
 function finish(
   oil: number | null,
 ): Pick<IHumanSkinPaint, "roughness" | "specularIntensity" | "ior"> {
   return oil === null
     ? { roughness: null, specularIntensity: null, ior: null }
-    : { roughness: ROUGHNESS, specularIntensity: oil, ior: IOR };
+    : { roughness: ROUGHNESS, specularIntensity: oil, ior: HUMAN_SKIN_SURFACE.index };
 }
 
 const EMPTY_VERTICES: Uint32Array = new Uint32Array(0);

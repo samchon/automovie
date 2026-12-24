@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import { decodeHumanSrgb } from "./decodeHumanSrgb";
 
 /**
  * IEC 61966-2-1 transfer of a linear value in `[0, 1]` to one byte.
@@ -22,10 +22,5 @@ export function encodeHumanSrgb(linear: number): number {
 
 const SRGB_THRESHOLDS: Float64Array = Float64Array.from(
   { length: 255 },
-  (_: unknown, b: number): number => {
-    const s: number = (b + 0.5) / 255;
-    return s <= 0.04045
-      ? s / 12.92
-      : AutoMovieGeometryMath.pow((s + 0.055) / 1.055, 2.4);
-  },
+  (_: unknown, b: number): number => decodeHumanSrgb((b + 0.5) / 255),
 );

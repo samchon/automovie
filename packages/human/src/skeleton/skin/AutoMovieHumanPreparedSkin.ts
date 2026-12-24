@@ -134,8 +134,8 @@ export namespace AutoMovieHumanPreparedSkin {
    *   keeps its prepared look and adds no part, material or image. The head
    *   gives the size of the iris and the pupil.
    * @param size Edge of the skin images in pixels. A smaller image gives the
-   *   face coarser relief and marks.
-   * @default 4096
+   *   face coarser relief and marks. Omitted, it follows from the size of the
+   *   person.
    */
   export function dress(
     prepared: IAutoMovieHumanPreparedSkin,

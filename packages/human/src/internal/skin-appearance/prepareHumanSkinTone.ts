@@ -1,6 +1,7 @@
 import type { IAutoMovieHumanPigmentation } from "@automovie/interface";
 
 import type { IHumanSkinPigmentChange } from "../skin-marks/IHumanSkinPigmentChange";
+import { HUMAN_PIGMENT_RANGES } from "./HUMAN_PIGMENT_RANGES";
 import { HUMAN_SKIN_REGIONS } from "./HUMAN_SKIN_REGIONS";
 import type { HumanSkinPigments } from "./HumanSkinPigments";
 import type { IHumanSkinReflectance } from "./IHumanSkinReflectance";
@@ -14,7 +15,7 @@ import { resolveHumanSkinTissue } from "./resolveHumanSkinTissue";
 /**
  * Evaluate the ordinary and regional albedo of one admitted pigmentation: the pigments of a
  * region follow from the person's, its colour from the pigments, and its reflectance scales
- * that colour. A regional blood fraction is capped at the public maximum of 0.32. The iris is
+ * that colour. A regional blood fraction is capped at the public maximum. The iris is
  * not read here.
  *
  * @param pigmentation The admitted pigments, with the layers and the blood of the person.
@@ -42,7 +43,7 @@ export function prepareHumanSkinTone(
     const held: Parameters<typeof changeHumanSkinPigment>[0] = {
       melanin: own.melanin,
       eumelaninShare: pigmentation.eumelaninShare,
-      haemoglobin: Math.min(0.32, own.haemoglobin),
+      haemoglobin: Math.min(HUMAN_PIGMENT_RANGES.haemoglobin[1], own.haemoglobin),
     };
     const { melanin, eumelaninShare, haemoglobin }: typeof held =
       change === undefined ? held : changeHumanSkinPigment(held, change);

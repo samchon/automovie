@@ -14,6 +14,7 @@ import { levelHumanHairHem } from "../hair-style/levelHumanHairHem";
 import type { IHumanHairCranium } from "../hair-surface/IHumanHairCranium";
 import { prepareHumanHairCranium } from "../hair-surface/prepareHumanHairCranium";
 import { deriveHumanSeed } from "../skin-appearance/deriveHumanSeed";
+import { HUMAN_HAIR_DENSITY } from "./HUMAN_HAIR_DENSITY";
 import { HUMAN_HAIR_RADIUS } from "./HUMAN_HAIR_RADIUS";
 import type { IHumanHairCover } from "./IHumanHairCover";
 import type { IHumanHairHelix } from "./IHumanHairHelix";
@@ -61,13 +62,14 @@ export function prepareHumanHeadHair(
   const centre: AutoMovieVector3Tuple = cranium.centre;
   const length: number = hair.length / 1000;
   const design: IAutoMovieHumanHairDesign = styleHumanHair(hair);
-  const share: number = (hair.density ?? FULL_DENSITY) / FULL_DENSITY;
+  // Authored on a square centimetre.
+  const share: number = hair.density === undefined ? 1 : 1e4 * hair.density / HUMAN_HAIR_DENSITY;
   const raised: number = (hair.recession ?? 0) / 1000;
   const line: ReturnType<typeof prepareHumanHairline> = typeof hair.hairline === "string"
     ? prepareHumanHairline(skin, hair.hairline, centre[1], raised)
     : followHumanHairline(hair.hairline, centre, raised);
   const roots: IHumanHairRoots = plantHumanHairRoots(
-    skin, (point: AutoMovieVector3Tuple): number => line(point) + waver(point, centre), share * DENSITY, seed,
+    skin, (point: AutoMovieVector3Tuple): number => line(point) + waver(point, centre), share * HUMAN_HAIR_DENSITY, seed,
   );
   const shell: IHumanHairShell = prepareHumanHairShell(cranium);
   const strands: IHumanHairStrands = dressHumanHair(
@@ -116,17 +118,6 @@ function waver(point: AutoMovieVector3Tuple, centre: AutoMovieVector3Tuple): num
   return 0.00115 * Math.sin(0.14 * x + 0.09 * z) +
     0.00062 * Math.sin(0.52 * y - 0.46 * z);
 }
-
-/**
- * Hairs on a square centimetre of a full head.
- *
- * @reference charbaby src/charbaby/hair/qc_artist_grooms.py at 047e164d (MIT): its
- *   125,000 hairs of a head, about this density on a grown scalp.
- */
-const FULL_DENSITY: number = 200;
-
-/** Follicles per square metre of a full head, one for each hair. */
-const DENSITY: number = 2e6;
 
 /**
  * Vertices of one cut.

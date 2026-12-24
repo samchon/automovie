@@ -3,6 +3,7 @@ import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
 import type { IHumanEyePattern } from "./IHumanEyePattern";
 import { decodeHumanSrgb } from "./decodeHumanSrgb";
 import { growHumanVessels } from "./growHumanVessels";
+import { streamHumanPattern } from "./streamHumanPattern";
 
 /**
  * Tint the white of an eye by its tissue, over an image centred on its iris.
@@ -27,11 +28,7 @@ export function tintHumanSclera(
   { vessels: trunks, redness }: Pick<IHumanEyePattern, "redness" | "vessels">,
 ): Float32Array {
   const pixel: number = LIMBUS * scale;
-  let state: number = seed >>> 0;
-  const random = (): number => {
-    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-    return state / 4294967296;
-  };
+  const random: () => number = streamHumanPattern(seed);
   const vessels: Float32Array = growHumanVessels(size, pixel, trunks, random);
   const tissue: INoise = weave(random, [
     [12, 0.53],

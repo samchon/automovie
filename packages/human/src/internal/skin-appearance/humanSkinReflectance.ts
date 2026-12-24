@@ -1,5 +1,6 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 
+import { HUMAN_SKIN_SURFACE } from "./HUMAN_SKIN_SURFACE";
 import { HUMAN_SKIN_TISSUE } from "./HUMAN_SKIN_TISSUE";
 import type { IHumanSkinReflectance } from "./IHumanSkinReflectance";
 import type { IHumanSkinTissue } from "./IHumanSkinTissue";
@@ -160,11 +161,7 @@ interface ISpectrum {
   readonly weights: readonly [Float64Array, Float64Array, Float64Array];
 }
 
-/** Source: index of refraction of the skin surface (Donner and Jensen 2006). */
-const IOR: number = 1.4;
-
-/** Reflection of the surface at normal incidence. */
-const SURFACE: number = ((IOR - 1) / (IOR + 1)) ** 2;
+const { index: IOR, reflection: SURFACE }: typeof HUMAN_SKIN_SURFACE = HUMAN_SKIN_SURFACE;
 
 /** Share of diffuse light that the surface throws back inside (Jensen et al. 2001). */
 const INSIDE: number = -1.44 / (IOR * IOR) + 0.71 / IOR + 0.668 + 0.0636 * IOR;

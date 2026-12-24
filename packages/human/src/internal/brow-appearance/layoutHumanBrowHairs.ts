@@ -1,8 +1,7 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
 
 import type { IHumanHairRandom } from "../scalp-hair/IHumanHairRandom";
 import { createHumanHairRandom } from "../scalp-hair/createHumanHairRandom";
-import { easeHumanHair as ease } from "../scalp-hair/easeHumanHair";
 import { HUMAN_BROW_GROOM } from "./HUMAN_BROW_GROOM";
 import type { IHumanBrowGroom } from "./IHumanBrowGroom";
 import type { IHumanBrowLayout } from "./IHumanBrowLayout";
@@ -94,8 +93,8 @@ export function layoutHumanBrowHairs(
   let vertex: number = 0;
   for (let n: number = 0; n < guides; ++n) {
     const t0: number = 0.012 + 0.923 * (n + rand()) / guides;
-    const inner: number = 1 - ease(0.015, 0.27, t0);
-    const outer: number = ease(0.57, 0.98, t0);
+    const inner: number = 1 - U.smoothstepBetween(0.015, 0.27, t0);
+    const outer: number = U.smoothstepBetween(0.57, 0.98, t0);
     const band: number = 2 * ((0.618034 * n + 0.21 * rand()) % 1) - 1;
     const row: number = band * (0.91 - 0.44 * inner) - 0.48 * inner;
     const wave: number = 0.095 * Math.sin(38 * t0 + sign) +
@@ -124,7 +123,7 @@ export function layoutHumanBrowHairs(
       const bend: number = arch + 0.21 * noise() + 0.079 * inner;
       const tilt: number = 0.36 * noise();
       const lift: number = 0.13 + 0.42 * rand();
-      const edge: number = ease(0.68, 1.26, Math.abs(root));
+      const edge: number = U.smoothstepBetween(0.68, 1.26, Math.abs(root));
       const radius: number = (0.035 +
         0.03 * rand()) * (1 -
         0.23 * edge) * (1 -
@@ -132,10 +131,10 @@ export function layoutHumanBrowHairs(
         (1 - 0.23 * inner) * (0.57 + 0.65 * density);
       shades[cluster * n + strand] = 0.43 + 0.53 * rand();
       const alpha: number = (0.61 +
-        0.25 * rand()) * (stray ? 0.52 : 1) * 0.96 * ease(0, 0.3, density) *
+        0.25 * rand()) * (stray ? 0.52 : 1) * 0.96 * U.smoothstepBetween(0, 0.3, density) *
         (0.56 +
           0.57 * density) * (0.38 +
-          0.62 * ease(0.01, 0.19, t)) * (1 -
+          0.62 * U.smoothstepBetween(0.01, 0.19, t)) * (1 -
           0.34 * outer) * (1 -
           0.38 * edge);
       for (let k: number = 0; k < rows; ++k) {
@@ -155,12 +154,12 @@ export function layoutHumanBrowHairs(
         const dx: number = way[after]! - way[before]!;
         const dy: number = way[after + 1]! - way[before + 1]!;
         const opacity: number = AutoMovieGeometryMath.clamp(
-          alpha * (0.25 + 0.75 * ease(0, 0.33, u)) * (1 - 0.75 * ease(0.57, 1, u)),
+          alpha * (0.25 + 0.75 * U.smoothstepBetween(0, 0.33, u)) * (1 - 0.75 * U.smoothstepBetween(0.57, 1, u)),
           0,
           1,
         );
         const taper: number = (0.65 +
-          0.35 * ease(0, 0.24, u)) *
+          0.35 * U.smoothstepBetween(0, 0.24, u)) *
           (1 -
           0.92 * u * u);
         const mass: number = 0.001 * radius * taper * opacity /

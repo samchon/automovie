@@ -1,5 +1,6 @@
+import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+
 import type { IHumanHairAtlas } from "./IHumanHairAtlas";
-import { easeHumanHair as ease } from "./easeHumanHair";
 
 /**
  * Draw the one hair that every stroke of `strokeHumanHair` shows.
@@ -18,7 +19,7 @@ export function drawHumanHairStroke(): Pick<IHumanHairAtlas, "size" | "shade" | 
     const fade: number = Math.min(1, 4 * v, 4 * (1 - v));
     for (let column: number = 0; column < SIZE; ++column) {
       const at: number = 4 * (SIZE * row + column);
-      const edge: number = ease(0.42, 1, Math.abs(2 * (column + 0.5) / SIZE - 1));
+      const edge: number = U.smoothstepBetween(0.42, 1, Math.abs(2 * (column + 0.5) / SIZE - 1));
       shade[at + 3] = Math.round(255 * 0.74 * Math.sqrt(fade) * (1 - edge));
       flow[at + 1] = 128;
       flow[at + 2] = Math.round(255 * (1 - 0.54 * edge));

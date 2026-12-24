@@ -1,14 +1,14 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanHairBlend } from "../hair-material/IHumanHairBlend";
+import { decodeHumanSrgb } from "../skin-appearance/decodeHumanSrgb";
+import { encodeHumanSrgb } from "../skin-appearance/encodeHumanSrgb";
 import type { IHumanHairAtlas } from "./IHumanHairAtlas";
 import type { IHumanHairLockCard } from "./IHumanHairLockCard";
 import type { IHumanHairStrands } from "./IHumanHairStrands";
 import type { IHumanHairTile } from "./IHumanHairTile";
 import { dyeHumanHair } from "./dyeHumanHair";
-import { easeHumanHair as ease } from "./easeHumanHair";
-import { encodeHumanHairShade } from "./encodeHumanHairShade";
 
 /**
  * Draw the hairs of every lock into the picture of its own strip.
@@ -103,7 +103,7 @@ export function bakeHumanHairLocks(
           for (const { aside, end, taper } of copies) {
             const progress: number = share * end;
             if (progress >= 1) continue;
-            const mass: number = breadth * (1 - ease(taper, 1, progress));
+            const mass: number = breadth * (1 - U.smoothstepBetween(taper, 1, progress));
             const place: number = middle + aside * spread * (0.45 + 0.55 * share);
             // Under a texel the weight goes to the two that it lies between.
             const half: number = Math.max(1, mass) / 2;
@@ -139,12 +139,12 @@ export function bakeHumanHairLocks(
         const tone: number = Math.min(1, Math.max(0, 0.5 + (over(2, 0.5) - 0.5) * Math.sqrt(1 + Math.min(2, mass))));
         const grey: number = (229 + 0.27 * (255 * over(1, 0.5) - 128) + 0.38 * (255 * tone - 128) +
           0.08 * (255 * over(5, 0.5) - 128)) / 255;
-        const light: number = grey <= 0.04045 ? grey / 12.92 : AutoMovieGeometryMath.pow((Math.min(1, grey) + 0.055) / 1.055, 2.4);
-        for (let c: number = 0; c < 3; ++c) shade[to + c] = encodeHumanHairShade(light * over(7 + c, mean[c]!));
+        const light: number = decodeHumanSrgb(Math.min(1, grey));
+        for (let c: number = 0; c < 3; ++c) shade[to + c] = encodeHumanSrgb(light * over(7 + c, mean[c]!));
         const t: number = (level + 0.5) / h;
         const opacity: number = MOST * Math.tanh((1 - AutoMovieGeometryMath.pow(1 - cover, DEPTH)) / MOST);
-        const inside: number = ease(0, rim, Math.min(inner + 0.5, w - inner - 0.5) / w);
-        shade[to + 3] = Math.round(255 * opacity * inside * (0.19 + 0.81 * ease(0, 0.047, t)) * (1 - ease(0.9, 1, t)));
+        const inside: number = U.smoothstepBetween(0, rim, Math.min(inner + 0.5, w - inner - 0.5) / w);
+        shade[to + 3] = Math.round(255 * opacity * inside * (0.19 + 0.81 * U.smoothstepBetween(0, 0.047, t)) * (1 - U.smoothstepBetween(0.9, 1, t)));
         const cosine: number = over(3, 1);
         const sine: number = over(4, 0);
         // Half the doubled angle, then a quarter turn to across the hair.
@@ -163,7 +163,7 @@ export function bakeHumanHairLocks(
     while (row < along.length - 1 && along[row]! < v) ++row;
     const middle = (axis: number): number =>
       (rails[3 * columns * row + axis]! + rails[3 * columns * (row + 1) - 3 + axis]!) / 2 - centre[axis]!;
-    return ease(0.004, 0.073, -(middle(0) + 0.01)) * (1 - ease(0.055, 0.125, Math.abs(middle(2))));
+    return U.smoothstepBetween(0.004, 0.073, -(middle(0) + 0.01)) * (1 - U.smoothstepBetween(0.055, 0.125, Math.abs(middle(2))));
   }
 
   /** Put a hair on the rows that its strip kept: where it lies across, and half the strip's width there. */

@@ -1,6 +1,7 @@
 import type { AutoMovieVector3Tuple, IAutoMovieMesh } from "@automovie/interface";
 
 import type { IHumanHairBlend } from "../hair-material/IHumanHairBlend";
+import { HUMAN_HAIR_SOURCE_HEIGHT } from "./HUMAN_HAIR_SOURCE_HEIGHT";
 import { HUMAN_STRAY_HAIR } from "./HUMAN_STRAY_HAIR";
 import type { IHumanHairCover } from "./IHumanHairCover";
 import type { IHumanHairGroup } from "./IHumanHairGroup";
@@ -44,7 +45,7 @@ export function coverHumanHair(
   blend: IHumanHairBlend | null,
 ): IHumanHairCover {
   const { sky }: typeof shade = shade;
-  const scale: number = height / HEIGHT;
+  const scale: number = height / HUMAN_HAIR_SOURCE_HEIGHT;
   const strands: IHumanHairStrands = {
     ...cut, positions: cut.positions.map((value: number, i: number): number => centre[i % 3]! + (value - centre[i % 3]!) / scale),
   };
@@ -84,9 +85,6 @@ export function coverHumanHair(
     ribbons,
   };
 }
-
-/** Height of the source's vertex over its centre, metres. */
-const HEIGHT: number = 0.117;
 
 /** Most hairs of a lock that `bakeHumanHairLocks` draws thinner than a full one. */
 const THIN: number = 8;

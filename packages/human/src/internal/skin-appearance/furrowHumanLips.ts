@@ -2,6 +2,7 @@ import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
 
 import type { IHumanLipRelief } from "./IHumanLipRelief";
 import { noiseHumanIris } from "./noiseHumanIris";
+import { streamHumanPattern } from "./streamHumanPattern";
 
 /**
  * Trace the furrows of both lips over a chart of the resting mouth.
@@ -19,7 +20,7 @@ import { noiseHumanIris } from "./noiseHumanIris";
  * @param seed Pattern, an unsigned 32-bit integer.
  */
 export function furrowHumanLips(seed: number): IHumanLipRelief {
-  const rand: () => number = stream(73459 + seed);
+  const rand: () => number = streamHumanPattern(73459 + seed);
   const field: Float32Array = new Float32Array(WIDTH * 2 * HALF);
   const trace = (
     upper: boolean, x: number, begin: number, end: number, bend: number, span: number, depth: number,
@@ -86,15 +87,6 @@ export function furrowHumanLips(seed: number): IHumanLipRelief {
       fade * DEPTH * Math.max(-1, Math.min(1, roll + (0.048 * fine + 0.058 * group + 0.22 * flake) / 1.34)),
       fade * (0.14 * wave(32, 24, 3) + 0.12 * group + 0.075 * fine - 0.28 * roll + 0.31 * Math.max(0, -roll) - 0.24 * flake),
     ];
-  };
-}
-
-/** Uniform stream of the source: a linear congruence over 32 bits. */
-function stream(seed: number): () => number {
-  let state: number = seed >>> 0;
-  return (): number => {
-    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-    return state / 4294967296;
   };
 }
 

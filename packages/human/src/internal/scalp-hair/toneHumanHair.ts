@@ -1,4 +1,4 @@
-import { easeHumanHair as ease } from "./easeHumanHair";
+import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
 
 /**
  * Brightness of hair along its way, one in the middle of it.
@@ -9,8 +9,8 @@ import { easeHumanHair as ease } from "./easeHumanHair";
  * @param along Place on the hair, from zero at the root to one.
  */
 export function toneHumanHair(along: number): number {
-  const root: number = 1 - 0.018 * ROOTS * (1 - ease(0, 0.23, along));
-  const tip: number = (1 + 0.004 * TIPS * ease(0.18, 0.88, along)) * (1 - 0.34 * ease(0.38, 0.82, along));
+  const root: number = 1 - 0.018 * ROOTS * (1 - U.smoothstepBetween(0, 0.23, along));
+  const tip: number = (1 + 0.004 * TIPS * U.smoothstepBetween(0.18, 0.88, along)) * (1 - 0.34 * U.smoothstepBetween(0.38, 0.82, along));
   return root * tip;
 }
 

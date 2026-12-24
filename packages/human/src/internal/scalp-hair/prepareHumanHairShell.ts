@@ -1,6 +1,8 @@
+import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+
 import type { IHumanHairCranium } from "../hair-surface/IHumanHairCranium";
+import { HUMAN_HAIR_SOURCE_HEIGHT } from "./HUMAN_HAIR_SOURCE_HEIGHT";
 import type { IHumanHairShell } from "./IHumanHairShell";
-import { easeHumanHair as ease } from "./easeHumanHair";
 
 /**
  * Tabulate the skin that hair lies on.
@@ -26,7 +28,7 @@ export function prepareHumanHairShell(
   cranium: Pick<IHumanHairCranium, "centre" | "girth" | "height" | "neck" | "radius">,
 ): IHumanHairShell {
   const base: number = cranium.neck - cranium.centre[1];
-  const scale: number = cranium.height / HEIGHT;
+  const scale: number = cranium.height / HUMAN_HAIR_SOURCE_HEIGHT;
   const throat: number = scale * THROAT;
   // The girth of the neck from its base up to where the ring takes hold.
   const girths: Float64Array = Float64Array.from({ length: TURNS * STOREYS }, (_: unknown, i: number): number =>
@@ -102,14 +104,14 @@ export function prepareHumanHairShell(
       if (y < base || length > 0.2 * scale || length < 1e-6) return;
       const horizontal: number = Math.hypot(x, z);
       const neck: number = y < throat && horizontal > 1e-4
-        ? ease(0.041, 0.067, -y / scale) * (1 - ease(0.3, 0.7, x / horizontal) * ease(-0.114, -0.084, y / scale))
+        ? U.smoothstepBetween(0.041, 0.067, -y / scale) * (1 - U.smoothstepBetween(0.3, 0.7, x / horizontal) * U.smoothstepBetween(-0.114, -0.084, y / scale))
         : 0;
       const latitude: number = Math.atan2(y, horizontal);
       const skin: number = read(latitude + neck * Math.max(0, NECK - latitude), Math.atan2(z, x));
       const radial: number = (1 - neck) * Math.max(0, (skin + margin) / length - 1);
       const side: number = neck === 0
         ? 0
-        : neck * ease(base, base + 0.014, y) *
+        : neck * U.smoothstepBetween(base, base + 0.014, y) *
           Math.max(0, (Math.max(
             skin * Math.max(Math.cos(NECK), horizontal / length), wrap(y, Math.atan2(z, x)),
           ) + margin) / horizontal - 1);
@@ -132,9 +134,6 @@ const TIERS: number = 96;
 
 /** Heights at which the girth of the neck is read, 5 mm apart or closer. */
 const STOREYS: number = 32;
-
-/** Height of the source's vertex over its centre, metres. */
-const HEIGHT: number = 0.117;
 
 /** Height over the centre under which hair clears the neck of the source's head to the side, metres. */
 const THROAT: number = -0.041;

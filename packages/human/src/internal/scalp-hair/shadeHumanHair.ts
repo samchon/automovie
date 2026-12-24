@@ -1,9 +1,9 @@
+import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanHairShade } from "./IHumanHairShade";
 import type { IHumanHairStrands } from "./IHumanHairStrands";
 import { coarsenHumanHairGrid } from "./coarsenHumanHairGrid";
-import { easeHumanHair } from "./easeHumanHair";
 
 /**
  * Bake how much light reaches every point of a cut through the hair over it.
@@ -139,7 +139,7 @@ export function shadeHumanHair(
     const y: number = (point[1] - oy!) * scale + 0.20 * step * ny;
     const z: number = (point[2] - oz!) * scale + 0.20 * step * nz;
     // Below the jaw and the back of the head.
-    const spread: number = SPREAD * step * easeHumanHair(0.08, 0.60, -ny);
+    const spread: number = SPREAD * step * U.smoothstepBetween(0.08, 0.60, -ny);
     let depth: number = 1.7 * wide(
       x + 3.5 * step * nx / size, y + 3.5 * step * (ny + 0.82) / size, z + 3.5 * step * nz / size,
       3.5 * spread,

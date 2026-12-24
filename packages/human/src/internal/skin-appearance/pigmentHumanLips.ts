@@ -1,6 +1,8 @@
 import type { IAutoMovieHumanPigmentation } from "@automovie/interface";
 
 import { HUMAN_LIP_MEASURES } from "./HUMAN_LIP_MEASURES";
+import { HUMAN_PIGMENT_RANGES } from "./HUMAN_PIGMENT_RANGES";
+import { HUMAN_SKIN_SURFACE } from "./HUMAN_SKIN_SURFACE";
 import type { IHumanPigmentFit } from "./IHumanPigmentFit";
 import { fitHumanPigment } from "./fitHumanPigment";
 
@@ -13,7 +15,8 @@ import { fitHumanPigment } from "./fitHumanPigment";
  * ratio. So skin without melanin has lips without it. ESTIMATE: that the blood of the lips
  * goes with that of the skin.
  *
- * The groups are solved once for each eumelanin share.
+ * An instrument on the skin takes the reflection of its surface with it. The groups are
+ * solved once for each eumelanin share.
  *
  * @returns The lips' pigments, and what is left between each measured lip and the colour
  *   of its pigments, CIELAB units in the order of the measures.
@@ -34,11 +37,11 @@ export function pigmentHumanLips(
     below[of][kind] + t * (above[of][kind] - below[of][kind]);
   return {
     melanin: Math.min(
-      0.5,
+      HUMAN_PIGMENT_RANGES.melanin[1],
       melanin * read("lip", "melanin") / Math.max(1e-9, read("skin", "melanin")),
     ),
     haemoglobin: Math.min(
-      0.32,
+      HUMAN_PIGMENT_RANGES.haemoglobin[1],
       haemoglobin * read("lip", "haemoglobin") / read("skin", "haemoglobin"),
     ),
     residuals,
@@ -67,7 +70,7 @@ function solve(share: number): ISolved {
     const turn: number = (hue * Math.PI) / 180;
     return {
       lip: fitHumanPigment([lightness, chroma * Math.cos(turn), chroma * Math.sin(turn)], share, 0),
-      skin: fitHumanPigment(skin, share, SURFACE),
+      skin: fitHumanPigment(skin, share, HUMAN_SKIN_SURFACE.reflection),
     };
   });
   return {
@@ -78,6 +81,3 @@ function solve(share: number): ISolved {
     residuals: groups.map(({ lip }: IGroup): number => lip.residual),
   };
 }
-
-/** Reflection of a surface of index 1.4 at normal incidence, which an instrument on the skin takes with it. */
-const SURFACE: number = (0.4 / 2.4) ** 2;

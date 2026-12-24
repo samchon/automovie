@@ -1,4 +1,4 @@
-import { easeHumanHair } from "./easeHumanHair";
+import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
 
 /**
  * Share of a hair that shows near its root.
@@ -15,5 +15,5 @@ import { easeHumanHair } from "./easeHumanHair";
  * @param chance One number of the hair, from zero to one.
  */
 export function enterHumanHair(arc: number, length: number, chance: number): number {
-  return 0.03 + 0.97 * easeHumanHair(0, Math.min(0.22 * length, 0.01 * (0.83 + 0.34 * chance)) || 1, arc);
+  return 0.03 + 0.97 * U.smoothstepBetween(0, Math.min(0.22 * length, 0.01 * (0.83 + 0.34 * chance)) || 1, arc);
 }

@@ -1,6 +1,5 @@
+import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
 import type { IAutoMovieHumanHairHem } from "@automovie/interface";
-
-import { easeHumanHair as ease } from "../scalp-hair/easeHumanHair";
 
 /**
  * Level of a cut over the middle of the head, metres, from the face round to the nape.
@@ -14,6 +13,6 @@ import { easeHumanHair as ease } from "../scalp-hair/easeHumanHair";
 export function levelHumanHairHem(
   hem: IAutoMovieHumanHairHem, height: number, length: number, ahead: number, aside: number,
 ): number {
-  const behind: number = ease(0.9, 2.7, Math.abs(Math.atan2(aside, ahead)));
+  const behind: number = U.smoothstepBetween(0.9, 2.7, Math.abs(Math.atan2(aside, ahead)));
   return height - length * ((1 - behind) * hem.front + behind * hem.back);
 }

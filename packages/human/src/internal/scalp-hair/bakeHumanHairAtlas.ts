@@ -1,3 +1,4 @@
+import { encodeHumanSrgb } from "../skin-appearance/encodeHumanSrgb";
 import { HUMAN_HAIR_RADIUS } from "./HUMAN_HAIR_RADIUS";
 import type { IHumanHairAtlas } from "./IHumanHairAtlas";
 import type { IHumanHairCard } from "./IHumanHairCard";
@@ -7,7 +8,6 @@ import type { IHumanHairTile } from "./IHumanHairTile";
 import { createHumanHairRandom } from "./createHumanHairRandom";
 import { cutHumanHair } from "./cutHumanHair";
 import { dimHumanHair } from "./dimHumanHair";
-import { encodeHumanHairShade } from "./encodeHumanHairShade";
 import { packHumanHairTiles } from "./packHumanHairTiles";
 
 /**
@@ -186,7 +186,7 @@ export function bakeHumanHairAtlas(
         for (let c: number = 0; c < 3; ++c)
           shade[4 * to +
             c] =
-            encodeHumanHairShade(cover > 0.02 ? cells[at + c]! / cover : mean[c]!);
+            encodeHumanSrgb(cover > 0.02 ? cells[at + c]! / cover : mean[c]!);
         const alpha: number = inside ? Math.round(255 * cover) : 0;
         shade[4 * to + 3] = alpha;
         if (inside) ++counts[alpha]!;

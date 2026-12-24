@@ -1,6 +1,9 @@
 import type { IAutoMovieHumanPigmentation } from "@automovie/interface";
 
 import type { IHumanSkinPigmentChange } from "../skin-marks/IHumanSkinPigmentChange";
+import { HUMAN_PIGMENT_RANGES } from "./HUMAN_PIGMENT_RANGES";
+
+const { melanin: MELANIN, haemoglobin: BLOOD }: typeof HUMAN_PIGMENT_RANGES = HUMAN_PIGMENT_RANGES;
 
 /**
  * Pigments of skin that a mark covers in full. Each fraction stops at the public limits,
@@ -15,14 +18,14 @@ export function changeHumanSkinPigment(
 ): Pick<IAutoMovieHumanPigmentation, "melanin" | "eumelaninShare" | "haemoglobin"> {
   return {
     melanin: Math.min(
-      0.5,
-      Math.max(0, melanin.scale * own.melanin + melanin.add),
+      MELANIN[1],
+      Math.max(MELANIN[0], melanin.scale * own.melanin + melanin.add),
     ),
     eumelaninShare: own.eumelaninShare,
     haemoglobin: Math.min(
-      0.32,
+      BLOOD[1],
       Math.max(
-        0.001,
+        BLOOD[0],
         haemoglobin.scale * own.haemoglobin + haemoglobin.add,
       ),
     ),
