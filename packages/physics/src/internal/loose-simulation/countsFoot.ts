@@ -12,7 +12,14 @@ import { readFoot } from "./readFoot";
  * @param point Number of the point that lies on the piece.
  * @param share Share of the piece at which its nearest place is.
  */
-export function countsFoot(one: ILooseCase, weave: ILooseWeave, point: number, piece: number, share: number, places: Float64Array): boolean {
+export function countsFoot(
+  one: Pick<ILooseCase, "cords" | "lengths" | "masses" | "owners" | "pieces">,
+  weave: ILooseWeave,
+  point: number,
+  piece: number,
+  share: number,
+  places: Float64Array,
+): boolean {
   const { around, befores, behinds } = weave.chains;
   function meets(other: number): boolean {
     return other >= 0 && around[point].some((own) => findCross(one, weave, own, other) !== null);

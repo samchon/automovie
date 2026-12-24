@@ -4,7 +4,6 @@ import type { ILooseLap } from "./ILooseLap";
 import type { ILooseLapPair } from "./ILooseLapPair";
 import type { ILooseLapTouch } from "./ILooseLapTouch";
 import type { ILooseState } from "./ILooseState";
-import type { ILooseWeave } from "./ILooseWeave";
 import { readFoot } from "./readFoot";
 
 /** What a step leaves of the places at which cords touch, and what of it the step has to know. */
@@ -39,7 +38,6 @@ interface IKept {
  */
 export function keepLaps(
   one: ILooseCase,
-  { chains }: ILooseWeave,
   listed: readonly ILooseLapPair[],
   { touches, sunk }: { readonly touches: readonly ILooseLapTouch[]; readonly sunk: ReadonlyMap<ILooseLapPair, number> },
   from: Pick<ILooseState, "laps" | "calm">,
