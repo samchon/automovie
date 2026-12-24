@@ -23,6 +23,7 @@ import { createHumanSkinTubeFrames } from "../test/skin-rig/createHumanSkinTubeF
 import { createHumanSkinTubeMesh } from "../test/skin-rig/createHumanSkinTubeMesh";
 import type { IHumanDerivedSkinRig } from "./IHumanDerivedSkinRig";
 import type { IHumanJawRig } from "./IHumanJawRig";
+import { skinShapeSteps } from "./archive/skinShapeSteps";
 import { deriveHumanSkinSkeleton } from "./deriveHumanSkinSkeleton";
 import { deriveHumanVisemeJaws } from "./deriveHumanVisemeJaws";
 import { deriveRegisteredHumanJaw } from "./deriveRegisteredHumanJaw";
@@ -203,6 +204,8 @@ test("a skinned tooth follows neutral travel, paired yaw and the spoken opening 
   // At 1–2 metres binary32 base coordinates have 2^-23 metre spacing.
   // One spacing bounds the Euclidean error of three half-ulp roundings.
   const tolerance: number = 1000 * 2 ** -23;
+  // A shape stores each coordinate in whole steps, so it misses by half of one.
+  const step: number = 1000 / skinShapeSteps("positions") / 2;
   try {
     assert.equal(skin.jaw.type, "central-edge-ruler-v2");
     const origin: AutoMovieVector3Tuple = position();
@@ -217,7 +220,7 @@ test("a skinned tooth follows neutral travel, paired yaw and the spoken opening 
     for (const [channel, expected] of [["jawLeft", -9], ["jawRight", 6]] as const) {
       assert.ok(instance.restore(rest).success);
       assert.ok(instance.patch({ expressionWeights: { [channel]: 1 } }).success);
-      assert.ok(Math.abs(position()[2] - expected) <= tolerance);
+      assert.ok(Math.abs(position()[2] - expected) <= tolerance + step);
     }
     assert.ok(instance.restore(rest).success);
     assert.ok(instance.patch({ expressionWeights: { viseme_aa: 1 } }).success);

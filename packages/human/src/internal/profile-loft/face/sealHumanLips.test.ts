@@ -27,6 +27,13 @@ describe("sealHumanLips", () => {
     }
   });
 
+  test("keeps the hair between points that stood within the slit", () => {
+    for (const off of [0.1, 0.3, 0.6]) {
+      assert.ok(sealed(off) > 0.04, `${off}`);
+      assert.ok(Math.abs(sealed(off) + sealed(-off)) < 1e-9);
+    }
+  });
+
   test("keeps the order of the skin over the line and all skin far from it", () => {
     let last: number = -Infinity;
     for (let off: number = 0.9; off < 5; off += 0.1) {
