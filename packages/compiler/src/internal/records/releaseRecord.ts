@@ -13,6 +13,9 @@ export function releaseRecord(store: IStore, record: IRecord): void {
     if (next.released) continue;
     next.released = true;
     releaseAnswer(store, next);
+    // The digest of an answer that was dropped earlier goes with it.
+    next.digest = null;
+    charge(store, next, "answer", new Map());
     if (next.address !== null) store.records.delete(next.address);
     next.address = null;
     for (const edge of next.edges)
