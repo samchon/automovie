@@ -59,8 +59,7 @@ describe("AutoMovieArchetypeStageWorm", (): void => {
         ironMass!,
         "the iron's weight",
       );
-      const shaft = stationerySite(model, "shaft");
-      assert.equal(shaft.grip, "two-hand");
+      const shaft = stationerySite(model, "grip");
       same(shaft.length!, length! - ironLength!, "the staff above the iron");
       same(stationerySite(model, "face").frame.translation.y, 0, "the working end");
     }

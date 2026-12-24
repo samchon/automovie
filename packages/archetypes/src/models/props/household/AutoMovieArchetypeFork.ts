@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { HandToolDrawDimension } from "../../../internal/hand-tool-geometry/HandToolDrawDimension";
 import type { IHandToolDrawParams } from "../../../internal/hand-tool-geometry/IHandToolDrawParams";
+import { FORK_COLORS } from "../../../internal/hand-tool-geometry/FORK_COLORS";
 import { createForkArchetype } from "../../../internal/hand-tool-geometry/createForkArchetype";
 
 /** Constructs a steel fork with a precision grip and axial tines contact. */
@@ -38,5 +39,20 @@ export namespace AutoMovieArchetypeFork {
     | "length"
     | "mass";
 
-  export type IParams = Omit<Extract<IHandToolDrawParams, { kind: "fork" }>, "kind">;
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `tines`: the plate with its tines.
+   * - `handle`: the handle.
+   */
+  export type Colored = "tines" | "handle";
+
+  /** The authored colors of a fork whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = FORK_COLORS;
+
+  /** The scene id, the dimensions to fix, the forms and the colors. */
+  export type IParams = Omit<Extract<IHandToolDrawParams, { kind: "fork" }>, "kind"> & {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  };
 }

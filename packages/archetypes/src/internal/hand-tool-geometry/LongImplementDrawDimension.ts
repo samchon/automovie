@@ -9,14 +9,20 @@
  *   above the floor it stands on.
  * - `headHeight`, `headDepth`: a broom's head from the floor to the foot of its
  *   shaft or a mop's pad, and across the sweep; `bristle`: the bristles' part of
- *   that height; `swivel`: how far a mop's pad tilts either way, degrees.
+ *   that height, `tuft` and `tuftPitch`: how thick a tuft of them is and how far
+ *   the next one stands; `swivel`: how far a mop's pad tilts either way, degrees,
+ *   `crossSize` and `crossHeight`: the cross it turns on and its middle above the
+ *   pad, `footWidth` and `footHeight`: the plate under that cross.
  * - `bladeHeight`, `gripHeight`: a shovel's blade and the run of its D grip;
  *   `sheet`: the blade's thickness, `dish`: how far its sides stand before its
- *   middle, `step`: how far its tread stands out behind it.
+ *   middle, `step`: how far its tread stands out behind it; `forkHeight`: how far
+ *   the yoke of its D grip spreads before its arms run straight, `armThickness`:
+ *   an arm of it.
  * - `gripLength`, `blankDiameter`: a fishing rod's handle and its blank.
  * - `edge`: an axe's cutting edge, along `+Y`, which is the head's height.
  * - `headLength`: an axe head from its poll to its edge, along `+Z`.
- * - `headThickness`, `bitThickness`: an axe head's at its poll and at its edge.
+ * - `headThickness`, `bitThickness`: an axe head's at its poll and at its edge;
+ *   `cheekLength`: how far from the poll it stays that thick.
  * - `bow`: how far the middle of an axe's handle stands before the line between
  *   its ends, toward the edge.
  * - `headMass`: an axe head's mass, kilograms, its share of the whole placing
@@ -49,12 +55,20 @@ export type LongImplementDrawDimension =
   | "headHeight"
   | "headDepth"
   | "bristle"
+  | "tuft"
+  | "tuftPitch"
   | "swivel"
+  | "crossSize"
+  | "crossHeight"
+  | "footWidth"
+  | "footHeight"
   | "bladeHeight"
   | "gripHeight"
   | "sheet"
   | "dish"
   | "step"
+  | "forkHeight"
+  | "armThickness"
   | "gripLength"
   | "blankDiameter"
   | "edge"
@@ -62,6 +76,7 @@ export type LongImplementDrawDimension =
   | "headLength"
   | "headThickness"
   | "bitThickness"
+  | "cheekLength"
   | "bow"
   | "headMass"
   | "rammerLength"

@@ -14,15 +14,20 @@ import { extrudedPart } from "../device-parts/extrudedPart";
 import { placeAt } from "../device-parts/placeAt";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
 import { roundPart } from "../device-parts/roundPart";
-import { CRAFT_TOOL_MATTER } from "./CRAFT_TOOL_MATTER";
+import { CRAFT_TOOL_DENSITIES } from "./CRAFT_TOOL_DENSITIES";
 
 /**
  * What stands on a craft tool's shaft: a ferrule and hairs, a point or a loop of
  * wire at its end, an eye or a knob at its butt.
  *
+ * @param form What the tool is made of and ends in.
+ * @param colors The color of each of its parts.
  * @returns The parts, and where the shaft starts and ends between them.
  */
-export function craftToolEnds(form: AutoMovieArchetypeCraftTool.IForm): {
+export function craftToolEnds(
+  form: AutoMovieArchetypeCraftTool.IForm,
+  colors: Readonly<Record<AutoMovieArchetypeCraftTool.Colored, string>>,
+): {
   parts: readonly Element[];
   connections: readonly Connection[];
   from: Bind;
@@ -30,8 +35,11 @@ export function craftToolEnds(form: AutoMovieArchetypeCraftTool.IForm): {
 } {
   const length = quantity<Dimension>("length");
   const radius = quantity<Dimension>("radius");
-  const wide = scaled<Dimension>(BELLY, radius);
-  const matter = CRAFT_TOOL_MATTER[form.material];
+  const wide = quantity<Dimension>("belly");
+  const matter = {
+    density: CRAFT_TOOL_DENSITIES[form.material],
+    color: colors.shaft,
+  };
   const parts: Element[] = [];
   const connections: Connection[] = [];
   let to: Bind;
@@ -42,7 +50,8 @@ export function craftToolEnds(form: AutoMovieArchetypeCraftTool.IForm): {
       id: "loop",
       // A bar with sides fills the corners, so the loop is as wide as stated.
       shape: { type: "torus", radius: loop, tube: wire, sides: WIRE_SIDES },
-      ...CRAFT_TOOL_MATTER.steel,
+      density: MATERIAL_DENSITIES.steel,
+      color: colors.loop,
     });
     // The wire's far edge lies at the tool's length.
     connections.push({
@@ -62,13 +71,13 @@ export function craftToolEnds(form: AutoMovieArchetypeCraftTool.IForm): {
         outer: [
           { y: 0, radius },
           ...(hairs
-            ? [{ y: scaled<Dimension>(0.35, quantity("tipLength")), radius: wide }]
+            ? [{ y: quantity<Dimension>("bellyHeight"), radius: wide }]
             : []),
           { y: quantity("tipLength"), radius: quantity("tipRadius") },
         ],
       },
       ...(hairs
-        ? { density: HAIRS * MATERIAL_DENSITIES.nylon, color: "#8a5a35" }
+        ? { density: HAIRS * MATERIAL_DENSITIES.nylon, color: colors.hairs }
         : matter),
     });
     connections.push(along(id, point));
@@ -80,7 +89,7 @@ export function craftToolEnds(form: AutoMovieArchetypeCraftTool.IForm): {
           "ferrule",
           wide,
           quantity("ferrule"),
-          CRAFT_TOOL_MATTER.steel.color,
+          colors.ferrule,
         ),
         density: MATERIAL_DENSITIES.brass,
       });
@@ -96,9 +105,9 @@ export function craftToolEnds(form: AutoMovieArchetypeCraftTool.IForm): {
       ...extrudedPart<Dimension>(
         "eye",
         rectangleOutline(scaled(2, radius), from, middle),
-        scaled(2 * FLAT, radius),
+        quantity("flat"),
         matter.color,
-        [rectangleOutline(scaled(2 * EYE, radius), quantity("eye"), middle)],
+        [rectangleOutline(quantity("eyeWidth"), quantity("eye"), middle)],
       ),
       density: matter.density,
     });
@@ -106,6 +115,7 @@ export function craftToolEnds(form: AutoMovieArchetypeCraftTool.IForm): {
   } else if (form.butt !== "plain") {
     const run = quantity<Dimension>("knobLength");
     const full = quantity<Dimension>("knob");
+    const chamfer = quantity<Dimension>("knobChamfer");
     const ends = scaled<Dimension>(0.5, sum(radius, full));
     parts.push({
       id: "knob",
@@ -113,12 +123,12 @@ export function craftToolEnds(form: AutoMovieArchetypeCraftTool.IForm): {
         type: "tube",
         stations: [
           { y: 0, outer: ends, inner: radius },
-          { y: scaled(0.25, run), outer: full, inner: radius },
-          { y: scaled(0.75, run), outer: full, inner: radius },
+          { y: chamfer, outer: full, inner: radius },
+          { y: difference(run, chamfer), outer: full, inner: radius },
           { y: run, outer: ends, inner: radius },
         ],
       },
-      ...KNOBS[form.butt.material],
+      ...KNOBS[form.butt.material](colors),
     });
     connections.push(along("knob", 0));
   }
@@ -130,15 +140,17 @@ type Element = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimensio
 
 type Connection = IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, Dimension>;
 
-/** What a knob is made of. A wooden one is painted dark. */
+/** What a knob is made of. */
 const KNOBS: Readonly<
   Record<
     AutoMovieArchetypeCraftTool.IKnob["material"],
-    { density: number; color: string }
+    (
+      colors: Readonly<Record<AutoMovieArchetypeCraftTool.Colored, string>>,
+    ) => { density: number; color: string }
   >
 > = {
-  cork: { density: MATERIAL_DENSITIES.cork, color: "#b58a5a" },
-  wood: { density: MATERIAL_DENSITIES.birch, color: "#3b3430" },
+  cork: ({ cork }) => ({ density: MATERIAL_DENSITIES.cork, color: cork }),
+  wood: ({ knob }) => ({ density: MATERIAL_DENSITIES.birch, color: knob }),
 };
 
 /** Lays a part built along its own `+Y` along the tool from a stated place. */
@@ -150,10 +162,3 @@ const WIRE_SIDES: number = 12;
 
 /** A brush hair's share of the room the tuft takes. */
 const HAIRS: number = 0.5;
-
-/** How much wider a tuft's belly and a ferrule are than the shaft. */
-const BELLY: number = 1.15;
-/** A flattened butt's thickness and its eye's width, shares of its own width. */
-const FLAT: number = 0.7;
-
-const EYE: number = 0.5;

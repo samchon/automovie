@@ -17,11 +17,13 @@ import type { HandToolDrawDimension } from "./HandToolDrawDimension";
  *
  * @param length The height its upper end stands at, a difference of two
  *   measured lengths.
- * @param options Its look, its hold, the density of its material beside the
+ * @param color Its color.
+ * @param options Its steel, its hold, the density of its material beside the
  *   other parts, and the height it starts from where something hangs below it.
  */
 export function declareToolHandle(
   length: Arithmetic,
+  color: string,
   options: {
     steel?: boolean;
     round?: boolean;
@@ -52,7 +54,7 @@ export function declareToolHandle(
           : { part: null, offset: { y: options.start } },
         to: { part: null, offset: { y: length } },
       },
-      color: options.steel === true ? "#b9bcc0" : "#8a5a35",
+      color,
       surface: options.steel === true ? "steel" : undefined,
       density: options.density,
     },

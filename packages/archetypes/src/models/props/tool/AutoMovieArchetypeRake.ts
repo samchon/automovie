@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { RAKE_COLORS } from "../../../internal/hand-tool-geometry/RAKE_COLORS";
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { RAKE_FORMS } from "../../../internal/hand-tool-geometry/RAKE_FORMS";
 import { RAKE_UNITS } from "../../../internal/hand-tool-geometry/RAKE_UNITS";
@@ -16,7 +17,7 @@ export namespace AutoMovieArchetypeRake {
    * ground in two hands. It stands on the origin on its parted tines (a hoe on
    * the edge of a blade that falls from its raised head) with the handle up `+Y`
    * and the tines toward `+Z`; `face` is the line of the tine tips facing `+Z`,
-   * and `shaft` the handle the two hands hold.
+   * and `grip` the handle the two hands hold.
    *
    * @param params Scene identity, the kind or the parts, and the sizes.
    * @param seed Draws free dimensions within their bands.
@@ -32,7 +33,6 @@ export namespace AutoMovieArchetypeRake {
     return createRakeArchetype(params, seed);
   }
 
-  /* The rake's kinds, dimensions and contacts. */
   /**
    * The kinds:
    *
@@ -69,12 +69,12 @@ export namespace AutoMovieArchetypeRake {
    * - `face`: the line of the tine tips (a hoe's blade edge), its `reach` before
    *   the head, the working face pulled through the ground. Its `+Y` points out
    *   along `+Z`, its `+X` up, and it is the head's `width` across.
-   * - `shaft`: the handle above the head, a bar both hands hold in a two-hand
+   * - `grip`: the handle above the head, a bar both hands hold in a two-hand
    *   grip round its `handleDiameter`. Its frame sits on the axis at the
    *   handle's middle, with `+X` up the handle and `+Y` toward `-Z`; any turn
    *   about it is the same grasp.
    */
-  export type Affordance = "face" | "shaft";
+  export type Affordance = "face" | "grip";
 
   /**
    * The overall length, the head's width, the head bar's height and depth, how
@@ -90,6 +90,17 @@ export namespace AutoMovieArchetypeRake {
     | "bladeHeight"
     | "handleDiameter"
     | "mass";
+
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `head`: the head bar with its tines or its blade.
+   * - `handle`: the handle.
+   */
+  export type Colored = "head" | "handle";
+
+  /** The authored colors of a rake or a hoe whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = RAKE_COLORS;
 
   /** A crosswise tool by its name or by its own parts. */
   export type IParams = INamedParams | IFormedParams;
@@ -124,6 +135,9 @@ export namespace AutoMovieArchetypeRake {
     /** Scene subject id. */
     id?: string;
 
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
     /**
      * Tines of a head that has them, side by side; 14 when absent.
      *
@@ -131,6 +145,13 @@ export namespace AutoMovieArchetypeRake {
      * @minimum 2
      */
     tines?: number;
+
+    /**
+     * The gap between two tines, in widths of a tine; 3 when absent.
+     *
+     * @exclusiveMinimum 0
+     */
+    tineGap?: number;
 
     /** Height and depth of the head bar, metres; 0.03 when absent. */
     headSize?: number;

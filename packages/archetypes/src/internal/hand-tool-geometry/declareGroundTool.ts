@@ -18,15 +18,24 @@ import type { LongImplementDrawDimension as Dimension } from "./LongImplementDra
  * @param foot Where the shaft starts, above the ground.
  * @param end Where it ends, below any crossbar.
  * @param density The density of its material beside the other parts.
+ * @param color Its color.
+ * @returns The shaft, the face and the hold along the shaft, which its tool names.
  */
 export function declareGroundTool(
   face: Pick<IAutoMovieModelAnchor, "part" | "align">,
   foot: Bind,
   end: Bind,
   density: number,
+  color: string,
 ): {
   part: IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
-  sites: readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<"face" | "shaft">, Dimension>[];
+  face: IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<"face">, Dimension>;
+  hold: {
+    readonly symmetry: "round";
+    readonly at: IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension>;
+    readonly aperture: Bind;
+    readonly length: Bind;
+  };
 } {
   const shaftDiameter = quantity<Dimension>("shaftDiameter");
   return {
@@ -38,30 +47,27 @@ export function declareGroundTool(
         from: { part: null, offset: { y: foot } },
         to: { part: null, offset: { y: end } },
       },
-      color: "#b98d5b",
+      color,
       density,
     },
-    sites: [
-      {
-        id: "face",
-        at: {
-          ...face,
-          facing: { out: { x: 0, y: -1, z: 0 } },
-          axes: "model",
-        },
-        width: quantity("width"),
+    face: {
+      id: "face",
+      at: {
+        ...face,
+        facing: { out: { x: 0, y: -1, z: 0 } },
+        axes: "model",
       },
-      {
-        id: "shaft",
-        symmetry: "round",
-        at: {
-          part: "shaft",
-          facing: { out: { x: 0, y: 0, z: -1 }, along: "y" },
-        },
-        aperture: shaftDiameter,
-        length: difference(end, foot),
+      width: quantity("width"),
+    },
+    hold: {
+      symmetry: "round",
+      at: {
+        part: "shaft",
+        facing: { out: { x: 0, y: 0, z: -1 }, along: "y" },
       },
-    ],
+      aperture: shaftDiameter,
+      length: difference(end, foot),
+    },
   };
 }
 

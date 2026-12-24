@@ -162,7 +162,7 @@ describe("AutoMovieArchetypeFoldingKnife", (): void => {
   test("keeps the folded blade and its stud inside an open slot and grinds the edge", (): void => {
     for (const params of [{}, OWN]) {
       const { built, reader, blade, pivot } = knife(params);
-      const { width, thickness, bladeThickness, stud, studRadius } = built.dimensions;
+      const { width, thickness, bladeWidth, bladeThickness, stud, studRadius } = built.dimensions;
       const across = archetypeExtent(reader, "x", ["blade"]);
       const left = archetypeExtent(reader, "x", ["scaleLeft"]);
       const right = archetypeExtent(reader, "x", ["scaleRight"]);
@@ -188,7 +188,7 @@ describe("AutoMovieArchetypeFoldingKnife", (): void => {
           reader.read({ type: "pose", state: { blade: [degrees] } }),
         );
         const at = pose.affordances.find(({ id }) => id === "stud")!.frame.translation;
-        const half: number = 0.35 * width!;
+        const half: number = 0.5 * bladeWidth!;
         near(
           at,
           {

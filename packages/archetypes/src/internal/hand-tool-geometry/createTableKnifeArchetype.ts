@@ -9,6 +9,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { TABLE_KNIFE_COLORS } from "./TABLE_KNIFE_COLORS";
 import type { HandToolDrawDimension } from "./HandToolDrawDimension";
 import { declareToolHandle } from "./declareToolHandle";
 import { drawHandTool } from "./drawHandTool";
@@ -21,16 +22,20 @@ import { drawHandTool } from "./drawHandTool";
  * the last of the blade by as much as the blade is wide.
  */
 export function createTableKnifeArchetype(
-  params: AutoMovieArchetypeTableKnife.IParams,
+  { colors: chosen, ...params }: AutoMovieArchetypeTableKnife.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeTableKnife.Affordance,
   HandToolDrawDimension
 > {
+  const colors = { ...TABLE_KNIFE_COLORS, ...chosen };
   const blade = quantity<HandToolDrawDimension>("blade");
   const width = quantity<HandToolDrawDimension>("bladeWidth");
   const thickness = quantity<HandToolDrawDimension>("bladeThickness");
-  const handle = declareToolHandle(difference(quantity("length"), blade));
+  const handle = declareToolHandle(
+    difference(quantity("length"), blade),
+    colors.handle,
+  );
   const back: Bind = scaled(-0.5, width);
   /** The wedge across the blade at one height, its edge at `z`. */
   const section = (
@@ -73,7 +78,7 @@ export function createTableKnifeArchetype(
             ...tip,
           ],
         },
-        color: "#b9bcc0",
+        color: colors.blade,
       },
     ],
     connections: [

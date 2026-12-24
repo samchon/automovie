@@ -104,7 +104,7 @@ describe("AutoMovieArchetypeStageFootwear", (): void => {
       }
       const pull = archetypeExtent(reader, "z", ["pull"]);
       assert.ok(pull.high < -half - wall, "the pull loop stands behind the heel");
-      const hold = model.affordances.find(({ id }) => id === "hold")!;
+      const hold = model.affordances.find(({ id }) => id === "grip")!;
       assert.ok(
         Math.abs(hold.frame.translation.z - (pull.low + pull.high) / 2) <= 1e-9,
       );

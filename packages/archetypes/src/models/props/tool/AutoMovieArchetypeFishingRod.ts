@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { ILongImplementDrawParams } from "../../../internal/hand-tool-geometry/ILongImplementDrawParams";
 import type { LongImplementDrawDimension } from "../../../internal/hand-tool-geometry/LongImplementDrawDimension";
+import { FISHING_ROD_COLORS } from "../../../internal/hand-tool-geometry/FISHING_ROD_COLORS";
 import { createFishingRodArchetype } from "../../../internal/hand-tool-geometry/createFishingRodArchetype";
 
 /** Creates a Daiwa Ninja X spinning rod archetype standing on its butt. */
@@ -23,9 +24,6 @@ export namespace AutoMovieArchetypeFishingRod {
   > {
     return createFishingRodArchetype(params, seed);
   }
-
-  /* The contacts and dimensions of {@link AutoMovieArchetypeFishingRod}. */
-  /** The fishing rod's scene id, shaft diameter and model. */
 
   /**
    * The affordance ids. The rod stands on its butt along `+Y`:
@@ -51,5 +49,20 @@ export namespace AutoMovieArchetypeFishingRod {
     | "gripLength"
     | "blankDiameter";
 
-  export type IParams = Omit<Extract<ILongImplementDrawParams, { kind: "fishingRod" }>, "kind">;
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `handle`: the handle.
+   * - `blank`: the blank.
+   */
+  export type Colored = "handle" | "blank";
+
+  /** The authored colors of a fishing rod whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = FISHING_ROD_COLORS;
+
+  /** The scene id, the dimensions to fix, the forms and the colors. */
+  export type IParams = Omit<Extract<ILongImplementDrawParams, { kind: "fishingRod" }>, "kind"> & {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  };
 }

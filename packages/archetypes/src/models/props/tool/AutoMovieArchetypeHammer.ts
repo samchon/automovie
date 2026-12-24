@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { HandToolDrawDimension } from "../../../internal/hand-tool-geometry/HandToolDrawDimension";
 import type { IHandToolDrawParams } from "../../../internal/hand-tool-geometry/IHandToolDrawParams";
+import { HAMMER_COLORS } from "../../../internal/hand-tool-geometry/HAMMER_COLORS";
 import { createHammerArchetype } from "../../../internal/hand-tool-geometry/createHammerArchetype";
 
 /** Constructs an upright hammer with a butt grip and transverse face. */
@@ -37,10 +38,29 @@ export namespace AutoMovieArchetypeHammer {
     | "headWidth"
     | "headSpan"
     | "peenLength"
+    | "neckDiameter"
+    | "clawGap"
+    | "clawThickness"
+    | "clawDrop"
     | "gripDiameter"
     | "gripLength"
     | "length"
     | "mass";
 
-  export type IParams = Omit<Extract<IHandToolDrawParams, { kind: "hammer" }>, "kind">;
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `head`: the head with its claw or ball.
+   * - `handle`: the handle.
+   */
+  export type Colored = "head" | "handle";
+
+  /** The authored colors of a hammer whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = HAMMER_COLORS;
+
+  /** The scene id, the dimensions to fix, the forms and the colors. */
+  export type IParams = Omit<Extract<IHandToolDrawParams, { kind: "hammer" }>, "kind"> & {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  };
 }

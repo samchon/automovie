@@ -10,13 +10,15 @@ import { scaled } from "../authored-measures/scaled";
 import { withReference } from "../authored-measures/withReference";
 import { bentByShare } from "../bending-parts/bentByShare";
 import { touching } from "../contact-surfaces/touching";
+import { CRAFT_TOOL_COLORS } from "./CRAFT_TOOL_COLORS";
 import { CRAFT_TOOL_FORMS } from "./CRAFT_TOOL_FORMS";
 import { CRAFT_TOOL_KNOBS } from "./CRAFT_TOOL_KNOBS";
-import { CRAFT_TOOL_MATTER } from "./CRAFT_TOOL_MATTER";
+import { CRAFT_TOOL_DENSITIES } from "./CRAFT_TOOL_DENSITIES";
 import { CRAFT_TOOL_SIZES } from "./CRAFT_TOOL_SIZES";
 import { CRAFT_TOOL_UNITS } from "./CRAFT_TOOL_UNITS";
 import { craftToolConstraints } from "./craftToolConstraints";
 import { craftToolEnds } from "./craftToolEnds";
+import { craftToolLaws } from "./craftToolLaws";
 import { craftToolSizes } from "./craftToolSizes";
 
 /**
@@ -31,14 +33,17 @@ export function createCraftTool(
   AutoMovieArchetypeCraftTool.Affordance,
   Dimension
 > {
-  const { kind, form: stated, give, ...fixed } = params;
+  const { kind, form: stated, give, colors: chosen, ...fixed } = params;
   const { form, reference } =
     stated === undefined ? named(params) : { form: stated, reference: {} };
   const length = quantity<Dimension>("length");
   const radius = quantity<Dimension>("radius");
   const grip = quantity<Dimension>("grip");
   const own = craftToolSizes(form);
-  const ends = craftToolEnds(form);
+  const laws = craftToolLaws(form);
+  const details = Object.keys(laws) as Dimension[];
+  const colors = { ...CRAFT_TOOL_COLORS[form.material], ...chosen };
+  const ends = craftToolEnds(form, colors);
   const knob = typeof form.butt === "string" ? undefined : form.butt;
   const looped: boolean = form.end === "loop";
   const tufted: boolean = form.end === "hairs";
@@ -61,6 +66,12 @@ export function createCraftTool(
                   own.map((id) => [id, `The ${form.name} has a stated ${id}.`]),
                 ),
               )),
+          ...authoredLimits<Dimension>(
+            CRAFT_TOOL_UNITS,
+            Object.fromEntries(
+              details.map((id) => [id, `The ${form.name} has a ${id}.`]),
+            ),
+          ),
           ...(knob === undefined
             ? {}
             : {
@@ -70,8 +81,9 @@ export function createCraftTool(
                 },
               }),
         },
-        choices: { parts: foreignSizes<Dimension>(CRAFT_TOOL_UNITS, own) },
+        choices: { parts: foreignSizes<Dimension>(CRAFT_TOOL_UNITS, [...own, ...details]) },
         constraints: craftToolConstraints(form),
+        laws,
       },
       reference,
     ),
@@ -84,7 +96,8 @@ export function createCraftTool(
           from: { part: null, offset: { z: ends.from } },
           to: { part: null, offset: { z: ends.to } },
         },
-        ...CRAFT_TOOL_MATTER[form.material],
+        density: CRAFT_TOOL_DENSITIES[form.material],
+        color: colors.shaft,
       },
       ...ends.parts,
     ],
@@ -142,7 +155,7 @@ export function createCraftTool(
             {
               id: "eye",
               at: { part: "eye", align: { y: "center" }, axes: "model", facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } } },
-              radius: scaled<Dimension>(0.5, radius),
+              radius: scaled<Dimension>(0.5, quantity("eyeWidth")),
             } as const,
           ]
         : []),

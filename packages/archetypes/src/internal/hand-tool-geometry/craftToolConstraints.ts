@@ -24,6 +24,29 @@ export function craftToolConstraints(
             minimum: 0,
             reason: "The shaft runs between the eye and the working end.",
           },
+          {
+            terms: { radius: 2, eyeWidth: -1 },
+            minimum: 0,
+            reason: "The butt stands on either side of its eye.",
+          },
+        ]
+      : []),
+    ...(typeof form.butt === "string"
+      ? []
+      : [
+          {
+            terms: { knobLength: 1, knobChamfer: -2 },
+            minimum: 0,
+            reason: "The knob is whole between its two ends.",
+          },
+        ]),
+    ...(form.end === "hairs"
+      ? [
+          {
+            terms: { tipLength: 1, bellyHeight: -1 },
+            minimum: 0,
+            reason: "The hairs close beyond their belly.",
+          },
         ]
       : []),
     ...(form.stitch === true

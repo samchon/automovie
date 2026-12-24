@@ -829,8 +829,8 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
       RESTING,
       spans("y", "length"),
       {
-        name: "the striking face looks out along +Z",
-        read: { type: "angle", from: { site: "face", axis: "y" }, to: "z" },
+        name: "the edge looks out along +Z",
+        read: { type: "angle", from: { site: "edge", axis: "y" }, to: "z" },
         equals: 0,
         within: 1e-6,
       },

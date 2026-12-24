@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { FOLDING_KNIFE_COLORS } from "../../../internal/hand-tool-geometry/FOLDING_KNIFE_COLORS";
 import { createFoldingKnifeArchetype } from "../../../internal/hand-tool-geometry/createFoldingKnifeArchetype";
 
 /** Declares a folding knife whose blade locks open. */
@@ -49,19 +50,34 @@ export namespace AutoMovieArchetypeFoldingKnife {
    */
   export type Affordance = "blade" | "grip" | "stud" | "tip";
 
-  /** The knife's sizes, as {@link ISize} states them. */
-  export type Dimension = keyof ISize;
+  /** The knife's sizes, as {@link ISize} and {@link IDetail} state them. */
+  export type Dimension = keyof ISize | keyof IDetail;
+
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `blade`: the blade.
+   * - `pivot`: the pivot's pin and the stud.
+   * - `handle`: the two scales and the spacer.
+   */
+  export type Colored = "blade" | "pivot" | "handle";
+
+  /** The authored colors of a folding knife whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = FOLDING_KNIFE_COLORS;
 
   /**
    * Source location, optional scene id and the author's own sizes; an authored
    * three-inch pocket knife's where a size is left out.
    */
-  export interface IParams extends Partial<ISize> {
+  export interface IParams extends Partial<ISize>, Partial<IDetail> {
     /** Where the production declares this model. */
     readonly location?: IAutoMovieCompilerLocation;
 
     /** The model's id, unique in a scene; `foldingKnife` when absent. */
     id?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** The knife's size, metres and kilograms. */
@@ -92,5 +108,32 @@ export namespace AutoMovieArchetypeFoldingKnife {
 
     /** The knife's mass, kilograms. */
     mass: number;
+  }
+
+  /** Sizes, metres, that follow the others by an authored share where absent. */
+  export interface IDetail {
+    /** The blade from its spine to its edge; 0.7 of the handle's width. */
+    bladeWidth: number;
+
+    /** The slot between the scales; 1.2 of the blade's thickness. */
+    slot: number;
+
+    /** The pivot pin's radius; 0.1 of the handle's width. */
+    pinRadius: number;
+
+    /** How high the spacer stands at the handle's back; 0.12 of its width. */
+    spacerHeight: number;
+
+    /** The ground edge's thickness; 0.04 of the blade's. */
+    edgeThickness: number;
+
+    /** The unground run of the blade beside the pivot; 0.12 of its length. */
+    ricasso: number;
+
+    /** The run over which spine and edge close to the point; 0.35 of the blade. */
+    pointLength: number;
+
+    /** How far the stud stands out of the handle's side; 0.15 of its thickness. */
+    studStand: number;
   }
 }

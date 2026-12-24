@@ -61,7 +61,7 @@ describe("AutoMovieArchetypeBroom", (): void => {
       const diameter: number | undefined = broom.dimensions.shaftDiameter;
       assert.ok(diameter !== undefined, `${seed}`);
       const head: number = archetypeExtent(reader, "y", ["head"]).high;
-      const shaft = broom.affordances.find((site) => site.id === "shaft")!;
+      const shaft = broom.affordances.find((site) => site.id === "grip")!;
       assert.equal(shaft.symmetry, "round");
       assert.ok(shaft.aperture !== undefined && Math.abs(shaft.aperture - diameter) <= 1e-12, `${seed} shaft aperture`);
       for (const id of ["lowerGrip", "upperGrip"] as const) {
@@ -122,7 +122,7 @@ describe("AutoMovieArchetypeBroom", (): void => {
       assert.ok(model.masses.bristles! < model.masses.head!, "the bristles are lighter than the wood");
       same(stationerySite(model, "upperGrip").frame.translation.y, params.upperGripHeight, "upper hand");
       same(stationerySite(model, "lowerGrip").frame.translation.y, params.lowerGripHeight, "lower hand");
-      same(stationerySite(model, "shaft").aperture!, shaftDiameter!, "round the shaft");
+      same(stationerySite(model, "grip").aperture!, shaftDiameter!, "round the shaft");
       same(stationerySite(model, "face").width!, width!, "the whole head sweeps");
     }
   });

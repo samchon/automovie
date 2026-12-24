@@ -6,6 +6,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
+import { FISHING_ROD_COLORS } from "./FISHING_ROD_COLORS";
 import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
 import { drawLongImplement } from "./drawLongImplement";
 
@@ -16,12 +17,13 @@ import { drawLongImplement } from "./drawLongImplement";
  * The bend is even along the blank unless its author states its `form`.
  */
 export function createFishingRodArchetype(
-  params: AutoMovieArchetypeFishingRod.IParams,
+  { colors: chosen, ...params }: AutoMovieArchetypeFishingRod.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeFishingRod.Affordance,
   LongImplementDrawDimension
 > {
+  const colors = { ...FISHING_ROD_COLORS, ...chosen };
   const length = quantity<LongImplementDrawDimension>("length");
   const shaftDiameter = quantity<LongImplementDrawDimension>("shaftDiameter");
   const gripLength = quantity<LongImplementDrawDimension>("gripLength");
@@ -40,7 +42,7 @@ export function createFishingRodArchetype(
           from: { part: null },
           to: { part: null, offset: { y: gripLength } },
         },
-        color: "#b58a5a",
+        color: colors.handle,
         density: MATERIAL_DENSITIES.cork,
       },
       {
@@ -52,7 +54,7 @@ export function createFishingRodArchetype(
           from: { part: null, offset: { y: length } },
           to: { part: null, offset: { y: gripLength } },
         },
-        color: "#2c2f33",
+        color: colors.blank,
         density: MATERIAL_DENSITIES.epoxyGlassFibre,
       },
     ],

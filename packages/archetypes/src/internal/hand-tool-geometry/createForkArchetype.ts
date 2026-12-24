@@ -6,6 +6,7 @@ import { quantity } from "../authored-measures/quantity";
 import { touching } from "../contact-surfaces/touching";
 import { combOutline } from "../device-parts/combOutline";
 import { extrudedPart } from "../device-parts/extrudedPart";
+import { FORK_COLORS } from "./FORK_COLORS";
 import type { HandToolDrawDimension } from "./HandToolDrawDimension";
 import { declareToolHandle } from "./declareToolHandle";
 import { drawHandTool } from "./drawHandTool";
@@ -16,12 +17,13 @@ import { drawHandTool } from "./drawHandTool";
  * Tines and gaps share the plate's width in equal strips.
  */
 export function createForkArchetype(
-  params: AutoMovieArchetypeFork.IParams,
+  { colors: chosen, ...params }: AutoMovieArchetypeFork.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeFork.Affordance,
   HandToolDrawDimension
 > {
+  const colors = { ...FORK_COLORS, ...chosen };
   const blade = quantity<HandToolDrawDimension>("blade");
   const plate = combOutline<HandToolDrawDimension>(
     params.tines ?? 4,
@@ -30,7 +32,7 @@ export function createForkArchetype(
     difference(blade, quantity("tineLength")),
     blade,
   );
-  const handle = declareToolHandle(difference(quantity("length"), blade), {
+  const handle = declareToolHandle(difference(quantity("length"), blade), colors.handle, {
     steel: true,
   });
   return {
@@ -42,7 +44,7 @@ export function createForkArchetype(
     parts: [
       handle.part,
       {
-        ...extrudedPart("tines", plate, quantity("sheet"), "#b9bcc0"),
+        ...extrudedPart("tines", plate, quantity("sheet"), colors.tines),
         surface: "steel",
       },
     ],

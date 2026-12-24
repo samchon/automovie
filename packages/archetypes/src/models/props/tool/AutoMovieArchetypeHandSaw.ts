@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { HandToolDrawDimension } from "../../../internal/hand-tool-geometry/HandToolDrawDimension";
 import type { IHandToolDrawParams } from "../../../internal/hand-tool-geometry/IHandToolDrawParams";
+import { HAND_SAW_COLORS } from "../../../internal/hand-tool-geometry/HAND_SAW_COLORS";
 import { createHandSawArchetype } from "../../../internal/hand-tool-geometry/createHandSawArchetype";
 
 /** Constructs a hand saw with a heel grip and a full-length edge of teeth. */
@@ -36,10 +37,27 @@ export namespace AutoMovieArchetypeHandSaw {
     | "blade"
     | "sheet"
     | "toothDepth"
+    | "cheekDiameter"
+    | "cheekSpacing"
     | "gripDiameter"
     | "gripLength"
     | "length"
     | "mass";
 
-  export type IParams = Omit<Extract<IHandToolDrawParams, { kind: "saw" }>, "kind">;
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `blade`: the blade.
+   * - `handle`: the grip and its cheeks.
+   */
+  export type Colored = "blade" | "handle";
+
+  /** The authored colors of a hand saw whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = HAND_SAW_COLORS;
+
+  /** The scene id, the dimensions to fix, the forms and the colors. */
+  export type IParams = Omit<Extract<IHandToolDrawParams, { kind: "saw" }>, "kind"> & {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  };
 }

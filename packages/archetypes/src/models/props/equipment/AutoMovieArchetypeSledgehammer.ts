@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { SLEDGEHAMMER_COLORS } from "../../../internal/hand-tool-geometry/SLEDGEHAMMER_COLORS";
 import { SLEDGEHAMMER_FORMS } from "../../../internal/hand-tool-geometry/SLEDGEHAMMER_FORMS";
 import { SLEDGEHAMMER_UNITS } from "../../../internal/hand-tool-geometry/SLEDGEHAMMER_UNITS";
 import { createSledgehammerArchetype } from "../../../internal/hand-tool-geometry/createSledgehammerArchetype";
@@ -72,17 +73,18 @@ export namespace AutoMovieArchetypeSledgehammer {
    *   (`head`) from the handle: a block's flat face at half its height, or a
    *   pick's point, lower by its `droop`. Its `+Y` points out along `+Z` and
    *   its `+X` up.
-   * - `shaft`: the handle above the head, a bar both hands hold in a two-hand
+   * - `grip`: the handle above the head, a bar both hands hold in a two-hand
    *   grip round its `handleDiameter`, the lead hand sliding along it. Its frame
    *   sits on the axis at the handle's middle, with `+X` up the handle and `+Y`
    *   toward `-Z`; any turn about it is the same grasp.
    */
-  export type Affordance = "face" | "shaft";
+  export type Affordance = "face" | "grip";
 
   /**
    * The overall length, the head's length, width and height, how far a pick's
-   * arms fall from the middle of its eye, the handle's thickness, the head's mass
-   * and the whole mass.
+   * arms fall from the middle of its eye, how long that eye is, how wide the point
+   * and how high both ends are, the handle's thickness, the head's mass and the
+   * whole mass.
    */
   export type Dimension =
     | "length"
@@ -90,9 +92,23 @@ export namespace AutoMovieArchetypeSledgehammer {
     | "headWidth"
     | "headHeight"
     | "droop"
+    | "eye"
+    | "tipWidth"
+    | "tipHeight"
     | "handleDiameter"
     | "headMass"
     | "mass";
+
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `head`: the head.
+   * - `handle`: the handle.
+   */
+  export type Colored = "head" | "handle";
+
+  /** The authored colors of a striking tool whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = SLEDGEHAMMER_COLORS;
 
   /** Source location, kind, optional scene id and required dimensions. */
   export type IParams = ISledgehammerParams | IPickaxeParams | IFormedParams;
@@ -113,12 +129,17 @@ export namespace AutoMovieArchetypeSledgehammer {
         | "mass",
         number
       >,
-      Partial<Record<"droop" | "handleDiameter", number>> {
+      Partial<
+        Record<"droop" | "eye" | "tipWidth" | "tipHeight" | "handleDiameter", number>
+      > {
     /** Never present: the form is stated instead. */
     kind?: never;
 
     /** The tool's head and name. */
     form: IForm;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** Where the production declares this model. */
     readonly location?: IAutoMovieCompilerLocation;
@@ -127,7 +148,7 @@ export namespace AutoMovieArchetypeSledgehammer {
     id?: string;
   }
 
-  /** Sizes both kinds take where the author states none, metres. */
+  /** Sizes both kinds take where the author states none, metres, and their colors. */
   export interface IBuild {
     /** Width of the head across the handle; 0.08, or 0.04 on a pickaxe. */
     headWidth?: number;
@@ -137,6 +158,9 @@ export namespace AutoMovieArchetypeSledgehammer {
 
     /** Thickness of the round handle; 0.036. */
     handleDiameter?: number;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** Sledgehammer parameters with explicit head length. */
@@ -163,6 +187,15 @@ export namespace AutoMovieArchetypeSledgehammer {
 
     /** How far both arms fall from the middle of the eye; 0.42 of its height. */
     droop?: number;
+
+    /** Length of the eye that a pick keeps thick; 0.12 of the head. */
+    eye?: number;
+
+    /** Width of a pick's point; 0.25 of the head's. */
+    tipWidth?: number;
+
+    /** Height of both ends of a pick; 0.1 of the head's. */
+    tipHeight?: number;
 
     /** Where the production declares this model. */
     readonly location?: IAutoMovieCompilerLocation;

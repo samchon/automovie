@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { HandToolDrawDimension } from "../../../internal/hand-tool-geometry/HandToolDrawDimension";
 import type { IHandToolDrawParams } from "../../../internal/hand-tool-geometry/IHandToolDrawParams";
+import { LADLE_COLORS } from "../../../internal/hand-tool-geometry/LADLE_COLORS";
 import { createLadleArchetype } from "../../../internal/hand-tool-geometry/createLadleArchetype";
 
 /** Constructs a steel hook ladle with a pinch grip and a hollow bowl. */
@@ -41,5 +42,20 @@ export namespace AutoMovieArchetypeLadle {
     | "length"
     | "mass";
 
-  export type IParams = Omit<Extract<IHandToolDrawParams, { kind: "ladle" }>, "kind">;
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `bowl`: the bowl.
+   * - `handle`: the handle and its hook.
+   */
+  export type Colored = "bowl" | "handle";
+
+  /** The authored colors of a ladle whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = LADLE_COLORS;
+
+  /** The scene id, the dimensions to fix, the forms and the colors. */
+  export type IParams = Omit<Extract<IHandToolDrawParams, { kind: "ladle" }>, "kind"> & {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  };
 }

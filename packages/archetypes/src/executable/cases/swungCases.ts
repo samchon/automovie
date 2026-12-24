@@ -109,7 +109,7 @@ export const swungCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "the hands hold the bare shaft from the head's top to the shaft's end",
-        read: { type: "size", site: "shaft", of: "length" },
+        read: { type: "size", site: "grip", of: "length" },
         equals: {
           read: {
             type: "distance",

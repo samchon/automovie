@@ -14,12 +14,11 @@ import { touching } from "../contact-surfaces/touching";
 import { combOutline } from "../device-parts/combOutline";
 import { extrudedPart } from "../device-parts/extrudedPart";
 import { sectionBar } from "../device-parts/sectionBar";
+import { RAKE_COLORS } from "./RAKE_COLORS";
 import { RAKE_FORMS } from "./RAKE_FORMS";
 import { RAKE_UNITS } from "./RAKE_UNITS";
 
 type Dimension = AutoMovieArchetypeRake.Dimension;
-
-const STEEL: string = "#5c6066";
 
 /** Authored sizes of a tool whose author states none, metres. */
 const REFERENCE: Readonly<
@@ -44,9 +43,10 @@ const REFERENCE: Readonly<
  * ground, so its head stands higher.
  */
 export function createRakeArchetype(
-  params: AutoMovieArchetypeRake.IParams,
+  { colors: chosen, ...params }: AutoMovieArchetypeRake.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeRake.Affordance, Dimension> {
+  const colors = { ...RAKE_COLORS, ...chosen };
   const form = params.form ?? RAKE_FORMS[params.kind];
   const bladed: boolean = form.head === "blade";
   const own: readonly Dimension[] = [
@@ -122,7 +122,7 @@ export function createRakeArchetype(
       {
         id: "head",
         shape: { type: "box", width, height: headSize, depth: headSize },
-        color: STEEL,
+        color: colors.head,
         density: MATERIAL_DENSITIES.steel,
       },
       {
@@ -133,13 +133,13 @@ export function createRakeArchetype(
                 { y: 0, width, depth: thickness, z: difference(reach, sheet) },
                 { y: bladeHeight, width, depth: thickness, z: sheet },
               ],
-              STEEL,
+              colors.head,
             )
           : extrudedPart<Dimension>(
               "tines",
-              combOutline(params.tines ?? TINES, GAP, width, root, sum(root, reach)),
+              combOutline(params.tines ?? TINES, params.tineGap ?? GAP, width, root, sum(root, reach)),
               thickness,
-              STEEL,
+              colors.head,
             )),
         density: MATERIAL_DENSITIES.steel,
       },
@@ -151,7 +151,7 @@ export function createRakeArchetype(
           from: { part: "head", align: { y: "max" } },
           to: { part: null, offset: { y: quantity("length") } },
         },
-        color: "#b98d5b",
+        color: colors.handle,
         density: MATERIAL_DENSITIES.ash,
       },
     ],
@@ -186,7 +186,7 @@ export function createRakeArchetype(
         width,
       },
       {
-        id: "shaft",
+        id: "grip",
         symmetry: "round",
         at: {
           part: "handle",
@@ -205,7 +205,7 @@ export function createRakeArchetype(
     physics: { mass: quantity("mass"), material: "steel" },
   };
 }
-/** A head's tines when its author states none, and a gap as wide as this many of them. */
+/** A head's tines when its author states none, and a gap in widths of one. */
 const TINES: number = 14;
 
 const GAP: number = 3;

@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { CRAFT_TOOL_COLORS } from "../../../internal/hand-tool-geometry/CRAFT_TOOL_COLORS";
 import { CRAFT_TOOL_FORMS } from "../../../internal/hand-tool-geometry/CRAFT_TOOL_FORMS";
 import { CRAFT_TOOL_KINDS } from "../../../internal/hand-tool-geometry/CRAFT_TOOL_KINDS";
 import { createCraftTool } from "../../../internal/hand-tool-geometry/createCraftTool";
@@ -144,6 +145,12 @@ export namespace AutoMovieArchetypeCraftTool {
    * - `stitch`: how far behind a knitting needle's tip a stitch sits.
    * - `loop`, `wire`: the circle a loop tool's wire follows, and the wire, both by
    *   their radius.
+   * - `belly`, `bellyHeight`: the radius of a brush's sleeve and of the widest place
+   *   of its hairs, and how far that lies above the sleeve.
+   * - `flat`, `eyeWidth`: how thick a needle is beside its eye, and the eye across.
+   * - `knobChamfer`: how much of a knob's length its rounding takes at either end.
+   *
+   * The last five follow the others by an authored share where absent.
    */
   export type Dimension =
     | "length"
@@ -158,7 +165,29 @@ export namespace AutoMovieArchetypeCraftTool {
     | "eye"
     | "stitch"
     | "loop"
-    | "wire";
+    | "wire"
+    | "belly"
+    | "bellyHeight"
+    | "flat"
+    | "eyeWidth"
+    | "knobChamfer";
+
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `shaft`: the shaft with its point and its eye.
+   * - `loop`: a loop tool's wire.
+   * - `ferrule`: a brush's sleeve.
+   * - `hairs`: a brush's hairs.
+   * - `knob`: a wooden knob, painted.
+   * - `cork`: a cork knob.
+   */
+  export type Colored = "shaft" | "loop" | "ferrule" | "hairs" | "knob" | "cork";
+
+  /** The authored colors by what the shaft is made of, where the author states none. */
+  export const COLORS: Readonly<
+    Record<IForm["material"], Readonly<Record<Colored, string>>>
+  > = CRAFT_TOOL_COLORS;
 
   /** A craft tool by its name or by its own parts. */
   export type IParams = INamedParams | IFormedParams;
@@ -195,6 +224,9 @@ export namespace AutoMovieArchetypeCraftTool {
 
     /** The model's id, unique in a scene; the kind when absent. */
     id?: string;
+
+    /** What differs from the {@link COLORS} of its material, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /**
      * How far the end of the hairs goes aside at the most, metres. The channel

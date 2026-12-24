@@ -32,11 +32,11 @@ export namespace AutoMovieArchetypeStageTrailHandspike {
    *
    * - `face`: the lower end at the origin, the face set under a gun's trail to
    *   lever it, its `+Y` pointing down out of the end.
-   * - `shaft`: the long taper above the cone, a bar both hands hold in a
+   * - `grip`: the long taper above the cone, a bar both hands hold in a
    *   two-hand grip round its mean diameter, framed at its middle with `+X` up
    *   the lever and `+Y` toward `-Z`; any turn about it is the same grasp.
    */
-  export type Affordance = "face" | "shaft";
+  export type Affordance = "face" | "grip";
 
   /**
    * The overall `length`, the cone's length, the three diameters and the stop's

@@ -11,6 +11,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { extrudedPart } from "../device-parts/extrudedPart";
+import { SHOVEL_COLORS } from "./SHOVEL_COLORS";
 import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
 import { declareGroundTool } from "./declareGroundTool";
 import { drawLongImplement } from "./drawLongImplement";
@@ -21,12 +22,13 @@ import { drawLongImplement } from "./drawLongImplement";
  * the D grip, which is held from above.
  */
 export function createShovelArchetype(
-  params: AutoMovieArchetypeShovel.IParams,
+  { colors: chosen, ...params }: AutoMovieArchetypeShovel.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeShovel.Affordance,
   LongImplementDrawDimension
 > {
+  const colors = { ...SHOVEL_COLORS, ...chosen };
   const length = quantity<LongImplementDrawDimension>("length");
   const width = quantity<LongImplementDrawDimension>("width");
   const crossbar = quantity<LongImplementDrawDimension>("crossbar");
@@ -43,13 +45,13 @@ export function createShovelArchetype(
     gripHeight,
     shaftDiameter,
   );
-  const fork = scaled<LongImplementDrawDimension>(FORK, yoke);
+  const fork = quantity<LongImplementDrawDimension>("forkHeight");
   /** One side of the yoke from the shaft out and up to the bar and back in. */
   const arm = (side: 1 | -1): readonly Point[] => {
     const outside = scaled<LongImplementDrawDimension>(0.5 * side, crossbar);
     const inside = difference<LongImplementDrawDimension>(
       outside,
-      scaled(ARM * side, shaftDiameter),
+      scaled(side, quantity("armThickness")),
     );
     return [
       { x: scaled(0.5 * side, shaftDiameter), y: 0 },
@@ -64,6 +66,7 @@ export function createShovelArchetype(
     bladeHeight,
     difference(length, gripHeight),
     MATERIAL_DENSITIES.ash,
+    colors.shaft,
   );
   return {
     type: "model",
@@ -87,14 +90,14 @@ export function createShovelArchetype(
           wall: { thickness: sheet, open: true },
           depth: bladeHeight,
         },
-        color: STEEL,
+        color: colors.blade,
         density: MATERIAL_DENSITIES.steel,
       },
       {
         // The blade's top, folded over for a foot.
         id: "tread",
         shape: { type: "box", width, height: scaled(2, sheet), depth: tread },
-        color: STEEL,
+        color: colors.blade,
         density: MATERIAL_DENSITIES.steel,
       },
       tool.part,
@@ -106,7 +109,7 @@ export function createShovelArchetype(
           from: { part: null, offset: { x: scaled(-0.5, crossbar), y: bar } },
           to: { part: null, offset: { x: scaled(0.5, crossbar), y: bar } },
         },
-        color: "#b98d5b",
+        color: colors.grip,
         density: MATERIAL_DENSITIES.ash,
       },
       {
@@ -114,7 +117,7 @@ export function createShovelArchetype(
           "yoke",
           [...arm(1), ...[...arm(-1)].reverse()],
           radius,
-          "#b98d5b",
+          colors.grip,
         ),
         density: MATERIAL_DENSITIES.ash,
       },
@@ -134,7 +137,8 @@ export function createShovelArchetype(
       },
     ],
     sites: touching([
-      ...tool.sites,
+      tool.face,
+      { id: "supportGrip", ...tool.hold },
       {
         id: "step",
         at: { part: "tread", align: { y: "max" } },
@@ -161,9 +165,3 @@ type Point = IAutoMovieModelDeclaration.IBind<
   IAutoMovieModelOutlinePoint,
   LongImplementDrawDimension
 >;
-
-const STEEL: string = "#6c7076";
-/** Height of the yoke's fork as a share of the yoke, and its arms' thickness as one of the shaft. */
-const FORK: number = 0.3;
-
-const ARM: number = 0.4;

@@ -18,6 +18,14 @@ interface Options {
   broom: {
     /** How deep the bristles sink under a measured load; stiff when absent. */
     squeeze?: IAutoMovieModelYieldSqueeze;
+
+    /**
+     * How far the bristles lean forward or back about their roots, degrees. The
+     * joint `lean` then turns them. Stiff when absent.
+     *
+     * @exclusiveMinimum 0
+     */
+    lean?: number;
   };
   fishingRod: {
     /**

@@ -76,16 +76,17 @@ export namespace AutoMovieArchetypeLongTool {
    * The affordance ids across the long tools; each kind builds the subset its
    * own producer lists and places:
    *
-   * - `shaft`: the shaft or staff, a bar both hands hold at places along it.
-   * - `grip`: a single hand's hold: a shovel's D grip, a fishing rod's butt, the
-   *   middle of an axe's handle, a sling's finger loop or an atlatl's handle.
+   * - `grip`: the shaft or staff, a bar both hands hold at places along it, or a
+   *   single hand's hold: a shovel's D grip, a fishing rod's butt, a sling's
+   *   finger loop or an atlatl's handle.
+   * - `supportGrip`: a shovel's shaft, which the other hand holds.
    * - `step`: the tread over a shovel's blade, where a foot drives it.
    * - `tilt`, `roll`: the two hinges of a mop's pad.
-   * - `edge`, `strike`: an axe's edge again, where it cuts and where it strikes.
-   * - `point`: the floor point under an axe's head.
+   * - `lean`: the hinge about which a broom's bristles lean, if they do.
+   * - `edge`: an axe's edge toward `+Z`.
    * - `upperGrip`, `lowerGrip`: a broom's or mop's two hand places on its shaft.
    * - `face`: the working end: a broom's, mop's or shovel's face down onto the
-   *   ground, an axe's edge toward `+Z`, a rammer head's or handspike's lower
+   *   ground, a rammer head's or handspike's lower
    *   end, or a worm's point.
    * - `tip`: a fishing rod's end, or a sponge and rammer's sponge end.
    * - `rammer`, `sponge`: a sponge and rammer's two heads by name, the same

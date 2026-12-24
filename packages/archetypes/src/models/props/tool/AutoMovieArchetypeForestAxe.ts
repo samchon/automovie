@@ -2,12 +2,13 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { ILongImplementDrawParams } from "../../../internal/hand-tool-geometry/ILongImplementDrawParams";
 import type { LongImplementDrawDimension } from "../../../internal/hand-tool-geometry/LongImplementDrawDimension";
+import { FOREST_AXE_COLORS } from "../../../internal/hand-tool-geometry/FOREST_AXE_COLORS";
 import { createForestAxeArchetype } from "../../../internal/hand-tool-geometry/createForestAxeArchetype";
 
 /** Declares a forest axe. */
 export namespace AutoMovieArchetypeForestAxe {
   /**
-   * Forest axe with a shaft hold and a head-face marker.
+   * Forest axe held by its handle and striking with its edge.
    *
    * @param params Measured poll inset and optional catalogue dimensions.
    * @param seed Draw omitted values inside the cited range.
@@ -27,23 +28,31 @@ export namespace AutoMovieArchetypeForestAxe {
    * The affordance ids. The axe stands on its head with the handle up `+Y` and
    * the blade toward `+Z`:
    *
-   * - `tip`: the lower end of the displayed model along the shaft axis.
-   * - `grip`: the single-hand marker at the shaft midpoint.
-   * - `face`, `edge`, `strike`: the edge at the head's `+Z` end, halfway up it,
+   * - `edge`: the edge at the head's `+Z` end, halfway up it,
    *   the working face that strikes. Its `+Y` points out along `+Z` and its
    *   `+X` up the edge, which is the head's height (`edge`) long.
-   * - `shaft`: the handle above the head, a bar both hands hold in a two-hand
+   * - `grip`: the handle above the head, a bar both hands hold in a two-hand
    *   grip, the lead hand sliding along it. Its frame sits on the axis at the
    *   handle's middle, with `+X` up the handle and `+Y` toward `-Z`; any turn
    *   about it is the same grasp.
    */
-  export type Affordance = "face" | "shaft" | "grip" | "edge" | "strike" | "tip";
+  export type Affordance = "edge" | "grip";
 
   /**
-   * The dimensions this producer draws or derives, in metres unless the draw
-   * records kilograms.
+   * The parts that have a color of their own:
+   *
+   * - `head`: the head.
+   * - `handle`: the handle.
    */
-  /** Distance the poll projects behind the back of the shaft, in metres. */
+  export type Colored = "head" | "handle";
+
+  /** The authored colors of a forest axe whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = FOREST_AXE_COLORS;
+
+  /**
+   * The axe's sizes, of which `pollInset` is how far the poll projects behind the
+   * back of the handle, and its colors.
+   */
   export type IParams = Pick<
     Extract<ILongImplementDrawParams, { kind: "forestAxe" }>,
     | "location"
@@ -53,17 +62,30 @@ export namespace AutoMovieArchetypeForestAxe {
     | "headLength"
     | "headThickness"
     | "bitThickness"
+    | "cheekLength"
+    | "bow"
     | "headMass"
     | "handleDensity"
     | "mass"
-  > & { pollInset: number };
+  > & {
+    pollInset: number;
 
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  };
+
+  /**
+   * The dimensions this producer draws or derives, in metres unless the draw
+   * records kilograms.
+   */
   export type Dimension =
     | "pollInset"
     | "edge"
     | "headLength"
     | "headThickness"
     | "bitThickness"
+    | "cheekLength"
+    | "bow"
     | "headMass"
     | "length"
     | "mass";

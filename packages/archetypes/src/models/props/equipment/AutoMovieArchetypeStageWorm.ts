@@ -31,11 +31,11 @@ export namespace AutoMovieArchetypeStageWorm {
    *
    * - `face`: the origin between the two branches' points, the working end that
    *   draws a charge out of the bore, its `+Y` pointing down along the tool.
-   * - `shaft`: the ash staff above the iron, a bar both hands hold in a
+   * - `grip`: the ash staff above the iron, a bar both hands hold in a
    *   two-hand grip round its `shaftDiameter`, framed at its middle with `+X` up the
    *   staff and `+Y` toward `-Z`; any turn about it is the same grasp.
    */
-  export type Affordance = "face" | "shaft";
+  export type Affordance = "face" | "grip";
 
   /**
    * The overall `length`, the staff's `shaftDiameter` and the iron's sizes in

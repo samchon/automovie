@@ -120,7 +120,7 @@ describe("AutoMovieArchetypeSledgehammer", (): void => {
     };
     const face = publication.model.affordances.find(({ id }) => id === "face");
     const shaft = publication.model.affordances.find(
-      ({ id }) => id === "shaft",
+      ({ id }) => id === "grip",
     );
     assert.ok(face !== undefined && shaft !== undefined);
     near(

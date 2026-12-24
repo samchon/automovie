@@ -27,7 +27,7 @@ export function declareStageFieldImplement(props: {
     NonNullable<IAutoMovieModelPhysics["shares"]>,
     LongImplementDrawDimension
   >;
-}): IAutoMovieModelDeclaration<"face" | "shaft", LongImplementDrawDimension> {
+}): IAutoMovieModelDeclaration<"face" | "grip", LongImplementDrawDimension> {
   const { rods, held } = props;
   return {
     type: "model",
@@ -66,7 +66,7 @@ export function declareStageFieldImplement(props: {
         },
       },
       {
-        id: "shaft",
+        id: "grip",
         symmetry: "round",
         at: {
           part: held.id,

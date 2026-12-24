@@ -377,7 +377,7 @@ const CREW = ["n1", "n2", "n3", "gunner", "n4"] as const;
 const MUZZLE = onPart("gun", "muzzle");
 const VENT = onPart("gun", "vent");
 const LANYARD = onPart("gun", "lanyard#contact");
-const SHAFT = onPart("staff", "shaft");
+const SHAFT = onPart("staff", "grip");
 
 /** The joints of the gun that nothing else moves. The breech follows the screw. */
 const ROLLS = ["recoil", "leftSpin", "rightSpin"] as const;

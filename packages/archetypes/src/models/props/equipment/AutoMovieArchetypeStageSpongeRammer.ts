@@ -35,11 +35,11 @@ export namespace AutoMovieArchetypeStageSpongeRammer {
    * - `tip`, `sponge`: the sponge's end at the implement's `length`, the face
    *   that swabs the bore, its `+Y` pointing up out of the end. Both ids name
    *   the same place.
-   * - `shaft`: the ash staff between the two heads, a bar both hands hold in a
+   * - `grip`: the ash staff between the two heads, a bar both hands hold in a
    *   two-hand grip round its `shaftDiameter`, framed at its middle with `+X` up the
    *   staff and `+Y` toward `-Z`; any turn about it is the same grasp.
    */
-  export type Affordance = "face" | "shaft" | "tip" | "rammer" | "sponge";
+  export type Affordance = "face" | "grip" | "tip" | "rammer" | "sponge";
 
   /**
    * The overall `length`, the staff's `shaftDiameter` and the two heads' sizes in

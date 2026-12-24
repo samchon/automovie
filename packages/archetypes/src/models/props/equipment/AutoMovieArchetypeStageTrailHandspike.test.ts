@@ -48,7 +48,7 @@ describe("AutoMovieArchetypeStageTrailHandspike", (): void => {
       assert.ok(ring.high > archetypeExtent(reader, "z", ["strap"]).high, "the ring stands off the strap");
       assert.ok(ring.low < archetypeExtent(reader, "z", ["strap"]).high, "the ring is on the strap");
       same(
-        stationerySite(model, "shaft").aperture!,
+        stationerySite(model, "grip").aperture!,
         0.5 * (size.largestDiameter! + size.upperDiameter!),
         "held midway",
       );

@@ -49,7 +49,7 @@ describe("AutoMovieArchetypeMop", (): void => {
       const diameter: number | undefined = mop.dimensions.shaftDiameter;
       assert.ok(diameter !== undefined, `${seed}`);
       const pad: number = archetypeExtent(reader, "y", ["head"]).high;
-      const shaft = mop.affordances.find((site) => site.id === "shaft")!;
+      const shaft = mop.affordances.find((site) => site.id === "grip")!;
       assert.ok(shaft.aperture !== undefined && Math.abs(shaft.aperture - diameter) <= 1e-12, `${seed} shaft aperture`);
       for (const id of ["lowerGrip", "upperGrip"] as const) {
         const grip = mop.affordances.find((site) => site.id === id)!;

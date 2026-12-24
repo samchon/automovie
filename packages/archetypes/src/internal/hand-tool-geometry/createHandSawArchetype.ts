@@ -10,6 +10,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { extrudedPart } from "../device-parts/extrudedPart";
+import { HAND_SAW_COLORS } from "./HAND_SAW_COLORS";
 import { HAND_TOOL_TEETH } from "./HAND_TOOL_TEETH";
 import type { HandToolDrawDimension } from "./HandToolDrawDimension";
 import { drawHandTool } from "./drawHandTool";
@@ -22,12 +23,13 @@ import { drawHandTool } from "./drawHandTool";
  * join it to the blade's root.
  */
 export function createHandSawArchetype(
-  params: AutoMovieArchetypeHandSaw.IParams,
+  { colors: chosen, ...params }: AutoMovieArchetypeHandSaw.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeHandSaw.Affordance,
   HandToolDrawDimension
 > {
+  const colors = { ...HAND_SAW_COLORS, ...chosen };
   const length = quantity<HandToolDrawDimension>("length");
   const blade = quantity<HandToolDrawDimension>("blade");
   const bladeWidth = quantity<HandToolDrawDimension>("bladeWidth");
@@ -35,8 +37,7 @@ export function createHandSawArchetype(
   const gripLength = quantity<HandToolDrawDimension>("gripLength");
   const sheet = quantity<HandToolDrawDimension>("sheet");
   const radius = scaled<HandToolDrawDimension>(0.5, gripDiameter);
-  // A cheek is half as thick as the grip it runs into.
-  const cheek = scaled<HandToolDrawDimension>(0.25, gripDiameter);
+  const cheek = scaled<HandToolDrawDimension>(0.5, quantity("cheekDiameter"));
   const inset = difference<HandToolDrawDimension>(
     scaled(0.5, gripLength),
     radius,
@@ -71,7 +72,7 @@ export function createHandSawArchetype(
       {
         id: "handle",
         shape: { type: "cylinder", radius, height: gripLength },
-        color: WOOD,
+        color: colors.handle,
         density: MATERIAL_DENSITIES.beech,
       },
       {
@@ -83,11 +84,11 @@ export function createHandSawArchetype(
           height: blade,
           depth: bladeWidth,
         },
-        color: "#b9bcc0",
+        color: colors.blade,
         opacity: 0,
         density: MATERIAL_DENSITIES.steel,
       },
-      { ...extrudedPart("teeth", toothed, sheet, "#b9bcc0"), drawn: true },
+      { ...extrudedPart("teeth", toothed, sheet, colors.blade), drawn: true },
       ...([
         { id: "heelFront", side: 1 },
         { id: "heelBack", side: -1 },
@@ -100,10 +101,10 @@ export function createHandSawArchetype(
           to: {
             part: "blade",
             align: { y: "min" as const },
-            offset: { y: cheek, z: scaled(side / 3, bladeWidth) },
+            offset: { y: cheek, z: scaled(0.5 * side, quantity("cheekSpacing")) },
           },
         },
-        color: WOOD,
+        color: colors.handle,
         density: MATERIAL_DENSITIES.beech,
       })),
     ],
@@ -165,5 +166,3 @@ type Point = IAutoMovieModelDeclaration.IBind<
   IAutoMovieModelOutlinePoint,
   HandToolDrawDimension
 >;
-
-const WOOD: string = "#8a5a35";

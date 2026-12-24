@@ -53,6 +53,7 @@ export function drawHandTool(
     readonly model?: HandToolDrawModel;
     readonly peen?: "claw" | "ball" | "plain";
     readonly teeth?: number;
+    readonly tip?: "cross" | "slot";
   },
   seed: number | undefined,
 ): IAutoMovieModelDraw<HandToolDrawDimension> {
@@ -61,16 +62,30 @@ export function drawHandTool(
   const laws: Readonly<Record<HandToolDrawKind, Laws>> = {
     hammer: params.peen === "plain"
       ? {}
-      : { peenLength: scaled(0.35, quantity("headSpan")) },
+      : {
+          peenLength: scaled(0.35, quantity("headSpan")),
+          ...(params.peen === "ball"
+            ? { neckDiameter: scaled(0.7, quantity("headHeight")) }
+            : {
+                clawGap: scaled(0.44, quantity("headWidth")),
+                clawThickness: scaled(0.15, quantity("headHeight")),
+                clawDrop: scaled(0.45, quantity("headHeight")),
+              }),
+        },
     saw: {
       toothDepth: scaled(
         0.8 / (params.teeth ?? HAND_TOOL_TEETH),
         quantity("blade"),
       ),
+      cheekDiameter: scaled(0.5, quantity("gripDiameter")),
+      cheekSpacing: scaled(2 / 3, quantity("bladeWidth")),
     },
     screwdriver: {
       tipLength: scaled(1, quantity("shankDiameter")),
       tipThickness: scaled(0.25, quantity("shankDiameter")),
+      // A crossed point narrows; a flat one keeps the shank's width.
+      tipWidth: scaled(params.tip === "slot" ? 1 : 0.4, quantity("shankDiameter")),
+      tipEdge: scaled(0.6, quantity("tipThickness")),
     },
     spoon: {
       bowlWidth: scaled(1, quantity("bowl")),
@@ -139,9 +154,19 @@ export function drawHandTool(
     bowlDepth: length,
   };
   // A plain block has no peen, so it reports the length of one.
-  const peen: IAutoMovieModelOption<Dimension> = {
+  const peenLength = below("headSpan", "The striking block is a part of the head.");
+  const claw: IAutoMovieModelOption<Dimension> = {
     limits: {
-      peenLength: below("headSpan", "The striking block is a part of the head."),
+      peenLength,
+      clawGap: below("headWidth", "Two arms stand beside the slot of a claw."),
+      clawThickness: length,
+      clawDrop: { ...length, open: undefined },
+    },
+  };
+  const ball: IAutoMovieModelOption<Dimension> = {
+    limits: {
+      peenLength,
+      neckDiameter: { ...length, maximum: "headHeight", source: "The neck is no thicker than its ball." },
     },
   };
   const options: Record<HandToolDrawKind, IAutoMovieModelOption<HandToolDrawDimension>> = {
@@ -152,18 +177,22 @@ export function drawHandTool(
         headHeight: length, headWidth: length, headSpan: length,
       },
       choices: {
-        peen: { value: params.peen ?? "claw", options: { claw: peen, ball: peen, plain: {} } },
+        peen: { value: params.peen ?? "claw", options: { claw, ball, plain: {} } },
       },
     },
     saw: { limits: {
       ...grip, length, blade: below("length"), bladeWidth: length, sheet: length, mass,
       toothDepth: below("bladeWidth", "The teeth are cut into the blade."),
+      cheekDiameter: { ...length, maximum: "gripDiameter", source: "A cheek runs into the grip." },
+      cheekSpacing: below("bladeWidth", "Both cheeks meet the blade's root."),
     } },
     screwdriver: { bands: HAND_TOOL_DRAW_BANDS.screwdriver, limits: {
       ...grip,
       shankDiameter: below("gripDiameter", "The shank enters the handle."),
       tipLength: below("blade", "The point is a part of the shank."),
       tipThickness: below("shankDiameter", "The point's blades are cut from the shank."),
+      tipWidth: { ...length, maximum: "shankDiameter", source: "The point is no wider than its shank." },
+      tipEdge: { ...length, maximum: "tipThickness", source: "The point's blades thin to their end." },
     } },
     fork: { bands: HAND_TOOL_DRAW_BANDS.fork, limits: {
       ...grip, blade: below("length"), bladeWidth: length, sheet: length,

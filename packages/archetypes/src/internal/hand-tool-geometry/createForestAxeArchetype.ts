@@ -1,7 +1,5 @@
 import type {
-  IAutoMovieModelAnchor,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelSite,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeForestAxe } from "../../models/props/tool/AutoMovieArchetypeForestAxe";
@@ -11,6 +9,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { sectionBar } from "../device-parts/sectionBar";
+import { FOREST_AXE_COLORS } from "./FOREST_AXE_COLORS";
 import { FOREST_AXE_HICKORY } from "./FOREST_AXE_HICKORY";
 import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
 import { drawLongImplement } from "./drawLongImplement";
@@ -25,26 +24,19 @@ import { drawLongImplement } from "./drawLongImplement";
  * middle toward the edge.
  */
 export function createForestAxeArchetype(
-  params: AutoMovieArchetypeForestAxe.IParams,
+  { colors: chosen, ...params }: AutoMovieArchetypeForestAxe.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeForestAxe.Affordance,
   LongImplementDrawDimension
 > {
+  const colors = { ...FOREST_AXE_COLORS, ...chosen };
   const length = quantity<LongImplementDrawDimension>("length");
   const edge = quantity<LongImplementDrawDimension>("edge");
   const headLength = quantity<LongImplementDrawDimension>("headLength");
   const thick = quantity<LongImplementDrawDimension>("headThickness");
   const bow = quantity<LongImplementDrawDimension>("bow");
   const handle = difference<LongImplementDrawDimension>(length, edge);
-  const held: IAutoMovieModelDeclaration.INode<
-    IAutoMovieModelAnchor,
-    LongImplementDrawDimension
-  > = {
-    part: null,
-    offset: { y: sum(edge, scaled(0.5, handle)), z: bow },
-    facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
-  };
   return {
     id: params.id ?? "longTool",
     type: "model",
@@ -58,10 +50,10 @@ export function createForestAxeArchetype(
           "head",
           [
             { y: 0, width: thick, depth: edge },
-            { y: scaled(CHEEK, headLength), width: thick, depth: edge },
+            { y: quantity("cheekLength"), width: thick, depth: edge },
             { y: headLength, width: quantity("bitThickness"), depth: edge },
           ],
-          "#6c7076",
+          colors.head,
         ),
         mass: quantity("headMass"),
       },
@@ -92,7 +84,7 @@ export function createForestAxeArchetype(
             density: params.handleDensity ?? FOREST_AXE_HICKORY,
           },
         },
-        color: "#b98d5b",
+        color: colors.handle,
       },
     ],
     connections: [
@@ -109,43 +101,29 @@ export function createForestAxeArchetype(
       },
     ],
     sites: touching([
-      ...(["face", "edge", "strike"] as const).map(
-        (
-          id,
-        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeForestAxe.Affordance>, LongImplementDrawDimension> => ({
-          id,
-          at: {
-            part: "head",
-            align: { y: "max" },
-            facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
-            axes: "model",
-          },
-          width: edge,
-        }),
-      ),
       {
-        id: "tip",
-        at: { part: null, facing: { out: { x: 0, y: -1, z: 0 } } },
-      },
-      {
-        id: "shaft",
-        symmetry: "round",
-        materialPart: "shaft",
-        at: held,
-        aperture: { part: "shaft" },
-        length: handle,
+        id: "edge",
+        at: {
+          part: "head",
+          align: { y: "max" },
+          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
+          axes: "model",
+        },
+        width: edge,
       },
       {
         id: "grip",
         symmetry: "round",
         materialPart: "shaft",
-        at: held,
+        at: {
+          part: null,
+          offset: { y: sum(edge, scaled(0.5, handle)), z: bow },
+          facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
+        },
         aperture: { part: "shaft" },
+        length: handle,
       },
     ]),
     physics: { mass: quantity("mass"), material: "composite", acoustic: "wood" },
   };
 }
-
-/** The share of the head's length its cheeks stay thick over, from the poll. */
-const CHEEK: number = 0.35;

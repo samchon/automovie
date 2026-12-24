@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { ILongImplementDrawParams } from "../../../internal/hand-tool-geometry/ILongImplementDrawParams";
 import type { LongImplementDrawDimension } from "../../../internal/hand-tool-geometry/LongImplementDrawDimension";
+import { SHOVEL_COLORS } from "../../../internal/hand-tool-geometry/SHOVEL_COLORS";
 import { createShovelArchetype } from "../../../internal/hand-tool-geometry/createShovelArchetype";
 
 /** Declares a shovel with a D grip. */
@@ -32,7 +33,7 @@ export namespace AutoMovieArchetypeShovel {
    *   `width`. The blade is dished, its hollow toward `+Z`.
    * - `step`: the tread along the blade's top, a surface a foot presses, facing
    *   up.
-   * - `shaft`: the shaft from the blade's top to the D grip's yoke, a bar
+   * - `supportGrip`: the shaft from the blade's top to the D grip's yoke, a bar
    *   both hands hold in a two-hand grip round the `shaftDiameter`. Its frame
    *   sits on the axis at the shaft's middle, with `+X` up the shaft and `+Y`
    *   toward `-Z`; any turn about it is the same grasp.
@@ -41,7 +42,7 @@ export namespace AutoMovieArchetypeShovel {
    *   open yoke. Its frame is unrotated on the bar's axis, so `+X` runs along the
    *   bar.
    */
-  export type Affordance = "face" | "step" | "grip" | "shaft";
+  export type Affordance = "face" | "step" | "grip" | "supportGrip";
 
   /**
    * The dimensions this producer draws or derives, in metres unless the draw
@@ -57,7 +58,25 @@ export namespace AutoMovieArchetypeShovel {
     | "gripHeight"
     | "sheet"
     | "dish"
-    | "step";
+    | "step"
+    | "forkHeight"
+    | "armThickness";
 
-  export type IParams = Omit<Extract<ILongImplementDrawParams, { kind: "shovel" }>, "kind">;
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `blade`: the blade and its tread.
+   * - `shaft`: the shaft.
+   * - `grip`: the D grip with its yoke.
+   */
+  export type Colored = "blade" | "shaft" | "grip";
+
+  /** The authored colors of a shovel whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = SHOVEL_COLORS;
+
+  /** The scene id, the dimensions to fix, the forms and the colors. */
+  export type IParams = Omit<Extract<ILongImplementDrawParams, { kind: "shovel" }>, "kind"> & {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  };
 }

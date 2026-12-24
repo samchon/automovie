@@ -19,4 +19,9 @@ export const CRAFT_TOOL_UNITS: Readonly<
   stitch: "m",
   loop: "m",
   wire: "m",
+  belly: "m",
+  bellyHeight: "m",
+  flat: "m",
+  eyeWidth: "m",
+  knobChamfer: "m",
 };
