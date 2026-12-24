@@ -8,6 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { SPEED_OF_SOUND } from "../interior-acoustics/SPEED_OF_SOUND";
 import type { IFacePlane } from "./IFacePlane";
 import type { IRoomEchoes } from "./IRoomEchoes";
 import { facePlane } from "./facePlane";
@@ -139,7 +140,7 @@ export function prepareRoomEchoes(
       : {
           paths,
           order,
-          speedOfSoundMetersPerSecond: room.size.speedOfSoundMetersPerSecond ?? 343,
+          speedOfSoundMetersPerSecond: room.size.speedOfSoundMetersPerSecond ?? SPEED_OF_SOUND,
         };
   };
 }

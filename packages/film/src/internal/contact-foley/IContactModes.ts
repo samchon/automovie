@@ -30,6 +30,16 @@ export interface IContactModes {
   noiseShare: number;
 
   /**
+   * Amplitude in the mix of modes of unit gain at unit level.
+   */
+  ringLevel: number;
+
+  /**
+   * Amplitude in the mix of the contact pulse itself at unit level.
+   */
+  pulseLevel: number;
+
+  /**
    * Beam thickness over length.
    */
   slenderness: number;

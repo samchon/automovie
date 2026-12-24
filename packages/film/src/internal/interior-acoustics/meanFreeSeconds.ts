@@ -1,5 +1,7 @@
 import type { IAutoMovieProductionAcousticResponse } from "@automovie/interface";
 
+import { SPEED_OF_SOUND } from "./SPEED_OF_SOUND";
+
 /**
  * Mean time between two reflections in a room, seconds.
  *
@@ -15,7 +17,7 @@ export function meanFreeSeconds(
   reverberationSeconds: number,
 ): number {
   if (!room) return FREE_TIME * reverberationSeconds;
-  const { volumeCubicMeters, surfaceSquareMeters, speedOfSoundMetersPerSecond = 343 } = room;
+  const { volumeCubicMeters, surfaceSquareMeters, speedOfSoundMetersPerSecond = SPEED_OF_SOUND } = room;
   return (4 * volumeCubicMeters) / (surfaceSquareMeters * speedOfSoundMetersPerSecond);
 }
 

@@ -4,6 +4,7 @@ import type {
   IAutoMovieRandom,
 } from "@automovie/interface";
 
+import { CONTACT_MODES } from "../contact-foley/CONTACT_MODES";
 import type { IProductionContactVoice } from "../contact-foley/IProductionContactVoice";
 import { productionContactVoice } from "../contact-foley/productionContactVoice";
 import { strikePulse } from "../contact-foley/strikePulse";
@@ -57,6 +58,7 @@ export function renderEventSignal(
   );
   return Float64Array.from(
     { length: Math.min(Math.round(voice.seconds * sampleRate), limit) },
-    (_: unknown, index: number): number => voice.level * (sample(index) * 0.28 + (pulse[index] ?? 0) * 0.5),
+    (_: unknown, index: number): number =>
+      voice.level * (sample(index) * CONTACT_MODES.ringLevel + (pulse[index] ?? 0) * CONTACT_MODES.pulseLevel),
   );
 }

@@ -6,6 +6,7 @@ import type {
 
 import type { IFacePlane } from "../early-reflections/IFacePlane";
 import { facePlane } from "../early-reflections/facePlane";
+import { SPEED_OF_SOUND } from "../interior-acoustics/SPEED_OF_SOUND";
 import { productionSoundFinding } from "../sound-rendering/productionSoundFinding";
 
 /** Name every value of a room that no reverberation can be made from. */
@@ -29,7 +30,7 @@ export function soundRoomFindings(
   }
   const { size, bands, gainDb = 0, startFrame = 0, endFrame = totalFrames } = room;
   demand(
-    positive(size.volumeCubicMeters) && positive(size.surfaceSquareMeters) && positive(size.speedOfSoundMetersPerSecond ?? 343),
+    positive(size.volumeCubicMeters) && positive(size.surfaceSquareMeters) && positive(size.speedOfSoundMetersPerSecond ?? SPEED_OF_SOUND),
     "size",
     "A positive volume, surface and speed of sound.",
     "Measure the volume and the surface of the room.",

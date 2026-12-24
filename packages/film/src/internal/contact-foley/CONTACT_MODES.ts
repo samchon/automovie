@@ -41,7 +41,9 @@ import type { IContactModes } from "./IContactModes";
  * `referenceSizeMeters` stands in for an unmeasured size, `referenceSpeed` is
  * the impact speed of unit level, `referenceImpulse` the impulse of unit level,
  * and modes below `audibleHz` or at or above
- * the mix's Nyquist frequency are not synthesized.
+ * the mix's Nyquist frequency are not synthesized. `ringLevel` and `pulseLevel`
+ * keep the ring, its noise and the pulse of a contact at unit level below full
+ * scale together.
  *
  * Every body rings as a bar unless it declares the modes of its own shape
  * (`IAutoMovieAcousticModes`). No modes are solved from the shape, because the
@@ -53,6 +55,8 @@ export const CONTACT_MODES: Readonly<IContactModes> = {
   referenceImpulse: 1,
   audibleHz: 20,
   noiseShare: 0.45,
+  ringLevel: 0.28,
+  pulseLevel: 0.5,
   slenderness: 0.05,
   beamRoots: [4.730041, 7.853205, 10.995608, 14.137165],
   beamGains: [0.48, 0.24, 0.16, 0.12],
