@@ -1,7 +1,3 @@
-import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
-import type {
-  AutoMoviePhysicsClearancePreparing,
-  AutoMoviePhysicsClearanceProof } from "@automovie/physics";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedPieces,
@@ -9,6 +5,12 @@ import type {
   IAutoMovieStagedMotion,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
+import type {
+  AutoMoviePhysicsClearancePreparing,
+  AutoMoviePhysicsClearanceProof,
+} from "@automovie/physics";
+
+import { prepareTravel } from "../internal/staged-motion/prepareTravel";
 
 /** Give the links of a movement as the proof of distances reads them. */
 export namespace AutoMovieKinematicsLinkTravel {
@@ -83,9 +85,6 @@ export namespace AutoMovieKinematicsLinkTravel {
    * step for each link.
    */
   export function prepare(props: IProps): IAutoMovieStagingResult<ITravel> {
-    // @todo Number the links of the bodies and their holders, place them from the
-    // curves and bound each joint by the turning points of its pieces. The check of
-    // a movement, the search for a way and the judge ask distances over time.
-    return AutoMovieGeometryRefusalOperations.unwritten("AutoMovieKinematicsLinkTravel.prepare", props);
+    return prepareTravel(props);
   }
 }

@@ -1,10 +1,11 @@
-import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieStagedBound,
   IAutoMovieStagedMotion,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
+
+import { boundMotion } from "../internal/staged-motion/boundMotion";
 
 /** Tell what bodies cannot leave between two seconds. */
 export namespace AutoMovieKinematicsMotionBounding {
@@ -39,9 +40,6 @@ export namespace AutoMovieKinematicsMotionBounding {
    * and with the pieces of the curves in the interval.
    */
   export function bound(props: IProps): IAutoMovieStagingResult<readonly IAutoMovieStagedBound[]> {
-    // @todo Bound each curve over the interval, carry the bounds outward along
-    // the links and enclose the solids. The proof of clearance halves intervals
-    // with it.
-    return AutoMovieGeometryRefusalOperations.unwritten("AutoMovieKinematicsMotionBounding.bound", props);
+    return boundMotion(props);
   }
 }
