@@ -8,7 +8,7 @@ type IProps = AutoMoviePhysicsLooseSimulation.IProps;
 type IBody = AutoMoviePhysicsLooseSimulation.IBody;
 
 describe("Sheets and volumes that are moved", (): void => {
-  const zero = { x: 0, y: 0, z: 0 }, still = { x: 0, y: 0, z: 0, w: 1 };
+  const still = { x: 0, y: 0, z: 0, w: 1 };
   const always = { start: 0, end: 100 };
   const GRAVITY: number = 9;
   const linen: IAutoMovieRigMaterial = { id: "linen", friction: 0.5, restitution: 0 };
