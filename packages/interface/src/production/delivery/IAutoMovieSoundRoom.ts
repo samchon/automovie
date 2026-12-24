@@ -1,4 +1,5 @@
 import type { IAutoMovieProductionAcousticResponse } from "../scene/IAutoMovieProductionAcousticResponse";
+import type { IAutoMovieSoundRoomFace } from "./IAutoMovieSoundRoomFace";
 
 /**
  * A room of a film, with the reverberation that its sounds have in it.
@@ -40,6 +41,27 @@ export interface IAutoMovieSoundRoom {
    * @default 0
    */
   gainDb?: number;
+
+  /**
+   * The faces that close the room, by which its events are heard again as their
+   * first echoes, each from its own side and at its own time. Those echoes tell
+   * how near the walls are, which the reverberation cannot. The reverberation
+   * then starts after them with what they leave. A spoken line and a cue have no
+   * place in the room, and so the reverberation alone.
+   *
+   * Omitted: the reverberation alone for every sound.
+   */
+  faces?: readonly IAutoMovieSoundRoomFace[];
+
+  /**
+   * Most faces that a sound meets on its way as an echo of its own. Each more
+   * costs as many times the work as the room has faces.
+   *
+   * @default 1
+   * @type int64
+   * @minimum 0
+   */
+  reflections?: number;
 
   /**
    * First film-global frame whose events happen in the room. Omitted: the first

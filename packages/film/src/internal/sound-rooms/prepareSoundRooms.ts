@@ -1,12 +1,17 @@
+import { AutoMovieGeometryBinary64Operations } from "@automovie/geometry";
 import type {
   IAutoMovieConstraintError, IAutoMovieProductionSoundPlan, IAutoMovieSoundRoom,
 } from "@automovie/interface";
 
+import type { IRoomEchoes } from "../early-reflections/IRoomEchoes";
+import { prepareRoomEchoes } from "../early-reflections/prepareRoomEchoes";
 import { applyInteriorAcousticResponse } from "../interior-acoustics/applyInteriorAcousticResponse";
 import { productionSoundFinding } from "../sound-rendering/productionSoundFinding";
 import type { ISoundRooms } from "./ISoundRooms";
 import { roomSendGain } from "./roomSendGain";
 import { soundRoomFindings } from "./soundRoomFindings";
+
+const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
 
 /**
  * Prepare the rooms of a plan.
@@ -25,6 +30,7 @@ export function prepareSoundRooms(
   errors: IAutoMovieConstraintError[],
 ): ISoundRooms {
   const rooms: Map<string, { readonly room: IAutoMovieSoundRoom | null; readonly sends: ((bus: Float32Array<ArrayBufferLike>) => void)[] }> = new Map();
+  const tracers: Map<IAutoMovieSoundRoom, ReturnType<typeof prepareRoomEchoes>> = new Map();
   for (const [index, room] of (plan.rooms ?? []).entries()) {
     const path: string = `$input.plan.rooms[${index}]`;
     if (rooms.has(room.id)) {
@@ -37,7 +43,14 @@ export function prepareSoundRooms(
     rooms.set(room.id, { room: faults.length ? null : room, sends: [] });
   }
   return {
-    send: (id, path, referenceMeters, add): void => {
+    echoes: (id, source, listener): IRoomEchoes | null => {
+      const room: IAutoMovieSoundRoom | null = (id === null ? undefined : rooms.get(id))?.room ?? null;
+      if (!room?.faces) return null;
+      const trace: ReturnType<typeof prepareRoomEchoes> = tracers.get(room) ?? prepareRoomEchoes(room);
+      tracers.set(room, trace);
+      return trace(source, listener);
+    },
+    send: (id, path, referenceMeters, add, echoed = 0): void => {
       if (id === undefined || id === null) return;
       const held = rooms.get(id);
       if (!held) {
@@ -46,7 +59,15 @@ export function prepareSoundRooms(
         return;
       }
       const { room, sends } = held;
-      if (room) sends.push((bus): void => add(bus, roomSendGain(room, referenceMeters)));
+      if (!room) return;
+      // A sound meets a face once in each mean free time, `4 V / (S c)`. The later
+      // reflections start after those of the echoes, with the energy that is left.
+      const { volumeCubicMeters, surfaceSquareMeters, speedOfSoundMetersPerSecond = 343 } = room.size;
+      const passed: number = (echoed * 4 * volumeCubicMeters) / (surfaceSquareMeters * speedOfSoundMetersPerSecond);
+      const gain: number = roomSendGain(room, referenceMeters) *
+        (echoed ? powBinary64(10, (-3 * passed) / room.reverberationTimeSeconds) : 1);
+      const later: number = Math.round(passed * plan.sampleRate) * channels.length;
+      sends.push((bus): void => add(bus.subarray(later), gain));
     },
     mix: (pcm): void => {
       const width: number = channels.length;

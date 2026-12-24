@@ -12,6 +12,8 @@ import {
   type IAutoMovieSoundPlace,
 } from "@automovie/interface";
 
+import type { IRoomEchoes } from "../early-reflections/IRoomEchoes";
+import { mixEventEchoes } from "../early-reflections/mixEventEchoes";
 import { applyInteriorAcousticResponse } from "../interior-acoustics/applyInteriorAcousticResponse";
 import { prepareLateTail } from "../interior-acoustics/prepareLateTail";
 import { mixProductionRoomTone } from "../room-tone/mixProductionRoomTone";
@@ -205,7 +207,13 @@ export function renderProductionSound(
       event.acousticResponse;
     if (room === undefined) {
       mixEvent(pcm, props.plan.sampleRate, event, sampleAtFrame, stage, recordingOf(event));
-      rooms.send(roomOfEvent(event, props.plan.rooms ?? []), `$input.plan.events[${index}].sound.room`,
+      const home: string | null = roomOfEvent(event, props.plan.rooms ?? []);
+      const echoes: IRoomEchoes | null = rooms.echoes(home, event.emitter, event.listener);
+      if (echoes)
+        mixEventEchoes(pcm, props.plan.sampleRate, event, echoes,
+          (event.propagation && law) ?? { kind: "inverse-distance-v1", referenceMeters: 1 },
+          sampleAtFrame, stage, recordingOf(event));
+      rooms.send(home, `$input.plan.events[${index}].sound.room`,
         event.sound?.referenceMeters ?? reference,
         (bus, gain): void => mixEvent(bus, props.plan.sampleRate, {
           ...event, attenuation: gain,
@@ -214,7 +222,7 @@ export function renderProductionSound(
             arrivalTimeSeconds: event.propagation.arrivalTimeSeconds, boundary: event.propagation.boundary,
             distanceGain: gain, highFrequencyGain: null,
           } }),
-        }, sampleAtFrame, roomStage, recordingOf(event)));
+        }, sampleAtFrame, roomStage, recordingOf(event)), echoes?.order);
     } else {
       if (dryScratch === undefined)
         dryScratch = new Float32Array(sampleFrames * full.length);

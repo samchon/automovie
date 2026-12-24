@@ -1,6 +1,11 @@
-import type { IAutoMovieConstraintError, IAutoMovieSoundRoom } from "@automovie/interface";
+import type { IAutoMovieConstraintError, IAutoMovieSoundAbsorption, IAutoMovieSoundRoom } from "@automovie/interface";
 
+import { facePlane } from "../early-reflections/facePlane";
+import type { IFacePlane } from "../early-reflections/IFacePlane";
 import { productionSoundFinding } from "../sound-rendering/productionSoundFinding";
+
+/** Metres by which a corner of a face may lie off its plane, far below a wavelength that is heard. */
+const FLAT: number = 0.01;
 
 /** Name every value of a room that no reverberation can be made from. */
 export function soundRoomFindings(
@@ -29,5 +34,20 @@ export function soundRoomFindings(
     "startFrame", "A whole film frame.", "Start the room on a frame of the film.");
   demand(Number.isSafeInteger(endFrame) && endFrame > startFrame,
     "endFrame", "A whole film frame after `startFrame`.", "End the room after its first frame.");
+  const { faces = [], reflections = 1 } = room;
+  function measured(absorption: IAutoMovieSoundAbsorption | null): boolean {
+    return absorption === null || (absorption.bands.length > 0 && absorption.bands.every(({ hz, absorption: share }, i): boolean =>
+      positive(hz) && hz > (absorption.bands[i - 1]?.hz ?? 0) && share >= 0 && share <= 1));
+  }
+  demand(faces.every(({ outline }): boolean => {
+    const plane: IFacePlane | null = facePlane(outline);
+    return plane !== null && outline.every((corner): boolean => Math.abs(plane.depth(corner)) <= FLAT);
+  }), "faces", "Outlines in one plane each, with an area.", "Take the faces from the building, or split a bent one.");
+  demand(faces.every(({ absorption, patches = [] }): boolean => measured(absorption) &&
+    patches.every((patch): boolean => patch.outline.length > 2 && measured(patch.absorption))),
+  "faces", "Absorption bands of rising frequencies with shares from 0 to 1, and patches of three or more corners.",
+  "Give the measured shares, or null where they are not known.");
+  demand(Number.isSafeInteger(reflections) && reflections >= 0,
+    "reflections", "A whole number of reflections.", "Trace one or two reflections, or none.");
   return errors;
 }

@@ -92,6 +92,7 @@ export function lowerFilmSoundEvents(
       timeSeconds: frame / props.fps,
       emitter: { ...sample.emitter },
       listener: { ...sample.listener },
+      listenerRotation: { ...sample.listenerRotation },
       distanceMeters: sample.distanceMeters,
       memberCount: sample.memberCount,
       spreadRadiusMeters: sample.spreadRadiusMeters,

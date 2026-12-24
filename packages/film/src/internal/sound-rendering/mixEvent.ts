@@ -8,6 +8,7 @@ import type { ISoundStage } from "../spatial-sound/ISoundStage";
 import { STEREO_STAGE } from "../spatial-sound/STEREO_STAGE";
 import type { ISoundSampleClock } from "./ISoundSampleClock";
 import { accumulateMixSample } from "./accumulateMixSample";
+import { eventStartSample } from "./eventStartSample";
 import { renderEventSignal } from "./renderEventSignal";
 
 /**
@@ -34,9 +35,7 @@ export function mixEvent(
 ): void {
   const propagation: IAutoMovieProductionSoundEvent.IPropagation | undefined = event.propagation;
   if (propagation?.boundary === "trimmed-at-segment") return;
-  const start: number = propagation === undefined
-    ? sampleAtFrame(event.frame)
-    : Math.round(propagation.arrivalTimeSeconds * sampleRate);
+  const start: number = eventStartSample(event, sampleRate, sampleAtFrame);
   const room: number = Math.max(0, Math.floor(pcm.length / stage.channels) - start);
   const gains: Float64Array = new Float64Array(stage.channels);
   stage.place(

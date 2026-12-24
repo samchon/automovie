@@ -1,3 +1,4 @@
+import type { IAutoMovieQuaternion } from "../../geometry/primitive/IAutoMovieQuaternion";
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieAcousticMaterial } from "../../material/AutoMovieAcousticMaterial";
 import type { IAutoMovieProductionAcousticResponse } from "../scene/IAutoMovieProductionAcousticResponse";
@@ -42,6 +43,13 @@ export interface IAutoMovieProductionSoundEvent {
 
   /** Sampled world-space camera point. */
   listener: IAutoMovieVector3;
+
+  /**
+   * Rotation of that camera in the world, by which the echoes of a room come
+   * from their sides. Omitted, as in a plan stored before this field existed:
+   * the echoes surround the listener.
+   */
+  listenerRotation?: IAutoMovieQuaternion;
 
   /** Euclidean distance in meters from the listener to `emitter`. */
   distanceMeters: number;

@@ -1,6 +1,7 @@
 import type {
   IAutoMovieEventSound,
   IAutoMovieProductionSoundEvent,
+  IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -14,6 +15,9 @@ export interface ISoundOccurrenceSample {
 
   /** The shot camera's position at the occurrence. */
   listener: IAutoMovieVector3;
+
+  /** The shot camera's rotation at the occurrence. */
+  listenerRotation: IAutoMovieQuaternion;
 
   /** Distance from the listener to the centroid, in metres. */
   distanceMeters: number;

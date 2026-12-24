@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { productionSoundFinding } from "../sound-rendering/productionSoundFinding";
-import { distanceGain } from "./distanceGain";
+import { levelAtDistance } from "./levelAtDistance";
 import { soundPropagationProfileFindings } from "./soundPropagationProfileFindings";
 
 const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
@@ -88,9 +88,7 @@ export function prepareSoundPropagation(
   return { success: true, value: {
     profile: profile.id, arrivalFrame, // The mix starts at this time. The frame only addresses the edit.
     arrivalTimeSeconds: props.emissionFrame / props.fps + delaySeconds,
-    distanceGain: law.kind === "inverse-distance-v1"
-      ? distanceGain(distanceMeters, props.referenceMeters ?? law.referenceMeters)
-      : 1 / (1 + law.coefficient * distanceMeters * distanceMeters),
+    distanceGain: levelAtDistance(law, distanceMeters, props.referenceMeters),
     highFrequencyGain: spectral.kind === "broadband-high-frequency-v1"
       ? remaining(spectral.absorptionDbPerMeter)
       : null,

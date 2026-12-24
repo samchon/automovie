@@ -78,6 +78,7 @@ export function sampleSoundOccurrence(
     value: {
       emitter: mass.centroid,
       listener: listener.position,
+      listenerRotation: listener.rotation,
       distanceMeters,
       memberCount: mass.count,
       spreadRadiusMeters,
