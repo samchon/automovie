@@ -52,10 +52,14 @@ export namespace AutoMovieArchetypePogoStick {
    * - `stemLength`: the handle above the spring attachment.
    * - `barrelDiameter`: the barrel and the stem above it.
    * - `shaftDiameter`: the sliding shaft inside the barrel.
+   * - `boreDiameter`: the barrel's hollow the shaft slides in; an authored 1.1
+   *   times the shaft when absent.
    * - `footHeight`: the rubber foot under the shaft.
    * - `footDiameter`: the rubber foot across.
    * - `handleWidth`: the crossbar from end to end.
    * - `handleDiameter`: the crossbar across.
+   * - `gripLength`: what one hand takes of the crossbar, from its end inward; an
+   *   authored 0.275 of its width when absent.
    * - `pedalLength`: one footrest outward from the barrel.
    * - `pedalDepth`: a footrest from back to front.
    * - `pedalThickness`: a footrest from top to bottom.
@@ -67,17 +71,21 @@ export namespace AutoMovieArchetypePogoStick {
     | "stemLength"
     | "barrelDiameter"
     | "shaftDiameter"
+    | "boreDiameter"
     | "footHeight"
     | "footDiameter"
     | "handleWidth"
     | "handleDiameter"
+    | "gripLength"
     | "pedalLength"
     | "pedalDepth"
     | "pedalThickness"
     | "mass";
 
   /** Source location, optional scene ID and the measurements. */
-  export interface IParams extends Record<Dimension, number> {
+  export interface IParams
+    extends Record<Exclude<Dimension, "boreDiameter" | "gripLength">, number>,
+      Partial<Record<"boreDiameter" | "gripLength", number>> {
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
 
@@ -90,6 +98,8 @@ export namespace AutoMovieArchetypePogoStick {
     POGO_STICK_UNITS;
 
   /** One authored layout to pass to {@link create}; it was not measured. */
-  export const REFERENCE: Readonly<Record<Dimension, number>> =
+  export const REFERENCE: Readonly<
+    Record<Exclude<Dimension, "boreDiameter" | "gripLength">, number>
+  > =
     POGO_STICK_REFERENCE;
 }

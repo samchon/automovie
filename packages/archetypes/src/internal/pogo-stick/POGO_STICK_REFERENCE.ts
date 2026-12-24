@@ -2,7 +2,7 @@ import type { AutoMovieArchetypePogoStick } from "../../models/sport/equipment/A
 
 /** An authored layout; none was measured. */
 export const POGO_STICK_REFERENCE: Readonly<
-  Record<AutoMovieArchetypePogoStick.Dimension, number>
+  Record<Exclude<AutoMovieArchetypePogoStick.Dimension, "boreDiameter" | "gripLength">, number>
 > = {
   leg: 0.45,
   compression: 0.12,

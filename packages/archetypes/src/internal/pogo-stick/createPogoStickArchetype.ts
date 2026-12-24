@@ -2,6 +2,8 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypePogoStick } from "../../models/sport/equipment/AutoMovieArchetypePogoStick";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { openLaws } from "../authored-measures/openLaws";
+import { statedLimits } from "../authored-measures/statedLimits";
 import { boxPart } from "../device-parts/boxPart";
 import { difference } from "../authored-measures/difference";
 import { placeAt } from "../device-parts/placeAt";
@@ -12,11 +14,11 @@ import { POGO_STICK_UNITS } from "./POGO_STICK_UNITS";
 
 type Dimension = AutoMovieArchetypePogoStick.Dimension;
 
-/** Authored bore of the barrel, in radii of the shaft. */
-const BORE: number = 1.1;
-
-/** Authored share of a crossbar's half that a hand takes. */
-const GRIP: number = 0.55;
+/** The authored law of each lesser size whose author states none. */
+const LAWS = {
+  boreDiameter: scaled<Dimension>(1.1, { dimension: "shaftDiameter" }),
+  gripLength: scaled<Dimension>(0.275, { dimension: "handleWidth" }),
+} as const;
 
 /** A barrel with footrests and a crossbar, and a sprung shaft inside it. */
 export function createPogoStickArchetype(
@@ -43,6 +45,7 @@ export function createPogoStickArchetype(
   const shaftBottom = scaled<Dimension>(-1, reach);
   const shaftTop = scaled<Dimension>(-1, compression);
   const half = scaled<Dimension>(0.5, handleWidth);
+  const gripLength = { dimension: "gripLength" } as const;
   return {
     type: "model",
     location,
@@ -53,7 +56,8 @@ export function createPogoStickArchetype(
       units: POGO_STICK_UNITS,
       seed,
       fixed,
-      limits: authoredLimits(POGO_STICK_UNITS, {
+      laws: openLaws<Dimension>(fixed, LAWS),
+      limits: { ...authoredLimits<Dimension>(POGO_STICK_UNITS, {
         leg: "The spring attachment stands above the ground.",
         compression: "The spring gives.",
         stemLength: "The crossbar stands above the spring.",
@@ -67,7 +71,10 @@ export function createPogoStickArchetype(
         pedalDepth: "A shoe stands on a footrest.",
         pedalThickness: "A footrest is a plate.",
         mass: "The stick weighs something.",
-      }),
+      }), ...statedLimits<Dimension>(fixed, POGO_STICK_UNITS, {
+        boreDiameter: "The barrel is hollow.",
+        gripLength: "A hand takes a length of the crossbar.",
+      }) },
       constraints: [
         {
           terms: { leg: 1, footHeight: -1, compression: -2 },
@@ -75,9 +82,19 @@ export function createPogoStickArchetype(
           reason: "The shaft stays inside the barrel over its whole slide.",
         },
         {
-          terms: { barrelDiameter: 0.5, shaftDiameter: -0.55 },
+          terms: { boreDiameter: 1, shaftDiameter: -1 },
           minimum: 0,
           reason: "The shaft slides inside the barrel.",
+        },
+        {
+          terms: { barrelDiameter: 1, boreDiameter: -1 },
+          minimum: 0,
+          reason: "The barrel has a wall round its bore.",
+        },
+        {
+          terms: { handleWidth: 1, gripLength: -2 },
+          minimum: 0,
+          reason: "Two hands take the crossbar side by side.",
         },
         {
           terms: { footDiameter: 1, shaftDiameter: -1 },
@@ -92,7 +109,7 @@ export function createPogoStickArchetype(
         radius,
         barrel,
         "#c2382e",
-        scaled(0.5 * BORE, shaftDiameter),
+        scaled(0.5, { dimension: "boreDiameter" }),
       ),
       rodPart<Dimension>("stem", radius, {}, { y: stemLength }, "#c2382e", false),
       rodPart<Dimension>(
@@ -174,7 +191,7 @@ export function createPogoStickArchetype(
             at: {
               part: "handle",
               axes: "model",
-              offset: { x: scaled<Dimension>(side * (1 - 0.5 * GRIP), half) },
+              offset: { x: scaled<Dimension>(side * 0.5, difference<Dimension>(handleWidth, gripLength)) },
               facing: {
                 out: { x: 0, y: 0, z: -1 },
                 along: { x: 1, y: 0, z: 0 },
@@ -182,7 +199,7 @@ export function createPogoStickArchetype(
             },
             grip: "power",
             aperture: handleDiameter,
-            length: scaled<Dimension>(GRIP, half),
+            length: gripLength,
           }) as const,
       ),
       ...(["left", "right"] as const).map(
