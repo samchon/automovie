@@ -14,7 +14,7 @@ test("scene code emits pure archetype declarations and compiler public-facade ca
     objects: [SceneBuild.object("racket", "createRacket", "tennis", 0, 0, 0)],
   };
   const code: string = formatSceneChain(composition, {
-    rows: {}, mutuals: [], frames: [], formats: [],
+    rows: {}, mutuals: [],
   });
   assert.match(code, /import \{ AutoMovieCompiler \} from "@automovie\/compiler";/);
   assert.match(code, /const racket = archetypes\.AutoMovieArchetypeRacket\.create\(/);
@@ -26,6 +26,53 @@ test("scene code emits pure archetype declarations and compiler public-facade ca
   assert.match(code, /finally \{\s+compiler\.close\(\);/);
   assert.doesNotMatch(code, /AutoMovieMotionHumanPerformance/);
   assert.doesNotMatch(code, /@automovie\/(geometry|kinematics|physics|human)/);
+});
+
+test("scene code names a saved form by the parameter its producer takes", (): void => {
+  const { object } = SceneBuild;
+  const code: string = formatSceneChain({
+    version: 3,
+    seed: "selector-source",
+    performers: [],
+    mutuals: [],
+    objects: [
+      object("racket", "createRacket", "tennis", 0, 0),
+      object("map", "createPaper", "foldedMap", 0, 1),
+      object("line", "createCord", "rope", 0, 2),
+    ],
+  }, { rows: {}, mutuals: [] });
+  assert.match(code, /const racket = \S+\(\{ kind: "tennis"/);
+  assert.match(code, /const map = \S+\(\{ format: "foldedMap"/);
+  assert.match(code, /const line = \S+\(\{ model: "rope"/);
+});
+
+test("scene code prints a sheathed blade, a mounted prop and an aperture by the parts that carry them", (): void => {
+  const { object, person, seated } = SceneBuild;
+  const code: string = formatSceneChain({
+    version: 3,
+    seed: "carried-source",
+    performers: [{
+      ...person("ana", "f1", 0, 0, 0, []),
+      actions: [{ name: "enter", params: { through: { $aperture: "car", id: "door" } } }],
+    }],
+    mutuals: [],
+    objects: [
+      object("scabbard", "createHolster", "scabbard", 0, 1),
+      seated("blade", "longsword", "scabbard"),
+      object("hub", "createWheelHub", undefined, 0, 2),
+      {
+        ...object("wheel", "createServiceWheel", undefined, 0, 2),
+        mounted: {
+          prop: "hub",
+          point: "mount",
+          offset: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        },
+      },
+    ],
+  }, { rows: {}, mutuals: [] });
+  assert.match(code, /mate: AutoMovieMotionProp\.sheathe\("scabbard", "blade",/);
+  assert.match(code, /mounted: \{\s*prop: "hub",\s*point: "mount",/);
+  assert.match(code, /through: AutoMovieMotionHumanObject\.aperture\("car", "door"\)/);
 });
 
 test("scene code prints each track, its cues and a shared act as the chain takes them", (): void => {
@@ -52,7 +99,6 @@ test("scene code prints each track, its cues and a shared act as the chain takes
       { subject: "ana", id: "shake-first", role: "first", act: { name: "stand", params: { hold: 5 } } },
       { subject: "ben", id: "shake-second", role: "second", act: { name: "stand", params: { hold: 6 } } },
     ]],
-    frames: [], formats: [],
   });
   assert.match(code, /const ana = AutoMovieMotionHumanChain\.subject\("ana", location\)/);
   assert.match(code, /\.play\(\{ \.\.\.AutoMovieMotionHumanEveryday\.stand\(\{ hold: 1 \}\), id: "offer" \}\)/);
@@ -81,7 +127,7 @@ test("scene code prints a cut at a share of its action as the chain takes it", (
     mutuals: [],
   }, {
     rows: { stand: { expression: "AutoMovieMotionHumanEveryday.stand", public: true } },
-    mutuals: [], frames: [], formats: [],
+    mutuals: [],
   });
   assert.match(code, /\.play\(AutoMovieMotionHumanEveryday\.stand\(\{ hold: 1 \}\)\)\s*\.until\(\{\s*type: "share",\s*ratio: 0\.5,?\s*\}\)/);
 });
@@ -100,7 +146,7 @@ test("scene code lists an overlay of several acts in order, one over another by 
     mutuals: [],
   }, {
     rows: { stand: { expression: "AutoMovieMotionHumanEveryday.stand", public: true } },
-    mutuals: [], frames: [], formats: [],
+    mutuals: [],
   });
   const [, listed] = /\.over\(\[([\s\S]*?)\n\s*\]\);/.exec(code) ?? [];
   assert.ok(listed !== undefined, code);
@@ -122,7 +168,7 @@ test("scene code hands the performance the garment that follows its wearer", ():
       { subject: "trousers", kind: "trousers", wearer: "ana" },
       { subject: "spare", kind: "trousers", wearer: "missing" },
     ],
-  }, { rows: {}, mutuals: [], frames: [], formats: [] });
+  }, { rows: {}, mutuals: [] });
   assert.match(code, /AutoMovieMotionGarmentPose\.follow\(\{ cloth: trousers, wearer: "ana" \}\)/);
   assert.match(code, /props: \[\.\.\.garments\]/);
   assert.match(code, /"garments\.wearer"/);
@@ -136,7 +182,7 @@ test("the generated source builds a piece over another one to its outside", (): 
     performers: [SceneBuild.person("ser", "m1", 0, 0, 0, [])],
     mutuals: [],
     objects: [SceneBuild.fitted("mail", "mail", "ser"), SceneBuild.fitted("cuirass", "cuirass", "ser")],
-  }, { rows: {}, mutuals: [], frames: [], formats: [] });
+  }, { rows: {}, mutuals: [] });
   assert.match(code, /const mail = serMeasure === null \? null : /);
   assert.match(code, /const cuirassMeasure = serMeasure === null \|\| mailCompiled === null \? null : over\(serMeasure, mailCompiled\.model\.dimensions\);/);
   assert.match(code, /const cuirass = cuirassMeasure === null \? null : /);
@@ -157,7 +203,7 @@ test("the generated composition admits each fitted piece independently", (): voi
     ],
   };
   const code: string = formatSceneChain(composition, {
-    rows: {}, mutuals: [], frames: [], formats: [],
+    rows: {}, mutuals: [],
   });
   assert.match(code, /compiler\.model\.product\(bodies\["m1"\]!, \{ type: "measure" \}\)/);
   assert.match(code, /const cuirass = serMeasure === null \? null : archetypes\.AutoMovieArchetypeArmour\.create\(/);

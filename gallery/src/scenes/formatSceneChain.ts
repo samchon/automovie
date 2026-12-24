@@ -140,12 +140,8 @@ export function formatSceneChain(
     const factory: ArchetypeRegistry.IFactory | undefined = ArchetypeRegistry.get(o.producer);
     const producer: string =
       factory?.expression ?? `archetypes.${o.producer}`;
-    const key: string = names.frames.includes(o.producer)
-      ? "frame"
-      : names.formats.includes(o.producer)
-        ? "format"
-        : "kind";
-    const made: string = options(o, key);
+    // Saved compositions store the selector under `kind`.
+    const made: string = options(o, factory?.variant.key || "kind");
     if (missingWearer !== undefined) {
       declarationsBody.push(
         `errors.push(${value(PlaygroundConstraintRefusal.finding(

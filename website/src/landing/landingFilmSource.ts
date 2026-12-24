@@ -9,7 +9,7 @@ export function landingFilmSource(scene: IScene, film: ILandingFilm): readonly s
   if (scene.id !== film.scene || scene.composition === null)
     throw new Error(`${film.scene} needs a composed landing scene`);
   const { performers } = scene.composition;
-  const { rows }: Pick<ISceneChainNames, "rows" | "mutuals"> = SceneChainNames.actions(scene.composition);
+  const { rows }: ISceneChainNames = SceneChainNames.read(scene.composition);
   const cursor: Map<string, number> = new Map(performers.map(({ subject }) => [subject, 0]));
   const beats: Map<string, ILandingFilm.IBeat> = new Map(film.beats.map((beat) => [beat.anchor, beat]));
   let previous: string | undefined;

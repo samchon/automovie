@@ -265,7 +265,7 @@ describe("PlaygroundObjects", (): void => {
     };
     const code = formatSceneChain(composition, {
       rows: { everydaySit: MotionInventory.templates.get("everydaySit")!.source },
-      mutuals: [], frames: [], formats: [],
+      mutuals: [],
     });
     assert.match(code, /const warnings: IAutoMovieError\[\] =/);
     assert.match(code, /const warnings_ = .*AutoMovieArchetypeSeat\.create\(/);
@@ -290,11 +290,14 @@ describe("PlaygroundObjects", (): void => {
           { seconds: 4, value: 40 },
         ] },
       }],
-    }, { rows: {}, mutuals: [], frames: [], formats: [] });
+    }, { rows: {}, mutuals: [] });
     assert.match(code, /declare const carJoint0Key1Time: number \| undefined;/);
     assert.match(code, /\{ seconds: carJoint0Key1Time, value: 25 \}/);
     assert.match(code, /if \(seconds === undefined\) break;\n\s+keys.push\(\{ seconds, value \}\);/);
+    assert.match(code, /declare const carRide: IRide;/);
     assert.match(code, /cues\["car:trajectory"\] = carInstants;/);
+    assert.match(code, /cues\["car:gaits"\] = carGaits;/);
+    assert.match(code, /^\s+cues,$/m);
   });
 
   test("keeps a free prop when the authored carrier site is absent", (): void => {
