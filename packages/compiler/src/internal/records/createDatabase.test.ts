@@ -15,10 +15,10 @@ import { test } from "vitest";
 
 import type { IAutoMovieCompilerExecution } from "../../session";
 import { box } from "../test/box";
-import { filmSequence } from "../test/filmSequence";
 import { program } from "../test/program";
 import { query } from "../test/query";
 import { read } from "../test/read";
+import { stillFilm } from "../test/stillFilm";
 import type { IDatabase } from "./IDatabase";
 import type { IRecord } from "./IRecord";
 import type { ISourcePin } from "./ISourcePin";
@@ -188,22 +188,21 @@ test("two members of one list of names are refused, submitted or inline", (): vo
 test("an edit of one declaration inside another leaves those beside it", (): void => {
   const { db, names }: ReturnType<typeof observed> = observed();
   const play: readonly IAutoMovieCompilerOwner[] = [{ type: "sequence", id: "film" }, { type: "play", id: "play" }];
-  const actor: readonly IAutoMovieCompilerOwner[] = [
+  const stage: readonly IAutoMovieCompilerOwner[] = [
     ...play, { type: "shot", id: "fixed" }, { type: "scene", id: "stage" },
-    { type: "performance", id: "still" }, { type: "performer", id: "ball" },
   ];
   const body: ReturnType<typeof query<string | undefined>> = query(db, "body", (context, id) =>
-    context.member("model", id, actor)?.child("parts")?.child(0)?.child("id")?.value);
+    context.member("rig", id, [...stage, { type: "staging", id: "still" }])?.child("links")?.child(0)?.child("id")?.value);
   const motion: ReturnType<typeof query<string | undefined>> = query(db, "motion", (context, id) =>
-    context.member("program", id, [...actor, { type: "action", id: "rest" }])?.child("outputs")?.child(0)?.value);
+    context.member("staging", id, stage)?.child("end")?.child("id")?.value);
   const gain: ReturnType<typeof query<number | undefined>> = query(db, "gain", (context, id) =>
     context.member("shot", id, play)?.child("exposure")?.child("iso")?.value);
   for (const iso of [100, 200]) {
-    assert.ok(db.submit("", [filmSequence(iso, 0)]).success);
-    assert.equal(read(db, (context) => body(context, "sphere")), "root");
-    assert.equal(read(db, (context) => motion(context, "hold")), "pose");
+    assert.ok(db.submit("", [stillFilm(iso, 0)]).success);
+    assert.equal(read(db, (context) => body(context, "ball")), "ball");
+    assert.equal(read(db, (context) => motion(context, "still")), "end");
     assert.equal(read(db, (context) => gain(context, "fixed")), iso);
-    assert.equal(read(db, (context) => context.member("model", "sphere")), undefined);
+    assert.equal(read(db, (context) => context.member("rig", "ball")), undefined);
   }
   assert.deepEqual(names, ["body", "motion", "gain", "gain"]);
 });
