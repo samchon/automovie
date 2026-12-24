@@ -193,6 +193,9 @@ export namespace AutoMovieArchetypeRitualProps {
 
     /** The woven edge they hang from, of their length. */
     root: number;
+
+    /** Their thickness and that of their woven edge, of the mat's. */
+    thickness: number;
   }
 
   /** How a burner is cast. */

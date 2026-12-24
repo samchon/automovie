@@ -33,7 +33,7 @@ export const RITUAL_PROPS_BUILDS: AutoMovieArchetypeRitualProps.IBuilds = {
       { across: -0.27, along: 0.27 },
       { across: -0.3, along: 0.2 },
     ],
-    tassels: { count: 24, width: 0.6, length: 0.03, root: 0.2 },
+    tassels: { count: 24, width: 0.6, length: 0.03, root: 0.2, thickness: 0.5 },
   },
   incenseBurner: {
     body: [

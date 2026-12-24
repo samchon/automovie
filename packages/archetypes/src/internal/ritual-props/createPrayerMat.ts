@@ -88,7 +88,11 @@ export function createPrayerMat(
   ];
   const fringe = (name: string): Node<IAutoMovieModelElement> => ({
     id: name,
-    shape: { type: "extrusion", outer: comb, depth: scaled(0.5, thickness) },
+    shape: {
+      type: "extrusion",
+      outer: comb,
+      depth: scaled(tassels.thickness, thickness),
+    },
     color: painted.tassels,
   });
   const hem = (
