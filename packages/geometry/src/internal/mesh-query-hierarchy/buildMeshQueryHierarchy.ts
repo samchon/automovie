@@ -1,9 +1,9 @@
 import type { IAutoMovieMeshQueryHierarchy } from "@automovie/interface";
 
+import { IS_LITTLE_ENDIAN } from "../array-archive/IS_LITTLE_ENDIAN";
+
 const MAX_LEAF_SIZE: number = 12;
 const RADIX_THRESHOLD: number = 256;
-const LITTLE_ENDIAN: boolean =
-  new Uint8Array(new Uint16Array([1]).buffer)[0] === 1;
 
 export function buildMeshQueryHierarchy<
   T extends IAutoMovieMeshQueryHierarchy.IEntry,
@@ -302,8 +302,8 @@ function sortAxisRadix(
   for (let i: number = 0; i < n; ++i) {
     const u0: number = raw[2 * i]!;
     const u1: number = raw[2 * i + 1]!;
-    const lo: number = LITTLE_ENDIAN ? u0 : u1;
-    const hi: number = LITTLE_ENDIAN ? u1 : u0;
+    const lo: number = IS_LITTLE_ENDIAN ? u0 : u1;
+    const hi: number = IS_LITTLE_ENDIAN ? u1 : u0;
     if ((hi & 0x80000000) !== 0) {
       keysHi[i] = ~hi >>> 0;
       keysLo[i] = ~lo >>> 0;

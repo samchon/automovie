@@ -1,4 +1,3 @@
-import { powBinary64 } from "../binary64/binary64Operations";
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import type { IKktNumericFactor } from "./IKktNumericFactor";
 import type { IKktSolveWorkspace } from "./IKktSolveWorkspace";
@@ -7,11 +6,10 @@ import type { IQuadraticEdge } from "./IQuadraticEdge";
 import type { IQuadraticFactor } from "./IQuadraticFactor";
 import type { IQuadraticIterationFactor } from "./IQuadraticIterationFactor";
 import type { QuadraticFactorSolve } from "./QuadraticFactorSolve";
+import { SAFE_OPERAND_BOUND } from "./SAFE_OPERAND_BOUND";
+import { SPLIT_FACTOR } from "./SPLIT_FACTOR";
 import { addCompensatedProduct } from "./addCompensatedProduct";
 import { orderKktPattern } from "./orderKktPattern";
-
-const SAFE_OPERAND_BOUND: number = powBinary64(2, 500);
-const SPLIT_FACTOR: number = powBinary64(2, 27) + 1;
 
 /**
  * Bind numeric data to one ordered KKT sparsity pattern.

@@ -10,6 +10,7 @@ import {
   hypotBinary64,
   sinBinary64,
 } from "../binary64/binary64Operations";
+import { DEG2RAD } from "../rotation/quaternion/DEG2RAD";
 import type { IBorderPlace } from "./IBorderPlace";
 import type { ISwingBounds } from "./ISwingBounds";
 import type { ISwingShare } from "./ISwingShare";
@@ -17,8 +18,6 @@ import { placeAtBorder } from "./placeAtBorder";
 import { readBorderRow } from "./readBorderRow";
 import { swingAxis } from "./swingAxis";
 import { swingOf } from "./swingOf";
-
-const RADIAN: number = Math.PI / 180;
 
 /**
  * Bring a swing back onto the border of its ball when it lies beyond.
@@ -41,7 +40,7 @@ export function holdSwing(
     border,
     swingAxis(ball, x, y).direction,
   );
-  const angle: number = readBorderRow(border.rows, azimuth).most * RADIAN;
+  const angle: number = readBorderRow(border.rows, azimuth).most * DEG2RAD;
   // Opposite to the pole every way back is as long, and the azimuth 0 is taken.
   const [toFirst, toSecond]: readonly [number, number] = out === 0
     ? [1, 0]
@@ -82,7 +81,7 @@ function swingToward(
   const out: number = hypotBinary64(first, second);
   const along: number = V.dot(direction, axis);
   if (out > 0) {
-    const scale: number = atan2Binary64(out, along) / RADIAN / out;
+    const scale: number = atan2Binary64(out, along) / DEG2RAD / out;
     return [first * scale, second * scale];
   }
   if (along >= 0) return [0, 0];

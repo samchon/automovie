@@ -1,8 +1,6 @@
-import { powBinary64 } from "../../binary64/binary64Operations";
+import { SAFE_OPERAND_BOUND } from "../SAFE_OPERAND_BOUND";
+import { SPLIT_FACTOR } from "../SPLIT_FACTOR";
 import { addCompensatedProduct } from "../addCompensatedProduct";
-
-const SPLIT_FACTOR: number = powBinary64(2, 27) + 1;
-const SAFE_OPERAND_BOUND: number = powBinary64(2, 500);
 
 /**
  * Advance an iterate, carrying product error before storing binary64 state.

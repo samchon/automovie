@@ -9,12 +9,11 @@ import {
   hypotBinary64,
   sinBinary64,
 } from "../binary64/binary64Operations";
+import { DEG2RAD } from "../rotation/quaternion/DEG2RAD";
 import type { ISwungAxis } from "./ISwungAxis";
 
 /** Radians below which a quotient is taken from its series, whose next term is below 3e-15 here. */
 const SMALL: number = 0.1;
-
-const RADIAN: number = Math.PI / 180;
 
 /**
  * Turn the twist axis of a ball by a swing.
@@ -31,7 +30,7 @@ export function swingAxis(
   x: number,
   y: number,
 ): ISwungAxis {
-  const [a, b]: readonly [number, number] = [x * RADIAN, y * RADIAN];
+  const [a, b]: readonly [number, number] = [x * DEG2RAD, y * DEG2RAD];
   const size: number = hypotBinary64(a, b);
   const square: number = size * size;
   const cosine: number = cosBinary64(size);

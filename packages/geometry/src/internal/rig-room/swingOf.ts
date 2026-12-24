@@ -5,6 +5,7 @@ import type {
 
 import { AutoMovieGeometryVector3 as V } from "../../math/algebra/AutoMovieGeometryVector3";
 import { atan2Binary64, hypotBinary64 } from "../binary64/binary64Operations";
+import { RAD2DEG } from "../rotation/quaternion/RAD2DEG";
 import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
 import type { IBorderPlace } from "./IBorderPlace";
 import type { IBorderRow } from "./IBorderRow";
@@ -15,8 +16,6 @@ import { placeAtBorder } from "./placeAtBorder";
 import { readBorderRow } from "./readBorderRow";
 import { swingAxis } from "./swingAxis";
 import { swingHalf } from "./swingHalf";
-
-const DEGREE: number = 180 / Math.PI;
 
 /**
  * How far a swing of a ball lies on the way to its border, and how that changes.
@@ -47,7 +46,7 @@ export function swingOf(
     return {
       share,
       angle: hypotBinary64(x, y),
-      azimuth: positiveModulo(atan2Binary64(y, x) * DEGREE, 360),
+      azimuth: positiveModulo(atan2Binary64(y, x) * RAD2DEG, 360),
       slopes: share === 0
         ? []
         : [

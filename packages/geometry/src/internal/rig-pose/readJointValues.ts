@@ -10,6 +10,7 @@ import { AutoMovieGeometryVector3 as V } from "../../math/algebra/AutoMovieGeome
 import { atan2Binary64 } from "../binary64/binary64Operations";
 import { inverse, multiply, prepareAxisAngle, rotateVector } from "../rotation/quaternion";
 import { prepareSplitSwingTwist } from "../rotation/prepareSplitSwingTwist";
+import { RAD2DEG } from "../rotation/quaternion/RAD2DEG";
 import { solve3 } from "../vectors/tuple3/solve3";
 import type { INumberedRig } from "./INumberedRig";
 import { linkPlace } from "./linkPlace";
@@ -17,8 +18,6 @@ import { linkTurn } from "./linkTurn";
 import { listRigFollowers } from "./listRigFollowers";
 import { nearTurn } from "./nearTurn";
 import { readAxisTurns } from "./readAxisTurns";
-
-const DEGREE: number = 180 / Math.PI;
 
 /**
  * Read the values of the joint that leads to a link off the places of the link and its parent.
@@ -116,6 +115,6 @@ function turnVectorOf({ x, y, z, w }: IAutoMovieQuaternion): IAutoMovieVector3 {
   const length: number = Math.hypot(x, y, z);
   const factor: number = length === 0
     ? 0
-    : (sign * 2 * atan2Binary64(length, sign * w) * DEGREE) / length;
+    : (sign * 2 * atan2Binary64(length, sign * w) * RAD2DEG) / length;
   return { x: factor * x, y: factor * y, z: factor * z };
 }

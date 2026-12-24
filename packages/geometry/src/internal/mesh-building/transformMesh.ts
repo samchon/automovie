@@ -6,6 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { MINIMUM_NORMAL_BINARY64 } from "../binary64/MINIMUM_NORMAL_BINARY64";
 import { representableVector } from "../geometry-admission/representableVector";
 import { resolveMeshPhysicalVertices } from "../mesh-topology/physicalMeshPartition";
 import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
@@ -13,7 +14,6 @@ import { rotateVector } from "../rotation/quaternion";
 import { UNIT_QUATERNION_EPSILON } from "../validation-diagnostics/UNIT_QUATERNION_EPSILON";
 import { normalize } from "../vectors/vector3";
 import { extremeScale } from "../vectors/vector3/extremeScale";
-import { MINIMUM_NORMAL } from "./MINIMUM_NORMAL";
 import { allocateStream } from "./allocateStream";
 import { inverseScaleDirection } from "./inverseScaleDirection";
 
@@ -144,9 +144,9 @@ export function transformMesh(
       Math.abs(ix) === Infinity ||
       Math.abs(iy) === Infinity ||
       Math.abs(iz) === Infinity ||
-      (nx0 !== 0 && Math.abs(ix) < MINIMUM_NORMAL) ||
-      (ny0 !== 0 && Math.abs(iy) < MINIMUM_NORMAL) ||
-      (nz0 !== 0 && Math.abs(iz) < MINIMUM_NORMAL)
+      (nx0 !== 0 && Math.abs(ix) < MINIMUM_NORMAL_BINARY64) ||
+      (ny0 !== 0 && Math.abs(iy) < MINIMUM_NORMAL_BINARY64) ||
+      (nz0 !== 0 && Math.abs(iz) < MINIMUM_NORMAL_BINARY64)
     ) {
       const recovered: IAutoMovieVector3 = inverseScaleDirection(
         { x: nx0, y: ny0, z: nz0 },

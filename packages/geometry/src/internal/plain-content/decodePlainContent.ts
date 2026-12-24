@@ -1,9 +1,7 @@
+import { IS_LITTLE_ENDIAN } from "../array-archive/IS_LITTLE_ENDIAN";
 import { PLAIN_BUFFERS } from "./PLAIN_BUFFERS";
 import type { IPlainBufferKind } from "./IPlainBufferKind";
 import { PLAIN_KINDS } from "./PLAIN_KINDS";
-
-const IS_LITTLE_ENDIAN: boolean = new Uint8Array(new Uint16Array([1]).buffer)[0] ===
-  1;
 
 /** Read the bytes of `encodePlainContent`. Give it only bytes whose digest was compared. */
 export function decodePlainContent(bytes: Uint8Array): unknown {

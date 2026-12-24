@@ -9,7 +9,7 @@ import type {
 
 import type { AutoMovieGeometryPhysicsPairDistanceTypes } from "../../../physics/collision/AutoMovieGeometryPhysicsPairDistanceTypes";
 import type { AutoMovieGeometryPhysics } from "../../../physics/dynamics/AutoMovieGeometryPhysics";
-import { powBinary64 } from "../../binary64/binary64Operations";
+import { MINIMUM_NORMAL_BINARY64 } from "../../binary64/MINIMUM_NORMAL_BINARY64";
 import type { IHullSegmentSimplex } from "../../convex-hull/physical-hull/hullSegment/IHullSegmentSimplex";
 import type { IHullSegmentVertex } from "../../convex-hull/physical-hull/hullSegment/IHullSegmentVertex";
 import type { IHullSegmentWorkspace } from "../../convex-hull/physical-hull/hullSegment/IHullSegmentWorkspace";
@@ -255,7 +255,7 @@ function readShapePairDistance(
     const dz: number = cAz - cBz;
     const sq: number = dx * dx + dy * dy + dz * dz;
     const sb2: number = sphereBound * sphereBound;
-    if (sq >= sb2 && sb2 >= MINIMUM_NORMAL && sb2 <= Number.MAX_VALUE)
+    if (sq >= sb2 && sb2 >= MINIMUM_NORMAL_BINARY64 && sb2 <= Number.MAX_VALUE)
       return best;
   }
 
@@ -610,7 +610,7 @@ function readSide(
     const squaredBound: number = bound * bound;
     if (
       squaredDistance >= squaredBound &&
-      squaredBound >= MINIMUM_NORMAL &&
+      squaredBound >= MINIMUM_NORMAL_BINARY64 &&
       squaredBound <= Number.MAX_VALUE
     )
       return;
@@ -620,9 +620,6 @@ function readSide(
     if (measured < least) least = measured;
   }
 }
-
-/** Smallest normal double. */
-const MINIMUM_NORMAL: number = powBinary64(2, -1022);
 
 type IConvexCore =
   | { readonly kind: "sphere" }

@@ -1,4 +1,5 @@
 import { powBinary64 } from "../binary64/binary64Operations";
+import { SPLIT_FACTOR } from "./SPLIT_FACTOR";
 
 const PRODUCT_SCALE_BOUND: number = powBinary64(2, 1020);
 const PRODUCT_SCALE_DOWN: number = powBinary64(2, -4);
@@ -6,7 +7,6 @@ const PRODUCT_SCALE_UP: number = powBinary64(2, 4);
 const SPLIT_OVERFLOW_BOUND: number = powBinary64(2, 996);
 const SPLIT_TRANSFER_DOWN: number = powBinary64(2, -28);
 const SPLIT_TRANSFER_UP: number = powBinary64(2, 28);
-const SPLIT_FACTOR: number = powBinary64(2, 27) + 1;
 
 /**
  * Add a product to an interleaved twofold accumulator.

@@ -1,4 +1,5 @@
 import * as AutoMovieGeometrySolidMeshOperations from "../../operations/AutoMovieGeometrySolidMeshOperations";
+import { MAX_PACKED_TURN_BOUND } from "./MAX_PACKED_TURN_BOUND";
 const solidMeshConstraintsTurnKey = AutoMovieGeometrySolidMeshOperations.solidMeshConstraintsTurnKey;
 
 /**
@@ -37,9 +38,3 @@ export function prepareSolidMeshTurnKey(
     return solidMeshConstraintsTurnKey(a, b, turn);
   };
 }
-
-/**
- * The largest vertex bound whose turn identities pack into one safe integer:
- * `(lo * bound + hi) * 3 + 2` stays below 2^53.
- */
-const MAX_PACKED_TURN_BOUND: number = 54_794_158;

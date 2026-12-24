@@ -1,6 +1,7 @@
 import type { IAutoMovieBinary64Dyadic } from "@automovie/interface";
 
 import type { IBinary64SumProductsSignProduct } from "./IBinary64SumProductsSignProduct";
+import { MINIMUM_NORMAL_BINARY64 } from "./MINIMUM_NORMAL_BINARY64";
 import { decomposeFiniteBinary64 } from "./binary64Operations/decomposeFiniteBinary64";
 
 /**
@@ -35,7 +36,9 @@ export function binary64SumProductsSign(
         break;
       }
       product *= factors[of]!;
-      if (Math.abs(product) < LEAST_NORMAL) resolved = false;
+      // A smaller product may have lost bits to gradual underflow, which no
+      // relative error bound covers.
+      if (Math.abs(product) < MINIMUM_NORMAL_BINARY64) resolved = false;
     }
     sum += product;
     magnitude += Math.abs(product);
@@ -46,12 +49,6 @@ export function binary64SumProductsSign(
   if (resolved && Math.abs(sum) > error) return sum < 0 ? -1 : 1;
   return exactSign(terms);
 }
-
-/**
- * The least normal binary64 value. A smaller product may have lost bits to
- * gradual underflow, which no relative error bound covers.
- */
-const LEAST_NORMAL: number = 2.2250738585072014e-308;
 
 function exactSign(terms: readonly (readonly number[])[]): -1 | 0 | 1 {
   const products: IBinary64SumProductsSignProduct[] = [];

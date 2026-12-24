@@ -8,6 +8,7 @@ import type {
 import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import * as AutoMovieGeometryBinary64Operations from "../../operations/AutoMovieGeometryBinary64Operations";
 import type * as AutoMovieGeometrySpatialSearchOperations from "../../operations/AutoMovieGeometrySpatialSearchOperations";
+import { MINIMUM_NORMAL_BINARY64 } from "../binary64/MINIMUM_NORMAL_BINARY64";
 import { assertRayTrial } from "./assertRayTrial";
 
 const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
@@ -68,7 +69,7 @@ export function castRayHierarchy(
     let dy: number = vy / rawLength;
     let dz: number = vz / rawLength;
     const exceptional: boolean =
-      overflowsBinary64(rawLength) || rawLength < 2.2250738585072014e-308;
+      overflowsBinary64(rawLength) || rawLength < MINIMUM_NORMAL_BINARY64;
     if (exceptional) {
       // Binary64's smallest normal marks a representation regime, not an
       // admitted direction range: scale so one component has magnitude one.

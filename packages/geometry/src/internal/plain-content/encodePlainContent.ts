@@ -1,3 +1,4 @@
+import { IS_LITTLE_ENDIAN } from "../array-archive/IS_LITTLE_ENDIAN";
 import { digestSha256Bytes } from "../picture-encoding/digestSha256Bytes";
 
 import { PLAIN_BUFFERS } from "./PLAIN_BUFFERS";
@@ -7,9 +8,6 @@ import { PLAIN_KINDS } from "./PLAIN_KINDS";
 import { PLAIN_LARGE } from "./PLAIN_LARGE";
 import { comparePlainKeys } from "./comparePlainKeys";
 import { placeInPlainContent } from "./placeInPlainContent";
-
-const IS_LITTLE_ENDIAN: boolean = new Uint8Array(new Uint16Array([1]).buffer)[0] ===
-  1;
 
 /**
  * Write plain data as bytes, so that equal content gives equal bytes.

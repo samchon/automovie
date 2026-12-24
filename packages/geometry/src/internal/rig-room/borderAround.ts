@@ -1,14 +1,13 @@
 import type { IAutoMovieRigJointBall } from "@automovie/interface";
 
 import { asinBinary64, sinBinary64 } from "../binary64/binary64Operations";
+import { DEG2RAD } from "../rotation/quaternion/DEG2RAD";
 import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
 import type { IBorderPlace } from "./IBorderPlace";
 import type { IBorderRoom } from "./IBorderRoom";
 import { placeAtBorder } from "./placeAtBorder";
 import { readBorderRow } from "./readBorderRow";
 import { swingAxis } from "./swingAxis";
-
-const RADIAN: number = Math.PI / 180;
 
 /**
  * Bound where all swings near one swing lie and what the measured border allows them.
@@ -37,7 +36,7 @@ export function borderAround(
     swingAxis(ball, x, y).direction,
   );
   const turned: number = reach < angle && angle + reach < 180
-    ? asinBinary64(Math.min(1, sinBinary64(reach * RADIAN) / out)) / RADIAN
+    ? asinBinary64(Math.min(1, sinBinary64(reach * DEG2RAD) / out)) / DEG2RAD
     : 180;
   const seen: readonly number[] = [
     ...[azimuth - turned, azimuth + turned].map((at) => readBorderRow(rows, positiveModulo(at, 360)).most),

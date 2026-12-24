@@ -1,7 +1,7 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
-import { AXIS_DIRECTION_MINIMUM_NORMAL } from "./AXIS_DIRECTION_MINIMUM_NORMAL";
+import { MINIMUM_NORMAL_BINARY64 } from "../binary64/MINIMUM_NORMAL_BINARY64";
 
 /**
  * A unit direction of `vector` with norm `norm`, scaling by the largest
@@ -18,7 +18,7 @@ export function unitAxisDirection(
   // then measured on the scaled vector.
   const magnitude: number = Math.max(...vector.map(Math.abs));
   if (
-    norm >= AXIS_DIRECTION_MINIMUM_NORMAL &&
+    norm >= MINIMUM_NORMAL_BINARY64 &&
     magnitude <= Number.MAX_VALUE / 2
   )
     return AutoMovieGeometrySolidVector.scale(vector, 1 / norm);

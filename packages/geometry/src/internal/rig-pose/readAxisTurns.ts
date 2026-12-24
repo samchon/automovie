@@ -12,9 +12,8 @@ import {
   prepareAxisAngle,
   rotateVector,
 } from "../rotation/quaternion";
+import { RAD2DEG } from "../rotation/quaternion/RAD2DEG";
 import { nearTurn } from "./nearTurn";
-
-const DEGREE: number = 180 / Math.PI;
 
 /** Length below which a direction in a plane is only rounding and tells no angle. */
 const SMALL: number = 1e-9;
@@ -65,7 +64,7 @@ export function readAxisTurns(
         const peak: number = atan2Binary64(sine, cosine);
         const share: number = (V.dot(a, rotateVector(turn, c)) - constant) / size;
         const half: number = acosBinary64(Math.min(1, Math.max(-1, share)));
-        return [(peak + half) * DEGREE, (peak - half) * DEGREE];
+        return [(peak + half) * RAD2DEG, (peak - half) * RAD2DEG];
       })();
   let best: readonly number[] = [];
   let [least, way]: [number, number] = [Infinity, Infinity];
@@ -113,12 +112,12 @@ function angleAbout(
     V.addScaled(one, axis, -V.dot(one, axis)),
   ) as [IAutoMovieVector3, IAutoMovieVector3];
   if (V.length(start!) < SMALL || V.length(end!) < SMALL) return null;
-  return atan2Binary64(V.dot(axis, V.cross(start!, end!)), V.dot(start!, end!)) * DEGREE;
+  return atan2Binary64(V.dot(axis, V.cross(start!, end!)), V.dot(start!, end!)) * RAD2DEG;
 }
 
 /** The part of a turn about a unit direction that leaves a swing square to it. */
 function twistOf(axis: IAutoMovieVector3, turn: IAutoMovieQuaternion): number {
-  return 2 * atan2Binary64(V.dot(axis, turn), turn.w) * DEGREE;
+  return 2 * atan2Binary64(V.dot(axis, turn), turn.w) * RAD2DEG;
 }
 
 function outside({ range }: ITurnAxis, degrees: number): number {

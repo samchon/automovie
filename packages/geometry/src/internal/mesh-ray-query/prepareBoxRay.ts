@@ -1,4 +1,5 @@
 import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
+import { MINIMUM_NORMAL_BINARY64 } from "../binary64/MINIMUM_NORMAL_BINARY64";
 import type { IPreparedBoxRay } from "./IPreparedBoxRay";
 import { slabTravel } from "./slabTravel";
 
@@ -36,7 +37,7 @@ export function prepareBoxRay(
   let dy: number = vy / length;
   let dz: number = vz / length;
   const exceptional: boolean = overflowsBinary64(length) ||
-    length < 2.2250738585072014e-308;
+    length < MINIMUM_NORMAL_BINARY64;
   if (exceptional) {
     // Binary64's smallest normal marks a representation regime, not an
     // admitted direction range: scale so one component has magnitude one.

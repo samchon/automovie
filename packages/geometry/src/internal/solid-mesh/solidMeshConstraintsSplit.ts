@@ -9,6 +9,7 @@ import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { orientSolidChart } from "../solid-chart-mesh/orientSolidChart";
 import type { ISolidMeshConstraintsCut } from "./ISolidMeshConstraintsCut";
 import type { ISolidMeshConstraintsPreparedSubconstraint } from "./ISolidMeshConstraintsPreparedSubconstraint";
+import { MAX_PACKED_TURN_BOUND } from "./MAX_PACKED_TURN_BOUND";
 import { solidMeshConstraintsImages } from "./solidMeshConstraintsImages";
 
 export function solidMeshConstraintsSplit(
@@ -420,9 +421,3 @@ export function solidMeshConstraintsSplit(
     );
   return { success: true, value: edges };
 }
-
-/**
- * Largest vertex bound whose `(a, b, turn)` with `turn in {-1, 0, 1}` packs
- * into one safe integer below `2^53`.
- */
-const MAX_PACKED_TURN_BOUND: number = 54_794_158;
