@@ -1,24 +1,25 @@
 import type { IAutoMovieHumanHairDesign, IAutoMovieHumanHairLock, IAutoMovieHumanScalpHair } from "@automovie/interface";
 
-import { isHumanHairParted } from "../scalp-hair/isHumanHairParted";
-import { HUMAN_NAMED_HAIR } from "./HUMAN_NAMED_HAIR";
+import { HUMAN_DEFAULT_HAIR_HELICES } from "../scalp-hair/HUMAN_DEFAULT_HAIR_HELICES";
+import { reachHumanHair } from "../scalp-hair/reachHumanHair";
+import { HUMAN_NAMED_CUTS } from "./HUMAN_NAMED_CUTS";
 
 /**
  * Find the design of authored hair, whether it is given or named.
  *
- * The height over the crown lifts the locks of a cut that falls from its part in
- * proportion to the height that the design was written for.
+ * This is the one place that reads the name of a cut. The height over the crown
+ * lifts the locks of every design in proportion to the usual height.
  *
  * @param hair Hair that `settleHumanScalpHair` returned.
  */
 export function styleHumanHair(
   hair: Pick<IAutoMovieHumanScalpHair, "style" | "length" | "curl" | "lift">,
 ): IAutoMovieHumanHairDesign {
-  const { style, length, lift = LIFT }: typeof hair = hair;
-  if (typeof style === "object") return style;
-  if (style === "short") return HUMAN_NAMED_HAIR.short;
-  if (!isHumanHairParted(hair)) return HUMAN_NAMED_HAIR[length <= STANDING ? "standingCrop" : "lyingCrop"];
-  const design: IAutoMovieHumanHairDesign = HUMAN_NAMED_HAIR[style === "bob" ? "bob" : "fallingCrop"];
+  const { style, length, curl, lift = LIFT }: typeof hair = hair;
+  const reach: number = reachHumanHair(length / 1000, HUMAN_DEFAULT_HAIR_HELICES[curl]);
+  const design: IAutoMovieHumanHairDesign = typeof style === "object"
+    ? style
+    : HUMAN_NAMED_CUTS[style].find(({ until }): boolean => reach <= until)!.design;
   if (lift === LIFT) return design;
   return {
     ...design,
@@ -28,9 +29,6 @@ export function styleHumanHair(
     })),
   };
 }
-
-/** Longest crop that stands, by the contract, millimetres. */
-const STANDING: number = 30;
 
 /** Height over the crown that the designs are written for, the contract's default, millimetres. */
 const LIFT: number = 16;

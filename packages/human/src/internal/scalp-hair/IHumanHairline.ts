@@ -7,8 +7,14 @@ export interface IHumanHairline {
   /** Height of the midline. */
   readonly front: number;
 
+  /** Rise of the middle over the arch, metres. */
+  readonly bell: number;
+
   /** Fall of the frontal arch toward its corner. */
   readonly corner: number;
+
+  /** Exponent of that fall over the way to the corner. One falls in a straight line. */
+  readonly arch: number;
 
   /** Rise of the recession above the outer brow. */
   readonly recession: number;

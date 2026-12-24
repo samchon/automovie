@@ -26,14 +26,16 @@ import { encodeHumanHairShade } from "./encodeHumanHairShade";
  * @param strands Hair of the cut.
  * @param sky Share of the sky's light at every point.
  * @param centre Middle of the head, figure metres.
+ * @param scale Size of the head over the source's.
  * @param cards Strips that carry it.
- * @param blend Pigmented strands of a mixture, null for a single colour.
+ * @param blend Colours of the hairs, null where they are all alike.
  * @returns Pictures whose fourth channel of `flow` is the light that reaches the hair.
  */
 export function bakeHumanHairLocks(
   strands: IHumanHairStrands,
   sky: Float32Array,
   centre: AutoMovieVector3Tuple,
+  scale: number,
   cards: readonly IHumanHairLockCard[],
   blend: IHumanHairBlend | null,
 ): Omit<IHumanHairAtlas, "cutoff"> {
@@ -41,11 +43,11 @@ export function bakeHumanHairLocks(
   const { pad, tiles }: ReturnType<typeof arrange> = arrange(cards.length);
   const shade: Uint8Array = new Uint8Array(4 * SIZE * SIZE);
   const flow: Uint8Array = new Uint8Array(4 * SIZE * SIZE);
-  // The colour of a mixture where no hair says which it is.
+  // The colour where no hair says which it is.
   const mean: AutoMovieVector3Tuple = blend === null
     ? [1, 1, 1]
-    : [blend.pigment[0], blend.pigment[1], blend.pigment[2]]
-      .map((value: number): number => blend.share + (1 - blend.share) * value) as AutoMovieVector3Tuple;
+    : blend.pigment.map((value: number, c: number): number =>
+      blend.share * blend.white[c]! + (1 - blend.share) * value) as unknown as AutoMovieVector3Tuple;
   const diameter: number = DIAMETER * FULL / count;
   cards.forEach((card: IHumanHairLockCard, i: number): void => draw(card, tiles[i]!));
   return { size: SIZE, tiles, shade, flow };
@@ -60,7 +62,6 @@ export function bakeHumanHairLocks(
       const key: number = keys[member]!;
       const seed: number = hash(key + 137);
       const variation: number = 0.5 + 0.5 * (hash(key + 349) - 0.5);
-      const dye: readonly number[] = dyeHumanHair(key, blend);
       const base: number = 3 * points * m;
       const start: number = paths[base + 2]!;
       const inverse: number = 1 / Math.max(1e-8, paths[base + 3 * points - 1]! - start);
@@ -88,7 +89,8 @@ export function bakeHumanHairLocks(
         const cosine: number = (down * down - over * over) * norm;
         const sine: number = 2 * over * down * norm;
         const point: number = points * member + j;
-        const scale: number = strength * w / (2 * wing) * thin(point);
+        const dye: readonly number[] = dyeHumanHair(key, blend, j / (points - 1));
+        const breadth: number = strength * w / (2 * wing) * thin(point);
         const spread: number = Math.min(0.32, 0.0008 / wing) * w / 2;
         for (let row: number = first; row < last; ++row) {
           const v: number = (row + 0.5) / h;
@@ -101,7 +103,7 @@ export function bakeHumanHairLocks(
           for (const { aside, end, taper } of copies) {
             const progress: number = share * end;
             if (progress >= 1) continue;
-            const mass: number = scale * (1 - ease(taper, 1, progress));
+            const mass: number = breadth * (1 - ease(taper, 1, progress));
             const place: number = middle + aside * spread * (0.45 + 0.55 * share);
             // Under a texel the weight goes to the two that it lies between.
             const half: number = Math.max(1, mass) / 2;
@@ -189,9 +191,9 @@ export function bakeHumanHairLocks(
    * Over the temple few layers lie, so it is denser.
    */
   function thin(point: number): number {
-    const ahead: number = positions[3 * point]! - centre[0] + 0.01;
-    const up: number = positions[3 * point + 1]! - centre[1];
-    const aside: number = Math.abs(positions[3 * point + 2]! - centre[2]);
+    const ahead: number = (positions[3 * point]! - centre[0]) / scale + 0.01;
+    const up: number = (positions[3 * point + 1]! - centre[1]) / scale;
+    const aside: number = Math.abs(positions[3 * point + 2]! - centre[2]) / scale;
     const fringe: number = part((0.079 - aside) / 0.035) * part((ahead - 0.056) / 0.03) * part((up + 0.15) / 0.08);
     const temple: number = part((aside - 0.07) / 0.018) * part((0.075 - Math.abs(ahead)) / 0.045) *
       part((0.086 - Math.abs(up + 0.022)) / 0.05);

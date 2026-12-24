@@ -1,6 +1,6 @@
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
-import { HUMAN_BROW_HAIRS } from "./HUMAN_BROW_HAIRS";
+import { HUMAN_BROW_GROOM } from "./HUMAN_BROW_GROOM";
 import type { IHumanBrowDraw } from "./IHumanBrowDraw";
 import type { IHumanBrowHairs } from "./IHumanBrowHairs";
 import type { IHumanBrowLayout } from "./IHumanBrowLayout";
@@ -26,6 +26,7 @@ import { placeHumanBrowHairs } from "./placeHumanBrowHairs";
  * @param side The wearer's side.
  * @param thickness Authored factor on the brow's height.
  * @param density Authored density.
+ * @param seed The person's seed.
  * @returns The hairs, or null on a surface that backs none of them.
  */
 export function prepareHumanBrowHairs(
@@ -34,14 +35,16 @@ export function prepareHumanBrowHairs(
   side: "left" | "right",
   thickness: number,
   density: number,
+  seed: number,
 ): IHumanBrowHairs | null {
-  const { segments }: typeof HUMAN_BROW_HAIRS = HUMAN_BROW_HAIRS;
+  const { segments }: typeof HUMAN_BROW_GROOM = HUMAN_BROW_GROOM;
   const rows: number = segments + 1;
   const { places, shades }: IHumanBrowLayout = layoutHumanBrowHairs(
     line,
     side,
     thickness,
     density,
+    seed,
   );
   const count: number = places.length / 3;
   const sign: number = side === "right" ? 1 : -1;

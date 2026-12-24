@@ -33,7 +33,8 @@ import { toneHumanHair } from "./toneHumanHair";
  * @param hairs Hairs of a mass that is closed inside.
  * @param open Share of the sky's light at a place in the hair.
  * @param centre Middle of the head, figure metres.
- * @param blend Pigmented strands of a mixture, null for a single colour.
+ * @param scale Size of the head over the source's.
+ * @param blend Colours of the hairs, null where they are all alike.
  * @returns The surface, its pictures and how far hairs leave it, or null where the hair closes nowhere.
  */
 export function coreHumanHair(
@@ -41,6 +42,7 @@ export function coreHumanHair(
   hairs: readonly number[],
   open: IHumanHairShade["open"],
   centre: AutoMovieVector3Tuple,
+  scale: number,
   blend: IHumanHairBlend | null,
 ): (NonNullable<IHumanHairCover["core"]> & IHumanHairMass) | null {
   if (hairs.length === 0) return null;
@@ -61,7 +63,6 @@ export function coreHumanHair(
   const arc: Float64Array = new Float64Array(points);
   let reach: number = 0;
   for (const hair of hairs) {
-    const dye: AutoMovieVector3Tuple = dyeHumanHair(keys[hair]!, blend);
     for (let k: number = 1; k < points; ++k) {
       const at: number = 3 * (points * hair + k);
       arc[k] = arc[k - 1]! + Math.hypot(way[at]! - way[at - 3]!, way[at + 1]! - way[at - 2]!, way[at + 2]! - way[at - 1]!);
@@ -72,8 +73,9 @@ export function coreHumanHair(
       const step: number[] = [0, 1, 2].map((axis: number): number => way[at + axis]! - way[at - 3 + axis]!);
       const parts: number = Math.max(1, Math.ceil(2 * Math.hypot(...step) / cell));
       const along: number = k / (points - 1);
-      const weight: number = weigh(way[at]! - centre[0] + 0.01, way[at + 1]! - centre[1], along);
+      const weight: number = weigh((way[at]! - centre[0]) / scale + 0.01, (way[at + 1]! - centre[1]) / scale, along);
       const tone: number = toneHumanHair(along);
+      const dye: AutoMovieVector3Tuple = dyeHumanHair(keys[hair]!, blend, along);
       for (let part: number = 0; part < parts; ++part) {
         const t: number = (part + 0.5) / parts;
         const x: number = Math.round((way[at - 3]! + t * step[0]! - origin[0]!) / cell);
@@ -105,8 +107,8 @@ export function coreHumanHair(
   const mass: Float32Array = density.slice();
   // The lower curtain of long hair behind the head closes at its own density.
   for (let at: number = 0; at < size; ++at) {
-    const up: number = origin[1]! + cell * (Math.floor(at / w!) % h!) - centre[1];
-    const ahead: number = origin[0]! + cell * (at % w!) - centre[0] + 0.01;
+    const up: number = (origin[1]! + cell * (Math.floor(at / w!) % h!) - centre[1]) / scale;
+    const ahead: number = (origin[0]! + cell * (at % w!) - centre[0]) / scale + 0.01;
     if (up < -0.06 && ahead < 0)
       density[at]! *= 1 + 2.3 * Math.min(1, (-0.06 - up) / 0.12) * Math.min(1, -ahead / 0.065);
   }

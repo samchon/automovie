@@ -75,7 +75,7 @@ function set(): IHumanLashSet {
     };
   }
   function row(lash: IHumanLashRoot): IHumanLashRow {
-    return { side: "right", row: lash.row, roots: [lash] };
+    return { side: "right", row: lash.row, span: 0.01, roots: [lash] };
   }
   return {
     side: "right", color: "black", length: 10,

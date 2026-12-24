@@ -32,7 +32,7 @@ import { coilHumanHair } from "./coilHumanHair";
  * @reference Mkentane et al. 2017, PLoS ONE 12(6):e0172834, methods: the circle
  *   of 0.98 cm and the waves of V to VIII.
  */
-export const HUMAN_HAIR_HELICES: Readonly<Record<AutoMovieHumanHairCurl, IHumanHairHelix | null>> =
+export const HUMAN_DEFAULT_HAIR_HELICES: Readonly<Record<AutoMovieHumanHairCurl, IHumanHairHelix | null>> =
   Object.freeze({
     I: null,
     II: Object.freeze({

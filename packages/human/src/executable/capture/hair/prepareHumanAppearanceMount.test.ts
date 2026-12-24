@@ -550,9 +550,9 @@ test("draped cuts and shaped hairlines replace the shown crop, and one past the 
     });
     assert.notEqual(drawn(head).geometry, shown);
     assert.deepEqual(mount.findings.map(({ path }): string => path), [
-      "hair.hairline", "hair.length", "browPair.left.thickness", "browPair.right.density",
+      "hair.length", "browPair.left.thickness", "browPair.right.density",
     ]);
-    assert.match(mount.findings[1]!.reason, /shoulders/u);
+    assert.match(mount.findings[0]!.reason, /shoulders/u);
 
     mount.apply({ hair: { ...crop, style: "bob", length: 250 } });
     assert.deepEqual(mount.findings, []);

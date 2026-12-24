@@ -7,6 +7,7 @@ import type { IHumanHairStrands } from "../scalp-hair/IHumanHairStrands";
 import type { IHumanHairTile } from "../scalp-hair/IHumanHairTile";
 import { bakeHumanHairAtlas } from "../scalp-hair/bakeHumanHairAtlas";
 import { createHumanHairRandom } from "../scalp-hair/createHumanHairRandom";
+import { dyeHumanHair } from "../scalp-hair/dyeHumanHair";
 import type { IHumanLashCards } from "./IHumanLashCards";
 import type { IHumanLashRoot } from "./IHumanLashRoot";
 import type { IHumanLashRow } from "./IHumanLashRow";
@@ -62,14 +63,11 @@ export function coverHumanLashes(
     ...lashes.map(({ radius }: IHumanLashRoot): number => radius),
   );
   function draw(blend: IHumanHairBlend | null): IHumanHairAtlas {
-    const dyes: IHumanHairRandom = createHumanHairRandom(DYES);
     const colours: Float32Array = new Float32Array(3 * count * points).fill(1);
     if (blend !== null)
-      for (let lash: number = 0; lash < count; ++lash) {
-        if (dyes.next() < blend.share) continue;
+      for (let lash: number = 0; lash < count; ++lash)
         for (let k: number = 0; k < points; ++k)
-          colours.set(blend.pigment, 3 * (points * lash + k));
-      }
+          colours.set(dyeHumanHair(strands.keys[lash]!, blend, k / segments), 3 * (points * lash + k));
     return bakeHumanHairAtlas(
       strands,
       colours,
@@ -139,7 +137,7 @@ export function coverHumanLashes(
   };
 }
 
-/** Opens the white lashes of a mixture. */
+/** Opens the colours of the lashes apart from their growth. */
 const DYES: number = 0x51ed270b;
 
 /** Edge of the picture, texels. */

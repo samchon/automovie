@@ -3,7 +3,8 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IHumanHairRandom } from "../scalp-hair/IHumanHairRandom";
 import { createHumanHairRandom } from "../scalp-hair/createHumanHairRandom";
 import { easeHumanHair as ease } from "../scalp-hair/easeHumanHair";
-import { HUMAN_BROW_HAIRS } from "./HUMAN_BROW_HAIRS";
+import { HUMAN_BROW_GROOM } from "./HUMAN_BROW_GROOM";
+import type { IHumanBrowGroom } from "./IHumanBrowGroom";
 import type { IHumanBrowLayout } from "./IHumanBrowLayout";
 import type { IHumanBrowLine } from "./IHumanBrowLine";
 import { interpolateHumanBrowGuide } from "./interpolateHumanBrowGuide";
@@ -11,7 +12,7 @@ import { interpolateHumanBrowGuide } from "./interpolateHumanBrowGuide";
 /**
  * Lay every hair of one brow over the front view of its middle line.
  *
- * There are 208 guides of three hairs. The first rows
+ * The groom gives the locks and their lengths. The first rows
  * grow upright, the rows over the body cross each other and the tail follows
  * the temple. Each hair has its own root, tip, bend, width and shade.
  *
@@ -27,15 +28,17 @@ import { interpolateHumanBrowGuide } from "./interpolateHumanBrowGuide";
  * @param side The wearer's side.
  * @param thickness Authored factor on the brow's height.
  * @param density Authored density.
+ * @param seed The person's seed.
  */
 export function layoutHumanBrowHairs(
   line: IHumanBrowLine,
   side: "left" | "right",
   thickness: number,
   density: number,
+  seed: number,
 ): IHumanBrowLayout {
   const { stations }: IHumanBrowLine = line;
-  const { guides, cluster, segments }: typeof HUMAN_BROW_HAIRS = HUMAN_BROW_HAIRS;
+  const { perMm, cluster, segments, length: long, width: wide }: IHumanBrowGroom = HUMAN_BROW_GROOM;
   const guide: ReturnType<typeof interpolateHumanBrowGuide> = interpolateHumanBrowGuide(
     stations.map(
       (
@@ -46,7 +49,7 @@ export function layoutHumanBrowHairs(
         return [
           lateral,
           height,
-          (0.009 * (1 - along) + 0.002 * along) * thickness,
+          (wide.head * (1 - along) + wide.tail * along) * thickness,
         ];
       },
     ),
@@ -57,6 +60,7 @@ export function layoutHumanBrowHairs(
     i: number,
   ): number =>
     i === 0 ? 0 : sum + Math.hypot(lateral - stations[i - 1]![0], height - stations[i - 1]![1]), 0);
+  const guides: number = Math.max(1, Math.round(perMm * span));
 
   /** The middle line, straight on past either end. */
   function section(
@@ -80,7 +84,7 @@ export function layoutHumanBrowHairs(
   const shades: Float32Array = new Float32Array(guides * cluster);
   const sign: number = side === "right" ? 1 : -1;
   const random: IHumanHairRandom = createHumanHairRandom(
-    side === "left" ? 3135 : 27752,
+    (side === "left" ? 3135 : 27752) ^ Math.imul(seed, 0x9e3779b9),
   );
   const rand: () => number = random.next;
   const noise: () => number = (): number => random.next() - 0.5;
@@ -97,9 +101,8 @@ export function layoutHumanBrowHairs(
     const flat: number = -0.06 + 0.11 * row + wave + 0.42 * noise();
     const upright: number = 0.62 + 0.47 * noise();
     const goal: number = flat + inner * (upright - flat);
-    const reach: number = (7.1 - 3.55 * outer +
-      inner * (1.72 - 7.1 +
-      3.55 * outer)) *
+    const open: number = long.body + outer * (long.tail - long.body);
+    const reach: number = (open + inner * (long.head - open)) *
       (0.82 + 0.39 * rand()) + 1.72 * noise();
     const arch: number = 0.08 + 0.17 * rand();
     for (let strand: number = 0; strand < cluster; ++strand) {

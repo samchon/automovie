@@ -3,6 +3,7 @@ import type {
   IAutoMovieHumanScalpHair,
   IAutoMovieMesh,
 } from "@automovie/interface";
+import { AutoMovieGeometryCanonicalJson } from "@automovie/geometry";
 import { AutoMovieRenderStrands, type IAutoMovieRenderStrandsObject } from "@automovie/render";
 import * as THREE from "three";
 
@@ -36,7 +37,7 @@ import { detailHumanHair } from "./detailHumanHair";
  * Each new cut indexes the cranial wall, grows its hairs and releases the
  * temporary ray index, so retained memory stays at the hairs and their ribbons.
  * At most the shown cut and one staged cut stay resident, each with one buffer
- * shared across single dyes. A mixture has a buffer of its own.
+ * shared across even colours. Hairs that differ in colour have a buffer of their own.
  *
  * @param skin Immutable prepared rest body in figure metres.
  * @param head Rendered head joint that carries the hair.
@@ -131,13 +132,12 @@ export function prepareHumanHairMount(
   return {
     stage(
       hair: IAutoMovieHumanScalpHair | undefined,
-      seed: number,
     ): IHumanHairDraw | null {
       if (disposed) throw new Error("The scalp mount has been disposed.");
       if (hair === undefined || hair.length === 0) return null;
-      const blend: IHumanHairBlend | null = blendHumanHair(hair.color, seed);
-      // Single dyes share their hairs, and a mixture dyes each hair by itself.
-      const key: string = JSON.stringify([{ ...hair, color: blend === null ? null : hair.color }, blend === null ? null : seed]);
+      const blend: IHumanHairBlend | null = blendHumanHair(hair.color);
+      // The hairs carry the colours that differ among them, and the material the lightest.
+      const key: string = AutoMovieGeometryCanonicalJson.canonicalize({ ...hair, color: blend });
       let cut: IHumanHairCut | undefined =
         shown?.key === key ? shown : staged?.key === key ? staged : undefined;
       if (cut === undefined) {

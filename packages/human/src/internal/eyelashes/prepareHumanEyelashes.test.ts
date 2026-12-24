@@ -205,7 +205,7 @@ test("each lid carries its own lashes on its skin, which curl away from the fiss
     let lash: number = 0;
     for (const row of set.rows) {
       const away: number = row.row === "upper" ? 1 : -1;
-      assert.equal(row.roots.length, HUMAN_LASH_LAW[row.row].active);
+      assert.equal(row.roots.length, Math.round(1000 * row.span * HUMAN_LASH_LAW[row.row].perMm));
       const leans: number[] = [];
       row.roots.forEach((root: IHumanLashRoot, order: number): void => {
         assert.equal(root.order, order);
@@ -235,6 +235,15 @@ test("each lid carries its own lashes on its skin, which curl away from the fiss
       assert.ok(Math.abs(first[2]) < Math.abs(last[2]), "the medial canthus is nearer the midline");
     }
   }
+});
+
+test("another person's seed lays other lashes at the same density", (): void => {
+  const read: ReturnType<typeof prepareHumanEyelashes> = prepareHumanEyelashes(eyes().skin);
+  const [first]: readonly IHumanLashSet[] = read(pair(10, 0)).value;
+  const [second]: readonly IHumanLashSet[] = read(pair(10, 0), 7).value;
+  assert.equal(second!.count, first!.count);
+  assert.notDeepEqual(roots(second!)[0]!.path, roots(first!)[0]!.path);
+  assert.deepEqual(roots(read(pair(10, 0)).value[0]!)[0]!.path, roots(first!)[0]!.path);
 });
 
 test("a lid shorter than its lash-free ends is refused by row", (): void => {
@@ -282,10 +291,8 @@ test("a pocket cut straight from the skin grows whole rows on both lids", (): vo
   assert.equal(outcome.value.length, 2);
   for (const set of outcome.value) {
     const shafts: IHumanLashShafts = set.sample(rest);
-    assert.deepEqual(
-      set.rows.map((row: IHumanLashRow): number => row.roots.length),
-      [HUMAN_LASH_LAW.upper.active, HUMAN_LASH_LAW.lower.active],
-    );
+    for (const { row, roots: grown, span } of set.rows)
+      assert.equal(grown.length, Math.round(1000 * span * HUMAN_LASH_LAW[row].perMm));
     roots(set).forEach((root: IHumanLashRoot, lash: number): void => {
       const [on]: AutoMovieVector3Tuple[] = shaft(set, shafts, lash);
       assert.ok(root.row === "upper" ? on![1] > 0 : on![1] < 0);
@@ -569,7 +576,7 @@ test("each lash has two crossed strips at its own root, which bend with it and s
     const share: number = covered / texture * area / hair;
     assert.ok(share > 0.9 && share < 1.1, `${share}`);
     // A mixture dyes whole lashes in the same picture.
-    const mixed: ReturnType<IHumanLashCards["draw"]> = cards.draw({ share: 0.5, pigment: [0.1, 0.1, 0.1] });
+    const mixed: ReturnType<IHumanLashCards["draw"]> = cards.draw({ share: 0.5, pigment: [0.1, 0.1, 0.1], white: [1, 1, 1], dye: null });
     const tones: Set<number> = new Set();
     for (let at: number = 0; at < mixed.shade.length; at += 4) {
       assert.equal(mixed.shade[at + 3], shade[at + 3]);

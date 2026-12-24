@@ -1,9 +1,9 @@
 import type {
-  AutoMovieHumanHairColor,
   IAutoMovieMaterial,
   IAutoMovieTextureReference,
 } from "@automovie/interface";
 
+import type { HumanHairColor } from "./HumanHairColor";
 import { bindHumanHairPicture } from "./bindHumanHairPicture";
 import { humanHairMaterial } from "./humanHairMaterial";
 
@@ -27,7 +27,7 @@ import { humanHairMaterial } from "./humanHairMaterial";
  */
 export function humanHairCardMaterial(
   id: "hair.cards" | "hair.core" | "hair.strokes",
-  color: AutoMovieHumanHairColor,
+  color: HumanHairColor,
   pictures: { readonly shade: string; readonly flow: string },
 ): IAutoMovieMaterial {
   const surface: IAutoMovieMaterial = humanHairMaterial(color, true);

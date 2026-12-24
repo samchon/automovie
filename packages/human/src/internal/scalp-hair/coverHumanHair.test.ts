@@ -17,6 +17,8 @@ import { createHumanHairRandom } from "./createHumanHairRandom";
 import { packHumanHairTiles } from "./packHumanHairTiles";
 
 const CENTRE: AutoMovieVector3Tuple = [0, 1.6, 0];
+
+const HEAD: Parameters<typeof coverHumanHair>[2] = { centre: CENTRE, height: 0.117 };
 const POINTS: number = 12;
 
 /** Hairs that hang around a head of ten centimetres, half of them on each side. */
@@ -143,7 +145,7 @@ test("hair in locks is covered by strips, strokes and a core, and single hairs s
   const count: number = 3_000;
   const strands: ReturnType<typeof hang> = hang(count);
   const shade: ReturnType<typeof light> = light(strands);
-  const { core, cards, strokes, ribbons }: IHumanHairCover = coverHumanHair(strands, shade, CENTRE, null);
+  const { core, cards, strokes, ribbons }: IHumanHairCover = coverHumanHair(strands, shade, HEAD, null);
   // Every single hair is a ribbon, and so is one of a thin lock.
   assert.ok(ribbons.positions.length >= count / 10 * 6 * POINTS && ribbons.positions.length < count / 2 * 6 * POINTS);
   const { positions, indices, normals, uvs, colors }: IAutoMovieMesh = cards!.mesh;
@@ -198,18 +200,18 @@ test("hair in locks is covered by strips, strokes and a core, and single hairs s
   for (let at: number = 0; at < inside.positions.length; at += 3)
     assert.ok(Math.abs(Math.hypot(inside.positions[at]!, inside.positions[at + 2]!) - 0.111) < 0.01);
   // A cut without hair that closes has no core.
-  assert.equal(coverHumanHair({ ...strands, locks: { ...strands.locks, massed: new Uint8Array(count) } }, shade, CENTRE, null).core, null);
+  assert.equal(coverHumanHair({ ...strands, locks: { ...strands.locks, massed: new Uint8Array(count) } }, shade, HEAD, null).core, null);
   // Two hairs by themselves are no lock, and a strip would show them as a band.
   const pair: IHumanHairCover = coverHumanHair(
     { ...strands, locks: { ...strands.locks, singles: Uint8Array.from({ length: count }, (_: unknown, i: number): number => i < 2 ? 0 : 1) } },
-    shade, CENTRE, null,
+    shade, HEAD, null,
   );
   assert.equal(pair.cards, null);
   assert.equal(pair.ribbons.positions.length, count * 6 * POINTS);
   // A hair 15 millimetres outside the others is seen by itself, and no strip reaches out to it.
   const apart: Float64Array = strands.positions.slice();
   for (let at: number = 3 * POINTS; at < 6 * POINTS; at += 3) for (const axis of [0, 2]) apart[at + axis]! *= 0.125 / 0.11;
-  const stray: IHumanHairCover = coverHumanHair({ ...strands, positions: apart }, shade, CENTRE, null);
+  const stray: IHumanHairCover = coverHumanHair({ ...strands, positions: apart }, shade, HEAD, null);
   const reach = ({ positions: at }: IAutoMovieMesh): number => {
     let most: number = 0;
     for (let i: number = 0; i < at.length; i += 3) most = Math.max(most, Math.hypot(at[i]!, at[i + 2]!));
@@ -218,7 +220,7 @@ test("hair in locks is covered by strips, strokes and a core, and single hairs s
   assert.ok(reach(stray.cards!.mesh) < 0.12 && reach(stray.ribbons) > 0.12);
   // Hair without locks stays hair by hair.
   const { locks: _, ...loose }: ReturnType<typeof hang> = strands;
-  const single: IHumanHairCover = coverHumanHair(loose, shade, CENTRE, null);
+  const single: IHumanHairCover = coverHumanHair(loose, shade, HEAD, null);
   assert.deepEqual([single.core, single.cards, single.strokes], [null, null, null]);
   assert.equal(single.ribbons.positions.length, count * 6 * POINTS);
 });
@@ -226,7 +228,7 @@ test("hair in locks is covered by strips, strokes and a core, and single hairs s
 test("a mixture dyes whole hairs, and hair under hair is darker", (): void => {
   const strands: IHumanHairStrands = hang(400);
   const { sky }: ReturnType<typeof light> = light(strands);
-  const mixed: Float32Array = colourHumanHair(strands, sky, { share: 0.5, pigment: [0.5, 0.25, 0.125] });
+  const mixed: Float32Array = colourHumanHair(strands, sky, { share: 0.5, pigment: [0.5, 0.25, 0.125], white: [1, 1, 1], dye: null });
   let white: number = 0;
   for (let i: number = 0; i < 400; ++i) {
     const ratios: Set<string> = new Set();

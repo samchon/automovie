@@ -1,3 +1,4 @@
+import { AutoMovieGeometryCanonicalJson } from "@automovie/geometry";
 import type {
   IAutoMovieHumanBrowAppearance,
   IAutoMovieHumanPreparedSkin,
@@ -95,8 +96,8 @@ export function prepareHumanAppearanceMount(
   });
   const shade: IHumanScalpShade = prepareHumanScalpShade(body, skin, readSource);
   let shownHair: IAutoMovieHumanScalpHair | undefined;
-  let shownSeed: number = 0;
   let shownBrows: IHumanAppearanceChoice["browPair"];
+  let shownSeed: number | undefined;
   let hairFindings: readonly IHumanAppearanceFinding[] = [];
   let browFindings: readonly IHumanAppearanceFinding[] = [];
   let disposed: boolean = false;
@@ -122,7 +123,8 @@ export function prepareHumanAppearanceMount(
     const density: number = input.density ?? 0.85;
     const color: IAutoMovieHumanBrowAppearance["color"] = input.color;
     const prior: IAutoMovieHumanBrowAppearance | undefined = shownBrows?.[side];
-    return prior !== undefined && prior.thickness === thickness && prior.density === density && prior.color === color
+    return prior !== undefined && prior.thickness === thickness && prior.density === density &&
+      AutoMovieGeometryCanonicalJson.canonicalize(prior.color) === AutoMovieGeometryCanonicalJson.canonicalize(color)
       ? prior
       : { thickness, density, color };
   }
@@ -145,15 +147,14 @@ export function prepareHumanAppearanceMount(
         left: snapshotBrow("left", pair.left),
         right: snapshotBrow("right", pair.right),
       };
+      const seed: number | undefined = choice?.skin?.seed;
       // Stage everything that can fail before the first visible change.
-      const seed: number = choice?.skin?.seed ?? 0;
       const changed: boolean = scalp === undefined ? shownHair !== undefined :
-        shownHair === undefined || seed !== shownSeed || JSON.stringify(scalp) !== JSON.stringify(shownHair);
-      const draw: IHumanHairDraw | null | undefined = changed ? hair.stage(settled?.hair, seed) : undefined;
-      if (next?.left !== shownBrows?.left || next?.right !== shownBrows?.right ||
-          (next !== undefined && seed !== shownSeed)) {
+        shownHair === undefined || JSON.stringify(scalp) !== JSON.stringify(shownHair);
+      const draw: IHumanHairDraw | null | undefined = changed ? hair.stage(settled?.hair) : undefined;
+      if (next?.left !== shownBrows?.left || next?.right !== shownBrows?.right || seed !== shownSeed) {
         const findings: IHumanAppearanceFinding[] = [];
-        brows.apply(readBrows(next, findings), seed);
+        brows.apply(readBrows(next, findings, seed));
         browFindings = findings;
       }
       if (draw !== undefined) {
@@ -163,8 +164,8 @@ export function prepareHumanAppearanceMount(
       }
       hair.detail(distance);
       shownHair = scalp;
-      shownSeed = seed;
       shownBrows = next;
+      shownSeed = seed;
     },
     update(): void {
       check();

@@ -27,18 +27,18 @@ export function prepareHumanBrowMount(
   let shown: IDrawnBrow[] = [];
   let disposed: boolean = false;
 
-  function build(set: IHumanBrowSet, seed: number): IDrawnBrow {
+  function build(set: IHumanBrowSet): IDrawnBrow {
     const prior: IDrawnBrow | undefined = shown.find(
       (entry: IDrawnBrow): boolean => entry.set.sample === set.sample,
     );
     const { cards, shades }: IHumanBrowSet = set;
-    const material: THREE.MeshPhysicalMaterial = prior?.set.color === set.color && prior.seed === seed
+    const material: THREE.MeshPhysicalMaterial = prior?.set.color === set.color
       ? prior.material
       : buildHumanHairPictureMaterial(
           humanBrowMaterial(set.side, set.color),
-          cards.draw(shadeHumanBrowHairs({ count: shades.length, shades }, set.color, seed)),
+          cards.draw(shadeHumanBrowHairs({ count: shades.length, shades }, set.color)),
         );
-    if (prior !== undefined) return { ...prior, set, seed, material };
+    if (prior !== undefined) return { ...prior, set, material };
     const draw: IHumanBrowDraw = {
       positions: new Float32Array(3 * cards.count),
       normals: new Float32Array(3 * cards.count),
@@ -58,7 +58,7 @@ export function prepareHumanBrowMount(
     object.receiveShadow = true;
     // Unposed buffers are empty until `update`, so draw nothing until then.
     object.visible = false;
-    return { set, seed, draw, object, material };
+    return { set, draw, object, material };
   }
 
   function show(next: IDrawnBrow[]): void {
@@ -78,9 +78,9 @@ export function prepareHumanBrowMount(
   }
 
   return {
-    apply(sets: readonly IHumanBrowSet[], seed: number): void {
+    apply(sets: readonly IHumanBrowSet[]): void {
       if (disposed) throw new Error("The brow mount has been disposed.");
-      show(sets.map((set: IHumanBrowSet): IDrawnBrow => build(set, seed)));
+      show(sets.map((set: IHumanBrowSet): IDrawnBrow => build(set)));
     },
     update(): void {
       if (disposed) throw new Error("The brow mount has been disposed.");
@@ -107,7 +107,6 @@ export function prepareHumanBrowMount(
 /** One side's draw state. */
 interface IDrawnBrow {
   readonly set: IHumanBrowSet;
-  readonly seed: number;
 
   /** Buffers the object draws. */
   readonly draw: IHumanBrowDraw;

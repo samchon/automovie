@@ -30,7 +30,8 @@ import { prepareHumanBrowHairs } from "./prepareHumanBrowHairs";
  * @param profile Counters to raise as work is done.
  * @returns A reader of authored pairs, left first. Zero density leaves a side
  *   out, and so does a head without the corners of that eye or a forehead over
- *   it. The reader adds what it changed or could not draw to its second argument.
+ *   it. The reader adds what it changed or could not draw to its second argument,
+ *   and takes the person's seed as its third.
  */
 export function prepareHumanBrowAppearance(
   skin: IHumanBrowSkin,
@@ -38,6 +39,7 @@ export function prepareHumanBrowAppearance(
 ): (
   pair?: IAutoMovieHumanAppearance["browPair"],
   findings?: IHumanAppearanceFinding[],
+  seed?: number,
 ) => readonly IHumanBrowSet[] {
   const revision: string = skin.revision;
   const bodyMesh: IAutoMovieMesh = skin.bodyMesh;
@@ -48,11 +50,12 @@ export function prepareHumanBrowAppearance(
   return (
     pair?: IAutoMovieHumanAppearance["browPair"],
     findings: IHumanAppearanceFinding[] = [],
+    seed: number = 0,
   ): readonly IHumanBrowSet[] => {
     if (pair === undefined) return [];
     if (skin.revision !== revision || skin.bodyMesh !== bodyMesh)
       throw new Error("Stale brow skin generation");
-    return [left(pair.left, findings), right(pair.right, findings)].filter(
+    return [left(pair.left, findings, seed), right(pair.right, findings, seed)].filter(
       (set: IHumanBrowSet | undefined): set is IHumanBrowSet => set !== undefined,
     );
   };
@@ -81,14 +84,16 @@ export function prepareHumanBrowAppearance(
   ): (
     appearance: IAutoMovieHumanBrowAppearance,
     findings: IHumanAppearanceFinding[],
+    seed: number,
   ) => IHumanBrowSet | undefined {
     const path: string = `browPair.${side}`;
     let line: IHumanBrowLine | null | undefined;
-    let hairs: { readonly thickness: number; readonly density: number; readonly value: IHumanBrowHairs | null } | undefined;
+    let hairs: { readonly thickness: number; readonly density: number; readonly seed: number; readonly value: IHumanBrowHairs | null } | undefined;
     let last: IHumanBrowSet | undefined;
     return (
       appearance: IAutoMovieHumanBrowAppearance,
       findings: IHumanAppearanceFinding[],
+      seed: number,
     ): IHumanBrowSet | undefined => {
       const thickness: number = settleHumanValue(
         `${path}.thickness`,
@@ -123,12 +128,13 @@ export function prepareHumanBrowAppearance(
       }
       if (line.strays)
         findings.push({ path, reason: "The brow does not stand over its eye. It is drawn where it falls." });
-      if (hairs?.thickness !== thickness || hairs.density !== density) {
+      if (hairs?.thickness !== thickness || hairs.density !== density || hairs.seed !== seed) {
         hairs = {
           thickness,
           density,
+          seed,
           value: prepareHumanBrowHairs(
-            surface, line, side, thickness, density,
+            surface, line, side, thickness, density, seed,
           ),
         };
         last = undefined;

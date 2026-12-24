@@ -15,8 +15,8 @@ import type { AutoMovieHumanHairColor } from "@automovie/interface";
  * ESTIMATE: black uses the neutral low endpoint L*=17 reported in
  * https://pubmed.ncbi.nlm.nih.gov/19456938/. Auburn uses equal projected areas
  * of red and brown in linear light. Gray is the linear mean of its white and
- * dark brown strands at the mean of the white share's sourced range in
- * `HUMAN_HAIR_MIXTURES`.
+ * dark brown strands at the white share of
+ * `resolveHumanHairPigment`.
  */
 export const HUMAN_HAIR_SWATCHES: Readonly<Record<AutoMovieHumanHairColor, string>> = Object.freeze({
   black: "#2a2a2a",

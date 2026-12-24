@@ -7,7 +7,7 @@ import { test } from "vitest";
 
 import { AutoMovieHumanHairstyles } from "../../hair/AutoMovieHumanHairstyles";
 import type { IHumanHairLook } from "../hair-catalogue/IHumanHairLook";
-import { HUMAN_HAIR_HELICES } from "../scalp-hair/HUMAN_HAIR_HELICES";
+import { HUMAN_DEFAULT_HAIR_HELICES } from "../scalp-hair/HUMAN_DEFAULT_HAIR_HELICES";
 import type { IHumanHairHelix } from "../scalp-hair/IHumanHairHelix";
 import type { IHumanHairShell } from "../scalp-hair/IHumanHairShell";
 import type { IHumanHairStrands } from "../scalp-hair/IHumanHairStrands";
@@ -50,7 +50,7 @@ function plant(count: number, edge: number = 0.02, stand: number = 1): IHumanPic
 }
 
 function grow({ style, length, curl }: IHumanHairLook, count: number, edge?: number, stand?: number): IHumanHairStrands {
-  const helix: IHumanHairHelix | null = HUMAN_HAIR_HELICES[curl];
+  const helix: IHumanHairHelix | null = HUMAN_DEFAULT_HAIR_HELICES[curl];
   const points: number = countHumanHairDesignPoints(style, length / 1000, helix);
   return growHumanHairDesign(
     style, { centre: CENTRE, height: RADIUS }, shell, body, plant(count, edge, stand), points, length / 1000, helix,

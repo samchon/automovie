@@ -1,17 +1,14 @@
-import type {
-  AutoMovieHumanHairColor,
-  IAutoMovieMaterial,
-} from "@automovie/interface";
+import type { IAutoMovieMaterial } from "@automovie/interface";
 
-import { HUMAN_HAIR_MIXTURES } from "./HUMAN_HAIR_MIXTURES";
+import type { HumanHairColor } from "./HumanHairColor";
 import { humanBrowTint } from "./humanBrowTint";
+import { lightenHumanHair } from "./lightenHumanHair";
 
 /**
  * Surface of one brow's hairs.
  *
- * It is lit from either side. The hairs carry their shades, and in a mixture their
- * dyes, in their vertex colours, which only darken, so a mixture shows its white
- * here.
+ * It is lit from either side. The hairs carry their shades and their own colours in
+ * their picture, which only darkens, so the lightest hair shows here.
  *
  * @reference Humanoit src/portrait/brows.js at ab8ca9cf (MIT), the material of
  *   `createBrows`: roughness 0.78, both sides.
@@ -21,12 +18,12 @@ import { humanBrowTint } from "./humanBrowTint";
  */
 export function humanBrowMaterial(
   side: "left" | "right",
-  color: AutoMovieHumanHairColor,
+  color: HumanHairColor,
 ): IAutoMovieMaterial {
   return {
     id: `brow.${side}`,
     name: null,
-    baseColor: humanBrowTint(HUMAN_HAIR_MIXTURES[color]?.white ?? color),
+    baseColor: lightenHumanHair(color, humanBrowTint),
     metallic: 0,
     roughness: 0.78,
     emissive: null,

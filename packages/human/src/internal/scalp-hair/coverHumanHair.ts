@@ -31,21 +31,22 @@ import { strokeHumanHair } from "./strokeHumanHair";
  *
  * @param strands Hair of the cut.
  * @param shade Light that reaches it.
- * @param centre Middle of the head, figure metres.
- * @param blend Pigmented strands of a mixture, null for a single colour.
+ * @param head Middle of the head, figure metres, and the height of the vertex over it.
+ * @param blend Colours of the hairs, null where they are all alike.
  */
 export function coverHumanHair(
   strands: IHumanHairStrands,
   shade: Pick<IHumanHairShade, "open" | "sky" | "tilts">,
-  centre: AutoMovieVector3Tuple,
+  { centre, height }: { readonly centre: AutoMovieVector3Tuple; readonly height: number },
   blend: IHumanHairBlend | null,
 ): IHumanHairCover {
   const { sky }: typeof shade = shade;
+  const scale: number = height / HEIGHT;
   const colours: Float32Array = colourHumanHair(strands, sky, blend);
   const every: number[] = Array.from({ length: strands.count }, (_: unknown, i: number): number => i);
   const { locks }: IHumanHairStrands = strands;
   const mass: ReturnType<typeof coreHumanHair> = locks === undefined ? null : coreHumanHair(
-    strands, every.filter((hair: number): boolean => locks.massed[hair] === 1), shade.open, centre, blend,
+    strands, every.filter((hair: number): boolean => locks.massed[hair] === 1), shade.open, centre, scale, blend,
   );
   const strays: Set<number> = new Set(mass === null ? [] : every.filter((hair: number): boolean =>
     locks?.singles[hair] === 0 && mass.outside(hair) >= APART));
@@ -64,7 +65,7 @@ export function coverHumanHair(
   const core: IHumanHairCover["core"] = mass === null ? null : { mesh: mass.mesh, atlas: mass.atlas };
   if (wide.length === 0) return { core, cards: null, strokes: null, ribbons };
   const cards: readonly IHumanHairLockCard[] = layHumanHairCards(strands, wide, centre, CARDS);
-  const atlas: ReturnType<typeof bakeHumanHairLocks> = bakeHumanHairLocks(strands, sky, centre, cards, blend);
+  const atlas: ReturnType<typeof bakeHumanHairLocks> = bakeHumanHairLocks(strands, sky, centre, scale, cards, blend);
   const mesh: ReturnType<typeof emitHumanHairCards> = emitHumanHairCards(cards, atlas, centre);
   return {
     core,
@@ -73,6 +74,9 @@ export function coverHumanHair(
     ribbons,
   };
 }
+
+/** Height of the source's vertex over its centre, metres. */
+const HEIGHT: number = 0.117;
 
 /** Most hairs of a lock that `bakeHumanHairLocks` draws thinner than a full one. */
 const THIN: number = 8;

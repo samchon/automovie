@@ -16,7 +16,10 @@ import { prepareHumanBrowAppearance } from "./prepareHumanBrowAppearance";
 import { shadeHumanBrowHairs } from "./shadeHumanBrowHairs";
 
 /** Hairs of one brow, and the vertices of each, in Humanoit ab8ca9cf's browWarp. */
-const HAIRS: number = 208 * 3;
+/** Hairs of a brow. */
+function countOf(set: IHumanBrowSet): number {
+  return set.count / CORNERS;
+}
 const CORNERS: number = 2 * 7;
 
 /** Radius of the fixture's forehead at its crest, millimetres. */
@@ -165,7 +168,7 @@ test("tint, density and thickness invalidate only their own side and dependencie
   function measure(set: IHumanBrowSet): [spread: number, width: number] {
     const { positions }: IHumanBrowDraw = set.sample(rest);
     const ys: number[] = Array.from(
-      { length: HAIRS / 4 }, (_: unknown, i: number): number => positions[3 * CORNERS * i + 1]!,
+      { length: countOf(set) / 4 }, (_: unknown, i: number): number => positions[3 * CORNERS * i + 1]!,
     );
     let width: number = 0;
     for (let i: number = 0; i < positions.length; i += 6)
@@ -191,12 +194,13 @@ test("tint, density and thickness invalidate only their own side and dependencie
 });
 
 test("a brow stands over its own eye as the average face's does, at any size and height", (): void => {
+  const counts: number[] = [];
   for (const scale of [8, 10, 11]) {
     const skin: IHumanBrowSkin = fixture(scale, 3);
     for (const set of prepareHumanBrowAppearance(skin)(pair())) {
       const sign: number = set.side === "right" ? 1 : -1;
       const rise: number = sign === 1 ? 0 : 3;
-      assert.equal(set.count, HAIRS * CORNERS);
+      counts.push(set.count);
       const { positions, normals }: IHumanBrowDraw = set.sample(skin.bodyMesh.positions);
       for (let i: number = 0; i < set.count; ++i) {
         // Every hair is lit as the forehead under it, whichever side it is on.
@@ -204,7 +208,7 @@ test("a brow stands over its own eye as the average face's does, at any size and
         const facing: number = (normals[3 * i]! + slope * normals[3 * i + 1]!) / Math.hypot(1, slope);
         assert.ok(facing > 0.99, `${set.side} ${scale} ${i}: ${facing}`);
       }
-      const roots: [number, number][] = Array.from({ length: HAIRS }, (_: unknown, hair: number) => {
+      const roots: [number, number][] = Array.from({ length: countOf(set) }, (_: unknown, hair: number) => {
         const at: number = 3 * CORNERS * hair;
         return [1000 * sign * positions[at + 2]!, 1000 * positions[at + 1]!];
       });
@@ -223,6 +227,9 @@ test("a brow stands over its own eye as the average face's does, at any size and
       assert.ok(tail > 0 && tail < 0.1 * scale * (MIDDLE[2]![0] - MIDDLE[0]![0]), `${tail}`);
     }
   }
+  // A brow has hairs for its length, within one lock.
+  for (const [i, scale] of [8, 10, 11].entries())
+    assert.ok(Math.abs(counts[2 * i]! - counts[2]! * scale / 10) <= 3 * CORNERS);
 });
 
 test("a brow that does not stand over its eye is drawn and named", (): void => {
@@ -314,16 +321,16 @@ test("each hair runs from a root to a fine tip in a dye and a shade of its own",
       const [a, b]: number[] = [6 * row, 6 * row + 3];
       return Math.hypot(positions[b! + 1]! - positions[a! + 1]!, positions[b! + 2]! - positions[a! + 2]!);
     }
-    assert.equal(set.shades.length, HAIRS);
-    for (let hair: number = 0; hair < HAIRS; ++hair) {
+    assert.equal(set.shades.length, countOf(set));
+    for (let hair: number = 0; hair < countOf(set); ++hair) {
       const first: number = CORNERS * hair;
       assert.deepEqual(Array.from(set.uvs.subarray(2 * first, 2 * first + 4)), [0, 0, 1, 0]);
       assert.deepEqual(Array.from(set.uvs.subarray(2 * (first + CORNERS) - 4, 2 * (first + CORNERS))), [0, 1, 1, 1]);
       assert.ok(width(first / 2 + 6) < 0.1 * width(first / 2 + 2));
     }
     // A single dye darkens evenly. Gray holds white and pigmented hairs.
-    const plain: number[] = shadeHumanBrowHairs(set, "brown", 0);
-    const gray: number[] = shadeHumanBrowHairs(set, "gray", 0);
+    const plain: number[] = shadeHumanBrowHairs(set, "brown");
+    const gray: number[] = shadeHumanBrowHairs(set, "gray");
     assert.equal(plain.length, 3 * set.count);
     let pigmented: number = 0;
     for (let i: number = 0; i < set.count; ++i) {
@@ -408,7 +415,7 @@ test("cards lie on the skin's own faces and hold as much hair as the ribbons", (
       laid += front;
       texture += Math.abs(area(cards.uvs, 2, 0, face));
     }
-    const { shade, width, height } = cards.draw(new Float32Array(3 * HAIRS).fill(1));
+    const { shade, width, height } = cards.draw(new Float32Array(3 * countOf(set)).fill(1));
     let covered: number = 0;
     for (let at: number = 3; at < shade.length; at += 4) covered += shade[at]! / 255 / width / height;
     const ribbons: Float32Array = set.sample(rest).positions;

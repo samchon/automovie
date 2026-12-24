@@ -1,26 +1,25 @@
 import type {
-  AutoMovieHumanHairColor,
   IAutoMovieColor,
   IAutoMovieMaterial,
 } from "@automovie/interface";
 
 import { HUMAN_HAIR_BRIGHTEST } from "./HUMAN_HAIR_BRIGHTEST";
-import { HUMAN_HAIR_MIXTURES } from "./HUMAN_HAIR_MIXTURES";
-import { humanHairTint } from "./humanHairTint";
+import type { HumanHairColor } from "./HumanHairColor";
+import { averageHumanHair } from "./averageHumanHair";
+import { lightenHumanHair } from "./lightenHumanHair";
 
 /**
  * Surface of one hair colour, for a head of strands or a single shaft.
  *
  * The strands hold their shades in their vertex colours, which only darken, so
- * the colour here is that of the lightest one. In a mixture it is the white
- * strand's.
+ * the colour here is that of the lightest one.
  *
  * The round side of a modelled shaft would mirror the lamps behind the head in
  * full, so a shaft reflects a share of the lobe.
  *
  * A head of strands answers the lamps as a mass of fibres does. A modelled shaft has a
- * round side of its own, so it has no fibres on it. One shaft cannot hold a mixture and
- * takes the swatch.
+ * round side of its own, so it has no fibres on it. One shaft cannot hold several
+ * colours and takes their mean.
  *
  * @reference Humanoit at 7c9c898 (MIT), src/portrait/hair.js, the combed
  *   material of `hair`: roughness 0.669 for a shaft, a lobe stretched by 0.39 across the
@@ -40,12 +39,10 @@ import { humanHairTint } from "./humanHairTint";
  *   hair such as a lash.
  */
 export function humanHairMaterial(
-  color: AutoMovieHumanHairColor,
+  color: HumanHairColor,
   strands: boolean,
 ): IAutoMovieMaterial {
-  const tint: IAutoMovieColor = humanHairTint(
-    strands ? (HUMAN_HAIR_MIXTURES[color]?.white ?? color) : color,
-  );
+  const tint: IAutoMovieColor = strands ? lightenHumanHair(color) : averageHumanHair(color);
   const gain: number = strands ? HUMAN_HAIR_BRIGHTEST : 1;
   return {
     id: strands ? "hair.strands" : "hair.shaft",

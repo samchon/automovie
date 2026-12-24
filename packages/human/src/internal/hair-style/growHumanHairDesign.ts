@@ -2,7 +2,6 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanHairDesign,
-  IAutoMovieHumanHairHem,
   IAutoMovieHumanHairPart,
   IAutoMovieHumanHairRope,
   IAutoMovieHumanHairTie,
@@ -30,6 +29,7 @@ import { frameHumanHair } from "./frameHumanHair";
 import { holdHumanHair } from "./holdHumanHair";
 import { layHumanHairLock } from "./layHumanHairLock";
 import { layHumanHairTail } from "./layHumanHairTail";
+import { levelHumanHairHem } from "./levelHumanHairHem";
 import { measureHumanHairPart } from "./measureHumanHairPart";
 import { measureHumanHairWay } from "./measureHumanHairWay";
 import { opposeHumanHairWays } from "./opposeHumanHairWays";
@@ -193,7 +193,7 @@ export function growHumanHairDesign(
     tones[i] = 0.72 + 0.56 * own.next();
     const kept: boolean = own.next() < lead.weight;
     // The hair under a level cut is clipped short.
-    const under: boolean = design.hem !== null && lead.tie === -1 && starts[3 * i + 1]! < levelOf(design.hem, at) + 0.006;
+    const under: boolean = design.hem !== null && lead.tie === -1 && starts[3 * i + 1]! < levelHumanHairHem(design.hem, head.height, length, at[0]!, at[2]!) + 0.006;
     if (!kept || lead.length < SHAVED || near.length === 0) {
       for (let at3: number = 0; at3 < path.length; ++at3) path[at3] = roots.positions[3 * i + at3 % 3]!;
       singles[i] = 1;
@@ -324,7 +324,7 @@ export function growHumanHairDesign(
       curlHumanHair(path, from, helix, lock.phase + (tail !== null ? 3 : helix.pitch > WAVE ? 0.25 : scatterOf(lead)) * drawHumanHairNormal(own), skin);
     }
     if (design.hem !== null && tail === null && !under)
-      trimHumanHair(path, levelOf(design.hem, at) + 0.003 * Math.abs(drawHumanHairNormal(own)));
+      trimHumanHair(path, levelHumanHairHem(design.hem, head.height, length, at[0]!, at[2]!) + 0.003 * Math.abs(drawHumanHairNormal(own)));
     const margin: number = rope === null ? 0.0022 + 0.0008 * layer : 0.0012;
     const thick: number = Math.min(
       free ? radius : radius / (1 - (rope === null ? COAT : ROOTS)),
@@ -535,13 +535,6 @@ export function growHumanHairDesign(
     const share: number = on / whole;
     const size: number = (tight + (full - tight) * ease(0, 0.07, on)) * (1 - 0.5 * ease(0.6, 1, share));
     return [size * u, size * v];
-  }
-
-  /** Level of the cut over the middle of the head, by the bearing of a root. */
-  function levelOf(hem: IAutoMovieHumanHairHem, at: ArrayLike<number>): number {
-    const bearing: number = Math.abs(Math.atan2(at[2]!, at[0]!));
-    const behind: number = ease(0.9, 2.7, bearing);
-    return head.height - length * ((1 - behind) * hem.front + behind * hem.back);
   }
 }
 

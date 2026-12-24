@@ -1,5 +1,5 @@
 import { nclose } from "@automovie/config";
-import type { AutoMovieVector3Tuple } from "@automovie/interface";
+import type { AutoMovieHumanHairline, AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -80,7 +80,7 @@ function leave(line: ReturnType<typeof prepareHumanHairline>, azimuth: number): 
 }
 
 /** Height of a line over the middle at an azimuth, in half heights. */
-function height(skin: ISkin, shape: "bellShaped" | "mShaped" | "round", azimuth: number): number {
+function height(skin: ISkin, shape: AutoMovieHumanHairline, azimuth: number): number {
   return (leave(prepareHumanHairline(skin, shape), azimuth)[1] - CENTRE[1]) / HALF[1];
 }
 
@@ -140,12 +140,23 @@ test("a bell raises the round midline alone by its measured two centimetres", ()
     assert.ok(nclose(height(skin, "bellShaped", azimuth), height(skin, "round", azimuth), 1e-6));
 });
 
+test("a level front keeps its height to the corner, and a triangular one falls in a straight line", (): void => {
+  const skin: ISkin = head(true);
+  // Near the middle, before the temples recede or dip.
+  for (const azimuth of [0.15, 0.3]) {
+    assert.ok(height(skin, "rectangular", azimuth) > height(skin, "round", azimuth));
+    assert.ok(height(skin, "triangular", azimuth) < height(skin, "round", azimuth));
+  }
+  for (const shape of ["rectangular", "triangular"] as const)
+    assert.ok(nclose(height(skin, shape, 0), height(skin, "round", 0), 1e-6));
+});
+
 test("an M recedes at the temples, and every line is the same on both sides", (): void => {
   const skin: ISkin = head(true);
   // Half the breadth to the side, over the outer brow.
   const temple: number = Math.atan2(0.56 * HALF[2], Math.sqrt(1 - 0.56 ** 2 - 0.4 ** 2) * HALF[0]);
   assert.ok(height(skin, "mShaped", temple) > height(skin, "round", temple) + 0.05);
-  for (const shape of ["round", "mShaped", "bellShaped"] as const)
+  for (const shape of ["round", "mShaped", "bellShaped", "rectangular", "triangular"] as const)
     for (const azimuth of [0.3, 0.9, 1.4, 1.8, 2.6])
       assert.ok(nclose(height(skin, shape, -azimuth), height(skin, shape, azimuth), 1e-6));
 });

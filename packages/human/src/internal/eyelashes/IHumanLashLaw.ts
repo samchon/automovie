@@ -53,18 +53,17 @@ export namespace IHumanLashLaw {
     ranks: number;
 
     /**
-     * Follicles along the margin.
+     * Lashes on a millimetre of the margin that carries any.
      *
-     * @type uint32
-     * @minimum 1
+     * @exclusiveMinimum 0
      */
-    candidates: number;
+    perMm: number;
 
     /**
-     * Follicles that carry a lash.
+     * Share of the follicles that carry a lash.
      *
-     * @type uint32
-     * @minimum 1
+     * @exclusiveMinimum 0
+     * @maximum 1
      */
     active: number;
 

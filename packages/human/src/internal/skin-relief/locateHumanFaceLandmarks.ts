@@ -6,7 +6,7 @@ import type {
 
 import { HUMAN_BROW_LANDMARKS } from "../brow-appearance/HUMAN_BROW_LANDMARKS";
 import { spanHumanBrow } from "../brow-appearance/spanHumanBrow";
-import { HUMAN_HAIRLINE } from "../scalp-hair/HUMAN_HAIRLINE";
+import { HUMAN_DEFAULT_HAIRLINES } from "../scalp-hair/HUMAN_DEFAULT_HAIRLINES";
 import type { IPreparedMeshBuffers } from "../skin-rig/archive/IPreparedMeshBuffers";
 import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
 import { traceHumanOpeningRim } from "../skin-rig/traceHumanOpeningRim";
@@ -148,7 +148,7 @@ export function locateHumanFaceLandmarks(
     noseWing: unwrap(...wing),
     mouthCorner: unwrap(width, stomion),
     chin: [0, pad],
-    foreheadTop: centre + HUMAN_HAIRLINE.round.front * (vertex - centre),
+    foreheadTop: centre + HUMAN_DEFAULT_HAIRLINES.round.front * (vertex - centre),
     noseBase: subnasale,
     upperLipBorder: stomion + upper,
     lowerLipBorder: stomion - lower,

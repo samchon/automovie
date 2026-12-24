@@ -24,18 +24,17 @@ test("hair inside its ranges is the authored record itself", (): void => {
 
 test("hair outside its ranges grows at the nearest value, and each change is named", (): void => {
   const input: IAutoMovieHumanScalpHair = {
-    ...BOB, length: 1600, hairline: "rectangular", density: NaN, lift: 41, recession: 61,
+    ...BOB, length: 1600, density: NaN, lift: 41, recession: 61,
   };
   assert.deepEqual(settleHumanScalpHair(input).hair, {
     ...BOB, length: 1500, density: 10, lift: 40, recession: 60,
   });
-  assert.deepEqual(paths(input), ["hair.length", "hair.density", "hair.lift", "hair.recession", "hair.hairline"]);
+  assert.deepEqual(paths(input), ["hair.length", "hair.density", "hair.lift", "hair.recession"]);
 });
 
-test("a cut that does not fall from a part is drawn without its lift", (): void => {
-  for (const edit of [{ style: "short", length: 60 }, { style: "crop", length: 47 }] as const) {
-    assert.deepEqual(paths({ ...BOB, ...edit, lift: 20 }), ["hair.lift"]);
-    assert.deepEqual(settleHumanScalpHair({ ...BOB, ...edit, lift: 20 }).hair, { ...BOB, ...edit });
-  }
-  assert.deepEqual(paths({ ...BOB, style: "crop", length: 60, lift: 20 }), []);
+test("every cut takes every hairline, length and height", (): void => {
+  for (const style of ["crop", "short", "bob"] as const)
+    for (const length of [5, 50, 300, 700])
+      for (const hairline of ["round", "mShaped", "rectangular", "bellShaped", "triangular"] as const)
+        assert.deepEqual(paths({ ...BOB, style, length, hairline, lift: 20 }), []);
 });

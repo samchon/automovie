@@ -28,10 +28,10 @@ test("a crop stands, lies and then falls from a part as it grows, all of one len
     assert.ok(crop(length).locks.every((lock: IAutoMovieHumanHairLock): boolean => lock.length === 1), `${length}`);
 });
 
-test("the height over the crown lifts every lock that falls from a part", (): void => {
-  const lifted: IAutoMovieHumanHairDesign = styleHumanHair({ ...HAIR, lift: 32 });
-  lifted.locks.forEach(({ path }: IAutoMovieHumanHairLock, i: number): void =>
-    path.forEach(({ off }, k: number): void =>
-      assert.equal(off, 2 * HUMAN_NAMED_HAIR.bob.locks[i]!.path[k]!.off)));
-  assert.equal(styleHumanHair({ ...HAIR, style: "short", lift: 32 }), HUMAN_NAMED_HAIR.short);
+test("the height over the crown lifts every lock of a named and of a given cut", (): void => {
+  const { bob, short }: typeof HUMAN_NAMED_HAIR = HUMAN_NAMED_HAIR;
+  for (const [style, design] of [["bob", bob], ["short", short], [short, short]] as const)
+    styleHumanHair({ ...HAIR, style, lift: 32 }).locks.forEach(({ path }: IAutoMovieHumanHairLock, i: number): void =>
+      path.forEach(({ off }, k: number): void =>
+        assert.equal(off, 2 * design.locks[i]!.path[k]!.off)));
 });

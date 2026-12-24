@@ -1,7 +1,9 @@
-import type { AutoMovieHumanHairColor, IAutoMovieMaterial, IAutoMovieTextureReference } from "@automovie/interface";
+import type { IAutoMovieMaterial, IAutoMovieTextureReference } from "@automovie/interface";
+import { AutoMovieGeometryCanonicalJson } from "@automovie/geometry";
 import { AutoMovieRenderMaterial } from "@automovie/render";
 import * as THREE from "three";
 
+import type { HumanHairColor } from "../../../internal/hair-material/HumanHairColor";
 import { humanHairCardMaterial } from "../../../internal/hair-material/humanHairCardMaterial";
 import { humanHairMaterial } from "../../../internal/hair-material/humanHairMaterial";
 import type { IHumanHairAtlas, IHumanHairPicture } from "../../../internal/scalp-hair";
@@ -16,9 +18,9 @@ export function prepareHumanHairMaterials(): IHumanHairMaterials {
   const surfaces: Map<string, THREE.MeshPhysicalMaterial> = new Map();
   let disposed: boolean = false;
 
-  function borrow(color: AutoMovieHumanHairColor, strands: boolean): THREE.MeshPhysicalMaterial {
+  function borrow(color: HumanHairColor, strands: boolean): THREE.MeshPhysicalMaterial {
     check();
-    const key: string = `${strands ? "strands" : "shaft"} ${color}`;
+    const key: string = AutoMovieGeometryCanonicalJson.canonicalize([strands, color]);
     let material: THREE.MeshPhysicalMaterial | undefined = surfaces.get(key);
     if (material === undefined) {
       material = AutoMovieRenderMaterial.build(humanHairMaterial(color, strands));
@@ -55,11 +57,11 @@ export function prepareHumanHairMaterials(): IHumanHairMaterials {
   }
 
   return {
-    strands: (color: AutoMovieHumanHairColor): THREE.MeshPhysicalMaterial => borrow(color, true),
-    shaft: (color: AutoMovieHumanHairColor): THREE.MeshPhysicalMaterial => borrow(color, false),
+    strands: (color: HumanHairColor): THREE.MeshPhysicalMaterial => borrow(color, true),
+    shaft: (color: HumanHairColor): THREE.MeshPhysicalMaterial => borrow(color, false),
     cards: (
       id: "hair.cards" | "hair.core" | "hair.strokes",
-      color: AutoMovieHumanHairColor,
+      color: HumanHairColor,
       { size, shade, flow }: Pick<IHumanHairAtlas, "flow" | "shade" | "size">,
     ): IHumanHairSurface => paint(humanHairCardMaterial(id, color, { shade: "shade", flow: "flow" }), {
       shade: { width: size, height: size, shade }, flow: { width: size, height: size, shade: flow },

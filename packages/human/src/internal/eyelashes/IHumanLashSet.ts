@@ -1,5 +1,4 @@
-import type { AutoMovieHumanHairColor } from "@automovie/interface";
-
+import type { HumanHairColor } from "../hair-material/HumanHairColor";
 import type { IHumanLashRow } from "./IHumanLashRow";
 import type { IHumanLashShafts } from "./IHumanLashShafts";
 
@@ -14,7 +13,7 @@ export interface IHumanLashSet {
   side: "left" | "right";
 
   /** The authored colour of both rows. */
-  color: AutoMovieHumanHairColor;
+  color: HumanHairColor;
 
   /**
    * The authored longest upper lash, millimetres.

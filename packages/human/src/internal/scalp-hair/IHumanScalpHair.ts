@@ -37,7 +37,7 @@ export interface IHumanScalpHair {
   /**
    * Make what draws the cut, in figure metres and without another surface query.
    *
-   * @param blend Pigmented strands of a mixture, null for a single colour.
+   * @param blend Colours of the hairs, null where they are all alike.
    */
   readonly create: (blend?: IHumanHairBlend | null) => IHumanHairCover;
 }

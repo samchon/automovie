@@ -1,12 +1,13 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
+  AutoMovieHumanHairline,
   AutoMovieVector3Tuple,
   IAutoMovieMeshSkin,
 } from "@automovie/interface";
 
 import { HUMAN_EAR_OWNERS } from "../hair-surface/HUMAN_EAR_OWNERS";
 import { viewPreparedMesh } from "../skin-rig/archive/viewPreparedMesh";
-import { HUMAN_HAIRLINE } from "./HUMAN_HAIRLINE";
+import { HUMAN_DEFAULT_HAIRLINES } from "./HUMAN_DEFAULT_HAIRLINES";
 import type { IHumanHairline } from "./IHumanHairline";
 import type { IHumanHairlineSkin } from "./IHumanHairlineSkin";
 
@@ -17,18 +18,15 @@ import type { IHumanHairlineSkin } from "./IHumanHairlineSkin";
  * The ear is a surface of its own and is read directly. Without one the source's
  * default ear applies. The scalp is where the source's probability reaches 0.35.
  *
- * `bellShaped` is the round line with its midline raised by the measured height
- * in the band of a widow's peak.
- *
  * @reference charbaby src/charbaby/hair/canonical_scalp.py at 047e164d (MIT),
  *   `build_anatomical_6zone_scalp_prior` and the frame and ear extents of
  *   `extract_topological_ear_pinna`, ported. It finds the ear by how far it stands
  *   off the head.
  * @reference charbaby src/charbaby/hair/procedural_corpus.py at 047e164d (MIT),
- *   `generate_procedural_groom`: the band of the widow's peak.
+ *   `generate_procedural_groom`: the band in which the middle rises.
  *
  * @param skin Rest skin, +X forward and +Y up.
- * @param shape Hairline with a sourced boundary.
+ * @param shape Label of the hairline.
  * @param eyes Height of the scalp's equator, in metres. The canonical head
  *   places it midway between chin and vertex.
  * @param raised Height by which the forehead's line has moved up, metres.
@@ -37,15 +35,13 @@ import type { IHumanHairlineSkin } from "./IHumanHairlineSkin";
  */
 export function prepareHumanHairline(
   skin: IHumanHairlineSkin,
-  shape: "bellShaped" | "mShaped" | "round",
+  shape: AutoMovieHumanHairline,
   eyes?: number,
   raised: number = 0,
 ): (point: AutoMovieVector3Tuple) => number {
-  const line: IHumanHairline = HUMAN_HAIRLINE[shape === "mShaped"
-    ? "mShaped"
-    : "round"];
+  const line: IHumanHairline = HUMAN_DEFAULT_HAIRLINES[shape];
   const { centre, half, ear }: IFrame = frameHead(skin);
-  const bell: number = shape === "bellShaped" ? BELL / half[1] : 0;
+  const bell: number = line.bell / half[1];
   // Register the frontal rise to the same eye plane as the scalp meridians.
   // The source's temple blend returns to the measured ear frame at the corner.
   const offset: number = ((eyes ?? centre[1]) - centre[1]) / half[1];
@@ -59,7 +55,7 @@ export function prepareHumanHairline(
     const recession: number = line.recession *
       band((axn - 0.56) / 0.18) *
       clip((-0.12 - yn) / 0.3);
-    const corner: number = clip(pow(axn / 0.78, 1.75));
+    const corner: number = clip(pow(axn / 0.78, line.arch));
     const front: number = line.front + offset * (1 -
       corner) - line.corner * corner + recession + retreat +
       bell * band(axn / 0.16);
@@ -227,13 +223,6 @@ function band(distance: number): number {
 function clip(value: number): number {
   return Math.min(1, Math.max(0, value));
 }
-
-/**
- * Rise of a bell-shaped midline above the average hairline, metres.
- * Source: Zhang et al. 2026, PMC13597767, figure 1: "approximately 2 cm higher
- * than the population average".
- */
-const BELL: number = 0.02;
 
 /**
  * Lowest rise of the scalp. The source's probability is a logistic 0.065 wide,

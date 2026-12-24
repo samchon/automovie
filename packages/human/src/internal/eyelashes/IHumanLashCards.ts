@@ -22,7 +22,7 @@ export interface IHumanLashCards {
   /**
    * Draw the lashes of every card.
    *
-   * @param blend Pigmented lashes of a mixture, null for a single colour.
+   * @param blend Colours of the lashes, null where they are all alike.
    */
   draw(blend: IHumanHairBlend | null): IHumanHairPicture;
 }

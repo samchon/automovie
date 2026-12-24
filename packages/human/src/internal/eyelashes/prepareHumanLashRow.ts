@@ -27,6 +27,7 @@ import { readHumanLashFrame } from "./readHumanLashFrame";
  * @param side The wearer's side.
  * @param row The lid.
  * @param law The lash law.
+ * @param seed The person's seed.
  * @returns The row, whose lengths and paths count the upper lid's length scale
  *   as one metre, or null for a lid shorter than its lash-free ends.
  */
@@ -36,10 +37,11 @@ export function prepareHumanLashRow(
   side: "left" | "right",
   row: "upper" | "lower",
   law: IHumanLashLaw,
+  seed: number,
 ): IHumanLashRow | null {
   const { clamp, pow }: typeof AutoMovieGeometryMath = AutoMovieGeometryMath;
   const { positions }: typeof surface = surface;
-  const { ranks, candidates, active, length, diameter, angle, angleSpread, curl }: IHumanLashLaw.IRow = law[row];
+  const { ranks, perMm, active, length, diameter, angle, angleSpread, curl }: IHumanLashLaw.IRow = law[row];
   const lateral: number = side === "right" ? 1 : -1;
   const away: number = row === "upper" ? 1 : -1;
   const anchor: ReturnType<typeof prepareHumanLashAnchor> =
@@ -58,8 +60,10 @@ export function prepareHumanLashRow(
     law.medialExclusion -
     law.lateralExclusion;
   if (span <= 0) return null;
+  const count: number = Math.max(1, Math.round(1000 * span * perMm));
+  const candidates: number = Math.max(count, Math.round(count / active));
 
-  const random: IHumanHairRandom = createHumanHairRandom(SEEDS[side][row]);
+  const random: IHumanHairRandom = createHumanHairRandom(SEEDS[side][row] ^ Math.imul(seed, 0x9e3779b9));
   // Box and Muller's transform of two uniform draws.
   function normal(): number {
     return Math.sqrt(-2 * Math.log(1 - random.next())) *
@@ -71,14 +75,14 @@ export function prepareHumanLashRow(
       i: number,
     ): [number, number] => [random.next(), i])
       .sort(([a]: [number, number], [b]: [number, number]): number => a - b)
-      .slice(0, active)
+      .slice(0, count)
       .map(([, i]: [number, number]): number => i),
   );
   const roots: IHumanLashRoot[] = [];
   const frame: Float64Array = new Float64Array(12);
   let segment: number = 1;
   for (let i: number = 0; i < candidates; ++i) {
-    // Every follicle draws, so that a change of `active` moves no other lash.
+    // Every follicle draws, so that a change of their number moves no other lash.
     const s: number = (i + random.next()) / candidates;
     const depth: number = ((i %
       ranks) +
@@ -148,7 +152,7 @@ export function prepareHumanLashRow(
       radius: thick / 2,
     });
   }
-  return { side, row, roots };
+  return { side, row, span, roots };
 }
 
 /** One stream per row, so that no row moves another. */

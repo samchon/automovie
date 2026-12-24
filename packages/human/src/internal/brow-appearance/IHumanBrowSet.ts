@@ -1,5 +1,4 @@
-import type { AutoMovieHumanHairColor } from "@automovie/interface";
-
+import type { HumanHairColor } from "../hair-material/HumanHairColor";
 import type { IHumanBrowHairs } from "./IHumanBrowHairs";
 
 /**
@@ -13,5 +12,5 @@ export interface IHumanBrowSet extends IHumanBrowHairs {
   readonly side: "left" | "right";
 
   /** Authored colour of the hair. */
-  readonly color: AutoMovieHumanHairColor;
+  readonly color: HumanHairColor;
 }

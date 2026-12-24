@@ -1,6 +1,6 @@
-import type { AutoMovieHumanHairColor } from "@automovie/interface";
 import type * as THREE from "three";
 
+import type { HumanHairColor } from "../../../internal/hair-material/HumanHairColor";
 import type { IHumanHairSurface } from "../hair-material/IHumanHairSurface";
 
 /** One mesh of a cut beside its single hairs: the core, the strips or the strokes. */
@@ -15,5 +15,5 @@ export interface IHumanHairLayer {
   readonly geometry: THREE.BufferGeometry;
 
   /** Make its surface in a colour, which the caller releases. */
-  readonly dress: (color: AutoMovieHumanHairColor) => IHumanHairSurface;
+  readonly dress: (color: HumanHairColor) => IHumanHairSurface;
 }

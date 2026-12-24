@@ -38,20 +38,20 @@ import { sampleHumanLashShafts } from "./sampleHumanLashShafts";
  * @param skin The rest generation.
  * @param profile Counts preparations when supplied.
  * @param law The lash law.
- * @returns A reader of authored pairs.
+ * @returns A reader of authored pairs, which takes the person's seed.
  */
 export function prepareHumanEyelashes(
   skin: IHumanLashSkin,
   profile?: IHumanLashProfile,
   law: IHumanLashLaw = HUMAN_LASH_LAW,
-): (pair?: IAutoMovieHumanAppearance["lashPair"]) => IHumanLashOutcome {
+): (pair?: IAutoMovieHumanAppearance["lashPair"], seed?: number) => IHumanLashOutcome {
   const revision: string = skin.revision;
   const bodyMesh: IAutoMovieMesh = skin.bodyMesh;
   let surface: IHumanLashSurface | undefined;
   let margins: IHumanLidBoundaries["margins"] | undefined;
   const left: ReturnType<typeof prepare> = prepare("left");
   const right: ReturnType<typeof prepare> = prepare("right");
-  return (pair?: IAutoMovieHumanAppearance["lashPair"]): IHumanLashOutcome => {
+  return (pair?: IAutoMovieHumanAppearance["lashPair"], seed: number = 0): IHumanLashOutcome => {
     if (pair === undefined) return { success: true, value: [] };
     if (skin.revision !== revision || skin.bodyMesh !== bodyMesh)
       throw new Error("Stale lash skin generation");
@@ -59,7 +59,7 @@ export function prepareHumanEyelashes(
     const value: IHumanLashSet[] = [];
     for (
       const set of
-      [left(pair.left, diagnostics), right(pair.right, diagnostics)]
+      [left(pair.left, seed, diagnostics), right(pair.right, seed, diagnostics)]
     )
       if (set !== undefined) value.push(set);
     return diagnostics.length === 0
@@ -88,12 +88,15 @@ export function prepareHumanEyelashes(
     side: "left" | "right",
   ): (
     lash: IAutoMovieHumanEyelash,
+    seed: number,
     diagnostics: IHumanLashDiagnostic[],
   ) => IHumanLashSet | undefined {
     let placed: IPlaced | IUnplaced | undefined;
+    let grown: number | undefined;
     let set: IHumanLashSet | undefined;
     return (
       authored: IAutoMovieHumanEyelash,
+      seed: number,
       diagnostics: IHumanLashDiagnostic[],
     ): IHumanLashSet | undefined => {
       const length: number = Math.min(15, Math.max(0, authored.length || 0));
@@ -107,8 +110,9 @@ export function prepareHumanEyelashes(
         });
       const lash: IAutoMovieHumanEyelash = { ...authored, length };
       if (lash.length === 0) return undefined;
-      if (placed === undefined || placed.length !== lash.length) {
-        placed = place(side, lash.length);
+      if (placed === undefined || placed.length !== lash.length || grown !== seed) {
+        placed = place(side, lash.length, seed);
+        grown = seed;
         set = undefined;
       }
       if (!placed.success) {
@@ -132,7 +136,7 @@ export function prepareHumanEyelashes(
     };
   }
 
-  function place(side: "left" | "right", length: number): IPlaced | IUnplaced {
+  function place(side: "left" | "right", length: number, seed: number): IPlaced | IUnplaced {
     const skinned: IHumanLashSurface = read();
     const { positions }: IHumanLashSurface = skinned;
     if (margins === undefined) {
@@ -166,6 +170,7 @@ export function prepareHumanEyelashes(
         side,
         "upper",
         law,
+        seed,
       );
     const lower: IHumanLashRow | null =
       prepareHumanLashRow(
@@ -174,6 +179,7 @@ export function prepareHumanEyelashes(
         side,
         "lower",
         law,
+        seed,
       );
     if (profile) profile.rows += 2;
     if (upper === null || lower === null)

@@ -14,9 +14,9 @@ import { coverHumanLashes } from "../../../internal/eyelashes/coverHumanLashes";
 import { prepareHumanEyelashes } from "../../../internal/eyelashes/prepareHumanEyelashes";
 import { prepareHumanLashCardMesh } from "../../../internal/eyelashes/prepareHumanLashCardMesh";
 import { prepareHumanLashMesh } from "../../../internal/eyelashes/prepareHumanLashMesh";
-import { HUMAN_HAIR_MIXTURES } from "../../../internal/hair-material/HUMAN_HAIR_MIXTURES";
 import { blendHumanHair } from "../../../internal/hair-material/blendHumanHair";
 import { humanHairMaterial } from "../../../internal/hair-material/humanHairMaterial";
+import { lightenHumanHair } from "../../../internal/hair-material/lightenHumanHair";
 import { readPreparedMeshBuffers } from "../../../internal/skin-rig/archive/readPreparedMeshBuffers";
 import type { IHumanDrawnSkin } from "../IHumanDrawnSkin";
 import type { IHumanHairMaterials } from "../hair-material/IHumanHairMaterials";
@@ -84,10 +84,10 @@ export function prepareHumanLashMount(
     apply(
       pair: IAutoMovieHumanAppearance["lashPair"] | undefined,
       representation: "card" | "ribbon" | "tube",
-      seed: number = 0,
+      seed?: number,
     ): IHumanLashOutcome {
       check();
-      const outcome: IHumanLashOutcome = reader(pair);
+      const outcome: IHumanLashOutcome = reader(pair, seed);
       for (const side of ["left", "right"] as const) {
         const set: IHumanLashSet | undefined = outcome.value.find(
           (entry: IHumanLashSet): boolean => entry.side === side,
@@ -99,21 +99,20 @@ export function prepareHumanLashMount(
         const prior: IDrawnSide | undefined = drawn.get(side);
         const kept: boolean =
           prior !== undefined && prior.source.rows === set.rows && prior.mesh.representation === representation;
-        if (kept && prior!.source === set && prior!.seed === seed) continue;
+        if (kept && prior!.source === set) continue;
         const cards: IHumanLashCards | null = representation !== "card" ? null : kept
           ? prior!.cards
           : coverHumanLashes(set, readPreparedMeshBuffers(skin.bodyMesh)?.positions ?? skin.bodyMesh.positions);
         const material: THREE.MeshPhysicalMaterial = cards === null
           ? materials.shaft(set.color)
           : buildHumanHairPictureMaterial(
-              // The white lashes of a mixture show the material, and the others darken it.
-              humanHairMaterial(HUMAN_HAIR_MIXTURES[set.color]?.white ?? set.color, false),
-              cards.draw(blendHumanHair(set.color, seed)),
+              // The lightest lash shows the material, and the others darken it.
+              { ...humanHairMaterial(set.color, false), baseColor: lightenHumanHair(set.color) },
+              cards.draw(blendHumanHair(set.color)),
             );
         if (kept) {
           if (cards !== null) prior!.object.material.dispose();
           prior!.source = set;
-          prior!.seed = seed;
           prior!.object.material = material;
           continue;
         }
@@ -141,7 +140,6 @@ export function prepareHumanLashMount(
         instance.model.object.add(object);
         drawn.set(side, {
           source: set,
-          seed,
           cards,
           set: shown,
           mesh,
@@ -184,9 +182,6 @@ export function prepareHumanLashMount(
 interface IDrawnSide {
   /** The lashes last applied. */
   source: IHumanLashSet;
-
-  /** Seed last applied. */
-  seed: number;
 
   /** Cards that stand for the lashes, null for lashes drawn one by one. */
   readonly cards: IHumanLashCards | null;
