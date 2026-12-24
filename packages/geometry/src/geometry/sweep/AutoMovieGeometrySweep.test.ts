@@ -439,7 +439,6 @@ describe("AutoMovieGeometrySweep.registerSurfaceVertices", (): void => {
     function start() {
       const rig: IAutoMovieSweepRig = AutoMovieGeometrySweep.rigSweep({
         sweep,
-        preserveVolume: false,
       });
       return {
         rig,
@@ -584,7 +583,6 @@ describe("AutoMovieGeometrySweep.rigSurfaceNetwork", (): void => {
         tier: "medium",
         bindings: skeleton.bindings,
         rest: skeleton.rest,
-        preserveVolume: false,
         ...(observe
           ? { construction: { station: 16, line: 16, feature: 8, curve: 8 } }
           : {}),
@@ -659,19 +657,16 @@ describe("AutoMovieGeometrySweep.rigSurfaceNetwork", (): void => {
     });
     const settled: IAutoMovieSurfaceRig = AutoMovieGeometrySweep.rigSurfaceNetwork({
       ...arm,
-      preserveVolume: true,
+      volumeDeviation: 1e-6,
     });
     const observed: IAutoMovieSurfaceRig = AutoMovieGeometrySweep.rigSurfaceNetwork(
       {
         ...arm,
-        preserveVolume: true,
+        volumeDeviation: 1e-6,
         construction: { station: 16, line: 16, feature: 8, curve: 8 },
       },
     );
-    const free: IAutoMovieSurfaceRig = AutoMovieGeometrySweep.rigSurfaceNetwork({
-      ...arm,
-      preserveVolume: false,
-    });
+    const free: IAutoMovieSurfaceRig = AutoMovieGeometrySweep.rigSurfaceNetwork(arm);
     const armRest: number[] = observed.construction.flatMap(
       (e: IAutoMovieSurfaceConstruction): number[] => e.points,
     );
@@ -1514,7 +1509,7 @@ describe("AutoMovieGeometrySweep.rigSweep", (): void => {
             (bones: AutoMovieHumanoidBone[]): number[] => bones.map(index),
           ),
         },
-        preserveVolume: true,
+        volumeDeviation: 1e-6,
       });
     rig.scale(0.5);
     rig.seal();

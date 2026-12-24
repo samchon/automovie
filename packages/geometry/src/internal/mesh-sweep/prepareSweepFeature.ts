@@ -11,7 +11,7 @@ import { COMPILE_SWEEP_FEATURE_DENSITY } from "./COMPILE_SWEEP_FEATURE_DENSITY";
 import { COMPILE_SWEEP_FEATURE_NEWTON } from "./COMPILE_SWEEP_FEATURE_NEWTON";
 import type { ICompileSweepFeaturePoint } from "./ICompileSweepFeaturePoint";
 import type { ISweepDomainPoint } from "./ISweepDomainPoint";
-import { interpolateSpline } from "./interpolateSpline";
+import { interpolateMonotone } from "./interpolateMonotone";
 
 /** Prepare one displacement feature against a sweep's scale. */
 export function prepareSweepFeature(
@@ -100,7 +100,7 @@ export function prepareSweepFeature(
   const value: (s: number) => number =
     n === 1
       ? (): number => points[0]!.value
-      : interpolateSpline({
+      : interpolateMonotone({
           knots: Array.from(knots),
           values: points.map((p: { value: number }): number => p.value),
         });

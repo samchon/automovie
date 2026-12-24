@@ -387,8 +387,9 @@ export function rigSweep(props: IAutoMovieRigSweep.IProps): IAutoMovieSweepRig {
     const joints: boolean[] = bones.stations.map(
       (b: number[]): boolean => b.length === 2,
     );
+    const { volumeDeviation }: typeof props = props;
     const volume: (() => number) | null =
-      props.preserveVolume && joints.some((j: boolean): boolean => j)
+      volumeDeviation !== undefined && joints.some((j: boolean): boolean => j)
         ? preserveSweepVolume({
             surface,
             orientation,
@@ -396,7 +397,7 @@ export function rigSweep(props: IAutoMovieRigSweep.IProps): IAutoMovieSweepRig {
             scaleU,
             girth,
             scales: rig.scales,
-            writeFrame,
+            deviation: volumeDeviation,
           })
         : null;
     return (motion: IAutoMovieBoneBuffer | null): void => {

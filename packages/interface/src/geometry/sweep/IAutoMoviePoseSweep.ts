@@ -40,10 +40,13 @@ export namespace IAutoMoviePoseSweep {
     posed: readonly IAutoMovieResolvedBone[];
 
     /**
-     * True settles one joint-based scale factor against the authored rest
-     * volume for two-bone stations. Omission disables settlement. Where no scale
-     * reaches that volume, the nearest is kept and the miss is told.
+     * Largest share of the authored rest volume by which the posed one may differ
+     * from it. One scale factor of the two-bone stations is then settled to it.
+     * Omission leaves the volume free. Where no scale reaches that volume, the
+     * nearest is kept and the miss is told.
+     *
+     * @exclusiveMinimum 0
      */
-    preserveVolume?: boolean;
+    volumeDeviation?: number;
   }
 }

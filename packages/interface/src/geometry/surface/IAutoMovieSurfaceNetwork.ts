@@ -249,7 +249,7 @@ export namespace IAutoMovieSurfaceNetwork {
    * valence four whose loop neighbours lie opposite, beside rows of such
    * vertices, so the limit along it is a uniform cubic B-spline. The sweep's
    * points are scaled radially by a factor along `u`, the
-   * sampled-overshoot-policy spline through 1 at the sweep's other rings at one
+   * shape-preserving cubic through 1 at the sweep's other rings at one
    * `u` and, at each such loop, the factor solved so the fitted cage's limit
    * perimeter there matches, holding its end values beyond the outermost knots;
    * the factor is solved at rest for each tier and retained, without re-solving

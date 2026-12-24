@@ -1,8 +1,12 @@
 import type { IAutoMovieSweep } from "@automovie/interface";
 
-import { interpolateSpline } from "./interpolateSpline";
+import { interpolateMonotone } from "./interpolateMonotone";
 
-/** Compile a positive radius or scale over the full spine. */
+/**
+ * Compile a positive radius or scale over the full spine.
+ *
+ * The curve stays between the values of its neighbouring knots, so it is positive as they are.
+ */
 export function compileSweepProfile(
   entries: readonly IAutoMovieSweep.IKnot[],
   what: string,
@@ -16,13 +20,8 @@ export function compileSweepProfile(
   entries.forEach((knot: IAutoMovieSweep.IKnot): void => {
     if (knot.value <= 0) throw new Error(`${what} values must be positive`);
   });
-  const curve: (u: number) => number = interpolateSpline({
+  return interpolateMonotone({
     knots: entries.map((knot: IAutoMovieSweep.IKnot): number => knot.at),
     values: entries.map((knot: IAutoMovieSweep.IKnot): number => knot.value),
   });
-  return (u: number): number => {
-    const value: number = curve(u);
-    if (value <= 0) throw new Error(`${what} is not positive at u ${u}`);
-    return value;
-  };
 }

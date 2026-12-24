@@ -1,13 +1,11 @@
-import type { IAutoMovieSweep } from "@automovie/interface";
-
 import type { IAutoMoviePreserveSweepVolume } from "../../geometry/sweep/IAutoMoviePreserveSweepVolume";
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
-import { evaluateTensionSpline } from "../tension-spline/evaluateTensionSpline";
-import { fitTensionSpline } from "../tension-spline/fitTensionSpline";
+import { evaluateMonotoneCubic } from "../monotone-cubic/evaluateMonotoneCubic";
+import { writeMonotoneSlopes } from "../monotone-cubic/writeMonotoneSlopes";
 import type { IPreparedJointScale } from "./IPreparedJointScale";
 import type { ISettledSweepVolume } from "./ISettledSweepVolume";
-import { momentSweepSections } from "./momentSweepSections";
 import { prepareJointScale } from "./prepareJointScale";
+import { prepareSweepVolumeGrid } from "./prepareSweepVolumeGrid";
 import { readSweepVolumeScales } from "./readSweepVolumeScales";
 import { settleVolumeFromUnitTrial } from "./settleVolumeFromUnitTrial";
 import { sumSweepVolume } from "./sumSweepVolume";
@@ -29,52 +27,30 @@ export function preserveSweepVolume(
     scaleU,
     girth,
     scales,
-    writeFrame,
+    deviation,
   }: typeof props = props;
-  const sweep: IAutoMovieSweep = surface.sweep;
-  const moments: Float64Array = momentSweepSections(surface);
-  const steps: number = moments.length / 3;
+  // Every pose is summed on the grid that measured the sweep at rest.
+  const { steps, moments, volume: target } = prepareSweepVolumeGrid(
+    surface,
+    deviation,
+  );
   const planes: Float64Array = new Float64Array(12 * (2 * steps + 1));
   const middles: Float64Array = new Float64Array(steps);
-  // the rest volume, from the same moments with the rest planes and scale, as `measureSweepVolume` sums it
-  for (let j: number = 0; j <= 2 * steps; ++j)
-    writeFrame(surface.frame(j / (2 * steps)), planes, 12 * j);
-  for (let i: number = 0; i < steps; ++i)
-    middles[i] = surface.scale((i + 0.5) / steps);
   const changes: Float64Array = new Float64Array(moments.length);
-  writeSweepVolumeChanges(planes, changes);
-  const target: number = sumSweepVolume(moments, middles, changes);
   const { knots, scaleAtKnot }: IPreparedJointScale = prepareJointScale(
-    sweep,
+    surface.sweep,
     joints,
   );
   const values: Float64Array = new Float64Array(knots.length);
-  const curvature: Float64Array = new Float64Array(knots.length);
-  const work: Float64Array = new Float64Array(7 * knots.length);
+  const slopes: Float64Array = new Float64Array(knots.length);
   const settled: Float64Array = new Float64Array(scaleU.length);
-  let tension: number = 0;
   function profile(factor: number): void {
     for (let k: number = 0; k < knots.length; ++k)
       values[k] = scaleAtKnot(k, factor);
-    tension = fitTensionSpline(
-      knots,
-      values,
-      knots.length,
-      0,
-      curvature,
-      work,
-    );
+    writeMonotoneSlopes(knots, values, knots.length, 0, slopes);
   }
   function at(u: number): number {
-    return evaluateTensionSpline(
-      knots,
-      values,
-      curvature,
-      knots.length,
-      0,
-      tension,
-      u,
-    );
+    return evaluateMonotoneCubic(knots, values, slopes, knots.length, 0, u);
   }
   function volume(factor: number): number {
     profile(factor);
@@ -88,12 +64,13 @@ export function preserveSweepVolume(
     for (let j: number = 0; j <= 2 * steps; ++j)
       orientation.frame(j / (2 * steps), planes, 12 * j);
     writeSweepVolumeChanges(planes, changes);
-    // The search leaves its final trial's spline in the fit buffers.
+    // The search leaves the curve of its final trial in the buffers.
     const unitVolume: number = sumSweepVolume(moments, unitScales, changes);
     const found: ISettledSweepVolume = settleVolumeFromUnitTrial(
       target,
       unitVolume,
       volume,
+      deviation,
     );
     for (let k: number = 0; k < scaleU.length; ++k) {
       const value: number = at(scaleU[k]!) * girth[k]!;

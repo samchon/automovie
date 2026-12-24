@@ -6,7 +6,7 @@ import type {
 import type { IAutoMovieHoldSurfaceGirths } from "../../geometry/surface/IAutoMovieHoldSurfaceGirths";
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import { missGeometry } from "../geometry-result/missGeometry";
-import { interpolateSpline } from "../mesh-sweep/interpolateSpline";
+import { interpolateMonotone } from "../mesh-sweep/interpolateMonotone";
 import { periodicBSplineWeights } from "../periodic-bspline/periodicBSplineWeights";
 import { GAUSS_LEGENDRE_FIVE } from "./GAUSS_LEGENDRE_FIVE";
 import { HOLD_SURFACE_GIRTHS_TOLERANCE } from "./HOLD_SURFACE_GIRTHS_TOLERANCE";
@@ -245,7 +245,7 @@ export function holdSurfaceGirths(
   function lay(): void {
     for (const { sweep, knots, sources } of profiles)
       props.sweepRig(sweep).girth(
-        interpolateSpline({
+        interpolateMonotone({
           knots,
           values: sources.map(
             (g: IGirth | undefined): number => g?.value ?? 1,

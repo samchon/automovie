@@ -26,11 +26,14 @@ export namespace IAutoMovieRigSweep {
     binding?: IPropsBinding;
 
     /**
-     * Enable joint volume settlement for bound two-bone stations. Girth
-     * multipliers are applied afterward. Where no scale reaches the volume at
-     * rest, the nearest is kept and the miss is told.
+     * Largest share of the volume at rest by which a posed one may differ from it.
+     * The scale of bound two-bone stations is then settled to it, and girth
+     * multipliers are applied afterward. Omission leaves the volume free. Where no
+     * scale reaches the volume at rest, the nearest is kept and the miss is told.
+     *
+     * @exclusiveMinimum 0
      */
-    preserveVolume: boolean;
+    volumeDeviation?: number;
   }
 
   /** Compiled bone-buffer assignments aligned with the sweep's rest data. */

@@ -35,6 +35,7 @@ function tube(): IAutoMovieSweepSurface {
     "sweep" | "profile" | "scale" | "frame"
   > = {
     sweep: {
+      spine: { points: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 2 }] },
       stations: [0, 0.5, 1].map(
         (at: number): IAutoMovieSweep.IStation =>
           ({ at }) as IAutoMovieSweep.IStation,
@@ -66,7 +67,7 @@ describe("preserveSweepVolume", () => {
       scaleU: [0, 0.5, 1],
       girth: Float64Array.from([1, 1, 1]),
       scales,
-      writeFrame,
+      deviation: 1e-6,
     })();
     assert.deepEqual([...scales], [1, 1, 1]);
   });
@@ -81,7 +82,7 @@ describe("preserveSweepVolume", () => {
       scaleU: [0, 0.5, 1],
       girth: Float64Array.from([1, 1, 1]),
       scales,
-      writeFrame,
+      deviation: 1e-6,
     });
     // The writer reads the shared orientation at each call.
     length.value = 1;
@@ -103,7 +104,7 @@ describe("preserveSweepVolume", () => {
       scaleU: [0, 0.5, 1],
       girth: Float64Array.from([1, 1, 1]),
       scales,
-      writeFrame,
+      deviation: 1e-6,
     })();
     assert.ok(Math.abs(share - 0.5) <= 1e-12, `${share}`);
     assert.deepEqual([...scales], [1, 1, 1]);
@@ -118,7 +119,7 @@ describe("preserveSweepVolume", () => {
       scaleU: [0, 0.5, 1],
       girth: Float64Array.from([1, 1.5, 2]),
       scales,
-      writeFrame,
+      deviation: 1e-6,
     })();
     assert.deepEqual([...scales], [1, 1.5, 2]);
     const kept: Float64Array = Float64Array.from([7, 7, 7]);
@@ -131,7 +132,7 @@ describe("preserveSweepVolume", () => {
           scaleU: [0, 0.5, 1],
           girth: Float64Array.from([1, 0, 1]),
           scales: kept,
-          writeFrame,
+          deviation: 1e-6,
         })(),
       /^Error: posed sweep scale is not positive or overflows$/,
     );

@@ -34,8 +34,8 @@ function near(
 }
 
 describe("compileLoop", () => {
-  test("places polygon corners at equal loop shares and splines them along the spine", () => {
-    // Two stations make each corner's spline linear: half-width 1 to 3.
+  test("places polygon corners at equal loop shares and carries them along the spine", () => {
+    // Between two stations each corner runs straight: half-width 1 to 3.
     const loop: ICompiledLoop = compileLoop([square(1), square(3)], [0, 1], 0);
     near(loop.point(0, 0), 1, -1, "start corner");
     near(loop.point(1, 0.25), 3, 3, "end second corner");

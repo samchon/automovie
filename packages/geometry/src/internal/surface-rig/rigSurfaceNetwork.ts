@@ -118,7 +118,7 @@ export function rigSurfaceNetwork(
                 ),
               },
             }),
-        preserveVolume: props.preserveVolume ?? false,
+        volumeDeviation: props.volumeDeviation,
       });
       sweeps.set(name, r);
     }

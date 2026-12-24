@@ -31,7 +31,6 @@ function parameterRig(size: number): IAutoMovieSweepRig {
         { at: 1, section },
       ],
     },
-    preserveVolume: false,
   });
 }
 

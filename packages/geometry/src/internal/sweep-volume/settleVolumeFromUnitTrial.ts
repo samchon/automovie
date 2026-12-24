@@ -2,24 +2,24 @@ import type { IAutoMovieRootSearch } from "@automovie/interface";
 
 import { bracketedRootSearch } from "../numeric-search/bracketedSearch/bracketedRootSearch";
 import type { ISettledSweepVolume } from "./ISettledSweepVolume";
-import { SETTLE_SWEEP_VOLUME_ROUNDS } from "./SETTLE_SWEEP_VOLUME_ROUNDS";
-import { SETTLE_SWEEP_VOLUME_TOLERANCE } from "./SETTLE_SWEEP_VOLUME_TOLERANCE";
 
 /**
  * Continue the secant search after measuring the unit-factor trial.
  *
- * Where the secant does not settle in its rounds, the target is bracketed by
- * doubling or halving the factor and searched there. Where no factor reaches the
- * target, the trial with the nearest volume is returned. A trial farther from the
- * unit factor replaces one that is nearer to it only for a gain above the
- * tolerance. The last trial is the returned factor.
+ * Once a secant step no longer halves the miss, the target is bracketed by doubling or
+ * halving the factor and searched there. Where no factor reaches the target, the trial with
+ * the nearest volume is returned. A trial farther from the unit factor replaces one that is
+ * nearer to it only for a gain above the deviation. The last trial is the returned factor.
+ *
+ * @param deviation Permitted share of the target.
  */
 export function settleVolumeFromUnitTrial(
   target: number,
   unitVolume: number,
   volume: (factor: number) => number,
+  deviation: number,
 ): ISettledSweepVolume {
-  const permitted: number = SETTLE_SWEEP_VOLUME_TOLERANCE * target;
+  const permitted: number = deviation * target;
   const trials: ISettledSweepVolume[] = [];
   function trial(factor: number): number {
     const v: number = volume(factor);
@@ -34,9 +34,10 @@ export function settleVolumeFromUnitTrial(
   let va: number = unitVolume;
   let b: number = Math.sqrt(target / va);
   let vb: number = trial(b);
-  for (let round: number = 0; round < SETTLE_SWEEP_VOLUME_ROUNDS; ++round) {
-    if (last().kept) return last();
-    if (vb === va) break;
+  for (let miss: number = Infinity; !last().kept && vb !== va; ) {
+    const now: number = Math.abs(vb - target);
+    if (!(now <= miss / 2)) break;
+    miss = now;
     const next: number = b + ((target - vb) * (b - a)) / (vb - va);
     a = b;
     va = vb;
@@ -84,11 +85,7 @@ export function settleVolumeFromUnitTrial(
     let miss: number = Math.abs(unitVolume - target);
     for (const each of trials.slice().sort((x, y) => apart(x) - apart(y))) {
       const now: number = Math.abs(each.volume - target);
-      if (
-        !(miss - now >
-        Math.max(permitted, SETTLE_SWEEP_VOLUME_TOLERANCE * miss))
-      )
-        continue;
+      if (!(miss - now > Math.max(permitted, deviation * miss))) continue;
       best = each;
       miss = now;
     }

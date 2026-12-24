@@ -2,8 +2,7 @@
  * Closed section represented by positive metre radii sampled at even polar
  * directions.
  *
- * The tension selection scans for overshoot. Keep the queried radius positive
- * when using this profile in a section.
+ * Between two directions a shape-preserving cubic stays between their radii.
  */
 export interface IAutoMovieSweepSectionRadial {
   /** Selects radii-by-direction evaluation. */

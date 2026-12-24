@@ -24,6 +24,7 @@ import { measureSweepVolumeChanges } from "../sweep-volume/measureSweepVolumeCha
 import { missSweepVolume } from "../sweep-volume/missSweepVolume";
 import { momentSweepSections } from "../sweep-volume/momentSweepSections";
 import { prepareJointScale } from "../sweep-volume/prepareJointScale";
+import { prepareSweepVolumeGrid } from "../sweep-volume/prepareSweepVolumeGrid";
 import { readSweepVolumeScales } from "../sweep-volume/readSweepVolumeScales";
 import { settleVolumeFromUnitTrial } from "../sweep-volume/settleVolumeFromUnitTrial";
 import { sumSweepVolume } from "../sweep-volume/sumSweepVolume";
@@ -113,19 +114,15 @@ export function poseBoundSweep(
         | [AutoMovieHumanoidBone],
     ): boolean => b.length === 2,
   );
+  const { volumeDeviation }: typeof props = props;
   if (
-    !(props.preserveVolume ?? false) ||
+    volumeDeviation === undefined ||
     !joints.some((j: boolean): boolean => j)
   )
     return { success: true, value: posed };
-  const restMoments: Float64Array = momentSweepSections(rest);
-  const scales: Float64Array = new Float64Array(restMoments.length / 3);
-  readSweepVolumeScales((u: number): number => rest.scale(u), scales);
-  const target: number = sumSweepVolume(
-    restMoments,
-    scales,
-    measureSweepVolumeChanges(rest),
-  );
+  const { steps, directions, moments: restMoments, volume: target } =
+    prepareSweepVolumeGrid(rest, volumeDeviation);
+  const scales: Float64Array = new Float64Array(steps);
   const { knots, scaleAtKnot }: IPreparedJointScale = prepareJointScale(
     sweep,
     joints,
@@ -150,9 +147,9 @@ export function poseBoundSweep(
   const moments: Float64Array =
     (sweep.features?.length ?? 0) === 0
       ? restMoments
-      : momentSweepSections(first);
+      : momentSweepSections(first, steps, directions);
   readSweepVolumeScales((u: number): number => first.scale(u), scales);
-  const changes: Float64Array = measureSweepVolumeChanges(first);
+  const changes: Float64Array = measureSweepVolumeChanges(first, steps);
   const unitVolume: number = sumSweepVolume(moments, scales, changes);
   function volume(factor: number): number {
     const scale: (u: number) => number = compileSweepProfile(
@@ -166,6 +163,7 @@ export function poseBoundSweep(
     target,
     unitVolume,
     volume,
+    volumeDeviation,
   );
   const value: IAutoMovieSweep = { ...posed, scale: scaleKnots(found.factor) };
   return found.kept

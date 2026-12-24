@@ -41,8 +41,8 @@ function pose(...input: Parameters<typeof poseBoundSweep>): IAutoMovieSweep {
   return result.value;
 }
 
-function props(bound: IAutoMovieSweepBinding, preserveVolume?: boolean) {
-  return { sweep: SWEEP, binding: bound, rest: [], posed: [], preserveVolume };
+function props(bound: IAutoMovieSweepBinding, volumeDeviation?: number) {
+  return { sweep: SWEEP, binding: bound, rest: [], posed: [], volumeDeviation };
 }
 
 describe("poseBoundSweep", (): void => {
@@ -70,11 +70,11 @@ describe("poseBoundSweep", (): void => {
   });
 
   test("volume preservation settles a joint at the rest volume for a still pose", (): void => {
-    const kept: IAutoMovieSweep = pose(props(binding([["hips", "spine"], ["spine"]]), true), still);
+    const kept: IAutoMovieSweep = pose(props(binding([["hips", "spine"], ["spine"]]), 1e-6), still);
     assert.ok(kept.scale !== undefined && kept.scale.length > 0);
     for (const knot of kept.scale) assert.ok(Math.abs(knot.value - 1) <= 1e-6, JSON.stringify(knot));
     // Without a joint there is nothing to settle.
-    assert.equal(pose(props(binding([["hips"], ["spine"]]), true), still).scale, undefined);
+    assert.equal(pose(props(binding([["hips"], ["spine"]]), 1e-6), still).scale, undefined);
   });
 
   test("brings the nearest sweep with the miss where the joints cannot keep the volume", (): void => {
@@ -84,7 +84,7 @@ describe("poseBoundSweep", (): void => {
       rotation: IDENTITY,
       apply: (p: IAutoMovieVector3): IAutoMovieVector3 => (bone === "hips" ? p : { ...p, y: 1000 * p.y }),
     });
-    const result = poseBoundSweep(props(binding([["hips"], ["hips", "spine"]]), true), far);
+    const result = poseBoundSweep(props(binding([["hips"], ["hips", "spine"]]), 1e-6), far);
     assert.ok(!result.success);
     assert.equal(result.errors.length, 1);
     assert.ok((result.errors[0]!.value as number) > 1);

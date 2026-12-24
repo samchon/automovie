@@ -11,11 +11,13 @@ import { settleVolumeFromUnitTrial } from "./settleVolumeFromUnitTrial";
 export function settleSweepVolume(
   target: number,
   volume: (factor: number) => number,
+  deviation: number,
 ): IAutoMovieResult<number, IAutoMovieGeometryError> {
   const found: ISettledSweepVolume = settleVolumeFromUnitTrial(
     target,
     volume(1),
     volume,
+    deviation,
   );
   return found.kept
     ? { success: true, value: found.factor }

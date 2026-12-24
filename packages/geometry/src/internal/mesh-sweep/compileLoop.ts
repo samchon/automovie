@@ -6,14 +6,14 @@ import type {
 
 import type { ICompiledLoop } from "./ICompiledLoop";
 import { SWEEP_PARAMETER_SAMPLES } from "./SWEEP_PARAMETER_SAMPLES";
-import { interpolateSpline } from "./interpolateSpline";
+import { interpolateMonotone } from "./interpolateMonotone";
 import { parameterizeSweepSection } from "./parameterizeSweepSection";
 
 /**
  * Compile one loop of a sweep by parameter.
  *
  * Each station's curve is sampled at the same parameters; each sample is
- * splined along the spine, linear between samples.
+ * carried along the spine by a shape-preserving cubic, linear between samples.
  */
 export function compileLoop(
   sections: IAutoMovieSweepSection[],
@@ -52,7 +52,7 @@ export function compileLoop(
     return Array.from(
       { length: count },
       (_: unknown, j: number): ((u: number) => number) =>
-        interpolateSpline({
+        interpolateMonotone({
           knots,
           values: samples.map(
             (s: IAutoMovieSweepSection.IPoint[]): number => s[j]![key],

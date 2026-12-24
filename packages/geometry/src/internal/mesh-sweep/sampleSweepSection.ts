@@ -11,7 +11,7 @@ import type { ISampleSweepSectionCurve } from "./ISampleSweepSectionCurve";
 import { SWEEP_POLAR_BISECTIONS } from "./SWEEP_POLAR_BISECTIONS";
 import { SWEEP_POLAR_BRACKET_DENSITY } from "./SWEEP_POLAR_BRACKET_DENSITY";
 import { SWEEP_POLAR_MINIMUM_SAMPLES } from "./SWEEP_POLAR_MINIMUM_SAMPLES";
-import { interpolateSpline } from "./interpolateSpline";
+import { interpolateMonotone } from "./interpolateMonotone";
 import { parameterizeSweepSection } from "./parameterizeSweepSection";
 
 /** Sample positive radii in metres at evenly spaced polar angles. */
@@ -32,19 +32,15 @@ export function sampleSweepSection(
       if (r <= 0)
         throw new Error(`radial section radius ${k} must be positive`);
     });
-    const radius: (angle: number) => number = interpolateSpline({
+    // Between two positive radii the curve stays between them.
+    const radius: (angle: number) => number = interpolateMonotone({
       knots: section.radii.map(
         (_: number, k: number): number => (2 * Math.PI * k) / m,
       ),
       values: section.radii,
       period: 2 * Math.PI,
     });
-    return angles.map((angle: number): number => {
-      const value: number = radius(angle);
-      if (value <= 0)
-        throw new Error(`radial section is not positive at angle ${angle}`);
-      return value;
-    });
+    return angles.map(radius);
   }
   const curve: ISampleSweepSectionCurve = parameterizeSweepSection(section);
   if (

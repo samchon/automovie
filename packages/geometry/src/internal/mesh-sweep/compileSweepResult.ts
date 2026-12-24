@@ -37,7 +37,7 @@ import { checkSweepFeature } from "./checkSweepFeature";
 import { compileLoop } from "./compileLoop";
 import { compileSweepGuide } from "./compileSweepGuide";
 import { compileSweepProfile } from "./compileSweepProfile";
-import { interpolateSpline } from "./interpolateSpline";
+import { interpolateMonotone } from "./interpolateMonotone";
 import { loadSweepSpine } from "./loadSweepSpine";
 import { orientSweep } from "./orientSweep";
 import { pathSweepTransport } from "./pathSweepTransport";
@@ -109,7 +109,7 @@ export function compileSweepResult(
     : Array.from(
         { length: SWEEP_GUIDE_DIRECTIONS },
         (_: unknown, d: number): ((u: number) => number) =>
-          interpolateSpline({
+          interpolateMonotone({
             knots,
             values: radii.map((r: number[]): number => r[d]!),
           }),

@@ -57,7 +57,7 @@ export function poseSurfaceNetwork(
             binding,
             rest: props.rest,
             posed: props.posed,
-            preserveVolume: props.preserveVolume,
+            volumeDeviation: props.volumeDeviation,
           },
           motion,
         );

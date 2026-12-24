@@ -8,7 +8,7 @@ describe("settleVolumeFromUnitTrial", () => {
     const { factor, kept } = settleVolumeFromUnitTrial(2, 8, (f: number): number => {
       trials.push(f);
       return 8 * f * f;
-    });
+    }, 0);
     assert.ok(kept);
     // sqrt(2 / 8) reaches the target at once.
     assert.equal(factor, 0.5);
@@ -16,7 +16,7 @@ describe("settleVolumeFromUnitTrial", () => {
   });
 
   test("reaches a cubic volume's factor by secant steps", () => {
-    const { factor, kept } = settleVolumeFromUnitTrial(8, 1, (f: number): number => f ** 3);
+    const { factor, kept } = settleVolumeFromUnitTrial(8, 1, (f: number): number => f ** 3, 1e-6);
     assert.ok(kept);
     assert.ok(Math.abs(factor - 2) <= 1e-6, `${factor}`);
   });
@@ -24,7 +24,7 @@ describe("settleVolumeFromUnitTrial", () => {
   test("reaches a factor however small", () => {
     // The volume is the factor itself, so 1 / 1024 is kept by 1 / 1024.
     const target: number = 1 / 1024;
-    const { factor } = settleVolumeFromUnitTrial(target, 1, (f: number): number => f);
+    const { factor } = settleVolumeFromUnitTrial(target, 1, (f: number): number => f, 1e-6);
     assert.ok(Math.abs(factor - target) <= 1e-6 * target, `${factor}`);
   });
 
@@ -35,7 +35,7 @@ describe("settleVolumeFromUnitTrial", () => {
     const { factor } = settleVolumeFromUnitTrial(2, volume(1), (f: number): number => {
       trials.push(f);
       return volume(f);
-    });
+    }, 1e-6);
     assert.ok(Math.abs(volume(factor) - 2) <= 2e-6, `${factor}`);
     assert.equal(trials.at(-1), factor);
   });
@@ -46,7 +46,7 @@ describe("settleVolumeFromUnitTrial", () => {
     const found = settleVolumeFromUnitTrial(0.5, 2, (f: number): number => {
       trials.push(f);
       return 1 + f * f;
-    });
+    }, 1e-6);
     assert.equal(found.kept, false);
     assert.equal(found.volume, 1 + found.factor ** 2);
     assert.ok(found.volume - 1 <= 1e-6, `${found.volume}`);
@@ -56,6 +56,6 @@ describe("settleVolumeFromUnitTrial", () => {
   });
 
   test("keeps the unit factor where the volume does not depend on it", () => {
-    assert.deepEqual(settleVolumeFromUnitTrial(3, 2, (): number => 2), { factor: 1, volume: 2, kept: false });
+    assert.deepEqual(settleVolumeFromUnitTrial(3, 2, (): number => 2, 1e-6), { factor: 1, volume: 2, kept: false });
   });
 });
