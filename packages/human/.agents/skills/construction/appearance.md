@@ -1,6 +1,6 @@
 # Skin appearance
 
-- Take over an established open pipeline for skin or hair with every stage it has. A missing stage shows as a defect that no tuning of the others removes.
+- Follow an established open pipeline for skin or hair in every stage that lies in our scope, under the [licence rules](../../../../../.agents/skills/development/foreign-source.md#licenses), and name the stages left out. A missing stage shows as a defect that no tuning of the others removes.
 - Control pigment, blood, roughness and microstructure independently. Compute the shade of a hollow for each pose, never as colour.
 - Locate marks and masks relative to named landmarks, so that they follow a shape edit.
 - A fault of skin or hair often comes from the renderer or the form beneath. Draw the bare form, the cards and the single hairs alone before changing one of them.
