@@ -4,6 +4,7 @@ import type {
   IAutoMovieStagedBody,
   IAutoMovieStagedEvent,
   IAutoMovieStagedMotion,
+  IAutoMovieStagedSurface,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMotionWriting } from "../../services/AutoMovieKinematicsMotionWriting";
@@ -23,6 +24,7 @@ import { writeOrders } from "./writeOrders";
 import { writeParted } from "./writeParted";
 import { writePlacements } from "./writePlacements";
 import { writeRelations } from "./writeRelations";
+import { writeSurfaces } from "./writeSurfaces";
 
 /** Write curves, stored states, placements and relations as one motion that a player can read. */
 export function writeCurves(
@@ -105,6 +107,7 @@ export function writeCurves(
     })),
     report,
   );
+  const surfaces: readonly IAutoMovieStagedSurface[] = writeSurfaces(staging, schedule, end, report);
   return {
     schedule,
     numbers,
@@ -120,6 +123,7 @@ export function writeCurves(
       relations,
       events: [],
       instants: instants.instants,
+      ...(surfaces.length === 0 ? {} : { surfaces }),
     },
   };
 }

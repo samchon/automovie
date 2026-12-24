@@ -18,4 +18,5 @@ export type * from "./IAutoMovieStagedSampleAbsent";
 export type * from "./IAutoMovieStagedSampleBody";
 export type * from "./IAutoMovieStagedSamplePresent";
 export type * from "./IAutoMovieStagedState";
+export type * from "./IAutoMovieStagedSurface";
 export type * from "./IAutoMovieStagingContinuation";
