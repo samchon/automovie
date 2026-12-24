@@ -18,6 +18,7 @@ export const DRUM_KIT_BUILD: AutoMovieArchetypeDrumKit.IBuild = {
       { up: 0.04, wide: 0.1 },
     ],
     tilt: 5,
+    felt: { stiffness: 0.5, damping: 0.01, friction: 0.002 },
     struck: 0.36,
   },
   drum: { shell: 0.02, hoop: { wide: 1.04, height: 0.08, proud: 0.02 } },

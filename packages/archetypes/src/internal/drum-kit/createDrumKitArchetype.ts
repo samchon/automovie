@@ -40,7 +40,7 @@ const TOE_DOWN = {
  * A seated kit for a right-handed drummer who faces `+Z`: the hi-hat and crash
  * on the drummer's left (`+X`), the ride and floor tom on the right. The bass
  * drum's batter head lies at `Z` zero and the beater strikes it upright. The ride
- * and the crash tip on their felts.
+ * and the crash tip on their felts and swing there until they come to rest.
  */
 export function createDrumKitArchetype(
   params: AutoMovieArchetypeDrumKit.IParams,
@@ -596,7 +596,6 @@ export function createDrumKitArchetype(
         rides: null,
       },
       ...hung.map(({ id, at, y, tilt }) => ({
-        // A staging tilts a struck cymbal and lets it settle.
         id: tilt,
         kind: "hinge" as const,
         at: { part: null, offset: { ...at, y }, facing: EDGE_DOWN },
@@ -660,6 +659,19 @@ export function createDrumKitArchetype(
         depth: scaled(cymbal.struck, cymbalDiameter),
       })),
     ]),
+    rig: {
+      coordinates: hung.map(({ tilt }) => ({
+        coordinate: { of: tilt },
+        ...cymbal.felt,
+      })),
+      loose: [
+        {
+          type: "joints",
+          id: "hungCymbals",
+          joints: hung.map(({ tilt }) => tilt),
+        },
+      ],
+    },
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

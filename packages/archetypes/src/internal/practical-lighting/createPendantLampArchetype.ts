@@ -13,7 +13,7 @@ import { shadeWall } from "./shadeWall";
 /**
  * A hollow shade hanging mouth down on its cord from a ceiling hook at the
  * origin, about which the whole lamp swings both ways until the shade's upper
- * rim meets the ceiling, or as far as its author's `sway`.
+ * rim meets the ceiling, or as far as its author's `sway` in any direction.
  *
  * The shade's weight keeps the cord taut, so the two swing as one piece.
  */
@@ -74,8 +74,8 @@ export function createPendantLampArchetype(
       placeAt("lid", { y: drop }, { y: "max" }),
     ],
     joints: [
-      // A lamp that swings about both axes at once can reach higher than each
-      // range alone lets it, and may meet the ceiling there.
+      // Without a stated `sway` each range ends at the ceiling by itself, so a
+      // lamp that swings about both axes at once can pass through it.
       {
         id: "swayX",
         kind: "hinge",
@@ -124,6 +124,30 @@ export function createPendantLampArchetype(
       },
       { id: "hook", kind: "hook", at: { part: null } },
     ]),
+    ...(params.sway === undefined
+      ? {}
+      : {
+          rig: {
+            coordinates: [
+              {
+                // Both turns together stay in the circle of the sway.
+                coordinate: { of: "swayZ" },
+                rangeBy: {
+                  coordinate: { of: "swayX" },
+                  rows: Array.from({ length: 13 }, (_, row) => {
+                    const angle: number = ((row - 6) * Math.PI) / 12;
+                    const most: Bind = scaled(Math.cos(angle), quantity("sway"));
+                    return {
+                      at: scaled<Dimension>(Math.sin(angle), quantity("sway")),
+                      least: scaled<Dimension>(-1, most),
+                      most,
+                    };
+                  }),
+                },
+              },
+            ],
+          },
+        }),
     physics: {
       mass: quantity("mass"),
       material: "composite",

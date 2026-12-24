@@ -23,8 +23,9 @@ const STRINGS = ["string1", "string2", "string3", "string4"] as const;
  * highest string is on `+X`, the player's left. The strings run from the
  * tailpiece over the bridge and the nut to the pegs. The fingerboard and the
  * neck behind it lean back on one straight line, which runs from the nut to the
- * fingerboard's projection on the bridge. The pegs turn in the pegbox and the
- * endpin slides up into the body.
+ * fingerboard's projection on the bridge. The pegs turn in the pegbox. The
+ * endpin slides up into the body once the thumb screw on the player's right is
+ * loose, and stays where it is when the screw is turned back.
  */
 export function declareCelloBody(
   params: AutoMovieArchetypeCello.ICelloParams,
@@ -69,6 +70,10 @@ export function declareCelloBody(
     lay: (x, y, z) => ({ x, y: sum(endpinLength, y), z }),
   });
   const { face, bridgeTop, stringRadius } = body;
+  const { screw } = build.endpin;
+  const screwRadius = scaled(screw.thick / 2, stringSpacing);
+  const screwEnd = scaled(-build.endButton[1] - screw.reach, stringSpacing);
+  const screwAt = up(-build.endButton[0] / 2);
   return {
     type: "model",
     location: params.location,
@@ -93,6 +98,22 @@ export function declareCelloBody(
         build.boardColor,
         scaled((build.endButtonBore / 2) * build.endpin.thick, stringSpacing),
       ),
+      rodPart(
+        "endpinScrew",
+        screwRadius,
+        { x: scaled(-build.endButton[1], stringSpacing), y: screwAt },
+        { x: screwEnd, y: screwAt },
+        build.endpinColor,
+        false,
+      ),
+      rodPart(
+        "endpinWing",
+        screwRadius,
+        { x: screwEnd, y: sum(screwAt, scaled(-screw.wing / 2, stringSpacing)) },
+        { x: screwEnd, y: sum(screwAt, scaled(screw.wing / 2, stringSpacing)) },
+        build.endpinColor,
+        true,
+      ),
     ],
     connections: [
       ...body.connections,
@@ -105,8 +126,6 @@ export function declareCelloBody(
     joints: [
       ...body.joints,
       {
-        // A staging draws the pin. It stays where it is drawn, as its screw
-        // holds it.
         id: "endpinDraw",
         kind: "slider",
         at: {
@@ -116,6 +135,19 @@ export function declareCelloBody(
         },
         travel: scaled(build.endpin.draw, endpinLength),
         carries: ["endpin"],
+        rides: null,
+      },
+      {
+        id: "endpinScrew",
+        kind: "knob",
+        at: {
+          part: "endpinScrew",
+          align: { y: "max" },
+          axes: "model",
+          facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
+        },
+        travel: screw.turn,
+        carries: ["endpinScrew", "endpinWing"],
         rides: null,
       },
     ],
@@ -216,6 +248,17 @@ export function declareCelloBody(
         length: { part: id },
       })),
     ]),
+    rig: {
+      couplings: [
+        {
+          type: "latch",
+          id: "endpinClamp",
+          locked: { of: "endpinDraw" },
+          by: { of: "endpinScrew" },
+          free: { least: screw.turn, most: screw.turn },
+        },
+      ],
+    },
     physics: { mass: quantity<Dimension>("mass"), material: "wood" },
   };
 }

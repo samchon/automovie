@@ -7,4 +7,5 @@ export const SALOON_DOOR_BUILD: AutoMovieArchetypeSaloonDoor.IBuild = {
   swing: SALOON_DOOR_SWING,
   jamb: 0.005,
   meeting: 0.003,
+  spring: { stiffness: 7, damping: 0.6, friction: 0.05 },
 };

@@ -27,8 +27,8 @@ const dim = quantity<Dimension>;
  *
  * The arm turns on an axle across the posts; a trebuchet's box hangs from the
  * short end. The open cradle lies on the long end with its slings folded, or
- * hangs beyond it on slings that turn about the tip, from which a hook stands
- * out. The release pin slides along a trestle joined to the base, and the
+ * hangs beyond it on slings that swing free about the tip, from which a hook
+ * stands out. The release pin slides along a trestle joined to the base, and the
  * windlass passes through the posts.
  *
  * @reference Hansen 1992, Experimental Reconstruction of a Medieval Trebuchet,
@@ -624,6 +624,24 @@ export function declareSiegeEngine(
         align: { x: end, y: "max", ...(slung ? { z: "min" as const } : {}) },
       },
     })),
+    ...(slung
+      ? {
+          rig: {
+            // Cords about a tip resist no turn.
+            coordinates: [
+              {
+                coordinate: { of: "sling" },
+                stiffness: 0,
+                damping: 0,
+                friction: 0,
+              },
+            ],
+            loose: [
+              { type: "joints" as const, id: "slingSwing", joints: ["sling"] },
+            ],
+          },
+        }
+      : {}),
     physics: { mass: dim("mass"), material: "composite", acoustic: "wood" },
   };
 }

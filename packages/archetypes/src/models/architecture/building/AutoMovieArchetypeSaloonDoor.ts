@@ -119,8 +119,23 @@ export namespace AutoMovieArchetypeSaloonDoor {
     /** What stays free between the two leaves. */
     meeting: number;
 
+    /** What brings a leaf that is let go back to the middle. */
+    spring: ISpring;
+
     /** Colour of the leaves, as `#rrggbb`. */
     color: string;
+  }
+
+  /** A leaf's spring hinge. */
+  export interface ISpring {
+    /** Moment that draws the leaf back, newton metres per radian. */
+    stiffness: number;
+
+    /** Moment that slows it, newton metres per radian per second. */
+    damping: number;
+
+    /** Moment below which a leaf at rest does not start, newton metres. */
+    friction: number;
   }
 
   /** The build the doors take where the author states none. */

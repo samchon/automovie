@@ -35,7 +35,8 @@ export namespace AutoMovieArchetypeCello {
    * - Cello: `endpin`, the knee contacts `upperBoutLeft` and `upperBoutRight`,
    *   `chestContact`, `neck`, `fingerboard`, `bridge` and `string1` (the highest)
    *   to `string4`; the pegs `string1Peg` to `string4Peg`, turned either way, and
-   *   `endpinDraw`, the pin pushed up into the body.
+   *   `endpinDraw`, the pin pushed up into the body, which its thumb screw
+   *   `endpinScrew` holds until it is turned loose.
    * - Bow: `screwTurn`, the end screw; `grip`, `hair`, `tip`, and the ends of the hair's ribbon, `hairFrog`
    *   and `hairTip`, facing out of the hair with `+X` from frog to tip.
    */
@@ -56,6 +57,7 @@ export namespace AutoMovieArchetypeCello {
     | "string3Peg"
     | "string4Peg"
     | "endpinDraw"
+    | "endpinScrew"
     | "screwTurn"
     | "grip"
     | "hair"
@@ -377,6 +379,24 @@ export namespace AutoMovieArchetypeCello {
 
     /** How far it slides into the body, of its length. */
     draw: number;
+
+    /** The thumb screw in the side of the end button that clamps it. */
+    screw: IEndpinScrew;
+  }
+
+  /** The screw that clamps the endpin, its sizes in string spacings. */
+  export interface IEndpinScrew {
+    /** Diameter of its shank and its wing. */
+    thick: number;
+
+    /** How far it stands out of the end button. */
+    reach: number;
+
+    /** Length of the wing across its end, which the fingers turn. */
+    wing: number;
+
+    /** Degrees that loosen it. */
+    turn: number;
   }
 
   /** How a bow is made. */

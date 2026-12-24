@@ -12,8 +12,8 @@ import { touching } from "../contact-surfaces/touching";
  * Two leaves that meet mid-opening, each on its own double-acting hinge in the
  * middle of its thickness, half that thickness in from its edge.
  *
- * A staging swings the leaves and lets them fall shut. The hinges state no
- * weight that closes them.
+ * A leaf that nobody moves swings about the middle on its spring until it comes
+ * to rest there.
  */
 export function declareSaloonDoor(
   params: AutoMovieArchetypeSaloonDoor.IParams,
@@ -110,6 +110,19 @@ export function declareSaloonDoor(
         height: { operator: "+", left: gap, right: height },
       },
     ]),
+    rig: {
+      coordinates: leaves.map(({ hinge }) => ({
+        coordinate: { of: hinge },
+        ...build.spring,
+      })),
+      loose: [
+        {
+          type: "joints",
+          id: "leaves",
+          joints: leaves.map(({ hinge }) => hinge),
+        },
+      ],
+    },
     physics: { mass, material: "composite", acoustic: "wood" },
   };
 }

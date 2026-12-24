@@ -45,7 +45,8 @@ const BLACK = { color: "#22262b", density: MATERIAL_DENSITIES.rubber } as const;
 /**
  * Two spoked wheels, one between a diamond frame's stays and one in a fork that
  * turns in its head tube, a saddle, handlebars and a crank that drives the rear
- * wheel by a chain.
+ * wheel by a chain. The wheel is never behind the crank in the gear that the
+ * channel `gear` selects, and runs on freely when the crank stands.
  */
 export function createBicycleArchetype(
   params: AutoMovieArchetypeBicycle.IParams,
@@ -220,8 +221,6 @@ export function createBicycleArchetype(
         { spin: "frontSpin", radius: { along: "y", to: "frontSpin" } },
         { spin: "rearSpin", radius: { along: "y", to: "rearSpin" } },
       ],
-      // The rear wheel follows the crank in the gear that `gears` states. It
-      // does not run on when the rider stops pedalling.
       chain: { crank: "crank", driven: "rearSpin", gears: params.gears },
     },
     parts: [
@@ -424,6 +423,41 @@ export function createBicycleArchetype(
         ? []
         : [{ type: "apart" as const, things: ["chainring"], from: ["chain-stay-right"] }]),
     ],
+    rig: {
+      // The places of `gears`, counted from 0. A single gear needs no choice.
+      ...(params.gears.length < 2
+        ? {}
+        : {
+            channels: [
+              {
+                id: "gear",
+                unit: "1" as const,
+                range: { least: 0, most: params.gears.length - 1 },
+                rest: 0,
+              },
+            ],
+          }),
+      couplings: params.gears.map(({ chainring, sprocket }, gear) => ({
+        type: "table" as const,
+        id: `freewheel${gear}`,
+        leader: { of: "crank" },
+        follower: { of: "rearSpin" },
+        rows: [
+          { leader: 0, follower: 0 },
+          { leader: 360, follower: (360 * chainring) / sprocket },
+        ],
+        repeats: true as const,
+        at: "engaged" as const,
+        oneWay: { toward: "greater" as const },
+        ...(params.gears.length < 2
+          ? {}
+          : {
+              while: [
+                { coordinate: { of: "gear" }, range: { least: gear, most: gear } },
+              ],
+            }),
+      })),
+    },
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

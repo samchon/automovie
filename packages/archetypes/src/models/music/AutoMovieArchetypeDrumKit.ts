@@ -188,8 +188,23 @@ export namespace AutoMovieArchetypeDrumKit {
     /** How far a hung cymbal tips either way, degrees. */
     tilt: number;
 
+    /** What the felts and the weight of a hung cymbal do to its tilt. */
+    felt: IFelt;
+
     /** Width and depth of the place a stick strikes on the bow. */
     struck: number;
+  }
+
+  /** How a struck cymbal comes to rest on its felts. */
+  export interface IFelt {
+    /** Moment that levels it, newton metres per radian. */
+    stiffness: number;
+
+    /** Moment that slows it, newton metres per radian per second. */
+    damping: number;
+
+    /** Moment below which it does not start to tip, newton metres. */
+    friction: number;
   }
 
   /** One row of a bell. */

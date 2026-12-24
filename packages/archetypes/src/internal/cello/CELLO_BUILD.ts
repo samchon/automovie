@@ -27,7 +27,7 @@ export const CELLO_BUILD: AutoMovieArchetypeCello.IBuild = {
   },
   strings: { thick: 0.16, nut: 0.65 },
   pegs: { along: [0.32, 0.16, 0.08, 0.24], turn: 360 },
-  endpin: { thick: 0.4, draw: 0.9 },
+  endpin: { thick: 0.4, draw: 0.9, screw: { thick: 0.35, reach: 1, wing: 1, turn: 180 } },
   pegbox: 0.4,
   pegboxLean: 0.25,
   endpinColor: "#b9bcc2",
