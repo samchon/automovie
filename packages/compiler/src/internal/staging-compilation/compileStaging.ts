@@ -4,9 +4,9 @@ import type {
   IAutoMovieResolvedReads,
   IAutoMovieResolvedStaging,
   IAutoMovieRig,
+  IAutoMovieStagedState,
   IAutoMovieStaging,
   IAutoMovieStagingCompilation,
-  IAutoMovieStagingContinuation,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 import { AutoMovieKinematicsStagingReading } from "@automovie/kinematics";
@@ -32,7 +32,7 @@ import { stagingFinding } from "./stagingFinding";
 export function compileStaging(props: {
   readonly passes: IPasses;
   readonly staging: IAutoMovieStaging;
-  readonly continues: IAutoMovieStagingContinuation | null;
+  readonly continues: IAutoMovieStagedState | null;
   readonly rig: (
     reference: IAutoMovieCompilerReference<IAutoMovieDeclaration["type"]>,
   ) => IAutoMovieStagingResult<IAutoMovieRig, IAutoMovieRig | null>;
@@ -48,7 +48,7 @@ export function compileStaging(props: {
       stagingFinding({
         kind: "uncalculated",
         segments: [],
-        value: continues.second,
+        value: null,
         expected: "A staging that begins at stated places",
         reason: "The engine does not take over the state of an earlier motion yet. Every body begins at its own start.",
         fix: "Give every body a start.",

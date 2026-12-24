@@ -15,7 +15,8 @@ export interface IAutoMovieStagingContinuation {
 
   /**
    * The second of that motion which is second 0 of the new staging. The state is
-   * the one just before it, so an impact at this very second has not happened.
+   * the one just before it, so an impact at this very second has not happened. A
+   * second outside the motion is read at its nearest end, with a finding.
    */
   readonly second: number;
 }

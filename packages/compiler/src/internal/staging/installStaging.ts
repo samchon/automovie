@@ -11,7 +11,9 @@ import { AutoMovieCompilerStagingCompilation } from "../../services/AutoMovieCom
 import type { ICompilationInput } from "../motion-archive/ICompilationInput";
 import { keepCompilation } from "../motion-archive/keepCompilation";
 import { locateCompilation } from "../motion-archive/locateCompilation";
+import { readJoin } from "../motion-archive/readJoin";
 import { recordCompilation } from "../motion-archive/recordCompilation";
+import { tellBeside } from "../motion-archive/tellBeside";
 import type { IServices } from "../session/IServices";
 
 /**
@@ -31,16 +33,18 @@ export function installStaging(
     const open = ({ staging, continues }: IAutoMovieCompilerStaging.IRequest): {
       readonly request: IAutoMovieCompilerRequest;
       readonly input: ICompilationInput;
+      readonly told: ReturnType<typeof readJoin>["findings"];
     } => {
       const local = typeof staging === "object" && "type" in staging ? staging : undefined;
       const { id, scope = [] } = select(staging);
-      return { request: local ? request.with(local) : request, input: { id, scope, continues: continues ?? null } };
+      const { state, findings } = readJoin(continues);
+      return { request: local ? request.with(local) : request, input: { id, scope, continues: state }, told: findings };
     };
     return {
       compile(props) {
-        const { request: laid, input } = open(props);
+        const { request: laid, input, told } = open(props);
         return laid.run({ selection: select(props.staging) }, (context) =>
-          locateCompilation(database.seen(context), input, ask(context, input)));
+          tellBeside(locateCompilation(database.seen(context), input, ask(context, input)), told));
       },
       keep: (props, storage) => keepCompilation({ database, identity, ...open(props), compile: ask, storage }),
     };

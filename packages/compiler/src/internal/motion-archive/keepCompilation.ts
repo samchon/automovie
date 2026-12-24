@@ -2,6 +2,7 @@ import type {
   AutoMovieStagingFindingKind,
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerQueryContext,
+  IAutoMovieCompilerRegistry,
   IAutoMovieCompilerRequest,
   IAutoMovieCompilerStaging,
   IAutoMovieCompilerStorage,
@@ -26,6 +27,7 @@ import { describeLayout } from "./describeLayout";
 import { locateCompilation } from "./locateCompilation";
 import { readKept } from "./readKept";
 import { readStored } from "./readStored";
+import { tellBeside } from "./tellBeside";
 import { writeKept } from "./writeKept";
 
 type Kind = AutoMovieStagingFindingKind | "stale" | "storage";
@@ -47,6 +49,9 @@ export async function keepCompilation(props: {
   readonly request: Pick<IAutoMovieCompilerRequest, "run">;
   readonly input: ICompilationInput;
 
+  /** What is wrong with the request itself. It is told with either answer and is not stored. */
+  readonly told: readonly IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[];
+
   /** The compile as `recordCompilation` made it. */
   readonly compile: (
     context: IAutoMovieCompilerQueryContext, input: ICompilationInput,
@@ -55,7 +60,7 @@ export async function keepCompilation(props: {
 }): Promise<IAutoMovieResult<
   IAutoMovieCompilerStaging.IKept, IAutoMovieCompilerFinding<Kind>, IAutoMovieCompilerStaging.IKept | null
 >> {
-  const { database, identity, request, input, compile, storage }: typeof props = props;
+  const { database, identity, request, input, told, compile, storage }: typeof props = props;
   const site: IAutoMovieCompilerRequest.ISite = { selection: { target: "staging", id: input.id, scope: input.scope } };
   const look = (): ReturnType<typeof request.run<IPlace, never>> =>
     request.run<IPlace, never>(site, (context) => ({ success: true, value: database.seen(context) }));
@@ -96,7 +101,7 @@ export async function keepCompilation(props: {
       IAutoMovieStagingCompilation | null, AutoMovieStagingFindingKind, IAutoMovieStagingCompilation | null
     >(site, (context) =>
       database.adopt(context, { name: COMPILATION, input, reads: kept.head.inputs, answer: load })
-        ? locateCompilation(database.seen(context), input, compile(context, input))
+        ? tellBeside(locateCompilation(database.seen(context), input, compile(context, input)), told)
         : { success: true, value: null });
     if (restored.value !== null)
       return withFindings<IAutoMovieCompilerStaging.IKept, IAutoMovieCompilerFinding<Kind>>(
@@ -107,7 +112,7 @@ export async function keepCompilation(props: {
 
   const made = request.run<IMade, AutoMovieStagingFindingKind, IMade | null>(site, (context) => {
     const bare: ReturnType<typeof compile> = compile(context, input);
-    const located: ReturnType<typeof compile> = locateCompilation(database.seen(context), input, bare);
+    const located: ReturnType<typeof compile> = tellBeside(locateCompilation(database.seen(context), input, bare), told);
     if (bare.value === null || located.value === null) return { ...located, value: null } as IAutoMovieStagingResult<IMade>;
     const inputs: IKeptHead["inputs"] = database.inputsOf(context, COMPILATION, input);
     const head: IKeptHead = { inputs, join, errors: bare.success ? [] : bare.errors, warnings: bare.warnings ?? [] };

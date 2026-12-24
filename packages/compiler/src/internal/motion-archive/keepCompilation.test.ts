@@ -2,6 +2,7 @@ import type {
   IAutoMovieCompilerStorage,
   IAutoMovieDeclaration,
   IAutoMovieStagedMotion,
+  IAutoMovieStagedState,
   IAutoMovieStaging,
   IAutoMovieStagingCompilation,
   IAutoMovieStagingContinuation,
@@ -19,6 +20,7 @@ import { createBarrierStaging } from "../test/createBarrierStaging";
 import { program } from "../test/program";
 import type { ICompilationInput } from "./ICompilationInput";
 import { keepCompilation } from "./keepCompilation";
+import { readJoin } from "./readJoin";
 import { recordCompilation } from "./recordCompilation";
 
 type Kept = Awaited<ReturnType<typeof keepCompilation>>;
@@ -127,10 +129,11 @@ function open(declarations: readonly IAutoMovieDeclaration[], props: {
   return {
     db, runs,
     keep(storage, { id = "slide", local, continues } = {}): Promise<Kept> {
+      const { state, findings } = readJoin(continues);
       return keepCompilation({
         database: db, identity: props.anonymous ? undefined : identity, compile, storage,
         request: { run: db.bind("", local ? [local] : []) },
-        input: { id, scope: [], continues: continues ?? null },
+        input: { id, scope: [], continues: state }, told: findings,
       });
     },
     ask(id): IAutoMovieStagingCompilation {
@@ -142,12 +145,10 @@ function open(declarations: readonly IAutoMovieDeclaration[], props: {
   };
 }
 
-/** Where the block of a motion of straight pieces stands at a second. */
-function placeAt({ motion, second }: IAutoMovieStagingContinuation): number {
-  const { times, coefficients } = motion.curves[0]!;
-  // The last piece that begins before the second.
-  const piece: number = Math.max(0, times.subarray(0, -1).filter((time) => time < second).length - 1);
-  return coefficients[12 * piece]! + (second - times[piece]!) * coefficients[12 * piece + 1]!;
+/** Where the block stands along its way in the state that was handed on. */
+function placeAt({ bodies: [body] }: IAutoMovieStagedState): number {
+  assert.ok(body?.sample.type === "present");
+  return body.sample.frames[0]!;
 }
 
 function accept(kept: Kept, type: "restored" | "rebuilt"): NonNullable<Kept["value"]> {
@@ -312,10 +313,28 @@ describe("Using a stored compilation that goes on from another motion", (): void
     accept(await open([slide(1)]).keep(storage), "rebuilt");
   });
 
-  test("waits for the function that reads the state just before a second: a change after the join leaves it good", async (): Promise<void> => {
+  test("a change after the join leaves it good", async (): Promise<void> => {
     const storage: ReturnType<typeof createStorage> = createStorage();
     accept(await open([slide(1)]).keep(storage, { continues: before(1, 2) }), "rebuilt");
     accept(await open([slide(1)]).keep(storage, { continues: before(1, 9) }), "restored");
+  });
+
+  test("a second behind the end goes on from the end, and only this request is told so", async (): Promise<void> => {
+    const storage: ReturnType<typeof createStorage> = createStorage();
+    const kept: Kept = await open([slide(1)]).keep(storage, { continues: { ...before(1, 2), second: 5 } });
+    assert.ok(!kept.success && kept.value !== null);
+    assert.equal(endOf(kept.value.compilation), 3);
+    assert.deepEqual(kept.errors.map(({ kind, segments, value }) => [kind, segments, value]), [["range", ["continues", "second"], 5]]);
+    accept(await open([slide(1)]).keep(storage, { continues: { ...before(1, 2), second: 2 } }), "restored");
+  });
+
+  test("an earlier motion that cannot be read is told, and the staging is compiled without it", async (): Promise<void> => {
+    const { motion, second } = before(1, 2);
+    const damaged: IAutoMovieStagedMotion = { ...motion, orders: [] };
+    const kept: Kept = await open([slide(1)]).keep(createStorage(), { continues: { motion: damaged, second } });
+    assert.ok(!kept.success && kept.value !== null);
+    assert.equal(endOf(kept.value.compilation), 1);
+    assert.ok(kept.errors.every(({ kind, segments }) => kind === "damaged" && segments[0] === "continues"));
   });
 });
 

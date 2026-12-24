@@ -4,9 +4,9 @@ import type {
   IAutoMovieCompilerReference,
   IAutoMovieDeclaration,
   IAutoMovieRig,
+  IAutoMovieStagedState,
   IAutoMovieStaging,
   IAutoMovieStagingCompilation,
-  IAutoMovieStagingContinuation,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
@@ -42,11 +42,11 @@ export namespace AutoMovieCompilerStagingCompilation {
     readonly staging: IAutoMovieStaging;
 
     /**
-     * The motion at whose state it begins. A body of the same id and the same rig
-     * that states no `start` takes its state over, speeds and loose parts
+     * The state of an earlier motion at which it begins. A body of the same id and the
+     * same rig that states no `start` takes its state over, speeds and loose parts
      * included. Absent, nothing went before.
      */
-    readonly continues?: IAutoMovieStagingContinuation;
+    readonly continues?: IAutoMovieStagedState;
   }
 
   /** The installed compilation. A failure brings the motion too, unless there is nothing to draw. */
@@ -65,8 +65,8 @@ export namespace AutoMovieCompilerStagingCompilation {
    * asks for more time, runs a fixed number of rounds, and rounds that did not
    * settle are in the report.
    *
-   * A staging that continues a motion is compiled like any other one: the motion
-   * before it is read at one second and is not changed. A continued body that is
+   * A staging that continues a motion is compiled like any other one. It gets the
+   * state of that motion at one second and nothing else of it. A continued body that is
    * absent at that second, and one whose rig is another one, needs a `start`.
    *
    * Every stage is told to the observer of the session when it begins and ends,
