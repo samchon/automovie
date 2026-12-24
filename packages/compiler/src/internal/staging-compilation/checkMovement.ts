@@ -21,6 +21,8 @@ import { wantedWays } from "./wantedWays";
  *   nothing that moved since then keeps its answer.
  * @param moved Frames that are tested against where additions want them. While they are left out,
  *   these additions count as untested.
+ * @param until The second up to which it is played, when a leg ends before the staging does. The last look
+ *   then has to be `null`, because its answers reach further.
  * @returns The look with what it was asked of, so that the next one can begin at it.
  */
 export function checkMovement(
@@ -29,6 +31,7 @@ export function checkMovement(
   step: number | null,
   last: ILook | null,
   moved: readonly IMovedFrame[] = [],
+  until: number = Infinity,
 ): IAutoMovieStagingResult<ILook> {
   const { passes, staging, reads, schedule } = timed;
   const ways: IAutoMovieStagingResult<readonly AutoMovieKinematicsBaseChecking.IWanted[]> = wantedWays(
@@ -75,7 +78,7 @@ export function checkMovement(
       ),
       interval: {
         start: schedule.seconds[timed.begin]!,
-        end: schedule.seconds[1]!,
+        end: Math.min(until, schedule.seconds[1]!),
       },
       last,
     },

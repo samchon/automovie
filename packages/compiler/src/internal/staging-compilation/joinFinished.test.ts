@@ -38,7 +38,7 @@ const pieces = (body: number, start: number, end: number, value: number, rate: n
 /** A movement that states nothing but some curves. */
 const finishedOf = (entries: readonly IAutoMovieResolvedPieces[], rest: Partial<IFinished> = {}): IFinished => ({
   movement: { stated: [], led: [], taken: [], added: EMPTY_LAYER, corrections: [], raised: [], moved: [], masses: [], pieces: entries, slips: [], runs: [], outside: EMPTY_OUTSIDE },
-  loose: [], held: [], rounds: [], assumed: [], untested: [], told: [], ...rest,
+  loose: [], held: [], rounds: [], assumed: [], untested: [], violations: [], told: [], ...rest,
 });
 
 const runOf = (body: number, start: number, end: number, laid: readonly IAutoMovieResolvedPieces[] = []): ILooseRun => ({
@@ -86,6 +86,30 @@ describe("Finished movement in front of a new leg", (): void => {
     const rows = [["early", 0.5, "box"], ["late", 2, "box"], ["other", 2, "cart"], ["times", 2, null], ["always", null, null]] as const;
     const all: IFinished = finishedOf([], { told: rows.map(([reason, second, body]) => ({ finding: told(reason), second, bodies: body === null ? [] : [body] })) });
     assert.deepEqual(cutFinished(all, plan, new Set([BOX]), 1).told.map(({ finding }) => finding.reason), ["early", "other", "always"]);
+  });
+});
+
+describe("What a check found missed in legs", (): void => {
+  const plan: ITimed = goes("a");
+  const missed = (body: number, start: number, end: number): IFinished["violations"][number] => ({
+    of: { type: "limit", body: plan.staging.bodies[body]!.id, part: "root", field: "support", limit: { value: 0, unit: "m" } },
+    statement: -1, bodies: Int32Array.of(body), interval: { start, end }, worst: end, remains: { value: -0.1, unit: "m" },
+  });
+
+  test("the leg before keeps what lies before the second, of any body, and the leg behind tells the rest", (): void => {
+    const front = cutFinished(finishedOf([], { violations: [missed(0, 0, 1), missed(BOX, 0.5, 1), missed(0, 1, 2)] }), plan, new Set([BOX]), 1);
+    const behind = finishedOf([], { violations: [missed(0, 1, 3)] });
+    const { violations } = joinFinished({ front, behind, timed: plan, bodies: new Set([BOX]), second: 1 });
+    assert.deepEqual(violations, [missed(0, 0, 1), missed(BOX, 0.5, 1), missed(0, 1, 3)]);
+  });
+
+  test("it follows the numbers of its bodies, and goes with the last of them", (): void => {
+    const pair = { ...missed(0, 0, 1), bodies: Int32Array.of(0, 1) };
+    const statements: Int32Array = new Int32Array(plan.staging.statements.length).fill(-1);
+    const { violations } = renumberFinished(
+      finishedOf([], { violations: [pair, missed(1, 0, 1), { ...pair, statement: 0 }] }), { bodies: Int32Array.of(1, -1, 0), statements }, plan.schedule.phases,
+    );
+    assert.deepEqual(violations.map(({ bodies }) => [...bodies]), [[1]]);
   });
 });
 

@@ -43,6 +43,7 @@ export function joinFinished(props: {
     rounds: [...front.rounds, ...behind.rounds],
     assumed: distinct([...front.assumed, ...behind.assumed]),
     untested: distinct([...front.untested, ...behind.untested]),
+    violations: [...front.violations, ...behind.violations],
     told: [...front.told, ...behind.told],
   };
 

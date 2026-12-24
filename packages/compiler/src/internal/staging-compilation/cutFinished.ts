@@ -82,6 +82,10 @@ export function cutFinished(
     untested: finished.untested.flatMap((one) =>
       shorten(one, isAgainstBegun(one.of)),
     ),
+    // The leg behind tests every body from its begin on.
+    violations: finished.violations.filter(
+      ({ interval }) => interval.start < second,
+    ),
     told: finished.told.filter(
       (one) => one.second === null || one.second < second || (one.bodies.length > 0 && !one.bodies.some((
         id,

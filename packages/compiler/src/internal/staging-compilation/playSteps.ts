@@ -364,13 +364,17 @@ export function playSteps(
       movement.moved.every(({ wanted }) =>
         wanted.every((one) => known.includes(one)),
       );
-    const judge = (): Pick<ILook, "checked" | "distances"> => {
+    const judge = (
+      last: ILook | null,
+      until?: number,
+    ): Pick<ILook, "checked" | "distances"> => {
       const only: ReturnType<typeof checkMovement> = checkMovement(
         timed,
         movement,
         null,
-        look,
+        last,
         movement.moved,
+        until,
       );
       if (only.success) return only.value;
       only.errors.forEach(tellAt(timed.passes, []));
@@ -379,8 +383,13 @@ export function playSteps(
         distances: measureClearance(timed, movement, null, null).value!,
       };
     };
-    const { checked, distances } =
-      look !== null && isWhole(look) ? look : judge();
+    const whole: ReturnType<typeof judge> =
+      look !== null && isWhole(look) ? look : judge(look);
+    // The next leg moves on otherwise, so a miss across its begin is measured again up to there.
+    const isCrossed: boolean = whole.checked.violations.some(
+      ({ interval }) => interval.start < end && end < interval.end,
+    );
+    const { checked, distances } = isCrossed ? judge(null, end) : whole;
     const loaded: ReturnType<typeof findLoaded> = findLoaded(
       timed,
       known,

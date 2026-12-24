@@ -205,6 +205,7 @@ export function playLegs(props: {
         rounds: played.rounds,
         assumed: played.assumed,
         untested: played.checked.untested,
+        violations: played.checked.violations,
         told: placeTold(staging, timed, told),
       },
     );
@@ -248,7 +249,7 @@ export function playLegs(props: {
       ) => ({ finding, second: null }))).map(
         ({ finding }) => finding,
       );
-      const { movement, held, rounds, assumed, untested } = whole;
+      const { movement, held, rounds, assumed, untested, violations } = whole;
       return {
         success: true,
         value: {
@@ -257,7 +258,7 @@ export function playLegs(props: {
             type: "played",
             movement,
             tracks: played.tracks,
-            checked: { ...played.checked, untested },
+            checked: { ...played.checked, untested, violations },
             held,
             rounds,
             assumed,

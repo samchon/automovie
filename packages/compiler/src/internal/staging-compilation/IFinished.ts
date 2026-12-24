@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieResolvedViolation,
   IAutoMovieStagingHeld,
   IAutoMovieStagingReportRound,
 } from "@automovie/interface";
@@ -30,6 +31,12 @@ export interface IFinished {
 
   /** What could not be tested. */
   readonly untested: readonly AutoMovieKinematicsBaseChecking.IUntested[];
+
+  /**
+   * What the check found missed, each leg up to the second at which it ended. So the worst second and
+   * what is missing there belong to the movement that is played.
+   */
+  readonly violations: readonly IAutoMovieResolvedViolation[];
 
   /** What was told, at its places in the declaration. */
   readonly told: readonly ITold[];

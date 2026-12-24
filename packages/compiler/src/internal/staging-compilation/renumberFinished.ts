@@ -113,6 +113,16 @@ export function renumberFinished(
       return statement === -1 ? [] : [{ ...one, statement }];
     }),
     untested: finished.untested,
+    violations: finished.violations.flatMap((one) => {
+      const statement: number = numberOf(one.statement);
+      const concerned: Int32Array = one.bodies.map((body) => bodies[body]!).filter(
+        (body) => body !== -1,
+      );
+      return (one.statement !== -1 && statement === -1) ||
+        concerned.length === 0
+        ? []
+        : [{ ...one, statement, bodies: concerned }];
+    }),
     told: finished.told,
   };
 }

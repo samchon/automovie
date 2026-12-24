@@ -87,6 +87,7 @@ export function playStaging(
     rounds: played.rounds,
     measured,
     untested: played.checked.untested,
+    violations: played.checked.violations,
     assumed: [
       ...timed.hurried.map((statement) => ({ statement, what: { type: "duration" as const } })),
       ...played.assumed,
