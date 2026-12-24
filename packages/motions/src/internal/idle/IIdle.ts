@@ -22,4 +22,13 @@ export interface IIdle extends Omit<ICarriage, "moments" | "swings"> {
    * absent. The longest waits with all habits fit into `hold`.
    */
   readonly habits?: readonly AutoMovieMotionHumanFidget.IHabit[];
+
+  /**
+   * How often the habits come in turn, for a long `hold`; once when absent. The names of a
+   * later turn end in its number, as `shiver2` after `shiver`. All turns fit into `hold`.
+   *
+   * @minimum 1
+   * @multipleOf 1
+   */
+  readonly rounds?: number;
 }

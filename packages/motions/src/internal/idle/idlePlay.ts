@@ -25,9 +25,12 @@ const YIELDED = ["head", "leftHand", "rightHand", "leftArm", "rightArm", "trunkT
  */
 export function idlePlay(props: idlePlay.IProps): IAutoMovieMotionHumanPlay {
   const { name, base, besides = [], names = {}, manner } = props;
-  const { hold, habits = [], swings = [], ...bearing } = props.idle;
+  const { hold, habits = [], rounds = 1, swings = [], ...bearing } = props.idle;
   const { clock, operations } = AutoMovieMotionHumanFidget.over({
-    ...bearing, length: hold, habits, swings: pacedSwings(swings, hold - bearing.settle - bearing.release),
+    ...bearing, length: hold,
+    habits: Array.from({ length: rounds }, (_, round) =>
+      habits.map((habit) => round === 0 ? habit : { ...habit, name: `${habit.name}${round + 1}` })).flat(),
+    swings: pacedSwings(swings, hold - bearing.settle - bearing.release),
   });
   return {
     name,

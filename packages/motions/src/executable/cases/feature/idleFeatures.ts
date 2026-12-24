@@ -152,15 +152,27 @@ function shivering(): readonly IMotionFeatureCase[] {
       },
     ],
   };
-  return (Object.keys(promises) as (keyof typeof promises)[]).map((severity) => scene({
-    name: `idle-cold-${severity}`,
-    play: Idle.coldShiver({ ...Idle.COLD[severity], hold: 6 }),
-    layers: Idle.LAYERS.cold,
-    promises: [
-      ...PLANTED, actingShows("eyeSquintLeft", "carried", 0.4), bends("chest", "flexion", "start", "carried", 3),
-      ...promises[severity],
-    ],
-  }));
+  return [
+    ...(Object.keys(promises) as (keyof typeof promises)[]).map((severity) => scene({
+      name: `idle-cold-${severity}`,
+      play: Idle.coldShiver({ ...Idle.COLD[severity], hold: 6 }),
+      layers: Idle.LAYERS.cold,
+      promises: [
+        ...PLANTED, actingShows("eyeSquintLeft", "carried", 0.4), bends("chest", "flexion", "start", "carried", 3),
+        ...promises[severity],
+      ],
+    })),
+    // Twice as long in the cold: the fits and the rub come round again.
+    scene({
+      name: "idle-cold-long",
+      play: Idle.coldShiver({ ...Idle.COLD.freezing, hold: 12, rounds: 2 }),
+      layers: Idle.LAYERS.cold,
+      promises: [
+        ...PLANTED, actingOrder("carried", "shiverHeld", "rubHeld", "shiverAgainHeld", "shiver2Held", "rub2Held", "shiverAgain2Held", "carriedEnd"),
+        ...["shiver", "shiverAgain", "shiver2", "shiverAgain2"].map((fit) => trembles(fit, 0.9)),
+      ],
+    }),
+  ];
 }
 
 /** The moods on a dining chair, and a slouch into an armchair. */

@@ -83,7 +83,7 @@ export namespace captureFeatureCases {
     "everyday-step": ["standing-step-over-*"],
     "everyday-brace": ["standing-brace-*"],
     "everyday-type": ["everyday-type-*"],
-    "everyday-stance": ["everyday-swipe-*", "everyday-lean-*", "everyday-head-tilt-*", "everyday-shift-weight-*", "reach-point-at"],
+    "everyday-stance": ["everyday-stand", "everyday-sit", "everyday-seated-hold", "everyday-pat-*", "surface-wipe-*", "everyday-swipe-*", "everyday-lean-*", "everyday-head-tilt-*", "everyday-shift-weight-*", "reach-point-at"],
     "everyday-kneel": [
       "standing-take-a-knee-*", "standing-kneel-sit", "kneel-*", "transition-kneel-briefly", "transition-squat-sit",
     ],

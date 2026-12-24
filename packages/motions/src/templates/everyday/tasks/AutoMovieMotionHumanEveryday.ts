@@ -289,14 +289,34 @@ export namespace AutoMovieMotionHumanEveryday {
     };
   }
 
-  /** Tilt, hold and return in three equal parts of the authored duration. */
-  export function headTilt(props: IAutoMovieMotionHumanHeadTilt & { duration: number }): IAutoMovieMotionHumanPlay {
-    const third: IAutoMovieMotionHumanPhases.Length = { type: "part", of: props.duration, share: 1 / 3 };
+  /** A head tilt that takes one duration in three equal parts, or each part's own seconds. */
+  export type IHeadTilt = Omit<IAutoMovieMotionHumanHeadTilt, "duration"> & (
+    | {
+        /**
+         * Seconds of the tilt, the hold and the return together, a third for each.
+         *
+         * @minimum 0.6
+         */
+        readonly duration: number;
+        readonly pace?: never;
+      }
+    | {
+        readonly duration?: never;
+
+        /** Seconds of the tilt, the hold and the return. Those of the tilt and the return are longer than 0. */
+        readonly pace: Readonly<Record<"rise" | "hold" | "fall", number>>;
+      }
+  );
+
+  /** Tilt the head toward a shoulder, hold it there and return. */
+  export function headTilt(props: IHeadTilt): IAutoMovieMotionHumanPlay {
+    const length = (part: "rise" | "hold" | "fall"): IAutoMovieMotionHumanPhases.Length =>
+      props.pace === undefined ? { type: "part", of: props.duration, share: 1 / 3 } : props.pace[part];
     return action("headTilt", {
       phases: [
-        { name: "strokeStart", length: third, fixed: true },
-        { name: "stroke", length: third, still: true },
-        { name: "strokeEnd", length: third, fixed: true },
+        { name: "strokeStart", length: length("rise"), fixed: true },
+        { name: "stroke", length: length("hold"), still: true },
+        { name: "strokeEnd", length: length("fall"), fixed: true },
       ],
       names: { start: "ready", strokeEnd: "relax" },
       ...(props.manner === undefined ? {} : { manner: props.manner }),
@@ -320,8 +340,10 @@ export namespace AutoMovieMotionHumanEveryday {
   /**
    * Turn to the target and return over the entered support.
    *
-   * A look without a `cue` or a `field` starts from what the performer already
-   * sees, {@link BINOCULAR_FIELD}.
+   * Nobody turns to what they have not noticed, so a target outside the field is
+   * refused unless a `cue` calls to it. The field is {@link BINOCULAR_FIELD} when `field`
+   * is absent and there is no `cue`; a wider one lets the performer turn to what they know
+   * is there.
    */
   export function look(props: ILook): IAutoMovieMotionHumanPlay {
     return gaze("look", props.cue === undefined ? { field: BINOCULAR_FIELD, ...props } : props);

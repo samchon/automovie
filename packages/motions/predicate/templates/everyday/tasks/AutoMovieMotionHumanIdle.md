@@ -32,7 +32,7 @@ The same standing composition is used, with hands and habits required. A fit is 
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-A fit states how many tremors it has and between which seconds it may last. The rate is not computed here. The preset's comment gives the range that follows from those numbers.
+A fit states how many tremors it has and between which seconds it may last. The rate is not computed here. The preset's comment gives the range that follows from those numbers. How often the habits come round in a long hold is a parameter, and a hold too short for them is refused by the clock.
 
 A fit of shivers lasts a time the compiler draws, and its nine tremors do not follow that time. Repair: when the engine repeats a movement at a rate, state the tremors a second.
 
@@ -40,7 +40,7 @@ A fit of shivers lasts a time the compiler draws, and its nine tremors do not fo
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The cases `idle-cold-chilly`, `idle-cold-shivering` and `idle-cold-freezing` ask for a chest that is bent further at the far end of a tremor than between two of them, in each fit. They ask for hands in the pockets, on the upper arms, and for palms that reach the elbows in the middle of a rub.
+The cases `idle-cold-chilly`, `idle-cold-shivering` and `idle-cold-freezing` ask for a chest that is bent further at the far end of a tremor than between two of them, in each fit. They ask for hands in the pockets, on the upper arms, and for palms that reach the elbows in the middle of a rub. `idle-cold-long` holds twice as long with two rounds and asks for every fit of both.
 
 Unproven: the cases are written, not run. Repair: run them when the engine is finished.
 

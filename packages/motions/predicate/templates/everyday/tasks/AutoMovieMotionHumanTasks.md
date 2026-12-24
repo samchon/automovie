@@ -264,7 +264,7 @@ One `Reach.both` brings the two palms to their frames over a kneel that is requi
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Both frames and both lengths are parameters. The trunk may lean for each reach, because the weight of a press comes from above it.
+Both frames, both lengths and what the body does for a palm beyond the arm are parameters. The trunk leans when the author names no recourse, as the parameter says, because the weight of a press comes from above it.
 
 - satisfied: true
 

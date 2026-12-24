@@ -1,5 +1,6 @@
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 
+import { sided } from "../../../internal/social-act/sided";
 import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
@@ -53,6 +54,14 @@ function crouch(
           ...(depth === "full" ? HIGH_FLEXION : { maximum: HIGH_FLEXION.minimum }),
         }),
       ),
+      // Each palm bears on its own thigh while the body is lowest.
+      ...(["left", "right"] as const).flatMap((side): readonly IMotionFeaturePromise[] => [
+        { type: "contact", part: `${side}Hand`, open: true, during: { type: "between", from: "lowest", to: "ascend" } },
+        {
+          type: "apart", a: { type: "region", region: sided("palm", side) }, b: { type: "region", region: sided("thighFront", side) },
+          per: { measures: ["thigh"] }, maximum: 0.35, during: lowest,
+        },
+      ]),
     ],
   };
 }

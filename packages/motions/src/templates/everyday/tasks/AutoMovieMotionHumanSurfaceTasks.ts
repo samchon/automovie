@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionFrameTargetProportional,
   IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanPhasesDefault,
   IAutoMovieMotionHumanPlay,
@@ -35,6 +36,12 @@ export namespace AutoMovieMotionHumanSurfaceTasks {
     speed: number | IAutoMovieMotionHumanPhasesDefault;
     approachSeconds: number;
     recoverSeconds: number;
+
+    /**
+     * What the body does, in order, for a stroke beyond the arm; the trunk leans when absent,
+     * and an empty list refuses such a stroke.
+     */
+    recourse?: readonly IAutoMovieMotionHumanDefault.Recourse[];
     manner?: IAutoMovieMotionManner;
     balance?: IAutoMovieMotionHumanBalance;
   }
@@ -73,7 +80,7 @@ export namespace AutoMovieMotionHumanSurfaceTasks {
         operands: { stance: AutoMovieMotionHumanBase.stand() },
         groups: {
           wipe: [AutoMovieMotionHumanReach.arm<string>({
-            side: p.hand, back: "end", recourse: ["lean"],
+            side: p.hand, back: "end", recourse: p.recourse ?? ["lean"],
             stages: [{
               type: "trace", effector, frame, path, align: "contact",
               ...(contact === undefined ? {} : { contact }), start, end,

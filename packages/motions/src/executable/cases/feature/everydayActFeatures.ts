@@ -21,13 +21,137 @@ import { actingAt, actingDuring, actingEvent, actingOrder } from "./actingCase";
 
 const { at, fixture } = socialActCase;
 
-/** A swipe over a screen, a line typed on a keyboard, and a body leant on a wall or a counter. */
+/**
+ * A quiet stand, a seat taken and a turn on it, a swipe over a screen, a line typed on a
+ * keyboard, a body leant on a wall or a counter, and a patted table.
+ */
 export function everydayActFeatures(): readonly IMotionFeatureCase[] {
   return [
+    standing(), sittingDown(), turningSeated(),
     ...(["right", "left"] as const).map(swiping),
-    typing("standing"), typing("seated"),
+    typing("standing"), typing("seated"), typing("standing", { key: 5, duration: 0.8 }),
     leaning("back"), leaning("forearm"),
+    ...(["right", "left"] as const).map(patting),
   ];
+}
+
+/** Both feet bear where they are and the body stays over them for the asked seconds. */
+function standing(): IMotionFeatureCase {
+  const hold = 2;
+  const all = actingDuring("start", "end");
+  return {
+    ...CAST,
+    name: "everyday-stand",
+    composition: AutoMovieMotionHumanChain.subject("a", here()).play({ id: "act", ...AutoMovieMotionHumanEveryday.stand({ hold }) }),
+    promises: [
+      { type: "last", from: actingEvent("start"), to: actingEvent("end"), minimum: hold - FRAME, maximum: hold + FRAME },
+      ...(["left", "right"] as const).flatMap((side): readonly IMotionFeaturePromise[] => [
+        { type: "contact", part: `${side}Foot`, kind: "plant", open: true, during: all },
+        {
+          type: "travel", point: { type: "socket", socket: sided("sole", side) }, from: actingEvent("start"), to: actingEvent("end"),
+          maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
+        },
+        { type: "apart", on: "floor", a: { type: "mass" }, b: { type: "socket", socket: sided("sole", side) }, during: all, per: { measures: ["footLength"] }, maximum: 1 },
+      ]),
+      { type: "end", base: "standing" },
+    ],
+  };
+}
+
+/** The hips go down onto the chair, which bears from the contact on, and the feet stay. */
+function sittingDown(): IMotionFeatureCase {
+  const seconds = { descent: 0.9, forward: 0.6, settle: 0.5, hold: 0.5 } as const;
+  return {
+    ...CAST,
+    name: "everyday-sit",
+    fitted: (body) => ({
+      props: satDown(body).props,
+      composition: AutoMovieMotionHumanChain.subject("a", here()).play({
+        id: "act", ...AutoMovieMotionHumanEveryday.sit({ ...seconds, seat: { type: "site", entity: "chair", site: "seat" } }),
+      }),
+    }),
+    promises: [
+      actingOrder("seatContact", "seated"),
+      { type: "contact", part: "seat", with: "chair", open: false, during: actingAt("start") },
+      { type: "contact", part: "seat", with: "chair", open: true, during: actingDuring("seatContact", "end") },
+      {
+        type: "travel", measure: "height", point: { type: "joint", bone: "hips" }, from: actingEvent("start"), to: actingEvent("seated"),
+        per: { measures: ["thigh"] }, maximum: -0.7,
+      },
+      ...FEET_STAY,
+      { type: "end", base: "seated" },
+    ],
+  };
+}
+
+/** On a chair the chest turns and the head tilts and looks by what is asked, together there and together back. */
+function turningSeated(): IMotionFeatureCase {
+  const pace = { rise: 0.5, hold: 0.8, fall: 0.6 } as const;
+  const target: IAutoMovieVector3 = { x: 1.2, y: 1.2, z: 2 };
+  const settled = actingAt("settled");
+  /** The right shoulder ahead of the left one, which a turn to the left brings. */
+  const turned = (event: string, range: IMotionFeaturePromise.IRange): IMotionFeaturePromise => ({
+    type: "past", as: "share", point: { type: "region", region: "shoulderRight" }, of: { type: "region", region: "shoulderLeft" },
+    along: { x: 0, y: 0, z: 1 }, during: actingAt(event), ...range,
+  });
+  return {
+    ...CAST,
+    name: "everyday-seated-hold",
+    fitted(body) {
+      const { chain, props } = satDown(body);
+      return {
+        props,
+        composition: chain.play({
+          id: "act", ...AutoMovieMotionHumanEveryday.seatedHold({ ...pace, yaw: 20, tilt: 12, gaze: { type: "world", transform: at(target.x, target.y, target.z) } }),
+        }),
+      };
+    },
+    promises: [
+      actingOrder("settled", "relax"),
+      { type: "last", from: actingEvent("settled"), to: actingEvent("relax"), minimum: pace.hold - FRAME, maximum: pace.hold + FRAME },
+      // The sine of 20 degrees, within 5 degrees.
+      turned("settled", { minimum: 0.25, maximum: 0.43 }),
+      turned("end", { minimum: -0.05, maximum: 0.05 }),
+      ...(["leftEye", "rightEye"] as const).map((bone): IMotionFeaturePromise => ({
+        type: "aim", bone, at: { type: "world", point: target }, during: settled, maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE_ATTITUDE,
+      })),
+      {
+        type: "past", as: "share", point: { type: "region", region: "crown" }, of: { type: "region", region: "chin" },
+        along: { x: 1, y: 0, z: 0 }, during: settled, minimum: 0.05,
+      },
+      { type: "contact", part: "seat", with: "chair", open: true, during: actingDuring("start", "end") },
+      { type: "travel", point: { type: "joint", bone: "hips" }, from: actingEvent("start"), to: actingEvent("settled"), maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE },
+      ...FEET_STAY,
+      { type: "end", base: "seated" },
+    ],
+  };
+}
+
+/** The flat palm comes down on its place as often as asked and never goes through it. */
+function patting(hand: AutoMovieHumanSide): IMotionFeatureCase {
+  const count = 3;
+  const clear = 0.08;
+  const spot: IAutoMovieVector3 = { x: hand === "right" ? -0.2 : 0.2, y: 0.9, z: 0.35 };
+  const palm = { type: "region", region: sided("palm", hand) } as const;
+  const on = { type: "world", point: spot } as const;
+  return {
+    ...CAST,
+    name: `everyday-pat-${hand}`,
+    composition: AutoMovieMotionHumanChain.subject("a", here()).play({
+      id: "act",
+      ...AutoMovieMotionHumanEveryday.patSurface({
+        hand, count, cycleSeconds: 0.5, hold: 0.3,
+        above: { type: "world", transform: at(spot.x, spot.y + clear, spot.z) }, target: { type: "world", transform: at(spot.x, spot.y, spot.z) },
+      }),
+    }),
+    promises: [
+      { type: "touches", a: palm, b: on, count, during: actingDuring("start", "end") },
+      { type: "last", from: actingEvent("ready"), to: actingEvent("rest"), minimum: 0.5 * (count - 1) },
+      { type: "past", point: palm, of: on, along: { x: 0, y: 1, z: 0 }, during: actingDuring("ready", "rest"), minimum: -AutoMovieGeometryFilmToleranceOperations.FILM_SITE },
+      ...FEET_STAY,
+      { type: "end", base: "standing" },
+    ],
+  };
 }
 
 /** The index pad meets the glass where the swipe starts, stays on it to where it ends, and the hand goes home. */
@@ -66,14 +190,20 @@ function swiping(hand: AutoMovieHumanSide): IMotionFeatureCase {
 
 /**
  * Every letter is struck by the finger that owns it in touch typing, on its own key and
- * no deeper than a key goes, the keyboard at the height of the bent elbow.
+ * no deeper than a key goes, the keyboard at the height of the bent elbow. A pause puts its
+ * seconds between two of them.
  */
-function typing(base: "standing" | "seated"): IMotionFeatureCase {
+function typing(base: "standing" | "seated", pauseAfter?: { key: number; duration: number }): IMotionFeatureCase {
   return {
     ...CAST,
-    name: `everyday-type-${base}`,
+    name: `everyday-type-${pauseAfter === undefined ? base : "pause"}`,
     fitted(body) {
-      const play = { id: "act", ...AutoMovieMotionHumanEveryday.typeText({ keyboard: "keyboard", text: LINE.map(([key]) => key).join("") }) };
+      const play = {
+        id: "act",
+        ...AutoMovieMotionHumanEveryday.typeText({
+          keyboard: "keyboard", text: LINE.map(([key]) => key).join(""), ...(pauseAfter === undefined ? {} : { pauseAfter }),
+        }),
+      };
       const reach: number = body.forearm + body.hand / 2;
       if (base === "standing")
         return {
@@ -90,6 +220,9 @@ function typing(base: "standing" | "seated"): IMotionFeatureCase {
     },
     promises: [
       { type: "order", instants: LINE.map((_, i) => actingEvent(press(i))) },
+      ...(pauseAfter === undefined ? [] : [{
+        type: "last" as const, from: actingEvent(press(pauseAfter.key - 1)), to: actingEvent(press(pauseAfter.key)), minimum: pauseAfter.duration,
+      }]),
       ...LINE.flatMap(([key, tip], i): IMotionFeaturePromise[] => {
         const cap = { type: "site", prop: "keyboard", site: key } as const;
         const during = actingAt(press(i));
@@ -187,5 +320,11 @@ const STROKE: number = 0.04;
 const FRAME: number = 1 / 24;
 
 const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+
+/** Both soles end where they stood. */
+const FEET_STAY: readonly IMotionFeaturePromise[] = (["soleLeft", "soleRight"] as const).map((socket) => ({
+  type: "travel", point: { type: "socket", socket }, from: actingEvent("start"), to: actingEvent("end"),
+  maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
+}));
 
 const CAST = { location: here(), performers: [{ subject: "a", body: "m-average" }] } as const;

@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionFrameTargetHeld,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanCustody,
+  IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPartEntered,
@@ -380,7 +381,7 @@ export namespace AutoMovieMotionHumanTasks {
   export function cprReach(p: ICprReach): IAutoMovieMotionHumanPlay {
     function palm(side: AutoMovieHumanSide, target: IAutoMovieMotionFrameTarget) {
       return AutoMovieMotionHumanReach.arm({
-        side, recourse: ["lean"],
+        side, recourse: p.recourse ?? ["lean"],
         stages: [{
           type: "goal", start: "handsPlaced", end: "end",
           goal: { effector: { type: "hand", side }, target, align: "frame" },
@@ -659,6 +660,11 @@ export namespace AutoMovieMotionHumanTasks {
     reachSeconds: number;
     /** Seconds to hold the hand stack. */
     holdSeconds: number;
+    /**
+     * What the body does, in order, for a palm beyond the arm; the trunk leans when absent,
+     * so that the shoulders come over the palms, and an empty list refuses such a palm.
+     */
+    recourse?: readonly IAutoMovieMotionHumanDefault.Recourse[];
   }
 
   /** A lying casualty's response under a separately placed pressing frame. */

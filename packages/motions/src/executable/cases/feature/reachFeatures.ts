@@ -104,6 +104,15 @@ export function reachFeatures(stage: IReachStage = {}): readonly IMotionFeatureC
           minimum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
         },
         {
+          // The arm goes straight ahead of its shoulder to the mark, which is at its height.
+          type: "past", as: "share",
+          point: { type: "region", subject: "a", region: "indexTipRight" },
+          of: { type: "region", subject: "a", region: "shoulderRight" },
+          along: { x: 0, y: 0, z: 1 },
+          during: { type: "at", instants: [{ type: "event", subject: "a", event: "point", action: "pointAt" }] },
+          minimum: 0.95,
+        },
+        {
           type: "travel",
           point: { type: "region", subject: "a", region: "indexTipRight" },
           from: { type: "film", bound: "start" },

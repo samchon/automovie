@@ -650,6 +650,9 @@ export namespace AutoMovieMotionHumanFace {
     };
   }
 
+  /** Seconds of one puff, measured, between 1.6 and 2.1. */
+  export const PUFF: IAutoMovieMotionHumanPhases.Length = SMOKE_PUFF;
+
   /**
    * Hold a cigarette at the lips for one puff.
    *
@@ -657,7 +660,7 @@ export namespace AutoMovieMotionHumanFace {
    */
   export function smoke(p: Omit<Hand, "hold"> & {
     /**
-     * Seconds of the puff; the measured 1.6 to 2.1 s when absent.
+     * Seconds of the puff; {@link PUFF} when absent.
      *
      * @minimum 0
      */
@@ -667,7 +670,7 @@ export namespace AutoMovieMotionHumanFace {
     | { prop?: never; target: Target }
   )): IAutoMovieMotionHumanPlay {
     const visit: Hand = {
-      ...p, hold: p.hold ?? SMOKE_PUFF,
+      ...p, hold: p.hold ?? PUFF,
     };
     return play("smoke", visit, "atMouth", 0, entry(p.hand, p.prop), [
       p.prop === undefined
@@ -784,7 +787,7 @@ export namespace AutoMovieMotionHumanFace {
     readonly cigarette: IAutoMoviePropRef<"mouth">;
 
     /**
-     * Seconds of the puff; the measured 1.6 to 2.1 s when absent.
+     * Seconds of the puff; {@link PUFF} when absent.
      *
      * @exclusiveMinimum 0
      */
@@ -960,7 +963,7 @@ export namespace AutoMovieMotionHumanFace {
   }
 
   function breathed(p: IInhaleExhale): IAutoMovieMotionHumanPlay {
-    const { hand, cigarette, puff = SMOKE_PUFF, rest, exhale, pace, manner } = p;
+    const { hand, cigarette, puff = PUFF, rest, exhale, pace, manner } = p;
     return workPlay({
       name: "strikeMatchAndSmokeCycle", decisive: "puffed", ...(manner === undefined ? {} : { manner }),
       beats: [{

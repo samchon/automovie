@@ -46,6 +46,30 @@ export function gazeFeatures(stage: IGazeStage = {}): readonly IMotionFeatureCas
     },
     ...(
       [
+        // Who knows what stands behind them turns to it without a cue.
+        ["known-place", AutoMovieMotionHumanEveryday.look({ target: world(at(120)), recruit: "trunk", field: 180, ...timing })],
+        ["over-shoulder", AutoMovieMotionHumanEveryday.overShoulderGlance({ target: world(at(120)), ...timing })],
+      ] as const
+    ).map(
+      ([name, play]): IMotionFeatureCase => ({
+        name: `gaze-look-${name}`,
+        location: here(),
+        performers: [PERFORMER],
+        composition: AutoMovieMotionHumanChain.subject("a").play({ id: "look", location: here(), ...play }),
+        promises: [
+          { type: "order", instants: ["gazeOn", "settled", END] },
+          ...facing(at(120), { type: "at", instants: ["settled"] }),
+          {
+            // The trunk turns to the left with it, so the right shoulder comes ahead of the left one.
+            type: "past", as: "share", point: { type: "region", region: "shoulderRight" }, of: { type: "region", region: "shoulderLeft" },
+            along: { x: 0, y: 0, z: 1 }, during: { type: "at", instants: ["settled"] }, minimum: 0.17,
+          },
+          { type: "end", base: "standing" },
+        ],
+      }),
+    ),
+    ...(
+      [
         ["eyes", 20, undefined],
         ["head", 80, "seen"],
       ] as const
