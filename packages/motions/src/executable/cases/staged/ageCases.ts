@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingBody } from "@automovie/interface";
+import type { AutoMovieHumanSide, IAutoMovieInstantReference } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
@@ -7,13 +7,13 @@ import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/test/staging/onPart";
-import { placeBox } from "../../../internal/test/staging/placeBox";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { FACES } from "./FACES";
 import { FINGERS } from "./FINGERS";
 import type { IStagedCase } from "./IStagedCase";
 import { asPerson } from "./asPerson";
 import { bodySeen as seen } from "./bodySeen";
+import { chairArms } from "./chairArms";
 import { companyCase } from "./companyCase";
 import { eyesOn } from "./eyesOn";
 import { floorWay } from "./floorWay";
@@ -51,12 +51,12 @@ export function ageCases(): readonly IStagedCase[] {
 
 /** Two bends ahead gather way, both hands bear until a second after the feet carry the body alone. */
 function rises(push: "armrests" | "thighs"): IStagedCase {
-  const pushing = push === "armrests" ? { meets: SIDES.map((side) => [`${side}Palm`, ARM[side], tilted(35)] as const) } : { meets: SIDES.map((side) => [`${side}Palm`, facing(onPart("a", `${side}ThighFront`)), tilted(50)] as const) };
+  const pushing = { meets: push === "armrests" ? chairArms.palms() : chairArms.onThighs() };
   const hands = onSides({ fingers: FINGERS.eased });
   const sat = (ahead: number) => ({ ...seatWay.gathered(ahead), hands, ...pushing });
   const up = seatWay.risen();
   const bowed = { ...up, chest: { z: 0.52 } };
-  return withArms(push === "armrests", seated(setCase(`age-careful-rise-${push}`, {
+  const shown = seated(setCase(`age-careful-rise-${push}`, {
     positions: [
       { ...sat(0.05), name: "braced", arrives: 0.9 },
       ...[1, 2].flatMap((n) => [{ ...sat(0.13), name: `rock${n}`, arrives: 0.5 }, { ...sat(0.05), name: `rockBack${n}`, arrives: 0.5 }]),
@@ -70,15 +70,16 @@ function rises(push: "armrests" | "thighs"): IStagedCase {
       seen.moved("sternum", "set/braced", "set/rock1", { least: 0.05 }, seen.AHEAD), seen.moved("sternum", "set/rock1", "set/rockBack1", { most: -0.05 }, seen.AHEAD),
       seen.moved(onPart("a"), "set/seatOff", "set/standing", { least: 0.2 }, seen.UP),
     ],
-  })));
+  }));
+  return push === "armrests" ? chairArms.beside(shown) : shown;
 }
 
 /** The hands bear before the seat does, and the way down takes its time. */
 function sits(): IStagedCase {
   const hands = onSides({ fingers: FINGERS.eased });
-  const meets = SIDES.map((side) => [`${side}Palm`, ARM[side], tilted(35)] as const);
+  const meets = chairArms.palms();
   const on = { ...seatWay.sitting(), hands, meets };
-  return withArms(true, seatWay.before(setCase("age-careful-sit", {
+  return chairArms.beside(seatWay.before(setCase("age-careful-sit", {
     positions: [
       { ...seatWay.lowering(0.4), hands, meets, name: "braced", arrives: 1.1 }, { ...seatWay.sitting(0.24), hands, meets, name: "seatContact", arrives: 1.9 },
       { ...on, name: "settled", arrives: 0.8 }, { ...on, name: "released", arrives: 0.6 }, { ...seatWay.sitting(), name: "rests", arrives: 0.6 },
@@ -176,25 +177,8 @@ function plops(): IStagedCase {
   });
 }
 
-/** The case with two posts beside the seat, as high as the arms of a chair. */
-function withArms(there: boolean, shown: IStagedCase, z: number = 0): IStagedCase {
-  if (!there) return shown;
-  const post = (side: AutoMovieHumanSide): IAutoMovieStagingBody => placeBox({
-    id: `${side} arm`, half: { x: 0.03, y: 0.33, z: 0.2 }, mass: null, at: { x: side === "left" ? 0.3 : -0.3, y: 0.33, z: z + 0.1 },
-  });
-  return {
-    name: shown.name,
-    stage: () => {
-      const { bodies, ...stage } = shown.stage();
-      return { ...stage, bodies: [...bodies, ...SIDES.map(post)] };
-    },
-  };
-}
-
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 
-/** Where each palm bears on its post. */
-const ARM: Readonly<Record<AutoMovieHumanSide, IAutoMovieFrameReference>> = { left: facing(onPart("left arm", "top")), right: facing(onPart("right arm", "top")) };
 const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);
 const HANGING = [0, 5] as const;
 
