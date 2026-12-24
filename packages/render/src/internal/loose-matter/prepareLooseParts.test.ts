@@ -72,6 +72,26 @@ describe("prepareLooseParts", (): void => {
     assert.deepEqual([3, 4, 5].map((vertex) => row(cloth, "uv", vertex)), [[0, 0], [1, 1], [0, 1]]);
   });
 
+  test("hides every part that the matter is, and lets a part on it follow its points", (): void => {
+    const { object, flag } = drawnFlag();
+    const hem: THREE.Mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.1), flag.material);
+    const badge: THREE.Mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.1), new THREE.MeshStandardMaterial());
+    badge.position.set(1, 0, 0.25);
+    object.add(hem, badge);
+    const loose = { ...FLAG, parts: ["flag", "hem"], carries: [{ part: "badge", points: [{ index: 1, weight: 1 }] }] } as IAutoMovieRigLoose;
+    const matter: ILooseParts = prepareLooseParts({ object, parts: new Map([["flag", flag], ["hem", hem], ["badge", badge]]) }, rigOf(loose), new THREE.Matrix4());
+    // A quarter turn about x takes y to z and z to -y.
+    matter.write({ loose: [Float32Array.of(0, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1)], cells: [null] });
+    assert.deepEqual([flag.visible, hem.visible, badge.visible], [false, false, true]);
+    // The points are 32-bit, and the attitude is fitted to them.
+    for (const [i, value] of [1, -0.25, 0].entries())
+      assert.ok(Math.abs(badge.position.getComponent(i) - value) <= 1e-6, badge.position.toArray().join(" "));
+    assert.ok(Math.abs(badge.quaternion.x - Math.SQRT1_2) <= 1e-6, badge.quaternion.toArray().join(" "));
+
+    matter.write({ loose: [new Float32Array(0)], cells: [null] });
+    assert.deepEqual([flag.visible, hem.visible, badge.position.toArray()], [true, true, [1, 0, 0.25]]);
+  });
+
   test("states the solids of a cord for the checks, by its cells and its radius", (): void => {
     const object: THREE.Group = new THREE.Group();
     const rope = {

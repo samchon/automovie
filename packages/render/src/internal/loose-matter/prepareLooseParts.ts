@@ -15,7 +15,9 @@ import { isMesh } from "../three-kinds/isMesh";
 import type { ILooseParts } from "./ILooseParts";
 import type { ILooseSurface } from "./ILooseSurface";
 import type { IPaint } from "./IPaint";
+import type { ICarriedParts } from "./ICarriedParts";
 import { cutPaint } from "./cutPaint";
+import { followCarriedParts } from "./followCarriedParts";
 import { looseCord } from "./looseCord";
 import { looseSheet } from "./looseSheet";
 import { looseVolume } from "./looseVolume";
@@ -26,10 +28,11 @@ import { readPaint } from "./readPaint";
  * each sample.
  *
  * The matter itself is drawn: a sheet in its thickness, a cord in its radius, a volume
- * by its surface, all by the cells of the sample, so a cut opens where it runs. The part
- * of the model with the same id gives the material, the texture coordinates and the
- * colours, and is hidden while the points are drawn. A sample without points shows the
- * part of the model again.
+ * by its surface, all by the cells of the sample, so a cut opens where it runs. The parts
+ * of the model that the matter is, or the one with its id, give the texture coordinates
+ * and the colours, the first of them the material, and all are hidden while the points are
+ * drawn. A sample without points shows them again. A part that lies on the matter follows
+ * the points that carry it.
  *
  * A loose part that no part of the model shows is drawn plain, with the fault
  * `loose-unpainted`.
@@ -100,10 +103,14 @@ function prepareMatter(
 ): IDrawn {
   // The compiler calls a loose part like the part of its model, with an ending where the name was taken.
   const id: string = loose.id.replace(/#loose$/, "");
-  const shown: readonly THREE.Mesh[] = meshesOf(
-    parts.get(loose.id) ?? parts.get(id),
-    new Set(parts.values()),
+  const named: readonly (THREE.Object3D | undefined)[] =
+    loose.parts?.map((part): THREE.Object3D | undefined => parts.get(part)) ??
+    [parts.get(loose.id) ?? parts.get(id)];
+  const every: ReadonlySet<THREE.Object3D> = new Set(parts.values());
+  const shown: readonly THREE.Mesh[] = named.flatMap(
+    (part): readonly THREE.Mesh[] => meshesOf(part, every),
   );
+  const carried: ICarriedParts = followCarriedParts(loose, { object, parts }, root);
   const visible: ReadonlyMap<THREE.Mesh, boolean> = new Map(shown.map((
     mesh,
   ): readonly [THREE.Mesh, boolean] => {
@@ -118,7 +125,14 @@ function prepareMatter(
   const whole: ILooseSurface = surfaceOf(loose, null, rest);
   // A cord has texture coordinates of its own.
   const paint: readonly IPaint[] = model && loose.type !== "cord"
-    ? readPaint(model, relative(object, model), whole, rest)
+    ? readPaint(
+      shown.map((mesh): Parameters<typeof readPaint>[0][number] => ({
+        mesh,
+        toBody: relative(object, mesh),
+      })),
+      whole,
+      rest,
+    )
     : [];
   /** The paint of each set of cells that a motion makes. */
   const known: Map<Uint32Array | null, readonly IPaint[]> = new Map([
@@ -193,10 +207,11 @@ function prepareMatter(
     learn: (blocks): void => {
       let cells: Uint32Array | null = null;
       let last: readonly IPaint[] = paint;
-      for (
-        const block of
-        [...blocks].sort((a, b): number => a.interval.start - b.interval.start)
-      ) {
+      const ordered: readonly IAutoMovieStagedLoose[] = [...blocks].sort(
+        (a, b): number => a.interval.start - b.interval.start,
+      );
+      carried.learn(ordered);
+      for (const block of ordered) {
         cells = block.cells ?? cells;
         if (block.from) last = cutPaint(last, block.from);
         known.set(cells, last);
@@ -211,7 +226,10 @@ function prepareMatter(
         part.visible = before && !isDrawn;
         part.userData[HIDDEN] = isDrawn && before;
       }
-      if (!points || !isDrawn) return;
+      if (!points || !isDrawn) {
+        carried.write(null, null);
+        return;
+      }
       if (model) {
         mesh.castShadow = model.castShadow;
         mesh.receiveShadow = model.receiveShadow;
@@ -223,6 +241,7 @@ function prepareMatter(
         mesh.receiveShadow = true;
       }
       const here: Float32Array = moved(points, toBody);
+      carried.write(here, cells);
       if (made !== cells || count !== here.length / 3) build(cells, here);
       const { position, normal }: THREE.NormalBufferAttributes = mesh.geometry.attributes;
       surface.place(here, position!.array as Float32Array, normal!.array as Float32Array);
