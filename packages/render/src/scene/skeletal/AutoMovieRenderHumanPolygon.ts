@@ -100,8 +100,8 @@ export namespace AutoMovieRenderHumanPolygon {
   /** RGB hex overrides keyed by emitted bone name; omitted parts retain clay. */
     partColors?: Readonly<Record<string, number>>;
     /**
-     * The body's contact profile (`IAutoMovieHumanCanonicalBody.IBody.profile`
-     * of the body the bones come from). The drawing declares the pairs of its
+     * The body's contact profile (product `humanSegments` of the body
+     * the bones come from). The drawing declares the pairs of its
      * own parts the profile never lets collide: the parts of one segment, a
      * joint's two segments and the profile's declared pairs. The placed-scene
      * collision check skips those pairs and still compares every other pair,
@@ -146,7 +146,8 @@ export namespace AutoMovieRenderHumanPolygon {
      * Bind the figure to the rig of its body, as
      * {@link IAutoMovieRenderModelInstance.bindBody} binds any model. The figure
      * comes to rest first. The channels of the rig move the marks of the face, and
-     * the pupils follow the links of the eyes.
+     * the pupils follow the links of the eyes. A channel `compression`, metres,
+     * presses the chest as `place` does.
      */
     bindBody(body: IAutoMovieRenderBody): IAutoMovieRenderBodyBinding;
 

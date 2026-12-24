@@ -4,6 +4,7 @@ import type * as THREE from "three";
 import type { IHumanPolygonPoseOutput } from "./IHumanPolygonPoseOutput";
 import type { IHumanPolygonPoseSlot } from "./IHumanPolygonPoseSlot";
 import { indexHumanPolygonPose } from "./indexHumanPolygonPose";
+import { pressHumanPolygonChest } from "./pressHumanPolygonChest";
 import { validatePlacement } from "./validatePlacement";
 
 /**
@@ -63,8 +64,7 @@ export function prepareHumanPolygonPose(
   /**
    * Write a bone's flat groups, keeping the chest back fixed as it compresses.
    *
-   * The chest's +X depth shrinks from `D` to `D - c` and its center moves back
-   * by `c / 2` along the placed forward axis. Unchanged quaternions skip
+   * Unchanged quaternions skip
    * `Quaternion.set` so `three.js` r187 `src/core/Object3D.js:onQuaternionChange`
    * (MIT) does not recompute Euler angles via `setFromQuaternion`, following
    * Godot's `Node3D::set_quaternion` dirty guard (`godot/scene/3d/node_3d.cpp`,
@@ -82,21 +82,10 @@ export function prepareHumanPolygonPose(
       placement.rotation;
     const { x: px, y: py, z: pz } = position;
     const { x: qx, y: qy, z: qz, w: qw } = rotation;
-    const fx: number = flattened
-      ? px - (compression / 2) * (1 - 2 * (qy * qy + qz * qz))
-      : px;
-    const fy: number = flattened
-      ? py - (compression / 2) * (2 * (qx * qy + qw * qz))
-      : py;
-    const fz: number = flattened
-      ? pz - (compression / 2) * (2 * (qx * qz - qw * qy))
-      : pz;
-    const sx: number = flattened
-      ? (chestDepth! - compression) / chestDepth!
-      : 1;
+
     for (let t: number = 0; t < targets.length; ++t) {
       const target: THREE.Object3D = targets[t]!;
-      target.position.set(fx, fy, fz);
+      target.position.set(px, py, pz);
       const q: THREE.Quaternion = target.quaternion;
       if (
         !Object.is(q.x, qx) ||
@@ -105,7 +94,7 @@ export function prepareHumanPolygonPose(
         !Object.is(q.w, qw)
       )
         q.set(qx, qy, qz, qw);
-      if (flattened) target.scale.set(sx, 1, 1);
+      if (flattened) pressHumanPolygonChest(target, chestDepth!, compression);
       else if (
         target.scale.x !== 1 ||
         target.scale.y !== 1 ||

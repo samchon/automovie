@@ -3,7 +3,7 @@ import type {
   IAutoMovieHumanSkeleton,
   IAutoMovieStagedSampleBody,
 } from "@automovie/interface";
-import type { Mesh } from "three";
+import type { Mesh, Object3D, Vector3 } from "three";
 
 import type { IAutoMovieRenderBody } from "../../scene/mesh/IAutoMovieRenderBody";
 import type { IAutoMovieRenderBodyBinding } from "../../scene/mesh/IAutoMovieRenderBodyBinding";
@@ -19,7 +19,12 @@ import { buildHumanCartoonFace } from "./buildHumanCartoonFace";
 import { buildHumanPolygon } from "./buildHumanPolygon";
 import { declareHumanPolygonFace } from "./declareHumanPolygonFace";
 import { prepareCartoonEyeReader } from "./prepareCartoonEyeReader";
+import { pressHumanPolygonChest } from "./pressHumanPolygonChest";
 import { readCartoonChannels } from "./readCartoonChannels";
+
+/** The bone and the number of a pose that its compression belongs to. */
+const CHEST: string = "chest";
+const COMPRESSION: string = "compression" satisfies keyof IAutoMovieHumanSkeleton.IOutput;
 
 /**
  * A posed polygon figure with its cartoon face: the original polygon drawing
@@ -31,7 +36,8 @@ import { readCartoonChannels } from "./readCartoonChannels";
  * head pose without `eyes` takes the gaze of the placed eye joints. The
  * evaluator is a structural function (a Human skeleton evaluator fits); the
  * Viewer imports no figure generator. `bindBody` moves the figure with the
- * samples of a motion as any model is moved, and its face with their channels.
+ * samples of a motion as any model is moved, and its face with their channels. A
+ * channel `compression`, metres, presses the chest as that of a pose does.
  *
  * A supplied profile declares the same body joins as {@link build}. The face
  * excludes its fitted marks from the head and one another and preserves
@@ -71,23 +77,45 @@ export function createRenderPolygonFigure(
       if (disposed) throw new Error("The polygon figure is disposed");
       drawing.setPose(rest);
       const weights: Map<AutoMovieFacialControlChannel, number> = new Map();
-      const { object, bones, helpers, parts }: IHumanPolygonDrawing = drawing;
+      const { object, bones, helpers, parts, chestDepth }: IHumanPolygonDrawing = drawing;
+      const chest: readonly Object3D[] = [bones.get(CHEST), helpers.get(CHEST)].filter(
+        (node): node is Object3D => node !== undefined,
+      );
+      let compression: number = 0;
+      /** Where the chest stands without its compression. */
+      let free: readonly Vector3[] = [];
       const binding: IAutoMovieRenderBodyBinding = bindStagedBody({
         object, bones, helpers, parts,
         expressionTargets: [{
-          names: new Set(Object.keys(CARTOON_CHANNEL_UNITS)),
-          setExpressionValue: (name: string, weight: number): void => {
-            weights.set(name as AutoMovieFacialControlChannel, weight);
+          names: new Set([...Object.keys(CARTOON_CHANNEL_UNITS), COMPRESSION]),
+          setExpressionValue: (name: string, value: number): void => {
+            if (name === COMPRESSION) compression = Math.min(chestDepth, value);
+            else weights.set(name as AutoMovieFacialControlChannel, value);
           },
         }],
       }, body);
+      function release(): void {
+        // A chest that no link of the rig carries is not placed anew by the next sample.
+        for (const [i, position] of free.entries()) {
+          chest[i]!.position.copy(position);
+          chest[i]!.scale.set(1, 1, 1);
+        }
+        free = [];
+      }
       function express(sample: IAutoMovieStagedSampleBody): void {
-        if (sample.type === "present")
-          show(undefined, readCartoonChannels(weights).expression);
+        if (sample.type !== "present") return;
+        if (compression > 0) {
+          free = chest.map(({ position }): Vector3 => position.clone());
+          for (const node of chest)
+            pressHumanPolygonChest(node, chestDepth, compression);
+        }
+        for (const node of chest) if (!node.matrixAutoUpdate) node.updateMatrix();
+        show(undefined, readCartoonChannels(weights).expression);
       }
       return {
         ...binding,
         write: (sample): void => {
+          release();
           binding.write(sample);
           express(sample);
         },
@@ -96,6 +124,7 @@ export function createRenderPolygonFigure(
           return {
             ...player,
             write: (sample, second, side): void => {
+              release();
               player.write(sample, second, side);
               express(sample);
             },

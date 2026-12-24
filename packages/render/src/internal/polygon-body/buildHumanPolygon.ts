@@ -285,6 +285,7 @@ export function buildHumanPolygon(
     prepareHumanPolygonFront(headMesh.geometry, headBox);
   const drawing: IHumanPolygonDrawing = {
     opaque,
+    chestDepth,
     attachAccessory,
     attachHair: (hair: AutoMovieRenderHumanPolygon.IHair): (() => void) => {
       if (disposed) throw new Error("Polygon drawing is disposed");

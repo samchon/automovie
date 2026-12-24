@@ -28,7 +28,7 @@ describe("AutoMovieRenderHumanPolygon playback", (): void => {
       assert.deepEqual(binding.silent, ["mouthPucker"]);
 
       // The hips stand 2 m along x, and the head is turned by a half turn about y.
-      binding.write(sample([2, 0.9, 0, 0, 0, 0, 1, 2, 1.6, 0, 0, 1, 0, 0], [180, 0, 0]));
+      binding.write(sample([2, 0.9, 0, 0, 0, 0, 1, 2, 1.6, 0, 0, 1, 0, 0], [180, 0, 0, 0]));
       figure.object.updateMatrixWorld(true);
       for (const { matrixWorld: { elements } } of [
         figure.drawing.bones.get("head")!,
@@ -42,8 +42,17 @@ describe("AutoMovieRenderHumanPolygon playback", (): void => {
       assert.ok(Math.abs(figure.drawing.bones.get("chest")!.matrixWorld.elements[12]! - 2) <= 1e-12);
 
       const closed: number[] = marks(figure);
-      binding.write(sample([2, 0.9, 0, 0, 0, 0, 1, 2, 1.6, 0, 0, 0, 0, 1], [0, 1, 1]));
+      binding.write(sample([2, 0.9, 0, 0, 0, 0, 1, 2, 1.6, 0, 0, 0, 0, 1], [0, 1, 1, 0.02]));
       assert.notDeepEqual(marks(figure), closed);
+      // The front of the chest goes in along x, and its middle by half of that.
+      const chest: Object3D = figure.drawing.bones.get("chest")!;
+      figure.object.updateMatrixWorld(true);
+      assert.ok(chest.scale.x < 1);
+      assert.ok(Math.abs(chest.matrixWorld.elements[12]! - 1.99) <= 1e-12);
+      binding.write(sample([2, 0.9, 0, 0, 0, 0, 1, 2, 1.6, 0, 0, 0, 0, 1], [0, 1, 1, 0]));
+      figure.object.updateMatrixWorld(true);
+      assert.equal(chest.scale.x, 1);
+      assert.ok(Math.abs(chest.matrixWorld.elements[12]! - 2) <= 1e-12);
       assert.deepEqual(figure.unsupported, []);
       binding.write({ type: "absent" });
       assert.equal(figure.object.visible, false);
@@ -119,7 +128,7 @@ function rig(): IAutoMovieResolvedRig {
             axes: [{ id: "turn", motion: "turn", direction: { x: 0, y: 1, z: 0 }, range: null, rest: 0 }],
           },
         }],
-        channels: ["jawOpen", "mouthPucker"].map((id) => ({ id, unit: "share", range: null, rest: 0 })),
+        channels: ["jawOpen", "mouthPucker", "compression"].map((id) => ({ id, unit: "share", range: null, rest: 0 })),
       },
     });
   assert(admitted.success);
