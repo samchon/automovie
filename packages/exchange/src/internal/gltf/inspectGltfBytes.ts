@@ -32,7 +32,7 @@ export function inspectGltfBytes(
     findings,
   );
   const mappings: IAutoMovieGltfInspection.IMapping[] =
-    readJointMappings(structure);
+    readJointMappings(structure, findings);
   const takes: IAutoMovieClip[] = readGltfTakes(structure, findings);
   return {
     format: structure.format,

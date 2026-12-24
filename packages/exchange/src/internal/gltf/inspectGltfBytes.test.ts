@@ -123,6 +123,36 @@ describe("inspectGltfBytes", (): void => {
     );
   });
 
+  // VRM 0.0 README: "Model faces towards -Z direction"; tpose.md of VRM 1.0: toward +Z, as in glTF.
+  test("reports the facing of a VRM 0.x model and none for VRM 1.0", (): void => {
+    const parents: Readonly<Record<string, string | null>> = {
+      hips: null, spine: "hips", head: "spine",
+      leftUpperArm: "spine", leftLowerArm: "leftUpperArm", leftHand: "leftLowerArm",
+      rightUpperArm: "spine", rightLowerArm: "rightUpperArm", rightHand: "rightLowerArm",
+      leftUpperLeg: "hips", leftLowerLeg: "leftUpperLeg", leftFoot: "leftLowerLeg",
+      rightUpperLeg: "hips", rightLowerLeg: "rightUpperLeg", rightFoot: "rightLowerLeg",
+    };
+    const bones: string[] = Object.keys(parents);
+    function humanoid(extensions: Document): IAutoMovieGltfInspection {
+      return inspect({ asset: { version: "2.0" }, extensions, nodes: bones.map((bone: string): Document => {
+        const children: number[] = bones.flatMap((child: string, index: number): number[] => parents[child] === bone ? [index] : []);
+        return children.length === 0 ? {} : { children };
+      }) });
+    }
+    const VRM: Document = { humanoid: { humanBones: bones.map((bone: string, node: number): Document => ({ bone, node })) } };
+    const VRMC_vrm: Document = { specVersion: "1.0", humanoid: {
+      humanBones: Object.fromEntries(bones.map((bone: string, node: number): [string, Document] => [bone, { node }])),
+    } };
+    const [finding, ...others]: IAutoMovieGltfInspection.IFinding[] = humanoid({ VRM }).findings;
+    assert.ok(finding);
+    assert.equal(finding.path, "extensions.VRM");
+    assert.match(finding.reason, /faces -Z/u);
+    assert.deepEqual(others, []);
+    assert.deepEqual(humanoid({ VRMC_vrm }).findings, []);
+    // A file with both forms is read as VRM 1.0.
+    assert.deepEqual(humanoid({ VRM, VRMC_vrm }).findings, []);
+  });
+
   test("lists a resolved sidecar buffer as a resource", (): void => {
     const document: Document = triangle({ buffers: [{ uri: "chair.bin", byteLength: POSITIONS.length }] });
     assert.deepEqual(
