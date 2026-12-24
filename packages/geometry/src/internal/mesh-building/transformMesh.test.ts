@@ -63,6 +63,14 @@ describe("transformMesh", (): void => {
     assert.deepStrictEqual(transformMesh({ ...triangle(), normals: new Array<number>(9).fill(0) }, {}).normals, new Array<number>(9).fill(0));
   });
 
+  test("keeps the further coordinate sets as arrays of its own", (): void => {
+    const label: number[] = [0, 0, 0.5, 0, 0, 0.5];
+    const mesh: IAutoMovieMesh = transformMesh({ ...triangle(), moreUvs: [label] }, { scale: { x: 2, y: 2, z: 2 } });
+    assert.deepStrictEqual(mesh.moreUvs, [[0, 0, 0.5, 0, 0, 0.5]]);
+    assert.notEqual(mesh.moreUvs![0], label);
+    assert.equal("moreUvs" in transformMesh(triangle(), {}), false);
+  });
+
   test("defaults to the identity and keeps absent normals and texture coordinates absent", (): void => {
     const mesh: IAutoMovieMesh = transformMesh({ ...triangle(), normals: null, uvs: null }, {});
     assert.deepEqual(mesh.positions, triangle().positions);

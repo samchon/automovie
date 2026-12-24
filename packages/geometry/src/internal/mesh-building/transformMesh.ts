@@ -201,6 +201,9 @@ export function transformMesh(
     positions,
     normals: mesh.normals === null ? null : normals,
     uvs: mesh.uvs === null ? null : mesh.uvs.slice(),
+    ...(mesh.moreUvs === undefined
+      ? {}
+      : { moreUvs: mesh.moreUvs.map((set: number[] | Float32Array): number[] | Float32Array => set.slice()) }),
     ...(mesh.colors === undefined ? {} : { colors: mesh.colors.slice() }),
     ...(mesh.reliefWeights === undefined
       ? {}
