@@ -11,6 +11,7 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { DOUBLE_SCULL_BUILD } from "./DOUBLE_SCULL_BUILD";
+import { DOUBLE_SCULL_COLORS } from "./DOUBLE_SCULL_COLORS";
 import { declareHullWall } from "./declareHullWall";
 import { declareSculler } from "./declareSculler";
 import { drawDoubleScull } from "./drawDoubleScull";
@@ -20,8 +21,9 @@ export function createDoubleScullArchetype(
   params: AutoMovieArchetypeDoubleScull.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const colors = { ...DOUBLE_SCULL_COLORS, ...params.colors };
   const form = { ...DOUBLE_SCULL_BUILD, ...params.build };
-  const { cockpit, paint, post: stem, section } = form;
+  const { cockpit, post: stem, section } = form;
   const own = (name: Dimension): Expr => quantity<Dimension>(name);
   const length: Expr = own("length");
   const beam: Expr = own("beam");
@@ -62,8 +64,8 @@ export function createDoubleScullArchetype(
     post(scaled(0.5, length)),
   ];
   const stations = [
-    declareSculler("bow", own("bowAhead"), form),
-    declareSculler("stroke", scaled(-1, own("strokeAstern")), form),
+    declareSculler("bow", own("bowAhead"), form, colors),
+    declareSculler("stroke", scaled(-1, own("strokeAstern")), form, colors),
   ];
   // Under the flat bottom where it begins to rise aft.
   const fin = declareBoxes<Dimension>([
@@ -72,7 +74,7 @@ export function createDoubleScullArchetype(
       size: [form.fin, own("finDepth"), own("finLength")],
       on: { part: null, offset: { y: bottom, z: scaled(-cockpit, length) } },
       by: { y: "max", z: "min" },
-      color: paint.carbon,
+      color: colors.carbon,
     },
   ]);
   return {
@@ -84,7 +86,7 @@ export function createDoubleScullArchetype(
     parts: [
       declareHullWall<Dimension>(
         "shell",
-        paint.hull,
+        colors.hull,
         [...aft, ...fore].map(({ z, half, keel, chine }) => ({
           z,
           outer: [
@@ -123,7 +125,7 @@ export function createDoubleScullArchetype(
               ];
             }),
           },
-          color: paint.deck,
+          color: colors.deck,
         }),
       ),
       ...fin.parts,

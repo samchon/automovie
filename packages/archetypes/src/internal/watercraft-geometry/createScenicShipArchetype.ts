@@ -5,10 +5,10 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
-import type { IShipForm } from "./IShipForm";
 import { SCENIC_SHIP_BUILD } from "./SCENIC_SHIP_BUILD";
 import { SCENIC_SHIP_COLORS } from "./SCENIC_SHIP_COLORS";
 import { SCENIC_SHIP_FORMS } from "./SCENIC_SHIP_FORMS";
+import { SCENIC_SHIP_HULL_COLORS } from "./SCENIC_SHIP_HULL_COLORS";
 import type { ShipFittings } from "./ShipFittings";
 import { declareShipHelm } from "./declareShipHelm";
 import { declareShipHouse } from "./declareShipHouse";
@@ -20,9 +20,6 @@ import { drawScenicShip } from "./drawScenicShip";
 type Affordance = AutoMovieArchetypeScenicShip.Affordance;
 type Dimension = AutoMovieArchetypeScenicShip.Dimension;
 type Expr = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
-/** What a hull of each material looks like. */
-const PAINT: Readonly<Record<IShipForm["built"], string>> = { wood: "#634b37", steel: "#344d62" };
 
 /** A fictional ship for people on deck, rowed, sailed or powered. */
 export function createScenicShipArchetype(
@@ -38,7 +35,7 @@ export function createScenicShipArchetype(
   const build = { ...SCENIC_SHIP_BUILD, ...params.build };
   const colors = {
     ...SCENIC_SHIP_COLORS,
-    hull: PAINT[form.built],
+    hull: SCENIC_SHIP_HULL_COLORS[form.built],
     ...params.colors,
   };
   const oars = form.oars ? declareShipOars(benches, colors, build) : undefined;

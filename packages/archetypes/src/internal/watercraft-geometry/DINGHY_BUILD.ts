@@ -49,13 +49,4 @@ export const DINGHY_BUILD: AutoMovieArchetypeDinghy.IBuild = {
     raise: 40,
     lower: 60,
   },
-  paint: {
-    hull: "#1c668e",
-    deck: "#dfebee",
-    spars: "#989c9e",
-    sail: "#f8f5ec",
-    head: "#cc3d44",
-    grip: "#30353b",
-    rope: "#d7be77",
-  },
 };

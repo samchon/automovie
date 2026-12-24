@@ -7,6 +7,7 @@ import type {
 
 import { KAYAK_BANDS } from "../../../internal/watercraft-geometry/KAYAK_BANDS";
 import { KAYAK_BUILD } from "../../../internal/watercraft-geometry/KAYAK_BUILD";
+import { KAYAK_COLORS } from "../../../internal/watercraft-geometry/KAYAK_COLORS";
 import { KAYAK_REFERENCE } from "../../../internal/watercraft-geometry/KAYAK_REFERENCE";
 import { KAYAK_UNITS } from "../../../internal/watercraft-geometry/KAYAK_UNITS";
 import { createKayakArchetype } from "../../../internal/watercraft-geometry/createKayakArchetype";
@@ -96,6 +97,9 @@ export namespace AutoMovieArchetypeKayak {
     /** How it is made, over {@link BUILD}. */
     build?: Partial<IBuild>;
 
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     readonly location?: IAutoMovieCompilerLocation;
     /** Scene subject ID. Defaults to `kayak`. */
     id?: string;
@@ -136,8 +140,6 @@ export namespace AutoMovieArchetypeKayak {
     /** The footbraces. */
     brace: IBrace;
 
-    /** The colours. */
-    paint: IPaint;
   }
 
   /** An end of the hull. */
@@ -218,14 +220,14 @@ export namespace AutoMovieArchetypeKayak {
     spare: number;
   }
 
-  /** The colours. */
-  export interface IPaint {
-    /** Of the hull and its decks. */
-    hull: string;
+  /**
+   * What has a color of its own: the `hull` with its decks, and the `fittings`,
+   * which are the cockpit's rim, the seat and the footbraces.
+   */
+  export type Colored = keyof typeof KAYAK_COLORS;
 
-    /** Of the cockpit's rim, the seat and the footbraces. */
-    fittings: string;
-  }
+  /** The authored colors of a kayak whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = KAYAK_COLORS;
 
   /** The making of a kayak whose author states none. All of it is authored: none was measured. */
   export const BUILD: Readonly<IBuild> = KAYAK_BUILD;

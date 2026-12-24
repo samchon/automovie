@@ -24,17 +24,19 @@ import { sitting } from "../contact-surfaces/sitting";
  * @param station Which of the two places.
  * @param at The seat's place along the shell at the catch, metres.
  * @param form How the shell and its fittings are made.
+ * @param colors The color of each part.
  */
 export function declareSculler(
   station: AutoMovieArchetypeDoubleScull.Station,
   at: Expr,
-  { paint, place, rigger, section }: AutoMovieArchetypeDoubleScull.IBuild,
+  { place, rigger, section }: AutoMovieArchetypeDoubleScull.IBuild,
+  colors: Readonly<Record<AutoMovieArchetypeDoubleScull.Colored, string>>,
 ): Pick<
   IAutoMovieModelDeclaration<Affordance, Dimension>,
   "parts" | "connections" | "joints" | "relations" | "sites"
 > {
   const own = (name: Dimension): Expr => quantity<Dimension>(name);
-  const carbon = { color: paint.carbon };
+  const carbon = { color: colors.carbon };
   const top: Expr = own("seatHeight");
   const travel: Expr = own("slideTravel");
   const railTop: Expr = difference(top, place.seat);
@@ -136,7 +138,7 @@ export function declareSculler(
           size: [own("bladeLength"), own("bladeWidth"), own("bladeThickness")],
           on: along(scull, outboard),
           by: { x: scull.sign > 0 ? "max" : "min" },
-          color: paint.deck,
+          color: colors.deck,
         },
       ],
     ),
@@ -156,7 +158,7 @@ export function declareSculler(
             side(-1, difference(railUnder, own("wall")), z),
           ]),
         },
-        color: paint.board,
+        color: colors.board,
       },
       {
         // The bar behind the footplates, from side to side.
@@ -199,7 +201,7 @@ export function declareSculler(
           thick: rigger.lock,
           shank: rigger.shank,
           closed: true,
-          color: paint.carbon,
+          color: colors.carbon,
         }),
         {
           id: `${scull.name}-grip`,

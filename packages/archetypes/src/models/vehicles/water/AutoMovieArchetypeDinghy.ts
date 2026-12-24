@@ -7,6 +7,7 @@ import type {
 
 import { DINGHY_BANDS } from "../../../internal/watercraft-geometry/DINGHY_BANDS";
 import { DINGHY_BUILD } from "../../../internal/watercraft-geometry/DINGHY_BUILD";
+import { DINGHY_COLORS } from "../../../internal/watercraft-geometry/DINGHY_COLORS";
 import { DINGHY_REFERENCE } from "../../../internal/watercraft-geometry/DINGHY_REFERENCE";
 import { DINGHY_UNITS } from "../../../internal/watercraft-geometry/DINGHY_UNITS";
 import { createDinghyArchetype } from "../../../internal/watercraft-geometry/createDinghyArchetype";
@@ -175,6 +176,9 @@ export namespace AutoMovieArchetypeDinghy {
     /** How it is made, over {@link BUILD}. */
     build?: Partial<IBuild>;
 
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     /** Where the production declares this model. */
     readonly location?: IAutoMovieCompilerLocation;
 
@@ -242,8 +246,6 @@ export namespace AutoMovieArchetypeDinghy {
     /** The mainsheet. */
     sheet: ISheet;
 
-    /** The colours. */
-    paint: IPaint;
   }
 
   /** An end of the hull. */
@@ -423,29 +425,21 @@ export namespace AutoMovieArchetypeDinghy {
     lower: number;
   }
 
-  /** The colours. */
-  export interface IPaint {
-    /** Of the hull and the daggerboard's case. */
-    hull: string;
+  /**
+   * What has a color of its own:
+   *
+   * - `hull`: the hull and the daggerboard's case.
+   * - `deck`: the cockpit's floor.
+   * - `spars`: the spars, the foils, the stays and the blocks.
+   * - `sail`: the mainsail under its seam, and the jib.
+   * - `head`: the mainsail over its seam.
+   * - `grip`: the tiller's extension.
+   * - `rope`: the mainsheet.
+   */
+  export type Colored = keyof typeof DINGHY_COLORS;
 
-    /** Of the cockpit's floor. */
-    deck: string;
-
-    /** Of the spars, the foils, the stays and the blocks. */
-    spars: string;
-
-    /** Of the sail under its seam and of the jib. */
-    sail: string;
-
-    /** Of the sail over its seam. */
-    head: string;
-
-    /** Of the tiller's extension. */
-    grip: string;
-
-    /** Of the mainsheet. */
-    rope: string;
-  }
+  /** The authored colors of a dinghy whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = DINGHY_COLORS;
 
   /** The making of a dinghy whose author states none. All of it is authored: none was measured. */
   export const BUILD: Readonly<IBuild> = DINGHY_BUILD;

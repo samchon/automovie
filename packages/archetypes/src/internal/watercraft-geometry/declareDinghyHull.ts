@@ -27,8 +27,7 @@ export function declareDinghyHull({
   slide,
   fit,
   boardHead,
-  paint: colors,
-}: AutoMovieArchetypeDinghy.IBuild): {
+}: AutoMovieArchetypeDinghy.IBuild, colors: Readonly<Record<AutoMovieArchetypeDinghy.Colored, string>>): {
   parts: Part[];
   connections: IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, Dimension>[];
 } {

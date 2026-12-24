@@ -7,6 +7,7 @@ import type {
 
 import { DOUBLE_SCULL_BANDS } from "../../../internal/watercraft-geometry/DOUBLE_SCULL_BANDS";
 import { DOUBLE_SCULL_BUILD } from "../../../internal/watercraft-geometry/DOUBLE_SCULL_BUILD";
+import { DOUBLE_SCULL_COLORS } from "../../../internal/watercraft-geometry/DOUBLE_SCULL_COLORS";
 import { DOUBLE_SCULL_REFERENCE } from "../../../internal/watercraft-geometry/DOUBLE_SCULL_REFERENCE";
 import { DOUBLE_SCULL_UNITS } from "../../../internal/watercraft-geometry/DOUBLE_SCULL_UNITS";
 import { createDoubleScullArchetype } from "../../../internal/watercraft-geometry/createDoubleScullArchetype";
@@ -143,6 +144,9 @@ export namespace AutoMovieArchetypeDoubleScull {
     /** How it is made, over {@link BUILD}. */
     build?: Partial<IBuild>;
 
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     readonly location?: IAutoMovieCompilerLocation;
     /** Scene subject ID. Defaults to `doubleScull`. */
     id?: string;
@@ -184,8 +188,6 @@ export namespace AutoMovieArchetypeDoubleScull {
     /** The two stays that carry a lock. */
     rigger: IRigger;
 
-    /** The colours. */
-    paint: IPaint;
   }
 
   /** A section between the cockpit and an end. */
@@ -266,20 +268,18 @@ export namespace AutoMovieArchetypeDoubleScull {
     shank: number;
   }
 
-  /** The colours. */
-  export interface IPaint {
-    /** Of the shell. */
-    hull: string;
+  /**
+   * What has a color of its own:
+   *
+   * - `hull`: the shell.
+   * - `deck`: the decks and the blades.
+   * - `carbon`: the sculls, the riggers, the seats, the footplates and the fin.
+   * - `board`: the boards under the seats.
+   */
+  export type Colored = keyof typeof DOUBLE_SCULL_COLORS;
 
-    /** Of the decks and the blades. */
-    deck: string;
-
-    /** Of the sculls, the riggers, the seats, the footplates and the fin. */
-    carbon: string;
-
-    /** Of the boards under the seats. */
-    board: string;
-  }
+  /** The authored colors of a double scull whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = DOUBLE_SCULL_COLORS;
 
   /** The making of a double scull whose author states none. All of it is authored: none was measured. */
   export const BUILD: Readonly<IBuild> = DOUBLE_SCULL_BUILD;

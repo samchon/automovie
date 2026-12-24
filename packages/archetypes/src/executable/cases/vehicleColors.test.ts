@@ -11,8 +11,13 @@ import { AutoMovieArchetypeCar } from "../../models/vehicles/land/AutoMovieArche
 import { AutoMovieArchetypeTransitBus } from "../../models/vehicles/land/AutoMovieArchetypeTransitBus";
 import { AutoMovieArchetypeRailCarriage } from "../../models/vehicles/rail/AutoMovieArchetypeRailCarriage";
 import { AutoMovieArchetypeRailPlatform } from "../../models/vehicles/rail/AutoMovieArchetypeRailPlatform";
+import { AutoMovieArchetypeDinghy } from "../../models/vehicles/water/AutoMovieArchetypeDinghy";
+import { AutoMovieArchetypeDoubleScull } from "../../models/vehicles/water/AutoMovieArchetypeDoubleScull";
+import { AutoMovieArchetypeKayak } from "../../models/vehicles/water/AutoMovieArchetypeKayak";
+import { AutoMovieArchetypeScenicShip } from "../../models/vehicles/water/AutoMovieArchetypeScenicShip";
 import { AIR_INPUTS } from "./internal/AIR_INPUTS";
 import { CAR_INPUTS } from "./internal/CAR_INPUTS";
+import { WATERCRAFT_INPUTS } from "./internal/WATERCRAFT_INPUTS";
 
 const OWN = "#010203";
 
@@ -27,6 +32,7 @@ const painted = ({ parts }: IAutoMovieModelDeclaration<string, string>): Set<str
 describe("colors of vehicles", () => {
   // Each with everything that its author may add, so that every color has a part.
   const standingFittings = { straps: 4, colors: all(STANDING_COLORS) };
+  const ship = { ...all(AutoMovieArchetypeScenicShip.COLORS), hull: OWN };
   const made: Readonly<Record<string, IAutoMovieModelDeclaration<string, string>>> = {
     aircraft: AutoMovieArchetypeAircraft.create({ ...AIR_INPUTS.aircraft, colors: all(AutoMovieArchetypeAircraft.COLORS) }, 1),
     helicopter: AutoMovieArchetypeHelicopter.create({ ...AIR_INPUTS.helicopter, colors: all(AutoMovieArchetypeHelicopter.COLORS) }, 1),
@@ -38,6 +44,12 @@ describe("colors of vehicles", () => {
     car: AutoMovieArchetypeCar.create({
       ...CAR_INPUTS.sedan, kind: "sedan", model: "corolla", cockpit: { transmission: "manual", start: "key", parkingBrake: "lever" }, colors: all(AutoMovieArchetypeCar.COLORS),
     }, 3),
+    dinghy: AutoMovieArchetypeDinghy.create({ ...WATERCRAFT_INPUTS.dinghy, colors: all(AutoMovieArchetypeDinghy.COLORS) }),
+    doubleScull: AutoMovieArchetypeDoubleScull.create({ colors: all(AutoMovieArchetypeDoubleScull.COLORS) }),
+    kayak: AutoMovieArchetypeKayak.create({ colors: all(AutoMovieArchetypeKayak.COLORS) }),
+    oaredShip: AutoMovieArchetypeScenicShip.create({ ...WATERCRAFT_INPUTS.scenicShip.oared, colors: ship }),
+    squareSailShip: AutoMovieArchetypeScenicShip.create({ ...WATERCRAFT_INPUTS.scenicShip.squareSail, colors: ship }),
+    wheelhouseShip: AutoMovieArchetypeScenicShip.create({ ...WATERCRAFT_INPUTS.scenicShip.wheelhouse, colors: ship }),
   };
   for (const [name, declaration] of Object.entries(made))
     test(`${name} leaves no part in a color that its author replaced`, () => {

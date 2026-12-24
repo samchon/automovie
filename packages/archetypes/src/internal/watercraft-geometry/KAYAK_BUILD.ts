@@ -10,5 +10,4 @@ export const KAYAK_BUILD: AutoMovieArchetypeKayak.IBuild = {
   section: { rim: 0.94, flat: 0.56, chine: 0.46, inner: 0.93 },
   back: { wide: 0.84, thick: 0.064, sunk: 0.02, behind: 0.45, recline: 9 },
   brace: { thick: 0.024, rail: 0.02, spare: 0.05 },
-  paint: { hull: "#e67e28", fittings: "#353b40" },
 };

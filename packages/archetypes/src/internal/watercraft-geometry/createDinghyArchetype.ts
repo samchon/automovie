@@ -14,6 +14,7 @@ import { touching } from "../contact-surfaces/touching";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { DINGHY_BUILD } from "./DINGHY_BUILD";
+import { DINGHY_COLORS } from "./DINGHY_COLORS";
 import { declareDinghyHull } from "./declareDinghyHull";
 import { drawDinghy } from "./drawDinghy";
 
@@ -42,8 +43,9 @@ export function createDinghyArchetype(
   params: AutoMovieArchetypeDinghy.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const colors = { ...DINGHY_COLORS, ...params.colors };
   const form = { ...DINGHY_BUILD, ...params.build };
-  const { extension, paint, rig, rudder, sheet, tiller: helm } = form;
+  const { extension, rig, rudder, sheet, tiller: helm } = form;
   const own = (name: Dimension): Expr => quantity<Dimension>(name);
   const length: Expr = own("length");
   const boom: Expr = own("boom");
@@ -107,7 +109,7 @@ export function createDinghyArchetype(
     part: null,
     offset: { y: sum(rim, helm.tip), z: sum(stern, own("tillerLength")) },
   };
-  const hull = declareDinghyHull(form);
+  const hull = declareDinghyHull(form, colors);
   const boxes = declareBoxes<Dimension>([
     {
       id: "rudder-blade",
@@ -118,14 +120,14 @@ export function createDinghyArchetype(
       ],
       on: behind(scaled(-1, own("rudderDepth")), 0),
       by: { y: "min", z: "max" },
-      color: paint.spars,
+      color: colors.spars,
     },
     {
       id: "rudder-head",
       size: [own("rudderThickness"), rim, rudder.deep],
       on: behind(rudder.low, 0),
       by: { y: "min", z: "max" },
-      color: paint.spars,
+      color: colors.spars,
     },
   ]);
   return {
@@ -150,7 +152,7 @@ export function createDinghyArchetype(
             from: { part: null, offset: { y: up, z: stern } },
             to: behind(up, rudder.lap),
           },
-          color: paint.spars,
+          color: colors.spars,
         }),
       ),
       {
@@ -168,7 +170,7 @@ export function createDinghyArchetype(
           },
           to: rigged(0, sum(luff, rig.over)),
         },
-        color: paint.spars,
+        color: colors.spars,
       },
       {
         id: "boom-beam",
@@ -178,7 +180,7 @@ export function createDinghyArchetype(
           from: tack,
           to: { ...tack, reach: { z: scaled(-1, boom) } },
         },
-        color: paint.spars,
+        color: colors.spars,
       },
       {
         id: "leech",
@@ -190,13 +192,13 @@ export function createDinghyArchetype(
           to: rigged(0, luff),
         },
       },
-      sail("sail-lower", paint.sail, [
+      sail("sail-lower", colors.sail, [
         tack,
         rigged(boom, 0),
         seamed,
         rigged(0, scaled(seam, luff)),
       ]),
-      sail("sail-upper", paint.head, [
+      sail("sail-upper", colors.head, [
         rigged(0, scaled(seam, luff)),
         seamed,
         rigged(0, luff),
@@ -210,7 +212,7 @@ export function createDinghyArchetype(
           from: { part: "stem", align: { y: "max", z: "center" } },
           to: hounds,
         },
-        color: paint.spars,
+        color: colors.spars,
       },
       ...(["left", "right"] as const).map(
         (side): IAutoMovieModelDeclaration.INode<
@@ -234,12 +236,12 @@ export function createDinghyArchetype(
             },
             to: hounds,
           },
-          color: paint.spars,
+          color: colors.spars,
         }),
       ),
       ...(jib
         ? [
-            sail("jib", paint.sail, [
+            sail("jib", colors.sail, [
               { part: "forestay", station: { at: rig.jib[0] } },
               { part: "forestay", station: { at: rig.jib[1] } },
               {
@@ -255,7 +257,7 @@ export function createDinghyArchetype(
       {
         id: "sheet-block",
         shape: { type: "sphere", radius: sheet.block / 2 },
-        color: paint.spars,
+        color: colors.spars,
       },
       {
         // The block's post on the floor.
@@ -266,7 +268,7 @@ export function createDinghyArchetype(
           from: { part: null, offset: { y: floor, z: sheet.ahead } },
           to: block,
         },
-        color: paint.spars,
+        color: colors.spars,
       },
       {
         id: "tiller",
@@ -276,7 +278,7 @@ export function createDinghyArchetype(
           from: behind(sum(rim, helm.root), helm.lap),
           to: tiller,
         },
-        color: paint.spars,
+        color: colors.spars,
       },
       {
         id: "tiller-extension",
@@ -286,7 +288,7 @@ export function createDinghyArchetype(
           from: tiller,
           to: { ...tiller, reach: { z: own("extension") } },
         },
-        color: paint.grip,
+        color: colors.grip,
       },
     ],
     connections: [
@@ -474,14 +476,14 @@ export function createDinghyArchetype(
         from: { part: "boom-beam", contact: "clew" },
         to: { part: "sheet-block", contact: "sheetBlock" },
         radius: scaled(0.5, own("sheetDiameter")),
-        color: paint.rope,
+        color: colors.rope,
       },
       {
         id: "main-sheet-tail",
         from: { part: "sheet-block", contact: "sheetBlock" },
         to: { part: null, contact: "mainSheet", overhang: sheet.spare },
         radius: scaled(0.5, own("sheetDiameter")),
-        color: paint.rope,
+        color: colors.rope,
       },
     ],
     physics: {

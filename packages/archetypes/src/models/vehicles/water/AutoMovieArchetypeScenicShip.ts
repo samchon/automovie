@@ -10,6 +10,7 @@ import { SCENIC_SHIP_KINDS } from "../../../internal/watercraft-geometry/SCENIC_
 import { SCENIC_SHIP_REFERENCE } from "../../../internal/watercraft-geometry/SCENIC_SHIP_REFERENCE";
 import { SCENIC_SHIP_BUILD } from "../../../internal/watercraft-geometry/SCENIC_SHIP_BUILD";
 import { SCENIC_SHIP_COLORS } from "../../../internal/watercraft-geometry/SCENIC_SHIP_COLORS";
+import { SCENIC_SHIP_HULL_COLORS } from "../../../internal/watercraft-geometry/SCENIC_SHIP_HULL_COLORS";
 import { createScenicShipArchetype } from "../../../internal/watercraft-geometry/createScenicShipArchetype";
 
 /** Declares a fictional ship with a deck for people. */
@@ -321,7 +322,7 @@ export namespace AutoMovieArchetypeScenicShip {
   /**
    * The parts that have a color of their own:
    *
-   * - `hull`: the hull over the water; brown of wood and blue of steel when absent.
+   * - `hull`: the hull over the water; {@link HULL_COLORS} when absent.
    * - `bottom`: the hull under the water.
    * - `rail`: the rails and their posts.
    * - `helm`: the wood of the wheel, its pedestal, the rudder and a steering oar.
@@ -347,7 +348,11 @@ export namespace AutoMovieArchetypeScenicShip {
     | "blade"
     | "oarlock";
 
-  /** The authored colors of a ship whose author states none. */
+  /** The authored color of the hull by what it is built of. */
+  export const HULL_COLORS: Readonly<Record<IForm["built"], string>> =
+    SCENIC_SHIP_HULL_COLORS;
+
+  /** The authored colors of every other part of a ship whose author states none. */
   export const COLORS: Readonly<Record<Exclude<Colored, "hull">, string>> =
     SCENIC_SHIP_COLORS;
 
