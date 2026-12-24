@@ -265,7 +265,7 @@ export function declareBird(
         part: toes,
         align: { y: "min", z: "min" },
         axes: "model",
-        facing: { out: { x: 0, y: 1, z: 0 }, along: lateral },
+        facing: { out: { x: 0, y: -1, z: 0 }, along: lateral },
       },
       chain: [`${side}Knee`, `${side}Hock`, `${side}Foot`],
     });
