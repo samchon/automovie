@@ -130,7 +130,7 @@ For capture, `--module` is required when no `--file` is supplied. Stills of a fi
 
 `capture --review-rate <n>[/<d>] --review-frames <first>:<last>` prints the native review frames planned at that exact frame rate, both ends included. `--decisive <a>:<b>,...` lists intervals reviewed at every frame. Neither read mode opens a browser, a decoder or the capture folder.
 
-`render --checkpoint-dir <folder> --checkpoint-identity <sha256>` retains the native draw data of every completed frame, guide passes included, so a retry reuses each saved frame after checking its identity and digest. Compute the identity from a manifest of the exact inputs, and use a new folder after changing an input or render host. The render report lists the reused and retained frame indices.
+`render --checkpoint-dir <folder>` retains the native draw data of every completed frame, guide passes included, so a retry reuses each saved frame after checking its digest and the identity of its inputs. The host computes that identity from every file of the production except packages and outputs, the browser, the machine and the SDK, and keeps changed inputs in a folder of their own. `--checkpoint-identity <sha256>` states your own identity of the exact inputs instead, and the folder then refuses any other. The render report lists the reused and retained frame indices.
 
 With `render --passes`, guide passes other than `beauty` are drawn at each frame into `controls/` beside the video. A transparent render writes `film.mov` under `media/automovie/<subject>/transparent/` by default. It draws only the beauty pass.
 
