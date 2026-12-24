@@ -134,11 +134,11 @@ function walkFields(
 
 /** The field of a term that names a moment or a statement. */
 function nameField(
-  { type }: Readonly<Record<string, unknown>>,
+  { type, relation }: Readonly<Record<string, unknown>>,
 ): "id" | "statement" | "relation" | null {
   if (type === "instant") return "id";
   if (type === "edge" || type === "active") return "statement";
-  return type === "load" || type === "slip" ? "relation" : null;
+  return type === "load" || type === "slip" || (type === "direction" && typeof relation === "string") ? "relation" : null;
 }
 
 /** @param passed Whether the name is stated with a pass, so that it stands in a cycle of its scope. */

@@ -1,6 +1,8 @@
 import type {
+  IAutoMovieEnvironmentCoupling,
   IAutoMovieStagingAddition,
   IAutoMovieStagingApproach,
+  IAutoMovieStagingCouplingMember,
   IAutoMovieStagingCycle,
   IAutoMovieStagingGroup,
   IAutoMovieStagingKeys,
@@ -16,6 +18,7 @@ import { at } from "../../internal/statement/at";
 import { comes } from "../../internal/statement/comes";
 import { during } from "../../internal/statement/during";
 import { edge } from "../../internal/statement/edge";
+import { followed } from "../../internal/statement/followed";
 import { keeping } from "../../internal/statement/keeping";
 import { lasts } from "../../internal/statement/lasts";
 import { located } from "../../internal/statement/located";
@@ -292,6 +295,47 @@ export namespace AutoMovieMotionPosture {
             ramp,
           }),
         ],
+      };
+    });
+  }
+
+  /** Joints that follow others by the couplings of the place in which they stand. */
+  export interface IFollow extends IAutoMovieMotionStart {
+    /**
+     * The couplings, such as those that a lift gives for the doors of its landings.
+     *
+     * @minItems 1
+     */
+    readonly couplings: readonly IAutoMovieEnvironmentCoupling[];
+
+    /**
+     * What a joint of the place is in the staging: a coordinate of a body, or for the way of a
+     * car past a stop a direction of the relation that keeps it on its rails.
+     */
+    readonly as: (joint: IAutoMovieEnvironmentCoupling.IJoint) => IAutoMovieStagingCouplingMember;
+
+    /** How long. `null`, to the end of the staging. */
+    readonly lasts: AutoMovieMotionWhen | null;
+  }
+
+  /**
+   * Let joints follow others by the couplings that a place states, so that an act moves the
+   * leaders alone, such as the car of a lift and its door but no door of a landing.
+   *
+   * @returns The act with the moments `begin` and `end`.
+   */
+  export function follow({ couplings, as, ...start }: IFollow): IAutoMovieStagingGroup {
+    const ties = couplings.map((coupling: IAutoMovieEnvironmentCoupling) => followed(coupling, as));
+    return act({ ...start, ties }, ({ ties: given, lasts: stays }) => {
+      const { moments, end } = lasts("begin", stays);
+      return {
+        moments,
+        way: given.map((tie, index: number): StatementDraft => ({
+          type: "coupling",
+          id: `follows${index}`,
+          during: during(at("begin"), end),
+          tie,
+        })),
       };
     });
   }

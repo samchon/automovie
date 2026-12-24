@@ -1,6 +1,7 @@
 import {
   AutoMovieArchetypeCableCar,
   AutoMovieArchetypeElevator,
+  AutoMovieArchetypeEnvironment,
   AutoMovieArchetypeHammock,
   AutoMovieArchetypePogoStick,
   AutoMovieArchetypeRailCarriage,
@@ -9,13 +10,24 @@ import {
   AutoMovieArchetypeSwing,
   AutoMovieArchetypeWallClock,
 } from "@automovie/archetypes";
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import type { IAutoMovieFrameReference, IAutoMovieModelDeclaration, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
+import { at } from "../../../internal/statement/at";
+import { during } from "../../../internal/statement/during";
+import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_LOCATION } from "../../../internal/test/staging/STAGE_LOCATION";
+import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { assure } from "../../../internal/test/staging/assure";
 import { placeModel } from "../../../internal/test/staging/placeModel";
+import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
+import { GROUND } from "./GROUND";
 import type { IStagedCase } from "./IStagedCase";
+import { levelOf } from "./levelOf";
 import { movedCase } from "./movedCase";
+import { promised } from "./promised";
+import { thingMoves } from "./thingMoves";
 
 /**
  * Lifts, trains, cable cars and what hangs, rocks or turns on a playground move without anyone on
@@ -23,7 +35,56 @@ import { movedCase } from "./movedCase";
  * degrees and seconds are chosen.
  */
 export function conveyanceCases(): readonly IStagedCase[] {
-  return Object.entries(MOVES).map(([name, row]) => movedCase(`conveyance-${name}`, [row]));
+  return [...Object.entries(MOVES).map(([name, row]) => movedCase(`conveyance-${name}`, [row])), landingsFollow()];
+}
+
+/**
+ * The lift of a building opens at the lobby, rises and opens above. The act moves the car and its
+ * own door, and the doors of both landings follow by the couplings of the place.
+ */
+function landingsFollow(): IStagedCase {
+  const [gap, wall, open, stops] = [0.08, 0.05, 0.4, { lobby: 0, upper: 3 }];
+  return {
+    name: "conveyance-lift-landings",
+    stage: () => {
+      const { cars, stops: landings, couplings = [] } = AutoMovieArchetypeEnvironment.lift(STAGE_LOCATION, {
+        stops, rest: { stop: "lobby", doors: "closed" }, gap, landingDepth: 1.5, car: { mass: 750, wall, leaf: 0.03 },
+      }, 1);
+      const [cab, fill] = [cars[0]?.model, landings?.[0]?.doors?.fill];
+      assure(cab?.type === "model" && fill?.type === "model" && fill.model.type === "model", "The lift declares its car and the doors of its first landing.");
+      const leaves: IAutoMovieModelDeclaration = fill.model;
+      const car: IPlacedModel = placed(cab);
+      const doors = Object.entries(stops).map(([id, height]) => {
+        const { body, ...model }: IPlacedModel = placeModel({ declaration: leaves, at: { x: 0, y: height, z: gap + wall / 2 }, fixed: true });
+        return { ...model, body: { ...body, id }, shaft: { x: 0, y: height, z: 0 } };
+      });
+      /** The upright frame at a place of the shaft that rides a thing. */
+      const riding = (thing: IPlacedModel, place: IAutoMovieVector3): IAutoMovieFrameReference => levelOf(thing, AutoMovieGeometryVector3.subtract(place, thing.body.start!.place.position));
+      const leaf = (id: string, seconds: readonly [number, number], within: { readonly least?: number; readonly most?: number }): IAutoMovieStagingStatement =>
+        promised(`${id} from ${seconds.join(" to ")}`, here(), during(at(STAGE_START.id, seconds[0]), at(STAGE_START.id, seconds[1])), { type: "coordinate", coordinate: { body: id, of: "leftDoor" } }, within);
+      const values: readonly (readonly [number, number])[] = [[0.3, 0], [1.3, open], [1.8, open], [2.8, 0], [6.2, 0], [7.2, open]];
+      return {
+        seconds: 7.8, bodies: [GROUND, car.body, ...doors.map(({ body }) => body)], declarations: [car.declaration, doors[0]!.declaration],
+        statements: [
+          ...thingMoves({ thing: car, marks: [{ at: 0 }, { at: 3 }, { at: 4, y: 0.6 }, { at: 5, y: 2.4 }, { at: 6, y: 3 }, { at: 7.6, y: 3 }], keys: { leftDoor: values, rightDoor: values } }),
+          // The rails of the shaft leave the car its way up and down.
+          ...doors.map((door): IAutoMovieStagingStatement => ({
+            type: "relation", id: `rails at ${door.body.id}`, location: here(), during: during(STAGE_START, null), meet: "frames",
+            a: riding(door, door.shaft), b: riding(car, { x: 0, y: 0, z: 0 }), hold: { y: { type: "open" } },
+          })),
+          AutoMovieMotionPosture.follow({
+            id: "landings", location: here(), from: STAGE_START, lasts: null, couplings,
+            as: ({ thing: [first, stop, part], joint }) =>
+              first === "stops" && part === undefined
+                ? { type: "direction", relation: `rails at ${stop!}`, direction: "y" }
+                : { type: "coordinate", coordinate: { body: first === "stops" ? stop! : "car", of: joint } },
+          }),
+          leaf("lobby", [1.4, 1.7], { least: open - 0.02 }), leaf("upper", [0, 6], { most: 0.01 }),
+          leaf("lobby", [3, 7.6], { most: 0.01 }), leaf("upper", [7.3, 7.6], { least: open - 0.02 }),
+        ],
+      };
+    },
+  };
 }
 
 function placed(declaration: IAutoMovieModelDeclaration, y: number = 0): IPlacedModel {

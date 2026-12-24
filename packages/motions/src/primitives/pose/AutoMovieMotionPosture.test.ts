@@ -77,4 +77,29 @@ describe("Values of joints that are the act", (): void => {
     assertNear(played.value("arm", "bend", 1.25), -75, "high", 0.05);
     for (const second of [2, 2.6, 3]) assertNear(played.value("arm", "bend", second), -80, `rest at ${second}`, 0.05);
   });
+
+  test("joints follow those of another body by the couplings of their place", (): void => {
+    const driver = (joint: string) => ({ thing: ["driver"], joint });
+    const played = playActs({
+      seconds: 2, bodies: [placeReacher({ id: "driver", length: 0.4, at: { x: 0, y: 0, z: 0 } }), placeReacher({ id: "arm", length: 0.4, at: { x: 2, y: 0, z: 0 } })],
+      statements: [
+        AutoMovieMotionPosture.play({
+          id: "plays", location, from: STAGE_START, body: "driver", pace: { type: "keyed" },
+          keys: [{ when: 0.5, values: [{ of: "turn", value: 30 }, { of: "lift", value: 40 }] }, { when: 0.5, values: [{ of: "turn", value: 30 }, { of: "lift", value: 50 }] }, { when: 0.5, values: [{ of: "turn", value: 30 }, { of: "lift", value: 60 }] }],
+        }),
+        AutoMovieMotionPosture.follow({
+          id: "follows", location, from: STAGE_START, lasts: null,
+          as: ({ thing: [body], joint }) => ({ type: "coordinate", coordinate: { body: body!, of: joint } }),
+          couplings: [
+            { thing: ["arm"], joint: "lift", follows: { type: "ratio", id: driver("lift"), ratio: 1 } },
+            { thing: ["arm"], joint: "turn", follows: { type: "sum", terms: [{ type: "table", id: driver("lift"), table: [{ leader: 40, follower: 0 }, { leader: 60, follower: 1 }], times: driver("turn") }] } },
+          ],
+        }),
+      ],
+    });
+    for (const [second, lift, turn] of [[0.5, 40, 0], [1, 50, 15], [1.5, 60, 30]] as const) {
+      assertNear(played.value("arm", "lift", second), lift, `lift at ${second}`, 0.51);
+      assertNear(played.value("arm", "turn", second), turn, `turn at ${second}`, 1.02);
+    }
+  });
 });

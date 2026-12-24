@@ -34,6 +34,10 @@ describe("Data that is read from one scope further in", (): void => {
     assert.deepEqual(names.bounds?.[0]?.after, expected);
   });
 
+  test("a direction of a relation names that relation from further in", (): void => {
+    assert.deepEqual(outward({ type: "direction", relation: "rails", direction: "y" }), { type: "direction", relation: "../rails", direction: "y" });
+  });
+
   test("a moment that states only its id keeps it", (): void => {
     assert.deepEqual(outward(group(named("begin"))).statements[2], { type: "instant", id: "free" });
   });
