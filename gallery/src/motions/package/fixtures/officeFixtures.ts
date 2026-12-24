@@ -358,6 +358,7 @@ function laptop(): IAutoMovieMotionPerformance.IProp {
       location: LOCATION, id: "laptop", model: "air13", opening: Office.LIDS.open.angle, margin: 0.008, lidThickness: 0.006, lidMass: 0.39,
       palmRest: { depth: 0.07, trackpadWidth: 0.1, trackpadDepth: 0.055 },
     }), at(0, 0, 0)),
+    travels: { hinge: Office.LIDS.open.angle },
     mounted: { prop: "bench", point: "top", offset: at(0, 0, -0.13, 180) },
   };
 }
