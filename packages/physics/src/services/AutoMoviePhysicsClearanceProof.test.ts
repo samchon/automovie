@@ -426,8 +426,9 @@ describe("The distance of solids over time", (): void => {
     assert.match(away(true).reason ?? "", /No admitted pose/);
     const closing = away(true, 0, { close: (q) => Float64Array.of(q[0] ?? 0, Math.cos(q[0] ?? 0)) });
     assert.deepEqual([closing.type, closing.reason], ["clear", null]);
-    // A slider that begins 0.00002 beyond the pin is not ruled out at this resolution, and no pose closes the loop.
-    const missed = away(true, Math.cos(0.5) + 0.00002, { close: (q) => Float64Array.of(q[0] ?? 0, Math.max(Math.cos(0.5) + 0.00002, Math.cos(q[0] ?? 0))) });
+    // The last boxes are 2^-14 long. In the one at 0.5 the pin moves by sin 0.5 for each radian and is bounded by 1, so it
+    // rules out a slider only from (1 - sin 0.5) / 2^15 = 0.000016 beyond the pin on. One at 0.000005 is left, and no pose closes the loop.
+    const missed = away(true, Math.cos(0.5) + 0.000005, { close: (q) => Float64Array.of(q[0] ?? 0, Math.max(Math.cos(0.5) + 0.000005, Math.cos(q[0] ?? 0))) });
     assert.equal(missed.type, "clear");
     assert.match(missed.reason ?? "", /No admitted pose/);
     // A slider that begins at 1 never meets the pin. The first box is too large to show it, and no answer may call that clear.
