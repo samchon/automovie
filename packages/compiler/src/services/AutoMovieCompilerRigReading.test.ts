@@ -277,8 +277,12 @@ describe("The rig of a declaration", (): void => {
     assert.ok(cord?.type === "cord" && cord.id === "rope");
     const last: number = cord.rest.length - 3;
     near({ x: cord.rest[0]!, y: cord.rest[1]!, z: cord.rest[2]! }, { x: 0.1, y: 1, z: 0 });
-    near({ x: cord.rest[last]!, y: cord.rest[last + 1]!, z: cord.rest[last + 2]! }, { x: 1.1, y: 1, z: 0 });
+    // Without a load it is straight and 1.5 m long, so its end lies beyond the hold 1 m away.
+    near({ x: cord.rest[last]!, y: cord.rest[last + 1]!, z: cord.rest[last + 2]! }, { x: 1.6, y: 1, z: 0 });
     assert.deepEqual(cord.fixed.map(({ link, points }) => [link, [...points]]), [["root", [0, last / 3]]]);
+    const [x, y, z, ...far] = cord.fixed[0]!.at!;
+    near({ x: x!, y: y!, z: z! }, { x: 0.1, y: 1, z: 0 });
+    near({ x: far[0]!, y: far[1]!, z: far[2]! }, { x: 1.1, y: 1, z: 0 });
     assert.ok(nclose(rig.links[0]!.drawn!, 0, 1e-9));
   });
 
