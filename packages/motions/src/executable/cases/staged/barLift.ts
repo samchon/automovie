@@ -1,5 +1,6 @@
 import type { AutoMovieHumanSide } from "@automovie/interface";
 
+import { at as moment } from "../../../internal/statement/at";
 import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
@@ -23,12 +24,13 @@ export function barLift(name: string, begins: barLift.Begin, moves: readonly set
       ...(begins === null || begins === "thighs" ? [] : [{ hips: { y: 0.03, z: 0.02 }, arms: LOOSE, hands: GRIPPED, ...at(1.15, 0.18), name: "shrugs", arrives: 0.4 }, { ...RACK, ...at(barLift.SHOULDERS, 0.15), name: "racked", arrives: 0.4 }]),
       ...(begins === "shoulders" ? [{ ...RACK, ...at(barLift.SHOULDERS, 0.15), name: "ready", arrives: 0.6 }] : []),
       ...(begins === "overhead" || begins === "back" ? [{ ...OVER, ...at(barLift.OVERHEAD, 0.01), name: "raised", arrives: 0.8 }] : []),
-      ...(begins === "back" ? [{ hips: {}, arms: LOOSE, hands: GRIPPED, ...at(...barLift.YOKE), name: "shouldered", arrives: 0.8 }] : []),
+      ...(begins === "back" ? [{ hips: {}, arms: LOOSE, hands: GRIPPED, name: "shouldered", arrives: 0.8 }] : []),
       ...moves,
     ],
     contacts: [...feet, ...SIDES.map((side) => weight.onBarbell(side, { from: "bends", to: null, sets: "still" }, turn))],
     balanced: balanced ?? [{ bodies: ["a"], from: "begin", to: "grips" }, { bodies: ["a", "bar"], from: "grips", to: null }],
-    beside: () => [weight.barbell(grip, AHEAD)], also,
+    beside: () => [weight.barbell(grip, AHEAD)],
+    also: begins === "back" ? [weight.onSkin("yoke", grip, moment("set/raised"), moment("set/shouldered"), null), ...also] : also,
   });
 }
 export namespace barLift {
@@ -62,7 +64,7 @@ export namespace barLift {
   export const SHOULDERS: number = 1.4;
   export const OVERHEAD: number = 2.02;
 
-  /** Metres up and ahead to a bar on the upper back of a body that stands. */
+  /** Metres up and ahead to about where a bar lies on the upper back of a body that stands. */
   export const YOKE = [1.41, -0.11] as const;
 
   export const LOOSE = [0, 5] as const;

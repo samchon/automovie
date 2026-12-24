@@ -58,7 +58,8 @@ interface ISet {
 }
 
 function barSet(kind: string, { begins, tempo: [out, stop, back], start, effort, grip = lift.GRIP, turn, shows }: ISet): IStagedCase {
-  const at = ([pose, place]: readonly [IPose, IPlace]): IPose => ({ ...pose, hands: lift.GRIPPED, feet: [...(pose.feet ?? []), weight.barAt(grip, ...place)] });
+  const at = ([pose, place]: readonly [IPose, IPlace]): IPose => ({ ...pose, hands: lift.GRIPPED, feet: [...(pose.feet ?? []), ...(begins === "back" ? [] : [weight.barAt(grip, ...place)])] });
+  // On the back it goes where the back goes.
   const [first, last] = [at(start), at(effort)];
   const rises: number = effort[1][0] - start[1][0];
   return lift(`exercise-bar-${kind}`, begins, [

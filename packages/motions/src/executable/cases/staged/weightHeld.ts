@@ -1,7 +1,9 @@
 import { AutoMovieArchetypeBarbell, AutoMovieArchetypeDumbbell } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieStagingGroup } from "@automovie/interface";
+import type { AutoMovieHumanSide, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
+import { bounded } from "../../../internal/statement/bounded";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
@@ -42,6 +44,20 @@ export namespace weightHeld {
   /** The middle of the bar at a height, some metres ahead. */
   export function barAt(grip: number, y: number, z: number): IAutoMovieMotionPlacing {
     return { frame: shifted(onPart("bar", "gripLeft"), { x: -grip / 2 }), in: { type: "world" }, place: { x: 0, y, z }, spread: { distance: 0.03, angle: 10 } };
+  }
+
+  /**
+   * The bar lies across a part of the person `a`: its middle line is half its own thickness off the skin there.
+   *
+   * @param from When it sets out for the part.
+   * @param arrives When it lies there.
+   * @param lasts Until when. `null`, to the end.
+   */
+  export function onSkin(part: string, grip: number, from: IAutoMovieInstantReference, arrives: IAutoMovieInstantReference, lasts: IAutoMovieInstantReference | null): IAutoMovieStagingGroup {
+    return AutoMovieMotionContact.hold({
+      id: `bar on ${part}`, location: here(), from, arrives, a: onPart("a", part), b: shifted(onPart("bar", "gripLeft"), { x: -grip / 2 }), lasts, stance: UNSTATED,
+      hold: { x: bounded(0.05), y: { type: "held", value: SHAFT / 2 }, z: bounded(0.1), turnX: OPEN, turnY: OPEN, turnZ: OPEN },
+    });
   }
 
   /** A dumbbell without a place of its own. The hand that holds it places it. */
