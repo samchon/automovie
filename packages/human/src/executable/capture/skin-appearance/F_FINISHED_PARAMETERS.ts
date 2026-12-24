@@ -11,10 +11,9 @@ import { HUMAN_DRESSED_PIGMENTATION } from "../underwear/HUMAN_DRESSED_PIGMENTAT
  */
 export const F_FINISHED_PARAMETERS: IAutoMovieHumanParameters = {
   ...F_AVERAGE_PARAMETERS,
-  // Brown hair goes with brown eyes. The skin is the middle of the lightly
-  // pigmented range, with the blood that leaves the forehead near 59, 12 and 15
-  // in CIELAB.
-  pigmentation: { ...HUMAN_DRESSED_PIGMENTATION, melanin: 0.033, haemoglobin: 0.0045, iris: "brown" },
+  // Brown hair goes with brown eyes. The skin is lightly pigmented. Its colour is
+  // drawn without the reflection of its surface, which the light adds.
+  pigmentation: { ...HUMAN_DRESSED_PIGMENTATION, melanin: 0.024, haemoglobin: 0.006, iris: "brown" },
   appearance: {
     // A young adult has only the lines that every skin has.
     // Oil that gives every region of the face about four fifths of its measured mean gloss.
@@ -22,8 +21,7 @@ export const F_FINISHED_PARAMETERS: IAutoMovieHumanParameters = {
     // freckles stand out as on most adults.
     skin: {
       oiliness: 0.65, wrinkles: 0, flush: 0.65, pores: 0.7,
-      moles: { count: 30, diameterMm: 2.6, contrast: 0.7 },
-      freckles: { density: 0.6, diameterMm: 2, contrast: 0.15 },
+      marks: { mole: { amount: 0.06, sizeMm: 3 }, freckle: { amount: 0.05, contrast: 0.3 } },
     },
     hair: { style: "bob", color: "brown", length: 200, curl: "I", hairline: "round" },
     browPair: { left: { color: "brown" }, right: { color: "brown" } },

@@ -19,7 +19,8 @@ import type { IHumanSkinMarkLayer } from "./IHumanSkinMarkLayer";
  * Lower the authored marks of one skin to the fields that the general law draws.
  *
  * The three older groups become sharp round fields without a fade, in units of
- * their own. Every kind of `marks` joins its row of `HUMAN_SKIN_MARK_KINDS` with
+ * their own. Freckles and moles change the pigments as their kinds in `marks` do.
+ * Every kind of `marks` joins its row of `HUMAN_SKIN_MARK_KINDS` with
  * what the author asks of it. A group that asks for nothing gives no field, so a
  * zero amount or contrast costs nothing and leaves nothing. A kind with an onset
  * spreads with the amount.
@@ -43,13 +44,13 @@ export function listHumanSkinMarkLayers(
     layers.push({
       ...PLAIN, name: "freckle", stream: 1, seed, weights: sites.freckle,
       population: { type: "density", perSquareCm: freckles.density },
-      diameterMm: freckles.diameterMm, contrast: freckles.contrast, ink: HUMAN_SKIN_MARK_COLOR.pigment,
+      diameterMm: freckles.diameterMm, contrast: freckles.contrast, ink: HUMAN_SKIN_MARK_KINDS.freckle.pigment,
     });
   if (moles !== undefined && asksMoles(moles))
     layers.push({
       ...PLAIN, name: "mole", stream: 2, seed, weights: sites.mole,
       population: { type: "drawn", count: moles.count },
-      diameterMm: moles.diameterMm, contrast: moles.contrast, ink: HUMAN_SKIN_MARK_COLOR.pigment,
+      diameterMm: moles.diameterMm, contrast: moles.contrast, ink: HUMAN_SKIN_MARK_KINDS.mole.pigment,
     });
   if (acne !== undefined && asksAcne(acne))
     layers.push({
