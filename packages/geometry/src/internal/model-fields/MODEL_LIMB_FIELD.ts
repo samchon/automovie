@@ -17,7 +17,9 @@ export const MODEL_LIMB_FIELD: ModelField.IRecord<IAutoMovieModelShapePattern.IL
         count: MODEL_PLACE.ratio,
         start: MODEL_PLACE.ratio,
         angle: MODEL_PLACE.degrees,
+        shorter: MODEL_PLACE.ratio,
       },
     },
+    goesOn: MODEL_PLACE.fixed,
   },
 };

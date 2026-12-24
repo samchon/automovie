@@ -164,8 +164,8 @@ test("a net of hexagons is a sheet with a hole laid in shifted rows", (): void =
 });
 
 const branch = {
-  type: "growth", seed: 7, habit: "fork",
-  levels: { limb: { length: 1, radius: 0.1, taper: 0.5, gnarl: 0, twist: 0, sections: 2, bears: { count: 2, start: 0.5, angle: 40 } },
+  type: "growth", seed: 7,
+  levels: { limb: { length: 1, radius: 0.1, taper: 0.5, gnarl: 0, twist: 0, sections: 2, goesOn: true, bears: { count: 2, start: 0.5, angle: 40 } },
     length: 0.5, radius: 0.5, end: 0.25 },
 } satisfies IAutoMovieModelShapePattern.IGrowth;
 
@@ -197,7 +197,7 @@ test("similar limbs shrink by their ratio to the ending size, whatever element t
 
 test("levels written out and drawn copies grow the same limbs", (): void => {
   const { limb } = branch.levels;
-  const { bears: _bears, ...tip } = limb;
+  const { bears: _bears, goesOn: _goesOn, ...tip } = limb;
   const levels = [limb, { ...limb, length: 0.5, radius: 0.5 }, { ...tip, length: 0.25, radius: 0.5 }];
   const similar = build({ type: "pattern", element: brick, rule: branch });
   assert.deepEqual(build({ type: "pattern", element: brick, rule: { ...branch, levels } }), similar);

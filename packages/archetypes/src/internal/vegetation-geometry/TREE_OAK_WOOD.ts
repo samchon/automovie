@@ -12,7 +12,6 @@ const DEGREE: number = 180 / Math.PI;
  */
 export const TREE_OAK_WOOD: Readonly<AutoMovieArchetypeTree.IWood> = {
   seed: 35729,
-  habit: "fork",
   pull: { direction: { x: 0, y: 1, z: 0 }, strength: 0.02 * DEGREE },
   levels: [
     {
@@ -24,6 +23,7 @@ export const TREE_OAK_WOOD: Readonly<AutoMovieArchetypeTree.IWood> = {
       sections: 8,
       sides: 7,
       bears: { count: 6, start: 0.49, angle: 54 },
+      goesOn: true,
     },
     {
       length: 11.08,
@@ -34,6 +34,7 @@ export const TREE_OAK_WOOD: Readonly<AutoMovieArchetypeTree.IWood> = {
       sections: 6,
       sides: 5,
       bears: { count: 4, start: 0.06, angle: 58 },
+      goesOn: true,
     },
     {
       length: 12.39,
@@ -44,6 +45,7 @@ export const TREE_OAK_WOOD: Readonly<AutoMovieArchetypeTree.IWood> = {
       sections: 3,
       sides: 3,
       bears: { count: 3, start: 0.12, angle: 32 },
+      goesOn: true,
     },
     {
       length: 7.16,

@@ -16,23 +16,22 @@ const DEGREE: number = 180 / Math.PI;
  */
 export const TREE_FIR_WOOD: Readonly<AutoMovieArchetypeTree.IWood> = {
   seed: 44166,
-  habit: "leader",
   width: 0.4,
   pull: { direction: { x: 0, y: 1, z: 0 }, strength: 0.009 * DEGREE },
   levels: [
     {
       length: 65.25,
       radius: 1.27,
-      taper: 0.7,
+      taper: 1,
       gnarl: 0.05 * DEGREE,
       twist: 0,
       sections: 12,
-      bears: { count: 100, start: 0, angle: 129 },
+      bears: { count: 100, start: 0, angle: 129, shorter: 1 },
     },
     {
       length: 34.85,
       radius: 0.366,
-      taper: 0.7,
+      taper: 1,
       gnarl: 0.08 * DEGREE,
       twist: 0,
       sections: 10,

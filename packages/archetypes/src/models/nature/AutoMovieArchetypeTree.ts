@@ -180,7 +180,7 @@ export namespace AutoMovieArchetypeTree {
    */
   export interface IWood extends Pick<
     IAutoMovieModelShapeGrowth,
-    "seed" | "habit" | "levels" | "pull"
+    "seed" | "levels" | "pull"
   > {
     /** The crown's width as a share of its depth; as it grew when absent. */
     width?: number;

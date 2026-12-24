@@ -291,12 +291,6 @@ export namespace IAutoMovieModelShapePattern {
     seed: number;
 
     /**
-     * How a limb ends. `fork` carries it on as a limb of the next level. `leader`
-     * runs it out to a point and bears shorter limbs the nearer they stand to it.
-     */
-    habit: "fork" | "leader";
-
-    /**
      * The first limb, then the limbs each level bears, or one limb that bears
      * smaller ones like itself. Lengths and the first radius are in metres.
      */
@@ -353,14 +347,17 @@ export namespace IAutoMovieModelShapePattern {
     radius: number;
 
     /**
-     * Share of the radius a `fork` limb loses to its end. A `leader` loses all.
+     * Share of the radius that it loses to its end. At 1 it runs out to a point.
      *
      * @minimum 0
      * @maximum 1
      */
     taper: number;
 
-    /** Most by which each section turns from the one before, degrees. */
+    /**
+     * Most by which each section turns from the one before, degrees. One thinner than
+     * one unit of the growth turns more, as the inverse of the root of its radius.
+     */
     gnarl: number;
 
     /** Turn about the limb from one section to the next, degrees. */
@@ -376,6 +373,14 @@ export namespace IAutoMovieModelShapePattern {
 
     /** The next level's limbs on each of these. The last level bears none. */
     bears?: IBearing;
+
+    /**
+     * Whether its end goes on as one more limb of the next level, as thick as it ends.
+     * The last level does not.
+     *
+     * @default false
+     */
+    goesOn?: boolean;
   }
 
   /** Where a limb bears the next level's. */
@@ -397,6 +402,15 @@ export namespace IAutoMovieModelShapePattern {
 
     /** Angle off the limb, degrees. */
     angle: number;
+
+    /**
+     * Share of its length that one borne at the end lacks against one at the base, and
+     * in between by where it stands. All are as long when absent.
+     *
+     * @minimum 0
+     * @maximum 1
+     */
+    shorter?: number;
   }
 
   /** What turns limbs as they grow, such as light or their weight. */

@@ -3,18 +3,17 @@ import type { IGrowthRule } from "./IGrowthRule";
 
 /** Count the limbs of every level of an admitted growth before the first one is queued or sampled. */
 export function growthLimbs(
-  { seed, levels, habit, pull }: IGrowthRule,
+  { seed, levels, pull }: IGrowthRule,
 ): number[] {
   const pullLen: number = pull ? length(pull.direction) : 1;
   // Own pull direction norm can overflow binary64 on huge components.
   if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff || !levels.length ||
-    (habit !== "leader" &&
-      habit !== "fork") || pullLen <= 0 || pullLen === Infinity)
-    throw new RangeError("Invalid growth seed, habit, levels or pull");
+    pullLen <= 0 || pullLen === Infinity)
+    throw new RangeError("Invalid growth seed, levels or pull");
   const counts: number[] = [];
   let count: number = 1;
   for (
-    const [i, { length, radius, taper, sections, bears }] of
+    const [i, { length, radius, taper, sections, bears, goesOn = false }] of
     levels.entries()
   ) {
     if (
@@ -28,15 +27,16 @@ export function growthLimbs(
       throw new RangeError(`Invalid limb at level ${i}`);
     counts.push(count);
     if (bears && (!Number.isInteger(bears.count) || bears.count < 0 || bears.count > 0xffffffff ||
-      bears.start < 0 || bears.start >= 1))
+      bears.start < 0 || bears.start >= 1 ||
+      (bears.shorter !== undefined && (bears.shorter < 0 || bears.shorter > 1))))
       throw new RangeError(`Invalid limb bearing at level ${i}`);
     if (i === levels.length - 1) {
-      if (bears?.count)
-        throw new RangeError("The terminal level cannot bear another limb");
+      if (bears?.count || goesOn)
+        throw new RangeError("The terminal level cannot bear another limb or go on");
     } else {
-      if (habit === "fork" && taper === 1)
-        throw new RangeError("A fork needs a nonzero terminal radius");
-      count *= (bears?.count ?? 0) + Number(habit === "fork");
+      if (goesOn && taper === 1)
+        throw new RangeError("A limb that goes on needs a radius at its end");
+      count *= (bears?.count ?? 0) + Number(goesOn);
       if (!count)
         throw new RangeError("A level must be carried by a preceding limb");
     }

@@ -26,7 +26,7 @@ import type { IGrowthRule } from "./IGrowthRule";
 // ez-tree dcf309bd86 src/lib/tree.js:297-421,435-505 (section frames, taper, pull and
 // stratified branch bearings). Use independent branch streams as in ProcThreeTree
 // 68fe2ed src/grow.js. Each authored level owns its sections and its length.
-export function growthBranches({ seed, levels, habit, pull }: IGrowthRule): {
+export function growthBranches({ seed, levels, pull }: IGrowthRule): {
   level: number; rows: (IAutoMovieTransform & { radius: number })[];
 }[] {
   const up = { x: 0, y: 1, z: 0 };
@@ -54,9 +54,7 @@ export function growthBranches({ seed, levels, habit, pull }: IGrowthRule): {
       wood.push({ level, rows });
       for (let i: number = 0; i <= limb.sections; ++i) {
         const share = i / limb.sections;
-        const radius = start.radius *
-          (1 -
-          (habit === "leader" ? 1 : limb.taper) * share);
+        const radius = start.radius * (1 - limb.taper * share);
         rows.push({ ...of(translation, rotation), radius });
         if (i === limb.sections) break;
         if (radius <= 0)
@@ -85,11 +83,11 @@ export function growthBranches({ seed, levels, habit, pull }: IGrowthRule): {
         }
       }
       if (!child) continue;
-      if (habit === "fork")
+      if (limb.goesOn)
         next.push({ ...rows.at(-1)!, length: child.length, key: deriveSeed(start.key, "tip") });
       const bearing = limb.bears;
       if (!bearing?.count) continue;
-      const { count, angle } = bearing;
+      const { count, angle, shorter = 0 } = bearing;
       const azimuth = random.float(draw++);
       const slots = Array.from({ length: count }, (_, i) => i);
       const tilt = pitch(angle);
@@ -114,7 +112,7 @@ export function growthBranches({ seed, levels, habit, pull }: IGrowthRule): {
           key: deriveSeed(start.key, String(i)),
           ...of(add(a.translation, scale(subtract(b.translation, a.translation), t)),
             multiply(prepareSlerp(a.rotation, b.rotation)(t), multiply(turn, tilt))),
-          length: child.length * (habit === "leader" ? 1 - at : 1),
+          length: child.length * (1 - shorter * at),
           radius: child.radius * (a.radius + (b.radius - a.radius) * t),
         });
       }

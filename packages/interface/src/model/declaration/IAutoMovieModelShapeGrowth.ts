@@ -11,6 +11,9 @@ import type { IAutoMovieModelShapePattern } from "./IAutoMovieModelShapePattern"
  * The levels follow ez-tree, whose presets fit them. Their lengths and radii have
  * the preset's own unit, and `height`, `radius` and `width` then give the plant
  * its metres.
+ *
+ * Limbs that go on at their ends make the crown of a broadleaf. One that runs out to a
+ * point, with limbs that get shorter toward it, makes that of a conifer.
  */
 export interface IAutoMovieModelShapeGrowth {
   /** Discriminator. */
@@ -44,13 +47,6 @@ export interface IAutoMovieModelShapeGrowth {
    * @exclusiveMinimum 0
    */
   width?: number;
-
-  /**
-   * How a limb ends. `fork`, of a broadleaf, carries it on as a limb of the next
-   * level. `leader`, of a conifer, runs it out to a point and bears shorter limbs
-   * the nearer they stand to it.
-   */
-  habit: "fork" | "leader";
 
   /** The trunk, then the limbs each level bears, to the twigs. */
   levels: readonly IAutoMovieModelShapeGrowth.ILevel[];

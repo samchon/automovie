@@ -9,7 +9,7 @@ export function growthPlan(
   shape: IAutoMovieModelShapeGrowth,
   rings: readonly number[],
 ): void {
-  const { levels, habit, height, radius } = shape;
+  const { levels, height, radius } = shape;
   if (height <= 0 || radius <= 0)
     throw new RangeError("Invalid growth dimensions");
   const limbs: readonly number[] = growthLimbs(shape);
@@ -20,7 +20,7 @@ export function growthPlan(
     if (sides < 3 || !Number.isSafeInteger(sides))
       throw new RangeError(`Invalid limb at level ${i}`);
     const count: number = limbs[i]!;
-    const pointed: boolean = habit === "leader" || taper === 1;
+    const pointed: boolean = taper === 1;
     vertices += count * (sections * (sides + 1) + (pointed ? 1 : sides + 1));
     indices += count * sides * (6 * sections - (pointed ? 3 : 0));
   }

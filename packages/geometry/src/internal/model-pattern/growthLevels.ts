@@ -5,7 +5,7 @@ export function growthLevels(
   levels: IAutoMovieModelShapePattern.IGrowth["levels"],
 ): readonly IAutoMovieModelShapePattern.ILimb[] {
   if (!("limb" in levels)) return levels;
-  const { limb: { bears, ...limb }, length, radius, end } = levels;
+  const { limb: { bears, goesOn, ...limb }, length, radius, end } = levels;
   if (
     length <= 0 ||
     length >= 1 ||
@@ -27,7 +27,8 @@ export function growthLevels(
       ...limb,
       length: at,
       radius: i ? radius : limb.radius,
-      ...(bears && i + 1 < lengths.length && { bears }),
+      // The last level bears nothing and ends.
+      ...(i + 1 < lengths.length && { ...(bears && { bears }), ...(goesOn && { goesOn }) }),
     }),
   );
 }

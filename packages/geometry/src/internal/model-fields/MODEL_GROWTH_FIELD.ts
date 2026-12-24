@@ -13,7 +13,6 @@ export const MODEL_GROWTH_FIELD: ModelField.IRecord<IAutoMovieModelShapeGrowth> 
     height: MODEL_PLACE.metres,
     radius: MODEL_PLACE.metres,
     width: MODEL_PLACE.metres,
-    habit: MODEL_PLACE.fixed,
     levels: {
       list: { fields: { ...MODEL_LIMB_FIELD.fields, sides: MODEL_PLACE.ratio } },
     },

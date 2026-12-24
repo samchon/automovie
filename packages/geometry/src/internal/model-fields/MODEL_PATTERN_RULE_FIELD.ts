@@ -44,7 +44,6 @@ export const MODEL_PATTERN_RULE_FIELD: ModelField.IUnion<IAutoMovieModelShapePat
     growth: {
       type: MODEL_PLACE.fixed,
       seed: MODEL_PLACE.ratio,
-      habit: MODEL_PLACE.fixed,
       levels: {
         // Only the first radius is a length. Those after it are shares.
         list: { fields: { ...MODEL_LIMB_FIELD.fields, length: MODEL_PLACE.metres } },
