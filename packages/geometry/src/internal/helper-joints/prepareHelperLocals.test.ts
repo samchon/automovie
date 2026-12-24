@@ -8,8 +8,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
-import { AutoMovieGeometryKinematicsOperations } from "../../operations/AutoMovieGeometryKinematicsOperations";
-import { AutoMovieGeometryRotationOperations } from "../../operations/AutoMovieGeometryRotationOperations";
+import * as AutoMovieGeometryKinematicsOperations from "../../operations/AutoMovieGeometryKinematicsOperations";
+import * as AutoMovieGeometryRotationOperations from "../../operations/AutoMovieGeometryRotationOperations";
 import { HELPER_DRIVER_TEST_SKELETON } from "../test/helper-joints/HELPER_DRIVER_TEST_SKELETON";
 import { prepareHelperLocals } from "./prepareHelperLocals";
 

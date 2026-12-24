@@ -8,7 +8,7 @@ import type {
   IAutoMovieJointPose,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryKinematicsOperations } from "../../operations/AutoMovieGeometryKinematicsOperations";
+import * as AutoMovieGeometryKinematicsOperations from "../../operations/AutoMovieGeometryKinematicsOperations";
 import { HELPER_DRIVER_TEST_SKELETON } from "../test/helper-joints/HELPER_DRIVER_TEST_SKELETON";
 import { prepareHelperDriverWeights } from "./prepareHelperDriverWeights";
 

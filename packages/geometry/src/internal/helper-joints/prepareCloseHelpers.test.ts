@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigOperations as Rig } from "../../operations/AutoMovieGeometryRigOperations";
+import * as Rig from "../../operations/AutoMovieGeometryRigOperations";
 import assert from "node:assert/strict";
 import { nclose } from "@automovie/config";
 import { describe, test } from "vitest";
