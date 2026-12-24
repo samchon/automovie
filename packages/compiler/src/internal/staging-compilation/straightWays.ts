@@ -117,8 +117,9 @@ export function straightWays(
 
   /** The farthest that the way is from where it is wanted in a gap, less what both ends of the gap miss. */
   function missedIn(way: IDrawn, { start, end }: IGap): number {
-    const [from, to]: readonly (IAutoMovieVector3 | null)[] = [start, end].map((second) => missAt(way, second));
-    if (from == null || to == null) return 0;
+    const from: IAutoMovieVector3 | null = missAt(way, start);
+    const to: IAutoMovieVector3 | null = missAt(way, end);
+    if (from === null || to === null) return 0;
     return Math.max(...secondsIn({ start, end }).map((second, index, all) => {
       const miss: IAutoMovieVector3 | null = missAt(way, second);
       const part: number = (index + 1) / (all.length + 1);
