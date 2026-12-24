@@ -10,6 +10,7 @@ import { SURFACE_GRAPHIC_KEY } from "./SURFACE_GRAPHIC_KEY";
 import { clipSurfaceGraphicGeometry } from "./clipSurfaceGraphicGeometry";
 import { createSurfaceGraphicQuad } from "./createSurfaceGraphicQuad";
 import { cutSurfaceOutline } from "./cutSurfaceOutline";
+import { signedTriangleArea2 } from "./signedTriangleArea2";
 
 /**
  * Find the drawn surface a graphic lies on, as triangles over its face.
@@ -165,9 +166,9 @@ export function readSurfaceRelief(
     { a, b, c, relief }: ISurfaceOutlineCell,
     index: number,
   ): void => {
-    const whole: number = cross(a, b, c);
-    const shares: number[] = [cross(b, c, middle), cross(c, a, middle), cross(a, b, middle)]
-      .map((area: number): number => area / whole);
+    const whole: number = signedTriangleArea2(a, b, c);
+    const shares: number[] = [[b, c], [c, a], [a, b]]
+      .map(([from, to]): number => signedTriangleArea2(from!, to!, middle) / whole);
     if (shares.some((share: number): boolean => share < 0)) return;
     const height: number = Math.abs(shares.reduce(
       (sum: number, share: number, k: number): number => sum + share * relief!.heights[k]!,
@@ -222,10 +223,6 @@ function edgeKey(a: string, b: string): string {
   return a < b ? `${a}|${b}` : `${b}|${a}`;
 }
 
-function cross(a: THREE.Vector2, b: THREE.Vector2, c: THREE.Vector2): number {
-  return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
-}
-
 /** Area of the geometry's projection on the face. */
 function areaOf(geometry: THREE.BufferGeometry): number {
   const position: THREE.BufferAttribute | THREE.InterleavedBufferAttribute = geometry.getAttribute(
@@ -240,7 +237,7 @@ function areaOf(geometry: THREE.BufferGeometry): number {
       const vertex: number = index?.getX(i + k) ?? i + k;
       corner.set(position.getX(vertex), position.getZ(vertex));
     });
-    area += Math.abs(cross(a, b, c)) / 2;
+    area += Math.abs(signedTriangleArea2(a, b, c)) / 2;
   }
   return area;
 }
