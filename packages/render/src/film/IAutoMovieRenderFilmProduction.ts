@@ -441,8 +441,9 @@ export namespace IAutoMovieRenderFilmProduction {
     readonly waterFeatures?: readonly IAutoMovieWaterFeature[];
 
     /**
-     * The shot's material library, which resolves every material a water
-     * feature names; a feature naming none uses the default water material.
+     * The shot's material library, which resolves every material that a water
+     * feature or an effect names; a feature naming none uses the default water
+     * material.
      */
     readonly materials?: Pick<IAutoMovieRenderMaterialLibrary, "resolve">;
   }

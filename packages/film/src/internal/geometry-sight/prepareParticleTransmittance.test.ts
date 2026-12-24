@@ -21,6 +21,7 @@ function particle(
     size: 1,
     opacity: 0.5,
     ageRatio: 0.5,
+    velocity: { x: 0, y: 0, z: 0 },
     ...extra,
   };
 }
@@ -55,10 +56,20 @@ describe("prepareParticleTransmittance", (): void => {
     );
     assert.equal(passed(particle(0, -1), particle(0, 11), particle(0.6, 5)), 1);
     assert.ok(nclose(passed(particle(0.39, 5)), 0.75, 1e-12));
-    assert.equal(passed(particle(0, 5, { normal: { x: 0, y: 1, z: 0 } })), 1);
+    assert.equal(passed(particle(0, 5, { rotation: { x: -Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 } })), 1);
     assert.ok(
-      nclose(passed(particle(0, 5, { normal: { x: 0, y: 0, z: 1 } })), 0.5, 1e-12),
+      nclose(passed(particle(0, 5, { rotation: { x: 0, y: 0, z: 0, w: 1 } })), 0.5, 1e-12),
     );
+  });
+
+  test("a streak covers along its way", (): void => {
+    const profile = [{ radius: 0.5, cover: 1 }];
+    // One metre wide and three long, across the picture and then up it.
+    for (const [velocity, expected] of [[{ x: 20, y: 0, z: 0 }, 0.5], [{ x: 0, y: 20, z: 0 }, 1]] as const)
+      assert.ok(nclose(
+        prepareParticleTransmittance(CAMERA, [particle(1, 5, { velocity })], profile, { type: "flight", stretch: 0.1 })({ x: 0, y: 0, z: 0 }),
+        expected, 1e-12,
+      ));
   });
 
   test("a particle covers by the profile of its recipe", (): void => {

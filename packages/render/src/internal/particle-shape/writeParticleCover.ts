@@ -2,11 +2,14 @@ import type { IAutoMovieEffectRecipe } from "@automovie/interface";
 
 /**
  * GLSL function `automovieParticleCover(radius)` of one profile, equal to the
- * `cover` of `AutoMovieFilmParticleProfile`.
+ * `cover` of `AutoMovieFilmParticleProfile`. Without a profile, as of a shape
+ * with an outline of its own, everything is covered.
  */
 export function writeParticleCover(
-  profile: readonly IAutoMovieEffectRecipe.IParticleCover[],
+  profile: readonly IAutoMovieEffectRecipe.IParticleCover[] | null,
 ): string {
+  if (profile === null)
+    return "float automovieParticleCover(float radius) { return 1.0; }";
   const steps: string[] = profile.map((
     { radius, cover },
     index: number,

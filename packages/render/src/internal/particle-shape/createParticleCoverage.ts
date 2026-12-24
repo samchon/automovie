@@ -8,14 +8,14 @@ import type { IVertexDeformation } from "../vertex-deformation/IVertexDeformatio
 import { writeParticleCover } from "./writeParticleCover";
 
 /**
- * Cut the billboards of an effect to its particles in every pass that gives a
+ * Cut the cards of an effect to its particles in every pass that gives a
  * pixel to one thing only, such as the mask or the depth.
  *
  * A pixel goes to a particle that takes at least half of the light behind it.
  * Thin haze therefore leaves the pixel to what it veils.
  */
 export function createParticleCoverage(
-  profile: readonly IAutoMovieEffectRecipe.IParticleCover[],
+  profile: readonly IAutoMovieEffectRecipe.IParticleCover[] | null,
 ): IVertexDeformation {
   const cover: string = writeParticleCover(profile);
   const varyings: string = "varying float vAutomovieParticleAlpha;\nvarying vec2 vAutomovieParticleUv;";

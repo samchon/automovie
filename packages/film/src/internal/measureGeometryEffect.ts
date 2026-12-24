@@ -24,8 +24,8 @@ import { resolveDeliveryCrop } from "./camera-projection/resolveDeliveryCrop";
 import { createGeometryActorReader } from "./createGeometryActorReader";
 import { prepareBodyPoints } from "./geometry-actor-reader/prepareBodyPoints";
 import { prepareParticleTransmittance } from "./geometry-sight/prepareParticleTransmittance";
-import { PARTICLE_PROFILE } from "./particle-profile/PARTICLE_PROFILE";
 import { findParticleProfileFault } from "./particle-profile/findParticleProfileFault";
+import { readParticleProfile } from "./particle-profile/readParticleProfile";
 
 /**
  * Sample one compiled effect cue at shot-local seconds and report its
@@ -190,8 +190,11 @@ export function measureGeometryEffect(
   const maximumOpacity: number =
     effect.recipe.particle.opacity.max * sample.intensity;
 
-  const profile = recipe.particle.profile ?? PARTICLE_PROFILE;
-  const fault: string | null = findParticleProfileFault(profile);
+  const profile = readParticleProfile(recipe.particle);
+  // A shape may reach beyond the card that a profile is stated on.
+  const fault: string | null = recipe.particle.shape === undefined
+    ? findParticleProfileFault(profile)
+    : null;
   if (fault !== null)
     return AutoMovieGeometryResultOperations.refuseGeometry("measurement",
       `Effect "${effect.id}" cannot be drawn. ${fault}`,
@@ -201,6 +204,7 @@ export function measureGeometryEffect(
     cameraTransform,
     sample.particles,
     profile,
+    recipe.particle.shape === undefined ? recipe.particle.turn : undefined,
   );
   const { width, height, crop } = props.design.production.frameFormat;
   const aspect: number = width / height;

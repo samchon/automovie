@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { nclose, throwsError } from "@automovie/config";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import { IAutoMovieCompiledEffect, type IAutoMovieContactReceipt, type IAutoMovieEffectRecipe, type IAutoMovieEffectSample, IAutoMovieShotContract, IAutoMovieShotEffectCue, type IAutoMovieVector3, IAutoMovieWorldDesign, IAutoMovieWorldEffectZone } from "@automovie/interface";
 import { describe, test } from "vitest";
 import { filmEffectRecipe } from "../test/engine/filmEffectRecipe";
@@ -333,6 +334,57 @@ describe("Effect particles that a limit leaves out", (): void => {
   });
 });
 
+describe("Effect particles in the air", (): void => {
+  /** Paper thrown up at 3 m/s from 2 m, which lands after 0.99 s. */
+  function thrown(turn?: IAutoMovieEffectRecipe.IParticle["turn"]): IAutoMovieCompiledEffect {
+    const recipe: IAutoMovieEffectRecipe = filmEffectRecipe();
+    recipe.emission = { rate: 0, burst: 16, duration: 1 };
+    recipe.particle.lifetime = { min: 5, max: 5 };
+    recipe.particle.turn = turn;
+    recipe.motion = {
+      wind: { x: 1, y: 0, z: 0 }, rise: 3, turbulence: 0,
+      ballistic: { gravity: 9.80665, floor: 0, retainStains: true },
+    };
+    recipe.budget = { maxParticles: 16, lodDistance: 100 };
+    return materializeCompiledEffects({
+      type: "film",
+      world: {
+        effectRecipes: [recipe],
+        effectZones: [{ id: "yard", recipe: recipe.id, seed: 3, bounds: { min: { x: 0, y: 2, z: 0 }, max: { x: 0, y: 2, z: 0 } } }],
+      },
+      seedOwner: { production: "production", film: "film" },
+      fixedStepSeconds: 0.125,
+      cues: [{ id: "paper", zone: "yard", start: 0, end: 4, intensity: { from: 1, to: 1 } }],
+    })[0]!;
+  }
+
+  test("a particle states the velocity of its fall, and none once it lies", (): void => {
+    const sample = prepareEffectSample(thrown());
+    for (const { velocity, rotation } of sample(0.5).particles) {
+      assert.deepEqual([velocity.x, velocity.z, rotation], [1, 0, undefined]);
+      assert.ok(nclose(velocity.y, 3 - 9.80665 / 2, 1e-12));
+    }
+    for (const { velocity } of sample(2).particles)
+      assert.deepEqual(velocity, { x: 0, y: 0, z: 0 });
+  });
+
+  test("a tumbling particle turns by its rate and comes to lie on its face", (): void => {
+    const sample = prepareEffectSample(thrown({ type: "tumble", min: 2, max: 2 }));
+    const [before, after, lying] = [0.25, 0.5, 2].map((second) => sample(second).particles);
+    const headings: Set<string> = new Set();
+    for (const [index, { rotation }] of before!.entries()) {
+      const next = after![index]!.rotation!;
+      const same: number = Math.abs(rotation!.x * next.x + rotation!.y * next.y + rotation!.z * next.z + rotation!.w * next.w);
+      // Half of the 0.5 rad between the two seconds.
+      assert.ok(nclose(Math.acos(same), 0.25, 1e-9));
+      const flat = lying![index]!.rotation!;
+      assert.ok(nclose(AutoMovieGeometryQuaternion.rotateVector(flat, { x: 0, y: 0, z: 1 }).y, 1, 1e-12));
+      headings.add(AutoMovieGeometryQuaternion.rotateVector(flat, { x: 1, y: 0, z: 0 }).x.toFixed(6));
+    }
+    assert.equal(headings.size, 16);
+  });
+});
+
 describe("Effect off-step cue bounds", (): void => {
   /**
    * A cue whose bounds fall between its simulation steps is active from its
@@ -468,7 +520,7 @@ describe("Effect compiled impact sprays", (): void => {
           !late.particles.every(
             (particle: (typeof late.particles)[number]): boolean =>
               particle.position.y === 0.002 &&
-              particle.normal?.y === 1 &&
+              nclose(AutoMovieGeometryQuaternion.rotateVector(particle.rotation!, { x: 0, y: 0, z: 1 }).y, 1, 1e-12) &&
               particle.size >= stream.recipe.particle.size.min * 2.3 &&
               particle.size <= stream.recipe.particle.size.max * 2.3,
           )

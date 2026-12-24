@@ -1,7 +1,4 @@
-import {
-  AutoMovieGeometryQuaternion,
-  AutoMovieGeometryVector3,
-} from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieEffectParticle,
   IAutoMovieEffectRecipe,
@@ -11,39 +8,45 @@ import type {
 
 import { PARTICLE_PROFILE } from "../particle-profile/PARTICLE_PROFILE";
 import { measureParticleCover } from "../particle-profile/measureParticleCover";
+import { prepareParticlePlacement } from "../particle-profile/prepareParticlePlacement";
 
 /**
  * Prepare the share of light that passes an effect's particles on the way from
  * a point to the camera, from zero through one.
  *
- * Each particle is a flat disc of its own size and opacity, turned to the
- * camera, or lying on the surface it settled on. Drawn one over the other, the
- * discs a sight line crosses let through the product of `1 - opacity`. The
+ * Each particle is a flat disc of its own size and opacity, turned and
+ * stretched as it is drawn. Drawn one over the other, the discs a sight line
+ * crosses let through the product of `1 - opacity`. The
  * order does not matter, and particles behind the point or the camera take
  * nothing.
  *
  * @param profile Cover of a particle from its centre to its rim.
+ * @param turn How the particles in the air are turned; absent, to the camera.
  * @returns A reader of world points in metres.
  */
 export function prepareParticleTransmittance(
   camera: IAutoMovieResolvedCamera,
   particles: readonly IAutoMovieEffectParticle[],
   profile: readonly IAutoMovieEffectRecipe.IParticleCover[] = PARTICLE_PROFILE,
+  turn?: IAutoMovieEffectRecipe.IParticle["turn"],
 ): (point: IAutoMovieVector3) => number {
-  const forward: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
-    camera.rotation,
-    { x: 0, y: 0, z: -1 },
-  );
+  const place: ReturnType<typeof prepareParticlePlacement> =
+    prepareParticlePlacement(camera, turn);
   const discs = particles.map((particle) => {
-    const normal: IAutoMovieVector3 = particle.normal ?? forward;
+    const matrix: number[] = [];
+    place(particle, matrix);
+    const across: IAutoMovieVector3 = share(matrix, 0);
+    const along: IAutoMovieVector3 = share(matrix, 4);
+    const normal: IAutoMovieVector3 = share(matrix, 8);
     const center: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
       particle.position,
       camera.position,
     );
     return {
+      across,
+      along,
       normal,
       center,
-      size: particle.size,
       opacity: particle.opacity,
       height: AutoMovieGeometryVector3.dot(normal, center),
     };
@@ -54,17 +57,28 @@ export function prepareParticleTransmittance(
       camera.position,
     );
     let passed: number = 1;
-    for (const { normal, center, size, opacity, height } of discs) {
+    for (const { across, along, normal, center, opacity, height } of discs) {
       const slope: number = AutoMovieGeometryVector3.dot(normal, sight);
       if (slope === 0) continue;
-      const share: number = height / slope;
-      if (share <= 0 || share >= 1) continue;
-      const x: number = sight.x * share - center.x;
-      const y: number = sight.y * share - center.y;
-      const z: number = sight.z * share - center.z;
+      const reach: number = height / slope;
+      if (reach <= 0 || reach >= 1) continue;
+      const met: IAutoMovieVector3 = {
+        x: sight.x * reach - center.x,
+        y: sight.y * reach - center.y,
+        z: sight.z * reach - center.z,
+      };
+      const u: number = AutoMovieGeometryVector3.dot(met, across);
+      const v: number = AutoMovieGeometryVector3.dot(met, along);
       passed *=
-        1 - opacity * measureParticleCover(profile, Math.sqrt(x * x + y * y + z * z) / size);
+        1 - opacity * measureParticleCover(profile, Math.sqrt(u * u + v * v));
     }
     return passed;
   };
+}
+
+/** A column over its squared length: its dot product reads the share along it. */
+function share(matrix: readonly number[], offset: number): IAutoMovieVector3 {
+  const [x, y, z] = matrix.slice(offset, offset + 3) as [number, number, number];
+  const squared: number = x * x + y * y + z * z;
+  return { x: x / squared, y: y / squared, z: z / squared };
 }

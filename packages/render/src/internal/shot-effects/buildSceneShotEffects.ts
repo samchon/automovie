@@ -37,7 +37,11 @@ export function buildSceneShotEffects(
       for (const effect of declared.effects ?? []) {
         compiler ??= new AutoMovieCompiler();
         const built: IAutoMovieRenderEffectViewerObject =
-          buildInstancedEffect(compiler.motion.physics, effect);
+          buildInstancedEffect(
+            compiler.motion.physics,
+            effect,
+            declared.materials?.resolve,
+          );
         retirements.push(built.dispose);
         built.object.visible = false;
         group.add(built.object);

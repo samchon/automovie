@@ -4,11 +4,13 @@ import type {
   IAutoMovieEffectParticle,
   IAutoMovieEffectRecipe,
   IAutoMovieEffectSample,
+  IAutoMovieQuaternion,
 } from "@automovie/interface";
 
 import type { IEffectParticleState } from "./IEffectParticleState";
 import { effectValue } from "./effectValue";
 import { prepareEffectParticleState } from "./prepareEffectParticleState";
+import { turnEffectParticle } from "./turnEffectParticle";
 
 const prepareLerp = AutoMovieGeometryKeyframesOperations.prepareLerp;
 
@@ -127,6 +129,12 @@ export function prepareEffectSample(
         (settled || recipe.particle.opacity.envelope === "constant"
           ? 1
           : Math.sin(Math.PI * ageRatio));
+      const rotation: IAutoMovieQuaternion | null = turnEffectParticle(
+        effect.seed,
+        index,
+        recipe.particle.turn,
+        state,
+      );
       particles.push({
         index,
         position: {
@@ -141,7 +149,12 @@ export function prepareEffectSample(
         size: size * (settled ? (ballistic?.stainSizeMultiplier ?? 1) : 1),
         opacity,
         ageRatio,
-        ...(settled ? { normal: { x: 0, y: 1, z: 0 } } : {}),
+        velocity: settled ? { x: 0, y: 0, z: 0 } : {
+          x: velocity.x,
+          y: velocity.y - (ballistic?.gravity ?? 0) * travel,
+          z: velocity.z,
+        },
+        ...(rotation === null ? {} : { rotation }),
       });
     }
     return { time: sampledTime, active: true, intensity, particles, omitted };

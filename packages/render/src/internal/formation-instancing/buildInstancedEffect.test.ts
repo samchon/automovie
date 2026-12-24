@@ -23,7 +23,7 @@ function mist(profile?: readonly { readonly radius: number; readonly cover: numb
 function answering(): IPhysics {
   const sample = {
     active: true, intensity: 1,
-    particles: [{ position: { x: 0, y: 0, z: 0 }, size: 1, opacity: 1 }],
+    particles: [{ position: { x: 0, y: 0, z: 0 }, velocity: { x: 0, y: -10, z: 0 }, size: 1, opacity: 1 }],
   } as unknown as IAutoMovieEffectSample;
   return {
     effect: () => ({ success: true, value: { read: ({ time }: { readonly time: number }) => time < 1
@@ -57,9 +57,31 @@ describe("buildInstancedEffect", (): void => {
     const [own, plain] = [mist([]), mist()].map((effect) => buildInstancedEffect(answering(), effect));
     assert.deepEqual(readDrawFaults(own!.object).map(({ code }) => code), ["particle-profile"]);
     assert.deepEqual(readDrawFaults(plain!.object), []);
-    const [a, b] = [own!, plain!].map(({ object }) => (object.material as THREE.ShaderMaterial).fragmentShader);
+    const [a, b] = [own!, plain!].map(({ object }) => (object.material as THREE.Material).customProgramCacheKey());
     assert.equal(a, b);
     own!.dispose();
     plain!.dispose();
+  });
+
+  test("draws a streak of a stated shape and material inside its bounds", (): void => {
+    const effect: IAutoMovieCompiledEffect = mist();
+    Object.assign(effect.recipe.particle, {
+      material: "steel", turn: { type: "flight", stretch: 0.2 },
+      shape: { positions: [-0.5, -0.5, 0, 0.5, -0.5, 0, 0, 0.5, 0], normals: null, uvs: null, skin: null, indices: null },
+    });
+    const steel: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial({ metalness: 1 });
+    const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera();
+    camera.position.set(0, 0, 10);
+    camera.updateMatrixWorld();
+    const { object, update, dispose } = buildInstancedEffect(answering(), effect, () => steel);
+    update(camera, 0);
+    assert.deepEqual([object.castShadow, (object.material as THREE.MeshStandardMaterial).metalness], [true, 1]);
+    // One metre and the way of a fifth of a second at 10 m/s, downward.
+    const matrix: THREE.Matrix4 = new THREE.Matrix4();
+    object.getMatrixAt(0, matrix);
+    const tip: THREE.Vector3 = new THREE.Vector3(0, 0.5, 0).applyMatrix4(matrix);
+    assert.ok(tip.distanceTo(new THREE.Vector3(0, -1.5, 0)) < 1e-6);
+    assert.ok(object.boundingSphere!.containsPoint(tip));
+    dispose();
   });
 });
