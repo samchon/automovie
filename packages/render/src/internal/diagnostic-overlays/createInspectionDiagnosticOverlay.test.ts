@@ -189,7 +189,7 @@ describe("createInspectionDiagnosticOverlay", (): void => {
         domain: "route", kind, severity: "error",
         path: kind === "start" ? "$input.from" : "$input.to", value: point, location: { point },
         place: { position: point, rotation: { x: 0, y: 0, z: 0, w: 1 }, heading: 0 },
-        limit: "gap", measured: null, bound: 0, solid: null,
+        taken: null, limit: "gap", measured: null, bound: 0, solid: null,
         expected: "Ground under every contact",
         reason: "The placement lies outside the floor",
         fix: "Move the placement onto the hall floor",

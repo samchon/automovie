@@ -131,10 +131,6 @@ describe("planRoute", () => {
     // A goal off the floor: its nearest ground lies 2 m from it.
     const outside = reached({ ...through(0.7), to: { position: { x: 5, y: 0, z: 0 } } });
     assert.ok(outside.pieces[outside.pieces.length - 1]!.to.position.x >= 2.8);
-    // A body without room at the start goes nowhere.
-    const inside = planRoute({ ...through(0.7), from: { position: { x: 2, y: 0, z: -0.2 } } });
-    assert.ok(!inside.success);
-    assert.equal(inside.value, null);
     // Nothing is nearer than the start.
     assert.deepEqual(reached({ ...through(0.7), most: 1 }).pieces, []);
   });
@@ -344,6 +340,51 @@ describe("planRoute", () => {
     assert.equal(inside.solid, "right");
     // One side only: 0.6 m taken, 0.15 m of it by the wall.
     near(inside.measured, 0.45);
+  });
+
+  it("begins and ends at the nearest places where the body can stand, and tells how far they are", () => {
+    // The wall fills 0.05 m to each side, so the body stands from 0.35 m on. Places lie 0.1 m apart.
+    const props: IAutoMovieRoutePlan.IProps =
+      { ...through(0.7), from: { position: { x: 2, y: 0, z: -0.2 } }, to: { position: { x: 5, y: 0, z: 2 } } };
+    const result = planRoute(props);
+    assert.ok(!result.success && result.value !== null);
+    assert.deepEqual(result.errors.map(({ kind }) => kind), ["start", "goal"]);
+    const [start, goal] = result.errors;
+    near(start!.place.position.z, -0.2);
+    near(start!.taken!.distance, 0.2);
+    near(goal!.taken!.distance, 2);
+    assert.match(start!.reason, /start .* begins at the nearest place where it can, 0\.2\d* m away/u);
+    assert.match(goal!.reason, /goal .* ends at the nearest place where it can/u);
+    const { pieces, clearance } = result.value;
+    const [first, last] = [pieces[0]!.from.position, pieces[pieces.length - 1]!.to.position];
+    near(first.x, 2);
+    near(first.z, -0.4);
+    near(last.x, 3);
+    near(last.z, 2);
+    assert.ok(clearance >= -1e-9);
+    // The way is the one that both places have when they are stated.
+    const again = found({ ...props, from: { position: first }, to: { position: last } });
+    near(again.length, result.value.length, 1e-6);
+  });
+
+  it("tells a taken start and a closed door together", () => {
+    const result = planRoute({ ...through(0.55), from: { position: { x: 2, y: 0, z: -0.2 } } });
+    assert.ok(!result.success && result.value !== null);
+    assert.deepEqual(result.errors.map(({ kind, taken }) => [kind, taken !== null]), [["start", true], ["blocked", false]]);
+  });
+
+  it("finds a floor far from the start without reading the void between them", () => {
+    const result =
+      planRoute({ ...through(0.7), most: 1_000, from: { position: { x: 0, y: 0, z: -5_003 } }, to: { position: { x: 0, y: 0, z: -2 } } });
+    assert.ok(!result.success && result.value !== null);
+    near(result.errors[0]!.taken!.distance, 5_000, 1e-6);
+    near(result.value.length, 1, 1e-6);
+  });
+
+  it("gives no way where nothing carries the body", () => {
+    const result = planRoute({ ...through(0.7), scene: [] });
+    assert.ok(!result.success && result.value === null);
+    assert.deepEqual(result.errors.map(({ kind, taken }) => [kind, taken]), [["start", null]]);
   });
 
   it("tells an ended search from a way that is not there", () => {

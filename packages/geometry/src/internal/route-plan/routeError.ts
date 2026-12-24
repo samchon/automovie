@@ -17,9 +17,12 @@ const PATHS = {
  *
  * @param breach What it misses, or null where the count of placements ended the
  *   search.
+ * @param taken The place that is taken for a start or a goal, or null where none was
+ *   found.
  */
 export function routeError(
   kind: IAutoMovieRouteError["kind"], place: IAutoMovieRoutePlan.IPlace, breach: IRouteBreach | null, most: number,
+  taken: IAutoMovieRouteError["taken"] = null,
 ): IAutoMovieRouteError {
   const limit: IAutoMovieRoutePlan.ILimit | null = breach === null
     ? null
@@ -71,10 +74,19 @@ export function routeError(
     path: PATHS[kind],
     value: measured,
     expected,
-    reason,
+    reason: kind === "start" || kind === "goal"
+      ? `The body cannot stand at the ${kind} that is stated. ${reason} ${
+          taken !== null
+            ? `The way ${kind === "start" ? "begins" : "ends"} at the nearest place where it can, ${taken.distance} m away.`
+            : kind === "start"
+              ? "No place was found where it can."
+              : "No place was found where it can, so the way ends as near to it as it comes."
+        }`
+      : reason,
     fix,
     location: { point: place.position },
     place,
+    taken,
     limit,
     measured,
     bound,

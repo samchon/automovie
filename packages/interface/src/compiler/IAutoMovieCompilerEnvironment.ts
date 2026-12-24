@@ -126,8 +126,10 @@ export interface IAutoMovieCompilerEnvironment {
    * Mechanisms stand as declared unless a state says otherwise or a coupling of the
    * place moves them with one that does, so a door that nothing opens is a wall. The body bears only on ground that is walkable and
    * available by then. A refusal of the plan names the placement that fails and
-   * holds the way to the reachable place nearest to the goal, for a preview. That
-   * is null where the body cannot stand at its start, or the request fails.
+   * holds the way to the reachable place nearest to the goal, for a preview. A start
+   * or a goal where the body cannot stand is named with its distance to the nearest
+   * place where it can, and the way begins or ends there. The way is null where no
+   * place was found to start from, or the request fails.
    */
   route(
     request: IAutoMovieCompilerEnvironment.IRoute,
