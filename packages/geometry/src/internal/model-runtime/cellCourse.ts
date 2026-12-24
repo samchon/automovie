@@ -18,8 +18,9 @@ export function cellCourse(
   form: IModelForm,
   type: IAutoMovieModelShape["type"],
 ): ICellCourse {
-  if (form.sections) {
-    const [a, b] = form.sections;
+  const ends: IModelForm.Ends | undefined = form.sections ?? form.ends;
+  if (ends) {
+    const [a, b] = ends;
     const size: number = length(subtract(b.centre, a.centre));
     if (!(size > 0))
       throw new RangeError("A part bends along sections that lie apart");
@@ -39,7 +40,7 @@ export function cellCourse(
   }
   const { geometry, frame } = form;
   if (geometry.type !== "primitive" || !slender(geometry.shape))
-    throw new RangeError("Only a part with a course bends: a strut, path, bar, plate, box, cylinder or solid loft");
+    throw new RangeError("Only a part with a course bends: a strut, path, bar, plate, box, cylinder, oval with flat ends or solid loft");
   const { shape } = geometry;
   // A bar has its length as the height, a plate as the depth, and a box wherever it is longest.
   const sizes: { width: number; height: number; depth: number } = shape.type === "box"

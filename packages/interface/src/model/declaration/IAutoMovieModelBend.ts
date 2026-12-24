@@ -6,9 +6,10 @@ import type { IAutoMovieRigCoordinate } from "../../rig/IAutoMovieRigCoordinate"
  * end and the upper hand, a fishing rod, the limb of a bow, a rail under a gymnast or a belt
  * that closes.
  *
- * The part has a course: a `strut`, a `path`, a `bar`, a `plate`, a solid `loft`, a `box`
- * along its longest side or a `cylinder` along its axis. Each cell of it is cut into links
- * of equal length. It bends from its first end over `length` and keeps its form beyond.
+ * The part has a course: a `strut`, a `path`, a `bar`, a `plate`, an `oval` with flat ends, a
+ * solid `loft`, a `box` along its longest side or a `cylinder` along its axis. Each cell of
+ * it is cut into links of equal length. It bends from `start` over `length`, and what lies
+ * before and beyond keeps its form and goes with the first and the last link.
  *
  * The links are numbered from zero in the part's feature order from the first end. The
  * hinge `<id>1` joins the first two; each hinge carries the link on the side away from what
@@ -23,11 +24,21 @@ export interface IAutoMovieModelBend {
   part: string;
 
   /**
-   * Length that bends, metres along the course from its first end, at most the part's own.
+   * Where on the course the bending length begins, metres from the part's first end, as at
+   * the first post under a rail that reaches past it.
+   *
+   * @default 0
+   * @minimum 0
+   */
+  start?: number;
+
+  /**
+   * Length that bends, metres along the course from `start`, at most what the part has
+   * there. Absent, all of it.
    *
    * @exclusiveMinimum 0
    */
-  length: number;
+  length?: number;
 
   /**
    * The direction it bends about, in the part's own axes, of any nonzero length
@@ -39,7 +50,7 @@ export interface IAutoMovieModelBend {
   /**
    * Least distance between the two ends of what bends, as a share of `length`,
    * when its ends are pressed together. The curvature that a straight even bar then has at
-   * its middle limits every hinge, either way from rest. State this or `turn`.
+   * its middle limits every hinge, either way from rest. State this, `turn` or `sag`.
    *
    * @exclusiveMinimum 0
    * @exclusiveMaximum 1
@@ -49,11 +60,21 @@ export interface IAutoMovieModelBend {
   /**
    * The angles of all hinges at the greatest bend, added up without their signs, degrees: 90
    * for a bar whose free end then stands square to the held one, 360 for a straight belt that
-   * closes. State this or `shortest`.
+   * closes. State this, `shortest` or `sag`.
    *
    * @exclusiveMinimum 0
    */
   turn?: number;
+
+  /**
+   * How far the place of it that moves the most goes from where it is at rest at the greatest
+   * bend, metres. With both ends held, only the way across the line between them counts, as
+   * the sag of a loaded rail is measured. Otherwise it is the whole way, as of the tip of a
+   * branch. State this, `shortest` or `turn`.
+   *
+   * @exclusiveMinimum 0
+   */
+  sag?: number;
 
   /**
    * Longest link, metres: what bends is halved while its links are longer.
@@ -70,8 +91,8 @@ export interface IAutoMovieModelBend {
   halvings: number;
 
   /**
-   * What stays where the part stands: an end, the place at a share of `length` such as the
-   * grip of a bow, or `both` ends. With `both`, the first end stays on its place and turns
+   * What stays where the part stands: an end of the bending length, the place at a share of it
+   * such as the grip of a bow, or `both` ends. With `both`, the first end stays on its place and turns
    * there, and the last one stays on the line between them and comes nearer, as a rail on two
    * posts does. That needs `by`.
    *
@@ -80,7 +101,7 @@ export interface IAutoMovieModelBend {
   held?: "first" | "last" | "both" | number;
 
   /**
-   * How the bend is spread, by the share of `length` from the first end, linear between
+   * How the bend is spread, by the share of `length` from `start`, linear between
    * two rows and constant beyond them. Only the ratio of the numbers counts, and a
    * negative one bends the other way. Absent, it is even, as in a belt that curls up.
    *
@@ -110,7 +131,7 @@ export namespace IAutoMovieModelBend {
   /** How much it bends at one place. */
   export interface IRow {
     /**
-     * Share of `length` from the first end, strictly rising from row to row.
+     * Share of `length` from `start`, strictly rising from row to row.
      *
      * @minimum 0
      * @maximum 1

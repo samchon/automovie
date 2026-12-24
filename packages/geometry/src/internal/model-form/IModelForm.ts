@@ -16,10 +16,9 @@ export interface IModelForm {
   readonly twigs?: IGrowthTwigs;
   readonly stem?: IAutoMovieMotionBranch;
   readonly track?: ISpatialPathTable;
-  readonly sections?: readonly [
-    { centre: IAutoMovieVector3; points: readonly IAutoMovieVector3[] },
-    { centre: IAutoMovieVector3; points: readonly IAutoMovieVector3[] },
-  ];
+  readonly sections?: IModelForm.Ends;
+  /** The flat ends of a form that is drawn in a frame of its own, in element space like `sections`. */
+  readonly ends?: IModelForm.Ends;
   readonly geometry: IAutoMovieGeometry;
   readonly frame: IAutoMovieTransform;
   readonly cell?: IAutoMovieCompiledModel.ICell;
@@ -29,4 +28,11 @@ export interface IModelForm {
   readonly centroid: IAutoMovieVector3;
   readonly unit: IAutoMovieVector3;
   readonly inertiaRotation: IAutoMovieQuaternion;
+}
+export namespace IModelForm {
+  /** Two outlines with equally many corners, one at each end of a cell. */
+  export type Ends = readonly [
+    { centre: IAutoMovieVector3; points: readonly IAutoMovieVector3[] },
+    { centre: IAutoMovieVector3; points: readonly IAutoMovieVector3[] },
+  ];
 }

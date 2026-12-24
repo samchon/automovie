@@ -48,6 +48,24 @@ describe("bendModel", (): void => {
     assert.deepEqual(hinges.map(({ travel }) => Math.round(travel)), [45, 30, 15]);
   });
 
+  test("a sag in metres is what the middle of a bar on two posts goes down", (): void => {
+    const { hinges } = bend({
+      turn: undefined, sag: 0.1, longest: 1, held: "both", by: { coordinate: { of: "load" }, full: 1 },
+    });
+    // Two links of 1 m make an even triangle, so each stands at the angle whose sine is the sag.
+    const degrees: number = Math.asin(0.1) * (180 / Math.PI);
+    assert.ok(Math.abs(hinges[0]!.rows.at(-1)!.follower - degrees) < 1e-6);
+    assert.ok(Math.abs(hinges[1]!.rows.at(-1)!.follower + 2 * degrees) < 1e-6);
+  });
+
+  test("what lies before the bending length goes with its first link", (): void => {
+    const { spans, hinges } = bend({ start: 0.5, length: undefined, halvings: 0 });
+    assert.deepEqual([spans.length, hinges.length], [1, 0]);
+    const cut: IBentPart = bend({ start: 0.5, length: 1, halvings: 1 });
+    assert.deepEqual(cut.spans.map(({ from, to }) => [from.x, to.x]), [[0, 1], [1, 2]]);
+    assert.equal(cut.hinges[0]!.frame.translation.x, 1);
+  });
+
   test("a bend about its own course or with two measures is refused", (): void => {
     for (const wrong of [{ about: { x: 1, y: 0, z: 0 } }, { shortest: 0.5 }, { length: 3 }, { held: "both" }] as const)
       assert.throws(() => bend(wrong), RangeError);

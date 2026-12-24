@@ -10,10 +10,12 @@ export const MODEL_BEND_FIELD: ModelField.IRecord<IAutoMovieModelBend> = {
   fields: {
     id: MODEL_PLACE.word,
     part: MODEL_PLACE.part,
+    start: MODEL_PLACE.metres,
     length: MODEL_PLACE.metres,
     about: modelAxesField(null),
     shortest: MODEL_PLACE.ratio,
     turn: MODEL_PLACE.degrees,
+    sag: MODEL_PLACE.metres,
     longest: MODEL_PLACE.metres,
     halvings: MODEL_PLACE.ratio,
     held: MODEL_PLACE.ratio,

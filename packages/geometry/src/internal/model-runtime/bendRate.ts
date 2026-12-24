@@ -1,0 +1,73 @@
+import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import { prepareAxisAngle } from "../rotation/quaternion/prepareAxisAngle";
+import { rotateVector } from "../rotation/quaternion/rotateVector";
+import { add, addScaled, dot, length, subtract } from "../vectors/vector3";
+import { chordTurn } from "./chordTurn";
+
+/**
+ * Find how strongly a chain of links bends when the place of it that moves the most has gone
+ * a stated way from rest.
+ *
+ * The first bend from rest that reaches the way counts. One that turns the hinges by more
+ * than a whole circle in all is not looked for.
+ *
+ * @param points The ends of the links at rest, one more than there are links.
+ * @param weights Degrees of the hinge before each link for each unit of the rate.
+ * @param axis Unit direction that the hinges turn about.
+ * @param held Number of the link that stays, or `both` ends. Then only the way across the
+ *   line between them counts.
+ * @param way Metres.
+ */
+export function bendRate(
+  points: readonly IAutoMovieVector3[],
+  weights: readonly number[],
+  axis: IAutoMovieVector3,
+  held: number | "both",
+  way: number,
+): number {
+  const turned: ReturnType<typeof prepareAxisAngle> = prepareAxisAngle(axis);
+  const chord: IAutoMovieVector3 = subtract(points.at(-1)!, points[0]!);
+  const square: number = dot(chord, chord);
+  if (held === "both" && square <= 0)
+    throw new RangeError("A part that is held at both ends needs them apart");
+  const total: number = weights.reduce((sum, weight) => sum + Math.abs(weight), 0);
+  if (!(total > 0))
+    throw new RangeError("A part of one link does not sag: state shorter links or more halvings");
+
+  const farthest = (rate: number): number => {
+    const angles: number[] = [];
+    let angle: number = held === "both" ? chordTurn(points, weights, axis, rate) : 0;
+    for (const weight of weights) angles.push(angle += weight * rate);
+    const still: number = held === "both" ? 0 : angles[held]!;
+    const moved: IAutoMovieVector3[] = [points[0]!];
+    for (const [i, one] of angles.entries())
+      moved.push(add(moved[i]!, rotateVector(turned(one - still), subtract(points[i + 1]!, points[i]!))));
+    const anchor: number = held === "both" ? 0 : held;
+    const shift: IAutoMovieVector3 = subtract(points[anchor]!, moved[anchor]!);
+    return Math.max(...moved.map((point, i): number => {
+      const off: IAutoMovieVector3 = add(subtract(point, points[i]!), shift);
+      return length(held === "both" ? addScaled(off, chord, -dot(off, chord) / square) : off);
+    }));
+  };
+
+  const step: number = 360 / STEPS / total;
+  let k: number = 1;
+  while (k <= STEPS && farthest(k * step) < way) ++k;
+  if (k > STEPS)
+    throw new RangeError("The part is too short to go that far aside");
+  let low: number = (k - 1) * step;
+  let high: number = k * step;
+  while (high - low > high * EVEN) {
+    const middle: number = (low + high) / 2;
+    if (farthest(middle) < way) low = middle;
+    else high = middle;
+  }
+  return high;
+}
+
+/** Bends that are tried up to a whole circle, 5 degrees apart: the way grows evenly between two of them. */
+const STEPS: number = 72;
+
+/** Share of the bend below which two of them are one. */
+const EVEN: number = 1e-12;

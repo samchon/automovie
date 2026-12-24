@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
+import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { facing } from "../rigid-transforms/transform/facing";
 import { add, length, scale, subtract } from "../vectors/vector3";
 import type { IModelForm } from "./IModelForm";
@@ -51,5 +52,17 @@ export function ovalForm(shape: IAutoMovieModelShapeOval): IModelForm {
     if (depth) points.push({ x: 0, y: sign * (span / 2 + depth), z: 0 });
   }
   const frame = facing(scale(add(a, b), 0.5), direction, { x: 1, y: 0, z: 0 });
-  return { ...convexForm(points), frame };
+  const form: IModelForm = { ...convexForm(points), frame };
+  if (depths.some(Boolean)) return form;
+  const placed: IAutoMovieVector3[] = points.map(preparePoint({
+    position: frame.translation,
+    rotation: frame.rotation,
+  }));
+  return {
+    ...form,
+    ends: [
+      { centre: a, points: placed.slice(0, sides) },
+      { centre: b, points: placed.slice(sides) },
+    ],
+  };
 }
