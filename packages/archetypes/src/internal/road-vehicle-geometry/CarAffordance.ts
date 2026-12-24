@@ -43,6 +43,9 @@
  * - `accelerator`: the accelerator pedal under the driver's right foot.
  * - `bonnet`: the bonnet's hinge at its rear edge; a positive travel lifts its
  *   front.
+ * - `wiper`, `passengerWiper`: the hinges of the two windscreen wipers, which rest
+ *   along the screen's foot; a positive travel swings them up the glass toward the
+ *   driver's side, and the passenger's follows the driver's.
  * - `bonnetGrip`: a hook grip on the middle of the bonnet's leading edge, `+Y`
  *   ahead toward the opener and `+X` along the edge, riding `bonnet`.
  * - `boot`, `load`: a sedan's boot lid or a hatchback's tailgate, a positive
@@ -176,6 +179,8 @@ export type CarAffordance =
   | "passengerSeatBack"
   | "rearSeatBack"
   | "wheel"
+  | "wiper"
+  | "passengerWiper"
   | "frontLeftWheel"
   | "frontRightWheel"
   | "frontLeftSuspension"

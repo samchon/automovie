@@ -54,6 +54,32 @@ export interface ICarBuild {
   /** The roof's pillars: radius, middle inside the body's side, and the windscreen's lean back. */
   pillar: { radius: number; inset: number; lean: number };
 
+  /** The windscreen's two wipers. */
+  wiper: {
+    /** Where each turns: its share of the screen's half width toward the driver's side. */
+    pivots: { driver: number; passenger: number };
+
+    /** Its turning point above the screen's foot, along the glass. */
+    foot: number;
+
+    /** The longest it is, as a share of the screen's half width and of its height. */
+    wide: number;
+    high: number;
+
+    /** The radii of its spindle and its arm. */
+    spindle: number;
+    arm: number;
+
+    /**
+     * The blade's radius and its gap to the glass, the share of the wiper's length
+     * at which it begins, and the share at which the arm holds it.
+     */
+    blade: { radius: number; gap: number; from: number; held: number };
+
+    /** How far it swings up from the screen's foot, degrees. */
+    sweep: number;
+  };
+
   /** A wheel's hub cap outside its tyre: thickness, height as a share of the radius, width. */
   hub: { cap: number; share: number; width: number };
 

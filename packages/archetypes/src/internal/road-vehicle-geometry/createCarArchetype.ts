@@ -27,6 +27,7 @@ import { declareCarRear } from "./declareCarRear";
 import { declareCarSeats } from "./declareCarSeats";
 import { declareCarShell } from "./declareCarShell";
 import { declareCarWheels } from "./declareCarWheels";
+import { declareCarWipers } from "./declareCarWipers";
 import { layoutCar } from "./layoutCar";
 import { listCarConstraints } from "./listCarConstraints";
 import { tieCarCatches } from "./tieCarCatches";
@@ -214,6 +215,7 @@ export function createCarArchetype(
   );
   const groups: readonly ICarGroup[] = [
     declareCarShell(layout, engine),
+    declareCarWipers(layout),
     declareCarRear(layout),
     declareCarWheels(layout),
     declareCarArches(layout),
