@@ -13,8 +13,8 @@ import type { ICartForm } from "./ICartForm";
 /**
  * A carrier of one kind, joined from the forms it is made of.
  *
- * A trolley and a wheelbarrow state no running gear: the staging that pushes
- * one turns its castors and rolls its wheels.
+ * Along the way of any of them each wheel rolls on its radius, and a castor turns
+ * its wheel behind the pin.
  */
 export function declareCart(
   kind: AutoMovieArchetypeCart.Kind,

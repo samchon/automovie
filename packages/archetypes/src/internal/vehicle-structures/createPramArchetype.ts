@@ -67,8 +67,8 @@ const TUBE = {
  * A bassinet on a four-wheeled chassis, pushed by a bar at its back. Its front
  * wheels trail behind upright pins and turn to follow it, unless they are fixed.
  *
- * The swivels follow the way of the pram by the staging that pushes it, which
- * also stops a wheel whose brake is set.
+ * Along the way of the pram each wheel rolls on its radius and each swivel turns
+ * its wheel behind the pin. A staging that sets the brake holds the rear wheels.
  */
 export function createPramArchetype(
   params: AutoMovieArchetypePram.IParams,

@@ -36,8 +36,8 @@ const CLOTH = {
  * A chair on two spoked rear wheels and two casters that turn to follow it, with
  * handrims when self-propelled.
  *
- * The running gear rolls the two rear wheels. The casters' four joints and a
- * locked wheel follow the staging that pushes the chair.
+ * Along the way of the chair every wheel rolls on its radius and each caster turns
+ * its wheel behind the pin. A staging that locks a wheel holds its joint.
  */
 export function createWheelchairArchetype(
   params: AutoMovieArchetypeWheelchair.IParams,
