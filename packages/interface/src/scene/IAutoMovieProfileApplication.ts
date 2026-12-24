@@ -4,9 +4,8 @@ import type { IAutoMovieProfileBinding } from "../core/IAutoMovieProfileBinding"
 /**
  * One application of a profile onto a concrete subtree: the reusable profile
  * data, the binding that maps its semantic keys onto real node ids, and the
- * optional placement prefix a bridged actor's nodes carry
- * (`sceneToNodes`/`motionToClip` naming: `"actor/"` turns `hips` into
- * `actor/hips`).
+ * optional prefix of the placement, by which `"actor/"` turns `hips` into
+ * `actor/hips`.
  */
 export interface IAutoMovieProfileApplication {
   /** The profile being applied. */

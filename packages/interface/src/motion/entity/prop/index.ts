@@ -7,7 +7,6 @@ export type * from "./IAutoMovieMotionEntityReaderLinkTarget";
 export type * from "./IAutoMovieMotionEntityReaderRootTarget";
 export type * from "./IAutoMovieMotionEntityReaderSegmentTarget";
 export type * from "./IAutoMovieMotionEntityReaderSiteTarget";
-export type * from "./IAutoMovieMotionEntityVerdicts";
 export type * from "./IAutoMovieMotionFixture";
 export type * from "./IAutoMovieMotionProp";
 export type * from "./IAutoMovieMotionPropDrive";
