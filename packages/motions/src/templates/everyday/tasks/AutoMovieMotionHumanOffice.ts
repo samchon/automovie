@@ -10,7 +10,6 @@ import type {
   IAutoMovieMotionHumanPhasesAimed,
   IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanTemplateParams,
-  IAutoMoviePropRef,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -74,9 +73,9 @@ export namespace AutoMovieMotionHumanOffice {
    *   has turned at `lidTurned`, where both hands let go.
    */
   export function openCloseLaptop(props: IOpenCloseLaptop): IAutoMovieMotionHumanPlay {
-    const { laptop, hand, steady, gripClosed, turn, move } = props;
+    const { laptop, hand, edge = "lidGrip", steady, gripClosed, turn, move } = props;
     const other: AutoMovieHumanSide = hand === "right" ? "left" : "right";
-    const lid: IAutoMovieMotionFrameTargetSite = { type: "site", entity: laptop, site: "lidGrip" };
+    const lid: IAutoMovieMotionFrameTargetSite = { type: "site", entity: laptop, site: edge };
     const pinch: IAutoMovieMotionHumanEffectorHand = { type: "hand", side: hand, surface: "grip" };
     const reach: IAutoMovieMotionHumanPhasesAimed = {
       type: "aimed",
@@ -137,11 +136,14 @@ export namespace AutoMovieMotionHumanOffice {
 
   /** The parameters of {@link openCloseLaptop}. */
   export interface IOpenCloseLaptop {
-    /** The laptop. It rests on a desk and has a `lidGrip` site on its lid. */
-    laptop: IAutoMoviePropRef<"lidGrip">;
+    /** The laptop. It rests on a desk. */
+    laptop: string;
 
     /** The hand that turns the lid. The other one steadies the deck. */
     hand: AutoMovieHumanSide;
+
+    /** The pinched site on the edge of the lid, which rides its hinge; `lidGrip`, that of the archetypes' laptop, when absent. */
+    edge?: string;
 
     /** The laptop's site under the steadying palm, such as `palmRestSteady`. */
     steady: string;
@@ -334,8 +336,11 @@ export namespace AutoMovieMotionHumanOffice {
 
   /** Turn a leaf by its free edge. */
   export interface IFlip {
-    /** The book or notebook, with the hinge `page` and the site `page-edge` on it. */
+    /** The book or notebook. */
     readonly book: string;
+
+    /** The free edge that is pinched, which rides the hinge of the leaf; `page-edge`, that of the archetypes' notebook, when absent. */
+    readonly site?: string;
 
     /** The hand that turns it. */
     readonly hand: AutoMovieHumanSide;
@@ -393,7 +398,7 @@ export namespace AutoMovieMotionHumanOffice {
           }],
         })],
       },
-      ...(flip === undefined ? [] : [turned({ ...flip, name: "page", site: "page-edge" }, after, "end")]),
+      ...(flip === undefined ? [] : [turned({ ...flip, name: "page", site: flip.site ?? "page-edge" }, after, "end")]),
     ], "marks");
   }
 
@@ -791,12 +796,15 @@ export namespace AutoMovieMotionHumanOffice {
     readonly site: string;
 
     /**
-     * Seconds the fold goes back the way it came, as a newspaper snapped at its crease.
-     * The prop's hinge is then named `fold`. It stays turned when absent.
+     * Seconds the fold goes back the way it came, as a newspaper snapped at its crease. It
+     * stays turned when absent.
      *
      * @exclusiveMinimum 0
      */
     readonly back?: number;
+
+    /** The hinge that goes there and `back`; `fold`, that of the archetypes' newspaper, when absent. */
+    readonly hinge?: string;
   }
 
   /**
@@ -1131,6 +1139,9 @@ export namespace AutoMovieMotionHumanOffice {
 
     readonly stapler: string;
 
+    /** The joint of its arm and the site under the palm; `pressTop` and `pressPad`, those of the archetypes' stapler, when absent. */
+    readonly arm?: { readonly articulation: string; readonly pad: string };
+
     /** The palm that presses. */
     readonly hand: AutoMovieHumanSide;
 
@@ -1151,6 +1162,8 @@ export namespace AutoMovieMotionHumanOffice {
      * Degrees the stapler's arm goes down.
      *
      * @exclusiveMinimum 0
+     * @todo Waits for a drive to the far end of a joint. Then the arm goes down until it
+     *   stops, and no degrees are asked for.
      */
     readonly degrees: number;
 
@@ -1346,7 +1359,9 @@ export namespace AutoMovieMotionHumanOffice {
   }
 
   function staple(props: IStaple): IAutoMovieMotionHumanPlay {
-    const { stapler, hand, paper, inserted, align, degrees, press, dwell, withdraw } = props;
+    const {
+      stapler, arm: { articulation, pad } = { articulation: "pressTop", pad: "pressPad" }, hand, paper, inserted, align, degrees, press, dwell, withdraw,
+    } = props;
     return worked("deskPaperworkAndStamp", props, [{
       phases: [
         { name: "start", length: align, event: false }, { name: "ready", length: press },
@@ -1362,7 +1377,7 @@ export namespace AutoMovieMotionHumanOffice {
           ],
         }),
         AutoMovieMotionHumanMechanism.drive<string>({
-          prop: stapler, articulation: "pressTop",
+          prop: stapler, articulation,
           keys: [
             { time: "ready", travel: 0 }, { time: "pressed", travel: degrees, stop: true },
             { time: "rising", travel: degrees, stop: true }, { time: "released", travel: 0, stop: true },
@@ -1375,7 +1390,7 @@ export namespace AutoMovieMotionHumanOffice {
             type: "goal", start: "ready", end: "released", touch: true,
             goal: {
               effector: { type: "hand", side: hand, surface: "palm" },
-              target: { type: "site", entity: stapler, site: "pressPad" }, align: "contact",
+              target: { type: "site", entity: stapler, site: pad }, align: "contact",
             },
           }],
         }),
@@ -1449,7 +1464,7 @@ export namespace AutoMovieMotionHumanOffice {
 
   /** Turn a leaf by its edge, and back again when it is a fold that is only snapped. */
   function turned(leaf: ILeaf & Pick<IFlip, "book" | "hand">, from: string, after: string): IWorkBeat {
-    const { name, book, site, hand, degrees, pinch, turn, back, withdraw } = leaf;
+    const { name, book, site, hand, degrees, pinch, turn, back, hinge = "fold", withdraw } = leaf;
     const held: string = `${name}Held`;
     const open: string = `${name}Turned`;
     const left: string = back === undefined ? open : `${name}Back`;
@@ -1468,7 +1483,7 @@ export namespace AutoMovieMotionHumanOffice {
         : [
             // The fingers follow the edge there and back without letting go.
             ...heldDrive({
-              prop: book, articulation: "fold", handle: site, side: hand, start: from, time: held, release: left, end: after,
+              prop: book, articulation: hinge, handle: site, side: hand, start: from, time: held, release: left, end: after,
               keys: [
                 { time: held, travel: 0 }, { time: open, travel: degrees, stop: true }, { time: left, travel: 0, stop: true },
               ],

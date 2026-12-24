@@ -108,8 +108,8 @@ export namespace AutoMovieMotionHumanLogistics {
     /** The stem of the published instants. */
     readonly name: string;
 
-    /** The flap of each hand; at least one hand has one. */
-    readonly flaps: Readonly<Partial<Record<AutoMovieHumanSide, Flap>>>;
+    /** The flap of each hand, by its wall or by a joint and an edge of one's own box; at least one hand has one. */
+    readonly flaps: Readonly<Partial<Record<AutoMovieHumanSide, Flap | IFlap>>>;
 
     /** Degrees the flap opens from where it stands, or `rest` to lie shut. */
     readonly travel: number | "rest";
@@ -122,8 +122,11 @@ export namespace AutoMovieMotionHumanLogistics {
     readonly seconds: number;
   }
 
-  /** A top flap by its wall. */
+  /** A top flap of the archetypes' box by its wall: the joint of that name and the edge site after it. */
   export type Flap = "flapFront" | "flapBack" | "flapLeft" | "flapRight";
+
+  /** A flap or a lid of any other box: its joint, and the site of its edge that the hand takes. */
+  export type IFlap = Pick<drivenBeat.IDriven, "articulation" | "handle">;
 
   /** One thing lifted out of the box: held at `contentTaken`, clear at `contentOut`. */
   export interface IContents {
@@ -228,7 +231,12 @@ export namespace AutoMovieMotionHumanLogistics {
     /** The frame of its joint: +Y along the axle, +X the way the dispenser's front looks. */
     readonly roller: IAutoMovieMotionFrameTarget;
 
-    /** Degrees the roller has turned by then. A negative turn feeds tape. */
+    /**
+     * Degrees the roller has turned by then. A negative turn feeds tape.
+     *
+     * @todo Waits for a round part that rolls without slipping on what it touches. Then the
+     *   turn follows from the way of the roller over the box and this number goes.
+     */
     readonly turned: number;
 
     /**
@@ -281,6 +289,9 @@ export namespace AutoMovieMotionHumanLogistics {
    *
    * @param props What is done, the box, the tools and the paces.
    * @returns The play. A flap stays where the hand leaves it.
+   * @todo Waits for a strip that is laid along a path and parts at an edge. Then the tape
+   *   comes off the roller, stays on the box and ends at `severed`, and the seam parts behind
+   *   the blade.
    */
   export function unboxAndPackBox(props: IBoxWork): IAutoMovieMotionHumanPlay {
     const { manner } = props;
@@ -332,8 +343,10 @@ export namespace AutoMovieMotionHumanLogistics {
   function folded(box: string, folds: readonly IFold[], from: string, after: string): readonly IWorkBeat[] {
     return folds.map(({ name, flaps, travel, seconds, reach, settle, withdraw }, i) => {
       const [first, second] = (["left", "right"] as const).flatMap((hand) => {
-        const flap: Flap | undefined = flaps[hand];
-        return flap === undefined ? [] : [{ articulation: flap, handle: `${flap}Edge`, hand }];
+        const flap: Flap | IFlap | undefined = flaps[hand];
+        if (flap === undefined) return [];
+        const { articulation, handle }: IFlap = typeof flap === "string" ? { articulation: flap, handle: `${flap}Edge` } : flap;
+        return [{ articulation, handle, hand }];
       });
       return drivenBeat({
         name, prop: box, ...first!, ...(second === undefined ? {} : { also: second }), settle, withdraw,

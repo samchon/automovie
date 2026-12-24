@@ -48,6 +48,20 @@ function umbrellas(): readonly IMotionFeatureCase[] {
         { type: "past", point: siteAt("umbrella", "grip"), of: region("sternum"), along: UP, during: actingAt("raised"), minimum: 0 },
       ],
     }),
+    // The runner comes back to its own zero by a joint and a site stated by name.
+    workCase({
+      name: "weather-umbrella-close", props: [umbrella(true)],
+      play: Weather.umbrellaCycle({
+        stage: "close", umbrella: "umbrella", hand: "right", runner: { articulation: "runner", handle: "runner" }, hold: 0.6,
+        seconds: { bring: 0.7, take: 0.5, slide: 0.7, settle: 0.2, withdraw: 0.5, raise: 0.8 },
+      }),
+      promises: [
+        actingOrder("ready", "runnerHeld", "closed", "runnerLeft", "lowered"),
+        gripsOn("right", "umbrella", "grip", "ready", "lowered"), gripsOn("left", "umbrella", "runner", "runnerHeld", "runnerLeft"),
+        goesTo("umbrella", "runner", "runnerHeld", "closed", undefined, 0.2), standsStill("umbrella", "grip", "runnerHeld", "closed"),
+        { type: "past", point: region("sternum"), of: siteAt("umbrella", "grip"), along: UP, during: actingAt("lowered"), minimum: 0 },
+      ],
+    }),
     workCase({
       name: "weather-umbrella-walk", props: [umbrella(true)],
       play: Weather.umbrellaCycle({

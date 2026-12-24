@@ -316,6 +316,9 @@ export namespace AutoMovieMotionHumanOutdoor {
    * the strokes, `trowelPlaced`, `plantHeld`, `plantOver`, `planted`, `drawing`, `drawn`
    * and `firmed`.
    *
+   * @todo Waits for matter that is parted and heaped at the instants of an action. Then the
+   *   soil leaves the ground on the blade, falls at `dumped` or on the heap, and closes around
+   *   the plant from `drawing` on.
    * @param props What is done, the tools, where they go and the paces.
    * @returns The play. The dig ends standing with the shovel in both hands.
    */
@@ -466,12 +469,32 @@ export namespace AutoMovieMotionHumanOutdoor {
     /** Degrees the trunk turns away from the target with the rod, positive to the left; none when absent. */
     readonly turn?: number;
 
+    /** How the index holds the line and lets it go; {@link LINE_FINGER} when absent. */
+    readonly finger?: ILineFinger;
+
     /**
      * Seconds back, of the wait there, of the snap, of the follow-through and of the look
      * after the line.
      */
     readonly pace: Readonly<Record<"back" | "wait" | "snap" | "follow" | "watch", number>>;
   }
+
+  /** The index of the hand on the rod: degrees its three joints bend, from the knuckle to the tip. */
+  export interface ILineFinger {
+    /** Around the line, from `loaded` until the snap. */
+    readonly hooked: readonly [number, number, number];
+
+    /** Straight, from `released` on. */
+    readonly open: readonly [number, number, number];
+  }
+
+  /**
+   * An index that hooks the line and lets it go. The bends are authored choices.
+   *
+   * @todo Waits for a soft line that a finger carries at one of its places, and that runs off
+   *   a spool. Then the finger closes on the line itself, and the line flies from `released`.
+   */
+  export const LINE_FINGER = { hooked: [40, 70, 50], open: [15, 5, 5] } as const satisfies ILineFinger;
 
   /** Where the rod's grip is through a cast, its +X up the rod and +Y to the reel. */
   export interface ISwing {
@@ -572,7 +595,12 @@ export namespace AutoMovieMotionHumanOutdoor {
   export interface IFightFish extends IAutoMovieMotionHumanTemplateParams, IWinding {
     readonly type: "fightFish";
 
-    /** Degrees the trunk leans back and the knees bend meanwhile. */
+    /**
+     * Degrees the trunk leans back and the knees bend meanwhile.
+     *
+     * @todo Waits for a pull on a held thing that reaches its holder. Then the rod bends and
+     *   the lean follows from the pull of the fish.
+     */
     readonly brace: { readonly lean: number; readonly knees: number };
 
     /** Where the grip is with the rod up and with the rod down. */
@@ -632,7 +660,7 @@ export namespace AutoMovieMotionHumanOutdoor {
     });
   }
 
-  function cast({ rod, hand, swing, target, turn, pace }: ICast): readonly IWorkBeat[] {
+  function cast({ rod, hand, swing, target, turn, finger: { hooked, open } = LINE_FINGER, pace }: ICast): readonly IWorkBeat[] {
     const at = (place: Place): handledBeat.IAt => ({ type: "at", site: "grip", target: placed(hand, place) });
     return [
       handledBeat({
@@ -650,10 +678,10 @@ export namespace AutoMovieMotionHumanOutdoor {
           AutoMovieMotionHumanHand.sequence<string>({
             side: hand, prop: rod, back: "end",
             keys: [
-              { time: "loaded", digits: [posedDigit("index", [40, 70, 50])], stop: true },
-              { time: "loadedLeft", digits: [posedDigit("index", [40, 70, 50])], stop: true },
-              { time: "released", digits: [posedDigit("index", [15, 5, 5])] },
-              { time: "followed", digits: [posedDigit("index", [15, 5, 5])], stop: true },
+              { time: "loaded", digits: [posedDigit("index", hooked)], stop: true },
+              { time: "loadedLeft", digits: [posedDigit("index", hooked)], stop: true },
+              { time: "released", digits: [posedDigit("index", open)] },
+              { time: "followed", digits: [posedDigit("index", open)], stop: true },
             ],
           }),
           AutoMovieMotionHumanLook.at<string>({ target, recruit: "head", start: "start", end: "end" }),

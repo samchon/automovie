@@ -156,7 +156,12 @@ export namespace AutoMovieMotionHumanTech {
 
     readonly name: string;
 
-    /** What the shoulder and the head do to press it there. */
+    /**
+     * What the shoulder and the head do to press it there.
+     *
+     * @todo Waits for an object held between two parts of one body. Then the shoulder rises
+     *   and the head cants until both touch the phone, and this states only how firmly.
+     */
     readonly press: besides.IBody;
 
     /**
@@ -431,6 +436,24 @@ export namespace AutoMovieMotionHumanTech {
     readonly attitude: { readonly before: IAutoMovieVector3; readonly seated: IAutoMovieVector3 };
   }
 
+  /** The places of a pair of headphones. */
+  export interface IHeadphoneParts {
+    /** Where the hand of each side takes its cup. */
+    readonly cups: Readonly<Record<AutoMovieHumanSide, string>>;
+
+    /** The inside of the band that lies on the crown, and the middle between the arms that lies at the neck. */
+    readonly head: string;
+    readonly neck: string;
+
+    /** The slider that draws the band out. */
+    readonly band: string;
+  }
+
+  /** The places of the archetypes' headphones. A pair of one's own states its {@link IHeadphoneParts}. */
+  export const HEADPHONES: IHeadphoneParts = {
+    cups: { left: "leftCup", right: "rightCup" }, head: "headWear", neck: "neckWear", band: "headbandStretch",
+  };
+
   /** Put headphones on the head, take them off or lay them around the neck. */
   export interface IHeadphones extends IAutoMovieMotionHumanTemplateParams {
     readonly kind: "overEar";
@@ -438,7 +461,10 @@ export namespace AutoMovieMotionHumanTech {
     readonly action: "on" | "off" | "aroundNeck";
 
     /** The headphones, wherever they are: on a desk, on the head or around the neck. */
-    readonly prop: IAutoMoviePropRef<"leftCup" | "rightCup" | "headWear" | "neckWear">;
+    readonly prop: string;
+
+    /** Their places; {@link HEADPHONES} when absent. */
+    readonly parts?: IHeadphoneParts;
 
     /**
      * Places of the band's inside on the way, such as over the crown and then ahead of
@@ -490,7 +516,10 @@ export namespace AutoMovieMotionHumanTech {
     readonly action: "oneEar";
 
     /** The worn headphones. */
-    readonly prop: IAutoMoviePropRef<"leftCup" | "rightCup" | "headWear">;
+    readonly prop: string;
+
+    /** Their places; {@link HEADPHONES} when absent. */
+    readonly parts?: Pick<IHeadphoneParts, "cups" | "head">;
 
     /** The cup that is slipped, by the hand on its side. */
     readonly ear: AutoMovieHumanSide;
@@ -597,9 +626,9 @@ export namespace AutoMovieMotionHumanTech {
   }
 
   function headphones(props: IHeadphones): IWorkBeat {
-    const { action, prop, way, seat, stretch, reach, carry, withdraw } = props;
-    const via: string | undefined = action === "on" ? "headWear" : action === "aroundNeck" ? "neckWear" : undefined;
-    const lead: IAutoMovieMotionFrameTargetSite = { type: "site", entity: prop, site: "rightCup" };
+    const { action, prop, parts: { cups, head, neck, band } = HEADPHONES, way, seat, stretch, reach, carry, withdraw } = props;
+    const via: string | undefined = action === "on" ? head : action === "aroundNeck" ? neck : undefined;
+    const lead: IAutoMovieMotionFrameTargetSite = { type: "site", entity: prop, site: cups.right };
     const last: string = `way${way.length}`;
     return {
       phases: [
@@ -610,7 +639,7 @@ export namespace AutoMovieMotionHumanTech {
       ],
       operations: [
         ...(stretch === undefined ? [] : [AutoMovieMotionHumanMechanism.drive<string>({
-          prop, articulation: "headbandStretch",
+          prop, articulation: band,
           keys: [
             { time: "cupsHeld", travel: 0 }, { time: "way1", travel: stretch, stop: true },
             { time: last, travel: stretch, stop: true }, { time: "seated", travel: 0, stop: true },
@@ -619,7 +648,7 @@ export namespace AutoMovieMotionHumanTech {
         AutoMovieMotionHumanGrip.on<string>({
           target: lead, side: "right", start: "start", time: "cupsHeld", release: "seated", back: "end",
           stages: way.map((target, i) => ({
-            type: "goal", start: `way${i + 1}`, goal: { effector: { type: "held", prop, site: "headWear" }, target, align: "frame" },
+            type: "goal", start: `way${i + 1}`, goal: { effector: { type: "held", prop, site: head }, target, align: "frame" },
           })),
           place: via === undefined
             ? { target: { type: "rest", on: seat } }
@@ -630,7 +659,7 @@ export namespace AutoMovieMotionHumanTech {
         }),
         // The other hand goes with its own cup.
         AutoMovieMotionHumanGrip.on<string>({
-          target: { type: "site", entity: prop, site: "leftCup" }, side: "left",
+          target: { type: "site", entity: prop, site: cups.left }, side: "left",
           start: "start", time: "cupsHeld", release: "seated", back: "end", take: false,
         }),
       ],
@@ -638,8 +667,8 @@ export namespace AutoMovieMotionHumanTech {
   }
 
   function oneEar(props: IOneEar): IWorkBeat {
-    const { prop, ear, seat, reach, slip, withdraw } = props;
-    const target: IAutoMovieMotionFrameTargetSite = { type: "site", entity: prop, site: `${ear}Cup` };
+    const { prop, parts: { cups, head } = HEADPHONES, ear, seat, reach, slip, withdraw } = props;
+    const target: IAutoMovieMotionFrameTargetSite = { type: "site", entity: prop, site: cups[ear] };
     return {
       phases: [
         handWay({ name: "start", side: ear, to: target, ...(reach === undefined ? {} : { seconds: reach }) }),
@@ -647,7 +676,7 @@ export namespace AutoMovieMotionHumanTech {
       ],
       operations: [AutoMovieMotionHumanGrip.on<string>({
         target, side: ear, start: "start", time: "cupsHeld", release: "seated", back: "end",
-        place: { via: "headWear", target: { type: "wear", on: { type: "site", site: "crown" }, seat } },
+        place: { via: head, target: { type: "wear", on: { type: "site", site: "crown" }, seat } },
       })],
     };
   }

@@ -251,6 +251,8 @@ function headphones(): readonly IMotionFeatureCase[] {
       before: [on],
       play: Tech.earbudsAndHeadphones({
         kind: "overEar", action: "oneEar", prop: "headphones", ear: "right",
+        // Stated as those of a pair with other names are.
+        parts: { cups: { left: "leftCup", right: "rightCup" }, head: "headWear" },
         // The right side of the band goes back.
         seat: over(0, 0, { x: 0.94, y: 0, z: 0.34 }), reach: 0.7, slip: 0.4, withdraw: 0.5,
       }),

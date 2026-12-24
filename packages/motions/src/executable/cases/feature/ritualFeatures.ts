@@ -83,6 +83,15 @@ function meditations(): readonly IMotionFeatureCase[] {
         actingPast("palmRight", "above", "palmLeft", HELD), actingPast("palmLeft", "ahead", "abdomen", HELD),
       ],
     }),
+    // Hands of the author's own: both palms down on the knees.
+    actingSeatedCase("ritual-meditate-own-hands", sitting(SIDES.map((side) => ({
+      side, surface: "palm", fingers: "eased", touch: true, at: { type: "site", site: sided("knee", side) },
+    }))), [
+      actingOrder("posed", "posedLeave"),
+      ...SIDES.flatMap((side) => [
+        actingMeets(sided("palm", side), sided("knee", side), HELD), actingPast(sided("handBack", side), "above", sided("palm", side), HELD),
+      ]),
+    ]),
   ];
 }
 

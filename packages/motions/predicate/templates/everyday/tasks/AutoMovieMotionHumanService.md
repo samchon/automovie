@@ -14,9 +14,7 @@ Where the barcode enters and leaves the glass, where the hands meet and where th
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `service-flatbed-scan` asks each of two bottles to pass at least 18 cm over the scanner bed, to be in the left hand at its pass and to end within 20 cm of the inside of the tote. `service-handheld-scan` asks for the index finger at the trigger and a window within 25 cm of the bottle, and for a scanner back within 1 cm of its place.
-
-Broken: no case asks whether the barcode faces the glass. Repair: a promise on the way a site looks, which the harness lacks.
+The case `service-flatbed-scan` asks each of two bottles to pass at least 18 cm over the scanner bed with its barcode down to the glass within 20 degrees, to be in the left hand at its pass and to end within 20 cm of the inside of the tote. `service-handheld-scan` asks for the index finger at the trigger, for a window within 25 cm of the bottle that looks at it within 5 degrees, and for a scanner back within 1 cm of its place.
 
 Unproven: the cases are written, not run. Repair: run them when the engine is finished.
 
@@ -28,7 +26,7 @@ Unproven: the cases are written, not run. Repair: run them when the engine is fi
 
 A card in the hand is the effector of a `Reach.arm` whose goals are places on the terminal. The code is one `Hand.sequence` with a `Mechanism.drive` for each key, and the hand over the keys another `Reach.arm`. A receipt is taken by `Grip.on` and carried by `Reach.arm`.
 
-Broken: the strip is a loose sheet from the first second, so nothing tears. Repair: a change of matter that parts one thing into two, which the engine lacks.
+Broken: the strip is a loose sheet from the first second, so nothing tears. The place that waits is tagged in the source. Repair: a change of matter that parts one thing into two, which the engine lacks.
 
 - satisfied: false
 

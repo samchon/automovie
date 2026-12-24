@@ -8,7 +8,6 @@ import type {
   IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanReach,
   IAutoMovieMotionHumanTemplateParams,
-  IAutoMoviePropRef,
 } from "@automovie/interface";
 
 import { GESTURE_FACES } from "../../../internal/gesture/GESTURE_FACES";
@@ -319,8 +318,9 @@ export namespace AutoMovieMotionHumanHabit {
    *   and sits at `tied`. Both hands draw the tail apart at `tugged`.
    */
   export function tieHairUp(props: ITieHairUp): IAutoMovieMotionHumanPlay {
-    const { hand, tie, tail, lock, fingers = FINGERS.gathering, wraps, pace, body, manner } = props;
+    const { hand, tie, parts = HAIR_TIE, tail, lock, fingers = FINGERS.gathering, wraps, pace, body, manner } = props;
     const helper: AutoMovieHumanSide = other(hand);
+    const pinched: string = parts.grips[hand];
     const root: IAutoMovieMotionFrameTarget = {
       type: "offset", of: site(tail.region),
       transform: { position: { x: 0, y: tail.rootMetres, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
@@ -334,7 +334,7 @@ export namespace AutoMovieMotionHumanHabit {
     });
     const winder: IAutoMovieMotionHumanEffector = tie === undefined
       ? { type: "hand", side: hand, surface: "grip" }
-      : { type: "held", prop: tie, site: sided("stretchGrip", hand) };
+      : { type: "held", prop: tie, site: pinched };
     const wound: readonly Stage[] = [
       { type: "goal", start: "wrapping", goal: { effector: winder, target: root, align: "frame" } },
       {
@@ -359,8 +359,8 @@ export namespace AutoMovieMotionHumanHabit {
       : [
           AutoMovieMotionHumanReach.arm<string>({ side: hand, stages: [temple(hand), free(hand, tail.gather, "held", "held")] }),
           AutoMovieMotionHumanGrip.on<string>({
-            target: { type: "site", entity: tie, site: sided("stretchGrip", hand) }, side: hand, start: "held", time: "tieTaken", release: "tied",
-            stages: wound, place: { via: "hairWear", target: { type: "wear", on: site(tail.region) } },
+            target: { type: "site", entity: tie, site: pinched }, side: hand, start: "held", time: "tieTaken", release: "tied",
+            stages: wound, place: { via: parts.wear, target: { type: "wear", on: site(tail.region) } },
           }),
           AutoMovieMotionHumanReach.arm<string>({ side: hand, start: "tied", back: "end", stages: [tug] }),
         ];
@@ -400,7 +400,10 @@ export namespace AutoMovieMotionHumanHabit {
      * The tie, wherever it is: on the other wrist, between the lips or on a table. The
      * winding is mimed when absent.
      */
-    readonly tie?: IAutoMoviePropRef<"stretchGripLeft" | "stretchGripRight" | "hairWear">;
+    readonly tie?: string;
+
+    /** The places of the tie; {@link HAIR_TIE} when absent. */
+    readonly parts?: IHairTieParts;
 
     /** Where the tail is, such as one of {@link TAILS}. */
     readonly tail: ITail;
@@ -427,6 +430,20 @@ export namespace AutoMovieMotionHumanHabit {
 
     readonly pace: ITiePace;
   }
+
+  /** The places of a hair tie. */
+  export interface IHairTieParts {
+    /** Where the hand of each side pinches it to stretch it. */
+    readonly grips: Readonly<Record<AutoMovieHumanSide, string>>;
+
+    /** The middle of its ring, which lies around the tail. */
+    readonly wear: string;
+  }
+
+  /** The places of the archetypes' hair tie. */
+  export const HAIR_TIE = {
+    grips: { left: "stretchGripLeft", right: "stretchGripRight" }, wear: "hairWear",
+  } as const satisfies IHairTieParts;
 
   /** A tail of hair behind the head. */
   export interface ITail {
@@ -561,13 +578,32 @@ export namespace AutoMovieMotionHumanHabit {
     }]);
     if (props.type === "chewTempleTip") return chewed(props);
     if (props.type === "removeAndFold") return folded(props);
-    const { glasses, seat } = props;
+    const { glasses, parts: { bridge, temples } = GLASSES, seat } = props;
     const straight: boolean = props.type === "straightenTemples";
     return adjusted("adjustGlasses", props, {
       name: "glasses", prop: glasses, seat, on: "noseBridge",
-      ...(straight ? { grip: sided("temple", props.hand), second: sided("temple", other(props.hand)) } : { grip: "hold" }),
+      ...(straight ? { grip: temples[props.hand], second: temples[other(props.hand)] } : { grip: bridge }),
     });
   }
+
+  /** The places and joints of a pair of glasses. */
+  export interface IGlassesParts {
+    /** Where one hand takes them, at the bridge. */
+    readonly bridge: string;
+
+    /** Where a hand takes the rim, and the temple, of each side. */
+    readonly rims: Readonly<Record<AutoMovieHumanSide, string>>;
+    readonly temples: Readonly<Record<AutoMovieHumanSide, string>>;
+
+    /** The joint that folds each temple in. */
+    readonly hinges: Readonly<Record<AutoMovieHumanSide, string>>;
+  }
+
+  /** The places and joints of the archetypes' spectacles. */
+  export const GLASSES = {
+    bridge: "hold", rims: { left: "rimLeft", right: "rimRight" }, temples: { left: "templeLeft", right: "templeRight" },
+    hinges: { left: "leftHinge", right: "rightHinge" },
+  } as const satisfies IGlassesParts;
 
   /** The parameters of {@link adjustGlasses}. */
   export type IGlasses = ISlideGlasses | IMimeGlasses | IFoldGlasses | IChewGlasses;
@@ -576,8 +612,11 @@ export namespace AutoMovieMotionHumanHabit {
   export interface ISlideGlasses extends IAdjusted {
     readonly type: "pushBridge" | "peerOver" | "straightenTemples";
 
-    /** The worn glasses. */
-    readonly glasses: IAutoMoviePropRef<"hold" | "wear" | "templeLeft" | "templeRight">;
+    /** The worn glasses, whose site `wear` lies on the nose. */
+    readonly glasses: string;
+
+    /** Where they are held; {@link GLASSES} when absent. */
+    readonly parts?: Pick<IGlassesParts, "bridge" | "temples">;
 
     /** Where their nose socket ends: up at the bridge, or down the nose to look over them. */
     readonly seat: IAutoMovieMotionFrameTarget;
@@ -595,9 +634,10 @@ export namespace AutoMovieMotionHumanHabit {
   export interface IFoldGlasses extends IAutoMovieMotionHumanTemplateParams {
     readonly type: "removeAndFold";
 
-    readonly glasses: IAutoMoviePropRef<
-      "hold" | "rimLeft" | "rimRight" | "templeLeft" | "templeRight" | "leftHinge" | "rightHinge"
-    >;
+    readonly glasses: string;
+
+    /** Their places and joints; {@link GLASSES} when absent. */
+    readonly parts?: IGlassesParts;
 
     /** The hand that takes the rim on its side and keeps the glasses; the other one folds. */
     readonly hand: AutoMovieHumanSide;
@@ -623,10 +663,10 @@ export namespace AutoMovieMotionHumanHabit {
     readonly type: "chewTempleTip";
 
     /** The glasses in the hand. */
-    readonly glasses: IAutoMoviePropRef<"templeTipLeft" | "templeTipRight">;
+    readonly glasses: string;
 
-    /** The end that goes to the lips. */
-    readonly tip: "templeTipLeft" | "templeTipRight";
+    /** The site of the end that goes to the lips, such as `templeTipRight`. */
+    readonly tip: string;
 
     /**
      * Seconds it stays there.
@@ -664,16 +704,18 @@ export namespace AutoMovieMotionHumanHabit {
   }
 
   function folded(props: IFoldGlasses): IAutoMovieMotionHumanPlay {
-    const { glasses, hand, cleared, lowered, foldDegrees, first = "left", pace, body, manner } = props;
+    const {
+      glasses, parts: { bridge, rims, temples, hinges } = GLASSES, hand, cleared, lowered, foldDegrees, first = "left", pace, body, manner,
+    } = props;
     const folder: AutoMovieHumanSide = other(hand);
-    const at = (target: IAutoMovieMotionFrameTarget): handledBeat.IAt => ({ type: "at", site: "hold", target });
+    const at = (target: IAutoMovieMotionFrameTarget): handledBeat.IAt => ({ type: "at", site: bridge, target });
     const fold = (side: AutoMovieHumanSide, n: number, from: string, after: string): readonly IAutoMovieMotionHumanOperand<string>[] => [
       AutoMovieMotionHumanMechanism.drive<string>({
-        prop: glasses, articulation: `${side}Hinge`,
+        prop: glasses, articulation: hinges[side],
         keys: [{ time: `temple${n}`, travel: 0, stop: true }, { time: `folded${n}`, travel: foldDegrees, stop: true }],
       }),
       AutoMovieMotionHumanGrip.on<string>({
-        target: { type: "site", entity: glasses, site: sided("temple", side) }, side: folder, start: from, time: `temple${n}`,
+        target: { type: "site", entity: glasses, site: temples[side] }, side: folder, start: from, time: `temple${n}`,
         release: `folded${n}`, take: false, ...(after === "end" ? { back: after } : {}),
       }),
     ];
@@ -681,7 +723,7 @@ export namespace AutoMovieMotionHumanHabit {
       name: "adjustGlasses", decisive: "folded2", ...(manner === undefined ? {} : { manner }),
       beats: [
         handledBeat({
-          name: "glasses", prop: glasses, hand, start: { type: "taken", grip: sided("rim", hand), reach: pace.reach },
+          name: "glasses", prop: glasses, hand, start: { type: "taken", grip: rims[hand], reach: pace.reach },
           stops: [
             { name: "cleared", seconds: pace.clear, move: at(cleared) },
             {
@@ -706,21 +748,26 @@ export namespace AutoMovieMotionHumanHabit {
    * @returns The play. The brim is held at `hatTaken` and let go at `hatPlaced`.
    */
   export function adjustHat(props: IHat): IAutoMovieMotionHumanPlay {
+    const { type, hat, brim = HAT_BRIM, hand, seat } = props;
     return adjusted("adjustHat", props, {
-      name: "hat", prop: props.hat, seat: props.seat, on: "crown",
-      ...(props.type === "seatSnug"
-        ? { grip: brim(props.hand), second: brim(other(props.hand)) }
-        : { grip: "frontBrim" }),
+      name: "hat", prop: hat, seat, on: "crown",
+      ...(type === "seatSnug" ? { grip: brim[hand], second: brim[other(hand)] } : { grip: brim.front }),
     });
   }
+
+  /** The places of the archetypes' hat where a hand takes its brim: before the face and on each side. */
+  export const HAT_BRIM = { front: "frontBrim", left: "leftBrim", right: "hold" } as const satisfies IHat["brim"];
 
   /** The parameters of {@link adjustHat}. */
   export interface IHat extends IAdjusted {
     /** The front of the brim in one hand, pulled down or pushed up, or both sides of it in two. */
     readonly type: "pullBrimDown" | "tiltBack" | "seatSnug";
 
-    /** The worn hat. */
-    readonly hat: IAutoMoviePropRef<"hold" | "leftBrim" | "frontBrim" | "wear">;
+    /** The worn hat, whose site `wear` lies on the crown of the head. */
+    readonly hat: string;
+
+    /** Where a hand takes its brim or its edge; {@link HAT_BRIM} when absent. */
+    readonly brim?: Readonly<Record<"front" | AutoMovieHumanSide, string>>;
 
     /** Where the inside of its crown ends on the head; its turn there tilts the hat. */
     readonly seat: IAutoMovieMotionFrameTarget;
@@ -734,19 +781,19 @@ export namespace AutoMovieMotionHumanHabit {
    *   `slid1`, `slid2` and so on.
    */
   export function adjustTie(props: ITie): IAutoMovieMotionHumanPlay {
-    const { tie, hand, slides, steady, reach, settle, withdraw, body, manner } = props;
+    const { tie, parts: { slide, knot, blade } = NECKTIE, hand, slides, steady, reach, settle, withdraw, body, manner } = props;
     return workPlay({
       name: "adjustTie", decisive: `slid${slides.length}`, ...(manner === undefined ? {} : { manner }),
       beats: [
         drivenBeat({
-          name: "knot", prop: tie, articulation: "knotDrop", handle: "knot", hand, settle, withdraw,
+          name: "knot", prop: tie, articulation: slide, handle: knot, hand, settle, withdraw,
           ...(reach === undefined ? {} : { reach }),
           travels: slides.map(({ metres, seconds }, i) => ({ name: `slid${i + 1}`, travel: metres, seconds })),
         }, "start", "end"),
         ...(steady === undefined ? [] : [{
           phases: [],
           operations: [AutoMovieMotionHumanGrip.on<string>({
-            target: { type: "site", entity: tie, site: "narrowBlade" }, side: other(hand),
+            target: { type: "site", entity: tie, site: blade }, side: other(hand),
             start: "start", time: "knotHeld", release: "knotLeft", back: "end", take: false,
           })],
         }]),
@@ -758,7 +805,10 @@ export namespace AutoMovieMotionHumanHabit {
   /** The parameters of {@link adjustTie}. */
   export interface ITie extends Omit<IAdjusted, "move" | "after"> {
     /** The worn necktie. */
-    readonly tie: IAutoMoviePropRef<"knot" | "knotDrop" | "narrowBlade">;
+    readonly tie: string;
+
+    /** Its places and its joint; {@link NECKTIE} when absent. */
+    readonly parts?: INecktieParts;
 
     /**
      * Where the knot is slid, in order, and the seconds there: metres below where it was
@@ -778,6 +828,21 @@ export namespace AutoMovieMotionHumanHabit {
      */
     readonly settle: number;
   }
+
+  /** The places and the joint of a worn necktie. */
+  export interface INecktieParts {
+    /** The slider that takes the knot down from the throat. */
+    readonly slide: string;
+
+    /** The knot, which rides it. */
+    readonly knot: string;
+
+    /** The narrow end that the other hand holds. */
+    readonly blade: string;
+  }
+
+  /** The places and the joint of the archetypes' necktie. */
+  export const NECKTIE = { slide: "knotDrop", knot: "knot", blade: "narrowBlade" } as const satisfies INecktieParts;
 
   /** Ways of a knot. The numbers are authored choices. */
   export const KNOTS = {
@@ -938,13 +1003,13 @@ export namespace AutoMovieMotionHumanHabit {
    *   turn at `turned1`, `turned2` and so on.
    */
   export function twistRing(props: ITwistRing): IAutoMovieMotionHumanPlay {
-    const { ring, wears, turns, degrees, pace, shown, body, manner } = props;
+    const { ring, parts: { turn, bands } = RING, wears, turns, degrees, pace, shown, body, manner } = props;
     const hand: AutoMovieHumanSide = other(wears);
     return workPlay({
       name: "twistRing", decisive: "turned1", ...(manner === undefined ? {} : { manner }),
       beats: [
         drivenBeat({
-          name: "ring", prop: ring, articulation: "spin", handle: hand === "left" ? "bandLeft" : "bandRight", hand,
+          name: "ring", prop: ring, articulation: turn, handle: bands[hand], hand,
           reach: pace.reach, settle: pace.settle, withdraw: pace.withdraw,
           travels: Array.from({ length: turns }, (_, i) => ({
             name: `turned${i + 1}`, travel: i % 2 === 0 ? degrees : 0, seconds: pace.turn,
@@ -959,7 +1024,10 @@ export namespace AutoMovieMotionHumanHabit {
   /** The parameters of {@link twistRing}. */
   export interface ITwistRing extends IAutoMovieMotionHumanTemplateParams {
     /** The worn ring. */
-    readonly ring: IAutoMoviePropRef<"bandLeft" | "bandRight" | "spin">;
+    readonly ring: string;
+
+    /** Its places and its joint; {@link RING} when absent. */
+    readonly parts?: IRingParts;
 
     /** The hand that wears it; the other one turns it. */
     readonly wears: AutoMovieHumanSide;
@@ -984,6 +1052,18 @@ export namespace AutoMovieMotionHumanHabit {
     readonly body?: besides.IBody;
   }
 
+  /** The places and the joint of a worn ring. */
+  export interface IRingParts {
+    /** The joint about the finger. */
+    readonly turn: string;
+
+    /** Where the hand of each side pinches the band, which rides that joint. */
+    readonly bands: Readonly<Record<AutoMovieHumanSide, string>>;
+  }
+
+  /** The places and the joint of the archetypes' finger ring. */
+  export const RING = { turn: "spin", bands: { left: "bandLeft", right: "bandRight" } } as const satisfies IRingParts;
+
   /** A hand before the waist with its back up. The numbers are authored choices. */
   export const AT_WAIST = {
     out: 0.15, up: -0.55, ahead: 0.85, fingers: { x: -0.9, y: 0, z: 0.4 }, palm: { x: 0, y: -1, z: -0.1 },
@@ -1002,12 +1082,12 @@ export namespace AutoMovieMotionHumanHabit {
     const hand: AutoMovieHumanSide = other(wears);
     const shared = { name: "adjustWatch", ...(manner === undefined ? {} : { manner }) };
     if (props.type === "nudgeCase") {
-      const { watch, seat, pace } = props;
+      const { watch, grip = "hold", seat, pace } = props;
       return workPlay({
         ...shared, decisive: "watchPlaced",
         beats: [
           wornBeat({
-            name: "watch", prop: watch, hand, grip: "hold", on: sided("wrist", wears), seat,
+            name: "watch", prop: watch, hand, grip, on: sided("wrist", wears), seat,
             reach: pace.reach, seconds: pace.move, withdraw: pace.withdraw,
           }, "start", "end"),
           shownHand(wears, shown, "watchTaken", "watchPlaced"),
@@ -1015,12 +1095,12 @@ export namespace AutoMovieMotionHumanHabit {
         ],
       });
     }
-    const { watch, turns, degrees, pace } = props;
+    const { watch, crown: { turn, pinch } = CROWN, turns, degrees, pace } = props;
     return workPlay({
       ...shared, decisive: "wound1",
       beats: [
         drivenBeat({
-          name: "crown", prop: watch, articulation: "crown", handle: "crownPinch", hand,
+          name: "crown", prop: watch, articulation: turn, handle: pinch, hand,
           reach: pace.reach, settle: pace.settle, withdraw: pace.withdraw,
           travels: Array.from({ length: turns }, (_, i) => ({
             name: `wound${i + 1}`, travel: i % 2 === 0 ? degrees : 0, seconds: pace.turn,
@@ -1031,6 +1111,9 @@ export namespace AutoMovieMotionHumanHabit {
       ],
     });
   }
+
+  /** The joint and the place of the crown of the archetypes' watch. */
+  export const CROWN = { turn: "crown", pinch: "crownPinch" } as const satisfies IWindWatch["crown"];
 
   /** The parameters of {@link adjustWatch}. */
   export type IWatch = INudgeWatch | IWindWatch;
@@ -1050,7 +1133,11 @@ export namespace AutoMovieMotionHumanHabit {
   export interface INudgeWatch extends IWatched {
     readonly type: "nudgeCase";
 
-    readonly watch: IAutoMoviePropRef<"hold" | "wear">;
+    /** The worn watch, whose site `wear` lies on the wrist. */
+    readonly watch: string;
+
+    /** Where its case is pinched; `hold`, that of the archetypes' watch, when absent. */
+    readonly grip?: string;
 
     /** Where the underside of the case ends on the wrist. */
     readonly seat: IAutoMovieMotionFrameTarget;
@@ -1063,7 +1150,10 @@ export namespace AutoMovieMotionHumanHabit {
   export interface IWindWatch extends IWatched {
     readonly type: "windCrown";
 
-    readonly watch: IAutoMoviePropRef<"crown" | "crownPinch">;
+    readonly watch: string;
+
+    /** The joint of its crown and the place where two fingers pinch it; {@link CROWN} when absent. */
+    readonly crown?: { readonly turn: string; readonly pinch: string };
 
     /**
      * How often it is rolled.
@@ -2049,10 +2139,6 @@ export namespace AutoMovieMotionHumanHabit {
 
   function palm(side: AutoMovieHumanSide): IAutoMovieMotionHumanEffector {
     return { type: "hand", side, surface: "palm" };
-  }
-
-  function brim(side: AutoMovieHumanSide): "leftBrim" | "hold" {
-    return side === "left" ? "leftBrim" : "hold";
   }
 
   /** Degrees that bend the head toward one side; the bend to the right is positive. */

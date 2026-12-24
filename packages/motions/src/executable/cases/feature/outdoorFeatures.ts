@@ -1,6 +1,7 @@
 import {
   AutoMovieArchetypeGardenTool, AutoMovieArchetypeShovel, AutoMovieArchetypeSpinningRod,
 } from "@automovie/archetypes";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type { IAutoMovieMotionFrameTarget } from "@automovie/interface";
 
 import { here } from "../../../internal/test/here";
@@ -118,14 +119,24 @@ const WATER = [0, 0.2, 12] as const;
 
 function cast(style: keyof typeof Outdoor.SWINGS): IMotionFeatureCase {
   const across = { x: -1, y: 0, z: 0 } as const;
+  /** The second one hooks the line with a finger of its own. */
+  const finger: Outdoor.ILineFinger | undefined = style === "overhead" ? undefined : { hooked: [30, 60, 40], open: [10, 8, 5] };
+  const { hooked, open } = finger ?? Outdoor.LINE_FINGER;
+  const slack: number = AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT_ANGLE;
+  const bent = (event: string, degrees: number): IMotionFeaturePromise => ({
+    type: "bend", bone: "rightIndexIntermediate", axis: "flexion", during: actingAt(event), minimum: degrees - slack, maximum: degrees + slack,
+  });
   return workCase({
     name: `outdoor-cast-${style}`, props: [rod()],
     play: Outdoor.fishingCastAndReel({
       type: "cast", rod: "rod", hand: "right", swing: Outdoor.SWINGS[style], target: world(...WATER), turn: -20,
+      ...(finger === undefined ? {} : { finger }),
       pace: { back: 0.7, wait: 0.15, snap: 0.25, follow: 0.3, watch: 1 },
     }),
     promises: [
       actingOrder("loaded", "released", "followed"), owns("rod", actingDuring("start", "end")),
+      // The index is around the line until the snap and off it from the release on.
+      bent("loaded", hooked[1]), bent("released", open[1]),
       // Drawn back behind the body, then over it to the water.
       { type: "past", point: siteAt("rod", "tip"), of: siteAt("rod", "grip"), along: BACK, minimum: 0.8, during: actingAt("loaded") },
       { type: "past", point: siteAt("rod", "tip"), of: siteAt("rod", "grip"), along: AHEAD, minimum: 0.8, during: actingAt("released") },

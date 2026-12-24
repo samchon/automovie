@@ -49,6 +49,8 @@ function checkout(): readonly IMotionFeatureCase[] {
   const scanned = (name: string): readonly IMotionFeaturePromise[] => [
     { type: "apart", a: siteAt(name, "body"), b: siteAt("counter", "scannerBed"), during: actingAt(`${name}Scanned`), maximum: 0.2 },
     goesTo(name, "body", `${name}Scanned`, `${name}Swept`, X, 0.18),
+    // The barcode looks down into the glass all the way over it.
+    { type: "faces", point: siteAt(name, "body"), toward: { x: 0, y: -1, z: 0 }, during: actingDuring(`${name}Scanned`, `${name}Swept`), maximum: 20 },
     touches("right", name, true, actingDuring(`${name}Taken`, `${name}Offered`)), touches("left", name, true, actingAt(`${name}Passed`)),
     { type: "apart", a: siteAt(name, "body"), b: siteAt("tote", "inside"), during: actingAt("end"), maximum: 0.2 },
   ];
@@ -79,6 +81,7 @@ function checkout(): readonly IMotionFeatureCase[] {
         gripsOn("right", "scanner", "grip", "scannerTaken", "scannerPlaced"),
         { type: "meet", a: region("indexPadRight"), b: siteAt("scanner", "triggerPad"), during: actingAt("waterScanned"), within: 0.015 },
         { type: "apart", a: siteAt("scanner", "scanWindow"), b: siteAt("water", "body"), during: actingAt("waterScanned"), maximum: 0.25 },
+        { type: "faces", point: siteAt("scanner", "scanWindow"), toward: X, during: actingDuring("water", "waterEased"), maximum: 5 },
         { type: "travel", point: siteAt("scanner", "grip"), from: actingEvent("start"), to: actingEvent("end"), maximum: 0.01 },
         touches("right", "scanner", false, actingAt("end")),
       ],
@@ -275,6 +278,8 @@ function bar(): readonly IMotionFeatureCase[] {
       props: [BENCH, { ...machine, travels: { portafilter: 45 } }],
       play: Service.baristaAndBartend({
         type: "baristaTampLock", machine: "machine", tampHand: "right", lockHand: "right", lift: 0.05, stroke: 0.4, press: 0.6, turn: 0.5,
+        // Stated as the parts of a machine with other names are.
+        holder: { articulation: "portafilter", handle: "portafilterGrip" },
         reach: 0.7, withdraw: 0.4,
       }),
       promises: [

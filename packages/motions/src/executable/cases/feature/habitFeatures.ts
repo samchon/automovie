@@ -274,6 +274,14 @@ function hats(): readonly IMotionFeatureCase[] {
         touches("right", "hat", false, actingAt("end")),
       ],
     }),
+    // The author names another place of the brim, and the hand takes that one.
+    workCase({
+      name: "habit-pull-brim-at-side", props: [hat()], before,
+      play: Habit.adjustHat({ type: "pullBrimDown", ...times, brim: { ...Habit.HAT_BRIM, front: Habit.HAT_BRIM.right }, seat: onCrown(12) }),
+      promises: [
+        gripsOn("right", "hat", "hold", "hatTaken", "hatPlaced"), goesTo("hat", "frontBrim", "hatTaken", "hatPlaced", DOWN, 0.02),
+      ],
+    }),
     workCase({
       name: "habit-tilt-hat-back", props: [hat()], before,
       play: Habit.adjustHat({ type: "tiltBack", ...times, seat: onCrown(-15) }),

@@ -98,7 +98,7 @@ A pair that stays on is taken by `Grip.on` and worn again in the author's seat, 
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The seat, the places before the face and the chest, the degrees of the hinges, the temple that folds first and all seconds are the author's. The looks in `OVER_GLASSES` are exported and stated as authored.
+The seat, the places before the face and the chest, the degrees of the hinges, the temple that folds first and all seconds are the author's. The places and joints are those of `GLASSES`, the archetypes' spectacles, unless the author names those of another pair. The looks in `OVER_GLASSES` are exported and stated as authored.
 
 - satisfied: true
 
@@ -120,13 +120,13 @@ One `Grip.on` takes the brim and lets the hat be worn again in the author's seat
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The seat, which holds the tilt, and the seconds are the author's. The type chooses only which places of the brim are held.
+The seat, which holds the tilt, and the seconds are the author's. The type chooses only which places of the brim are held, and these are those of `HAT_BRIM` unless the author names others.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The cases `habit-pull-brim`, `habit-tilt-hat-back` and `habit-seat-hat` ask for the hands on the named places of the brim, and for a front of the brim that goes down at least 20 mm, up at least 25 mm and down at least 25 mm.
+The cases `habit-pull-brim`, `habit-tilt-hat-back` and `habit-seat-hat` ask for the hands on the named places of the brim, and for a front of the brim that goes down at least 20 mm, up at least 25 mm and down at least 25 mm. `habit-pull-brim-at-side` asks for a hand on the side of the brim, which its author names, and for the same way down of the front.
 
 Unproven: the cases are written, not run. Repair: run them when the engine is finished.
 
@@ -142,7 +142,7 @@ The knot of the worn tie is slid by `Mechanism.drive` while `Grip.on` holds it. 
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Each way of the knot, stated from where it stands as the action is entered, and all seconds are parameters; a knot that is tightened goes to the zero of its own joint. `KNOTS` are exported and stated as authored.
+Each way of the knot, stated from where it stands as the action is entered, and all seconds are parameters; a knot that is tightened goes to the zero of its own joint. The joint and the places are those of `NECKTIE` unless the author names others. `KNOTS` are exported and stated as authored.
 
 - satisfied: true
 
@@ -234,7 +234,7 @@ A goal of `Reach.arm` holds the hand that wears the ring before the body, `Grip.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The degrees, the number of turns, the place of the hand and the seconds are parameters. `AT_WAIST` is exported and stated as authored. The turns go forth and back by turns, as the parameter says.
+The degrees, the number of turns, the place of the hand and the seconds are parameters, and so are the joint and the places of the ring, those of `RING` when absent. `AT_WAIST` is exported and stated as authored. The turns go forth and back by turns, as the parameter says.
 
 - satisfied: true
 
@@ -256,7 +256,7 @@ A goal of `Reach.arm` holds the wrist before the body. A shifted watch is taken 
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The seat, the rolls, their degrees, the place of the wrist and the seconds are parameters.
+The seat, the rolls, their degrees, the place of the wrist and the seconds are parameters, and so are the places of the case and the crown, those of the archetypes' watch when absent.
 
 - satisfied: true
 

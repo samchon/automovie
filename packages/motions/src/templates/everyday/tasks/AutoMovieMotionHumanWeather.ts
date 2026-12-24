@@ -62,6 +62,9 @@ export namespace AutoMovieMotionHumanWeather {
   );
 
   interface ISlid extends IUmbrella {
+    /** The joint of the runner and the site the hand takes it by; both named `runner`, as those of the archetypes' umbrella are, when absent. */
+    runner?: Pick<drivenBeat.IDriven, "articulation" | "handle">;
+
     /**
      * Seconds to bring the umbrella before the body, to take the runner, to move it, to
      * stay on it, to let go, and to raise or lower the umbrella.
@@ -153,11 +156,11 @@ export namespace AutoMovieMotionHumanWeather {
   }
 
   function slid(props: IRunner): IAutoMovieMotionHumanPlay {
-    const { umbrella, hand, seconds, hold } = props;
+    const { umbrella, hand, runner: { articulation, handle } = { articulation: "runner", handle: "runner" }, seconds, hold } = props;
     const opens: boolean = props.stage === "open";
     const ended: string = opens ? "raised" : "lowered";
     const runner = drivenBeat({
-      name: "runner", prop: umbrella, articulation: "runner", handle: "runner", hand: AutoMovieMotionHumanSide.other(hand),
+      name: "runner", prop: umbrella, articulation, handle, hand: AutoMovieMotionHumanSide.other(hand),
       reach: seconds.take,
       travels: [{ name: opens ? "opened" : "closed", travel: props.stage === "open" ? props.travel : "rest", seconds: seconds.slide }],
       settle: seconds.settle, withdraw: seconds.withdraw,
@@ -256,8 +259,8 @@ export namespace AutoMovieMotionHumanWeather {
   } as const satisfies Readonly<Record<string, IHandPlace>>;
 
   /**
-   * Three ways of warming up. Give the first two a `hold` of about eight seconds and the
-   * last one a route. The numbers are authored choices; a fit of 9 tremors in 0.75 to
+   * Three ways of warming up. Give the first two a `hold` of about eight seconds, or of as
+   * many eights as they have `rounds`, and the last one a route. The numbers are authored choices; a fit of 9 tremors in 0.75 to
    * 1.5 seconds shakes 6 to 12 times a second.
    */
   export const WARMING = {
@@ -332,11 +335,12 @@ export namespace AutoMovieMotionHumanWeather {
    * Pinch the shirt front and flap it off the chest over and over, the chin up and the
    * breath let out through the lips.
    *
-   * The hand moves and the cloth does not: no operation of this template draws the shirt.
-   *
    * @param props The hand, the shirt, the pulls and the times, such as {@link HOT_COLLAR}.
-   * @returns The play. The fingers have the shirt at `stroke` and are farthest out at
-   *   `pulse1`, `pulse2` and so on.
+   * @returns The play. The fingers are at the shirt at `stroke` and farthest out at
+   *   `pulse1`, `pulse2` and so on. The cloth stays on the chest.
+   *
+   * @todo Waits for a soft thing that a hand carries by one of its own places between two
+   *   instants. Then the front of the shirt goes with the fingers and falls back at the end.
    */
   export function ventCollar(props: IVentCollar): IAutoMovieMotionHumanPlay {
     const { side, front = { type: "site", site: "sternum" }, pullMetres, chinDegrees, repeat, body } = props;

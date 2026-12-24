@@ -359,7 +359,12 @@ export namespace AutoMovieMotionHumanService {
     readonly shield?: IAutoMovieMotionFrameTarget;
   }
 
-  /** Tear a printed receipt off and hold it out. */
+  /**
+   * Tear a printed receipt off and hold it out.
+   *
+   * @todo Waits for a change of matter that parts one thing into two. Then the strip hangs on
+   *   its roll until `torn`; now it is a loose sheet in the slot from the start.
+   */
   export interface ITearReceipt extends IAutoMovieMotionHumanTemplateParams {
     readonly type: "tearReceipt";
 
@@ -693,7 +698,13 @@ export namespace AutoMovieMotionHumanService {
   export interface ITampLock extends IAutoMovieMotionHumanTemplateParams {
     readonly type: "baristaTampLock";
 
-    readonly machine: IAutoMoviePropRef<"tamper" | "tamperLift" | "portafilter" | "portafilterGrip">;
+    readonly machine: string;
+
+    /** The joint that lets the tamper down and the site it is held by; `tamperLift` and `tamper` when absent. */
+    readonly tamper?: Pick<drivenBeat.IDriven, "articulation" | "handle">;
+
+    /** The joint that turns the filter holder, locked at its own zero, and its handle; `portafilter` and `portafilterGrip` when absent. */
+    readonly holder?: Pick<drivenBeat.IDriven, "articulation" | "handle">;
 
     /** The hand on the tamper. */
     readonly tampHand: AutoMovieHumanSide;
@@ -860,17 +871,20 @@ export namespace AutoMovieMotionHumanService {
   }
 
   function tamped(props: ITampLock): IActed {
-    const { machine, tampHand, lockHand, lift, stroke, press, turn, reach, withdraw } = props;
+    const {
+      machine, tamper = { articulation: "tamperLift", handle: "tamper" }, holder = { articulation: "portafilter", handle: "portafilterGrip" },
+      tampHand, lockHand, lift, stroke, press, turn, reach, withdraw,
+    } = props;
     const shared = { prop: machine, settle: press, withdraw, ...(reach === undefined ? {} : { reach }) };
     return {
       decisive: "locked",
       beats: [
         drivenBeat({
-          ...shared, name: "tamper", articulation: "tamperLift", handle: "tamper", hand: tampHand,
+          ...shared, name: "tamper", articulation: tamper.articulation, handle: tamper.handle, hand: tampHand,
           travels: [{ name: "tamperUp", travel: lift, seconds: stroke }, { name: "tamped", travel: 0, seconds: stroke, hold: press }],
         }, "start", "tamperOut"),
         drivenBeat({
-          ...shared, name: "lock", articulation: "portafilter", handle: "portafilterGrip", hand: lockHand,
+          ...shared, name: "lock", articulation: holder.articulation, handle: holder.handle, hand: lockHand,
           travels: [{ name: "locked", travel: "rest", seconds: turn }],
         }, "tamperOut", "end"),
       ],

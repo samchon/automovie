@@ -177,8 +177,12 @@ export namespace AutoMovieMotionHumanRitual {
   export interface IMeditate extends IHeldPose {
     readonly kind: "meditate";
 
-    /** `jnana` rings the thumb and the index on each knee, `openKnees` opens the palms there, `lap` lays one hand in the other. */
-    readonly hands: keyof typeof MUDRAS;
+    /**
+     * One of {@link MUDRAS} by name, or the place and the fingers of each hand of one's own:
+     * `jnana` rings the thumb and the index on each knee, `openKnees` opens the palms there,
+     * `lap` lays one hand in the other.
+     */
+    readonly hands: keyof typeof MUDRAS | readonly IHandPhrase.IHand[];
 
     /** Seconds of the hands into the pose and out of it. Each is longer than 0. */
     readonly pace: Readonly<Record<"settle" | "release", number>>;
@@ -423,8 +427,11 @@ export namespace AutoMovieMotionHumanRitual {
   const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
   const POSED: Pick<besides.IProps, "reached" | "leave"> = { reached: "posed", leave: "posedLeave" };
 
-  /** The backs of the hands on the knees, or in the lap one on the other. The numbers are authored choices. */
-  const MUDRAS = {
+  /**
+   * The backs of the hands on the knees, or in the lap one on the other. The places are
+   * sites of the body and shares of its arm; the shares are authored choices.
+   */
+  export const MUDRAS = {
     jnana: SIDES.map((side) => onKnee(side, "ok")),
     openKnees: SIDES.map((side) => onKnee(side, "eased")),
     lap: [
@@ -447,7 +454,7 @@ export namespace AutoMovieMotionHumanRitual {
   function meditated(props: IMeditate): IAutoMovieMotionHumanPlay {
     const { hands, holdSeconds, pace, body } = props;
     const { clock, operations } = handPhrase({
-      beats: [{ name: "posed", hands: MUDRAS[hands], approach: pace.settle, hold: holdSeconds }], retract: pace.release,
+      beats: [{ name: "posed", hands: typeof hands === "string" ? MUDRAS[hands] : hands, approach: pace.settle, hold: holdSeconds }], retract: pace.release,
     });
     return supportedPlay({
       name: "meditateAndYogaPoses", ...manners(props), phases: clock.phases, base: AutoMovieMotionHumanBase.seat(),

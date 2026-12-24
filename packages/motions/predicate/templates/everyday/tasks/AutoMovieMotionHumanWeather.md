@@ -8,15 +8,15 @@ Opening and closing state the joint of the runner, the free hand that rides it a
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The runner opens by the caller's travel, read off the model, and closes to the zero of its own joint, and the ribs follow it in the model. Places of the grip are shares of the performer's own measures in exported tables, and the tip to the rain is an azimuth and an angle laid on that place.
+The runner opens by the caller's travel, read off the model, and closes to the zero of its own joint, and the ribs follow it in the model. Its joint and the site under the hand are parameters, those of the archetypes' umbrella when absent. Places of the grip are shares of the performer's own measures in exported tables, and the tip to the rain is an azimuth and an angle laid on that place.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-Cases open an umbrella and ask for a runner that goes 20 cm up a shaft that stays, walk under it, stand under it with the rain from the side, and shake it with a grip that goes up and comes down between three flicks. How far the canopy swings is not asked, and closing has only the test beside the file.
+Cases open an umbrella and ask for a runner that goes 20 cm up a shaft that stays, close it by a stated joint and ask for the same way back and a grip below the breastbone, walk under it, stand under it with the rain from the side, and shake it with a grip that goes up and comes down between three flicks. How far the canopy swings is not asked.
 
-Unproven: the cases are written, not run. Repair: add a closing umbrella and the swing of the canopy, and run them when the engine is finished.
+Unproven: the cases are written, not run. Repair: add the swing of the canopy, and run them when the engine is finished.
 
 - satisfied: false
 
@@ -46,7 +46,7 @@ Unproven: the cases are written, not run. Repair: run them when the engine is fi
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-One hand phrase brings a pinching index to the shirt and strokes it off the chest; a pose tips the head back and a face act rounds the lips. No operation touches the cloth, because no hand can carry a garment yet. Repair: when the engine lets a hand carry a place of a garment, attach the shirt to the pinch.
+One hand phrase brings a pinching index to the shirt and strokes it off the chest; a pose tips the head back and a face act rounds the lips. No operation touches the cloth, because no hand can carry a garment yet. The place that waits is tagged in the source. Repair: when the engine lets a hand carry a place of a garment, attach the shirt to the pinch.
 
 - satisfied: false
 

@@ -41,13 +41,17 @@ function carton(open: number) {
 
 const MAJOR = { left: "flapFront", right: "flapBack" } as const;
 const MINOR = { left: "flapLeft", right: "flapRight" } as const;
+/** The same flaps stated by joint and edge, as those of a box with other names are. */
+const MINOR_STATED = {
+  left: { articulation: "flapLeft", handle: "flapLeftEdge" }, right: { articulation: "flapRight", handle: "flapRightEdge" },
+} as const satisfies Logistics.IFold["flaps"];
 const FOLD = { seconds: 0.8, reach: 0.6, settle: 0.1, withdraw: 0.3 } as const;
 
 /** Both flaps are held while they turn. */
-function turns(name: string, flaps: Logistics.IFold["flaps"]): readonly IMotionFeaturePromise[] {
+function turns(name: string, flaps: Readonly<Record<"left" | "right", Logistics.Flap>>): readonly IMotionFeaturePromise[] {
   return (["left", "right"] as const).flatMap((side) => [
-    gripsOn(side, "box", `${flaps[side]!}Edge`, `${name}Held`, name),
-    goesTo("box", `${flaps[side]!}Edge`, `${name}Held`, name, undefined, 0.15),
+    gripsOn(side, "box", `${flaps[side]}Edge`, `${name}Held`, name),
+    goesTo("box", `${flaps[side]}Edge`, `${name}Held`, name, undefined, 0.15),
   ]);
 }
 
@@ -70,7 +74,7 @@ function unbox(): IMotionFeatureCase {
         steady: facing(0.18, TABLE + 0.08, Z - 0.04, X, UP), rest: { type: "rest", on: { type: "world", transform: rest } },
         reach: 0.7, way: 0.5, slide: 0.3, seconds: 0.9, withdraw: 0.3,
       },
-      folds: [{ name: "majors", flaps: MAJOR, travel: 160, ...FOLD }, { name: "minors", flaps: MINOR, travel: 160, ...FOLD }],
+      folds: [{ name: "majors", flaps: MAJOR, travel: 160, ...FOLD }, { name: "minors", flaps: MINOR_STATED, travel: 160, ...FOLD }],
       contents: {
         prop: "mug", grip: "body", out: facing(-0.1, LID + 0.18, 0.45, RIGHT, AHEAD), to: { type: "rest", on: world(-0.42, TABLE, 0.55) },
         reach: 0.7, way: 0.7, withdraw: 0.4,
