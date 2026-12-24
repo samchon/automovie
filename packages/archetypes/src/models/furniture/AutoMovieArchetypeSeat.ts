@@ -7,6 +7,7 @@ import type {
 import { SEAT_REFERENCE } from "../../internal/seat-geometry/SEAT_REFERENCE";
 import { SEAT_UNITS } from "../../internal/seat-geometry/SEAT_UNITS";
 import { createSeat } from "../../internal/seat-geometry/createSeat";
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
 /** Creates chairs, stools and shared seats with named body contacts. */
 export namespace AutoMovieArchetypeSeat {
@@ -66,16 +67,16 @@ export namespace AutoMovieArchetypeSeat {
     | "sofa";
 
   /** Lists the kinds accepted by the factory at runtime. */
-  export const KINDS: readonly Kind[] = [
-    "dining",
-    "office",
-    "armchair",
-    "stool",
-    "barStool",
-    "bench",
-    "backlessBench",
-    "sofa",
-  ];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    dining: true,
+    office: true,
+    armchair: true,
+    stool: true,
+    barStool: true,
+    bench: true,
+    backlessBench: true,
+    sofa: true,
+  });
 
   /**
    * The affordance ids:

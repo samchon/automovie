@@ -1,6 +1,7 @@
 import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createSphericalBallArchetype } from "../../../internal/ball-equipment/createSphericalBallArchetype";
 import type { AutoMovieArchetypeBall } from "./AutoMovieArchetypeBall";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Canonical producer and authoring contract for Spherical Ball. */
 export namespace AutoMovieArchetypeSphericalBall {
@@ -27,25 +28,25 @@ export namespace AutoMovieArchetypeSphericalBall {
   export type Affordance = "grip" | "top";
 
   /** The sport profiles sharing this shape and its contacts. */
-  export const KINDS: readonly Kind[] = [
-    "football",
-    "futsal",
-    "basketball",
-    "volleyball",
-    "handball",
-    "tennis",
-    "tableTennis",
-    "padel",
-    "squash",
-    "baseball",
-    "softball",
-    "golf",
-    "cricket",
-    "bowling",
-    "pool",
-    "fieldHockey",
-    "lacrosse",
-  ];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    football: true,
+    futsal: true,
+    basketball: true,
+    volleyball: true,
+    handball: true,
+    tennis: true,
+    tableTennis: true,
+    padel: true,
+    squash: true,
+    baseball: true,
+    softball: true,
+    golf: true,
+    cricket: true,
+    bowling: true,
+    pool: true,
+    fieldHockey: true,
+    lacrosse: true,
+  });
 
   /**
    * The sport profile, which sets the size, mass and finish: every ball kind of

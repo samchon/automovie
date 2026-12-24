@@ -8,6 +8,7 @@ import type {
 import { KERB_BANDS } from "../../../internal/street-fixtures/KERB_BANDS";
 import { KERB_UNITS } from "../../../internal/street-fixtures/KERB_UNITS";
 import { createKerb } from "../../../internal/street-fixtures/createKerb";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Public operations for Auto Movie Archetype Kerb. */
 export namespace AutoMovieArchetypeKerb {
@@ -89,7 +90,7 @@ export namespace AutoMovieArchetypeKerb {
   }
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = ["kerb", "step"];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({ kerb: true, step: true });
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<

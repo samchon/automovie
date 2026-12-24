@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createHingedCabinetArchetype } from "../../internal/storage-mechanisms/createHingedCabinetArchetype";
 import { type AutoMovieArchetypeStorage } from "./AutoMovieArchetypeStorage";
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
 /** Constructs wardrobes and lockers whose doors swing and carry pulls. */
 export namespace AutoMovieArchetypeHingedCabinet {
@@ -157,5 +158,5 @@ export namespace AutoMovieArchetypeHingedCabinet {
   }
 
   /** Lists the two kind values accepted by `create`. */
-  export const KINDS: readonly IParams["kind"][] = ["wardrobe", "locker"];
+  export const KINDS: readonly IParams["kind"][] = kindsOf<IParams["kind"]>({ wardrobe: true, locker: true });
 }

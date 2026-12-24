@@ -13,6 +13,7 @@ import { AutoMovieArchetypeLantern } from "../equipment/AutoMovieArchetypeLanter
 import { AutoMovieArchetypeCandle } from "./AutoMovieArchetypeCandle";
 import { AutoMovieArchetypePendantLamp } from "./AutoMovieArchetypePendantLamp";
 import { AutoMovieArchetypeStandingLamp } from "./AutoMovieArchetypeStandingLamp";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Declares practical-light props with local emitter sockets. */
 export namespace AutoMovieArchetypeLight {
@@ -132,14 +133,14 @@ export namespace AutoMovieArchetypeLight {
     | "lantern";
 
   /** The six practical-light choices in gallery order. */
-  export const KINDS: readonly Kind[] = [
-    "candle",
-    "fireTorch",
-    "pendant",
-    "tableLamp",
-    "floorLamp",
-    "lantern",
-  ];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    candle: true,
+    fireTorch: true,
+    pendant: true,
+    tableLamp: true,
+    floorLamp: true,
+    lantern: true,
+  });
 
   /**
    * Where a pendant, standing lamp or lantern takes its sizes from: `published`

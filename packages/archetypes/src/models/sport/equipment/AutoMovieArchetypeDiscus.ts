@@ -9,6 +9,7 @@ import { DISCUS_BANDS } from "../../../internal/sport-implements/DISCUS_BANDS";
 import { DISCUS_REFERENCE } from "../../../internal/sport-implements/DISCUS_REFERENCE";
 import { DISCUS_UNITS } from "../../../internal/sport-implements/DISCUS_UNITS";
 import { createDiscusArchetype } from "../../../internal/sport-implements/createDiscusArchetype";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Canonical producer and authoring contract for Discus. */
 export namespace AutoMovieArchetypeDiscus {
@@ -67,7 +68,7 @@ export namespace AutoMovieArchetypeDiscus {
   }
 
   /** Every category, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = ["men", "women"];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({ men: true, women: true });
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<

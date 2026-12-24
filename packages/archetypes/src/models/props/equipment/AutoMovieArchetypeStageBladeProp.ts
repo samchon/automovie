@@ -4,6 +4,7 @@ import { createStageBladePropArchetype } from "../../../internal/stage-prop-geom
 import { AutoMovieArchetypeStageFencingProp } from "./AutoMovieArchetypeStageFencingProp";
 import { AutoMovieArchetypeStagePracticeSwordProp } from "./AutoMovieArchetypeStagePracticeSwordProp";
 import { AutoMovieArchetypeStageTwoHandedSwordProp } from "./AutoMovieArchetypeStageTwoHandedSwordProp";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Constructs the stage blade prop archetype from its recipe. */
 export namespace AutoMovieArchetypeStageBladeProp {
@@ -84,13 +85,13 @@ export namespace AutoMovieArchetypeStageBladeProp {
   } satisfies Readonly<Record<Kind, unknown>>;
 
   /** Ordered silhouette names in the digital prop catalogue. */
-  export const KINDS: readonly Kind[] = [
-    "foil",
-    "epee",
-    "sabre",
-    "shinai",
-    "longsword",
-  ];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    foil: true,
+    epee: true,
+    sabre: true,
+    shinai: true,
+    longsword: true,
+  });
 
   /** A foil, épée, sabre, shinai or longsword display silhouette. */
   export type Kind = "foil" | "epee" | "sabre" | "shinai" | "longsword";

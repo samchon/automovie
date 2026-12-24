@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { createFireExtinguisherArchetype } from "../../../internal/handheld-accessories/createFireExtinguisherArchetype";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Public operations for Auto Movie Archetype Fire Extinguisher. */
 export namespace AutoMovieArchetypeFireExtinguisher {
@@ -75,15 +76,15 @@ export namespace AutoMovieArchetypeFireExtinguisher {
     | "authored";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = [
-    "lb2_5",
-    "lb5",
-    "lb10",
-    "lb10Short",
-    "lb20",
-    "lb30",
-    "authored",
-  ];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    lb2_5: true,
+    lb5: true,
+    lb10: true,
+    lb10Short: true,
+    lb20: true,
+    lb30: true,
+    authored: true,
+  });
 
   /**
    * The height from the base to the valve's top, the width from the lever's end

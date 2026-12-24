@@ -9,6 +9,7 @@ import { WINDOW_COVERING_BANDS } from "../../../internal/window-covering/WINDOW_
 import { WINDOW_COVERING_REFERENCE } from "../../../internal/window-covering/WINDOW_COVERING_REFERENCE";
 import { WINDOW_COVERING_UNITS } from "../../../internal/window-covering/WINDOW_COVERING_UNITS";
 import { createWindowCoveringArchetype } from "../../../internal/window-covering/createWindowCoveringArchetype";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Declares a curtain's rod, its cloth or a venetian blind. */
 export namespace AutoMovieArchetypeWindowCovering {
@@ -246,7 +247,7 @@ export namespace AutoMovieArchetypeWindowCovering {
   export type Kind = "curtain" | "curtainPanel" | "blinds";
 
   /** Lists the kind values accepted by `create`. */
-  export const KINDS: readonly Kind[] = ["curtain", "curtainPanel", "blinds"];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({ curtain: true, curtainPanel: true, blinds: true });
 
   /** No kind has a sourced sampling range. */
   export const BANDS: Readonly<{

@@ -6,6 +6,7 @@ import type {
 
 import { DUMBBELL_UNITS } from "../../internal/load-models/DUMBBELL_UNITS";
 import { createDumbbellArchetype } from "../../internal/load-models/createDumbbellArchetype";
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
 /** Public operations for Auto Movie Archetype Dumbbell. */
 export namespace AutoMovieArchetypeDumbbell {
@@ -38,7 +39,7 @@ export namespace AutoMovieArchetypeDumbbell {
   export type Kind = "fixed";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = ["fixed"];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({ fixed: true });
 
   /**
    * The affordance ids: `grip`, the handle between the heads, taken from the

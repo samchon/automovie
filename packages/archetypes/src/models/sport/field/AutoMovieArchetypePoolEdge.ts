@@ -8,6 +8,7 @@ import type {
 import { POOL_EDGE_BANDS } from "../../../internal/field-and-court/POOL_EDGE_BANDS";
 import { POOL_EDGE_UNITS } from "../../../internal/field-and-court/POOL_EDGE_UNITS";
 import { createPoolEdgeArchetype } from "../../../internal/field-and-court/createPoolEdgeArchetype";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Constructs the pool edge archetype from its recipe. */
 export namespace AutoMovieArchetypePoolEdge {
@@ -129,7 +130,7 @@ export namespace AutoMovieArchetypePoolEdge {
   }
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = ["deckEdge", "startingPlatform"];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({ deckEdge: true, startingPlatform: true });
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<

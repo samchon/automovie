@@ -10,6 +10,7 @@ import { LOAD_BANDS } from "../../internal/furniture-geometry/LOAD_BANDS";
 import { LOAD_CRATE_BUILD } from "../../internal/furniture-geometry/LOAD_CRATE_BUILD";
 import { LOAD_UNITS } from "../../internal/furniture-geometry/LOAD_UNITS";
 import { createLoadArchetype } from "../../internal/furniture-geometry/createLoadArchetype";
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
 /**
  * Constructs an open crate or a filled sack with paired end grips and a stacking
@@ -47,7 +48,7 @@ export namespace AutoMovieArchetypeLoad {
   export type Kind = "crate" | "sack";
 
   /** Load kinds accepted by `create`. */
-  export const KINDS: readonly Kind[] = ["crate", "sack"];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({ crate: true, sack: true });
 
   /**
    * `left` and `right` are the `+X` and `-X` end grips. `top` covers the

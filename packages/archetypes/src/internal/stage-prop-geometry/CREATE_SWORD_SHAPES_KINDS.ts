@@ -1,14 +1,15 @@
 import type { CreateSwordShapesKind } from "./CreateSwordShapesKind";
+import { kindsOf } from "../authored-measures/kindsOf";
 
 /**
  * Every kind, for a caller that reads one at run time.
  */
-export const CREATE_SWORD_SHAPES_KINDS: readonly CreateSwordShapesKind[] = [
-  "longsword",
-  "armingSword",
-  "sabre",
-  "katana",
-  "rapier",
-  "dagger",
-  "knife",
-];
+export const CREATE_SWORD_SHAPES_KINDS: readonly CreateSwordShapesKind[] = kindsOf<CreateSwordShapesKind>({
+  longsword: true,
+  armingSword: true,
+  sabre: true,
+  katana: true,
+  rapier: true,
+  dagger: true,
+  knife: true,
+});

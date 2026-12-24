@@ -8,6 +8,7 @@ import type {
 import { RACK_BANDS } from "../../internal/load-models/RACK_BANDS";
 import { RACK_UNITS } from "../../internal/load-models/RACK_UNITS";
 import { createRack } from "../../internal/load-models/createRack";
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
 /** Public operations for Auto Movie Archetype Rack. */
 export namespace AutoMovieArchetypeRack {
@@ -39,7 +40,7 @@ export namespace AutoMovieArchetypeRack {
   export type Kind = "squat";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = ["squat"];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({ squat: true });
 
   /**
    * The affordance ids: `rest`, where a bar laid on both hooks has its middle,

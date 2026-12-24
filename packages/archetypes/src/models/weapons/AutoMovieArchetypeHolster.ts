@@ -22,6 +22,7 @@ import { AutoMovieArchetypeStageBladeCarrier } from "./AutoMovieArchetypeStageBl
 import { AutoMovieArchetypeStageHolster } from "./AutoMovieArchetypeStageHolster";
 import { AutoMovieArchetypeStagePouch } from "./AutoMovieArchetypeStagePouch";
 import { AutoMovieArchetypeStageQuiver } from "./AutoMovieArchetypeStageQuiver";
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
 /** Constructs the holster archetype declaration from its authored parameters. */
 export namespace AutoMovieArchetypeHolster {
@@ -141,13 +142,13 @@ export namespace AutoMovieArchetypeHolster {
   export type Kind = "holster" | "scabbard" | "sheath" | "quiver" | "pouch";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = [
-    "holster",
-    "scabbard",
-    "sheath",
-    "quiver",
-    "pouch",
-  ];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    holster: true,
+    scabbard: true,
+    sheath: true,
+    quiver: true,
+    pouch: true,
+  });
 
   /**
    * How many items a kind with cited slots can hold.

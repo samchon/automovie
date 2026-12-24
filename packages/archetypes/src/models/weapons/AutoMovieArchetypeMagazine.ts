@@ -11,6 +11,7 @@ import { MAGAZINE_ROUND } from "../../internal/stage-prop-geometry/MAGAZINE_ROUN
 import { MAGAZINE_ROUNDS } from "../../internal/stage-prop-geometry/MAGAZINE_ROUNDS";
 import { MAGAZINE_UNITS } from "../../internal/stage-prop-geometry/MAGAZINE_UNITS";
 import { createMagazineArchetype } from "../../internal/stage-prop-geometry/createMagazineArchetype";
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
 /** Constructs the magazine archetype from its recipe. */
 export namespace AutoMovieArchetypeMagazine {
@@ -54,7 +55,7 @@ export namespace AutoMovieArchetypeMagazine {
   export type Kind = "pistol" | "rifle";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = ["pistol", "rifle"];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({ pistol: true, rifle: true });
 
   /**
    * What a full magazine's rounds add, kilograms: the G17 Gen5's 945 less 708 g

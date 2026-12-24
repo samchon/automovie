@@ -6,6 +6,7 @@ import type {
 import { POUR_VESSEL_BUILDS } from "../../../internal/container-geometry/POUR_VESSEL_BUILDS";
 import { POUR_VESSEL_MODELS } from "../../../internal/container-geometry/POUR_VESSEL_MODELS";
 import { createPourVesselArchetype } from "../../../internal/container-geometry/createPourVesselArchetype";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** A ceramic serving cup or pouring pitcher. */
 export namespace AutoMovieArchetypePourVessel {
@@ -40,7 +41,7 @@ export namespace AutoMovieArchetypePourVessel {
    * The serving vessel variants admitted by the factory and listed in the
    * catalogue.
    */
-  export const KINDS: readonly Kind[] = ["cup", "pitcher"];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({ cup: true, pitcher: true });
 
   /** The receiving cup or the pouring pitcher. */
   export type Kind = "cup" | "pitcher";

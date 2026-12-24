@@ -7,6 +7,7 @@ import type {
 import { WALL_MASONRY_MODULE } from "../../../internal/mounted-fixtures/WALL_MASONRY_MODULE";
 import { WALL_UNITS } from "../../../internal/mounted-fixtures/WALL_UNITS";
 import { createWallArchetype } from "../../../internal/mounted-fixtures/createWallArchetype";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Constructs the wall archetype from its recipe. */
 export namespace AutoMovieArchetypeWall {
@@ -46,7 +47,7 @@ export namespace AutoMovieArchetypeWall {
   export type Kind = "full" | "low";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = ["full", "low"];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({ full: true, low: true });
 
   /**
    * The affordance ids:

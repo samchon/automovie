@@ -10,6 +10,7 @@ import { JAVELIN_CORD_WIDTH } from "../../../internal/sport-implements/JAVELIN_C
 import { JAVELIN_REFERENCE } from "../../../internal/sport-implements/JAVELIN_REFERENCE";
 import { JAVELIN_UNITS } from "../../../internal/sport-implements/JAVELIN_UNITS";
 import { createJavelinArchetype } from "../../../internal/sport-implements/createJavelinArchetype";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Canonical producer and authoring contract for Javelin. */
 export namespace AutoMovieArchetypeJavelin {
@@ -83,7 +84,7 @@ export namespace AutoMovieArchetypeJavelin {
   }
 
   /** Every category, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = ["men", "women"];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({ men: true, women: true });
 
   /**
    * The cord's width along the shaft, metres, by category: the rule's 150 to

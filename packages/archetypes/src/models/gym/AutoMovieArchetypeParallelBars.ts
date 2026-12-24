@@ -8,6 +8,7 @@ import type {
 import { PARALLEL_BARS_BANDS } from "../../internal/suspended-apparatus/PARALLEL_BARS_BANDS";
 import { PARALLEL_BARS_UNITS } from "../../internal/suspended-apparatus/PARALLEL_BARS_UNITS";
 import { createParallelBarsArchetype } from "../../internal/suspended-apparatus/createParallelBarsArchetype";
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
 /** Constructs the parallel bars archetype from its recipe. */
 export namespace AutoMovieArchetypeParallelBars {
@@ -98,7 +99,7 @@ export namespace AutoMovieArchetypeParallelBars {
   }
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = ["dipStation", "parallelBars"];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({ dipStation: true, parallelBars: true });
 
 
   /** Each dimension's unit, which its band and any model's figure for it share. */

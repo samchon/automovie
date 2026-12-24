@@ -10,6 +10,7 @@ import { BAR_GAP } from "../../../internal/mounted-fixtures/BAR_GAP";
 import { BAR_UNITS } from "../../../internal/mounted-fixtures/BAR_UNITS";
 import { BAR_WALLS } from "../../../internal/mounted-fixtures/BAR_WALLS";
 import { createBarArchetype } from "../../../internal/mounted-fixtures/createBarArchetype";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Creates a deterministic bar fixture and exposes its construction parameters. */
 export namespace AutoMovieArchetypeBar {
@@ -50,7 +51,7 @@ export namespace AutoMovieArchetypeBar {
   export type Kind = "high" | "grab" | "rail";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = ["high", "grab", "rail"];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({ high: true, grab: true, rail: true });
 
   /**
    * A grab bar's gap to the wall behind it where its author states none, metres:

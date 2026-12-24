@@ -10,6 +10,7 @@ import { CONTROL_LEVERS } from "../../../internal/mounted-fixtures/CONTROL_LEVER
 import { CONTROL_SELECTOR } from "../../../internal/mounted-fixtures/CONTROL_SELECTOR";
 import { CONTROL_UNITS } from "../../../internal/mounted-fixtures/CONTROL_UNITS";
 import { createControlArchetype } from "../../../internal/mounted-fixtures/createControlArchetype";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /**
  * Creates a deterministic control fixture and exposes its construction
@@ -59,7 +60,7 @@ export namespace AutoMovieArchetypeControl {
   export type Kind = "lever" | "dial";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = ["lever", "dial"];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({ lever: true, dial: true });
 
   /** The DIN 6337 ball levers read, by their length l1 in millimetres. */
   export type Lever = "63" | "80" | "100" | "125" | "160";

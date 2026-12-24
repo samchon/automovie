@@ -11,6 +11,7 @@ import { FLOOR_CUSHION_COLORS } from "../../internal/floor-cushion/FLOOR_CUSHION
 import { FLOOR_CUSHION_REFERENCE } from "../../internal/floor-cushion/FLOOR_CUSHION_REFERENCE";
 import { FLOOR_CUSHION_UNITS } from "../../internal/floor-cushion/FLOOR_CUSHION_UNITS";
 import { createFloorCushionArchetype } from "../../internal/floor-cushion/createFloorCushionArchetype";
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
 /** Declares a zabuton, a pouf or a bean bag. */
 export namespace AutoMovieArchetypeFloorCushion {
@@ -168,7 +169,7 @@ export namespace AutoMovieArchetypeFloorCushion {
   > = FLOOR_CUSHION_COLORS;
 
   /** Lists the kind values accepted by `create`. */
-  export const KINDS: readonly Kind[] = ["zabuton", "pouf", "beanBag"];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({ zabuton: true, pouf: true, beanBag: true });
 
   /** No kind has a sourced sampling range. */
   export const BANDS: Readonly<{

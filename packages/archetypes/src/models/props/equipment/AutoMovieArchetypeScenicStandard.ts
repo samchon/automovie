@@ -7,6 +7,7 @@ import type {
 
 import { SCENIC_STANDARD_UNITS } from "../../../internal/handheld-accessories/SCENIC_STANDARD_UNITS";
 import { createScenicStandardArchetype } from "../../../internal/handheld-accessories/createScenicStandardArchetype";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Constructs the scenic standard archetype from its recipe. */
 export namespace AutoMovieArchetypeScenicStandard {
@@ -45,7 +46,7 @@ export namespace AutoMovieArchetypeScenicStandard {
   export type Kind = "banner" | "roundel";
 
   /** The recognized silhouette choices. */
-  export const KINDS: readonly Kind[] = ["banner", "roundel"];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({ banner: true, roundel: true });
 
   /**
    * The affordance ids. The staff stands up `+Y` from its foot at the origin:

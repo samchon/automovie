@@ -9,6 +9,7 @@ import { MICROPHONE_BANDS } from "../../internal/instrument-construction/MICROPH
 import { MICROPHONE_UNITS } from "../../internal/instrument-construction/MICROPHONE_UNITS";
 import { createMicrophoneArchetype } from "../../internal/instrument-construction/createMicrophoneArchetype";
 import { MICROPHONE_REFERENCE } from "../../internal/microphone/MICROPHONE_REFERENCE";
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
 /** Constructs the microphone archetype from its recipe. */
 export namespace AutoMovieArchetypeMicrophone {
@@ -58,12 +59,12 @@ export namespace AutoMovieArchetypeMicrophone {
   export type Kind = "handheld" | "boomStand" | "lavalier" | "deskStand";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = [
-    "handheld",
-    "boomStand",
-    "lavalier",
-    "deskStand",
-  ];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    handheld: true,
+    boomStand: true,
+    lavalier: true,
+    deskStand: true,
+  });
 
   /**
    * The affordance ids:

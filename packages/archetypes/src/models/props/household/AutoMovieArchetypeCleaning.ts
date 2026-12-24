@@ -10,6 +10,7 @@ import type {
 import { CLEANING_BANDS } from "../../../internal/handheld-accessories/CLEANING_BANDS";
 import { CLEANING_UNITS } from "../../../internal/handheld-accessories/CLEANING_UNITS";
 import { createCleaningArchetype } from "../../../internal/handheld-accessories/createCleaningArchetype";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Constructs the cleaning archetype from its recipe. */
 export namespace AutoMovieArchetypeCleaning {
@@ -44,7 +45,7 @@ export namespace AutoMovieArchetypeCleaning {
   export type Kind = "cloth" | "sponge";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = ["cloth", "sponge"];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({ cloth: true, sponge: true });
 
   /**
    * The affordance ids:

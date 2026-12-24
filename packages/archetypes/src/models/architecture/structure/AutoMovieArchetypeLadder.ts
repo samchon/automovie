@@ -9,6 +9,7 @@ import { LADDER_BANDS } from "../../../internal/building-access/LADDER_BANDS";
 import { LADDER_RUNGS } from "../../../internal/building-access/LADDER_RUNGS";
 import { LADDER_UNITS } from "../../../internal/building-access/LADDER_UNITS";
 import { createLadderArchetype } from "../../../internal/building-access/createLadderArchetype";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Creates upright or leaning ladders with numbered rung and rail grips. */
 export namespace AutoMovieArchetypeLadder {
@@ -41,7 +42,7 @@ export namespace AutoMovieArchetypeLadder {
   export type Kind = "fixed" | "leaning";
 
   /** Accepted ladder kinds in the order `fixed`, `leaning`. */
-  export const KINDS: readonly Kind[] = ["fixed", "leaning"];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({ fixed: true, leaning: true });
 
   /** Maximum number of rungs per ladder, 30. The minimum is 2. */
   export const RUNGS: number = LADDER_RUNGS;

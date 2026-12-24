@@ -11,6 +11,7 @@ import { FLOOR_HAZARD_UNITS } from "../../../internal/floor-hazard-patch/FLOOR_H
 import { FLOOR_WATER_LOOKS } from "../../../internal/floor-hazard-patch/FLOOR_WATER_LOOKS";
 import { WET_FLOOR_SIGN_BUILD } from "../../../internal/floor-hazard-patch/WET_FLOOR_SIGN_BUILD";
 import { createFloorHazardPatchArchetype } from "../../../internal/floor-hazard-patch/createFloorHazardPatchArchetype";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Declares a puddle, a wet floor patch or the sign that warns of one. */
 export namespace AutoMovieArchetypeFloorHazardPatch {
@@ -44,11 +45,11 @@ export namespace AutoMovieArchetypeFloorHazardPatch {
   export type Kind = Water | "wetFloorSign";
 
   /** Every kind. */
-  export const KINDS: readonly Kind[] = [
-    "puddle",
-    "wetFloorPatch",
-    "wetFloorSign",
-  ];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    puddle: true,
+    wetFloorPatch: true,
+    wetFloorSign: true,
+  });
 
   /**
    * - `perimeter`: the water's surface inside the stated outline, `+Y` up.

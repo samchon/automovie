@@ -9,6 +9,7 @@ import { RETAIL_CHECKOUT_BANDS } from "../../internal/retail-checkout/RETAIL_CHE
 import { RETAIL_CHECKOUT_REFERENCE } from "../../internal/retail-checkout/RETAIL_CHECKOUT_REFERENCE";
 import { RETAIL_CHECKOUT_UNITS } from "../../internal/retail-checkout/RETAIL_CHECKOUT_UNITS";
 import { createRetailCheckoutArchetype } from "../../internal/retail-checkout/createRetailCheckoutArchetype";
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
 /** Declares a handheld barcode scanner or a retail checkout counter. */
 export namespace AutoMovieArchetypeRetailCheckout {
@@ -164,7 +165,7 @@ export namespace AutoMovieArchetypeRetailCheckout {
   export type Kind = "barcodeScanner" | "checkoutCounter";
 
   /** Lists the kind values accepted by `create`. */
-  export const KINDS: readonly Kind[] = ["barcodeScanner", "checkoutCounter"];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({ barcodeScanner: true, checkoutCounter: true });
 
   /** No kind has a sourced sampling range. */
   export const BANDS: Readonly<{

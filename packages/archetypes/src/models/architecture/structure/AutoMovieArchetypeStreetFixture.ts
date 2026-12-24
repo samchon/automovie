@@ -15,6 +15,7 @@ import { AutoMovieArchetypeFireHydrant } from "./AutoMovieArchetypeFireHydrant";
 import { AutoMovieArchetypeLampPost } from "./AutoMovieArchetypeLampPost";
 import { AutoMovieArchetypeSignPost } from "./AutoMovieArchetypeSignPost";
 import { AutoMovieArchetypeTrafficCone } from "./AutoMovieArchetypeTrafficCone";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** What stands on a street: cones, bollards, hydrants, lamp and sign posts. */
 export namespace AutoMovieArchetypeStreetFixture {
@@ -51,13 +52,13 @@ export namespace AutoMovieArchetypeStreetFixture {
     | "lampPost"
     | "signPost";
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = [
-    "trafficCone",
-    "bollard",
-    "hydrant",
-    "lampPost",
-    "signPost",
-  ];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    trafficCone: true,
+    bollard: true,
+    hydrant: true,
+    lampPost: true,
+    signPost: true,
+  });
   /**
    * The affordance ids:
    *

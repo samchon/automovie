@@ -6,6 +6,7 @@ import type {
 
 import { PLYO_BOX_UNITS } from "../../internal/training-apparatus/PLYO_BOX_UNITS";
 import { createPlyoBoxArchetype } from "../../internal/training-apparatus/createPlyoBoxArchetype";
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
 /** Constructs the plyo box archetype from its recipe. */
 export namespace AutoMovieArchetypePlyoBox {
@@ -33,7 +34,7 @@ export namespace AutoMovieArchetypePlyoBox {
   export type Kind = "wood";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = ["wood"];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({ wood: true });
 
   /** The affordance ids: `surface`, the top. */
   export type Affordance = "surface";

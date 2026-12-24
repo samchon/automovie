@@ -1,17 +1,18 @@
 import type { LongImplementDrawKind } from "./LongImplementDrawKind";
+import { kindsOf } from "../authored-measures/kindsOf";
 
 /**
  * Every kind, for a caller that reads one at run time.
  */
-export const LONG_IMPLEMENT_DRAW_KINDS: readonly LongImplementDrawKind[] = [
-  "broom",
-  "mop",
-  "shovel",
-  "forestAxe",
-  "fishingRod",
-  "spongeRammer",
-  "worm",
-  "trailHandspike",
-  "sling",
-  "atlatl",
-];
+export const LONG_IMPLEMENT_DRAW_KINDS: readonly LongImplementDrawKind[] = kindsOf<LongImplementDrawKind>({
+  broom: true,
+  mop: true,
+  shovel: true,
+  forestAxe: true,
+  fishingRod: true,
+  spongeRammer: true,
+  worm: true,
+  trailHandspike: true,
+  sling: true,
+  atlatl: true,
+});

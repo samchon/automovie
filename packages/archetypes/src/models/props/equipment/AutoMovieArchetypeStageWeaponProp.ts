@@ -6,6 +6,7 @@ import { AutoMovieArchetypeStageLinkedProp } from "./AutoMovieArchetypeStageLink
 import { AutoMovieArchetypeStageMaceProp } from "./AutoMovieArchetypeStageMaceProp";
 import { AutoMovieArchetypeStagePoleBladeProp } from "./AutoMovieArchetypeStagePoleBladeProp";
 import { AutoMovieArchetypeStageShaftProp } from "./AutoMovieArchetypeStageShaftProp";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Constructs the stage weapon prop archetype from its recipe. */
 export namespace AutoMovieArchetypeStageWeaponProp {
@@ -132,18 +133,18 @@ export namespace AutoMovieArchetypeStageWeaponProp {
    * The padded silhouette variants admitted by the factory and listed in the
    * catalogue.
    */
-  export const KINDS: readonly Kind[] = [
-    "mace",
-    "pike",
-    "shuo",
-    "halberd",
-    "longBlade",
-    "crescentBlade",
-    "sideBlade",
-    "serpentBlade",
-    "offsetHammer",
-    "linked",
-  ];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    mace: true,
+    pike: true,
+    shuo: true,
+    halberd: true,
+    longBlade: true,
+    crescentBlade: true,
+    sideBlade: true,
+    serpentBlade: true,
+    offsetHammer: true,
+    linked: true,
+  });
 
   /** The authored display silhouettes. */
   export type Kind =

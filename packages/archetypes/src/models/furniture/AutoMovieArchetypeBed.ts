@@ -16,6 +16,7 @@ import { AutoMovieArchetypeGurney } from "./AutoMovieArchetypeGurney";
 import { AutoMovieArchetypeHospitalBed } from "./AutoMovieArchetypeHospitalBed";
 import { AutoMovieArchetypeMattress } from "./AutoMovieArchetypeMattress";
 import { AutoMovieArchetypePlatformBed } from "./AutoMovieArchetypePlatformBed";
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
 /** Replays saved bed variants through the named furniture producers. */
 export namespace AutoMovieArchetypeBed {
@@ -154,15 +155,15 @@ export namespace AutoMovieArchetypeBed {
     | "bunk";
 
   /** Saved kind values accepted by `create`. */
-  export const KINDS: readonly Kind[] = [
-    "single",
-    "double",
-    "mattress",
-    "hospital",
-    "gurney",
-    "crib",
-    "bunk",
-  ];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    single: true,
+    double: true,
+    mattress: true,
+    hospital: true,
+    gurney: true,
+    crib: true,
+    bunk: true,
+  });
 
   /**
    * The contacts available across saved bed kinds.

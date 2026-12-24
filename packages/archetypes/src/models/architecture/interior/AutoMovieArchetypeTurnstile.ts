@@ -8,6 +8,7 @@ import type {
 import { TURNSTILE_REFERENCE } from "../../../internal/turnstile/TURNSTILE_REFERENCE";
 import { TURNSTILE_UNITS } from "../../../internal/turnstile/TURNSTILE_UNITS";
 import { createTurnstileArchetype } from "../../../internal/turnstile/createTurnstileArchetype";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Declares a fare gate: a turning tripod or a pair of paddle leaves. */
 export namespace AutoMovieArchetypeTurnstile {
@@ -42,7 +43,7 @@ export namespace AutoMovieArchetypeTurnstile {
   export type Kind = "tripod" | "flap";
 
   /** Every kind. */
-  export const KINDS: readonly Kind[] = ["tripod", "flap"];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({ tripod: true, flap: true });
 
   /**
    * - `cardReader`: the reader on the right cabinet's lid at the entrance end

@@ -15,6 +15,7 @@ import { BAG_UNITS } from "../../../internal/container-geometry/BAG_UNITS";
 import { BAG_WALL } from "../../../internal/container-geometry/BAG_WALL";
 import { createBagArchetype } from "../../../internal/container-geometry/createBagArchetype";
 import { BAG_BANDS } from "../../../internal/handheld-accessories/BAG_BANDS";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** A bag, case or toolbox carried by hand, on a shoulder or on the back. */
 export namespace AutoMovieArchetypeBag {
@@ -206,15 +207,15 @@ export namespace AutoMovieArchetypeBag {
     | "duffel";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = [
-    "tote",
-    "backpack",
-    "suitcase",
-    "briefcase",
-    "toolbox",
-    "handbag",
-    "duffel",
-  ];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    tote: true,
+    backpack: true,
+    suitcase: true,
+    briefcase: true,
+    toolbox: true,
+    handbag: true,
+    duffel: true,
+  });
 
   /**
    * The Revised NIOSH Lifting Equation's optimal handle's length and clearance,

@@ -8,6 +8,7 @@ import { CRICKET_WICKET_REFERENCE } from "../../../internal/sport-implements/CRI
 import { CRICKET_WICKET_SIZES } from "../../../internal/sport-implements/CRICKET_WICKET_SIZES";
 import { CRICKET_WICKET_UNITS } from "../../../internal/sport-implements/CRICKET_WICKET_UNITS";
 import { createCricketWicketArchetype } from "../../../internal/sport-implements/createCricketWicketArchetype";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Constructs the cricket wicket from its recipe. */
 export namespace AutoMovieArchetypeCricketWicket {
@@ -45,7 +46,7 @@ export namespace AutoMovieArchetypeCricketWicket {
   export type Kind = "senior" | "specimen";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = ["senior", "specimen"];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({ senior: true, specimen: true });
 
   /**
    * The affordance ids, each an unrotated socket frame with `+Y` up that a

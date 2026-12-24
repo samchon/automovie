@@ -10,6 +10,7 @@ import { createStorageArchetype } from "../../internal/storage-mechanisms/create
 import { AutoMovieArchetypeBookcase } from "./AutoMovieArchetypeBookcase";
 import { AutoMovieArchetypeDrawerUnit } from "./AutoMovieArchetypeDrawerUnit";
 import { AutoMovieArchetypeHingedCabinet } from "./AutoMovieArchetypeHingedCabinet";
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
 /** Replays saved storage selectors through the named furniture producers. */
 export namespace AutoMovieArchetypeStorage {
@@ -130,13 +131,13 @@ export namespace AutoMovieArchetypeStorage {
     | "bookcase";
 
   /** Lists the saved kind values accepted by `create`. */
-  export const KINDS: readonly Kind[] = [
-    "wardrobe",
-    "chest",
-    "filingCabinet",
-    "locker",
-    "bookcase",
-  ];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    wardrobe: true,
+    chest: true,
+    filingCabinet: true,
+    locker: true,
+    bookcase: true,
+  });
 
   /**
    * Contact names used across all saved storage kinds.

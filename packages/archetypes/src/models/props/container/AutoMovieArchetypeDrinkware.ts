@@ -9,6 +9,7 @@ import { DRINKWARE_MODELS } from "../../../internal/tableware-geometry/DRINKWARE
 import { DRINKWARE_REFERENCE } from "../../../internal/tableware-geometry/DRINKWARE_REFERENCE";
 import { DRINKWARE_UNITS } from "../../../internal/tableware-geometry/DRINKWARE_UNITS";
 import { createDrinkwareArchetype } from "../../../internal/tableware-geometry/createDrinkwareArchetype";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Creates drinking vessels with named grip, rim and opening affordances. */
 export namespace AutoMovieArchetypeDrinkware {
@@ -70,15 +71,15 @@ export namespace AutoMovieArchetypeDrinkware {
     | "wineBottle";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = [
-    "mug",
-    "cup",
-    "glass",
-    "wineGlass",
-    "beerBottle",
-    "waterBottle",
-    "wineBottle",
-  ];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    mug: true,
+    cup: true,
+    glass: true,
+    wineGlass: true,
+    beerBottle: true,
+    waterBottle: true,
+    wineBottle: true,
+  });
 
   /**
    * The affordance ids:

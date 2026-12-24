@@ -12,6 +12,7 @@ import { CANNON_PIECES_SIZES } from "../../internal/stage-mechanisms/CANNON_PIEC
 import { SWIVEL_GUN_BUILD } from "../../internal/stage-mechanisms/SWIVEL_GUN_BUILD";
 import { CANNON_UNITS } from "../../internal/stage-mechanisms/CANNON_UNITS";
 import { createCannonArchetype } from "../../internal/stage-mechanisms/createCannonArchetype";
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
 /** Constructs the cannon archetype from its recipe. */
 export namespace AutoMovieArchetypeCannon {
@@ -71,12 +72,12 @@ export namespace AutoMovieArchetypeCannon {
   export type Kind = "fieldGun" | "navalGun" | "mortar" | "swivelGun";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = [
-    "fieldGun",
-    "navalGun",
-    "mortar",
-    "swivelGun",
-  ];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    fieldGun: true,
+    navalGun: true,
+    mortar: true,
+    swivelGun: true,
+  });
 
   /**
    * The read model names each kind selects from in `MODELS`, `never` for a kind

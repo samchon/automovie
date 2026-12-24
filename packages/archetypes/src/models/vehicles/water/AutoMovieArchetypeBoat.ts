@@ -20,6 +20,7 @@ import { createBoatArchetype } from "../../../internal/watercraft-geometry/creat
 import { AutoMovieArchetypeCanoe } from "./AutoMovieArchetypeCanoe";
 import { AutoMovieArchetypePullingBoat } from "./AutoMovieArchetypePullingBoat";
 import { AutoMovieArchetypeRowboat } from "./AutoMovieArchetypeRowboat";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** The canonical producer and authoring contract for boats. */
 export namespace AutoMovieArchetypeBoat {
@@ -95,7 +96,7 @@ export namespace AutoMovieArchetypeBoat {
   export type Kind = "rowboat" | "canoe" | "launch";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = ["rowboat", "canoe", "launch"];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({ rowboat: true, canoe: true, launch: true });
 
   /** Authored width of the gunwale's rail where a boarding hand takes it, metres. */
   export const RAIL: number = BOAT_RECIPE_RAIL;

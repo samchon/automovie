@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { SCENIC_BASKET_BUILDS } from "../../../internal/container-geometry/SCENIC_BASKET_BUILDS";
 import { createScenicBasketArchetype } from "../../../internal/container-geometry/createScenicBasketArchetype";
 import type { AutoMovieArchetypeScenicContainer } from "./AutoMovieArchetypeScenicContainer";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Constructs a lidded coil basket or an open, flared fish basket. */
 export namespace AutoMovieArchetypeScenicBasket {
@@ -130,5 +131,5 @@ export namespace AutoMovieArchetypeScenicBasket {
   }
 
   /** The two basket shapes in coil then fish order. */
-  export const KINDS: readonly Kind[] = ["coilBasket", "woodenFishBasket"];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({ coilBasket: true, woodenFishBasket: true });
 }

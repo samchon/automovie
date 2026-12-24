@@ -13,6 +13,7 @@ import { AutoMovieArchetypeCrowdBarrier } from "./AutoMovieArchetypeCrowdBarrier
 import { AutoMovieArchetypeJerseyBarrier } from "./AutoMovieArchetypeJerseyBarrier";
 import { AutoMovieArchetypeRopeStanchions } from "./AutoMovieArchetypeRopeStanchions";
 import { AutoMovieArchetypeSandbag } from "./AutoMovieArchetypeSandbag";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /**
  * Creates a deterministic obstacle fixture and exposes its construction
@@ -57,13 +58,13 @@ export namespace AutoMovieArchetypeObstacle {
     | "crowdBarrier"
     | "ropeAndPosts";
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = [
-    "crosstie",
-    "sandbag",
-    "jerseyBarrier",
-    "crowdBarrier",
-    "ropeAndPosts",
-  ];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    crosstie: true,
+    sandbag: true,
+    jerseyBarrier: true,
+    crowdBarrier: true,
+    ropeAndPosts: true,
+  });
   /**
    * The affordance ids, by kind:
    *

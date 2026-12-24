@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import { createCookingPotArchetype } from "../../../internal/container-geometry/createCookingPotArchetype";
 import { type AutoMovieArchetypeVessel } from "../container/AutoMovieArchetypeVessel";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Constructs a steel saucepan or stockpot, open or lidded, with its handles. */
 export namespace AutoMovieArchetypeCookingPot {
@@ -61,5 +62,5 @@ export namespace AutoMovieArchetypeCookingPot {
     | AutoMovieArchetypeVessel.IKindParams<"stockpot">;
 
   /** The two cooking-pot shapes in saucepan then stockpot order. */
-  export const KINDS: readonly Kind[] = ["saucepan", "stockpot"];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({ saucepan: true, stockpot: true });
 }

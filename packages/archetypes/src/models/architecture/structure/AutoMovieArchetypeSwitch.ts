@@ -8,6 +8,7 @@ import type {
 import { SWITCH_BANDS } from "../../../internal/mounted-fixtures/SWITCH_BANDS";
 import { SWITCH_UNITS } from "../../../internal/mounted-fixtures/SWITCH_UNITS";
 import { createSwitchArchetype } from "../../../internal/mounted-fixtures/createSwitchArchetype";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Constructs the switch archetype from its recipe. */
 export namespace AutoMovieArchetypeSwitch {
@@ -46,7 +47,7 @@ export namespace AutoMovieArchetypeSwitch {
   export type Kind = "rocker" | "button";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = ["rocker", "button"];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({ rocker: true, button: true });
 
   /**
    * The affordance ids:

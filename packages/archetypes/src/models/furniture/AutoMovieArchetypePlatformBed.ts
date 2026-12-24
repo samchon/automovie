@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createPlatformBedArchetype } from "../../internal/bed-geometry/createPlatformBedArchetype";
 import { type AutoMovieArchetypeBed } from "./AutoMovieArchetypeBed";
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
 /** Constructs raised single and double beds with a headboard. */
 export namespace AutoMovieArchetypePlatformBed {
@@ -84,5 +85,5 @@ export namespace AutoMovieArchetypePlatformBed {
   }
 
   /** Platform size selectors admitted by `create`. */
-  export const KINDS: readonly IParams["kind"][] = ["single", "double"];
+  export const KINDS: readonly IParams["kind"][] = kindsOf<IParams["kind"]>({ single: true, double: true });
 }

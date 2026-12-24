@@ -12,6 +12,7 @@ import { RACKET_PADEL_RIM_SEGMENTS } from "../../../internal/racquet-geometry/RA
 import { RACKET_REFERENCE } from "../../../internal/racquet-geometry/RACKET_REFERENCE";
 import { RACKET_UNITS } from "../../../internal/racquet-geometry/RACKET_UNITS";
 import { createRacketArchetype } from "../../../internal/racquet-geometry/createRacketArchetype";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Canonical producer and authoring contract for Racket. */
 export namespace AutoMovieArchetypeRacket {
@@ -157,13 +158,13 @@ export namespace AutoMovieArchetypeRacket {
   }
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = [
-    "tennis",
-    "badminton",
-    "squash",
-    "tableTennis",
-    "padel",
-  ];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    tennis: true,
+    badminton: true,
+    squash: true,
+    tableTennis: true,
+    padel: true,
+  });
 
   /** The readable name of each kind. */
   export const NAMES: Readonly<Record<Kind, string>> = RACKET_NAMES;

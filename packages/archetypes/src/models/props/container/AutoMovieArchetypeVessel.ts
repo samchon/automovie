@@ -18,6 +18,7 @@ import { AutoMovieArchetypeAshtray } from "../household/AutoMovieArchetypeAshtra
 import { AutoMovieArchetypeCookingPot } from "../household/AutoMovieArchetypeCookingPot";
 import { AutoMovieArchetypeBowl } from "./AutoMovieArchetypeBowl";
 import { AutoMovieArchetypeVase } from "./AutoMovieArchetypeVase";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Replays saved bowls, ashtrays, cooking pots and vases. */
 export namespace AutoMovieArchetypeVessel {
@@ -112,13 +113,13 @@ export namespace AutoMovieArchetypeVessel {
   export type Kind = "bowl" | "ashtray" | "saucepan" | "stockpot" | "vase";
 
   /** The five admitted selectors in gallery order. */
-  export const KINDS: readonly Kind[] = [
-    "bowl",
-    "ashtray",
-    "saucepan",
-    "stockpot",
-    "vase",
-  ];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    bowl: true,
+    ashtray: true,
+    saucepan: true,
+    stockpot: true,
+    vase: true,
+  });
 
   /** Authored thickness of the wall and floor where a build states none, metres. */
   export const WALL: number = VESSEL_WALL;

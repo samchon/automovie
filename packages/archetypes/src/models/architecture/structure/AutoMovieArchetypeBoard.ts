@@ -9,6 +9,7 @@ import { BOARD_BANDS } from "../../../internal/mounted-fixtures/BOARD_BANDS";
 import { BOARD_SIZES } from "../../../internal/mounted-fixtures/BOARD_SIZES";
 import { BOARD_UNITS } from "../../../internal/mounted-fixtures/BOARD_UNITS";
 import { createBoardArchetype } from "../../../internal/mounted-fixtures/createBoardArchetype";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /**
  * Creates a deterministic board fixture and exposes its construction
@@ -53,11 +54,11 @@ export namespace AutoMovieArchetypeBoard {
   export type Kind = "whiteboard" | "blackboard" | "noticeBoard";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = [
-    "whiteboard",
-    "blackboard",
-    "noticeBoard",
-  ];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    whiteboard: true,
+    blackboard: true,
+    noticeBoard: true,
+  });
 
   /**
    * The affordance ids:

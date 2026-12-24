@@ -9,6 +9,7 @@ import { GARMENT_STORAGE_BANDS } from "../../internal/garment-storage/GARMENT_ST
 import { GARMENT_STORAGE_REFERENCE } from "../../internal/garment-storage/GARMENT_STORAGE_REFERENCE";
 import { GARMENT_STORAGE_UNITS } from "../../internal/garment-storage/GARMENT_STORAGE_UNITS";
 import { createGarmentStorageArchetype } from "../../internal/garment-storage/createGarmentStorageArchetype";
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
 /** Declares a clothes hanger or a freestanding garment rack. */
 export namespace AutoMovieArchetypeGarmentStorage {
@@ -144,7 +145,7 @@ export namespace AutoMovieArchetypeGarmentStorage {
   export type Kind = "clothesHanger" | "garmentRack";
 
   /** Lists the kind values accepted by `create`. */
-  export const KINDS: readonly Kind[] = ["clothesHanger", "garmentRack"];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({ clothesHanger: true, garmentRack: true });
 
   /** No kind has a sourced sampling range. */
   export const BANDS: Readonly<{

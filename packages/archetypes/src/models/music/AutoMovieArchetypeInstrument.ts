@@ -17,6 +17,7 @@ import { AutoMovieArchetypeSideDrum } from "./AutoMovieArchetypeSideDrum";
 import { AutoMovieArchetypeUprightPiano } from "./AutoMovieArchetypeUprightPiano";
 import { AutoMovieArchetypeViolin } from "./AutoMovieArchetypeViolin";
 import type { AutoMovieArchetypeViolinBow } from "./AutoMovieArchetypeViolinBow";
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
 /** Constructs the instrument archetype from its recipe. */
 export namespace AutoMovieArchetypeInstrument {
@@ -111,13 +112,13 @@ export namespace AutoMovieArchetypeInstrument {
     | "bugle";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = [
-    "uprightPiano",
-    "guitar",
-    "violin",
-    "sideDrum",
-    "bugle",
-  ];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    uprightPiano: true,
+    guitar: true,
+    violin: true,
+    sideDrum: true,
+    bugle: true,
+  });
 
   /**
    * The affordance ids, by kind:

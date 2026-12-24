@@ -17,6 +17,7 @@ import { BOW_UNITS } from "../../internal/stage-prop-geometry/BOW_UNITS";
 import { BOW_WEIGHTS } from "../../internal/stage-prop-geometry/BOW_WEIGHTS";
 import { AutoMovieArchetypeStageHandBowProp } from "./AutoMovieArchetypeStageHandBowProp";
 import { AutoMovieArchetypeStageStockBowProp } from "./AutoMovieArchetypeStageStockBowProp";
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
 /** Constructs the bow archetype from its recipe. */
 export namespace AutoMovieArchetypeBow {
@@ -125,12 +126,12 @@ export namespace AutoMovieArchetypeBow {
   export type Kind = "longbow" | "recurve" | "horseBow" | "crossbow";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = [
-    "longbow",
-    "recurve",
-    "horseBow",
-    "crossbow",
-  ];
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    longbow: true,
+    recurve: true,
+    horseBow: true,
+    crossbow: true,
+  });
 
   /**
    * A braced longbow's brace height, belly to string, as a share of its length
