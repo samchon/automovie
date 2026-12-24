@@ -25,10 +25,5 @@ export function createTightrope(
       postRadius: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Measured postRadius of the installed apparatus." },
       overhang: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Measured overhang of the installed apparatus." },
     },
-    // @todo The wire's end must lie wholly against its round post. It waits for
-    // geometry's relation of one end of a part to another part.
-    constraints: [
-      { terms: { overhang: 2, diameter: -1 }, minimum: 0, reason: "The wire lies below both post tops." },
-    ],
   }, { id, location });
 }

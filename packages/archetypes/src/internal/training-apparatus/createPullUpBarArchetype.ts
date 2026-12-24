@@ -51,12 +51,6 @@ export function createPullUpBarArchetype(
       ...(plate === undefined ? {} : { plate: authoredLimit<Dimension>("m", "A floor plate spreads the load.") }),
     },
     laws: plate === undefined ? { plate: scaled(PLATE_RADII, quantity<Dimension>("upright")) } : {},
-    // @todo The bar's end must lie wholly against its round post. It waits for geometry's
-    // relation of one end of a part to another part.
-    constraints: [{
-      terms: { diameter: 1, upright: -2 }, maximum: 0,
-      reason: "Each post must carry the full width of the bar end.",
-    }],
     choices: {
       kind: {
         value: params.kind,

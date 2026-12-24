@@ -74,6 +74,21 @@ function spans(
   };
 }
 
+/** The room along X between two posts, the one toward -X first. */
+function between(right: string, left: string, id: string): IArchetypePromise {
+  return {
+    name: `the two posts stand their ${id} apart`,
+    read: {
+      type: "distance",
+      from: { parts: [right], align: { x: "max" } },
+      to: { parts: [left], align: { x: "min" } },
+      along: "x",
+    },
+    equals: dimension(id),
+    within: 1e-9,
+  };
+}
+
 function atHeight(site: string, bound: IArchetypePromise.Bound): IArchetypePromise {
   return {
     name: `the ${site} stands at its stated height`,
@@ -685,7 +700,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => AutoMovieArchetypePullUpBar.create({ location: { file: "src/executable/cases/gymCases.ts", line: 478, column: 54 }, ...GYM_INPUTS.pullUpBar.gym }, 1),
     promises: [
       FLOOR,
-      spans("x", "length", ["bar"]),
+      between("upright-right", "upright-left", "length"),
       atHeight("bar", dimension("height")),
     ],
   },
@@ -849,7 +864,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => AutoMovieArchetypeTightrope.create({ location: { file: "src/executable/cases/gymCases.ts", line: 642, column: 19 }, ...GYM_INPUTS.tightrope, height: 0.4, span: 12, overhang: 0.2 }, 1),
     promises: [
       FLOOR,
-      spans("x", "span", ["wire"]),
+      between("post-right", "post-left", "span"),
       atHeight("bar", dimension("height")),
     ],
   },
@@ -857,7 +872,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => AutoMovieArchetypeTightrope.create({ location: { file: "src/executable/cases/gymCases.ts", line: 642, column: 19 },  ...GYM_INPUTS.tightrope }, 1),
     promises: [
       FLOOR,
-      spans("x", "span", ["wire"]),
+      between("post-right", "post-left", "span"),
       atHeight("bar", dimension("height")),
       {
         name: "the wire is centred on the origin",
@@ -871,40 +886,26 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-9,
       },
       {
-        name: "the left post stands just outside the wire's +X end, touching it",
+        name: "the wire runs into the left post as far as its axis",
         read: {
           type: "distance",
-          from: { at: {} },
-          to: { parts: ["post-left"], align: { x: "min" } },
+          from: { parts: ["post-left"], align: { x: "center" } },
+          to: { parts: ["wire"], align: { x: "max" } },
           along: "x",
         },
+        equals: 0,
         within: 1e-9,
-        equals: {
-          read: {
-            type: "distance",
-            from: { at: {} },
-            to: { parts: ["wire"], align: { x: "max" } },
-            along: "x",
-          },
-        },
       },
       {
-        name: "the right post stands just outside the wire's -X end, touching it",
+        name: "the wire runs into the right post as far as its axis",
         read: {
           type: "distance",
-          from: { at: {} },
-          to: { parts: ["post-right"], align: { x: "max" } },
+          from: { parts: ["post-right"], align: { x: "center" } },
+          to: { parts: ["wire"], align: { x: "min" } },
           along: "x",
         },
+        equals: 0,
         within: 1e-9,
-        equals: {
-          read: {
-            type: "distance",
-            from: { at: {} },
-            to: { parts: ["wire"], align: { x: "min" } },
-            along: "x",
-          },
-        },
       },
       ...(["post-left", "post-right"] as const).flatMap(
         (post): IArchetypePromise[] => [

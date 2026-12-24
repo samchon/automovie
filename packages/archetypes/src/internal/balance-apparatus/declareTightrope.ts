@@ -5,8 +5,14 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTightrope } from "../../models/gym/AutoMovieArchetypeTightrope";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 
-/** A level wire along X between two posts that stand just outside its span. */
+/**
+ * A level wire along X between two posts that stand just outside its span.
+ *
+ * The wire runs on into each post as far as the post's axis.
+ */
 export function declareTightrope(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeTightrope.Dimension>,
   params: Pick<AutoMovieArchetypeTightrope.IParams, "location" | "id">,
@@ -20,10 +26,11 @@ export function declareTightrope(
   const mass = { dimension: "mass" } as const;
   const postRadius = { dimension: "postRadius" } as const;
   const overhang = { dimension: "overhang" } as const;
-  const end = { operator: "*", left: 0.5, right: span } as const;
+  // The axis of a post, one post radius outside the span.
+  const axis = sum(scaled(0.5, span), postRadius);
   const posts = [
-    { id: "post-left", end: "max", out: postRadius },
-    { id: "post-right", end: "min", out: { operator: "*", left: -1, right: postRadius } },
+    { id: "post-left", side: 1, end: "y-max" },
+    { id: "post-right", side: -1, end: "y-min" },
   ] as const;
   return {
     type: "model", location: params.location, id: params.id ?? "tightrope",
@@ -41,38 +48,21 @@ export function declareTightrope(
           radius: { operator: "*", left: 0.5, right: diameter },
           from: {
             part: null,
-            offset: { x: { operator: "*", left: -0.5, right: span }, y: height },
+            offset: { x: scaled(-1, axis), y: height },
           },
-          to: { part: null, offset: { x: end, y: height } },
+          to: { part: null, offset: { x: axis, y: height } },
         },
       },
-      ...posts.map((post): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeTightrope.Dimension> => {
-        // A post stands one post radius outside the wire's end and rises
-        // above it, from the floor.
-        const head = {
-          part: "wire",
-          align: { y: post.end },
-          axes: "model",
-          offset: { x: post.out, y: overhang },
-        } as const;
-        return {
-          id: post.id,
-          color: "#6b5a46",
-          shape: {
-            type: "strut",
-            radius: postRadius,
-            from: {
-              part: null,
-              cast: {
-                from: head,
-                toward: { x: 0, y: -1, z: 0 },
-                stop: { plane: { part: null } },
-              },
-            },
-            to: head,
-          },
-        };
-      }),
+      ...posts.map(({ id, side }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeTightrope.Dimension> => ({
+        id,
+        color: "#6b5a46",
+        shape: {
+          type: "strut",
+          radius: postRadius,
+          from: { part: null, offset: { x: scaled(side, axis) } },
+          to: { part: null, offset: { x: scaled(side, axis), y: sum(height, overhang) } },
+        },
+      })),
     ],
     sites: [
       {
@@ -88,7 +78,11 @@ export function declareTightrope(
         aperture: diameter,
       },
     ],
-    relations: [{ type: "above", things: ["wire"] }],
+    relations: [
+      { type: "above", things: ["wire"] },
+      // Each end lies wholly in its post, under the post's head.
+      ...posts.map(({ id, end }) => ({ type: "inside", things: [{ part: "wire", end }], of: id } as const)),
+    ],
     physics: { mass, material: "steel" },
   };
 }

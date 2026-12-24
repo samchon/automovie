@@ -15,7 +15,10 @@ type Dimension = AutoMovieArchetypePullUpBar.Dimension;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
 /**
- * A round bar along X, level between two uprights just outside its ends.
+ * A round bar along X, level between two uprights.
+ *
+ * Its length is the room between them, and it runs on into each as far as the
+ * upright's axis.
  *
  * Each upright stands on a floor plate. With guys, two cables hold the head of
  * each to anchors in the floor, one ahead of the bar and one behind.
@@ -34,10 +37,10 @@ export function declarePullUpBar(
   const guy = scaled(0.5, quantity<Dimension>("guyDiameter"));
   const radius = scaled(0.5, diameter);
   const uprights = [
-    { name: "left", side: 1 },
-    { name: "right", side: -1 },
+    { name: "left", side: 1, end: "y-max" },
+    { name: "right", side: -1, end: "y-min" },
   ] as const;
-  /** On an upright's axis, one radius outside the end of the bar. */
+  /** On an upright's axis, one radius outside the length between the two. */
   const axis = (side: 1 | -1, y: IAutoMovieModelDeclaration.IBind<number, Dimension>): Node<IAutoMovieModelAnchor> => ({
     part: null,
     offset: { x: scaled(side * 0.5, length), y },
@@ -56,8 +59,8 @@ export function declarePullUpBar(
         shape: {
           type: "strut",
           radius,
-          from: { part: null, offset: { x: scaled(-0.5, length), y: height } },
-          to: { part: null, offset: { x: scaled(0.5, length), y: height } },
+          from: axis(-1, height),
+          to: axis(1, height),
         },
       },
       ...uprights.flatMap(({ name, side }): Node<IAutoMovieModelElement>[] => [
@@ -113,6 +116,8 @@ export function declarePullUpBar(
         aperture: diameter,
       },
     ],
+    // Each post carries the full thickness of the bar's end.
+    relations: uprights.map(({ name, end }) => ({ type: "inside", things: [{ part: "bar", end }], of: `upright-${name}` } as const)),
     physics: { mass: quantity<Dimension>("mass"), material: "steel" },
   };
 }

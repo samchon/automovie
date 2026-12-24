@@ -8,12 +8,12 @@ The wire in `src/internal/balance-apparatus/declareTightrope.ts` is a straight, 
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Each post stands one radius past the wire's end and reaches the floor by a cast. The model states that the wire stays above the floor. A row in `src/internal/balance-apparatus/createTightrope.ts` still keeps it below the post tops; geometry's relation of one end of a part to another part replaces it.
+Each post stands on the floor one radius outside the span, and the wire runs on to its axis. The model states that the wire stays above the floor and that each of its ends lies wholly in its post. A wire above a post's head or thicker than the post is refused by the built parts, and no row repeats that by hand.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The gym cases build a high wire and a low, long one. They touch each post to its end of the wire, stand both on the floor and read the wire at its stated height and span. A mechanism test refuses an overhang that leaves the wire showing above a post. Until continuous integration runs them on this source, the section stays open.
+The gym cases build a high wire and a low, long one. They stand the posts their stated span apart on the floor, follow the wire into each as far as its axis and read it at its stated height. A mechanism test refuses an overhang that leaves the wire showing above a post. Until continuous integration runs them on this source, the section stays open.
 
 - satisfied: false

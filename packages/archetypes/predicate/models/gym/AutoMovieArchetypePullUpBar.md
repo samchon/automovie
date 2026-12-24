@@ -8,12 +8,12 @@ A round bar runs level between two posts, for a gym or for gymnastics. Each post
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-A post stands one radius outside the bar's end. The norm measures the horizontal bar's upper edge, so its axis is that edge less half a bar, and every measure left out is drawn within the norm's tolerance. A row in `src/internal/training-apparatus/createPullUpBarArchetype.ts` keeps each post as wide as the bar's end; geometry's relation of one end of a part to another part replaces it.
+The bar's length is the room between the posts. A post stands one radius outside it, and the bar runs on to the post's axis. The norm measures the horizontal bar's upper edge, so its axis is that edge less half a bar, and every measure left out is drawn within the norm's tolerance. The model states that each end of the bar lies wholly in its post.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The unit tests build a gym's bar and a low thick one at an author's own sizes, take the horizontal bar to both ends of the norm's tolerances, count its four cables, and set its height by the axis or by the edge. They refuse a post thinner than its bar.
+The unit tests build a gym's bar and a low thick one at an author's own sizes, take the horizontal bar to both ends of the norm's tolerances, count its four cables, and set its height by the axis or by the edge. They refuse a post thinner than its bar. Until continuous integration runs them on this source, the section stays open.
 
-- satisfied: true
+- satisfied: false

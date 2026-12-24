@@ -22,7 +22,7 @@ describe("AutoMovieArchetypePullUpBar", (): void => {
       assertNear(site("bar").y, params.height, "height");
       assertNear(affordance("bar").length!, params.length, "length");
       assertNear(affordance("bar").aperture!, params.diameter, "thickness");
-      assertNear(archetypeExtent(reader, "x", ["bar"]).size, params.length, "bar");
+      assertNear(archetypeExtent(reader, "x", ["bar"]).size, params.length + 2 * params.upright, "the bar runs to its posts' axes");
       assertNear(model.properties!.mass, params.mass, "mass");
       for (const [side, sign] of [["left", 1], ["right", -1]] as const) {
         const plate = archetypeExtent(reader, "y", [`plate-${side}`]);
@@ -48,7 +48,9 @@ describe("AutoMovieArchetypePullUpBar", (): void => {
       }, 1));
       assertNear(archetypeExtent(reader, "y", ["bar"]).high, top, "upper edge");
       assertNear(site("bar").y, top - diameter / 2, "axis");
-      assertNear(archetypeExtent(reader, "x", ["bar"]).size, length, "length");
+      assertNear(
+        archetypeExtent(reader, "x", ["upright-left"]).low - archetypeExtent(reader, "x", ["upright-right"]).high, length, "length",
+      );
     }
     const drawn = prepareArchetype(AutoMovieArchetypePullUpBar.create({ location, ...horizontalBar }, 4)).model.dimensions;
     for (const key of ["top", "length", "diameter", "guySpan", "guyDepth"] as const)
@@ -77,7 +79,7 @@ describe("AutoMovieArchetypePullUpBar", (): void => {
   });
 
   test("refuses a post thinner than its bar and guys without all their measures", (): void => {
-    assertArchetypeRefused(AutoMovieArchetypePullUpBar.create({ location, ...gym, upright: 0.012 }), /full width of the bar end/);
+    assertArchetypeRefused(AutoMovieArchetypePullUpBar.create({ location, ...gym, upright: 0.012 }), /end of bar reaches .* out of upright-/);
     const half = AutoMovieArchetypePullUpBar.create({ location, ...gym, guySpan: 2.5 });
     assertArchetypeRefused(half, /./);
   });
