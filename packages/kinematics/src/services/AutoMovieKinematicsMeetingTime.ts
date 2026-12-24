@@ -28,6 +28,13 @@ export namespace AutoMovieKinematicsMeetingTime {
     /** No meeting outside these seconds counts. */
     readonly interval: IAutoMovieMotionInterval;
 
+    /**
+     * Seconds between two readings, such as those of one picture.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly step: number;
+
     /** Seconds within which two times are one. */
     readonly tolerance: number;
   }
@@ -93,17 +100,16 @@ export namespace AutoMovieKinematicsMeetingTime {
   /**
    * Find the first second at which the target is within reach of who goes there.
    *
-   * No earlier second in the interval is possible under the limits and with the time
-   * that each wants to take, whatever the target does between two readings, because its
-   * own speed bounds each step. So the author names a moving target and no second, and
-   * gets the earliest one. A later target place changes the answer by itself. A meeting
-   * that lasts less than an eighth of the tolerance may be passed over.
+   * The target and what can be covered are read at each step, and a straight line between
+   * two readings gives the second. So the author names a moving target and no second, and
+   * gets the earliest one. A later target place changes the answer by itself. The answer is
+   * sampled, not proved: a meeting that begins and ends between two readings is passed over.
    *
    * For a target that cannot be reached within the interval the answer is the second at which
    * the least distance is left, beside a finding `missed` with that distance. Who goes without
    * any limit covers every distance at once, beside a finding `missing`.
    *
-   * It reads no rig. The cost grows with the pieces of the target's curve.
+   * It reads no rig. The cost grows with the steps up to the meeting.
    */
   export function find(
     props: IProps,

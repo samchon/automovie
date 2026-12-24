@@ -28,7 +28,7 @@ export function unsettledFinding(
     kind: "undecided",
     value: tolerance,
     expected: "Times that come to rest around the moments that lie at a share of them",
-    reason: `The bounds between moments at a share still moved the times around them by more than a part of ${saySeconds(tolerance)} when the search ended. The last times are played.`,
+    reason: `The bounds between moments at a share still moved the times around them by more than a part of ${saySeconds(tolerance)} after they had been stretched once. The last times are played.`,
     fix: "State the least seconds of the passes around these moments.",
   });
 }

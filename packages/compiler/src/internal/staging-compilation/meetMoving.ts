@@ -8,6 +8,9 @@ import { AutoMovieKinematicsMeetingTime } from "@automovie/kinematics";
 
 import { standCurve } from "./standCurve";
 
+/** Seconds between two readings of a way, one picture of a film at 60 a second. */
+const STEP: number = 1 / 60;
+
 /**
  * Find when something that moves is met, by the distance over the speed and one correction.
  *
@@ -37,7 +40,7 @@ export function meetMoving({ goers, interval, leaves, read, tolerance }: {
   ): ReturnType<typeof AutoMovieKinematicsMeetingTime.find> => {
     const time: IAutoMovieMotionInterval = { start, end: Math.max(start, interval.end) };
     const target: IAutoMovieStagedCurve = standCurve("place", [at.x, at.y, at.z], time);
-    return AutoMovieKinematicsMeetingTime.find({ target, goers: goers(end), interval: time, tolerance });
+    return AutoMovieKinematicsMeetingTime.find({ target, goers: goers(end), interval: time, step: STEP, tolerance });
   };
 
   const begin: IAutoMovieStagingResult<ITargetReading> = read(leaves);

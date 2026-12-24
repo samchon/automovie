@@ -14,11 +14,8 @@ import { relaxCurves } from "./relaxCurves";
 import { settleSeconds } from "./settleSeconds";
 import { solvePlan } from "./solvePlan";
 
-/** Part of the tolerance by which a second may miss what its curves want. */
+/** Part of the tolerance by which a second may miss what its curves want without another solve. */
 const REST_SHARE = 1 / 8;
-
-/** The same for the laying, so fine that the network can confirm it at once. */
-const LAID_SHARE = 1 / 1024;
 
 /**
  * The seconds of one plan whose wishes may follow curves.
@@ -26,13 +23,13 @@ const LAID_SHARE = 1 / 1024;
  * Such a wish is the value of its curve at the second at which its duration begins, and that
  * second depends on the wishes before it. First all durations are laid as if nothing pressed
  * them, each curve read where its duration then begins. When the network of the plan gives the
- * same seconds, they are right after one solve. Otherwise the seconds at which the curves are
- * read are searched, one solve for each try, until the curves want what the network gives.
+ * same seconds, they are right after one solve. Otherwise the curves are read again at what it
+ * gives, and once more with one straight correction from these two solves.
  *
  * Shifts of single moments take no part in this, because they are measured from the seconds
  * that hold without them.
  *
- * Where no seconds are found that stay, the nearest ones count, and that is told.
+ * What the last solve still misses is told.
  */
 export function solveCurves(
   props: AutoMovieKinematicsMomentTimes.IProps,
@@ -77,12 +74,7 @@ export function solveCurves(
     wishes,
   });
 
-  const laid: Float64Array = relaxCurves(
-    still,
-    plan,
-    curves,
-    tolerance * LAID_SHARE,
-  );
+  const laid: Float64Array = relaxCurves(still, plan, curves);
   // The wishes depend on these moments alone. One that is known or does not come is no unknown.
   const read: readonly number[] = [...new Set(curves.flatMap((
     { from, curve }: ICurveWish,
@@ -94,6 +86,7 @@ export function solveCurves(
     laid,
     read,
     tolerance * REST_SHARE,
+    tolerance,
     (seconds: Float64Array) => {
       const wishes: ReadonlyMap<number, number> = readCurveWishes(
         curves,

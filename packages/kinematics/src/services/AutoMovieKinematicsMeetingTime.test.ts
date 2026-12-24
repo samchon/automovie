@@ -12,8 +12,11 @@ type IAnswer = ReturnType<typeof AutoMovieKinematicsMeetingTime.find>;
 /** Random targets that are compared with a scan of all seconds. */
 const TARGETS = 300;
 
-/** Seconds that a scan reads in one unit of time. */
+/** Readings of a scan in one second. */
 const SCAN = 1000;
+
+/** Seconds between two readings of the search, a quarter of a picture of a film at 60 a second. */
+const STEP = 1 / 240;
 
 describe("The first meeting with a moving target", (): void => {
   const goer: AutoMovieKinematicsMeetingTime.IGoer = {
@@ -22,7 +25,7 @@ describe("The first meeting with a moving target", (): void => {
   const find = (from: number, speed: number, wants: AutoMovieKinematicsMeetingTime.IGoer["wants"] = null): IAnswer =>
     AutoMovieKinematicsMeetingTime.find({
       target: { kind: "place", width: 3, times: Float64Array.of(0, 20), coefficients: Float64Array.of(from, speed, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0) },
-      goers: [{ ...goer, wants }], interval: { start: 0, end: 20 }, tolerance: 1e-4,
+      goers: [{ ...goer, wants }], interval: { start: 0, end: 20 }, step: STEP, tolerance: 1e-4,
     });
 
   test("the distance and both speeds give the second", (): void => {
@@ -55,7 +58,7 @@ describe("The first meeting with a moving target", (): void => {
   const plain = (own: Partial<AutoMovieKinematicsMeetingTime.IGoer>): AutoMovieKinematicsMeetingTime.IGoer =>
     ({ leaves: 0, at: { x: 0, y: 0, z: 0 }, start: 0, end: 0, speed: null, acceleration: null, braking: null, detour: 1, wants: null, ...own });
   const meet = (target: IAutoMovieStagedCurve, goers: readonly AutoMovieKinematicsMeetingTime.IGoer[], start = 0, tolerance = 1e-4): IAnswer =>
-    AutoMovieKinematicsMeetingTime.find({ target, goers, interval: { start, end: 20 }, tolerance });
+    AutoMovieKinematicsMeetingTime.find({ target, goers, interval: { start, end: 20 }, step: STEP, tolerance });
   const at = (second: number, target: IAutoMovieStagedCurve, ...goers: readonly AutoMovieKinematicsMeetingTime.IGoer[]): void => {
     const found = acceptStaged(meet(target, goers)).second;
     assert.ok(Math.abs(found - second) < 1e-4, `${found} for ${second}`);
@@ -105,7 +108,7 @@ describe("The first meeting with a moving target", (): void => {
     assert.ok(Math.abs(large - (0.4 + Math.sqrt(20.16)) / 20) < 1e-4);
   });
 
-  test("a scan of all seconds finds no earlier meeting with a target that turns", (): void => {
+  test("a scan of all seconds finds no earlier meeting that lasts a step with a target that turns", (): void => {
     let state = 7;
     const draw = (from: number, to: number): number => {
       state = (Math.imul(state, 48271) >>> 0) % 2147483647;
@@ -125,7 +128,7 @@ describe("The first meeting with a moving target", (): void => {
       const target: IAutoMovieStagedCurve = { kind: "place", width: 3, times: Float64Array.of(0, 1, 2, 3, 4), coefficients: Float64Array.from(coefficients) };
       const [speed, change, leaves] = [draw(0.3, 2), draw(2, 20), draw(0, 0.5)];
       const answer = AutoMovieKinematicsMeetingTime.find({
-        target, goers: [plain({ speed, acceleration: change, braking: change, leaves })], interval: { start: 0, end: 4 }, tolerance: 1e-3,
+        target, goers: [plain({ speed, acceleration: change, braking: change, leaves })], interval: { start: 0, end: 4 }, step: 1 / SCAN, tolerance: 1e-3,
       });
       // From rest to rest: a triangle of speed, or one with its top cut at the greatest speed.
       const cover = (time: number): number => time < (2 * speed) / change ? (change * time ** 2) / 4 : speed * time - speed ** 2 / change;
@@ -139,7 +142,9 @@ describe("The first meeting with a moving target", (): void => {
         return Math.hypot(value(0), value(4)) - cover(Math.max(0, second - leaves));
       };
       let first = Infinity;
-      for (let step = Math.ceil(leaves * SCAN); step <= 4 * SCAN && first === Infinity; ++step) if (left(step / SCAN) <= 0) first = step / SCAN;
+      // Between two readings of the scan without a gap lies one of the search.
+      for (let step = Math.ceil(leaves * SCAN); step < 4 * SCAN && first === Infinity; ++step)
+        if (left(step / SCAN) <= 0 && left((step + 1) / SCAN) <= 0) first = step / SCAN;
       if (answer.success) {
         ++met;
         assert.ok(answer.value.second <= first + 1e-3, `${index}`);

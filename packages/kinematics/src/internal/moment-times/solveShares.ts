@@ -19,10 +19,10 @@ const ROOM_SHARE = 1 / 256;
  * Solve a network in which some moments lie at a fixed share between two others.
  *
  * The moments around the shares are placed first, because a pass decides where its
- * shares lie and not the reverse. What the bounds ask between shares then lengthens or
- * shortens the times around them, until every such way holds. The shares stand still in
- * the last solve, which finds all other moments. When the times do not come to rest, the last
- * ones count, and what the bounds still ask between them is left out.
+ * shares lie and not the reverse. Where the bounds ask for more or less between shares than
+ * there is, one more solve lengthens or shortens the times around them in proportion. The
+ * shares stand still in the last solve, which finds all other moments. What the bounds ask
+ * between shares even then is left out and told.
  */
 export function solveShares(
   network: IMomentNetwork,
@@ -130,5 +130,5 @@ export function solveShares(
   }
 }
 
-/** Rounds after which moments at a share stay where they are, unsettled. */
-const ROUNDS = 50;
+/** Times that the passes around the shares are stretched. */
+const ROUNDS = 1;

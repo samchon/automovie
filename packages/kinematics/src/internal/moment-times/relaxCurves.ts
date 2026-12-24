@@ -16,21 +16,19 @@ import { settleSeconds } from "./settleSeconds";
  * Every moment comes as soon as each duration before it has lasted as long as it wants, and a
  * curve is read at the second that its duration begins in the same sweep. So passes that
  * follow each other need one sweep, however many they are. Only keys at moments that the
- * curves themselves move are searched, one laying for each try.
+ * curves themselves move take two more layings, the last one corrected by the first two.
  *
- * No network is solved here. Where bounds press the times, or where the keys find no rest,
- * the answer is a place to begin.
+ * No network is solved here. Where bounds press the times, or where the keys still miss, the
+ * answer is a place to begin.
  *
- * @param rest Seconds by which a key may miss.
  * @returns The second of each moment, not a number for one that does not come.
  */
 export function relaxCurves(
   props: AutoMovieKinematicsMomentTimes.IProps,
   plan: IMomentPlan,
   curves: readonly ICurveWish[],
-  rest: number,
 ): Float64Array {
-  const { moments }: AutoMovieKinematicsMomentTimes.IProps = props;
+  const { moments, tolerance }: AutoMovieKinematicsMomentTimes.IProps = props;
   const never: readonly boolean[] = neverMoments(props, plan);
   const rows: readonly IMomentRow[] = askingRows(props, plan, never);
   const order: readonly number[] = orderMoments(moments, rows, never);
@@ -56,28 +54,25 @@ export function relaxCurves(
     { moment },
   ): number => moment)))]
     .filter((moment: number): boolean => !never[moment] && plan.seconds[moment] === null);
-  return settleSeconds(start, keys, rest, (seconds: Float64Array) => {
+  return settleSeconds(start, keys, 0, tolerance, (seconds: Float64Array) => {
     const laid: Float64Array = lay(curveReader(plan, seconds));
     return { seconds: laid, answer: laid };
   }).answer;
 
-  /** One laying: the first sweep lays the durations one behind the other, the others wait for what the bounds ask. */
+  /** One laying: the first sweep lays the durations one behind the other, the second waits for what the bounds ask. */
   function lay(read: ReturnType<typeof curveReader>): Float64Array {
     const laid: Float64Array = start.slice();
     sweep(laid, read, false);
-    const waited: Float64Array = laid.slice();
-    for (let count: number = 0; count < SWEEPS; ++count)
-      if (!sweep(waited, read, true)) return waited;
+    sweep(laid, read, true);
     return laid;
   }
 
-  /** Bring each open moment behind all that it waits for, and tell whether one moved. */
+  /** Bring each open moment behind all that it waits for. */
   function sweep(
     at: Float64Array,
     read: ReturnType<typeof curveReader>,
     isBounded: boolean,
-  ): boolean {
-    let isMoved: boolean = false;
+  ): void {
     for (const moment of order) {
       if (never[moment] || plan.seconds[moment] !== null) continue;
       const between: IAutoMovieResolvedMoment.IBetween | null = moments[moment].between;
@@ -93,10 +88,8 @@ export function relaxCurves(
           second =
           Math.max(second, at[to] - most);
       }
-      if (Math.abs(second - at[moment]) > rest) isMoved = true;
       at[moment] = second;
     }
-    return isMoved;
   }
 
   /** Seconds that a duration lasts when nothing presses it. */
@@ -110,6 +103,3 @@ export function relaxCurves(
     return value === null ? target : Math.min(most, Math.max(least, value));
   }
 }
-
-/** Sweeps after which bounds count as pressing each other. */
-const SWEEPS = 8;
