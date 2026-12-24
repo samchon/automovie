@@ -7,11 +7,13 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
+import { fillingCoordinates } from "../tree-sweep/fillingCoordinates";
 import type { IFrameWay } from "./IFrameWay";
 import { frameLeaves } from "./frameLeaves";
 import { frameWay } from "./frameWay";
 import { partedOver } from "./partedOver";
 import { piecesDuring } from "./piecesDuring";
+import { readsMass } from "./readsMass";
 
 /** List the curves that move some frames over an interval, each once, or say why they cannot be told. */
 export function wayCurves(
@@ -22,10 +24,19 @@ export function wayCurves(
   interval: IAutoMovieMotionInterval,
 ): readonly (IAutoMovieStagedCurve | null)[] | string {
   const curves: Set<IAutoMovieStagedCurve | null> = new Set();
-  for (
-    const leaf of
-    frames.flatMap((frame) => frameLeaves(staging, relations, frame))
-  ) {
+  const leaves = frames.flatMap((frame) => {
+    const weighs: boolean = readsMass(frame);
+    return frameLeaves(staging, relations, frame).map((leaf) => ({ leaf, weighs }));
+  });
+  for (const { leaf, weighs } of leaves) {
+    if (weighs && leaf.body >= 0) {
+      // What a room holds moves the centre of the mass too.
+      const { rig } = staging.bodies[leaf.body]!;
+      const own = piecesDuring(pieces, leaf.body, interval);
+      if (own)
+        for (const coordinate of fillingCoordinates(rig, leaf.link))
+          curves.add(own.coordinates[coordinate]!);
+    }
     const way: IFrameWay | string = frameWay(staging, pieces, leaf, interval);
     if (typeof way === "string") return way;
     for (const { body, link } of way.nodes) {

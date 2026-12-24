@@ -5,7 +5,7 @@ import {
 import type {
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedFrameDerived,
-  IAutoMovieResolvedRig,
+  IAutoMovieRigMass,
   IAutoMovieStagingResult,
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
@@ -15,9 +15,10 @@ import { AutoMovieKinematicsHolderReading } from "../../services/AutoMovieKinema
 import type { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
 import { delayedSecond } from "../frame-reading/delayedSecond";
 import { firstLaid } from "../least-work/firstLaid";
-import { weighLinks } from "../tree-sweep/weighLinks";
+import { weighFilled } from "../tree-sweep/weighFilled";
 import type { IMovementSource } from "./IMovementSource";
 import { prepareBodyPlacing } from "./prepareBodyPlacing";
+import { readBodyValues } from "./readBodyValues";
 import { readLinkFrame } from "./readLinkFrame";
 import { refuseMass } from "./refuseMass";
 
@@ -58,7 +59,7 @@ export function placeRelationSide(
     links.push(
       swept?.success
         ? weighs
-          ? { ...swept.value, mass: findCentre(rig, swept.value.frames) }
+          ? { ...swept.value, mass: findCentre(swept.value, weighFilled(rig, readBodyValues(staging, pieces, body, { start: second, end: second }, second))) }
           : swept.value
         : null,
     );
@@ -149,35 +150,30 @@ function listCarriers(
   });
 }
 
-/** The mass of all links with its centre. Links that weigh nothing together count alike. */
+/** The mass of all links with its centre and its velocity. Links that weigh nothing together count alike. */
 function findCentre(
-  rig: IAutoMovieResolvedRig,
-  frames: Float64Array,
+  { frames, velocities }: Sweep,
+  masses: readonly IAutoMovieRigMass[],
 ): AutoMovieKinematicsTreeSweep.IMass {
-  const { masses } = weighLinks(rig);
   const mass: number = masses.reduce((sum, one) => sum + one.mass, 0);
   const shares: readonly number[] = masses.map((one) => (mass > 0
     ? one.mass / mass
     : 1 / masses.length));
-  const centre: Vector = masses.reduce(
-    (sum, one, link) => {
-      const { position }: ReturnType<typeof readLinkFrame> = readLinkFrame(
-        frames,
-        link,
-      );
-      return V.addScaled(
-        sum,
-        mass > 0
-          ? Rigid.preparePoint(readLinkFrame(frames, link))(one.centre)
-          : position,
-        shares[link]!,
-      );
-    },
+  const mean = (of: (link: number) => Vector): Vector => shares.reduce(
+    (sum, share, link) => V.addScaled(sum, of(link), share),
     { x: 0, y: 0, z: 0 },
   );
+  const at = (link: number): Vector => mass > 0
+    ? Rigid.preparePoint(readLinkFrame(frames, link))(masses[link]!.centre)
+    : readLinkFrame(frames, link).position;
   return {
     mass,
-    centre,
+    centre: mean(at),
+    velocity: velocities && mean((link) => {
+      const [x, y, z, a, b, c] = velocities.subarray(6 * link, 6 * link + 6);
+      const arm: Vector = V.subtract(at(link), readLinkFrame(frames, link).position);
+      return V.addScaled({ x: x!, y: y!, z: z! }, V.cross({ x: a!, y: b!, z: c! }, arm), Math.PI / 180);
+    }),
     derivative: new Float64Array(),
     turning: new Float64Array(),
   };

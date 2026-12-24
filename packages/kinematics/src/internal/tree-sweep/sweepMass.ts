@@ -35,11 +35,14 @@ const POINT: IAutoMovieRigMass = {
  * What came off is a body of its own and counts no more, neither does a freedom behind it.
  *
  * @param masses The mass of each link, by its number.
+ * @param rates The rate of each freedom, in its own unit, or `null` where nobody asks how
+ *   fast the centre moves.
  */
 export function sweepMass(
   rig: IAutoMovieResolvedRig,
   { frames, turns, shifts, parted }: ISweptLinks,
   masses: readonly IAutoMovieRigMass[],
+  rates: Float64Array | null,
 ): AutoMovieKinematicsTreeSweep.IMass {
   // Whether each link still hangs on the root. A parent stands before its children.
   const hangs: boolean[] = [];
@@ -51,6 +54,7 @@ export function sweepMass(
       rig,
       { frames, turns, shifts, velocities: null, parted },
       masses.map(() => POINT),
+      rates,
     );
     return { ...even, mass: 0, turning: new Float64Array(even.turning.length) };
   }
@@ -186,9 +190,14 @@ export function sweepMass(
     for (let index: number = first; index < first + count; ++index)
       write(6 + index, link, rig.coordinates[index]!.motion === "slide");
   });
+  const speed = (row: number): number => rates!.reduce(
+    (sum, rate, freedom) => sum + derivative[row * width + freedom]! * rate,
+    0,
+  );
   return {
     mass: total,
     centre: { x: ox + cx, y: oy + cy, z: oz + cz },
+    velocity: rates && { x: speed(0), y: speed(1), z: speed(2) },
     derivative,
     turning,
   };

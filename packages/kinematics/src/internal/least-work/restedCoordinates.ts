@@ -5,6 +5,7 @@ import type {
   IAutoMovieRigMass,
 } from "@automovie/interface";
 
+import { fillingCoordinates } from "../tree-sweep/fillingCoordinates";
 import { weighLinks } from "../tree-sweep/weighLinks";
 
 /**
@@ -14,6 +15,9 @@ import { weighLinks } from "../tree-sweep/weighLinks";
  * turn by `a` moves the centre by at most `m / M` times the smaller of `r a` and `2 r`. This
  * holds in every pose of all others, so the sum bounds what several do together. The
  * smallest are taken first, until their sum would be greater than `within`.
+ *
+ * What fills a room of a link changes both masses, so its channel never rests, neither does a
+ * joint with such a link behind it.
  *
  * @param within Metres by which the centre may differ.
  */
@@ -71,10 +75,19 @@ export function restedCoordinates(
       (motion === "slide" ? travel : lever * Math.min((travel * Math.PI) / 180, 2));
   };
 
+  const filled: readonly number[] = links.flatMap((_, link) => (fillingCoordinates(resolved, link).size > 0 ? [link] : []));
+  const fills: ReadonlySet<number> = new Set(
+    filled.flatMap((link) => [...fillingCoordinates(resolved, link)]),
+  );
   const rested: Set<number> = new Set();
   let sum: number = 0;
   const order = coordinates
     .map((one: IAutoMovieResolvedCoordinate, coordinate: number) => ({ coordinate, by: shift(one) }))
+    .filter(({ coordinate }) => {
+      const { link } = coordinates[coordinate]!;
+      return !fills.has(coordinate) &&
+        (link < 0 || !filled.some((one) => link <= one && one <= links[link]!.last));
+    })
     .sort((a, b): number => a.by - b.by || a.coordinate - b.coordinate);
   for (const { coordinate, by } of order) {
     sum += by;

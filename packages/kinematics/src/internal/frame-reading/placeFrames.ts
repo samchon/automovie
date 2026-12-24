@@ -43,7 +43,7 @@ export function placeFrames(
       : { x, y, z, w };
     const one: AutoMovieKinematicsFrameReading.IPlaced = {
       at: { position, rotation },
-      velocity: moveFrame(props.bodies, props.links, found.value),
+      velocity: moveFrame(props.links, found.value),
     };
     known.set(frame, one);
     placed.push(one);

@@ -4,28 +4,29 @@ import {
 } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedRig,
+  IAutoMovieRigMass,
   IAutoMovieRigidTransform,
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
-import { weighLinks } from "../tree-sweep/weighLinks";
 import { readLinkFrame } from "./readLinkFrame";
 
 /**
  * Sum the moment of inertia of a link and of all that hangs on it about an axis, kg m squared.
  *
+ * @param masses Those of all links as full as they are.
  * @param frames Those of all links, seven numbers each.
  * @param axis Unit direction in the axes of `frames`.
  * @param point A point of the axis there, metres.
  */
 export function measureSpinInertia(
   rig: IAutoMovieResolvedRig,
+  masses: readonly IAutoMovieRigMass[],
   frames: Float64Array,
   link: number,
   axis: Vector,
   point: Vector,
 ): number {
-  const { masses } = weighLinks(rig);
   let sum: number = 0;
   for (let one: number = link; one <= rig.links[link]!.last; ++one) {
     const { mass, centre, moments, products } = masses[one]!;

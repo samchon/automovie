@@ -21,7 +21,7 @@ import { coordinateFreedomOf } from "../motion-measuring/coordinateFreedomOf";
 import type { IRoller } from "../surface-rolling/IRoller";
 import { placeFixed } from "../surface-rolling/placeFixed";
 import { readRoller } from "../surface-rolling/readRoller";
-import { weighLinks } from "../tree-sweep/weighLinks";
+import { weighFilled } from "../tree-sweep/weighFilled";
 import type { IMovementSource } from "./IMovementSource";
 import { cutCurveNumbers } from "./cutCurveNumbers";
 import { drawStraight } from "./drawStraight";
@@ -146,9 +146,10 @@ export function readContactPass(
     y: frames[7 * link + 1]!,
     z: frames[7 * link + 2]!,
   };
-  const inertia: number = measureSpinInertia(rig, frames, link, axis, origin);
+  const masses = weighFilled(rig, pose.values);
+  const inertia: number = measureSpinInertia(rig, masses, frames, link, axis, origin);
   const curve: IAutoMovieStagedCurve | null = own.coordinates[spin] ?? null;
-  const allowed: number = DRAWN * weighLinks(rig).masses.reduce((
+  const allowed: number = DRAWN * masses.reduce((
     sum,
     { mass },
   ) => sum + mass, 0) * V.length(staging.staging.gravity) ||

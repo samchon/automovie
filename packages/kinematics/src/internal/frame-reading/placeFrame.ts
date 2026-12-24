@@ -125,7 +125,7 @@ export function placeFrame(
       value: {
         at: based.value.at,
         sources: [],
-        given: give(moveFrame(scene.bodies, scene.bases, based.value)),
+        given: give(moveFrame(scene.bases, based.value)),
       },
     };
   }

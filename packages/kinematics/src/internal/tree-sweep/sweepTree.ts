@@ -71,6 +71,7 @@ export function sweepTree(
     want.velocities === true,
   );
   const { frames, velocities } = swept;
+  const { linear, angular } = pose.velocity!;
   if (velocities)
     for (let link: number = 0; link < rig.links.length; ++link)
       for (let axis: number = 3; axis < 6; ++axis)
@@ -91,6 +92,11 @@ export function sweepTree(
         AutoMoviePhysicsContentsWeighing.weigh({
           rig, masses: weighed.masses, read: (coordinate) => pose.values[coordinate]!,
         }),
+        velocities && Float64Array.of(
+          linear.x, linear.y, linear.z,
+          angular.x ?? 0, angular.y ?? 0, angular.z ?? 0,
+          ...pose.rates!,
+        ),
       ),
     },
     ...(warnings.length > 0 && { warnings }),
