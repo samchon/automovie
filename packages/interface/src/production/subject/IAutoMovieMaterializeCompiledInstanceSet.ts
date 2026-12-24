@@ -20,10 +20,13 @@ export namespace IAutoMovieMaterializeCompiledInstanceSet {
    * every member is regenerated against afterwards.
    *
    * Bounds are measured by regenerating each slot through {@link prepareInstanceSlot},
-   * so a member whose route is missing or has no length refuses compilation
-   * instead of producing a set no consumer can regenerate. Member radii are
-   * measured on the supplied model groups unless the table states them; a tier
-   * with neither takes its prototype's, and a prototype with neither is refused.
+   * after the design is brought to what can be placed: as many members as have a
+   * place, one on a route without length, and prototypes that the set declares.
+   * So every consumer can regenerate the record. Each difference from the design
+   * is a finding, and only a set without any place is not compiled. Member radii
+   * are measured on the supplied model groups unless the table states them; a
+   * tier with neither takes its prototype's, and a prototype with neither counts
+   * as a point and is told.
    * The digest is SHA-256 over
    * canonical JSON v2 computed without a Node built-in.
    */

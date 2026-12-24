@@ -8,12 +8,20 @@ import type {
 
 const seededValue = AutoMovieGeometryMath.seededValue;
 
-/** Prepare a route member's ground-plan point, spaced by arc length and jittered sideways. */
+/**
+ * Prepare a route member's ground-plan point, spaced by arc length and jittered
+ * sideways. A lone member of a route without length stands on its point.
+ */
 export function prepareRoutePoint(
   instanceSet: IAutoMovieInstanceSetPlacement,
   layout: Extract<IAutoMovieInstanceSetLayout, { kind: "along-route" }>,
 ): (slot: number) => IAutoMovieVector3 {
   const route: IAutoMovieWorldRoute | null = instanceSet.route;
+  const [first, ...others] = route?.id === layout.route ? route.waypoints : [];
+  if (
+    instanceSet.count === 1 && first !== undefined &&
+    others.every(({ x, z }): boolean => x === first.x && z === first.z)
+  ) return (): IAutoMovieVector3 => ({ x: first.x, y: 0, z: first.z });
   if (route === null || route.id !== layout.route || route.waypoints.length < 2) return (): never => {
     throw new Error(
       `Instance set "${instanceSet.id}" references unavailable route "${layout.route}".`,

@@ -18,7 +18,8 @@ import type {
 } from "@automovie/interface";
 
 import type { IGroundedFormation } from "./IGroundedFormation";
-import { admitFormationHeroes } from "./admitFormationHeroes";
+import type { TellPopulation } from "./TellPopulation";
+import { admitFormation } from "./admitFormation";
 import { compiledPopulationRepresentation } from "./compiledPopulationRepresentation";
 import { groundFormation } from "./groundFormation";
 import { summarizeCompiledSlotChunks } from "./summarizeCompiledSlotChunks";
@@ -28,11 +29,15 @@ const prepareFormationSlotPosition = AutoMovieGeometryPopulationFormation.prepar
 const of = AutoMovieGeometryTransform.of;
 const prepareAxisAngle = AutoMovieGeometryQuaternion.prepareAxisAngle;
 
+/**
+ * Compile one formation as it can be placed. What its design asked beyond that
+ * goes to `tell`; without it the first fault throws.
+ */
 export function materializeCompiledFormation(
   props: IAutoMovieMaterializeCompiledFormation.IProps,
+  tell?: TellPopulation,
 ): IAutoMovieCompiledFormation {
-  const formation: IAutoMovieFormationDesign = props.formation;
-  const heroes: ReadonlySet<number> = admitFormationHeroes(formation);
+  const formation: IAutoMovieFormationDesign = admitFormation(props.formation, tell);
   const grounded: IGroundedFormation = groundFormation(
     formation,
     props.surfaces ?? [],
@@ -50,7 +55,7 @@ export function materializeCompiledFormation(
     ): IAutoMovieFormationChunk => {
       const { start, count }: { start: number; count: number } = chunk;
       let anonymousCount: number = count;
-      for (const slot of heroes)
+      for (const { slot } of formation.heroOverrides)
         if (slot >= start && slot < start + count) --anonymousCount;
       return { ...chunk, anonymousCount };
     },
@@ -63,7 +68,7 @@ export function materializeCompiledFormation(
       tiers: formation.lod ?? [],
       models: props.models ?? new Map<string, IAutoMovieModel>(),
       projectionRadii: props.projectionRadii ?? new Map<string, number>(),
-    });
+    }, tell);
   const yaw = prepareAxisAngle({ x: 0, y: 1, z: 0 })(formation.facingDeg);
   const core: Omit<IAutoMovieCompiledFormation, "digest"> = {
     version: 1 as const,

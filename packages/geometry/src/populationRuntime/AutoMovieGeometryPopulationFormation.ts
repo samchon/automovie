@@ -1,8 +1,10 @@
 import {
+  IAutoMovieConstraintError,
   IAutoMovieFormationDesign,
   IAutoMovieFormationMotion,
   IAutoMovieFormationSlotMotion,
   IAutoMovieFormationSlotState,
+  IAutoMovieResult,
   IAutoMovieVector3,
   type IAutoMovieCompiledFormationLod,
   type IAutoMovieFormationBounds,
@@ -24,6 +26,7 @@ import {
   type IAutoMovieTransform,
 } from "@automovie/interface";
 
+import { gatherPopulations } from "../internal/population-runtime/gatherPopulations";
 import {
   compileFormationStageMarks as compileFormationStageMarksImplementation,
 } from "../internal/population-formation/compileFormationStageMarks";
@@ -96,16 +99,17 @@ export namespace AutoMovieGeometryPopulationFormation {
    *
    * @param design The admitted formation design that owns the named slots.
    * @param sets Chronological assignments in shot-local seconds.
-   * @returns Fresh member cue records in set and mark order.
-   * @throws {RangeError} If the sets have conflicting intervals or IDs, a set
-   *   is empty, or a slot is repeated, promoted, or outside the safe integer
-   *   range `[0, design.count)`.
+   * @returns Fresh member cue records in set and mark order. Beside findings the
+   *   value holds every mark that can be played: a set that begins before the end
+   *   of the one before it begins there, a repeated set id gets one of its own,
+   *   and a mark is left out whose slot is repeated, promoted or outside
+   *   `[0, design.count)`.
    */
   export function compileFormationStageMarks(
     design: IAutoMovieFormationDesign,
     sets: readonly IAutoMovieFormationStageMarkSet[],
-  ): IAutoMovieFormationSlotMotion[] {
-    return compileFormationStageMarksImplementation(design, sets);
+  ): IAutoMovieResult<IAutoMovieFormationSlotMotion[], IAutoMovieConstraintError, IAutoMovieFormationSlotMotion[]> {
+    return gatherPopulations((tell) => compileFormationStageMarksImplementation(design, sets, tell));
   }
 
   /**

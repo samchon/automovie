@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { nclose, throwsError, vclose } from "@automovie/config";
+import { nclose, vclose } from "@automovie/config";
 import { IAutoMovieFormationDesign, IAutoMovieFormationMotion, type IAutoMovieFormationPlacement, type IAutoMovieFormationSlotMotion, type IAutoMovieFormationSlotPlacement, type IAutoMovieFormationStageMarkSet, type IAutoMovieSampledFormationMotion, IAutoMovieVector3, type IAutoMovieWorldSurface } from "@automovie/interface";
 import { describe, test } from "vitest";
 import { namedFacts } from "../internal/test/archetypes/namedFacts";
@@ -810,13 +810,14 @@ describe("AutoMovieGeometryPopulationFormation.compileFormationStageMarks", (): 
    *    retains the last assigned facing when the next mark omits it.
    * 2. A late joiner, an unset slot and a separately rotated block keep their own
    *    rest placement.
-   * 3. A shared cue moves only its named slots. Invalid marks fail compilation.
+   * 3. A shared cue moves only its named slots. Wrong marks are told, and every
+   *    mark that can be played is kept.
    */
   test("A quarter-turned ensemble holds the correct individual marks through multiple sets", (): void => {
-    const motions = AutoMovieGeometryPopulationFormation.compileFormationStageMarks(
-      design,
-      [first, second],
-    );
+    const compile = AutoMovieGeometryPopulationFormation.compileFormationStageMarks;
+    const answer = compile(design, [first, second]);
+    assert.ok(answer.success);
+    const motions = answer.value;
     function at(
       slot: number,
       time: number,
@@ -891,10 +892,9 @@ describe("AutoMovieGeometryPopulationFormation.compileFormationStageMarks", (): 
         },
       ],
     };
-    const blockedMotion =
-      AutoMovieGeometryPopulationFormation.compileFormationStageMarks(blocked, [
-        { ...first, marks: [{ slot: 0, lateral: 3, depth: 8 }] },
-      ]);
+    const { value: blockedMotion } = compile(blocked, [
+      { ...first, marks: [{ slot: 0, lateral: 3, depth: 8 }] },
+    ]);
     assert.ok(vclose(
         at(0, 0, blocked, blockedMotion).position,
         { x: 16, y: 2, z: 18 },
@@ -928,21 +928,24 @@ describe("AutoMovieGeometryPopulationFormation.compileFormationStageMarks", (): 
         vclose(read(1).offset, { x: 0, y: 0, z: 0 }, 0), "the two named slots alone hold the authored destination");
 
     const mark = first.marks[0]!;
-    const refused: readonly IAutoMovieFormationStageMarkSet[][] = [
-      [first, { ...second, id: first.id }],
-      [{ ...first, start: -1 }],
-      [first, { ...second, start: 2 }],
-      [{ ...first, marks: [] }],
-      [{ ...first, marks: [mark, mark] }],
-      [{ ...first, marks: [{ ...mark, slot: 4 }] }],
-      [{ ...first, marks: [{ ...mark, slot: 3 }] }],
+    // Each wrong sheet, the place that is told, and the cues that are left: id, start and end.
+    const wrong: readonly [IAutoMovieFormationStageMarkSet[], string, [string, number, number][]][] = [
+      [[first, { ...second, id: first.id }], "sets[1].id",
+        [["open.slot.0", 1, 3], ["open.1.slot.0", 4, 6], ["open.1.slot.1", 4, 6]]],
+      [[{ ...first, start: -1 }], "sets[0].start", [["open.slot.0", 0, 3]]],
+      [[first, { ...second, start: 2 }], "sets[1].start",
+        [["open.slot.0", 1, 3], ["close.slot.0", 3, 6], ["close.slot.1", 3, 6]]],
+      [[{ ...first, end: 1 }, second], "sets[0].end", [["close.slot.0", 4, 6], ["close.slot.1", 4, 6]]],
+      [[{ ...first, marks: [] }], "sets[0].marks", []],
+      [[{ ...first, marks: [mark, mark] }], "sets[0].marks[1].slot", [["open.slot.0", 1, 3]]],
+      [[{ ...first, marks: [{ ...mark, slot: 4 }] }], "sets[0].marks[0].slot", []],
+      [[{ ...first, marks: [{ ...mark, slot: 3 }, mark] }], "sets[0].marks[0].slot", [["open.slot.0", 1, 3]]],
     ];
-    for (const [index, sets] of refused.entries())
-      assert.ok(throwsError(() =>
-          AutoMovieGeometryPopulationFormation.compileFormationStageMarks(
-            design,
-            sets,
-          ),
-        ), `malformed stage marks ${index}`);
+    for (const [sets, path, kept] of wrong) {
+      const found = compile(design, sets);
+      assert.ok(!found.success, path);
+      assert.deepEqual(found.errors.map((error) => error.path), [`$input.${path}`]);
+      assert.deepEqual(found.value.map(({ id, start, end }) => [id, start, end]), kept);
+    }
   });
 });

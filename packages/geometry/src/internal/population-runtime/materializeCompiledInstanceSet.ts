@@ -16,26 +16,34 @@ import type {
   IAutoMovieWorldRoute,
 } from "@automovie/interface";
 
+import type { TellPopulation } from "./TellPopulation";
+import { admitInstanceSet } from "./admitInstanceSet";
 import { compiledPopulationRepresentation } from "./compiledPopulationRepresentation";
 import { prepareInstanceSlot } from "./prepareInstanceSlot";
 import { summarizeCompiledSlotChunks } from "./summarizeCompiledSlotChunks";
 
+/**
+ * Compile one instance set as it can be placed. What its design asked beyond
+ * that goes to `tell`; without it the first fault throws.
+ */
 export function materializeCompiledInstanceSet(
   props: IAutoMovieMaterializeCompiledInstanceSet.IProps,
+  tell?: TellPopulation,
 ): IAutoMovieCompiledInstanceSet {
-  const instanceSet: IAutoMovieInstanceSetDesign = props.instanceSet;
-  const layout: IAutoMovieInstanceSetLayout = instanceSet.layout;
+  const asked: IAutoMovieInstanceSetLayout = props.instanceSet.layout;
   const models: ReadonlyMap<string, IAutoMovieModel> =
     props.models ?? new Map<string, IAutoMovieModel>();
   const projectionRadii: ReadonlyMap<string, number> =
     props.projectionRadii ?? new Map<string, number>();
   const route: IAutoMovieWorldRoute | null =
-    layout.kind === "along-route"
+    asked.kind === "along-route"
       ? (props.world.routes.find(
           (candidate: IAutoMovieWorldRoute): boolean =>
-            candidate.id === layout.route,
+            candidate.id === asked.route,
         ) ?? null)
       : null;
+  const instanceSet: IAutoMovieInstanceSetDesign = admitInstanceSet(props.instanceSet, route, tell);
+  const layout: IAutoMovieInstanceSetLayout = instanceSet.layout;
   function compilePrototype(prototype: {
     id: string;
     model: string;
@@ -47,7 +55,7 @@ export function materializeCompiledInstanceSet(
       tiers: prototype.lod ?? [],
       models,
       projectionRadii,
-    });
+    }, tell);
     return {
       id: prototype.id,
       model: prototype.model,

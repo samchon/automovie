@@ -16,8 +16,11 @@ import { preparePopulationQueries as queries } from "../internal/population-runt
 import { materializeCompiledFormationInventory as formations } from "../internal/population-runtime/materializeCompiledFormationInventory";
 import { materializeCompiledInstanceSetInventory as instances } from "../internal/population-runtime/materializeCompiledInstanceSetInventory";
 import { selectInstancePrototype as choose } from "../internal/population-runtime/selectInstancePrototype";
+import { gatherPopulations } from "../internal/population-runtime/gatherPopulations";
 import { evaluateConstraint } from "../internal/validation-diagnostics/evaluateConstraint";
-import type { IAutoMovieCompiledInstancePrototype, IAutoMovieSelectInstancePrototype } from "@automovie/interface";
+import type {
+  IAutoMovieCompiledInstancePrototype, IAutoMovieConstraintError, IAutoMovieResult, IAutoMovieSelectInstancePrototype,
+} from "@automovie/interface";
 
 /** Seeded population layouts and their retained slot readers. */
 export namespace AutoMovieGeometryPopulationRuntime {
@@ -25,21 +28,34 @@ export namespace AutoMovieGeometryPopulationRuntime {
   export const instanceAddressSlot = slot;
   export const prepareQueries = queries;
 
-  /** Compile each named formation once in code-unit order. */
+  /**
+   * Compile each named formation once in code-unit order. Beside findings the
+   * value holds every formation as it can be placed; only one without a member
+   * is left out.
+   */
   export function formationInventory(input: Parameters<typeof formations>[0]) {
-    return evaluateConstraint("$input.formations", () => formations(input));
+    return gatherPopulations((tell) => formations(input, tell));
   }
 
-  /** Compile each named instance set once in code-unit order. */
+  /**
+   * Compile each named instance set once in code-unit order. Beside findings the
+   * value holds every set with as many members as have a place; only one without
+   * any is left out.
+   */
   export function instanceInventory(input: Parameters<typeof instances>[0]) {
-    return evaluateConstraint("$input.world.instanceSets", () => instances(input));
+    return gatherPopulations((tell) => instances(input, tell));
   }
 
-  /** Select a named or weighted prototype for one member. */
+  /**
+   * Select a named or weighted prototype for one member. A wrong name or weight is
+   * told beside the choice that is left; an empty table has none.
+   */
   export function selectInstancePrototype<T extends Pick<IAutoMovieCompiledInstancePrototype, "id" | "model" | "weight">>(
     source: IAutoMovieSelectInstancePrototype.IInstanceSet<T>, index: number, explicit?: string,
-  ) {
-    return evaluateConstraint("$input.prototypes", () => choose(source, index, explicit));
+  ): IAutoMovieResult<T, IAutoMovieConstraintError, T | null> {
+    return source.prototypes.length === 0
+      ? evaluateConstraint("$input.prototypes", () => choose(source, index, explicit))
+      : gatherPopulations((tell) => choose(source, index, explicit, tell));
   }
   export const maximumInstanceScale = bound;
   export const prepareCompiledFormationSlot = internalPrepareCompiledFormationSlot;
