@@ -77,7 +77,7 @@ interface IReading {
   /** One entry for each rig that was made. */
   readonly made: readonly string[];
   submit(node: IAutoMovieDeclaration): void;
-  read(target: IAutoMovieDeclaration["type"], id: string, line?: number): IAutoMovieStagingResult<IAutoMovieRig>;
+  read(target: IAutoMovieDeclaration["type"], id: string, line?: number): IAutoMovieStagingResult<IAutoMovieRig, IAutoMovieRig | null>;
   close(): void;
 }
 
@@ -237,6 +237,23 @@ describe("The rig of a declaration", (): void => {
     reading.close();
     assert.ok(!wider.success);
     assert.deepEqual(wider.errors.map((error) => [error.kind, error.segments]), [["range", ["entity", "rig", "coordinates", 0, "range"]]]);
+    // The rig comes all the same, with the measured end of the range.
+    const kept = wider.value!.joints![0]!.motion;
+    assert.ok(kept.type === "axes");
+    assert.deepEqual(kept.axes[0]!.range, { least: -10, most: 20 });
+    assert.deepEqual(wider.value!.links, rig.links);
+  });
+
+  test("a declared rig with a fault comes with its findings", (): void => {
+    const faulty: IAutoMovieRig = { ...lever, ends: [{
+      id: "reach", from: "post", site: "hook", rest: { position: { x: 0, y: 1, z: 0 }, rotation: still },
+    }] };
+    const reading = open(faulty);
+    const result = reading.read("rig", "lever");
+    reading.close();
+    assert.ok(!result.success);
+    assert.deepEqual(result.errors.map(({ kind, segments }) => [kind, segments]), [["reference", ["ends", 0, "site"]]]);
+    assert.deepEqual(result.value!.joints, lever.joints);
   });
 
   test("the friction that a part measured stands before that of its material", (): void => {
@@ -295,7 +312,7 @@ describe("The rig of a declaration", (): void => {
     const reading = open({ ...createAdult("sketch", location), massKg: -1 });
     const result = reading.read("human", "sketch");
     reading.close();
-    assert.ok(!result.success);
+    assert.ok(!result.success && result.value === null);
     assert.match(result.errors[0]!.producer, /^human\./u);
   });
 
@@ -305,12 +322,13 @@ describe("The rig of a declaration", (): void => {
     assert.equal(rig.joints, undefined);
   });
 
-  test("a name that is not declared and a declaration without a rig are refused", (): void => {
+  test("a name that is not declared and a declaration that is no body have no rig", (): void => {
     const reading = open(lever, filmSequence(100, 0));
     const absent = reading.read("rig", "winch");
     const film = reading.read("sequence", "film");
     reading.close();
     assert.ok(!absent.success && !film.success);
+    assert.deepEqual([absent.value, film.value], [null, null]);
     assert.equal(absent.errors[0]?.kind, "reference");
     assert.deepEqual(absent.errors[0]?.feasible, { kind: "alternatives", values: ["lever"] });
     assert.equal(film.errors[0]?.kind, "unsupported");

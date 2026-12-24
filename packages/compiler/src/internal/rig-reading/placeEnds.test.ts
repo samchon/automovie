@@ -39,11 +39,20 @@ describe("The place of an end at rest", (): void => {
     assert.deepEqual(result.value.ends![0]!.rest, rest);
   });
 
-  test("names the part that is not there", (): void => {
+  test("names the part that is not there and leaves the end out", (): void => {
     for (const [end, member] of [[{ from: "mast" }, "from"], [{ site: "hook" }, "site"]] as const) {
       const result = placeEnds(arm(0, end));
       assert.ok(!result.success);
       assert.deepEqual(result.errors.map((error) => [error.kind, error.segments]), [["reference", ["entity", "rig", "ends", 0, member]]]);
+      assert.deepEqual(result.value.ends, []);
     }
+  });
+
+  test("is that of joints at 0 where a fault of the rig keeps it from its rest values, and says so", (): void => {
+    const faulty: IOpenRig = { ...arm(30), couplings: [{ type: "sum", id: "belt", terms: [{ coordinate: { of: "wheel" }, factor: 1 }], range: { least: 0, most: 0 } }] };
+    const result = placeEnds(faulty);
+    assert.ok(result.success);
+    assert.deepEqual(result.warnings?.map(({ kind, value }) => [kind, value]), [["missing", "reach"]]);
+    assert.deepEqual(result.value.ends![0]!.rest.position, { x: 2, y: 1, z: 0 });
   });
 });

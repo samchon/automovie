@@ -8,15 +8,16 @@ import { rigFinding } from "./rigFinding";
 /**
  * Make the couplings that a model states between its joints.
  *
- * A follower at a fixed ratio `r` keeps `follower − r · leader` at one value. A
- * measured one follows by its table. A joint that another one has to free is latched.
+ * A follower at a fixed ratio `r` keeps `follower − r · leader` at one value, and at a
+ * ratio of 0 it alone keeps it. A measured one follows by its table. A joint that another one has to free is latched.
  *
  * A sum holds in both directions. For places that is what a ratio says. That the
  * follower cannot drive the leader is a statement about forces, which no coupling
  * carries.
  *
  * A joint that is held at 0 counts like any other, so its law keeps the other one at a
- * single value. A coupling is never left out without a finding.
+ * single value. A coupling that a rig cannot hold is left out with an error, and its joints
+ * move freely.
  *
  * @reference MuJoCo da8449a12f, joint equality with a linear polynomial.
  */
@@ -55,29 +56,25 @@ export function modelCouplings(
     const id: string = `${follower}#follows`;
     if (law.type === "table")
       couplings.push({ type: "table", id, leader: { of: law.leader }, follower: { of: follower }, rows: law.points });
-    else if (law.type === "ratio" && law.ratio !== 0) {
+    else if (law.type === "ratio") {
       const offset: number = law.offset ?? 0;
       couplings.push({
         type: "sum",
         id,
         terms: [
           { coordinate: { of: follower }, factor: 1 },
-          { coordinate: { of: law.leader }, factor: 0 - law.ratio },
+          ...(law.ratio === 0 ? [] : [{ coordinate: { of: law.leader }, factor: 0 - law.ratio }]),
         ],
         range: { least: offset, most: offset },
       });
     } else
       report.push(rigFinding({
-        kind: "unsupported",
+        kind: "uncalculated",
         segments: [],
         value: follower,
-        expected: "A ratio that is not 0, or a table",
-        reason: law.type === "ratio"
-          ? `"${follower}" follows "${law.leader}" at the ratio 0 and so never moves.`
-          : `"${follower}" follows "${law.leader}" by a rod, for which a rig has no coupling.`,
-        fix: law.type === "ratio"
-          ? "Give the follower the range from 0 to 0."
-          : "State the places of both as a table, or the rod as a link that closes a loop.",
+        expected: "A ratio or a table",
+        reason: `"${follower}" follows "${law.leader}" by a rod, for which a rig has no coupling. It moves freely.`,
+        fix: "State the places of both as a table, or the rod as a link that closes a loop.",
       }));
   }
 
@@ -90,7 +87,7 @@ export function modelCouplings(
         segments: [],
         value: bound,
         expected: "Two joints that each turn or slide about one axis",
-        reason: `"${bound}" is coupled with "${other}", and ${wrong.map((id) => `"${id}"`).join(" and ")} has no single coordinate.`,
+        reason: `"${bound}" is coupled with "${other}", and ${wrong.map((id) => `"${id}"`).join(" and ")} has no single coordinate. The coupling is left out.`,
         fix: "Couple joints of one axis, or leave the coupling out.",
       }));
     return wrong.length === 0;

@@ -12,6 +12,7 @@ import type { IModelTree } from "./IModelTree";
 import type { IRigFinding } from "./IRigFinding";
 import { assumedBorders } from "./assumedBorders";
 import { coupledJoints } from "./coupledJoints";
+import { errorsOf } from "./errorsOf";
 import { layStated } from "./layStated";
 import { modelCords } from "./modelCords";
 import { modelCouplings } from "./modelCouplings";
@@ -27,15 +28,16 @@ import { modelTree } from "./modelTree";
 import { modelWheels } from "./modelWheels";
 import { ownSurface } from "./ownSurface";
 import { placeEnds } from "./placeEnds";
+import { rigAnswer } from "./rigAnswer";
 import { withoutParts } from "./withoutParts";
 
 /**
  * Make the rig of a model from its products.
  *
- * Each part of the rig is made although another one failed, so that one answer holds
- * every fault of the declaration.
+ * Each part of the rig is made although another one failed. One answer holds the best rig
+ * and every fault of the declaration.
  */
-export function modelRig(products: IModelSource): IAutoMovieStagingResult<IMadeRig> {
+export function modelRig(products: IModelSource): IAutoMovieStagingResult<IMadeRig, IMadeRig> {
   const whole: IModelSource = ownSurface(products);
   const tree: IModelTree = modelTree(whole, coupledJoints(whole));
   const report: IRigFinding[] = [...assumedBorders(tree.joints)];
@@ -69,12 +71,10 @@ export function modelRig(products: IModelSource): IAutoMovieStagingResult<IMadeR
     source.statedRig,
     report,
   );
-  const placed: IAutoMovieStagingResult<IMadeRig> = placeEnds(rig);
-  const errors: readonly IRigFinding[] = [
-    ...report.filter((finding) => finding.severity === "error"),
-    ...(placed.success ? [] : placed.errors),
-  ];
-  const warnings: readonly IRigFinding[] = report.filter((finding) => finding.severity === "warning");
-  if (!placed.success || errors.length > 0) return { success: false, value: null, errors, warnings };
-  return { success: true, value: placed.value, warnings };
+  const placed: IAutoMovieStagingResult<IMadeRig, IMadeRig> = placeEnds(rig);
+  return rigAnswer(
+    placed.value,
+    [...report.filter((finding) => finding.severity === "error"), ...errorsOf(placed)],
+    [...report.filter((finding) => finding.severity === "warning"), ...(placed.warnings ?? [])],
+  );
 }

@@ -58,7 +58,8 @@ interface ICordEnd {
  *
  * A flat line becomes a round cord of the same cross section, because a cord has one
  * stiffness to all sides. A line that makes no cord is named in a warning. One that is
- * shorter than the distance of what holds it is refused, unless its matter stretches.
+ * shorter than the distance of what holds it, and does not stretch, is reported and gets
+ * that distance as its length.
  *
  * @param sites The sites of the model, those of a limp part already on it.
  * @param limp Ids of the parts that are matter of their own.
@@ -94,7 +95,7 @@ export function modelCords(
   report.push(...rigLosses(losses));
   return cords;
 
-  /** Lay a line out, or say why it is no cord. It is `null` where the line is refused. */
+  /** Lay a line out, or say why it is no cord. It is `null` where the line is reported and has no length left. */
   function lay(line: IAutoMovieCompiledModel.ILine): IAutoMovieRigLooseCord | string | null {
     const { matter, length, deviation } = line;
     if (matter === null || length === null) return "A line that states no matter or no length of its own is drawn between its ends only.";
@@ -103,22 +104,24 @@ export function modelCords(
     const [from, to] = [endOf(line.from), endOf(line.to)];
     if (from === null || to === null) return "A line that is made fast to no rigid part is drawn between its ends only.";
     const apart: number = AutoMovieGeometryVector3.distance(from.at, to.at);
-    const free: number = length - from.beyond - to.beyond;
-    if (free <= 0 || (matter.stretch === null && free < apart * (1 - ROUNDING))) {
+    const left: number = length - from.beyond - to.beyond;
+    const short: boolean = left <= 0 || (matter.stretch === null && left < apart * (1 - ROUNDING));
+    const free: number = short ? apart : left;
+    const whole: number = short ? from.beyond + apart + to.beyond : length;
+    if (short)
       report.push(rigFinding({
         kind: "conflict",
         segments: ["lines", source.lines.indexOf(line)],
         value: line.id,
         expected: `A line of at least ${apart + from.beyond + to.beyond} m, or one whose matter stretches`,
-        reason: `"${line.id}" has ${free} m between two holds that are ${apart} m apart at rest.`,
+        reason: `"${line.id}" has ${left} m between two holds that are ${apart} m apart at rest. The rig gives it ${whole} m.`,
         fix: "State its true length, bring the holds together, or state how its matter stretches.",
       }));
-      return null;
-    }
-    const density: number = mass / length;
+    if (free <= 0) return null;
+    const density: number = mass / whole;
     const curvature: number = cordCurvature(from.at, to.at, free);
     const piece: number = Math.min(
-      Math.max(cellOf(matter, density), length * LEAST_SHARE),
+      Math.max(cellOf(matter, density), whole * LEAST_SHARE),
       deviation === undefined ? Infinity : cordPiece(curvature, deviation),
     );
     const before: number = Math.ceil(from.beyond / piece);
@@ -127,7 +130,7 @@ export function modelCords(
     const steps: readonly number[] = [
       ...evenly(from.beyond, before), ...evenly(free, inside), ...evenly(to.beyond, after),
     ];
-    const along: IAutoMovieVector3 = apart > length * ROUNDING
+    const along: IAutoMovieVector3 = apart > whole * ROUNDING
       ? AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.subtract(to.at, from.at), 1 / apart)
       : { x: 1, y: 0, z: 0 };
     let way: number = 0 - from.beyond;

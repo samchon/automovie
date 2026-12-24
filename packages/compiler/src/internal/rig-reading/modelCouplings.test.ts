@@ -76,21 +76,24 @@ describe("The couplings of a model", (): void => {
     assert.deepEqual(read(undefined, undefined, "key").coordinates.map(([id]) => id), ["bolt"]);
   });
 
-  test("a coupling with a joint that has no single coordinate is refused by name", (): void => {
+  test("a coupling with a joint that has no single coordinate is left out by name", (): void => {
     const { couplings, report } = read({ type: "ratio", leader: "case", ratio: 2 });
     assert.deepEqual(couplings, []);
     assert.deepEqual(report.map(({ kind, severity, value }) => [kind, severity, value]), [["unsupported", "error", "bolt"]]);
     assert.match(report[0]!.reason, /"case" has no single coordinate/);
   });
 
-  test("a rod and a ratio of 0 are refused by name", (): void => {
-    for (const law of [
-      { type: "crankSlider", leader: "key", crank: 0.1, rod: 0.4 },
-      { type: "ratio", leader: "key", ratio: 0 },
-    ] as const) {
-      const { couplings, report } = read(law);
-      assert.deepEqual(couplings, []);
-      assert.deepEqual(report.map(({ kind, severity, value }) => [kind, severity, value]), [["unsupported", "error", "bolt"]]);
-    }
+  test("a ratio of 0 holds the follower alone at its offset", (): void => {
+    const { couplings, report } = read({ type: "ratio", leader: "key", ratio: 0, offset: 0.3 });
+    assert.deepEqual(couplings, [{
+      type: "sum", id: "bolt#follows", terms: [{ coordinate: { of: "bolt" }, factor: 1 }], range: { least: 0.3, most: 0.3 },
+    }]);
+    assert.deepEqual(report, []);
+  });
+
+  test("a rod is left out by name, because nothing calculates it", (): void => {
+    const { couplings, report } = read({ type: "crankSlider", leader: "key", crank: 0.1, rod: 0.4 });
+    assert.deepEqual(couplings, []);
+    assert.deepEqual(report.map(({ kind, severity, value }) => [kind, severity, value]), [["uncalculated", "error", "bolt"]]);
   });
 });

@@ -133,12 +133,13 @@ describe("The rig of a dressing", (): void => {
     assert.ok(result.value.loose!.every((part) => !("damping" in part)));
   });
 
-  test("names what one sheet does not carry and refuses pieces that are not sewn", (): void => {
+  test("names what one sheet does not carry, and leaves out pieces that are not sewn with an error", (): void => {
     const shut = dressingRig("stand", [{ ...layer, support: { ...layer.support, fastened: ["zipper"] } }]);
     assert.ok(shut.success);
     assert.deepEqual(shut.warnings?.map(({ severity, value }) => [severity, value]), [["warning", "tube"], ["warning", "tube"]]);
-    const cut = dressingRig("stand", [{ ...layer, cut: { ...layer.cut, topology: null } }]);
+    const cut = dressingRig("stand", [{ ...layer, id: "loose", cut: { ...layer.cut, topology: null } }, layer]);
     assert.ok(!cut.success);
     assert.deepEqual(cut.errors.map(({ kind, segments }) => [kind, segments]), [["missing", ["layers", 0, "garment"]]]);
+    assert.deepEqual(cut.value, rigOf(layer));
   });
 });

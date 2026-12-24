@@ -156,12 +156,21 @@ describe("A line of a model with matter and a length", (): void => {
     }
   });
 
-  test("is refused where it is shorter than the distance of its holds and cannot stretch", (): void => {
+  test("is reported and reaches from hold to hold where it is too short and cannot stretch", (): void => {
     const short = (stretch: number | null, length: number): IModelSource =>
       ({ ...crane, lines: [{ ...line, length, matter: { ...line.matter!, stretch } }] });
-    const refused = modelRig(short(null, 1));
-    assert.ok(!refused.success);
-    assert.deepEqual(refused.errors.map(({ kind, value }) => [kind, value]), [["conflict", "rope"]]);
+    const mended = modelRig(short(null, 1));
+    assert.ok(!mended.success);
+    assert.deepEqual(mended.errors.map(({ kind, value }) => [kind, value]), [["conflict", "rope"]]);
+    const [cord] = mended.value.loose!;
+    assert.ok(cord?.type === "cord");
+    const lengths: number = steps(pointsOf(cord)).reduce((sum, step) => sum + step, 0);
+    assert.ok(nclose(lengths, 1.2, 1e-9) && nclose(lengths * cord.density, 0.5, 1e-9));
+    // Both holds at one place and more overhang than length leave nothing to hang between them.
+    const eye = { type: "affordance", affordance: "eye", overhang: 0.6 } as const;
+    const folded = modelRig({ ...crane, lines: [{ ...line, length: 1, from: eye, to: eye }] });
+    assert.ok(!folded.success);
+    assert.deepEqual([folded.errors.map(({ kind }) => kind), folded.value.loose], [["conflict"], undefined]);
     assert.ok(read(short(8000, 1)).cord !== undefined);
     assert.ok(read(short(null, 1.2)).cord !== undefined);
   });

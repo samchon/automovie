@@ -56,7 +56,7 @@ The tests beside each file vary the division of a bar, a crane below a turned ro
 
 `loopedRig.test.ts` takes a machine of 17 links with four loops through the admission and the tree sweep that this service uses. Its reach, digging depth and cutting height are compared with the published ones, and the lengths of its cylinders with the published strokes.
 
-A name that is not declared, a declaration that is no body, a range beyond the measured one, a rod, a follower at the ratio 0, a coupling with a joint of no single coordinate and a line that is too short are refused with tests. The first two name nothing that has a rig. The third contradicts the joint, no coupling of a rig states the rod, a follower at 0 has no motion, a coupling binds two coordinates, and matter that does not stretch cannot span more than its length.
+A name that is not declared and a declaration that is no body give no rig, because nothing has a shape there. Every other fault comes as a finding beside the rig that could be made, with tests. A range beyond the measured one is cut off at the measured one. A follower on a rod moves freely, because no coupling of a rig states the rod. A coupling with a joint of no single coordinate is left out, because a coupling binds two coordinates. A line that is too short gets the distance of its holds as its length, because matter that does not stretch cannot span more than its length. A follower at the ratio 0 is no fault and stands at its offset.
 
 Missing:
 

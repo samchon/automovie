@@ -8,9 +8,12 @@ import type {
 } from "@automovie/interface";
 
 import type { IDeclarationKey } from "../internal/rig-reading/IDeclarationKey";
+import { distinctFindings } from "../internal/rig-reading/distinctFindings";
+import { errorsOf } from "../internal/rig-reading/errorsOf";
 import { layDrawn } from "../internal/rig-reading/layDrawn";
 import { readDrawn } from "../internal/rig-reading/readDrawn";
 import { readRig } from "../internal/rig-reading/readRig";
+import { rigAnswer } from "../internal/rig-reading/rigAnswer";
 
 /** Make the rig of a body from a declaration of the module. */
 export namespace AutoMovieCompilerRigReading {
@@ -24,7 +27,7 @@ export namespace AutoMovieCompilerRigReading {
   export type IRead = (
     context: IAutoMovieCompilerQueryContext,
     reference: IAutoMovieCompilerReference<IAutoMovieDeclaration["type"]>,
-  ) => IAutoMovieStagingResult<IAutoMovieRig>;
+  ) => IAutoMovieStagingResult<IAutoMovieRig, IAutoMovieRig | null>;
 
   /**
    * Register the reading and return the function that reads one declaration.
@@ -37,9 +40,11 @@ export namespace AutoMovieCompilerRigReading {
    * makes.
    *
    * Nothing is guessed. What a declaration does not state is absent in the rig,
-   * and what the rig cannot carry is named in a warning beside it. It fails with
-   * `reference` for a name that is not declared and with `unsupported` for a
-   * declaration without a rig.
+   * and what the rig cannot carry is named in a warning beside it. A fault of the
+   * declaration is named in an error, and the rig comes all the same: what cannot be
+   * read is left out, and a stated range ends where the measured one does. There is no
+   * rig only for a name that is not declared, for a declaration that is no body, such
+   * as a garment without a wearer, and for one that its own family cannot make.
    *
    * One rig is made for each declaration, whatever the number of bodies that name
    * it, and an edit that leaves the rig equal reaches no reader. The cost grows
@@ -53,15 +58,18 @@ export namespace AutoMovieCompilerRigReading {
     const drawn = props.records.record({
       name: "rigReading.drawn",
       identity,
-      compute: (context, key: IDeclarationKey) => readDrawn(context, key, read(context, key)),
+      compute: (context, key: IDeclarationKey) => readDrawn(context, key, read(context, key).value),
     });
     return (context, { target, id, scope, location }) => {
       const key: IDeclarationKey = { target, id, ...(scope === undefined ? {} : { scope }) };
-      const result = read(context, key);
-      if (!result.success) return result;
+      const made = read(context, key);
+      if (made.value === null) return { success: false, value: null, errors: errorsOf(made), warnings: made.warnings ?? [] };
       const far = drawn(context, key);
-      if (!far.success) return far;
-      return { ...result, value: { ...result.value, links: layDrawn(result.value.links, far.value), location } };
+      return rigAnswer(
+        { ...made.value, links: layDrawn(made.value.links, far.value), location },
+        distinctFindings([...errorsOf(made), ...errorsOf(far)]),
+        made.warnings ?? [],
+      );
     };
   }
 }

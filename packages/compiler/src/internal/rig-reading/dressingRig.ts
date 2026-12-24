@@ -12,6 +12,7 @@ import { garmentSheet } from "./garmentSheet";
 import { garmentSites } from "./garmentSites";
 import { linkMass } from "./linkMass";
 import { looseId } from "./looseId";
+import { rigAnswer } from "./rigAnswer";
 import { rigFinding } from "./rigFinding";
 import { rigLosses } from "./rigLosses";
 
@@ -24,11 +25,12 @@ const ROOT: string = "root";
  *
  * Nothing holds the sheets, and the one link has no matter. A staging puts the wearer into
  * them. A layer lies over all layers inside of it. A site of a garment follows the
- * particles that carry it and is called `<layer>/<site>`.
+ * particles that carry it and is called `<layer>/<site>`. A layer that is not sewn has no
+ * mass and is left out with an error.
  *
  * @param layers The fitted layers, the innermost first.
  */
-export function dressingRig(id: string, layers: readonly IAutoMovieModelProducts.ILayer[]): IAutoMovieStagingResult<IMadeRig> {
+export function dressingRig(id: string, layers: readonly IAutoMovieModelProducts.ILayer[]): IAutoMovieStagingResult<IMadeRig, IMadeRig> {
   const errors: IRigFinding[] = [];
   const losses: [name: string, reason: string][] = [];
   const taken: ReadonlySet<string> = new Set([ROOT]);
@@ -42,7 +44,7 @@ export function dressingRig(id: string, layers: readonly IAutoMovieModelProducts
         segments: ["layers", index, "garment"],
         value: layer.id,
         expected: "A garment that is sewn",
-        reason: `The garment of "${layer.id}" states no density, so its pieces are not sewn and have no mass.`,
+        reason: `The garment of "${layer.id}" states no density, so its pieces are not sewn and have no mass. The rig does without them.`,
         fix: "State the density of the garment.",
       }));
       continue;
@@ -59,18 +61,13 @@ export function dressingRig(id: string, layers: readonly IAutoMovieModelProducts
     loose.push(sheet);
     sites.push(...placed);
   }
-  const warnings: readonly IRigFinding[] = rigLosses(losses);
-  if (errors.length > 0) return { success: false, value: null, errors, warnings };
-  return {
-    success: true,
-    value: {
-      type: "rig",
-      id,
-      links: [{ id: ROOT, mass: linkMass([]), solids: [] }],
-      sites,
-      materials: [...new Set(loose.map((sheet) => sheet.material))].map((material) => ({ id: material })),
-      ...(loose.length === 0 ? {} : { loose }),
-    },
-    warnings,
+  const rig: IMadeRig = {
+    type: "rig",
+    id,
+    links: [{ id: ROOT, mass: linkMass([]), solids: [] }],
+    sites,
+    materials: [...new Set(loose.map((sheet) => sheet.material))].map((material) => ({ id: material })),
+    ...(loose.length === 0 ? {} : { loose }),
   };
+  return rigAnswer(rig, errors, rigLosses(losses));
 }

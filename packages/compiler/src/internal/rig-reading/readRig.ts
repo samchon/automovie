@@ -10,18 +10,26 @@ import type { IRigFinding } from "./IRigFinding";
 import { admitMade } from "./admitMade";
 import { dressingRig } from "./dressingRig";
 import { environmentRig } from "./environmentRig";
+import { errorsOf } from "./errorsOf";
 import { isKeyOf } from "./isKeyOf";
 import { modelRig } from "./modelRig";
+import { queryErrors } from "./queryErrors";
 import { readDeclaredRig } from "./readDeclaredRig";
 import { readModelSource } from "./readModelSource";
 import { relativeFinding } from "./relativeFinding";
+import { rigAnswer } from "./rigAnswer";
 import { rigFinding } from "./rigFinding";
 
-/** Make the rig of one declaration and admit it. */
+/**
+ * Make the rig of one declaration and admit it.
+ *
+ * A rig with a fault is handed on with all its findings. There is none only where the
+ * declaration gives no body.
+ */
 export function readRig(
   context: IAutoMovieCompilerQueryContext,
   key: IDeclarationKey,
-): IAutoMovieStagingResult<IMadeRig> {
+): IAutoMovieStagingResult<IMadeRig, IMadeRig | null> {
   if (context.member(key.target, key.id, key.scope) === undefined)
     return refuse(rigFinding({
       kind: "reference",
@@ -32,20 +40,21 @@ export function readRig(
       fix: "Name a declaration of this module, or declare this one.",
       feasible: { kind: "alternatives", values: context.index(key.target, key.scope).map((member) => member.id) },
     }));
-  const made: IAutoMovieStagingResult<IMadeRig> = make();
-  if (!made.success) return made;
+  const made: IAutoMovieStagingResult<IMadeRig, IMadeRig | null> = make();
+  if (made.value === null) return made;
   const admitted = admitMade(made.value);
-  const warnings: readonly IRigFinding[] = [...(made.warnings ?? []), ...(admitted.warnings ?? [])];
-  return admitted.success
-    ? { success: true, value: made.value, warnings }
-    : { success: false, value: null, errors: admitted.errors, warnings };
+  return rigAnswer(
+    made.value,
+    [...errorsOf(made), ...errorsOf(admitted)],
+    [...(made.warnings ?? []), ...(admitted.warnings ?? [])],
+  );
 
-  function make(): IAutoMovieStagingResult<IMadeRig> {
+  function make(): IAutoMovieStagingResult<IMadeRig, IMadeRig | null> {
     if (isKeyOf(key, "rig")) return { success: true, value: readDeclaredRig(context.member("rig", key.id, key.scope)!) };
     if (!isKeyOf(key, "model") && !isKeyOf(key, "supplied-model") && !isKeyOf(key, "environment") &&
         !isKeyOf(key, "human") && !isKeyOf(key, "skin") && !isKeyOf(key, "dressing"))
       return refuse(rigFinding({
-        kind: "unsupported",
+        kind: key.target === "garment" ? "uncalculated" : "unsupported",
         segments: [],
         value: key.target,
         expected: "A model, a supplied model, a figure, its skin, a dressing, an environment or a rig",
@@ -72,10 +81,12 @@ export function readRig(
       const layers = request.model.product(key, { type: "layers" });
       return layers.success
         ? dressingRig(key.id, layers.value)
-        : { success: false, value: null, errors: layers.errors.map(relativeFinding) };
+        : { success: false, value: null, errors: queryErrors([layers]) };
     }
     const source = readModelSource(context, request, key);
-    return source.success ? modelRig(source.value) : source;
+    if (source.value === null) return { success: false, value: null, errors: errorsOf(source) };
+    const rig = modelRig(source.value);
+    return rigAnswer(rig.value, [...errorsOf(source), ...errorsOf(rig)], rig.warnings ?? []);
   }
 }
 
@@ -87,18 +98,21 @@ function readFigure(
   const rig = request.model.product(key, { type: "rig" });
   return rig.success
     ? { success: true, value: { ...rig.value, id: key.id }, warnings: (rig.warnings ?? []).map(relativeFinding) }
-    : { success: false, value: null, errors: rig.errors.map(relativeFinding) };
+    : { success: false, value: null, errors: queryErrors([rig]) };
 }
 
+/** Make the rig of an environment. What cannot be read of it is not met. */
 function readEnvironment(
   request: IAutoMovieCompilerRequest,
   key: IDeclarationKey<"environment">,
-): IAutoMovieStagingResult<IMadeRig> {
+): IAutoMovieStagingResult<IMadeRig, IMadeRig> {
   const world = request.environment.collisionWorld(key);
-  if (!world.success) return { success: false, value: null, errors: world.errors.map(relativeFinding) };
   const anchors = request.environment.anchors(key);
-  if (!anchors.success) return { success: false, value: null, errors: anchors.errors.map(relativeFinding) };
-  return { success: true, value: environmentRig(key.id, world.value, anchors.value) };
+  return rigAnswer(
+    environmentRig(key.id, world.success ? world.value : { key: "", anchored: [], movable: [] }, anchors.success ? anchors.value : []),
+    queryErrors([world, anchors]),
+    [],
+  );
 }
 
 function refuse(finding: IRigFinding): IAutoMovieStagingResult<IMadeRig> {
