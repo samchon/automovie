@@ -124,7 +124,7 @@ export namespace ArchetypeRegistry {
         owners.set(factory, name);
       }
       return { id: family, roots };
-    });
+    }).filter(({ roots }: IFamilyRoots): boolean => roots.length > 0);
     return (registration = { families, byId, ids, owners });
   }
 
