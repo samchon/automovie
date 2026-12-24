@@ -7,7 +7,6 @@ import type { ITimingReach } from "./ITimingReach";
 import type { ITimingRun } from "./ITimingRun";
 import type { ITimingTrack } from "./ITimingTrack";
 import { DURATION_CLOSENESS } from "./DURATION_CLOSENESS";
-import { SPEED_ROUNDING } from "./SPEED_ROUNDING";
 import { findStep } from "./findStep";
 import { leastLaw } from "./leastLaw";
 import { limitedSpans } from "./limitedSpans";
@@ -86,7 +85,7 @@ export function lawRun(
         // What is outside of the least and the greatest duration is told by the caller.
         const known: boolean = law.scales || duration <= least || (law.most !== null && duration > law.most);
         const worst: ITimingReach | null = known ? null : reach(duration);
-        if (worst !== null && worst.ratio > 1 + SPEED_ROUNDING)
+        if (worst !== null && scaleSeconds(worst) > 1 + DURATION_CLOSENESS)
           return { ...refusePath({
             kind: "missed",
             value: duration,

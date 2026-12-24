@@ -33,22 +33,22 @@ export function leastLaw(
   let low: number = least;
   let high: number = bounded(guess);
   let factor: number = factorAt(high);
-  for (let doublings: number = 0; factor > 1 + SPEED_ROUNDING; ++doublings) {
+  for (let doublings: number = 0; factor > 1 + DURATION_CLOSENESS; ++doublings) {
     if (high === most || doublings === DOUBLINGS) return null;
     low = high;
     high = bounded(high * Math.max(2, factor));
     const longer: number = factorAt(high);
-    if (longer > 1 + SPEED_ROUNDING && Math.abs(longer - factor) <= SPEED_ROUNDING * factor) return null;
+    if (longer > 1 + DURATION_CLOSENESS && Math.abs(longer - factor) <= SPEED_ROUNDING * factor) return null;
     factor = longer;
   }
-  if (high > least && least > 0 && low === least && factorAt(least) <= 1 + SPEED_ROUNDING) return least;
+  if (high > least && least > 0 && low === least && factorAt(least) <= 1 + DURATION_CLOSENESS) return least;
   let next: number = high * factor;
   for (let step: number = 1; high - low > DURATION_CLOSENESS * high && factor < 1 - DURATION_CLOSENESS; ++step) {
     // Every third step halves the bracket, whatever the guesses do.
     const inside: boolean = step % 3 !== 0 && next > low && next < high;
     const tried: number = inside ? next : (low + high) / 2;
     const found: number = factorAt(tried);
-    if (found > 1 + SPEED_ROUNDING) low = tried;
+    if (found > 1 + DURATION_CLOSENESS) low = tried;
     else {
       high = tried;
       factor = found;

@@ -5,7 +5,7 @@ import type { ITimingRow } from "./ITimingRow";
 import type { ITimingRun } from "./ITimingRun";
 import type { ITimingStretch } from "./ITimingStretch";
 import type { ITimingTrack } from "./ITimingTrack";
-import { SPEED_ROUNDING } from "./SPEED_ROUNDING";
+import { DURATION_CLOSENESS } from "./DURATION_CLOSENESS";
 import { cellRows } from "./cellRows";
 import { clipCell } from "./clipCell";
 import { profilePieces } from "./profilePieces";
@@ -76,7 +76,8 @@ export function sweepRun(
     most[cell] = Math.max(least[cell], Math.max(...firsts) * (1 - SHRINK));
   }
   const square: number = start ** 2;
-  if (square > most[0] * (1 + 4 * SPEED_ROUNDING) || square < least[0] * (1 - 4 * SPEED_ROUNDING))
+  // The square of a speed differs by twice the share of the speed.
+  if (square > most[0] * (1 + 2 * DURATION_CLOSENESS) || square < least[0] * (1 - 2 * DURATION_CLOSENESS))
     return refusePath({
       kind: "missed",
       value: start,

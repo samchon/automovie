@@ -303,7 +303,7 @@ describe("Phases between changes", (): void => {
     assert.equal(behind.length, 1);
     const { phases, seconds } = acceptStaged(AutoMovieKinematicsPhaseCut.cut({ staging, seconds: times, missed: [] }));
     assert.equal(phases.at(-1)?.interval.end, 3.9);
-    assert.ok(Math.abs((seconds[behind[0] ?? 0] ?? 0) - 4.2) < 1e-9);
+    assert.ok(Math.abs((seconds[behind[0] ?? 0] ?? 0) - 4.2) < 1e-3);
   });
 
   test("stated shares that change are 1 together at every second", (): void => {

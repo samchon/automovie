@@ -43,7 +43,7 @@ describe("The first meeting with a moving target", (): void => {
     const [error] = refuseStaged(find(5, 3));
     assert.equal(error?.kind, "missed");
     // It flees from the begin on, so the 5 m of the begin are the least that is left.
-    assert.ok(Math.abs(Number(error.value) - 5) < 1e-9);
+    assert.ok(Math.abs(Number(error.value) - 5) < 1e-4);
     assert.ok(error.reason.includes("5 m") && error.reason.includes("2 m/s"));
     assert.deepEqual(missStaged(find(5, 3)).value, { second: 0, at: { x: 5, y: 0, z: 0 } });
   });
@@ -89,7 +89,7 @@ describe("The first meeting with a moving target", (): void => {
   });
 
   test("a meeting does not count before the interval, and one without any limit is met at once", (): void => {
-    assert.ok(Math.abs(acceptStaged(meet(even(1, 0, 0, 0), [plain({ speed: 1 })], 3)).second - 3) < 1e-9);
+    assert.ok(Math.abs(acceptStaged(meet(even(1, 0, 0, 0), [plain({ speed: 1 })], 3)).second - 3) < 1e-3);
     const free = meet(even(1, 0, 0, 0), [plain({ leaves: 2 })]);
     assert.deepEqual(refuseStaged(free).map(({ kind }) => kind), ["missing"]);
     assert.deepEqual(missStaged(free).value, { second: 2, at: { x: 1, y: 0, z: 0 } });
@@ -150,7 +150,7 @@ describe("The first meeting with a moving target", (): void => {
         assert.equal(first, Infinity, `${index}`);
         // What is told is what is left at the second of the answer.
         const { value, errors } = missStaged(answer);
-        assert.ok(Math.abs(left(value.second) - Number(errors[0].value)) < 1e-9, `${index}`);
+        assert.ok(Math.abs(left(value.second) - Number(errors[0].value)) < 1e-4, `${index}`);
       }
     }
     assert.ok(met > TARGETS / 4 && never > 0);

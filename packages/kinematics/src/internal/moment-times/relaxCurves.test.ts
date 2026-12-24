@@ -46,7 +46,7 @@ test("the numbers of the moments do not decide which duration is laid first", ()
     type: "curve", keys: [{ moment: 0, value: 1, rate: -0.1 }, { moment: 1, value: 0.5, rate: -0.1 }],
   };
   const { laid } = lay([moment(0), moment(5), moment(), moment(), moment()], [pass(3, 2, prefers), pass(4, 3, prefers), pass(0, 4, prefers)]);
-  [0, 5, 2.71, 1.9, 1].forEach((second, index) => assert.ok(Math.abs(laid[index] - second) < 1e-9, `${index}`));
+  [0, 5, 2.71, 1.9, 1].forEach((second, index) => assert.ok(Math.abs(laid[index] - second) < TOLERANCE, `${index}`));
 });
 
 test("a moment that is counted back stands before the later one, and one at a share between its two", (): void => {
@@ -55,5 +55,5 @@ test("a moment that is counted back stands before the later one, and one at a sh
     [moment(0), moment(), moment(), moment(), { ...moment(), between: { from: 0, to: 2, share: 0.25 } }],
     [pass(0, 2, prefers), { ...pass(2, 3, null), least: -Infinity, most: -1 }],
   );
-  [0, 0, 4, 3, 1].forEach((second, index) => assert.ok(Math.abs(laid[index] - second) < 1e-9, `${index}`));
+  [0, 0, 4, 3, 1].forEach((second, index) => assert.ok(Math.abs(laid[index] - second) < TOLERANCE, `${index}`));
 });

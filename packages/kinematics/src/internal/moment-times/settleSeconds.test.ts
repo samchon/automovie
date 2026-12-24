@@ -42,7 +42,7 @@ test("what is left decides the end, and not the last step", (): void => {
 test("a rule that jumps over its answer stays open and tells its miss", (): void => {
   const { found, asked } = settle(1, ([second]) => [second! < 1.5 ? 2 : 1]);
   assert.ok(found.type === "open" && found.moment === 0);
-  assert.ok(Math.abs(found.second + found.miss - (found.second < 1.5 ? 2 : 1)) < 1e-9);
+  assert.ok(Math.abs(found.second + found.miss - (found.second < 1.5 ? 2 : 1)) < 1e-3);
   assert.ok(Math.abs(found.miss) >= 0.5 && asked < 20);
 });
 

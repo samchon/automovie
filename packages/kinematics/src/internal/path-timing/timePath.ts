@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieStagingPace, IAutoMovieStagingResult } from "@automovie/interface";
 
 import type { AutoMovieKinematicsPathTiming } from "../../services/AutoMovieKinematicsPathTiming";
@@ -18,6 +19,9 @@ import { shareDuration } from "./shareDuration";
 import { shortenRuns } from "./shortenRuns";
 import { timeStretch } from "./timeStretch";
 import type { timesFinding } from "./timesFinding";
+
+/** Turn at one place that is no corner when none is stated, radians: the tolerance of an angle past its range. */
+const LEAST_CORNER = 0.001;
 
 /**
  * Time a way: cut it where it rests, find the durations of each stretch, divide the
@@ -53,7 +57,9 @@ export function timePath(
       reason: `The way rests at its ${moving <= 0 ? "begin" : "end"} and a speed is stated there too. It keeps the speed and does not rest.`,
       fix: "Leave out the rest or the speed.",
     }).errors);
-  const corners: readonly number[] = findCorners(along, stated);
+  const corners: readonly number[] = findCorners(
+    along, stated, given.angle === undefined ? LEAST_CORNER : AutoMovieGeometryMath.radians(given.angle),
+  );
   if (corners.length > 0)
     tell(refusePath({
       kind: "conflict",

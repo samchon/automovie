@@ -4,7 +4,7 @@ import type { IAutoMovieStagingPaceDamped, IAutoMovieStagingResult } from "@auto
 import type { ITimingLaw } from "./ITimingLaw";
 import type { ITimingPieces } from "./ITimingPieces";
 import type { ITimingStretch } from "./ITimingStretch";
-import { SPEED_ROUNDING } from "./SPEED_ROUNDING";
+import { DURATION_CLOSENESS } from "./DURATION_CLOSENESS";
 import { forwardPieces } from "./forwardPieces";
 import { refuseLongTime } from "./refuseLongTime";
 import { refusePath } from "./refusePath";
@@ -41,7 +41,7 @@ export function dampedLaw(
       reason: "A damped approach comes to rest at its end, and a speed is stated there.",
       fix: "Leave out the speed, or state another pace.",
     });
-  if (start > pull * length * (1 + SPEED_ROUNDING))
+  if (start > pull * length * (1 + DURATION_CLOSENESS))
     return refusePath({
       kind: "missed",
       value: start,

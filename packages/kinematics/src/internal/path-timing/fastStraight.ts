@@ -5,7 +5,7 @@ import type { IStraightLimits } from "./IStraightLimits";
 import type { ITimingProfile } from "./ITimingProfile";
 import type { ITimingStretch } from "./ITimingStretch";
 import type { PathLimitKind } from "./PathLimitKind";
-import { SPEED_ROUNDING } from "./SPEED_ROUNDING";
+import { DURATION_CLOSENESS } from "./DURATION_CLOSENESS";
 import { changeWay } from "./changeWay";
 import { refuseEndSpeed } from "./refuseEndSpeed";
 import { refusePath } from "./refusePath";
@@ -38,14 +38,14 @@ export function fastStraight(
       fix: "State the greatest acceleration in the pace or in the rig, or state another pace.",
     });
   const greatest: number = Math.max(start, end);
-  if (greatest > speed * (1 + SPEED_ROUNDING)) return refuseEndSpeed(along, limits, { from, to, start, end });
+  if (greatest > speed * (1 + DURATION_CLOSENESS)) return refuseEndSpeed(along, limits, { from, to, start, end });
   const length: number = to - from;
   // Without a gain and a loss of speed only the speed that is there goes on.
   const meets: number = gain + braking > 0
     ? (2 * gain * braking * length + braking * start ** 2 + gain * end ** 2) / (gain + braking)
     : Math.min(start, end) ** 2;
   const peak: number = Math.min(speed ** 2, meets);
-  if (peak < (greatest * (1 - SPEED_ROUNDING)) ** 2) {
+  if (peak < (greatest * (1 - DURATION_CLOSENESS)) ** 2) {
     const slows: boolean = start > end;
     const needed: number = Math.abs(start ** 2 - end ** 2) / (2 * (slows ? braking : gain));
     return refuseShortWay(

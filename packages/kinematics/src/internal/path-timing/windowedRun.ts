@@ -6,12 +6,13 @@ import type { ITimingReach } from "./ITimingReach";
 import type { ITimingRun } from "./ITimingRun";
 import type { ITimingStretch } from "./ITimingStretch";
 import type { ITimingTrack } from "./ITimingTrack";
-import { SPEED_ROUNDING } from "./SPEED_ROUNDING";
+import { DURATION_CLOSENESS } from "./DURATION_CLOSENESS";
 import { averagePieces } from "./averagePieces";
 import { limitedSpans } from "./limitedSpans";
 import { refuseLongTime } from "./refuseLongTime";
 import { refusePath } from "./refusePath";
 import { sayLimit } from "./sayLimit";
+import { scaleSeconds } from "./scaleSeconds";
 import { worstReach } from "./worstReach";
 
 /**
@@ -43,7 +44,7 @@ export function windowedRun(
       const mean: Pick<ITimingPieces, "times" | "coefficients"> = averagePieces(course.value, stretch, window);
       const pieces: ITimingPieces = { ...mean, limited: limitedSpans(mean, tracks) };
       const reach: ITimingReach | null = worstReach(pieces, tracks);
-      if (reach !== null && reach.ratio > 1 + SPEED_ROUNDING)
+      if (reach !== null && scaleSeconds(reach) > 1 + DURATION_CLOSENESS)
         return { ...refusePath({
           kind: "undecided",
           value: duration,

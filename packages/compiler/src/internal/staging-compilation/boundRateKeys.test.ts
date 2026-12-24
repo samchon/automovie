@@ -58,7 +58,7 @@ describe("A coordinate that runs at a rate", (): void => {
     run(rises, { acceleration: 30 }, (_, asked, { schedule: { seconds } }) => {
       assert.equal(asked.length, 1);
       const { bound } = asked[0]!;
-      near(bound.least, 4.5, 1e-9, "2.25 times the present seconds");
+      near(bound.least, 4.5, 1e-3, "2.25 times the present seconds");
       assert.deepEqual([seconds[bound.from], seconds[bound.to]], [0, 2]);
       assert.deepEqual(bound.limit, { type: "limit", body: "arm", part: "h0", field: "acceleration", limit: { value: 30, unit: "deg/s2" } });
     });

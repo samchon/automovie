@@ -42,6 +42,14 @@ export namespace AutoMovieKinematicsPathTiming {
 
     /** Greatest error of a second. */
     readonly tolerance: number;
+
+    /**
+     * Greatest error of a direction, degrees. The way has no corner where it turns by less
+     * at one place. Absent, that is 0.001 radians.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly angle?: number;
   }
 
   /** One curve and its limits. Absent limits do not bound. */
@@ -134,8 +142,9 @@ export namespace AutoMovieKinematicsPathTiming {
   /**
    * Find how the parameter runs over time.
    *
-   * The way itself is never changed. An answer without an error exceeds no limit at any
-   * time between begin and end, not only at samples. The speed at the begin is the one that
+   * The way itself is never changed. An answer without an error keeps every limit at any
+   * time between begin and end, not only at samples. A limit counts as kept while one part in
+   * ten thousand more time would keep it, which is 1 ms in 10 s. The speed at the begin is the one that
    * is there, so a way that starts out of a motion does not jump. At every place
    * in `rests` the speed is 0. Marks are passed with the least squared acceleration,
    * as long as the parameter does not run back. Where it would, its rate is bounded

@@ -5,8 +5,8 @@ import type { IStraightLimits } from "./IStraightLimits";
 import type { ITimingStretch } from "./ITimingStretch";
 import { jerkCourse } from "./jerkCourse";
 
-/** Width to which the speed of the longest ramps is found, a share of the lower end's. */
-const DEEPEST_TOLERANCE = 1e-9;
+/** Width to which the speed of the longest ramps is found, a share of the lower end's. Their way changes by its square. */
+const DEEPEST_TOLERANCE = 1e-4;
 
 /** Width to which the speeds at both sides of a gap are found, a share of the lower end's. */
 const SIDE_TOLERANCE = 1e-15;

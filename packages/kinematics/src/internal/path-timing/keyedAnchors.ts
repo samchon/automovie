@@ -1,7 +1,7 @@
 import type { AutoMovieKinematicsPathTiming } from "../../services/AutoMovieKinematicsPathTiming";
 import type { IKeyedAnchor } from "./IKeyedAnchor";
+import { DURATION_CLOSENESS } from "./DURATION_CLOSENESS";
 import { PLACE_ROUNDING } from "./PLACE_ROUNDING";
-import { SPEED_ROUNDING } from "./SPEED_ROUNDING";
 import { keyedPart } from "./keyedPart";
 import { refusePath } from "./refusePath";
 import type { timesFinding } from "./timesFinding";
@@ -45,7 +45,7 @@ export function keyedAnchors({
     }
     const pause: number | null = pauseAt(at);
     const own: number | null = pause !== null ? 0 : at >= 1 ? end : null;
-    if (own !== null && rate !== null && Math.abs(rate - own) > SPEED_ROUNDING * Math.max(rate, own))
+    if (own !== null && rate !== null && Math.abs(rate - own) > DURATION_CLOSENESS * Math.max(rate, own))
       told.push(...refusePath({
         kind: "conflict",
         value: rate,

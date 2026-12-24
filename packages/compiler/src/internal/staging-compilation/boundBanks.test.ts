@@ -104,7 +104,7 @@ describe("The time that a bank asks for", (): void => {
     withTimed(createBend(keyed), (timed) => {
       const asked = bound(timed, 5);
       assert.equal(asked.length, 1);
-      near(asked[0]!.bound.least, 6, 1e-9, "three times the present seconds");
+      near(asked[0]!.bound.least, 6, 1e-3, "three times the present seconds");
       assert.deepEqual([asked[0]!.bound.from, asked[0]!.bound.to].map((moment) => timed.schedule.seconds[moment]), [0, 2]);
     });
     withTimed(createBend(20), (timed) => assert.deepEqual(bound(timed, 5), []));

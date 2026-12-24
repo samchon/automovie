@@ -8,6 +8,12 @@ import { missStaged } from "../internal/test/missStaged";
 import { refuseStaged } from "../internal/test/refuseStaged";
 import { AutoMovieKinematicsPathTiming } from "./AutoMovieKinematicsPathTiming";
 
+/** Within this two places are one, as at the end of a single chain in metres. It is a tenth of the tolerance of time in seconds. */
+const NEAR = 1e-4;
+
+/** Share by which a limit may be passed that one part in ten thousand more time would keep. A change of acceleration goes with the third power of the time. */
+const KEPT = 3e-4;
+
 type IAnswer = ReturnType<typeof AutoMovieKinematicsPathTiming.time>;
 
 const straight = (to: number): IAutoMovieStagedCurve => ({
@@ -85,13 +91,13 @@ const drawn = (answer: IAnswer): AutoMovieKinematicsPathTiming.ITiming => {
   const { value } = missStaged(answer);
   assert.ok(value !== null);
   const { times, coefficients } = value.progress;
-  assert.ok(Math.abs((times.at(-1) ?? 0) - value.duration) < 1e-9 * value.duration);
+  assert.ok(Math.abs((times.at(-1) ?? 0) - value.duration) < NEAR * value.duration);
   let [place, rate] = [0, coefficients[1] ?? 0];
   for (let piece = 0; piece < times.length - 1; ++piece) {
     const [c0 = NaN, c1 = NaN, c2 = NaN, c3 = NaN] = coefficients.slice(4 * piece, 4 * piece + 4);
     const seconds = (times[piece + 1] ?? 0) - (times[piece] ?? 0);
     const scale = Math.max(1, Math.abs(rate), 1 / value.duration);
-    assert.ok(seconds > 0 && Math.abs(c0 - place) < 1e-9 && Math.abs(c1 - rate) < 1e-8 * scale, `${piece}: ${c0} ${place}, ${c1} ${rate}`);
+    assert.ok(seconds > 0 && Math.abs(c0 - place) < NEAR && Math.abs(c1 - rate) < NEAR * scale, `${piece}: ${c0} ${place}, ${c1} ${rate}`);
     for (let sample = 0; sample <= 20; ++sample) {
       const at = (seconds * sample) / 20;
       assert.ok(c1 + at * (2 * c2 + 3 * at * c3) >= -1e-9 * scale, `${piece} runs back`);
@@ -99,7 +105,7 @@ const drawn = (answer: IAnswer): AutoMovieKinematicsPathTiming.ITiming => {
     place = c0 + seconds * (c1 + seconds * (c2 + seconds * c3));
     rate = c1 + seconds * (2 * c2 + 3 * seconds * c3);
   }
-  assert.ok(Math.abs(place - 1) < 1e-9, `${place}`);
+  assert.ok(Math.abs(place - 1) < NEAR, `${place}`);
   return value;
 };
 /** Changes of the parameter per second at the begin and at the end of a timing. */
@@ -165,7 +171,7 @@ describe("Time along a known way", (): void => {
 
   test("a start in motion is kept", (): void => {
     const { progress } = acceptStaged(time({ along: [track(4, { speed: 2, acceleration: 1 })], start: 0.5 }));
-    assert.ok(Math.abs((progress.coefficients[1] ?? 0) - 0.5) < 1e-6);
+    assert.ok(Math.abs((progress.coefficients[1] ?? 0) - 0.5) < NEAR);
   });
 
   test("the slower of two curves decides, and is named", (): void => {
@@ -185,9 +191,9 @@ describe("Time along a known way", (): void => {
     assert.equal(others.length, 0);
     // The same course in half of its time: twice the speed and four times the gain.
     const timing = drawn(answer);
-    assert.ok(Math.abs(timing.duration - 3.5) < 1e-12 && Math.abs(timing.least - 7) < 1e-9);
+    assert.ok(Math.abs(timing.duration - 3.5) < NEAR && Math.abs(timing.least - 7) < NEAR);
     const { speed, gain, braking } = reached(along, timing);
-    assert.ok(Math.abs(speed - 2) < 1e-9 && Math.abs(gain - 4) < 1e-9 && Math.abs(braking - 4) < 1e-9);
+    assert.ok(Math.abs(speed - 2) < NEAR && Math.abs(gain - 4) < NEAR && Math.abs(braking - 4) < NEAR);
   });
 
   test("a stated time below the shortest course that was found is undecided where nothing proves it", (): void => {
@@ -196,7 +202,7 @@ describe("Time along a known way", (): void => {
     const { least } = acceptStaged(time({ along }));
     const answer = time({ along, duration: 0.9 * least });
     assert.deepEqual(refuseStaged(answer).map(({ kind }) => kind), ["undecided"]);
-    assert.ok(Math.abs(drawn(answer).duration - 0.9 * least) < 1e-12);
+    assert.ok(Math.abs(drawn(answer).duration - 0.9 * least) < NEAR);
   });
 
   test("any two speeds and any time have a course, whatever the pace", (): void => {
@@ -213,9 +219,9 @@ describe("Time along a known way", (): void => {
       const timing = answer.success ? answer.value : drawn(answer);
       assert.ok(Math.abs(timing.duration - duration) < 2e-4, `${way}: ${timing.duration} for ${duration}`);
       const [first, last] = endRates(timing);
-      assert.ok(Math.abs(first - start) < 1e-8 * (1 + start), `${way} begins with ${first} for ${start}`);
+      assert.ok(Math.abs(first - start) < NEAR * (1 + start), `${way} begins with ${first} for ${start}`);
       // An eased way ends with the speed that its time and its share allow.
-      if (pace.type !== "eased") assert.ok(Math.abs(last - end) < 1e-8 * (1 + end), `${way} ends with ${last} for ${end}`);
+      if (pace.type !== "eased") assert.ok(Math.abs(last - end) < NEAR * (1 + end), `${way} ends with ${last} for ${end}`);
     }
   });
 
@@ -223,19 +229,19 @@ describe("Time along a known way", (): void => {
     const answer = time({ along: [track(8, { speed: 2, acceleration: 2 })], rests: [{ at: 0.5, seconds: 4 }], duration: 3 });
     assert.equal(refuseStaged(answer)[0]?.kind, "missed");
     const { progress } = drawn(answer);
-    for (const second of [0.75, 1.5, 2.25]) assert.ok(Math.abs((evaluateStagedCurve(progress, second)[0] ?? 0) - 0.5) < 1e-9);
+    for (const second of [0.75, 1.5, 2.25]) assert.ok(Math.abs((evaluateStagedCurve(progress, second)[0] ?? 0) - 0.5) < NEAR);
     assert.equal(missStaged(time({ along: [track(8, {})], duration: 0 })).value, null);
   });
 
   test("a limit of 0 holds nothing that stands, and is told of what moves", (): void => {
     const hold = { speed: 0, acceleration: 0 };
-    assert.ok(Math.abs(acceptStaged(time({ along: [track(10, { speed: 2, acceleration: 1 }), track(0, hold)] })).duration - 7) < 1e-9);
+    assert.ok(Math.abs(acceptStaged(time({ along: [track(10, { speed: 2, acceleration: 1 }), track(0, hold)] })).duration - 7) < NEAR);
     // Where no speed may change, the one that is there goes on.
     for (const [acceleration, braking] of [[0, 0], [0, 1], [1, 0]] as const) {
       const goes = { along: [track(1, { speed: 2, acceleration, braking })], start: 1, end: 1 };
-      assert.ok(Math.abs(acceptStaged(time(goes)).duration - 1) < 1e-9);
-      assert.ok(Math.abs(acceptStaged(time({ ...goes, duration: 1 })).duration - 1) < 1e-9);
-      assert.deepEqual(endRates(drawn(time({ ...goes, duration: 1.2 }))).map((rate) => Math.round(rate * 1e9) / 1e9), [1, 1]);
+      assert.ok(Math.abs(acceptStaged(time(goes)).duration - 1) < NEAR);
+      assert.ok(Math.abs(acceptStaged(time({ ...goes, duration: 1 })).duration - 1) < NEAR);
+      assert.deepEqual(endRates(drawn(time({ ...goes, duration: 1.2 }))).map((rate) => Math.round(rate * 1e4) / 1e4), [1, 1]);
     }
     for (const pace of [{ type: "fastest" }, { type: "eased" }] as const)
       for (const limits of [hold, { speed: 2, acceleration: 0 }]) {
@@ -250,7 +256,7 @@ describe("Time along a known way", (): void => {
     const { progress, duration } = acceptStaged(time({
       along: [track(3, { speed: 2, acceleration: 3, jerk: 20 })], pace: { type: "eased" }, duration: 4,
     }));
-    assert.ok(Math.abs((progress.times.at(-1) ?? 0) - duration) < 1e-9);
+    assert.ok(Math.abs((progress.times.at(-1) ?? 0) - duration) < NEAR);
     for (let piece = 0; piece < progress.times.length - 1; piece += 1)
       assert.ok((progress.coefficients[4 * piece + 1] ?? -1) >= -1e-9);
   });
@@ -259,9 +265,9 @@ describe("Time along a known way", (): void => {
     // Without a limit of speed: sqrt(2 * 10 * (1 / 1 + 1 / 4)) s.
     const along = [track(10, { acceleration: 1, braking: 4 })];
     const timing = acceptStaged(time({ along }));
-    assert.ok(Math.abs(timing.duration - 5) < 1e-9);
+    assert.ok(Math.abs(timing.duration - 5) < NEAR);
     assert.deepEqual(timing.limited.map(({ by }) => by), ["acceleration", "braking"]);
-    assert.ok(Math.abs(timing.limited[0].interval.end - 4) < 1e-9);
+    assert.ok(Math.abs(timing.limited[0].interval.end - 4) < NEAR);
   });
 
   test("the seconds do not depend on how the parameter runs along the way", (): void => {
@@ -270,7 +276,7 @@ describe("Time along a known way", (): void => {
     const timing = acceptStaged(time({ along }));
     assert.ok(timing.duration > 7 - 1e-9 && timing.duration < 7 * 1.03);
     const { speed, gain, braking } = reached(along, timing);
-    assert.ok(Math.max(speed, gain, braking) <= 1 + 1e-9);
+    assert.ok(Math.max(speed, gain, braking) <= 1 + KEPT);
   });
 
   test("a joint that turns back on the way rests at its turn", (): void => {
@@ -292,7 +298,7 @@ describe("Time along a known way", (): void => {
       const fast = acceptStaged(time({ along }));
       for (const timing of [fast, acceptStaged(time({ along, duration: 1.7 * fast.duration }))]) {
         const { speed, gain, braking, slowest } = reached(along, timing);
-        assert.ok(Math.max(speed, gain, braking) <= 1 + 1e-9, `${way}: ${speed} ${gain} ${braking}`);
+        assert.ok(Math.max(speed, gain, braking) <= 1 + KEPT, `${way}: ${speed} ${gain} ${braking}`);
         assert.ok(slowest >= -1e-12);
       }
       const top = reached(along, fast);
@@ -303,20 +309,20 @@ describe("Time along a known way", (): void => {
   test("a start that needs more way than there is brakes harder, and that is told", (): void => {
     const stop = (acceleration: number): IAnswer =>
       time({ along: [track(1, { speed: 9, acceleration })], start: 1 });
-    assert.ok(Math.abs(acceptStaged(stop(0.5)).duration - 2) < 1e-9);
+    assert.ok(Math.abs(acceptStaged(stop(0.5)).duration - 2) < NEAR);
     const [error] = refuseStaged(stop(0.4));
     // 1 m/s needs 1.25 m at 0.4 m/s^2.
-    assert.ok(error.kind === "missed" && Math.abs(Number(error.value) - 1.25) < 1e-9);
+    assert.ok(error.kind === "missed" && Math.abs(Number(error.value) - 1.25) < NEAR);
     // An even loss of speed over the whole way takes 2 s.
     const timing = drawn(stop(0.4));
-    assert.ok(Math.abs(timing.duration - 2) < 1e-9 && timing.limited.some(({ by }) => by === "braking"));
-    assert.deepEqual(endRates(timing).map((rate) => Math.round(rate * 1e9) / 1e9), [1, 0]);
+    assert.ok(Math.abs(timing.duration - 2) < NEAR && timing.limited.some(({ by }) => by === "braking"));
+    assert.deepEqual(endRates(timing).map((rate) => Math.round(rate * 1e4) / 1e4), [1, 0]);
   });
 
   test("twice the time halves the speed and quarters the gain", (): void => {
     const along = [track(10, { speed: 2, acceleration: 1 })];
     const { speed, gain } = reached(along, acceptStaged(time({ along, duration: 14 })));
-    assert.ok(Math.abs(speed - 0.5) < 1e-9 && Math.abs(gain - 0.25) < 1e-9);
+    assert.ok(Math.abs(speed - 0.5) < NEAR && Math.abs(gain - 0.25) < NEAR);
   });
 
   test("a longer time from rest to rest is the same course at a slower pace", (): void => {
@@ -335,12 +341,12 @@ describe("Time along a known way", (): void => {
           const { progress } = acceptStaged(time({ along, pace, duration: slower * least.duration }));
           // The bends lie at the same shares of the time, so what was solved at them stays.
           assert.equal(progress.times.length, least.progress.times.length);
-          progress.times.forEach((second, at) => assert.ok(Math.abs(second - slower * (least.progress.times[at] ?? 0)) < 1e-9 * second + 1e-12));
+          progress.times.forEach((second, at) => assert.ok(Math.abs(second - slower * (least.progress.times[at] ?? 0)) < NEAR));
           for (let share = 0; share <= 1; share += 0.05) {
             const second = share * least.duration;
             for (const order of [0, 1] as const)
               assert.ok(Math.abs((evaluateStagedCurve(progress, slower * second, order)[0] ?? 0) * slower ** order
-                - (evaluateStagedCurve(least.progress, second, order)[0] ?? 0)) < 1e-9);
+                - (evaluateStagedCurve(least.progress, second, order)[0] ?? 0)) < NEAR);
           }
         }
       }
@@ -350,14 +356,14 @@ describe("Time along a known way", (): void => {
     const slow = (duration: number | null): IAnswer =>
       time({ along: [track(1, { speed: 9, acceleration: 0.5 })], start: 1, end: 1, duration });
     const most = 4 * (1 - Math.sqrt(0.5));
-    assert.ok(Math.abs((acceptStaged(slow(null)).most ?? 0) - most) < 1e-9);
+    assert.ok(Math.abs((acceptStaged(slow(null)).most ?? 0) - most) < NEAR);
     const timing = acceptStaged(slow(1.1));
-    assert.ok(Math.abs(timing.duration - 1.1) < 1e-9);
+    assert.ok(Math.abs(timing.duration - 1.1) < NEAR);
     assert.equal(refuseStaged(slow(1.2))[0].kind, "missed");
     // The time and both speeds stay, and the way slows down more than it may.
     const longer = drawn(slow(1.2));
-    assert.ok(Math.abs(longer.duration - 1.2) < 1e-12);
-    for (const rate of endRates(longer)) assert.ok(Math.abs(rate - 1) < 1e-9);
+    assert.ok(Math.abs(longer.duration - 1.2) < NEAR);
+    for (const rate of endRates(longer)) assert.ok(Math.abs(rate - 1) < NEAR);
   });
 
   test("a place that alone has limits takes the time of its length", (): void => {
@@ -366,7 +372,7 @@ describe("Time along a known way", (): void => {
       const timing = acceptStaged(time({ along }));
       assert.ok(Math.abs(timing.duration - 7) < 2e-3, `${timing.duration}`);
       const { speed, gain, braking } = reached(along, timing);
-      assert.ok(Math.max(speed, gain, braking) <= 1 + 1e-6, `${speed} ${gain} ${braking}`);
+      assert.ok(Math.max(speed, gain, braking) <= 1 + KEPT, `${speed} ${gain} ${braking}`);
       const longer = acceptStaged(time({ along, duration: 14 }));
       assert.ok(Math.abs(reached(along, longer).speed - 0.5) < 1e-3);
     }
@@ -375,7 +381,7 @@ describe("Time along a known way", (): void => {
   test("an eased way is fastest half way and rests at both ends", (): void => {
     const along = [track(1, {})];
     const { progress } = acceptStaged(time({ along, pace: { type: "eased" }, duration: 1 }));
-    assert.ok(Math.abs((evaluateStagedCurve(progress, 0.5)[0] ?? 0) - 0.5) < 1e-9);
+    assert.ok(Math.abs((evaluateStagedCurve(progress, 0.5)[0] ?? 0) - 0.5) < NEAR);
     const { speed, gain } = reached([track(1, { speed: 1, acceleration: 1 })], { duration: 1, least: 0, most: null, progress, limited: [] });
     // The research measured 1.829 and 7.31 for the step of least change of acceleration.
     assert.ok(Math.abs(speed - 1.829) < 1e-3 && Math.abs(gain - 7.31) < 1e-2);
@@ -387,7 +393,7 @@ describe("Time along a known way", (): void => {
       const timing = acceptStaged(time({ along, pace: { type: "eased", peak: 0.4 } }));
       const { speed, gain, braking } = reached(along, timing);
       const top = Math.max(speed, gain, braking);
-      assert.ok(top <= 1 + 1e-9 && top > 0.998, `${top}`);
+      assert.ok(top <= 1 + KEPT && top > 0.998, `${top}`);
       assert.ok(timing.limited.length > 0);
     }
   });
@@ -401,15 +407,15 @@ describe("Time along a known way", (): void => {
     };
     // At its fastest where it ends, so the acceleration is 0 there.
     const [speed, change] = last(acceptStaged(into(1.829, 1)));
-    assert.ok(Math.abs(speed - 1.829) < 1e-9 && Math.abs(change) < 1e-2);
+    assert.ok(Math.abs(speed - 1.829) < NEAR && Math.abs(change) < 1e-2);
     // The longest time for 2 m/s over 1 m is 1.5 s, and it still gains speed at the end.
     const [fast, gains] = last(acceptStaged(into(2, 1.5)));
-    assert.ok(Math.abs(fast - 2) < 1e-9 && gains > 0);
+    assert.ok(Math.abs(fast - 2) < NEAR && gains > 0);
     const [error] = refuseStaged(into(2, 2));
     assert.ok(error.kind === "missed" && error.reason.includes("1.5 s"));
     // In 2 s it has 1.5 m/s at most, and that is what it gets.
-    assert.ok(Math.abs(last(drawn(into(2, 2)))[0] - 1.5) < 1e-9);
-    assert.ok(Math.abs(last(acceptStaged(into(1.5, 2)))[0] - 1.5) < 1e-9);
+    assert.ok(Math.abs(last(drawn(into(2, 2)))[0] - 1.5) < NEAR);
+    assert.ok(Math.abs(last(acceptStaged(into(1.5, 2)))[0] - 1.5) < NEAR);
   });
 
   test("any peak and any two speeds join without a jump", (): void => {
@@ -423,12 +429,12 @@ describe("Time along a known way", (): void => {
       for (let piece = 0; piece < pieces; ++piece) {
         const next = motionAt(straight(1), progress, piece, 0);
         const scale = 1 / (duration * duration);
-        assert.ok(Math.abs(next[0] - before[0]) < 1e-9 * scale + 1e-9 && Math.abs(next[1] - before[1]) < 1e-8 * scale + 1e-8, `${way}`);
+        assert.ok(Math.abs(next[0] - before[0]) < NEAR * scale && Math.abs(next[1] - before[1]) < NEAR * scale, `${way}`);
         for (let sample = 0; sample <= 10; ++sample)
           assert.ok(motionAt(straight(1), progress, piece, ((progress.times[piece + 1] - progress.times[piece]) * sample) / 10)[2] >= -1e-9);
         before = motionAt(straight(1), progress, piece, progress.times[piece + 1] - progress.times[piece]);
       }
-      assert.ok(Math.abs(before[0] - end) < 1e-9 && Math.abs((evaluateStagedCurve(progress, duration)[0] ?? 0) - 1) < 1e-9);
+      assert.ok(Math.abs(before[0] - end) < NEAR && Math.abs((evaluateStagedCurve(progress, duration)[0] ?? 0) - 1) < NEAR);
     }
   });
 
@@ -437,7 +443,7 @@ describe("Time along a known way", (): void => {
     assert.ok(Math.abs(duration - 1.829 / 2) < 1e-3);
     const both = time({ along: [track(1, {})], pace: { type: "eased", passes: 1 }, end: 2 });
     assert.equal(refuseStaged(both)[0].kind, "conflict");
-    assert.ok(Math.abs(endRates(drawn(both))[1] - 2) < 1e-9);
+    assert.ok(Math.abs(endRates(drawn(both))[1] - 2) < NEAR);
   });
 
   test("a speed at the begin runs out within twice the way", (): void => {
@@ -446,7 +452,7 @@ describe("Time along a known way", (): void => {
     acceptStaged(slow(2));
     assert.equal(refuseStaged(slow(2.1))[0].kind, "missed");
     // Beyond, the speed at the begin runs out sooner.
-    assert.ok(Math.abs(endRates(drawn(slow(2.1)))[0] - 1) < 1e-9);
+    assert.ok(Math.abs(endRates(drawn(slow(2.1)))[0] - 1) < NEAR);
   });
 
   test("an even way has one speed between its ramps", (): void => {
@@ -456,7 +462,7 @@ describe("Time along a known way", (): void => {
       let piece = progress.times.length - 2;
       while (progress.times[piece] > second) --piece;
       const [speed, change] = motionAt(straight(10), progress, piece, second - progress.times[piece]);
-      assert.ok(Math.abs(speed - 2) < 1e-9 && Math.abs(change) < 1e-9);
+      assert.ok(Math.abs(speed - 2) < NEAR && Math.abs(change) < NEAR);
     }
     // Two ramps of 0.5 s and a speed of 2 m/s at most: 10 / 2 + 0.5 s.
     const { duration } = acceptStaged(time({ along: [track(10, { speed: 2 })], pace: { type: "even", ramp: 0.5 } }));
@@ -471,7 +477,7 @@ describe("Time along a known way", (): void => {
       const answer = time({ along, pace, start: 0.3, end: 0.1 });
       assert.equal(refuseStaged(answer)[0]?.kind, "missed");
       const [first, last] = endRates(drawn(answer));
-      assert.ok(Math.abs(first - 0.3) < 1e-9 && Math.abs(last - 0.1) < 1e-9);
+      assert.ok(Math.abs(first - 0.3) < NEAR && Math.abs(last - 0.1) < NEAR);
     }
     const slowly = time({ along, pace: { type: "even", ramp: 0.5 }, start: 0.3, end: 0.1, duration: 1e6 });
     assert.equal(refuseStaged(slowly)[0]?.kind, "missed");
@@ -485,9 +491,9 @@ describe("Time along a known way", (): void => {
     };
     const along = [track(0, { curve: corner, speed: 2, acceleration: 2 })];
     assert.equal(refuseStaged(time({ along }))[0].kind, "conflict");
-    assert.ok(Math.abs(drawn(time({ along })).duration - 6) < 1e-9);
+    assert.ok(Math.abs(drawn(time({ along })).duration - 6) < NEAR);
     // Twice 4 m from rest to rest, 3 s each.
-    assert.ok(Math.abs(acceptStaged(time({ along, rests: [{ at: 0.5, seconds: 0 }] })).duration - 6) < 1e-9);
+    assert.ok(Math.abs(acceptStaged(time({ along, rests: [{ at: 0.5, seconds: 0 }] })).duration - 6) < NEAR);
   });
 
   test("a thousand times the size takes the same time", (): void => {
@@ -497,14 +503,14 @@ describe("Time along a known way", (): void => {
           pace,
           along: [track(3 * size, { speed: 2 * size, acceleration: 5 * size, braking: 3 * size, jerk: jerk === null ? null : jerk * size })],
         })).duration);
-        assert.ok(Math.abs(small - large) < 1e-9);
+        assert.ok(Math.abs(small - large) < NEAR);
       }
   });
 
   test("a way without a limit and without a time has no timing", (): void => {
     assert.equal(missStaged(time({ along: [track(3, {})] })).value, null);
     // With a time it has one.
-    assert.ok(Math.abs(drawn(time({ along: [track(3, {})], duration: 2 })).duration - 2) < 1e-12);
+    assert.ok(Math.abs(drawn(time({ along: [track(3, {})], duration: 2 })).duration - 2) < NEAR);
     assert.equal(refuseStaged(time({ along: [track(3, {})] }))[0].kind, "missing");
     assert.equal(refuseStaged(time({ along: [track(3, { speed: 2 })] }))[0].kind, "missing");
     assert.equal(refuseStaged(time({ along: [track(3, {})], pace: { type: "eased" } }))[0].kind, "missing");
@@ -514,20 +520,20 @@ describe("Time along a known way", (): void => {
   test("a change of acceleration on a straight way follows its closed form", (): void => {
     // Four equal parts of 2 s: 16 m = 2 * 1 m/s^3 * (2 s)^3.
     const bare = acceptStaged(time({ along: [track(16, { jerk: 1 })] }));
-    assert.ok(Math.abs(bare.duration - 8) < 1e-9, `${bare.duration}`);
+    assert.ok(Math.abs(bare.duration - 8) < NEAR, `${bare.duration}`);
     assert.ok(bare.limited.length > 0 && bare.limited.every(({ by }) => by === "jerk"));
     // Way over speed, speed over acceleration, acceleration over its change: 10 + 2 + 0.5 s.
     const full = [track(20, { speed: 2, acceleration: 1, jerk: 2 })];
-    assert.ok(Math.abs(acceptStaged(time({ along: full })).duration - 12.5) < 1e-9);
+    assert.ok(Math.abs(acceptStaged(time({ along: full })).duration - 12.5) < NEAR);
     // The ramp up takes 2.25 s, the one down 1.5 s, and what they leave of 20 m is gone at 2 m/s.
     const uneven = [track(20, { speed: 2, acceleration: 1, braking: 2, jerk: 4 })];
-    assert.ok(Math.abs(acceptStaged(time({ along: uneven })).duration - 11.875) < 1e-9);
+    assert.ok(Math.abs(acceptStaged(time({ along: uneven })).duration - 11.875) < NEAR);
     // The same limit in the pace in place of the curve.
     const paced = acceptStaged(time({ along: [track(20, {})], pace: { type: "fastest", speed: 2, acceleration: 1, jerk: 2 } }));
-    assert.ok(Math.abs(paced.duration - 12.5) < 1e-9);
+    assert.ok(Math.abs(paced.duration - 12.5) < NEAR);
     const { speed, gain, braking } = reached(full, acceptStaged(time({ along: full, duration: 25 })));
-    assert.ok(Math.abs(speed - 0.5) < 1e-9 && Math.abs(gain - 0.25) < 1e-9 && Math.abs(braking - 0.25) < 1e-9);
-    assert.ok(Math.abs(sharpest(full[0].curve, acceptStaged(time({ along: full, duration: 25 }))) - 2 / 8) < 1e-9);
+    assert.ok(Math.abs(speed - 0.5) < NEAR && Math.abs(gain - 0.25) < NEAR && Math.abs(braking - 0.25) < NEAR);
+    assert.ok(Math.abs(sharpest(full[0].curve, acceptStaged(time({ along: full, duration: 25 }))) - 2 / 8) < NEAR);
   });
 
   test("a way between two speeds has no course for the seconds between passing and nearly stopping", (): void => {
@@ -538,15 +544,15 @@ describe("Time along a known way", (): void => {
       time({ along, start: 1, end: 1, duration });
     for (const duration of [1, 1.2, 1.3, 1.8, 3]) {
       const timing = acceptStaged(pass(duration));
-      assert.ok(Math.abs(timing.duration - duration) < 1e-9);
-      assert.ok(sharpest(along[0].curve, timing) <= 4.4 * (1 + 1e-6));
+      assert.ok(Math.abs(timing.duration - duration) < NEAR);
+      assert.ok(sharpest(along[0].curve, timing) <= 4.4 * (1 + KEPT));
       assert.ok(reached(along, timing).slowest >= -1e-9);
-      assert.ok(Math.abs((evaluateStagedCurve(timing.progress, duration)[0] ?? 0) - 1) < 1e-9);
+      assert.ok(Math.abs((evaluateStagedCurve(timing.progress, duration)[0] ?? 0) - 1) < NEAR);
     }
     const [error] = refuseStaged(pass(1.5));
     assert.ok(error.kind === "missed" && /1\.30/.test(error.expected) && /1\.79/.test(error.expected), error.expected);
     const between = drawn(pass(1.5));
-    assert.ok(Math.abs(between.duration - 1.5) < 1e-12 && endRates(between).every((rate) => Math.abs(rate - 1) < 1e-9));
+    assert.ok(Math.abs(between.duration - 1.5) < NEAR && endRates(between).every((rate) => Math.abs(rate - 1) < NEAR));
   });
 
   test("a place keeps a change of acceleration along its length", (): void => {
@@ -557,7 +563,7 @@ describe("Time along a known way", (): void => {
       // 10 m: 5 + 2 + 0.5 s, and the limit is kept with a room of one hundredth.
       assert.ok(timing.duration > 7.5 - 1e-3 && timing.duration < 7.5 * 1.01, `${timing.duration}`);
       const { speed, gain, braking } = reached(along, timing);
-      assert.ok(Math.max(speed, gain, braking) <= 1 + 1e-6);
+      assert.ok(Math.max(speed, gain, braking) <= 1 + KEPT);
       assert.ok(sharpest(curve, timing) <= 2 * (1 + 1e-3));
     }
   });
@@ -576,7 +582,7 @@ describe("Time along a known way", (): void => {
     assert.ok(slowed.duration > 9 && slowed.duration < 12, `${slowed.duration}`);
     for (const [ways, timing] of [[along, free], [tight, slowed]] as const) {
       const { speed, gain, braking } = reached(ways, timing);
-      assert.ok(Math.max(speed, gain, braking) <= 1 + 1e-9, `${speed} ${gain} ${braking}`);
+      assert.ok(Math.max(speed, gain, braking) <= 1 + KEPT, `${speed} ${gain} ${braking}`);
     }
   });
 
@@ -591,9 +597,9 @@ describe("Time along a known way", (): void => {
         const along = [track(0, { curve: bent, speed: 2, acceleration: 1, jerk: 2 }), ...others];
         const timing = acceptStaged(time({ along, start }));
         assert.ok(timing.duration > best - 1e-3 && timing.duration < best * most, `${timing.duration}`);
-        assert.ok(Math.abs((timing.progress.coefficients[1] ?? 0) - start) < 1e-9);
+        assert.ok(Math.abs((timing.progress.coefficients[1] ?? 0) - start) < NEAR);
         const { speed, gain, braking } = reached(along, timing);
-        assert.ok(Math.max(speed, gain, braking) <= 1 + 1e-6 && sharpest(bent, timing) <= 2 * (1 + 1e-6));
+        assert.ok(Math.max(speed, gain, braking) <= 1 + KEPT && sharpest(bent, timing) <= 2 * (1 + KEPT));
       }
     const draw = draws(19);
     for (let way = 0; way < 12; ++way) {
@@ -607,9 +613,9 @@ describe("Time along a known way", (): void => {
       assert.ok(least.duration >= free.duration * 0.97);
       for (const timing of [least, acceptStaged(time({ along: soft, duration: 1.4 * least.duration }))]) {
         const { speed, gain, braking, slowest } = reached(soft, timing);
-        assert.ok(Math.max(speed, gain, braking) <= 1 + 1e-6, `${way}: ${speed} ${gain} ${braking}`);
+        assert.ok(Math.max(speed, gain, braking) <= 1 + KEPT, `${way}: ${speed} ${gain} ${braking}`);
         assert.ok(slowest >= -1e-9);
-        for (const { curve } of soft) assert.ok(sharpest(curve, timing) <= 60 * (1 + 1e-6), `${way}`);
+        for (const { curve } of soft) assert.ok(sharpest(curve, timing) <= 60 * (1 + KEPT), `${way}`);
       }
     }
   });
@@ -622,13 +628,13 @@ describe("Time along a known way", (): void => {
     // Alone the number is timed over what it has gone, where nothing jumps.
     const alone = acceptStaged(time({ along }));
     const { speed, gain, braking } = reached(along, alone);
-    assert.ok(Math.max(speed, gain, braking) <= 1 + 1e-6 && sharpest(jump, alone) <= 50 * (1 + 1e-6));
+    assert.ok(Math.max(speed, gain, braking) <= 1 + KEPT && sharpest(jump, alone) <= 50 * (1 + KEPT));
     // Otherwise the way is timed without that limit, and keeps the others.
     const beside = [...along, track(1, { speed: 9, acceleration: 99 })];
     for (const answer of [time({ along: beside }), time({ along, pace: { type: "eased" } })]) {
       assert.deepEqual(refuseStaged(answer).map(({ kind }) => kind), ["conflict"]);
       const kept = reached(along, drawn(answer));
-      assert.ok(Math.max(kept.speed, kept.gain, kept.braking) <= 1 + 1e-6);
+      assert.ok(Math.max(kept.speed, kept.gain, kept.braking) <= 1 + KEPT);
     }
     acceptStaged(time({ along, rests: [{ at: 0.5, seconds: 0 }] }));
     // Out of a pause the acceleration of a keyed way steps.
@@ -645,20 +651,20 @@ describe("Time along a known way", (): void => {
     const timing = acceptStaged(near({}));
     // At 0.5 Hz the natural frequency is pi per second, and 2 / e of the way is left after 1 / pi s.
     assert.ok(Math.abs((evaluateStagedCurve(timing.progress, 1 / Math.PI)[0] ?? 0) - (1 - 2 / Math.E)) < 2e-4);
-    assert.ok(Math.abs((evaluateStagedCurve(timing.progress, timing.duration)[0] ?? 0) - 1) < 1e-9);
+    assert.ok(Math.abs((evaluateStagedCurve(timing.progress, timing.duration)[0] ?? 0) - 1) < NEAR);
     assert.ok(reached(along, timing).slowest >= -1e-9);
     // With more time it waits at the end, and in less it cannot be there.
     const late = acceptStaged(near({ duration: timing.duration + 2 })).progress;
-    for (const second of [timing.duration + 0.5, timing.duration + 2]) assert.ok(Math.abs((evaluateStagedCurve(late, second)[0] ?? 0) - 1) < 1e-9);
+    for (const second of [timing.duration + 0.5, timing.duration + 2]) assert.ok(Math.abs((evaluateStagedCurve(late, second)[0] ?? 0) - 1) < NEAR);
     assert.equal(refuseStaged(near({ duration: 1 }))[0].kind, "missed");
     assert.equal(drawn(near({ duration: 1 })).duration, 1);
     // Faster than pi per second it would pass the end.
     const fast = acceptStaged(near({ start: 3 }));
     assert.ok(fast.progress.coefficients[1] === 3 && reached(along, fast).slowest >= -1e-9);
     assert.equal(refuseStaged(near({ start: 3.2 }))[0].kind, "missed");
-    assert.ok(Math.abs(endRates(drawn(near({ start: 3.2 })))[0] - 3.2) < 1e-9);
+    assert.ok(Math.abs(endRates(drawn(near({ start: 3.2 })))[0] - 3.2) < NEAR);
     assert.equal(refuseStaged(near({ end: 1 }))[0].kind, "conflict");
-    assert.ok(Math.abs(endRates(drawn(near({ end: 1 })))[1] - 1) < 1e-9);
+    assert.ok(Math.abs(endRates(drawn(near({ end: 1 })))[1] - 1) < NEAR);
     // From rest its greatest speed is pi / e = 1.156 m/s.
     acceptStaged(near({ along: [track(1, { speed: 1.17 })] }));
     assert.equal(refuseStaged(near({ along: [track(1, { speed: 1.14 })] }))[0].kind, "missed");
@@ -670,11 +676,11 @@ describe("Time along a known way", (): void => {
       along, pace: { type: "keyed" }, duration: 30,
       marks: [{ at: 0.5, second: 10, rate: null }, { at: 0.5, second: 20, rate: null }],
     }));
-    assert.ok(Math.abs(duration - 30) < 1e-9);
-    for (let second = 0; second <= 20; second += 0.25) assert.ok((evaluateStagedCurve(progress, second)[0] ?? 1) <= 0.5 + 1e-12);
+    assert.ok(Math.abs(duration - 30) < NEAR);
+    for (let second = 0; second <= 20; second += 0.25) assert.ok((evaluateStagedCurve(progress, second)[0] ?? 1) <= 0.5 + NEAR);
     for (const second of [10, 13, 20]) {
-      assert.ok(Math.abs((evaluateStagedCurve(progress, second)[0] ?? 0) - 0.5) < 1e-12);
-      assert.ok(Math.abs(evaluateStagedCurve(progress, second, 1)[0] ?? 1) < 1e-12);
+      assert.ok(Math.abs((evaluateStagedCurve(progress, second)[0] ?? 0) - 0.5) < NEAR);
+      assert.ok(Math.abs(evaluateStagedCurve(progress, second, 1)[0] ?? 1) < NEAR);
     }
   });
 
@@ -685,19 +691,19 @@ describe("Time along a known way", (): void => {
     const even = acceptStaged(pass({
       start: third, end: third, duration: 3, marks: [{ at: third, second: 1, rate: null }, { at: 2 * third, second: 2, rate: null }],
     }));
-    for (let second = 0; second <= 3; second += 0.125) assert.ok(Math.abs((evaluateStagedCurve(even.progress, second, 1)[0] ?? 0) - third) < 1e-8);
+    for (let second = 0; second <= 3; second += 0.125) assert.ok(Math.abs((evaluateStagedCurve(even.progress, second, 1)[0] ?? 0) - third) < NEAR);
     // The cubic spline through 0, 1/2, 1 at 0, 1, 2 s from rest to rest has 3/4 per second in the middle.
     const half = { at: 0.5, second: 1, rate: null };
     const spline = acceptStaged(pass({ marks: [half, { at: 1, second: 2, rate: null }] }));
-    assert.ok(Math.abs(spline.duration - 2) < 1e-12 && Math.abs((evaluateStagedCurve(spline.progress, 1, 1)[0] ?? 0) - 0.75) < 1e-8);
+    assert.ok(Math.abs(spline.duration - 2) < NEAR && Math.abs((evaluateStagedCurve(spline.progress, 1, 1)[0] ?? 0) - 0.75) < NEAR);
     // Three times the mean of 1/2 per second is the most without a way back.
-    assert.ok(Math.abs((evaluateStagedCurve(acceptStaged(pass({ duration: 2, marks: [{ ...half, rate: 1.5 }] })).progress, 1, 1)[0] ?? 0) - 1.5) < 1e-9);
+    assert.ok(Math.abs((evaluateStagedCurve(acceptStaged(pass({ duration: 2, marks: [{ ...half, rate: 1.5 }] })).progress, 1, 1)[0] ?? 0) - 1.5) < NEAR);
     const faster = pass({ duration: 2, marks: [{ ...half, rate: 1.6 }] });
     assert.equal(refuseStaged(faster)[0].kind, "conflict");
     const met = drawn(faster).progress;
-    assert.ok(Math.abs((evaluateStagedCurve(met, 1)[0] ?? 0) - 0.5) < 1e-9 && Math.abs((evaluateStagedCurve(met, 1, 1)[0] ?? 0) - 1.6) < 1e-8);
+    assert.ok(Math.abs((evaluateStagedCurve(met, 1)[0] ?? 0) - 0.5) < NEAR && Math.abs((evaluateStagedCurve(met, 1, 1)[0] ?? 0) - 1.6) < NEAR);
     // From 1/2 per second at the last mark the other half takes at most 3 s.
-    assert.ok(Math.abs((acceptStaged(pass({ duration: 3, marks: [{ ...half, rate: 0.5 }] })).most ?? 0) - 4) < 1e-9);
+    assert.ok(Math.abs((acceptStaged(pass({ duration: 3, marks: [{ ...half, rate: 0.5 }] })).most ?? 0) - 4) < NEAR);
     assert.equal(refuseStaged(pass({ duration: 4.1, marks: [{ ...half, rate: 0.5 }] }))[0].kind, "missed");
     // The mark at the end and the time of the way are one number.
     assert.equal(refuseStaged(pass({ duration: 3, marks: [{ at: 1, second: 2, rate: null }] }))[0].kind, "conflict");
@@ -708,7 +714,7 @@ describe("Time along a known way", (): void => {
     // Another pace has its own law for every place. The stated second counts more.
     const eased = pass({ pace: { type: "eased" }, duration: 3, marks: [half] });
     assert.equal(refuseStaged(eased)[0].kind, "conflict");
-    for (const answer of [back, eased]) assert.ok(Math.abs((evaluateStagedCurve(drawn(answer).progress, 1)[0] ?? 0) - 0.5) < 1e-9);
+    for (const answer of [back, eased]) assert.ok(Math.abs((evaluateStagedCurve(drawn(answer).progress, 1)[0] ?? 0) - 0.5) < NEAR);
   });
 
   test("a keyed way pauses where it rests and keeps its limits behind the last mark", (): void => {
@@ -716,20 +722,20 @@ describe("Time along a known way", (): void => {
       along: [track(6, {})], pace: { type: "keyed" }, duration: 8,
       marks: [{ at: 0.5, second: 2, rate: null }], rests: [{ at: 0.25, seconds: 0.5 }, { at: 0.5, seconds: 3 }],
     })).progress;
-    for (const second of [2, 3.3, 5]) assert.ok(Math.abs((evaluateStagedCurve(pause, second)[0] ?? 0) - 0.5) < 1e-12);
+    for (const second of [2, 3.3, 5]) assert.ok(Math.abs((evaluateStagedCurve(pause, second)[0] ?? 0) - 0.5) < NEAR);
     // Two equal parts of (2 - 0.5) / 2 s stand on both sides of the first rest.
-    for (const second of [0.75, 1, 1.25]) assert.ok(Math.abs((evaluateStagedCurve(pause, second)[0] ?? 0) - 0.25) < 1e-12);
+    for (const second of [0.75, 1, 1.25]) assert.ok(Math.abs((evaluateStagedCurve(pause, second)[0] ?? 0) - 0.25) < NEAR);
 
     const along = [track(10, { speed: 2, acceleration: 3 })];
     const asked = { along, pace: { type: "keyed" }, marks: [{ at: 0.5, second: 4, rate: null }] } as const;
     const timing = acceptStaged(time(asked));
     const { speed, gain, braking } = reached(along, timing);
-    assert.ok(Math.max(speed, gain, braking) <= 1 + 1e-9 && Math.max(speed, gain, braking) > 0.99);
+    assert.ok(Math.max(speed, gain, braking) <= 1 + KEPT && Math.max(speed, gain, braking) > 0.99);
     assert.equal(refuseStaged(time({ ...asked, duration: timing.duration - 0.1 }))[0].kind, "missed");
     // 5 m in 1 s from rest need more than 2 m/s, whatever comes behind.
     const hurried = time({ ...asked, marks: [{ at: 0.5, second: 1, rate: null }] });
     assert.equal(refuseStaged(hurried)[0].kind, "missed");
-    assert.ok(Math.abs((evaluateStagedCurve(drawn(hurried).progress, 1)[0] ?? 0) - 0.5) < 1e-9);
+    assert.ok(Math.abs((evaluateStagedCurve(drawn(hurried).progress, 1)[0] ?? 0) - 0.5) < NEAR);
   });
 
   test("a curve that comes again is timed like one that is written out", (): void => {
@@ -737,13 +743,13 @@ describe("Time along a known way", (): void => {
       kind: "scalar", width: 1, times: Float64Array.of(0, 0.5), coefficients: Float64Array.of(0, 10, 0, 0),
       repeats: { count: 2, rise: Float64Array.of(5) },
     };
-    assert.ok(Math.abs(acceptStaged(time({ along: [track(0, { curve: pass, speed: 2, acceleration: 1 })] })).duration - 7) < 1e-9);
+    assert.ok(Math.abs(acceptStaged(time({ along: [track(0, { curve: pass, speed: 2, acceleration: 1 })] })).duration - 7) < NEAR);
   });
 
   test("a hinge, an arm and a rail are timed by one law", (): void => {
     // A hinge that turns by 90 degrees with 30 degrees/s and 60 degrees/s^2.
     const hinge = [track(90, { speed: 30, acceleration: 60 })];
-    assert.ok(Math.abs(acceptStaged(time({ along: hinge })).duration - 3.5) < 1e-9);
+    assert.ok(Math.abs(acceptStaged(time({ along: hinge })).duration - 3.5) < NEAR);
     assert.ok(refuseStaged(time({ along: hinge, duration: 3 }))[0].reason.includes("3.5 s"));
     // A cup set down over 0.4 m in 0.8 s, and the same way met at 0.68 of the whole movement.
     const cup = [track(0.4, { speed: 1, acceleration: 9 })];
@@ -755,7 +761,7 @@ describe("Time along a known way", (): void => {
     assert.ok(Math.abs(speed - 0.615) < 2e-3, `${speed}`);
     // A carriage on a rail that waits 10 s after 200 m and goes on.
     const rail = acceptStaged(time({ along: [track(400, { speed: 40, acceleration: 8 })], rests: [{ at: 0.5, seconds: 10 }] }));
-    assert.ok(Math.abs(rail.duration - 30) < 1e-9);
+    assert.ok(Math.abs(rail.duration - 30) < NEAR);
   });
 });
 
@@ -766,7 +772,7 @@ describe("A number that changes at a stated speed", (): void => {
   const integrate = (props: Partial<AutoMovieKinematicsPathTiming.IRated>): IAutoMovieStagedCurve =>
     AutoMovieKinematicsPathTiming.integrate({ rate: even(90), interval: { start: 1, end: 5 }, ramp: 0, value: 0, speed: 0, tolerance: 1e-6, ...props });
   const at = (curve: IAutoMovieStagedCurve, second: number, order: 0 | 1 = 0): number => evaluateStagedCurve(curve, second, order)[0];
-  const close = (actual: number, expected: number, within: number = 1e-9): void =>
+  const close = (actual: number, expected: number, within: number = NEAR): void =>
     assert.ok(Math.abs(actual - expected) <= within, `${actual} instead of ${expected}`);
 
   test("without a ramp it goes evenly from the value that is there", (): void => {
@@ -780,7 +786,7 @@ describe("A number that changes at a stated speed", (): void => {
   test("a ramp goes over from the speed that is there, and to rest at the end", (): void => {
     const curve = integrate({ ramp: 1, speed: 30 });
     // Half way of a ramp the speed is the middle one, so a ramp covers the mean of both speeds.
-    close(at(curve, 5), 60 + 180 + 45, 1e-9);
+    close(at(curve, 5), 60 + 180 + 45);
     for (const [second, speed] of [[1, 30], [2, 90], [3, 90], [4, 90], [5, 0]] as const) close(at(curve, second, 1), speed);
   });
 
@@ -806,7 +812,7 @@ describe("A number that changes at a stated speed", (): void => {
     let before: number = 0;
     for (const tolerance of [100, 1, 1e-2, 1e-4]) {
       const curve = integrate({ rate, tolerance });
-      for (const second of curve.times) close(at(curve, second), exact(second), 1e-9);
+      for (const second of curve.times) close(at(curve, second), exact(second));
       for (let step: number = 0; step <= 1000; ++step) close(at(curve, 1 + step / 250), exact(1 + step / 250), tolerance);
       assert.ok(curve.times.length >= before);
       before = curve.times.length;

@@ -3,7 +3,7 @@ import type { IAutoMovieStagingPaceEven, IAutoMovieStagingResult } from "@automo
 import type { ITimingLaw } from "./ITimingLaw";
 import type { ITimingPieces } from "./ITimingPieces";
 import type { ITimingStretch } from "./ITimingStretch";
-import { SPEED_ROUNDING } from "./SPEED_ROUNDING";
+import { DURATION_CLOSENESS } from "./DURATION_CLOSENESS";
 import { evenPieces } from "./evenPieces";
 import { forwardPieces } from "./forwardPieces";
 import { refusePath } from "./refusePath";
@@ -21,7 +21,7 @@ export function evenLaw(
 ): IAutoMovieStagingResult<ITimingLaw> {
   const { from, to, start, end }: ITimingStretch = stretch;
   const length: number = to - from;
-  const agrees: boolean = start > 0 && Math.abs(start - end) <= SPEED_ROUNDING * start;
+  const agrees: boolean = start > 0 && Math.abs(start - end) <= DURATION_CLOSENESS * start;
   if (ramp === 0 && !agrees)
     return refusePath({
       kind: "conflict",

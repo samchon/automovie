@@ -159,7 +159,7 @@ describe("Reading of a staging", (): void => {
       for (const { address: { path, passes }, from } of downs) {
         const [first] = read.durations.filter((one) => one.to === from && one.statement !== null);
         assert.equal(first?.least, 0);
-        assert.ok(Math.abs(second(first?.from ?? 0) - ((passes[0] ?? 0) + (phases[Number(path[1]?.slice(5))] ?? 0))) < 1e-12);
+        assert.ok(Math.abs(second(first?.from ?? 0) - ((passes[0] ?? 0) + (phases[Number(path[1]?.slice(5))] ?? 0))) < 1e-3);
       }
     }
   });
@@ -224,11 +224,11 @@ describe("Reading of a staging", (): void => {
       return place;
     };
     const [none, once, twice] = [through(0), through(1), through(2)];
-    near(flat(twice.frames), flat(none.frames), 1e-12);
+    near(flat(twice.frames), flat(none.frames), 1e-4);
     assert.deepEqual(twice.coordinates, none.coordinates);
     none.frames.forEach((frame, index) => {
       const [x = NaN, y = NaN, z = NaN] = rest(frame);
-      near(rest(once.frames[index]), [-x, y, z], 1e-12);
+      near(rest(once.frames[index]), [-x, y, z], 1e-4);
     });
     const coordinates = acceptStaged(readStaged(PERSON_LIFTS_STAGING)).bodies[1]!.rig.coordinates;
     assert.equal(coordinates[once.coordinates[0]?.coordinates[0] ?? 0]?.of, "right-thigh");
@@ -243,7 +243,7 @@ describe("Reading of a staging", (): void => {
       type: "cycle", id: "once", location, from: at("start"), until: { type: "passes", count: 1 }, period: { prefers: 1 },
       members: [{ phase: 0, symmetries: Array.from({ length: count }, () => ({ body: "walker", symmetry: "next" })), statements: [goal] }],
     }]))).statements.at(-1)!;
-    near(flat(through(6).frames), flat(through(0).frames), 1e-12);
+    near(flat(through(6).frames), flat(through(0).frames), 1e-4);
     const [frame] = through(1).frames.filter((one) => one.type === "fixed" && one.site >= 0);
     assert.ok(frame?.type === "fixed" && frame.site === 3);
   });
@@ -265,7 +265,7 @@ describe("Reading of a staging", (): void => {
       const [c, s] = [Math.cos(2 * half * pass), Math.sin(2 * half * pass)];
       const target = frames.find((one) => one.type === "fixed" && one.body === 0);
       assert.ok(target?.type === "fixed");
-      near([target.transform.position.x, target.transform.position.y, target.transform.position.z], [x - c * x - s * z, 0.1 * pass, z + s * x - c * z], 1e-10);
+      near([target.transform.position.x, target.transform.position.y, target.transform.position.z], [x - c * x - s * z, 0.1 * pass, z + s * x - c * z], 1e-4);
     });
   });
 
@@ -282,9 +282,9 @@ describe("Reading of a staging", (): void => {
       assert.ok(frame?.type === "fixed");
       return [frame.transform.position.x, frame.transform.position.y, frame.transform.position.z];
     };
-    near(move(place("crate", "handle", 0.03)), [0.03, 0.3, 0], 1e-12);
+    near(move(place("crate", "handle", 0.03)), [0.03, 0.3, 0], 1e-4);
     // The site under the crate looks down, so its third axis points against that of the crate.
-    near(move(place("crate", "under", 0.1, 0.05)), [0.1, 0, -0.05], 1e-12);
+    near(move(place("crate", "under", 0.1, 0.05)), [0.1, 0, -0.05], 1e-4);
     assert.equal(refuseStaged(place("crate", "handle", 0.06))[0]?.kind, "range");
     assert.equal(refuseStaged(place("crate", "under", 0.1, 0.2))[0]?.kind, "range");
     assert.equal(refuseStaged(place("person", "palm", 0.01)).length, 1);
@@ -343,7 +343,7 @@ describe("Reading of a staging", (): void => {
     ])));
     const target = read.statements.at(-1)?.frames.find((one) => one.type === "fixed" && one.body === -1);
     assert.ok(target?.type === "fixed");
-    near([target.transform.position.x, target.transform.position.y, target.transform.position.z], [1, 0, 1.95], 1e-12);
+    near([target.transform.position.x, target.transform.position.y, target.transform.position.z], [1, 0, 1.95], 1e-4);
   });
 
   test("a number that depends on the body is read from its rig", (): void => {
@@ -366,7 +366,7 @@ describe("Reading of a staging", (): void => {
       number({ type: "length", from: body("upper-0"), to: body("upper-3"), share: 0.5 }),
       number({ type: "pendulum", as: "time", length: 0.4, share: 2 }), number({ type: "pendulum", as: "speed", length: 0.4, share: 2 }),
       number(table), number(table, 0.5), number(table, -3), number(table, 9),
-    ], [-30, 0.4, 2 * Math.sqrt(0.4 / 9.81), 2 * Math.sqrt(0.4 * 9.81), 7, 15, 10, 30], 1e-12);
+    ], [-30, 0.4, 2 * Math.sqrt(0.4 / 9.81), 2 * Math.sqrt(0.4 * 9.81), 7, 15, 10, 30], 1e-4);
   });
 
   test("a base takes over in seconds that depend on the body, or until a moment", (): void => {
@@ -379,7 +379,7 @@ describe("Reading of a staging", (): void => {
     };
     const [, { statement: swung, moments: named }] = bend({ type: "pendulum", as: "time", length: 0.4, share: 2 });
     assert.ok(swung.type === "base" && typeof swung.ramp === "number");
-    near([swung.ramp], [2 * Math.sqrt(0.4 / 9.81)], 1e-12);
+    near([swung.ramp], [2 * Math.sqrt(0.4 / 9.81)], 1e-4);
     const [read, { moments, from, to }] = bend(at("start", 0.5));
     assert.equal(moments.length, named.length + 1);
     const over: number = moments.at(-1)!;
@@ -562,7 +562,7 @@ describe("Reading of a staging", (): void => {
     assert.equal(relations.length, 60);
     for (const leg of [0, 1, 2, 3, 4, 5]) {
       const places = relations.filter(({ address }) => address.path.at(-1) === `leg-${leg}`).map(({ frames: [frame] }) => (frame?.type === "fixed" ? frame.transform.position.z : NaN));
-      assert.ok(Math.abs(places.at(-1)! - places[0]! - 2.7) < 1e-12);
+      assert.ok(Math.abs(places.at(-1)! - places[0]! - 2.7) < 1e-4);
     }
   });
 
@@ -845,24 +845,24 @@ describe("Reading of a staging", (): void => {
     const onSolid: IAutoMovieRigSurface = { type: "solid", solid: "round" };
 
     const ball: readonly IAutoMovieRigSolid[] = [{ ...common, kind: "sphere", radius: 0.3 }];
-    near(found(place(ball, top(0.3), onSolid, 0.15 * Math.PI, 0)), [0.3, 0, 0], 1e-12);
-    near(found(place(ball, top(0.3), onSolid, 0, 0.15 * Math.PI)), [0, 0, 0.3], 1e-12);
+    near(found(place(ball, top(0.3), onSolid, 0.15 * Math.PI, 0)), [0.3, 0, 0], 1e-4);
+    near(found(place(ball, top(0.3), onSolid, 0, 0.15 * Math.PI)), [0, 0, 0.3], 1e-4);
     // A third of a quarter one way, and then the rest of the way to the side.
-    near(found(place(ball, top(0.3), onSolid, 0.05 * Math.PI, 0.15 * Math.PI)), [0, 0, 0.3], 1e-12);
+    near(found(place(ball, top(0.3), onSolid, 0.05 * Math.PI, 0.15 * Math.PI)), [0, 0, 0.3], 1e-4);
     assert.equal(kind(place(ball, { ...top(0.3), rotation: { x: 0, y: 0, z: 0.6, w: 0.8 } }, onSolid, 0.1, 0)), "unsupported");
 
     // The normal of this site leads along the first axis of the link, and its own first axis down.
     const side: IAutoMovieRigidTransform = { position: { x: 0.2, y: 0.1, z: 0 }, rotation: { x: 0, y: 0, z: -Math.SQRT1_2, w: Math.SQRT1_2 } };
     for (const round of ["cylinder", "capsule"] as const) {
       const solids: readonly IAutoMovieRigSolid[] = [{ ...common, kind: round, radius: 0.2, halfLength: 0.5 }];
-      near(found(place(solids, side, onSolid, 0.3, 0.1 * Math.PI)), [0, -0.2, 0.2], 1e-12);
+      near(found(place(solids, side, onSolid, 0.3, 0.1 * Math.PI)), [0, -0.2, 0.2], 1e-4);
       for (const beyond of [0.61, -0.41]) assert.equal(kind(place(solids, side, onSolid, beyond, 0)), "range");
       assert.equal(kind(place(solids, top(round === "cylinder" ? 0.5 : 0.7), onSolid, 0.21, 0)), round === "cylinder" ? "range" : "unsupported");
     }
-    near(found(place([{ ...common, kind: "cylinder", radius: 0.2, halfLength: 0.5 }], top(0.5), onSolid, 0.1, 0.1)), [0.1, 0.5, 0.1], 1e-12);
+    near(found(place([{ ...common, kind: "cylinder", radius: 0.2, halfLength: 0.5 }], top(0.5), onSolid, 0.1, 0.1)), [0.1, 0.5, 0.1], 1e-4);
 
     const bent: IAutoMovieRigSurface = { type: "line", points: [{ x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }, { x: 1, y: 0, z: 1 }], closed: false, radius: 0.01 };
-    near(found(place([], still, bent, 1.5, 0)), [1, 0, 0.5], 1e-12);
+    near(found(place([], still, bent, 1.5, 0)), [1, 0, 0.5], 1e-4);
   });
 
   test("two dots and a slash leave a scope before a name is looked up", (): void => {

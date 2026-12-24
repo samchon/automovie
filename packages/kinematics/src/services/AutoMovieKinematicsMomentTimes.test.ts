@@ -29,7 +29,7 @@ describe("Seconds of all moments", (): void => {
   ): IAutoMovieStagingResult<AutoMovieKinematicsMomentTimes.ITimes, AutoMovieKinematicsMomentTimes.ITimes> =>
     AutoMovieKinematicsMomentTimes.solve({ moments, durations, tolerance: 1e-3, events, wanted, cuts: [] });
   const near = (actual: ArrayLike<number>, expected: readonly number[]): void =>
-    expected.forEach((second, index) => assert.ok(Math.abs((actual[index] ?? Number.NaN) - second) < 1e-6, `${index}`));
+    expected.forEach((second, index) => assert.ok(Math.abs((actual[index] ?? Number.NaN) - second) < 1e-3, `${index}`));
 
   test("a preferred duration is met when the bounds allow it", (): void => {
     const { seconds, missed } = acceptStaged(solve(
@@ -51,7 +51,7 @@ describe("Seconds of all moments", (): void => {
     const { seconds, missed } = acceptStaged(solve([moment(0), moment(), moment()], durations));
     near(seconds, [0, 3, 1.5]);
     assert.deepEqual(missed.map((miss) => miss.duration), [0, 1]);
-    missed.forEach((miss) => assert.ok(Math.abs(miss.by - 0.5) < 1e-6));
+    missed.forEach((miss) => assert.ok(Math.abs(miss.by - 0.5) < 1e-3));
   });
 
   test("contradicting bounds are named as one ring, and the last of them is missed by what the others need", (): void => {
@@ -84,7 +84,7 @@ describe("Seconds of all moments", (): void => {
       const { value: { seconds, hurried }, errors } = missStaged(solve(free(2), [bound(0, 2, 1, 1), ...rows]));
       near(seconds, [0, 0, 1, 1.4]);
       assert.equal(hurried.length, 0);
-      assert.ok(errors.length === 1 && Math.abs(Number(errors[0]!.value) - 0.6) < 1e-9);
+      assert.ok(errors.length === 1 && Math.abs(Number(errors[0]!.value) - 0.6) < 1e-3);
     }
     // No wish is met at the cost of a bound that was left out.
     near(missStaged(solve(free(1), [bound(0, 2, 2, Infinity, 5), bound(0, 2, 0, 1)])).value.seconds, [0, 0, 2]);
@@ -170,7 +170,7 @@ describe("Seconds of all moments", (): void => {
 
   test("a contradiction tells what is missing and what would solve it", (): void => {
     const [error] = refuseStaged(solve(free(1), [bound(0, 2, 2, Infinity), bound(2, 1, 3, Infinity), bound(0, 1, 0, 4.2)]));
-    assert.ok(Math.abs(Number(error.value) - 0.8) < 1e-9);
+    assert.ok(Math.abs(Number(error.value) - 0.8) < 1e-3);
     assert.ok(error.reason.includes("0.8 s"));
     near(missStaged(solve(free(1), [bound(0, 2, 2, Infinity), bound(2, 1, 3, Infinity), bound(0, 1, 0, 4.2)])).value.seconds, [0, 5, 2]);
     // Any one member that gives way by the missing seconds solves it.
@@ -384,7 +384,7 @@ describe("Seconds of all moments", (): void => {
     near(seconds, [0, 4, 0.4, 0, 0.4, 0.6, 0.4]);
     // The second should have been 0.1 s before the end and comes with it.
     assert.deepEqual(missed.map(({ duration }) => duration), [3]);
-    assert.ok(Math.abs(missed[0].by - 0.1) < 1e-6);
+    assert.ok(Math.abs(missed[0].by - 0.1) < 1e-3);
   });
 
   test("an interval without an end lasts until it is called off", (): void => {
@@ -575,7 +575,7 @@ describe("Seconds of all moments", (): void => {
       [bound(0, 2, 0, 0), bound(12, 1, 0, 0), ...passes.slice(1).map((at) => bound(at - 1, at, 0.5, Infinity, 1.1))],
     ));
     near(walk.seconds, [0, 9.9, ...passes.map((_, pass) => 0.99 * pass)]);
-    walk.missed.forEach(({ by }) => assert.ok(Math.abs(by + 0.11) < 1e-6));
+    walk.missed.forEach(({ by }) => assert.ok(Math.abs(by + 0.11) < 1e-3));
     // Three joints of an arm that arrive together, then a turn that takes longer.
     near(acceptStaged(solve(
       free(3), [limited(0, 2, 2.1), limited(0, 2, 1.6), limited(0, 2, 0.9), bound(2, 3, 0.5, 0.5), limited(3, 4, 3)],

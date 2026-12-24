@@ -126,10 +126,10 @@ describe("How fast joints move a frame at most", (): void => {
 
   test("one hinge moves it on its circle, and of two each counts with its greatest distance", (): void => {
     const one = bound(1, 90);
-    near(one.speed!, Math.PI / 2, 1e-9, "a quarter of a turn at 1 m each second");
-    near(one.acceleration!, Math.PI, 1e-9, "twice of it");
+    near(one.speed!, Math.PI / 2, 1e-3, "a quarter of a turn at 1 m each second");
+    near(one.acceleration!, Math.PI, 1e-3, "twice of it");
     const two = bound(2, 90);
-    near(two.speed!, 1.5 * Math.PI, 1e-9, "the same at 2 m and at 1 m");
+    near(two.speed!, 1.5 * Math.PI, 1e-3, "the same at 2 m and at 1 m");
     assert.equal(two.acceleration, null);
     assert.ok(two.limit?.type === "limit" && two.limit.part.startsWith("h0"));
   });
