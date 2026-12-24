@@ -26,7 +26,7 @@ export namespace AutoMovieKinematicsBaseLaying {
 
     /**
      * Frames of the movements without some statements, in which a base may state its root.
-     * Absent, none is known, and a base that names one is refused.
+     * Absent, none is known, and a base that names one is left out.
      */
     readonly tracks?: readonly AutoMovieKinematicsFrameReading.ITrack[];
   }
@@ -47,7 +47,7 @@ export namespace AutoMovieKinematicsBaseLaying {
    * that names a frame counts in it, wherever other bases and ways lead that frame.
    * Behind the base the frame lets go of the root, which comes to rest on its way or in
    * the world.
-   * Roots that follow each other in a circle are refused.
+   * Where roots follow each other in a circle, one of them is laid without the others.
    *
    * Coordinates that no base names follow through the couplings of the rig: by a table,
    * by a sum with one value, and as the two last ones of a ring that stays in a plane.
@@ -68,17 +68,23 @@ export namespace AutoMovieKinematicsBaseLaying {
    * and neither has a root without a base and without a way.
    *
    * It solves nothing: no relation and no range is looked at. So the result needs no
-   * rounds and changes only where a key, a moment or a way changes. A base
+   * rounds and changes only where a key, a moment or a way changes.
+   *
+   * What cannot be kept is told by an error, and the curves stand beside it. A base
    * without a ramp whose first value differs from a stated one before it by more than the
-   * tolerance is refused, with the coordinate, the second and both values. A smaller
-   * difference runs out until the next key. Two bases that claim one coordinate at one
-   * time without a ramp are refused. So is a fastest pace that neither
-   * the base nor the rig gives an acceleration, and a rate that its pace cannot take up.
+   * tolerance jumps there. A smaller difference runs out until the next key. Where two bases
+   * claim one coordinate at one time without a ramp, the one that is stated first counts,
+   * and the other one before and behind it. Of two values of one second the first counts.
+   * Keys that their pace cannot join, such as those of a fastest pace without an acceleration
+   * or with a rate that the pace cannot take up, are joined by cubics as those of a keyed
+   * pace. A fastest pace that has too little time keeps its seconds, and its limits give way.
+   * A share without parts goes in even ones. Places in a frame that cannot be followed are
+   * left out.
    *
    * The cost grows with the keys and the passes, and for a root in a moving frame and a
    * ring with the pieces that the tolerance needs.
    */
-  export function lay(props: IProps): IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> {
+  export function lay(props: IProps): IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[], readonly IAutoMovieResolvedPieces[]> {
     return layBases(props);
   }
 }

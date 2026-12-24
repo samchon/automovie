@@ -5,10 +5,10 @@ import type {
   IAutoMovieResolvedStaging,
   IAutoMovieRigFreedom,
   IAutoMovieStagedCurve,
-  IAutoMovieStagingResult,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
+import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { IBaseUse } from "./IBaseUse";
 import type { IBodyBases } from "./IBodyBases";
 import type { IRootAxes } from "./IRootAxes";
@@ -22,14 +22,13 @@ import { readKnot } from "./readKnot";
 import { rootAxes } from "./rootAxes";
 import { statedStart } from "./statedStart";
 
-type IErrors = (IAutoMovieStagingResult<never> & { success: false })["errors"][number][];
-
 /**
- * Lay the bases of one body, with all that is refused of any of them.
+ * Lay the bases of one body, and tell what they miss.
  *
  * @param ground What was laid before, with every body that its root follows, and the frames of
  *   the movements without some statements.
  * @param way What a path or its mass gives its root, or `null`.
+ * @param findings What is told is added here.
  */
 export function layBody(
   ground: {
@@ -40,17 +39,15 @@ export function layBody(
   },
   body: number,
   way: IAutoMovieResolvedPieces | null,
-): IAutoMovieStagingResult<IAutoMovieResolvedPieces> {
+  findings: StagedFinding[],
+): IAutoMovieResolvedPieces {
   const { staging, schedule } = ground;
   const { id, rig, start, from, to } = staging.bodies[body]!;
   const second = (moment: number): number => (Number.isNaN(schedule.seconds[moment]!) ? schedule.seconds[1]! : schedule.seconds[moment]!);
   const life: IAutoMovieMotionInterval = { start: second(from), end: second(to) };
   const axes: IRootAxes = rootAxes(ground, body, way, life.start);
-  const read: IAutoMovieStagingResult<IBodyBases> = readBases(staging, schedule, body, axes);
-  if (!read.success) return read;
-  const bases: IBodyBases = read.value;
+  const bases: IBodyBases = readBases(staging, schedule, body, axes, findings);
 
-  const errors: IErrors = [];
   const still: Float64Array = Float64Array.from(rig.coordinates, (one, index: number): number => start?.values[index] ?? one.rest);
   const coordinates: (IAutoMovieStagedCurve | null)[] = rig.coordinates.map((one, index: number): IAutoMovieStagedCurve | null => {
     const stated = statedStart(staging, body, index);
@@ -66,22 +63,19 @@ export function layBody(
       tolerance: coordinateTolerance(rig, index, staging.staging.tolerance),
       time: staging.staging.tolerance.time,
       uses: bases.coordinates[index]!,
-    });
-    if (!laid.success) errors.push(...laid.errors);
-    if (!laid.success || laid.value === null) return null;
-    if (laid.value instanceof Float64Array) {
-      still[index] = laid.value[0]!;
+    }, findings);
+    if (laid === null) return null;
+    if (laid instanceof Float64Array) {
+      still[index] = laid[0]!;
       return null;
     }
-    still[index] = readKnot(laid.value, life.start, "right").value[0]!;
-    return laid.value;
+    still[index] = readKnot(laid, life.start, "right").value[0]!;
+    return laid;
   });
-  const root = layRoot(staging, body, life, bases, axes, way);
-  if (!root.success) errors.push(...root.errors);
-  if (!root.success || errors.length > 0) return { success: false, value: null, errors };
+  const root = layRoot(staging, body, life, bases, axes, way, findings);
 
   const named: ReadonlySet<number> = new Set(
     bases.coordinates.flatMap((uses: readonly IBaseUse[], index: number): number[] => (uses.length > 0 ? [index] : [])),
   );
-  return { success: true, value: { body, interval: life, ...root.value, ...followCouplings(staging, body, life, named, { coordinates, still }) } };
+  return { body, interval: life, ...root, ...followCouplings(staging, body, life, named, { coordinates, still }) };
 }

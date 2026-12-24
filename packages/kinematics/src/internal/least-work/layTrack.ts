@@ -1,6 +1,7 @@
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
-import type { AutoMovieCompilerSide, IAutoMovieStagedCurve, IAutoMovieStagingResult } from "@automovie/interface";
+import type { AutoMovieCompilerSide, IAutoMovieStagedCurve } from "@automovie/interface";
 
+import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { IBaseTrack } from "./IBaseTrack";
 import type { IBaseUse } from "./IBaseUse";
 import type { ICurveKnot } from "./ICurveKnot";
@@ -15,10 +16,11 @@ import { fitCurve } from "./fitCurve";
 import { foldCurve } from "./foldCurve";
 import { joinUses } from "./joinUses";
 import { knotCurve } from "./knotCurve";
+import { leastWorkFinding } from "./leastWorkFinding";
 import { pacedWay } from "./pacedWay";
+import { partUses } from "./partUses";
 import { placeSeenFrom } from "./placeSeenFrom";
 import { readKnot } from "./readKnot";
-import { refuseLeastWork } from "./refuseLeastWork";
 import { runOut } from "./runOut";
 
 /** The axes in which a track is laid, as one place among others. */
@@ -37,11 +39,15 @@ const STANDING: IPlaceState = {
  * A base in a frame that moves is laid in that frame, with the state seen from there, and
  * is then written in the axes of the track.
  *
+ * What contradicts the state or another base is told, and is played as it is stated. A base
+ * whose frame cannot be followed is left out, and the state goes on.
+ *
+ * @param findings What is told is added here.
  * @returns Its curve, or its value when it never moves. `null` when nothing states one.
  */
-export function layTrack(track: IBaseTrack): IAutoMovieStagingResult<IAutoMovieStagedCurve | Float64Array | null> {
+export function layTrack(track: IBaseTrack, findings: StagedFinding[]): IAutoMovieStagedCurve | Float64Array | null {
   const { kind, life, limits, tolerance } = track;
-  const uses: readonly IBaseUse[] = joinUses(track.uses);
+  const uses: readonly IBaseUse[] = joinUses(partUses(track.name, track.uses, findings));
   const parts: IAutoMovieStagedCurve[] = [];
   let state: ICurveKnot | null =
     track.value === null ? null : { second: life.start, value: track.value, rate: track.rate ?? track.value.map(zero) };
@@ -50,7 +56,6 @@ export function layTrack(track: IBaseTrack): IAutoMovieStagingResult<IAutoMovieS
 
   for (const [index, use] of uses.entries()) {
     const next: IBaseUse | undefined = uses[index + 1];
-    if (next !== undefined && next.interval.start < use.interval.end && next.ramp === 0) return refuseTwice(track, use, next);
     const start: number = Math.max(life.start, use.interval.start);
     const until: number = Math.min(life.end, use.interval.end, next?.interval.start ?? Infinity);
     if (until <= start) continue;
@@ -60,20 +65,22 @@ export function layTrack(track: IBaseTrack): IAutoMovieStagingResult<IAutoMovieS
       state = readKnot(going, start, "left");
     }
     const frame: IPlaceState | string = use.in === null ? STANDING : use.in.read(start, "right");
-    if (typeof frame === "string") return refuseFrame(track, use, start, frame);
+    if (typeof frame === "string") {
+      findings.push(lostFrame(track, use, start, frame));
+      continue;
+    }
     const opens: boolean = start === life.start && track.open;
     const seen: ICurveKnot | null = state === null || use.in === null ? state : carryKnot(kind, placeSeenFrom(frame, STANDING), state);
     // A rate that nobody stated begins with the base, so there the root goes along with the frame.
     const there: ICurveKnot | null = seen !== null && use.in !== null && opens ? { ...seen, rate: seen.rate.map(zero) } : seen;
     const turned: IBaseUse = kind === "attitude" && there !== null ? turnUse(use, there) : use;
-    const paced: IAutoMovieStagingResult<IPacedWay> = pacedWay(
+    const { way: moves, end, last }: IPacedWay = pacedWay(
       track,
       turned,
       // A base that takes over by a ramp keeps its own form, and the ramp takes up the rate that is there.
       there === null || use.ramp > 0 ? use.keys[0]!.value.map(zero) : there.rate,
+      findings,
     );
-    if (!paced.success) return paced;
-    const { way: moves, end, last } = paced.value;
     const tail: IAutoMovieStagedCurve | null = goOn(kind, end, limits.acceleration, last ?? until - end.second);
     const strips: IAutoMovieStagedCurve[] = [moves, tail].filter((strip: IAutoMovieStagedCurve | null): boolean => strip !== null) as IAutoMovieStagedCurve[];
     if (strips.length === 0)
@@ -86,9 +93,11 @@ export function layTrack(track: IBaseTrack): IAutoMovieStagingResult<IAutoMovieS
     const speed: readonly number[] = opens ? own.rate : there === null ? own.value.map(zero) : there.rate;
     const apart: number[] = held.map((value: number, c: number): number => value - own.value[c]!);
     const faster: number[] = speed.map((rate: number, c: number): number => rate - own.rate[c]!);
-    if (use.ramp === 0 && Math.hypot(...apart) > tolerance) return refuseJump(track, use, start, held, own.value);
+    const jumps: boolean = use.ramp === 0 && Math.hypot(...apart) > tolerance;
+    // That a base which gave way to another one jumps where it goes on is told with the reason.
+    if (jumps && !use.yields) findings.push(jumpFinding(track, use, start, held, own.value));
     let played: IAutoMovieStagedCurve = way;
-    if ([...apart, ...faster].some((value: number): boolean => value !== 0)) {
+    if (!jumps && [...apart, ...faster].some((value: number): boolean => value !== 0)) {
       const key: number = use.keys.find(({ second }): boolean => second > start)?.second ?? use.interval.end;
       const ends: number = use.ramp > 0 ? start + use.ramp : key;
       played = addCurves(
@@ -100,7 +109,13 @@ export function layTrack(track: IBaseTrack): IAutoMovieStagingResult<IAutoMovieS
       );
     }
     const carried: IAutoMovieStagedCurve | string = carryUse(track, use, played, start, until);
-    if (typeof carried === "string") return refuseFrame(track, use, start, carried);
+    if (typeof carried === "string") {
+      findings.push(lostFrame(track, use, start, carried));
+      continue;
+    }
+    // Before its first piece a curve has the value of that piece, so what stands before a jump is written.
+    if (jumps && parts.length === 0 && state !== null && start > state.second)
+      parts.push(knotCurve(kind, [{ ...state, rate: state.rate.map(zero) }, { second: start, value: state.value, rate: state.rate.map(zero) }]));
     parts.push(carried);
     state = readKnot(carried, until, "left");
     // Behind its last key a base has come to rest or is about to. Before it, it is cut. A
@@ -108,10 +123,7 @@ export function layTrack(track: IBaseTrack): IAutoMovieStagingResult<IAutoMovieS
     going = use.in === null && until >= end.second ? played : goOn(kind, state, limits.acceleration, last ?? until - start);
   }
   if (going !== null && state !== null && life.end > state.second) parts.push(cutCurve(going, state.second, life.end));
-  return {
-    success: true,
-    value: parts.length > 0 ? foldCurve(chainCurves(parts)) : state === null ? null : Float64Array.from(state.value),
-  };
+  return parts.length > 0 ? foldCurve(chainCurves(parts)) : state === null ? null : Float64Array.from(state.value);
 }
 
 function zero(): number {
@@ -163,38 +175,28 @@ function turnUse(use: IBaseUse, { value }: ICurveKnot): IBaseUse {
   };
 }
 
-function refuseFrame(track: IBaseTrack, use: IBaseUse, second: number, reason: string): IAutoMovieStagingResult<never> {
-  return refuseLeastWork("AutoMovieKinematicsBaseLaying.lay", {
+function lostFrame(track: IBaseTrack, use: IBaseUse, second: number, reason: string): StagedFinding {
+  return leastWorkFinding("AutoMovieKinematicsBaseLaying.lay", {
     kind: "unsupported",
     value: `${second} s`,
     expected: "A frame that the bases and the ways of other bodies place while the base lasts",
-    reason: `${use.name} states ${track.name} from ${second} s on in a frame that cannot be followed. ${reason}`,
+    reason: `${use.name} states ${track.name} from ${second} s on in a frame that cannot be followed, so it is left out. ${reason}`,
     fix: "State the root in a frame that a base, a way or the world places, or keep the body of that frame fixed.",
   });
 }
 
-function refuseTwice(track: IBaseTrack, first: IBaseUse, second: IBaseUse): IAutoMovieStagingResult<never> {
-  return refuseLeastWork("AutoMovieKinematicsBaseLaying.lay", {
-    kind: "conflict",
-    value: `${second.interval.start} s`,
-    expected: "One base at a time for each coordinate, or a ramp over which the later one takes over",
-    reason: `${first.name} and ${second.name} both state ${track.name} from ${second.interval.start} to ${Math.min(first.interval.end, second.interval.end)} s.`,
-    fix: `End ${first.name} where ${second.name} begins, or give ${second.name} a ramp.`,
-  });
-}
-
-function refuseJump(
+function jumpFinding(
   track: IBaseTrack,
   use: IBaseUse,
   second: number,
   before: readonly number[],
   after: readonly number[],
-): IAutoMovieStagingResult<never> {
-  return refuseLeastWork("AutoMovieKinematicsBaseLaying.lay", {
+): StagedFinding {
+  return leastWorkFinding("AutoMovieKinematicsBaseLaying.lay", {
     kind: "conflict",
     value: after.join(", "),
     expected: `${before.join(", ")} within ${track.tolerance}, which ${track.name} has at ${second} s`,
-    reason: `${use.name} begins with ${after.join(", ")} for ${track.name} at ${second} s, where it is ${before.join(", ")}. A played motion has no jump.`,
+    reason: `${use.name} begins with ${after.join(", ")} for ${track.name} at ${second} s, where it is ${before.join(", ")}. It jumps there.`,
     fix: `Give ${use.name} a ramp, or begin it with the value that is there.`,
   });
 }

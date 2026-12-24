@@ -3,13 +3,15 @@ import type {
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedStaging,
   IAutoMovieStagedCurve,
-  IAutoMovieStagingResult,
 } from "@automovie/interface";
 
+import type { StagedFinding } from "../staged-answers/StagedFinding";
+import type { IBaseTrack } from "./IBaseTrack";
 import type { IBodyBases } from "./IBodyBases";
+import type { IPlaceState } from "./IPlaceState";
 import type { IRootAxes } from "./IRootAxes";
 import { layTrack } from "./layTrack";
-import { refuseLeastWork } from "./refuseLeastWork";
+import { leastWorkFinding } from "./leastWorkFinding";
 import { rideTrack } from "./rideTrack";
 import { rootTracks } from "./rootTracks";
 import { standCurve } from "./standCurve";
@@ -20,7 +22,10 @@ type IRoot = Pick<IAutoMovieResolvedPieces, "holder" | "place" | "attitude">;
 /**
  * Lay the root of a body by its bases, along its way when it has one.
  *
- * Without a base the way counts by itself, and a root with neither has no curve.
+ * Without a base the way counts by itself, and a root with neither has no curve. One whose
+ * begin nobody states stands from the begin on where its first base sets it.
+ *
+ * @param findings What is told is added here.
  */
 export function layRoot(
   staging: IAutoMovieResolvedStaging,
@@ -29,28 +34,33 @@ export function layRoot(
   bases: IBodyBases,
   axes: IRootAxes,
   way: IAutoMovieResolvedPieces | null,
-): IAutoMovieStagingResult<IRoot> {
+  findings: StagedFinding[],
+): IRoot {
   if (bases.place.length === 0)
-    return { success: true, value: { holder: way?.holder ?? -1, place: way?.place ?? null, attitude: way?.attitude ?? null } };
-  const refuse = (reason: string): IAutoMovieStagingResult<never> =>
-    refuseLeastWork("AutoMovieKinematicsBaseLaying.lay", {
+    return { holder: way?.holder ?? -1, place: way?.place ?? null, attitude: way?.attitude ?? null };
+  const { id, start } = staging.bodies[body]!;
+  const tell = (reason: string): void => {
+    const finding: StagedFinding = leastWorkFinding("AutoMovieKinematicsBaseLaying.lay", {
       kind: "unsupported",
       value: `${life.start} s`,
       expected: "A root that has a place at the begin and all along its way",
-      reason: `The root of ${staging.bodies[body]!.id} is moved by ${bases.place[0]!.name} and has no place. ${reason}`,
+      reason: `The root of ${id} is moved by ${bases.place[0]!.name} and has no place of its own there. ${reason}`,
       fix: "State the start of the body, and lay what carries it.",
     });
-  if (typeof axes.start === "string") return refuse(axes.start);
+    // Where no start is stated, nothing that is stated is missed.
+    findings.push(start === null ? { ...finding, kind: "missing", severity: "warning" } : finding);
+  };
+  const begins: IPlaceState | null = typeof axes.start === "string" ? null : axes.start;
+  if (typeof axes.start === "string") tell(axes.start);
 
-  const curves: IAutoMovieStagedCurve[] = [];
-  for (const track of rootTracks(staging, body, life, axes.start, bases)) {
-    const laid = layTrack(track);
-    if (!laid.success) return laid;
-    const own: IAutoMovieStagedCurve | Float64Array = laid.value ?? Float64Array.from(track.value!);
+  const [place, attitude] = rootTracks(staging, body, life, begins, bases).map((track: IBaseTrack): IAutoMovieStagedCurve | null => {
+    const own: IAutoMovieStagedCurve | Float64Array | null = layTrack(track, findings);
+    if (own === null) return null;
     const curve: IAutoMovieStagedCurve = own instanceof Float64Array ? standCurve(track.kind, own, life) : own;
     const ridden: IAutoMovieStagedCurve | string = way === null ? curve : rideTrack(track, curve, way, life);
-    if (typeof ridden === "string") return refuse(ridden);
-    curves.push(ridden);
-  }
-  return { success: true, value: { holder: way?.holder ?? -1, place: curves[0]!, attitude: curves[1]! } };
+    if (typeof ridden !== "string") return ridden;
+    tell(ridden);
+    return null;
+  });
+  return { holder: way?.holder ?? -1, place: place ?? way?.place ?? null, attitude: attitude ?? way?.attitude ?? null };
 }

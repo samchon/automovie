@@ -2,6 +2,7 @@ import type { IAutoMovieResolvedPieces, IAutoMovieStagingResult } from "@automov
 
 import type { ICarriedBases } from "./ICarriedBases";
 import type { IMovement } from "./IMovement";
+import type { IPasses } from "./IPasses";
 import type { ITimed } from "./ITimed";
 import { EMPTY_OUTSIDE } from "./EMPTY_OUTSIDE";
 import { carryBases } from "./carryBases";
@@ -35,13 +36,13 @@ export function layBase(timed: ITimed): IAutoMovieStagingResult<ILaidBase> {
   // The ways to come hang on the seconds alone, so their number is known from the first answer on.
   const { rounds } = ways.value;
   for (let round: number = 0; round < rounds; ++round) {
-    const below: IAutoMovieStagingResult<IStatedLayer> = layStated(timed, `${id}/carried/${round}`, ways.value.carried);
+    const below: IAutoMovieStagingResult<IStatedLayer> = layStated(timed, `${id}/carried/${round}`, ways.value.carried, null);
     if (!below.success) return below;
     ways = carryBases(timed, overlayAdded(below.value.stated, below.value.added));
   }
   // What an earlier answer has missed may be there in the last one.
   findingsOf(ways).forEach((finding) => timed.passes.tell(finding));
-  const laid: IAutoMovieStagingResult<IStatedLayer> = layStated(timed, id, ways.value.carried);
+  const laid: IAutoMovieStagingResult<IStatedLayer> = layStated(timed, id, ways.value.carried, (finding) => timed.passes.tell(finding));
   if (!laid.success) return laid;
   const { stated, added } = laid.value;
   const stood: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = keepLocks(timed, overlayAdded(stated, added));
@@ -56,15 +57,20 @@ export function layBase(timed: ITimed): IAutoMovieStagingResult<ILaidBase> {
   };
 }
 
-/** Lay the bases over the ways of their roots, then what runs at a rate, and find what is added. */
-function layStated(timed: ITimed, unit: string, carried: readonly IAutoMovieResolvedPieces[]): IAutoMovieStagingResult<IStatedLayer> {
+/**
+ * Lay the bases over the ways of their roots, then what runs at a rate, and find what is added.
+ *
+ * @param tell Is given what the bases miss, or `null` when a later answer tells it.
+ */
+function layStated(
+  timed: ITimed,
+  unit: string,
+  carried: readonly IAutoMovieResolvedPieces[],
+  tell: ((finding: IPasses.IFinding) => void) | null,
+): IAutoMovieStagingResult<IStatedLayer> {
   const { passes, staging, schedule, tracks } = timed;
-  const based: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = locateFindings(
-    staging,
-    staging.statements,
-    passes.layBase(unit, { staging, schedule, carried, tracks }),
-  );
-  if (!based.success) return based;
+  const based = passes.layBase(unit, { staging, schedule, carried, tracks });
+  if (tell) findingsOf(locateFindings(staging, staging.statements, based)).forEach(tell);
   const stated: IAutoMovieResolvedPieces[] = [];
   for (const entry of based.value) {
     let own: IAutoMovieResolvedPieces = entry;

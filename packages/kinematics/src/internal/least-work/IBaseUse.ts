@@ -9,11 +9,17 @@ import type { IMovingPlace } from "./IMovingPlace";
 
 /** What one base says about one coordinate, or about the place or the attitude of a root. */
 export interface IBaseUse {
-  /** Its name for a refusal. */
+  /** Its name for a finding. */
   readonly name: string;
+
+  /** Where its statement stands in the staging. */
+  readonly order: number;
 
   /** Seconds in which it counts. */
   readonly interval: IAutoMovieMotionInterval;
+
+  /** Whether it begins only where another base ends that had the time before, which is told already. */
+  readonly yields: boolean;
 
   /** Seconds over which it takes over from what was there, 0 for none. */
   readonly ramp: number;

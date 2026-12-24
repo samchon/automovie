@@ -1,31 +1,39 @@
-import type { IAutoMovieStagingResult } from "@automovie/interface";
-
+import type { StagedFinding } from "../staged-answers/StagedFinding";
+import type { IBaseKey } from "./IBaseKey";
 import type { IBaseTrack } from "./IBaseTrack";
 import type { IBaseUse } from "./IBaseUse";
 import type { IPacedWay } from "./IPacedWay";
 import { easedWay } from "./easedWay";
 import { keyedWay } from "./keyedWay";
-import { refuseLeastWork } from "./refuseLeastWork";
+import { leastWorkFinding } from "./leastWorkFinding";
 import { timedWay } from "./timedWay";
 
 /**
  * Lay the keys of one base by its pace.
  *
+ * Keys that their pace cannot join are told, and are joined by cubics that meet every value
+ * and every rate that is stated.
+ *
  * @param from Rate that is there at the first key.
+ * @param findings What is told is added here.
  */
-export function pacedWay(track: Pick<IBaseTrack, "kind" | "limits" | "tolerance" | "time">, use: IBaseUse, from: readonly number[]): IAutoMovieStagingResult<IPacedWay> {
-  const { name, interval, pace, keys } = use;
+export function pacedWay(track: Pick<IBaseTrack, "kind" | "limits" | "tolerance" | "time">, use: IBaseUse, from: readonly number[], findings: StagedFinding[]): IPacedWay {
+  const { name, interval, pace } = use;
+  let keys: readonly IBaseKey[] = use.keys;
   const waits: boolean = keys[0]!.second > interval.start;
-  if (waits && keys[0]!.rate?.some((rate: number): boolean => rate !== 0))
-    return refuseLeastWork("AutoMovieKinematicsBaseLaying.lay", {
+  if (waits && keys[0]!.rate?.some((rate: number): boolean => rate !== 0)) {
+    findings.push(leastWorkFinding("AutoMovieKinematicsBaseLaying.lay", {
       kind: "conflict",
-      value: keys[0]!.rate[0],
+      value: keys[0]!.rate![0],
       expected: "A first key at the begin of its base, or no rate at it",
       reason: `${name} begins at ${interval.start} s and keeps its first value until its first key at ${keys[0]!.second} s, so it has no rate there.`,
       fix: "Begin the base at its first key, or leave the rate of that key out.",
-    });
+    }));
+    keys = [{ ...keys[0]!, rate: null }, ...keys.slice(1)];
+  }
   const start: readonly number[] = waits ? keys[0]!.value.map((): number => 0) : from;
-  if (pace.type === "keyed") return { success: true, value: keyedWay(track.kind, keys, start) };
-  if (pace.type === "eased") return easedWay(track.kind, keys, pace, start);
-  return timedWay(track, use, pace, start);
+  const paced: IPacedWay | null = pace.type === "keyed" ? null
+    : pace.type === "eased" ? easedWay(track.kind, keys, pace, start, findings)
+      : timedWay(track, { name, keys }, pace, start, findings);
+  return paced ?? keyedWay(track.kind, keys, start);
 }
