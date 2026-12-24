@@ -42,7 +42,7 @@ type IArms = Partial<Record<AutoMovieHumanSide, handAt.IPlace>>;
 /** From the back, with the arms somewhere, and a rest at the end. */
 function lying(name: string, { arms, ...roll }: Pick<rollWay.IRoll, "turns" | "x" | "seconds"> & { readonly arms: IArms }, also: readonly IAutoMovieStagingStatement[]): IStagedCase {
   return companyCase(name, {
-    seconds: roll.seconds + RESTS, persons: [], things: () => [liesOnBack.placed({ id: "a", person: "m-average", at: { x: 0, y: 0, z: 0 } })],
+    seconds: roll.seconds + RESTS, persons: [], things: (person) => [liesOnBack.placed({ id: "a", person, at: { x: 0, y: 0, z: 0 } })],
     does: () => [
       rollWay.over({ ...roll, id: "rolls", from: STAGE_START, z: 0, rests: RESTS, stays: true }), rollWay.level(["rolls/begin", "rolls/rested"], 25), ...also,
       ...SIDES.flatMap((side) => {

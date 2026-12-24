@@ -63,9 +63,9 @@ const NONE = { type: "held", value: 0 } as const;
 function rests(name: string, seconds: number, does: companyCase.ICompany["does"], stays: number = 0): IStagedCase {
   return companyCase(name, {
     seconds: LIES + seconds, persons: [],
-    things: () => [
+    things: (person) => [
       placeModel({ declaration: AutoMovieArchetypeBed.create({ location: here(), id: "bed", kind: "single", height: HEIGHT, mass: 40, thickness: 0.2 }, 1), at: { x: CENTRE, y: 0, z: 0 }, fixed: true }),
-      placeSitter({ id: "a", person: "m-average", on: { x: EDGE, y: HEIGHT, z: Z }, facing: -90 }),
+      placeSitter({ id: "a", person, on: { x: EDGE, y: HEIGHT, z: Z }, facing: -90 }),
     ],
     does: () => [lies(stays), rollWay.onSide("right", "lies/aside"), rollWay.level("lies/held", 25), seen.past("hips", "neck", seen.AHEAD, "lies/held", { least: 0.35 }), ...does()],
   });
