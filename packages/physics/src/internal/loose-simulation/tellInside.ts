@@ -4,8 +4,8 @@ import type { ILooseCase } from "./ILooseCase";
 import type { ILooseStep } from "./ILooseStep";
 
 /**
- * Tell once for each rigid body and field that its centre came inside the body, where the pull on the
- * shape is not calculated and that on an even ball of the same volume is taken.
+ * Tell once for each rigid body and field that its centre came within a link whose solids bound no volume,
+ * where the mass is assumed to lie at the centre of mass.
  */
 export function tellInside({ rigids, report }: ILooseCase, { state, second }: ILooseStep): void {
   for (const [number, { body, link, shape, outside }] of rigids.entries())
@@ -14,6 +14,6 @@ export function tellInside({ rigids, report }: ILooseCase, { state, second }: IL
       if (type !== "inside" || report.knows(key)) continue;
       if (!(over(second, writeRoot(shape, second, state.rigids.subarray(STATE * number, STATE * (number + 1)), 1)) > 0)) continue;
       report.once(key);
-      report.tell("uncalculated", [statement, second], "a centre outside the body", `The centre of the field of statement ${statement} is inside link ${link} of body ${body} at second ${second}. The pull on its shape is not calculated there, and that on an even ball of its volume is taken.`, "Keep the body away from the centre, or give the field an even part alone.");
+      report.tell("missing", [statement, second], "solids that bound a volume", `The centre of the field of statement ${statement} is within link ${link} of body ${body} at second ${second}, and no solid of that link bounds a volume, so nothing tells how its mass is spread. It is assumed to lie at the centre of mass.`, "Close a mesh of the link, or give it a solid with a volume.");
     }
 }

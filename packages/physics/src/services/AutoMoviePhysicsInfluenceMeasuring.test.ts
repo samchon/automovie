@@ -154,7 +154,7 @@ describe("Forces along a known movement", (): void => {
     assert.ok(Math.abs(parted[0].second - (0.8 - Math.sqrt(0.005))) < 1e-9);
   });
 
-  test("a centre inside a link and a mass that nobody knows are told beside the forces", (): void => {
+  test("a centre inside a link pulls what lies nearer, and a mass that nobody knows is told", (): void => {
     const ball = { kind: "sphere", id: "ball", material: "wood", radius: 0.1, transform: { position: zero, rotation: still } } as const;
     const ask = (mass: number | null, law: AutoMoviePhysicsInfluencePreparing.ILaw): AutoMoviePhysicsInfluenceMeasuring.IMeasured & { readonly told: ReturnType<typeof AutoMoviePhysicsInfluenceMeasuring.measure> } => {
       const measured = AutoMoviePhysicsInfluenceMeasuring.measure({
@@ -166,8 +166,8 @@ describe("Forces along a known movement", (): void => {
     // It passes 0.05 m beside the centre, where an even ball is pulled by half of what its
     // surface is. Outside of it the law is that of a point.
     const field = ask(1, { ...base, type: "field", on: [0], in: world, even: null, central: 1 });
-    assert.ok(!field.told.success);
-    assert.deepEqual(field.told.errors.map(({ kind }) => kind), ["uncalculated"]);
+    assert.ok(field.told.success);
+    assert.deepEqual(field.told.warnings ?? [], []);
     const pull = new Float64Array(3);
     for (const [second, expected] of [[1, 0.05 / 0.001], [0, 0.05 / Math.sqrt(1.0025) ** 3]] as const) {
       Cubic.readStagedCurve(field.applied[0].force, second, "right", pull);

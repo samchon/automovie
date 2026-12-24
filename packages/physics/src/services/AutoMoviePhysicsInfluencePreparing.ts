@@ -188,7 +188,10 @@ export namespace AutoMoviePhysicsInfluencePreparing {
       /** Even part, metres per second squared, or `null`. */
       readonly even: IAutoMovieVector3 | null;
 
-      /** Pull to the centre that falls with the squared distance. 0 for none. */
+      /**
+       * Pull to the centre that falls with the squared distance. 0 for none. It pulls every part of
+       * the volume of a link, also when the centre lies inside.
+       */
       readonly central: number;
     }
 
@@ -253,8 +256,8 @@ export namespace AutoMoviePhysicsInfluencePreparing {
 
     /**
      * What it bounds. A tie `parts` at its bound and is released by whoever moves the body.
-     * When the centre of a field is `inside` a link, the pull is that on an even ball of the
-     * volume of the link and no longer that on its shape.
+     * When the centre of a field is `inside` the bounds of a link whose solids bound no volume, the
+     * pull is that on a point at its centre of mass, since nothing tells how its mass is spread.
      */
     readonly type: "parts" | "inside";
 

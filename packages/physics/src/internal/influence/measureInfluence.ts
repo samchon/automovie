@@ -83,7 +83,7 @@ export function measureInfluence(
       : own.type === "force" && own.moment ? tolerance * Math.sqrt(own.moment.x ** 2 + own.moment.y ** 2 + own.moment.z ** 2) : Infinity;
     const limits: readonly number[] = law.links.flatMap(() => [limit, turn]);
 
-    /** The first reading at which the centre of a field was inside a link. */
+    /** The first reading at which the centre of a field was within a link without a volume. */
     const within: (readonly [link: number, second: number])[] = [];
     const wrench: Float64Array = new Float64Array(6 * links.length);
     const read = (second: number, out: Float64Array): void => {
@@ -136,7 +136,7 @@ export function measureInfluence(
       if (second !== null) entered.push({ second, statement: law.statement, body: number });
     }
     for (const [link, second] of within)
-      told.push(createFinding(PRODUCER, "uncalculated", [law.statement, number, link, second], "a centre outside the link", `The centre of the field of statement ${law.statement} is inside link ${link} of body ${number} at second ${second}. The pull on its shape is not calculated there, and that on an even ball of its volume is given.`, "Keep the body away from the centre, or give the field an even part alone."));
+      told.push(createFinding(PRODUCER, "missing", [law.statement, number, link, second], "solids that bound a volume", `The centre of the field of statement ${law.statement} is within link ${link} of body ${number} at second ${second}, and no solid of that link bounds a volume, so nothing tells how its mass is spread. It is assumed to lie at the centre of mass.`, "Close a mesh of the link, or give it a solid with a volume."));
     if (fit.miss)
       told.push(createFinding(PRODUCER, "missed", [law.statement, number, fit.miss.second, fit.miss.error], "an error of 1 as a multiple of the allowed one", `The force of statement ${law.statement} on body ${number} is missed by ${fit.miss.error} times the allowed error near second ${fit.miss.second}. The nearest curve is given.`, "Allow a greater error, or smooth what jumps there."));
 

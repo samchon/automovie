@@ -70,7 +70,7 @@ export function walkFlight(given: IFlightCase, begin: Float64Array, start: numbe
   /** Solids that are not tested until the body was so far from them. */
   const near: Map<number, { readonly gap: number; readonly held: boolean }> = new Map();
   const passed: Set<number> = new Set();
-  /** Statements whose centre the body was inside. */
+  /** Statements whose centre was within the body where that has no volume. */
   const within: Set<number> = new Set();
   /** A speed that shifts the place by less than the error over all of the time is none. */
   const still: number = distance / (end - start);
@@ -272,7 +272,7 @@ export function walkFlight(given: IFlightCase, begin: Float64Array, start: numbe
       const second: number | null = limit.type === "inside" && !within.has(statement) ? findPassed(limit, to) : null;
       if (second === null) continue;
       within.add(statement);
-      report.tell("uncalculated", [statement, second], "a centre outside the body", `The centre of the field of statement ${statement} is inside the body at second ${second}. The pull on its shape is not calculated there, and that on an even ball of its volume is taken.`, "Keep the body away from the centre, or give the field an even part alone.");
+      report.tell("missing", [statement, second], "solids that bound a volume", `The centre of the field of statement ${statement} is within the body at second ${second}, and its solids there bound no volume, so nothing tells how its mass is spread. It is assumed to lie at the centre of mass.`, "Close a mesh of the body, or give it a solid with a volume.");
     }
     const own: Float64Array = new Float64Array(STATE);
     way.read(to, own);

@@ -31,8 +31,8 @@ export interface IInfluenceLaw {
   readonly carry: IInfluenceLaw.ICarry | null;
 
   /**
-   * The link that a point is deepest inside of where its law only holds outside, and metres
-   * of that depth. Not above 0 while it is outside of every link.
+   * Of the links whose solids bound no volume, the one within whose bounds the centre of a field is
+   * deepest, and metres of that depth. Not above 0 while it is outside of all of them.
    */
   readonly inside: ((second: number, links: readonly Float64Array[]) => readonly [link: number, depth: number]) | null;
 

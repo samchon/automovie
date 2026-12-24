@@ -303,13 +303,26 @@ describe("Forces as a function of the state", (): void => {
       assert.equal(assumed.warnings?.[0]?.kind, "missing");
       near(read(assumed.value, state())[0], 2 * mass, 1e-9);
     }
-    // Its limit tells how deep the centre is inside of a link.
-    const reader = prepare([sphere(0.5)], [field({ central: 40 })]);
+    // Inside of a ball only what lies nearer to its middle than the centre of the field pulls.
+    const whole = prepare([sphere(0.5)], [field({ central: 40 })]);
+    assert.deepEqual(whole.limits, []);
+    near(read(whole, state([0.2, 0, 0]))[0], (-40 * 0.2) / 0.125, 1e-9);
+    near(read(whole, state([0.9, 0, 0]))[0], -40 / 0.81, 1e-9);
+    // A long block whose end is nearer to the centre is turned towards it, by no more than it is pulled.
+    const block = read(prepare([box(1, 0.1, 0.1)], [field({ central: 40 })]), state([1, 0.5, 0]));
+    assert.ok(block[0] < 0 && block[1] < 0 && block[5] > 0);
+    // The line of the pull runs through the centre of the field: the moment about the root is (0 - r) x F.
+    near(block[5], -1 * block[1] + 0.5 * block[0], 1e-9);
+    // Where no solid bounds a volume the limit tells how deep the centre is within the link.
+    const shell: IAutoMovieRigSolid = {
+      ...at, kind: "mesh", id: "shell", closed: false, positions: Float64Array.of(-0.5, 0, 0, 0.5, 0, 0, 0, 0.5, 0, 0, -0.5, 0), indices: Uint32Array.of(0, 1, 2, 1, 0, 3),
+    };
+    const reader = prepare([shell], [field({ central: 40 })]);
     const [limit] = reader.limits;
     assert.equal(limit.type, "inside");
     near(limit.over(1, state([0.2, 0, 0])), 0.3, 1e-12);
     near(limit.over(1, state([0.9, 0, 0])), -0.4, 1e-12);
-    near(read(reader, state([0.2, 0, 0]))[0], (-40 * 0.2) / 0.125, 1e-9);
+    near(read(reader, state([0.2, 0, 0]))[0], -40 / 0.04, 1e-9);
   });
 
   test("a cord pulls only when it is too long, alike in all its parts", (): void => {
