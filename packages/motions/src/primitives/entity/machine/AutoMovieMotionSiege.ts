@@ -111,8 +111,9 @@ export namespace AutoMovieMotionSiege {
     /**
      * The point the stone flies through; the pouch's own throw when absent.
      *
-     * @todo Waits for a refusal of an aim that the beam's own throw misses.
-     *   Today the aim replaces the speed the beam gives, whatever its masses.
+     * @todo The compiler lacks a finding that names an aim which the beam's own throw misses.
+     *   Until then the aim replaces the speed that the beam gives, whatever its masses, and the
+     *   stone flies through it untold.
      */
     aim?: ITrebuchetAim;
 
