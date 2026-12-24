@@ -39,6 +39,7 @@ import { readPairs } from "./readPairs";
 import { readRigidFrame } from "./readRigidFrame";
 import { readTies } from "./readTies";
 import { readWetting } from "./readWetting";
+import { shareLoad } from "./shareLoad";
 import { turnPieces } from "./turnPieces";
 import { writeBends } from "./writeBends";
 import { writeCurls } from "./writeCurls";
@@ -66,8 +67,8 @@ const RATIO: number = 2;
 const CALM: number = 5;
 
 /**
- * Make one step of everything that is loose: places, attitudes, pulls and touches at its end
- * in one system.
+ * Make one step of all cords and rigid bodies: places, attitudes, pulls and touches at its end
+ * in one system. Sheets and volumes only go on with their speeds here, and {@link sweepMeshes} moves them behind it.
  *
  * Everything that leads is read at the end of the step, so nothing is predicted. The step
  * looks back over two places and two speeds. After a jump it looks back over one.
@@ -108,7 +109,7 @@ export function stepLoose(
   budget: { left: number },
   lasts: number | null = null,
 ): ILooseStep | number {
-  const { cords, masses, pieces, movers, carriers, solids, rigids, holds, gives, distance, angle } = one;
+  const { cords, masses, strung, pieces, movers, carriers, solids, rigids, holds, gives, distance, angle } = one;
   const length: number = end - second;
   const latched: ReadonlySet<number> = listLatched(one, from.turns, second);
   const earlier: ReadonlySet<number> = listLatched(one, from.turnsBefore, second - from.step);
@@ -186,7 +187,7 @@ export function stepLoose(
   follow();
   /** Operations of the next round. The first one has listed the pairs too. */
   let cost: number = 100 * (span.pairs.length + span.meets.length);
-  const each: number = elimination.work + 100 * masses.length + 2000 * rigids.length + 400 * (pairs.length + laps.length) + 4000 * meets.length + 2000 * one.relations.length;
+  const each: number = elimination.work + 100 * strung + 2000 * rigids.length + 400 * (pairs.length + laps.length) + 4000 * meets.length + 2000 * one.relations.length;
   while (change > SETTLED * distance) {
     if (round === lasts) break;
     if (lasts === null && (round === ROUNDS || grown === 3)) return change;
@@ -211,7 +212,7 @@ export function stepLoose(
     ({ turns, grips } = joined);
     holding = [...kept.loads, ...turned];
     depth = Math.max(kept.depth, joined.depth);
-    touches = writeTouches(one, system, pairs, places, states, from, frames, readPairs(one, pairs, places, states, end), length, old, reach, held, left);
+    touches = writeTouches(one, system, pairs, places, states, from, frames, readPairs(one, pairs, places, states, end), length, old, reach, held, left, stop);
     lapped = writeLaps(one, span.weave, system, laps, places, from, length, old, reach, glued);
     nears = readMeets(one, meets, places, states, end, from.spots);
     ({ hits, lying, rolls } = writeMeets(one, system, nears, states, from, frames, length, stop, reach, opens, stuck));
@@ -326,8 +327,13 @@ export function stepLoose(
     return [...new Set(all.filter((spot) => spot.kind !== "lies" && isPoint(spot)).map(({ a, b }) => a * solids.length + b))].sort((a, b) => a - b).join();
   }
 
+  /** Whether a mark is that of a cord. Those of sheets and volumes are written behind this step. */
+  function isStrung(slot: number): boolean {
+    const item: number = Math.floor(slot / solids.length);
+    return item < strung || item >= masses.length;
+  }
   const changed: boolean = switched || woven.changed || parted.length > 0 || snapped.length > 0 || loosened.length > 0 || freed.length > 0 || pairsOf(spots) !== pairsOf(from.spots)
-    || marks.some((mark, slot) => (mark % 2 > 0) !== (from.marks[slot] % 2 > 0));
+    || marks.some((mark, slot) => (mark % 2 > 0) !== (from.marks[slot] % 2 > 0) && isStrung(slot));
   /** Whether the friction of a touch jumps behind this step. The force there is another one, and the parts that touch are the same. */
   const turned: boolean = woven.turns || [touches, hits, rolls].some((all: readonly { readonly turns: boolean }[]) => all.some(({ turns: other }) => other));
   // A step that looks back over one place has no jump behind it, only a lower order.
@@ -341,7 +347,7 @@ export function stepLoose(
   });
   let error: number | null = null;
   if (calm === CALM) {
-    error = measureStep(rates, from.rates, length, from.step, 1);
+    error = measureStep(rates.subarray(0, 3 * strung), from.rates.subarray(0, 3 * strung), length, from.step, 1);
     for (const number of rigids.keys())
       for (const [at, size] of [[6 * number, 1], [6 * number + 3, distance / angle]])
         error = Math.max(error, measureStep(gains.subarray(at, at + 3), from.gains.subarray(at, at + 3), length, from.step, size));
@@ -349,14 +355,9 @@ export function stepLoose(
 
   const loads: readonly ILooseLoad[] = [
     ...holding, ...touches.map(({ load }) => load),
-    ...hits.flatMap(({ meet: { a, b, rule: { statement } }, force: [x, y, z], place: point }): readonly ILooseLoad[] => [
-      { statement, mover: carriers[a], rigid: solids[a].rigid, force: [x, y, z], point }, { statement, mover: carriers[b], rigid: solids[b].rigid, force: [-x, -y, -z], point },
-    ]),
-    ...rolls.flatMap(({ meet: { a, b, rule: { statement } }, moment: [x, y, z], place: point }): readonly ILooseLoad[] => [
-      { statement, mover: carriers[a], rigid: solids[a].rigid, force: [0, 0, 0], moment: [x, y, z], point },
-      { statement, mover: carriers[b], rigid: solids[b].rigid, force: [0, 0, 0], moment: [-x, -y, -z], point },
-    ]),
-    ...one.ties.map(({ point, mover }): ILooseLoad => ({
+    ...hits.flatMap(({ meet, force, place: point }) => shareLoad(one, meet, { force, point })),
+    ...rolls.flatMap(({ meet, moment, place: point }) => shareLoad(one, meet, { force: [0, 0, 0], moment, point })),
+    ...one.ties.filter(({ point }) => point < strung).map(({ point, mover }): ILooseLoad => ({
       statement: -1, mover, rigid: -1,
       force: [system.forces[3 * point], system.forces[3 * point + 1], system.forces[3 * point + 2]],
       point: [places[3 * point], places[3 * point + 1], places[3 * point + 2]],

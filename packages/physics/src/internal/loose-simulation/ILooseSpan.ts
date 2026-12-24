@@ -1,6 +1,7 @@
 import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
 import type { ILooseCoupling } from "./ILooseCoupling";
 import type { ILooseMeet } from "./ILooseMeet";
+import type { ILooseMeshSpan } from "./ILooseMeshSpan";
 import type { ILoosePair } from "./ILoosePair";
 import type { ILooseSystem } from "./ILooseSystem";
 import type { ILooseWeave } from "./ILooseWeave";
@@ -22,7 +23,7 @@ export interface ILooseSpan {
    */
   readonly arrange: (couplings: readonly ILooseCoupling[]) => ILooseSystem;
 
-  /** Every point and piece with every solid that it may meet. */
+  /** Every point and piece of a cord with every solid that it may meet. */
   readonly pairs: readonly ILoosePair[];
 
   /** Every solid of a rigid body with every solid that it may meet. */
@@ -30,6 +31,9 @@ export interface ILooseSpan {
 
   /** How cords meet each other and themselves. */
   readonly weave: ILooseWeave;
+
+  /** What holds for sheets and volumes, or `null` without any. */
+  readonly meshes: ILooseMeshSpan | null;
 
   /** Forces beside weight on each rigid body, without the ties that parted. */
   readonly outside: readonly (AutoMoviePhysicsInfluencePreparing.IReader | null)[];

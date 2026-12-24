@@ -1,5 +1,6 @@
 import type { ILooseMatter } from "./ILooseMatter";
 import { layFacets } from "./layFacets";
+import { readFabric } from "./readFabric";
 
 /**
  * Read how much mass each cell of a loose part has, kilograms.
@@ -8,7 +9,7 @@ import { layFacets } from "./layFacets";
  * changes it. A sheet that states its flat pieces has the mass of these.
  */
 export function weighMatter({ declared, mesh, rest }: ILooseMatter): Float64Array {
-  if (declared.type === "sheet") return Float64Array.from(layFacets(declared, { mesh, rest }), ({ area }) => declared.density * area);
+  if (declared.type === "sheet") return Float64Array.from(layFacets(declared, { mesh, rest }), ({ area }, cell) => readFabric(declared, mesh.parents[cell]).density * area);
   const { cells, parents } = mesh;
   const width: number = cells.length / parents.length;
   return Float64Array.from({ length: parents.length }, (_, cell) => {

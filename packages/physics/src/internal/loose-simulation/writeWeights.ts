@@ -22,7 +22,7 @@ import { readMover } from "./readMover";
  *   cylinder.
  */
 export function writeWeights(
-  { props: { gravity }, cords, owners, masses, pieces, lengths, laws, movers }: ILooseCase,
+  { props: { gravity }, cords, owners, masses, strung, pieces, lengths, laws, movers }: ILooseCase,
   system: ILooseSystem,
   places: Float64Array,
   old: Float64Array,
@@ -35,7 +35,8 @@ export function writeWeights(
   const pulls: readonly (readonly [frame: Float64Array, law: number])[] = laws.flatMap(({ law, mover, own }, number) =>
     (law.type === "field" && second > law.during.start && second <= law.during.end ? [[readMover(movers[mover], own, second, "left"), number] as const] : []));
   const falls: Float64Array = new Float64Array(3 * masses.length);
-  for (const [point, mass] of masses.entries()) {
+  // The small steps drive sheets and volumes by themselves.
+  for (const [point, mass] of masses.subarray(0, strung).entries()) {
     const fall: [number, number, number] = [gravity.x, gravity.y, gravity.z];
     for (const [frame, number] of pulls) {
       const { law, matters: reached } = laws[number];

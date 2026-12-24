@@ -20,4 +20,7 @@ export interface ILooseGlue {
    * only the third number counts, which is the way along its normal, and against a piece the way from the piece in world axes.
    */
   readonly anchor: readonly [number, number, number];
+
+  /** Newtons that it bears. Infinite in the step that catches it, and 0 where it let go and was not apart since. */
+  readonly bears: number;
 }

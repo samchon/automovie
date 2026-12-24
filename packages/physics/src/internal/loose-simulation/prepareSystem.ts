@@ -4,10 +4,11 @@ import type { ILooseCoupling } from "./ILooseCoupling";
 import type { ILooseEnd } from "./ILooseEnd";
 import type { ILooseJoint } from "./ILooseJoint";
 import type { ILooseSystem } from "./ILooseSystem";
+import { leavesOf } from "./leavesOf";
 import { prepareElimination } from "./prepareElimination";
 
 /**
- * Lay out the unknowns: the place of each point that nothing leads, place and attitude of
+ * Lay out the unknowns: the place of each point of a cord that nothing leads, place and attitude of
  * each rigid body, the twist of each piece with an attitude, the pull of each piece, joint
  * and relation and the force of each hold that acts.
  *
@@ -15,7 +16,7 @@ import { prepareElimination } from "./prepareElimination";
  * @param couplings What pushes each other.
  */
 export function prepareSystem(
-  { masses, pieces, bends, curls, clamps, ties, holds, rigids: bodies, joints: hinges, poses, relations, mates }: ILooseCase,
+  { masses, strung, pieces, bends, curls, clamps, ties, holds, rigids: bodies, joints: hinges, poses, relations, mates }: ILooseCase,
   acts: readonly boolean[],
   couplings: readonly ILooseCoupling[],
 ): ILooseSystem {
@@ -26,7 +27,7 @@ export function prepareSystem(
     conditions.push(condition);
     return sizes.push(size) - 1;
   }
-  const points: readonly number[] = Array.from(masses, (_, point) => (led.has(point) ? -1 : add(3, false)));
+  const points: readonly number[] = Array.from(masses, (_, point) => (point >= strung || led.has(point) ? -1 : add(3, false)));
   const rigids: readonly number[] = bodies.map(() => add(6, false));
   const pulls: number[] = [];
   const shared: [number, number][] = [];
@@ -55,15 +56,19 @@ export function prepareSystem(
     ];
     for (const [at, node] of all.entries()) for (const other of all.slice(at + 1)) join(node, other);
   }
-  function nodesOf({ points: own, rigid, site }: ILooseEnd): readonly number[] {
+  function nodesOf(end: ILooseEnd): readonly number[] {
+    if (end.made) return leavesOf(end).flatMap(nodesOf);
+    const { points: own, rigid, site } = end;
     if (rigid >= 0) return [rigids[rigid]];
     const all: readonly number[] = [...own, ...(site?.points ?? [])].map((point) => points[point]);
     return [...new Set(site && site.root.rigid >= 0 ? [...all, rigids[site.root.rigid]] : all)].filter((node) => node >= 0);
   }
-  const nodes: readonly number[] = holds.map(({ a, b, directions, turns, rows }, hold) => {
+  const nodes: readonly number[] = holds.map(({ a, b, over, directions, turns, rows }, hold) => {
     if (!acts[hold]) return -1;
-    const own: readonly number[] = [...nodesOf(a), ...nodesOf(b)];
+    const own: readonly number[] = [...new Set([a, ...(over ?? []), b].flatMap(nodesOf))];
     if (own.length === 0) return -1;
+    // A taut way resists a movement across itself, which joins all of its places.
+    if (over) joinAll(own);
     const node: number = add(directions.length / 3 + (turns ? 3 : 0) + rows.length, true);
     for (const one of own) join(one, node);
     return node;

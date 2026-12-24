@@ -21,9 +21,11 @@ import { listMatters } from "./listMatters";
 import { namesPart } from "./namesPart";
 import { prepareHolds } from "./prepareHolds";
 import { prepareLoops } from "./prepareLoops";
+import { prepareMeshes } from "./prepareMeshes";
 import { preparePoses } from "./preparePoses";
 import { prepareRigids } from "./prepareRigids";
 import { prepareSolids } from "./prepareSolids";
+import { readFabric } from "./readFabric";
 import { tieMatters } from "./tieMatters";
 import { weighMatter } from "./weighMatter";
 
@@ -51,11 +53,17 @@ export function prepareLoose(report: IFindingReport, given: AutoMoviePhysicsLoos
   const rest: Float64Array = Float64Array.from(matters.flatMap((matter) => [...matter.rest]));
   const cords: ILooseCord[] = [];
   const pieces: number[] = [];
+  const radii: Float64Array = new Float64Array(masses.length);
   for (const matter of matters) {
-    const { declared, first, mesh: { cells, parents } } = matter;
-    if (declared.type !== "cord") continue;
+    const { declared, first, count, radius, mesh: { cells, parents } } = matter;
+    const width: number = cells.length / parents.length;
     const weights: Float64Array = weighMatter(matter);
-    for (const [at, point] of cells.entries()) masses[first + point] += weights[Math.floor(at / 2)] / 2;
+    for (const [at, point] of cells.entries()) masses[first + point] += weights[Math.floor(at / width)] / width;
+    if (declared.type === "sheet")
+      // Where plies of another thickness meet, the thickest one keeps things apart.
+      for (const [at, point] of cells.entries()) radii[first + point] = Math.max(radii[first + point], readFabric(declared, parents[Math.floor(at / width)]).thickness / 2);
+    else radii.fill(radius, first, first + count);
+    if (declared.type !== "cord") continue;
     const strands: Map<number, number[]> = new Map();
     for (const [point, label] of labelPieces(cells, 2, matter.count).entries()) strands.set(label, [...(strands.get(label) ?? []), first + point]);
     cords.push({ ...matter, cord: declared, start: pieces.length / 2, pieces: parents.length, strands: [...strands.values()] });
@@ -94,14 +102,14 @@ export function prepareLoose(report: IFindingReport, given: AutoMoviePhysicsLoos
       ...props.led.flatMap(({ body, link, solid, material }) => (solid ? [{ part: { body, link, loose: null }, solid, material, rigid: -1, shift: -1, mover: findLooseMover(props, movers, { type: "link", body, link }) }] : [])),
       ...carried.map((solid) => ({ ...solid, mover: -1 })),
     ],
-    loosened, shifts, props.interval, owners.map((owner) => matters[owner].radius), [...lengths].map((length, piece) => [matters[owners[pieces[2 * piece]]].radius, length]),
+    loosened, shifts, props.interval, [...radii], [...lengths].map((length, piece) => [matters[owners[pieces[2 * piece]]].radius, length]),
   );
   const { start } = props;
   const shaped: readonly boolean[] = cords.map(({ part }) => props.changes.some((change) => change.type === "shape" && namesPart([change.part], part))
     || (start !== "settled" && start.some((state) => state.rest !== null && state.part.body === part.body && state.part.loose === part.loose)));
   const { bends, curls } = bendCords(cords, pieces, rest, shaped);
   return {
-    report, props, matters, cords, carried: listed.carried, owners, ties: tied.ties, movers, holds, laws, shifts, joints, coordinates, groups, masses, rest, lengths, ...measured,
+    report, props, matters, cords, meshes: prepareMeshes(report, matters, pieces), strung: cords.reduce((sum, { count }) => sum + count, 0), radii, carried: listed.carried, owners, ties: tied.ties, movers, holds, laws, shifts, joints, coordinates, groups, masses, rest, lengths, ...measured,
     ...preparePoses(report, props, { rigids: loosened, joints }), bounds: true, bends, curls, clamps: listClamps(curls, pieces, tied.carriers),
     pieces: Uint32Array.from(pieces), gives: Float64Array.from(cords.flatMap(({ cord: { stretch }, pieces: own }) => Array.from({ length: own }, () => (stretch === null ? 0 : 1 / stretch)))),
     distance: props.tolerance.distance, angle: Math3.radians(props.tolerance.angle), time: props.tolerance.time,

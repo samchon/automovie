@@ -11,6 +11,8 @@ import { layFacets } from "./layFacets";
 import { layThreads } from "./layThreads";
 import { listThreads } from "./listThreads";
 import { pairFacets } from "./pairFacets";
+import { readFabric } from "./readFabric";
+import { slopeFacets } from "./slopeFacets";
 
 /**
  * Read what the shape of a sheet without strain tells: areas, stretch along both threads, bends and
@@ -18,9 +20,6 @@ import { pairFacets } from "./pairFacets";
  *
  * It is that of its flat pieces where they are stated, and of its rest places else. What cannot be
  * read is told, and the rest places or an even matter count in its place.
- *
- * @reference Baraff and Witkin, Large steps in cloth simulation, SIGGRAPH 1998, section 4.2: the
- *   stretch along both threads as a sum over the corners.
  */
 export function prepareSheet(report: IFindingReport, matter: ILooseMatter, sheet: IAutoMovieRigLooseSheet): ILooseSheet {
   const { part: { body, loose }, mesh: { parents } } = matter;
@@ -45,23 +44,10 @@ export function prepareSheet(report: IFindingReport, matter: ILooseMatter, sheet
 
   const mates: readonly (readonly ILooseMate[])[] = pairFacets(facets);
   const threads: readonly AutoMovieVector3Tuple[] = layThreads(facets, stated, mates);
-  const slopes: Float64Array = new Float64Array(6 * facets.length);
-  for (const [facet, { corners, normal: [nx, ny, nz], area }] of facets.entries()) {
-    if (area === 0) continue;
-    const [ux, uy, uz]: AutoMovieVector3Tuple = threads[facet];
-    const [vx, vy, vz]: AutoMovieVector3Tuple = [ny * uz - nz * uy, nz * ux - nx * uz, nx * uy - ny * ux];
-    for (let corner: number = 0; corner < 3; ++corner) {
-      // The share of a corner grows straight away from the side across from it.
-      const [from, to]: [AutoMovieVector3Tuple, AutoMovieVector3Tuple] = [corners[(corner + 1) % 3], corners[(corner + 2) % 3]];
-      const [x, y, z]: AutoMovieVector3Tuple = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
-      const [gx, gy, gz]: AutoMovieVector3Tuple = [ny * z - nz * y, nz * x - nx * z, nx * y - ny * x];
-      slopes[6 * facet + 2 * corner] = (gx * ux + gy * uy + gz * uz) / (2 * area);
-      slopes[6 * facet + 2 * corner + 1] = (gx * vx + gy * vy + gz * vz) / (2 * area);
-    }
-  }
+  const bends: boolean = parents.some((cell) => readFabric(sheet, cell).bend > 0);
   return {
-    ...matter, sheet, slopes, areas: Float64Array.from(facets, ({ area }) => area),
-    ...(sheet.bend > 0 ? foldFacets(facets, threads, mates, lies) : { folds: [], curvatures: facets.map(() => []) }),
+    ...matter, sheet, slopes: slopeFacets(facets, threads), areas: Float64Array.from(facets, ({ area }) => area),
+    ...(bends ? foldFacets(facets, threads, mates, lies) : { folds: [], curvatures: facets.map(() => []) }),
     ...listThreads(facets, threads),
   };
 }

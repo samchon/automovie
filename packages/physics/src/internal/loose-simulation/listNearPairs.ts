@@ -23,6 +23,9 @@ interface INears {
 
   /** Solids of rigid bodies with others. */
   readonly meets: readonly ILooseNear[];
+
+  /** Metres within which they were looked for. */
+  readonly near: number;
 }
 
 /**
@@ -36,7 +39,7 @@ interface INears {
  */
 export function listNearPairs(
   one: ILooseCase,
-  { pairs, meets }: ILooseSpan,
+  { pairs, meets }: Pick<ILooseSpan, "pairs" | "meets">,
   { places, speeds, rigids: states, spots }: ILooseState,
   frames: readonly Float64Array[],
   second: number,
@@ -68,7 +71,7 @@ export function listNearPairs(
     }
   }
   const near: number = 2 * length * fast + length * length * Math.sqrt(gravity.x ** 2 + gravity.y ** 2 + gravity.z ** 2) + distance;
-  if (pairs.length + meets.length === 0) return { pairs: [], meets: [] };
+  if (pairs.length + meets.length === 0) return { pairs: [], meets: [], near };
   const boxes: Float64Array = boundLooseLinks(one, places, states, second);
   const wide: Float64Array = boxes.map((value, k) => value + (k % 6 < 3 ? -1 : 1) * near * (1 + WIDER));
   const around: Float64Array = boxes.subarray(0, 6 * solids.length);
@@ -85,5 +88,6 @@ export function listNearPairs(
   return {
     pairs: close.flatMap((pair, index) => (read[index].distance < near ? [{ pair, gap: read[index].distance }] : [])),
     meets: readMeets(one, meets.filter(({ a, b }) => isNear(a, b)), places, states, second, spots, near),
+    near,
   };
 }

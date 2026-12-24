@@ -6,8 +6,10 @@ import type { ILooseSpan } from "./ILooseSpan";
 import type { ILooseState } from "./ILooseState";
 import type { ILooseSystem } from "./ILooseSystem";
 import { SAME } from "./SAME";
+import { listHeld } from "./listHeld";
 import { listMeets } from "./listMeets";
 import { measurePieces } from "./measurePieces";
+import { prepareMeshSpan } from "./prepareMeshSpan";
 import { prepareSystem } from "./prepareSystem";
 import { prepareWeave } from "./prepareWeave";
 import { readBase } from "./readBase";
@@ -17,7 +19,8 @@ import { readLooseRule } from "./readLooseRule";
  * Prepare what holds between two known seconds.
  *
  * A point that something led carries meets nothing, because nothing could move it away. A push of the first
- * second is that of the state in which the span begins.
+ * second is that of the state in which the span begins. A hold with a point of a sheet or a volume is met by the small
+ * steps and not in the system.
  *
  * @param parted Whether each hold has let go.
  * @param gone Statements of the ties that parted.
@@ -56,13 +59,14 @@ export function prepareSpan(
   }
 
   const acts: readonly boolean[] = holds.map(({ during }, hold) => parted[hold] === 0 && middle >= during.start && middle < during.end);
-  const system: ILooseSystem = prepareSystem(one, acts, []);
+  const strung: readonly boolean[] = holds.map((hold, number) => acts[number] && listHeld(hold).every((point) => point < one.strung));
+  const system: ILooseSystem = prepareSystem(one, strung, []);
   let last: { readonly key: string; readonly system: ILooseSystem } = { key: "", system };
   function arrange(couplings: readonly ILooseCoupling[]): ILooseSystem {
     const keys: readonly string[] = couplings.map(({ points, rigids }) => `${points.join(",")}/${rigids.join(",")}`);
     const key: string = [...new Set(keys)].sort((a, b) => (a < b ? -1 : 1)).join(";");
     if (key === "") return system;
-    if (key !== last.key) last = { key, system: prepareSystem(one, acts, couplings) };
+    if (key !== last.key) last = { key, system: prepareSystem(one, strung, couplings) };
     return last.system;
   }
   const outside = rigids.map((rigid) => gone.reduce((reader, statement) => reader && reader.release(statement), rigid.outside));
@@ -74,5 +78,5 @@ export function prepareSpan(
         push.read(state, out);
       } },
     }] : [])));
-  return { start, end, pairs, meets: listMeets(one, middle), weave: prepareWeave(one, middle), outside, pushes, base, shape: shaped ? shape : null, system, arrange };
+  return { start, end, pairs, meets: listMeets(one, middle), weave: prepareWeave(one, middle), meshes: prepareMeshSpan(one, middle, acts, base), outside, pushes, base, shape: shaped ? shape : null, system, arrange };
 }

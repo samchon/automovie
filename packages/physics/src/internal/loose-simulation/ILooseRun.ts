@@ -1,0 +1,75 @@
+import type { ILooseCase } from "./ILooseCase";
+import type { ILooseGlue } from "./ILooseGlue";
+import type { ILooseLever } from "./ILooseLever";
+import type { ILooseMeshSpan } from "./ILooseMeshSpan";
+import type { ILooseState } from "./ILooseState";
+import type { ILooseSum } from "./ILooseSum";
+import type { ILooseSweep } from "./ILooseSweep";
+
+/** One small step over all sheets and volumes, with everything that its parts share. */
+export interface ILooseRun {
+  /** The request. */
+  readonly one: ILooseCase;
+
+  /** What holds for the sheets and volumes. */
+  readonly meshes: ILooseMeshSpan;
+
+  /** The places, forces and bodies that it works on. */
+  readonly sweep: ILooseSweep;
+
+  /** The state at its begin. */
+  readonly from: ILooseState;
+
+  /** The marks, anchors and overlaps at its end, which are written. */
+  readonly kept: Pick<ILooseState, "marks" | "anchors" | "sunk">;
+
+  /** Second of its end. */
+  readonly end: number;
+
+  /** The link of each solid at the begin, and at the end without what the small step moves it. */
+  readonly frames: readonly (readonly [Float64Array, Float64Array])[];
+
+  /** Half of the matter around each point now, metres. */
+  readonly radii: Float64Array;
+
+  /** Metres by which each point still lies in a solid, by slot. */
+  readonly left: Map<number, number>;
+
+  /** What sticks. It is written. */
+  readonly glues: ILooseGlue[];
+
+  /** What matters and solids do to each other, by the number of the matter times the count of all solids plus that of the solid. */
+  readonly touches: Map<number, ILooseSum>;
+
+  /** What two matters do to each other, by their key in `ILooseMeshSpan.crosses`. */
+  readonly laps: Map<number, ILooseSum>;
+
+  /** Touches that part again behind the step. */
+  readonly bounces: ILooseRun.IBounce[];
+
+  /** Matters and solids that stuck and let go, with their statement. */
+  readonly loosened: { readonly cord: number; readonly solid: number; readonly statement: number }[];
+
+  /** Keys of matters that stuck to each other and let go, with the place where they did. */
+  readonly unlapped: { readonly key: number; readonly place: readonly [number, number, number] }[];
+}
+export namespace ILooseRun {
+  /** A touch that parts with a share of the speed with which both met. */
+  export interface IBounce {
+    /** What moves. */
+    readonly lever: ILooseLever;
+
+    /** Number of the solid that is led on the second side, or -1. */
+    readonly solid: number;
+
+    /** Unit direction in which the first side leaves. */
+    readonly up: readonly [number, number, number];
+
+    /** Metres per second at which both part. */
+    readonly parts: number;
+
+    /** The sum to which its push belongs, and whether the second side of that sum is the first one here. */
+    readonly sum: ILooseSum;
+    readonly turned: boolean;
+  }
+}

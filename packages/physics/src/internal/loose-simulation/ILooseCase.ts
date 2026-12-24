@@ -11,6 +11,7 @@ import type { ILooseHold } from "./ILooseHold";
 import type { ILooseJoint } from "./ILooseJoint";
 import type { ILooseLaw } from "./ILooseLaw";
 import type { ILooseMatter } from "./ILooseMatter";
+import type { ILooseMeshes } from "./ILooseMeshes";
 import type { ILooseMover } from "./ILooseMover";
 import type { ILooseRigid } from "./ILooseRigid";
 import type { ILooseShift } from "./ILooseShift";
@@ -25,11 +26,17 @@ export interface ILooseCase extends IPreparedPoses {
   /** The request, without what cannot be read. */
   readonly props: AutoMoviePhysicsLooseSimulation.IProps;
 
-  /** Everything that is made of points and moved here, in the order of the request. */
+  /** Everything that is made of points and moved here: the cords, then sheets and volumes, each in the order of the request. */
   readonly matters: readonly ILooseMatter[];
 
   /** The cords among them, with the same numbers. */
   readonly cords: readonly ILooseCord[];
+
+  /** The sheets and volumes among them, or `null` without any. */
+  readonly meshes: ILooseMeshes | null;
+
+  /** How many points all cords have together. Those of sheets and volumes stand behind them. */
+  readonly strung: number;
 
   /** Parts that are not moved here. They keep their rest shape and go with the root of their body. */
   readonly carried: readonly ILooseMatter[];
@@ -39,6 +46,9 @@ export interface ILooseCase extends IPreparedPoses {
 
   /** Kilograms of each point. */
   readonly masses: Float64Array;
+
+  /** Half of the matter around each point, metres. */
+  readonly radii: Float64Array;
 
   /** Rest place of each point on the shape that its rig declares, three numbers each. */
   readonly rest: Float64Array;

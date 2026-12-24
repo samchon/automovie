@@ -10,6 +10,9 @@ export interface ILooseSwept {
    */
   readonly wear: Float64Array;
 
+  /** Half of the matter around each point now, metres. It is less than that of the request where parts began in each other. */
+  readonly radii: Float64Array;
+
   /**
    * Points and solids that were let go and were not apart since, as the number of the point
    * times the count of all solids plus that of the solid.

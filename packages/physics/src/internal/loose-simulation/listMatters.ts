@@ -17,7 +17,7 @@ const SKIN: number = 1 / 10;
 
 /** The loose parts that are made of points. */
 interface IListed {
-  /** The cords that are moved. */
+  /** What is moved: the cords, then sheets and volumes. */
   readonly matters: readonly ILooseMatter[];
 
   /** What is only carried by the root of its body, in its rest shape. */
@@ -27,8 +27,8 @@ interface IListed {
 /**
  * List the loose parts that are made of points.
  *
- * Only cords are moved so far. A sheet, a volume and a cord with a piece without a mass keep their
- * rest shape and go with the root of their body.
+ * A cord with a piece without a mass, and a sheet or a volume without any mass at all, keep their rest shape and go
+ * with the root of their body.
  *
  * @param meshes Points and cells of parts that were cut before. One that does not fit its rig is left out.
  */
@@ -37,9 +37,8 @@ export function listMatters(
   { bodies, tolerance }: Pick<AutoMoviePhysicsLooseSimulation.IProps, "bodies" | "tolerance">,
   meshes: readonly IPartMesh[],
 ): IListed {
-  const matters: ILooseMatter[] = [];
+  const moved: ILooseMatter[] = [];
   const carried: ILooseMatter[] = [];
-  let first: number = 0;
   for (const [index, { body, rig: { rig }, loose }] of bodies.entries())
     for (const part of loose) {
       const found = rig.loose?.[part];
@@ -57,25 +56,32 @@ export function listMatters(
       const mesh: ILooseMesh = meshes.find((one) => one.body === body && one.loose === part && fits(one.mesh, whole))?.mesh ?? whole;
       const matter: ILooseMatter = {
         index, part: { body, link: null, loose: part }, declared, material: rig.materials?.find(({ id }) => id === declared.material) ?? null,
-        first, count: mesh.count, mesh, rest: blendPoints(mesh, declared.rest),
+        first: 0, count: mesh.count, mesh, rest: blendPoints(mesh, declared.rest),
         radius: declared.type === "cord" ? declared.radius : declared.type === "sheet" ? declared.thickness / 2 : SKIN * tolerance.distance,
       };
       if (declared.type !== "cord") {
-        // @todo Move sheets and volumes by small steps.
-        report.tell("uncalculated", [body, part], "a cord", `Loose part "${declared.id}" of body ${body} is a ${declared.type}, which is not moved here yet. It keeps its rest shape, goes with the root of its body and touches nothing.`, "Nothing in the declaration has to change.");
-        const still: ILooseMatter = { ...matter, first: 0 };
-        carried.push(declared.type === "sheet" ? prepareSheet(report, still, declared) : prepareVolume(report, still, declared));
+        const own: ILooseMatter = declared.type === "sheet" ? prepareSheet(report, matter, declared) : prepareVolume(report, matter, declared);
+        const weights: Float64Array = weighMatter(own);
+        const heavy: boolean = weights.some((weight) => weight > 0) && weights.every((weight) => weight >= 0 && weight < Infinity);
+        if (!heavy)
+          report.tell("range", [body, part], "cells with an extent and a density above 0", `Loose part "${declared.id}" of body ${body} has no mass that can be moved. It keeps its rest shape, goes with the root of its body and touches nothing.`, "State a density above 0, and keep the points of its cells apart.");
+        (heavy ? moved : carried).push(own);
         continue;
       }
       const flat: number = mesh.parents.length === 0 ? 0 : weighMatter(matter).findIndex((weight) => !(weight > 0 && weight < Infinity));
       if (flat >= 0) {
         report.tell("range", [body, part, flat], "pieces with a length and a density above 0", `Piece ${flat} of loose part "${declared.id}" of body ${body} has no mass at rest. The part keeps its rest shape, goes with the root of its body and touches nothing.`, "Leave the piece out, or keep its points apart.");
-        carried.push({ ...matter, first: 0 });
+        carried.push(matter);
         continue;
       }
-      matters.push(matter);
-      first += mesh.count;
+      moved.push(matter);
     }
+  let first: number = 0;
+  const matters: readonly ILooseMatter[] = [true, false].flatMap((strung) => moved.filter(({ declared: { type } }) => (type === "cord") === strung)).map((matter) => {
+    const own: ILooseMatter = { ...matter, first };
+    first += matter.count;
+    return own;
+  });
   return { matters, carried };
 }
 

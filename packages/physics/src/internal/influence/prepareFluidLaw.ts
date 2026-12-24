@@ -1,6 +1,7 @@
 import type { IAutoMovieRigFlow } from "@automovie/interface";
 
 import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
+import { FACE } from "./FACE";
 import { FRAME } from "./FRAME";
 import type { IFlowPush } from "./IFlowPush";
 import type { IFlowSolid } from "./IFlowSolid";
@@ -20,13 +21,6 @@ import { readSize } from "./readSize";
 import { readSunk } from "./readSunk";
 import { turnInto } from "./turnInto";
 import { turnVector } from "./turnVector";
-
-/**
- * Push on a face that meets the stream squarely, where its rig states none.
- *
- * Measured on discs and on plates up to 1 : 5 within 3 %. A long plate has up to 2.0.
- */
-const FACE: number = 1.17;
 
 /**
  * Prepare a fluid around the solids of one body.

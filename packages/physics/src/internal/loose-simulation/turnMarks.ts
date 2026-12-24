@@ -2,11 +2,14 @@ import type { AutoMoviePhysicsClearanceReading } from "../../services/AutoMovieP
 import { turnInto } from "../influence/turnInto";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseEnd } from "./ILooseEnd";
+import type { ILooseGlue } from "./ILooseGlue";
+import type { ILoosePair } from "./ILoosePair";
 import type { ILooseRule } from "./ILooseRule";
 import type { ILooseSpan } from "./ILooseSpan";
 import type { ILooseSpot } from "./ILooseSpot";
 import type { ILooseState } from "./ILooseState";
 import { isPoint } from "./isPoint";
+import { leavesOf } from "./leavesOf";
 import { multiplyTurns } from "./multiplyTurns";
 import { namePart } from "./namePart";
 import { readEnd } from "./readEnd";
@@ -15,6 +18,7 @@ import { readMeets } from "./readMeets";
 import { readMover } from "./readMover";
 import { readPairs } from "./readPairs";
 import { readRigidFrame } from "./readRigidFrame";
+import { thinMeshes } from "./thinMeshes";
 
 /** What becomes of a pair that lies in each other too deep at the begin. */
 type ILies = "keeps" | "passes" | "sticks";
@@ -39,12 +43,17 @@ const SAID: Readonly<Record<ILies, string>> = {
  */
 export function turnMarks(
   one: ILooseCase,
-  { pairs, meets, system }: ILooseSpan,
+  { pairs: strings, meets, system, meshes }: ILooseSpan,
   state: ILooseState,
   second: number,
   begins: boolean,
-): Pick<ILooseState, "marks" | "anchors" | "spots" | "loosed" | "bonds" | "sunk"> {
-  const { ties, holds, cords, distance, solids, carriers, movers, report } = one;
+): Pick<ILooseState, "marks" | "anchors" | "spots" | "loosed" | "bonds" | "sunk" | "swept"> {
+  const { ties, holds, matters, strung, distance, solids, carriers, movers, report } = one;
+  const pairs: readonly ILoosePair[] = [...strings, ...(meshes?.pairs ?? [])];
+  /** Holds that the small steps meet. */
+  const swung: ReadonlySet<number> = new Set([...(meshes?.holds ?? []), ...(meshes?.pins ?? []).map(({ hold }) => hold)]);
+  /** What sticks where it begins, of sheets and volumes. */
+  const glues: ILooseGlue[] = [];
   /** The deepest overlap that is told of each two parts. */
   const deep: Map<string, { readonly depth: number; readonly lies: ILies }> = new Map();
   function overlap(depth: number, lies: ILies, names: string): void {
@@ -58,8 +67,8 @@ export function turnMarks(
   function keyOf(rigid: number, mover: number): number {
     return rigid >= 0 ? -1 - rigid : mover;
   }
-  function keysOf({ rigid, mover, points }: ILooseEnd): readonly number[] {
-    return points.length > 0 ? [] : [keyOf(rigid, mover)];
+  function keysOf(end: ILooseEnd): readonly number[] {
+    return leavesOf(end).flatMap(({ rigid, mover, points }) => (points.length > 0 ? [] : [keyOf(rigid, mover)]));
   }
   const keys: readonly number[] = solids.map(({ rigid }, solid) => keyOf(rigid, carriers[solid]));
 
@@ -72,14 +81,14 @@ export function turnMarks(
   for (const { point, mover } of ties) add(point, mover);
   const held: [number, number][] = [];
   const bonds: Float64Array = state.bonds.slice();
-  for (const [hold, { a, b, directions, turns, rows }] of holds.entries()) {
-    if (system.holds[hold] < 0) {
+  for (const [hold, { a, b, over, directions, turns, rows }] of holds.entries()) {
+    if (system.holds[hold] < 0 && !swung.has(hold)) {
       bonds.fill(0, 4 * hold, 4 * hold + 4);
       continue;
     }
-    // What holds an attitude alone lies nowhere.
-    if (directions.length > 0 || rows.some(({ axis }) => axis < 3)) {
-      for (const point of [...a.points, ...b.points]) for (const key of [...keysOf(a), ...keysOf(b)]) add(point, key);
+    // What holds an attitude alone lies nowhere, and the ends of a way lie apart.
+    if (!over && (directions.length > 0 || rows.some(({ axis }) => axis < 3))) {
+      for (const { points } of [a, b].flatMap(leavesOf)) for (const point of points) for (const key of [...keysOf(a), ...keysOf(b)]) add(point, key);
       for (const first of keysOf(a)) for (const other of keysOf(b)) held.push([first, other]);
     }
     if (!turns || bonds.subarray(4 * hold, 4 * hold + 4).some((value) => value !== 0)) continue;
@@ -105,13 +114,18 @@ export function turnMarks(
     if (marks[slot] !== 0 || rule.kind === "passes") continue;
     if (begins) {
       if (!deeper) continue;
-      overlap(-gap, rule.kind === "sticks" ? "sticks" : "keeps", `${namePart(cords[cord].part)} and ${namePart(solids[solid].part)}`);
+      overlap(-gap, rule.kind === "sticks" ? "sticks" : "keeps", `${namePart(matters[cord].part)} and ${namePart(solids[solid].part)}`);
       if (rule.kind !== "sticks") continue;
       const { rigid, shift } = solids[solid];
       const frame: Float64Array = rigid < 0 ? readMover(movers[carriers[solid]], null, second, "right") : readRigidFrame(one, state.rigids, rigid, second, shift);
       const at: number = 3 * points[0];
+      const anchor: readonly [number, number, number] = turnInto(frame, 0, state.places[at] - frame[0], state.places[at + 1] - frame[1], state.places[at + 2] - frame[2]);
+      if (points[0] >= strung) {
+        glues.push({ statement: rule.statement, point: points[0], solid, points: [], weights: [], anchor, bears: Number.MAX_VALUE });
+        continue;
+      }
       marks[slot] = 3;
-      anchors.set(turnInto(frame, 0, state.places[at] - frame[0], state.places[at + 1] - frame[1], state.places[at + 2] - frame[2]), 3 * slot);
+      anchors.set(anchor, 3 * slot);
       continue;
     }
     // What lay in the solid from the begin on is no new overlap.
@@ -144,5 +158,7 @@ export function turnMarks(
   const kinds: Record<string, string> = { meets: "touches", sticks: "sticks", passes: "passes" };
   const spots = [...state.spots, ...laid].filter(({ a, b, kind }) => kind === "side" ||
     !loosed.has(a * solids.length + b) && meets.some((meet) => meet.a === a && meet.b === b && kinds[meet.rule.kind] === (kind === "lies" || kind === "rolls" ? "touches" : kind)));
-  return { marks, anchors, spots, loosed, bonds, sunk };
+  const { swept } = state;
+  const thinned: ILooseState["swept"] = swept && begins && meshes ? thinMeshes(one, meshes, state, swept, second) : swept;
+  return { marks, anchors, spots, loosed, bonds, sunk, swept: thinned && glues.length > 0 ? { ...thinned, glues: [...thinned.glues, ...glues] } : thinned };
 }

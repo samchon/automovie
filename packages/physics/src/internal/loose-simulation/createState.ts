@@ -1,6 +1,7 @@
 import { HELD } from "./HELD";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseState } from "./ILooseState";
+import { createSwept } from "./createSwept";
 import { layAttitudes } from "./layAttitudes";
 import { measurePieces } from "./measurePieces";
 import { readBase } from "./readBase";
@@ -15,6 +16,9 @@ const FALL: number = 9.80665;
 
 /** Halvings of a sixtieth of a second with which a movement is begun. In trials most needed no more. */
 const LEVEL: number = 2;
+
+/** The same with sheets or volumes: steps of a 960th of a second, in which each condition is met once. */
+const FINE: number = 4;
 
 /**
  * Create a state in which nothing touches and nothing before counts.
@@ -38,10 +42,10 @@ export function createState(
   const momenta: Float64Array = readMomenta(rigids, laid.rigids, second);
   return {
     ...laid, before: laid.places, past: laid.speeds, rates: new Float64Array(laid.places.length),
-    lengths, bases, attitudes, attitudesBefore: attitudes, swept: null, pulls: new Float64Array(lengths.length + HELD * (holds.length + joints.length) + relations.length),
+    lengths, bases, attitudes, attitudesBefore: attitudes, swept: createSwept(one), pulls: new Float64Array(lengths.length + HELD * (holds.length + joints.length) + relations.length),
     rigidsBefore: laid.rigids, momenta, momentaBefore: momenta, gains: new Float64Array(6 * rigids.length),
     turnsBefore: laid.turns, grips: laid.turns, bonds: new Float64Array(4 * holds.length), spots: [], loosed: new Set(),
-    step: 0, calm: 0, level: LEVEL, give: (SINKS * distance) / (mass * FALL),
+    step: 0, calm: 0, level: one.meshes ? FINE : LEVEL, give: (SINKS * distance) / (mass * FALL),
     marks: new Uint8Array(slots), anchors: new Float64Array(3 * slots), sunk: new Float64Array(slots), laps: [], parted: new Uint8Array(holds.length), gone: [],
     rest: laid.places, rigidsRest: laid.rigids, since: second,
   };

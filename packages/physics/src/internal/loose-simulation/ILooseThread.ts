@@ -14,4 +14,7 @@ export interface ILooseThread {
 
   /** Square metres that each edge stands for. */
   readonly areas: readonly number[];
+
+  /** The triangles beside each edge that have it along the thread. */
+  readonly facets: readonly (readonly number[])[];
 }

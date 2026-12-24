@@ -8,6 +8,7 @@ import type { ILooseSpan } from "./ILooseSpan";
 import type { ILooseState } from "./ILooseState";
 import type { ILooseStep } from "./ILooseStep";
 import type { ILooseTrial } from "./ILooseTrial";
+import type { ILooseWatch } from "./ILooseWatch";
 import { ROUNDS } from "./ROUNDS";
 import { blendPoints } from "./blendPoints";
 import { cutStep } from "./cutStep";
@@ -18,15 +19,23 @@ import { prepareSpan } from "./prepareSpan";
 import { readEnergy } from "./readEnergy";
 import { reboundCords } from "./reboundCords";
 import { sampleState } from "./sampleState";
+import { slimState } from "./slimState";
 import { standStep } from "./standStep";
 import { stepLoose } from "./stepLoose";
 import { stopState } from "./stopState";
 import { strikeRigids } from "./strikeRigids";
+import { sweepMeshes } from "./sweepMeshes";
 import { tellGuesses } from "./tellGuesses";
 import { tellInside } from "./tellInside";
 
-/** Most halvings of a sixtieth of a second: steps of 1/7680 second. */
-const FINEST: number = 7;
+/** Most halvings of a sixtieth of a second: steps of 1/7680 second, and of 1/15360 with sheets or volumes. */
+const FINEST: readonly [strung: number, meshes: number] = [7, 8];
+
+/** Fewest halvings with sheets or volumes, because their conditions are met once in each step. */
+const COARSE: number = 4;
+
+/** Places of sheets and volumes that are kept of a stretch. Their small steps lie closer than anything that is seen. */
+const KEPT: number = 4;
 
 /** Share of the tolerance that a touch may sink in, and the share that is aimed at when it does. */
 const DEPTH: readonly [most: number, aimed: number] = [1 / 10, 1 / 20];
@@ -60,6 +69,9 @@ const SPARE: number = 1 / 8;
  * Where two solids strike each other the step ends, all speeds change at once, and another
  * step goes on from there. A cord that met something firm in a step gets the speed of its rebound behind it.
  *
+ * Sheets and volumes are moved behind each step by {@link sweepMeshes}, which tells by itself how far it missed.
+ * Where they sink in by more than the tolerance the steps are halved, because no spring stands for what is firm there.
+ *
  * What an edge goes through and what is drawn too far comes apart behind the step in which it does. The
  * next one goes on with the meshes that are left.
  *
@@ -79,9 +91,12 @@ export function stepFrame(
   settles: boolean,
   budget: { left: number },
 ): ILooseFrame | null {
-  const { distance, time } = whole;
+  const { distance, time, meshes } = whole;
+  const [coarse, finest]: readonly [number, number] = meshes ? [COARSE, FINEST[1]] : [0, FINEST[0]];
   const most: number = distance * (end - start);
-  let { level, give } = from;
+  let { give } = from;
+  let level: number = Math.max(coarse, from.level);
+  let watch: ILooseWatch | null = null;
   let trial: ILooseTrial | null = null;
   /** The fault of the finest steps, with which the stretch is made at last. */
   let kept: ILooseFault | null = null;
@@ -89,6 +104,8 @@ export function stepFrame(
     let one: ILooseCase = { ...whole, report: whole.report.open() };
     const lasts: number | null = kept ? ROUNDS : null;
     const count: number = 1 << level;
+    /** Steps from one stored state to the next. */
+    const stride: number = meshes ? Math.max(1, count / KEPT) : 1;
     const steps: ILooseStep[] = [];
     const cases: ILooseCase[] = [];
     const cuts: ILooseSevering[] = [];
@@ -97,6 +114,8 @@ export function stepFrame(
     let span: ILooseSpan = given;
     let state: ILooseState = { ...from, level, give };
     let depth: number = 0;
+    /** Greatest depth that the small steps left. */
+    let sinks: number = 0;
     let error: number = 0;
     let energy: number = readEnergy(one, from, start);
     let fault: ILooseFault | null = null;
@@ -114,11 +133,17 @@ export function stepFrame(
       }
       let step: ILooseStep = read;
       depth = Math.max(depth, step.depth);
+      if (span.meshes) {
+        const { depth: own } = step;
+        ({ step, watch } = sweepMeshes(one, span, state, step, begin, watch, budget));
+        if (budget.left < 0) return null;
+        if (step.depth > own) sinks = Math.max(sinks, step.depth);
+      }
       if (!kept) {
         if (step.way > 1) fault = { value: step.way, reason: `something went ${step.way} times as far as its distance from a surface and what it may sink in` };
-        else if (step.changed && !strikes && stop - begin > time && level < FINEST && !settles) fault = { value: stop - begin, reason: "a touch was not known in time" };
+        else if (step.changed && !strikes && stop - begin > time && level < finest && !settles) fault = { value: stop - begin, reason: "a touch was not known in time" };
         if (step.error !== null) error += step.error;
-        else if (!settles && !fault) {
+        else if (!settles && !fault && !meshes) {
           const halved: number | null = halveStep(one, span, state, begin, step, strikes, budget);
           if (halved === null) fault = { value: step.length, reason: `two steps of half of ${step.length} seconds did not settle` };
           else error += halved;
@@ -128,10 +153,14 @@ export function stepFrame(
         states.push(sampleState(one, step.state, step.second, "left"));
         step = { ...step, ...strikeRigids(one, span.system, step.state, step.hits, step.second) };
       }
-      const rebound = settles ? null : reboundCords(one, span, step);
+      const [touches, laps] = [step.touches.filter(({ pair: { item } }) => item >= 0), step.laps.filter(({ pair: { a } }) => a >= 0)];
+      const rebound = settles ? null : reboundCords(one, span, { ...step, touches, laps });
       if (rebound) {
         states.push(sampleState(one, step.state, step.second, "left"));
-        step = { ...step, ...rebound, pushes: [...step.pushes, ...rebound.pushes] };
+        step = {
+          ...step, ...rebound, pushes: [...step.pushes, ...rebound.pushes],
+          touches: [...rebound.touches, ...step.touches.filter(({ pair: { item } }) => item < 0)], laps: [...rebound.laps, ...step.laps.filter(({ pair: { a } }) => a < 0)],
+        };
       }
       const before: ILooseState = state;
       ({ state } = step);
@@ -140,14 +169,15 @@ export function stepFrame(
         if (next < energy) state = stopState(one, state, step.second);
         energy = next < energy ? 0 : next;
       }
-      steps.push(step);
+      steps.push(meshes ? { ...step, state: slimState(step.state, step.parted.length > 0) } : step);
       cases.push(one);
       const cut = settles ? null : cutStep(one, before, state, begin, step.second);
       if (cut) ({ state } = cut);
       if (cut?.severed) {
         const { growth: own, cuts: made } = cut.severed;
-        if (!kept && !fault && made.length > 0 && step.length > time && level < FINEST) fault = { value: step.length, reason: "a cut was not known in time" };
+        if (!kept && !fault && made.length > 0 && step.length > time && level < finest) fault = { value: step.length, reason: "a cut was not known in time" };
         ({ one } = cut.severed);
+        watch = null;
         cuts.push(...made);
         growth = joinGrowth(growth, own);
         states = states.map((sample) => ({ ...sample, places: blendPoints(own, sample.places), speeds: blendPoints(own, sample.speeds) }));
@@ -156,9 +186,9 @@ export function stepFrame(
         span = prepareSpan(one, span.start, span.end, state);
         state = { ...state, step: 0 };
       }
-      states.push(sampleState(one, state, step.second, "left"));
       begin = step.second;
       if (begin === stop) ++turn;
+      if (begin !== stop || strikes || rebound || turn % stride === 0) states.push(sampleState(one, state, begin, "left"));
     }
     if (!kept) {
       // A soft touch swings, and shorter steps would only follow it more closely.
@@ -175,9 +205,10 @@ export function stepFrame(
         ({ give } = trial);
         trial = null;
       }
+      if (!fault && sinks > distance) fault = { value: sinks, reason: `something still lay ${sinks} metres in what is firm` };
       if (!fault && !settles && error > most) fault = { value: error, reason: `the steps miss the laws by ${error} metres in ${end - start} seconds, and ${most} are allowed` };
       if (fault) {
-        if (level === FINEST) kept = fault;
+        if (level === finest) kept = fault;
         else ++level;
         continue;
       }
@@ -188,7 +219,7 @@ export function stepFrame(
     }
     whole.report.join(one.report);
     const lies: number = state.sunk.reduce((deepest, own) => Math.max(deepest, own), Math.max(0, ...state.spots.map(({ sunk }) => sunk)));
-    const spare: boolean = !kept && growth === null && level > 0 && error < SPARE * most && steps.every(({ changed, way }) => !changed && way < 1 / 2);
-    return { start, end, count, states, steps, cases, cuts, growth, one: growth ? { ...one, report: whole.report } : whole, span, depth: depth + lies, state: { ...state, level: spare ? level - 1 : level, give }, fault: kept };
+    const spare: boolean = !kept && growth === null && level > coarse && error < SPARE * most && steps.every(({ changed, way }) => !changed && way < 1 / 2);
+    return { start, end, count, states, steps, cases, cuts, growth, one: growth ? { ...one, report: whole.report } : whole, span, depth: Math.max(depth, sinks) + lies, state: { ...state, level: spare ? level - 1 : level, give }, fault: kept };
   }
 }

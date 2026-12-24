@@ -15,6 +15,8 @@ interface IEdge {
   area: number;
   /** Its length in each triangle times the area of that one. */
   weighed: number;
+  /** These triangles. */
+  readonly facets: number[];
 }
 
 /**
@@ -43,9 +45,10 @@ export function listThreads(facets: readonly ILooseFacet[], threads: readonly Au
         found = true;
         const [p, q]: [number, number] = [one.points[corner], one.points[(corner + 1) % 3]];
         const [a, b]: [number, number] = [Math.min(p, q), Math.max(p, q)];
-        const edge: IEdge = edges.get(`${a}/${b}`) ?? { a, b, area: 0, weighed: 0 };
+        const edge: IEdge = edges.get(`${a}/${b}`) ?? { a, b, area: 0, weighed: 0, facets: [] };
         edge.area += one.area;
         edge.weighed += one.area * length;
+        edge.facets.push(facet);
         edges.set(`${a}/${b}`, edge);
       }
       if (!found) single[Number(across)].push(facet);
@@ -69,7 +72,7 @@ export function listThreads(facets: readonly ILooseFacet[], threads: readonly Au
         const beside: readonly IEdge[] = around.get(next)!;
         edge = beside.length === 2 ? beside.find((one) => !used.has(one)) : undefined;
       }
-      rows.push({ across, points, closed, lengths: row.map(({ area, weighed }) => weighed / area), areas: row.map(({ area }) => area) });
+      rows.push({ across, points, closed, lengths: row.map(({ area, weighed }) => weighed / area), areas: row.map(({ area }) => area), facets: row.map((edge) => edge.facets) });
     }
     const points: readonly number[] = [...around.keys()].sort((a, b) => a - b);
     // Rows with ends first. What is left goes around.

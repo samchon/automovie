@@ -4,6 +4,7 @@ import type { ILooseGrowth } from "./ILooseGrowth";
 import type { ILooseMatter } from "./ILooseMatter";
 import type { ILooseSwept } from "./ILooseSwept";
 import type { IMeshChange } from "./IMeshChange";
+import { blendPoints } from "./blendPoints";
 import { soleOrigin } from "./soleOrigin";
 import { weighCell } from "./weighCell";
 
@@ -60,7 +61,7 @@ export function traceSwept(given: ILooseCase, one: ILooseCase, swept: ILooseSwep
     return best ?? { points: points.map((point) => point - old.first + now.first), weights };
   }
   return {
-    ...swept, wear: Float64Array.from(wear), freed,
+    ...swept, wear: Float64Array.from(wear), radii: blendPoints(growth, swept.radii, 1), freed,
     glues: swept.glues.flatMap((glue) => (heirs.get(glue.point) ?? []).map((point): ILooseGlue => ({ ...glue, point, ...(glue.points.length > 0 ? follow(glue.points, glue.weights) : {}) }))),
     lips: [
       ...swept.lips.flatMap(([a, b]) => (heirs.get(a) ?? []).flatMap((first) => (heirs.get(b) ?? []).map((second) => [first, second] as const))),
