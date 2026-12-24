@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieResolvedPieces,
+  IAutoMovieResolvedPose,
   IAutoMovieStagingOpponentLimit,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
@@ -9,11 +9,13 @@ import type { IApproach } from "./IApproach";
 import type { IApproachPlan } from "./IApproachPlan";
 import type { IArrival } from "./IArrival";
 import type { IAskedDuration } from "./IAskedDuration";
+import type { IMovement } from "./IMovement";
 import type { IPosedTarget } from "./IPosedTarget";
 import type { ITimed } from "./ITimed";
 import { approachOf } from "./approachOf";
 import { coordinateLimits } from "./coordinateLimits";
 import { lengthOfWay } from "./lengthOfWay";
+import { lessAdded } from "./lessAdded";
 import { listArrivals } from "./listArrivals";
 import { rateAlong } from "./rateAlong";
 
@@ -33,13 +35,14 @@ interface INeed {
  *
  * A joint that arrives with a stated speed has no fixed shape before its time is known. It is
  * bounded by its way at its greatest speed alone. One with movements beside the main one goes
- * more than its way, and the check of the finished curves bounds it.
+ * more than its way, and the check of the finished curves bounds it. More time slows no addition,
+ * so none counts here.
  *
- * @param pieces The movement through the targets.
+ * @param movement The movement through the targets.
  */
 export function boundApproaches(
   timed: ITimed,
-  pieces: readonly IAutoMovieResolvedPieces[],
+  movement: Pick<IMovement, "pieces" | "added">,
   targets: readonly IPosedTarget[],
   plans: readonly IApproachPlan[],
 ): IAutoMovieStagingResult<readonly IAskedDuration[]> {
@@ -47,8 +50,9 @@ export function boundApproaches(
   const { seconds } = schedule;
   const slowest: Map<string, IAskedDuration> = new Map();
   for (const [index, target] of targets.entries()) {
-    const arrivals: IAutoMovieStagingResult<readonly IArrival[]> = listArrivals(timed, pieces, targets, plans, index);
+    const arrivals: IAutoMovieStagingResult<readonly IArrival[]> = listArrivals(timed, movement, targets, plans, index);
     if (!arrivals.success) return arrivals;
+    const led: IAutoMovieResolvedPose = lessAdded(movement.added, target.knot.pose, target.second);
     for (const one of arrivals.value) {
       const { body, freedom } = one;
       const way: number = lengthOfWay(one);
@@ -59,7 +63,7 @@ export function boundApproaches(
       const place: number = plan.meets.findIndex((meet) => meet.target === index);
       const meet: IApproachPlan.IMeet = plan.meets[place]!;
       if (meet.beside.length > 0) continue;
-      const rate: number = rateAlong(target.knot.pose, one);
+      const rate: number = rateAlong(led, one);
       const need: IAutoMovieStagingResult<INeed | null> = needOf(one, way, rate, meet.time);
       if (!need.success) return need;
       if (need.value === null) continue;

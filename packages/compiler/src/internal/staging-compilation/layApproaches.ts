@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedPose,
+  IAutoMovieResolvedStatement,
   IAutoMovieStagedCurve,
   IAutoMovieStagingResult,
   IAutoMovieVector3,
@@ -12,12 +13,15 @@ import {
   type AutoMovieKinematicsStagingReporting,
 } from "@automovie/kinematics";
 
+import type { IAddedLayer } from "./IAddedLayer";
 import type { IApproachPlan } from "./IApproachPlan";
 import type { IMovement } from "./IMovement";
 import type { IPosedTarget } from "./IPosedTarget";
 import type { ITimed } from "./ITimed";
 import { findingsOf } from "./findingsOf";
+import { holdFindings } from "./holdFindings";
 import { layKeys } from "./layKeys";
+import { lessAdded } from "./lessAdded";
 import { overwriteCurve } from "./overwriteCurve";
 import { placeFinding } from "./placeFinding";
 import { placeStarts } from "./placeStarts";
@@ -45,14 +49,76 @@ const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
  * the bases state, so nobody later has to know which of both a curve is from. A freedom
  * without a further target stays where its last one has left it.
  *
- * @param start The movement without the ways of these targets.
- * @param targets In order of time.
+ * A way goes to its pose without what is added there, so both together meet it. An addition that
+ * trails or measures the movement below is another one when its leader has got a way. Then the ways
+ * are laid again to the poses without the new ones. In a row of trailing coordinates each laying
+ * settles one more, so there is one for each such addition at most, and none for any other.
+ *
+ * @param start The movement without the ways of these targets, with the additions that were laid
+ *   last.
+ * @param targets In order of time, with the poses that are played.
  */
 export function layApproaches(
   timed: ITimed,
   start: IMovement,
   targets: readonly IPosedTarget[],
   plans: readonly IApproachPlan[],
+): IAutoMovieStagingResult<ILaid> {
+  const most: number = start.added.statements.filter(readsBelow).length;
+  let { added } = start;
+  let led: readonly IPosedTarget[] = lessAll(added, targets);
+  for (let laying: number = 0; ; ++laying) {
+    // What an earlier laying tells speaks of ways that nobody sees.
+    const held: ReturnType<typeof holdFindings> = holdFindings(timed);
+    const laid: IAutoMovieStagingResult<ILaid> = layOnce(held.timed, { ...start, added }, led, plans, laying === 0 ? "" : `/${laying}`);
+    if (!laid.success) return laid;
+    ({ added } = laid.value.movement);
+    const next: readonly IPosedTarget[] = lessAll(added, targets);
+    if (laying >= most || next.every(({ knot }, index) => isSamePose(knot.pose, led[index]!.knot.pose))) {
+      held.release();
+      return laid;
+    }
+    led = next;
+  }
+}
+
+/** The targets as the ways have to meet them. */
+function lessAll(added: IAddedLayer, targets: readonly IPosedTarget[]): readonly IPosedTarget[] {
+  return targets.map((target): IPosedTarget => {
+    const pose: IAutoMovieResolvedPose = lessAdded(added, target.knot.pose, target.second);
+    return pose === target.knot.pose ? target : { ...target, knot: { ...target.knot, pose } };
+  });
+}
+
+/** Whether what an addition adds follows from the movement below it. */
+function readsBelow({ statement }: IAutoMovieResolvedStatement): boolean {
+  if (statement.type !== "addition") return false;
+  const { law, follows } = statement;
+  return follows !== undefined || law.type === "lag" || (law.type === "decay" && law.start === "motion");
+}
+
+function isSamePose(a: IAutoMovieResolvedPose, b: IAutoMovieResolvedPose): boolean {
+  return a.bodies.every((one, index) => {
+    const other: IAutoMovieResolvedPose.IBody = b.bodies[index]!;
+    return (
+      one.values.every((value, coordinate) => value === other.values[coordinate]) &&
+      (one.rates === null || one.rates.every((rate, coordinate) => rate === other.rates?.[coordinate]))
+    );
+  });
+}
+
+/**
+ * Lay the ways of all plans once.
+ *
+ * @param targets In order of time, with the poses that the ways themselves meet.
+ * @param part What the names of the answers end with.
+ */
+function layOnce(
+  timed: ITimed,
+  start: IMovement,
+  targets: readonly IPosedTarget[],
+  plans: readonly IApproachPlan[],
+  part: string,
 ): IAutoMovieStagingResult<ILaid> {
   const { passes, staging, schedule } = timed;
   const { tolerance } = staging.staging;
@@ -80,9 +146,11 @@ export function layApproaches(
         statement: paced.statement,
         coordinates,
         now,
+        added: start.added,
         start: begin,
         until: Math.max(...group.map(({ until }) => until)),
         targets: meets.map(({ target }) => targets[target]!),
+        part,
       });
       if (!answer.success) return answer;
       laid = answer.value;
@@ -90,7 +158,7 @@ export function layApproaches(
       // All lists of a group meet the same targets, and that of the root leads the rest.
       const leading: IApproachPlan = root ?? first;
       const answer: ReturnType<typeof passes.layApproach> = passes.layApproach(
-        `${staging.staging.id}/${staging.bodies[body]!.id}/${begin}/${coordinates[0] ?? "root"}`,
+        `${staging.staging.id}/${staging.bodies[body]!.id}/${begin}/${coordinates[0] ?? "root"}${part}`,
         {
           from: { bodies: [now] },
           over: null,

@@ -68,11 +68,10 @@ export function playSteps(
     const led: ReturnType<typeof leadTargets> = leadTargets(timed, movement, step);
     if (!led.success) return led;
     const { targets, plans } = led.value;
-    const { pieces } = led.value.movement;
     tellUnplaced(timed, step, targets);
-    const bounds: IAutoMovieStagingResult<readonly IAskedDuration[]> = boundApproaches(timed, pieces, targets, plans);
+    const bounds: IAutoMovieStagingResult<readonly IAskedDuration[]> = boundApproaches(timed, led.value.movement, targets, plans);
     if (!bounds.success) return bounds;
-    const settled: IAutoMovieStagingResult<IRetiming> = settleSeconds(timed, state, step, pieces, bounds.value, solve);
+    const settled: IAutoMovieStagingResult<IRetiming> = settleSeconds(timed, state, step, led.value.movement.pieces, bounds.value, solve);
     if (!settled.success) return settled;
     if (settled.value.next !== null) return { success: true, value: settled.value.next };
     const corrected: ReturnType<typeof settleStep> = settleStep(timed, led.value.movement, step, targets, (violations) =>
@@ -93,6 +92,7 @@ export function playSteps(
     if (!only.success) return only;
     checked = only.value.checked;
   }
+  movement.added.findings.forEach(timed.passes.tell);
   held.push(...collectHeld(knots));
   held.sort((a, b) => a.second - b.second || a.statement - b.statement);
   return { success: true, value: { type: "played", movement, checked, held, rounds, assumed } };

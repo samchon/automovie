@@ -18,6 +18,7 @@ import { SPAN_GROWTHS } from "./SPAN_GROWTHS";
 import { correctSpans } from "./correctSpans";
 import { findTipped } from "./findTipped";
 import { holdFindings } from "./holdFindings";
+import { limitsBelowAdded } from "./limitsBelowAdded";
 import { moveMasses } from "./moveMasses";
 import { runRounds } from "./runRounds";
 import { scoreMovement } from "./scoreMovement";
@@ -106,8 +107,10 @@ export function settleStep(
     });
     if (!corrected.success) return corrected;
     const { movement, checked, larger, grown } = corrected.value;
-    const stretched: IRetiming = stretch(checked.violations);
+    const below: ReturnType<typeof limitsBelowAdded> = limitsBelowAdded(timed.staging, movement, checked.violations);
+    const stretched: IRetiming = stretch(below.violations);
     if (stretched.next !== null) return { success: true, value: stretched.next };
+    below.findings.forEach(timed.passes.tell);
 
     const tipped: ReturnType<typeof findTipped> = findTipped(timed, step, checked, lists.masses);
     const isMoved: boolean = tipped.violations.some(({ bodies }) =>

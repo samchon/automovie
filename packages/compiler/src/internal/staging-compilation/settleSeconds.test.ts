@@ -127,8 +127,8 @@ const settle = (staging: IAutoMovieStaging): { readonly met: number; readonly as
     for (let asked: number = 0; ; ++asked) {
       const base = { ...valueOf(layBase(timed)), led: [], corrections: [], masses: [] };
       const all = [...timed.steps.keys()].map((step) => {
-        const { movement: { pieces }, targets, plans } = valueOf(leadTargets(timed, base, step));
-        return valueOf(settleSeconds(timed, state, step, pieces, valueOf(boundApproaches(timed, pieces, targets, plans)), solve));
+        const { movement, targets, plans } = valueOf(leadTargets(timed, base, step));
+        return valueOf(settleSeconds(timed, state, step, movement.pieces, valueOf(boundApproaches(timed, movement, targets, plans)), solve));
       });
       const next: IRetimed | undefined = all.flatMap((one) => one.next ?? [])[0];
       if (next === undefined) {

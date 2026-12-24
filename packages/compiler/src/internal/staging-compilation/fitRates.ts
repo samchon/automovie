@@ -1,8 +1,9 @@
-import type { IAutoMovieResolvedPieces, IAutoMovieResolvedPose, IAutoMovieStagingResult } from "@automovie/interface";
+import type { IAutoMovieResolvedPose, IAutoMovieStagingResult } from "@automovie/interface";
 import type { AutoMovieKinematicsEasedStep } from "@automovie/kinematics";
 
 import type { IApproachPlan } from "./IApproachPlan";
 import type { IArrival } from "./IArrival";
+import type { IMovement } from "./IMovement";
 import type { IPosedTarget } from "./IPosedTarget";
 import type { IRateBound } from "./IRateBound";
 import type { ISolvedKnot } from "./ISolvedKnot";
@@ -10,6 +11,7 @@ import type { ITimed } from "./ITimed";
 import { basesUntil } from "./basesUntil";
 import { earliestShare } from "./earliestShare";
 import { lengthOfWay } from "./lengthOfWay";
+import { lessAdded } from "./lessAdded";
 import { listArrivals } from "./listArrivals";
 import { mixRates } from "./mixRates";
 import { productAtEnd } from "./productAtEnd";
@@ -19,6 +21,7 @@ import { solveSecond } from "./solveSecond";
 import { speedAsked } from "./speedAsked";
 import { statedBy } from "./statedBy";
 import { stillStaging } from "./stillStaging";
+import { sumAdded } from "./sumAdded";
 
 /** Up to this product of rate, time and way a movement that rises and falls once can arrive. */
 const MOST: number = 3;
@@ -38,30 +41,34 @@ interface IFitted {
  * others take over what they can, and what is then still too fast lowers the speed of the
  * whole target by one share, so everything that is held stays held.
  *
- * @param pieces The movement in which the ways are laid without the asked speed.
+ * The speed is asked of the sum of the ways and the additions. The bound of a way so moves by the
+ * rate of what is added to it.
+ *
+ * @param movement The movement in which the ways are laid without the asked speed.
  * @param index Number of the target.
  */
 export function fitRates(
   timed: ITimed,
-  pieces: readonly IAutoMovieResolvedPieces[],
+  movement: Pick<IMovement, "pieces" | "added">,
   targets: readonly IPosedTarget[],
   plans: readonly IApproachPlan[],
   index: number,
 ): IAutoMovieStagingResult<IFitted> {
   const { passes, staging, schedule } = timed;
+  const { pieces, added } = movement;
   const target: IPosedTarget = targets[index]!;
   const { second, statements, knot } = target;
   if (statements.every((statement) => speedAsked(timed, statement, second) === null))
     return { success: true, value: { target, plans } };
 
-  const found: IAutoMovieStagingResult<readonly IArrival[]> = listArrivals(timed, pieces, targets, plans, index);
+  const found: IAutoMovieStagingResult<readonly IArrival[]> = listArrivals(timed, movement, targets, plans, index);
   if (!found.success) return found;
   const arrivals: readonly IArrival[] = found.value;
   if (arrivals.length === 0) return { success: true, value: { target, plans } };
   const begin: number = second - Math.max(...arrivals.map(({ seconds }) => seconds));
   const product: IAutoMovieStagingResult<number> = productAtEnd(timed, pieces, target, begin);
   if (!product.success) return product;
-  const near: IAutoMovieStagingResult<IAutoMovieResolvedPose> = ratedPose(timed, pieces, target, arrivals, product.value);
+  const near: IAutoMovieStagingResult<IAutoMovieResolvedPose> = ratedPose(timed, movement, target, arrivals, product.value);
   if (!near.success) return near;
 
   const solve = (at: ITimed, bound: IRateBound | null): IAutoMovieStagingResult<ISolvedKnot> =>
@@ -80,18 +87,24 @@ export function fitRates(
   const free: IAutoMovieStagingResult<ISolvedKnot> = solve(timed, null);
   if (!free.success) return free;
   let answer: ISolvedKnot = free.value;
+  const summed: readonly IArrival[] = arrivals.map((one): IArrival => {
+    const { body, freedom, way, most } = one;
+    if (most === null || freedom === "root") return one;
+    return { ...one, most: most + Math.sign(way[0]!) * (sumAdded(added, body, second, "left")?.rates[freedom] ?? 0) };
+  });
   const isOver = (pose: IAutoMovieResolvedPose, one: IArrival): boolean => one.most !== null && rateAlong(pose, one) > one.most;
-  if (arrivals.some((one) => isOver(answer.pose, one))) {
-    const bounded: IAutoMovieStagingResult<ISolvedKnot> = solve(timed, boundOf(arrivals));
+  if (summed.some((one) => isOver(answer.pose, one))) {
+    const bounded: IAutoMovieStagingResult<ISolvedKnot> = solve(timed, boundOf(summed));
     if (!bounded.success) return bounded;
     answer = bounded.value;
-    if (arrivals.some((one) => isOver(answer.pose, one))) {
+    if (summed.some((one) => isOver(answer.pose, one))) {
       const still: IAutoMovieStagingResult<ISolvedKnot> = solve({ ...timed, staging: stillStaging(staging, statements) }, null);
       if (!still.success) return still;
-      answer = { ...answer, pose: mixRates(still.value.pose, answer.pose, arrivals) };
+      answer = { ...answer, pose: mixRates(still.value.pose, answer.pose, summed) };
     }
   }
 
+  const led: IAutoMovieResolvedPose = lessAdded(added, answer.pose, second);
   const later: IApproachPlan[] = [];
   for (const plan of plans) {
     const one: IArrival | undefined = arrivals.find(({ body, freedom }) => body === plan.body && freedom === plan.freedom);
@@ -101,7 +114,7 @@ export function fitRates(
       continue;
     }
     const way: number = lengthOfWay(one);
-    const rate: number = rateAlong(answer.pose, one);
+    const rate: number = rateAlong(led, one);
     if (way === 0 || rate * one.seconds < MOST * way) {
       later.push(plan);
       continue;

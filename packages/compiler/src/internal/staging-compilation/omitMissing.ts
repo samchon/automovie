@@ -29,7 +29,7 @@ interface IOmitted {
  */
 export function omitMissing(staging: IAutoMovieResolvedStaging): IOmitted {
   // @todo Every row leaves this list when its part is called: loose parts, influences,
-  // additions, changes, draws of a manner, events, choices that times decide, the search of a way
+  // additions on frames, changes, events, choices that times decide, the search of a way
   // around, rolling, and the way that keeps clear of a surface.
   const findings: IPasses.IFinding[] = [];
   const tell = (segments: readonly (string | number)[], value: string, what: string): void => {
@@ -83,10 +83,7 @@ function missingOf(resolved: IAutoMovieResolvedStatement): string | null {
     case "influence":
       return "A force or a field from outside";
     case "addition":
-      return "A movement on top of another one";
-    case "manner":
-      // Its values, its seed and its shifts in place and time stand in the numbers that were read.
-      return (statement.shift?.free ?? 0) === 0 ? null : "A draw of what no statement holds";
+      return statement.on.some(({ type }) => type === "frame") ? "A movement of a frame on top of another one" : null;
     case "replace":
     case "lock":
     case "cut":
@@ -108,6 +105,9 @@ function missingOf(resolved: IAutoMovieResolvedStatement): string | null {
     case "condition":
     case "base":
     case "keys":
+    // Its values, its seed and its shifts in place and time stand in the numbers that were read, and
+    // its draw is laid with the additions.
+    case "manner":
       return null;
   }
 }

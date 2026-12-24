@@ -111,7 +111,7 @@ function writeLaid(
   timed: ITimed,
   movement: IMovement,
 ): IAutoMovieStagingResult<IAutoMovieStagedMotion | null, IAutoMovieStagedMotion | null> {
-  const isStated: boolean = timed.staging.statements.some(
+  const isStated: boolean = movement.added.statements.length > 0 || timed.staging.statements.some(
     ({ statement }) => statement.type === "base" || statement.type === "path",
   );
   if (!isStated) return { success: true, value: null };

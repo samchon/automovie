@@ -1,15 +1,17 @@
 import type {
   IAutoMovieCoordinateReference,
-  IAutoMovieResolvedPieces,
+  IAutoMovieResolvedPose,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 import type { AutoMovieKinematicsEasedStep, AutoMovieKinematicsStagingReporting } from "@automovie/kinematics";
 
 import type { IApproachPlan } from "./IApproachPlan";
 import type { IArrival } from "./IArrival";
+import type { IMovement } from "./IMovement";
 import type { IPosedTarget } from "./IPosedTarget";
 import type { ITimed } from "./ITimed";
 import { lengthOfWay } from "./lengthOfWay";
+import { lessAdded } from "./lessAdded";
 import { listArrivals } from "./listArrivals";
 import { rateAlong } from "./rateAlong";
 import { speedAsked } from "./speedAsked";
@@ -21,11 +23,11 @@ import { speedAsked } from "./speedAsked";
  * Freedoms with one number stand in one entry. A freedom that does not move, or that arrives
  * against its way, has no share of a movement and is not named with one.
  *
- * @param pieces The movement with the ways to the targets.
+ * @param movement The movement with the ways to the targets.
  */
 export function assumeApproaches(
   timed: ITimed,
-  pieces: readonly IAutoMovieResolvedPieces[],
+  movement: Pick<IMovement, "pieces" | "added">,
   targets: readonly IPosedTarget[],
   plans: readonly IApproachPlan[],
 ): IAutoMovieStagingResult<readonly AutoMovieKinematicsStagingReporting.IAssumed[]> {
@@ -33,8 +35,9 @@ export function assumeApproaches(
   const assumed: AutoMovieKinematicsStagingReporting.IAssumed[] = [];
   for (const [index, { second, statements, knot }] of targets.entries()) {
     if (statements.every((statement) => speedAsked(timed, statement, second) === null)) continue;
-    const arrivals: IAutoMovieStagingResult<readonly IArrival[]> = listArrivals(timed, pieces, targets, plans, index);
+    const arrivals: IAutoMovieStagingResult<readonly IArrival[]> = listArrivals(timed, movement, targets, plans, index);
     if (!arrivals.success) return arrivals;
+    const led: IAutoMovieResolvedPose = lessAdded(movement.added, knot.pose, second);
     const groups: Map<string, { readonly type: "start" | "share"; readonly statement: number; readonly taken: number; readonly of: IArrival[] }> =
       new Map();
     const add = (type: "start" | "share", statement: number, taken: number, one: IArrival): void => {
@@ -48,7 +51,7 @@ export function assumeApproaches(
         ({ body, freedom, meets }) => body === one.body && freedom === one.freedom && meets.some(({ target }) => target === index),
       )!;
       const { statement, time, isBeginStated }: IApproachPlan.IMeet = plan.meets.find(({ target }) => target === index)!;
-      const rate: number = rateAlong(knot.pose, one);
+      const rate: number = rateAlong(led, one);
       const way: number = lengthOfWay(one);
       if (way === 0 || rate < 0) continue;
       if (!isBeginStated) add("start", statement, time.begin, one);

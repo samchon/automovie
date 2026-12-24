@@ -1,21 +1,24 @@
-import type { IAutoMovieResolvedPieces, IAutoMovieResolvedPose, IAutoMovieStagingResult } from "@automovie/interface";
+import type { IAutoMovieResolvedPose, IAutoMovieStagingResult } from "@automovie/interface";
 
 import type { IArrival } from "./IArrival";
+import type { IMovement } from "./IMovement";
 import type { IPosedTarget } from "./IPosedTarget";
 import type { ITimed } from "./ITimed";
 import { readPose } from "./readPose";
+import { sumAdded } from "./sumAdded";
 
 /**
  * Give a solved pose the rates from which those of the target depart as little as they can.
  *
  * Each freedom that comes to the target goes its own way in its own time, and all arrive at
- * the same place in their movement. Everything else moves as it does.
+ * the same place in their movement. What is added to one adds its own rate. Everything else moves
+ * as it does.
  *
  * @param product Rate at the target times the seconds, over the way.
  */
 export function ratedPose(
   { passes, staging, schedule }: ITimed,
-  pieces: readonly IAutoMovieResolvedPieces[],
+  { pieces, added }: Pick<IMovement, "pieces" | "added">,
   { second, knot }: IPosedTarget,
   arrivals: readonly IArrival[],
   product: number,
@@ -38,6 +41,7 @@ export function ratedPose(
           linear: { x: 0, y: 0, z: 0 },
           angular: { x: 0, y: 0, z: 0 },
         };
+        const sum: ReturnType<typeof sumAdded> = sumAdded(added, body.body, second, "left");
         const rates: Float64Array = now?.rates?.slice() ?? new Float64Array(body.values.length);
         for (const { body: number, freedom, way, seconds } of arrivals) {
           if (number !== body.body) continue;
@@ -47,7 +51,7 @@ export function ratedPose(
               linear: { x: rate(0), y: rate(1), z: rate(2) },
               angular: { x: rate(3), y: rate(4), z: rate(5) },
             };
-          else rates[freedom] = rate(0);
+          else rates[freedom] = rate(0) + (sum?.rates[freedom] ?? 0);
         }
         return { ...body, velocity, rates };
       }),

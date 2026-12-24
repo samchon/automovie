@@ -2,6 +2,7 @@ import type {
   IAutoMovieFrameReference,
   IAutoMovieRig,
   IAutoMovieStaging,
+  IAutoMovieStagingAddition,
   IAutoMovieStagingManner,
   IAutoMovieStagingRelationEdge,
   IAutoMovieStagingStatement,
@@ -95,13 +96,22 @@ describe("What no written part of the engine calculates", (): void => {
     assert.deepEqual(uncalculated(stage({ rig: ROLLER })), [`statements.${NEXT - 1}`]);
   });
 
-  test("of a manner only the draw of what nothing holds is told", (): void => {
+  test("a manner is played whole", (): void => {
     const manner = (shift: IAutoMovieStagingManner["shift"]): IAutoMovieStagingStatement => ({
       type: "manner", id: "tired", location: TRIAL_LOCATION, body: "block", during: whole, seed: 7, ...(shift === undefined ? {} : { shift }),
     });
     assert.deepEqual(uncalculated(stage({ more: [manner(undefined)] })), []);
     assert.deepEqual(uncalculated(stage({ more: [manner({ free: 0 })] })), []);
-    assert.deepEqual(uncalculated(stage({ more: [manner({ free: 2 })] })), [`statements.${NEXT}`]);
+    assert.deepEqual(uncalculated(stage({ more: [manner({ free: 2 })] })), []);
+  });
+
+  test("of the additions only one on a frame is told", (): void => {
+    const shake = (on: IAutoMovieStagingAddition["on"][number]): IAutoMovieStagingStatement => ({
+      type: "addition", id: "shakes", location: TRIAL_LOCATION, during: whole, ramp: 0.1, on: [on],
+      law: { type: "wave", period: 1, sines: [{ amplitude: 1, phase: 0 }] },
+    });
+    const frame = shake({ type: "frame", frame: onBody("block"), in: onBody("stand"), move: { x: 0, y: 0.01, z: 0 } });
+    assert.deepEqual(uncalculated(stage({ more: [frame] })), [`statements.${NEXT}`]);
   });
 
   test("a time that follows from a distance is computed and not told", (): void => {

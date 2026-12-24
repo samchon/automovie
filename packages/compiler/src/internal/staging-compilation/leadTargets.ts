@@ -54,7 +54,7 @@ export function leadTargets(timed: ITimed, start: IMovement, step: number): IAut
 
   const lay = (): IAutoMovieStagingResult<null> => {
     const held: ReturnType<typeof holdFindings> = holdFindings(timed);
-    const laid: ReturnType<typeof layApproaches> = layApproaches(held.timed, start, targets, plans);
+    const laid: ReturnType<typeof layApproaches> = layApproaches(held.timed, { ...start, added: movement.added }, targets, plans);
     if (!laid.success) return laid;
     ({ movement, beyond } = laid.value);
     ({ release } = held);
@@ -65,7 +65,7 @@ export function leadTargets(timed: ITimed, start: IMovement, step: number): IAut
     const solved: ISolvedKnot[] = targets.map(({ knot }) => knot);
     for (const [index, target] of found.entries()) {
       if (ranks[index] !== pass) continue;
-      const one: ReturnType<typeof poseTarget> = poseTarget(timed, movement.pieces, target, targets, solved);
+      const one: ReturnType<typeof poseTarget> = poseTarget(timed, movement, target, targets, solved);
       if (!one.success) return one;
       if (one.value === null) continue;
       posed.push(one.value);
@@ -79,7 +79,7 @@ export function leadTargets(timed: ITimed, start: IMovement, step: number): IAut
 
   const fitted: IPosedTarget[] = [...targets];
   for (const index of targets.keys()) {
-    const one: ReturnType<typeof fitRates> = fitRates(timed, movement.pieces, targets, plans, index);
+    const one: ReturnType<typeof fitRates> = fitRates(timed, movement, targets, plans, index);
     if (!one.success) return one;
     fitted[index] = one.value.target;
     plans = one.value.plans;
@@ -89,7 +89,7 @@ export function leadTargets(timed: ITimed, start: IMovement, step: number): IAut
     const laid: IAutoMovieStagingResult<null> = lay();
     if (!laid.success) return laid;
   }
-  const assumed: ReturnType<typeof assumeApproaches> = assumeApproaches(timed, movement.pieces, targets, plans);
+  const assumed: ReturnType<typeof assumeApproaches> = assumeApproaches(timed, movement, targets, plans);
   if (!assumed.success) return assumed;
   release();
   return { success: true, value: { movement, targets, plans, assumed: [...assumed.value, ...beyond] } };

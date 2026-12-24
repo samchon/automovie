@@ -4,6 +4,8 @@ import type {
   IAutoMovieResolvedPieces,
 } from "@automovie/interface";
 
+import type { IAddedLayer } from "./IAddedLayer";
+
 /** The movement of all bodies as far as it is worked out. */
 export interface IMovement {
   /**
@@ -20,7 +22,13 @@ export interface IMovement {
   readonly led: readonly IMovement.ILed[];
 
   /**
-   * What was solved, as differences from the movement without it. No two of one body share
+   * What additions and the draws of manners lay over `stated`. They are never written into it, so
+   * none counts twice.
+   */
+  readonly added: IAddedLayer;
+
+  /**
+   * What was solved, as differences from the movement without it, additions included. No two of one body share
    * a coordinate at one time. An entry has either a root or coordinates.
    */
   readonly corrections: readonly IAutoMovieResolvedPieces[];

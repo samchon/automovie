@@ -5,11 +5,13 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
+import type { IAddedLayer } from "./IAddedLayer";
 import type { IPosedTarget } from "./IPosedTarget";
 import type { ITimed } from "./ITimed";
 import { listKeys } from "./listKeys";
 import { locateStatement } from "./locateStatement";
 import { sharePace } from "./sharePace";
+import { sumAdded } from "./sumAdded";
 import { unitOf } from "./unitOf";
 
 /**
@@ -22,9 +24,11 @@ import { unitOf } from "./unitOf";
  * Keys that cannot follow each other as fast as possible in the time between them are told,
  * and are played with an eased pace in that time.
  *
- * @param props.now The body at the first key, with the rates that are there.
+ * @param props.now The body at the first key, with the rates that are there, without additions.
+ * @param props.added What lies over the answer. A stated rate is that of the sum.
  * @param props.until The second to which the answer reaches.
- * @param props.targets The targets behind the first key, in order of time.
+ * @param props.targets The targets behind the first key, in order of time, without additions.
+ * @param props.part What the name of the answer ends with.
  */
 export function layKeys(
   { passes, staging, schedule }: Pick<ITimed, "passes" | "staging" | "schedule">,
@@ -32,9 +36,11 @@ export function layKeys(
     readonly statement: number;
     readonly coordinates: readonly number[];
     readonly now: IAutoMovieResolvedPose.IBody;
+    readonly added: Pick<IAddedLayer, "pieces" | "parts">;
     readonly start: number;
     readonly until: number;
     readonly targets: readonly IPosedTarget[];
+    readonly part: string;
   },
 ): IAutoMovieStagingResult<IAutoMovieResolvedPieces> {
   const { now, start, until, targets } = props;
@@ -42,10 +48,12 @@ export function layKeys(
   const { address, location } = resolved;
   const { pace } = resolved.statement as Extract<IAutoMovieResolvedStatement["statement"], { readonly type: "keys" }>;
   const keys: ReturnType<typeof listKeys> = listKeys(resolved);
-  const rateAt = (second: number, coordinate: number): number | null =>
-    keys
+  const rateAt = (second: number, coordinate: number): number | null => {
+    const rate: number | null = keys
       .filter(({ moment, use }) => schedule.seconds[moment] === second && use.coordinates.length === 1 && use.coordinates[0] === coordinate)
       .at(-1)?.rate ?? null;
+    return rate === null ? null : rate - (sumAdded(props.added, now.body, second, "left")?.rates[coordinate] ?? 0);
+  };
 
   const body = staging.bodies[now.body]!;
   const { start: _start, ...declared } = staging.staging.bodies[now.body]!;
@@ -97,7 +105,7 @@ export function layKeys(
       if (rate !== null) rates[coordinate] = rate;
     }
   const lay = (paced: typeof pace, part: string): IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> => passes.layBase(
-    `${unitOf(staging, props.statement)}/${start}/${props.coordinates.join()}${part}`,
+    `${unitOf(staging, props.statement)}/${start}/${props.coordinates.join()}${part}${props.part}`,
     {
       staging: {
         ...staging,

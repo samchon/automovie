@@ -3,10 +3,13 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
+import type { IAddedLayer } from "./IAddedLayer";
 import type { ITimed } from "./ITimed";
 import { carryRoots } from "./carryRoots";
+import { layAdded } from "./layAdded";
 import { locateFindings } from "./locateFindings";
 import { locateStatement } from "./locateStatement";
+import { overlayAdded } from "./overlayAdded";
 import { stagingFinding } from "./stagingFinding";
 
 /** The movement before anything is solved. */
@@ -14,7 +17,10 @@ interface ILaidBase {
   /** One entry for each body with what its bases state alone. */
   readonly stated: readonly IAutoMovieResolvedPieces[];
 
-  /** The same with a place for each root at every second. */
+  /** What is laid over that. */
+  readonly added: IAddedLayer;
+
+  /** Both together, with a place for each root at every second. */
   readonly pieces: readonly IAutoMovieResolvedPieces[];
 }
 
@@ -73,9 +79,10 @@ export function layBase(timed: ITimed): IAutoMovieStagingResult<ILaidBase> {
     passes.layBase(staging.staging.id, { staging, schedule, carried }),
   );
   if (!stated.success) return stated;
-  const pieces: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = carryRoots(timed, stated.value, []);
+  const added: IAddedLayer = layAdded(timed, stated.value, null);
+  const pieces: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = carryRoots(timed, overlayAdded(stated.value, added), []);
   if (!pieces.success) return pieces;
-  return { success: true, value: { stated: stated.value, pieces: pieces.value } };
+  return { success: true, value: { stated: stated.value, added, pieces: pieces.value } };
 }
 
 function hasWay({ ways }: ITimed, body: number): boolean {
