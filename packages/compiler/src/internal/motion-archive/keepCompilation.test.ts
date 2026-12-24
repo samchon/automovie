@@ -33,12 +33,18 @@ function slide(metres: number, line: number = 1): IAutoMovieStaging {
   };
 }
 
-/** The block between two places in two seconds. */
-function slidingFrom(from: number, to: number, warning?: string): ReturnType<AutoMovieCompilerStagingCompilation.ICompile> {
+type Compiled = ReturnType<Parameters<typeof keepCompilation>[0]["compile"]>;
+
+/** The block between two places in two seconds. With a `fault` it is told not to be as declared. */
+function slidingFrom(from: number, to: number, { warning, fault }: { readonly warning?: string; readonly fault?: string }): Compiled {
   const { motion, report } = SLIDING_COMPILATION;
   const digest: string = `from ${from} to ${to}`;
+  const find = (severity: "error" | "warning", reason: string): Extract<Compiled, { readonly success: false }>["errors"][number] => ({
+    domain: "compiler", producer: "test", kind: "uncalculated", severity, segments: [], path: "", sources: [],
+    iterations: [], value: null, expected: "Nothing", reason, fix: "Nothing.",
+  });
   return {
-    success: true,
+    ...(fault === undefined ? { success: true as const } : { success: false as const, errors: [find("error", fault)] }),
     value: {
       motion: {
         ...motion, digest,
@@ -53,12 +59,7 @@ function slidingFrom(from: number, to: number, warning?: string): ReturnType<Aut
         }],
       },
     },
-    ...(warning !== undefined && {
-      warnings: [{
-        domain: "compiler", producer: "test", kind: "unsupported", severity: "warning", segments: [], path: "", sources: [],
-        iterations: [], value: null, expected: "Nothing", reason: warning, fix: "Nothing.",
-      }],
-    }),
+    ...(warning !== undefined && { warnings: [find("warning", warning)] }),
   };
 }
 
@@ -92,6 +93,7 @@ function createStorage(): IAutoMovieCompilerStorage & {
 function open(declarations: readonly IAutoMovieDeclaration[], props: {
   readonly compiler?: string;
   readonly warning?: string;
+  readonly fault?: string;
   readonly anonymous?: boolean;
   readonly real?: boolean;
 } = {}): {
@@ -120,7 +122,7 @@ function open(declarations: readonly IAutoMovieDeclaration[], props: {
     if (real) return real(context, request);
     const reach: number = Number(context.member("program", "reach")?.field("name")?.value ?? "0");
     const from: number = request.continues ? placeAt(request.continues) : 0;
-    return slidingFrom(from, from + reach + request.staging.gravity.x, props.warning);
+    return slidingFrom(from, from + reach + request.staging.gravity.x, props);
   });
   return {
     db, runs,
@@ -221,6 +223,22 @@ describe("Using a stored compilation again", (): void => {
       accept(kept, type);
       assert.deepEqual(kept.success && kept.warnings?.map((warning) => warning.reason), ["a wish was missed"]);
     }
+  });
+
+  test("a motion that is not all as declared is stored and comes back with what is wrong", async (): Promise<void> => {
+    const storage: ReturnType<typeof createStorage> = createStorage();
+    for (const type of ["rebuilt", "restored"] as const) {
+      const session: ReturnType<typeof open> = open([slide(1)], { fault: "nobody calculates it", warning: "a wish was missed" });
+      const kept: Kept = await session.keep(storage);
+      assert.ok(!kept.success);
+      assert.ok(kept.value !== null);
+      assert.equal(kept.value.type, type);
+      assert.equal(endOf(kept.value.compilation), 1);
+      assert.deepEqual(kept.errors.map(({ kind, reason }) => [kind, reason]), [["uncalculated", "nobody calculates it"]]);
+      assert.deepEqual(kept.warnings?.map(({ reason }) => reason), ["a wish was missed"]);
+      assert.deepEqual(session.runs, type === "rebuilt" ? ["slide"] : []);
+    }
+    assert.deepEqual(storage.calls, ["read", "store", "read"]);
   });
 
   test("a storage that fails costs work and never the motion", async (): Promise<void> => {

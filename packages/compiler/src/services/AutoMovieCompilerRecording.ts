@@ -31,14 +31,14 @@ export namespace AutoMovieCompilerRecording {
     };
   }
 
-  function record<Input, Output, Kind extends string>(
+  function record<Input, Output, Kind extends string, Fallback>(
     registry: IAutoMovieCompilerRegistry,
-    definition: IAutoMovieCompilerRecords.IDefinition<Input, Output, Kind>,
+    definition: IAutoMovieCompilerRecords.IDefinition<Input, Output, Kind, Fallback>,
   ): (
     context: IAutoMovieCompilerQueryContext,
     input: Input,
-  ) => IAutoMovieResult<Output, IAutoMovieCompilerRegistry.IRelative<Kind>, null> {
-    const fetch = registry.register<Input, Output, Kind, "content">({
+  ) => IAutoMovieResult<Output, IAutoMovieCompilerRegistry.IRelative<Kind>, Fallback> {
+    const fetch = registry.register<Input, Output, Kind, "content", Fallback>({
       name: definition.name,
       keying: "content",
       ...(definition.opaque === undefined ? {} : { opaque: definition.opaque }),

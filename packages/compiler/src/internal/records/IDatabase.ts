@@ -49,13 +49,13 @@ export interface IDatabase {
    * Make a computation callable. A call that names seconds gets only this part of
    * the answer and is left alone by a change outside them.
    */
-  register<Key, Value, Kind extends string, Mode extends "content" | "occurrence">(
-    definition: IDefinition<Key, Value, Kind, Mode>,
+  register<Key, Value, Kind extends string, Mode extends "content" | "occurrence", Fallback = null>(
+    definition: IDefinition<Key, Value, Kind, Mode, Fallback>,
   ): (
     context: IAutoMovieCompilerQueryContext,
     key: Extract<IAutoMovieCompilerRegistry.IKey<Key>, Record<"type", Mode>>,
     seconds?: IAutoMovieMotionInterval,
-  ) => IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, null>;
+  ) => IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, Fallback>;
 
   /** The declarations that an operation sees. Its `base` is another object after each edit. */
   seen(context: IAutoMovieCompilerQueryContext): IPlace;

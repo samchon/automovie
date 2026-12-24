@@ -248,9 +248,9 @@ export function createDatabase(props: AutoMovieCompiler.IProps = {}): IDatabase 
     store.peak = 0;
   }
 
-  function install<Key, Value, Kind extends string, Mode extends "content" | "occurrence">(
-    definition: IDefinition<Key, Value, Kind, Mode>,
-  ): ReturnType<typeof register<Key, Value, Kind, Mode>> {
+  function install<Key, Value, Kind extends string, Mode extends "content" | "occurrence", Fallback>(
+    definition: IDefinition<Key, Value, Kind, Mode, Fallback>,
+  ): ReturnType<typeof register<Key, Value, Kind, Mode, Fallback>> {
     if (writing) idle();
     // A family may be asked for the first time after the session closed. Its request
     // tells that before anything is called.

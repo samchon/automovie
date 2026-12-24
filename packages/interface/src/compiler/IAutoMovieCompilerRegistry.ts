@@ -12,12 +12,12 @@ export interface IAutoMovieCompilerRegistry {
    *
    * Reject name collisions and foreign or expired contexts before executing any domain code.
    */
-  register<Key, Value, Kind extends string, Mode extends "content" | "occurrence">(
-    definition: IAutoMovieCompilerRegistry.IDefinition<Key, Value, Kind, Mode>,
+  register<Key, Value, Kind extends string, Mode extends "content" | "occurrence", Fallback = null>(
+    definition: IAutoMovieCompilerRegistry.IDefinition<Key, Value, Kind, Mode, Fallback>,
   ): (
     context: IAutoMovieCompilerQueryContext,
     key: Extract<IAutoMovieCompilerRegistry.IKey<Key>, Record<"type", Mode>>,
-  ) => IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, null>;
+  ) => IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, Fallback>;
 }
 
 export namespace IAutoMovieCompilerRegistry {
@@ -76,7 +76,7 @@ export namespace IAutoMovieCompilerRegistry {
    * Salsa 72657530fc98 src/function/execute.rs lines 81–99 and
    * tests/accumulated_backdate.rs lines 39–83.
    */
-  export interface IDefinition<Key, Value, Kind extends string, Mode extends "content" | "occurrence"> {
+  export interface IDefinition<Key, Value, Kind extends string, Mode extends "content" | "occurrence", Fallback = null> {
     readonly name: string;
     /** Placement keys include enclosing calls and each repeat ordinal. */
     readonly keying: Mode;
@@ -105,6 +105,6 @@ export namespace IAutoMovieCompilerRegistry {
     readonly execute: (
       context: IAutoMovieCompilerQueryContext,
       key: Extract<IAutoMovieCompilerRegistry.IKey<Key>, Record<"type", Mode>>,
-    ) => IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, null>;
+    ) => IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, Fallback>;
   }
 }

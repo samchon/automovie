@@ -25,15 +25,15 @@ import { testRecord } from "./testRecord";
 import { workOf } from "./workOf";
 
 /** Make a computation callable. Only this function can call it, so its types stay true. */
-export function register<Key, Value, Kind extends string, Mode extends "content" | "occurrence">(
+export function register<Key, Value, Kind extends string, Mode extends "content" | "occurrence", Fallback>(
   store: IStore,
   active: () => IRequest | undefined,
-  definition: IDefinition<Key, Value, Kind, Mode>,
+  definition: IDefinition<Key, Value, Kind, Mode, Fallback>,
 ): (
   context: IAutoMovieCompilerQueryContext,
   key: Extract<IAutoMovieCompilerRegistry.IKey<Key>, Record<"type", Mode>>,
   seconds?: IAutoMovieMotionInterval,
-) => IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, null> {
+) => IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, Fallback> {
   const query: IQuery = enter(store, definition);
   return (context, key, seconds) => {
     const request: IRequest | undefined = active();
@@ -47,16 +47,16 @@ export function register<Key, Value, Kind extends string, Mode extends "content"
     const { record, answer } = find(request, frame, query, asked);
     captureAnswer(request, frame, asked, { record, answer });
     if (frame.edges && record.edges.length) note(frame, record, seconds ?? null);
-    const seen: IAnswer = seconds && answer.success
+    const seen: IAnswer = seconds && answer.value !== null
       ? { ...answer, value: query.within!(answer.value, seconds) } : answer;
     return (frame.edges || query.opaque ? seen : structuredClone(seen)) as
-      IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, null>;
+      IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, Fallback>;
   };
 }
 
-function enter<Key, Value, Kind extends string, Mode extends "content" | "occurrence">(
+function enter<Key, Value, Kind extends string, Mode extends "content" | "occurrence", Fallback>(
   store: IStore,
-  definition: IDefinition<Key, Value, Kind, Mode>,
+  definition: IDefinition<Key, Value, Kind, Mode, Fallback>,
 ): IQuery {
   const previous: IQuery | undefined = store.queries.get(definition.name);
   if (previous && previous.definition !== definition) throw new Error("Duplicate compiler query: " + definition.name);

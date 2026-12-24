@@ -5,6 +5,7 @@ import type {
   IAutoMovieCompilerRequest,
   IAutoMovieCompilerStaging,
   IAutoMovieCompilerStorage,
+  IAutoMovieError,
   IAutoMovieResult,
   IAutoMovieStagingCompilation,
   IAutoMovieStagingResult,
@@ -31,7 +32,8 @@ type Kind = AutoMovieStagingFindingKind | "stale" | "storage";
 
 /**
  * Take the compilation that an earlier process stored, or compile and store it. A
- * fault of the storage costs work and never the motion.
+ * fault of the storage costs work and never the motion. A motion that is not all as
+ * declared is stored too, and its findings beside it.
  *
  * @reference snowleopard/build (MIT), `src/Build/Trace.hs`, `constructCT`, read on the
  *   branch `master` on 2026-12-23. The method is taken: an answer is used again when
@@ -48,9 +50,11 @@ export async function keepCompilation(props: {
   /** The compile as `recordCompilation` made it. */
   readonly compile: (
     context: IAutoMovieCompilerQueryContext, input: ICompilationInput,
-  ) => IAutoMovieStagingResult<IAutoMovieStagingCompilation>;
+  ) => IAutoMovieStagingResult<IAutoMovieStagingCompilation, IAutoMovieStagingCompilation | null>;
   readonly storage: IAutoMovieCompilerStorage;
-}): Promise<IAutoMovieResult<IAutoMovieCompilerStaging.IKept, IAutoMovieCompilerFinding<Kind>, null>> {
+}): Promise<IAutoMovieResult<
+  IAutoMovieCompilerStaging.IKept, IAutoMovieCompilerFinding<Kind>, IAutoMovieCompilerStaging.IKept | null
+>> {
   const { database, identity, request, input, compile, storage }: typeof props = props;
   const site: IAutoMovieCompilerRequest.ISite = { selection: { target: "staging", id: input.id, scope: input.scope } };
   const look = (): ReturnType<typeof request.run<IPlace, never>> =>
@@ -86,33 +90,32 @@ export async function keepCompilation(props: {
   if (stored && kept && kept.head.join === join) {
     const load = (): IAnswer | undefined => {
       const loaded: ReturnType<typeof readStored> = readStored(kept.stored, program);
-      return loaded.success ? withWarnings(loaded.value, kept.head.warnings) : undefined;
+      return loaded.success ? withFindings(loaded.value, kept.head) : undefined;
     };
-    const restored = request.run<IAutoMovieStagingCompilation | null, AutoMovieStagingFindingKind>(site, (context) =>
+    const restored = request.run<
+      IAutoMovieStagingCompilation | null, AutoMovieStagingFindingKind, IAutoMovieStagingCompilation | null
+    >(site, (context) =>
       database.adopt(context, { name: COMPILATION, input, reads: kept.head.inputs, answer: load })
         ? locateCompilation(database.seen(context), input, compile(context, input))
         : { success: true, value: null });
-    if (restored.success && restored.value)
-      return withWarnings(
-        { type: "restored", compilation: restored.value, address, size: stored.bytes.length }, restored.warnings ?? [],
+    if (restored.value !== null)
+      return withFindings<IAutoMovieCompilerStaging.IKept, IAutoMovieCompilerFinding<Kind>>(
+        { type: "restored", compilation: restored.value, address, size: stored.bytes.length },
+        { errors: restored.success ? [] : restored.errors, warnings: restored.warnings ?? [] },
       );
   }
 
-  const made = request.run<
-    { readonly bare: IAutoMovieStagingCompilation; readonly compilation: IAutoMovieStagingCompilation; readonly head: IKeptHead },
-    AutoMovieStagingFindingKind
-  >(site, (context) => {
-    const bare: IAutoMovieStagingResult<IAutoMovieStagingCompilation> = compile(context, input);
-    if (!bare.success) return bare;
-    const located: IAutoMovieStagingResult<IAutoMovieStagingCompilation> =
-      locateCompilation(database.seen(context), input, bare);
-    if (!located.success) return located;
+  const made = request.run<IMade, AutoMovieStagingFindingKind, IMade | null>(site, (context) => {
+    const bare: ReturnType<typeof compile> = compile(context, input);
+    const located: ReturnType<typeof compile> = locateCompilation(database.seen(context), input, bare);
+    if (bare.value === null || located.value === null) return { ...located, value: null } as IAutoMovieStagingResult<IMade>;
     const inputs: IKeptHead["inputs"] = database.inputsOf(context, COMPILATION, input);
-    return {
-      ...located, value: { bare: bare.value, compilation: located.value, head: { inputs, join, warnings: bare.warnings ?? [] } },
-    };
+    const head: IKeptHead = { inputs, join, errors: bare.success ? [] : bare.errors, warnings: bare.warnings ?? [] };
+    return { ...located, value: { bare: bare.value, compilation: located.value, head } };
   });
-  if (!made.success) return made;
+  if (made.value === null) return {
+    success: false, value: null, errors: made.success ? [] : made.errors, ...(made.warnings && { warnings: made.warnings }),
+  };
 
   const { bare, compilation, head } = made.value;
   const written: IAutoMovieStagingResult<Uint8Array> = AutoMovieCompilerMotionStoring.store({ compilation: bare, identity: program });
@@ -127,9 +130,18 @@ export async function keepCompilation(props: {
       warn(`The motion could not be stored: ${String(error)}.`);
     }
   if (!isCurrent()) return refuse(entry, input, "stale", "The declarations changed while the motion was stored.");
-  return withWarnings(
-    { type: "rebuilt", compilation, address, size: bytes?.length ?? 0 }, [...(made.warnings ?? []), ...warnings],
+  return withFindings<IAutoMovieCompilerStaging.IKept, IAutoMovieCompilerFinding<Kind>>(
+    { type: "rebuilt", compilation, address, size: bytes?.length ?? 0 },
+    { errors: made.success ? [] : made.errors, warnings: [...(made.warnings ?? []), ...warnings] },
   );
+}
+
+/** A motion that was just compiled, as it is stored and as it is answered. */
+interface IMade {
+  /** Without places in the source. */
+  readonly bare: IAutoMovieStagingCompilation;
+  readonly compilation: IAutoMovieStagingCompilation;
+  readonly head: IKeptHead;
 }
 
 /** Name the program and the machine that compile. Another one may compute another last bit. */
@@ -137,12 +149,13 @@ function describeSession(identity: IAutoMovieCompilerStorage.IIdentity): string 
   return JSON.stringify([identity.compilerDigest, identity.runtime, identity.platform, identity.architecture]);
 }
 
-function withWarnings<Value, Finding>(value: Value, warnings: readonly Finding[]): {
-  readonly success: true;
-  readonly value: Value;
-  readonly warnings?: readonly Finding[];
-} {
-  return { success: true, value, ...(warnings.length > 0 && { warnings }) };
+/** An answer is a success when nothing in it is otherwise than declared. */
+function withFindings<Value, Finding extends IAutoMovieError>(value: Value, { errors, warnings }: {
+  readonly errors: readonly Finding[];
+  readonly warnings: readonly Finding[];
+}): IAutoMovieResult<Value, Finding> {
+  const told: { readonly warnings?: readonly Finding[] } = warnings.length > 0 ? { warnings } : {};
+  return errors.length > 0 ? { success: false, value, errors, ...told } : { success: true, value, ...told };
 }
 
 function describe(

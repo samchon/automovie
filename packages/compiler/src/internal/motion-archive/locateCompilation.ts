@@ -22,9 +22,9 @@ import type { ICompilationInput } from "./ICompilationInput";
 export function locateCompilation(
   seen: IPlace,
   { id, scope }: Pick<ICompilationInput, "id" | "scope">,
-  answer: IAutoMovieStagingResult<IAutoMovieStagingCompilation>,
-): IAutoMovieStagingResult<IAutoMovieStagingCompilation> {
-  if (!answer.success) return answer;
+  answer: IAutoMovieStagingResult<IAutoMovieStagingCompilation, IAutoMovieStagingCompilation | null>,
+): IAutoMovieStagingResult<IAutoMovieStagingCompilation, IAutoMovieStagingCompilation | null> {
+  if (answer.value === null) return answer;
   const member: IMember | undefined = seen.forest.collections.get(collectionKey("staging", scope))?.members.get(id);
   const root: IRoot | undefined = member && seen.forest.roots.get(rootKey(member.scope[0] ?? member));
   if (!member || !root) throw new Error("A compiled staging is not declared: " + id);

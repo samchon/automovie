@@ -18,17 +18,19 @@ export interface IAutoMovieCompilerRecords {
    * The returned function must be called with the context of the running
    * request. What it reads through that context decides when its answer is
    * computed again. An equal new answer stops the effect of an edit.
+   *
+   * A failure is kept like a success, with the value that it may bring.
    */
-  record<Input, Output, Kind extends string>(
-    definition: IAutoMovieCompilerRecords.IDefinition<Input, Output, Kind>,
+  record<Input, Output, Kind extends string, Fallback = null>(
+    definition: IAutoMovieCompilerRecords.IDefinition<Input, Output, Kind, Fallback>,
   ): (
     context: IAutoMovieCompilerQueryContext,
     input: Input,
-  ) => IAutoMovieResult<Output, IAutoMovieCompilerRegistry.IRelative<Kind>, null>;
+  ) => IAutoMovieResult<Output, IAutoMovieCompilerRegistry.IRelative<Kind>, Fallback>;
 }
 export namespace IAutoMovieCompilerRecords {
   /** One computation. */
-  export interface IDefinition<Input, Output, Kind extends string> {
+  export interface IDefinition<Input, Output, Kind extends string, Fallback = null> {
     /** Name of the service, unique in the session. */
     readonly name: string;
 
@@ -46,7 +48,7 @@ export namespace IAutoMovieCompilerRecords {
     readonly compute: (
       context: IAutoMovieCompilerQueryContext,
       input: Input,
-    ) => IAutoMovieResult<Output, IAutoMovieCompilerRegistry.IRelative<Kind>, null>;
+    ) => IAutoMovieResult<Output, IAutoMovieCompilerRegistry.IRelative<Kind>, Fallback>;
 
     /**
      * The seconds in which two answers differ, for an answer over time. An empty list

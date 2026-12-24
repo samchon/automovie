@@ -18,9 +18,17 @@ import type { ICompilationInput } from "./ICompilationInput";
  */
 export function recordCompilation(
   records: IAutoMovieCompilerRecords,
-  compile: AutoMovieCompilerStagingCompilation.ICompile,
-): (context: IAutoMovieCompilerQueryContext, input: ICompilationInput) => IAutoMovieStagingResult<IAutoMovieStagingCompilation> {
-  return records.record<ICompilationInput, IAutoMovieStagingCompilation, AutoMovieStagingFindingKind>({
+  compile: (
+    context: IAutoMovieCompilerQueryContext,
+    request: AutoMovieCompilerStagingCompilation.IRequest,
+  ) => IAutoMovieStagingResult<IAutoMovieStagingCompilation, IAutoMovieStagingCompilation | null>,
+): (
+  context: IAutoMovieCompilerQueryContext,
+  input: ICompilationInput,
+) => IAutoMovieStagingResult<IAutoMovieStagingCompilation, IAutoMovieStagingCompilation | null> {
+  return records.record<
+    ICompilationInput, IAutoMovieStagingCompilation, AutoMovieStagingFindingKind, IAutoMovieStagingCompilation | null
+  >({
     name: COMPILATION,
     identity: ({ id, scope }) => JSON.stringify([...scope.map((owner) => [owner.type, owner.id]), id]),
     compute(context, { id, scope, continues }) {
