@@ -6,6 +6,8 @@ import { STAGE_LOCATION as location } from "../../../internal/test/staging/STAGE
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { onPart } from "../../../internal/test/staging/onPart";
+import { placeBox } from "../../../internal/test/staging/placeBox";
+import { placeReacher } from "../../../internal/test/staging/placeReacher";
 import { playActs } from "../../../internal/test/staging/playActs";
 import { AutoMovieMotionAquatic } from "./AutoMovieMotionAquatic";
 
@@ -52,6 +54,27 @@ function tread(stature: number, sign: 1 | -1 = 1) {
     })],
   });
 }
+
+describe("A body that swims", (): void => {
+  test("its strokes come in every pass while it goes its way", (): void => {
+    const turn = (share: number, value: number) => ({ share, values: [{ of: "turn", value }] as const });
+    const played = playActs({
+      seconds: 2.5,
+      bodies: [placeReacher({ id: "arm", length: 0.3, at: { x: 2, y: 0, z: 0 } }), placeBox({ id: "trunk", half: { x: 0.2, y: 0.1, z: 0.5 }, mass: 30, at: { x: 0, y: 1, z: 0 } })],
+      statements: [AutoMovieMotionAquatic.swim({
+        id: "swims", location, from: STAGE_START, bodies: ["arm", "trunk"], water: null,
+        strokes: { period: { least: 1, most: 1 }, count: 2, parts: [{ id: "arm", phase: 0, positions: [], contacts: [], joints: [{ body: "arm", pace: { type: "keyed" }, keys: [turn(0, 0), turn(0.5, 40), turn(1, 0)] }] }] },
+        carrier: {
+          pace: { type: "even", ramp: 0 },
+          course: { type: "points", frame: onPart("trunk"), in: { type: "world" }, points: [{ place: { x: 0, y: 1, z: 2 } }], attitude: { type: "along", axis: { x: 0, y: 0, z: 1 }, upright: { x: 0, y: 1, z: 0 } } },
+        },
+      })],
+    });
+    assertNear(played.second("swims/end"), 2, "end");
+    for (const pass of [0, 1]) assertNear(played.value("arm", "turn", pass + 0.5), 40, `stroke of pass ${pass}`, 0.1);
+    assertNear(played.frame("trunk", null, 2).position.z, 2, "way");
+  });
+});
 
 describe("A body that treads water", (): void => {
   test("the cycle is the measured one at the measured stature and grows with the root of the stature", (): void => {

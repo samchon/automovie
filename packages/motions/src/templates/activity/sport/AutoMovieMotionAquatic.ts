@@ -13,9 +13,11 @@ import { after } from "../../../internal/statement/after";
 import { at } from "../../../internal/statement/at";
 import { during } from "../../../internal/statement/during";
 import { settled } from "../../../internal/statement/settled";
+import type { IAutoMovieMotionCarrier } from "../../../primitives/act/IAutoMovieMotionCarrier";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionForce } from "../../../primitives/outside/AutoMovieMotionForce";
+import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 
 /** Actions of a body in water. */
@@ -126,6 +128,48 @@ export namespace AutoMovieMotionAquatic {
         ],
       };
     });
+  }
+
+  /** A body that goes through water. */
+  export interface ISwim extends IAutoMovieMotionStart {
+    /** The bodies in the water, such as the swimmer. */
+    readonly bodies: readonly string[];
+
+    /**
+     * The strokes: a part for each limb, with its phase, its joints over the pass and the
+     * positions through which it leads its end. The trunk that rolls and the head that turns to
+     * breathe are parts too.
+     */
+    readonly strokes: Omit<AutoMovieMotionPassage.IRepeat, keyof IAutoMovieMotionStart>;
+
+    /** The water. `null`, a statement of the author surrounds the bodies with it. */
+    readonly water: Omit<IAutoMovieStagingInfluenceFluid, "type" | "on"> | null;
+
+    /** The way of the swimmer. `null`, the strokes and the water give it. */
+    readonly carrier: IAutoMovieMotionCarrier | null;
+  }
+
+  /**
+   * Swim with strokes that come again.
+   *
+   * Crawl, backstroke, breaststroke, butterfly, a kick under water, a dog paddle and the strokes
+   * of a fish or a turtle are other parts and phases. To float is
+   * `AutoMovieMotionForce.immerse` with a pose. A dive is `AutoMovieMotionPassage.course` into
+   * the water. Rowing is `AutoMovieMotionWorkout.workout` in a boat that `immerse` surrounds.
+   *
+   * @returns The act with the moments `begin` and `end`. A position `reach` of a part comes at
+   *   the moments `way/strokes/way/reach0` and so on.
+   */
+  export function swim(props: ISwim): IAutoMovieStagingGroup {
+    const { location } = props;
+    return act(props, ({ bodies, strokes, water, carrier }) => ({
+      moments: [after("end", at("way/strokes/end"), 0)],
+      way: [
+        AutoMovieMotionPassage.repeat({ ...strokes, id: "strokes", location, from: at("begin") }),
+        ...(water === null ? [] : [AutoMovieMotionForce.immerse({ id: "water", location, from: at("begin"), lasts: at("strokes/end"), fluid: { ...water, on: { bodies } } })]),
+        ...(carrier === null ? [] : [{ ...carrier, type: "path", id: "carries", during: during(at("begin"), at("strokes/end")) } satisfies StatementDraft]),
+      ],
+    }));
   }
 
   /** The means of the joints of one limb, which its sines go about. */

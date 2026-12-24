@@ -1,3 +1,23 @@
+# src/templates/activity/sport/AutoMovieMotionAquatic.ts#AutoMovieMotionAquatic.swim
+
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
+
+`Passage.repeat` moves the limbs in every pass, `Force.immerse` surrounds the bodies with the water that the author gives, and a path leads the swimmer where the author states one.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+The bodies, the parts with their phases, positions and joints, the period, the count, the water and the way are parameters. No stroke is named in the code.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+A joint comes to its value in every pass while a block goes its way, and the act ends with the last pass. The water, a way that the strokes alone give and parts with a phase are not tested. The test is written and was never run, because no staging of an act is played before the whole engine stands. Run it in CI, then judge this section again.
+
+- satisfied: false
+
 # src/templates/activity/sport/AutoMovieMotionAquatic.ts#AutoMovieMotionAquatic.treadWater
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
