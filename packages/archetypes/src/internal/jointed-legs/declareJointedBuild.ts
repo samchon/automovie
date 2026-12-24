@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelElement,
   IAutoMovieModelJoint,
   IAutoMovieModelRig,
+  IAutoMovieRigRange,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -240,10 +241,10 @@ function limitsOf(
   { flexion, abduction, twist }: IJointedBuild.ILimits,
   sign: number,
 ): IJointedBuild.ILimits {
-  const turned = (range: IJointedBuild.IRange | undefined) =>
+  const turned = (range: IAutoMovieRigRange | undefined) =>
     range === undefined || sign > 0
       ? range
-      : { min: -range.max, max: -range.min };
+      : { least: -range.most, most: -range.least };
   return { flexion, abduction: turned(abduction), twist: turned(twist) };
 }
 

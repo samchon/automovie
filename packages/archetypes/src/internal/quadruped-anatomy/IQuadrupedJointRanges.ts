@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieAngleRange,
   IAutoMovieModelJointLimit,
+  IAutoMovieRigRange,
 } from "@automovie/interface";
 
 /**
@@ -10,11 +10,11 @@ import type {
  */
 export interface IQuadrupedJointRanges {
   /** Positive swings the far end of a hanging bar backward. */
-  flexion: IAutoMovieAngleRange | IAutoMovieModelJointLimit;
+  flexion: IAutoMovieRigRange | IAutoMovieModelJointLimit;
 
   /** The turn square to flexion and to the bar. */
-  abduction: IAutoMovieAngleRange;
+  abduction: IAutoMovieRigRange;
 
   /** The turn about the bar. */
-  twist: IAutoMovieAngleRange;
+  twist: IAutoMovieRigRange;
 }

@@ -12,7 +12,7 @@ const declare = (count: number, links: number) =>
     radius: 0.01,
     root: { along: 0, out: 0.1 },
     tip: { along: { dimension: "length" }, out: 0.2 },
-    limits: { flexion: { min: -10, max: 30 } },
+    limits: { flexion: { least: -10, most: 30 } },
     color: "#000000",
   });
 
@@ -67,6 +67,6 @@ test("flexes each limb about the level square to its own direction", (): void =>
     assert.ok(Math.abs(-y - Math.cos(angle)) <= 1e-12);
     assert.ok(Math.abs(x - Math.sin(angle)) <= 1e-12);
     assert.equal(z, 0);
-    assert.deepEqual(joint.flexion, { min: -10, max: 30 });
+    assert.deepEqual(joint.flexion, { least: -10, most: 30 });
   });
 });

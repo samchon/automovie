@@ -1,3 +1,5 @@
+import type { IAutoMovieRigRange } from "@automovie/interface";
+
 /**
  * What an animal of rounded bodies and jointed limbs is made of. Every length
  * is a share of the animal's stated size, and every place is one at rest in the
@@ -126,15 +128,9 @@ export namespace IJointedBuild {
    * image.
    */
   export interface ILimits {
-    flexion?: IRange;
-    abduction?: IRange;
-    twist?: IRange;
-  }
-
-  /** The least and the greatest turn from rest, degrees. */
-  export interface IRange {
-    min: number;
-    max: number;
+    flexion?: IAutoMovieRigRange;
+    abduction?: IAutoMovieRigRange;
+    twist?: IAutoMovieRigRange;
   }
 
   /** Round bones from joint to joint. */

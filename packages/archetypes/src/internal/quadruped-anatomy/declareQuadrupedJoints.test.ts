@@ -7,7 +7,7 @@ import { AutoMovieArchetypeDog } from "../../models/animals/domestic/AutoMovieAr
 import { AutoMovieArchetypeHorse } from "../../models/animals/equine/AutoMovieArchetypeHorse";
 import { QUADRUPED_SKELETON_BONES } from "./QUADRUPED_SKELETON_BONES";
 
-const LOCKED = { min: 0, max: 0 } as const;
+const LOCKED = { least: 0, most: 0 } as const;
 /**
  * The flexions that the acts of the face ask for, degrees: ears pinned flat back
  * and pricked flat ahead, a curled lip, a yawn and a chewing jaw, and a head
@@ -33,10 +33,10 @@ const balls = (declaration: IAutoMovieModelDeclaration) =>
 /** The degrees of a range from rest, or of an ear's from the line of the head. */
 const spanOf = (
   limit: NonNullable<ReturnType<typeof balls> extends Map<string, infer J> ? J : never>["flexion"],
-): { min: number; max: number } => {
+): { least: number; most: number } => {
   assert.ok(limit !== undefined);
   const line: number = "from" in limit ? 180 : 0;
-  return { min: Number(limit.min) + line, max: Number(limit.max) + line };
+  return { least: Number(limit.least) + line, most: Number(limit.most) + line };
 };
 
 const animals = {
@@ -66,13 +66,13 @@ describe.each(Object.entries(animals))("the joints of a %s", (_, joints) => {
     for (const [id, angles] of face) {
       const range = spanOf(joints.get(id)?.flexion);
       for (const angle of angles)
-        assert.ok(range.min <= angle && angle <= range.max, `${id} at ${angle}`);
+        assert.ok(range.least <= angle && angle <= range.most, `${id} at ${angle}`);
     }
   });
 
   test("take the ranges and angles an author states, axis by axis", (): void => {
     const stock = joints.get("neck")!;
-    const twist = { min: -10, max: 10 };
+    const twist = { least: -10, most: 10 };
     const elbow = { side: "cranial", flexion: 40, extension: 160 } as const;
     const ranges = { neck: { twist } } as const;
     const own = {
@@ -86,7 +86,7 @@ describe.each(Object.entries(animals))("the joints of a %s", (_, joints) => {
       assert.deepEqual(changed.get("neck")?.twist, twist, name);
       assert.deepEqual(changed.get("neck")?.flexion, stock.flexion, name);
       assert.deepEqual(changed.get("neck")?.abduction, stock.abduction, name);
-      assert.deepEqual(changed.get("leftForeRadius")?.flexion, { from: "above", min: -140, max: -20 }, name);
+      assert.deepEqual(changed.get("leftForeRadius")?.flexion, { from: "above", least: -140, most: -20 }, name);
     }
   });
 
@@ -94,7 +94,7 @@ describe.each(Object.entries(animals))("the joints of a %s", (_, joints) => {
     const horse = animals.horse;
     for (const id of ["leftEar", "rightEar"]) {
       const flexion = horse.get(id)?.flexion;
-      assert.deepEqual(flexion, { from: "above", min: -275, max: -85 }, id);
+      assert.deepEqual(flexion, { from: "above", least: -275, most: -85 }, id);
     }
   });
 
@@ -116,16 +116,16 @@ describe.each(Object.entries(animals))("the joints of a %s", (_, joints) => {
     const left = joints.get("leftHindTibia")!;
     const right = joints.get("rightHindTibia")!;
     const mirrored = (
-      range: Readonly<{ min?: unknown; max?: unknown }> | undefined,
-    ) => [-Number(range?.max), -Number(range?.min)];
+      range: Readonly<{ least?: unknown; most?: unknown }> | undefined,
+    ) => [-Number(range?.most), -Number(range?.least)];
     assert.deepEqual(
-      [Number(left.twist?.min), Number(left.twist?.max)],
+      [Number(left.twist?.least), Number(left.twist?.most)],
       mirrored(right.twist).map((value) => value + 0),
     );
     assert.deepEqual(
-      [Number(left.abduction?.min), Number(left.abduction?.max)],
+      [Number(left.abduction?.least), Number(left.abduction?.most)],
       mirrored(right.abduction).map((value) => value + 0),
     );
-    assert.ok(Number(left.twist?.max) > 20 && Number(left.twist?.max) < 21);
+    assert.ok(Number(left.twist?.most) > 20 && Number(left.twist?.most) < 21);
   });
 });

@@ -3,8 +3,8 @@ import type { IJointedBuild } from "../jointed-legs/IJointedBuild";
 
 /** A joint that only flexes. */
 const PIN: IJointedBuild.ILimits = {
-  abduction: { min: 0, max: 0 },
-  twist: { min: 0, max: 0 },
+  abduction: { least: 0, most: 0 },
+  twist: { least: 0, most: 0 },
 };
 
 /**
@@ -60,7 +60,7 @@ export const FROG_BUILD: AutoMovieArchetypeFrog.IBuild = {
         [0.3, 0.06, -0.34],
         [0.46, 0, 0.02],
       ],
-      joints: [{}, { abduction: { min: 0, max: 0 } }, PIN],
+      joints: [{}, { abduction: { least: 0, most: 0 } }, PIN],
       foot: true,
     },
     {

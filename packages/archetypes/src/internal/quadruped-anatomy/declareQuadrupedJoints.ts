@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieAngleRange,
   IAutoMovieModelJoint,
+  IAutoMovieRigRange,
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
@@ -60,6 +60,6 @@ export function declareQuadrupedJoints({
 }
 
 /** The range of the joint on the other side of the body. */
-function mirrored({ min, max }: IAutoMovieAngleRange): IAutoMovieAngleRange {
-  return { min: 0 - max, max: 0 - min };
+function mirrored({ least, most }: IAutoMovieRigRange): IAutoMovieRigRange {
+  return { least: 0 - most, most: 0 - least };
 }

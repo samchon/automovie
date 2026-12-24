@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieAngleRange,
   IAutoMovieModelJointLimit,
+  IAutoMovieRigRange,
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
@@ -12,10 +12,10 @@ import type { QuadrupedJoints } from "./QuadrupedJoints";
 import { includedQuadrupedRange as included } from "./includedQuadrupedRange";
 
 /** A stated range of degrees. */
-const range = (min: number, max: number): IAutoMovieAngleRange => ({ min, max });
+const range = (least: number, most: number): IAutoMovieRigRange => ({ least, most });
 
 /** An axis that nobody measured, held at rest since the bones hold it near there. */
-const LOCKED: IAutoMovieAngleRange = range(0, 0);
+const LOCKED: IAutoMovieRigRange = range(0, 0);
 
 /** A joint that bends in one plane. */
 const hinge = (
@@ -28,7 +28,7 @@ const hinge = (
  * from the side, as that rig rests.
  */
 const about = (
-  { min, max }: IAutoMovieAngleRange,
+  { least, most }: IAutoMovieRigRange,
   bar: QuadrupedChainOffsets[number],
   above?: QuadrupedChainOffsets[number],
 ): IAutoMovieModelJointLimit => {
@@ -37,8 +37,8 @@ const about = (
   const rest: number = (above === undefined ? 0 : lean(above)) - lean(bar);
   return {
     from: above === undefined ? { x: 0, y: -1, z: 0 } : "above",
-    min: min + rest,
-    max: max + rest,
+    least: least + rest,
+    most: most + rest,
   };
 };
 

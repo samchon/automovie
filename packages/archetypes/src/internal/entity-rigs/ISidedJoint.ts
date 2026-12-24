@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieAngleRange,
   IAutoMovieModelDeclaration,
+  IAutoMovieRigRange,
 } from "@automovie/interface";
 
 /** What a mirror reads of a joint, whatever its kind. */
@@ -15,8 +15,8 @@ export interface ISidedJoint {
   readonly rides?: string | null;
 
   /** How far a ball swings aside. Any way where it is absent. */
-  readonly abduction?: IAutoMovieModelDeclaration.IBind<IAutoMovieAngleRange, string>;
+  readonly abduction?: IAutoMovieModelDeclaration.IBind<IAutoMovieRigRange, string>;
 
   /** How far a ball twists. Any way where it is absent. */
-  readonly twist?: IAutoMovieModelDeclaration.IBind<IAutoMovieAngleRange, string>;
+  readonly twist?: IAutoMovieModelDeclaration.IBind<IAutoMovieRigRange, string>;
 }

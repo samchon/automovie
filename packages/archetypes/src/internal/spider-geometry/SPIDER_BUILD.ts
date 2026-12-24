@@ -66,7 +66,7 @@ export const SPIDER_BUILD: AutoMovieArchetypeSpider.IBuild = {
     color: "legs" as const,
     radius: 0.028,
     points,
-    joints: [{}, { abduction: { min: 0, max: 0 }, twist: { min: 0, max: 0 } }],
+    joints: [{}, { abduction: { least: 0, most: 0 }, twist: { least: 0, most: 0 } }],
     foot: true,
   })),
 };

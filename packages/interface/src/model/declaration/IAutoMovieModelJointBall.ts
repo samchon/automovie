@@ -1,5 +1,5 @@
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
-import type { IAutoMovieAngleRange } from "../../skeleton/IAutoMovieAngleRange";
+import type { IAutoMovieRigRange } from "../../rig/IAutoMovieRigRange";
 import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
 import type { IAutoMovieModelJointLimit } from "./IAutoMovieModelJointLimit";
 
@@ -34,13 +34,13 @@ export interface IAutoMovieModelJointBall<Id extends string = string> {
   lateral: Readonly<IAutoMovieVector3>;
 
   /** Flexion about `lateral`, right-handed, from rest or from a stated direction. */
-  flexion?: Readonly<IAutoMovieAngleRange> | Readonly<IAutoMovieModelJointLimit>;
+  flexion?: IAutoMovieRigRange | IAutoMovieModelJointLimit;
 
   /** Abduction about `lateral` cross the bone, right-handed. */
-  abduction?: Readonly<IAutoMovieAngleRange>;
+  abduction?: IAutoMovieRigRange;
 
   /** Twist about the bone, right-handed. */
-  twist?: Readonly<IAutoMovieAngleRange>;
+  twist?: IAutoMovieRigRange;
 
   /**
    * The parts that move rigidly with it; a part has at most one joint. A part that a

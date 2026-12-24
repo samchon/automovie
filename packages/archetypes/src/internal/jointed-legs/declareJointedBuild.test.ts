@@ -17,8 +17,8 @@ const LIMB: IJointedBuild.ILimb = {
   ],
   radius: 0.01,
   joints: [
-    { flexion: { min: -10, max: 40 }, twist: { min: -5, max: 20 } },
-    { abduction: { min: 0, max: 0 }, twist: { min: 0, max: 0 } },
+    { flexion: { least: -10, most: 40 }, twist: { least: -5, most: 20 } },
+    { abduction: { least: 0, most: 0 }, twist: { least: 0, most: 0 } },
   ],
   foot: true,
 };
@@ -42,10 +42,10 @@ test("bends each limb in its own upright plane and turns its mirror image alike"
       assert.ok(Math.abs(x * sign * 0.7 + z * 0.6) <= 1e-12);
       assert.ok(Math.abs(Math.hypot(x, z) - Math.hypot(0.7, 0.6)) <= 1e-12);
       if (number === 1) {
-        assert.deepEqual(joint.flexion, { min: -10, max: 40 });
+        assert.deepEqual(joint.flexion, { least: -10, most: 40 });
         assert.deepEqual(
           joint.twist,
-          sign > 0 ? { min: -5, max: 20 } : { min: -20, max: 5 },
+          sign > 0 ? { least: -5, most: 20 } : { least: -20, most: 5 },
         );
       } else {
         // The list ends before the third bone, which turns freely.

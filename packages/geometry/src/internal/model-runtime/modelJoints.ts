@@ -1,12 +1,12 @@
 import type {
   IAutoMovieAffordance,
   IAutoMovieAffordanceJoint,
-  IAutoMovieAngleRange,
   IAutoMovieModelAnchor,
   IAutoMovieModelJoint,
   IAutoMovieModelJointTravel,
   IAutoMovieModelProducts,
   IAutoMovieRigCoupling,
+  IAutoMovieRigRange,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -246,7 +246,7 @@ export function modelJoints(
       if (joint.flexion && "from" in joint.flexion) {
         const { from, ...limit } = joint.flexion;
         // A bend that cannot be read leaves the joint free about this axis.
-        const range = issues.attempt("model.assembly", [...path, "flexion"], (): IAutoMovieAngleRange => {
+        const range = issues.attempt("model.assembly", [...path, "flexion"], (): IAutoMovieRigRange => {
           if (from === "above" && (!parent || inputs.get(parent)?.kind !== "ball"))
             throw new RangeError(`The bend of joint ${id} from the bone above needs a ball joint there`);
           try {
@@ -360,17 +360,17 @@ export function modelJoints(
     function ball(
       channel: string,
       direction: IAutoMovieVector3,
-      angle?: IAutoMovieAngleRange,
+      angle?: IAutoMovieRigRange,
     ): void {
       // The model is drawn at rest, so its range takes the rest in.
-      if (angle && (angle.min > 0 ||
-        angle.max < 0)) issues.tell("model.assembly", "range", [...path, channel],
-        `Joint ${id} rests outside its ${channel} range of ${angle.min} to ${angle.max}`);
+      if (angle && (angle.least > 0 ||
+        angle.most < 0)) issues.tell("model.assembly", "range", [...path, channel],
+        `Joint ${id} rests outside its ${channel} range of ${angle.least} to ${angle.most}`);
       axes.push({
         channel,
         direction,
         unit: "deg",
-        range: angle ? [Math.min(angle.min, 0), Math.max(angle.max, 0)] : null,
+        range: angle ? [Math.min(angle.least, 0), Math.max(angle.most, 0)] : null,
       });
     }
   }

@@ -1285,10 +1285,10 @@ test("one scale grounds a slanted sole and excludes the hemispheres from the anc
     ],
     joints: [{ id: "a", kind: "ball", at: { part: "a", align: { y: "min" } }, carries: ["a"],
       lateral: { x: 1, y: 0, z: 0 }, rides: null,
-      flexion: { min: -10, max: 20, from: { x: 0, y: -1, z: 0 } } },
+      flexion: { least: -10, most: 20, from: { x: 0, y: -1, z: 0 } } },
     { id: "b", kind: "ball", at: { part: "b", align: { y: "min" } }, carries: ["b"],
       lateral: { x: 1, y: 0, z: 0 }, rides: "a",
-      flexion: { min: -150, max: 0, from: "above" } }],
+      flexion: { least: -150, most: 0, from: "above" } }],
   });
   const entity = record.model.entity!;
   assert.equal(entity.bodies[0]!.body, null);
@@ -1540,7 +1540,7 @@ test("a valve, a joystick and a slide along a slanted way are declared by their 
   const record = compile({ ...panel, parts: [...panel.parts, { id: "stick", shape: { type: "sphere", radius: 0.1 } }], joints: [
     { id: "valve", kind: "hinge", label: "valve", at: { part: null }, carries: [], travel: 720 },
     { id: "stick", kind: "ball", at: { part: null }, carries: ["stick"], lateral: { x: 1, y: 0, z: 0 },
-      flexion: { min: -20, max: 20 }, abduction: { min: -20, max: 20 }, twist: { min: 0, max: 0 } },
+      flexion: { least: -20, most: 20 }, abduction: { least: -20, most: 20 }, twist: { least: 0, most: 0 } },
     { id: "slide", kind: "slider", axis: slant, at: { part: null }, carries: ["leaf"], travel: 1 },
   ] });
   const [valve, stick, slide] = record.joints;

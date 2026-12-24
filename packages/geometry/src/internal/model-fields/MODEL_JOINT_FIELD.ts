@@ -1,8 +1,8 @@
 import type {
-  IAutoMovieAngleRange,
   IAutoMovieModelJoint,
   IAutoMovieModelJointTravel,
   IAutoMovieRigFactor,
+  IAutoMovieRigRange,
   IAutoMovieRigStrength,
 } from "@automovie/interface";
 
@@ -25,8 +25,8 @@ const TRAVEL: ModelField.ISlots<
   },
 };
 
-const RANGE: ModelField.IRecord<IAutoMovieAngleRange> = {
-  fields: { min: MODEL_PLACE.degrees, max: MODEL_PLACE.degrees },
+const RANGE: ModelField.IRecord<IAutoMovieRigRange> = {
+  fields: { least: MODEL_PLACE.degrees, most: MODEL_PLACE.degrees },
 };
 
 const FACTORS: ModelField<readonly IAutoMovieRigFactor[]> = {

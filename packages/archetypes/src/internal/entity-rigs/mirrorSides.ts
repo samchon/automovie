@@ -52,7 +52,7 @@ export function mirrorSides(
 
 /** Whether a joint cannot leave rest about an axis. */
 function held(limit: ISidedJoint["twist"]): boolean {
-  return limit?.min === 0 && limit.max === 0;
+  return limit?.least === 0 && limit.most === 0;
 }
 
 function opposed(of: string, axis?: string): IAutoMovieRigSymmetry.IValue {

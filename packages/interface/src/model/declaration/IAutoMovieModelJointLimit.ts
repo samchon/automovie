@@ -1,5 +1,5 @@
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
-import type { IAutoMovieAngleRange } from "../../skeleton/IAutoMovieAngleRange";
+import type { IAutoMovieRigRange } from "../../rig/IAutoMovieRigRange";
 
 /**
  * A range of flexion counted from a direction other than the bone's rest, as a
@@ -14,12 +14,12 @@ import type { IAutoMovieAngleRange } from "../../skeleton/IAutoMovieAngleRange";
  * @reference sdformat (Apache-2.0), `JointAxis`: a joint axis whose zero is stated
  *   apart from the pose the joint is placed in.
  */
-export interface IAutoMovieModelJointLimit extends IAutoMovieAngleRange {
+export interface IAutoMovieModelJointLimit extends IAutoMovieRigRange {
   /**
    * The direction from which the angles count: one in the model's axes at rest, of
    * any nonzero length, or `above` for the direction of the bone this one rides. An
    * angle between two bones counts from `above`, and zero is where they run straight
    * on.
    */
-  from: Readonly<IAutoMovieVector3> | "above";
+  readonly from: Readonly<IAutoMovieVector3> | "above";
 }

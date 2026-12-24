@@ -12,6 +12,6 @@ export function includedQuadrupedRange({
   extension,
 }: Readonly<IQuadrupedIncludedAngles>): IAutoMovieModelJointLimit {
   return side === "caudal"
-    ? { from: "above", min: 180 - extension, max: 180 - flexion }
-    : { from: "above", min: flexion - 180, max: extension - 180 };
+    ? { from: "above", least: 180 - extension, most: 180 - flexion }
+    : { from: "above", least: flexion - 180, most: extension - 180 };
 }

@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieAngleRange,
+  IAutoMovieRigRange,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -20,27 +20,27 @@ import { addScaled, cross, dot, length, normalize } from "../vectors/vector3";
  * @returns The range from rest, within a half turn either way.
  */
 export function rangeFromRest(
-  limit: Readonly<IAutoMovieAngleRange>,
+  limit: IAutoMovieRigRange,
   lateral: Readonly<IAutoMovieVector3>,
   bone: Readonly<IAutoMovieVector3>,
   from: Readonly<IAutoMovieVector3>,
-): IAutoMovieAngleRange {
-  if (!(limit.min <= limit.max))
-    throw new RangeError(`The range from ${limit.min} to ${limit.max} is none`);
+): IAutoMovieRigRange {
+  if (!(limit.least <= limit.most))
+    throw new RangeError(`The range from ${limit.least} to ${limit.most} is none`);
   const about: IAutoMovieVector3 = normalize(lateral);
   const [r, u]: IAutoMovieVector3[] = [square(from), square(bone)];
   const turned: number =
     Math.atan2(dot(about, cross(r!, u!)), dot(r!, u!)) * (180 / Math.PI);
   const rest: number =
-    turned + 360 * Math.round(((limit.min + limit.max) / 2 - turned) / 360);
-  if (limit.min - rest > ROUNDING || rest - limit.max > ROUNDING)
+    turned + 360 * Math.round(((limit.least + limit.most) / 2 - turned) / 360);
+  if (limit.least - rest > ROUNDING || rest - limit.most > ROUNDING)
     throw new RangeError(
       // Six decimals, so that the message shows no rounding of the frames.
-      `Rests at ${Number(rest.toFixed(6)) + 0} degrees, outside its ${limit.min} to ${limit.max}`,
+      `Rests at ${Number(rest.toFixed(6)) + 0} degrees, outside its ${limit.least} to ${limit.most}`,
     );
   return {
-    min: Math.max(-180, Math.min(0, limit.min - rest)),
-    max: Math.min(180, Math.max(0, limit.max - rest)),
+    least: Math.max(-180, Math.min(0, limit.least - rest)),
+    most: Math.min(180, Math.max(0, limit.most - rest)),
   };
 
   /** A direction without its part along the axis. */

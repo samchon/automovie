@@ -1,11 +1,11 @@
 import type {
-  IAutoMovieAngleRange,
   IAutoMovieModelAnchor,
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
   IAutoMovieModelElement,
   IAutoMovieModelJoint,
+  IAutoMovieRigRange,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBird } from "../../models/animals/wildlife/AutoMovieArchetypeBird";
@@ -238,8 +238,8 @@ export function declareBird(
         lateral,
         // From the straight leg, which lies both slopes from rest.
         flexion: {
-          min: build.tibiaSlope + build.tarsusSlope - build.hockFlexion,
-          max: build.tibiaSlope + build.tarsusSlope,
+          least: build.tibiaSlope + build.tarsusSlope - build.hockFlexion,
+          most: build.tibiaSlope + build.tarsusSlope,
         },
         // No sideways travel of a bird's ankle was found in numbers: locked.
         abduction: either(0),
@@ -375,8 +375,8 @@ type Dim = AutoMovieArchetypeBird.Dimension;
 type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dim>;
 
 /** As far one way from rest as the other, degrees. */
-function either(degrees: number): IAutoMovieAngleRange {
-  return { min: -degrees, max: degrees };
+function either(degrees: number): IAutoMovieRigRange {
+  return { least: -degrees, most: degrees };
 }
 
 /** Each joint on the left with its counterpart on the right, and the soles. The foot is also an end. */

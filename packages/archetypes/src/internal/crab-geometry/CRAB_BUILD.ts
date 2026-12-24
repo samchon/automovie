@@ -13,14 +13,14 @@ import type { IJointedBuild } from "../jointed-legs/IJointedBuild";
  */
 const LEG: readonly IJointedBuild.ILimits[] = [
   {
-    flexion: { min: -138 / 2, max: 138 / 2 },
-    abduction: { min: -123 / 2, max: 123 / 2 },
-    twist: { min: -26 / 2, max: 26 / 2 },
+    flexion: { least: -138 / 2, most: 138 / 2 },
+    abduction: { least: -123 / 2, most: 123 / 2 },
+    twist: { least: -26 / 2, most: 26 / 2 },
   },
   {
-    flexion: { min: -123 / 2, max: 123 / 2 },
-    abduction: { min: 0, max: 0 },
-    twist: { min: 0, max: 0 },
+    flexion: { least: -123 / 2, most: 123 / 2 },
+    abduction: { least: 0, most: 0 },
+    twist: { least: 0, most: 0 },
   },
 ];
 
@@ -95,7 +95,7 @@ export const CRAB_BUILD: AutoMovieArchetypeCrab.IBuild = {
       ],
       bones: ["Arm", "Wrist"],
       // The paper measured no claw, so only the kind of each joint is stated.
-      joints: [{}, { abduction: { min: 0, max: 0 }, twist: { min: 0, max: 0 } }],
+      joints: [{}, { abduction: { least: 0, most: 0 }, twist: { least: 0, most: 0 } }],
       foot: false,
     },
     ...LEGS.map((points, index) => ({
