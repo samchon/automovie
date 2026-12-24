@@ -12,18 +12,18 @@ import type {
 /**
  * Find the parts of a body that lie in each other though no joint links them.
  *
- * Two parts are named when they overlap at rest. Two parts with one part between them,
- * such as a forearm and the thumb beyond its hand, are also named when they overlap in
- * more than half of the sampled turns of the two joints. The turns are samples, so an
- * overlap between them is not found.
+ * Two parts are named when they overlap at rest. With turns, two parts that have one part
+ * between them, such as a forearm and the thumb beyond its hand, are also named when they
+ * overlap in more than half of the sampled turns of the two joints. The turns are samples, so
+ * an overlap between them is not found.
  *
  * @param parts The parts, parents first.
- * @param turns Sampled turns of the joint that carries a part, from its rest.
+ * @param turns Sampled turns of the joint that carries a part, from its rest. Absent, only the rest is read.
  * @reference The method of a disabled collision matrix, as in MoveIt 2 and cuRobo.
  */
 export function overlappingParts(
   parts: readonly overlappingParts.IPart[],
-  turns: (bone: string) => readonly IAutoMovieQuaternion[],
+  turns?: (bone: string) => readonly IAutoMovieQuaternion[],
 ): readonly overlappingParts.IOverlap[] {
   const bones: readonly string[] = parts.map(({ bone }) => bone);
   const parents: readonly number[] = parts.map(({ parent }) =>
@@ -51,6 +51,7 @@ export function overlappingParts(
     });
   }
 
+  if (turns === undefined) return found;
   const known: ReadonlySet<string> = new Set(found.map(({ a, b }) => `${a}/${b}`));
   const inLine = pairsOf((first, second) =>
     (parents[parents[second]!] === first || parents[parents[first]!] === second) &&

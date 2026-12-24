@@ -9,7 +9,6 @@ export const HUMAN_PRODUCTS: readonly (keyof IAutoMovieModelProducts)[] = [
   "measure",
   "bodyMeasure",
   "skeleton",
-  "humanSegments",
   "polygon",
   "humanoid",
   "site",

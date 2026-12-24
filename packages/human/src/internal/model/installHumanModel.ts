@@ -39,6 +39,7 @@ import { HUMAN_MEASURES } from "./HUMAN_MEASURES";
 import { HUMAN_REFERENCE_SAMPLING } from "./HUMAN_REFERENCE_SAMPLING";
 import type { IHumanJawJoint } from "./IHumanJawJoint";
 import type { IHumanRings } from "./IHumanRings";
+import type { IHumanSegments } from "./IHumanSegments";
 import type { HumanMeasureOf } from "./HumanMeasureOf";
 import { bindDressingFit } from "./bindDressingFit";
 import { bounds } from "./bounds";
@@ -212,9 +213,9 @@ export function installHumanModel(
     },
   });
   const segments = registry.register<
-    ISegments, IAutoMovieModelProducts.IHumanSegments, IAutoMovieModelReader.Finding
+    ISegments, IHumanSegments, IAutoMovieModelReader.Finding
   >({
-    name: "human.humanSegments",
+    name: "human.segments",
     execute: (context, key) => {
       const { rig, bones, observations, massKg, prior, stature } = key.input;
       const person = humanoid(context, { input: rig });
@@ -952,23 +953,6 @@ export function installHumanModel(
               return made.success
                 ? { ...made, value: { ...made.value, id: member.id }, warnings: [...reasons, ...(made.warnings ?? [])] } : made;
             },
-            humanSegments: (): IProjection<"humanSegments"> => {
-              const member = find(context, source);
-              if (!member)
-                return unavailable("humanSegments", "a registered Human");
-              const observations = member.field("segmentMasses")?.value;
-              told.push(...unweighedParts(member));
-              const rig = results.skeleton!();
-              if (!rig.success) return rig;
-              const bones = bind(context, { input: drawing(member, rig.value) });
-              if (!bones.success) return bones;
-              const result = segments(context, { input: {
-                rig: rig.value, bones: bones.value, observations,
-                massKg: member.field("massKg")?.value, prior: member.field("prior")?.value,
-                stature: member.child("parameters")?.child("body")?.child("anatomy")?.child("stature")?.value,
-              } });
-              return result.success ? { ...result, value: { ...result.value, id: member.id } } : result;
-            },
           };
           function read<Name extends keyof IAutoMovieModelProducts>(
             name: Name,
@@ -1115,7 +1099,7 @@ function unweighedParts(
   )
     return [];
   return [{
-    ...humanFinding("human.humanSegments", "unsupported", ["segmentMasses"],
+    ...humanFinding("human.segments", "unsupported", ["segmentMasses"],
       "measured masses for every physical carrier, including the fingers",
       "The joints of this person were measured, but no part was weighed. A prior gives the masses."),
     severity: "warning",

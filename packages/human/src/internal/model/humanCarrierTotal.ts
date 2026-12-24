@@ -30,7 +30,7 @@ export function humanCarrierTotal(
     : prior?.massKg;
   const estimate: number | null = known(guess) ? guess : null;
   const warn = (reason: string): ReturnType<typeof humanFinding> => ({
-    ...humanFinding("human.humanSegments", "range", ["massKg"], "one positive weight in kilograms", reason, massKg),
+    ...humanFinding("human.segments", "range", ["massKg"], "one positive weight in kilograms", reason, massKg),
     severity: "warning",
   });
   if (massKg !== undefined && !known(massKg)) return {

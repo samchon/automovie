@@ -7,6 +7,7 @@ import type { IHumanJointAxes } from "../humanoid-rom/IHumanJointAxes";
 import type { IHumanJointFollow } from "../humanoid-rom/IHumanJointFollow";
 import type { IHumanJointStrengthPerson } from "../joint/read-human-joint-strength/IHumanJointStrengthPerson";
 import type { IHumanJawJoint } from "../model/IHumanJawJoint";
+import type { IHumanSegment } from "../model/IHumanSegment";
 import type { humanSegmentGeometry } from "../model/humanSegmentGeometry";
 import type { IFigurePalms } from "./IFigurePalms";
 
@@ -33,8 +34,8 @@ export interface IHumanFigure {
   /** How far the eyes turn, or `undefined` where nothing is known of the person's own. */
   readonly eyeTurn: IAutoMovieHumanEyeTurn | undefined;
 
-  /** The same parts with their masses, or `null` where nobody weighed the person. */
-  readonly segments: IAutoMovieModelProducts.IHumanSegments["segments"] | null;
+  /** The masses of the same parts, or `null` where nobody weighed the person. */
+  readonly segments: readonly IHumanSegment[] | null;
 
   /** Whose strength is read, or `null` where sex, stature or mass is unknown. */
   readonly person: IHumanJointStrengthPerson | null;

@@ -100,10 +100,10 @@ export namespace AutoMovieRenderHumanPolygon {
   /** RGB hex overrides keyed by emitted bone name; omitted parts retain clay. */
     partColors?: Readonly<Record<string, number>>;
     /**
-     * The body's contact profile (product `humanSegments` of the body
+     * The body's contact profile (product `rig` of the body
      * the bones come from). The drawing declares the pairs of its
-     * own parts the profile never lets collide: the parts of one segment, a
-     * joint's two segments and the profile's declared pairs. The placed-scene
+     * own parts the profile never lets collide: the parts of one link, a
+     * joint's two links and links that lie in each other anyway. The placed-scene
      * collision check skips those pairs and still compares every other pair,
      * grading one within the human skin's give
      * (`AutoMovieHumanModel.rings`, the motion tangle

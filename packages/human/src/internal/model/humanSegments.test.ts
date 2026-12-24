@@ -7,7 +7,6 @@ import type {
   IAutoMovieFigureBone,
   IAutoMovieHumanInput,
   IAutoMovieModelProducts,
-  IAutoMoviePhysicalSegment,
   IAutoMoviePhysicalShape,
   IAutoMovieRingModule,
   IAutoMovieVector3,
@@ -72,20 +71,14 @@ test("measured masses scale compound hull inertia and preserve wrist centres", (
   assert.ok(masses.success);
   const result = humanSegments(properties.value, masses.value);
   assert.ok(result.success);
-  assert.deepEqual(result.value.joints, [{ parent: "leftLowerArm", child: "leftHand" }]);
-  // A pair is left out only where the body has both of its carriers.
-  assert.deepEqual(result.value.collisionExclusions, []);
   assert.equal(result.value.mass, 4);
-  assert.ok(Math.abs(result.value.centerOfMass.x - 1.25) < 1e-12);
-  assert.ok(Math.abs(result.value.centerOfMass.y - 0.5) < 1e-12);
   const [arm, hand] = result.value.segments;
   assert.ok(arm && hand);
-  assert.equal(arm.shapes.length, 2);
-  assert.ok(Math.abs(arm.centerOfMass.x) < 1e-12 && Math.abs(hand.centerOfMass.x) < 1e-12);
+  assert.equal(geometry.value[0]!.shapes.length, 2);
+  assert.ok(vclose(arm.centerOfMass, { x: 0, y: 0.5, z: 0 }, 1e-12) && vclose(hand.centerOfMass, { x: 0, y: 0.5, z: 0 }, 1e-12));
   // A unit cube has principal moments m/6, independent of the internal cut.
   for (const moment of Object.values(arm.inertia)) assert.ok(Math.abs(moment - 0.5) < 1e-12);
   for (const moment of Object.values(hand.inertia)) assert.ok(Math.abs(moment - 1 / 6) < 1e-12);
-  assert.ok(result.value.provenance.includes("fixture palm"));
   assert.ok(!humanSegmentGeometry({ layout, joints: body.joints, bones: [], modules: [cube(bones[0], 1)] }).success);
   const open = cube(bones[1], 2);
   assert.ok(!humanSegmentGeometry({
@@ -131,32 +124,31 @@ test("finger joints share cap centres and the distal cap reaches the measured fi
     assert.ok(masses.success);
     const result: ReturnType<typeof humanSegments> = humanSegments(properties.value, masses.value);
     assert.ok(result.success);
-    const [palm, root, bend, tip] = result.value.segments;
+    const [, root, bend, tip] = result.value.segments;
+    const [palm, ...digits] = geometry.value;
     assert.ok(palm && palm.shapes.length === 2 && palm.shapes.every((shape) => shape.kind === "hull"));
     assert.ok(root && bend && tip);
-    assert.deepEqual(result.value.joints, [
-      { parent: hand, child: base }, { parent: base, child: middle }, { parent: middle, child: last },
-    ]);
-    assert.ok(result.value.provenance.includes("fixture digit"));
     assert.ok(vclose(root.centerOfMass, { x: 0.01, y: 0, z: 0 }, 1e-12));
     assert.ok(vclose(bend.centerOfMass, { x: 0, y: -0.01, z: 0 }, 1e-12));
     assert.ok(vclose(tip.centerOfMass, { x: 0, y: 0, z: 0.005 }, 1e-12));
     // At equal radius and half-length the axial moment per kg is 23/50
     // of radius squared and both transverse moments are 121/100.
     assert.ok(vclose(root.inertia, { x: 1.21e-6, y: 4.6e-7, z: 1.21e-6 }, 1e-16));
-    function span(segment: IAutoMoviePhysicalSegment, axis: "x" | "y" | "z", low: number, high: number): void {
-      assert.equal(segment.shapes.length, 1);
-      const shape: IAutoMoviePhysicalShape = segment.shapes[0]!;
+    function span(digit: 0 | 1 | 2, axis: "x" | "y" | "z", low: number, high: number): void {
+      const { carrier: { origin }, shapes } = digits[digit]!;
+      assert.equal(shapes.length, 1);
+      const shape: IAutoMoviePhysicalShape = shapes[0]!;
       assert.ok(shape.kind === "capsule");
       const direction: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
       direction[axis] = 1;
-      const [min, max] = AutoMovieGeometryPhysics.preparePhysicalShapeSpan(shape)(segment.neutral, direction);
+      const [min, max] = AutoMovieGeometryPhysics.preparePhysicalShapeSpan(shape)(
+        { position: origin, rotation: { x: 0, y: 0, z: 0, w: 1 } }, direction);
       assert.ok(nclose(min, low, 1e-12) && nclose(max, high, 1e-12));
     }
-    span(root, "x", 0.99, 1.03);
-    span(bend, "y", 1.972, 2.008);
-    span(tip, "z", 2.995, 3.015);
-    span(tip, "x", 1.015, 1.025);
+    span(0, "x", 0.99, 1.03);
+    span(1, "y", 1.972, 2.008);
+    span(2, "z", 2.995, 3.015);
+    span(2, "x", 1.015, 1.025);
     assert.ok(!humanSegmentGeometry({ layout, joints, bones: bones.slice(1), modules }).success);
     assert.ok(!humanSegmentGeometry({ layout, joints, bones, modules: [...modules, modules[1]!] }).success);
     assert.ok(!humanSegmentGeometry({

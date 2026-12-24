@@ -14,6 +14,8 @@ import { humanSegmentGeometry } from "./humanSegmentGeometry";
 import { humanSegmentLayout } from "./humanSegmentLayout";
 import { humanSegmentProperties } from "./humanSegmentProperties";
 import { humanSegments } from "./humanSegments";
+import { humanJointTurns } from "./humanJointTurns";
+import { overlappingParts } from "./overlappingParts";
 import { placeHumanRig } from "./placeHumanRig";
 
 test("an unstated tape rests on every stated one without preparing a skeleton", () => {
@@ -150,9 +152,10 @@ test.each(["averageMan", "smallWoman", "unequalWoman"] as const)("a generated sk
   assert.ok(properties.success, properties.success ? "" : JSON.stringify(properties.errors));
   const distributed = humanSegments(properties.value, { total: mass, parts: new Map() });
   assert.ok(distributed.success, distributed.success ? "" : JSON.stringify(distributed.errors));
-  assert.match(distributed.value.provenance, /Estimated carrier masses/);
   // The root of an arm lies in the trunk below the chest, and that of a thumb at the wrist.
-  const overlaps = new Set(distributed.value.collisionExclusions?.map(({ a, b }) => `${a}/${b}`));
+  const overlaps = new Set(overlappingParts(
+    geometry.value.map(({ carrier, shapes }) => ({ ...carrier, shapes })), humanJointTurns,
+  ).map(({ a, b }) => `${a}/${b}`));
   for (const pair of ["spine/leftUpperArm", "leftLowerArm/leftThumbMetacarpal", "spine/rightUpperArm", "rightLowerArm/rightThumbMetacarpal"])
     assert.ok(overlaps.has(pair), pair);
   // The solids of the two sides are mirrored, so their overlaps are too.
@@ -160,7 +163,6 @@ test.each(["averageMan", "smallWoman", "unequalWoman"] as const)("a generated sk
     const [a, b] = pair.replace(/left|right/gu, (side) => (side === "left" ? "right" : "left")).split("/");
     assert.ok(overlaps.has(`${a}/${b}`) || overlaps.has(`${b}/${a}`), pair);
   }
-  assert.ok(distributed.value.collisionExclusions?.every(({ reason }) => reason.trim() !== ""));
   const total = distributed.value.segments.reduce((sum, segment) => sum + segment.mass, 0);
   assert.ok(Math.abs(total - mass) < 1e-12);
   // An explicit survey still needs its own complete calipers.

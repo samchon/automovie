@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
-  IAutoMoviePhysicalSegment,
   IAutoMoviePhysicalShape,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IHumanoidSurfaceSegment } from "../../humanoid-surfaces/IHumanoidSurfaceSegment";
 import { measureHumanoidNeutralBounds } from "./measureHumanoidNeutralBounds";
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };
@@ -23,14 +23,10 @@ function sphere(position: IAutoMovieVector3, radius: number): IAutoMoviePhysical
 function segment(
   shapes: IAutoMoviePhysicalShape[],
   position: IAutoMovieVector3 = { x: 0, y: 0, z: 0 },
-): IAutoMoviePhysicalSegment {
+): IHumanoidSurfaceSegment {
   return {
     bone: "head",
     neutral: { position, rotation: IDENTITY },
-    mass: 1,
-    centerOfMass: { x: 0, y: 0, z: 0 },
-    inertia: { x: 1, y: 1, z: 1 },
-    inertiaRotation: IDENTITY,
     shapes,
   };
 }

@@ -1,39 +1,28 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
-  IAutoMoviePhysicalProfile,
-  IAutoMoviePhysicalSegment,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IAutoMovieHumanSurfaces } from "../../typings/IAutoMovieHumanSurfaces";
+import type { IHumanoidSurfaceProfile } from "./IHumanoidSurfaceProfile";
+import type { IHumanoidSurfaceSegment } from "./IHumanoidSurfaceSegment";
 import { humanoidDigitSurfaces } from "./humanoidDigitSurfaces";
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };
 const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
-function segment(bone: string): IAutoMoviePhysicalSegment {
+function segment(bone: string): IHumanoidSurfaceSegment {
   return {
     bone,
     neutral: { position: ORIGIN, rotation: IDENTITY },
-    mass: 0.01,
-    centerOfMass: ORIGIN,
-    inertia: { x: 1e-6, y: 1e-6, z: 1e-6 },
-    inertiaRotation: IDENTITY,
     shapes: [],
   };
 }
 
 // Only the left index has its own distal collider; the other digits fall back to the hand.
-const PROFILE: IAutoMoviePhysicalProfile = {
-  id: "hand",
-  mass: 70,
-  centerOfMass: ORIGIN,
-  segments: [segment("leftIndexDistal")],
-  joints: [],
-  provenance: "fixture",
-};
+const PROFILE: IHumanoidSurfaceProfile = { segments: [segment("leftIndexDistal")] };
 
 // Every distal joint sits at (1, 0, 0) and every joint before it at the origin, so each digit points along +x.
 // A ray leaves the surface 0.02 along its direction.

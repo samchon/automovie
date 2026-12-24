@@ -5,7 +5,6 @@ import type {
   IAutoMovieGeometryError,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanSkinInstance,
-  IAutoMoviePhysicalProfile,
   IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -13,14 +12,18 @@ import type {
 import { garmentProfileWearer } from "../../../internal/garment-wearer/garmentProfileWearer";
 import { garmentWearer } from "../../../internal/garment-wearer/garmentWearer";
 import { garmentWearerSection } from "../../../internal/garment-wearer/garmentWearerSection";
+import type { IHumanoidSurfaceProfile } from "../../../internal/humanoid-surfaces/IHumanoidSurfaceProfile";
 
 /** Bind a cut to a prepared individual without changing appearance. */
 export namespace AutoMovieHumanGarmentWearer {
   export type Result<T> = IAutoMovieResult<T, IAutoMovieGeometryError, null>;
 
-  /** Use closed collider shells for a body with a physical profile. */
+  /** The rigid parts of a body at rest: the links of its rig that have solids, each at its place. */
+  export type IRigidBody = Pick<IHumanoidSurfaceProfile, "segments">;
+
+  /** Use the closed shells of its solids for a body of rigid parts. */
   export function profile(
-    profile: IAutoMoviePhysicalProfile,
+    profile: IRigidBody,
   ): Result<IAutoMovieGarmentWearer> {
     return garmentProfileWearer(profile);
   }

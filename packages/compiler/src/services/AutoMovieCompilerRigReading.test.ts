@@ -328,7 +328,7 @@ describe("The rig of a declaration", (): void => {
     reading.close();
     assert.ok(result.success);
     assert.ok(result.value.links.length > 0 && result.value.links.every(({ mass }) => mass === null));
-    assert.ok(result.warnings?.some(({ producer }) => producer === "human.humanSegments"));
+    assert.ok(result.warnings?.some(({ producer }) => producer === "human.segments"));
   });
 
   test("an environment is one link that never moves", (): void => {

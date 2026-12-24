@@ -10,12 +10,12 @@ import type {
   IAutoMovieGarmentWearer,
   IAutoMovieGeometryError,
   IAutoMoviePhysicalHullFaces,
-  IAutoMoviePhysicalProfile,
   IAutoMoviePhysicalShape,
   IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IHumanoidSurfaceProfile } from "../humanoid-surfaces/IHumanoidSurfaceProfile";
 import { HUMAN_GARMENT_PAIRS } from "./HUMAN_GARMENT_PAIRS";
 
 const buildPhysicalHullFaces = AutoMovieGeometryConvexHullOperations.buildPhysicalHullFaces;
@@ -33,7 +33,7 @@ const add = AutoMovieGeometryVector3.add;
  * kept for the simulation alone stay out.
  */
 export function garmentProfileWearer(
-  profile: IAutoMoviePhysicalProfile,
+  profile: Pick<IHumanoidSurfaceProfile, "segments">,
 ): IAutoMovieResult<IAutoMovieGarmentWearer, IAutoMovieGeometryError, null> {
   const positions: number[] = [];
   const indices: number[] = [];

@@ -1,20 +1,16 @@
-import {
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryVector3 as V,
-} from "@automovie/geometry";
+import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerRegistry,
-  IAutoMovieModelProducts,
   IAutoMovieModelReader,
-  IAutoMoviePhysicalSegment,
   IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { humanMassGroups } from "../canonical-body/canonical-profile/humanMassGroups";
 import { HUMAN_PHALANGES } from "./HUMAN_PHALANGES";
+import type { IHumanSegment } from "./IHumanSegment";
+import type { IHumanSegments } from "./IHumanSegments";
 import { humanFinding } from "./humanFinding";
-import { humanJointTurns } from "./humanJointTurns";
 import type { humanSegmentMasses } from "./humanSegmentMasses";
 import type { humanSegmentProperties } from "./humanSegmentProperties";
 import { overlappingParts } from "./overlappingParts";
@@ -23,11 +19,14 @@ import { overlappingParts } from "./overlappingParts";
  * Give every part of a person its mass, its centre and its inertia. A weighed
  * part keeps its mass. The others divide what is left of the weight by the
  * prior of Dempster, or follow the weighed parts where no weight is left.
+ *
+ * Centres and inertias assume one density within each part, over the hulls of its polygon rings or
+ * the capsule of its phalanx.
  */
 export function humanSegments(
   geometry: Geometry,
   { total: stated, parts }: Measured,
-): IAutoMovieResult<Product, Finding, null> {
+): IAutoMovieResult<IHumanSegments, Finding, null> {
   const shares: ReadonlyMap<string, number> = distribute(
     geometry,
   );
@@ -57,7 +56,7 @@ export function humanSegments(
     value: string | null = null,
   ): void => {
     warnings.push({
-      ...humanFinding("human.humanSegments", "range", [path], expected, reason, value),
+      ...humanFinding("human.segments", "range", [path], expected, reason, value),
       severity: "warning",
     });
   };
@@ -65,26 +64,19 @@ export function humanSegments(
     `${rest.length} parts were not weighed. A prior gives their masses.`, rest.join(", "));
   if (stated !== null && total !== stated) warn("massKg", "a weight that agrees with the weighed parts",
     `The weighed parts sum to ${weighed} kg, which the stated ${stated} kg do not fit. The parts keep their masses, and the person weighs ${total} kg.`);
-  const segments: IAutoMoviePhysicalSegment[] = [];
-  const joints: Product["joints"][number][] = [];
-  const sources: string[] = [];
-  let centerOfMass: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  for (const { carrier, shapes, properties } of geometry) {
-    const { bone, parent, origin } = carrier;
-    const observation = parts.get(bone);
-    const mass = observation?.massKg ?? unit * shares.get(bone)!;
+  const segments: IHumanSegment[] = [];
+  for (const { carrier: { bone }, properties } of geometry) {
+    const mass = parts.get(bone)?.massKg ?? unit * shares.get(bone)!;
     // Detects missing or overflowing carrier mass share.
     if (!(mass > 0 && mass < Infinity))
       return { success: false, value: null, errors: [humanFinding(
-        "human.humanSegments", "unsupported", ["segmentMasses"],
+        "human.segments", "unsupported", ["segmentMasses"],
         "a complete mass distribution", `Missing carrier share for ${bone}.`,
       )] };
     const inertia: IAutoMovieVector3 = V.scale(
       properties.inertia,
       mass / properties.mass,
     );
-    const center = V.add(origin, properties.centerOfMass);
-    centerOfMass = V.addScaled(centerOfMass, center, mass / total);
     // Detects invalid or overflowing carrier inertia or centre of mass.
     if (
       inertia.x <= 0 ||
@@ -92,18 +84,14 @@ export function humanSegments(
       inertia.z <= 0 ||
       inertia.x + inertia.y < inertia.z ||
       V.length(inertia) === Infinity ||
-      V.length(centerOfMass) === Infinity
+      V.length(properties.centerOfMass) === Infinity
     )
       return { success: false, value: null, errors: [humanFinding(
-        "human.humanSegments", "range", ["segmentMasses"], "finite mass properties",
+        "human.segments", "range", ["segmentMasses"], "finite mass properties",
         `Unrepresentable centre or inertia for ${bone}.`,
       )] };
-    if (parent !== null) joints.push({ parent, child: bone });
-    if (observation) sources.push(`${bone}: ${observation.source}`);
     segments.push({
       bone,
-      neutral: { position: origin, rotation: Q.identity() },
-      shapes,
       mass,
       centerOfMass: properties.centerOfMass,
       inertia,
@@ -112,27 +100,14 @@ export function humanSegments(
   }
   const overlaps = overlappingParts(
     geometry.map(({ carrier, shapes }) => ({ ...carrier, shapes })),
-    humanJointTurns,
   );
   for (const { a, b, joints: between, depth } of overlaps)
     if (between > 2) warn("observations", "parts that lie apart at rest",
-      `${a} and ${b} lie ${millimetres(depth!)} mm in each other at rest, though ${between} joints are between them.`);
-  return { success: true, warnings, value: {
-    id: "human", segments, mass: total, centerOfMass, joints,
-    collisionExclusions: overlaps.map(({ a, b, depth, share }) => ({
-      a, b,
-      reason: depth === null
-        ? `they overlap in ${Math.round(100 * share!)} % of the sampled turns of the two joints between them`
-        : `they lie ${millimetres(depth)} mm in each other at rest`,
-    })),
-    provenance: (parts.size ? "Measured carrier masses. " : "") + (rest.length
-      ? "Estimated carrier masses from Dempster fractions (Winter table 4.1), split by collider volume. " : "") + "Centres and inertias assume uniform density within each carrier's " +
-      "polygon ring hulls or hand phalanx capsule. " + sources.join(". "),
-  } };
+      `${a} and ${b} lie ${(1000 * depth!).toFixed(1)} mm in each other at rest, though ${between} joints are between them.`);
+  return { success: true, warnings, value: { segments, mass: total } };
 }
 type Geometry = Extract<ReturnType<typeof humanSegmentProperties>, { success: true }>["value"];
 type Measured = Extract<ReturnType<typeof humanSegmentMasses>, { success: true }>["value"];
-type Product = IAutoMovieModelProducts.IHumanSegments;
 
 type Finding = IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>;
 
@@ -152,10 +127,6 @@ function distribute(geometry: Geometry): Map<string, number> {
     for (const bone of own) masses.set(bone, share * (volume.get(bone)! / sum));
   }
   return masses;
-}
-
-function millimetres(metres: number): string {
-  return (1000 * metres).toFixed(1);
 }
 
 /**

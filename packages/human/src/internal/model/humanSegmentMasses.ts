@@ -34,7 +34,7 @@ export function humanSegmentMasses(
       reason: string,
     ): void => {
       notes.push({
-        ...humanFinding("human.humanSegments", kind, ["segmentMasses", index, field], expected, reason),
+        ...humanFinding("human.segments", kind, ["segmentMasses", index, field], expected, reason),
         severity: "warning",
       });
     };
@@ -64,7 +64,7 @@ export function humanSegmentMasses(
   }
   if (total === null && parts.size === 0) return {
     success: false, value: null, warnings: notes,
-    errors: [humanFinding("human.humanSegments", "unsupported", ["massKg"],
+    errors: [humanFinding("human.segments", "unsupported", ["massKg"],
       "a weight in kilograms, a survey prior or a weighed part",
       "The weight of this person is not stated, so the masses of the parts are unknown.")],
   };

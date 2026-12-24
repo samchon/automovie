@@ -26,8 +26,8 @@ interface IIdentity extends IAutoMovieCompilerNode {
    */
   readonly massKg?: number;
   /**
-   * Same-person observations for the humanSegments product, one for each
-   * physical rig carrier, including the articulated digits. Exclude
+   * Masses of the parts of the same person, one for each
+   * link of the rig that has solids, including the articulated digits. Exclude
    * descendants from parent masses. The observations are never rescaled. Parts
    * without one share what the weight of the person leaves by a prior. Where
    * the weight leaves nothing for them, or differs from the sum of all parts,

@@ -1,10 +1,10 @@
 import { AutoMovieGeometryPhysicalInertiaTensor } from "@automovie/geometry";
 import type {
-  IAutoMoviePhysicalSegment,
   IAutoMovieRigLink,
   IAutoMovieRigMass,
 } from "@automovie/interface";
 
+import type { IHumanSegment } from "../model/IHumanSegment";
 import type { IHumanFigure } from "./IHumanFigure";
 
 /**
@@ -16,11 +16,11 @@ import type { IHumanFigure } from "./IHumanFigure";
 export function figureLinks(
   { solids, segments }: Pick<IHumanFigure, "solids" | "segments">,
 ): readonly IAutoMovieRigLink[] {
-  const weighed: ReadonlyMap<string, IAutoMoviePhysicalSegment> = new Map(
+  const weighed: ReadonlyMap<string, IHumanSegment> = new Map(
     (segments ?? []).map((segment) => [segment.bone, segment]),
   );
   return solids.map(({ carrier, shapes }): IAutoMovieRigLink => {
-    const segment: IAutoMoviePhysicalSegment | undefined = weighed.get(
+    const segment: IHumanSegment | undefined = weighed.get(
       carrier.bone,
     );
     return {
@@ -34,7 +34,7 @@ export function figureLinks(
   });
 }
 
-function massOf(segment: IAutoMoviePhysicalSegment): IAutoMovieRigMass {
+function massOf(segment: IHumanSegment): IAutoMovieRigMass {
   const [x, y, z] = AutoMovieGeometryPhysicalInertiaTensor.prepareCompute([segment])(
     [segment],
     segment.centerOfMass,

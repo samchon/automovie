@@ -1,3 +1,5 @@
+import { AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
+import type { IAutoMovieRigJoint, IAutoMovieRigLink } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -33,4 +35,27 @@ test("a second carrier or repeated emitted id makes the contact binding ambiguou
   assert.deepEqual(result.errors.map(({ segments }) => segments), [
     ["segments", 4, "shapes", 0, "id"], ["partIds", 6],
   ]);
+});
+
+test("the rig of a person gives its neighbours across a link without solids, and the parts that lie in each other", (): void => {
+  const link = (id: string, radius: number): IAutoMovieRigLink => ({
+    id, mass: null,
+    solids: radius > 0
+      ? [{ id: `${id}/${id}.0`, kind: "sphere", material: "skin", radius, transform: { position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() } }]
+      : [],
+  });
+  const joint = (parent: string, child: string, x: number, y: number): IAutoMovieRigJoint => ({
+    id: child, parent, child, frame: { position: { x, y, z: 0 }, rotation: Q.identity() }, motion: { type: "axes", axes: [] },
+  });
+  // The arm hangs on the girdle, which has no solid, and reaches back into the hips.
+  const profile = {
+    links: [link("hips", 0.2), link("chest", 0.1), link("leftShoulder", 0), link("leftUpperArm", 0.1), link("head", 0.1)],
+    joints: [
+      joint("hips", "chest", 0, 0.5), joint("chest", "leftShoulder", 0.1, 0),
+      joint("leftShoulder", "leftUpperArm", 0.1, -0.4), joint("chest", "head", 0, 0.5),
+    ],
+  };
+  const read = humanPolygonContacts.input(profile, ["hips"]);
+  assert.deepEqual(read.segments, ["hips", "chest", "leftUpperArm", "head"].map((bone) => ({ bone, shapes: [`${bone}.0`] })));
+  assert.deepEqual(read.pairs, [["hips", "chest"], ["chest", "leftUpperArm"], ["chest", "head"], ["hips", "leftUpperArm"]]);
 });

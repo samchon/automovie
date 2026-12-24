@@ -56,16 +56,16 @@ const STAMPS: Readonly<Record<string, (source: ISource) => Stamp>> = {
       return { object: drawing.model.object, dispose: (): void => drawing.dispose() };
     };
   },
-  /** A person of rigid parts, whose jointed body carries its own contact profile. */
+  /** A person of rigid parts, whose rig tells which of them may touch. */
   person: ({ compiler: source, human, person, render }: ISource): Stamp => {
     const { model, contacts } = withCompiler(source, (
       compiler: AutoMovieCompiler,
     ) => {
       const polygon = compiler.model.product(person, { type: "polygon" });
       if (!polygon.success) throw new Error(JSON.stringify(polygon.errors));
-      const segments = compiler.model.product(person, { type: "humanSegments" });
-      if (!segments.success) throw new Error(JSON.stringify(segments.errors));
-      const pairs = human.AutoMovieHumanModel.polygonContacts(segments.value, polygon.value.parts.map((
+      const rig = compiler.model.product(person, { type: "rig" });
+      if (!rig.success) throw new Error(JSON.stringify(rig.errors));
+      const pairs = human.AutoMovieHumanModel.polygonContacts(rig.value, polygon.value.parts.map((
         { id },
       ) => id));
       if (!pairs.success) throw new Error(JSON.stringify(pairs.errors));
