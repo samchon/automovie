@@ -16,9 +16,6 @@ import { MEDAL_UNITS } from "./MEDAL_UNITS";
 
 type Dimension = AutoMovieArchetypeMedal.Dimension;
 
-/** The straight pieces round the closed loop of ribbon. */
-const PIECES: number = 32;
-
 /** A round medal on a closed loop of ribbon whose top is the origin. */
 export function createMedalArchetype(
   { location, id, sheet, ...stated }: AutoMovieArchetypeMedal.IParams,
@@ -70,12 +67,12 @@ export function createMedalArchetype(
           type: "loft",
           closed: true,
           outer: [
-            { y: 0, radius: outer, segments: PIECES },
-            { y: ribbonWidth, radius: outer, segments: PIECES },
+            { y: 0, radius: outer },
+            { y: ribbonWidth, radius: outer },
           ],
           inner: [
-            { y: 0, radius: inner, segments: PIECES },
-            { y: ribbonWidth, radius: inner, segments: PIECES },
+            { y: 0, radius: inner },
+            { y: ribbonWidth, radius: inner },
           ],
         },
         color: "#1f4fa3",

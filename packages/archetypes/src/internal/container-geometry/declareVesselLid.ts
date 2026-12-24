@@ -45,7 +45,6 @@ export function declareVesselLid(
         id: "lid-lip",
         shape: {
           type: "tube",
-          segments: 32,
           stations: [0, lip].map((y) => ({
             y,
             outer,

@@ -102,7 +102,6 @@ export function createMascaraTube(
         id: "tubeBottom",
         shape: {
           type: "tube",
-          segments: 32,
           stations: [
             { y: 0, outer: difference(tubeRadius, edge) },
             { y: edge, outer: tubeRadius },
@@ -116,7 +115,6 @@ export function createMascaraTube(
         id: "tube",
         shape: {
           type: "tube",
-          segments: 32,
           stations: [
             { y: 0, outer: tubeRadius, inner: difference(tubeRadius, wall) },
             {
@@ -133,7 +131,6 @@ export function createMascaraTube(
         id: "shoulder",
         shape: {
           type: "tube",
-          segments: 32,
           stations: [
             { y: 0, outer: tubeRadius, inner: mouthRadius },
             { y: edge, outer: tubeRadius, inner: mouthRadius },
@@ -147,7 +144,6 @@ export function createMascaraTube(
         id: "neck",
         shape: {
           type: "tube",
-          segments: 32,
           stations: [
             { y: 0, outer: neckRadius, inner: mouthRadius },
             { y: neckHeight, outer: neckRadius, inner: mouthRadius },

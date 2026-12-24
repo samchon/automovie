@@ -99,7 +99,7 @@ export function createLandmine(
       },
       {
         id: "tube", color: "#b8bcc2",
-        shape: { type: "tube", segments: 24, stations: [{ ...wall, y: 0 }, { ...wall, y: depth }] },
+        shape: { type: "tube", stations: [{ ...wall, y: 0 }, { ...wall, y: depth }] },
       },
     ],
     connections: [

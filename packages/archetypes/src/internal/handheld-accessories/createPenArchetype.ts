@@ -62,7 +62,6 @@ export function createPenArchetype(
         id: "point",
         shape: {
           type: "tube",
-          segments: 16,
           stations: [
             { y: 0, outer: radius },
             {

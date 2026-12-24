@@ -127,7 +127,6 @@ export function createHeadphonesArchetype(
             { y: scaled(0.3, cupDepth), outer: cupRadius },
             { y: cupDepth, outer: cupRadius },
           ],
-          segments: 32,
         },
         color: COLORS.cup,
       },

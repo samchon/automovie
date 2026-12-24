@@ -36,7 +36,7 @@ export function createFoamRoller(
     ? {
         ...look,
         shape: {
-          type: "tube", segments: 32,
+          type: "tube",
           stations: [{ ...wall, y: scaled(-0.5, length) }, { ...wall, y: scaled(0.5, length) }],
         },
       }

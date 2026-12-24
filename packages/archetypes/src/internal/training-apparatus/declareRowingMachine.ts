@@ -134,7 +134,7 @@ export function declareRowingMachine(
               outer: [{ x: 0, y: 0 }, { x: caseDepth, y: 0 }, { x: caseDepth, y: caseHeight }, { x: 0, y: caseHeight }],
               holes: [[{
                 center: { x: scaled(0.5, caseDepth), y: scaled(0.5, caseHeight) },
-                radii: { x: opening, y: opening }, from: 0, to: 360, segments: 24,
+                radii: { x: opening, y: opening }, from: 0, to: 360,
               }]],
             },
       },

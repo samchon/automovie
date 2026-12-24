@@ -177,7 +177,6 @@ export function createDeskBoomMicArchetype(
           type: "torus",
           radius: scaled(ring.radius, micDiameter),
           tube: scaled(ring.tube, micDiameter),
-          segments: 24,
         },
         color: paint.ringColor,
       },

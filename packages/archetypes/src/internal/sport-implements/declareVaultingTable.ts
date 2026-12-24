@@ -12,9 +12,6 @@ import { touching } from "../contact-surfaces/touching";
 
 type Dimension = AutoMovieArchetypeVaultingTable.Dimension;
 
-/** Straight runs along the quarter ellipse of the nose. */
-const NOSE_SIDES: number = 3;
-
 /**
  * A padded top on one column over a heavy base plate. The top is level where the
  * hands come down and curves down toward the gymnast's run at -Z.
@@ -77,7 +74,6 @@ export function declareVaultingTable(
               radii: { x: nose, y: drop },
               from: 90,
               to: 180,
-              segments: NOSE_SIDES,
             },
           ],
         },

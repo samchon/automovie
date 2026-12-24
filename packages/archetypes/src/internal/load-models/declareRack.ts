@@ -17,9 +17,6 @@ type Affordance = AutoMovieArchetypeRack.Affordance;
 type Dimension = AutoMovieArchetypeRack.Dimension;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
-/** Straight edges a hole is drawn with. */
-const HOLE_EDGES: number = 8;
-
 /**
  * Two bored uprights on feet, tied behind, each with a hook toward the lifter at
  * `-Z` and, when asked for, a safety arm below it.
@@ -54,7 +51,7 @@ export function declareRack(
       ),
     },
     radii: { x: bore, y: bore },
-    from: 0, to: 360, segments: HOLE_EDGES,
+    from: 0, to: 360,
   }]);
 
   return {

@@ -213,7 +213,6 @@ export function createTissueBoxArchetype(
                 radii: { x: scaled(0.5, slotLength), y: scaled(0.5, slotWidth) },
                 from: 0,
                 to: 360,
-                segments: 24,
               },
             ],
           ],

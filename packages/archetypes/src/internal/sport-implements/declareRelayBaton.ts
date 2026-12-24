@@ -11,9 +11,6 @@ import { touching } from "../contact-surfaces/touching";
 
 type Dimension = AutoMovieArchetypeRelayBaton.Dimension;
 
-/** Authored flat sectors round the tube. */
-const SEGMENTS: number = 24;
-
 /** A smooth round tube standing on its back end, open at both. */
 export function declareRelayBaton(
   draw: IAutoMovieModelDraw<Dimension>,
@@ -38,7 +35,6 @@ export function declareRelayBaton(
         color: params.color ?? "#d4a017",
         shape: {
           type: "tube",
-          segments: SEGMENTS,
           stations: [
             { y: 0, outer, inner },
             { y: length, outer, inner },

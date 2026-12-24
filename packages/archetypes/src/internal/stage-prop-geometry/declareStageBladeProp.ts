@@ -99,7 +99,6 @@ export function declareStageBladeProp(
                 },
                 { y: 0, outer: sum(grip, wall), inner: grip },
               ],
-              segments: 24,
             }
           : guard === "disc"
             ? {
@@ -108,7 +107,6 @@ export function declareStageBladeProp(
                   { y: 0, outer: scaled(0.5, guardWidth) },
                   { y: wall, outer: scaled(0.5, guardWidth) },
                 ],
-                segments: 24,
               }
             : { type: "box", width: wall, height: wall, depth: guardWidth },
     },
@@ -175,7 +173,6 @@ export function declareStageBladeProp(
           { y: scaled(-1, band), outer: scaled(0.56, width) },
           { y: 0, outer: scaled(0.56, width) },
         ],
-        segments: 24,
       },
     });
     connections.push({

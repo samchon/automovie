@@ -115,7 +115,6 @@ export function createHairdryer(
         id: "housing",
         shape: {
           type: "tube",
-          segments: 32,
           stations: [
             {
               y: 0,
@@ -146,7 +145,6 @@ export function createHairdryer(
         id: "nozzle",
         shape: {
           type: "tube",
-          segments: 32,
           stations: [
             { y: 0, outer: nozzleRadius, inner: scaled(0.85, nozzleRadius) },
             {
@@ -182,7 +180,6 @@ export function createHairdryer(
           radius: scaled(0.6, bodyRadius),
           tube: scaled(0.02, bodyRadius),
           sides: 6,
-          segments: 32,
         },
         color: DARK,
         surface: "steel",

@@ -43,7 +43,6 @@ export function createCoinArchetype(
         id: "rim",
         shape: {
           type: "tube",
-          segments: 48,
           stations: [
             { y: 0, outer: lip, inner: faceRadius },
             { y: scaled(edge.height, thickness), outer: radius, inner: faceRadius },
@@ -57,7 +56,6 @@ export function createCoinArchetype(
         id: "face",
         shape: {
           type: "tube",
-          segments: 48,
           stations: [
             { y: 0, outer: faceRadius },
             { y: scaled(1 - 2 * relief, thickness), outer: faceRadius },

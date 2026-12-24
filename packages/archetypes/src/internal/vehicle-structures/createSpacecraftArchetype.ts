@@ -393,7 +393,6 @@ export function createSpacecraftArchetype(
             id: bell,
             shape: {
               type: "tube",
-              segments: 32,
               stations: [
                 { y: 0, outer: engine.throat, inner: engine.throat - engine.wall },
                 { y: engine.length, outer: engine.mouth, inner: engine.mouth - engine.wall },

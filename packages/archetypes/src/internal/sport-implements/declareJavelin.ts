@@ -15,9 +15,6 @@ type Dimension = AutoMovieArchetypeJavelin.Dimension;
 /** How far from either end the rule gauges the taper, metres. */
 const GAUGE: number = 0.15;
 
-/** Flat sides of the shaft. */
-const SIDES: number = 16;
-
 /**
  * A shaft standing on its point, with a cord grip about its centre of gravity.
  * It is thickest there and tapers through the rule's gauges to a metal head and
@@ -61,7 +58,6 @@ export function declareJavelin(
         surface: "steel",
         shape: {
           type: "tube",
-          segments: SIDES,
           stations: [
             { y: 0, outer: scaled(0.5, quantity<Dimension>("tip")) },
             { y: GAUGE, outer: share("nose") },
@@ -74,7 +70,6 @@ export function declareJavelin(
         color: "#c9ccd1",
         shape: {
           type: "tube",
-          segments: SIDES,
           stations: [
             { y: head, outer: share("headEnd") },
             { y: scaled(0.5, balance), outer: share("front") },
@@ -87,7 +82,6 @@ export function declareJavelin(
         color: "#c9ccd1",
         shape: {
           type: "tube",
-          segments: SIDES,
           stations: [
             { y: 0, outer: thickest },
             { y: scaled(0.5, behind), outer: share("rear") },

@@ -73,7 +73,6 @@ export function declareCarDoorLatch(door: {
         id: cup,
         shape: {
           type: "tube",
-          segments: 24,
           radii: "face",
           stations: [0, depth].map((y) => ({
             y,

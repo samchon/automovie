@@ -59,7 +59,6 @@ export function declareStopButton(pole: {
         id: "stop-bezel",
         shape: {
           type: "tube",
-          segments: 32,
           radii: "face",
           stations: [0, bezel.height].map((y) => ({
             y,

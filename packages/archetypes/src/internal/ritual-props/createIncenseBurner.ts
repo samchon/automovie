@@ -125,7 +125,6 @@ export function createIncenseBurner(
         id: "floor",
         shape: {
           type: "tube",
-          segments: 32,
           stations: [
             { y: footHeight, outer: scaled(FLOOR, radius) },
             { y: floorTop, outer: scaled(FLOOR, radius) },
@@ -137,7 +136,6 @@ export function createIncenseBurner(
         id: "wall",
         shape: {
           type: "tube",
-          segments: 32,
           stations: [
             ...ROUND_ASH.map(([up, out]) => ({
               y: inAsh(up),
@@ -157,7 +155,6 @@ export function createIncenseBurner(
         id: "ash",
         shape: {
           type: "tube",
-          segments: 32,
           stations: ROUND_ASH.map(([up, out]) => ({
             y: inAsh(up),
             outer: inner(out),

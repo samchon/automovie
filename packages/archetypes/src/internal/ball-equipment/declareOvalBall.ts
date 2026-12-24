@@ -40,8 +40,6 @@ export function declareOvalBall(
             y: radius,
             z: radius,
           },
-          latitudes: 16,
-          longitudes: 32,
         },
         hollow: quantity<Dimension>("wall"),
       },

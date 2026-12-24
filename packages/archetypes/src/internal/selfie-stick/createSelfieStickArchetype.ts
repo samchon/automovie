@@ -21,9 +21,6 @@ import { SELFIE_UNITS } from "./SELFIE_UNITS";
 type Dimension = AutoMovieArchetypeSelfieStick.Dimension;
 type Affordance = AutoMovieArchetypeSelfieStick.Affordance;
 
-/** The straight pieces round the closed loop of the strap. */
-const PIECES: number = 32;
-
 const UPRIGHT = {
   out: { x: 0, y: 0, z: 1 },
   along: { x: 0, y: 1, z: 0 },
@@ -180,12 +177,12 @@ export function createSelfieStickArchetype(
           type: "loft",
           closed: true,
           outer: [
-            { y: 0, radius: { x: outer, z: outer }, segments: PIECES },
-            { y: strapWidth, radius: { x: outer, z: outer }, segments: PIECES },
+            { y: 0, radius: { x: outer, z: outer } },
+            { y: strapWidth, radius: { x: outer, z: outer } },
           ],
           inner: [
-            { y: 0, radius: { x: inner, z: inner }, segments: PIECES },
-            { y: strapWidth, radius: { x: inner, z: inner }, segments: PIECES },
+            { y: 0, radius: { x: inner, z: inner } },
+            { y: strapWidth, radius: { x: inner, z: inner } },
           ],
         },
         color: "#2b2b2e",

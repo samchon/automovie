@@ -97,7 +97,6 @@ export function declareTransitBusCab(
         id: "steering-rim",
         shape: {
           type: "tube",
-          segments: 32,
           stations: [-0.5, 0.5].map((end) => ({
             y: end * wheel.rim,
             outer: radius,

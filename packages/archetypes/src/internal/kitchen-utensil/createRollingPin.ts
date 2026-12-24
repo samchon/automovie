@@ -35,7 +35,6 @@ export function createRollingPin(
     id: name,
     shape: {
       type: "tube" as const,
-      segments: 32,
       stations: [
         { y: 0, outer: scaled(0.6, grip) },
         { y: scaled(0.2, handleLength), outer: grip },
@@ -87,7 +86,6 @@ export function createRollingPin(
         id: "barrel",
         shape: {
           type: "tube",
-          segments: 32,
           stations: [
             { y: 0, outer: radius, inner: rod },
             { y: barrelLength, outer: radius, inner: rod },

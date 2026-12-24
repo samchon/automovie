@@ -132,7 +132,6 @@ export function createKeyRingArchetype(
           type: "torus",
           radius: ringRadius,
           tube: scaled(0.5, wireDiameter),
-          segments: 40,
         },
         color: "#b9bcc2",
       },

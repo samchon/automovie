@@ -59,8 +59,6 @@ export function createTongs(
     shape: {
       type: "ellipsoid",
       radii: { x: tipRadius, y, z: tipHalf },
-      latitudes: 8,
-      longitudes: 16,
     },
     color: STEEL,
     surface: "steel",
@@ -132,7 +130,6 @@ export function createTongs(
         id: "spring",
         shape: {
           type: "tube",
-          segments: 16,
           arc: { from: 180, to: 360 },
           stations: [
             { y: 0, outer: bend, inner: difference(bend, thickness) },

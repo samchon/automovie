@@ -118,7 +118,6 @@ export function createMascaraWand(
         id: "capSkirt",
         shape: {
           type: "tube",
-          segments: 32,
           stations: [
             { y: 0, outer: capRadius, inner: neckRadius },
             { y: skirtDepth, outer: capRadius, inner: neckRadius },
@@ -131,7 +130,6 @@ export function createMascaraWand(
         id: "cap",
         shape: {
           type: "tube",
-          segments: 32,
           stations: [
             { y: 0, outer: scaled(0.8, capRadius) },
             { y: scaled(0.1, capLength), outer: capRadius },
@@ -145,7 +143,6 @@ export function createMascaraWand(
         id: "stem",
         shape: {
           type: "tube",
-          segments: 16,
           stations: [
             { y: 0, outer: stemRadius },
             {
@@ -161,7 +158,6 @@ export function createMascaraWand(
         id: "brush",
         shape: {
           type: "tube",
-          segments: 16,
           stations: [
             { y: 0, outer: stemRadius },
             { y: belly, outer: brushRadius },

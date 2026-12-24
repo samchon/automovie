@@ -139,7 +139,6 @@ export function declareCareUndercarriage(
             id: `column-${id}-${at}`,
             shape: {
               type: "tube",
-              segments: 24,
               stations: [0, stage].map((y) => ({ y, outer, inner })),
             },
             color: build.frameColor,

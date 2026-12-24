@@ -17,9 +17,6 @@ type Dimension = AutoMovieArchetypeCueTable.Dimension;
 type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dimension>;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
-/** Flat sides of a pocket's round hole and of the bag in it. */
-const POCKET_SIDES: number = 24;
-
 /**
  * A cabinet with a bag hung in each of its six holes, the bed on it cut back at
  * the pockets, and round the bed one rail per stretch of cushion between two
@@ -135,7 +132,6 @@ export function declareCueTable(
               radii: { x: pocket, y: pocket },
               from: 0,
               to: 360,
-              segments: POCKET_SIDES,
             },
           ]),
           depth: tray,
@@ -148,7 +144,6 @@ export function declareCueTable(
           surface: "leather",
           shape: {
             type: "tube",
-            segments: POCKET_SIDES,
             stations: [
               { y: 0, outer: pocket },
               { y: bagWall, outer: pocket },
@@ -161,7 +156,6 @@ export function declareCueTable(
           surface: "leather",
           shape: {
             type: "tube",
-            segments: POCKET_SIDES,
             stations: [
               { y: bagWall, outer: pocket, inner: difference(pocket, bagWall) },
               { y: bagDepth, outer: pocket, inner: difference(pocket, bagWall) },

@@ -87,7 +87,6 @@ export function declareChessHead(
     id: "head",
     shape: {
       type: "tube",
-      segments: 24,
       stations: stations.map(([out, up]) => ({
         y: scaled<Dimension>(up, headHeight),
         outer: scaled<Dimension>(out, radius),

@@ -93,7 +93,7 @@ export function createLegPress(
         const wall = { inner: scaled(0.5, q("peg")), outer: scaled(0.5, q("disc")) };
         return {
           id: `discs-${name}`, color: "#2c2f33", mass: q("load"),
-          shape: { type: "tube", segments: 32, stations: [{ ...wall, y: 0 }, { ...wall, y: q("stack") }] },
+          shape: { type: "tube", stations: [{ ...wall, y: 0 }, { ...wall, y: q("stack") }] },
         };
       })
     : [];

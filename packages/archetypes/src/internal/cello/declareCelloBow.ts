@@ -56,7 +56,6 @@ export function declareCelloBow(
         id: "stick",
         shape: {
           type: "tube",
-          segments: 16,
           stations: [
             { y: 0, outer: scaled(0.5, stickDiameter) },
             {

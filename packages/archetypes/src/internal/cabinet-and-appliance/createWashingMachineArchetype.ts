@@ -15,9 +15,6 @@ const SIDES: number = 8;
 /** A regular polygon's corner, from its axis, over the way square to a side. */
 const CORNER: number = 1 / Math.cos(Math.PI / SIDES);
 
-/** Straight sides of the round walls of the tub and of the lip. */
-const ROUND: number = 48;
-
 /**
  * A front-loading washing machine with a hinged round door, a hollow drum that
  * turns in its tub and a worktop.
@@ -133,7 +130,6 @@ export function createWashingMachineArchetype(
                 radii: { x: tub, y: tub },
                 from: 0,
                 to: 360,
-                segments: ROUND,
               },
             ],
           ],
@@ -186,7 +182,6 @@ export function createWashingMachineArchetype(
                 radii: { x: lipRadius, y: lipRadius },
                 from: 0,
                 to: 360,
-                segments: ROUND,
               },
             ],
           ],

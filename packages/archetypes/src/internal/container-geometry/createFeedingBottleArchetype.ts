@@ -11,9 +11,6 @@ import { FEEDING_BOTTLE_UNITS } from "./FEEDING_BOTTLE_UNITS";
 
 type Dimension = AutoMovieArchetypeFeedingBottle.Dimension;
 
-/** Flat sides of the round parts. */
-const SIDES: number = 32;
-
 /** A hollow round plastic bottle, with milk in it or empty, under a hollow teat. */
 export function createFeedingBottleArchetype(
   params: AutoMovieArchetypeFeedingBottle.IParams,
@@ -90,7 +87,6 @@ export function createFeedingBottleArchetype(
         id: "barrel",
         shape: {
           type: "tube",
-          segments: SIDES,
           // Flat below, dished above, and a shoulder that leaves the mouth.
           stations: [
             { y: 0, outer, inner: 0 },
@@ -131,7 +127,6 @@ export function createFeedingBottleArchetype(
         id: "teat",
         shape: {
           type: "tube",
-          segments: SIDES,
           stations: [
             { y: 0, outer: teatRadius, inner: scaled(teat.bore, teatRadius) },
             {

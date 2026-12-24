@@ -75,7 +75,6 @@ export function declareSyringe(
         id: "shoulder",
         shape: {
           type: "tube",
-          segments: 24,
           stations: [
             { y: 0, outer: radius },
             { y: scaled(0.1, radius), outer: radius },

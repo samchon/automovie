@@ -117,7 +117,6 @@ export function createScoopArchetype(
       id: "wall",
       shape: {
         type: "tube",
-        segments: 48,
         stations: [
           { y: 0, outer: floorOuter, inner: baseRadius },
           { y: wallHeight, outer: cupRadius, inner: wallInner },
@@ -132,8 +131,6 @@ export function createScoopArchetype(
         type: "oval",
         across: handleHalfWidth,
         along: handleHalfThickness,
-        sides: 12,
-        latitudes: 3,
         from: root,
         to: tip,
       },

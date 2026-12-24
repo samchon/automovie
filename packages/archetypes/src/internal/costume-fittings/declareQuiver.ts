@@ -40,7 +40,6 @@ export function declareQuiver(
         color,
         shape: {
           type: "tube",
-          segments: 32,
           stations: [
             { y: 0, outer: radius, inner },
             { y: length, outer: radius, inner },

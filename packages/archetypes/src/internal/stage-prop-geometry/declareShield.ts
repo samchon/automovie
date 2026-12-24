@@ -22,9 +22,6 @@ type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
 const { foamRubber, leather, pine, steel, ash } = MATERIAL_DENSITIES;
 const LEATHER = "#645579";
 
-/** Flats round the board, so that corners lie on its level and upright axes. */
-const SIDES = 32;
-
 /** What each board is of. */
 const BOARDS = {
   buckler: { color: "#8a8d91", density: steel },
@@ -76,7 +73,6 @@ export function declareShield(
         outer: wall,
         ...(inner === undefined ? {} : { inner }),
       })),
-      segments: SIDES,
     }) as const;
   const front = { part: "board", align: { y: "max" } } as const;
   /** The board lies turned, so a part on its back turns to the model's axes. */

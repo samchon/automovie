@@ -84,8 +84,6 @@ export function createBarcodeScannerArchetype(
           type: "oval",
           across: { operator: "/", left: handleWidth, right: 2 },
           along: { operator: "/", left: handleDepth, right: 2 },
-          sides: 16,
-          latitudes: 1,
           from: { part: null, offset: { y: footHeight, z: footZ } },
           to: { part: null, offset: { y: handleTopY } },
         },

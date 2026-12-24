@@ -132,7 +132,6 @@ export function createChisel(
         id: "handle",
         shape: {
           type: "tube",
-          segments: 24,
           stations: [
             { y: 0, outer: scaled(0.5, buttDiameter) },
             { y: scaled(0.1, handleLength), outer: halfHandle },
@@ -147,7 +146,6 @@ export function createChisel(
         id: "ferrule",
         shape: {
           type: "tube",
-          segments: 24,
           stations: [
             { y: freeHandle, outer: halfFerrule, inner: halfHandle },
             { y: handleLength, outer: halfFerrule, inner: halfHandle },
@@ -160,7 +158,6 @@ export function createChisel(
         id: "neck",
         shape: {
           type: "tube",
-          segments: 24,
           stations: [
             { y: handleLength, outer: scaled(0.5, neckDiameter) },
             { y: shoulderStart, outer: halfThickness },

@@ -59,7 +59,6 @@ export function declareMatch(
         id: head,
         shape: {
           type: "tube",
-          segments: 12,
           stations: HEAD.map(([along, out]) => ({
             y: scaled(along, headLength),
             outer: scaled(0.5 * out, headDiameter),

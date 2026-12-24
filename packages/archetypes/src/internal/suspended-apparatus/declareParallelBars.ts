@@ -57,7 +57,7 @@ export function declareParallelBars(
             id: `bar-${name}`,
             color: "#c9a36b",
             shape: {
-              ...(form.oval ? { type: "oval" as const, across, along, sides: 32, latitudes: 1 } :
+              ...(form.oval ? { type: "oval" as const, across, along } :
                 { type: "strut" as const, radius: across }),
               from: { part: null, offset: { x, y: height, z: scaled(-0.5, length) } },
               to: { part: null, offset: { x, y: height, z: scaled(0.5, length) } },

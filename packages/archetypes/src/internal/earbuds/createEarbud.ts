@@ -63,8 +63,6 @@ export function createEarbud(
         shape: {
           type: "ellipsoid",
           radii: { x: head, y: head, z: head },
-          latitudes: 12,
-          longitudes: 24,
         },
         color: build.shellColor,
         surface: "plastic",
@@ -74,8 +72,6 @@ export function createEarbud(
         shape: {
           type: "ellipsoid",
           radii: { x: scaled(build.tip.depth, tip), y: tip, z: tip },
-          latitudes: 8,
-          longitudes: 24,
         },
         color: build.tipColor,
         surface: "rubber",

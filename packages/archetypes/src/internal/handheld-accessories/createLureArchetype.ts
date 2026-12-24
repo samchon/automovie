@@ -65,7 +65,6 @@ export function createLureArchetype(
         id: "body",
         shape: {
           type: "tube",
-          segments: 24,
           stations: BODY.map(([along, out]) => ({
             y: scaled<Dimension>(along, length),
             outer: scaled<Dimension>(0.5 * out, thickness),

@@ -51,8 +51,6 @@ export function declareShrub(
         shape: {
           type: "ellipsoid",
           radii: { x: across, y: half, z: across },
-          latitudes: 6,
-          longitudes: 6,
           ...(stems === 1 ? {} : { arc: { from: 90 - share, to: 90 + share } }),
         },
       },

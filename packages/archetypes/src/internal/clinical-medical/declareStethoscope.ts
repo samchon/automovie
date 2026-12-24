@@ -66,7 +66,6 @@ export function declareStethoscope(
         id: "chest",
         shape: {
           type: "tube",
-          segments: 32,
           stations: [
             { y: 0, outer: scaled(0.5, chestDiameter) },
             { y: scaled(0.25, chestThickness), outer: scaled(0.5, chestDiameter) },

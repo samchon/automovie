@@ -50,7 +50,6 @@ export function createBeanBagArchetype(
         id: "body",
         shape: {
           type: "tube",
-          segments: 48,
           stations: slump.map(({ up, out }) => ({
             y: mul<Dimension>(up, height),
             outer: mul<Dimension>(out, radius),
@@ -64,8 +63,6 @@ export function createBeanBagArchetype(
         shape: {
           type: "ellipsoid",
           radii: { x: top, y: mul(0.5, bolsterHeight), z: halfDepth },
-          latitudes: 16,
-          longitudes: 32,
         },
         color: colors.cover,
       },

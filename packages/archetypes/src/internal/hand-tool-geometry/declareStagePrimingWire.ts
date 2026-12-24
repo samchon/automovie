@@ -44,7 +44,6 @@ export function declareStagePrimingWire(
           radius: scaled(0.5, difference(ring, wire)),
           tube: scaled(0.5, wire),
           sides: SIDES,
-          segments: 32,
         },
       },
       {

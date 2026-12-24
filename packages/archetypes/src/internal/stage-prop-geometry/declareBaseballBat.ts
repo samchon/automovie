@@ -90,7 +90,6 @@ export function declareBaseballBat(
         id: "taper",
         shape: {
           type: "tube",
-          segments: 24,
           stations: [
             { y: handle, outer: slim },
             { y: barrel, outer: thick },
@@ -102,7 +101,6 @@ export function declareBaseballBat(
         id: "barrel",
         shape: {
           type: "tube",
-          segments: 24,
           stations: [
             { y: barrel, outer: thick },
             { y: difference(length, quantity<Dimension>("tipLength")), outer: thick },

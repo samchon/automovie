@@ -119,7 +119,6 @@ export function createEarbudCase(
               },
               from: 0,
               to: 360,
-              segments: 24,
             },
           ]),
           depth: wall,

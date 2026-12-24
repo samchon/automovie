@@ -208,7 +208,6 @@ export function createEspressoMachine(
         id: "basket",
         shape: {
           type: "tube",
-          segments: 32,
           stations: [
             { y: 0, outer: scaled(0.8, group) },
             { y: scaled(0.12, cupHeight), outer: cupWall },
@@ -221,7 +220,6 @@ export function createEspressoMachine(
         id: "basketWall",
         shape: {
           type: "tube",
-          segments: 32,
           stations: [
             { y: 0, outer: cupWall, inner: cupInner },
             {
@@ -320,8 +318,6 @@ export function createEspressoMachine(
             y: scaled(1.5, wandRadius),
             z: scaled(1.5, wandRadius),
           },
-          latitudes: 8,
-          longitudes: 16,
         },
         color: made.darkColor,
         surface: "steel",

@@ -85,7 +85,6 @@ export function createHandMirror(
         id: "frame",
         shape: {
           type: "tube",
-          segments: 48,
           stations: [
             { y: 0, outer: bevelled, inner },
             { y: bevel, outer: radius, inner },
@@ -124,8 +123,6 @@ export function createHandMirror(
           type: "oval",
           across: scaled(0.5, quantity<Dimension>("handleWidth")),
           along: axis,
-          sides: 16,
-          latitudes: 3,
           from: {
             part: null,
             offset: {

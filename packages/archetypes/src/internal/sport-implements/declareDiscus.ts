@@ -12,9 +12,6 @@ import { touching } from "../contact-surfaces/touching";
 
 type Dimension = AutoMovieArchetypeDiscus.Dimension;
 
-/** Flat sides of the discus's circle. */
-const SIDES: number = 48;
-
 /**
  * A disc lying flat on the floor, level across its middle and tapering straight
  * from there to a metal rim of a round section.
@@ -46,7 +43,6 @@ export function declareDiscus(
         color: "#8a8d91",
         shape: {
           type: "tube",
-          segments: SIDES,
           stations: [
             { y: 0, outer: flat },
             { y: difference(middle, bar), outer: seat },
@@ -61,7 +57,7 @@ export function declareDiscus(
         color: "#c3c7cc",
         surface: "steel",
         density: quantity<Dimension>("rimDensity"),
-        shape: { type: "torus", radius: seat, tube: bar, segments: SIDES },
+        shape: { type: "torus", radius: seat, tube: bar },
       },
     ],
     connections: [

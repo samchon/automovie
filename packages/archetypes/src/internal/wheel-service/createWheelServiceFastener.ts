@@ -79,7 +79,6 @@ export function createWheelServiceFastener(
             { y: 0, outer: clampRadius, inner: stemRadius },
             { y: clampThickness, outer: clampRadius, inner: stemRadius },
           ],
-          segments: 24,
         },
         color: paint.clamp,
         surface: "steel",

@@ -122,7 +122,6 @@ export function createSpinningRodArchetype(
         id: "rod",
         shape: {
           type: "tube",
-          segments: 16,
           stations: [
             { y: 0, outer: blank },
             {
@@ -197,7 +196,6 @@ export function createSpinningRodArchetype(
           radius: scaled(0.5 * (1 + GUIDE_WIRE), guide),
           tube: scaled(0.5 * GUIDE_WIRE, guide),
           sides: 8,
-          segments: 16,
         },
         color: "#aeb4b9",
       },

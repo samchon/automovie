@@ -150,7 +150,6 @@ export function createCheckoutCounterArchetype(
               radii: { x: baggingRadius, y: baggingRadius },
               from: -90,
               to: 0,
-              segments: 16,
             },
           ],
         },

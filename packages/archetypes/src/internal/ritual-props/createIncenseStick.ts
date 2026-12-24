@@ -60,7 +60,6 @@ export function createIncenseStick(
         id: "core",
         shape: {
           type: "tube",
-          segments: 8,
           stations: [
             { y: 0, outer: coreRadius },
             { y: length, outer: coreRadius },
@@ -72,7 +71,6 @@ export function createIncenseStick(
         id: "coating",
         shape: {
           type: "tube",
-          segments: 8,
           stations: [
             { y: bare, outer: coatedRadius, inner: coreRadius },
             { y: length, outer: coatedRadius, inner: coreRadius },
@@ -84,7 +82,6 @@ export function createIncenseStick(
         id: "ember",
         shape: {
           type: "tube",
-          segments: 8,
           stations: [
             { y: length, outer: coatedRadius },
             { y: add(length, coated), outer: coreRadius },

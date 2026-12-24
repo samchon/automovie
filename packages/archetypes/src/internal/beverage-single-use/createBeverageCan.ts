@@ -67,7 +67,6 @@ export function createBeverageCan(
       id: "body",
       shape: {
         type: "tube",
-        segments: 48,
         stations: [
           { y: 0, outer: neckRadius, inner: lidRadius },
           { y: shoulder, outer: radius, inner: difference(radius, wall) },
@@ -130,7 +129,6 @@ export function createBeverageCan(
       id: "rivetPlate",
       shape: {
         type: "tube",
-        segments: 16,
         stations: [0, scaled(0.5, tabThickness)].map((y) => ({
           y,
           outer: scaled(0.16, tabWidth),

@@ -108,8 +108,6 @@ export function createHairbrush(
           type: "oval",
           across: scaled(0.5, quantity<Dimension>("handleWidth")),
           along: scaled(0.5, handleThickness),
-          sides: 16,
-          latitudes: 3,
           from: form.butt,
           to: form.neck,
           start: scaled(0.5, handleThickness),

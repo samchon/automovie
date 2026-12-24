@@ -94,7 +94,6 @@ export function declareLavalierMicrophone(
         id: "capsule",
         shape: {
           type: "tube",
-          segments: 24,
           stations: [
             { y: 0, outer: capsuleRadius },
             { y: capsuleLength, outer: capsuleRadius },
@@ -111,8 +110,6 @@ export function declareLavalierMicrophone(
             y: { operator: "*", left: 0.8, right: windscreenRadius },
             z: windscreenRadius,
           },
-          latitudes: 8,
-          longitudes: 16,
         },
         color: "#1c1c1f",
       },

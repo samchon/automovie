@@ -9,9 +9,6 @@ import { INSTRUMENT_ACCESSORY_UNITS } from "./INSTRUMENT_ACCESSORY_UNITS";
 
 type Dimension = AutoMovieArchetypeInstrumentAccessory.Dimension;
 
-/** Straight edges of the neck loop. */
-const SEGMENTS: number = 32;
-
 /** Mouth of a hook whose author states none, degrees of its circle; authored. */
 const MOUTH: number = 90;
 
@@ -71,7 +68,6 @@ export function createSaxophoneStrap(
               },
               from: 0,
               to: 360,
-              segments: SEGMENTS,
             },
           ],
           radius: cord,

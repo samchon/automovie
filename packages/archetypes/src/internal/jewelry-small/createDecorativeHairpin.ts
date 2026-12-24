@@ -108,8 +108,6 @@ export function createDecorativeHairpin(
         shape: {
           type: "ellipsoid",
           radii: { x: ornament, y: ornament, z: ornament },
-          latitudes: 6,
-          longitudes: 12,
         },
         color: "#b14b6c",
         surface: "glass",

@@ -80,7 +80,6 @@ export function declareStandingRail(rail: {
         id: "strap-collar",
         shape: {
           type: "tube",
-          segments: 24,
           radii: "face",
           stations: [0, ring.length].map((y) => ({
             y,

@@ -18,9 +18,6 @@ interface IHalf {
   z: Length;
 }
 
-/** Flat sides of a round piece. */
-const SIDES: number = 48;
-
 const PORCELAIN: string = "#f2efe8";
 
 const RIMS = [
@@ -80,7 +77,7 @@ export function createTablewareArchetype(
   const section = (y: Length, half: IHalf) =>
     platter
       ? chamferedSection<Dimension>("xz", y, half.x, half.z, dim("corner"))
-      : { y, radius: half.x, segments: SIDES };
+      : { y, radius: half.x };
   return {
     type: "model",
     location,

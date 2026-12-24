@@ -103,7 +103,6 @@ export function createCocktailShaker(
         id: "tin",
         shape: {
           type: "tube",
-          segments: 32,
           stations: [
             { y: 0, outer: base, inner: difference(base, wall) },
             { y: height, outer: tin, inner: difference(tin, wall) },
@@ -116,7 +115,6 @@ export function createCocktailShaker(
         id: "strainer",
         shape: {
           type: "tube",
-          segments: 32,
           stations: [
             { y: 0, outer: tin, inner: difference(tin, wall) },
             {
@@ -149,7 +147,6 @@ export function createCocktailShaker(
         id: "neck",
         shape: {
           type: "tube",
-          segments: 32,
           stations: [
             { y: 0, outer: neck, inner: mouth },
             { y: neckHeight, outer: neck, inner: mouth },

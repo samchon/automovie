@@ -31,9 +31,6 @@ const SURFACES = {
   Record<AutoMovieArchetypeDressGlove.Kind, AutoMovieModelMaterial>
 >;
 
-/** Flat sides round each stall. */
-const SIDES: number = 12;
-
 /** A finger bends toward the palm, about its own `X`. */
 const CURL = {
   out: { x: 1, y: 0, z: 0 },
@@ -160,7 +157,6 @@ export function createDressGloveArchetype(
           id,
           shape: {
             type: "tube",
-            segments: SIDES,
             stations: [
               { y: 0, outer: stall, inner: bore },
               { y: end, outer: stall, inner: bore },
@@ -177,8 +173,6 @@ export function createDressGloveArchetype(
           radii: { x: stall, y: stall, z: stall },
           wall: thickness,
           latitude: { from: 0, to: 90 },
-          latitudes: 3,
-          longitudes: SIDES,
         },
         color,
         surface,
@@ -200,7 +194,6 @@ export function createDressGloveArchetype(
             radii: { x: bore, y: bore },
             from: 0,
             to: 360,
-            segments: SIDES,
           },
         ]),
         depth: thickness,

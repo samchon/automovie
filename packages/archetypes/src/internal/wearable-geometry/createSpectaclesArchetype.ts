@@ -154,8 +154,6 @@ export function createSpectaclesArchetype(
               shape: {
                 type: "ellipsoid",
                 radii: { x: half, y: scaled(0.5, quantity("padHeight")), z: half },
-                latitudes: 6,
-                longitudes: 8,
               },
               color: "#d9dde2",
               opacity: 0.6,

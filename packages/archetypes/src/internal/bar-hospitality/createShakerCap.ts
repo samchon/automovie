@@ -67,7 +67,6 @@ export function createShakerCap(
         id: "wall",
         shape: {
           type: "tube",
-          segments: 32,
           stations: [
             { y: 0, outer: radius, inner: neck },
             { y: scaled(made.straight, height), outer: radius, inner: neck },

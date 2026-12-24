@@ -150,7 +150,6 @@ export function createChessPieceArchetype(
         id: "body",
         shape: {
           type: "tube",
-          segments: 24,
           stations: (
             [
               [0, scaled<Dimension>(0.42, base)],

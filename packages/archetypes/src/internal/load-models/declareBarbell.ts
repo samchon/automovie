@@ -102,7 +102,7 @@ export function declareBarbell(
       ...loaded.map(({ name }): Part => ({
         id: `discs-${name}`, color: "#2c2f33", mass: load,
         shape: {
-          type: "tube", segments: 32,
+          type: "tube",
           stations: [{ ...rim, y: 0 }, { ...rim, y: stack }],
         },
       })),

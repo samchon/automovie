@@ -147,8 +147,6 @@ export function createFaceMaskArchetype(
             radii: { x: halfWidth, y: depth, z: halfHeight },
             wall: thickness,
             latitude: { from: 0, to: 90 },
-            latitudes: 6,
-            longitudes: 24,
           },
           color,
           surface: "fabric",

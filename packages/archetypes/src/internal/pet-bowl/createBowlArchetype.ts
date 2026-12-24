@@ -100,7 +100,6 @@ export function createBowlArchetype(
         type: "torus",
         radius: footRadius,
         tube: footTube,
-        segments: 48,
       },
       color: foot,
       surface: "rubber",
@@ -119,7 +118,6 @@ export function createBowlArchetype(
       id: "wall",
       shape: {
         type: "tube",
-        segments: 48,
         stations: [
           { y: 0, outer: baseRadius, inner: floorRadius },
           { y: wallHeight, outer: rimOuter, inner: rimRadius },
@@ -134,7 +132,6 @@ export function createBowlArchetype(
         type: "torus",
         radius: rimRadiusCentre,
         tube: rimTube,
-        segments: 48,
       },
       color: shell,
       surface: "plastic",

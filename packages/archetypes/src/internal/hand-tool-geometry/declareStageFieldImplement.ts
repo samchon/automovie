@@ -43,7 +43,6 @@ export function declareStageFieldImplement(props: {
           ? { type: "cylinder", radius, height }
           : {
               type: "tube",
-              segments: 24,
               stations: [
                 { y: 0, outer: radius },
                 { y: height, outer: top },

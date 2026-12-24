@@ -110,8 +110,6 @@ export function createPeeler(
           type: "oval",
           across: radius,
           along: radius,
-          sides: 16,
-          latitudes: 3,
           from: { part: null, offset: { y: radius } },
           to: { part: null, offset: { y: radius, z: handleLength } },
           start: radius,

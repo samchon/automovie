@@ -128,7 +128,6 @@ export function createClayWorkpieceArchetype(
         id: "floor",
         shape: {
           type: "tube",
-          segments: 32,
           stations: [
             { y: 0, outer: scaled(0.5, base) },
             { y: floor, outer: scaled(0.5, base) },
@@ -140,7 +139,6 @@ export function createClayWorkpieceArchetype(
         id: "wall",
         shape: {
           type: "tube",
-          segments: 32,
           stations: [
             ...[{ up: 0, into: 0 }, ...foot, { up: 1, into: 1 }].map(
               ({ up: of, into }) => ({

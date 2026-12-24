@@ -24,7 +24,6 @@ export function declareCarPedalStems(
         id: `${pad}-guide`,
         shape: {
           type: "tube" as const,
-          segments: 24,
           radii: "face" as const,
           stations: [0, sum(travel, pedal.held + pedal.past)].map((y) => ({
             y,

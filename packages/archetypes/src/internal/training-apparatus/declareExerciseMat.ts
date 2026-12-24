@@ -40,7 +40,7 @@ export function declareExerciseMat(
         color: params.color ?? look.color,
         shape: rolled === undefined
           ? { type: "box", width, height: thickness, depth: length }
-          : { type: "tube", stations: [{ y: 0, ...round }, { y: width, ...round }], segments: 32 },
+          : { type: "tube", stations: [{ y: 0, ...round }, { y: width, ...round }] },
         ...(squeeze === undefined ? {} : { yields: squeeze }),
       },
     ],

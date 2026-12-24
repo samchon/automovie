@@ -337,7 +337,6 @@ export function createDrumKitArchetype(
         id: "throneSeat",
         shape: {
           type: "tube",
-          segments: 24,
           stations: [
             { y: 0, outer: scaled(0.46, throneDiameter) },
             {

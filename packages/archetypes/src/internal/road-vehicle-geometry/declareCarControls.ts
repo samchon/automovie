@@ -81,7 +81,6 @@ export function declareCarControls(
         id: "steering-rim",
         shape: {
           type: "tube",
-          segments: 32,
           stations: [-0.5 * steering.rim, 0.5 * steering.rim].map((y) => ({
             y,
             outer: radius,

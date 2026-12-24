@@ -5,9 +5,6 @@ import type {
 
 type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;
 
-/** Straight edges round the whole circle. */
-const EDGES = 16;
-
 /**
  * A whole circle as one ring of an extrusion.
  *
@@ -28,7 +25,6 @@ export function circleOutline<D extends string>(
       radii: { x: radius, y: radius },
       from: 0,
       to: 360,
-      segments: EDGES,
     },
   ];
 }

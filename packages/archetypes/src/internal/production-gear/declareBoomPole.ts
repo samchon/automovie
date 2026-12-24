@@ -75,7 +75,6 @@ export function declareBoomPole(
         id: "capsule",
         shape: {
           type: "tube",
-          segments: 24,
           stations: capsule.map(({ at, width }) => ({
             y: scaled(at, micLength),
             outer: scaled(width, micRadius),

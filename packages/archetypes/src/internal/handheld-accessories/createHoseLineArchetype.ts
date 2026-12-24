@@ -156,7 +156,6 @@ export function createHoseLineArchetype(
         id: "nozzle",
         shape: {
           type: "tube",
-          segments: 24,
           stations: [
             { y: 0, outer: scaled(0.5, nozzleDiameter), inner: bore },
             {

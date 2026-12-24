@@ -249,7 +249,6 @@ export function createDjDeckArchetype(
           id: `${id}Knob`,
           shape: {
             type: "tube" as const,
-            segments: 24,
             stations: [
               { y: 0, outer: scaled(0.5, knobDiameter) },
               {

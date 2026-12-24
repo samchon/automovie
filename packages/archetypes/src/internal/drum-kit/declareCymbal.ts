@@ -52,7 +52,6 @@ export function declareCymbal<D extends string>(
         id: `${id}Bell`,
         shape: {
           type: "tube",
-          segments: 24,
           stations: form.bell.map((row) => ({
             y: scaled(row.up, diameter),
             outer: scaled(row.wide / 2, diameter),

@@ -57,7 +57,6 @@ export function declareTakeawayLid(props: {
         id: "lidSkirt",
         shape: {
           type: "tube",
-          segments: 48,
           stations: [0, scaled(build.skirt, lidHeight)].map((y) => ({
             y,
             outer: sum(rimRadius, wall),
@@ -70,7 +69,6 @@ export function declareTakeawayLid(props: {
         id: "lidWall",
         shape: {
           type: "tube",
-          segments: 48,
           stations: [
             {
               y: 0,
@@ -111,7 +109,6 @@ export function declareTakeawayLid(props: {
         id: "spout",
         shape: {
           type: "tube",
-          segments: 24,
           stations: [
             { y: 0, outer: scaled(1.1, sip), inner: sipRadius },
             {

@@ -218,7 +218,6 @@ export function createCameraStandArchetype(
                 type: "torus" as const,
                 radius: scaled(0.5, ringDiameter),
                 tube: scaled(0.5, ringThickness),
-                segments: 40,
               },
               color: build.ringColor,
             },

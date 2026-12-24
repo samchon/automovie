@@ -15,9 +15,6 @@ import { hatStyleChoice } from "./hatStyleChoice";
 
 type Dimension = AutoMovieArchetypeHat.Dimension;
 
-/** Sides of the crown, one for every 15 degrees. */
-const SEGMENTS = 24;
-
 /**
  * A baseball cap standing on its crown's rim, an arched visor toward `+Z`.
  *
@@ -49,7 +46,7 @@ export function createBaseballCap(
   const climb = (rise: number) => scaled(build.arch * rise, visor);
   const edge = (reach: number) => sum(rim, scaled(reach, visor));
   const round = (y: typeof height | typeof wall | 0, radius: typeof rim | typeof inside) =>
-    ({ y, radius, segments: SEGMENTS });
+    ({ y, radius });
   const look = { color: "#27496d", surface: "fabric" } as const;
   return {
     type: "model",
@@ -113,8 +110,6 @@ export function createBaseballCap(
           radii: { x: rim, y: difference(height, wall), z: rim },
           wall: thickness,
           latitude: { from: 0, to: 90 },
-          latitudes: 6,
-          longitudes: SEGMENTS,
         },
         ...look,
       },

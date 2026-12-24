@@ -96,8 +96,6 @@ export function createSpatula(
           type: "oval",
           across: scaled(0.5, handleWidth),
           along: axis,
-          sides: 16,
-          latitudes: 3,
           from: { part: null, offset: { y: axis } },
           to: { part: null, offset: { y: axis, z: handleLength } },
           start: axis,

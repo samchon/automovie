@@ -99,7 +99,6 @@ export function declareClamshell<Id extends string>(
       id: "baseFloor",
       shape: {
         type: "tube",
-        segments: 48,
         stations: [
           { y: 0, outer: difference(radius, chamfer) },
           { y: chamfer, outer: radius },
@@ -113,7 +112,6 @@ export function declareClamshell<Id extends string>(
       id: "baseRim",
       shape: {
         type: "tube",
-        segments: 48,
         stations: [
           { y: 0, outer: radius, inner },
           { y: quarter, outer: radius, inner },
@@ -158,7 +156,6 @@ export function declareClamshell<Id extends string>(
       id: "lidRim",
       shape: {
         type: "tube",
-        segments: 48,
         stations: [
           { y: 0, outer: radius, inner },
           { y: quarter, outer: radius, inner },
@@ -171,7 +168,6 @@ export function declareClamshell<Id extends string>(
       id: "lidCover",
       shape: {
         type: "tube",
-        segments: 48,
         stations: [
           { y: 0, outer: radius },
           { y: difference(quarter, chamfer), outer: radius },

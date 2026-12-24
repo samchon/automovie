@@ -102,7 +102,6 @@ export function declareCamera(
         id: "grip",
         shape: {
           type: "tube",
-          segments: 24,
           stations: [
             { y: 0, outer: grip, inner: 0 },
             { y: difference(mouth, travel), outer: grip, inner: 0 },

@@ -57,7 +57,6 @@ export function createMeditationCushion(
     id: name,
     shape: {
       type: "tube",
-      segments: 32,
       stations: stations.map(([up, out]) => ({
         y: scaled(up, height),
         outer: scaled(0.5 * out, diameter),

@@ -75,7 +75,6 @@ export function createSnorkelArchetype(
         id: "chamber",
         shape: {
           type: "tube",
-          segments: 18,
           arc: { from: 45, to: 315 },
           stations: [
             { y: 0, outer, inner },

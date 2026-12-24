@@ -18,9 +18,6 @@ type Dimension = AutoMovieArchetypeCue.Dimension;
 type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dimension>;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
-/** Flat sides of the turned wood. */
-const SIDES: number = 24;
-
 /** One turned length, from this far along the cue. */
 interface ILength {
   part: Node<IAutoMovieModelElement>;
@@ -75,7 +72,7 @@ export function declareCue(
       id,
       color,
       surface,
-      shape: { type: "tube", segments: SIDES, stations },
+      shape: { type: "tube", stations },
     },
   });
   const rear: ILength[] = [

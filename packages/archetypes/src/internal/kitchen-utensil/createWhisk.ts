@@ -107,7 +107,6 @@ export function createWhisk(
               radii: { x: half, y: half },
               from: 0,
               to: 90,
-              segments: 10,
             },
           ],
         },

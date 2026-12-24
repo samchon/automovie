@@ -36,7 +36,6 @@ export function createPoufArchetype(
         id: "body",
         shape: {
           type: "tube",
-          segments: 48,
           stations: [
             { y: 0, outer: radius, round },
             { y: height, outer: radius, round },

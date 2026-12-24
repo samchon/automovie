@@ -68,7 +68,6 @@ export function createTakeawayCup(
       id: "wall",
       shape: {
         type: "tube",
-        segments: 48,
         stations: [
           {
             y: wall,
@@ -99,7 +98,6 @@ export function createTakeawayCup(
       id: "sleeve",
       shape: {
         type: "tube",
-        segments: 48,
         stations: [
           { y: 0, outer: sum(lowerRadius, sleeve), inner: lowerRadius },
           {
@@ -119,7 +117,6 @@ export function createTakeawayCup(
             id: "straw",
             shape: {
               type: "tube",
-              segments: 16,
               stations: [
                 {
                   y: 0,

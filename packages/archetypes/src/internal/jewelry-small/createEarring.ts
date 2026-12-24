@@ -62,8 +62,6 @@ export function createEarring(
         shape: {
           type: "ellipsoid",
           radii: { x: stone, y: stone, z: stone },
-          latitudes: 6,
-          longitudes: 12,
         },
         color: "#9fd3e8",
         surface: "glass",

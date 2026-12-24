@@ -28,9 +28,6 @@ type IFittings = Pick<Declaration, "parts"> &
 
 const dim = quantity<Dimension>;
 
-/** Flat sides of every round wall. */
-const SIDES: number = 32;
-
 const NOTHING: IFittings = {
   parts: [],
   connections: [],
@@ -157,7 +154,6 @@ export function declareDrinkware(
         ...coat,
         shape: {
           type: "tube",
-          segments: SIDES,
           stations: outline.map((station) => ({
             y: scaled(station.at, body),
             outer: outerAt(station),
@@ -174,7 +170,6 @@ export function declareDrinkware(
               mass: charge,
               shape: {
                 type: "tube" as const,
-                segments: SIDES,
                 stations: drink.map((station) => ({
                   y: scaled(station.at, body),
                   outer: difference(outerAt(station), wall),
@@ -382,7 +377,6 @@ function declareNeck(coat: ICoat, outer: Length, wall: Length): IFittings {
         ...coat,
         shape: {
           type: "tube",
-          segments: SIDES,
           stations: [
             { y: 0, outer, inner },
             { y: neck, outer, inner },

@@ -116,7 +116,6 @@ export function createMakeupBrush(
         id: "handle",
         shape: {
           type: "tube",
-          segments: 24,
           stations: [
             { y: 0, outer: buttRadius },
             { y: scaled(0.6, handleLength), outer: handleRadius },
@@ -130,7 +129,6 @@ export function createMakeupBrush(
         id: "ferrule",
         shape: {
           type: "tube",
-          segments: 24,
           stations: [
             { y: 0, outer: ferruleRadius },
             { y: ferruleLength, outer: ferruleRadius },
@@ -143,7 +141,6 @@ export function createMakeupBrush(
         id: "bristles",
         shape: {
           type: "tube",
-          segments: 24,
           stations: [
             { y: 0, outer: ferruleRadius },
             { y: belly, outer: bristleRadius },

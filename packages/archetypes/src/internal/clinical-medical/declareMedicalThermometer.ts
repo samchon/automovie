@@ -91,7 +91,6 @@ export function declareMedicalThermometer(
         id: "nose",
         shape: {
           type: "tube",
-          segments: 24,
           stations: [
             { y: 0, outer: scaled(0.38, thickness) },
             { y: scaled(build.nose, length), outer: scaled(0.65, probeDiameter) },

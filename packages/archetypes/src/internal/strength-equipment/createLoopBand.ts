@@ -88,7 +88,6 @@ export function createLoopBand(
       surface: "rubber",
       shape: {
         type: "tube",
-        segments: 12,
         arc,
         stations: [
           { y: scaled(-0.5, width), inner: inside, outer: outside },

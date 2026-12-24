@@ -77,7 +77,6 @@ export function createVacuumCleanerArchetype(
         id: `wheel${name}`,
         shape: {
           type: "tube",
-          segments: 32,
           stations: [
             {
               y: 0,
@@ -326,7 +325,6 @@ export function createVacuumCleanerArchetype(
         id: "canister",
         shape: {
           type: "tube",
-          segments: 32,
           stations: [
             { y: 0, outer: scaled(0.9, canisterRadius) },
             { y: scaled(0.05, canisterHeight), outer: canisterRadius },

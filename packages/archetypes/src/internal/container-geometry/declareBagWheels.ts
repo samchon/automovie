@@ -55,7 +55,6 @@ export function declareBagWheels(
         id: wheel.id,
         shape: {
           type: "tube",
-          segments: 32,
           stations: [
             station(0, 0.9),
             station(0.1, 1),

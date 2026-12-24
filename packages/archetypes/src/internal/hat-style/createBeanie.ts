@@ -14,7 +14,6 @@ import { hatStyleChoice } from "./hatStyleChoice";
 
 type Dimension = AutoMovieArchetypeHat.Dimension;
 
-const SEGMENTS = 32;
 const DOWN = { x: 0, y: -1, z: 0 } as const;
 
 /**
@@ -81,12 +80,12 @@ export function createBeanie(
           type: "loft",
           closed: true,
           outer: [
-            { y: 0, radius: rim, segments: SEGMENTS },
-            { y: cuff, radius: rim, segments: SEGMENTS },
+            { y: 0, radius: rim },
+            { y: cuff, radius: rim },
           ],
           inner: [
-            { y: 0, radius: inside, segments: SEGMENTS },
-            { y: cuff, radius: inside, segments: SEGMENTS },
+            { y: 0, radius: inside },
+            { y: cuff, radius: inside },
           ],
         },
         ...look,
@@ -103,8 +102,6 @@ export function createBeanie(
           radii: { x: dome, y: difference(height, cuff), z: dome },
           wall: thickness,
           latitude: { from: 0, to: 90 },
-          latitudes: 6,
-          longitudes: SEGMENTS,
         },
         ...look,
       },

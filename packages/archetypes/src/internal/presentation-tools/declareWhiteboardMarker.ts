@@ -53,7 +53,6 @@ export function declareWhiteboardMarker(
         id: "tip",
         shape: {
           type: "tube",
-          segments: 16,
           stations: [
             { y: 0, outer: scaled(build.nibBase, radius) },
             {

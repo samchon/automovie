@@ -152,7 +152,6 @@ export function declareMagazine(
           { y: difference(roundLength, scaled(0.4, nose)), outer: scaled(0.75, round) },
           { y: roundLength, outer: scaled(0.2, round) },
         ],
-        segments: 16,
       },
     });
     connections.push({

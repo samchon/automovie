@@ -106,7 +106,7 @@ export function declareExerciseBike(
       {
         id: names[0], color: steel,
         shape: {
-          type: "tube", segments: 16,
+          type: "tube",
           stations: [{ y: 0, ...wall }, { y: { operator: "-", left: top, right: baseHeight }, ...wall }],
         },
       },

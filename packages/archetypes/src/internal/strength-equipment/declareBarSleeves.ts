@@ -50,7 +50,7 @@ export function declareBarSleeves(loaded: boolean): {
       })),
       ...discs.map(({ name }): Node<IAutoMovieModelElement> => ({
         id: `discs-${name}`, color: "#2c2f33", mass: quantity<Dimension>("load"),
-        shape: { type: "tube", segments: 32, stations: [{ ...wall, y: 0 }, { ...wall, y: stack }] },
+        shape: { type: "tube", stations: [{ ...wall, y: 0 }, { ...wall, y: stack }] },
       })),
     ],
     connections: discs.map(({ name, side }) => ({

@@ -9,9 +9,6 @@ import { sum } from "../authored-measures/sum";
 
 type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;
 
-/** Straight edges each rounded corner is drawn with. */
-const CORNER_EDGES = 3;
-
 /**
  * A rectangle with rounded corners as one ring of an extrusion.
  *
@@ -46,7 +43,6 @@ export function roundedOutline<D extends string>(
     radii: { x: corner, y: corner },
     from,
     to: from + 90,
-    segments: CORNER_EDGES,
   });
   return [arc(1, 1, 0), arc(-1, 1, 90), arc(-1, -1, 180), arc(1, -1, 270)];
 }

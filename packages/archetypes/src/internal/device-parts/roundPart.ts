@@ -17,7 +17,6 @@ export function roundPart<D extends string>(
     id,
     shape: {
       type: "tube",
-      segments: 24,
       stations: [
         { y: 0, outer: radius, inner },
         { y: height, outer: radius, inner },

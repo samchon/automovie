@@ -143,7 +143,6 @@ export function createWateringCanArchetype(
     id: name,
     shape: {
       type: "tube",
-      segments: 48,
       ...(opening !== undefined
         ? { arc: { from: 90 + opening, to: 450 - opening } }
         : {}),
@@ -169,7 +168,6 @@ export function createWateringCanArchetype(
       id: "cover",
       shape: {
         type: "tube",
-        segments: 48,
         stations: [
           { y: 0, outer: bodyRadius, inner: fillRadius },
           { y: wall, outer: bodyRadius, inner: fillRadius },
@@ -193,7 +191,6 @@ export function createWateringCanArchetype(
       id: "rose",
       shape: {
         type: "tube",
-        segments: 24,
         stations: [
           { y: 0, outer: tipRadius, inner: difference(tipRadius, wall) },
           { y: roseLength, outer: roseRadius, inner: plateRadius },

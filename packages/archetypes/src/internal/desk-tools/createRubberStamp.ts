@@ -88,7 +88,6 @@ export function createRubberStamp(
         id: "handle",
         shape: {
           type: "tube",
-          segments: 32,
           stations: build.handle.map((row) => ({
             y: scaled(row.at, handle),
             outer: scaled(row.radius, radius),
