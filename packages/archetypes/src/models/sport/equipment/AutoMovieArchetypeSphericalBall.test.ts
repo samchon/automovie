@@ -59,3 +59,35 @@ test("carries an authored restitution and rolling resistance for a staged ground
     null,
   );
 });
+
+const location = { file: "src/models/sport/equipment/AutoMovieArchetypeSphericalBall.test.ts", line: 66, column: 7 };
+
+test("draws the rebound within its rule, takes a stated one and leaves it out beside a restitution", (): void => {
+  const football = (params: Partial<AutoMovieArchetypeSphericalBall.IParams>, seed: number = 1) =>
+    requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeSphericalBall.create({
+      location, grip: "two-hand", kind: "football", ...params,
+    }, seed))).model;
+  const drawn: readonly number[] = [1, 2, 3].map((seed) => football({}, seed).dimensions.rebound!);
+  assert.ok(new Set(drawn).size > 1, "every seed came back as high");
+  assert.ok(Math.abs(football({ rebound: 1.5 }).restitution! - Math.sqrt(1.5 / 2)) <= 1e-12);
+  const own = football({ restitution: 0.5 });
+  assert.equal(own.restitution, 0.5);
+  assert.equal(own.dimensions.rebound, undefined);
+  // A softly pumped training ball comes back lower than the rule's.
+  assert.ok(Math.abs(football({ sizes: "specimen", diameter: 0.22, mass: 0.43, rebound: 0.8 }).restitution! - Math.sqrt(0.8 / 2)) <= 1e-12);
+});
+
+test("turns by its stated wall, between a thin shell and a solid ball", (): void => {
+  const turning = (params: Partial<AutoMovieArchetypeSphericalBall.IParams>): number => {
+    const { model } = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeSphericalBall.create({
+      location, grip: "power", kind: "tennis", diameter: 0.067, mass: 0.058, ...params,
+    }, 1)));
+    return model.properties!.inertia.xx / (model.properties!.mass * 0.0335 * 0.0335);
+  };
+  assert.ok(Math.abs(turning({}) - 2 / 3) <= 1e-9);
+  // A shell's moment is two fifths of the fifth powers' difference over the cubes'.
+  const inner: number = 0.0335 - 0.0065;
+  const shell: number = (0.4 * (0.0335 ** 5 - inner ** 5)) / (0.0335 ** 3 - inner ** 3) / 0.0335 ** 2;
+  assert.ok(Math.abs(turning({ wall: 0.0065 }) - shell) <= 1e-9);
+  assert.ok(shell > 0.4 && shell < 2 / 3);
+});

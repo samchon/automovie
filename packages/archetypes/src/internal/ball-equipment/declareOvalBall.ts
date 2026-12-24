@@ -4,21 +4,24 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeOvalBall } from "../../models/sport/equipment/AutoMovieArchetypeOvalBall";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
 import { BALL_BUILD_COLORS } from "./BALL_BUILD_COLORS";
 import { declareBallSites } from "./declareBallSites";
 
-/** A ball swelling from two ends to its middle, resting on the floor along X. */
+type Dimension = AutoMovieArchetypeOvalBall.Dimension | "rebound";
+
+/**
+ * An inflated ball swelling from two ends to its middle, resting on the floor
+ * along X.
+ */
 export function declareOvalBall(
-  draw: IAutoMovieModelDraw<AutoMovieArchetypeOvalBall.Dimension>,
+  draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypeOvalBall.IParams,
   kind: AutoMovieArchetypeOvalBall.Kind,
-):IAutoMovieModelDeclaration<
-  AutoMovieArchetypeOvalBall.Affordance,
-  AutoMovieArchetypeOvalBall.Dimension
-> {
+): IAutoMovieModelDeclaration<AutoMovieArchetypeOvalBall.Affordance, Dimension> {
   const diameter = { dimension: "diameter" } as const;
-  const mass = { dimension: "mass" } as const;
-  const radius = ({ operator: "*", left: { dimension: "diameter" }, right: 1 / 2 } as const);
+  const radius = scaled(0.5, quantity<Dimension>("diameter"));
   return {
     type: "model",
     location: params.location,
@@ -28,23 +31,22 @@ export function declareOvalBall(
     parts: [
       {
         id: "ball",
-        color: BALL_BUILD_COLORS[kind],
+        color: params.color ?? BALL_BUILD_COLORS[kind],
         shape: {
           type: "ellipsoid",
           radii: {
-            x: { operator: "*", left: { dimension: "length" }, right: 1 / 2 },
+            x: scaled(0.5, quantity<Dimension>("length")),
             y: radius,
             z: radius,
           },
           latitudes: 16,
           longitudes: 32,
         },
-        // @todo Only a sphere takes `hollow`. A shell's inertia for any closed
-        // shape, from a stated wall, replaces the solid's here.
+        hollow: quantity<Dimension>("wall"),
       },
     ],
     stands: true,
     sites: declareBallSites(params.grip, diameter),
-    physics: { mass, material: "composite", acoustic: "soft" },
+    physics: { mass: quantity<Dimension>("mass"), material: "composite", acoustic: "soft" },
   };
 }

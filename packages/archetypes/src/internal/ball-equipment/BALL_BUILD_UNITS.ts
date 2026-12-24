@@ -10,5 +10,7 @@ export const BALL_BUILD_UNITS: Readonly<
 > = {
   diameter: "m",
   length: "m",
+  wall: "m",
+  rebound: "m",
   mass: "kg",
 };

@@ -26,9 +26,9 @@ export function declareWaterPoloBall(
     parts: [
       {
         id: "ball",
-        color: "#edc93b",
+        color: params.color ?? "#edc93b",
         shape: { type: "sphere", radius },
-        hollow: true,
+        hollow: params.wall === undefined ? true : { dimension: "wall" },
       },
     ],
     sites: [

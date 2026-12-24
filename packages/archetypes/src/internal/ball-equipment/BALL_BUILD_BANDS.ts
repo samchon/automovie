@@ -17,7 +17,6 @@ import { BALL_BUILD_MCC_SOURCE } from "./BALL_BUILD_MCC_SOURCE";
 import { BALL_BUILD_NFL_SOURCE } from "./BALL_BUILD_NFL_SOURCE";
 import { BALL_BUILD_OBR_SOURCE } from "./BALL_BUILD_OBR_SOURCE";
 import { BALL_BUILD_PUCK_SOURCE } from "./BALL_BUILD_PUCK_SOURCE";
-import { BALL_BUILD_RANDA_SOURCE } from "./BALL_BUILD_RANDA_SOURCE";
 import { BALL_BUILD_RUGBY_SOURCE } from "./BALL_BUILD_RUGBY_SOURCE";
 import { BALL_BUILD_SIXES_SOURCE } from "./BALL_BUILD_SIXES_SOURCE";
 import { BALL_BUILD_USBC_SOURCE } from "./BALL_BUILD_USBC_SOURCE";
@@ -27,7 +26,7 @@ import { BALL_BUILD_WSF_SOURCE } from "./BALL_BUILD_WSF_SOURCE";
 import { ballDiameterBand } from "./ballDiameterBand";
 
 /**
- * The published bands by sport and shape.
+ * The published ranges of each kind's sizes, by sport and shape.
  */
 export const BALL_BUILD_BANDS: Readonly<
   Record<
@@ -121,19 +120,8 @@ export const BALL_BUILD_BANDS: Readonly<
     diameter: ballDiameterBand(0.302, 0.308, BALL_BUILD_WBSC_SOURCE),
     mass: AutoMovieArchetypeBand.of("kg", 0.178, 0.1984, BALL_BUILD_WBSC_SOURCE),
   },
-  golf: {
-    diameter: AutoMovieArchetypeBand.metres(
-      0.04267,
-      0.04267,
-      `${BALL_BUILD_RANDA_SOURCE}: not less than 1.680 in (42.67 mm) across, the limit the model takes`,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      0.04593,
-      0.04593,
-      `${BALL_BUILD_RANDA_SOURCE}: regulation maximum of 45.93 g for this specimen`,
-    ),
-  },
+  // A one-sided rule is no range to draw from; see `BALL_BUILD_RULES`.
+  golf: {},
   cricket: {
     diameter: ballDiameterBand(
       0.224,
@@ -152,12 +140,6 @@ export const BALL_BUILD_BANDS: Readonly<
       8.5 * AutoMovieArchetypeUnits.INCH,
       8.595 * AutoMovieArchetypeUnits.INCH,
       `${BALL_BUILD_USBC_SOURCE}: 8.500 to 8.595 in in diameter`,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      16 * AutoMovieArchetypeUnits.POUND,
-      16 * AutoMovieArchetypeUnits.POUND,
-      `${BALL_BUILD_USBC_SOURCE}: not exceeding 16.00 lb, with no minimum, the limit the model takes`,
     ),
   },
   rugby: {

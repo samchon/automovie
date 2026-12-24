@@ -4,13 +4,13 @@
 
 The kind picks one of three families, the round ball, the oval ball or the puck, and that family makes the declaration. Shape, mass and rebound data all come from there.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Nothing is computed while choosing: the parameters and the seed go through as they were given. A kind therefore refuses exactly what its own family refuses.
+Nothing is computed while choosing: the parameters and the seed go through as they were given. A kind therefore refuses exactly what its own family refuses, such as a wall on a puck.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

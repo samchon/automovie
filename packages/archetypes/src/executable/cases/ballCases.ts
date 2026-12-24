@@ -5,6 +5,7 @@ import { AutoMovieArchetypeOvalBall } from "../../models/sport/equipment/AutoMov
 import { AutoMovieArchetypeSphericalBall } from "../../models/sport/equipment/AutoMovieArchetypeSphericalBall";
 import { AutoMovieArchetypeWaterPoloBall } from "../../models/sport/equipment/AutoMovieArchetypeWaterPoloBall";
 import type { IArchetypeCase } from "./IArchetypeCase";
+import { ballSpecimenCases } from "./internal/ballSpecimenCases";
 
 /** One inch, metres. */
 const INCH: number = 0.0254;
@@ -14,6 +15,7 @@ const OUNCE: number = 0.028349523125;
 
 /** The balls, the pin and the puck the games strike. */
 export const ballCases: Readonly<Record<string, IArchetypeCase>> = {
+  ...ballSpecimenCases,
   "ball-bowling-pin": {
     create: () => AutoMovieArchetypeBowlingPin.create({ location: { file: "src/executable/cases/ballCases.ts", line: 18, column: 57 } }, 3),
     promises: [

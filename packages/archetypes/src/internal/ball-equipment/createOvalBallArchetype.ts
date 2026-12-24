@@ -10,7 +10,7 @@ export function createOvalBallArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeOvalBall.Affordance,
-  AutoMovieArchetypeOvalBall.Dimension
+  AutoMovieArchetypeOvalBall.Dimension | "rebound"
 > {
   return declareOvalBall(drawBall(params.kind, params, seed), params, params.kind);
 }

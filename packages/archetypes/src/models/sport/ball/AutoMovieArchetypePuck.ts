@@ -27,7 +27,7 @@ export namespace AutoMovieArchetypePuck {
   /** The identifier, dimensions and choices of this shape. */
   export type IParams = { location: IAutoMovieCompilerLocation } & Pick<
     AutoMovieArchetypeBall.IParams,
-    "id" | "diameter" | "length" | "mass"
+    "id" | "diameter" | "length" | "mass" | "sizes" | "color"
   >;
 
   /**
@@ -37,7 +37,7 @@ export namespace AutoMovieArchetypePuck {
    * with the rim contact facing +Z.
    *
    * @param params The optional identifier and dimensions fixed within their
-   *   recorded bands.
+   *   recorded bands or stated of a specimen.
    * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
    */
@@ -46,7 +46,7 @@ export namespace AutoMovieArchetypePuck {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypePuck.Affordance,
-    AutoMovieArchetypePuck.Dimension
+    AutoMovieArchetypePuck.Dimension | "wall" | "rebound"
   > {
     return createPuckArchetype(params, seed);
   }
