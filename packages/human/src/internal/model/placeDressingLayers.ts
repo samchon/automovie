@@ -203,7 +203,6 @@ export function placeDressingLayers(
         const x: number = xyz[3 * id]!;
         const y: number = xyz[3 * id + 1]!;
         const z: number = xyz[3 * id + 2]!;
-        particles.set(id, { x, y, z });
         positions.push(x, y, z);
         uvs.push(topology.flat[row]!.x, topology.flat[row]!.y);
       }
@@ -271,68 +270,10 @@ export function placeDressingLayers(
       continue;
     }
     if (placed.length !== index) continue;
-    // XPBD uses one row per physical particle. A panel seam can carry
-    // two different flat coordinates, so publish particle UVs only if
-    // the chart descends to a single value on every sewn particle.
-    let rest: IAutoMovieModelProducts.ILayer["rest"] = null;
-    const indexed = layer.fabric.indexed;
-    if (indexed) {
-      if (indexed.stretchCompliance < 0 ||
-          (indexed.dihedralCompliance !== undefined &&
-            indexed.dihedralCompliance < 0)) {
-        refuse(
-          "range",
-          "Indexed edge and fold compliance must be nonnegative.",
-        );
-        continue;
-      }
-      const xyz: number[] = [];
-      for (let id = 0; id < topology.masses.length; ++id) {
-        const point = particles.get(id);
-        if (!point) break;
-        xyz.push(point.x, point.y, point.z);
-      }
-      if (
-        xyz.length !== 3 * topology.masses.length ||
-        particles.size !== topology.masses.length
-      ) {
-        refuse(
-          "closure",
-          "The sewn chart and mass rows do not cover the same particles.",
-        );
-        continue;
-      }
-      const texture: number[] = new Array<number>(2 * topology.masses.length);
-      let single: boolean = true;
-      for (const [row, id] of topology.particles.entries()) {
-        const u: number = uvs[2 * row]!;
-        const v: number = uvs[2 * row + 1]!;
-        if (
-          texture[2 *
-          id] !== undefined &&
-          (texture[2 *
-          id] !== u ||
-          texture[2 * id +
-          1] !== v)
-        ) {
-          single = false;
-          break;
-        }
-        texture[2 * id] = u;
-        texture[2 * id + 1] = v;
-      }
-      rest = {
-        rest: xyz, mass: [...topology.masses], indices: topology.indices.map((
-          row,
-        ) => topology.particles[row]!),
-        ...(single && { uvs: texture }), solver: { ...indexed },
-      };
-    }
     placed.push({
       id: layer.id,
       origin: { ...origin },
       cut,
-      rest,
       stance,
       support: worn,
       surface: {
@@ -366,8 +307,8 @@ export function placeDressingLayers(
 
 /** The part of the skin that bears cloth: the fewest of its vertices that keep its shape within the deviation. */
 function bear(
-  { positions, indices, joints }: IAutoMovieModelProducts["wearer"],
-): Pick<IAutoMovieModelProducts["wearer"], "positions" | "indices" | "joints"> {
+  { positions, indices, joints, rings }: IAutoMovieModelProducts["wearer"],
+): Pick<IAutoMovieModelProducts["wearer"], "positions" | "indices" | "joints" | "rings"> {
   const { vertices, indices: faces } = AutoMovieGeometryMeshReduction.reduce(
     positions,
     indices,
@@ -381,5 +322,6 @@ function bear(
     ]),
     indices: faces,
     joints,
+    ...(rings && { rings }),
   };
 }

@@ -1,5 +1,3 @@
-import type { IAutoMovieIndexedSoftCloth } from "../soft/IAutoMovieIndexedSoftCloth";
-
 /** Linear orthotropic membrane with uncoupled yarns and isotropic bending. */
 export interface IAutoMovieGarmentFabric {
   /** @minLength 1 */
@@ -46,11 +44,4 @@ export interface IAutoMovieGarmentFabric {
    * @minimum 0
    */
   readonly damping: number;
-
-  /**
-   * Measured uniform edge and optional fold compliance for this sewn mesh.
-   * The orthotropic yarn stiffnesses alone do not determine these values.
-   * Omit when no indexed simulation law has been measured.
-   */
-  readonly indexed?: Pick<IAutoMovieIndexedSoftCloth.ISolver, "stretchCompliance" | "dihedralCompliance">;
 }

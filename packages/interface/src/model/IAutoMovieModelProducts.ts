@@ -32,16 +32,14 @@ import type { IAutoMovieHumanoidSurfaces } from "../pose/IAutoMovieHumanoidSurfa
 import type { IAutoMovieJointPose } from "../pose/IAutoMovieJointPose";
 import type { IAutoMovieResolvedBone } from "../pose/IAutoMovieResolvedBone";
 import type { IAutoMovieRig } from "../rig/IAutoMovieRig";
+import type { IAutoMovieRigContents } from "../rig/IAutoMovieRigContents";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBodyMeasure,
   IAutoMovieHelperBone,
   IAutoMovieSkeleton,
 } from "../skeleton";
-import type {
-  IAutoMovieIndexedSoftCloth,
-  IAutoMovieSoftBodySurface,
-} from "../soft";
+import type { IAutoMovieSoftBodySurface } from "../soft";
 import type { IAutoMovieAffordance } from "./IAutoMovieAffordance";
 import type { IAutoMovieBody } from "./IAutoMovieBody";
 import type { IAutoMovieCompiledModel } from "./IAutoMovieCompiledModel";
@@ -117,6 +115,12 @@ export interface IAutoMovieModelProducts {
    * is only drawn and a line are none.
    */
   readonly unweighed: readonly string[];
+
+  /**
+   * What lies in each room whose contents have a density, in the model's own frame at
+   * rest. No mass of the model holds it.
+   */
+  readonly fills: readonly IAutoMovieModelProducts.IFill[];
 
   /** Part-local collision hulls, indexed by qualified part id. */
   readonly convexCells: IAutoMovieCompiledModel["cells"];
@@ -240,6 +244,21 @@ export interface IAutoMovieModelProducts {
 }
 
 export namespace IAutoMovieModelProducts {
+  /** What lies in one room, by the share that is full. */
+  export interface IFill extends Pick<IAutoMovieRigContents, "share" | "channels"> {
+    /** Qualified id of the part that is the room. */
+    readonly part: string;
+
+    /** The contents at some shares, rising from 0 to 1. */
+    readonly rows: readonly IAutoMovieModelProducts.IFillRow[];
+  }
+
+  /** The contents of a room at one share. */
+  export interface IFillRow extends Pick<IAutoMovieRigContents.IRow, "share"> {
+    /** Their mass, centre and principal inertia. */
+    readonly mass: IAutoMovieCombinePhysicalMassProperties.IPart;
+  }
+
   /** The stated part of a rig, with each site already in the frame of its link. */
   export interface IStatedRig
     extends Omit<IAutoMovieModelRig, "sites">, Pick<IAutoMovieRig, "sites"> {}
@@ -442,17 +461,9 @@ export namespace IAutoMovieModelProducts {
     readonly origin: IAutoMovieVector3;
     /** The material and the fit the layer was authored with. */
     readonly support: Pick<IAutoMovieGarmentSupport, "fabric" | "clearance" | "stretch" | "fastened">;
-    /** The dressing's stance, the pose `rest` was fitted in. Empty at bind rest. */
+    /** The dressing's stance, the pose that `surface` was fitted in. Empty at bind rest. */
     readonly stance: readonly IAutoMovieJointPose[];
     readonly cut: IAutoMovieGarmentCut;
-    /**
-     * Sewn particles in neutral wearer metres, with physical indices and masses.
-     * Motion supplies placement, clock and boundaries. Null when the cut or
-     * fabric lacks the evidence needed for an indexed simulation.
-     */
-    readonly rest: (Pick<IAutoMovieIndexedSoftCloth, "rest" | "mass" | "indices" | "uvs"> & {
-      readonly solver: Pick<IAutoMovieIndexedSoftCloth.ISolver, "stretchCompliance" | "dihedralCompliance">;
-    }) | null;
     readonly surface: IAutoMovieSoftBodySurface;
   }
 

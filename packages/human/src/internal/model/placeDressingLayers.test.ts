@@ -41,7 +41,7 @@ test("flat charts keep their material points and cannot overlap another layer", 
   const result: ReturnType<typeof placeDressingLayers> = placeDressingLayers(surface, [layer], [cut], {});
   assert.ok(result.success);
   assert.deepEqual(result.value[0]!.surface.mesh.positions, [0, 0, 1, 1, 0, 1, 0, 1, 1]);
-  assert.equal(result.value[0]!.rest, null);
+
   assert.deepEqual(result.value[0]!.support, { fabric: layer.fabric, clearance: 0.01, stretch: 0 });
   assert.deepEqual(result.value[0]!.stance, []);
   const stance = [{ bone: "leftUpperArm", flexion: null, abduction: 30, twist: null }] as const;
@@ -119,7 +119,11 @@ test("the solver meets a coarser skin and keeps its deviation as further clearan
     const a: number = i * (side + 1) + k;
     indices.push(a, a + side + 1, a + 1, a + 1, a + side + 1, a + side + 2);
   }
-  const dense: IAutoMovieModelProducts["wearer"] = { positions, indices, joints: {} };
+  const rings = { sheet: {
+    points: [{ x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }, { x: 1, y: 1, z: 0 }],
+    line: [{ x: 0.5, y: 0.5, z: 0 }, { x: 0.5, y: 0.5, z: 1 }], front: { x: 0, y: 1, z: 0 },
+  } };
+  const dense: IAutoMovieModelProducts["wearer"] = { positions, indices, joints: {}, rings };
   let support: Parameters<typeof AutoMoviePhysicsGarment.wear>[1] | undefined;
   const solver: typeof AutoMoviePhysicsGarment = {
     ...AutoMoviePhysicsGarment,
@@ -134,11 +138,11 @@ test("the solver meets a coarser skin and keeps its deviation as further clearan
   assert.ok(support);
   assert.ok(support.wearer.positions.length < dense.positions.length / 2, `${support.wearer.positions.length}`);
   assert.deepEqual(support.wearer.joints, dense.joints);
+  assert.deepEqual(support.wearer.rings, rings);
   assert.equal(support.clearance, layer.clearance + WEARER_DEVIATION);
 });
 
-test("an indexed fabric publishes the resolved origin and one rest triple per sewn particle", (): void => {
-  const indexed = { stretchCompliance: 0.002, dihedralCompliance: 0.1 };
+test("a layer publishes the resolved origin of its landmark and offset", (): void => {
   const panel: IAutoMovieGarmentCut = { ...cut, topology: {
     flat: [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 0, y: 1 },
       { x: 0, y: 1 }, { x: 1, y: 0 }, { x: 1, y: 1 }],
@@ -146,35 +150,12 @@ test("an indexed fabric publishes the resolved origin and one rest triple per se
     masses: [1 / 3, 1 / 6, 1 / 6, 1 / 3], seams: [], rims: [],
   } };
   const placed = placeDressingLayers(surface, [{
-    ...layer, fabric: { ...layer.fabric, indexed },
-    at: { type: "section", name: "waist", offset: { x: 1, y: 0, z: 0 } },
+    ...layer, at: { type: "section", name: "waist", offset: { x: 1, y: 0, z: 0 } },
   }], [panel], { waist: { x: 0, y: 2, z: 1 } });
   assert.ok(placed.success);
   const piece = placed.value[0]!;
   assert.deepEqual(piece.origin, { x: 1, y: 2, z: 1 });
-  assert.ok(piece.rest);
-  assert.deepEqual(piece.rest.rest, [2, 2, 1, 2, 3, 1, 1, 2, 1, 1, 3, 1]);
-  assert.deepEqual(piece.rest.indices, [2, 0, 3, 3, 0, 1]);
-  assert.deepEqual(piece.rest.uvs, [1, 0, 1, 1, 0, 0, 0, 1]);
-  assert.deepEqual(piece.rest.mass, panel.topology!.masses);
-  assert.deepEqual(piece.rest.solver, indexed);
-  indexed.stretchCompliance = 0;
-  piece.rest.mass[0] = 0;
-  piece.rest.rest[0] = 0;
-  assert.equal(piece.rest.solver.stretchCompliance, 0.002);
-  assert.equal(panel.topology!.masses[0], 1 / 3);
   assert.equal(piece.surface.mesh.positions[3], 2);
-});
-
-test("an unplaced mass and invalid indexed compliance cannot produce a simulation rest", (): void => {
-  const missing = { ...cut, topology: { ...cut.topology!, masses: [...cut.topology!.masses, 1] } };
-  for (const [panel, stretchCompliance, kind] of [[missing, 0, "closure"], [cut, -1, "range"]] as const) {
-    const result = placeDressingLayers(surface, [{
-      ...layer, fabric: { ...layer.fabric, indexed: { stretchCompliance } },
-    }], [panel], {});
-    assert.ok(!result.success);
-    assert.equal(result.errors[0]!.kind, kind);
-  }
 });
 
 test("held layers share one wearer triangle selection and retain separate support refusals", (): void => {
