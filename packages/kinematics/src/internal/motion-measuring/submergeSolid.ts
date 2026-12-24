@@ -23,10 +23,7 @@ export function submergeSolid(solid: IAutoMovieRigSolid): ISubmergible | null {
   switch (solid.kind) {
     case "sphere": {
       const { radius } = solid;
-      const whole: number = (4 * Math.PI * radius * radius ** 2) / 3;
       return {
-        whole: [whole, whole],
-        surface: 4 * Math.PI * radius ** 2,
         arm: radius,
         below: (height) => {
           const depth: number = Math.min(
@@ -72,8 +69,6 @@ export function submergeSolid(solid: IAutoMovieRigSolid): ISubmergible | null {
         (one) => prism(one, halfLength),
       );
       return {
-        whole: [inner!.whole[0], outer!.whole[1]],
-        surface: outer!.surface,
         arm: outer!.arm,
         below: (height, x, y, z) => [
           inner!.below(height, x, y, z)[0],
@@ -163,27 +158,7 @@ function submergeFaces(
     { length: indices.length / 3 },
     (_, face) => face,
   );
-  const whole: number = faces.reduce(
-    (sum, face) => sum + signed(points[0]!, face),
-    0,
-  );
-  const surface: number = faces.reduce((sum, face) => {
-    const [a, b, c] = [0, 1, 2].map(
-      (corner) => points[indices[3 * face + corner]!]!,
-    );
-    const [u, v] = [b!, c!].map((to) =>
-      to.map((value, axis) => value - a![axis]!),
-    );
-    const [x, y, z] = [
-      u![1]! * v![2]! - u![2]! * v![1]!,
-      u![2]! * v![0]! - u![0]! * v![2]!,
-      u![0]! * v![1]! - u![1]! * v![0]!,
-    ];
-    return sum + Math.sqrt(x ** 2 + y ** 2 + z ** 2) / 2;
-  }, 0);
   return {
-    whole: [whole, whole],
-    surface,
     arm: Math.max(
       ...points.map(([x, y, z]) => Math.sqrt(x ** 2 + y ** 2 + z ** 2)),
     ),

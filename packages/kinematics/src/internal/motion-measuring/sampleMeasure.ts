@@ -2,9 +2,11 @@ import type { AutoMovieCompilerSide } from "@automovie/interface";
 
 import type { IMeasureOpen } from "./IMeasureOpen";
 import type { IMeasureRange } from "./IMeasureRange";
+import { seenSeconds } from "./seenSeconds";
 
 /**
- * Read a measure at both ends and in the middle of a span, where nothing bounds it.
+ * Read a measure over a span between two neighbouring cuts: at both ends, in the middle and at every
+ * step of the pictures.
  *
  * @param read Read it at one second and side. A measure that follows a turn goes on from
  * the reading before.
@@ -19,25 +21,28 @@ export function sampleMeasure(
   end: number,
   before: IMeasureRange | null,
 ): IMeasureRange | IMeasureOpen {
-  const first: IMeasureRange | IMeasureOpen = read(start, "right", before);
-  if (first.type === "open") return first;
-  const middle: IMeasureRange | IMeasureOpen = read(
-    start + (end - start) / 2,
-    "right",
-    first,
-  );
-  if (middle.type === "open") return middle;
-  const last: IMeasureRange | IMeasureOpen = read(end, "left", middle);
-  if (last.type === "open") return last;
-  const all: readonly IMeasureRange[] = [first, middle, last];
+  const samples: (readonly [number, number])[] = [];
+  let [least, most]: [number, number] = [Infinity, -Infinity];
+  let last: IMeasureRange | null = before;
+  for (const second of seenSeconds({ start, end }, [])) {
+    const one: IMeasureRange | IMeasureOpen = read(
+      second,
+      second < end ? "right" : "left",
+      last,
+    );
+    if (one.type === "open") return one;
+    [least, most] = [Math.min(least, one.least), Math.max(most, one.most)];
+    samples.push([second, one.first]);
+    last = one;
+  }
   return {
     type: "range",
-    least: Math.min(...all.map((one) => one.least)),
-    most: Math.max(...all.map((one) => one.most)),
-    first: first.first,
-    last: last.last,
+    least,
+    most,
+    first: samples[0]![1],
+    last: samples.at(-1)![1],
     by: "samples",
-    bend: Math.abs(middle.first - (first.first + last.last) / 2),
-    state: last.state,
+    samples,
+    state: last!.state,
   };
 }

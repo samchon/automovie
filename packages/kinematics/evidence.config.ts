@@ -19,7 +19,6 @@ const config = {
         "services/AutoMovieKinematicsEasedStep.ts",
         "services/AutoMovieKinematicsFramePlaying.ts",
         "services/AutoMovieKinematicsFrameReading.ts",
-        "services/AutoMovieKinematicsFrameVariation.ts",
         "services/AutoMovieKinematicsGroupTiming.ts",
         "services/AutoMovieKinematicsHolderReading.ts",
         "services/AutoMovieKinematicsLinkTravel.ts",

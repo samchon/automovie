@@ -165,7 +165,7 @@ describe("A measure of a motion", (): void => {
   test("a wheel that rolls stays on the ground at every second", (): void => {
     for (const kind of ["cylinder", "sphere"] as const) {
       const spans = drive(kind, 0.25, [0, 1], [0, 1], false).along("y", { start: 0, end: 2 });
-      assert.ok(spans.length > 0 && spans.every((span) => span.type === "known" && span.by === "proof" && span.least > -1e-3 && span.most < 1e-3));
+      assert.ok(spans.length > 0 && spans.every((span) => span.type === "known" && span.by === "samples" && span.least > -1e-3 && span.most < 1e-3));
     }
   });
 

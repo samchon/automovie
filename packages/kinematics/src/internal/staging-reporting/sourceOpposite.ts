@@ -1,6 +1,7 @@
 import type { IMeasureOpen } from "../motion-measuring/IMeasureOpen";
 import type { IMeasureRange } from "../motion-measuring/IMeasureRange";
 import type { IMeasureSource } from "../motion-measuring/IMeasureSource";
+import { scaleRange } from "../motion-measuring/scaleRange";
 
 /** A measure with the other sign, so that its least value is the greatest one of the measure. */
 export function sourceOpposite(
@@ -9,15 +10,7 @@ export function sourceOpposite(
   const turn = (
     range: IMeasureRange | IMeasureOpen,
   ): IMeasureRange | IMeasureOpen =>
-    range.type === "open"
-      ? range
-      : {
-          ...range,
-          least: -range.most,
-          most: -range.least,
-          first: -range.first,
-          last: -range.last,
-        };
+    range.type === "open" ? range : scaleRange(range, -1);
   return {
     unit,
     cuts,

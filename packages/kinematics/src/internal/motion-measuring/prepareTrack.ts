@@ -4,7 +4,6 @@ import type {
   IAutoMovieResolvedFrame,
 } from "@automovie/interface";
 
-import { AutoMovieKinematicsFrameVariation } from "../../services/AutoMovieKinematicsFrameVariation";
 import { delayedSecond } from "../frame-reading/delayedSecond";
 import { firstExistence } from "../frame-reading/firstExistence";
 import { trackKnots } from "../frame-reading/trackKnots";
@@ -20,9 +19,6 @@ import { frameParts } from "./frameParts";
 import { isLaidFrame } from "./isLaidFrame";
 import { prepareFramePlayer } from "./prepareFramePlayer";
 import { relateFrames } from "./relateFrames";
-import { spanTrack } from "./spanTrack";
-
-const UNBOUNDED: Float64Array = new Float64Array(4).fill(Infinity);
 
 const WORLD: IAutoMovieResolvedFrame = {
   type: "fixed",
@@ -91,24 +87,5 @@ export function prepareTrack(
   return {
     cuts: cutsOf(from, to, interval),
     read,
-    span: (start, end) => {
-      const [begin, last] = [read(start, "right"), read(end, "left")];
-      if ("type" in begin) return begin;
-      if ("type" in last) return last;
-      const bound = AutoMovieKinematicsFrameVariation.bound({
-        staging: context.staging,
-        pieces: context.pieces,
-        tracks: context.tracks,
-        frame: to,
-        in: from,
-        interval: { start, end },
-      });
-      return spanTrack(
-        begin,
-        last,
-        end - start,
-        bound.success ? bound.value : { place: UNBOUNDED, axes: UNBOUNDED },
-      );
-    },
   };
 }

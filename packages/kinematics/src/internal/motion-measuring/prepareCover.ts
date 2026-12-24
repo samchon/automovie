@@ -57,12 +57,10 @@ export function prepareCover(
     z,
   }));
   return {
-    base: siteOf(on), frame: siteOf(of), corners, area,
+    base: siteOf(on),
+    frame: siteOf(of),
+    corners,
     arm: Math.max(...corners.map(AutoMovieGeometryVector3.length)),
-    length: own.reduce((sum, [x, z], index) => {
-      const [nx, nz] = own[(index + 1) % own.length]!;
-      return sum + Math.sqrt((nx - x) ** 2 + (nz - z) ** 2);
-    }, 0),
     share: ({ place, axes }) =>
       commonArea(
         parts.map((part) =>
@@ -89,12 +87,6 @@ interface ICover {
 
   /** Greatest distance of a corner from its origin, metres. */
   readonly arm: number;
-
-  /** Length of its outline, metres. */
-  readonly length: number;
-
-  /** Its area, square metres. */
-  readonly area: number;
 
   /** The share of it that lies over the other one, seen along the normal of the other one. */
   readonly share: (seen: Pick<ITrackEnd, "place" | "axes">) => number;

@@ -39,8 +39,8 @@ import { wholeBody } from "./wholeBody";
  * so does a push whose force is not given, for its seconds. What is missing has no end where no
  * force could hold the bodies at all.
  *
- * It is read like every other statement, at the knots and at the steps of the pictures, and at
- * both ends alone while nothing moves.
+ * It is read like every other statement, at the knots, in the middle between two and at the steps of
+ * the pictures, and at both ends alone while nothing moves.
  *
  * All joints of the bodies shift their mass, so a fault opens all of them.
  *

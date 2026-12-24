@@ -11,9 +11,9 @@ import { joinFaults } from "./joinFaults";
 /**
  * Find where something that is asked does not hold.
  *
- * It is read at both ends of each part and at every step of the pictures between them. A
- * fault reaches from the last reading that holds before it to the first one behind it. What
- * comes and goes between two readings is not seen, and no picture shows it.
+ * It is read at both ends of each part, in the middle and at every step of the pictures between
+ * them. A fault reaches from the last reading that holds before it to the first one behind it. What
+ * comes and goes between two readings is not seen.
  *
  * Where something is missing the search goes on with the next part, and what was found is
  * kept.

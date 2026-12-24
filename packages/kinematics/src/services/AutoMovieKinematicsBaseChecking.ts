@@ -264,9 +264,10 @@ export namespace AutoMovieKinematicsBaseChecking {
    * locks, ranges, couplings, limits of speed, the balance, the given distances and
    * speeds that jump where nothing strikes, holds or lets go.
    * What is a cubic of the coordinates, such as a range, is told exactly over all the time.
-   * Everything else is read at the knots and at every step of the pictures, and is told as
-   * `samples`. What stands still is read at both ends of its rest alone. What comes and goes
-   * between two steps is not found, and no picture shows it.
+   * Everything else is read at the knots, in the middle between two and at no two seconds farther
+   * apart than one picture of a film with 30 in a second, and is told as `samples`. What stands
+   * still is read at both ends of its rest alone. What comes and goes between two readings is not
+   * found.
    *
    * A span holds the violations of one connected group and every statement that
    * their correction could disturb. Its unknowns are all that the violated statements

@@ -94,8 +94,9 @@ export namespace AutoMovieKinematicsLoadReading {
   /**
    * Find the first second at which the whole force of a relation is greater than a bound.
    *
-   * It is read at every step of the pictures, so a force that passes the bound between two of them
-   * and comes back is not seen. The second itself is exact to the tolerance of time.
+   * It is read at least 30 times in a second and at every knot, so a force that passes the
+   * bound between two of them and comes back is not seen. The second itself is exact to the
+   * tolerance of time.
    */
   export function over(props: IOverProps): IOver {
     return findLoadOver(props);

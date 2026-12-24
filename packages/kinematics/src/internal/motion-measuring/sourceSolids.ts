@@ -10,7 +10,6 @@ import {
   type AutoMoviePhysicsClearanceProof,
 } from "@automovie/physics";
 
-import { AutoMovieKinematicsFrameVariation } from "../../services/AutoMovieKinematicsFrameVariation";
 import type { IFramePlayer } from "./IFramePlayer";
 import type { IMeasureContext } from "./IMeasureContext";
 import type { IMeasureOpen } from "./IMeasureOpen";
@@ -22,16 +21,14 @@ import { cutFrames } from "./cutFrames";
 import { openMeasure } from "./openMeasure";
 import { prepareFramePlayer } from "./prepareFramePlayer";
 import { rangeOf } from "./rangeOf";
-import { sampleMeasure } from "./sampleMeasure";
+import { sampleSeen } from "./sampleSeen";
 import { setLinks } from "./setLinks";
-import { speedRange } from "./speedRange";
 
 /**
  * The least distance between two groups of solids, or how far one stays inside the other.
  *
- * Between two readings the distance of a pair changes by no more than the points of one
- * link move as seen from the other one, so both ends bound it. A link that shall be inside
- * several others is as far inside as in the best of them, which is a lower bound where they
+ * It is read at single seconds, so its answer over a time is one by samples. A link that shall be
+ * inside several others is as far inside as in the best of them, which is a lower bound where they
  * hold it only together.
  *
  * What a body carries belongs to its group while a relation holds it, so the groups are
@@ -124,7 +121,7 @@ export function sourceSolids(
     Math.min(
       ...groups.map((group) => Math.max(...group.map((pair) => values[pair]!))),
     );
-  const read = (
+  const measure = (
     second: number,
     side: AutoMovieCompilerSide,
   ): IMeasureRange | IMeasureOpen => {
@@ -155,55 +152,7 @@ export function sourceSolids(
       ...knots,
       ...motion.relations.flatMap((relation) => [relation.interval.start, relation.interval.end]),
     ],
-    enclose: (start, end) => {
-      const pairing = pairingAt(start, "right");
-      if ("type" in pairing) return pairing;
-      const { bodies, frames, pairs, groups } = pairing;
-      const [begin, last] = [
-        measureAt(pairing, start, "right"),
-        measureAt(pairing, end, "left"),
-      ];
-      if ("type" in begin) return begin;
-      if ("type" in last) return last;
-      const ranges = pairs.map((pair, index) => {
-        const bound = AutoMovieKinematicsFrameVariation.bound({
-          staging,
-          pieces: context.pieces,
-          frame: frames[pair.a]!,
-          in: frames[pair.b]!,
-          interval: { start, end },
-        });
-        if (!bound.success) return null;
-        const [x, y, z, radius] = bodies.balls.subarray(
-          4 * pair.a,
-          4 * pair.a + 4,
-        );
-        const arm: number = Math.sqrt(x! ** 2 + y! ** 2 + z! ** 2) + radius!;
-        return speedRange(
-          begin.values[index]!,
-          last.values[index]!,
-          (bound.value.place[0]! + arm * bound.value.axes[0]!) * (end - start),
-        );
-      });
-      if (!ranges.every((range) => range !== null && range[1] < Infinity))
-        return sampleMeasure(read, start, end, null);
-      return rangeOf(
-        {
-          least: together(
-            groups,
-            ranges.map((range) => range![0]),
-          ),
-          most: together(
-            groups,
-            ranges.map((range) => range![1]),
-          ),
-          first: together(groups, begin.values),
-          last: together(groups, last.values),
-        },
-        begin.exact && last.exact ? "proof" : "samples",
-      );
-    },
-    read,
+    ...sampleSeen(measure),
   };
 }
 
@@ -233,7 +182,7 @@ function pairLinks(
   if (a.length === 0 || b.length === 0)
     return { type: "open", missing: "solids of a group", halve: false };
   const all: readonly ISetLink[] = [...a, ...b];
-  // Each link stands for itself, because the way of one as seen from the other is bounded whole.
+  // Each link stands for itself, because a pair names two of them.
   const prepared = AutoMoviePhysicsClearancePreparing.prepare({
     links: all.map(({ solids }) => ({ parent: -1, line: null, solids })),
   });

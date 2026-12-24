@@ -25,7 +25,7 @@ import { missingBody } from "./missingBody";
 import { moveBodies } from "./moveBodies";
 import { nameStatement } from "./nameStatement";
 import { readRelationForces } from "./readRelationForces";
-import { sampleMeasure } from "./sampleMeasure";
+import { sampleSeen } from "./sampleSeen";
 import { weighBody } from "./weighBody";
 
 /**
@@ -120,8 +120,7 @@ export function sourcePower(
   return {
     unit: "W",
     cuts: cutBodies(motion, [body], interval),
-    enclose: (start, end) => sampleMeasure(read, start, end, null),
-    read,
+    ...sampleSeen(read),
   };
 }
 

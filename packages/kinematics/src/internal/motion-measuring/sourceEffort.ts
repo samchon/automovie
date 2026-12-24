@@ -12,7 +12,7 @@ import { coordinateFreedomOf } from "./coordinateFreedomOf";
 import { cutBodies } from "./cutBodies";
 import { measureEffort } from "./measureEffort";
 import { nameCoordinate } from "./nameCoordinate";
-import { sampleMeasure } from "./sampleMeasure";
+import { sampleSeen } from "./sampleSeen";
 import { sourceOpen } from "./sourceOpen";
 
 /**
@@ -46,7 +46,6 @@ export function sourceEffort(
   return {
     unit: "share",
     cuts: cutBodies(context.motion, [body], interval),
-    enclose: (start, end) => sampleMeasure(read, start, end, null),
-    read,
+    ...sampleSeen(read),
   };
 }

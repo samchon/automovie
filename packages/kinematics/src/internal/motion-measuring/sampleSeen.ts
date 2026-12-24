@@ -2,13 +2,12 @@ import type { AutoMovieCompilerSide } from "@automovie/interface";
 
 import type { IMeasureOpen } from "./IMeasureOpen";
 import type { IMeasureRange } from "./IMeasureRange";
-import { seenSeconds } from "./seenSeconds";
+import { sampleMeasure } from "./sampleMeasure";
 
 /**
- * Prepare a measure that costs much for a span of time.
+ * Prepare a measure that is read at single seconds, so that its answer over a time is one by samples.
  *
- * It is read at every step of the pictures, so its answer over a time is one by samples. A span
- * that is halved asks for the seconds of its halves again, so what was read is kept.
+ * A span that is halved asks for the seconds of its halves again, so what was read is kept.
  */
 export function sampleSeen(
   measure: (
@@ -31,27 +30,7 @@ export function sampleSeen(
   };
   return {
     read,
-    enclose: (start, end) => {
-      const values: number[] = [];
-      for (const second of seenSeconds({ start, end }, [])) {
-        const one: IMeasureRange | IMeasureOpen = read(
-          second,
-          second < end ? "right" : "left",
-        );
-        if (one.type === "open") return one;
-        values.push(one.first);
-      }
-      return {
-        type: "range",
-        least: values.reduce((a, b) => Math.min(a, b)),
-        most: values.reduce((a, b) => Math.max(a, b)),
-        first: values[0]!,
-        last: values.at(-1)!,
-        by: "samples",
-        bend: 0,
-        state: null,
-      };
-    },
+    enclose: (start, end) => sampleMeasure(read, start, end, null),
   };
 }
 

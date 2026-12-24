@@ -29,7 +29,7 @@ export function joinSpans(
       least: Math.min(a.least, b.least),
       most: Math.max(a.most, b.most),
       first: a.first,
-      bend: Math.max(a.bend, b.bend),
+      samples: null,
     };
     joined[joined.length -
       1] =

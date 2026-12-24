@@ -64,7 +64,6 @@ export function meetRound(
       arm,
       up: UPWARD,
       level: [ALONG_X, ALONG_Z],
-      bounded: true,
     };
   }
   const { under, over } = pair;
@@ -90,7 +89,6 @@ export function meetRound(
     arm: subtract(gap.pointB, at.position),
     up,
     level: [rotateVector(lean, ALONG_X), rotateVector(lean, ALONG_Z)],
-    bounded: gap.least,
   };
 }
 

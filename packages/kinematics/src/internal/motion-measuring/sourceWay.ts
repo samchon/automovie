@@ -4,16 +4,15 @@ import type {
 } from "@automovie/interface";
 
 import type { IMeasureOpen } from "./IMeasureOpen";
-import type { IMeasureRange } from "./IMeasureRange";
 import type { IMeasureSource } from "./IMeasureSource";
+import { instantRange } from "./instantRange";
 import { prepareWay } from "./prepareWay";
-import { rangeOf } from "./rangeOf";
-import { sampleMeasure } from "./sampleMeasure";
+import { sampleSeen } from "./sampleSeen";
 
 /**
  * The sum of a speed since a begin, or the speed itself.
  *
- * Nothing bounds the speed between two readings, so the answer is one by samples.
+ * Both are read at single seconds, so the answer over a time is one by samples.
  *
  * @param props.absent What is missing at a second, before anything is read there.
  * @param props.order 0 for the sum, 1 for the speed.
@@ -52,28 +51,14 @@ export function sourceWay(props: {
     resolution,
     shortest,
   });
-  const read = (
-    second: number,
-    side: AutoMovieCompilerSide,
-  ): IMeasureRange | IMeasureOpen => {
-    const found: number | readonly number[] | IMeasureOpen = absent(second, side) ??
-      (order === 0 ? since(second) : speed(second, side));
-    const value: number | IMeasureOpen = typeof found === "number"
-      ? found
-      : "type" in found
-        ? found
-        : found[0]!;
-    return typeof value === "number"
-      ? rangeOf(
-          { least: value, most: value, first: value, last: value },
-          "samples",
-        )
-      : value;
-  };
   return {
     unit,
     cuts,
-    enclose: (start, end) => sampleMeasure(read, start, end, null),
-    read,
+    ...sampleSeen((second, side) => {
+      const found: number | readonly number[] | IMeasureOpen = absent(second, side) ??
+        (order === 0 ? since(second) : speed(second, side));
+      if (typeof found === "number") return instantRange(found);
+      return "type" in found ? found : instantRange(found[0]!);
+    }),
   };
 }

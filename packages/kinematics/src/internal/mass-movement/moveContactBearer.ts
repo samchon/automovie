@@ -4,8 +4,6 @@ import type {
   IAutoMovieResolvedPieces,
   IAutoMovieStagedCurve,
   IAutoMovieStagingResult,
-  IAutoMovieTolerance,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IMovementSource } from "./IMovementSource";
@@ -20,10 +18,7 @@ import { takeRelationSide } from "./takeRelationSide";
  * read, or `null` where that frame rests over the interval.
  *
  * A link that shifts without a turn carries every point of itself by the same curve, so
- * the answer is exact. One that turns, or moves by its joints, is followed by cubics that
- * keep every corner within the tolerance.
- *
- * @param corners The corners of the contact at that second, in the world.
+ * the answer is exact. One that turns, or moves by its joints, is followed by cubics.
  */
 export function moveContactBearer(
   producer: string,
@@ -31,8 +26,6 @@ export function moveContactBearer(
   interval: IAutoMovieMotionInterval,
   second: number,
   side: IRelationSide,
-  corners: readonly IAutoMovieVector3[],
-  tolerance: Pick<IAutoMovieTolerance, "distance" | "angle">,
 ): IAutoMovieStagingResult<IAutoMovieResolvedPieces | null> {
   const { staging, pieces } = source;
   const { body, link, bodies, slides } = side;
@@ -46,7 +39,7 @@ export function moveContactBearer(
       );
       if (!rests.success) return rests;
       if (!rests.value)
-        return fitContactWay(producer, source, interval, second, side, corners, tolerance);
+        return fitContactWay(producer, source, interval, second, side);
     }
     return { success: true, value: null };
   }
@@ -76,9 +69,9 @@ export function moveContactBearer(
   );
   if (!holder.success) return holder;
   if (!turns && !shifts)
-    return holder.value ? moveContactBearer(producer, source, interval, second, holder.value, corners, tolerance) : { success: true, value: null };
+    return holder.value ? moveContactBearer(producer, source, interval, second, holder.value) : { success: true, value: null };
   if (turns || holder.value)
-    return fitContactWay(producer, source, interval, second, side, corners, tolerance);
+    return fitContactWay(producer, source, interval, second, side);
 
   const { times, coefficients, repeats } = own.place;
   const there: Float64Array = new Float64Array(3);

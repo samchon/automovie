@@ -13,8 +13,9 @@ import { seenSeconds } from "./seenSeconds";
 /**
  * Find the first second at which the force of a relation is greater than a bound.
  *
- * It is read at every step of the pictures and at the knots of the bodies. Between the last second
- * below the bound and the first one above it the interval is halved to the tolerance of time.
+ * It is read at the knots of the bodies, in the middle between two and at every step of the
+ * pictures. Between the last second below the bound and the first one above it the interval
+ * is halved to the tolerance of time.
  */
 export function findLoadOver(
   props: AutoMovieKinematicsLoadReading.IOverProps,

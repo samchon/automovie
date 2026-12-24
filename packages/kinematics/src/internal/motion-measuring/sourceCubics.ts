@@ -27,7 +27,7 @@ export function sourceCubics(
       first,
       last,
       by: "proof",
-      bend: 0,
+      samples: null,
       state: null,
     }) as const;
   return {

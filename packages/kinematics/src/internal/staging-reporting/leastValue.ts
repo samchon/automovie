@@ -7,8 +7,9 @@ import type { IMeasureSource } from "../motion-measuring/IMeasureSource";
 /**
  * Find the least value of a measure over a time.
  *
- * What is returned was read at its second. No other one is less by more than the resolution,
- * unless it lies in a span as short as the tolerance of time.
+ * What is returned was read at its second. For a measure whose range is proven no other one is less
+ * by more than the resolution, unless it lies in a span as short as the tolerance of time. For one by
+ * samples it is the least of the readings.
  *
  * @returns What is missing where it has no value.
  */
@@ -18,8 +19,11 @@ export function leastValue(
   resolution: number,
   time: number,
 ): ILeastValue | string {
-  let least: ILeastValue = { value: Infinity, second: start, by: "proof" };
+  let [value, at]: [number, number] = [Infinity, start];
   let by: ILeastValue["by"] = "proof";
+  const take = (second: number, one: number): void => {
+    if (one < value) [value, at] = [one, second];
+  };
   const visit = (from: number, to: number): string | null => {
     const range: IMeasureRange | IMeasureOpen = from < to
       ? source.enclose(from, to, null)
@@ -28,14 +32,14 @@ export function leastValue(
     const isLong: boolean = to - from > time && middle > from && middle < to;
     if (range.type === "open")
       return range.halve && isLong ? (visit(from, middle) ?? visit(middle, to)) : range.missing;
-    if (range.first < least.value)
-      least = { value: range.first, second: from, by };
-    if (range.last < least.value) least = { value: range.last, second: to, by };
     if (range.by === "samples") by = "samples";
-    const isKnown: boolean = range.by === "samples"
-      ? range.bend <= resolution
-      : range.least >= least.value - resolution;
-    return isKnown || !isLong
+    if (range.samples !== null) {
+      for (const [second, one] of range.samples) take(second, one);
+      return null;
+    }
+    take(from, range.first);
+    take(to, range.last);
+    return range.least >= value - resolution || !isLong
       ? null
       : (visit(from, middle) ?? visit(middle, to));
   };
@@ -51,7 +55,7 @@ export function leastValue(
     const missing: string | null = visit(cuts[index]!, to);
     if (missing !== null) return missing;
   }
-  return { ...least, by };
+  return { value, second: at, by };
 }
 
 /** The least value of a measure where it was read. */

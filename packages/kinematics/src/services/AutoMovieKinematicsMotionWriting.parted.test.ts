@@ -19,7 +19,6 @@ import { acceptStaged } from "../internal/test/acceptStaged";
 import { refuseStaged } from "../internal/test/refuseStaged";
 import { relateBodies } from "../internal/test/relateBodies";
 import { standBodies } from "../internal/test/standBodies";
-import { AutoMovieKinematicsFrameVariation } from "./AutoMovieKinematicsFrameVariation";
 import { AutoMovieKinematicsLinkTravel } from "./AutoMovieKinematicsLinkTravel";
 import { AutoMovieKinematicsMotionBounding } from "./AutoMovieKinematicsMotionBounding";
 import { AutoMovieKinematicsMotionPlaying } from "./AutoMovieKinematicsMotionPlaying";
@@ -316,21 +315,6 @@ describe("A link that came off its body", (): void => {
       );
       const { frames } = play(motion, 4);
       assert.ok(bound!.most.x >= frames[7 * link]! - 1e-9);
-
-      const variation = acceptStaged(
-        AutoMovieKinematicsFrameVariation.bound({
-          staging,
-          pieces,
-          in: null,
-          interval: { start: 2, end: 3 },
-          frame: {
-            type: "fixed", body: 0, link, site: -1,
-            transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
-          },
-        }),
-      );
-      // Two metres each second aside and at most half a metre upward or downward.
-      assert.ok(variation.place[1]! >= 2 && variation.place[1]! < 2.6);
     }
   });
 });

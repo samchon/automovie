@@ -1,11 +1,9 @@
 import type {
-  AutoMovieCompilerSide,
   AutoMovieStagingUnit,
   IAutoMovieMotionInterval,
 } from "@automovie/interface";
 
 import { pairSurfaces } from "../surface-touch/pairSurfaces";
-import type { IEnclosed } from "./IEnclosed";
 import type { IMeasureContext } from "./IMeasureContext";
 import type { IMeasureOpen } from "./IMeasureOpen";
 import type { IMeasureRange } from "./IMeasureRange";
@@ -13,19 +11,18 @@ import type { IMeasureReader } from "./IMeasureReader";
 import type { IMeasureSource } from "./IMeasureSource";
 import type { ISurfacePoints } from "./ISurfacePoints";
 import type { ITrack } from "./ITrack";
-import type { ITrackSpan } from "./ITrackSpan";
-import { discRange } from "./discRange";
+import type { ITrackEnd } from "./ITrackEnd";
 import { flipTrack } from "./flipTrack";
-import { heightRange } from "./heightRange";
+import { heightOf } from "./heightOf";
+import { instantRange } from "./instantRange";
 import { prepareTrack } from "./prepareTrack";
-import { rangeOf } from "./rangeOf";
-import { sampleMeasure } from "./sampleMeasure";
+import { sampleSeen } from "./sampleSeen";
+import { scaleRange } from "./scaleRange";
 import { seeRound } from "./seeRound";
 import { sourceGap } from "./sourceGap";
 import { sourceOpen } from "./sourceOpen";
 import { sourceRound } from "./sourceRound";
 import { sourceTrack } from "./sourceTrack";
-import { stillSpan } from "./stillSpan";
 
 /**
  * One direction of a relation whose surfaces meet.
@@ -110,11 +107,7 @@ export function sourceSurfaces(
     ): IMeasureRange | IMeasureOpen =>
       value.type === "open"
         ? value
-        : {
-            ...value,
-            ...rangeOf(value, value.by, 1, -begun.first),
-            bend: value.bend,
-          };
+        : scaleRange(value, 1, -begun.first);
     return {
       ...plain,
       enclose: (start, end) => less(plain.enclose(start, end, null)),
@@ -129,41 +122,32 @@ export function sourceSurfaces(
     : [track(from, to), both.over];
   if (pair !== null && pair.touch !== null)
     return sourceGap(plane, points, pair.touch, unit);
-  const height = (span: ITrackSpan): IEnclosed => {
-    const all: readonly IEnclosed[] = points.points.map((point) =>
-      heightRange(span, point),
-    );
-    const rim: IEnclosed = discRange(span, points.disc);
-    const least = (key: keyof IEnclosed, below: number): number => Math.min(...all.map((
-      one,
-    ) => one[key])) -
-      points.radius -
-      below;
-    return {
-      least: least("least", rim.most),
-      most: least("most", rim.least),
-      first: least("first", rim.first),
-      last: least("last", rim.last),
-    };
-  };
-  const read = (
-    second: number,
-    side: AutoMovieCompilerSide,
-  ): IMeasureRange | IMeasureOpen => {
-    const end = plane.read(second, side);
-    return "type" in end ? end : rangeOf(height(stillSpan(end)), "proof");
-  };
   return {
     unit,
     cuts: plane.cuts,
-    enclose: (start, end) => {
-      const span = plane.span(start, end);
-      if ("type" in span) return span;
-      const found: IEnclosed = height(span);
-      return found.most - found.least < Infinity
-        ? rangeOf(found, "proof")
-        : sampleMeasure(read, start, end, null);
-    },
-    read,
+    ...sampleSeen((second, side) => {
+      const end: ITrackEnd | IMeasureOpen = plane.read(second, side);
+      return "type" in end ? end : instantRange(lowestOf(end, points));
+    }),
   };
+}
+
+/**
+ * The height of the lowest point of a surface over a plane.
+ *
+ * The rim of a disc goes below its middle by the radius times the sine of the angle between the axis
+ * of the disc and the normal of the plane. The cosine is the upward part of the axis.
+ */
+function lowestOf(
+  end: ITrackEnd,
+  { points, radius, disc }: ISurfacePoints,
+): number {
+  const middle: number = Math.min(
+    ...points.map((point) => heightOf(end, point)),
+  );
+  if (disc === null) return middle - radius;
+  const cosine: number = heightOf(end, disc.axis) - end.place[1]!;
+  return middle -
+    radius -
+    disc.radius * Math.sqrt(Math.max(0, 1 - cosine * cosine));
 }

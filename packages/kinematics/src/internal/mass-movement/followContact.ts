@@ -47,8 +47,6 @@ export function followContact(
     interval,
     second,
     side,
-    corners,
-    tolerance,
   );
   const borne: Way = move(sides[0]);
   if (!borne.success) return borne;
@@ -69,8 +67,6 @@ export function followContact(
         interval,
         second,
         side.value,
-        corners,
-        tolerance,
         false,
       );
       if (rolled.success) return rolled;

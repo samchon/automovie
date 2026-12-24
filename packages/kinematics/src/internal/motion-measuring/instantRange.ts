@@ -12,7 +12,7 @@ export function instantRange(
     first: value,
     last: value,
     by: "proof",
-    bend: 0,
+    samples: null,
     state,
   };
 }

@@ -22,7 +22,6 @@ describe("The volume of a solid below a plane", (): void => {
     const box: ISubmergible = submerge({ ...PLAIN, kind: "box", halfExtents: { x: 1, y: 2, z: 3 } });
     for (const depth of [0, 0.5, 1, 3, 4]) near(box.below(2 - depth, 0, 1, 0)[0], 12 * depth, 1e-9);
     near(box.below(-9, 0, 0, 1)[0], 48, 1e-9);
-    near(box.surface, 88, 1e-9);
   });
 
   test("a ball has the volume of its cap", (): void => {
@@ -33,7 +32,7 @@ describe("The volume of a solid below a plane", (): void => {
   test("a corner that points down has a share as the cube of its depth", (): void => {
     const points: IAutoMovieVector3[] = [{ x: 0, y: 0, z: 0 }, { x: 1, y: 3, z: 0 }, { x: -1, y: 3, z: 1 }, { x: 0, y: 3, z: -2 }];
     const corner: ISubmergible = submerge({ ...PLAIN, kind: "hull", points });
-    for (const depth of [0.3, 1.5, 3]) near(corner.below(-depth, 0, 1, 0)[0], corner.whole[0] * (depth / 3) * (depth / 3) ** 2, 1e-12);
+    for (const depth of [0.3, 1.5, 3]) near(corner.below(-depth, 0, 1, 0)[0], corner.below(-9, 0, 1, 0)[0] * (depth / 3) * (depth / 3) ** 2, 1e-12);
   });
 
   test("a cylinder lies between two prisms", (): void => {
@@ -56,7 +55,7 @@ describe("The volume of a solid below a plane", (): void => {
     });
     const mesh = { ...PLAIN, kind: "mesh", positions: Float64Array.from(positions), indices: Uint32Array.from(indices) } as const;
     const bend: ISubmergible = submerge({ ...mesh, closed: true });
-    near(bend.whole[0], 6);
+    near(bend.below(-9, 0, 1, 0)[0], 6);
     near(bend.below(-0.5, 0, 1, 0)[0], 1.5);
     near(bend.below(-2, 0, 1, 0)[0], 4);
     assert.equal(submergeSolid({ ...mesh, closed: false }), null);

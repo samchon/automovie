@@ -16,7 +16,4 @@ export interface IRoundTouch {
    * the shortest way that brings its `+Y` to the normal.
    */
   readonly level: readonly [x: IAutoMovieVector3, z: IAutoMovieVector3];
-
-  /** Whether the distance changes no faster than the points of the surface move. */
-  readonly bounded: boolean;
 }
