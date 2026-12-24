@@ -123,22 +123,83 @@ describe("A pose of any rig", (): void => {
   test("a turn follows another one by a table, unless the pose states it", (): void => {
     const poser: IRigPoser = poserOf(
       rowOf(
-        { thigh: axes(axis("bend", Z)), shin: axes(axis("turn", X)) },
+        { lever: axes(axis("bend", Z)), plate: axes(axis("turn", X)) },
         {
           couplings: [{
-            type: "table", id: "screw", leader: { of: "to-thigh" }, follower: { of: "to-shin" },
+            type: "table", id: "screw", leader: { of: "to-lever" }, follower: { of: "to-plate" },
             rows: [{ leader: 0, follower: 0 }, { leader: 20, follower: 10 }, { leader: 60, follower: 14 }],
           }],
         },
       ),
     );
-    const turnOf = (pose: IAutoMovieRigPose): number => poser.valueOf({ of: "to-shin" })!(poser.pose(pose));
+    const turnOf = (pose: IAutoMovieRigPose): number => poser.valueOf({ of: "to-plate" })!(poser.pose(pose));
     // Linear between the rows and constant beyond them.
-    for (const [bend, turn] of [[-5, 0], [10, 5], [40, 12], [90, 14]] as const) near(turnOf(ask(["to-thigh", bend])), turn);
-    const stated: IAutoMovieRigPose = ask(["to-thigh", 40], ["to-shin", 3]);
+    for (const [bend, turn] of [[-5, 0], [10, 5], [40, 12], [90, 14]] as const) near(turnOf(ask(["to-lever", bend])), turn);
+    const stated: IAutoMovieRigPose = ask(["to-lever", 40], ["to-plate", 3]);
     near(turnOf(stated), 3);
     assert.deepEqual(checkRigPose(poser.rig, stated), []);
     assert.deepEqual(poser.pose(ask()), poser.rest);
+  });
+
+  test("a chain of any names stands where its turns put it", (): void => {
+    const { joints, ...rig } = rowOf({ b: axes(axis("turn", Z)), c: axes(), d: axes(), e: axes() });
+    const poser: IRigPoser = poserOf({ ...rig, joints: joints!.map((joint) => ({ ...joint, frame: at(0, 1, 0) })) });
+    const { x, y, z } = placeOf(poser, poser.pose(ask(["to-b", 90])), "e");
+    assert.ok(Math.max(Math.abs(x + 3), Math.abs(y - 1), Math.abs(z)) < 1e-12);
+  });
+
+  test("a body of 70 joints on four legs swings its tail and nothing else", (): void => {
+    const lines: readonly (readonly [string, number])[] = [["trunk", 2], ["leg-a", 14], ["leg-b", 14], ["leg-c", 14], ["leg-d", 14], ["tail", 12]];
+    const joints: readonly IAutoMovieRigJoint[] = lines.flatMap(([line, count], number) =>
+      Array.from({ length: count }, (_, index): IAutoMovieRigJoint => ({
+        id: `to-${line}-${index}`, parent: index > 0 ? `${line}-${index - 1}` : number > 0 ? "trunk-1" : "ground",
+        child: `${line}-${index}`, frame: at(1, 0, 0), motion: axes(axis("bend", Z)),
+      })));
+    assert.equal(joints.length, 70);
+    const poser: IRigPoser = poserOf({
+      ...rowOf({}), joints, links: ["ground", ...joints.map(({ child }) => child)].map((id) => ({ id, mass: null, solids: [] })),
+    });
+    const posed: IPosedRig = poser.pose(ask(["to-tail-0", 90]));
+    nearPlace(placeOf(poser, posed, "tail-11"), 3, 11, 0);
+    nearPlace(placeOf(poser, posed, "leg-d-13"), 16, 0, 0);
+  });
+
+  test("a slide that follows a turn makes a screw, or meets every knot of its table", (): void => {
+    const nutOf = (rows: readonly (readonly [number, number])[], repeats: boolean) => {
+      const poser: IRigPoser = poserOf(rowOf(
+        { nut: axes(axis("turn", X), axis("travel", X, { motion: "slide" })) },
+        {
+          couplings: [{
+            type: "table", id: "thread", leader: { of: "to-nut", axis: "turn" }, follower: { of: "to-nut", axis: "travel" },
+            rows: rows.map(([leader, follower]) => ({ leader, follower })), ...(repeats && { repeats }),
+          }],
+        },
+      ));
+      return (turn: number): number => placeOf(poser, poser.pose(ask(["to-nut", turn, "turn"])), "nut").x - 1;
+    };
+    const screw = nutOf([[0, 0], [360, 0.005]], true);
+    for (const [turn, way] of [[360, 0.005], [90, 0.00125], [-720, -0.01]] as const) assert.ok(Math.abs(screw(turn) - way) < 1e-12);
+    const knots = [[0, 0], [30, 0.004], [90, 0.011], [150, 0.009]] as const;
+    const bent = nutOf(knots, false);
+    for (const [turn, way] of knots) assert.ok(Math.abs(bent(turn) - way) < 1e-12);
+  });
+
+  test("a helper takes half of a turn about an axis of its own, whichever way that points", (): void => {
+    const share: number = Math.SQRT1_2;
+    const poser: IRigPoser = poserOf(rowOf(
+      { helper: axes(axis("follow", { x: share, y: share, z: 0 })), tip: axes(), crank: axes(axis("roll", X)) },
+      {
+        couplings: [{
+          type: "sum", id: "half", range: { least: 0, most: 0 },
+          terms: [{ coordinate: { of: "to-helper" }, factor: 1 }, { coordinate: { of: "to-crank" }, factor: -0.5 }],
+        }],
+      },
+    ));
+    const posed: IPosedRig = poser.pose(ask(["to-crank", 80]));
+    near(poser.valueOf({ of: "to-helper" })!(posed), 40);
+    // The X axis turned by 40 degrees about the bisector of X and Y.
+    const [cosine, sine] = [Math.cos((40 * Math.PI) / 180), Math.sin((40 * Math.PI) / 180)];
+    nearPlace(placeOf(poser, posed, "tip"), 1 + (1 + cosine) / 2, (1 - cosine) / 2, -share * sine);
   });
 
   test("a base goes along with what is raised on it, whichever way that is raised", (): void => {
@@ -191,7 +252,7 @@ describe("A pose of any rig", (): void => {
   });
 
   test("links that push one sum past its bound give back one share, and one that turns against them nothing", (): void => {
-    const names: readonly string[] = ["loin", "chest", "neck"];
+    const names: readonly string[] = ["low", "saddle", "yoke"];
     const poser: IRigPoser = poserOf(rowOf(
       Object.fromEntries(names.map((id) => [id, axes(axis("turn", X))])),
       {
@@ -202,7 +263,7 @@ describe("A pose of any rig", (): void => {
       },
     ));
     for (const side of [1, -1]) {
-      const posed: IPosedRig = poser.pose(ask(["to-loin", -5 * side], ["to-chest", 40 * side], ["to-neck", 20 * side]));
+      const posed: IPosedRig = poser.pose(ask(["to-low", -5 * side], ["to-saddle", 40 * side], ["to-yoke", 20 * side]));
       // The sum is 55. Its excess of 10 is a sixth of the 60 that push.
       [-5, (40 * 5) / 6, (20 * 5) / 6].forEach((value, index) =>
         near(poser.valueOf({ of: `to-${names[index]!}` })!(posed), side * value));
@@ -212,44 +273,44 @@ describe("A pose of any rig", (): void => {
   test("the bounds of a turn change with the sum of two others, linear between the rows and held beyond them", (): void => {
     const sum = { of: "to-gauge" };
     const poser: IRigPoser = poserOf(rowOf(
-      { neck: axes(axis("bend", Z)), skull: axes(axis("nod", Z)), head: axes(axis("roll", X)), gauge: axes(axis("sum", Z)) },
+      { yoke: axes(axis("bend", Z)), fork: axes(axis("nod", Z)), dial: axes(axis("roll", X)), gauge: axes(axis("sum", Z)) },
       {
         couplings: [
           {
             type: "sum", id: "bent", range: { least: 0, most: 0 },
-            terms: [{ coordinate: sum, factor: 1 }, { coordinate: { of: "to-neck" }, factor: -1 }, { coordinate: { of: "to-skull" }, factor: -1 }],
+            terms: [{ coordinate: sum, factor: 1 }, { coordinate: { of: "to-yoke" }, factor: -1 }, { coordinate: { of: "to-fork" }, factor: -1 }],
           },
           // From -80 to 80 at a sum of 0, and from -40 to 20 at a sum of 40.
           {
             type: "sum", id: "right", range: { least: -1000, most: 80 },
-            terms: [{ coordinate: { of: "to-head" }, factor: 1 }, { coordinate: sum, factor: 1, table: { rows: [{ at: 0, value: 0 }, { at: 40, value: 60 }] } }],
+            terms: [{ coordinate: { of: "to-dial" }, factor: 1 }, { coordinate: sum, factor: 1, table: { rows: [{ at: 0, value: 0 }, { at: 40, value: 60 }] } }],
           },
           {
             type: "sum", id: "left", range: { least: -80, most: 1000 },
-            terms: [{ coordinate: { of: "to-head" }, factor: 1 }, { coordinate: sum, factor: 1, table: { rows: [{ at: 0, value: 0 }, { at: 40, value: -40 }] } }],
+            terms: [{ coordinate: { of: "to-dial" }, factor: 1 }, { coordinate: sum, factor: 1, table: { rows: [{ at: 0, value: 0 }, { at: 40, value: -40 }] } }],
           },
         ],
       },
     ));
-    for (const [neck, skull, roll, taken] of [
+    for (const [yoke, fork, roll, taken] of [
       [-5, -5, 90, 80], [15, 5, 90, 50], [5, 15, -90, -60], [40, 20, 90, 20], [40, 20, -90, -40], [15, 5, 45, 45],
     ] as const)
-      near(poser.valueOf({ of: "to-head" })!(poser.pose(ask(["to-neck", neck], ["to-skull", skull], ["to-head", roll]))), taken);
+      near(poser.valueOf({ of: "to-dial" })!(poser.pose(ask(["to-yoke", yoke], ["to-fork", fork], ["to-dial", roll]))), taken);
   });
 
   test("a link halfway along a segment takes half of the twist of its end", (): void => {
     const poser: IRigPoser = poserOf(
       {
-        ...rowOf({ forearm: axes(), hand: axes(axis("roll", X)) }),
-        links: ["ground", "forearm", "hand", "sleeve"].map((id) => ({ id, mass: null, solids: [] })),
+        ...rowOf({ bar: axes(), crank: axes(axis("roll", X)) }),
+        links: ["ground", "bar", "crank", "sleeve"].map((id) => ({ id, mass: null, solids: [] })),
         joints: [
-          ...rowOf({ forearm: axes(), hand: axes(axis("roll", X)) }).joints!,
-          { id: "to-sleeve", parent: "forearm", child: "sleeve", frame: at(0.5, 0, 0), motion: axes(axis("roll", X)) },
+          ...rowOf({ bar: axes(), crank: axes(axis("roll", X)) }).joints!,
+          { id: "to-sleeve", parent: "bar", child: "sleeve", frame: at(0.5, 0, 0), motion: axes(axis("roll", X)) },
         ],
       },
-      { twists: [{ follower: { of: "to-sleeve" }, segment: "forearm", parent: "ground", end: "hand", fraction: 0.5 }] },
+      { twists: [{ follower: { of: "to-sleeve" }, segment: "bar", parent: "ground", end: "crank", fraction: 0.5 }] },
     );
-    near(poser.valueOf({ of: "to-sleeve" })!(poser.pose(ask(["to-hand", 80]))), 40);
+    near(poser.valueOf({ of: "to-sleeve" })!(poser.pose(ask(["to-crank", 80]))), 40);
   });
 
   test("a chain lies down on its floor and keeps its length", (): void => {

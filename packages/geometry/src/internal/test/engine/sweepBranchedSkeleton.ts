@@ -12,26 +12,25 @@ import type {
 const BONES: Array<
   [string, string | null, IAutoMovieVector3]
 > = [
-  ["hips", null, { x: 0, y: 0, z: 0 }],
-  ["spine", "hips", { x: 0, y: 0.3, z: 0.012 }],
-  ["neck", "spine", { x: 0, y: 0.66, z: 0 }],
-  ["leftUpperArm", "spine", { x: 0.2, y: 0.456, z: 0 }],
-  ["leftLowerArm", "leftUpperArm", { x: 0.5, y: 0.456, z: 0 }],
-  ["rightUpperArm", "spine", { x: -0.2, y: 0.456, z: 0 }],
-  ["rightLowerArm", "rightUpperArm", { x: -0.5, y: 0.456, z: 0 }],
-  ["leftUpperLeg", "hips", { x: 0.095, y: -0.16, z: 0 }],
-  ["leftLowerLeg", "leftUpperLeg", { x: 0.1, y: -0.55, z: 0 }],
-  ["rightUpperLeg", "hips", { x: -0.095, y: -0.16, z: 0 }],
-  ["rightLowerLeg", "rightUpperLeg", { x: -0.1, y: -0.55, z: 0 }],
+  ["chassis", null, { x: 0, y: 0, z: 0 }],
+  ["mast", "chassis", { x: 0, y: 0.3, z: 0.012 }],
+  ["jib", "mast", { x: 0, y: 0.66, z: 0 }],
+  ["sideLeftInner", "mast", { x: 0.2, y: 0.456, z: 0 }],
+  ["sideLeftOuter", "sideLeftInner", { x: 0.5, y: 0.456, z: 0 }],
+  ["sideRightInner", "mast", { x: -0.2, y: 0.456, z: 0 }],
+  ["sideRightOuter", "sideRightInner", { x: -0.5, y: 0.456, z: 0 }],
+  ["forkLeftInner", "chassis", { x: 0.095, y: -0.16, z: 0 }],
+  ["forkLeftOuter", "forkLeftInner", { x: 0.1, y: -0.55, z: 0 }],
+  ["forkRightInner", "chassis", { x: -0.095, y: -0.16, z: 0 }],
+  ["forkRightOuter", "forkRightInner", { x: -0.1, y: -0.55, z: 0 }],
 ];
 
 /**
  * A skeleton for `sweepBranchedBody` and the bindings that make the body ride
- * it: the trunk on the hips and spine with a joint station where they meet,
- * each side tube on an upper and lower arm and each fork tube on an upper and
- * lower leg, both with a joint station at the tube's middle, the top tube on
- * the neck, the fork curve on the hips and each side tube's end ring on its
- * lower arm.
+ * it: the trunk on the chassis and mast with a joint station where they meet,
+ * each side and fork tube on an inner and an outer bone, both with a joint station at the tube's middle, the top tube on
+ * the jib, the fork curve on the chassis and each side tube's end ring on its
+ * outer bone.
  *
  * Bones rest unrotated at the given origins. `pose` turns bones by local
  * rotations about their own origins and carries the turn down the chain, the
@@ -103,19 +102,19 @@ export function sweepBranchedSkeleton(): {
     bindings: {
       sweeps: {
         trunk: {
-          points: ["hips", "spine", "spine"],
-          stations: [equal("hips"), equal("hips", "spine"), equal("spine"), equal("spine"), equal("spine")],
+          points: ["chassis", "mast", "mast"],
+          stations: [equal("chassis"), equal("chassis", "mast"), equal("mast"), equal("mast"), equal("mast")],
         },
-        sideLeft: tube("leftUpperArm", "leftLowerArm"),
-        sideRight: tube("rightUpperArm", "rightLowerArm"),
-        forkLeft: tube("leftUpperLeg", "leftLowerLeg"),
-        forkRight: tube("rightUpperLeg", "rightLowerLeg"),
-        top: { points: ["neck", "neck"], stations: [equal("neck"), equal("neck")] },
+        sideLeft: tube("sideLeftInner", "sideLeftOuter"),
+        sideRight: tube("sideRightInner", "sideRightOuter"),
+        forkLeft: tube("forkLeftInner", "forkLeftOuter"),
+        forkRight: tube("forkRightInner", "forkRightOuter"),
+        top: { points: ["jib", "jib"], stations: [equal("jib"), equal("jib")] },
       },
-      curves: { fork: "hips" },
+      curves: { fork: "chassis" },
       rings: {
-        "sideLeft.end": "leftLowerArm",
-        "sideRight.end": "rightLowerArm",
+        "sideLeft.end": "sideLeftOuter",
+        "sideRight.end": "sideRightOuter",
       },
     },
   };

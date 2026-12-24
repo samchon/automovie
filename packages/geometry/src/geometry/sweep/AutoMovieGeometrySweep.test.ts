@@ -567,14 +567,14 @@ describe("AutoMovieGeometrySweep.rigSurfaceNetwork", (): void => {
     const skeleton: ReturnType<typeof sweepBranchedSkeleton> =
       sweepBranchedSkeleton();
     const posed: IAutoMovieResolvedBone[] = skeleton.pose({
-      leftUpperArm: {
+      sideLeftInner: {
         x: 0,
         y: 0,
         z: Math.sin(Math.PI / 12),
         w: Math.cos(Math.PI / 12),
       },
-      leftLowerArm: { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 },
-      leftLowerLeg: { x: 0.5, y: 0, z: 0, w: Math.sqrt(3) / 2 },
+      sideLeftOuter: { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 },
+      forkLeftOuter: { x: 0.5, y: 0, z: 0, w: Math.sqrt(3) / 2 },
     });
     function rig(observe: boolean): IAutoMovieSurfaceRig {
       return AutoMovieGeometrySweep.rigSurfaceNetwork({
@@ -646,13 +646,13 @@ describe("AutoMovieGeometrySweep.rigSurfaceNetwork", (): void => {
       bindings: { sweeps: { arm: skeleton.bindings.sweeps.sideLeft! } },
     };
     const bent: IAutoMovieResolvedBone[] = skeleton.pose({
-      leftUpperArm: {
+      sideLeftInner: {
         x: 0,
         y: 0,
         z: Math.sin(Math.PI / 12),
         w: Math.cos(Math.PI / 12),
       },
-      leftLowerArm: { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 },
+      sideLeftOuter: { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 },
     });
     const settled: IAutoMovieSurfaceRig = AutoMovieGeometrySweep.rigSurfaceNetwork({
       ...arm,
@@ -696,9 +696,9 @@ describe("AutoMovieGeometrySweep.rigSurfaceNetwork", (): void => {
    * sampling the posed network (`poseSurfaceNetwork`, then
    * `sampleSurfaceNetwork`) gives.
    *
-   * Fixture: the branched body on its skeleton, posed with the spine leaning 15
-   * degrees, the upper arm raised 30 and the forearm bent 90, the thigh -40 and
-   * the shin 60, and the neck turned 20.
+   * Fixture: the branched body on its skeleton, posed with the mast leaning 15
+   * degrees, the inner bone of a side raised 30 and the outer bent 90, those of a
+   * fork -40 and 60, and the jib turned 20.
    *
    * Scenarios:
    *
@@ -731,12 +731,12 @@ describe("AutoMovieGeometrySweep.rigSurfaceNetwork", (): void => {
     const skeleton: ReturnType<typeof sweepBranchedSkeleton> =
       sweepBranchedSkeleton();
     const posed: IAutoMovieResolvedBone[] = skeleton.pose({
-      spine: turn(1, 0, 0, 15),
-      leftUpperArm: turn(0, 0, 1, 30),
-      leftLowerArm: turn(0, 0, 1, 90),
-      leftUpperLeg: turn(1, 0, 0, -40),
-      leftLowerLeg: turn(1, 0, 0, 60),
-      neck: turn(0, 1, 0, 20),
+      mast: turn(1, 0, 0, 15),
+      sideLeftInner: turn(0, 0, 1, 30),
+      sideLeftOuter: turn(0, 0, 1, 90),
+      forkLeftInner: turn(1, 0, 0, -40),
+      forkLeftOuter: turn(1, 0, 0, 60),
+      jib: turn(0, 1, 0, 20),
     });
     for (const tier of ["lowest", "high"]) {
       const rig: IAutoMovieSurfaceRig = AutoMovieGeometrySweep.rigSurfaceNetwork({
@@ -1514,13 +1514,13 @@ describe("AutoMovieGeometrySweep.rigSweep", (): void => {
     rig.seal();
     motion.update(
       skeleton.pose({
-        leftUpperArm: {
+        sideLeftInner: {
           x: 0,
           y: 0,
           z: Math.sin(Math.PI / 12),
           w: Math.cos(Math.PI / 12),
         },
-        leftLowerArm: { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 },
+        sideLeftOuter: { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 },
       }),
     );
 

@@ -18,14 +18,14 @@ function sink(): { items: unknown[][]; push: (...args: unknown[]) => void; range
 
 function check(skin: object, vertexCount: number = 1): unknown[][] {
   const out = sink();
-  validateMeshSkin(skin as IAutoMovieMeshSkin, vertexCount, "$s", new Set(["hips", "spine"]), out as unknown as IAutoMovieViolationAppendRangeSink);
+  validateMeshSkin(skin as IAutoMovieMeshSkin, vertexCount, "$s", new Set(["chassis", "mast"]), out as unknown as IAutoMovieViolationAppendRangeSink);
   return out.items;
 }
 
 describe("validateMeshSkin", (): void => {
   test("requires a nonnegative radius per joint and a feasible rest ratio", (): void => {
     const skin: IAutoMovieMeshSkin = {
-      joints: ["hips", "spine"],
+      joints: ["chassis", "mast"],
       boneIndices: [0, 1, 0, 0],
       weights: [0.5, 0.5, 0, 0],
       strain: { maximum: 0.9, radii: [-0.1] },
@@ -42,24 +42,24 @@ describe("validateMeshSkin", (): void => {
   });
 
   test("four influences per vertex over the model's bones is valid", (): void => {
-    assert.deepEqual(check({ joints: ["hips", "spine"], boneIndices: [0, 1, 0, 0], weights: [0.5, 0.5, 0, 0] }), []);
+    assert.deepEqual(check({ joints: ["chassis", "mast"], boneIndices: [0, 1, 0, 0], weights: [0.5, 0.5, 0, 0] }), []);
   });
 
   test("reports an unknown and a repeated joint", (): void => {
-    const items = check({ joints: ["hips", "tail", "hips"], boneIndices: [0, 0, 0, 0], weights: [1, 0, 0, 0] });
+    const items = check({ joints: ["chassis", "tail", "chassis"], boneIndices: [0, 0, 0, 0], weights: [1, 0, 0, 0] });
     assert.deepEqual(items, [
       ["type", "$s.joints[1]", "tail"],
-      ["type", "$s.joints[2]", "hips"],
+      ["type", "$s.joints[2]", "chassis"],
     ]);
   });
 
   test("a bone index must be an integer joint reference", (): void => {
-    const items = check({ joints: ["hips"], boneIndices: [0, 1, -1, 0.5], weights: [1, 0, 0, 0] });
+    const items = check({ joints: ["chassis"], boneIndices: [0, 1, -1, 0.5], weights: [1, 0, 0, 0] });
     assert.deepEqual(items.map((item) => item[2]), [1, -1, 0.5]);
   });
 
   test("weights lie in [0, 1] and each vertex's four sum to 1", (): void => {
-    const items = check({ joints: ["hips"], boneIndices: [0, 0, 0, 0, 0, 0, 0, 0], weights: [1.5, 0, 0, 0, 0.25, 0.25, 0.25, 0] }, 2);
+    const items = check({ joints: ["chassis"], boneIndices: [0, 0, 0, 0, 0, 0, 0, 0], weights: [1.5, 0, 0, 0, 0.25, 0.25, 0.25, 0] }, 2);
     assert.deepEqual(items.map((item) => item[1]), ["$s.weights[0]", "$s.weights[0]", "$s.weights[4]"]);
   });
 
@@ -70,13 +70,13 @@ describe("validateMeshSkin", (): void => {
       plateau: 0,
       share: 0.5,
       passes: 1,
-      swings: [{ bone: "spine", parent: "hips", axis: { x: 0, y: 1, z: 0 }, toward: { x: 1, y: 0, z: 0 } }],
+      swings: [{ bone: "mast", parent: "chassis", axis: { x: 0, y: 1, z: 0 }, toward: { x: 1, y: 0, z: 0 } }],
       from: 0.5,
       to: 1,
     };
     const correctives = { moved: [1], folds: [fold] };
     const skin = {
-      joints: ["hips"],
+      joints: ["chassis"],
       boneIndices: [0, 0, 0, 0, 0, 0, 0, 0],
       weights: [1, 0, 0, 0, 1, 0, 0, 0],
     };
@@ -93,7 +93,7 @@ describe("validateMeshSkin", (): void => {
       paths({
         folds: [
           { ...fold, radius: { x: 1, y: 0, z: 1 }, plateau: 1, to: 0.5 },
-          { ...fold, swings: [{ bone: "head", parent: "neck" }] },
+          { ...fold, swings: [{ bone: "hook", parent: "jib" }] },
         ],
       }),
       [
@@ -120,7 +120,7 @@ describe("validateMeshSkin", (): void => {
   test("admits any positive number of influences and refuses another length or count", (): void => {
     assert.deepEqual(
       check({
-        joints: ["hips", "spine"],
+        joints: ["chassis", "mast"],
         influences: 8,
         boneIndices: [0, 1, 0, 1, 0, 1, 0, 1],
         weights: [0.25, 0.25, 0.125, 0.125, 0.0625, 0.0625, 0.0625, 0.0625],
@@ -128,7 +128,7 @@ describe("validateMeshSkin", (): void => {
       [],
     );
     const wrongLength = check({
-      joints: ["hips", "spine"],
+      joints: ["chassis", "mast"],
       influences: 8,
       boneIndices: [0, 1, 0, 0],
       weights: [0.5, 0.5, 0, 0],
@@ -140,7 +140,7 @@ describe("validateMeshSkin", (): void => {
     for (const influences of [1, 6, 20])
       assert.deepEqual(
         check({
-          joints: ["hips"],
+          joints: ["chassis"],
           influences,
           boneIndices: new Array<number>(influences).fill(0),
           weights: Array.from({ length: influences }, (_: unknown, slot: number): number => (slot === 0 ? 1 : 0)),
@@ -149,7 +149,7 @@ describe("validateMeshSkin", (): void => {
       );
     for (const influences of [0, -4, 2.5])
       assert.deepEqual(
-        check({ joints: ["hips"], influences, boneIndices: [0], weights: [1] }).map((item) => item[1]),
+        check({ joints: ["chassis"], influences, boneIndices: [0], weights: [1] }).map((item) => item[1]),
         ["$s.influences"],
       );
   });

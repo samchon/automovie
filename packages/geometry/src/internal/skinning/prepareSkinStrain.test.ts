@@ -44,7 +44,7 @@ test("preserves a regular in-plane turn and repairs reversed winding only in a d
     uvs: null,
     indices: null,
     skin: {
-      joints: ["hips", "spine"],
+      joints: ["chassis", "mast"],
       boneIndices: [0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0],
       weights: [0.5, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0.5, 0.5, 0, 0],
       // At relative residual 0.001 the absolute fit error is at most
@@ -101,7 +101,7 @@ test("keeps the inclination bound under the extension limit", (): void => {
     uvs: null,
     indices: null,
     skin: {
-      joints: ["hips", "spine"],
+      joints: ["chassis", "mast"],
       boneIndices: [0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0],
       weights: [1, 0, 0, 0, 0.5, 0.5, 0, 0, 0.5, 0.5, 0, 0],
       strain: { maximum: 2, radii: [radius, radius] },
@@ -183,7 +183,7 @@ test("keeps what the correctives add to a surface that the joints only carry", (
     uvs: null,
     indices: null,
     skin: {
-      joints: ["hips", "spine"],
+      joints: ["chassis", "mast"],
       boneIndices: [0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0],
       weights: [0.5, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0.5, 0.5, 0, 0],
       strain: { maximum: Infinity, radii: [1, 1] },

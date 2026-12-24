@@ -36,7 +36,7 @@ function mesh(method: "linear" | "dual-quaternion"): IAutoMovieMesh {
     uvs: null,
     indices: null,
     skin: {
-      joints: ["hips", "spine"],
+      joints: ["chassis", "mast"],
       boneIndices: [0, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0],
       weights: [1, 0, 0, 0, 0.3, 0.7, 0, 0, 0.6, 0.4, 0, 0],
       method,
@@ -53,12 +53,12 @@ function mesh(method: "linear" | "dual-quaternion"): IAutoMovieMesh {
 
 describe("prepareSkinJacobians", () => {
   const rest: IAutoMovieResolvedBone[] = [
-    bone("hips", 1, turn([0, 1, 0], 0)),
-    bone("spine", 1.2, turn([0, 1, 0], 0)),
+    bone("chassis", 1, turn([0, 1, 0], 0)),
+    bone("mast", 1.2, turn([0, 1, 0], 0)),
   ];
   const posed: IAutoMovieResolvedBone[] = [
-    bone("hips", 1, turn([0, 1, 0], 0.5)),
-    bone("spine", 1.2, turn([Math.SQRT1_2, 0, Math.SQRT1_2], 1.1)),
+    bone("chassis", 1, turn([0, 1, 0], 0.5)),
+    bone("mast", 1.2, turn([Math.SQRT1_2, 0, Math.SQRT1_2], 1.1)),
   ];
   for (const method of ["linear", "dual-quaternion"] as const)
     test(`carries a rest displacement as ${method} skinning does`, () => {

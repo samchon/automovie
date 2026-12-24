@@ -67,7 +67,7 @@ function turn(axis: [number, number, number], angle: number): IAutoMovieQuaterni
 
 function bone(position: [number, number, number], rotation: IAutoMovieQuaternion): IAutoMovieResolvedBone {
   return {
-    bone: "hips",
+    bone: "chassis",
     localRotation: rotation,
     worldPosition: { x: position[0], y: position[1], z: position[2] },
     worldRotation: rotation,

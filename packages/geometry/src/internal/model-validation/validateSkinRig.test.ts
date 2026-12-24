@@ -109,7 +109,7 @@ describe("the rig of a drawn model", (): void => {
   });
 
   test("a part and a skin name links", (): void => {
-    assert.deepEqual(told({}, { joints: ["boom", "tail"], attached: "hips" }), [
+    assert.deepEqual(told({}, { joints: ["boom", "tail"], attached: "chassis" }), [
       "parts[0].geometry.mesh.skin.joints[1]",
       "parts[1].attachedBone",
     ]);

@@ -20,9 +20,9 @@ function bones(axis: "x" | "y" | "z", angle: number): IAutoMovieResolvedBone[] {
     [axis]: Math.sin(angle / 2),
     w: Math.cos(angle / 2),
   });
-  return (["hips", "spine"] as const).map(
-    (bone: "hips" | "spine"): IAutoMovieResolvedBone => {
-      const worldRotation: IAutoMovieQuaternion = bone === "hips" ? base : turned;
+  return (["chassis", "mast"] as const).map(
+    (bone: "chassis" | "mast"): IAutoMovieResolvedBone => {
+      const worldRotation: IAutoMovieQuaternion = bone === "chassis" ? base : turned;
       return {
         bone,
         localRotation: worldRotation,
@@ -47,7 +47,7 @@ const FOLD: IAutoMovieMeshSkinCorrectives.IFold = {
 
 /** The upper bone's bend to one side. */
 function bend(toward: IAutoMovieMeshSkinCorrectives.ISwing["toward"]): IAutoMovieMeshSkinCorrectives.ISwing {
-  return { bone: "spine", parent: "hips", axis: { x: 0, y: 1, z: 0 }, toward };
+  return { bone: "mast", parent: "chassis", axis: { x: 0, y: 1, z: 0 }, toward };
 }
 
 /**
@@ -73,7 +73,7 @@ function fan(
     uvs: null,
     indices,
     skin: {
-      joints: ["hips", "spine"],
+      joints: ["chassis", "mast"],
       influences: 2,
       boneIndices: positions.flatMap((_, i): number[] => (i % 3 === 0 ? [0, 1] : [])),
       weights,
@@ -147,7 +147,7 @@ describe("prepareSkinOffsets", (): void => {
 
   test("the bone turned furthest works a fold, and overlapping folds take the larger share", (): void => {
     const idle: IAutoMovieMeshSkinCorrectives.ISwing = {
-      ...bend({ x: -1, y: 0, z: 0 }), bone: "hips",
+      ...bend({ x: -1, y: 0, z: 0 }), bone: "chassis",
     };
     const wide: IAutoMovieMeshSkinCorrectives.IFold = {
       ...FOLD,

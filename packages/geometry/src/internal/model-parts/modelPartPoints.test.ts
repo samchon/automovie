@@ -18,15 +18,15 @@ function part(id: string, positions: number[], attachedBone: IAutoMovieModelPart
   };
 }
 
-// The hips stand at (0, 1, 0) turned 90 degrees about +y; the spine rests 0.5 above them,
-// so a spine-local (1, 0, 0) lands on (0, 1.5, -1).
+// The chassis stands at (0, 1, 0) turned 90 degrees about +y; the mast rests 0.5 above it,
+// so a mast-local (1, 0, 0) lands on (0, 1.5, -1).
 const RIG: IAutoMovieSkinRig = {
   rig: {
     type: "rig",
     id: "rig",
-    links: ["hips", "spine"].map((id) => ({ id, mass: null, solids: [] })),
+    links: ["chassis", "mast"].map((id) => ({ id, mass: null, solids: [] })),
     joints: [{
-      id: "spine", parent: "hips", child: "spine",
+      id: "mast", parent: "chassis", child: "mast",
       frame: { position: { x: 0, y: 0.5, z: 0 }, rotation: IDENTITY },
       motion: { type: "axes", axes: [] },
     }],
@@ -45,7 +45,7 @@ function close(actual: IAutoMovieVector3, expected: IAutoMovieVector3): void {
 describe("modelPartPoints", () => {
   test("places each part's vertices by its matrix, by part and all together", () => {
     const bare = part("bare", [1, 2, 3], null, null);
-    const worn = part("worn", [1, 0, 0, 0, 0, 0], "spine", null);
+    const worn = part("worn", [1, 0, 0, 0, 0, 0], "mast", null);
     const { parts, all } = modelPartPoints(model([bare, worn]));
     assert.deepEqual(parts.get(bare), [{ x: 1, y: 2, z: 3 }]);
     const placed = parts.get(worn)!;

@@ -36,7 +36,7 @@ function pipe(method: "linear" | "dual-quaternion"): IAutoMovieMesh {
     }
   return {
     positions, indices, normals: null, uvs: null,
-    skin: { method, joints: ["hips", "spine"], boneIndices, weights },
+    skin: { method, joints: ["chassis", "mast"], boneIndices, weights },
   } as IAutoMovieMesh;
 }
 
@@ -45,8 +45,8 @@ function bones(flexion: number): IAutoMovieResolvedBone[] {
   const still: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
   const place = (y: number): IAutoMovieVector3 => ({ x: 0, y, z: 0 });
   return [
-    { bone: "hips", worldPosition: place(0), worldRotation: still, localRotation: still },
-    { bone: "spine", worldPosition: place(0.4), worldRotation: turn, localRotation: turn },
+    { bone: "chassis", worldPosition: place(0), worldRotation: still, localRotation: still },
+    { bone: "mast", worldPosition: place(0.4), worldRotation: turn, localRotation: turn },
   ] as IAutoMovieResolvedBone[];
 }
 
@@ -185,15 +185,15 @@ describe("what the folds add to the normals of a skin", (): void => {
     const mesh: IAutoMovieMesh = {
       ...pipe("linear"), indices: null,
       positions: [0, 0, 0, 1, 0, 0, 0, 0, -1, 2, 0, 0, 2, 0, 0, 2, 0, 0],
-      skin: { method: "linear", joints: ["hips"], boneIndices: new Array(24).fill(0),
+      skin: { method: "linear", joints: ["chassis"], boneIndices: new Array(24).fill(0),
         weights: Array.from({ length: 24 }, (_, i): number => (i % 4 === 0 ? 1 : 0)) },
     } as IAutoMovieMesh;
     const out: Float64Array = new Float64Array(18);
-    const [hips]: IAutoMovieResolvedBone[] = bones(0);
+    const [chassis]: IAutoMovieResolvedBone[] = bones(0);
     // The third corner rises, and the level face leans by half a right angle.
     const offsets: Float64Array = new Float64Array(18);
     offsets[7] = 1;
-    prepareSkinNormals(mesh, Int32Array.of(0, 1, 2, 3, 4, 5), [hips!])([hips!], offsets, out);
+    prepareSkinNormals(mesh, Int32Array.of(0, 1, 2, 3, 4, 5), [chassis!])([chassis!], offsets, out);
     const face: readonly number[] = [0, Math.SQRT1_2 - 1, Math.SQRT1_2];
     out.forEach((x, i): void =>
       assert.ok(Math.abs(x - (i < 9 ? face[i % 3]! : 0)) < 1e-12, `component ${i}`));

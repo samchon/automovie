@@ -23,7 +23,7 @@ const IDENTITY: IAutoMovieTransform = {
 const RIG: IAutoMovieSkinRig = {
   rig: {
     type: "rig", id: "rig", location: { file: "rig.ts", line: 1, column: 1 }, joints: [],
-    links: [{ id: "hips", mass: null, solids: [] }],
+    links: [{ id: "chassis", mass: null, solids: [] }],
   },
   root: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
 };
@@ -64,7 +64,7 @@ describe("measureRenderModel", (): void => {
       skin: {
         method: "dual-quaternion",
         influences: 8,
-        joints: ["hips"],
+        joints: ["chassis"],
         boneIndices: new Uint16Array(3 * 8),
         weights: Float32Array.from({ length: 3 * 8 }, (_: unknown, i: number): number =>
           i % 8 < 5 ? 0.2 : 0,

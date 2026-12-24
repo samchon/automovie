@@ -14,7 +14,7 @@ function check(over: object): unknown[][] {
     },
   };
   const mesh = { positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], normals: null, uvs: null, indices: [0, 1, 2], skin: null, ...over };
-  validateMesh(mesh as IAutoMovieMesh, "$m", new Set(["hips"]), out as unknown as IAutoMovieViolationAppendRangeSink);
+  validateMesh(mesh as IAutoMovieMesh, "$m", new Set(["chassis"]), out as unknown as IAutoMovieViolationAppendRangeSink);
   return items;
 }
 
@@ -42,7 +42,7 @@ describe("validateMesh", (): void => {
 
   test("a skin over parts is packed as one over a skeleton, and its joints are left to the model", (): void => {
     const rest = { translation: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } };
-    const skin = { joints: ["thigh", "shin"], binds: [rest, rest], boneIndices: [0, 1, 0, 0, 0, 2, 0, 0, 1, 0, 0, 0], weights: [0.5, 0.5, 0, 0, 1, 0, 0, 0, 0.5, 0.25, 0, 0] };
+    const skin = { joints: ["strut", "stay"], binds: [rest, rest], boneIndices: [0, 1, 0, 0, 0, 2, 0, 0, 1, 0, 0, 0], weights: [0.5, 0.5, 0, 0, 1, 0, 0, 0, 0.5, 0.25, 0, 0] };
     // The weight-sum evidence records the violating window's total: the
     // validator reads typed or plain slots by index, and the sum is what the
     // range rule checks.

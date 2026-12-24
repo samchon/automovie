@@ -45,15 +45,15 @@ function bone(
   };
 }
 
-// Tube A rides the hips; tube B rests 7 cm above it, shared 0.7 to 0.3
-// between the spine and the chest, so its skinning is blended.
+// Tube A rides on the chassis; tube B rests 7 cm above it, shared 0.7 to 0.3
+// between the mast and the boom, so its skinning is blended.
 const LIFT: number = 0.07;
 const capsules = buildTestCapsules(LIFT);
 const count: number = capsules.count;
 const rest: IAutoMovieResolvedBone[] = [
-  bone("hips", [0, 0, 0], turn([1, 0, 0], 0)),
-  bone("spine", [0, 0, LIFT], turn([1, 0, 0], 0)),
-  bone("chest", [0.05, 0, LIFT], turn([1, 0, 0], 0)),
+  bone("chassis", [0, 0, 0], turn([1, 0, 0], 0)),
+  bone("mast", [0, 0, LIFT], turn([1, 0, 0], 0)),
+  bone("boom", [0.05, 0, LIFT], turn([1, 0, 0], 0)),
 ];
 
 function mesh(method: "linear" | "dual-quaternion"): IAutoMovieMesh {
@@ -91,10 +91,10 @@ function mesh(method: "linear" | "dual-quaternion"): IAutoMovieMesh {
     normals: null,
     uvs: null,
     indices: capsules.indices,
-    skin: { joints: ["hips", "spine", "chest"], boneIndices, weights, method },
+    skin: { joints: ["chassis", "mast", "boom"], boneIndices, weights, method },
     contact: {
       regions,
-      carriers: ["hips", "spine"],
+      carriers: ["chassis", "mast"],
       vertexRegions,
       pairs: [[0, 1]],
       clearance: 2.5e-4,
@@ -102,12 +102,12 @@ function mesh(method: "linear" | "dual-quaternion"): IAutoMovieMesh {
   };
 }
 
-// B lowered 8 mm into A and turned; the chest turns a little further.
+// B lowered 8 mm into A and turned; the boom turns a little further.
 const posed: IAutoMovieResolvedBone[] = [
   rest[0]!,
-  bone("spine", [0, 0, 2 * TEST_CAPSULE_RADIUS - 0.008], turn([0, 0, 1], 0.2)),
+  bone("mast", [0, 0, 2 * TEST_CAPSULE_RADIUS - 0.008], turn([0, 0, 1], 0.2)),
   bone(
-    "chest",
+    "boom",
     [0.05, 0, 2 * TEST_CAPSULE_RADIUS - 0.008],
     turn([0, 0.6, 0.8], 0.25),
   ),
@@ -152,8 +152,8 @@ describe("prepareMeshContact", () => {
     const spacing: number = 2 * TEST_CAPSULE_RADIUS - 0.008;
     const press: IAutoMovieResolvedBone[] = [
       rest[0]!,
-      bone("spine", [0, 0, spacing], rest[1]!.worldRotation),
-      bone("chest", [0.05, 0, spacing], { x: 0, y: 0, z: 1, w: 0 }),
+      bone("mast", [0, 0, spacing], rest[1]!.worldRotation),
+      bone("boom", [0.05, 0, spacing], { x: 0, y: 0, z: 1, w: 0 }),
     ];
     const expected: Float64Array = Float64Array.from(source.positions);
     for (let v: number = count; v < 2 * count; ++v) {
@@ -215,8 +215,8 @@ describe("prepareMeshContact", () => {
       const spacing: number = 2 * TEST_CAPSULE_RADIUS - 0.008;
       const press: IAutoMovieResolvedBone[] = [
         rest[0]!,
-        bone("spine", [0, 0, spacing], rest[1]!.worldRotation),
-        bone("chest", [0.05, 0, spacing], rest[2]!.worldRotation),
+        bone("mast", [0, 0, spacing], rest[1]!.worldRotation),
+        bone("boom", [0.05, 0, spacing], rest[2]!.worldRotation),
       ];
       const offsets: number[] = Array.from(
         { length: 3 * count },
@@ -257,7 +257,7 @@ describe("prepareMeshContact", () => {
       normals: [0, 0, 1, 0, 0, 1, 0, 0, 1],
       uvs: null,
       skin: {
-        joints: ["hips", "spine"],
+        joints: ["chassis", "mast"],
         boneIndices: [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0],
         weights: [1, 0, 0, 0, 1, 0, 0, 0, 0.5, 0.5, 0, 0],
         strain: { maximum: 2, radii: [0.1, 0.1] },
@@ -271,7 +271,7 @@ describe("prepareMeshContact", () => {
           weight: {
             factors: [
               {
-                coordinate: { of: "spine", axis: "flexion" },
+                coordinate: { of: "mast", axis: "bend" },
                 curve: { points: [{ source: 0, output: 1 }, { source: 10, output: 0 }] },
               },
             ],
@@ -334,7 +334,7 @@ describe("prepareMeshContact", () => {
         normals: null,
         uvs: null,
         skin: {
-          joints: ["hips", "spine"],
+          joints: ["chassis", "mast"],
           boneIndices: [0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0],
           weights: [0.9, 0.1, 0, 0, 0.1, 0.9, 0, 0, 0.9, 0.1, 0, 0],
           strain: { maximum: 2, radii: [0.001, 0.001] },
@@ -345,8 +345,8 @@ describe("prepareMeshContact", () => {
         side > 0 ? 0 : Math.PI,
       );
       const reflected: IAutoMovieResolvedBone[] = [
-        bone("hips", [0, 0, 0], rotation),
-        bone("spine", [-0.25 * side, 0, LIFT * side], rotation),
+        bone("chassis", [0, 0, 0], rotation),
+        bone("mast", [-0.25 * side, 0, LIFT * side], rotation),
         rest[2]!,
       ];
       const p: Float64Array = prepareSkinMeshInto(source, rest)(
@@ -377,7 +377,7 @@ describe("prepareMeshContact", () => {
       normals: null,
       uvs: null,
       skin: {
-        joints: ["hips", "spine"],
+        joints: ["chassis", "mast"],
         boneIndices: [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0],
         weights: [1, 0, 0, 0, 1, 0, 0, 0, 0.5, 0.5, 0, 0, 0.5, 0.5, 0, 0],
         strain: { maximum: 2, radii: [0.001, 0.001] },
@@ -386,7 +386,7 @@ describe("prepareMeshContact", () => {
     const result: AutoMovieGeometryImplicitSkinning.IDisplacement =
       prepareMeshContact(source, rest).instantiate()([
         rest[0]!,
-        bone("spine", [0, 0, LIFT + 0.26], turn([1, 0, 0], 0)),
+        bone("mast", [0, 0, LIFT + 0.26], turn([1, 0, 0], 0)),
         rest[2]!,
       ]);
     const points: Float64Array = Float64Array.from(source.positions);
@@ -424,7 +424,7 @@ describe("prepareMeshContact", () => {
       normals: null,
       uvs: null,
       skin: {
-        joints: ["hips", "spine", "chest"],
+        joints: ["chassis", "mast", "boom"],
         boneIndices: [
           0, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0,
         ],
@@ -437,8 +437,8 @@ describe("prepareMeshContact", () => {
     const result: AutoMovieGeometryImplicitSkinning.IDisplacement =
       prepareMeshContact(source, rest).instantiate()([
         rest[0]!,
-        bone("spine", [0.1, 0, LIFT], turn([1, 0, 0], 0)),
-        bone("chest", [0.02, 0, LIFT], turn([1, 0, 0], 0)),
+        bone("mast", [0.1, 0, LIFT], turn([1, 0, 0], 0)),
+        bone("boom", [0.02, 0, LIFT], turn([1, 0, 0], 0)),
       ]);
     assert.ok(result.vertices.every((i: number): boolean => i === 4));
     const x: number = 0.1 + (result.shifts[0] ?? 0);
@@ -468,7 +468,7 @@ describe("prepareMeshContact", () => {
         normals: null,
         uvs: null,
         skin: {
-          joints: ["hips", "spine"],
+          joints: ["chassis", "mast"],
           boneIndices: [0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0],
           weights: [1, 0, 0, 0, 1, 0, 0, 0, 1 - share, share, 0, 0],
           strain: { maximum: 2, radii: [height, height] },
@@ -477,7 +477,7 @@ describe("prepareMeshContact", () => {
       const result: AutoMovieGeometryImplicitSkinning.IDisplacement =
         prepareMeshContact(triangle, rest).instantiate()([
           rest[0]!,
-          bone("spine", [0.4, 0, LIFT], turn([1, 0, 0], 0)),
+          bone("mast", [0.4, 0, LIFT], turn([1, 0, 0], 0)),
           rest[2]!,
         ]);
       assert.deepEqual([...result.vertices], [2]);
@@ -495,7 +495,7 @@ describe("prepareMeshContact", () => {
         uvs: null,
         skin: {
           method: "dual-quaternion",
-          joints: ["hips", "spine"],
+          joints: ["chassis", "mast"],
           boneIndices: Array.from({ length: 5 }, (): number[] => [
             0, 1, 0, 0,
           ]).flat(),
@@ -510,7 +510,7 @@ describe("prepareMeshContact", () => {
       };
       const separate: IAutoMovieResolvedBone[] = [
         rest[0]!,
-        bone("spine", [0.4, 0, LIFT], turn([1, 0, 0], 0)),
+        bone("mast", [0.4, 0, LIFT], turn([1, 0, 0], 0)),
         rest[2]!,
       ];
       const project: AutoMovieGeometryImplicitSkinning.IProjectMeshContact =
@@ -550,7 +550,7 @@ describe("prepareMeshContact", () => {
       normals: null,
       uvs: null,
       skin: {
-        joints: ["hips", "spine"],
+        joints: ["chassis", "mast"],
         boneIndices: [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0],
         weights: [1, 0, 0, 0, 1, 0, 0, 0, 0.5, 0.5, 0, 0],
         strain: { maximum: 2, radii: [0.1, 0.1] },
@@ -558,7 +558,7 @@ describe("prepareMeshContact", () => {
     };
     const raised: IAutoMovieResolvedBone[] = [
       rest[0]!,
-      bone("spine", [0, 0.02, LIFT], turn([1, 0, 0], 0)),
+      bone("mast", [0, 0.02, LIFT], turn([1, 0, 0], 0)),
       rest[2]!,
     ];
     const result: AutoMovieGeometryImplicitSkinning.IDisplacement =
@@ -574,7 +574,7 @@ describe("prepareMeshContact", () => {
     assert.ok(Math.abs(scaled.shifts[1]! - result.shifts[1]!) < 1e-12);
     source.skin!.weights[8] = 0.5;
     source.skin!.weights[9] = 0.5;
-    // A mixed face/neck vertex has half the area-weighted squared radius.
+    // A vertex of two regions has half the area-weighted squared radius.
     // Its doubled screening penalty leaves 3/5 of the free correction.
     source.skin!.strain!.radii[1] = 0;
     const boundary: AutoMovieGeometryImplicitSkinning.IDisplacement =
@@ -745,11 +745,11 @@ describe("prepareMeshContact", () => {
       prepared.instantiate();
     const pressed: AutoMovieGeometryImplicitSkinning.IDisplacement = first(posed);
     assert.ok(pressed.vertices.length > 0);
-    // The chest influences the skin but carries no field. A separated pose
+    // The boom influences the skin but carries no field. A separated pose
     // should never consult its transform.
     const far: IAutoMovieResolvedBone[] = [
       rest[0]!,
-      bone("spine", [0, 0, 1], turn([1, 0, 0], 0)),
+      bone("mast", [0, 0, 1], turn([1, 0, 0], 0)),
       {
         ...rest[2]!,
         get worldPosition(): never {
@@ -781,11 +781,11 @@ describe("prepareMeshContact", () => {
         prepareMeshContact(
           {
             ...source,
-            contact: { ...source.contact!, carriers: ["hips", "neck"] },
+            contact: { ...source.contact!, carriers: ["chassis", "jib"] },
           },
           rest,
         ),
-      /carrier neck is not a rest bone/,
+      /carrier jib is not a rest bone/,
     );
   });
 

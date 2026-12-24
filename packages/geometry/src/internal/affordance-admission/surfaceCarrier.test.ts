@@ -38,7 +38,7 @@ describe("surfaceCarrier", (): void => {
   test("the chosen part must be mounted, unique and rigid", (): void => {
     assert.equal(surfaceCarrier(affordance({ ...deck, materialPart: "other" }), [lid], [panel, part("other")]), undefined);
     assert.equal(surfaceCarrier(deck, [lid], [panel, panel]), undefined);
-    assert.equal(surfaceCarrier(deck, [lid], [part("panel", { attachedBone: "hips" })]), undefined);
+    assert.equal(surfaceCarrier(deck, [lid], [part("panel", { attachedBone: "chassis" })]), undefined);
     const mesh = (skin: unknown, targets: unknown[] | undefined) => part("panel", { geometry: { type: "mesh", mesh: { skin, targets } } });
     assert.equal(surfaceCarrier(deck, [lid], [mesh({}, undefined)]), undefined);
     assert.equal(surfaceCarrier(deck, [lid], [mesh(null, [{}])]), undefined);

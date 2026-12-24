@@ -175,7 +175,7 @@ describe("AutoMovieGeometrySkinning envelope & rest-contact services", () => {
         skin: null,
       },
       rest: [{
-        bone: "hips",
+        bone: "chassis",
         parent: null,
         localRotation: { x: 0, y: 0, z: 0, w: 1 },
         worldPosition: { x: 0, y: 0, z: 0 },

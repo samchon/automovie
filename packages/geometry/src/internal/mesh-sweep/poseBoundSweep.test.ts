@@ -29,7 +29,7 @@ const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 /** Stations that the named joints turn in equal shares. */
 function binding(stations: readonly (readonly string[])[]): IAutoMovieSweepBinding {
   return {
-    points: ["hips", "spine"],
+    points: ["chassis", "mast"],
     stations: stations.map((joints) => joints.map((joint) => ({ joint, weight: 1 }))),
   };
 }
@@ -54,10 +54,10 @@ describe("poseBoundSweep", (): void => {
     // A quarter turn about +y carries +x to -z.
     const quarter: IAutoMovieQuaternion = { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 };
     const motion = (bone: string): IPoseSweepMotionResult =>
-      bone === "hips"
+      bone === "chassis"
         ? { rotation: quarter, apply: (p: IAutoMovieVector3): IAutoMovieVector3 => ({ ...p, x: p.x + 1 }) }
         : { rotation: IDENTITY, apply: (p: IAutoMovieVector3): IAutoMovieVector3 => ({ ...p, z: p.z + 2 }) };
-    const posed: IAutoMovieSweep = pose(props(binding([["hips"], ["spine"]])), motion);
+    const posed: IAutoMovieSweep = pose(props(binding([["chassis"], ["mast"]])), motion);
     assert.deepEqual(posed.spine.points, [{ x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 2 }]);
     const n: IAutoMovieVector3 = posed.spine.normal;
     assert.ok(Math.abs(n.x) <= 1e-15 && Math.abs(n.y) <= 1e-15 && Math.abs(n.z + 1) <= 1e-15, JSON.stringify(n));
@@ -66,8 +66,8 @@ describe("poseBoundSweep", (): void => {
   });
 
   test("a still pose gives joint and single stations the rest section rotation", (): void => {
-    const single: IAutoMovieSweep = pose(props(binding([["hips"], ["spine"]])), still);
-    const joint: IAutoMovieSweep = pose(props(binding([["hips", "spine"], ["spine"]])), still);
+    const single: IAutoMovieSweep = pose(props(binding([["chassis"], ["mast"]])), still);
+    const joint: IAutoMovieSweep = pose(props(binding([["chassis", "mast"], ["mast"]])), still);
     assert.deepEqual(single.spine, SWEEP.spine);
     for (const key of ["x", "y", "z", "w"] as const)
       assert.ok(Math.abs(single.stations[0]!.rotation![key] - joint.stations[0]!.rotation![key]) <= 1e-15, key);
@@ -97,11 +97,11 @@ describe("poseBoundSweep", (): void => {
   });
 
   test("volume preservation settles a joint at the rest volume for a still pose", (): void => {
-    const kept: IAutoMovieSweep = pose(props(binding([["hips", "spine"], ["spine"]]), 1e-6), still);
+    const kept: IAutoMovieSweep = pose(props(binding([["chassis", "mast"], ["mast"]]), 1e-6), still);
     assert.ok(kept.scale !== undefined && kept.scale.length > 0);
     for (const knot of kept.scale) assert.ok(Math.abs(knot.value - 1) <= 1e-6, JSON.stringify(knot));
     // Without a joint there is nothing to settle.
-    assert.equal(pose(props(binding([["hips"], ["spine"]]), 1e-6), still).scale, undefined);
+    assert.equal(pose(props(binding([["chassis"], ["mast"]]), 1e-6), still).scale, undefined);
   });
 
   test("brings the nearest sweep with the miss where the joints cannot keep the volume", (): void => {
@@ -109,9 +109,9 @@ describe("poseBoundSweep", (): void => {
     // however far that joint closes, the section at the other end keeps the volume above the rest.
     const far = (bone: string): IPoseSweepMotionResult => ({
       rotation: IDENTITY,
-      apply: (p: IAutoMovieVector3): IAutoMovieVector3 => (bone === "hips" ? p : { ...p, y: 1000 * p.y }),
+      apply: (p: IAutoMovieVector3): IAutoMovieVector3 => (bone === "chassis" ? p : { ...p, y: 1000 * p.y }),
     });
-    const result = poseBoundSweep(props(binding([["hips"], ["hips", "spine"]]), 1e-6), far);
+    const result = poseBoundSweep(props(binding([["chassis"], ["chassis", "mast"]]), 1e-6), far);
     assert.ok(!result.success);
     assert.equal(result.errors.length, 1);
     assert.ok((result.errors[0]!.value as number) > 1);
@@ -121,9 +121,9 @@ describe("poseBoundSweep", (): void => {
 
   test("refuses a binding that does not match the spine or stations", (): void => {
     assert.throws(
-      () => poseBoundSweep({ ...props(binding([["hips"], ["spine"]])), binding: { ...binding([["hips"], ["spine"]]), points: ["hips"] } }, still),
+      () => poseBoundSweep({ ...props(binding([["chassis"], ["mast"]])), binding: { ...binding([["chassis"], ["mast"]]), points: ["chassis"] } }, still),
       /sweep binding needs one joint per spine point/,
     );
-    assert.throws(() => poseBoundSweep(props(binding([["hips"]])), still), /sweep binding needs the joints of every station/);
+    assert.throws(() => poseBoundSweep(props(binding([["chassis"]])), still), /sweep binding needs the joints of every station/);
   });
 });
