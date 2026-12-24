@@ -14,11 +14,10 @@ import type {
   IAutoMovieSkinRig,
 } from "@automovie/interface";
 
-import { HUMAN_LEAST_SHIFT } from "../skin-rig/HUMAN_LEAST_SHIFT";
 import { skinShapeSteps } from "../skin-rig/archive/skinShapeSteps";
+import { leastHumanShift } from "../skin-rig/leastHumanShift";
 import { listLinkParents } from "../skin-rig/listLinkParents";
 import { prepareHumanSkinPoser } from "../skin-rig/prepareHumanSkinPoser";
-import { HUMAN_CONTACT_MARGIN } from "./HUMAN_CONTACT_MARGIN";
 import { HUMAN_CONTACT_WORK } from "./HUMAN_CONTACT_WORK";
 import type { IHumanContactBakeContext } from "./IHumanContactBakeContext";
 import type { IHumanContactBakeJob } from "./IHumanContactBakeJob";
@@ -28,6 +27,7 @@ import type { IHumanContactSampleResult } from "./IHumanContactSampleResult";
 import type { IHumanImplicitContact } from "./IHumanImplicitContact";
 import type { IHumanWorkDivision } from "./IHumanWorkDivision";
 import { carryHumanLinks } from "./carryHumanLinks";
+import { humanContactClearance } from "./humanContactClearance";
 import { readHumanSelfContactRegions } from "./readHumanSelfContactRegions";
 
 /**
@@ -44,12 +44,14 @@ import { readHumanSelfContactRegions } from "./readHumanSelfContactRegions";
  * regions together by one angle, so their contact is baked over that angle.
  * Every other contact depends on more than one angle and is resolved per pose.
  * Each baked contact is sampled from rest to the end of each side on which the
- * joint folds, until linear interpolation between samples stays within `TOLERANCE`.
+ * joint folds, until linear interpolation between samples stays within half the clearance, so that
+ * it carries neither side across the crease.
  *
  * @param input.mesh The body mesh, skinned, with its rest normals and the
  *   targets preparation gave it so far.
  * @param input.rig The rig that the skin follows. Its joints say how far each
  *   link bends.
+ * @param input.accuracy Greatest error of a point of the drawn skin that is allowed, metres.
  * @param input.divide Do the fields and the samples in several threads. The
  *   result is the same.
  * @param input.onProgress Reports entry to region selection, field fitting,
@@ -63,10 +65,13 @@ export function prepareHumanImplicitContact(input: {
   coordinates: ArrayLike<number>;
   owners: readonly string[];
   lining: ReadonlySet<string>;
+  accuracy: number;
   divide?: IHumanWorkDivision;
   onProgress?: (part: string) => void;
 }): IHumanImplicitContact {
   const { mesh, rig } = input;
+  const clearance: number = humanContactClearance(input.accuracy);
+  const leastShift: number = leastHumanShift(input.accuracy);
   const skin: IAutoMovieMeshSkin | null = mesh.skin;
   if (skin === null || mesh.normals === null)
     throw new Error("Implicit contact needs a skinned mesh with normals.");
@@ -208,7 +213,7 @@ export function prepareHumanImplicitContact(input: {
     regions,
     carriers: names,
     vertexRegions: finalVertexRegions,
-    clearance: CLEARANCE,
+    clearance,
   };
 
   const targets: IAutoMovieMeshMorphTarget[] = [];
@@ -233,7 +238,7 @@ export function prepareHumanImplicitContact(input: {
     regions,
     carriers: names,
     vertexRegions: base.vertexRegions,
-    clearance: CLEARANCE,
+    clearance,
     rig,
     jobs,
   };
@@ -253,7 +258,7 @@ export function prepareHumanImplicitContact(input: {
       ): AutoMovieGeometryImplicitSkinning.IInBetweenSpec => ({
         from,
         to,
-        tolerance: TOLERANCE,
+        tolerance: clearance / 2,
         limit: SAMPLES,
       })),
       (requests): IHumanContactSampleResult[] =>
@@ -278,7 +283,7 @@ export function prepareHumanImplicitContact(input: {
         const x: number = sample.shifts[3 * i]!;
         const y: number = sample.shifts[3 * i + 1]!;
         const z: number = sample.shifts[3 * i + 2]!;
-        if (Math.hypot(stored(x), stored(y), stored(z)) <= HUMAN_LEAST_SHIFT) continue;
+        if (Math.hypot(stored(x), stored(y), stored(z)) <= leastShift) continue;
         indices.push(sample.vertices[i]!);
         positions.push(x, y, z);
       }
@@ -520,19 +525,6 @@ function declarePairs(
  * only stretch and shorten the skin across them.
  */
 const FOLD: number = 40;
-
-/**
- * Own: each side stops half the contact tolerance short of the crease, so the
- * two sides stay within `REFINEMENT` of each other and read as touching.
- */
-const CLEARANCE: number = HUMAN_CONTACT_MARGIN / 2;
-
-/**
- * Own: baked in-betweens interpolate the contact within half the clearance,
- * inside the `REFINEMENT` the issue allows, so interpolation cannot carry
- * either side across the crease.
- */
-const TOLERANCE: number = CLEARANCE / 2;
 
 /** Own: at most this many in-betweens per baked joint. */
 const SAMPLES: number = 24;

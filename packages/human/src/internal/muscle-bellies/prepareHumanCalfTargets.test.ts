@@ -6,6 +6,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { HUMAN_SKIN_ACCURACY } from "../skin-rig/HUMAN_SKIN_ACCURACY";
 import { HUMAN_CALF_BELLIES } from "./HUMAN_CALF_BELLIES";
 import type { IHumanMuscleBelly } from "./IHumanMuscleBelly";
 import { liftHumanMuscleBelly } from "./liftHumanMuscleBelly";
@@ -15,7 +16,7 @@ import { readHumanBellySection } from "./readHumanBellySection";
 const AROUND: number = 48;
 const ALONG: number = 60;
 
-/** Two upright tubes about the shins, closed at both ends, `size` times as large. */
+/** Two upright tubes about the shins, closed at both ends, `size` times as large and as coarse. */
 function legs(size: number): Parameters<typeof prepareHumanCalfTargets>[0] {
   const positions: number[] = [];
   const normals: number[] = [];
@@ -36,7 +37,7 @@ function legs(size: number): Parameters<typeof prepareHumanCalfTargets>[0] {
     jointPositions.set(`${side}LowerLeg`, [0, size * 0.48, size * z]);
     jointPositions.set(`${side}Toes`, [size * 0.15, 0, size * z]);
   }
-  return { positions, normals, indices, jointPositions };
+  return { positions, normals, indices, jointPositions, accuracy: size * HUMAN_SKIN_ACCURACY };
 }
 
 function dense(target: IAutoMovieMeshMorphTarget, count: number): number[] {
@@ -124,8 +125,7 @@ test("the two legs answer as reflections and a larger leg in proportion", (): vo
       for (let k: number = 0; k < 3; ++k) {
         const own: number = once![b]![3 * v + k]!;
         assert.ok(Math.abs(own - (k === 2 ? -1 : 1) * once![b + 3]![3 * other + k]!) < 1e-9);
-        // A shift under the stored limit on the small leg may be kept on the large one.
-        assert.ok(Math.abs(2 * own - twice![b]![3 * v + k]!) < 2.1e-5);
+        assert.ok(Math.abs(2 * own - twice![b]![3 * v + k]!) < 1e-9);
       }
     }
 });

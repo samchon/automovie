@@ -45,13 +45,13 @@ describe("moveHumanFaceSkin", (): void => {
     near(shiftOf("mouthFunnel", sheet.find(1508, 24, 1)), shiftOf("mouthFunnel", sheet.find(1508, 24, -1)), 0.001);
   });
 
-  test("moves a smaller face by smaller shifts", (): void => {
-    const small: ReturnType<typeof createHumanFaceSheet> = createHumanFaceSheet(0.8);
+  test("moves a face a tenth as large, to a tenth of the error, by a tenth of the shifts", (): void => {
+    const small: ReturnType<typeof createHumanFaceSheet> = createHumanFaceSheet(0.1);
     const target: IAutoMovieMeshMorphTarget = byName(
       moveHumanFaceSkin({ ...small, mobility: whole }, []),
     ).get("mouthStretchRight")!;
     Array.from(target.indices!).forEach((v: number, n: number): void => {
-      near([0, 1, 2].map((k: number): number => target.positions[3 * n + k]! / 0.8), shiftOf("mouthStretchRight", v), 1e-6);
+      near([0, 1, 2].map((k: number): number => target.positions[3 * n + k]! / 0.1), shiftOf("mouthStretchRight", v), 1e-6);
     });
   });
 

@@ -1,5 +1,6 @@
 import type { IHumanFaceRegion } from "../../face-motion/IHumanFaceRegion";
 import type { IHumanFaceStations } from "../../face-motion/IHumanFaceStations";
+import { HUMAN_SKIN_ACCURACY } from "../../skin-rig/HUMAN_SKIN_ACCURACY";
 import { createHumanSkinTubeFace } from "./createHumanSkinTubeFace";
 
 /**
@@ -8,13 +9,14 @@ import { createHumanSkinTubeFace } from "./createHumanSkinTubeFace";
  * of the mouth. The points of the left half follow those of the right in the same order.
  *
  * @param scale Size of the head.
- * @returns The skin, the stations and a finder of the point nearest to a place in millimetres before
+ * @returns The skin, the stations, an accuracy in proportion and a finder of the point nearest to a place in millimetres before
  *   the scale, on one lip if it is given.
  */
 export function createHumanFaceSheet(scale: number = 1): {
   region: IHumanFaceRegion;
   positions: Float64Array;
   stations: IHumanFaceStations;
+  accuracy: number;
   find: (y: number, z: number, lip?: 1 | -1) => number;
 } {
   const stations: IHumanFaceStations = createHumanSkinTubeFace(scale).faceLandmarks;
@@ -41,6 +43,7 @@ export function createHumanFaceSheet(scale: number = 1): {
     },
     positions: Float64Array.from(points, (p: number): number => p * scale / 1000),
     stations,
+    accuracy: scale * HUMAN_SKIN_ACCURACY,
     find: (y: number, z: number, lip?: 1 | -1): number => {
       let nearest: number = Infinity;
       let found: number = -1;

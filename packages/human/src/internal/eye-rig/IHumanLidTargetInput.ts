@@ -8,6 +8,8 @@ import type { IHumanLidRig } from "./IHumanLidRig";
 
 /** The skin, gaze and helper inputs shared by all lid corrective poses. */
 export interface IHumanLidTargetInput {
+  /** Greatest error of a point of the drawn skin that is allowed, metres. */
+  accuracy: number;
   rig: IHumanLidRig;
   /** The rig of the whole skin, which has the lids. */
   skin: IHumanSkinPoser;

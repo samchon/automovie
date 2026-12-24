@@ -3,9 +3,9 @@ import type {
   IAutoMovieMeshMorphTarget,
 } from "@automovie/interface";
 
-import { HUMAN_LEAST_SHIFT } from "./HUMAN_LEAST_SHIFT";
 import { HUMAN_LIP_CLOSURE } from "./HUMAN_LIP_CLOSURE";
 import type { IHumanMouthTargetInput } from "./IHumanMouthTargetInput";
+import { leastHumanShift } from "./leastHumanShift";
 import { weighHumanExpression } from "./weighHumanExpression";
 
 /**
@@ -37,6 +37,7 @@ export function prepareHumanMouthTargets(
   input: IHumanMouthTargetInput,
 ): IAutoMovieMeshMorphTarget[] {
   const { seal, positions, shape, jaw }: IHumanMouthTargetInput = input;
+  const leastShift: number = leastHumanShift(input.accuracy);
   const posed: Float64Array = Float64Array.from(positions);
   const shift: Float64Array = new Float64Array(positions.length);
   const parting: Float64Array = new Float64Array(3 * seal.vertices.length);
@@ -123,7 +124,7 @@ export function prepareHumanMouthTargets(
     const back: number[] = [0, 0, 0];
     seal.vertices.forEach((v: number, i: number): void => {
       const own: number[] = [parting[3 * i]!, parting[3 * i + 1]!, parting[3 * i + 2]!];
-      if (Math.hypot(...own) <= HUMAN_LEAST_SHIFT) return;
+      if (Math.hypot(...own) <= leastShift) return;
       if (turnBack) turnBack(v, own, back);
       moved.add(v);
       for (let axis: number = 0; axis < 3; ++axis)
@@ -141,7 +142,7 @@ export function prepareHumanMouthTargets(
     }
     let own: IAutoMovieMeshMorphTarget = target;
     add(target);
-    if (seal.crossing(posed) > HUMAN_LEAST_SHIFT) {
+    if (seal.crossing(posed) > leastShift) {
       const moved: Set<number> = new Set();
       seal.part(posed, parting);
       carry(target, 1, moved);

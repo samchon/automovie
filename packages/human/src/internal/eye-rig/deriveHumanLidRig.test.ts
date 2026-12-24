@@ -21,6 +21,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { HUMAN_SKIN_ACCURACY } from "../skin-rig/HUMAN_SKIN_ACCURACY";
 import type { IHumanBone } from "../skin-rig/IHumanBone";
 import type { IHumanDerivedSkinRig } from "../skin-rig/IHumanDerivedSkinRig";
 import type { IHumanHelper } from "../skin-rig/IHumanHelper";
@@ -796,6 +797,7 @@ describe("deriveHumanLidRig", (): void => {
     const blinkShift: AutoMovieVector3Tuple = [-0.0011, 0.0007, 0.0009];
     const skin: IHumanSkinPoser = skinOf(rig, lids, [blinkName]);
     const targets: IAutoMovieMeshMorphTarget[] = prepareHumanLidTargets({
+      accuracy: HUMAN_SKIN_ACCURACY,
       rig: { ...lids, sides: [side] },
       skin,
       positions,
@@ -878,6 +880,7 @@ describe("deriveHumanLidRig", (): void => {
     const name: string = side.eye === "leftEye" ? "eyeBlinkLeft" : "eyeBlinkRight";
     const skin: IHumanSkinPoser = skinOf(rig, lids, [name]);
     const targets: IAutoMovieMeshMorphTarget[] = prepareHumanLidTargets({
+      accuracy: HUMAN_SKIN_ACCURACY,
       rig: {
         ...lids,
         sides: [{ ...side, vertices: [0], gaps: new Float64Array([0.0002]) }],
@@ -1233,6 +1236,7 @@ describe("deriveHumanLidRig", (): void => {
     );
     let stored: number = 0;
     const targets: IAutoMovieMeshMorphTarget[] = prepareHumanLidTargets({
+      accuracy: HUMAN_SKIN_ACCURACY,
       rig: lids,
       skin: rigOfSkin,
       positions,
@@ -1336,6 +1340,7 @@ describe("deriveHumanLidRig", (): void => {
       Int32Array.from({ length: count }, (_: unknown, i: number): number => i),
     );
     const targets: IAutoMovieMeshMorphTarget[] = prepareHumanLidTargets({
+      accuracy: HUMAN_SKIN_ACCURACY,
       rig: lids, skin: rigOfSkin, positions, palette, boneIndices, weights,
       carried, gaze: humanGazeJoints(),
       // Store sparse shifts directly. These checks read positions only.

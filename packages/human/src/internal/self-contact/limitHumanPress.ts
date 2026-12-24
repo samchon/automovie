@@ -1,9 +1,9 @@
-import { HUMAN_PRESS_ACCURACY } from "./HUMAN_PRESS_ACCURACY";
+import { HUMAN_SKIN_ACCURACY } from "../skin-rig/HUMAN_SKIN_ACCURACY";
 import type { IHumanTissue } from "./IHumanTissue";
 
 /**
  * How deep two parts may press into each other: what the tissue of both gives
- * way, and the accuracy of the reading.
+ * way, and the accuracy of the drawn skin.
  *
  * Bone on bone gives nothing, a palm on a belly much, whichever parts they are.
  *
@@ -17,6 +17,6 @@ export function limitHumanPress(
   return (
     first.share * first.thickness +
     second.share * second.thickness +
-    HUMAN_PRESS_ACCURACY
+    HUMAN_SKIN_ACCURACY
   );
 }

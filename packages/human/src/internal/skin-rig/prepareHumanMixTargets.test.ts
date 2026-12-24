@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { createHumanFoldSheet } from "../test/skin-rig/createHumanFoldSheet";
+import { HUMAN_SKIN_ACCURACY } from "./HUMAN_SKIN_ACCURACY";
 import { prepareHumanMixTargets } from "./prepareHumanMixTargets";
 import { prepareHumanSkinPoser } from "./prepareHumanSkinPoser";
 import { weighHumanExpression } from "./weighHumanExpression";
@@ -28,6 +29,7 @@ function correct(
   const weights: number[] = new Array<number>(4 * COUNT).fill(0);
   for (let v: number = 0; v < COUNT; ++v) weights[4 * v] = 1;
   const correctives: IAutoMovieMeshMorphTarget[] = prepareHumanMixTargets({
+    accuracy: HUMAN_SKIN_ACCURACY,
     mesh: {
       positions: SHEET.positions, normals: SHEET.normals, indices: SHEET.indices, uvs: null, targets,
       skin: { joints: ["head"], method: "linear", boneIndices: new Array<number>(4 * COUNT).fill(0), weights },

@@ -62,7 +62,7 @@ export function prepareHumanFaceSkin(
   { lap, onSubStage: emitSubStage }: IHumanSkinStageObserver,
 ): IHumanFaceSkin {
   const {
-    mesh, normals, coincident, rig, helpers, correctives, eyeMeshes,
+    accuracy, mesh, normals, coincident, rig, helpers, correctives, eyeMeshes,
     jaw, jawFrame, mouth, faceLandmarks, gains, gaze,
   } = input;
   const { positions, indices } = mesh;
@@ -255,7 +255,7 @@ export function prepareHumanFaceSkin(
 
   // The base of the tongue slides with every one of these jaw motions.
   const slides: ReturnType<typeof deriveHumanTongueSlides> =
-    deriveHumanTongueSlides(jaw.channels, jawFrame.rotation);
+    deriveHumanTongueSlides(jaw.channels, jawFrame.rotation, accuracy);
 
   const skeleton: IHumanSkeleton = {
     ...rig.skeleton,
@@ -279,6 +279,7 @@ export function prepareHumanFaceSkin(
     HUMAN_EYE_POCKET_OWNERS.has(name),
   );
   const carried: IAutoMovieMeshMorphTarget[] = moveHumanFaceSkin({
+    accuracy,
     region,
     positions,
     stations: faceLandmarks,
@@ -359,6 +360,7 @@ export function prepareHumanFaceSkin(
     lids === null
       ? []
       : prepareHumanLidTargets({
+          accuracy,
           rig: lids,
           skin: skinPoser,
           positions,
@@ -416,6 +418,7 @@ export function prepareHumanFaceSkin(
 
   const { face, articulation }: IHumanJawTargets =
     prepareHumanJawTargets({
+      accuracy,
       face: carried.filter(
         (t: IAutoMovieMeshMorphTarget): boolean =>
           !lids?.sides.some(
@@ -469,6 +472,7 @@ export function prepareHumanFaceSkin(
   const expressions: IAutoMovieMeshMorphTarget[] = seal === null
     ? face
     : prepareHumanMouthTargets({
+        accuracy,
         seal,
         positions,
         face,
@@ -514,6 +518,7 @@ export function prepareHumanFaceSkin(
   const mixed: IAutoMovieMeshMorphTarget[] = targets.length === 0
     ? []
     : prepareHumanMixTargets({
+        accuracy,
         mesh: { ...boundMesh, targets },
         rig: skinPoser,
         channels: jaw.channels.map(

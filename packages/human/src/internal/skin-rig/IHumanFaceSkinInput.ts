@@ -16,6 +16,9 @@ export interface IHumanFaceSkinInput extends Pick<
   IPrepareHumanSkinOptions,
   "mouth" | "faceLandmarks" | "gains"
 > {
+  /** Greatest error of a point of the drawn skin that is allowed, metres. */
+  readonly accuracy: number;
+
   /** The skin at rest, metres, with its owner charts. */
   readonly mesh: Pick<IAutoMovieConstructionRealization.IMesh, "positions" | "indices" | "coordinates" | "owners">;
 

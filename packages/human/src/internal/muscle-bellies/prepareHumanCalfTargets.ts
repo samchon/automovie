@@ -7,7 +7,7 @@ import type {
   IAutoMovieMeshMorphTarget,
 } from "@automovie/interface";
 
-import { HUMAN_LEAST_SHIFT } from "../skin-rig/HUMAN_LEAST_SHIFT";
+import { leastHumanShift } from "../skin-rig/leastHumanShift";
 import { HUMAN_CALF_BELLIES } from "./HUMAN_CALF_BELLIES";
 import type { IHumanMuscleBelly } from "./IHumanMuscleBelly";
 import { liftHumanMuscleBelly } from "./liftHumanMuscleBelly";
@@ -37,7 +37,7 @@ const [ANKLE, KNEE]: readonly [number, number] = [0.085, 0.94];
  * moves volume and adds none.
  *
  * @param skin The rest skin and its joints, in metres, +Z to the wearer's
- *   right.
+ *   right, and the greatest error of a point that is allowed, metres.
  * @returns The targets, none on a leg without skin round its shin.
  * @reference Humanoit ab8ca9cfab (MIT), `src/extremities/lower-leg.js`,
  *   `bindLeg`, and `calf-fibres.js`, `calfFibres`. Each target is balanced by
@@ -48,6 +48,7 @@ export function prepareHumanCalfTargets(skin: {
   normals: ArrayLike<number>;
   indices: ArrayLike<number>;
   jointPositions: ReadonlyMap<string, AutoMovieVector3Tuple>;
+  accuracy: number;
 }): IAutoMovieMeshMorphTarget[] {
   return (["left", "right"] as const).flatMap(
     (side: "left" | "right"): IAutoMovieMeshMorphTarget[] => legOf(skin, side),
@@ -180,6 +181,7 @@ function legOf(
   const shape: ReturnType<typeof AutoMovieGeometryMeshInspectionOperations.prepareMorphTargetShape> =
     AutoMovieGeometryMeshInspectionOperations.prepareMorphTargetShape(skin);
   const shift: Float64Array = new Float64Array(positions.length);
+  const leastShift: number = leastHumanShift(skin.accuracy);
   return HUMAN_CALF_BELLIES.map((
     belly: IHumanMuscleBelly,
   ): IAutoMovieMeshMorphTarget => {
@@ -193,7 +195,7 @@ function legOf(
     const moved: number[] = [];
     for (const [v, { a, b, balance }] of points) {
       const own: number = lifts.get(v)! - (balance * added) / whole;
-      if (Math.abs(own) < HUMAN_LEAST_SHIFT) continue;
+      if (Math.abs(own) < leastShift) continue;
       moved.push(v);
       for (let k: number = 0; k < 3; ++k)
         shift[3 * v + k] = own * (a * out[k]! + b * front[k]!);

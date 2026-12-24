@@ -41,8 +41,8 @@ import type { IHumanSkinWeightBinding } from "./IHumanSkinWeightBinding";
 import type { IRegisteredHumanConstruction } from "./IRegisteredHumanConstruction";
 import { admitHumanSkinRows } from "./admitHumanSkinRows";
 import { alignHumanSkinJoints } from "./alignHumanSkinJoints";
-import { HUMAN_LEAST_SHIFT } from "./HUMAN_LEAST_SHIFT";
 import { HUMAN_MOUTH_LINING_OWNERS } from "./HUMAN_MOUTH_LINING_OWNERS";
+import { HUMAN_SKIN_ACCURACY } from "./HUMAN_SKIN_ACCURACY";
 import type { IHumanDerivedSkinRig } from "./IHumanDerivedSkinRig";
 import type { IHumanFaceSkin } from "./IHumanFaceSkin";
 import type { IHumanFaceSkinInput } from "./IHumanFaceSkinInput";
@@ -61,6 +61,7 @@ import { compactHumanSkin } from "./compactHumanSkin";
 import { deriveHumanJawRig } from "./deriveHumanJawRig";
 import { deriveHumanSkinSkeleton } from "./deriveHumanSkinSkeleton";
 import { deriveHumanTongueRig } from "./deriveHumanTongueRig";
+import { leastHumanShift } from "./leastHumanShift";
 import { placeHumanBones } from "./placeHumanBones";
 import { prepareHumanFaceSkin } from "./prepareHumanFaceSkin";
 import { prepareHumanSkinPoser } from "./prepareHumanSkinPoser";
@@ -86,6 +87,7 @@ export function prepareHumanSkin(
 ): IAutoMovieHumanPreparedSkin {
   const { mesh: source, options } = construction;
   const revision: string = options.revision ?? "default";
+  const accuracy: number = options.accuracy ?? HUMAN_SKIN_ACCURACY;
   const stages: IAutoMovieHumanSkinPreparationStage[] = [];
   let clock: number = performance.now();
   function lap(stage: AutoMovieHumanSkinPreparationStageName): void {
@@ -264,6 +266,7 @@ export function prepareHumanSkin(
     "face",
     (input: IHumanFaceSkinInput): IHumanFaceSkin => prepareHumanFaceSkin(input, observer),
     {
+      accuracy,
       mesh: { positions, indices, coordinates: mesh.coordinates, owners: mesh.owners },
       normals,
       coincident,
@@ -326,6 +329,7 @@ export function prepareHumanSkin(
       coordinates: mesh.coordinates,
       owners: mesh.owners,
       lining: HUMAN_MOUTH_LINING_OWNERS,
+      accuracy,
     };
     return keep("contact", run, input);
   }
@@ -336,6 +340,7 @@ export function prepareHumanSkin(
       normals,
       indices,
       jointPositions: rig.jointPositions,
+      accuracy,
     }),
   ];
   lap("faceUnits");
@@ -349,7 +354,7 @@ export function prepareHumanSkin(
   const shifts: IMouthSlide[] = jaw.channels
     .filter(
       (channel: IHumanJawRig.IMotion): boolean =>
-        Math.hypot(...channel.residual) > HUMAN_LEAST_SHIFT,
+        Math.hypot(...channel.residual) > leastHumanShift(accuracy),
     )
     .map(
       (channel: IHumanJawRig.IMotion): IMouthSlide => {

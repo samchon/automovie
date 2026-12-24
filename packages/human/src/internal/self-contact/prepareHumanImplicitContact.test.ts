@@ -16,11 +16,13 @@ import type {
 } from "@automovie/interface";
 import { test } from "vitest";
 
+import { HUMAN_SKIN_ACCURACY } from "../skin-rig/HUMAN_SKIN_ACCURACY";
 import type { IHumanSkinPoser } from "../skin-rig/IHumanSkinPoser";
+import { leastHumanShift } from "../skin-rig/leastHumanShift";
 import { prepareHumanSkinPoser } from "../skin-rig/prepareHumanSkinPoser";
 import { createHumanHingeRig } from "../test/skin-rig/createHumanHingeRig";
 import { bindHumanTube } from "../test/skin-rig/bindHumanTube";
-import { HUMAN_CONTACT_MARGIN } from "./HUMAN_CONTACT_MARGIN";
+import { humanContactClearance } from "./humanContactClearance";
 import { prepareHumanImplicitContact } from "./prepareHumanImplicitContact";
 
 test("baked elbow flexion matches the crease and preserves the neutral arm", (): void => {
@@ -73,6 +75,7 @@ test("baked elbow flexion matches the crease and preserves the neutral arm", ():
     coordinates: new Float64Array(positions.length),
     owners: ["arm"],
     lining: new Set(),
+    accuracy: HUMAN_SKIN_ACCURACY,
   });
   assert.equal(contact, null);
   assert.ok(targets.length > 0);
@@ -105,7 +108,7 @@ test("baked elbow flexion matches the crease and preserves the neutral arm", ():
       restNormals: mesh.normals,
       vertexRegions,
       pairs: [[1, 0]],
-      clearance: HUMAN_CONTACT_MARGIN / 2,
+      clearance: humanContactClearance(HUMAN_SKIN_ACCURACY),
     });
   const read: ReturnType<typeof RigPose.prepareShapeWeights> =
     RigPose.prepareShapeWeights(targets, poser);
@@ -148,7 +151,7 @@ test("baked elbow flexion matches the crease and preserves the neutral arm", ():
         actual[v + 2]! - expected[v + 2]!,
       );
       assert.ok(
-        error <= HUMAN_CONTACT_MARGIN / 4,
+        error <= humanContactClearance(HUMAN_SKIN_ACCURACY) / 2,
         `vertex ${v / 3} at ${flexion} degrees: ${error} m`,
       );
     }
@@ -223,7 +226,7 @@ test("baked contact excludes sub-threshold rest offsets from sparse supports", (
     for (let k: number = 0; k < p.length; k += 3) {
       const shift: number = Math.hypot(p[k]!, p[k + 1]!, p[k + 2]!);
       assert.ok(
-        shift > 1e-5,
+        shift > leastHumanShift(HUMAN_SKIN_ACCURACY),
         `${target.name} at ${target.indices[k / 3]} stores ${shift} m`,
       );
     }
@@ -302,6 +305,7 @@ test("head contact field does not let a recurved jaw child cull the face and for
     coordinates: new Float64Array(positions.length),
     owners: ["body"],
     lining: new Set(),
+    accuracy: HUMAN_SKIN_ACCURACY,
   });
   assert.ok(contact !== null);
   const headIdx: number = contact.carriers.indexOf("head");

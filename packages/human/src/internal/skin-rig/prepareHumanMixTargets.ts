@@ -9,10 +9,10 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_FACE_BASE_CHANNELS } from "../face-channels/HUMAN_FACE_BASE_CHANNELS";
-import { HUMAN_LEAST_SHIFT } from "./HUMAN_LEAST_SHIFT";
 import type { IHumanMixTargetInput } from "./IHumanMixTargetInput";
 import type { IHumanPlacedRig } from "./IHumanPlacedRig";
 import type { IHumanSkinOpening } from "./IHumanSkinOpening";
+import { leastHumanShift } from "./leastHumanShift";
 import { prepareHumanSkinOpening } from "./prepareHumanSkinOpening";
 import { prepareHumanSkinTurnBack } from "./prepareHumanSkinTurnBack";
 import { weighHumanExpression } from "./weighHumanExpression";
@@ -33,7 +33,7 @@ import { weighHumanExpression } from "./weighHumanExpression";
  * The sum of two poses tells which pairs need a look, and only those are posed
  * with the pairs that raise a target neither raises alone.
  * A corrective that leaves more than half of the turned skin is not worth its
- * place. A pair counts from `TURNED` on.
+ * place. A pair counts from the area on that a square of ten times the accuracy has.
  *
  * @reference J. P. Lewis, K. Anjyo, T. Rhee, M. Zhang, F. Pighin and Z. Deng,
  *   Practice and Theory of Blendshape Facial Models, Eurographics 2014 STAR,
@@ -45,6 +45,8 @@ export function prepareHumanMixTargets(
   input: IHumanMixTargetInput,
 ): IAutoMovieMeshMorphTarget[] {
   const { mesh, rig: { poser, rest: restBones, place: placeRig }, coincident, shape }: IHumanMixTargetInput = input;
+  const leastShift: number = leastHumanShift(input.accuracy);
+  const leastTurned: number = (10 * input.accuracy) ** 2;
   const targets: IAutoMovieMeshMorphTarget[] = [...(mesh.targets ?? [])];
   const opening: IHumanSkinOpening = prepareHumanSkinOpening({
     positions: mesh.positions,
@@ -129,7 +131,7 @@ export function prepareHumanMixTargets(
     for (let v: number = 0; v < moved.length; ++v)
       if (Math.hypot(
         skin[3 * v]! - rest[3 * v]!, skin[3 * v + 1]! - rest[3 * v + 1]!, skin[3 * v + 2]! - rest[3 * v + 2]!,
-      ) > HUMAN_LEAST_SHIFT) moved[coincident[v]!] = 1;
+      ) > leastShift) moved[coincident[v]!] = 1;
     return {
       names,
       skin,
@@ -201,12 +203,12 @@ export function prepareHumanMixTargets(
       if (a.names[0]!.startsWith(JAW) && b.names[0]!.startsWith(JAW)) continue;
       const both: Int32Array = common(a.faces, b.faces);
       const parts: IHumanSkinOpening.IPair = [a.skin, b.skin];
-      if (opening.turned(null, parts, both) < LOOK && !raiseTogether(a, b))
+      if (opening.turned(null, parts, both) < LOOK * leastTurned && !raiseTogether(a, b))
         continue;
       const names: string[] = [...a.names, ...b.names];
       const { skin, placed: { bones }, morphs }: IPose = pose(names);
       const before: number = opening.turned(skin, parts, both);
-      if (before < TURNED) continue;
+      if (before < leastTurned) continue;
       const shifts: Map<number, AutoMovieVector3Tuple> = opening.open(
         skin,
         parts,
@@ -215,7 +217,7 @@ export function prepareHumanMixTargets(
       const opened: Float64Array = Float64Array.from(skin);
       const moved: number[] = [];
       for (const [first, shift] of shifts) {
-        if (Math.hypot(...shift) <= HUMAN_LEAST_SHIFT) continue;
+        if (Math.hypot(...shift) <= leastShift) continue;
         for (const v of copies.get(first)!) {
           moved.push(v);
           for (let axis: number = 0; axis < 3; ++axis)
@@ -313,8 +315,5 @@ const JAW: string = "jaw";
 /** Channels that move the whole jaw or mouth to the left. They are no left half. */
 const SIDEWAYS: RegExp = /^(jaw|mouth)Left$/;
 
-/** Area that a pair turns over before it is corrected, square metres. */
-const TURNED: number = 1e-6;
-
-/** Area of the plain sum of two poses from which their mixture is posed, square metres. */
-const LOOK: number = 3e-7;
+/** Own: share of the least turned area from which the plain sum of two poses is worth posing. */
+const LOOK: number = 0.3;

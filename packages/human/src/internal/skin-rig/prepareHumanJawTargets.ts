@@ -6,12 +6,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_LEAST_SHIFT } from "./HUMAN_LEAST_SHIFT";
 import type { IHumanJawRig } from "./IHumanJawRig";
 import type { IHumanJawTargetInput } from "./IHumanJawTargetInput";
 import type { IHumanJawTargetShape } from "./IHumanJawTargetShape";
 import type { IHumanJawTargets } from "./IHumanJawTargets";
 import type { IHumanOralTransfer } from "./IHumanOralTransfer";
+import { leastHumanShift } from "./leastHumanShift";
 import { prepareHumanLipCompression } from "./prepareHumanLipCompression";
 import { prepareHumanLipOpening } from "./prepareHumanLipOpening";
 import { prepareHumanMandibularClearance } from "./prepareHumanMandibularClearance";
@@ -126,6 +126,7 @@ export function prepareHumanJawTargets(
   }
 
   const { jaw, positions, jawWeights, onSubStage }: typeof input = input;
+  const leastShift: number = leastHumanShift(input.accuracy);
   const track: boolean = onSubStage !== undefined;
   const tArticulation: number = track ? performance.now() : 0;
   let oralTransferApplies: number = 0;
@@ -338,7 +339,7 @@ export function prepareHumanJawTargets(
         point[axis] = base[vOff + axis]! + soft[vOff + axis]! - joint[axis]!;
       solve(point, joint);
       const [jx, jy, jz]: number[] = joint;
-      if (Math.hypot(jx!, jy!, jz!) <= HUMAN_LEAST_SHIFT) continue;
+      if (Math.hypot(jx!, jy!, jz!) <= leastShift) continue;
       shift[vOff] = jx!;
       shift[vOff + 1] = jy!;
       shift[vOff + 2] = jz!;
@@ -517,7 +518,7 @@ export function prepareHumanJawTargets(
           const i: number = 3 * v;
           if (
             Math.hypot(soft[i]!, soft[i + 1]!, soft[i + 2]!) >=
-            HUMAN_LEAST_SHIFT
+            leastShift
           )
             moved.push(v);
         }

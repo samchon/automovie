@@ -4,6 +4,7 @@ import { describe, test } from "vitest";
 
 import type { AutoMovieQuaternionTuple, AutoMovieVector3Tuple } from "@automovie/interface";
 
+import { HUMAN_SKIN_ACCURACY } from "./HUMAN_SKIN_ACCURACY";
 import type { IHumanJawRig } from "./IHumanJawRig";
 import { deriveHumanTongueSlides } from "./deriveHumanTongueSlides";
 
@@ -23,7 +24,7 @@ describe("deriveHumanTongueSlides", (): void => {
   test("carries the residual slide under the turned jaw, whatever the bone's rest turn", (): void => {
     for (const rest of [0, 35]) {
       const frame: AutoMovieQuaternionTuple = Q.fromAxisAngle([0, 0, 1], rest);
-      const { motions } = deriveHumanTongueSlides(jaws, frame);
+      const { motions } = deriveHumanTongueSlides(jaws, frame, HUMAN_SKIN_ACCURACY);
       assert.deepEqual([...motions.keys()], ["jawOpen", "jawLeft", "jawRight"]);
       for (const { channel, flexion, residual } of jaws.slice(0, 3)) {
         const { joint, translation } = motions.get(channel)!;
@@ -39,7 +40,7 @@ describe("deriveHumanTongueSlides", (): void => {
   });
 
   test("ranges the base over every sum of the slides", (): void => {
-    const { motions, range } = deriveHumanTongueSlides(jaws, [0, 0, 0, 1]);
+    const { motions, range } = deriveHumanTongueSlides(jaws, [0, 0, 0, 1], HUMAN_SKIN_ACCURACY);
     const slides = [...motions.values()].map(({ translation }) => translation!);
     for (let mask = 0; mask < 8; ++mask)
       for (const axis of ["x", "y", "z"] as const) {

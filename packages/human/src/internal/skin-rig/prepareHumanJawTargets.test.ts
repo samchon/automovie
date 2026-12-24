@@ -8,6 +8,7 @@ import type {
   IAutoMovieMeshMorphTarget,
 } from "@automovie/interface";
 
+import { HUMAN_SKIN_ACCURACY } from "./HUMAN_SKIN_ACCURACY";
 import type { IHumanJawRig } from "./IHumanJawRig";
 import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFace";
 import { HUMAN_MOUTH_PRIOR_MUCOSA } from "../head/mouth-prior/HUMAN_MOUTH_PRIOR_MUCOSA";
@@ -223,6 +224,7 @@ describe("prepareHumanJawTargets", (): void => {
         positions: [-r, 0, 0, -r, 0, 0, -r, 0, 0], normals: null,
       };
       const { face }: ReturnType<typeof prepareHumanJawTargets> = prepareHumanJawTargets({
+        accuracy: HUMAN_SKIN_ACCURACY,
         jaw: { ...JAW, channels: [opening] },
         mouth, positions,
         indices: [0, 2, 1, 0, 3, 2, 0, 1, 3, 4, 5, 6],
@@ -250,6 +252,7 @@ describe("prepareHumanJawTargets", (): void => {
       name: "cheekPuff", indices: [0, 4], positions: [r, 0, 0, 0, 0, -r], normals: null,
     };
     const { face }: ReturnType<typeof prepareHumanJawTargets> = prepareHumanJawTargets({
+      accuracy: HUMAN_SKIN_ACCURACY,
       jaw: { ...JAW, channels: [JAW.channels[0]!] },
       mouth,
       positions: [
@@ -276,6 +279,7 @@ describe("prepareHumanJawTargets", (): void => {
       (z: number): number[] => [front, height, z * width],
     );
     const target: IAutoMovieMeshMorphTarget = prepareHumanJawTargets({
+      accuracy: HUMAN_SKIN_ACCURACY,
       jaw: JAW, positions,
       jawWeights: Float64Array.of(0, 1, 0, 0, 0, 1, 0, 1),
       mouth, lining: [],
@@ -302,6 +306,7 @@ describe("prepareHumanJawTargets", (): void => {
     const x: number = mouth.front / 1000;
     const y: number = mouth.stomion / 1000;
     const side: IAutoMovieMeshMorphTarget = prepareHumanJawTargets({
+      accuracy: HUMAN_SKIN_ACCURACY,
       jaw: JAW, mouth,
       positions: [x, y, 0, x, y, 0],
       jawWeights: Float64Array.of(0, 1),
@@ -322,6 +327,7 @@ describe("prepareHumanJawTargets", (): void => {
     ].map((x: number): number => x / 1000);
     const rimSides: Int8Array = Int8Array.of(-1, 0, 1);
     const input: Parameters<typeof prepareHumanJawTargets>[0] = {
+      accuracy: HUMAN_SKIN_ACCURACY,
       jaw: JAW,
       positions,
       jawWeights: Float64Array.of(1, 1, 0),
@@ -346,6 +352,7 @@ describe("prepareHumanJawTargets", (): void => {
     const { mouth }: ReturnType<typeof createHumanSkinTubeFace> = createHumanSkinTubeFace();
     const rest: number[] = [mouth.front / 1000, mouth.stomion / 1000, 0];
     const input: Parameters<typeof prepareHumanJawTargets>[0] = {
+      accuracy: HUMAN_SKIN_ACCURACY,
       jaw: JAW,
       positions: rest,
       jawWeights: Float64Array.of(1),
@@ -366,6 +373,7 @@ describe("prepareHumanJawTargets", (): void => {
 
   test("a fully jaw-weighted vertex reaches the channel's turn and slide under the joint's turn", (): void => {
     const left = prepareHumanJawTargets({
+      accuracy: HUMAN_SKIN_ACCURACY,
       jaw: JAW,
       positions: POSITIONS,
       jawWeights: WEIGHTS,
@@ -389,6 +397,7 @@ describe("prepareHumanJawTargets", (): void => {
     const normal: number[] = [0.48, 0.6, 0.64];
     const read: number[][][] = [];
     prepareHumanJawTargets({
+      accuracy: HUMAN_SKIN_ACCURACY,
       jaw: JAW,
       positions: POSITIONS,
       jawWeights: WEIGHTS,
@@ -418,6 +427,7 @@ describe("prepareHumanJawTargets", (): void => {
 
   test("a vertex without jaw weight stays where it is", (): void => {
     const left = prepareHumanJawTargets({
+      accuracy: HUMAN_SKIN_ACCURACY,
       jaw: JAW,
       positions: POSITIONS,
       jawWeights: WEIGHTS,
@@ -429,6 +439,7 @@ describe("prepareHumanJawTargets", (): void => {
 
   test("a vertex at half weight reaches the blend of the channel's motion", (): void => {
     const left = prepareHumanJawTargets({
+      accuracy: HUMAN_SKIN_ACCURACY,
       jaw: JAW,
       positions: POSITIONS,
       jawWeights: WEIGHTS,
@@ -454,6 +465,7 @@ describe("prepareHumanJawTargets", (): void => {
   test("the opening's target is a corrective driven by the jaw's flexion through the flexion limit", (): void => {
     const { mouth }: ReturnType<typeof createHumanSkinTubeFace> = createHumanSkinTubeFace();
     const [open] = prepareHumanJawTargets({
+      accuracy: HUMAN_SKIN_ACCURACY,
       jaw: JAW,
       positions: [mouth.front / 1000, mouth.stomion / 1000, 0, 0.09, 1.47, 0.01],
       jawWeights: Float64Array.of(1, 1),
@@ -477,7 +489,9 @@ describe("prepareHumanJawTargets", (): void => {
   test("skin and lining bound to the jaw ride its turn and leave the opening nothing to correct", (): void => {
     for (const lining of [[0], []])
       assert.deepEqual(
-        prepareHumanJawTargets({ jaw: JAW, positions: POSITIONS, jawWeights: WEIGHTS, lining, shape })
+        prepareHumanJawTargets({
+          accuracy: HUMAN_SKIN_ACCURACY, jaw: JAW, positions: POSITIONS, jawWeights: WEIGHTS, lining, shape,
+        })
           .articulation.map((target): string => target.name),
         ["jawLeft"],
       );
@@ -495,6 +509,7 @@ describe("prepareHumanJawTargets", (): void => {
       front, height, width,
     ];
     const target: IAutoMovieMeshMorphTarget = prepareHumanJawTargets({
+      accuracy: HUMAN_SKIN_ACCURACY,
       jaw: JAW,
       positions,
       jawWeights: Float64Array.of(0, 1, 0, 0),
@@ -535,6 +550,7 @@ describe("prepareHumanJawTargets", (): void => {
       front + 0.008, chinY, 0,
     ];
     const target: IAutoMovieMeshMorphTarget = prepareHumanJawTargets({
+      accuracy: HUMAN_SKIN_ACCURACY,
       jaw: JAW,
       positions,
       jawWeights: Float64Array.of(0, 1, 0, 0, 1),
@@ -585,6 +601,7 @@ describe("prepareHumanJawTargets", (): void => {
       front, height, zTest,
     ];
     const target: IAutoMovieMeshMorphTarget = prepareHumanJawTargets({
+      accuracy: HUMAN_SKIN_ACCURACY,
       jaw: JAW,
       positions,
       jawWeights: Float64Array.of(0, 1, 0, 0, 0, 1, 0, 1),
@@ -638,6 +655,7 @@ describe("prepareHumanJawTargets", (): void => {
 
     for (const liningField of [undefined, null] as const) {
       const { face }: ReturnType<typeof prepareHumanJawTargets> = prepareHumanJawTargets({
+        accuracy: HUMAN_SKIN_ACCURACY,
         jaw: { ...JAW, channels: [JAW.channels[0]!] },
         positions,
         indices,

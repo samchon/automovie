@@ -7,6 +7,8 @@ import type {
 } from "@automovie/interface";
 import { test } from "vitest";
 
+import { HUMAN_SKIN_ACCURACY } from "../skin-rig/HUMAN_SKIN_ACCURACY";
+import { leastHumanShift } from "../skin-rig/leastHumanShift";
 import { createHumanHingeRig } from "../test/skin-rig/createHumanHingeRig";
 import { HUMAN_CONTACT_WORK } from "./HUMAN_CONTACT_WORK";
 import type { IHumanWorkDivision } from "./IHumanWorkDivision";
@@ -135,6 +137,7 @@ function runContact(
     coordinates: new Float64Array(world.mesh.positions.length),
     owners: ["arm"],
     lining: new Set(),
+    accuracy: HUMAN_SKIN_ACCURACY,
     divide,
   });
   return { targets, steps };
@@ -157,6 +160,7 @@ test("work that nobody divides gives the same bake bitwise", (): void => {
     coordinates: new Float64Array(world.mesh.positions.length),
     owners: ["arm"],
     lining: new Set(),
+    accuracy: HUMAN_SKIN_ACCURACY,
   });
   assertSameTargets(targets, runContact(world, false).targets);
 });
@@ -172,7 +176,7 @@ test("both sides of a symmetric arm come out alike by the same calculation", ():
   assert.ok(left.length > 0);
   assert.equal(right.length, left.length);
   // A shift below the least that a target stores may fall away on one side.
-  const least: number = 1.1e-5;
+  const least: number = 1.1 * leastHumanShift(HUMAN_SKIN_ACCURACY);
   for (let k: number = 0; k < left.length; ++k) {
     const read = (target: IAutoMovieMeshMorphTarget, from: number, sign: number): Map<number, number[]> =>
       new Map(Array.from(target.indices!, (v: number, i: number): [number, number[]] => [

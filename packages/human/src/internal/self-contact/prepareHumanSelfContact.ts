@@ -9,15 +9,16 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_MOUTH_LINING_OWNERS } from "../skin-rig/HUMAN_MOUTH_LINING_OWNERS";
+import { HUMAN_SKIN_ACCURACY } from "../skin-rig/HUMAN_SKIN_ACCURACY";
 import { humanSkinPhysicalRows } from "../skin-rig/humanSkinPhysicalRows";
 import { listLinkParents } from "../skin-rig/listLinkParents";
-import { HUMAN_CONTACT_MARGIN } from "./HUMAN_CONTACT_MARGIN";
 import type { IHumanContactInspection } from "./IHumanContactInspection";
 import type { IHumanContactTrace } from "./IHumanContactTrace";
 import type { IHumanSelfContact } from "./IHumanSelfContact";
 import type { IHumanTissue } from "./IHumanTissue";
 import type { IHumanTissuePlace } from "./IHumanTissuePlace";
 import { carryHumanLinks } from "./carryHumanLinks";
+import { humanContactClearance } from "./humanContactClearance";
 import { inspectHumanContactNormals } from "./inspectHumanContactNormals";
 import { placeHumanPress } from "./placeHumanPress";
 import { prepareHumanTissue } from "./prepareHumanTissue";
@@ -144,7 +145,8 @@ export function prepareHumanSelfContact(
       regions,
       vertexRegions,
     },
-    HUMAN_CONTACT_MARGIN,
+    // Each side stops at the clearance, so two of them lie between faces that touch.
+    2 * (body.contact?.clearance ?? humanContactClearance(HUMAN_SKIN_ACCURACY)),
   );
   const tissueOf: (region: string, vertex: number) => IHumanTissue | null =
     prepareHumanTissue(prepared, positions, regions, vertexRegions);

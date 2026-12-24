@@ -17,8 +17,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_LEAST_SHIFT } from "../skin-rig/HUMAN_LEAST_SHIFT";
 import type { IHumanPlacedRig } from "../skin-rig/IHumanPlacedRig";
+import { leastHumanShift } from "../skin-rig/leastHumanShift";
 import { weighHumanExpression } from "../skin-rig/weighHumanExpression";
 import { HUMAN_LID_KEYS } from "./HUMAN_LID_KEYS";
 import { HUMAN_LID_LAW } from "./HUMAN_LID_LAW";
@@ -54,7 +54,7 @@ import { nameHumanLidGroup } from "./nameHumanLidGroup";
  * sample the channels of `listHumanLidKeyRows` at their own weights, with both
  * lids placed together, and each way of the gaze. Then sample the motions that act
  * together (`listHumanLidGroups`), pairs first, and keep the groups whose sum misses
- * the lids by more than `HUMAN_LID_KEYS.tolerance`. A larger group is sampled where
+ * the lids by more than the accuracy of the skin. A larger group is sampled where
  * every smaller one in it needed a shape. A channel that closes the lids alone closes
  * them whatever else asks of them, so its groups take its own lid angles where the
  * joints stop short of contact. Each key stores the residual shift by the inverse of
@@ -75,11 +75,13 @@ export function prepareHumanLidTargets(
 ): IAutoMovieMeshMorphTarget[] {
   const start: number = input.onSubStage === undefined ? 0 : performance.now();
   const {
+    accuracy,
     rig,
     skin: { poser, rest: restBones, place: placeRig },
     positions,
     onSubStage,
   }: IHumanLidTargetInput = input;
+  const leastShift: number = leastHumanShift(accuracy);
   let directTargets: number = 0;
   let drivenTargets: number = 0;
   let surfaceProjects: number = 0;
@@ -499,7 +501,7 @@ export function prepareHumanLidTargets(
         greatest = Math.max(greatest, far);
         if (
           far <=
-          (sample.conform === 1 || inSurfaceMask[v] === 1 ? 1e-9 : HUMAN_LEAST_SHIFT)
+          (sample.conform === 1 || inSurfaceMask[v] === 1 ? 1e-9 : leastShift)
         )
           continue;
         const vOff: number = 3 * v;
@@ -594,13 +596,13 @@ export function prepareHumanLidTargets(
       if (surface !== undefined && field.size !== 0) {
         if (onSubStage !== undefined) ++surfaceExtends;
         for (const [v, delta] of surface.extend(field)) {
-          if (Math.hypot(delta[0], delta[1], delta[2]) > HUMAN_LEAST_SHIFT)
+          if (Math.hypot(delta[0], delta[1], delta[2]) > leastShift)
             field.set(v, delta);
         }
       }
       const moved: number[] = [];
       for (const [v, [sx, sy, sz]] of field) {
-        if (Math.hypot(sx, sy, sz) <= HUMAN_LEAST_SHIFT) continue;
+        if (Math.hypot(sx, sy, sz) <= leastShift) continue;
         shift[3 * v] = sx;
         shift[3 * v + 1] = sy;
         shift[3 * v + 2] = sz;
@@ -723,7 +725,7 @@ export function prepareHumanLidTargets(
         group.flatMap((motion: HumanLidMotion): string[] => "lid" in motion ? [motion.name] : []),
         1,
         closing === undefined || shutBy(placed) ? placed : closing,
-        HUMAN_LID_KEYS.tolerance,
+        accuracy,
       );
       if (needed) kept.add(name);
     }

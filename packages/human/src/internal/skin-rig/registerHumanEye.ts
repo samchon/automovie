@@ -18,18 +18,22 @@ import type { IHumanEyeGlobe } from "../skin-appearance/IHumanEyeGlobe";
  *
  * @param centre Eye joint in the skin's space, metres.
  * @param pocket Vertices of the eye pocket in the same space.
+ * @param accuracy Greatest error of a point of the drawn skin that is allowed, metres. A chord of the
+ *   globe misses its curve by a quarter of it, so that the lids that rest on it keep the rest.
  * @param globe The person's eyeball, millimetres.
  * @param notes Takes an entry for a globe that comes through its pocket.
  */
 export function registerHumanEye(
   centre: AutoMovieVector3Tuple, pocket: readonly AutoMovieVector3Tuple[],
+  accuracy: number,
   globe: IHumanEyeGlobe.IDimensions = resolveHumanEyeGlobe(),
   notes: IAutoMovieConstructionDiagnostic[] = [],
 ): { positions: number[]; indices: number[] } {
   const { radial, limbusRadius, cornealRadius } = globe;
   const { axial, cornealCentre, apex } = humanEyeGlobeDerive(globe);
+  const sag: number = accuracy / 4;
   const step = (radius: number): number => 4 *
-    Math.asin(Math.sqrt(SAG / (2 * radius)));
+    Math.asin(Math.sqrt(1000 * sag / (2 * radius)));
   const segments: number = 4 * Math.ceil(Math.PI / (2 * step(radial)));
   const sclera: number = Math.PI - Math.asin(limbusRadius / radial);
   const cornea: number = Math.asin(limbusRadius / cornealRadius);
@@ -97,7 +101,7 @@ export function registerHumanEye(
     const [x, y, z] = [p[0] - centre[0], p[1] - centre[1], p[2] - centre[2]];
     room = Math.min(room, Math.hypot(x, y, z) - radius(x, y, z));
   }
-  if (room < -SAG / 1000)
+  if (room < -sag)
     notes.push({
       node: "eye.pocket",
       contract: "the eyeball lies inside its pocket",
@@ -108,6 +112,3 @@ export function registerHumanEye(
     positions: local.map((value, i) => centre[i % 3]! + value),
   };
 }
-
-/** Greatest distance in millimetres between a chord of the globe and its curve. */
-const SAG: number = 0.025;

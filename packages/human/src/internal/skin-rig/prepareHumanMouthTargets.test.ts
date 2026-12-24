@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { createHumanLipSheets } from "../test/skin-rig/createHumanLipSheets";
+import { HUMAN_SKIN_ACCURACY } from "./HUMAN_SKIN_ACCURACY";
 import type { IHumanLipSeal } from "./IHumanLipSeal";
 import type { IHumanMouthTargetInput } from "./IHumanMouthTargetInput";
 import { prepareHumanLipSeal } from "./prepareHumanLipSeal";
@@ -59,7 +60,9 @@ describe("prepareHumanMouthTargets", (): void => {
     face: readonly IAutoMovieMeshMorphTarget[],
     jaw?: IHumanMouthTargetInput["jaw"],
   ): Map<string, IAutoMovieMeshMorphTarget> => new Map(
-    prepareHumanMouthTargets({ seal: SEAL, positions: SHEETS.positions, face, shape, ...(jaw ? { jaw } : {}) })
+    prepareHumanMouthTargets({
+      accuracy: HUMAN_SKIN_ACCURACY, seal: SEAL, positions: SHEETS.positions, face, shape, ...(jaw ? { jaw } : {}),
+    })
       .map((target: IAutoMovieMeshMorphTarget): [string, IAutoMovieMeshMorphTarget] => [target.name, target]),
   );
 

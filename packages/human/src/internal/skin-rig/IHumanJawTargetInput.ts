@@ -10,6 +10,8 @@ import type { IHumanSkinSubStageProfile } from "./IHumanSkinSubStageProfile";
 
 /** The jaw's motions, the direct shapes of the face and the binding that carries both. */
 export interface IHumanJawTargetInput {
+  /** Greatest error of a point of the drawn skin that is allowed, metres. */
+  accuracy: number;
   jaw: IHumanJawTargetRig;
   positions: ArrayLike<number>;
   /**

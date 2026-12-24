@@ -42,6 +42,7 @@ export function registerHumanSurface(input: {
   readonly options: Pick<IPrepareHumanSkinOptions, "revision" | "contact" | "accuracy" | "jaw" | "eyeTurn" | "gains">;
 }): IRegisteredHumanConstruction.IPacked {
   const { surface, face, skeleton, bind, sex, eyeGlobe, feet, options } = input;
+  const accuracy: number = options.accuracy ?? HUMAN_SKIN_ACCURACY;
   const { positions, indices, charts } = surface;
   const owners: string[] = humanSurfaceOwners(surface.parts);
   const drawn: Float64Array = new Float64Array(positions.length);
@@ -79,7 +80,7 @@ export function registerHumanSurface(input: {
     for (let i = 0; i < positions.length; i += 3)
       if (mesh.coordinates[i] === owner)
         points.push([positions[i]!, positions[i + 1]!, positions[i + 2]!]);
-    return { name, ...registerHumanEye([x / 1000, y / 1000, z / 1000], points, eyeGlobe?.[side], notes) };
+    return { name, ...registerHumanEye([x / 1000, y / 1000, z / 1000], points, accuracy, eyeGlobe?.[side], notes) };
   });
 
   return {
@@ -94,7 +95,7 @@ export function registerHumanSurface(input: {
       eyePieces,
       ...(eyeGlobe && { eyeGlobe }),
       diagnostics: notes,
-      mouthPieces: buildHumanMouthPieces(face.mouth, options.accuracy ?? HUMAN_SKIN_ACCURACY),
+      mouthPieces: buildHumanMouthPieces(face.mouth, accuracy),
     },
   };
 }

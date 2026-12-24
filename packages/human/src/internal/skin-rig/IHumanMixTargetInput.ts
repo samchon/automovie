@@ -5,6 +5,9 @@ import type { IHumanSkinPoser } from "./IHumanSkinPoser";
 
 /** What the correctives of mixed expressions read (`prepareHumanMixTargets`). */
 export interface IHumanMixTargetInput {
+  /** Greatest error of a point of the drawn skin that is allowed, metres. */
+  accuracy: number;
+
   /** The bound skin at rest in metres with every target there is. */
   mesh: IAutoMovieMesh;
 

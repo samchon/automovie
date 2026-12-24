@@ -9,7 +9,7 @@ import type {
   IAutoMovieMeshMorphTarget,
 } from "@automovie/interface";
 
-import { HUMAN_LEAST_SHIFT } from "../skin-rig/HUMAN_LEAST_SHIFT";
+import { leastHumanShift } from "../skin-rig/leastHumanShift";
 import { HUMAN_FACE_MOTIONS } from "./HUMAN_FACE_MOTIONS";
 import { HUMAN_FACE_PLACES } from "./HUMAN_FACE_PLACES";
 import type { IHumanFaceMotion } from "./IHumanFaceMotion";
@@ -40,17 +40,20 @@ import { sideHumanFaceStations } from "./sideHumanFaceStations";
  *   field of the shifts, whose system always has a solution in up to five dimensions.
  *
  * @param input The skin of the head, the positions of the whole skin in metres, the stations of the
- *   face and what each vertex of the region keeps of a shift, 0 to 1.
+ *   face, what each vertex of the region keeps of a shift, 0 to 1, and the greatest error of a point
+ *   that is allowed, metres.
  * @param notes Hears of each motion whose places are not all apart on this face. Places that are one
  *   move together by the mean of their shifts.
  * @returns The shifts of each channel, named by it, by rising vertex.
  */
-export function moveHumanFaceSkin({ region, positions, stations, mobility }: {
+export function moveHumanFaceSkin({ region, positions, stations, mobility, accuracy }: {
   readonly region: IHumanFaceRegion;
   readonly positions: ArrayLike<number>;
   readonly stations: IHumanFaceStations;
   readonly mobility: Float64Array;
+  readonly accuracy: number;
 }, notes: IAutoMovieConstructionDiagnostic[]): IAutoMovieMeshMorphTarget[] {
+  const leastShift: number = leastHumanShift(accuracy);
   const sides: Readonly<Record<1 | -1, IHumanFaceSideStations>> = {
     1: sideHumanFaceStations(stations, 1),
     [-1]: sideHumanFaceStations(stations, -1),
@@ -111,7 +114,7 @@ export function moveHumanFaceSkin({ region, positions, stations, mobility }: {
     for (const one of stated) {
       const centre: ICentre = find(one.place, one.side);
       const same: IGroup | undefined = groups.find((group: IGroup): boolean =>
-        Math.hypot(...centre.map((x: number, k: number): number => x - group.centre[k]!)) < HUMAN_LEAST_SHIFT);
+        Math.hypot(...centre.map((x: number, k: number): number => x - group.centre[k]!)) < leastShift);
       if (same === undefined) groups.push({ centre, stated: [one] });
       else same.stated.push(one);
     }
@@ -148,7 +151,7 @@ export function moveHumanFaceSkin({ region, positions, stations, mobility }: {
       const kept: AutoMovieVector3Tuple = [
         shift[0] * mobility[row]!, shift[1] * mobility[row]!, shift[2] * mobility[row]!,
       ];
-      if (Math.hypot(...kept) < HUMAN_LEAST_SHIFT) return;
+      if (Math.hypot(...kept) < leastShift) return;
       moved.push(v);
       shifts.push(...kept);
     });

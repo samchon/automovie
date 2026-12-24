@@ -5,6 +5,9 @@ import type { IHumanLipSeal } from "./IHumanLipSeal";
 
 /** What the mouth's own correctives read (`prepareHumanMouthTargets`). */
 export interface IHumanMouthTargetInput {
+  /** Greatest error of a point of the drawn skin that is allowed, metres. */
+  accuracy: number;
+
   seal: IHumanLipSeal;
 
   /** The skin at rest, metres. */
