@@ -7,7 +7,7 @@ import { AutoMoviePhysicsClearancePreparing } from "@automovie/physics";
 
 import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import { answerWith } from "../staged-answers/answerWith";
-import { readRules } from "./readRules";
+import { findRigRules } from "../staging-reporting/findRigRules";
 
 /** Prepare the solids of all bodies in one list, with what their rigs state of them. */
 export function prepareSolids(
@@ -24,7 +24,7 @@ export function prepareSolids(
     return begin;
   });
   const prepared = AutoMoviePhysicsClearancePreparing.prepare({ links });
-  return answerWith({ bodies: prepared.value, first, rules: readRules(rigs) }, [
+  return answerWith({ bodies: prepared.value, first, rules: rigs.map(findRigRules) }, [
     ...(prepared.success ? [] : prepared.errors),
     ...(prepared.warnings ?? []),
   ]);

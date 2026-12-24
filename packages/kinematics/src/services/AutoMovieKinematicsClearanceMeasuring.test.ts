@@ -82,6 +82,31 @@ describe("AutoMovieKinematicsClearanceMeasuring", (): void => {
     assert.deepEqual([found!.clearance.a.body, found!.clearance.b.body, found!.yields], [0, 1, "b"]);
   });
 
+  test("what a rig states of its own links is measured in the movement that is played", (): void => {
+    const [ball] = BALL.links;
+    const at = (z: number) => ({ position: { x: 0, y: 0, z }, rotation: { x: 0, y: 0, z: 0, w: 1 } });
+    // A cart slides past a post of its own rail. Both links share a joint, so only the relation asks for them.
+    const rail: IAutoMovieRig = {
+      ...BALL, id: "rail",
+      links: [ball!, { ...ball!, id: "cart", solids: ball!.solids.map((solid) => ({ ...solid, id: "load" })) }],
+      joints: [{
+        id: "slide", parent: "ball", child: "cart", frame: at(0.25),
+        motion: { type: "axes", axes: [{ id: "only", motion: "slide", direction: { x: 1, y: 0, z: 0 }, range: { least: -1, most: 1 }, rest: -1 }] },
+      }],
+      relations: [{ type: "apart", id: "free", a: ["ball"], b: ["cart"], gap: 0.1, tolerance: 0.001 }],
+    };
+    const of = (rig: IAutoMovieRig, way: readonly number[]) =>
+      measure(run(0, { bodies: [{ id: "machine", rig, values: { slide: way } }] }).movement, { moving: [{ body: 0, interval: whole }] });
+    const [passes] = of(rail, [-1, 2]);
+    assert.equal(passes!.clearance.answer, "below");
+    near(passes!.clearance.worst, 0.5, 0.01);
+    near(passes!.clearance.least, 0.05, 0.001);
+    // The same rig in a movement that stays away from the post.
+    assert.equal(of(rail, [-1, 0.5])[0]!.clearance.answer, "clear");
+    const { relations: _, ...bare } = rail;
+    assert.deepEqual(of(bare, [-1, 2]), []);
+  });
+
   test("a pair for which nobody states a distance has no entry", (): void => {
     assert.deepEqual(measure(run(0.25, { clearance: null }).movement), []);
   });

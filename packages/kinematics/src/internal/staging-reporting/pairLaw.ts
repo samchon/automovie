@@ -40,7 +40,6 @@ export function pairLaw(
     const rule: AutoMovieKinematicsClearanceMeasuring.IRule | undefined = rigs[a.body]!.find(
       (one) => isFirst(one) || (holds(one.a, b) && holds(one.b, a)),
     );
-    if (rule?.proven) return null;
     if (rule)
       return { type: rule.type === "apart" ? "clear" : "inside", isFirstInside: isFirst(rule), gap: rule.gap, slack: rule.tolerance / 2, statement: -1, away: true, yields: null };
     if (

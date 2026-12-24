@@ -15,9 +15,8 @@ const ORIGIN: readonly number[] = [0, 0, 0, 0, 0, 0, 1];
  * Prepare units of solids over a time in which no body changes its holder.
  *
  * Each unit is a link of its own that rests on the real one. So the solids of one link that
- * something tells apart are tested apart, and the way of the real link bounds them all. A
- * unit whose body has no known way stands empty in the world and says why. One with a broken
- * solid is named by the preparation, and the proof answers `untested` for its pairs alone.
+ * something tells apart are tested apart. A unit whose body has no known way stands empty in the
+ * world and says why.
  */
 export function placeUnits(
   motion: IAutoMovieStagedMotion,
@@ -32,7 +31,7 @@ export function placeUnits(
     bodies,
     interval,
   });
-  const { bend, first, jumps, links, place, vary } = travel.value;
+  const { first, knots, links, place } = travel.value;
   const count: number = links.length;
   const parents: readonly number[] = units.map(
     ({ body, link }) => (first[body]! < 0 ? -1 : first[body]! + link),
@@ -48,20 +47,12 @@ export function placeUnits(
     bodies: prepared.value,
     slots: units.map((_, unit) => count + unit),
     missing: parents.map((parent) => (parent < 0 ? reason : null)),
-    jumps: [...jumps].filter((second) => second > interval.start && second < interval.end),
-    place: (at, out) => {
-      place(at, out);
+    knots,
+    place: (second, out) => {
+      place(Float64Array.of(second), out);
       for (const [unit, parent] of parents.entries())
         if (parent < 0) out.set(ORIGIN, 7 * (count + unit));
         else out.copyWithin(7 * (count + unit), 7 * parent, 7 * parent + 7);
-    },
-    vary: (from, to, out) => {
-      vary(from, to, out);
-      out.fill(0, 3 * count);
-    },
-    bend: (from, to, out) => {
-      bend(from, to, out);
-      out.fill(0, 4 * count);
     },
   };
 }

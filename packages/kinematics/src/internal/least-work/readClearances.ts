@@ -13,7 +13,7 @@ import { statementInterval } from "./statementInterval";
 import { wayToLink } from "./wayToLink";
 
 /**
- * Sort what is known of the distances: kept by a proof, too small or not shown, or not
+ * Sort what is known of the distances: kept wherever they were read, too small, or not
  * tested.
  *
  * A statement that asks for a distance and the shared one count as untested when no pair
@@ -35,7 +35,7 @@ export function readClearances(
     if (time.start > time.end) continue;
     const of: IAutoMovieStagingOpponent = opponentOf(pair);
     if (pair.answer === "clear")
-      holds.push({ of, interval: time, by: "proof" });
+      holds.push({ of, interval: time, by: "samples" });
     else if (pair.answer === "untested")
       untested.push({ of, interval: time, missing: pair.missing ?? "The distance was not read." });
     else {

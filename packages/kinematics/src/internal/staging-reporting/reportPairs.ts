@@ -2,17 +2,17 @@ import type { IAutoMovieStagingReportPair } from "@automovie/interface";
 
 import type { IPairTable } from "../clearance-measuring/IPairTable";
 import { preparePairTable } from "../clearance-measuring/preparePairTable";
-import { readRules } from "../clearance-measuring/readRules";
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import type { IAskedPair } from "./IAskedPair";
 import type { IPairFinding } from "./IPairFinding";
 import type { ISolidUnit } from "./ISolidUnit";
 import { boundLinks } from "./boundLinks";
 import { findPassages } from "./findPassages";
+import { findRigRules } from "./findRigRules";
 import { joinPairs } from "./joinPairs";
 import { listedGap } from "./listedGap";
 import { placeUnits } from "./placeUnits";
-import { provePairs } from "./provePairs";
+import { readPairs } from "./readPairs";
 
 /**
  * Tell which bodies came too near to each other, which came near, which could not be decided
@@ -20,7 +20,7 @@ import { provePairs } from "./provePairs";
  *
  * Every two bodies that exist at one time are a pair, and each body with itself. Two that both
  * never move are left out, because nothing in the staging changes them. What a pair has to
- * keep changes with time, so the time is cut wherever that can change, and each part is proven
+ * keep changes with time, so the time is cut wherever that can change, and each part is read
  * for itself.
  */
 export function reportPairs(
@@ -30,7 +30,7 @@ export function reportPairs(
   const { time } = staging.staging.tolerance;
   const { all, during, meetings, moves, times }: IPairTable = preparePairTable(
     context,
-    readRules(staging.bodies.map(({ rig }) => rig)),
+    staging.bodies.map(({ rig }) => findRigRules(rig)),
   );
 
   const findings: readonly IPairFinding[] = times.flatMap((interval) => {
@@ -72,7 +72,7 @@ export function reportPairs(
     const nameOf = ({ a, b }: IAskedPair): string | null => nameLinks(context, all, units[a]!, units[b]!);
     return [
       ...missing,
-      ...provePairs(placed, asked, interval, time).map((
+      ...readPairs(placed, asked, interval).map((
         { pair, ...found },
       ): IPairFinding => ({
         a: units[pair.a]!.body, b: units[pair.b]!.body, statement: pair.law.statement,

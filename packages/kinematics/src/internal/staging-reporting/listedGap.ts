@@ -9,6 +9,6 @@ import type { IPairLaw } from "./IPairLaw";
  */
 export function listedGap({ gap, slack, type }: IPairLaw): number {
   if (type === "clear") return Math.max(gap, 2 * gap);
-  // A proof accepts what lies within the slack of its gap, so this one leaves only a touch.
+  // What lies within the slack of its gap is accepted, so this one leaves only a touch.
   return type === "solid" ? 2 * slack : gap;
 }

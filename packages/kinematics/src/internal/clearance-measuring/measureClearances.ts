@@ -3,7 +3,6 @@ import type {
   IAutoMovieResolvedClearance,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
-import type { AutoMoviePhysicsClearanceProof } from "@automovie/physics";
 
 import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
@@ -18,10 +17,12 @@ import { joinMeasured } from "./joinMeasured";
 import { movedLinks } from "./movedLinks";
 import { openContext } from "./openContext";
 import { preparePairTable } from "./preparePairTable";
-import { provePlaced } from "./provePlaced";
+import type { ISampledPair } from "./ISampledPair";
+import { samplePlaced } from "./samplePlaced";
+import { spansBelow } from "./spansBelow";
 
 /**
- * Prove each pair of the bodies that are looked at, over each time in which its gap stays the same.
+ * Read each pair of the bodies that are looked at, over each time in which its gap stays the same.
  *
  * A pair of which neither link has moved since the last look takes its answer from there. One
  * whose boxes stay apart by more than its gap is clear by them.
@@ -31,7 +32,6 @@ export function measureClearances(
 ): IAutoMovieStagingResult<readonly AutoMovieKinematicsClearanceMeasuring.IMeasured[], readonly AutoMovieKinematicsClearanceMeasuring.IMeasured[]> {
   const context: IMeasureContext = openContext({ staging, schedule, pieces });
   const { motion } = context;
-  const { time } = staging.staging.tolerance;
   const { during, times }: IPairTable = preparePairTable(
     context,
     prepared.rules,
@@ -142,27 +142,12 @@ export function measureClearances(
     const whole: readonly IAskedPair[] = pairs.filter(
       ({ a, b }) => (placed.missing[a] ?? placed.missing[b] ?? null) === null,
     );
-    const borders: readonly number[] = [
-      interval.start,
-      ...placed.jumps,
-      interval.end,
-    ];
-    for (const slack of new Set(whole.map(({ law }) => law.slack))) {
-      const alike: readonly IAskedPair[] = whole.filter(
-        ({ law }) => law.slack === slack,
-      );
-      for (const [index, end] of borders.slice(1).entries()) {
-        const span: IAutoMovieMotionInterval = { start: borders[index]!, end };
-        for (
-          const answer of
-          provePlaced(placed, alike, ({ law }) => law.gap, span, time)
-        ) {
-          const { a, b, law } = alike[answer.pair]!;
-          for (const one of answersOf(answer, span))
-            add(near[a]!, near[b]!, law, one);
-        }
-      }
-    }
+    for (
+      const sampled of
+      samplePlaced(placed, whole, ({ law }) => law.gap, interval)
+    )
+      for (const one of answersOf(sampled, interval))
+        add(near[sampled.pair.a]!, near[sampled.pair.b]!, sampled.pair.law, one);
   }
   return { success: true, value: joinMeasured(measured) };
 
@@ -232,21 +217,17 @@ function clip(
   ];
 }
 
-/** One entry for a pair that keeps its gap, else one for each time in which it does not or in which nobody knows. */
+/** One entry for a pair that keeps its gap, else one for each time in which it does not. */
 function answersOf(
-  { least: bound, reason, spans, type }: AutoMoviePhysicsClearanceProof.IAnswer,
+  sampled: ISampledPair,
   interval: IAutoMovieMotionInterval,
 ): readonly IKnown[] {
-  const least: number | null = Number.isFinite(bound) ? bound : null;
-  if (type === "clear")
-    return [{ interval, answer: "clear", least, worst: null, missing: null }];
-  if (type === "untested")
-    return [{ interval, answer: "untested", least, worst: null, missing: reason ?? "distance of these solids" }];
-  if (spans.length === 0)
-    return [{ interval, answer: "undecided", least, worst: null, missing: null }];
-  return spans.map(({ from, to, worst }) => ({
-    interval: { start: from[0]!, end: to[0]! },
-    missing: null,
-    ...(worst ? { answer: "below", least: worst.distance, worst: worst.at[0]! } : { answer: "undecided", least, worst: null }),
-  }));
+  const { distances, missing, pair: { law } } = sampled;
+  if (missing !== null)
+    return [{ interval, answer: "untested", least: null, worst: null, missing }];
+  const spans = spansBelow(sampled, law.gap - law.slack);
+  if (spans.length > 0)
+    return spans.map((span) => ({ ...span, answer: "below", missing: null }));
+  const least: number = distances.reduce((one, other) => Math.min(one, other));
+  return [{ interval, answer: "clear", least, worst: null, missing: null }];
 }
