@@ -43,7 +43,7 @@ export async function loadHumanCaptureSkin(
   phase("hash");
   const identity: string = AutoMovieHumanPreparedSkin.specIdentity(wire);
   const store: string = `/__automovie/archive/${PREPARED_SKIN_PRODUCER}`;
-  const url: string = `${store}/v${AutoMovieHumanPreparedSkin.version}/${identity.slice(7)}`;
+  const url: string = `${store}/${identity.slice(7)}`;
   let status: string = "unavailable";
   /** Read the archive when the store holds it; "absent" when it never can. */
   async function download(): Promise<Uint8Array | "absent" | null> {
@@ -96,7 +96,6 @@ export async function loadHumanCaptureSkin(
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          version: `v${AutoMovieHumanPreparedSkin.version}`,
           identity,
           subject: wire.revision,
           entry,

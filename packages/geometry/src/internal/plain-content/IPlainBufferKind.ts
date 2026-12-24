@@ -1,5 +1,5 @@
 /** What the encoding has to know of one type of number array. */
-export interface IBufferKind {
+export interface IPlainBufferKind {
   /** Bytes of one element. They are written from the lowest to the highest. */
   readonly width: number;
 

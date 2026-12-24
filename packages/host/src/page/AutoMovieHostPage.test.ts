@@ -18,15 +18,14 @@ test("archiveLocator matches resolvePageArchive for the production root", async 
     );
     const locate = await AutoMovieHostPage.archiveLocator(root, "skin");
     const sdkIdentity: string = await readProductionSdkIdentity(root, "process");
-    const version: string = "v1";
     const hash: string = "a".repeat(64);
     assert.equal(
-      locate(version, hash),
-      resolvePageArchive(root, "skin", version, hash, sdkIdentity).file,
+      locate(hash),
+      resolvePageArchive(root, "skin", hash, sdkIdentity).file,
     );
-    assert.throws((): string => locate("invalid", hash), /Expected an archive version/u);
+    assert.throws((): string => locate("invalid"), /Expected the SHA-256 hash/u);
     const cloth = await AutoMovieHostPage.archiveLocator(root, "cloth");
-    assert.notEqual(cloth(version, hash), locate(version, hash));
+    assert.notEqual(cloth(hash), locate(hash));
     await assert.rejects(
       AutoMovieHostPage.archiveLocator(root, "../cloth"),
       /lower-case words/u,

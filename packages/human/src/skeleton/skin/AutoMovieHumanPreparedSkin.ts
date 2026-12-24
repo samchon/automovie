@@ -11,7 +11,6 @@ import type { IPrepareHumanSkinOptions } from "../../internal/skin-rig/IPrepareH
 import type { IHumanSkinDecodeOptions } from "../../internal/skin-rig/archive/IHumanSkinDecodeOptions";
 import type { IHumanSkinEncodeOptions } from "../../internal/skin-rig/archive/IHumanSkinEncodeOptions";
 import type { IHumanSkinPreparationSpec } from "../../internal/skin-rig/archive/IHumanSkinPreparationSpec";
-import { PREPARED_SKIN_VERSION } from "../../internal/skin-rig/archive/PREPARED_SKIN_VERSION";
 import { decodeHumanSkin } from "../../internal/skin-rig/archive/decodeHumanSkin";
 import { digestHumanSkin } from "../../internal/skin-rig/archive/digestHumanSkin";
 import { digestHumanSkinSpec } from "../../internal/skin-rig/archive/digestHumanSkinSpec";
@@ -42,15 +41,11 @@ export namespace AutoMovieHumanPreparedSkin {
   /** One person's model with the authored appearance, and what it cannot carry. */
   export type IDressedModel = IHumanAppearanceModel;
 
-  /** Partition stored preparations by this version before looking up an identity. */
-  export const version: number = PREPARED_SKIN_VERSION;
-
   /**
    * Identify a preparation by the content of its pre-realization spec, before
    * construction runs. The realized mesh, frames, mouth anatomy, landmarks
-   * and pieces derive deterministically from the spec, so the spec content —
-   * with the preparation version and every source data table — keys the
-   * published archive. The result has the form `sha256:` followed by 64
+   * and pieces derive from the spec, so its content names the archive. A store
+   * adds the program that prepared it. The result has the form `sha256:` followed by 64
    * lowercase hex digits.
    */
   export function specIdentity(spec: IPrepareSpec): string {
@@ -58,7 +53,8 @@ export namespace AutoMovieHumanPreparedSkin {
   }
 
   /**
-   * Identify a preparation by the content of its inputs and source tables.
+   * Identify a preparation by the content of its inputs. A store adds the
+   * program that prepared it.
    *
    * Use the same mesh, segment frames and options for this call and prepare.
    * The result has the form `sha256:` followed by 64 lowercase hex digits.
@@ -96,7 +92,7 @@ export namespace AutoMovieHumanPreparedSkin {
    * The loaded skin owns its arrays and has no preparation stages. The digest
    * detects corruption. Only read archives from a trusted host.
    *
-   * @throws For excessive size, damage, a stale version or a different input.
+   * @throws For excessive size, damage or a different input.
    */
   export function decode(
     bytes: Uint8Array,

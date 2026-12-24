@@ -52,28 +52,18 @@ export async function listPageArchives(
 
   for (const producer of producers) {
     const folder: string = path.join(cache("archive"), producer);
-    for (const { name: version } of (await list(folder)).filter(
-      (entry: Dirent): boolean =>
-        entry.isDirectory() && /^v[1-9]\d{0,8}$/u.test(entry.name),
-    ))
-      for (const { name } of (await list(path.join(folder, version))).filter(
-        (entry: Dirent): boolean => entry.isFile(),
-      )) {
-        const file: string = path.join(folder, version, name);
-        await visit(file, async ({ size, mtimeMs }: Stats): Promise<void> => {
-          if (/^[0-9a-f]{64}$/u.test(name)) {
-            if (await hasPageArchiveForm(file, size, producer, version))
-              archives.push({
-                file,
-                producer,
-                version,
-                bytes: size,
-                usedAt: mtimeMs,
-              });
-          } else if (isLeftover(name, now - mtimeMs))
-            leftovers.push({ file, bytes: size });
-        });
-      }
+    for (const { name } of (await list(folder)).filter(
+      (entry: Dirent): boolean => entry.isFile(),
+    )) {
+      const file: string = path.join(folder, name);
+      await visit(file, async ({ size, mtimeMs }: Stats): Promise<void> => {
+        if (/^[0-9a-f]{64}$/u.test(name)) {
+          if (await hasPageArchiveForm(file, size, producer))
+            archives.push({ file, producer, bytes: size, usedAt: mtimeMs });
+        } else if (isLeftover(name, now - mtimeMs))
+          leftovers.push({ file, bytes: size });
+      });
+    }
   }
 
   const compiler: string = cache("compiler");
@@ -84,7 +74,6 @@ export async function listPageArchives(
         archives.push({
           file,
           producer: "compiler",
-          version: null,
           bytes: size,
           usedAt: mtimeMs,
         });

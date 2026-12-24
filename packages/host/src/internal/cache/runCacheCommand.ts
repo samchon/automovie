@@ -45,10 +45,10 @@ export async function runCacheCommand(
   );
   const held: ReadonlySet<string> = await readHeldPageArchives(root);
   let total: number = 0;
-  for (const { file, producer, version, bytes, usedAt } of archives) {
+  for (const { file, producer, bytes, usedAt } of archives) {
     total += bytes;
     lines.push(
-      `${new Date(usedAt).toISOString().slice(0, 10)}  ${formatCacheBytes(bytes).padStart(10)}  ${producer}${version === null ? "" : ` ${version}`}${held.has(file) ? "  in use" : ""}  ${file}`,
+      `${new Date(usedAt).toISOString().slice(0, 10)}  ${formatCacheBytes(bytes).padStart(10)}  ${producer}${held.has(file) ? "  in use" : ""}  ${file}`,
     );
   }
   lines.push(

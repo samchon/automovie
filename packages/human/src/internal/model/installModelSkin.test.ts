@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-import { AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryPlainContentOperations, AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRegistry,
@@ -16,7 +16,6 @@ import { test } from "vitest";
 
 import { decodeHumanSkin } from "../skin-rig/archive/decodeHumanSkin";
 import { digestHumanSkinSpec } from "../skin-rig/archive/digestHumanSkinSpec";
-import { digestSkinArgument } from "../skin-rig/archive/digestSkinArgument";
 import { encodeHumanSkin } from "../skin-rig/archive/encodeHumanSkin";
 import { registeredHumanSkinRig } from "../skin-rig/registeredHumanSkinRig";
 import { createHumanParameterExample } from "../test/people/createHumanParameterExample";
@@ -35,7 +34,7 @@ interface IFixture extends ReturnType<typeof installModelSkin> {
 }
 
 const context: IAutoMovieCompilerQueryContext = {
-  digest: digestSkinArgument,
+  digest: AutoMovieGeometryPlainContentOperations.digestPlainContent,
   size: () => assert.fail(),
   member: () => assert.fail(),
   index: () => assert.fail(),

@@ -39,7 +39,6 @@ Never write a substitute here for the work of another owner. When you find one, 
 Solve a fit, infer a joint center or select a contact only in a registered query with every input explicit.
 
 - In shipped source, import no workspace package other than `@automovie/geometry` and `@automovie/interface`, and no `node:` module or `three`.
-- Raise `PREPARED_SKIN_VERSION` with every change to skin preparation output or archive encoding.
 
 ## Polygon man
 

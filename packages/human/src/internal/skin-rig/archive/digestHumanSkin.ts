@@ -1,47 +1,33 @@
+import { AutoMovieGeometryPlainContentOperations } from "@automovie/geometry";
 import type { IAutoMovieConstructionRealization } from "@automovie/interface";
 
 import type { IAutoMovieHumanSegmentFrame } from "../../../typings/IAutoMovieHumanSegmentFrame";
 import type { IPrepareHumanSkinOptions } from "../IPrepareHumanSkinOptions";
-import { PREPARED_SKIN_VERSION } from "./PREPARED_SKIN_VERSION";
-import { digestHumanSkinTables } from "./digestHumanSkinTables";
-import { digestSkinArgument } from "./digestSkinArgument";
-import { digestSkinField } from "./digestSkinField";
 
 /**
- * Hash the builder and sorted arguments as Anny's cache_builder does
- * (naver/anny@8f35dc2d, src/anny/models/model_data.py). Hash each flat mesh
- * field as little-endian doubles to preserve every bit without a mesh-sized
- * string. The builder name stays constant under bundler minification.
+ * Name a preparation by all its arguments but those that cannot change the skin.
+ *
+ * The store that keeps the archive adds the program that prepared it.
+ *
+ * @reference naver/anny 8f35dc2df1 (Apache-2.0), `src/anny/models/model_data.py`
+ *   `cache_builder`. The method is taken: a result is named by its builder and all
+ *   arguments.
+ * @throws {TypeError} When an argument holds a function that `OBSERVERS` does not name.
  */
 export function digestHumanSkin(
-  mesh: IAutoMovieConstructionRealization.IMesh,
+  { positions, indices, coordinates, owners }: IAutoMovieConstructionRealization.IMesh,
   frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>,
   options: IPrepareHumanSkinOptions,
 ): string {
-  const tongueContact: boolean =
-    mesh.owners.some((name) => name.startsWith("mouth.")) &&
-    options.mouthPieces?.some(
-      (
-        piece: NonNullable<IPrepareHumanSkinOptions["mouthPieces"]>[number],
-      ): boolean =>
-        piece.name === "mouth.tongue",
-    ) === true;
-  return digestSkinArgument({
+  const inputs: IPrepareHumanSkinOptions = { ...options };
+  for (const name of OBSERVERS) delete inputs[name];
+  return AutoMovieGeometryPlainContentOperations.digestPlainContent({
     builder: "AutoMovieHumanPreparedSkin.prepare",
-    version: PREPARED_SKIN_VERSION,
-    positions: digestSkinField(mesh.positions),
-    indices: digestSkinField(mesh.indices),
-    coordinates: digestSkinField(mesh.coordinates),
-    owners: mesh.owners,
-    frames: Object.fromEntries(frames),
-    options: {
-      ...options,
-      leftFrames: options.leftFrames && Object.fromEntries(options.leftFrames),
-    },
-    data: digestHumanSkinTables({
-      tongueContact,
-      contact: options.contact !== false,
-      eyes: (options.eyePieces?.length ?? 0) !== 0,
-    }),
+    mesh: { positions, indices, coordinates, owners },
+    frames,
+    options: inputs,
   });
 }
+
+/** The options that watch a preparation or say where it runs. The skin is the same with any of them. */
+const OBSERVERS = ["onStage", "onSubStage", "onContactProgress", "divide", "keep"] as const;

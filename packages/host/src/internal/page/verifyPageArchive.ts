@@ -8,7 +8,7 @@ import { acceptablePageArchiveSize } from "./acceptablePageArchiveSize";
  *
  * The envelope is one for every producer: the length of a JSON header as eight
  * little-endian bytes, the header padded to a multiple of eight, the data and
- * the SHA-256 of all that. The header's `__metadata__` holds the version, the
+ * the SHA-256 of all that. The header's `__metadata__` holds the
  * identity and the producer's name. Whoever reads the data judges it.
  */
 export async function verifyPageArchive(
@@ -16,7 +16,7 @@ export async function verifyPageArchive(
   read: () => AsyncIterable<Buffer>,
   size: number,
   reported: number,
-  key: string,
+  identity: string,
 ): Promise<void> {
   function invalid(message: string): Error {
     return Object.assign(new Error(message), { code: "INVALID_ARCHIVE" });
@@ -62,14 +62,10 @@ export async function verifyPageArchive(
   } catch {
     throw invalid("Invalid archive header");
   }
-  const metadata: Record<string, unknown> = decoded.__metadata__ as Record<
-    string,
-    unknown
-  >;
-  const [version, digest] = key.split("/");
-  if (metadata?.version !== version!.slice(1))
-    throw invalid("Incompatible archive version");
-  if (metadata.identity !== `sha256:${digest}`)
+  const metadata: Record<string, unknown> | undefined = decoded.__metadata__ as
+    | Record<string, unknown>
+    | undefined;
+  if (metadata?.identity !== identity)
     throw invalid("Incompatible archive identity");
   if (metadata.producer !== producer)
     throw invalid(`The archive does not name its producer, ${producer}`);

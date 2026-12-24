@@ -2,9 +2,9 @@
  * The byte that stands before each written value and says what it is.
  *
  * `hole` is an index of a list that holds nothing, and `digested` stands for the digest
- * of a large part. `decode` reads every kind but `digested`.
+ * of a large part. `decodePlainContent` reads every kind but `digested`.
  */
-export const KIND = {
+export const PLAIN_KINDS = {
   hole: 0,
   undefined: 1,
   null: 2,

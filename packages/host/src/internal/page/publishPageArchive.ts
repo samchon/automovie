@@ -13,7 +13,7 @@ export async function publishPageArchive(
   producer: string,
   staged: string,
   file: string,
-  key: string,
+  identity: string,
   reported: number,
   signal: AbortSignal,
 ): Promise<void> {
@@ -24,7 +24,7 @@ export async function publishPageArchive(
     () => createReadStream(staged, { signal }),
     info.size,
     reported,
-    key,
+    identity,
     async (): Promise<void> => {
       signal.throwIfAborted();
       await rename(staged, file);

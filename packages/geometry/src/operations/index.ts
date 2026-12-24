@@ -57,6 +57,7 @@ export * as AutoMovieGeometryPhysicalGeometryOperations from "./AutoMovieGeometr
 export * as AutoMovieGeometryPhysicalMassPropertiesOperations from "./AutoMovieGeometryPhysicalMassPropertiesOperations";
 export * as AutoMovieGeometryPhysicalShapeOperations from "./AutoMovieGeometryPhysicalShapeOperations";
 export * as AutoMovieGeometryPictureEncodingOperations from "./AutoMovieGeometryPictureEncodingOperations";
+export * as AutoMovieGeometryPlainContentOperations from "./AutoMovieGeometryPlainContentOperations";
 export * as AutoMovieGeometryPlanarAreaOperations from "./AutoMovieGeometryPlanarAreaOperations";
 export * as AutoMovieGeometryPlanarIntersectionOperations from "./AutoMovieGeometryPlanarIntersectionOperations";
 export * as AutoMovieGeometryPlantingGrowthOperations from "./AutoMovieGeometryPlantingGrowthOperations";

@@ -23,7 +23,7 @@ function check(
       ]),
     bytes.length,
     reported,
-    `v1/${hash}`,
+    `sha256:${hash}`,
   );
 }
 
@@ -38,16 +38,11 @@ test("rejects a different skin despite a matching byte count", async () => {
 
 test("holds an archive to the name of its producer", async () => {
   const signed = (producer: string): Buffer =>
-    createSkinArchiveFixture(`sha256:${hash}`, 7, "1", undefined, { producer });
+    createSkinArchiveFixture(`sha256:${hash}`, 7, undefined, { producer });
   await check(signed("cloth"), undefined, "cloth");
   await assert.rejects(check(signed("rope"), undefined, "cloth"), /producer/u);
   await assert.rejects(check(archive, undefined, "cloth"), /producer/u);
   await assert.rejects(check(signed("cloth")), /producer/u);
-});
-
-test("rejects a different codec version", async () => {
-  const other: Buffer = createSkinArchiveFixture(`sha256:${hash}`, 7, "2");
-  await assert.rejects(check(other), /version/u);
 });
 
 test("rejects damaged payload bytes with the requested identity", async () => {
@@ -70,7 +65,7 @@ test("reads a fragmented header and refuses a truncated stream", async () => {
       () => Readable.from(parts),
       archive.length,
       archive.length,
-      `v1/${hash}`,
+      `sha256:${hash}`,
     );
   }
   await verify();

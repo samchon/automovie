@@ -67,7 +67,7 @@ describe("loadHumanCaptureSkin", (): void => {
       async (url: string): Promise<Response> => {
         assert.equal(
           url,
-          `/__automovie/archive/skin/v${Skin.version}/${identity.slice(7)}`,
+          `/__automovie/archive/skin/${identity.slice(7)}`,
         );
         return new Response(archive, {
           status: 200,

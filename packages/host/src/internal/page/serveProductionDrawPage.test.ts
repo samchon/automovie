@@ -264,7 +264,7 @@ describe("serveProductionDrawPage", () => {
       const hash: string = "c".repeat(64);
       const archive: Buffer = Buffer.alloc(64, 17);
       const locate = await AutoMovieHostPage.archiveLocator(root, "skin");
-      const storedPath: string = locate("v1", hash);
+      const storedPath: string = locate(hash);
       const mountSkinGet = async (
         reuseArchives: boolean | undefined,
       ): Promise<{
@@ -327,7 +327,7 @@ describe("serveProductionDrawPage", () => {
                   host: "127.0.0.1",
                   port: listenPort,
                   method: "GET",
-                  path: `/__automovie/archive/skin/v1/${hash}`,
+                  path: `/__automovie/archive/skin/${hash}`,
                   headers: {
                     host: `127.0.0.1:${config.server.port}`,
                     "sec-fetch-site": "same-origin",

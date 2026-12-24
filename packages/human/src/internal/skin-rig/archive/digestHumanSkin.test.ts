@@ -18,6 +18,8 @@ describe("digestHumanSkin", (): void => {
       digestHumanSkin(mesh, new Map([...frames].reverse()), {
         ...options,
         onStage: (): void => undefined,
+        onSubStage: (): void => undefined,
+        onContactProgress: (): void => undefined,
       }),
       identity,
     );
@@ -28,5 +30,10 @@ describe("digestHumanSkin", (): void => {
     const moved: typeof mesh = { ...mesh, positions: [...mesh.positions] };
     moved.positions[0] = moved.positions[0]! + 1e-9;
     assert.notEqual(digestHumanSkin(moved, frames, options), identity);
+  });
+
+  test("refuses an argument that has no fixed form by its place", (): void => {
+    const unknown: IPrepareHumanSkinOptions = Object.assign({ ...options }, { law: (): number => 1 });
+    assert.throws(() => digestHumanSkin(mesh, frames, unknown), /at \/options\/law$/u);
   });
 });

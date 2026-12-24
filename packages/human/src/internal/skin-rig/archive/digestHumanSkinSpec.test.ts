@@ -2,16 +2,9 @@ import type { IAutoMovieHumanParameters } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { HUMAN_MOUTH_PRIOR_CROWN } from "../../head/mouth-prior/HUMAN_MOUTH_PRIOR_CROWN";
-import { HUMAN_MOUTH_PRIOR_UPPER } from "../../head/mouth-prior/HUMAN_MOUTH_PRIOR_UPPER";
-import { HUMAN_SKIN_ASSEMBLY } from "../../profile-loft/HUMAN_SKIN_ASSEMBLY";
-import { HUMAN_LEG_FORM } from "../../profile-loft/limb/HUMAN_LEG_FORM";
-import { HUMAN_TRUNK_FORM } from "../../profile-loft/limb/HUMAN_TRUNK_FORM";
 import { createHumanParameterExample } from "../../test/people/createHumanParameterExample";
 import type { IHumanSkinPreparationSpec } from "./IHumanSkinPreparationSpec";
 import { digestHumanSkinSpec } from "./digestHumanSkinSpec";
-import { digestHumanSkinTables } from "./digestHumanSkinTables";
-import { digestSkinArgument } from "./digestSkinArgument";
 
 const PARAMETERS: IAutoMovieHumanParameters = createHumanParameterExample();
 
@@ -24,22 +17,6 @@ const SPEC: IHumanSkinPreparationSpec = {
 };
 
 describe("digestHumanSkinSpec", (): void => {
-  test("keeps the forms of the body, the lining and detached crown sources in the construction key only", (): void => {
-    const realized: readonly string[] = digestHumanSkinTables({
-      tongueContact: true,
-      contact: true,
-      eyes: true,
-    });
-    const construction: readonly string[] = digestHumanSkinTables("construction");
-    // An already-warm all-features rig must not hide construction inputs.
-    for (const digest of realized) assert.ok(construction.includes(digest));
-    for (const source of [HUMAN_MOUTH_PRIOR_UPPER, HUMAN_MOUTH_PRIOR_CROWN, HUMAN_SKIN_ASSEMBLY, HUMAN_TRUNK_FORM, HUMAN_LEG_FORM]) {
-      const digest: string = digestSkinArgument(source);
-      assert.ok(construction.includes(digest));
-      assert.ok(!realized.includes(digest));
-    }
-  });
-
   test("keys one spec deterministically and independent of key order", (): void => {
     const identity: string = digestHumanSkinSpec(SPEC);
     assert.match(identity, /^sha256:[0-9a-f]{64}$/u);

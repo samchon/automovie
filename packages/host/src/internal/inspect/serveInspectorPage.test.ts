@@ -202,7 +202,7 @@ describe("serveInspectorPage", () => {
       const hash: string = "b".repeat(64);
       const archive: Buffer = Buffer.alloc(64, 5);
       const locate = await AutoMovieHostPage.archiveLocator(root, "skin");
-      const storedPath: string = locate("v1", hash);
+      const storedPath: string = locate(hash);
       fs.mkdirSync(path.dirname(storedPath), { recursive: true });
       fs.writeFileSync(storedPath, archive);
       const { vite, configs } = recording();
@@ -266,7 +266,7 @@ describe("serveInspectorPage", () => {
                 host: "127.0.0.1",
                 port: listenPort,
                 method: "GET",
-                path: `/__automovie/archive/skin/v1/${hash}`,
+                path: `/__automovie/archive/skin/${hash}`,
                 headers: {
                   host: "127.0.0.1:5175",
                   "sec-fetch-site": "same-origin",

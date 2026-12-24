@@ -14,7 +14,7 @@ damaged[damaged.length - 1] = damaged[damaged.length - 1]! ^ 1;
 
 for (const [name, bytes, length] of [
   ["length", replacement, replacement.length + 1],
-  ["version", createSkinArchiveFixture(identity, 8, "2")],
+  ["producer", createSkinArchiveFixture(identity, 8, undefined, { producer: "cloth" })],
   ["identity", createSkinArchiveFixture(`sha256:${"b".repeat(64)}`)],
   ["trailer", damaged],
   ["header", Buffer.alloc(64)],
@@ -28,7 +28,7 @@ for (const [name, bytes, length] of [
         () => Readable.from([bytes]),
         bytes.length,
         length ?? bytes.length,
-        `v1/${hash}`,
+        identity,
         async (): Promise<void> => {
           accepted = bytes;
         },
@@ -54,7 +54,7 @@ test("I/O errors stay internal and leave the accepted archive intact", async () 
       },
       replacement.length,
       replacement.length,
-      `v1/${hash}`,
+      identity,
       async (): Promise<void> => {
         accepted = replacement;
       },
@@ -72,7 +72,7 @@ test("a verified replacement publishes exactly once", async () => {
     () => Readable.from([replacement]),
     replacement.length,
     replacement.length,
-    `v1/${hash}`,
+    identity,
     async (): Promise<void> => {
       ++writes;
     },

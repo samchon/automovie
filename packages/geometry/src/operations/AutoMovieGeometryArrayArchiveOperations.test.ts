@@ -122,9 +122,16 @@ describe("AutoMovieGeometryArrayArchiveOperations", (): void => {
   });
 
   test("rounds directions to a grid that returns unchanged", (): void => {
-    const directions: Float64Array = Float64Array.from({ length: 6000 }, (_, i) =>
-      Math.cos((i * i) % 977) * ((i % 3) + 1),
-    );
+    // 10,000 directions along a spiral of the golden angle, in three lengths.
+    const directions: Float64Array = Float64Array.from({ length: 30_000 }, (_, i) => {
+      const at: number = Math.floor(i / 3);
+      const height: number = 1 - (2 * at + 1) / 10_000;
+      const turn: number = at * Math.PI * (3 - Math.sqrt(5));
+      const radius: number = Math.sqrt(1 - height * height);
+      return ((at % 3) + 1) * [radius * Math.cos(turn), radius * Math.sin(turn), height][i % 3]!;
+    });
+    // The six axes, where the folds of the octahedron meet.
+    directions.set([1, 0, 0, -1, 0, 0, 0, 1, 0, 0, -1, 0, 0, 0, 1, 0, 0, -1]);
     const once: Float32Array = Archive.roundDirections(directions);
     assert.deepEqual(Archive.roundDirections(once), once);
     for (let i: number = 0; i < directions.length; i += 3) {
@@ -135,6 +142,7 @@ describe("AutoMovieGeometryArrayArchiveOperations", (): void => {
           directions[i + 1]! / length - once[i + 1]!,
           directions[i + 2]! / length - once[i + 2]!,
         ) < 1e-4,
+        `direction ${i / 3}`,
       );
     }
     assert.deepEqual(

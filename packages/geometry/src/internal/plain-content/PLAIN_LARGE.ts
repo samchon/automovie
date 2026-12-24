@@ -3,4 +3,4 @@
  * costs and never which values are equal. A digest takes 151 bytes, and a smaller part
  * is cheap to write again.
  */
-export const LARGE: number = 1024;
+export const PLAIN_LARGE: number = 1024;

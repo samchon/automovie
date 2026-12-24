@@ -1,5 +1,5 @@
-// Use numeric indices and literal UTF-16 segments, including lone surrogates.
-export function compareKeys(left: unknown, right: unknown): number {
+/** Order the keys of maps: indices as numbers and text by its UTF-16 units, also half of a surrogate pair. */
+export function comparePlainKeys(left: unknown, right: unknown): number {
   if (Object.is(left, right)) return 0;
   if (typeof left === "number" && typeof right === "number") {
     if (Number.isNaN(left)) return 1;
@@ -11,7 +11,7 @@ export function compareKeys(left: unknown, right: unknown): number {
     return left < right ? -1 : 1;
   if (Array.isArray(left) && Array.isArray(right)) {
     for (let i: number = 0; i < Math.min(left.length, right.length); ++i) {
-      const order: number = compareKeys(left[i], right[i]);
+      const order: number = comparePlainKeys(left[i], right[i]);
       if (order !== 0) return order;
     }
     return left.length - right.length;

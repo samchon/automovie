@@ -187,7 +187,7 @@ describe("prepared skin archive", (): void => {
     assert.deepEqual(Skin.encode(copy, identity, bytes.length), bytes);
   });
 
-  test("refuses excess size, another identity, broken integrity and another version", (): void => {
+  test("refuses excess size, another identity and broken integrity", (): void => {
     for (const limit of [39, 40, bytes.length - 1])
       assert.throws(() => Skin.encode(prepared, identity, limit), new RegExp(`more than ${limit} bytes`, "u"));
     assert.throws(() => Skin.decode(bytes, identity, bytes.length - 1), /budget/u);
@@ -195,12 +195,6 @@ describe("prepared skin archive", (): void => {
     const changed: Uint8Array = bytes.slice();
     changed[changed.length - 1] = changed[changed.length - 1]! ^ 1;
     assert.throws(() => Skin.decode(changed, identity, maximumBytes), /damaged/u);
-    const marker: string = '"version":"';
-    const at: number = Buffer.from(changed.buffer).indexOf(marker);
-    assert.ok(at > 0);
-    Buffer.from(changed.buffer).write(String(Skin.version - 1), at + marker.length);
-    changed.set(createHash("sha256").update(changed.subarray(0, -32)).digest(), changed.length - 32);
-    assert.throws(() => Skin.decode(changed, identity, maximumBytes), /version/u);
   });
 
   test("restores the folds of the skin and refuses damaged influences", (): void => {

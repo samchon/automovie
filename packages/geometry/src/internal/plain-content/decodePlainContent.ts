@@ -1,12 +1,12 @@
-import { BUFFERS } from "./BUFFERS";
-import type { IBufferKind } from "./IBufferKind";
-import { KIND } from "./KIND";
+import { PLAIN_BUFFERS } from "./PLAIN_BUFFERS";
+import type { IPlainBufferKind } from "./IPlainBufferKind";
+import { PLAIN_KINDS } from "./PLAIN_KINDS";
 
 const IS_LITTLE_ENDIAN: boolean = new Uint8Array(new Uint16Array([1]).buffer)[0] ===
   1;
 
-/** Read the bytes of `encode`. Give it only bytes whose digest was compared. */
-export function decode(bytes: Uint8Array): unknown {
+/** Read the bytes of `encodePlainContent`. Give it only bytes whose digest was compared. */
+export function decodePlainContent(bytes: Uint8Array): unknown {
   const view: DataView = new DataView(
     bytes.buffer,
     bytes.byteOffset,
@@ -17,7 +17,7 @@ export function decode(bytes: Uint8Array): unknown {
   /** Pass a number of bytes and give the place where they begin. */
   function take(size: number): number {
     if (size > bytes.length - offset)
-      throw new RangeError("Truncated compiler data");
+      throw new RangeError("Truncated plain content");
     offset += size;
     return offset - size;
   }
@@ -25,7 +25,7 @@ export function decode(bytes: Uint8Array): unknown {
   function count(): number {
     const size: number = view.getFloat64(take(8), true);
     if (!Number.isSafeInteger(size) || size < 0 || size > bytes.length - offset)
-      throw new RangeError("Invalid compiler data length");
+      throw new RangeError("Invalid plain content length");
     return size;
   }
 
@@ -48,8 +48,8 @@ export function decode(bytes: Uint8Array): unknown {
   }
 
   function buffer(): ArrayBuffer | ArrayBufferView {
-    const kind: IBufferKind | undefined = BUFFERS.get(text());
-    if (!kind) throw new TypeError("Unknown compiler buffer");
+    const kind: IPlainBufferKind | undefined = PLAIN_BUFFERS.get(text());
+    if (!kind) throw new TypeError("Unknown buffer of plain content");
     const start: number = take(count() * kind.width);
     // The `slice` of a Node `Buffer` shares the memory of its pool.
     const copy: Uint8Array<ArrayBuffer> = Uint8Array.prototype.slice.call(
@@ -68,7 +68,7 @@ export function decode(bytes: Uint8Array): unknown {
     const values: unknown[] = [];
     const size: number = count();
     for (let i: number = 0; i < size; ++i)
-      if (bytes[offset] === KIND.hole) {
+      if (bytes[offset] === PLAIN_KINDS.hole) {
         ++offset;
         values.length = i + 1;
       } else values.push(read());
@@ -98,35 +98,35 @@ export function decode(bytes: Uint8Array): unknown {
 
   function read(): unknown {
     switch (bytes[take(1)]) {
-      case KIND.undefined:
+      case PLAIN_KINDS.undefined:
         return undefined;
-      case KIND.null:
+      case PLAIN_KINDS.null:
         return null;
-      case KIND.false:
+      case PLAIN_KINDS.false:
         return false;
-      case KIND.true:
+      case PLAIN_KINDS.true:
         return true;
-      case KIND.number:
+      case PLAIN_KINDS.number:
         return view.getFloat64(take(8), true);
-      case KIND.string:
+      case PLAIN_KINDS.string:
         return text();
-      case KIND.list:
+      case PLAIN_KINDS.list:
         return list();
-      case KIND.buffer:
+      case PLAIN_KINDS.buffer:
         return buffer();
-      case KIND.map:
+      case PLAIN_KINDS.map:
         return map();
-      case KIND.record:
+      case PLAIN_KINDS.record:
         return record();
-      case KIND.bigint:
+      case PLAIN_KINDS.bigint:
         return BigInt(text());
       default:
-        throw new TypeError("Unknown compiler value");
+        throw new TypeError("Unknown value of plain content");
     }
   }
 
   const value: unknown = read();
-  if (offset !== bytes.length) throw new RangeError("Trailing compiler data");
+  if (offset !== bytes.length) throw new RangeError("Trailing plain content");
   return value;
 }
 

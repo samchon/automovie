@@ -1,7 +1,7 @@
-import type { IBufferKind } from "./IBufferKind";
+import type { IPlainBufferKind } from "./IPlainBufferKind";
 
-/** The number arrays that a compiler value may hold, by the name under which they are written. */
-export const BUFFERS: ReadonlyMap<string, IBufferKind> = new Map<string, IBufferKind>([
+/** The number arrays that plain content may hold, by the name under which they are written. */
+export const PLAIN_BUFFERS: ReadonlyMap<string, IPlainBufferKind> = new Map<string, IPlainBufferKind>([
   ["ArrayBuffer", { width: 1, create: (buffer) => buffer }],
   ["DataView", { width: 1, create: (buffer) => new DataView(buffer) }],
   ["Uint8Array", { width: 1, create: (buffer) => new Uint8Array(buffer) }],

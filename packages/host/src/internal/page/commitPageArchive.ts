@@ -6,9 +6,9 @@ export async function commitPageArchive(
   read: () => AsyncIterable<Buffer>,
   size: number,
   reported: number,
-  key: string,
+  identity: string,
   replace: () => Promise<void>,
 ): Promise<void> {
-  await verifyPageArchive(producer, read, size, reported, key);
+  await verifyPageArchive(producer, read, size, reported, identity);
   await replace();
 }

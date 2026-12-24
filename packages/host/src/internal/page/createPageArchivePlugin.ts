@@ -52,7 +52,7 @@ import { verifyPageArchive } from "./verifyPageArchive";
  * Install the same loopback archive store for both Vite page hosts.
  *
  * `/__automovie/archive/<producer>` keeps the archives of any producer: `GET`
- * and `PUT` under `/<version>/<hash>`, `POST` to `/prepare` for one that a
+ * and `PUT` under `/<hash>`, `POST` to `/prepare` for one that a
  * Node child makes from an entry module, and `POST` to `/resolved` for one made
  * from a resolved input alone.
  *
@@ -200,7 +200,7 @@ export function createPageArchivePlugin(
     address: string,
   ): Promise<void> {
     const match: RegExpExecArray | null =
-      /^\/(v[1-9]\d{0,8})\/([0-9a-f]{64})$/u.exec(address);
+      /^\/([0-9a-f]{64})$/u.exec(address);
     if (
       match === null ||
       req.headers.host !== host ||
@@ -215,7 +215,6 @@ export function createPageArchivePlugin(
       resolvedRoot,
       producer,
       match[1]!,
-      match[2]!,
       await sdkIdentity(),
     );
     if (req.method === "GET" || req.method === "PUT") await holds.hold(file);
@@ -274,14 +273,20 @@ export function createPageArchivePlugin(
       return;
     }
     // A failed upload leaves the previous complete archive available.
-    const key: string = `${match[1]}/${match[2]}`;
     await mkdir(folder, { recursive: true });
     const upload: string = path.join(folder, randomUUID());
     try {
       await pipeline(req, createWriteStream(upload, { flags: "wx" }), {
         signal,
       });
-      await publishPageArchive(producer, upload, file, key, length, signal);
+      await publishPageArchive(
+        producer,
+        upload,
+        file,
+        `sha256:${match[1]}`,
+        length,
+        signal,
+      );
       archives?.delete(file);
       void trim();
     } finally {
@@ -340,9 +345,6 @@ export function createPageArchivePlugin(
     if (typeof body !== "object" || Array.isArray(body))
       return refuse(res, 400, "the preparation request is not an object");
     const record: Record<string, unknown> = body as Record<string, unknown>;
-    const version: unknown = record.version;
-    if (typeof version !== "string" || !/^v[1-9]\d{0,8}$/u.test(version))
-      return refuse(res, 400, "the preparation request holds no version");
     if (resolved) {
       signal.throwIfAborted();
       const input: string | null = identityOf(record.preparation);
@@ -351,7 +353,7 @@ export function createPageArchivePlugin(
         (record.replace !== undefined && typeof record.replace !== "boolean") ||
         Object.keys(record).some((key: string): boolean => !RESOLVED_FIELDS.has(key))
       )
-        return refuse(res, 400, "Expected a version and a resolved preparation with its identity.");
+        return refuse(res, 400, "Expected a resolved preparation with its identity.");
       const session: AutoMovieCompiler = compiler ??= new AutoMovieCompiler();
       const result: Awaited<ReturnType<AutoMovieCompiler["runJob"]>> =
         await session.runJob({
@@ -362,11 +364,7 @@ export function createPageArchivePlugin(
           replace: record.replace === true,
           storage,
           verify: (bytes: Uint8Array): Promise<string | null> =>
-            refusalOf(
-              producer,
-              bytes,
-              `${version}/${input.slice("sha256:".length)}`,
-            ),
+            refusalOf(producer, bytes, input),
           run: (cancellation: AbortSignal) =>
             runResolvedArchive(
               resolvedRoot,
@@ -419,11 +417,9 @@ export function createPageArchivePlugin(
     const { folder, file } = resolvePageArchive(
       resolvedRoot,
       producer,
-      version,
       hash,
       await sdkIdentity(),
     );
-    const key: string = `${version}/${hash}`;
     await holds.hold(file);
     // The archive may already be stored, by a previous page or process.
     if (!replace) {
@@ -455,7 +451,6 @@ export function createPageArchivePlugin(
           producer,
           folder,
           file,
-          key,
           entryFile,
           identity,
           record.spec,
@@ -507,7 +502,6 @@ export function createPageArchivePlugin(
     producer: string,
     folder: string,
     file: string,
-    key: string,
     entryFile: string,
     identity: string,
     spec: unknown,
@@ -515,7 +509,7 @@ export function createPageArchivePlugin(
   ): Promise<IPageArchiveOutcome | IPageArchiveStoreFailure> {
     const ran: Promise<IPageArchiveOutcome | IPageArchiveStoreFailure> = queue.then(
       (): Promise<IPageArchiveOutcome | IPageArchiveStoreFailure> =>
-        execute(producer, folder, file, key, entryFile, identity, spec, replace),
+        execute(producer, folder, file, entryFile, identity, spec, replace),
     );
     queue = ran.then((): void => undefined).catch((): void => undefined);
     return ran;
@@ -529,7 +523,6 @@ export function createPageArchivePlugin(
     producer: string,
     folder: string,
     file: string,
-    key: string,
     entryFile: string,
     identity: string,
     spec: unknown,
@@ -583,7 +576,7 @@ export function createPageArchivePlugin(
         producer,
         staged,
         file,
-        key,
+        identity,
         outcome.bytes,
         signal,
       );
@@ -844,7 +837,6 @@ async function resolvePrepareEntry(
 
 /** What the request of a resolved archive may hold. */
 const RESOLVED_FIELDS: ReadonlySet<string> = new Set([
-  "version",
   "preparation",
   "replace",
 ]);
@@ -857,11 +849,11 @@ function identityOf(input: unknown): string | null {
     : null;
 }
 
-/** Why bytes are no archive of a producer under this key, or null when they are. */
+/** Why bytes are no archive of a producer for this identity, or null when they are. */
 async function refusalOf(
   producer: string,
   bytes: Uint8Array,
-  key: string,
+  identity: string,
 ): Promise<string | null> {
   async function* read(): AsyncGenerator<Buffer> {
     yield Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -872,7 +864,7 @@ async function refusalOf(
       read,
       bytes.byteLength,
       bytes.byteLength,
-      key,
+      identity,
     );
     return null;
   } catch (error) {

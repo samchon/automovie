@@ -390,6 +390,15 @@ export const PUBLIC_OPERATIONS: Readonly<Record<string, readonly string[]>> = {
   AutoMovieGeometryPictureEncodingOperations: [
     "isPaddedBase64",
   ],
+  AutoMovieGeometryPlainContentOperations: [
+    "PLAIN_BUFFERS",
+    "PLAIN_KINDS",
+    "comparePlainKeys",
+    "decodePlainContent",
+    "digestPlainContent",
+    "digestPlainPart",
+    "encodePlainContent",
+  ],
   AutoMovieGeometryPlanarAreaOperations: [
     "clipPlanarPolygonEdge",
     "combinePlanarRegions",

@@ -1,11 +1,12 @@
-import { AutoMovieGeometryPicture } from "@automovie/geometry";
+import { digestSha256Bytes } from "../picture-encoding/digestSha256Bytes";
 
-import { BUFFERS } from "./BUFFERS";
-import type { IBufferKind } from "./IBufferKind";
-import type { IEncoding } from "./IEncoding";
-import { KIND } from "./KIND";
-import { LARGE } from "./LARGE";
-import { compareKeys } from "./compareKeys";
+import { PLAIN_BUFFERS } from "./PLAIN_BUFFERS";
+import type { IPlainBufferKind } from "./IPlainBufferKind";
+import type { IPlainEncoding } from "./IPlainEncoding";
+import { PLAIN_KINDS } from "./PLAIN_KINDS";
+import { PLAIN_LARGE } from "./PLAIN_LARGE";
+import { comparePlainKeys } from "./comparePlainKeys";
+import { placeInPlainContent } from "./placeInPlainContent";
 
 const IS_LITTLE_ENDIAN: boolean = new Uint8Array(new Uint16Array([1]).buffer)[0] ===
   1;
@@ -15,6 +16,7 @@ const IS_LITTLE_ENDIAN: boolean = new Uint8Array(new Uint16Array([1]).buffer)[0]
  *
  * The length stands before whatever can have different lengths, and every word is
  * written from its lowest byte. A value that `handles` holds is refused.
+ * A function, a symbol or an object of a class is refused with its place.
  *
  * With `kept` the bytes only name the value and cannot be decoded. The value itself is
  * written in full, and each object in it that is large by its own bytes as the digest of
@@ -25,11 +27,11 @@ const IS_LITTLE_ENDIAN: boolean = new Uint8Array(new Uint16Array([1]).buffer)[0]
  *   `llvm/include/llvm/Support/HashBuilder.h` lines 146 to 201. The method is taken: data
  *   of variable length is framed before it is joined.
  */
-export function encode(
+export function encodePlainContent(
   value: unknown,
   handles?: WeakSet<object>,
   kept?: { get(item: object): { readonly digest: string | null } | undefined },
-): IEncoding {
+): IPlainEncoding {
   // A start and no limit: the buffer doubles whenever it is full.
   let bytes: Uint8Array = new Uint8Array(256);
   let view: DataView = new DataView(bytes.buffer);
@@ -75,14 +77,14 @@ export function encode(
 
   function buffer(data: ArrayBuffer | ArrayBufferView): void {
     const name: string = Object.prototype.toString.call(data).slice(8, -1);
-    const kind: IBufferKind | undefined = BUFFERS.get(name);
-    if (!kind) throw new TypeError(`Unknown compiler buffer: ${name}`);
+    const kind: IPlainBufferKind | undefined = PLAIN_BUFFERS.get(name);
+    if (!kind) throw new TypeError(`Unknown buffer of plain content: ${name}`);
     const owner: ArrayBufferLike = ArrayBuffer.isView(data)
       ? data.buffer
       : data;
     const start: number = ArrayBuffer.isView(data) ? data.byteOffset : 0;
     const size: number = data.byteLength;
-    const { width }: IBufferKind = kind;
+    const { width }: IPlainBufferKind = kind;
     owners.set(owner, owner.byteLength);
     payload += size;
     string(name);
@@ -99,19 +101,19 @@ export function encode(
   }
 
   function list(items: readonly unknown[]): void {
-    tag(KIND.list);
+    tag(PLAIN_KINDS.list);
     length(items.length);
     for (let i: number = 0; i < items.length; ++i)
       if (items[i] !== undefined || Object.hasOwn(items, i)) write(items[i]);
-      else tag(KIND.hole);
+      else tag(PLAIN_KINDS.hole);
   }
 
   function map(entries: ReadonlyMap<unknown, unknown>): void {
-    tag(KIND.map);
+    tag(PLAIN_KINDS.map);
     length(entries.size);
-    const keys: unknown[] = [...entries.keys()].sort(compareKeys);
+    const keys: unknown[] = [...entries.keys()].sort(comparePlainKeys);
     for (let i: number = 0; i < keys.length; ++i) {
-      if (i > 0 && compareKeys(keys[i - 1], keys[i]) === 0)
+      if (i > 0 && comparePlainKeys(keys[i - 1], keys[i]) === 0)
         throw new TypeError("Duplicate structural map key");
       write(keys[i]);
       write(entries.get(keys[i]));
@@ -121,8 +123,10 @@ export function encode(
   function record(item: object): void {
     const prototype: unknown = Object.getPrototypeOf(item);
     if (prototype !== null && prototype !== Object.prototype)
-      throw new TypeError("Expected plain compiler data");
-    tag(KIND.record);
+      throw new TypeError(
+        `Expected plain content${placeInPlainContent(value, item)}`,
+      );
+    tag(PLAIN_KINDS.record);
     // By code units. The names of a record are unlike each other.
     const names: string[] = Object.keys(item).sort(
       (a: string, b: string): number => (a < b ? -1 : 1),
@@ -135,14 +139,14 @@ export function encode(
   }
 
   function write(item: unknown): void {
-    if (item === null) return tag(KIND.null);
+    if (item === null) return tag(PLAIN_KINDS.null);
     switch (typeof item) {
       case "undefined":
-        return tag(KIND.undefined);
+        return tag(PLAIN_KINDS.undefined);
       case "boolean":
-        return tag(item ? KIND.true : KIND.false);
+        return tag(item ? PLAIN_KINDS.true : PLAIN_KINDS.false);
       case "number": {
-        tag(KIND.number);
+        tag(PLAIN_KINDS.number);
         const at: number = reserve(8);
         if (Number.isNaN(item))
           view.setBigUint64(at, 0x7ff8000000000000n, true);
@@ -150,21 +154,21 @@ export function encode(
         return;
       }
       case "string":
-        tag(KIND.string);
+        tag(PLAIN_KINDS.string);
         return string(item);
       case "bigint":
-        tag(KIND.bigint);
+        tag(PLAIN_KINDS.bigint);
         return string(String(item));
       case "object":
         break;
       case "function":
       case "symbol":
         throw new TypeError(
-          "A compiler value cannot retain a function or symbol",
+          `Plain content cannot hold a function or symbol${placeInPlainContent(value, item)}`,
         );
     }
     if (handles?.has(item))
-      throw new Error("A query handle escaped its request");
+      throw new Error("A handle escaped its owner");
     // Nothing encloses the value itself.
     const known: string | null | undefined = active.size > 0
       ? kept?.get(item)?.digest
@@ -172,8 +176,8 @@ export function encode(
     if (known) return name(known);
     const [start, paid]: readonly [number, number] = [offset, payload];
     content(item);
-    if (!kept || active.size === 0 || offset - start < LARGE) return;
-    const digest: string = AutoMovieGeometryPicture.digestAutoMovieBytes(
+    if (!kept || active.size === 0 || offset - start < PLAIN_LARGE) return;
+    const digest: string = digestSha256Bytes(
       bytes.subarray(start, offset),
     );
     offset = start;
@@ -182,16 +186,16 @@ export function encode(
   }
 
   function name(digest: string): void {
-    tag(KIND.digested);
+    tag(PLAIN_KINDS.digested);
     string(digest);
   }
 
   function content(item: object): void {
     if (ArrayBuffer.isView(item) || item instanceof ArrayBuffer) {
-      tag(KIND.buffer);
+      tag(PLAIN_KINDS.buffer);
       return buffer(item);
     }
-    if (active.has(item)) throw new TypeError("Recursive compiler data");
+    if (active.has(item)) throw new TypeError("Recursive plain content");
     active.add(item);
     if (Array.isArray(item)) list(item);
     else if (item instanceof Map) map(item);

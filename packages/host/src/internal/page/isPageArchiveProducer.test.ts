@@ -11,17 +11,16 @@ test("takes any well-formed name", () => {
     assert.equal(isPageArchiveProducer(name), false, name);
 });
 
-test("addresses an archive by its producer, version, identity and SDK", () => {
-  const find = (producer: string, version: string, hash: string, sdk: string): string =>
-    resolvePageArchive(__dirname, producer, version, hash, sdk).file;
+test("addresses an archive by its producer, identity and SDK", () => {
+  const find = (producer: string, hash: string, sdk: string): string =>
+    resolvePageArchive(__dirname, producer, hash, sdk).file;
   const files: string[] = [
-    find("cloth-bake", "v1", "a", "b"),
-    find("horse-skin", "v1", "a", "b"),
-    find("cloth-bake", "v2", "a", "b"),
-    find("cloth-bake", "v1", "c", "b"),
-    find("cloth-bake", "v1", "a", "c"),
+    find("cloth-bake", "a", "b"),
+    find("horse-skin", "a", "b"),
+    find("cloth-bake", "c", "b"),
+    find("cloth-bake", "a", "c"),
   ];
   for (const file of files)
-    assert.match(file, /[\\/]archive[\\/](?:cloth-bake|horse-skin)[\\/]v[12][\\/][\da-f]{64}$/u);
+    assert.match(file, /[\\/]archive[\\/](?:cloth-bake|horse-skin)[\\/][\da-f]{64}$/u);
   assert.equal(new Set(files).size, files.length);
 });

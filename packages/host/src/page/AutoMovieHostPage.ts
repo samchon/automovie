@@ -13,21 +13,21 @@ export namespace AutoMovieHostPage {
    * preparing one.
    *
    * @param name The producer: lower-case words and digits joined by hyphens.
-   * @throws When the name, a version or a hash is malformed.
+   * @throws When the name or a hash is malformed.
    */
   export async function archiveLocator(
     root: string,
     name: string,
-  ): Promise<(version: string, hash: string) => string> {
+  ): Promise<(hash: string) => string> {
     if (!isPageArchiveProducer(name))
       throw new Error(
         `An archive producer is named by lower-case words and hyphens: ${name}`,
       );
     const sdk = await readProductionSdkIdentity(root, "process");
-    return (version: string, hash: string): string => {
-      if (!/^v[1-9]\d{0,8}$/u.test(version) || !/^[0-9a-f]{64}$/u.test(hash))
-        throw new Error("Expected an archive version and SHA-256 input hash.");
-      return resolvePageArchive(root, name, version, hash, sdk).file;
+    return (hash: string): string => {
+      if (!/^[0-9a-f]{64}$/u.test(hash))
+        throw new Error("Expected the SHA-256 hash of an archive's input.");
+      return resolvePageArchive(root, name, hash, sdk).file;
     };
   }
 
