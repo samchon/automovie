@@ -11,6 +11,8 @@ import type { IHumanBodySources } from "../IHumanBodySources";
 import type { IHumanBodyDefinition } from "../body-anatomy/IHumanBodyDefinition";
 import { humanBodyBoxDiagnose } from "../body-box/humanBodyBoxDiagnose";
 import { humanBodyLawLimbInputs } from "../body-law/humanBodyLawLimbInputs";
+import type { IHumanPosture } from "../posture/IHumanPosture";
+import { diagnoseHumanPosture } from "../posture/diagnoseHumanPosture";
 import { resolveHumanPosture } from "../posture/resolveHumanPosture";
 
 /**
@@ -22,6 +24,7 @@ export function humanBodySourcesCreate(
 ): IHumanBodySources.IOriginal {
   const { params, measures } = definition;
   const { stature } = measures;
+  const posture: IHumanPosture = resolveHumanPosture(params.body.posture);
   const limbs: IHumanBodyLaw.ILimbInputs = humanBodyLawLimbInputs(
     definition,
   );
@@ -37,6 +40,7 @@ export function humanBodySourcesCreate(
     humanShoulderDatumCreate(measures, headJoints.neck);
   const diagnostics: IAutoMovieLoftContract.IDiagnostic[] = [
     ...humanBodyBoxDiagnose(measures),
+    ...diagnoseHumanPosture(posture),
   ];
 
   let rests: IHumanLimbRest.IOutput | undefined;
@@ -48,7 +52,7 @@ export function humanBodySourcesCreate(
       sex: measures.sex,
       shoulder,
       hipForward: measures.hipForward,
-      posture: resolveHumanPosture(params.body.posture),
+      posture,
     }));
   }
 
