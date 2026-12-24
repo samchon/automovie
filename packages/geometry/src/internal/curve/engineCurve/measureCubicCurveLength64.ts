@@ -13,17 +13,17 @@ import { cubicSpanDerivative64 } from "./cubicSpanDerivative64";
 /**
  * Estimate an admitted cubic curve's length in millimetres.
  *
- * Integrates eight interior Gauss–Legendre nodes per panel (1 to 1024, default
- * 1), then again at twice the panels. Returns the finer length and the
- * difference as a diagnostic. Throws on overflow.
+ * Each span is halved until halving it moves the length by no more than its
+ * share of the permitted deviation. Returns the finer length and the remaining
+ * difference. Throws on overflow or without a positive deviation.
  */
 export function measureCubicCurveLength64(
   curve: IAutoMovieCubicBezierCurve64,
-  subdivisions: number = 1,
+  deviationMm: number,
 ): IAutoMovieCurveLengthMeasurement64 {
   assertCurve64(curve);
-  if (subdivisions < 1 || subdivisions > 1024)
-    throw new Error("Cubic length subdivisions must be an integer in [1,1024]");
+  if (!(deviationMm > 0))
+    throw new Error("Cubic length needs a positive permitted deviation");
   const measured: IAutoMovieCurveLengthQuadrature64.IMeasureResult =
     measureCurveLengthQuadrature64(
       curve.spans.map(
@@ -34,14 +34,14 @@ export function measureCubicCurveLength64(
           derivative: cubicSpanDerivative64(p),
         }),
       ),
-      subdivisions,
+      deviationMm,
       false,
     );
   // Detects overflow of this code's own integration, not an invalid input.
-  if (measured.fineMm === Infinity || measured.coarseMm === Infinity)
+  if (measured.lengthMm === Infinity)
     throw new Error("Cubic speed integration overflow");
   return {
-    lengthMm: measured.fineMm,
-    differenceMm: Math.abs(measured.fineMm - measured.coarseMm),
+    lengthMm: measured.lengthMm,
+    differenceMm: measured.differenceMm,
   };
 }

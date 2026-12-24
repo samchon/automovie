@@ -130,20 +130,13 @@ export namespace IAutoMovieTessellateParametricAtlas64 {
      */
     id: string;
     /**
-     * Integer u-lattice interval count, at least 1. `maxVertices` bounds the
-     * whole mesh.
-     *
-     * @minimum 1
-     * @multipleOf 1
+     * Intervals of the lattice along u: a whole count of at least 1 where the
+     * count is part of the design, or the deviation that the fewest intervals
+     * keep. `maxVertices` bounds the whole mesh.
      */
-    stepsU: number;
-    /**
-     * Integer v-lattice interval count, at least 1.
-     *
-     * @minimum 1
-     * @multipleOf 1
-     */
-    stepsV: number;
+    stepsU: number | IDeviation;
+    /** Intervals of the lattice along v, stated like those along u. */
+    stepsV: number | IDeviation;
     /**
      * Read the same immutable chart at unit coordinates u and v; return finite
      * millimetre position and first partials. Callback failures omit the
@@ -158,6 +151,17 @@ export namespace IAutoMovieTessellateParametricAtlas64 {
      * @maxItems 4
      */
     edges: readonly IEdge[];
+  }
+
+  /** The accuracy from which a count of intervals follows. */
+  export interface IDeviation {
+    /**
+     * Permitted distance between the chart and its cells, millimetres. It is
+     * read at the middle of each chord, half of it along each way.
+     *
+     * @exclusiveMinimum 0
+     */
+    deviationMm: number;
   }
 
   /** A chart's millimetre position, first partials and optional limiting normal. */

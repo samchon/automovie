@@ -350,50 +350,53 @@ export namespace AutoMovieGeometryCurve {
   }
 
   /**
-   * Estimate the millimetre length of an admitted cubic curve.
+   * Measure the millimetre length of an admitted cubic curve to a permitted
+   * deviation.
    *
-   * Use a whole panel count from 1 to 1024, with one by default. Integrate each
-   * span's local speed at eight interior Gauss–Legendre nodes per panel and
-   * repeat at twice the panel count. Return the finer length and the absolute
-   * difference of the two estimates. The comparison is a sampling diagnostic.
-   * Only interior nodes contribute to this cubic measurement. An integrated
-   * length that overflows raises an error.
+   * Integrate each span's local speed at eight interior Gauss–Legendre nodes and
+   * halve the span until halving moves its length by no more than its share of
+   * the deviation. Return the finer length and the remaining difference. Only
+   * interior nodes contribute to this cubic measurement. An integrated length
+   * that overflows and a deviation that is not positive raise an error.
+   *
+   * @param curve Admitted curve in millimetres.
+   * @param deviationMm Permitted deviation of the length, millimetres.
    */
   export function measureCubicCurveLength64(
     curve: IAutoMovieCubicBezierCurve64,
-    subdivisions: number = 1,
+    deviationMm: number,
   ): IAutoMovieCurveLengthMeasurement64 {
-    return implementation.measureCubicCurveLength64(curve, subdivisions);
+    return implementation.measureCubicCurveLength64(curve, deviationMm);
   }
 
   /**
-   * Estimate curve length and panel discrepancy in millimetres.
+   * Measure a curve length in millimetres to a permitted deviation.
    *
    * Use pure derivatives in millimetres per chart unit on finite increasing
-   * charts. Panels range from 1 to 1024, defaulting to 1. The caller sets
-   * convergence criteria. A checked derivative returns its findings at the
+   * charts. Each piece is halved until halving moves the length by no more than
+   * its share of the deviation. A checked derivative returns its findings at the
    * first refused sample and preserves the same quadrature on admitted inputs.
    *
    * @param pieces Original derivative readers with finite closed domains.
-   * @param subdivisions Panels per piece in the coarse estimate.
-   * @returns Finite finer length and observed difference in millimetres, or the
+   * @param deviationMm Permitted deviation over all pieces, millimetres.
+   * @returns Finite finer length and remaining difference in millimetres, or the
    * findings from a refused original derivative, chart or quadrature step.
    */
   export function measureCurveLength64<ErrorT extends IAutoMovieError>(
     pieces: readonly IAutoMovieMeasureCurveLength64.ICheckedPiece<ErrorT>[],
-    subdivisions: number,
+    deviationMm: number,
     checked: true,
   ): IAutoMovieResult<IAutoMovieCurveLengthMeasurement64, ErrorT | IAutoMovieGeometryError, null>;
   export function measureCurveLength64(
     pieces: IAutoMovieMeasureCurveLength64.IPieces,
-    subdivisions?: number,
+    deviationMm: number,
   ): IAutoMovieCurveLengthMeasurement64;
   export function measureCurveLength64<ErrorT extends IAutoMovieError>(
     pieces: readonly (IAutoMovieMeasureCurveLength64.IPiece | IAutoMovieMeasureCurveLength64.ICheckedPiece<ErrorT>)[],
-    subdivisions: number = 1,
+    deviationMm: number,
     checked?: true,
   ): IAutoMovieCurveLengthMeasurement64 | IAutoMovieResult<IAutoMovieCurveLengthMeasurement64, ErrorT | IAutoMovieGeometryError, null> {
-    const result = implementation.measureCurveLength64(pieces, subdivisions);
+    const result = implementation.measureCurveLength64(pieces, deviationMm);
     if (checked === true) return result;
     if (!result.success)
       throw new Error(result.errors.map(({ reason }) => reason).join("\n"));

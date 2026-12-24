@@ -1,6 +1,5 @@
 /**
- * Physical curve-length observation from coarse and doubled-resolution
- * quadrature.
+ * Physical curve length from quadrature on parts and on their halves.
  *
  * View-section, cubic and arbitrary-piece readers return the finer integral and
  * its absolute difference from the coarser one, both in millimetres. The
@@ -8,8 +7,8 @@
  * and piece errors can cancel. The returned record owns two scalars.
  */
 export interface IAutoMovieCurveLengthMeasurement64 {
-  /** K*2-panel integral of original physical speed, mm. */
+  /** Integral of the original physical speed on the finer parts, mm. */
   lengthMm: number;
-  /** Absolute K/K*2 difference, mm; not a bound. */
+  /** Absolute difference from the coarser parts, mm; not a bound. */
   differenceMm: number;
 }

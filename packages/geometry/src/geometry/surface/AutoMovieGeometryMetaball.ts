@@ -56,7 +56,11 @@ export namespace AutoMovieGeometryMetaball {
     stationaryThreshold: boolean;
   }
 
-  /** Extraction limits apply to one call. Counts and bytes are integer ceilings. */
+  /**
+   * The step decides the accuracy. A limit ends the call where the caller
+   * states one; without it the grid takes what the step needs. Counts and bytes
+   * are integer ceilings.
+   */
   export interface IOptions {
     /**
      * Positive lattice step in metres.
@@ -64,15 +68,15 @@ export namespace AutoMovieGeometryMetaball {
      * @exclusiveMinimum 0
      */
     spacing: number;
-    /** Maximum candidate lattice cells, default 8 million. */
+    /** Most candidate lattice cells. */
     maxCells?: number;
-    /** Point and box queries combined, default 16 million. */
+    /** Most point and box queries combined. */
     maxEvaluations?: number;
-    /** Unique indexed vertices, default 250,000. */
+    /** Most unique indexed vertices. */
     maxVertices?: number;
-    /** Faces after endpoint deduplication, default 500,000. */
+    /** Most faces after endpoint deduplication. */
     maxTriangles?: number;
-    /** Estimated storage including inspection, default 512 MiB. */
+    /** Most estimated storage including inspection. */
     maxBytes?: number;
   }
 

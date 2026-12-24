@@ -12,9 +12,15 @@ import { clone as clone64 } from "../engineCurveMath64/clone";
 import { scale as scale64 } from "../engineCurveMath64/scale";
 import { sub as sub64 } from "../engineCurveMath64/sub";
 import type { IAtlasIdentifiedPoint } from "./IAtlasIdentifiedPoint";
+import type { IAtlasSteps64 } from "./IAtlasSteps64";
 import type { ITessellateParametricAtlas64Counts } from "./ITessellateParametricAtlas64Counts";
+import { settleAtlasSteps64 } from "./settleAtlasSteps64";
 
-/** Tessellate a fixed parametric atlas with shared boundary samples. */
+/**
+ * Tessellate a parametric atlas with shared boundary samples.
+ *
+ * Each chart states its lattice counts, or the deviation from which they follow.
+ */
 export function tessellateParametricAtlas64(
   props: IAutoMovieTessellateParametricAtlas64.IProps,
 ): IAutoMovieTessellateParametricAtlas64.IResult {
@@ -36,12 +42,12 @@ export function tessellateParametricAtlas64(
       !patch.id.trim() ||
       names.has(patch.id) ||
       patch.edges.length !== 4 ||
-      ![patch.stepsU, patch.stepsV].every(
-        (n: number): boolean => n >= 1,
+      ![patch.stepsU, patch.stepsV].every((n): boolean =>
+        typeof n === "number" ? n >= 1 : n.deviationMm > 0,
       )
     )
       throw new Error(
-        "Unique named charts need four edges and lattice counts of at least 1",
+        "Unique named charts need four edges and lattice counts of at least 1 or a positive deviation",
       );
     names.add(patch.id);
     for (const edge of patch.edges)
@@ -64,10 +70,16 @@ export function tessellateParametricAtlas64(
     Map<string, number>
   > = new Map();
   const rejected: Map<string, string[]> = new Map();
+  const lattices: Map<string, IAtlasSteps64> = new Map();
   for (const patch of props.patches) {
     try {
+      const lattice: IAtlasSteps64 = settleAtlasSteps64(
+        patch,
+        props.maxVertices,
+      );
+      lattices.set(patch.id, lattice);
       const authored = patch.edges.map((edge, side) => {
-        const steps: number = side % 2 === 0 ? patch.stepsU : patch.stepsV;
+        const steps: number = side % 2 === 0 ? lattice.u : lattice.v;
         if (edge.parameterize === undefined)
           return Array.from({ length: steps + 1 }, (_, index) => {
             const local: number = index / steps;
@@ -276,6 +288,16 @@ export function tessellateParametricAtlas64(
     const physicalStart: number = mesh.physicalVertices!.sources.length;
     const addedPhysical: string[] = [];
     try {
+      const {
+        u: stepsU,
+        v: stepsV,
+        deviationMm,
+        kept,
+      }: IAtlasSteps64 = lattices.get(patch.id)!;
+      if (deviationMm !== null)
+        diagnostics.push(
+          `${patch.id}: ${stepsU} by ${stepsV} intervals leave the middles of their chords ${deviationMm} mm from the chart${kept ? "" : ", more than permitted, since the render vertex budget ends the division"}`,
+        );
       interface ITessellateParametricAtlas64SideItem {
         t: number;
         phase: Phase;
@@ -286,12 +308,12 @@ export function tessellateParametricAtlas64(
       )!;
       const local: Map<string, number> = new Map();
       const polygon: UV[][] = [];
-      for (let y: number = 0; y < patch.stepsV; ++y)
-        for (let x: number = 0; x < patch.stepsU; ++x) {
-          const u0: number = x / patch.stepsU,
-            u1: number = (x + 1) / patch.stepsU;
-          const v0: number = y / patch.stepsV,
-            v1: number = (y + 1) / patch.stepsV;
+      for (let y: number = 0; y < stepsV; ++y)
+        for (let x: number = 0; x < stepsU; ++x) {
+          const u0: number = x / stepsU,
+            u1: number = (x + 1) / stepsU;
+          const v0: number = y / stepsV,
+            v1: number = (y + 1) / stepsV;
           const vertices: UV[] = [[u0, v0]];
           if (y === 0)
             vertices.push(
@@ -300,14 +322,14 @@ export function tessellateParametricAtlas64(
                 .map((q: { t: number }): UV => [q.t, v0]),
             );
           vertices.push([u1, v0]);
-          if (x + 1 === patch.stepsU)
+          if (x + 1 === stepsU)
             vertices.push(
               ...sides[1]!
                 .filter((q: { t: number }): boolean => q.t > v0 && q.t < v1)
                 .map((q: { t: number }): UV => [u1, q.t]),
             );
           vertices.push([u1, v1]);
-          if (y + 1 === patch.stepsV)
+          if (y + 1 === stepsV)
             vertices.push(
               ...sides[2]!
                 .filter((q: { t: number }): boolean => q.t > u0 && q.t < u1)
@@ -330,13 +352,13 @@ export function tessellateParametricAtlas64(
       // the samples beyond them, such as a finer neighbour's seam points, add
       // vertices.
       const estimate: number =
-        (patch.stepsU + 1) * (patch.stepsV + 1) +
+        (stepsU + 1) * (stepsV + 1) +
         polygon.filter((p: UV[]): boolean => p.length > 4).length +
         sides.reduce(
           (sum: number, side: unknown[], index: number): number =>
             sum +
             side.length -
-            ((index % 2 === 0 ? patch.stepsU : patch.stepsV) + 1),
+            ((index % 2 === 0 ? stepsU : stepsV) + 1),
           0,
         );
       if (counts.vertices + estimate > props.maxVertices)

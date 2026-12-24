@@ -8,24 +8,66 @@ import type {
 
 import { GAUSS_LEGENDRE_8_NODES } from "../../numeric-integration/GAUSS_LEGENDRE_8_NODES";
 import { GAUSS_LEGENDRE_8_WEIGHTS } from "../../numeric-integration/GAUSS_LEGENDRE_8_WEIGHTS";
+import { roundingBound } from "../../scalar-arithmetic/roundingBound";
 
+/** A part of one piece still to be measured, with its length on eight nodes. */
+interface IPart {
+  /** Start of the part as a share of its piece. */
+  low: number;
+
+  /** End of the part as a share of its piece. */
+  high: number;
+
+  /** Length on the eight nodes of the whole part, millimetres. */
+  coarse: number;
+}
+
+/**
+ * Integrate the speed of curve pieces until halving no longer moves the sum by
+ * more than a permitted deviation.
+ *
+ * Each part is measured on eight nodes and again on eight nodes in each half.
+ * Where the two differ by more than the part's share of the deviation, both
+ * halves go on alone. A part also ends where its difference is no more than the
+ * rounding of its own sum, or where its halves have no room for their nodes.
+ *
+ * @param deviationMm Permitted difference over all pieces, millimetres.
+ * @param endpoints Whether both ends of each piece are read first.
+ * @param checked Whether a refused derivative is returned as its findings.
+ */
 export function measure(
   pieces: IAutoMovieMeasureCurveLength64.IPieces,
-  subdivisions: number,
+  deviationMm: number,
   endpoints: boolean,
 ): IAutoMovieCurveLengthQuadrature64.IMeasureResult;
 export function measure<ErrorT extends IAutoMovieError>(
-  pieces: readonly (IAutoMovieMeasureCurveLength64.IPiece | IAutoMovieMeasureCurveLength64.ICheckedPiece<ErrorT>)[],
-  subdivisions: number,
+  pieces: readonly (
+    | IAutoMovieMeasureCurveLength64.IPiece
+    | IAutoMovieMeasureCurveLength64.ICheckedPiece<ErrorT>
+  )[],
+  deviationMm: number,
   endpoints: boolean,
   checked: true,
-): IAutoMovieResult<IAutoMovieCurveLengthQuadrature64.IMeasureResult, ErrorT, null>;
+): IAutoMovieResult<
+  IAutoMovieCurveLengthQuadrature64.IMeasureResult,
+  ErrorT,
+  null
+>;
 export function measure<ErrorT extends IAutoMovieError>(
-  pieces: readonly (IAutoMovieMeasureCurveLength64.IPiece | IAutoMovieMeasureCurveLength64.ICheckedPiece<ErrorT>)[],
-  subdivisions: number,
+  pieces: readonly (
+    | IAutoMovieMeasureCurveLength64.IPiece
+    | IAutoMovieMeasureCurveLength64.ICheckedPiece<ErrorT>
+  )[],
+  deviationMm: number,
   endpoints: boolean,
   checked?: true,
-): IAutoMovieCurveLengthQuadrature64.IMeasureResult | IAutoMovieResult<IAutoMovieCurveLengthQuadrature64.IMeasureResult, ErrorT, null> {
+):
+  | IAutoMovieCurveLengthQuadrature64.IMeasureResult
+  | IAutoMovieResult<
+      IAutoMovieCurveLengthQuadrature64.IMeasureResult,
+      ErrorT,
+      null
+    > {
   let overflowedDerivative: boolean = false;
   let underflowingContribution: boolean = false;
   let overflowedContribution: boolean = false;
@@ -38,13 +80,49 @@ export function measure<ErrorT extends IAutoMovieError>(
       const ending = speed(piece.derivative, piece.domain.end);
       if (typeof ending !== "number") return ending;
     }
-  const coarseMm = integral(subdivisions);
-  if (typeof coarseMm !== "number") return coarseMm;
-  const fineMm = integral(2 * subdivisions);
-  if (typeof fineMm !== "number") return fineMm;
+  let lengthMm: number = 0;
+  let differenceMm: number = 0;
+  for (const piece of pieces) {
+    const whole = integral(piece, 0, 1);
+    if (typeof whole !== "number") return whole;
+    collapsedNode ||= !hasRoom(piece, 0, 1);
+    const parts: IPart[] = [{ low: 0, high: 1, coarse: whole }];
+    for (let part = parts.pop(); part !== undefined; part = parts.pop()) {
+      const { low, high, coarse }: IPart = part;
+      const middle: number = (low + high) / 2;
+      if (!hasRoom(piece, low, middle) || !hasRoom(piece, middle, high)) {
+        lengthMm += coarse;
+        continue;
+      }
+      const first = integral(piece, low, middle);
+      if (typeof first !== "number") return first;
+      const second = integral(piece, middle, high);
+      if (typeof second !== "number") return second;
+      const fine: number = first + second;
+      const difference: number = Math.abs(fine - coarse);
+      const permitted: number = Math.max(
+        (deviationMm * (high - low)) / pieces.length,
+        // Eight products and sums on each side, each of a rounded speed.
+        roundingBound(32, fine, coarse),
+      );
+      if (
+        difference > permitted &&
+        !overflowedDerivative &&
+        !overflowedContribution
+      )
+        parts.push(
+          { low: middle, high, coarse: second },
+          { low, high: middle, coarse: first },
+        );
+      else {
+        lengthMm += fine;
+        differenceMm += difference;
+      }
+    }
+  }
   const value: IAutoMovieCurveLengthQuadrature64.IMeasureResult = {
-    coarseMm,
-    fineMm,
+    lengthMm,
+    differenceMm,
     overflowedDerivative,
     underflowingContribution,
     overflowedContribution,
@@ -61,7 +139,9 @@ export function measure<ErrorT extends IAutoMovieError>(
    * policy.
    */
   function speed(
-    read: IAutoMovieMeasureCurveLength64.IPiece["derivative"] | IAutoMovieMeasureCurveLength64.ICheckedPiece<ErrorT>["derivative"],
+    read:
+      | IAutoMovieMeasureCurveLength64.IPiece["derivative"]
+      | IAutoMovieMeasureCurveLength64.ICheckedPiece<ErrorT>["derivative"],
     parameter: number,
   ): number | IAutoMovieResult.IFailure<null, ErrorT> {
     const sampled = read(parameter);
@@ -69,7 +149,10 @@ export function measure<ErrorT extends IAutoMovieError>(
       if (!sampled.success)
         return warnings.length === 0
           ? sampled
-          : { ...sampled, warnings: [...warnings, ...(sampled.warnings ?? [])] };
+          : {
+              ...sampled,
+              warnings: [...warnings, ...(sampled.warnings ?? [])],
+            };
       if (sampled.warnings !== undefined) warnings.push(...sampled.warnings);
     }
     const derivative: Readonly<AutoMovieVector3Tuple> =
@@ -84,48 +167,57 @@ export function measure<ErrorT extends IAutoMovieError>(
     return value;
   }
 
-  /**
-   * Keep local [0,1] cubic arithmetic and accumulation unchanged, including
-   * underflow observations.
-   */
+  /** Integrate one part of a piece on eight nodes, millimetres. */
   function integral(
-    count: number,
+    piece:
+      | IAutoMovieMeasureCurveLength64.IPiece
+      | IAutoMovieMeasureCurveLength64.ICheckedPiece<ErrorT>,
+    low: number,
+    high: number,
   ): number | IAutoMovieResult.IFailure<null, ErrorT> {
+    const start: number = piece.domain.start;
+    const width: number = piece.domain.end - start;
+    const share: number = high - low;
     let length: number = 0;
-    for (const piece of pieces) {
-      const {
-        start: a,
-        end: b,
-      }: IAutoMovieMeasureCurveLength64.IPieces[number]["domain"] =
-        piece.domain;
-      const width: number = b - a;
-      for (let interval: number = 0; interval < count; ++interval) {
-        const low: number = a + width * (interval / count);
-        const high: number = a + width * ((interval + 1) / count);
-        for (let i: number = 0; i < GAUSS_LEGENDRE_8_NODES.length; ++i) {
-          const unit: number =
-            (interval + (GAUSS_LEGENDRE_8_NODES[i]! + 1) / 2) / count;
-          const parameter: number = a + width * unit;
-          collapsedNode ||= parameter <= low || parameter >= high;
-
-          // Arithmetic collapse must not send a strict source callback
-          // outside its closed chart; it is reported as a collapsed node.
-          if (parameter < a || parameter > b) {
-            collapsedNode = true;
-            continue;
-          }
-          const value = speed(piece.derivative, parameter);
-          if (typeof value !== "number") return value;
-          const contribution: number =
-            (GAUSS_LEGENDRE_8_WEIGHTS[i]! * value * width) / (2 * count);
-          underflowingContribution ||= value > 0 && contribution === 0;
-          // Detects overflow of this code's own weighted product, not an
-          // invalid input.
-          overflowedContribution ||= contribution === Infinity;
-          length += contribution;
-        }
-      }
+    for (let i: number = 0; i < GAUSS_LEGENDRE_8_NODES.length; ++i) {
+      const parameter: number = start + width * nodeShare(low, share, i);
+      // Rounding must not send a strict source callback outside its closed
+      // chart; a part without room for its nodes is told by `hasRoom`.
+      const value = speed(
+        piece.derivative,
+        Math.min(Math.max(parameter, start), piece.domain.end),
+      );
+      if (typeof value !== "number") return value;
+      const contribution: number =
+        (GAUSS_LEGENDRE_8_WEIGHTS[i]! * value * width * share) / 2;
+      underflowingContribution ||= value > 0 && contribution === 0;
+      // Detects overflow of this code's own weighted product, not an
+      // invalid input.
+      overflowedContribution ||= contribution === Infinity;
+      length += contribution;
     }
     return length;
   }
+}
+
+/** Whether every node of a part lies strictly inside it. */
+function hasRoom(
+  piece: Pick<IAutoMovieMeasureCurveLength64.IPiece, "domain">,
+  low: number,
+  high: number,
+): boolean {
+  const start: number = piece.domain.start;
+  const width: number = piece.domain.end - start;
+  const from: number = start + width * low;
+  const to: number = start + width * high;
+  for (let i: number = 0; i < GAUSS_LEGENDRE_8_NODES.length; ++i) {
+    const parameter: number = start + width * nodeShare(low, high - low, i);
+    if (parameter <= from || parameter >= to) return false;
+  }
+  return true;
+}
+
+/** Place of a node within its piece, as a share of the piece. */
+function nodeShare(low: number, share: number, index: number): number {
+  return low + (share * (GAUSS_LEGENDRE_8_NODES[index]! + 1)) / 2;
 }
