@@ -2,9 +2,9 @@
 
 A primitive declares goals, contacts, constraints, freedoms, clock requirements and effects. A template combines primitives, roles and cues. The compiler does everything else.
 
-Keep a distinct operation only for a distinct constraint, freedom, effect or result that existing operations cannot express. Words whose statements differ only by values are one function, and the other words stay in its documentation as search terms.
+Words whose statements differ only by values are one function, and the other words stay in its documentation as search terms.
 
-Give each parameter a meaning, a unit and a range. Trace measured action data, such as physical ranges, to its source. Report a missing physical law, and expose a missing design choice as an authored parameter. Never supply a provisional value.
+Expose a missing design choice as an authored parameter. Trace measured action data, such as a physical range, to its source. A value that a study found for some persons is an input, never a default.
 
 ## What a template or primitive never holds
 
@@ -15,11 +15,9 @@ Give each parameter a meaning, a unit and a range. Trace measured action data, s
 
 ## Recognize a hidden calculation
 
-Simple arithmetic that assembles the author's choices is allowed, such as twice an authored count for two equal groups. Judge an expression by what it decides. A scaled physical duration, impact speed or clearance belongs to the compiler even if one multiplication suffices.
+Judge an expression by what it decides. Arithmetic that assembles the author's choices is allowed, such as twice an authored count for two equal groups. A scaled physical duration, impact speed or clearance belongs to the compiler even if one multiplication suffices.
 
-When changing the body, support, target or neighbouring action can change the result, declare the relationship and let the compiler read its inputs.
-
-Delete a hidden calculation whole and declare the relationship it computed. Never move one action's formula or data into the compiler.
+When changing the body, support, target or neighbouring action can change the result, declare the relationship instead. Delete a hidden calculation whole, and never move one action's formula or data into the compiler.
 
 ## When the compiler reports a finding
 
@@ -33,7 +31,7 @@ Never widen a tolerance or shorten a contact beyond the intended outcome to remo
 
 ## When a capability is missing
 
-A declaration never calculates for itself what the compiler is to calculate, whether the compiler can do it yet or not, not even for a time. State the missing capability to the compiler owner:
+Never calculate in a declaration what the compiler cannot do yet, not even for a time. State the missing capability to the compiler owner:
 
 1. Describe the outcome by frames, constraints, contacts, paths, time and dependencies, with the action's data as input. Name no action and no body part.
 2. Attach the declaration that needs it, and a second one for another action on another kind of body. If no second one exists, the description still fits one action, so widen it.

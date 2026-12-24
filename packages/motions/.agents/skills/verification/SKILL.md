@@ -5,8 +5,7 @@ description: Checks motion declarations and their displayed performance.
 
 # Verification
 
-Trace every helper against [what a template or primitive never holds](../action-design/principle.md#what-a-template-or-primitive-never-holds).
-
+- Trace every helper against [what a template or primitive never holds](../action-design/principle.md#what-a-template-or-primitive-never-holds).
 - Change one target, contact, freedom or instant. Only the fields that express that choice may change.
 - Replace the body with another that the declaration accepts. The outcome must hold with every number unchanged.
 - Inspect approach, weight transfer, contact and recovery at playback speed and frame by frame.
