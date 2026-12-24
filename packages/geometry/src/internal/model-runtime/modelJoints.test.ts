@@ -1,4 +1,7 @@
-import type { IAutoMovieRigCouplingTable } from "@automovie/interface";
+import type {
+  IAutoMovieModelRepeat,
+  IAutoMovieRigCouplingTable,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -97,6 +100,30 @@ describe("modelJoints", (): void => {
     const third = tables(door).find(({ id }) => id.includes("run2-turn"))!;
     assert.equal(third.repeats, undefined);
     assert.ok(Math.abs(third.rows.at(-1)!.follower - 180) < 1e-6);
+  });
+
+  test("equal steps fill a whole path, and one step of the coordinate is one of them", (): void => {
+    const lap: number = 2 + Math.PI;
+    const make = (given: Partial<IAutoMovieModelRepeat>): IModelRecord => assembleTestModel({
+      ...PLAIN,
+      parts: [{ id: "step", shape: { type: "box", width: 0.1, height: 0.1, depth: 0.1 } }],
+      repeats: [{
+        parts: ["step"],
+        course: { type: "oval", lap, radius: 0.5 },
+        travels: { id: "run", by: { of: "motor" }, step: 1 },
+        ...given,
+      }],
+    });
+    for (const [given, count] of [
+      [{ spacing: { most: 0.5 } }, Math.ceil(lap / 0.5)],
+      [{ spacing: { least: 0.5 } }, Math.floor(lap / 0.5)],
+      [{ count: 7 }, 7],
+    ] as const) {
+      const turns = tables(make(given)).filter(({ id }) => id.includes("-turn"));
+      assert.equal(turns.length, count);
+      // Once round takes as many steps as there are copies.
+      for (const { rows } of turns) assert.ok(Math.abs(rows.at(-1)!.leader - count) < 1e-9);
+    }
   });
 
   test("a stiff link lies on a path with both of its ends", (): void => {

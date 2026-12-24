@@ -17,6 +17,8 @@ export function modelCourse(spec: IAutoMovieModelRepeat): {
   closed: boolean;
   /** The straights and arcs on which the copies stand, if the course is made of them. */
   path: ICoursePath | null;
+  /** Metres from one copy to the next along `path`, 0 without one. */
+  step: number;
   suffix(index: number): string;
   frame(
     index: number,
@@ -38,18 +40,29 @@ export function modelCourse(spec: IAutoMovieModelRepeat): {
     (typeof spacing === "number" ? spacing : "most" in spacing ? spacing.most : spacing.least) <= 0
   )
     throw new RangeError("A repeat needs a positive spacing");
+  let step: number = 0;
   if (path) {
-    if (typeof spacing !== "number")
-      throw new RangeError("Copies along a path need a spacing in metres");
-    const steps: number = path.length / spacing;
-    if (path.closed) {
-      if (count !== undefined)
-        throw new RangeError("The length of a closed path gives the number of its copies");
-      count = Math.ceil(steps - WHOLE);
+    const { length } = path;
+    if (typeof spacing === "number") {
+      const steps: number = length / spacing;
+      if (path.closed && count !== undefined)
+        throw new RangeError("A distance gives the number of copies on a closed path");
+      count ??= path.closed ? Math.ceil(steps - WHOLE) : Math.floor(steps + WHOLE) + 1;
+      if (!path.closed && count - 1 > steps + WHOLE)
+        throw new RangeError(`${count} copies do not fit on a path of ${length} m`);
+      step = spacing;
     } else {
-      count ??= Math.floor(steps + WHOLE) + 1;
-      if (count - 1 > steps + WHOLE)
-        throw new RangeError(`${count} copies do not fit on a path of ${path.length} m`);
+      if ((spacing === undefined) === (count === undefined))
+        throw new RangeError("Copies along a path need a spacing or a count");
+      const open: number = path.closed ? 0 : 1;
+      const steps: number = spacing === undefined
+        ? count! - open
+        : "most" in spacing
+          ? Math.ceil(length / spacing.most - WHOLE)
+          : Math.max(1, Math.floor(length / spacing.least + WHOLE));
+      count = steps + open;
+      // One copy on an open path has no step.
+      step = steps > 0 ? length / steps : length;
     }
   } else if (course.type === "line") {
     const { length, space = "between" } = course;
@@ -103,7 +116,7 @@ export function modelCourse(spec: IAutoMovieModelRepeat): {
   let base: IAutoMovieTransform | undefined;
   let end: IAutoMovieTransform | undefined;
   let active: boolean = false;
-  return { count: size, closed, path, suffix, frame, frameAt };
+  return { count: size, closed, path, step, suffix, frame, frameAt };
 
   function frameAt(
     way: number,
@@ -182,7 +195,7 @@ export function modelCourse(spec: IAutoMovieModelRepeat): {
         case "oval":
         case "path": {
           const { length } = path!;
-          const way: number = index * Number(spacing);
+          const way: number = index * step;
           if (!closed && way > length * (1 + WHOLE))
             throw new RangeError("No step beyond the end of the path");
           result = compose(base, path!.at(closed ? way % length : way));

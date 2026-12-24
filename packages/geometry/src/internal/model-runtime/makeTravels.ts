@@ -34,7 +34,7 @@ export function makeTravels(making: IJointMaking): void {
       const { count, path: way } = copies;
       const closed: boolean = copies.closed || !!travels.closed;
       const stationsOf: (copy: number) => readonly IStation[] = way
-        ? alongPath(way, Number(spec.spacing), (at) => copies.frameAt(at, layout.anchor))
+        ? alongPath(way, copies.step, (at) => copies.frameAt(at, layout.anchor))
         : placeToPlace(
             Array.from(
               { length: course.type === "places" ? course.places.length : count },
