@@ -82,6 +82,7 @@ export * from "./AutoMovieGeometryRenderTextureOperations";
 export * from "./AutoMovieGeometryResultOperations";
 export * from "./AutoMovieGeometryRigOperations";
 export * from "./AutoMovieGeometryRotationOperations";
+export * from "./AutoMovieGeometryRotationVectorOperations";
 export * from "./AutoMovieGeometryScalarArithmeticOperations";
 export * from "./AutoMovieGeometrySceneGraphOperations";
 export * from "./AutoMovieGeometrySeamStationOperations";
