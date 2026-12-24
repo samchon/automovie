@@ -1,0 +1,157 @@
+import type { IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieStagingGroup, IAutoMovieStagingValue } from "@automovie/interface";
+
+import { ANIMAL_ACTS } from "../../../internal/legged/ANIMAL_ACTS";
+import { ANIMAL_GAITS } from "../../../internal/legged/ANIMAL_GAITS";
+import type { IAnimalAct } from "../../../internal/legged/IAnimalAct";
+import type { IAnimalGait } from "../../../internal/legged/IAnimalGait";
+import type { StatementDraft } from "../../../internal/statement/StatementDraft";
+import { OPEN } from "../../../internal/statement/OPEN";
+import { act } from "../../../internal/statement/act";
+import { after } from "../../../internal/statement/after";
+import { at } from "../../../internal/statement/at";
+import { during } from "../../../internal/statement/during";
+import { held } from "../../../internal/statement/held";
+import { leaning } from "../../../internal/statement/leaning";
+import { onPart } from "../../../internal/statement/onPart";
+import { shifted } from "../../../internal/statement/shifted";
+import { beat } from "../../../internal/whole-body/beat";
+import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
+import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
+import { AutoMovieMotionLegs } from "./AutoMovieMotionLegs";
+
+/**
+ * What animals do on their feet, by name or by rows of the author.
+ *
+ * A row counts in shares of a size of the body, such as the height of its trunk, so it serves a
+ * horse, its foal and a dog alike.
+ */
+export namespace AutoMovieMotionAnimal {
+  /** Names of the acts: rear, buck, leap, bow, sit, lie, fall, paw, shake and others. */
+  export type IActName = keyof typeof ANIMAL_ACTS;
+
+  /** Names of the gaits, from the walk of a horse to the wave of a centipede. */
+  export type IGaitName = keyof typeof ANIMAL_GAITS;
+
+  /** An act in the words of the author. */
+  export type IRow = IAnimalAct;
+
+  /** A gait in the words of the author. */
+  export type IGait = IAnimalGait;
+
+  /** Which animal does what. */
+  export interface IAct extends IAutoMovieMotionStart {
+    /** Id of the body. */
+    readonly body: string;
+
+    /** A frame that rides its trunk, with `+Y` up and `+Z` ahead at the begin. */
+    readonly trunk: IAutoMovieFrameReference;
+
+    /** What its feet stand on. */
+    readonly ground: IAutoMovieFrameReference;
+
+    /** Metres of a share of 1, such as the height of its trunk. */
+    readonly size: number;
+
+    /** Sites of its feet. {@link FEET} when absent. */
+    readonly feet?: readonly string[];
+
+    /** The act, by its name or as a row. */
+    readonly what: IActName | IRow;
+  }
+
+  /**
+   * Go through postures over feet that stand, are raised or leap.
+   *
+   * The trunk is stated by its place and attitude and a foot by where it stands or is raised to.
+   * The joints of the legs follow. A joint that a row names and the body has not is a finding.
+   *
+   * @returns The act with the moments `begin` and `end`, which comes with the last beat, and a
+   *   moment for each beat under its name.
+   */
+  export function does(props: IAct): IAutoMovieStagingGroup {
+    const { location, body, size } = props;
+    return act(props, ({ trunk: rides, ground, feet = FEET, what }) => {
+      const { over = 0, beats, stands, rests = [] } = rowOf(what);
+      const trunk: IAutoMovieFrameReference = over === 0 ? rides : shifted(rides, { z: over * size });
+      const near = { distance: 0.02 * size, angle: 4 } as const;
+      const foothold = (foot: string, goes?: IAnimalAct.IPlace): IAutoMovieFrameReference => AutoMovieMotionLegs.foothold({ body, foot, stood: at("begin"), ...(goes === undefined ? {} : { goes: scaled(goes, size) }) });
+      const [first, ...others] = beats.map(({ name, arrives, raised = {}, sets = null }) => beat(name, arrives, {
+        sets, named: Object.entries(raised).map(([foot, place]) => ({ frame: onPart(body, foot), in: foothold(foot), place: scaled(place, size), spread: { distance: 0.03 * size, angle: 40 } })),
+      }));
+      const marks = beats.flatMap(({ name, trunk: lies }) => (lies === undefined ? [] : [{ name, ...lies }]));
+      const bent = beats.flatMap(({ name, bends }) => (bends === undefined ? [] : [{ when: at(name), values: valuesOf(bends) }]));
+      const last: string = beats[beats.length - 1]!.name;
+      return {
+        moments: [
+          ...beats.map(({ name, arrives }, index): StatementDraft => after(name, at(beats[index - 1]?.name ?? "begin"), arrives)),
+          after("end", at(last), 0),
+        ],
+        way: [
+          {
+            type: "path", id: "trunk", during: during(at("begin"), at(marks[marks.length - 1]?.name ?? last)), pace: { type: "keyed" }, tolerance: near,
+            course: {
+              type: "points", frame: trunk, in: held(trunk, at("begin")),
+              points: marks.length === 0
+                ? [{ place: ORIGIN, at: at("begin") }, { place: ORIGIN, at: at(last) }]
+                : [{ place: ORIGIN, at: at("begin") }, ...marks.map(({ name, ...place }) => ({ place: { ...ORIGIN, ...scaled(place, size) }, at: at(name) }))],
+              attitude: { type: "keyed", keys: [{ at: at("begin"), rotation: leaning({}) }, ...marks.map(({ name, ...lies }) => ({ at: at(name), rotation: leaning(lies) }))] },
+            },
+          },
+          AutoMovieMotionPassage.course({
+            id: "feet", location, from: at("begin"), beats: [first!, ...others], balanced: [],
+            contacts: [
+              ...feet.flatMap((foot) => (stands?.[foot] ?? [{}]).map(({ from = "begin", to = null, at: place = {}, sets = null, slides = false }) => ({
+                a: foothold(foot, place), b: onPart(body, foot), hold: slides ? SLIDING : AutoMovieMotionLegs.STANDS, from, to, sets,
+              }))),
+              ...rests.map(({ site, on = ground, from, to = null, sets = null }) => ({ a: on, b: onPart(body, site), hold: LYING, from, to, sets })),
+            ],
+          }),
+          ...(bent.length === 0 ? [] : [AutoMovieMotionPosture.play({ id: "joints", location, from: at("begin"), body, pace: { type: "eased" }, keys: [bent[0]!, ...bent.slice(1)] })]),
+        ],
+      };
+    });
+  }
+
+  /** Seconds of an act. */
+  export function lasts(what: IActName | IRow): number {
+    return rowOf(what).beats.reduce((sum, { arrives }) => sum + arrives, 0);
+  }
+
+  /**
+   * A gait for a body of a size, in the words of `AutoMovieMotionLegs.go`.
+   *
+   * @param gait Its name or a row.
+   * @param size Metres of a share of 1, such as the height of a trunk or the length of an insect.
+   */
+  export function gait(gait: IGaitName | IGait, size: number): Pick<AutoMovieMotionLegs.IGo, "feet" | "period" | "duty" | "lift"> & { readonly stride: { readonly x: number; readonly z: number }; readonly sinks: number } {
+    const { feet, stride: { x = 0, z = 0 }, period, swings, duty, lift, sinks = 0 }: IAnimalGait = typeof gait === "string" ? ANIMAL_GAITS[gait] : gait;
+    return { feet, stride: { x: x * size, z: z * size }, period: swings === undefined ? period : period * Math.sqrt(size / GRAVITY), duty, lift: lift * size, sinks: sinks * size };
+  }
+
+  /** The feet of the animals on four legs that `@automovie/archetypes` makes. */
+  export const FEET: readonly string[] = ["leftFore", "rightFore", "leftHind", "rightHind"];
+}
+
+function rowOf(what: AutoMovieMotionAnimal.IActName | IAnimalAct): IAnimalAct {
+  return typeof what === "string" ? ANIMAL_ACTS[what] : what;
+}
+
+function scaled({ x, y, z }: IAnimalAct.IPlace, size: number): IAnimalAct.IPlace {
+  return { ...(x === undefined ? {} : { x: x * size }), ...(y === undefined ? {} : { y: y * size }), ...(z === undefined ? {} : { z: z * size }) };
+}
+
+function valuesOf(bends: Readonly<Record<string, number>>): [IAutoMovieStagingValue, ...IAutoMovieStagingValue[]] {
+  const [first, ...others] = Object.entries(bends).map(([key, value]): IAutoMovieStagingValue => {
+    const [of, axis] = key.split(".") as [string, string?];
+    return { of, value, ...(axis === undefined ? {} : { axis }) };
+  });
+  return [first!, ...others];
+}
+
+const ORIGIN = { x: 0, y: 0, z: 0 } as const;
+const GRAVITY: number = 9.81;
+
+/** On what bears it, wherever it comes to lie. */
+const LYING: IAutoMovieDirections = { x: OPEN, y: { type: "held", value: 0 }, z: OPEN, turnX: OPEN, turnY: OPEN, turnZ: OPEN };
+const SLIDING: IAutoMovieDirections = { ...AutoMovieMotionLegs.STANDS, x: OPEN, z: OPEN };

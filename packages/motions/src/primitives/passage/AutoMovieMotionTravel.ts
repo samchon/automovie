@@ -1,0 +1,294 @@
+import type {
+  IAutoMovieCoordinateReference,
+  IAutoMovieDirections,
+  IAutoMovieFrameReference,
+  IAutoMovieStagingGroup,
+  IAutoMovieStagingValue,
+  IAutoMovieTolerance,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import type { StatementDraft } from "../../internal/statement/StatementDraft";
+import { act } from "../../internal/statement/act";
+import { after } from "../../internal/statement/after";
+import { at } from "../../internal/statement/at";
+import { during } from "../../internal/statement/during";
+import { held } from "../../internal/statement/held";
+import { joined } from "../../internal/statement/joined";
+import { lasts } from "../../internal/statement/lasts";
+import { leaning } from "../../internal/statement/leaning";
+import { shifted } from "../../internal/statement/shifted";
+import { stated } from "../../internal/statement/stated";
+import type { sized } from "../../internal/whole-body/sized";
+import type { AutoMovieMotionWhen } from "../act/AutoMovieMotionWhen";
+import type { IAutoMovieMotionStart } from "../act/IAutoMovieMotionStart";
+import { AutoMovieMotionContact } from "../contact/AutoMovieMotionContact";
+import { AutoMovieMotionPosture } from "../pose/AutoMovieMotionPosture";
+
+/**
+ * A thing or an animal goes a stated way as a whole, alone or behind another one.
+ *
+ * Nothing holds it up and nothing drives it: air, water, road and rail bear it because the way
+ * says so, as in animation. Birds, fish, aircraft, spacecraft, ships, cars, trains, lifts and
+ * falling leaves are other ways with other parts that move in time with them. A body that goes
+ * on feet is moved by `AutoMovieMotionPassage` or `AutoMovieMotionLegs`.
+ */
+export namespace AutoMovieMotionTravel {
+  /** What goes, and how. */
+  export interface IGo extends IAutoMovieMotionStart {
+    /** Id of the body. */
+    readonly body: string;
+
+    /** The frame that goes, with `+Y` up and `+Z` ahead at the begin. */
+    readonly frame: IAutoMovieFrameReference;
+
+    /**
+     * Where it is at stated seconds, counted from where it was at the begin. The first one is at
+     * second 0, and a single one says that it stays.
+     *
+     * @minItems 1
+     */
+    readonly marks: readonly [IMark, ...IMark[]];
+
+    /**
+     * `keyed`, its attitude is that of the marks. `along`, it looks along the way. `leans`, it
+     * also banks and pitches so that weight and turning press straight into its floor.
+     */
+    readonly faces: "keyed" | "along" | "leans";
+
+    /** What bears it by rolling. */
+    readonly rolls?: IRolling;
+
+    /** Joints that go on turning, such as rotors, propellers and hands of a clock. */
+    readonly turns?: readonly ITurn[];
+
+    /** Joints with values at stated seconds, such as a rudder, a boom or a door. */
+    readonly keys?: readonly IKeys[];
+
+    /** Joints that go to and fro, such as wings, fins, oars and a body that winds. */
+    readonly beats?: readonly IBeat[];
+
+    /** Seconds for which its parts move, more than 0. `null`, up to the last mark. */
+    readonly lasts: number | null;
+
+    /** Greatest error of the way. Absent, that of the staging. */
+    readonly tolerance?: Partial<IAutoMovieTolerance>;
+  }
+
+  /** A place on the way, and degrees: nose up, to the left, and over to the right side. */
+  export interface IMark extends leaning.IAngles, sized.IShift {
+    /** Seconds since the begin. */
+    readonly at: number;
+
+    /** Metres per second there. Absent, it follows from the neighbours. */
+    readonly velocity?: IAutoMovieVector3;
+  }
+
+  /** Surfaces that roll on a ground, so that they turn with the way. */
+  export interface IRolling {
+    /** What they roll on. */
+    readonly on: IAutoMovieFrameReference;
+
+    /** The sites of the treads. */
+    readonly treads: readonly IAutoMovieFrameReference[];
+  }
+
+  /** A joint that goes on turning. */
+  export interface ITurn {
+    /** The joint. */
+    readonly joint: IJoint;
+
+    /** Degrees or metres in a second. */
+    readonly rate: number;
+  }
+
+  /** A joint with its values. */
+  export interface IKeys {
+    /** The joint. */
+    readonly joint: IJoint;
+
+    /**
+     * Seconds since the begin, each with its value in degrees or metres.
+     *
+     * @minItems 1
+     */
+    readonly values: readonly (readonly [second: number, value: number])[];
+  }
+
+  /** Joints of one body that beat together, or one after another as a wave runs over them. */
+  export interface IBeat {
+    /** The joints in the order in which the wave runs, each with its degrees or metres to either side. */
+    readonly joints: readonly (IJoint & { readonly size: number })[];
+
+    /** Seconds from beat to beat. */
+    readonly period: number;
+
+    /** Seconds by which each joint is later than the one before it. 0 when absent. */
+    readonly trails?: number;
+
+    /** Share of a period by which it is ahead. 0 when absent. */
+    readonly ahead?: number;
+
+    /** Seconds in which it swells and dies away. Half a period when absent. */
+    readonly ramp?: number;
+
+    /** Seconds since the begin between which it beats. The whole time when absent. */
+    readonly from?: number;
+    readonly to?: number;
+  }
+
+  /** A joint of the body, and its axis where it has several. */
+  export type IJoint = Pick<IAutoMovieCoordinateReference, "of" | "axis">;
+
+  /**
+   * Go a stated way, while wheels, wings, rotors, fins and other parts move in time with it.
+   *
+   * @returns The act with the moments `begin` and `end`.
+   */
+  export function go(props: IGo): IAutoMovieStagingGroup {
+    const { location, body } = props;
+    return act(props, ({ frame, marks, faces, rolls, turns = [], keys = [], beats = [], lasts: stays, tolerance }) => {
+      const last: number = marks[marks.length - 1]!.at;
+      const whole: number = stays ?? last;
+      const second = (seconds: number) => at("begin", seconds);
+      const all = during(at("begin"), at("end"));
+      return {
+        moments: [after("end", at("begin"), Math.max(last, whole))],
+        way: [
+          ...(marks.length === 1 ? [] : [stated({
+            type: "path" as const, id: "goes", during: during(at("begin"), second(last)), pace: { type: "keyed" as const }, tolerance,
+            course: {
+              type: "points" as const, frame, in: held(frame, at("begin")),
+              points: marks.map(({ at: seconds, x = 0, y = 0, z = 0, velocity }: IMark) => stated({ place: NOWHERE, shift: { x, y, z }, at: second(seconds), velocity })),
+              attitude: faces === "keyed"
+                ? { type: "keyed" as const, keys: marks.map((mark: IMark) => ({ at: second(mark.at), rotation: leaning(mark) })) }
+                : { type: "along" as const, axis: AHEAD, upright: UP, ...(faces === "leans" ? { balanced: true as const } : {}) },
+            },
+          })]),
+          ...(rolls === undefined ? [] : rolling(location, rolls)),
+          ...turns.map(({ joint, rate }: ITurn, index: number): StatementDraft => ({
+            type: "path", id: `turns${index}`, during: all, pace: { type: "keyed" }, course: { type: "rate", coordinate: { body, ...joint }, rate },
+          })),
+          ...keys.map(({ joint, values }: IKeys, index: number): StatementDraft => ({
+            type: "keys", id: `keys${index}`, body, pace: { type: "eased" },
+            keys: values.map(([seconds, value]: readonly [number, number]) => ({ at: second(seconds), values: [{ ...joint, value } satisfies IAutoMovieStagingValue] })),
+          })),
+          ...beats.map(({ joints, period, trails = 0, ahead = 0, ramp = period / 2, from = 0, to = whole }: IBeat, index: number): StatementDraft => AutoMovieMotionPosture.layOver({
+            id: `beats${index}`, location, from: second(from), lasts: to - from, ramp, law: { type: "wave", period, sines: [{ amplitude: 1, phase: ahead }] },
+            on: joints.map(({ size, ...joint }, order: number) => ({ type: "coordinate", coordinate: { body, ...joint }, factor: size, delay: order * trails })),
+          })),
+        ],
+      };
+    });
+  }
+
+  /** Bodies that go after another one. */
+  export interface IFollow extends IAutoMovieMotionStart {
+    /** What they go after: a frame of an animal, a vehicle or a guide that nobody sees. */
+    readonly leader: IAutoMovieFrameReference;
+
+    /**
+     * Who goes after it.
+     *
+     * @minItems 1
+     */
+    readonly members: readonly [IMember, ...IMember[]];
+
+    /** How long. `null`, to the end of the staging. */
+    readonly lasts: AutoMovieMotionWhen | null;
+  }
+
+  /** One that goes after the leader. */
+  export interface IMember {
+    /** The frame of it that has the place. */
+    readonly frame: IAutoMovieFrameReference;
+
+    /**
+     * Seconds by which it does the same later.
+     *
+     * @minimum 0
+     */
+    readonly later: number;
+
+    /** Its place in the axes of the leader as this one then was. */
+    readonly aside: sized.IShift;
+
+    /**
+     * What it keeps of that place and attitude. Absent, all of it. With bounds in place of 0 it
+     * has room for ways of its own, such as those of insects in a swarm.
+     */
+    readonly hold?: IAutoMovieDirections;
+
+    /** What bears it by rolling. */
+    readonly rolls?: IRolling;
+  }
+
+  /**
+   * Go after a leader, each one a little later and beside the way.
+   *
+   * A flock, a school, a swarm, a column of soldiers, cars in a queue, carriages of a train and a
+   * foal beside its mare are other delays and places. Nobody measures the neighbours: a gap is as
+   * long as the leader goes in the time between.
+   *
+   * @returns The act with the moments `begin` and `end`.
+   */
+  export function follow(props: IFollow): IAutoMovieStagingGroup {
+    const { location } = props;
+    return act(props, ({ leader, members, lasts: stays }) => {
+      const { moments, end } = lasts("begin", stays);
+      return {
+        moments,
+        way: members.flatMap(({ frame, later, aside, hold, rolls }: IMember, index: number): readonly StatementDraft[] => [
+          joined(`follows${index}`, during(at("begin"), end), shifted(later === 0 ? leader : { type: "delayed", frame: leader, seconds: later }, aside), frame, stated({ hold })),
+          ...(rolls === undefined ? [] : rolling(location, rolls, index)),
+        ]),
+      };
+    });
+  }
+
+  /** A thing on wheels, runners or nothing at all that is drawn at one place. */
+  export interface ITow extends IAutoMovieMotionStart {
+    /** Where it is drawn: a hitch, a hook, a collar, a hand. */
+    readonly by: IAutoMovieFrameReference;
+
+    /** What of it is drawn there: a coupling, the end of a shaft, an eye. */
+    readonly at: IAutoMovieFrameReference;
+
+    /** How it may turn there. Absent, what both sites state. */
+    readonly hold?: IAutoMovieDirections;
+
+    /** The wheels on which it rolls. They keep it on its track, so it cuts the bend as a trailer does. */
+    readonly rolls?: IRolling;
+
+    /** How long. `null`, to the end of the staging. */
+    readonly lasts: AutoMovieMotionWhen | null;
+  }
+
+  /**
+   * Draw a thing behind something that goes its own way.
+   *
+   * A cart behind a horse, a trailer behind a car, carriages of a tram, a plough and a sledge are
+   * drawn so. Several in a row are several acts, each drawn by the one ahead of it.
+   *
+   * @returns The act with the moments `begin` and `end`.
+   */
+  export function tow(props: ITow): IAutoMovieStagingGroup {
+    const { location } = props;
+    return act(props, ({ by, at: coupling, hold, rolls, lasts: stays }) => {
+      const { moments, end } = lasts("begin", stays);
+      return {
+        moments,
+        way: [joined("drawn", during(at("begin"), end), by, coupling, stated({ hold })), ...(rolls === undefined ? [] : rolling(location, rolls))],
+      };
+    });
+  }
+}
+
+/** Each tread rolls on the ground for as long as the act lasts. */
+function rolling(location: IAutoMovieMotionStart["location"], { on, treads }: AutoMovieMotionTravel.IRolling, member: number = 0): readonly IAutoMovieStagingGroup[] {
+  return treads.map((tread, index) => AutoMovieMotionContact.roll({ id: `rolls${member}-${index}`, location, from: at("begin"), a: on, b: tread, way: null, lasts: null }));
+}
+
+const NOWHERE = { x: 0, y: 0, z: 0 } as const;
+const AHEAD = { x: 0, y: 0, z: 1 } as const;
+const UP = { x: 0, y: 1, z: 0 } as const;

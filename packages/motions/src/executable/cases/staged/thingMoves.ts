@@ -1,60 +1,35 @@
-import type { IAutoMovieCoordinateReference, IAutoMovieFrameReference, IAutoMovieQuaternion, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { IAutoMovieFrameReference, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
-import { during } from "../../../internal/statement/during";
 import { held } from "../../../internal/statement/held";
+import type { leaning } from "../../../internal/statement/leaning";
+import { onPart } from "../../../internal/statement/onPart";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
-import { AXES } from "./AXES";
-import { leaning } from "./leaning";
+import { AutoMovieMotionTravel } from "../../../primitives/passage/AutoMovieMotionTravel";
 import { levelOf } from "./levelOf";
 import { promised } from "./promised";
-import { rollsOn } from "./rollsOn";
 
 /**
- * A thing or an animal goes a declared way, and its wheels, rotors, wings or fins move in time
- * with it: the path `<thing> goes`, a path for each part that turns on and an act for each beat.
- *
- * Nothing is solved: air, water, road and rail bear it because the way says so. Its bank and its
- * pitch follow from the way where `faces` is `"leans"`.
+ * `AutoMovieMotionTravel` for a thing or an animal that was placed facing ahead: the act
+ * `<thing> goes`, and the promise that it arrives. Joints are named by `joint` or `joint.axis`.
  */
-export function thingMoves({ thing, marks, faces = "keyed", turns = {}, rolls = [], beats = [], keys = {}, lasts = marks.at(-1)!.at }: thingMoves.IMove): readonly IAutoMovieStagingStatement[] {
+export function thingMoves({ thing, marks, faces = "keyed", turns = {}, rolls = [], beats = [], keys = {}, lasts = null }: thingMoves.IMove): readonly IAutoMovieStagingStatement[] {
   const { id } = thing.body;
   const frame: IAutoMovieFrameReference = levelOf(thing);
-  const whole = during(STAGE_START, at(STAGE_START.id, lasts));
-  const last: thingMoves.IMark = marks.at(-1)!;
+  const [first, ...others] = marks;
+  const { at: end, x = 0, y = 0, z = 0 }: thingMoves.IMark = marks.at(-1)!;
   return [
-    ...(marks.length < 2 ? [] : [
-      {
-        type: "path" as const, id: `${id} goes`, location: here(), during: during(STAGE_START, at(STAGE_START.id, last.at)), pace: { type: "keyed" as const },
-        course: {
-          type: "points" as const, frame, in: held(frame, STAGE_START),
-          points: marks.map(({ at: second, x = 0, y = 0, z = 0, velocity }) => ({ place: { x, y, z }, at: at(STAGE_START.id, second), ...(velocity === undefined ? {} : { velocity }) })),
-          attitude: faces === "keyed"
-            ? { type: "keyed" as const, keys: marks.map((mark): { at: ReturnType<typeof at>; rotation: IAutoMovieQuaternion } => ({ at: at(STAGE_START.id, mark.at), rotation: leaning(mark) })) }
-            : { type: "along" as const, axis: AXES.ahead, upright: AXES.up, ...(faces === "leans" ? { balanced: true as const } : {}) },
-        },
-      },
-      promised(`${id} arrives`, here(), at(STAGE_START.id, last.at), {
-        type: "distance", from: shifted(held(frame, STAGE_START), { x: last.x ?? 0, y: last.y ?? 0, z: last.z ?? 0 }), to: frame,
-      }, { most: 0.05 }),
-    ]),
-    ...rollsOn(id, rolls),
-    ...Object.entries(turns).map(([joint, rate]): IAutoMovieStagingStatement => ({
-      type: "path", id: `${id} ${joint} turns`, location: here(), during: whole, pace: { type: "keyed" }, course: { type: "rate", coordinate: coordinateOf(id, joint), rate },
-    })),
-    ...Object.entries(keys).map(([joint, values]): IAutoMovieStagingStatement => ({
-      type: "keys", id: `${id} ${joint} goes`, location: here(), body: id, pace: { type: "eased" },
-      keys: values.map(([second, value]) => ({ at: at(STAGE_START.id, second), values: [{ of: coordinateOf(id, joint).of, ...axisOf(joint), value }] })),
-    })),
-    ...beats.map(({ joints, period, trails = 0, ahead = 0, ramp = period / 2, from = 0, stops = lasts }, index) => AutoMovieMotionPosture.layOver({
-      id: `${id} beats${index}`, location: here(), from: at(STAGE_START.id, from), lasts: stops - from, ramp,
-      law: { type: "wave", period, sines: [{ amplitude: 1, phase: ahead }] },
-      on: Object.entries(joints).map(([joint, degrees], order) => ({ type: "coordinate", coordinate: coordinateOf(id, joint), factor: degrees, delay: order * trails })),
-    })),
+    AutoMovieMotionTravel.go({
+      id: `${id} goes`, location: here(), from: STAGE_START, body: id, frame, marks: [first!, ...others], faces, lasts,
+      ...(rolls.length === 0 ? {} : { rolls: { on: onPart("ground", "top"), treads: rolls.map((wheel) => onPart(id, `${wheel}#tread`)) } }),
+      turns: Object.entries(turns).map(([joint, rate]) => ({ joint: jointOf(joint), rate })),
+      keys: Object.entries(keys).map(([joint, values]) => ({ joint: jointOf(joint), values })),
+      beats: beats.map(({ joints, stops, ...beat }) => ({ ...beat, ...(stops === undefined ? {} : { to: stops }), joints: Object.entries(joints).map(([joint, size]) => ({ ...jointOf(joint), size })) })),
+    }),
+    ...(others.length === 0 ? [] : [promised(`${id} arrives`, here(), at(STAGE_START.id, end), { type: "distance", from: shifted(held(frame, STAGE_START), { x, y, z }), to: frame }, { most: 0.05 })]),
   ];
 }
 export namespace thingMoves {
@@ -116,11 +91,7 @@ export namespace thingMoves {
   }
 }
 
-function coordinateOf(body: string, joint: string): IAutoMovieCoordinateReference {
-  return { body, of: joint.split(".")[0]!, ...axisOf(joint) };
-}
-
-function axisOf(joint: string): { readonly axis?: string } {
-  const axis: string | undefined = joint.split(".")[1];
-  return axis === undefined ? {} : { axis };
+function jointOf(joint: string): AutoMovieMotionTravel.IJoint {
+  const [of, axis] = joint.split(".") as [string, string?];
+  return { of, ...(axis === undefined ? {} : { axis }) };
 }
