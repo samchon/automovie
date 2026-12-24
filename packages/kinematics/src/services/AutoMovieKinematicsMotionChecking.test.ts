@@ -124,6 +124,16 @@ describe("The form of a motion", (): void => {
     assert.deepEqual(orders(1, 0, 2, 3), ["damaged orders.0.bodies.0"]);
     assert.deepEqual(orders(0, 1, 2), ["damaged orders.0.bodies"]);
     assert.deepEqual(orders(0, 1, 2, 2), ["damaged orders.0.bodies.3"]);
+    // A body that comes later or goes earlier needs an order of its own for that time.
+    const brief = (start: number, end: number, cuts: readonly number[]): IAutoMovieStagedMotion => ({
+      ...change(motion, 3, { exists: [{ start, end }], placements: motion.bodies[3]!.placements.map((one) => ({ ...one, interval: { start, end } })) }),
+      orders: cuts.slice(1).map((until, index) => ({ interval: { start: cuts[index]!, end: until }, bodies: cuts[index]! >= start && until <= end ? Int32Array.of(0, 1, 2, 3) : Int32Array.of(0, 1, 2) })),
+    });
+    for (const [start, end, cuts] of [[1, 2, [0, 1, 2, 3]], [0, 2, [0, 2, 3]], [1, 3, [0, 1, 1.5, 3]]] as const) {
+      assert.ok(check(brief(start, end, cuts)).success);
+      const whole: IAutoMovieStagedMotion = { ...brief(start, end, cuts), orders: motion.orders };
+      assert.deepEqual(faults(whole), ["damaged orders.0.interval"]);
+    }
     assert.deepEqual(faults(change(motion, 3, { id: "body-0" })), ["damaged bodies.3.id"]);
     assert.deepEqual(faults({ ...motion, instants: [{ ...motion.instants[0]!, second: 3.1 }] }), ["damaged instants.0.second"]);
     assert.deepEqual(faults({ ...motion, events: [1, 0.5].map((at) => ({ ...motion.events[0]!, second: at })) }), ["damaged events.1.second"]);
