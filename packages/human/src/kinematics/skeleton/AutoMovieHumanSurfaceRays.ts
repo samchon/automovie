@@ -1,9 +1,9 @@
 import {
-  type IAutoMoviePhysicalProfile,
   type IAutoMoviePhysicalShapeBounds,
   type IAutoMovieSkeleton,
 } from "@automovie/interface";
 
+import type { IHumanoidSurfaceProfile } from "../../internal/humanoid-surfaces/IHumanoidSurfaceProfile";
 import type { IHumanoidSurfaceRayExit } from "../../internal/humanoid-surfaces/IHumanoidSurfaceRayExit";
 import type { IHumanoidSurfaceRayNormal } from "../../internal/humanoid-surfaces/IHumanoidSurfaceRayNormal";
 import type { IHumanoidSurfaceRayTools } from "../../internal/humanoid-surfaces/IHumanoidSurfaceRayTools";
@@ -26,7 +26,7 @@ export namespace AutoMovieHumanSurfaceRays {
    */
   export function prepareTools(
     skeleton: IAutoMovieSkeleton,
-    profile: IAutoMoviePhysicalProfile,
+    profile: IHumanoidSurfaceProfile,
     neutral?: readonly IAutoMoviePhysicalShapeBounds.IResult[],
   ): ITools {
     return prepareHumanoidSurfaceRayTools(skeleton, profile, neutral);

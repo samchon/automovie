@@ -1,20 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieHumanoidBone, IAutoMovieHumanoidSurfaceRegions, IAutoMoviePhysicalProfile, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieHumanoidBone, IAutoMovieHumanoidSurfaceRegions, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
 
+import type { IHumanoidSurfaceProfile } from "./IHumanoidSurfaceProfile";
 import type { IHumanoidSurfaceRayTools } from "./IHumanoidSurfaceRayTools";
 import { regionRayOrigin } from "./regionRayOrigin";
 import { regionSurfaceRay } from "./regionSurfaceRay";
 
-const PROFILE: IAutoMoviePhysicalProfile = {
-  id: "human",
-  mass: 70,
-  centerOfMass: { x: 0, y: 1, z: 0 },
-  segments: [],
-  joints: [],
-  materials: [],
-  provenance: "fixture",
-};
+const PROFILE: IHumanoidSurfaceProfile = { segments: [] };
 const STATION: IAutoMovieHumanoidSurfaceRegions.IOrigin = { type: "station", bone: "head", toward: "centre", share: 0 };
 const STATIONED: IAutoMovieVector3 = { x: 9, y: 9, z: 9 };
 // The head stands at (0, 1.6, 0), turned 90 degrees about +y: its local +x points to world -z.

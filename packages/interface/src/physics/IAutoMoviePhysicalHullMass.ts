@@ -12,7 +12,7 @@ export namespace IAutoMoviePhysicalHullMass {
    *
    * Volume is cubic metres; centerOfMass is in the input points' frame; inertia
    * is principal moment per unit mass in square metres, sorted ascending.
-   * AutoMovieCorePhysics.hullMass allocates the result from hull tetrahedra
+   * The reader of a hull's mass allocates the result from hull tetrahedra
    * and centroidal principal axes; consumers multiply inertia by their chosen
    * mass. The producer rejects a hull spanning no volume. The quaternion maps
    * principal coordinates to the shape frame; these values do not include

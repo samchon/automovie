@@ -4,11 +4,11 @@ import type {
   IAutoMovieHumanoidSurfaceRays,
   IAutoMovieHumanoidSurfaceRegions,
   IAutoMovieHumanoidSurfaces,
-  IAutoMoviePhysicalProfile,
   IAutoMovieSkeleton,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IHumanoidSurfaceProfile } from "./IHumanoidSurfaceProfile";
 import type { IHumanoidSurfaceRayTools } from "./IHumanoidSurfaceRayTools";
 import { SURFACE_BOUNDARY } from "./SURFACE_BOUNDARY";
 import { prepareHumanoidSurfaceRayTools } from "./prepareHumanoidSurfaceRayTools";
@@ -28,7 +28,7 @@ const subtract = AutoMovieGeometryVector3.subtract;
 
 export function prepareResolveHumanoidSurfaceOffset(
   skeleton: IAutoMovieSkeleton,
-  profile: IAutoMoviePhysicalProfile,
+  profile: IHumanoidSurfaceProfile,
   region: AutoMovieHumanoidRegion,
 ): (
   tangent: IAutoMovieHumanoidSurfaces.ITangent,

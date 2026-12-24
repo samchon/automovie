@@ -33,7 +33,6 @@ const PROFILE: IAutoMoviePhysicalProfile = {
   centerOfMass: ORIGIN,
   segments: [segment("leftIndexDistal")],
   joints: [],
-  materials: [],
   provenance: "fixture",
 };
 

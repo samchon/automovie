@@ -24,7 +24,6 @@ import type {
 } from "../human";
 import type {
   IAutoMovieCombinePhysicalMassProperties,
-  IAutoMoviePhysicalJoint,
   IAutoMoviePhysicalProfile,
 } from "../physics";
 import type { IAutoMoviePhysicalShape } from "../physics/IAutoMoviePhysicalShape";
@@ -33,6 +32,7 @@ import type { IAutoMovieJointPose } from "../pose/IAutoMovieJointPose";
 import type { IAutoMovieResolvedBone } from "../pose/IAutoMovieResolvedBone";
 import type { IAutoMovieRig } from "../rig/IAutoMovieRig";
 import type { IAutoMovieRigContents } from "../rig/IAutoMovieRigContents";
+import type { IAutoMovieRigJointMotion } from "../rig/IAutoMovieRigJointMotion";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBodyMeasure,
@@ -83,10 +83,10 @@ export interface IAutoMovieModelProducts {
   /** Named sites in carrying link frames. */
   readonly sites: readonly IAutoMovieSite[];
 
-  /** Non-Human rig from an entity or ball joints, otherwise null. */
+  /** Root, link bodies, sites and effectors from an entity or ball joints, otherwise null. */
   readonly entity: IAutoMovieCompiledModel["entity"];
 
-  /** Link frames in model metres at rest, or null without an entity rig. */
+  /** Link frames in model metres at rest, or null without an entity. */
   readonly restLinks: Readonly<Record<string, IAutoMovieRigidTransform>> | null;
 
   /**
@@ -303,13 +303,7 @@ export namespace IAutoMovieModelProducts {
    * Record measurement sources and the uniform density assumption
    * used for each carrier's local centre and inertia in provenance.
    */
-  export interface IHumanSegments extends Pick<
-    IAutoMoviePhysicalProfile,
-    "id" | "mass" | "centerOfMass" | "segments" | "collisionExclusions" | "provenance"
-  > {
-    /** Parent links for adjacent collision exclusions, with one root. */
-    readonly joints: readonly Pick<IAutoMoviePhysicalJoint, "parent" | "child">[];
-  }
+  export interface IHumanSegments extends IAutoMoviePhysicalProfile {}
 
   /** A rigid anatomical surface and its driving motion bone. */
   export interface IPolygonModule {
@@ -491,6 +485,11 @@ export namespace IAutoMovieModelProducts {
     readonly rest: IAutoMovieTransform;
     /** Ordered motion coordinates. */
     readonly axes: readonly IAutoMovieModelProducts.IAxis[];
+    /**
+     * The freedom as a rig from outside states it, which its staged rig takes over.
+     * Absent, `axes` say everything.
+     */
+    readonly motion?: IAutoMovieRigJointMotion;
     /** Rigidly attached parts, excluding child joints. */
     readonly parts: readonly string[];
   }

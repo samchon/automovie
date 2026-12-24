@@ -29,7 +29,6 @@ const profile: IAutoMoviePhysicalProfile = {
   segments: [segment("hips"), segment("chest"), segment("head")],
   joints: [],
   collisionExclusions: [{ a: "hips", b: "chest", reason: "overlapping solids" }],
-  materials: [],
   provenance: "unit fixture",
 };
 

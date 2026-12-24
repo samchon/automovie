@@ -1,13 +1,11 @@
-import type {
-  IAutoMoviePhysicalSegment,
-  IAutoMoviePhysicalShapeBounds,
-} from "@automovie/interface";
+import type { IAutoMoviePhysicalShapeBounds } from "@automovie/interface";
 
+import type { IHumanoidSurfaceSegment } from "./IHumanoidSurfaceSegment";
 import type { IHumanoidSurfaceShapeReading } from "./IHumanoidSurfaceShapeReading";
 
 export interface IHumanoidSurfaceSegmentReading {
   /** The segment, borrowed from the unchanged profile. */
-  segment: IAutoMoviePhysicalSegment;
+  segment: IHumanoidSurfaceSegment;
 
   /** Its neutral world-axis bounds. */
   bounds: IAutoMoviePhysicalShapeBounds.IResult;

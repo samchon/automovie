@@ -1,12 +1,12 @@
 import type {
   IAutoMovieHumanoidSurfaces,
-  IAutoMoviePhysicalProfile,
   IAutoMoviePhysicalShapeBounds,
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 
 import { GRIP_RADIUS } from "../../internal/humanoid-surfaces/GRIP_RADIUS";
 import { HUMANOID_SKIN_GIVE as give } from "../../internal/humanoid-surfaces/HUMANOID_SKIN_GIVE";
+import type { IHumanoidSurfaceProfile } from "../../internal/humanoid-surfaces/IHumanoidSurfaceProfile";
 import { humanoidDigitBones as digitBones } from "../../internal/humanoid-surfaces/humanoidDigitBones";
 import { humanoidDigitSurfaces as digitSurfaces } from "../../internal/humanoid-surfaces/humanoidDigitSurfaces";
 import { humanoidSurfaceExtents as extents } from "../../internal/humanoid-surfaces/humanoidSurfaceExtents";
@@ -33,7 +33,7 @@ export namespace AutoMovieHumanSurfaceOperations {
   /** Resolve regions and sockets in the frame of each carrying bone. */
   export function resolveHumanoidSurfaces(
     skeleton: IAutoMovieSkeleton,
-    profile: IAutoMoviePhysicalProfile,
+    profile: IHumanoidSurfaceProfile,
     neutral?: readonly IAutoMoviePhysicalShapeBounds.IResult[],
   ): IAutoMovieHumanoidSurfaces.ISurfaces {
     return surfaces(skeleton, profile, neutral);

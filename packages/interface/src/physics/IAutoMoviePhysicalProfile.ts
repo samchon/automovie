@@ -1,95 +1,69 @@
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
-import type { IAutoMoviePhysicalJoint } from "./IAutoMoviePhysicalJoint";
-import type { IAutoMoviePhysicalMaterial } from "./IAutoMoviePhysicalMaterial";
 import type { IAutoMoviePhysicalSegment } from "./IAutoMoviePhysicalSegment";
 
 /**
- * An articulated body's neutral geometry and mass in a body frame with +Y up.
- * Segment placements use metres in that frame. Each segment gives its mass in
- * kilograms and its colliders and inertia in its own bone frame. Include any
- * attached equipment in the owning segment before computing the totals.
+ * The matter of a jointed body at rest: what each rigid part weighs, where its
+ * mass lies and which solids it has.
  *
- * Supply finite quantities and unit rotations. The joints form one rooted tree,
- * and shape material IDs refer to records in this profile. Call
- * AutoMovieCorePhysics.validatePhysicalProfile to read diagnostic paths for
- * field and cross-reference errors. It leaves the supplied data intact.
- *
- * @todo Waits for the engine to read named frames that a rig declares. Then
- *   those frames replace the fixed places of a body here.
+ * Its frame has +Y up. Each part stands in that frame at rest, metres, and states
+ * its mass, its centre, its inertia and its solids in the frame of its own bone.
+ * What a part carries for good counts as its own. The rig of the body reads its
+ * links from it, and any names of bones serve.
  */
 export interface IAutoMoviePhysicalProfile {
-  /** Nonblank provider identifier for the profile or its source model. */
+  /** Names the body or the model that it was taken from. */
   id: string;
 
   /**
-   * Positive total mass in kilograms, including equipment. Use the sum of the
-   * declared segment masses.
+   * Total mass, kilograms: the sum of the parts.
    *
    * @exclusiveMinimum 0
    */
   mass: number;
 
-  /**
-   * Centre of mass in the neutral body frame, metres. Transform each segment's
-   * local centre into that frame before taking the mass-weighted mean of those
-   * centres.
-   */
+  /** Centre of the total mass at rest, metres, in the frame of the body. */
   centerOfMass: IAutoMovieVector3;
 
   /**
-   * One or more segments with unique nonblank bone names and at least one
-   * collision shape each, in any order.
+   * The parts, each with a bone of its own, in any order.
    *
    * @minItems 1
    */
   segments: IAutoMoviePhysicalSegment[];
 
   /**
-   * Links between known segments. Give every segment except the root one
-   * parent. Both anchors of each link meet in the neutral pose.
+   * Which part hangs on which. Every part but the root has one parent. The solids
+   * of a part and its parent may overlap.
    */
-  joints: IAutoMoviePhysicalJoint[];
+  joints: readonly IAutoMoviePhysicalProfile.IJoint[];
 
-  /**
-   * Optional unordered pairs of distinct bone names whose colliders may
-   * overlap. Give each pair once with a nonblank reason. The simulator skips
-   * both contact and sensor overlap for those pairs. Omission keeps the
-   * built-in exclusions for a segment and its direct joint neighbours.
-   */
+  /** Further pairs of parts whose solids may overlap. Omitted, there are none. */
   collisionExclusions?: IAutoMoviePhysicalProfile.ICollisionExclusion[];
 
-  /**
-   * Physical contact responses keyed by unique nonblank material IDs. Every
-   * collision shape names one of these responses.
-   */
-  materials: IAutoMoviePhysicalMaterial[];
-
-  /**
-   * Optional neutral station for the mirrored humanoid ear rays. The point is
-   * in the head bone's local frame, in metres. Humanoid surface readers project
-   * its lateral rays onto the actual head collider. With the station absent,
-   * each ray starts at the head collider bounds centre.
-   */
-  earRayOrigin?: IAutoMovieVector3;
-
-  /**
-   * Nonblank provider note naming the source of the physical parameters and
-   * describing their population limits and approximations.
-   */
+  /** Where the masses and the solids come from, and what was assumed for them. */
   provenance: string;
 }
 
 /** Named shapes of `IAutoMoviePhysicalProfile`. */
 export namespace IAutoMoviePhysicalProfile {
-  /** One element of `collisionExclusions` of `IAutoMoviePhysicalProfile`. */
+  /** One part that hangs on another, by the names of their bones. */
+  export interface IJoint {
+    /** The part that carries. */
+    readonly parent: string;
+
+    /** The part that is carried. */
+    readonly child: string;
+  }
+
+  /** Two parts that may overlap, by the names of their bones. */
   export interface ICollisionExclusion {
-    /** First segment. */
+    /** One part. */
     a: string;
 
-    /** Second segment. */
+    /** The other part. */
     b: string;
 
-    /** Geometric reason for this exclusion. */
+    /** Why they overlap at rest or in a turn of their joints. */
     reason: string;
   }
 }

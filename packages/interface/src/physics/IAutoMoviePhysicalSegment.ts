@@ -8,12 +8,8 @@ import type { IAutoMoviePhysicalShape } from "./IAutoMoviePhysicalShape";
  *
  * The neutral transform places its bone origin in the body frame. Principal
  * moments about the bone-local centre of mass use kg m²; inertiaRotation places
- * their axes in the bone frame. validatePhysicalProfile requires positive mass
- * and moments, triangle inequalities and at least one admitted shape. Equipment
- * is already included in all segment totals.
- *
- * @todo Waits for the engine to read every body and object as one tree of links
- *   and joints. Then that one tree replaces this type.
+ * their axes in the bone frame. What the part carries for good is in all of its
+ * totals. The rig of the body makes a link of it.
  */
 export interface IAutoMoviePhysicalSegment {
   /** Arbitrary skeleton bone id, not a humanoid vocabulary. */
