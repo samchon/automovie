@@ -7,6 +7,7 @@ import type { IAutoMovieTolerance } from "@automovie/interface";
 
 import { quaternionAt } from "../frame-reading/quaternionAt";
 import { vectorAt } from "../frame-reading/vectorAt";
+import type { ClipFrameReader } from "./ClipFrameReader";
 import type { IClipFrame } from "./IClipFrame";
 import type { IClipLink } from "./IClipLink";
 import type { IClipNumber } from "./IClipNumber";
@@ -15,7 +16,6 @@ import type { IClipSecond } from "./IClipSecond";
 import { joinClipNumbers } from "./joinClipNumbers";
 import { joinClipTurns } from "./joinClipTurns";
 import { measureFrameRate } from "./measureFrameRate";
-import { readClipFrame } from "./readClipFrame";
 
 /**
  * Read the recording at its own seconds and between them until cubics through the samples
@@ -25,16 +25,18 @@ import { readClipFrame } from "./readClipFrame";
  * link that is read, and never into parts shorter than the error of time. A dense recording gets nothing here, and one with a key in each
  * second as many samples as its own interpolation needs.
  *
+ * @param read Reads the recording at a second.
  * @param error Greatest errors in the lengths of the recording. The keys take the other half.
  */
 export function sampleClip(
+  read: ClipFrameReader,
   links: readonly IClipLink[],
   numbers: readonly IClipNumber[],
   seconds: readonly IClipSecond[],
   error: IAutoMovieTolerance,
 ): readonly IClipFrame[] {
   let stretches: readonly IStretch[] = seconds.map(({ time, jumps }) => ({
-    frame: readClipFrame(links, numbers, time, jumps),
+    frame: read(time, jumps),
     middle: null,
   }));
   for (;;) {
@@ -55,7 +57,7 @@ export function sampleClip(
         next.push(stretch);
         return;
       }
-      stretch.middle ??= readClipFrame(links, numbers, frame.time + half, false);
+      stretch.middle ??= read(frame.time + half, false);
       if (
         !differs(links, numbers, frame, rate(index), stretch.middle, to, rate(index + 1), error)
       ) {

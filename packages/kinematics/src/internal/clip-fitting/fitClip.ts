@@ -15,6 +15,7 @@ import type { AutoMovieKinematicsClipFitting } from "../../services/AutoMovieKin
 import { quaternionAt } from "../frame-reading/quaternionAt";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { answerWith } from "../staged-answers/answerWith";
+import type { ClipFrameReader } from "./ClipFrameReader";
 import type { IClipFrame } from "./IClipFrame";
 import type { IClipHold } from "./IClipHold";
 import type { IClipKeys } from "./IClipKeys";
@@ -40,10 +41,10 @@ import { listClipSeconds } from "./listClipSeconds";
 import { measureClipArrival } from "./measureClipArrival";
 import { measureClipScale } from "./measureClipScale";
 import { nameRigCoordinate } from "./nameRigCoordinate";
+import { prepareClipFrames } from "./prepareClipFrames";
 import { prepareClipJoints } from "./prepareClipJoints";
 import { prepareClipLinks } from "./prepareClipLinks";
 import { prepareClipTouches } from "./prepareClipTouches";
-import { readClipFrame } from "./readClipFrame";
 import { sampleClip } from "./sampleClip";
 import { seeClipTouch } from "./seeClipTouch";
 import { seeRigTouch } from "./seeRigTouch";
@@ -177,7 +178,9 @@ export function fitClip(
       };
     },
   );
+  const readFrame: ClipFrameReader = prepareClipFrames(clip, links, numbers);
   const first: readonly IClipFrame[] = sampleClip(
+    readFrame,
     links,
     numbers,
     listClipSeconds(props, links, numbers),
@@ -201,13 +204,12 @@ export function fitClip(
     second;
   const spans: readonly IClipSpan[] = touches.flatMap((touch, contact) => {
     const { when } = touch.entry;
-    const read = rated ? (second: number): Float64Array => seeAt(touch, readClipFrame(links, numbers, second, false)) : null;
+    const read = rated ? (second: number): Float64Array => seeAt(touch, readFrame(second, false)) : null;
     return (when.type === "found" ? findContactSpans(when, first, see(touch, first), tolerance.time, read) : when.spans)
       .map(({ start, end }) => ({ contact, during: { start: snap(start), end: snap(end) } }));
   });
   const frames: readonly IClipFrame[] = addClipSeconds(
-    links,
-    numbers,
+    readFrame,
     first,
     spans.flatMap(({ during }) => [during.start, during.end]),
   );
