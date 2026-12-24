@@ -1,6 +1,10 @@
 import type { IAutoMovieTransform } from "../geometry/primitive/IAutoMovieTransform";
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieMotionBranch } from "../motion/command/movement/IAutoMovieMotionBranch";
+import type { IAutoMovieRigSurfaceLine } from "../rig/IAutoMovieRigSurfaceLine";
+import type { IAutoMovieRigSurfacePatch } from "../rig/IAutoMovieRigSurfacePatch";
+import type { IAutoMovieRigSurfacePoint } from "../rig/IAutoMovieRigSurfacePoint";
+import type { IAutoMovieDirections } from "../staging/term/IAutoMovieDirections";
 import type { AutoMovieAffordanceKind } from "./AutoMovieAffordanceKind";
 import type { AutoMovieGripKind } from "./AutoMovieGripKind";
 import type { IAutoMovieAffordanceCoupling } from "./IAutoMovieAffordanceCoupling";
@@ -35,6 +39,27 @@ export interface IAutoMovieAffordance<Id extends string = string> {
    * the top.
    */
   frame: IAutoMovieTransform;
+
+  /**
+   * The surface at which it touches, in its own frame with `+Y` outward. The rig
+   * takes it as it is. Absent, the rig derives one from the `kind` and its sizes.
+   */
+  surface?: IAutoMovieRigSurfacePoint | IAutoMovieRigSurfaceLine | IAutoMovieRigSurfacePatch;
+
+  /**
+   * What a relation with it holds when the relation does not state it, as
+   * `IAutoMovieRigSite.holds`. Beside a stated `surface`, absent holds all six
+   * directions.
+   */
+  holds?: IAutoMovieDirections;
+
+  /**
+   * Radius, metres, on which what a turning joint carries rolls about the axis
+   * of the joint over whatever it touches. Absent, it does not roll.
+   *
+   * @exclusiveMinimum 0
+   */
+  rollingRadius?: number;
 
   /**
    * Stack-top support points in the affordance-local XZ plane: at least three

@@ -33,6 +33,7 @@ export interface IAutoMovieModelSite<
   | "travel"
   | "reverse"
   | "follows"
+  | "rollingRadius"
 > {
   /** What the place is for. */
   kind:
