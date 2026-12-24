@@ -5,7 +5,7 @@
  * still works.
  */
 export interface IBakedManifest {
-  /** The manifest's format marker. Takes carry their own sample-width magic. */
+  /** `BakedManifest.FORMAT` of the bake. Takes carry their own sample-width magic. */
   format: string;
 
   /** Identifies the sources, scene checks and sample rate used by the bake. */
@@ -22,6 +22,12 @@ export namespace IBakedManifest {
   export interface IEntry {
     /** The take's length, seconds. */
     duration: number;
+
+    /**
+     * The film second the shown act starts, after what leads in to it. Zero for
+     * a scene.
+     */
+    from: number;
 
     /** Bytes of its compressed take, so a page can say what a click loads. */
     bytes: number;

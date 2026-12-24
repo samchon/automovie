@@ -1,35 +1,55 @@
-import { FILM_FPS } from "@automovie/gallery";
-import { TakeCompute } from "@automovie/gallery/compute";
+import { FILM_FPS, SCENES, type IPlaygroundComposition } from "@automovie/gallery";
+import { MotionInventory, TakeCompute } from "@automovie/gallery/compute";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { MOTION_SOLO_TRIALS } from "./MOTION_SOLO_TRIALS";
 import { MotionUsage } from "./MotionUsage";
 
-// These actions need the preceding action's final base even in the solo player.
-for (const [name, entry, opener] of [
-  ["land", "aerialJump", "stand"],
-  ["treadWater", "swim", null],
-  ["floating", "swim", null],
-  ["pnfHamstring", "lieDown", "stand"],
-  ["seatedHold", "sitOnFloor", "stand"],
-  ["rise", "seatedTransitionsSit", "stand"],
-  ["shift", "seatedTransitionsSit", "stand"],
-] as const)
-  test(`the ${name} trial plays through its ${entry} entry`, (): void => {
+/** The actions a trial performs in order, without what rides on them. */
+function performed(trial: MotionUsage.ITrial): IPlaygroundComposition.IAction[] {
+  return trial.composition.performers.find(({ subject }): boolean => subject === trial.act?.subject)?.actions ?? [];
+}
+
+// A staged trial brings the entry its act needs, so the act plays without a scene.
+for (const name of MOTION_SOLO_TRIALS.keys())
+  test(`the staged trial of ${name} plays every action it states`, (): void => {
     const trial: MotionUsage.ITrial | null = MotionUsage.trial(name);
-    assert.ok(trial?.alone);
+    assert.ok(trial?.alone && !trial.unstaged);
     const take: ReturnType<typeof TakeCompute.take> = TakeCompute.take(trial.composition, FILM_FPS);
     assert.ok("track" in take, "message" in take ? take.message : name);
-    const spans = take.timeline.tracks.find((track) => track.subject === "a")!.spans;
     assert.deepEqual(
-      spans.map((span) => span.name),
-      opener === null ? [entry, name] : [opener, entry, name],
+      take.timeline.tracks
+        .find(({ subject }): boolean => subject === trial.act?.subject)!
+        .spans.filter(({ overlay }): boolean => !overlay)
+        .map((span): string => span.name),
+      performed(trial).map((action): string => action.name),
     );
     assert.ok(take.track.frames > 1);
   });
 
-test("mutual role laws resolve to their playing scene trial", (): void => {
-  const trial: MotionUsage.ITrial | null = MotionUsage.trial("assistedTransferBody");
-  assert.equal(trial?.alone, false);
-  assert.equal(trial?.scene, "supported-chair-to-bed");
+test("every trial shows the motion it is named for, or the first playing scene that uses it", (): void => {
+  for (const name of MotionInventory.templates.keys()) {
+    const trial: MotionUsage.ITrial | null = MotionUsage.trial(name);
+    if (trial === null) continue;
+    if (trial.alone) {
+      assert.equal(performed(trial)[trial.act!.index]?.name, name);
+      assert.equal(trial.scene, null);
+    } else {
+      assert.equal(trial.act, null);
+      assert.equal(trial.scene, MotionUsage.of(name).scenes[0]?.id, name);
+    }
+  }
+});
+
+test("the roles of a mutual act resolve to a scene that plays the act", (): void => {
+  const used: Set<string> = new Set(
+    SCENES.filter(({ hidden }): boolean => hidden !== true).flatMap(({ composition }): string[] =>
+      (composition?.mutuals ?? []).map(({ name }): string => name),
+    ),
+  );
+  assert.ok(used.size > 0);
+  for (const name of used)
+    for (const law of MotionInventory.mutual(name)?.laws ?? [])
+      assert.notEqual(MotionUsage.trial(law), null, `${law} of ${name}`);
 });

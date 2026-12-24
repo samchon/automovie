@@ -173,7 +173,6 @@ export function MotionCatalogue(props: {
                             <MotionCard
                               key={entry.name}
                               entry={entry}
-                              opening={props.index.opening}
                             />
                           ),
                         )}
@@ -196,7 +195,6 @@ export function MotionCatalogue(props: {
 /** One motion's card: its still, and the motion playing flat while pointed at or focused. */
 function MotionCard(props: {
   entry: MotionIndex.IEntry;
-  opening: number;
 }): ReactElement {
   const { entry }: { entry: MotionIndex.IEntry } = props;
   const [live, setLive]: [boolean, Dispatch<SetStateAction<boolean>>] =
@@ -239,7 +237,7 @@ function MotionCard(props: {
               id={entry.name}
               view="three-quarter"
               label=""
-              from={props.opening}
+              from={entry.poster?.from ?? 0}
             />
           ) : null}
         </span>

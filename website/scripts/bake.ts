@@ -25,6 +25,7 @@ import zlib from "node:zlib";
 import { initialBakeInputs, bakeModules } from "../src/baked/bakeInputs";
 import { BakeJobs } from "../src/baked/BakeJobs";
 import { BakedManifest } from "../src/baked/BakedManifest";
+import { bakeLeadIn } from "../src/baked/bakeLeadIn";
 import { BakedTake, SCENE_FPS } from "@automovie/gallery";
 import type { ITake } from "@automovie/gallery";
 import { checkSceneTakes, sceneChecks } from "@automovie/gallery/checks";
@@ -439,7 +440,7 @@ function publish(
     );
 
   const manifestPath: string = path.join(OUT, "manifest.json");
-  const manifest: IBakedManifest = { format: "AMT1", inputs, scenes: {}, motions: {} };
+  const manifest: IBakedManifest = { format: BakedManifest.FORMAT, inputs, scenes: {}, motions: {} };
   const previous: IBakedManifest | undefined =
     partial && fs.existsSync(manifestPath)
       ? (JSON.parse(fs.readFileSync(manifestPath, "utf8")) as IBakedManifest)
@@ -500,6 +501,7 @@ function publish(
         );
         manifest[`${job.kind}s`][job.id] = {
           duration: take.duration,
+          from: bakeLeadIn(job, take),
           bytes: result.bytes.byteLength,
           composition: BakedManifest.hash(job.composition),
         };

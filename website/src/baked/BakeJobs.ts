@@ -1,4 +1,3 @@
-import { MOTION_SOLO_TRIALS } from "../motions/MOTION_SOLO_TRIALS";
 import { MotionUsage } from "../motions/MotionUsage";
 import { MotionReference } from "../motions/package/MotionReference";
 import type { IMotionReference } from "../motions/structures/IMotionReference";
@@ -31,7 +30,8 @@ export namespace BakeJobs {
         id: scene.id,
         composition: SceneTake.apply(scene.composition!, take),
         view: scene.camera.view,
-        from: 0,
+        act: null,
+        unstaged: false,
       };
     });
   }
@@ -56,10 +56,8 @@ export namespace BakeJobs {
         id: name,
         composition: tried.composition,
         view: "three-quarter",
-        from:
-          tried.composition.performers[0]?.actions[0]?.name === "stand"
-            ? MotionUsage.OPENING
-            : 0,
+        act: tried.act,
+        unstaged: tried.unstaged,
       }];
     });
   }
@@ -86,19 +84,15 @@ export namespace BakeJobs {
   /**
    * Whether a job's refusal leaves its page to play the act's first scene.
    *
-   * A trial copied from a scene opens standing, so an act that declares another
-   * entry base refuses it on `base`. An authored trial sets its own entry, and
-   * its refusal stays a refusal.
+   * An act copied from a scene opens on a base of its own, so one that needs
+   * the base its scene gives it refuses on `base`. A staged trial brings the
+   * entry it needs, and its refusal stays a refusal.
    *
    * @param job The refused job.
    * @param kind The refusal's kind.
    * @returns Whether the refusal is the act's entry requirement.
    */
   export function needsScene(job: IBakeJob, kind: string): boolean {
-    return (
-      job.kind === "motion" &&
-      kind === "base" &&
-      !MOTION_SOLO_TRIALS.has(job.id)
-    );
+    return job.unstaged && kind === "base";
   }
 }
