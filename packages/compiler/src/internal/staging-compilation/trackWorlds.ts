@@ -64,11 +64,11 @@ function readHere(timed: ITimed, frames: readonly IAutoMovieResolvedFrameDerived
   const staging: IAutoMovieResolvedStaging = plainStaging(timed.staging, (frame) => frames.some((one) => isSameFrame(one, frame)));
   const restaged: IAutoMovieStagingResult<ITimed> = restageTimed(timed, staging);
   if (!restaged.success) return restaged;
-  const { open, hurried, told } = timed;
+  const { begin, open, hurried, told } = timed;
   const { passes, schedule, reads } = restaged.value;
   // Here the second of a contact may still be looked for.
   const steps: IAutoMovieStagingResult<readonly AutoMovieKinematicsStretchOrder.IStep[]> = passes.orderStretches({
-    staging, schedule, reads, open: open.map((one) => one.open),
+    staging, schedule, reads, open: open.map((one) => one.open), ...(begin === 0 ? {} : { begin }),
   });
   if (!steps.success) return steps;
   const ordered: ITimed = { ...restaged.value, steps: steps.value, open, hurried, told };

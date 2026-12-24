@@ -16,15 +16,15 @@ import type { IPassState } from "./IPassState";
 import type { IPasses } from "./IPasses";
 import type { IPlayedLegs } from "./IPlayedLegs";
 import type { ITimed } from "./ITimed";
-import type { IWorld } from "./IWorld";
 import { bodiesOfRequest } from "./bodiesOfRequest";
 import { carryState } from "./carryState";
 import { decideAt } from "./decideAt";
 import { distinctFindings } from "./distinctFindings";
 import { earlierWorld } from "./earlierWorld";
+import { endWorld } from "./endWorld";
 import { findingsOf } from "./findingsOf";
 import { finishedSeconds } from "./finishedSeconds";
-import { joinFinished } from "./joinFinished";
+import { joinBehind } from "./joinBehind";
 import { layRuns } from "./layRuns";
 import { looseKey } from "./looseKey";
 import { markLocks } from "./markLocks";
@@ -105,7 +105,7 @@ export function playLegs(props: {
 
     const opened: Map<string | null, IBegunLeg> = new Map();
     const open: ILegAsked["open"] = ({ world, timed, requests, before: played }) => {
-      const ended: IEndedLeg | null | undefined = last === null ? null : played !== undefined ? endWorld(played, null, leg.second) : endedOf(world, last);
+      const ended: IEndedLeg | null | undefined = last === null ? null : played !== undefined ? endWorld(played, null, leg.second, -Infinity, write) : endedOf(world, last);
       const one: IBegunLeg | null = ended === undefined ? null : openLeg({ before: ended, timed, requests, leg });
       if (one === null) opened.delete(world);
       else opened.set(world, one);
@@ -192,7 +192,7 @@ export function playLegs(props: {
         staging,
         state: answer.value.state,
         declared: { timed, finished, open: left, state: () => there.value },
-        worlds: new Map([...worlds].map(([name, world]) => [name, endWorld(world, opened.get(name) ?? null, second, leg.second)])),
+        worlds: new Map([...worlds].map(([name, world]) => [name, endWorld(world, opened.get(name) ?? null, second, leg.second, write)])),
       },
     };
 
@@ -204,25 +204,4 @@ export function playLegs(props: {
     }
   }
 
-  /**
-   * End a movement that lacks some statements at a second. Nothing is told of it and nothing in it
-   * moves by itself, because it only answers where a frame would be.
-   *
-   * @param from The second from which on it was played, when it goes on from an earlier leg.
-   */
-  function endWorld({ timed, movement }: IWorld, begun: IBegunLeg | null, second: number, from: number = -Infinity): IEndedLeg {
-    const finished: IFinished = joinBehind(begun, timed, from, { movement, loose: [], held: [], rounds: [], assumed: [], untested: [], told: [] });
-    let known: IAutoMovieStagedState | null | undefined;
-    const state = (): IAutoMovieStagedState | null => {
-      const { value } = write(timed, finished.movement, [], second);
-      return value === null ? null : AutoMovieKinematicsMotionPlaying.state({ motion: value, second, side: "left" }).value;
-    };
-    return { timed, finished, open: new Set(), state: () => (known === undefined ? (known = state()) : known) };
-  }
-}
-
-/** What a leg gives, behind what was finished before it. */
-function joinBehind(begun: IBegunLeg | null, timed: ITimed, second: number, behind: IFinished): IFinished {
-  if (begun === null || begun.front === null) return { ...behind, loose: behind.loose.filter(({ runs }) => runs.length > 0) };
-  return joinFinished({ front: begun.front, behind, timed, bodies: begun.opened.bodies, second });
 }

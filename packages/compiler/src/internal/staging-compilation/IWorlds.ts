@@ -2,6 +2,7 @@ import type { IAutoMovieStagingResult } from "@automovie/interface";
 
 import type { IPasses } from "./IPasses";
 import type { IPlayed } from "./IPlayed";
+import type { IStepsBegin } from "./IStepsBegin";
 import type { ITimed } from "./ITimed";
 import type { IWorld } from "./IWorld";
 
@@ -19,6 +20,9 @@ export interface IWorlds {
 
   /** What was played so far, by the names of `worldName`, also where nothing came out. */
   readonly played: Map<string, IAutoMovieStagingResult<IWorld>>;
+
+  /** From where the movement that asks goes on. Absent, it is played from the begin of the staging. */
+  readonly begin?: IStepsBegin;
 
   /**
    * Plays a staging at the seconds that it has, whatever its movement asks for. What is handed
