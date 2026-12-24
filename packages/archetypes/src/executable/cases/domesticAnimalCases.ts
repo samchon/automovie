@@ -16,6 +16,12 @@ const COLLAR = {
   leadRadius: 0.004,
 } as const;
 
+/** The hook that a yoke or a pack is tied to. */
+const HOOK = { radius: 0.01, opening: 0.06, depth: 0.08 } as const;
+
+/** A collar and the strap that leads the animal. */
+const LEAD = { width: 0.02, thickness: 0.003, leadLength: 0.6, leadRadius: 0.004 } as const;
+
 /** The model's lowest point is the ground at `y = 0`. */
 const GROUND: IArchetypePromise = {
   name: "it stands on the ground",
@@ -126,6 +132,18 @@ export const domesticAnimalCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "ox-yoked-packed-and-led": {
+    create: () =>
+      AutoMovieArchetypeOx.create({
+        ...AutoMovieArchetypeOx.REFERENCE,
+        lead: LEAD,
+        equipment: {
+          yoke: { width: 0.8, radius: 0.04, neckAt: 0.3, clearance: 0.01, hook: HOOK },
+          pack: { length: 0.5, width: 0.3, thickness: 0.06, railRadius: 0.02, clearance: 0.005, hook: HOOK },
+        },
+      }, 73),
+    promises: [GROUND],
+  },
   "ox-nonpositive-mass-faulty": {
     create: () => AutoMovieArchetypeOx.create({ ...AutoMovieArchetypeOx.REFERENCE, mass: 0 }),
     faults: "Value outside Positive complete animal mass including tack",
@@ -189,6 +207,11 @@ export const domesticAnimalCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-9,
       },
     ],
+  },
+  "deer-led": {
+    create: () =>
+      AutoMovieArchetypeDeer.create({ ...AutoMovieArchetypeDeer.REFERENCE, mass: 60.4, lead: LEAD }, 73),
+    promises: [GROUND],
   },
   "deer-doe-with-antlers-faulty": {
     create: () =>

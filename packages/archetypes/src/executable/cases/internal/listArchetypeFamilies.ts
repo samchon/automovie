@@ -45,17 +45,7 @@ import { MOTORCYCLE_INPUTS } from "./MOTORCYCLE_INPUTS";
 import { OBSTACLE_INPUTS } from "./OBSTACLE_INPUTS";
 import { STREET_INPUTS } from "./STREET_INPUTS";
 import { WATERCRAFT_INPUTS } from "./WATERCRAFT_INPUTS";
-import * as animals from "../../../models/animals";
-import * as architecture from "../../../models/architecture";
-import * as furniture from "../../../models/furniture";
-import * as gym from "../../../models/gym";
-import * as music from "../../../models/music";
-import * as nature from "../../../models/nature";
-import * as props from "../../../models/props";
-import * as siege from "../../../models/siege";
-import * as sport from "../../../models/sport";
-import * as vehicles from "../../../models/vehicles";
-import * as weapons from "../../../models/weapons";
+import { AutoMovieArchetypeFamilies } from "../../../models/AutoMovieArchetypeFamilies";
 import type { IArchetypeFamily } from "./IArchetypeFamily";
 import { isArchetypeFamily } from "./isArchetypeFamily";
 
@@ -422,9 +412,10 @@ const CONSUMERS: Readonly<Record<string, IArchetypeFamily["consumers"]>> = {
     }));
   },
 };
+
 /**
- * Every public family of animals, architecture, nature and vehicles that builds
- * models, by its export name; a family that states its bands for each kind is
+ * Every published family of `AutoMovieArchetypeFamilies` that states bands, by
+ * its export name; a family that states its bands for each kind is
  * one entry for each kind, named `<export>/<kind>`.
  *
  * A family's own `REFERENCE` stands for the dimensions it cannot draw, such as
@@ -437,19 +428,9 @@ export function listArchetypeFamilies(): Readonly<
   Record<string, IArchetypeFamily>
 > {
   const listed: Record<string, IArchetypeFamily> = {};
-  const exported: [string, unknown][] = Object.entries({
-    ...animals,
-    ...architecture,
-    ...furniture,
-    ...gym,
-    ...music,
-    ...nature,
-    ...props,
-    ...siege,
-    ...sport,
-    ...vehicles,
-    ...weapons,
-  }).sort(([a], [b]): number => a.localeCompare(b));
+  const exported: [string, unknown][] = Object.values(AutoMovieArchetypeFamilies)
+    .flatMap((family: object): [string, unknown][] => Object.entries(family))
+    .sort(([a], [b]): number => a.localeCompare(b));
   for (const [name, value] of exported) {
     if (!isArchetypeFamily(value)) continue;
     const reference: Readonly<Record<string, unknown>> | undefined = (
