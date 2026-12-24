@@ -1,4 +1,7 @@
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigidTransform,
+} from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieAffordance,
@@ -8,10 +11,10 @@ import type {
   IAutoMovieFilmView,
   IAutoMovieFlameCue,
   IAutoMovieRigidTransform,
-  IAutoMovieStagingBody,
 } from "@automovie/interface";
 
 import type { IBinding } from "../binding/IBinding";
+import type { ISceneReader } from "../reader/ISceneReader";
 import { placementMatches } from "../reader/placementMatches";
 import type { IFlameSurface } from "./IFlameSurface";
 import { prepareFlameSurface } from "./prepareFlameSurface";
@@ -21,9 +24,10 @@ import { prepareFlameSurface } from "./prepareFlameSurface";
  *
  * A flame rises against gravity from its emitter, however the emitter is held:
  * hot gas does not follow the candle. Wind bends it. A glowing bed keeps the
- * emitter's frame. A named light gives the flame its colour and, over the
- * flame's expected area, its luminance. The light's own intensity then follows
- * the area, about its declared value, and is 0 while the flame does not burn.
+ * emitter's frame. Both stand where the link that carries the emitter has taken
+ * it. A named light gives the flame its colour and, over the flame's expected
+ * area, its luminance. The light's own intensity then follows the area, about its
+ * declared value, and is 0 while the flame does not burn.
  */
 export function prepareFlames(
   cues: NonNullable<IBinding["shot"]["flames"]>,
@@ -33,15 +37,12 @@ export function prepareFlames(
 ): (
   second: number,
   side: AutoMovieCompilerSide | undefined,
-  moved: readonly {
-    readonly placement: IAutoMovieStagingBody.IPlacement;
-    readonly root: IAutoMovieRigidTransform;
-  }[],
+  moved: ISceneReader.ISample["moved"],
 ) => Pick<IAutoMovieFilmView, "flames" | "lighting"> {
   const prepared = cues.map((cue) => {
     const surface: IFlameSurface = prepareFlameSurface(cue);
-    const site: IAutoMovieAffordance["frame"] = draws.find((draw): boolean => draw.placement === cue.node)!
-      .model.affordances!.find((item): boolean => item.id === cue.emitter)!.frame;
+    const site: IAutoMovieAffordance = draws.find((draw): boolean => draw.placement === cue.node)!
+      .model.affordances!.find((item): boolean => item.id === cue.emitter)!;
     const light: IAutoMovieEnvironmentLightSet.IEmitter["light"] | null =
       lighting?.lights.find((item): boolean => item.light.id === cue.light)?.light ?? null;
     const emission: IAutoMovieFlameCue.IEmission = cue.emission ??
@@ -59,12 +60,18 @@ export function prepareFlames(
         cue.on.start < second && second <= cue.on.end : cue.on.start <= second && second < cue.on.end);
       if (light)
         intensities.set(light.id, visible ? light.intensity * area / surface.mean : 0);
-      const root: IAutoMovieRigidTransform | undefined = placement &&
-        (moved.find((item): boolean => placementMatches(placement, item.placement))?.root ?? placement.frame);
+      const body: ISceneReader.IMoved | undefined = placement &&
+        moved.find((item): boolean => placementMatches(placement, item.placement));
+      const root: IAutoMovieRigidTransform | undefined = body?.root ?? placement?.frame;
+      const carried: IAutoMovieRigidTransform | null = body?.carried(site) ?? null;
+      // A flame is drawn in the axes of its prop.
+      const held: IAutoMovieRigidTransform = carried
+        ? AutoMovieGeometryRigidTransform.prepareRelative(body!.root)(carried)
+        : { position: site.frame.translation, rotation: site.frame.rotation };
       return {
         id: cue.id, node: cue.node, visible, mesh,
-        frame: { position: site.translation, rotation: surface.rise && root ?
-          AutoMovieGeometryQuaternion.multiply(AutoMovieGeometryQuaternion.inverse(root.rotation), surface.rise) : site.rotation },
+        frame: { position: held.position, rotation: surface.rise && root ?
+          AutoMovieGeometryQuaternion.multiply(AutoMovieGeometryQuaternion.inverse(root.rotation), surface.rise) : held.rotation },
         emission: { color: emission.color, luminance: emission.luminance },
         translucent: surface.rise !== null,
       };

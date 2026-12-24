@@ -1,5 +1,6 @@
 import type {
   AutoMovieCompilerSide,
+  IAutoMovieAffordance,
   IAutoMovieCompilerFilm,
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerRequest,
@@ -32,12 +33,15 @@ import { conclude } from "../diagnostics/conclude";
 import { filmFinding } from "../diagnostics/filmFinding";
 import { gather } from "../diagnostics/gather";
 import { displayTime } from "../edit-clock/displayTime";
+import { carryLights } from "../lighting/carryLights";
 import { flameFindings } from "../lighting/flameFindings";
 import { prepareFlames } from "../lighting/prepareFlames";
 import type { IStagedScene } from "../staged/IStagedScene";
+import { carrySite } from "../staged/carrySite";
 import { isTouch } from "../staged/isTouch";
 import { namedBodies } from "../staged/namedBodies";
 import { prepareStagedScene } from "../staged/prepareStagedScene";
+import { stagedBody } from "../staged/stagedBody";
 import type { ISceneReader } from "./ISceneReader";
 import type { IShotReader } from "./IShotReader";
 import { cameraParent } from "./cameraParent";
@@ -217,6 +221,13 @@ export function prepareShot(
   const burning: typeof cues = cues.filter(
     (_, i): boolean => !faults.some(({ segments }): boolean => segments[1] === i),
   );
+  for (const { id, node, emitter } of burning) {
+    const site: IAutoMovieAffordance = draws.find((draw): boolean => draw.placement === node)!
+      .model.affordances!.find((item): boolean => item.id === emitter)!;
+    const body: number | null = stagedBody(played, node);
+    if (site.rides !== undefined && body !== null && !carrySite(played, body, site))
+      tell("flames", `The rig of the body that stands for "${node}" has no contact "${emitter}". The flame "${id}" burns where that contact is at rest.`);
+  }
   const materials = gather(
     found,
     practicalMaterials(display ? shot : {}, draws, end - start),
@@ -401,6 +412,7 @@ export function prepareShot(
     const focused: ReturnType<NonNullable<typeof focusAt>> = focusAt &&
       focusAt(sample.camera, pose, second - start);
     const sharp: boolean = !focused || !(focused.depth > 0);
+    const fire: ReturnType<typeof burn> = burn(second - start, side, sample.moved);
     return conclude<IAutoMovieFilmView | null>({
       shotId: shot.id, shotSecond: second - start, ...sample.view(),
       practicalSurfaces: materials(second - start, side),
@@ -408,7 +420,8 @@ export function prepareShot(
       environment: stage, draws, camera: pose, projection: at.projection,
       lens: at.lens, settings: at.settings, ...at.optics,
       ...(sharp ? { focus: at.projection.far, focusPoint: null, pupilDiameter: 0 } : { focus: focused!.depth, focusPoint: focused!.point }),
-      ...burn(second - start, side, sample.moved),
+      flames: fire.flames,
+      lighting: carryLights(fire.lighting, draws, stage?.placements ?? [], sample.moved),
     }, { errors: [...at.errors, ...(focusAt && sharp ?
       [finding("focus", "Focus must lie in front of the actual camera. Everything is drawn sharp.")] : [])], warnings: [] });
   }

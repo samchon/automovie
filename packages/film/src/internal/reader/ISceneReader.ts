@@ -1,5 +1,6 @@
 import type {
   AutoMovieCompilerSide,
+  IAutoMovieAffordance,
   IAutoMovieCompilerFilm,
   IAutoMovieFilmView,
   IAutoMovieRigidTransform,
@@ -22,6 +23,22 @@ export interface ISceneReader {
 }
 
 export namespace ISceneReader {
+  /** A placement of the environment that a body of the scene stands for. */
+  export interface IMoved {
+    readonly placement: IAutoMovieStagingBody.IPlacement;
+
+    /** The model's frame in the world. */
+    readonly root: IAutoMovieRigidTransform;
+
+    /**
+     * The frame of an affordance of its model in the world, on whatever link carries
+     * it. Null when the rig of the body does not know it.
+     */
+    carried(
+      site: Pick<IAutoMovieAffordance, "id" | "surface">,
+    ): IAutoMovieRigidTransform | null;
+  }
+
   /** The state of everything that moves at one instant. */
   export interface ISample {
     readonly second: number;
@@ -30,10 +47,7 @@ export namespace ISceneReader {
     readonly camera: ICameraSample;
 
     /** Every placement of the environment that something of the scene moves. */
-    readonly moved: readonly {
-      readonly placement: IAutoMovieStagingBody.IPlacement;
-      readonly root: IAutoMovieRigidTransform;
-    }[];
+    readonly moved: readonly IMoved[];
 
     /** What a view shows of it. */
     view(): Pick<IAutoMovieFilmView, "staged">;

@@ -1,9 +1,12 @@
+import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerFilm,
+  IAutoMovieRigidTransform,
   IAutoMovieStagedSample,
 } from "@automovie/interface";
 
 import type { IStagedScene } from "../staged/IStagedScene";
+import { carrySite } from "../staged/carrySite";
 import { linkFrame } from "../staged/linkFrame";
 import { sweepStagedCamera } from "../staged/sweepStagedCamera";
 import type { ISceneReader } from "./ISceneReader";
@@ -24,9 +27,17 @@ export function stagedScene(scene: IStagedScene): ISceneReader {
       moved: [...placed].flatMap((
         [id, { path, iterations }],
       ): ISceneReader.ISample["moved"][number][] => {
-        const body: IAutoMovieStagedSample["bodies"][number] = staged.bodies[names.bodies.get(id)!]!;
+        const number: number = names.bodies.get(id)!;
+        const body: IAutoMovieStagedSample["bodies"][number] = staged.bodies[number]!;
         return body.type === "present" ?
-          [{ placement: { path, iterations }, root: linkFrame(body, 0) }] : [];
+          [{
+            placement: { path, iterations },
+            root: linkFrame(body, 0),
+            carried: (site): IAutoMovieRigidTransform | null => {
+              const at: ReturnType<typeof carrySite> = carrySite(scene, number, site);
+              return at && AutoMovieGeometryRigidTransform.prepareCompose(linkFrame(body, at.link))(at.transform);
+            },
+          }] : [];
       }),
       view: (): ReturnType<ISceneReader.ISample["view"]> => ({
         staged: { motion, sample: staged },

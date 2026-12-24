@@ -53,8 +53,8 @@ export function flameFindings(
       const sites: IAutoMovieAffordance[] = (selected[0]!.model.affordances ?? []).filter(
         (site): boolean => site.id === emitter,
       );
-      if (sites.length !== 1 || sites[0]!.rides !== undefined)
-        fault(["emitter"], emitter, "One fixed affordance", "Missing, ambiguous or articulated emitter.");
+      if (sites.length !== 1)
+        fault(["emitter"], emitter, "One affordance", "Missing or ambiguous emitter.");
     }
     if (!Number.isSafeInteger(seed) || seed < 0)
       fault(["seed"], seed, "A nonnegative safe integer", "Invalid flame seed.");

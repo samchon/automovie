@@ -5,12 +5,12 @@ import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3"
  * Fire at a placed prop for one shot, from a glowing end to a blaze.
  *
  * The flame stands at the origin of the emitter affordance's frame, so it
- * follows the prop's placement, object motion and carriage, and rises against
- * gravity however the prop is turned. A bed that only glows lies in the frame
- * itself. `film`
- * computes its shape and flicker as closed forms of shot time with no state
- * between samples, seeded by `seed`, so a seek, a split render and a sequential
- * run give the same flame at every time; `render` draws it.
+ * follows the prop's placement, object motion and carriage and the joint that
+ * carries the emitter, and rises against gravity however the prop is turned. A
+ * bed that only glows lies in the frame itself. `film` computes its shape and
+ * flicker as closed forms of shot time with no state between samples, seeded by
+ * `seed`, so a seek, a split render and a sequential run give the same flame at
+ * every time; `render` draws it.
  *
  * With `light`, the named practical light binding stays authoritative: its
  * intensity track carries the flicker, and the flame's luminance and colour
@@ -18,11 +18,10 @@ import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3"
  * `emission` gives them.
  *
  * A flame is left out, with a finding, for a duplicate id within the shot, a
- * node that is not staged or an emitter that is not a fixed affordance of its
- * model, a nonpositive size, a
- * `light` that names no binding of the shot or a binding on another node or
- * emitter, a binding two cues name, and an `emission` given together with
- * `light` or missing without it.
+ * node that is not staged or an emitter that is not an affordance of its
+ * model, a nonpositive size, a `light` that names no binding of the shot or a
+ * binding on another node or emitter, a binding two cues name, and an `emission`
+ * given together with `light` or missing without it.
  */
 export interface IAutoMovieFlameCue {
   /** Id unique within the shot; the mask names the flame `flame:<node>/<id>`. */
@@ -32,7 +31,7 @@ export interface IAutoMovieFlameCue {
   node: string;
 
   /**
-   * Id of a fixed affordance on the prop's model whose origin is the flame's
+   * Id of an affordance on the prop's model whose origin is the flame's
    * base. A glowing bed faces the frame's `+Y`.
    */
   emitter: string;
