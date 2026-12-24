@@ -23,8 +23,6 @@ const fountain: IAutoMovieFluidSpray = {
   spread: 0,
   size: 0.02,
   seed: 7,
-  maxParticles: 10,
-  lodDistance: 5,
 };
 
 /** One 2 m cell from the origin over a bed at 0.5, under g = 10. */
@@ -80,27 +78,21 @@ test("places live particles ballistically from the current free surface", () => 
   });
 });
 
-test("keeps every second index beyond one LOD distance", () => {
-  // stride = 1 + floor(5 / 5) = 2 keeps index 2 only.
-  const sample = sampleFluidSpray({ domain: basin([fountain]), state: solved(), cameraDistance: 5 });
-  assert.deepEqual(sample.particles.map((particle) => particle.index), [2]);
-});
-
 test("emits per emitter in declaration order and nothing without emitters", () => {
   const sample = sampleFluidSpray({
-    domain: basin([fountain, { ...fountain, id: "mist", maxParticles: 1 }]),
+    domain: basin([fountain, { ...fountain, id: "mist" }]),
     state: solved(),
   });
   assert.deepEqual(
     sample.particles.map((particle) => [particle.spray, particle.index]),
-    [["jet", 1], ["jet", 2], ["mist", 2]],
+    [["jet", 1], ["jet", 2], ["mist", 1], ["mist", 2]],
   );
   assert.deepEqual(sampleFluidSpray({ domain: basin([]), state: solved() }).particles, []);
 });
 
 describe("a simulated jet over a 4 x 4 pool", () => {
   // 8 particles per second for 1 s from the centre of cell (1, 1), straight up at 4 m/s.
-  const JET: IAutoMovieFluidSpray = { ...fountain, column: 1, row: 1, rate: 8, direction: { x: 0, y: 1, z: 0 }, size: 0.1, seed: 42, maxParticles: 16, lodDistance: 10 };
+  const JET: IAutoMovieFluidSpray = { ...fountain, column: 1, row: 1, rate: 8, direction: { x: 0, y: 1, z: 0 }, size: 0.1, seed: 42 };
   /** A 4 x 4 pool of 0.5 m depth at origin (2, 1, -3) with half-metre cells, g = 8, dt = 1/64. */
   const misted = (sprays: IAutoMovieFluidSpray[]): IAutoMovieFluidDomain =>
     fluidDomain({
@@ -133,14 +125,9 @@ describe("a simulated jet over a 4 x 4 pool", () => {
     assert.ok(near(particle.ageRatio, 0.25, 1e-12) && near(particle.size, 0.1, 1e-12));
   });
 
-  test("keeps the newest survivors under a cap and thins by camera distance deterministically", () => {
-    assert.deepEqual(indices(sampleFluidSpray({ domain: misted([{ ...JET, maxParticles: 3 }]), state: STATE }).particles), [6, 7, 8]);
-    const thinned = sampleFluidSpray({ domain: DOMAIN, state: STATE, cameraDistance: 25 });
-    assert.deepEqual(indices(thinned.particles), [3, 6]);
-    assert.ok(samePositions(sampleFluidSpray({ domain: DOMAIN, state: STATE, cameraDistance: 25 }).particles, thinned.particles, 0));
-    assert.equal(sampleFluidSpray({ domain: DOMAIN, state: STATE, cameraDistance: -40 }).particles.length, 8);
-    // Stride 8 over the live indices 1..8 still keeps index 8.
-    assert.deepEqual(indices(sampleFluidSpray({ domain: DOMAIN, state: STATE, cameraDistance: 70 }).particles), [8]);
+  test("holds every living drop, however fast they are born", () => {
+    const dense = sampleFluidSpray({ domain: misted([{ ...JET, rate: 5_000 }]), state: STATE }).particles;
+    assert.deepEqual(indices(dense), Array.from({ length: 5_000 }, (_, at) => at + 1));
   });
 
   test("launches a spread jet on the speed sphere once gravity is removed", () => {

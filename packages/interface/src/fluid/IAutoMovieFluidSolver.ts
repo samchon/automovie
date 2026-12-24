@@ -1,5 +1,5 @@
 /**
- * Fixed-step integration settings and the budgets validation enforces.
+ * Fixed-step integration settings.
  *
  * validateFluidDomain checks finite authored scalars and rejects a computed
  * Courant number above one at referenceDepth. Initial depths are bounded by
@@ -54,9 +54,6 @@ export interface IAutoMovieFluidSolver {
    *
    * @minimum 1
    * @type int64
-   * @todo validateFluidDomain refuses more than 100,000 steps. Once it compares
-   *   the measured budget with the one the production states, only that budget
-   *   limits the replay.
    */
   maxSteps: number;
 }

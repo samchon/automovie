@@ -23,7 +23,8 @@ const SEA: IAutoMovieWaterSurfaceGerstner = {
   level: 2,
   waves: [WAVE],
 };
-const OMEGA: number = Math.sqrt(9.80665);
+const GRAVITY: number = 9.80665;
+const OMEGA: number = Math.sqrt(GRAVITY);
 const COSINE: number = Math.sqrt(3) / 2;
 const HEIGHT: number = 2 + 0.75 * COSINE;
 const SPECTRUM: IAutoMovieWaterSurfaceSea = {
@@ -32,13 +33,15 @@ const SPECTRUM: IAutoMovieWaterSurfaceSea = {
   shortest: 2,
   level: 0,
   wind: { x: 4, y: 0, z: 0 },
+  count: 64,
+  choppiness: 0.5,
 };
 
 /** Prepare a sea that the test expects to admit. */
 function prepared(
   sea: IAutoMovieWaterSurfaceGerstner | IAutoMovieWaterSurfaceSea,
 ): AutoMoviePhysicsWaterSurface.IPrepared {
-  const result = AutoMoviePhysicsWaterSurface.prepare(sea);
+  const result = AutoMoviePhysicsWaterSurface.prepare(sea, GRAVITY);
   if (!result.success) throw new Error(result.errors[0]!.fix);
   return result.value;
 }
@@ -216,13 +219,13 @@ describe("AutoMoviePhysicsWaterSurface.prepare", (): void => {
       { ...WAVE, length: Math.PI / 50, amplitude: 1e306, steepness: 0, phase: 90 },
     ]) {
       assert.equal(
-        AutoMoviePhysicsWaterSurface.prepare({ ...SEA, waves: [extreme] }).success,
+        AutoMoviePhysicsWaterSurface.prepare({ ...SEA, waves: [extreme] }, GRAVITY).success,
         true,
       );
       const doubled = AutoMoviePhysicsWaterSurface.prepare({
         ...SEA,
         waves: [extreme, extreme],
-      });
+      }, GRAVITY);
       assert.ok(!doubled.success);
       assert.equal(doubled.errors[0]!.cause, "waves");
       assert.equal(doubled.errors[0]!.axis, "waves[1]");
@@ -240,7 +243,7 @@ describe("AutoMoviePhysicsWaterSurface.prepare", (): void => {
       [[WAVE, WAVE], "waves[1].steepness"],
     ];
     for (const [waves, axis] of cases) {
-      const rejected = AutoMoviePhysicsWaterSurface.prepare({ ...SEA, waves });
+      const rejected = AutoMoviePhysicsWaterSurface.prepare({ ...SEA, waves }, GRAVITY);
       assert.ok(!rejected.success, axis);
       assert.equal(rejected.errors[0]!.axis, axis);
       assert.equal(
@@ -271,7 +274,7 @@ describe("AutoMoviePhysicsWaterSurface.prepare", (): void => {
       const rejected = AutoMoviePhysicsWaterSurface.prepare({
         ...SPECTRUM,
         ...params,
-      });
+      }, GRAVITY);
       assert.ok(!rejected.success, axis);
       assert.equal(rejected.errors[0]!.axis, axis);
       assert.equal(

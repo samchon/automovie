@@ -23,8 +23,6 @@ const fountain: IAutoMovieFluidSpray = {
   spread: 0,
   size: 0.02,
   seed: 7,
-  maxParticles: 10,
-  lodDistance: 5,
 };
 
 const basin: IAutoMovieFluidDomain = {
@@ -82,15 +80,8 @@ test("reads each state's own time and depth, in any order", () => {
   );
 });
 
-test("defaults the camera distance to zero and strides beyond the LOD distance", () => {
-  const read = prepareFluidSpray(basin);
-  assert.equal(read(solved(1, 0.25)).particles.length, 2);
-  assert.equal(read(solved(1, 0.25), -3).particles.length, 2);
-  assert.deepEqual(read(solved(1, 0.25), 10).particles.map((particle) => particle.index), []);
-});
-
 describe("two simulated emitters over a 4 x 4 pool", () => {
-  const JET: IAutoMovieFluidSpray = { ...fountain, column: 1, row: 1, rate: 8, size: 0.1, seed: 42, maxParticles: 3, lodDistance: 10 };
+  const JET: IAutoMovieFluidSpray = { ...fountain, column: 1, row: 1, rate: 8, size: 0.1, seed: 42 };
   const DOMAIN: IAutoMovieFluidDomain = fluidDomain({
     id: "jet-basin",
     grid: { columns: 4, rows: 4, cellX: 0.5, cellZ: 0.5, origin: { x: 2, y: 1, z: -3 } },
@@ -98,7 +89,7 @@ describe("two simulated emitters over a 4 x 4 pool", () => {
     bed: new Array<number>(16).fill(0),
     depth: new Array<number>(16).fill(0.5),
     solid: new Array<boolean>(16).fill(false),
-    sprays: [JET, { ...JET, id: "mist", column: 2, row: 3, rate: 13, lifetime: 0.5, direction: { x: 2, y: -1, z: 4 }, spread: 0.75, seed: 43, maxParticles: 2 }],
+    sprays: [JET, { ...JET, id: "mist", column: 2, row: 3, rate: 13, lifetime: 0.5, direction: { x: 2, y: -1, z: 4 }, spread: 0.75, seed: 43 }],
   });
   const FIRST: IAutoMovieFluidState = simulateFluidDomain(DOMAIN, 0);
 
@@ -115,18 +106,12 @@ describe("two simulated emitters over a 4 x 4 pool", () => {
     assert.notEqual(replay.particles[0]!.position, launch.particles[0]!.position);
   });
 
-  test("matches one-off samples across out-of-order seeks and camera distances", () => {
+  test("matches one-off samples across out-of-order seeks", () => {
     const read = prepareFluidSpray(DOMAIN);
     const middle: IAutoMovieFluidState = simulateFluidDomain(DOMAIN, 16);
     const late: IAutoMovieFluidState = simulateFluidDomain(DOMAIN, 64);
-    for (const [state, cameraDistance] of [
-      [late, undefined],
-      [middle, -3],
-      [late, 10],
-      [FIRST, 25],
-      [late, undefined],
-    ] as const)
-      assert.deepEqual(read(state, cameraDistance), sampleFluidSpray({ domain: DOMAIN, state, cameraDistance }), `step ${state.step} at ${cameraDistance ?? 0} m`);
+    for (const state of [late, middle, FIRST, late])
+      assert.deepEqual(read(state), sampleFluidSpray({ domain: DOMAIN, state }), `step ${state.step}`);
   });
 
   test("reads nothing from a domain without emitters", () => {

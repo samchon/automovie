@@ -8,41 +8,22 @@ import type {
 import type { IPreparedFluidSprayEmitter } from "./IPreparedFluidSprayEmitter";
 import { jitterFluidSprayDirection } from "./jitterFluidSprayDirection";
 
-/** Append one emitter's newest stride-selected survivors in spawn order. */
+/** Append every living drop of one emitter in the order of their births. */
 export function emitFluidSpray(
   emitter: IPreparedFluidSprayEmitter,
   state: IAutoMovieFluidState,
   time: number,
-  cameraDistance: number,
   particles: IAutoMovieFluidSprayParticle[],
 ): void {
-  const {
-    id,
-    lodDistance,
-    rate,
-    lifetime,
-    maxParticles,
-    seed,
-    spread,
-    speed,
-    size,
-  }: IAutoMovieFluidSpray = emitter.spray;
+  const { id, rate, lifetime, seed, spread, speed, size }: IAutoMovieFluidSpray =
+    emitter.spray;
   const nozzleY: number = emitter.bedY + state.depth[emitter.cell]!;
-  const stride: number =
-    1 + Math.floor(Math.max(0, cameraDistance) / lodDistance);
-  const newest: number = Math.floor(time * rate);
-  const oldest: number = Math.floor((time - lifetime) * rate);
-
-  // Walk kept indices newest-first so the cap keeps the freshest particles.
-  // An admitted cap bounds work even if unsafe subtraction stops advancing.
-  const collected: IAutoMovieFluidSprayParticle[] = [];
-  for (
-    let index: number = newest - (newest % stride);
-    index >= 0 && index > oldest;
-    index -= stride
-  ) {
-    if (collected.length === maxParticles) break;
-    // The rounded integer window approximates birth <= time < birth + lifetime.
+  // The rounded window of births approximates birth <= time < birth + lifetime.
+  const oldest: number = Math.max(0, Math.floor((time - lifetime) * rate) + 1);
+  // Counted, since adding one to an index beyond the safe integers may not advance it.
+  const living: number = Math.floor(time * rate) - oldest + 1;
+  for (let at: number = 0; at < living; ++at) {
+    const index: number = oldest + at;
     const age: number = Math.max(0, time - index / rate);
     const direction: IAutoMovieVector3 = jitterFluidSprayDirection(
       emitter.axis,
@@ -50,7 +31,7 @@ export function emitFluidSpray(
       spread,
       index,
     );
-    collected.push({
+    particles.push({
       spray: id,
       index,
       position: {
@@ -65,6 +46,4 @@ export function emitFluidSpray(
       ageRatio: age / lifetime,
     });
   }
-  for (let at: number = collected.length - 1; at >= 0; --at)
-    particles.push(collected[at]!);
 }

@@ -6,7 +6,6 @@ import type {
 import { fluidDomainBudget } from "../internal/fluid-budget/fluidDomainBudget";
 import { fluidCourantNumber } from "../internal/fluid-courant/fluidCourantNumber";
 import { fluidStateDigest } from "../internal/fluid-digest/fluidStateDigest";
-import { lowerWaterFeature } from "../internal/fluid-features/lowerWaterFeature";
 import { prepareWater } from "../internal/fluid-features/prepareWater";
 import { validateWaterFeatures } from "../internal/fluid-features/validateWaterFeatures";
 import { fluidDomainStep } from "../internal/fluid-solver/fluidDomainStep";
@@ -18,14 +17,10 @@ import { sampleFluidSpray } from "../internal/fluid-spray/sampleFluidSpray";
 import { fluidSurfaceGeometry } from "../internal/fluid-surface/fluidSurfaceGeometry";
 import { fluidSurfaceVertexCount } from "../internal/fluid-surface/fluidSurfaceVertexCount";
 import { prepareFluidSurfaceGeometry } from "../internal/fluid-surface/prepareFluidSurfaceGeometry";
-import { preparePool as bindPool } from "../internal/fluid-surface/preparePool";
 import { validateFluidDomain } from "../internal/fluid-validation/validateFluidDomain";
 
 /** Admit, prepare and sample shallow-water domains. */
 export namespace AutoMoviePhysicsFluid {
-  /** Bind a level rectangular pool to a spray, a moving wake or an ocean field. */
-  export const preparePool = bindPool;
-
   /** Validate bindings, rim boundaries and each basin's sampled bed. */
   export const validateFeatures = validateWaterFeatures;
 
@@ -44,10 +39,7 @@ export namespace AutoMoviePhysicsFluid {
   /** Bind absolute step reads to one replay with a bounded history. */
   export const replay = prepareFluidDomainReplay;
 
-  /** Read a single feature frame without retaining prior steps. */
-  export const frame = lowerWaterFeature;
-
-  /** Sample an already solved state at the requested camera distance. */
+  /** Sample the living drops over an already solved state. */
   export const spray = sampleFluidSpray;
 
   /** Mesh one solved state without preparing a replay. */
@@ -76,10 +68,10 @@ export namespace AutoMoviePhysicsFluid {
   /** Bind the grid once for surface samples with different depths. */
   export const prepareSurface = prepareFluidSurfaceGeometry;
 
-  /** Retain a single domain replay across camera distances and arbitrary seeks. */
+  /** Retain a single domain replay across arbitrary seeks. */
   export const prepare = prepareWater;
 
-  /** Count active storage, work caps and the gravity-wave Courant number. */
+  /** Count active storage, the most work and the gravity-wave Courant number. */
   export const domainBudget = fluidDomainBudget;
 
   /** Count all corners of the rendered grid. */

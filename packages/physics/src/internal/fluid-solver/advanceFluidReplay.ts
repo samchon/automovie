@@ -1,8 +1,10 @@
 import type { IAutoMovieFluidDomain } from "@automovie/interface";
 
+import type { IFluidAxis } from "./IFluidAxis";
 import type { IFluidReplay } from "./IFluidReplay";
 import { active } from "./active";
 import { overflowedState } from "./overflowedState";
+import { pushFluidFaces } from "./pushFluidFaces";
 
 /**
  * Advance a replay from its held step to `ticks` on the Arakawa C grid with
@@ -20,24 +22,11 @@ export function advanceFluidReplay(
   const dz: number = domain.grid.cellZ;
   const area: number = dx * dz;
   const dt: number = domain.solver.fixedStepDuration;
-  const gravity: number = domain.solver.gravity;
-  const dry: number = domain.solver.dryDepth;
-  const damping: number = 1 + dt * domain.solver.drag;
-  const dtGravity: number = dt * gravity;
-  const dzDt: number = dz * dt;
-  const dxDt: number = dx * dt;
   const bed = domain.bed;
-  const solid = domain.solid;
-  const xMinWall: boolean = domain.boundaries.xMin === "wall";
-  const xMaxWall: boolean = domain.boundaries.xMax === "wall";
-  const zMinWall: boolean = domain.boundaries.zMin === "wall";
-  const zMaxWall: boolean = domain.boundaries.zMax === "wall";
   const strideX: number = columns + 1;
 
   const {
     depth,
-    velocityX,
-    velocityZ,
     fluxX,
     fluxZ,
     donorX,
@@ -46,6 +35,18 @@ export function advanceFluidReplay(
     drainCell,
     scale,
   } = replay;
+  const axes: readonly IFluidAxis[] = [
+    {
+      stepX: 1, stepZ: 0, width: dx, across: dz * dt,
+      wallBefore: domain.boundaries.xMin === "wall", wallAfter: domain.boundaries.xMax === "wall",
+      velocity: replay.velocityX, flux: fluxX, donor: donorX,
+    },
+    {
+      stepX: 0, stepZ: 1, width: dz, across: dx * dt,
+      wallBefore: domain.boundaries.zMin === "wall", wallAfter: domain.boundaries.zMax === "wall",
+      velocity: replay.velocityZ, flux: fluxZ, donor: donorZ,
+    },
+  ];
   const from: number = replay.step;
   // A failed advance leaves Infinity, so the next read replays from zero.
   replay.step = Infinity;
@@ -53,91 +54,9 @@ export function advanceFluidReplay(
   for (let index: number = from; index < ticks; ++index) {
     const time: number = index * dt;
 
-    // ---- momentum and upwind flux on the x faces --------------------------
-    for (let row: number = 0; row < rows; ++row) {
-      const rowCell: number = row * columns;
-      const rowFace: number = row * strideX;
-      for (let column: number = 0; column <= columns; ++column) {
-        const face: number = rowFace + column;
-        const left: number = column > 0 ? rowCell + column - 1 : -1;
-        const right: number = column < columns ? rowCell + column : -1;
-        let speed: number = 0;
-        // An `open` edge is a permanently dry ghost cell at the interior
-        // cell's own bed: water spills off the rim, nothing seeps back.
-        if (
-          !(
-            (left < 0 && xMinWall) ||
-            (right < 0 && xMaxWall) ||
-            (left >= 0 && solid[left] === true) ||
-            (right >= 0 && solid[right] === true)
-          )
-        ) {
-          const depthBefore: number = left >= 0 ? depth[left] : 0;
-          const depthAfter: number = right >= 0 ? depth[right] : 0;
-          const etaBefore: number = (left >= 0 ? bed[left] : bed[right]) +
-            depthBefore;
-          const etaAfter: number = (right >= 0 ? bed[right] : bed[left]) +
-            depthAfter;
-          if (
-            (depthBefore > dry || etaAfter > etaBefore) &&
-            (depthAfter > dry || etaBefore > etaAfter)
-          )
-            speed =
-              (velocityX[face] -
-              (dtGravity *
-              (etaAfter -
-              etaBefore)) / dx) / damping;
-        }
-        if (Math.abs(speed) === Infinity)
-          throw overflowedState(domain.id, index + 1);
-        velocityX[face] = speed;
-        const donor: number = speed > 0 ? left : speed < 0 ? right : -1;
-        donorX[face] = donor;
-        fluxX[face] = donor >= 0 ? speed * depth[donor] * dzDt : 0;
-      }
-    }
-
-    // ---- momentum and upwind flux on the z faces --------------------------
-    for (let row: number = 0; row <= rows; ++row) {
-      const rowFace: number = row * columns;
-      const backRow: number = (row - 1) * columns;
-      for (let column: number = 0; column < columns; ++column) {
-        const face: number = rowFace + column;
-        const back: number = row > 0 ? backRow + column : -1;
-        const front: number = row < rows ? rowFace + column : -1;
-        let speed: number = 0;
-        if (
-          !(
-            (back < 0 && zMinWall) ||
-            (front < 0 && zMaxWall) ||
-            (back >= 0 && solid[back] === true) ||
-            (front >= 0 && solid[front] === true)
-          )
-        ) {
-          const depthBefore: number = back >= 0 ? depth[back] : 0;
-          const depthAfter: number = front >= 0 ? depth[front] : 0;
-          const etaBefore: number = (back >= 0 ? bed[back] : bed[front]) +
-            depthBefore;
-          const etaAfter: number = (front >= 0 ? bed[front] : bed[back]) +
-            depthAfter;
-          if (
-            (depthBefore > dry || etaAfter > etaBefore) &&
-            (depthAfter > dry || etaBefore > etaAfter)
-          )
-            speed =
-              (velocityZ[face] -
-              (dtGravity *
-              (etaAfter -
-              etaBefore)) / dz) / damping;
-        }
-        if (Math.abs(speed) === Infinity)
-          throw overflowedState(domain.id, index + 1);
-        velocityZ[face] = speed;
-        const donor: number = speed > 0 ? back : speed < 0 ? front : -1;
-        donorZ[face] = donor;
-        fluxZ[face] = donor >= 0 ? speed * depth[donor] * dxDt : 0;
-      }
-    }
+    // ---- momentum and upwind flux on the faces of both axes ---------------
+    if (!axes.every((axis) => pushFluidFaces(domain, depth, axis)))
+      throw overflowedState(domain.id, index + 1);
 
     // ---- declared sources and drains for this step ------------------------
     sourceCell.fill(0);

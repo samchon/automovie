@@ -5,12 +5,9 @@ import type {
 
 import { prepareFluidSpray } from "./prepareFluidSpray";
 
-/**
- * Sample every spray emitter of a domain, in declaration order, at one solved
- * state of that domain; an omitted camera distance is zero.
- */
+/** Sample every spray emitter of a domain, in declaration order, at one solved state of it. */
 export function sampleFluidSpray(
   props: IAutoMovieSampleFluidSpray.IProps,
 ): IAutoMovieFluidSpraySample {
-  return prepareFluidSpray(props.domain)(props.state, props.cameraDistance);
+  return prepareFluidSpray(props.domain)(props.state);
 }

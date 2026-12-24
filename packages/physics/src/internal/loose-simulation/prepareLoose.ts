@@ -177,7 +177,7 @@ export function prepareLoose(
       continue;
     }
     const wave = law.type === "fluid" && law.waves
-      ? prepareWaveFrame(law.waves)
+      ? prepareWaveFrame(law.waves, props.gravity)
       : null;
     if (wave && typeof wave !== "function")
       report.tell("range", [law.statement, wave.value], "waves that a surface can have", `The waves of statement ${law.statement} cannot be read: ${wave.axis} is ${wave.value}. Its surface stays plain.`, wave.fix, [law.statement]);

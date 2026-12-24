@@ -28,7 +28,7 @@ import type { IAutoMovieFluidSpray } from "./IAutoMovieFluidSpray";
  *
  * The solver assumes caller-run validateFluidDomain admission for version 1,
  * metre units, identity, array lengths, authored values, initial depths within
- * design depth, nonsolid flow sites and count budgets. It does not repeat those
+ * design depth and nonsolid flow sites. It does not repeat those
  * checks. Admission requires a Courant value at most one at the design depth.
  * Integration, surface and spray arithmetic retain separate finite-result and
  * representation limits.
@@ -78,20 +78,12 @@ export interface IAutoMovieFluidDomain {
 
   /**
    * Declared inflows, whose added volume is counted.
-   *
-   * @todo validateFluidDomain refuses more than 256. Once it compares the
-   *   measured budget with the one the production states, only that budget
-   *   limits the inflows.
    */
   sources: IAutoMovieFluidSource[];
 
   /**
    * Declared outflows such as a return or overflow, whose removed volume is
    * counted.
-   *
-   * @todo validateFluidDomain refuses more than 256. Once it compares the
-   *   measured budget with the one the production states, only that budget
-   *   limits the outflows.
    */
   drains: IAutoMovieFluidDrain[];
 
@@ -99,10 +91,6 @@ export interface IAutoMovieFluidDomain {
    * Decorative spray emitters, sampled on the same clock outside the conserved
    * depth field. Their particle mass is not added to or removed from water
    * depth.
-   *
-   * @todo validateFluidDomain refuses more than 32. Once it compares the
-   *   measured budget with the one the production states, only that budget
-   *   limits the emitters.
    */
   sprays: IAutoMovieFluidSpray[];
 }

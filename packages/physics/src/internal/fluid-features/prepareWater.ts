@@ -21,7 +21,7 @@ import { prepareFluidSurfaceGeometry } from "../fluid-surface/prepareFluidSurfac
 export function prepareWater(
   props: Pick<IAutoMovieLowerWaterFeature.IProps, "feature" | "domain">,
   history: AutoMoviePhysicsStepHistoryOperations.IStepHistory = {},
-): (time: number, cameraDistance?: number) => IAutoMovieWaterFeatureFrame {
+): (time: number) => IAutoMovieWaterFeatureFrame {
   const { feature, domain } = structuredClone(props);
   const { columns, rows } = domain.grid;
   const size = columns * rows;
@@ -42,12 +42,10 @@ export function prepareWater(
     prepareFluidDomainReplay(domain, history);
   const surface: (state: IAutoMovieFluidState) => IAutoMovieFluidSurface =
     prepareFluidSurfaceGeometry(domain);
-  const spray: (
-    state: IAutoMovieFluidState,
-    cameraDistance?: number,
-  ) => IAutoMovieFluidSpraySample = prepareFluidSpray(domain);
+  const spray: (state: IAutoMovieFluidState) => IAutoMovieFluidSpraySample =
+    prepareFluidSpray(domain);
   let held: Pick<IAutoMovieWaterFeatureFrame, "state" | "surface"> | undefined;
-  return (time: number, cameraDistance?: number) => {
+  return (time: number) => {
     const step: number =
       feature.mode === "static" ? 0 : fluidDomainStep(domain, time);
     if (held === undefined || held.state.step !== step) {
@@ -73,7 +71,7 @@ export function prepareWater(
       feature: feature.id,
       state: held.state,
       surface: held.surface,
-      spray: spray(held.state, cameraDistance),
+      spray: spray(held.state),
     };
   };
 }

@@ -127,7 +127,7 @@ export function prepareInfluences(
     const read: IFrameReader | null = readFrames(law, [law.surface])?.[0] ??
       null;
     const wave: ReturnType<typeof prepareWaveFrame> | null = read && law.waves
-      ? prepareWaveFrame(law.waves)
+      ? prepareWaveFrame(law.waves, gravity)
       : null;
     if (wave && typeof wave !== "function")
       told.push(createFinding(

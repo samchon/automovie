@@ -3,11 +3,11 @@ import type { IAutoMovieFluidDomain } from "./IAutoMovieFluidDomain";
 /** Typed fluid-domain admission request for the engine validator. */
 export namespace IAutoMovieValidateFluidDomain {
   /**
-   * Domain whose lattice, budgets, reference-depth Courant condition and
+   * Domain whose lattice, reference-depth Courant condition and
    * declared flows are to be inspected.
    *
    * For a structurally typed domain, checks schema/id, safe positive grid
-   * counts, authored scalars, count budgets, per-cell array lengths/values,
+   * counts, authored scalars, per-cell array lengths/values,
    * boundary vocabulary, nonsolid source/drain/spray sites, activity windows
    * and sibling identities. Initial depths must lie in [0, referenceDepth], and
    * solid cells must start dry. Violations retain field paths and authored

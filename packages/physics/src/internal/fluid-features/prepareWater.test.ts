@@ -11,7 +11,7 @@ import { AutoMoviePhysicsFluid } from "../../physics/AutoMoviePhysicsFluid";
 import { prepareWater } from "./prepareWater";
 
 function lowerWaterFeature(input: IAutoMovieLowerWaterFeature.IProps): IAutoMovieWaterFeatureFrame {
-  return prepareWater(input)(input.time, input.cameraDistance);
+  return prepareWater(input)(input.time);
 }
 
 /** A walled two-cell dam at dt = 0.1, g = 10 with one upward jet. */
@@ -46,8 +46,6 @@ const dam: IAutoMovieFluidDomain = {
       spread: 0,
       size: 0.02,
       seed: 7,
-      maxParticles: 4,
-      lodDistance: 1,
     },
   ],
 };
@@ -93,25 +91,13 @@ test("reads step zero for a static feature at any second", () => {
   assert.deepEqual(frame.spray.particles.map((particle) => particle.index), [0]);
 });
 
-test("strides the spray by the camera distance", () => {
-  // At t = 0.3 indices 0..3 live; stride 1 + floor(2 / 1) = 3 keeps 3 and 0.
-  const frame = lowerWaterFeature({
-    feature: feature("simulated"),
-    domain: dam,
-    time: 0.3,
-    cameraDistance: 2,
-  });
-  assert.deepEqual(frame.spray.particles.map((particle) => particle.index), [0, 3]);
-});
-
 test("reads a prepared feature at seconds in any order as single lowerings", () => {
   for (const mode of ["static", "simulated"] as const) {
     const read = prepareWater({ feature: feature(mode), domain: dam });
-    const seconds: [time: number, cameraDistance: number][] = [[0.3, 2], [0.1, 0], [0.5, 1], [0.5, 1], [0, 3]];
-    for (const [time, cameraDistance] of seconds)
+    for (const time of [0.3, 0.1, 0.5, 0.5, 0])
       assert.deepStrictEqual(
-        read(time, cameraDistance),
-        lowerWaterFeature({ feature: feature(mode), domain: dam, time, cameraDistance }),
+        read(time),
+        lowerWaterFeature({ feature: feature(mode), domain: dam, time }),
       );
   }
 });
@@ -121,7 +107,7 @@ test("shares one step's state and surface without exposing mutable replay data",
   const first: IAutoMovieWaterFeatureFrame = read(0.1);
   assert.throws(() => { first.state.depth[0] = 0; }, TypeError);
   assert.throws(() => { first.surface.mesh.positions[0] = 50; }, TypeError);
-  const second: IAutoMovieWaterFeatureFrame = read(0.15, 2);
+  const second: IAutoMovieWaterFeatureFrame = read(0.15);
   assert.equal(second.state, first.state);
   assert.equal(second.surface, first.surface);
   assert.deepEqual(second.state.depth, [0.9, 0.1]);
@@ -139,7 +125,7 @@ test("spray alone follows the same fixed steps across seeks and respects its bud
   const spray = AutoMoviePhysicsFluid.prepareSpray(dam);
   const water = prepareWater({ feature: feature("simulated"), domain: dam });
   for (const time of [0, 0.3, 1, 0.1, 0.3])
-    assert.deepEqual(spray(time), water(time, 0).spray);
+    assert.deepEqual(spray(time), water(time).spray);
   assert.equal(spray(-0.1), null);
   assert.equal(spray(1.1), null);
 });

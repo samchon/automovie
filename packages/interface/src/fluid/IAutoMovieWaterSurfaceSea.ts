@@ -19,24 +19,20 @@ export interface IAutoMovieWaterSurfaceSea {
   shortest: number;
 
   /**
-   * How many waves are drawn, at least 1; 64 when absent.
+   * How many waves are drawn, at least 1.
    *
-   * @todo Waits for the engine to refuse a sea without this value by its name;
-   *   then this field is required and its default goes.
    * @minimum 1
    * @multipleOf 1
    */
-  count?: number;
+  count: number;
 
   /**
-   * How pointed the crests are, 0 to 1; 0.5 when absent.
+   * How pointed the crests are, 0 to 1.
    *
-   * @todo Waits for the engine to refuse a sea without this value by its name;
-   *   then this field is required and its default goes.
    * @minimum 0
    * @maximum 1
    */
-  choppiness?: number;
+  choppiness: number;
 
   /** The seed; equal seeds give equal seas. */
   seed: string;

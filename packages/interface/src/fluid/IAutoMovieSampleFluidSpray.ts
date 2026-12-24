@@ -18,19 +18,14 @@ export namespace IAutoMovieSampleFluidSpray {
    * normalizes the axis, adds seeded per-component jitter scaled by spread,
    * then normalizes again.
    *
-   * LOD keeps spawn indices divisible by `1 + floor(max(cameraDistance, 0) /
-   * lodDistance)`; the maxParticles cap then keeps the newest survivors. This
-   * assumes representable live-window and stride arithmetic.
+   * Every living particle is returned, per emitter in declaration order and, for
+   * representable indices, in increasing spawn order. How far a camera is does not
+   * change them; what is too small to see is a matter of drawing.
    *
-   * Particles are returned per emitter in declaration order and, for
-   * representable indices, in increasing spawn order. LOD and caps are applied
-   * in the CPU sample; this does not prove GPU display agreement.
-   *
-   * Throws for a mismatched state domain id. Negative distance uses the nearest
-   * LOD, and omitted distance defaults to zero. Caller-run domain admission
-   * remains required; finite authored fields do not prove finite/safe spawn
-   * indices, finite stride or ballistic arithmetic, or a finite nonzero jitter
-   * norm. Those derived values are not checked here.
+   * Throws for a mismatched state domain id. Caller-run domain admission remains
+   * required; finite authored fields do not prove finite or safe spawn indices,
+   * finite ballistic arithmetic, or a finite nonzero jitter norm. Those derived
+   * values are not checked here.
    *
    * Sampling mutates neither input and retains no random stream. The returned
    * particle list and position objects are fresh; an empty emitter list
@@ -48,11 +43,5 @@ export namespace IAutoMovieSampleFluidSpray {
      * this snapshot's nozzle height.
      */
     state: IAutoMovieFluidState;
-
-    /**
-     * Finite camera distance in metres driving LOD thinning; omission means
-     * zero and negative values use the nearest LOD.
-     */
-    cameraDistance?: number;
   }
 }

@@ -9,10 +9,6 @@ import type {
   IAutoMovieConstraintValidation,
 } from "@automovie/interface";
 
-import { FLUID_MAX_FLOWS } from "../fluid-limits/FLUID_MAX_FLOWS";
-import { FLUID_MAX_SPRAY_PARTICLES } from "../fluid-limits/FLUID_MAX_SPRAY_PARTICLES";
-import { FLUID_MAX_SPRAYS } from "../fluid-limits/FLUID_MAX_SPRAYS";
-import { FLUID_MAX_STEPS } from "../fluid-limits/FLUID_MAX_STEPS";
 import { hasViolation } from "../test/archetypes/hasViolation";
 import { flatBasin } from "../test/motions/flatBasin";
 import { validateFluidDomain } from "./validateFluidDomain";
@@ -28,8 +24,6 @@ const jet: IAutoMovieFluidSpray = {
   spread: 0.5,
   size: 0.02,
   seed: 7,
-  maxParticles: 10,
-  lodDistance: 5,
 };
 
 /** A stable 2 x 1 pond: Courant 0.1 sqrt(10 * 0.1) sqrt(2) < 1. */
@@ -94,24 +88,6 @@ test("refuses lattice counts and sizes, then the arrays they size", () => {
   );
 });
 
-test("refuses a lattice over the cell budget with the excess as overshoot", () => {
-  const validation = validateFluidDomain({
-    domain: pond({ grid: { columns: 65_537, rows: 1, cellX: 1, cellZ: 1, origin: { x: 0, y: 0, z: 0 } } }),
-  });
-  assert.ok(validation.success === false);
-  assert.deepEqual(validation.errors[0], {
-    domain: "constraint",
-    reason: "fluid lattice must hold at most 65536 cells, but declared 65537",
-    fix: "Use a value for $input.grid that meets the requirement (fluid lattice must hold at most 65536 cells, but declared 65537)",
-    kind: "range",
-    path: "$input.grid",
-    expected: "fluid lattice must hold at most 65536 cells, but declared 65537",
-    value: 65_537,
-    overshoot: 1,
-    severity: "error",
-  });
-});
-
 test("refuses solver scalars and an unstable step with its Courant excess", () => {
   const unstable = validateFluidDomain({
     domain: pond({
@@ -124,7 +100,7 @@ test("refuses solver scalars and an unstable step with its Courant excess", () =
     [
       ["$input.solver.drag", "drag must be >= 0, but was -1"],
       ["$input.solver.dryDepth", "dry depth must be >= 0, but was -1"],
-      ["$input.solver.maxSteps", "max steps must be an integer within [1, 100000]"],
+      ["$input.solver.maxSteps", "max steps must be an integer within [1, Infinity]"],
       [
         "$input.solver.fixedStepSeconds",
         `the explicit shallow-water step is stable only while dt·sqrt(g·referenceDepth)·sqrt(1/dx² + 1/dz²) <= 1, but the Courant number is ${Math.SQRT2}`,
@@ -205,15 +181,16 @@ function reports(result: IAutoMovieConstraintValidation, expected: [AutoMovieVio
 const STEP = "$input.solver.fixedStepSeconds";
 const ORIGIN = { x: 0, y: 0, z: 0 };
 
-test("refuses a lattice whose safe-integer sides multiply past the budget at the lattice, not its sides", () => {
+test("asks a lattice only for a value in each of its cells, however many they are", () => {
+  assert.ok(validate(flatBasin({ columns: 300, rows: 300, depth: 0.25 })).success);
   const overflowing = validate(basin({ grid: { columns: 2 ** 30, rows: 2 ** 30, cellX: 1, cellZ: 1, origin: ORIGIN } }));
-  reports(overflowing, [["range", "$input.grid"]]);
+  reports(overflowing, [["type", "$input.bed"], ["type", "$input.depth"], ["type", "$input.solid"]]);
   assert.ok(!hasViolation(overflowing, "type", "$input.grid.columns"));
   assert.ok(!hasViolation(overflowing, "type", "$input.grid.rows"));
 });
 
-test("refuses a weightless or shallow-referenced solver and a step budget past the cap", () => {
-  reports(validate(basin({ solver: { fixedStepDuration: 0, gravity: 0, drag: -1, dryDepth: -0.5, referenceDepth: 0, maxSteps: FLUID_MAX_STEPS + 1 } })), [
+test("refuses a weightless, shallow-referenced or stepless solver", () => {
+  reports(validate(basin({ solver: { fixedStepDuration: 0, gravity: 0, drag: -1, dryDepth: -0.5, referenceDepth: 0, maxSteps: 0 } })), [
     ["range", STEP],
     ["range", "$input.solver.gravity"],
     ["range", "$input.solver.drag"],
@@ -299,29 +276,8 @@ test("refuses flow sites off the lattice and flows that drain backwards or start
   );
 });
 
-test("refuses one source, drain or spray past each budget", () => {
-  reports(
-    validate(
-      basin({
-        sources: Array.from({ length: FLUID_MAX_FLOWS + 1 }, (_: unknown, at: number): IAutoMovieFluidSource => source({ id: `jet-${at}` })),
-        drains: Array.from({ length: FLUID_MAX_FLOWS + 1 }, (_: unknown, at: number): IAutoMovieFluidDrain => drain({ id: `drain-${at}` })),
-        sprays: Array.from({ length: FLUID_MAX_SPRAYS + 1 }, (_: unknown, at: number): IAutoMovieFluidSpray => spray({ id: `mist-${at}` })),
-      }),
-    ),
-    [
-      ["range", "$input.sources"],
-      ["range", "$input.drains"],
-      ["range", "$input.sprays"],
-    ],
-  );
-});
-
-test("refuses a negative spread and a particle cap past its budget and admits a tiny finite direction", () => {
-  reports(validate(basin({ sprays: [spray({ id: "over", maxParticles: FLUID_MAX_SPRAY_PARTICLES + 1 }), spray({ id: "under", spread: -0.5, maxParticles: 0 })] })), [
-    ["type", "$input.sprays[0].maxParticles"],
-    ["range", "$input.sprays[1].spread"],
-    ["type", "$input.sprays[1].maxParticles"],
-  ]);
+test("refuses a negative spread and admits a tiny finite direction", () => {
+  reports(validate(basin({ sprays: [spray({ id: "under", spread: -0.5 })] })), [["range", "$input.sprays[0].spread"]]);
   assert.ok(validate(basin({ sprays: [spray({ direction: { x: 1e-200, y: 0, z: 0 } })] })).success);
 });
 
@@ -338,8 +294,6 @@ test("refuses each spray field outside its interval and a zero direction", () =>
               speed: -1,
               spread: 2,
               size: 0,
-              lodDistance: 0,
-              maxParticles: 0,
               direction: { x: 0, y: 0, z: 0 },
             },
           ],
@@ -352,8 +306,6 @@ test("refuses each spray field outside its interval and a zero direction", () =>
       ["$input.sprays[0].speed", "spray speed must be >= 0, but was -1"],
       ["$input.sprays[0].spread", "spray spread must be within [0, 1], but was 2"],
       ["$input.sprays[0].size", "spray particle size must be > 0, but was 0"],
-      ["$input.sprays[0].lodDistance", "spray LOD distance must be > 0, but was 0"],
-      ["$input.sprays[0].maxParticles", "spray particle cap must be an integer within [1, 4096]"],
       ["$input.sprays[0].direction", "spray direction must be a non-zero vector"],
     ],
   );

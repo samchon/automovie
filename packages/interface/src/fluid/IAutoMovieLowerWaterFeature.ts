@@ -31,8 +31,8 @@ export namespace IAutoMovieLowerWaterFeature {
     time: number;
 
     /**
-     * Camera distance in metres driving spray LOD; defaults to zero.
-     * sampleFluidSpray clamps negative distance to the nearest LOD.
+     * Camera distance in metres. No water depends on it: a sample holds the same
+     * surface and drops from anywhere.
      */
     cameraDistance?: number;
   }

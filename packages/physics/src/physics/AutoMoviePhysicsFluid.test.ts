@@ -94,15 +94,15 @@ describe("AutoMoviePhysicsFluid.domainBudget", () => {
     );
   });
 
-  it("states a 6 x 4 basin's cost and sums its emitters' spray caps", (): void => {
+  it("states a 6 x 4 basin's cost and sums the living drops of its emitters", (): void => {
     const domain = flatBasin({
       columns: 6,
       rows: 4,
       depth: 0.25,
-      overrides: { id: "budgeted", sprays: [emitter("mist", 128), emitter("veil", 64)] },
+      overrides: { id: "budgeted", sprays: [emitter("mist", 1), emitter("veil", 0.3)] },
     });
     const budget = AutoMoviePhysicsFluid.domainBudget(domain);
-    // 24 cells; 7 * 4 x-faces and 6 * 5 z-faces.
+    // 24 cells; 7 * 4 x-faces and 6 * 5 z-faces; 8 drops and 2.4, rounded up.
     assert.deepEqual(
       [
         budget.domain,
@@ -113,7 +113,7 @@ describe("AutoMoviePhysicsFluid.domainBudget", () => {
         budget.worstCaseCellUpdates,
         budget.sprayParticleCap,
       ],
-      ["budgeted", 24, 58, 8 * (24 + 58), domain.solver.maxSteps, 24 * domain.solver.maxSteps, 192],
+      ["budgeted", 24, 58, 8 * (24 + 58), domain.solver.maxSteps, 24 * domain.solver.maxSteps, 11],
     );
     const { fixedStepDuration: dt, gravity, referenceDepth } = domain.solver;
     const { cellX, cellZ } = domain.grid;
@@ -181,20 +181,18 @@ describe("AutoMoviePhysicsFluid.simulate", () => {
   });
 });
 
-/** A valid emitter with the given identity and particle cap. */
-function emitter(id: string, maxParticles: number): IAutoMovieFluidSpray {
+/** A valid emitter of eight drops a second that live so long. */
+function emitter(id: string, lifetime: number): IAutoMovieFluidSpray {
   return {
     id,
     column: 0,
     row: 0,
     rate: 8,
-    lifetime: 1,
+    lifetime,
     speed: 2,
     direction: { x: 0, y: 1, z: 0 },
     spread: 0,
     size: 0.05,
     seed: 1,
-    maxParticles,
-    lodDistance: 10,
   };
 }

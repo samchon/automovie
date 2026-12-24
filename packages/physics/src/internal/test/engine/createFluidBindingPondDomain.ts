@@ -31,8 +31,6 @@ export function createFluidBindingPondDomain(
           spread: 0,
           size: 0.05,
           seed: 3,
-          maxParticles: 16,
-          lodDistance: 10,
         },
       ],
       sources: [

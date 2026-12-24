@@ -1,11 +1,11 @@
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 
 /**
- * One bounded decorative spray emitter outside the conserved depth field.
+ * One decorative spray emitter outside the conserved depth field.
  *
- * Seed and spawn index determine launch jitter; the supplied state/time and
- * camera distance determine live positions and population. Samples retain no
- * earlier result, and distance thinning precedes maxParticles.
+ * Seed and spawn index determine launch jitter; the supplied state and time
+ * determine live positions and population. A sample holds every living particle,
+ * at most rate times lifetime rounded up, and retains no earlier result.
  *
  * Particle i launches at i / rate domain-clock seconds and follows a ballistic
  * arc under solver.gravity. Every live particle uses the nozzle height from the
@@ -69,26 +69,4 @@ export interface IAutoMovieFluidSpray {
    * @maximum 9007199254740991
    */
   seed: number;
-
-  /**
-   * Live-particle cap per sample, a positive safe integer the production
-   * states, applied after distance thinning and retaining the newest
-   * survivors.
-   *
-   * @minimum 1
-   * @type int64
-   * @todo validateFluidDomain refuses more than 4,096. Once it compares the
-   *   measured budget with the one the production states, only that budget
-   *   limits the spray.
-   */
-  maxParticles: number;
-
-  /**
-   * Strictly positive finite metres per thinning level. Spawn indices must be
-   * divisible by 1 + floor(max(cameraDistance, 0) / lodDistance); distances
-   * below lodDistance thin nothing.
-   *
-   * @exclusiveMinimum 0
-   */
-  lodDistance: number;
 }

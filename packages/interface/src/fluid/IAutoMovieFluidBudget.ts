@@ -6,10 +6,8 @@
  * above one. measureInventorySimulation reads cells and sprayParticleCap for
  * bound water bodies.
  *
- * @todo validateFluidDomain also refuses more than 65,536 cells, 100,000 steps,
- *   32 emitters and 4,096 particles per emitter. Once it compares these
- *   measured counts with one memory and time budget the production states, that
- *   budget replaces the four numbers.
+ * They limit nothing by themselves. A production compares them with what it can
+ * afford.
  */
 export interface IAutoMovieFluidBudget {
   /** Id of the measured domain. */
@@ -38,7 +36,7 @@ export interface IAutoMovieFluidBudget {
    */
   worstCaseCellUpdates: number;
 
-  /** Sum of every emitter's `maxParticles`, the most spray one sample holds. */
+  /** The most drops of all emitters that live at once: rate times lifetime of each, rounded up. */
   sprayParticleCap: number;
 
   /**

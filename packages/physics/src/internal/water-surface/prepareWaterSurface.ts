@@ -1,5 +1,4 @@
 import {
-  AutoMovieGeometryGravity,
   AutoMovieGeometryMath,
   AutoMovieGeometrySpectralField,
 } from "@automovie/geometry";
@@ -12,7 +11,6 @@ import type {
 import type { AutoMoviePhysicsWaterSurface } from "../../fluid/AutoMoviePhysicsWaterSurface";
 import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import type { IWaterSurfaceWave } from "./IWaterSurfaceWave";
-import { SQRT_STANDARD_GRAVITY } from "./SQRT_STANDARD_GRAVITY";
 import { prepareWaterSurfaceWaves } from "./prepareWaterSurfaceWaves";
 import { refuseWaterSurface } from "./refuseWaterSurface";
 
@@ -27,13 +25,21 @@ import { refuseWaterSurface } from "./refuseWaterSurface";
  */
 export function prepareWaterSurface(
   sea: IAutoMovieWaterSurfaceGerstner | IAutoMovieWaterSurfaceSea,
+  gravity: number,
 ):
   | IAutoMovieResult.ISuccess<AutoMoviePhysicsWaterSurface.IPrepared, never>
   | IKernelRefusal<AutoMoviePhysicsWaterSurface.RefusalKind> {
+  if (gravity <= 0 || AutoMovieGeometryMath.overflowsBinary64(gravity))
+    return refuseWaterSurface(
+      "waves",
+      "gravity",
+      gravity,
+      "Give a positive gravity in metres per second squared, since waves run by their weight.",
+    );
+  const root: number = Math.sqrt(gravity);
   if (sea.type === "sea") {
     const windSpeed: number = Math.hypot(sea.wind.x, sea.wind.z);
-    const count: number = sea.count ?? 64;
-    const choppiness: number = sea.choppiness ?? 0.5;
+    const { count, choppiness } = sea;
     // Extreme finite horizontal wind components can overflow Math.hypot.
     if (windSpeed <= 0 || AutoMovieGeometryMath.overflowsBinary64(windSpeed))
       return refuseWaterSurface(
@@ -70,9 +76,7 @@ export function prepareWaterSurface(
         "Give a choppiness from zero to one.",
         { type: "range", minimum: 0, maximum: 1, unit: "ratio" },
       );
-    const inverseScale: number = AutoMovieGeometryGravity.STANDARD /
-      windSpeed /
-      windSpeed;
+    const inverseScale: number = gravity / windSpeed / windSpeed;
     const highest: number = (2 * Math.PI) / sea.shortest;
     // The Phillips exponential rounds to zero below this band.
     const lowest: number = inverseScale / Math.sqrt(746);
@@ -94,7 +98,7 @@ export function prepareWaterSurface(
       // Convert the omega^-5 tail to k using omega^2 = g k.
       density: (k: number): number =>
         0.00405 * Math.exp(-((inverseScale / k) ** 2)) / k / k / k,
-      dispersion: (k: number): number => SQRT_STANDARD_GRAVITY * Math.sqrt(k),
+      dispersion: (k: number): number => root * Math.sqrt(k),
     })) {
       const k: number = Math.hypot(mode.vector.x, mode.vector.z);
       // Uniform bearings in the forward half-plane have mean cos^2 = 1/2.
@@ -121,7 +125,7 @@ export function prepareWaterSurface(
       return refuseWaterSurface("spectrum", "wind", windSpeed, "Give a wind sea with representable energy and slopes.");
     const factor: number = choppiness / Math.max(1, 2 * totalSlope);
     for (const wave of waves) wave.steepness *= factor;
-    return prepareWaterSurface({ type: "gerstner", level: sea.level, waves });
+    return prepareWaterSurface({ type: "gerstner", level: sea.level, waves }, gravity);
   }
   if (sea.waves.length === 0)
     return refuseWaterSurface("waves", "waves", 0, "Give at least one authored wave.");
@@ -171,7 +175,7 @@ export function prepareWaterSurface(
         wave.steepness,
         "Use nonnegative steepnesses whose sum is below one.",
       );
-    const frequency: number = SQRT_STANDARD_GRAVITY * Math.sqrt(k);
+    const frequency: number = root * Math.sqrt(k);
     const reach: number = wave.steepness / k;
     const x: number = wave.direction.x / directionScale;
     const z: number = wave.direction.z / directionScale;

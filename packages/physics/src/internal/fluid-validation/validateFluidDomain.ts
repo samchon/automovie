@@ -14,12 +14,6 @@ import type {
 } from "@automovie/interface";
 
 import { fluidCourantNumber } from "../fluid-courant/fluidCourantNumber";
-import { FLUID_MAX_CELLS } from "../fluid-limits/FLUID_MAX_CELLS";
-import { FLUID_MAX_FLOWS } from "../fluid-limits/FLUID_MAX_FLOWS";
-import { FLUID_MAX_SPRAYS } from "../fluid-limits/FLUID_MAX_SPRAYS";
-import { FLUID_MAX_SPRAY_PARTICLES } from "../fluid-limits/FLUID_MAX_SPRAY_PARTICLES";
-import { FLUID_MAX_STEPS } from "../fluid-limits/FLUID_MAX_STEPS";
-import { count } from "./count";
 import { identity } from "./identity";
 import { integer } from "./integer";
 import { length } from "./length";
@@ -30,7 +24,7 @@ import { window } from "./window";
 const lengthVector3 = AutoMovieGeometryVector3.length;
 
 /**
- * Validate a fluid domain's lattice, scalars, step budget, design-depth
+ * Validate a fluid domain's lattice, scalars, design-depth
  * Courant stability, per-cell arrays, and declared sources, drains and sprays.
  */
 export function validateFluidDomain(
@@ -47,18 +41,6 @@ export function validateFluidDomain(
   positive(out, `${root}.grid.cellX`, "cell size x", domain.grid.cellX);
   positive(out, `${root}.grid.cellZ`, "cell size z", domain.grid.cellZ);
   const cells: number = columns * rows;
-  // A plain comparison rather than a safe-integer test: a 2³⁰ × 2³⁰ lattice
-  // counts 2⁶⁰ cells, past `Number.MAX_SAFE_INTEGER`, and a guard that skipped
-  // exactly the grids too large to count would let the only ones nobody can
-  // afford past the one budget written to refuse them.
-  if (cells > FLUID_MAX_CELLS)
-    out.push(
-      "range",
-      `${root}.grid`,
-      `fluid lattice must hold at most ${FLUID_MAX_CELLS} cells, but declared ${cells}`,
-      cells,
-      cells - FLUID_MAX_CELLS,
-    );
 
   const solver: IAutoMovieFluidDomain["solver"] = domain.solver;
   positive(
@@ -96,7 +78,7 @@ export function validateFluidDomain(
     "max steps",
     solver.maxSteps,
     1,
-    FLUID_MAX_STEPS,
+    Infinity,
   );
 
   // The preceding scalar checks own the findings for nonpositive operands.
@@ -142,13 +124,6 @@ export function validateFluidDomain(
       );
   });
 
-  count(
-    out,
-    `${root}.sources`,
-    "sources",
-    domain.sources.length,
-    FLUID_MAX_FLOWS,
-  );
   const sourceIds: Set<string> = new Set<string>();
   domain.sources.forEach(
     (source: IAutoMovieFluidSource, index: number): void => {
@@ -167,7 +142,6 @@ export function validateFluidDomain(
     },
   );
 
-  count(out, `${root}.drains`, "drains", domain.drains.length, FLUID_MAX_FLOWS);
   const drainIds: Set<string> = new Set<string>();
   domain.drains.forEach((drain: IAutoMovieFluidDrain, index: number): void => {
     const path: string = `${root}.drains[${index}]`;
@@ -184,13 +158,6 @@ export function validateFluidDomain(
     window(out, path, drain.start, drain.end);
   });
 
-  count(
-    out,
-    `${root}.sprays`,
-    "spray emitters",
-    domain.sprays.length,
-    FLUID_MAX_SPRAYS,
-  );
   const sprayIds: Set<string> = new Set<string>();
   domain.sprays.forEach((spray: IAutoMovieFluidSpray, index: number): void => {
     const path: string = `${root}.sprays[${index}]`;
@@ -215,20 +182,6 @@ export function validateFluidDomain(
       out.items,
     );
     positive(out, `${path}.size`, "spray particle size", spray.size);
-    positive(
-      out,
-      `${path}.lodDistance`,
-      "spray LOD distance",
-      spray.lodDistance,
-    );
-    integer(
-      out,
-      `${path}.maxParticles`,
-      "spray particle cap",
-      spray.maxParticles,
-      1,
-      FLUID_MAX_SPRAY_PARTICLES,
-    );
 
     // Match the sampler's norm helper, including its hypot fallback for failed
     // squares.

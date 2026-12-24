@@ -1,8 +1,6 @@
 import type { IAutoMovieGeometryKernelError } from "@automovie/geometry";
 import type {
   IAutoMovieMotionGround,
-  IAutoMovieMovingSurface,
-  IAutoMovieMotionWake,
   IAutoMovieResult,
   IAutoMovieVector3,
   IAutoMovieWaterSurfaceGerstner,
@@ -11,25 +9,12 @@ import type {
 
 import { admitKernelResult } from "../internal/validation-shared/admitKernelResult";
 import { prepareWaterSurface } from "../internal/water-surface/prepareWaterSurface";
-import { sailPrepareWake } from "../internal/water-surface/sailPrepareWake";
 
 /**
  * Deep-water gravity waves. Use `ground(t)` to bind the surface for a hull
  * fit, or `particle` to follow a point from its rest coordinates.
  */
 export namespace AutoMoviePhysicsWaterSurface {
-  /**
-   * Straight wake with midships at the origin at second zero and +Z ahead.
-   *
-   * The stamp moves at hull speed. Fixed water columns rise and fall as
-   * the stamp passes. At the keel use the symmetric lateral derivative.
-   */
-  export function prepareWake(
-    wake: IAutoMovieMotionWake,
-  ): IAutoMovieResult<IAutoMovieMovingSurface, IAutoMovieGeometryKernelError<"wake">, null> {
-    return admitKernelResult(sailPrepareWake(wake));
-  }
-
   /** The surface at a plan point and second. */
   export interface ISample {
     /** World metres along +Y. */
@@ -88,6 +73,7 @@ export namespace AutoMoviePhysicsWaterSurface {
   /**
    * Prepare authored waves in the phase convention `k · x - ωt + phase`,
    * with phase zero at a crest. Positions use metres and reads use film seconds.
+   * A wave runs by the gravity that is given, in metres per second squared.
    *
    * Nonnegative steepnesses must sum to less than one. In exact arithmetic
    * this gives a globally invertible horizontal map with an upward normal.
@@ -111,7 +97,8 @@ export namespace AutoMoviePhysicsWaterSurface {
    */
   export function prepare(
     sea: IAutoMovieWaterSurfaceGerstner | IAutoMovieWaterSurfaceSea,
+    gravity: number,
   ): IAutoMovieResult<IPrepared, IAutoMovieGeometryKernelError<RefusalKind>, null> {
-    return admitKernelResult(prepareWaterSurface(sea));
+    return admitKernelResult(prepareWaterSurface(sea, gravity));
   }
 }

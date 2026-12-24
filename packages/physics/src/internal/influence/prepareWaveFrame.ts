@@ -1,4 +1,7 @@
-import type { IAutoMovieStagingInfluenceFluid } from "@automovie/interface";
+import type {
+  IAutoMovieStagingInfluenceFluid,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { AutoMoviePhysicsWaterSurface } from "../../fluid/AutoMoviePhysicsWaterSurface";
 import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
@@ -22,13 +25,18 @@ type IWaveFrame = (
  * The waves are stated in the axes of the frame that carries the fluid, with their level above its XZ
  * plane. They run over that frame wherever it goes.
  *
+ * @param gravity Metres per second squared, which the waves run by.
  * @returns The writer, or why the waves cannot be read. Its frame has its origin on the surface next to the
  *   place, along Y of the carrier, and moves with the water there.
  */
 export function prepareWaveFrame(
   waves: NonNullable<IAutoMovieStagingInfluenceFluid["waves"]>,
+  gravity: IAutoMovieVector3,
 ): IWaveFrame | IKernelRefusal {
-  const prepared = prepareWaterSurface(waves);
+  const prepared = prepareWaterSurface(
+    waves,
+    Math.hypot(gravity.x, gravity.y, gravity.z),
+  );
   if (!prepared.success) return prepared;
   let known: number = NaN;
   let read: ReturnType<AutoMoviePhysicsWaterSurface.IPrepared["frame"]>;

@@ -5,7 +5,10 @@ import type {
   IAutoMovieWaterSurfaceSea,
 } from "@automovie/interface";
 
-import { prepareWaterSurface } from "./prepareWaterSurface";
+import { prepareWaterSurface as prepareUnder } from "./prepareWaterSurface";
+
+/** Waves under standard gravity. */
+const prepareWaterSurface = (waves: Parameters<typeof prepareUnder>[0]): ReturnType<typeof prepareUnder> => prepareUnder(waves, 9.80665);
 
 /** One wave with k = 1, bearing (0.6, 0.8), reach 0.5 and phase 30°. */
 const WAVE: IAutoMovieWaterSurfaceGerstner.IWave = {
@@ -21,7 +24,7 @@ function gerstner(waves: IAutoMovieWaterSurfaceGerstner.IWave[]): IAutoMovieWate
 }
 
 function sea(partial: Partial<IAutoMovieWaterSurfaceSea> = {}): IAutoMovieWaterSurfaceSea {
-  return { type: "sea", seed: "wind", shortest: 2, level: 0, wind: { x: 4, y: 0, z: 0 }, ...partial };
+  return { type: "sea", seed: "wind", shortest: 2, level: 0, wind: { x: 4, y: 0, z: 0 }, count: 64, choppiness: 0.5, ...partial };
 }
 
 function close(actual: number, expected: number, tolerance: number): void {
@@ -42,6 +45,24 @@ test("moves the particle on its trochoid at the deep-water frequency", () => {
   close(crest.x, 0, 1e-15);
   close(crest.y, 2.75, 1e-15);
   close(crest.z, 0, 1e-15);
+});
+
+test("runs waves by the gravity that is given, and has none where nothing weighs", () => {
+  for (const waves of [gerstner([WAVE]), gerstner([{ ...WAVE, length: 20 }])]) {
+    const [earth, heavy] = [2, 8].map((gravity) => {
+      const prepared = prepareUnder(waves, gravity);
+      assert.ok(prepared.success);
+      return prepared.value;
+    });
+    // At four times the weight the same water comes in half the time.
+    for (const t of [0, 0.3, 1.7]) {
+      const [slow, fast] = [earth.particle(1, 2, t), heavy.particle(1, 2, t / 2)];
+      for (const axis of ["x", "y", "z"] as const) close(fast[axis], slow[axis], 1e-12);
+    }
+    const adrift = prepareUnder(waves, 0);
+    assert.ok(!adrift.success);
+    assert.equal(adrift.axis, "gravity");
+  }
 });
 
 test("refuses the first inadmissible authored wave", () => {
