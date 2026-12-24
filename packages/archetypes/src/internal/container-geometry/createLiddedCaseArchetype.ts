@@ -10,6 +10,7 @@ import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { touching } from "../contact-surfaces/touching";
 import { LIDDED_CASE_BUILD } from "./LIDDED_CASE_BUILD";
+import { LIDDED_CASE_COLORS } from "./LIDDED_CASE_COLORS";
 import { LIDDED_CASE_UNITS } from "./LIDDED_CASE_UNITS";
 import { declareCaseFittings } from "./declareCaseFittings";
 
@@ -34,9 +35,10 @@ export function createLiddedCaseArchetype(
   AutoMovieArchetypeLiddedCase.Dimension
 > {
   type Dimension = AutoMovieArchetypeLiddedCase.Dimension;
-  const { location, id: named, model, build: made, ...fixed } = params;
+  const { location, id: named, model, build: made, colors: chosen, ...fixed } = params;
   const build = { ...LIDDED_CASE_BUILD, ...made };
-  const fittings = declareCaseFittings(build);
+  const colors = { ...LIDDED_CASE_COLORS, ...chosen };
+  const fittings = declareCaseFittings(build, colors.fittings);
   type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
   const width = { dimension: "width" } as const;
   const height = { dimension: "height" } as const;
@@ -59,7 +61,7 @@ export function createLiddedCaseArchetype(
   ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension> => ({
     id,
     shape: { type: "box", ...size },
-    color: build.boardColor,
+    color: colors.boards,
   });
   // Keep board gauge, clear sizes and empty mass together on each stock case.
   const row = (inside: number, gauge: number, kilograms: number) => ({

@@ -74,6 +74,9 @@ export namespace AutoMovieArchetypeCookingPot {
 
     /** What the lid is made to, over the one of `AutoMovieArchetypeVessel.BUILDS`. */
     build?: Partial<AutoMovieArchetypeVessel.ILidBuild>;
+
+    /** What differs from the saucepan's `AutoMovieArchetypeVessel.COLORS`. */
+    colors?: Readonly<Partial<Pick<AutoMovieArchetypeVessel.IPotColors, "lid" | "knob">>>;
   }
 
   /**

@@ -11,6 +11,7 @@ import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
 import { roundPart } from "../device-parts/roundPart";
 import { CLINICAL_BUILDS } from "./CLINICAL_BUILDS";
+import { CLINICAL_COLORS } from "./CLINICAL_COLORS";
 
 type Dimension = AutoMovieArchetypeClinicalMedical.Dimension;
 
@@ -26,6 +27,7 @@ export function declareNeedleCap(
   Dimension
 > {
   const build = { ...CLINICAL_BUILDS.needleCap, ...params.build };
+  const colors = { ...CLINICAL_COLORS.needleCap, ...params.colors };
   const barrel = scaled(0.5, quantity<Dimension>("barrelDiameter"));
   const capLength = quantity<Dimension>("capLength");
   const radius = scaled(build.width, barrel);
@@ -43,10 +45,10 @@ export function declareNeedleCap(
         "wall",
         radius,
         difference(capLength, end),
-        build.color,
+        colors.cap,
         scaled(build.bore, barrel),
       ),
-      roundPart("end", radius, end, build.color),
+      roundPart("end", radius, end, colors.cap),
     ],
     connections: [
       placeAt("wall", { x: scaled(-1, half) }, undefined, ALONG),

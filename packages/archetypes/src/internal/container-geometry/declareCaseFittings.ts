@@ -33,13 +33,14 @@ const CORNERS = [
  */
 export function declareCaseFittings(
   build: AutoMovieArchetypeLiddedCase.IBuild,
+  color: string,
 ): Required<
   Pick<Model, "parts" | "connections" | "joints" | "sites" | "rig">
 > & {
   /** The keepers, which the lid carries. */
   keepers: readonly string[];
 } {
-  const { latch, corner, fittingColor } = build;
+  const { latch, corner } = build;
   const width = quantity<Dimension>("width");
   const height = quantity<Dimension>("height");
   const depth = quantity<Dimension>("depth");
@@ -59,21 +60,21 @@ export function declareCaseFittings(
           latch.width,
           latch.height,
           latch.thickness,
-          fittingColor,
+          color,
         ),
         boxPart<Dimension>(
           `${id}-base`,
           latch.width,
           latch.base * latch.height,
           latch.thickness,
-          fittingColor,
+          color,
         ),
         boxPart<Dimension>(
           `${id}-keeper`,
           latch.keeper * latch.width,
           wall,
           latch.thickness,
-          fittingColor,
+          color,
         ),
       ]),
       ...CORNERS.flatMap(({ id }) => [
@@ -82,14 +83,14 @@ export function declareCaseFittings(
           corner.leg,
           strip,
           corner.thickness,
-          fittingColor,
+          color,
         ),
         boxPart<Dimension>(
           `corner-${id}-side`,
           corner.thickness,
           strip,
           corner.leg + corner.thickness,
-          fittingColor,
+          color,
         ),
       ]),
     ],

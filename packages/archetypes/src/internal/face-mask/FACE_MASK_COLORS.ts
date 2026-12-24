@@ -1,10 +1,12 @@
 import type { AutoMovieArchetypeFaceMask } from "../../models/props/equipment/AutoMovieArchetypeFaceMask";
 
-/** The color of each mask's shell where the author states none. Authored. */
+const FITTINGS = { loops: "#f4f4f2", pleats: "#6ea9c2", wire: "#cfd3d6" } as const;
+
+/** Authored colors of each mask; no product was matched. */
 export const FACE_MASK_COLORS: Readonly<
-  Record<AutoMovieArchetypeFaceMask.Kind, string>
+  Record<AutoMovieArchetypeFaceMask.Kind, Readonly<Record<AutoMovieArchetypeFaceMask.Colored, string>>>
 > = {
-  pleatedSurgical: "#8fc4d8",
-  cloth: "#4b5563",
-  respirator: "#eef0ee",
+  pleatedSurgical: { shell: "#8fc4d8", ...FITTINGS },
+  cloth: { shell: "#4b5563", ...FITTINGS },
+  respirator: { shell: "#eef0ee", ...FITTINGS },
 };

@@ -24,12 +24,14 @@ import { BAG_BANDS } from "../handheld-accessories/BAG_BANDS";
 import { cordOf } from "../yielding-parts/cordOf";
 import { sheetOf } from "../yielding-parts/sheetOf";
 import { BAG_BUILDS } from "./BAG_BUILDS";
+import { BAG_COLORS } from "./BAG_COLORS";
 import { BAG_FORMS } from "./BAG_FORMS";
 import { BAG_HANDLE } from "./BAG_HANDLE";
 import { BAG_MODELS } from "./BAG_MODELS";
 import { BAG_PULLS } from "./BAG_PULLS";
 import { BAG_UNITS } from "./BAG_UNITS";
 import type { IBagFittings } from "./IBagFittings";
+import type { IBagMade } from "./IBagMade";
 import { declareBagShell } from "./declareBagShell";
 import { declareBagWheels } from "./declareBagWheels";
 import { declareBagZip } from "./declareBagZip";
@@ -82,10 +84,12 @@ export function createBagArchetype(
   const form = params.form ?? BAG_FORMS[params.kind];
   const extras: IExtras = params;
   const { zip } = extras;
-  const build =
-    params.form === undefined
+  const build: IBagMade = {
+    ...(params.form === undefined
       ? { ...BAG_BUILDS[params.kind], ...params.build }
-      : params.build;
+      : params.build),
+    colors: { ...BAG_COLORS[params.kind ?? "tote"], ...params.colors },
+  };
   const shell = declareBagShell(form, build);
   const fittings: IBagFittings = join(
     ...(shell === undefined ? [] : [shell]),
@@ -119,7 +123,7 @@ export function createBagArchetype(
     draw: drawBag(params, form, extras, build, seed),
     parts: [
       ...(shell === undefined
-        ? [{ id: "body", shape: bottom, color: build.coverColor }]
+        ? [{ id: "body", shape: bottom, color: build.colors.cover }]
         : []),
       // What the bag holds fills a closed bag and lies on an open one's bottom.
       ...(loaded
@@ -191,7 +195,7 @@ function drawBag(
   params: AutoMovieArchetypeBag.IParams,
   form: AutoMovieArchetypeBag.IForm,
   extras: IExtras,
-  build: AutoMovieArchetypeBag.IBuild,
+  build: IBagMade,
   seed: number | undefined,
 ): IAutoMovieModelDraw<Dimension> {
   const { wear, wheels, zip } = extras;
@@ -341,7 +345,7 @@ function constrainBag(
   params: AutoMovieArchetypeBag.IParams,
   form: AutoMovieArchetypeBag.IForm,
   extras: IExtras,
-  build: AutoMovieArchetypeBag.IBuild,
+  build: IBagMade,
 ): IAutoMovieModelConstraint<Dimension>[] {
   const constraints: IAutoMovieModelConstraint<Dimension>[] = [];
   if (params.grossLimit !== undefined)
@@ -423,7 +427,7 @@ function declareFittings(
   form: AutoMovieArchetypeBag.IForm,
   extras: IExtras,
   matter: IAutoMovieModelLine.IMatter | undefined,
-  build: AutoMovieArchetypeBag.IBuild,
+  build: IBagMade,
 ): IBagFittings {
   const bar: Quantity = scaled(0.5, dim("handleDiameter"));
   // A top lid carries what stands on it.
@@ -439,7 +443,7 @@ function declareFittings(
         : sum(dim("handleClearance"), bar),
       dim("handleLength"),
       bar,
-      build.webbingColor,
+      build.colors.webbing,
       matter,
       rides,
     ),
@@ -450,7 +454,7 @@ function declareFittings(
             difference(dim("strapDrop"), bar),
             scaled(build.loops.strap, dim("width")),
             bar,
-            build.webbingColor,
+            build.colors.webbing,
             matter,
             rides,
           ),
@@ -476,8 +480,8 @@ function declareFittings(
  */
 function declareBagHoist({
   loops,
-  webbingColor: webbing,
-}: AutoMovieArchetypeBag.IBuild): IBagFittings {
+  colors: { webbing },
+}: IBagMade): IBagFittings {
   const radius: Quantity = scaled(0.5, dim("handleDiameter"));
   const stand: Quantity = sum(
     scaled(0.5, dim("width")),
@@ -546,7 +550,7 @@ function declareBagHoist({
  * the wearer facing `-Z`. An arm goes through each opening away from the bag's
  * middle.
  */
-function declareBagWear({ loops }: AutoMovieArchetypeBag.IBuild): IBagFittings {
+function declareBagWear({ loops }: IBagMade): IBagFittings {
   const radius: Quantity = scaled(0.5, dim("handleDiameter"));
   const clearance: Quantity = dim("strapClearance");
   // The joins at a strap's two ends, whose facing sides bound the opening.
@@ -742,7 +746,7 @@ function declareCarry(
 function declareOpenWalls(
   sheet: AutoMovieArchetypeBag.IToteParams["sheet"],
   strapped: boolean,
-  { wall, coverColor }: AutoMovieArchetypeBag.IBuild,
+  { wall, colors }: IBagMade,
 ): IBagFittings {
   const walls = [
     { id: "wall-front", edge: { z: "max" } },
@@ -768,7 +772,7 @@ function declareOpenWalls(
           height: tall,
           depth: "z" in side.edge ? wall : reach,
         },
-        color: coverColor,
+        color: colors.cover,
         ...sheetOf(sheet, "y", [
           ...CARRIES.handle.feet.map(({ id }) => id),
           ...(strapped ? CARRIES.strap.feet.map(({ id }) => id) : []),
@@ -817,7 +821,7 @@ function declareOpenWalls(
  * With its `matter` each strap is limp between its two ends and lies on the shoulder.
  */
 function declareShoulderStraps(
-  { straps: shares, loops, webbingColor: webbing }: AutoMovieArchetypeBag.IBuild,
+  { straps: shares, loops, colors: { webbing } }: IBagMade,
   radius: Quantity,
   clearance: Quantity | undefined,
   matter: IAutoMovieModelLine.IMatter | undefined,
@@ -926,7 +930,7 @@ function declareShoulderStraps(
 
 /** A pull bar on two posts that slide up out of the back. */
 function declarePull(
-  { pull, trimColor, metalColor }: AutoMovieArchetypeBag.IBuild,
+  { pull, colors }: IBagMade,
   radius: Quantity,
 ): IBagFittings {
   const back = { part: null } as const;
@@ -946,7 +950,7 @@ function declarePull(
           from: { ...back, offset: { ...offset, x: scaled(-1, half) } },
           to: { ...back, offset: { ...offset, x: half } },
         },
-        color: trimColor,
+        color: colors.trim,
       },
       ...SIDES.map(
         (
@@ -972,7 +976,7 @@ function declarePull(
               offset: { ...offset, x: scaled(side.out, half) },
             },
           },
-          color: metalColor,
+          color: colors.metal,
         }),
       ),
     ],

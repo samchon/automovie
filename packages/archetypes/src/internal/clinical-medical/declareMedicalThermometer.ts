@@ -7,6 +7,7 @@ import type { AutoMovieArchetypeClinicalMedical } from "../../models/props/equip
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { bevelledBlock } from "../device-parts/bevelledBlock";
 import { boxPart } from "../device-parts/boxPart";
@@ -16,6 +17,7 @@ import { placeAt } from "../device-parts/placeAt";
 import { roundPart } from "../device-parts/roundPart";
 import { roundedOutline } from "../device-parts/roundedOutline";
 import { CLINICAL_BUILDS } from "./CLINICAL_BUILDS";
+import { CLINICAL_COLORS } from "./CLINICAL_COLORS";
 
 type Dimension = AutoMovieArchetypeClinicalMedical.Dimension;
 
@@ -37,6 +39,7 @@ export function declareMedicalThermometer(
   Dimension
 > {
   const build = { ...CLINICAL_BUILDS.medicalThermometer, ...params.build };
+  const colors = { ...CLINICAL_COLORS.medicalThermometer, ...params.colors };
   const length = quantity<Dimension>("length");
   const width = quantity<Dimension>("width");
   const thickness = quantity<Dimension>("thickness");
@@ -66,7 +69,7 @@ export function declareMedicalThermometer(
         "body",
         { x: length, y: floor, z: width },
         scaled(build.bevel, thickness),
-        build.caseColor,
+        colors.case,
       ),
       extrudedPart(
         "cover",
@@ -76,7 +79,7 @@ export function declareMedicalThermometer(
           scaled(plate.corner, width),
         ),
         cover,
-        build.coverColor,
+        colors.cover,
         [
           roundedOutline(
             scaled(window.length, length),
@@ -99,26 +102,26 @@ export function declareMedicalThermometer(
             },
           ],
         },
-        color: build.caseColor,
+        color: colors.case,
       },
       roundPart(
         "probe",
         scaled(0.5, probeDiameter),
         quantity<Dimension>("probeLength"),
-        build.probeColor,
+        colors.probe,
       ),
       boxPart(
         "screen",
         screenLength,
         scaled(0.05, thickness),
         screenWidth,
-        build.screenColor,
+        colors.screen,
       ),
       roundPart(
         "key",
         scaled(0.5, buttonSize),
         sum(cover, scaled(0.5, travel)),
-        build.keyColor,
+        colors.key,
       ),
     ],
     connections: [
@@ -132,7 +135,9 @@ export function declareMedicalThermometer(
     joints: [
       {
         id: "button",
-        kind: "button",
+        kind: "slider",
+        axis: PRESSED,
+        label: "button",
         at: { part: "key", align: { y: "max" }, facing: UP },
         travel,
         carries: ["key"],

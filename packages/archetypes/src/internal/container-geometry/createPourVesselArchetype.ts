@@ -14,6 +14,7 @@ import { specimenChoice } from "../authored-measures/specimenChoice";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { POUR_VESSEL_BUILDS } from "./POUR_VESSEL_BUILDS";
+import { POUR_VESSEL_COLORS } from "./POUR_VESSEL_COLORS";
 import { POUR_VESSEL_MODELS } from "./POUR_VESSEL_MODELS";
 import { POUR_VESSEL_UNITS } from "./POUR_VESSEL_UNITS";
 
@@ -57,7 +58,8 @@ export function createPourVesselArchetype(
 
   const name: string = NAMES[kind];
   const build = { ...POUR_VESSEL_BUILDS[kind], ...params.build };
-  const { wall, floor, bar, loop, opening, color } = build;
+  const { wall, floor, bar, loop, opening } = build;
+  const { vessel: color } = { ...POUR_VESSEL_COLORS[kind], ...params.colors };
   // The tip at `+Z` and a shoulder on either side of it, degrees from `+X`.
   const profile = [
     { angle: 67.5, share: build.spout.shoulder },

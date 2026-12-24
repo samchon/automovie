@@ -18,7 +18,4 @@ export const CARGO_POD_BUILD: AutoMovieArchetypeCargoPod.IBuild = {
     inset: 0.1,
     posts: 0.8,
   },
-  baseColor: "#313c49",
-  shellColor: "#518287",
-  capColor: "#d4dbd8",
 };

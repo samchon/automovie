@@ -11,6 +11,7 @@ import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import type { IScenicLayer } from "./IScenicLayer";
 import { SCENIC_BASKET_BUILDS } from "./SCENIC_BASKET_BUILDS";
+import { SCENIC_BASKET_COLORS } from "./SCENIC_BASKET_COLORS";
 import { SCENIC_CONTAINER_NAMES } from "./SCENIC_CONTAINER_NAMES";
 import { declareScenicStack } from "./declareScenicStack";
 import { declareScenicSupport } from "./declareScenicSupport";
@@ -55,12 +56,16 @@ export function createScenicBasketArchetype(
           depth,
           height,
           { ...SCENIC_BASKET_BUILDS.coilBasket, ...params.build },
+          { ...SCENIC_BASKET_COLORS.coilBasket, ...params.colors },
           params.piece ?? "whole",
         )
-      : declareFishBasket(width, depth, height, {
-          ...SCENIC_BASKET_BUILDS.woodenFishBasket,
-          ...params.build,
-        })),
+      : declareFishBasket(
+          width,
+          depth,
+          height,
+          { ...SCENIC_BASKET_BUILDS.woodenFishBasket, ...params.build },
+          { ...SCENIC_BASKET_COLORS.woodenFishBasket, ...params.colors },
+        )),
     physics: { mass, material: "composite", acoustic: "wood" },
   };
 }
@@ -70,6 +75,7 @@ function declareCoilBasket(
   depth: Value,
   height: Value,
   build: AutoMovieArchetypeScenicBasket.ICoilBuild,
+  colors: AutoMovieArchetypeScenicBasket.IColors["coilBasket"],
   piece: AutoMovieArchetypeScenicBasket.Piece,
 ): Body {
   const lidded: boolean = piece !== "open";
@@ -87,7 +93,7 @@ function declareCoilBasket(
   const layers: readonly IScenicLayer[] = [
     {
       id: "foot",
-      color: build.footColor,
+      color: colors.foot,
       height: build.foot,
       lower: build.footWidth,
       upper: 1,
@@ -96,7 +102,7 @@ function declareCoilBasket(
     },
     {
       id: "body",
-      color: build.bodyColor,
+      color: colors.body,
       height: 1 - build.foot - build.lid,
       lower: 1,
       upper: 1,
@@ -105,7 +111,7 @@ function declareCoilBasket(
     },
     {
       id: "lid",
-      color: build.lidColor,
+      color: colors.lid,
       height: build.lid,
       lower: 1,
       upper: build.lidWidth,
@@ -135,7 +141,7 @@ function declareCoilBasket(
                 inner: lipRings(lip * inner),
                 closed: true,
               },
-              color: build.footColor,
+              color: colors.foot,
             },
           ]
         : []),
@@ -205,6 +211,7 @@ function declareFishBasket(
   depth: Value,
   height: Value,
   build: AutoMovieArchetypeScenicBasket.IFishBuild,
+  colors: AutoMovieArchetypeScenicBasket.IColors["woodenFishBasket"],
 ): Body {
   const foot = build.floorWidth;
   const hollow = 1 - build.wall;
@@ -226,7 +233,7 @@ function declareFishBasket(
           type: "loft",
           outer: [section(foot, 0), section(foot, floor)],
         },
-        color: build.floorColor,
+        color: colors.floor,
       },
       ...PANELS.map(
         (
@@ -247,7 +254,7 @@ function declareFishBasket(
               outer: [side(foot, 0), side(1, flare)],
               inner: [side(foot * hollow, 0), side(hollow, flare)],
             },
-            color: build.panelColors[panel % build.panelColors.length]!,
+            color: colors.panels[panel % colors.panels.length]!,
           };
         },
       ),

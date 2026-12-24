@@ -126,17 +126,20 @@ export namespace AutoMovieArchetypeFaceMask {
     elastic?: IAutoMovieModelLine.IMatter;
 
     /**
-     * The shell's color, as `#rrggbb`; that of {@link COLORS} when absent, a cloth
-     * mask's for a form without a name.
+     * What differs from {@link COLORS}, as `#rrggbb`; a form without a name has a
+     * cloth mask's.
      */
-    color?: string;
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** What differs from {@link BUILD}. */
     build?: Partial<IBuild>;
   }
 
-  /** The authored color of each kind's shell. */
-  export const COLORS: Readonly<Record<Kind, string>> = FACE_MASK_COLORS;
+  /** What has a color of its own: the `shell`, the ear `loops`, the `pleats` and the nose `wire`. */
+  export type Colored = "shell" | "loops" | "pleats" | "wire";
+
+  /** The colors of each kind where the author states none. */
+  export const COLORS: Readonly<Record<Kind, Readonly<Record<Colored, string>>>> = FACE_MASK_COLORS;
 
   /** A mask's cords, wire and pleats. */
   export interface IBuild {
@@ -169,15 +172,6 @@ export namespace AutoMovieArchetypeFaceMask {
      * leans from straight up toward the front, and how far it runs to each side.
      */
     wire: { lean: number; spread: number };
-
-    /** Color of the ear loops, as `#rrggbb`. */
-    loopColor: string;
-
-    /** Color of the pleats. */
-    pleatColor: string;
-
-    /** Color of the nose wire. */
-    wireColor: string;
   }
 
   /** The stock cords, wire and pleats: all of it is authored. */

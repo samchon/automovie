@@ -8,6 +8,7 @@ import { touching } from "../contact-surfaces/touching";
 import { boxPart } from "../device-parts/boxPart";
 import { placeAt } from "../device-parts/placeAt";
 import { CARGO_POD_BUILD } from "./CARGO_POD_BUILD";
+import { CARGO_POD_COLORS } from "./CARGO_POD_COLORS";
 import { SCENIC_CONTAINER_NAMES } from "./SCENIC_CONTAINER_NAMES";
 import { declareScenicStack } from "./declareScenicStack";
 import { declareScenicSupport } from "./declareScenicSupport";
@@ -40,6 +41,7 @@ export function createCargoPodArchetype(
   saved: boolean,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
   const build = { ...CARGO_POD_BUILD, ...params.build };
+  const colors = { ...CARGO_POD_COLORS, ...params.colors };
   const { handle } = build;
   const width = quantity<Dimension>("width");
   const depth = quantity<Dimension>("depth");
@@ -49,7 +51,7 @@ export function createCargoPodArchetype(
   const stack = declareScenicStack(width, depth, height, 8, [
     {
       id: "base",
-      color: build.baseColor,
+      color: colors.base,
       height: build.base,
       lower: build.baseWidth,
       upper: 1,
@@ -58,7 +60,7 @@ export function createCargoPodArchetype(
     },
     {
       id: "shell",
-      color: build.shellColor,
+      color: colors.shell,
       height: shell,
       lower: 1,
       upper: 1,
@@ -70,7 +72,7 @@ export function createCargoPodArchetype(
     },
     {
       id: "cap",
-      color: build.capColor,
+      color: colors.cap,
       height: build.cap,
       lower: 1,
       upper: build.capWidth,
@@ -109,7 +111,7 @@ export function createCargoPodArchetype(
           handle.thickness,
           handle.thickness,
           sum(standoff, sunk),
-          build.baseColor,
+          colors.base,
         ),
       ),
       boxPart<Dimension>(
@@ -117,7 +119,7 @@ export function createCargoPodArchetype(
         handle.thickness,
         scaled(length, height),
         handle.thickness,
-        build.baseColor,
+        colors.base,
       ),
     ],
     connections: [

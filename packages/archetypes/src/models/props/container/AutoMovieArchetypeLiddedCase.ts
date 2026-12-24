@@ -7,6 +7,7 @@ import type {
 
 import { LIDDED_CASE_BANDS } from "../../../internal/container-geometry/LIDDED_CASE_BANDS";
 import { LIDDED_CASE_BUILD } from "../../../internal/container-geometry/LIDDED_CASE_BUILD";
+import { LIDDED_CASE_COLORS } from "../../../internal/container-geometry/LIDDED_CASE_COLORS";
 import { LIDDED_CASE_UNITS } from "../../../internal/container-geometry/LIDDED_CASE_UNITS";
 import { createLiddedCaseArchetype } from "../../../internal/container-geometry/createLiddedCaseArchetype";
 
@@ -70,12 +71,6 @@ export namespace AutoMovieArchetypeLiddedCase {
 
     /** The angle strips along the upright edges. */
     corner: ICorner;
-
-    /** Color of the boards, as `#rrggbb`. */
-    boardColor: string;
-
-    /** Color of the latches and the strips. */
-    fittingColor: string;
   }
 
   /** One latch, a plate over a keeper on the lid. */
@@ -114,6 +109,12 @@ export namespace AutoMovieArchetypeLiddedCase {
   /** The build of a case whose author states none. */
   export const BUILD: Readonly<IBuild> = LIDDED_CASE_BUILD;
 
+  /** What has a color of its own: the `boards`, and the `fittings`, its latches and strips. */
+  export type Colored = "boards" | "fittings";
+
+  /** The colors where the author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = LIDDED_CASE_COLORS;
+
   /**
    * The free dimensions, metres unless stated:
    *
@@ -137,6 +138,9 @@ export namespace AutoMovieArchetypeLiddedCase {
 
     /** What the case is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** The range of each dimension over the makers' cases. A specimen may leave it. */

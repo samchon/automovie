@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { BOX_BUILD } from "../../../internal/container-geometry/BOX_BUILD";
+import { BOX_COLORS } from "../../../internal/container-geometry/BOX_COLORS";
 import { BOX_LOAD } from "../../../internal/container-geometry/BOX_LOAD";
 import { BOX_UNITS } from "../../../internal/container-geometry/BOX_UNITS";
 import { createBoxArchetype } from "../../../internal/container-geometry/createBoxArchetype";
@@ -113,15 +114,6 @@ export namespace AutoMovieArchetypeBox {
 
     /** The round bar and mounts of each side that `sideHandles` adds. */
     bar: IBar;
-
-    /** Color of the carton, as `#rrggbb`. */
-    boardColor: string;
-
-    /** Color of the flaps that `flaps` adds. */
-    flapColor: string;
-
-    /** Color of the bars and their mounts. */
-    barColor: string;
   }
 
   /** A side handle, metres. */
@@ -141,6 +133,12 @@ export namespace AutoMovieArchetypeBox {
 
   /** The build of a carton whose author states none; all of it is authored. */
   export const BUILD: Readonly<IBuild> = BOX_BUILD;
+
+  /** What has a color of its own: the `board`, the `flaps` and the side `bars` with their mounts. */
+  export type Colored = "board" | "flaps" | "bars";
+
+  /** The colors where the author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = BOX_COLORS;
 
   /** Box dimensions, load and the optional supported side handles. */
   export interface IParams extends Record<
@@ -177,5 +175,8 @@ export namespace AutoMovieArchetypeBox {
 
     /** What the carton is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 }

@@ -15,6 +15,7 @@ import { rodPart } from "../device-parts/rodPart";
 import { roundPart } from "../device-parts/roundPart";
 import { cordOf } from "../yielding-parts/cordOf";
 import { CLINICAL_BUILDS } from "./CLINICAL_BUILDS";
+import { CLINICAL_COLORS } from "./CLINICAL_COLORS";
 
 type Dimension = AutoMovieArchetypeClinicalMedical.Dimension;
 
@@ -39,6 +40,7 @@ export function declareStethoscope(
   Dimension
 > {
   const build = { ...CLINICAL_BUILDS.stethoscope, ...params.build };
+  const colors = { ...CLINICAL_COLORS.stethoscope, ...params.colors };
   const chestDiameter = quantity<Dimension>("chestDiameter");
   const chestThickness = quantity<Dimension>("chestThickness");
   const tubeDiameter = quantity<Dimension>("tubeDiameter");
@@ -69,7 +71,7 @@ export function declareStethoscope(
         "diaphragm",
         scaled(build.chest.diaphragm / 2, chestDiameter),
         scaled(heights.disc, chestThickness),
-        build.diaphragmColor,
+        colors.diaphragm,
       ),
       {
         id: "chest",
@@ -87,7 +89,7 @@ export function declareStethoscope(
             },
           ],
         },
-        color: build.metalColor,
+        color: colors.metal,
       },
       rodPart(
         "chestStem",
@@ -97,11 +99,11 @@ export function declareStethoscope(
           y: scaled(middle, chestThickness),
           z: difference(stemLength, scaled(0.25, chestDiameter)),
         },
-        build.metalColor,
+        colors.metal,
         false,
       ),
       {
-        ...rodPart<Dimension>("stem", radius, { y: radius }, stemEnd, build.tubeColor, true),
+        ...rodPart<Dimension>("stem", radius, { y: radius }, stemEnd, colors.tube, true),
         ...cordOf(params.tube, ["tubeRoot"], ["diaphragm", "chest", "chestStem"]),
       },
       bevelledBlock(
@@ -112,7 +114,7 @@ export function declareStethoscope(
           z: scaled(build.yoke.length, tubeDiameter),
         },
         scaled(0.2, tubeDiameter),
-        build.tubeColor,
+        colors.tube,
       ),
       ...EARS.flatMap(({ id, arm, tube, side }) => {
         const elbow = {
@@ -126,7 +128,7 @@ export function declareStethoscope(
             radius,
             { x: scaled(0.6 * side, tubeDiameter), y: radius },
             elbow,
-            build.tubeColor,
+            colors.tube,
             true,
           ),
           rodPart<Dimension>(
@@ -138,7 +140,7 @@ export function declareStethoscope(
               y: scaled(0.5, earDiameter),
               z: scaled(-1, armLength),
             },
-            build.metalColor,
+            colors.metal,
             true,
           ),
           {
@@ -147,7 +149,7 @@ export function declareStethoscope(
               type: "sphere" as const,
               radius: scaled(0.5, earDiameter),
             },
-            color: build.tipColor,
+            color: colors.tips,
           },
         ];
       }),
@@ -159,7 +161,7 @@ export function declareStethoscope(
           from: { part: "rightArm", align: { y: "center" } },
           to: { part: "leftArm", align: { y: "center" } },
         },
-        color: build.metalColor,
+        color: colors.metal,
       },
     ],
     connections: [

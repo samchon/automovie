@@ -9,6 +9,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { boxPart } from "../device-parts/boxPart";
 import { placeAt } from "../device-parts/placeAt";
+import type { IBagMade } from "./IBagMade";
 import type { IBagShell } from "./IBagShell";
 
 type Dimension = AutoMovieArchetypeBag.Dimension;
@@ -25,9 +26,9 @@ const dim = quantity<Dimension>;
  */
 export function declareBagShell(
   form: AutoMovieArchetypeBag.IForm,
-  build: AutoMovieArchetypeBag.IBuild,
+  build: IBagMade,
 ): IBagShell | undefined {
-  const color: string = build.coverColor;
+  const color: string = build.colors.cover;
   switch (form.opening) {
     case "open":
       return undefined;
@@ -70,7 +71,7 @@ function wallRing(
 
 function declareFrontOpening(
   telescope: boolean,
-  build: AutoMovieArchetypeBag.IBuild,
+  build: IBagMade,
   color: string,
 ): IBagShell {
   const { wall, seam, pull } = build;
@@ -154,7 +155,7 @@ function declareFrontOpening(
 
 function declareTopOpening(
   strapped: boolean,
-  build: AutoMovieArchetypeBag.IBuild,
+  build: IBagMade,
   color: string,
 ): IBagShell {
   const { wall, seam } = build;

@@ -13,6 +13,7 @@ import { boxPart } from "../device-parts/boxPart";
 import { placeAt } from "../device-parts/placeAt";
 import { roundPart } from "../device-parts/roundPart";
 import { CLINICAL_BUILDS } from "./CLINICAL_BUILDS";
+import { CLINICAL_COLORS } from "./CLINICAL_COLORS";
 
 /** Shares of the cloth's depth round the core at which the roll is stated, falling. */
 const DEPTHS = [1, 0.75, 0.5, 0.25, 0.05] as const;
@@ -33,6 +34,7 @@ export function declareBandageRoll(
   Dimension
 > {
   const build = { ...CLINICAL_BUILDS.bandageRoll, ...params.build };
+  const colors = { ...CLINICAL_COLORS.bandageRoll, ...params.colors };
   const diameter = quantity<Dimension>("diameter");
   const width = quantity<Dimension>("width");
   const tailThickness = quantity<Dimension>("tailThickness");
@@ -40,7 +42,7 @@ export function declareBandageRoll(
   const core = scaled(0.5, quantity<Dimension>("coreDiameter"));
   const depth = difference<Dimension>(radius, core);
   const roll = (outer: Value) =>
-    roundPart<Dimension>("roll", outer, width, build.color, core);
+    roundPart<Dimension>("roll", outer, width, colors.cloth, core);
   const rows = DEPTHS.map((share) => {
     const left: Value = sum(core, scaled(share, depth));
     return {
@@ -68,7 +70,7 @@ export function declareBandageRoll(
         width,
         tailThickness,
         quantity<Dimension>("tailLength"),
-        build.color,
+        colors.cloth,
       ),
     ],
     connections: [

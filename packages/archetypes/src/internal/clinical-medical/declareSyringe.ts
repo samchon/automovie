@@ -13,6 +13,7 @@ import { boxPart } from "../device-parts/boxPart";
 import { placeAt } from "../device-parts/placeAt";
 import { roundPart } from "../device-parts/roundPart";
 import { CLINICAL_BUILDS } from "./CLINICAL_BUILDS";
+import { CLINICAL_COLORS } from "./CLINICAL_COLORS";
 
 type Dimension = AutoMovieArchetypeClinicalMedical.Dimension;
 
@@ -31,6 +32,7 @@ export function declareSyringe(
   Dimension
 > {
   const build = { ...CLINICAL_BUILDS.syringe, ...params.build };
+  const colors = { ...CLINICAL_COLORS.syringe, ...params.colors };
   const barrelLength = quantity<Dimension>("barrelLength");
   const barrelDiameter = quantity<Dimension>("barrelDiameter");
   const flangeDiameter = quantity<Dimension>("flangeDiameter");
@@ -61,14 +63,14 @@ export function declareSyringe(
     // The drawn plunger stays in the barrel.
     relations: [{ type: "inside", things: ["seal"], of: "barrel" }],
     parts: [
-      roundPart("barrel", radius, barrelLength, build.barrelColor, bore),
-      roundPart("flange", axisY, plate, build.barrelColor, bore),
+      roundPart("barrel", radius, barrelLength, colors.barrel, bore),
+      roundPart("flange", axisY, plate, colors.barrel, bore),
       ...build.marks.map((_, index) =>
         roundPart<Dimension>(
           `mark${index}`,
           scaled(1.01, radius),
           scaled(build.line, barrelLength),
-          build.markColor,
+          colors.marks,
           radius,
         ),
       ),
@@ -85,35 +87,35 @@ export function declareSyringe(
             },
           ],
         },
-        color: build.barrelColor,
+        color: colors.barrel,
       },
       roundPart(
         "hub",
         scaled(hub.width, radius),
         scaled(hub.length, barrelDiameter),
-        build.hubColor,
+        colors.hub,
       ),
-      roundPart("needle", scaled(0.5, needleDiameter), needleLength, build.needleColor),
+      roundPart("needle", scaled(0.5, needleDiameter), needleLength, colors.needle),
       boxPart(
         "rod",
         rodLength,
         scaled(rod.width, barrelDiameter),
         scaled(rod.web, barrelDiameter),
-        build.plungerColor,
+        colors.plunger,
       ),
       boxPart(
         "rodRib",
         rodLength,
         scaled(rod.web, barrelDiameter),
         scaled(rod.width, barrelDiameter),
-        build.plungerColor,
+        colors.plunger,
       ),
-      roundPart("seal", scaled(0.99, bore), plate, build.sealColor),
+      roundPart("seal", scaled(0.99, bore), plate, colors.seal),
       roundPart(
         "thumbRest",
         scaled(build.rest / 2, flangeDiameter),
         plate,
-        build.plungerColor,
+        colors.plunger,
       ),
     ],
     connections: [

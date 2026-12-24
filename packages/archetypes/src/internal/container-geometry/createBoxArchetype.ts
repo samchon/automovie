@@ -11,6 +11,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { BOX_BUILD } from "./BOX_BUILD";
+import { BOX_COLORS } from "./BOX_COLORS";
 import { BOX_UNITS } from "./BOX_UNITS";
 import { declareBoxFlaps } from "./declareBoxFlaps";
 
@@ -31,13 +32,14 @@ export function createBoxArchetype(
   AutoMovieArchetypeBox.Affordance,
   AutoMovieArchetypeBox.Dimension
 > {
-  const { location, id, sideHandles, flaps, load, rating, build, ...fixed } =
+  const { location, id, sideHandles, flaps, load, rating, build, colors: chosen, ...fixed } =
     params;
   const made = { ...BOX_BUILD, ...build };
+  const colors = { ...BOX_COLORS, ...chosen };
   const { bar } = made;
   const flapped = flaps === undefined
     ? undefined
-    : declareBoxFlaps(made.flapColor);
+    : declareBoxFlaps(colors.flaps);
   const width = { dimension: "width" } as const;
   const height = { dimension: "height" } as const;
   const depth = { dimension: "depth" } as const;
@@ -126,7 +128,7 @@ export function createBoxArchetype(
       },
     },
     parts: [
-      ...declareHollowCarton(flapped !== undefined, made.boardColor),
+      ...declareHollowCarton(flapped !== undefined, colors.board),
       ...(load === undefined
         ? []
         : [
@@ -138,7 +140,7 @@ export function createBoxArchetype(
             },
           ]),
       ...(flapped === undefined ? [] : flapped.parts),
-      ...(bars ? SIDES.flatMap((side) => declareBar(side, bar, made.barColor)) : []),
+      ...(bars ? SIDES.flatMap((side) => declareBar(side, bar, colors.bars)) : []),
     ],
     connections: [
       { parent: { part: null }, child: { part: "box", align: { y: "min" } } },

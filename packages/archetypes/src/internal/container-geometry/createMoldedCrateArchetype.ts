@@ -10,6 +10,7 @@ import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { declareLiftSites } from "../furniture-geometry/declareLiftSites";
 import { MOLDED_CRATE_BUILD } from "./MOLDED_CRATE_BUILD";
+import { MOLDED_CRATE_COLORS } from "./MOLDED_CRATE_COLORS";
 import { SCENIC_CONTAINER_NAMES } from "./SCENIC_CONTAINER_NAMES";
 import { declareScenicSupport } from "./declareScenicSupport";
 import { drawScenicContainer } from "./drawScenicContainer";
@@ -50,6 +51,7 @@ export function createMoldedCrateArchetype(
   const height = { dimension: "height" } as const;
   const mass = { dimension: "mass" } as const;
   const build = { ...MOLDED_CRATE_BUILD, ...params.build };
+  const { crate: color } = { ...MOLDED_CRATE_COLORS, ...params.colors };
   const { hold } = build;
   const breadth = hold.breadth ?? 2 * hold.fromEnd;
   const held = params.handHolds === true;
@@ -79,7 +81,7 @@ export function createMoldedCrateArchetype(
   ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeMoldedCrate.Dimension> => ({
     id,
     shape: { type: "box", width: wall, height: tall, depth: wall },
-    color: build.color,
+    color,
   });
   const belowRim = (down: number) => ({
     operator: "-",
@@ -118,7 +120,7 @@ export function createMoldedCrateArchetype(
       {
         id: "floor",
         shape: { type: "box", width, height: floor, depth },
-        color: build.color,
+        color,
       },
       ...SIDES.flatMap((
         { sign },
@@ -126,7 +128,7 @@ export function createMoldedCrateArchetype(
         {
           id: `rim-x-${sign}`,
           shape: { type: "box", width, height: rail, depth: wall },
-          color: build.color,
+          color,
         },
         {
           id: `rim-z-${sign}`,
@@ -136,7 +138,7 @@ export function createMoldedCrateArchetype(
             height: rail,
             depth: short(depth, 2),
           },
-          color: build.color,
+          color,
         },
         rib(`rib-x-${sign}`, post),
         rib(`rib-z-${sign}`, low),
@@ -150,7 +152,7 @@ export function createMoldedCrateArchetype(
                   height: hold.sill,
                   depth: short(depth, 2),
                 },
-                color: build.color,
+                color,
               } as const,
               // One middle post leaves a hand's room on either side of it.
               rib(`post-z-${sign}`, hold.height),

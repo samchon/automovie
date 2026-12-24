@@ -8,6 +8,7 @@ import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { WORN_PROP_DRAW_UNITS } from "../wearable-geometry/WORN_PROP_DRAW_UNITS";
 import { HAT_BUILD } from "./HAT_BUILD";
+import { HAT_COLORS } from "./HAT_COLORS";
 import { hatPinch } from "./hatPinch";
 import { hatSeat } from "./hatSeat";
 import { hatStyleChoice } from "./hatStyleChoice";
@@ -42,7 +43,8 @@ export function createBeanie(
   const lining = limp ? dome : inside;
   /** Where the dome begins. */
   const root = limp ? 0 : cuff;
-  const look = { color: build.color, surface: "fabric" } as const;
+  const { hat: color } = { ...HAT_COLORS.beanie, ...params.colors };
+  const look = { color, surface: "fabric" } as const;
   return {
     type: "model",
     location: params.location,

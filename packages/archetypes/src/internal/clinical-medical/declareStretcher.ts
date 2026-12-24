@@ -15,6 +15,7 @@ import { placeAt } from "../device-parts/placeAt";
 import { rodPart } from "../device-parts/rodPart";
 import { roundPart } from "../device-parts/roundPart";
 import { CLINICAL_BUILDS } from "./CLINICAL_BUILDS";
+import { CLINICAL_COLORS } from "./CLINICAL_COLORS";
 
 type Dimension = AutoMovieArchetypeClinicalMedical.Dimension;
 
@@ -50,6 +51,7 @@ export function declareStretcher(
   Dimension
 > {
   const build = { ...CLINICAL_BUILDS.stretcher, ...params.build };
+  const colors = { ...CLINICAL_COLORS.stretcher, ...params.colors };
   const length = quantity<Dimension>("length");
   const width = quantity<Dimension>("width");
   const poleDiameter = quantity<Dimension>("poleDiameter");
@@ -102,8 +104,8 @@ export function declareStretcher(
     stands: true,
     parts: [
       sag === undefined
-        ? boxPart<Dimension>("canvas", width, thickness, length, build.canvasColor)
-        : { id: "canvas", shape: slung(0), color: build.canvasColor },
+        ? boxPart<Dimension>("canvas", width, thickness, length, colors.canvas)
+        : { id: "canvas", shape: slung(0), color: colors.canvas },
       ...POLES.flatMap(({ side, sign }) => {
         const x = scaled(0.5 * sign, width);
         return [
@@ -112,14 +114,14 @@ export function declareStretcher(
             radius,
             { x, y: poleY, z: far(-1) },
             { x, y: poleY, z: far(1) },
-            build.poleColor,
+            colors.poles,
             false,
           ),
           roundPart<Dimension>(
             `${side}Sleeve`,
             sum(radius, thickness),
             scaled(build.sleeve, length),
-            build.canvasColor,
+            colors.canvas,
             radius,
           ),
         ];
@@ -131,7 +133,7 @@ export function declareStretcher(
           scaled(build.bar / 2, poleDiameter),
           { x: scaled(-0.5, width), ...at },
           { x: scaled(0.5, width), ...at },
-          build.spreaderColor,
+          colors.spreaders,
           false,
         );
       }),
@@ -140,7 +142,7 @@ export function declareStretcher(
           `${id}Grip`,
           scaled(build.grip / 2, poleDiameter),
           scaled(build.gripLength, handleLength),
-          build.gripColor,
+          colors.grips,
           radius,
         ),
         rodPart<Dimension>(
@@ -148,7 +150,7 @@ export function declareStretcher(
           scaled(build.foot / 2, poleDiameter),
           { x, y: 0, z: footZ },
           { x, y: poleY, z: footZ },
-          build.spreaderColor,
+          colors.spreaders,
           false,
         ),
       ]),

@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { FEEDING_BOTTLE_BUILD } from "../../../internal/container-geometry/FEEDING_BOTTLE_BUILD";
+import { FEEDING_BOTTLE_COLORS } from "../../../internal/container-geometry/FEEDING_BOTTLE_COLORS";
 import { FEEDING_BOTTLE_UNITS } from "../../../internal/container-geometry/FEEDING_BOTTLE_UNITS";
 import { createFeedingBottleArchetype } from "../../../internal/container-geometry/createFeedingBottleArchetype";
 
@@ -68,15 +69,8 @@ export namespace AutoMovieArchetypeFeedingBottle {
     /** The teat, by shares of its own length and width. */
     teat: ITeat;
 
-    /** Color of the barrel, as `#rrggbb`, and how opaque it is, 0 to 1. */
-    barrelColor: string;
+    /** How opaque the barrel is, 0 to 1. */
     barrelOpacity: number;
-
-    /** Color of the milk. */
-    milkColor: string;
-
-    /** Color of the teat. */
-    teatColor: string;
   }
 
   /** The hollow teat. */
@@ -110,6 +104,12 @@ export namespace AutoMovieArchetypeFeedingBottle {
   /** The build of a bottle whose author states none; all of it is authored. */
   export const BUILD: Readonly<IBuild> = FEEDING_BOTTLE_BUILD;
 
+  /** What has a color of its own: the `barrel`, the `milk` and the `teat`. */
+  export type Colored = "barrel" | "milk" | "teat";
+
+  /** The colors where the author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = FEEDING_BOTTLE_COLORS;
+
   /** Scene identity, fixed dimensions, milk and build. */
   export interface IParams extends Record<
     Exclude<Dimension, "milkMass">,
@@ -124,6 +124,9 @@ export namespace AutoMovieArchetypeFeedingBottle {
 
     /** What the bottle is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** Units of each dimension. */

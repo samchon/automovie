@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { CLINICAL_BUILDS } from "../../../internal/clinical-medical/CLINICAL_BUILDS";
+import { CLINICAL_COLORS } from "../../../internal/clinical-medical/CLINICAL_COLORS";
 import { CLINICAL_UNITS } from "../../../internal/clinical-medical/CLINICAL_UNITS";
 import { createClinicalMedicalArchetype } from "../../../internal/clinical-medical/createClinicalMedicalArchetype";
 
@@ -139,6 +140,9 @@ export namespace AutoMovieArchetypeClinicalMedical {
     /** What it is made to, over {@link BUILDS}. */
     build?: Partial<IStethoscopeBuild>;
 
+    /** What differs from {@link COLORS}. */
+    colors?: Readonly<Partial<IColors["stethoscope"]>>;
+
     /** What was measured of the tube's whole cross section; stiff when absent. */
     tube?: IAutoMovieModelLine.IMatter;
   }
@@ -149,6 +153,9 @@ export namespace AutoMovieArchetypeClinicalMedical {
 
     /** What it is made to, over {@link BUILDS}. */
     build?: Partial<ISyringeBuild>;
+
+    /** What differs from {@link COLORS}. */
+    colors?: Readonly<Partial<IColors["syringe"]>>;
   }
 
   /** Parameters of a needle cap. */
@@ -157,6 +164,9 @@ export namespace AutoMovieArchetypeClinicalMedical {
 
     /** What it is made to, over {@link BUILDS}. */
     build?: Partial<INeedleCapBuild>;
+
+    /** What differs from {@link COLORS}. */
+    colors?: Readonly<Partial<IColors["needleCap"]>>;
   }
 
   /** Parameters of a thermometer. */
@@ -165,6 +175,9 @@ export namespace AutoMovieArchetypeClinicalMedical {
 
     /** What it is made to, over {@link BUILDS}. */
     build?: Partial<IThermometerBuild>;
+
+    /** What differs from {@link COLORS}. */
+    colors?: Readonly<Partial<IColors["medicalThermometer"]>>;
   }
 
   /** Parameters of a bandage roll. */
@@ -173,6 +186,9 @@ export namespace AutoMovieArchetypeClinicalMedical {
 
     /** What it is made to, over {@link BUILDS}. */
     build?: Partial<IBandageBuild>;
+
+    /** What differs from {@link COLORS}. */
+    colors?: Readonly<Partial<IColors["bandageRoll"]>>;
   }
 
   /** Parameters of a stretcher. */
@@ -181,6 +197,9 @@ export namespace AutoMovieArchetypeClinicalMedical {
 
     /** What it is made to, over {@link BUILDS}. */
     build?: Partial<IStretcherBuild>;
+
+    /** What differs from {@link COLORS}. */
+    colors?: Readonly<Partial<IColors["stretcher"]>>;
 
     /**
      * How far the middle of the canvas goes down under its patient, in metres; a flat
@@ -208,18 +227,6 @@ export namespace AutoMovieArchetypeClinicalMedical {
 
     /** Where the arms turn back to the ears. */
     bow: IBow;
-
-    /** Colour of the tubing, as `#rrggbb`. */
-    tubeColor: string;
-
-    /** Colour of the chestpiece and the arms, as `#rrggbb`. */
-    metalColor: string;
-
-    /** Colour of the diaphragm, as `#rrggbb`. */
-    diaphragmColor: string;
-
-    /** Colour of the ear tips, as `#rrggbb`. */
-    tipColor: string;
   }
 
   /** A chestpiece, its widths of its diameter. */
@@ -295,24 +302,6 @@ export namespace AutoMovieArchetypeClinicalMedical {
 
     /** Graduations from the barrel's middle, of its length. */
     marks: readonly number[];
-
-    /** Colour of the barrel and its flange, as `#rrggbb`. */
-    barrelColor: string;
-
-    /** Colour of the plunger, as `#rrggbb`. */
-    plungerColor: string;
-
-    /** Colour of the graduations, as `#rrggbb`. */
-    markColor: string;
-
-    /** Colour of the needle's hub, as `#rrggbb`. */
-    hubColor: string;
-
-    /** Colour of the needle, as `#rrggbb`. */
-    needleColor: string;
-
-    /** Colour of the plunger's seal, as `#rrggbb`. */
-    sealColor: string;
   }
 
   /** The shoulder of a barrel, in barrel diameters. */
@@ -352,9 +341,6 @@ export namespace AutoMovieArchetypeClinicalMedical {
 
     /** Thickness of its closed end. */
     end: number;
-
-    /** Colour of the cap, as `#rrggbb`. */
-    color: string;
   }
 
   /** How a thermometer is made. */
@@ -382,21 +368,6 @@ export namespace AutoMovieArchetypeClinicalMedical {
 
     /** Where the fingers close on the case. */
     grip: IGrip;
-
-    /** Colour of the case and its nose, as `#rrggbb`. */
-    caseColor: string;
-
-    /** Colour of the cover, as `#rrggbb`. */
-    coverColor: string;
-
-    /** Colour of the probe, as `#rrggbb`. */
-    probeColor: string;
-
-    /** Colour of the screen, as `#rrggbb`. */
-    screenColor: string;
-
-    /** Colour of the key, as `#rrggbb`. */
-    keyColor: string;
   }
 
   /** The outline of a thermometer's cover. */
@@ -449,9 +420,6 @@ export namespace AutoMovieArchetypeClinicalMedical {
   export interface IBandageBuild {
     /** How far the tail starts behind the roll's middle, of its diameter. */
     under: number;
-
-    /** Colour of the cloth, as `#rrggbb`. */
-    color: string;
   }
 
   /** How a stretcher is made. */
@@ -473,18 +441,6 @@ export namespace AutoMovieArchetypeClinicalMedical {
 
     /** Length of a hand grip, of the handle's. */
     gripLength: number;
-
-    /** Colour of the canvas and its sleeves, as `#rrggbb`. */
-    canvasColor: string;
-
-    /** Colour of the poles, as `#rrggbb`. */
-    poleColor: string;
-
-    /** Colour of the spreaders and the feet, as `#rrggbb`. */
-    spreaderColor: string;
-
-    /** Colour of the hand grips, as `#rrggbb`. */
-    gripColor: string;
   }
 
   /** The build of each kind. */
@@ -499,6 +455,41 @@ export namespace AutoMovieArchetypeClinicalMedical {
 
   /** The builds whose author states none; all of it is authored. */
   export const BUILDS: Readonly<IBuilds> = CLINICAL_BUILDS;
+
+  /** The colors of each kind, as `#rrggbb`. */
+  export interface IColors {
+    /** `metal` is that of the chestpiece and the arms. */
+    stethoscope: { tube: string; metal: string; diaphragm: string; tips: string };
+
+    /** The flange has the `barrel`'s; `marks` are the graduations. */
+    syringe: {
+      barrel: string;
+      plunger: string;
+      marks: string;
+      hub: string;
+      needle: string;
+      seal: string;
+    };
+
+    needleCap: { cap: string };
+
+    /** The nose has the `case`'s. */
+    medicalThermometer: {
+      case: string;
+      cover: string;
+      probe: string;
+      screen: string;
+      key: string;
+    };
+
+    bandageRoll: { cloth: string };
+
+    /** The sleeves have the `canvas`'s and the feet the `spreaders`'. */
+    stretcher: { canvas: string; poles: string; spreaders: string; grips: string };
+  }
+
+  /** The colors where the author states none. */
+  export const COLORS: Readonly<IColors> = CLINICAL_COLORS;
 
   /** Units of every dimension. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =

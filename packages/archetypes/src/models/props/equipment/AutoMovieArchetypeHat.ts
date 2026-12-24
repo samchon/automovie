@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { HAT_BUILD } from "../../../internal/hat-style/HAT_BUILD";
+import { HAT_COLORS } from "../../../internal/hat-style/HAT_COLORS";
 import { HAT_STYLES } from "../../../internal/hat-style/HAT_STYLES";
 import type { WornPropDrawDimension } from "../../../internal/wearable-geometry/WornPropDrawDimension";
 import { createHatArchetype } from "../../../internal/wearable-geometry/createHatArchetype";
@@ -73,6 +74,9 @@ export namespace AutoMovieArchetypeHat {
 
     /** Mass in kilograms. */
     mass: number;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** A hat with a round brim. */
@@ -161,9 +165,6 @@ export namespace AutoMovieArchetypeHat {
 
     /** How far fingers reach in over the brim, in metres. */
     pinch: number;
-
-    /** Colour of the felt, as `#rrggbb`. */
-    color: string;
   }
 
   /** The cut of a cap. */
@@ -192,9 +193,6 @@ export namespace AutoMovieArchetypeHat {
 
     /** The top on which a hand lies flat, over the crown's diameter. */
     palm: number;
-
-    /** Colour of the cloth, as `#rrggbb`. */
-    color: string;
   }
 
   /** One place on the visor's edge. */
@@ -216,13 +214,16 @@ export namespace AutoMovieArchetypeHat {
 
     /** The top on which a hand lies flat, over the crown's diameter. */
     palm: number;
-
-    /** Colour of the knit, as `#rrggbb`. */
-    color: string;
   }
 
   /** The cut that a hat takes where its author states none. Authored. */
   export const BUILD: IBuild = HAT_BUILD;
+
+  /** What has a color of its own: the whole `hat`. */
+  export type Colored = "hat";
+
+  /** The color of each style where the author states none. */
+  export const COLORS: Readonly<Record<Style, Readonly<Record<Colored, string>>>> = HAT_COLORS;
 
   /** How a hat is made up. */
   export type Style = IParams["style"];

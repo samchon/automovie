@@ -11,7 +11,4 @@ export const FACE_MASK_BUILD: Readonly<AutoMovieArchetypeFaceMask.IBuild> = {
   front: 0.5,
   chin: 0.25,
   wire: { lean: 26, spread: 25 },
-  loopColor: "#f4f4f2",
-  pleatColor: "#6ea9c2",
-  wireColor: "#cfd3d6",
 };

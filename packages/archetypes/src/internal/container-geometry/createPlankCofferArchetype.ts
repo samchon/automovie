@@ -8,6 +8,7 @@ import { touching } from "../contact-surfaces/touching";
 import { boxPart } from "../device-parts/boxPart";
 import { placeAt } from "../device-parts/placeAt";
 import { PLANK_COFFER_BUILD } from "./PLANK_COFFER_BUILD";
+import { PLANK_COFFER_COLORS } from "./PLANK_COFFER_COLORS";
 import { SCENIC_CONTAINER_NAMES } from "./SCENIC_CONTAINER_NAMES";
 import { declareScenicSupport } from "./declareScenicSupport";
 import { drawScenicContainer } from "./drawScenicContainer";
@@ -33,6 +34,7 @@ export function createPlankCofferArchetype(
   seed?: number,
 ): Model {
   const build = { ...PLANK_COFFER_BUILD, ...params.build };
+  const colors = { ...PLANK_COFFER_COLORS, ...params.colors };
   const width = quantity<Dimension>("width");
   const depth = quantity<Dimension>("depth");
   const height = quantity<Dimension>("height");
@@ -55,7 +57,7 @@ export function createPlankCofferArchetype(
   };
   const courses = Array.from({ length: build.courses }, (_, index) => ({
     id: `plank-${index}`,
-    color: build.plankColors[index % build.plankColors.length]!,
+    color: colors.planks[index % colors.planks.length]!,
     y: scaled<Dimension>(course * index, height),
   }));
   const walls = courses.flatMap(({ id }) => [
@@ -100,7 +102,7 @@ export function createPlankCofferArchetype(
         between(bodyWidth),
         board,
         between(bodyDepth),
-        build.plankColors[0],
+        colors.planks[0],
       ),
       ...CORNERS.map(({ id }) =>
         boxPart<Dimension>(
@@ -108,7 +110,7 @@ export function createPlankCofferArchetype(
           board,
           difference(scaled(body, height), board),
           board,
-          build.lidColor,
+          colors.lid,
         ),
       ),
       boxPart<Dimension>(
@@ -116,7 +118,7 @@ export function createPlankCofferArchetype(
         width,
         scaled(build.lid, height),
         depth,
-        build.lidColor,
+        colors.lid,
       ),
       ...barrels.map(
         ({ id }): Model["parts"][number] => ({
@@ -126,7 +128,7 @@ export function createPlankCofferArchetype(
             radius: scaled(barrel, depth),
             height: scaled(build.barrelLength, width),
           },
-          color: build.ironColor,
+          color: colors.hinges,
           surface: "iron",
         }),
       ),

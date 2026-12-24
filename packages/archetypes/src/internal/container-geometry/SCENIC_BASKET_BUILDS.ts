@@ -15,15 +15,10 @@ export const SCENIC_BASKET_BUILDS: AutoMovieArchetypeScenicBasket.IBuilds = {
     lip: 0.06,
     slack: 0.03,
     lift: 0.25,
-    footColor: "#a87947",
-    bodyColor: "#c49a61",
-    lidColor: "#b58a50",
   },
   woodenFishBasket: {
     floorWidth: 0.62,
     wall: 0.12,
     floor: 0.1,
-    floorColor: "#806342",
-    panelColors: ["#a68752", "#967744"],
   },
 };

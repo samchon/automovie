@@ -5,6 +5,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import type { IBagFittings } from "./IBagFittings";
+import type { IBagMade } from "./IBagMade";
 
 /**
  * A zip track along the top, its pull sliding from one end to the other.
@@ -14,7 +15,7 @@ import type { IBagFittings } from "./IBagFittings";
  *   lies on the side of the seam that stays.
  */
 export function declareBagZip(
-  build: AutoMovieArchetypeBag.IBuild,
+  build: IBagMade,
   aside: number,
 ): IBagFittings {
   const { radius, reach } = build.zip;
@@ -37,7 +38,7 @@ export function declareBagZip(
           from: { part: null, offset: { x: start, y, z } },
           to: { part: null, offset: { x: end, y, z } },
         },
-        color: build.trimColor,
+        color: build.colors.trim,
       },
       {
         id: "zip-pull",
@@ -54,7 +55,7 @@ export function declareBagZip(
             },
           },
         },
-        color: build.metalColor,
+        color: build.colors.metal,
       },
     ],
     connections: [],

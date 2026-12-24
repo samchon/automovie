@@ -10,6 +10,7 @@ import type {
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { BAG_BUILDS } from "../../../internal/container-geometry/BAG_BUILDS";
+import { BAG_COLORS } from "../../../internal/container-geometry/BAG_COLORS";
 import { BAG_FORMS } from "../../../internal/container-geometry/BAG_FORMS";
 import { BAG_GROSS_LIMITS } from "../../../internal/container-geometry/BAG_GROSS_LIMITS";
 import { BAG_HANDLE } from "../../../internal/container-geometry/BAG_HANDLE";
@@ -100,24 +101,6 @@ export namespace AutoMovieArchetypeBag {
 
     /** The forks of a suitcase's wheels. */
     fork: IFork;
-
-    /** Color of the bag's body and lid, as `#rrggbb`. */
-    coverColor: string;
-
-    /** Color of the handles and straps. */
-    webbingColor: string;
-
-    /** Color of a suitcase's pull bar and tires and of a zip's track. */
-    trimColor: string;
-
-    /** Color of the pull bar's posts, a wheel's pin and a zip's pull. */
-    metalColor: string;
-
-    /** Color of the arms of a wheel's fork. */
-    forkColor: string;
-
-    /** Color of a tote's pocket. */
-    pocketColor: string;
   }
 
   /** A retracted telescopic handle. */
@@ -267,6 +250,21 @@ export namespace AutoMovieArchetypeBag {
 
   /** The build of a bag whose author states none; all of it is authored. */
   export const BUILDS: Readonly<Record<Kind, IBuild>> = BAG_BUILDS;
+
+  /**
+   * What has a color of its own:
+   *
+   * - `cover`: the body and the lid.
+   * - `webbing`: the handles and straps.
+   * - `trim`: a pull bar, the tires and a zip's track.
+   * - `metal`: the pull bar's posts, a wheel's pin and a zip's pull.
+   * - `forks`: the arms that hold the wheels.
+   * - `pocket`: a tote's pocket.
+   */
+  export type Colored = "cover" | "webbing" | "trim" | "metal" | "forks" | "pocket";
+
+  /** The colors of each kind where the author states none; a bag without a kind has a tote's. */
+  export const COLORS: Readonly<Record<Kind, Readonly<Record<Colored, string>>>> = BAG_COLORS;
 
   /**
    * The kinds of bag:
@@ -694,6 +692,9 @@ export namespace AutoMovieArchetypeBag {
 
     /** What the bag is made to, over the kind's {@link BUILDS}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /**
      * What was measured of the whole cross section of its handle's and straps' webbing.

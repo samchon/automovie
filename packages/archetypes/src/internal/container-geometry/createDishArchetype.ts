@@ -4,6 +4,7 @@ import type { AutoMovieArchetypeVessel } from "../../models/props/container/Auto
 import { touching } from "../contact-surfaces/touching";
 import type { IVesselInputs } from "./IVesselInputs";
 import { VESSEL_BUILDS } from "./VESSEL_BUILDS";
+import { VESSEL_COLORS } from "./VESSEL_COLORS";
 import { declareVesselWell } from "./declareVesselWell";
 import { drawVessel } from "./drawVessel";
 
@@ -44,7 +45,8 @@ export function createDishArchetype(
     ...VESSEL_BUILDS[kind],
     ...params.build,
   };
-  const well = declareVesselWell(build);
+  const { body } = { ...VESSEL_COLORS[kind], ...params.colors };
+  const well = declareVesselWell(build, body);
   return {
     type: "model",
     location: params.location,

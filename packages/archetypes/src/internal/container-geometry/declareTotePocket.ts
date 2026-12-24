@@ -6,13 +6,14 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import type { IBagFittings } from "./IBagFittings";
+import type { IBagMade } from "./IBagMade";
 
 /**
  * An open tote's zipped pocket: a panel on the front wall, the zip's track along
  * the panel's upper edge and its pull hanging down in front of the panel.
  */
 export function declareTotePocket(
-  build: AutoMovieArchetypeBag.IBuild,
+  build: IBagMade,
 ): IBagFittings {
   const { pocket } = build;
   const { radius } = build.zip;
@@ -35,7 +36,7 @@ export function declareTotePocket(
           height: scaled(pocket.height, height),
           depth: 2 * radius,
         },
-        color: build.pocketColor,
+        color: build.colors.pocket,
       },
       {
         id: "zip-track",
@@ -45,7 +46,7 @@ export function declareTotePocket(
           from: { part: null, offset: { x: start, y, z } },
           to: { part: null, offset: { x: end, y, z } },
         },
-        color: build.trimColor,
+        color: build.colors.trim,
       },
       {
         id: "zip-pull",
@@ -58,7 +59,7 @@ export function declareTotePocket(
             offset: { x: start, y: difference(y, pull), z: front },
           },
         },
-        color: build.metalColor,
+        color: build.colors.metal,
       },
     ],
     connections: [

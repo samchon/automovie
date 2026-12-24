@@ -13,7 +13,6 @@ export const POUR_VESSEL_BUILDS: AutoMovieArchetypePourVessel.IBuilds = {
     loop: 0.034,
     opening: 0.026,
     spout: { reach: 0, shoulder: 0.45 },
-    color: "#ece2c9",
   },
   pitcher: {
     wall: 0.006,
@@ -23,6 +22,5 @@ export const POUR_VESSEL_BUILDS: AutoMovieArchetypePourVessel.IBuilds = {
     loop: 0.066,
     opening: 0.03,
     spout: { reach: 0.32, shoulder: 0.45 },
-    color: "#7ca396",
   },
 };

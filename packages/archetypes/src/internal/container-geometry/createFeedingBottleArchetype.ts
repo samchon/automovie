@@ -9,6 +9,7 @@ import { touching } from "../contact-surfaces/touching";
 import { columnDensity } from "../vessel-contents/columnDensity";
 import { contentsOf } from "../vessel-contents/contentsOf";
 import { FEEDING_BOTTLE_BUILD } from "./FEEDING_BOTTLE_BUILD";
+import { FEEDING_BOTTLE_COLORS } from "./FEEDING_BOTTLE_COLORS";
 import { FEEDING_BOTTLE_UNITS } from "./FEEDING_BOTTLE_UNITS";
 
 /** A hollow round plastic bottle, with milk in it or empty, under a hollow teat. */
@@ -19,9 +20,10 @@ export function createFeedingBottleArchetype(
   AutoMovieArchetypeFeedingBottle.Affordance,
   Dimension
 > {
-  const { location, id, build: made, milk: poured, ...fixed } = params;
+  const { location, id, build: made, colors: chosen, milk: poured, ...fixed } = params;
   const milk = poured?.level === 0 ? undefined : poured;
   const build = { ...FEEDING_BOTTLE_BUILD, ...made };
+  const colors = { ...FEEDING_BOTTLE_COLORS, ...chosen };
   const { wall, neck, teat } = build;
   const height = quantity<Dimension>("height");
   const diameter = quantity<Dimension>("diameter");
@@ -44,7 +46,7 @@ export function createFeedingBottleArchetype(
       : contentsOf<Dimension>({
           id: "milkRoom",
           shape: { type: "cylinder", radius: inner, height: hollow },
-          color: build.milkColor,
+          color: colors.milk,
           on: { part: "barrel", align: { y: "min" }, offset: { y: 2 * wall } },
           share: milk.level,
           density: columnDensity<Dimension>(
@@ -117,7 +119,7 @@ export function createFeedingBottleArchetype(
             { y: barrel, outer, inner: mouth },
           ],
         },
-        color: build.barrelColor,
+        color: colors.barrel,
         opacity: build.barrelOpacity,
         mass:
           milk === undefined
@@ -143,7 +145,7 @@ export function createFeedingBottleArchetype(
             },
           ],
         },
-        color: build.teatColor,
+        color: colors.teat,
         mass: teatMass,
       },
     ],

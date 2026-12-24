@@ -8,4 +8,5 @@ export interface IVesselInputs extends Partial<
   id?: string;
   sizes?: "published" | "specimen";
   model?: AutoMovieArchetypeVessel.Model;
+  colors?: Readonly<Partial<Record<"body", string>>>;
 }

@@ -17,6 +17,7 @@ import { placeAt } from "../device-parts/placeAt";
 export function declareVesselLid(
   build: AutoMovieArchetypeVessel.ILidBuild,
   wall: number,
+  colors: Readonly<Record<"lid" | "knob", string>>,
   rim: IAutoMovieModelDeclaration.IBind<number, Dimension> = quantity<Dimension>("height"),
 ): Required<
   Pick<Model, "parts" | "connections" | "joints" | "relations" | "sites">
@@ -35,7 +36,7 @@ export function declareVesselLid(
       {
         id: "lid",
         shape: { type: "cylinder", radius, height: plate },
-        color: build.color,
+        color: colors.lid,
       },
       {
         id: "lid-lip",
@@ -47,10 +48,10 @@ export function declareVesselLid(
             inner: difference<Dimension>(outer, plate),
           })),
         },
-        color: build.color,
+        color: colors.lid,
       },
-      post("lid-stem", knob.diameter / 2, knob.stem, build.knobColor),
-      post("lid-knob", knob.diameter, knob.height, build.knobColor),
+      post("lid-stem", knob.diameter / 2, knob.stem, colors.knob),
+      post("lid-knob", knob.diameter, knob.height, colors.knob),
     ],
     connections: [
       placeAt<Dimension>("lid", { y: rim }, { y: "min" }),

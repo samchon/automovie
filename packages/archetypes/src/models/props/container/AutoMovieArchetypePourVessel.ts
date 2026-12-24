@@ -5,6 +5,7 @@ import type {
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { POUR_VESSEL_BUILDS } from "../../../internal/container-geometry/POUR_VESSEL_BUILDS";
+import { POUR_VESSEL_COLORS } from "../../../internal/container-geometry/POUR_VESSEL_COLORS";
 import { POUR_VESSEL_MODELS } from "../../../internal/container-geometry/POUR_VESSEL_MODELS";
 import { createPourVesselArchetype } from "../../../internal/container-geometry/createPourVesselArchetype";
 
@@ -102,9 +103,6 @@ export namespace AutoMovieArchetypePourVessel {
 
     /** The spout at `+Z`; a cup has none. */
     spout: ISpout;
-
-    /** Color of the vessel, as `#rrggbb`. */
-    color: string;
   }
 
   /** How the rim is drawn out into a spout. */
@@ -121,6 +119,12 @@ export namespace AutoMovieArchetypePourVessel {
 
   /** The builds of vessels whose author states none; all of it is authored. */
   export const BUILDS: Readonly<IBuilds> = POUR_VESSEL_BUILDS;
+
+  /** What has a color of its own: the `vessel`. {@link IContents} states that of what stands in it. */
+  export type Colored = "vessel";
+
+  /** The color of each kind where the author states none. */
+  export const COLORS: Readonly<Record<Kind, Readonly<Record<Colored, string>>>> = POUR_VESSEL_COLORS;
 
   /** What stands in a vessel. */
   export interface IContents {
@@ -179,6 +183,9 @@ export namespace AutoMovieArchetypePourVessel {
 
     /** What the vessel is made to, over {@link BUILDS}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** What stands in it. Absent, it is empty. */
     contents?: IContents;

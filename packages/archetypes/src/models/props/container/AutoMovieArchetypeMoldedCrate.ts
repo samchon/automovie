@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import { MOLDED_CRATE_BUILD } from "../../../internal/container-geometry/MOLDED_CRATE_BUILD";
+import { MOLDED_CRATE_COLORS } from "../../../internal/container-geometry/MOLDED_CRATE_COLORS";
 import { createMoldedCrateArchetype } from "../../../internal/container-geometry/createMoldedCrateArchetype";
 import type { AutoMovieArchetypeScenicContainer } from "./AutoMovieArchetypeScenicContainer";
 
@@ -62,9 +63,6 @@ export namespace AutoMovieArchetypeMoldedCrate {
 
     /** The openings of the side walls, which {@link IParams.handHolds} makes. */
     hold: IHold;
-
-    /** Color of the crate, as `#rrggbb`. */
-    color: string;
   }
 
   /** An opening under a side rim for two hands, metres. */
@@ -85,6 +83,12 @@ export namespace AutoMovieArchetypeMoldedCrate {
   /** The build of a crate whose author states none; all of it is authored. */
   export const BUILD: Readonly<IBuild> = MOLDED_CRATE_BUILD;
 
+  /** What has a color of its own: the whole `crate`. */
+  export type Colored = "crate";
+
+  /** The color where the author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = MOLDED_CRATE_COLORS;
+
   /** Optional scene ID, outside sizes, mass and build. */
   export interface IParams extends AutoMovieArchetypeScenicContainer.IBase {
     /**
@@ -97,6 +101,9 @@ export namespace AutoMovieArchetypeMoldedCrate {
 
     /** What the crate is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /**
      * Opens each side wall under its rim for two hands, over a sill, and adds

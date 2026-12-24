@@ -12,6 +12,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import type { IBagFittings } from "./IBagFittings";
+import type { IBagMade } from "./IBagMade";
 
 type Dimension = AutoMovieArchetypeBag.Dimension;
 type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
@@ -32,7 +33,7 @@ const ARMS = [
  * the two arms of a fork that stands out of the case.
  */
 export function declareBagWheels(
-  build: AutoMovieArchetypeBag.IBuild,
+  build: IBagMade,
 ): IBagFittings {
   const { fork } = build;
   const radius = scaled<Dimension>(0.5, quantity("wheelDiameter"));
@@ -62,7 +63,7 @@ export function declareBagWheels(
             station(1, fork.shoulder),
           ],
         },
-        color: build.trimColor,
+        color: build.colors.trim,
       },
       {
         id: `${wheel.id}-axle`,
@@ -89,7 +90,7 @@ export function declareBagWheels(
             },
           },
         },
-        color: build.metalColor,
+        color: build.colors.metal,
       },
       ...ARMS.map(
         (arm): Node<IAutoMovieModelElement> => ({
@@ -100,7 +101,7 @@ export function declareBagWheels(
             height: scaled(fork.height, radius),
             depth: scaled(fork.length, radius),
           },
-          color: build.forkColor,
+          color: build.colors.forks,
         }),
       ),
     ]),
@@ -135,13 +136,14 @@ export function declareBagWheels(
         wheel,
       ): Node<IAutoMovieModelJoint<AutoMovieArchetypeBag.Affordance>> => ({
         id: wheel.joint,
-        kind: "wheel",
+        kind: "hinge",
         at: {
           part: null,
           offset: { x: centre(wheel.sign), y: radius, z },
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         travel: 360,
+        reverse: 360,
         rollingRadius: radius,
         strength: FREE_AXLE,
         carries: [wheel.id],

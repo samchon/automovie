@@ -19,7 +19,7 @@ const equipment = (
   kind: AutoMovieArchetypeClinicalMedical.Kind,
   dimensions: Omit<
     AutoMovieArchetypeClinicalMedical.IStethoscopeParams & { sag?: number },
-    "location" | "kind" | "build"
+    "location" | "kind" | "build" | "colors"
   >,
 ): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeClinicalMedical.create({

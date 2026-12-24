@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import { CARGO_POD_BUILD } from "../../../internal/container-geometry/CARGO_POD_BUILD";
+import { CARGO_POD_COLORS } from "../../../internal/container-geometry/CARGO_POD_COLORS";
 import { createCargoPodArchetype } from "../../../internal/container-geometry/createCargoPodArchetype";
 import type { AutoMovieArchetypeScenicContainer } from "./AutoMovieArchetypeScenicContainer";
 
@@ -67,15 +68,6 @@ export namespace AutoMovieArchetypeCargoPod {
 
     /** The hatch's grip. */
     handle: IHandle;
-
-    /** Color of the base and of the hatch's grip, as `#rrggbb`. */
-    baseColor: string;
-
-    /** Color of the shell and its hatch. */
-    shellColor: string;
-
-    /** Color of the cap. */
-    capColor: string;
   }
 
   /** The bar a hand opens the hatch by. */
@@ -105,9 +97,21 @@ export namespace AutoMovieArchetypeCargoPod {
   /** The build of a pod whose author states none; it is fictional. */
   export const BUILD: Readonly<IBuild> = CARGO_POD_BUILD;
 
+  /**
+   * What has a color of its own: the `base` with the hatch's grip, the `shell` with
+   * its hatch, and the `cap`.
+   */
+  export type Colored = "base" | "shell" | "cap";
+
+  /** The colors where the author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = CARGO_POD_COLORS;
+
   /** Outside sizes and mass, all of them needed, optional scene ID and build. */
   export interface IParams extends AutoMovieArchetypeScenicContainer.IBase {
     /** What the pod is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 }

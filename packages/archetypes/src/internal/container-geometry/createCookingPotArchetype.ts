@@ -9,6 +9,7 @@ import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { touching } from "../contact-surfaces/touching";
 import { VESSEL_BUILDS } from "./VESSEL_BUILDS";
+import { VESSEL_COLORS } from "./VESSEL_COLORS";
 import { VESSEL_UNITS } from "./VESSEL_UNITS";
 import { declareVesselLid } from "./declareVesselLid";
 import { declareVesselWell } from "./declareVesselWell";
@@ -40,14 +41,15 @@ export function createCookingPotArchetype(
     ...VESSEL_BUILDS[params.kind],
     ...params.build,
   };
+  const colors = { ...VESSEL_COLORS[params.kind], ...params.colors };
   const { handle, sides } = build;
-  const well = declareVesselWell(build);
+  const well = declareVesselWell(build, colors.body);
   const handles: Handles[] = [
-    ...(handle === undefined ? [] : [declareLongHandle(build, handle)]),
-    ...(sides === undefined ? [] : [declareSideHandles(build, sides)]),
+    ...(handle === undefined ? [] : [declareLongHandle(build, handle, colors.handle)]),
+    ...(sides === undefined ? [] : [declareSideHandles(build, sides, colors.handle)]),
   ];
   const lid =
-    params.lid === true ? declareVesselLid(build.lid, build.wall) : undefined;
+    params.lid === true ? declareVesselLid(build.lid, build.wall, colors) : undefined;
   return {
     type: "model",
     location: params.location,
@@ -83,10 +85,11 @@ export function createCookingPotArchetype(
 export function createCookingPotLid(
   params: AutoMovieArchetypeCookingPot.ILidParams,
 ): Model {
-  const { location, id, wall, build, ...fixed } = params;
+  const { location, id, wall, build, colors, ...fixed } = params;
   const lid = declareVesselLid(
     { ...VESSEL_BUILDS.saucepan.lid, ...build },
     wall ?? VESSEL_BUILDS.saucepan.wall,
+    { ...VESSEL_COLORS.saucepan, ...colors },
     0,
   );
   return {
@@ -126,8 +129,9 @@ export function createCookingPotLid(
 function declareLongHandle(
   build: AutoMovieArchetypeVessel.IPotBuild,
   handle: number,
+  color: string,
 ): Handles {
-  const { wall, grip, handleColor } = build;
+  const { wall, grip } = build;
   const at = { part: "wall", align: { x: "max", y: "max" } } as const;
   return {
     parts: [
@@ -139,7 +143,7 @@ function declareLongHandle(
           from: { ...at, offset: { x: -0.5 * wall, y: -grip } },
           to: { ...at, offset: { x: handle, y: -grip } },
         },
-        color: handleColor,
+        color,
       },
     ],
     sites: [
@@ -164,8 +168,9 @@ function declareLongHandle(
 function declareSideHandles(
   build: AutoMovieArchetypeVessel.IPotBuild,
   { bar, stand }: AutoMovieArchetypeVessel.ISideHandles,
+  color: string,
 ): Handles {
-  const { wall, grip, handleColor } = build;
+  const { wall, grip } = build;
   return {
     parts: SIDES.flatMap(
       (
@@ -188,7 +193,7 @@ function declareSideHandles(
               from: { ...at, offset: { x, y: -grip, z: -0.5 * bar } },
               to: { ...at, offset: { x, y: -grip, z: 0.5 * bar } },
             },
-            color: handleColor,
+            color,
           },
           ...ARMS.map(
             (
@@ -218,7 +223,7 @@ function declareSideHandles(
                   },
                   to: { ...at, offset: { x, y: -grip, z } },
                 },
-                color: handleColor,
+                color,
               };
             },
           ),

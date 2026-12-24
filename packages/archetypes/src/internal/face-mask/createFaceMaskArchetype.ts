@@ -55,14 +55,15 @@ export function createFaceMaskArchetype(
     sheet,
     elastic,
     form = FACE_MASK_FORMS[kind ?? "cloth"],
-    color = FACE_MASK_COLORS[kind ?? "cloth"],
+    colors: chosen,
     build,
     ...fixed
   } = params;
-  const { cord, cordDensity, loops, pleats, pleatSpan, bridge, front: level, chin, wire, ...paint } = {
+  const { cord, cordDensity, loops, pleats, pleatSpan, bridge, front: level, chin, wire } = {
     ...FACE_MASK_BUILD,
     ...build,
   };
+  const colors = { ...FACE_MASK_COLORS[kind ?? "cloth"], ...chosen };
   const limp = sheetOf(
     sheet,
     "x",
@@ -120,7 +121,7 @@ export function createFaceMaskArchetype(
         round: true,
         points: [root(sign, loops.upper), back(upper), back(lower), root(sign, loops.lower)],
       },
-      color: paint.loopColor,
+      color: colors.loops,
       density: cordDensity,
       ...cordOf(elastic, ROOTS[id]),
     };
@@ -154,7 +155,7 @@ export function createFaceMaskArchetype(
     bars(
       id,
       scaled(0.5, thickness),
-      paint.pleatColor,
+      colors.pleats,
       [-pleatSpan, -level, level, pleatSpan].map((share) =>
         onFront(scaled(0.5 * share, width), y),
       ),
@@ -169,7 +170,7 @@ export function createFaceMaskArchetype(
             wall: thickness,
             latitude: { from: 0, to: 90 },
           },
-          color,
+          color: colors.shell,
           surface: "fabric",
           ...limp,
         },
@@ -182,7 +183,7 @@ export function createFaceMaskArchetype(
             outer: levels.map(([y, z]) => front(y, z, thickness)),
             inner: levels.map(([y, z]) => front(y, difference(z, thickness), 0)),
           },
-          color,
+          color: colors.shell,
           surface: "fabric",
           ...limp,
         },
@@ -216,7 +217,7 @@ export function createFaceMaskArchetype(
   ).map((place): Anchor => ({ ...place, reach: { y: scaled(0.5, thickness) } }));
   const parts: Node<IAutoMovieModelElement>[] = [
     ...shell,
-    ...bars("noseWire", scaled(0.5, thickness), paint.wireColor, wirePlaces),
+    ...bars("noseWire", scaled(0.5, thickness), colors.wire, wirePlaces),
     loop("loopLeft", 1),
     loop("loopRight", -1),
   ];

@@ -3,10 +3,6 @@ import type { AutoMovieArchetypeClinicalMedical } from "../../models/props/equip
 /** The builds of the equipment. All of it is authored: none was measured. */
 export const CLINICAL_BUILDS: AutoMovieArchetypeClinicalMedical.IBuilds = {
   stethoscope: {
-    tubeColor: "#1c1c1f",
-    metalColor: "#b9bcc2",
-    diaphragmColor: "#e8e9ec",
-    tipColor: "#33363b",
     chest: {
       neck: 0.56,
       bell: 0.76,
@@ -21,12 +17,6 @@ export const CLINICAL_BUILDS: AutoMovieArchetypeClinicalMedical.IBuilds = {
     bow: { out: 0.62, back: 0.55 },
   },
   syringe: {
-    barrelColor: "#dfe8ee",
-    plungerColor: "#c9ccd0",
-    markColor: "#17171a",
-    hubColor: "#2f6fb0",
-    needleColor: "#b9bcc2",
-    sealColor: "#2b2b2e",
     wall: 0.075,
     plate: 0.15,
     shoulder: { rim: 0.05, length: 0.15, width: 0.25 },
@@ -36,13 +26,8 @@ export const CLINICAL_BUILDS: AutoMovieArchetypeClinicalMedical.IBuilds = {
     line: 0.008,
     marks: [-0.2, -0.05, 0.1, 0.25, 0.4],
   },
-  needleCap: { color: "#e27a2c", width: 0.45, bore: 0.34, end: 0.05 },
+  needleCap: { width: 0.45, bore: 0.34, end: 0.05 },
   medicalThermometer: {
-    caseColor: "#e8e9ec",
-    coverColor: "#f4f4f2",
-    probeColor: "#b9bcc2",
-    screenColor: "#9fb8a8",
-    keyColor: "#2f6fb0",
     cover: 0.2,
     plate: { length: 0.97, width: 0.82, corner: 0.2 },
     bevel: 0.15,
@@ -52,12 +37,8 @@ export const CLINICAL_BUILDS: AutoMovieArchetypeClinicalMedical.IBuilds = {
     axis: 0.42,
     grip: { along: -0.2, length: 0.3 },
   },
-  bandageRoll: { color: "#efe9da", under: 0.15 },
+  bandageRoll: { under: 0.15 },
   stretcher: {
-    canvasColor: "#4a6a4a",
-    poleColor: "#8a8f96",
-    spreaderColor: "#55595f",
-    gripColor: "#1c1c1f",
     spreaders: 0.475,
     sleeve: 0.9,
     bar: 0.6,

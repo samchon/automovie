@@ -20,8 +20,9 @@ export function declareVesselWell(
   build: AutoMovieArchetypeVessel.IWellBuild & {
     notches?: AutoMovieArchetypeVessel.INotches;
   },
+  color: string,
 ): IVesselWell {
-  const { wall, floor, foot, color } = build;
+  const { wall, floor, foot } = build;
   const radius = scaled<Dimension>(0.5, quantity<Dimension>("diameter"));
   const height = quantity<Dimension>("height");
   const tall = difference<Dimension>(height, floor);

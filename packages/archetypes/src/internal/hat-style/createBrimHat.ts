@@ -15,6 +15,7 @@ import { touching } from "../contact-surfaces/touching";
 import { WORN_PROP_DRAW_BANDS } from "../wearable-geometry/WORN_PROP_DRAW_BANDS";
 import { WORN_PROP_DRAW_UNITS } from "../wearable-geometry/WORN_PROP_DRAW_UNITS";
 import { HAT_BUILD } from "./HAT_BUILD";
+import { HAT_COLORS } from "./HAT_COLORS";
 import { hatPinch } from "./hatPinch";
 import { hatSeat } from "./hatSeat";
 import { hatStyleChoice } from "./hatStyleChoice";
@@ -62,7 +63,8 @@ export function createBrimHat(
   const seat = difference(height, thickness);
   const inset = difference(rim, build.pinch);
   const lip = scaled(0.5, thickness);
-  const look = { color: build.color, surface: "fabric" } as const;
+  const { hat: color } = { ...HAT_COLORS.brimHat, ...params.colors };
+  const look = { color, surface: "fabric" } as const;
   /** A round of the hat at one height. */
   const round = (y: Amount, radius: Amount) => ({ y, radius, segments: 32 });
   return {

@@ -130,9 +130,32 @@ export namespace AutoMovieArchetypeVessel {
   /** Authored length of a saucepan's handle where a build states none, metres. */
   export const HANDLE: number = VESSEL_HANDLE;
 
-  /** Fixed sRGB body colours indexed by the saved vessel kind. */
-  export const COLORS: Readonly<Record<Kind, string>> =
-    VESSEL_COLORS;
+  /** The colors of a pot, as `#rrggbb`. */
+  export interface IPotColors {
+    /** That of the wall and the floor. */
+    body: string;
+
+    /** That of the handles and their arms. */
+    handle: string;
+
+    /** That of the lid's plate and lip. */
+    lid: string;
+
+    /** That of the lid's knob and its stem. */
+    knob: string;
+  }
+
+  /** The colors of each kind, as `#rrggbb`. */
+  export interface IColors {
+    bowl: Pick<IPotColors, "body">;
+    ashtray: Pick<IPotColors, "body">;
+    saucepan: IPotColors;
+    stockpot: IPotColors;
+    vase: Pick<IPotColors, "body">;
+  }
+
+  /** The colors where the author states none. */
+  export const COLORS: Readonly<IColors> = VESSEL_COLORS;
 
   /**
    * The `edge` opening and physically supported `inside` floor. Bowls, ashtrays
@@ -163,9 +186,6 @@ export namespace AutoMovieArchetypeVessel {
 
     /** The floor's diameter as a share of the rim's. */
     foot: number;
-
-    /** Color of the wall and the floor, as `#rrggbb`. */
-    color: string;
   }
 
   /** The notches a cigarette lies in. */
@@ -210,10 +230,6 @@ export namespace AutoMovieArchetypeVessel {
 
     /** How high the lid lifts. */
     lift: number;
-
-    /** Color of the plate and its lip, as `#rrggbb`, and of the knob. */
-    color: string;
-    knobColor: string;
   }
 
   /**
@@ -229,9 +245,6 @@ export namespace AutoMovieArchetypeVessel {
 
     /** The two side handles; none when absent. */
     sides?: ISideHandles;
-
-    /** Color of the handles and their arms, as `#rrggbb`. */
-    handleColor: string;
 
     lid: ILidBuild;
   }
@@ -305,6 +318,9 @@ export namespace AutoMovieArchetypeVessel {
 
     /** What the vessel is made to, over {@link BUILDS}. */
     build?: Partial<IBuilds[K]>;
+
+    /** What differs from {@link COLORS}. */
+    colors?: Readonly<Partial<IColors[K]>>;
 
     /** Closes a saucepan or a stockpot with its lid. Absent, it is open. */
     lid?: K extends "saucepan" | "stockpot" ? true : never;
