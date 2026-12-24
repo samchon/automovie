@@ -1,0 +1,42 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { AutoMovieKinematicsKeyPassing } from "../../services/AutoMovieKinematicsKeyPassing";
+
+const near = (value: number, wanted: number): void =>
+  assert.ok(Math.abs(value - wanted) < 1e-6, `${value} for ${wanted}`);
+
+const PLAIN = {
+  seconds: null, speed: null, acceleration: 2, braking: 2, jerk: null, tolerance: 1e-6,
+} as const;
+
+describe("The rates at which keys are passed", (): void => {
+  test("a number goes through a key that lies on its way and rests where it turns back or ends", (): void => {
+    for (const side of [1, -1]) {
+      const [first, inner, turn, last] = AutoMovieKinematicsKeyPassing.rates({
+        ...PLAIN, ways: [side, 3 * side, -side], stated: [null, null, null, null],
+      });
+      near(inner!, 2 * side);
+      assert.deepEqual([first, turn, last], [0, 0, 0]);
+    }
+  });
+
+  test("a limit, a stated rate and a later stop hold it back", (): void => {
+    const rates = (props: Partial<AutoMovieKinematicsKeyPassing.IProps>): readonly number[] =>
+      AutoMovieKinematicsKeyPassing.rates({ ...PLAIN, ways: [4, 1], stated: [null, null, null], ...props });
+    near(rates({})[1]!, 2);
+    near(rates({ speed: 1 })[1]!, 1);
+    near(rates({ stated: [null, 0.5, null] })[1]!, 0.5);
+    assert.ok(rates({ jerk: 8 })[1]! < 2);
+    near(rates({ acceleration: null })[1]!, 0);
+  });
+
+  test("more time than it needs slows it down as a whole", (): void => {
+    const rates = (seconds: readonly number[]): number =>
+      AutoMovieKinematicsKeyPassing.rates({ ...PLAIN, seconds, ways: [1, 1], stated: [null, null, null] })[1]!;
+    near(rates([1, 1]), 2);
+    near(rates([2, 2]), 1);
+    // The first way has no time to spare. Its time bends as the square there, so 1e-6 s allow 4e-3.
+    assert.ok(rates([1, 4]) > 2 - 5e-3);
+  });
+});

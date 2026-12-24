@@ -14,6 +14,7 @@ import type { IBaseTrack } from "./IBaseTrack";
 import type { IBaseUse } from "./IBaseUse";
 import type { ICurveKnot } from "./ICurveKnot";
 import type { IPacedWay } from "./IPacedWay";
+import { alongOf } from "./alongOf";
 import { brakeKnots } from "./brakeKnots";
 import { chainCurves } from "./chainCurves";
 import { fadeRate } from "./fadeRate";
@@ -21,6 +22,7 @@ import { fitCurve } from "./fitCurve";
 import { keyWay } from "./keyWay";
 import { knotCurve } from "./knotCurve";
 import { leastWorkFinding } from "./leastWorkFinding";
+import { passSpeeds } from "./passSpeeds";
 import { readKnot } from "./readKnot";
 
 type IPace = AutoMovieResolvedNumbers<IAutoMovieStagingPaceEven | IAutoMovieStagingPaceFastest | IAutoMovieStagingPaceDamped>;
@@ -44,8 +46,9 @@ const ROUNDING: number = AutoMovieGeometryMath.pow(2, -40);
  * Join keys by straight ways on which the time runs by an even, a fastest or a damped pace.
  *
  * Each way from one key to the next is a movement of its own. It begins with the speed that
- * is there and ends with the rate that its key states, or at rest. The time on it is found
- * where that of a path is found. What the speed at the begin has beside the way runs out:
+ * is there and ends with the rate that its key states. Where a key states none, the way goes on
+ * through it at the speed that both ways beside it give, and rests where it turns back and at the last
+ * key. The time on it is found where that of a path is found. What the speed at the begin has beside the way runs out:
  * over the ramp of an even pace, and by the law of a damped one, for which a speed only adds.
  * A fastest pace cannot carry it beside its limits, so what goes the other way first brakes.
  *
@@ -63,6 +66,12 @@ export function timedWay(
   findings: StagedFinding[],
 ): IPacedWay | null {
   const [first, ...rest]: readonly IBaseUse["keys"][number][] = keys;
+  const speeds: readonly number[] = passSpeeds(
+    { kind, limits, tolerance, time },
+    keys,
+    pace,
+    from,
+  );
   const strips: IAutoMovieStagedCurve[] = [];
   const zeros: readonly number[] = first!.value.map((): number => 0);
   let state: ICurveKnot = {
@@ -90,7 +99,7 @@ export function timedWay(
     return null;
   };
 
-  for (const key of rest) {
+  for (const [index, key] of rest.entries()) {
     let way = keyWay(kind, state.value, key.value);
     let start: number = alongOf(state.rate, way.read(0).slope);
     let beside: readonly number[] = state.rate.map(
@@ -131,7 +140,11 @@ export function timedWay(
 
     const seconds: number = key.second - state.second;
     const ends: readonly number[] = way.read(1).slope;
-    const end: number = key.rate === null ? 0 : alongOf(key.rate, ends);
+    const end: number = key.rate !== null
+      ? alongOf(key.rate, ends)
+      : way.size === 0
+        ? 0
+        : speeds[index + 1]! / way.size;
     if (
       end < 0 ||
       (way.size === 0 &&
@@ -194,7 +207,9 @@ export function timedWay(
       value: key.value,
       rate: ends.map((slope: number): number => end * slope),
     };
-    const fades: number = pace.type === "even" ? pace.ramp : seconds;
+    const fades: number = pace.type === "even"
+      ? Math.min(pace.ramp, seconds)
+      : seconds;
     const fade = (after: number): readonly [way: number, rate: number] => {
       if (pace.type === "damped") {
         const turn: number = 2 * Math.PI * pace.frequency * after;
@@ -271,17 +286,6 @@ export function timedWay(
     end: state,
     last,
   };
-}
-
-/** Tell how fast a rate goes along a way, as a share of it per second. Beside a way of no length there is none. */
-function alongOf(rate: readonly number[], slope: readonly number[]): number {
-  const square: number = slope.reduce(
-    (sum: number, one: number): number => sum + one * one,
-    0,
-  );
-  return square === 0
-    ? 0
-    : rate.reduce((sum: number, one: number, c: number): number => sum + one * slope[c]!, 0) / square;
 }
 
 /** Metres, degrees or units that a rate goes per second. */
