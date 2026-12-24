@@ -44,8 +44,6 @@ The rest was written afterwards and was not run. It covers cycles until a moment
 
 `readStaging.test.ts` asks what is given beside a fault: the rest of the staging, the causes of what follows, the places in the declaration, one pass, the origin of the world, both of two wishes that disagree, and an assumed error. It also puts a wrong value in each place of two stagings of unlike rigs, one at a time, and asks for an answer that tells it. It was not run.
 
-The public function still returns no value beside an error. The compiler has to take one first. Repair: take the value there, then return it here.
-
 These possible requests are told and left out:
 
 - A place on a ball or a round side beside a site whose normal leans against the surface. Declare the site along the normal.

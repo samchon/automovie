@@ -62,15 +62,14 @@ export namespace AutoMovieKinematicsStagingReading {
    * statements that exclude each other the first one counts. The rest is read as if it
    * had been declared so, and its text is the `staging` of the value. All faults are
    * returned together, in the author's order and at their places in the declaration. A
-   * fault that follows from what was left out names it as its cause.
+   * fault that follows from what was left out names it as its cause. The value is `null`
+   * only when no body is left.
    *
    * The cost grows with the occurrences of the statements. A staging with faults is
    * read again after each round of them.
    */
-  export function read(props: IProps): IAutoMovieStagingResult<IAutoMovieResolvedStaging> {
-    // The compiler still drops what a failure brings, so it gets none yet.
-    const answer = readStaging(props);
-    return answer.success ? answer : { ...answer, value: null };
+  export function read(props: IProps): IAutoMovieStagingResult<IAutoMovieResolvedStaging, IAutoMovieResolvedStaging | null> {
+    return readStaging(props);
   }
 
   /** What is asked about a place. */
