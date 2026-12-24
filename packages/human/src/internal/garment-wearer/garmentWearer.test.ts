@@ -99,14 +99,41 @@ it("keeps anatomical arcs on a translated torso facing along +X", () => {
   const center = { x: 2, y: 0.5, z: 3 };
   const leftUpperLeg = { x: 2, y: 0.15, z: 2.9 };
   const rightUpperLeg = { x: 2, y: 0.16, z: 3.1 };
-  const result = Wearer.section({ positions, indices, joints: { leftUpperLeg, rightUpperLeg } }, center);
+  const pairs = [["leftUpperLeg", "rightUpperLeg"]] as const;
+  const result = Wearer.section({ positions, indices, joints: { leftUpperLeg, rightUpperLeg }, pairs }, center);
   assert.ok(result.success);
   assert.ok(nclose(result.value.frontLeft, 0.32, 1e-12));
   assert.ok(nclose(result.value.frontRight, 0.22, 1e-12));
   assert.ok(nclose(result.value.backLeft, 0.28, 1e-12));
   assert.ok(nclose(result.value.backRight, 0.18, 1e-12));
   for (const joints of [{ leftUpperLeg }, { leftUpperLeg, rightUpperLeg: leftUpperLeg }])
-    assert.ok(!Wearer.section({ positions, indices, joints }, center).success);
+    assert.ok(!Wearer.section({ positions, indices, joints, pairs }, center).success);
+});
+
+it("faces a cut across the nearest pair of joints, whatever the wearer calls them", () => {
+  // The hips lie along X and the elbows along Z, as in a body turned at its waist.
+  const positions: number[] = [];
+  const indices: number[] = [];
+  for (const y of [0, 1]) positions.push(-0.1, y, -0.08, 0.2, y, -0.08, 0.2, y, 0.12, -0.1, y, 0.12);
+  for (let i: number = 0; i < 4; ++i) {
+    const j: number = (i + 1) % 4;
+    indices.push(i, i + 4, j, j, i + 4, j + 4);
+  }
+  const wearer: IAutoMovieGarmentWearer = {
+    positions, indices,
+    joints: {
+      nearHip: { x: 0.1, y: 0.1, z: 0 }, offHip: { x: -0.1, y: 0.1, z: 0 },
+      nearElbow: { x: 0, y: 0.9, z: -0.05 }, offElbow: { x: 0, y: 0.9, z: 0.05 },
+    },
+    pairs: [["nearHip", "offHip"], ["nearElbow", "offElbow"]],
+  };
+  const low = Wearer.section(wearer, { x: 0, y: 0.2, z: 0 });
+  const high = Wearer.section(wearer, { x: 0, y: 0.8, z: 0 });
+  assert.ok(low.success && high.success);
+  assert.ok(nclose(low.value.frontLeft, 0.32, 1e-12));
+  // Up there +X is in front and -Z on the left.
+  assert.ok(nclose(high.value.frontLeft, 0.28, 1e-12));
+  assert.ok(nclose(high.value.backRight, 0.22, 1e-12));
 });
 
 it("closes a split waist only over a declared seam on both sides of the cut", () => {

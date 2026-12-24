@@ -12,32 +12,35 @@ import type {
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 
 /**
- * The level direction to the wearer's left, across a pair of joints.
+ * The level direction to the wearer's left, across a pair of its joints, or `+X`
+ * for a wearer that states no pair.
  *
- * @param center A place whose nearest pair counts. Without it the hips do.
+ * @param center A place whose nearest pair counts. Without it the first pair does.
  */
 export function garmentLeftAxis(
-  joints: IAutoMovieGarmentWearer["joints"],
+  { joints, pairs = [] }: Pick<IAutoMovieGarmentWearer, "joints" | "pairs">,
   center?: IAutoMovieVector3,
 ): IAutoMovieResult<IAutoMovieVector3, IAutoMovieGeometryError, null> {
-  if (!Object.keys(joints).length)
-    return { success: true, value: { x: 1, y: 0, z: 0 } };
-  let [left, right] = [joints.leftUpperLeg, joints.rightUpperLeg];
-  let name: string = "hip";
-  const { leftUpperArm, rightUpperArm } = joints;
-  if (
-    center && leftUpperArm && rightUpperArm &&
-    (!left || !right ||
-      apart(center, leftUpperArm, rightUpperArm) < apart(center, left, right))
-  )
-    [left, right, name] = [leftUpperArm, rightUpperArm, "shoulder"];
-  if (left && right) {
+  if (!pairs.length) return { success: true, value: { x: 1, y: 0, z: 0 } };
+  let found: readonly [IAutoMovieVector3, IAutoMovieVector3] | undefined;
+  let least: number = Infinity;
+  for (const [a, b] of pairs) {
+    const left: IAutoMovieVector3 | undefined = joints[a];
+    const right: IAutoMovieVector3 | undefined = joints[b];
+    if (!left || !right) continue;
+    const far: number = center ? apart(center, left, right) : 0;
+    if (found && !(far < least)) continue;
+    found = [left, right];
+    least = far;
+  }
+  if (found) {
+    const [left, right] = found;
     const x: number = left.x - right.x;
     const z: number = left.z - right.z;
     const scale: number = Math.max(Math.abs(x), Math.abs(z));
     // A projected span smaller than the binary64 roundoff of rotating
     // the full span cannot distinguish yaw from a vertical alignment.
-    // Detects arithmetic overflow in the projected hip/shoulder span.
+    // Detects arithmetic overflow in the projected span of the pair.
     if (
       scale > 16 * Number.EPSILON * Math.abs(left.y - right.y) &&
       scale < Infinity
@@ -50,10 +53,10 @@ export function garmentLeftAxis(
     }
   }
   return refuseGeometry("measurement", "Cannot orient the section from the supplied landmarks.", {
-    path: "joints",
-    value: { left, right },
+    path: "pairs",
+    value: found ?? pairs,
     expected: "Two finite joint centres with distinct horizontal projections.",
-    fix: `Supply both ${name} centres in the surface frame.`,
+    fix: "Supply both joints of a pair in the surface frame.",
   });
 }
 

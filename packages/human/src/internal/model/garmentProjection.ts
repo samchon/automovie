@@ -1,5 +1,5 @@
 import { AutoMovieGeometryBinary64Operations } from "@automovie/geometry";
-import type { IAutoMovieGarmentStretchSet } from "@automovie/interface";
+import type { IAutoMovieGarmentCoverage } from "@automovie/interface";
 
 /**
  * Project one cloth triangle along a skin face normal. The side of an edge
@@ -11,7 +11,7 @@ import type { IAutoMovieGarmentStretchSet } from "@automovie/interface";
 export function garmentProjection(
   skin: readonly number[],
   cloth: readonly number[],
-  range: IAutoMovieGarmentStretchSet.ICoverage["standoff"],
+  range: IAutoMovieGarmentCoverage["standoff"],
 ): { planes: Point[]; possible?: Point[] } | null {
   const grid: bigint[] = AutoMovieGeometryBinary64Operations.finiteBinary64Grid(
     [...skin, ...cloth, range.minimum, range.maximum],

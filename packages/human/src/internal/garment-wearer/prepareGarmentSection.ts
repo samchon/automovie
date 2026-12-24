@@ -5,7 +5,6 @@ import {
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieGarmentSection,
   IAutoMovieGarmentWearer,
   IAutoMovieGeometryError,
@@ -32,6 +31,7 @@ export function prepareGarmentSection(
   if (indices.length % 3 || wearer.positions.length % 3)
     return (center) => refuseGarmentWearer("center", center, "Invalid measurement frame or triangle layout.");
   const joints: IAutoMovieGarmentWearer["joints"] = structuredClone(wearer.joints);
+  const pairs: IAutoMovieGarmentWearer["pairs"] = structuredClone(wearer.pairs);
   const segments: ISegment[] = [];
   for (const [name, rotation] of Object.entries(wearer.orientation ?? {})) {
     if (!rotation) continue;
@@ -44,7 +44,7 @@ export function prepareGarmentSection(
       );
     }
     segments.push({
-      joint: joints[name as AutoMovieHumanoidBone],
+      joint: joints[name],
       frame: turn(rotation),
     });
   }
@@ -63,7 +63,7 @@ export function prepareGarmentSection(
       least = far;
     }
     if (found) return { success: true, value: found.frame };
-    const axis = garmentLeftAxis(joints, center);
+    const axis = garmentLeftAxis({ joints, ...(pairs && { pairs }) }, center);
     if (!axis.success) return axis;
     const left: IAutoMovieVector3 = axis.value;
     return {

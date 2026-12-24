@@ -1,7 +1,6 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieGarmentDeclaration,
-  IAutoMovieGarmentStretchSet,
   IAutoMovieHumanUnderwear,
 } from "@automovie/interface";
 
@@ -34,21 +33,22 @@ export function declareUnderwear(
   location: IAutoMovieCompilerLocation | undefined,
   params: Underwear.IParams,
   underwear: IAutoMovieHumanUnderwear,
-): IAutoMovieGarmentStretchSet {
+): Underwear.ISet {
   const { bottom, top, color } = underwear;
   const layers = [bottom, top].flatMap((name) =>
     name === "none"
       ? []
       : [
           {
-            name,
+            id: name,
+            location,
             color,
             garment: GARMENTS[name](location, params),
-            support: params.support,
+            ...params.support,
           },
         ],
   );
-  const chosen = new Set<string>(layers.map(({ name }) => name));
+  const chosen = new Set<string>(layers.map(({ id }) => id));
   return {
     layers,
     coverage: {

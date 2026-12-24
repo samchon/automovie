@@ -1,6 +1,6 @@
-import type { IAutoMovieGarmentStretchSet } from "@automovie/interface";
+import type { IAutoMovieGarmentCoverage } from "@automovie/interface";
 
-type Place = readonly IAutoMovieGarmentStretchSet.Joint[];
+type Place = readonly string[];
 
 const HIPS: Place = ["leftUpperLeg", "rightUpperLeg"];
 const SHOULDERS: Place = ["leftUpperArm", "rightUpperArm"];
@@ -18,7 +18,7 @@ const KNEES: Place = ["leftLowerLeg", "rightLowerLeg"];
  * The least standoff keeps an opaque layer separable from the skin at the depth
  * precision of a delivered picture. The most bounds a fitted stretch layer.
  */
-export const UNDERWEAR_COVERAGE: IAutoMovieGarmentStretchSet["coverage"] = {
+export const UNDERWEAR_COVERAGE: IAutoMovieGarmentCoverage = {
   regions: [
     {
       name: "chest",

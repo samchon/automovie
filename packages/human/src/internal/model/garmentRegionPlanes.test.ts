@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 
-import type { IAutoMovieGarmentStretchSet } from "@automovie/interface";
+import type { IAutoMovieGarmentCoverage } from "@automovie/interface";
 import { test } from "vitest";
 
 import { garmentRegionPlanes } from "./garmentRegionPlanes";
 
-type IBound = IAutoMovieGarmentStretchSet.IBound;
+type IBound = IAutoMovieGarmentCoverage.IBound;
 
 const joints: Parameters<typeof garmentRegionPlanes>[0] = {
   leftUpperLeg: { x: 0, y: 1, z: -0.1 },

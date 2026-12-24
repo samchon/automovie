@@ -10,6 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieHumanGarmentWearer as Wearer } from "../../generation/body/measurement/AutoMovieHumanGarmentWearer";
+import { HUMAN_GARMENT_PAIRS } from "./HUMAN_GARMENT_PAIRS";
 import { garmentWearerOwners } from "./garmentWearerOwners";
 import { garmentWearerSection } from "./garmentWearerSection";
 import { measureGarmentWearer } from "./measureGarmentWearer";
@@ -54,6 +55,7 @@ export function garmentWearer(
     positions,
     indices,
     joints: landmarks,
+    pairs: HUMAN_GARMENT_PAIRS,
     orientation: Object.fromEntries(segments.map(({ bone }) => [bone, Q.identity()])),
     ...(physicalVertices === undefined ? {} : { physicalVertices }),
     accepts: (i: number): boolean => allowed[skin.coordinates[i * 3]!] === true,

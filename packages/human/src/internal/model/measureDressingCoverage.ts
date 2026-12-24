@@ -1,7 +1,7 @@
 import { AutoMovieGeometryMeshQueryHierarchyOperations } from "@automovie/geometry";
 import type {
+  IAutoMovieGarmentCoverage,
   IAutoMovieGarmentStretchFit,
-  IAutoMovieGarmentStretchSet,
   IAutoMovieMeshQueryHierarchy,
   IAutoMovieModelProducts,
 } from "@automovie/interface";
@@ -24,7 +24,7 @@ export function measureDressingCoverage(
   skin: ArrayLike<number>,
   layers: readonly IAutoMovieGarmentStretchFit.ILayer[],
   buffers: readonly ArrayLike<number>[],
-  coverage: IAutoMovieGarmentStretchSet.ICoverage,
+  coverage: IAutoMovieGarmentCoverage,
   selected?: ReadonlySet<number>,
   covered?: (triangle: number, layer: string) => void,
 ): IAutoMovieGarmentStretchFit.IReport {
@@ -86,7 +86,7 @@ export function measureDressingCoverage(
     return hierarchy;
   }
   function measure(
-    region: IAutoMovieGarmentStretchSet.IRegion,
+    region: IAutoMovieGarmentCoverage.IRegion,
   ): IAutoMovieGarmentStretchFit.IRegion {
     const name: string = region.name;
     function refuse(reason: string): IAutoMovieGarmentStretchFit.IRegion {
@@ -195,7 +195,7 @@ export function measureDressingCoverage(
         depth ??= hollow(roots);
         const extra: number = depth(face);
         if (extra > 0) {
-          const range: IAutoMovieGarmentStretchSet.ICoverage["standoff"] = {
+          const range: IAutoMovieGarmentCoverage["standoff"] = {
             minimum,
             maximum: maximum + extra,
           };

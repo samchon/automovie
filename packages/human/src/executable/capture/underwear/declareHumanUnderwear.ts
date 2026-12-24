@@ -2,7 +2,6 @@ import { AutoMovieArchetypeUnderwear } from "@automovie/archetypes";
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieDressing,
-  IAutoMovieGarmentStretchSet,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanUnderwear,
   IAutoMovieJointPose,
@@ -37,7 +36,7 @@ export function declareHumanUnderwear(
   const location: IAutoMovieCompilerLocation = {
     file: "src/executable/capture/underwear/declareHumanUnderwear.ts", line: 29, column: 45,
   };
-  const set: IAutoMovieGarmentStretchSet = AutoMovieArchetypeUnderwear.draft(location, {
+  const set: AutoMovieArchetypeUnderwear.ISet = AutoMovieArchetypeUnderwear.draft(location, {
     ...HUMAN_CAPTURE_KNIT, fit,
     // The skin's measures have no level of the underbust.
     measures: { ...measures, waistToUnderbust: "block" },
@@ -50,9 +49,6 @@ export function declareHumanUnderwear(
   return {
     type: "dressing", id: "underwear", location,
     wearer: { type: "surface", ...surface, sections: { waist }, ...(accepts ? { vertices } : {}) },
-    layers: set.layers.map((layer: IAutoMovieGarmentStretchSet.ILayer): IAutoMovieDressing.ILayer => ({
-      id: layer.name, location, color: layer.color, garment: layer.garment, ...layer.support,
-    })),
-    coverage: set.coverage,
+    ...set,
   };
 }

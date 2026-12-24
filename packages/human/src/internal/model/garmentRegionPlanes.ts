@@ -1,6 +1,6 @@
 import { AutoMovieGeometryBinary64Operations } from "@automovie/geometry";
 import type {
-  IAutoMovieGarmentStretchSet,
+  IAutoMovieGarmentCoverage,
   IAutoMovieGarmentWearer,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -18,7 +18,7 @@ import type {
 export function garmentRegionPlanes(
   joints: IAutoMovieGarmentWearer["joints"],
   skin: readonly number[],
-  part: IAutoMovieGarmentStretchSet.IPart,
+  part: IAutoMovieGarmentCoverage.IPart,
 ): Point[] | null {
   if (!part.bounds.length) return null;
   const planes: Point[] = [];

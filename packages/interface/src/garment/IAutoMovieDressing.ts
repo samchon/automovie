@@ -11,15 +11,12 @@ import type {
 } from "../model";
 import type { IAutoMovieJointPose } from "../pose/IAutoMovieJointPose";
 import type { IAutoMovieDressingSurface } from "./IAutoMovieDressingSurface";
+import type { IAutoMovieGarmentCoverage } from "./IAutoMovieGarmentCoverage";
 import type { IAutoMovieGarmentDeclaration } from "./IAutoMovieGarmentDeclaration";
-import type { IAutoMovieGarmentStretchSet } from "./IAutoMovieGarmentStretchSet";
 import type { IAutoMovieGarmentSupport } from "./IAutoMovieGarmentSupport";
 
 /**
  * An ordered dressing on one wearer. Reuse a cut through distinct layer ids.
- *
- * @todo Waits for the engine to place cloth around a closed curve that any
- *   wearer declares. Then that curve replaces the named parts here.
  */
 export interface IAutoMovieDressing extends IAutoMovieCompilerNode {
   readonly type: "dressing";
@@ -33,7 +30,7 @@ export interface IAutoMovieDressing extends IAutoMovieCompilerNode {
   /** Innermost first. Empty removes all layers. */
   readonly layers: readonly IAutoMovieDressing.ILayer[];
   /** Regions and permitted standoff on this wearer. Omission requests no coverage judgement. */
-  readonly coverage?: IAutoMovieGarmentStretchSet.ICoverage;
+  readonly coverage?: IAutoMovieGarmentCoverage;
 }
 
 export namespace IAutoMovieDressing {
@@ -49,8 +46,8 @@ export namespace IAutoMovieDressing {
     extends
       IAutoMovieCompilerNode,
       Omit<IAutoMovieGarmentSupport, "wearer" | "at"> {
-    /** Opaque sRGB colour, if the pattern carries a display material. */
-    readonly color?: IAutoMovieGarmentStretchSet.ILayer["color"];
+    /** Opaque sRGB colour, such as `#124155`, if the pattern carries a display material. */
+    readonly color?: string;
     readonly garment: IAutoMovieCompilerUse<IAutoMovieGarmentDeclaration>;
     /** Cut to this subject once. Omit to use the dressing's own wearer. */
     readonly cutFor?: IAutoMovieDressing["wearer"];

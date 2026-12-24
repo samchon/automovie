@@ -3,7 +3,6 @@ import type {
   IAutoMovieGarmentFabric,
   IAutoMovieCompilerFinding,
   IAutoMovieDressingSurface,
-  IAutoMovieGarmentStretchSet,
   IAutoMovieModelProducts,
   IAutoMovieModelReader,
   IAutoMovieResult,
@@ -105,8 +104,6 @@ function fitUnderwear(
   IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">,
   IAutoMovieModelProducts["fit"] | null
 > {
-  const set: IAutoMovieGarmentStretchSet =
-    AutoMovieArchetypeUnderwear.draft(undefined, params, choice);
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   try {
     return compiler.model.product(
@@ -114,14 +111,7 @@ function fitUnderwear(
         type: "dressing",
         id: "sports",
         wearer: skin,
-        layers: set.layers.map(({ name, garment, support, color }) => ({
-          id: name,
-          location: garment.location,
-          garment,
-          color,
-          ...support,
-        })),
-        coverage: set.coverage,
+        ...AutoMovieArchetypeUnderwear.draft(undefined, params, choice),
       },
       { type: "fit" },
     );
@@ -164,7 +154,7 @@ describe("AutoMovieArchetypeUnderwear", (): void => {
     const [boxer, bra] = set.layers;
     assert.ok(boxer && bra);
     // Both are placed about the same waist. The boxer's cut says how far below it is held.
-    for (const { support } of [boxer, bra]) assert.deepEqual(support.at, { x: 0, y: 1, z: 0 });
+    for (const { at } of [boxer, bra]) assert.deepEqual(at, { x: 0, y: 1, z: 0 });
     const compiler = new AutoMovieCompiler();
     try {
       const cut = compiler.model.product(boxer.garment, { type: "cut" });
@@ -185,7 +175,8 @@ describe("AutoMovieArchetypeUnderwear", (): void => {
       const normal = AutoMovieArchetypeUnderwear.draft(undefined, PARAMS, BOTH);
       const close = AutoMovieArchetypeUnderwear.draft(undefined, { ...PARAMS, fit: "close" }, BOTH);
       assert.deepEqual(close.coverage, normal.coverage);
-      assert.deepEqual(close.layers.map(({ support }) => support), normal.layers.map(({ support }) => support));
+      const worn = (set: AutoMovieArchetypeUnderwear.ISet) => set.layers.map(({ garment: _, ...layer }) => layer);
+      assert.deepEqual(worn(close), worn(normal));
       for (const set of [normal, close]) {
         const [boxer, bra] = set.layers;
         const lower = compiler.model.product(boxer!.garment, { type: "cut" });
@@ -250,7 +241,7 @@ describe("AutoMovieArchetypeUnderwear", (): void => {
       undefined,
       PARAMS, { ...BOTH, top: "none", bottom: "briefs" },
     );
-    assert.deepEqual(set.layers.map(({ name }) => name), ["briefs"]);
+    assert.deepEqual(set.layers.map(({ id }) => id), ["briefs"]);
     assert.deepEqual(set.coverage.regions.map(({ name }) => name), ["pelvis"]);
     const compiler = new AutoMovieCompiler();
     try {

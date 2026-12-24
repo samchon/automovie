@@ -55,10 +55,10 @@ export function placeDressingLayers(
   const errors: IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>[] = [];
   const warnings: IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>[] = [];
   const placed: IAutoMovieModelProducts.ILayer[] = [];
-  const axis = garmentLeftAxis(wearer.joints);
+  const axis = garmentLeftAxis(wearer);
   if (!axis.success) return {
     success: false, value: null,
-    errors: [humanFinding("human.layers", "range", ["wearer", "joints"], "a directed hip span", axis.errors[0]!.reason)],
+    errors: [humanFinding("human.layers", "range", ["wearer", "pairs"], "a directed pair of joints", axis.errors[0]!.reason)],
   };
   const left: IAutoMovieVector3 = axis.value;
   const body: IAutoMovieSoftBounds = bounds(wearer.positions);

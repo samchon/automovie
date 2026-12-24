@@ -17,6 +17,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { HUMAN_GARMENT_PAIRS } from "./HUMAN_GARMENT_PAIRS";
+
 const buildPhysicalHullFaces = AutoMovieGeometryConvexHullOperations.buildPhysicalHullFaces;
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const weldMeshVertices = AutoMovieGeometryMath.weldMeshVertices;
@@ -63,7 +65,7 @@ export function garmentProfileWearer(
           indices.push(rows.get(loop[0]!)!, rows.get(loop[i - 1]!)!, rows.get(loop[i]!)!);
     }
   }
-  return { success: true, value: { positions, indices, joints } };
+  return { success: true, value: { positions, indices, joints, pairs: HUMAN_GARMENT_PAIRS } };
 }
 
 function readHull(

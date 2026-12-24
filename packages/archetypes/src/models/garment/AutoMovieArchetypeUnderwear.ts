@@ -1,6 +1,8 @@
 import type {
   IAutoMovieCompilerLocation,
-  IAutoMovieGarmentStretchSet,
+  IAutoMovieDressing,
+  IAutoMovieGarmentCoverage,
+  IAutoMovieGarmentDeclaration,
   IAutoMovieGarmentSupport,
   IAutoMovieHumanUnderwear,
 } from "@automovie/interface";
@@ -211,11 +213,22 @@ export namespace AutoMovieArchetypeUnderwear {
     readonly spacing?: number;
   }
 
+  /** The chosen garments as layers of a dressing, inner first, with the skin that they must cover. */
+  export interface ISet {
+    readonly layers: readonly ILayer[];
+    readonly coverage: IAutoMovieGarmentCoverage;
+  }
+
+  /** One garment of the set, named by its kind. */
+  export interface ILayer extends Omit<IAutoMovieDressing.ILayer, "garment"> {
+    readonly garment: IAutoMovieGarmentDeclaration;
+  }
+
   /** The source blocks' own cut and the close sports cut that `fit` names. */
   export const CUTS: Readonly<Record<"block" | "close", ICuts>> = UNDERWEAR_CUTS;
 
   /** Both regions required to show an opaque sports set in a capture. */
-  export const COVERAGE: IAutoMovieGarmentStretchSet["coverage"] = UNDERWEAR_COVERAGE;
+  export const COVERAGE: IAutoMovieGarmentCoverage = UNDERWEAR_COVERAGE;
 
   /** A sports set of a bra and boxer briefs. */
   export const SPORTS: Readonly<IAutoMovieHumanUnderwear> = {
@@ -233,13 +246,13 @@ export namespace AutoMovieArchetypeUnderwear {
    *
    * @param params The wearer's measures and the cloth.
    * @param underwear The garments and their colour.
-   * @returns The layers, support and coverage requirements for fitting.
+   * @returns The layers and the coverage that a dressing takes.
    */
   export function draft(
     location: IAutoMovieCompilerLocation | undefined,
     params: IParams,
     underwear: IAutoMovieHumanUnderwear,
-  ): IAutoMovieGarmentStretchSet {
+  ): ISet {
     return declareUnderwear(location, params, underwear);
   }
 }

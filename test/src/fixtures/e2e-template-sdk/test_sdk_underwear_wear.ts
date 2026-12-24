@@ -3,7 +3,6 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieDressing,
   IAutoMovieGarmentStretchFit,
-  IAutoMovieGarmentStretchSet,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 
@@ -27,7 +26,7 @@ export function test_sdk_underwear_wear(): void {
       type: "garmentMeasurements",
     });
     if (!taken.success) assert.fail(JSON.stringify(taken.errors));
-    const set: IAutoMovieGarmentStretchSet = AutoMovieArchetypeUnderwear.draft(
+    const set: AutoMovieArchetypeUnderwear.ISet = AutoMovieArchetypeUnderwear.draft(
       undefined,
       {
         fit: "close",
@@ -62,15 +61,7 @@ export function test_sdk_underwear_wear(): void {
         { bone: "leftUpperLeg", abduction: 10, flexion: null, twist: null },
         { bone: "rightUpperLeg", abduction: 10, flexion: null, twist: null },
       ],
-      layers: set.layers.map((
-        { name, garment, color, support },
-      ): IAutoMovieDressing.ILayer => ({
-        id: name,
-        garment,
-        color,
-        ...support,
-      })),
-      coverage: set.coverage,
+      ...set,
     }, { type: "dressed", pose: {} });
     if (!fit.success) assert.fail(JSON.stringify(fit.errors));
     assert.deepEqual(

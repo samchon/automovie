@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
+  IAutoMovieGarmentCoverage,
   IAutoMovieGarmentStretchFit,
-  IAutoMovieGarmentStretchSet,
   IAutoMovieModelProducts,
 } from "@automovie/interface";
 import { test } from "vitest";
@@ -17,14 +17,14 @@ const wearer: IAutoMovieModelProducts["wearer"] = {
     leftUpperArm: { x: 1, y: 1, z: 0 }, rightUpperArm: { x: -1, y: 1, z: 0 },
   },
 };
-const HIPS: IAutoMovieGarmentStretchSet.IBound["from"] = ["leftUpperLeg", "rightUpperLeg"];
-const part: IAutoMovieGarmentStretchSet.IPart = {
+const HIPS: IAutoMovieGarmentCoverage.IBound["from"] = ["leftUpperLeg", "rightUpperLeg"];
+const part: IAutoMovieGarmentCoverage.IPart = {
   bounds: [
     { type: "beyond", from: HIPS, to: ["leftUpperArm", "rightUpperArm"], share: 0 },
     { type: "before", from: HIPS, to: ["leftUpperLeg"], share: 1 },
   ],
 };
-const coverage: IAutoMovieGarmentStretchSet.ICoverage = {
+const coverage: IAutoMovieGarmentCoverage = {
   standoff: { minimum: 0.25, maximum: 0.5 },
   regions: [{ name: "front", by: ["panel"], parts: [part, part] }],
 };
@@ -116,7 +116,7 @@ test.each([0.012, 0.02])("cloth over a groove of %f m may stand off by the depth
       leftUpperArm: { x: 0, y: 0.3, z: -0.05 }, rightUpperArm: { x: 0, y: 0.3, z: 0.05 },
     },
   };
-  const round: IAutoMovieGarmentStretchSet.IPart = { bounds: [
+  const round: IAutoMovieGarmentCoverage.IPart = { bounds: [
     { type: "beyond", from: HIPS, to: ["leftUpperArm", "rightUpperArm"], share: 0 },
     { type: "before", from: HIPS, to: ["leftUpperArm", "rightUpperArm"], share: 1 },
   ] };

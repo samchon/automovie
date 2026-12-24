@@ -4,8 +4,8 @@ import type { IAutoMovieGarmentFabric } from "./IAutoMovieGarmentFabric";
 
 /**
  * What a cut garment is worn on, in metres with `+Y` up. The pieces stand about
- * the wearer as its hip joints face, or with the front along `+Z` and the left
- * along `+X` for a stand without joints. A piece goes round a part that the wearer states
+ * the wearer as its first pair of joints faces, or with the front along `+Z` and the
+ * left along `+X` for a stand without a pair. A piece goes round a part that the wearer states
  * in `rings`.
  */
 export interface IAutoMovieGarmentSupport {

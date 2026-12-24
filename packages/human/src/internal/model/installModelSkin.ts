@@ -16,6 +16,7 @@ import type {
 } from "@automovie/interface";
 
 import { dressHumanSkin } from "../appearance-model/dressHumanSkin";
+import { HUMAN_GARMENT_PAIRS } from "../garment-wearer/HUMAN_GARMENT_PAIRS";
 import { garmentWearerOwners } from "../garment-wearer/garmentWearerOwners";
 import { poseGarmentWearer } from "../garment-wearer/poseGarmentWearer";
 import { stateGarmentRings } from "../garment-wearer/stateGarmentRings";
@@ -233,7 +234,7 @@ export function installModelSkin(
         positions, indices: used === remap.length ? mesh.indices : mesh.indices.map((
           index,
         ) => remap[index]!),
-        joints, frames, orientation,
+        joints, pairs: HUMAN_GARMENT_PAIRS, frames, orientation,
       };
       return { success: true, value: { vertices, neutral: {
         ...neutral,
