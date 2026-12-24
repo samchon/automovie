@@ -4,7 +4,7 @@
 
 Give each section one purpose. Give each rule one owner, the page for the work it governs. Resolve overlap and conflicts at the owner.
 
-When an existing rule covers a failure, fix the work that broke the rule. When a rule is missing or conflicts, correct it at its owner and in its inbound links. Keep no separate list of lessons.
+When an existing rule covers a failure, fix the work that broke the rule. When a rule is missing or conflicts, correct it at its owner and in its inbound links. Place each lesson from finished work at the owner of the rule it adds or changes, never in a separate list.
 
 When shortening instructions, keep every rule. Delete a sentence only when its rule lives at its owner or in an executable check, or when [omission](documentation.md#omission) excludes it. Repeat a rule outside its owner only in an [entry file](#entry-files) or on a page whose readers cannot open the owner.
 
