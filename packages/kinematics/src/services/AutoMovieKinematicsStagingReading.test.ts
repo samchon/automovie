@@ -1,5 +1,6 @@
 import type {
   IAutoMovieDirections,
+  IAutoMovieFrameReference,
   IAutoMovieInstantReference,
   IAutoMovieResolvedDecision,
   IAutoMovieResolvedFrame,
@@ -246,6 +247,33 @@ describe("Reading of a staging", (): void => {
     near(flat(through(6).frames), flat(through(0).frames), 1e-4);
     const [frame] = through(1).frames.filter((one) => one.type === "fixed" && one.site >= 0);
     assert.ok(frame?.type === "fixed" && frame.site === 3);
+  });
+
+  test("the step of a cycle carries what is stated in the same frame of a rule, and nothing else", (): void => {
+    const still = { x: 0, y: 0, z: 0, w: 1 };
+    const left: IAutoMovieFrameReference = { type: "held", frame: { type: "body", body: "walker", frame: "hub" }, at: at("start") };
+    const beside = (from: IAutoMovieFrameReference, z: number): IAutoMovieFrameReference => ({ type: "offset", from, by: { position: { x: 0, y: 0, z }, rotation: still } });
+    // The step is stated half a turn about, so it leads back along z.
+    const turned: IAutoMovieFrameReference = { type: "offset", from: left, by: { position: { x: 0, y: 0, z: 5 }, rotation: { x: 0, y: 1, z: 0, w: 0 } } };
+    for (const [axes, along] of [[left, 0.3], [turned, -0.3]] as const) {
+      const wishes = { bare: left, moved: beside(left, 0.2), other: beside({ ...left, at: at("start", 1) }, 0.2) };
+      const { statements }: IAutoMovieResolvedStaging = acceptStaged(readStaged(stageSixLegged([START, {
+        type: "cycle", id: "steps", location, from: at("start"), until: { type: "passes", count: 3 }, period: { prefers: 1 },
+        shift: { in: axes, by: { position: { x: 0, y: 0, z: 0.3 }, rotation: still } },
+        members: [{ phase: 0, statements: Object.entries(wishes).map(([id, frame]) => ({
+          type: "goal", id, location, when: { type: "moment", at: { type: "edge", statement: "steps", side: "begin" } },
+          aim: { type: "frame", frame: { type: "body", body: "walker", frame: "tip-0" }, in: frame },
+        })) }],
+      }])));
+      const places = (id: string): readonly number[] => statements.filter(({ address }) => address.path.at(-1) === id).map(({ frames }) => {
+        const target = frames.find((one) => one.type === "derived");
+        assert.ok(target?.type === "derived");
+        return target.rule.type === "offset" ? target.rule.by.position.z : 0;
+      });
+      near(places("bare"), [0, along, 2 * along], 1e-9);
+      near(places("moved"), [0.2, 0.2 + along, 0.2 + 2 * along], 1e-9);
+      near(places("other"), [0.2, 0.2, 0.2], 1e-9);
+    }
   });
 
   test("the step of a cycle carries a place along a screw", (): void => {
