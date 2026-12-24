@@ -26,7 +26,6 @@ const NO_STEPS: Int16Array = new Int16Array(0);
 export function prepareSkinKeySolver({
   mesh,
   rest,
-  helpers,
   reach,
   shading,
   index,
@@ -40,7 +39,7 @@ export function prepareSkinKeySolver({
     | undefined =
     correctives === undefined
       ? undefined
-      : prepareSkinOffsets(mesh, rest, helpers);
+      : prepareSkinOffsets(mesh, rest);
   const project:
     | AutoMovieGeometryImplicitSkinning.IProjectMeshContact
     | undefined =
@@ -49,7 +48,6 @@ export function prepareSkinKeySolver({
       : prepareMeshContact(
           mesh,
           rest,
-          helpers,
           index === undefined ? undefined : { index },
         ).instantiate();
   /** Where the strain writes its normals. */
@@ -66,18 +64,17 @@ export function prepareSkinKeySolver({
   return { solve, shade };
 
   function solve(
-    { bones, helpers: joints, driven, resolved }: ISkinKeyRequest,
+    { bones, driven, resolved }: ISkinKeyRequest,
   ): ISkinSurface {
     // The rest pose keeps the rest shape to the bit.
     const offsets: Float64Array | undefined =
       correct === undefined || sameResolvedBones(rest, bones)
         ? undefined
-        : correct(bones, joints);
+        : correct(bones);
     const pressed: AutoMovieGeometryImplicitSkinning.IDisplacement | undefined =
       project?.(
         bones,
         driven,
-        joints,
         strain,
         resolved === undefined ? undefined : (): typeof resolved => resolved,
         offsets,
@@ -92,7 +89,7 @@ export function prepareSkinKeySolver({
     const base: ArrayLike<number> =
       lit.length === 0 || offsets === undefined
         ? shading
-        : relight(bones, joints, offsets);
+        : relight(bones, offsets);
     for (let i: number = 0; i < lit.length; ++i)
       for (let k: number = 0; k < 3; ++k) {
         const at: number = 3 * lit[i]! + k;
@@ -149,20 +146,19 @@ export function prepareSkinKeySolver({
   /** Shade the reach of the correctives anew under one pose's displacements. */
   function relight(
     bones: ISkinKeyRequest["bones"],
-    joints: ISkinKeyRequest["helpers"],
     offsets: Float64Array,
   ): Float64Array {
     turned ??= Float64Array.from(shading);
     for (let i: number = 0; i < reach.length; ++i)
       for (let at: number = 3 * reach[i]!, k: number = at; k < at + 3; ++k)
         turned[k] = shading[k]!;
-    light ??= prepareSkinNormals(mesh, reach, rest, helpers);
-    light(bones, offsets, turned, joints);
+    light ??= prepareSkinNormals(mesh, reach, rest);
+    light(bones, offsets, turned);
     return turned;
   }
 
   function shade(
-    { bones, helpers: joints }: ISkinKeyRequest,
+    { bones }: ISkinKeyRequest,
     offsets: Float64Array | null,
   ): Int16Array {
     if (correctives === undefined) return NO_STEPS;
@@ -175,7 +171,7 @@ export function prepareSkinKeySolver({
           spread[3 * moved[i]! +
           k] = offsets[3 * i +
           k]!;
-      source = relight(bones, joints, spread);
+      source = relight(bones, spread);
     }
     const steps: Int16Array = new Int16Array(3 * reach.length);
     for (let i: number = 0; i < reach.length; ++i)

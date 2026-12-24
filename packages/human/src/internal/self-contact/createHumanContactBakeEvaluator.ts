@@ -70,7 +70,6 @@ export function createHumanContactBakeEvaluator(
           },
         },
         rest,
-        undefined,
         // Baking poses are pure joint flexions with zero driven morph weights,
         // so pieces need no morph-target scatter.
         { index: contactIndex, skipTargets: true },
@@ -93,7 +92,6 @@ export function createHumanContactBakeEvaluator(
         : (offsets ??= AutoMovieGeometrySkinning.prepareSkinOffsets(baseMesh, rest))(bones);
     const { vertices, positions } = project(
       bones,
-      undefined,
       undefined,
       undefined,
       undefined,

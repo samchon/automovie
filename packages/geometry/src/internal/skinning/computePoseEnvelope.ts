@@ -3,7 +3,6 @@ import type { ISkinEnvelopeResult } from "./ISkinEnvelopeResult";
 import type { ISkinEnvelopeWorkspace } from "./ISkinEnvelopeWorkspace";
 
 const DEFAULT_JOINT_STRIDE: number = 24;
-const DEFAULT_STRETCH_STRIDE: number = 12;
 const DEFAULT_MINIMUM_ALIGNMENT: number = 0.25;
 const DEFAULT_GPU_RELATIVE_ERROR: number = 1 / 262144;
 
@@ -24,7 +23,6 @@ export function computePoseEnvelope(
 
   const t: Float64Array = input.palette;
   const jointStride: number = input.jointStride ?? DEFAULT_JOINT_STRIDE;
-  const stretchStride: number = input.stretchStride ?? DEFAULT_STRETCH_STRIDE;
   const minAlign: number = input.minimumAlignment ?? DEFAULT_MINIMUM_ALIGNMENT;
   const relError: number = input.relativeError ?? DEFAULT_GPU_RELATIVE_ERROR;
   const morphMargin: number = input.morphMargin ?? 0;
@@ -122,35 +120,8 @@ export function computePoseEnvelope(
   }
 
   const r: number = input.restSphere.radius + morphMargin;
-  let localReach: number;
-  if (input.paletteMethod === "dual-quaternion") {
-    const s: Float64Array | null = input.stretch;
-    if (s === null) {
-      localReach = r;
-    } else {
-      let grow: number = 0;
-      let shift: number = 0;
-      for (let i: number = 0; i < usedCount; ++i) {
-        const o: number = used[i]! * stretchStride;
-        let frobenius: number = 0;
-        for (let row: number = 0; row < 3; ++row)
-          for (let col: number = 0; col < 3; ++col) {
-            const departure: number =
-              s[o + row * 4 + col]! - (row === col ? 1 : 0);
-            frobenius += departure * departure;
-          }
-        const g: number = Math.sqrt(frobenius);
-        if (g > grow) grow = g;
-        const sh: number = Math.hypot(
-          s[o]! * cx + s[o + 1]! * cy + s[o + 2]! * cz + s[o + 3]! - cx,
-          s[o + 4]! * cx + s[o + 5]! * cy + s[o + 6]! * cz + s[o + 7]! - cy,
-          s[o + 8]! * cx + s[o + 9]! * cy + s[o + 10]! * cz + s[o + 11]! - cz,
-        );
-        if (sh > shift) shift = sh;
-      }
-      localReach = r * (1 + grow) + shift;
-    }
-  } else {
+  let localReach: number = r;
+  if (input.paletteMethod === "linear") {
     let norm: number = 1;
     for (let i: number = 0; i < usedCount; ++i) {
       const o: number = used[i]! * jointStride;

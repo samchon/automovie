@@ -1,6 +1,4 @@
 import type {
-  IAutoMovieHelperBone,
-  IAutoMovieHelperPose,
   IAutoMovieMesh,
   IAutoMovieMeshContact,
   IAutoMovieMeshMorphTarget,
@@ -41,7 +39,6 @@ import { prepareImplicitRegions } from "./prepareImplicitRegions";
 export function prepareMeshContact(
   mesh: IAutoMovieMesh,
   rest: readonly IAutoMovieResolvedBone[],
-  helpers?: readonly IAutoMovieHelperBone[],
   options?: {
     /**
      * Shared mesh index reused across preparations over the same mesh; every
@@ -125,16 +122,12 @@ export function prepareMeshContact(
   /** What a pose's correctives add to the rest shape, nothing without them. */
   function prepareOffsets(): (
     posed: readonly IAutoMovieResolvedBone[],
-    helperPoses?: readonly IAutoMovieHelperPose[],
   ) => Float64Array | undefined {
     let correct: ReturnType<typeof prepareSkinOffsets> | undefined;
-    return (posed, helperPoses): Float64Array | undefined =>
+    return (posed): Float64Array | undefined =>
       mesh.skin!.correctives === undefined
         ? undefined
-        : (correct ??= prepareSkinOffsets(mesh, rest, helpers))(
-            posed,
-            helperPoses,
-          );
+        : (correct ??= prepareSkinOffsets(mesh, rest))(posed);
   }
 
   function applyProjection(
@@ -159,13 +152,12 @@ export function prepareMeshContact(
     let placeCache: ReturnType<typeof prepareSkinEvaluation> | undefined;
     const place = (
       posed: readonly IAutoMovieResolvedBone[],
-      helperPoses?: readonly IAutoMovieHelperPose[],
       extra?: IPostStrainMorph,
       offsets?: Float64Array,
     ): ReturnType<ReturnType<typeof prepareSkinEvaluation>> => {
       if (placeCache === undefined)
-        placeCache = prepareSkinEvaluation(mesh, rest, helpers);
-      return placeCache(posed, helperPoses, extra, offsets);
+        placeCache = prepareSkinEvaluation(mesh, rest);
+      return placeCache(posed, extra, offsets);
     };
     const offsetsOf: ReturnType<typeof prepareOffsets> = prepareOffsets();
     const residual: ReturnType<typeof prepareResidual> | undefined =
@@ -177,18 +169,16 @@ export function prepareMeshContact(
       posed: readonly IAutoMovieResolvedBone[],
       positions: Float64Array,
       weights?: readonly (number | undefined)[],
-      helperPoses?: readonly IAutoMovieHelperPose[],
     ): void {
       if (positions.length !== length)
         throw new RangeError("Expected one position per mesh vertex.");
-      place(posed, helperPoses)(undefined, undefined, positions, weights);
+      place(posed)(undefined, undefined, positions, weights);
     }
 
     function project(
       posed: readonly IAutoMovieResolvedBone[],
       positions: Float64Array,
       driven?: readonly (number | undefined)[],
-      helperPoses?: readonly IAutoMovieHelperPose[],
       resolved: readonly (number | undefined)[] | undefined = driven,
       jacobians?: Float64Array,
     ): ISkinMiss | undefined {
@@ -201,13 +191,8 @@ export function prepareMeshContact(
         throw new RangeError("Expected one position and, if requested, one Jacobian per mesh vertex.");
       const extra: IPostStrainMorph | undefined = residual?.(driven, resolved);
       const offsets: Float64Array | undefined =
-        reconstruct && offsetsOf(posed, helperPoses);
-      const evaluate: ReturnType<typeof place> = place(
-        posed,
-        helperPoses,
-        extra,
-        offsets,
-      );
+        reconstruct && offsetsOf(posed);
+      const evaluate: ReturnType<typeof place> = place(posed, extra, offsets);
       if (reconstruct === undefined)
         evaluate(undefined, jacobians, positions, resolved);
       else {
@@ -219,7 +204,7 @@ export function prepareMeshContact(
             slots: Int32Array,
           ): void => {
             if (jacobians === undefined) {
-              evaluate(undefined, matrices, positions, driven, undefined, undefined, slots);
+              evaluate(undefined, matrices, positions, driven, undefined, slots);
               return;
             }
             evaluate(undefined, jacobians, positions, driven);
@@ -251,7 +236,7 @@ export function prepareMeshContact(
     let placeCache: ReturnType<typeof prepareSkinEvaluation> | undefined;
     function placeOf(): ReturnType<typeof prepareSkinEvaluation> {
       if (placeCache === undefined)
-        placeCache = prepareSkinEvaluation(mesh, rest, helpers);
+        placeCache = prepareSkinEvaluation(mesh, rest);
       return placeCache;
     }
     // A region that no pose touches is never cut out of the mesh.
@@ -263,7 +248,7 @@ export function prepareMeshContact(
         restrictRegions(mesh, contact!, membersByRegion, options?.skipTargets ?? false);
       const piece: IAutoMovieMesh | null = pieceOf(r);
       return (skins[r] =
-        piece === null ? null : prepareSkinMeshInto(piece, rest, helpers));
+        piece === null ? null : prepareSkinMeshInto(piece, rest));
     }
     if (reconstruct === undefined)
       size ??= membersByRegion.reduce(
@@ -291,15 +276,12 @@ export function prepareMeshContact(
     let matrices: Float64Array = new Float64Array(0);
     let derivatives: Float64Array | undefined;
     let slots: Int32Array | undefined;
-    let rotationBuffer: Float64Array | undefined;
-    let extraRotations: Float64Array | undefined;
     let support: ReturnType<typeof prepareSkinNormalSupport> | undefined;
     const extra: ReturnType<typeof prepareResidual> | undefined =
       reconstruct && prepareResidual();
     return (
       posed: readonly IAutoMovieResolvedBone[],
       driven?: readonly (number | undefined)[],
-      helperPoses?: readonly IAutoMovieHelperPose[],
       normals?: Float64Array,
       readResolved?: () => readonly (number | undefined)[],
       corrected?: Float64Array,
@@ -309,7 +291,6 @@ export function prepareMeshContact(
       let evaluate:
         | ReturnType<ReturnType<typeof prepareSkinEvaluation>>
         | undefined;
-      let rotations: Float64Array | undefined;
       let selected: Int32Array;
       let missed: ISkinMiss | undefined;
       let extraCount: number = 0;
@@ -321,8 +302,8 @@ export function prepareMeshContact(
       if (reconstruct !== undefined) {
         const positions: Float64Array = positionsOf();
         const moved: Float64Array | undefined =
-          corrected ?? offsetsOf(posed, helperPoses);
-        evaluate = placeOf()(posed, helperPoses, residual, moved);
+          corrected ?? offsetsOf(posed);
+        evaluate = placeOf()(posed, residual, moved);
         missed = reconstruct(
           positions,
           (
@@ -340,11 +321,7 @@ export function prepareMeshContact(
               selected = union.subarray(0, count);
             }
             local.fill(0);
-            if (
-              output && mesh.skin!.method === "dual-quaternion" && helpers?.length
-            )
-              rotations = rotationBuffer ??= new Float64Array(out.length);
-            evaluate!(selected, out, local, driven, rotations);
+            evaluate!(selected, out, local, driven);
             positions.set(local);
             derivatives = out;
             slots = offsets;
@@ -394,7 +371,7 @@ export function prepareMeshContact(
       if (!touching || projector === undefined) return empty;
       const positions: Float64Array = positionsOf();
       const offsets: Float64Array | undefined =
-        corrected ?? offsetsOf(posed, helperPoses);
+        corrected ?? offsetsOf(posed);
       for (const r of projector.needed) {
         const skin: ReturnType<typeof prepareSkinMeshInto> | null = skinOf(r);
         if (skin === null) continue;
@@ -405,7 +382,7 @@ export function prepareMeshContact(
             for (let k: number = 0; k < 3; ++k)
               shared[3 * i + k] = offsets[3 * members[i]! + k]!;
         }
-        skin(posed, local, resolved, helperPoses, undefined, shared);
+        skin(posed, local, resolved, undefined, shared);
         for (let i: number = 0; i < members.length; ++i) {
           const at: number = 3 * members[i]!;
           positions[at] = local[3 * i]!;
@@ -427,14 +404,11 @@ export function prepareMeshContact(
         extraCount = count;
         const boundaryPositions: Float64Array = positionsOf();
         if (matrices.length < 9 * count) matrices = new Float64Array(9 * count);
-        if (rotations && (!extraRotations || extraRotations.length < 9 * count))
-          extraRotations = new Float64Array(9 * count);
         evaluate!(
           vertices,
           matrices.subarray(0, 9 * count),
           boundaryPositions,
           driven,
-          rotations ? extraRotations!.subarray(0, 9 * count) : undefined,
           needed,
         );
         if (residual)
@@ -464,7 +438,7 @@ export function prepareMeshContact(
           if (matrices.length < 9 * extraCount)
             matrices = new Float64Array(9 * extraCount);
           if (extraCount)
-            (evaluate ?? placeOf()(posed, helperPoses))(missing, matrices);
+            (evaluate ?? placeOf()(posed))(missing, matrices);
         }
         const displacements: Float64Array = new Float64Array(shifts.length);
         // Source indices increase. Read the canonical normal of every
@@ -487,7 +461,6 @@ export function prepareMeshContact(
             v,
             source,
             output,
-            slot === -1 && rotations ? extraRotations : rotations,
           );
           if (!met) ++flat;
         }
@@ -603,7 +576,6 @@ export function prepareMeshContact(
     vertex: number,
     source: number,
     normals: Float64Array | undefined,
-    rotations: Float64Array | undefined,
   ): boolean {
     const a00: number = m[base]!;
     const a01: number = m[base + 1]!;
@@ -646,27 +618,11 @@ export function prepareMeshContact(
         normals[j + d] = mesh.normals![j + d]!;
       return met;
     }
-    // Undo the direction transform used by the shader. Linear skinning
-    // uses the blended matrix. Dual quaternions use only its rotation.
+    // Undo the direction transform used by the shader, the blend itself.
     let u: number;
     let v: number;
     let w: number;
-    if (rotations) {
-      u =
-        rotations[base]! * nx + rotations[base +
-        3]! * ny + rotations[base +
-        6]! * nz;
-      v =
-        rotations[base +
-        1]! * nx + rotations[base +
-        4]! * ny + rotations[base +
-        7]! * nz;
-      w =
-        rotations[base +
-        2]! * nx + rotations[base +
-        5]! * ny + rotations[base +
-        8]! * nz;
-    } else if (determinant === 0) {
+    if (determinant === 0) {
       // Flat skin has no normal to undo. Any that lies nearest does.
       const nearest: Float64Array = new Float64Array(3);
       pressFlatShift(m, base, nx, ny, nz, nearest, 0);

@@ -48,7 +48,6 @@ describe("AutoMovieGeometrySkinning envelope & rest-contact services", () => {
       {
         paletteMethod: "dual-quaternion",
         palette,
-        stretch: null,
         usedJoints: new Int32Array([0, 1]),
         restSphere,
       },
@@ -62,7 +61,6 @@ describe("AutoMovieGeometrySkinning envelope & rest-contact services", () => {
       {
         paletteMethod: "linear",
         palette,
-        stretch: null,
         usedJoints: new Int32Array([0, 1]),
         restSphere,
       },
@@ -110,7 +108,7 @@ describe("AutoMovieGeometrySkinning envelope & rest-contact services", () => {
         }
         palette.set([...t, 1, ...q], 24 * joint + 12);
       });
-      const input = { palette, stretch: null, usedJoints: new Int32Array([0, 1]), restSphere };
+      const input = { palette, usedJoints: new Int32Array([0, 1]), restSphere };
       const linear = AutoMovieGeometrySkinning.computePoseEnvelope({ ...input, paletteMethod: "linear" }, workspace)!;
       const dual = AutoMovieGeometrySkinning.computePoseEnvelope({ ...input, paletteMethod: "dual-quaternion" }, workspace);
       if (dual !== null) ++bounded;
@@ -159,7 +157,6 @@ describe("AutoMovieGeometrySkinning envelope & rest-contact services", () => {
       {
         paletteMethod: "dual-quaternion",
         palette,
-        stretch: null,
         usedJoints: new Int32Array([0, 1]),
         restSphere,
       },
@@ -168,7 +165,7 @@ describe("AutoMovieGeometrySkinning envelope & rest-contact services", () => {
     expect(env).toBeNull();
   });
 
-  it("prepares pure-geometry skin contact binding for a minimal skeleton mesh", () => {
+  it("prepares pure-geometry skin contact binding for a mesh on one link", () => {
     const binding = AutoMovieGeometrySkinning.prepareSkinContact({
       mesh: {
         positions: [0, 0, 0, 1, 0, 0, 0, 1, 0],
@@ -177,21 +174,13 @@ describe("AutoMovieGeometrySkinning envelope & rest-contact services", () => {
         indices: [0, 1, 2],
         skin: null,
       },
-      skeleton: {
-        id: "minimal",
-        bones: [
-          {
-            bone: "hips",
-            parent: null,
-            constraint: null,
-            rest: {
-              translation: { x: 0, y: 0, z: 0 },
-              rotation: { x: 0, y: 0, z: 0, w: 1 },
-              scale: { x: 1, y: 1, z: 1 },
-            },
-          },
-        ],
-      },
+      rest: [{
+        bone: "hips",
+        parent: null,
+        localRotation: { x: 0, y: 0, z: 0, w: 1 },
+        worldPosition: { x: 0, y: 0, z: 0 },
+        worldRotation: { x: 0, y: 0, z: 0, w: 1 },
+      }],
     });
     expect(binding.restBones).toHaveLength(1);
     expect(binding.hasContact).toBe(false);

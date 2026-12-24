@@ -34,7 +34,7 @@ describe("prepareJointTransforms", () => {
         const half: number = (i * step * Math.PI) / 360;
         const sign: number = i === flip ? -1 : 1;
         const rotation = { x: 0, y: sign * Math.sin(half), z: 0, w: sign * Math.cos(half) };
-        return { bone, localRotation: rotation, worldPosition: { x: 0, y: i, z: 0 }, worldRotation: rotation };
+        return { bone, parent: names[i - 1] ?? null, localRotation: rotation, worldPosition: { x: 0, y: i, z: 0 }, worldRotation: rotation };
       });
     const read = prepareJointTransforms(["hips", "upperChest"], pose(0, -1));
     for (const flip of [-1, 1, 2, 3]) {

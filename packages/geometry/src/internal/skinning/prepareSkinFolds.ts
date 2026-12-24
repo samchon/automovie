@@ -1,6 +1,4 @@
 import type {
-  IAutoMovieHelperBone,
-  IAutoMovieHelperPose,
   IAutoMovieMesh,
   IAutoMovieMeshSkin,
   IAutoMovieMeshSkinCorrectives,
@@ -38,11 +36,9 @@ export function prepareSkinFolds(
   mesh: IAutoMovieMesh,
   { folds, moved }: IAutoMovieMeshSkinCorrectives,
   rest: readonly IAutoMovieResolvedBone[],
-  helpers?: readonly IAutoMovieHelperBone[],
 ): (
   posed: readonly IAutoMovieResolvedBone[],
   offsets: Float64Array,
-  helperPoses?: readonly IAutoMovieHelperPose[],
 ) => void {
   const directions: IAutoMovieVector3[][] = folds.map(
     ({ swings }: IAutoMovieMeshSkinCorrectives.IFold): IAutoMovieVector3[] =>
@@ -162,7 +158,6 @@ export function prepareSkinFolds(
       },
     },
     rest,
-    helpers,
   );
   const blended: Float64Array = new Float64Array(3 * sources.length);
   const points: Float64Array = new Float64Array(blended.length);
@@ -172,7 +167,7 @@ export function prepareSkinFolds(
   const shares: Float64Array = new Float64Array(count);
   const turns: Uint32Array = new Uint32Array(count);
 
-  return (posed, offsets, helperPoses): void => {
+  return (posed, offsets): void => {
     const gains: number[] = folds.map(
       ({ swings, from, to }: IAutoMovieMeshSkinCorrectives.IFold, k): number =>
         smoothstep(
@@ -195,7 +190,7 @@ export function prepareSkinFolds(
       most = Math.max(most, turns[i]!);
     });
     // The folds' nodes come first, so the matrices end with them.
-    evaluate(posed, helperPoses)(undefined, matrices, blended);
+    evaluate(posed)(undefined, matrices, blended);
     points.set(blended);
     for (let pass: number = 0; pass < most; ++pass) {
       for (let i: number = 0; i < count; ++i) if (turns[i]! > pass) relax(i);

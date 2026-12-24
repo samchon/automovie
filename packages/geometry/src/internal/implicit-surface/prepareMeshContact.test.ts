@@ -243,7 +243,7 @@ describe("prepareMeshContact", () => {
       assert.deepEqual(
         [[1, 0], [0, 0], [0, 1], [0.5, 0.5]].map(
           (weights: number[]): number =>
-            project(press, undefined, undefined, undefined, (): number[] => weights)
+            project(press, undefined, undefined, (): number[] => weights)
               .vertices.length,
         ),
         [0, pressed, 0, 0],
@@ -294,7 +294,7 @@ describe("prepareMeshContact", () => {
     const points: Float64Array = new Float64Array(9);
     const matrices: Float64Array = new Float64Array(27);
     for (const weight of [1, 0, 0.5]) {
-      full.project(rest, points, [1], undefined, [1, weight], matrices);
+      full.project(rest, points, [1], [1, weight], matrices);
       assert.ok(Math.abs(points[7]! - 0.1025) < 1e-12);
       assert.ok(Math.abs(points[8]! - 0.02 * weight) < 1e-12);
       // All joint motions are identity. Include the two rigid endpoints
@@ -309,10 +309,10 @@ describe("prepareMeshContact", () => {
       return [1, 1];
     };
     const plain: AutoMovieGeometryImplicitSkinning.IDisplacement =
-      project(rest, [1], undefined, undefined, resolved);
+      project(rest, [1], undefined, resolved);
     assert.equal(reads, 0);
     const result: AutoMovieGeometryImplicitSkinning.IDisplacement =
-      project(rest, [1], undefined, normals, resolved);
+      project(rest, [1], normals, resolved);
     assert.equal(reads, 1);
     assert.deepEqual(result.vertices, Int32Array.of(2));
     assert.deepEqual(result.normalVertices, Int32Array.of(0, 1, 2));
@@ -721,7 +721,7 @@ describe("prepareMeshContact", () => {
       },
     });
     const prepared: AutoMovieGeometryImplicitSkinning.IMeshContact =
-      prepareMeshContact(source, rest, undefined, { skipTargets: true });
+      prepareMeshContact(source, rest, { skipTargets: true });
     lengthReads = 0;
     const project: AutoMovieGeometryImplicitSkinning.IProjectMeshContact =
       prepared.instantiate();
@@ -814,7 +814,6 @@ describe("prepareMeshContact", () => {
     assert.equal(project(rest).vertices.length, 0);
     const expressed: AutoMovieGeometryImplicitSkinning.IDisplacement = project(
       rest,
-      undefined,
       undefined,
       undefined,
       (): number[] => [1],

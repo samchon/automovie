@@ -266,7 +266,6 @@ export function prepareRenderContact(
       factory = AutoMovieGeometryImplicitSkinning.prepareMeshContact(
         contactSource,
         rest,
-        undefined,
         index === undefined ? undefined : { index },
       );
     }
@@ -927,7 +926,6 @@ export function prepareRenderContact(
             AutoMovieGeometryImplicitSkinning.prepareMeshContact(
               shape,
               currentRest,
-              undefined,
               indexForProjector === undefined
                 ? undefined
                 : { index: indexForProjector },
@@ -947,7 +945,6 @@ export function prepareRenderContact(
         }: AutoMovieGeometryImplicitSkinning.IDisplacement = activeProject(
           resolved,
           weights,
-          undefined,
           normals,
           expressions.length === 0
             ? undefined

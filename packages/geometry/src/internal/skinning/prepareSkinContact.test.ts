@@ -1,4 +1,4 @@
-import type { IAutoMovieMesh, IAutoMovieResolvedBone, IAutoMovieSkeleton } from "@automovie/interface";
+import type { IAutoMovieMesh, IAutoMovieResolvedBone } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
@@ -21,12 +21,12 @@ const mesh: IAutoMovieMesh = {
     strain: { maximum: 1.2, radii: [0.2, 0.2] },
   },
 };
-const joint = (bone: "hips" | "spine", parent: "hips" | null, y: number): IAutoMovieSkeleton["bones"][number] =>
-  ({ bone, parent, constraint: null, rest: { translation: { x: 0, y, z: 0 }, rotation: STILL, scale: { x: 1, y: 1, z: 1 } } });
+const link = (bone: "hips" | "spine", parent: "hips" | null, y: number): IAutoMovieResolvedBone =>
+  ({ bone, parent, localRotation: STILL, worldPosition: { x: 0, y, z: 0 }, worldRotation: STILL });
 
 describe("prepareSkinContact", () => {
   it("moves each vertex by its own displacement, also where the first ones stay", () => {
-    const binding = prepareSkinContact({ mesh, skeleton: { id: "pair", bones: [joint("hips", null, 0), joint("spine", "hips", 0.4)] } });
+    const binding = prepareSkinContact({ mesh, rest: [link("hips", null, 0), link("spine", "hips", 0.4)] });
     assert.equal(binding.hasContact, true);
     const turned = { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 };
     const bones: IAutoMovieResolvedBone[] = binding.restBones.map((bone) =>

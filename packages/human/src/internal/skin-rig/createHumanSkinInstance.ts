@@ -108,7 +108,7 @@ export function createHumanSkinInstance(
       buffer: new Float64Array(mesh.positions.length),
       pose: (out: Float64Array): AutoMovieGeometryImplicitSkinning.IMiss | undefined => {
         const { driven, all }: IShapeWeights = weigh(cachedPosed);
-        if (placement) return placement.project(cachedBones, out, driven, undefined, all);
+        if (placement) return placement.project(cachedBones, out, driven, all);
         skin!(cachedBones, out, all);
         return undefined;
       },
@@ -143,7 +143,7 @@ export function createHumanSkinInstance(
     const { driven, all }: IShapeWeights = cachedMorphs;
     if (body) {
       contact ??= body();
-      bodyMiss = contact.project(cachedBones, positionBuffer, driven, undefined, all);
+      bodyMiss = contact.project(cachedBones, positionBuffer, driven, all);
     } else {
       skinInto ??= AutoMovieGeometrySkinning.prepareSkinMeshInto(bodyMesh, restBones);
       skinInto(cachedBones, positionBuffer, all);

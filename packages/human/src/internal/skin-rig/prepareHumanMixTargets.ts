@@ -98,7 +98,6 @@ export function prepareHumanMixTargets(
         bones,
         Float64Array.from(mesh.positions),
         morphs,
-        undefined,
         face,
         offsets.get(key),
       );

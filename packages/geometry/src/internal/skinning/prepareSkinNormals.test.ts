@@ -110,7 +110,7 @@ describe("rest normals of a corrected skin", (): void => {
         const out: Float64Array = new Float64Array(3 * COUNT).fill(7);
         read(posed, offsets, out);
         const surface: Float64Array = prepareSkinMeshInto(mesh, rest)(
-          posed, new Float64Array(3 * COUNT), undefined, undefined, undefined, offsets,
+          posed, new Float64Array(3 * COUNT), undefined, undefined, offsets,
         );
         const expected: number[][] = shade(surface, mesh.indices!);
         const turns: Float64Array =

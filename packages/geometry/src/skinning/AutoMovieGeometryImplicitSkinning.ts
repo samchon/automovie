@@ -1,6 +1,4 @@
 import type {
-  IAutoMovieHelperBone,
-  IAutoMovieHelperPose,
   IAutoMovieImplicitRegion,
   IAutoMovieMesh,
   IAutoMovieResolvedBone,
@@ -131,7 +129,6 @@ export namespace AutoMovieGeometryImplicitSkinning {
   export function prepareMeshContact(
     mesh: IAutoMovieMesh,
     rest: readonly IAutoMovieResolvedBone[],
-    helpers?: readonly IAutoMovieHelperBone[],
     options?: {
       /** Shared mesh index reused across preparations over one mesh. */
       index?: IRegionIndex;
@@ -143,7 +140,7 @@ export namespace AutoMovieGeometryImplicitSkinning {
       skipTargets?: boolean;
     },
   ): IMeshContact {
-    return prepareMeshContactOwner(mesh, rest, helpers, options);
+    return prepareMeshContactOwner(mesh, rest, options);
   }
 
   /**
@@ -206,7 +203,7 @@ export namespace AutoMovieGeometryImplicitSkinning {
   }
 
   /**
-   * Write the complete posed surface in metres, in skeleton world space.
+   * Write the complete posed surface in metres, in the frame of the model.
    *
    * Supply driven weights for the strain solve and the resolved weights
    * including expressions for the resulting surface. Omit the latter when
@@ -220,7 +217,6 @@ export namespace AutoMovieGeometryImplicitSkinning {
       posed: readonly IAutoMovieResolvedBone[],
       positions: Float64Array,
       weights?: readonly (number | undefined)[],
-      helpers?: readonly IAutoMovieHelperPose[],
     ): void;
 
     /**
@@ -232,7 +228,6 @@ export namespace AutoMovieGeometryImplicitSkinning {
       posed: readonly IAutoMovieResolvedBone[],
       positions: Float64Array,
       driven?: readonly (number | undefined)[],
-      helpers?: readonly IAutoMovieHelperPose[],
       resolved?: readonly (number | undefined)[],
       jacobians?: Float64Array,
     ): IMiss | undefined;
@@ -258,7 +253,6 @@ export namespace AutoMovieGeometryImplicitSkinning {
     (
       posed: readonly IAutoMovieResolvedBone[],
       driven?: readonly (number | undefined)[],
-      helperPoses?: readonly IAutoMovieHelperPose[],
       normals?: Float64Array,
       readResolved?: () => readonly (number | undefined)[],
       corrected?: Float64Array,

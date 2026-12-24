@@ -1,15 +1,9 @@
-import type {
-  IAutoMovieHelperPose,
-  IAutoMovieResolvedBone,
-} from "@automovie/interface";
+import type { IAutoMovieResolvedBone } from "@automovie/interface";
 
 /** One pose of a skin, resolved to plain data. */
 export interface ISkinKeyRequest {
-  /** The pose's bones. */
+  /** The links where the pose places them. */
   readonly bones: readonly IAutoMovieResolvedBone[];
-
-  /** The pose's helper joints. Absent for a pose of links, which holds them all. */
-  readonly helpers?: readonly IAutoMovieHelperPose[] | undefined;
 
   /** The weight that the pose gives each of the mesh's targets. */
   readonly driven: readonly (number | undefined)[];

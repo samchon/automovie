@@ -1,8 +1,6 @@
 import type {
   IAutoMovieAffordance,
-  IAutoMovieBone,
   IAutoMovieConstraintValidation,
-  IAutoMovieHelperBone,
   IAutoMovieMaterial,
   IAutoMovieModel,
   IAutoMovieModelPart,
@@ -50,14 +48,7 @@ export function validateModel(
     model.materials.map((m: IAutoMovieMaterial): string => m.id),
   );
   const boneNames: Set<string> = new Set(
-    model.rig
-      ? model.rig.rig.links.map(({ id }): string => id)
-      : (model.skeleton?.bones ?? []).map((b: IAutoMovieBone): string => b.bone),
-  );
-  const helperNames: Set<string> = new Set(
-    (model.skeleton?.helpers ?? []).map(
-      (h: IAutoMovieHelperBone): string => h.bone,
-    ),
+    model.rig?.rig.links.map(({ id }): string => id),
   );
 
   validateUniqueValues(
@@ -78,15 +69,6 @@ export function validateModel(
     "part id",
     collector,
   );
-
-  // An expression weighs the undriven shapes of every part and moves joints by its channels.
-  const channels: ReadonlySet<string> = new Set([
-    ...(model.expressionJoints ?? []).map(({ channel }): string => channel),
-    ...model.parts.flatMap(({ geometry }): readonly string[] =>
-      geometry.type === "mesh"
-        ? (geometry.mesh.targets ?? []).flatMap(({ name, driver }) => driver ? [] : [name])
-        : []),
-  ]);
 
   if (model.parts.length === 0)
     collector.push(
@@ -122,8 +104,6 @@ export function validateModel(
           `${pp}.geometry.mesh`,
           boneNames,
           collector,
-          helperNames,
-          channels,
         );
         if (part.geometry.mesh.skin?.binds)
           validatePartSkin(

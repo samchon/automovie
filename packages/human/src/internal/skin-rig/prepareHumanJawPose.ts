@@ -46,7 +46,6 @@ export function prepareHumanJawPose(input: {
         new Float64Array(mesh.positions.length),
         targets.map(([, weight]): number => weight),
         undefined,
-        undefined,
         offsets?.(bones),
       ),
       turnBack: turnBack(bones, vertices),

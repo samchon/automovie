@@ -1,29 +1,19 @@
-import {
-  type IAutoMovieHelperBone,
-  type IAutoMovieHelperPose,
-  type IAutoMovieMesh,
-  type IAutoMovieMeshMorphTarget,
-  type IAutoMoviePose,
-  type IAutoMovieQuaternion,
-  type IAutoMovieResolvedBone,
-  type IAutoMovieSkinRollHelper,
-  type IAutoMovieTransform,
+import type {
+  IAutoMovieMesh,
+  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-import { prepareHelperLocals as prepareHelperLocalsOwner } from "../internal/helper-joints/prepareHelperLocals";
 import type { IBoneHeat as internalIBoneHeat } from "../internal/model-skin/IBoneHeat";
 import type { IBoneHeatInput as internalIBoneHeatInput } from "../internal/model-skin/IBoneHeatInput";
 import { meshBoneHeat as meshBoneHeatOwner } from "../internal/model-skin/meshBoneHeat";
 import type { ILinkContactRequest as internalILinkContactRequest } from "../internal/skinning/ILinkContactRequest";
 import type { ISkinContactBinding as internalISkinContactBinding } from "../internal/skinning/ISkinContactBinding";
-import type { ISkinContactRequest as internalISkinContactRequest } from "../internal/skinning/ISkinContactRequest";
 import type { ISkinEnvelopeInput as internalISkinEnvelopeInput } from "../internal/skinning/ISkinEnvelopeInput";
 import type { ISkinEnvelopeResult as internalISkinEnvelopeResult } from "../internal/skinning/ISkinEnvelopeResult";
 import type { ISkinEnvelopeWorkspace as internalISkinEnvelopeWorkspace } from "../internal/skinning/ISkinEnvelopeWorkspace";
 import type { ISkinRestSphere as internalISkinRestSphere } from "../internal/skinning/ISkinRestSphere";
 import { computePoseEnvelope as computePoseEnvelopeOwner } from "../internal/skinning/computePoseEnvelope";
 import { createSkinEnvelopeWorkspace as createSkinEnvelopeWorkspaceOwner } from "../internal/skinning/createSkinEnvelopeWorkspace";
-import { prepareMorphTargetWeights as prepareMorphTargetWeightsOwner } from "../internal/skinning/prepareMorphTargetWeights";
 import { prepareRestSphere as prepareRestSphereOwner } from "../internal/skinning/prepareRestSphere";
 import { prepareSkinContact as prepareSkinContactOwner } from "../internal/skinning/prepareSkinContact";
 import { prepareSkinJacobians as prepareSkinJacobiansOwner } from "../internal/skinning/prepareSkinJacobians";
@@ -31,70 +21,37 @@ import { prepareSkinMesh as prepareSkinMeshOwner } from "../internal/skinning/pr
 import { prepareSkinMeshInto as prepareSkinMeshIntoOwner } from "../internal/skinning/prepareSkinMeshInto";
 import { prepareSkinNormals as prepareSkinNormalsOwner } from "../internal/skinning/prepareSkinNormals";
 import { prepareSkinOffsets as prepareSkinOffsetsOwner } from "../internal/skinning/prepareSkinOffsets";
-import { resolveSkinRollHelperRotation as resolveSkinRollHelperRotationOwner } from "../internal/skinning/resolveSkinRollHelperRotation";
 import { resolveSmoothVertices as resolveSmoothVerticesOwner } from "../internal/skinning/resolveSmoothVertices";
 
 /** Public pose-driven mesh deformation operations. */
 export namespace AutoMovieGeometrySkinning {
-  /**
-   * Prepare driven morph target weights, one per target.
-   *
-   * A target without a driver yields `undefined`. A joint factor reads a
-   * humanoid bone's angle from the pose's joints or a skeleton helper's from
-   * its helpers. An expression factor reads an undriven target's weight by name
-   * from `expression`, and zero where it answers none.
-   */
-  export function prepareMorphTargetWeights(
-    targets: readonly Pick<IAutoMovieMeshMorphTarget, "name" | "driver">[],
-  ): (
-    pose: IAutoMoviePose,
-    expression?: (target: string) => number | undefined,
-  ) => (number | undefined)[] {
-    return prepareMorphTargetWeightsOwner(targets);
-  }
-
-  /**
-   * Prepare admitted mesh vertices and rest bones for skinning by posed bones,
-   * and by the pose's helpers when the skeleton's `helpers` are given.
-   *
-   * A helper's scale scales the skin it carries before blending, Kavan et al.
-   * 2008's split of a joint's non-rigid part from its blended rigid part.
-   */
+  /** Prepare admitted mesh vertices and links at rest for skinning by posed links. */
   export function prepareSkinMesh(
     mesh: IAutoMovieMesh,
     rest: readonly IAutoMovieResolvedBone[],
-    helpers?: readonly IAutoMovieHelperBone[],
   ): (
     posed: readonly IAutoMovieResolvedBone[],
     morphWeights?: readonly (number | undefined)[],
-    helperPoses?: readonly IAutoMovieHelperPose[],
   ) => number[] {
-    return prepareSkinMeshOwner(mesh, rest, helpers);
+    return prepareSkinMeshOwner(mesh, rest);
   }
 
   /**
    * Prepare a zero-allocation skinning evaluator writing posed vertex
-   * positions `[x, y, z, ...]` into a caller-owned `Float64Array`, posing the
-   * skeleton's `helpers`, when given, by the pose's helper articulation.
-   *
-   * A helper's scale scales the skin it carries before blending, Kavan et al.
-   * 2008's split of a joint's non-rigid part from its blended rigid part.
-   * An optional subset writes only the listed source vertices at their
+   * positions `[x, y, z, ...]` into a caller-owned `Float64Array`. An optional subset writes only the listed source vertices at their
    * original offsets. Pass the pose's corrective offsets when available.
    */
   export function prepareSkinMeshInto(
     mesh: IAutoMovieMesh,
     rest: readonly IAutoMovieResolvedBone[],
-    helpers?: readonly IAutoMovieHelperBone[],
   ): (
     posed: readonly IAutoMovieResolvedBone[],
     out: Float64Array,
     morphWeights?: readonly (number | undefined)[],
-    helperPoses?: readonly IAutoMovieHelperPose[],
     subset?: Int32Array,
     offsets?: Float64Array,
   ) => Float64Array {
-    return prepareSkinMeshIntoOwner(mesh, rest, helpers);
+    return prepareSkinMeshIntoOwner(mesh, rest);
   }
 
   /**
@@ -104,20 +61,15 @@ export namespace AutoMovieGeometrySkinning {
    * itself reads it here.
    *
    * @param mesh A mesh whose skin has correctives.
-   * @param rest The skeleton's rest bones, where every displacement is zero.
-   * @param helpers The skeleton's helpers.
+   * @param rest The links at rest, where every displacement is zero.
    * @returns The evaluator. Its buffer is zero away from the folds and valid
    *   until the next pose.
    */
   export function prepareSkinOffsets(
     mesh: IAutoMovieMesh,
     rest: readonly IAutoMovieResolvedBone[],
-    helpers?: readonly IAutoMovieHelperBone[],
-  ): (
-    posed: readonly IAutoMovieResolvedBone[],
-    helperPoses?: readonly IAutoMovieHelperPose[],
-  ) => Float64Array {
-    return prepareSkinOffsetsOwner(mesh, rest, helpers);
+  ): (posed: readonly IAutoMovieResolvedBone[]) => Float64Array {
+    return prepareSkinOffsetsOwner(mesh, rest);
   }
 
   /**
@@ -132,8 +84,7 @@ export namespace AutoMovieGeometrySkinning {
    *
    * @param mesh A skinned mesh in its rest shape.
    * @param vertices The vertices to shade.
-   * @param rest The skeleton's rest bones.
-   * @param helpers The skeleton's helpers.
+   * @param rest The links at rest.
    * @returns The evaluator. `offsets` are what `prepareSkinOffsets` gives for the
    *   same pose. It writes unit normals into `out`, `[x, y, z, ...]` by source
    *   vertex, and leaves every other vertex alone.
@@ -142,14 +93,12 @@ export namespace AutoMovieGeometrySkinning {
     mesh: IAutoMovieMesh,
     vertices: Int32Array,
     rest: readonly IAutoMovieResolvedBone[],
-    helpers?: readonly IAutoMovieHelperBone[],
   ): (
     posed: readonly IAutoMovieResolvedBone[],
     offsets: Float64Array,
     out: Float64Array,
-    helperPoses?: readonly IAutoMovieHelperPose[],
   ) => void {
-    return prepareSkinNormalsOwner(mesh, vertices, rest, helpers);
+    return prepareSkinNormalsOwner(mesh, vertices, rest);
   }
 
   /**
@@ -178,64 +127,18 @@ export namespace AutoMovieGeometrySkinning {
   export function prepareSkinJacobians(
     mesh: IAutoMovieMesh,
     rest: readonly IAutoMovieResolvedBone[],
-    helpers?: readonly IAutoMovieHelperBone[],
   ): (
     posed: readonly IAutoMovieResolvedBone[],
     vertices: ArrayLike<number>,
     out: Float64Array,
-    helperPoses?: readonly IAutoMovieHelperPose[],
   ) => Float64Array {
-    return prepareSkinJacobiansOwner(mesh, rest, helpers);
-  }
-
-  /**
-   * Prepare the posed local frames of a skeleton's helpers: each helper's rest
-   * rotation times its clinical angles on its axes, its rest translation plus
-   * its slide, relative to its parent, and the scale of the skin it carries. A
-   * helper with `segmentTwist` turns about its rest X axis by its share of its
-   * limb segment's twist instead, read from the posed bones. A helper the pose
-   * does not list rests, and a segment-twist helper rests without posed bones.
-   *
-   * @param helpers The skeleton's helpers, parents before children.
-   * @param rest The skeleton's rest bones; needed when a helper has
-   *   `segmentTwist`.
-   * @returns The reader of a pose and its resolved bones, one local frame per
-   *   helper in `helpers` order, in records reused across calls.
-   */
-  export function prepareHelperLocals(
-    helpers: readonly IAutoMovieHelperBone[],
-    rest?: readonly IAutoMovieResolvedBone[],
-  ): (
-    pose: Pick<IAutoMoviePose, "helpers">,
-    posed?: readonly IAutoMovieResolvedBone[],
-  ) => readonly Pick<IAutoMovieTransform, "translation" | "rotation" | "scale">[] {
-    return prepareHelperLocalsOwner(helpers, rest);
-  }
-
-  /**
-   * Evaluate one VRM 1.0 roll-constrained helper joint's local rotation from
-   * its source humanoid bone's rest and posed local rotations.
-   */
-  export function resolveRollHelperRotation(
-    sourceRestLocal: IAutoMovieQuaternion,
-    sourcePosedLocal: IAutoMovieQuaternion,
-    helper: Pick<
-      IAutoMovieSkinRollHelper,
-      "parent" | "source" | "rest" | "rollAxis" | "weight"
-    >,
-  ): IAutoMovieQuaternion {
-    return resolveSkinRollHelperRotationOwner(
-      sourceRestLocal,
-      sourcePosedLocal,
-      helper,
-    );
+    return prepareSkinJacobiansOwner(mesh, rest);
   }
 
   export type ISkinRestSphere = internalISkinRestSphere;
   export type ISkinEnvelopeWorkspace = internalISkinEnvelopeWorkspace;
   export type ISkinEnvelopeInput = internalISkinEnvelopeInput;
   export type ISkinEnvelopeResult = internalISkinEnvelopeResult;
-  export type ISkinContactRequest = internalISkinContactRequest;
   export type ILinkContactRequest = internalILinkContactRequest;
   export type ISkinContactBinding = internalISkinContactBinding;
 
@@ -287,11 +190,11 @@ export namespace AutoMovieGeometrySkinning {
   }
 
   /**
-   * Prepare pure-geometry rest-pose implicit skin contact and corrective
+   * Prepare pure-geometry implicit skin contact and corrective
    * displacement bindings without Three.js coupling.
    */
   export function prepareSkinContact(
-    request: ISkinContactRequest | ILinkContactRequest,
+    request: ILinkContactRequest,
   ): ISkinContactBinding {
     return prepareSkinContactOwner(request);
   }

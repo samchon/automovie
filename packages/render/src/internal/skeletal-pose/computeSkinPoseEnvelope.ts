@@ -79,7 +79,6 @@ export function computeSkinPoseEnvelope(
         usedJoints: used,
         palette: pose.palette,
         paletteMethod: pose.paletteMethod ?? "linear",
-        stretch: null,
         get restSphere(): AutoMovieGeometrySkinning.ISkinRestSphere {
           return ensureRestSphere();
         },

@@ -50,7 +50,7 @@ export function validatePartSkin(
       collector,
     }),
   );
-  for (const key of ["rollHelpers", "strain", "correctives"] as const)
+  for (const key of ["strain", "correctives"] as const)
     if (skin[key] !== undefined)
       collector.push(
         "type",

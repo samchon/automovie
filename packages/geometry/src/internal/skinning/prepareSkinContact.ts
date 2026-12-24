@@ -1,32 +1,16 @@
-import type {
-  IAutoMovieMesh,
-  IAutoMovieResolvedBone,
-} from "@automovie/interface";
-
 import { AutoMovieGeometryImplicitSkinning } from "../../skinning/AutoMovieGeometryImplicitSkinning";
-import { prepareResolvePose } from "../pose-resolution/prepareResolvePose";
 import type { ILinkContactRequest } from "./ILinkContactRequest";
 import type { ISkinContactBinding } from "./ISkinContactBinding";
-import type { ISkinContactRequest } from "./ISkinContactRequest";
 import { prepareSkinOffsets } from "./prepareSkinOffsets";
 
 /**
- * Prepare a pure-geometry rest-pose implicit skin-contact and corrective
- * displacement binding, keeping rest bone resolution, implicit HRBF projection
- * and corrective evaluation in `@automovie/geometry` without Three.js coupling.
+ * Prepare a pure-geometry implicit skin-contact and corrective displacement
+ * binding, keeping implicit HRBF projection and corrective evaluation in
+ * `@automovie/geometry` without Three.js coupling.
  */
 export function prepareSkinContact(
-  request: ISkinContactRequest | ILinkContactRequest,
+  { mesh, rest: restBones }: ILinkContactRequest,
 ): ISkinContactBinding {
-  const { mesh } = request;
-  const helpers = "rest" in request ? undefined : request.skeleton.helpers;
-  const restBones: readonly IAutoMovieResolvedBone[] = "rest" in request
-    ? request.rest
-    : prepareResolvePose(request.skeleton, request.jointAxes, request.restFrames)({
-        skeleton: request.skeleton.id,
-        root: null,
-        joints: [],
-      });
   const hasContact: boolean =
     mesh.contact !== undefined || mesh.skin?.strain !== undefined;
   const hasCorrectives: boolean = mesh.skin?.correctives !== undefined;
@@ -44,19 +28,15 @@ export function prepareSkinContact(
     hasContact,
     hasCorrectives,
     evaluate(input) {
-      const { bones, weights, helpers: posed, outPositions, outNormals } = input;
+      const { bones, weights, outPositions, outNormals } = input;
       const basePositions: ArrayLike<number> = mesh.positions;
       for (let i: number = 0; i < outPositions.length; ++i)
         outPositions[i] = basePositions[i]!;
 
       let correctiveOffsets: Float64Array | undefined;
       if (hasCorrectives && mesh.skin?.correctives !== undefined) {
-        correctivesEvaluator ??= prepareSkinOffsets(
-          mesh,
-          restBones,
-          helpers,
-        );
-        correctiveOffsets = correctivesEvaluator(bones, posed);
+        correctivesEvaluator ??= prepareSkinOffsets(mesh, restBones);
+        correctiveOffsets = correctivesEvaluator(bones);
         for (let i: number = 0; i < outPositions.length; ++i)
           outPositions[i] = outPositions[i]! + correctiveOffsets[i]!;
       }
@@ -71,11 +51,9 @@ export function prepareSkinContact(
       }
 
       if (contactProjector === undefined) {
-        const contactMesh: IAutoMovieMesh = mesh;
         const factory = AutoMovieGeometryImplicitSkinning.prepareMeshContact(
-          contactMesh,
+          mesh,
           restBones,
-          helpers,
         );
         contactProjector = factory.instantiate();
       }
@@ -87,7 +65,6 @@ export function prepareSkinContact(
         contactProjector(
           bones,
           weights,
-          posed,
           outNormals !== undefined ? normalsScratch : undefined,
           undefined,
           correctiveOffsets,

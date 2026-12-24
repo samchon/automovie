@@ -1,6 +1,4 @@
 import type {
-  IAutoMovieHelperBone,
-  IAutoMovieHelperPose,
   IAutoMovieMesh,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
@@ -18,14 +16,12 @@ import { restoreSkinOffset } from "./restoreSkinOffset";
  * normals are taken where the skin is drawn: each posed face adds its cross
  * product to its three corners. The copies of a point that a texture seam split
  * share the faces of all of them (`resolveSmoothVertices`). The inverse of the vertex's blend then carries
- * the sum back, because a shader turns a rest normal by the blend itself. Dual
- * quaternions turn a normal by their rotation alone.
+ * the sum back, because a shader turns a rest normal by the blend itself.
  *
  * @param mesh A skinned mesh in its rest shape. Its normals tell a texture seam
  *   from a hard edge.
  * @param vertices The vertices to shade. Faces round them are read whole.
- * @param rest The skeleton's rest bones.
- * @param helpers The skeleton's helpers.
+ * @param rest The links at rest.
  * @returns The evaluator. It writes unit normals at the listed vertices' source
  *   places in `out`, and leaves a vertex without a face of any area alone.
  *   `offsets` are the pose's displacements (`prepareSkinOffsets`).
@@ -36,12 +32,10 @@ export function prepareSkinNormals(
   mesh: IAutoMovieMesh,
   vertices: Int32Array,
   rest: readonly IAutoMovieResolvedBone[],
-  helpers?: readonly IAutoMovieHelperBone[],
 ): (
   posed: readonly IAutoMovieResolvedBone[],
   offsets: Float64Array,
   out: Float64Array,
-  helperPoses?: readonly IAutoMovieHelperPose[],
 ) => void {
   const size: number = mesh.positions.length;
   const corners: ArrayLike<number> = mesh.indices ??
@@ -87,23 +81,15 @@ export function prepareSkinNormals(
   const evaluate: ReturnType<typeof prepareSkinEvaluation> = prepareSkinEvaluation(
     mesh,
     rest,
-    helpers,
   );
   const points: Float64Array = new Float64Array(size);
   const sums: Float64Array = new Float64Array(3 * vertices.length);
   const blends: Float64Array = new Float64Array(9 * vertices.length);
-  const rigid: boolean = mesh.skin!.method === "dual-quaternion";
   const back: Float64Array = new Float64Array(3);
 
-  return (posed, offsets, out, helperPoses): void => {
-    const read: ReturnType<typeof evaluate> = evaluate(
-      posed,
-      helperPoses,
-      undefined,
-      offsets,
-    );
-    if (rigid) read(vertices, undefined, points, undefined, blends);
-    else read(vertices, blends, points);
+  return (posed, offsets, out): void => {
+    const read: ReturnType<typeof evaluate> = evaluate(posed, undefined, offsets);
+    read(vertices, blends, points);
     read(rim, undefined, points);
     sums.fill(0);
     for (let t: number = 0; t < triangles.length; t += 3) add(t);
