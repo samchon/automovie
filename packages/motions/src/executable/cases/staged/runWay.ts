@@ -63,6 +63,9 @@ export namespace runWay {
     /** The foot that lands last, and its contact from then until a beat. */
     readonly last: AutoMovieHumanSide;
     readonly on: (to: string | null) => readonly AutoMovieMotionPassage.ICourse.IContact[];
+
+    /** The foot behind closes up to the last one: `slows`, `closes` and `stands`, for a run whose last steps are slow. */
+    readonly halt: Pick<AutoMovieMotionPassage.ICourse, "beats" | "contacts" | "balanced">;
   }
 
   /** The beats and the contacts of a run. */
@@ -118,6 +121,14 @@ export namespace runWay {
         ...each.slice(0, -1).flatMap((index) => on(index, footed(index), `land${index}`, `leaves${index + 1}`, `mid${index}`)),
       ],
       last: footed(steps.length), on: (to) => on(steps.length, footed(steps.length), `land${steps.length}`, to, to),
+      halt: {
+        beats: [
+          beat("slows", HALTS.slows, { root: hips(steps.length, 0, -0.06), named: [passes(steps.length)] }), beat("closes", HALTS.closes, { root: hips(steps.length, 0, -0.02) }),
+          beat("stands", HALTS.stands, { root: hips(steps.length, 0, 0), named: hang(person) }),
+        ],
+        contacts: [...on(steps.length, footed(steps.length), `land${steps.length}`, null, null), ...on(steps.length, footed(steps.length + 1), "closes", null, null)],
+        balanced: [{ bodies: [person], from: "stands", to: null }],
+      },
     };
   }
 
@@ -125,6 +136,14 @@ export namespace runWay {
   export function runs({ id = "goes", from = STAGE_START, ...run }: IRun & { readonly id?: string; readonly from?: IAutoMovieInstantReference }): IAutoMovieStagingGroup {
     const { beats: [first, ...others], contacts, on } = parts(run);
     return AutoMovieMotionPassage.course({ id, location: here(), from, beats: [first!, ...others], contacts: [...contacts, ...on(null)], balanced: [{ bodies: [run.person ?? "a"], from: "begin", to: "leans" }] });
+  }
+
+  /** The run and the stop after it, whose last steps the author makes slow. The person stands at `stands`. */
+  export function stops({ id = "goes", from = STAGE_START, ...run }: IRun & { readonly id?: string; readonly from?: IAutoMovieInstantReference }): IAutoMovieStagingGroup {
+    const { beats: [first, ...others], contacts, halt } = parts(run);
+    return AutoMovieMotionPassage.course({
+      id, location: here(), from, beats: [first!, ...others, ...halt.beats], contacts: [...contacts, ...halt.contacts], balanced: [{ bodies: [run.person ?? "a"], from: "begin", to: "leans" }, ...halt.balanced],
+    });
   }
 
   /** Even footfalls after some that gain speed. Each entry is metres, seconds on the ground and seconds in the air. */
@@ -137,6 +156,16 @@ export namespace runWay {
   export function lasts({ steps, leans = 0.35 }: Pick<IRun, "steps" | "leans">): number {
     return steps.reduce((sum, { stands, flies }) => sum + stands + flies, leans);
   }
+
+  /** Seconds of the stop after it. */
+  export const HALT: number = 1;
+}
+
+const HALTS = { slows: 0.2, closes: 0.25, stands: 0.55 } as const;
+
+/** Both hands beside the hips. */
+function hang(person: string): readonly IAutoMovieMotionPlacing[] {
+  return (["left", "right"] as const).map((side) => ({ frame: onPart(person, `${side}Palm`), in: onPart(person), place: { x: side === "left" ? 0.24 : -0.24, y: -0.08, z: 0.04 }, spread: { distance: 0.06, angle: 40 } }));
 }
 
 const ZERO = { type: "held", value: 0 } as const;
