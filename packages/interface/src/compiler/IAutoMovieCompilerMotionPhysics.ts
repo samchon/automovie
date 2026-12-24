@@ -16,14 +16,14 @@ import type { IAutoMovieCompilerMotion } from "./IAutoMovieCompilerMotion";
 export interface IAutoMovieCompilerMotionPhysics
   extends IAutoMovieCompilerGarmentInspection {
   /**
-   * Bind a water feature to its domain. Reuse the domain step across views.
-   * Camera distance selects spray detail independently of the physical solve.
+   * Bind a water feature to its domain. A sample holds the same surface and drops
+   * from anywhere, so views share it.
    */
   water(
     input: Pick<IAutoMovieLowerWaterFeature.IProps, "feature" | "domain">,
   ): IAutoMovieResult<
     IAutoMovieCompilerReader<
-      Pick<IAutoMovieLowerWaterFeature.IProps, "time" | "cameraDistance">,
+      Pick<IAutoMovieLowerWaterFeature.IProps, "time">,
       IAutoMovieResult<IAutoMovieWaterFeatureFrame, IAutoMovieCompilerFinding, null>
     >,
     IAutoMovieCompilerFinding,

@@ -29,11 +29,5 @@ export namespace IAutoMovieLowerWaterFeature {
 
     /** Shot second to sample; ignored by a `static` feature. */
     time: number;
-
-    /**
-     * Camera distance in metres. No water depends on it: a sample holds the same
-     * surface and drops from anywhere.
-     */
-    cameraDistance?: number;
   }
 }
