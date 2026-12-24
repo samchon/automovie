@@ -9,7 +9,9 @@ import type {
 import type { AutoMovieKinematicsPoseSolve } from "@automovie/kinematics";
 
 import { bodiesOfFrame } from "./bodiesOfFrame";
+import { hasCurve } from "./hasCurve";
 import { isSameFrame } from "./isSameFrame";
+import { orderSeconds } from "./orderSeconds";
 
 type IProps = AutoMovieKinematicsPoseSolve.IProps;
 
@@ -44,6 +46,10 @@ const UNREAD: IAutoMovieResolvedBody = {
  * statements of its part, the bodies that these read and the moments that they name, each
  * numbered among themselves. Another statement, body or moment then changes nothing in it.
  * Ranks count by their order alone, so they are numbered as well.
+ *
+ * Seconds count so too unless something in the question changes over time: a solve then asks only
+ * which moments lie before, at and behind its own. So another tempo of the same movement finds the
+ * poses that are there. Rates in `near` are what they are, so a pose with rates is asked anew.
  *
  * A frame that is made of others can also be moved by what the bodies carry. Only then do the
  * other relations of the moment belong to the question.
@@ -95,9 +101,15 @@ export function narrowPose(props: IProps): INarrowed {
   const poseIn = (pose: IAutoMovieResolvedPose): IAutoMovieResolvedPose => ({
     bodies: pose.bodies.filter(({ body }) => bodies.has(body)),
   });
+  const tracks: NonNullable<IProps["tracks"]> = (props.tracks ?? []).filter(({ frame }) =>
+    asked.some(({ frames }) => frames.some((one) => isMadeOf(one, frame))),
+  );
+  const clock: Pick<IProps, "second" | "seconds"> = { second, seconds: Float64Array.from(moments, (moment) => seconds[moment]!) };
+  const isTimed: boolean = tracks.length > 0 || asked.some(({ statement }) => hasCurve(statement));
   return {
     props: {
       ...props,
+      ...(isTimed ? clock : orderSeconds(clock)),
       staging: {
         staging: { ...staging.staging, location: NOWHERE, bodies: [], statements: [], end: { type: "instant", id: "" } },
         bodies: Array.from({ length: 1 + Math.max(-1, ...bodies) }, (_, body) =>
@@ -121,15 +133,12 @@ export function narrowPose(props: IProps): INarrowed {
         cycles: [],
       },
       part: { ...part, statements: part.statements.map((number) => statements.indexOf(number)), after: new Int32Array(0) },
-      seconds: Float64Array.from(moments, (moment) => seconds[moment]!),
       near: poseIn(props.near),
       guess: props.guess === null ? null : poseIn(props.guess),
       kept: props.kept.flatMap(({ moment, pose }) => (moments.includes(moment) ? [{ moment: momentIn(moment), pose: poseIn(pose) }] : [])),
       ways: props.ways.map((way) => ({ ...way, statement: statements.indexOf(way.statement) })),
       rolled: (props.rolled ?? []).map((one) => ({ ...one, statement: statements.indexOf(one.statement) })),
-      tracks: (props.tracks ?? [])
-        .filter(({ frame }) => asked.some(({ frames }) => frames.some((one) => isMadeOf(one, frame))))
-        .map((one) => ({ ...one, frame: derivedIn(one.frame) })),
+      tracks: tracks.map((one) => ({ ...one, frame: derivedIn(one.frame) })),
       moved: moved.map((one) => ({ ...one, statement: statements.indexOf(one.statement) })),
       solids:
         solids === null
