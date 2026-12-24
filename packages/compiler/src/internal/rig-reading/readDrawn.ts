@@ -2,11 +2,13 @@ import type { IAutoMovieCompilerQueryContext, IAutoMovieStagingResult } from "@a
 
 import type { IDeclarationKey } from "./IDeclarationKey";
 import type { IMadeRig } from "./IMadeRig";
+import type { IRigFinding } from "./IRigFinding";
 import { isKeyOf } from "./isKeyOf";
 import { looseId } from "./looseId";
 import { modelDrawn } from "./modelDrawn";
 import { queryErrors } from "./queryErrors";
 import { readModelSource } from "./readModelSource";
+import { rigAnswer } from "./rigAnswer";
 
 /**
  * Read how far each link of a declaration is drawn outside its solids, by the id of the
@@ -27,9 +29,10 @@ export function readDrawn(
   const { value: source } = readModelSource(context, request, key);
   if (source === null) return { success: true, value: {} };
   const scene = request.model.product(key, { type: "scene" });
-  if (!scene.success) return { success: false, value: {}, errors: queryErrors([scene]) };
+  const errors: readonly IRigFinding[] = queryErrors([scene]);
+  if (scene.value === null) return rigAnswer({}, errors, []);
   // A part that moves by itself is not drawn with its link.
   const loose: ReadonlySet<string> = new Set((rig.loose ?? []).filter((part) => part.type !== "joints").map((part) => part.id));
   const drawing = scene.value.parts.filter(({ id }) => !loose.has(id) && !loose.has(looseId(id, new Set([id]))));
-  return { success: true, value: modelDrawn(source, rig.links, drawing) };
+  return rigAnswer(modelDrawn(source, rig.links, drawing), errors, []);
 }

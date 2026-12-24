@@ -79,9 +79,10 @@ export function readRig(
     if (isKeyOf(key, "environment")) return readEnvironment(request, key);
     if (isKeyOf(key, "dressing")) {
       const layers = request.model.product(key, { type: "layers" });
-      return layers.success
-        ? dressingRig(key.id, layers.value)
-        : { success: false, value: null, errors: queryErrors([layers]) };
+      const errors: readonly IRigFinding[] = queryErrors([layers]);
+      if (layers.value === null) return { success: false, value: null, errors };
+      const rig = dressingRig(key.id, layers.value);
+      return rigAnswer(rig.value, [...errors, ...errorsOf(rig)], rig.warnings ?? []);
     }
     const source = readModelSource(context, request, key);
     if (source.value === null) return { success: false, value: null, errors: errorsOf(source) };
@@ -94,11 +95,12 @@ export function readRig(
 function readFigure(
   request: IAutoMovieCompilerRequest,
   key: IDeclarationKey<"human"> | IDeclarationKey<"skin">,
-): IAutoMovieStagingResult<IMadeRig> {
+): IAutoMovieStagingResult<IMadeRig, IMadeRig | null> {
   const rig = request.model.product(key, { type: "rig" });
-  return rig.success
-    ? { success: true, value: { ...rig.value, id: key.id }, warnings: (rig.warnings ?? []).map(relativeFinding) }
-    : { success: false, value: null, errors: queryErrors([rig]) };
+  const errors: readonly IRigFinding[] = queryErrors([rig]);
+  const warnings: readonly IRigFinding[] = (rig.warnings ?? []).map(relativeFinding);
+  if (rig.value === null) return { success: false, value: null, errors, warnings };
+  return rigAnswer({ ...rig.value, id: key.id }, errors, warnings);
 }
 
 /** Make the rig of an environment. What cannot be read of it is not met. */
@@ -109,7 +111,7 @@ function readEnvironment(
   const world = request.environment.collisionWorld(key);
   const anchors = request.environment.anchors(key);
   return rigAnswer(
-    environmentRig(key.id, world.success ? world.value : { key: "", anchored: [], movable: [] }, anchors.success ? anchors.value : []),
+    environmentRig(key.id, world.value ?? { key: "", anchored: [], movable: [] }, anchors.value ?? []),
     queryErrors([world, anchors]),
     [],
   );

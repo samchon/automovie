@@ -15,9 +15,10 @@ import { rigAnswer } from "./rigAnswer";
  * Read the products of a model that a rig is made of.
  *
  * Each is asked by itself, so an edit that leaves all of them equal, such as another
- * colour, reaches no rig. A product that fails counts as empty, and the mass of a part
- * as unknown. All failures are returned beside the rest, one that several products share
- * once. There is no value only where the model itself has none.
+ * colour, reaches no rig. A product with errors is used as far as it is given. One without
+ * a value counts as empty, and the mass of a part as unknown. All errors are returned
+ * beside the rest, one that several products share once. There is no value only where the
+ * model itself has none.
  */
 export function readModelSource(
   context: IAutoMovieCompilerQueryContext,
@@ -25,9 +26,9 @@ export function readModelSource(
   key: IDeclarationKey<"model" | "supplied-model">,
 ): IAutoMovieStagingResult<IModelSource, IModelSource | null> {
   const { model } = request;
-  const asked: IAutoMovieResult<unknown, IAutoMovieCompilerFinding, null>[] = [];
+  const asked: IAutoMovieResult<unknown, IAutoMovieCompilerFinding, unknown>[] = [];
   const joints = ask(model.product(key, { type: "joints" })).value;
-  // The first product fails wherever the model itself is refused, and so would all others.
+  // Where the model itself has no value no product has one, so the first tells.
   if (joints === null) return { success: false, value: null, errors: queryErrors(asked) };
   const fixedParts = take(model.product(key, { type: "fixedParts" }), []);
   const solids = take(model.product(key, { type: "solids" }), {});
@@ -56,14 +57,14 @@ export function readModelSource(
   return rigAnswer(source, queryErrors(asked), []);
 
   function ask<Value>(
-    result: IAutoMovieResult<Value, IAutoMovieCompilerFinding, null>,
-  ): IAutoMovieResult<Value, IAutoMovieCompilerFinding, null> {
+    result: IAutoMovieResult<Value, IAutoMovieCompilerFinding, Value | null>,
+  ): IAutoMovieResult<Value, IAutoMovieCompilerFinding, Value | null> {
     asked.push(result);
     return result;
   }
 
-  function take<Value>(result: IAutoMovieResult<Value, IAutoMovieCompilerFinding, null>, empty: NoInfer<Value>): Value {
-    return ask(result).success ? result.value as Value : empty;
+  function take<Value>(result: IAutoMovieResult<Value, IAutoMovieCompilerFinding, Value | null>, empty: NoInfer<Value>): Value {
+    return ask(result).value ?? empty;
   }
 
   /** Whether the chosen variant declares wheels, belts or a hull. */
