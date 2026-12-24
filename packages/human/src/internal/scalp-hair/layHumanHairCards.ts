@@ -7,17 +7,18 @@ import type { IHumanHairStrands } from "./IHumanHairStrands";
 /**
  * Lay one strip over every group of hairs.
  *
- * Ported from Humanoit's src/hair-studio/locks/frames.js and cards.js at ab8ca9cf
- * (MIT). The middle is the leading hair. The width starts across the head, is
+ * The middle is the leading hair. The width starts across the head, is
  * carried down with the least turn and follows the widest spread of the hairs,
  * with a pull toward lying flat on the head. The strip is as wide as 95 of 100
  * hairs, tilts with them, arches away from the head and rises by the sag of its
  * chord over the skull. Rows go where the strip errs most, over all strips
  * together, until the vertices are spent.
  *
- * Every strip has three rails here. The source gives two to a narrow one and
- * crosses two strips over a round lock, whose edges show without the loose
- * hairs that it draws over them.
+ * Every strip has three rails.
+ *
+ * @reference Humanoit src/hair-studio/locks/frames.js at ab8ca9cf (MIT) and cards.js,
+ *   ported. It gives two rails to a narrow strip and crosses two strips over a
+ *   round lock, whose edges show without the loose hairs that it draws over them.
  *
  * @param strands Hair of the cut.
  * @param groups Groups to cover.

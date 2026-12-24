@@ -11,10 +11,12 @@ export const HUMAN_BROW_LANDMARKS: {
   readonly canthi: readonly [inner: ILandmark, outer: ILandmark];
 
   /**
-   * Lower and upper edge of the brow at five stations, the nose end first. The
-   * numbers are `brow_right` of `FEATURE_GROUPS` in CharBaby's
-   * src/charbaby/stages/features.py, in the order `brow_layout` reads them:
-   * 55 and 107, 65 and 66, 52 and 105, 53 and 63, 46 and 70.
+   * Lower and upper edge of the brow at five stations, the nose end first:
+   * landmarks 55 and 107, 65 and 66, 52 and 105, 53 and 63, 46 and 70.
+   *
+   * @reference charbaby src/charbaby/stages/features.py at 047e164d (MIT),
+   *   `FEATURE_GROUPS`: the landmarks of `brow_right`, in the order in which
+   *   `brow_layout` reads them.
    */
   readonly edges: readonly (readonly [lower: ILandmark, upper: ILandmark])[];
 } = {

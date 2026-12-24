@@ -11,9 +11,10 @@ import type { IHumanBrowHairs } from "./IHumanBrowHairs";
 /**
  * Give every vertex of a brow its hair's shade over the material's colour.
  *
- * A hair is as dark as `browWarp` in Humanoit's src/portrait/brows.js at
- * ab8ca9cf (MIT) draws it. In a mixture each hair is white or pigmented as a
- * whole.
+ * In a mixture each hair is white or pigmented as a whole.
+ *
+ * @reference Humanoit src/portrait/brows.js at ab8ca9cf (MIT), `browWarp`: how dark a
+ *   hair is.
  *
  * @param hairs Hairs of one brow.
  * @param color Authored colour.

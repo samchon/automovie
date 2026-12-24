@@ -17,13 +17,14 @@ import { measureHumanHairOutside } from "./measureHumanHairOutside";
 /**
  * Cover a cut with cards baked from its own hairs.
  *
- * Count and budget are those of Humanoit's src/hair-studio/locks/cluster.js and
- * cards.js at ab8ca9cf (MIT): four groups for the root of the number of hairs, at
- * most 960, over 30,000 vertices. As there, single hairs stay where a card
- * fails. They are the short ones along the hairline and the loose ones over the
+ * There are four groups for the root of the number of hairs, at most 960, over
+ * 30,000 vertices. Single hairs stay where a card fails. They are the short ones along the hairline and the loose ones over the
  * locks. Hair that lies or stands by itself has no locks and stays single.
  *
  * Seen from outside the cut has the colour of its swatch.
+ *
+ * @reference Humanoit src/hair-studio/locks/cluster.js at ab8ca9cf (MIT),
+ *   `clusterLocks`, and cards.js, `buildCards`: the number of groups and vertices.
  *
  * @param strands Hair of the cut.
  * @param shade Light that reaches it.

@@ -1,8 +1,8 @@
 /**
  * Hairs of one brow and the points of each.
  *
- * Source: `guides`, `cluster` and `segments` in Humanoit's
- * src/portrait/brows.js at ab8ca9cf (MIT).
+ * @reference Humanoit src/portrait/brows.js at ab8ca9cf (MIT): `guides`, `cluster`
+ *   and `segments`.
  */
 export const HUMAN_BROW_HAIRS: {
   /** Locks, the nose end first. */

@@ -3,12 +3,12 @@ import type { IHumanHairline } from "./IHumanHairline";
 /**
  * Two calibrated hairlines.
  *
- * Source: `CANONICAL_6ZONE_DEFAULTS` in CharBaby's
- * src/charbaby/hair/canonical_scalp.py at 047e164d (MIT, Copyright (c) 2026
- * charbaby contributors). `sideburnTaper` is the branch on sex inside its
- * `build_anatomical_6zone_scalp_prior`. Its female line has no recession, which
- * is the `round` contour. Its male line recedes at the temples, which is the
- * `mShaped` one.
+ * The `round` contour has no recession. The `mShaped` one recedes at the temples.
+ *
+ * @reference charbaby src/charbaby/hair/canonical_scalp.py at 047e164d (MIT),
+ *   `CANONICAL_6ZONE_DEFAULTS`: its female line is `round` and its male line
+ *   `mShaped`. `sideburnTaper` is the branch on sex inside its
+ *   `build_anatomical_6zone_scalp_prior`.
  */
 export const HUMAN_HAIRLINE: {
   readonly round: IHumanHairline;

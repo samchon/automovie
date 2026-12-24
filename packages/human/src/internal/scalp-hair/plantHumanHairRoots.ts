@@ -11,15 +11,16 @@ import { easeHumanHair } from "./easeHumanHair";
 /**
  * Plant follicles over the scalp at an even density.
  *
- * Ported from `extract` and the density test of `build_sampled` in
- * HumanGenProc's crates/body-render/src/pages/head_hair.rs at 63a1591e (MIT).
  * Each skin triangle takes its area times the density, rounded by chance, so
  * the count does not depend on how finely the head is meshed. The places are
  * stratified over the triangle. A triangle has a stream of its own, which keeps
  * the rest of the head when a face is reshaped. A shuffle ends it, so a leading
- * share is a thinner cut. The source fades the density toward the hairline over
- * 6 mm, which reads as the rim of a cap. Here it fades over the soft centimetre
- * of a grown hairline.
+ * share is a thinner cut. The density fades over the soft centimetre of a grown
+ * hairline.
+ *
+ * @reference HumanGenProc crates/body-render/src/pages/head_hair.rs at 63a1591e (MIT), `extract` and the
+ *   density test of `build_sampled`, ported. It fades the density over 6 mm, which
+ *   reads as the rim of a cap.
  *
  * @param skin Rest body in figure metres.
  * @param hairline Distance inside the hairline at a point, metres.

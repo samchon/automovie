@@ -27,13 +27,11 @@ import { windHumanHair } from "./windHumanHair";
 /**
  * Hang parted hair, every hair from its own follicle.
  *
- * `build_qc_artist_layered_bob` in charbaby's
- * src/charbaby/hair/qc_artist_grooms.py at 047e164d (MIT) gives the build: 44
- * locks spread over the scalp, none across the part, and four strands in each
- * that share their length, their wave and their distance from the head. A hair
+ * 44 locks are spread over the scalp, none across the part, with four strands in
+ * each that share their length, their wave and their distance from the head. A hair
  * draws to the middle of its strand on its way. A strand is a place on the
  * scalp here. The source takes one of a lock's four at random, which draws all
- * of them to the middle of the lock and bares the scalp between two locks. The comb of that repository's
+ * of them to the middle of the lock and bares the scalp between two locks. The comb of the same source's
  * parted bob lays the hairs, because the layered one lets them fall over the
  * eyes. Locks cross the part behind the crown.
  *
@@ -53,9 +51,14 @@ import { windHumanHair } from "./windHumanHair";
  * hair. A root before the ear and under its top grows a sideburn, no longer than
  * the shortest baby hair.
  *
- * `outsideSkin` of Humanoit's src/hair-studio/render.js at ab8ca9cf (MIT) keeps
- * the result off the skin. `strandLight` of its strand-detail.js thins the ends
- * of the locks.
+ * @reference charbaby src/charbaby/hair/qc_artist_grooms.py at 047e164d (MIT),
+ *   `build_qc_artist_layered_bob`: the locks, their strands and what these share.
+ * @reference Humanoit src/hair-studio/render.js at ab8ca9cf (MIT), `outsideSkin`: hair
+ *   moved out of the skin.
+ * @reference Humanoit src/hair-studio/strand-detail.js at ab8ca9cf (MIT), `full` under
+ *   `tipFullness`: whole locks that end thinner or fuller.
+ * @reference HumanGenProc crates/body-render/src/pages/head_hair.rs at 63a1591e (MIT): a hair at the
+ *   line has two thirds of the width of one farther in.
  *
  * @param cranium Head that carries the hair.
  * @param shell Skin the hair stays outside.
@@ -162,7 +165,7 @@ export function hangHumanHair(
       : length === null ? null : Math.min(length, length - ends[lock]! - strandEnds[strand]! - ragged);
     const amplitude: number = loose ? rangeHumanHair(own, 0.003, 0.007) : rangeHumanHair(own, 0.0006, 0.0022);
     const phase: number = 2 * PI * own.next();
-    // `strandLight` of Humanoit, its full tips: whole locks end thinner or fuller.
+    // Whole locks end thinner or fuller.
     // Scissors that cut a level leave hairs of full width.
     const thin: number = ("hem" in cut ? 0.3 : 1) *
       Math.max(0.02, 0.055 + 0.34 * thins[strand]! ** 2 + 0.068 * (own.next() - 0.5));
@@ -183,7 +186,7 @@ export function hangHumanHair(
     for (let at: number = 3; at < path.length; at += 3)
       fall += Math.hypot(path[at]! - path[at - 3]!, path[at + 1]! - path[at - 2]!, path[at + 2]! - path[at - 1]!);
     const swing: number = Math.min(1, fall / WAVED);
-    // HumanGenProc gives a hair at the line two thirds of the width of one farther in.
+    // A hair at the line has two thirds of the width of one farther in.
     // A part is drawn through hair of full width, so its edge is far narrower.
     const inside: number = Math.min(ease(0, 0.01, roots.edges[i]!), ease(0, 0.003, beside));
     const radius: number = RADIUS * (0.67 + 0.33 * inside) * (singles[i] === 1 ? 1 : roots.stands[i]!) * (baby ? rangeHumanHair(own, 20, 26) : rangeHumanHair(own, 28, 39)) / 33.5;

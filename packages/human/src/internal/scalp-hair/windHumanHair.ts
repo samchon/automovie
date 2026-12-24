@@ -2,9 +2,11 @@ import type { IHumanHairHelix } from "./IHumanHairHelix";
 import { easeHumanHair as ease } from "./easeHumanHair";
 
 /**
- * Wind a helix about one hair, the curl step of `generate_procedural_groom` in
- * charbaby's src/charbaby/hair/procedural_corpus.py. It opens over the first
- * quarter and leaves the root in place.
+ * Wind a helix about one hair. It opens over the first quarter and leaves the
+ * root in place.
+ *
+ * @reference charbaby src/charbaby/hair/procedural_corpus.py at 047e164d (MIT),
+ *   `generate_procedural_groom`: its curl step.
  */
 export function windHumanHair(
   positions: Float64Array,

@@ -7,12 +7,12 @@ import type { IHumanBrowSupport } from "./IHumanBrowSupport";
 /**
  * Carry the hairs of a brow on the skin as it moves.
  *
- * Ported from `BrowBinding.sample` in CharBaby's blender/brow_attachment.py at
- * 047e164d (MIT, Copyright (c) 2026 charbaby contributors): a vertex moves with
- * its supporting triangle by fixed barycentric weights and keeps its rest
- * offset. The head's own turn, which the source leaves to skinning, turns every
- * offset. A hair takes the light of the skin it lies on, so its normal is that
+ * A vertex moves with its supporting triangle by fixed barycentric weights and
+ * keeps its rest offset, which the head's own turn turns. A hair takes the light of the skin it lies on, so its normal is that
  * of the triangle.
+ *
+ * @reference charbaby blender/brow_attachment.py at 047e164d (MIT), `BrowBinding.sample`,
+ *   ported. It leaves the head's turn to skinning.
  *
  * @param support Rest skin under each vertex.
  * @param posed Skin to stand on.

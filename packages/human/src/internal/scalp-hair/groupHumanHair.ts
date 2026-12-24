@@ -5,14 +5,16 @@ import type { IHumanHairStrands } from "./IHumanHairStrands";
 /**
  * Group the hairs of a cut that lie together all along their way.
  *
- * Ported from `partition`, `split` and `refine` of Humanoit's
- * src/hair-studio/locks/cluster.js at ab8ca9cf (MIT). A hair is described by 13
+ * A hair is described by 13
  * places at equal steps of its length, their bends and its length. The group
  * with the greatest error is split in two toward its farthest hair until the
  * count is reached, and then every hair may change to a nearer leader. The lock a
  * hair was hung in is a hint worth 3 mm. No group crosses the part.
  *
  * The leader is a hair and not a mean, because a mean of curls is straight.
+ *
+ * @reference Humanoit src/hair-studio/locks/cluster.js at ab8ca9cf (MIT), `partition`,
+ *   `split` and `refine`, ported.
  *
  * @param strands Hair of the cut.
  * @param locks Locks it was hung in.

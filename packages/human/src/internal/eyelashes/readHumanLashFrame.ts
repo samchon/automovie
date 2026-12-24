@@ -3,8 +3,7 @@ import type { IHumanLashRoot } from "./IHumanLashRoot";
 /**
  * Read a lash's root and the frame of its skin triangle.
  *
- * Ported from `attach` in HumanGenProc's crates/procedural/src/brows.rs at
- * 63a1591e (MIT, Copyright (c) 2026 SamG-Coder and contributors).
+ * @reference HumanGenProc crates/procedural/src/brows.rs at 63a1591e (MIT), `attach`: the frame, ported.
  *
  * @param positions Skin positions, three per vertex, metres.
  * @param root The lash's place on the skin.

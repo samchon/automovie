@@ -3,7 +3,10 @@ import type { IHumanHairMixture } from "./IHumanHairMixture";
 
 /**
  * Draw the chance that one person's strand is white, uniform over the range of
- * a mixture as CharBaby draws `white_frac` for each groom.
+ * a mixture.
+ *
+ * @reference charbaby src/charbaby/hair/procedural_corpus.py at 047e164d (MIT),
+ *   `sample_groom_params`: `white_frac`, drawn for each groom.
  *
  * @param mixture Colours and range of the share.
  * @param seed Authored appearance seed of the person.

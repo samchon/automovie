@@ -14,20 +14,18 @@ import { easeHumanHair as ease } from "./easeHumanHair";
  * Fan half of the hairs out under the visible sheet of a cut.
  *
  * Hairs that all lie in the direction of the comb leave open whatever gap parts
- * two locks. `spreadUndercoat` of Humanoit's src/hair-studio/curves.js at ab8ca9cf
- * (MIT) moves about half of them aside, up to 34 mm in the plane that touches
- * the head, and a little nearer to it. The move grows from the root over 45 mm
- * and is gone at the tip. `balance` of the same file then moves them from the
- * denser of their two sides to the thinner by at most 20 mm. A plane leaves a
- * round head, by 5.6 mm at 34 mm, which would bring a hair through the sheet
- * over it. So each point keeps its distance from the middle of the head, and
- * the more it lies on top, its height over the skin of the place it is moved to. As in its
- * `limitFill`, no hair moves where the sheet itself does not lie, so the face
- * and the outline stay as cut.
+ * two locks. So about half of them move aside, up to 34 mm, and a little nearer to
+ * the head. The move grows from the root over 45 mm and is gone at the tip. Then
+ * they move from the denser of their two sides to the thinner by at most 20 mm.
+ * Each point keeps its distance from the middle of the head, and the more it lies
+ * on top, its height over the skin of the place it is moved to. No hair moves where
+ * the sheet itself does not lie, so the face and the outline stay as cut.
  *
- * The source measures cover on a shell of 10 mm cells. The chart of the fill is
- * finer and gives the same number. Its places on its own head, the brow and the
- * nape, follow from the sheet here.
+ * @reference Humanoit src/hair-studio/curves.js at ab8ca9cf (MIT), `spreadUndercoat`,
+ *   `balance` and `limitFill`, ported. It moves hair in the plane that touches the
+ *   head, which leaves a round one by 5.6 mm at 34 mm and brings a hair through the
+ *   sheet over it. It measures cover on a shell of 10 mm cells, and names the brow
+ *   and the nape of its own head, which follow from the sheet here.
  *
  * @param strands Hair of the cut.
  * @param shell Skin the hair stays outside.

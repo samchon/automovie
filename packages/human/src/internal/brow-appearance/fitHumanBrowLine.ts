@@ -9,13 +9,13 @@ import type { IHumanBrowSurface } from "./IHumanBrowSurface";
 /**
  * Place the average face's brow over one eye.
  *
- * `brow_layout` in CharBaby's blender/brow_attachment.py at 047e164d (MIT,
- * Copyright (c) 2026 charbaby contributors) takes the middle of five landmark
- * pairs of a fitted face. A generated head has no landmarks but its eye
- * corners, so MediaPipe's average face is scaled and raised until its corners
- * lie closest to them, by least squares. That is the alignment of MediaPipe's
- * own face geometry (Procrustes) for two mirrored sides, which leave no turn
- * and no sideways shift. Its brow then gives the stations.
+ * A generated head has no landmarks but its eye corners, so an average face is
+ * scaled and raised until its corners lie closest to them, by least squares. Two
+ * mirrored sides leave no turn and no sideways shift. The middles of its five brow
+ * pairs then give the stations.
+ *
+ * @reference charbaby blender/brow_attachment.py at 047e164d (MIT), `brow_layout`: the
+ *   middle of five landmark pairs. It reads them from a fitted face.
  *
  * @param skin Skin whose eye frames are read.
  * @param surface Rest skin.

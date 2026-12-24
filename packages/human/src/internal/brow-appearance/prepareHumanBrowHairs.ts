@@ -15,8 +15,11 @@ import { placeHumanBrowHairs } from "./placeHumanBrowHairs";
 /**
  * Grow the hairs of one brow on the rest skin.
  *
- * The brow of Humanoit's src/portrait/brows.js at ab8ca9cf (MIT): lay every hair
- * out from the front and bind each of its points to the skin behind it.
+ * Every hair is laid out from the front, and each of its points is bound to the
+ * skin behind it.
+ *
+ * @reference Humanoit src/portrait/brows.js at ab8ca9cf (MIT), `browWarp`: these two
+ *   steps.
  *
  * @param surface Rest skin.
  * @param line Middle line of the side.

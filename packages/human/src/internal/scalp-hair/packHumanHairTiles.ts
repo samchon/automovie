@@ -4,9 +4,12 @@ import type { IHumanHairTile } from "./IHumanHairTile";
  * Pack the pictures of strips into one square image at one texel size.
  *
  * Strips of the same length share a shelf, so a texel shows as much hair on
- * every strip, as GroomLab packs its textures by their size in the world
- * (engine/core/include/groomlab/cards.h at 2a830cf3, Apache-2.0). Shelves are
- * filled from the longest strip on. The texel is the finest that fits.
+ * every strip. Shelves are filled from the longest strip on. The texel is the
+ * finest that fits.
+ *
+ * @reference GroomLab engine/core/include/groomlab/cards.h at 2a830cf3
+ *   (Apache-2.0): textures packed by their size in the world. The method alone is
+ *   taken.
  *
  * @param strips Width and length of each strip, metres.
  * @param size Edge of the image, texels.

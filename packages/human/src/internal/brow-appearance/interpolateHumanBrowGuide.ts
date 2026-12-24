@@ -2,11 +2,11 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 /**
  * Interpolate a brow's middle line and height by its arc length.
  *
- * Ported from `_interpolate` in CharBaby's blender/brow_attachment.py at
- * 047e164d (MIT, Copyright (c) 2026 charbaby contributors): a cubic Hermite
- * curve over normalized arc length, with the derivatives of NumPy's
- * `gradient` for uneven spacing. `brow_layout` there interpolates the height
- * linearly over the same arc.
+ * The line is a cubic Hermite curve over normalized arc length, with central
+ * derivatives for uneven spacing. The height is linear over the same arc.
+ *
+ * @reference charbaby blender/brow_attachment.py at 047e164d (MIT), `_interpolate` and
+ *   `brow_layout`, ported.
  *
  * @param stations Sideways distance, height and brow height of each station,
  *   the nose end first.

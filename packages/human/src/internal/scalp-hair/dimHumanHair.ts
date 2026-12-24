@@ -1,6 +1,8 @@
 /**
- * Share of the light that hair keeps under other hair, `environment` of
- * `shadeFiber` in Humanoit's src/hair-studio/strand-detail.js at ab8ca9cf (MIT).
+ * Share of the light that hair keeps under other hair.
+ *
+ * @reference Humanoit src/hair-studio/strand-detail.js at ab8ca9cf (MIT), `environment`
+ *   of `shadeFiber`: the law and its numbers.
  *
  * @param sky Share of the sky's light that reaches it, from zero to one.
  */

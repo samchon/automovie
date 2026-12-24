@@ -4,11 +4,12 @@ import type { IHumanBrowSurface } from "./IHumanBrowSurface";
 /**
  * Set laid out hairs on the foremost skin, seen from the front.
  *
- * `browWarp` in Humanoit's src/portrait/brows.js at ab8ca9cf (MIT) binds every
- * vertex to the skin behind it and moves it forward by its own stand. The
- * search for that skin is `bind_surface` in CharBaby's
- * blender/brow_attachment.py at 047e164d (MIT, Copyright (c) 2026 charbaby
- * contributors).
+ * Every vertex is bound to the skin behind it and moved forward by its own stand.
+ *
+ * @reference Humanoit src/portrait/brows.js at ab8ca9cf (MIT), `browWarp`: the
+ *   binding from the front.
+ * @reference charbaby blender/brow_attachment.py at 047e164d (MIT), `bind_surface`: the
+ *   search for the skin.
  *
  * @param surface Rest skin.
  * @param places Distance from the midline, height and stand of each vertex.

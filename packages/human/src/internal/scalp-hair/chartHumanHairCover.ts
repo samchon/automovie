@@ -5,12 +5,14 @@ import type { IHumanHairChart } from "./IHumanHairChart";
 /**
  * Open an empty chart of the directions out of a head.
  *
- * The chart of `surfaceChart` in Humanoit's src/hair-studio/surface-flow.js at
- * ab8ca9cf (MIT): the distance from its middle is the angle from the crown, so
+ * The distance from its middle is the angle from the crown, so
  * no seam runs over the head. A hair covers a cell by the solid angle it takes
  * up, over that of the cell. So its cover is the number of hairs that a look
  * at the skin meets on average, and skin under a cover of three shows
  * through hair that lies at random on e^-3 of its area.
+ *
+ * @reference Humanoit src/hair-studio/surface-flow.js at ab8ca9cf (MIT), `surfaceChart`:
+ *   the chart by the angle from the crown.
  *
  * @param centre Middle of the head, figure metres.
  */

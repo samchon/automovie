@@ -3,13 +3,13 @@ import type { IHumanHairDetail } from "./IHumanHairDetail";
 /**
  * Read a cut's level of detail at a camera distance.
  *
- * Ported from TressFX (src/TressFX/TressFXHairObject.cpp, lines 465 to 479 at
- * ba0bdacd, MIT, Copyright (c) 2019 Advanced Micro Devices, Inc.) with the
- * defaults of its TressFXSettings.h: between 1 and 5 units the drawn share
- * falls linearly to a half while the fibre width doubles. TressFX leaves this
- * off unless a caller enables it, and has no test of it. Its sample measures
- * the distance to the world origin, so the caller here supplies the distance
- * to the head.
+ * Between 1 and 5 metres the drawn share falls linearly to a half while the fibre
+ * width doubles.
+ *
+ * @reference TressFX src/TressFX/TressFXHairObject.cpp, lines 465 to 479, at
+ *   ba0bdacd (MIT), ported with the defaults of its TressFXSettings.h, where the
+ *   law is off. Its sample measures the distance to the world origin and not to
+ *   the head.
  *
  * @param distance Camera distance, metres.
  */

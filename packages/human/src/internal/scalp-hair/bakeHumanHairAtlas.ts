@@ -13,17 +13,18 @@ import { packHumanHairTiles } from "./packHumanHairTiles";
 /**
  * Draw the hairs of every strip into its own picture.
  *
- * The plan is that of Humanoit's src/hair-studio/locks/cards-atlas.js at ab8ca9cf
- * (MIT). Each strip shows its own hairs where they lie. A hair that stands for
+ * Each strip shows its own hairs where they lie. A hair that stands for
  * several is drawn as up to four thin ones, spread over 0.8 mm and a little
- * shorter: the source's 7.5 percent, but at most 3 mm, or a level cut would fray. Its true width goes to the texels it covers, so none is drawn
- * wider to be seen. Only next to its root is it a texel wide, or the few hairs
- * beside a part would fall under the cutoff and the scalp end in the teeth of the strips. Directions are averaged as doubled angles, because a hair
- * has no sign.
+ * shorter, by at most 3 mm, or a level cut would fray. Its true width goes to the
+ * texels it covers, so none is drawn wider to be seen. Only next to its root is it a
+ * texel wide, or the few hairs beside a part would fall under the cutoff and the
+ * scalp end in the teeth of the strips. Directions are averaged as doubled angles,
+ * because a hair has no sign. Hairs are laid over one another from the head outward,
+ * so the outer ones show and the picture holds the depth of the lock.
  *
- * The source averages all hairs of a texel. Here they are laid over one another
- * from the head outward, so the outer ones show and the picture holds the depth
- * of the lock.
+ * @reference Humanoit src/hair-studio/locks/cards-atlas.js at ab8ca9cf (MIT), `raster`: the thin
+ *   hairs, their spread and shortening of 7.5 percent. It averages all hairs of a
+ *   texel, and has neither the bound of 3 mm nor the wider root.
  *
  * @param strands Hair of the cut.
  * @param colours Shade of every point, three factors each.

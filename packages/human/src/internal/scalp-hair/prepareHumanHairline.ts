@@ -14,17 +14,18 @@ import type { IHumanHairlineSkin } from "./IHumanHairlineSkin";
  * Follow the hairline around one head: forehead, temples, sideburns, over and
  * behind the ears, and nape.
  *
- * Port of `build_anatomical_6zone_scalp_prior` and the frame and ear extents of
- * `extract_topological_ear_pinna` in CharBaby's
- * src/charbaby/hair/canonical_scalp.py at 047e164d (MIT, Copyright (c) 2026
- * charbaby contributors). The source finds the ear by how far it stands off the
- * head. Here the ear is its own surface and is read directly. Without one the
- * source's own default ear applies. The scalp is where the source's probability
- * reaches its 0.35.
+ * The ear is a surface of its own and is read directly. Without one the source's
+ * default ear applies. The scalp is where the source's probability reaches 0.35.
  *
  * `bellShaped` is the round line with its midline raised by the measured height
- * in the band that `generate_procedural_groom` in the same project's
- * procedural_corpus.py gives a widow's peak.
+ * in the band of a widow's peak.
+ *
+ * @reference charbaby src/charbaby/hair/canonical_scalp.py at 047e164d (MIT),
+ *   `build_anatomical_6zone_scalp_prior` and the frame and ear extents of
+ *   `extract_topological_ear_pinna`, ported. It finds the ear by how far it stands
+ *   off the head.
+ * @reference charbaby src/charbaby/hair/procedural_corpus.py at 047e164d (MIT),
+ *   `generate_procedural_groom`: the band of the widow's peak.
  *
  * @param skin Rest skin, +X forward and +Y up.
  * @param shape Hairline with a sourced boundary.

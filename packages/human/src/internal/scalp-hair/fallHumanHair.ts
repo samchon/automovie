@@ -5,10 +5,12 @@ import { raiseHumanHair } from "./raiseHumanHair";
  * Let a sideburn fall over the cheek from its root.
  *
  * Hair rooted before the ear and under its top has the ear in its way back. It
- * lies on the skin, down and a little back, the lay that HumanGenProc's
- * crates/body-render/src/pages/head_hair.rs at 63a1591e (MIT) gives the sides.
+ * lies on the skin, down and a little back.
  * The skin is the head's own, because the shell of the other hair bridges the
  * hollow before the ear.
+ *
+ * @reference HumanGenProc crates/body-render/src/pages/head_hair.rs at 63a1591e (MIT), `grow`: the lay
+ *   of the sides.
  *
  * @param path Place of every point, three numbers each, from the centre of the
  *   head: forward, up, right. The first is the root. Receives the others.

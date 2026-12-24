@@ -3,11 +3,14 @@ import type { IHumanLashLaw } from "./IHumanLashLaw";
 /**
  * Lash law shared by every generated person.
  *
- * Source: `lashes` in HumanGenProc's crates/procedural/src/brows.rs and
- * `Lid::anchor` in its brows/surface.rs at 63a1591e (MIT, Copyright (c) 2026
- * SamG-Coder and contributors). Its lengths are 8.15 mm above and 4.65 mm
- * below, of which the contract's authored length keeps the ratio. ESTIMATE: 150
- * upper lashes instead of its 125, which leave gaps in a woman's row.
+ * The contract's authored length keeps the ratio of the upper lashes to the lower.
+ * ESTIMATE: 150 upper lashes instead of the source's 125, which leave gaps in a
+ * woman's row.
+ *
+ * @reference HumanGenProc crates/procedural/src/brows.rs at 63a1591e (MIT), `lashes`: the numbers of both
+ *   rows, with lengths of 8.15 mm above and 4.65 mm below.
+ * @reference HumanGenProc crates/procedural/src/brows/surface.rs at 63a1591e (MIT), `Lid::anchor`: the
+ *   bare ends of the lid.
  */
 export const HUMAN_LASH_LAW: IHumanLashLaw = {
   upper: {

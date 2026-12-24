@@ -42,19 +42,21 @@ import { trimHumanHair } from "./trimHumanHair";
 /**
  * Grow one authored cut on a generated head, for every consumer of it.
  *
- * A crop and a short cut take the stages of HumanGenProc's
- * crates/body-render/src/pages/head_hair.rs at 63a1591e (MIT): on a full head
- * follicles at 0.82 per square millimetre, each a few hairs wide, inside a hairline that wavers, combed and locked. Of
- * the follicles a cut takes as many as its budget of vertices holds, a leading
- * share as the source's portrait pass takes every second, and widens their
- * hair by as much. A bob, and a crop too long to lie where it is combed, falls
- * from its part as charbaby's does and takes its follicles where they show, and a crop that
- * stands rises in that repository's tufts. A style given as data goes to
+ * A crop and a short cut have on a full head follicles at 0.82 per square
+ * millimetre, each a few hairs wide, inside a hairline that wavers, combed and
+ * locked. Of the follicles a cut takes as many as its budget of vertices holds, a
+ * leading share, and widens their hair by as much. A bob, and a crop too long to lie
+ * where it is combed, falls from its part and takes its follicles where they show,
+ * and a crop that stands rises in tufts. A style given as data goes to
  * `dressHumanHair` with the same follicles and budget.
  *
  * A cut that does not fit the head is grown all the same and named: one that
  * reaches the shoulders passes through them, and hair rooted under the level of a
  * bob keeps a short fall.
+ *
+ * @reference HumanGenProc crates/body-render/src/pages/head_hair.rs at 63a1591e
+ *   (MIT), `extract` and `build_sampled`: the stages, the density, and a share
+ *   of the follicles, there every second.
  *
  * @param skin Immutable prepared rest body in figure metres.
  * @param authored Authored hair. What `settleHumanScalpHair` changes in it is
@@ -157,9 +159,12 @@ function waver(point: AutoMovieVector3Tuple, centre: AutoMovieVector3Tuple): num
 }
 
 /**
- * Points of a hair. HumanGenProc gives 3 to a hair under 8.5 mm, 5 under 18, 7
- * under 40 and 10 beyond, and charbaby 24 to a hair of a bob. A coil takes the
- * 7 of one bend for each turn, up to 64.
+ * Points of a hair: 3 under 8.5 mm, 5 under 18, 7 under 40 and 10 beyond, and 24
+ * in a bob. A coil takes the 7 of one bend for each turn, up to 64.
+ *
+ * @reference HumanGenProc crates/body-render/src/pages/head_hair.rs at 63a1591e
+ *   (MIT): the points by length.
+ * @reference Humanoit src/hair-studio/curves.js at ab8ca9cf (MIT), `N`: the 24 points.
  */
 function countPoints(length: number, helix: IHumanHairHelix | null, bob: boolean): number {
   const least: number = bob ? 24 : length < 0.0085 ? 3 : length < 0.018 ? 5 : length < 0.04 ? 7 : 10;
@@ -177,14 +182,29 @@ const STANDING: number = 0.030;
 /** Follicles per square metre, the source's 0.82 per square millimetre. */
 const DENSITY: number = 0.82e6;
 
-/** Hairs on a square centimetre of a full head, about charbaby's 125,000 on a grown scalp. */
+/**
+ * Hairs on a square centimetre of a full head.
+ *
+ * @reference charbaby src/charbaby/hair/qc_artist_grooms.py at 047e164d (MIT): its
+ *   125,000 hairs of a head, about this density on a grown scalp.
+ */
 const FULL_DENSITY: number = 200;
 
-/** Thickness of the hair over the crown, the least of charbaby's comb, millimetres. */
+/**
+ * Thickness of the hair over the crown, millimetres.
+ *
+ * @reference charbaby src/charbaby/hair/length_matrix_comb.py at 047e164d (MIT),
+ *   `loft_max`: its least value.
+ */
 const LIFT: number = 16;
 
 /** Follicles per square metre of parted hair, one for each hair of a full head. */
 const PARTED_DENSITY: number = 2e6;
 
-/** Vertices of one cut, the most that Humanoit admits: 20,000 hairs of 24 points. */
+/**
+ * Vertices of one cut.
+ *
+ * @reference Humanoit src/hair-studio/curves.js at ab8ca9cf (MIT): the most that it
+ *   admits, 20,000 hairs of 24 points.
+ */
 const VERTICES: number = 2 * 24 * 20_000;
