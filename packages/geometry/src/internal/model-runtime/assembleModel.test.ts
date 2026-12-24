@@ -942,6 +942,10 @@ test("a stated site stands on the link that carries its part, and on the root el
   assert.deepEqual(lost.errors[0]!.segments, ["entity", "rig", "sites", 1, "at"]);
 });
 
+test("a model of parts makes no whole rig of its own", (): void => {
+  assert.throws(() => modelProduct(compile(panel), { type: "rig" } as Parameters<typeof modelProduct>[1]), /No evidence for rig/);
+});
+
 test("every named material answers with its record, and a part's own friction stays apart from it", (): void => {
   const felt: IAutoMovieModelSubstance = { id: "felt pad", friction: [{ against: "wood", static: 0.4, kinetic: 0.3, source: "test" }] };
   const pair = { against: "wood", static: 0.9, kinetic: 0.8, source: "worn" } as const;
@@ -1352,6 +1356,18 @@ test("nested images cannot silently replace a project texture", (): void => {
   assert.throws(() => compile({ ...panel, parts: [...panel.parts, {
     id: "copy", shape: panel.parts[0]!.shape, material: "leaf",
   }] }), /Missing material/);
+});
+
+test("a part's image keeps its own colours unless the part states one", (): void => {
+  const image = { id: "leaves", mimeType: "image/png" as const,
+    data: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=" };
+  const card = (color?: string): IModelInput => ({ ...panel, images: [image], parts: [
+    { ...panel.parts[0]!, ...(color === undefined ? {} : { color }), texture: { image: "leaves" } },
+  ] });
+  const drawn = (color?: string) => compile(card(color)).model.materials[0]!;
+  assert.equal(drawn().baseColorTexture, "leaves");
+  assert.deepEqual([drawn().baseColor.r, drawn().baseColor.g, drawn().baseColor.b], [1, 1, 1]);
+  assert.deepEqual([drawn("#ff0000").baseColor.r, drawn("#ff0000").baseColor.g], [1, 0]);
 });
 
 test("a rotated wearer moves local parts and both forms of site exactly once", (): void => {

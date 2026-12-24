@@ -51,8 +51,9 @@ export interface IAutoMovieModelElement {
   envelope?: true;
 
   /**
-   * Flat sRGB swatch; its surface material's when absent, and a mid grey when
-   * that states none.
+   * Flat sRGB swatch; its surface material's when absent. When that states none,
+   * a part with a `texture` shows the image in its own colours, and any other
+   * part is a mid grey.
    *
    * @pattern ^#[0-9A-Fa-f]{6}$
    */

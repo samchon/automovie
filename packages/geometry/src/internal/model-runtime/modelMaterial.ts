@@ -16,8 +16,10 @@ export function modelMaterial(
   let id: string = element.id;
   while (ids.has(id)) id = "#" + id;
   ids.add(id);
+  // The base colour multiplies an image, so one without a colour keeps its own.
+  const blank: string = element.texture ? "#ffffff" : "#808080";
   materials.push({
-    id, name: element.id, baseColor: srgbHexToLinearColor(element.color ?? look?.color ?? "#808080"),
+    id, name: element.id, baseColor: srgbHexToLinearColor(element.color ?? look?.color ?? blank),
     metallic, roughness, emissive: null, opacity,
     baseColorTexture: element.texture?.image ?? null,
     ...(element.texture ? { alphaMode: "mask" as const, alphaCutoff: element.texture.cutoff ?? 0.5 }
