@@ -51,10 +51,10 @@ export namespace AutoMovieArchetypeBarrel {
   });
 
   /**
-   * `left` and `right` lie on the top rim at `+X` and `-X` with outward grip
+   * `leftGrip` and `rightGrip` lie on the top rim at `+X` and `-X` with outward grip
    * normals. `top` is the upward stacking surface.
    */
-  export type Affordance = "left" | "right" | "top";
+  export type Affordance = "leftGrip" | "rightGrip" | "top";
 
   /**
    * Outside diameter and height in metres, the empty `mass` and the contents'

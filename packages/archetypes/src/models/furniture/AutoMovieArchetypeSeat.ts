@@ -155,7 +155,7 @@ export namespace AutoMovieArchetypeSeat {
    * - `leftFootrest`, `rightFootrest`: each half of that bar, on the sitter's
    *   left (`+X`) and right, the one each foot rests on; the bar stool's seat
    *   names them as its footrests.
-   * - `lie`: the whole sitting surface as a place to lie; the benches and the
+   * - `top`: the whole sitting surface as a place to lie; the benches and the
    *   sofa.
    * - `swivel`: an office chair's joint (a `hinge` about `+Y` through the
    *   column) with 180 degrees of yaw each way and no stop where the ends meet;
@@ -193,7 +193,7 @@ export namespace AutoMovieArchetypeSeat {
     | "footrest"
     | "leftFootrest"
     | "rightFootrest"
-    | "lie"
+    | "top"
     | "swivel"
     | "recline"
     | "leftCornerSeat"

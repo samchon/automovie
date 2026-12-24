@@ -171,13 +171,13 @@ export namespace AutoMovieArchetypeBed {
    * `top` is the mattress top, with the head at local `-Z`. In a bunk it is
    * the lower mattress. `leftSide` and `rightSide` frame its long edges on `+X`
    * and `-X`. A crib has no side seats. Hospital beds and cribs expose
-   * `leftRail` and `rightRail` at their side bars. A bunk adds the `upper`
-   * mattress surface and the continuous `-X` `guard`. A bunk and a platform bed
+   * `leftRailGrip` and `rightRailGrip` at their side bars. A bunk adds the `upperTop`
+   * mattress surface and the continuous `-X` `guardGrip`. A bunk and a platform bed
    * with a `footHeight` add `frontLeftLift`, `frontRightLift`, `rearLeftLift`
    * and `rearRightLift`, hook grips near the corners of the lower frame or the
    * side boards, `+Y` down, left `+X`, front `+Z`. A crib has the same four
    * under its flat lower side rails. The other kinds state in their own types
-   * why they have none. A bunk adds its `ladder` and each `rung0`, `rung1` and so
+   * why they have none. A bunk adds its `ladderGrip` and each `rung0`, `rung1` and so
    * on, and a care bed its joints, {@link CareJoint}, {@link CareRail} and the
    * hospital bed's `backrestTurn`.
    */
@@ -185,7 +185,7 @@ export namespace AutoMovieArchetypeBed {
     | CareJoint
     | CareRail
     | "backrestTurn"
-    | "ladder"
+    | "ladderGrip"
     | `rung${number}`
     | "frontLeftLift"
     | "frontRightLift"
@@ -194,8 +194,8 @@ export namespace AutoMovieArchetypeBed {
     | "top"
     | "leftSide"
     | "rightSide"
-    | "upper"
-    | "guard";
+    | "upperTop"
+    | "guardGrip";
 
   /**
    * The joints under a care bed: the `lift` of the litter, positive up, the
@@ -209,7 +209,7 @@ export namespace AutoMovieArchetypeBed {
     | `caster${1 | 2 | 3 | 4}${"Swivel" | "Roll"}`;
 
   /** A siderail's hold and its drop, positive down. */
-  export type CareRail = `${"left" | "right"}Rail${"" | "Drop"}`;
+  export type CareRail = `${"left" | "right"}Rail${"Grip" | "Drop"}`;
 
   /**
    * The saved bed dimensions use metres, except `mass` in kilograms.

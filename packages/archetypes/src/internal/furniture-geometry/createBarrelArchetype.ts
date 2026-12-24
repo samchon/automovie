@@ -140,8 +140,8 @@ export function createBarrelArchetype(
     sites: touching([
       ...(
         [
-          ["left", "max", 1],
-          ["right", "min", -1],
+          ["leftGrip", "max", 1],
+          ["rightGrip", "min", -1],
         ] as const
       ).map(
         ([
@@ -164,7 +164,7 @@ export function createBarrelArchetype(
         at: { part: kind, align: { y: "max" } },
       },
     ]),
-    rig: { symmetries: sidesAlike([["left", "right"]]) },
+    rig: { symmetries: sidesAlike([["leftGrip", "rightGrip"]]) },
     physics: {
       mass: contents === undefined ? mass : { operator: "+", left: mass, right: { dimension: "load" } },
       material: "steel", rests: "steel",

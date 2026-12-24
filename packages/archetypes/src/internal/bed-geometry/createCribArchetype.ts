@@ -191,7 +191,7 @@ export function createCribArchetype(
           side,
           sign,
         ]): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeCrib.Affordance>, AutoMovieArchetypeBed.Dimension> => ({
-          id: `${side}Rail`,
+          id: `${side}RailGrip`,
           symmetry: "round",
           at: {
             part: `rail-${side}`,
@@ -226,7 +226,7 @@ export function createCribArchetype(
     ]),
     rig: {
       symmetries: sidesAlike([
-        ["leftRail", "rightRail"],
+        ["leftRailGrip", "rightRailGrip"],
         ["frontLeftLift", "frontRightLift"],
         ["rearLeftLift", "rearRightLift"],
       ]),

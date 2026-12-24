@@ -37,7 +37,7 @@ export namespace AutoMovieArchetypeCrib {
     | "width";
 
   /**
-   * The mattress `top`, the `leftRail` and `rightRail` bar centrelines on
+   * The mattress `top`, the `leftRailGrip` and `rightRailGrip` bar centrelines on
    * opposite sides, and `frontLeftLift`, `frontRightLift`, `rearLeftLift` and
    * `rearRightLift`: hook grips under the flat lower rails of the two sides
    * near the corners, `+Y` down and `+X` along `+Z`, left `+X`, front `+Z`,
@@ -46,10 +46,10 @@ export namespace AutoMovieArchetypeCrib {
   export type Affordance =
     | "frontLeftLift"
     | "frontRightLift"
-    | "leftRail"
+    | "leftRailGrip"
     | "rearLeftLift"
     | "rearRightLift"
-    | "rightRail"
+    | "rightRailGrip"
     | "top";
 
   /**

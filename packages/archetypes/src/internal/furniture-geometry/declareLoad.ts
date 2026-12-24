@@ -28,8 +28,8 @@ export function declareLoad(
     minimum: form.limits[key][0],
   });
   const ends = [
-    { id: "left", out: 1 },
-    { id: "right", out: -1 },
+    { side: "left", out: 1 },
+    { side: "right", out: -1 },
   ] as const;
   const corners = [
     [-0.5, -0.5],
@@ -60,12 +60,12 @@ export function declareLoad(
     connections: form.connections,
     sites: touching([
       ...ends.map((
-        { id, out },
+        { side, out },
       ): Node<IAutoMovieModelSite<AutoMovieArchetypeLoad.Affordance>> => ({
-        id,
+        id: `${side}Grip`,
         symmetry: "none",
         at: {
-          ...form.holds[id],
+          ...form.holds[side],
           facing: { out: { x: out, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         length: form.held,
@@ -81,7 +81,7 @@ export function declareLoad(
         })),
       },
     ]),
-    rig: { symmetries: sidesAlike([["left", "right"]]) },
+    rig: { symmetries: sidesAlike([["leftGrip", "rightGrip"]]) },
     physics: { mass: form.mass, material: "composite", acoustic: form.acoustic },
   };
 }

@@ -325,7 +325,7 @@ export function declareSeat(
       ...(form.shared
         ? [
             {
-              id: "lie",
+              id: "top",
               at: { part: "seat", align: { y: "max" } },
               width,
               depth,

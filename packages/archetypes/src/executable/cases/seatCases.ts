@@ -224,7 +224,7 @@ export const seatCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "a backless bench lies three places wide too",
-        read: { type: "size", site: "lie", of: "width" },
+        read: { type: "size", site: "top", of: "width" },
         equals: 3 * 0.61,
         within: 1e-12,
       },

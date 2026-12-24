@@ -52,7 +52,7 @@ export namespace AutoMovieArchetypeHospitalBed {
    *   facing outward where a patient sits on the edge. Each frame sits at the
    *   edge's middle with `+Y` up; the seat runs the `length` and reaches half
    *   the `width` in.
-   * - `leftRail`, `rightRail`: the siderails' tops on `+X` and `-X`, the
+   * - `leftRailGrip`, `rightRailGrip`: the siderails' tops on `+X` and `-X`, the
    *   `rail` rise above the mattress, bars a hand grips in a power grip along
    *   the mattress's `length`. Each frame sits at the rail's middle with `+X`
    *   along `+Z` and `+Y` pointing out from the bed; the flat panel top makes
@@ -68,7 +68,7 @@ export namespace AutoMovieArchetypeHospitalBed {
    * The channel `brake` above 0 holds every caster at the turn and the roll it has.
    *
    * It has no lift grips: it stands on casters and is rolled, by a hand on
-   * `leftRail` or `rightRail`.
+   * `leftRailGrip` or `rightRailGrip`.
    */
   export type Affordance =
     | AutoMovieArchetypeBed.CareJoint

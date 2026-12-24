@@ -50,14 +50,14 @@ export namespace AutoMovieArchetypeBunkBed {
    *   seats facing outward where a person sits on the bed's edge. Each frame
    *   sits at the edge's middle with `+Y` up; the seat runs the bed's `length`
    *   and reaches half the `width` in.
-   * - `upper`: the upper mattress's top, framed like `top`; the upper
+   * - `upperTop`: the upper mattress's top, framed like `top`; the upper
    *   mattress rests `gap` above the lower one.
-   * - `guard`: the continuous guardrail along the upper bed's `-X` side, a bar a
+   * - `guardGrip`: the continuous guardrail along the upper bed's `-X` side, a bar a
    *   hand grips in a power grip round it, its top the build's `guardRise` above the
    *   thickest upper mattress. It runs between the posts, framed at its middle
    *   with `+X` along `+Z` and `+Y` pointing out along `-X`; any turn about it
    *   is the same grasp.
-   * - `ladder`: the ladder's upright stile at the foot of the `+X` side, a bar
+   * - `ladderGrip`: the ladder's upright stile at the foot of the `+X` side, a bar
    *   along `+Y`, and `rung0`, `rung1` and so on from the floor up, bars along
    *   `+Z` to the foot's post.
    * - `frontLeftLift`, `frontRightLift`, `rearLeftLift`, `rearRightLift`: hook
@@ -67,15 +67,15 @@ export namespace AutoMovieArchetypeBunkBed {
   export type Affordance =
     | "frontLeftLift"
     | "frontRightLift"
-    | "guard"
-    | "ladder"
+    | "guardGrip"
+    | "ladderGrip"
     | `rung${number}`
     | "leftSide"
     | "rearLeftLift"
     | "rearRightLift"
     | "rightSide"
     | "top"
-    | "upper";
+    | "upperTop";
 
   /**
    * Optional ID, build and bunk dimensions, published or a specimen's, including

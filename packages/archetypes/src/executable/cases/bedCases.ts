@@ -243,13 +243,13 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
       mattressOnSupport("base-lower", "mattress-lower"),
       mattressOnSupport("base-upper", "mattress-upper"),
       surfaceOnMattress("top", "mattress-lower"),
-      surfaceOnMattress("upper", "mattress-upper"),
+      surfaceOnMattress("upperTop", "mattress-upper"),
       {
         name: "the upper mattress stands 0.91 m over the lower (IKEA MYDAL)",
         read: {
           type: "distance",
           from: { site: "top" },
-          to: { site: "upper" },
+          to: { site: "upperTop" },
           along: "y",
         },
         equals: 0.91,
@@ -466,7 +466,7 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
       ...castersOnFloor(0.15),
       ...COLUMNS,
       stands("the litter stands at the author's height", { parts: ["base"], align: { y: "max" } }, 0.7),
-      stands("the left rail tops the author's rise over the mattress", { site: "leftRail" }, 0.7 + 0.08 + 0.3),
+      stands("the left rail tops the author's rise over the mattress", { site: "leftRailGrip" }, 0.7 + 0.08 + 0.3),
     ],
   },
   "bed-gurney": {
@@ -629,7 +629,7 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
           read: {
             type: "distance",
             from: { site: "top" },
-            to: { site: `${side}Rail` },
+            to: { site: `${side}RailGrip` },
             along: "y",
           },
           equals: 0,
@@ -674,7 +674,7 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
       ...castersOnFloor(0.126),
       ...COLUMNS,
       stands("the patient surface stands at the author's height", { site: "top" }, 0.57),
-      stands("the left rail tops the author's rise over it", { site: "leftRail" }, 0.82),
+      stands("the left rail tops the author's rise over it", { site: "leftRailGrip" }, 0.82),
       {
         name: "the head section's far edge rises by its length at the author's 70 degrees",
         read: {
@@ -734,7 +734,7 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { site: "top" },
-          to: { site: "leftRail" },
+          to: { site: "leftRailGrip" },
           along: "y",
         },
         equals: 0.22,
@@ -753,7 +753,7 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "a siderail is as long as the surface",
-        read: { type: "size", site: "leftRail", of: "length" },
+        read: { type: "size", site: "leftRailGrip", of: "length" },
         equals: { read: { type: "size", site: "top", of: "depth" } },
         within: 1e-9,
       },

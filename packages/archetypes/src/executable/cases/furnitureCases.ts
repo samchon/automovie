@@ -28,7 +28,7 @@ function barrelHandling(): IArchetypePromise[] {
       read: {
         type: "distance",
         from: { parts: null, align: { x: "max", y: "max", z: "center" } },
-        to: { site: "left" },
+        to: { site: "leftGrip" },
       },
       equals: 0,
       within: 1e-3,
@@ -38,7 +38,7 @@ function barrelHandling(): IArchetypePromise[] {
       read: {
         type: "distance",
         from: { parts: null, align: { x: "min", y: "max", z: "center" } },
-        to: { site: "right" },
+        to: { site: "rightGrip" },
       },
       equals: 0,
       within: 1e-3,
@@ -47,7 +47,7 @@ function barrelHandling(): IArchetypePromise[] {
       name: "the left hold faces out along +X",
       read: {
         type: "angle",
-        from: { site: "left", axis: "y" },
+        from: { site: "leftGrip", axis: "y" },
         to: "x",
       },
       equals: 0,
@@ -57,7 +57,7 @@ function barrelHandling(): IArchetypePromise[] {
       name: "the right hold faces out along -X",
       read: {
         type: "angle",
-        from: { site: "right", axis: "y" },
+        from: { site: "rightGrip", axis: "y" },
         to: "x",
       },
       equals: 180,
@@ -158,8 +158,8 @@ export const furnitureCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         most: 0,
       },
-      ...placedAt("left", { x: 0.2, y: 0.2, z: 0 }),
-      { name: "the hold is as wide as the hole", read: { type: "size", site: "left", of: "length" }, equals: 0.1 },
+      ...placedAt("leftGrip", { x: 0.2, y: 0.2, z: 0 }),
+      { name: "the hold is as wide as the hole", read: { type: "size", site: "leftGrip", of: "length" }, equals: 0.1 },
       ...placedAt("top", { x: 0, y: 0.22, z: 0 }),
     ],
   },
@@ -171,8 +171,8 @@ export const furnitureCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("sack", "x", "max", 0.4),
       partReaches("sack", "y", "max", 0.12),
       partReaches("sack", "y", "min", 0),
-      ...placedAt("left", { x: 0.4, y: 0.06, z: 0 }),
-      { name: "a hand takes the whole end", read: { type: "size", site: "left", of: "length" }, equals: 0.5 },
+      ...placedAt("leftGrip", { x: 0.4, y: 0.06, z: 0 }),
+      { name: "a hand takes the whole end", read: { type: "size", site: "leftGrip", of: "length" }, equals: 0.5 },
     ],
   },
   "furniture-load-crate-lower-than-its-holes": {

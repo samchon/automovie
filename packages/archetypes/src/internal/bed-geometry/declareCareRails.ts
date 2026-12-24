@@ -80,7 +80,7 @@ export function declareCareRails(props: {
       ([side, sign]): Node<
         IAutoMovieModelSite<AutoMovieArchetypeBed.CareRail>
       > => ({
-        id: `${side}Rail`,
+        id: `${side}RailGrip`,
         symmetry: "half",
         at: {
           part: `rail-${side}`,
@@ -95,7 +95,7 @@ export function declareCareRails(props: {
       }),
     ),
     pairs: [
-      ["leftRail", "rightRail"],
+      ["leftRailGrip", "rightRailGrip"],
       ["leftRailDrop", "rightRailDrop"],
     ],
     channels: RAILS.map(([side]) => releaseChannel(`${side}RailRelease`)),

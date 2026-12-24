@@ -50,7 +50,7 @@ export namespace AutoMovieArchetypeGurney {
    *
    * - `lift`, `liftStage` and each caster's `Swivel` and `Roll`: the joints under
    *   the litter, `AutoMovieArchetypeBed.CareJoint`.
-   * - `leftRail`, `rightRail` and their `Drop`: present where the build has a
+   * - `leftRailGrip`, `rightRailGrip`, `leftRailDrop` and `rightRailDrop`: present where the build has a
    *   `siderail`, as on a hospital bed, with the channels `leftRailRelease` and
    *   `rightRailRelease`.
    *

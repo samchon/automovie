@@ -87,7 +87,7 @@ function chairOf({ kind, ahead }: IPlace): IPlacedModel {
 /** The attitude of a person who sits on a seat from the first second to the last one. */
 function sits(name: string, place: IPlace, { bears = [], beside, ...idle }: idleCase.IIdle): IStagedCase {
   return satCase(name, { on: { x: 0, y: place.height, z: 0 } }, idleCase.setOf({
-    balanced: [], ...idle, beside: (person) => [chairOf(place), ...(beside?.(person) ?? [])], bears: [seatWay.bears({ from: "begin", to: null, sets: null }, onPart(SEAT, place.kind === "sofa" ? "lie" : "seat")), ...bears],
+    balanced: [], ...idle, beside: (person) => [chairOf(place), ...(beside?.(person) ?? [])], bears: [seatWay.bears({ from: "begin", to: null, sets: null }, onPart(SEAT, place.kind === "sofa" ? "top" : "seat")), ...bears],
   }));
 }
 
@@ -175,7 +175,7 @@ function sprawls(legs: "stretched" | "crossed"): IStagedCase {
 /** Both feet come up on the seat to the left, and both hands draw a cushion to the breast. The left one had it from the begin. */
 function curls(): IStagedCase {
   const [settles, lasts] = [0.9, 6.7];
-  const onSofa = (side: AutoMovieHumanSide, x: number): IContact => ({ a: shifted(onPart(SEAT, "lie"), { x: x - BESIDE, z: 0.12 }), b: onPart("a", `${side}Sole`), hold: tilted(50), ...KEPT });
+  const onSofa = (side: AutoMovieHumanSide, x: number): IContact => ({ a: shifted(onPart(SEAT, "top"), { x: x - BESIDE, z: 0.12 }), b: onPart("a", `${side}Sole`), hold: tilted(50), ...KEPT });
   const corner = (side: AutoMovieHumanSide) => ({ side, on: onPart("cushion", `${side}CornerGrip`), out: AXES.ahead, fingers: AXES.down });
   const { a, b, hold } = gripOf(corner("right"));
   const shown = sits("idle-curl-up-with-pillow", SOFA, {

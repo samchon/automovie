@@ -54,10 +54,10 @@ export namespace AutoMovieArchetypeLoad {
   });
 
   /**
-   * `left` and `right` are the `+X` and `-X` end grips. `top` covers the
+   * `leftGrip` and `rightGrip` are the `+X` and `-X` end grips. `top` covers the
    * rectangular upper face.
    */
-  export type Affordance = "left" | "right" | "top";
+  export type Affordance = "leftGrip" | "rightGrip" | "top";
 
   /**
    * Length along X, height along Y and depth along Z in metres. `mass` is the
