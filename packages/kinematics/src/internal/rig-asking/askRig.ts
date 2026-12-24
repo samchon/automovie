@@ -11,6 +11,9 @@ import { refuseAsking } from "./refuseAsking";
 
 type Answers = readonly AutoMovieKinematicsRigAsking.IAnswer[];
 
+/** Producer of the findings that name a place of the request already. */
+const OWN: string = "AutoMovieKinematicsRigAsking.ask";
+
 /** Answer every relation, and name everything in the request that could not be taken as it stands. */
 export function askRig({ rig, relations, within, most }: AutoMovieKinematicsRigAsking.IProps): IAutoMovieStagingResult<Answers, Answers> {
   const errors: StagedFinding[] = [];
@@ -23,5 +26,12 @@ export function askRig({ rig, relations, within, most }: AutoMovieKinematicsRigA
     }));
   const ranges: readonly IAutoMovieRigRange[] = narrowRanges(rig, within ?? [], errors);
   const asks: readonly IRelationAsk[] = readRigRelations(rig, relations ?? rig.rig.relations ?? [], errors);
-  return answerWith(asks.map((ask) => askRelation(rig, ask, ranges, poses, errors)), errors);
+  const answers: Answers = asks.map((ask, index) => {
+    const found: StagedFinding[] = [];
+    const answer: AutoMovieKinematicsRigAsking.IAnswer = askRelation(rig, ask, ranges, poses, found);
+    // The services that prove a relation number its pieces among themselves, which nobody can look up.
+    for (const one of found) errors.push(one.producer === OWN ? one : { ...one, segments: ["relations", index] });
+    return answer;
+  });
+  return answerWith(answers, errors);
 }

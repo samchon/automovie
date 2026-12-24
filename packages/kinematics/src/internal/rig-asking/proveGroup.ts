@@ -1,6 +1,7 @@
-import type { IAutoMovieResolvedPose, IAutoMovieStagingResult } from "@automovie/interface";
+import type { IAutoMovieResolvedPose } from "@automovie/interface";
 import { AutoMoviePhysicsClearanceProof } from "@automovie/physics";
 
+import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { sweepFrames } from "../tree-sweep/sweepFrames";
 import type { ICoordinateSpread } from "./ICoordinateSpread";
 import type { ILoopMeasure } from "./ILoopMeasure";
@@ -29,6 +30,7 @@ type Asked = AutoMoviePhysicsClearanceProof.IPair | AutoMoviePhysicsClearancePro
  * misses the gap is one that the rig can take.
  *
  * @param most Greatest number of poses, at least 1.
+ * @param errors Receives what the proof could not take as it was asked.
  * @returns A finding for each pair, and how many poses were placed.
  */
 export function proveGroup(
@@ -37,7 +39,8 @@ export function proveGroup(
   box: IRigBox,
   slack: number,
   most: number,
-): IAutoMovieStagingResult<{ readonly findings: readonly IRelationFinding[]; readonly placed: number }> {
+  errors: StagedFinding[],
+): { readonly findings: readonly IRelationFinding[]; readonly placed: number } {
   const spread: ICoordinateSpread = spreadCoordinates(box, Float64Array.from(box.domain, ({ from }) => from), Float64Array.from(box.domain, ({ to }) => to));
   const loops: readonly ILoopMeasure[] = coordinates.loops.flatMap(({ loop }) => measureLoop(rig, loop, spread));
   const skip: Uint8Array = skipLinks();
@@ -45,7 +48,7 @@ export function proveGroup(
   let placed: number = 0;
   /** Poses that one point needs until all loops are closed. */
   const closing: number = CLOSING_ROUNDS * (2 * box.domain.length + 1) + 1;
-  const proof: IAutoMovieStagingResult<readonly AutoMoviePhysicsClearanceProof.IAnswer[]> = AutoMoviePhysicsClearanceProof.prove({
+  const proof: ReturnType<typeof AutoMoviePhysicsClearanceProof.prove> = AutoMoviePhysicsClearanceProof.prove({
     bodies,
     pairs: pairs.map(askedOf),
     domain: box.domain,
@@ -60,9 +63,9 @@ export function proveGroup(
     until: "whole",
     most,
   });
-  if (!proof.success) return proof;
+  if (!proof.success) errors.push(...proof.errors);
   const findings: readonly IRelationFinding[] = pairs.map((pair, index) => ({ pair, coordinates, box, resolution, answer: proof.value[index]!, spent: placed >= most, untested: false, doubt: null }));
-  return { success: true, value: { findings, placed } };
+  return { findings, placed };
 
   function askedOf({ type, a, b, gap, measure }: IRelationPair): Asked {
     if (type === "measured") return { ...measure!, type, gap };

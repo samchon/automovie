@@ -1,4 +1,4 @@
-import type { IAutoMovieResolvedRig, IAutoMovieRigRange, IAutoMovieStagingResult } from "@automovie/interface";
+import type { IAutoMovieResolvedRig, IAutoMovieRigRange } from "@automovie/interface";
 import { AutoMoviePhysicsClearancePreparing } from "@automovie/physics";
 
 import type { AutoMovieKinematicsRigAsking } from "../../services/AutoMovieKinematicsRigAsking";
@@ -36,11 +36,9 @@ export function askRelation(
 ): AutoMovieKinematicsRigAsking.IAnswer {
   if (ask.missing !== null) return answerRelation(rig, ask, [], null);
   const { links, numbers } = linkPieces(rig, [ask]);
-  const bodies: IAutoMovieStagingResult<AutoMoviePhysicsClearancePreparing.IPrepared> = AutoMoviePhysicsClearancePreparing.prepare({ links });
-  if (!bodies.success) {
-    errors.push(...bodies.errors);
-    return answerRelation(rig, { ...ask, missing: bodies.errors.map(({ reason }) => reason).join(" ") }, [], null);
-  }
+  // The proof leaves a pair with a broken solid untested and says why, and answers the others.
+  const bodies: ReturnType<typeof AutoMoviePhysicsClearancePreparing.prepare> = AutoMoviePhysicsClearancePreparing.prepare({ links });
+  if (!bodies.success) errors.push(...bodies.errors);
   const { tolerance } = ask;
   const task: IRelationTask = { rig, ask, ranges, bodies: bodies.value, numbers };
   const groups: readonly IRelationGroup[] = groupPairs(task, errors);
@@ -63,14 +61,9 @@ export function askRelation(
         for (const pair of pairs) findings.push({ ...none, pair, spent: true, untested: false, doubt: `The ${most} poses were used up.` });
         continue;
       }
-      const proof: ReturnType<typeof proveGroup> = proveGroup(task, group, box, slack, left);
-      if (!proof.success) {
-        errors.push(...proof.errors);
-        for (const pair of pairs) findings.push({ ...none, pair, spent: false, untested: true, doubt: proof.errors.map(({ reason }) => reason).join(" ") });
-        continue;
-      }
-      left -= proof.value.placed;
-      findings.push(...proof.value.findings);
+      const proof: ReturnType<typeof proveGroup> = proveGroup(task, group, box, slack, left, errors);
+      left -= proof.placed;
+      findings.push(...proof.findings);
     }
     return findings;
   }

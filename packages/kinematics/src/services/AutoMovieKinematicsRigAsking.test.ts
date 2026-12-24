@@ -555,6 +555,18 @@ describe("What parts of a rig keep to each other", (): void => {
     }
   });
 
+  test("a surface that is none is named at the relation that needs it", (): void => {
+    const rig: IAutoMovieResolvedRig = admit(doorRig(0.01));
+    // Its only triangle names a corner that is not there.
+    const torn = { kind: "mesh", positions: new Float64Array(9), indices: Uint32Array.of(0, 1, 7), closed: false, transform: { position: at(0, 0, 0), rotation: still } } as const;
+    const links = rig.rig.links.map((one) => (one.id === "frame" ? { ...one, solids: one.solids.map(({ id, material }) => ({ ...torn, id, material })) } : one));
+    const answer = AutoMovieKinematicsRigAsking.ask({
+      rig: { ...rig, rig: { ...rig.rig, links } }, most: 100, relations: [apart("leaf", "lost", 0), apart("post", "door", 0.012)],
+    });
+    assert.deepEqual(refuseStaged(answer).map(({ kind, segments }) => [kind, segments.join(".")]), [["reference", "relations.0.b.0"], ["range", "relations.1"]]);
+    assert.deepEqual(answer.value.map(({ outcome }) => outcome.type), ["untested", "untested"]);
+  });
+
   test("a range that the joint does not have is asked at the nearest one", (): void => {
     const rig: IAutoMovieResolvedRig = admit(doorRig(0.01));
     const door: number = numberOf(rig, "door");
