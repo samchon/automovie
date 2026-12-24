@@ -1,5 +1,5 @@
 import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
-import type { IAutoMovieResolvedPieces, IAutoMovieRig, IAutoMovieStagingBody, IAutoMovieStagingResult } from "@automovie/interface";
+import type { IAutoMovieResolvedPieces, IAutoMovieRig, IAutoMovieStagedLoose, IAutoMovieStagingBody, IAutoMovieStagingResult } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -115,6 +115,32 @@ describe("Loose things over a time", (): void => {
         // What a step may leave open lets a push be known to a 300th of the weight.
         near(pull[1]!, -2 * G * share, (2 * G) / 300, `the pull on body ${body}`);
       }
+    });
+  });
+
+  test("a cord that an earlier motion leaves aside goes on from there, and one that stood nowhere is laid by its rig", (): void => {
+    run(placeBody("post", HANGER, {}, true), (timed, pieces, request) => {
+      const continued = (loose: Float32Array, speeds: Float32Array): ITimed => ({
+        ...timed,
+        staging: {
+          ...timed.staging,
+          bodies: timed.staging.bodies.map((body) => ({ ...body, start: { ...body.start!, loose: { loose: [loose], looseSpeeds: [speeds], cells: [null] } } })),
+        },
+      });
+      // The rest shape is swung about the point that holds it, so nothing is stretched.
+      const [across, down]: readonly [number, number] = [0.6, 0.8];
+      const aside: Float32Array = Float32Array.of(0, -0.1, 0, 0.5 * across, -0.1 - 0.5 * down, 0, across, -0.1 - down, 0);
+      const speeds: Float32Array = Float32Array.of(0, 0, 0, 0, 0, 0.25, 0, 0, 0.5);
+      const { loose } = valueOf(simulateLoose(continued(aside, speeds), { pieces }, request, 1, null));
+      const [{ places, speeds: first, points }] = loose[0]!.parts as readonly [IAutoMovieStagedLoose];
+      assert.equal(points, 3);
+      aside.forEach((expected, number) => near(places[number]!, expected, distance, `place ${number}`));
+      speeds.forEach((expected, number) => near(first[number]!, expected, distance, `speed ${number}`));
+
+      const props = { pieces, members: request.members, known: [], tell: () => undefined };
+      // The state belongs to the begin of the body alone.
+      for (const [own, second, tip] of [[continued(aside, speeds), 0, across], [continued(aside, speeds), 0.5, 0], [continued(new Float32Array(0), new Float32Array(0)), 0, 0]] as const)
+        near(beginStates({ ...props, timed: own, second })[0]!.places[6]!, tip, distance, `the tip at ${second} s`);
     });
   });
 

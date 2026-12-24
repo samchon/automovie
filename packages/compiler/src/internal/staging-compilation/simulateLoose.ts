@@ -21,6 +21,7 @@ import { changesOfLoose } from "./changesOfLoose";
 import { contactsOfLoose } from "./contactsOfLoose";
 import { divideLoad } from "./divideLoad";
 import { findingsOf } from "./findingsOf";
+import { handedState } from "./handedState";
 import { holdOf } from "./holdOf";
 import { holdsOfLoose } from "./holdsOfLoose";
 import { joinCoordinates } from "./joinCoordinates";
@@ -64,8 +65,8 @@ interface IFits {
  * begins that keeps a place. These follow from the whole life of the request and never from the
  * asked seconds, so a run in several parts gives what one gives.
  *
- * Everything settles before the first second, unless something is on its way then: a free body, or
- * a loose joint that its body starts beside its rest.
+ * Everything settles before the first second, unless something is on its way then: a free body, a
+ * loose joint that its body starts beside its rest, or a loose part that goes on from an earlier motion.
  *
  * @param movement The movement. What leads the request is finished in it up to `until`.
  * @param until Second at which the run ends, if the request does not end before.
@@ -135,7 +136,10 @@ export function simulateLoose(
     const settles: boolean = known.length === 0 && free.length === 0 && !startsMoved(timed, members);
     if (!settles)
       for (const { part } of members)
-        if (part.loose !== null && staging.bodies[part.body]!.rig.rig.loose![part.loose]!.type !== "joints" && !known.some((one) => one.part.body === part.body && one.part.loose === part.loose))
+        if (
+          part.loose !== null && staging.bodies[part.body]!.rig.rig.loose![part.loose]!.type !== "joints" &&
+          !known.some((one) => one.part.body === part.body && one.part.loose === part.loose) && handedState(timed, part, asked.start) === null
+        )
           tell(
             stagingFinding({
               kind: "missing",
@@ -195,7 +199,7 @@ export function simulateLoose(
       gravity,
       tolerance,
       interval: asked,
-      start: settles ? "settled" : begun.map((state) => (goesOn ? state : { ...state, memory: new Float64Array(0) })),
+      start: settles ? "settled" : begun.map((state) => (goesOn || !known.includes(state) ? state : { ...state, memory: new Float64Array(0) })),
       most: OPERATIONS * Math.max(1, stage.end - stage.start),
     });
     for (const finding of findingsOf(answer)) tell({ ...finding, segments: own.length === 1 ? ["bodies", own[0]!] : ["bodies"] });
@@ -262,11 +266,12 @@ function bordersOf({ staging, schedule: { seconds } }: ITimed, { members }: ILoo
   ];
 }
 
-/** Whether a body starts with a loose joint that is not at rest at its rest value. */
+/** Whether a body goes on from an earlier motion, or starts with a loose joint that is not at rest at its rest value. */
 function startsMoved({ staging }: ITimed, members: readonly ILooseRequest.IMember[]): boolean {
   return members.some(({ part: { body, loose } }) => {
     const { rig, start } = staging.bodies[body]!;
     if (loose === null || start === null) return false;
+    if (start.loose !== undefined) return true;
     return looseLinks(rig, loose).some((link) => {
       const { first, count } = rig.links[link]!;
       return Array.from({ length: count }, (_, index) => first + index).some((one) => start.values[one] !== rig.coordinates[one]!.rest || start.rates[one] !== 0);

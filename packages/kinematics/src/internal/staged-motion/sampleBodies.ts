@@ -19,7 +19,10 @@ export function sampleBodies(playback: IPlayback, played: IPlayedMoment): readon
     const loose = spans.map((span) => (span
       ? placeLoose(span.block, played.second, played.side, frames, velocities)
       : { places: new Float32Array(0), speeds: velocities && new Float32Array(0) }));
+    // A block keeps it for its end alone, so between two steps nobody can go on with it.
+    const memory: readonly (Float64Array | null)[] = spans.map((span) => (span && played.second === span.block.interval.end ? (span.block.memory ?? null) : null));
     return {
+      ...(memory.some((one) => one !== null) ? { memory } : {}),
       type: "present", frames, velocities, values, rates,
       loose: loose.map(({ places }) => places),
       looseSpeeds: velocities && loose.flatMap(({ speeds }) => (speeds ? [speeds] : [])),

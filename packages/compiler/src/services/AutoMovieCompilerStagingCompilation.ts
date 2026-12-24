@@ -89,7 +89,6 @@ export namespace AutoMovieCompilerStagingCompilation {
    * frame rate.
    */
   export function install(props: IProps): ICompile {
-    // @todo The loose parts of an earlier motion are not taken over yet.
     const passes: ReturnType<typeof registerPasses> = registerPasses(props.records);
     return (context, { staging, continues }) =>
       compileStaging({

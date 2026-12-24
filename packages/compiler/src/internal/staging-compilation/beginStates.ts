@@ -6,6 +6,7 @@ import type { AutoMoviePhysicsLooseSimulation } from "@automovie/physics";
 import type { ILooseRequest } from "./ILooseRequest";
 import type { IPasses } from "./IPasses";
 import type { ITimed } from "./ITimed";
+import { handedState } from "./handedState";
 import { looseLinks } from "./looseLinks";
 import { poseBegun } from "./poseBegun";
 import { stateOfRoot } from "./stateOfRoot";
@@ -16,7 +17,7 @@ type IState = AutoMoviePhysicsLooseSimulation.IState;
 /**
  * Tell where loose things are and how they move at the second at which they begin together.
  *
- * What was moved by itself before goes on. Anything else is as its body has it at that second: the
+ * What was moved by itself before goes on, also from the end of an earlier motion. Anything else is as its body has it at that second: the
  * links behind loose joints at the values of these, and a part of points in the shape that its rig
  * lays, carried along by the root.
  *
@@ -35,6 +36,8 @@ export function beginStates(props: {
   return members.flatMap(({ part }): readonly IState[] => {
     const before: IState | undefined = known.find((one) => one.part.body === part.body && one.part.loose === part.loose);
     if (before !== undefined) return [before];
+    const handed: IState | null = handedState(timed, part, second);
+    if (handed !== null) return [handed];
     const tell: IPasses["tell"] = tellAt(props, ["bodies", part.body]);
     const pose: IAutoMovieStagingResult<IAutoMovieResolvedPose.IBody | null> = poseBegun(timed, pieces, part.body, second);
     if (!pose.success) pose.errors.forEach(tell);
