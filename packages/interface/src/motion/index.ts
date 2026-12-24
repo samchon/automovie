@@ -1,5 +1,3 @@
-export type * from "./IAutoMovieMotionLattice";
-export type * from "./IAutoMovieMotionTextile";
 export type * from "./command";
 export type * from "./frame";
 export type * from "./human";
