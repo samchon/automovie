@@ -1,6 +1,5 @@
 import type { AutoMovieCompiler } from "@automovie/compiler";
 import type {
-  IAutoMovieCompilerModel,
   IAutoMovieGarmentLevel,
   IAutoMovieHumanBindBone,
   IAutoMovieHumanInput,
@@ -10,6 +9,7 @@ import type {
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 
+import type { AutoMovieHumanModel } from "../../model/AutoMovieHumanModel";
 import { HUMAN_CAPTURE_PEOPLE } from "../capture/HUMAN_CAPTURE_PEOPLE";
 import type { IHumanCapturePerson } from "../capture/IHumanCapturePerson";
 import { bareHumanParameters } from "../capture/bareHumanParameters";
@@ -68,7 +68,7 @@ export function prepareHumanFilm(
   phase("bind");
   const humanoid: IAutoMovieSkeleton = takeHumanProduct("the skeleton", compiler.model.product(human, { type: "humanoid" })).skeleton;
   const bones: readonly IAutoMovieHumanBindBone[] = takeHumanProduct("the polygon figure", compiler.model.product(human, { type: "polygonBind" }));
-  const contacts: IAutoMovieCompilerModel.IPolygonContactProfile =
+  const contacts: AutoMovieHumanModel.IPolygonContactProfile =
     takeHumanProduct("the segments", compiler.model.product(human, { type: "humanSegments" }));
   return { human, declaration, performance, production, levels, humanoid, bones, contacts };
 }

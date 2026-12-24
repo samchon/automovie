@@ -47,7 +47,7 @@ import { suppliedModel } from "./suppliedModel";
 export function installModel(
   registry: IAutoMovieCompilerRegistry,
   human: (request: IAutoMovieCompilerRequest) =>
-    Pick<IAutoMovieCompilerModel, "product" | "encodeSkin" | "rings" | "polygonContacts" | "prepareSites">,
+    Pick<IAutoMovieCompilerModel, "product" | "encodeSkin">,
 ): (request: IAutoMovieCompilerRequest) => IAutoMovieCompilerModel {
   type Finding = IAutoMovieModelReader.Finding;
   type Source = IAutoMovieCompilerModel.ISource;
@@ -300,9 +300,6 @@ export function installModel(
       checkForm(source, expectation) {
         return read(source, (context, target) => formCheck(context, { type: "content", input: { target, expectation } }));
       },
-      prepareSites: (source, sites) => people().prepareSites(source, sites),
-      rings: (bones) => people().rings(bones),
-      polygonContacts: (profile, partIds) => people().polygonContacts(profile, partIds),
       tangents: (input) => request.run({}, (context) => tangents(context, { type: "content", input })),
       encodeSkin: (input) => people().encodeSkin(input),
     };

@@ -1,4 +1,4 @@
-import type { IAutoMovieCompilerModel } from "@automovie/interface";
+import type { AutoMovieHumanModel } from "@automovie/human";
 
 /** Optional colours and contact profile of a polygon drawing. */
 export interface IBuildHumanPolygonOptions {
@@ -11,5 +11,5 @@ export interface IBuildHumanPolygonOptions {
    * drawing declares for the placed-scene collision check
    * (`declareHumanPolygonBody`).
    */
-  profile?: IAutoMovieCompilerModel.IPolygonContactProfile;
+  profile?: AutoMovieHumanModel.IPolygonContactProfile;
 }

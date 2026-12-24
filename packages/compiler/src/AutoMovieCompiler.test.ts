@@ -8,7 +8,6 @@ import type {
   IAutoMovieModelProducts,
   IAutoMovieMotionPerformance,
   IAutoMoviePerformanceReader,
-  IAutoMovieResolveHumanoidRingModules,
   IAutoMovieResult,
   IAutoMovieWorldBounds,
 } from "@automovie/interface";
@@ -28,7 +27,6 @@ import type { IServices, ISession, IView } from "./internal/session";
 import { box } from "./internal/test/box";
 import { filmSequence } from "./internal/test/filmSequence";
 import { program } from "./internal/test/program";
-import { ringBones } from "./internal/test/ringBones";
 
 function width(model: IAutoMovieCompilerModel): number {
   const extent: IAutoMovieResult<IAutoMovieModelProducts.IExtent, IAutoMovieCompilerFinding, IAutoMovieModelProducts.IExtent | null> =
@@ -241,7 +239,7 @@ test("inline admission refuses symbols before content encoding", async (): Promi
   compiler.close();
 });
 
-test("share Human sections across entries while isolating writable results and released pins", async (): Promise<void> => {
+test("share a computed table across entries while isolating writable results and released pins", async (): Promise<void> => {
   const sdk: typeof import("./index") = await import("./index");
   const executions: string[] = [];
   const compiler: AutoMovieCompiler = new sdk.AutoMovieCompiler({
@@ -251,26 +249,31 @@ test("share Human sections across entries while isolating writable results and r
   });
   const pin: IAutoMovieCompilerPin = compiler.pin();
   const other: AutoMovieCompiler = compiler.open("other");
-  const bones: ReturnType<typeof ringBones> = ringBones();
-  const first: ReturnType<IAutoMovieCompilerModel["rings"]> = pin.model.rings(bones);
+  /** One triangle in the plane z = 0 whose texture grows along x. */
+  function triangle(): IAutoMovieCompilerModel.ITangents {
+    return {
+      positions: Float32Array.of(0, 0, 0, 1, 0, 0, 0, 1, 0), normals: Float32Array.of(0, 0, 1, 0, 0, 1, 0, 0, 1),
+      uvs: Float32Array.of(0, 0, 1, 0, 0, 1), indices: null,
+    };
+  }
+  const source: IAutoMovieCompilerModel.ITangents = triangle();
+  const first: ReturnType<IAutoMovieCompilerModel["tangents"]> = pin.model.tangents(source);
   assert.ok(first.success);
-  const hand: IAutoMovieResolveHumanoidRingModules.IModule | undefined =
-    first.value.modules.find((item) => item.bone === "leftHand");
-  assert.ok(hand && hand.rings.length);
-  hand.rings.length = 0;
-  bones[0]!.radius = 0;
-  const invalid: ReturnType<IAutoMovieCompilerModel["rings"]> = other.model.rings(bones);
+  assert.deepEqual([...first.value.subarray(0, 4)], [1, 0, 0, 1]);
+  first.value.fill(0);
+  source.normals.fill(0);
+  const invalid: ReturnType<IAutoMovieCompilerModel["tangents"]> = other.model.tangents(source);
   assert.ok(!invalid.success);
   assert.equal(invalid.errors[0].kind, "range");
-  assert.deepEqual(invalid.errors[0].segments, ["bones", 0]);
+  assert.deepEqual(invalid.errors[0].segments, ["normals", 0]);
   pin.release();
-  const stale: ReturnType<IAutoMovieCompilerModel["rings"]> = pin.model.rings(ringBones());
+  const stale: ReturnType<IAutoMovieCompilerModel["tangents"]> = pin.model.tangents(triangle());
   assert.ok(!stale.success);
   assert.equal(stale.errors[0].kind, "stale");
-  const repeated: ReturnType<IAutoMovieCompilerModel["rings"]> = other.model.rings(ringBones());
+  const repeated: ReturnType<IAutoMovieCompilerModel["tangents"]> = other.model.tangents(triangle());
   assert.ok(repeated.success);
-  assert.ok(repeated.value.modules.find((item) => item.bone === "leftHand")?.rings.length);
-  assert.deepEqual(executions, ["human.rings", "human.rings"]);
+  assert.deepEqual([...repeated.value.subarray(0, 4)], [1, 0, 0, 1]);
+  assert.deepEqual(executions, ["model.tangents", "model.tangents"]);
   compiler.close();
 });
 

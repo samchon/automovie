@@ -46,7 +46,7 @@ export function compileHumanPolygonInspection(
     const humanoid = takeHumanProduct(named("the humanoid rig"), compiler.model.product(ref, { type: "humanoid" }));
     const bind = takeHumanProduct(named("the polygon bind"), compiler.model.product(ref, { type: "polygonBind" }));
     const jointTable = takeHumanProduct(named("the joint table"), compiler.model.product(ref, { type: "jointTable" }));
-    const rings = takeHumanProduct(named("the polygon rings"), compiler.model.rings(bind));
+    const rings = takeHumanProduct(named("the polygon rings"), AutoMovieHumanModel.rings(bind));
 
     const topology = AutoMovieGeometryKinematicsOperations.indexSkeletonTopology(
       humanoid.skeleton,

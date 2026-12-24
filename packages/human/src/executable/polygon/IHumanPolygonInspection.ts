@@ -1,6 +1,5 @@
 import type {
   AutoMovieHumanJointName,
-  IAutoMovieCompilerModel,
   IAutoMovieHumanBindBone,
   IAutoMovieHumanBonePlacement,
   IAutoMovieHumanInput,
@@ -13,6 +12,8 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import type { AutoMovieHumanModel } from "../../model/AutoMovieHumanModel";
 
 /** One named articulated pose instant for polygon-man visual debugging. */
 export interface IHumanPolygonPoseCase {
@@ -57,7 +58,7 @@ export interface IHumanPolygonCompiled {
   readonly humanoid: IAutoMovieModelProducts.IHumanoid;
   readonly bind: readonly IAutoMovieHumanBindBone[];
   readonly jointTable: IAutoMovieHumanJointTable;
-  readonly rings: IAutoMovieCompilerModel.IRings;
+  readonly rings: AutoMovieHumanModel.IRings;
 
   /** Resolve canonical rig bones for a pose on `humanoid.skeleton`. */
   resolveRig: (pose?: IAutoMoviePose) => IAutoMovieResolvedBones;

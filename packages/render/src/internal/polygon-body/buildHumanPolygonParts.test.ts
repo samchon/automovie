@@ -1,4 +1,4 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieHumanModel } from "@automovie/human";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieHumanBindBone } from "@automovie/interface";
@@ -16,14 +16,9 @@ function boneAt(name: string): IAutoMovieHumanBindBone {
 }
 
 function ringModules(): Parameters<typeof buildHumanPolygonParts>[0] {
-  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
-  try {
-    const rings = compiler.model.rings(fixture.bones);
-    assert.ok(rings.success);
-    return rings.value.modules;
-  } finally {
-    compiler.close();
-  }
+  const rings: ReturnType<typeof AutoMovieHumanModel.rings> = AutoMovieHumanModel.rings(fixture.bones);
+  assert.ok(rings.success);
+  return rings.value.modules;
 }
 
 describe("buildHumanPolygonParts", (): void => {

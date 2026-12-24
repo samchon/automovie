@@ -1,5 +1,6 @@
 import { nclose, vclose } from "@automovie/config";
 import { AutoMovieGeometryBoneIndex as Index, AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
+import { AutoMovieHumanModel } from "@automovie/human";
 import type { IAutoMovieHumanInput, IAutoMovieModelDeclaration, IAutoMovieResolvedBone } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { performance } from "node:perf_hooks";
@@ -398,7 +399,7 @@ test("a computed product is shared by what it reads, whoever asks and whatever e
   }
 });
 
-test("model.prepareSites and tailorMeasurements serve Human queries through the compiler without remeasuring on read", () => {
+test("measured sites and tailorMeasurements of a body come through the compiler without remeasuring on read", () => {
   const executions: string[] = [];
   const compiler = new AutoMovieCompiler({
     observe(event) {
@@ -475,7 +476,7 @@ test("model.prepareSites and tailorMeasurements serve Human queries through the 
     assert.equal(missingSections.errors[0]!.kind, "unsupported");
 
     executions.length = 0;
-    const prepared = compiler.model.prepareSites(siteSubject, ["ballLeft", "heelLeft"]);
+    const prepared = AutoMovieHumanModel.prepareSites(compiler.model, siteSubject, ["ballLeft", "heelLeft"]);
     if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
     assert.equal(executions.filter((name) => name === "human.footSite").length, 2);
 

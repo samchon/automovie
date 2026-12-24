@@ -24,8 +24,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IHumanRings } from "./IHumanRings";
 import { STATIONS } from "./STATIONS";
-import { prepareHumanSites } from "./prepareHumanSites";
 import { humanTailorMeasurements } from "./humanTailorMeasurements";
 import { AutoMovieHumanBodyAnatomy } from "../../generation/anatomy/AutoMovieHumanBodyAnatomy";
 import { TAPES } from "./TAPES";
@@ -51,7 +51,6 @@ import { materialSiteInput } from "./materialSiteInput";
 import { materialSiteMesh } from "./materialSiteMesh";
 import { humanDigitAxes } from "./humanDigitAxes";
 import { humanHumanoid } from "./humanHumanoid";
-import { humanPolygonContacts } from "./humanPolygonContacts";
 import { humanPolygonModules } from "./humanPolygonModules";
 import { humanJointTable } from "./humanJointTable";
 import { humanKinematics } from "./humanKinematics";
@@ -89,7 +88,7 @@ import { withHumanWarnings } from "./withHumanWarnings";
 export function installHumanModel(
   registry: IAutoMovieCompilerRegistry,
   solver?: IAutoMovieGarmentSolver,
-): (request: IAutoMovieCompilerRequest) => Pick<IAutoMovieCompilerModel, "product" | "encodeSkin" | "rings" | "polygonContacts" | "prepareSites"> {
+): (request: IAutoMovieCompilerRequest) => Pick<IAutoMovieCompilerModel, "product" | "encodeSkin"> {
   const cut: ReturnType<typeof AutoMovieGeometryGarment.install> = AutoMovieGeometryGarment.install(registry);
   const registered: ReturnType<typeof installModelSkin> = installModelSkin(registry);
   const body: IQuery<IBody, "anthropometry"> = registry.register<IBody, IAutoMovieModelProducts.IAnthropometry, IAutoMovieModelReader.Finding, "content">({
@@ -111,7 +110,7 @@ export function installHumanModel(
       humanResult("human.posePaths", humanObservedPaths(key.input.observations, key.input.joints)),
   });
   const rings = registry.register<
-    Parameters<typeof humanRings>[0], IAutoMovieCompilerModel.IRings, IAutoMovieModelReader.Finding, "content"
+    Parameters<typeof humanRings>[0], IHumanRings, IAutoMovieModelReader.Finding, "content"
   >({
     name: "human.rings", keying: "content",
     execute: (_context: IAutoMovieCompilerQueryContext, key: IAutoMovieCompilerContentKey<Parameters<typeof humanRings>[0]>): ReturnType<typeof humanRings> =>
@@ -136,12 +135,6 @@ export function installHumanModel(
   >({
     name: "human.humanoidSite", keying: "content",
     execute: (context, key) => humanMaterialSite(key.input.site, siteMesh(context, { type: "content", input: key.input.surface })),
-  });
-  const contacts = registry.register<
-    humanPolygonContacts.IInput, IAutoMovieCompilerModel.IPolygonContacts, IAutoMovieModelReader.Finding, "content"
-  >({
-    name: "human.polygonContacts", keying: "content",
-    execute: (_context, key) => humanPolygonContacts(key.input),
   });
   const bind: IQuery<IPolygon, "polygonBind"> = registry.register<
     IPolygon, IAutoMovieModelProducts["polygonBind"], IAutoMovieModelReader.Finding, "content"
@@ -355,7 +348,7 @@ export function installHumanModel(
       return humanResult("human.kinematics", humanKinematics(rig, joints, demand));
     },
   });
-  return (request: IAutoMovieCompilerRequest): Pick<IAutoMovieCompilerModel, "product" | "encodeSkin" | "rings" | "polygonContacts" | "prepareSites"> => {
+  return (request: IAutoMovieCompilerRequest): Pick<IAutoMovieCompilerModel, "product" | "encodeSkin"> => {
     function product<const Request extends IAutoMovieCompilerModel.IProduct>(
       ...args: Request
     ): IAutoMovieResult<IAutoMovieModelProducts[Request[1]["type"]], IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">, null> {
@@ -940,19 +933,6 @@ export function installHumanModel(
     }
     return {
       product,
-      prepareSites: (source, names) => {
-        const bound = "type" in source ? request.with(source).model.product : product;
-        const selection = "type" in source ? { target: "human" as const, id: source.id } : source;
-        return prepareHumanSites(names, (site) => bound(selection, { type: "humanoidSite", site }));
-      },
-      polygonContacts: (profile, partIds) =>
-        request.run<IAutoMovieCompilerModel.IPolygonContacts, IAutoMovieModelReader.Finding>(
-          {}, (context) => contacts(context, { type: "content", input: humanPolygonContacts.input(profile, partIds) }),
-        ),
-      rings: (bones: Parameters<typeof humanRings>[0]) =>
-        request.run<IAutoMovieCompilerModel.IRings, IAutoMovieModelReader.Finding>(
-          {}, (context: IAutoMovieCompilerQueryContext) => rings(context, { type: "content", input: bones }),
-        ),
       encodeSkin: (preparation: IAutoMovieModelProducts.ISkinPreparation) =>
         request.run<IAutoMovieModelProducts.ISkinArchive, IAutoMovieModelReader.Finding>(
           {}, (context: IAutoMovieCompilerQueryContext) => registered.encode(context, preparation),

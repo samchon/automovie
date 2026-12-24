@@ -2,7 +2,6 @@ import type { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryExpressionChannelsOperations } from "@automovie/geometry";
 import type {
   AutoMovieFacialControlChannel,
-  IAutoMovieCompilerModel,
   IAutoMovieHumanBindBone,
   IAutoMovieHumanBonePlacement,
   IAutoMovieMotionSample,
@@ -11,6 +10,7 @@ import type {
 import { AutoMovieRenderHumanCartoon, AutoMovieRenderHumanPolygon } from "@automovie/render";
 import * as THREE from "three";
 
+import type { AutoMovieHumanModel } from "../../model/AutoMovieHumanModel";
 import { AutoMovieHumanCanonicalBody } from "../../skeleton/body/AutoMovieHumanCanonicalBody";
 import type { IHumanFilmFigure } from "./IHumanFilmFigure";
 
@@ -18,7 +18,7 @@ import type { IHumanFilmFigure } from "./IHumanFilmFigure";
 export function drawHumanFilmPolygon(
   compiler: AutoMovieCompiler,
   bones: readonly IAutoMovieHumanBindBone[],
-  contacts: IAutoMovieCompilerModel.IPolygonContactProfile,
+  contacts: AutoMovieHumanModel.IPolygonContactProfile,
 ): IHumanFilmFigure {
   const figure: AutoMovieRenderHumanPolygon.IFigure = AutoMovieRenderHumanPolygon.createFigure({
     profile: contacts,

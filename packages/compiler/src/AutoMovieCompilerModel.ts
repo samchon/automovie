@@ -21,20 +21,8 @@ export class AutoMovieCompilerModel extends AutoMovieCompilerModule implements I
     return this.services.model.checkForm;
   }
 
-  public get prepareSites(): IAutoMovieCompilerModel["prepareSites"] {
-    return this.services.model.prepareSites;
-  }
-
   public get tangents(): IAutoMovieCompilerModel["tangents"] {
     return this.services.model.tangents;
-  }
-
-  public get rings(): IAutoMovieCompilerModel["rings"] {
-    return this.services.model.rings;
-  }
-
-  public get polygonContacts(): IAutoMovieCompilerModel["polygonContacts"] {
-    return this.services.model.polygonContacts;
   }
 
   public get encodeSkin(): IAutoMovieCompilerModel["encodeSkin"] {

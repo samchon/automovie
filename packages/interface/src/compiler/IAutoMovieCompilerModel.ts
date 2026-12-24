@@ -15,9 +15,6 @@ import type {
   IAutoMovieModelPublication,
   IAutoMovieModelReader,
   IAutoMoviePose,
-  IAutoMovieQuaternion,
-  IAutoMovieResolvedBones,
-  IAutoMovieResolveHumanoidRingModules,
   IAutoMovieResult,
   IAutoMovieVector3,
 } from "..";
@@ -30,12 +27,6 @@ import type {
  *   bone names here.
  */
 export interface IAutoMovieCompilerModel {
-  /** Bind ordered Human surface frames once. A reader keeps its measurements across edits and close. */
-  prepareSites(
-    source: IAutoMovieCompilerModel.IInput<"human">,
-    sites: readonly IAutoMovieCompilerModel.IHumanoidSite["site"][],
-  ): IAutoMovieResult<IAutoMovieCompilerModel.ISites, IAutoMovieCompilerFinding, null>;
-
   /**
    * Compile a registered model or an independent declaration.
    *
@@ -87,22 +78,6 @@ export interface IAutoMovieCompilerModel {
     request: IAutoMovieCompilerModel.ITangents,
   ): IAutoMovieResult<Float32Array, IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">, null>;
 
-  /** Resolve polygon sections from measured bind bones without constructing a skin. */
-  rings(
-    bones: readonly IAutoMovieResolveHumanoidRingModules.IBone[],
-  ): IAutoMovieResult<IAutoMovieCompilerModel.IRings, IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">, null>;
-
-  /**
-   * Bind the emitted polygon parts to the collision profile once per body.
-   *
-   * Reject duplicate identifiers and ambiguous carriers. Keep parts without
-   * a carrier eligible for collision with every other part.
-   */
-  polygonContacts(
-    profile: IAutoMovieCompilerModel.IPolygonContactProfile,
-    partIds: readonly string[],
-  ): IAutoMovieResult<IAutoMovieCompilerModel.IPolygonContacts, IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">, null>;
-
   /** Verify the preparation identity and encode the skin with its supplied skeleton. */
   encodeSkin(
     preparation: IAutoMovieModelProducts.ISkinPreparation,
@@ -116,21 +91,6 @@ export interface IAutoMovieCompilerModel {
 }
 
 export declare namespace IAutoMovieCompilerModel {
-  export interface ISites {
-    readonly sites: readonly IAutoMovieModelProducts.IHumanoidSite[];
-    /** Project onto world-space carrier bones in request order. Missing carriers refuse the batch. */
-    read(bones: IAutoMovieResolvedBones): IAutoMovieResult<readonly IAutoMovieCompilerModel.IPlacedSite[], IAutoMovieCompilerFinding, null>;
-  }
-
-  export interface IPlacedSite {
-    /** World position in metres. */
-    readonly point: IAutoMovieVector3;
-    /** Outward unit normal. */
-    readonly normal: IAutoMovieVector3;
-    /** Site to world, with +Y outward and +Z forward. */
-    readonly rotation: IAutoMovieQuaternion;
-  }
-
   /** Binary32 mesh attributes in shared vertex order before splitting the surface. */
   export interface ITangents {
     /** XYZ triples in metres. */
@@ -275,32 +235,6 @@ export declare namespace IAutoMovieCompilerModel {
      * @minimum 0
      */
     readonly force: number;
-  }
-
-  /** Neutral sections in the bind frame, retaining the bone of each module. */
-  export interface IRings {
-    readonly modules: readonly IAutoMovieResolveHumanoidRingModules.IModule[];
-    /**
-     * Permitted surface compression in metres.
-     *
-     * @minimum 0
-     */
-    readonly give: number;
-  }
-
-  /**
-   * What decides which polygon parts can collide. A complete physical profile
-   * and the neutral `humanSegments` product both carry it.
-   */
-  export type IPolygonContactProfile = Pick<
-    IAutoMovieModelProducts.IHumanSegments,
-    "segments" | "collisionExclusions" | "joints"
-  >;
-
-  /** Contact policy for the displayed polygon parts, independent of their pose. */
-  export interface IPolygonContacts extends Pick<IAutoMovieCompilerModel.IRings, "give"> {
-    /** Each excluded unordered pair of distinct part identifiers occurs once. */
-    readonly exclusions: readonly (readonly [string, string])[];
   }
 
   /** Only products with distinct source requirements narrow the common input. */

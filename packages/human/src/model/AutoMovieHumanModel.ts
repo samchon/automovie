@@ -1,6 +1,7 @@
 import { AutoMovieGeometryBoneIndex } from "@automovie/geometry";
 import { prepareHumanDisplay } from "../internal/canonical-body/canonical-body/prepareHumanDisplay";
 import type {
+  IAutoMovieCompilerFinding,
   IAutoMovieCompilerModel,
   IAutoMovieCompilerRegistry,
   IAutoMovieCompilerRequest,
@@ -12,15 +13,23 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanParameterRig } from "../internal/model/IHumanParameterRig";
+import type { IHumanPlacedSite } from "../internal/model/IHumanPlacedSite";
+import type { IHumanPolygonContactProfile } from "../internal/model/IHumanPolygonContactProfile";
+import type { IHumanPolygonContacts } from "../internal/model/IHumanPolygonContacts";
+import type { IHumanRings } from "../internal/model/IHumanRings";
+import type { IHumanSites } from "../internal/model/IHumanSites";
 import type { IPrepareHumanParameterRigRequest } from "../internal/model/IPrepareHumanParameterRigRequest";
 import type { IPrepareHumanParameterRigResult } from "../internal/model/IPrepareHumanParameterRigResult";
 import { decodeHumanParameterRig } from "../internal/model/decodeHumanParameterRig";
 import { encodeHumanParameterRig } from "../internal/model/encodeHumanParameterRig";
 import type { humanParameterRig } from "../internal/model/humanParameterRig";
 import { humanParameterRigAddress } from "../internal/model/humanParameterRigAddress";
+import { humanPolygonContacts } from "../internal/model/humanPolygonContacts";
+import { humanRings } from "../internal/model/humanRings";
 import type { IHumanPrunedMesh } from "../internal/skin-charts/IHumanPrunedMesh";
 import { installHumanModel } from "../internal/model/installHumanModel";
 import { prepareHumanParameterRig } from "../internal/model/prepareHumanParameterRig";
+import { prepareHumanSites } from "../internal/model/prepareHumanSites";
 import { projectHumanParameterRigInput } from "../internal/model/projectHumanParameterRigInput";
 import { pruneCoveredHumanSkin } from "../internal/model/pruneCoveredHumanSkin";
 import { verifyHumanArchive } from "../internal/model/verifyHumanArchive";
@@ -39,6 +48,53 @@ export namespace AutoMovieHumanModel {
 
   /** Result of hydrating or rebuilding a durable digest-keyed Human parameter rig. */
   export type IParameterRigPreparation = IPrepareHumanParameterRigResult;
+
+  /** Sections of the polygon figure in the bind frame. */
+  export type IRings = IHumanRings;
+
+  /** What decides which parts of the polygon figure can collide. */
+  export type IPolygonContactProfile = IHumanPolygonContactProfile;
+
+  /** Contact policy of the parts of a polygon figure. */
+  export type IPolygonContacts = IHumanPolygonContacts;
+
+  /** Measured sites of one body, read on its placed bones. */
+  export type ISites = IHumanSites;
+
+  /** One site of a body in the world. */
+  export type IPlacedSite = IHumanPlacedSite;
+
+  /** Resolve polygon sections from measured bind bones without constructing a skin. */
+  export function rings(bones: Parameters<typeof humanRings>[0]): ReturnType<typeof humanRings> {
+    return humanRings(bones);
+  }
+
+  /**
+   * Bind the emitted polygon parts to the collision profile once per body.
+   *
+   * Repeated identifiers and ambiguous carriers are errors. Parts without a
+   * carrier can collide with every other part.
+   */
+  export function polygonContacts(
+    profile: IPolygonContactProfile, partIds: readonly string[],
+  ): ReturnType<typeof humanPolygonContacts> {
+    return humanPolygonContacts(humanPolygonContacts.input(profile, partIds));
+  }
+
+  /**
+   * Bind ordered surface frames of a body once.
+   *
+   * The reader keeps its measurements across edits and after the session closes.
+   *
+   * @param model The session's model service, which measures each site.
+   */
+  export function prepareSites(
+    model: Pick<IAutoMovieCompilerModel, "product">,
+    source: IAutoMovieCompilerModel.IInput<"human">,
+    sites: readonly IAutoMovieCompilerModel.IHumanoidSite["site"][],
+  ): IAutoMovieResult<ISites, IAutoMovieCompilerFinding, null> {
+    return prepareHumanSites(sites, (site) => model.product(source, { type: "humanoidSite", site }));
+  }
 
   /** Project Human parameters strictly to fields read by `human.parameterRig`. */
   export function projectParameterRigInput(
@@ -123,7 +179,7 @@ export namespace AutoMovieHumanModel {
   export function install(
     registry: IAutoMovieCompilerRegistry,
     solver?: IAutoMovieGarmentSolver,
-  ): (request: IAutoMovieCompilerRequest) => Pick<IAutoMovieCompilerModel, "product" | "encodeSkin" | "rings" | "polygonContacts" | "prepareSites"> {
+  ): (request: IAutoMovieCompilerRequest) => Pick<IAutoMovieCompilerModel, "product" | "encodeSkin"> {
     return installHumanModel(registry, solver);
   }
 }

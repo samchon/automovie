@@ -3,6 +3,7 @@ import {
   AutoMovieGeometryBoneIndex,
   AutoMovieGeometryRigidTransform,
 } from "@automovie/geometry";
+import { AutoMovieHumanModel } from "@automovie/human";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -330,7 +331,8 @@ export namespace readPerformance {
   ): (bones: IAutoMovieResolvedBones) => readonly { socket: "heel" | "ball" | "toe"; point: IAutoMovieVector3 }[] {
     const suffix = side === "left" ? "Left" : "Right";
     const sockets = ["heel", "ball", "toe"] as const;
-    const result = compiler.model.prepareSites(
+    const result = AutoMovieHumanModel.prepareSites(
+      compiler.model,
       performerModel.person(body, id),
       sockets.map((socket) => `${socket}${suffix}` as AutoMovieHumanoidSocket),
     );
@@ -441,7 +443,7 @@ export namespace readPerformance {
     };
   }
 
-  /** Bind a compiler-measured humanoid material site once via `compiler.model.prepareSites`. */
+  /** Bind a compiler-measured humanoid material site once via `AutoMovieHumanModel.prepareSites`. */
   export function prepareBoneSite(
     compiler: AutoMovieCompiler,
     body: IPlaygroundComposition.Body,
@@ -451,7 +453,8 @@ export namespace readPerformance {
     site: IAutoMovieModelProducts.IHumanoidSite;
     at: (bones: IAutoMovieResolvedBones) => { point: IAutoMovieVector3; normal: IAutoMovieVector3 };
   } {
-    const result = compiler.model.prepareSites(
+    const result = AutoMovieHumanModel.prepareSites(
+      compiler.model,
       performerModel.person(body, id),
       [siteName],
     );
