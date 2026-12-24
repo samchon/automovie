@@ -14,6 +14,7 @@ import type { ISingleGate } from "./ISingleGate";
 import type { frameInputs } from "./frameInputs";
 import type { placeCamera } from "./placeCamera";
 import { placementInput } from "./placementInput";
+import { placementKeys } from "./placementKeys";
 import type { placementStations } from "./placementStations";
 import { prepareKeyTrack } from "./prepareKeyTrack";
 import { preparePair } from "./preparePair";
@@ -87,8 +88,7 @@ export function preparePlacement(
       return { success: true, value: (_sample, _parents, place, regions) => read(fit.value, regions, place) };
     }
     return { success: true, value: (sample, parents, place) => {
-      const key: IPlacement | null = placementInput(goal, inputs, sample, projection,
-        sample.filmSecond - origin, parents.get(goal) ?? null);
+      const key: IPlacement | null = placementInput(goal, inputs, sample, projection, parents.get(goal) ?? null);
       return key && place(key);
     } };
   }
@@ -98,25 +98,16 @@ export function preparePlacement(
     return { success: true, value: (sample, parents, place) => only.value(sample, parents, place, regionsAt(sample)) };
   }
 
-  const keys: readonly (Pick<Extract<IBinding["shot"]["placement"], { type: "keys" }>["keys"][number], "seconds" | "easing"> & {
-    readonly goal: IStation; readonly path: readonly string[];
-  })[] = placement.type === "move" ? [
-    { seconds: placement.start, goal: placement.from, path: ["placement", "from"],
-      ...(placement.easing === undefined ? {} : { easing: placement.easing }) },
-    { seconds: placement.end, goal: placement.to, path: ["placement", "to"] },
-  ] : placement.keys.map(({ placement: goal, ...key }, i) => ({ ...key, goal, path: ["placement", "keys", String(i), "placement"] }));
-  // Bound on the film clock, which can round two shot seconds to one instant or
-  // overflow. The reads and the needed compositions then compare the same numbers.
-  const times: number[] = keys.map(({ seconds }): number => origin + seconds);
-  const track: ReturnType<typeof prepareKeyTrack> = prepareKeyTrack(keys.map((key, i) => ({ ...key, seconds: times[i]! })));
-  if (!track || keys.some(({ seconds }): boolean => seconds < 0))
-    return refuse("film.frame", "framing", ["placement"], keys.map(({ seconds }): number => seconds),
+  const keys: ReturnType<typeof placementKeys> = placementKeys(placement, origin);
+  const track: ReturnType<typeof prepareKeyTrack> = prepareKeyTrack(keys);
+  if (!track || keys.some(({ declared }): boolean => declared < 0))
+    return refuse("film.frame", "framing", ["placement"], keys.map(({ declared }): number => declared),
       "Increasing shot seconds and an easing inside its square",
       "The keys do not span distinct film instants, or an easing leaves the range from 0 to 1.",
       "Choose nonnegative increasing seconds and control points from 0 to 1.");
   // A composition is needed only where the read interval meets one of its two sides.
   const reads: (IFilmResult<IRead> | null)[] = keys.map(({ goal, path }, i) =>
-    (i === keys.length - 1 || interval[0] < times[i + 1]!) && (i === 0 || interval[1] > times[i - 1]!) ? station(goal, path) : null);
+    (i === keys.length - 1 || interval[0] < keys[i + 1]!.seconds) && (i === 0 || interval[1] > keys[i - 1]!.seconds) ? station(goal, path) : null);
   const errors = reads.flatMap((item) => item && !item.success ? item.errors : []);
   if (errors.length) return { success: false, value: null, errors };
   // OpenSceneGraph 8cead3e3340e src/osg/AnimationPath.cpp:27–84 and
@@ -126,7 +117,7 @@ export function preparePlacement(
   // blenlib/intern/math_matrix_c.cc:2258–2289 and tests/BLI_math_matrix_test.cc:19–56.
   return { success: true, value: (sample, parents, place) => {
     const regions: IRegions = regionsAt(sample);
-    const { from, to, share }: IKeySegment = track(sample.filmSecond);
+    const { from, to, share }: IKeySegment = track(sample.filmSecond, sample.side);
     const left: IAutoMovieResolvedCamera | null = reads[from]?.value?.(sample, parents, place, regions) ?? null;
     if (from === to || !left) return left;
     const right: IAutoMovieResolvedCamera | null = reads[to]?.value?.(sample, parents, place, regions) ?? null;

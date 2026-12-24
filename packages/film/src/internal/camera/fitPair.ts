@@ -2,6 +2,7 @@ import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion, AutoMovieGeometryVe
 import type { IAutoMovieQuaternion, IAutoMovieResolvedCamera, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IPairPlacement } from "./IPairPlacement";
+import { regionCentre } from "./regionCentre";
 
 /**
  * Place a camera that shows the centres of two regions at two picture points.
@@ -22,7 +23,7 @@ export function fitPair(
 ): IAutoMovieResolvedCamera | null {
   const v: typeof AutoMovieGeometryVector3 = AutoMovieGeometryVector3;
   const { rays, angle, theta, phi, up } = input.gate;
-  const [first, second] = [middle(input.points[0]), middle(input.points[1])];
+  const [first, second] = [regionCentre(input.points[0]), regionCentre(input.points[1])];
   if (!first || !second) return null;
   const line: IAutoMovieVector3 = v.subtract(second, first);
   const length: number = v.length(line);
@@ -57,14 +58,4 @@ export function fitPair(
     if (!(depth >= near && depth <= far)) return null;
   }
   return { position, rotation };
-}
-
-/** The centre of the points' bounds. */
-function middle(points: readonly IAutoMovieVector3[]): IAutoMovieVector3 | null {
-  if (!points.length) return null;
-  function centre(axis: "x" | "y" | "z"): number {
-    const values: number[] = points.map((point): number => point[axis]);
-    return Math.min(...values) / 2 + Math.max(...values) / 2;
-  }
-  return { x: centre("x"), y: centre("y"), z: centre("z") };
 }

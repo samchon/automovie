@@ -61,7 +61,7 @@ export function prepareShot(
   if (!exposure.value) return fault("exposure", "Invalid photographic settings.");
   const gate: IAutoMovieFilmView.IProjection = projection.value;
   const optics: Pick<IAutoMovieFilmView, "pupilDiameter" | "exposure"> = exposure.value;
-  const inputs: ReturnType<typeof frameInputs> = frameInputs(shot);
+  const inputs: ReturnType<typeof frameInputs> = frameInputs(shot, start);
   const held: number | null = solve.type === "hold" ? solve.seconds : null;
   const cameraPlan: ReturnType<typeof preparePlacement> = preparePlacement(
     placement, inputs, gate, start, held === null ? interval : [held, held],
@@ -159,7 +159,7 @@ export function prepareShot(
       if (!sample.success) return fault("clearance", "A required push pose is unavailable.");
       const pose: IAutoMovieResolvedCamera | null = fixed ?? (sample === opening ? initial : desired(sample.value));
       const from: IAutoMovieVector3 | null = safe.type === "anchor" ? safeAnchor?.position ?? null :
-        targetPoint(inputs, sample.value, safe, second - start);
+        targetPoint(inputs, sample.value, safe);
       if (!pose) return fault("placement", "The intended camera is unavailable at a push sample.");
       if (!from) return fault("clearance", "The safe point is unavailable.");
       const shapes: IAutoMovieEnvironmentCollisionShape[] = candidates(
@@ -179,7 +179,7 @@ export function prepareShot(
   }
   function place(sample: ICameraSample, second: number, side?: AutoMovieCompilerSide): IAutoMovieResolvedCamera | null {
     let pose: IAutoMovieResolvedCamera | null = fixed ?? (!side && second === openingSecond ? initial : null);
-    if (!pose) pose = evaluate(sample, parents, placeCamera);
+    if (!pose) pose = evaluate(side ? { ...sample, side } : sample, parents, placeCamera);
     if (!pose) return null;
     let lo: number = 0;
     let hi: number = pushes.length;
@@ -208,7 +208,7 @@ export function prepareShot(
     if (!sample.success) return fault("source", "The requested performance pose or limit is unavailable.");
     const camera: IAutoMovieResolvedCamera | null = place(sample.value, second, side);
     if (!camera) return fault("placement", "The camera placement is unresolved at this time.");
-    const focused: ReturnType<typeof focusAt> = focusAt(sample.value, camera, second - start);
+    const focused: ReturnType<typeof focusAt> = focusAt(side ? { ...sample.value, side } : sample.value, camera, second - start);
     if (!focused || focused.depth <= 0) return fault("focus", "Focus must lie in front of the actual camera.");
     return { success: true, value: {
       shotId: shot.id, shotSecond: second - start, performance: sample.value,

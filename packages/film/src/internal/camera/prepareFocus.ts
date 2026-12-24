@@ -30,10 +30,10 @@ export function prepareFocus(
     function mark(index: number): IFocusRead | null {
       const goal: typeof marks[number] = marks[index]!;
       if (goal.type === "distance") return { depth: goal.metres, point: null };
-      const point: IAutoMovieVector3 | null = targetPoint(inputs, sample, goal, second);
+      const point: IAutoMovieVector3 | null = targetPoint(inputs, sample, goal);
       return point && { depth: axialDepth(camera, point), point };
     }
-    const { from, to, share }: IKeySegment = track ? track(second) : { from: 0, to: 0, share: 0 };
+    const { from, to, share }: IKeySegment = track ? track(second, sample.side) : { from: 0, to: 0, share: 0 };
     const near: IFocusRead | null = mark(from);
     if (from === to || !near) return near;
     const far: IFocusRead | null = mark(to);

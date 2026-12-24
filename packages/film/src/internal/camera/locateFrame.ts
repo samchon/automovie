@@ -1,11 +1,9 @@
 import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMoviePerformanceReader, IAutoMovieVector3 } from "@automovie/interface";
 
-import type { ICameraSample } from "./ICameraSample";
-
 /** World point of a requested frame, or of a place given along its own axes. Null when the sample does not hold it. */
 export function locateFrame(
-  sample: Pick<ICameraSample, "performers">,
+  sample: Pick<IAutoMoviePerformanceReader.ISample, "performers">,
   frame: IAutoMoviePerformanceReader.IFrameRequest,
   offset?: IAutoMovieVector3,
 ): IAutoMovieVector3 | null {
