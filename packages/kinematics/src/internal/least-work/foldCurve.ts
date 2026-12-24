@@ -53,7 +53,7 @@ export function foldCurve(curve: IAutoMovieStagedCurve): IAutoMovieStagedCurve |
   return {
     kind: curve.kind,
     width,
-    times: Float64Array.of(...pieces.map((piece: number): number => times[piece]!), endOf(end)),
+    times: Float64Array.from([...pieces.map((piece: number): number => times[piece]!), endOf(end)]),
     coefficients: Float64Array.from(
       pieces.flatMap((piece: number): number[] => Array.from(coefficients.subarray(stride * piece, stride * (piece + 1)))),
     ),

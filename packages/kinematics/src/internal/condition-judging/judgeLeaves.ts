@@ -46,6 +46,9 @@ export function judgeLeaves({ predicate, leaves, interval, first, time }: IPrepa
   const numbers: ReadonlyMap<IPredicateLeaf, number> = new Map(declared.map((leaf, number) => [leaf, number]));
   const reader = (parts: readonly (ILeafPart | null)[]) => readParts(numbers, parts);
   const combine = (parts: readonly (ILeafPart | null)[]): IEnclosed => combineMisses(predicate, reader(parts));
+  // What nobody can measure makes nothing true for certain.
+  const combineCertain = (parts: readonly (ILeafPart | null)[]): IEnclosed =>
+    combineMisses(predicate, (leaf) => (parts[numbers.get(leaf)!]?.missing === null ? reader(parts)(leaf) : FALSE));
 
   const known: (readonly ILeafPart[])[] = leaves.map(() => []);
   const order: readonly number[] = [...leaves.keys()].sort((a, b) => leaves[a]!.cost - leaves[b]!.cost || a - b);
@@ -61,7 +64,7 @@ export function judgeLeaves({ predicate, leaves, interval, first, time }: IPrepa
   }
 
   const windows: readonly IJudgedWindow[] = cutWindows(known, interval, combine);
-  const found: number | null = first ? findFirst(windows, leaves, combine, time) : null;
+  const found: number | null = first ? findFirst(windows, leaves, combineCertain, time) : null;
   const shown: readonly IJudgedWindow[] = found === null ? windows : endAt(windows, found);
 
   const runs: { readonly key: string; readonly from: number; readonly deciding: readonly number[] }[] = [];

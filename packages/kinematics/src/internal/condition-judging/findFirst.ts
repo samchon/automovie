@@ -20,6 +20,8 @@ import { walkMisses } from "./walkMisses";
  * Then the second is the first certain one, and whoever asks tells which time is open.
  *
  * @param windows The whole time that is asked for.
+ * @param combine Gives the miss of the whole that is certain. A leaf that is open has to count as
+ *   false in it, since a least miss of 0 over all open time would let every part be halved.
  * @returns `null` when it is true for certain at no second.
  */
 export function findFirst(

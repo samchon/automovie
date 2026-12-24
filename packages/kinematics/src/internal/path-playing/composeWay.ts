@@ -73,8 +73,9 @@ export function composeWay(
       coefficients.push(...out);
     }
   }
+  times.push(end);
   return {
-    curve: { kind: way.kind, width, times: Float64Array.of(...times, end), coefficients: Float64Array.from(coefficients) },
+    curve: { kind: way.kind, width, times: Float64Array.from(times), coefficients: Float64Array.from(coefficients) },
     error,
   };
 }

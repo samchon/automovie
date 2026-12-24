@@ -80,7 +80,8 @@ export function turnWay(
       }
     }
   }
-  return { curve: { kind: "attitude", width: 4, times: Float64Array.of(...times, end), coefficients: Float64Array.from(coefficients) }, error };
+  times.push(end);
+  return { curve: { kind: "attitude", width: 4, times: Float64Array.from(times), coefficients: Float64Array.from(coefficients) }, error };
 
   function along(pace: number, piece: number): IFactor {
     const [start, base]: readonly [number, number] = [progress.times[pace]!, attitude.times[piece]!];

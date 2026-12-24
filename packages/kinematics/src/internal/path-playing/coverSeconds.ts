@@ -8,7 +8,7 @@ export function coverSeconds({ times, coefficients, ...curve }: IAutoMovieStaged
   const end: number = AutoMovieGeometryCubicPieceOperations.cubicValue(coefficients, 4 * (last - 1), times[last]! - times[last - 1]!);
   return {
     ...curve,
-    times: Float64Array.of(...(early ? [from] : []), ...times, ...(late ? [to] : [])),
-    coefficients: Float64Array.of(...(early ? [coefficients[0]!, 0, 0, 0] : []), ...coefficients, ...(late ? [end, 0, 0, 0] : [])),
+    times: Float64Array.from([...(early ? [from] : []), ...times, ...(late ? [to] : [])]),
+    coefficients: Float64Array.from([...(early ? [coefficients[0]!, 0, 0, 0] : []), ...coefficients, ...(late ? [end, 0, 0, 0] : [])]),
   };
 }
