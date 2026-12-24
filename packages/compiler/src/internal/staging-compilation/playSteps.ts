@@ -10,6 +10,7 @@ import type { IRetiming } from "./IRetiming";
 import type { ISolvedKnot } from "./ISolvedKnot";
 import type { ITimed } from "./ITimed";
 import type { IWorlds } from "./IWorlds";
+import { beginChanged } from "./beginChanged";
 import { boundApproaches } from "./boundApproaches";
 import { checkMovement } from "./checkMovement";
 import { collectHeld } from "./collectHeld";
@@ -26,6 +27,7 @@ import { settleKept } from "./settleKept";
 import { settleSeconds } from "./settleSeconds";
 import { settleStep } from "./settleStep";
 import { stagingFinding } from "./stagingFinding";
+import { startBodies } from "./startBodies";
 import { stretchTimes } from "./stretchTimes";
 import { tellFree } from "./tellFree";
 import { tellUnplaced } from "./tellUnplaced";
@@ -36,7 +38,7 @@ interface IPlayedSteps extends IPlayed {
   /**
    * The staging at its seconds, before any contact has got its place. It is another one than was
    * handed over only where a frame is read from the played movement, because the one that it asks for
-   * cannot be played.
+   * cannot be played, and where a change has begun a body, which starts in the world then.
    */
   readonly timed: ITimed;
 }
@@ -53,8 +55,8 @@ interface IPlayedSteps extends IPlayed {
  * contact or comes to one is lifted between them. Then come the masses over the touches, and last the
  * joints that follow both.
  *
- * Before a step sets off, the second of each contact to which it goes is found from the finished
- * movement of its target.
+ * Before a step sets off, the bodies that a change begins in it get their state from those that end.
+ * Then the second of each contact to which it goes is found from the finished movement of its target.
  *
  * A step that asks for other times ends the work at once. The later steps would stand on seconds
  * that no longer hold. The ways between its poses ask first, before its masses, and what its
@@ -77,6 +79,7 @@ export function playSteps(
   );
   if (!tracked.success) return tracked;
   let timed: ITimed = tracked.value;
+  let begun: ITimed = tracked.value;
   const base: ReturnType<typeof layBase> = layBase(timed);
   if (!base.success) return base;
   let movement: IMovement = { ...base.value, led: [], corrections: [], masses: [] };
@@ -91,6 +94,10 @@ export function playSteps(
   const assumed: AutoMovieKinematicsStagingReporting.IAssumed[] = [];
   const met: Set<number> = new Set();
   for (const step of timed.steps.keys()) {
+    const changed: ReturnType<typeof beginChanged> = beginChanged(timed, movement, step);
+    if (!changed.success) return changed;
+    ({ timed, movement } = changed.value);
+    begun = startBodies(begun, changed.value.starts);
     if (solve !== null) {
       const meeting: ReturnType<typeof meetContacts> = meetContacts(timed, state, step, movement, solve);
       if (meeting.next !== null) return { success: true, value: meeting.next };
@@ -162,7 +169,7 @@ export function playSteps(
   held.sort((a, b) => a.second - b.second || a.statement - b.statement);
   return {
     success: true,
-    value: { type: "played", timed: tracked.value, movement, tracks: timed.tracks, checked: look.checked, held, rounds, assumed },
+    value: { type: "played", timed: begun, movement, tracks: timed.tracks, checked: look.checked, held, rounds, assumed },
   };
 }
 
