@@ -1,5 +1,7 @@
 import type { AutoMovieKinematicsApproachLaying } from "@automovie/kinematics";
 
+import type { IKeyedRun } from "./IKeyedRun";
+
 /** Targets that one freedom of a body meets one after the other without a hold between. */
 export interface IApproachPlan {
   /** Number of the body. */
@@ -19,6 +21,9 @@ export interface IApproachPlan {
 
   /** Whether it stands at `start`, because a statement keeps it from there on. */
   readonly stands: boolean;
+
+  /** The keys whose pace leads it through its targets, or `null` when each has an approach. */
+  readonly paced: IKeyedRun | null;
 
   /** The targets in order of time, at least one unless `start` is itself one. */
   readonly meets: readonly IApproachPlan.IMeet[];

@@ -23,6 +23,17 @@ export function stillStaging(
         },
       };
     }
+    if (statement.type === "keys")
+      return {
+        ...resolved,
+        statement: {
+          ...statement,
+          keys: statement.keys.map((key) => ({
+            ...key,
+            values: key.values.map((one) => (one.rate === undefined ? one : { ...one, rate: 0 })),
+          })),
+        },
+      };
     if (statement.type !== "relation") return resolved;
     return {
       ...resolved,

@@ -18,7 +18,8 @@ import { readPose } from "./readPose";
  * Tell how far each freedom has come when a target is met, and in how many seconds.
  *
  * Where the author states when it sets off, its rate at the target has a bound: it can meet
- * the target no earlier in its movement than its range lets it run on behind it.
+ * the target no earlier in its movement than its range lets it run on behind it. A freedom
+ * that a pace leads from key to key arrives as that pace says and is not listed.
  *
  * @param pieces The movement in which the ways are laid without the asked speed.
  * @param index Number of the target.
@@ -32,7 +33,8 @@ export function listArrivals(
 ): IAutoMovieStagingResult<readonly IArrival[]> {
   const { second, knot }: IPosedTarget = targets[index]!;
   const arrivals: IArrival[] = [];
-  for (const { body, freedom, start, meets } of plans) {
+  for (const { body, freedom, start, paced, meets } of plans) {
+    if (paced !== null) continue;
     const place: number = meets.findIndex(({ target }) => target === index);
     if (place === -1) continue;
     const { time, isBeginStated }: IApproachPlan.IMeet = meets[place]!;

@@ -2,11 +2,13 @@ import type { IAutoMovieMotionInterval, IAutoMovieResolvedStatement } from "@aut
 
 import type { IApproach } from "./IApproach";
 import type { IApproachPlan } from "./IApproachPlan";
+import type { IKeyedRun } from "./IKeyedRun";
 import type { IPosedTarget } from "./IPosedTarget";
 import type { IRootSection } from "./IRootSection";
 import type { IStated } from "./IStated";
 import type { ITimed } from "./ITimed";
 import { approachOf } from "./approachOf";
+import { keyedRuns } from "./keyedRuns";
 import { rootSections } from "./rootSections";
 import { statedBy } from "./statedBy";
 import { statementInterval } from "./statementInterval";
@@ -26,8 +28,9 @@ interface IOwner {
  * It is decided for each one by itself: it sets off where another statement decided it
  * last, or a little before the target before it is met, so that nothing comes to a dead stop
  * there. A statement that lasts keeps what it reads, so the targets behind its begin and
- * behind its end are lists of their own. The approach of the strongest statement that
- * states one counts.
+ * behind its end are lists of their own. So are those from the first to the last key of a
+ * row, through which its pace leads. The approach of the strongest statement that states one
+ * counts.
  *
  * @param step Number of the step. What earlier ones have finished stays.
  * @param targets In order of time.
@@ -57,6 +60,7 @@ export function planApproaches(
     const stated: readonly IAutoMovieMotionInterval[] = bases.flatMap((base) =>
       base.stated(body, freedom) ? [base.interval] : [],
     );
+    const runs: readonly IKeyedRun[] = freedom === "root" ? [] : keyedRuns(timed, body, freedom, stated);
     const open: readonly IRootSection[] = sections.filter((one) => one.body === body && one.by === "rest");
     const starts: readonly number[] = [
       life.start,
@@ -64,6 +68,7 @@ export function planApproaches(
       ...stated.map(({ end }) => end),
       ...(freedom === "root" ? open.map(({ interval }) => interval.start) : []),
       ...kept,
+      ...runs.flatMap(({ interval }) => [interval.start, interval.end]),
     ];
     const lists: Map<number, number[]> = new Map();
     for (const index of own) {
@@ -77,12 +82,14 @@ export function planApproaches(
         ...(freedom === "root" ? open.map(({ interval }) => interval.end) : []),
       ];
       const last: number = targets[list.at(-1)!]!.second;
+      const stands: boolean = kept.includes(start) && isKeptBehind(start, body, freedom);
       plans.push({
         body,
         freedom,
         start,
         until: Math.min(life.end, ...untils.filter((one) => one >= last && one > start)),
-        stands: kept.includes(start) && isKeptBehind(start, body, freedom),
+        stands,
+        paced: stands ? null : (runs.find(({ interval }) => interval.start <= start && start < interval.end) ?? null),
         meets: list
           .filter((index) => targets[index]!.second > start)
           .map((index, place, all) => meetOf(index, body, freedom, start, place === 0 ? null : targets[all[place - 1]!]!.second)),
@@ -103,6 +110,8 @@ export function planApproaches(
     return targets
       .filter((one) => one.second === second)
       .flatMap((one) => decidersOf(one, body, freedom))
+      // Keys want a value at their seconds and keep nothing between them.
+      .filter((statement) => staging.statements[statement]!.statement.type !== "keys")
       .map((statement) => statementInterval(staging, seconds, statement))
       .filter(({ start, end }) => start < end);
   }
@@ -165,7 +174,7 @@ export function planApproaches(
 }
 
 function rankOf({ rank }: IAutoMovieResolvedStatement): number {
-  // Every relation, goal and path has a rank. Only what is no wish has none.
+  // Every relation, goal, path and row of keys has a rank. Only what is no wish has none.
   return rank ?? 0;
 }
 

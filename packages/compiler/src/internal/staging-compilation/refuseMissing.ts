@@ -20,7 +20,7 @@ export function refuseMissing(
   staging: IAutoMovieResolvedStaging,
 ): readonly IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] {
   // @todo Every row leaves this list when its part is called: loose parts, influences,
-  // additions, changes, manners, events, choices that times decide, and stated values.
+  // additions, changes, manners, events, and choices that times decide.
   const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [];
   const refuse = (segments: readonly (string | number)[], value: string, what: string): void => {
     errors.push(
@@ -76,12 +76,8 @@ function missingOf(resolved: IAutoMovieResolvedStatement): string | null {
     case "cut":
     case "shape":
       return "A change of a body";
-    case "keys":
-      return "A row of wanted values";
     case "instant":
       return statement.at?.type === "event" ? "A moment that waits for an event" : null;
-    case "condition":
-      return statement.required === true ? "A demand that nothing judges yet" : null;
     case "meeting":
       return statement.law.type === "solid" || statement.law.type === "stick" ? "What two bodies do when they touch" : null;
     case "path":
@@ -91,7 +87,10 @@ function missingOf(resolved: IAutoMovieResolvedStatement): string | null {
       return (statement.approach?.straight ?? 0) === 0 ? null : "A way that is straight in space";
     case "relation":
       return (statement.begin?.approach?.straight ?? 0) === 0 ? null : "A way that is straight in space";
+    // The report judges a condition, and one that is required fails the compilation there.
+    case "condition":
     case "base":
+    case "keys":
       return null;
   }
 }

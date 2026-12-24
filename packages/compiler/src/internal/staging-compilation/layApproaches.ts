@@ -13,6 +13,7 @@ import type { IApproachPlan } from "./IApproachPlan";
 import type { IMovement } from "./IMovement";
 import type { IPosedTarget } from "./IPosedTarget";
 import type { ITimed } from "./ITimed";
+import { layKeys } from "./layKeys";
 import { overwriteCurve } from "./overwriteCurve";
 import { placeStarts } from "./placeStarts";
 import { playMovement } from "./playMovement";
@@ -35,9 +36,9 @@ const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
  * Lay the way of each freedom through the poses of its targets.
  *
  * Freedoms of one body that meet the same targets from the same second on are laid by one
- * call. The curves are written into what the bases state, so nobody later has to know which
- * of both a curve is from. A freedom without a further target stays where its last one has
- * left it.
+ * call, or by the pace of the keys that lead them there. The curves are written into what
+ * the bases state, so nobody later has to know which of both a curve is from. A freedom
+ * without a further target stays where its last one has left it.
  *
  * @param start The movement without the ways of these targets.
  * @param targets In order of time.
@@ -58,7 +59,8 @@ export function layApproaches(
   const sections: ReturnType<typeof rootSections> = rootSections(timed, true);
 
   for (const group of groupPlans(plans)) {
-    const { body, start: begin, stands, meets } = group[0]!;
+    const first: IApproachPlan = group[0]!;
+    const { body, start: begin, stands, paced, meets } = first;
     const { from, to, rig } = staging.bodies[body]!;
     const life: IAutoMovieMotionInterval = { start: schedule.seconds[from]!, end: schedule.seconds[to]! };
     const root: IApproachPlan | undefined = group.find(({ freedom }) => freedom === "root");
@@ -68,7 +70,18 @@ export function layApproaches(
     const now: IAutoMovieResolvedPose.IBody = state.value;
 
     let laid: IAutoMovieResolvedPieces | null = null;
-    if (meets.length > 0) {
+    if (paced !== null && meets.length > 0) {
+      const answer: IAutoMovieStagingResult<IAutoMovieResolvedPieces> = layKeys(timed, {
+        statement: paced.statement,
+        coordinates,
+        now,
+        start: begin,
+        until: Math.max(...group.map(({ until }) => until)),
+        targets: meets.map(({ target }) => targets[target]!),
+      });
+      if (!answer.success) return answer;
+      laid = answer.value;
+    } else if (meets.length > 0) {
       const answer: IAutoMovieStagingResult<AutoMovieKinematicsApproachLaying.ILaid> = passes.layApproach(
         `${staging.staging.id}/${staging.bodies[body]!.id}/${begin}/${coordinates[0] ?? "root"}`,
         {
@@ -76,7 +89,7 @@ export function layApproaches(
           over: null,
           start: begin,
           // All lists of a group meet the same targets, and that of the root leads the rest.
-          targets: (root ?? group[0]!).meets.map(({ target, time }, k): AutoMovieKinematicsApproachLaying.ITarget => ({
+          targets: (root ?? first).meets.map(({ target, time }, k): AutoMovieKinematicsApproachLaying.ITarget => ({
             second: targets[target]!.second,
             pose: { bodies: targets[target]!.knot.pose.bodies.filter((one) => one.body === body) },
             half: null,
@@ -228,7 +241,7 @@ function rampAt({ staging, schedule }: ITimed, body: number, second: number): nu
 function groupPlans(plans: readonly IApproachPlan[]): readonly (readonly IApproachPlan[])[] {
   const groups: Map<string, IApproachPlan[]> = new Map();
   for (const plan of plans) {
-    const key: string = `${plan.body}/${plan.start}/${plan.stands}/${plan.meets.map(({ target }) => target).join(",")}`;
+    const key: string = `${plan.body}/${plan.start}/${plan.stands}/${plan.paced?.statement}/${plan.meets.map(({ target }) => target).join(",")}`;
     groups.set(key, [...(groups.get(key) ?? []), plan]);
   }
   return [...groups.values()].sort((a, b) => a[0]!.start - b[0]!.start);

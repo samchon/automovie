@@ -1,11 +1,11 @@
 import type {
-  IAutoMovieResolvedDuration,
   IAutoMovieResolvedStaging,
   IAutoMovieResolvedStatement,
   IAutoMovieStagingOpponentLimit,
 } from "@automovie/interface";
 import type { AutoMovieKinematicsPathTiming } from "@automovie/kinematics";
 
+import type { IAskedDuration } from "./IAskedDuration";
 import type { IWay } from "./IWay";
 
 /**
@@ -20,8 +20,8 @@ export function boundWays(
   staging: IAutoMovieResolvedStaging,
   ways: readonly IWay[],
   latest: boolean,
-): readonly IAutoMovieResolvedDuration[] {
-  return ways.flatMap((way): readonly IAutoMovieResolvedDuration[] => {
+): readonly IAskedDuration[] {
+  return ways.flatMap((way): readonly IAskedDuration[] => {
     if (way.shortest === null) return [];
     const { shortest } = way;
     const { from, to, address }: IAutoMovieResolvedStatement = staging.statements[way.statement]!;
@@ -29,13 +29,16 @@ export function boundWays(
     const limit: IAutoMovieStagingOpponentLimit | null = binding === undefined ? null : way.along[binding.track]!.limit;
     return [
       {
-        from,
-        to,
-        least: shortest.least,
-        most: latest ? (shortest.most ?? Infinity) : Infinity,
-        prefers: null,
-        statement: limit === null ? address : null,
-        limit,
+        statement: way.statement,
+        bound: {
+          from,
+          to,
+          least: shortest.least,
+          most: latest ? (shortest.most ?? Infinity) : Infinity,
+          prefers: null,
+          statement: limit === null ? address : null,
+          limit,
+        },
       },
     ];
   });

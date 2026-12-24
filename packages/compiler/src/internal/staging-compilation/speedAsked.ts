@@ -2,6 +2,7 @@ import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieMotionInterval } from "@automovie/interface";
 
 import type { ITimed } from "./ITimed";
+import { keyedAt } from "./keyedAt";
 import { statementInterval } from "./statementInterval";
 import { waysAt } from "./waysAt";
 
@@ -10,7 +11,8 @@ import { waysAt } from "./waysAt";
  * second, or `null` when it leaves the speed open.
  *
  * It is 0 for one that turns alone and for one that states a rate of something else than a
- * place, because no way of an end belongs to it.
+ * place, because no way of an end belongs to it. A key that states no rate or none but 0 is
+ * met at rest like any other pose.
  */
 export function speedAsked(
   { staging, schedule, ways }: Pick<ITimed, "staging" | "schedule" | "ways">,
@@ -18,6 +20,8 @@ export function speedAsked(
   second: number,
 ): number | null {
   const { statement } = staging.statements[number]!;
+  if (statement.type === "keys")
+    return [...keyedAt(staging.statements[number]!, schedule.seconds, second).values()].some(({ rate }) => (rate ?? 0) !== 0) ? 0 : null;
   const { start, end }: IAutoMovieMotionInterval = statementInterval(staging, schedule.seconds, number);
   if (statement.type === "goal") {
     if (statement.aim.type === "measure") return statement.aim.measure.type === "rate" ? 0 : null;

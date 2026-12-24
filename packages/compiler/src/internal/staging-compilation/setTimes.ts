@@ -13,11 +13,13 @@ import type {
   AutoMovieKinematicsStretchOrder,
 } from "@automovie/kinematics";
 
+import type { IAskedDuration } from "./IAskedDuration";
 import type { IPassState } from "./IPassState";
 import type { IPasses } from "./IPasses";
 import type { IPlayedWay } from "./IPlayedWay";
 import type { ITimed } from "./ITimed";
 import type { IWay } from "./IWay";
+import { boundKeys } from "./boundKeys";
 import { boundWays } from "./boundWays";
 import { locateStatement } from "./locateStatement";
 import { playWay } from "./playWay";
@@ -38,24 +40,24 @@ export function setTimes(props: {
   readonly state: Pick<IPassState, "durations" | "wanted">;
 }): IAutoMovieStagingResult<ITimed> {
   const { passes, staging, reads, ways, state } = props;
+  const keyed: IAutoMovieStagingResult<readonly IAskedDuration[]> = boundKeys(passes, staging);
+  if (!keyed.success) return keyed;
+  // The bounds that no author wrote. Their order is the same whether the speeds count or not.
+  const asked = (latest: boolean): readonly IAskedDuration[] => [
+    ...boundWays(staging, ways, latest),
+    ...keyed.value,
+    ...state.durations,
+  ];
   const solve = (latest: boolean): IAutoMovieStagingResult<AutoMovieKinematicsMomentTimes.ITimes> =>
     passes.solveTimes(staging.staging.id, {
       moments: staging.moments,
-      durations: [
-        ...staging.durations,
-        ...boundWays(staging, ways, latest),
-        ...state.durations.map(({ bound }): IAutoMovieResolvedDuration => bound),
-      ],
+      durations: [...staging.durations, ...asked(latest).map(({ bound }): IAutoMovieResolvedDuration => bound)],
       tolerance: staging.staging.tolerance.time,
       events: [],
       wanted: state.wanted,
       cuts: [],
     });
-  // The statement behind each duration that no author wrote, in the order of that list.
-  const askers: readonly number[] = [
-    ...ways.filter(({ shortest }) => shortest !== null).map(({ statement }) => statement),
-    ...state.durations.map(({ statement }) => statement),
-  ];
+  const askers: readonly number[] = asked(true).map(({ statement }) => statement);
   let times: IAutoMovieStagingResult<AutoMovieKinematicsMomentTimes.ITimes> = solve(true);
   if (!times.success && ways.some((way) => (way.shortest?.most ?? null) !== null)) {
     // A stated speed at the end of a way gives way before a stated second does.

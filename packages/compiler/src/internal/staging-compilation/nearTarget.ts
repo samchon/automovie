@@ -11,6 +11,7 @@ import type { ITarget } from "./ITarget";
 import type { ITimed } from "./ITimed";
 import { activeAt } from "./activeAt";
 import { bodiesOfFrame } from "./bodiesOfFrame";
+import { keyedAt } from "./keyedAt";
 import { meetByRoot } from "./meetByRoot";
 import { middleOf } from "./middleOf";
 import { readPose } from "./readPose";
@@ -19,7 +20,7 @@ import { readPose } from "./readPose";
  * Make the pose from which the pose of a target departs as little as it can.
  *
  * What nobody states rests, and everything else is where the movement has it. A wish for a
- * single coordinate puts it at its value, or in the middle of its borders. A wish for a
+ * single coordinate and a key put it at their value, or in the middle of the borders. A wish for a
  * frame on a root puts that root where the frame is met, in the directions that are asked.
  * These are starts and no holds: a wish keeps its rank and gives way as before.
  *
@@ -41,7 +42,7 @@ export function nearTarget(
   // The strongest wish comes first, and among equal ones the first that is stated.
   const wishes: readonly IAutoMovieResolvedStatement[] = [...activeAt(staging, schedule.seconds, second)]
     .map((number) => staging.statements[number]!)
-    .filter(({ statement }) => statement.type === "goal")
+    .filter(({ statement }) => statement.type === "goal" || statement.type === "keys")
     .sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0));
   let pose: IAutoMovieResolvedPose = {
     bodies: there.value.bodies.map((one): IAutoMovieResolvedPose.IBody => {
@@ -51,7 +52,7 @@ export function nearTarget(
         if (body === one.body)
           for (const coordinate of coordinates)
             if (!stated(body, coordinate))
-              values[coordinate] = wishedValue(wishes, body, coordinate) ?? rig.coordinates[coordinate]!.rest;
+              values[coordinate] = wishedValue(wishes, schedule.seconds, second, body, coordinate) ?? rig.coordinates[coordinate]!.rest;
       return { ...one, values, velocity: null, rates: null };
     }),
   };
@@ -79,10 +80,17 @@ export function nearTarget(
 /** The value that the strongest wish for one coordinate alone states, or `null`. */
 function wishedValue(
   wishes: readonly IAutoMovieResolvedStatement[],
+  seconds: Float64Array,
+  second: number,
   body: number,
   coordinate: number,
 ): number | null {
-  for (const { statement, coordinates } of wishes) {
+  for (const wish of wishes) {
+    const { statement, coordinates, bodies } = wish;
+    if (statement.type === "keys" && bodies[0] === body) {
+      const value: number | null = keyedAt(wish, seconds, second).get(coordinate)?.value ?? null;
+      if (value !== null) return value;
+    }
     if (statement.type !== "goal" || statement.aim.type !== "measure") continue;
     const { measure, within } = statement.aim;
     const use = coordinates[0];
