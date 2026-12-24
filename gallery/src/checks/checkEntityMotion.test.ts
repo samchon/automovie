@@ -25,12 +25,20 @@ describe("checkEntityMotion.search", () => {
       (seconds: number) => Math.max(0, seconds - 0.51) * 20,
       (seconds: number) => 0.01 * Math.sin(2 * Math.PI * 200 * seconds),
     ])
-      assert.deepEqual(checkEntityMotion.search((seconds) => at(x(seconds)), 1), { moved: true, jumps: [] });
+      assert.deepEqual(checkEntityMotion.search((seconds) => at(x(seconds)), 1), { moved: true, kept: true, jumps: [] });
+  });
+
+  test("a way that storage rounds away need not be stored, and a turn that it keeps must be", () => {
+    const creep = checkEntityMotion.search((seconds) => at(0.001 * seconds), 1);
+    assert.deepEqual(creep, { moved: true, kept: false, jumps: [] });
+    const turn = checkEntityMotion.search((seconds) =>
+      at(0, { x: 0, y: Math.sin(0.01 * seconds), z: 0, w: Math.cos(0.01 * seconds) }), 1);
+    assert.deepEqual(turn, { moved: true, kept: true, jumps: [] });
   });
 
   test("the other sign of a rotation is the same rotation, and a turn at once is a jump", () => {
     const flipped = checkEntityMotion.search((seconds) => at(0, seconds < 0.51 ? still : { x: 0, y: 0, z: 0, w: -1 }), 1);
-    assert.deepEqual(flipped, { moved: false, jumps: [] });
+    assert.deepEqual(flipped, { moved: false, kept: false, jumps: [] });
     const turned = checkEntityMotion.search((seconds) => at(0, seconds < 0.51 ? still : { x: 0, y: 1, z: 0, w: 0 }), 1);
     assert.deepEqual(turned.jumps.map(({ name }) => name), ["[root].rotation"]);
   });
@@ -40,7 +48,7 @@ describe("checkEntityMotion.search", () => {
     const report = checkEntityMotion.search((seconds) => ({
       particles: seconds < 0.51 ? [drop(1, seconds)] : [drop(2, seconds), drop(1, seconds)],
     }), 1);
-    assert.deepEqual(report, { moved: true, jumps: [] });
+    assert.deepEqual(report, { moved: true, kept: true, jumps: [] });
   });
 
   test("a surface whose one point jumps is found", () => {

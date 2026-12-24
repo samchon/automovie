@@ -201,7 +201,7 @@ export function takeEntityMotion(
         const water = playgroundWaterLaw(law, pool.object, end, undefined, undefined, pool.model, session);
         warnings.push(...(water.warnings ?? []));
         if (water.success) {
-          waterReaders.push({ read: water.value, name: law.name });
+          waterReaders.push({ subject: law.subject, read: water.value, name: law.name });
           displayed.add(law.subject);
         } else errors.push(...water.errors);
         continue;
@@ -233,7 +233,9 @@ export function takeEntityMotion(
       const water = playgroundWaterLaw(law, pool.object, end, { length, heading: hull.yaw }, undefined, pool.model, session);
       warnings.push(...(water.warnings ?? []));
       if (water.success) {
-        waterReaders.push({ read: water.value, name: law.name, hull: objectIndices.get(hull.subject)! });
+        waterReaders.push({
+          subject: law.subject, read: water.value, name: law.name, hull: objectIndices.get(hull.subject)!,
+        });
         displayed.add(law.subject);
       } else errors.push(...water.errors);
     }
@@ -287,9 +289,9 @@ export function takeEntityMotion(
   const props = objects.map(({ subject }) => subject);
   const live: Map<string, (seconds: number) => unknown> = new Map();
   for (const [index, subject] of props.entries()) live.set(`prop:${subject}`, readers[index]!);
-  if (cloth !== undefined) live.set("cloth", cloth);
-  for (const [index, { read, name, hull }] of waterReaders.entries())
-    live.set(`water[${index}]:${name}`, (seconds: number): unknown =>
+  if (cloth !== undefined) live.set(`cloth:${exchange!.subject}`, cloth);
+  for (const { subject, read, hull } of waterReaders)
+    live.set(`water:${subject}`, (seconds: number): unknown =>
       read([seconds], hull === undefined ? undefined : [readers[hull]!(seconds)[0]!.position]).value);
   const turns: Map<string, (seconds: number) => Readonly<Record<string, number>>> = new Map();
   for (const [subject, plan] of plans) if (plan.turns !== undefined) turns.set(subject, plan.turns);
@@ -427,7 +429,10 @@ export namespace takeEntityMotion {
     /** Record the study at a rate. */
     record: (fps: number) => IAutoMovieResult<ITake, IAutoMovieError, ITake | null>;
 
-    /** The live displayed value of each channel; empty when nothing can be drawn. */
+    /**
+     * The live displayed value of each channel by its kind and subject, such as
+     * `prop:car`, `cloth:flag` or `water:pool`; empty when nothing can be drawn.
+     */
     live: ReadonlyMap<string, (seconds: number) => unknown>;
 
     /** The angles in degrees, with every whole turn, of each subject that has a joint about one axis. */
@@ -457,6 +462,7 @@ interface IPlacedEntity {
 
 /** A displayed water reader and the hull sample it may follow. */
 interface IWaterReader {
+  subject: string;
   read: playgroundWaterLaw.Reader;
   name: string;
   hull?: number;

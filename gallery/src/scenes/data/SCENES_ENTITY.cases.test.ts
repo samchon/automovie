@@ -12,7 +12,8 @@ import * as motions from "@automovie/motions";
 import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
 import { sceneTrajectoryBuilder } from "../sceneTrajectoryBuilder";
 import { BakedTake } from "../../baked/BakedTake";
-import { checkEntityTake } from "../../checks/checkEntityTake";
+import { checkEntityMotion } from "../../checks/checkEntityMotion";
+import { checkTakeChannels } from "../../checks/checkTakeChannels";
 import { compareBakedTake } from "../../checks/compareBakedTake";
 import { PlaygroundAddress } from "../../playground/PlaygroundAddress";
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
@@ -273,7 +274,7 @@ test("a recorded wake follows the same path in either prop order", (): void => {
   assert.notEqual(forward.props.indexOf("dinghy"), reversed.props.indexOf("dinghy"));
   const baked: ITake = BakedTake.decode(BakedTake.encode(forward));
   assert.equal(compareBakedTake(forward, baked), null);
-  checkEntityTake(composition.entityMotion, baked);
+  checkStudy(composition, baked);
   assert.equal(reversed.water?.[0]?.surfaces.length, reversed.track.frames);
   assert.equal(JSON.stringify(reversed.water), JSON.stringify(forward.water));
 });
@@ -403,6 +404,21 @@ function checkArticulation(take: ITake, subject: string, parts: readonly string[
   }
 }
 
+/** Every law of these studies moves its subject, which another study need not ask. */
+function checkStudy(composition: IPlaygroundComposition, baked: ITake): void {
+  assert.deepEqual(checkTakeChannels(composition, baked), []);
+  assert.ok(baked.track.frames > 1);
+  const { laws, groups, water, cloth } = composition.entityMotion!;
+  const moving: ReadonlySet<string> = checkEntityMotion.stored(baked);
+  const channels: string[] = [
+    ...laws.map(({ subject }) => `prop:${subject}`),
+    ...(groups ?? []).flatMap(({ subjects }) => subjects.map((subject) => `prop:${subject}`)),
+    ...(water ?? []).map(({ subject }) => `water:${subject}`),
+    ...(cloth === undefined ? [] : [`cloth:${cloth.subject}`, `prop:${cloth.capsule}`]),
+  ];
+  assert.deepEqual(channels.filter((channel) => !moving.has(channel)), []);
+}
+
 /** Sample the baked studies, including both the walking leader and the rolling cart. */
 test("the stock entity studies produce moving prop tracks", (): void => {
   const failures: string[] = [];
@@ -420,7 +436,7 @@ test("the stock entity studies produce moving prop tracks", (): void => {
       const baked = BakedTake.decode(BakedTake.encode(take));
       assert.deepEqual(baked.figures, [], "an entity take has no human figure group");
       assert.equal(compareBakedTake(take, baked), null);
-      checkEntityTake(motion, baked);
+      checkStudy(composition, baked);
       const parts: readonly string[] | undefined = ARTICULATIONS[scene.id];
       if (parts !== undefined) checkArticulation(baked, "model", parts);
       if (scene.id === "entity-ox-cart" || scene.id === "entity-horse-cart") {

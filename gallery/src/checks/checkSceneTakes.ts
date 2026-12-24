@@ -15,8 +15,7 @@ import { SceneTake } from "../scenes/SceneTake";
 import type { IScene } from "../scenes/structures/IScene";
 import { TakeCompute } from "../takes/package/TakeCompute";
 import type { ITake } from "../takes/structures/ITake";
-import { checkEntityTake } from "./checkEntityTake";
-import { checkEntityTakeSurfaces } from "./checkEntityTakeSurfaces";
+import { checkTakeChannels } from "./checkTakeChannels";
 import { compareBakedTake } from "./compareBakedTake";
 
 /**
@@ -211,14 +210,7 @@ export namespace checkSceneTakes {
     const baked: ITake = BakedTake.decode(encoded ?? BakedTake.encode(shown));
     const lost: string | null = compareBakedTake(shown, baked);
     if (lost !== null) errors.push(describe(lost));
-    try {
-      if (composition.entityMotion !== undefined)
-        checkEntityTake(composition.entityMotion, baked);
-      else if (composition.water !== undefined)
-        checkEntityTakeSurfaces(composition, baked);
-    } catch (error: unknown) {
-      errors.push(describe(TakeCompute.describeThrown(error, "checking the baked take")));
-    }
+    for (const missing of checkTakeChannels(composition, baked)) errors.push(describe(missing));
     return (job: ITakeJob): IResult => {
       const found: IScene = scene(job.id);
       const value: IResult.IInspected = {

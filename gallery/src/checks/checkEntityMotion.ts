@@ -3,10 +3,13 @@ import assert from "node:assert/strict";
 
 import { SCENES } from "../scenes/SCENES";
 import { SCENE_FPS } from "../scenes/SCENE_FPS";
+import { SceneTrack } from "../scenes/SceneTrack";
 import type { IScene } from "../scenes/structures/IScene";
 import { TakeCompute } from "../takes/package/TakeCompute";
 import { takeEntityMotion } from "../takes/package/takeEntityMotion";
+import type { ITake } from "../takes/structures/ITake";
 import type { checkSceneTakes } from "./checkSceneTakes";
+import { checkTakeChannels } from "./checkTakeChannels";
 import { measureStoredTurns } from "./measureStoredTurns";
 
 /**
@@ -19,7 +22,8 @@ import { measureStoredTurns } from "./measureStoredTurns";
  * way. That bound needs no speed limit for any kind of thing.
  *
  * A joint must also turn by less than half a turn between two stored frames, because
- * the player shows no more.
+ * the player shows no more. And what moves live by more than the storage rounds away
+ * must move in the stored take, while a thing that its law leaves standing may stand.
  *
  * @todo The compiler audits only people. Once its audit reads contacts, clearance and
  *   custody of every subject, it judges these studies and this search goes.
@@ -31,14 +35,16 @@ export namespace checkEntityMotion {
   ).map(({ id, takes }: IScene): checkSceneTakes.ITrackReader => ({
     scene: id,
     takes: takes.map((_: IScene.ITake, index: number): number => index),
-    readTrack: ({ composition, compiler }): number => {
+    readTrack: ({ composition, compiler, baked }): number => {
       const motion = composition.entityMotion!;
       const { live, turns } = takeEntityMotion(composition, motion, TakeCompute.PROP, undefined, undefined, compiler);
       const failures: string[] = [];
+      const drawn: ReadonlySet<string> = stored(baked);
       let judged: number = 0;
       for (const [channel, read] of live) {
-        const { moved, jumps } = search(read, motion.end);
+        const { moved, kept, jumps } = search(read, motion.end);
         if (moved) ++judged;
+        if (kept && !drawn.has(channel)) failures.push(`${channel} moves and stands still in the stored take`);
         failures.push(...jumps.map(({ name, seconds, step }: IJump): string =>
           `${channel}${name} jumps by ${step} at ${seconds} s`));
       }
@@ -66,6 +72,9 @@ export namespace checkEntityMotion {
     /** Whether anything in it moved. */
     moved: boolean;
 
+    /** Whether anything in it went so far from where it began that a stored take must show it. */
+    kept: boolean;
+
     /** The first jump of each thing that jumps. */
     jumps: IJump[];
   }
@@ -75,12 +84,14 @@ export namespace checkEntityMotion {
    *
    * @param read The channel's value at a film second.
    * @param end The end of the study in seconds.
-   * @returns Whether it moved, and what jumped.
+   * @returns Whether it moved, whether storage keeps that, and what jumped.
    */
   export function search(read: (seconds: number) => unknown, end: number): IReport {
     const jumps: Map<string, IJump> = new Map();
     let moved: boolean = false;
+    let kept: boolean = false;
     let from: IShown = shown(read, 0);
+    const first: Map<string, readonly number[]> = new Map(from.places);
     const last: number = AutoMovieRenderFrameGrid.last(end, SCENE_FPS);
     for (let frame: number = 1; frame <= last; ++frame) {
       const to: IShown = shown(read, AutoMovieRenderFrameGrid.time(frame, end, SCENE_FPS));
@@ -92,10 +103,46 @@ export namespace checkEntityMotion {
         moved = true;
         if (!jumps.has(name)) moving.push({ name, steps: [] });
       }
+      if (!kept)
+        for (const [name, value] of to.places) {
+          const start: readonly number[] | undefined = first.get(name);
+          if (start === undefined) first.set(name, value);
+          else kept ||= distance(start, value) > (value.length === 4 ? STORED_TURN : STORED_WAY);
+        }
       for (const jump of narrow(read, from, to, moving, HALVINGS)) jumps.set(jump.name, jump);
       from = to;
     }
-    return { moved, jumps: [...jumps.values()] };
+    return { moved, kept, jumps: [...jumps.values()] };
+  }
+
+  /**
+   * The channels that change in a stored take, named as the live ones are
+   * (`takeEntityMotion.IRecorder.live`).
+   *
+   * @param take The take read back from its bytes.
+   */
+  export function stored(take: ITake): ReadonlySet<string> {
+    const moving: Set<string> = new Set();
+    const { values, frames } = take.track;
+    const { offsets, width } = SceneTrack.prepare(take.track);
+    for (const [index, subject] of take.props.entries()) {
+      const group: number = take.figures.length + index;
+      const from: number = offsets[group]!;
+      const to: number = offsets[group + 1] ?? width;
+      for (let at: number = width; at < width * frames; at += width)
+        if (values.subarray(from, to).some((value, column): boolean => values[at + from + column] !== value)) {
+          moving.add(`prop:${subject}`);
+          break;
+        }
+    }
+    const { cloth } = take;
+    if (cloth !== undefined && checkTakeChannels.changes(cloth.frames.map(({ mesh }) => mesh.positions)))
+      moving.add(`cloth:${cloth.subject}`);
+    for (const { subject, surfaces, spray } of take.water ?? [])
+      if (checkTakeChannels.changes(surfaces.map(({ mesh }) => mesh.positions)) ||
+          checkTakeChannels.changes((spray ?? []).map((sample) => sample?.particles ?? [])))
+        moving.add(`water:${subject}`);
+    return moving;
   }
 }
 
@@ -107,6 +154,15 @@ const LAST: number = 3;
 
 /** The least jump a picture can show: a tenth of a millimetre, or as much of a unit quaternion. */
 const VISIBLE: number = 1e-4;
+
+/**
+ * A way that no rounding hides, metres: over two stored units, of which its
+ * largest component has more than one.
+ */
+const STORED_WAY: number = 2 / SceneTrack.POSITION_SCALE;
+
+/** The same for a unit quaternion, whose stored components are also normalized when read. */
+const STORED_TURN: number = 8 / SceneTrack.ROTATION_SCALE;
 
 /** What a channel shows at one second. */
 interface IShown {

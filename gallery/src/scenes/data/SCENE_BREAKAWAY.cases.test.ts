@@ -6,7 +6,8 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { BakedTake } from "../../baked/BakedTake";
-import { checkEntityTake } from "../../checks/checkEntityTake";
+import { checkEntityMotion } from "../../checks/checkEntityMotion";
+import { checkTakeChannels } from "../../checks/checkTakeChannels";
 import { compareBakedTake } from "../../checks/compareBakedTake";
 import { PlaygroundAddress } from "../../playground/PlaygroundAddress";
 import { TakeCompute } from "../../takes/package/TakeCompute";
@@ -32,7 +33,9 @@ test("the intact carton lands, separates and rests on the padded surface", (): v
   assert.deepEqual(BakedTake.encode(repeated), bytes);
   const baked = BakedTake.decode(bytes);
   assert.equal(compareBakedTake(take, baked), null);
-  checkEntityTake(motion, baked);
+  assert.deepEqual(checkTakeChannels(composition, baked), []);
+  assert.deepEqual(baked.fractures?.map(({ subject }) => subject), motion.laws.map(({ subject }) => subject));
+  assert.deepEqual([...checkEntityMotion.stored(baked)], motion.laws.map(({ subject }) => `prop:${subject}`));
   const alternate = TakeCompute.take(SceneTake.apply(composition, SCENE_BREAKAWAY.takes[1]!), 24);
   assert("track" in alternate);
   assert.deepEqual(alternate.fractures, take.fractures);
