@@ -5,6 +5,7 @@ import type {
 
 import { createViolinArchetype } from "../../internal/instrument-construction/createViolinArchetype";
 import { VIOLIN_BUILD } from "../../internal/stringed-instruments/VIOLIN_BUILD";
+import { VIOLIN_COLORS } from "../../internal/stringed-instruments/VIOLIN_COLORS";
 import type { AutoMovieArchetypeCello } from "./AutoMovieArchetypeCello";
 import type { AutoMovieArchetypeInstrument } from "./AutoMovieArchetypeInstrument";
 
@@ -90,6 +91,9 @@ export namespace AutoMovieArchetypeViolin {
 
     /** What the violin is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   };
 
   /** The sizes violins are sold in. */
@@ -116,9 +120,6 @@ export namespace AutoMovieArchetypeViolin {
 
     /** The end button: its radius of the strings' width at the bridge, and how far it stands out of the body and reaches into it, of the body's length. */
     endButton: readonly [number, number, number];
-
-    /** Colour of the end button. */
-    endButtonColor: string;
   }
 
   /** The fingerboard. */
@@ -147,4 +148,13 @@ export namespace AutoMovieArchetypeViolin {
 
   /** The build of a violin whose author states none. */
   export const BUILD: Readonly<IBuild> = VIOLIN_BUILD;
+
+  /**
+   * What of a violin has a color of its own: `endButton` beside those of
+   * {@link AutoMovieArchetypeCello.BowedColored}.
+   */
+  export type Colored = AutoMovieArchetypeCello.BowedColored | "endButton";
+
+  /** The colors of a violin whose author states none; all of them are authored. */
+  export const COLORS: Readonly<Record<Colored, string>> = VIOLIN_COLORS;
 }

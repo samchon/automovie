@@ -21,6 +21,7 @@ import { circleOutline } from "../device-parts/circleOutline";
 import { extrudedPart } from "../device-parts/extrudedPart";
 import { rodPart } from "../device-parts/rodPart";
 import { roundPart } from "../device-parts/roundPart";
+import { GUITAR_COLORS } from "./GUITAR_COLORS";
 import { bowedOutline } from "./bowedOutline";
 import { declareStrings } from "./declareStrings";
 
@@ -62,6 +63,7 @@ export function declareGuitar(
   build: AutoMovieArchetypeGuitar.IBuild,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeGuitar.Affordance, Dimension> {
+  const colors = { ...GUITAR_COLORS, ...params.colors };
   const nut = quantity<Dimension>("nut");
   const saddle = quantity<Dimension>("saddle");
   const scale = quantity<Dimension>("scale");
@@ -200,11 +202,11 @@ export function declareGuitar(
         "body",
         outline(1),
         scaled(1 - 2 * build.plate, bodyDepth),
-        build.sideColor,
+        colors.side,
         [outline(1 - 2 * build.side)],
       ),
-      extrudedPart<Dimension>("back", outline(1), plate, build.sideColor),
-      extrudedPart<Dimension>("belly", outline(1), plate, build.topColor, [
+      extrudedPart<Dimension>("back", outline(1), plate, colors.side),
+      extrudedPart<Dimension>("belly", outline(1), plate, colors.top, [
         circleOutline(scaled(build.soundHole.wide / 2, bodyWidth), {
           x: 0,
           y: scaled(build.soundHole.up, bodyLength),
@@ -219,22 +221,22 @@ export function declareGuitar(
           difference(bodyDepth, scaled(build.heelMiddle[1], heelHalf)),
         ),
         section(scaled(build.heelTop, reach), halfAt(scaled(1 - build.heelTop, reach)), neckHalf, neckZ),
-      ], build.neckColor),
+      ], colors.neck),
       loft("neck", [
         section(0, halfAt(reach), neckHalf, neckZ),
         section(reach, halfAt(0), neckHalf, neckZ),
-      ], build.neckColor),
+      ], colors.neck),
       loft("fingerboard", [
         section(difference(reach, boardLength), halfAt(boardLength), scaled(0.5, board), sum(bodyDepth, scaled(0.5, board))),
         section(reach, halfAt(0), scaled(0.5, board), sum(bodyDepth, scaled(0.5, board))),
-      ], build.boardColor),
-      rodPart<Dimension>("fretWire", fret, { z: scaled(-0.5, nut) }, { z: scaled(0.5, nut) }, build.metalColor, false),
-      boxPart<Dimension>("nut", scaled(build.nutLength, nut), sum(board, low), nut, build.boneColor),
+      ], colors.board),
+      rodPart<Dimension>("fretWire", fret, { z: scaled(-0.5, nut) }, { z: scaled(0.5, nut) }, colors.metal, false),
+      boxPart<Dimension>("nut", scaled(build.nutLength, nut), sum(board, low), nut, colors.bone),
       loft("headstock", [
         headSection(0, scaled(0.5, nut)),
         headSection(build.headTaper * params.head, scaled(0.5, headWidth)),
         headSection(params.head, scaled(0.5, headWidth)),
-      ], build.neckColor),
+      ], colors.neck),
       bevelledBlock<Dimension>(
         "bridge",
         {
@@ -243,17 +245,17 @@ export function declareGuitar(
           z: scaled(build.bridge.long, bodyWidth),
         },
         scaled(build.bridgeBevel, bridgeHigh),
-        build.boardColor,
+        colors.board,
       ),
       boxPart<Dimension>(
         "saddle",
         scaled(build.saddleSize[0] * build.bridge.broad, bodyLength),
         sum(board, tall),
         scaled(build.saddleSize[1], saddle),
-        build.boneColor,
+        colors.bone,
       ),
-      roundPart<Dimension>("tailButton", scaled(build.strapButton[0], nut), scaled(build.strapButton[1], nut), build.boneColor),
-      roundPart<Dimension>("heelButton", scaled(build.strapButton[0], nut), scaled(build.strapButton[1], nut), build.boneColor),
+      roundPart<Dimension>("tailButton", scaled(build.strapButton[0], nut), scaled(build.strapButton[1], nut), colors.bone),
+      roundPart<Dimension>("heelButton", scaled(build.strapButton[0], nut), scaled(build.strapButton[1], nut), colors.bone),
       ...strings.flatMap(({ id, across, radius, beyond, side }) => {
         const height = (under: Bind): Bind => sum(face, sum(under, radius));
         const atNut = { x: reach, y: height(low), z: scaled(across, span) };
@@ -262,7 +264,7 @@ export function declareGuitar(
         const x = sum(reach, beyond);
         const y = tunerY(beyond);
         return [
-          rodPart<Dimension>(id, radius, atSaddle, atNut, build.metalColor, false),
+          rodPart<Dimension>(id, radius, atSaddle, atNut, colors.metal, false),
           rodPart<Dimension>(
             `${id}Tail`,
             radius,
@@ -272,7 +274,7 @@ export function declareGuitar(
               z: atSaddle.z,
             },
             atSaddle,
-            build.metalColor,
+            colors.metal,
             false,
           ),
           rodPart<Dimension>(
@@ -280,7 +282,7 @@ export function declareGuitar(
             radius,
             atNut,
             { x, y: sum(headFace(beyond), scaled(build.postRise[0], nut)), z: difference(post, scaled(build.postRadius * side, nut)) },
-            build.metalColor,
+            colors.metal,
             false,
           ),
           rodPart<Dimension>(
@@ -288,23 +290,23 @@ export function declareGuitar(
             scaled(build.postRadius, nut),
             { x, y, z: post },
             { x, y: sum(headFace(beyond), scaled(build.postRise[1], nut)), z: post },
-            build.metalColor,
+            colors.metal,
             false,
           ),
-          boxPart<Dimension>(`${id}Gear`, scaled(build.gear[0], nut), scaled(build.gear[1], nut), scaled(build.gear[2], nut), build.metalColor),
+          boxPart<Dimension>(`${id}Gear`, scaled(build.gear[0], nut), scaled(build.gear[1], nut), scaled(build.gear[2], nut), colors.metal),
           rodPart<Dimension>(
             `${id}Peg`,
             scaled(build.pegRadius, nut),
             { x, y, z: post },
             { x, y, z: sum(scaled(side / 2, headWidth), scaled(build.pegReach[0] * side, nut)) },
-            build.metalColor,
+            colors.metal,
             false,
           ),
           bevelledBlock<Dimension>(
             `${id}PegHead`,
             { x: scaled(build.pegHead[0], nut), y: scaled(build.pegHead[1], nut), z: scaled(build.pegHead[2], nut) },
             scaled(build.pegHeadBevel, nut),
-            build.metalColor,
+            colors.metal,
           ),
         ];
       }),

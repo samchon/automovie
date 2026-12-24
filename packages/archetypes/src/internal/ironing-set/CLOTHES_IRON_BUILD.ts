@@ -18,12 +18,4 @@ export const CLOTHES_IRON_BUILD: AutoMovieArchetypeIroningSet.IIronBuild = {
   button: 2,
   dial: 0.25,
   mark: { wide: 0.08, high: 0.03, long: 0.4 },
-  paint: {
-    shell: "#3b7ab8",
-    sole: "#c3c7cc",
-    grip: "#24272c",
-    button: "#e05a3a",
-    dial: "#e8e8ea",
-    mark: "#c0392b",
-  },
 };

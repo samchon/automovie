@@ -7,6 +7,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { BOX_CUTTER_BUILD } from "./BOX_CUTTER_BUILD";
+import { PACKING_TOOLS_COLORS } from "./PACKING_TOOLS_COLORS";
 import { PACKING_TOOLS_OPTIONS } from "./PACKING_TOOLS_OPTIONS";
 import { PACKING_TOOLS_UNITS } from "./PACKING_TOOLS_UNITS";
 
@@ -23,9 +24,10 @@ export function createBoxCutter(
   AutoMovieArchetypePackingTools.Affordance,
   Dimension
 > {
-  const { kind: _kind, location, id, build, ...fixed } = params;
+  const { kind: _kind, location, id, build, colors: chosen, ...fixed } = params;
   const form = { ...BOX_CUTTER_BUILD, ...build };
-  const { hollow, paint } = form;
+  const colors = { ...PACKING_TOOLS_COLORS.boxCutter, ...chosen };
+  const { hollow } = form;
   const bodyLength = { dimension: "bodyLength" } as const;
   const bodyWidth = { dimension: "bodyWidth" } as const;
   const bodyThickness = { dimension: "bodyThickness" } as const;
@@ -162,7 +164,7 @@ export function createBoxCutter(
           outer: [...side, ...[...side].reverse().map(left)],
           depth: bodyLength,
         },
-        color: paint.body,
+        color: colors.body,
       },
       {
         id: "blade",
@@ -179,7 +181,7 @@ export function createBoxCutter(
           ],
           depth: bladeThickness,
         },
-        color: paint.blade,
+        color: colors.blade,
         density: form.density,
         surface: "steel",
       },
@@ -191,7 +193,7 @@ export function createBoxCutter(
           height: difference(bodyThickness, bladeTop),
           depth: scaled(form.stemLong, sliderLength),
         },
-        color: paint.slider,
+        color: colors.slider,
       },
       {
         id: "slider",
@@ -207,7 +209,7 @@ export function createBoxCutter(
           ],
           depth: sliderWidth,
         },
-        color: paint.slider,
+        color: colors.slider,
       },
     ],
     connections: [

@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { VACUUM_CLEANER_BUILD } from "../../../internal/vacuum-cleaner/VACUUM_CLEANER_BUILD";
+import { VACUUM_CLEANER_COLORS } from "../../../internal/vacuum-cleaner/VACUUM_CLEANER_COLORS";
 import { VACUUM_CLEANER_UNITS } from "../../../internal/vacuum-cleaner/VACUUM_CLEANER_UNITS";
 import { createVacuumCleanerArchetype } from "../../../internal/vacuum-cleaner/createVacuumCleanerArchetype";
 
@@ -112,6 +113,9 @@ export namespace AutoMovieArchetypeVacuumCleaner {
     /** How it is made, over {@link BUILD}. */
     build?: Partial<IBuild>;
 
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 
@@ -119,9 +123,8 @@ export namespace AutoMovieArchetypeVacuumCleaner {
     id?: string;
   }
 
-  /** How a cleaner is made: shares of the named size, and colours. */
+  /** How a cleaner is made, in shares of the named size. */
   export interface IBuild {
-
     /** How far the head's upper and lower edges are cut in, of its height. */
     bevel: number;
 
@@ -199,20 +202,22 @@ export namespace AutoMovieArchetypeVacuumCleaner {
 
     /** How far the wand leans back, degrees. */
     lean: number;
-
-    /** Colour of the head, the cheeks and the canister. */
-    color: string;
-
-    /** Colour of the wheels, the knuckle, the handle and the housing. */
-    dark: string;
-
-    /** Colour of the wand and the axles. */
-    metal: string;
-
-    /** Colour of the trigger. */
-    triggerColor: string;
   }
 
   /** The making of a cleaner whose author states none. All of it is authored: none was measured. */
   export const BUILD: Readonly<IBuild> = VACUUM_CLEANER_BUILD;
+
+  /**
+   * What of a cleaner has a color of its own:
+   *
+   * - `body`: the head, the cheeks and the canister.
+   * - `dark`: the wheels, the knuckle, the handle and the housing.
+   * - `metal`: the wand and the axles.
+   * - `trigger`: the trigger.
+   */
+  export type Colored = "body" | "dark" | "metal" | "trigger";
+
+  /** The colors where the author states none; all of them are authored. */
+  export const COLORS: Readonly<Record<Colored, string>> =
+    VACUUM_CLEANER_COLORS;
 }

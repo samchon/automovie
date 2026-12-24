@@ -5,12 +5,6 @@ import type { AutoMovieArchetypeCello } from "../../models/music/AutoMovieArchet
  * cello whose author states none. All of it is authored: none was measured.
  */
 export const BOWED_FORM: AutoMovieArchetypeCello.IBowedForm = {
-  backColor: "#8a3d12",
-  ribColor: "#74310d",
-  bellyColor: "#a34e1a",
-  boardColor: "#17110d",
-  bridgeColor: "#d8b98a",
-  stringColor: "#d8dbe0",
   ribs: [0.97, 0.94],
   sectionChamfer: 0.4,
   boardRise: 0.1,

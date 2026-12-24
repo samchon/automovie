@@ -71,5 +71,8 @@ export namespace AutoMovieArchetypeCrib {
   > {
     /** What it is made to, over `AutoMovieArchetypeBed.BUILD.crib`. */
     build?: Partial<AutoMovieArchetypeBed.ICribBuild>;
+
+    /** What differs from `AutoMovieArchetypeBed.COLORS.crib`, as `#rrggbb`. */
+    colors?: Readonly<Partial<AutoMovieArchetypeBed.IColors["crib"]>>;
   }
 }

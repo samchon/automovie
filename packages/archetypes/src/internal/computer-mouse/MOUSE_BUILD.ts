@@ -7,10 +7,6 @@ import type { AutoMovieArchetypeComputerMouse } from "../../models/props/instrum
  * them.
  */
 export const MOUSE_BUILD: AutoMovieArchetypeComputerMouse.IBuild = {
-  padColor: "#25282d",
-  bodyColor: "#2c2f33",
-  buttonColor: "#44484f",
-  wheelColor: "#8a8f96",
   heel: [
     { z: -0.5, side: 0.3, top: 0.14, height: 0.4 },
     { z: -0.4, side: 0.43, top: 0.2, height: 0.8 },

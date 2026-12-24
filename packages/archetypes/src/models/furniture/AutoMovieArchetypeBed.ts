@@ -9,6 +9,7 @@ import type {
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { BED_BANDS } from "../../internal/bed-geometry/BED_BANDS";
 import { BED_BUILD } from "../../internal/bed-geometry/BED_BUILD";
+import { BED_COLORS } from "../../internal/bed-geometry/BED_COLORS";
 import { BED_UNITS } from "../../internal/bed-geometry/BED_UNITS";
 import { createBedArchetype } from "../../internal/bed-geometry/createBedArchetype";
 import { AutoMovieArchetypeBunkBed } from "./AutoMovieArchetypeBunkBed";
@@ -291,6 +292,9 @@ export namespace AutoMovieArchetypeBed {
 
     /** What this bed is made to, over {@link BUILD}. */
     build?: Partial<IBuild[K]>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<IColors[K]>>;
   }
 
   /** What a platform bed is made to, metres unless stated. */
@@ -327,12 +331,6 @@ export namespace AutoMovieArchetypeBed {
 
     /** The mattress's density against the wood's. */
     mattressDensity: number;
-
-    /** Colour of the base and the headboard, as `#rrggbb`. */
-    frameColor: string;
-
-    /** Colour of the mattress, as `#rrggbb`. */
-    mattressColor: string;
   }
 
   /** What a bunk bed is made to, metres unless stated. */
@@ -369,12 +367,6 @@ export namespace AutoMovieArchetypeBed {
 
     /** A mattress's density against the wood's. */
     mattressDensity: number;
-
-    /** Colour of the frame, as `#rrggbb`. */
-    frameColor: string;
-
-    /** Colour of the mattress, as `#rrggbb`. */
-    mattressColor: string;
   }
 
   /** What a crib is made to, metres unless stated. */
@@ -399,12 +391,6 @@ export namespace AutoMovieArchetypeBed {
 
     /** The mattress's density against the frame's. */
     mattressDensity: number;
-
-    /** Colour of the frame, as `#rrggbb`. */
-    frameColor: string;
-
-    /** Colour of the mattress, as `#rrggbb`. */
-    mattressColor: string;
   }
 
   /** What stands under the litter of a care bed, metres unless stated. */
@@ -453,15 +439,6 @@ export namespace AutoMovieArchetypeBed {
 
     /** The mattress's density against the frame's. */
     mattressDensity: number;
-
-    /** Colour of the frame, the columns and the siderails, as `#rrggbb`. */
-    frameColor: string;
-
-    /** Colour of the mattress, as `#rrggbb`. */
-    mattressColor: string;
-
-    /** Colour of the casters' tyres, as `#rrggbb`. */
-    tyreColor: string;
   }
 
   /** What a hospital bed is made to, metres unless stated. */
@@ -517,6 +494,41 @@ export namespace AutoMovieArchetypeBed {
 
   /** The build a bed takes where the author states none. */
   export const BUILD: Readonly<IBuild> = BED_BUILD;
+
+  /**
+   * What of a framed bed has a color of its own:
+   *
+   * - `frame`: the base, the head, the posts, the slats and the rails.
+   * - `mattress`: the mattress.
+   */
+  export type Colored = "frame" | "mattress";
+
+  /** What of a hospital bed or a stretcher has one: its casters' tyres too. */
+  export type CareColored = Colored | "tyre";
+
+  /** The colors of each framed kind, as `#rrggbb`. */
+  export interface IColors {
+    /** A platform bed for one. */
+    single: Readonly<Record<Colored, string>>;
+
+    /** A platform bed for two. */
+    double: Readonly<Record<Colored, string>>;
+
+    /** A hospital bed. */
+    hospital: Readonly<Record<CareColored, string>>;
+
+    /** A stretcher. */
+    gurney: Readonly<Record<CareColored, string>>;
+
+    /** A crib. */
+    crib: Readonly<Record<Colored, string>>;
+
+    /** A bunk bed. */
+    bunk: Readonly<Record<Colored, string>>;
+  }
+
+  /** The colors where the author states none; all of them are authored. */
+  export const COLORS: Readonly<IColors> = BED_COLORS;
 
   /**
    * Published dimensions by kind. The loose-mattress catalogue owns its width

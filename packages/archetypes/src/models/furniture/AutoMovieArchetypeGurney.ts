@@ -87,5 +87,8 @@ export namespace AutoMovieArchetypeGurney {
   > {
     /** What it is made to, over `AutoMovieArchetypeBed.BUILD.gurney`. */
     build?: Partial<AutoMovieArchetypeBed.IGurneyBuild>;
+
+    /** What differs from `AutoMovieArchetypeBed.COLORS.gurney`, as `#rrggbb`. */
+    colors?: Readonly<Partial<AutoMovieArchetypeBed.IColors["gurney"]>>;
   }
 }

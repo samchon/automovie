@@ -18,6 +18,7 @@ import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
 import { UPRIGHT_PIANO_BUILD } from "./UPRIGHT_PIANO_BUILD";
+import { UPRIGHT_PIANO_COLORS } from "./UPRIGHT_PIANO_COLORS";
 import { listPianoKeys } from "./listPianoKeys";
 
 type Dimension = AutoMovieArchetypeInstrument.Dimension;
@@ -58,6 +59,7 @@ export function declareUprightPiano(
     ...params.build,
   };
   const { white, blackWidth, gap, cheek, fallboard, pedal } = params;
+  const colors = { ...UPRIGHT_PIANO_COLORS, ...params.colors };
   const { panel } = build;
 
   const width = { dimension: "width" } as const;
@@ -103,7 +105,7 @@ export function declareUprightPiano(
   const box = (
     id: string,
     size: Node<{ width: number; height: number; depth: number }>,
-    color: string = build.caseColor,
+    color: string = colors.case,
   ): Node<IAutoMovieModelElement> => ({
     id,
     shape: { type: "box", ...size },
@@ -142,7 +144,7 @@ export function declareUprightPiano(
           ),
           depth: panel,
         },
-        color: build.caseColor,
+        color: colors.case,
       },
       box("upper-panel", {
         width: between,
@@ -171,12 +173,12 @@ export function declareUprightPiano(
             height: pedal.thickness,
             depth: pedal.projection + pedal.thickness - pedal.depth / 2,
           },
-          build.pedalColor,
+          colors.pedal,
         ),
         box(
           plate,
           { width: pedal.width, height: pedal.thickness, depth: pedal.depth },
-          build.pedalColor,
+          colors.pedal,
         ),
       ]),
       ...groups.map(({ id, cut }) =>
@@ -188,7 +190,7 @@ export function declareUprightPiano(
                 height: sum<Dimension>(blackRise, white),
                 depth: blackLength,
               },
-              build.blackColor,
+              colors.black,
             )
           : whiteKey(id, cut),
       ),
@@ -454,7 +456,7 @@ export function declareUprightPiano(
     return {
       id,
       shape: { type: "extrusion", outer, depth: white },
-      color: build.whiteColor,
+      color: colors.white,
     };
   }
 }

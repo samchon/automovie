@@ -8,13 +8,21 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { BAR_HOSPITALITY_BUILD } from "./BAR_HOSPITALITY_BUILD";
 import { BAR_HOSPITALITY_UNITS } from "./BAR_HOSPITALITY_UNITS";
+import { SHAKER_COLOR } from "./SHAKER_COLOR";
 
 /** A shaker's hollow cap standing on its open rim. */
 export function createShakerCap(
   params: AutoMovieArchetypeBarHospitality.IShakerCapParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, build, ...fixed } = params;
+  const {
+    kind: _kind,
+    location,
+    id,
+    build,
+    color = SHAKER_COLOR,
+    ...fixed
+  } = params;
   const made = { ...BAR_HOSPITALITY_BUILD.shakerCap, ...build };
   const wall = quantity<Dimension>("wallThickness");
   const neck = scaled(0.5, quantity<Dimension>("neckDiameter"));
@@ -70,13 +78,13 @@ export function createShakerCap(
             { y: height, outer: crown, inner: scaled(made.crown, neck) },
           ],
         },
-        color: made.color,
+        color,
         surface: "steel",
       },
       {
         id: "top",
         shape: { type: "cylinder", radius: crown, height: wall },
-        color: made.color,
+        color,
         surface: "steel",
       },
     ],

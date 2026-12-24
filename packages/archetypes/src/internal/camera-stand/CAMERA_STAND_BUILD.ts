@@ -2,12 +2,6 @@ import type { AutoMovieArchetypeCameraStand } from "../../models/props/equipment
 
 /** The build of a camera stand. All of it is authored: none was measured. */
 export const CAMERA_STAND_BUILD: AutoMovieArchetypeCameraStand.IBuild = {
-  legColor: "#2b2b2e",
-  tubeColor: "#55595f",
-  hubColor: "#3a3d42",
-  knobColor: "#8a8f96",
-  clampColor: "#1c1c1f",
-  ringColor: "#f2efe4",
   sleeve: 1.2,
   bore: 1.04,
   post: 0.5,

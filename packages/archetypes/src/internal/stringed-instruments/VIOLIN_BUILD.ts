@@ -39,5 +39,4 @@ export const VIOLIN_BUILD: AutoMovieArchetypeViolin.IBuild = {
   pegs: { along: [0.27, 0.8, 0.48, 0.07], turn: 360 },
   pegboxLean: 0.2,
   endButton: [0.2, 0.03, 0.02],
-  endButtonColor: "#1f1a17",
 };

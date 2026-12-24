@@ -2,7 +2,7 @@ import type { AutoMovieArchetypeUprightPiano } from "../../models/music/AutoMovi
 
 /**
  * How an upright piano is built that states nothing else. The 88 keys run from
- * A0 to C8. The panels, the back, the play and the colors are chosen, not taken
+ * A0 to C8. The panels, the back and the play are chosen, not taken
  * from a measured piano.
  */
 export const UPRIGHT_PIANO_BUILD: Readonly<AutoMovieArchetypeUprightPiano.IBuild> =
@@ -17,8 +17,4 @@ export const UPRIGHT_PIANO_BUILD: Readonly<AutoMovieArchetypeUprightPiano.IBuild
     pedals: 2,
     neck: 0.5,
     play: 0.003,
-    caseColor: "#1d1b1a",
-    pedalColor: "#ad8a46",
-    whiteColor: "#f3f1ea",
-    blackColor: "#121212",
   };

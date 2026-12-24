@@ -36,6 +36,7 @@ const UP = {
 export function declareFlute(
   params: AutoMovieArchetypeWindInstrument.IParams,
   build: IWindBuild.IFlute,
+  colors: AutoMovieArchetypeWindInstrument.IColors["flute"],
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeWindInstrument.Affordance,
@@ -79,7 +80,7 @@ export function declareFlute(
     y: sum(top, scaled(posts.over, diameter)),
     z: scaled(-key.reach, keyDiameter),
   });
-  const hole = { depth: scaled<Dimension>(pad.depth, diameter), color: build.tubeColor };
+  const hole = { depth: scaled<Dimension>(pad.depth, diameter), color: colors.tube };
   const thumbDiameter = scaled(thumb.width, keyDiameter);
   const thumbRodRadius = scaled(0.5 * key.rod * thumb.width, keyDiameter);
   const thumbRodAt = (share: number) => ({
@@ -99,7 +100,7 @@ export function declareFlute(
     thickness: scaled(pad.thickness, diameter),
     travel: quantity<Dimension>("keyTravel"),
     drop: scaled(posts.over - pad.rim, diameter),
-    color: build.keyColor,
+    color: colors.key,
     hole,
     across: { x: 0, y: 0, z: -1 },
   });
@@ -116,7 +117,7 @@ export function declareFlute(
       thickness: scaled(pad.thickness, diameter),
       travel: quantity<Dimension>("keyTravel"),
       drop: difference(rodAt(share).y, seat),
-      color: build.keyColor,
+      color: colors.key,
       hole: covers ? hole : undefined,
       across: { x: 0, y: 0, z: -1 },
     }),
@@ -134,7 +135,7 @@ export function declareFlute(
         "tube",
         scaled(0.5, diameter),
         length,
-        build.tubeColor,
+        colors.tube,
         scaled(0.5 * bore, diameter),
       ),
       ...rings.map(({ id }) =>
@@ -142,7 +143,7 @@ export function declareFlute(
           id,
           scaled(0.5 * ring.width, diameter),
           scaled(ring.length, length),
-          build.tubeColor,
+          colors.tube,
           scaled(0.5, diameter),
         ),
       ),
@@ -150,24 +151,24 @@ export function declareFlute(
         "stopper",
         scaled(0.5 * bore, diameter),
         scaled(ring.length, length),
-        build.keyColor,
+        colors.key,
       ),
       roundPart(
         "lipPlate",
         scaled(0.5 * lip.width, diameter),
         scaled(lip.height, diameter),
-        build.tubeColor,
+        colors.tube,
         scaled(0.5 * lip.hole, diameter),
       ),
       roundPart(
         "embouchureHole",
         scaled(0.5 * lip.hole, diameter),
         scaled(lip.depth, diameter),
-        build.holeColor,
+        colors.hole,
       ),
       ...keys.flatMap(({ parts }) => parts),
       ...rods.flatMap(({ id, ends: [from, to] }) => [
-        rodPart<Dimension>(id, rodRadius, rodAt(from), rodAt(to), build.keyColor, false),
+        rodPart<Dimension>(id, rodRadius, rodAt(from), rodAt(to), colors.key, false),
         ...[from, to].map((share, index) => ({
           id: `${id}Post${index}`,
           shape: {
@@ -184,7 +185,7 @@ export function declareFlute(
             to: { part: null, offset: rodAt(share) },
             round: true,
           },
-          color: build.keyColor,
+          color: colors.key,
         })),
       ]),
       rodPart<Dimension>(
@@ -192,7 +193,7 @@ export function declareFlute(
         thumbRodRadius,
         thumbRodAt(thumb.rod[0]),
         thumbRodAt(thumb.rod[1]),
-        build.keyColor,
+        colors.key,
         false,
       ),
       ...thumb.rod.map((share, index) =>
@@ -205,7 +206,7 @@ export function declareFlute(
             z: scaled(-posts.up, diameter),
           },
           thumbRodAt(share),
-          build.keyColor,
+          colors.key,
           true,
         ),
       ),

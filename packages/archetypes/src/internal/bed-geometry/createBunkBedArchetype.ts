@@ -13,6 +13,7 @@ import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { declareLiftSites } from "../furniture-geometry/declareLiftSites";
 import { BED_BUILD } from "./BED_BUILD";
+import { BED_COLORS } from "./BED_COLORS";
 import { BED_CORNERS } from "./BED_CORNERS";
 import { declareBedSites } from "./declareBedSites";
 import { drawBed } from "./drawBed";
@@ -41,6 +42,7 @@ export function createBunkBedArchetype(
     ...BED_BUILD.bunk,
     ...params.build,
   };
+  const colors = { ...BED_COLORS.bunk, ...params.colors };
   const { post: POST, bar: BAR, base: BASE, rung: RUNG } = build;
   // Guard height must clear the thickest mattress the frame admits.
   const guard = {
@@ -66,7 +68,7 @@ export function createBunkBedArchetype(
         offset: { y: guard, z: -short },
       },
     },
-    color: build.frameColor,
+    color: colors.frame,
     surface: "wood",
   });
 
@@ -117,7 +119,7 @@ export function createBunkBedArchetype(
         ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBed.Dimension> => ({
           id: `post-${k}`,
           shape: { type: "box", width: POST, height, depth: POST },
-          color: build.frameColor,
+          color: colors.frame,
           surface: "wood",
         }),
       ),
@@ -127,13 +129,13 @@ export function createBunkBedArchetype(
         {
           id: `base-${level}`,
           shape: { type: "box", width, height: BASE, depth: length },
-          color: build.frameColor,
+          color: colors.frame,
           surface: "wood",
         },
         {
           id: `mattress-${level}`,
           shape: { type: "box", width, height: thickness, depth: length },
-          color: build.mattressColor,
+          color: colors.mattress,
           density: build.mattressDensity,
           ...(params.squeeze === undefined ? {} : { yields: params.squeeze }),
         },
@@ -148,7 +150,7 @@ export function createBunkBedArchetype(
           from: stile(0),
           to: stile(guard),
         },
-        color: build.frameColor,
+        color: colors.frame,
         surface: "wood",
       },
       {
@@ -159,7 +161,7 @@ export function createBunkBedArchetype(
           from: { part: null },
           to: { part: null, offset: { z: build.guardGap - POST / 2 } },
         },
-        color: build.frameColor,
+        color: colors.frame,
         surface: "wood",
       },
     ],

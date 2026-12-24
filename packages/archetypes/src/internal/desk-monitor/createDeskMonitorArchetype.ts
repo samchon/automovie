@@ -15,6 +15,7 @@ import { rectangleOutline } from "../device-parts/rectangleOutline";
 import { roundPart } from "../device-parts/roundPart";
 import { roundedOutline } from "../device-parts/roundedOutline";
 import { MONITOR_BUILD } from "./MONITOR_BUILD";
+import { MONITOR_COLORS } from "./MONITOR_COLORS";
 import { MONITOR_UNITS } from "./MONITOR_UNITS";
 
 type Dimension = AutoMovieArchetypeDeskMonitor.Dimension;
@@ -72,6 +73,7 @@ export function createDeskMonitorArchetype(
   Dimension
 > {
   const build = { ...MONITOR_BUILD, ...params.build };
+  const colors = { ...MONITOR_COLORS, ...params.colors };
   const { panel, edge } = build;
   const panelWidth = quantity<Dimension>("panelWidth");
   const panelHeight = quantity<Dimension>("panelHeight");
@@ -162,20 +164,20 @@ export function createDeskMonitorArchetype(
         "base",
         { x: baseWidth, y: baseThickness, z: baseDepth },
         scaled(edge.base, baseThickness),
-        build.standColor,
+        colors.stand,
       ),
       roundPart(
         "sleeve",
         scaled(0.5, columnWidth),
         quantity<Dimension>("sleeveHeight"),
-        build.sleeveColor,
+        colors.sleeve,
         scaled(build.bore / 2, columnWidth),
       ),
       roundPart(
         "column",
         scaled(build.column / 2, columnWidth),
         standHeight,
-        build.columnColor,
+        colors.column,
       ),
       bevelledBlock(
         "tiltHead",
@@ -185,7 +187,7 @@ export function createDeskMonitorArchetype(
           z: columnWidth,
         },
         scaled(edge.head, columnWidth),
-        build.standColor,
+        colors.stand,
       ),
       ...(dual
         ? [
@@ -197,7 +199,7 @@ export function createDeskMonitorArchetype(
                 z: scaled(build.bar.depth, columnWidth),
               },
               scaled(edge.bar, columnWidth),
-              build.columnColor,
+              colors.column,
             ),
           ]
         : []),
@@ -206,26 +208,26 @@ export function createDeskMonitorArchetype(
           ids.panel,
           outline,
           scaled(panel.back, panelThickness),
-          build.panelColor,
+          colors.panel,
         ),
         extrudedPart<Dimension>(
           ids.frame,
           outline,
           scaled(1 - panel.back, panelThickness),
-          build.panelColor,
+          colors.panel,
           [rectangleOutline(screenWidth, screenHeight)],
         ),
         extrudedPart<Dimension>(
           ids.glass,
           rectangleOutline(screenWidth, screenHeight),
           scaled(panel.glass, panelThickness),
-          build.screenColor,
+          colors.screen,
         ),
         roundPart<Dimension>(
           ids.cap,
           scaled(0.5, buttonDiameter),
           scaled(0.5, buttonDiameter),
-          build.buttonColor,
+          colors.button,
         ),
       ]),
     ],

@@ -68,6 +68,7 @@ const SIDE_ROWS = [
 export function declareSaxophone(
   params: AutoMovieArchetypeWindInstrument.IParams,
   build: IWindBuild.ISaxophone,
+  colors: AutoMovieArchetypeWindInstrument.IColors["saxophone"],
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeWindInstrument.Affordance,
@@ -129,7 +130,7 @@ export function declareSaxophone(
     bore,
     // An even count puts one corner at the lowest place, on the floor.
     segments: 12,
-    color: build.bodyColor,
+    color: colors.body,
   });
   const neckBend = bentTube<Dimension>({
     id: "neckBend",
@@ -140,7 +141,7 @@ export function declareSaxophone(
     turn: 90,
     tube: scaled(0.5, neckDiameter),
     bore,
-    color: build.bodyColor,
+    color: colors.body,
   });
   const rodAt = (share: number) => ({
     ...wallAt(share, FRONT),
@@ -162,8 +163,8 @@ export function declareSaxophone(
       thickness: scaled(pad.thickness, keyDiameter),
       travel: quantity<Dimension>("keyTravel"),
       drop: scaled(pad.drop, keyDiameter),
-      color: build.keyColor,
-      hole: { depth: scaled(pad.depth, keyDiameter), color: build.bodyColor },
+      color: colors.key,
+      hole: { depth: scaled(pad.depth, keyDiameter), color: colors.body },
       across: { x: -1, y: 0, z: 0 },
     }),
   );
@@ -191,7 +192,7 @@ export function declareSaxophone(
         thickness: scaled(pad.thickness, keyDiameter),
         travel: quantity<Dimension>("keyTravel"),
         drop: scaled(pad.drop, keyDiameter),
-        color: build.keyColor,
+        color: colors.key,
         across: { x: -1, y: 0, z: 0 },
       }),
     ),
@@ -230,7 +231,7 @@ export function declareSaxophone(
             },
           ],
         },
-        color: build.bodyColor,
+        color: colors.body,
       },
       bow.part,
       flareBell({
@@ -239,7 +240,7 @@ export function declareSaxophone(
         rim: bellDiameter,
         length: bellLength,
         bore,
-        color: build.bellColor,
+        color: colors.bell,
       }),
       {
         // From the body's wall to the middle of the bell's.
@@ -256,13 +257,13 @@ export function declareSaxophone(
             },
           },
         },
-        color: build.bodyColor,
+        color: colors.body,
       },
       roundPart(
         "neckCollar",
         scaled(0.5 * collar.width, neckDiameter),
         scaled(collar.length, neckDiameter),
-        build.bodyColor,
+        colors.body,
         scaled(0.5, neckDiameter),
       ),
       neckBend.part,
@@ -270,7 +271,7 @@ export function declareSaxophone(
         "neck",
         scaled(0.5, neckDiameter),
         scaled(1 - build.neck.bend, neckLength),
-        build.bodyColor,
+        colors.body,
         scaled(0.5 * bore, neckDiameter),
       ),
       {
@@ -289,7 +290,7 @@ export function declareSaxophone(
             },
           ],
         },
-        color: build.mouthpieceColor,
+        color: colors.mouthpiece,
       },
       {
         id: "strapRing",
@@ -298,7 +299,7 @@ export function declareSaxophone(
           radius: strapRadius,
           tube: scaled(strap.wire, neckDiameter),
         },
-        color: build.bodyColor,
+        color: colors.body,
       },
       ...keys.flatMap(({ parts }) => parts),
       {
@@ -310,7 +311,7 @@ export function declareSaxophone(
           to: rodAt(posts.at[2]),
           round: true,
         },
-        color: build.bodyColor,
+        color: colors.body,
       },
       ...posts.at.map((share, index) => ({
         id: `keyPost${index}`,
@@ -320,7 +321,7 @@ export function declareSaxophone(
           from: { ...wallAt(share, FRONT), offset: rooted(FRONT) },
           to: rodAt(share),
         },
-        color: build.bodyColor,
+        color: colors.body,
       })),
       ...SIDE_ROWS.flatMap(({ id, out }) => {
         const [low, high] = build.sidePosts[id];
@@ -334,7 +335,7 @@ export function declareSaxophone(
               to: sideRodAt(high, out),
               round: true,
             },
-            color: build.bodyColor,
+            color: colors.body,
           },
           ...[low, high].map((share, index) => ({
             id: `${id}Post${index}`,
@@ -344,7 +345,7 @@ export function declareSaxophone(
               from: { ...wallAt(share, out), offset: rooted(out) },
               to: sideRodAt(share, out),
             },
-            color: build.bodyColor,
+            color: colors.body,
           })),
         ];
       }),

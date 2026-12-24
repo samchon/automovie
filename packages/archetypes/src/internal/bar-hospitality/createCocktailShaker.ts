@@ -10,6 +10,7 @@ import { touching } from "../contact-surfaces/touching";
 import { streamOf } from "../vessel-contents/streamOf";
 import { BAR_HOSPITALITY_BUILD } from "./BAR_HOSPITALITY_BUILD";
 import { BAR_HOSPITALITY_UNITS } from "./BAR_HOSPITALITY_UNITS";
+import { SHAKER_COLOR } from "./SHAKER_COLOR";
 
 /**
  * An uncapped shaker standing on its tin: the tin, and a shoulder with a strainer
@@ -19,7 +20,15 @@ export function createCocktailShaker(
   params: AutoMovieArchetypeBarHospitality.IShakerParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, build, stream, ...fixed } = params;
+  const {
+    kind: _kind,
+    location,
+    id,
+    build,
+    color = SHAKER_COLOR,
+    stream,
+    ...fixed
+  } = params;
   const made = { ...BAR_HOSPITALITY_BUILD.cocktailShaker, ...build };
   const base = scaled(0.5, quantity<Dimension>("baseDiameter"));
   const tin = scaled(0.5, quantity<Dimension>("tinDiameter"));
@@ -111,7 +120,7 @@ export function createCocktailShaker(
       {
         id: "floor",
         shape: { type: "cylinder", radius: base, height: wall },
-        color: made.color,
+        color,
         surface: "steel",
       },
       {
@@ -123,7 +132,7 @@ export function createCocktailShaker(
             { y: height, outer: tin, inner: difference(tin, wall) },
           ],
         },
-        color: made.color,
+        color,
         surface: "steel",
       },
       {
@@ -140,7 +149,7 @@ export function createCocktailShaker(
             { y: shoulder, outer: neck, inner: mouth },
           ],
         },
-        color: made.color,
+        color,
         surface: "steel",
       },
       {
@@ -155,7 +164,7 @@ export function createCocktailShaker(
           ),
           depth: wall,
         },
-        color: made.color,
+        color,
         surface: "steel",
       },
       {
@@ -167,7 +176,7 @@ export function createCocktailShaker(
             { y: neckHeight, outer: neck, inner: mouth },
           ],
         },
-        color: made.color,
+        color,
         surface: "steel",
       },
       ...(drink?.parts ?? []),

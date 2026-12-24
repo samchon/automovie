@@ -42,7 +42,7 @@ const STRINGS = [
  * The fingerboard and the neck behind it lean back on one straight line, which
  * runs from the nut to the fingerboard's projection on the bridge.
  *
- * @param input The sizes, the build and how the instrument's axes lie in the
+ * @param input The sizes, the build, the colors and how the instrument's axes lie in the
  *   model.
  * @returns The parts, what places them, the pegs' joints, and the heights the
  *   caller's contacts need.
@@ -163,11 +163,11 @@ export function buildBowed<D extends string>(input: IBowed<D>): IBowedBody<D> {
         "body",
         bowedOutline(input, input.outline, input.ribs[0]),
         scaled(1 - 2 * input.plate, depth),
-        input.ribColor,
+        input.colors.rib,
         [bowedOutline(input, input.outline, input.ribs[1])],
       ),
-      extrudedPart<D>("back", bowedOutline(input, input.outline, 1), plate, input.backColor),
-      extrudedPart<D>("belly", bowedOutline(input, input.outline, 1), plate, input.bellyColor, [
+      extrudedPart<D>("back", bowedOutline(input, input.outline, 1), plate, input.colors.back),
+      extrudedPart<D>("belly", bowedOutline(input, input.outline, 1), plate, input.colors.belly, [
         opening(1),
         opening(-1),
       ]),
@@ -175,11 +175,11 @@ export function buildBowed<D extends string>(input: IBowed<D>): IBowedBody<D> {
         level(share(input.heelFoot[0]), scaled(0.5, neckWidth), scaled(input.heelFoot[1], depth), scaled(input.heelFoot[2], depth)),
         level(alongNeck(input.heelMiddle[0]), scaled(0.5, neckWidth), scaled(input.heelMiddle[1], depth), scaled(input.heelMiddle[2], depth)),
         level(alongNeck(input.heelTop), scaled(0.5, neckWidth), neckHalf, neckZ(onNeck(1 - input.heelTop))),
-      ], input.backColor),
+      ], input.colors.back),
       loft("neck", [
         level(bodyLength, scaled(0.5, neckWidth), neckHalf, neckZ(onNeck(1))),
         level(alongNeck(1), scaled(input.neckAtNut / 2, neckWidth), neckHalf, neckZ(onNeck(0))),
-      ], input.backColor),
+      ], input.colors.back),
       loft("fingerboard", [
         level(
           difference(alongNeck(1), boardLength),
@@ -193,36 +193,36 @@ export function buildBowed<D extends string>(input: IBowed<D>): IBowedBody<D> {
           scaled(0.5, boardThickness),
           boardZ(onNeck(0)),
         ),
-      ], input.boardColor),
+      ], input.colors.board),
       boxPart<D>(
         "nut",
         neckWidth,
         scaled(input.nutLength, neckWidth),
         sum(boardThickness, scaled(input.nutRise, bridgeHeight)),
-        input.boardColor,
+        input.colors.board,
       ),
       loft("pegbox", [
         level(alongNeck(1), scaled(input.neckAtNut / 2, neckWidth), neckHalf, neckZ(onNeck(0))),
         level(pegboxEnd, scaled(input.pegboxTip[0] / 2, neckWidth), scaled(input.pegboxTip[1] / 2, neckWidth), scroll.z),
-      ], input.backColor),
-      roundPart<D>("scroll", scaled(input.scrollSize[0], neckWidth), scaled(input.scrollSize[1], neckWidth), input.ribColor),
-      roundPart<D>("scrollEyes", scaled(input.scrollEyes[0], neckWidth), scaled(input.scrollEyes[1], neckWidth), input.backColor),
+      ], input.colors.back),
+      roundPart<D>("scroll", scaled(input.scrollSize[0], neckWidth), scaled(input.scrollSize[1], neckWidth), input.colors.rib),
+      roundPart<D>("scrollEyes", scaled(input.scrollEyes[0], neckWidth), scaled(input.scrollEyes[1], neckWidth), input.colors.back),
       loft("bridge", [
         ...bridge.slice(0, -1).map(({ up, wide, thick }) => upright(off(up), wide, thick)),
         upright(bridgeTop, saddle.wide, saddle.thick),
-      ], input.bridgeColor),
+      ], input.colors.bridge),
       loft(
         "tailpiece",
         [lower, upper].map((end) =>
           level(share(end.up), scaled(end.wide / 2, spacing), plate, off(end.off))),
-        input.boardColor,
+        input.colors.board,
       ),
       rodPart<D>(
         "tailGut",
         scaled(input.tailGut, stringRadius),
         lay(0, share(lower.up + input.tailGutTuck), off(lower.off)),
         lay(0, share(-input.tailGutBend[0]), scaled(input.tailGutBend[1], front)),
-        input.boardColor,
+        input.colors.board,
         true,
       ),
       rodPart<D>(
@@ -230,7 +230,7 @@ export function buildBowed<D extends string>(input: IBowed<D>): IBowedBody<D> {
         scaled(input.tailGut, stringRadius),
         lay(0, share(-input.tailGutBend[0]), scaled(input.tailGutBend[1], front)),
         lay(0, share(-input.tailGutEnd), 0),
-        input.boardColor,
+        input.colors.board,
         true,
       ),
       ...strings.flatMap(({ id, across: place, beyond, side }) => {
@@ -239,13 +239,13 @@ export function buildBowed<D extends string>(input: IBowed<D>): IBowedBody<D> {
         const nutAt = lay(close, nutEnd, nutTop);
         const bridgeAt = lay(wide, bridgeY, off(1));
         return [
-          rodPart<D>(id, stringRadius, bridgeAt, nutAt, input.stringColor, false),
+          rodPart<D>(id, stringRadius, bridgeAt, nutAt, input.colors.string, false),
           rodPart<D>(
             `${id}Tail`,
             stringRadius,
             lay(wide, share(upper.up - input.tailGutTuck), sum(off(upper.off), plate)),
             bridgeAt,
-            input.stringColor,
+            input.colors.string,
             false,
           ),
           rodPart<D>(
@@ -257,7 +257,7 @@ export function buildBowed<D extends string>(input: IBowed<D>): IBowedBody<D> {
               sum(alongNeck(1), beyond),
               sum(pegboxZ(beyond), scaled(input.stringEnd, neckWidth)),
             ),
-            input.stringColor,
+            input.colors.string,
             false,
           ),
           rodPart<D>(
@@ -265,7 +265,7 @@ export function buildBowed<D extends string>(input: IBowed<D>): IBowedBody<D> {
             scaled(input.pegRadius, neckWidth),
             pegAt(beyond, scaled(-input.pegReach[0] * side, neckWidth)),
             pegAt(beyond, scaled(input.pegReach[1] * side, neckWidth)),
-            input.boardColor,
+            input.colors.board,
             false,
           ),
           bevelledBlock<D>(
@@ -276,7 +276,7 @@ export function buildBowed<D extends string>(input: IBowed<D>): IBowedBody<D> {
               z: scaled(input.pegHead[2], neckWidth),
             },
             scaled(input.pegHeadBevel, neckWidth),
-            input.boardColor,
+            input.colors.board,
           ),
         ];
       }),
@@ -329,6 +329,7 @@ export function buildBowed<D extends string>(input: IBowed<D>): IBowedBody<D> {
 interface IBowed<D extends string>
   extends AutoMovieArchetypeCello.IBowedForm,
     Pick<AutoMovieArchetypeCello.IBuild, "outline" | "plate" | "soundHole" | "bridge" | "tailpiece"> {
+  colors: Readonly<Record<AutoMovieArchetypeCello.BowedColored, string>>;
   bodyLength: Bind<D>;
   lowerBout: Bind<D>;
   waist: Bind<D>;

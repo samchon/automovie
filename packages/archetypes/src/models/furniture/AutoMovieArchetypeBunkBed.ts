@@ -99,5 +99,8 @@ export namespace AutoMovieArchetypeBunkBed {
   > {
     /** What it is made to, over `AutoMovieArchetypeBed.BUILD.bunk`. */
     build?: Partial<AutoMovieArchetypeBed.IBunkBuild>;
+
+    /** What differs from `AutoMovieArchetypeBed.COLORS.bunk`, as `#rrggbb`. */
+    colors?: Readonly<Partial<AutoMovieArchetypeBed.IColors["bunk"]>>;
   }
 }

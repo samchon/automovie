@@ -33,9 +33,6 @@ export const WIND_BUILD: Readonly<IWindBuild> = {
     pad: { thickness: 0.25, depth: 0.26, rim: 0.06 },
     rods: { left: [-0.09, 0.17], right: [-0.48, -0.1] },
     posts: { over: 0.12, up: 0.3, beside: 0.36 },
-    tubeColor: "#d8dbe0",
-    keyColor: "#c3c7cd",
-    holeColor: "#17171a",
   },
   saxophone: {
     bore: 0.92,
@@ -80,10 +77,6 @@ export const WIND_BUILD: Readonly<IWindBuild> = {
     key: KEY,
     pad: { thickness: 0.4, depth: 0.35, out: 0.2, drop: 0.1 },
     posts: { at: [0.47, 0.715, 0.95], width: 0.16 },
-    bodyColor: "#c8a24a",
-    bellColor: "#d7b566",
-    keyColor: "#e8e9ec",
-    mouthpieceColor: "#17171a",
   },
   trumpet: {
     bore: 0.84,
@@ -115,10 +108,5 @@ export const WIND_BUILD: Readonly<IWindBuild> = {
       stem: 0.3,
       button: { width: 0.9, height: 0.2 },
     },
-    bodyColor: "#c8a24a",
-    bellColor: "#d7b566",
-    mouthpieceColor: "#e8e9ec",
-    pistonColor: "#e8e9ec",
-    buttonColor: "#f1efe8",
   },
 };

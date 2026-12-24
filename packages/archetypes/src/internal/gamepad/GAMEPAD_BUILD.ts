@@ -29,13 +29,4 @@ export const GAMEPAD_BUILD: AutoMovieArchetypeGamepad.IBuild = {
   triggerCorner: 0.14,
   faceWidth: 0.9,
   faceLength: 0.5,
-  color: "#2b2d31",
-  handleColor: "#25272b",
-  ringColor: "#33363c",
-  stickColor: "#15161a",
-  capColor: "#44474e",
-  hubColor: "#111216",
-  armColor: "#1b1c21",
-  buttonColor: "#b8433d",
-  triggerColor: "#55595f",
 };

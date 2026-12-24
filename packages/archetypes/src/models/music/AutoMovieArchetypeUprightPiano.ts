@@ -5,6 +5,7 @@ import type {
 
 import { createUprightPianoArchetype } from "../../internal/instrument-construction/createUprightPianoArchetype";
 import { UPRIGHT_PIANO_BUILD } from "../../internal/keyboard-mechanisms/UPRIGHT_PIANO_BUILD";
+import { UPRIGHT_PIANO_COLORS } from "../../internal/keyboard-mechanisms/UPRIGHT_PIANO_COLORS";
 import type { AutoMovieArchetypeInstrument } from "./AutoMovieArchetypeInstrument";
 
 /** Declares an upright piano whose keys, pedals and lids move. */
@@ -33,6 +34,19 @@ export namespace AutoMovieArchetypeUprightPiano {
 
   /** How an upright piano is built that states nothing else. */
   export const BUILD: Readonly<IBuild> = UPRIGHT_PIANO_BUILD;
+
+  /**
+   * What of an upright piano has a color of its own:
+   *
+   * - `case`: the case, the cheeks, the key bed and the fallboard.
+   * - `pedal`: the pedals.
+   * - `white`: the white keys.
+   * - `black`: the black keys.
+   */
+  export type Colored = "case" | "pedal" | "white" | "black";
+
+  /** The colors where the author states none; all of them are authored. */
+  export const COLORS: Readonly<Record<Colored, string>> = UPRIGHT_PIANO_COLORS;
 
   /**
    * The dimensions the compiler resolves, in metres unless the draw
@@ -102,6 +116,9 @@ export namespace AutoMovieArchetypeUprightPiano {
 
     /** What differs from {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   };
 
   /** How a piano is made, in metres unless stated. */
@@ -141,18 +158,6 @@ export namespace AutoMovieArchetypeUprightPiano {
 
     /** Play between a lever and its slot in the case, on every side. */
     play: number;
-
-    /** Color of the case, the cheeks, the key bed and the fallboard, `#rrggbb`. */
-    caseColor: string;
-
-    /** Color of the pedals. */
-    pedalColor: string;
-
-    /** Color of the white keys. */
-    whiteColor: string;
-
-    /** Color of the black keys. */
-    blackColor: string;
   }
 
   /** Sizes and hinge travel of every pedal. */

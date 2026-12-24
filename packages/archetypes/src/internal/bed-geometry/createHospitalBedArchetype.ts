@@ -9,6 +9,7 @@ import { sum } from "../authored-measures/sum";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { BED_BUILD } from "./BED_BUILD";
+import { BED_COLORS } from "./BED_COLORS";
 import { declareCareRails } from "./declareCareRails";
 import { declareCareUndercarriage } from "./declareCareUndercarriage";
 import { drawBed } from "./drawBed";
@@ -26,6 +27,7 @@ export function createHospitalBedArchetype(
     ...BED_BUILD.hospital,
     ...params.build,
   };
+  const colors = { ...BED_COLORS.hospital, ...params.colors };
   const width = quantity<Dimension>("width");
   const length = quantity<Dimension>("length");
   const litter = quantity<Dimension>("litter");
@@ -35,12 +37,13 @@ export function createHospitalBedArchetype(
   const top: Value = sum(litter, thickness);
   const under = declareCareUndercarriage({
     build,
+    colors,
     track: scaled(build.casterSpread, width),
     under: build.panel + build.deck,
     carries: ["frame", "base", "mattress"],
   });
   const rails = declareCareRails({
-    color: build.frameColor,
+    color: colors.frame,
     rise: quantity<Dimension>("rail"),
     thickness: scaled(
       0.5,
@@ -63,29 +66,29 @@ export function createHospitalBedArchetype(
           height: build.deck,
           depth: quantity<Dimension>("overallLength"),
         },
-        color: build.frameColor,
+        color: colors.frame,
       },
       {
         id: "base",
         shape: { type: "box", width, height: build.panel, depth: seat },
-        color: build.frameColor,
+        color: colors.frame,
       },
       {
         id: "backrest",
         shape: { type: "box", width, height: build.panel, depth: back },
-        color: build.frameColor,
+        color: colors.frame,
       },
       {
         id: "mattress",
         shape: { type: "box", width, height: thickness, depth: seat },
-        color: build.mattressColor,
+        color: colors.mattress,
         density: build.mattressDensity,
         ...(params.squeeze === undefined ? {} : { yields: params.squeeze }),
       },
       {
         id: "mattressBack",
         shape: { type: "box", width, height: thickness, depth: back },
-        color: build.mattressColor,
+        color: colors.mattress,
         density: build.mattressDensity,
         ...(params.squeeze === undefined ? {} : { yields: params.squeeze }),
       },

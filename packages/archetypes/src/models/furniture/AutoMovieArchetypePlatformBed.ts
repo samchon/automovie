@@ -83,6 +83,9 @@ export namespace AutoMovieArchetypePlatformBed {
 
     /** What it is made to, over `AutoMovieArchetypeBed.BUILD`'s of its kind. */
     build?: Partial<AutoMovieArchetypeBed.IPlatformBuild>;
+
+    /** What differs from `AutoMovieArchetypeBed.COLORS`'s of its kind, as `#rrggbb`. */
+    colors?: Readonly<Partial<AutoMovieArchetypeBed.IColors[Kind]>>;
   }
 
   /** Platform size selectors admitted by `create`. */

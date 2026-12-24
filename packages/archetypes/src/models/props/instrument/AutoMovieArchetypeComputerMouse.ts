@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { MOUSE_BUILD } from "../../../internal/computer-mouse/MOUSE_BUILD";
+import { MOUSE_COLORS } from "../../../internal/computer-mouse/MOUSE_COLORS";
 import { MOUSE_UNITS } from "../../../internal/computer-mouse/MOUSE_UNITS";
 import { createMouseArchetype } from "../../../internal/computer-mouse/createMouseArchetype";
 
@@ -68,6 +69,9 @@ export namespace AutoMovieArchetypeComputerMouse {
 
     /** What the mouse or the pad is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** How a mouse is made, in shares of its length, width and height. */
@@ -98,18 +102,6 @@ export namespace AutoMovieArchetypeComputerMouse {
 
     /** Radius of a pad's corners, of its depth. */
     corner: number;
-
-    /** Colour of the pad, as `#rrggbb`. */
-    padColor: string;
-
-    /** Colour of the mouse's body, as `#rrggbb`. */
-    bodyColor: string;
-
-    /** Colour of its buttons, as `#rrggbb`. */
-    buttonColor: string;
-
-    /** Colour of its wheel, as `#rrggbb`. */
-    wheelColor: string;
   }
 
   /** One cross section of the shell. */
@@ -177,6 +169,19 @@ export namespace AutoMovieArchetypeComputerMouse {
 
   /** The build of a mouse whose author states none; all of it is authored. */
   export const BUILD: Readonly<IBuild> = MOUSE_BUILD;
+
+  /**
+   * What of a mouse and its pad has a color of its own:
+   *
+   * - `pad`: the pad.
+   * - `body`: the mouse's body.
+   * - `button`: its buttons.
+   * - `wheel`: its wheel.
+   */
+  export type Colored = "pad" | "body" | "button" | "wheel";
+
+  /** The colors where the author states none; all of them are authored. */
+  export const COLORS: Readonly<Record<Colored, string>> = MOUSE_COLORS;
 
   /** Units of every dimension. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =

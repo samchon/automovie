@@ -8,6 +8,7 @@ import { sum } from "../authored-measures/sum";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { BED_BUILD } from "./BED_BUILD";
+import { BED_COLORS } from "./BED_COLORS";
 import { declareBedSites } from "./declareBedSites";
 import { declareCareRails } from "./declareCareRails";
 import { declareCareUndercarriage } from "./declareCareUndercarriage";
@@ -22,10 +23,12 @@ export function createGurneyArchetype(
     ...BED_BUILD.gurney,
     ...params.build,
   };
+  const colors = { ...BED_COLORS.gurney, ...params.colors };
   const width = quantity<"width">("width");
   const length = quantity<"length">("length");
   const under = declareCareUndercarriage({
     build,
+    colors,
     track: sum(
       scaled(0.5, quantity<Dimension>("overallWidth")),
       -build.casterWidth / 2,
@@ -36,7 +39,7 @@ export function createGurneyArchetype(
   const rails =
     build.siderail === null
       ? undefined
-      : declareCareRails({ ...build.siderail, color: build.frameColor });
+      : declareCareRails({ ...build.siderail, color: colors.frame });
   return {
     type: "model",
     location: params.location,
@@ -53,7 +56,7 @@ export function createGurneyArchetype(
           height: build.deck,
           depth: quantity<Dimension>("overallLength"),
         },
-        color: build.frameColor,
+        color: colors.frame,
       },
       {
         id: "mattress",
@@ -63,7 +66,7 @@ export function createGurneyArchetype(
           height: quantity<Dimension>("thickness"),
           depth: length,
         },
-        color: build.mattressColor,
+        color: colors.mattress,
         density: build.mattressDensity,
         ...(params.squeeze === undefined ? {} : { yields: params.squeeze }),
       },

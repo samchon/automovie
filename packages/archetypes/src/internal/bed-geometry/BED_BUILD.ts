@@ -4,8 +4,6 @@ import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArch
 const FOAM: number = 0.3;
 
 const PLATFORM: AutoMovieArchetypeBed.IPlatformBuild = {
-  frameColor: "#8a6a4a",
-  mattressColor: "#e7e3da",
   headboardRise: 0.4,
   headboardThickness: 0.04,
   footRadius: 0.03,
@@ -24,8 +22,6 @@ export const BED_BUILD: AutoMovieArchetypeBed.IBuild = {
   single: PLATFORM,
   double: PLATFORM,
   bunk: {
-    frameColor: "#c8a77a",
-    mattressColor: "#e7e3da",
     post: 0.05,
     bar: 0.03,
     base: 0.03,
@@ -42,8 +38,6 @@ export const BED_BUILD: AutoMovieArchetypeBed.IBuild = {
     mattressDensity: FOAM,
   },
   crib: {
-    frameColor: "#c9cdd2",
-    mattressColor: "#e7e3da",
     slat: 0.02,
     bar: 0.03,
     post: 0.05,
@@ -54,9 +48,6 @@ export const BED_BUILD: AutoMovieArchetypeBed.IBuild = {
     mattressDensity: FOAM,
   },
   hospital: {
-    frameColor: "#c9cdd2",
-    mattressColor: "#e7e3da",
-    tyreColor: "#3a3d42",
     // BED_GOBED: the litter top's range and the 6 in (15.2 cm) casters.
     lowest: 0.368,
     highest: 0.737,
@@ -80,9 +71,6 @@ export const BED_BUILD: AutoMovieArchetypeBed.IBuild = {
     mattressDensity: FOAM,
   },
   gurney: {
-    frameColor: "#c9cdd2",
-    mattressColor: "#e7e3da",
-    tyreColor: "#3a3d42",
     // BED_PRIME: the height range and "Caster diameter 8" (20 cm)".
     lowest: 0.527,
     highest: 0.864,

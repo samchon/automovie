@@ -7,6 +7,7 @@ import type {
 
 import { CLOTHES_IRON_BUILD } from "../../../internal/ironing-set/CLOTHES_IRON_BUILD";
 import { IRONING_BOARD_BUILD } from "../../../internal/ironing-set/IRONING_BOARD_BUILD";
+import { IRONING_SET_COLORS } from "../../../internal/ironing-set/IRONING_SET_COLORS";
 import { IRONING_SET_REFERENCE } from "../../../internal/ironing-set/IRONING_SET_REFERENCE";
 import { IRONING_SET_UNITS } from "../../../internal/ironing-set/IRONING_SET_UNITS";
 import { createClothesIron } from "../../../internal/ironing-set/createClothesIron";
@@ -175,6 +176,9 @@ export namespace AutoMovieArchetypeIroningSet {
     /** How it is made, over {@link IRON_BUILD}. */
     build?: Partial<IIronBuild>;
 
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<IronColored, string>>>;
+
     /** Selects the iron. */
     kind: "clothesIron";
     /** The heel plate's width; 0.72 of `soleWidth` when left out. */
@@ -194,6 +198,9 @@ export namespace AutoMovieArchetypeIroningSet {
     extends IShared, Record<BoardDimension, number> {
     /** How it is made, over {@link BOARD_BUILD}. */
     build?: Partial<IBoardBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<BoardColored, string>>>;
 
     /** Selects the board. */
     kind: "ironingBoard";
@@ -245,9 +252,6 @@ export namespace AutoMovieArchetypeIroningSet {
 
     /** The mark on the dial, of its diameter. */
     mark: IIronMark;
-
-    /** The colours. */
-    paint: IIronPaint;
   }
 
   /** A point of the sole's edge on one side. */
@@ -313,27 +317,6 @@ export namespace AutoMovieArchetypeIroningSet {
     long: number;
   }
 
-  /** The colours. */
-  export interface IIronPaint {
-    /** Of the body and the heel plate. */
-    shell: string;
-
-    /** Of the soleplate. */
-    sole: string;
-
-    /** Of the handle. */
-    grip: string;
-
-    /** Of the steam button. */
-    button: string;
-
-    /** Of the dial. */
-    dial: string;
-
-    /** Of the mark on the dial. */
-    mark: string;
-  }
-
   /** The making of an iron whose author states none. All of it is authored: none was measured. */
   export const IRON_BUILD: Readonly<IIronBuild> = CLOTHES_IRON_BUILD;
 
@@ -344,17 +327,47 @@ export namespace AutoMovieArchetypeIroningSet {
 
     /** Height of the outer frame's top bar when the board is folded, of a leg's diameter. */
     folded: number;
-
-    /** Colour of the frames and of the iron's rest. */
-    frame: string;
-
-    /** Colour of the board's cover. */
-    cloth: string;
-
-    /** Colour of the feet. */
-    foot: string;
   }
 
   /** The making of an ironing board whose author states none. All of it is authored: none was measured. */
   export const BOARD_BUILD: Readonly<IBoardBuild> = IRONING_BOARD_BUILD;
+
+  /**
+   * What of an iron has a color of its own:
+   *
+   * - `shell`: the body and the heel plate.
+   * - `sole`: the soleplate.
+   * - `grip`: the handle.
+   * - `button`: the steam button.
+   * - `dial`: the dial.
+   * - `mark`: the mark on the dial.
+   */
+  export type IronColored =
+    | "shell"
+    | "sole"
+    | "grip"
+    | "button"
+    | "dial"
+    | "mark";
+
+  /**
+   * What of an ironing board has a color of its own:
+   *
+   * - `frame`: the frames and the iron's rest.
+   * - `cloth`: the board's cover.
+   * - `foot`: the feet.
+   */
+  export type BoardColored = "frame" | "cloth" | "foot";
+
+  /** The colors of each kind, as `#rrggbb`. */
+  export interface IColors {
+    /** An iron. */
+    clothesIron: Readonly<Record<IronColored, string>>;
+
+    /** An ironing board. */
+    ironingBoard: Readonly<Record<BoardColored, string>>;
+  }
+
+  /** The colors where the author states none; all of them are authored. */
+  export const COLORS: Readonly<IColors> = IRONING_SET_COLORS;
 }

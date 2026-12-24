@@ -11,6 +11,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { IRONING_BOARD_BUILD } from "./IRONING_BOARD_BUILD";
+import { IRONING_SET_COLORS } from "./IRONING_SET_COLORS";
 import { IRONING_SET_UNITS } from "./IRONING_SET_UNITS";
 
 /**
@@ -24,8 +25,9 @@ export function createIroningBoard(
   params: AutoMovieArchetypeIroningSet.IBoardParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, build, ...fixed } = params;
+  const { kind: _kind, location, id, build, colors: chosen, ...fixed } = params;
   const form = { ...IRONING_BOARD_BUILD, ...build };
+  const colors = { ...IRONING_SET_COLORS.ironingBoard, ...chosen };
   const height = quantity<Dimension>("height");
   const length = quantity<Dimension>("boardLength");
   const width = quantity<Dimension>("boardWidth");
@@ -71,7 +73,7 @@ export function createIroningBoard(
       from: { part: null, offset: { x: scaled(-1, half), y, z } },
       to: { part: null, offset: { x: half, y, z } },
     },
-    color: surface === "rubber" ? form.foot : form.frame,
+    color: surface === "rubber" ? colors.foot : colors.frame,
     surface,
   });
   const leg = (name: string, x: Bind, low: Bind, high: Bind): Element => ({
@@ -82,7 +84,7 @@ export function createIroningBoard(
       from: { part: null, offset: { x, y: radius, z: low } },
       to: { part: null, offset: { x, y: bearing, z: high } },
     },
-    color: form.frame,
+    color: colors.frame,
     surface: "steel",
   });
   return {
@@ -177,7 +179,7 @@ export function createIroningBoard(
       {
         id: "top",
         shape: { type: "extrusion", outer: outline, depth: thickness },
-        color: form.cloth,
+        color: colors.cloth,
         surface: "fabric",
       },
       {
@@ -188,7 +190,7 @@ export function createIroningBoard(
           height: scaled(form.rest, thickness),
           depth: rest,
         },
-        color: form.frame,
+        color: colors.frame,
         surface: "steel",
       },
       leg("outerLegLeft", outer, rear, front),

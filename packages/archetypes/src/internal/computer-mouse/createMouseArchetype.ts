@@ -16,6 +16,7 @@ import { placeAt } from "../device-parts/placeAt";
 import { roundPart } from "../device-parts/roundPart";
 import { roundedOutline } from "../device-parts/roundedOutline";
 import { MOUSE_BUILD } from "./MOUSE_BUILD";
+import { MOUSE_COLORS } from "./MOUSE_COLORS";
 import { MOUSE_UNITS } from "./MOUSE_UNITS";
 
 /** A mouse whose buttons and wheel point `+Z`, or the flat pad it slides on. */
@@ -36,14 +37,11 @@ export function createMouseArchetype(
     slide,
     wheel,
     corner,
-    padColor,
-    bodyColor,
-    buttonColor,
-    wheelColor,
   } = {
     ...MOUSE_BUILD,
     ...params.build,
   };
+  const colors = { ...MOUSE_COLORS, ...params.colors };
   const { thickness, finger } = plates;
   const width = quantity<Dimension>("width");
   const length = quantity<Dimension>("length");
@@ -103,7 +101,7 @@ export function createMouseArchetype(
           "pad",
           roundedOutline(padWidth, padDepth, scaled(corner, padDepth)),
           padThickness,
-          padColor,
+          colors.pad,
         ),
       ],
       connections: [
@@ -195,7 +193,7 @@ export function createMouseArchetype(
             );
           }),
         },
-        color: bodyColor,
+        color: colors.body,
       },
       ...(["left", "right"] as const).map((side) => ({
         id: `${side}ButtonPlate`,
@@ -205,9 +203,9 @@ export function createMouseArchetype(
             plateSection(side === "left" ? 1 : -1, end),
           ),
         },
-        color: buttonColor,
+        color: colors.button,
       })),
-      roundPart("wheelRim", wheelRadius, wheelWidth, wheelColor),
+      roundPart("wheelRim", wheelRadius, wheelWidth, colors.wheel),
     ],
     connections: [
       {

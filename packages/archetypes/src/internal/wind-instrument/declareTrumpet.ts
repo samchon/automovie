@@ -31,6 +31,7 @@ const UPRIGHT = { z: 90 } as const;
 export function declareTrumpet(
   params: AutoMovieArchetypeWindInstrument.IParams,
   build: IWindBuild.ITrumpet,
+  colors: AutoMovieArchetypeWindInstrument.IColors["trumpet"],
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeWindInstrument.Affordance,
@@ -88,7 +89,7 @@ export function declareTrumpet(
       turn: 180,
       tube,
       bore,
-      color: build.bodyColor,
+      color: colors.body,
     });
   const tuningSlide = halfTurn("tuningSlide", { x: right, y: upper, z: tuningZ }, 1);
   const bellBow = halfTurn("bellBow", { x: side, y: upper, z: rearZ }, -1);
@@ -104,7 +105,7 @@ export function declareTrumpet(
         "leadPipe",
         tube,
         difference(tuningZ, pipeStart),
-        build.bodyColor,
+        colors.body,
         scaled(0.5 * bore, tubeDiameter),
       ),
       tuningSlide.part,
@@ -115,7 +116,7 @@ export function declareTrumpet(
           scaled(0.5 * bore, tubeDiameter),
           { x: right, y, z: difference(tuningZ, draught) },
           { x: right, y, z: tuningZ },
-          build.bodyColor,
+          colors.body,
           false,
         ),
       ),
@@ -125,7 +126,7 @@ export function declareTrumpet(
         tube,
         { x: right, y: lower, z: tuningZ },
         { x: right, y: lower, z: valveSpacing },
-        build.bodyColor,
+        colors.body,
         false,
       ),
       rodPart(
@@ -133,7 +134,7 @@ export function declareTrumpet(
         tube,
         { x: side, y: lower, z: scaled(-1, valveSpacing) },
         { x: side, y: lower, z: rearZ },
-        build.bodyColor,
+        colors.body,
         false,
       ),
       bellBow.part,
@@ -141,7 +142,7 @@ export function declareTrumpet(
         "bellTail",
         tube,
         difference(bellZ, rearZ),
-        build.bodyColor,
+        colors.body,
         scaled(0.5 * bore, tubeDiameter),
       ),
       flareBell({
@@ -150,7 +151,7 @@ export function declareTrumpet(
         rim: bellDiameter,
         length: bellLength,
         bore,
-        color: build.bellColor,
+        color: colors.bell,
       }),
       {
         id: "mouthpiece",
@@ -173,7 +174,7 @@ export function declareTrumpet(
             },
           ],
         },
-        color: build.mouthpieceColor,
+        color: colors.mouthpiece,
       },
       {
         id: "fingerHook",
@@ -184,46 +185,46 @@ export function declareTrumpet(
           arc: { from: 0, to: hook.arc },
           round: true,
         },
-        color: build.bodyColor,
+        color: colors.body,
       },
       ...valves.flatMap(({ id }) => [
         roundPart<Dimension>(
           `${id}Casing`,
           scaled(0.5, valveDiameter),
           valveHeight,
-          build.bodyColor,
+          colors.body,
           scaled(0.5 * valve.bore, valveDiameter),
         ),
         roundPart<Dimension>(
           `${id}BottomCap`,
           scaled(0.5 * valve.cap.width, valveDiameter),
           cap,
-          build.bodyColor,
+          colors.body,
         ),
         roundPart<Dimension>(
           `${id}TopCap`,
           scaled(0.5 * valve.cap.width, valveDiameter),
           cap,
-          build.bodyColor,
+          colors.body,
           scaled(0.5 * valve.cap.bore, valveDiameter),
         ),
         roundPart<Dimension>(
           `${id}Piston`,
           scaled(0.5 * valve.piston, valveDiameter),
           difference(valveHeight, valveTravel),
-          build.pistonColor,
+          colors.piston,
         ),
         roundPart<Dimension>(
           `${id}Stem`,
           scaled(0.5 * valve.stem, valveDiameter),
           sum(cap, valveTravel),
-          build.pistonColor,
+          colors.piston,
         ),
         roundPart<Dimension>(
           `${id}Button`,
           scaled(0.5 * valve.button.width, valveDiameter),
           scaled(valve.button.height, valveDiameter),
-          build.buttonColor,
+          colors.button,
         ),
       ]),
     ],

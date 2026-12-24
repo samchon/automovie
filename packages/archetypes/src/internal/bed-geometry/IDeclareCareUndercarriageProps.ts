@@ -7,6 +7,9 @@ export interface IDeclareCareUndercarriageProps {
   /** Its casters, chassis and columns. */
   build: AutoMovieArchetypeBed.ICareBuild;
 
+  /** The colors of its frame and its tyres. */
+  colors: Readonly<Record<AutoMovieArchetypeBed.CareColored, string>>;
+
   /** From the bed's middle to the middle of a caster's tread, metres. */
   track: IAutoMovieModelDeclaration.IBind<number, AutoMovieArchetypeBed.Dimension>;
 

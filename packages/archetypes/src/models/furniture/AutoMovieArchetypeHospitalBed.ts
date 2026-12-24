@@ -99,5 +99,8 @@ export namespace AutoMovieArchetypeHospitalBed {
   > {
     /** What it is made to, over `AutoMovieArchetypeBed.BUILD.hospital`. */
     build?: Partial<AutoMovieArchetypeBed.IHospitalBuild>;
+
+    /** What differs from `AutoMovieArchetypeBed.COLORS.hospital`, as `#rrggbb`. */
+    colors?: Readonly<Partial<AutoMovieArchetypeBed.IColors["hospital"]>>;
   }
 }

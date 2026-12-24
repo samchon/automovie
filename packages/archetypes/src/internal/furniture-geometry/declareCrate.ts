@@ -18,7 +18,11 @@ import { rectangleOutline } from "../device-parts/rectangleOutline";
  * @param held Whether the crate holds anything.
  */
 export function declareCrate(
-  { wall, hole, color }: AutoMovieArchetypeLoad.ICrateBuild,
+  {
+    wall,
+    hole,
+    color,
+  }: AutoMovieArchetypeLoad.ICrateBuild & { color: string },
   held: boolean,
 ): {
   parts: Node<IAutoMovieModelElement>[];

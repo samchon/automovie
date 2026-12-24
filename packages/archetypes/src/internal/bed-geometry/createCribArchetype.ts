@@ -12,6 +12,7 @@ import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { declareLiftSites } from "../furniture-geometry/declareLiftSites";
 import { BED_BUILD } from "./BED_BUILD";
+import { BED_COLORS } from "./BED_COLORS";
 import { BED_CORNERS } from "./BED_CORNERS";
 import { drawBed } from "./drawBed";
 
@@ -38,6 +39,7 @@ export function createCribArchetype(
     ...BED_BUILD.crib,
     ...params.build,
   };
+  const colors = { ...BED_COLORS.crib, ...params.colors };
   const { bar: BAR, post: POST, deck: DECK } = build;
   const width = { dimension: "width" } as const;
   const length = { dimension: "length" } as const;
@@ -65,12 +67,12 @@ export function createCribArchetype(
       {
         id: "support",
         shape: { type: "box", width, height: DECK, depth: length },
-        color: build.frameColor,
+        color: colors.frame,
       },
       {
         id: "mattress",
         shape: { type: "box", width, height: thickness, depth: length },
-        color: build.mattressColor,
+        color: colors.mattress,
         density: build.mattressDensity,
         ...(params.squeeze === undefined ? {} : { yields: params.squeeze }),
       },
@@ -80,7 +82,7 @@ export function createCribArchetype(
         ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBed.Dimension> => ({
           id: `post-${k}`,
           shape: { type: "box", width: POST, height, depth: POST },
-          color: build.frameColor,
+          color: colors.frame,
         }),
       ),
       ...SIDES.flatMap((
@@ -88,7 +90,7 @@ export function createCribArchetype(
       ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBed.Dimension>[] => [
         declareBar(
           BAR,
-          build.frameColor,
+          colors.frame,
           `rail-${side}`,
           {
             x: { operator: "*", left: sign, right: x },
@@ -104,16 +106,16 @@ export function createCribArchetype(
         {
           id: `base-side-${tag}`,
           shape: { type: "box", width: BAR, height: DECK, depth: length },
-          color: build.frameColor,
+          color: colors.frame,
         },
         {
           id: `base-end-${tag}`,
           shape: { type: "box", width, height: DECK, depth: BAR },
-          color: build.frameColor,
+          color: colors.frame,
         },
         declareBar(
           BAR,
-          build.frameColor,
+          colors.frame,
           `rail-end-${tag}`,
           {
             x: west,
@@ -126,8 +128,8 @@ export function createCribArchetype(
             z: { operator: "*", left: sign, right: z },
           },
         ),
-        declareSlat(build.slat, build.frameColor, `slat-side-${tag}`, slat),
-        declareSlat(build.slat, build.frameColor, `slat-end-${tag}`, slat),
+        declareSlat(build.slat, colors.frame, `slat-side-${tag}`, slat),
+        declareSlat(build.slat, colors.frame, `slat-end-${tag}`, slat),
       ]),
     ],
     repeats: SIDES.flatMap(

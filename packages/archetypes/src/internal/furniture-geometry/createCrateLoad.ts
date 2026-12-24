@@ -3,6 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeLoad } from "../../models/furniture/AutoMovieArchetypeLoad";
 import { quantity } from "../authored-measures/quantity";
 import { sum } from "../authored-measures/sum";
+import { LOAD_COLORS } from "./LOAD_COLORS";
 import { LOAD_CRATE_BUILD } from "./LOAD_CRATE_BUILD";
 import { declareCrate } from "./declareCrate";
 import { declareLoad } from "./declareLoad";
@@ -22,7 +23,10 @@ export function createCrateLoad(
   }) as const;
   return declareLoad(params, seed, {
     name: "crate",
-    ...declareCrate(build, params.load !== 0),
+    ...declareCrate(
+      { ...build, color: params.color ?? LOAD_COLORS.crate },
+      params.load !== 0,
+    ),
     limits: {
       length: [2 * wall, "The ends stand apart."],
       height: [

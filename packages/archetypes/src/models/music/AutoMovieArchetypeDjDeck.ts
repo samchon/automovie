@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { DJ_BUILD } from "../../internal/dj-deck/DJ_BUILD";
+import { DJ_COLORS } from "../../internal/dj-deck/DJ_COLORS";
 import { DJ_UNITS } from "../../internal/dj-deck/DJ_UNITS";
 import { createDjDeckArchetype } from "../../internal/dj-deck/createDjDeckArchetype";
 
@@ -73,6 +74,9 @@ export namespace AutoMovieArchetypeDjDeck {
 
     /** What the console is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** How a console is made. */
@@ -91,42 +95,6 @@ export namespace AutoMovieArchetypeDjDeck {
 
     /** The caps of the faders, in button sizes. */
     cap: ICap;
-
-    /** Color of the feet, as `#rrggbb`. */
-    footColor: string;
-
-    /** Color of the housing under the deck plate. */
-    consoleColor: string;
-
-    /** Color of the deck plate. */
-    deckColor: string;
-
-    /** Color of the shafts under the platters and the knobs. */
-    spindleColor: string;
-
-    /** Color of the platters. */
-    platterColor: string;
-
-    /** Color of the platters' rims. */
-    rimColor: string;
-
-    /** Color of the marks on the platters and the knobs. */
-    markColor: string;
-
-    /** Color of the knobs. */
-    knobColor: string;
-
-    /** Color of the faders' stems. */
-    stemColor: string;
-
-    /** Color of the faders' caps. */
-    faderColor: string;
-
-    /** Color of the lines on those caps. */
-    faderMarkColor: string;
-
-    /** Color of the cue buttons. */
-    cueColor: string;
 
     /** Height of a foot, of the height. */
     footHeight: number;
@@ -240,6 +208,39 @@ export namespace AutoMovieArchetypeDjDeck {
 
   /** The build of a console whose author states none; all of it is authored. */
   export const BUILD: Readonly<IBuild> = DJ_BUILD;
+
+  /**
+   * What of a deck has a color of its own:
+   *
+   * - `foot`: the feet.
+   * - `console`: the housing under the deck plate.
+   * - `deck`: the deck plate.
+   * - `spindle`: the shafts under the platters and the knobs.
+   * - `platter`: the platters.
+   * - `rim`: the platters' rims.
+   * - `mark`: the marks on the platters and the knobs.
+   * - `knob`: the knobs.
+   * - `stem`: the faders' stems.
+   * - `fader`: the faders' caps.
+   * - `faderMark`: the lines on those caps.
+   * - `cue`: the cue buttons.
+   */
+  export type Colored =
+    | "foot"
+    | "console"
+    | "deck"
+    | "spindle"
+    | "platter"
+    | "rim"
+    | "mark"
+    | "knob"
+    | "stem"
+    | "fader"
+    | "faderMark"
+    | "cue";
+
+  /** The colors where the author states none; all of them are authored. */
+  export const COLORS: Readonly<Record<Colored, string>> = DJ_COLORS;
 
   /** Units of every dimension. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =

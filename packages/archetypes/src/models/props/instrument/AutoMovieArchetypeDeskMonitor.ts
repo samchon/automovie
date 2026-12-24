@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { MONITOR_BUILD } from "../../../internal/desk-monitor/MONITOR_BUILD";
+import { MONITOR_COLORS } from "../../../internal/desk-monitor/MONITOR_COLORS";
 import { MONITOR_UNITS } from "../../../internal/desk-monitor/MONITOR_UNITS";
 import { createDeskMonitorArchetype } from "../../../internal/desk-monitor/createDeskMonitorArchetype";
 
@@ -81,6 +82,9 @@ export namespace AutoMovieArchetypeDeskMonitor {
 
     /** What the monitor is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** How a stand is made, in shares of the column's width unless stated. */
@@ -108,24 +112,6 @@ export namespace AutoMovieArchetypeDeskMonitor {
 
     /** The power inlet's place below the middle, of the panel's height. */
     inlet: number;
-
-    /** Color of the base and the tilt head, as `#rrggbb`. */
-    standColor: string;
-
-    /** Color of the sleeve. */
-    sleeveColor: string;
-
-    /** Color of the column and the crossbar. */
-    columnColor: string;
-
-    /** Color of the panel and its bezel. */
-    panelColor: string;
-
-    /** Color of the screen. */
-    screenColor: string;
-
-    /** Color of the power button. */
-    buttonColor: string;
   }
 
   /** The tilt head behind the panel. */
@@ -163,6 +149,27 @@ export namespace AutoMovieArchetypeDeskMonitor {
 
   /** The build of a monitor whose author states none; all of it is authored. */
   export const BUILD: Readonly<IBuild> = MONITOR_BUILD;
+
+  /**
+   * What of a monitor on its stand has a color of its own:
+   *
+   * - `stand`: the base and the tilt head.
+   * - `sleeve`: the sleeve.
+   * - `column`: the column and the crossbar.
+   * - `panel`: the panel and its bezel.
+   * - `screen`: the screen.
+   * - `button`: the power button.
+   */
+  export type Colored =
+    | "stand"
+    | "sleeve"
+    | "column"
+    | "panel"
+    | "screen"
+    | "button";
+
+  /** The colors where the author states none; all of them are authored. */
+  export const COLORS: Readonly<Record<Colored, string>> = MONITOR_COLORS;
 
   /** Units of every dimension. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =

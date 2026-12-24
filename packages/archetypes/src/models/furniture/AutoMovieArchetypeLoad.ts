@@ -86,6 +86,9 @@ export namespace AutoMovieArchetypeLoad {
 
     /** Sizes in place of those of `CRATE_BUILD`. */
     build?: Partial<ICrateBuild>;
+
+    /** Color of its boards, as `#rrggbb`; an authored one when absent. */
+    color?: string;
   }
 
   /** What a crate is made of, metres unless stated. */
@@ -95,9 +98,6 @@ export namespace AutoMovieArchetypeLoad {
 
     /** The hole through each end, its upper edge `drop` under the crate's lip. */
     hole: { width: number; height: number; drop: number };
-
-    /** Colour of its boards, as `#rrggbb`. */
-    color: string;
   }
 
   /** The stock crate: all of it is authored. */

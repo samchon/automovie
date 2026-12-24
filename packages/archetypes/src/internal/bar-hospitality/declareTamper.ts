@@ -17,8 +17,13 @@ export function declareTamper(props: {
 
   /** The face's and the knob's shares. */
   build: AutoMovieArchetypeBarHospitality.ITamperBuild;
+
+  /** The face's and the knob's colors. */
+  colors: Readonly<
+    Record<AutoMovieArchetypeBarHospitality.TamperColored, string>
+  >;
 }): ITamper {
-  const { on, build } = props;
+  const { on, build, colors } = props;
   const radius = scaled(0.5, quantity<Dimension>("tamperDiameter"));
   const height = quantity<Dimension>("tamperHeight");
   const knob: number = 1 - build.tamperFace;
@@ -34,7 +39,7 @@ export function declareTamper(props: {
           radius,
           height: scaled(build.tamperFace, height),
         },
-        color: build.tamperFaceColor,
+        color: colors.tamperFace,
         surface: "steel",
       },
       {
@@ -46,7 +51,7 @@ export function declareTamper(props: {
             outer: scaled(share, radius),
           })),
         },
-        color: build.tamperKnobColor,
+        color: colors.tamperKnob,
         surface: "wood",
       },
     ],

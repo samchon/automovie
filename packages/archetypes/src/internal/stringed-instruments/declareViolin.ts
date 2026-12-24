@@ -12,6 +12,7 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { rodPart } from "../device-parts/rodPart";
 import { VIOLIN_BUILD } from "./VIOLIN_BUILD";
+import { VIOLIN_COLORS } from "./VIOLIN_COLORS";
 import { buildBowed } from "./buildBowed";
 import { declareStrings } from "./declareStrings";
 
@@ -28,6 +29,7 @@ export function declareViolin(
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeViolin.Affordance, Dimension> {
   const build = { ...VIOLIN_BUILD, ...params.build };
+  const colors = { ...VIOLIN_COLORS, ...params.colors };
   const bodyLength = quantity<Dimension>("bodyLength");
   const rib = quantity<Dimension>("rib");
   const neck = quantity<Dimension>("neck");
@@ -45,6 +47,7 @@ export function declareViolin(
   const high = params.handed === "left" ? -1 : 1;
   const body = buildBowed<Dimension>({
     ...build,
+    colors,
     bodyLength,
     lowerBout: quantity<Dimension>("lowerBout"),
     waist: quantity<Dimension>("waist"),
@@ -87,7 +90,7 @@ export function declareViolin(
         scaled(build.endButton[0], bridgeSpacing),
         { x: scaled(-1 - build.endButton[1], bodyLength), y: scaled(0.5, depth) },
         { x: scaled(build.endButton[2] - 1, bodyLength), y: scaled(0.5, depth) },
-        build.endButtonColor,
+        colors.endButton,
         false,
       ),
     ],

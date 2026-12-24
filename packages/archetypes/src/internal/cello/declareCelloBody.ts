@@ -14,6 +14,7 @@ import { rodPart } from "../device-parts/rodPart";
 import { roundPart } from "../device-parts/roundPart";
 import { buildBowed } from "../stringed-instruments/buildBowed";
 import { CELLO_BUILD } from "./CELLO_BUILD";
+import { CELLO_COLORS } from "./CELLO_COLORS";
 
 type Dimension = AutoMovieArchetypeCello.Dimension;
 
@@ -33,6 +34,7 @@ export function declareCelloBody(
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeCello.Affordance, Dimension> {
   const build = { ...CELLO_BUILD, ...params.build };
+  const colors = { ...CELLO_COLORS, ...params.colors };
   const { outline, neck, bridge } = build;
   const saddle = bridge[bridge.length - 1]!;
   const bodyLength = quantity<Dimension>("bodyLength");
@@ -47,6 +49,7 @@ export function declareCelloBody(
   const up = (value: number) => sum(endpinLength, share(value));
   const body = buildBowed<Dimension>({
     ...build,
+    colors,
     bodyLength,
     lowerBout: quantity<Dimension>("lowerBout"),
     waist: quantity<Dimension>("waist"),
@@ -89,14 +92,14 @@ export function declareCelloBody(
         scaled(build.endpin.thick / 2, stringSpacing),
         {},
         { y: up(build.endpinTuck) },
-        build.endpinColor,
+        colors.endpin,
         false,
       ),
       roundPart(
         "endButton",
         scaled(build.endButton[1], stringSpacing),
         share(build.endButton[0]),
-        build.boardColor,
+        colors.board,
         scaled((build.endButtonBore / 2) * build.endpin.thick, stringSpacing),
       ),
       rodPart(
@@ -104,7 +107,7 @@ export function declareCelloBody(
         screwRadius,
         { x: scaled(-build.endButton[1], stringSpacing), y: screwAt },
         { x: screwEnd, y: screwAt },
-        build.endpinColor,
+        colors.endpin,
         false,
       ),
       rodPart(
@@ -112,7 +115,7 @@ export function declareCelloBody(
         screwRadius,
         { x: screwEnd, y: sum(screwAt, scaled(-screw.wing / 2, stringSpacing)) },
         { x: screwEnd, y: sum(screwAt, scaled(screw.wing / 2, stringSpacing)) },
-        build.endpinColor,
+        colors.endpin,
         true,
       ),
     ],

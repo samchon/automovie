@@ -10,10 +10,4 @@ export const MONITOR_BUILD: AutoMovieArchetypeDeskMonitor.IBuild = {
   edge: { base: 0.2, head: 0.08, bar: 0.06 },
   button: 0.35,
   inlet: 0.3,
-  standColor: "#2b2d31",
-  sleeveColor: "#3a3d42",
-  columnColor: "#55595f",
-  panelColor: "#1c1e22",
-  screenColor: "#3b5b8c",
-  buttonColor: "#8a8f96",
 };

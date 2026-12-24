@@ -5,6 +5,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { saggingBar } from "../rig-ties/saggingBar";
+import { LOAD_COLORS } from "./LOAD_COLORS";
 import { LOAD_SACK_BUILD } from "./LOAD_SACK_BUILD";
 import { declareLoad } from "./declareLoad";
 
@@ -58,7 +59,7 @@ export function createSackLoad(
             ...[0, 30, 60, 90].map((turn) => section(1, turn)),
           ],
         },
-        color: params.color ?? LOAD_SACK_BUILD.color,
+        color: params.color ?? LOAD_COLORS.sack,
         surface: "fabric",
         ...(params.squeeze === undefined ? {} : { yields: params.squeeze }),
       },

@@ -12,6 +12,7 @@ import { sum } from "../authored-measures/sum";
 import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { CLOTHES_IRON_BUILD } from "./CLOTHES_IRON_BUILD";
+import { IRONING_SET_COLORS } from "./IRONING_SET_COLORS";
 import { IRONING_SET_UNITS } from "./IRONING_SET_UNITS";
 
 /**
@@ -23,9 +24,10 @@ export function createClothesIron(
   params: AutoMovieArchetypeIroningSet.IIronParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, build, ...fixed } = params;
+  const { kind: _kind, location, id, build, colors: chosen, ...fixed } = params;
   const form = { ...CLOTHES_IRON_BUILD, ...build };
-  const { mark, paint, plan } = form;
+  const colors = { ...IRONING_SET_COLORS.clothesIron, ...chosen };
+  const { mark, plan } = form;
   const length = quantity<Dimension>("soleLength");
   const width = quantity<Dimension>("soleWidth");
   const sole = quantity<Dimension>("soleThickness");
@@ -193,7 +195,7 @@ export function createClothesIron(
       {
         id: "soleplate",
         shape: { type: "extrusion", outer: outline, depth: sole },
-        color: paint.sole,
+        color: colors.sole,
         surface: "steel",
       },
       {
@@ -206,7 +208,7 @@ export function createClothesIron(
             ring(shoulder, form.top),
           ],
         },
-        color: paint.shell,
+        color: colors.shell,
         surface: "plastic",
       },
       {
@@ -225,7 +227,7 @@ export function createClothesIron(
           ],
           depth: heelDepth,
         },
-        color: paint.shell,
+        color: colors.shell,
         surface: "plastic",
       },
       {
@@ -242,7 +244,7 @@ export function createClothesIron(
             { x: 0, y: shoulder, z: foot },
           ],
         },
-        color: paint.grip,
+        color: colors.grip,
         surface: "plastic",
       },
       {
@@ -252,7 +254,7 @@ export function createClothesIron(
           radius: scaled(0.5, quantity<Dimension>("buttonDiameter")),
           height: sum(radius, scaled(form.button, travel)),
         },
-        color: paint.button,
+        color: colors.button,
         surface: "plastic",
       },
       {
@@ -262,7 +264,7 @@ export function createClothesIron(
           radius: scaled(0.5, dialDiameter),
           height: scaled(form.dial, dialDiameter),
         },
-        color: paint.dial,
+        color: colors.dial,
         surface: "plastic",
       },
       {
@@ -273,7 +275,7 @@ export function createClothesIron(
           height: scaled(mark.high, dialDiameter),
           depth: scaled(mark.long, dialDiameter),
         },
-        color: paint.mark,
+        color: colors.mark,
         surface: "plastic",
       },
     ],

@@ -5,6 +5,7 @@ import type {
 
 import { createGuitarArchetype } from "../../internal/instrument-construction/createGuitarArchetype";
 import { GUITAR_BUILD } from "../../internal/stringed-instruments/GUITAR_BUILD";
+import { GUITAR_COLORS } from "../../internal/stringed-instruments/GUITAR_COLORS";
 import type { AutoMovieArchetypeCello } from "./AutoMovieArchetypeCello";
 import type { AutoMovieArchetypeInstrument } from "./AutoMovieArchetypeInstrument";
 
@@ -112,6 +113,9 @@ export namespace AutoMovieArchetypeGuitar {
 
     /** What the guitar is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   };
 
   /** How a guitar is made. */
@@ -160,24 +164,6 @@ export namespace AutoMovieArchetypeGuitar {
 
     /** The tuning pegs, three on either side. */
     pegs: IPegs;
-
-    /** Colour of the back and the sides. */
-    sideColor: string;
-
-    /** Colour of the soundboard. */
-    topColor: string;
-
-    /** Colour of the neck, its heel and the headstock. */
-    neckColor: string;
-
-    /** Colour of the fingerboard and the bridge. */
-    boardColor: string;
-
-    /** Colour of the nut, the saddle and the strap buttons. */
-    boneColor: string;
-
-    /** Colour of the frets, the strings and the tuners. */
-    metalColor: string;
 
     /** Chamfer of the neck's, the heel's and the headstock's sections, of half their depth. */
     sectionChamfer: number;
@@ -299,4 +285,19 @@ export namespace AutoMovieArchetypeGuitar {
 
   /** The build of a guitar whose author states none. */
   export const BUILD: Readonly<IBuild> = GUITAR_BUILD;
+
+  /**
+   * What of a guitar has a color of its own:
+   *
+   * - `side`: the back and the sides.
+   * - `top`: the soundboard.
+   * - `neck`: the neck, its heel and the headstock.
+   * - `board`: the fingerboard and the bridge.
+   * - `bone`: the nut, the saddle and the strap buttons.
+   * - `metal`: the frets, the strings and the tuners.
+   */
+  export type Colored = "side" | "top" | "neck" | "board" | "bone" | "metal";
+
+  /** The colors where the author states none; all of them are authored. */
+  export const COLORS: Readonly<Record<Colored, string>> = GUITAR_COLORS;
 }

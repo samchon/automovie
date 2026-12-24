@@ -32,11 +32,11 @@ describe("AutoMovieArchetypeWindInstrument", (): void => {
     const declaration = AutoMovieArchetypeWindInstrument.create({
       kind: "trumpet",
       ...REFERENCE.trumpet,
-      build: { trumpet: { bodyColor: "#d8dbe0" }, flute: { tubeColor: "#a83c32" } },
+      colors: { trumpet: { body: "#d8dbe0" }, flute: { tube: "#a83c32" } },
     });
     const color = (id: string) => declaration.parts.find((part) => part.id === id)!.color;
     assert.equal(color("leadPipe"), "#d8dbe0");
-    assert.equal(color("bell"), AutoMovieArchetypeWindInstrument.BUILD.trumpet.bellColor);
+    assert.equal(color("bell"), AutoMovieArchetypeWindInstrument.COLORS.trumpet.bell);
   });
 
   test("reports the measures of another kind", (): void => {

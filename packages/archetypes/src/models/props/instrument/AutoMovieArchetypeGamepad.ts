@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { GAMEPAD_BUILD } from "../../../internal/gamepad/GAMEPAD_BUILD";
+import { GAMEPAD_COLORS } from "../../../internal/gamepad/GAMEPAD_COLORS";
 import { GAMEPAD_UNITS } from "../../../internal/gamepad/GAMEPAD_UNITS";
 import { createGamepadArchetype } from "../../../internal/gamepad/createGamepadArchetype";
 
@@ -100,6 +101,9 @@ export namespace AutoMovieArchetypeGamepad {
     /** How it is made, over {@link BUILD}. */
     build?: Partial<IBuild>;
 
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     location?: IAutoMovieCompilerLocation;
     id?: string;
     /** The sticks' distance behind the body's middle; a fifth of its depth. */
@@ -167,9 +171,8 @@ export namespace AutoMovieArchetypeGamepad {
     tip: ITriggerSection;
   }
 
-  /** How a controller is made: shares of the named size, and colours. */
+  /** How a controller is made, in shares of the named size. */
   export interface IBuild {
-
     /** The sections of a trigger from its hinge to its tip. */
     trigger: ITrigger;
 
@@ -238,35 +241,35 @@ export namespace AutoMovieArchetypeGamepad {
 
     /** Length of that face, of the trigger's. */
     faceLength: number;
-
-    /** Colour of the body. */
-    color: string;
-
-    /** Colour of the handles. */
-    handleColor: string;
-
-    /** Colour of the rims. */
-    ringColor: string;
-
-    /** Colour of the sticks. */
-    stickColor: string;
-
-    /** Colour of their caps. */
-    capColor: string;
-
-    /** Colour of the cross's hub. */
-    hubColor: string;
-
-    /** Colour of its arms. */
-    armColor: string;
-
-    /** Colour of the face buttons. */
-    buttonColor: string;
-
-    /** Colour of the triggers. */
-    triggerColor: string;
   }
 
   /** The making of a controller whose author states none. All of it is authored: none was measured. */
   export const BUILD: Readonly<IBuild> = GAMEPAD_BUILD;
+
+  /**
+   * What of a controller has a color of its own:
+   *
+   * - `body`: the body.
+   * - `handle`: the handles.
+   * - `ring`: the rims.
+   * - `stick`: the sticks.
+   * - `cap`: their caps.
+   * - `hub`: the cross's hub.
+   * - `arm`: its arms.
+   * - `button`: the face buttons.
+   * - `trigger`: the triggers.
+   */
+  export type Colored =
+    | "body"
+    | "handle"
+    | "ring"
+    | "stick"
+    | "cap"
+    | "hub"
+    | "arm"
+    | "button"
+    | "trigger";
+
+  /** The colors where the author states none; all of them are authored. */
+  export const COLORS: Readonly<Record<Colored, string>> = GAMEPAD_COLORS;
 }

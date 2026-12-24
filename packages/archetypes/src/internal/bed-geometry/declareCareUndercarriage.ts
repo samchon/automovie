@@ -35,7 +35,7 @@ const COLUMNS = [
 export function declareCareUndercarriage(
   props: IDeclareCareUndercarriageProps,
 ): ICareUndercarriage {
-  const { build, track, under, carries } = props;
+  const { build, colors, track, under, carries } = props;
   const litter = quantity<Dimension>("litter");
   const radius: number = build.caster / 2;
   const underside: number = build.caster + build.casterRoom;
@@ -95,7 +95,7 @@ export function declareCareUndercarriage(
                 },
               },
             },
-            color: build.tyreColor,
+            color: colors.tyre,
             surface: "rubber",
           },
           {
@@ -105,7 +105,7 @@ export function declareCareUndercarriage(
               radius: plate,
               height: build.casterRoom / 2,
             },
-            color: build.frameColor,
+            color: colors.frame,
           },
           {
             id: `fork-${k}`,
@@ -121,7 +121,7 @@ export function declareCareUndercarriage(
                 offset: { x: side, y: radius, z: scaled(sz, axle) },
               },
             },
-            color: build.frameColor,
+            color: colors.frame,
           },
         ];
       }),
@@ -135,7 +135,7 @@ export function declareCareUndercarriage(
           ),
           depth: build.chassis,
         },
-        color: build.frameColor,
+        color: colors.frame,
       },
       ...COLUMNS.flatMap(([at]) =>
         stages.map(
@@ -145,7 +145,7 @@ export function declareCareUndercarriage(
               type: "tube",
               stations: [0, stage].map((y) => ({ y, outer, inner })),
             },
-            color: build.frameColor,
+            color: colors.frame,
           }),
         ),
       ),

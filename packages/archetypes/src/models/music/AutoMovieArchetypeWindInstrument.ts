@@ -7,6 +7,7 @@ import type {
 
 import type { IWindBuild } from "../../internal/wind-instrument/IWindBuild";
 import { WIND_BUILD } from "../../internal/wind-instrument/WIND_BUILD";
+import { WIND_COLORS } from "../../internal/wind-instrument/WIND_COLORS";
 import { WIND_UNITS } from "../../internal/wind-instrument/WIND_UNITS";
 import { createWindInstrumentArchetype } from "../../internal/wind-instrument/createWindInstrumentArchetype";
 
@@ -129,16 +130,72 @@ export namespace AutoMovieArchetypeWindInstrument {
      * the build of the stated `kind` is read.
      */
     build?: { readonly [K in Kind]?: Partial<IBuild[K]> };
+
+    /**
+     * What differs from {@link COLORS} for a kind, as `#rrggbb`. Only the colors of
+     * the stated `kind` are read.
+     */
+    colors?: { readonly [K in Kind]?: Readonly<Partial<IColors[K]>> };
   }
 
   /**
    * What each kind is built to beside its dimensions: the places of its keys, its
-   * bends, fittings and colours. Every bend of a tube is solid.
+   * bends and fittings. Every bend of a tube is solid.
    */
   export type IBuild = IWindBuild;
 
   /** The authored build of each kind where the author states none. */
   export const BUILD: Readonly<IBuild> = WIND_BUILD;
+
+  /**
+   * What of a flute has a color of its own:
+   *
+   * - `tube`: the tube, its rings and its lip plate.
+   * - `key`: the keys, their rods and their posts.
+   * - `hole`: the dark of the blowing hole.
+   */
+  export type FluteColored = "tube" | "key" | "hole";
+
+  /**
+   * What of a saxophone has a color of its own:
+   *
+   * - `body`: the body, the neck and their fittings.
+   * - `bell`: the bell.
+   * - `key`: the keys and their rods.
+   * - `mouthpiece`: the mouthpiece.
+   */
+  export type SaxophoneColored = "body" | "bell" | "key" | "mouthpiece";
+
+  /**
+   * What of a trumpet has a color of its own:
+   *
+   * - `body`: the tubes, the casings and the caps.
+   * - `bell`: the bell.
+   * - `mouthpiece`: the mouthpiece.
+   * - `piston`: the pistons and their stems.
+   * - `button`: the buttons on the stems.
+   */
+  export type TrumpetColored =
+    | "body"
+    | "bell"
+    | "mouthpiece"
+    | "piston"
+    | "button";
+
+  /** The colors of each kind, as `#rrggbb`. */
+  export interface IColors {
+    /** A flute. */
+    flute: Readonly<Record<FluteColored, string>>;
+
+    /** A saxophone. */
+    saxophone: Readonly<Record<SaxophoneColored, string>>;
+
+    /** A trumpet. */
+    trumpet: Readonly<Record<TrumpetColored, string>>;
+  }
+
+  /** The colors where the author states none; all of them are authored. */
+  export const COLORS: Readonly<IColors> = WIND_COLORS;
 
   /** Units of every dimension. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =

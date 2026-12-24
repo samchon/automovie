@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { CAMERA_STAND_BUILD } from "../../../internal/camera-stand/CAMERA_STAND_BUILD";
+import { CAMERA_STAND_COLORS } from "../../../internal/camera-stand/CAMERA_STAND_COLORS";
 import { CAMERA_STAND_UNITS } from "../../../internal/camera-stand/CAMERA_STAND_UNITS";
 import { createCameraStandArchetype } from "../../../internal/camera-stand/createCameraStandArchetype";
 
@@ -104,24 +105,6 @@ export namespace AutoMovieArchetypeCameraStand {
 
     /** The three legs. */
     leg: ILeg;
-
-    /** Colour of the legs, the head and the clamp's post, as `#rrggbb`. */
-    legColor: string;
-
-    /** Colour of the column and the legs' lower rods, as `#rrggbb`. */
-    tubeColor: string;
-
-    /** Colour of the hub and the sleeve, as `#rrggbb`. */
-    hubColor: string;
-
-    /** Colour of the power switch, as `#rrggbb`. */
-    knobColor: string;
-
-    /** Colour of the phone clamp, as `#rrggbb`. */
-    clampColor: string;
-
-    /** Colour of the ring light, as `#rrggbb`. */
-    ringColor: string;
   }
 
   /** One leg of two sections. */
@@ -148,6 +131,21 @@ export namespace AutoMovieArchetypeCameraStand {
   /** The build of a stand whose author states none; all of it is authored. */
   export const BUILD: Readonly<IBuild> = CAMERA_STAND_BUILD;
 
+  /**
+   * What of a stand has a color of its own:
+   *
+   * - `leg`: the legs, the head and the clamp's post.
+   * - `tube`: the column and the legs' lower rods.
+   * - `hub`: the hub and the sleeve.
+   * - `knob`: the power switch.
+   * - `clamp`: the phone clamp.
+   * - `ring`: the ring light.
+   */
+  export type Colored = "leg" | "tube" | "hub" | "knob" | "clamp" | "ring";
+
+  /** The colors where the author states none; all of them are authored. */
+  export const COLORS: Readonly<Record<Colored, string>> = CAMERA_STAND_COLORS;
+
   /** Source location, optional scene ID, the kind, its dimensions and build. */
   export interface IParams extends Partial<Record<Dimension, number>> {
     location?: IAutoMovieCompilerLocation;
@@ -156,6 +154,9 @@ export namespace AutoMovieArchetypeCameraStand {
 
     /** What the stand is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** Units of every dimension. */

@@ -14,6 +14,7 @@ import { boxPart } from "../device-parts/boxPart";
 import { placeAt } from "../device-parts/placeAt";
 import { roundPart } from "../device-parts/roundPart";
 import { CELLO_BOW_BUILD } from "./CELLO_BOW_BUILD";
+import { CELLO_BOW_COLORS } from "./CELLO_BOW_COLORS";
 
 type Dimension = AutoMovieArchetypeCello.Dimension;
 
@@ -29,6 +30,7 @@ export function declareCelloBow(
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeCello.Affordance, Dimension> {
   const build = { ...CELLO_BOW_BUILD, ...params.build };
+  const colors = { ...CELLO_BOW_COLORS, ...params.colors };
   const length = quantity<Dimension>("length");
   const stickDiameter = quantity<Dimension>("stickDiameter");
   const hairDrop = quantity<Dimension>("hairDrop");
@@ -62,14 +64,14 @@ export function declareCelloBow(
             },
           ],
         },
-        color: build.stickColor,
+        color: colors.stick,
       },
-      roundPart("screw", scaled(build.screwRadius, stickDiameter), screw, build.screwColor),
+      roundPart("screw", scaled(build.screwRadius, stickDiameter), screw, colors.screw),
       roundPart(
         "winding",
         scaled(build.winding.thick / 2, stickDiameter),
         scaled(build.winding.length, frogLength),
-        build.windingColor,
+        colors.winding,
         scaled(build.windingBore / 2, stickDiameter),
       ),
       boxPart(
@@ -77,13 +79,13 @@ export function declareCelloBow(
         hairLength,
         thin,
         scaled(build.hair.wide, stickDiameter),
-        build.hairColor,
+        colors.hair,
       ),
       bevelledBlock(
         "frog",
         { x: frogLength, y: hairDrop, z: scaled(build.frogWidth, stickDiameter) },
         scaled(build.bevel, stickDiameter),
-        build.frogColor,
+        colors.frog,
       ),
       bevelledBlock(
         "tipHead",
@@ -93,7 +95,7 @@ export function declareCelloBow(
           z: stickDiameter,
         },
         scaled(build.bevel, stickDiameter),
-        build.tipColor,
+        colors.tip,
       ),
     ],
     connections: [

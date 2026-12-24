@@ -4,6 +4,7 @@ import type { AutoMovieArchetypeWindInstrument } from "../../models/music/AutoMo
 import { authoredKindDraw } from "../device-parts/authoredKindDraw";
 import type { IWindBuild } from "./IWindBuild";
 import { WIND_BUILD } from "./WIND_BUILD";
+import { WIND_COLORS } from "./WIND_COLORS";
 import { WIND_UNITS } from "./WIND_UNITS";
 import { declareFlute } from "./declareFlute";
 import { declareSaxophone } from "./declareSaxophone";
@@ -51,6 +52,11 @@ export function createWindInstrumentArchetype(
     flute: { ...WIND_BUILD.flute, ...params.build?.flute },
     saxophone: { ...WIND_BUILD.saxophone, ...params.build?.saxophone },
     trumpet: { ...WIND_BUILD.trumpet, ...params.build?.trumpet },
+  };
+  const colors: AutoMovieArchetypeWindInstrument.IColors = {
+    flute: { ...WIND_COLORS.flute, ...params.colors?.flute },
+    saxophone: { ...WIND_COLORS.saxophone, ...params.colors?.saxophone },
+    trumpet: { ...WIND_COLORS.trumpet, ...params.colors?.trumpet },
   };
   const { saxophone, trumpet } = build;
   const draw = authoredKindDraw<
@@ -120,8 +126,9 @@ export function createWindInstrumentArchetype(
       reason: "The bell's rear bend stays ahead of the mouthpiece.",
     },
   ]);
-  if (params.kind === "flute") return declareFlute(params, build.flute, draw);
+  if (params.kind === "flute")
+    return declareFlute(params, build.flute, colors.flute, draw);
   if (params.kind === "saxophone")
-    return declareSaxophone(params, saxophone, draw);
-  return declareTrumpet(params, trumpet, draw);
+    return declareSaxophone(params, saxophone, colors.saxophone, draw);
+  return declareTrumpet(params, trumpet, colors.trumpet, draw);
 }

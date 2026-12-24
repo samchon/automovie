@@ -12,6 +12,7 @@ import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { declareLiftSites } from "../furniture-geometry/declareLiftSites";
 import { BED_BUILD } from "./BED_BUILD";
+import { BED_COLORS } from "./BED_COLORS";
 import { declareBedSites } from "./declareBedSites";
 import { drawBed } from "./drawBed";
 
@@ -37,6 +38,7 @@ export function createPlatformBedArchetype(
     ...BED_BUILD[params.kind],
     ...params.build,
   };
+  const colors = { ...BED_COLORS[params.kind], ...params.colors };
   const width = { dimension: "width" } as const;
   const length = { dimension: "length" } as const;
   const height = { dimension: "height" } as const;
@@ -59,22 +61,22 @@ export function createPlatformBedArchetype(
       {
         id: "mattress",
         shape: { type: "box", width, height: thickness, depth: length },
-        color: build.mattressColor,
+        color: colors.mattress,
         density: build.mattressDensity,
         ...(params.squeeze === undefined ? {} : { yields: params.squeeze }),
       },
       {
         id: "base",
         shape: { type: "box", width, height: base, depth: length },
-        color: build.frameColor,
+        color: colors.frame,
         density: build.baseDensity,
       },
       {
         id: "headboard",
         shape: { type: "box", width, height: headboard, depth: build.headboardThickness },
-        color: build.frameColor,
+        color: colors.frame,
       },
-      ...(raised ? declareUnderframe(build, length) : []),
+      ...(raised ? declareUnderframe(build, colors.frame, length) : []),
     ],
     connections: [
       {
@@ -135,6 +137,7 @@ export function createPlatformBedArchetype(
 /** Four feet under the base and the two boards that hang along its sides. */
 function declareUnderframe(
   build: AutoMovieArchetypeBed.IPlatformBuild,
+  color: string,
   length: Value,
 ): Node<IAutoMovieModelElement>[] {
   return [
@@ -147,7 +150,7 @@ function declareUnderframe(
           height: build.sideBoardDrop,
           depth: length,
         },
-        color: build.frameColor,
+        color,
       }),
     ),
     ...BOARDS.flatMap(({ edge, inward }) =>
@@ -177,7 +180,7 @@ function declareUnderframe(
             },
             to: top,
           },
-          color: build.frameColor,
+          color,
         };
       }),
     ),

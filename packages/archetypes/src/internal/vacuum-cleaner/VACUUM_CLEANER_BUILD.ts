@@ -28,8 +28,4 @@ export const VACUUM_CLEANER_BUILD: AutoMovieArchetypeVacuumCleaner.IBuild = {
   housingLength: 0.3,
   housingDrop: 2,
   lean: 70,
-  color: "#8c2f39",
-  dark: "#24272c",
-  metal: "#aeb4bb",
-  triggerColor: "#d8d8da",
 };

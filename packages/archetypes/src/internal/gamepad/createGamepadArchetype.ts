@@ -15,6 +15,7 @@ import { placeAt } from "../device-parts/placeAt";
 import { rodPart } from "../device-parts/rodPart";
 import { roundPart } from "../device-parts/roundPart";
 import { GAMEPAD_BUILD } from "./GAMEPAD_BUILD";
+import { GAMEPAD_COLORS } from "./GAMEPAD_COLORS";
 import { GAMEPAD_UNITS } from "./GAMEPAD_UNITS";
 
 type Dimension = AutoMovieArchetypeGamepad.Dimension;
@@ -50,8 +51,9 @@ export function createGamepadArchetype(
   params: AutoMovieArchetypeGamepad.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeGamepad.Affordance, Dimension> {
-  const { location, id: named, build, ...fixed } = params;
+  const { location, id: named, build, colors: chosen, ...fixed } = params;
   const form = { ...GAMEPAD_BUILD, ...build };
+  const colors = { ...GAMEPAD_COLORS, ...chosen };
   /** Length of a cross's arm beside the hub, and from the cross's middle to the arm's. */
   const armLength = (1 - form.arm) / 2 - form.armGap;
   const armPlace = (1 - armLength) / 2;
@@ -165,7 +167,7 @@ export function createGamepadArchetype(
             shell(1, form.edge),
           ],
         },
-        color: form.color,
+        color: colors.body,
       },
       ...SIDES.map(({ side, sign }) =>
         rodPart<Dimension>(
@@ -181,7 +183,7 @@ export function createGamepadArchetype(
             y: gripRadius,
             z: scaled(-1, sum(scaled(0.5, bodyDepth), gripLength)),
           },
-          form.handleColor,
+          colors.handle,
           true,
         ),
       ),
@@ -191,25 +193,25 @@ export function createGamepadArchetype(
           `${side}Ring`,
           scaled(form.ring / 2, stickDiameter),
           scaled(form.ringHeight, bodyHeight),
-          form.ringColor,
+          colors.ring,
           scaled(form.ringBore / 2, stickDiameter),
         ),
         {
           id: `${side}Gimbal`,
           shape: { type: "sphere" as const, radius: gimbalRadius },
-          color: form.stickColor,
+          color: colors.stick,
         },
         roundPart<Dimension>(
           `${side}Shaft`,
           scaled(form.shaft / 2, stickDiameter),
           stickHeight,
-          form.stickColor,
+          colors.stick,
         ),
         roundPart<Dimension>(
           `${side}Cap`,
           scaled(0.5, stickDiameter),
           scaled(form.cap, stickHeight),
-          form.capColor,
+          colors.cap,
         ),
       ]),
       bevelledBlock<Dimension>(
@@ -220,7 +222,7 @@ export function createGamepadArchetype(
           z: scaled(form.arm, dPadSize),
         },
         scaled(form.hubBevel, bodyHeight),
-        form.hubColor,
+        colors.hub,
       ),
       ...ARMS.map(({ id, x }) =>
         bevelledBlock<Dimension>(
@@ -231,7 +233,7 @@ export function createGamepadArchetype(
             z: scaled(x === 0 ? armLength : form.arm, dPadSize),
           },
           scaled(form.armBevel, bodyHeight),
-          form.armColor,
+          colors.arm,
         ),
       ),
       ...BUTTONS.map(({ id }) =>
@@ -239,7 +241,7 @@ export function createGamepadArchetype(
           `${id}Cap`,
           scaled(0.5, buttonDiameter),
           keyHeight,
-          form.buttonColor,
+          colors.button,
         ),
       ),
       ...SIDES.map(({ side, sign }) => ({
@@ -264,7 +266,7 @@ export function createGamepadArchetype(
             ),
           ),
         },
-        color: form.triggerColor,
+        color: colors.trigger,
       })),
     ],
     connections: [

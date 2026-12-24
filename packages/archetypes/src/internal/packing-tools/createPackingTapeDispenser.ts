@@ -10,6 +10,7 @@ import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { PACKING_TOOLS_COLORS } from "./PACKING_TOOLS_COLORS";
 import { TAPE_DISPENSER_BUILD } from "./TAPE_DISPENSER_BUILD";
 import { PACKING_TOOLS_OPTIONS } from "./PACKING_TOOLS_OPTIONS";
 import { PACKING_TOOLS_UNITS } from "./PACKING_TOOLS_UNITS";
@@ -40,10 +41,15 @@ export function createPackingTapeDispenser(
     id,
     teeth: points = TEETH,
     build: made,
+    colors: chosen,
     ...fixed
   } = params;
   const build = { ...TAPE_DISPENSER_BUILD, ...made };
-  const { density, paint } = build;
+  const colors = {
+    ...PACKING_TOOLS_COLORS.packingTapeDispenser,
+    ...chosen,
+  };
+  const { density } = build;
   const handleLength = { dimension: "handleLength" } as const;
   const handleWidth = { dimension: "handleWidth" } as const;
   const handleDepth = { dimension: "handleDepth" } as const;
@@ -159,7 +165,7 @@ export function createPackingTapeDispenser(
     depth: rollWidth,
   });
   const left = (radius: Value) =>
-    ring("roll", radius, core, paint.roll, { density: density.roll });
+    ring("roll", radius, core, colors.roll, { density: density.roll });
   const teeth: readonly Corner[] = Array.from(
     { length: 2 * points + 1 },
     (_, i): Corner => ({
@@ -268,7 +274,7 @@ export function createPackingTapeDispenser(
             },
           ],
         },
-        color: paint.handle,
+        color: colors.handle,
       },
       {
         id: "saddle",
@@ -282,7 +288,7 @@ export function createPackingTapeDispenser(
           ],
           depth: handleDepth,
         },
-        color: paint.frame,
+        color: colors.frame,
       },
       {
         id: "plate",
@@ -299,7 +305,7 @@ export function createPackingTapeDispenser(
           ],
           depth: frame,
         },
-        color: paint.frame,
+        color: colors.frame,
       },
       {
         id: "axle",
@@ -309,12 +315,12 @@ export function createPackingTapeDispenser(
           from: shaft(negative(plateInner), hubY, 0),
           to: shaft(halfRoll, hubY, 0),
         },
-        color: paint.steel,
+        color: colors.steel,
         density: density.steel,
         surface: "steel",
       },
       left(roll),
-      ring("hub", core, axle, paint.handle, { density: density.hub }),
+      ring("hub", core, axle, colors.handle, { density: density.hub }),
       {
         id: "pin",
         shape: {
@@ -323,18 +329,18 @@ export function createPackingTapeDispenser(
           from: shaft(negative(plateInner), rollerY, rollerZ),
           to: shaft(halfRoll, rollerY, rollerZ),
         },
-        color: paint.steel,
+        color: colors.steel,
         density: density.steel,
         surface: "steel",
       },
-      ring("roller", roller, pin, paint.roller, {
+      ring("roller", roller, pin, colors.roller, {
         density: density.rubber,
         surface: "rubber",
       }),
       {
         id: "tape",
         shape: strip(roll),
-        color: paint.tape,
+        color: colors.tape,
       },
       {
         id: "cutterBar",
@@ -348,7 +354,7 @@ export function createPackingTapeDispenser(
           ],
           depth: sum(plateOuter, halfRoll),
         },
-        color: paint.frame,
+        color: colors.frame,
       },
       {
         id: "cutter",
@@ -361,7 +367,7 @@ export function createPackingTapeDispenser(
           ],
           depth: cutterThickness,
         },
-        color: paint.steel,
+        color: colors.steel,
         density: density.steel,
         surface: "steel",
       },

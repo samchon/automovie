@@ -95,12 +95,6 @@ export namespace IWindBuild {
      * axis, as shares of the tube's diameter.
      */
     posts: { over: number; up: number; beside: number };
-
-    tubeColor: string;
-    keyColor: string;
-
-    /** The dark of the blowing hole. */
-    holeColor: string;
   }
 
   /** A saxophone. */
@@ -180,11 +174,6 @@ export namespace IWindBuild {
      * every key and the last above, and their width by the key's.
      */
     posts: { at: readonly [number, number, number]; width: number };
-
-    bodyColor: string;
-    bellColor: string;
-    keyColor: string;
-    mouthpieceColor: string;
   }
 
   /** A trumpet. Shares are of the tube's diameter where nothing else is said. */
@@ -243,14 +232,5 @@ export namespace IWindBuild {
       stem: number;
       button: { width: number; height: number };
     };
-
-    /** The tubes, the casings and the caps. */
-    bodyColor: string;
-    bellColor: string;
-    mouthpieceColor: string;
-
-    /** The pistons and their stems. */
-    pistonColor: string;
-    buttonColor: string;
   }
 }

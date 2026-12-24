@@ -13,6 +13,7 @@ import { rodPart } from "../device-parts/rodPart";
 import { roundPart } from "../device-parts/roundPart";
 import { sprungClamp } from "../device-parts/sprungClamp";
 import { CAMERA_STAND_BUILD } from "./CAMERA_STAND_BUILD";
+import { CAMERA_STAND_COLORS } from "./CAMERA_STAND_COLORS";
 import { CAMERA_STAND_UNITS } from "./CAMERA_STAND_UNITS";
 
 type Dimension = AutoMovieArchetypeCameraStand.Dimension;
@@ -64,6 +65,7 @@ export function createCameraStandArchetype(
   const ringed = params.kind === "ringLightStand";
 
   const build = { ...CAMERA_STAND_BUILD, ...params.build };
+  const colors = { ...CAMERA_STAND_COLORS, ...params.colors };
   const { leg } = build;
   const sleeveRadius = scaled(build.sleeve / 2, columnDiameter);
   const bore = scaled(build.bore / 2, columnDiameter);
@@ -96,7 +98,7 @@ export function createCameraStandArchetype(
     ringed
       ? { part: "ring", offset: { z: scaled(0.5, clampHeight) }, turn: { x: -90 } }
       : headTop,
-    build.clampColor,
+    colors.clamp,
     ringed ? "max" : "min",
   );
   const upright = {
@@ -168,7 +170,7 @@ export function createCameraStandArchetype(
           to: down(leg.upper),
           round: true,
         },
-        color: build.legColor,
+        color: colors.leg,
       },
       {
         id: "legRod",
@@ -179,19 +181,19 @@ export function createCameraStandArchetype(
           to: down(1),
           round: true,
         },
-        color: build.tubeColor,
+        color: colors.tube,
       },
       roundPart(
         "hub",
         sum(pivot, scaled(0.5, legDiameter)),
         legDiameter,
-        build.hubColor,
+        colors.hub,
       ),
       roundPart(
         "sleeve",
         sleeveRadius,
         difference(collarY, hubHeight),
-        build.hubColor,
+        colors.hub,
         bore,
       ),
       rodPart(
@@ -199,20 +201,20 @@ export function createCameraStandArchetype(
         scaled(0.5, columnDiameter),
         { y: difference(collarY, overlap) },
         { y: columnHeight },
-        build.tubeColor,
+        colors.tube,
         false,
       ),
       {
         id: "head",
         shape: { type: "sphere", radius: scaled(0.5, columnDiameter) },
-        color: build.legColor,
+        color: colors.leg,
       },
       ...clamp.parts,
       roundPart(
         "powerKnob",
         scaled(0.5, switchDiameter),
         scaled(build.knob, switchDiameter),
-        build.knobColor,
+        colors.knob,
       ),
       ...(ringed
         ? [
@@ -223,7 +225,7 @@ export function createCameraStandArchetype(
                 radius: scaled(0.5, ringDiameter),
                 tube: scaled(0.5, ringThickness),
               },
-              color: build.ringColor,
+              color: colors.ring,
             },
             {
               id: "clampPost",
@@ -234,7 +236,7 @@ export function createCameraStandArchetype(
                 to: { part: "lowerJaw", align: { y: "min" as const } },
                 round: false,
               },
-              color: build.legColor,
+              color: colors.leg,
             },
           ]
         : []),

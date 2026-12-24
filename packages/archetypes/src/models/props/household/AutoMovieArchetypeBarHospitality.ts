@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { BAR_HOSPITALITY_BUILD } from "../../../internal/bar-hospitality/BAR_HOSPITALITY_BUILD";
+import { BAR_HOSPITALITY_COLORS } from "../../../internal/bar-hospitality/BAR_HOSPITALITY_COLORS";
 import { BAR_HOSPITALITY_REFERENCE } from "../../../internal/bar-hospitality/BAR_HOSPITALITY_REFERENCE";
 import { BAR_HOSPITALITY_UNITS } from "../../../internal/bar-hospitality/BAR_HOSPITALITY_UNITS";
 import { createCocktailShaker } from "../../../internal/bar-hospitality/createCocktailShaker";
@@ -208,9 +209,6 @@ export namespace AutoMovieArchetypeBarHospitality {
 
     /** A hole's radius, a share of the plate's. */
     hole: number;
-
-    /** Colour of the shaker, as `#rrggbb`. */
-    color: string;
   }
 
   /** What a cap is made to, beside its measurements. */
@@ -220,9 +218,6 @@ export namespace AutoMovieArchetypeBarHospitality {
 
     /** The radius of its top, a share of the wall's. */
     crown: number;
-
-    /** Colour of the cap, as `#rrggbb`. */
-    color: string;
   }
 
   /** What a tamper is made to, beside its measurements. */
@@ -235,12 +230,6 @@ export namespace AutoMovieArchetypeBarHospitality {
      * shares of the face's.
      */
     tamperKnob: readonly (readonly [height: number, radius: number])[];
-
-    /** Colour of the tamper's face, as `#rrggbb`. */
-    tamperFaceColor: string;
-
-    /** Colour of its knob, as `#rrggbb`. */
-    tamperKnobColor: string;
   }
 
   /** What a machine is made to, beside its measurements. */
@@ -310,21 +299,6 @@ export namespace AutoMovieArchetypeBarHospitality {
 
     /** The radius of the ball the wand turns on, a share of the wand's. */
     wandBall: number;
-
-    /** Colour of the housing, as `#rrggbb`. */
-    bodyColor: string;
-
-    /** Colour of the tray and the handles, as `#rrggbb`. */
-    darkColor: string;
-
-    /** Colour of the bright metal, as `#rrggbb`. */
-    brightColor: string;
-
-    /** Colour of the portafilter and its spouts, as `#rrggbb`. */
-    filterColor: string;
-
-    /** Colour of the brew button, as `#rrggbb`. */
-    buttonColor: string;
   }
 
   /** The closed foot of a basket. */
@@ -363,6 +337,43 @@ export namespace AutoMovieArchetypeBarHospitality {
   /** The authored build that {@link create} takes where its author states none. */
   export const BUILD: IBuild = BAR_HOSPITALITY_BUILD;
 
+  /**
+   * What of a tamper has a color of its own:
+   *
+   * - `tamperFace`: the tamper's face.
+   * - `tamperKnob`: its knob.
+   */
+  export type TamperColored = "tamperFace" | "tamperKnob";
+
+  /**
+   * What of an espresso machine has a color of its own, beside the tamper on it:
+   *
+   * - `body`: the housing.
+   * - `dark`: the tray and the handles.
+   * - `bright`: the bright metal.
+   * - `filter`: the portafilter and its spouts.
+   * - `button`: the brew button.
+   */
+  export type EspressoColored =
+    | TamperColored
+    | "body"
+    | "dark"
+    | "bright"
+    | "filter"
+    | "button";
+
+  /** The colors of each kind, as `#rrggbb`. */
+  export interface IColors {
+    /** A tamper. */
+    tamper: Readonly<Record<TamperColored, string>>;
+
+    /** An espresso machine. */
+    espressoMachine: Readonly<Record<EspressoColored, string>>;
+  }
+
+  /** The colors where the author states none; all of them are authored. */
+  export const COLORS: Readonly<IColors> = BAR_HOSPITALITY_COLORS;
+
   /** What runs out of a shaker, or of both spouts of a machine together. */
   export interface IStream extends AutoMovieArchetypePourVessel.IStream {
     /** Its color, as `#rrggbb`. */
@@ -387,6 +398,9 @@ export namespace AutoMovieArchetypeBarHospitality {
     /** What differs from {@link BUILD}. */
     build?: Partial<IShakerBuild>;
 
+    /** Color of the shaker, as `#rrggbb`; an authored one when absent. */
+    color?: string;
+
     /** The drink that runs out over the rim. Absent, nothing pours. */
     stream?: IStream;
   }
@@ -399,6 +413,9 @@ export namespace AutoMovieArchetypeBarHospitality {
 
     /** What differs from {@link BUILD}. */
     build?: Partial<IShakerCapBuild>;
+
+    /** Color of the cap, as `#rrggbb`; an authored one when absent. */
+    color?: string;
   }
 
   /** The machine's parameters. */
@@ -420,6 +437,9 @@ export namespace AutoMovieArchetypeBarHospitality {
     /** What differs from {@link BUILD}. */
     build?: Partial<IEspressoBuild>;
 
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<EspressoColored, string>>>;
+
     /** The coffee that runs into the cup. Absent, nothing pours. */
     stream?: IStream;
   }
@@ -432,6 +452,9 @@ export namespace AutoMovieArchetypeBarHospitality {
 
     /** What differs from {@link BUILD}. */
     build?: Partial<ITamperBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<TamperColored, string>>>;
   }
 
   /** Any kind's parameters. */

@@ -6,7 +6,9 @@ import type {
 } from "@automovie/interface";
 
 import { CELLO_BOW_BUILD } from "../../internal/cello/CELLO_BOW_BUILD";
+import { CELLO_BOW_COLORS } from "../../internal/cello/CELLO_BOW_COLORS";
 import { CELLO_BUILD } from "../../internal/cello/CELLO_BUILD";
+import { CELLO_COLORS } from "../../internal/cello/CELLO_COLORS";
 import { CELLO_UNITS } from "../../internal/cello/CELLO_UNITS";
 import { createCelloArchetype } from "../../internal/cello/createCelloArchetype";
 
@@ -107,6 +109,9 @@ export namespace AutoMovieArchetypeCello {
 
     /** What the cello is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** Parameters of the bow. */
@@ -115,6 +120,9 @@ export namespace AutoMovieArchetypeCello {
 
     /** What the bow is made to, over {@link BOW_BUILD}. */
     build?: Partial<IBowBuild>;
+
+    /** What differs from {@link BOW_COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<BowColored, string>>>;
   }
 
   /**
@@ -122,24 +130,6 @@ export namespace AutoMovieArchetypeCello {
    * violin share.
    */
   export interface IBowedForm {
-    /** Colour of the back, the neck and the pegbox. */
-    backColor: string;
-
-    /** Colour of the ribs and the scroll. */
-    ribColor: string;
-
-    /** Colour of the belly. */
-    bellyColor: string;
-
-    /** Colour of the fingerboard, the nut, the tailpiece and the pegs. */
-    boardColor: string;
-
-    /** Colour of the bridge. */
-    bridgeColor: string;
-
-    /** Colour of the strings. */
-    stringColor: string;
-
     /** Outside and inside of the ribs, of the plates' outline. */
     ribs: readonly [number, number];
 
@@ -250,9 +240,6 @@ export namespace AutoMovieArchetypeCello {
 
     /** How far the pegbox leans back, of its length. */
     pegboxLean: number;
-
-    /** Colour of the endpin. */
-    endpinColor: string;
 
     /** How far the endpin reaches into the body, of the body's length. */
     endpinTuck: number;
@@ -416,24 +403,6 @@ export namespace AutoMovieArchetypeCello {
     /** Length of the tip's head, in stick diameters. */
     head: number;
 
-    /** Colour of the stick. */
-    stickColor: string;
-
-    /** Colour of the end screw. */
-    screwColor: string;
-
-    /** Colour of the winding. */
-    windingColor: string;
-
-    /** Colour of the hair. */
-    hairColor: string;
-
-    /** Colour of the frog. */
-    frogColor: string;
-
-    /** Colour of the tip's head. */
-    tipColor: string;
-
     /** Radius of the end screw, in stick diameters. */
     screwRadius: number;
 
@@ -479,6 +448,52 @@ export namespace AutoMovieArchetypeCello {
 
   /** The build of a bow whose author states none; all of it is authored. */
   export const BOW_BUILD: Readonly<IBowBuild> = CELLO_BOW_BUILD;
+
+  /**
+   * What of a cello and of a violin has a color of its own:
+   *
+   * - `back`: the back, the neck and the pegbox.
+   * - `rib`: the ribs and the scroll.
+   * - `belly`: the belly.
+   * - `board`: the fingerboard, the nut, the tailpiece and the pegs.
+   * - `bridge`: the bridge.
+   * - `string`: the strings.
+   */
+  export type BowedColored =
+    | "back"
+    | "rib"
+    | "belly"
+    | "board"
+    | "bridge"
+    | "string";
+
+  /** What of a cello has a color of its own: its endpin beside those. */
+  export type Colored = BowedColored | "endpin";
+
+  /**
+   * What of a bow has a color of its own:
+   *
+   * - `stick`: the stick.
+   * - `screw`: the end screw.
+   * - `winding`: the winding.
+   * - `hair`: the hair.
+   * - `frog`: the frog.
+   * - `tip`: the tip's head.
+   */
+  export type BowColored =
+    | "stick"
+    | "screw"
+    | "winding"
+    | "hair"
+    | "frog"
+    | "tip";
+
+  /** The colors of a cello whose author states none; all of them are authored. */
+  export const COLORS: Readonly<Record<Colored, string>> = CELLO_COLORS;
+
+  /** The colors of a bow whose author states none; all of them are authored. */
+  export const BOW_COLORS: Readonly<Record<BowColored, string>> =
+    CELLO_BOW_COLORS;
 
   /** Units of every dimension. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =

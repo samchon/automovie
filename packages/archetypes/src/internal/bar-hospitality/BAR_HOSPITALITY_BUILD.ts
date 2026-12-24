@@ -1,8 +1,6 @@
 import type { AutoMovieArchetypeBarHospitality } from "../../models/props/household/AutoMovieArchetypeBarHospitality";
 
 const TAMPER: AutoMovieArchetypeBarHospitality.ITamperBuild = {
-  tamperFaceColor: "#d8d8da",
-  tamperKnobColor: "#24272c",
   tamperFace: 0.25,
   tamperKnob: [
     [0, 0.4],
@@ -16,18 +14,12 @@ const TAMPER: AutoMovieArchetypeBarHospitality.ITamperBuild = {
 /** The authored build of each kind, not a measured one. */
 export const BAR_HOSPITALITY_BUILD: AutoMovieArchetypeBarHospitality.IBuild = {
   cocktailShaker: {
-    color: "#c9ccd0",
     shoulderTurn: 0.25,
     holeRows: [-0.5, 0, 0.5],
     hole: 0.13,
   },
-  shakerCap: { color: "#c9ccd0", straight: 0.8, crown: 0.75 },
+  shakerCap: { straight: 0.8, crown: 0.75 },
   espressoMachine: {
-    bodyColor: "#b9bec4",
-    darkColor: "#24272c",
-    brightColor: "#d8d8da",
-    filterColor: "#8a8d91",
-    buttonColor: "#e05a3a",
     ...TAMPER,
     portafilterTurn: 45,
     wandSwing: 60,
