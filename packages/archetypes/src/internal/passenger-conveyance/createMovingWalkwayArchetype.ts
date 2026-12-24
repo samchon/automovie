@@ -114,7 +114,8 @@ export function createMovingWalkwayArchetype(
           lap: sum(scaled(2, length), 2 * Math.PI * turn),
           link: pitch,
         },
-        spacing: pitch,
+        // Equal steps over the whole way round, by a hair closer than their pitch.
+        spacing: { most: pitch },
         travels: { id: "band", by: { of: "run" }, step: pitch },
         sites: touching([
           {

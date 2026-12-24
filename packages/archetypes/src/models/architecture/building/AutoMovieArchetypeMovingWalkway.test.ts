@@ -36,26 +36,28 @@ describe("AutoMovieArchetypeMovingWalkway band", (): void => {
         requireArchetypeFixture(reader.read({ type: "extent", parts: [part], state: {}, along }));
       const { affordances } = publication.model;
       // The first pallet comes up at the entry comb, so its middle lies there.
-      for (let k: number = 1; (k + 0.5) * pitch < length + PLACED; ++k) {
+      const lap: number = 2 * length + 2 * Math.PI * turn;
+      const count: number = Math.ceil(lap / pitch);
+      const apart: number = lap / count;
+      for (let k: number = 1; k * apart + 0.5 * pitch < length; ++k) {
         const up = extent(`pallet-${k}`, { x: 0, y: 1, z: 0 });
         assert.ok(Math.abs(up.max) < PLACED && Math.abs(up.min + plate) < PLACED, `${k}`);
         const ahead = extent(`pallet-${k}`, { x: 0, y: 0, z: 1 });
-        assert.ok(Math.abs(ahead.min - (k - 0.5) * pitch) < PLACED, `${k}`);
+        assert.ok(Math.abs(ahead.min - k * apart + 0.5 * pitch) < PLACED, `${k}`);
         const top = affordances.find(({ id }) => id === `pallet${k}`)!;
         assert.deepEqual([top.width, top.depth], [width, pitch]);
         const { x, y, z } = top.frame.translation;
-        assert.ok(Math.hypot(x, y, z - k * pitch) < PLACED, `${k}`);
+        assert.ok(Math.hypot(x, y, z - k * apart) < PLACED, `${k}`);
         const grip = affordances.find(({ id }) => id === `leftGrip${k}`)!.frame.translation;
         assert.ok(
-          Math.hypot(grip.x - width / 2 - 0.1, grip.y - 1, grip.z - k * pitch) < PLACED,
+          Math.hypot(grip.x - width / 2 - 0.1, grip.y - 1, grip.z - k * apart) < PLACED,
           `${k}`,
         );
       }
       const numbers: number[] = affordances
         .filter(({ id }) => /^pallet\d+$/.test(id))
         .map(({ id }) => Number(id.slice(6)));
-      const lap: number = 2 * length + 2 * Math.PI * turn;
-      assert.equal(numbers.length, Math.ceil(lap / pitch));
+      assert.equal(numbers.length, count);
       const heights = numbers.map((k) => extent(`pallet-${k}`, { x: 0, y: 1, z: 0 }));
       // Both ends of a pallet lie on the band's way, so none sticks out where it turns.
       assert.ok(Math.max(...heights.map(({ max }) => max)) < PLACED);

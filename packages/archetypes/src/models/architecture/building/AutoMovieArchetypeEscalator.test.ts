@@ -51,7 +51,10 @@ describe("AutoMovieArchetypeEscalator band", (): void => {
       const curve: number = lowerRadius * slope;
       const start: number = level * PITCH - PITCH / 2;
       const climb: number = 2 * start + curve + straight + upperRadius * slope;
-      assert.equal(steps.length, Math.ceil((2 * climb + 2 * Math.PI * turn) / PITCH));
+      const lap: number = 2 * climb + 2 * Math.PI * turn;
+      assert.equal(steps.length, Math.ceil(lap / PITCH));
+      // The steps share the lap evenly, by less than their pitch.
+      const apart: number = lap / steps.length;
 
       const height = (step: number): number =>
         affordances.find(({ id }) => id === `step${step}`)!.frame.translation.y;
@@ -62,16 +65,17 @@ describe("AutoMovieArchetypeEscalator band", (): void => {
         const { x, y, z, w } = frame.rotation;
         assert.ok(Math.hypot(x, y, z) < PLACED && Math.abs(Math.abs(w) - 1) < PLACED, `${k} stays level`);
         assert.ok(Math.abs(upright(k).max - frame.translation.y) < PLACED, `${k} is its own top`);
-        const way: number = k * PITCH;
+        const way: number = k * apart;
         if (way < start) assert.ok(Math.abs(height(k)) < PLACED, `${k} at the lower floor`);
         if (way > climb - start && way < climb)
           assert.ok(Math.abs(height(k) - rise) < PLACED, `${k} at the upper floor`);
         if (way > start + curve + PITCH && way < start + curve + straight) {
           assert.ok(
-            Math.abs(height(k) - height(k - 1) - PITCH * Math.sin(slope)) < PLACED,
+            Math.abs(height(k) - height(k - 1) - apart * Math.sin(slope)) < PLACED,
             `${k} on the incline`,
           );
-          assert.ok(Math.abs(upright(k).min - height(k - 1)) < PLACED, `${k} closes to the step below`);
+          const under: number = height(k - 1) - upright(k).min;
+          assert.ok(under > -PLACED && under < PITCH - apart + PLACED, `${k} closes to the step below`);
         }
       });
       const grip = affordances.find(({ id }) => id === "leftGrip0")!.frame.translation;

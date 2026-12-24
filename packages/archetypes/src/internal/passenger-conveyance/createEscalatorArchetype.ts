@@ -261,7 +261,8 @@ export function createEscalatorArchetype(
             { radius: turn, turn: 180 },
           ],
         },
-        spacing: ESCALATOR_PITCH,
+        // Equal steps over the whole way round, by a hair closer than their pitch.
+        spacing: { most: ESCALATOR_PITCH },
         travels: { id: "band", by: { of: "run" }, step: ESCALATOR_PITCH },
         sites: [
           {
