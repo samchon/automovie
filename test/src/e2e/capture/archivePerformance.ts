@@ -7,7 +7,13 @@ import { AutoMovieMotionHumanChain, AutoMovieMotionHumanEveryday } from "@automo
 
 import { sdkBody } from "../../fixtures/e2e-template-sdk/internal/sdkBody";
 
-/** Bind identical source in the host and in the independent browser session. */
+/**
+ * Bind identical source in the host and in the independent browser session.
+ *
+ * @todo Waits for the archive of sampled performances to go. The archive of a staged
+ *   motion, `motion-tracks/staging.ts` and `readMotionStaging`, already stands beside it.
+ *   Then this, `motion-tracks/track.ts` and `readMotionArchive` go with it.
+ */
 export function archivePerformance(): IAutoMovieMotionPerformance {
   const location: IAutoMovieCompilerLocation = {
     file: "archivePerformance.ts", line: 12, column: 3,

@@ -29,6 +29,10 @@ const SECOND: number = 0.5;
  * performance's own solve, check that the draw page draws that record, and
  * bind the same recorded surface for export.
  *
+ * @todo Waits for a garment history of a loose sheet of a staged motion, which
+ *   `AutoMovieExport.garmentSource` and `AutoMovieRenderGarment` read. Then the
+ *   cape is a loose sheet that a staging fixes to the neck of a standing person,
+ *   and the performance and its solver go.
  * @returns The displayed neck and the recorded cape at {@link SECOND}, which
  *   the recipient's vertices must match, and a writer per format.
  */

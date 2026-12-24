@@ -30,6 +30,10 @@ import { M_AVERAGE } from "../../internal/people/M_AVERAGE";
  * 4. A second `save` to the same destination is refused. `open` after an
  *    installed package or an authored file changed still plays the take and
  *    names the change.
+ *
+ * @todo Waits for `AutoMovieHostMotionTake` to branch a scene that names a staging: a
+ *   branch names a performer, its action and further actions. Then the source declares
+ *   a staging whose tail differs, and the performance goes.
  */
 export async function test_e2e_motion_take_save_open_branch(): Promise<void> {
   const ORIGINAL: string = "authoring/source.ts";

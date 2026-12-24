@@ -26,6 +26,9 @@ interface ISource {
  *
  * The scenes are content. Any id of the catalog can be named, and a changed
  * scene changes the input hash.
+ *
+ * @todo Waits for the gallery to give the stagings of its takes. Then this times them
+ *   through `measureStaging`, and `measurePerformance` goes.
  */
 export const scenes: IMotionWorkload<ISource> = {
   name: "scenes",

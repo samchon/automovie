@@ -32,6 +32,10 @@ const FILM = 0.005;
  *
  * A formation run also reports the background's own build and the refusal of a
  * group in which one member goes through another.
+ *
+ * @todo Waits for `render` to draw many staged people from one drawn body, near and
+ *   distant ones. Then the crowd is one staging of `createCast`, and the performance and
+ *   the formation of `StagedCrowdScenario` go.
  */
 export const stagedCrowd: IMotionWorkload<ISource> = {
   name: "staged-crowd",
