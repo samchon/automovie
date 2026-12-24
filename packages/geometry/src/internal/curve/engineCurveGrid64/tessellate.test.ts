@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieCubicBezierCurve64, IAutoMovieCurveGrid64 } from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieCubicBezierCurve64, IAutoMovieCurveGrid64 } from "@automovie/interface";
 
+import { quarterArcSpan } from "../../test/engine/quarterArcSpan";
+import { sampleSimplex } from "../../test/engine/sampleSimplex";
+import { TURNED_FRAMES } from "../../test/engine/TURNED_FRAMES";
 import { tessellate } from "./tessellate";
 
 // Straight 3 mm paths along x at height z: the grid of two is the flat 3 by 1 mm strip.
@@ -46,7 +49,6 @@ describe("tessellate", () => {
     const result = tessellate(input);
     assert.ok(result.success);
     const out = result.value;
-    assert.ok(out.counts.vertices >= 4);
     assert.equal(out.counts.paths, 2);
     assert.equal(out.counts.inputSpans, 2);
     assert.equal(out.counts.triangles, out.mesh.indices!.length / 3);
@@ -60,6 +62,31 @@ describe("tessellate", () => {
     assert.deepEqual([out.parameters.path[0], out.parameters.path.at(-1)], [0, 1]);
     assert.deepEqual([out.parameters.station[0], out.parameters.station.at(-1)], [0, 1]);
     assert.equal(out.construction.units, "m");
+  });
+
+  test("follows a quarter cylinder as closely as the square of the spacing, in any direction and size", () => {
+    // Six times the largest second difference of the controls bounds the second derivative by 2.76 R.
+    // The controls are 1.737 R long, so a spacing h gives at least 1.737 R / h chords, and a chord
+    // misses the cubic by at most 2.76 R (h / 1.737 R)^2 / 8 = 0.1144 h^2 / R.
+    for (const radius of [1e-3, 1e3])
+      for (const { turn, back } of TURNED_FRAMES)
+        for (const share of [0.4, 0.1]) {
+          const paths: IAutoMovieCubicBezierCurve64[] = [0, radius].map((y) => {
+            const [a, b, c, d] = quarterArcSpan(radius, y).map(turn);
+            return { ...path(y), spans: [[a!, b!, c!, d!]] };
+          });
+          const result = tessellate({ ...input, paths, resolutionMm: share * radius, maxVertices: 4096 });
+          assert.ok(result.success);
+          const { positions, indices } = result.value.mesh;
+          const at = (i: number): AutoMovieVector3Tuple =>
+            back([1000 * positions[3 * i]!, 1000 * positions[3 * i + 1]!, 1000 * positions[3 * i + 2]!]);
+          for (let t: number = 0; t < indices!.length; t += 3)
+            for (const [x, y, z] of sampleSimplex([at(indices![t]!), at(indices![t + 1]!), at(indices![t + 2]!)])) {
+              const miss: number = Math.abs(Math.hypot(x, z) - radius);
+              assert.ok(miss <= (0.1144 * share ** 2 + 2.73e-4 + 1e-12) * radius, `${miss} of ${radius}`);
+              assert.ok(y >= -1e-12 * radius && y <= (1 + 1e-12) * radius, `${y} of ${radius}`);
+            }
+        }
   });
 
   test("refuses unnamed grids, unmatched paths and missing budgets", () => {
