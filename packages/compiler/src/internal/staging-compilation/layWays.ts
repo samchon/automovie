@@ -9,6 +9,7 @@ import type {
   IAutoMovieResolvedReads,
   IAutoMovieResolvedStaging,
   IAutoMovieResolvedStatement,
+  IAutoMovieRigSolid,
   IAutoMovieRigSurface,
   IAutoMovieRigidTransform,
   IAutoMovieStagingResult,
@@ -23,10 +24,12 @@ import type { IPasses } from "./IPasses";
 import type { IWay } from "./IWay";
 import { findingsOf } from "./findingsOf";
 import { freeWay } from "./freeWay";
+import { heightsOfWay } from "./heightsOfWay";
 import { limitTrack } from "./limitTrack";
 import { limitWay } from "./limitWay";
 import { placeAtStart } from "./placeAtStart";
 import { placeFinding } from "./placeFinding";
+import { relativeTo } from "./relativeTo";
 import { slopeOnWay } from "./slopeOnWay";
 import { timeWay } from "./timeWay";
 import { unitOf } from "./unitOf";
@@ -122,13 +125,18 @@ function layWay(
     in: within,
     course: {
       type: "course",
-      course: leads && whole.type === "points"
-        ? { ...whole, points: whole.points.slice(1) }
-        : whole,
+      ...heightsOfWay(
+        { passes, staging },
+        leads && whole.type === "points"
+          ? { ...whole, points: whole.points.slice(1) }
+          : whole,
+        frame,
+        within,
+        start.value.at.position,
+      ),
       start: start.value,
       seconds: null,
-      surface: surfaceOf(staging, whole, within),
-      heights: null,
+      ...surfaceOf(staging, whole, within),
     },
     moments: all
       ? Int32Array.from(stated.map((moment) => moment ?? resolved.to))
@@ -270,14 +278,28 @@ function momentsOf(
     : resolved.moments[next++]!));
 }
 
+/** The surface that carries a course, and the solid that it names, in the frame of the course. */
 function surfaceOf(
   staging: IAutoMovieResolvedStaging,
   course: Course,
   on: IAutoMovieResolvedFrame,
-): IAutoMovieRigSurface | null {
+): Pick<AutoMovieKinematicsPathLaying.ICourse, "surface" | "solid"> {
   if (course.type !== "surface" || on.type !== "fixed" || on.site === -1)
-    return null;
-  return (staging.bodies[on.body]!.rig.rig.sites ?? [])[on.site]!.surface;
+    return { surface: null };
+  const { rig } = staging.bodies[on.body]!.rig;
+  const surface: IAutoMovieRigSurface = rig.sites![on.site]!.surface;
+  const solid: IAutoMovieRigSolid | undefined = surface.type === "solid"
+    ? rig.links
+        .flatMap(({ solids }) => solids)
+        .find(({ id }) => id === surface.solid)
+    : undefined;
+  if (solid === undefined) return { surface };
+  return {
+    surface,
+    solid: solid.kind === "terrain"
+      ? solid
+      : { ...solid, transform: relativeTo(on.transform, solid.transform) },
+  };
 }
 
 function isLimited(track: AutoMovieKinematicsPathTiming.ITrack): boolean {
