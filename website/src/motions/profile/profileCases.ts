@@ -18,6 +18,7 @@ import { humanPlan } from "./human/stage";
 import { profileActingFixtures } from "./profileActingFixtures";
 import { profileActivityFixtures } from "./profileActivityFixtures";
 import { profileFixtures } from "./profileFixtures";
+import { PROFILE_MOTION_TRACKS } from "./PROFILE_MOTION_TRACKS";
 import { profileMotionTracks } from "./profileMotionTracks";
 import { type IProfileJob, serveProfile } from "./profileServe";
 import { profileSportPlans } from "./profileSportPlans";
@@ -143,14 +144,14 @@ function inventory(): IProfileJob[] {
     jobs.push({ id: "entity:" + id, motions: [name], fps: FILM_FPS, composition: null, prepare });
   }
   // Keep each shared SDK workload inside one preparation and sampling clock.
-  function sdk(id: string, motions: string[], prepare: NonNullable<IProfileJob["prepare"]>, actionCount?: number): void {
+  function sdk(id: string, motions: readonly string[], prepare: NonNullable<IProfileJob["prepare"]>, actionCount?: number): void {
     for (const name of motions) covered.add(name);
     jobs.push({
-      id, motions, fps: FILM_FPS, composition: null, prepare,
+      id, motions: [...motions], fps: FILM_FPS, composition: null, prepare,
       ...(actionCount === undefined ? {} : { actionCount }),
     });
   }
-  sdk("archive:walk", ["AutoMovieCompilerMotion.query.record", "AutoMovieCompilerMotion.query.replay"], profileMotionTracks);
+  sdk("archive:walk", PROFILE_MOTION_TRACKS, profileMotionTracks);
   for (const { id, motions, prepare, actionCount } of profileCompilerFixtures)
     sdk(id, motions, prepare, actionCount);
   for (const name of [
