@@ -8,6 +8,7 @@ import { assertNear } from "../../internal/test/staging/assertNear";
 import { distanceOf } from "../../internal/test/staging/distanceOf";
 import { onPart } from "../../internal/test/staging/onPart";
 import { placeBox } from "../../internal/test/staging/placeBox";
+import { placeReacher } from "../../internal/test/staging/placeReacher";
 import { placeWalker } from "../../internal/test/staging/placeWalker";
 import { playActs } from "../../internal/test/staging/playActs";
 import { walkerHips } from "../../internal/test/staging/walkerHips";
@@ -47,7 +48,7 @@ describe("A body that goes from place to place", (): void => {
         }])),
         carrier: {
           pace: { type: "even", ramp: 0 },
-          course: { type: "points", frame: onPart("walker"), in: { type: "world" }, points: [{ place: { x: 0, y: HEIGHT, z: 0 } }, { place: { x: 0, y: HEIGHT, z: last * STRIDE } }], attitude: { type: "keyed", keys: [{ at: STAGE_START, rotation: STILL }] } },
+          course: { type: "points", frame: onPart("walker"), in: { type: "world" }, points: [{ place: { x: 0, y: HEIGHT, z: last * STRIDE } }], attitude: { type: "along", axis: { x: 0, y: 0, z: 1 }, upright: { x: 0, y: 1, z: 0 } } },
         },
       })],
     });
@@ -63,6 +64,27 @@ describe("A body that goes from place to place", (): void => {
         if (swing < 2.4) assert.ok(played.frame("walker", `foot${leg}`, swing).position.y > 0.005, `foot ${leg} drags at ${swing}`);
       }
     });
+  });
+
+  test("a stand that begins late in a pass lasts into the next one", (): void => {
+    const place: IAutoMovieVector3 = { x: 0, y: 0.6, z: 0.65 };
+    const table: IAutoMovieStagingBody = placeBox({ id: "table", half: { x: 0.4, y: 0.3, z: 0.2 }, mass: null, at: { ...place, y: 0.3 } });
+    const played = playActs({
+      seconds: 3.5, bodies: [table, placeReacher({ id: "arm", length: 0.5, at: { x: 0, y: 0, z: 0 } })],
+      statements: [AutoMovieMotionPassage.steps({
+        id: "taps", location, from: STAGE_START, period: { least: 1, most: 1 }, count: 3, balanced: [], shift: null, beside: [], carrier: null,
+        ends: [{
+          id: "tip", phase: 0, limb: null,
+          contacts: [{
+            a: onPart("table", "top"), b: onPart("arm", "tip"), from: 0.8, to: 1.2, begin: { over: 0, clear: 0.03 }, end: { over: 0, clear: 0.03 },
+            hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } },
+          }],
+        }],
+      })],
+    });
+    assertNear(played.second("taps/end"), 3, "end");
+    for (const second of [0.8, 1, 1.19, 1.8, 2, 2.19, 2.8, 2.99]) assertNear(distanceOf(played.frame("arm", "tip", second).position, place), 0, `tip at ${second}`);
+    for (const second of [1.5, 2.5]) assert.ok(played.frame("arm", "tip", second).position.y > place.y + 0.005, `the tip is lifted at ${second}`);
   });
 
   test("the time in the air gives the height of a jump", (): void => {
@@ -120,7 +142,8 @@ describe("A body that goes from place to place", (): void => {
         id: "rides", location, from: STAGE_START, seats: [{ a: onPart("cart", "top"), b: onPart("rider", "bottom") }], lasts: null, pose: NO_POSE,
         carrier: {
           pace: { type: "eased" },
-          course: { type: "points", frame: onPart("cart"), in: { type: "world" }, points: [{ place: { x: 0, y: 0.1, z: 0 } }, { place: { x: 0.5, y: 0.1, z: 1 } }], attitude: { type: "keyed", keys: [{ at: STAGE_START, rotation: STILL }] } },
+          // The way leads aside by half of what it leads ahead, and the cart keeps facing ahead.
+          course: { type: "points", frame: onPart("cart"), in: { type: "world" }, points: [{ place: { x: 0.5, y: 0.1, z: 1 } }], attitude: { type: "along", axis: { x: Math.sqrt(0.2), y: 0, z: Math.sqrt(0.8) }, upright: { x: 0, y: 1, z: 0 } } },
         },
       })],
     });

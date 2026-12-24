@@ -19,7 +19,6 @@ import { edge } from "../../internal/statement/edge";
 import { lasts } from "../../internal/statement/lasts";
 import { located } from "../../internal/statement/located";
 import { meets } from "../../internal/statement/meets";
-import { shareOf } from "../../internal/statement/shareOf";
 import { stated } from "../../internal/statement/stated";
 import { valued } from "../../internal/statement/valued";
 import type { AutoMovieMotionWhen } from "../act/AutoMovieMotionWhen";
@@ -198,8 +197,10 @@ export namespace AutoMovieMotionPosture {
           phase, symmetries,
           statements: located(location, [stated({
             type: "base" as const, id: `voice${index}`, body, pace, ramp,
-            during: during(shareOf("pass", 0), shareOf("pass", 1)),
-            keys: keys.map(({ share, values }: IGroove.IKey) => ({ at: shareOf("pass", share), values })),
+            during: during(edge("pass", "begin"), edge("pass", "end")),
+            keys: keys.map(({ share, values }: IGroove.IKey) => ({
+              at: { type: "between" as const, from: edge("pass", "begin"), to: edge("pass", "end"), share }, values,
+            })),
           })]),
         })),
       }],

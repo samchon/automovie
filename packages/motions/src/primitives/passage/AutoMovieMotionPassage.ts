@@ -134,7 +134,12 @@ export namespace AutoMovieMotionPassage {
     export namespace ILimb {
       /** Values at a share of the pass. */
       export interface IKey {
-        /** The share. */
+        /**
+         * The share.
+         *
+         * @minimum 0
+         * @maximum 1
+         */
         readonly share: number;
 
         /**
@@ -165,7 +170,11 @@ export namespace AutoMovieMotionPassage {
           // A pass is a scope of its own, so what the author named lies one further out.
           members: outward(ends).map(({ id, phase, symmetries, contacts, limb }: ISteps.IEnd) => stated({
             phase, symmetries,
-            statements: located(location, [...contacts.map((stand: ISteps.IStand, index: number): StatementDraft => standing(`${id}${index}`, stand)), ...(limb === null ? [] : [swung(id, limb)])]),
+            statements: located(location, [
+              ...(contacts.every(({ from, to }: ISteps.IStand): boolean => from <= 1 && to <= 1) ? [] : [after(passedBy(id), edge("pass", "end"), 0)]),
+              ...contacts.map((stand: ISteps.IStand, index: number): StatementDraft => standing(id, index, stand)),
+              ...(limb === null ? [] : [swung(id, limb)]),
+            ]),
           })),
         }),
         ...beside.map(({ from, to, a, b, ...join }: IContact, index: number): StatementDraft => joined(`beside${index}`, during(from, to), a, facing(b), join)),
@@ -327,8 +336,13 @@ export namespace AutoMovieMotionPassage {
     });
   }
 
-  function standing(id: string, { from, to, a, b, ...join }: ISteps.IStand): StatementDraft {
-    return joined(id, during(shareOf("pass", from), shareOf("pass", to)), a, facing(b), join);
+  function standing(end: string, index: number, { from, to, a, b, ...join }: ISteps.IStand): StatementDraft {
+    return joined(`${end}${index}`, during(shareOf("pass", from, passedBy(end)), shareOf("pass", to, passedBy(end))), a, facing(b), join);
+  }
+
+  /** Id of the instant at which the present pass of an end is over. All ends share one scope. */
+  function passedBy(end: string): string {
+    return `${end}Passed`;
   }
 
   function swung(id: string, { body, keys, pace }: ISteps.ILimb): StatementDraft {
@@ -336,8 +350,8 @@ export namespace AutoMovieMotionPassage {
     const last: ISteps.ILimb.IKey = keys[keys.length - 1] ?? first;
     return {
       type: "base", id: `${id}Limb`, body, pace,
-      during: during(shareOf("pass", first.share), shareOf("pass", last.share)),
-      keys: keys.map(({ share, values }: ISteps.ILimb.IKey) => ({ at: shareOf("pass", share), values })),
+      during: during(shareOf("pass", first.share, passedBy(id)), shareOf("pass", last.share, passedBy(id))),
+      keys: keys.map(({ share, values }: ISteps.ILimb.IKey) => ({ at: shareOf("pass", share, passedBy(id)), values })),
     };
   }
 
