@@ -12,7 +12,7 @@ description: Verifies geometric laws, numerical certificates, query correctness,
 - Test each [certified sign](../numerics/SKILL.md#certify-a-sign) on adjacent binary64 values on both sides of its threshold, signed zeros, extreme exponents and degenerate inputs such as collinear, coincident and tangent configurations, and compare it with exact dyadic evaluation or exhaustive small cases. Test every other value to the tolerance of its consumer.
 - Reuse a rejected join's indices in a later join and require no surviving vertex, seam or extreme. Mirror a construction and require preserved winding, orientation and chart provenance.
 - Test each joint-hierarchy operation on hierarchies that differ in joint count, segment lengths, axes and limits. Rename the joints and require the same values.
-- Test spatial queries on separated, touching and penetrating pairs.
+- Test spatial queries on separated, touching and penetrating pairs, a degenerate simplex and a search that does not converge. Require of the last one the best separation it reached together with that fact.
 - Test model and environment queries against boundary dimensions, coupled constraints, missing references and impossible placements. Require the rest of the model beside each finding.
 - Move a parent without changing the model. Require child placements and clearances to follow it and findings to disappear when the obstruction leaves.
 - Relocate a solid and compare each consumer's rebuilt result. The weight used in a normalization can stay equal while the first moment changes.
