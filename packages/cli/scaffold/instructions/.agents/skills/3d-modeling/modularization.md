@@ -1,20 +1,14 @@
 # Modularization
 
-Use the same part and group structure for every source.
-
 ## Parts and groups
 
-Name parts by how the object is assembled and moves. Let each part own its shape and each group reference its members.
-
-A group's frame is its subtree's physical pivot, and its rotation limit the subtree's range of motion. Drive linked branches from one declared parameter. Transform rigid members and [rig](rigging.md) deforming members.
+Name parts by how the object is assembled and moves. Let each part own its shape and each group reference its members. A group's frame is its subtree's physical pivot, and its rotation limit the subtree's range of motion. Drive linked branches from one declared parameter. Transform rigid members and [rig](rigging.md) deforming members.
 
 ## Frames and connections
 
 Place members in their parent's frame. Keep one unit and frame inside each declaration, and convert at a named boundary.
 
-Define each shared connection with its continuity, contact or clearance once, and have both parts consume it.
-
-Match boundaries by direction and ordered landmarks. Compare lengths between successive marks, because equal totals can hide a reversed or shifted seam. When one side gathers, map both runs to the join and retain their separate rest lengths.
+Define each shared connection with its continuity, contact or clearance once, and have both parts consume it. Match boundaries by direction and ordered landmarks, and compare lengths between successive marks, because equal totals can hide a reversed or shifted seam. When one side gathers, map both runs to the join and retain their separate rest lengths.
 
 ## Surface correspondence
 
@@ -28,8 +22,6 @@ Recheck attachments after a topology change. Equal vertex counts and coincident 
 
 ## Source modules
 
-Include the dimensions, frames and placements of a part or group in its [generating definition](crafting/construction.md#generating-definition). Reuse it for repetition and reflection. Derive dependent geometry, attachments and diagnostics from their owners.
-
-Map logical parts to source controls, generating subdomains and charts without duplicating geometry. Use one binding and material coordinate field across sewn boundaries. Touching parts may keep separate sheets.
+Include the dimensions, frames and placements of a part or group in its [generating definition](crafting/construction.md#generating-definition), and reuse it for repetition and reflection. Use one binding and material coordinate field across sewn boundaries. Touching parts may keep separate sheets.
 
 Propagate each edit to everything that depends on it and to nothing else. Regenerate affected bindings on shape or chart edits, and inverse binds on joint or rest-frame edits. Keep unaffected bone identities on repartition.
