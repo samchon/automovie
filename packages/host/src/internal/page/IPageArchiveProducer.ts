@@ -10,6 +10,12 @@ export interface IPageArchiveProducer {
   readonly prepares: string;
 
   /**
+   * Name of the module beside this one that makes an archive from a resolved
+   * input alone. Absent when every request has to name an entry.
+   */
+  readonly entry?: string;
+
+  /**
    * Whether the metadata of its archives names the producer. An archive of
    * another producer is then refused.
    */

@@ -2,12 +2,11 @@ import type {
   AutoMovieCompilerFindingKind,
   IAutoMovieCompilerFinding,
   IAutoMovieDeclaration,
-  IAutoMovieModelProducts,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { AutoMovieCompiler } from "../../AutoMovieCompiler";
-import type { IAutoMovieCompilerEdit, IAutoMovieCompilerPin, IAutoMovieCompilerSkinRequest } from "../../session";
+import type { IAutoMovieCompilerEdit, IAutoMovieCompilerJobRequest, IAutoMovieCompilerPin } from "../../session";
 import type { ISession } from "./ISession";
 import type { IView } from "./IView";
 import { createSession } from "./createSession";
@@ -91,15 +90,15 @@ export abstract class AutoMovieCompilerModule {
     return this.session.pin(this.entry);
   }
 
-  /** Verify and share a skin preparation. Each caller owns its returned bytes. */
-  public prepareSkin(
-    request: IAutoMovieCompilerSkinRequest,
+  /** Make a heavy result outside the session, or take it from the store. Each caller owns its bytes. */
+  public runJob(
+    request: IAutoMovieCompilerJobRequest,
   ): Promise<IAutoMovieResult<
-    IAutoMovieModelProducts.ISkinArchive,
-    IAutoMovieCompilerFinding<"build" | "spawn" | "timeout" | "exit" | "report" | "storage" | "stale" | "archive">,
+    IAutoMovieCompilerJobRequest.IResult,
+    IAutoMovieCompilerFinding<IAutoMovieCompilerJobRequest.FindingKind>,
     null
   >> {
-    return this.session.prepareSkin(this.entry, request);
+    return this.session.runJob(this.entry, request);
   }
 
   /**

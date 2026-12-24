@@ -7,7 +7,7 @@ import { AutoMovieCompilerStaging } from "./AutoMovieCompilerStaging";
 import { AutoMovieCompilerFilm } from "./AutoMovieCompilerFilm";
 import { decode, digest, encode } from "./internal/content";
 import { AutoMovieCompilerModule } from "./internal/session";
-import { skinAddress } from "./internal/skin/skinAddress";
+import { jobAddress } from "./internal/job/jobAddress";
 import { refresh } from "./internal/bundle/refresh";
 import type {
   IAutoMovieCompilerBundle,
@@ -43,9 +43,9 @@ export class AutoMovieCompiler extends AutoMovieCompilerModule {
     super(props);
   }
 
-  /** Address a prepared archive by its input identity and the SDK that produces it. */
-  public static skinAddress(identity: string, sdkIdentity: string): string {
-    return skinAddress(identity, sdkIdentity);
+  /** Address the result of a job by its name, its input identity and the SDK that makes it. */
+  public static jobAddress(name: string, identity: string, sdkIdentity: string): string {
+    return jobAddress(name, identity, sdkIdentity);
   }
 
   /** Compute the canonical SHA-256 digest of plain compiler data, preserving -0 and typed arrays. */

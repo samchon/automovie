@@ -14,8 +14,8 @@ import type { IAutoMovieCompilerPin } from "../../session";
 import type { IBinding } from "../records/IBinding";
 import type { IDatabase } from "../records/IDatabase";
 import type { ISourcePin } from "../records/ISourcePin";
+import { createJobQueue } from "../job/createJobQueue";
 import { createDatabase } from "../records/createDatabase";
-import { prepareSkin } from "../skin/prepareSkin";
 import type { IServices } from "./IServices";
 import type { ISession } from "./ISession";
 import type { IView } from "./IView";
@@ -91,6 +91,6 @@ export function createSession(props: AutoMovieCompiler.IProps, services: IServic
     database,
     open: (entry: string): IView => bind(database.bind(entry, [])),
     pin,
-    prepareSkin: prepareSkin(database),
+    runJob: createJobQueue(database),
   };
 }
