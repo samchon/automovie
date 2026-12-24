@@ -6,8 +6,10 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRitualProps } from "../../models/props/household/AutoMovieArchetypeRitualProps";
+import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
+import { statedLimits } from "../authored-measures/statedLimits";
 import { touching } from "../contact-surfaces/touching";
 import { RITUAL_PROPS_BANDS } from "./RITUAL_PROPS_BANDS";
 import { RITUAL_PROPS_OPTIONS } from "./RITUAL_PROPS_OPTIONS";
@@ -26,11 +28,18 @@ const TASSELS: number = 24;
 const TASSEL: number = 0.6;
 const FRINGE: number = 0.03;
 
+/** Why the size that the places share is above zero. */
+const SPREAD = {
+  zoneWidth: "Each zone holds a contact across the mat.",
+  zoneDepth: "Each zone holds a contact along the mat.",
+} as const;
+
 /**
  * A rectangular mat with a border and a pointed arch woven toward its `+Z` end
  * and a row of tassels on both ends.
  *
  * The weave is drawn flush on the mat's top, so the whole top is one flat face.
+ * A place on it stands only where its author states how far in it lies.
  */
 export function createPrayerMat(
   params: AutoMovieArchetypeRitualProps.IPrayerMatParams,
@@ -119,10 +128,14 @@ export function createPrayerMat(
     },
     child: { part: name },
   });
-  const zone = (
-    name: "kneeZone" | "palmZone" | "foreheadZone",
-    distance: "kneeDistance" | "palmDistance" | "foreheadDistance",
-  ): Node<IAutoMovieModelSite<Affordance>> => ({
+  const zones = (
+    [
+      { name: "kneeZone", distance: "kneeDistance", reason: "The knee zone lies on the mat." },
+      { name: "palmZone", distance: "palmDistance", reason: "The palm zone lies on the mat." },
+      { name: "foreheadZone", distance: "foreheadDistance", reason: "The forehead zone lies on the mat." },
+    ] as const
+  ).filter(({ distance }) => fixed[distance] !== undefined);
+  const zone = ({ name, distance }: (typeof zones)[number]): Node<IAutoMovieModelSite<Affordance>> => ({
     id: name,
     kind: "surface",
     direction: "normal",
@@ -148,7 +161,25 @@ export function createPrayerMat(
       fixed,
       bands: RITUAL_PROPS_BANDS.prayerMat,
       choices: {
-        kind: { value: "prayerMat", options: RITUAL_PROPS_OPTIONS },
+        kind: {
+          value: "prayerMat",
+          options: {
+            ...RITUAL_PROPS_OPTIONS,
+            prayerMat: {
+              limits: {
+                ...RITUAL_PROPS_OPTIONS.prayerMat.limits,
+                ...statedLimits<Dimension>(fixed, RITUAL_PROPS_UNITS, {
+                  kneeDistance: "The knee zone lies ahead of the near end.",
+                  palmDistance: "The palm zone lies ahead of the near end.",
+                  foreheadDistance: "The forehead zone lies ahead of the near end.",
+                }),
+                ...(zones.length === 0
+                  ? statedLimits<Dimension>(fixed, RITUAL_PROPS_UNITS, SPREAD)
+                  : authoredLimits<Dimension>(RITUAL_PROPS_UNITS, SPREAD)),
+              },
+            },
+          },
+        },
       },
       constraints: [
         {
@@ -156,31 +187,15 @@ export function createPrayerMat(
           minimum: 0,
           reason: "The mat runs longer than it is wide.",
         },
-        {
-          terms: { kneeDistance: 1, zoneDepth: -0.5 },
-          minimum: 0,
-          reason: "The knee zone lies on the mat.",
-        },
-        {
-          terms: { palmDistance: 1, kneeDistance: -1 },
-          minimum: 0,
-          reason: "The palms rest beyond the knees.",
-        },
-        {
-          terms: { foreheadDistance: 1, palmDistance: -1 },
-          minimum: 0,
-          reason: "The forehead rests beyond the palms.",
-        },
-        {
-          terms: { length: 1, foreheadDistance: -1, zoneDepth: -0.5 },
-          minimum: 0,
-          reason: "The forehead zone lies on the mat.",
-        },
-        {
+        ...zones.flatMap(({ distance, reason }) => [
+          { terms: { [distance]: 1, zoneDepth: -0.5 }, minimum: 0, reason },
+          { terms: { length: 1, [distance]: -1, zoneDepth: -0.5 }, minimum: 0, reason },
+        ]),
+        ...(zones.length === 0 ? [] : [{
           terms: { width: 1, zoneWidth: -1 },
           minimum: 0,
           reason: "The zones lie within the mat's width.",
-        },
+        }]),
       ],
     },
     parts: [
@@ -213,9 +228,16 @@ export function createPrayerMat(
       hem("fringeFar", 1),
     ],
     sites: touching([
-      zone("kneeZone", "kneeDistance"),
-      zone("palmZone", "palmDistance"),
-      zone("foreheadZone", "foreheadDistance"),
+      {
+        id: "top",
+        kind: "surface",
+        direction: "normal",
+        symmetry: "none",
+        at: { part: "mat", align: { y: "max" } },
+        width,
+        depth: length,
+      },
+      ...zones.map(zone),
     ]),
     stands: true,
     physics: { mass, material: "fabric" },

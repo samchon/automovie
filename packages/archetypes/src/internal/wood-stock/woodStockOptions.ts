@@ -20,14 +20,18 @@ export function woodStockOptions(
 > {
   return {
     board: {
-      limits: authoredLimits<Dimension>(WOOD_STOCK_UNITS, {
-        length: "The tape runs along the board.",
-        width: "The saw crosses the board.",
-        thickness: "The board is a plank.",
-        cut: "The line lies in from the measured end.",
-        hold: "The hand holds the board in from the measured end.",
-        mass: "The board weighs something.",
-      }),
+      limits: {
+        ...authoredLimits<Dimension>(WOOD_STOCK_UNITS, {
+          length: "The tape runs along the board.",
+          width: "The saw crosses the board.",
+          thickness: "The board is a plank.",
+          mass: "The board weighs something.",
+        }),
+        ...statedLimits<Dimension>(fixed, WOOD_STOCK_UNITS, {
+          cut: "The line lies in from the measured end.",
+          hold: "The hand holds the board in from the measured end.",
+        }),
+      },
     },
     sawhorse: {
       limits: {

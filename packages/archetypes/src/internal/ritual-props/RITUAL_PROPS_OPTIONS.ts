@@ -23,14 +23,9 @@ export const RITUAL_PROPS_OPTIONS: Readonly<
   },
   prayerMat: {
     limits: authoredLimits(RITUAL_PROPS_UNITS, {
-      width: "The mat holds both knees side by side.",
-      length: "The mat reaches from the feet past the forehead.",
+      width: "The mat is a rectangle.",
+      length: "The mat is a rectangle.",
       thickness: "The mat is a woven sheet.",
-      kneeDistance: "The knees rest ahead of the near end.",
-      palmDistance: "The palms rest ahead of the near end.",
-      foreheadDistance: "The forehead rests ahead of the near end.",
-      zoneWidth: "Each zone holds a contact across the mat.",
-      zoneDepth: "Each zone holds a contact along the mat.",
       mass: "The mat weighs something.",
     }),
   },

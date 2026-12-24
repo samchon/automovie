@@ -12,7 +12,10 @@ import { woodStockOptions } from "./woodStockOptions";
 type Affordance = AutoMovieArchetypeWoodStock.Affordance;
 type Dimension = AutoMovieArchetypeWoodStock.Dimension;
 
-/** A plank lying flat along X, measured from its `+X` end. */
+/**
+ * A plank lying flat along X, measured from its `+X` end. The line to cut and the
+ * place to hold stand only where their author states how far in they lie.
+ */
 export function createBoard(
   params: AutoMovieArchetypeWoodStock.IBoardParams,
   seed?: number,
@@ -39,7 +42,13 @@ export function createBoard(
     width,
     depth: thickness,
   });
-  const inward = (name: "cutLine" | "hold", from: "cut" | "hold") =>
+  const places = (
+    [
+      { name: "cutLine", from: "cut", reason: "The line lies on the board." },
+      { name: "hold", from: "hold", reason: "The hand holds the board itself." },
+    ] as const
+  ).filter(({ from }) => fixed[from] !== undefined);
+  const inward = ({ name, from }: (typeof places)[number]) =>
     ({
       id: name,
       kind: "surface",
@@ -63,18 +72,11 @@ export function createBoard(
       seed,
       fixed,
       choices: { kind: { value: "board", options: woodStockOptions(fixed) } },
-      constraints: [
-        {
-          terms: { length: 1, cut: -1 },
-          minimum: 0,
-          reason: "The line lies on the board.",
-        },
-        {
-          terms: { length: 1, hold: -1 },
-          minimum: 0,
-          reason: "The hand holds the board itself.",
-        },
-      ],
+      constraints: places.map(({ from, reason }) => ({
+        terms: { length: 1, [from]: -1 },
+        minimum: 0,
+        reason,
+      })),
     },
     parts: [
       {
@@ -102,8 +104,7 @@ export function createBoard(
       },
       end("measureEnd", 1),
       end("farEnd", -1),
-      inward("cutLine", "cut"),
-      inward("hold", "hold"),
+      ...places.map(inward),
       {
         id: "edge",
         kind: "handle",

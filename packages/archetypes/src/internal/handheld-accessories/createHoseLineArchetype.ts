@@ -272,6 +272,16 @@ export function createHoseLineArchetype(
         length: bailWidth,
       },
       {
+        id: "run",
+        kind: "handle",
+        symmetry: "round",
+        at: { part: null, offset: { z: scaled(0.5, turn) }, facing: level },
+        rides: "flexPitch",
+        grip: "power",
+        aperture: outer,
+        length: turn,
+      },
+      {
         id: "backup",
         kind: "handle",
         symmetry: "round",

@@ -113,6 +113,20 @@ export function createCanoePaddleArchetype(
     ],
     sites: touching([
       {
+        id: "shaft",
+        kind: "handle",
+        symmetry: "round",
+        at: {
+          part: "shaft",
+          align: { y: "center" },
+          axes: "model",
+          facing: { out: { x: 0, y: 1, z: 0 } },
+        },
+        grip: "power",
+        aperture: own("shaftDiameter"),
+        length: difference(top, shoulder),
+      },
+      {
         id: "shaftGrip",
         kind: "handle",
         symmetry: "round",

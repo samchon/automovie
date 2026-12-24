@@ -403,6 +403,12 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
       apart("tip", "nozzle", "z", { equals: -0.2 }),
       apart("tip", "bail", "z", { equals: -0.08 }),
       apart("tip", "backup", "z", { equals: -1.25 }),
+      {
+        name: "hands may take the hose anywhere along its run",
+        read: { type: "size", site: "run", of: "length" },
+        equals: { read: { type: "extent", parts: ["hose"], along: "z" } },
+        within: 1e-9,
+      },
     ],
   },
   "implement-hose-line-flowing": {

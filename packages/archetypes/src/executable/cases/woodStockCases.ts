@@ -103,6 +103,20 @@ export const woodStockCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "wood-stock-board-without-places": {
+    create: () => {
+      const { length, width, thickness, mass } = REFERENCE.board;
+      return AutoMovieArchetypeWoodStock.create({
+        location: { file: FILE, line: 95, column: 14 },
+        kind: "board",
+        length,
+        width,
+        thickness,
+        mass,
+      });
+    },
+    promises: [MASS_PROMISE, facingPromise("measureEnd", "x", 0)],
+  },
   ...faultyCases(board, {
     "wood-stock-board-cut-beyond": [
       { cut: 1.3 },

@@ -11,6 +11,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { statedOrPublished } from "../authored-measures/statedOrPublished";
+import { sum } from "../authored-measures/sum";
 import { withReference } from "../authored-measures/withReference";
 import { touching } from "../contact-surfaces/touching";
 import { KAYAK_PADDLE_BANDS } from "./KAYAK_PADDLE_BANDS";
@@ -69,6 +70,8 @@ export function createKayakPaddleArchetype(
   const length: Expr = own("length");
   const diameter: Expr = own("shaftDiameter");
   const shoulder: Expr = difference(scaled(0.5, length), own("bladeLength"));
+  /** The ferrule's end from the paddle's middle. */
+  const sleeve: Expr = scaled(0.5, own("ferruleLength"));
   const at = (x: Expr): Anchor => ({ part: null, offset: { x } });
   const sides = [
     ["left", 1],
@@ -134,6 +137,25 @@ export function createKayakPaddleArchetype(
         IAutoMovieModelSite<Affordance>,
         Dimension
       >[] => [
+        {
+          // From the ferrule's end out to the blade.
+          id: `${side}Shaft`,
+          kind: "handle",
+          symmetry: "round",
+          at: {
+            part: `${side}-shaft`,
+            align: { y: "min" },
+            axes: "model",
+            offset: { x: scaled(0.5 * sign, sum(shoulder, sleeve)) },
+            facing: {
+              out: { x: 0, y: 1, z: 0 },
+              along: { x: -sign, y: 0, z: 0 },
+            },
+          },
+          grip: "power",
+          aperture: diameter,
+          length: difference(shoulder, sleeve),
+        },
         {
           id: `${side}Grip`,
           kind: "handle",

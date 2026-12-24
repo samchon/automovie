@@ -166,12 +166,25 @@ export const ritualPropsCases: Readonly<Record<string, IArchetypeCase>> = {
   "ritual-props-prayer-mat-knees-off-the-mat": faulty(() =>
     mat({ kneeDistance: 0.05 }),
   ),
-  "ritual-props-prayer-mat-palms-before-knees": faulty(() =>
-    mat({ palmDistance: 0.3 }),
+  "ritual-props-prayer-mat-palms-off-the-mat": faulty(() =>
+    mat({ palmDistance: 1.12 }),
   ),
-  "ritual-props-prayer-mat-forehead-before-palms": faulty(() =>
-    mat({ foreheadDistance: 0.8 }),
-  ),
+  "ritual-props-prayer-mat-without-places": {
+    create: () =>
+      AutoMovieArchetypeRitualProps.create({
+        location: { file: FILE, line: 25, column: 3 },
+        kind: "prayerMat",
+        width: 0.9,
+        length: 1.4,
+        thickness: 0.01,
+        mass: 1.1,
+      }),
+    promises: [
+      RESTING_PROMISE,
+      spanPromise("z", "length", ["mat"]),
+      facingPromise("top", "y", 0),
+    ],
+  },
   "ritual-props-prayer-mat-forehead-off-the-mat": faulty(() =>
     mat({ foreheadDistance: 1.12 }),
   ),

@@ -149,6 +149,15 @@ export const paddleCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-9,
       },
       {
+        name: "a hand may take the shaft anywhere from the ferrule to the blade",
+        read: { type: "size", site: "leftShaft", of: "length" },
+        equals: {
+          read: { type: "extent", parts: ["left-shaft"], along: "x" },
+          plus: { read: { type: "dimension", id: "ferruleLength" }, times: -0.5 },
+        },
+        within: 1e-9,
+      },
+      {
         name: "each hand closes round the author's shaft",
         read: { type: "size", site: "rightGrip", of: "aperture" },
         equals: 0.024,
@@ -160,6 +169,12 @@ export const paddleCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => AutoMovieArchetypeCanoePaddle.create({ ...CANOE_PADDLE, length: 1.6, bladeLength: 0.56, bladeWidth: 0.15, gripSetback: 0.2, topGripLength: 0.09, mass: 0.6 }),
     promises: [
       stands("the blade tip ends the author's paddle", "bladeTip", "x", -0.8),
+      {
+        name: "a hand may take the shaft anywhere along it",
+        read: { type: "size", site: "shaft", of: "length" },
+        equals: { read: { type: "extent", parts: ["shaft"], along: "x" } },
+        within: 1e-9,
+      },
       {
         name: "the T-grip runs the author's length across the shaft",
         read: { type: "extent", parts: ["top-grip"], along: "z" },
