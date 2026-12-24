@@ -2,7 +2,7 @@ import type { IAutoMovieCompilerNode } from "../../compiler/IAutoMovieCompilerNo
 import type { IAutoMovieStagingStatement } from "../IAutoMovieStagingStatement";
 import type { IAutoMovieStagingInterval } from "../term/IAutoMovieStagingInterval";
 import type { IAutoMovieStagingPace } from "../term/IAutoMovieStagingPace";
-import type { IAutoMovieTolerance } from "../term/IAutoMovieTolerance";
+import type { IAutoMovieStagingTolerance } from "../term/IAutoMovieStagingTolerance";
 import type { IAutoMovieStagingCourse } from "./IAutoMovieStagingCourse";
 
 /**
@@ -27,5 +27,5 @@ export interface IAutoMovieStagingPath
   readonly pace: IAutoMovieStagingPace;
 
   /** Its own tolerance. An absent member is the staging's. */
-  readonly tolerance?: Partial<IAutoMovieTolerance>;
+  readonly tolerance?: IAutoMovieStagingTolerance;
 }

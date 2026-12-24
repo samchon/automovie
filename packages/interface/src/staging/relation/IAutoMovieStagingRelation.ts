@@ -5,7 +5,7 @@ import type { IAutoMovieFrameReference } from "../term/IAutoMovieFrameReference"
 import type { IAutoMovieStagingInterval } from "../term/IAutoMovieStagingInterval";
 import type { IAutoMovieStagingScalar } from "../term/IAutoMovieStagingScalar";
 import type { IAutoMovieStagingStiffness } from "../term/IAutoMovieStagingStiffness";
-import type { IAutoMovieTolerance } from "../term/IAutoMovieTolerance";
+import type { IAutoMovieStagingTolerance } from "../term/IAutoMovieStagingTolerance";
 import type { IAutoMovieStagingLoad } from "./IAutoMovieStagingLoad";
 import type { IAutoMovieStagingRelationEdge } from "./IAutoMovieStagingRelationEdge";
 
@@ -121,7 +121,7 @@ export interface IAutoMovieStagingRelation
   readonly cord?: IAutoMovieStagingRelation.ICord;
 
   /** Its own tolerance. An absent member is the staging's. */
-  readonly tolerance?: Partial<IAutoMovieTolerance>;
+  readonly tolerance?: IAutoMovieStagingTolerance;
 }
 export namespace IAutoMovieStagingRelation {
   /** A place along a cord that is held. */

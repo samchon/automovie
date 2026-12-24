@@ -40,4 +40,5 @@ export type * from "./IAutoMovieStagingScalar";
 export type * from "./IAutoMovieStagingStiffness";
 export type * from "./IAutoMovieStagingWindow";
 export type * from "./IAutoMovieSurfacePlace";
+export type * from "./IAutoMovieStagingTolerance";
 export type * from "./IAutoMovieTolerance";

@@ -3,7 +3,7 @@ import type { IAutoMovieStagingVelocity } from "../IAutoMovieStagingVelocity";
 import type { IAutoMovieDirections } from "../term/IAutoMovieDirections";
 import type { IAutoMovieFrameReference } from "../term/IAutoMovieFrameReference";
 import type { IAutoMovieStagingStiffness } from "../term/IAutoMovieStagingStiffness";
-import type { IAutoMovieTolerance } from "../term/IAutoMovieTolerance";
+import type { IAutoMovieStagingTolerance } from "../term/IAutoMovieStagingTolerance";
 
 /** A frame at a place, with an attitude or a speed. */
 export interface IAutoMovieStagingAimFrame {
@@ -44,7 +44,7 @@ export interface IAutoMovieStagingAimFrame {
   readonly stiffness?: IAutoMovieStagingStiffness;
 
   /** Its own tolerance. An absent member is the staging's. */
-  readonly tolerance?: Partial<IAutoMovieTolerance>;
+  readonly tolerance?: IAutoMovieStagingTolerance;
 
   /**
    * Greatest error of a wanted speed, metres per second. Required with
