@@ -12,7 +12,7 @@ Solve under [Solve and search](../../../../../.agents/skills/optimization/solvin
 
 ## Integrate
 
-Convert every physical limit to the substep's units. In a position-based solve, a multiplier stands for a force over the squared substep (Müller, Macklin, Chentanez, Jeschke and Kim 2020, §3.3).
+Convert every physical limit to the substep's units. In a position-based solve, the force is the multiplier divided by the squared substep, and a torque cap becomes an impulse cap when multiplied by the substep (Müller, Macklin, Chentanez, Jeschke and Kim 2020, §3.3).
 
 Advance coupled bodies, cloth, fluids and their contacts in one deterministic step schedule. Report an unresolved swept contact or inverted element instead of clipping or damping it.
 
