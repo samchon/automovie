@@ -308,7 +308,16 @@ export function prepareSkinCorrectives(
   }
 }
 
-/** The joint of the other side, or the joint itself on the midline. */
+/**
+ * The joint of the other side, or the joint itself on the midline.
+ *
+ * @todo Waits for the engine's one skin over joint identifiers, whose rig
+ *   declares its mirror in `IAutoMovieRigSymmetry`. The partner then comes from
+ *   that symmetry's `parts`, and the turn of the reflected pose from its plane
+ *   and the two rest frames, in place of the name and of the plane z = 0. Until
+ *   then every joint here is one of the named human bones, which carry their
+ *   side as a prefix.
+ */
 function opposite<Joint extends AutoMovieSkinJoint>(joint: Joint): Joint {
   return joint.replace(/^(left|right)/u, (side) => (side === "left" ? "right" : "left")) as Joint;
 }
