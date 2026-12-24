@@ -183,7 +183,7 @@ export function prepareHumanHairComb(
           path[at + 2]! += 0.45 * side * step;
           measure(path, at, step);
         }
-        const layer: number = Math.min(0.0035 + over * (crown - 0.0035) * (1 - 0.55 * t), RISE * k * step);
+        const layer: number = Math.min(0.0035 + over * crown * 0.55 * (1 - 0.55 * t), RISE * k * step);
         shell.clear(path, at, layer);
         rest(path, at, shell, layer);
         measure(path, at, step);
@@ -294,9 +294,10 @@ const STEEP: number = 0.9;
 
 /**
  * ESTIMATE: share of the breadth at which the lowest hair falls. The source's 0.76 leaves
- * the few hairs of the crown two centimetres clear of all others.
+ * the hair of the crown two centimetres clear of all others, and flat cards of it
+ * show as separate lines against the light.
  */
-const INNER: number = 0.92;
+const INNER: number = 0.96;
 
 /** ESTIMATE: angle over the head within which hair of the hairline rises to the outer layer, degrees. */
 const OUTER: number = 50;
