@@ -86,7 +86,7 @@ describe("openCaptureSession", () => {
         // A step that is not printed is heard as well.
         assert.equal(heard, 5);
         leave();
-        tell!({ type: "action", performer: "s01", act: "walk", milliseconds: 1 });
+        tell!({ type: "statement", staging: "s01", part: "rounds", address: null, milliseconds: 1 });
         assert.equal(heard, 5);
         throw new Error("draw timeout");
       });

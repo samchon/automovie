@@ -9,8 +9,8 @@ import { reportMotionFindings } from "./reportMotionFindings";
  *
  * A preparation that runs inside another one is timed on its own. Its time is
  * taken from the one around it, so all own times add up to the time of the
- * outermost ones. No line is marked unless the caller gives a budget. The work on a
- * staging is named by the staging, the path of its statement and the part of the work.
+ * outermost ones. No line is marked unless the caller gives a budget. Work is named by
+ * the staging, the path of its statement and the part of the work.
  *
  * @param write Receives each line.
  * @param budget Milliseconds of own time above which a line is marked.
@@ -30,10 +30,12 @@ export function observeDoctorPreparation(
   function observe(event: IAutoMoviePreparationHost.IEvent): void {
     if (event.type === "findings") {
       findings.push(event);
-    } else if (event.type !== "stage") {
-      const name: string = event.type === "action"
-        ? `${event.performer} ${event.act}`
-        : [event.staging, ...(event.address === null ? [] : [describeAddress(event.address)]), event.part].join(" ");
+    } else if (event.type === "statement") {
+      const name: string = [
+        event.staging,
+        ...(event.address === null ? [] : [describeAddress(event.address)]),
+        event.part,
+      ].join(" ");
       if (event.milliseconds === undefined) {
         open.push({ name, inner: 0 });
         return;

@@ -17,8 +17,8 @@ export async function runMotionBundle(
   host.__automovieMotionProgress = (
     event: IAutoMoviePreparationHost.IEvent,
   ): void => {
-    if (event.type === "action" && event.milliseconds === undefined)
-      console.error("prepare:", event.performer, event.act);
+    if (event.type === "statement" && event.milliseconds === undefined)
+      console.error("prepare:", event.staging, event.part);
     else if (event.type === "findings")
       reportMotionFindings(event.errors, write);
   };

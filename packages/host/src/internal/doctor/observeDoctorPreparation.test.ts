@@ -14,20 +14,10 @@ test("attributes nested work once, marks only own time over the given budget and
     150,
   );
   const outer: string = "actor";
-  report.observe({ type: "action", performer: outer, act: "reach" });
-  report.observe({ type: "action", performer: "partner", act: "give" });
-  report.observe({
-    type: "action",
-    performer: "partner",
-    act: "give",
-    milliseconds: 200,
-  });
-  report.observe({
-    type: "action",
-    performer: outer,
-    act: "reach",
-    milliseconds: 205,
-  });
+  report.observe({ type: "statement", staging: outer, part: "reach", address: null });
+  report.observe({ type: "statement", staging: "partner", part: "give", address: null });
+  report.observe({ type: "statement", staging: "partner", part: "give", address: null, milliseconds: 200 });
+  report.observe({ type: "statement", staging: outer, part: "reach", address: null, milliseconds: 205 });
   const root: IAutoMovieMotionError = {
     domain: "motion",
     kind: "parameter",
@@ -95,13 +85,8 @@ test("marks nothing without a budget and refuses an end without its beginning", 
       lines.push(line);
     },
   );
-  report.observe({ type: "action", performer: "crane", act: "swing" });
-  report.observe({
-    type: "action",
-    performer: "crane",
-    act: "swing",
-    milliseconds: 9000,
-  });
+  report.observe({ type: "statement", staging: "crane", part: "swing", address: null });
+  report.observe({ type: "statement", staging: "crane", part: "swing", address: null, milliseconds: 9000 });
   assert.equal(report.finish(), true);
   assert.deepEqual(lines, [
     "prepared crane swing 9000.0 ms",
@@ -110,12 +95,7 @@ test("marks nothing without a budget and refuses an end without its beginning", 
   ]);
   assert.throws(
     (): void =>
-      report.observe({
-        type: "action",
-        performer: "crane",
-        act: "swing",
-        milliseconds: 1,
-      }),
+      report.observe({ type: "statement", staging: "crane", part: "swing", address: null, milliseconds: 1 }),
     /ended while none was open/u,
   );
 });
