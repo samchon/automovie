@@ -90,8 +90,8 @@ function prepare() {
   );
   const rig: IAutoMovieSkinRig = stateHumanSkinRig({
     ...derived,
+    skeleton: { ...derived.skeleton, helpers: [], floors: [] },
     expressionJoints: [{ channel: "jawOpen", joint: "jaw", flexion: 10, abduction: 0, twist: 0 }],
-    shapes: [],
   });
   const poser = RigPose.prepareRigPoser(rig);
   const place = (pose: IAutoMovieRigPose): Map<string, IAutoMovieResolvedBone> =>

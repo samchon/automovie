@@ -1,8 +1,5 @@
-import { AutoMovieGeometryDefaultJointAxes } from "@automovie/geometry";
 import type {
   AutoMovieClinicalAxis,
-  IAutoMovieJointAxes,
-  IAutoMovieRestFrame,
   IAutoMovieRigAxis,
   IAutoMovieRigCoupling,
   IAutoMovieRigFreedom,
@@ -19,7 +16,10 @@ import { clinicalAxes } from "../figure-rig/clinicalAxes";
 import { encloseRange } from "../figure-rig/encloseRange";
 import { figureCouplings } from "../figure-rig/figureCouplings";
 import { girdleLaw } from "../figure-rig/girdleLaw";
+import { DEFAULT_JOINT_AXES } from "../humanoid-rom/DEFAULT_JOINT_AXES";
+import type { IHumanJointAxes } from "../humanoid-rom/IHumanJointAxes";
 import type { IHumanJointFollow } from "../humanoid-rom/IHumanJointFollow";
+import type { IHumanRestAngles } from "../humanoid-rom/IHumanRestAngles";
 import type { IClinicalFrame } from "./IClinicalFrame";
 import type { IHumanBone } from "./IHumanBone";
 import type { IHumanChannelMotion } from "./IHumanChannelMotion";
@@ -49,8 +49,8 @@ import { stateSkinHelper } from "./stateSkinHelper";
  */
 export function stateHumanSkinRig({ skeleton, jointAxes, restFrames, expressionJoints, channels = [] }: {
   readonly skeleton: IHumanSkeleton;
-  readonly jointAxes: Readonly<Partial<Record<string, IAutoMovieJointAxes>>>;
-  readonly restFrames: Readonly<Partial<Record<string, IAutoMovieRestFrame>>>;
+  readonly jointAxes: Readonly<Partial<Record<string, IHumanJointAxes>>>;
+  readonly restFrames: Readonly<Partial<Record<string, IHumanRestAngles>>>;
   readonly expressionJoints: readonly IHumanChannelMotion[];
   readonly channels?: readonly string[];
 }): IAutoMovieSkinRig {
@@ -135,7 +135,7 @@ export function stateHumanSkinRig({ skeleton, jointAxes, restFrames, expressionJ
     moves: (name: AutoMovieClinicalAxis) => boolean = (name) => constraint === null || constraint[name] !== null,
   ): IClinicalFrame {
     return clinicalFrame(
-      axes ?? jointAxes[bone] ?? AutoMovieGeometryDefaultJointAxes,
+      axes ?? jointAxes[bone] ?? DEFAULT_JOINT_AXES,
       restFrames[bone] ?? {},
       rest.rotation,
       moves,

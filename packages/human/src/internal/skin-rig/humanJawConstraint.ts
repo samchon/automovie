@@ -1,5 +1,4 @@
-import type { IAutoMovieAngleRange } from "@automovie/interface";
-
+import type { IHumanAngleRange } from "../humanoid-rom/IHumanAngleRange";
 import type { IHumanJawRig } from "./IHumanJawRig";
 
 /**
@@ -12,7 +11,7 @@ import type { IHumanJawRig } from "./IHumanJawRig";
  */
 export function humanJawConstraint(
   { flexionLimit, channels }: Pick<IHumanJawRig, "flexionLimit" | "channels">,
-): Record<"flexion" | "abduction" | "twist", IAutoMovieAngleRange> {
+): Record<"flexion" | "abduction" | "twist", IHumanAngleRange> {
   let abduction: number = 0;
   let twist: number = 0;
   for (const channel of channels) {

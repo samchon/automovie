@@ -4,7 +4,6 @@ import {
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieJointConstraint,
   IAutoMovieQuaternion,
   IAutoMovieRigJointBall,
   IAutoMovieVector3,
@@ -14,6 +13,7 @@ import type { IGirdleLaw } from "../figure-rig/IGirdleLaw";
 import { encloseRange } from "../figure-rig/encloseRange";
 import { readSwingRows } from "../figure-rig/readSwingRows";
 import { shoulderBall } from "../figure-rig/shoulderBall";
+import type { IHumanJointLimits } from "../humanoid-rom/IHumanJointLimits";
 import type { IClinicalFrame } from "./IClinicalFrame";
 
 /**
@@ -27,7 +27,7 @@ import type { IClinicalFrame } from "./IClinicalFrame";
  */
 export function stateSkinArm(
   side: "left" | "right",
-  limits: Pick<IAutoMovieJointConstraint, "twist">,
+  limits: Pick<IHumanJointLimits, "twist">,
   girdle: IGirdleLaw | null,
   { bound, directionOf }: Pick<IClinicalFrame, "bound" | "directionOf">,
 ): ISkinArm {

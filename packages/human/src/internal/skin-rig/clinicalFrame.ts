@@ -4,13 +4,13 @@ import {
 } from "@automovie/geometry";
 import type {
   AutoMovieClinicalAxis,
-  IAutoMovieJointAxes,
   IAutoMovieQuaternion,
-  IAutoMovieRestFrame,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { clinicalOrder } from "../figure-rig/clinicalOrder";
+import type { IHumanJointAxes } from "../humanoid-rom/IHumanJointAxes";
+import type { IHumanRestAngles } from "../humanoid-rom/IHumanRestAngles";
 import type { IClinicalFrame } from "./IClinicalFrame";
 
 /**
@@ -29,8 +29,8 @@ import type { IClinicalFrame } from "./IClinicalFrame";
  * @param moves Whether an axis moves.
  */
 export function clinicalFrame(
-  axes: IAutoMovieJointAxes,
-  neutral: IAutoMovieRestFrame,
+  axes: IHumanJointAxes,
+  neutral: IHumanRestAngles,
   rest: IAutoMovieQuaternion,
   moves: (name: AutoMovieClinicalAxis) => boolean,
 ): IClinicalFrame {

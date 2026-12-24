@@ -1,13 +1,11 @@
-import {
-  AutoMovieGeometryDefaultJointAxes,
-  AutoMovieGeometryQuaternion as Q,
-} from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
 import type {
   IAutoMovieRigAxis,
   IAutoMovieRigJoint,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { DEFAULT_JOINT_AXES } from "../humanoid-rom/DEFAULT_JOINT_AXES";
 import type { IClinicalFrame } from "./IClinicalFrame";
 import type { IHumanHelper } from "./IHumanHelper";
 import { SKIN_SLIDES } from "./SKIN_SLIDES";
@@ -37,7 +35,7 @@ export function stateSkinHelper(
       },
     };
   const { order, directionOf }: IClinicalFrame = clinicalFrame(
-    axes ?? AutoMovieGeometryDefaultJointAxes,
+    axes ?? DEFAULT_JOINT_AXES,
     {},
     rest.rotation,
     (name) => constraint[name] !== null,

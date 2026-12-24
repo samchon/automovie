@@ -1,20 +1,17 @@
-import {
-  AutoMovieGeometryKinematicsOperations as K,
-  AutoMovieGeometryVector3 as V,
-} from "@automovie/geometry";
-import type { IAutoMovieBone, IAutoMoviePose } from "@automovie/interface";
+import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { createBentHumanSkin } from "../test/skin-rig/createBentHumanSkin";
+import { placeClinicalBones } from "../test/skin-rig/placeClinicalBones";
+import type { IHumanBone } from "./IHumanBone";
 import type { IHumanDerivedSkinRig } from "./IHumanDerivedSkinRig";
 import { alignHumanSkinJoints } from "./alignHumanSkinJoints";
 
-const { bound, humanoid, native, source, poseOf, expected } = createBentHumanSkin();
+const { bound, humanoid, native, source, anglesOf, expected } = createBentHumanSkin();
 
 test("a skin bound with bent limbs stands on the humanoid at the same clinical angles", (): void => {
   const rig: IHumanDerivedSkinRig = alignHumanSkinJoints(native, source);
-  const skin = K.prepareResolvePose(rig.skeleton, rig.jointAxes, rig.restFrames);
   for (const { bone } of humanoid.bones) {
     const [flexion, abduction, twist] = bound[bone] ?? [0, 0, 0];
     const read = rig.restFrames[bone];
@@ -27,10 +24,12 @@ test("a skin bound with bent limbs stands on the humanoid at the same clinical a
     { leftUpperLeg: [90, 0, 0], rightUpperLeg: [90, 0, 0], leftLowerLeg: [90, 0, 0], rightLowerLeg: [80, 0, 0] },
     { leftUpperLeg: [30, 20, 0], leftLowerLeg: [15, 0, 0], rightUpperLeg: [-15, 0, 0], rightFoot: [20, 0, 0] },
     { leftUpperArm: [0, 90, 0], rightUpperArm: [170, 0, 0], leftLowerArm: [120, 0, 40], spine: [30, 10, 10] },
+    // Joints bound with a middle angle, turned about their first and last axes together.
+    { leftUpperLeg: [20, 15, 30], rightUpperLeg: [-10, 25, -20], rightFoot: [10, 15, -10], leftLowerArm: [60, 5, 30] },
   ] satisfies createBentHumanSkin.IAngles[] as createBentHumanSkin.IAngles[]) {
-    const pose: IAutoMoviePose = poseOf(listed);
-    const places = expected(pose);
-    for (const bone of skin(pose)) {
+    const angles: createBentHumanSkin.IAngles = anglesOf(listed);
+    const places = expected(angles);
+    for (const bone of placeClinicalBones(rig, angles)) {
       const gap: number = V.distance(places.get(bone.bone)!.position, bone.worldPosition);
       assert.ok(gap < 1e-9, `${bone.bone} stands ${gap} m away in ${JSON.stringify(listed)}`);
     }
@@ -52,20 +51,23 @@ test("limbs bound as reflections turn as exact reflections", (): void => {
   }
 });
 
-test("the axes stay square and the root and the face keep their own", (): void => {
+test("the middle axis stays square to the others and the root and the face keep their own", (): void => {
   const rig: IHumanDerivedSkinRig = alignHumanSkinJoints(native, source);
   const kept: string[] = [];
   rig.skeleton.bones.forEach(({ bone, rest, axes }, i): void => {
-    const before: IAutoMovieBone = native.skeleton.bones[i]!;
+    const before: IHumanBone = native.skeleton.bones[i]!;
     assert.deepEqual(rest, before.rest);
     if (rig.skeleton.bones[i] === before) {
       kept.push(bone);
       return;
     }
     assert.equal(rig.jointAxes[bone], axes);
-    const { flexion, abduction, twist } = axes!;
-    for (const [a, b] of [[flexion, abduction], [abduction, twist], [twist, flexion]] as const)
-      assert.ok(Math.abs(V.dot(a, b)) < 1e-12, bone);
+    const { flexion, abduction, twist, rotationOrder, twistPlacement } = axes!;
+    // A distal twist follows the flexion unless the order says otherwise.
+    const [middle, other] = rotationOrder !== "flexion-abduction-twist" && twistPlacement === "distal"
+      ? [flexion, abduction] : [abduction, flexion];
+    for (const outer of [other, twist])
+      assert.ok(Math.abs(V.dot(middle, outer)) < 1e-12, bone);
   });
   assert.deepEqual(kept.sort(), ["hips", "jaw", "leftEye", "rightEye"]);
 });
