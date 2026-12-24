@@ -16,7 +16,7 @@ import { modelRig } from "./modelRig";
 const upright = { x: 0, y: 0, z: 0, w: 1 };
 const contact = (id: string, y: number, given: Partial<IAutoMovieAffordance>): IAutoMovieAffordance => ({
   id, extent: null, surface: { type: "point" }, frame: { translation: { x: 0.1, y, z: 0 }, rotation: upright, scale: { x: 1, y: 1, z: 1 } }, ...given,
-});
+} as IAutoMovieAffordance);
 const box = (id: string, y: number, height: number, depth: number): IAutoMoviePhysicalShape => ({
   kind: "box", id, material: "canvas", halfExtents: { x: 0.2, y: height / 2, z: depth / 2 },
   transform: { position: { x: 0.1, y, z: 0 }, rotation: upright },
@@ -111,9 +111,11 @@ describe("A limp part of a model", (): void => {
     assert.ok(nclose(rig.links[0]!.mass!.mass, 0.3, 0.001));
     const sheet = sheetOf(rig);
     assert.equal(sheet.open, 0.4);
-    assert.ok(nclose(areaOf(sheet) * sheet.density, 0.048, 0.00005));
+    assert.ok(nclose(areaOf(sheet) * sheet.density, 0.036, 0.00004));
     const [badge, ...others] = sheet.carries!;
     assert.ok(badge?.part === "badge" && others.length === 0);
+    assert.deepEqual([badge.mass, badge.bends], [0.012, undefined]);
+    assert.ok(nclose(badge.reach!, 0.001, 1e-9));
     for (const [axis, value] of [0.1, 0.8].entries())
       assert.ok(nclose(badge.points.reduce((sum, { index, weight }) => sum + weight * sheet.rest[3 * index + axis]!, 0), value, 0.001));
   });
