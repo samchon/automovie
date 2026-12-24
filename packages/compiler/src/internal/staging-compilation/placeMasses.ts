@@ -1,8 +1,13 @@
-import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
+  AutoMovieCompilerSide,
   AutoMovieStagingRank,
   IAutoMovieResolvedContact,
   IAutoMovieResolvedMass,
+  IAutoMovieStagedCurve,
   IAutoMovieStagingResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -32,6 +37,9 @@ const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
  *
  * Where one phase follows another both are read, because one pose serves both.
  *
+ * A mass that leans on another group is borne by that hold too, so it may be outside of what its
+ * own contacts bear. Their borders are left out there.
+ *
  * @param isRootOpen Whether the solve still finds the roots that their mass carries. Then it is told
  *   their places too, because no root has taken the way of its mass yet.
  */
@@ -53,12 +61,11 @@ export function placeMasses(
     ({ interval: { start, end } }) => start <= second && second <= end,
   );
   for (const record of now) {
-    const { bodies, phase, mass, loads } = record;
-    const { value: centre, rate: velocity } = readMass(
-      record,
-      record.centre,
-      second,
-    );
+    const { bodies, phase, mass, load } = record;
+    const side: AutoMovieCompilerSide = second < record.interval.end
+      ? "right"
+      : "left";
+    const { value: centre, rate: velocity } = readMass(record, second, side);
     const isCarried: boolean = led.some(
       ({ body, interval }) => bodies.includes(body) && overlapInTime(interval, record.interval),
     );
@@ -72,34 +79,25 @@ export function placeMasses(
     )
       placed.push({ bodies, centre: [centre.x, centre.y, centre.z], velocity, edges: [], rank: weakest });
 
+    if (load === null) continue;
     const contacts: ReturnType<typeof passes.readContacts> = passes.readContacts(
       { staging, schedule, pieces, bodies, phase, second, slips: false },
     );
     // What is wrong with a contact was told where the groups were found.
-    const bearing: readonly IAutoMovieResolvedContact[] = contacts.value
-      .map(({ at }) => at)
-      .filter(({ relation }) => loads.some((load) => load.relation === relation));
+    const bearing: readonly IAutoMovieResolvedContact[] = contacts.value.map(
+      ({ at }) => at,
+    );
     if (bearing.length === 0) continue;
-    let force: IAutoMovieVector3 = NONE;
-    let moment: IAutoMovieVector3 = NONE;
-    for (const load of loads) {
-      if (!bearing.some(({ relation }) => relation === load.relation)) continue;
-      const push: IAutoMovieVector3 = readMass(
-        record,
-        load.force,
+    const read = (curve: IAutoMovieStagedCurve): IAutoMovieVector3 => {
+      const values: Float64Array = new Float64Array(3);
+      AutoMovieGeometryCubicPieceOperations.readStagedCurve(
+        curve,
         second,
-      ).value;
-      const arm: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
-        readMass(record, load.point, second).value,
-        centre,
+        side,
+        values,
       );
-      force = AutoMovieGeometryVector3.add(force, push);
-      moment =
-        AutoMovieGeometryVector3.add(moment, AutoMovieGeometryVector3.cross(arm, push));
-      if (load.moment !== null)
-        moment =
-          AutoMovieGeometryVector3.add(moment, readMass(record, load.moment, second).value);
-    }
+      return { x: values[0]!, y: values[1]!, z: values[2]! };
+    };
     // What the contacts give together is asked of them again, so what else acts needs no name here.
     const support: IAutoMovieStagingResult<AutoMovieKinematicsMassSupport.ISupport> = passes.measureSupport(
       {
@@ -108,10 +106,10 @@ export function placeMasses(
         centre,
         acceleration: AutoMovieGeometryVector3.addScaled(
           gravity,
-          force,
+          read(load.force),
           1 / mass,
         ),
-        turning: moment,
+        turning: read(load.moment),
         force: NONE,
         moment: NONE,
         contacts: bearing,
@@ -120,7 +118,10 @@ export function placeMasses(
       },
     );
     if (!support.success) return support;
-    if (support.value.edges.length > 0)
+    if (
+      support.value.edges.length > 0 &&
+      support.value.reserve >= -tolerance.distance
+    )
       placed.push({ bodies, centre: [null, null, null], velocity: null, edges: support.value.edges, rank: SUPPORT_RANK });
   }
   return { success: true, value: placed };

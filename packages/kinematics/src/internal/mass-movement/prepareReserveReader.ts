@@ -19,7 +19,7 @@ import type { IBearingReader } from "./IBearingReader";
 import type { IMassPart } from "./IMassPart";
 import type { IMassReading } from "./IMassReading";
 import type { IReserveReader } from "./IReserveReader";
-import { MASS_PROOF } from "./MASS_PROOF";
+import { MASS_READING } from "./MASS_READING";
 import { listMassParts } from "./listMassParts";
 import { listMovementParts } from "./listMovementParts";
 import { placeContactAt } from "./placeContactAt";
@@ -48,7 +48,7 @@ export function prepareReserveReader(
     ({ at }) => at.normal && at.friction === null,
   );
   if (unknown)
-    return refuseMass(MASS_PROOF, "missing", unknown.at.relation, "A coefficient of friction", `Relation ${unknown.at.relation} states no friction, so a push across it cannot be judged.`, "State the friction of the relation, or the materials of both sites.");
+    return refuseMass(MASS_READING, "missing", unknown.at.relation, "A coefficient of friction", `Relation ${unknown.at.relation} states no friction, so a push across it cannot be judged.`, "State the friction of the relation, or the materials of both sites.");
   const listed: IAutoMovieStagingResult<readonly IMassPart[]> = listMassParts(
     staging,
     bodies,
@@ -84,7 +84,7 @@ export function prepareReserveReader(
     if (before) return before.found;
     const found: IAutoMovieStagingResult<IMassReading> = readMassParts(
       masses,
-      prepareBodyPlacing(MASS_PROOF, staging, pieces, part, second, true),
+      prepareBodyPlacing(MASS_READING, staging, pieces, part, second, true),
     );
     known = [...known.slice(-1), { second, found }];
     return found;

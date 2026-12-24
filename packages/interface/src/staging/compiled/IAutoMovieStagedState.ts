@@ -65,17 +65,5 @@ export namespace IAutoMovieStagedState {
 
     /** The share of the place of `b` that `a` gives, 0 to 1. */
     readonly lead: number;
-
-    /** x, y, z of the point of touch in the world, metres, or `null` when the frames themselves meet. */
-    readonly point: Float64Array | null;
-
-    /** The force on `b` in the axes of `a`, newtons, or `null` when it was not computed. */
-    readonly force: Float64Array | null;
-
-    /**
-     * The moment on `b` about the point of touch in the axes of `a`, newton metres, or
-     * `null` when it was not computed.
-     */
-    readonly moment: Float64Array | null;
   }
 }

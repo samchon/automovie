@@ -14,7 +14,6 @@ import type {
   AutoMovieKinematicsFrameReading,
   AutoMovieKinematicsHolderReading,
   AutoMovieKinematicsMassMovement,
-  AutoMovieKinematicsMassProof,
   AutoMovieKinematicsMassSupport,
   AutoMovieKinematicsMomentTimes,
   AutoMovieKinematicsMotionFolding,
@@ -61,7 +60,6 @@ export interface IPasses {
   readonly moveMass: IPasses.IRecorded<typeof AutoMovieKinematicsMassMovement.move>;
   readonly fly: IPasses.IRecorded<typeof AutoMoviePhysicsFlight.fly>;
   readonly simulateLoose: IPasses.IRecorded<typeof AutoMoviePhysicsLooseSimulation.simulate>;
-  readonly proveMass: IPasses.IRecorded<typeof AutoMovieKinematicsMassProof.prove>;
   readonly prepareClearance: IPasses.IRecorded<typeof AutoMovieKinematicsClearanceMeasuring.prepare>;
   readonly measureClearances: IPasses.IRecorded<typeof AutoMovieKinematicsClearanceMeasuring.measure>;
   readonly checkBase: IPasses.IRecorded<typeof AutoMovieKinematicsBaseChecking.check>;

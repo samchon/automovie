@@ -1,16 +1,16 @@
 import type { IAutoMovieStagedMotion } from "@automovie/interface";
+import { AutoMovieKinematicsLoadReading } from "@automovie/kinematics";
 
 import type { IFoundTouch } from "./IFoundTouch";
 import type { ITimed } from "./ITimed";
 import { addressKey } from "./addressKey";
-import { findFirstOver } from "./findFirstOver";
 import { placeFinding } from "./placeFinding";
 import { stagingFinding } from "./stagingFinding";
 
 /**
  * Find where the pull between two bodies that stuck together passes the one at which they part.
  *
- * The whole force between them counts, as for a loose thing that sticks. Where nobody has computed
+ * The whole force between them counts, as for a loose thing that sticks. Where nobody can tell
  * it, both stay together and that is told.
  *
  * @param timed The staging that was played, with the relations of these touches.
@@ -25,7 +25,8 @@ export function partTouches(
   begin: number,
   write: () => IAutoMovieStagedMotion | null,
 ): readonly IFoundTouch[] {
-  const { passes, staging, schedule: { seconds } } = timed;
+  const { passes, staging, schedule } = timed;
+  const { seconds } = schedule;
   let motion: IAutoMovieStagedMotion | null | undefined;
   return touches.map((touch) => {
     const laid = timed.touches?.find(({ relation, a }) => relation !== -1 && a === touch.a);
@@ -38,23 +39,28 @@ export function partTouches(
     motion = motion === undefined ? write() : motion;
     const { address, from, to } = staging.statements[laid.relation]!;
     const key: string = addressKey(address);
-    const played = motion?.relations.find(({ statement }) => addressKey(statement) === key);
+    const played: number = motion?.relations.findIndex(({ statement }) => addressKey(statement) === key) ?? -1;
     // A movement that cannot be written is told where it is written at last.
-    if (!motion || played === undefined) return touch;
-    if (played.force < 0) {
+    if (!motion || played < 0) return touch;
+    const { second: until, missing } = AutoMovieKinematicsLoadReading.over({
+      staging,
+      schedule,
+      motion,
+      relation: played,
+      interval: { start: Math.max(begin, seconds[from]!), end: seconds[to]! },
+      most: met.law.breaks,
+    });
+    if (missing !== null) {
       passes.tell(placeFinding(staging, laid.meeting, stagingFinding({
         kind: "uncalculated",
         segments: ["law", "breaks"],
         value: met.law.breaks,
         expected: "A force between both that is known",
-        reason: `Nobody has computed the force between the two that stick together at ${seconds[from]!} s, so they never part.`,
+        reason: `Nobody can tell the force between the two that stick together at ${seconds[from]!} s, so they never part: ${missing}.`,
         fix: "State the masses of both bodies, or state a relation that ends when they part.",
       })), seconds[from]!);
       return touch;
     }
-    const until: number | null = findFirstOver(
-      motion.curves[played.force]!, met.law.breaks, { start: Math.max(begin, seconds[from]!), end: seconds[to]! }, staging.staging.tolerance.time,
-    );
     return until === null ? touch : { ...touch, until };
   });
 }

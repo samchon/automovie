@@ -66,8 +66,7 @@ describe("The form of a motion", (): void => {
         faults(change(motion, 1, { placements: [{ ...placement, [name]: wrong }] }));
       for (const name of ["place", "attitude", "relation", "body", "link"] as const)
         assert.deepEqual(place(name), [`damaged bodies.1.placements.0.${name}`]);
-      for (const name of ["lead", "point", "force", "moment"] as const)
-        assert.deepEqual(faults({ ...motion, relations: [{ ...relation, [name]: wrong }] }), [`damaged relations.0.${name}`]);
+      assert.deepEqual(faults({ ...motion, relations: [{ ...relation, lead: wrong }] }), ["damaged relations.0.lead"]);
       for (const name of ["body", "link", "site"] as const)
         assert.deepEqual(faults({ ...motion, relations: [{ ...relation, b: { ...relation.b, [name]: wrong } as typeof relation.b }] }), [`damaged relations.0.b.${name}`]);
       assert.deepEqual(faults({ ...motion, events: motion.events.map((event) => ({ ...event, relation: wrong })) }), ["damaged events.0.relation"]);

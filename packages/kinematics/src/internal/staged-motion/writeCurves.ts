@@ -1,6 +1,5 @@
 import type {
   IAutoMovieMotionInterval,
-  IAutoMovieResolvedMass,
   IAutoMovieResolvedPieces,
   IAutoMovieStagedBody,
   IAutoMovieStagedEvent,
@@ -36,7 +35,7 @@ export function writeCurves(
     start: schedule.seconds[0]!,
     end,
   };
-  const { pieces, loose, masses, events: impacts } = endStagedMotion(
+  const { pieces, loose, events: impacts } = endStagedMotion(
     admitted,
     end,
   );
@@ -108,9 +107,7 @@ export function writeCurves(
   );
   return {
     schedule,
-    list,
     numbers,
-    masses,
     impacts,
     motion: {
       type: "staged-motion",
@@ -132,17 +129,11 @@ interface IWrittenCurves extends Pick<
   AutoMovieKinematicsMotionWriting.IProps,
   "schedule"
 > {
-  /** The motion without events, loads and a digest. */
+  /** The motion without events and a digest. */
   readonly motion: IAutoMovieStagedMotion;
-
-  /** Its curves, to which more can be added. */
-  readonly list: CurveList;
 
   /** Number of each statement among the relations of the motion, -1 for others. */
   readonly numbers: Int32Array;
-
-  /** The movements of the common masses up to its end. */
-  readonly masses: readonly IAutoMovieResolvedMass[];
 
   /** The impacts up to its end. */
   readonly impacts: readonly IAutoMovieStagedEvent[];

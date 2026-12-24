@@ -19,9 +19,8 @@ import { stagedFinding } from "./stagedFinding";
 /**
  * Take over everything that a motion hands on at one second.
  *
- * Places and rates are those of the player. The place of a held root and what a relation
- * bears are copied from their curves, so whoever goes on from here starts with the same
- * bits and not with a difference of two frames.
+ * Places and rates are those of the player. The place of a held root is copied from its curves,
+ * so whoever goes on from here starts with the same bits and not with a difference of two frames.
  */
 export function readMotionState(
   { motion: written, second, side: facing }: AutoMovieKinematicsMotionPlaying.IMoment,
@@ -106,18 +105,8 @@ export function readMotionState(
       };
     }),
     relations: Array.from(section.relations, (number) => {
-      const { a, b, lead, point, force, moment } = motion.relations[number]!;
-      const own = (curve: number): Float64Array | null => (curve < 0
-        ? null
-        : read(curve));
-      return {
-        a,
-        b,
-        lead: lead < 0 ? 1 : read(lead)[0]!,
-        point: own(point),
-        force: own(force),
-        moment: own(moment),
-      };
+      const { a, b, lead } = motion.relations[number]!;
+      return { a, b, lead: lead < 0 ? 1 : read(lead)[0]! };
     }),
   };
   return errors.length

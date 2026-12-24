@@ -48,11 +48,8 @@ export function endMass(
       side,
     );
     if (!state.success) return state;
-    const { centre, velocity, turning } = state.value;
-    return {
-      success: true,
-      value: { centre, velocity, turning, acceleration: null },
-    };
+    const { centre, velocity } = state.value;
+    return { success: true, value: { centre, velocity } };
   };
   if (isAhead) return { success: true, value: OPEN };
   if (!isLed) {

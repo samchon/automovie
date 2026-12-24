@@ -83,9 +83,6 @@ function walk(motion: IAutoMovieStagedMotion, report: ReportDamage): void {
     checkFrame(motion, relation.a, [...path, "a"], report);
     checkFrame(motion, relation.b, [...path, "b"], report);
     curve([...path, "lead"], relation.lead, "scalar");
-    curve([...path, "point"], relation.point, "place");
-    curve([...path, "force"], relation.force, "place");
-    curve([...path, "moment"], relation.moment, "place");
   });
   let reached: number = start;
   motion.events.forEach((event, index) => {

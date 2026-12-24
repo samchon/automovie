@@ -74,8 +74,8 @@ export function answerGoal(
     const moved: readonly number[] = frameParts(to!).flatMap(
       (one) => (one.type === "derived" ? [...one.bodies] : [one.body]),
     );
-    const leaves: boolean = masses.some(({ bodies, interval: free, loads }) =>
-      loads.length === 0 && free.start <= interval.start && interval.start < free.end && moved.some((
+    const leaves: boolean = masses.some(({ bodies, interval: free, load }) =>
+      load === null && free.start <= interval.start && interval.start < free.end && moved.some((
         body,
       ) => bodies.includes(body)));
     const seen: AutoMovieCompilerSide = leaves ? "right" : side;

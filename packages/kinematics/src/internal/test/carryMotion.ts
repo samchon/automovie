@@ -64,7 +64,7 @@ export function carryMotion(
     orders: [{ interval, bodies: Int32Array.of(0, 1, 2, 3) }],
     relations: [{
       statement: { path: ["holds"], passes: [] }, interval: { start: 0.5, end: 2.5 },
-      a: world, b: { ...world, body: 1, link: 0 }, lead: -1, point: -1, force: -1, moment: -1,
+      a: world, b: { ...world, body: 1, link: 0 }, lead: -1,
     }],
     events: [{
       second: 0.5, statement: { path: ["holds"], passes: [] }, kind: "begin", bodies: Int32Array.of(1), relation: 0,

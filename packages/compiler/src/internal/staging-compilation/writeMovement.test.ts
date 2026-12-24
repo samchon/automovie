@@ -22,7 +22,7 @@ const eventsUntil = (end?: number): readonly IAutoMovieStagedEvent[] =>
   withTimed(STAGE, (timed) => {
     const laid = valueOf(layBase(timed));
     const motion: IAutoMovieStagedMotion = valueOf(
-      writeMovement(timed, { pieces: laid.pieces, masses: [] }, {
+      writeMovement(timed, { pieces: laid.pieces }, {
         part: "", loose: [3, 1].map((second) => ({ loose: [], events: [impactAt(second)] })), ...(end === undefined ? {} : { end }),
       }),
     );

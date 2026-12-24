@@ -15,7 +15,6 @@ import {
   AutoMovieKinematicsFrameReading,
   AutoMovieKinematicsHolderReading,
   AutoMovieKinematicsMassMovement,
-  AutoMovieKinematicsMassProof,
   AutoMovieKinematicsMassSupport,
   AutoMovieKinematicsMomentTimes,
   AutoMovieKinematicsMotionFolding,
@@ -88,7 +87,6 @@ export function registerPasses(
   const moveMass = keep("mass", AutoMovieKinematicsMassMovement.move);
   const fly = keep("flight", AutoMoviePhysicsFlight.fly);
   const simulateLoose = keep("loose", AutoMoviePhysicsLooseSimulation.simulate);
-  const proveMass = keep("massProof", AutoMovieKinematicsMassProof.prove);
   const prepareClearance = keep(
     "solids",
     AutoMovieKinematicsClearanceMeasuring.prepare,
@@ -119,7 +117,6 @@ export function registerPasses(
     moveMass: moveMass(context),
     fly: fly(context),
     simulateLoose: simulateLoose(context),
-    proveMass: proveMass(context),
     prepareClearance: prepareClearance(context),
     measureClearances: measureClearances(context),
     checkBase: checkBase(context),

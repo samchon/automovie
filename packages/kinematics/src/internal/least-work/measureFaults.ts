@@ -26,7 +26,7 @@ export function measureFaults(
   number: number,
   interval: IAutoMovieMotionInterval,
 ): IFaults {
-  const { staging, schedule, pieces, masses, tracks = [] } = props;
+  const { staging, schedule, pieces, tracks = [] } = props;
   const one: IAutoMovieResolvedStatement = staging.statements[number]!;
   const { readers, aim } = resolveMeasures(one, schedule.seconds);
   const { stated, tolerance, ...bounds } = aim!;
@@ -34,7 +34,6 @@ export function measureFaults(
     staging,
     schedule,
     pieces,
-    masses,
     loose: [],
     events: [],
   }).value;

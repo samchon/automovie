@@ -475,7 +475,7 @@ function stand({ out, rig = rack(1), load, rises = 0, leaves, statements = [], l
   }));
   const reads = acceptStaged(AutoMovieKinematicsStatementReads.find({ staging }));
   const masses: readonly IAutoMovieResolvedMass[] = turns === 0 ? [] : [{
-    bodies: Int32Array.of(1), phase: 0, interval: { start: 0, end: 6 }, mass: 20, rate: 0, centre: new Float64Array(18), turning: null, loads: [],
+    bodies: Int32Array.of(1), phase: 0, interval: { start: 0, end: 6 }, mass: 20, centre: curve("place", [none, none, none]), load: null,
   }];
   const forces: readonly AutoMovieKinematicsBaseChecking.IForces[] | undefined = push === undefined ? undefined : schedule.phases.map((_, phase) => ({
     phase, bodies: Int32Array.of(1),

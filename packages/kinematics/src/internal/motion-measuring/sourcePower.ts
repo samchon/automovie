@@ -32,9 +32,10 @@ import { weighBody } from "./weighBody";
  * The power of all joints of a body together: the rate of its energy less the work of its
  * contacts.
  *
- * A contact that stands still does no work, so its force is not asked. One that moves needs
- * a force that the motion states. It counts as standing while its place and its attitude
- * would change by less than the tolerance over the whole relation.
+ * A contact that stands still does no work, so its force is not asked. It counts as standing
+ * while its place and its attitude would change by less than the tolerance over the whole
+ * relation. One that moves does the work of the force that its contact has to give, at the place
+ * where that acts, so a surface that rolls does none.
  *
  * Nothing bounds a power between two readings, so the answer over a time is one by samples.
  */
@@ -91,7 +92,7 @@ export function sourcePower(
       (sum, wrench, link) => sum + workOf(wrench, own.moved.links[link]!, own.centre),
       0,
     );
-    for (const { a, b, passed, point, relation } of forces) {
+    for (const { a, b, pass, place, relation } of forces) {
       const { start, end } = relation.interval;
       for (const [frame, factor] of [
         [a, -1],
@@ -99,22 +100,19 @@ export function sourcePower(
       ] as const) {
         if (frame.body !== body) continue;
         const link: IMovingFrame = own.moved.links[frame.link]!;
-        if (passed) {
-          power -= factor * workOf(passed, link, point);
-          continue;
-        }
-        const way: number = AutoMovieGeometryVector3.length(speedAt(link, point)) *
-          (end -
-          start);
-        // Where the point of touch wanders, a surface rolls about it and only its place counts.
-        const turn: number = relation.point >= 0
-          ? 0
-          : AutoMovieGeometryVector3.length(link.turning) * (end - start);
+        const way: number = AutoMovieGeometryVector3.length(speedAt(link, place)) *
+          (end - start);
+        const turn: number = AutoMovieGeometryVector3.length(link.turning) *
+          (end - start);
         if (
-          !(way <= tolerance.distance &&
-          turn <= tolerance.angle * AutoMovieGeometryQuaternion.DEG2RAD)
+          way <= tolerance.distance &&
+          turn <= tolerance.angle * AutoMovieGeometryQuaternion.DEG2RAD
         )
+          continue;
+        const passed = pass();
+        if (!passed)
           return open(`force of relation ${nameStatement(relation.statement)}`);
+        power -= factor * workOf(passed, link, passed.point);
       }
     }
     return instantRange(power);

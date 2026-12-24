@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieResolvedMass,
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedPose,
   IAutoMovieStagedCurve,
@@ -12,10 +11,8 @@ import type { IMassGroup } from "./IMassGroup";
 import type { IMassState } from "./IMassState";
 import type { ITimed } from "./ITimed";
 import { WORLD } from "./WORLD";
-import { massDuring } from "./massDuring";
 import { massOver } from "./massOver";
 import { placeStarts } from "./placeStarts";
-import { readMass } from "./readMass";
 import { readPose } from "./readPose";
 import { relativeMotion } from "./relativeMotion";
 
@@ -24,16 +21,12 @@ const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 /**
  * Tell how the common mass of a group moves when its movement sets in.
  *
- * It goes on from what was there before, also with its acceleration where that was found, so
- * the load on the contacts does not jump. At the first second of a body it moves as the start
- * of that body says. The first way knows nothing of either, so its speed never counts.
- *
- * @param masses The movements of masses that were found before.
+ * It goes on from what was there before. At the first second of a body it moves as the start of
+ * that body says. The first way knows nothing of either, so its speed never counts.
  */
 export function beginMass(
   timed: ITimed,
   pieces: readonly IAutoMovieResolvedPieces[],
-  masses: readonly IAutoMovieResolvedMass[],
   { body, isLed, phases }: IMassGroup,
 ): IAutoMovieStagingResult<AutoMovieKinematicsMassMovement.IState> {
   const { passes, staging, schedule } = timed;
@@ -47,19 +40,8 @@ export function beginMass(
       isFirst ? "right" : "left",
     );
     if (!state.success) return state;
-    const { centre, velocity, turning } = state.value;
-    const before: IAutoMovieResolvedMass | null = isLed
-      ? massDuring(masses, body, start, "left")
-      : null;
-    return {
-      success: true,
-      value: {
-        centre,
-        velocity,
-        turning,
-        acceleration: before && readMass(before, before.centre, start).change,
-      },
-    };
+    const { centre, velocity } = state.value;
+    return { success: true, value: { centre, velocity } };
   }
 
   const starts: IAutoMovieStagingResult<IAutoMovieResolvedPose> = placeStarts({
@@ -119,9 +101,6 @@ export function beginMass(
     bodies,
   )(start, "right");
   if (!state.success) return state;
-  const { centre, velocity, turning } = state.value;
-  return {
-    success: true,
-    value: { centre, velocity, turning, acceleration: null },
-  };
+  const { centre, velocity } = state.value;
+  return { success: true, value: { centre, velocity } };
 }

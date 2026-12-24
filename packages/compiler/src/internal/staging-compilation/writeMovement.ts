@@ -25,7 +25,7 @@ import { stiffLoose } from "./stiffLoose";
  */
 export function writeMovement(
   timed: ITimed,
-  { pieces, masses }: Pick<IMovement, "pieces" | "masses">,
+  { pieces }: Pick<IMovement, "pieces">,
   props: { readonly part: string; readonly loose: readonly Pick<ILooseRun, "loose" | "events">[]; readonly end?: number },
 ): IAutoMovieStagingResult<IAutoMovieStagedMotion, IAutoMovieStagedMotion | null> {
   const { passes, staging, schedule } = timed;
@@ -49,7 +49,6 @@ export function writeMovement(
       staging,
       schedule,
       pieces,
-      masses,
       loose,
       events: [
         ...impactsOfRuns(staging, props.loose),

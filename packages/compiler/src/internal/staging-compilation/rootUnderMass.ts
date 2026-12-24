@@ -118,7 +118,7 @@ export function rootUnderMass(
       AutoMovieGeometryVector3.cross(angular, arm),
       AutoMovieGeometryMath.radians(1),
     );
-    const { value: centre, rate } = readMass(record, record.centre, second);
+    const { value: centre, rate } = readMass(record, second, side);
     return {
       success: true,
       value: relativeMotion(WORLD, {

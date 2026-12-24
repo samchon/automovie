@@ -1,0 +1,103 @@
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedSchedule,
+  IAutoMovieResolvedStaging,
+  IAutoMovieStagedMotion,
+} from "@automovie/interface";
+
+import { findLoadOver } from "../internal/motion-measuring/findLoadOver";
+import { readRelationLoads } from "../internal/motion-measuring/readRelationLoads";
+import type { AutoMovieKinematicsMassSupport } from "./AutoMovieKinematicsMassSupport";
+
+/** Read what the relations of a motion bear at one second. */
+export namespace AutoMovieKinematicsLoadReading {
+  /** What is read. */
+  export interface IProps {
+    /** The staging that was read. */
+    readonly staging: IAutoMovieResolvedStaging;
+
+    /** The seconds of its moments. */
+    readonly schedule: IAutoMovieResolvedSchedule;
+
+    /** The motion. */
+    readonly motion: IAutoMovieStagedMotion;
+
+    /** The second. */
+    readonly second: number;
+
+    /** From which side it is read. */
+    readonly side: AutoMovieCompilerSide;
+  }
+
+  /** What is asked for a bound. */
+  export interface IOverProps extends Pick<
+    IProps,
+    "staging" | "schedule" | "motion"
+  > {
+    /** Number of the relation in the motion. */
+    readonly relation: number;
+
+    /** Seconds in which it is asked. */
+    readonly interval: IAutoMovieMotionInterval;
+
+    /**
+     * The bound, newtons.
+     *
+     * @minimum 0
+     */
+    readonly most: number;
+  }
+
+  /** When a force passed its bound. */
+  export interface IOver {
+    /** The first second at which it is greater, or `null` when that was not seen. */
+    readonly second: number | null;
+
+    /** What is missing to know its force up to there, or `null`. */
+    readonly missing: string | null;
+  }
+
+  /** What one relation bears at the second. */
+  export type Load =
+    | ILoaded
+    | IUnknown;
+
+  /** The force of a relation is known. */
+  export interface ILoaded extends AutoMovieKinematicsMassSupport.ILoad {
+    readonly type: "loaded";
+  }
+
+  /** Nobody can tell the force of a relation. */
+  export interface IUnknown {
+    readonly type: "unknown";
+
+    /** What is missing. */
+    readonly missing: string;
+  }
+
+  /**
+   * Read the load of each relation of a motion at one second.
+   *
+   * It follows from the played movement of the bodies and the area of their contacts at that
+   * second alone, so nothing of the rest of the motion is read. The force acts on the second frame
+   * of the relation in world axes, with the moment about its point. Relations that bear one body
+   * together share its load as {@link AutoMovieKinematicsMassSupport} does.
+   *
+   * @returns One entry for each relation of the motion, in their order. `null` for one that does
+   *   not hold at the second or bears nothing.
+   */
+  export function read(props: IProps): readonly (Load | null)[] {
+    return readRelationLoads(props);
+  }
+
+  /**
+   * Find the first second at which the whole force of a relation is greater than a bound.
+   *
+   * It is read at every step of the pictures, so a force that passes the bound between two of them
+   * and comes back is not seen. The second itself is exact to the tolerance of time.
+   */
+  export function over(props: IOverProps): IOver {
+    return findLoadOver(props);
+  }
+}

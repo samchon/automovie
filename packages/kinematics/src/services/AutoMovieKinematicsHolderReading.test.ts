@@ -178,7 +178,7 @@ describe("Who holds a body", (): void => {
     const place: IAutoMovieStagedCurve = { kind: "place", width: 3, times: Float64Array.of(0, 10), coefficients: Float64Array.of(0, 3.1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0) };
     const pieces: readonly IAutoMovieResolvedPieces[] = standBodies(related, [[0, 0, 0], [1, 1.1, 2], [1.2, 1.5, 3.1]].map(([x, y, z]) =>
       ({ position: { x: x!, y: y!, z: z! }, rotation: { x: 0, y: 0, z: 0, w: 1 } }))).map((one) => (one.body === 0 ? { ...one, place, attitude } : one));
-    const motion: IAutoMovieStagedMotion = acceptStaged(AutoMovieKinematicsMotionWriting.write({ ...related, pieces, masses: [], loose: [], events: [] }));
+    const motion: IAutoMovieStagedMotion = acceptStaged(AutoMovieKinematicsMotionWriting.write({ ...related, pieces, loose: [], events: [] }));
     assert.deepEqual(motion.bodies.map(({ placements }) => placements.map((one) => (one.type === "held" ? one.body : -1))), [[-1], [0], [1]]);
     for (const { placements } of motion.bodies.slice(1))
       for (const number of [placements[0]!.place, placements[0]!.attitude]) {

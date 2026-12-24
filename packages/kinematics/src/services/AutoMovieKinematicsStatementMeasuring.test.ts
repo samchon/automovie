@@ -694,7 +694,7 @@ describe("A statement on a pose", (): void => {
       const rates: readonly Float64Array[] = pose.bodies.map(({ values }) => values.map(() => steps[taken++]!));
       assert.equal(taken, steps.length);
       const motion = acceptStaged(AutoMovieKinematicsMotionWriting.write({
-        staging, schedule, masses: [], loose: [], events: [],
+        staging, schedule, loose: [], events: [],
         pieces: pose.bodies.map(({ body, root: { position, rotation }, values }) => ({
           body, interval: { start: 0, end: 1 }, holder: -1, still: values,
           place: line("place", [[position.x, 0], [position.y, 0], [position.z, 0]]), attitude: line("attitude", [[rotation.x, 0], [rotation.y, 0], [rotation.z, 0], [rotation.w, 0]]),

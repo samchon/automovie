@@ -93,8 +93,8 @@ describe("A mass of which a step finishes only a part", (): void => {
           assert.equal(part.at(-1)!.interval.end, until);
           for (const second of [0, until]) {
             const [one, other] = [whole, part].map((masses) => {
-              const record = massDuring(masses, POST, second, second === 0 ? "right" : "left")!;
-              return readMass(record, record.centre, second).value;
+              const side = second === 0 ? "right" : "left";
+              return readMass(massDuring(masses, POST, second, side)!, second, side).value;
             });
             for (const axis of ["x", "y", "z"] as const)
               near(other![axis], one![axis], 2 * TRIAL_SETTING.tolerance.distance, `${axis} at ${second} s`);

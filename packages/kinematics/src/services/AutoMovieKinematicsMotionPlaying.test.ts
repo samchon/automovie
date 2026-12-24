@@ -264,7 +264,7 @@ describe("Playing a motion", (): void => {
       });
       const stated = standBodies(related, [0, 0.2, -0.3].map((x) => ({ position: { x, y: 0, z: 0 }, rotation: upward })));
       const player = play(acceptStaged(AutoMovieKinematicsMotionWriting.write({
-        ...related, masses: [], loose: [], events: [],
+        ...related, loose: [], events: [],
         pieces: stated.map((one) => (one.body > 0 ? one : { ...one, place: { kind: "place", width: 3, times, coefficients: goes }, ...(rolls ? { coordinates: [turns] } : {}) })),
       })));
       for (let index: number = 0; index < 500; ++index) {
@@ -406,18 +406,17 @@ describe("Playing a motion", (): void => {
     assert.deepEqual(frames(9), frames(4, "left"));
   });
 
-  test("a state hands on what the player gives, with the stored place in each holder and the numbers of each relation", (): void => {
+  test("a state hands on what the player gives, with the stored place in each holder and the lead of each relation", (): void => {
     const drawn: IAutoMovieStagedMotion = drapeBody(
       carryMotion(11, [EXCAVATOR_RIG, CLOTHED_RIG, TWO_LEGGED_RIG, WHEEL_RIG]), 1, (place) => ({ place, speed: { x: 1, y: 0, z: 0 } }), 0,
     );
     const { a, b, ...rest } = drawn.relations[0]!;
-    const numbers = (values: readonly number[], end: number): IAutoMovieStagedCurve => curve("place", [0, end], values.map((value) => [value, 1, -2, 0.5]));
-    const [lead, point, force, moment] = [0, 1, 2, 3].map((one) => drawn.curves.length + one) as [number, number, number, number];
+    const lead: number = drawn.curves.length;
     const hold = (id: string, start: number, end: number) => ({ ...rest, a, b, statement: { path: [id], passes: [] }, interval: { start, end } });
     const motion: IAutoMovieStagedMotion = {
       ...drawn,
-      curves: [...drawn.curves, curve("scalar", [0, 3], [[0.2, 0.1, 0, 0]]), numbers([1, 2, 3], 3), numbers([40, 50, 60], 3), numbers([-1, 0, 7], 3)],
-      relations: [hold("early", 0, 0.5), hold("on-0", 0, 3), { ...hold("on-1", 1, 2), lead, point, force, moment }, hold("on-2", 0, 3)],
+      curves: [...drawn.curves, curve("scalar", [0, 3], [[0.2, 0.1, 0, 0]])],
+      relations: [hold("early", 0, 0.5), hold("on-0", 0, 3), { ...hold("on-1", 1, 2), lead }, hold("on-2", 0, 3)],
       bodies: drawn.bodies.map((body, number) => ({
         ...body, placements: body.placements.map((one) => (one.type === "held" ? { ...one, relation: number } : one)),
       })),
@@ -447,15 +446,8 @@ describe("Playing a motion", (): void => {
         const attitude = AutoMovieGeometryQuaternion.multiply(turn, { x: ax, y: ay, z: az, w: aw });
         [attitude.x, attitude.y, attitude.z, attitude.w].forEach((one, axis) => assert.ok(Math.abs(one - sample.frames[3 + axis]!) < 1e-12));
       });
-      for (const [index, relation] of relations.entries()) {
-        const bears: boolean = index === holders[2];
-        assert.ok(Math.abs(relation.lead - (bears ? 0.2 + 0.1 * second : 1)) < 1e-15);
-        const more: number = second - 2 * second ** 2 + 0.5 * second ** 3;
-        for (const [name, start] of [["point", [1, 2, 3]], ["force", [40, 50, 60]], ["moment", [-1, 0, 7]]] as const) {
-          assert.equal(relation[name] === null, !bears);
-          start.forEach((one, axis) => assert.ok(!bears || Math.abs(relation[name]![axis]! - one - more) < 1e-12));
-        }
-      }
+      for (const [index, relation] of relations.entries())
+        assert.ok(Math.abs(relation.lead - (index === holders[2] ? 0.2 + 0.1 * second : 1)) < 1e-15);
     }
     // What happens later and how the motion is called is no part of the state.
     const other: IAutoMovieStagedMotion = {

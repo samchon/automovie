@@ -37,9 +37,8 @@ import { weighBody } from "./weighBody";
 /**
  * The share of their strength that some coordinates of a body need at one second.
  *
- * Where the motion states the forces of all its relations, each coordinate has its own
- * load. Where it does not, the contacts leave the loads open, and the answer is the least
- * share by which all coordinates of the body together bear the motion. It lies between that
+ * Where the contacts tell the forces of all its relations, each coordinate has its own
+ * load. Where they do not, the loads are open, and the answer is the least share by which all coordinates of the body together bear the motion. It lies between that
  * with a pyramid of friction inside the cone and that with one around it.
  *
  * What a coupling holds in place needs no strength of its own. One that holds nothing passes the load

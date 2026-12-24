@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IMassPart } from "./IMassPart";
-import { MASS_PROOF } from "./MASS_PROOF";
+import { MASS_READING } from "./MASS_READING";
 import { refuseMass } from "./refuseMass";
 
 /**
@@ -26,7 +26,7 @@ export function listMassParts(
       const stated: IAutoMovieRigMass | null = rig.rig.links.find((one) => one.id === name)?.mass ??
         null;
       if (!stated)
-        return refuseMass(MASS_PROOF, "missing", body, `The mass of ${name}`, `The rig of ${id} does not state what ${name} weighs, so nobody can tell whether ${id} stays on its contacts.`, `State the mass of ${name}, 0 kilograms when it has none.`);
+        return refuseMass(MASS_READING, "missing", body, `The mass of ${name}`, `The rig of ${id} does not state what ${name} weighs, so nobody can tell whether ${id} stays on its contacts.`, `State the mass of ${name}, 0 kilograms when it has none.`);
       const { mass, centre, moments: { x, y, z }, products } = stated;
       if (mass === 0) continue;
       const rows: number[][] = [
@@ -59,6 +59,6 @@ export function listMassParts(
     }
   }
   if (!parts.length)
-    return refuseMass(MASS_PROOF, "missing", 0, "Bodies that weigh more than 0 kilograms", "Nothing among the bodies has a mass, and a mass of 0 cannot tip over.", "State the mass of at least one link.");
+    return refuseMass(MASS_READING, "missing", 0, "Bodies that weigh more than 0 kilograms", "Nothing among the bodies has a mass, and a mass of 0 cannot tip over.", "State the mass of at least one link.");
   return { success: true, value: parts };
 }

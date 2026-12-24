@@ -14,6 +14,7 @@ import type { IMovement } from "./IMovement";
 import type { IPasses } from "./IPasses";
 import type { ITimed } from "./ITimed";
 import { carryRoots } from "./carryRoots";
+import { findLed } from "./findLed";
 import { findingsOf } from "./findingsOf";
 import { locateStatement } from "./locateStatement";
 import { readsForce } from "./readsForce";
@@ -22,9 +23,10 @@ import { stiffLoose } from "./stiffLoose";
 /**
  * Read what additions follow from the movement below them, each over the time of its addition.
  *
- * Without such an addition nothing is written and nothing is measured. A measure of a force needs
- * the masses. It is read from the first movement that has them and stays as it is from there on,
- * because an addition that changes the forces which it follows would chase itself.
+ * Without such an addition nothing is written and nothing is measured. A force waits until the masses
+ * have placed the roots that they carry. It is read from the first movement in which they have, and
+ * stays as it is from there on, because an addition that changes the forces which it follows would
+ * chase itself.
  *
  * Each is measured as exactly as the tolerance of the staging asks of what its addition moves.
  *
@@ -57,6 +59,12 @@ export function followMeasures(
       follows.push(known);
       continue;
     }
+    if (
+      readsForce(measure) &&
+      masses.length === 0 &&
+      findLed(timed).length > 0
+    )
+      continue;
     if (written === undefined) written = write();
     if (written === null) break;
     const interval: IAutoMovieMotionInterval = {
@@ -107,7 +115,6 @@ export function followMeasures(
       staging,
       schedule,
       pieces: carried.value.pieces,
-      masses,
       loose: stiffLoose(staging, schedule),
       events: [],
     }).value;

@@ -49,9 +49,9 @@ export function velocityFaults(
     ...weighed,
   ];
   const leaves: boolean = masses.some((
-    { bodies, loads, interval: free },
+    { bodies, load, interval: free },
   ): boolean =>
-    loads.length === 0 && free.start <= interval.start && interval.start < free.end && moved.some((
+    load === null && free.start <= interval.start && interval.start < free.end && moved.some((
       body: number,
     ): boolean => bodies.includes(body)),
   );

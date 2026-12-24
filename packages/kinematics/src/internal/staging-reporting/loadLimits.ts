@@ -14,7 +14,7 @@ import { askLimit } from "./askLimit";
 import { askWithin } from "./askWithin";
 import { sourcePress } from "./sourcePress";
 
-/** Share of the whole strength to which an effort is read, because nothing bounds it between two instants. */
+/** Share of a limit to which a force or an effort is read, because nothing bounds it between two instants. */
 const READ: number = 1 / 1000;
 
 /**
@@ -47,10 +47,10 @@ export function loadLimits(
     return [
       ...(load === undefined ? [] : [askLimit(id, "load", load, "N", (
         interval,
-      ) => [askWithin(sourcePress(motion, relations, interval), -Infinity, load)])]),
+      ) => [askWithin(sourcePress(context, relations, interval), -Infinity, load, 0, READ * load)])]),
       ...(pull === undefined ? [] : [askLimit(id, "pull", pull, "N", (
         interval,
-      ) => [askWithin(sourcePress(motion, relations, interval), -pull, Infinity)])]),
+      ) => [askWithin(sourcePress(context, relations, interval), -pull, Infinity, 0, READ * pull)])]),
     ];
   }) ?? [];
   const strengths: readonly IAskedLimit[] = [...rig.coordinates.keys()]

@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieResolvedMass,
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedSchedule,
   IAutoMovieResolvedStaging,
@@ -26,9 +25,6 @@ export namespace AutoMovieKinematicsMotionWriting {
      * Together the entries of one body cover the time in which it exists.
      */
     readonly pieces: readonly IAutoMovieResolvedPieces[];
-
-    /** The movements of the common masses, whose loads the relations report. */
-    readonly masses: readonly IAutoMovieResolvedMass[];
 
     /** Stored states of loose parts, by body. */
     readonly loose: readonly ILoose[];

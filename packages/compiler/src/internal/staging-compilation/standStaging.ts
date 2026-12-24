@@ -106,7 +106,6 @@ export function standStaging(
       staging: settled,
       schedule,
       pieces,
-      masses: [],
       loose: stiffLoose(settled, schedule),
       events: [],
     }),

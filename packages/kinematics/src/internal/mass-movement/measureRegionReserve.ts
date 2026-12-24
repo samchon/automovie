@@ -1,5 +1,5 @@
 import type { ILevelPoint } from "./ILevelPoint";
-import type { ILoadRegion } from "./ILoadRegion";
+import type { ILevelRegion } from "./ILevelRegion";
 import type { IRegionReserve } from "./IRegionReserve";
 
 /**
@@ -10,7 +10,7 @@ import type { IRegionReserve } from "./IRegionReserve";
  *   border.
  */
 export function measureRegionReserve(
-  { sides, corners }: Pick<ILoadRegion, "sides" | "corners">,
+  { sides, corners }: ILevelRegion,
   place: ILevelPoint,
   near: number,
 ): IRegionReserve {
@@ -41,7 +41,8 @@ export function measureRegionReserve(
     nearest = { reserve: -distance, x, z, side };
   }
   for (const corner of corners) {
-    const distance: number = Math.hypot(place.x - corner.x, place.z - corner.z);
+    const [x, z]: readonly [number, number] = [place.x - corner.x, place.z - corner.z];
+    const distance: number = Math.sqrt(x * x + z * z);
     if (distance >= away) continue;
     away = distance;
     nearest =

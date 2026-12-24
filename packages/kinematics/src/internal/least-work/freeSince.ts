@@ -16,7 +16,7 @@ export function freeSince(
   second: number,
 ): number | null {
   const free: readonly IAutoMovieMotionInterval[] = masses
-    .filter(({ bodies, loads }: IAutoMovieResolvedMass): boolean => loads.length === 0 && bodies.includes(body))
+    .filter(({ bodies, load }: IAutoMovieResolvedMass): boolean => load === null && bodies.includes(body))
     .map(({ interval }: IAutoMovieResolvedMass): IAutoMovieMotionInterval => interval);
   let since: number = second;
   for (;;) {

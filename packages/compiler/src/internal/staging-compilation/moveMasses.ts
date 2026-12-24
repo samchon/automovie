@@ -20,7 +20,6 @@ import { beginMass } from "./beginMass";
 import { endMass } from "./endMass";
 import { findMassGroups } from "./findMassGroups";
 import { findingsOf } from "./findingsOf";
-import { joinHold } from "./joinHold";
 import { meetOutside } from "./meetOutside";
 import { overlapInTime } from "./overlapInTime";
 import { overwriteCurve } from "./overwriteCurve";
@@ -135,17 +134,14 @@ export function moveMasses(
       if (!input.success) return blame(input, groups[index]!.body);
       inputs.push(input.value);
     }
-    const joined: AutoMovieKinematicsMassMovement.IHold[] = [];
-    for (const one of holds) {
-      if (!members.includes(one.a)) continue;
-      const hold: ReturnType<typeof joinHold> = joinHold(told, pieces, one);
-      if (!hold.success) return blame(hold, groups[one.a]!.body);
-      joined.push({
-        ...hold.value,
-        a: members.indexOf(one.a),
-        b: members.indexOf(one.b),
-      });
-    }
+    const joined: readonly AutoMovieKinematicsMassMovement.IHold[] = holds
+      .filter(({ a }) => members.includes(a))
+      .map(({ relation, a, b, interval }) => ({
+        relation,
+        a: members.indexOf(a),
+        b: members.indexOf(b),
+        interval,
+      }));
     const names: string = members.map((index) => staging.bodies[groups[index]!.body]!.id).join(
       "+",
     );
@@ -235,7 +231,6 @@ export function moveMasses(
     const start: ReturnType<typeof beginMass> = beginMass(
       told,
       pieces,
-      movement.masses,
       group,
     );
     if (!start.success) return start;

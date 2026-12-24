@@ -212,7 +212,6 @@ describe("A link that came off its body", (): void => {
         answer: AutoMovieKinematicsMotionWriting.write({
           ...related,
           pieces: given,
-          masses: [],
           loose: [],
           events: [],
         }),

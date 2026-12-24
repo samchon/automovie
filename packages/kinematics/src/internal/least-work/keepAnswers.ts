@@ -35,7 +35,7 @@ export function keepAnswers(
   const flights = (
     all: readonly IAutoMovieResolvedMass[],
   ): readonly unknown[] =>
-    all.filter(({ loads }): boolean => loads.length === 0).map(
+    all.filter(({ load }): boolean => load === null).map(
       ({ bodies, interval }) => ({ bodies, interval }),
     );
   const flown: boolean = sameContent(flights(last.masses), flights(masses));

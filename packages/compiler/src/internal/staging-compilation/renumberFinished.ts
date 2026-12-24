@@ -86,10 +86,6 @@ export function renumberFinished(
         bodies: mass.bodies.map((body) => bodies[body]!).filter((body) => body !== -1),
         // The last one that has begun by then. The first phase begins with the staging.
         phase: phases.reduce((last, { interval }, phase) => (interval.start <= mass.interval.start ? phase : last), 0),
-        loads: mass.loads.flatMap((load) => {
-          const relation: number = statements[load.relation]!;
-          return relation === -1 ? [] : [{ ...load, relation }];
-        }),
       })),
       // The next leg lays the runs that go on, and measures anew what pushes from outside.
       runs: [],

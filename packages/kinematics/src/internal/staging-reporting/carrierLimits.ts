@@ -43,7 +43,7 @@ export function carrierLimits(
   const { rig } = staging.bodies[number]!;
   const shortest: number = staging.staging.tolerance.time;
   const flights: readonly IAutoMovieMotionInterval[] = masses
-    .filter(({ bodies, loads }) => loads.length === 0 && bodies.includes(number))
+    .filter(({ bodies, load }) => load === null && bodies.includes(number))
     .map(({ interval }) => interval);
   return rig.carriers.flatMap((carrier, index) => {
     const own = rig.rig.carriers![index]!;

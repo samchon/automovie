@@ -11,7 +11,7 @@ import { loadCoordinates } from "./loadCoordinates";
 import { shareTied } from "./shareTied";
 
 /**
- * The greatest share of their strength that some coordinates need, where the motion states
+ * The greatest share of their strength that some coordinates need, where the contacts tell
  * every force on their body.
  *
  * Those forces have to bear the motion: what is left at the root counts as none while a
@@ -19,7 +19,7 @@ import { shareTied } from "./shareTied";
  * rest to it.
  *
  * @param near Metres.
- * @returns `null` where a force is not stated or too much is left at the root.
+ * @returns `null` where a force is not known or too much is left at the root.
  */
 export function directEffort(
   own: IWeighedBody,
@@ -33,8 +33,10 @@ export function directEffort(
   const wrenches: IWrench[] = [...own.wrenches];
   const points: IAutoMovieVector3[] = [];
   let pressed: number = 0;
-  for (const { a, b, passed, point } of forces) {
+  for (const { a, b, pass } of forces) {
+    const passed = pass();
     if (!passed) return null;
+    const { point } = passed;
     // The first side gets the opposite of what the second one gets.
     for (const [frame, factor] of [[a, 1], [b, -1]] as const)
       if (frame.body === own.body)

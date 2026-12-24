@@ -13,7 +13,7 @@ export function openContext(
   { pieces, schedule, staging }: Pick<AutoMovieKinematicsClearanceMeasuring.IMovement, "pieces" | "schedule" | "staging">,
 ): IMeasureContext {
   const { motion } = writeCurves(
-    { staging, schedule, pieces, masses: [], loose: [], events: [] },
+    { staging, schedule, pieces, loose: [], events: [] },
     () => undefined,
   );
   return createContext({ staging, schedule, motion }, null);

@@ -18,7 +18,6 @@ import { seeRound } from "./seeRound";
 import { slideSpan } from "./slideSpan";
 import { sourceOpen } from "./sourceOpen";
 import { sourceRound } from "./sourceRound";
-import { sourceTouch } from "./sourceTouch";
 
 /**
  * How far the surfaces of a relation have slid on each other since it began, or how fast
@@ -27,9 +26,8 @@ import { sourceTouch } from "./sourceTouch";
  * Where the frames themselves meet, the way is that of the second frame's origin along the
  * plane of the first one, and so it is where two flat surfaces meet. It adds up from the
  * begin of the relation, so a part is refined until its own error is a small share of what
- * is asked. Where the point of touch wanders, the surfaces may roll: `sourceTouch` reads the
- * speeds at a point that the motion tells, and `sourceRound` at the one that follows from the
- * shape of a round surface.
+ * is asked. A round surface may roll, so `sourceRound` reads the speeds at the point of touch
+ * that follows from its shape.
  *
  * @param resolution Metres to which the whole way is asked.
  * @param shortest Seconds below which nothing is halved.
@@ -46,8 +44,6 @@ export function sourceSlip(
   const relation = findRelation(context, statement);
   if (!relation)
     return sourceOpen(unit, `relation ${nameStatement(context.staging.statements[statement]!.address)}`);
-  if (relation.point >= 0)
-    return sourceTouch(context, relation, order, unit, interval, resolution, shortest);
   const { start: begun, end: ended } = relation.interval;
   const whole: IAutoMovieMotionInterval = {
     start: begun,

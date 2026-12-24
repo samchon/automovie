@@ -14,8 +14,8 @@ import { partedKnots } from "./partedKnots";
  * The seconds inside an interval at which the forces on a body are not smooth.
  *
  * They follow from all its curves and from those of every body that a relation or a hold
- * joins to it, one behind the other, with the edges of these relations, their loads and the
- * events of these bodies.
+ * joins to it, one behind the other, with the edges of these relations and the events of these
+ * bodies.
  */
 export function cutBodies(
   motion: IAutoMovieStagedMotion,
@@ -51,11 +51,8 @@ export function cutBodies(
       if (read.has(index) || !joined.includes(number)) continue;
       read.add(index);
       for (const other of joined) group.add(other);
-      const { force, interval: during, moment, point } = motion.relations[index]!;
+      const { interval: during } = motion.relations[index]!;
       cuts.push(during.start, during.end);
-      for (const curve of [force, moment, point])
-        if (curve >= 0)
-        cuts.push(...curveKnots(motion.curves[curve]!, interval));
     }
   }
   for (const { bodies: struck, kind, second } of motion.events)

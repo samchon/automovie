@@ -14,7 +14,7 @@ export function admitWriting(
   props: AutoMovieKinematicsMotionWriting.IProps,
   report: ReportFinding,
 ): IAdmitted {
-  const { staging, schedule, pieces, masses, loose, events, end } = props;
+  const { staging, schedule, pieces, loose, events, end } = props;
   const first: number = schedule.seconds[0]!;
   let last: number = schedule.seconds[1]!;
   let timed: IAutoMovieResolvedSchedule = schedule;
@@ -35,7 +35,7 @@ export function admitWriting(
       kind: "range", segments: ["end"], value: end, expected: `A second from ${first} to ${last}`,
       reason: `The motion shall end at ${end} s, outside the time of its staging.`, fix: "Name a second of the staging, or none.",
     });
-  const { bodies, statements } = staging;
+  const { bodies } = staging;
   const names = (
     segments: readonly (string | number)[],
     body: number,
@@ -58,24 +58,6 @@ export function admitWriting(
     events: events.map((event, index) => {
       const known: Int32Array = event.bodies.filter((body, at) => names(["events", index, "bodies", at], body));
       return known.length === event.bodies.length ? event : { ...event, bodies: known };
-    }),
-    masses: masses.flatMap((mass, index) => {
-      const known: Int32Array = mass.bodies.filter((body, at) => names(["masses", index, "bodies", at], body));
-      const phased: boolean = pointsAt(mass.phase, schedule.phases.length);
-      if (!phased)
-        report({
-          kind: "reference", segments: ["masses", index, "phase"], value: mass.phase, expected: `The number of one of ${schedule.phases.length} phases`,
-          reason: `The schedule has no phase with the number ${mass.phase}.`, fix: "Name a phase of the schedule.",
-        });
-      const loads = mass.loads.filter(({ relation }, at) => {
-        if (statements[relation]?.statement.type === "relation") return true;
-        report({
-          kind: "reference", segments: ["masses", index, "loads", at, "relation"], value: relation, expected: "The number of a relation of the staging",
-          reason: `The statement with the number ${relation} is no relation, so it bears nothing.`, fix: "Name the relation that bears the load.",
-        });
-        return false;
-      });
-      return phased ? [{ ...mass, bodies: known, loads }] : [];
     }),
   };
 }

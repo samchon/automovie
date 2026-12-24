@@ -20,8 +20,6 @@ import { writeLead } from "./writeLead";
  * Write each relation that comes before the motion ends, with its time and who leads in it.
  *
  * A stated share of which no key ever comes is told and keeps the value of its first key.
- * What it bears is written when the bodies can be placed, so its force, its moment and its
- * point have the number -1 here.
  *
  * @param motion The time of the motion.
  * @returns The relations, and the number of each statement among them, -1 for others.
@@ -83,9 +81,6 @@ export function writeRelations(
       a: instants.number(frames[0]!),
       b: instants.number(frames[1]!),
       lead: whole ? -1 : list.add(lead),
-      point: -1,
-      force: -1,
-      moment: -1,
     });
   }
   return { relations, numbers };
