@@ -47,6 +47,7 @@ export function applyWearShading(
       positions: position.array,
       indices,
       reach,
+      angle: wear.angle,
     });
 
   // Edges first, then each triangle's list.

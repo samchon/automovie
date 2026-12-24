@@ -76,9 +76,8 @@ export namespace AutoMovieGeometryMeshInspectionOperations {
    *
    * Supply the bind-pose point and original triangle ordinal from a measured
    * feature table. Each sign returns its nearest listed segment distance,
-   * capped at the table's reach. Missing signs return reach. A full
-   * sixteen-edge row may exclude other nearby edges. An unknown triangle
-   * ordinal raises an error.
+   * capped at the table's reach. Missing signs return reach. An unknown
+   * triangle ordinal raises an error.
    */
   export const featureEdgeDistance = internalFeatureEdgeDistance;
 

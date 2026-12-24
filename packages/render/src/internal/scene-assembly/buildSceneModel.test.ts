@@ -392,6 +392,7 @@ describe("skinned wear", (): void => {
   test("wears a skinned mesh at its bind pose, measuring feature edges once", (): void => {
     const wear: IAutoMovieMaterialWear = {
       seed: 9,
+      angle: 30,
       edge: {
         color: { r: 0.5, g: 0.45, b: 0.4, a: 1, hex: null },
         roughness: 0.9,
@@ -434,6 +435,7 @@ describe("skinned wear", (): void => {
         positions: new Float32Array(record.positions),
         indices: record.indices!,
         reach: 0.02,
+        angle: 30,
       });
     const material: THREE.Material = singleMaterial(mesh.material);
     const shader: IAutoMovieRenderMaterialShaderSource = compileMaterialShaderSource(

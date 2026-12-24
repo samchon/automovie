@@ -546,6 +546,7 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
           baseColorTexture: null,
           wear: {
             seed: 5,
+            angle: 30,
             edge: {
               color: { r: 0.9, g: 0.9, b: 0.9, a: null, hex: null },
               roughness: 0.8,

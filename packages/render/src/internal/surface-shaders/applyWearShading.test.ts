@@ -18,7 +18,7 @@ const layer: IAutoMovieMaterialWear.ILayer = { color: { r: 0.9, g: 0.8, b: 0.7, 
 describe("applyWearShading", (): void => {
   test("packs a cube's twelve convex edges and one shared edge list per triangle", (): void => {
     const box: THREE.BoxGeometry = new THREE.BoxGeometry(1, 1, 1);
-    const { geometry, texture }: IApplyMaterialWearResult = applyWearShading(box, new THREE.MeshStandardMaterial(), { seed: 5, edge: layer });
+    const { geometry, texture }: IApplyMaterialWearResult = applyWearShading(box, new THREE.MeshStandardMaterial(), { seed: 5, angle: 30, edge: layer });
     // The input stays indexed and unlisted; the worn copy is flat, one vertex per corner.
     assert.deepEqual([box.index?.count, box.getAttribute("wearList")], [36, undefined]);
     assert.equal(geometry.index, null);
@@ -47,7 +47,7 @@ describe("applyWearShading", (): void => {
 
   test("compiles only the declared layers, reading distances up to the wider layer's width", (): void => {
     const material: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial();
-    const wear: IAutoMovieMaterialWear = { seed: 5, grime: { ...layer, width: 0.25 } };
+    const wear: IAutoMovieMaterialWear = { seed: 5, angle: 30, grime: { ...layer, width: 0.25 } };
     applyWearShading(new THREE.BoxGeometry(), material, wear);
     const shader: IAutoMovieRenderMaterialShaderSource = compileMaterialShaderSource(material, THREE.ShaderLib.standard);
     assert.equal(material.userData.wear, wear);
@@ -84,6 +84,7 @@ describe("applyWearShading", (): void => {
     const mat: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial();
     const worn: IApplyMaterialWearResult = applyWearShading(sourceGeo, mat, {
       seed: 3,
+      angle: 30,
       edge: layer,
     });
     const wornLayout: ISparseMorphLayout | undefined = readSparseMorphLayout(

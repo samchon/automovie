@@ -464,7 +464,7 @@ describe("AutoMovieGeometryPrimitiveMeshingOperations", (): void => {
       quad([x, y, 1], [x + 1, y, 1], [x + 1, y + 1, 1], [x, y + 1, 1]);
       quad([x, y, 0], [x, y + 1, 0], [x + 1, y + 1, 0], [x + 1, y, 0]);
     }
-    const measured = AutoMovieGeometryMeshInspectionOperations.measureFeatureEdges({ positions, indices, reach: 0.05 });
+    const measured = AutoMovieGeometryMeshInspectionOperations.measureFeatureEdges({ positions, indices, reach: 0.05, angle: 30 });
     const concave = measured.edges.filter((edge): boolean => !edge.convex);
     // Eight rims at each end, five outer vertical corners and the reflex one at (1, 1).
     assert.deepEqual([measured.edges.length, concave.length], [22, 1]);
@@ -666,6 +666,7 @@ describe("AutoMovieGeometryMeshInspectionOperations.measureFeatureEdges", (): vo
         positions: mesh.positions,
         indices: mesh.indices,
         reach,
+        angle: 30,
       });
     }
     function convex(

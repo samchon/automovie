@@ -1,11 +1,11 @@
 import { AutoMovieGeometrySegmentGeometryOperations } from "../../operations/AutoMovieGeometrySegmentGeometryOperations";
+import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import type {
   IAutoMovieMeasureFeatureEdges,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { FEATURE_COSINE } from "./FEATURE_COSINE";
 import type { IMeasureFeatureEdgesSide } from "./IMeasureFeatureEdgesSide";
 import type { IMeasureFeatureEdgesSidesEntry } from "./IMeasureFeatureEdgesSidesEntry";
 import { prepareSegmentTriangleDistance } from "./prepareSegmentTriangleDistance";
@@ -21,9 +21,12 @@ const subtract = AutoMovieGeometryVector3.subtract;
 export function measureFeatureEdges(
   props: IAutoMovieMeasureFeatureEdges.IProps,
 ): IAutoMovieMeasureFeatureEdges.IResult {
-  const { positions, indices, reach }: IAutoMovieMeasureFeatureEdges.IProps =
+  const { positions, indices, reach, angle }: IAutoMovieMeasureFeatureEdges.IProps =
     props;
   if (reach <= 0) throw new Error("feature edge reach must be above zero");
+  if (angle <= 0 || angle >= 180)
+    throw new Error("feature edge angle must lie between 0 and 180 degrees");
+  const flat: number = AutoMovieGeometryMath.cos((angle * Math.PI) / 180);
   if (positions.length % 3 !== 0 || indices.length % 3 !== 0)
     throw new Error(
       "Feature edge positions and indices must be complete triples.",
@@ -100,7 +103,7 @@ export function measureFeatureEdges(
     ];
     const n1: IAutoMovieVector3 = normals[first]!;
     const n2: IAutoMovieVector3 = normals[second]!;
-    if (dot(n1, n2) >= FEATURE_COSINE) continue;
+    if (dot(n1, n2) >= flat) continue;
     const [p, q, r]: IAutoMovieVector3[] = corners[second]!;
     const centroid: IAutoMovieVector3 = scale(add(add(p!, q!), r!), 1 / 3);
     edges.push({

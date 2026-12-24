@@ -33,6 +33,16 @@ export namespace IAutoMovieMeasureFeatureEdges {
      * @exclusiveMinimum 0
      */
     reach: number;
+
+    /**
+     * Least turn of the surface across a feature edge, degrees between the
+     * normals of its two faces. An edge that turns by less, or by exactly this
+     * within the rounding of the normals, is no feature.
+     *
+     * @exclusiveMinimum 0
+     * @exclusiveMaximum 180
+     */
+    angle: number;
   }
 
   /**

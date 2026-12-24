@@ -164,6 +164,7 @@ describe("measureRenderModel", (): void => {
         baseColorTexture: null,
         wear: {
           seed: 3,
+          angle: 30,
           edge: {
             color: { r: 0.9, g: 0.9, b: 0.9, a: null, hex: null },
             roughness: 0.85,
