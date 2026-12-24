@@ -75,9 +75,7 @@ export namespace AutoMovieFilmResponse {
    *
    * Exposure and white balance are both linear, and so is the glare that
    * follows them in the final pass, so the final pass applies this one matrix
-   * to the scene value and to its glare alike. The caller admits `optics`
-   * first; an out-of-range temperature throws from
-   * {@link AutoMovieFilmResponse.autoMoviePlanckianWhite}.
+   * to the scene value and to its glare alike.
    */
   export function autoMovieFilmResponseMatrix(
     optics: Pick<IAutoMovieFilmOptics, "ev100" | "whiteBalance">,
@@ -119,8 +117,11 @@ export namespace AutoMovieFilmResponse {
     return adaptation.map((value: number): number => value * scale);
   }
 
+  /** The least and the greatest temperature of {@link autoMoviePlanckianWhite}, kelvin. */
+  export const PLANCKIAN_RANGE: readonly [number, number] = [1667, 25000];
+
   /**
-   * The colour of a black body at `kelvin`, as linear Rec. 709 RGB with
+   * The colour of a black body at `temperature` kelvin, as linear Rec. 709 RGB with
    * luminance Y = 1: the light colour a tungsten lamp, a candle or daylight of
    * that temperature casts, and the white that
    * `IAutoMovieFilmOptics.whiteBalance` adapts away.
@@ -132,15 +133,16 @@ export namespace AutoMovieFilmResponse {
    * little below zero; it is returned as computed, because clamping it would
    * change the white the balance adapts.
    *
-   * Throws when `kelvin` lies outside [1667, 25000], the approximation's range.
+   * A temperature outside {@link PLANCKIAN_RANGE}, the approximation's own, takes the
+   * nearest bound; who draws with it tells so.
    */
   export function autoMoviePlanckianWhite(
-    kelvin: number,
+    temperature: number,
   ): [number, number, number] {
-    if (kelvin < 1667 || kelvin > 25000)
-      throw new Error(
-        `A Planckian white needs a temperature within [1667, 25000] K, got ${kelvin}`,
-      );
+    const kelvin: number = Math.min(
+      PLANCKIAN_RANGE[1],
+      Math.max(PLANCKIAN_RANGE[0], temperature),
+    );
 
     // x from 1/T, in two pieces split at 4000 K.
     const t1: number = 1e3 / kelvin;

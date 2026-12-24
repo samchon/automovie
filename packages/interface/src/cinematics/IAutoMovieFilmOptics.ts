@@ -46,7 +46,8 @@ export interface IAutoMovieFilmOptics {
    * The Planckian chromaticity of this temperature is adapted to the D65
    * working white by the CAT02 transform, so a neutral surface under a light of
    * this colour renders neutral. Absent applies no adaptation, as a camera
-   * balanced for D65 daylight.
+   * balanced for D65 daylight. A value outside the range takes the nearest bound,
+   * with a finding on the picture.
    *
    * @minimum 1667
    * @maximum 25000

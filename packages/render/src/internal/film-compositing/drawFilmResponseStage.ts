@@ -12,6 +12,7 @@ import { collectFilmOverlays } from "./collectFilmOverlays";
 import { drawBeautyScene } from "./drawBeautyScene";
 import { drawFilmGlare } from "./drawFilmGlare";
 import { freeFilmOverlayLayer } from "./freeFilmOverlayLayer";
+import { nameWhiteBalance } from "./nameWhiteBalance";
 import { prepareFilmResponseTargets } from "./prepareFilmResponseTargets";
 import { readRendererOptics } from "./readRendererOptics";
 import { withFrozenSceneMatrices } from "./withFrozenSceneMatrices";
@@ -41,6 +42,7 @@ export function drawFilmResponseStage(
   }
   const optics: IAutoMovieFilmOptics = props.optics ??
     readRendererOptics(renderer);
+  nameWhiteBalance(scene, optics);
   const targets: IFilmTargets = prepareFilmResponseTargets(
     stage,
     props.width,
