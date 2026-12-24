@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypePaymentHardware } from "../../models/props/instrument/AutoMovieArchetypePaymentHardware";
 import { authoredKindDraw } from "../device-parts/authoredKindDraw";
+import { PAYMENT_BUILD } from "./PAYMENT_BUILD";
 import { PAYMENT_UNITS } from "./PAYMENT_UNITS";
 import { declareCardTerminal } from "./declareCardTerminal";
 import { declarePaymentCard } from "./declarePaymentCard";
@@ -40,21 +41,6 @@ export function createPaymentHardwareArchetype(
     seed,
     [
       {
-        terms: { keyPitch: 1, keySize: -1.1 },
-        minimum: 0,
-        reason: "Neighbouring keys stand apart.",
-      },
-      {
-        terms: { width: 0.88, keyPitch: -2, keySize: -1 },
-        minimum: 0,
-        reason: "Three columns of keys fit beside the swipe slot.",
-      },
-      {
-        terms: { depth: 0.5, keyPitch: -4, keySize: -0.5 },
-        minimum: 0,
-        reason: "Four rows of keys fit in front of the screen.",
-      },
-      {
         terms: { width: 1, slotWidth: -1.1 },
         minimum: 0,
         reason: "The chip slot has a wall on each side.",
@@ -67,7 +53,11 @@ export function createPaymentHardwareArchetype(
       },
     ],
   );
+  const build: AutoMovieArchetypePaymentHardware.IBuild = {
+    ...PAYMENT_BUILD,
+    ...params.build,
+  };
   return params.kind === "paymentCard"
-    ? declarePaymentCard(params, draw)
-    : declareCardTerminal(params, draw);
+    ? declarePaymentCard(params, draw, build)
+    : declareCardTerminal(params, draw, build);
 }

@@ -6,7 +6,6 @@ import type {
 import type { AutoMovieArchetypePaymentHardware } from "../../models/props/instrument/AutoMovieArchetypePaymentHardware";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { cardPart } from "../device-parts/cardPart";
 import { extrudedPart } from "../device-parts/extrudedPart";
 import { placeAt } from "../device-parts/placeAt";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
@@ -25,6 +24,7 @@ const LEVEL = { x: 90 } as const;
 export function declarePaymentCard(
   params: AutoMovieArchetypePaymentHardware.IParams,
   draw: IAutoMovieModelDraw<Dimension>,
+  build: AutoMovieArchetypePaymentHardware.IBuild,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypePaymentHardware.Affordance,
   Dimension
@@ -32,20 +32,17 @@ export function declarePaymentCard(
   const width = quantity<Dimension>("width");
   const height = quantity<Dimension>("height");
   const thickness = quantity<Dimension>("thickness");
-  const film = scaled(0.1, thickness);
-  const card = roundedOutline(width, height, scaled(0.06, height));
-  const chip = rectangleOutline(scaled(0.14, width), scaled(0.2, height), {
-    x: scaled(-0.28, width),
-    y: 0,
-  });
-  const stripeWidth = scaled(0.98, width);
-  const stripeHeight = scaled(0.2, height);
-  const stripe = rectangleOutline(stripeWidth, stripeHeight, {
-    x: 0,
-    y: scaled(-0.3, height),
-  });
-  const front = { y: scaled(0.95, thickness) };
-  const back = { y: scaled(0.05, thickness) };
+  const film = scaled(build.film, thickness);
+  const card = roundedOutline(width, height, scaled(build.corner, height));
+  const patch = (on: AutoMovieArchetypePaymentHardware.IPatch) =>
+    rectangleOutline<Dimension>(scaled(on.width, width), scaled(on.height, height), {
+      x: scaled(on.x, width),
+      y: scaled(on.y, height),
+    });
+  const chip = patch(build.chip);
+  const stripe = patch(build.stripe);
+  const front = { y: scaled(1 - build.film / 2, thickness) };
+  const back = { y: scaled(build.film / 2, thickness) };
   return {
     type: "model",
     location: params.location,
@@ -54,7 +51,7 @@ export function declarePaymentCard(
     draw,
     stands: true,
     parts: [
-      cardPart("card", width, height, scaled(0.8, thickness), "#2f4f8f"),
+      extrudedPart("card", card, scaled(1 - 2 * build.film, thickness), "#2f4f8f"),
       extrudedPart("front", card, film, "#35589e", [chip]),
       extrudedPart("chip", chip, film, "#d4b25c"),
       extrudedPart("back", card, film, "#35589e", [stripe]),
@@ -99,11 +96,14 @@ export function declarePaymentCard(
         direction: "normal",
         at: {
           part: null,
-          offset: { z: scaled(-0.3, height) },
+          offset: {
+            x: scaled(build.stripe.x, width),
+            z: scaled(build.stripe.y, height),
+          },
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
-        width: stripeWidth,
-        depth: stripeHeight,
+        width: scaled(build.stripe.width, width),
+        depth: scaled(build.stripe.height, height),
       },
       {
         id: "tapFace",

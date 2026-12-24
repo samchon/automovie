@@ -33,6 +33,20 @@ describe("AutoMovieArchetypePaymentHardware", (): void => {
     assert.ok(compiles(hardware("cardTerminal", cardTerminal)));
   });
 
+  test("refuses a build whose keypad reaches the screen", (): void => {
+    const terminal = AutoMovieArchetypePaymentHardware.create({
+      ...cardTerminal,
+      location: {
+        file: "src/models/props/instrument/AutoMovieArchetypePaymentHardware.test.ts",
+        line: 37,
+        column: 22,
+      },
+      kind: "cardTerminal",
+      build: { keypadRim: 0.6 },
+    });
+    assert.ok(!compiles(terminal));
+  });
+
   test("refuses the measures of the other kind", (): void => {
     assert.ok(!compiles(hardware("paymentCard", cardTerminal)));
   });
