@@ -10,6 +10,8 @@ import type { AutoMovieKinematicsMassSupport, AutoMovieKinematicsPoseSolve } fro
 
 import type { IMovement } from "./IMovement";
 import type { ITimed } from "./ITimed";
+import { findLed } from "./findLed";
+import { overlapInTime } from "./overlapInTime";
 import { readMass } from "./readMass";
 
 const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -20,9 +22,12 @@ const SUPPORT: AutoMovieStagingRank = 300;
 /**
  * Tell a solve at one second where each common mass has to be.
  *
- * The borders within which the contacts bear it count as support does. The place on its way
- * counts after every wish, so a wish may use all of the ground that bears the body, and a
- * joint that nothing asks for keeps the mass on its way.
+ * The borders within which the contacts bear it count as support does. A root that goes as its
+ * mass does has taken the way of the mass already. The joints then hear the borders alone: asked
+ * for the place too, they would bend to the ends of their ranges for what the root could give
+ * by itself. Where something else leads the root, only the joints can bring the mass to its way.
+ * Its place then counts after every wish, so a wish may use all of the ground that bears the
+ * body, and a joint that nothing asks for keeps the mass on its way.
  *
  * Where one phase follows another both are read, because one pose serves both.
  */
@@ -34,13 +39,15 @@ export function placeMasses(
   const { passes, staging, schedule } = timed;
   const { gravity, tolerance } = staging.staging;
   const weakest: AutoMovieStagingRank = 1 + Math.max(SUPPORT, ...staging.statements.map(({ rank }) => rank ?? 0));
+  const led: readonly IMovement.ILed[] = findLed(timed);
   const placed: AutoMovieKinematicsPoseSolve.IMassPlace[] = [];
   const now: readonly IAutoMovieResolvedMass[] = masses.filter(({ interval: { start, end } }) => start <= second && second <= end);
   for (const record of now) {
     const { bodies, phase, mass, loads } = record;
     const { value: centre, rate: velocity } = readMass(record, record.centre, second);
+    const isCarried: boolean = led.some(({ body, interval }) => bodies.includes(body) && overlapInTime(interval, record.interval));
     // Of two records that meet, the later one tells the place.
-    if (!now.some((one) => one.interval.start > record.interval.start && one.bodies.some((body) => bodies.includes(body))))
+    if (!isCarried && !now.some((one) => one.interval.start > record.interval.start && one.bodies.some((body) => bodies.includes(body))))
       placed.push({ bodies, centre: [centre.x, centre.y, centre.z], velocity, edges: [], rank: weakest });
 
     const contacts: ReturnType<typeof passes.readContacts> = passes.readContacts({ staging, schedule, pieces, bodies, phase, second });
