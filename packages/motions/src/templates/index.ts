@@ -9,4 +9,3 @@ export * from "./interaction";
 export * from "./locomotion";
 export * from "./performance";
 export * from "./siege";
-export * from "./topics";
